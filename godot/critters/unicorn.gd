@@ -109,8 +109,7 @@ func _load_textures() -> void:
 	for part in pivots.keys():
 		var img := Image.new()
 		img.load_svg_from_string(FileAccess.get_file_as_string("res://art/unicorn/%s/%s.svg" % [variant, part]), PART_SCALE)
-		img.generate_mipmaps()
-		tex[part] = ImageTexture.create_from_image(img)
+		tex[part] = part_texture(img)
 	_variant_textures[variant] = tex
 
 
