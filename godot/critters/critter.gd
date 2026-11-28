@@ -239,9 +239,19 @@ func _load_textures() -> void:
 			path = "res://art/%s/%s.svg" % [species, part]
 		var img := Image.new()
 		img.load_svg_from_string(FileAccess.get_file_as_string(path), PART_SCALE)
-		img.generate_mipmaps()
-		tex[part] = ImageTexture.create_from_image(img)
+		tex[part] = part_texture(img)
 	_textures[key] = tex
+
+
+static func part_texture(img: Image) -> ImageTexture:
+	# A rig part's texture. Every part is drawn on its species' whole canvas,
+	# so it also keeps where its opaque pixels are, as "ink": CritterView
+	# fits its previews by that rather than by the mostly empty canvas.
+	var ink := Rect2(img.get_used_rect())
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	tex.set_meta("ink", ink)
+	return tex
 
 
 # --- Rig -------------------------------------------------------------------
@@ -294,8 +304,7 @@ func wear(items: Array, dyes: Dictionary = {}) -> void:
 		if not _wear_textures.has(key):
 			var img := Image.new()
 			img.load_svg_from_string(Wear.svg(id, species, dye) if m.is_empty() else Wear.svg_for_kit(id, m, dye), PART_SCALE)
-			img.generate_mipmaps()
-			_wear_textures[key] = ImageTexture.create_from_image(img)
+			_wear_textures[key] = part_texture(img)
 		var s := Sprite2D.new()
 		s.texture = _wear_textures[key]
 		s.centered = false
