@@ -300,6 +300,16 @@ func _gui() -> void:
 	# The window built without showing it (no window opens): placing, a
 	# drag, undo and redo by key, delete, Draw this pose, and the layers
 	# rasterised, through the same calls the mouse and keys make.
+	# Every body plan fits the window's minimum width (a row too wide is
+	# cut off at the window's right edge, close button and all).
+	for plan in ["side", "front", "upright", "blob"]:
+		var mw: Window = load("res://gui/studio/studio_window.gd").new()
+		root.add_child(mw)
+		mw.load_doc({"plan": plan})
+		mw.build()
+		var need: float = (mw.get_child(1) as Control).get_combined_minimum_size().x
+		check(need <= mw.MIN_W, "the %s Studio fits its minimum width: needs %d of %d" % [plan, need, mw.MIN_W])
+		mw.free()
 	var w: Window = load("res://gui/studio/studio_window.gd").new()
 	root.add_child(w)
 	w.load_doc({})
