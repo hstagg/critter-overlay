@@ -298,6 +298,14 @@ func _init() -> void:
 	check(ks.keep() == kid and int(Customs.all[kid].get("rev", 0)) > rev and Customs.all[kid]["name"] == "Biscuit", "and Save replaces its drawing, name kept")
 	Customs.remove(kid)
 	Customs.ways = {}
+	# --- A walking preview turns at its panel's sides instead of leaving it.
+	var walker = load("res://gui/critter_view.gd").make(sticker, 300, 256, 1.1, "walk")
+	var wx: Array = []
+	for i in 24 * 30:
+		walker.critter.tick(1.0 / 24.0)
+		wx.append(walker.critter.position.x * walker.critter.get_parent().scale.x)
+	check(wx.min() > -20.0 and wx.max() < 320.0, "a walking preview stays in its 300 px panel for 30 s: %d to %d px" % [wx.min(), wx.max()])
+	walker.free()
 
 	# --- Bring an animation (E3): the frames screen.
 	Customs.all_ways_on()
