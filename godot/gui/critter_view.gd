@@ -68,6 +68,11 @@ func _build(species: String, w: int, h: int, scale: float, mode: String, asleep:
 	if not wear.is_empty():
 		critter.wear(wear, dyes)   # before fitting, so a hat is measured too
 	fit(critter, shrink, floor, w, h)
+	if mode == "walk":
+		# Walls 30% in from each side (the importer's preview's rule), so it
+		# turns round in view rather than walking out of the panel for good.
+		floor.left_x = w * 0.3 / shrink.scale.x
+		floor.right_x = w * 0.7 / shrink.scale.x
 
 
 static func drawn_rect(c: Node2D) -> Rect2:
