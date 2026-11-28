@@ -72,7 +72,8 @@ func _build(species: String, w: int, h: int, scale: float, mode: String, asleep:
 
 static func drawn_rect(c: Node2D) -> Rect2:
 	# What a critter draws this frame, in its viewport's pixels.
-	var items: Array = c._sprites.duplicate()
+	var items: Array = []   # untyped: _sprites is Array[Sprite2D], and a picture is a Polygon2D
+	items.append_array(c._sprites)
 	if c.get("pic") is Polygon2D:
 		items.append(c.pic)   # a homemade critter's picture
 	var r := Rect2()
