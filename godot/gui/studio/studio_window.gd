@@ -146,9 +146,11 @@ func _on_node_added(n: Node) -> void:
 		_give_tip.call_deferred(n)
 
 
-func _give_tip(b: BaseButton) -> void:
-	if is_instance_valid(b) and b.tooltip_text == "":
-		b.tooltip_text = tip_for(b)
+func _give_tip(n: Object) -> void:
+	# Untyped: a button freed before this deferred call (a panel rebuilt at
+	# once) would fail a BaseButton argument with an engine error.
+	if is_instance_valid(n) and (n as BaseButton).tooltip_text == "":
+		(n as BaseButton).tooltip_text = tip_for(n as BaseButton)
 
 
 func tip_for(b: BaseButton) -> String:
