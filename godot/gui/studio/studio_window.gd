@@ -101,7 +101,7 @@ var _last_fill := ""
 var canvas: Control
 var layers: RefCounted
 var _layers_box: Control
-var _ctx: HBoxContainer
+var _ctx: HFlowContainer
 var _rail: VBoxContainer
 var _top_note: Label
 var _undo: Button
@@ -432,7 +432,12 @@ func _stage() -> Control:
 	var bar := PanelContainer.new()
 	bar.custom_minimum_size.y = 52
 	bar.add_theme_stylebox_override("panel", K.box(c.ground, 0))
-	_ctx = K.hbox(6)
+	# A flow, not a row: on a narrow window the switches wrap under the
+	# commands rather than widening the canvas column past the window.
+	_ctx = HFlowContainer.new()
+	_ctx.add_theme_constant_override("h_separation", 6)
+	_ctx.add_theme_constant_override("v_separation", 4)
+	_ctx.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.add_child(K.margins(_ctx, 14, 0, 14, 0))
 	v.add_child(bar)
 	var div := ColorRect.new()
