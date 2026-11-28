@@ -30,13 +30,11 @@ static func make(species: String, w: int, h: int, scale := 1.0, mode := "sit", a
 	var v = load("res://gui/critter_view.gd").new()
 	v.still = still
 	v.variant = variant
-	v._build(species, w, h, scale, mode, asleep, face)
-	if not wear.is_empty() and v.critter != null:
-		v.critter.wear(wear, dyes)
+	v._build(species, w, h, scale, mode, asleep, face, wear, dyes)
 	return v
 
 
-func _build(species: String, w: int, h: int, scale: float, mode: String, asleep: bool, face: int) -> void:
+func _build(species: String, w: int, h: int, scale: float, mode: String, asleep: bool, face: int, wear: Array, dyes: Dictionary) -> void:
 	stretch = not still
 	custom_minimum_size = Vector2(w, h)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -67,11 +65,17 @@ func _build(species: String, w: int, h: int, scale: float, mode: String, asleep:
 		critter.go_to_sleep()
 		for i in 240:
 			critter.tick(1.0 / 30.0)
+	if not wear.is_empty():
+		critter.wear(wear, dyes)   # before fitting, so a hat is measured too
 	fit(critter, shrink, floor, w, h)
 
 
 static func drawn_rect(c: Node2D) -> Rect2:
-	# What a critter draws this frame, in its viewport's pixels.
+	# What a critter draws this frame, in its viewport's pixels: each part's
+	# opaque pixels (its texture's "ink"), not the whole canvas it is drawn on.
+	# Callers measure before the view is in the tree, where
+	# is_visible_in_tree() is false and get_global_transform() complains, so
+	# this walks each part's visibility and transform up to the viewport itself.
 	# An untyped copy: _sprites is Array[Sprite2D], which refuses the Polygon2D.
 	var items: Array = []
 	items.append_array(c._sprites)
@@ -80,11 +84,14 @@ static func drawn_rect(c: Node2D) -> Rect2:
 	var r := Rect2()
 	var any := false
 	for s in items:
-		if not is_instance_valid(s) or not s.is_visible_in_tree():
+		if not is_instance_valid(s):
 			continue
 		var local := Rect2()
 		if s is Sprite2D:
 			local = s.get_rect()
+			if s.texture != null and s.texture.has_meta("ink"):
+				var ink: Rect2 = s.texture.get_meta("ink")
+				local = Rect2(local.position + ink.position, ink.size)
 		else:
 			var pts: PackedVector2Array = s.polygon
 			if pts.is_empty():
@@ -92,7 +99,16 @@ static func drawn_rect(c: Node2D) -> Rect2:
 			local = Rect2(pts[0], Vector2.ZERO)
 			for q in pts:
 				local = local.expand(q)
-		var g: Rect2 = s.get_global_transform() * local
+		if local.size.x <= 0.0 and local.size.y <= 0.0:
+			continue   # a part with nothing drawn on it
+		var t := Transform2D.IDENTITY
+		var n: Node = s
+		while n is Node2D and n.visible:
+			t = n.transform * t
+			n = n.get_parent()
+		if n is Node2D:
+			continue   # hidden, or under a hidden part
+		var g: Rect2 = t * local
 		r = g if not any else r.merge(g)
 		any = true
 	return r
