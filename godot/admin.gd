@@ -926,6 +926,10 @@ func studio_open(at_min := false, plan := "") -> void:
 	main.open_studio({"plan": plan} if plan != "" else {})
 	if not at_min:
 		return
+	# A frame or two first: resized in the frame it was shown, the window
+	# never drew again on the test VM (grey, under ANGLE).
+	await main.get_tree().process_frame
+	await main.get_tree().process_frame
 	var st: Window = main.studio_win
 	st.mode = Window.MODE_WINDOWED
 	st.size = st.min_size
