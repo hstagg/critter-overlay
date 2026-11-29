@@ -50,6 +50,8 @@ const REGISTRY := {
 	"hello":          {"dur": [1.2, 1.5], "cool": 25.0, "w": 0.0, "sleep": 0.0},
 	# After a spinning throw (host.gd): started there, never picked.
 	"dizzy":          {"dur": [2.4, 3.2], "cool": 0.0, "w": 0.0, "sleep": 0.0},
+	# Rubbed by the pointer (host.gd Rub): started there, never picked.
+	"tickle":         {"dur": [1.6, 2.2], "cool": 0.0, "w": 0.0, "sleep": 0.0},
 }
 
 const BASE_CHANCE := 0.1          # per kitten per second, before weighting

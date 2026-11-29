@@ -93,6 +93,7 @@ var spin_v := 0.0
 var spun := 0.0                # radians turned in this slide
 var pop_left := 0.0
 var particles := []
+var rub := Rub.new()           # the pointer rubbing it: a tickle
 
 # Click-through hole.
 var _hole := Rect2(-1, -1, 0, 0)
@@ -110,6 +111,48 @@ class World extends Node:
 	func mouse_local() -> Vector2:
 		var at := look_at if look_at.x != INF else Vector2(DisplayServer.mouse_get_position())
 		return host.to_critter(at)
+
+
+class Rub:
+	## Tells a rub from a pass: the pointer going back and forth over the
+	## critter. Each change of direction after at least `span` px of travel is
+	## a turn, on either axis; TURNS of them within WITHIN seconds is a rub.
+	## Passing over once makes no turn, and overshooting and coming back
+	## makes one, so only a deliberate rub (over, back, over, back) counts.
+	const SPAN := 14.0           # px at zoom 1 between turns
+	const TURNS := 3
+	const WITHIN := 1.4          # s
+	var _on := false
+	var _far := [0.0, 0.0]       # per axis: the furthest point since the last turn
+	var _dir := [0, 0]           # per axis: which way it is going, 0 not yet
+	var _turns := []             # times of the recent turns
+
+	func reset() -> void:
+		_on = false
+		_turns.clear()
+
+	func feed(t: float, p: Vector2, span := SPAN) -> bool:
+		# The pointer at p (any fixed frame) at time t; true while rubbing.
+		if not _on:
+			_on = true
+			_far = [p.x, p.y]
+			_dir = [0, 0]
+			return false
+		for i in 2:
+			var d: float = p[i] - _far[i]
+			if _dir[i] == 0:
+				if absf(d) >= span:
+					_dir[i] = int(signf(d))
+					_far[i] = p[i]
+			elif signf(d) == _dir[i]:
+				_far[i] = p[i]
+			elif absf(d) >= span:
+				_dir[i] = -_dir[i]
+				_far[i] = p[i]
+				_turns.append(t)
+		while not _turns.is_empty() and t - _turns[0] > WITHIN:
+			_turns.pop_front()
+		return _turns.size() >= TURNS
 
 
 class Particle extends Node2D:
@@ -294,6 +337,7 @@ func _critter_box() -> Rect2:
 func tick(delta: float) -> void:
 	match state:
 		"live":
+			_feel_rub()
 			critter.tick(delta)
 			if leaving and _left_the_screen(delta):
 				_close()
@@ -410,6 +454,19 @@ func _on_input(event: InputEvent) -> void:
 			history = [[Time.get_ticks_msec() / 1000.0, grab_from]]
 		elif not event.pressed and state == "held":
 			_release()
+
+
+func _feel_rub() -> void:
+	# The pointer rubbing back and forth over it, no button down: a tickle.
+	# Read from the pointer's place each frame, not from input events, so it
+	# works whether or not the window is letting clicks through.
+	var m := Vector2(DisplayServer.mouse_get_position() - at)
+	if parked or leaving or DisplayServer.mouse_get_button_state() != 0 \
+		or not _critter_box().grow(6.0).has_point(m):
+		rub.reset()
+		return
+	if rub.feed(Time.get_ticks_msec() / 1000.0, m, Rub.SPAN * zoom):
+		critter.tickle()
 
 
 func release_if_up() -> void:

@@ -121,6 +121,8 @@ func _behaviour_params(p: Dictionary) -> void:
 			p.lean = -side * 7.0 * env
 		"shake_off":
 			p.lean = sin(u * 38.0) * 9.0 * env
+		"tickle":
+			p.lean = sin(u * TAU * 3.2) * 6.0 * env
 		"sit_and_look":
 			p.lean = sin(u * 1.6) * 3.0 * env
 		"wake_up":
