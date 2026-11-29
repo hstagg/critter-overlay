@@ -439,11 +439,21 @@ func _help() -> void:
 	w.build()
 	check(w.tip_i == 0 and w._tip_box != null, "a first visit shows the first tip")
 	w.place("ellipse", Vector2(160, 200))
-	check(w.tip_i == 1, "putting a shape down moves on to the second tip")
+	check(w.tip_i == 0, "putting a shape down before the shapes tip doesn't skip ahead")
 	w.next_tip()
-	check(w.tip_i == 2 and w._tip_box != null, "Next tip shows the third")
 	w.next_tip()
-	check(w.tip_i == -1 and w._tip_box == null and fake.settings.value("studio.tips_seen") == true, "Got it closes them and remembers")
+	check(w.tip_i == Help.SHAPE_TIP and w._tip_box != null, "Next tip goes through the tour to the shapes tip")
+	w.place("ellipse", Vector2(160, 240))
+	check(w.tip_i == Help.SHAPE_TIP + 1, "putting a shape down moves on from the shapes tip")
+	var bubbles_ok := true
+	for i in Help.TIPS.size():
+		var b := Help.tip_bubble(w, i)
+		bubbles_ok = bubbles_ok and b != null
+		b.free()
+	check(bubbles_ok, "every tip has a bubble")
+	while w.tip_i >= 0:
+		w.next_tip()
+	check(w.tip_i == -1 and w._tip_box == null and fake.settings.value("studio.tips_seen") == true, "Got it on the last closes them and remembers")
 	w.build()
 	check(w.tip_i == -1 and w._tip_box == null, "with the key true, the tips don't show again")
 	fake.settings.set_value("studio.tips_seen", false)
