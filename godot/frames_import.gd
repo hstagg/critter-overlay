@@ -28,6 +28,7 @@ const FRAME := Vector2i(300, 280)
 const STORE := 2                     # frames are kept at 2x for detail
 const GROUND := 262
 const FIT_HEIGHT := 200.0            # units: about the cast's height
+const SIZE_WARN := 1.8               # a move this many times the walk's size gets a warning
 const MAX_FRAMES := 64
 const NAMES := {
 	"walk": "walk", "walking": "walk", "run": "walk", "move": "walk",
@@ -268,6 +269,16 @@ static func _finish(raw: Dictionary, fps: Dictionary) -> Dictionary:
 	if union.size.x == 0:
 		out.error = "Every frame is empty."
 		return out
+	# Every move shares one scale, so a move drawn far bigger than the walk
+	# (a sprite sheet left uncut, say) shrinks the whole critter: say so.
+	var walk_box := _drawn(raw["walk"])
+	for c in raw:
+		var box := _drawn(raw[c])
+		if c == "walk" or walk_box.size.y == 0 or box.size.y == 0:
+			continue
+		var r := maxf(float(box.size.x) / walk_box.size.x, float(box.size.y) / walk_box.size.y)
+		if r >= SIZE_WARN:
+			out.warnings.append("The %s frames are drawn about %d times the size of the walk's, so the whole critter is shrunk to fit them. If they come from a sprite sheet, check how it's cut." % [c, roundi(r)])
 	var k := minf(FIT_HEIGHT / union.size.y, minf(280.0 * 0.95 / union.size.y, 300.0 * 0.95 / union.size.x))
 	var pixel := union.size.y <= 128            # small art: whole steps, nearest pixels
 	if pixel:
@@ -291,6 +302,16 @@ static func _finish(raw: Dictionary, fps: Dictionary) -> Dictionary:
 		if c == "walk" and frames.size() > 2 and _differ(frames[0], frames[frames.size() - 1]) > 0.35:
 			out.warnings.append("The walk's last frame is far from its first: the loop may jump.")
 	return out
+
+
+static func _drawn(frames: Array) -> Rect2i:
+	# The union of what's drawn across a move's frames.
+	var box := Rect2i()
+	for img in frames:
+		var u: Rect2i = img.get_used_rect()
+		if u.size.x > 0:
+			box = u if box.size.x == 0 else box.merge(u)
+	return box
 
 
 static func _place(img: Image, k: float, union: Rect2i, lowest: int, pixel: bool) -> Image:

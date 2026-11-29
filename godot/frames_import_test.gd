@@ -296,5 +296,14 @@ func _init() -> void:
 	check(Import.stage(root.path_join("nowalk")).error.contains("walk"), "no walk clip is refused")
 
 	clear_dir(root)
+	# --- A move drawn far bigger than the walk (a sheet left uncut) is flagged.
+	var uncut := Image.create(160, 40, false, Image.FORMAT_RGBA8)
+	for i in 4:
+		uncut.blit_rect(cat(i), Rect2i(0, 0, 40, 40), Vector2i(i * 40, 0))
+	var mixed := Import._finish({"walk": [cat(0), cat(1)], "wave": [uncut]}, {})
+	check(mixed.error == "" and mixed.warnings.any(func(x): return str(x).begins_with("The wave frames are drawn about")), "a move far bigger than the walk gets a warning (%s)" % [mixed.warnings])
+	var even := Import._finish({"walk": [cat(0), cat(1)], "wave": [cat(2)]}, {})
+	check(not even.warnings.any(func(x): return "times the size" in str(x)), "moves the walk's size get none")
+
 	print("FRAMES IMPORT TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(0 if fails == 0 else 1)

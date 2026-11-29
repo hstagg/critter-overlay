@@ -2307,6 +2307,9 @@ at most 125%). Bugs found, each fixed in its own PR:
    which swaps itself for a picture) rather than thumb.png stretched to
    fill the well; checked in `my_critters_test.gd`.
 6. One badly cut sprite sheet shrinks the whole frame critter, unwarned.
+   Fixed: a move drawn 1.8 times the walk's size or more gets a warning
+   under Worth a look, pointing at how its sheet is cut
+   (`frames_import.gd _finish()`; checked in `frames_import_test.gd`).
 7. Small layout issues: the Studio's bottom hint under the ground line,
    the Sitting row squashed beside Draw this pose, the kit page's joint
    labels overlapping on the faces-you template, default names from file
