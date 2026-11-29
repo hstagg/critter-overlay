@@ -2293,7 +2293,13 @@ at most 125%). Bugs found, each fixed in its own PR:
    Fixed: the view carries over only once the old canvas was fitted
    (`studio_window.gd`; checked in `studio_test.gd`).
 4. The Collection's top row overflows with 25 or more homemade critters.
-5. A homemade card jumps in size when it wakes.
+   Fixed: it was the summary card's "Nothing rare yet..." line, which
+   never wrapped and set the card wider than the page whatever the count;
+   it wraps now (`collection.gd _progress()`).
+5. A homemade card jumps in size when it wakes. Fixed: a capped card is
+   drawn once at the live card's size and place (critter_view.gd's still,
+   which swaps itself for a picture) rather than thumb.png stretched to
+   fill the well; checked in `my_critters_test.gd`.
 6. One badly cut sprite sheet shrinks the whole frame critter, unwarned.
 7. Small layout issues: the Studio's bottom hint under the ground line,
    the Sitting row squashed beside Draw this pose, the kit page's joint
