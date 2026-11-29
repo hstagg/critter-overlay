@@ -54,6 +54,8 @@ const GUIDE := {
 		["ear-r", Vector2(0, 22)], ["ear-l", Vector2(0, 22)], ["head", Vector2(0, 22)], ["eyes-closed", Vector2(0, 22)]],
 }
 
+const BOTTOM_BAR := 56.0           # px the zoom bar and hint take at the bottom
+
 var st: Window                     # studio_window.gd
 var zoom := 1.0
 var origin := Vector2.ZERO         # where the frame's (0, 0) is, in px
@@ -93,8 +95,11 @@ func to_frame(px: Vector2) -> Vector2:
 
 func fit() -> void:
 	fitted = true
-	zoom = clampf(minf(size.x / FIT.size.x, size.y / FIT.size.y), ZOOM_MIN, ZOOM_MAX)
-	origin = size * 0.5 - FIT.get_center() * zoom
+	# Above the zoom bar and the hint along the bottom, so the ground line
+	# and its label aren't drawn under them.
+	var room := Vector2(size.x, maxf(size.y - BOTTOM_BAR, size.y * 0.5))
+	zoom = clampf(minf(room.x / FIT.size.x, room.y / FIT.size.y), ZOOM_MIN, ZOOM_MAX)
+	origin = room * 0.5 - FIT.get_center() * zoom
 	_zoomed()
 
 

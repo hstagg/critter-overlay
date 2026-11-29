@@ -187,7 +187,7 @@ func _bring_in(st: Dictionary) -> void:
 	error = ""
 	staged = st
 	if name == "":
-		name = path.get_file().get_basename().replace("_", " ").replace("-", " ").strip_edges().capitalize().left(40)
+		name = Customs.name_from_path(path)
 	var keep_info := info.duplicate()
 	info = {}
 	for c in staged.clips:

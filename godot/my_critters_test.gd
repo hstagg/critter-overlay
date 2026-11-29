@@ -212,7 +212,10 @@ func _init() -> void:
 	check(ks.step == "kit" and ks.preview == Customs.staged_id(ks.SLOT), "a template comes in and walks before it is kept")
 	t = page(my)
 	check("What it can do" in t and "Keep" in t and t.any(func(x): return x.begins_with("Found ")), "the kit page lists what it found")
-	check(ks.name == "Side 1", "named after the file (%s)" % ks.name)
+	check(ks.name == "", "a template's own name isn't used: the name field asks (%s)" % ks.name)
+	check(Customs.name_from_path("C:/art/toffee_cat.svg") == "Toffee Cat", "named after the file")
+	check(Customs.name_from_path("C:/art/Biscuit/Clips") == "Biscuit" and Customs.name_from_path("C:/art/Biscuit/walk.gif") == "Biscuit", "a generic file or folder name gives way to the folder's")
+	check(Customs.name_from_path("C:/Users/me/Downloads/sprites/sheet-2.png") == "", "and all generic is no name")
 	var lines: Array = ks.check_lines({"plan": "side", "parts": {"walk-body": 1, "head": 1, "eyes": 1, "leg-front": 1, "leg-back": 1},
 		"missing": [], "dropped": ["a script"], "unmatched": ["doodle"]})
 	check(lines.any(func(l): return l[0] == "cost" and "tail" in l[1] and "swish" in l[1]), "a missing tail costs its swishes")

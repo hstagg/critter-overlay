@@ -477,6 +477,11 @@ func _stage() -> Control:
 	holder.add_child(zp)
 	_hint = UI.label(HINT_TEXT, 12, c.ink3, 700)
 	_corner(_hint, false, 230, 24)
+	# Stretched to the canvas's right edge and trimmed there, not run off it.
+	_hint.anchor_right = 1.0
+	_hint.offset_right = -14
+	_hint.clip_text = true
+	_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(_hint)
 	return v
