@@ -170,9 +170,16 @@ func _choose_page(body: VBoxContainer, header: Callable) -> void:
 			w.rebuild()))
 		rows.append(K.margins(r, 18, 10, 18, 10))
 	body.add_child(K.section("Its body", K.card(rows)))
+	var pname: String = PLANS.filter(func(x): return x[0] == plan)[0][1]
 	body.add_child(K.section("Start from a template", K.card([
-		K.row("Get the drawing templates", "One file for each body, with a layer per part and a faint critter to draw over. Works in Inkscape, Krita, Procreate, Photoshop, Affinity and more.",
-			K.button("Get the templates", "bs", "update", true, _save_templates)),
+		K.row("Get the %s template" % pname.to_lower(), "A drawing file with a layer for each part, already named, and a faint critter to draw over. Works in Inkscape, Krita, Procreate, Photoshop, Affinity and more.",
+			K.button("Get the template", "bs", "update", true, _save_templates)),
+		K.margins(K.more_info("kit-templates", "How do templates work?", [
+			"Get the template asks for a folder, then saves two files there for the body you picked: %s-1.svg, the template itself, and %s-1-guide.png, the same faint critter as a picture for apps that can't open SVG." % [plan, plan],
+			"Open the SVG in your drawing app. Every part already has its own layer, named for you: draw the head on the head layer, the front leg on the leg-front layer, and so on, over the faint critter.",
+			"Save it, come back here and Pick a file. Keep this page open while you draw: each time you save, it's brought in again.",
+			"No drawing app? Inkscape is free (inkscape.org) and opens the template as it is.",
+		]), 18, 0, 18, 10),
 		K.row("How to make a critter", "The part names, what each missing part costs, and how to save from your app.",
 			K.button("Open the guide", "bq", "arrow", true, func(): OS.shell_open(GUIDE))),
 	])))
@@ -180,7 +187,17 @@ func _choose_page(body: VBoxContainer, header: Callable) -> void:
 	pick.add_child(K.button("Pick a file", "bp", "plus", true, _pick_file))
 	pick.add_child(K.button("Pick a folder", "bs", "box", true, _pick_folder))
 	body.add_child(K.section("Bring it in", K.card([
-		K.row("Your drawing", "An SVG with a layer per part, a folder or zip of PNG layers, or a Krita, GIMP or MyPaint .ora file. Photoshop (.psd) files can't be read: export the layers as PNGs first.", pick),
+		K.row("Your drawing", "An SVG is best. A folder or zip of PNG layers, or an .ora file, works too.", pick),
+		K.margins(K.more_info("kit-formats", "Which file should I bring?", [
+			"SVG is best: one file, sharp at any size, and the layer names come with it. Inkscape, Affinity and Illustrator save it.",
+			"Painting apps (Procreate, Photoshop, Clip Studio): export every layer as a PNG, the whole canvas and untrimmed, into a folder or a zip. Each PNG is named after its part, like head.png.",
+			"Krita, GIMP and MyPaint can save an .ora file, which keeps the layers and their names.",
+			"Photoshop's .psd can't be read: export the layers as PNGs first.",
+		]), 18, 0, 18, 4),
+		K.margins(K.more_info("kit-names", "Why do the layer names matter?", [
+			"The names say which part is which: a layer called tail is the tail and swishes, leg-front swings as it walks, eyes blink. The template's layers are already named, so keep them.",
+			"Upper or lower case, spaces, _ and - all work. A layer it doesn't know gets a drop-down on the next page to say which part it is.",
+		]), 18, 0, 18, 10),
 	])))
 
 
@@ -193,18 +210,20 @@ func _pick_folder() -> void:
 
 
 func _save_templates() -> void:
-	_dialog(FileDialog.FILE_MODE_OPEN_DIR, [], "Where should the templates go?", func(dir: String):
+	# The picked body's template and its guide picture (design review: one
+	# body, not all four), then the folder opens.
+	_dialog(FileDialog.FILE_MODE_OPEN_DIR, [], "Where should the template go?", func(dir: String):
 		var n := 0
-		for p in PLANS:
-			for f in ["%s-1.svg" % p[0], "%s-1-guide.png" % p[0]]:
-				var bytes := FileAccess.get_file_as_bytes("res://templates/" + f)
-				var out := FileAccess.open(dir.path_join(f), FileAccess.WRITE)
-				if out != null and not bytes.is_empty():
-					out.store_buffer(bytes)
-					n += 1
+		var files := ["%s-1.svg" % plan, "%s-1-guide.png" % plan]
+		for f in files:
+			var bytes := FileAccess.get_file_as_bytes("res://templates/" + f)
+			var out := FileAccess.open(dir.path_join(f), FileAccess.WRITE)
+			if out != null and not bytes.is_empty():
+				out.store_buffer(bytes)
+				n += 1
 		changed_note = ""
-		error = "" if n == 8 else "Some templates couldn't be saved there."
-		if n == 8:
+		error = "" if n == files.size() else "The template couldn't be saved there."
+		if n == files.size():
 			OS.shell_open(dir)
 		w.rebuild())
 
@@ -355,6 +374,8 @@ func _kit_page(body: VBoxContainer, header: Callable) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 600
 		checks.add_child(l)
+		if line.size() > 2:
+			checks.add_child(K.more_info("kit-add-" + str(line[2]), "How to add this", how_to_add(str(line[2]))))
 	body.add_child(K.card([K.margins(checks, 20, 18, 20, 18)]))
 	var named := name_rows()
 	if not named.is_empty():
@@ -852,6 +873,16 @@ func name_rows() -> Array:
 	return rows
 
 
+static func how_to_add(part: String) -> Array:
+	# The kit page's "How to add this" under a missing part.
+	var words: String = PART_WORDS.get(part, part)
+	var out := ["In your drawing app, draw the %s on a layer named %s. The template already has that layer, so if you started from it, draw on it there." % [words, part]]
+	if part.begins_with("leg") or part.ends_with("body") or part in ["head", "tail", "ear-l", "ear-r", "tuft"]:
+		out.append("Let it overlap the body where it joins, so nothing shows a gap when it moves.")
+	out.append("Save the file: this page brings it in again by itself.")
+	return out
+
+
 static func check_lines(st: Dictionary) -> Array:
 	# [kind, words]: ok (found), need (a required part missing), cost (an
 	# optional part missing and the moves it takes away), note (taken out,
@@ -860,7 +891,7 @@ static func check_lines(st: Dictionary) -> Array:
 	var pl: Dictionary = KitData.PLANS[st.plan]
 	out.append(["ok", "Found %d part%s: %s." % [st.parts.size(), "" if st.parts.size() == 1 else "s", ", ".join(st.parts.keys().map(func(p): return PART_WORDS.get(p, p)))]])
 	for p in st.missing:
-		out.append(["need", "Needed: the %s. It can't walk without it." % PART_WORDS.get(p, p)])
+		out.append(["need", "Needed: the %s. It can't walk without it." % PART_WORDS.get(p, p), p])
 	for p in pl.optional:
 		if st.parts.has(p):
 			continue
@@ -873,7 +904,7 @@ static func check_lines(st: Dictionary) -> Array:
 			if needs_it and MOVE_WORDS.has(b) and not MOVE_WORDS[b] in lost:
 				lost.append(MOVE_WORDS[b])
 		if not lost.is_empty():
-			out.append(["cost", "No %s: no %s." % [PART_WORDS.get(p, p), " or ".join(lost)]])
+			out.append(["cost", "No %s: no %s." % [PART_WORDS.get(p, p), " or ".join(lost)], p])
 	if not st.dropped.is_empty():
 		out.append(["note", "Left out of the file: %s." % ", ".join(st.dropped)])
 	if not st.unmatched.is_empty():

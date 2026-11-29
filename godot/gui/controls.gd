@@ -10,6 +10,7 @@ const UI := preload("res://gui/ui.gd")
 
 static var c := {}
 static var dark := false
+static var info_open := {}          # more_info() drop-downs left open, by key, across rebuilds
 
 
 static func box(bg: Color, radius: int, border := Color.TRANSPARENT, bw := 0, lip := Color.TRANSPARENT, lip_px := 0) -> StyleBoxFlat:
@@ -345,6 +346,33 @@ static func button(text: String, kind := "bs", icon := "", small := false, on_pr
 	if on_press.is_valid():
 		b.pressed.connect(on_press)
 	return b
+
+
+static func more_info(key: String, title: String, paras: Array, width := 520) -> Control:
+	# A quiet drop-down (design review: help behind a click keeps pages calm):
+	# the title with an arrow, the paragraphs under it once opened. It stays
+	# open across a page's rebuilds.
+	var v := vbox(4)
+	var open: bool = info_open.get(key, false)
+	var b := button(title, "bq", "chevd" if open else "arrow", true)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.custom_minimum_size.y = 28
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = "Hide this" if open else "Show more about this"
+	v.add_child(b)
+	var body := vbox(6)
+	body.visible = open
+	for t in paras:
+		var l := UI.wrap(str(t), 13, c.ink2, width)
+		body.add_child(l)
+	v.add_child(margins(body, 14, 0, 0, 6))
+	b.pressed.connect(func():
+		var now := not body.visible
+		info_open[key] = now
+		body.visible = now
+		b.icon = Icons.line("chevd" if now else "arrow", 18, c.ink2)
+		b.tooltip_text = "Hide this" if now else "Show more about this")
+	return v
 
 
 static func icon_button(icon: String, tip: String, on_press: Callable) -> Button:

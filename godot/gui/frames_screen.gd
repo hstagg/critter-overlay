@@ -143,6 +143,16 @@ func _choose_page(body: VBoxContainer, header: Callable) -> void:
 		K.row("Your animation", "A GIF or animated PNG for each move, Aseprite's JSON with its sheet, a zip, or a folder with a folder of numbered frames per move.", pick),
 		K.row("A sprite sheet", "One PNG with the frames in a grid. Say how many columns and rows it has, and which move it is; add another sheet for each other move.",
 			K.button("Cut a sprite sheet", "bs", "plus", true, _pick_sheet)),
+		K.margins(K.more_info("frames-types", "What are these files?", [
+			"A GIF or an animated PNG is one file that plays frames in a loop. Most animation apps export them, and so do free sites such as ezgif.com. Make one per move and name it after the move: walk.gif, sit.gif, wave.gif.",
+			"A sprite sheet is one picture with every frame laid out in a grid, all the same size. Pick it here, then say how many columns and rows it has and which move it is.",
+			"Numbered frames are separate PNGs (0.png, 1.png and so on) in a folder named after the move, such as walk. Put each move's folder in one folder and pick that.",
+			"Aseprite saves its sheet with a JSON file; each frame tag (walk, sit) becomes a move. Pick the JSON.",
+		]), 18, 0, 18, 4),
+		K.margins(K.more_info("frames-howto", "How do I make a walk?", [
+			"Draw the critter facing left, in a 300 x 280 frame (or 2, 3 or 4 times that), feet on the same line in every frame. Four to eight frames make a good walk.",
+			"Let the last frame lead back into the first, so the loop joins up. The page warns if the feet bounce, the loop jumps, or the art is cut off at the edge.",
+		]), 18, 0, 18, 10),
 	]))
 
 
