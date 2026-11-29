@@ -1726,7 +1726,7 @@ ships clothes, sharing, the Collection badges and the docs.
 |---|---|---|
 | A0 | Design: My critters and Make a critter | done 2026-11-24 (`design/studio/my-critters/`) |
 | A1 | Rasteriser spike | done 2026-11-24 |
-| A2 | Studio gate, My critters page, widgets | code done 2026-11-26; the VM tour (player and admin builds) is still to do |
+| A2 | Studio gate, My critters page, widgets | done 2026-11-29 (the VM tour passed, player and admin builds) |
 | A3 | Store schema 2 | done 2026-11-24 |
 | A4 | Gaits | done 2026-11-24 |
 | B1 | Side-on plan + kit data layer | done 2026-11-24 |
@@ -1739,21 +1739,21 @@ ships clothes, sharing, the Collection badges and the docs.
 | C1 | Templates | done 2026-11-24 |
 | C2 | SVG sanitiser and splitter | done 2026-11-24 |
 | C3 | Raster imports | done 2026-11-24 |
-| C4 | Kit importer | screens done 2026-11-27 (`gui/kit_screen.gd`): naming an unrecognised layer, dragging the joints, Where's its head? (behind the share way, R4); the VM check is still to do |
-| C5 | Drop a file to import | done 2026-11-27 (behind the kit way); the VM check is still to do |
+| C4 | Kit importer | screens done 2026-11-27 (`gui/kit_screen.gd`): naming an unrecognised layer, dragging the joints, Where's its head? (behind the share way, R4); on the VM 2026-11-29 all four bodies import; Keep and "as Drawn", and dragging by hand, are still to do |
+| C5 | Drop a file to import | done 2026-11-27 (behind the kit way); on the VM 2026-11-29 the admin drop works and critters still click through with drops on; a real drag by hand is still to do |
 | R1 | **Release 3.3.0** | not started |
 | D0 | Design: the Studio window | drafted 2026-11-27 (`design/studio/builder/`), waiting for the developer's review |
 | D1 | Shape model and SVG writer | done 2026-11-24 |
-| D2 | Studio window shell | code done 2026-11-27 (`gui/studio/`); the VM check (opens, pans and zooms at 100% and 150%, fits 1366 x 768) is still to do |
-| D3 | Shape tools | code done 2026-11-27 (`gui/studio/tools.gd`, `history.gd`); trying the tools by hand on the VM is still to do |
+| D2 | Studio window shell | code done 2026-11-27 (`gui/studio/`); on the VM 2026-11-29 it opens, pans, zooms, fits and resizes by the grip at 100%; Maximise freezes the window (VM bug 1, to check on a real GPU); 150% and 1366 x 768 need a display the VM hasn't got |
+| D3 | Shape tools | code done 2026-11-27 (`gui/studio/tools.gd`, `history.gd`); the scripted build passes on the VM 2026-11-29; trying the tools by hand is still to do |
 | D4 | Colour and style | code done 2026-11-27 (`gui/studio/style_panel.gd`; the tri corner radius fixed in `shapes.gd`); recolouring by hand on the VM is still to do |
-| D5 | Starters | code done 2026-11-27 (`studio/starters/*.json`, the Start page `gui/studio/start_page.gd`); its done-when (all eight walk on the VM) is still to do |
+| D5 | Starters | code done 2026-11-27 (`studio/starters/*.json`, the Start page `gui/studio/start_page.gd`); all eight walk on the VM 2026-11-29: done |
 | D6 | Preview, pins and save | code done 2026-11-27 (`gui/studio/preview.gd`, `pins_panel.gd`, `save_panel.gd`); its done-when (a changed round cat arrives, is edited and updates on screen, on the VM) is still to do |
 | D7 | Usability pass | code done 2026-11-27 (`gui/studio/help.gd`); walk-through on the VM to do |
 | R2 | **Release 3.4.0** | not started |
 | E1 | Clip player | done 2026-11-24 |
 | E2 | Frame formats | done 2026-11-24 |
-| E3 | Frame importer | screens done 2026-11-27 (`gui/frames_screen.gd`), cutting sprite sheets too (one per move); the VM check is still to do |
+| E3 | Frame importer | screens done 2026-11-27 (`gui/frames_screen.gd`), cutting sprite sheets too (one per move); on the VM 2026-11-29 the import passes; a badly cut sheet should warn (VM bug 6) |
 | R3 | **Release 3.5.0** | not started |
 | F1 | Head metrics | done 2026-11-24; the kit page's Where's its head? (move and size the ellipse, a hat to try on, into kit.json `head`) done 2026-11-27; checking it by eye on the VM is still to do |
 | F2 | Clothes drawn at runtime | done 2026-11-24; contact sheet reviewed 2026-11-25: on heads smaller than the kitten's, clothes are drawn for a kitten-sized head and scaled down whole (`wear.gd _drawn_to_size()`), checked in `wear_draw_test.gd` |
@@ -1761,7 +1761,7 @@ ships clothes, sharing, the Collection badges and the docs.
 | G1 | Builder codes | done 2026-11-27: Copy code on a builder critter's page, a pasted code opens the install view |
 | G2 | `.critter` v3 files | screens done 2026-11-27 (Save as a file, Open a .critter file, the install view); dropping a file waits for C5 |
 | G3 | Hostile-file pass | done 2026-11-24 |
-| H1 | Collection | done 2026-11-27 (badges since A2; live cards capped at 12); the VM check is still to do |
+| H1 | Collection | done 2026-11-27 (badges since A2; live cards capped at 12); on the VM 2026-11-29 the top row overflows with 25 homemade critters and a card jumps in size as it wakes (VM bugs 4 and 5) |
 | H2 | Docs | not started |
 | H3 | Performance and soak | not started |
 | H4 | **R4: release 3.6.0** | not started |
@@ -2273,3 +2273,29 @@ VM" check runs (the A2 tour, C4/C5/E3 done-whens, every new audit row, the
 Studio at 100% and 150%, and that critters still click through with drops
 on); then H3's soak, and each release (R1 to R4) by the developer's say.
 The code system (3.2.0) merges first; these branches are rebased on it then.
+
+**The VM checks (2026-11-29).** All 26 headless tests pass; no script
+errors on the VM. Passed: the A2 tour (player and admin), click-through
+with drops on, E3's import, D2 at 100% (zoom, pan, fit, grip, title drag),
+D5's eight starters walking, D6's save, D3 by script, G1 and G2's views.
+Partly: C4 (all four bodies; Keep and "as Drawn" not tried), C5 (the
+admin drop only), F1 and F3 (by eye), D6's edit (a test critter, not the
+round cat). Not run: D2 at 150% and on 1366 x 768 (the VM has 1280 x 800
+at most 125%). Bugs found, each fixed in its own PR:
+1. Maximise freezes the Studio: the content keeps its old size and
+   nothing draws again. The Start page cut off at the minimum size (filed
+   as bug 2) is the same freeze: shrunk by Admin in one jump, the window
+   kept drawing its old, wider content (measured headless, the page needs
+   1146 of the 1200 minimum). The grip, a step at a time, is fine. To be
+   checked on a real GPU before a fix, since it may be the VM's ANGLE.
+3. Built twice in one frame (Admin's Show the Studio tips again, with the
+   Studio closed), the canvas kept the first canvas's unfitted 100% view.
+   Fixed: the view carries over only once the old canvas was fitted
+   (`studio_window.gd`; checked in `studio_test.gd`).
+4. The Collection's top row overflows with 25 or more homemade critters.
+5. A homemade card jumps in size when it wakes.
+6. One badly cut sprite sheet shrinks the whole frame critter, unwarned.
+7. Small layout issues: the Studio's bottom hint under the ground line,
+   the Sitting row squashed beside Draw this pose, the kit page's joint
+   labels overlapping on the faces-you template, default names from file
+   or folder names ("Clips"), the Your own count badge touching its tile.
