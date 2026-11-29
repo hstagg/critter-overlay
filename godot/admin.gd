@@ -344,6 +344,8 @@ func run(action: String, chosen := "kitten") -> void:
 			studio_tips_again()
 		"homemade20":
 			twenty_homemade()
+		"picture_motion":
+			picture_motion()
 
 
 func twenty_homemade() -> void:
@@ -510,6 +512,14 @@ func homemade() -> void:
 	for id in Customs.ids(true):
 		spawn(id, "common")
 	spawn(Customs.ids(true)[0], "common", "", "", 1, "sit")
+
+
+func picture_motion() -> void:
+	# Use a picture's Waddle and Squash sliders: the same test picture at
+	# none, as it always moved, and lots, walking in one after another.
+	for k in [0.0, 1.0, 2.0]:
+		var id := Customs.add("Waddle %d" % roundi(k * 50.0), [test_picture(false)], {"faces": "left", "waddle": k, "squash": k})
+		spawn(id, "common")
 
 
 func import_test() -> void:

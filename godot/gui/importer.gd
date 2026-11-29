@@ -24,6 +24,8 @@ var picture: Image                 # source after the cut-out, as it would be ke
 var cut := 2
 var faces := "right"
 var size_i := 1
+var waddle := 1.0                  # how much it rocks and swings its legs, 0 to 2
+var squash := 1.0                  # how much each step squashes it, 0 to 2
 var name := ""
 var error := ""
 
@@ -64,6 +66,9 @@ func _editor(c: Dictionary) -> Control:
 	form.add_child(_choice("Size", K.seg(SIZES.map(func(x): return x[0]), size_i, func(i):
 		size_i = i
 		_refresh()), c))
+	# How it moves (design review: a picture that only slides looks poor).
+	form.add_child(_choice("Waddle", _motion_slider(waddle, "How much it rocks and swings its legs as it walks", func(x): waddle = x), c))
+	form.add_child(_choice("Squash", _motion_slider(squash, "How much each step squashes and bounces it", func(x): squash = x), c))
 	var buttons := K.hbox(10)
 	buttons.add_child(K.button("Keep" if editing == "new" else "Save", "bp", "check", true, keep))
 	buttons.add_child(K.button("Cancel", "bq", "", true, cancel))
@@ -75,6 +80,21 @@ func _editor(c: Dictionary) -> Control:
 	], 300))
 	h.add_child(form)
 	return K.margins(h, 20, 6, 20, 16)
+
+
+func _motion_slider(value: float, tip: String, set_it: Callable) -> Control:
+	# 0 to 2, 1 as it always moved; the preview catches up when it's let go.
+	var sl := K.slider(value, 0.0, 2.0, 0.1, 200, set_it)
+	sl.tooltip_text = tip
+	sl.drag_ended.connect(func(_c): _restyle())
+	return K.slider_row_control(sl, "None", "Lots", null)
+
+
+func _restyle() -> void:
+	# New motion on the preview without cutting the background out again.
+	if picture != null:
+		Customs.set_preview(picture, faces, SIZES[size_i][1], waddle, squash)
+		w.rebuild()
 
 
 func _choice(label: String, control: Control, c: Dictionary) -> Control:
@@ -117,6 +137,8 @@ func open_file(path: String) -> void:
 	cut = 0 if Customs.has_transparency(img) else 2
 	faces = "right"
 	size_i = 1
+	waddle = 1.0
+	squash = 1.0
 	name = Customs.name_from_path(path)
 	editing = "new"
 	_refresh()
@@ -131,6 +153,8 @@ func edit(id: String) -> void:
 	cut = 0
 	faces = str(d.get("faces", "right"))
 	size_i = 0 if float(d.get("size", 1.0)) < 0.9 else (2 if float(d.get("size", 1.0)) > 1.15 else 1)
+	waddle = float(d.get("waddle", 1.0))
+	squash = float(d.get("squash", 1.0))
 	name = str(d.get("name", ""))
 	editing = id
 	_refresh()
@@ -139,7 +163,7 @@ func edit(id: String) -> void:
 func _refresh() -> void:
 	picture = source if CUTS[cut][1] < 0 else Customs.remove_background(source, CUTS[cut][1])
 	picture = Customs.trim(picture)
-	Customs.set_preview(picture, faces, SIZES[size_i][1])
+	Customs.set_preview(picture, faces, SIZES[size_i][1], waddle, squash)
 	w.rebuild()
 
 
@@ -148,11 +172,13 @@ func keep() -> void:
 	if n == "":
 		n = "My critter"
 	if editing == "new":
-		Customs.add(n, [picture], {"faces": faces, "size": SIZES[size_i][1]})
+		Customs.add(n, [picture], {"faces": faces, "size": SIZES[size_i][1], "waddle": waddle, "squash": squash})
 	elif Customs.all.has(editing):
 		Customs.all[editing]["name"] = n
 		Customs.all[editing]["faces"] = faces
 		Customs.all[editing]["size"] = SIZES[size_i][1]
+		Customs.all[editing]["waddle"] = waddle
+		Customs.all[editing]["squash"] = squash
 		Customs.save(editing)
 	cancel()
 

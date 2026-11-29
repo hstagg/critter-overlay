@@ -233,6 +233,32 @@ func _init() -> void:
 		c.wear(["bow"])
 		c.queue_free()
 
+	# --- Waddle and Squash (Use a picture's sliders): none slides upright,
+	# lots rocks further and squashes more than before.
+	var moves := {}
+	for k in [0.0, 1.0, 2.0]:
+		Customs.all[id]["waddle"] = k
+		Customs.all[id]["squash"] = k
+		var c = Species.row(id)["script"].new()
+		c.species = id
+		c.idles = Species.row(id)["idles"]
+		world.add_child(c)
+		c.setup(world, 500.0, 1, "walk")
+		var rock := 0.0
+		var low := 1.0
+		for i in 90:
+			c.tick(1.0 / 30.0)
+			if c.mode != "walk":
+				c._go_walk()
+			rock = maxf(rock, absf(c.body.rotation))
+			low = minf(low, c.body.scale.y)
+		moves[k] = [rock, low]
+		c.queue_free()
+	check(moves[0.0][0] < 0.001 and moves[0.0][1] > 0.999, "at none it neither rocks nor squashes (%s)" % [moves[0.0]])
+	check(moves[2.0][0] > moves[1.0][0] * 1.5 and moves[2.0][1] < moves[1.0][1], "at lots it rocks further and squashes more (%s, %s)" % [moves[1.0], moves[2.0]])
+	Customs.all[id].erase("waddle")
+	Customs.all[id].erase("squash")
+
 	# --- The beta's version as shown, and as the updater compares it.
 	check(Updater.version_name("3.0.90") == "3.1 beta 1" and Updater.version_name("3.0.91") == "3.1 beta 2", "3.0.90 shows as 3.1 beta 1")
 	check(Updater.version_name("3.0.1") == "3.0.1", "a normal version shows as it is")
