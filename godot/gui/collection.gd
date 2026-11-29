@@ -200,23 +200,15 @@ func _homemade_card(id: String, c: Dictionary, live := true) -> Control:
 	if live:
 		well.add_child(_homemade_view(id))
 	else:
-		var tex: Texture2D = null
-		if FileAccess.file_exists(Customs.thumb(id)):
-			var img := Image.load_from_file(Customs.thumb(id))
-			if img != null and not img.is_empty():
-				tex = ImageTexture.create_from_image(img)
-		var pic := TextureRect.new()
-		pic.texture = tex
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.custom_minimum_size = Vector2(CARD_W - 4, WELL_H - 16)
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		well.add_child(pic)
+		# Drawn once at the live view's size and place (critter_view.gd's
+		# still: it swaps itself for a picture), so the card doesn't jump
+		# when it wakes; thumb.png is drawn to fill and cut the ears off.
+		well.add_child(CritterView.make(id, CARD_W - 4, WELL_H, 1.0, "sit", false, -1, [], true))
 		well.mouse_filter = Control.MOUSE_FILTER_STOP
 		well.mouse_entered.connect(func():
-			if is_instance_valid(pic):
-				pic.queue_free()
-				well.add_child(_homemade_view(id)), CONNECT_ONE_SHOT)
+			for ch in well.get_children():
+				ch.queue_free()
+			well.add_child(_homemade_view(id)), CONNECT_ONE_SHOT)
 	col.add_child(well)
 	_homemade_body(id, d, c, col)
 	return card
@@ -232,7 +224,7 @@ func _homemade_view(id: String) -> SubViewportContainer:
 	vp.size = Vector2i(CARD_W - 4, WELL_H)
 	view.add_child(vp)
 	var floor := Floor.new()
-	floor.floor_y = WELL_H - 8
+	floor.floor_y = WELL_H - 6        # as critter_view.gd's, so a still card matches
 	vp.add_child(floor)
 	var critter = Species.row(id)["script"].new()
 	critter.idles = Species.row(id)["idles"]
@@ -243,7 +235,7 @@ func _homemade_view(id: String) -> SubViewportContainer:
 	critter.setup(floor, (CARD_W - 4) * 0.5, -1, "sit")
 	critter.mode_left = INF
 	critter.tick(1.0 / 30.0)
-	CritterView.fit(critter, holder, floor, CARD_W - 4, WELL_H - 2)
+	CritterView.fit(critter, holder, floor, CARD_W - 4, WELL_H)
 	_previews.append(critter)
 	return view
 
@@ -339,7 +331,12 @@ func _progress(c: Dictionary) -> Control:
 	left.add_theme_constant_override("separation", 8)
 	left.add_child(UI.label("%d of %d found" % [found, total], 28, c.ink, 600, true))
 	left.add_child(UI.bar(float(found) / maxf(total, 1), c.track, c.accent, 12))
-	left.add_child(UI.label(_newest_line(), 13, c.ink2, 600))
+	# Wrapped: unwrapped, "Nothing rare yet..." set the card's width past the
+	# page's, cutting off the filter chips and the card's right.
+	var newest := UI.label(_newest_line(), 13, c.ink2, 600)
+	newest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	newest.custom_minimum_size.x = 220
+	left.add_child(newest)
 	row.add_child(left)
 	for t in TIERS:
 		var tc := Palette.tier(t, _dark)
