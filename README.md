@@ -45,7 +45,7 @@ critters.
   - **Bring an animation**: GIFs, animated PNGs, sprite sheets or Aseprite.
   - **Use a picture**: any photo or drawing, with a waddle and a squash.
 
-  They visit with the rest, wear clothes, and can be shared as a `.critter`
+  They visit with the rest, most can wear clothes, and they can be shared as a `.critter`
   file or a short code. The guide is
   [Making your own critters](docs/making-critters.md).
 - **Showpieces** (a basket bed, a tent, a cottage) stand on your desktop: drag

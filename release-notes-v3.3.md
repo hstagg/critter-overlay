@@ -18,8 +18,9 @@ Critter Overlay 3.3 is the Critter Studio: make your own critters, and have them
   - **Use a picture.** Any photo or drawing, with the background taken out.
     New **Waddle** and **Squash** sliders give it a livelier walk.
 - **Homemade critters are critters.** They arrive with the rest, pair up with
-  the cast (sniffs, stare-outs, a sit together), wear clothes, and have their
-  own row in the Collection. Save one from the Studio with **Bring a friend**
+  the cast (a sniff, a staring contest, a sit together), and have their own
+  row in the Collection. Ones built from shapes, drawn or animated wear
+  clothes too. Save one from the Studio with **Bring a friend**
   to watch it meet a critter you know.
 - **Share them.** Save any critter as a `.critter` file, or copy a short code
   for one built from shapes. Opening one shows it walking first, with who
