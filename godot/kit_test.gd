@@ -99,12 +99,16 @@ func faces_you(src: String) -> void:
 		var c = spawn(id)
 		var name: String = Customs.all[id]["name"]
 		c.vx = c.facing * c.cruise
-		var x0: float = c.position.x
+		# How far it went in all, not where it ended: a critter that turns
+		# round at an edge mid-test can end near where it began.
+		var went := 0.0
 		for i in 240:
+			var x0: float = c.position.x
 			c.tick(1.0 / 30.0)
+			went += absf(c.position.x - x0)
 			if c.mode != "walk":
 				c._go_walk()
-		check(absf(c.position.x - x0) > 5.0, "%s walks" % name)
+		check(went > 5.0, "%s walks (%.0f px in all)" % [name, went])
 		var face: Array = c.front_parts.filter(func(n): return n != c.mouth_open)   # the mouth opens only to yawn
 		var front_shown: bool = face.all(func(n): return n.visible)
 		if id == fid:
