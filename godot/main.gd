@@ -106,6 +106,7 @@ const Updater := preload("res://updater.gd")
 
 const VERSION := "3.2.0"
 const HARD_MAX := 25            # never more critters than this, whatever the settings
+const FRIEND_STAY := 40.0       # s a Studio friend stays (spawn_homemade_with_friend)
 const STAY_MIN := 30.0 * 60.0   # a visit lasts 30 to 50 minutes of focus
 const STAY_MAX := 50.0 * 60.0
 const TRAY_EVERY := 0.5
@@ -1696,6 +1697,38 @@ func spawn_homemade(id: String) -> bool:
 	var h = _spawn("roam", "walk", Vector2(-1, -1), id)
 	_update_tray()
 	return h != null
+
+
+func spawn_homemade_with_friend(id: String) -> bool:
+	# The Studio's Save, Bring a friend: the new critter and a cast critter
+	# the player has met walk on side by side and do a pair they both can.
+	# The friend is given its tier, so it never rolls: no Collection, no
+	# presents. It leaves after a short visit.
+	if not Customs.all.has(id) or hosts.size() + 2 > HARD_MAX:
+		return false
+	if paused:
+		_set_paused(false)
+	var met := Species.DATA.keys().filter(func(sp): return not Species.is_special(sp) 		and economy.collection.keys().any(func(k): return str(k).begins_with(sp + ":")))
+	var friend: String = met[randi() % met.size()] if not met.is_empty() else "kitten"
+	var c: Vector2 = area.get_center() + Vector2(0, 120)
+	var a = _spawn("roam", "sit", c - Vector2(60, 0), id)
+	var b = _spawn("roam", "sit", c + Vector2(60, 0), friend, "common")
+	_update_tray()
+	if a == null or b == null:
+		return a != null
+	b.stay_left = FRIEND_STAY
+	get_tree().create_timer(1.0).timeout.connect(func():
+		if not is_instance_valid(a) or not is_instance_valid(b):
+			return
+		var pick := pairs._pick(a.species, b.species, a.critter.idles, b.critter.idles)
+		if not pick.is_empty():
+			a.critter.paired = false
+			b.critter.paired = false
+			if pick[1]:
+				pairs._start(pick[0], b, a, Critter.zoom)
+			else:
+				pairs._start(pick[0], a, b, Critter.zoom))
+	return true
 
 
 func refresh_homemade(id: String) -> int:
