@@ -335,6 +335,15 @@ func _gui() -> void:
 	root.add_child(w)
 	w.load_doc({})
 	w.build()
+	# Built twice before it was ever fitted (Admin's Show the Studio tips
+	# again does that): the new canvas still fits itself, rather than taking
+	# the old one's unfitted 100% top-left. Once fitted, the view carries.
+	w.build()
+	check(not w.canvas.fitted, "a canvas built twice before fitting still fits itself")
+	w.canvas.fit()
+	w.canvas.zoom = 2.5
+	w.build()
+	check(w.canvas.fitted and w.canvas.zoom == 2.5, "a fitted canvas's view carries over a rebuild")
 	var cv: Control = w.canvas
 	check(w.part == "walk-body" and w._layers_box.get_child_count() == 1, "a blank Studio picks the first needed part, the body")
 	w.pick_part("head")

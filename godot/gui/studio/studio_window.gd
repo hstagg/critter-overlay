@@ -449,7 +449,9 @@ func _stage() -> Control:
 	holder.clip_contents = true
 	v.add_child(holder)
 	_holder = holder
-	var keep_zoom: float = canvas.zoom if canvas != null else -1.0
+	# The old canvas's view carries over to the rebuilt one, but only once
+	# it was fitted: built twice in one frame, it never was.
+	var keep_zoom: float = canvas.zoom if canvas != null and canvas.fitted else -1.0
 	var keep_origin: Vector2 = canvas.origin if canvas != null else Vector2.ZERO
 	canvas = Canvas.new(self)
 	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
