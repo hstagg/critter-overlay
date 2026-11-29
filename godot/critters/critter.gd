@@ -551,7 +551,7 @@ func _wake() -> void:
 # --- Behaviours (called by main.gd's evaluator) ----------------------------
 
 func can_do(b: String) -> bool:
-	return idles.has(b) or perk_moves.has(b) or b in ["hello", "dizzy"]
+	return idles.has(b) or perk_moves.has(b) or b in ["hello", "dizzy", "tickle"]
 
 
 func can_start_behaviour() -> bool:
@@ -652,6 +652,20 @@ func poke() -> void:
 		return
 	if not airborne:
 		_launch(-420.0 * zoom)
+
+
+func tickle() -> void:
+	# Rubbed by the pointer (host.gd): it stops whatever it was doing to
+	# squirm and giggle, for as long as the rubbing goes on.
+	if act == "tickle":
+		act_len = maxf(act_len, act_t + 0.9)
+		return
+	if airborne or entering or held or paired or climbing or mode == "loaf":
+		return
+	act_pending = ""
+	act_after = ""
+	vx = 0.0
+	_begin("tickle", rng.randf_range(1.6, 2.2))
 
 
 func _can_hop() -> bool:
@@ -973,6 +987,25 @@ func _behaviour_params(p: Dictionary) -> void:
 			p.ear_l -= 14.0 * k
 			p.ear_r -= 14.0 * k
 			p.eyes_closed = true
+			p.blink = false
+		"tickle":
+			# Squirming and giggling: a fast wriggle side to side, the head
+			# ducking the other way, little bounces of laughter, eyes
+			# squeezed shut, mouth open, ears and tail going.
+			var k := _env(u, act_len, 0.15)
+			var w := u * TAU * 3.2
+			var jig := sin(w)
+			var giggle := absf(sin(w * 1.5))
+			p.torso_rot += 6.0 * jig * k
+			p.lean = p.lean + 4.0 * sin(w + 0.7) * k
+			p.head_rot += -9.0 * jig * k
+			p.head_off = p.head_off + Vector2(0, -2.5 * giggle * k)
+			p.torso_dy -= 3.0 * giggle * k
+			p.ear_l += 12.0 * sin(w + 1.1) * k
+			p.ear_r -= 12.0 * sin(w + 1.1) * k
+			p.tail_extra += 24.0 * sin(w * 1.3) * k
+			p.mouth = (0.55 + 0.45 * giggle) * k
+			p.eyes_closed = k > 0.3
 			p.blink = false
 
 

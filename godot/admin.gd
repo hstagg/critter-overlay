@@ -257,6 +257,10 @@ func run(action: String, chosen := "kitten") -> void:
 			if main.hosts.size() < 2:
 				spawn("kitten", "common", "", "", 2, "sit")
 			get_tree().create_timer(1.0).timeout.connect(func(): throw())
+		"tickle":
+			if main.hosts.is_empty():
+				spawn(chosen, "common", "", "", 1, "sit")
+			get_tree().create_timer(1.0).timeout.connect(func(): tickle_all())
 		"nap":
 			everyone_nap()
 			get_tree().create_timer(10.0).timeout.connect(func(): everyone_wake())
@@ -483,6 +487,13 @@ func throw() -> void:
 	a.foot = a.feet_on_screen()
 	var to: Vector2 = live[1].body_centre() if live.size() > 1 else main.area.get_center() + Vector2(randf_range(-400, 400), -300)
 	a.launch((to - a.body_centre()).normalized() * 1400.0)
+
+
+func tickle_all() -> void:
+	# What a rub does (host.gd Rub), for every critter out.
+	for h in main.hosts:
+		if h.state == "live":
+			h.critter.tickle()
 
 
 func present() -> void:
