@@ -1,0 +1,152 @@
+{
+	"name": "Hamster",
+	"gait": "bounce",
+	"schema": 1,
+	"plan": "front",
+	"style": {
+		"outline": "#5B3A29",
+		"width": 6,
+		"blush": true
+	},
+	"layers": {
+		"body": [
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 214,
+				"w": 128,
+				"h": 100,
+				"fill": "#F3C27A"
+			},
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 226,
+				"w": 76,
+				"h": 64,
+				"fill": "#FBF4EC",
+				"inside": true
+			}
+		],
+		"foot-l": [
+			{
+				"t": "ellipse",
+				"x": 124,
+				"y": 256,
+				"w": 26,
+				"h": 12,
+				"fill": "#F7A9A2"
+			}
+		],
+		"head": [
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 146,
+				"w": 124,
+				"h": 102,
+				"fill": "#F3C27A"
+			},
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 172,
+				"w": 80,
+				"h": 40,
+				"fill": "#FBF4EC",
+				"inside": true
+			}
+		],
+		"ear-l": [
+			{
+				"t": "ellipse",
+				"x": 104,
+				"y": 100,
+				"w": 34,
+				"h": 32,
+				"fill": "#F3C27A"
+			},
+			{
+				"t": "ellipse",
+				"x": 105,
+				"y": 101,
+				"w": 18,
+				"h": 16,
+				"fill": "#F7A9A2",
+				"inside": true
+			}
+		],
+		"eyes": [
+			{
+				"t": "eye",
+				"preset": "big",
+				"x": 126,
+				"y": 142,
+				"w": 16,
+				"h": 18,
+				"fill": "#3A2A22"
+			},
+			{
+				"t": "eye",
+				"preset": "big",
+				"x": 174,
+				"y": 142,
+				"w": 16,
+				"h": 18,
+				"fill": "#3A2A22"
+			}
+		],
+		"nose": [
+			{
+				"t": "heart",
+				"x": 150,
+				"y": 160,
+				"w": 10,
+				"h": 8,
+				"fill": "#F59C9C",
+				"line": false
+			}
+		],
+		"walk-body": [
+			{
+				"t": "ellipse",
+				"x": 154,
+				"y": 222,
+				"w": 136,
+				"h": 80,
+				"fill": "#F3C27A"
+			},
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 238,
+				"w": 80,
+				"h": 28,
+				"fill": "#FBF4EC",
+				"inside": true
+			}
+		],
+		"leg-front": [
+			{
+				"t": "rect",
+				"x": 118,
+				"y": 250,
+				"w": 16,
+				"h": 28,
+				"r": 7,
+				"fill": "#F7A9A2"
+			}
+		],
+		"leg-back": [
+			{
+				"t": "rect",
+				"x": 190,
+				"y": 250,
+				"w": 16,
+				"h": 28,
+				"r": 7,
+				"fill": "#F7A9A2"
+			}
+		]
+	}
+}

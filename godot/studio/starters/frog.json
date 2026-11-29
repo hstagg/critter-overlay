@@ -1,0 +1,88 @@
+{
+	"name": "Frog",
+	"gait": "hop",
+	"schema": 1,
+	"plan": "upright",
+	"style": {
+		"outline": "#5B3A29",
+		"width": 6,
+		"blush": true
+	},
+	"layers": {
+		"leg-near": [
+			{
+				"t": "ellipse",
+				"x": 132,
+				"y": 250,
+				"w": 44,
+				"h": 18,
+				"fill": "#9BD37A"
+			}
+		],
+		"body": [
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 208,
+				"w": 132,
+				"h": 96,
+				"fill": "#9BD37A"
+			},
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 222,
+				"w": 78,
+				"h": 56,
+				"fill": "#E8F5C8",
+				"inside": true
+			}
+		],
+		"head": [
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 146,
+				"w": 146,
+				"h": 84,
+				"fill": "#9BD37A"
+			},
+			{
+				"t": "ellipse",
+				"x": 116,
+				"y": 112,
+				"w": 44,
+				"h": 40,
+				"fill": "#9BD37A"
+			},
+			{
+				"t": "ellipse",
+				"x": 184,
+				"y": 112,
+				"w": 44,
+				"h": 40,
+				"fill": "#9BD37A"
+			}
+		],
+		"eyes": [
+			{
+				"t": "eye",
+				"preset": "big",
+				"x": 116,
+				"y": 112,
+				"w": 18,
+				"h": 22,
+				"fill": "#3A2A22"
+			},
+			{
+				"t": "eye",
+				"preset": "big",
+				"x": 184,
+				"y": 112,
+				"w": 18,
+				"h": 22,
+				"fill": "#3A2A22"
+			}
+		]
+	}
+}

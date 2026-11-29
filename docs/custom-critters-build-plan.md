@@ -2386,3 +2386,8 @@ its own PR:
   presents), and the two do a pair both can; the friend leaves after 40 s
   (`main.gd spawn_homemade_with_friend()`). Admin: `homemade_friend` and
   its audit row; `studio_test.gd` checks More moves.
+- 2026-11-29: seventeen starters (decision 13), one for every gait of every
+  body: bunny (side, hop); piglet (trot), fox (dart), seal (slide),
+  hamster (bounce) and sheep (sway), all faces you; frog (upright, hop);
+  jellyfish (glide) and snake (slither), blobs; with the eight before.
+  `starters_test.gd` now checks every plan's every gait has one.

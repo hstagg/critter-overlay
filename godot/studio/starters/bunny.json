@@ -1,0 +1,156 @@
+{
+	"name": "Bunny",
+	"gait": "hop",
+	"schema": 1,
+	"plan": "side",
+	"style": {
+		"outline": "#5B3A29",
+		"width": 6,
+		"blush": true
+	},
+	"layers": {
+		"walk-body": [
+			{
+				"t": "ellipse",
+				"x": 164,
+				"y": 208,
+				"w": 132,
+				"h": 76,
+				"fill": "#D8CCC4"
+			},
+			{
+				"t": "ellipse",
+				"x": 152,
+				"y": 230,
+				"w": 76,
+				"h": 28,
+				"fill": "#FBF4EC",
+				"inside": true
+			}
+		],
+		"head": [
+			{
+				"t": "ellipse",
+				"x": 104,
+				"y": 164,
+				"w": 104,
+				"h": 90,
+				"fill": "#D8CCC4"
+			},
+			{
+				"t": "ellipse",
+				"x": 100,
+				"y": 186,
+				"w": 44,
+				"h": 24,
+				"fill": "#FBF4EC",
+				"inside": true
+			}
+		],
+		"ear-l": [
+			{
+				"t": "ellipse",
+				"x": 86,
+				"y": 100,
+				"w": 28,
+				"h": 82,
+				"rot": 348,
+				"fill": "#D8CCC4"
+			},
+			{
+				"t": "ellipse",
+				"x": 86,
+				"y": 102,
+				"w": 12,
+				"h": 56,
+				"rot": 348,
+				"fill": "#F7A9A2",
+				"inside": true
+			}
+		],
+		"ear-r": [
+			{
+				"t": "ellipse",
+				"x": 118,
+				"y": 96,
+				"w": 28,
+				"h": 84,
+				"rot": 8,
+				"fill": "#D8CCC4"
+			},
+			{
+				"t": "ellipse",
+				"x": 118,
+				"y": 98,
+				"w": 12,
+				"h": 58,
+				"rot": 8,
+				"fill": "#F7A9A2",
+				"inside": true
+			}
+		],
+		"eyes": [
+			{
+				"t": "eye",
+				"preset": "big",
+				"x": 84,
+				"y": 160,
+				"w": 18,
+				"h": 22,
+				"fill": "#3A2A22"
+			},
+			{
+				"t": "eye",
+				"preset": "big",
+				"x": 120,
+				"y": 160,
+				"w": 18,
+				"h": 22,
+				"fill": "#3A2A22"
+			}
+		],
+		"nose": [
+			{
+				"t": "heart",
+				"x": 101,
+				"y": 178,
+				"w": 11,
+				"h": 9,
+				"fill": "#F59C9C",
+				"line": false
+			}
+		],
+		"leg-front": [
+			{
+				"t": "rect",
+				"x": 122,
+				"y": 242,
+				"w": 20,
+				"h": 40,
+				"r": 9,
+				"fill": "#D8CCC4"
+			}
+		],
+		"leg-back": [
+			{
+				"t": "rect",
+				"x": 204,
+				"y": 238,
+				"w": 32,
+				"h": 46,
+				"r": 13,
+				"fill": "#D8CCC4"
+			}
+		],
+		"tail": [
+			{
+				"t": "ellipse",
+				"x": 230,
+				"y": 196,
+				"w": 34,
+				"h": 32,
+				"fill": "#FFFFFF"
+			}
+		]
+	}
+}

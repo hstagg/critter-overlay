@@ -21,10 +21,16 @@ const UI := preload("res://gui/ui.gd")
 
 const DIR := "res://studio/starters"
 # [file, how it moves], the design's order: two per body plan.
+# Every body plan and every gait it has, so a player can see how to make
+# anything (design review, decision 13).
 const STARTERS := [["round-cat", "Trots on four legs"], ["floppy-dog", "Trots on four legs"],
-	["bear", "Faces you, plods off"], ["round-mouse", "Faces you, scurries off"],
-	["chick", "Stands on two, waddles"], ["penguin", "Stands on two, waddles"],
-	["slime", "No legs, bounces along"], ["ghost", "No legs, floats along"]]
+	["bunny", "Hops on four legs"], ["piglet", "Faces you, trots off"], ["bear", "Faces you, plods off"],
+	["round-mouse", "Faces you, scurries off"], ["fox", "Faces you, darts off"],
+	["seal", "Faces you, slides along"], ["hamster", "Faces you, bounces off"],
+	["sheep", "Faces you, sways along"], ["chick", "Stands on two, waddles"],
+	["penguin", "Stands on two, waddles"], ["frog", "Stands on two, hops"],
+	["slime", "No legs, bounces along"], ["ghost", "No legs, floats along"],
+	["jellyfish", "No legs, glides along"], ["snake", "No legs, slithers"]]
 const BLANKS := [
 	["side", "Side-on", "Walks on four legs, seen from the side, like the kitten.", "You draw: body, head, eyes, 2 legs"],
 	["front", "Faces you", "Sits looking at you, turns side-on to walk, like the otter.", "You draw: sitting and walking body, head, eyes, 2 legs"],
