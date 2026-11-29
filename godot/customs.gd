@@ -159,7 +159,8 @@ static func way_on(w: String) -> bool:
 
 
 static func all_ways_on() -> void:
-	# The admin build and --studio: every way not yet released is on.
+	# Every way on: what main.gd does since 3.3.0, and what tests and the
+	# Admin page call to be sure of it.
 	for w in WAYS:
 		ways[w] = true
 
