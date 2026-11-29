@@ -322,6 +322,38 @@ func run(action: String, chosen := "kitten") -> void:
 			main.open_settings(arg)
 		"url":
 			OS.shell_open(arg)
+		"studio":
+			studio_open(arg == "min", arg if arg in ["side", "front", "upright", "blob"] else "")
+		"studio_script":
+			studio_script()
+		"studio_starters":
+			studio_starters()
+		"studio_save":
+			studio_save()
+		"studio_edit":
+			studio_edit()
+		"imp_joints":
+			kit_joints_test()
+		"imp_head":
+			kit_head_test()
+		"imp_marks":
+			frame_marks_test()
+		"imp_sheet":
+			sprite_sheet_test()
+		"studio_tips":
+			studio_tips_again()
+		"homemade20":
+			twenty_homemade()
+
+
+func twenty_homemade() -> void:
+	# H1: twenty test pictures, then the Collection: 12 cards move, the rest
+	# show their picture until the pointer is over them.
+	for i in 20:
+		var img := test_picture(false)
+		img.adjust_bcs(1.0, 1.0, 0.5 + i * 0.05)
+		Customs.add("Test %d" % (i + 1), [img])
+	main.open_settings("collection")
 
 
 # --- Pairs, clothes, events ----------------------------------------------------------
@@ -882,3 +914,225 @@ func give_berries(n: int) -> void:
 	main.economy.berries += n
 	main.economy.save()
 	main._update_tray()
+
+
+# --- The Critter Studio (D2, D3) ---------------------------------------------------------
+
+func studio_open(at_min := false, plan := "") -> void:
+	# D2: the Studio, as it was left (blank at first), or blank with a body
+	# plan ("front" to try live symmetry). At its minimum size, it should fit
+	# a 1366 x 768 screen with nothing cut off.
+	Customs.all_ways_on()
+	main.open_studio({"plan": plan} if plan != "" else {})
+	if not at_min:
+		return
+	# A frame or two first: resized in the frame it was shown, the window
+	# never drew again on the test VM (grey, under ANGLE).
+	await main.get_tree().process_frame
+	await main.get_tree().process_frame
+	var st: Window = main.studio_win
+	st.mode = Window.MODE_WINDOWED
+	st.size = st.min_size
+	var usable := DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
+	st.position = usable.position + (usable.size - st.size) / 2
+	main.toasts.show_note(Icons.berry(40), "Admin", "The Studio at its smallest",
+		"%d x %d px, drawn at %d%%, on a %d x %d work area." % [st.size.x, st.size.y, roundi(st.content_scale_factor * 100.0), usable.size.x, usable.size.y])
+
+
+func studio_script() -> void:
+	# D3: the tools build the test critter in the Studio, a step every 0.3 s
+	# (fixtures.gd studio_steps). studio_test.gd checks the doc it ends with
+	# against test_data/studio/test_critter.json.
+	Customs.all_ways_on()
+	main.open_studio({"plan": "side"})
+	var st: Window = main.studio_win
+	for step in load("res://critters/kit/fixtures.gd").studio_steps():
+		await get_tree().create_timer(0.3).timeout
+		if not is_instance_valid(st) or not st.visible:
+			return
+		step.call(st.doc, st.hist)
+		st.sel = []
+		st.canvas.mark_all()
+		st.changed_parts([])
+	var n := 0
+	for part in st.doc.layers:
+		n += st.doc.layers[part].size()
+	main.toasts.show_note(Icons.berry(40), "Admin", "Test critter built", "%d shapes on %d layers, by the tools." % [n, st.doc.layers.size()])
+
+
+# --- The Critter Studio (D5, D6) ------------------------------------------------------
+
+const STUDIO_TEST_NAME := "Studio test"
+
+
+func studio_starters() -> void:
+	# D5: every starter saved as a kit (as Keep would) and sent onto the desk.
+	# Each should arrive, walk its gait, sit and nap. They stay in My critters
+	# (named after the starter) until removed there.
+	Customs.all_ways_on()
+	var SP = load("res://gui/studio/save_panel.gd")
+	var Start = load("res://gui/studio/start_page.gd")
+	var made := []
+	var failed := []
+	for s in Start.STARTERS:
+		var st: Dictionary = Start.starter(s[0])
+		var id: String = SP.keep(st.doc, st.name, st.gait, {"size": 1.0, "sound": "kitten"}) if not st.is_empty() else ""
+		if id == "":
+			failed.append(s[0])
+			continue
+		made.append(id)
+		spawn(id, "common")
+	main.toasts.show_note(Icons.berry(40), "Admin", "Every starter",
+		"%d saved and sent out%s." % [made.size(), (", %s failed" % ", ".join(failed)) if not failed.is_empty() else ""])
+
+
+func _studio_test_id() -> String:
+	for id in Customs.ids():
+		if str(Customs.all[id].get("name", "")) == STUDIO_TEST_NAME and Customs.badge(Customs.all[id]) == "Shapes":
+			return id
+	return ""
+
+
+func studio_save() -> void:
+	# D6: the scripted test critter (Build the test critter by script's doc,
+	# test_critter.json) opened in the Studio and kept through the Save
+	# dialog: it walks on, and a second one arrives asleep. Saving again
+	# saves over the same critter.
+	Customs.all_ways_on()
+	var doc: Dictionary = load("res://gui/studio/tools.gd").blank("side")
+	var hist: RefCounted = load("res://gui/studio/history.gd").new()
+	for step in load("res://critters/kit/fixtures.gd").studio_steps():
+		step.call(doc, hist)
+	main.open_studio(doc, _studio_test_id())
+	var st: Window = main.studio_win
+	st.critter_name = STUDIO_TEST_NAME
+	st.changed = true
+	var sp = load("res://gui/studio/save_panel.gd").new(st)
+	sp.send = true
+	var id: String = sp.press_keep()
+	if id == "":
+		main.toasts.show_note(Icons.berry(40), "Admin", "Save the test critter", "It couldn't be saved: see the log.")
+		return
+	spawn(id, "common", "", "", 1, "loaf")
+
+
+func studio_edit() -> void:
+	# D6: the saved test critter (saved first if there is none) opened from
+	# its shapes.json, its body and legs recoloured, and saved over: the ones
+	# on the desk fade and come back in the new colour.
+	if _studio_test_id() == "":
+		studio_save()
+	var id := _studio_test_id()
+	if id == "":
+		return
+	if not main.hosts.any(func(h): return h.species == id):
+		spawn(id, "common", "", "", 1, "sit")
+	var j = JSON.parse_string(FileAccess.get_file_as_string(str(Customs.all[id]["_dir"]).path_join("shapes.json")))
+	if typeof(j) != TYPE_DICTIONARY:
+		return
+	main.open_studio(j, id)
+	var st: Window = main.studio_win
+	var colours := ["#A9D99B", "#C9A0E8", "#F7A9A2", "#FFE07A"]
+	var now := str(st.doc.layers.get("walk-body", [{}])[0].get("fill", ""))
+	var next: String = colours[(colours.find(now) + 1) % colours.size()]
+	for part in ["walk-body", "body", "leg-front", "leg-back"]:
+		if st.doc.layers.has(part):
+			st.hist.record(st.doc, [part])
+			for s in st.doc.layers[part]:
+				if not s.inside:
+					s.fill = next
+			st.changed_parts([part])
+	var sp = load("res://gui/studio/save_panel.gd").new(st)
+	sp.send = false
+	sp.press_keep()
+	main.toasts.show_note(Icons.berry(40), "Admin", "Edited and saved", "The test critter is now %s: the ones on the desk should change to it." % next)
+
+
+# --- The importers' joints, heads and sheets (C4, E3, F1, F3) --------------------------
+
+func kit_joints_test() -> void:
+	# C4: the side-on template on the kit page with its back hip and tail
+	# dragged by script, as a player would: the dots move, the critter beside
+	# it walks with the new hip, and Put the joints back is offered.
+	await kit_import_test("side")
+	var ks = main.settings_win.pages.my.kit_screen
+	if ks.staged.is_empty() or ks.rig.is_empty():
+		return
+	ks.drag_pin("hip-back", ks.pin_shown_at("hip-back") + Vector2(24, 6))
+	ks.drag_pin("tail", ks.pin_shown_at("tail") + Vector2(-30, 20))
+
+
+func kit_head_test() -> void:
+	# F1: the side-on template's head ellipse moved up and made wider, with
+	# the beanie on; Keep writes it to kit.json and the kept one wears it.
+	Customs.all_ways_on()
+	await kit_import_test("side")
+	var ks = main.settings_win.pages.my.kit_screen
+	if not ks.staged.has("head_measured"):
+		return
+	var m: Dictionary = ks.staged.head_measured.duplicate()
+	m.cy = float(m.cy) - 10.0
+	m.rx = float(m.rx) * 1.2
+	ks.hat = "beanie"
+	ks.set_head(m)
+
+
+func frame_marks_test() -> void:
+	# F3: the pixel cat's frames on the frames page with its head marked on
+	# walk frames 1 and 3 and sit frame 1, Where's its head? on walk frame 2
+	# (following along between the marks).
+	Customs.all_ways_on()
+	await frames_import_test()
+	var fs = main.settings_win.pages.my.frames_screen
+	if fs.staged.is_empty():
+		return
+	fs.mark("walk", 0, Vector3(125, 150, 42))
+	fs.mark("walk", 2, Vector3(125, 154, 42))
+	fs.mark("sit", 0, Vector3(125, 150, 42))
+	fs.head_clip = "walk"
+	fs.head_frame = 1
+	fs.w.rebuild()
+
+
+static func test_sheet(path: String) -> void:
+	# The pixel cat's four walk frames twice over, seven of them, on a 4 x 2 grid.
+	var Fixtures = load("res://critters/kit/fixtures.gd")
+	var sheet := Image.create(1200, 560, false, Image.FORMAT_RGBA8)
+	for i in 7:
+		var cell: Image = Fixtures._cat_frame(i % 4)
+		sheet.blit_rect(cell, Rect2i(Vector2i.ZERO, cell.get_size()), Vector2i((i % 4) * 300, int(i / 4.0) * 280))
+	sheet.save_png(path)
+
+
+func sprite_sheet_test() -> void:
+	# E3: a 4 x 2 sprite sheet of seven frames cut into the walk, and the
+	# same sheet again as a wave: the critter walks with seven frames and
+	# waves with its own move.
+	var path := ProjectSettings.globalize_path("user://admin_sheet/cat-sheet.png")
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	test_sheet(path)
+	var my = await _my_critters()
+	Customs.all_ways_on()
+	var fs = my.frames_screen
+	fs.start()
+	fs.add_sheet(path)
+	fs.set_sheet(0, "cols", 4)
+	fs.set_sheet(0, "rows", 2)
+	fs.set_sheet(0, "count", 7)
+	fs.add_sheet(path, "act-wave")
+# --- The Critter Studio (D7) ---------------------------------------------------------------
+
+func studio_tips_again() -> void:
+	# D7: settings.gd's studio.tips_seen back to false, and the first tip
+	# shown: in the Studio as it is, or on the round cat if it isn't open.
+	main.settings.set_value("studio.tips_seen", false)
+	var st: Window = main.studio_win
+	if st == null or not st.visible or st.starting:
+		var cat: Dictionary = load("res://gui/studio/start_page.gd").starter("round-cat")
+		if cat.is_empty():
+			return
+		main.open_studio(cat.doc)
+		st = main.studio_win
+	st.tip_i = -1
+	st.build()
+	main.toasts.show_note(Icons.berry(40), "Admin", "Studio tips again", "The three tips show once more: Next tip, then Got it. Close and reopen the Studio: they don't come back.")

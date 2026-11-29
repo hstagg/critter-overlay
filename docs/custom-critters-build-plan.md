@@ -1739,29 +1739,29 @@ ships clothes, sharing, the Collection badges and the docs.
 | C1 | Templates | done 2026-11-24 |
 | C2 | SVG sanitiser and splitter | done 2026-11-24 |
 | C3 | Raster imports | done 2026-11-24 |
-| C4 | Kit importer | screens done 2026-11-27 (`gui/kit_screen.gd`), naming an unrecognised layer too; still to do: dragging the joints (with D2's canvas), Where's its head? (R4), and the VM check |
+| C4 | Kit importer | screens done 2026-11-27 (`gui/kit_screen.gd`): naming an unrecognised layer, dragging the joints, Where's its head? (behind the share way, R4); the VM check is still to do |
 | C5 | Drop a file to import | done 2026-11-27 (behind the kit way); the VM check is still to do |
 | R1 | **Release 3.3.0** | not started |
 | D0 | Design: the Studio window | drafted 2026-11-27 (`design/studio/builder/`), waiting for the developer's review |
 | D1 | Shape model and SVG writer | done 2026-11-24 |
-| D2 | Studio window shell | not started |
-| D3 | Shape tools | not started |
-| D4 | Colour and style | not started |
-| D5 | Starters | not started |
-| D6 | Preview, pins and save | not started |
-| D7 | Usability pass | not started |
+| D2 | Studio window shell | code done 2026-11-27 (`gui/studio/`); the VM check (opens, pans and zooms at 100% and 150%, fits 1366 x 768) is still to do |
+| D3 | Shape tools | code done 2026-11-27 (`gui/studio/tools.gd`, `history.gd`); trying the tools by hand on the VM is still to do |
+| D4 | Colour and style | code done 2026-11-27 (`gui/studio/style_panel.gd`; the tri corner radius fixed in `shapes.gd`); recolouring by hand on the VM is still to do |
+| D5 | Starters | code done 2026-11-27 (`studio/starters/*.json`, the Start page `gui/studio/start_page.gd`); its done-when (all eight walk on the VM) is still to do |
+| D6 | Preview, pins and save | code done 2026-11-27 (`gui/studio/preview.gd`, `pins_panel.gd`, `save_panel.gd`); its done-when (a changed round cat arrives, is edited and updates on screen, on the VM) is still to do |
+| D7 | Usability pass | code done 2026-11-27 (`gui/studio/help.gd`); walk-through on the VM to do |
 | R2 | **Release 3.4.0** | not started |
 | E1 | Clip player | done 2026-11-24 |
 | E2 | Frame formats | done 2026-11-24 |
-| E3 | Frame importer | screens done 2026-11-27 (`gui/frames_screen.gd`); still to do: cutting a single sprite sheet, and the VM check |
+| E3 | Frame importer | screens done 2026-11-27 (`gui/frames_screen.gd`), cutting sprite sheets too (one per move); the VM check is still to do |
 | R3 | **Release 3.5.0** | not started |
-| F1 | Head metrics | done 2026-11-24 (the importer step waits for C0) |
+| F1 | Head metrics | done 2026-11-24; the kit page's Where's its head? (move and size the ellipse, a hat to try on, into kit.json `head`) done 2026-11-27; checking it by eye on the VM is still to do |
 | F2 | Clothes drawn at runtime | done 2026-11-24; contact sheet reviewed 2026-11-25: on heads smaller than the kitten's, clothes are drawn for a kitten-sized head and scaled down whole (`wear.gd _drawn_to_size()`), checked in `wear_draw_test.gd` |
-| F3 | Clothes on frame critters | engine done 2026-11-27; the *Where's its head?* marking screen comes with E3's importer (after C0) |
+| F3 | Clothes on frame critters | engine done 2026-11-27; the *Where's its head?* marking screen on the frames page done 2026-11-27; its done-when (the audit row on the VM) is still to do |
 | G1 | Builder codes | done 2026-11-27: Copy code on a builder critter's page, a pasted code opens the install view |
 | G2 | `.critter` v3 files | screens done 2026-11-27 (Save as a file, Open a .critter file, the install view); dropping a file waits for C5 |
 | G3 | Hostile-file pass | done 2026-11-24 |
-| H1 | Collection | not started |
+| H1 | Collection | done 2026-11-27 (badges since A2; live cards capped at 12); the VM check is still to do |
 | H2 | Docs | not started |
 | H3 | Performance and soak | not started |
 | H4 | **R4: release 3.6.0** | not started |
@@ -2086,7 +2086,190 @@ step left needs the developer, or a design that needs them:
   page; Change frames reopens a kept critter's file. Left: cutting a single
   sprite sheet on a grid (`stage_sheet()` is ready), and Where's its head?
   with clothes for homemade critters (R4).
+- 2026-11-27: D2 and D3's code done, built to D0's Builder page (still a
+  draft). `main.open_studio(shapes_doc, editing_id)` opens
+  `gui/studio/studio_window.gd`: the Settings chrome, drawn at the display
+  scale or smaller (`fit_for()`), resizable down to 1200 x 800 scaled to fit
+  a 1366 x 768 screen (a corner grip, since a borderless window has no
+  frame), maximise, vsync off. Layers grouped Every pose, Walking, Sitting,
+  Napping and Extras (`layers_panel.gd rows()`), the tool rail, the canvas,
+  and the right column with two labelled panels kept for D4 and D6. Pins
+  and Save are there but off until D6; no `?` panel yet (D7). The editing is
+  plain functions on the doc (`tools.gd`), so `studio_test.gd` drives every
+  tool without a window; `history.gd` keeps a copy of each touched layer
+  per action, 200 at most. Defaults taken for D0's open questions until the
+  review: the kitten is the guide for every plan (in the pose being drawn),
+  and the extras fold into one "N more" row that opens the list. Live
+  symmetry needs no stored ids: a shape's twin is the shape that is its
+  exact mirror about x 150, kept so as it is edited; with several shapes
+  selected, edits aren't mirrored. Blob and Line place a default shape on a
+  click (the plan's wording) rather than the design's click-to-add-points.
+  Found on the way: `shapes.gd` draws a triangle's corners sharp whatever
+  its `r`, so the tri radius handle changes nothing visible yet (a D1
+  follow-up). Admin: Open the Studio (`studio:front` for a faces-you one),
+  Build the test critter by script (`fixtures.gd studio_steps()`, matched
+  against `test_data/studio/test_critter.json` in `studio_test.gd`). Left
+  for the VM: D2's done-when (it opens, pans and zooms at 100% and 150%),
+  that it fits at 1366 x 768, that the corner grip, title drag and maximise
+  behave on a borderless window, and the tools by hand.
+- 2026-11-27: D4, D5 and D6's code done, built to D0's Builder, Start,
+  Pins, Save and Empty pages (still a draft). **D4:**
+  `gui/studio/style_panel.gd` fills the right column's top: A2's picker
+  embedded for the picked shapes, with *In this critter* (its colours, most
+  used first) added after *From the critters*; Outline and Marking; for the
+  whole critter Blush and the eyes as the engine has them (big, round, dot,
+  lash: D0's open question 2 is answered by the engine for now). A picker
+  drag is one undo step; `history.gd` now also keeps the doc's `@style` and
+  `@pins`. A new eye takes the critter's preset. The outline colour and
+  width can't be changed. `shapes.gd` now rounds a triangle's corners by
+  its `r` (D2's follow-up). **D5:** eight starters in
+  `studio/starters/*.json` (a shapes.json with its `name` and `gait`
+  beside it), from D0's `art.js` drawings: the bear and round mouse got a
+  side-on walking body and legs (a faces-you critter needs them), the ghost
+  12 points (the limit), the dog's floppy ear moved to Horns or fringe so
+  it hangs over the head, and every automatic pose left automatic. No
+  pins in them: they are suggested. *Blank* is the four body cards on the
+  Start page (`gui/studio/start_page.gd`), shown when the Studio opens
+  with nothing to build; the cards' pictures come from the real rig.
+  Leaving the Studio now forgets the doc, so the next visit starts there.
+  **D6:** `gui/studio/preview.gd` writes the doc to a staging folder
+  (`write_builder_kit()`) half a second after the last change and shows it
+  through `show_staged()` and `critter_view.gd`, held in Walk, Sit or Nap,
+  turning at the well's sides, with Blink, Look around and Swish tail (only
+  what it has). Pins mode (`gui/studio/pins_panel.gd`, P): the plan's
+  joints as dots, each suggested and following the shapes until dragged,
+  then kept in the doc's `pins`; a dragged pin stays within 60 units of its
+  suggestion, in the frame, hips below the neck; dragging the neck moves
+  the head's own pivot with it. `suggest_pins()` now knows the plan: a
+  faces-you critter's sitting neck is under its head on its sitting body,
+  its walking neck near the front of its walking body. Save
+  (`gui/studio/save_panel.gd`) is a dialog over the window: name (24),
+  how it walks (the plan's gaits, each with a line), size, pop sound, Send
+  it to my desk now. `keep()` writes the kit, makes the card picture from
+  the rig's sitting pose, and adds it to the store or saves over the
+  critter being edited (parts, shapes.json, kit.json and picture
+  replaced, name, size and sound changed, the rest of custom.json kept,
+  `bump_rev`). A critter is built once, so `main.refresh_homemade()` makes
+  each one on the desk fade where it is and come straight back with the
+  new art (clothes it wore aren't put back). My critters' *Edit shapes*
+  opens the Studio on its shapes.json. My critters, the close button and
+  Esc ask first with changes (Save and go back, Don't save, Stay here).
+  Admin: Spawn every starter, Save the test critter, Edit and save the
+  test critter, and three audit rows; `starters_test.gd` checks the
+  starters, save and edit round trips, pins, style in the SVG and the
+  window's colour, eye and pin actions. Left out: Try clothes (after F),
+  the pins drawn on the preview and the leg's swing in Pins mode, the
+  Save dialog's picture beside the kitten, tips and the `?` panel (D7).
+  The preview shares the one staged slot with the importers, so the
+  importers' previews and the Studio's can't both be live at once. Left
+  for the VM: all eight starters walk (D5's done-when), the preview
+  walking, sitting, napping and blinking in its well, the picker and
+  toggles by hand, dragging pins, and D6's done-when (a changed round cat
+  arrives, is edited, and updates on screen). Left for D7: everything a
+  new player finds confusing in these flows.
 - 2026-11-27: C4, second pass: a layer the kit page didn't recognise gets a
   drop-down (Leave it out, or each part the file lacks), passed to
   `kit_import.gd stage()` as `assign`. Dragging the joints waits for D2's
   canvas, so the kit page and the Studio share one.
+- 2026-11-27: the importers finished: C4's joints, F1's and F3's Where's
+  its head?, E3's sprite sheets, built to C0's Kit and Frames pages (still a
+  draft). **Staged slots:** `Customs.show_staged(folder, slot)` and
+  `clear_staged(slot)` give each preview its own id (`custom:_staged` for
+  the install view, `custom:_staged_kit`, `_staged_frames`,
+  `_staged_studio`), and `ids()` leaves out every one (`is_staged()`), so
+  the Studio's preview and an importer's can be live together. **Joints
+  (C4):** the art in its main pose (kit_data.gd `_placed()`, so exactly
+  where the rig draws it) with pins_panel.gd's joints as dots, beside the
+  critter walking with Walk, Sit, Nap, Blink and Look around; faces-you and
+  upright critters switch Walking and Sitting, since some joints only show
+  in one. The canvas and pins panel are bound to the Studio window, so the
+  kit page has a small drawing of its own and borrows only pins_panel.gd's
+  names. A dragged pin keeps D6's limits (60 units from the file's or the
+  template's pin, in the frame, hips below the neck; the neck takes the
+  head's pivot), is stored in the file's frame in the staged kit
+  (`kit_import.gd move_pin()`, laid over the file again by `with_moved()` on
+  Reload) and in kit.json `moved`, so Bring in a new version keeps it.
+  Found on the way: `write()` grounded the staged pins in place, so a second
+  write (Keep after the preview) moved them twice for a drawing off the
+  line; it now grounds a copy. **Where's its head? (F1):** the measured
+  ellipse on the head drawing with the beanie, bow or glasses on it, moved
+  by dragging inside and sized by a handle on its right and bottom; kept as
+  a nudge from the measure (`adjusted_head()`: within 60 units, 0.5 to 2
+  times; the eyes stay as measured), so a redrawn head keeps it, and Fit
+  again drops it. Keep writes it to kit.json `head`, and `kit_data.gd
+  build()` now reads kit.json `head` over its own measure, so the rig
+  dresses what the player set (before, the stored head wasn't read). **Head
+  marks (F3):** a panel on the frames page per move (picked from a list),
+  a frame stepper, the frame with the circle (solid where marked, dashed
+  where it follows along), drag to move, a handle to size; letting go,
+  or Mark this frame, marks it; Unmark and Clear marks. Marks go into
+  clips.json as F3 defined and are kept on Reload and Change frames; each
+  move says head marked or shows no clothes. Both head screens show only
+  with the share way on (R4 ships clothes for homemade critters).
+  **Sprite sheets (E3):** Cut a sprite sheet on the Choose step picks a PNG;
+  columns and rows are guessed (a strip of square frames) and set with
+  steppers, Frames counts how many cells are used, and each sheet is one
+  move named from a list (the eight moves, then six of its own: wave,
+  dance, spin, stretch, wiggle, hop; no typed names yet). Add another sheet,
+  Remove; `frames_import.gd stage_sheets()` fits and grounds them together.
+  A grid that doesn't divide says so and keeps the sheets on the page.
+  Sheets are watched and remembered in source.json. Admin: Drag the test
+  template's joints, Adjust the test template's head, Mark the pixel cat's
+  head, Cut the test sprite sheet, and an audit row for each. Tests:
+  `my_critters_test.gd` (two slots, a dragged pin through Reload and Keep,
+  the head stored and dressed, marks per frame and joined, a sheet cut into
+  7 of 8 cells, two sheets, Change frames), `kit_import_test.gd` (the
+  limits, the head into kit.json and the rig, pins left in the file's
+  frame) and `frames_import_test.gd` (two sheets, one move twice refused).
+  Left for the VM: dragging the dots and the ellipse by hand, the hat
+  sitting on the ellipse, the frame stepper and circle, the Kit and Frames
+  pages' layout at 100% and 150%, and C4's and E3's done-whens.
+- 2026-11-27: D7's code done; the developer's walk-through on the VM is
+  still to do. New `gui/studio/help.gd`, used by `studio_window.gd`:
+  **tooltips** on every button, the tools and commands with their key (the
+  preview's and the pins panel's buttons get theirs from `BUTTON_TIPS` as
+  they are added, so those files are unchanged), and on every layer row;
+  the **? panel** (the ? button, ? or F1; ? or Esc closes it) drawn from
+  `SHORTCUTS`, the one list of keys, in Builder.html's three groups, with
+  the keys D3 bound that the design left out (Ctrl+A, Ctrl+Shift+Z,
+  Backspace, Esc); the **three first-time tips** from Empty.html (by the
+  rail, over the canvas once a shape is down, by the preview), Skip tips or
+  Got it, shown once: `settings.gd` DEFAULTS gains `studio.tips_seen`
+  (false), set when they are finished, skipped or the Studio is left; a
+  **hint card** on every empty part ("Add a shape to draw the tail") with
+  one to three shapes that suit it, each put where the starter of the same
+  body plan has that part, and Skip; and **Save with parts missing**: Save
+  looks off, its tooltip names the parts, and a click (or Ctrl+S) opens
+  Empty.html's card listing them, each opening its part. From reading the
+  flows as a new player (a starter, recolour, a tail, pins, save, edit,
+  save), fixed: the leave prompt's *Save and go back* was off with no
+  reason (it now names the parts), renaming in the top bar didn't count as
+  a change, Esc left the Studio while a tip was up (it now skips the tips),
+  a shape tool did nothing in Pins mode (it goes back to Shapes with it),
+  Ctrl+Shift with any letter did what Ctrl did (only Ctrl+Shift+Z is
+  bound now), the empty-part line said "empty: pick a shape and click to
+  add one" (now "no shapes yet", with the card), and a faces-you
+  critter's eyes card says the twin comes free. Admin: Show the Studio
+  tips again, and the audit row "Studio: every tool has a tooltip, ? lists
+  the shortcuts, the tips show once". `studio_test.gd` checks every button
+  has a tooltip (Shapes and Pins mode), every key `key()` answers to is in
+  the ? panel, the tips against `studio.tips_seen`, the hint cards and the
+  missing-parts card. Questions for the walk-through: the Save dialog says
+  everything can be changed later in My critters (is the gait?); Esc with
+  nothing picked still leaves the Studio (asking first with changes);
+  the save toast's "Click it to say hello" when a click pops it; whether
+  the tips should wait for the Start page's choice (they show on the
+  Builder only); and the hint card's shapes and wording per part.
+- 2026-11-27: H1 done: the Homemade row draws its first 12 cards live and
+  the rest as thumb.png, each waking once when hovered (`collection.gd
+  LIVE_CAP`); the badges came with A2. Admin: twenty test pictures and the
+  Collection (`homemade20`).
+
+**Where it stands (2026-11-27, evening).** Every step's code is written, on
+stacked PRs #67, #68, #70 to #78, and together on `studio-all` (all 24
+headless tests pass there). Waiting on the developer: a look at C0 and D0's
+designs; the D7 walk-through; signing in the VM, after which every "on the
+VM" check runs (the A2 tour, C4/C5/E3 done-whens, every new audit row, the
+Studio at 100% and 150%, and that critters still click through with drops
+on); then H3's soak, and each release (R1 to R4) by the developer's say.
+The code system (3.2.0) merges first; these branches are rebased on it then.
