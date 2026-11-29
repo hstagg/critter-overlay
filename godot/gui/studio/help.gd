@@ -34,11 +34,20 @@ const SHORTCUTS := [
 		["Shapes or Pins", ["P"]], ["Save", ["Ctrl+S"]], ["This panel", ["?", "F1"]],
 		["Let go of the shape (again: go back)", ["Esc"]]]],
 ]
+# The first-time tour (design review: a fuller outline, Skip all on each):
+# [title, text, where it sits]. "shape" is the one putting a shape down
+# moves on from.
 const TIPS := [
-	["Pick a part, then a shape", "The part on the left is the one you're drawing. Pick a shape here and click the canvas to put it down."],
-	["Move, resize, turn", "Drag a shape to move it. Pull a corner to resize it; the round handle turns it."],
-	["Watch it as you go", "The preview on the right walks with every change."],
+	["Welcome to the Studio", "Build a critter from simple shapes. Eight short tips show you round; Skip all if you'd rather explore.", "canvas"],
+	["Its parts", "Each row on the left is one part. Red rows are needed before it can walk; Automatic ones are drawn for you until you want your own.", "layers"],
+	["Pick a part, then a shape", "The part on the left is the one you're drawing. Pick a shape here and click the canvas to put it down.", "shape"],
+	["Move, resize, turn", "Drag a shape to move it. Pull a corner to resize it; the round handle turns it.", "canvas"],
+	["Colour it", "With a shape picked, choose its colour here. A marking stays inside the shapes under it: good for bellies and spots.", "style"],
+	["Watch it as you go", "The preview walks with every change. Try Sit and Nap, and the moves under it.", "preview"],
+	["Joints are done for you", "Pins, at the top, shows where it bends. You only need it if a leg or the head bends in the wrong place.", "pins"],
+	["Save puts it on your desk", "Save names it and sends it walking onto your desktop. You can come back and change it any time. Press ? for every shortcut.", "save"],
 ]
+const SHAPE_TIP := 2                 # putting a shape down moves on from this one
 # The starter whose parts show where a part usually goes, per body plan.
 const PLAN_STARTER := {"side": "round-cat", "front": "bear", "upright": "chick", "blob": "slime"}
 const BODY := "The body is the big middle part. An oval is a good start; drag it to fit the faint kitten, or make it your own shape."
@@ -158,7 +167,7 @@ static func _kbd(text: String) -> Control:
 # --- The first-time tips -------------------------------------------------------------------
 
 static func tip_bubble(st: Window, i: int) -> Control:
-	# Tip i of three: by the tool rail, over the canvas, by the preview.
+	# Tip i of TIPS, placed by what it is about.
 	var c := K.c
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -176,35 +185,53 @@ static func tip_bubble(st: Window, i: int) -> Control:
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(n)
 	if i < TIPS.size() - 1:
-		bar.add_child(_tip_button("Skip tips", false, st.skip_tips))
+		bar.add_child(_tip_button("Skip all", false, st.skip_tips))
 	bar.add_child(_tip_button("Got it" if i == TIPS.size() - 1 else "Next tip", true, st.next_tip))
 	v.add_child(K.margins(bar, 0, 8, 0, 0))
 	# Where it sits, in the design's units (studio_window.gd's layout).
 	var left := LP.W + 2 + 60 + 2
-	match i:
-		0:
+	match TIPS[i][2]:
+		"layers":
+			p.position = Vector2(LP.W + 12, 180)
+		"shape":
 			p.position = Vector2(left + 12, 146)
-		1:
+		"canvas":
 			p.position = Vector2(left + 150, 128)
+		"style":
+			_pin_right(p, st.SIDE_W + 16, 70, false)
+		"preview":
+			_pin_right(p, st.SIDE_W + 16, 150, true)
+		"pins":
+			_pin_right(p, 330, 64, false)
 		_:
-			p.anchor_left = 1.0
-			p.anchor_right = 1.0
-			p.anchor_top = 1.0
-			p.anchor_bottom = 1.0
-			p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-			p.grow_vertical = Control.GROW_DIRECTION_BEGIN
-			p.offset_right = -(st.SIDE_W + 2 + 14)
-			p.offset_left = p.offset_right
-			p.offset_bottom = -150
-			p.offset_top = p.offset_bottom
+			_pin_right(p, 14, 64, false)
 	return p
+
+
+static func _pin_right(p: Control, right: float, dy: float, from_bottom: bool) -> void:
+	# right px in from the window's right edge, dy down from the top (or up
+	# from the bottom), growing left (and up).
+	p.anchor_left = 1.0
+	p.anchor_right = 1.0
+	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	p.offset_right = -right
+	p.offset_left = p.offset_right
+	if from_bottom:
+		p.anchor_top = 1.0
+		p.anchor_bottom = 1.0
+		p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		p.offset_bottom = -dy
+		p.offset_top = p.offset_bottom
+	else:
+		p.offset_top = dy
+		p.offset_bottom = dy
 
 
 static func _tip_button(text: String, primary: bool, cb: Callable) -> Button:
 	var c := K.c
 	var b := Button.new()
 	b.text = text
-	b.tooltip_text = "Stop showing the tips" if text == "Skip tips" else ("Close the tips" if text == "Got it" else "Show the next tip")
+	b.tooltip_text = "Stop showing the tips" if text == "Skip all" else ("Close the tips" if text == "Got it" else "Show the next tip")
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.custom_minimum_size.y = 30

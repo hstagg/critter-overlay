@@ -2330,8 +2330,8 @@ its own PR:
   and gait, with a bunny that hops among them, so a player can see how to
   make anything.
 - **Body plan fixed (decision 14)** and **extras behind a click (decision
-  15)**: as drafted for the plan; the Extras list becomes an *Add a part*
-  menu rather than every row.
+  15)**: both as drafted; the extras already fold into one "6 more" row
+  that opens on a click, which is what was approved.
 - **Save and the preview:** the walk stays the main thing, but a few clicks
   away the player can see its other moves, its behaviours and how it gets
   on with other critters.
@@ -2367,3 +2367,8 @@ its own PR:
   make a walk? Use a picture: Want its legs to move? (splitting it into a
   kit). `docs/making-critters.md` follows. Checked in
   `my_critters_test.gd`; the layout is to be seen on the VM.
+- 2026-11-29: the tips are a tour of eight (`help.gd TIPS`): Welcome, Its
+  parts, Pick a part then a shape, Move resize turn, Colour it, Watch it
+  as you go, Joints are done for you, Save puts it on your desk; each sits
+  by what it's about and has Skip all. `studio_test.gd` walks the tour.
+  Their placing is to be checked by eye on the VM.

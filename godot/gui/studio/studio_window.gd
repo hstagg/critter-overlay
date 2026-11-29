@@ -838,8 +838,8 @@ func place(t: String, u: Vector2) -> void:
 	sel = [i]
 	set_tool("move")
 	changed_parts([part])
-	if tip_i == 0:
-		next_tip()                   # the second tip is about the new shape
+	if tip_i == Help.SHAPE_TIP:
+		next_tip()                   # the next tip is about the new shape
 
 
 func draw_pose(p: String, from: String) -> void:
