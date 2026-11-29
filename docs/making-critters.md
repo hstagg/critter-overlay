@@ -20,9 +20,11 @@ critter, and it opens in the right place.
 
 ### 1. Get a template
 
-**Make a critter › Draw in your own app › Get the templates** saves one
-file per body, each with a layer per part, a faint critter to draw over
-(the `guide` layer) and the joints (the `pins` layer):
+Pick a body on **Make a critter › Draw in your own app**, then **Get the
+template**. It asks for a folder and saves that body's template there: one
+file with a layer per part, already named, a faint critter to draw over
+(the `guide` layer) and the joints (the `pins` layer). No drawing app?
+[Inkscape](https://inkscape.org) is free and opens it as it is.
 
 | Body | Like | File | Walks |
 |---|---|---|---|
@@ -47,7 +49,8 @@ don't open SVG.
 
 ### 3. Bring it back
 
-Save as **SVG** (Inkscape, Affinity, Illustrator), or export **every layer
+**SVG is best**: one file, sharp at any size, with the layer names in it.
+Save as SVG (Inkscape, Affinity, Illustrator), or export **every layer
 as a PNG, whole canvas, untrimmed** into a folder or a zip (Procreate,
 Photoshop, Clip Studio), or save an **.ora** (Krita, GIMP, MyPaint).
 Photoshop's `.psd` can't be read: export the layers as PNGs first.
@@ -140,9 +143,9 @@ On a critter's page, **Share**:
 - **Save as a file**: a `.critter` file with everything it's made of.
 
 Opening a code or a file shows the critter walking first, with who made
-it. Nothing is added until you press **Add** or **Install**.
+it. Nothing is added until you press **Add**.
 
-Only install critters from people you trust. A `.critter` file is checked
+Only add critters from people you trust. A `.critter` file is checked
 like any import: drawings are cleaned, pictures are decoded and saved
 again, and nothing in a file is run. Critters made from a picture are
 someone's own picture, so only pass them on if they're happy for others to

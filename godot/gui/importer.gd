@@ -68,6 +68,11 @@ func _editor(c: Dictionary) -> Control:
 	buttons.add_child(K.button("Keep" if editing == "new" else "Save", "bp", "check", true, keep))
 	buttons.add_child(K.button("Cancel", "bq", "", true, cancel))
 	form.add_child(buttons)
+	form.add_child(K.more_info("picture-parts", "Want its legs to move?", [
+		"A picture moves as one piece. To give it legs that walk and a tail that swishes, split it into parts in a drawing app:",
+		"Get a template from Draw in your own app and open it. Put your picture on a layer underneath, then cut out (or trace) the head, the body and each leg onto the template's layers of the same names.",
+		"Save it and bring it in with Draw in your own app. Inkscape is free and works for this.",
+	], 300))
 	h.add_child(form)
 	return K.margins(h, 20, 6, 20, 16)
 

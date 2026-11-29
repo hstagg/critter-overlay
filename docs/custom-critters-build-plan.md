@@ -2357,3 +2357,13 @@ its own PR:
   for pictures; codes and files both say *Add*.
 - The developer wants to see homemade critters walking on their own desk
   before the release.
+- 2026-11-29: importing explained behind drop-downs (`controls.gd
+  more_info()`, which stays open across a page's rebuilds). Draw in your
+  own app: How do templates work? (what Get the template saves, where, what
+  next, Inkscape is free), Which file should I bring? (SVG is best) and Why
+  do the layer names matter?; Get the template saves the picked body only.
+  The kit page: How to add this under each missing part (`kit_screen.gd
+  how_to_add()`). Bring an animation: What are these files? and How do I
+  make a walk? Use a picture: Want its legs to move? (splitting it into a
+  kit). `docs/making-critters.md` follows. Checked in
+  `my_critters_test.gd`; the layout is to be seen on the VM.

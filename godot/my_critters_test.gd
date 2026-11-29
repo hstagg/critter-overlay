@@ -206,7 +206,7 @@ func _init() -> void:
 	var ks: RefCounted = my.kit_screen
 	ks.start()
 	t = page(my)
-	check(ks.active and "Draw in your own app" in t and "Get the templates" in t and "Pick a file" in t, "Draw in your own app opens the choose page")
+	check(ks.active and "Draw in your own app" in t and "Get the template" in t and "How do templates work?" in t and "Pick a file" in t, "Draw in your own app opens the choose page")
 	ks.name = ""
 	ks.open_file("res://templates/side-1.svg")
 	check(ks.step == "kit" and ks.preview == Customs.staged_id(ks.SLOT), "a template comes in and walks before it is kept")
@@ -222,6 +222,15 @@ func _init() -> void:
 	check(lines.any(func(l): return "a script" in l[1]) and lines.any(func(l): return "doodle" in l[1]), "what was taken out and not recognised is said")
 	var need: Array = ks.check_lines({"plan": "side", "parts": {"head": 1}, "missing": ["walk-body"], "dropped": [], "unmatched": []})
 	check(need.any(func(l): return l[0] == "need" and "walking body" in l[1]), "a needed part is said")
+	check(need.any(func(l): return l[0] == "need" and l.size() > 2 and l[2] == "walk-body") and "walk-body" in ks.how_to_add("walk-body")[0], "a missing part says how to add it, by its layer name")
+	var info: Control = K.more_info("test-info", "More", ["Hidden until opened"])
+	var info_b: Button = info.get_child(0)
+	var info_body: Control = info.get_child(1).get_child(0)
+	check(not info_body.visible, "a More info drop-down starts shut")
+	info_b.pressed.emit()
+	check(info_body.visible and K.more_info("test-info", "More", ["x"]).get_child(1).get_child(0).visible, "it opens on a click and stays open when the page is built again")
+	info.free()
+	K.info_open.erase("test-info")
 	# A layer it didn't recognise, named as a part.
 	var odd := FileAccess.get_file_as_string("res://templates/side-1.svg").replace('inkscape:label="tail (optional)"', 'inkscape:label="swishy"').replace('id="tail"', 'id="swishy"')
 	var odd_path := root.path_join("odd-side.svg")
