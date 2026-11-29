@@ -572,16 +572,16 @@ func _install(body: VBoxContainer) -> void:
 	elif err != "":
 		title = "This file can't be opened" if not st.code else "That code can't be used"
 	else:
-		title = ("Add %s?" if st.code else "Install %s?") % name
+		title = "Add %s?" % name
 	var sub := ""
 	if err != "":
 		sub = err
 	elif st.code:
 		sub = "Someone sent you a critter code. Here's the critter it makes. Nothing is added until you press Add."
 	elif st.kind == "sticker" or st.v2:
-		sub = "Someone sent you a critter made from a picture. Nothing is added until you press Install."
+		sub = "Someone sent you a critter made from a picture. Nothing is added until you press Add."
 	else:
-		sub = "Someone sent you a critter. Here it is walking. Nothing is added until you press Install."
+		sub = "Someone sent you a critter. Here it is walking. Nothing is added until you press Add."
 	var card := K.vbox(16)
 	var t := UI.label(title, 24, c.ink, 600, true)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -635,7 +635,7 @@ func _install(body: VBoxContainer) -> void:
 		card.add_child(_note("You already have a %s" % name, "This one will be added next to it as %s. Yours stays as it is." % final_name))
 	if word == "Picture":
 		card.add_child(_note("Made from a picture", "It's someone's own picture, so only pass it on if they're happy for others to have it."))
-	card.add_child(UI.label("Only install critters from people you trust.", 13, c.ink2, 700))
+	card.add_child(UI.label("Only add critters from people you trust.", 13, c.ink2, 700))
 	var buttons := K.hbox(10)
 	if st.code and Customs.way_on("shapes"):
 		buttons.add_child(K.button("Edit in the Studio first", "bq", "", true, func(): _later("Edit in the Studio")))
@@ -643,7 +643,7 @@ func _install(body: VBoxContainer) -> void:
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(gap)
 	buttons.add_child(K.button("Cancel", "bs", "", true, _end_install))
-	buttons.add_child(K.button("Add" if st.code else "Install", "bp", "check", true, func(): confirm_install()))
+	buttons.add_child(K.button("Add", "bp", "check", true, func(): confirm_install()))
 	card.add_child(buttons)
 	body.add_child(K.card([K.margins(card, 28, 24, 28, 24)]))
 

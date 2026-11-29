@@ -163,7 +163,7 @@ func _init() -> void:
 	var before := Customs.ids().size()
 	my.install_file(file)
 	t = page(my)
-	check("Install Lilac?" in t and "Only install critters from people you trust." in t, "a .critter file opens the install view")
+	check("Add Lilac?" in t and "Only add critters from people you trust." in t, "a .critter file opens the install view")
 	check(Customs.ids().size() == before and Customs.all.has(Customs.STAGED), "nothing is added yet, but it is shown")
 	var got: String = my.confirm_install()
 	check(got != "" and Customs.all[got]["name"] == "Lilac" and not Customs.all.has(Customs.STAGED), "Install adds it")

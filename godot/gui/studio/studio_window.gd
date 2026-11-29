@@ -1191,7 +1191,7 @@ func kept(id: String, send: bool, after: Callable) -> void:
 			var img := Image.load_from_file(Customs.thumb(id)) if FileAccess.file_exists(Customs.thumb(id)) else null
 			var icon: Texture2D = ImageTexture.create_from_image(img) if img != null else Icons.berry(40)
 			if send:
-				main.toasts.show_note(icon, "Saved", "%s is on your desk" % critter_name, "It visits with the rest from now on. Click it to say hello.")
+				main.toasts.show_note(icon, "Saved", "%s is on your desk" % critter_name, "It visits with the rest from now on.")
 			else:
 				main.toasts.show_note(icon, "Saved", "%s is saved" % critter_name, "It's in My critters, and visits with the rest.")
 	if after.is_valid():
