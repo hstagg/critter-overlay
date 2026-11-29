@@ -2378,3 +2378,11 @@ its own PR:
   one and squashes it as each foot lands by the other. Admin: three test
   pictures at none, normal and lots (`picture_motion`, with its audit
   row); `customs_test.gd` checks none is still and lots moves more.
+- 2026-11-29: more to see of a new critter. The Studio preview's **More
+  moves** drop-down plays any behaviour it has beyond the three buttons
+  (`preview.gd extra_moves()`), and Save's **Bring a friend to say hello**
+  (under Send it to my desk now, off by default) brings a cast critter the
+  player has met, given its tier so it never rolls (no Collection, no
+  presents), and the two do a pair both can; the friend leaves after 40 s
+  (`main.gd spawn_homemade_with_friend()`). Admin: `homemade_friend` and
+  its audit row; `studio_test.gd` checks More moves.

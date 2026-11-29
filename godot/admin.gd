@@ -346,6 +346,8 @@ func run(action: String, chosen := "kitten") -> void:
 			twenty_homemade()
 		"picture_motion":
 			picture_motion()
+		"homemade_friend":
+			homemade_friend()
 
 
 func twenty_homemade() -> void:
@@ -520,6 +522,14 @@ func picture_motion() -> void:
 	for k in [0.0, 1.0, 2.0]:
 		var id := Customs.add("Waddle %d" % roundi(k * 50.0), [test_picture(false)], {"faces": "left", "waddle": k, "squash": k})
 		spawn(id, "common")
+
+
+func homemade_friend() -> void:
+	# The Studio's Save with Bring a friend on: the first homemade critter
+	# (a test one if there are none) walks on with a cast critter and they meet.
+	if Customs.ids(true).is_empty():
+		Customs.add("Test critter", [test_picture(false)], {"faces": "left"})
+	main.spawn_homemade_with_friend(Customs.ids(true)[0])
 
 
 func import_test() -> void:

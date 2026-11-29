@@ -1170,7 +1170,7 @@ func close_overlay() -> void:
 	overlay_kind = ""
 
 
-func kept(id: String, send: bool, after: Callable) -> void:
+func kept(id: String, send: bool, after: Callable, friend := false) -> void:
 	# After Keep: saved, on the desk if asked, and the critters already out
 	# drawn again with the new art.
 	if id == "":
@@ -1185,13 +1185,15 @@ func kept(id: String, send: bool, after: Callable) -> void:
 	if main != null:
 		if was != "":
 			main.refresh_homemade(id)
-		if send:
+		if send and friend and main.has_method("spawn_homemade_with_friend"):
+			main.spawn_homemade_with_friend(id)
+		elif send:
 			main.spawn_homemade(id)
 		if main.get("toasts") != null:
 			var img := Image.load_from_file(Customs.thumb(id)) if FileAccess.file_exists(Customs.thumb(id)) else null
 			var icon: Texture2D = ImageTexture.create_from_image(img) if img != null else Icons.berry(40)
 			if send:
-				main.toasts.show_note(icon, "Saved", "%s is on your desk" % critter_name, "It visits with the rest from now on.")
+				main.toasts.show_note(icon, "Saved", "%s is on your desk" % critter_name, "A friend came to say hello. It visits with the rest from now on." if friend else "It visits with the rest from now on.")
 			else:
 				main.toasts.show_note(icon, "Saved", "%s is saved" % critter_name, "It's in My critters, and visits with the rest.")
 	if after.is_valid():

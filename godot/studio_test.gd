@@ -21,6 +21,8 @@ const KitData := preload("res://critters/kit/kit_data.gd")
 const Fixtures := preload("res://critters/kit/fixtures.gd")
 const Help := preload("res://gui/studio/help.gd")
 const StartPage := preload("res://gui/studio/start_page.gd")
+const Preview := preload("res://gui/studio/preview.gd")
+const CritterView := preload("res://gui/critter_view.gd")
 const STORED := "res://test_data/studio/test_critter.json"
 
 
@@ -462,6 +464,15 @@ func _help() -> void:
 	check(w.tip_i == 0, "with the key false again, they show again")
 	w.key(_key(KEY_ESCAPE))
 	check(w.tip_i == -1 and not w.doc.is_empty() and fake.settings.value("studio.tips_seen") == true, "Esc skips the tips (and doesn't leave)")
+	# The preview's More moves: every other move it has, played on a pick.
+	var pv = Preview.new(w)
+	pv.view = CritterView.make("kitten", 200, 120)
+	var extra: Array = pv.extra_moves()
+	check(extra.has("groom") and not extra.has("tail_swish") and not extra.has("nap") and not extra.has("look_at_cursor"), "More moves lists its other moves, not the buttons' or the desktop's (%s)" % [extra])
+	pv.play_behaviour("groom")
+	check(pv.pose == "sit" and (pv.view.critter.act == "groom" or pv.view.critter.act_pending == "groom"), "and plays the one picked, sitting")
+	pv.view.free()
+	pv.free()
 	# The hint card on an empty part.
 	w.pick_part("tail")
 	check(not w.hint_now.is_empty() and w._hint_box != null and w.hint_now.shapes.size() >= 2, "an empty tail shows its hint card")
