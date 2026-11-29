@@ -2402,3 +2402,13 @@ its own PR:
   check on a real GPU.
 - 2026-11-29: decision 18, one 3.3.0 release. `main.gd` turns every way
   on in every build; the switches stay so tests can check a gated build.
+- 2026-11-29: 3.3.0's release checks on the VM. **The update path
+  passes**: 3.2.0 installed with seven homemade critters (four pictures, a
+  kit, a shapes critter and a frame critter, which 3.2.0 skips but keeps),
+  pointed at a local feed (`-- --update-url`), downloaded 3.3.0, and on a
+  click of *Version 3.3.0 is ready* installed it and came back as 3.3.0
+  with *Updated to 3.3.0*; My critters lists all seven, with the kit, shapes
+  and animated critters now loading, and the Collection and berries kept.
+  A second launch exits and brings the running copy forward. Popping,
+  dragging, throwing and the pause key were checked in the earlier VM
+  rounds; nothing since touches them.

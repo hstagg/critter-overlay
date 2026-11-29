@@ -36,8 +36,18 @@ critters.
   treats and showpieces (beds for napping critters), or on **Spawn now**.
   New players get a head start: gifts after their first 20 minutes, first
   hour, and on a second and third day.
-- **Homemade critters**: make your own from any picture in Settings › System ›
-  Custom critters › Import a critter. It walks as one piece, like v2.0's.
+- **Make your own critters** in Settings › My critters › Make a critter, four
+  ways:
+  - **Build from shapes** in the Critter Studio: start from one of 17
+    starters, or from a blank body, and change anything.
+  - **Draw in your own app** (Inkscape, Krita, Procreate, Photoshop and
+    more) on a template with a layer per part.
+  - **Bring an animation**: GIFs, animated PNGs, sprite sheets or Aseprite.
+  - **Use a picture**: any photo or drawing, with a waddle and a squash.
+
+  They visit with the rest, most can wear clothes, and they can be shared as a `.critter`
+  file or a short code. The guide is
+  [Making your own critters](docs/making-critters.md).
 - **Showpieces** (a basket bed, a tent, a cottage) stand on your desktop: drag
   one anywhere, or right-click it to put it away.
 - **Stay on the desktop** (Settings › World, or the tray icon): critters and
