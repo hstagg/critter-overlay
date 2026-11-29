@@ -344,13 +344,10 @@ func run(action: String, chosen := "kitten") -> void:
 			studio_tips_again()
 		"homemade20":
 			twenty_homemade()
-<<<<<<< HEAD
 		"picture_motion":
 			picture_motion()
-=======
 		"homemade_friend":
 			homemade_friend()
->>>>>>> d688d50 (Studio: More moves on the preview; bring a friend on Save)
 
 
 func twenty_homemade() -> void:
@@ -519,21 +516,20 @@ func homemade() -> void:
 	spawn(Customs.ids(true)[0], "common", "", "", 1, "sit")
 
 
-<<<<<<< HEAD
 func picture_motion() -> void:
 	# Use a picture's Waddle and Squash sliders: the same test picture at
 	# none, as it always moved, and lots, walking in one after another.
 	for k in [0.0, 1.0, 2.0]:
 		var id := Customs.add("Waddle %d" % roundi(k * 50.0), [test_picture(false)], {"faces": "left", "waddle": k, "squash": k})
 		spawn(id, "common")
-=======
+
+
 func homemade_friend() -> void:
 	# The Studio's Save with Bring a friend on: the first homemade critter
 	# (a test one if there are none) walks on with a cast critter and they meet.
 	if Customs.ids(true).is_empty():
 		Customs.add("Test critter", [test_picture(false)], {"faces": "left"})
 	main.spawn_homemade_with_friend(Customs.ids(true)[0])
->>>>>>> d688d50 (Studio: More moves on the preview; bring a friend on Save)
 
 
 func import_test() -> void:
