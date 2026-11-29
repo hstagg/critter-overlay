@@ -1723,6 +1723,7 @@ ships clothes, sharing, the Collection badges and the docs.
 | 15 | Extras (optional parts) | (a) All listed. (b) Behind a click | **(b)**: less busy | **decided 2026-11-29** |
 | 16 | "Made with AI help" on Install | (a) Shown. (b) Not shown | **(b)** | **decided 2026-11-29** |
 | 17 | Photoshop files | Not read; the page says to export PNG layers | As drafted | **decided 2026-11-29** |
+| 18 | One release or four | (a) R1-R4 as 3.3.0 to 3.6.0. (b) Everything as one 3.3.0 "Critter Studio" | **(b)**: all the code was done, and one round of release checks for the tester | **decided 2026-11-29** |
 
 ---
 
@@ -1747,7 +1748,7 @@ ships clothes, sharing, the Collection badges and the docs.
 | C3 | Raster imports | done 2026-11-24 |
 | C4 | Kit importer | screens done 2026-11-27 (`gui/kit_screen.gd`): naming an unrecognised layer, dragging the joints, Where's its head? (behind the share way, R4); on the VM 2026-11-29 all four bodies import; Keep and "as Drawn", and dragging by hand, are still to do |
 | C5 | Drop a file to import | done 2026-11-27 (behind the kit way); on the VM 2026-11-29 the admin drop works and critters still click through with drops on; a real drag by hand is still to do |
-| R1 | **Release 3.3.0** | not started |
+| R1 | **Release 3.3.0** | one release for R1-R4 (decision 18): every way switched on in the player build 2026-11-29 |
 | D0 | Design: the Studio window | drafted 2026-11-27 (`design/studio/builder/`), waiting for the developer's review |
 | D1 | Shape model and SVG writer | done 2026-11-24 |
 | D2 | Studio window shell | code done 2026-11-27 (`gui/studio/`); on the VM 2026-11-29 it opens, pans, zooms, fits and resizes by the grip at 100%; Maximise freezes the window (VM bug 1, to check on a real GPU); 150% and 1366 x 768 need a display the VM hasn't got |
@@ -1756,11 +1757,11 @@ ships clothes, sharing, the Collection badges and the docs.
 | D5 | Starters | code done 2026-11-27 (`studio/starters/*.json`, the Start page `gui/studio/start_page.gd`); all eight walk on the VM 2026-11-29: done |
 | D6 | Preview, pins and save | code done 2026-11-27 (`gui/studio/preview.gd`, `pins_panel.gd`, `save_panel.gd`); its done-when (a changed round cat arrives, is edited and updates on screen, on the VM) is still to do |
 | D7 | Usability pass | code done 2026-11-27 (`gui/studio/help.gd`); walk-through on the VM to do |
-| R2 | **Release 3.4.0** | not started |
+| R2 | **Release 3.4.0** | folded into 3.3.0 (decision 18) |
 | E1 | Clip player | done 2026-11-24 |
 | E2 | Frame formats | done 2026-11-24 |
 | E3 | Frame importer | screens done 2026-11-27 (`gui/frames_screen.gd`), cutting sprite sheets too (one per move); on the VM 2026-11-29 the import passes; a badly cut sheet should warn (VM bug 6) |
-| R3 | **Release 3.5.0** | not started |
+| R3 | **Release 3.5.0** | folded into 3.3.0 (decision 18) |
 | F1 | Head metrics | done 2026-11-24; the kit page's Where's its head? (move and size the ellipse, a hat to try on, into kit.json `head`) done 2026-11-27; checking it by eye on the VM is still to do |
 | F2 | Clothes drawn at runtime | done 2026-11-24; contact sheet reviewed 2026-11-25: on heads smaller than the kitten's, clothes are drawn for a kitten-sized head and scaled down whole (`wear.gd _drawn_to_size()`), checked in `wear_draw_test.gd` |
 | F3 | Clothes on frame critters | engine done 2026-11-27; the *Where's its head?* marking screen on the frames page done 2026-11-27; its done-when (the audit row on the VM) is still to do |
@@ -1770,7 +1771,7 @@ ships clothes, sharing, the Collection badges and the docs.
 | H1 | Collection | done 2026-11-27 (badges since A2; live cards capped at 12); on the VM 2026-11-29 the top row overflows with 25 homemade critters and a card jumps in size as it wakes (VM bugs 4 and 5) |
 | H2 | Docs | not started |
 | H3 | Performance and soak | not started |
-| H4 | **R4: release 3.6.0** | not started |
+| H4 | **R4: release 3.6.0** | folded into 3.3.0 (decision 18) |
 
 ### Log
 
@@ -2399,3 +2400,5 @@ its own PR:
   seventeen starters on the Start page. Still the resize freeze (bug 1)
   when Admin shrinks the Studio to its minimum in one go; waiting on a
   check on a real GPU.
+- 2026-11-29: decision 18, one 3.3.0 release. `main.gd` turns every way
+  on in every build; the switches stay so tests can check a gated build.

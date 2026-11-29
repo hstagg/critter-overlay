@@ -436,8 +436,10 @@ func _ready() -> void:
 	# timed or demo run keeps away from the player's own, unless given a folder.
 	if (seconds > 0.0 or demo != "") and Customs.dir == "user://custom":
 		Customs.dir = OS.get_temp_dir().path_join("critter_test_custom")
-	if admin_on() or studio_flag:
-		Customs.all_ways_on()
+	# 3.3.0 releases every way at once (plan decision 18): the Studio, the
+	# Part kit, frame critters, sharing and clothes. The switches stay for
+	# tests, which turn them off to check a gated build.
+	Customs.all_ways_on()
 	Customs.load_all()
 	if kit_dir != "":
 		var kid := Customs.add_folder(kit_dir)
