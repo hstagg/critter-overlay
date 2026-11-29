@@ -413,6 +413,9 @@ func _init() -> void:
 	var still_card: Control = shelf._homemade_card(sticker, K.c, false)
 	check(shelf._previews.size() == 1, "a capped card draws no live critter until hovered")
 	var well: Control = still_card.get_child(0).get_child(0)
+	var still_view = well.get_child(0)
+	check(still_view.still and still_view.critter.get_parent().scale == shelf._previews[0].get_parent().scale,
+		"a capped card is drawn at the live card's size, so it doesn't jump when it wakes")
 	well.mouse_entered.emit()
 	check(shelf._previews.size() == 2, "and wakes when the pointer is over it")
 	live_card.free()
