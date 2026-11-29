@@ -540,15 +540,26 @@ func _your_own_tile() -> Control:
 	else:
 		well.add_theme_stylebox_override("panel", K.box(c.ph_bg, 29, c.dash, 2))
 		well.add_child(UI.icon(Icons.line("plus", 24, c.ph_ink)))
-	v.add_child(well)
+	# The count sits on the well's top right corner, a badge: under the name,
+	# it ran past the 96 px tile and touched its border.
+	var holder := Control.new()
+	holder.custom_minimum_size = well.custom_minimum_size
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	well.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	holder.add_child(well)
+	if n > 0:
+		var p := K.pill("%d" % n, c.acc_ink, c.surface)
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.anchor_left = 1.0
+		p.anchor_right = 1.0
+		p.offset_left = -18
+		p.offset_top = -6
+		holder.add_child(p)
+	v.add_child(holder)
 	var name := UI.label("Your own", 12, c.ink if n > 0 else c.ink3, 800)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(name)
-	if n > 0:
-		var p := K.pill("%d" % n, c.track, c.acc_ink)
-		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		v.add_child(p)
 	b.add_child(v)
 	b.pressed.connect(func(): my.open())
 	return b

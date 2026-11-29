@@ -323,6 +323,26 @@ static func thumb(id: String) -> String:
 	return t if FileAccess.file_exists(t) else folder.path_join("image.png")
 
 
+# Words a file or folder is often called that make a poor name for a critter.
+const GENERIC_NAMES := ["clips", "clip", "frames", "frame", "walk", "walking", "sit", "nap", "idle", "move",
+	"moves", "sheet", "sheets", "sprite", "sprites", "spritesheet", "image", "img", "picture", "pic", "export",
+	"exports", "layers", "layer", "untitled", "new", "template", "templates", "side", "front", "upright", "blob",
+	"critter", "critters", "art", "drawing", "download", "downloads", "desktop", "documents", "pictures", "kit"]
+
+
+static func name_from_path(path: String) -> String:
+	# A starting name for an import: the file's name, else its folder's, as
+	# words ("toffee_cat.svg" is Toffee Cat). "" when both are generic
+	# ("walk.gif" in "Clips"), so the name field asks instead.
+	var p := path.trim_suffix("/").trim_suffix("\\").replace("\\", "/")
+	for part in [p.get_file().get_basename(), p.get_base_dir().get_file()]:
+		var n := str(part).replace("_", " ").replace("-", " ").strip_edges().capitalize().left(40)
+		var bare := n.to_lower().rstrip("0123456789 ").strip_edges()
+		if bare != "" and not bare in GENERIC_NAMES:
+			return n
+	return ""
+
+
 static func make_thumb(img: Image, folder: String) -> void:
 	# A card picture no more than 128 px a side.
 	var t: Image = img.duplicate()

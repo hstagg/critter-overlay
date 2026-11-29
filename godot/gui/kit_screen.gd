@@ -241,7 +241,7 @@ func open_file(p: String) -> void:
 		error = ""
 		step = "kit"
 		if first and name == "":
-			name = p.get_file().get_basename().replace("_", " ").replace("-", " ").strip_edges().capitalize().left(40)
+			name = Customs.name_from_path(p)
 		_mtime = _modified(p)
 		_watch()
 	w.rebuild(false)
@@ -590,6 +590,7 @@ class JointsArt extends Control:
 		for pair in parts:
 			draw_texture_rect(pair[0], Rect2(to_px(pair[1]), KitData.FRAME * k()), false)
 		var font := UI.font(800)
+		var placed: Array[Rect2] = []   # labels already drawn, so the next one goes clear of them
 		for p in ks.shown_pins():
 			var pin: String = p
 			var here: Vector2 = at if pin == held else ks.pin_shown_at(pin)
@@ -604,8 +605,18 @@ class JointsArt extends Control:
 			draw_circle(pt, 7.0, c.outline, false, 2.0)
 			var label: String = Pins.pin_name(ks.plan, pin)[0]
 			var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			# Up right of the dot, else another corner, else further down:
+			# close joints (a faces-you critter's hips) drew theirs on top.
 			var tp := pt + Vector2(10, -10)
-			draw_rect(Rect2(tp - Vector2(4, 12), Vector2(tw + 8, 16)), c.tip_bg)
+			for off in [Vector2(10, -10), Vector2(10, 22), Vector2(-tw - 14, -10), Vector2(-tw - 14, 22),
+					Vector2(10, 40), Vector2(-tw - 14, 40), Vector2(10, -28), Vector2(-tw - 14, -28)]:
+				tp = pt + off
+				var r := Rect2(tp - Vector2(4, 12), Vector2(tw + 8, 16))
+				if not placed.any(func(o: Rect2): return o.intersects(r)):
+					break
+			var box := Rect2(tp - Vector2(4, 12), Vector2(tw + 8, 16))
+			placed.append(box)
+			draw_rect(box, c.tip_bg)
 			draw_string(font, tp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c.tip_ink)
 
 	func pin_under(px: Vector2) -> String:

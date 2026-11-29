@@ -112,7 +112,7 @@ func open_file(path: String) -> void:
 	cut = 0 if Customs.has_transparency(img) else 2
 	faces = "right"
 	size_i = 1
-	name = path.get_file().get_basename().replace("_", " ").replace("-", " ").strip_edges().capitalize().left(40)
+	name = Customs.name_from_path(path)
 	editing = "new"
 	_refresh()
 

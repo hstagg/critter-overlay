@@ -2314,6 +2314,14 @@ at most 125%). Bugs found, each fixed in its own PR:
    the Sitting row squashed beside Draw this pose, the kit page's joint
    labels overlapping on the faces-you template, default names from file
    or folder names ("Clips"), the Your own count badge touching its tile.
+   Fixed together: Fit keeps the frame above the zoom bar and the hint
+   (`canvas.gd BOTTOM_BAR`), and the hint is trimmed at the canvas's edge;
+   Draw this pose sits under the pose's name; the kit page's joint labels
+   move to a free corner of their dot; a file or folder name that is only
+   a generic word ("walk", "Clips", "sheet", a template's "side-1") is not
+   used, the folder's is tried, else the name field asks
+   (`Customs.name_from_path()`, checked in `my_critters_test.gd`); the
+   count is a badge on the tile's picture.
 
 **Design review (2026-11-29).** The developer looked at C0 and D0 (all ten
 pages) and approved them, the Builder especially, with these changes, each

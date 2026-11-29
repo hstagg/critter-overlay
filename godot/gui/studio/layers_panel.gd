@@ -307,8 +307,10 @@ func _row(r: Dictionary) -> Control:
 				b.custom_minimum_size.y = 26
 				b.add_theme_font_size_override("font_size", 12)
 				b.focus_mode = Control.FOCUS_NONE
-				b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				h.add_child(b)
+				b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				# Under the name: beside it, the 256 px panel squashed the
+				# name to "S A".
+				names.add_child(b)
 	match r.kind:
 		"auto":
 			row.tooltip_text = "%s. Click to draw your own." % r.note
