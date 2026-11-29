@@ -2086,6 +2086,10 @@ step left needs the developer, or a design that needs them:
   page; Change frames reopens a kept critter's file. Left: cutting a single
   sprite sheet on a grid (`stage_sheet()` is ready), and Where's its head?
   with clothes for homemade critters (R4).
+- 2026-11-27: C4, second pass: a layer the kit page didn't recognise gets a
+  drop-down (Leave it out, or each part the file lacks), passed to
+  `kit_import.gd stage()` as `assign`. Dragging the joints waits for D2's
+  canvas, so the kit page and the Studio share one.
 - 2026-11-27: D2 and D3's code done, built to D0's Builder page (still a
   draft). `main.open_studio(shapes_doc, editing_id)` opens
   `gui/studio/studio_window.gd`: the Settings chrome, drawn at the display
