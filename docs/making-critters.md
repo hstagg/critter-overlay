@@ -9,7 +9,7 @@ the same way: a critter that visits your desk with the rest. Open
 | **Build from shapes** | Nothing: it's all in the app | Walks, sits and naps |
 | **Draw in your own app** | A drawing app with layers | Walks, sits and naps |
 | **Bring an animation** | Frames: a GIF, an animated PNG, a sprite sheet or Aseprite | Plays your frames |
-| **Use a picture** | One picture of a critter | Slides along as it is |
+| **Use a picture** | One picture of a critter | Waddles and bounces as one piece |
 
 You can also drop a file anywhere on the Settings window, or onto a
 critter, and it opens in the right place.
@@ -130,8 +130,11 @@ don't slide.
 
 Any PNG, JPG or WebP. One animal on a plain background works best, or a
 picture that's already cut out. The background is taken out (Gentle,
-Normal or Strong), and you pick which way it faces and its size. It slides
-along as it is.
+Normal or Strong), and you pick which way it faces and its size. It moves
+as one piece: **Waddle** sets how much it rocks and swings its bottom half
+as it walks, and **Squash** how much each step squashes and bounces it.
+To give it legs that really move, cut the picture into parts on a template
+and bring it in with **Draw in your own app**.
 
 ---
 

@@ -2372,3 +2372,9 @@ its own PR:
   as you go, Joints are done for you, Save puts it on your desk; each sits
   by what it's about and has Skip all. `studio_test.gd` walks the tour.
   Their placing is to be checked by eye on the VM.
+- 2026-11-29: Use a picture gets **Waddle** and **Squash** sliders (0 to
+  2, 1 as it always moved), kept as `waddle` and `squash` in the
+  critter's custom.json: `still.gd` scales its lean and leg swing by the
+  one and squashes it as each foot lands by the other. Admin: three test
+  pictures at none, normal and lots (`picture_motion`, with its audit
+  row); `customs_test.gd` checks none is still and lots moves more.

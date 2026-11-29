@@ -2,7 +2,8 @@ extends "res://critters/critter.gd"
 ## A homemade critter (customs.gd): one picture, moved as one piece, as
 ## v2.0's custom critters were. Walking bobs it, leans it into the stride and
 ## swings its bottom part like legs (v2.0's split at 58% of its height, here a
-## mesh bent each frame); sitting breathes; napping settles it lower. A v2.0
+## mesh bent each frame) and squashes as each foot lands, by the player's
+## Waddle and Squash sliders; sitting breathes; napping settles it lower. A v2.0
 ## critter that came with its own animation plays its frames instead of the
 ## lean and swing, one loop per stretch walked, as v2.0 played them. Because it is still a critter, host.gd's window, dragging,
 ## throwing, dizzy spins and wall climbing work as for the cast.
@@ -20,6 +21,7 @@ const SPLIT := 0.58                  # where the "legs" start, down from the top
 const BOB := 7.0                     # SVG units the body rises mid-stride
 const LEAN := 5.0                    # degrees into the stride (v2.0)
 const SWING := 0.2                   # bottom edge's swing, as a share of the leg part (v2.0)
+const SQUASH := 0.07                 # a step's squash at squash 1: the height lost as a foot lands
 const ANIM_CYCLE_PX := 114.0         # px walked per loop of a v2.0 animation (v2.0: 0.055 rad a px)
 
 var tex: Array = []
@@ -27,6 +29,8 @@ var pic: Polygon2D
 var pic_px := Vector2.ZERO           # the picture's size in rig pixels (SVG units x PART_SCALE)
 var faces_right := true
 var walked := 0.0                    # px walked, at zoom 1: a v2.0 animation follows the feet
+var waddle := 1.0                    # the player's sliders (0 to 2): the lean and leg swing
+var squash_k := 1.0                  # and the squash and bounce of each step
 
 
 func _define() -> void:
@@ -38,6 +42,8 @@ func _define() -> void:
 	var units := tsize * k
 	pic_px = units * PART_SCALE
 	faces_right = str(d.get("faces", "right")) == "right"
+	waddle = clampf(float(d.get("waddle", 1.0)), 0.0, 2.0)
+	squash_k = clampf(float(d.get("squash", 1.0)), 0.0, 2.0)
 	pivots = {}
 	base_pt = Vector2(150, 262)
 	ground_y = 262.0
@@ -138,12 +144,16 @@ func _apply(p: Dictionary) -> void:
 	var swing := 0.0
 	var animated := tex.size() > 1
 	var moving := smoothstep(0.0, 15.0, absf(vx)) if walking else 0.0
+	var step_sq := 0.0
 	if moving > 0.0:
 		var c := cos(gait * TAU)
-		bob = absf(sin(gait * TAU)) * BOB * moving
+		var up := absf(sin(gait * TAU))
+		bob = up * BOB * moving * (0.5 + 0.5 * squash_k)
+		# Squashed as each foot lands (the bob's low point), stretched as it rises.
+		step_sq = (1.0 - up) * SQUASH * squash_k * moving
 		if not animated:
-			lean += c * LEAN * moving
-			swing = c * SWING * pic_px.y * (1.0 - SPLIT) * moving
+			lean += c * LEAN * waddle * moving
+			swing = c * SWING * waddle * pic_px.y * (1.0 - SPLIT) * moving
 	if not tex.is_empty() and pic.texture != null:
 		_bend(swing)
 	if animated:
@@ -154,7 +164,7 @@ func _apply(p: Dictionary) -> void:
 
 	var napping := pose == "loaf"
 	var breath := Vector2(1.0 + 0.018 * p.breath, 1.0 + p.breath_y * p.breath)
-	body.scale = breath * (Vector2(1.06, 0.86) if napping else Vector2.ONE)
+	body.scale = breath * (Vector2(1.06, 0.86) if napping else Vector2.ONE) * Vector2(1.0 + step_sq * 0.6, 1.0 - step_sq)
 	body.position = Vector2(0, -bob) * PART_SCALE
 	body.rotation = deg_to_rad(lean)
 

@@ -261,13 +261,13 @@ static func is_staged(id: String) -> bool:
 	return id == STAGED or id.begins_with(STAGED + "_")
 
 
-static func set_preview(img: Image, faces := "right", size := 1.0) -> void:
+static func set_preview(img: Image, faces := "right", size := 1.0, waddle := 1.0, squash := 1.0) -> void:
 	# The importer's live preview: drawn by still.gd like a kept one, but held
 	# in memory only. Each new picture is a new rev, so no view shows the last.
 	var tex := ImageTexture.create_from_image(img)
 	var rev := int(all.get(PREVIEW, {}).get("rev", 0)) + 1
 	_forget(PREVIEW)
-	all[PREVIEW] = {"name": "Preview", "faces": faces, "size": size, "frames": 0, "_dir": "", "rev": rev}
+	all[PREVIEW] = {"name": "Preview", "faces": faces, "size": size, "waddle": waddle, "squash": squash, "frames": 0, "_dir": "", "rev": rev}
 	_frames[tex_key(PREVIEW)] = [tex]
 	Species.custom[PREVIEW] = _row(all[PREVIEW])
 
