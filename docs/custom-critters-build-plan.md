@@ -2391,3 +2391,11 @@ its own PR:
   hamster (bounce) and sheep (sway), all faces you; frog (upright, hop);
   jellyfish (glide) and snake (slither), blobs; with the eight before.
   `starters_test.gd` now checks every plan's every gait has one.
+- 2026-11-29: VM round 2, on main after PRs #83 to #94: no script errors.
+  Seen right: the Collection's summary wraps and the chips fit; Draw this
+  pose under its name and the ground line clear of the bottom bar; the kit
+  page's joint labels apart; the first tip with Skip all; More moves under
+  the preview; Bring a friend (a homemade critter and a kitten met); the
+  seventeen starters on the Start page. Still the resize freeze (bug 1)
+  when Admin shrinks the Studio to its minimum in one go; waiting on a
+  check on a real GPU.

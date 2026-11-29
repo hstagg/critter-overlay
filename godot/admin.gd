@@ -1155,4 +1155,4 @@ func studio_tips_again() -> void:
 		st = main.studio_win
 	st.tip_i = -1
 	st.build()
-	main.toasts.show_note(Icons.berry(40), "Admin", "Studio tips again", "The three tips show once more: Next tip, then Got it. Close and reopen the Studio: they don't come back.")
+	main.toasts.show_note(Icons.berry(40), "Admin", "Studio tips again", "The eight-tip tour shows once more: Next tip through to Got it, or Skip all. Close and reopen the Studio: they don't come back.")
