@@ -1717,6 +1717,12 @@ ships clothes, sharing, the Collection badges and the docs.
 | 9 | Coat Studio | Dropped in favour of the Shape Builder | n/a | **decided 2026-11-19** |
 | 10 | Scope | Everything in section 1; the cut-out and AI splitting out | n/a | **decided 2026-11-19** |
 | 11 | Design sessions for the app UI | A0, C0 and D0 use Claude Design and the design skills with the developer; no tester mock-ups | n/a | **decided 2026-11-23** |
+| 12 | D0 and C0's designs | Reviewed by the developer 2026-11-29; approved with the changes in the log's *Design review* entry | n/a | **decided 2026-11-29** |
+| 13 | Starters | (a) Eight. (b) As many as it takes to show every body plan and gait, a bunny that hops among them | **(b)** | **decided 2026-11-29** |
+| 14 | Changing the body plan later | (a) An action. (b) Fixed; save it and start a new critter | **(b)** | **decided 2026-11-29** |
+| 15 | Extras (optional parts) | (a) All listed. (b) Behind a click | **(b)**: less busy | **decided 2026-11-29** |
+| 16 | "Made with AI help" on Install | (a) Shown. (b) Not shown | **(b)** | **decided 2026-11-29** |
+| 17 | Photoshop files | Not read; the page says to export PNG layers | As drafted | **decided 2026-11-29** |
 
 ---
 
@@ -2305,3 +2311,38 @@ at most 125%). Bugs found, each fixed in its own PR:
    the Sitting row squashed beside Draw this pose, the kit page's joint
    labels overlapping on the faces-you template, default names from file
    or folder names ("Clips"), the Your own count badge touching its tile.
+
+**Design review (2026-11-29).** The developer looked at C0 and D0 (all ten
+pages) and approved them, the Builder especially, with these changes, each
+its own PR:
+- **Starters (decision 13):** more of them, enough to show every body plan
+  and gait, with a bunny that hops among them, so a player can see how to
+  make anything.
+- **Body plan fixed (decision 14)** and **extras behind a click (decision
+  15)**: as drafted for the plan; the Extras list becomes an *Add a part*
+  menu rather than every row.
+- **Save and the preview:** the walk stays the main thing, but a few clicks
+  away the player can see its other moves, its behaviours and how it gets
+  on with other critters.
+- **Tips:** important, and slightly more of them: a fuller outline of the
+  Studio for someone new, with *Skip all*.
+- **Importing needs more explaining, behind "More info" drop-downs** so the
+  pages stay calm: what to export and which format is best (SVG), that
+  Inkscape is free, how the templates work (what *Get the drawing
+  templates* saves, where, and what to do next) and why the layer names
+  matter. Templates: only the picked body's.
+- **The kit page:** each missing part gets a *How to add this* drop-down.
+- **Frames:** what each file type is and how to make one, behind More info.
+- **Use a picture:** a picture that only slides along looks poor; give it a
+  squash and a waddle, with sliders for how much, and say how to split a
+  picture into parts in a drawing app to make it a kit.
+- **Install:** no "Made with AI help" (decision 16). Photoshop files stay
+  unread (decision 17).
+- The questions the developer left to Claude, decided: the engine's eye
+  presets ship (big, round, dot, lash); Pins stays an optional mode; no
+  *Try on my desk* (the preview's extra moves cover it); one guide critter
+  per body plan; the save toast drops "Click it to say hello" (a click
+  pops it); Frames' step length loses its pixel number; no file watching
+  for pictures; codes and files both say *Add*.
+- The developer wants to see homemade critters walking on their own desk
+  before the release.
