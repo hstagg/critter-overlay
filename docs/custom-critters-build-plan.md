@@ -1748,7 +1748,7 @@ ships clothes, sharing, the Collection badges and the docs.
 | C3 | Raster imports | done 2026-11-24 |
 | C4 | Kit importer | screens done 2026-11-27 (`gui/kit_screen.gd`): naming an unrecognised layer, dragging the joints, Where's its head? (behind the share way, R4); on the VM 2026-11-29 all four bodies import; Keep and "as Drawn", and dragging by hand, are still to do |
 | C5 | Drop a file to import | done 2026-11-27 (behind the kit way); on the VM 2026-11-29 the admin drop works and critters still click through with drops on; a real drag by hand is still to do |
-| R1 | **Release 3.3.0** | one release for R1-R4 (decision 18): every way switched on in the player build 2026-11-29 |
+| R1 | **Release 3.3.0** | released 2026-11-29, one release for R1-R4 (decision 18); the update from 3.2.0 checked on the VM |
 | D0 | Design: the Studio window | drafted 2026-11-27 (`design/studio/builder/`), waiting for the developer's review |
 | D1 | Shape model and SVG writer | done 2026-11-24 |
 | D2 | Studio window shell | code done 2026-11-27 (`gui/studio/`); on the VM 2026-11-29 it opens, pans, zooms, fits and resizes by the grip at 100%; Maximise freezes the window (VM bug 1, to check on a real GPU); 150% and 1366 x 768 need a display the VM hasn't got |
@@ -1769,8 +1769,8 @@ ships clothes, sharing, the Collection badges and the docs.
 | G2 | `.critter` v3 files | screens done 2026-11-27 (Save as a file, Open a .critter file, the install view); dropping a file waits for C5 |
 | G3 | Hostile-file pass | done 2026-11-24 |
 | H1 | Collection | done 2026-11-27 (badges since A2; live cards capped at 12); on the VM 2026-11-29 the top row overflows with 25 homemade critters and a card jumps in size as it wakes (VM bugs 4 and 5) |
-| H2 | Docs | not started |
-| H3 | Performance and soak | not started |
+| H2 | Docs | done 2026-11-29: `docs/making-critters.md`, the README, `release-notes-v3.3.md` and the in-app More info drop-downs |
+| H3 | Performance and soak | done 2026-11-30: the 8 h VM soak passes every row but errors, which were a trail bug fixed in #101 (`docs/v3-soak-report.md` section 4); frame time and VRAM need real hardware |
 | H4 | **R4: release 3.6.0** | folded into 3.3.0 (decision 18) |
 
 ### Log
@@ -2412,3 +2412,8 @@ its own PR:
   A second launch exits and brings the running copy forward. Popping,
   dragging, throwing and the pause key were checked in the earlier VM
   rounds; nothing since touches them.
+- 2026-11-29: **3.3.0 released** ("Critter Studio", release.ps1). The
+  release's own installer installs and runs on the VM.
+- 2026-11-30: H3's 8 h soak, on main with tickling (#99): every row passes
+  but errors, 29 triangulation errors from Legendary heart trails, fixed in
+  #101. Written up in `docs/v3-soak-report.md` section 4.
