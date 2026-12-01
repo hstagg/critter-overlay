@@ -126,6 +126,34 @@ folder and invisible to Task Scheduler. The first scheduled attempt failed
 in 2 s (0xFFFD0000, PowerShell's "file not found") for that reason; keep the
 kit outside `AppData`.
 
+## 4. Critter Studio soak: 8 hours (3.3, 2026-11-30)
+
+Step H3 of `docs/custom-critters-build-plan.md`. On the VM, main at 624fed6
+(3.3.0 plus tickling), `tools/soak/run.sh h3 29700 --seconds=28800
+--gather-every=90 --stay=900 --idle-sim=480,240 --soak-mode=soak
+--soak-every=60`, with five homemade critters set to arrive often (a drawn
+kit, a shapes critter, a frame critter and two pictures). They made 53
+visits between them; 479 samples. `judge.ps1`:
+
+| Row | Result | |
+|---|---|---|
+| GDI objects | 53 at the end, flat | PASS |
+| USER objects, threads, children | 55, 33, 0, flat | PASS |
+| Working set | hour 1 123.2 MB, end 110.4 MB | PASS |
+| Windows | at most 16, none over | PASS |
+| Pairs | 693 of 717 reached the interaction (97%) | PASS |
+| Errors | 29 engine errors, 0 anomalies, exit 0, no crash events | FAIL |
+
+The working set ending below hour 1 is the homemade critters' textures
+being let go (`Customs.RELEASE_AFTER`). The 29 errors were all "Invalid
+polygon data, triangulation failed" at `trail.gd:123`: a Legendary's heart
+trail drew its point with `draw_colored_polygon`, which fails once a heart
+fades to a few pixels. Nothing showed on screen. Fixed in #101
+(`draw_primitive`); on the VM, 5 minutes with 20 Legendaries logged 14 of
+these on main and none with the fix. Frame-time targets (H3's 1 ms against
+12 built-ins, VRAM under 150 MB) need real hardware: the VM renders in
+software.
+
 ## Proposed fixes (not made)
 
 - **Finding 4, GDI leak.** Report upstream with the one-line fix
