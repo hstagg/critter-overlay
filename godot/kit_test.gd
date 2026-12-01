@@ -204,11 +204,13 @@ func blobs(src: String) -> void:
 		var c = spawn(id)
 		check(c.legs.is_empty() and c.head != null and c.eyes != null, "the %s has no legs and carries its eyes" % which)
 		c.vx = c.facing * c.cruise
-		var x0: float = c.position.x
+		var went := 0.0   # in all, not net: it may turn round mid-test
 		var low := 1e9
 		var high := 0.0
 		for i in 240:
+			var x0: float = c.position.x
 			c.tick(1.0 / 30.0)
+			went += absf(c.position.x - x0)
 			if c.mode != "walk":
 				c._go_walk()
 			var units: float = (c.lift / c.zoom + c._base_params().float) / c.px()
@@ -216,7 +218,7 @@ func blobs(src: String) -> void:
 				continue   # rising to its hover height
 			low = minf(low, units)
 			high = maxf(high, units)
-		check(absf(c.position.x - x0) > 5.0, "the %s gets about (moved %.0f px)" % [which, c.position.x - x0])
+		check(went > 5.0, "the %s gets about (%.0f px in all)" % [which, went])
 		if which == "ghost":
 			check(low >= 9.9 and high <= 20.1, "the ghost floats 10 to 20 units up (%.1f to %.1f)" % [low, high])
 		if which == "slime":
@@ -384,13 +386,15 @@ func _init() -> void:
 	for id in [kid, bid, Customs.add_folder(src.path_join("hop_side"))]:
 		var c = spawn(id)
 		var name: String = Customs.all[id]["name"] + (" (hop)" if c.gs.name == "hop" else "")
-		var x0: float = c.position.x
+		var went := 0.0
 		c.vx = c.facing * c.cruise
 		for i in 90:
+			var x0: float = c.position.x
 			c.tick(1.0 / 30.0)
+			went += absf(c.position.x - x0)
 			if c.mode != "walk":
 				c._go_walk()
-		check(absf(c.position.x - x0) > 5.0, "%s walks (moved %.0f px)" % [name, c.position.x - x0])
+		check(went > 5.0, "%s walks (%.0f px in all)" % [name, went])
 		check(c.region_rect().size.x > 10.0 and c.hit_rect().size.y > 10.0, "%s has a size on screen" % name)
 		c._go_sit()
 		c.tick(0.1)

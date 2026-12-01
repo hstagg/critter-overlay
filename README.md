@@ -25,7 +25,8 @@ critters.
 ## Using it
 
 - **Critters** walk in from the sides while you work, up to the number you
-  choose. Click one to pop it; drag one to pick it up; fling it to throw it.
+  choose. Click one to pop it; drag one to pick it up; fling it to throw it. Rub the
+  pointer back and forth over one to tickle it.
 - **Pause** with **Ctrl+Shift+P** (change it in Settings › System), or from the
   tray icon. Critters hide while a full-screen game, film or presentation has
   the screen.
