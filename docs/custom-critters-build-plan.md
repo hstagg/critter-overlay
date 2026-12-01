@@ -1,6 +1,6 @@
 # Critter Studio: build plan
 
-Status: **planned, not started.** Written 2026-11-19 against `main` at v3.1.1.
+Status: **done, released in 3.3.0 (2026-11-29).** Written 2026-11-19 against `main` at v3.1.1.
 
 This is the plan for making your own critters in full. Players can make a
 critter in three ways:
