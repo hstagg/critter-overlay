@@ -1,0 +1,29 @@
+{
+  "fps": 30,
+  "ss": 2,
+  "desk": {
+    "scene": "{scene}",
+    "theme": "{theme}",
+    "motion": [
+      {"kind": "cursor", "path": [[0, 0.42, 0.40], [1.0, 0.47, 0.46], [2.4, 0.62, 0.50], [6.0, 0.58, 0.55], [11.0, 0.40, 0.44], [15.0, 0.52, 0.50], [19.0, 0.35, 0.42]], "clicks": [1.1, 12.4]},
+      {"kind": "toast", "t": 0.7, "dur": 2.6, "title": "{toast_title}", "body": "{toast_body}", "icon": "{toast_icon}"}
+    ]
+  },
+  "surround": [16, 14, 24],
+  "from": {"on": "t:{start}", "lead": 0},
+  "length": 20,
+  "camera": {"mode": "all", "tight": 0.85, "intro": {"tight": "full", "hold": 2.4}, "ease": 0.045,
+             "push": [{"at": 16.6, "tight": "full", "hold": 9}]},
+  "titles": [
+    {"t": 0.1, "dur": 2.8, "text": "{hook}", "pos": "top", "size": 74},
+    {"t": 8.6, "dur": 1.6, "text": "{mid}", "pos": "top", "size": 74},
+    {"t": 17.2, "dur": 2.8, "text": "Critter Overlay\nfree for Windows", "pos": "top", "size": 70}
+  ],
+  "sfx": [
+    {"at": 1.2, "sound": "game:{sound}", "gain": 0.55},
+    {"at": 2.4, "sound": "whoosh", "gain": 0.2},
+    {"at": 8.6, "sound": "game:{sound}", "gain": 0.5},
+    {"at": 13.0, "sound": "game:{sound}", "gain": 0.45},
+    {"at": 17.4, "sound": "motif", "gain": 0.7}
+  ]
+}
