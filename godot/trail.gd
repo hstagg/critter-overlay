@@ -120,6 +120,8 @@ func _draw() -> void:
 				var h := r * 0.5
 				draw_circle(at + Vector2(-h, -h * 0.5), h, c)
 				draw_circle(at + Vector2(h, -h * 0.5), h, c)
-				draw_colored_polygon(PackedVector2Array([at + Vector2(-r, -h * 0.2), at + Vector2(r, -h * 0.2), at + Vector2(0, r)]), c)
+				# A triangle as it is: draw_colored_polygon triangulates, and
+				# fails (an engine error each time) once a heart fades small.
+				draw_primitive(PackedVector2Array([at + Vector2(-r, -h * 0.2), at + Vector2(r, -h * 0.2), at + Vector2(0, r)]), PackedColorArray([c, c, c]), PackedVector2Array())
 			_:
 				draw_circle(at, r, c)
