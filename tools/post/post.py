@@ -28,6 +28,7 @@ Usage:
   python tools/post/post.py ship SPEC.json [--tiktok WHEN] [--instagram WHEN]
       [--youtube WHEN] [--live]
   python tools/post/post.py status tiktok|instagram|youtube ID
+  python tools/post/post.py cancel tiktok|instagram|youtube ID [--live]
   python tools/post/post.py accounts       the accounts connected in Zernio
   python tools/post/post.py comments [--since WHEN] [--platform P]
   python tools/post/post.py reply PLATFORM COMMENT_ID [--post POST_ID] --text-file F [--live]
@@ -38,6 +39,11 @@ computer's local time. It must be in the future. ship prints one JSON line per
 platform: post, platform, id (the Zernio post id, or the YouTube video id),
 scheduled, and status ("scheduled", "dry_run", "refused" or "failed") with an
 error when there is one. It exits 1 if any platform was refused or failed.
+
+cancel takes back a post that has not gone out yet, under the same live lock
+as ship. On Zernio it deletes the scheduled post. On YouTube it removes the
+publish time, so the video stays private (it is never deleted). It refuses a
+post that is already published.
 
 comments prints one JSON line per comment by someone else on our posts:
 platform, post_id, comment_id, author, text, time, replied (one of our
@@ -409,6 +415,52 @@ def accounts(cfg, _args):
     return 0
 
 
+# ---------------------------------------------------------------- cancel
+
+def cancel(cfg, args):
+    """Take back a post that is still waiting for its time. Never touches a published one."""
+    plat, live = args.platform, args.live and args.platform in cfg.get("live", [])
+    out = {"platform": plat, "id": args.id}
+    try:
+        if plat == "youtube":
+            auth = {"Authorization": f"Bearer {fresh_token(cfg)}"}
+            url = "https://www.googleapis.com/youtube/v3/videos?part=status"
+            items = call("GET", url + "&id=" + urllib.parse.quote(args.id), headers=auth)[1].get("items", [])
+            st = items[0].get("status", {}) if items else {}
+            why = ("not found" if not items else
+                   "already public" if st.get("privacyStatus") != "private" else
+                   "it has no publish time" if not st.get("publishAt") else None)
+            if not why and live:
+                # status is replaced whole, so leaving publishAt out removes the schedule
+                _, got = call("PUT", url, {"id": args.id, "status": {
+                    "privacyStatus": "private",
+                    "selfDeclaredMadeForKids": st.get("selfDeclaredMadeForKids", False)}}, auth)
+                if got.get("status", {}).get("publishAt"):
+                    raise RuntimeError("YouTube kept the publish time")
+            plan_text = f"YouTube: remove the publish time ({st.get('publishAt')}) from {args.id}; it stays private"
+        else:
+            path = "/posts/" + urllib.parse.quote(args.id)
+            got = zernio(cfg, "GET", path).get("post", {})
+            entry = next((p for p in got.get("platforms", []) if p.get("platform") == plat), {})
+            # a waiting post is "scheduled", and its platform entry "pending"
+            state = got.get("status") if entry.get("status") in (None, "pending", "scheduled") else entry["status"]
+            why = ("not found" if not got else
+                   f"it is {state}, not scheduled" if state != "scheduled" else None)
+            if not why and live:
+                zernio(cfg, "DELETE", path)
+            plan_text = f"Zernio: delete the {plat} post scheduled for {got.get('scheduledFor')}"
+        if why:
+            out.update(status="refused", error=why)
+        elif live:
+            out.update(status="cancelled")
+        else:
+            out.update(status="dry_run", plan=plan_text)
+    except Exception as e:
+        out.update(status="failed", error=str(e)[:400])
+    print(json.dumps(out, ensure_ascii=False))
+    return 1 if out["status"] in ("refused", "failed") else 0
+
+
 # ---------------------------------------------------------------- comments and replies
 
 def replies_path(cfg):
@@ -633,6 +685,10 @@ def main(argv=None):
     st = sub.add_parser("status", help="a sent post's state and numbers")
     st.add_argument("platform", choices=PLATFORMS)
     st.add_argument("id")
+    cn = sub.add_parser("cancel", help="take back a post that has not gone out yet")
+    cn.add_argument("platform", choices=PLATFORMS)
+    cn.add_argument("id")
+    cn.add_argument("--live", action="store_true", help="really cancel, if the platform is in the config's live list")
     sub.add_parser("accounts", help="the accounts connected in Zernio")
     c = sub.add_parser("comments", help="other people's comments on our posts, as JSON lines")
     c.add_argument("--since", help="only comments from this time on (ISO 8601)")
@@ -656,7 +712,7 @@ def main(argv=None):
     else:
         sys.exit(f"no config at {cfg_path}; copy tools/post/config.example.json there")
     cfg["_dir"] = str(cfg_path.parent)
-    return {"ship": ship, "status": status, "accounts": accounts, "comments": comments, "reply": reply,
+    return {"ship": ship, "status": status, "accounts": accounts, "cancel": cancel, "comments": comments, "reply": reply,
             "auth": auth}[args.cmd](cfg, args)
 
 
