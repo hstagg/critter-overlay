@@ -39,6 +39,18 @@ TikTok and Instagram, and the video id for YouTube. One platform failing
 doesn't stop the others. The exit code is 1 if any platform was refused or
 failed.
 
+## Taking a post back
+
+```powershell
+python tools\post\post.py cancel tiktok <zernio post id> --live
+python tools\post\post.py cancel youtube <video id> --live
+```
+
+`cancel` works only on a post that has not gone out yet, and under the same
+two locks as `ship`. On Zernio it deletes the scheduled post. On YouTube it
+removes the publish time, so the video stays private; it is never deleted.
+A published post is refused.
+
 ## Comments and replies
 
 ```powershell
