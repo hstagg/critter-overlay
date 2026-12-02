@@ -358,9 +358,10 @@ class CancelTest(Base):
     def test_youtube_loses_its_publish_time_and_stays_private(self):
         self.config(live=["youtube"])
         self.google_token()
-        http = FakeHTTP({("GET", "/videos"): {"items": [{"status": {
-                             "privacyStatus": "private", "publishAt": "2099-01-01T00:00:00Z"}}]},
-                         ("PUT", "/videos"): {"status": {"privacyStatus": "private"}}})
+        waiting = {"privacyStatus": "private", "publishAt": "2099-01-01T00:00:00Z"}
+        reads = iter([waiting, {"privacyStatus": "private"}])
+        http = FakeHTTP({("GET", "/videos"): lambda _url: {"items": [{"status": next(reads)}]},
+                         ("PUT", "/videos"): {"status": waiting}})     # the reply echoes the old time
         code, res = self.cancel("youtube", http, "--live")
         self.assertEqual((code, res["status"]), (0, "cancelled"))
         sent = http.find("PUT", "/videos")[0]["data"]

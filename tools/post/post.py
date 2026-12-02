@@ -432,10 +432,12 @@ def cancel(cfg, args):
                    "it has no publish time" if not st.get("publishAt") else None)
             if not why and live:
                 # status is replaced whole, so leaving publishAt out removes the schedule
-                _, got = call("PUT", url, {"id": args.id, "status": {
+                call("PUT", url, {"id": args.id, "status": {
                     "privacyStatus": "private",
                     "selfDeclaredMadeForKids": st.get("selfDeclaredMadeForKids", False)}}, auth)
-                if got.get("status", {}).get("publishAt"):
+                # the update's own reply can still echo the old time, so read the video again
+                now = call("GET", url + "&id=" + urllib.parse.quote(args.id), headers=auth)[1].get("items", [{}])[0]
+                if now.get("status", {}).get("publishAt") or now.get("status", {}).get("privacyStatus") != "private":
                     raise RuntimeError("YouTube kept the publish time")
             plan_text = f"YouTube: remove the publish time ({st.get('publishAt')}) from {args.id}; it stays private"
         else:
