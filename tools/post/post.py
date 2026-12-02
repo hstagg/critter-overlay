@@ -442,7 +442,8 @@ def cancel(cfg, args):
             path = "/posts/" + urllib.parse.quote(args.id)
             got = zernio(cfg, "GET", path).get("post", {})
             entry = next((p for p in got.get("platforms", []) if p.get("platform") == plat), {})
-            state = entry.get("status") or got.get("status")
+            # a waiting post is "scheduled", and its platform entry "pending"
+            state = got.get("status") if entry.get("status") in (None, "pending", "scheduled") else entry["status"]
             why = ("not found" if not got else
                    f"it is {state}, not scheduled" if state != "scheduled" else None)
             if not why and live:

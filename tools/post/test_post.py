@@ -320,8 +320,10 @@ class CancelTest(Base):
         return code, json.loads(out)
 
     def zernio_http(self, state):
-        return FakeHTTP({("GET", "/posts/x1"): {"post": {"_id": "x1", "scheduledFor": "2099-01-01T00:00:00Z",
-                                                         "platforms": [{"platform": "tiktok", "status": state}]}},
+        entry = "pending" if state == "scheduled" else state      # how Zernio reports them
+        return FakeHTTP({("GET", "/posts/x1"): {"post": {"_id": "x1", "status": state,
+                                                         "scheduledFor": "2099-01-01T00:00:00Z",
+                                                         "platforms": [{"platform": "tiktok", "status": entry}]}},
                          ("DELETE", "/posts/x1"): {}})
 
     def test_dry_run_deletes_nothing(self):
