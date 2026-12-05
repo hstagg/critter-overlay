@@ -1,0 +1,28 @@
+{
+  "fps": 30,
+  "desk": {
+    "scene": "{scene}",
+    "theme": "{theme}",
+    "motion": [
+      {"kind": "cursor", "path": [[0, 0.30, 0.45], [2.0, 0.36, 0.52], [6.0, 0.55, 0.40], [11.0, 0.48, 0.50], [15.0, 0.62, 0.44], [20.0, 0.40, 0.56], [26.0, 0.52, 0.46], [31.0, 0.45, 0.50]], "clicks": [6.1, 20.2]},
+      {"kind": "toast", "t": 13.6, "dur": 3.0, "title": "{toast_title}", "body": "{toast_body}", "icon": "{toast_icon}"}
+    ]
+  },
+  "look": {"kind": "phone", "zoom": [[0, 1.0], [2.6, 1.0], [4.2, 1.9], [12.6, 1.9], [14.2, 1.05], [17.0, 1.05], [18.4, 1.8], [27.2, 1.8], [28.6, 1.05], [32.0, 1.05]]},
+  "camera": {"mode": "follow"},
+  "from": {"on": "t:{start}", "lead": 0},
+  "length": 32,
+  "titles": [
+    {"t": 0.1, "dur": 3.6, "text": "{hook}", "pos": "top", "size": 62, "plate": true},
+    {"t": 7.0, "dur": 3.4, "text": "{mid}", "pos": "top", "size": 62, "plate": true},
+    {"t": 14.2, "dur": 2.8, "text": "{wide}", "pos": "top", "size": 62, "plate": true},
+    {"t": 21.0, "dur": 3.4, "text": "{late}", "pos": "top", "size": 62, "plate": true},
+    {"t": 28.6, "dur": 3.4, "text": "Critter Overlay\nfree for Windows", "pos": "top", "size": 62, "plate": true}
+  ],
+  "sfx": [
+    {"at": 4.0, "sound": "game:{sound}", "gain": 0.5},
+    {"at": 18.4, "sound": "game:{sound}", "gain": 0.45},
+    {"at": 29.0, "sound": "motif", "gain": 0.6}
+  ],
+  "music": {"file": "{music}", "gain": 0.4, "drop": 9.25, "at": 4.0, "fade": 1.2}
+}
