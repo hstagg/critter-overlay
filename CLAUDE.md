@@ -16,9 +16,9 @@ This repo is public. Before committing anything, ask: "Could this embarrass the 
 - References to who the app was made for or given to
 - Second Brain vault conventions: wiki-links (`[[...]]`), YAML frontmatter with `tldr:`, `type:` fields
 - Personal paths, usernames beyond `hstagg`, account details
-- Harrison's location, university, or life situation
+- The developer's location, university, or life situation
 
-**CLAUDE.md itself:** this file is safe to commit (no personal info). Whether to do so is Harrison's call — it's standard practice for Claude Code projects.
+**CLAUDE.md itself:** this file is safe to commit (no personal info). Whether to do so is the developer's call — it's standard practice for Claude Code projects.
 
 ---
 
