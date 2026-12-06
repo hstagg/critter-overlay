@@ -6,10 +6,11 @@ extends SceneTree
 ## it. That Settings really opens is checked on the built installer, by the
 ## release check's `second` row (tools/soak/vm/release_check.ps1).
 ##
-## The second copy also gives the running copy its log back: Godot sets the
-## log aside as every copy starts, and for a second copy that log is the
-## running copy's. The row checks the log file still has the running copy's
-## START line after the second launch.
+## The second copy also puts the running copy's log back: as every copy
+## starts Godot copies the log aside, cuts it short and writes from its top,
+## and for a second copy that log is the running copy's, still being
+## written. The row checks the log file still has the running copy's START
+## line after the second launch.
 
 const SecondLaunch := preload("res://second_launch.gd")
 
@@ -50,43 +51,56 @@ func _init() -> void:
 	check(src.find("SecondLaunch.asked()   # a note left") > 0 and src.find("SecondLaunch.asked()   # a note left") < src.find("if only_copy and SecondLaunch.asked():"),
 		"main.gd: a note left while nothing ran is dropped at the start")
 
-	# --- The log. As the second copy finds things: its own few lines are
-	# godot.log, and the running copy's log has been set aside under a date.
+	# --- The log, as the second copy finds it: Godot has copied the running
+	# copy's log aside under a date, cut godot.log short and written this
+	# copy's lines at its top; the running copy has since written one more
+	# line where it had got to, after a gap.
 	var dir := "user://second_launch_test-logs"
-	var put := func(name: String, text: String) -> void:
+	var put := func(name: String, bytes: PackedByteArray) -> void:
 		var f := FileAccess.open(dir.path_join(name), FileAccess.WRITE)
-		f.store_string(text)
+		f.store_buffer(bytes)
 		f.close()
 	var fresh := func() -> void:
 		DirAccess.make_dir_recursive_absolute(dir)
 		for n in DirAccess.get_files_at(dir):
 			DirAccess.remove_absolute(dir.path_join(n))
-	var running := "Godot Engine v4\nSTART Critter Overlay 3.4.0 | Windows\nSIGHTING rare otter\n"
+	var running := "Godot Engine v4\nOpenGL API 3.3 - Compatibility\nSTART Critter Overlay 3.4.0 | Windows\nSIGHTING rare otter\n".to_utf8_buffer()
+	var second := "Godot Engine v4\nCritter Overlay is already running\n".to_utf8_buffer()
+	var later := "SETTINGS opened for a second launch\n".to_utf8_buffer()
+	var cut := second.duplicate()
+	cut.resize(running.size())      # the gap: zero bytes up to where the running copy had got to
+	cut.append_array(later)
+	var old_run := "Godot Engine v4\nSTART Critter Overlay 3.3.3 | Windows\n".to_utf8_buffer()
 	fresh.call()
-	put.call("godot2026-12-05T10.00.00.log", "Godot Engine v4\nSTART Critter Overlay 3.3.3 | Windows\n")
+	put.call("godot2026-12-05T10.00.00.log", old_run)
 	put.call("godot2026-12-06T23.06.24.log", running)
-	put.call("godot.log", "Godot Engine v4\nCritter Overlay is already running\n")
+	put.call("godot.log", cut)
 	check(SecondLaunch.put_log_back(dir), "a second copy puts the log back")
-	check(FileAccess.get_file_as_string(dir.path_join("godot.log")) == running, "godot.log is the running copy's log again")
+	var whole := running.duplicate()
+	whole.append_array(later)
+	check(FileAccess.get_file_as_bytes(dir.path_join("godot.log")) == whole,
+		"godot.log is the running copy's log again: what it had written, then what it wrote since, with no gap")
 	var left := Array(DirAccess.get_files_at(dir))
 	left.sort()
-	check(left == ["godot.log", "godot2026-12-05T10.00.00.log"], "the earlier run's log is as it was, and nothing else is left: %s" % [left])
+	check(left == ["godot.log", "godot2026-12-05T10.00.00.log"], "the copy set aside is gone and the earlier run's log is as it was: %s" % [left])
+	check(FileAccess.get_file_as_bytes(dir.path_join("godot2026-12-05T10.00.00.log")) == old_run, "untouched")
 
-	# Two second copies at once: the newest log set aside is the other
-	# copy's few lines, not the running copy's. Left alone.
+	# Two second copies at once: the newest copy set aside is of the other
+	# one's lines, not of a running copy's log. Left alone.
 	fresh.call()
 	put.call("godot2026-12-06T23.06.24.log", running)
-	put.call("godot2026-12-06T23.06.30.log", "Godot Engine v4\nCritter Overlay is already running\n")
-	put.call("godot.log", "Godot Engine v4\n")
-	check(not SecondLaunch.put_log_back(dir), "a log set aside that is not a running copy's is not put back")
-	check(FileAccess.get_file_as_string(dir.path_join("godot.log")) == "Godot Engine v4\n" and DirAccess.get_files_at(dir).size() == 3, "and nothing is moved")
+	put.call("godot2026-12-06T23.06.30.log", second)
+	put.call("godot.log", second)
+	check(not SecondLaunch.put_log_back(dir), "a copy set aside that is not of a running copy's log is not put back")
+	check(FileAccess.get_file_as_bytes(dir.path_join("godot.log")) == second and DirAccess.get_files_at(dir).size() == 3, "and nothing is changed")
 	fresh.call()
-	put.call("godot.log", "Godot Engine v4\n")
-	check(not SecondLaunch.put_log_back(dir), "with no log set aside there is nothing to put back")
+	put.call("godot.log", second)
+	check(not SecondLaunch.put_log_back(dir), "with no copy set aside there is nothing to put back")
 	fresh.call()
 	DirAccess.remove_absolute(dir)
-	check(leaving.contains("SecondLaunch.put_log_back(Report.LOGS)") or src.get_slice("native.single_instance(", 1).get_slice("_quit(0)", 0).contains("SecondLaunch.put_log_back(Report.LOGS)"),
-		"main.gd: the second copy puts the log back before it quits")
+	check(leaving.contains("SecondLaunch.put_log_back(Report.LOGS)") and leaving.find("print(") < 0
+			and leaving.find("SecondLaunch.put_log_back(") > leaving.find("SecondLaunch.ask()") and leaving.find("SecondLaunch.put_log_back(") < leaving.find("_quit("),
+		"main.gd: the second copy puts the log back last, after anything it prints, then quits")
 	check(SecondLaunch.RUN_LINE == "START Critter Overlay" and src.contains("return \"START Critter Overlay %s%s"), "the line a running copy's log is known by is the one main.gd prints")
 
 	print("SECOND LAUNCH TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])

@@ -15,7 +15,8 @@
 #           the native layer loaded, not the admin build) and no script error
 #   second  a second launch exits while the first runs, and the first
 #           opens Settings (a wide window it did not have before); the log
-#           file is still the first copy's (second_launch.gd put_log_back)
+#           file still has the first copy's START line and none of the
+#           second's lines (second_launch.gd put_log_back)
 #   quit    asked to close (a close request to its main window, as an
 #           installer or Windows sends one), it goes, and its settings and
 #           save still read
