@@ -28,6 +28,18 @@ Critter Overlay 3.4 lets you tell the developer when something goes wrong, lets 
   kitten showing behind it. The Guide button still switches the kitten on.
 - **Critter Studio:** Quit, and Restart and update, ask before unsaved work
   is lost.
+- **Critter Studio:** the corner you drag to resize it comes back after
+  Maximise and Minimise.
+- **Shop:** the list of things to buy stays where you scrolled it when a
+  berry arrives, and a "Buy it?" question no longer closes by itself.
+- **Tray menu:** a click on Pause, Spawn or Settings is no longer missed now
+  and then.
+- **Notes:** a note that appears under a resting mouse pointer goes after 20
+  seconds instead of staying until you move the mouse.
+- **Never more than 25 critters:** coming back from a long break in timer
+  mode could bring more.
+- **If the app cannot finish starting,** it now says so and closes, instead
+  of running unseen with no tray icon.
 - **Sound › Play through** takes effect at once, not at the next start.
 - A homemade critter you delete stays deleted, and leaves the desk.
 - The tray icon goes when the app quits, instead of staying until the pointer
