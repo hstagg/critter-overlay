@@ -10,10 +10,12 @@ extends SceneTree
 ## Windows' own part cannot be seen headless, so this checks the rule:
 ##   - UI.set_mode hides, sets the mode, and shows, in that order;
 ##   - Settings' and the Studio's Minimise go through it;
-##   - the Studio's Maximise changes no mode at all: it fills the work area
-##     of the screen the window is on, as an ordinary window (shown again in
-##     Windows' maximised mode it came up on the main screen, whichever
-##     screen it had been dragged to);
+##   - the Studio's Maximise sets no mode: it moves and sizes the window to
+##     the work area of the screen it is on (shown again in Windows' maximised
+##     mode it came up on the main screen, whichever screen it had been
+##     dragged to). On Windows such a window then counts as maximised by
+##     itself and will not be moved or sized, so the way back hides it, makes
+##     it an ordinary window and shows it;
 ##   - no script sets a window's mode except on the line after hide().
 ## The settings tour (main.gd _tour) checks the real windows on a desktop.
 ## Run: godot --headless --path godot --script res://window_mode_test.gd
@@ -148,6 +150,16 @@ func _studio() -> void:
 func _default_place() -> void:", 1).get_slice("
 func ", 0)
 	check(place.contains("_set_maxed(false)"), "placed as new, it no longer counts as maximised")
+	# On Windows the window that fills the work area reads as maximised, and
+	# coming back goes by hide, mode, show (UI.set_mode stands in for Windows).
+	w.toggle_maximise()
+	UI.set_mode(w, Window.MODE_MAXIMIZED)
+	watch(w)
+	w.toggle_maximise()
+	check(seen == [[false, Window.MODE_MAXIMIZED], [true, Window.MODE_WINDOWED]],
+		"counted as maximised by Windows, it is hidden, made a window and shown: %s" % [seen])
+	check(not w.maximised() and w.position == Vector2i(2100, 30) and w.size == Vector2i(900, 600),
+		"and is back where it stood: %s %s" % [w.position, w.size])
 	# The resize grip is hidden while it fills the screen, and is back after:
 	# also when the Studio was built while maximised and placed as new after
 	# (opened again from the tray after Maximise, then Minimise).
