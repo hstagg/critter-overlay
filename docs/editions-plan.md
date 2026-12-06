@@ -60,44 +60,102 @@ if unlocked copies are actually seen in the wild.
 
 ## 3. What each edition has
 
-The free edition keeps the whole focus loop. Free players should finish their
-first week loving it. The full edition adds *making* and *more*: what someone
-asks for once they love it.
+The closer pass, done 2026-12-06 against 3.3.2. **Proposed, not yet
+decided.**
 
-Counts are as of 3.3.2.
+### 3.1 The test
 
-| Area | What exists today | Free | Full | Why |
-|---|---|---|---|---|
-| Species | 8 everyday species, each with Rare and Epic versions (24 in all), plus 2 Legendary visitors with secret colours | All of it | All of it | The collection is the hook. Locking any of it turns rarity into a paywall |
-| New species added after the split | none yet | Seen in the Collection, locked | Yes | "More critters" is the clearest $5 reason. Every new species adds value to full |
-| The focus economy: berries, luck, gifts, early gifts, Rare Hour, rarity rolls, welcome-backs | complete | All of it | All of it | The game's identity. The same rules for everyone |
-| Shop: clothes, dyes, treats, showpieces, perks | 88 clothes (84 in the Shop, the rest from packs), 7 dyes, treats, 3 showpieces, 4 perks | All of it | All of it, plus a full-edition wardrobe (proposal: a set of clothes and a showpiece) | The free player keeps things to earn for months. Full adds a few more |
-| Pairs and behaviours | 10 pairs, tickling, climbing, throwing | All of it | All of it | Pairs are what the clips show. They must be in free |
-| Make a critter: **Use a picture** | built (3.3.0) | Yes | Yes | v2.0 had this for free. Taking it back would sting |
-| Make a critter: **Build from shapes** (the Studio, 17 starters) | built (3.3.0) | Locked, with the Studio's tour viewable | Yes | The headline full feature |
-| Make a critter: **Draw in your own app** | built (3.3.0) | Locked | Yes | For artists |
-| Make a critter: **Bring an animation** | built (3.3.0) | Locked | Yes | For artists |
-| Opening shared critters (`.critter` files, shape codes) | built (3.3.0) | Yes, up to a limit (proposal: 3 homemade at once) | No limit | A friend's critter arriving on a free desk is the best advert for making one |
-| Clothes on homemade critters, own pop sound | built (3.3.0) | Locked | Yes | Part of making |
-| Creator mode (calling critters in on cue, for streamers and filming) | creator codes only | Locked | Yes | Streamers pay for tools. Creator codes still give it free |
-| Collection, Timer, World, Sound, System pages | built | All of it | All of it | Comfort, never sold |
-| Supporter Pack and seasonal packs | Supporter Pack built | Buy separately | Buy separately | Looks, for people who want to give more |
+Each feature the player can see or use is scored from 1 (low) to 3 (high)
+on four questions:
 
-Roughly, free keeps everything from 3.2.0 (the last release before the Studio)
-plus picture critters and opening shared critters. Full adds the three
-making routes, unlimited homemade critters, creator mode, and every species
-and wardrobe item added from the split onwards.
+- **Draws in:** does it bring people in? It shows in clips, or it delights in
+  the first session.
+- **Daily:** does it give a reason to keep the app running day after day?
+- **Wanted later:** is it something a player who already loves the game asks
+  for? That is what someone pays $5 for.
+- **Lock cost:** how much would locking it hurt? It might break other
+  features, feel petty, or take back something people had.
 
-**To look at again in the closer pass:**
+**The rule:** a feature goes in **full** only when *Wanted later* is high and
+both *Draws in* and *Lock cost* are low. Everything else stays **free**.
+Free has to sell the game. Full has to sell the next step.
 
-- **The Studio is free today** (3.3.0, released 29 Nov 2026). Section 5 covers
-  the players who have it.
-- **Whether full should be enough on day one.** The three making routes alone
-  may not feel like $5 to someone who doesn't make things. New species are the
-  safer reason, so plan at least two new species, or a set of versions, for
-  the Steam launch.
-- **Measure before locking.** Find out how many players open My critters at
-  all. Section 6 says how, without breaking the privacy promise.
+### 3.2 The scores
+
+| Feature (as of 3.3.2) | How much | Draws in | Daily | Wanted later | Lock cost | Edition |
+|---|---|---|---|---|---|---|
+| Everyday species | 8 species, with Rare and Epic versions: 24 looks | 3 | 3 | 1 | 3 | Free |
+| Legendary visitors, with secret colours | 2, the unicorn and the golden kitten | 3 (the best clip hook) | 3 | 1 | 3 | Free |
+| The focus economy: berries, luck, session gifts, early gifts, welcome-backs, Rare Hour, banked rolls | complete | 1 | 3 | 1 | 3 | Free |
+| Collection | 34 slots | 2 | 3 | 1 | 3 | Free |
+| Shop | 84 clothes, 7 dyes, treats, 3 showpieces, 4 perks | 2 | 3 | 2 | 3 | Free |
+| Pairs, behaviours, tickling, drag, throw, climbing | 10 pairs | 3 | 2 | 1 | 3 | Free |
+| Spawn now (30 berries) | | 1 | 2 | 1 | 2 | Free |
+| Comfort settings: size, opacity, focus pacing, full-screen pause, day and night, sound, Stay on the desktop, shortcuts | 9 pages | 1 | 2 | 1 | 3 (petty if locked) | Free |
+| Per-species controls: visit weight, speed, activity, trail | 10 species | 1 | 1 | 2 | 2 | Free |
+| **Make: Use a picture** | | 2 ("my cat on my desktop") | 2 | 2 | 3 (v2.0 had it free) | Free, within the homemade limit |
+| **Opening shared critters** (`.critter` files, shape codes) | | 3 (spreads from friend to friend) | 1 | 2 | 2 | Free, within the homemade limit |
+| **Make: Build from shapes** (the Critter Studio) | 17 starters, 4 bodies | 1 | 1 | 3 | 1 (Founders keep it) | **Full** |
+| **Make: Draw in your own app** | 4 templates | 1 | 1 | 3 | 1 | **Full** |
+| **Make: Bring an animation** (GIF, APNG, sheets, Aseprite) | | 1 | 1 | 3 | 1 | **Full** |
+| **More than 3 homemade critters** | | 1 | 1 | 3 | 1 | **Full** |
+| **Clothes on homemade critters, their own pop sound** | | 1 | 1 | 2 | 1 | **Full** |
+| **Editing a shared critter** (opens the Studio) | | 1 | 1 | 2 | 1 | **Full** |
+| **Creator mode** (call critters in on cue) | today: creator codes only | 1 | 1 | 2 (streamers) | 1 | **Full** (creator codes give full) |
+| **New species from the split on**, with their versions | none yet; plan 2 for launch | 2 | 3 | 3 | 1 (never had them) | **Full** |
+| **A full-edition wardrobe** | proposal: about 12 clothes and 1 showpiece | 1 | 2 | 2 | 1 | **Full** |
+| Supporter Pack and seasonal packs | 1 pack | 1 | 1 | 2 | 1 | Sold separately to both |
+
+### 3.3 What it adds up to
+
+- **Free:** the whole cast, the whole Collection and the whole Shop. That is
+  10 of 10 species, 34 of 34 Collection slots and 84 of 84 Shop clothes. Add
+  the whole focus loop, every pair, and 1 of the 4 ways to make a critter.
+  Free players can have up to **3 homemade critters** at once, pictures and
+  shared ones together. A free player can play for months and never be
+  stopped by a lock.
+- **Full** adds two things:
+  - **Making:** the other 3 ways to make a critter, unlimited homemade
+    critters with clothes and sounds, editing shared ones, and creator mode.
+  - **More:** every species and wardrobe set added from the split on.
+- **Full grows and free stays put.** Each new species goes into full, so the
+  gap widens a little with every release. Free still gets every fix.
+
+**Is full worth $5 on day one?** Making alone sells to makers, and nobody
+knows yet what share of players that is. The two launch species (six
+Collection slots) and the wardrobe give everyone else a reason. Without them
+the line is weak. So **two new species are part of the launch, not a
+nice-to-have** (decision 5).
+
+### 3.4 How locks look
+
+The developer's rule: **the app looks the same in both editions; a locked
+thing is visible, marked, and explains itself when opened.** Locks show only
+where the player goes to use the thing. There are no pop-ups, no timers and
+no reminders.
+
+| Where | In the free edition |
+|---|---|
+| My critters › Make a critter | All four cards. "Use a picture" works. The other three carry a "Full edition" chip and open a page showing what they do: a Studio starter walking, the template, a frame critter. The page has one button, *Get the full edition* (Steam, or itch with "Have a code?") |
+| My critters, adding a 4th homemade critter | A note: free keeps 3 at once. Remove one, or get the full edition. Nothing is ever deleted |
+| A shared critter's Edit button | Locked chip. Opening and adding still work |
+| Collection | Full-only species have their rows, shown as silhouettes with a lock and their name |
+| Shop | Full-edition wardrobe tiles show a lock where the price would be |
+| System › Creator | Visible, locked |
+| About | "Free edition", "Full edition" or "Founder" |
+
+**A choice to make, about the Supporter Pack.** Its items stay *out* of the
+Shop until owned (codes plan, D33). The developer's lock rule shows things
+locked instead. Either keep both rules (full is a tier of the game, a pack
+is an extra), or show pack items locked too.
+
+### 3.5 Each lock also needs
+
+- an Admin control to switch the edition (free, full, Founder) and an audit
+  row for each lock (the Admin rule in CLAUDE.md);
+- tests that free can't save a 4th homemade critter or open the Studio, that
+  full can, and that a Founder keeps everything;
+- the settings tour on the VM, walking the locked pages too.
 
 ## 4. Prices and what is sold
 
@@ -192,10 +250,13 @@ Decided: the direction (D34), Founders (section 5), and the faster schedule
 (section 6).
 
 1. **How the unlock works:** A (one app, unlocked), B or C (section 2).
-2. **The free/full line** (section 3). In particular: which making routes are
-   locked, the shared-critter limit, and whether creator mode is full-only.
+2. **The free/full line** (section 3, closer pass done). Confirm or change:
+   picture critters and opening shared ones free; the other three making
+   routes full; a limit of 3 homemade critters; creator mode full-only;
+   every new species full-only. Also: whether Supporter Pack items show
+   locked (3.4).
 3. **Steamworks** (GodotSteam) for Steam DLC: a new dependency.
 4. **Updater changes** for the Steam build: a discuss-first area.
-5. **New species for launch:** how many, and which, so full has a reason
-   beyond making.
+5. **New species for launch:** two, each with Rare and Epic versions, plus
+   the full-edition wardrobe. Which two?
 6. **Measuring use**, if anything is to be added (section 6).
