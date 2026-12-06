@@ -67,8 +67,9 @@ func open(main_ref: Node, which := "", species := "") -> void:
 	rebuild()
 	# Minimised (its own button, the taskbar, or closed from the taskbar
 	# while minimised): opened as new. Setting the mode on a window that is
-	# showing leaves a dead grey box (ui.gd set_mode).
-	if mode != Window.MODE_WINDOWED:
+	# showing leaves a dead grey box (ui.gd set_mode). Maximised and showing
+	# (toggle_maximise), it stays as it is.
+	if mode != Window.MODE_WINDOWED and not (_maxed and visible and mode == Window.MODE_MAXIMIZED):
 		hide()
 		mode = Window.MODE_WINDOWED
 	if not visible:
@@ -119,14 +120,27 @@ static func max_scale(area: Vector2) -> float:
 
 func toggle_maximise() -> void:
 	# Fills the work area of the screen it is on with everything drawn
-	# bigger, or goes back to where it stood. As an ordinary window of that
-	# size: no window mode is set (ui.gd set_mode), nothing is hidden or
-	# shown again.
+	# bigger, or goes back to where it stood.
+	# Going up, the window is only moved and sized: no mode is set on a
+	# showing window (ui.gd set_mode). A borderless window that fills the
+	# work area then counts as maximised by itself (its mode reads
+	# MODE_MAXIMIZED, and it stays healthy), and a maximised window will not
+	# be moved or sized. So coming back it is hidden, made an ordinary
+	# window, placed and shown again. Sized back while showing, it stayed
+	# full size with the small picture in its corner (the settings tour on
+	# the VM, 2026-12-06).
 	if _maxed:
 		_maxed = false
+		var showing := visible
+		if mode != Window.MODE_WINDOWED:
+			hide()
+			mode = Window.MODE_WINDOWED
 		content_scale_factor = _scale_was
 		position = _windowed.position
 		size = _windowed.size
+		if showing and not visible:
+			show()
+			_shown()
 		return
 	var area := _work_area()
 	if area.size.x <= 0 or area.size.y <= 0:

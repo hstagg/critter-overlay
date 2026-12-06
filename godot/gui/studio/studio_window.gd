@@ -208,7 +208,7 @@ func _default_place() -> void:
 	min_size = fit.min
 	size = fit.size
 	position = usable.position + (usable.size - size) / 2
-	_maxed = false
+	_set_maxed(false)
 
 
 func _shown() -> void:
@@ -230,6 +230,15 @@ func maximised() -> bool:
 	return _maxed or mode == Window.MODE_MAXIMIZED
 
 
+func _set_maxed(on: bool) -> void:
+	# With the resize grip, which is hidden while the window fills its
+	# screen. Opened again after Maximise then Minimise, the Studio is placed
+	# as new after it is built: the grip has to come back then too.
+	_maxed = on
+	if is_instance_valid(_grip_c):
+		_grip_c.visible = not maximised()
+
+
 func _work_area() -> Rect2i:
 	# Of the screen the window is on now, which need not be the main one.
 	return DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen(get_window_id()))
@@ -237,27 +246,34 @@ func _work_area() -> Rect2i:
 
 func toggle_maximise() -> void:
 	# Fills the work area of the screen it is on, or goes back to where it
-	# stood. As an ordinary window of that size, not in Windows' maximised
-	# mode: a mode cannot be set on a showing window (ui.gd set_mode), and
-	# hidden and shown again in that mode the Studio came up on the main
-	# screen whichever screen it had been dragged to.
+	# stood. Going up, the window is only moved and sized: a mode cannot be
+	# set on a showing window (ui.gd set_mode), and hidden and shown again in
+	# Windows' maximised mode the Studio came up on the main screen whichever
+	# screen it had been dragged to.
+	# A borderless window that fills the work area then counts as maximised
+	# by itself: its mode reads MODE_MAXIMIZED (it stays healthy, as a window
+	# Windows maximises does), and it will no longer be moved or sized (seen
+	# on the VM, 2026-12-06). So coming back is the first branch below, most
+	# of the time: hidden, made an ordinary window, placed, shown.
 	# The canvas fits its new room each way (canvas.gd fits on its next
 	# resize): more room to draw in is what Maximise is for.
 	if canvas != null:
 		canvas.fitted = false
 	if mode == Window.MODE_MAXIMIZED:
-		# Maximised by Windows itself (Win+Up): an ordinary window again.
+		# Maximised: by filling the work area (above), or by Win+Up.
 		var back := _windowed if _maxed else Rect2i()
 		hide()
 		mode = Window.MODE_WINDOWED
-		_default_place()
 		if back.size.x > 0:
+			_set_maxed(false)
 			position = back.position
 			size = back.size
+		else:
+			_default_place()   # by Win+Up: nowhere remembered
 		show()
 		_shown()
 	elif _maxed:
-		_maxed = false
+		_set_maxed(false)
 		position = _windowed.position
 		size = _windowed.size
 	else:
@@ -265,11 +281,9 @@ func toggle_maximise() -> void:
 		if area.size.x <= 0 or area.size.y <= 0:
 			return
 		_windowed = Rect2i(position, size)
-		_maxed = true
+		_set_maxed(true)
 		position = area.position
 		size = area.size
-	if is_instance_valid(_grip_c):
-		_grip_c.visible = not maximised()
 
 
 func load_doc(shapes_doc: Dictionary, id := "", starter_gait := "") -> void:
