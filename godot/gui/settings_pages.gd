@@ -21,6 +21,9 @@ const Codes := preload("res://codes.gd")
 const REPO := "https://github.com/hstagg/critter-overlay"   # the update pages (updater.gd); moves with the repo
 const HOME := "https://critteroverlay.itch.io/critter-overlay"   # the public page: Help
 const TIER_NAMES := ["Common", "Rare", "Epic", "Legendary"]
+const DESK_CELL := 80              # px across, a critter's place on Home's desk strip
+const DESK_GAP := 18               # between two places
+const DESK_ROOM := 716             # the strip: the page's 788 less its card's and its own margins (720), a little to spare
 
 var w: Window                      # settings_window.gd
 var desk_shown := ""               # Home: who its pictures were built for (desk_key)
@@ -177,23 +180,26 @@ func _home(body: VBoxContainer) -> void:
 	var scene := PanelContainer.new()
 	scene.custom_minimum_size.y = 170
 	scene.add_theme_stylebox_override("panel", K.box(Color("#DCE3EA") if not w.dark else Color("#2A2F38"), 16))
-	var strip := K.hbox(18)
+	var strip := K.hbox(DESK_GAP)
 	strip.alignment = BoxContainer.ALIGNMENT_CENTER
 	strip.size_flags_vertical = Control.SIZE_SHRINK_END
 	if s.desk.is_empty():
 		var none := UI.label("Nobody out yet. Keep working and someone will wander in.", 14, c.ink2, 700)
 		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		strip.add_child(none)
-	for d in s.desk.slice(0, 7):
+	var on_strip: Array = s.desk.slice(0, 7)
+	var labels := desk_labels(on_strip)
+	for i in on_strip.size():
+		var d: Dictionary = on_strip[i]
 		var cell := K.vbox(4)
-		if d.tier != "common":
+		if labels[i] != "":
 			var t := Palette.tier(d.tier, w.dark)
-			var chip := UI.chip("%s %s" % [d.tier.capitalize(), d.species], t.ink, t.tint)
+			var chip := UI.chip(labels[i], t.ink, t.tint)
 			chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			cell.add_child(chip)
 		else:
 			cell.add_child(Control.new())
-		cell.add_child(CritterView.make(d.species, 80, 96, 0.9, "sit", d.napping))
+		cell.add_child(CritterView.make(d.species, DESK_CELL, 96, 0.9, "sit", d.napping))
 		cell.alignment = BoxContainer.ALIGNMENT_END
 		strip.add_child(cell)
 	scene.add_child(K.margins(strip, 12, 10, 12, 4))
@@ -298,6 +304,24 @@ static func _when(unix: int) -> String:
 		return "Yesterday, " + hm
 	var months := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 	return "%d %s, %s" % [d.day, months[d.month - 1], hm]
+
+
+static func desk_labels(desk: Array) -> Array:
+	# The label over each critter on Home's desk strip, "" for a Common: the
+	# tier and who it is ("Rare otter") while every place still fits the
+	# strip, the tier alone ("Rare") on a crowded desk. A label wider than
+	# its critter widens its place, and seven of them made the page wider
+	# than the window.
+	var long := []
+	var width := DESK_GAP * maxi(desk.size() - 1, 0)
+	var font := UI.font(800)
+	for d in desk:
+		var text := "" if d.tier == "common" else "%s %s" % [d.tier.capitalize(), Collection.species_name(d.species).to_lower()]
+		long.append(text)
+		width += DESK_CELL if text == "" else maxi(DESK_CELL, ceili(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 14)
+	if width <= DESK_ROOM:
+		return long
+	return desk.map(func(d): return "" if d.tier == "common" else d.tier.capitalize())
 
 
 static func desk_key(s: Dictionary) -> String:
@@ -1841,7 +1865,11 @@ To know when you are working, it checks how long it has been since your last key
 
 Your Collection, berries and settings are saved in this computer's app data folder and nowhere else.
 
-It goes online once a day to ask GitHub for the newest version number and, when one is out, to download it. Under Updates you can have it only tell you, or not check at all. Nothing about you or your critters is sent."""
+It goes online once a day to ask GitHub for the newest version number and, when one is out, to download it. Under Updates you can have it only tell you, or not check at all.
+
+A report is sent only when you press Send: when the app offers one after closing unexpectedly, or from Report a problem in Help. It holds your version, your screens, your settings, the end of the app's log and anything you type, with your Windows user name taken out, and you can read all of it first.
+
+Nothing else about you or your critters is sent."""
 
 
 func _credits() -> String:

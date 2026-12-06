@@ -1,0 +1,156 @@
+extends SceneTree
+## Headless check that a Settings page cannot make the window's contents
+## wider than the window. The title bar's Minimise and Close buttons stand at
+## the right end of the row the page is in, so a page too wide pushed them
+## off the window's edge. Home did, with several Rare or better critters out:
+## the label over each ("Epic squirrel") widened its place on the desk strip.
+##   - Home fits its room with the worst desks; the labels name the critter
+##     while that fits and say the tier alone when it does not;
+##   - whatever a page asks for, the window's row stays the window's width.
+## Run: godot --headless --path godot --script res://settings_fit_test.gd
+
+const Settings := preload("res://settings.gd")
+const SettingsWindow := preload("res://gui/settings_window.gd")
+const Pages := preload("res://gui/settings_pages.gd")
+const Palette := preload("res://gui/palette.gd")
+const K := preload("res://gui/controls.gd")
+
+var fails := 0
+var checks := 0
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		print("FAIL: ", what)
+
+
+class StubEconomy extends RefCounted:
+	signal berries_changed(total)
+	var berries := 120
+	var sightings := []
+
+
+class StubUpdater extends RefCounted:
+	func version_name(v: String) -> String:
+		return v
+
+
+class StubMain extends Node:
+	# What the sidebar, the title bar and the Home page ask of main.gd.
+	const VERSION := "9.9.9"
+	var settings: Node
+	var economy := StubEconomy.new()
+	var updater := StubUpdater.new()
+	var native = null
+	var admin = null
+	var paused := false
+	var desk := []
+	func admin_on() -> bool:
+		return false
+	func collection_counts() -> Array:
+		return [3, 40]
+	func reports_on() -> bool:
+		return true
+	func spawn_now() -> void:
+		pass
+	func toggle_pause() -> void:
+		pass
+	func status() -> Dictionary:
+		var out := []
+		for d in desk:
+			out.append(d.species)
+		return {"mode": "running", "focus_min": 12, "out": desk.size(), "max_out": 8,
+			"next_text": "Next critter in 3 min", "next_progress": 0.4, "luck": 1.6,
+			"desk": desk, "species_out": out,
+			"rare_hour": {"enabled": true, "on": false, "start": "21:00", "end": "22:00", "start_h": 21,
+				"how": "twice as likely", "starts_in_min": 90, "ends_in_min": 150}}
+
+
+class WidePages extends "res://gui/settings_pages.gd":
+	# A page that asks for far more width than the window has.
+	func build(_page: String, body: VBoxContainer) -> void:
+		var c := Control.new()
+		c.custom_minimum_size = Vector2(3000, 40)
+		body.add_child(c)
+	func refresh(_live: Dictionary, _s: Dictionary) -> void:
+		pass
+
+
+func out(list: Array) -> Array:
+	var desk := []
+	for e in list:
+		desk.append({"species": e[0], "tier": e[1], "napping": false})
+	return desk
+
+
+func texts(n: Node, into: Array) -> Array:
+	if n is Label:
+		into.append(n.text)
+	for ch in n.get_children():
+		texts(ch, into)
+	return into
+
+
+func _initialize() -> void:
+	await process_frame   # the root is in the tree from the first frame
+	K.c = Palette.colours(false)
+	K.dark = false
+	var main := StubMain.new()
+	main.settings = Settings.new()
+	main.settings.path = "user://test_settings_fit.json"
+	var w: Window = SettingsWindow.new()
+	w.main = main
+	w.pages = Pages.new(w)
+	root.add_child(w)             # never shown
+
+	var seven := func(sp: String, tier: String) -> Array:
+		var l := []
+		for i in 7:
+			l.append([sp, tier])
+		return l
+	var crowded := [
+		["seven Legendary golden kittens", seven.call("golden_kitten", "legendary"), "Legendary"],
+		["seven Epic squirrels", seven.call("squirrel", "epic"), ""],        # whichever label fits
+		["seven Epic hedgehogs", seven.call("hedgehog", "epic"), "Epic"],
+		["seven Rare hedgehogs", seven.call("hedgehog", "rare"), "Rare"],
+		["a mixed full desk", [["unicorn", "legendary"], ["hedgehog", "epic"], ["duckling", "rare"], ["kitten", "common"],
+			["golden_kitten", "legendary"], ["squirrel", "epic"], ["otter", "rare"], ["panda", "epic"]], "Epic"],
+	]
+	for t in crowded:
+		main.desk = out(t[1])
+		w.page = "home"
+		w.rebuild()
+		check(w.overflow() == 0, "Home with %s fits the page: %d px too wide" % [t[0], w.overflow()])
+		var row: Control = w.get_child(w.get_child_count() - 1)
+		check(row.get_combined_minimum_size().x <= SettingsWindow.W,
+			"and the window's row, with the Close button at its end, is no wider than the window: %d of %d" % [row.get_combined_minimum_size().x, SettingsWindow.W])
+		var said := texts(w._body, [])
+		if t[2] != "":
+			check(said.has(t[2]), "%s: the labels say the tier alone (%s)" % [t[0], t[2]])
+		await process_frame       # the page before it is freed
+
+	# The everyday desk keeps the design's label: the tier and who it is.
+	main.desk = out([["kitten", "common"], ["rabbit", "common"], ["otter", "rare"], ["kitten", "common"], ["golden_kitten", "legendary"]])
+	w.rebuild()
+	var said := texts(w._body, [])
+	check(said.has("Rare otter"), "with room, a label names the critter: Rare otter")
+	check(said.has("Legendary golden kitten") and not said.has("Legendary golden_kitten"), "in words, not the game's own name for it")
+	check(w.overflow() == 0, "and that desk fits the page too")
+	await process_frame
+
+	# Whatever a page asks for, the title bar's buttons stay in the window.
+	w.pages = WidePages.new(w)
+	w.rebuild()
+	var row: Control = w.get_child(w.get_child_count() - 1)
+	check(row.get_combined_minimum_size().x <= SettingsWindow.W,
+		"a page 3000 px wide leaves the window's row at the window's width: %d of %d" % [row.get_combined_minimum_size().x, SettingsWindow.W])
+	check(w.overflow() > 2000, "and the tour is told the page is too wide (%d px)" % w.overflow())
+
+	w.pages = null
+	w.free()
+	main.settings.free()
+	main.free()
+	print("SETTINGS FIT TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
+	quit(0 if fails == 0 else 1)
