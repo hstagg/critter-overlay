@@ -1874,7 +1874,22 @@ func _handles(wins: Array) -> PackedInt64Array:
 	return ids
 
 
+func _studio_asks(going: String, again: Callable) -> bool:
+	# Quit and Restart and update close the app. With unsaved work in the
+	# Critter Studio they used to take it with them, without a word: now the
+	# Studio comes up and asks (Save, Don't save, Stay here), and calls
+	# `again` once the work is saved or let go. True when it is asking.
+	# Windows closing the app (_notification) does not wait for an answer.
+	if studio_win == null or not studio_win.unsaved():
+		return false
+	open_studio()   # to the front, and up from the taskbar
+	studio_win.leave(again, going)
+	return true
+
+
 func quit_app() -> void:
+	if _studio_asks("quit", quit_app):
+		return
 	# A downloaded update goes in quietly on the way out, unless it would
 	# need an admin prompt (an install for all users).
 	if updater.state == "ready" and updater.per_user() and settings.value("system.updates") != "off":
@@ -2150,6 +2165,8 @@ func check_updates_now() -> void:
 func install_update() -> void:
 	# The update note or Settings: save, start the installer, and go. The
 	# installer brings the new version up when it is done.
+	if _studio_asks("update", install_update):
+		return
 	settings.save()
 	var err: String = updater.install(true)
 	if err == "":

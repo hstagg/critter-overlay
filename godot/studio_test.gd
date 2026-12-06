@@ -488,6 +488,33 @@ func _help() -> void:
 	var named := need.all(func(p): return said.contains(LP.part_name(w.doc.plan, p)))
 	check(w.overlay_kind == "missing" and named and said.contains("more parts and it can walk"), "Save with parts missing names them (%s)" % said.left(160))
 	w.close_overlay()
+	# Quit and Restart and update ask before unsaved work goes with the app
+	# (main.gd _studio_asks): the question for going back, worded for what is
+	# about to happen.
+	var went := [0]
+	var go_on := func(): went[0] += 1
+	check(w.unsaved(), "a critter with changes is unsaved work")
+	w.leave(go_on, "quit")
+	said = _texts(w.overlay)
+	check(w.overlay_kind == "leave" and went[0] == 0, "leaving with unsaved work asks first")
+	check(said.contains("quit without saving") and _press(w.overlay, "Save and quit", false), "worded for quitting (%s)" % said.left(200))
+	check(_press(w.overlay, "Stay here") and w.overlay == null and went[0] == 0 and w.unsaved(), "Stay here keeps the work, and the app")
+	w.leave(go_on, "update")
+	check(_texts(w.overlay).contains("update without saving") and _press(w.overlay, "Save and update", false), "and for updating")
+	check(_press(w.overlay, "Don't save") and went[0] == 1 and not w.unsaved(), "Don't save goes on, once, with nothing left unsaved")
+	w.leave(go_on, "quit")
+	check(went[0] == 2 and w.overlay == null, "with nothing unsaved it goes on at once")
+	w.leave(go_on)
+	check(went[0] == 3, "and going back still works without the word")
+	# Both ways the app closes itself ask before they do anything else.
+	var main_src := FileAccess.get_file_as_string("res://main.gd")
+	for f in ["quit_app", "install_update"]:
+		var first := ""
+		for line in main_src.get_slice("\nfunc %s() -> void:" % f, 1).split("\n"):
+			if line.strip_edges() != "" and not line.strip_edges().begins_with("#"):
+				first = line.strip_edges()
+				break
+		check(first.begins_with("if _studio_asks("), "main.gd %s() asks the Studio first (starts: %s)" % [f, first])
 	# ? lists every key the window answers to.
 	var cat := StartPage.starter("round-cat")
 	w.load_doc(cat.doc)
@@ -550,6 +577,18 @@ func _untipped(n: Node) -> Array:
 			out.append(str((ch as Button).text) if ch is Button else ch.get_class())
 		out.append_array(_untipped(ch))
 	return out
+
+
+func _press(n: Node, text: String, press := true) -> bool:
+	# Presses the button under n that says so (or only finds it).
+	if n == null:
+		return false
+	for b in n.find_children("*", "Button", true, false):
+		if (b as Button).text == text:
+			if press:
+				b.pressed.emit()
+			return true
+	return false
 
 
 func _texts(n: Node) -> String:
