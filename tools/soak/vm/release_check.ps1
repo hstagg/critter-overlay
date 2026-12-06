@@ -22,6 +22,10 @@
 #           page and the Studio on the screen as drawn, Minimise and Maximise
 #           pressed; and the log file ends with the tour's last line (it is
 #           written as it is printed, log_test.gd)
+#   crash   crashed on purpose (--crash-test), the app sees at its next
+#           start that the last run never ended, and offers a report; sent
+#           (--report-test=send) to a stand-in relay here, the report holds
+#           the crash, this version and no Windows user name
 #   fresh   uninstalled, the data wiped, installed new: it starts, on a new
 #           save, with no script error
 #
@@ -175,6 +179,35 @@ function Ask-ToClose {
     [CritterWin]::Close([uint32]$p.Id, "Critter Overlay")
 }
 
+function Take-Report($listener) {
+    # One POST to the stand-in relay: its body, answered as the relay answers.
+    $c = $listener.AcceptTcpClient()
+    try {
+        $s = $c.GetStream()
+        $s.ReadTimeout = 10000
+        $raw = [Text.Encoding]::GetEncoding(28591)   # a byte a character: offsets match
+        $all = New-Object IO.MemoryStream
+        $buf = New-Object byte[] 65536
+        $want = -1
+        while ($want -lt 0 -or $all.Length -lt $want) {
+            $n = $s.Read($buf, 0, $buf.Length)
+            if ($n -le 0) { break }
+            $all.Write($buf, 0, $n)
+            if ($want -lt 0) {
+                $text = $raw.GetString($all.ToArray())
+                $head = $text.IndexOf("`r`n`r`n")
+                if ($head -ge 0 -and $text -match "(?i)content-length:\s*(\d+)") { $want = $head + 4 + [int]$Matches[1] }
+            }
+        }
+        $bytes = $all.ToArray()
+        $head = $raw.GetString($bytes).IndexOf("`r`n`r`n")
+        $reply = [Text.Encoding]::ASCII.GetBytes("HTTP/1.1 200 OK`r`nContent-Type: application/json`r`nContent-Length: 11`r`nConnection: close`r`n`r`n{`"ok`":true}")
+        $s.Write($reply, 0, $reply.Length)
+        if ($head -lt 0) { return "" }
+        [Text.Encoding]::UTF8.GetString($bytes, $head + 4, $bytes.Length - $head - 4)
+    } catch { "" } finally { $c.Close() }
+}
+
 function Serve($listener, [string]$json, [string]$setup) {
     # One request to the local release feed: the release as GitHub describes
     # it, or the installer.
@@ -287,6 +320,28 @@ try {
     $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $inFile
     Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
     Stop-App
+
+    # --- crash --------------------------------------------------------------
+    Stop-App
+    $p = Start-Process (AppExe) -ArgumentList @("--", "--crash-test") -PassThru
+    $null = $p.Handle
+    $died = $p.WaitForExit(60000)
+    if (-not $died) { $p.Kill() }
+    Start-Sleep -Seconds 2
+    $relay = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 8898)
+    $relay.Start()
+    $body = ""
+    try {
+        Start-Process (AppExe) -ArgumentList @("--", "--report-url=http://127.0.0.1:8898/report", "--report-test=send")
+        $null = Wait-Until { $relay.Pending() } 60
+        if ($relay.Pending()) { $body = Take-Report $relay }
+    } finally { $relay.Stop() }
+    $r = $null
+    try { $r = $body | ConvertFrom-Json } catch {}
+    $told = Wait-Until { (Log-Line "REPORT crash: sent") -ne "" } 15
+    $named = $body -match [regex]::Escape($env:USERNAME)
+    $ok = $died -and $r -and $r.kind -eq "crash" -and $r.version -eq $Version -and ($r.log -match "CRASH TEST: crashing on purpose") -and -not $named -and $told
+    Say "crash" $ok "crashed on purpose: $died; report: kind '$($r.kind)', version '$($r.version)', $($body.Length) characters, the crashed run's log in it: $([bool]($r.log -match 'CRASH TEST: crashing on purpose')), user name in it: $named; the app says sent: $told"
 
     # --- fresh --------------------------------------------------------------
     Wipe
