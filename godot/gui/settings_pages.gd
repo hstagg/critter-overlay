@@ -1830,7 +1830,11 @@ To know when you are working, it checks how long it has been since your last key
 
 Your Collection, berries and settings are saved in this computer's app data folder and nowhere else.
 
-It goes online once a day to ask GitHub for the newest version number and, when one is out, to download it. Under Updates you can have it only tell you, or not check at all. Nothing about you or your critters is sent."""
+It goes online once a day to ask GitHub for the newest version number and, when one is out, to download it. Under Updates you can have it only tell you, or not check at all.
+
+A report is sent only when you press Send: when the app offers one after closing unexpectedly, or from Report a problem in Help. It holds your version, your screens, your settings, the end of the app's log and anything you type, with your Windows user name taken out, and you can read all of it first.
+
+Nothing else about you or your critters is sent."""
 
 
 func _credits() -> String:
