@@ -7,6 +7,12 @@
 # A test script that does not compile never quits, so each one has a time
 # limit. Godot is found as in build-v3.ps1: GODOT, or godot_console / godot
 # on PATH.
+#
+# One run at a time on a machine. The tests keep their scratch files in fixed
+# folders under the app's data folder (user://customs_test and so on), so two
+# runs at once, from two checkouts, delete each other's files and one of them
+# hangs: on 2026-12-06 that stalled a release at its test step. A second run
+# waits for the first to finish.
 
 param(
     [switch]$Native,
@@ -25,6 +31,16 @@ if (-not ($godot -and (Test-Path $godot))) {
 
 $tests = Get-ChildItem "$Root\godot" -Filter *_test.gd | Where-Object { $Native -or $_.Name -ne "native_test.gd" }
 if (-not $tests) { throw "No tests found in godot\" }
+
+$lock = [Threading.Mutex]::new($false, "CritterOverlayTests")
+$held = $false
+try {
+    try { $held = $lock.WaitOne(0) } catch [Threading.AbandonedMutexException] { $held = $true }
+    if (-not $held) {
+        Write-Host "Another test run is going on this machine; waiting for it to finish..." -ForegroundColor Yellow
+        try { $held = $lock.WaitOne([TimeSpan]::FromMinutes(45)) } catch [Threading.AbandonedMutexException] { $held = $true }
+        if (-not $held) { throw "Another test run has held the lock for 45 minutes." }
+    }
 
 $failed = @()
 foreach ($t in $tests) {
@@ -48,6 +64,13 @@ foreach ($t in $tests) {
         if ($env:GITHUB_ACTIONS) { Write-Host "::error file=godot/$($t.Name)::$($t.Name) failed: $why" }
         $failed += $t.Name
     }
+}
+
+} finally {
+    # Before `exit`: called from another script (release.ps1), this one's
+    # process lives on, and would keep the lock.
+    if ($held) { $lock.ReleaseMutex() }
+    $lock.Dispose()
 }
 
 if ($failed) {
