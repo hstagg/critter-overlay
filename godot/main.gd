@@ -962,8 +962,7 @@ func _pace_frames() -> void:
 	# the app's own windows open: full speed, so they feel smooth. At 5 fps the
 	# deltas add up to real time only because project.godot runs 10 physics
 	# ticks a second, not 60 (see delta_test.gd).
-	var ui_open: bool = waiting_welcome or prop_dragging or (settings_win != null and settings_win.visible) \
-		or (studio_win != null and studio_win.visible) \
+	var ui_open: bool = waiting_welcome or prop_dragging or _on_screen(settings_win) or _on_screen(studio_win) \
 		or (tray != null and tray.panel != null and tray.panel.visible) or (toasts != null and not toasts.toasts.is_empty())
 	var cap := 0 if ui_open else 30
 	if not ui_open and (paused or busy_hidden or hosts.is_empty()):
@@ -972,6 +971,11 @@ func _pace_frames() -> void:
 		cap = 10
 	if Engine.max_fps != cap:
 		Engine.max_fps = cap
+
+
+static func _on_screen(w: Window) -> bool:
+	# Open and not minimised: one sitting in the taskbar needs no frames.
+	return w != null and w.visible and w.mode != Window.MODE_MINIMIZED
 
 
 func _arrive() -> void:

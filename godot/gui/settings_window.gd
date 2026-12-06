@@ -62,6 +62,12 @@ func open(main_ref: Node, which := "", species := "") -> void:
 	if not main.economy.berries_changed.is_connected(_on_berries):
 		main.economy.berries_changed.connect(_on_berries)
 	rebuild()
+	# Minimised (its own button, the taskbar, or closed from the taskbar
+	# while minimised): opened as new. Setting the mode on a window that is
+	# showing leaves a dead grey box (ui.gd set_mode).
+	if mode != Window.MODE_WINDOWED:
+		hide()
+		mode = Window.MODE_WINDOWED
 	if not visible:
 		# Drawn at the display scale, or smaller if the screen is too small.
 		var f := UI.fit(Vector2(W, H))
@@ -70,17 +76,25 @@ func open(main_ref: Node, which := "", species := "") -> void:
 		var usable := DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
 		position = usable.position + (usable.size - size) / 2
 		show()
-		# Only one window may wait for vsync (see host.gd); a second halves
-		# the frame rate of every critter.
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, get_window_id())
-		if not _taskbar_done and main.native != null:
-			_taskbar_done = true
-			main.native.show_in_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window_id()))
-	# Back up from the taskbar only if minimised: setting the mode on a
-	# window that is already showing stops it drawing (a grey box).
-	if mode == Window.MODE_MINIMIZED:
-		mode = Window.MODE_WINDOWED
+		_shown()
 	grab_focus()
+
+
+func _shown() -> void:
+	# After every show, which makes a new Windows window. Only one window
+	# may wait for vsync (see host.gd); a second halves the frame rate of
+	# every critter.
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, get_window_id())
+	if not _taskbar_done and main.native != null:
+		_taskbar_done = true
+		main.native.show_in_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window_id()))
+
+
+func minimise() -> void:
+	# To the taskbar: its button there brings it back, as does Settings in
+	# the tray (open()).
+	UI.set_mode(self, Window.MODE_MINIMIZED)
+	_shown()
 
 
 func go(which: String) -> void:
@@ -285,7 +299,7 @@ func _titlebar() -> Control:
 	grip.mouse_filter = Control.MOUSE_FILTER_STOP
 	_draggable(grip)
 	bar.add_child(grip)
-	for w in [["min", "Minimise", func(): mode = Window.MODE_MINIMIZED], ["close", "Close to tray", hide]]:
+	for w in [["min", "Minimise", minimise], ["close", "Close to tray", hide]]:
 		var b := Button.new()
 		b.icon = Icons.line(w[0], 18, c.ink2)
 		b.tooltip_text = w[1]
@@ -327,7 +341,7 @@ func _on_berries(total: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible:
+	if not visible or mode == Window.MODE_MINIMIZED:
 		return
 	if _shop_stale:
 		_shop_stale = false   # once a frame at most, however many changes came

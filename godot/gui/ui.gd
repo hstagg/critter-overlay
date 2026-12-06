@@ -17,6 +17,28 @@ static func fit(base: Vector2, room := 0.95) -> float:
 	return minf(scale(), minf(u.x * room / base.x, u.y * room / base.y))
 
 
+static func set_mode(win: Window, mode: Window.Mode) -> void:
+	# Minimise, maximise or restore one of the app's own windows. `mode` is
+	# never set on a window that is showing: Godot then writes the window's
+	# styles again without Windows' visible flag, and a borderless window is
+	# left on screen as a dead grey box, with no taskbar button, that takes
+	# no clicks until the app is restarted (Settings after Minimise, the
+	# Studio after Maximise; reproduced on the VM, 2026-12-06). A window
+	# shown in a mode is healthy, and so is one Windows itself minimises or
+	# restores (its taskbar button). So the window is hidden, given its mode
+	# while hidden, and shown again. Showing makes a new Windows window: the
+	# caller sets again what it keeps on one (its vsync).
+	# window_mode_test.gd checks that nothing else sets a window's mode.
+	if win.mode == mode:
+		return
+	var showing := win.visible
+	if showing:
+		win.hide()
+	win.mode = mode
+	if showing:
+		win.show()
+
+
 static func box(bg: Color, radius: int, border := Color.TRANSPARENT, bw := 0, pad := 0, shadow := Color.TRANSPARENT) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
