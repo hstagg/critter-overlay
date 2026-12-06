@@ -1516,6 +1516,10 @@ func _tour() -> void:
 			settings_win.get_texture().get_image().save_png(tour_dir.path_join("%s-%d.png" % [page_key, i]))
 			if i == 0:
 				await _tour_on_screen(settings_win, page_key)
+				var over: int = settings_win.overflow()
+				if over > 0:
+					tour_fails += 1
+					print("TOUR FAIL %s: the page wants %d px more width than it has, so its right side is cut off" % [page_key, over])
 			var max_y := int(sc.get_v_scroll_bar().max_value - sc.size.y)
 			if y >= max_y or i >= (14 if n[0] == "admin" else 5):
 				break
