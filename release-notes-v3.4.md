@@ -1,0 +1,50 @@
+Critter Overlay 3.4 lets you tell the developer when something goes wrong, lets Settings fill the screen, and fixes a list of things in Settings and the Critter Studio.
+
+## What's new
+
+- **Report a problem.** Settings › System › Help has **Report a problem**: say
+  what happened in your own words and press Send. And if the app ever closes
+  by itself, its next start offers to send a crash report. Either way **See
+  what is sent** shows the whole report first: your version, your screens,
+  your settings and the end of the app's log, with your Windows user name
+  taken out. Nothing is sent unless you press Send.
+- **Settings can fill the screen.** A new Maximise button in its title bar
+  draws the whole window bigger, on whichever screen it is on.
+- **Pick the critters' screen.** With two or more screens, Settings › World ›
+  **Screen** chooses which one your critters live on. They walk over at once.
+- **Starting the app again opens Settings.** If Critter Overlay is already
+  running, opening it from the Start menu now brings up its Settings instead
+  of doing nothing.
+
+## Fixed
+
+- **Settings › Home:** critters you pop leave "On your desk" straight away,
+  instead of staying until the next one arrived.
+- **Settings:** the Close button could be pushed off the edge of the window
+  when several Rare or better critters were out.
+- **Critter Studio:** Maximise keeps the Studio on the screen it is on, and
+  the canvas grows to fill it.
+- **Critter Studio:** a starter (the penguin, say) no longer has a faint
+  kitten showing behind it. The Guide button still switches the kitten on.
+- **Critter Studio:** Quit, and Restart and update, ask before unsaved work
+  is lost.
+- **Sound › Play through** takes effect at once, not at the next start.
+- A homemade critter you delete stays deleted, and leaves the desk.
+- The tray icon goes when the app quits, instead of staying until the pointer
+  passed over it.
+
+## Privacy
+
+Reports are the one new thing that can leave your computer, and only when you
+press Send. They go to a private inbox only the developer can read. The
+[privacy page](https://github.com/hstagg/critter-overlay#privacy) has the
+details.
+
+## Install
+
+Update from inside the app, or download **CritterOverlaySetup-3.4.0.exe**
+below and open it. The installer isn't signed yet: if Windows says "Windows
+protected your PC", choose **More info**, then **Run anyway**.
+
+Install straight over 3.3, 3.2, 3.1, 3.0 or v2.0. Your settings, Collection,
+berries and homemade critters are kept.
