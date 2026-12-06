@@ -21,7 +21,7 @@
 ## private inbox. The app holds no key: the relay does.
 extends RefCounted
 
-const URL := ""                      # the relay; empty until it is deployed
+const URL := "https://critter-reports.critteroverlay.workers.dev/report"   # the relay (tools/report-relay)
 const LOGS := "user://logs"
 const MARK := "user://running.json"   # there while a real run is going
 const SESSION_EVENTS := "1074,6006,6008,41,7002"   # shutdown asked for, clean shutdown, dirty shutdown (two), sign-out

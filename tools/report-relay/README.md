@@ -29,7 +29,9 @@ One time, by the repository's owner:
    `npx wrangler secret put GITHUB_TOKEN`
 3. `npx wrangler deploy`. It prints the Worker's address.
 4. Put that address, with `/report` on the end, in `URL` in `godot/report.gd`.
-   Until then no build offers reports.
+   With `URL` empty no build offers reports.
+
+Deployed on 2026-12-06 as `critter-reports.critteroverlay.workers.dev`.
 
 To check it end to end: the Admin page's **Send a test report** files one
 marked `test`.
