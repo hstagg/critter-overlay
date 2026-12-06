@@ -23,6 +23,7 @@ const HOME := "https://critteroverlay.itch.io/critter-overlay"   # the public pa
 const TIER_NAMES := ["Common", "Rare", "Epic", "Legendary"]
 
 var w: Window                      # settings_window.gd
+var desk_shown := ""               # Home: who its pictures were built for (desk_key)
 var shortcut_note := ""
 var admin_page: RefCounted
 var my: RefCounted                 # my_critters.gd, kept so its view and a half-made critter survive a rebuild
@@ -115,6 +116,7 @@ func _home(body: VBoxContainer) -> void:
 	var greeting := "Good evening" if hour < 5 or hour >= 18 else ("Good morning" if hour < 12 else "Good afternoon")
 	header(body, greeting, "Your critters have been gathering while you work.")
 	var s: Dictionary = w.main.status()
+	desk_shown = desk_key(s)
 
 	# Three numbers.
 	var stats := GridContainer.new()
@@ -298,8 +300,23 @@ static func _when(unix: int) -> String:
 	return "%d %s, %s" % [d.day, months[d.month - 1], hm]
 
 
+static func desk_key(s: Dictionary) -> String:
+	# Who Home's pictures show: the heads under "On your desk" and the desk
+	# strip, with who is napping.
+	var out := PackedStringArray(s.get("species_out", []).slice(0, 6))
+	for d in s.get("desk", []).slice(0, 7):
+		out.append("%s:%s:%s" % [d.species, d.tier, d.napping])
+	return "|".join(out)
+
+
 func refresh(live: Dictionary, s: Dictionary) -> void:
 	# The Home page's live numbers, once a second; and an update's download.
+	if live.has("h_focus") and desk_key(s) != desk_shown:
+		# Who is out has changed: popped, left, arrived, fell asleep. The heads
+		# and the desk strip are pictures built with the page, so the page is
+		# built again. They used to stay until Spawn now or Pause rebuilt it.
+		w.rebuild()
+		return
 	var c := K.c
 	if live.has("u_bar"):
 		live.u_desc.text = _download_text(w.main.updater)
