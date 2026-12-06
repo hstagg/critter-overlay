@@ -57,6 +57,9 @@ extends Node2D
 ##                      Studio after Minimise and Maximise, is on the screen
 ##                      as drawn (TOUR ok / TOUR FAIL lines); then quit. The
 ##                      last line is TOUR done, or TOUR FAIL with a count
+##   --crash-test       crash on purpose six seconds in (testing the crash
+##                      report: the next start should offer to send one).
+##                      --crash-test=stack overflows the stack instead
 ##   --tier=NAME        every critter arrives at this rarity tier (testing)
 ##   --toast-demo       show one of each toast, a few seconds apart
 ##   --welcome          show the first-run welcome even if it has been seen
@@ -189,6 +192,7 @@ var stay_scale := 1.0           # --stay: shorter visits for testing
 var updater: Node
 var update_url := ""            # --update-url
 var when_ready := ""            # --when-ready
+var crash_test := ""            # --crash-test
 var save_path := ""
 var tray_in := 0.0
 var open_on_start := ""
@@ -331,6 +335,8 @@ func _ready() -> void:
 			update_url = arg.substr(13)
 		elif arg.begins_with("--when-ready="):
 			when_ready = v
+		elif arg == "--crash-test" or arg.begins_with("--crash-test="):
+			crash_test = v if "=" in arg else "now"
 		elif arg == "--selftest":
 			selftest = true
 
@@ -375,6 +381,8 @@ func _ready() -> void:
 	settings.tuning = admin_on()   # odds and tier ranges: the admin build only
 	if not v2.is_empty():
 		settings.import_v2(v2)
+	if crash_test != "":
+		get_tree().create_timer(6.0).timeout.connect(_crash_on_purpose)
 	Palette.theme = settings.value("system.theme")
 
 	# The Windows layer, when built: one copy at a time, the global pause
@@ -2426,6 +2434,19 @@ func diagnostics() -> String:
 ".join(log.slice(maxi(0, log.size() - 150))))
 	return "
 ".join(out)
+
+
+func _crash_on_purpose() -> void:
+	# --crash-test: the app dies as it would from a fault in the engine or a
+	# driver, so the crash report can be tried.
+	print("CRASH TEST: crashing on purpose (%s)" % crash_test)
+	if crash_test == "stack":
+		_crash_on_purpose_deeper(0)
+	OS.crash("Crash test (--crash-test)")
+
+
+func _crash_on_purpose_deeper(n: int) -> int:
+	return _crash_on_purpose_deeper(n + 1) + 1
 
 
 func _notification(what: int) -> void:
