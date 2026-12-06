@@ -137,7 +137,11 @@ func rebuild(keep_scroll := true) -> void:
 	main_col.add_child(_titlebar())
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# Never a bar across, but not "disabled": a scroller with that way
+	# disabled is as wide as its page, so a page too wide made this whole
+	# column wider than the window and pushed the title bar's Minimise and
+	# Close buttons off its right edge (settings_fit_test.gd).
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	main_col.add_child(_scroll)
 	_body = K.vbox(26)
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -288,6 +292,13 @@ func scroll_to(c: Control) -> void:
 	await get_tree().process_frame
 	if is_instance_valid(c) and is_instance_valid(_scroll):
 		_scroll.ensure_control_visible(c)
+
+
+func overflow() -> int:
+	# How many px wider the page wants to be than its room: 0 when it fits.
+	# Too wide, its right side is cut off (it once pushed the title bar's
+	# buttons off the window instead). The settings tour asks every page.
+	return maxi(0, ceili(_body.get_combined_minimum_size().x) - (W - SIDE_W - 80))
 
 
 func _titlebar() -> Control:
