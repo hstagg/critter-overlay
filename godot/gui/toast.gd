@@ -4,8 +4,11 @@ extends Node
 ## Bottom right of the main screen, 16 px in from the edge and 16 px above
 ## the taskbar. Up to three: the newest sits nearest the corner and older ones
 ## move up. Each stays six seconds, shown by the bar running down; hovering
-## pauses it. A toast never takes keyboard focus. Clicking one opens the
-## Collection (an update note does what it says instead); the cross dismisses it.
+## pauses it, for HOLD seconds at most: a toast that slides in under a pointer
+## left resting in the corner would otherwise never go, and while any toast is
+## up the app draws at full speed (main.gd _pace_frames). A toast never takes
+## keyboard focus. Clicking one opens the Collection (an update note does what
+## it says instead); the cross dismisses it.
 ##
 ## main.gd decides when to show one (and stays quiet while paused or while a
 ## full-screen app has the screen); this file only draws and stacks them.
@@ -22,6 +25,7 @@ const W := 360
 const EDGE := 16
 const GAP := 12
 const LIFE := 6.0
+const HOLD := 20.0             # s the pointer on a toast keeps it up, at most
 const MAX_SHOWN := 3
 const SLIDE := 0.22            # s to slide in from the right
 const LEGENDARY_EDGE := "#E3A72F"
@@ -53,6 +57,7 @@ class Toast extends RefCounted:
 	var left := LIFE
 	var life := LIFE             # how long this one shows (an update note longer)
 	var hovered := false
+	var held := 0.0              # s the pointer has kept it up so far (HOLD)
 	var age := 0.0
 	var y := 0.0               # where it is heading
 	var y_now := -1.0
@@ -288,7 +293,9 @@ func _dismiss(t: Toast) -> void:
 func _process(delta: float) -> void:
 	for t in toasts.duplicate():
 		t.age += delta
-		if not t.hovered:
+		if t.hovered and t.held < HOLD:
+			t.held += delta
+		else:
 			t.left -= delta
 		if t.left <= 0.0:
 			_dismiss(t)

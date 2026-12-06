@@ -1025,6 +1025,11 @@ static func _on_screen(w: Window) -> bool:
 
 
 func _arrive() -> void:
+	if hosts.size() >= HARD_MAX:
+		# Whoever asks. Coming back from a long break did not check: in timer
+		# mode groups keep arriving while you are away, up to the limit, and
+		# the welcome-back arrivals then went over it.
+		return
 	arrivals += 1
 	# A newcomer: a roamer walks in from a side.
 	var from_left := randf() < 0.5
@@ -1533,6 +1538,16 @@ func _tour() -> void:
 	open_settings("home")
 	await get_tree().create_timer(1.2).timeout
 	await _tour_on_screen(settings_win, "settings after Minimise")
+	settings_win.toggle_maximise()
+	await get_tree().create_timer(1.5).timeout
+	settings_win.get_texture().get_image().save_png(tour_dir.path_join("settings-maximised.png"))
+	await _tour_on_screen(settings_win, "settings maximised")
+	if not settings_win.maximised() or settings_win.overflow() > 0:
+		tour_fails += 1
+		print("TOUR FAIL settings maximised: maximised %s, the page %d px too wide" % [settings_win.maximised(), settings_win.overflow()])
+	settings_win.toggle_maximise()
+	await get_tree().create_timer(1.2).timeout
+	await _tour_on_screen(settings_win, "settings back from maximised")
 	settings_win.hide()
 	open_studio()
 	await get_tree().create_timer(2.0).timeout
@@ -1567,14 +1582,35 @@ func _tour_on_screen(win: Window, what: String) -> void:
 	# What is on the screen where a window stands, against what the window
 	# drew. The tour's pictures are of what was drawn, so a window Windows no
 	# longer shows (a dead grey box, hidden, left behind) looked fine in them.
-	# Sampled on a grid; critters and notes may cover some of it.
+	# Sampled on a grid; critters and notes may cover some of it. A failure
+	# keeps both pictures, and says whether a second later it was the same.
+	var r := await _screen_match(win)
+	if r.is_empty():
+		tour_fails += 1
+		print("TOUR FAIL %s: the screen could not be read" % what)
+		return
+	var ok: bool = r.n > 0 and r.same >= r.n * 0.7
+	print("TOUR %s %s: %d of %d points on screen as drawn" % ["ok" if ok else "FAIL", what, r.same, r.n])
+	if ok:
+		return
+	tour_fails += 1
+	var stem := tour_dir.path_join("FAIL-" + what.replace(" ", "-"))
+	r.drawn.save_png(stem + "-drawn.png")
+	r.screen.save_png(stem + "-screen.png")
+	await get_tree().create_timer(1.0).timeout
+	var again := await _screen_match(win)
+	if not again.is_empty():
+		print("TOUR note %s: a second later, %d of %d; the window is %s at %s, drawn %s" % [what, again.same, again.n, win.size, win.position, again.drawn.get_size()])
+
+
+func _screen_match(win: Window) -> Dictionary:
+	# {same, n, drawn, screen}: how many of 144 points of the window are on
+	# the screen as it drew them; {} if the screen cannot be read.
 	await RenderingServer.frame_post_draw
 	var drawn := win.get_texture().get_image()
 	var screen := DisplayServer.screen_get_image_rect(Rect2i(win.position, win.size))
 	if drawn == null or screen == null or screen.is_empty():
-		tour_fails += 1
-		print("TOUR FAIL %s: the screen could not be read" % what)
-		return
+		return {}
 	var same := 0
 	var n := 0
 	for gy in 9:
@@ -1587,10 +1623,7 @@ func _tour_on_screen(win: Window, what: String) -> void:
 			var b := screen.get_pixelv(p)
 			if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) < 0.12:
 				same += 1
-	var ok := n > 0 and same >= n * 0.7
-	if not ok:
-		tour_fails += 1
-	print("TOUR %s %s: %d of %d points on screen as drawn" % ["ok" if ok else "FAIL", what, same, n])
+	return {"same": same, "n": n, "drawn": drawn, "screen": screen}
 
 
 func settings_win_view(view: String, id := "") -> void:

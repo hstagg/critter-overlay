@@ -6,7 +6,9 @@ extends SceneTree
 ## the label over each ("Epic squirrel") widened its place on the desk strip.
 ##   - Home fits its room with the worst desks; the labels name the critter
 ##     while that fits and say the tier alone when it does not;
-##   - whatever a page asks for, the window's row stays the window's width.
+##   - whatever a page asks for, the window's row stays the window's width;
+##   - Maximise (the title bar's button) draws the same design bigger to fill
+##     the screen the window is on, and the page fits there too.
 ## Run: godot --headless --path godot --script res://settings_fit_test.gd
 
 const Settings := preload("res://settings.gd")
@@ -68,6 +70,13 @@ class StubMain extends Node:
 				"how": "twice as likely", "starts_in_min": 90, "ends_in_min": 150}}
 
 
+class BigScreen extends "res://gui/settings_window.gd":
+	# Settings on a 2560 x 1400 work area, right of a 1920 px main screen.
+	const AREA := Rect2i(1920, 0, 2560, 1400)
+	func _work_area() -> Rect2i:
+		return AREA
+
+
 class WidePages extends "res://gui/settings_pages.gd":
 	# A page that asks for far more width than the window has.
 	func build(_page: String, body: VBoxContainer) -> void:
@@ -100,7 +109,7 @@ func _initialize() -> void:
 	var main := StubMain.new()
 	main.settings = Settings.new()
 	main.settings.path = "user://test_settings_fit.json"
-	var w: Window = SettingsWindow.new()
+	var w: Window = BigScreen.new()
 	w.main = main
 	w.pages = Pages.new(w)
 	root.add_child(w)             # never shown
@@ -138,6 +147,27 @@ func _initialize() -> void:
 	check(said.has("Rare otter"), "with room, a label names the critter: Rare otter")
 	check(said.has("Legendary golden kitten") and not said.has("Legendary golden_kitten"), "in words, not the game's own name for it")
 	check(w.overflow() == 0, "and that desk fits the page too")
+	await process_frame
+
+	# Maximise: the 1100 x 760 design grown to fill the work area.
+	check(is_equal_approx(SettingsWindow.max_scale(Vector2(1920, 1032)), 1032.0 / 760.0), "on a 1920 x 1032 work area the design grows until it is as tall as it")
+	check(is_equal_approx(SettingsWindow.max_scale(Vector2(1080, 1880)), 1080.0 / 1100.0), "on an upright screen, until it is as wide")
+	w.position = Vector2i(2100, 60)
+	main.desk = out(crowded[3][1])
+	w.rebuild()
+	var maxb: Button = null
+	for b in w.find_children("*", "Button", true, false):
+		if b.tooltip_text == "Maximise" and not b.is_queued_for_deletion():
+			maxb = b
+	check(maxb != null, "the title bar has a Maximise button")
+	if maxb != null:
+		maxb.pressed.emit()
+		check(w.maximised() and Rect2i(w.position, w.size) == BigScreen.AREA, "it fills the work area of the screen the window is on: %s %s" % [w.position, w.size])
+		check(is_equal_approx(w.content_scale_factor, 1400.0 / 760.0), "drawn bigger: %.2f" % w.content_scale_factor)
+		check(w.overflow() == 0, "the page fits its wider room (%d px too wide)" % w.overflow())
+		maxb.pressed.emit()
+		check(not w.maximised() and w.position == Vector2i(2100, 60) and w.size == Vector2i(SettingsWindow.W, SettingsWindow.H) and is_equal_approx(w.content_scale_factor, 1.0),
+			"pressed again, it is back where it stood at its own scale: %s %s %.2f" % [w.position, w.size, w.content_scale_factor])
 	await process_frame
 
 	# Whatever a page asks for, the title bar's buttons stay in the window.
