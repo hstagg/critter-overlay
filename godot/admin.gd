@@ -313,6 +313,8 @@ func run(action: String, chosen := "kitten") -> void:
 			own_sound()
 		"colour_picker":
 			colour_picker_test()
+		"second_launch":
+			second_launch_test()
 		"kit_pair":
 			kit_pair(arg)
 		"dress_kit":
@@ -347,6 +349,8 @@ func run(action: String, chosen := "kitten") -> void:
 			studio_save()
 		"studio_edit":
 			studio_edit()
+		"studio_quit":
+			studio_quit()
 		"imp_joints":
 			kit_joints_test()
 		"imp_head":
@@ -741,6 +745,19 @@ func report_send_test() -> void:
 		main.toasts.show_note(Icons.berry(40), "Admin", "Test report sent" if ok else "Test report not sent", "It should be in the reports inbox, marked test." if ok else why))
 
 
+func second_launch_test() -> void:
+	# Settings closes and the note a second launch leaves is left
+	# (second_launch.gd): within a second Settings should be back, on Home.
+	# From source without the Windows helper nothing holds the one-copy lock,
+	# so nothing answers: said in a note.
+	if not main.only_copy:
+		main.toasts.show_note(Icons.berry(40), "Admin", "No second-launch check here", "This copy holds no one-copy lock (a timed run, or no Windows helper).")
+		return
+	if main.settings_win != null:
+		main.settings_win.hide()
+	load("res://second_launch.gd").ask()
+
+
 func colour_picker_test() -> void:
 	# The picker (gui/colour_picker.gd) in a dialog over Settings; the colour
 	# used comes back in a note, which should match the hex field.
@@ -1011,6 +1028,19 @@ func studio_script() -> void:
 	for part in st.doc.layers:
 		n += st.doc.layers[part].size()
 	main.toasts.show_note(Icons.berry(40), "Admin", "Test critter built", "%d shapes on %d layers, by the tools." % [n, st.doc.layers.size()])
+
+
+func studio_quit() -> void:
+	# The test critter built and not saved, the Studio minimised, then Quit
+	# as the tray's Quit does: the Studio should come back up and ask
+	# (main.gd _studio_asks).
+	await studio_script()
+	var st: Window = main.studio_win
+	if not is_instance_valid(st) or not st.visible:
+		return
+	st.minimise()
+	await get_tree().create_timer(1.0).timeout
+	main.quit_app()
 
 
 # --- The Critter Studio (D5, D6) ------------------------------------------------------

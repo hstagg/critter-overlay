@@ -7,7 +7,6 @@
 
 const MAX_BODY = 100000;
 const KINDS = ["crash", "manual", "test"];
-const SIGNS = ["Program crashed", "CrashHandlerException", "Dumping the backtrace"];
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
@@ -24,9 +23,9 @@ export function issueFor(report) {
   const note = text(report.note, 2000).trim();
   const log = text(report.log, 30000);
   let about = note.split("\n")[0];
-  if (kind === "crash") {
-    const line = log.split("\n").find((l) => SIGNS.some((s) => l.includes(s)));
-    about = about || (line || "crash").trim();
+  if (kind === "crash" && !about) {
+    // No note: the last line the app logged before it went.
+    about = log.split(String.fromCharCode(10)).map((l) => l.trim()).filter(Boolean).pop() || "";
   }
   const title = `[${kind}] ${version}: ${about || "(no note)"}`.slice(0, 120);
   const body = [

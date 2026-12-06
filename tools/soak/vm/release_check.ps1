@@ -13,7 +13,8 @@
 #           again, and the settings and the save are as they were
 #   start   the running app's own log file has its START line (this version,
 #           the native layer loaded, not the admin build) and no script error
-#   second  a second launch exits while the first runs
+#   second  a second launch exits while the first runs, and the first
+#           opens Settings (a wide window it did not have before)
 #   quit    asked to close (a close request to its main window, as an
 #           installer or Windows sends one), it goes, and its settings and
 #           save still read
@@ -21,8 +22,8 @@
 #           page and the Studio on the screen as drawn, Minimise and Maximise
 #           pressed; and the log file ends with the tour's last line (it is
 #           written as it is printed, log_test.gd)
-#   crash   crashed on purpose (--crash-test), the app finds the crash in
-#           its log at the next start and offers a report; sent
+#   crash   crashed on purpose (--crash-test), the app sees at its next
+#           start that the last run never ended, and offers a report; sent
 #           (--report-test=send) to a stand-in relay here, the report holds
 #           the crash, this version and no Windows user name
 #   fresh   uninstalled, the data wiped, installed new: it starts, on a new
@@ -138,16 +139,33 @@ public class CritterWin {
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  public struct RECT { public int L, T, R, B; }
   public static bool Close(uint pid, string title) {
-    // WM_CLOSE to the process's window with this title.
+    // WM_CLOSE to each of the process's windows with this title: the main
+    // window, and Settings when it is open (it has the same title, and only
+    // hides when asked to close).
     bool sent = false;
     EnumWindows((h, l) => {
       uint p; GetWindowThreadProcessId(h, out p);
       var t = new StringBuilder(200); GetWindowTextW(h, t, 200);
-      if (p == pid && t.ToString() == title) { sent = PostMessageW(h, 0x0010, IntPtr.Zero, IntPtr.Zero); return false; }
+      if (p == pid && t.ToString() == title) { sent = PostMessageW(h, 0x0010, IntPtr.Zero, IntPtr.Zero) || sent; }
       return true;
     }, IntPtr.Zero);
     return sent;
+  }
+  public static int Wide(uint pid, int atLeast) {
+    // How many of the process's showing windows are at least this wide:
+    // Settings is, a critter or a note is not.
+    int n = 0;
+    EnumWindows((h, l) => {
+      uint p; GetWindowThreadProcessId(h, out p);
+      RECT r;
+      if (p == pid && IsWindowVisible(h) && GetWindowRect(h, out r) && r.R - r.L >= atLeast) { n++; }
+      return true;
+    }, IntPtr.Zero);
+    return n;
   }
 }
 "@
@@ -266,12 +284,16 @@ try {
     Say "start" $ok $(if ($ok) { $start } else { "running: $((Running).Count); log: '$start' $err" })
 
     # --- second -------------------------------------------------------------
+    # Settings is 1100 wide at 100%, and no narrower than 600 on a small
+    # screen; nothing else the app shows comes near that.
+    $first = Running | Select-Object -First 1
+    $before = if ($first) { [CritterWin]::Wide([uint32]$first.Id, 600) } else { 0 }
     $p = Start-Process (AppExe) -PassThru
     $null = $p.Handle
     $gone = $p.WaitForExit(20000)
     if (-not $gone) { $p.Kill() }
-    Start-Sleep -Seconds 1
-    Say "second" ($gone -and (Running).Count -eq 1) "the second launch $(if ($gone) { 'exited' } else { 'stayed' }); running: $((Running).Count)"
+    $opened = $first -and (Wait-Until { [CritterWin]::Wide([uint32]$first.Id, 600) -gt $before } 10)
+    Say "second" ($gone -and $opened -and (Running).Count -eq 1) "the second launch $(if ($gone) { 'exited' } else { 'stayed' }); Settings $(if ($opened) { 'opened' } else { 'did not open' }) in the first; running: $((Running).Count)"
 
     # --- quit ---------------------------------------------------------------
     $asked = Ask-ToClose
@@ -318,8 +340,8 @@ try {
     try { $r = $body | ConvertFrom-Json } catch {}
     $told = Wait-Until { (Log-Line "REPORT crash: sent") -ne "" } 15
     $named = $body -match [regex]::Escape($env:USERNAME)
-    $ok = $died -and $r -and $r.kind -eq "crash" -and $r.version -eq $Version -and ($r.log -match "Program crashed|CrashHandlerException|Dumping the backtrace") -and -not $named -and $told
-    Say "crash" $ok "crashed on purpose: $died; report: kind '$($r.kind)', version '$($r.version)', $($body.Length) characters, crash lines in its log: $([bool]($r.log -match 'Program crashed|CrashHandlerException|Dumping the backtrace')), user name in it: $named; the app says sent: $told"
+    $ok = $died -and $r -and $r.kind -eq "crash" -and $r.version -eq $Version -and ($r.log -match "CRASH TEST: crashing on purpose") -and -not $named -and $told
+    Say "crash" $ok "crashed on purpose: $died; report: kind '$($r.kind)', version '$($r.version)', $($body.Length) characters, the crashed run's log in it: $([bool]($r.log -match 'CRASH TEST: crashing on purpose')), user name in it: $named; the app says sent: $told"
 
     # --- fresh --------------------------------------------------------------
     Wipe

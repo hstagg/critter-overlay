@@ -2,8 +2,8 @@ extends SceneTree
 ## Crash reports and Report a problem (report.gd, gui/report_window.gd):
 ## godot --headless --path godot -s res://report_test.gd
 ##
-## What counts as a crash (test_data/logs/crash.log is a player build's own
-## log after --crash-test), one offer per crash, what a report holds and that
+## The mark a run leaves when it never reaches its end, the log that goes with
+## it, the Windows event log read for a shutdown, what a report holds and that
 ## the Windows user name is out of it, the window's states, and a report
 ## really POSTed to a stand-in relay on this computer. That the window shows
 ## on the screen, and a crash in the built installer is offered at the next
@@ -23,6 +23,8 @@ var sent := []
 var frames := 0
 var win: Window
 var app: StubMain
+var peer: StreamPeerTCP
+var answered := false
 
 
 class StubSettings extends RefCounted:
@@ -59,28 +61,30 @@ func clear_dir(path: String) -> void:
 
 
 func _init() -> void:
-	var crash := FileAccess.get_file_as_string("res://test_data/logs/crash.log")
-	var fine := "START Critter Overlay 3.3.3 | Windows\nSIGHTING kitten common\nERROR: something small\n"
-	check(crash != "" and Report.crashed(crash), "a player build's log after a crash counts as a crash")
-	check(not Report.crashed(fine), "an ordinary log, errors and all, does not")
+	var crash := "START Critter Overlay 3.3.3 | Windows\nSIGHTING kitten common\nCRASH TEST: crashing on purpose (now)\n"
 
-	# --- one offer per crash --------------------------------------------------
+	# --- a run that never reached its end --------------------------------------
 	var logs := ROOT.path_join("logs")
-	var seen := ROOT.path_join("seen.json")
+	var mark := ROOT.path_join("running.json")
 	clear_dir(logs)
-	DirAccess.remove_absolute(seen)
-	DirAccess.remove_absolute(seen + ".bak")
 	DirAccess.make_dir_recursive_absolute(logs)
-	put(logs.path_join("godot.log"), crash)   # this run's own: never looked at
-	put(logs.path_join("godot2026-12-01T10.00.00.log"), fine)
-	check(Report.find_crash(logs, seen).is_empty(), "no crash in the earlier logs: nothing offered")
-	put(logs.path_join("godot2026-12-02T10.00.00.log"), fine + crash)
-	var found := Report.find_crash(logs, seen)
-	check(found.get("file", "") == "godot2026-12-02T10.00.00.log" and Report.crashed(found.get("log", "")), "a crash in the newest earlier log is offered, with its log")
-	check(Report.find_crash(logs, seen).is_empty(), "once: the next start does not offer it again")
-	put(logs.path_join("godot2026-12-03T10.00.00.log"), crash)
-	check(Report.find_crash(logs, seen, int(Time.get_unix_time_from_system()) + 8 * 86400).is_empty(), "a crash more than a week old is not offered")
-	check(Report.find_crash(logs, seen).is_empty(), "nor later")
+	DirAccess.remove_absolute(mark)
+	check(Report.ended_badly(mark).is_empty(), "no mark: the run before ended as it should (or there was none)")
+	Report.mark(mark, "3.3.3")
+	var before := Report.ended_badly(mark)
+	check(before.get("version") == "3.3.3" and absi(int(before.get("alive", 0)) - int(Time.get_unix_time_from_system())) < 5, "a mark left behind says the run never ended, and when it was last going")
+	Report.unmark(mark)
+	check(Report.ended_badly(mark).is_empty(), "a run that ends as it should takes its mark with it")
+	put(mark, "{\"alive\": 17")
+	check(Report.ended_badly(mark).get("alive", 0) > 1000, "a mark cut short in the writing still counts, by its file time")
+	DirAccess.remove_absolute(mark)
+	check(Report.last_log(logs) == "", "no earlier log: nothing to send with it")
+	put(logs.path_join("godot.log"), "this run")
+	put(logs.path_join("godot2026-12-01T10.00.00.log"), "older")
+	put(logs.path_join("godot2026-12-02T10.00.00.log"), crash)
+	check(Report.last_log(logs) == crash, "the log of the run before is the newest of the earlier ones, not this run's")
+	if OS.get_name() == "Windows":
+		check(Report.session_ended(int(Time.get_unix_time_from_system()) + 3600) == 0, "the event log is read: Windows has not shut down in the hour to come")
 	put(logs.path_join("cut.log"), "abc")
 	var f := FileAccess.open(logs.path_join("cut.log"), FileAccess.READ_WRITE)
 	f.seek_end()
@@ -102,15 +106,19 @@ func _init() -> void:
 	var json := JSON.stringify(b)
 	check(b.kind == "crash" and b.version == "9.9.9" and b.note.begins_with("It closed when") and b.note.length() <= Report.NOTE_MAX, "a report has its kind, the version and the note, cut to size")
 	check(not json.to_lower().contains("robin") and json.contains("<user>"), "no Windows user name anywhere in it")
-	check(b.log.length() <= Report.LOG_MAX and Report.crashed(b.log) and not b.log.contains("\r"), "the end of the log, crash lines and all, cut to size")
+	check(b.log.length() <= Report.LOG_MAX and b.log.ends_with(crash) and not b.log.contains("\r"), "the end of the log, its last lines and all, cut to size")
 	check(json.length() < 60000, "small enough for the inbox (%d characters)" % json.length())
 	check(Report.bundle("nonsense", "", "1", "", {}, "").kind == "manual", "an unknown kind is filed as a problem report")
 	var shown := Report.as_text(b)
 	check(shown.contains("It closed when I opened the Shop.") and shown.contains(b.log) and shown.contains(b.settings) and shown.contains(b.system), "See what is sent shows all of it")
 
-	# --- no build offers reports until the relay's address is in ---------------
+	# --- main.gd: the mark, and no build offers reports until the relay's address is in
 	var main_src := FileAccess.get_file_as_string("res://main.gd").replace("\r\n", "\n")
-	check(main_src.contains("if real_run and reports_on():\n") and main_src.count("Report.find_crash()") == 1, "main.gd looks for a crash only in a real run, with reports on")
+	check(main_src.contains("if not before.is_empty() and reports_on():\n\t\t\t_crash_check(before)"), "main.gd offers a crash report only with reports on")
+	check(main_src.find("Report.ended_badly(Report.MARK)") > 0 and main_src.find("Report.ended_badly(Report.MARK)") < main_src.find("Report.mark(Report.MARK, VERSION)"), "main.gd reads the last run's mark before it writes its own")
+	check(main_src.contains("if ended == 0:\n\t\topen_report(\"crash\", log)"), "and offers nothing when Windows ended the session, or it could not tell")
+	var quit_src := main_src.get_slice("\nfunc _quit(code: int) -> void:", 1).get_slice("\nfunc ", 0)
+	check(quit_src.contains("if marked:\n\t\tReport.unmark(Report.MARK)") and quit_src.find("Report.unmark(") < quit_src.find("OS.kill("), "main.gd _quit takes its own mark away before the process goes")
 	check(FileAccess.get_file_as_string("res://gui/settings_pages.gd").contains('w.main.open_report("manual")))] if w.main.reports_on() else []'), "Settings shows Report a problem only with reports on")
 	check(Report.URL == "" or Report.URL.begins_with("https://"), "the relay's address is https, or not set yet")
 
@@ -124,17 +132,17 @@ func _frame() -> void:
 		check(server.listen(PORT, "127.0.0.1") == OK, "the stand-in relay listens")
 		Report.send(app, Report.bundle("test", "hello", "9.9.9", "s", {}, "log"), "http://127.0.0.1:%d/report" % PORT, func(ok: bool, why: String): sent.append([ok, why]))
 		Report.send(app, {}, "", func(ok: bool, why: String): sent.append([ok, why]))
-	if server.is_connection_available():
-		var peer := server.take_connection()
-		for i in 200:
-			peer.poll()
-			var n := peer.get_available_bytes()
-			if n > 0:
-				got += peer.get_utf8_string(n)
-			if got.contains("\r\n\r\n") and got.get_slice("\r\n\r\n", 1).ends_with("}"):
-				break
-			OS.delay_msec(5)
-		peer.put_data("HTTP/1.1 200 OK\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"ok\":true}".to_utf8_buffer())
+	# The stand-in relay, a little each frame: the sender needs frames too.
+	if peer == null and server.is_connection_available():
+		peer = server.take_connection()
+	if peer != null and not answered:
+		peer.poll()
+		var n := peer.get_available_bytes()
+		if n > 0:
+			got += peer.get_utf8_string(n)
+		if got.contains("\r\n\r\n") and got.get_slice("\r\n\r\n", 1).ends_with("}"):
+			answered = true
+			peer.put_data("HTTP/1.1 200 OK\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"ok\":true}".to_utf8_buffer())
 	if sent.size() == 2 or frames > 1500:
 		var body = JSON.parse_string(got.get_slice("\r\n\r\n", 1))
 		check(got.begins_with("POST /report ") and got.to_lower().contains("content-type: application/json"), "Send POSTs JSON to the relay")
@@ -143,8 +151,6 @@ func _frame() -> void:
 		server.stop()
 		app.free()
 		clear_dir(ROOT.path_join("logs"))
-		DirAccess.remove_absolute(ROOT.path_join("seen.json"))
-		DirAccess.remove_absolute(ROOT.path_join("seen.json.bak"))
 		DirAccess.remove_absolute(ROOT)
 		print("REPORT TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 		quit(0 if fails == 0 else 1)
@@ -160,12 +166,12 @@ func _window() -> void:
 	win.kind = "manual"
 	win.build()
 	check(_button("Send report") != null and _button("Send report").disabled and _button("Cancel") != null, "Report a problem: Send is off until something is typed")
-	var box: TextEdit = win.find_children("*", "TextEdit", true, false)[0]
+	var box: TextEdit = _card().find_children("*", "TextEdit", true, false)[0]
 	box.text = "The Shop went blank."
 	box.text_changed.emit()
 	check(not _button("Send report").disabled and win.note == "The Shop went blank.", "and on once it is")
 	_button("See what is sent").pressed.emit()
-	var peek: Array = win.find_children("*", "TextEdit", true, false).filter(func(n): return not n.is_queued_for_deletion())
+	var peek: Array = _card().find_children("*", "TextEdit", true, false)
 	check(win.state == "peek" and peek.size() == 1 and not peek[0].editable and peek[0].text.contains("The Shop went blank.") and peek[0].text.contains("START Critter Overlay 9.9.9") and peek[0].text.contains("\"volume\""),
 		"See what is sent shows the note, the computer and the settings")
 	win.kind = "crash"
@@ -184,8 +190,14 @@ func _window() -> void:
 	check(app.report_win == null and not win.visible, "closed, main.gd forgets it")
 
 
+func _card() -> Node:
+	# What the window shows now: the last thing build() added (what it
+	# replaced is still there, waiting to be freed).
+	return win.get_child(win.get_child_count() - 1)
+
+
 func _button(text: String) -> Button:
-	for b in win.find_children("*", "Button", true, false):
-		if b.text == text and not b.is_queued_for_deletion():
+	for b in _card().find_children("*", "Button", true, false):
+		if b.text == text:
 			return b
 	return null

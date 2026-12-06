@@ -100,6 +100,7 @@ const StudioWindow := preload("res://gui/studio/studio_window.gd")
 const Onboarding := preload("res://gui/onboarding.gd")
 const Report := preload("res://report.gd")
 const ReportWindow := preload("res://gui/report_window.gd")
+const SecondLaunch := preload("res://second_launch.gd")
 const Palette := preload("res://gui/palette.gd")
 const Aura := preload("res://aura.gd")
 const Trail := preload("res://trail.gd")
@@ -201,11 +202,13 @@ var crash_test := ""            # --crash-test
 var report_url := ""            # --report-url: a stand-in for the relay (testing)
 var report_test := ""           # --report-test
 var report_win: Window          # the crash report or Report a problem, while it is open
+var marked := false             # this run wrote the running mark (report.gd), and takes it away in _quit
 var save_path := ""
 var tray_in := 0.0
 var open_on_start := ""
 var import_on_start := ""         # --import
 var native: RefCounted = null   # CritterNative (native/), when built
+var only_copy := false          # this copy took the one-copy lock: it answers a second launch
 var demo := ""
 var demo_wait := 0.5
 var queued := []             # [kitten, seconds left, "sleep" | "wake"]
@@ -405,9 +408,13 @@ func _ready() -> void:
 		var test_run := seconds > 0.0 or demo != ""
 		if not test_run and not native.single_instance("CritterOverlay.v3"):
 			print("Critter Overlay is already running")
+			SecondLaunch.ask()   # the running copy opens Settings (second_launch.gd)
 			set_process(false)
 			_quit(0)   # not get_tree().quit(): the Intel GL teardown crash
 			return
+		only_copy = not test_run
+		if only_copy:
+			SecondLaunch.asked()   # a note left while nothing ran: dropped
 		var pk: Dictionary = settings.value("system.pause_key")
 		native.start(int(pk.mods), int(pk.vk))
 		get_tree().create_timer(0.3).timeout.connect(func():
@@ -505,12 +512,19 @@ func _ready() -> void:
 		updater.allow_http = update_url.begins_with("http://127.0.0.1")
 	add_child(updater)
 	updater.changed.connect(_on_update_changed)
-	if real_run and reports_on():
-		# The run before this one crashed: offer to send a report (report.gd).
-		var crash := Report.find_crash()
-		if not crash.is_empty():
-			print("REPORT crash found in %s" % crash.file)
-			get_tree().create_timer(2.5).timeout.connect(func(): open_report("crash", crash.log))
+	if real_run:
+		# The mark that says a real run is going (report.gd): left behind by
+		# the run before, that run never reached its end.
+		var before := Report.ended_badly(Report.MARK)
+		Report.mark(Report.MARK, VERSION)
+		marked = true
+		var beat := Timer.new()
+		beat.wait_time = 60.0
+		beat.timeout.connect(func(): Report.mark(Report.MARK, VERSION))
+		add_child(beat)
+		beat.start()
+		if not before.is_empty() and reports_on():
+			_crash_check(before)
 		elif report_test == "manual":
 			get_tree().create_timer(2.5).timeout.connect(func(): open_report("manual"))
 	if seconds <= 0.0 and demo == "":
@@ -1201,6 +1215,8 @@ func _process(delta: float) -> void:
 		if tray_in <= 0.0:
 			tray_in = TRAY_EVERY
 			_update_tray()
+			if only_copy and SecondLaunch.asked():
+				_second_launch()
 
 	if not paused and not busy_hidden:
 		for h in hosts.duplicate():
@@ -1532,6 +1548,11 @@ func _tour() -> void:
 	open_report("manual")
 	await get_tree().create_timer(1.5).timeout
 	await _tour_on_screen(report_win, "report a problem")
+	report_win.get_texture().get_image().save_png(tour_dir.path_join("report-manual.png"))
+	open_report("crash", "(the end of the log of the run that crashed)")
+	await get_tree().create_timer(1.5).timeout
+	await _tour_on_screen(report_win, "crash report")
+	report_win.get_texture().get_image().save_png(tour_dir.path_join("report-crash.png"))
 	report_win.close()
 	# The last line says how it went: every exit is code 0 (_quit).
 	print("TOUR done" if tour_fails == 0 else "TOUR FAIL: %d windows were not on screen as drawn" % tour_fails)
@@ -1607,6 +1628,24 @@ func open_settings(page := "", sp := "") -> void:
 	settings_win.open(self, page, sp)
 
 
+func _crash_check(before: Dictionary) -> void:
+	# The run before this one never reached its end. If Windows was shutting
+	# down or signing out, that is no crash; the event log knows, and reading
+	# it takes a second or two, so off the main thread.
+	var log := Report.last_log()
+	var th := Thread.new()
+	th.start(func():
+		var ended := Report.session_ended(int(before.alive) - Report.SLACK_S)
+		_crash_checked.call_deferred(th, ended, log))
+
+
+func _crash_checked(th: Thread, ended: int, log: String) -> void:
+	th.wait_to_finish()
+	print("REPORT the last run did not reach its end; Windows ended the session: %s" % {1: "yes", 0: "no", -1: "could not tell"}[ended])
+	if ended == 0:
+		open_report("crash", log)
+
+
 func reports_on() -> bool:
 	# Whether reports have somewhere to go. Until the relay's address is in
 	# report.gd, no build offers them.
@@ -1628,6 +1667,15 @@ func open_report(kind := "manual", log := "") -> void:
 			if report_win != null:
 				report_win.note = "Sent by the release check."
 				report_win.send())
+
+
+func _second_launch() -> void:
+	# The app was started again while this copy runs (second_launch.gd):
+	# Settings comes up, so the player sees it is here. The welcome, when it
+	# is showing, is answer enough.
+	print("A second launch: opening Settings")
+	if not waiting_welcome:
+		open_settings("" if _on_screen(settings_win) else "home")
 
 
 func open_studio(shapes_doc := {}, editing_id := "") -> void:
@@ -1949,7 +1997,22 @@ func _handles(wins: Array) -> PackedInt64Array:
 	return ids
 
 
+func _studio_asks(going: String, again: Callable) -> bool:
+	# Quit and Restart and update close the app. With unsaved work in the
+	# Critter Studio they used to take it with them, without a word: now the
+	# Studio comes up and asks (Save, Don't save, Stay here), and calls
+	# `again` once the work is saved or let go. True when it is asking.
+	# Windows closing the app (_notification) does not wait for an answer.
+	if studio_win == null or not studio_win.unsaved():
+		return false
+	open_studio()   # to the front, and up from the taskbar
+	studio_win.leave(again, going)
+	return true
+
+
 func quit_app() -> void:
+	if _studio_asks("quit", quit_app):
+		return
 	# A downloaded update goes in quietly on the way out, unless it would
 	# need an admin prompt (an install for all users).
 	if updater.state == "ready" and updater.per_user() and settings.value("system.updates") != "off":
@@ -2225,6 +2288,8 @@ func check_updates_now() -> void:
 func install_update() -> void:
 	# The update note or Settings: save, start the installer, and go. The
 	# installer brings the new version up when it is done.
+	if _studio_asks("update", install_update):
+		return
 	settings.save()
 	var err: String = updater.install(true)
 	if err == "":
@@ -2523,6 +2588,8 @@ func _quit(code: int) -> void:
 		settings.flush()
 	if presence != null and is_instance_valid(presence):
 		presence.stop()
+	if marked:
+		Report.unmark(Report.MARK)   # ended as it should: no crash report at the next start
 	if OS.get_name() == "Windows":
 		OS.kill(OS.get_process_id())
 	get_tree().quit(code)

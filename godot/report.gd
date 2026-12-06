@@ -6,35 +6,31 @@
 ## screens (the log's START line), the settings, the end of a log file and
 ## whatever the player typed. The Windows user name is taken out of all of it.
 ##
-## A crash is found at the next start, in the log files Godot keeps
-## (user://logs): the engine's crash handler writes its lines there as the
-## app dies. Each earlier log is looked at once, so one crash is offered once.
-## A run that Windows ended (shutdown, sign-out, Task Manager) leaves no such
-## lines and is not offered: Report a problem in Settings is for those.
+## A crash is found at the next start. A player build's log has nothing in it
+## about a crash (tried: --crash-test leaves no crash lines), so the app keeps
+## a mark while a real run is going (user://running.json), written at the
+## start, again each minute, and removed when the app ends as it should
+## (main.gd _quit). A mark still there at the start means the run before never
+## reached its end. Windows shutting down or signing out ends the app the
+## same way, and is no fault of the app: the System event log says whether
+## that happened (session_ended), and then nothing is offered. What is left
+## is a crash, or the app ended from Task Manager because it looked dead:
+## the report is offered, once, with the end of that run's log.
 ##
 ## Reports go to a small relay (tools/report-relay), which files them in a
 ## private inbox. The app holds no key: the relay does.
 extends RefCounted
 
-const SaveFile := preload("res://save_file.gd")
-
 const URL := ""                      # the relay; empty until it is deployed
 const LOGS := "user://logs"
-const SEEN := "user://reports-seen.json"   # the earlier logs already looked at
-const SIGNS: Array[String] = ["Program crashed", "CrashHandlerException", "Dumping the backtrace"]
-const OLD_S := 7 * 86400             # a crash older than this is not offered
+const MARK := "user://running.json"   # there while a real run is going
+const SESSION_EVENTS := "1074,6006,6008,41,7002"   # shutdown asked for, clean shutdown, dirty shutdown (two), sign-out
+const SLACK_S := 120                 # Windows logs a shutdown a little before it ends the app
 const READ_MAX := 400000             # bytes read from the end of a log
 const LOG_MAX := 30000               # characters of log in a report
 const NOTE_MAX := 2000
 const SETTINGS_MAX := 12000
 const KINDS: Array[String] = ["crash", "manual", "test"]
-
-
-static func crashed(text: String) -> bool:
-	for s in SIGNS:
-		if text.contains(s):
-			return true
-	return false
 
 
 static func read_end(path: String, most := READ_MAX) -> String:
@@ -55,36 +51,54 @@ static func read_end(path: String, most := READ_MAX) -> String:
 	return kept.get_string_from_utf8()
 
 
-static func find_crash(dir := LOGS, seen_path := SEEN, now := -1) -> Dictionary:
-	# The newest earlier run that ended in a crash and has not been offered:
-	# {"file": name, "log": text}, or {}. Every earlier log there is then
-	# marked as looked at.
-	if now < 0:
-		now = int(Time.get_unix_time_from_system())
-	var record = SaveFile.read(seen_path)
-	var seen := {}
-	if typeof(record) == TYPE_DICTIONARY and typeof(record.get("files")) == TYPE_ARRAY:
-		for v in record["files"]:
-			seen[str(v)] = true
-	var found := {}
-	var names := []
-	var files := Array(DirAccess.get_files_at(dir))
-	files.sort()   # named by date: the newest last
-	for name in files:
-		if not name.ends_with(".log") or name == "godot.log":
-			continue   # godot.log is this run's
-		names.append(name)
-		if seen.has(name):
-			continue
-		var path: String = dir.path_join(name)
-		if now - int(FileAccess.get_modified_time(path)) > OLD_S:
-			continue
-		var text := read_end(path)
-		if crashed(text):
-			found = {"file": name, "log": text}
-	if names != Array(seen.keys()):
-		SaveFile.write(seen_path, {"files": names})
-	return found
+static func mark(path: String, version: String) -> void:
+	# This run is going, as of now.
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"alive": int(Time.get_unix_time_from_system()), "version": version}))
+		f.close()
+
+
+static func unmark(path: String) -> void:
+	# This run ended as it should.
+	DirAccess.remove_absolute(path)
+
+
+static func ended_badly(path: String) -> Dictionary:
+	# The run before this one, if it never reached its end: {"alive": when it
+	# was last known to be going, "version"}. {} if it ended as it should, or
+	# there was none. Call it before mark().
+	if not FileAccess.file_exists(path):
+		return {}
+	var out := {"alive": int(FileAccess.get_modified_time(path)), "version": ""}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(d) == TYPE_DICTIONARY:
+		out.alive = int(d.get("alive", out.alive))
+		out.version = str(d.get("version", ""))
+	return out
+
+
+static func last_log(dir := LOGS) -> String:
+	# The end of the log of the run before this one: the newest of the
+	# earlier logs Godot keeps (it sets the last one aside at each start).
+	var files := Array(DirAccess.get_files_at(dir)).filter(func(n): return n.ends_with(".log") and n != "godot.log")
+	files.sort()   # named by date
+	return read_end(dir.path_join(files[-1])) if not files.is_empty() else ""
+
+
+static func session_ended(since: int) -> int:
+	# Whether Windows shut down, restarted or signed out at or after `since`
+	# (the System event log): 1 yes, 0 no, -1 could not tell. It starts
+	# PowerShell and takes a second or two: call it from a thread.
+	if OS.get_name() != "Windows":
+		return -1
+	var cmd := "$t=[DateTimeOffset]::FromUnixTimeSeconds(%d).LocalDateTime; @(Get-WinEvent -FilterHashtable @{LogName='System'; Id=%s; StartTime=$t} -MaxEvents 1 -ErrorAction SilentlyContinue).Count" % [since, SESSION_EVENTS]
+	var out := []
+	var code := OS.execute("powershell", PackedStringArray(["-NoProfile", "-NonInteractive", "-Command", cmd]), out)
+	var text := str(out[0]).strip_edges() if not out.is_empty() else ""
+	if code != 0 or not text.is_valid_int():
+		return -1
+	return 1 if int(text) > 0 else 0
 
 
 static func scrub(text: String, user := "") -> String:
