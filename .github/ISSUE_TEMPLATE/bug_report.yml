@@ -1,0 +1,48 @@
+name: Something is wrong
+description: The app crashed, froze, or did something it should not.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for telling us. The more of this you can fill in, the faster it gets fixed.
+        Issues here are public: check what you paste shows nothing private.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Often
+        - Once or twice
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings › System shows it, and so does the tray menu.
+      placeholder: "3.3.3"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: >
+        Settings › System › Help › Copy diagnostics, then paste here. It holds your
+        version, screens, settings and the recent log. If Settings will not open,
+        attach the newest files from %APPDATA%\Critter Overlay\logs instead.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: A screenshot helps (check it shows nothing private first).
