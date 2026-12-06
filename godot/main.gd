@@ -1753,6 +1753,25 @@ func spawn_now() -> bool:
 	return true
 
 
+func remove_homemade(id: String) -> void:
+	# My critters' Delete. The ones out on the desk go first: left out, they
+	# walked on with no files behind them, and came back as a blank stand-in
+	# at the next change of size or screen.
+	for h in hosts.duplicate():
+		if h.species != id:
+			continue
+		if h.state == "live" and not h.leaving:
+			h.leave(true)
+		elif not h.leaving:   # held or thrown: no fade to wait for
+			hosts.erase(h)
+			if h.has_vsync:
+				_hand_on_vsync()
+			h.release_window()
+			h.queue_free()
+	Customs.remove(id)
+	_update_tray()
+
+
 func spawn_homemade(id: String) -> bool:
 	# My critters' Spawn one now: free, since a homemade critter sits outside
 	# rarity and the economy and never rolls (decision 2026-11-26).
