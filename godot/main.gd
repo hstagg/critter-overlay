@@ -2252,10 +2252,12 @@ func _on_setting(key: String) -> void:
 			next_group = minf(next_group, wall_s + _timer_every()) if key != "focus.mode" else wall_s + _timer_every()
 		if key == "focus.solo_every_min":
 			next_solo = minf(next_solo, (wall_s if settings.value("focus.mode") == "timer" else focus_s) + _solo_every())
-		if key == "sound.device":
-			_apply_audio_device()
 		if key == "focus.pause_fullscreen":
 			_check_busy()
+	if under.call("sound.device"):
+		# Its own block: inside the focus one above it never ran, and Sound >
+		# Play through did nothing until the next start (on_setting_test.gd).
+		_apply_audio_device()
 	if under.call("critters.size") and not zoom_flag:
 		var z: float = settings.zoom() * ui_scale
 		if not is_equal_approx(z, Critter.zoom):
