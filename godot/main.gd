@@ -60,6 +60,9 @@ extends Node2D
 ##   --report-url=URL   send reports to URL, not the relay (testing)
 ##   --report-test=send when the crash report opens, press Send by itself;
 ##                      =manual opens Report a problem and sends it (testing)
+##   --boot-fail        end start-up early, as a fault in it would (testing
+##                      the start-up check, _boot_check: the app should say
+##                      BOOT FAILED and close; no message box in this test)
 ##   --crash-test       crash on purpose six seconds in (testing the crash
 ##                      report: the next start should offer to send one).
 ##                      --crash-test=stack overflows the stack instead
@@ -118,6 +121,8 @@ const Updater := preload("res://updater.gd")
 
 const VERSION := "3.3.3"
 const HARD_MAX := 25            # never more critters than this, whatever the settings
+# What the player is told when start-up did not finish (_boot_check).
+const BOOT_FAILED := "Critter Overlay could not start, so it has closed.\n\nPlease start it again. If this keeps happening, install the newest version over this one: your berries and Collection are kept."
 const FRIEND_STAY := 40.0       # s a Studio friend stays (spawn_homemade_with_friend)
 const STAY_MIN := 30.0 * 60.0   # a visit lasts 30 to 50 minutes of focus
 const STAY_MAX := 50.0 * 60.0
@@ -199,6 +204,8 @@ var updater: Node
 var update_url := ""            # --update-url
 var when_ready := ""            # --when-ready
 var crash_test := ""            # --crash-test
+var booted := false             # _ready got as far as a working app (_boot_check)
+var boot_fail := false          # --boot-fail
 var report_url := ""            # --report-url: a stand-in for the relay (testing)
 var report_test := ""           # --report-test
 var report_win: Window          # the crash report or Report a problem, while it is open
@@ -237,6 +244,7 @@ var variant_flag := ""        # --variant
 
 
 func _ready() -> void:
+	_boot_check.call_deferred()   # once _ready has ended, however it ended
 	win_pool.close_request = close_requested_by_windows
 	win_pool.drop = drop_files
 	add_child(win_pool)
@@ -352,10 +360,15 @@ func _ready() -> void:
 			report_test = v
 		elif arg == "--crash-test" or arg.begins_with("--crash-test="):
 			crash_test = v if "=" in arg else "now"
+		elif arg == "--boot-fail":
+			boot_fail = true
 		elif arg == "--selftest":
 			selftest = true
 
+	if boot_fail:
+		return   # as a fault here would end _ready: nothing built yet
 	if selftest:
+		booted = true   # its own way out
 		presence.free()
 		set_process(false)
 		get_tree().quit(0 if Region.selftest() == 0 else 1)
@@ -409,6 +422,7 @@ func _ready() -> void:
 		if not test_run and not native.single_instance("CritterOverlay.v3"):
 			print("Critter Overlay is already running")
 			SecondLaunch.ask()   # the running copy opens Settings (second_launch.gd)
+			booted = true   # its own way out
 			set_process(false)
 			_quit(0)   # not get_tree().quit(): the Intel GL teardown crash
 			return
@@ -565,6 +579,7 @@ func _ready() -> void:
 	_apply_all()
 	settings.changed.connect(_on_setting)
 	sync_props()
+	booted = true   # the app is built: the tray, the windows, the save
 
 	if demo in ["climb", "climb_down"]:
 		# Up the right-hand wall, or down the left, for looking at the climb.
@@ -2584,6 +2599,25 @@ func diagnostics() -> String:
 ".join(log.slice(maxi(0, log.size() - 150))))
 	return "
 ".join(out)
+
+
+func _boot_check() -> void:
+	# Called once _ready has ended. A fault in a player build ends the
+	# function it is in without a word and the app carries on: a fault in
+	# _ready left a running app with no tray icon, holding the "only copy"
+	# lock, so starting it again did nothing either, for ever. If _ready did
+	# not get as far as a working app, say so and end. Nothing is saved: what
+	# is in memory is half built.
+	if booted:
+		return
+	print("BOOT FAILED: start-up ended early; closing")
+	if not boot_fail:
+		OS.alert(BOOT_FAILED, "Critter Overlay")
+	if tray != null and is_instance_valid(tray) and tray.indicator != null:
+		tray.indicator.visible = false
+	if OS.get_name() == "Windows":
+		OS.kill(OS.get_process_id())   # as _quit: not the Intel GL teardown
+	get_tree().quit(1)
 
 
 func _crash_on_purpose() -> void:
