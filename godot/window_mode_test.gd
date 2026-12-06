@@ -9,7 +9,11 @@ extends SceneTree
 ##
 ## Windows' own part cannot be seen headless, so this checks the rule:
 ##   - UI.set_mode hides, sets the mode, and shows, in that order;
-##   - Settings' and the Studio's buttons go through it;
+##   - Settings' and the Studio's Minimise go through it;
+##   - the Studio's Maximise changes no mode at all: it fills the work area
+##     of the screen the window is on, as an ordinary window (shown again in
+##     Windows' maximised mode it came up on the main screen, whichever
+##     screen it had been dragged to);
 ##   - no script sets a window's mode except on the line after hide().
 ## The settings tour (main.gd _tour) checks the real windows on a desktop.
 ## Run: godot --headless --path godot --script res://window_mode_test.gd
@@ -33,6 +37,13 @@ func check(ok: bool, what: String) -> void:
 class FakeMain extends Node:
 	var settings: Node = null
 	var native = null
+
+
+class OnSecondScreen extends "res://gui/studio/studio_window.gd":
+	# A Studio dragged to a second screen, right of a 1920 px main one.
+	const AREA := Rect2i(1920, 0, 1600, 860)
+	func _work_area() -> Rect2i:
+		return AREA
 
 
 func watch(w: Window) -> void:
@@ -102,7 +113,7 @@ func _settings() -> void:
 
 func _studio() -> void:
 	var main := FakeMain.new()
-	var w: Window = StudioWindow.new()
+	var w: Window = OnSecondScreen.new()
 	w.main = main
 	root.add_child(w)
 	w.position = Vector2i(40, 30)
@@ -113,18 +124,30 @@ func _studio() -> void:
 	check(seen == [[false, Window.MODE_WINDOWED], [true, Window.MODE_MINIMIZED]],
 		"the Studio's Minimise hides it, minimises it and shows it: %s" % [seen])
 	UI.set_mode(w, Window.MODE_WINDOWED)
-	w.position = Vector2i(40, 30)
+	w.position = Vector2i(2100, 30)
 	w.size = Vector2i(900, 600)
 	watch(w)
 	w.toggle_maximise()
-	check(seen == [[false, Window.MODE_WINDOWED], [true, Window.MODE_MAXIMIZED]],
-		"the Studio's Maximise hides it, maximises it and shows it: %s" % [seen])
+	check(seen.is_empty() and w.mode == Window.MODE_WINDOWED,
+		"the Studio's Maximise changes no mode and never hides the window: %s" % [seen])
+	check(w.maximised() and Rect2i(w.position, w.size) == OnSecondScreen.AREA,
+		"it fills the work area of the screen it is on: %s %s" % [w.position, w.size])
 	watch(w)
 	w.toggle_maximise()
-	check(seen == [[false, Window.MODE_MAXIMIZED], [true, Window.MODE_WINDOWED]],
-		"and again hides it, makes it a window and shows it: %s" % [seen])
-	check(w.position == Vector2i(40, 30) and w.size == Vector2i(900, 600),
+	check(seen.is_empty() and not w.maximised(), "and again changes no mode either: %s" % [seen])
+	check(w.position == Vector2i(2100, 30) and w.size == Vector2i(900, 600),
 		"back where it stood before Maximise: %s %s" % [w.position, w.size])
+	# Closed while it filled the screen, it opens as new.
+	var src := FileAccess.get_file_as_string("res://gui/studio/studio_window.gd").replace("\r\n", "\n")
+	var area := src.get_slice("\nfunc _work_area() -> Rect2i:", 1).get_slice("\nfunc ", 0)
+	check(area.contains("window_get_current_screen(get_window_id())") and not area.contains("get_primary_screen"),
+		"the work area is asked of the window's own screen, not the main one")
+	# Closed while it filled the screen, it opens as new (headless has no
+	# screen to place it on, so this is read from the source).
+	var place := src.get_slice("
+func _default_place() -> void:", 1).get_slice("
+func ", 0)
+	check(place.contains("_maxed = false"), "placed as new, it no longer counts as maximised")
 	w.free()
 	main.free()
 

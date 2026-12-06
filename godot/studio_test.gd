@@ -29,6 +29,11 @@ const STORED := "res://test_data/studio/test_critter.json"
 class FakeMain extends Node:
 	var settings: Node
 
+
+class BigScreen extends "res://gui/studio/studio_window.gd":
+	func _work_area() -> Rect2i:
+		return Rect2i(0, 0, 2560, 1400)
+
 var fails := 0
 var checks := 0
 
@@ -76,6 +81,7 @@ var fake: FakeMain
 func _frame() -> void:
 	frame += 1
 	if frame == 1:
+		_guide_and_room()
 		_gui()
 		_help()
 	elif frame == 3:
@@ -294,6 +300,35 @@ func _window() -> void:
 			"on %s at %d%%, the Studio opens within the screen at its minimum or more (min %s, opens %s)" % [usable, roundi(t[1] * 100), mn, sz])
 		check(absf(mn.x / f.scale - SW.MIN_W) < 2.0 and absf(mn.y / f.scale - SW.MIN_H) < 2.0, "and its minimum is the design's %d x %d, scaled" % [SW.MIN_W, SW.MIN_H])
 	check(SW.fit_for(Vector2(3840, 2100), 1.0).scale == 1.0, "a big screen draws it at the display scale")
+
+
+func _guide_and_room() -> void:
+	# The faint kitten is for an empty canvas: under a starter (a penguin,
+	# say) it was a cat showing through the drawing.
+	var w: Window = BigScreen.new()
+	root.add_child(w)
+	w.load_doc({})
+	check(w.guide_on, "a blank critter has the kitten to draw over")
+	var s: Dictionary = StartPage.starter("penguin")
+	check(not s.is_empty() and Tools.count(s.doc) > 0, "the penguin starter reads, with shapes")
+	w.load_doc(s.doc, "", s.gait)
+	check(not w.guide_on, "a starter opens without the kitten under it")
+	w.load_doc(Tools.blank("front"))
+	check(w.guide_on, "and a blank one after it has the kitten again")
+	# Maximise: the canvas fits its new room, so the drawing gets bigger.
+	w.build()
+	w.canvas.set_anchors_preset(Control.PRESET_TOP_LEFT)   # sized by the test, not by a window
+	w.canvas.size = Vector2(620, 460)
+	var small: float = w.canvas.zoom
+	check(w.canvas.fitted, "the canvas fits the room it is first given")
+	w.toggle_maximise()
+	check(not w.canvas.fitted, "Maximise asks the canvas to fit again")
+	w.canvas.size = Vector2(1900, 1150)
+	check(w.canvas.fitted and w.canvas.zoom > small * 1.5, "with more room the drawing is bigger: %.2f, was %.2f" % [w.canvas.zoom, small])
+	w.toggle_maximise()
+	w.canvas.size = Vector2(620, 460)
+	check(is_equal_approx(w.canvas.zoom, small), "and back at its old size it fits as before")
+	w.free()
 
 
 func _script() -> void:
