@@ -208,7 +208,7 @@ func _default_place() -> void:
 	min_size = fit.min
 	size = fit.size
 	position = usable.position + (usable.size - size) / 2
-	_maxed = false
+	_set_maxed(false)
 
 
 func _shown() -> void:
@@ -228,6 +228,15 @@ func minimise() -> void:
 
 func maximised() -> bool:
 	return _maxed or mode == Window.MODE_MAXIMIZED
+
+
+func _set_maxed(on: bool) -> void:
+	# With the resize grip, which is hidden while the window fills its
+	# screen. Opened again after Maximise then Minimise, the Studio is placed
+	# as new after it is built: the grip has to come back then too.
+	_maxed = on
+	if is_instance_valid(_grip_c):
+		_grip_c.visible = not maximised()
 
 
 func _work_area() -> Rect2i:
@@ -257,7 +266,7 @@ func toggle_maximise() -> void:
 		show()
 		_shown()
 	elif _maxed:
-		_maxed = false
+		_set_maxed(false)
 		position = _windowed.position
 		size = _windowed.size
 	else:
@@ -265,11 +274,9 @@ func toggle_maximise() -> void:
 		if area.size.x <= 0 or area.size.y <= 0:
 			return
 		_windowed = Rect2i(position, size)
-		_maxed = true
+		_set_maxed(true)
 		position = area.position
 		size = area.size
-	if is_instance_valid(_grip_c):
-		_grip_c.visible = not maximised()
 
 
 func load_doc(shapes_doc: Dictionary, id := "", starter_gait := "") -> void:

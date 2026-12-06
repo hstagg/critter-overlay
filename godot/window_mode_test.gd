@@ -147,7 +147,16 @@ func _studio() -> void:
 	var place := src.get_slice("
 func _default_place() -> void:", 1).get_slice("
 func ", 0)
-	check(place.contains("_maxed = false"), "placed as new, it no longer counts as maximised")
+	check(place.contains("_set_maxed(false)"), "placed as new, it no longer counts as maximised")
+	# The resize grip is hidden while it fills the screen, and is back after:
+	# also when the Studio was built while maximised and placed as new after
+	# (opened again from the tray after Maximise, then Minimise).
+	w.toggle_maximise()
+	w.load_doc({})
+	w.build()
+	check(w._grip_c != null and not w._grip_c.visible, "built while maximised, the resize grip is hidden")
+	w._set_maxed(false)
+	check(w._grip_c.visible, "and placed as new after that, it has its grip again")
 	w.free()
 	main.free()
 
