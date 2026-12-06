@@ -10,6 +10,8 @@ extends SceneTree
 ## Windows' own part cannot be seen headless, so this checks the rule:
 ##   - UI.set_mode hides, sets the mode, and shows, in that order;
 ##   - Settings' and the Studio's Minimise go through it;
+##   - Settings' Maximise changes no mode either (it fills the work area as
+##     an ordinary window, drawn bigger);
 ##   - the Studio's Maximise changes no mode at all: it fills the work area
 ##     of the screen the window is on, as an ordinary window (shown again in
 ##     Windows' maximised mode it came up on the main screen, whichever
@@ -37,6 +39,12 @@ func check(ok: bool, what: String) -> void:
 class FakeMain extends Node:
 	var settings: Node = null
 	var native = null
+
+
+class SettingsOnSecondScreen extends "res://gui/settings_window.gd":
+	const AREA := Rect2i(1920, 0, 1600, 860)
+	func _work_area() -> Rect2i:
+		return AREA
 
 
 class OnSecondScreen extends "res://gui/studio/studio_window.gd":
@@ -99,7 +107,7 @@ func _set_mode() -> void:
 
 func _settings() -> void:
 	var main := FakeMain.new()
-	var w: Window = SettingsWindow.new()
+	var w: Window = SettingsOnSecondScreen.new()
 	w.main = main
 	root.add_child(w)
 	w.show()
@@ -107,6 +115,19 @@ func _settings() -> void:
 	w.minimise()
 	check(seen == [[false, Window.MODE_WINDOWED], [true, Window.MODE_MINIMIZED]],
 		"Settings' Minimise hides it, minimises it and shows it: %s" % [seen])
+	UI.set_mode(w, Window.MODE_WINDOWED)
+	w.position = Vector2i(2000, 40)
+	w.size = Vector2i(SettingsWindow.W, SettingsWindow.H)
+	watch(w)
+	w.toggle_maximise()
+	check(seen.is_empty() and w.mode == Window.MODE_WINDOWED,
+		"Settings' Maximise changes no mode and never hides the window: %s" % [seen])
+	check(w.maximised() and Rect2i(w.position, w.size) == SettingsOnSecondScreen.AREA,
+		"it fills the work area of the screen it is on: %s %s" % [w.position, w.size])
+	watch(w)
+	w.toggle_maximise()
+	check(seen.is_empty() and not w.maximised() and w.position == Vector2i(2000, 40) and w.size == Vector2i(SettingsWindow.W, SettingsWindow.H),
+		"and again puts it back where it stood, with no mode change: %s %s %s" % [seen, w.position, w.size])
 	w.free()
 	main.free()
 

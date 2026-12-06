@@ -1533,6 +1533,16 @@ func _tour() -> void:
 	open_settings("home")
 	await get_tree().create_timer(1.2).timeout
 	await _tour_on_screen(settings_win, "settings after Minimise")
+	settings_win.toggle_maximise()
+	await get_tree().create_timer(1.5).timeout
+	settings_win.get_texture().get_image().save_png(tour_dir.path_join("settings-maximised.png"))
+	await _tour_on_screen(settings_win, "settings maximised")
+	if not settings_win.maximised() or settings_win.overflow() > 0:
+		tour_fails += 1
+		print("TOUR FAIL settings maximised: maximised %s, the page %d px too wide" % [settings_win.maximised(), settings_win.overflow()])
+	settings_win.toggle_maximise()
+	await get_tree().create_timer(1.2).timeout
+	await _tour_on_screen(settings_win, "settings back from maximised")
 	settings_win.hide()
 	open_studio()
 	await get_tree().create_timer(2.0).timeout
