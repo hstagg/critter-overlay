@@ -22,13 +22,13 @@ This repo is public. Before committing anything, ask: "Could this embarrass the 
 
 ---
 
-## State of play (as of 2026-10-13)
+## State of play (as of 2026-12-06)
 
 - **Branch of record:** `main`. v3 (Godot 4) was merged into it in PR #7; the `v3` branch is retired.
-- **Last release:** v2.0.0 (the Python app). v3.0 is not released yet.
+- **Releases:** v3 is public, on GitHub and itch.io (`gh release list` shows the newest). Installed copies update themselves from the newest GitHub release.
 - **The plan:** `docs/v3-launch-plan.md`. It holds the audit, the phases, the item table, the decisions, and the game design rules (G1). Work through it phase by phase; record new decisions there.
 - **v1/v2:** the Python app, its build scripts and archive were removed from the tree. They are kept at tag `v2-final`.
-- **Release pipeline:** `release.ps1`, a single command for the version bump, build, commit, push and GitHub release.
+- **Release pipeline:** `release.ps1`, a single command: tests, version bump, build, a check of the built installer on the test VM, then commit, push, the GitHub release and the itch.io upload.
 
 ---
 
@@ -58,6 +58,17 @@ Minimum code that solves the problem. No features, options or abstractions nobod
 ### Define the check, then loop
 
 Turn each task into something verifiable before starting: a failing test, a `--selftest` run, a measured frame time. Work until that check passes rather than until the code looks right.
+
+### A fault on the test VM is a player's fault
+
+The test VM has no graphics card, so Godot draws through ANGLE on Direct3D. That is the same fallback it uses on a player's PC whose OpenGL drivers are too old, so "it only happens on the VM" is not a reason to set a fault aside: the Settings window that died when minimised was seen there twice and shipped in every release up to 3.3.2. Treat it as real until it is shown not to happen on a real graphics card, and fix it or write down the proof.
+
+Two rules from that fault:
+
+- **Never change a window that is showing.** Setting `mode` (minimise, maximise, restore) or `always_on_top` on a showing window leaves a dead grey box that takes no clicks. Hide it, change it, show it again: `UI.set_mode` in `godot/gui/ui.gd` does it for modes, and `window_mode_test.gd` fails on any other mode change.
+- **A picture of a window is not the screen.** A saved viewport image shows what the app drew, not what Windows shows. The settings tour (`--settings-tour`) compares each window with the screen itself; a new window or a new way of showing one gets the same check there.
+
+Player builds are release builds: the tests and a run from source use Godot's debug build, which is not what ships. A change to start-up, quitting, updating or the windows is proven on the built installer (`tools\soak\vm\release_check.ps1`), not from source.
 
 ### Design skill: web pages and app UI design sessions
 
@@ -154,6 +165,8 @@ docs/                    Launch plan, soak report
 
 `.\run-tests.ps1` runs the headless tests (`godot/*_test.gd`) except `native_test.gd` (`-Native` adds it; it needs the DLL). The Tests workflow (`.github/workflows/tests.yml`) runs the same on every push to `main` and every PR into it. A new `*_test.gd` is picked up by both without any change.
 
+`tools\soak\vm\release_check.ps1` runs on the test VM against a built installer: the previous release with a player's data updates itself to it, it starts, refuses a second copy, quits and keeps its saves, the settings tour finds every window on the screen as drawn, and a fresh install starts. `release.ps1` runs it before anything is published. It covers items 1, 5 and 6 below.
+
 Heavy runs (soaks, stress) go on the test VM, not the developer's PC. Manual checklist for any non-trivial change:
 
 1. Does the installed app start with no console window, and does the tray icon appear?
@@ -180,7 +193,9 @@ The full pipeline is automated by `release.ps1`. For any release:
 # Add -SkipNative to reuse the native DLL already in godot\bin
 ```
 
-The script: validates inputs → checks the tag is new and git is clean on main → bumps `VERSION` in `godot/main.gd` and the exe version in `godot/export_presets.cfg` → runs `build-v3.ps1` (the player build) → refuses if the exe carries the Admin page → commits and pushes → creates the GitHub release with the installer attached.
+The script: validates inputs → checks the tag is new, the test VM answers and butler can log in → checks git is clean on main → runs the headless tests → bumps `VERSION` in `godot/main.gd` and the exe version in `godot/export_presets.cfg` → runs `build-v3.ps1` (the player build) → refuses if the exe carries the Admin page → copies the installer to the test VM and runs `tools\soak\vm\release_check.ps1` there (about ten minutes) → commits and pushes → creates the GitHub release with the installer attached → uploads the same installer to itch.io with butler.
+
+Nothing is published unless the tests and the VM check pass; a failure undoes the version bump. It needs SSH to the test VM (`-Vm`, default `critter-vm`) and butler with `BUTLER_API_KEY` set. `-SkipVmCheck` releases an installer nobody has started: only when the VM cannot be reached and the release cannot wait, and say so in the release notes. `-SkipItch` releases on GitHub only.
 
 A v3 release is also what v2.0 installs' update checker will offer, since both read the repo's latest GitHub release.
 

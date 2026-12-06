@@ -50,3 +50,24 @@ C:\critter-overlay\tools\soak\vm\vm-run.ps1 -Name soak -Command 'bash tools/soak
 
 Results land in `C:\critter-overlay\tools\soak\out`; copy them back with
 `scp`. Use `-NoWait` for long runs and check back later.
+
+## The release check
+
+`release_check.ps1` is what `release.ps1` runs here before it publishes an
+installer: the previous release, with a player's settings and save, updates
+itself to the new one from a local release feed; the new version starts,
+refuses a second copy, quits when asked and keeps its saves; the settings
+tour finds every window on the screen as drawn; and a fresh install starts.
+Each row is PASS or FAIL in `C:\soak\release-check\results.txt`.
+
+To run it by hand against an installer copied to `C:\soak\release-check`:
+
+```powershell
+C:\critter-overlay\tools\soak\vm\vm-run.ps1 -Name release-check -TimeoutMin 30 -Command 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\soak\release-check\release_check.ps1 -Version 3.3.3 -From 3.3.2'
+```
+
+It uninstalls the app and wipes its data on the machine it runs on, so it
+refuses any account but the VM's `tester`.
+
+`tour.ps1` runs the settings tour alone, from source or on an exported
+build.

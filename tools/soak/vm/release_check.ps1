@@ -1,0 +1,286 @@
+# On the test VM, on its desktop (through vm-run.ps1): what a built installer
+# must do before release.ps1 publishes it. release.ps1 copies this file and
+# the installer to <Kit> and runs:
+#
+#   vm-run.ps1 -Name release-check -TimeoutMin 30 -Command "powershell -NoProfile -ExecutionPolicy Bypass -File C:\soak\release-check\release_check.ps1 -Version 3.3.3 -From 3.3.2"
+#
+# Each row is logged PASS or FAIL in <Kit>\results.txt; the last line is
+# RELEASE CHECK PASS, or RELEASE CHECK FAIL with the rows that failed.
+#   update  the release players have now (-From, fetched from GitHub),
+#           installed with a player's settings and save, is offered the new
+#           installer by a local release feed and updates itself
+#           (--when-ready=install): the new version is installed and running
+#           again, and the settings and the save are as they were
+#   start   the running app's own log file has its START line (this version,
+#           the native layer loaded, not the admin build) and no script error
+#   second  a second launch exits while the first runs
+#   quit    asked to close (a close request to its main window, as an
+#           installer or Windows sends one), it goes, and its settings and
+#           save still read
+#   tour    the settings tour on the installed app (main.gd _tour): every
+#           page and the Studio on the screen as drawn, Minimise and Maximise
+#           pressed; and the log file ends with the tour's last line (it is
+#           written as it is printed, log_test.gd)
+#   fresh   uninstalled, the data wiped, installed new: it starts, on a new
+#           save, with no script error
+#
+# The rows wipe Critter Overlay's data on this machine, so the script runs
+# only as the VM's tester account.
+param(
+    [Parameter(Mandatory)][string]$Version,
+    [Parameter(Mandatory)][string]$From,
+    [string]$Kit = "C:\soak\release-check"
+)
+$ErrorActionPreference = "Continue"
+if ($env:USERNAME -ne "tester") {
+    "release_check.ps1 wipes Critter Overlay's data: it runs only as the test VM's tester account."
+    exit 2
+}
+$results = Join-Path $Kit "results.txt"
+$data = Join-Path $env:APPDATA "Critter Overlay"
+$log = Join-Path $data "logs\godot.log"
+$new = Join-Path $Kit "CritterOverlaySetup-$Version.exe"
+$old = Join-Path $Kit "CritterOverlaySetup-$From.exe"
+$script:failed = @()
+Set-Content $results "release check of $Version, updating from $From, $(Get-Date -Format s)"
+
+function Say([string]$row, [bool]$ok, [string]$detail) {
+    if (-not $ok) { $script:failed += $row }
+    "{0} {1} {2,-6} {3}" -f (Get-Date -Format HH:mm:ss), $(if ($ok) { "PASS" } else { "FAIL" }), $row, $detail | Add-Content $results
+}
+
+function Entries {
+    # Apps & features entries for Critter Overlay. (Callers wrap it in @():
+    # PowerShell 5.1 gives one object no .Count.)
+    @(Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
+        "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
+        "HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue |
+        Where-Object { $_.DisplayName -like "Critter Overlay*" })
+}
+
+function AppExe {
+    $e = Entries | Select-Object -First 1
+    if ($e) { Join-Path $e.InstallLocation.TrimEnd("\") "CritterOverlay.exe" } else { "" }
+}
+
+function Installed {
+    # The installed exe's version, "" while there is none (or it is being replaced).
+    $x = AppExe
+    try { if ($x -ne "" -and (Test-Path $x)) { return (Get-Item $x).VersionInfo.ProductVersion } } catch {}
+    ""
+}
+
+function Running { @(Get-Process CritterOverlay -ErrorAction SilentlyContinue) }
+
+function Wait-Until([scriptblock]$test, [int]$seconds) {
+    $end = (Get-Date).AddSeconds($seconds)
+    while ((Get-Date) -lt $end) {
+        if (& $test) { return $true }
+        Start-Sleep -Milliseconds 500
+    }
+    [bool](& $test)
+}
+
+function Stop-App {
+    Running | Stop-Process -Force -ErrorAction SilentlyContinue
+    $null = Wait-Until { (Running).Count -eq 0 } 20
+}
+
+function Wipe {
+    # Nothing installed, no data: a machine that never had the app.
+    Stop-App
+    foreach ($e in Entries) {
+        Start-Process $e.UninstallString.Trim('"') -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
+    }
+    # The uninstaller hands over to a copy of itself, so -Wait returns early.
+    $null = Wait-Until { @(Entries).Count -eq 0 } 60
+    Start-Sleep -Seconds 2
+    Remove-Item -Recurse -Force $data, (Join-Path $env:APPDATA "CritterOverlay") -ErrorAction SilentlyContinue
+}
+
+function Install([string]$setup) {
+    $name = [IO.Path]::GetFileNameWithoutExtension($setup)
+    $p = Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=`"$Kit\$name.log`"" -PassThru -Wait
+    $p.ExitCode
+}
+
+function Read-Json([string]$path) {
+    try { Get-Content $path -Raw -ErrorAction Stop | ConvertFrom-Json } catch { $null }
+}
+
+function Log-Line([string]$text) {
+    # The first line of the app's log file that holds $text, or "".
+    if (-not (Test-Path $log)) { return "" }
+    $m = Select-String -Path $log -SimpleMatch $text | Select-Object -First 1
+    if ($m) { $m.Line } else { "" }
+}
+
+function Data-Kept {
+    # The settings and save Seed wrote, as the app now has them: "" or what is wrong.
+    $s = Read-Json "$data\settings.json"
+    $e = Read-Json "$data\economy.json"
+    if ($null -eq $s -or $null -eq $e) { return "settings.json or economy.json does not read" }
+    if ($s.critters.size -ne 140 -or $s.system.onboarded -ne $true) { return "the settings changed" }
+    if ($e.berries -lt 4321 -or $e.lifetime_berries -lt 5000) { return "berries were lost ($($e.berries))" }
+    if ($e.collection."kitten:common".count -lt 3 -or $null -eq $e.collection."panda:rare") { return "the Collection changed" }
+    ""
+}
+
+Add-Type @"
+using System; using System.Text; using System.Runtime.InteropServices;
+public class CritterWin {
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+  public static bool Close(uint pid, string title) {
+    // WM_CLOSE to the process's window with this title.
+    bool sent = false;
+    EnumWindows((h, l) => {
+      uint p; GetWindowThreadProcessId(h, out p);
+      var t = new StringBuilder(200); GetWindowTextW(h, t, 200);
+      if (p == pid && t.ToString() == title) { sent = PostMessageW(h, 0x0010, IntPtr.Zero, IntPtr.Zero); return false; }
+      return true;
+    }, IntPtr.Zero);
+    return sent;
+  }
+}
+"@
+
+function Ask-ToClose {
+    # A close request to the app's main window, as an installer or Windows
+    # sends one. (taskkill without /F reports success and reaches nothing:
+    # none of the app's windows is one it counts.)
+    $p = Running | Select-Object -First 1
+    if (-not $p) { return $false }
+    [CritterWin]::Close([uint32]$p.Id, "Critter Overlay")
+}
+
+function Serve($listener, [string]$json, [string]$setup) {
+    # One request to the local release feed: the release as GitHub describes
+    # it, or the installer.
+    $c = $listener.AcceptTcpClient()
+    try {
+        $c.ReceiveTimeout = 5000
+        $s = $c.GetStream()
+        $r = New-Object System.IO.StreamReader($s)
+        $line = $r.ReadLine()
+        while ($true) { $h = $r.ReadLine(); if ([string]::IsNullOrEmpty($h)) { break } }
+        if ($line -match "setup\.exe") { $body = [IO.File]::ReadAllBytes($setup); $type = "application/octet-stream" }
+        else { $body = [Text.Encoding]::UTF8.GetBytes($json); $type = "application/json" }
+        $head = [Text.Encoding]::ASCII.GetBytes("HTTP/1.1 200 OK`r`nContent-Type: $type`r`nContent-Length: $($body.Length)`r`nConnection: close`r`n`r`n")
+        $s.Write($head, 0, $head.Length); $s.Write($body, 0, $body.Length); $s.Flush()
+    } catch {} finally { $c.Close() }
+}
+
+try {
+    # --- update -------------------------------------------------------------
+    Wipe
+    if (-not (Test-Path $old)) {
+        curl.exe -sfL -o $old "https://github.com/hstagg/critter-overlay/releases/download/v$From/CritterOverlaySetup-$From.exe"
+    }
+    if (-not (Test-Path $new) -or -not (Test-Path $old)) { throw "an installer is missing from $Kit (new: $(Test-Path $new), old: $(Test-Path $old))" }
+    $code = Install $old
+    Stop-App
+    $had = Installed
+    # A player's data: settings that differ from the defaults, berries, a Collection.
+    New-Item -ItemType Directory -Force $data | Out-Null
+    '{"system": {"onboarded": true}, "sound": {"pops": false, "volume": 0}, "critters": {"size": 140}}' | Out-File "$data\settings.json" -Encoding ascii
+    '{"version": 2, "berries": 4321, "lifetime_berries": 5000, "paid_first_session": true, "collection": {"kitten:common": {"count": 3, "first": 1790000000}, "panda:rare": {"count": 1, "first": 1790000000}}, "sightings": [{"species": "panda", "t": 1790000000, "tier": "rare", "variant": ""}]}' | Out-File "$data\economy.json" -Encoding ascii
+    $size = (Get-Item $new).Length
+    $sha = (Get-FileHash $new -Algorithm SHA256).Hash.ToLower()
+    $json = '{"tag_name": "v' + $Version + '", "html_url": "https://github.com/hstagg/critter-overlay/releases/latest", "draft": false, "prerelease": false, "assets": [{"name": "CritterOverlaySetup-' + $Version + '.exe", "browser_download_url": "http://127.0.0.1:8899/setup.exe", "size": ' + $size + ', "digest": "sha256:' + $sha + '"}]}'
+    $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 8899)
+    $listener.Start()
+    $updated = $false
+    $requests = 0
+    if ($had -eq "$From.0") {
+        Start-Process (AppExe) -ArgumentList "--", "--update-url=http://127.0.0.1:8899/latest", "--when-ready=install"
+        $end = (Get-Date).AddMinutes(8)
+        $tick = 0
+        while ((Get-Date) -lt $end -and -not $updated) {
+            if ($listener.Pending()) { Serve $listener $json $new; $requests++; continue }
+            Start-Sleep -Milliseconds 200
+            $tick++
+            if ($tick % 10 -eq 0) {
+                $updated = @(Get-Process "CritterOverlaySetup*" -ErrorAction SilentlyContinue).Count -eq 0 -and (Installed) -eq "$Version.0" -and (Running).Count -gt 0
+            }
+        }
+    }
+    $listener.Stop()
+    if ($updated) {
+        Start-Sleep -Seconds 15   # the new version starts, reads the save, writes update.json
+        $u = Read-Json "$data\updates\update.json"
+        $kept = Data-Kept
+        $pending = $null -eq $u -or $null -ne $u.pending
+        Say "update" ($kept -eq "" -and -not $pending) "$From to $(Installed) by the app's own updater; data: $(if ($kept -eq '') { 'kept' } else { $kept })$(if ($pending) { '; update.json still says an update is under way' })"
+    } else {
+        $tail = (Get-Content "$data\updates\install-$Version.log" -Tail 3 -ErrorAction SilentlyContinue) -join " / "
+        Say "update" $false "installing $From gave exit $code and version '$had'; after 8 minutes: installed '$(Installed)', running $((Running).Count), $requests requests to the feed. $tail"
+        # The rows below still check the new build.
+        Stop-App
+        $null = Install $new
+        Start-Process (AppExe)
+    }
+
+    # --- start --------------------------------------------------------------
+    $null = Wait-Until { (Log-Line "START Critter Overlay") -ne "" } 40
+    Start-Sleep -Seconds 10
+    $start = Log-Line "START Critter Overlay"
+    $err = Log-Line "SCRIPT ERROR"
+    $ok = $start.StartsWith("START Critter Overlay $Version |") -and $start.Contains("native layer loaded") -and $err -eq "" -and (Running).Count -eq 1
+    Say "start" $ok $(if ($ok) { $start } else { "running: $((Running).Count); log: '$start' $err" })
+
+    # --- second -------------------------------------------------------------
+    $p = Start-Process (AppExe) -PassThru
+    $null = $p.Handle
+    $gone = $p.WaitForExit(20000)
+    if (-not $gone) { $p.Kill() }
+    Start-Sleep -Seconds 1
+    Say "second" ($gone -and (Running).Count -eq 1) "the second launch $(if ($gone) { 'exited' } else { 'stayed' }); running: $((Running).Count)"
+
+    # --- quit ---------------------------------------------------------------
+    $asked = Ask-ToClose
+    $gone = Wait-Until { (Running).Count -eq 0 } 20
+    $kept = Data-Kept
+    Say "quit" ($asked -and $gone -and $kept -eq "") "asked to close: $(if (-not $asked) { 'its main window was not found' } elseif ($gone) { 'gone' } else { 'still running' }); data: $(if ($kept -eq '') { 'kept' } else { $kept })"
+    Stop-App
+
+    # --- tour ---------------------------------------------------------------
+    $tour = Join-Path $Kit "tour"
+    Remove-Item -Recurse -Force $tour, "$Kit\tour-economy.json*", "$Kit\tour.log", "$Kit\tour.err" -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force $tour | Out-Null
+    '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\tour-settings.json" -Encoding ascii
+    $p = Start-Process (AppExe) -ArgumentList "--", "--settings-tour=$tour", "--settings=$Kit\tour-settings.json", "--save=$Kit\tour-economy.json" `
+        -RedirectStandardOutput "$Kit\tour.log" -RedirectStandardError "$Kit\tour.err" -PassThru
+    $null = $p.Handle
+    $done = $p.WaitForExit(6 * 60000)
+    if (-not $done) { $p.Kill() }
+    $out = @(Get-Content "$Kit\tour.log", "$Kit\tour.err" -ErrorAction SilentlyContinue)
+    $bad = @($out | Where-Object { $_ -match "SCRIPT ERROR|TOUR FAIL|Can't save" })
+    $seen = @($out | Where-Object { $_ -match "^TOUR ok" }).Count
+    $finished = @($out | Where-Object { $_ -match "^TOUR done" }).Count -gt 0
+    $inFile = (Log-Line "TOUR done") -ne ""
+    $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $inFile
+    Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
+    Stop-App
+
+    # --- fresh --------------------------------------------------------------
+    Wipe
+    $code = Install $new
+    $have = Installed
+    if ($have -ne "") { Start-Process (AppExe) }
+    $null = Wait-Until { (Log-Line "START Critter Overlay") -ne "" } 40
+    Start-Sleep -Seconds 10
+    $start = Log-Line "START Critter Overlay"
+    $err = Log-Line "SCRIPT ERROR"
+    $ok = $code -eq 0 -and $have -eq "$Version.0" -and $start.StartsWith("START Critter Overlay $Version |") -and $start.Contains("native layer loaded") -and $start.EndsWith("save new") -and $err -eq "" -and (Running).Count -eq 1
+    Say "fresh" $ok "install exit $code, version '$have', running: $((Running).Count)$(if (-not $ok) { "; log: '$start' $err" })"
+    Stop-App
+} catch {
+    Say "script" $false "$_"
+    Stop-App
+}
+
+$(if ($script:failed.Count -eq 0) { "RELEASE CHECK PASS" } else { "RELEASE CHECK FAIL: " + ($script:failed -join ", ") }) | Add-Content $results
