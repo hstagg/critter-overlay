@@ -2563,8 +2563,9 @@ func _crash_on_purpose_deeper(n: int) -> int:
 
 
 func _notification(what: int) -> void:
-	# Windows asking the app to close (shutdown, taskkill without /f): save
-	# and go, as Quit does.
+	# The main window asked to close (an installer, or another program
+	# posting a close request): save and go, as Quit does. taskkill without
+	# /f does not get here: it reaches none of the app's windows.
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_quit(0)
 
@@ -2572,7 +2573,7 @@ func _notification(what: int) -> void:
 func close_requested_by_windows() -> void:
 	# A critter's or a prop's window was asked to close. No one can do that by
 	# hand (no frame, never focused), so it is Windows or another program
-	# (taskkill) asking the app to go: save and quit.
+	# asking the app to go: save and quit.
 	_quit(0)
 
 
@@ -2590,6 +2591,11 @@ func _quit(code: int) -> void:
 		presence.stop()
 	if marked:
 		Report.unmark(Report.MARK)   # ended as it should: no crash report at the next start
+	if tray != null and is_instance_valid(tray) and tray.indicator != null:
+		# The tray icon goes now. Ended as below, the process never took it
+		# down: Windows kept a dead icon until the pointer passed over it,
+		# and after an update it sat beside the new copy's.
+		tray.indicator.visible = false
 	if OS.get_name() == "Windows":
 		OS.kill(OS.get_process_id())
 	get_tree().quit(code)
