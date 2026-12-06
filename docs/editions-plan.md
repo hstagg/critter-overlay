@@ -241,7 +241,7 @@ Steam's fixed waits:
 
 | When | What | Who |
 |---|---|---|
-| **This week (to 13 Dec)** | Create the Steamworks account, pay the $100 fee, and finish the identity, tax and bank checks. This starts the 30-day clock. Check the Desktop Companion Fest opt-in deadline. Make the closer pass on section 3 and decide section 7 | Developer: account and money. Claude: the closer pass |
+| **This week (to 13 Dec)** | Create the Steamworks account, pay the $100 fee, and finish the identity, tax and bank checks. This starts the 30-day clock. Check the Desktop Companion Fest opt-in deadline. Decide the rest of section 7 (the closer pass on section 3 is done and agreed) | Developer |
 | 13 to 23 Dec | Build the split as 3.4.0: the edition flag, the locked-but-visible UI, Founders (section 5), the "full" code kind, and the Steam export preset. Marketing makes the capsule art, screenshots and the trailer | Claude, with the developer's go on each discuss-first part |
 | by about 20 Dec | Submit the store page for review, with the trailer, as Coming Soon. Opt in to Desktop Companion Fest | Developer submits; Claude drafts the page |
 | late Dec to early Jan | The Coming Soon page goes live, and every clip says "wishlist on Steam". 3.4.0 ships to everyone (Founders keep full). **The full edition goes on sale on itch** ($4.99 code). The Steam demo (the free edition) is submitted | |
@@ -249,6 +249,20 @@ Steam's fixed waits:
 | Feb 2027 | Count wishlists. Add the Supporter Pack as Steam DLC (needs Steamworks, decision 4). Make one or two new species for full | |
 | **early Mar 2027** | **The Steam launch**, before the Spring Sale (18 to 25 Mar, [PC Gamer](https://www.pcgamer.com/games/steam-reveals-all-the-sale-dates-and-themed-events-for-the-first-half-of-2027/)). **Gate:** about 7,000 wishlists. Short of that, stay Coming Soon, register for **Next Fest, 14 to 21 Jun 2027** (by 25 Apr, [Steamworks](https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest/june_2027)), and launch after it | Decided by the developer on the wishlist count |
 | after launch | One seasonal pack a season, the first in spring. Translations, if Steam's traffic shows Asian interest. The Workshop, if makers ask for it | |
+
+**The developer's dated steps** (in the developer's calendar since
+2026-12-06; Claude does the building and drafting between them):
+
+| Date | Step |
+|---|---|
+| 7 Dec (by 13 Dec at the latest) | Open the Steamworks account, pay the $100 fee, finish the identity, tax and bank checks. Check the fest opt-in deadline |
+| 10 Dec | Decide the open questions in section 7, so the build can start on 13 Dec |
+| 20 Dec | Submit the store page (Claude drafts it) as Coming Soon. Opt in to the fest |
+| 4 Jan | Check the page is live. Approve the 3.4.0 release. Put full on sale on itch. Submit the Steam demo |
+| 14 to 18 Jan | The fest |
+| 1 Feb | Count wishlists. Set up the Supporter Pack as Steam DLC |
+| 1 Mar | The launch decision: about 7,000 wishlists, or wait for June |
+| 20 Apr | Only if not launched: register for June Next Fest (closes 25 Apr) |
 
 **If the fest is missed:** the store page review may not clear in time, or
 the opt-in may close before the page is live. The rest still holds. The page
