@@ -114,6 +114,8 @@ var _resize_from := Vector2i(-1, -1)
 var _resize_size := Vector2i.ZERO
 var _taskbar_done := false
 var _windowed := Rect2i()          # where it stood before Maximise
+var _maxed := false                # filling its screen's work area (toggle_maximise)
+var _grip_c: Control               # the resize grip, hidden while it does
 var overlay_kind := ""             # what the dialog is: keys, missing, save, leave
 var tip_i := -1                    # the first-time tip showing, or -1
 var _tip_box: Control
@@ -206,6 +208,7 @@ func _default_place() -> void:
 	min_size = fit.min
 	size = fit.size
 	position = usable.position + (usable.size - size) / 2
+	_maxed = false
 
 
 func _shown() -> void:
@@ -223,22 +226,50 @@ func minimise() -> void:
 	_shown()
 
 
+func maximised() -> bool:
+	return _maxed or mode == Window.MODE_MAXIMIZED
+
+
+func _work_area() -> Rect2i:
+	# Of the screen the window is on now, which need not be the main one.
+	return DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen(get_window_id()))
+
+
 func toggle_maximise() -> void:
-	# Fills the work area, or goes back to where it stood. Through
-	# UI.set_mode, never by setting the mode on the showing window.
+	# Fills the work area of the screen it is on, or goes back to where it
+	# stood. As an ordinary window of that size, not in Windows' maximised
+	# mode: a mode cannot be set on a showing window (ui.gd set_mode), and
+	# hidden and shown again in that mode the Studio came up on the main
+	# screen whichever screen it had been dragged to.
+	# The canvas fits its new room each way (canvas.gd fits on its next
+	# resize): more room to draw in is what Maximise is for.
+	if canvas != null:
+		canvas.fitted = false
 	if mode == Window.MODE_MAXIMIZED:
+		# Maximised by Windows itself (Win+Up): an ordinary window again.
+		var back := _windowed if _maxed else Rect2i()
 		hide()
 		mode = Window.MODE_WINDOWED
-		if _windowed.size.x > 0:
-			position = _windowed.position
-			size = _windowed.size
-		else:
-			_default_place()   # maximised by Windows (Win+Up): nowhere remembered
+		_default_place()
+		if back.size.x > 0:
+			position = back.position
+			size = back.size
 		show()
+		_shown()
+	elif _maxed:
+		_maxed = false
+		position = _windowed.position
+		size = _windowed.size
 	else:
+		var area := _work_area()
+		if area.size.x <= 0 or area.size.y <= 0:
+			return
 		_windowed = Rect2i(position, size)
-		UI.set_mode(self, Window.MODE_MAXIMIZED)
-	_shown()
+		_maxed = true
+		position = area.position
+		size = area.size
+	if is_instance_valid(_grip_c):
+		_grip_c.visible = not maximised()
 
 
 func load_doc(shapes_doc: Dictionary, id := "", starter_gait := "") -> void:
@@ -263,6 +294,10 @@ func load_doc(shapes_doc: Dictionary, id := "", starter_gait := "") -> void:
 	view_mode = "shapes"
 	pin_sel = ""
 	_colour_key = ""
+	# The faint kitten is something to draw over on an empty canvas. Under a
+	# starter or a saved critter it is another animal showing through the
+	# drawing; the Guide chip still switches it on.
+	guide_on = Tools.count(doc) == 0
 	var need := LayersPanel.needed(doc)
 	part = need[0] if not need.is_empty() else (doc.layers.keys()[0] if not doc.layers.is_empty() else "head")
 	pose = LayersPanel.pose_of(doc.plan, part) if LayersPanel.pose_of(doc.plan, part) != "" else "walk"
@@ -590,6 +625,8 @@ func _grip() -> Control:
 	_corner(g, true, 2, 2)
 	g.mouse_default_cursor_shape = Control.CURSOR_FDIAGSIZE
 	g.tooltip_text = "Drag to resize"
+	g.visible = not maximised()
+	_grip_c = g
 	g.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			_resize_from = DisplayServer.mouse_get_position() if e.pressed else Vector2i(-1, -1)
@@ -604,7 +641,7 @@ func _draggable(node: Control) -> void:
 	node.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			_drag_from = DisplayServer.mouse_get_position() - position if e.pressed else Vector2i(-1, -1)
-		elif e is InputEventMouseMotion and _drag_from.x >= 0 and mode == Window.MODE_WINDOWED:
+		elif e is InputEventMouseMotion and _drag_from.x >= 0 and mode == Window.MODE_WINDOWED and not _maxed:
 			position = DisplayServer.mouse_get_position() - _drag_from)
 
 
