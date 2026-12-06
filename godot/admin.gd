@@ -315,6 +315,8 @@ func run(action: String, chosen := "kitten") -> void:
 			colour_picker_test()
 		"second_launch":
 			second_launch_test()
+		"settings_max":
+			settings_max_test()
 		"kit_pair":
 			kit_pair(arg)
 		"dress_kit":
@@ -743,6 +745,25 @@ func report_send_test() -> void:
 	var b := Report.bundle("test", "A test report from the Admin page.", main.VERSION, main.start_line(), main.settings.data, Report.read_end(Report.LOGS.path_join("godot.log")))
 	Report.send(main, b, url, func(ok: bool, why: String):
 		main.toasts.show_note(Icons.berry(40), "Admin", "Test report sent" if ok else "Test report not sent", "It should be in the reports inbox, marked test." if ok else why))
+
+
+func settings_max_test() -> void:
+	# Settings maximised on Home, said in a note, and put back after 4 s.
+	main.open_settings("home")
+	var w: Window = main.settings_win
+	if w.maximised():
+		w.toggle_maximise()
+	var was := Rect2i(w.position, w.size)
+	w.toggle_maximise()
+	await main.get_tree().create_timer(4.0).timeout
+	var filled: bool = w.maximised() and Rect2i(w.position, w.size) == w._work_area()
+	var over: int = w.overflow()
+	var scale: float = w.content_scale_factor
+	w.toggle_maximise()
+	await main.get_tree().create_timer(0.5).timeout
+	var back := Rect2i(w.position, w.size) == was
+	main.toasts.show_note(Icons.berry(40), "Admin", "Settings maximised: %s" % ("as it should" if filled and over == 0 and back else "NOT right"),
+		"It filled its screen: %s, drawn at %d%%. The page fitted: %s. Back where it stood: %s." % [filled, roundi(scale * 100), over == 0, back])
 
 
 func second_launch_test() -> void:

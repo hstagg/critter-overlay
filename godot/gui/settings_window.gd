@@ -37,6 +37,9 @@ var _drag_from := Vector2i(-1, -1)
 var _refresh_in := 0.0
 var _taskbar_done := false
 var _shop_stale := false           # berries changed while the Shop is showing: build it again
+var _maxed := false                # filling its screen's work area, drawn bigger (toggle_maximise)
+var _windowed := Rect2i()          # where it stood before Maximise
+var _scale_was := 1.0              # and the scale it was drawn at
 
 
 func _init() -> void:
@@ -64,8 +67,9 @@ func open(main_ref: Node, which := "", species := "") -> void:
 	rebuild()
 	# Minimised (its own button, the taskbar, or closed from the taskbar
 	# while minimised): opened as new. Setting the mode on a window that is
-	# showing leaves a dead grey box (ui.gd set_mode).
-	if mode != Window.MODE_WINDOWED:
+	# showing leaves a dead grey box (ui.gd set_mode). Maximised and showing
+	# (toggle_maximise), it stays as it is.
+	if mode != Window.MODE_WINDOWED and not (_maxed and visible and mode == Window.MODE_MAXIMIZED):
 		hide()
 		mode = Window.MODE_WINDOWED
 	if not visible:
@@ -75,6 +79,7 @@ func open(main_ref: Node, which := "", species := "") -> void:
 		size = Vector2i(Vector2(W, H) * f)
 		var usable := DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
 		position = usable.position + (usable.size - size) / 2
+		_maxed = false
 		show()
 		_shown()
 	grab_focus()
@@ -95,6 +100,57 @@ func minimise() -> void:
 	# the tray (open()).
 	UI.set_mode(self, Window.MODE_MINIMIZED)
 	_shown()
+
+
+func maximised() -> bool:
+	return _maxed
+
+
+func _work_area() -> Rect2i:
+	# Of the screen the window is on now, which need not be the main one.
+	return DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen(get_window_id()))
+
+
+static func max_scale(area: Vector2) -> float:
+	# The scale Settings is drawn at to fill a work area: its 1100 x 760
+	# design grown until it is as wide or as tall as the area. Whatever is
+	# left over the other way goes to the page (wider) or the lists (taller).
+	return minf(area.x / W, area.y / H)
+
+
+func toggle_maximise() -> void:
+	# Fills the work area of the screen it is on with everything drawn
+	# bigger, or goes back to where it stood.
+	# Going up, the window is only moved and sized: no mode is set on a
+	# showing window (ui.gd set_mode). A borderless window that fills the
+	# work area then counts as maximised by itself (its mode reads
+	# MODE_MAXIMIZED, and it stays healthy), and a maximised window will not
+	# be moved or sized. So coming back it is hidden, made an ordinary
+	# window, placed and shown again. Sized back while showing, it stayed
+	# full size with the small picture in its corner (the settings tour on
+	# the VM, 2026-12-06).
+	if _maxed:
+		_maxed = false
+		var showing := visible
+		if mode != Window.MODE_WINDOWED:
+			hide()
+			mode = Window.MODE_WINDOWED
+		content_scale_factor = _scale_was
+		position = _windowed.position
+		size = _windowed.size
+		if showing and not visible:
+			show()
+			_shown()
+		return
+	var area := _work_area()
+	if area.size.x <= 0 or area.size.y <= 0:
+		return
+	_windowed = Rect2i(position, size)
+	_scale_was = content_scale_factor
+	_maxed = true
+	content_scale_factor = max_scale(Vector2(area.size))
+	position = area.position
+	size = area.size
 
 
 func go(which: String) -> void:
@@ -298,7 +354,7 @@ func overflow() -> int:
 	# How many px wider the page wants to be than its room: 0 when it fits.
 	# Too wide, its right side is cut off (it once pushed the title bar's
 	# buttons off the window instead). The settings tour asks every page.
-	return maxi(0, ceili(_body.get_combined_minimum_size().x) - (W - SIDE_W - 80))
+	return maxi(0, ceili(_body.get_combined_minimum_size().x) - (int(size.x / content_scale_factor) - SIDE_W - 80))
 
 
 func _titlebar() -> Control:
@@ -310,7 +366,7 @@ func _titlebar() -> Control:
 	grip.mouse_filter = Control.MOUSE_FILTER_STOP
 	_draggable(grip)
 	bar.add_child(grip)
-	for w in [["min", "Minimise", minimise], ["close", "Close to tray", hide]]:
+	for w in [["min", "Minimise", minimise], ["max", "Maximise", toggle_maximise], ["close", "Close to tray", hide]]:
 		var b := Button.new()
 		b.icon = Icons.line(w[0], 18, c.ink2)
 		b.tooltip_text = w[1]
@@ -334,7 +390,7 @@ func _draggable(node: Control) -> void:
 	node.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			_drag_from = DisplayServer.mouse_get_position() - position if e.pressed else Vector2i(-1, -1)
-		elif e is InputEventMouseMotion and _drag_from.x >= 0:
+		elif e is InputEventMouseMotion and _drag_from.x >= 0 and not _maxed:
 			position = DisplayServer.mouse_get_position() - _drag_from)
 
 

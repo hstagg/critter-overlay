@@ -16,6 +16,7 @@ extends SceneTree
 ##     dragged to). On Windows such a window then counts as maximised by
 ##     itself and will not be moved or sized, so the way back hides it, makes
 ##     it an ordinary window and shows it;
+##   - Settings' Maximise does the same, drawn bigger;
 ##   - no script sets a window's mode except on the line after hide().
 ## The settings tour (main.gd _tour) checks the real windows on a desktop.
 ## Run: godot --headless --path godot --script res://window_mode_test.gd
@@ -39,6 +40,12 @@ func check(ok: bool, what: String) -> void:
 class FakeMain extends Node:
 	var settings: Node = null
 	var native = null
+
+
+class SettingsOnSecondScreen extends "res://gui/settings_window.gd":
+	const AREA := Rect2i(1920, 0, 1600, 860)
+	func _work_area() -> Rect2i:
+		return AREA
 
 
 class OnSecondScreen extends "res://gui/studio/studio_window.gd":
@@ -101,7 +108,7 @@ func _set_mode() -> void:
 
 func _settings() -> void:
 	var main := FakeMain.new()
-	var w: Window = SettingsWindow.new()
+	var w: Window = SettingsOnSecondScreen.new()
 	w.main = main
 	root.add_child(w)
 	w.show()
@@ -109,6 +116,38 @@ func _settings() -> void:
 	w.minimise()
 	check(seen == [[false, Window.MODE_WINDOWED], [true, Window.MODE_MINIMIZED]],
 		"Settings' Minimise hides it, minimises it and shows it: %s" % [seen])
+	UI.set_mode(w, Window.MODE_WINDOWED)
+	w.position = Vector2i(2000, 40)
+	w.size = Vector2i(SettingsWindow.W, SettingsWindow.H)
+	watch(w)
+	w.toggle_maximise()
+	check(seen.is_empty() and w.mode == Window.MODE_WINDOWED,
+		"Settings' Maximise changes no mode and never hides the window: %s" % [seen])
+	check(w.maximised() and Rect2i(w.position, w.size) == SettingsOnSecondScreen.AREA,
+		"it fills the work area of the screen it is on: %s %s" % [w.position, w.size])
+	watch(w)
+	w.toggle_maximise()
+	check(seen.is_empty() and not w.maximised() and w.position == Vector2i(2000, 40) and w.size == Vector2i(SettingsWindow.W, SettingsWindow.H),
+		"and again puts it back where it stood, with no mode change: %s %s %s" % [seen, w.position, w.size])
+	# On Windows the window that fills the work area reads as maximised and
+	# will not be moved or sized: the way back is hide, mode, show
+	# (UI.set_mode stands in for Windows here).
+	w.toggle_maximise()
+	UI.set_mode(w, Window.MODE_MAXIMIZED)
+	watch(w)
+	w.toggle_maximise()
+	check(seen == [[false, Window.MODE_MAXIMIZED], [true, Window.MODE_WINDOWED]],
+		"counted as maximised by Windows, Settings is hidden, made a window and shown: %s" % [seen])
+	check(not w.maximised() and w.position == Vector2i(2000, 40) and w.size == Vector2i(SettingsWindow.W, SettingsWindow.H),
+		"and is back where it stood: %s %s" % [w.position, w.size])
+	var src := FileAccess.get_file_as_string("res://gui/settings_window.gd").replace("
+", "
+")
+	var open_fn := src.get_slice("
+func open(", 1).get_slice("
+func ", 0)
+	check(open_fn.contains("not (_maxed and visible and mode == Window.MODE_MAXIMIZED)"),
+		"opened again while it shows maximised (the tray, a second launch), it stays maximised")
 	w.free()
 	main.free()
 
