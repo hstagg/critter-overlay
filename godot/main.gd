@@ -407,6 +407,7 @@ func _ready() -> void:
 		native = ClassDB.instantiate("CritterNative")
 		var test_run := seconds > 0.0 or demo != ""
 		if not test_run and not native.single_instance("CritterOverlay.v3"):
+			SecondLaunch.put_log_back(Report.LOGS)   # the log is the running copy's
 			print("Critter Overlay is already running")
 			SecondLaunch.ask()   # the running copy opens Settings (second_launch.gd)
 			set_process(false)

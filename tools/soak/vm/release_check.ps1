@@ -14,7 +14,8 @@
 #   start   the running app's own log file has its START line (this version,
 #           the native layer loaded, not the admin build) and no script error
 #   second  a second launch exits while the first runs, and the first
-#           opens Settings (a wide window it did not have before)
+#           opens Settings (a wide window it did not have before); the log
+#           file is still the first copy's (second_launch.gd put_log_back)
 #   quit    asked to close (a close request to its main window, as an
 #           installer or Windows sends one), it goes, and its settings and
 #           save still read
@@ -293,7 +294,8 @@ try {
     $gone = $p.WaitForExit(20000)
     if (-not $gone) { $p.Kill() }
     $opened = $first -and (Wait-Until { [CritterWin]::Wide([uint32]$first.Id, 600) -gt $before } 10)
-    Say "second" ($gone -and $opened -and (Running).Count -eq 1) "the second launch $(if ($gone) { 'exited' } else { 'stayed' }); Settings $(if ($opened) { 'opened' } else { 'did not open' }) in the first; running: $((Running).Count)"
+    $mine = (Log-Line "START Critter Overlay") -ne "" -and (Log-Line "already running") -eq ""
+    Say "second" ($gone -and $opened -and $mine -and (Running).Count -eq 1) "the second launch $(if ($gone) { 'exited' } else { 'stayed' }); Settings $(if ($opened) { 'opened' } else { 'did not open' }) in the first; the log file is $(if ($mine) { 'still' } else { 'no longer' }) the first copy's; running: $((Running).Count)"
 
     # --- quit ---------------------------------------------------------------
     $asked = Ask-ToClose
