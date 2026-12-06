@@ -1025,6 +1025,11 @@ static func _on_screen(w: Window) -> bool:
 
 
 func _arrive() -> void:
+	if hosts.size() >= HARD_MAX:
+		# Whoever asks. Coming back from a long break did not check: in timer
+		# mode groups keep arriving while you are away, up to the limit, and
+		# the welcome-back arrivals then went over it.
+		return
 	arrivals += 1
 	# A newcomer: a roamer walks in from a side.
 	var from_left := randf() < 0.5
