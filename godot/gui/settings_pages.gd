@@ -641,7 +641,25 @@ func _species_detail(sp: String) -> Control:
 		var trail: String = tr
 		chips.add_child(K.chip(trail.capitalize(), row.trail == trail, func(): set_value("species.%s.trail" % sp, trail, true)))
 	right.add_child(_block("Trail", "", chips, "Only shows when rarity tiers are on."))
-	# Can appear as: from and to, within the species' own cap.
+	if S().tuning:
+		right.add_child(_tier_range(sp, row, name))   # the admin build only
+	grid.add_child(right)
+
+	var card := PanelContainer.new()
+	var cs := K.box(c.surface, 20, c.line, 2)
+	cs.content_margin_left = 20
+	cs.content_margin_right = 24
+	cs.content_margin_top = 20
+	cs.content_margin_bottom = 10
+	card.add_theme_stylebox_override("panel", cs)
+	card.add_child(grid)
+	return card
+
+
+func _tier_range(sp: String, row: Dictionary, name: String) -> Control:
+	# Can appear as: from and to, within the species' own cap. Built only
+	# when shown: a control that is never added to the page is never freed.
+	var c := K.c
 	var cap := Settings.TIERS.find(Species.row(sp).get("rarity_max", "legendary"))
 	var tiers := Settings.TIERS.slice(0, cap + 1)
 	var icons := []
@@ -668,19 +686,7 @@ func _species_detail(sp: String) -> Control:
 	var tip := "Limit the rarity tiers this critter can roll."
 	if cap < 4:
 		tip += " %ss stop at %s." % [name, tiers[-1].capitalize()]
-	if S().tuning:
-		right.add_child(_block("Can appear as", "", rng, tip, null, true))   # the admin build only
-	grid.add_child(right)
-
-	var card := PanelContainer.new()
-	var cs := K.box(c.surface, 20, c.line, 2)
-	cs.content_margin_left = 20
-	cs.content_margin_right = 24
-	cs.content_margin_top = 20
-	cs.content_margin_bottom = 10
-	card.add_theme_stylebox_override("panel", cs)
-	card.add_child(grid)
-	return card
+	return _block("Can appear as", "", rng, tip, null, true)
 
 
 func _block(title: String, _value: String, ctl: Control, tip := "", value_label: Control = null, last := false) -> Control:
@@ -833,28 +839,11 @@ func _world(body: VBoxContainer) -> void:
 		_desktop_row(),
 	])))
 
-	# Rarity, with the odds.
-	var odds := K.vbox(0)
-	var oh := K.hbox(6)
-	oh.add_child(UI.label("Odds", 15, c.ink, 800))
-	oh.add_child(K.info("These are relative weights, so they do not need to add up to 100."))
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	oh.add_child(sp)
-	oh.add_child(K.button("Reset odds", "bq", "reset", true, func():
-		set_value("world.odds", Settings.DEFAULTS.world.odds.duplicate(), true)))
-	odds.add_child(K.margins(oh, 0, 0, 0, 4))
-	var w_odds: Dictionary = S().value("world.odds")
-	var fr: Dictionary = S().odds()
-	for i in Settings.TIERS.size():
-		odds.add_child(_odds_row(Settings.TIERS[i], float(w_odds.get(Settings.TIERS[i], 0.0)), fr[Settings.TIERS[i]]))
-	var foot := UI.label("Relative weights, so they do not need to add up to 100. The scale stretches at the low end so tiny odds are easy to set.", 12, c.ink2, 400)
-	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	odds.add_child(K.margins(foot, 0, 4, 0, 0))
+	# Rarity, with the odds (the admin build only).
 	var notes_opts := ["off", "rare", "epic", "legendary"]
 	var rarity_rows := [_toggle_row("Rarity tiers", "Each critter rolls a tier when it arrives. Rarer ones glow softly and leave a trail.", "world.rarity")]
 	if S().tuning:
-		rarity_rows.append(K.margins(odds, 20, 14, 20, 16))   # the admin build only
+		rarity_rows.append(_odds())
 	body.add_child(K.section("Rarity", K.card(rarity_rows + [
 		K.row("Rare sighting notes", "A small note in the corner when someone special arrives.",
 			K.seg(["Off", "Rare and up", "Epic and up", "Legendary"], maxi(0, notes_opts.find(S().value("world.notes"))),
@@ -896,6 +885,30 @@ func _world(body: VBoxContainer) -> void:
 
 
 const ODDS_POWER := 2.5            # the odds sliders stretch the low end
+
+
+func _odds() -> Control:
+	# World > Odds, the admin build only. Built only when shown: a control
+	# that is never added to the page is never freed.
+	var c := K.c
+	var odds := K.vbox(0)
+	var oh := K.hbox(6)
+	oh.add_child(UI.label("Odds", 15, c.ink, 800))
+	oh.add_child(K.info("These are relative weights, so they do not need to add up to 100."))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	oh.add_child(sp)
+	oh.add_child(K.button("Reset odds", "bq", "reset", true, func():
+		set_value("world.odds", Settings.DEFAULTS.world.odds.duplicate(), true)))
+	odds.add_child(K.margins(oh, 0, 0, 0, 4))
+	var w_odds: Dictionary = S().value("world.odds")
+	var fr: Dictionary = S().odds()
+	for i in Settings.TIERS.size():
+		odds.add_child(_odds_row(Settings.TIERS[i], float(w_odds.get(Settings.TIERS[i], 0.0)), fr[Settings.TIERS[i]]))
+	var foot := UI.label("Relative weights, so they do not need to add up to 100. The scale stretches at the low end so tiny odds are easy to set.", 12, c.ink2, 400)
+	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	odds.add_child(K.margins(foot, 0, 4, 0, 0))
+	return K.margins(odds, 20, 14, 20, 16)
 
 
 func _odds_row(tier: String, weight: float, frac: float) -> Control:
