@@ -129,6 +129,18 @@ func _init() -> void:
 	Customs.load_all()
 	check(Customs.all.size() == 1, "a folder without custom.json is skipped")
 
+	# --- A custom.json cut short mid-write (a crash, a power cut) does not
+	# lose the critter: the copy before it is read (save_file.gd).
+	var cj := str(d.get("_dir", "")).path_join("custom.json")
+	check(FileAccess.file_exists(cj + ".bak") and not FileAccess.file_exists(cj + ".tmp"), "each save keeps the one before it as .bak, and leaves no .tmp")
+	FileAccess.open(cj, FileAccess.WRITE).close()   # empty, as a write that was cut short leaves it
+	Customs.load_all()
+	check(Customs.all.has(id), "a critter whose custom.json was cut short still loads")
+	check(str(Customs.all.get(id, {}).get("name", "")) == "Mr Biscuits!", "with its name, from the copy before")
+	Customs.record_visit(id)
+	Customs.load_all()
+	check(Customs.all.has(id) and typeof(JSON.parse_string(FileAccess.get_file_as_string(cj))) == TYPE_DICTIONARY, "and the next save writes a whole custom.json again")
+
 	# --- The importer's preview is drawn but never arrives or lists.
 	Customs.set_preview(cut, "left", 1.3)
 	check(Species.custom.has(Customs.PREVIEW) and Customs.frames(Customs.PREVIEW).size() == 1, "the preview can be drawn")
@@ -206,6 +218,20 @@ func _init() -> void:
 		var ph := Image.load_from_file(str(Customs.all[by_name["Photo"]]["_dir"]).path_join("image.png"))
 		check(ph != null and ph.get_width() == 200 and ph.get_height() == 200, "a photo's original is cut out again, not the 120 px frame (got %s)" % (str(ph.get_size()) if ph else "none"))
 	check(Customs.carry_over(v2, seen) == 0, "each comes over once")
+	# One the player deletes stays deleted: it came back at every start.
+	if by_name.has("Pip"):
+		Customs.remove(by_name["Pip"])
+		check(Customs.carry_over(v2, seen) == 0, "a v2.0 critter deleted here does not come over again")
+		Customs.load_all()
+		check(Customs.carry_over(v2, seen) == 0, "nor at the next start")
+		check(not Customs.all.values().any(func(c): return c.get("from") == "v2:pip-a1b2c3"), "it stays deleted")
+	# An install from before the list was kept: the ones here count as come.
+	DirAccess.remove_absolute(Customs.dir.path_join(Customs.V2_DONE))
+	DirAccess.remove_absolute(Customs.dir.path_join(Customs.V2_DONE + ".bak"))
+	if by_name.has("Wiggle"):
+		check(Customs.carry_over(v2, seen) == 1, "with no list yet, only one no longer here comes over (the deleted one, once more)")
+		Customs.remove(by_name["Wiggle"])
+		check(Customs.carry_over(v2, seen) == 0, "and from then on a deleted one stays deleted")
 	check(FileAccess.file_exists(v2.path_join("pip-a1b2c3/meta.json")), "v2.0's files are left alone")
 
 	# --- A still critter moves.

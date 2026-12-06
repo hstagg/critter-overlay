@@ -4,8 +4,8 @@
 
 The installer isn't signed yet, so SmartScreen doesn't know it. Choose
 **More info**, then **Run anyway**. Some antivirus tools are wary of new,
-unsigned apps that watch for idle time and register a global shortcut; each
-release's notes link a VirusTotal scan of its installer.
+unsigned apps that watch for idle time and register a global shortcut. Each
+release page shows the installer's SHA-256, to check your download against.
 
 ## No critters appear
 

@@ -1611,7 +1611,8 @@ func _system(body: VBoxContainer) -> void:
 		K.row("Log files", "What the app has been doing, kept on this computer.",
 			K.button("Open folder", "bs", "box", true, func(): OS.shell_open(ProjectSettings.globalize_path("user://logs")))),
 		K.row("Copy diagnostics", "Your version, screens, settings and recent log, to paste into a bug report. Nothing is sent anywhere.", copy),
-	])))
+	] + ([K.row("Report a problem", "Tell the developer what went wrong. You see the whole report before anything is sent.",
+			K.button("Report", "bs", "", true, func(): w.main.open_report("manual")))] if w.main.reports_on() else []))))
 
 	# Custom critters moved to My critters (A2): a pointer for one release.
 	body.add_child(K.section("Custom critters", K.card([

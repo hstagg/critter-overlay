@@ -118,5 +118,5 @@ v2 (the Python app) are kept at the tag `v2-final`.
 
 ## Licence
 
-Free for personal, non-commercial use: see [installer/license.txt](installer/license.txt).
+Free for personal, non-commercial use: see [LICENSE](LICENSE).
 Third-party components: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
