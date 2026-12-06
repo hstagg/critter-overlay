@@ -247,6 +247,8 @@ func run(action: String, chosen := "kitten") -> void:
 			window_churn()
 		"desktop":
 			desktop_check()
+		"screen_next":
+			screen_next()
 		"early_gift":
 			early_gift()
 		"present":
@@ -743,6 +745,32 @@ func report_send_test() -> void:
 	var b := Report.bundle("test", "A test report from the Admin page.", main.VERSION, main.start_line(), main.settings.data, Report.read_end(Report.LOGS.path_join("godot.log")))
 	Report.send(main, b, url, func(ok: bool, why: String):
 		main.toasts.show_note(Icons.berry(40), "Admin", "Test report sent" if ok else "Test report not sent", "It should be in the reports inbox, marked test." if ok else why))
+
+
+func screen_next() -> void:
+	# World > Screen moved on to the next screen (after the last, back to the
+	# main one); a second later a note says how many critters are on it.
+	var n := DisplayServer.get_screen_count()
+	if n < 2:
+		main.toasts.show_note(Icons.berry(40), "Admin", "Only one screen here", "World > Screen shows with two or more; the critters stay on this one.")
+		return
+	var next := int(main.settings.value("world.screen")) + 1
+	if next == DisplayServer.get_primary_screen():
+		next += 1          # the main screen is -1
+	if next >= n:
+		next = -1
+	main.settings.set_value("world.screen", next)
+	await main.get_tree().create_timer(1.0).timeout
+	var live := 0
+	var here := 0
+	for h in main.hosts:
+		if h.state == "live":
+			live += 1
+			if Rect2(main.screen_rect).grow(4.0).has_point(h.feet_on_screen()):
+				here += 1
+	var sz: Vector2i = main.screen_rect.size
+	main.toasts.show_note(Icons.berry(40), "Admin", "Critters on %s" % ("the main screen" if next == -1 else "the %d x %d screen" % [sz.x, sz.y]),
+		"%d of %d are on it, drawn at %d%%. Run again for the next screen." % [here, live, roundi(main.ui_scale * 100)])
 
 
 func second_launch_test() -> void:

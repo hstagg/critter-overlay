@@ -124,9 +124,9 @@ const STAY_MAX := 50.0 * 60.0
 const TRAY_EVERY := 0.5
 const UPDATE_EVERY := 24 * 3600   # s between automatic checks
 
-var area := Rect2()            # where critters live: the primary screen less the taskbar
+var area := Rect2()            # where critters live: their screen (critter_screen) less the taskbar
 var screen_rect := Rect2i()
-var ui_scale := 1.0           # the primary screen's display scale (ui.gd scale())
+var ui_scale := 1.0           # that screen's display scale (ui.gd scale_of())
 var screen_check := 2.0       # seconds to the next look for a display change
 var on_desktop := false        # Stay on the desktop: critters and showpieces behind every app
 var pin_check := 0.0           # seconds to the next _pin()
@@ -362,11 +362,9 @@ func _ready() -> void:
 		return
 
 	# Godot numbers the whole desktop from the top-left of all screens, so with
-	# more than one monitor the primary does not start at (0, 0).
-	var scr := DisplayServer.get_primary_screen()
-	screen_rect = Rect2i(DisplayServer.screen_get_position(scr), DisplayServer.screen_get_size(scr))
-	area = Rect2(DisplayServer.screen_get_usable_rect(scr))
-	ui_scale = UI.scale()
+	# more than one monitor the primary does not start at (0, 0). The main
+	# screen until the settings are read; then the one chosen in World.
+	_measure_screen()
 
 	# The project's own window carries nothing: shrink it out of the way. The
 	# critters' windows are real desktop windows, not embedded in it.
@@ -399,6 +397,7 @@ func _ready() -> void:
 	if crash_test != "":
 		get_tree().create_timer(6.0).timeout.connect(_crash_on_purpose)
 	Palette.theme = settings.value("system.theme")
+	_measure_screen()   # World > Screen, now that it can be read
 
 	# The Windows layer, when built: one copy at a time, the global pause
 	# shortcut, no taskbar button, and idle time from real devices only.
@@ -1698,24 +1697,50 @@ func _set_paused(p: bool) -> void:
 	_pace_frames()
 
 
-func _check_screen() -> void:
-	# A new resolution, a dock or undock, the taskbar moved, a different
-	# display scale: measure the primary screen again, and draw everyone again
-	# inside it, where they stood or as near as fits.
-	var scr := DisplayServer.get_primary_screen()
+func critter_screen() -> int:
+	# The screen critters live on: the one chosen in World > Screen, else the
+	# main one. Toasts, Settings and the Studio open on the main screen.
+	var want := int(settings.value("world.screen")) if settings != null else -1
+	return Settings.screen_choice(want, DisplayServer.get_screen_count(), DisplayServer.get_primary_screen())
+
+
+func _measure_screen() -> bool:
+	# Where critters live and the scale they are drawn at there. True if any
+	# of it is new.
+	var scr := critter_screen()
 	var rect := Rect2i(DisplayServer.screen_get_position(scr), DisplayServer.screen_get_size(scr))
 	var usable := Rect2(DisplayServer.screen_get_usable_rect(scr))
-	var f := UI.scale()
+	var f := UI.scale_of(scr)
 	if rect == screen_rect and usable == area and is_equal_approx(f, ui_scale):
-		return
-	print("SCREEN now %s, work area %s, scale %.2f" % [rect, usable, f])
+		return false
 	screen_rect = rect
 	area = usable
 	ui_scale = f
 	get_window().position = screen_rect.position + Vector2i(0, screen_rect.size.y - 1)
+	return true
+
+
+static func carried(feet: Vector2, from: Rect2, to: Rect2) -> Vector2:
+	# A place on one work area, as far across and down another.
+	if from.size.x <= 0.0 or from.size.y <= 0.0:
+		return feet
+	return to.position + (feet - from.position) / from.size * to.size
+
+
+func _check_screen() -> void:
+	# A new resolution, a dock or undock, the taskbar moved, a different
+	# display scale, another screen chosen in World, or that screen
+	# unplugged: measure the critters' screen again, and draw everyone again
+	# inside it. On the same screen, where they stood or as near as fits; on
+	# another, as far across and down it as they stood on the old one.
+	var from := area
+	var was := screen_rect.position
+	if not _measure_screen():
+		return
+	print("SCREEN now %s, work area %s, scale %.2f" % [screen_rect, area, ui_scale])
 	if not zoom_flag:
 		Critter.zoom = settings.zoom() * ui_scale
-	_redraw_all()
+	_redraw_all(from if screen_rect.position != was else Rect2())
 
 
 func _show_critters() -> void:
@@ -2376,6 +2401,8 @@ func _on_setting(key: String) -> void:
 			native.float_on_top(_handles(_desktop_windows()))
 		if tray != null:
 			_update_tray()
+	if key == "world.screen":
+		_check_screen()
 	if under.call("world"):
 		_time_of_day()
 		economy.odds = settings.odds()
@@ -2411,10 +2438,12 @@ func _on_setting(key: String) -> void:
 	_update_tray()
 
 
-func _redraw_all() -> void:
+func _redraw_all(from := Rect2()) -> void:
 	# A new size: every critter is drawn again at the new size, where it
 	# stood, keeping its species, tier, look (version or colour), what it is
 	# wearing and how long it has left. The showpieces are drawn again too.
+	# `from`: the work area they stood on, when they are moving to another
+	# screen (_check_screen).
 	for h in hosts.duplicate():
 		if h.has_vsync:
 			vsync_taken = false   # the new windows take it on
@@ -2423,6 +2452,7 @@ func _redraw_all() -> void:
 		var feet: Vector2 = h.feet_on_screen()
 		if h.kind == "roam":
 			# Inside the work area, which may have changed (_check_screen).
+			feet = carried(feet, from, area)
 			feet = Vector2(clampf(feet.x, area.position.x, area.end.x), clampf(feet.y, minf(area.position.y + 260.0, area.end.y), area.end.y))
 		var variant := str(h.critter.get("variant")) if "variant" in h.critter else ""
 		var mode := "walk" if h.critter.mode == "walk" else "sit"
