@@ -747,6 +747,19 @@ func report_send_test() -> void:
 		main.toasts.show_note(Icons.berry(40), "Admin", "Test report sent" if ok else "Test report not sent", "It should be in the reports inbox, marked test." if ok else why))
 
 
+func second_launch_test() -> void:
+	# Settings closes and the note a second launch leaves is left
+	# (second_launch.gd): within a second Settings should be back, on Home.
+	# From source without the Windows helper nothing holds the one-copy lock,
+	# so nothing answers: said in a note.
+	if not main.only_copy:
+		main.toasts.show_note(Icons.berry(40), "Admin", "No second-launch check here", "This copy holds no one-copy lock (a timed run, or no Windows helper).")
+		return
+	if main.settings_win != null:
+		main.settings_win.hide()
+	load("res://second_launch.gd").ask()
+
+
 func screen_next() -> void:
 	# World > Screen moved on to the next screen (after the last, back to the
 	# main one); a second later a note says how many critters are on it.
@@ -771,19 +784,6 @@ func screen_next() -> void:
 	var sz: Vector2i = main.screen_rect.size
 	main.toasts.show_note(Icons.berry(40), "Admin", "Critters on %s" % ("the main screen" if next == -1 else "the %d x %d screen" % [sz.x, sz.y]),
 		"%d of %d are on it, drawn at %d%%. Run again for the next screen." % [here, live, roundi(main.ui_scale * 100)])
-
-
-func second_launch_test() -> void:
-	# Settings closes and the note a second launch leaves is left
-	# (second_launch.gd): within a second Settings should be back, on Home.
-	# From source without the Windows helper nothing holds the one-copy lock,
-	# so nothing answers: said in a note.
-	if not main.only_copy:
-		main.toasts.show_note(Icons.berry(40), "Admin", "No second-launch check here", "This copy holds no one-copy lock (a timed run, or no Windows helper).")
-		return
-	if main.settings_win != null:
-		main.settings_win.hide()
-	load("res://second_launch.gd").ask()
 
 
 func colour_picker_test() -> void:
