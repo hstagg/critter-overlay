@@ -279,6 +279,16 @@ func run(action: String, chosen := "kitten") -> void:
 			main.area = Rect2(main.area.position, main.area.size * 0.5)
 		"welcome":
 			welcome()
+		"report_crash":
+			# The crash report as the start after a crash shows it, on this run's log.
+			main.open_report("crash", Report.read_end(Report.LOGS.path_join("godot.log")))
+		"report_manual":
+			main.open_report("manual")
+		"report_send":
+			report_send_test()
+		"crash":
+			main.crash_test = "now"
+			main._crash_on_purpose()
 		"homemade":
 			homemade()
 		"import_test":
@@ -718,6 +728,17 @@ func own_sound() -> void:
 		return
 	main._play(id)
 	spawn(id, "common")
+
+
+const Report := preload("res://report.gd")
+
+
+func report_send_test() -> void:
+	# A report marked "test", through the relay, as Send would: says how it went.
+	var url: String = main.report_url if main.report_url != "" else Report.URL
+	var b := Report.bundle("test", "A test report from the Admin page.", main.VERSION, main.start_line(), main.settings.data, Report.read_end(Report.LOGS.path_join("godot.log")))
+	Report.send(main, b, url, func(ok: bool, why: String):
+		main.toasts.show_note(Icons.berry(40), "Admin", "Test report sent" if ok else "Test report not sent", "It should be in the reports inbox, marked test." if ok else why))
 
 
 func colour_picker_test() -> void:

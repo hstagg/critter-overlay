@@ -57,6 +57,9 @@ extends Node2D
 ##                      Studio after Minimise and Maximise, is on the screen
 ##                      as drawn (TOUR ok / TOUR FAIL lines); then quit. The
 ##                      last line is TOUR done, or TOUR FAIL with a count
+##   --report-url=URL   send reports to URL, not the relay (testing)
+##   --report-test=send when the crash report opens, press Send by itself;
+##                      =manual opens Report a problem and sends it (testing)
 ##   --crash-test       crash on purpose six seconds in (testing the crash
 ##                      report: the next start should offer to send one).
 ##                      --crash-test=stack overflows the stack instead
@@ -95,6 +98,8 @@ const Settings := preload("res://settings.gd")
 const SettingsWindow := preload("res://gui/settings_window.gd")
 const StudioWindow := preload("res://gui/studio/studio_window.gd")
 const Onboarding := preload("res://gui/onboarding.gd")
+const Report := preload("res://report.gd")
+const ReportWindow := preload("res://gui/report_window.gd")
 const Palette := preload("res://gui/palette.gd")
 const Aura := preload("res://aura.gd")
 const Trail := preload("res://trail.gd")
@@ -193,6 +198,9 @@ var updater: Node
 var update_url := ""            # --update-url
 var when_ready := ""            # --when-ready
 var crash_test := ""            # --crash-test
+var report_url := ""            # --report-url: a stand-in for the relay (testing)
+var report_test := ""           # --report-test
+var report_win: Window          # the crash report or Report a problem, while it is open
 var save_path := ""
 var tray_in := 0.0
 var open_on_start := ""
@@ -335,6 +343,10 @@ func _ready() -> void:
 			update_url = arg.substr(13)
 		elif arg.begins_with("--when-ready="):
 			when_ready = v
+		elif arg.begins_with("--report-url="):
+			report_url = arg.substr(13)
+		elif arg.begins_with("--report-test="):
+			report_test = v
 		elif arg == "--crash-test" or arg.begins_with("--crash-test="):
 			crash_test = v if "=" in arg else "now"
 		elif arg == "--selftest":
@@ -493,6 +505,14 @@ func _ready() -> void:
 		updater.allow_http = update_url.begins_with("http://127.0.0.1")
 	add_child(updater)
 	updater.changed.connect(_on_update_changed)
+	if real_run and reports_on():
+		# The run before this one crashed: offer to send a report (report.gd).
+		var crash := Report.find_crash()
+		if not crash.is_empty():
+			print("REPORT crash found in %s" % crash.file)
+			get_tree().create_timer(2.5).timeout.connect(func(): open_report("crash", crash.log))
+		elif report_test == "manual":
+			get_tree().create_timer(2.5).timeout.connect(func(): open_report("manual"))
 	if seconds <= 0.0 and demo == "":
 		_after_update(updater.on_launch())
 		get_tree().create_timer(20.0).timeout.connect(_auto_update_check)
@@ -974,7 +994,7 @@ func _pace_frames() -> void:
 	# the app's own windows open: full speed, so they feel smooth. At 5 fps the
 	# deltas add up to real time only because project.godot runs 10 physics
 	# ticks a second, not 60 (see delta_test.gd).
-	var ui_open: bool = waiting_welcome or prop_dragging or _on_screen(settings_win) or _on_screen(studio_win) \
+	var ui_open: bool = waiting_welcome or prop_dragging or _on_screen(settings_win) or _on_screen(studio_win) or _on_screen(report_win) \
 		or (tray != null and tray.panel != null and tray.panel.visible) or (toasts != null and not toasts.toasts.is_empty())
 	var cap := 0 if ui_open else 30
 	if not ui_open and (paused or busy_hidden or hosts.is_empty()):
@@ -1508,6 +1528,11 @@ func _tour() -> void:
 	open_studio()
 	await get_tree().create_timer(1.5).timeout
 	await _tour_on_screen(studio_win, "studio after Minimise")
+	studio_win.hide()
+	open_report("manual")
+	await get_tree().create_timer(1.5).timeout
+	await _tour_on_screen(report_win, "report a problem")
+	report_win.close()
 	# The last line says how it went: every exit is code 0 (_quit).
 	print("TOUR done" if tour_fails == 0 else "TOUR FAIL: %d windows were not on screen as drawn" % tour_fails)
 	_quit(0)
@@ -1580,6 +1605,29 @@ func open_settings(page := "", sp := "") -> void:
 		settings_win.files_dropped.connect(drop_files)
 		add_child(settings_win)
 	settings_win.open(self, page, sp)
+
+
+func reports_on() -> bool:
+	# Whether reports have somewhere to go. Until the relay's address is in
+	# report.gd, no build offers them.
+	return report_url != "" or Report.URL != ""
+
+
+func open_report(kind := "manual", log := "") -> void:
+	# The crash report (at the start after a crash) or Report a problem
+	# (gui/report_window.gd). One at a time: a new one takes the old one's place.
+	if report_win != null:
+		report_win.close()
+	report_win = ReportWindow.new()
+	add_child(report_win)
+	report_win.open(self, kind, log)
+	_pace_frames()
+	if report_test != "":
+		# The release check: a note typed and Send pressed, with no one there.
+		get_tree().create_timer(2.0).timeout.connect(func():
+			if report_win != null:
+				report_win.note = "Sent by the release check."
+				report_win.send())
 
 
 func open_studio(shapes_doc := {}, editing_id := "") -> void:
