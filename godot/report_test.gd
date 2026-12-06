@@ -60,7 +60,18 @@ func clear_dir(path: String) -> void:
 	DirAccess.remove_absolute(path)
 
 
+func _privacy() -> void:
+	# The app's own Privacy text (Settings > System) says what a build with
+	# reports on can send. It said "Nothing about you or your critters is
+	# sent" after the relay's address went in.
+	var text: String = load("res://gui/settings_pages.gd").PRIVACY
+	check(Report.URL == "" or (text.contains("only when you press Send") and text.contains("Report a problem")),
+		"with reports on, the Privacy text says when a report is sent")
+	check(text.contains("Windows user name taken out") and text.contains("read all of it first"), "and what is in one")
+
+
 func _init() -> void:
+	_privacy()
 	var crash := "START Critter Overlay 3.3.3 | Windows\nSIGHTING kitten common\nCRASH TEST: crashing on purpose (now)\n"
 
 	# --- a run that never reached its end --------------------------------------
