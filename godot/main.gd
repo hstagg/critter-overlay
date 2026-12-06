@@ -53,7 +53,10 @@ extends Node2D
 ##   --set=KEY:JSON     change a setting three seconds in, as Settings would
 ##                      (repeatable; testing live changes)
 ##   --settings-tour=DIR open Settings and save every page, scrolled through,
-##                      as PNGs in DIR, then quit (testing)
+##                      as PNGs in DIR; check each page, and Settings and the
+##                      Studio after Minimise and Maximise, is on the screen
+##                      as drawn (TOUR ok / TOUR FAIL lines); then quit. The
+##                      last line is TOUR done, or TOUR FAIL with a count
 ##   --tier=NAME        every critter arrives at this rarity tier (testing)
 ##   --toast-demo       show one of each toast, a few seconds apart
 ##   --welcome          show the first-run welcome even if it has been seen
@@ -153,6 +156,7 @@ var night_sleep := 0.0        # and how sleepy
 var tod_in := 0.0
 var settings_path := ""
 var tour_dir := ""
+var tour_fails := 0           # windows the tour found not on screen as drawn
 var shop_try_flag := ""       # --shop-try=ITEM[:DYE]: the tour shows it being tried on
 var late_sets := []           # --set: [key, value], applied at three seconds
 var fixed_count := -1
@@ -1466,13 +1470,69 @@ func _tour() -> void:
 			await get_tree().create_timer(0.4).timeout
 			var sc: ScrollContainer = settings_win._scroll
 			settings_win.get_texture().get_image().save_png(tour_dir.path_join("%s-%d.png" % [page_key, i]))
+			if i == 0:
+				await _tour_on_screen(settings_win, page_key)
 			var max_y := int(sc.get_v_scroll_bar().max_value - sc.size.y)
 			if y >= max_y or i >= (14 if n[0] == "admin" else 5):
 				break
 			y = mini(y + 600, max_y)
 			i += 1
-	print("TOUR done")
+	# The windows' own buttons, which once left a dead grey box (ui.gd
+	# set_mode): Settings minimised and opened again, the Studio maximised,
+	# put back, minimised and opened again.
+	settings_win.minimise()
+	await get_tree().create_timer(1.0).timeout
+	open_settings("home")
+	await get_tree().create_timer(1.2).timeout
+	await _tour_on_screen(settings_win, "settings after Minimise")
+	settings_win.hide()
+	open_studio()
+	await get_tree().create_timer(2.0).timeout
+	await _tour_on_screen(studio_win, "studio")
+	studio_win.toggle_maximise()
+	await get_tree().create_timer(1.5).timeout
+	await _tour_on_screen(studio_win, "studio maximised")
+	studio_win.toggle_maximise()
+	await get_tree().create_timer(1.5).timeout
+	await _tour_on_screen(studio_win, "studio back from maximised")
+	studio_win.minimise()
+	await get_tree().create_timer(1.0).timeout
+	open_studio()
+	await get_tree().create_timer(1.5).timeout
+	await _tour_on_screen(studio_win, "studio after Minimise")
+	# The last line says how it went: every exit is code 0 (_quit).
+	print("TOUR done" if tour_fails == 0 else "TOUR FAIL: %d windows were not on screen as drawn" % tour_fails)
 	_quit(0)
+
+
+func _tour_on_screen(win: Window, what: String) -> void:
+	# What is on the screen where a window stands, against what the window
+	# drew. The tour's pictures are of what was drawn, so a window Windows no
+	# longer shows (a dead grey box, hidden, left behind) looked fine in them.
+	# Sampled on a grid; critters and notes may cover some of it.
+	await RenderingServer.frame_post_draw
+	var drawn := win.get_texture().get_image()
+	var screen := DisplayServer.screen_get_image_rect(Rect2i(win.position, win.size))
+	if drawn == null or screen == null or screen.is_empty():
+		tour_fails += 1
+		print("TOUR FAIL %s: the screen could not be read" % what)
+		return
+	var same := 0
+	var n := 0
+	for gy in 9:
+		for gx in 16:
+			var p := Vector2i(int((gx + 0.5) * drawn.get_width() / 16.0), int((gy + 0.5) * drawn.get_height() / 9.0))
+			if p.x >= screen.get_width() or p.y >= screen.get_height():
+				continue
+			n += 1
+			var a := drawn.get_pixelv(p)
+			var b := screen.get_pixelv(p)
+			if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) < 0.12:
+				same += 1
+	var ok := n > 0 and same >= n * 0.7
+	if not ok:
+		tour_fails += 1
+	print("TOUR %s %s: %d of %d points on screen as drawn" % ["ok" if ok else "FAIL", what, same, n])
 
 
 func settings_win_view(view: String, id := "") -> void:
