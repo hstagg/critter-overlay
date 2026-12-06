@@ -26,6 +26,7 @@ extends RefCounted
 ## release) and freed by sweep() once none has drawn them for RELEASE_AFTER s.
 
 const Species := preload("res://species.gd")
+const SaveFile := preload("res://save_file.gd")
 const KitData := preload("res://critters/kit/kit_data.gd")
 const FrameData := preload("res://critters/kit/frame_data.gd")
 const STILL := "res://critters/still.gd"   # loaded, not preloaded: still.gd preloads this file
@@ -104,7 +105,9 @@ static func load_all() -> void:
 		return
 	for name in DirAccess.get_directories_at(dir):
 		var folder := dir.path_join(name)
-		var d = JSON.parse_string(_read(folder.path_join("custom.json"))) if FileAccess.file_exists(folder.path_join("custom.json")) else null
+		# save_file.gd: a custom.json cut short by a crash or a power cut is
+		# set aside and the copy before it (.tmp, then .bak) is read instead.
+		var d = SaveFile.read(folder.path_join("custom.json"))
 		if typeof(d) != TYPE_DICTIONARY:
 			printerr("CUSTOM skipped ", folder)
 			continue
@@ -526,11 +529,14 @@ static func save(id: String) -> void:
 	d.erase("_dir")
 	d.erase("_kit")   # kit.json and clips.json are their own files
 	d.erase("_clips")
-	var f := FileAccess.open(folder.path_join("custom.json"), FileAccess.WRITE)
-	if f == null:
+	# Through save_file.gd, as settings and the economy are: written to a
+	# .tmp file, the last good copy kept as .bak. custom.json used to be
+	# written over in place, on every visit (record_visit): a kill or a power
+	# cut mid-write left it empty, and the critter was gone from My critters
+	# with its art still on disk.
+	if not SaveFile.write(folder.path_join("custom.json"), d):
 		printerr("CUSTOM can't save ", folder)
 		return
-	f.store_string(JSON.stringify(d, "\t"))
 	Species.custom[id] = _row(all[id])
 
 
