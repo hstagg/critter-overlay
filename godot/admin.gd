@@ -303,6 +303,8 @@ func run(action: String, chosen := "kitten") -> void:
 			own_sound()
 		"colour_picker":
 			colour_picker_test()
+		"second_launch":
+			second_launch_test()
 		"kit_pair":
 			kit_pair(arg)
 		"dress_kit":
@@ -718,6 +720,19 @@ func own_sound() -> void:
 		return
 	main._play(id)
 	spawn(id, "common")
+
+
+func second_launch_test() -> void:
+	# Settings closes and the note a second launch leaves is left
+	# (second_launch.gd): within a second Settings should be back, on Home.
+	# From source without the Windows helper nothing holds the one-copy lock,
+	# so nothing answers: said in a note.
+	if not main.only_copy:
+		main.toasts.show_note(Icons.berry(40), "Admin", "No second-launch check here", "This copy holds no one-copy lock (a timed run, or no Windows helper).")
+		return
+	if main.settings_win != null:
+		main.settings_win.hide()
+	load("res://second_launch.gd").ask()
 
 
 func colour_picker_test() -> void:

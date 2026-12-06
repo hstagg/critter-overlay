@@ -92,6 +92,7 @@ const Settings := preload("res://settings.gd")
 const SettingsWindow := preload("res://gui/settings_window.gd")
 const StudioWindow := preload("res://gui/studio/studio_window.gd")
 const Onboarding := preload("res://gui/onboarding.gd")
+const SecondLaunch := preload("res://second_launch.gd")
 const Palette := preload("res://gui/palette.gd")
 const Aura := preload("res://aura.gd")
 const Trail := preload("res://trail.gd")
@@ -194,6 +195,7 @@ var tray_in := 0.0
 var open_on_start := ""
 var import_on_start := ""         # --import
 var native: RefCounted = null   # CritterNative (native/), when built
+var only_copy := false          # this copy took the one-copy lock: it answers a second launch
 var demo := ""
 var demo_wait := 0.5
 var queued := []             # [kitten, seconds left, "sleep" | "wake"]
@@ -385,9 +387,13 @@ func _ready() -> void:
 		var test_run := seconds > 0.0 or demo != ""
 		if not test_run and not native.single_instance("CritterOverlay.v3"):
 			print("Critter Overlay is already running")
+			SecondLaunch.ask()   # the running copy opens Settings (second_launch.gd)
 			set_process(false)
 			_quit(0)   # not get_tree().quit(): the Intel GL teardown crash
 			return
+		only_copy = not test_run
+		if only_copy:
+			SecondLaunch.asked()   # a note left while nothing ran: dropped
 		var pk: Dictionary = settings.value("system.pause_key")
 		native.start(int(pk.mods), int(pk.vk))
 		get_tree().create_timer(0.3).timeout.connect(func():
@@ -1173,6 +1179,8 @@ func _process(delta: float) -> void:
 		if tray_in <= 0.0:
 			tray_in = TRAY_EVERY
 			_update_tray()
+			if only_copy and SecondLaunch.asked():
+				_second_launch()
 
 	if not paused and not busy_hidden:
 		for h in hosts.duplicate():
@@ -1572,6 +1580,15 @@ func open_settings(page := "", sp := "") -> void:
 		settings_win.files_dropped.connect(drop_files)
 		add_child(settings_win)
 	settings_win.open(self, page, sp)
+
+
+func _second_launch() -> void:
+	# The app was started again while this copy runs (second_launch.gd):
+	# Settings comes up, so the player sees it is here. The welcome, when it
+	# is showing, is answer enough.
+	print("A second launch: opening Settings")
+	if not waiting_welcome:
+		open_settings("" if _on_screen(settings_win) else "home")
 
 
 func open_studio(shapes_doc := {}, editing_id := "") -> void:

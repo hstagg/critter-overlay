@@ -165,7 +165,7 @@ docs/                    Launch plan, soak report
 
 `.\run-tests.ps1` runs the headless tests (`godot/*_test.gd`) except `native_test.gd` (`-Native` adds it; it needs the DLL). The Tests workflow (`.github/workflows/tests.yml`) runs the same on every push to `main` and every PR into it. A new `*_test.gd` is picked up by both without any change.
 
-`tools\soak\vm\release_check.ps1` runs on the test VM against a built installer: the previous release with a player's data updates itself to it, it starts, refuses a second copy, quits and keeps its saves, the settings tour finds every window on the screen as drawn, and a fresh install starts. `release.ps1` runs it before anything is published. It covers items 1, 5 and 6 below.
+`tools\soak\vm\release_check.ps1` runs on the test VM against a built installer: the previous release with a player's data updates itself to it, it starts, refuses a second copy and opens Settings instead, quits and keeps its saves, the settings tour finds every window on the screen as drawn, and a fresh install starts. `release.ps1` runs it before anything is published. It covers items 1, 5 and 6 below.
 
 Heavy runs (soaks, stress) go on the test VM, not the developer's PC. Manual checklist for any non-trivial change:
 
@@ -174,7 +174,7 @@ Heavy runs (soaks, stress) go on the test VM, not the developer's PC. Manual che
 3. Do drag and throw work?
 4. Does the pause shortcut (Ctrl+Shift+P by default) toggle pause?
 5. Do settings and progress persist across a full quit and relaunch?
-6. Does a second launch exit while one copy is running?
+6. Does a second launch exit while one copy is running, and Settings open in the running one?
 7. For anything the player can see: does its Admin audit row pass?
 
 ---
