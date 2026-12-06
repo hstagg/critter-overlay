@@ -1237,10 +1237,18 @@ func kept(id: String, send: bool, after: Callable, friend := false) -> void:
 		after.call()
 
 
-func leave(then: Callable) -> void:
+func unsaved() -> bool:
+	# A critter open with changes since it was saved: work that leaving, or
+	# the app closing, would lose.
+	return changed and not starting and canvas != null
+
+
+func leave(then: Callable, going := "go back") -> void:
 	# Going back or closing: with changes since it was saved, ask first
-	# (Save and go back, Don't save, Stay here).
-	if not changed or starting or canvas == null:
+	# (Save and go back, Don't save, Stay here). `going` words it for what
+	# is about to happen: "go back", or "quit" or "update" when the whole app
+	# is about to close (main.gd _studio_asks).
+	if not unsaved():
 		_go(then)
 		return
 	var make := func() -> Control:
@@ -1249,8 +1257,8 @@ func leave(then: Callable) -> void:
 		v.custom_minimum_size.x = 460
 		var who := critter_name if critter_name != "" else "your critter"
 		v.add_child(UI.label("Save your changes to %s?" % who, 22, c.ink, 600, true))
-		var why := "You've changed %s since you last saved. If you go back without saving, those changes are lost." % who if editing_id != "" \
-			else "%s hasn't been saved yet. If you go back without saving, it's lost." % who.capitalize()
+		var why := "You've changed %s since you last saved. If you %s without saving, those changes are lost." % [who, going] if editing_id != "" \
+			else "%s hasn't been saved yet. If you %s without saving, it's lost." % [who.capitalize(), going]
 		v.add_child(UI.wrap(why, 13, c.ink2, 440))
 		var need := LayersPanel.needed(doc)
 		if not need.is_empty():
@@ -1264,7 +1272,7 @@ func leave(then: Callable) -> void:
 		bar.add_child(K.button("Don't save", "bs", "", false, func():
 			close_overlay()
 			_go(then)))
-		var save_b := K.button("Save and go back", "bp", "check", false, func():
+		var save_b := K.button("Save and %s" % going, "bp", "check", false, func():
 			close_overlay()
 			open_save(func(): _go(then)))
 		save_b.disabled = not need.is_empty()

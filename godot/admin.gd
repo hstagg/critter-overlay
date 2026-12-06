@@ -337,6 +337,8 @@ func run(action: String, chosen := "kitten") -> void:
 			studio_save()
 		"studio_edit":
 			studio_edit()
+		"studio_quit":
+			studio_quit()
 		"imp_joints":
 			kit_joints_test()
 		"imp_head":
@@ -990,6 +992,19 @@ func studio_script() -> void:
 	for part in st.doc.layers:
 		n += st.doc.layers[part].size()
 	main.toasts.show_note(Icons.berry(40), "Admin", "Test critter built", "%d shapes on %d layers, by the tools." % [n, st.doc.layers.size()])
+
+
+func studio_quit() -> void:
+	# The test critter built and not saved, the Studio minimised, then Quit
+	# as the tray's Quit does: the Studio should come back up and ask
+	# (main.gd _studio_asks).
+	await studio_script()
+	var st: Window = main.studio_win
+	if not is_instance_valid(st) or not st.visible:
+		return
+	st.minimise()
+	await get_tree().create_timer(1.0).timeout
+	main.quit_app()
 
 
 # --- The Critter Studio (D5, D6) ------------------------------------------------------
