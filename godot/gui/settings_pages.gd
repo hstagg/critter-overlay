@@ -139,10 +139,10 @@ func _home(body: VBoxContainer) -> void:
 	w.live["h_out"] = desk[1]
 	var heads := K.hbox(-6)
 	heads.custom_minimum_size.y = 26
-	for sp in s.species_out.slice(0, 6):
+	for d in s.desk.slice(0, 6):
 		var ring := PanelContainer.new()
-		ring.add_theme_stylebox_override("panel", K.box(Palette.species_tint(sp, w.dark), 13, c.surface, 2))
-		ring.add_child(CritterView.make(sp, 24, 24, 0.27))
+		ring.add_theme_stylebox_override("panel", K.box(Palette.species_tint(d.species, w.dark), 13, c.surface, 2))
+		ring.add_child(desk_view(d, 24, 24, 0.27))
 		heads.add_child(ring)
 	desk[2].add_child(heads)
 	var room := UI.label("", 13, c.ink2, 400)
@@ -199,7 +199,7 @@ func _home(body: VBoxContainer) -> void:
 			cell.add_child(chip)
 		else:
 			cell.add_child(Control.new())
-		cell.add_child(CritterView.make(d.species, DESK_CELL, 96, 0.9, "sit", d.napping))
+		cell.add_child(desk_view(d, DESK_CELL, 96, 0.9, d.napping))
 		cell.alignment = BoxContainer.ALIGNMENT_END
 		strip.add_child(cell)
 	scene.add_child(K.margins(strip, 12, 10, 12, 4))
@@ -324,12 +324,20 @@ static func desk_labels(desk: Array) -> Array:
 	return desk.map(func(d): return "" if d.tier == "common" else d.tier.capitalize())
 
 
+static func desk_view(d: Dictionary, w: int, h: int, scale: float, napping := false) -> SubViewportContainer:
+	# The picture of a critter that is out (an entry of main.gd status()'s
+	# desk), as it is: its Rare or Epic version, a Legendary visitor's own
+	# colour. Home drew the Common one for all of them, and a visitor in a
+	# colour picked at random.
+	return CritterView.make(d.species, w, h, scale, "sit", napping, -1, [], false, {}, d.get("variant", ""), d.get("version", ""))
+
+
 static func desk_key(s: Dictionary) -> String:
 	# Who Home's pictures show: the heads under "On your desk" and the desk
 	# strip, with who is napping.
 	var out := PackedStringArray(s.get("species_out", []).slice(0, 6))
 	for d in s.get("desk", []).slice(0, 7):
-		out.append("%s:%s:%s" % [d.species, d.tier, d.napping])
+		out.append("%s:%s:%s:%s:%s" % [d.species, d.tier, d.napping, d.get("version", ""), d.get("variant", "")])
 	return "|".join(out)
 
 
