@@ -1,8 +1,8 @@
 # Editions: free and full
 
-Status: **direction, Founders and the faster schedule agreed with the developer
-on 2026-12-06. Nothing is built; the rest are proposals until each is decided**
-(section 7). This is a first pass. It gets a second, closer look
+Status: **direction, Founders, the faster schedule and the free/full line
+agreed with the developer on 2026-12-06. Nothing is built; the rest are
+proposals until each is decided** (section 7). This is a first pass. It gets a second, closer look
 before any code is written.
 
 ## 1. The direction
@@ -60,8 +60,8 @@ if unlocked copies are actually seen in the wild.
 
 ## 3. What each edition has
 
-The closer pass, done 2026-12-06 against 3.3.2. **Proposed, not yet
-decided.**
+The closer pass, done 2026-12-06 against 3.3.2. **Agreed with the developer
+on 2026-12-06**, with one addition: some new Shop items are full-only (3.6).
 
 ### 3.1 The test
 
@@ -88,7 +88,7 @@ Free has to sell the game. Full has to sell the next step.
 | Legendary visitors, with secret colours | 2, the unicorn and the golden kitten | 3 (the best clip hook) | 3 | 1 | 3 | Free |
 | The focus economy: berries, luck, session gifts, early gifts, welcome-backs, Rare Hour, banked rolls | complete | 1 | 3 | 1 | 3 | Free |
 | Collection | 34 slots | 2 | 3 | 1 | 3 | Free |
-| Shop | 84 clothes, 7 dyes, treats, 3 showpieces, 4 perks | 2 | 3 | 2 | 3 | Free |
+| Shop, as it is at the split | 84 clothes, 7 dyes, treats, 3 showpieces, 4 perks | 2 | 3 | 2 | 3 | Free, for good |
 | Pairs, behaviours, tickling, drag, throw, climbing | 10 pairs | 3 | 2 | 1 | 3 | Free |
 | Spawn now (30 berries) | | 1 | 2 | 1 | 2 | Free |
 | Comfort settings: size, opacity, focus pacing, full-screen pause, day and night, sound, Stay on the desktop, shortcuts | 9 pages | 1 | 2 | 1 | 3 (petty if locked) | Free |
@@ -103,7 +103,7 @@ Free has to sell the game. Full has to sell the next step.
 | **Editing a shared critter** (opens the Studio) | | 1 | 1 | 2 | 1 | **Full** |
 | **Creator mode** (call critters in on cue) | today: creator codes only | 1 | 1 | 2 (streamers) | 1 | **Full** (creator codes give full) |
 | **New species from the split on**, with their versions | none yet; plan 2 for launch | 2 | 3 | 3 | 1 (never had them) | **Full** |
-| **A full-edition wardrobe** | proposal: about 12 clothes and 1 showpiece | 1 | 2 | 2 | 1 | **Full** |
+| **New Shop items from the split on** | the launch wardrobe: about 12 clothes and 1 showpiece | 1 | 2 | 2 | 1 | **Some full** (3.6) |
 | Supporter Pack and seasonal packs | 1 pack | 1 | 1 | 2 | 1 | Sold separately to both |
 
 ### 3.3 What it adds up to
@@ -117,7 +117,8 @@ Free has to sell the game. Full has to sell the next step.
 - **Full** adds two things:
   - **Making:** the other 3 ways to make a critter, unlimited homemade
     critters with clothes and sounds, editing shared ones, and creator mode.
-  - **More:** every species and wardrobe set added from the split on.
+  - **More:** every species added from the split on, and the more detailed
+    Shop items and the clothes made for those species (3.6).
 - **Full grows and free stays put.** Each new species goes into full, so the
   gap widens a little with every release. Free still gets every fix.
 
@@ -156,6 +157,24 @@ is an extra), or show pack items locked too.
 - tests that free can't save a 4th homemade critter or open the Studio, that
   full can, and that a Founder keeps everything;
 - the settings tour on the VM, walking the locked pages too.
+
+### 3.6 Shop items from the split on
+
+Agreed 2026-12-06: the Shop keeps growing for both editions, but some new
+items are full-only.
+
+- **The 84 clothes at the split stay free for good.** Nothing a free player
+  can buy today is ever locked later.
+- **Full-only:** the more detailed items (animated, layered, or with their
+  own effect), and clothes made for the full-only species.
+- **Free:** simpler everyday items, so the free Shop doesn't feel frozen.
+  Each new set is split when it is made; a fair guide is about half and half.
+- Each item carries its edition in the wear table (`godot/wear.gd`), so the
+  Shop, the Admin page and the tests read it from one place. Full-only tiles
+  show a lock where the price would be (3.4); bought items are never taken
+  away.
+- Paid packs (the Supporter Pack, seasonal packs) are separate: both
+  editions can buy them.
 
 ## 4. Prices and what is sold
 
@@ -246,14 +265,12 @@ check, and privacy is a stated promise.
 
 ## 7. Open decisions
 
-Decided: the direction (D34), Founders (section 5), and the faster schedule
-(section 6).
+Decided: the direction (D34), Founders (section 5), the faster schedule
+(section 6), and the free/full line (section 3).
 
 1. **How the unlock works:** A (one app, unlocked), B or C (section 2).
-2. **The free/full line** (section 3, closer pass done). Confirm or change:
-   picture critters and opening shared ones free; the other three making
-   routes full; a limit of 3 homemade critters; creator mode full-only;
-   every new species full-only. Also: whether Supporter Pack items show
+2. **The free/full line: decided** 2026-12-06 (section 3), with some new
+   Shop items full-only (3.6). Still open: whether Supporter Pack items show
    locked (3.4).
 3. **Steamworks** (GodotSteam) for Steam DLC: a new dependency.
 4. **Updater changes** for the Steam build: a discuss-first area.
