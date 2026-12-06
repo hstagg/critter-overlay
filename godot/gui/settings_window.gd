@@ -163,6 +163,11 @@ func rebuild(keep_scroll := true) -> void:
 		_scroll.set_deferred("scroll_vertical", scroll_y)
 	if rail_y > 0 and live.has("shop_rail") and live.get("shop_rail_of") == rail_of:
 		live.shop_rail.set_deferred("scroll_vertical", rail_y)
+	# Next frame, when the page just replaced has gone: the clothes textures
+	# only it was drawing are let go (critter.gd trim_wear). The page just
+	# built is drawing its own by then, so those stay.
+	if is_inside_tree() and not get_tree().process_frame.is_connected(_trim_wear):
+		get_tree().process_frame.connect(_trim_wear, CONNECT_ONE_SHOT)
 	_refresh()
 
 
@@ -348,6 +353,10 @@ func _draggable(node: Control) -> void:
 			_drag_from = DisplayServer.mouse_get_position() - position if e.pressed else Vector2i(-1, -1)
 		elif e is InputEventMouseMotion and _drag_from.x >= 0:
 			position = DisplayServer.mouse_get_position() - _drag_from)
+
+
+func _trim_wear() -> void:
+	load("res://critters/critter.gd").trim_wear()
 
 
 # --- Live values ---------------------------------------------------------------------

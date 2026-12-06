@@ -209,6 +209,21 @@ static func forget(id: String) -> void:
 			_wear_textures.erase(k)
 
 
+static func trim_wear() -> int:
+	# Drops the clothes textures that nothing is drawing, and says how many.
+	# The Shop draws every item on the critter being dressed, about 70
+	# textures and 24 MB for each critter looked at, and they were all kept
+	# until the app quit. One that is on a critter, on the desk or in a
+	# preview, stays; one dropped is drawn again from its SVG when next worn.
+	var dropped := 0
+	for k in _wear_textures.keys():
+		var tex: Texture2D = _wear_textures[k]
+		if tex.get_reference_count() <= 2:   # the table and `tex`: no sprite has it
+			_wear_textures.erase(k)
+			dropped += 1
+	return dropped
+
+
 func body_centre_px() -> float:
 	# How far above its feet its body's middle is, px at zoom 1: where host.gd
 	# spins and aura.gd glows about. The cast's; kit rigs measure their own.
