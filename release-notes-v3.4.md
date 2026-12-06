@@ -20,6 +20,10 @@ Critter Overlay 3.4 lets you tell the developer when something goes wrong, lets 
 
 - **Settings › Home:** critters you pop leave "On your desk" straight away,
   instead of staying until the next one arrived.
+- **Rare, Epic and Legendary critters are pictured as themselves.** Home's
+  "On your desk now" and the note when one arrives showed the everyday
+  critter under a Rare or Epic label, and a Legendary visitor in a colour
+  picked at random.
 - **Settings:** the Close button could be pushed off the edge of the window
   when several Rare or better critters were out.
 - **Critter Studio:** Maximise keeps the Studio on the screen it is on, and
