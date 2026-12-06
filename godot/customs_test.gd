@@ -129,6 +129,18 @@ func _init() -> void:
 	Customs.load_all()
 	check(Customs.all.size() == 1, "a folder without custom.json is skipped")
 
+	# --- A custom.json cut short mid-write (a crash, a power cut) does not
+	# lose the critter: the copy before it is read (save_file.gd).
+	var cj := str(d.get("_dir", "")).path_join("custom.json")
+	check(FileAccess.file_exists(cj + ".bak") and not FileAccess.file_exists(cj + ".tmp"), "each save keeps the one before it as .bak, and leaves no .tmp")
+	FileAccess.open(cj, FileAccess.WRITE).close()   # empty, as a write that was cut short leaves it
+	Customs.load_all()
+	check(Customs.all.has(id), "a critter whose custom.json was cut short still loads")
+	check(str(Customs.all.get(id, {}).get("name", "")) == "Mr Biscuits!", "with its name, from the copy before")
+	Customs.record_visit(id)
+	Customs.load_all()
+	check(Customs.all.has(id) and typeof(JSON.parse_string(FileAccess.get_file_as_string(cj))) == TYPE_DICTIONARY, "and the next save writes a whole custom.json again")
+
 	# --- The importer's preview is drawn but never arrives or lists.
 	Customs.set_preview(cut, "left", 1.3)
 	check(Species.custom.has(Customs.PREVIEW) and Customs.frames(Customs.PREVIEW).size() == 1, "the preview can be drawn")
