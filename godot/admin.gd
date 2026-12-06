@@ -16,6 +16,7 @@ const Wear := preload("res://wear.gd")
 const Onboarding := preload("res://gui/onboarding.gd")
 const Critter := preload("res://critters/critter.gd")
 const Icons := preload("res://gui/icons.gd")
+const UI := preload("res://gui/ui.gd")
 
 # The test key (number 15) and codes it signed (docs/codes-plan.md). Its
 # private half was thrown away once these were made. Only this page and the
@@ -962,7 +963,7 @@ func studio_open(at_min := false, plan := "") -> void:
 	await main.get_tree().process_frame
 	await main.get_tree().process_frame
 	var st: Window = main.studio_win
-	st.mode = Window.MODE_WINDOWED
+	UI.set_mode(st, Window.MODE_WINDOWED)   # never st.mode on a showing window (ui.gd)
 	st.size = st.min_size
 	var usable := DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
 	st.position = usable.position + (usable.size - st.size) / 2

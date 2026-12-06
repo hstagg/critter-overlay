@@ -113,6 +113,7 @@ var _drag_from := Vector2i(-1, -1)
 var _resize_from := Vector2i(-1, -1)
 var _resize_size := Vector2i.ZERO
 var _taskbar_done := false
+var _windowed := Rect2i()          # where it stood before Maximise
 var overlay_kind := ""             # what the dialog is: keys, missing, save, leave
 var tip_i := -1                    # the first-time tip showing, or -1
 var _tip_box: Control
@@ -183,24 +184,61 @@ func open(main_ref: Node, shapes_doc := {}, id := "") -> void:
 	elif doc.is_empty():
 		starting = true              # nothing to build: the Start page
 	build()
-	if not visible:
-		var usable := DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
-		var fit := fit_for(Vector2(usable.size), UI.scale())
-		content_scale_factor = fit.scale
-		min_size = fit.min
-		size = fit.size
-		position = usable.position + (usable.size - size) / 2
-		show()
-		# Only one window may wait for vsync (see host.gd).
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, get_window_id())
-		if not _taskbar_done and main.native != null:
-			_taskbar_done = true
-			main.native.show_in_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window_id()))
+	# Minimised: opened as new. Setting the mode on a window that is showing
+	# leaves a dead grey box (ui.gd set_mode).
 	if mode == Window.MODE_MINIMIZED:
+		hide()
 		mode = Window.MODE_WINDOWED
+	if not visible:
+		_default_place()
+		show()
+		_shown()
 	grab_focus()
 	if canvas != null:
 		canvas.grab_focus()
+
+
+func _default_place() -> void:
+	# The size it opens at, in the middle of the work area.
+	var usable := DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
+	var fit := fit_for(Vector2(usable.size), UI.scale())
+	content_scale_factor = fit.scale
+	min_size = fit.min
+	size = fit.size
+	position = usable.position + (usable.size - size) / 2
+
+
+func _shown() -> void:
+	# After every show, which makes a new Windows window. Only one window
+	# may wait for vsync (see host.gd).
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, get_window_id())
+	if not _taskbar_done and main.native != null:
+		_taskbar_done = true
+		main.native.show_in_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window_id()))
+
+
+func minimise() -> void:
+	# To the taskbar: its button there brings it back.
+	UI.set_mode(self, Window.MODE_MINIMIZED)
+	_shown()
+
+
+func toggle_maximise() -> void:
+	# Fills the work area, or goes back to where it stood. Through
+	# UI.set_mode, never by setting the mode on the showing window.
+	if mode == Window.MODE_MAXIMIZED:
+		hide()
+		mode = Window.MODE_WINDOWED
+		if _windowed.size.x > 0:
+			position = _windowed.position
+			size = _windowed.size
+		else:
+			_default_place()   # maximised by Windows (Win+Up): nowhere remembered
+		show()
+	else:
+		_windowed = Rect2i(position, size)
+		UI.set_mode(self, Window.MODE_MAXIMIZED)
+	_shown()
 
 
 func load_doc(shapes_doc: Dictionary, id := "", starter_gait := "") -> void:
@@ -372,8 +410,7 @@ func _top() -> Control:
 
 
 func _window_buttons(h: HBoxContainer) -> void:
-	for wb in [["min", "Minimise", func(): mode = Window.MODE_MINIMIZED],
-			["max", "Maximise", func(): mode = Window.MODE_WINDOWED if mode == Window.MODE_MAXIMIZED else Window.MODE_MAXIMIZED],
+	for wb in [["min", "Minimise", minimise], ["max", "Maximise", toggle_maximise],
 			["close", "Close", func(): leave(Callable())]]:
 		var b := _ib(wb[0], wb[1], wb[2])
 		b.custom_minimum_size = Vector2(36, 32)
