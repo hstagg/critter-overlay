@@ -39,6 +39,33 @@ static func set_mode(win: Window, mode: Window.Mode) -> void:
 		win.show()
 
 
+# What Windows paints a window with from the moment it appears, or grows,
+# until the game has drawn it: Godot hands Windows the red, green and blue of
+# the default clear colour (WM_ERASEBKGND in its display_server_windows.cpp).
+# On a see-through window that is added to whatever is behind, so the colour
+# at rest is black, which adds nothing (win_pool.gd has the measurements).
+# Opaque black, and never Color(0, 0, 0, 0): Godot 4.7 makes its paint brush
+# again only when the colour is not exactly that one, so a change to it
+# leaves the colour painted last (blank_frame_test.gd holds project.godot to
+# the same colour).
+const UNDRAWN := Color(0, 0, 0, 1)
+
+
+static func painted(fill: Color, change: Callable) -> void:
+	# Show, size or move an ordinary window (Settings, the Studio) while
+	# Windows paints it in `fill`, its own background. Painted black, the
+	# window, or the room it gains, is a black box until the game's next
+	# frame; in its own colour it is the window, a frame before what is on
+	# it (every opening, Maximise and way back in the settings tour on the
+	# test VM, 2026-12-07; the release check's tour row watches the screen).
+	# All that `change` does is over before this returns: no critter's
+	# window can come onto the screen in between and be painted this colour.
+	# So `change` must not wait (await), and these are not nested.
+	RenderingServer.set_default_clear_color(Color(fill, 1.0))
+	change.call()
+	RenderingServer.set_default_clear_color(UNDRAWN)
+
+
 static func box(bg: Color, radius: int, border := Color.TRANSPARENT, bw := 0, pad := 0, shadow := Color.TRANSPARENT) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg

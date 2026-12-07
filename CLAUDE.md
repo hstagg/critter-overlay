@@ -70,7 +70,7 @@ Two rules from that fault:
 
 And one from the pale boxes that flashed where each critter and note arrived (every release up to 3.3.3):
 
-- **The project's clear colour stays fully clear.** A window that comes onto the screen is filled with `default_clear_color` from `project.godot` until the game's next frame, and a see-through window shows that as a pale box over whatever is behind it. Only clear black (`Color(0, 0, 0, 0)`) is invisible; `blank_frame_test.gd` and the release check's `arrive` row hold it there. `win_pool.gd` has the measurements.
+- **The clear colour is black at rest.** Windows paints a window that comes onto the screen, or grows, with the game's default clear colour until the game's next frame. A see-through window shows that as a pale box over whatever is behind it, and only black is invisible there: `project.godot` sets it, `UI.UNDRAWN` is the same colour while the game runs, and `blank_frame_test.gd` and the release check's `arrive` row hold it there. An ordinary window (Settings, the Studio) would be a black box for that frame, so it is shown, sized and maximised through `UI.painted`, which paints it in its own background and puts black back before anything else can happen (`first_frame_test.gd`; the release check's `tour` row watches the screen for a black box). Never `Color(0, 0, 0, 0)`: Godot 4.7 ignores a change to exactly that colour. `win_pool.gd` has the measurements.
 
 Player builds are release builds: the tests and a run from source use Godot's debug build, which is not what ships. A change to start-up, quitting, updating or the windows is proven on the built installer (`tools\soak\vm\release_check.ps1`), not from source.
 

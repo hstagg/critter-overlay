@@ -24,6 +24,8 @@ extends SceneTree
 const UI := preload("res://gui/ui.gd")
 const SettingsWindow := preload("res://gui/settings_window.gd")
 const StudioWindow := preload("res://gui/studio/studio_window.gd")
+const Palette := preload("res://gui/palette.gd")
+const K := preload("res://gui/controls.gd")
 
 var fails := 0
 var checks := 0
@@ -78,6 +80,7 @@ func scripts(dir: String) -> Array:
 
 func _initialize() -> void:
 	await process_frame   # the root is in the tree from the first frame
+	K.c = Palette.colours(false)   # as an opened window has: Maximise paints in its ground colour
 	_set_mode()
 	_settings()
 	_studio()

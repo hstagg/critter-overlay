@@ -193,8 +193,7 @@ func open(main_ref: Node, shapes_doc := {}, id := "") -> void:
 		mode = Window.MODE_WINDOWED
 	if not visible:
 		_default_place()
-		show()
-		_shown()
+		_show()
 	grab_focus()
 	if canvas != null:
 		canvas.grab_focus()
@@ -209,6 +208,15 @@ func _default_place() -> void:
 	size = fit.size
 	position = usable.position + (usable.size - size) / 2
 	_set_maxed(false)
+
+
+func _show() -> void:
+	# Windows paints the new window in the Studio's colour until its first
+	# frame, not black (ui.gd painted). _shown() is inside: the first time,
+	# the taskbar button hides the window and shows it again.
+	UI.painted(K.c.ground, func() -> void:
+		show()
+		_shown())
 
 
 func _shown() -> void:
@@ -246,7 +254,13 @@ func _work_area() -> Rect2i:
 
 func toggle_maximise() -> void:
 	# Fills the work area of the screen it is on, or goes back to where it
-	# stood. Going up, the window is only moved and sized: a mode cannot be
+	# stood. The room it gains, or the window shown again, is painted in the
+	# Studio's colour until it is drawn (ui.gd painted).
+	UI.painted(K.c.ground, _toggle_maximise)
+
+
+func _toggle_maximise() -> void:
+	# Going up, the window is only moved and sized: a mode cannot be
 	# set on a showing window (ui.gd set_mode), and hidden and shown again in
 	# Windows' maximised mode the Studio came up on the main screen whichever
 	# screen it had been dragged to.
@@ -646,7 +660,9 @@ func _grip() -> Control:
 			_resize_from = DisplayServer.mouse_get_position() if e.pressed else Vector2i(-1, -1)
 			_resize_size = size
 		elif e is InputEventMouseMotion and _resize_from.x >= 0:
-			size = (_resize_size + DisplayServer.mouse_get_position() - _resize_from).max(min_size))
+			# The strip it gains is the Studio's colour until it is drawn.
+			var to: Vector2i = (_resize_size + DisplayServer.mouse_get_position() - _resize_from).max(min_size)
+			UI.painted(K.c.ground, func() -> void: size = to))
 	return g
 
 
