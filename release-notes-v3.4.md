@@ -12,6 +12,9 @@ Critter Overlay 3.4 lets you tell the developer when something goes wrong, lets 
   draws the whole window bigger, on whichever screen it is on.
 - **Pick the critters' screen.** With two or more screens, Settings › World ›
   **Screen** chooses which one your critters live on. They walk over at once.
+- **Rare and Epic critters go by their own names.** A Rare kitten is a
+  Calico kitten, an Epic hedgehog an Albino hedgehog: on Home, in the note
+  when one arrives and in the Collection's diary.
 - **Starting the app again opens Settings.** If Critter Overlay is already
   running, opening it from the Start menu now brings up its Settings instead
   of doing nothing.
