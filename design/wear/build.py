@@ -43,6 +43,25 @@ SPECIES = {
                           gap=(122, 178), side=1.0),
 }
 
+# The walking face of the species that sit facing you and walk side-on, in
+# each one's head-side.svg frame (from its head-side.svg and eye-side.svg):
+# the eye that shows, the other eye of a three-quarter face ("far"), and
+# where the arm of a pair of glasses ends by the ear. For the sheet
+# (side_sheet.py), where the face is while napping: the same face lower
+# ("nap_drop"), or the nap body's own smaller eye ("nap_eye", "nap_scale").
+SIDE = {
+    "hedgehog": dict(eye_x=88, eye_y=180, eye_rx=10, eye_ry=12.5, arm=(121, 170),
+                     nap_eye=(88, 206), nap_scale=0.78),
+    "turtle": dict(eye_x=49.4, eye_y=179.8, eye_rx=10.4, eye_ry=13, arm=(98, 172),
+                   nap_drop=(0, 26)),
+    "squirrel": dict(eye_x=65.8, eye_y=161.8, eye_rx=12.2, eye_ry=14, arm=(112, 150),
+                     nap_eye=(76, 238), nap_scale=0.75),
+    "otter": dict(eye_x=112.5, eye_y=176.3, eye_rx=10.5, eye_ry=12, far=(72.5, 177.2, 9.1, 11.4),
+                  arm=(148, 166), nap_drop=(0, 10)),
+    "unicorn": dict(eye_x=86, eye_y=151.1, eye_rx=11, eye_ry=11.9, arm=(126, 142),
+                    nap_drop=(0, 18)),
+}
+
 
 # --- Items -----------------------------------------------------------------------
 
