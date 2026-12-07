@@ -21,12 +21,17 @@
 #   tour    the settings tour on the installed app (main.gd _tour): every
 #           page and the Studio on the screen as drawn, Minimise and Maximise
 #           pressed; and the log file ends with the tour's last line (it is
-#           written as it is printed, log_test.gd)
+#           written as it is printed, log_test.gd). The screen is captured
+#           as fast as it will go all the while: Settings and the Studio are
+#           never a black box before they are drawn (ui.gd painted), which
+#           is a large patch of the screen turned exactly black
 #   arrive  four critters arrive with their notes, twice, while the screen
 #           is captured as fast as it will go: no window shows before it has
 #           drawn. A blank one changes what is behind it by one flat amount
 #           (win_pool.gd says why), so no capture may have a large patch
-#           changed by one and the same amount over many colours
+#           changed by one and the same amount over many colours. The
+#           second time Settings opens as they arrive: what it is painted
+#           with until it is drawn must not reach a critter's window
 #   crash   crashed on purpose (--crash-test), the app sees at its next
 #           start that the last run never ended, and offers a report; sent
 #           (--report-test=send) to a stand-in relay here, the report holds
@@ -229,6 +234,36 @@ public class CritterScreen {
     }
     return String.Format("{0} {1} {2} {3} {4} {5:0.0}", n, worst, ((worstKey >> 18) & 511) - 255, ((worstKey >> 9) & 511) - 255, (worstKey & 511) - 255, worstAt);
   }
+
+  // The primary screen, captured again and again until `p` exits or `seconds`
+  // have passed, each capture held against the first. An ordinary window
+  // shown before it has drawn is whatever Windows painted it with: black,
+  // unless the app says otherwise. Counts the pixels that have changed and
+  // are now exactly black. Returns "captures pixels second" for the worst.
+  public static string Black(System.Diagnostics.Process p, double seconds) {
+    var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+    int w = b.Width, h = b.Height;
+    var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+    var g = Graphics.FromImage(bmp);
+    var buf = new byte[w * h * 4]; byte[] first = null;
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    int n = 0, worst = 0; double worstAt = 0;
+    while (sw.Elapsed.TotalSeconds < seconds && !p.HasExited) {
+      double t = sw.Elapsed.TotalSeconds;
+      g.CopyFromScreen(b.Left, b.Top, 0, 0, new Size(w, h));
+      var d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+      Marshal.Copy(d.Scan0, buf, 0, buf.Length);
+      bmp.UnlockBits(d);
+      n++;
+      if (first == null) { first = (byte[])buf.Clone(); continue; }
+      int black = 0;
+      for (int o = 0; o < buf.Length; o += 4) {
+        if (buf[o] == 0 && buf[o + 1] == 0 && buf[o + 2] == 0 && (first[o] != 0 || first[o + 1] != 0 || first[o + 2] != 0)) black++;
+      }
+      if (black > worst) { worst = black; worstAt = t; }
+    }
+    return String.Format("{0} {1} {2:0.0}", n, worst, worstAt);
+  }
 }
 "@
 
@@ -372,15 +407,19 @@ try {
     $p = Start-Process (AppExe) -ArgumentList "--", "--settings-tour=$tour", "--settings=$Kit\tour-settings.json", "--save=$Kit\tour-economy.json" `
         -RedirectStandardOutput "$Kit\tour.log" -RedirectStandardError "$Kit\tour.err" -PassThru
     $null = $p.Handle
-    $done = $p.WaitForExit(6 * 60000)
+    $box = [CritterScreen]::Black($p, 6 * 60) -split " "
+    $done = $p.WaitForExit(10000)
     if (-not $done) { $p.Kill() }
     $out = @(Get-Content "$Kit\tour.log", "$Kit\tour.err" -ErrorAction SilentlyContinue)
     $bad = @($out | Where-Object { $_ -match "SCRIPT ERROR|TOUR FAIL|Can't save" })
     $seen = @($out | Where-Object { $_ -match "^TOUR ok" }).Count
     $finished = @($out | Where-Object { $_ -match "^TOUR done" }).Count -gt 0
     $inFile = (Log-Line "TOUR done") -ne ""
-    $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $inFile
-    Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
+    # 20,000 pixels is a square 141 across. The least of the black boxes was
+    # 110,000 (the room the Studio gains at Maximise); a healthy tour has under 10.
+    $black = [int]$box[1] -ge 20000
+    $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $inFile -and -not $black -and [int]$box[0] -ge 100
+    Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures; $($box[0]) captures of the screen, $(if ($black) { "a window was a black box: $($box[1]) pixels at $($box[2]) s" } else { 'no window was a black box' })$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
     Stop-App
 
     # --- arrive -------------------------------------------------------------
@@ -389,7 +428,9 @@ try {
     foreach ($i in 1, 2) {
         Remove-Item "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
         '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\arrive-settings.json" -Encoding ascii
-        $p = Start-Process (AppExe) -ArgumentList "--", "--species=kitten", "--kittens=4", "--tier=rare", "--seconds=9", "--settings=$Kit\arrive-settings.json", "--save=$Kit\arrive-economy.json" `
+        $flags = @("--", "--species=kitten", "--kittens=4", "--tier=rare", "--seconds=9", "--settings=$Kit\arrive-settings.json", "--save=$Kit\arrive-economy.json")
+        if ($i -eq 2) { $flags += "--open=home" }   # Settings opens as they arrive
+        $p = Start-Process (AppExe) -ArgumentList $flags `
             -RedirectStandardOutput "$Kit\arrive.log" -RedirectStandardError "$Kit\arrive.err" -PassThru
         $null = $p.Handle
         $f = [CritterScreen]::Flat(8.0) -split " "
@@ -402,7 +443,7 @@ try {
     # 2,000 pixels is a square 45 across. A blank critter window is 57,600, and the
     # blank square the app used to flash in the screen's corner at start-up 4,096.
     $ok = $arrived -eq 8 -and $captures -ge 100 -and $worst -lt 2000
-    Say "arrive" $ok "$arrived of 8 critters arrived in two starts, $captures captures of the screen; $(if ($worst -lt 2000) { 'no window showed blank' } else { 'a window showed blank: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 2000) { ' (the largest flat change: ' + $worstIs + ')' })"
+    Say "arrive" $ok "$arrived of 8 critters arrived in two starts (Settings opening in the second), $captures captures of the screen; $(if ($worst -lt 2000) { 'no window showed blank' } else { 'a window showed blank: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 2000) { ' (the largest flat change: ' + $worstIs + ')' })"
 
     # --- crash --------------------------------------------------------------
     Stop-App
