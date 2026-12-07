@@ -74,7 +74,7 @@ func checks() -> Array:
 		out.append(["Together", "pair:" + p, "Pair: %s" % p.replace("_", " "), "Two critters, the interaction forced once.", "pair:" + p])
 	out += [
 		["Rarity", "auras", "Auras and trails, one of each tier", "A Common, Rare and Epic kitten and a Legendary unicorn. Subtle enough? Still special?", "auras"],
-		["Rarity", "toasts", "Sighting notes", "Rare, Epic, Legendary, Rare Hour, a gift, welcome back, a full row. The Rare and Epic notes picture that version of the critter (the Dutch rabbit, the cygnet), not the everyday one.", "toasts"],
+		["Rarity", "toasts", "Sighting notes", "Rare, Epic, Legendary, Rare Hour, a gift, welcome back, a full row. The Rare and Epic notes picture and name the critter that came (\"A Dutch rabbit has arrived\", \"A Cygnet duckling has arrived\"), not the everyday one.", "toasts"],
 		["Rarity", "collection", "The Collection page", "Common, Rare and Epic per critter; a secret slot per colour for the visitors.", "open:collection"],
 		["Rarity", "present", "A visitor with a present", "The look and the note (not really given here).", "present"],
 		["Rarity", "odds", "The odds feel right", "95% Common, 4% Rare, 0.9% Epic, 0.1% Legendary, rarer the longer you stay. Judge over a day of normal use.", ""],
