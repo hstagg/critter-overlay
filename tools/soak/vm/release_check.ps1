@@ -24,7 +24,9 @@
 #           written as it is printed, log_test.gd). The screen is captured
 #           as fast as it will go all the while: Settings and the Studio are
 #           never a black box before they are drawn (ui.gd painted), which
-#           is a large patch of the screen turned exactly black
+#           is a large patch of the screen turned exactly black. And each
+#           Windows window they have, the minimised ones too, has its own
+#           paint colour from the native layer (the TOUR painted lines)
 #   arrive  four critters arrive with their notes, twice, while the screen
 #           is captured as fast as it will go: no window shows before it has
 #           drawn. A blank one changes what is behind it by one flat amount
@@ -32,6 +34,12 @@
 #           changed by one and the same amount over many colours. The
 #           second time Settings opens as they arrive: what it is painted
 #           with until it is drawn must not reach a critter's window
+#   restore Settings is minimised and brought back from outside the app
+#           eight times, as its taskbar button does, with thirty critters
+#           out to keep the game busy, while the screen is captured: it is
+#           never a black box. The game is not the one showing it then, so
+#           the native layer paints it (ui.gd keep_painted); without that
+#           the box was there in 8 of 8 (2026-12-07)
 #   crash   crashed on purpose (--crash-test), the app sees at its next
 #           start that the last run never ended, and offers a report; sent
 #           (--report-test=send) to a stand-in relay here, the report holds
@@ -142,7 +150,7 @@ function Data-Kept {
 }
 
 Add-Type @"
-using System; using System.Text; using System.Runtime.InteropServices;
+using System; using System.Text; using System.Runtime.InteropServices; using System.Threading;
 public class CritterWin {
   public delegate bool EnumProc(IntPtr h, IntPtr l);
   [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l);
@@ -151,6 +159,8 @@ public class CritterWin {
   [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int how);
   public struct RECT { public int L, T, R, B; }
   public static bool Close(uint pid, string title) {
     // WM_CLOSE to each of the process's windows with this title: the main
@@ -176,6 +186,24 @@ public class CritterWin {
       return true;
     }, IntPtr.Zero);
     return n;
+  }
+  public static IntPtr Find(uint pid, string title, int atLeast) {
+    // The process's showing window with this title that is at least this
+    // wide, or minimised: Settings (the main window has the same title, and
+    // is small and never minimised).
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((h, l) => {
+      uint p; GetWindowThreadProcessId(h, out p);
+      var t = new StringBuilder(200); GetWindowTextW(h, t, 200);
+      RECT r;
+      if (p == pid && IsWindowVisible(h) && t.ToString() == title && GetWindowRect(h, out r) && (r.R - r.L >= atLeast || IsIconic(h))) { found = h; return false; }
+      return true;
+    }, IntPtr.Zero);
+    return found;
+  }
+  public static void Later(IntPtr h, int how, int ms) {
+    // ShowWindow from outside the app, as the taskbar does, a moment from now.
+    new Thread(() => { Thread.Sleep(ms); ShowWindow(h, how); }).Start();
   }
 }
 "@
@@ -413,13 +441,14 @@ try {
     $out = @(Get-Content "$Kit\tour.log", "$Kit\tour.err" -ErrorAction SilentlyContinue)
     $bad = @($out | Where-Object { $_ -match "SCRIPT ERROR|TOUR FAIL|Can't save" })
     $seen = @($out | Where-Object { $_ -match "^TOUR ok" }).Count
+    $painted = @($out | Where-Object { $_ -match "^TOUR painted" }).Count
     $finished = @($out | Where-Object { $_ -match "^TOUR done" }).Count -gt 0
     $inFile = (Log-Line "TOUR done") -ne ""
     # 20,000 pixels is a square 141 across. The least of the black boxes was
     # 110,000 (the room the Studio gains at Maximise); a healthy tour has under 10.
     $black = [int]$box[1] -ge 20000
-    $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $inFile -and -not $black -and [int]$box[0] -ge 100
-    Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures; $($box[0]) captures of the screen, $(if ($black) { "a window was a black box: $($box[1]) pixels at $($box[2]) s" } else { 'no window was a black box' })$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
+    $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $painted -ge 10 -and $inFile -and -not $black -and [int]$box[0] -ge 100
+    Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures; $($box[0]) captures of the screen, $(if ($black) { "a window was a black box: $($box[1]) pixels at $($box[2]) s" } else { 'no window was a black box' }); $painted checks that Settings and the Studio have their own paint colour$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
     Stop-App
 
     # --- arrive -------------------------------------------------------------
@@ -444,6 +473,34 @@ try {
     # blank square the app used to flash in the screen's corner at start-up 4,096.
     $ok = $arrived -eq 8 -and $captures -ge 100 -and $worst -lt 2000
     Say "arrive" $ok "$arrived of 8 critters arrived in two starts (Settings opening in the second), $captures captures of the screen; $(if ($worst -lt 2000) { 'no window showed blank' } else { 'a window showed blank: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 2000) { ' (the largest flat change: ' + $worstIs + ')' })"
+
+    # --- restore ------------------------------------------------------------
+    Stop-App
+    Remove-Item "$Kit\restore-economy.json*", "$Kit\restore.log", "$Kit\restore.err" -ErrorAction SilentlyContinue
+    '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\restore-settings.json" -Encoding ascii
+    $p = Start-Process (AppExe) -ArgumentList "--", "--open=home", "--kittens=30", "--seconds=120", "--settings=$Kit\restore-settings.json", "--save=$Kit\restore-economy.json" `
+        -RedirectStandardOutput "$Kit\restore.log" -RedirectStandardError "$Kit\restore.err" -PassThru
+    $null = $p.Handle
+    $null = Wait-Until { [CritterWin]::Wide([uint32]$p.Id, 600) -gt 0 } 20
+    Start-Sleep -Seconds 6                         # the critters are out
+    $back = 0; $captures = 0; $worst = 0; $worstIs = ""
+    foreach ($i in 1..8) {
+        $h = [CritterWin]::Find([uint32]$p.Id, "Critter Overlay", 600)
+        if ($h -eq [IntPtr]::Zero) { break }
+        $null = [CritterWin]::ShowWindow($h, 6)    # SW_MINIMIZE
+        Start-Sleep -Milliseconds 1500
+        $down = [CritterWin]::IsIconic($h)
+        [CritterWin]::Later($h, 9, 700)            # SW_RESTORE, 0.7 s into the captures
+        $b = [CritterScreen]::Black($p, 3.0) -split " "
+        if ($down -and [CritterWin]::Wide([uint32]$p.Id, 600) -gt 0) { $back++ }
+        $captures += [int]$b[0]
+        if ([int]$b[1] -gt $worst) { $worst = [int]$b[1]; $worstIs = "$($b[1]) pixels the $i. time" }
+    }
+    $err = @(Get-Content "$Kit\restore.log", "$Kit\restore.err" -ErrorAction SilentlyContinue | Where-Object { $_ -match "SCRIPT ERROR" })
+    Stop-App
+    # 20,000 pixels as in the tour row; Settings is some 700,000.
+    $ok = $back -eq 8 -and $captures -ge 100 -and $worst -lt 20000 -and $err.Count -eq 0
+    Say "restore" $ok "Settings minimised and brought back from outside $back of 8 times with 30 critters out, $captures captures of the screen; $(if ($worst -lt 20000) { 'never a black box' } else { 'a black box: ' + $worstIs })$(if ($err.Count -gt 0) { '; ' + $err[0] })"
 
     # --- crash --------------------------------------------------------------
     Stop-App
