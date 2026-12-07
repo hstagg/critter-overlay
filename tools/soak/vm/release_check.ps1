@@ -22,6 +22,11 @@
 #           page and the Studio on the screen as drawn, Minimise and Maximise
 #           pressed; and the log file ends with the tour's last line (it is
 #           written as it is printed, log_test.gd)
+#   arrive  four critters arrive with their notes, twice, while the screen
+#           is captured as fast as it will go: no window shows before it has
+#           drawn. A blank one changes what is behind it by one flat amount
+#           (win_pool.gd says why), so no capture may have a large patch
+#           changed by one and the same amount over many colours
 #   crash   crashed on purpose (--crash-test), the app sees at its next
 #           start that the last run never ended, and offers a report; sent
 #           (--report-test=send) to a stand-in relay here, the report holds
@@ -166,6 +171,63 @@ public class CritterWin {
       return true;
     }, IntPtr.Zero);
     return n;
+  }
+}
+"@
+
+Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms @"
+using System; using System.Collections.Generic; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices;
+public class CritterScreen {
+  // The primary screen, captured again and again for `seconds`, each capture
+  // held against the first. A window shown before it has drawn adds its blank
+  // colour to whatever is behind it: many pixels, of many different colours,
+  // all changed by one and the same amount. (Something drawn changes each
+  // pixel by its own amount; one flat colour over one flat colour is the
+  // same amount but over one colour.) Every second pixel each way is looked
+  // at. Returns "captures pixels red green blue second" for the worst capture.
+  public static string Flat(double seconds) {
+    var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+    int w = b.Width, h = b.Height;
+    var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+    var g = Graphics.FromImage(bmp);
+    var buf = new byte[w * h * 4]; byte[] first = null;
+    var counts = new Dictionary<int, int>();
+    var behind = new HashSet<int>();
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    int n = 0, worst = 0, worstKey = 0; double worstAt = 0;
+    while (sw.Elapsed.TotalSeconds < seconds) {
+      double t = sw.Elapsed.TotalSeconds;
+      g.CopyFromScreen(b.Left, b.Top, 0, 0, new Size(w, h));
+      var d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+      Marshal.Copy(d.Scan0, buf, 0, buf.Length);
+      bmp.UnlockBits(d);
+      n++;
+      if (first == null) { first = (byte[])buf.Clone(); continue; }
+      counts.Clear();
+      int top = 0, topKey = 0;
+      for (int y = 0; y < h; y += 2) {
+        int o = y * w * 4;
+        for (int x = 0; x < w; x += 2, o += 8) {
+          int db = buf[o] - first[o], dg = buf[o + 1] - first[o + 1], dr = buf[o + 2] - first[o + 2];
+          if (Math.Abs(db) < 8 && Math.Abs(dg) < 8 && Math.Abs(dr) < 8) continue;   // too little to see
+          int key = ((dr + 255) << 18) | ((dg + 255) << 9) | (db + 255);
+          int c; counts.TryGetValue(key, out c); c++; counts[key] = c;
+          if (c > top) { top = c; topKey = key; }
+        }
+      }
+      if (top * 4 <= worst) continue;
+      behind.Clear();
+      for (int y = 0; y < h; y += 2) {
+        int o = y * w * 4;
+        for (int x = 0; x < w; x += 2, o += 8) {
+          int db = buf[o] - first[o], dg = buf[o + 1] - first[o + 1], dr = buf[o + 2] - first[o + 2];
+          if ((((dr + 255) << 18) | ((dg + 255) << 9) | (db + 255)) == topKey) behind.Add(first[o] | (first[o + 1] << 8) | (first[o + 2] << 16));
+        }
+      }
+      if (behind.Count < 64) continue;
+      worst = top * 4; worstKey = topKey; worstAt = t;
+    }
+    return String.Format("{0} {1} {2} {3} {4} {5:0.0}", n, worst, ((worstKey >> 18) & 511) - 255, ((worstKey >> 9) & 511) - 255, (worstKey & 511) - 255, worstAt);
   }
 }
 "@
@@ -320,6 +382,26 @@ try {
     $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $inFile
     Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
     Stop-App
+
+    # --- arrive -------------------------------------------------------------
+    Stop-App
+    $arrived = 0; $captures = 0; $worst = 0; $worstIs = ""
+    foreach ($i in 1, 2) {
+        Remove-Item "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
+        '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\arrive-settings.json" -Encoding ascii
+        $p = Start-Process (AppExe) -ArgumentList "--", "--species=kitten", "--kittens=4", "--tier=rare", "--seconds=9", "--settings=$Kit\arrive-settings.json", "--save=$Kit\arrive-economy.json" `
+            -RedirectStandardOutput "$Kit\arrive.log" -RedirectStandardError "$Kit\arrive.err" -PassThru
+        $null = $p.Handle
+        $f = [CritterScreen]::Flat(8.0) -split " "
+        if (-not $p.WaitForExit(20000)) { $p.Kill() }
+        Stop-App
+        $arrived += @(Get-Content "$Kit\arrive.log" -ErrorAction SilentlyContinue | Where-Object { $_ -match "^SIGHTING kitten rare" }).Count
+        $captures += [int]$f[0]
+        if ([int]$f[1] -gt $worst) { $worst = [int]$f[1]; $worstIs = "$($f[1]) pixels changed by ($($f[2]), $($f[3]), $($f[4])) at $($f[5]) s of start $i" }
+    }
+    # 4,000 pixels: a sixteenth of one critter's window. A blank critter or note is ten times that.
+    $ok = $arrived -eq 8 -and $captures -ge 100 -and $worst -lt 4000
+    Say "arrive" $ok "$arrived of 8 critters arrived in two starts, $captures captures of the screen; $(if ($worst -lt 4000) { 'no window showed blank' } else { 'a window showed blank: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 4000) { ' (the largest flat change: ' + $worstIs + ')' })"
 
     # --- crash --------------------------------------------------------------
     Stop-App
