@@ -27,6 +27,10 @@ Critter Overlay 3.4 lets you tell the developer when something goes wrong, lets 
   "On your desk now" and the note when one arrives showed the everyday
   critter under a Rare or Epic label, and a Legendary visitor in a colour
   picked at random.
+- **No pale box where a critter arrives.** A critter, and the note that
+  comes with it, could show for a moment as a faint grey square before it
+  was drawn; so could a small square in the corner of the screen when the
+  app started.
 - **Settings:** the Close button could be pushed off the edge of the window
   when several Rare or better critters were out.
 - **Critter Studio:** Maximise keeps the Studio on the screen it is on, and
