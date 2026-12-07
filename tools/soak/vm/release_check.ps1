@@ -483,7 +483,7 @@ try {
     $null = $p.Handle
     $null = Wait-Until { [CritterWin]::Wide([uint32]$p.Id, 600) -gt 0 } 20
     Start-Sleep -Seconds 6                         # the critters are out
-    $back = 0; $captures = 0; $worst = 0; $worstIs = ""
+    $back = 0; $captures = 0; $worst = 0; $boxes = 0
     foreach ($i in 1..8) {
         $h = [CritterWin]::Find([uint32]$p.Id, "Critter Overlay", 600)
         if ($h -eq [IntPtr]::Zero) { break }
@@ -494,13 +494,14 @@ try {
         $b = [CritterScreen]::Black($p, 3.0) -split " "
         if ($down -and [CritterWin]::Wide([uint32]$p.Id, 600) -gt 0) { $back++ }
         $captures += [int]$b[0]
-        if ([int]$b[1] -gt $worst) { $worst = [int]$b[1]; $worstIs = "$($b[1]) pixels the $i. time" }
+        # 20,000 pixels as in the tour row; Settings is some 700,000.
+        if ([int]$b[1] -ge 20000) { $boxes++ }
+        if ([int]$b[1] -gt $worst) { $worst = [int]$b[1] }
     }
     $err = @(Get-Content "$Kit\restore.log", "$Kit\restore.err" -ErrorAction SilentlyContinue | Where-Object { $_ -match "SCRIPT ERROR" })
     Stop-App
-    # 20,000 pixels as in the tour row; Settings is some 700,000.
-    $ok = $back -eq 8 -and $captures -ge 100 -and $worst -lt 20000 -and $err.Count -eq 0
-    Say "restore" $ok "Settings minimised and brought back from outside $back of 8 times with 30 critters out, $captures captures of the screen; $(if ($worst -lt 20000) { 'never a black box' } else { 'a black box: ' + $worstIs })$(if ($err.Count -gt 0) { '; ' + $err[0] })"
+    $ok = $back -eq 8 -and $captures -ge 100 -and $boxes -eq 0 -and $err.Count -eq 0
+    Say "restore" $ok "Settings minimised and brought back from outside $back of 8 times with 30 critters out, $captures captures of the screen; $(if ($boxes -eq 0) { 'never a black box' } else { "a black box $boxes times, the largest $worst pixels" })$(if ($err.Count -gt 0) { '; ' + $err[0] })"
 
     # --- crash --------------------------------------------------------------
     Stop-App
