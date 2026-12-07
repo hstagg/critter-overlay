@@ -399,9 +399,10 @@ try {
         $captures += [int]$f[0]
         if ([int]$f[1] -gt $worst) { $worst = [int]$f[1]; $worstIs = "$($f[1]) pixels changed by ($($f[2]), $($f[3]), $($f[4])) at $($f[5]) s of start $i" }
     }
-    # 4,000 pixels: a sixteenth of one critter's window. A blank critter or note is ten times that.
-    $ok = $arrived -eq 8 -and $captures -ge 100 -and $worst -lt 4000
-    Say "arrive" $ok "$arrived of 8 critters arrived in two starts, $captures captures of the screen; $(if ($worst -lt 4000) { 'no window showed blank' } else { 'a window showed blank: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 4000) { ' (the largest flat change: ' + $worstIs + ')' })"
+    # 2,000 pixels is a square 45 across. A blank critter window is 57,600, and the
+    # blank square the app used to flash in the screen's corner at start-up 4,096.
+    $ok = $arrived -eq 8 -and $captures -ge 100 -and $worst -lt 2000
+    Say "arrive" $ok "$arrived of 8 critters arrived in two starts, $captures captures of the screen; $(if ($worst -lt 2000) { 'no window showed blank' } else { 'a window showed blank: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 2000) { ' (the largest flat change: ' + $worstIs + ')' })"
 
     # --- crash --------------------------------------------------------------
     Stop-App
