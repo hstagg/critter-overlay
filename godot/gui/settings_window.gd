@@ -98,6 +98,9 @@ func _shown() -> void:
 	# may wait for vsync (see host.gd); a second halves the frame rate of
 	# every critter.
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, get_window_id())
+	# Brought back by Windows (its taskbar button), it is painted in the
+	# page's colour until it is drawn, as when the game shows it (ui.gd).
+	UI.keep_painted(self, main.native, K.c.ground)
 	if not _taskbar_done and main.native != null:
 		_taskbar_done = true
 		main.native.show_in_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window_id()))
@@ -190,6 +193,8 @@ func rebuild(keep_scroll := true) -> void:
 	K.c = Palette.colours(dark)
 	K.dark = dark
 	var c := K.c
+	if visible and main != null:
+		UI.keep_painted(self, main.native, K.c.ground)   # the theme may have changed
 
 	var bg := Panel.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

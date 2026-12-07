@@ -66,6 +66,22 @@ static func painted(fill: Color, change: Callable) -> void:
 	RenderingServer.set_default_clear_color(UNDRAWN)
 
 
+static func keep_painted(win: Window, native: RefCounted, fill: Color) -> void:
+	# After every show of an ordinary window (Settings, the Studio), each of
+	# which makes a new Windows window: from then on Windows paints that
+	# window in `fill` whenever part of it comes onto the screen before the
+	# game has drawn it. painted() covers what the game does to the window
+	# itself. This covers what Windows does without the game: its taskbar
+	# button bringing it back, Win+D, a snap. Brought back that way it was a
+	# black box until the game's next frame (8 of 8 times with 30 critters
+	# out, the test VM, 2026-12-07; the release check's restore row). The
+	# native layer does it (paint_window in native/), for that one window, so
+	# the critters' windows keep black. Without the native layer, or with an
+	# older one, those moments stay black.
+	if native != null and native.has_method("paint_window"):
+		native.paint_window(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id()), Color(fill, 1.0))
+
+
 static func box(bg: Color, radius: int, border := Color.TRANSPARENT, bw := 0, pad := 0, shadow := Color.TRANSPARENT) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg

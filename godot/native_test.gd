@@ -71,6 +71,8 @@ func _init() -> void:
 
 	check(not n.hide_from_taskbar(0), "hide_from_taskbar refuses a bad handle")
 	check(n.window_z(0) == -1, "window_z: no place for a bad handle")
+	check(not n.paint_window(0, Color.RED), "paint_window refuses a bad handle")
+	check(n.window_paint(0) == -1, "window_paint: no colour for a bad handle")
 	check(n.pin_to_desktop(PackedInt64Array()) == 0, "pin_to_desktop: nothing to move with no windows")
 	check(n.pin_to_desktop(PackedInt64Array([0])) == 0, "pin_to_desktop: a bad handle is skipped")
 	check(n.float_on_top(PackedInt64Array([0])) == 0, "float_on_top: a bad handle is skipped")

@@ -20,8 +20,12 @@ extends SceneTree
 ##     (opening, Maximise, the way back, the way back once Windows counts it
 ##     as maximised, the Studio's resize grip), the colour then is its ground
 ##     colour, light or dark, and afterwards it is UI.UNDRAWN;
-##   - neither script shows its window anywhere else.
-## The release check's tour row watches the real screen for a black box.
+##   - neither script shows its window anywhere else;
+##   - after every show, the game's own Minimise too, the native layer is
+##     given the window's ground colour (UI.keep_painted), for when Windows
+##     itself brings the window back onto the screen: its taskbar button.
+## The release check's tour row watches the real screen for a black box, and
+## its restore row brings Settings back as the taskbar does.
 ## Run: godot --headless --path godot --script res://first_frame_test.gd
 
 const UI := preload("res://gui/ui.gd")
@@ -43,6 +47,15 @@ func check(ok: bool, what: String) -> void:
 class FakeMain extends Node:
 	var settings: Node = null
 	var native = null
+
+
+class FakeNative extends RefCounted:
+	var painted := []            # the colour of each paint_window call
+	func paint_window(_hwnd: int, colour: Color) -> bool:
+		painted.append(colour)
+		return true
+	func show_in_taskbar(_hwnd: int) -> bool:
+		return true
 
 
 class SettingsOnSecondScreen extends "res://gui/settings_window.gd":
@@ -113,11 +126,17 @@ func _window(w: Window, name: String, dark: bool) -> void:
 	var ground: Color = K.c.ground
 	var theme := "dark" if dark else "light"
 	w.main = FakeMain.new()
+	var native := FakeNative.new()
+	w.main.native = native
 	root.add_child(w)
 	w.position = Vector2i(2000, 40)
 	watch(w)
 	w._show()
 	check(w.visible and all_painted(ground, "visible"), "%s (%s) is shown painted in its ground colour: %s" % [name, theme, seen])
+	check(native.painted == [Color(ground, 1.0)], "and the native layer is given that colour, for when Windows brings the window back: %s" % [native.painted])
+	UI.keep_painted(w, null, ground)                # no native layer: nothing to do, and no error
+	UI.keep_painted(w, RefCounted.new(), ground)    # an older one without paint_window: the same
+	check(native.painted.size() == 1, "nothing is asked of a native layer that is missing or older")
 	check(now() == UI.UNDRAWN, "and the colour at rest is back straight after")
 	var stood := Rect2i(w.position, w.size)
 	watch(w)
@@ -137,6 +156,12 @@ func _window(w: Window, name: String, dark: bool) -> void:
 	w.toggle_maximise()
 	check(w.visible and not w.maximised() and all_painted(ground, "visible"), "counted as maximised by Windows, %s (%s) is shown again painted in its ground colour: %s" % [name, theme, seen])
 	check(now() == UI.UNDRAWN, "and the colour at rest is back")
+	check(native.painted.size() == 2, "and the new Windows window that makes is given the colour too (%d times so far)" % native.painted.size())
+	# Its own Minimise shows it again, minimised: a new Windows window, and
+	# the one its taskbar button brings back.
+	w.minimise()
+	check(w.mode == Window.MODE_MINIMIZED and native.painted.size() == 3, "minimised by its own button, %s (%s) is given the colour again: mode %d, %d times" % [name, theme, w.mode, native.painted.size()])
+	check(native.painted.all(func(c: Color) -> bool: return c == Color(ground, 1.0)), "always its ground colour, opaque: %s" % [native.painted])
 	w.main.free()
 	w.free()
 
@@ -177,3 +202,8 @@ func _one_show() -> void:
 		var body := src.get_slice("\nfunc _toggle_maximise() -> void:\n", 1).get_slice("\n\n\nfunc ", 0)
 		var outside := shows.search_all(src).size() - shows.search_all(body).size()
 		check(outside == 1, "%s shows its window in one place besides Maximise's way back: %d" % [path, outside])
+		# _shown() follows every show, and gives the native layer the colour;
+		# so does the place the colours are set, for a theme changed while
+		# the window is showing.
+		check(src.contains("\tUI.keep_painted(self, main.native, K.c.ground)\n\tif not _taskbar_done"), "%s: _shown() gives the native layer the window's colour" % path)
+		check(src.contains("\tif visible and main != null:\n\t\tUI.keep_painted(self, main.native, K.c.ground)"), "%s: and so does a change of colours while it shows" % path)

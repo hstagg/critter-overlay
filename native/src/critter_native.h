@@ -26,6 +26,13 @@
 //                           turned off)
 //   window_z(hwnd)          its place in Windows' stacking order, 0 at the
 //                           top, -1 if no such window (the Admin audit)
+//   paint_window(hwnd, colour)  Windows paints that window in this colour
+//                           whenever part of it comes onto the screen before
+//                           the game has drawn it, in place of the one colour
+//                           Godot has for every window (Settings and the
+//                           Studio, brought back by their taskbar button).
+//                           Again with another colour changes it
+//   window_paint(hwnd)      the colour set that way as 0xRRGGBB, -1 if none
 //
 // A background thread owns a message-only window that receives the hotkey
 // and Raw Input. No hooks: nothing runs on, or sits in, anyone's input.
@@ -33,6 +40,7 @@
 #pragma once
 
 #include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
@@ -66,6 +74,8 @@ public:
 	int pin_to_desktop(const PackedInt64Array &hwnds);
 	int float_on_top(const PackedInt64Array &hwnds);
 	int window_z(int64_t hwnd) const;
+	bool paint_window(int64_t hwnd, const Color &colour);
+	int window_paint(int64_t hwnd) const;
 
 	~CritterNative();
 };
