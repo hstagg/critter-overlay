@@ -31,6 +31,9 @@ Critter Overlay 3.4 lets you tell the developer when something goes wrong, lets 
   comes with it, could show for a moment as a faint grey square before it
   was drawn; so could a small square in the corner of the screen when the
   app started.
+- **No grey box as Settings or the Critter Studio opens.** Each could show
+  as a plain grey box for a moment as it opened, was maximised or came back
+  from Maximise.
 - **Settings:** the Close button could be pushed off the edge of the window
   when several Rare or better critters were out.
 - **Critter Studio:** Maximise keeps the Studio on the screen it is on, and
