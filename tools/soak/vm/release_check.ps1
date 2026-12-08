@@ -14,7 +14,9 @@
 #   start   the running app's own log file has its START line (this version,
 #           the native layer loaded, not the admin build) and no script error
 #   second  a second launch exits while the first runs, and the first
-#           opens Settings (a wide window it did not have before)
+#           opens Settings (a wide window it did not have before); the log
+#           file still has the first copy's START line and none of the
+#           second's lines (second_launch.gd put_log_back)
 #   quit    asked to close (a close request to its main window, as an
 #           installer or Windows sends one), it goes, and its settings and
 #           save still read
@@ -22,6 +24,9 @@
 #           page and the Studio on the screen as drawn, Minimise and Maximise
 #           pressed; and the log file ends with the tour's last line (it is
 #           written as it is printed, log_test.gd)
+#   boot    start-up ended early on purpose (--boot-fail), the app says so
+#           in its log and closes, rather than run on unseen with no tray
+#           icon (main.gd _boot_check)
 #   crash   crashed on purpose (--crash-test), the app sees at its next
 #           start that the last run never ended, and offers a report; sent
 #           (--report-test=send) to a stand-in relay here, the report holds
@@ -293,7 +298,8 @@ try {
     $gone = $p.WaitForExit(20000)
     if (-not $gone) { $p.Kill() }
     $opened = $first -and (Wait-Until { [CritterWin]::Wide([uint32]$first.Id, 600) -gt $before } 10)
-    Say "second" ($gone -and $opened -and (Running).Count -eq 1) "the second launch $(if ($gone) { 'exited' } else { 'stayed' }); Settings $(if ($opened) { 'opened' } else { 'did not open' }) in the first; running: $((Running).Count)"
+    $mine = (Log-Line "START Critter Overlay") -ne "" -and (Log-Line "already running") -eq ""
+    Say "second" ($gone -and $opened -and $mine -and (Running).Count -eq 1) "the second launch $(if ($gone) { 'exited' } else { 'stayed' }); Settings $(if ($opened) { 'opened' } else { 'did not open' }) in the first; the log file is $(if ($mine) { 'still' } else { 'no longer' }) the first copy's; running: $((Running).Count)"
 
     # --- quit ---------------------------------------------------------------
     $asked = Ask-ToClose
@@ -319,6 +325,16 @@ try {
     $inFile = (Log-Line "TOUR done") -ne ""
     $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $inFile
     Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
+    Stop-App
+
+    # --- boot ---------------------------------------------------------------
+    Stop-App
+    $p = Start-Process (AppExe) -ArgumentList @("--", "--boot-fail") -PassThru
+    $null = $p.Handle
+    $closed = $p.WaitForExit(30000)
+    if (-not $closed) { $p.Kill() }
+    $said = (Log-Line "BOOT FAILED") -ne ""
+    Say "boot" ($closed -and $said) "start-up ended early on purpose: $(if ($closed) { 'the app closed' } else { 'the app ran on' }); said so in its log: $said"
     Stop-App
 
     # --- crash --------------------------------------------------------------

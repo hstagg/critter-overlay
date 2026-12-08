@@ -84,7 +84,7 @@ func spawn(sp: String, tier: String, version := "", variant := "", n := 1, mode 
 		if h == null:
 			break
 		if count_finds and not Customs.is_custom(sp):
-			main._announce(sp, h.tier, false, str(h.critter.get("variant")) if variant != "" or Species.is_special(sp) else "")
+			main._announce(sp, h.tier, false, str(h.critter.get("variant")) if variant != "" or Species.is_special(sp) else "", h.critter.version)
 		out.append(h)
 	return out
 
@@ -247,6 +247,8 @@ func run(action: String, chosen := "kitten") -> void:
 			window_churn()
 		"desktop":
 			desktop_check()
+		"screen_next":
+			screen_next()
 		"early_gift":
 			early_gift()
 		"present":
@@ -321,6 +323,8 @@ func run(action: String, chosen := "kitten") -> void:
 			second_launch_test()
 		"settings_max":
 			settings_max_test()
+		"frame_rate":
+			frame_rate_test()
 		"kit_pair":
 			kit_pair(arg)
 		"dress_kit":
@@ -537,7 +541,7 @@ func present() -> void:
 	var item: String = Wear.ITEMS.keys().pick_random()
 	h.critter.wear([item], {})
 	main.toasts.show_sighting(h.species, h.tier, "A present", "A %s brought you something" % h.species.replace("_", " "),
-		"The %s is yours. Find it in the Shop. (Admin: not really given.)" % Wear.item_name(item).to_lower())
+		"The %s is yours. Find it in the Shop. (Admin: not really given.)" % Wear.item_name(item).to_lower(), h.critter.version, main._variant_of(h))
 
 
 func welcome() -> void:
@@ -790,6 +794,37 @@ func settings_max_test() -> void:
 		"It filled its screen: %s, drawn at %d%%. The page fitted: %s. Back where it stood: %s." % [filled, roundi(scale * 100), over == 0, back])
 
 
+func frame_rate_test() -> void:
+	# How many frames a second the app draws with Settings open, and with it
+	# closed again, said in a note beside what the screen shows. With one of
+	# its own windows open the app takes its 30-a-second limit off (main.gd
+	# _pace_frames) and leaves the pace to the one window that waits for the
+	# screen; whether that always holds can only be seen on a real graphics
+	# card (the test VM draws in software). Counted before the note goes up:
+	# a note is one of its own windows too.
+	main.open_settings("home")
+	await main.get_tree().create_timer(1.0).timeout
+	var open_fps: float = await _frames_a_second(5.0)
+	main.settings_win.hide()
+	await main.get_tree().create_timer(1.0).timeout
+	var noted: bool = not main.toasts.toasts.is_empty()
+	var closed_fps: float = await _frames_a_second(5.0)
+	var hz := DisplayServer.screen_get_refresh_rate(DisplayServer.get_primary_screen())
+	if hz <= 0.0:
+		hz = 60.0
+	var ok := open_fps <= hz * 1.15
+	main.toasts.show_note(Icons.berry(40), "Admin", "Settings open: %d frames a second%s" % [roundi(open_fps), "" if ok else ", MORE than the screen shows"],
+		"The screen shows %d a second. Settings closed: %d%s." % [roundi(hz), roundi(closed_fps),
+			" (a note was up, so not limited)" if noted else " (30 with critters out; fewer with none, or all asleep)"])
+
+
+func _frames_a_second(seconds: float) -> float:
+	var frames := Engine.get_frames_drawn()
+	var at := Time.get_ticks_usec()
+	await main.get_tree().create_timer(seconds).timeout
+	return (Engine.get_frames_drawn() - frames) / maxf((Time.get_ticks_usec() - at) / 1000000.0, 0.001)
+
+
 func second_launch_test() -> void:
 	# Settings closes and the note a second launch leaves is left
 	# (second_launch.gd): within a second Settings should be back, on Home.
@@ -801,6 +836,32 @@ func second_launch_test() -> void:
 	if main.settings_win != null:
 		main.settings_win.hide()
 	load("res://second_launch.gd").ask()
+
+
+func screen_next() -> void:
+	# World > Screen moved on to the next screen (after the last, back to the
+	# main one); a second later a note says how many critters are on it.
+	var n := DisplayServer.get_screen_count()
+	if n < 2:
+		main.toasts.show_note(Icons.berry(40), "Admin", "Only one screen here", "World > Screen shows with two or more; the critters stay on this one.")
+		return
+	var next := int(main.settings.value("world.screen")) + 1
+	if next == DisplayServer.get_primary_screen():
+		next += 1          # the main screen is -1
+	if next >= n:
+		next = -1
+	main.settings.set_value("world.screen", next)
+	await main.get_tree().create_timer(1.0).timeout
+	var live := 0
+	var here := 0
+	for h in main.hosts:
+		if h.state == "live":
+			live += 1
+			if Rect2(main.screen_rect).grow(4.0).has_point(h.feet_on_screen()):
+				here += 1
+	var sz: Vector2i = main.screen_rect.size
+	main.toasts.show_note(Icons.berry(40), "Admin", "Critters on %s" % ("the main screen" if next == -1 else "the %d x %d screen" % [sz.x, sz.y]),
+		"%d of %d are on it, drawn at %d%%. Run again for the next screen." % [here, live, roundi(main.ui_scale * 100)])
 
 
 func colour_picker_test() -> void:
