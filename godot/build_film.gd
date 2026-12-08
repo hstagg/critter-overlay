@@ -25,7 +25,6 @@ extends Node
 
 const LP := preload("res://gui/studio/layers_panel.gd")
 const Tools := preload("res://gui/studio/tools.gd")
-const Help := preload("res://gui/studio/help.gd")
 
 var main: Node                       # main.gd
 var st: Window                       # the Studio
@@ -143,7 +142,7 @@ func _browse_starters() -> void:
 		if c != null:
 			await _glide(_centre(c) + Vector2(rng.randf_range(-20, 20), rng.randf_range(-10, 10)))
 			c.notification(Control.NOTIFICATION_MOUSE_ENTER)
-			await _rest(0.2)
+			await _rest(0.16)
 			c.notification(Control.NOTIFICATION_MOUSE_EXIT)
 
 
@@ -169,7 +168,7 @@ func _hint(shape: String) -> void:
 	var b := _find(func(c): return c is Button and c.tooltip_text.begins_with("Put down") \
 		and c.tooltip_text.contains(" %s " % st.SHAPE_NAMES[shape]))
 	if b == null:
-		await _draw(shape, {}, Help.usual_place(st.doc.plan, st.part))
+		_miss("no hint card offering a %s on %s" % [shape, st.part])
 		return
 	await _click(b)
 	await _frames(2)
@@ -177,6 +176,17 @@ func _hint(shape: String) -> void:
 
 func _draw(shape: String, want: Dictionary, at := Vector2.INF) -> void:
 	# A shape from the tool rail, clicked down on the canvas, then shaped.
+	# On an empty part the hint card sits over the canvas: its own button
+	# when it offers the shape, else Skip.
+	if not st.hint_now.is_empty():
+		if shape in st.hint_now.shapes:
+			await _hint(shape)
+			if not want.is_empty():
+				await _shape(want)
+			return
+		await _click(_tip("Hide this card for this part"))
+		await _frames(2)
+	var before := Tools.layer(st.doc, st.part).size()
 	var name := ""
 	for t in st.TOOLS:
 		if not t.is_empty() and t[0] == shape:
@@ -185,6 +195,9 @@ func _draw(shape: String, want: Dictionary, at := Vector2.INF) -> void:
 	var u: Vector2 = at if at != Vector2.INF else Vector2(want.x, want.y)
 	await _click_at(_doc_px(u))
 	await _frames(2)
+	if Tools.layer(st.doc, st.part).size() <= before:
+		_miss("no %s placed on %s" % [shape, st.part])
+		return
 	if not want.is_empty():
 		await _shape(want)
 
@@ -234,7 +247,7 @@ func _save(critter_name: String) -> void:
 	var field := _find(func(c): return c is LineEdit)
 	if field != null:
 		await _click(field)
-		await _type(critter_name)
+		await _type(field, critter_name)
 	var friend := _find(func(c): return c.get_meta("aria", "") == "Bring a friend to say hello")
 	if friend != null:
 		await _click(friend)
@@ -248,8 +261,12 @@ func _save(critter_name: String) -> void:
 
 func _wait(s: float, real := false) -> void:
 	# s seconds as the clip shows them (stretched by speed), the pointer still.
-	var n := int(round(s * (1.0 if real else speed) * Engine.physics_ticks_per_second))
-	await _frames(maxi(1, n))
+	await _frames(_n(s * (1.0 if real else speed)))
+
+
+func _n(s: float) -> int:
+	# Frames in s seconds of game time (a filmed run is at --fixed-fps).
+	return maxi(1, int(round(s / maxf(get_process_delta_time(), 1.0 / 240.0))))
 
 
 func _rest(s: float) -> void:
@@ -271,9 +288,9 @@ func _glide(to: Vector2, s := -1.0) -> void:
 	if d < 1.0:
 		return
 	if s < 0.0:
-		s = clampf(0.22 + d / 2600.0, 0.24, 0.5)
+		s = clampf(0.17 + d / 3200.0, 0.2, 0.36)
 	var bend := (to - from).orthogonal().normalized() * d * rng.randf_range(-0.12, 0.12)
-	var n := maxi(2, int(round(s * speed * Engine.physics_ticks_per_second)))
+	var n := maxi(2, _n(s * speed))
 	for i in range(1, n + 1):
 		var k := _ease(float(i) / n)
 		pos = from.lerp(to, k) + bend * 4.0 * k * (1.0 - k)
@@ -302,33 +319,33 @@ func _click(c: Control) -> void:
 
 func _click_at(at: Vector2) -> void:
 	await _glide(at)
-	await _rest(0.12)
+	await _rest(0.07)
 	_button(true)
-	await _frames(int(0.09 * Engine.physics_ticks_per_second * minf(speed, 3.0)) + 1)
+	await _frames(_n(0.04 * minf(speed, 3.0)))
 	_button(false)
-	await _rest(0.14)
+	await _rest(0.08)
 
 
 func _drag(from: Vector2, to: Vector2) -> void:
 	await _glide(from)
-	await _rest(0.1)
+	await _rest(0.06)
 	_button(true)
 	await _frames(2)
-	await _glide(to, clampf(0.32 + from.distance_to(to) / 1800.0, 0.32, 0.6))
-	await _rest(0.06)
+	await _glide(to, clampf(0.26 + from.distance_to(to) / 2000.0, 0.26, 0.45))
+	await _rest(0.04)
 	_button(false)
-	await _rest(0.1)
+	await _rest(0.07)
 
 
-func _type(text: String) -> void:
+func _type(field: LineEdit, text: String) -> void:
+	# Typed a letter at a time. A pushed key reaches a LineEdit only while
+	# its window has Windows' focus, which a filmed run can't count on, so
+	# each letter goes in as the LineEdit would put it, with its signal.
+	field.grab_focus()
 	for ch in text:
-		for pressed in [true, false]:
-			var e := InputEventKey.new()
-			e.pressed = pressed
-			e.unicode = ch.unicode_at(0) if pressed else 0
-			e.keycode = OS.find_keycode_from_string(ch.to_upper())
-			st.push_input(e)
-		await _wait(rng.randf_range(0.04, 0.08))
+		field.insert_text_at_caret(ch)
+		field.text_changed.emit(field.text)
+		await _wait(rng.randf_range(0.05, 0.09))
 
 
 func _move() -> void:
