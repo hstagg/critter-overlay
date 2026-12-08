@@ -5,12 +5,16 @@
 #
 # The build lives in its own worktree, C:\critter-film, so the VM's main
 # checkout (used by other sessions) is never switched. Exit codes: 3 the VM is
-# busy, 4 no frames were written.
+# busy (another take, or Godot running), 4 no frames were written.
 param([Parameter(Mandatory)][string]$Name, [string]$Ref = "main", [string]$GameArgs = "", [int]$Fps = 30)
 $ErrorActionPreference = "Stop"
 $repo = "C:\critter-overlay"; $wt = "C:\critter-film"; $godot = "C:\tools\godot\godot.exe"
 $run = "$repo\tools\soak\vm\vm-run.ps1"
 
+# One take at a time: the lock is held until this script ends, so another
+# take can't switch C:\critter-film to its own ref under this one.
+try { $lock = [IO.File]::Open("C:\soakilm.lock", "OpenOrCreate", "ReadWrite", "None") }
+catch { "busy: another take holds C:\soakilm.lock"; exit 3 }
 if (@(Get-Process godot*, CritterOverlay* -ErrorAction SilentlyContinue).Count) { "busy: Godot is already running"; exit 3 }
 $ErrorActionPreference = "Continue"   # git writes progress to stderr
 git -C $repo fetch --quiet origin --tags
