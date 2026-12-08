@@ -3,11 +3,13 @@
     python design/wear/hat_sheet.py design/wear/side-view [hat,hat,...]
 
 Stacks each species' rig parts into its walking and napping poses and lays
-each head item on twice: as the rig does today (godot/critters/two_head.gd
-_place_wear(): the sitting art, scaled about the crown and moved to the other
-face), and with the proposed fit (FIT below). Rasterises with Godot and writes
-hats-compare-<walk|nap>.png (a few hats, now above fixed) and, without a hat
-list, hats-<now|fixed>-<walk|nap>-N.png (every hat, the species down the side).
+each head item on twice: as the rig did until 3.4 ("now" on the sheets: the
+sitting art, scaled about the crown and moved to the other face by one shift),
+and as it does since ("fixed": its side drawing where it has one,
+items_side.py, else the side fit, build.py SIDE_HATS). Rasterises with Godot
+and writes hats-compare-<walk|nap>.png (a few hats, now above fixed) and,
+without a hat list, hats-<now|fixed>-<walk|nap>-N.png (every hat, the species
+down the side).
 """
 import json
 import pathlib
@@ -17,6 +19,8 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from PIL import Image, ImageDraw  # noqa: E402
+import build  # noqa: E402
+import items_side  # noqa: E402
 from side_sheet import REPO, GODOT, BG, INK, inner, legs, font  # noqa: E402
 
 WEAR = REPO / "godot" / "art" / "wear"
@@ -32,17 +36,6 @@ RIG = {
     "unicorn": dict(head=(150, 183), side=(116.5, 185), crown=(150, 74), walk=(-22.5, 32), nap=(-22.5, 50), k=0.8, loaf=(0, 18)),
 }
 OWN_FACE_NAP = ("hedgehog", "squirrel")   # the nap body carries its own face
-# The proposed fit: where the top of each side head is (the point a hat's
-# crown goes to), how big the hat is there beside its sitting size, and how
-# far it tips forward (degrees), walking and napping.
-FIT = {
-    "hedgehog": dict(walk=(97, 147, 0.5, -18), nap=(101, 174, 0.5, -18)),
-    "turtle": dict(walk=(78, 125, 0.95, 0), nap=(78, 151, 0.95, 0)),
-    "squirrel": dict(walk=(82, 118, 0.75, 0), nap=(98, 214, 0.58, 0)),
-    "otter": dict(walk=(110, 133, 1.0, 0), nap=(110, 141, 1.0, 0)),
-    "unicorn": dict(walk=(106, 100, 0.85, 0), nap=(106, 118, 0.85, 0)),
-}
-FACING = ("baseball_cap", "visor")        # hats with a front: turned to face the way the critter does
 PICK = ["beanie", "party_hat", "cowboy_hat", "baseball_cap", "top_hat", "flower_crown", "star_clip", "bow",
         "frog_hood", "astronaut_helmet", "headphones", "tiara"]
 PER_PAGE = 12
@@ -56,10 +49,22 @@ def placed(sp, which, hid, hat, kind):
     r = RIG[sp]
     art = hat[hat.index(">") + 1:hat.rindex("</svg>")]
     back = f'translate({-r["crown"][0]} {-r["crown"][1]})'
+    side = items_side.ITEMS.get(hid) if kind == "fixed" else None
+    drawn = side(build.SIDE[sp]) if side else None
+    if drawn is not None:
+        # Its own drawing for the side face (items_side.py), on the walking
+        # head; on a nap body's own face, moved as a hat is between the two.
+        art = drawn[drawn.index(">") + 1:drawn.rindex("</svg>")]
+        (wx, wy, kw, _), (nx, ny, kn, _) = build.SIDE_HATS[sp]["walk"], build.SIDE_HATS[sp]["nap"]
+        if which == "walk":
+            return art
+        if sp in OWN_FACE_NAP:
+            return f'<g transform="translate({nx} {ny}) scale({kn / kw}) translate({-wx} {-wy})">{art}</g>'
+        return f'<g transform="translate({r["loaf"][0]} {r["loaf"][1]})">{art}</g>'
     if kind == "fixed":
-        x, y, k, tilt = FIT[sp][which]
-        return f'<g transform="translate({x} {y}) rotate({tilt}) scale({-k if hid in FACING else k} {k}) {back}">{art}</g>'
-    # As the rig does today (_place_wear()).
+        x, y, k, tilt = build.SIDE_HATS[sp][which]
+        return f'<g transform="translate({x} {y}) rotate({tilt}) scale({-k if hid in build.FACING else k} {k}) {back}">{art}</g>'
+    # As the rig did until 3.4.
     shift = r["walk"] if which == "walk" else r["nap"]
     loaf = (0, 0) if which == "walk" else r["loaf"]
     tx = r["side"][0] + loaf[0] - r["head"][0] + shift[0] + r["crown"][0]

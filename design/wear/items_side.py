@@ -10,10 +10,23 @@ A side face looks left. Its metrics:
 
 One lens sits on the eye that shows, with an arm back to the ear; a
 three-quarter face gets both lenses and the bridge between them.
+
+And of the hats that do not read side-on when the sitting drawing is only
+moved over (the rig's side fit, godot/critters/two_head.gd): the hoods, whose
+face opening must turn to the front, and the headphones, which show one cup.
+These need the side head itself, which a profile has and a three-quarter face
+(which wears the sitting drawing well) does not:
+  k                              how big sitting-head things are on this head
+  head (cx, cy, rx, ry)          the skull
+  face (x, y, rx, ry)            the hood's opening: eye, cheek and muzzle
+  cup (x, y, size), band (x, y)  the near ear's cup, and where the band goes
+                                 over the top of the head
+A draw returns None for a face it has no drawing for.
 """
 import math
 
-from common import LINE, W, svg, heart
+import items_large
+from common import LINE, W, svg, heart, star
 
 
 def _lenses(s, pad):
@@ -111,11 +124,64 @@ def star_glasses_side(s):
     return svg(_arm(s, 4, "#FFC93C", 3, LINE) + _bridge(s, 4, "#FFC93C", 3, LINE) + lens)
 
 
-# id: draw. Every item of the "face" slot has one.
+def _hood_side(draw):
+    # A hood from items_large.py on the side head. It is drawn for that head
+    # grown to sitting size about its middle, then shrunk back, so its
+    # outline and trimmings shrink as a hat's do on this head.
+    def side(s):
+        if "head" not in s:
+            return None
+        (cx, cy, rx, ry), (fx, fy, frx, fry), k = s["head"], s["face"], s["k"]
+        drawn = draw(dict(cx=cx, cy=cy, rx=rx / k, ry=ry / k,
+                          face=(cx + (fx - cx) / k, cy + (fy - cy) / k, frx / k, fry / k)))
+        body = drawn[drawn.index(">") + 1:drawn.rindex("</svg>")]
+        return svg(f'<g transform="translate({cx} {cy}) scale({k}) translate({-cx} {-cy})">{body}</g>')
+    return side
+
+
+def _band(s, colour, wide):
+    # From the cup up the side of the head and forward over the top of it;
+    # the rest is round the far side.
+    (x, y, k), (bx, by) = s["cup"], s["band"]
+    d = f'M{x:.1f} {y - 10 * k:.1f} Q {x + 3 * k:.1f} {by - 2:.1f} {bx:.1f} {by:.1f}'
+    return (f'<path d="{d}" stroke="{LINE}" stroke-width="{wide * k:.1f}" fill="none" stroke-linecap="round"/>'
+            f'<path d="{d}" stroke="{colour}" stroke-width="{(wide - 7) * k:.1f}" fill="none" stroke-linecap="round"/>')
+
+
+def headphones_side(s):
+    if "cup" not in s:
+        return None
+    x, y, k = s["cup"]
+    return svg(_band(s, "#B59AF0", 16)
+               + f'<rect x="{x - 13 * k:.1f}" y="{y - 20 * k:.1f}" width="{26 * k:.1f}" height="{40 * k:.1f}" rx="{12 * k:.1f}" fill="#7C4DD6" stroke="{LINE}" stroke-width="{max(2.5, W * k):.1f}"/>'
+               + f'<rect x="{x - 7 * k:.1f}" y="{y - 12 * k:.1f}" width="{14 * k:.1f}" height="{24 * k:.1f}" rx="{7 * k:.1f}" fill="#C8A8FF"/>')
+
+
+def disco_headphones_side(s):
+    if "cup" not in s:
+        return None
+    x, y, k = s["cup"]
+    nx, ny = x + 30 * k, y - 34 * k
+    notes = (f'<path d="M{nx + 4 * k:.1f} {ny:.1f} v {-22 * k:.1f} l {14 * k:.1f} {-4 * k:.1f} v {22 * k:.1f}" stroke="{LINE}" stroke-width="{max(2.0, 3.5 * k):.1f}" fill="none"/>'
+             f'<ellipse cx="{nx:.1f}" cy="{ny:.1f}" rx="{6 * k:.1f}" ry="{4.5 * k:.1f}" fill="#7C4DD6" stroke="{LINE}" stroke-width="{max(1.5, 2.5 * k):.1f}"/>'
+             f'<ellipse cx="{nx + 14 * k:.1f}" cy="{ny - 4 * k:.1f}" rx="{6 * k:.1f}" ry="{4.5 * k:.1f}" fill="#7C4DD6" stroke="{LINE}" stroke-width="{max(1.5, 2.5 * k):.1f}"/>')
+    return svg(_band(s, "#FFCF5C", 18)
+               + f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{22 * k:.1f}" fill="#F590B4" stroke="{LINE}" stroke-width="{max(2.5, W * k):.1f}"/>'
+               + f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{12 * k:.1f}" fill="#FFCF5C" stroke="{LINE}" stroke-width="{max(2.0, 3 * k):.1f}"/>'
+               + star(x, y, 7 * k, "#FFFFFF", sw=max(1.5, 2 * k)) + notes)
+
+
+# id: draw. Every item of the "face" slot has one; a head item has one where
+# moving the sitting drawing over is not enough.
 ITEMS = {
     "glasses": glasses_side,
     "sunglasses": sunglasses_side,
     "heart_glasses": heart_glasses_side,
     "monocle": monocle_side,
     "star_glasses": star_glasses_side,
+    "frog_hood": _hood_side(items_large.frog_hood),
+    "dino_hood": _hood_side(items_large.dino_hood),
+    "bear_hood": _hood_side(items_large.bear_hood),
+    "headphones": headphones_side,
+    "disco_headphones": disco_headphones_side,
 }
