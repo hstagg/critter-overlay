@@ -172,7 +172,7 @@ var night_sleep := 0.0        # and how sleepy
 var tod_in := 0.0
 var settings_path := ""
 var tour_dir := ""
-var tour_fails := 0           # windows the tour found not on screen as drawn
+var tour_fails := 0           # the tour's checks that failed (not on screen as drawn, not painted)
 var shop_try_flag := ""       # --shop-try=ITEM[:DYE]: the tour shows it being tried on
 var late_sets := []           # --set: [key, value], applied at three seconds
 var fixed_count := -1
@@ -1585,6 +1585,7 @@ func _tour() -> void:
 	# put back, minimised and opened again.
 	settings_win.minimise()
 	await get_tree().create_timer(1.0).timeout
+	_tour_painted(settings_win, "settings minimised")   # what its taskbar button brings back
 	open_settings("home")
 	await get_tree().create_timer(1.2).timeout
 	await _tour_on_screen(settings_win, "settings after Minimise")
@@ -1610,6 +1611,7 @@ func _tour() -> void:
 	await _tour_on_screen(studio_win, "studio back from maximised")
 	studio_win.minimise()
 	await get_tree().create_timer(1.0).timeout
+	_tour_painted(studio_win, "studio minimised")
 	open_studio()
 	await get_tree().create_timer(1.5).timeout
 	await _tour_on_screen(studio_win, "studio after Minimise")
@@ -1624,7 +1626,7 @@ func _tour() -> void:
 	report_win.get_texture().get_image().save_png(tour_dir.path_join("report-crash.png"))
 	report_win.close()
 	# The last line says how it went: every exit is code 0 (_quit).
-	print("TOUR done" if tour_fails == 0 else "TOUR FAIL: %d windows were not on screen as drawn" % tour_fails)
+	print("TOUR done" if tour_fails == 0 else "TOUR FAIL: %d of the tour's checks failed" % tour_fails)
 	_quit(0)
 
 
@@ -1634,6 +1636,8 @@ func _tour_on_screen(win: Window, what: String) -> void:
 	# longer shows (a dead grey box, hidden, left behind) looked fine in them.
 	# Sampled on a grid; critters and notes may cover some of it. A failure
 	# keeps both pictures, and says whether a second later it was the same.
+	if win == settings_win or win == studio_win:
+		_tour_painted(win, what)
 	var r := await _screen_match(win)
 	if r.is_empty():
 		tour_fails += 1
@@ -1651,6 +1655,25 @@ func _tour_on_screen(win: Window, what: String) -> void:
 	var again := await _screen_match(win)
 	if not again.is_empty():
 		print("TOUR note %s: a second later, %d of %d; the window is %s at %s, drawn %s" % [what, again.same, again.n, win.size, win.position, again.drawn.get_size()])
+
+
+func _tour_painted(win: Window, what: String) -> void:
+	# The Windows window that Settings or the Studio has now (a new one at
+	# every show, a minimised one too) is painted by Windows in the window's
+	# own colour until the game has drawn it (ui.gd keep_painted), so its
+	# taskbar button does not bring back a black box. The native layer is
+	# asked; without it there is nothing to ask. One "TOUR painted" line each
+	# time: the release check counts them.
+	if native == null or not native.has_method("window_paint"):
+		return
+	var ground: Color = Palette.colours(Palette.is_dark()).ground
+	var want := (ground.r8 << 16) | (ground.g8 << 8) | ground.b8
+	var has: int = native.window_paint(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id()))
+	if has == want:
+		print("TOUR painted %s: Windows paints it #%06x until it is drawn" % [what, has])
+		return
+	tour_fails += 1
+	print("TOUR FAIL %s: Windows paints it %s until it is drawn, not its own colour #%06x" % [what, "black" if has < 0 else "#%06x" % has, want])
 
 
 func _screen_match(win: Window) -> Dictionary:

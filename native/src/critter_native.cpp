@@ -490,6 +490,100 @@ int CritterNative::window_z(int64_t hwnd_value) const {
 	return -1;
 }
 
+#ifdef _WIN32
+namespace {
+
+// paint_window. Windows asks a window to paint its background (WM_ERASEBKGND)
+// when part of it comes onto the screen with nothing drawn there yet: shown,
+// grown, or brought back from the taskbar. Godot answers for every window with
+// one brush, the clear colour, which the game keeps black for the critters'
+// see-through windows (gui/ui.gd UNDRAWN). An ordinary window painted black is
+// a black box until the game's next frame. The game can change that colour
+// round a show or a resize of its own (ui.gd painted), but not when Windows is
+// the one bringing the window back. So the window's procedure is replaced by
+// one that answers that single message with the window's own colour and hands
+// every other message on untouched. Both are kept on the window itself:
+const wchar_t *PAINT_PROC = L"CritterOverlay.PaintProc";     // the procedure it had
+const wchar_t *PAINT_BRUSH = L"CritterOverlay.PaintBrush";   // what it is painted with
+
+LRESULT CALLBACK paint_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+	WNDPROC before = (WNDPROC)GetPropW(hwnd, PAINT_PROC);
+	if (msg == WM_ERASEBKGND) {
+		HBRUSH brush = (HBRUSH)GetPropW(hwnd, PAINT_BRUSH);
+		RECT rect;
+		// The device context is clipped to what needs painting.
+		if (brush != nullptr && GetClientRect(hwnd, &rect)) {
+			FillRect((HDC)wp, &rect, brush);
+			return 1;
+		}
+	} else if (msg == WM_NCDESTROY) {
+		// The window's last message: it gets its own procedure back, unless
+		// something else has replaced ours since.
+		HBRUSH brush = (HBRUSH)RemovePropW(hwnd, PAINT_BRUSH);
+		RemovePropW(hwnd, PAINT_PROC);
+		if (before != nullptr && (WNDPROC)GetWindowLongPtrW(hwnd, GWLP_WNDPROC) == paint_proc) {
+			SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)before);
+		}
+		if (brush != nullptr) {
+			DeleteObject(brush);
+		}
+	}
+	return before != nullptr ? CallWindowProcW(before, hwnd, msg, wp, lp) : DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+} // namespace
+#endif
+
+bool CritterNative::paint_window(int64_t hwnd_value, const Color &colour) {
+#ifdef _WIN32
+	HWND hwnd = (HWND)(intptr_t)hwnd_value;
+	// Only a window of this process, and only from the thread that runs it
+	// (the game's main thread): a procedure cannot be changed from any other.
+	DWORD pid = 0;
+	if (!IsWindow(hwnd) || GetWindowThreadProcessId(hwnd, &pid) != GetCurrentThreadId() || pid != GetCurrentProcessId()) {
+		return false;
+	}
+	HBRUSH brush = CreateSolidBrush(RGB(colour.get_r8(), colour.get_g8(), colour.get_b8()));
+	if (brush == nullptr) {
+		return false;
+	}
+	HBRUSH old = (HBRUSH)GetPropW(hwnd, PAINT_BRUSH);
+	if (!SetPropW(hwnd, PAINT_BRUSH, brush)) {
+		DeleteObject(brush);
+		return false;
+	}
+	if (old != nullptr) {
+		DeleteObject(old);
+	}
+	if (GetPropW(hwnd, PAINT_PROC) == nullptr) {
+		WNDPROC before = (WNDPROC)GetWindowLongPtrW(hwnd, GWLP_WNDPROC);
+		if (before == nullptr || !SetPropW(hwnd, PAINT_PROC, (HANDLE)before)) {
+			RemovePropW(hwnd, PAINT_BRUSH);
+			DeleteObject(brush);
+			return false;
+		}
+		SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)paint_proc);
+	}
+	return true;
+#else
+	return false;
+#endif
+}
+
+int CritterNative::window_paint(int64_t hwnd_value) const {
+#ifdef _WIN32
+	HWND hwnd = (HWND)(intptr_t)hwnd_value;
+	LOGBRUSH lb = {};
+	if (IsWindow(hwnd) && (WNDPROC)GetWindowLongPtrW(hwnd, GWLP_WNDPROC) == paint_proc) {
+		HBRUSH brush = (HBRUSH)GetPropW(hwnd, PAINT_BRUSH);
+		if (brush != nullptr && GetObjectW(brush, sizeof(lb), &lb) == sizeof(lb)) {
+			return (GetRValue(lb.lbColor) << 16) | (GetGValue(lb.lbColor) << 8) | GetBValue(lb.lbColor);
+		}
+	}
+#endif
+	return -1;
+}
+
 void CritterNative::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("start", "hotkey_mods", "hotkey_vk"), &CritterNative::start);
 	ClassDB::bind_method(D_METHOD("stop"), &CritterNative::stop);
@@ -512,4 +606,6 @@ void CritterNative::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("poll_hotkey_slot", "slot"), &CritterNative::poll_hotkey_slot);
 	ClassDB::bind_method(D_METHOD("set_hotkey", "slot", "mods", "vk"), &CritterNative::set_hotkey);
 	ClassDB::bind_method(D_METHOD("hotkey_state", "slot"), &CritterNative::hotkey_state);
+	ClassDB::bind_method(D_METHOD("paint_window", "hwnd", "colour"), &CritterNative::paint_window);
+	ClassDB::bind_method(D_METHOD("window_paint", "hwnd"), &CritterNative::window_paint);
 }

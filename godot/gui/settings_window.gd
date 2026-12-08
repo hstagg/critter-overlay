@@ -80,9 +80,17 @@ func open(main_ref: Node, which := "", species := "") -> void:
 		var usable := DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
 		position = usable.position + (usable.size - size) / 2
 		_maxed = false
-		show()
-		_shown()
+		_show()
 	grab_focus()
+
+
+func _show() -> void:
+	# Windows paints the new window in the page's colour until its first
+	# frame, not black (ui.gd painted). _shown() is inside: the first time,
+	# the taskbar button hides the window and shows it again.
+	UI.painted(K.c.ground, func() -> void:
+		show()
+		_shown())
 
 
 func _shown() -> void:
@@ -90,6 +98,9 @@ func _shown() -> void:
 	# may wait for vsync (see host.gd); a second halves the frame rate of
 	# every critter.
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, get_window_id())
+	# Brought back by Windows (its taskbar button), it is painted in the
+	# page's colour until it is drawn, as when the game shows it (ui.gd).
+	UI.keep_painted(self, main.native, K.c.ground)
 	if not _taskbar_done and main.native != null:
 		_taskbar_done = true
 		main.native.show_in_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window_id()))
@@ -120,7 +131,13 @@ static func max_scale(area: Vector2) -> float:
 
 func toggle_maximise() -> void:
 	# Fills the work area of the screen it is on with everything drawn
-	# bigger, or goes back to where it stood.
+	# bigger, or goes back to where it stood. The room it gains, or the
+	# window shown again, is painted in the page's colour until it is drawn
+	# (ui.gd painted).
+	UI.painted(K.c.ground, _toggle_maximise)
+
+
+func _toggle_maximise() -> void:
 	# Going up, the window is only moved and sized: no mode is set on a
 	# showing window (ui.gd set_mode). A borderless window that fills the
 	# work area then counts as maximised by itself (its mode reads
@@ -186,6 +203,8 @@ func rebuild(keep_scroll := true) -> void:
 	K.c = Palette.colours(dark)
 	K.dark = dark
 	var c := K.c
+	if visible and main != null:
+		UI.keep_painted(self, main.native, K.c.ground)   # the theme may have changed
 
 	var bg := Panel.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

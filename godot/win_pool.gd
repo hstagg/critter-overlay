@@ -13,6 +13,24 @@ extends Node
 ##
 ## The windows are children of this node, not of whatever uses them, because
 ## a Window that leaves the scene tree is destroyed too.
+##
+## What the wait off the screen does not do (test VM, 2026-12-07). A window
+## moved onto the screen shows blank until the game's next frame, however
+## many frames it drew while it was away: its own picture is drawn by then
+## (read back and checked), the screen just does not show it yet. Blank is
+## the project's default clear colour, painted with no alpha, and where Godot
+## draws through ANGLE that is ADDED to whatever is behind the window. With
+## Godot's own default, a 30% grey, every arriving critter and note was a
+## pale box for a frame: white over a light window, and a tenth of a second
+## long on a slow machine. So project.godot sets the default clear colour to
+## black, which adds nothing and shows as nothing (blank_frame_test.gd; the
+## release check's "arrive" row looks at the screen).
+## Setting it to Color(0, 0, 0, 0) while running changed nothing: Godot 4.7
+## makes the brush Windows paints with again only for a colour that is not
+## exactly that one. Any other colour does reach it, which is how Settings
+## and the Studio are painted in their own colour for the moment they are
+## shown (UI.painted in gui/ui.gd), and why the colour at rest is opaque
+## black (UI.UNDRAWN).
 
 const AWAY := Vector2i(-30000, -30000)   # off every screen
 
