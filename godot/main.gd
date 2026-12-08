@@ -1903,6 +1903,8 @@ func _check_busy() -> void:
 	if (windows or own) != screen_busy:
 		screen_busy = windows or own
 		print("FULLSCREEN on (Windows: %s, own look: %s)" % [windows, own] if screen_busy else "FULLSCREEN off")
+		if screen_busy and toasts != null:
+			toasts.clear()   # the notes already showing go too
 	var busy: bool = settings.value("focus.pause_fullscreen") and screen_busy
 	presence.hidden = busy   # time behind it does not count towards the tidy-up
 	if busy != busy_hidden:

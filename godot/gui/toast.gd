@@ -288,6 +288,13 @@ func _place(t: Toast, slide: float) -> void:
 	pool.move(t.win, Vector2i(x, int(round(t.y_now))))
 
 
+func clear() -> void:
+	# A full-screen app has taken the screen: nothing of the game stays on it.
+	# Not closed by the player, so an update note is offered again later.
+	for t in toasts.duplicate():
+		_dismiss(t)
+
+
 func _dismiss(t: Toast) -> void:
 	if not t in toasts:
 		return
