@@ -164,6 +164,7 @@ var next_solo := 0.0
 var tidied := false           # everyone went home during a long break
 var busy_hidden := false      # hidden while a full-screen app has the screen
 var screen_busy := false      # a full-screen app has the screen (whatever the setting says)
+var screen_why := [false, false]   # Windows' answer and the game's own look, as last logged
 var fullscreen := Fullscreen.new()
 var busy_check := 0.0
 var settings: Node
@@ -1900,9 +1901,11 @@ func _check_busy() -> void:
 	# (fullscreen.gd). The log says which of the two saw it.
 	var windows: bool = native != null and native.user_busy()
 	var own: bool = fullscreen.taken(native, Fullscreen.windows_rect(screen_rect))
+	if [windows, own] != screen_why:   # said whenever either answer changes
+		screen_why = [windows, own]
+		print("FULLSCREEN on (Windows: %s, own look: %s)" % screen_why if windows or own else "FULLSCREEN off")
 	if (windows or own) != screen_busy:
 		screen_busy = windows or own
-		print("FULLSCREEN on (Windows: %s, own look: %s)" % [windows, own] if screen_busy else "FULLSCREEN off")
 		if screen_busy and toasts != null:
 			toasts.clear()   # the notes already showing go too
 	var busy: bool = settings.value("focus.pause_fullscreen") and screen_busy

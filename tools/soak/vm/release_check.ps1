@@ -316,7 +316,7 @@ public class CritterScreen {
   // what puts it in front. Returns "pixels front who": how many pixels were
   // not the film's colour then (something showing over it), whether it was
   // the window in front all the while, and whose window was when it was not.
-  public static string Film(double seconds, double after) {
+  public static string Film(double seconds, double after, string picture) {
     var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
     int w = b.Width, h = b.Height;
     var f = new System.Windows.Forms.Form();
@@ -348,6 +348,7 @@ public class CritterScreen {
         var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
         var g = Graphics.FromImage(bmp);
         g.CopyFromScreen(b.Left, b.Top, 0, 0, new Size(w, h));
+        if (picture != "") bmp.Save(picture, ImageFormat.Png);
         var d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
         var buf = new byte[w * h * 4];
         Marshal.Copy(d.Scan0, buf, 0, buf.Length);
@@ -591,7 +592,7 @@ try {
         -RedirectStandardOutput "$Kit\film.log" -RedirectStandardError "$Kit\film.err" -PassThru
     $null = $p.Handle
     Start-Sleep -Seconds 8                          # the critters are out
-    $film = [CritterScreen]::Film(8.0, 6.0) -split " "
+    $film = [CritterScreen]::Film(8.0, 6.0, "$Kitilm.png") -split " "
     if (-not $p.WaitForExit(40000)) { $p.Kill() }
     Stop-App
     $filmLog = @(Get-Content "$Kit\film.log" -ErrorAction SilentlyContinue)
