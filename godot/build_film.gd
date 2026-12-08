@@ -47,6 +47,7 @@ func start(arg: String) -> void:
 	main.film_every = int(speed)
 	main.settings.set_value("studio.tips_seen", true)
 	await _wait(0.6, true)
+	print("BUILD opening the Studio")
 	main.open_studio()
 	st = main.studio_win
 	var area: Rect2 = main.area
@@ -54,6 +55,7 @@ func start(arg: String) -> void:
 	_log()
 	await _frames(2)
 	main.film_extra["mark"] = "open"
+	print("BUILD open")
 	await call("_build_" + build)
 	main.film_every = 1
 	main.film_extra["mark"] = "saved"
@@ -149,6 +151,7 @@ func _browse_starters() -> void:
 func _part(part: String) -> void:
 	# Pick a part in the layers panel, opening the extra parts first if it
 	# is one of them.
+	print("BUILD part ", part)
 	var row := _row(part)
 	if row == null:
 		var more := _tip("Show every extra part")
