@@ -430,6 +430,7 @@ func _ready() -> void:
 			SecondLaunch.ask()   # the running copy opens Settings (second_launch.gd)
 			booted = true   # its own way out
 			set_process(false)
+			SecondLaunch.put_log_back(Report.LOGS)   # the log is the running copy's; last, nothing printed after it
 			_quit(0)   # not get_tree().quit(): the Intel GL teardown crash
 			return
 		only_copy = not test_run
