@@ -311,6 +311,8 @@ func run(action: String, chosen := "kitten") -> void:
 			share_file_test(arg if arg != "" else "kit")
 		"own_sound":
 			own_sound()
+		"pop_sounds":
+			pop_sounds()
 		"colour_picker":
 			colour_picker_test()
 		"second_launch":
@@ -709,6 +711,16 @@ func wear_sheet() -> void:
 ")
 	f.close()
 	OS.shell_open(ProjectSettings.globalize_path(SHEET_PATH))
+
+
+func pop_sounds() -> void:
+	# Every cast sound three times, a beat apart, at the set volume (as the
+	# play buttons in Settings): each take is picked and nudged afresh.
+	for sp in Species.DATA:
+		for i in 3:
+			main.preview_sound(sp)
+			await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.4).timeout
 
 
 func own_sound() -> void:

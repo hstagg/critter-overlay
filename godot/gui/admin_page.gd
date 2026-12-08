@@ -73,6 +73,7 @@ func checks() -> Array:
 	for p in Pairs.PAIRS:
 		out.append(["Together", "pair:" + p, "Pair: %s" % p.replace("_", " "), "Two critters, the interaction forced once.", "pair:" + p])
 	out += [
+		["The cast", "pop_sounds", "Pop sounds are soft and vary", "Every critter's pop sound three times, a beat apart, at the set volume. Each is soft and rounded (no beep, no hiss), the three differ a little in pitch and loudness, and none cuts off the one before. Pop two critters quickly: both sounds finish.", "pop_sounds"],
 		["Rarity", "auras", "Auras and trails, one of each tier", "A Common, Rare and Epic kitten and a Legendary unicorn. Subtle enough? Still special?", "auras"],
 		["Rarity", "toasts", "Sighting notes", "Rare, Epic, Legendary, Rare Hour, a gift, welcome back, a full row.", "toasts"],
 		["Rarity", "collection", "The Collection page", "Common, Rare and Epic per critter; a secret slot per colour for the visitors.", "open:collection"],
