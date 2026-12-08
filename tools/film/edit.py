@@ -64,6 +64,10 @@ The cut (JSON, every key optional):
                                     output second (or give "start" in the track)
 Sound and music file names are looked up in --sounds DIR (licensed files stay
 out of this public repo). --music FILE --drop S overrides the cut's music.
+  "frame": [1920, 1080]              the output size (default 1080x1920, vertical);
+                                    a landscape frame crops the screen at its own
+                                    aspect; titles and cards then sit 150 px from
+                                    the top and 170 px from the bottom
   "backdrop": "studio" | "image.png"   studio is a soft brand-coloured set for
                                     close-ups; default is the mock work screen
   "desk": {"scene": "spreadsheet", "theme": "light", "wall": "bloom",
@@ -81,7 +85,8 @@ out of this public repo). --music FILE --drop S overrides the cut's music.
   "camera" also takes "tight": "full" (the whole desktop across the frame,
   with "surround" [r, g, b] above and below, room for titles), "intro":
   {"tight": "full", "hold": 1.8} to open on the whole desktop and then ease
-  to "tight", and "ease" (0.12 default; lower is a slower push)
+  to "tight", and "ease" (0.12 default; lower is a slower push); "anchor": "bottom" keeps the
+  crop on the screen's bottom edge (the taskbar stays in a landscape frame)
 
 Needs Pillow, numpy and ffmpeg on PATH.
 """
@@ -543,6 +548,8 @@ def main():
         k, v = kv.split("=", 1)
         text = text.replace("{" + k + "}", v)
     cut = json.loads(text)
+    global W, H
+    W, H = cut.get("frame", [W, H])
     rng = random.Random(cut.get("seed", 7))
     if a.music:
         cut["music"] = dict(cut.get("music", {}), file=a.music)
@@ -626,7 +633,7 @@ def main():
     surround = np.array(cut.get("surround", [14, 12, 20]), dtype=np.float32)
 
     cam_cfg = cut.get("camera", {})
-    full_t = sw * 16 / 9 / sh                     # tight at which the whole width fits
+    full_t = sw * H / W / sh                     # tight at which the whole width fits
     tval = lambda v: full_t if v == "full" else float(v)  # noqa: E731
     base_tight = tval(cam_cfg.get("tight", 0.55))
     intro = cam_cfg.get("intro")
@@ -746,7 +753,7 @@ def main():
                 pts = [centres[k] for k in ids if k in centres] if subj else list(centres.values())
                 xs = [p[0] for p in pts]
                 # never crop a critter: the frame is at least as wide as the group
-                fit = (max(xs) - min(xs) + wsz * 0.9) * 16 / 9 / sh
+                fit = (max(xs) - min(xs) + wsz * 0.9) * H / W / sh
             if subj is None and centres:
                 pts = list(centres.values())
                 if cmode == "follow" and cam is not None:
@@ -765,10 +772,10 @@ def main():
         want_t = min(full_t, max(want_t, fit))
         tight += (want_t - tight) * ease
         ch = sh * tight
-        cw = ch * 9 / 16
+        cw = ch * W / H
         # wider or taller than the screen: centre it, with surround around it
         left = (sw - cw) / 2 if cw >= sw else min(max(cam[0] - cw / 2, 0), sw - cw)
-        top = (sh - ch) / 2 if ch >= sh else min(max(cam[1] - ch * 0.6, 0), sh - ch)
+        top = (sh - ch) / 2 if ch >= sh else sh - ch if cam_cfg.get("anchor") == "bottom" else min(max(cam[1] - ch * 0.6, 0), sh - ch)
 
         # composite only the screen inside the crop, at ss, from the nearest capture frame
         L, T, CW, CH = (0, 0, SW, SH) if phone else (left * ss, top * ss, cw * ss, ch * ss)
@@ -841,7 +848,8 @@ def main():
             t_im = im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), Image.LANCZOS)
             if k_out < 1:
                 t_im.putalpha(t_im.getchannel("A").point(lambda v: int(v * k_out)))
-            y = (pos if isinstance(pos, int) else {"top": 260, "bottom": H - 560, "centre": H // 2, "card": H - 600}[pos]) - t_im.height // 2
+            y = (pos if isinstance(pos, int) else ({"top": 260, "bottom": H - 560, "centre": H // 2, "card": H - 600} if H > W else
+                  {"top": 150, "bottom": H - 170, "centre": H // 2, "card": H - 200})[pos]) - t_im.height // 2
             frame.alpha_composite(t_im, ((W - t_im.width) // 2, max(0, y)))
         enc.stdin.write(frame.convert("RGB").tobytes())
     enc.stdin.close()

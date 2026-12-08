@@ -1,0 +1,411 @@
+{
+ "_note": "The 15 s social cut of the Steam trailer, vertical, from the same takes and vars as steam-trailer.json (its s5-studio shot needs the builder branch's edit.py too).",
+ "base": {
+  "fps": 30,
+  "ss": 1.5,
+  "surround": [
+   16,
+   14,
+   24
+  ]
+ },
+ "fade": 0.35,
+ "shots": [
+  {
+   "name": "s1-open",
+   "take": "tr-group",
+   "cut": {
+    "desk": {
+     "scene": "spreadsheet",
+     "theme": "light"
+    },
+    "from": {
+     "on": "t:{open_start}",
+     "lead": 0
+    },
+    "length": 3.0,
+    "camera": {
+     "mode": "all",
+     "tight": 0.8
+    },
+    "titles": [
+     {
+      "t": 0.2,
+      "dur": 2.7,
+      "text": "Critters that live\non your desktop",
+      "pos": "top",
+      "size": 80,
+      "plate": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "s2-tickle",
+   "take": "tickle-panda-1",
+   "cut": {
+    "desk": {
+     "scene": "study",
+     "theme": "light",
+     "motion": [
+      {
+       "kind": "cursor",
+       "path": [
+        [
+         0,
+         0.6,
+         0.56
+        ],
+        [
+         0.45,
+         0.467,
+         0.449
+        ],
+        [
+         0.61,
+         0.523,
+         0.461
+        ],
+        [
+         0.77,
+         0.467,
+         0.449
+        ],
+        [
+         0.93,
+         0.523,
+         0.461
+        ],
+        [
+         1.09,
+         0.467,
+         0.449
+        ],
+        [
+         1.25,
+         0.523,
+         0.461
+        ],
+        [
+         1.41,
+         0.467,
+         0.449
+        ],
+        [
+         1.57,
+         0.523,
+         0.461
+        ],
+        [
+         1.73,
+         0.467,
+         0.449
+        ],
+        [
+         1.89,
+         0.523,
+         0.461
+        ],
+        [
+         2.05,
+         0.467,
+         0.449
+        ],
+        [
+         2.21,
+         0.523,
+         0.461
+        ],
+        [
+         2.37,
+         0.467,
+         0.449
+        ],
+        [
+         2.75,
+         0.545,
+         0.485
+        ],
+        [
+         3.2,
+         0.467,
+         0.449
+        ],
+        [
+         3.36,
+         0.523,
+         0.461
+        ],
+        [
+         3.52,
+         0.467,
+         0.449
+        ],
+        [
+         3.68,
+         0.523,
+         0.461
+        ],
+        [
+         3.84,
+         0.467,
+         0.449
+        ],
+        [
+         4.0,
+         0.523,
+         0.461
+        ],
+        [
+         4.16,
+         0.467,
+         0.449
+        ],
+        [
+         4.32,
+         0.523,
+         0.461
+        ],
+        [
+         4.48,
+         0.467,
+         0.449
+        ],
+        [
+         4.64,
+         0.523,
+         0.461
+        ],
+        [
+         5.05,
+         0.545,
+         0.485
+        ],
+        [
+         5.6,
+         0.6,
+         0.58
+        ]
+       ]
+      }
+     ]
+    },
+    "from": {
+     "on": "t:2.5",
+     "lead": 0
+    },
+    "length": 2.8,
+    "camera": {
+     "mode": "all",
+     "tight": 0.36
+    },
+    "titles": [
+     {
+      "t": 0.2,
+      "dur": 2.4,
+      "text": "Tickle them",
+      "pos": "top",
+      "size": 72,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": 0.5,
+      "sound": "game:panda",
+      "gain": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "name": "s3-pair",
+   "take": "hog-defence-1",
+   "cut": {
+    "desk": {
+     "scene": "inbox",
+     "theme": "light"
+    },
+    "from": {
+     "on": "t:0.6",
+     "lead": 0
+    },
+    "length": 2.8,
+    "camera": {
+     "mode": "pair",
+     "tight": 0.42
+    },
+    "titles": [
+     {
+      "t": 0.2,
+      "dur": 2.4,
+      "text": "They make friends",
+      "pos": "top",
+      "size": 72,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "on": "pair_act",
+      "sound": "game:hedgehog",
+      "gain": 0.55
+     }
+    ]
+   }
+  },
+  {
+   "name": "s4-legendary",
+   "take": "desk-unicorn-1",
+   "cut": {
+    "desk": {
+     "scene": "spreadsheet",
+     "theme": "light"
+    },
+    "from": {
+     "on": "t:1.1",
+     "lead": 0
+    },
+    "length": 2.8,
+    "camera": {
+     "mode": "follow",
+     "tight": 0.45
+    },
+    "fx": [
+     {
+      "on": "t:1.4",
+      "kind": "sparkles",
+      "dur": 1.6
+     }
+    ],
+    "cards": [
+     {
+      "on": "t:1.1",
+      "delay": 0.2,
+      "dur": 2.5,
+      "name": "Unicorn",
+      "sub": "Legendary",
+      "tier": "legendary"
+     }
+    ],
+    "sfx": [
+     {
+      "at": 0.4,
+      "sound": "chime",
+      "gain": 0.6
+     },
+     {
+      "at": 0.8,
+      "sound": "game:unicorn",
+      "gain": 0.5
+     }
+    ],
+    "titles": []
+   }
+  },
+  {
+   "name": "s5-studio",
+   "take": "{studio_take}",
+   "cut": {
+    "desk": {
+     "scene": "cosy",
+     "theme": "light"
+    },
+    "from": {
+     "on": "mark:open",
+     "lead": 0.2
+    },
+    "length": 2.6,
+    "fast": [
+     {
+      "on": "mark:open",
+      "until": "mark:saved",
+      "speed": 16,
+      "ramp": 0.6
+     }
+    ],
+    "camera": {
+     "mode": "cursor",
+     "tight": 1.0,
+     "lag": 0.06,
+     "ease": 0.06
+    },
+    "cursor": {
+     "scale": 1.0
+    },
+    "titles": [
+     {
+      "t": 0.2,
+      "dur": 2.3,
+      "text": "Or draw your own",
+      "pos": "top",
+      "size": 72,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": 0.25,
+      "sound": "whoosh",
+      "gain": 0.3
+     },
+     {
+      "at": 2.0,
+      "sound": "sparkle",
+      "gain": 0.35
+     }
+    ]
+   }
+  },
+  {
+   "name": "s6-end",
+   "take": "tr-group",
+   "cut": {
+    "desk": {
+     "scene": "spreadsheet",
+     "theme": "light"
+    },
+    "from": {
+     "on": "t:{end_start}",
+     "lead": 0
+    },
+    "length": 2.75,
+    "camera": {
+     "mode": "all",
+     "tight": "full"
+    },
+    "titles": [
+     {
+      "t": 0.2,
+      "dur": 2.5,
+      "text": "Critter Overlay",
+      "pos": "top",
+      "size": 96,
+      "plate": true
+     },
+     {
+      "t": 0.5,
+      "dur": 2.2,
+      "text": "Wishlist on Steam",
+      "pos": "bottom",
+      "size": 66,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": 0.6,
+      "sound": "motif",
+      "gain": 0.7
+     }
+    ]
+   }
+  }
+ ],
+ "music": {
+  "file": "{music}",
+  "start": "{music_start}",
+  "gain": 0.5,
+  "fade": 1.5
+ }
+}
