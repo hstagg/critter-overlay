@@ -108,6 +108,8 @@ const UI := preload("res://gui/ui.gd")
 const Updater := preload("res://updater.gd")
 
 const VERSION := "3.3.2"
+const POP_PITCH := 1.09        # each pop up to about 1.5 semitones higher or lower
+const POP_VOLUME_DB := 2.5     # and up to this much louder or quieter
 const HARD_MAX := 25            # never more critters than this, whatever the settings
 const FRIEND_STAY := 40.0       # s a Studio friend stays (spawn_homemade_with_friend)
 const STAY_MIN := 30.0 * 60.0   # a visit lasts 30 to 50 minutes of focus
@@ -401,6 +403,7 @@ func _ready() -> void:
 
 	randomize()
 	player = AudioStreamPlayer.new()
+	player.max_polyphony = 4   # a quick second pop lets the first finish instead of cutting it off
 	add_child(player)
 	_apply_audio_device()
 	for sp in Species.DATA:
@@ -1010,12 +1013,27 @@ func kittens() -> Array:
 # --- Sound --------------------------------------------------------------------
 
 func _load_sound(species: String) -> void:
-	# Through the resource loader: an exported build has only the imported
-	# sound, not the .wav, so a file check found nothing and every installed
-	# copy was silent (developer's PC, 2026-10-26).
-	var path := "res://sounds/%s.wav" % species
-	if ResourceLoader.exists(path):
-		sounds[species] = load(path)
+	var st := load_sound(species)
+	if st != null:
+		sounds[species] = st
+
+
+static func load_sound(name: String) -> AudioStream:
+	# A cast sound: its takes (sounds/<name>_1.wav, _2, ...) in a randomizer
+	# that picks one and nudges its pitch and level each play, so a row of
+	# pops doesn't repeat (made by design/sounds/make_sounds.py). Through the
+	# resource loader: an exported build has only the imported sound, not the
+	# .wav, so a file check found nothing and every installed copy was silent
+	# (developer's PC, 2026-10-26).
+	var r := AudioStreamRandomizer.new()
+	r.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS
+	r.random_pitch = POP_PITCH
+	r.random_volume_offset_db = POP_VOLUME_DB
+	var n := 1
+	while ResourceLoader.exists("res://sounds/%s_%d.wav" % [name, n]):
+		r.add_stream(-1, load("res://sounds/%s_%d.wav" % [name, n]))
+		n += 1
+	return r if r.streams_count > 0 else null
 
 
 func play_sound(sound: String, sp := "") -> void:
