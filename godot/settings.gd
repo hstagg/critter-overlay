@@ -51,6 +51,7 @@ const DEFAULTS := {
 		"rare_hour": true,
 		"rare_hour_start": 15,     # an hour; Rare Hour lasts an hour at 2x (economy.gd)
 		"on_desktop": false,       # Stay on the desktop: behind every app window (native layer; main.gd)
+		"screen": -1,              # the screen critters live on: -1 the main one, else its number (screen_choice)
 	},
 	"sound": {"pops": true, "volume": 50, "device": "Default"},   # device: an output by name, or Windows' default
 	"system": {
@@ -152,6 +153,12 @@ func _default(key: String, fallback):
 			return fallback
 		node = node[part]
 	return node
+
+
+static func screen_choice(want: int, count: int, primary: int) -> int:
+	# world.screen as a screen that is there: the main one for -1, and for a
+	# screen that is not plugged in now (the choice is kept for when it is).
+	return want if want >= 0 and want < count else primary
 
 
 func set_value(key: String, v) -> void:

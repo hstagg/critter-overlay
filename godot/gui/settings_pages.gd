@@ -878,15 +878,50 @@ func _desktop_row() -> Control:
 	return K.row(title, desc + " Not available on this PC: it needs Critter Overlay's Windows helper, which did not load.", UI.label("Off", 14, K.c.ink2, 700))
 
 
+static func screen_options(rects: Array, primary: int) -> Array:
+	# World > Screen's choices for these screens (their Rect2i, in Godot's
+	# order): [label, world.screen value]. The main screen first, by that
+	# name; each other by where it is from the main one, and its size.
+	var out := [["Main screen", -1]]
+	for i in rects.size():
+		if i == primary:
+			continue
+		var d := Vector2(rects[i].get_center() - rects[primary].get_center())
+		var where := ("on the left" if d.x < 0.0 else "on the right") if absf(d.x) >= absf(d.y) else ("above" if d.y < 0.0 else "below")
+		out.append(["Screen %s (%d x %d)" % [where, rects[i].size.x, rects[i].size.y], i])
+	return out
+
+
+func _screen_row() -> Control:
+	# Which screen the critters live on (main.gd critter_screen). Only with
+	# more than one: with one there is nothing to choose.
+	var rects := []
+	for i in DisplayServer.get_screen_count():
+		rects.append(Rect2i(DisplayServer.screen_get_position(i), DisplayServer.screen_get_size(i)))
+	if rects.size() < 2:
+		return null
+	var opts := screen_options(rects, DisplayServer.get_primary_screen())
+	var at := 0
+	for i in opts.size():
+		if opts[i][1] == int(S().value("world.screen")):
+			at = i
+	return K.row("Screen", "Which screen your critters live on. Notes, Settings and the Studio still open on the main screen.",
+		K.dropdown(opts.map(func(o): return o[0]), at, func(i): set_value("world.screen", opts[i][1])))
+
+
 func _world(body: VBoxContainer) -> void:
 	var c := K.c
 	header(body, "World", "How the living world behaves, and how rare things get.")
-	body.add_child(K.section("Living world", K.card([
+	var living := [
 		_toggle_row("Day and night pacing", "Livelier in the morning, sleepier late at night. Only their pace changes, never the colours.", "world.day_night"),
 		_slider_row("Behaviour frequency", "How often they stop to groom, stretch, play or nap.", "world.behaviour_freq", 0.3, 2.0, 0.1, func(x): return "%.1fx" % x, "Calm", "Lively"),
 		_toggle_row("Pair interactions", "Two critters close together may sniff, follow, play or groom.", "world.pairs"),
 		_desktop_row(),
-	])))
+	]
+	var screen_row := _screen_row()
+	if screen_row != null:
+		living.append(screen_row)
+	body.add_child(K.section("Living world", K.card(living)))
 
 	# Rarity, with the odds (the admin build only).
 	var notes_opts := ["off", "rare", "epic", "legendary"]
