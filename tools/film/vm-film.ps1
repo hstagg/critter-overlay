@@ -32,7 +32,7 @@ if ($fresh -or -not (Test-Path "$wt\godot\.godot")) {
 $out = "C:\soak\film\$Name"
 Remove-Item -Recurse -Force $out, "$out.tar" -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $out | Out-Null
-$cmd = "$godot --fixed-fps $Fps --path $wt\godot -- --film=$out\frames --idle-sim=100000,1 --settings=$out\settings.json --save=$out\save.json $GameArgs"
+$cmd = "$godot --fixed-fps $Fps --path $wt\godot -- --film=$out\frames --idle-sim=100000,1 --settings=$out\settings.json --save=$out\save.json --custom-dir=$out\custom $GameArgs"
 & $run -Name "film-$Name" -Command $cmd -TimeoutMin 30
 if (-not (Test-Path "$out\frames\frames.jsonl")) { "no frames written; see C:\soak\film-$Name.log"; exit 4 }
 tar -cf "$out.tar" -C $out frames
