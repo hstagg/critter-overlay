@@ -24,10 +24,14 @@ if (-not (Test-Path $wt)) {
     git -C $repo worktree add --detach $wt $want 2>&1 | Out-Null
     $fresh = $true
 } elseif ((git -C $wt rev-parse HEAD).Trim() -ne $want) {
-    git -C $wt checkout --quiet --detach $want 2>&1 | Out-Null
+    # Forced, and stray files cleared (ignored ones, the import cache, kept):
+    # an untracked file a newer ref tracks would otherwise stop the checkout.
+    git -C $wt checkout --quiet --force --detach $want 2>&1 | Out-Null
+    git -C $wt clean -fdq 2>&1 | Out-Null
     $fresh = $true
 }
 $ErrorActionPreference = "Stop"
+if ((git -C $wt rev-parse HEAD).Trim() -ne $want) { "C:\critter-film is not on $Ref; not filming"; exit 5 }
 if (-not (Test-Path "$wt\godot\bin") -and (Test-Path "$repo\godot\bin")) { Copy-Item -Recurse "$repo\godot\bin" "$wt\godot\bin" }
 if ($fresh -or -not (Test-Path "$wt\godot\.godot")) {
     & $run -Name film-import -Command "$godot --headless --path $wt\godot --import" -TimeoutMin 20 | Out-Null
