@@ -576,15 +576,15 @@ try {
         -RedirectStandardOutput "$Kit\film.log" -RedirectStandardError "$Kit\film.err" -PassThru
     $null = $p.Handle
     Start-Sleep -Seconds 8                          # the critters are out
-    $f = [CritterScreen]::Film(8.0, 6.0) -split " "
+    $film = [CritterScreen]::Film(8.0, 6.0) -split " "
     if (-not $p.WaitForExit(40000)) { $p.Kill() }
     Stop-App
-    $log = @(Get-Content "$Kit\film.log" -ErrorAction SilentlyContinue)
-    $seen = @($log | Where-Object { $_ -match "^FULLSCREEN on .*own look: true" }).Count
-    $over = @($log | Where-Object { $_ -match "^FULLSCREEN off" }).Count
+    $filmLog = @(Get-Content "$Kit\film.log" -ErrorAction SilentlyContinue)
+    $filmSeen = @($filmLog | Where-Object { $_ -match "^FULLSCREEN on .*own look: true" }).Count
+    $filmOver = @($filmLog | Where-Object { $_ -match "^FULLSCREEN off" }).Count
     # 500 pixels is a square 22 across; one critter is some thousands.
-    $ok = $f[1] -eq "True" -and [int]$f[0] -ge 0 -and [int]$f[0] -lt 500 -and $seen -ge 1 -and $over -ge 1
-    Say "film" $ok "a window the size of the screen in front for 8 s with 6 critters out$(if ($f[1] -ne 'True') { ' (it did not stay in front)' }): the game's own look saw it: $($seen -ge 1); $($f[0]) pixels showing over it after 6 s; the log says when it was over: $($over -ge 1)"
+    $ok = $film[1] -eq "True" -and [int]$film[0] -ge 0 -and [int]$film[0] -lt 500 -and $filmSeen -ge 1 -and $filmOver -ge 1
+    Say "film" $ok "a window the size of the screen in front for 8 s with 6 critters out$(if ($film[1] -ne 'True') { ' (it did not stay in front)' }): the game's own look saw it: $($filmSeen -ge 1); $($film[0]) pixels showing over it after 6 s; the log says when it was over: $($filmOver -ge 1)"
 
     # --- crash --------------------------------------------------------------
     Stop-App
