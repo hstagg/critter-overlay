@@ -592,7 +592,7 @@ try {
         -RedirectStandardOutput "$Kit\film.log" -RedirectStandardError "$Kit\film.err" -PassThru
     $null = $p.Handle
     Start-Sleep -Seconds 8                          # the critters are out
-    $film = [CritterScreen]::Film(8.0, 6.0, "$Kitilm.png") -split " "
+    $film = [CritterScreen]::Film(8.0, 6.0, "$Kit\film.png") -split " "
     if (-not $p.WaitForExit(40000)) { $p.Kill() }
     Stop-App
     $filmLog = @(Get-Content "$Kit\film.log" -ErrorAction SilentlyContinue)
