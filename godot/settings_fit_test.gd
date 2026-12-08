@@ -132,7 +132,7 @@ func _initialize() -> void:
 		w.page = "home"
 		w.rebuild()
 		check(w.overflow() == 0, "Home with %s fits the page: %d px too wide" % [t[0], w.overflow()])
-		var row: Control = w.get_child(w.get_child_count() - 1)
+		var row: Control = w.get_child(w.get_child_count() - 1)   # (no question is open here: rebuild keeps those)
 		check(row.get_combined_minimum_size().x <= SettingsWindow.W,
 			"and the window's row, with the Close button at its end, is no wider than the window: %d of %d" % [row.get_combined_minimum_size().x, SettingsWindow.W])
 		var said := texts(w._body, [])

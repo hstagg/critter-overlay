@@ -168,9 +168,19 @@ static func _thousands(n: int) -> String:
 
 
 func rebuild(keep_scroll := true) -> void:
+	# The page is drawn again where it stood. The Shop is drawn again for
+	# every berry (_on_berries), about twice a minute while you work, so:
+	#   - its rail of things to buy, which scrolls by itself, keeps its place
+	#     too while it shows the same things (settings_pages.gd _rail);
+	#   - a question that is open (confirm, notice) stays open: "Buy the
+	#     bed?" used to vanish when a berry arrived.
 	var scroll_y := _scroll.scroll_vertical if keep_scroll and _scroll != null else 0
+	var rail = live.get("shop_rail")
+	var rail_y: int = rail.scroll_vertical if keep_scroll and is_instance_valid(rail) else 0
+	var rail_of = live.get("shop_rail_of")
 	for ch in get_children():
-		ch.queue_free()
+		if not ch is AcceptDialog:
+			ch.queue_free()
 	live.clear()
 	dark = Palette.is_dark()
 	K.c = Palette.colours(dark)
@@ -207,6 +217,8 @@ func rebuild(keep_scroll := true) -> void:
 	pages.build(page, _body)
 	if scroll_y > 0:
 		_scroll.set_deferred("scroll_vertical", scroll_y)
+	if rail_y > 0 and live.has("shop_rail") and live.get("shop_rail_of") == rail_of:
+		live.shop_rail.set_deferred("scroll_vertical", rail_y)
 	_refresh()
 
 

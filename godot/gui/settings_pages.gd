@@ -1388,6 +1388,10 @@ func _rail(sp: String, worn: Array) -> Control:
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(grid)
 	col.add_child(sc)
+	# The window keeps the rail's place through a rebuild while it shows the
+	# same things: this critter's, under this filter (settings_window.gd).
+	w.live["shop_rail"] = sc
+	w.live["shop_rail_of"] = [sp, shop_slot]
 	return col
 
 
