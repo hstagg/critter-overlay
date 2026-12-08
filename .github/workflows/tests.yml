@@ -46,6 +46,12 @@ jobs:
         shell: pwsh
         run: python -m unittest tools/post/test_post.py
 
+      - name: Film tool tests
+        shell: pwsh
+        run: |
+          python -m pip install --quiet numpy pillow
+          python -m unittest tools/film/test_film.py
+
       - name: Site checks
         shell: pwsh
         run: python tools/site/site.py check

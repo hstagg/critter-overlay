@@ -67,6 +67,20 @@ out of this public repo). --music FILE --drop S overrides the cut's music.
   with "surround" [r, g, b] above and below, room for titles), "intro":
   {"tight": "full", "hold": 1.8} to open on the whole desktop and then ease
   to "tight", and "ease" (0.12 default; lower is a slower push)
+  "voiceover": {"file": "vo.wav", "at": 0.2, "gain": 1.0, "duck": 0.3}
+                                    narration from tools/film/vo.py, starting at
+                                    output second at; the music drops to duck
+                                    times its gain while the voice speaks
+  "captions": {"max_words": 3, "size": 96, "y": 1250, "accent": [255, 206, 84]}
+                                    the voiceover's words a few at a time, the
+                                    word being said in the accent colour (from
+                                    vo.words.json beside the voiceover, or
+                                    "words": FILE); a chunk never spans two lines
+                                    of the script
+  "split": {"ratio": 0.5, "card": {"title": "...", "tag": "story time"}}
+                                    a story pane on top (a card drawn here, or
+                                    "top": "image.png") and the camera's view in
+                                    the band below; captions then sit on the seam
 
 Needs Pillow, numpy and ffmpeg on PATH.
 """
@@ -288,6 +302,103 @@ def card_img(name, sub, tier):
     return im
 
 
+def bold(size, weight=b"Bold"):
+    """Fredoka at a heavier weight: the file is a variable font that loads as Light."""
+    f = ImageFont.truetype(str(FONT), size)
+    f.set_variation_by_name(weight)
+    return f
+
+
+def caption_chunks(words, max_words, at):
+    """The voiceover's words in groups of up to max_words, each with the output
+    seconds it shows for. A group ends at a script line or after . ? ! , so
+    phrases stay whole, and it stays up until the next one unless the voice
+    pauses (then it leaves 0.35 s after its last word)."""
+    groups, cur = [], []
+    for k, w in enumerate(words):
+        cur.append(w)
+        nxt = words[k + 1] if k + 1 < len(words) else None
+        if (len(cur) >= max_words or nxt is None or nxt["line"] != w["line"]
+                or w["w"][-1:] in ".?!,"):
+            groups.append(cur)
+            cur = []
+    out = []
+    for k, g in enumerate(groups):
+        t0 = g[0]["t0"] + at
+        end = g[-1]["t1"] + at + 0.35
+        if k + 1 < len(groups):
+            nxt = groups[k + 1][0]["t0"] + at
+            end = min(end, nxt) if nxt - (g[-1]["t1"] + at) > 0.6 else nxt
+        out.append((t0, end, [(w["w"].strip(".,?!"), w["t0"] + at) for w in g]))
+    return out
+
+
+def caption_img(words, active, size, accent):
+    """One caption group, the word being said (index active) in the accent colour."""
+    f = bold(size)
+    sw = max(5, size // 8)                      # heavy outline: captions sit on busy screens
+    tmp = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    space = tmp.textlength(" ", font=f)
+    boxes = [tmp.textbbox((0, 0), w, font=f, stroke_width=sw) for w in words]
+    m = 24                                      # margin for the shadow
+    width = sum(b[2] - b[0] for b in boxes) + space * (len(words) - 1) + 2 * m
+    top = min(b[1] for b in boxes)
+    height = max(b[3] for b in boxes) - top + 2 * m
+    im = Image.new("RGBA", (int(width), int(height)))
+    shadow = Image.new("RGBA", im.size)
+    d, ds = ImageDraw.Draw(im), ImageDraw.Draw(shadow)
+    x = m
+    for k, (w, b) in enumerate(zip(words, boxes)):
+        ds.text((x - b[0], m - top + size // 14), w, font=f, fill=(20, 10, 30, 170), stroke_width=sw,
+                stroke_fill=(20, 10, 30, 170))
+        d.text((x - b[0], m - top), w, font=f, fill=tuple(accent) if k == active else (255, 255, 255),
+               stroke_width=sw, stroke_fill=(45, 30, 60))
+        x += b[2] - b[0] + space
+    shadow = shadow.filter(ImageFilter.GaussianBlur(size // 16))
+    shadow.alpha_composite(im)
+    return shadow
+
+
+def wrap(text, font, width):
+    lines, cur = [], ""
+    d = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    for w in text.split():
+        trial = f"{cur} {w}".strip()
+        if cur and d.textlength(trial, font=font) > width:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = trial
+    return lines + [cur] if cur else lines
+
+
+def story_card(w, h, title, tag, rng):
+    """The top pane of a split: our own soft card with the story's opening line,
+    on the studio set. Deliberately not a copy of any site's post."""
+    pane = studio_backdrop(w, h, rng).convert("RGBA")
+    pad, cw = 70, w - 140
+    tf = bold(76, b"SemiBold")
+    gf = bold(40)
+    lines = wrap(title, tf, cw - 2 * pad)
+    line_h = 92
+    ch = 60 + 64 + 30 + line_h * len(lines) + 60
+    x0, y0 = 70, max(60, (h - ch) // 2)
+    shadow = Image.new("RGBA", (w, h))
+    ImageDraw.Draw(shadow).rounded_rectangle([x0 + 6, y0 + 14, x0 + cw + 6, y0 + ch + 14], 48, fill=(90, 60, 130, 70))
+    pane.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(16)))
+    d = ImageDraw.Draw(pane)
+    d.rounded_rectangle([x0, y0, x0 + cw, y0 + ch], 48, fill=(255, 252, 250, 250))
+    if tag:
+        tw = d.textlength(tag, font=gf)
+        d.rounded_rectangle([x0 + pad, y0 + 56, x0 + pad + tw + 48, y0 + 56 + 64], 32, fill=(236, 120, 170, 255))
+        d.text((x0 + pad + 24, y0 + 56 + 32), tag, font=gf, fill=(255, 255, 255), anchor="lm")
+    y = y0 + 56 + 64 + 30
+    for ln in lines:
+        d.text((x0 + pad, y), ln, font=tf, fill=(74, 44, 36))   # the warm dark brown of the art
+        y += line_h
+    return pane
+
+
 # --- Particles -----------------------------------------------------------------
 
 class Burst:
@@ -427,8 +538,9 @@ def load_wav(path):
     return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
 
 
-def mix_audio(length, cues, music, rng):
+def mix_audio(length, cues, music, rng, voice=None):
     track = np.zeros(int(length * SR) + SR)
+    bed = np.zeros_like(track)
     if music:
         m = load_wav(music["file"])
         m = m[int(music.get("start", 0) * SR):][:len(track)]
@@ -437,7 +549,22 @@ def mix_audio(length, cues, music, rng):
         if fade and len(m) > fade:
             g[-fade:] *= np.linspace(1, 0, fade)
             g[:int(0.05 * SR)] *= np.linspace(0, 1, int(0.05 * SR))
-        track[:len(m)] += m * g
+        bed[:len(m)] = m * g
+    if voice:
+        v = load_wav(voice["file"]) * voice.get("gain", 1.0)
+        a = int(voice.get("at", 0.0) * SR)
+        v = v[:max(0, len(track) - a)]
+        vt = np.zeros_like(track)
+        vt[a:a + len(v)] = v
+        # duck the bed while the voice speaks: a 0.25 s box over "is speaking",
+        # so it dips just before the first word and comes back after the last
+        on = (np.abs(vt) > 0.01).astype(np.float64)
+        n = int(0.25 * SR)
+        c = np.concatenate([[0.0], np.cumsum(np.pad(on, (n // 2, n - n // 2)))])
+        speaking = np.clip((c[n:n + len(on)] - c[:len(on)]) / n * 4, 0, 1)
+        bed *= 1 - (1 - voice.get("duck", 0.3)) * speaking
+        track += vt
+    track += bed
     for t, sound, gain in cues:
         if sound.startswith("game:"):
             s = load_wav(ROOT / "godot" / "sounds" / f"{sound[5:]}.wav")
@@ -497,6 +624,17 @@ def main():
     for sx_ in cut.get("sfx", []):
         if sx_["sound"].startswith("file:"):
             sx_["sound"] = "file:" + str(a.sounds / sx_["sound"][5:])
+    voice = cut.get("voiceover")
+    if voice:
+        voice["file"] = str(a.sounds / voice["file"])
+    capcfg = cut.get("captions")
+    chunks = []
+    if capcfg:
+        if not voice and "words" not in capcfg:
+            sys.exit("captions need a voiceover (or a words file)")
+        wfile = a.sounds / capcfg["words"] if "words" in capcfg else Path(voice["file"]).with_suffix(".words.json")
+        chunks = caption_chunks(json.loads(wfile.read_text(encoding="utf-8"))["words"],
+                                capcfg.get("max_words", 3), (voice or {}).get("at", 0.0))
 
     head, frames = load_frames(a.capture)
     sx, sy, sw, sh = head["screen"]
@@ -615,6 +753,21 @@ def main():
         if "w" in o:
             im = im.resize((o["w"], round(im.height * o["w"] / im.width)), Image.LANCZOS)
         titles.append((o.get("t", 0), o.get("dur", 3.0), o.get("y", H // 2), im))
+
+    spl = cut.get("split")
+    split_h = round(H * spl.get("ratio", 0.5)) if spl else 0
+    split_top = None
+    if spl and "top" in spl:
+        im = Image.open(a.sounds / spl["top"]).convert("RGBA")
+        k = max(W / im.width, split_h / im.height)          # cover the pane, crop the rest
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        split_top = im.crop(((im.width - W) // 2, (im.height - split_h) // 2,
+                             (im.width - W) // 2 + W, (im.height - split_h) // 2 + split_h))
+    elif spl:
+        card = spl.get("card", {})
+        split_top = story_card(W, split_h, card.get("title", ""), card.get("tag", "story time"), rng)
+    cap_y = (capcfg or {}).get("y", split_h if spl else 1250)
+    cap_cache = {}
 
     yy, xx = np.mgrid[0:H, 0:W]
     vign = 1 - 0.32 * np.clip(((xx - W / 2) ** 2 / (W * 0.62) ** 2 + (yy - H / 2) ** 2 / (H * 0.6) ** 2) - 0.35, 0, 1)
@@ -739,6 +892,15 @@ def main():
             if t0 <= t_out <= t0 + dur:
                 k = 1 - (t_out - t0) / dur
                 frame.alpha_composite(Image.new("RGBA", (W, H), (255, 255, 255, int(235 * k * k))))
+        if spl:
+            # the band below shows the part of the frame around the camera's subject,
+            # with the subject in its upper part: the feeds' captions cover the bottom 480 px
+            bh = H - split_h
+            yb = int(min(max((cam[1] - top) * scale - bh * 0.35, 0), H - bh))
+            canvas = Image.new("RGBA", (W, H))
+            canvas.alpha_composite(split_top, (0, 0))
+            canvas.alpha_composite(frame.crop((0, yb, W, yb + bh)), (0, split_h))
+            frame = canvas
         for t0, dur, pos, im in titles + [(t0, dur, "card", im) for t0, dur, im in cards]:
             if not (t0 <= t_out <= t0 + dur):
                 continue
@@ -750,6 +912,17 @@ def main():
                 t_im.putalpha(t_im.getchannel("A").point(lambda v: int(v * k_out)))
             y = (pos if isinstance(pos, int) else {"top": 260, "bottom": H - 560, "centre": H // 2, "card": H - 600}[pos]) - t_im.height // 2
             frame.alpha_composite(t_im, ((W - t_im.width) // 2, max(0, y)))
+        for ci, (c0, c1, ws) in enumerate(chunks):
+            if not (c0 <= t_out < c1):
+                continue
+            act = max([k for k, (_, wt) in enumerate(ws) if wt <= t_out] or [0])
+            if (ci, act) not in cap_cache:
+                cap_cache[(ci, act)] = caption_img([w for w, _ in ws], act, capcfg.get("size", 96),
+                                                   capcfg.get("accent", [255, 206, 84]))
+            im = cap_cache[(ci, act)]
+            s = (0.86 + 0.14 * ease_out_back(min(1.0, (t_out - c0) / 0.14))) * min(1.0, 820 / im.width)
+            c_im = im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), Image.LANCZOS)
+            frame.alpha_composite(c_im, ((W - c_im.width) // 2, max(0, cap_y - c_im.height // 2)))
         enc.stdin.write(frame.convert("RGB").tobytes())
     enc.stdin.close()
     if enc.wait():
@@ -764,7 +937,7 @@ def main():
         if e:
             cues.append((max(0.0, out_at(e["t"]) + s.get("delay", 0.0)), s["sound"], s.get("gain", 0.8)))
     audio = a.out.with_suffix(".wav")
-    write_wav(audio, mix_audio(len(src) / fps, cues, cut.get("music"), rng))
+    write_wav(audio, mix_audio(len(src) / fps, cues, cut.get("music"), rng, voice))
     subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(silent), "-i", str(audio), "-c:v", "copy",
                     # social feeds play at about -14 LUFS; match them so clips aren't quiet
                     "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", str(SR), "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(a.out)], check=True)
