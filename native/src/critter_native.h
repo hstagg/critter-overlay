@@ -17,7 +17,21 @@
 //   set_launch_at_startup / is_launch_at_startup   HKCU Run entry
 //   user_busy()             true while a full-screen app, game or
 //                           presentation has the screen (Windows' own
-//                           "do not disturb" test, SHQueryUserNotificationState)
+//                           "do not disturb" test, SHQueryUserNotificationState).
+//                           It answers for the main screen only: a film full
+//                           screen on another one is "not busy"
+//   front_window()          the window in front, for the game's own look at
+//                           the screen the critters live on (fullscreen.gd):
+//                           its id, the screen it is on (in Windows'
+//                           coordinates), whether it fills that screen as a
+//                           full-screen app does (its drawing area covers
+//                           all of it, the taskbar's strip too; a maximised
+//                           window does not), whether it is this app's own,
+//                           and whether it is the shell's (the desktop, the
+//                           taskbar, Alt+Tab). Empty with none. Nothing of
+//                           what the window is, or shows, is read
+//   window_fills(hwnd, screen)  true while that window still shows and
+//                           still fills that screen
 //   pin_to_desktop(hwnds)   Stay on the desktop: these windows go directly
 //                           above the desktop's icons, below every app
 //                           window; how many had to move (0 when all were
@@ -41,7 +55,9 @@
 
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
+#include <godot_cpp/variant/rect2i.hpp>
 #include <godot_cpp/variant/string.hpp>
 
 namespace godot {
@@ -71,6 +87,8 @@ public:
 	String startup_command() const;
 	bool set_startup_command(const String &command);
 	bool user_busy() const;
+	Dictionary front_window() const;
+	bool window_fills(int64_t hwnd, const Rect2i &screen) const;
 	int pin_to_desktop(const PackedInt64Array &hwnds);
 	int float_on_top(const PackedInt64Array &hwnds);
 	int window_z(int64_t hwnd) const;

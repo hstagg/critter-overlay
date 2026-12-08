@@ -45,6 +45,11 @@
 #           never a black box. The game is not the one showing it then, so
 #           the native layer paints it (ui.gd keep_painted); without that
 #           the box was there in 8 of 8 (2026-12-07)
+#   film    a borderless window the size of the screen comes to the front,
+#           as a film in a browser does, with six critters out: the game's
+#           own look sees it (its log says so; Windows' answer alone missed
+#           a film on a second screen, 2026-12-08), a capture of the screen
+#           shows nothing over it, and the log says when it is over
 #   crash   crashed on purpose (--crash-test), the app sees at its next
 #           start that the last run never ended, and offers a report; sent
 #           (--report-test=send) to a stand-in relay here, the report holds
@@ -297,6 +302,50 @@ public class CritterScreen {
     }
     return String.Format("{0} {1} {2:0.0}", n, worst, worstAt);
   }
+
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+
+  // A film's stand-in: a borderless window the size of the primary screen,
+  // all one colour, in front for `seconds`. The screen is captured `after`
+  // seconds in. Returns "pixels front": how many pixels were not the film's
+  // colour then (something showing over it), and whether it was the window
+  // in front all the while.
+  public static string Film(double seconds, double after) {
+    var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+    int w = b.Width, h = b.Height;
+    var f = new System.Windows.Forms.Form();
+    f.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
+    f.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
+    f.Bounds = b;
+    f.BackColor = Color.FromArgb(255, 0, 255);
+    f.Show();
+    // Alt down and up: Windows then lets a window that asks come to the front.
+    keybd_event(0x12, 0, 0, UIntPtr.Zero); SetForegroundWindow(f.Handle); keybd_event(0x12, 0, 2, UIntPtr.Zero);
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    int over = -1; bool front = true;
+    while (sw.Elapsed.TotalSeconds < seconds) {
+      System.Windows.Forms.Application.DoEvents();
+      System.Threading.Thread.Sleep(50);
+      if (sw.Elapsed.TotalSeconds > 1.0 && GetForegroundWindow() != f.Handle) front = false;
+      if (over < 0 && sw.Elapsed.TotalSeconds >= after) {
+        var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+        var g = Graphics.FromImage(bmp);
+        g.CopyFromScreen(b.Left, b.Top, 0, 0, new Size(w, h));
+        var d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        var buf = new byte[w * h * 4];
+        Marshal.Copy(d.Scan0, buf, 0, buf.Length);
+        bmp.UnlockBits(d);
+        over = 0;
+        for (int o = 0; o < buf.Length; o += 4) {
+          if (buf[o] != 255 || buf[o + 1] != 0 || buf[o + 2] != 255) over++;
+        }
+      }
+    }
+    f.Close(); f.Dispose();
+    return over + " " + front;
+  }
 }
 "@
 
@@ -518,6 +567,24 @@ try {
     Stop-App
     $ok = $back -eq 8 -and $captures -ge 100 -and $boxes -eq 0 -and $err.Count -eq 0
     Say "restore" $ok "Settings minimised and brought back from outside $back of 8 times with 30 critters out, $captures captures of the screen; $(if ($boxes -eq 0) { 'never a black box' } else { "a black box $boxes times, the largest $worst pixels" })$(if ($err.Count -gt 0) { '; ' + $err[0] })"
+
+    # --- film ---------------------------------------------------------------
+    Stop-App
+    Remove-Item "$Kit\film-economy.json*", "$Kit\film.log", "$Kit\film.err" -ErrorAction SilentlyContinue
+    '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\film-settings.json" -Encoding ascii
+    $p = Start-Process (AppExe) -ArgumentList "--", "--kittens=6", "--seconds=30", "--settings=$Kit\film-settings.json", "--save=$Kit\film-economy.json" `
+        -RedirectStandardOutput "$Kit\film.log" -RedirectStandardError "$Kit\film.err" -PassThru
+    $null = $p.Handle
+    Start-Sleep -Seconds 8                          # the critters are out
+    $f = [CritterScreen]::Film(8.0, 6.0) -split " "
+    if (-not $p.WaitForExit(40000)) { $p.Kill() }
+    Stop-App
+    $log = @(Get-Content "$Kit\film.log" -ErrorAction SilentlyContinue)
+    $seen = @($log | Where-Object { $_ -match "^FULLSCREEN on .*own look: true" }).Count
+    $over = @($log | Where-Object { $_ -match "^FULLSCREEN off" }).Count
+    # 500 pixels is a square 22 across; one critter is some thousands.
+    $ok = $f[1] -eq "True" -and [int]$f[0] -ge 0 -and [int]$f[0] -lt 500 -and $seen -ge 1 -and $over -ge 1
+    Say "film" $ok "a window the size of the screen in front for 8 s with 6 critters out$(if ($f[1] -ne 'True') { ' (it did not stay in front)' }): the game's own look saw it: $($seen -ge 1); $($f[0]) pixels showing over it after 6 s; the log says when it was over: $($over -ge 1)"
 
     # --- crash --------------------------------------------------------------
     Stop-App
