@@ -243,7 +243,7 @@ Steam's fixed waits:
 |---|---|---|
 | **This week (to 13 Dec)** | Create the Steamworks account, pay the $100 fee, and finish the identity, tax and bank checks. This starts the 30-day clock. Check the Desktop Companion Fest opt-in deadline. Decide the rest of section 7 (the closer pass on section 3 is done and agreed) | Developer |
 | 13 to 23 Dec | Build the split as 3.4.0: the edition flag, the locked-but-visible UI, Founders (section 5), the "full" code kind, and the Steam export preset. Marketing makes the capsule art, screenshots and the trailer | Claude, with the developer's go on each discuss-first part |
-| by about 20 Dec | Submit the store page for review, with the trailer, as Coming Soon. Opt in to Desktop Companion Fest | Developer submits; Claude drafts the page |
+| **14 to 16 Dec** | Submit the store page for review as Coming Soon, without the trailer (it isn't needed for Coming Soon and follows when ready). Since 3 Nov Valve's pre-release checks take up to 12 business days: sent on 15 Dec the page goes live around 4 Jan; sent on 20 Dec it would be about 7 Jan, a week before the fest. Opt in to Desktop Companion Fest as soon as the game exists in Steamworks | Developer submits; Claude drafts the page |
 | late Dec to early Jan | The Coming Soon page goes live, and every clip says "wishlist on Steam". 3.4.0 ships to everyone (Founders keep full). **The full edition goes on sale on itch** ($4.99 code). The Steam demo (the free edition) is submitted | |
 | **14 to 18 Jan 2027** | **Desktop Companion Fest**, with the Coming Soon page and the demo | |
 | Feb 2027 | Count wishlists. Add the Supporter Pack as Steam DLC (needs Steamworks, decision 4). Make one or two new species for full | |
@@ -257,7 +257,7 @@ Steam's fixed waits:
 |---|---|
 | 7 Dec (by 13 Dec at the latest) | Open the Steamworks account, pay the $100 fee, finish the identity, tax and bank checks. Check the fest opt-in deadline |
 | 10 Dec | Decide the open questions in section 7, so the build can start on 13 Dec |
-| 20 Dec | Submit the store page (Claude drafts it) as Coming Soon. Opt in to the fest |
+| 15 Dec (14 to 16 Dec) | Submit the store page (Claude drafts it) as Coming Soon, without the trailer. Opt in to the fest as soon as the game exists in Steamworks |
 | 4 Jan | Check the page is live. Approve the 3.4.0 release. Put full on sale on itch. Submit the Steam demo |
 | 14 to 18 Jan | The fest |
 | 1 Feb | Count wishlists. Set up the Supporter Pack as Steam DLC |
