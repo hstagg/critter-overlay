@@ -95,6 +95,7 @@ func _init() -> void:
 	check(src.contains("fullscreen.taken(native, Fullscreen.windows_rect(screen_rect))"), "main.gd looks at the critters' screen")
 	check(src.contains("screen_busy = windows or own"), "main.gd: Windows' answer or the game's own look")
 	check(src.contains("return paused or screen_busy"), "main.gd: no notes over a full-screen app on either count")
+	check(src.contains("if screen_busy and toasts != null:") and src.contains("toasts.clear()"), "main.gd: the notes already showing go when the screen is taken")
 
 	print("FULLSCREEN TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(1 if fails else 0)
