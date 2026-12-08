@@ -83,6 +83,12 @@ func _init() -> void:
 	data = DEFAULTS.duplicate(true)
 
 
+func has_file() -> bool:
+	# Settings have been saved here before (main.gd: v2.0's choices come over
+	# only when they have not).
+	return SaveFile.any(path)
+
+
 func load_file() -> void:
 	# save_file.gd sets a damaged file aside and falls back to the last good copy.
 	data = DEFAULTS.duplicate(true)

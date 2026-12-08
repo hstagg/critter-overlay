@@ -393,7 +393,11 @@ func _ready() -> void:
 			DirAccess.remove_absolute(settings.path)
 	add_child(settings)
 	var real_run := settings_path == "" and seconds <= 0.0 and demo == ""
-	var v2 := _v2_settings() if real_run and not FileAccess.file_exists(settings.path) else {}
+	# v2.0's choices come over once, when v3 has never saved settings here.
+	# Not merely when settings.json is missing: a save cut short can leave
+	# only its .tmp or .bak, which load_file reads, and v2.0's choices would
+	# then be written over the player's own.
+	var v2 := _v2_settings() if real_run and not settings.has_file() else {}
 	settings.load_file()
 	settings.tuning = admin_on()   # odds and tier ranges: the admin build only
 	if not v2.is_empty():
