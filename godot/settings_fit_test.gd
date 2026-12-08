@@ -140,11 +140,11 @@ func _initialize() -> void:
 			check(said.has(t[2]), "%s: the labels say the tier alone (%s)" % [t[0], t[2]])
 		await process_frame       # the page before it is freed
 
-	# The everyday desk keeps the design's label: the tier and who it is.
+	# The everyday desk keeps the design's label, in the critter's own name.
 	main.desk = out([["kitten", "common"], ["rabbit", "common"], ["otter", "rare"], ["kitten", "common"], ["golden_kitten", "legendary"]])
 	w.rebuild()
 	var said := texts(w._body, [])
-	check(said.has("Rare otter"), "with room, a label names the critter: Rare otter")
+	check(said.has("Sea otter") and not said.has("Rare otter"), "with room, a label names the critter by its own name: Sea otter")
 	check(said.has("Legendary golden kitten") and not said.has("Legendary golden_kitten"), "in words, not the game's own name for it")
 	check(w.overflow() == 0, "and that desk fits the page too")
 	await process_frame

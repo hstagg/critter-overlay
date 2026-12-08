@@ -267,7 +267,7 @@ func _home(body: VBoxContainer) -> void:
 		var line := K.hbox(12)
 		line.custom_minimum_size.y = 38
 		line.add_child(UI.icon(Icons.badge(sg.tier, 22, t.fill, c.badge_line)))
-		var nm := UI.label("%s %s" % [sg.tier.capitalize(), Collection.species_name(sg.species).to_lower()], 14, t.ink, 800)
+		var nm := UI.label(Collection.critter_name(sg.species, sg.tier), 14, t.ink, 800)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(nm)
 		line.add_child(UI.label(_when(int(sg.t)), 13, c.ink2, 400))
@@ -307,16 +307,16 @@ static func _when(unix: int) -> String:
 
 
 static func desk_labels(desk: Array) -> Array:
-	# The label over each critter on Home's desk strip, "" for a Common: the
-	# tier and who it is ("Rare otter") while every place still fits the
-	# strip, the tier alone ("Rare") on a crowded desk. A label wider than
+	# The label over each critter on Home's desk strip, "" for a Common: its
+	# own name ("Sea otter", collection.gd critter_name) while every place
+	# still fits the strip, the tier alone ("Rare") on a crowded desk. A label wider than
 	# its critter widens its place, and seven of them made the page wider
 	# than the window.
 	var long := []
 	var width := DESK_GAP * maxi(desk.size() - 1, 0)
 	var font := UI.font(800)
 	for d in desk:
-		var text := "" if d.tier == "common" else "%s %s" % [d.tier.capitalize(), Collection.species_name(d.species).to_lower()]
+		var text := "" if d.tier == "common" else Collection.critter_name(d.species, d.tier, d.get("version", ""))
 		long.append(text)
 		width += DESK_CELL if text == "" else maxi(DESK_CELL, ceili(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 14)
 	if width <= DESK_ROOM:

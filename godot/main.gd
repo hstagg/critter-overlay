@@ -937,8 +937,8 @@ func _maybe_bring(h) -> void:
 	if got_it:
 		economy.add_bond(h.species, 2)
 	if got_it and not _quiet():
-		var t: String = h.tier
-		toasts.show_sighting(h.species, t, "A present", "%s %s brought you something" % ["An" if h.species[0] in "aeiou" else "A", Collection.species_name(h.species).to_lower()],
+		var who := Collection.a_critter(h.species, h.tier, h.critter.version)   # "a Calico kitten"
+		toasts.show_sighting(h.species, h.tier, "A present", "%s brought you something" % (who[0].to_upper() + who.substr(1)),
 			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower(), h.critter.version, _variant_of(h))
 	print("BROUGHT ", h.species, " ", h.tier, " ", item)
 
@@ -1383,23 +1383,25 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "", version := 
 	if notes == "off" or Economy.TIERS.find(tier) < Economy.TIERS.find(notes) or _quiet():
 		return
 	var text := sighting_text(sp, tier, first, bonus, had_legendary,
-		economy.collection.get("%s:%s" % [sp, tier], {}).get("count", 1), economy.odds)
+		economy.collection.get("%s:%s" % [sp, tier], {}).get("count", 1), economy.odds, version)
 	toasts.show_sighting(sp, tier, text[0], text[1], text[2], version, variant)
 
 
-static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, had_legendary: bool, count: int, odds := Economy.BASE_ODDS) -> Array:
-	# [kicker, title, line] for a sighting toast.
-	var name := Collection.species_name(sp)
-	var low := name.to_lower()
+static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, had_legendary: bool, count: int, odds := Economy.BASE_ODDS, version := "") -> Array:
+	# [kicker, title, line] for a sighting toast. The critter goes by its own
+	# name (collection.gd critter_name): "A Calico kitten has arrived".
+	var low := Collection.species_name(sp).to_lower()
 	var tier_name := tier.capitalize()
-	var title := "A Legendary %s" % low if tier == "legendary" else "%s %s has arrived" % ["An" if low[0] in "aeiou" else "A", low]
+	var a := Collection.a_critter(sp, tier, version)   # "a Calico kitten"
+	var who: String = a.split(" ", true, 1)[1]         # "Calico kitten"
+	var title := "A Legendary %s" % low if tier == "legendary" else "%s has arrived" % (a[0].to_upper() + a.substr(1))
 	var line := ""
 	if bonus:
 		line = "Your first visitor today. The first is always Rare or better."
 	elif tier == "legendary" and not had_legendary:
 		line = "Your first Legendary. Take a moment."
 	elif first:
-		line = "Your first %s %s. Added to your Collection." % [tier_name, low]
+		line = "Your first %s. Added to your Collection." % who
 	elif tier == "legendary":
 		line = "Seen once before." if count == 2 else "Seen %d times before." % (count - 1)
 	else:
@@ -1512,9 +1514,13 @@ func _run_pair_demo() -> void:
 
 
 func _run_toast_demo() -> void:
+	var sight := func(sp: String, tier: String, first: bool) -> void:
+		# In the words and with the picture a real arrival gets.
+		var t := sighting_text(sp, tier, first, false, true, 2, economy.odds)
+		toasts.show_sighting(sp, tier, t[0], t[1], t[2], Species.version_for(sp, tier))
 	var steps := [
-		func(): toasts.show_sighting("rabbit", "rare", "Rare", "A rabbit has arrived", "Your first Rare rabbit. Added to your Collection.", Species.version_for("rabbit", "rare")),
-		func(): toasts.show_sighting("duckling", "epic", "Epic", "A duckling has arrived", "Only about 1 in 200 critters is Epic.", Species.version_for("duckling", "epic")),
+		func(): sight.call("rabbit", "rare", true),
+		func(): sight.call("duckling", "epic", false),
 		func(): toasts.show_sighting("kitten", "legendary", "Legendary", "A Legendary kitten", "Your first Legendary. Take a moment."),
 		func(): toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost),
 		func(): toasts.show_note(Icons.berry(40), "A gift", "50 minutes of focus", "30 berries, and a bobble beanie."),
