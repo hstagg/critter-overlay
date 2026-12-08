@@ -63,7 +63,10 @@ class Toast extends RefCounted:
 	var y_now := -1.0
 
 
-func show_sighting(species: String, tier: String, kicker: String, title: String, sub: String) -> void:
+func show_sighting(species: String, tier: String, kicker: String, title: String, sub: String, version := "", variant := "") -> void:
+	# `version` and `variant`: the critter the note is about, as it is on the
+	# desk (its Rare or Epic version, a Legendary visitor's colour). Without
+	# them every note drew the Common one, and a visitor in a random colour.
 	var dark := Palette.is_dark()
 	var c := Palette.colours(dark)
 	var tc := Palette.tier(tier, dark)
@@ -91,6 +94,9 @@ func show_sighting(species: String, tier: String, kicker: String, title: String,
 	if Species.has(species):
 		var k = Species.row(species)["script"].new()
 		k.idles = Species.row(species)["idles"]
+		k.version = version
+		if variant != "" and k.has_method("set_variant"):
+			k.set_variant(variant)
 		shrink.add_child(k)
 		k.setup(floor, 30.0 / 0.6, -1, "sit")
 		k.mode_left = INF

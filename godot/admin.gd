@@ -84,7 +84,7 @@ func spawn(sp: String, tier: String, version := "", variant := "", n := 1, mode 
 		if h == null:
 			break
 		if count_finds and not Customs.is_custom(sp):
-			main._announce(sp, h.tier, false, str(h.critter.get("variant")) if variant != "" or Species.is_special(sp) else "")
+			main._announce(sp, h.tier, false, str(h.critter.get("variant")) if variant != "" or Species.is_special(sp) else "", h.critter.version)
 		out.append(h)
 	return out
 
@@ -527,7 +527,7 @@ func present() -> void:
 	var item: String = Wear.ITEMS.keys().pick_random()
 	h.critter.wear([item], {})
 	main.toasts.show_sighting(h.species, h.tier, "A present", "A %s brought you something" % h.species.replace("_", " "),
-		"The %s is yours. Find it in the Shop. (Admin: not really given.)" % Wear.item_name(item).to_lower())
+		"The %s is yours. Find it in the Shop. (Admin: not really given.)" % Wear.item_name(item).to_lower(), h.critter.version, main._variant_of(h))
 
 
 func welcome() -> void:

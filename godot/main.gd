@@ -768,7 +768,7 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 	if rolled and custom:
 		Customs.record_visit(sp)   # its own count: no Collection key, no berries, no presents
 	elif rolled:
-		_announce(sp, h.tier, bonus and force_tier == "", str(h.critter.get("variant") if "variant" in h.critter else ""))
+		_announce(sp, h.tier, bonus and force_tier == "", _variant_of(h), h.critter.version)
 		_maybe_bring(h)
 		if fixed_count <= 0 and fixed_perimeter <= 0:
 			h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
@@ -939,7 +939,7 @@ func _maybe_bring(h) -> void:
 	if got_it and not _quiet():
 		var t: String = h.tier
 		toasts.show_sighting(h.species, t, "A present", "%s %s brought you something" % ["An" if h.species[0] in "aeiou" else "A", Collection.species_name(h.species).to_lower()],
-			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower())
+			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower(), h.critter.version, _variant_of(h))
 	print("BROUGHT ", h.species, " ", h.tier, " ", item)
 
 
@@ -1365,8 +1365,15 @@ func _quiet() -> bool:
 	return paused or (native != null and native.user_busy())
 
 
-func _announce(sp: String, tier: String, bonus: bool, variant := "") -> void:
-	# Records the sighting, then shows a toast if it is rare enough.
+static func _variant_of(h) -> String:
+	# A Legendary visitor's colour: the critter's own, which it may have
+	# picked for itself. "" for everyone else.
+	return str(h.critter.get("variant")) if "variant" in h.critter else ""
+
+
+func _announce(sp: String, tier: String, bonus: bool, variant := "", version := "") -> void:
+	# Records the sighting, then shows a toast if it is rare enough. The
+	# toast shows the critter that came: its version and its colour.
 	var had_legendary := false
 	for key in economy.collection:
 		if key.ends_with(":legendary"):
@@ -1377,7 +1384,7 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "") -> void:
 		return
 	var text := sighting_text(sp, tier, first, bonus, had_legendary,
 		economy.collection.get("%s:%s" % [sp, tier], {}).get("count", 1), economy.odds)
-	toasts.show_sighting(sp, tier, text[0], text[1], text[2])
+	toasts.show_sighting(sp, tier, text[0], text[1], text[2], version, variant)
 
 
 static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, had_legendary: bool, count: int, odds := Economy.BASE_ODDS) -> Array:
@@ -1506,8 +1513,8 @@ func _run_pair_demo() -> void:
 
 func _run_toast_demo() -> void:
 	var steps := [
-		func(): toasts.show_sighting("rabbit", "rare", "Rare", "A rabbit has arrived", "Your first Rare rabbit. Added to your Collection."),
-		func(): toasts.show_sighting("duckling", "epic", "Epic", "A duckling has arrived", "Only about 1 in 200 critters is Epic."),
+		func(): toasts.show_sighting("rabbit", "rare", "Rare", "A rabbit has arrived", "Your first Rare rabbit. Added to your Collection.", Species.version_for("rabbit", "rare")),
+		func(): toasts.show_sighting("duckling", "epic", "Epic", "A duckling has arrived", "Only about 1 in 200 critters is Epic.", Species.version_for("duckling", "epic")),
 		func(): toasts.show_sighting("kitten", "legendary", "Legendary", "A Legendary kitten", "Your first Legendary. Take a moment."),
 		func(): toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost),
 		func(): toasts.show_note(Icons.berry(40), "A gift", "50 minutes of focus", "30 berries, and a bobble beanie."),
@@ -2148,7 +2155,8 @@ func status() -> Dictionary:
 	var species_out := []
 	for h in hosts:
 		if h.state in ["live", "held", "sliding", "thrown"]:
-			desk.append({"species": h.species, "tier": h.tier, "napping": h.critter.is_napping()})
+			desk.append({"species": h.species, "tier": h.tier, "napping": h.critter.is_napping(),
+				"version": h.critter.version, "variant": _variant_of(h)})   # as it is, for its pictures
 			species_out.append(h.species)
 	var boost: float = economy.rare_hour_boost
 	var how: String = {1.5: "half as likely again", 2.0: "twice as likely", 3.0: "three times as likely"}.get(boost, "%.1f times as likely" % boost)
