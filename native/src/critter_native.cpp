@@ -505,6 +505,7 @@ namespace {
 // every other message on untouched. Both are kept on the window itself:
 const wchar_t *PAINT_PROC = L"CritterOverlay.PaintProc";     // the procedure it had
 const wchar_t *PAINT_BRUSH = L"CritterOverlay.PaintBrush";   // what it is painted with
+const wchar_t *FRAME_ON = L"CritterOverlay.Frame";           // it has Windows' frame, none of it drawn
 
 LRESULT CALLBACK paint_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 	WNDPROC before = (WNDPROC)GetPropW(hwnd, PAINT_PROC);
@@ -516,11 +517,37 @@ LRESULT CALLBACK paint_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 			FillRect((HDC)wp, &rect, brush);
 			return 1;
 		}
+	} else if (msg == WM_NCCALCSIZE && GetPropW(hwnd, FRAME_ON) != nullptr) {
+		// frame_window. Windows asks how much of the window is frame: none,
+		// so all of it stays the game's to draw. Maximised, Windows hangs the
+		// frame it expects over the screen's edges, so the drawing area is
+		// cut back to the work area; where that is the whole screen (a hidden
+		// taskbar, or none on that screen) one row less, which leaves the
+		// taskbar a strip to come back by and keeps the window from counting
+		// as a full-screen app.
+		RECT *area = (RECT *)lp;   // the first rectangle either way
+		if (IsZoomed(hwnd)) {
+			MONITORINFO mi = {};
+			mi.cbSize = sizeof(mi);
+			if (GetMonitorInfoW(MonitorFromRect(area, MONITOR_DEFAULTTONEAREST), &mi)) {
+				RECT work = mi.rcWork;
+				if (EqualRect(&mi.rcWork, &mi.rcMonitor)) {
+					work.bottom -= 1;
+				}
+				IntersectRect(area, area, &work);
+			}
+		}
+		return 0;
+	} else if (msg == WM_STYLECHANGING && wp == (WPARAM)GWL_STYLE && GetPropW(hwnd, FRAME_ON) != nullptr) {
+		// Godot writes all of a window's styles afresh when it changes one.
+		// The frame stays.
+		((STYLESTRUCT *)lp)->styleNew |= WS_CAPTION | WS_THICKFRAME;
 	} else if (msg == WM_NCDESTROY) {
 		// The window's last message: it gets its own procedure back, unless
 		// something else has replaced ours since.
 		HBRUSH brush = (HBRUSH)RemovePropW(hwnd, PAINT_BRUSH);
 		RemovePropW(hwnd, PAINT_PROC);
+		RemovePropW(hwnd, FRAME_ON);
 		if (before != nullptr && (WNDPROC)GetWindowLongPtrW(hwnd, GWLP_WNDPROC) == paint_proc) {
 			SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)before);
 		}
@@ -531,16 +558,31 @@ LRESULT CALLBACK paint_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 	return before != nullptr ? CallWindowProcW(before, hwnd, msg, wp, lp) : DefWindowProcW(hwnd, msg, wp, lp);
 }
 
+// Puts paint_proc in front of a window's own procedure, once. Only a window
+// of this process, and only from the thread that runs it (the game's main
+// thread): a procedure cannot be changed from any other.
+bool hook(HWND hwnd) {
+	DWORD pid = 0;
+	if (!IsWindow(hwnd) || GetWindowThreadProcessId(hwnd, &pid) != GetCurrentThreadId() || pid != GetCurrentProcessId()) {
+		return false;
+	}
+	if (GetPropW(hwnd, PAINT_PROC) == nullptr) {
+		WNDPROC before = (WNDPROC)GetWindowLongPtrW(hwnd, GWLP_WNDPROC);
+		if (before == nullptr || !SetPropW(hwnd, PAINT_PROC, (HANDLE)before)) {
+			return false;
+		}
+		SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)paint_proc);
+	}
+	return true;
+}
+
 } // namespace
 #endif
 
 bool CritterNative::paint_window(int64_t hwnd_value, const Color &colour) {
 #ifdef _WIN32
 	HWND hwnd = (HWND)(intptr_t)hwnd_value;
-	// Only a window of this process, and only from the thread that runs it
-	// (the game's main thread): a procedure cannot be changed from any other.
-	DWORD pid = 0;
-	if (!IsWindow(hwnd) || GetWindowThreadProcessId(hwnd, &pid) != GetCurrentThreadId() || pid != GetCurrentProcessId()) {
+	if (!hook(hwnd)) {
 		return false;
 	}
 	HBRUSH brush = CreateSolidBrush(RGB(colour.get_r8(), colour.get_g8(), colour.get_b8()));
@@ -554,15 +596,6 @@ bool CritterNative::paint_window(int64_t hwnd_value, const Color &colour) {
 	}
 	if (old != nullptr) {
 		DeleteObject(old);
-	}
-	if (GetPropW(hwnd, PAINT_PROC) == nullptr) {
-		WNDPROC before = (WNDPROC)GetWindowLongPtrW(hwnd, GWLP_WNDPROC);
-		if (before == nullptr || !SetPropW(hwnd, PAINT_PROC, (HANDLE)before)) {
-			RemovePropW(hwnd, PAINT_BRUSH);
-			DeleteObject(brush);
-			return false;
-		}
-		SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)paint_proc);
 	}
 	return true;
 #else
@@ -582,6 +615,37 @@ int CritterNative::window_paint(int64_t hwnd_value) const {
 	}
 #endif
 	return -1;
+}
+
+bool CritterNative::frame_window(int64_t hwnd_value) {
+#ifdef _WIN32
+	HWND hwnd = (HWND)(intptr_t)hwnd_value;
+	if (!hook(hwnd) || !SetPropW(hwnd, FRAME_ON, (HANDLE)1)) {
+		return false;
+	}
+	// A title bar and a sizing border are what Windows snaps, and animates
+	// to and from the taskbar. WM_NCCALCSIZE above keeps both off the screen.
+	SetWindowLongPtrW(hwnd, GWL_STYLE, GetWindowLongPtrW(hwnd, GWL_STYLE) | WS_CAPTION | WS_THICKFRAME);
+	SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+	return true;
+#else
+	return false;
+#endif
+}
+
+bool CritterNative::window_command(int64_t hwnd_value, int what) {
+#ifdef _WIN32
+	HWND hwnd = (HWND)(intptr_t)hwnd_value;
+	DWORD pid = 0;
+	if (!IsWindow(hwnd) || GetWindowThreadProcessId(hwnd, &pid) == 0 || pid != GetCurrentProcessId() || what < 0 || what > 2) {
+		return false;
+	}
+	const int how[] = { SW_MINIMIZE, SW_MAXIMIZE, SW_RESTORE };
+	ShowWindow(hwnd, how[what]);
+	return true;
+#else
+	return false;
+#endif
 }
 
 #ifdef _WIN32
@@ -669,4 +733,6 @@ void CritterNative::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("hotkey_state", "slot"), &CritterNative::hotkey_state);
 	ClassDB::bind_method(D_METHOD("paint_window", "hwnd", "colour"), &CritterNative::paint_window);
 	ClassDB::bind_method(D_METHOD("window_paint", "hwnd"), &CritterNative::window_paint);
+	ClassDB::bind_method(D_METHOD("frame_window", "hwnd"), &CritterNative::frame_window);
+	ClassDB::bind_method(D_METHOD("window_command", "hwnd", "what"), &CritterNative::window_command);
 }

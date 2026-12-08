@@ -54,6 +54,8 @@ func _init() -> void:
 	check(front.is_empty() or (front.has("id") and front.has("own") and front.has("shell") and front.has("fills") and front.screen is Rect2i),
 		"front_window: empty, or the window in front with its screen")
 	check(not n.window_fills(0, Rect2i(0, 0, 1280, 720)), "window_fills: no such window fills no screen")
+	check(not n.frame_window(0), "frame_window: no such window, no frame")
+	check(not n.window_command(0, 0), "window_command: no such window, nothing done")
 	check(n.set_hotkey(1, 0x0001 | 0x0002, 0x87), "spawn shortcut (Ctrl+Alt+F24) sent to the input thread")
 	OS.delay_msec(200)
 	check(n.hotkey_state(1) == 1, "spawn shortcut registered (state %d)" % n.hotkey_state(1))

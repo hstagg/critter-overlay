@@ -87,6 +87,36 @@ static func keep_painted(win: Window, native: RefCounted, fill: Color) -> void:
 		native.paint_window(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id()), Color(fill, 1.0))
 
 
+const MINIMISE := 0
+const MAXIMISE := 1
+const RESTORE := 2
+
+
+static func handle(win: Window) -> int:
+	return DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id())
+
+
+static func frame(win: Window, native: RefCounted) -> bool:
+	# After every show of an ordinary window (Settings, the Studio), each of
+	# which makes a new Windows window: the native layer gives it Windows'
+	# own frame with none of it drawn (frame_window in native/). Windows then
+	# treats it as any other window: dragged to the top of a screen it fills
+	# it, to a side it takes half, pulled down from there it goes back, and
+	# minimise, maximise and restore are animated. A borderless window, which
+	# is all Godot offers, gets none of that, and the game doing it by hand
+	# (hide, change, show: set_mode) looked it. The window says what it does
+	# with a new size itself. False without the native layer or with an older
+	# one: the window then works as it did.
+	return native != null and native.has_method("frame_window") and native.frame_window(handle(win))
+
+
+static func command(win: Window, native: RefCounted, what: int) -> bool:
+	# Minimise, maximise or restore a framed window as its title bar buttons
+	# would: Windows does it to the showing window, with its animation. (Not
+	# Window.mode, which may not be set on a showing window: set_mode.)
+	return native != null and native.has_method("window_command") and native.window_command(handle(win), what)
+
+
 static func box(bg: Color, radius: int, border := Color.TRANSPARENT, bw := 0, pad := 0, shadow := Color.TRANSPARENT) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg

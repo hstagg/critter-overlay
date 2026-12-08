@@ -205,5 +205,5 @@ func _one_show() -> void:
 		# _shown() follows every show, and gives the native layer the colour;
 		# so does the place the colours are set, for a theme changed while
 		# the window is showing.
-		check(src.contains("\tUI.keep_painted(self, main.native, K.c.ground)\n\tif not _taskbar_done"), "%s: _shown() gives the native layer the window's colour" % path)
+		check(src.contains("\tUI.keep_painted(self, main.native, K.c.ground)\n\t_framed = UI.frame(self, main.native)\n\tif not _taskbar_done"), "%s: _shown() gives the native layer the window's colour" % path)
 		check(src.contains("\tif visible and main != null:\n\t\tUI.keep_painted(self, main.native, K.c.ground)"), "%s: and so does a change of colours while it shows" % path)

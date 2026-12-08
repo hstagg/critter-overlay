@@ -115,6 +115,7 @@ var _resize_size := Vector2i.ZERO
 var _taskbar_done := false
 var _windowed := Rect2i()          # where it stood before Maximise
 var _maxed := false                # filling its screen's work area (toggle_maximise)
+var _framed := false               # Windows moves, snaps, minimises and maximises it (ui.gd frame)
 var _grip_c: Control               # the resize grip, hidden while it does
 var overlay_kind := ""             # what the dialog is: keys, missing, save, leave
 var tip_i := -1                    # the first-time tip showing, or -1
@@ -134,6 +135,7 @@ func _init() -> void:
 	visible = false
 	initial_position = Window.WINDOW_INITIAL_POSITION_ABSOLUTE
 	close_requested.connect(func(): leave(Callable()))
+	size_changed.connect(_sized)
 
 
 func _notification(what: int) -> void:
@@ -187,8 +189,12 @@ func open(main_ref: Node, shapes_doc := {}, id := "") -> void:
 		starting = true              # nothing to build: the Start page
 	build()
 	# Minimised: opened as new. Setting the mode on a window that is showing
-	# leaves a dead grey box (ui.gd set_mode).
-	if mode == Window.MODE_MINIMIZED:
+	# leaves a dead grey box (ui.gd set_mode). Framed, Windows brings it back
+	# as it was.
+	if _framed and visible:
+		if mode == Window.MODE_MINIMIZED:
+			UI.command(self, main.native, UI.RESTORE)
+	elif mode == Window.MODE_MINIMIZED:
 		hide()
 		mode = Window.MODE_WINDOWED
 	if not visible:
@@ -226,15 +232,27 @@ func _shown() -> void:
 	# Brought back by Windows (its taskbar button), it is painted in the
 	# Studio's colour until it is drawn, as when the game shows it (ui.gd).
 	UI.keep_painted(self, main.native, K.c.ground)
+	_framed = UI.frame(self, main.native)
 	if not _taskbar_done and main.native != null:
 		_taskbar_done = true
 		main.native.show_in_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window_id()))
 
 
 func minimise() -> void:
-	# To the taskbar: its button there brings it back.
+	# To the taskbar: its button there brings it back. Framed, Windows does
+	# it, with its animation.
+	if _framed and visible and UI.command(self, main.native, UI.MINIMISE):
+		return
 	UI.set_mode(self, Window.MODE_MINIMIZED)
 	_shown()
+
+
+func _sized() -> void:
+	# Windows gave a framed window a new size (dragged to the top of a
+	# screen or to a side, Maximise, back again): the grip shows only while
+	# it can be used.
+	if _framed and is_instance_valid(_grip_c):
+		_grip_c.visible = not maximised()
 
 
 func maximised() -> bool:
@@ -258,7 +276,13 @@ func _work_area() -> Rect2i:
 func toggle_maximise() -> void:
 	# Fills the work area of the screen it is on, or goes back to where it
 	# stood. The room it gains, or the window shown again, is painted in the
-	# Studio's colour until it is drawn (ui.gd painted).
+	# Studio's colour until it is drawn (ui.gd painted). Framed, Windows does
+	# both ways, with its animation, and the canvas fits its new room.
+	if _framed and visible:
+		if canvas != null:
+			canvas.fitted = false
+		UI.command(self, main.native, UI.RESTORE if mode == Window.MODE_MAXIMIZED else UI.MAXIMISE)
+		return
 	UI.painted(K.c.ground, _toggle_maximise)
 
 
@@ -672,9 +696,17 @@ func _grip() -> Control:
 
 
 func _draggable(node: Control) -> void:
+	# Framed, Windows moves it (to the top of a screen fills it, to a side
+	# takes half, a maximised one pulled down goes back), and two clicks
+	# maximise it or put it back. Otherwise the game moves it.
 	node.mouse_filter = Control.MOUSE_FILTER_STOP
 	node.gui_input.connect(func(e):
-		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _framed:
+			if e.double_click:
+				toggle_maximise()
+			else:
+				start_drag()
+		elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			_drag_from = DisplayServer.mouse_get_position() - position if e.pressed else Vector2i(-1, -1)
 		elif e is InputEventMouseMotion and _drag_from.x >= 0 and mode == Window.MODE_WINDOWED and not _maxed:
 			position = DisplayServer.mouse_get_position() - _drag_from)
