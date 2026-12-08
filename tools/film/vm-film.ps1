@@ -13,8 +13,8 @@ $run = "$repo\tools\soak\vm\vm-run.ps1"
 
 # One take at a time: the lock is held until this script ends, so another
 # take can't switch C:\critter-film to its own ref under this one.
-try { $lock = [IO.File]::Open("C:\soakilm.lock", "OpenOrCreate", "ReadWrite", "None") }
-catch { "busy: another take holds C:\soakilm.lock"; exit 3 }
+try { $lock = [IO.File]::Open("C:\soak\film.lock", "OpenOrCreate", "ReadWrite", "None") }
+catch { "busy: another take holds C:\soak\film.lock"; exit 3 }
 if (@(Get-Process godot*, CritterOverlay* -ErrorAction SilentlyContinue).Count) { "busy: Godot is already running"; exit 3 }
 $ErrorActionPreference = "Continue"   # git writes progress to stderr
 git -C $repo fetch --quiet origin --tags
