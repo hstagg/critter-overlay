@@ -7,7 +7,12 @@ static func scale() -> float:
 	# The primary screen's display scale: Windows reports 96 dpi for 100%,
 	# 144 for 150%. Critters and windows are drawn this much larger, so a
 	# size setting looks the same on every screen.
-	return clampf(DisplayServer.screen_get_dpi(DisplayServer.get_primary_screen()) / 96.0, 1.0, 3.0)
+	return scale_of(DisplayServer.get_primary_screen())
+
+
+static func scale_of(screen: int) -> float:
+	# One screen's display scale (the critters' screen may not be the main one).
+	return clampf(DisplayServer.screen_get_dpi(screen) / 96.0, 1.0, 3.0)
 
 
 static func fit(base: Vector2, room := 0.95) -> float:

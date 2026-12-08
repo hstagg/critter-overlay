@@ -61,6 +61,33 @@ static func variant_name(v: String) -> String:
 	return species_name(v) if v != "" else ""
 
 
+static func critter_name(id: String, tier: String, version := "") -> String:
+	# What a critter is called. A Rare or Epic one goes by its own name, then
+	# its kind: "Calico kitten", not "Rare kitten". Every critter is its own
+	# thing with its own name, and its kind is the group it belongs to (the
+	# developer, 2026-12-06). The own name is its version's (species.gd
+	# "versions") until it is given another. One with no version keeps its
+	# tier ("Legendary unicorn"); an everyday one is its kind ("Kitten").
+	# `version`: the critter's own where it is known, else its tier's.
+	var kind := species_name(id)
+	if version == "" and tier in ["", "common"]:
+		return kind
+	if version == "":
+		version = Species.version_for(id, tier)
+	if version != "":
+		return "%s %s" % [species_name(version), kind.to_lower()]
+	return "%s %s" % [tier.capitalize(), kind.to_lower()]
+
+
+static func a_critter(id: String, tier: String, version := "") -> String:
+	# The same for the middle of a sentence: "a Calico kitten", "an Albino
+	# hedgehog", "a Legendary unicorn", "an otter".
+	var n := critter_name(id, tier, version)
+	if n == species_name(id):
+		n = n.to_lower()
+	return "%s %s" % ["an" if n[0].to_lower() in "aeiou" else "a", n]
+
+
 func _built_species(special: bool) -> Array:
 	var out := []
 	for sp in Species.DATA:
@@ -360,11 +387,7 @@ func _newest_line() -> String:
 	if economy.sightings.is_empty():
 		return "Nothing rare yet. Rare visitors get likelier the longer you stay focused."
 	var s: Dictionary = economy.sightings[-1]
-	return "Newest: %s %s %s, %s." % [_article(s.tier), s.tier.capitalize(), species_name(s.species).to_lower(), _when(int(s.t), true)]
-
-
-static func _article(tier: String) -> String:
-	return "an" if tier == "epic" else "a"
+	return "Newest: %s, %s." % [a_critter(s.species, s.tier), _when(int(s.t), true)]
 
 
 func _when(unix: int, lower := false) -> String:
@@ -514,7 +537,7 @@ func _diary(c: Dictionary) -> Control:
 		row.add_theme_constant_override("separation", 12)
 		row.custom_minimum_size.y = 40
 		row.add_child(UI.icon(Icons.badge(s.tier, 22, tc.fill, c.badge_line)))
-		var what := "%s %s" % [s.tier.capitalize(), species_name(s.species).to_lower()]
+		var what := critter_name(s.species, s.tier)
 		if s.get("variant", "") != "":
 			what += " (%s)" % variant_name(s.variant).to_lower()
 		var nm := UI.label(what, 14, tc.ink, 800)
