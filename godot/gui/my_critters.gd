@@ -320,7 +320,7 @@ func _detail(body: VBoxContainer) -> void:
 	actions.add_child(gap)
 	actions.add_child(K.button("Delete %s" % name.left(20), "bd", "trash", true, func():
 		w.confirm("Delete %s?" % name, "It stops visiting and is deleted from this computer. This can't be undone.", "Delete", func():
-			Customs.remove(id)
+			w.main.remove_homemade(id)   # the ones out on the desk go too
 			_go("list"))))
 	body.add_child(actions)
 	if sharing and Customs.way_on("share"):

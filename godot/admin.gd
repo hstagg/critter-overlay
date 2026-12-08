@@ -279,6 +279,16 @@ func run(action: String, chosen := "kitten") -> void:
 			main.area = Rect2(main.area.position, main.area.size * 0.5)
 		"welcome":
 			welcome()
+		"report_crash":
+			# The crash report as the start after a crash shows it, on this run's log.
+			main.open_report("crash", Report.read_end(Report.LOGS.path_join("godot.log")))
+		"report_manual":
+			main.open_report("manual")
+		"report_send":
+			report_send_test()
+		"crash":
+			main.crash_test = "now"
+			main._crash_on_purpose()
 		"homemade":
 			homemade()
 		"import_test":
@@ -301,8 +311,14 @@ func run(action: String, chosen := "kitten") -> void:
 			share_file_test(arg if arg != "" else "kit")
 		"own_sound":
 			own_sound()
+		"pop_sounds":
+			pop_sounds()
 		"colour_picker":
 			colour_picker_test()
+		"second_launch":
+			second_launch_test()
+		"settings_max":
+			settings_max_test()
 		"kit_pair":
 			kit_pair(arg)
 		"dress_kit":
@@ -337,6 +353,8 @@ func run(action: String, chosen := "kitten") -> void:
 			studio_save()
 		"studio_edit":
 			studio_edit()
+		"studio_quit":
+			studio_quit()
 		"imp_joints":
 			kit_joints_test()
 		"imp_head":
@@ -695,6 +713,16 @@ func wear_sheet() -> void:
 	OS.shell_open(ProjectSettings.globalize_path(SHEET_PATH))
 
 
+func pop_sounds() -> void:
+	# Every cast sound three times, a beat apart, at the set volume (as the
+	# play buttons in Settings): each take is picked and nudged afresh.
+	for sp in Species.DATA:
+		for i in 3:
+			main.preview_sound(sp)
+			await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.4).timeout
+
+
 func own_sound() -> void:
 	# A made-up two-note chirp as a WAV, given to the first homemade critter
 	# (a test one if there are none), played now; it walks in to be popped.
@@ -718,6 +746,49 @@ func own_sound() -> void:
 		return
 	main._play(id)
 	spawn(id, "common")
+
+
+const Report := preload("res://report.gd")
+
+
+func report_send_test() -> void:
+	# A report marked "test", through the relay, as Send would: says how it went.
+	var url: String = main.report_url if main.report_url != "" else Report.URL
+	var b := Report.bundle("test", "A test report from the Admin page.", main.VERSION, main.start_line(), main.settings.data, Report.read_end(Report.LOGS.path_join("godot.log")))
+	Report.send(main, b, url, func(ok: bool, why: String):
+		main.toasts.show_note(Icons.berry(40), "Admin", "Test report sent" if ok else "Test report not sent", "It should be in the reports inbox, marked test." if ok else why))
+
+
+func settings_max_test() -> void:
+	# Settings maximised on Home, said in a note, and put back after 4 s.
+	main.open_settings("home")
+	var w: Window = main.settings_win
+	if w.maximised():
+		w.toggle_maximise()
+	var was := Rect2i(w.position, w.size)
+	w.toggle_maximise()
+	await main.get_tree().create_timer(4.0).timeout
+	var filled: bool = w.maximised() and Rect2i(w.position, w.size) == w._work_area()
+	var over: int = w.overflow()
+	var scale: float = w.content_scale_factor
+	w.toggle_maximise()
+	await main.get_tree().create_timer(0.5).timeout
+	var back := Rect2i(w.position, w.size) == was
+	main.toasts.show_note(Icons.berry(40), "Admin", "Settings maximised: %s" % ("as it should" if filled and over == 0 and back else "NOT right"),
+		"It filled its screen: %s, drawn at %d%%. The page fitted: %s. Back where it stood: %s." % [filled, roundi(scale * 100), over == 0, back])
+
+
+func second_launch_test() -> void:
+	# Settings closes and the note a second launch leaves is left
+	# (second_launch.gd): within a second Settings should be back, on Home.
+	# From source without the Windows helper nothing holds the one-copy lock,
+	# so nothing answers: said in a note.
+	if not main.only_copy:
+		main.toasts.show_note(Icons.berry(40), "Admin", "No second-launch check here", "This copy holds no one-copy lock (a timed run, or no Windows helper).")
+		return
+	if main.settings_win != null:
+		main.settings_win.hide()
+	load("res://second_launch.gd").ask()
 
 
 func colour_picker_test() -> void:
@@ -990,6 +1061,19 @@ func studio_script() -> void:
 	for part in st.doc.layers:
 		n += st.doc.layers[part].size()
 	main.toasts.show_note(Icons.berry(40), "Admin", "Test critter built", "%d shapes on %d layers, by the tools." % [n, st.doc.layers.size()])
+
+
+func studio_quit() -> void:
+	# The test critter built and not saved, the Studio minimised, then Quit
+	# as the tray's Quit does: the Studio should come back up and ask
+	# (main.gd _studio_asks).
+	await studio_script()
+	var st: Window = main.studio_win
+	if not is_instance_valid(st) or not st.visible:
+		return
+	st.minimise()
+	await get_tree().create_timer(1.0).timeout
+	main.quit_app()
 
 
 # --- The Critter Studio (D5, D6) ------------------------------------------------------
