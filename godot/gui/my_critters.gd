@@ -632,7 +632,7 @@ func _install(body: VBoxContainer) -> void:
 	card.add_child(h)
 	var final_name := taken_name(name)
 	if final_name != name:
-		card.add_child(_note("You already have a %s" % name, "This one will be added next to it as %s. Yours stays as it is." % final_name))
+		card.add_child(_note("You already have %s" % UI.a(name), "This one will be added next to it as %s. Yours stays as it is." % final_name))
 	if word == "Picture":
 		card.add_child(_note("Made from a picture", "It's someone's own picture, so only pass it on if they're happy for others to have it."))
 	card.add_child(UI.label("Only add critters from people you trust.", 13, c.ink2, 700))

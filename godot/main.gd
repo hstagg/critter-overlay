@@ -854,7 +854,7 @@ func _on_gift(index: int, berries: int, item: String) -> void:
 	if _quiet() or toasts == null:
 		return
 	var mins: int = Economy.GIFTS[index][0]
-	var sub := "%d berries" % berries + (", and a %s." % Wear.item_name(item).to_lower() if item != "" else ".")
+	var sub := "%d berries" % berries + (", and %s." % UI.a(Wear.item_name(item).to_lower()) if item != "" else ".")
 	toasts.show_note(Icons.berry(40), "A gift", "%d minutes of focus" % mins, sub)
 
 
