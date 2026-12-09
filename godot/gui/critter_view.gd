@@ -16,6 +16,9 @@ class Floor extends Node:
 
 
 const FPS := 24.0                  # previews redraw the whole window; 24 a second is plenty
+const STILLS_MAX := 400            # pictures kept (picture()); past it all are let go
+
+static var _stills := {}           # what a still preview drew, by what was asked for
 
 var critter: Node2D
 var _vp: SubViewport
@@ -23,6 +26,43 @@ var _step := 0.0
 var still := false
 var variant := ""             # a Legendary visitor's colour, "" for a random one
 var version := ""             # a Rare or Epic version's art folder, "" for the Common look
+var _key := ""                # a still: where its picture is kept (picture()), "" for nowhere
+
+
+static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array = []) -> Control:
+	# A critter sitting, drawn once and left: the Shop's tiles. Drawing one
+	# costs a rig, a viewport and a read back from the graphics card, and its
+	# picture only shows three frames later. Settings builds its page again
+	# on every change (the Shop for every berry too), so what was drawn is
+	# kept: asked for again, the picture is there in the same frame. A
+	# homemade critter's is not kept: its art can change under the same name.
+	var key := "" if Species.custom.has(species) else str([species, w, h, scale, wear])
+	if _stills.has(key):
+		return _still_of(_stills[key], Vector2(w, h))
+	var v = make(species, w, h, scale, "sit", false, -1, wear, true)
+	v._key = key
+	return v
+
+
+static func _keep(key: String, img: Image) -> ImageTexture:
+	# The picture a still drew. Kept for picture() unless it has no key or
+	# nothing is drawn on it (a frame caught too early would stay all session).
+	var tex := ImageTexture.create_from_image(img)
+	if key != "" and not img.is_invisible():
+		if _stills.size() >= STILLS_MAX:
+			_stills.clear()
+		_stills[key] = tex
+	return tex
+
+
+static func _still_of(tex: Texture2D, size: Vector2) -> TextureRect:
+	var pic := TextureRect.new()
+	pic.texture = tex
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pic.stretch_mode = TextureRect.STRETCH_KEEP
+	pic.custom_minimum_size = size
+	return pic
 
 
 static func make(species: String, w: int, h: int, scale := 1.0, mode := "sit", asleep := false, face := -1, wear: Array = [], still := false, dyes: Dictionary = {}, variant := "", version := "") -> SubViewportContainer:
@@ -155,20 +195,13 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		if not is_instance_valid(_vp):
 			return
-		var img := _vp.get_texture().get_image()
-		var tex := ImageTexture.create_from_image(img)
-		var pic := TextureRect.new()
-		pic.texture = tex
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		pic.stretch_mode = TextureRect.STRETCH_KEEP
+		var tex := _keep(_key, _vp.get_texture().get_image())
 		var parent := get_parent()
 		if parent == null:
 			return
-		var idx := get_index()
-		pic.custom_minimum_size = custom_minimum_size
+		var pic := _still_of(tex, custom_minimum_size)
 		parent.add_child(pic)
-		parent.move_child(pic, idx)
+		parent.move_child(pic, get_index())
 		queue_free()
 
 

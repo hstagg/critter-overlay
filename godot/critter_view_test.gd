@@ -3,6 +3,12 @@ extends SceneTree
 ## Collection's cards and the Settings previews are sized by. The views are
 ## built outside the tree, as every real caller builds them, and only then
 ## added to the root.
+##
+## And for its still pictures (picture(), the Shop's 60 tiles): each cost a
+## rig, a viewport and a read back from the graphics card on every build of
+## the page, about a second in all on the test VM (2026-12-09), and Settings
+## builds its page again on every change. A picture once drawn is now kept.
+## The drawing itself needs a graphics card, so this checks the keeping.
 ## Run: godot --headless --path godot --script res://critter_view_test.gd
 
 const Customs := preload("res://customs.gd")
@@ -120,6 +126,8 @@ func _process(_delta: float) -> bool:
 	check(r.size.x > 10.0 and r.size.y > 10.0, "a homemade critter's picture is measured in the tree (got %s)" % r.size)
 	check(CritterView.drawn_rect(cast.critter).size.x > 10.0, "a kitten's parts are measured in the tree")
 
+	_stills(id)
+
 	for cs in cases:
 		cs[0].queue_free()
 	home.queue_free()
@@ -130,3 +138,37 @@ func _process(_delta: float) -> bool:
 	print("CRITTER VIEW TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(0 if fails == 0 else 1)
 	return true
+
+
+func _stills(homemade: String) -> void:
+	var first = CritterView.picture("kitten", 120, 84, 0.62, ["wizard_hat"])
+	check(first is SubViewportContainer and first.still and first._key != "",
+		"a still not drawn before is drawn: a view that knows where to keep its picture")
+	var ink := Image.create(120, 84, false, Image.FORMAT_RGBA8)
+	ink.fill(Color(0, 0, 0, 0))
+	CritterView._keep(first._key, ink)
+	check(CritterView._stills.is_empty(), "a frame with nothing drawn on it is not kept")
+	ink.fill_rect(Rect2i(40, 20, 40, 60), Color(0.8, 0.5, 0.3))
+	var tex := CritterView._keep(first._key, ink)
+	var again = CritterView.picture("kitten", 120, 84, 0.62, ["wizard_hat"])
+	check(again is TextureRect and again.texture == tex and again.custom_minimum_size == Vector2(120, 84),
+		"asked for again, it is the picture already drawn, there at once")
+	check(again.mouse_filter == Control.MOUSE_FILTER_IGNORE, "and a click goes through it to its tile")
+	for other in [["kitten", 120, 84, ["baseball_cap"]], ["panda", 120, 84, ["wizard_hat"]], ["kitten", 60, 84, ["wizard_hat"]]]:
+		var v = CritterView.picture(other[0], other[1], other[2], 0.62, other[3])
+		check(v is SubViewportContainer, "another critter, size or hat is another picture: %s" % [other])
+		v.free()
+	var mine = CritterView.picture(homemade, 120, 84)
+	check(mine is SubViewportContainer and mine._key == "", "a homemade critter's picture is not kept: its art can change")
+	CritterView._keep(mine._key, ink)
+	check(CritterView._stills.size() == 1, "(and nothing was)")
+	for i in CritterView.STILLS_MAX:
+		CritterView._keep("k%d" % i, ink)
+	check(CritterView._stills.size() <= CritterView.STILLS_MAX, "kept pictures do not pile up without end: %d" % CritterView._stills.size())
+	first.free()
+	again.free()
+	mine.free()
+	var view := FileAccess.get_file_as_string("res://gui/critter_view.gd")
+	check(view.contains("_keep(_key, _vp.get_texture().get_image())"), "a still keeps what it drew")
+	check(FileAccess.get_file_as_string("res://gui/settings_pages.gd").contains("CritterView.picture(sp, 120, 84, 0.62, [id])"),
+		"the Shop's tiles are kept pictures")

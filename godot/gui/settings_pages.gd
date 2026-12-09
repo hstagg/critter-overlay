@@ -1590,7 +1590,7 @@ func _tile_item(id: String, sp: String, worn: Array) -> Control:
 	well.add_theme_stylebox_override("panel", ws)
 	well.custom_minimum_size.y = 84
 	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	well.add_child(CritterView.make(sp, 120, 84, 0.62, "sit", false, -1, [id], true))
+	well.add_child(CritterView.picture(sp, 120, 84, 0.62, [id]))
 	v.add_child(well)
 	var t := K.vbox(2)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
