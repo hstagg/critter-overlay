@@ -1364,7 +1364,7 @@ func _treats(sp: String) -> Control:
 	chips.add_theme_constant_override("v_separation", 6)
 	for s in _built(false):
 		var spc: String = s
-		var b := K.button("Call a %s" % Collection.species_name(s).to_lower(), "bs", "", true, func():
+		var b := K.button("Call %s" % UI.a(Collection.species_name(s).to_lower()), "bs", "", true, func():
 			eco.buy_treat(spc)
 			w.rebuild())
 		b.disabled = eco.berries < Wear.TREAT_PRICE or not S().sp(s, "enabled")

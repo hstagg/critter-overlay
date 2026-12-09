@@ -390,7 +390,7 @@ func _kit_page(body: VBoxContainer, header: Callable) -> void:
 			reload("Brought in again as %s." % PLANS[i][1].to_lower()))),
 		K.row("How it walks", "", K.dropdown(gaits.map(func(g): return str(g).replace("_", " ").capitalize()), maxi(0, gaits.find(gait)), func(i):
 			gait = gaits[i]
-			reload("It now walks with a %s." % str(gait).replace("_", " ")))),
+			reload("It now walks with %s." % UI.a(str(gait).replace("_", " "))))),
 		K.row("Size", "", K.seg(SIZES.map(func(x): return x[0]), size_i, func(i):
 			size_i = i
 			w.rebuild())),

@@ -3,6 +3,20 @@ extends RefCounted
 ## its two typefaces, labels and chips.
 
 
+static func a(name: String) -> String:
+	# "a kitten", "an otter": the name with the article its first sound takes.
+	# The first letter decides, but for the few beginnings that mislead it.
+	var w := name.strip_edges().to_lower()
+	var an := w.left(1) in "aeiou"
+	for start in ["uni", "use", "usu", "ute", "eu", "one", "once"]:
+		if w.begins_with(start):
+			an = false
+	for start in ["hour", "honest", "heir"]:
+		if w.begins_with(start):
+			an = true
+	return ("an " if an else "a ") + name
+
+
 static func scale() -> float:
 	# The primary screen's display scale: Windows reports 96 dpi for 100%,
 	# 144 for 150%. Critters and windows are drawn this much larger, so a
