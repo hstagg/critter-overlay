@@ -42,6 +42,9 @@ extends Node2D
 ##   --film=DIR         every frame, save each critter and showpiece window and
 ##                      its place on screen to DIR (tools/film/compose.py turns
 ##                      them into a video); run Godot with --fixed-fps 30
+##   --build-film=NAME  build a critter in the Studio with a scripted pointer,
+##                      for the builder speed-run clip (build_film.gd); with
+##                      --film the Studio, toasts and the pointer are filmed too
 ##   --pair-species=A,B with --pair-demo: which two species pair up
 ##   --variant=NAME     a Legendary visitor arrives in this colour (testing)
 ##   --no-passthrough   leave the critter windows wholly clickable
@@ -245,6 +248,10 @@ var grab_next := 2.0
 var film_dir := ""            # --film
 var film_log: FileAccess
 var film_frame := 0
+var film_every := 1           # save each window's picture every Nth frame (build_film.gd)
+var film_extra := {}          # merged into each frame's line: the pointer, marks
+var _film_last := {}          # window id -> [png, size] last saved
+var build_film := ""          # --build-film
 var pair_species := []        # --pair-species
 var variant_flag := ""        # --variant
 
@@ -297,6 +304,8 @@ func _ready() -> void:
 			grab_fps = float(v)
 		elif arg.begins_with("--film="):
 			film_dir = v
+		elif arg.begins_with("--build-film="):
+			build_film = v
 		elif arg.begins_with("--variant="):
 			variant_flag = v
 		elif arg.begins_with("--pair-species="):
@@ -608,6 +617,13 @@ func _ready() -> void:
 		get_tree().create_timer(1.0).timeout.connect(func(): admin.run(admin_run))
 		return
 	presence.start()
+	if build_film != "":
+		# Loaded by path: nothing else needs it.
+		var bf: Node = load("res://build_film.gd").new()
+		bf.main = self
+		add_child(bf)
+		bf.start.call_deferred(build_film)
+		return
 	if pair_demo != "":
 		_run_pair_demo()
 		return
@@ -1227,7 +1243,7 @@ func _process(delta: float) -> void:
 	else:
 		_run_queue(delta)
 		economy.tick(delta, not presence.away)
-		if fixed_count <= 0 and fixed_perimeter <= 0:
+		if fixed_count <= 0 and fixed_perimeter <= 0 and build_film == "":
 			_arrivals(delta)
 		tod_in -= delta
 		if tod_in <= 0.0:
@@ -1331,25 +1347,40 @@ func _film() -> void:
 	# Each critter also carries what it is doing, so the compose script can
 	# time effects and sounds to the moment a move or a pair begins.
 	var wins := []
+	if build_film != "" and studio_win != null:
+		wins.append([studio_win, {"ui": "studio"}])   # the critters are always on top of it
 	for p in props.values():
 		wins.append([p.win, {}])   # showpieces behind the critters
 	for h in hosts:
 		wins.append([h.win, {"id": h.get_instance_id(), "sp": h.species, "tier": h.tier,
 			"mode": h.critter.mode, "act": h.critter.act, "state": h.state}])
+	if build_film != "":
+		for o in toasts.toasts:
+			wins.append([o.win, {"ui": "toast"}])
 	var shots := []
 	for e in wins:
 		var w: Window = e[0]
 		if not is_instance_valid(w) or not w.visible:
 			continue
+		# Every film_every frames (a sped-up build needs no more): between
+		# them a window's line names the picture it last saved.
+		var last: Array = _film_last.get(w.get_instance_id(), [])
 		var png := "%05d-%02d.png" % [film_frame, shots.size()]
-		w.get_texture().get_image().save_png(film_dir.path_join(png))
+		if film_frame % film_every == 0 or last.is_empty() or last[1] != w.size:
+			w.get_texture().get_image().save_png(film_dir.path_join(png))
+			_film_last[w.get_instance_id()] = [png, w.size]
+		else:
+			png = last[0]
 		var shot: Dictionary = e[1].duplicate()
 		shot.merge({"png": png, "x": w.position.x, "y": w.position.y})
 		shots.append(shot)
 	var paired := []
 	for p in pairs.active:
 		paired.append({"name": p.name, "stage": p.stage, "a": p.a.get_instance_id(), "b": p.b.get_instance_id()})
-	film_log.store_line(JSON.stringify({"t": t, "wins": shots, "pairs": paired}))
+	var line := {"t": t, "wins": shots, "pairs": paired}
+	line.merge(film_extra)
+	film_extra.erase("mark")   # a mark is on one line only
+	film_log.store_line(JSON.stringify(line))
 	film_log.flush()   # _quit ends the process without tearing down
 	film_frame += 1
 
