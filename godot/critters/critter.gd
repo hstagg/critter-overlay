@@ -330,6 +330,107 @@ func wear(items: Array, dyes: Dictionary = {}) -> void:
 		_wear_nodes.append(s)
 
 
+# --- Clothes on a critter with two faces (two_head.gd, hedgehog.gd) --------------------
+# Clothes are drawn for the sitting face. On the other face:
+#   - an item with a drawing of its own for it (art/wear/<item>/<species>_side.svg:
+#     glasses, and the hoods and headphones on a profile) shows that;
+#   - any other hat is the sitting drawing, moved to where hats sit on that
+#     face, sized to it and, with a peak, turned to face forward;
+#   - neckwear moves by the rig's shift, as it always has.
+
+func _wear_side_face() -> Dictionary:
+	# The side face a homemade critter's side drawings are made from at
+	# runtime (wear_draw.gd side()), or {} to use the shipped files.
+	return {}
+
+
+func _note_wear(dyes: Dictionary) -> void:
+	# After wear(): each clothes sprite learns what it is and where it hangs
+	# on the sitting face.
+	var ids := worn.filter(func(id): return _wears(id))
+	for i in mini(ids.size(), _wear_nodes.size()):
+		var n: Sprite2D = _wear_nodes[i]
+		n.set_meta("id", ids[i])
+		n.set_meta("dye", dyes.get(ids[i], ""))
+		n.set_meta("slot", Wear.slot(ids[i]))
+		n.set_meta("at", n.position)
+		n.set_meta("front", n.texture)
+
+
+func _side_wear(n: Sprite2D) -> Texture2D:
+	# The item's drawing for the side face, or null if it has none. Made when
+	# first shown: a critter that only sits (a preview) never needs it.
+	if not n.has_meta("side"):
+		var id: String = n.get_meta("id")
+		var dye: String = n.get_meta("dye")
+		var face := _wear_side_face()
+		var key := "wear:%s:%s:side:%s" % [id, species, dye]
+		if not face.is_empty():
+			key = "wear:%s:%s:%s:side:%s" % [id, species, art_key(), dye]   # as wear()'s: forget() finds it
+		if not _wear_textures.has(key):
+			var text := Wear.side_svg(id, species, dye) if face.is_empty() else Wear.side_svg_for_kit(id, face, dye)
+			if text != "":
+				var img := Image.new()
+				img.load_svg_from_string(text, PART_SCALE)
+				_wear_textures[key] = part_texture(img)
+		n.set_meta("side", _wear_textures.get(key, false))   # (a meta set to null is removed)
+	var side = n.get_meta("side")
+	return side if side is Texture2D else null
+
+
+func _fit_wear(n: Sprite2D, from: Vector2, to: Vector2, k: float, tilt := 0.0, turned := false) -> void:
+	# Puts the drawing's point `from` at `to` in the pose showing (both SVG
+	# units, the frame the parts are drawn in), k times its drawn size, tipped
+	# forward by `tilt` degrees and, for a hat with a peak, turned round.
+	n.scale = Vector2(-k if turned else k, k)
+	n.rotation = deg_to_rad(tilt)
+	n.position = (to - head_at[pose]) * PART_SCALE \
+		- ((from + Vector2(0, WEAR_HEADROOM)) * PART_SCALE * n.scale).rotated(n.rotation)
+
+
+func _place_wear_on(face: String, f: Dictionary) -> void:
+	# Lays the clothes on the face showing: "front" (the sitting one), "side"
+	# (the walking head) or "nap" (a nap body's own face). f is the rig's:
+	#   side_pivot    the walking head's neck
+	#   crown, neck   where hats and neckwear sit on the sitting face
+	#   hat           pose -> [where a hat's crown goes on that pose's face,
+	#                 its size there, its tip in degrees]
+	#   eye, nap_eye, nap_eye_k
+	#                 napping on a body with its own face: the walking eye,
+	#                 that face's eye, and its size beside the walking one
+	#   shift, k      neckwear's move and size in this pose; a hat's too where
+	#                 the rig has no "hat" for it (homemade critters)
+	var hat: Dictionary = f.get("hat", {})
+	for n in _wear_nodes:
+		if not n.has_meta("at"):
+			continue
+		var slot: String = n.get_meta("slot")
+		var side: Texture2D = _side_wear(n) if face != "front" and slot != "neck" else null
+		n.texture = n.get_meta("front")
+		n.visible = true
+		n.rotation = 0.0
+		n.scale = Vector2.ONE
+		n.position = n.get_meta("at")
+		if side != null and face == "side":
+			n.texture = side   # drawn in the walking head's own frame
+			n.position = (Vector2(0, -WEAR_HEADROOM) - f.side_pivot) * PART_SCALE
+		elif side != null and slot == "face" and f.has("nap_eye"):
+			n.texture = side
+			_fit_wear(n, f.eye, f.nap_eye, f.nap_eye_k)
+		elif side != null and slot == "head" and hat.has(pose):
+			n.texture = side   # drawn on the walking head: moved as a hat is between the two
+			_fit_wear(n, hat.walk[0], hat[pose][0], hat[pose][1] / hat.walk[1])
+		elif slot == "face":
+			n.visible = face == "front"   # no drawing for this face: glasses come off
+		elif slot == "head" and hat.has(pose):
+			_fit_wear(n, f.crown, hat[pose][0], hat[pose][1], hat[pose][2], Wear.faces(n.get_meta("id")))
+		else:
+			var anchor: Vector2 = f.neck if slot == "neck" else f.crown
+			var tex := (anchor + Vector2(0, WEAR_HEADROOM)) * PART_SCALE   # the anchor, in the sprite
+			n.scale = Vector2.ONE * f.k
+			n.position += tex * (1.0 - f.k) + f.shift * PART_SCALE
+
+
 func _wear_head() -> Dictionary:
 	# The head metrics this critter's clothes are drawn from at runtime
 	# (wear_draw.gd), or {} to use the shipped art/wear/<item>/<species>.svg.
