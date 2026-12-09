@@ -568,6 +568,7 @@ static func build(folder: String, kit: Dictionary, size := 1.0, speed := 1.0) ->
 		r["head_side"] = side
 		r["wear_walk_shift"] = (crown_s - P["neck-walk"]) - (crown_f - head_pivot)
 		r["wear_side_scale"] = clampf(side.rx / maxf(1.0, r.head.rx), 0.7, 1.0)
+		r["side_face"] = side_face(side, imgs.get("eye-side"))
 	r["wear_crown"] = Vector2(r.head.cx, r.head.top)
 	r["wear_neck"] = Vector2(r.head.cx, r.head.chin)
 	# host.gd's spin centre and confetti height (P17), px at zoom 1.
@@ -683,6 +684,31 @@ static func head_metrics(head: Image, eyes: Image) -> Dictionary:
 		m.eye_dx = 0.0
 		m.eye_r = sqrt(blobs[0].n / PI)
 	return m
+
+
+static func side_face(side: Dictionary, eyes: Image) -> Dictionary:
+	# design/wear/build.py's SIDE for a drawn side face (it looks left), which
+	# its glasses are drawn from (wear_draw.gd side()): the eye that shows,
+	# the other eye of a three-quarter face (a second patch in the eye-side
+	# drawing nearly as big; the nearer eye is the one further back), and
+	# where the arm of the glasses ends, back by the ear. {} with no eye drawn.
+	var blobs := _blobs(eyes)
+	if blobs.is_empty():
+		return {}
+	var near: Dictionary = blobs[0]
+	var far := {}
+	if blobs.size() > 1 and blobs[1].n >= 0.4 * near.n:
+		far = blobs[1]
+		if far.c.x > near.c.x:
+			far = blobs[0]
+			near = blobs[1]
+	var r := sqrt(near.n / PI)
+	var f := {"eye_x": near.c.x, "eye_y": near.c.y, "eye_rx": r, "eye_ry": r,
+		"arm": [maxf(near.c.x + 2.5 * r, side.cx + 0.45 * side.rx), near.c.y - 0.75 * r]}
+	if not far.is_empty():
+		var fr := sqrt(far.n / PI)
+		f["far"] = [far.c.x, far.c.y, fr, fr]
+	return f
 
 
 static func _blobs(img: Image) -> Array:

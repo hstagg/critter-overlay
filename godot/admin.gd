@@ -301,6 +301,8 @@ func run(action: String, chosen := "kitten") -> void:
 			kit_test(arg)
 		"dress_pixelcat":
 			dress_pixel_cat()
+		"side_wear":
+			side_wear()
 		"share_code":
 			share_code_test()
 		"kit_import":
@@ -414,6 +416,16 @@ func dress(sp: String, items: Array) -> void:
 	for h in main.hosts:
 		if h.species == sp and h.state != "popping":
 			h.critter.wear(items, main.economy.dyed.get(sp, {}))
+
+
+func side_wear() -> void:
+	# Clothes on the side face (critter.gd _place_wear_on()): of each critter
+	# that sits facing you, one walks in round glasses and a baseball cap and
+	# one naps in heart glasses and a frog hood.
+	for sp in ["hedgehog", "turtle", "squirrel", "otter", "unicorn"]:
+		for look in [["walk", ["glasses", "baseball_cap"]], ["loaf", ["heart_glasses", "frog_hood"]]]:
+			for h in spawn(sp, "legendary" if Species.is_special(sp) else "common", "", "", 1, look[0]):
+				h.critter.wear(look[1], main.economy.dyed.get(sp, {}))
 
 
 func undress(sp: String) -> void:

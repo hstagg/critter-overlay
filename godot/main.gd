@@ -164,6 +164,7 @@ var next_solo := 0.0
 var tidied := false           # everyone went home during a long break
 var busy_hidden := false      # hidden while a full-screen app has the screen
 var screen_busy := false      # a full-screen app has the screen (whatever the setting says)
+var screen_why := [false, false]   # Windows' answer and the game's own look, as last logged
 var fullscreen := Fullscreen.new()
 var busy_check := 0.0
 var settings: Node
@@ -1030,7 +1031,8 @@ func _pace_frames() -> void:
 	# docs/v3-launch-plan.md Phase 5). Nothing on screen (paused, hidden for a
 	# full-screen app, or nobody out) needs only enough for the tray and the
 	# shortcuts; everyone asleep needs only the slow breathing (10 fps). Any of
-	# the app's own windows open: full speed, so they feel smooth. At 5 fps the
+	# the app's own windows open: full speed, so they feel smooth (asked every
+	# frame, and at once when Settings, the Studio or a report opens). At 5 fps the
 	# deltas add up to real time only because project.godot runs 10 physics
 	# ticks a second, not 60 (see delta_test.gd).
 	var ui_open: bool = waiting_welcome or prop_dragging or _on_screen(settings_win) or _on_screen(studio_win) or _on_screen(report_win) \
@@ -1249,11 +1251,15 @@ func _process(delta: float) -> void:
 		if screen_check <= 0.0:
 			screen_check = 2.0
 			_check_screen()
+		# Every frame, not once a second: one of the app's own windows (the
+		# tray panel, a note, Settings brought back from the taskbar) gets
+		# full speed on the frame after it opens. It used to draw at the
+		# resting rate, 5 to 30 frames a second, for up to a second first.
+		_pace_frames()
 		busy_check -= delta
 		if busy_check <= 0.0:
 			busy_check = 1.0
 			_check_busy()
-			_pace_frames()
 			if not presence.away and not paused:
 				_bond_tick()
 		tray_in -= delta
@@ -1739,6 +1745,7 @@ func open_settings(page := "", sp := "") -> void:
 		settings_win.files_dropped.connect(drop_files)
 		add_child(settings_win)
 	settings_win.open(self, page, sp)
+	_pace_frames()   # full speed from its first frame
 
 
 func _crash_check(before: Dictionary) -> void:
@@ -1900,9 +1907,11 @@ func _check_busy() -> void:
 	# (fullscreen.gd). The log says which of the two saw it.
 	var windows: bool = native != null and native.user_busy()
 	var own: bool = fullscreen.taken(native, Fullscreen.windows_rect(screen_rect))
+	if [windows, own] != screen_why:   # said whenever either answer changes
+		screen_why = [windows, own]
+		print("FULLSCREEN on (Windows: %s, own look: %s)" % screen_why if windows or own else "FULLSCREEN off")
 	if (windows or own) != screen_busy:
 		screen_busy = windows or own
-		print("FULLSCREEN on (Windows: %s, own look: %s)" % [windows, own] if screen_busy else "FULLSCREEN off")
 		if screen_busy and toasts != null:
 			toasts.clear()   # the notes already showing go too
 	var busy: bool = settings.value("focus.pause_fullscreen") and screen_busy

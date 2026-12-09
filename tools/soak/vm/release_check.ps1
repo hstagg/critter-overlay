@@ -307,6 +307,11 @@ public class CritterScreen {
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  delegate bool FilmEnum(IntPtr h, IntPtr l);
+  struct FilmRect { public int L, T, R, B; }
+  [DllImport("user32.dll", EntryPoint = "EnumWindows")] static extern bool FilmWindows(FilmEnum f, IntPtr l);
+  [DllImport("user32.dll", EntryPoint = "IsWindowVisible")] static extern bool FilmShowing(IntPtr h);
+  [DllImport("user32.dll", EntryPoint = "GetWindowRect")] static extern bool FilmWhere(IntPtr h, out FilmRect r);
   [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
 
@@ -314,9 +319,11 @@ public class CritterScreen {
   // all one colour, in front for `seconds`. The screen is captured `after`
   // seconds in. It is clicked once, as a person clicks their film, which is
   // what puts it in front. Returns "pixels front who": how many pixels were
-  // not the film's colour then (something showing over it), whether it was
+  // not the film's colour then inside a showing window of process `pid` (the
+  // game showing over it; a notification of Windows' own is not counted, as
+  // on 2026-12-09 one of those was all there was), whether it was
   // the window in front all the while, and whose window was when it was not.
-  public static string Film(double seconds, double after) {
+  public static string Film(double seconds, double after, string picture, uint pid) {
     var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
     int w = b.Width, h = b.Height;
     var f = new System.Windows.Forms.Form();
@@ -338,9 +345,9 @@ public class CritterScreen {
       IntPtr fg = GetForegroundWindow();
       if (sw.Elapsed.TotalSeconds > 1.0 && fg != f.Handle) {
         if (front) {
-          uint pid = 0; GetWindowThreadProcessId(fg, out pid);
-          try { who = fg == IntPtr.Zero ? "nothing" : System.Diagnostics.Process.GetProcessById((int)pid).ProcessName.Replace(' ', '_'); }
-          catch (Exception) { who = "pid" + pid; }
+          uint fp = 0; GetWindowThreadProcessId(fg, out fp);
+          try { who = fg == IntPtr.Zero ? "nothing" : System.Diagnostics.Process.GetProcessById((int)fp).ProcessName.Replace(' ', '_'); }
+          catch (Exception) { who = "pid" + fp; }
         }
         front = false;
       }
@@ -348,13 +355,24 @@ public class CritterScreen {
         var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
         var g = Graphics.FromImage(bmp);
         g.CopyFromScreen(b.Left, b.Top, 0, 0, new Size(w, h));
+        if (picture != "") bmp.Save(picture, ImageFormat.Png);
         var d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
         var buf = new byte[w * h * 4];
         Marshal.Copy(d.Scan0, buf, 0, buf.Length);
         bmp.UnlockBits(d);
+        var mine = new bool[w * h];
+        FilmWindows((hw, l) => {
+          uint p; GetWindowThreadProcessId(hw, out p);
+          FilmRect r;
+          if (p == pid && FilmShowing(hw) && FilmWhere(hw, out r)) {
+            for (int y = Math.Max(r.T - b.Top, 0); y < Math.Min(r.B - b.Top, h); y++)
+              for (int x = Math.Max(r.L - b.Left, 0); x < Math.Min(r.R - b.Left, w); x++) mine[y * w + x] = true;
+          }
+          return true;
+        }, IntPtr.Zero);
         over = 0;
         for (int o = 0; o < buf.Length; o += 4) {
-          if (buf[o] != 255 || buf[o + 1] != 0 || buf[o + 2] != 255) over++;
+          if (mine[o / 4] && (buf[o] != 255 || buf[o + 1] != 0 || buf[o + 2] != 255)) over++;
         }
       }
     }
@@ -591,7 +609,7 @@ try {
         -RedirectStandardOutput "$Kit\film.log" -RedirectStandardError "$Kit\film.err" -PassThru
     $null = $p.Handle
     Start-Sleep -Seconds 8                          # the critters are out
-    $film = [CritterScreen]::Film(8.0, 6.0) -split " "
+    $film = [CritterScreen]::Film(8.0, 6.0, "$Kit\film.png", [uint32]$p.Id) -split " "
     if (-not $p.WaitForExit(40000)) { $p.Kill() }
     Stop-App
     $filmLog = @(Get-Content "$Kit\film.log" -ErrorAction SilentlyContinue)
@@ -599,7 +617,7 @@ try {
     $filmOver = @($filmLog | Where-Object { $_ -match "^FULLSCREEN off" }).Count
     # 500 pixels is a square 22 across; one critter is some thousands.
     $ok = $film[1] -eq "True" -and [int]$film[0] -ge 0 -and [int]$film[0] -lt 500 -and $filmSeen -ge 1 -and $filmOver -ge 1
-    Say "film" $ok "a window the size of the screen in front for 8 s with 6 critters out$(if ($film[1] -ne 'True') { " (it did not stay in front: $($film[2]) was)" }): the game's own look saw it: $($filmSeen -ge 1); $($film[0]) pixels showing over it after 6 s; the log says when it was over: $($filmOver -ge 1)"
+    Say "film" $ok "a window the size of the screen in front for 8 s with 6 critters out$(if ($film[1] -ne 'True') { " (it did not stay in front: $($film[2]) was)" }): the game's own look saw it: $($filmSeen -ge 1); $($film[0]) pixels of the game showing over it after 6 s; the log says when it was over: $($filmOver -ge 1)"
 
     # --- crash --------------------------------------------------------------
     Stop-App
