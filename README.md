@@ -71,8 +71,8 @@ critters.
   look, without it counting in your Collection.
 
 Everything is in **Settings**: Home, Critters, Focus, World, Sound,
-Collection, Shop and System. Its Maximise button draws it bigger, to fill
-the screen.
+Collection, Shop and System. Its window snaps to the top or the sides of the
+screen like any other, and Maximise draws it bigger, to fill the screen.
 
 ## Privacy
 

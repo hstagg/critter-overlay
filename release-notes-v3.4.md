@@ -8,8 +8,11 @@ Critter Overlay 3.4 lets you tell the developer when something goes wrong, lets 
   what is sent** shows the whole report first: your version, your screens,
   your settings and the end of the app's log, with your Windows user name
   taken out. Nothing is sent unless you press Send.
-- **Settings can fill the screen.** A new Maximise button in its title bar
-  draws the whole window bigger, on whichever screen it is on.
+- **Settings and the Critter Studio behave like any other window.** Drag
+  one to the top of the screen to fill it, to a side to take half, and pull
+  it down again to put it back. Minimise and Maximise shrink and grow it the
+  way Windows does for every window, and Settings has a new Maximise button
+  that draws the whole window bigger on whichever screen it is on.
 - **Pick the critters' screen.** With two or more screens, Settings › World ›
   **Screen** chooses which one your critters live on. They walk over at once.
 - **Rare and Epic critters go by their own names.** A Rare kitten is a
@@ -21,6 +24,18 @@ Critter Overlay 3.4 lets you tell the developer when something goes wrong, lets 
 
 ## Fixed
 
+- **Critters go away while something is full screen, on any screen.** With
+  two screens, a film or game filling the one your critters live on did not
+  always hide them. Now it does, and a note that was already showing goes
+  too. They come back when the film is over. **Pause in full-screen apps** in
+  Settings still switches this off.
+- **Glasses stay on from the side.** They vanished when the hedgehog,
+  turtle, squirrel, otter or unicorn turned to walk or nap. Hats now sit on
+  the head in both poses, the cap's peak points forward, and hoods and
+  headphones are drawn for the side view.
+- **Settings, the tray menu and notes open without a pause.** With only
+  critters on the screen each could take a moment to appear or to follow
+  the mouse.
 - **Settings › Home:** critters you pop leave "On your desk" straight away,
   instead of staying until the next one arrived.
 - **Rare, Epic and Legendary critters are pictured as themselves.** Home's
