@@ -61,6 +61,8 @@ Critter Overlay 3.4 lets you tell the developer when something goes wrong, lets 
   Maximise and Minimise.
 - **Shop:** the list of things to buy stays where you scrolled it when a
   berry arrives, and a "Buy it?" question no longer closes by itself.
+- **Shop:** a click no longer blanks every picture for a moment. Each
+  item's picture is drawn once and kept, so the page answers faster.
 - **Tray menu:** a click on Pause, Spawn or Settings is no longer missed now
   and then.
 - **Notes:** a note that appears under a resting mouse pointer goes after 20
