@@ -279,7 +279,7 @@ check, and privacy is a stated promise.
 
 ## 7. Open decisions
 
-Decided: the direction (D34), Founders (section 5), the faster schedule
+Decided: the direction (D36), Founders (section 5), the faster schedule
 (section 6), and the free/full line (section 3).
 
 1. **How the unlock works:** A (one app, unlocked), B or C (section 2).

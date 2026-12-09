@@ -28,9 +28,18 @@ func check(ok: bool, what: String) -> void:
 		print("FAIL: ", what)
 
 
+class StubMain extends RefCounted:
+	# What my_critters.gd asks of main.gd.
+	var removed := []
+	func remove_homemade(id: String) -> void:
+		removed.append(id)
+		Customs.remove(id)
+
+
 class StubWin extends Window:
 	# What my_critters.gd asks of settings_window.gd.
 	var main = null
+	var asked := Callable()   # what the last confirm would do on Yes
 	var pages: RefCounted
 	var selected_species := ""
 	var dark := false
@@ -40,7 +49,7 @@ class StubWin extends Window:
 	func go(_page: String) -> void:
 		rebuilt += 1
 	func confirm(_t: String, _b: String, _ok: String, _f: Callable) -> void:
-		pass
+		asked = _f
 
 
 func texts(n: Node, out: Array = []) -> Array:
@@ -50,6 +59,20 @@ func texts(n: Node, out: Array = []) -> Array:
 	for ch in n.get_children():
 		texts(ch, out)
 	return out
+
+
+func press(my: RefCounted, starts: String) -> bool:
+	# Presses the page's first button whose words start so.
+	var body := VBoxContainer.new()
+	my.build(body, func(_b: VBoxContainer, _title: String, _sub: String, _right: Control = null): pass)
+	var hit := false
+	for b in body.find_children("*", "Button", true, false):
+		if b.text.begins_with(starts):
+			b.pressed.emit()
+			hit = true
+			break
+	body.free()
+	return hit
 
 
 func page(my: RefCounted) -> Array:
@@ -451,6 +474,23 @@ func _init() -> void:
 	Picker.remember("#050000")
 	check(Picker.recent.size() == Picker.MAX_RECENT and Picker.recent[0] == "#050000" and Picker.recent.count("#050000") == 1,
 		"twelve recent colours at most, the newest first, each once")
+
+	# --- Delete goes through main.gd (remove_homemade), which sends the ones
+	# out on the desk home before the files go: deleted straight from the
+	# store, they stayed out with nothing behind them.
+	var doomed: String = Customs.ids()[0]
+	var app := StubMain.new()
+	w.main = app
+	my.view = "detail"
+	my.selected = doomed
+	w.asked = Callable()
+	check(press(my, "Delete"), "a critter's page has a Delete button")
+	check(w.asked.is_valid() and app.removed.is_empty(), "which asks first")
+	if w.asked.is_valid():
+		w.asked.call()
+	check(app.removed == [doomed] and not Customs.all.has(doomed), "and on Yes deletes it through main.gd, so it leaves the desk too")
+	check(my.view == "list", "then shows the list")
+	w.main = null
 
 	w.free()
 	clear_dir(root)

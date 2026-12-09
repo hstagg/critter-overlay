@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy: Critter Overlay</title>
-<meta name="description" content="Critter Overlay has no accounts and no telemetry. Your settings and progress stay on your computer; the only connection it makes is a daily update check with GitHub.">
+<meta name="description" content="Critter Overlay has no accounts and no telemetry. Your settings and progress stay on your computer; it connects only for a daily update check with GitHub, and to send a report when you press Send.">
 <link rel="canonical" href="https://hstagg.github.io/critter-overlay/privacy/">
 <meta name="referrer" content="no-referrer-when-downgrade">
 <meta name="theme-color" content="#F7F3FC" media="(prefers-color-scheme: light)">
@@ -50,7 +50,8 @@
         <li><span class="path">economy.json</span>: your progress. That is your berries, focus minutes, gifts, the things you own and what your critters wear, your Collection and sightings, and bonds.</li>
         <li><span class="path">custom</span>: the homemade critters you make or import. Pictures are saved again as plain PNG, so nothing but the pixels is kept: no location or camera details from a photo.</li>
         <li><span class="path">updates</span>: a downloaded update, waiting to install.</li>
-        <li><span class="path">logs</span>: the app's log, which stays there unless you copy it for a bug report.</li>
+        <li><span class="path">logs</span>: the app's log, which stays there unless you copy it for a bug report or send it in a report.</li>
+        <li><span class="path">running.json</span>: a small mark that the app is running, removed when it quits. If it is still there at the next start, the app knows it closed unexpectedly.</li>
       </ul>
       <p>Saves go to a temporary file first, and the previous save is kept as a <span class="path">.bak</span> copy, so a crash can't lose your progress. If you used version 2, the app copies its settings and custom critters across from <span class="path">%APPDATA%\CritterOverlay</span>.</p>
       <p>Uninstalling asks whether to delete this folder too. The default keeps it, so a reinstall carries on where you left off.</p>
@@ -60,11 +61,14 @@
 
       <h3>Copy diagnostics</h3>
       <p>Settings › System › Help › Copy diagnostics puts your version, screens, settings and the recent log on your clipboard, for a bug report. Nothing is sent unless you paste it somewhere yourself.</p>
+
+      <h3>Crash reports and Report a problem</h3>
+      <p>If the app closes unexpectedly, its next start offers to send a crash report. Settings › System › Help › Report a problem lets you send one at any time. A report holds your version, your screens, your settings, the end of the app's log and anything you type. Your Windows user name is taken out. See what is sent shows the whole report before it goes, and nothing is sent unless you press Send.</p>
     </section>
 
     <section class="prose" aria-labelledby="net-title">
       <h2 id="net-title">What goes over the internet</h2>
-      <p>The app makes one connection of its own: the update check.</p>
+      <p>The app makes one connection of its own: the update check. It makes one other only when you press Send on a report.</p>
       <ul>
         <li>Once a day it asks GitHub for the newest release of Critter Overlay, at <span class="path">api.github.com/repos/hstagg/critter-overlay/releases/latest</span>.</li>
         <li>The request carries the app's version number (for example <span class="path">CritterOverlay/3.1.1</span>) and, after the first check, a tag that lets GitHub answer “nothing new” cheaply. It carries no ID, no settings and nothing about your critters.</li>
@@ -72,6 +76,7 @@
         <li>Settings › System › Updates › Automatic updates has three choices: Off, Tell me and Download for me. With Off, it checks only when you press Check now.</li>
       </ul>
       <p>As with any web request, GitHub sees your IP address. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> covers what it does with it.</p>
+      <p>A report you send goes to a small relay run for Critter Overlay on Cloudflare, which files it in a private inbox on GitHub that only the developer can read. The relay keeps nothing itself. It sees your IP address, as any web request does, and uses it only to limit how many reports one address can send in a minute; the address is not filed with the report.</p>
       <p>Links in the app, such as Help and What is new, open in your web browser.</p>
     </section>
 

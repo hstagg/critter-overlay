@@ -29,6 +29,11 @@ const STORED := "res://test_data/studio/test_critter.json"
 class FakeMain extends Node:
 	var settings: Node
 
+
+class BigScreen extends "res://gui/studio/studio_window.gd":
+	func _work_area() -> Rect2i:
+		return Rect2i(0, 0, 2560, 1400)
+
 var fails := 0
 var checks := 0
 
@@ -76,6 +81,7 @@ var fake: FakeMain
 func _frame() -> void:
 	frame += 1
 	if frame == 1:
+		_guide_and_room()
 		_gui()
 		_help()
 	elif frame == 3:
@@ -296,6 +302,35 @@ func _window() -> void:
 	check(SW.fit_for(Vector2(3840, 2100), 1.0).scale == 1.0, "a big screen draws it at the display scale")
 
 
+func _guide_and_room() -> void:
+	# The faint kitten is for an empty canvas: under a starter (a penguin,
+	# say) it was a cat showing through the drawing.
+	var w: Window = BigScreen.new()
+	root.add_child(w)
+	w.load_doc({})
+	check(w.guide_on, "a blank critter has the kitten to draw over")
+	var s: Dictionary = StartPage.starter("penguin")
+	check(not s.is_empty() and Tools.count(s.doc) > 0, "the penguin starter reads, with shapes")
+	w.load_doc(s.doc, "", s.gait)
+	check(not w.guide_on, "a starter opens without the kitten under it")
+	w.load_doc(Tools.blank("front"))
+	check(w.guide_on, "and a blank one after it has the kitten again")
+	# Maximise: the canvas fits its new room, so the drawing gets bigger.
+	w.build()
+	w.canvas.set_anchors_preset(Control.PRESET_TOP_LEFT)   # sized by the test, not by a window
+	w.canvas.size = Vector2(620, 460)
+	var small: float = w.canvas.zoom
+	check(w.canvas.fitted, "the canvas fits the room it is first given")
+	w.toggle_maximise()
+	check(not w.canvas.fitted, "Maximise asks the canvas to fit again")
+	w.canvas.size = Vector2(1900, 1150)
+	check(w.canvas.fitted and w.canvas.zoom > small * 1.5, "with more room the drawing is bigger: %.2f, was %.2f" % [w.canvas.zoom, small])
+	w.toggle_maximise()
+	w.canvas.size = Vector2(620, 460)
+	check(is_equal_approx(w.canvas.zoom, small), "and back at its old size it fits as before")
+	w.free()
+
+
 func _script() -> void:
 	# The Admin page's Build the test critter by script, headless.
 	var doc := Tools.blank("side")
@@ -488,6 +523,33 @@ func _help() -> void:
 	var named := need.all(func(p): return said.contains(LP.part_name(w.doc.plan, p)))
 	check(w.overlay_kind == "missing" and named and said.contains("more parts and it can walk"), "Save with parts missing names them (%s)" % said.left(160))
 	w.close_overlay()
+	# Quit and Restart and update ask before unsaved work goes with the app
+	# (main.gd _studio_asks): the question for going back, worded for what is
+	# about to happen.
+	var went := [0]
+	var go_on := func(): went[0] += 1
+	check(w.unsaved(), "a critter with changes is unsaved work")
+	w.leave(go_on, "quit")
+	said = _texts(w.overlay)
+	check(w.overlay_kind == "leave" and went[0] == 0, "leaving with unsaved work asks first")
+	check(said.contains("quit without saving") and _press(w.overlay, "Save and quit", false), "worded for quitting (%s)" % said.left(200))
+	check(_press(w.overlay, "Stay here") and w.overlay == null and went[0] == 0 and w.unsaved(), "Stay here keeps the work, and the app")
+	w.leave(go_on, "update")
+	check(_texts(w.overlay).contains("update without saving") and _press(w.overlay, "Save and update", false), "and for updating")
+	check(_press(w.overlay, "Don't save") and went[0] == 1 and not w.unsaved(), "Don't save goes on, once, with nothing left unsaved")
+	w.leave(go_on, "quit")
+	check(went[0] == 2 and w.overlay == null, "with nothing unsaved it goes on at once")
+	w.leave(go_on)
+	check(went[0] == 3, "and going back still works without the word")
+	# Both ways the app closes itself ask before they do anything else.
+	var main_src := FileAccess.get_file_as_string("res://main.gd")
+	for f in ["quit_app", "install_update"]:
+		var first := ""
+		for line in main_src.get_slice("\nfunc %s() -> void:" % f, 1).split("\n"):
+			if line.strip_edges() != "" and not line.strip_edges().begins_with("#"):
+				first = line.strip_edges()
+				break
+		check(first.begins_with("if _studio_asks("), "main.gd %s() asks the Studio first (starts: %s)" % [f, first])
 	# ? lists every key the window answers to.
 	var cat := StartPage.starter("round-cat")
 	w.load_doc(cat.doc)
@@ -550,6 +612,18 @@ func _untipped(n: Node) -> Array:
 			out.append(str((ch as Button).text) if ch is Button else ch.get_class())
 		out.append_array(_untipped(ch))
 	return out
+
+
+func _press(n: Node, text: String, press := true) -> bool:
+	# Presses the button under n that says so (or only finds it).
+	if n == null:
+		return false
+	for b in n.find_children("*", "Button", true, false):
+		if (b as Button).text == text:
+			if press:
+				b.pressed.emit()
+			return true
+	return false
 
 
 func _texts(n: Node) -> String:

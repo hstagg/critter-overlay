@@ -29,9 +29,11 @@ reinstall to put the helper back.
 
 ## Critters are in the wrong place after changing displays
 
-They redraw themselves inside the main screen a couple of seconds after a
-resolution, scaling or taskbar change. v3.0 uses the main screen only:
-critters thrown or dragged towards a second screen come back.
+They redraw themselves inside their screen a couple of seconds after a
+resolution, scaling or taskbar change. Critters live on one screen: the main
+one, or with two or more screens the one picked in Settings › World ›
+**Screen**. Critters thrown or dragged towards another screen come back. If
+the picked screen is unplugged they move to the main screen until it is back.
 
 ## Settings or progress didn't save
 
@@ -50,12 +52,17 @@ as `economy.json.before-start-over`.
 
 Settings › System › Help:
 
-- **Copy diagnostics** puts your version, screens, settings and the recent log
-  on the clipboard: paste it into your message.
-- **Open folder** shows the log files, if you're asked for them.
+- **Report a problem** sends the developer what you type, with your version,
+  screens, settings and the recent log. **See what is sent** shows all of it
+  first, and your Windows user name is taken out.
+- **Copy diagnostics** puts the same on the clipboard instead: paste it into
+  your message.
+- **Open folder** shows the log files (`logs\godot.log` is the newest), if
+  you're asked for them.
 
-Nothing is sent anywhere unless you send it. A screenshot helps too (check
-it shows nothing private first).
+If the app closed by itself, its next start offers to send a crash report.
+Nothing is sent anywhere unless you press Send or send it yourself. A
+screenshot helps too (check it shows nothing private first).
 
 ## Uninstalling
 

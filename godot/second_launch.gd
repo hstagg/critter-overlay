@@ -1,0 +1,70 @@
+## A second launch while the app is running: the running copy opens Settings.
+##
+## Starting the app again used to do nothing anyone could see: the second copy
+## found the one-copy lock taken and left. To a player whose critters were
+## hidden, paused or simply not out yet, the app looked dead.
+##
+## The second copy cannot reach the first one's windows, and the lock only
+## says "taken", so it leaves a note in the app's data folder and goes. The
+## running copy looks for the note twice a second (main.gd _process) and opens
+## Settings. A file, not a window message, keeps this out of the native layer.
+##
+## The second copy also puts the running copy's log back as it was
+## (put_log_back): Godot had cut it short before any of this code ran.
+extends RefCounted
+
+const NOTE := "user://second-launch"
+const LOG := "godot.log"                     # the log's name (project.godot)
+const RUN_LINE := "START Critter Overlay"    # main.gd prints it once it is the only copy
+
+
+static func ask(path := NOTE) -> void:
+	# From the copy that found the app already running.
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		f.store_string(str(int(Time.get_unix_time_from_system())))
+		f.close()
+
+
+static func put_log_back(dir: String) -> bool:
+	# From the copy that found the app already running, as the last thing it
+	# does: whatever it prints after this lands in the middle of the log.
+	#
+	# As every copy starts, before any of the app's code runs, Godot copies
+	# godot.log to godot<date>.log (throwing the oldest of five away), cuts
+	# godot.log short and writes from its top. For a second copy that file
+	# is the running copy's log, still open there: the running copy goes on
+	# writing where it had got to, after a gap. So godot.log began with the
+	# second copy's dozen lines, and everything the running copy had written
+	# (its START line, what it saw) was only in the dated copy, which the
+	# fifth such launch threw away. Report a problem sent that as the app's
+	# log, and a crash report as the crashed run's (test VM, 2026-12-06).
+	#
+	# The dated copy holds exactly what was cut off, so it is written back
+	# over the top of godot.log, where it came from, and removed. Only a
+	# copy with the running copy's START line: with two second copies at
+	# once the newest could be the other's.
+	var earlier := Array(DirAccess.get_files_at(dir)).filter(func(n): return n.begins_with("godot") and n.ends_with(".log") and n != LOG)
+	if earlier.is_empty():
+		return false
+	earlier.sort()   # named by date
+	var copy: String = dir.path_join(earlier[-1])
+	var was := FileAccess.get_file_as_bytes(copy)
+	if not was.slice(0, 16384).get_string_from_utf8().contains(RUN_LINE):
+		return false
+	var f := FileAccess.open(dir.path_join(LOG), FileAccess.READ_WRITE)   # as it stands: not cut short again
+	if f == null:
+		return false
+	f.store_buffer(was)
+	f.close()
+	DirAccess.remove_absolute(copy)
+	return true
+
+
+static func asked(path := NOTE) -> bool:
+	# True once for each note: reading it removes it. The copy that takes the
+	# lock also calls this at its start, to drop a note nobody answered.
+	if not FileAccess.file_exists(path):
+		return false
+	DirAccess.remove_absolute(path)
+	return true

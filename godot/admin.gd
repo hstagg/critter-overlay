@@ -84,7 +84,7 @@ func spawn(sp: String, tier: String, version := "", variant := "", n := 1, mode 
 		if h == null:
 			break
 		if count_finds and not Customs.is_custom(sp):
-			main._announce(sp, h.tier, false, str(h.critter.get("variant")) if variant != "" or Species.is_special(sp) else "")
+			main._announce(sp, h.tier, false, str(h.critter.get("variant")) if variant != "" or Species.is_special(sp) else "", h.critter.version)
 		out.append(h)
 	return out
 
@@ -247,6 +247,8 @@ func run(action: String, chosen := "kitten") -> void:
 			window_churn()
 		"desktop":
 			desktop_check()
+		"screen_next":
+			screen_next()
 		"early_gift":
 			early_gift()
 		"present":
@@ -279,6 +281,16 @@ func run(action: String, chosen := "kitten") -> void:
 			main.area = Rect2(main.area.position, main.area.size * 0.5)
 		"welcome":
 			welcome()
+		"report_crash":
+			# The crash report as the start after a crash shows it, on this run's log.
+			main.open_report("crash", Report.read_end(Report.LOGS.path_join("godot.log")))
+		"report_manual":
+			main.open_report("manual")
+		"report_send":
+			report_send_test()
+		"crash":
+			main.crash_test = "now"
+			main._crash_on_purpose()
 		"homemade":
 			homemade()
 		"import_test":
@@ -289,6 +301,8 @@ func run(action: String, chosen := "kitten") -> void:
 			kit_test(arg)
 		"dress_pixelcat":
 			dress_pixel_cat()
+		"side_wear":
+			side_wear()
 		"share_code":
 			share_code_test()
 		"kit_import":
@@ -301,8 +315,16 @@ func run(action: String, chosen := "kitten") -> void:
 			share_file_test(arg if arg != "" else "kit")
 		"own_sound":
 			own_sound()
+		"pop_sounds":
+			pop_sounds()
 		"colour_picker":
 			colour_picker_test()
+		"second_launch":
+			second_launch_test()
+		"settings_max":
+			settings_max_test()
+		"frame_rate":
+			frame_rate_test()
 		"kit_pair":
 			kit_pair(arg)
 		"dress_kit":
@@ -337,6 +359,8 @@ func run(action: String, chosen := "kitten") -> void:
 			studio_save()
 		"studio_edit":
 			studio_edit()
+		"studio_quit":
+			studio_quit()
 		"imp_joints":
 			kit_joints_test()
 		"imp_head":
@@ -392,6 +416,16 @@ func dress(sp: String, items: Array) -> void:
 	for h in main.hosts:
 		if h.species == sp and h.state != "popping":
 			h.critter.wear(items, main.economy.dyed.get(sp, {}))
+
+
+func side_wear() -> void:
+	# Clothes on the side face (critter.gd _place_wear_on()): of each critter
+	# that sits facing you, one walks in round glasses and a baseball cap and
+	# one naps in heart glasses and a frog hood.
+	for sp in ["hedgehog", "turtle", "squirrel", "otter", "unicorn"]:
+		for look in [["walk", ["glasses", "baseball_cap"]], ["loaf", ["heart_glasses", "frog_hood"]]]:
+			for h in spawn(sp, "legendary" if Species.is_special(sp) else "common", "", "", 1, look[0]):
+				h.critter.wear(look[1], main.economy.dyed.get(sp, {}))
 
 
 func undress(sp: String) -> void:
@@ -507,7 +541,7 @@ func present() -> void:
 	var item: String = Wear.ITEMS.keys().pick_random()
 	h.critter.wear([item], {})
 	main.toasts.show_sighting(h.species, h.tier, "A present", "A %s brought you something" % h.species.replace("_", " "),
-		"The %s is yours. Find it in the Shop. (Admin: not really given.)" % Wear.item_name(item).to_lower())
+		"The %s is yours. Find it in the Shop. (Admin: not really given.)" % Wear.item_name(item).to_lower(), h.critter.version, main._variant_of(h))
 
 
 func welcome() -> void:
@@ -695,6 +729,16 @@ func wear_sheet() -> void:
 	OS.shell_open(ProjectSettings.globalize_path(SHEET_PATH))
 
 
+func pop_sounds() -> void:
+	# Every cast sound three times, a beat apart, at the set volume (as the
+	# play buttons in Settings): each take is picked and nudged afresh.
+	for sp in Species.DATA:
+		for i in 3:
+			main.preview_sound(sp)
+			await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.4).timeout
+
+
 func own_sound() -> void:
 	# A made-up two-note chirp as a WAV, given to the first homemade critter
 	# (a test one if there are none), played now; it walks in to be popped.
@@ -718,6 +762,106 @@ func own_sound() -> void:
 		return
 	main._play(id)
 	spawn(id, "common")
+
+
+const Report := preload("res://report.gd")
+
+
+func report_send_test() -> void:
+	# A report marked "test", through the relay, as Send would: says how it went.
+	var url: String = main.report_url if main.report_url != "" else Report.URL
+	var b := Report.bundle("test", "A test report from the Admin page.", main.VERSION, main.start_line(), main.settings.data, Report.read_end(Report.LOGS.path_join("godot.log")))
+	Report.send(main, b, url, func(ok: bool, why: String):
+		main.toasts.show_note(Icons.berry(40), "Admin", "Test report sent" if ok else "Test report not sent", "It should be in the reports inbox, marked test." if ok else why))
+
+
+func settings_max_test() -> void:
+	# Settings maximised on Home, said in a note, and put back after 4 s.
+	main.open_settings("home")
+	var w: Window = main.settings_win
+	if w.maximised():
+		w.toggle_maximise()
+	var was := Rect2i(w.position, w.size)
+	w.toggle_maximise()
+	await main.get_tree().create_timer(4.0).timeout
+	var filled: bool = w.maximised() and Rect2i(w.position, w.size) == w._work_area()
+	var over: int = w.overflow()
+	var scale: float = w.content_scale_factor
+	w.toggle_maximise()
+	await main.get_tree().create_timer(0.5).timeout
+	var back := Rect2i(w.position, w.size) == was
+	main.toasts.show_note(Icons.berry(40), "Admin", "Settings maximised: %s" % ("as it should" if filled and over == 0 and back else "NOT right"),
+		"It filled its screen: %s, drawn at %d%%. The page fitted: %s. Back where it stood: %s." % [filled, roundi(scale * 100), over == 0, back])
+
+
+func frame_rate_test() -> void:
+	# How many frames a second the app draws with Settings open, and with it
+	# closed again, said in a note beside what the screen shows. With one of
+	# its own windows open the app takes its 30-a-second limit off (main.gd
+	# _pace_frames) and leaves the pace to the one window that waits for the
+	# screen; whether that always holds can only be seen on a real graphics
+	# card (the test VM draws in software). Counted before the note goes up:
+	# a note is one of its own windows too.
+	main.open_settings("home")
+	await main.get_tree().create_timer(1.0).timeout
+	var open_fps: float = await _frames_a_second(5.0)
+	main.settings_win.hide()
+	await main.get_tree().create_timer(1.0).timeout
+	var noted: bool = not main.toasts.toasts.is_empty()
+	var closed_fps: float = await _frames_a_second(5.0)
+	var hz := DisplayServer.screen_get_refresh_rate(DisplayServer.get_primary_screen())
+	if hz <= 0.0:
+		hz = 60.0
+	var ok := open_fps <= hz * 1.15
+	main.toasts.show_note(Icons.berry(40), "Admin", "Settings open: %d frames a second%s" % [roundi(open_fps), "" if ok else ", MORE than the screen shows"],
+		"The screen shows %d a second. Settings closed: %d%s." % [roundi(hz), roundi(closed_fps),
+			" (a note was up, so not limited)" if noted else " (30 with critters out; fewer with none, or all asleep)"])
+
+
+func _frames_a_second(seconds: float) -> float:
+	var frames := Engine.get_frames_drawn()
+	var at := Time.get_ticks_usec()
+	await main.get_tree().create_timer(seconds).timeout
+	return (Engine.get_frames_drawn() - frames) / maxf((Time.get_ticks_usec() - at) / 1000000.0, 0.001)
+
+
+func second_launch_test() -> void:
+	# Settings closes and the note a second launch leaves is left
+	# (second_launch.gd): within a second Settings should be back, on Home.
+	# From source without the Windows helper nothing holds the one-copy lock,
+	# so nothing answers: said in a note.
+	if not main.only_copy:
+		main.toasts.show_note(Icons.berry(40), "Admin", "No second-launch check here", "This copy holds no one-copy lock (a timed run, or no Windows helper).")
+		return
+	if main.settings_win != null:
+		main.settings_win.hide()
+	load("res://second_launch.gd").ask()
+
+
+func screen_next() -> void:
+	# World > Screen moved on to the next screen (after the last, back to the
+	# main one); a second later a note says how many critters are on it.
+	var n := DisplayServer.get_screen_count()
+	if n < 2:
+		main.toasts.show_note(Icons.berry(40), "Admin", "Only one screen here", "World > Screen shows with two or more; the critters stay on this one.")
+		return
+	var next := int(main.settings.value("world.screen")) + 1
+	if next == DisplayServer.get_primary_screen():
+		next += 1          # the main screen is -1
+	if next >= n:
+		next = -1
+	main.settings.set_value("world.screen", next)
+	await main.get_tree().create_timer(1.0).timeout
+	var live := 0
+	var here := 0
+	for h in main.hosts:
+		if h.state == "live":
+			live += 1
+			if Rect2(main.screen_rect).grow(4.0).has_point(h.feet_on_screen()):
+				here += 1
+	var sz: Vector2i = main.screen_rect.size
+	main.toasts.show_note(Icons.berry(40), "Admin", "Critters on %s" % ("the main screen" if next == -1 else "the %d x %d screen" % [sz.x, sz.y]),
+		"%d of %d are on it, drawn at %d%%. Run again for the next screen." % [here, live, roundi(main.ui_scale * 100)])
 
 
 func colour_picker_test() -> void:
@@ -990,6 +1134,19 @@ func studio_script() -> void:
 	for part in st.doc.layers:
 		n += st.doc.layers[part].size()
 	main.toasts.show_note(Icons.berry(40), "Admin", "Test critter built", "%d shapes on %d layers, by the tools." % [n, st.doc.layers.size()])
+
+
+func studio_quit() -> void:
+	# The test critter built and not saved, the Studio minimised, then Quit
+	# as the tray's Quit does: the Studio should come back up and ask
+	# (main.gd _studio_asks).
+	await studio_script()
+	var st: Window = main.studio_win
+	if not is_instance_valid(st) or not st.visible:
+		return
+	st.minimise()
+	await get_tree().create_timer(1.0).timeout
+	main.quit_app()
 
 
 # --- The Critter Studio (D5, D6) ------------------------------------------------------

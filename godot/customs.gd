@@ -32,6 +32,7 @@ const FrameData := preload("res://critters/kit/frame_data.gd")
 const STILL := "res://critters/still.gd"   # loaded, not preloaded: still.gd preloads this file
 
 const SCHEMA := 2
+const V2_DONE := "v2-carried.json"   # in dir: the v2.0 critters that have come over (carry_over)
 const KINDS := ["sticker", "kit", "frames"]
 # The rig for each kit plan (plan 4.1-4.4) and for frame critters. A critter
 # whose rig isn't in this build is skipped with a log line.
@@ -793,15 +794,27 @@ static func _copy_tree(from: String, to: String) -> void:
 # --- v2.0 -------------------------------------------------------------------
 
 static func carry_over(from_dir: String, v2_seen: Dictionary) -> int:
-	# Copies in each v2.0 critter not already here. Returns how many came.
+	# Copies in each v2.0 critter that has not come over before. Returns how
+	# many came.
 	if not DirAccess.dir_exists_absolute(from_dir):
 		return 0
-	var have := {}
-	for id in all:
-		have[str(all[id].get("from", ""))] = true
+	# Each comes over once, for good: the ones that have are listed in
+	# v2-carried.json. They used to be worked out from the critters still in
+	# the store, so one the player deleted came back at the next start, with
+	# the "Your custom critters are back" note.
+	var record = SaveFile.read(dir.path_join(V2_DONE))
+	var done := {}
+	if typeof(record) == TYPE_DICTIONARY and typeof(record.get("ids")) == TYPE_ARRAY:
+		for v in record["ids"]:
+			done[str(v)] = true
+	var listed := done.size()
+	for id in all:   # those that came before the list was kept
+		var from := str(all[id].get("from", ""))
+		if from.begins_with("v2:"):
+			done[from.trim_prefix("v2:")] = true
 	var n := 0
 	for v2id in DirAccess.get_directories_at(from_dir):
-		if have.has("v2:" + v2id):
+		if done.has(v2id):
 			continue
 		var folder := from_dir.path_join(v2id)
 		if not FileAccess.file_exists(folder.path_join("meta.json")):
@@ -837,6 +850,10 @@ static func carry_over(from_dir: String, v2_seen: Dictionary) -> int:
 			extra["pop"] = pal
 		if add(str(meta.get("name", v2id)), pics, extra) != "":
 			n += 1
+			done[v2id] = true
+	if done.size() != listed:
+		DirAccess.make_dir_recursive_absolute(dir)
+		SaveFile.write(dir.path_join(V2_DONE), {"ids": done.keys()})
 	return n
 
 

@@ -22,14 +22,18 @@ var _vp: SubViewport
 var _step := 0.0
 var still := false
 var variant := ""             # a Legendary visitor's colour, "" for a random one
+var version := ""             # a Rare or Epic version's art folder, "" for the Common look
 
 
-static func make(species: String, w: int, h: int, scale := 1.0, mode := "sit", asleep := false, face := -1, wear: Array = [], still := false, dyes: Dictionary = {}, variant := "") -> SubViewportContainer:
+static func make(species: String, w: int, h: int, scale := 1.0, mode := "sit", asleep := false, face := -1, wear: Array = [], still := false, dyes: Dictionary = {}, variant := "", version := "") -> SubViewportContainer:
 	# `still`: drawn once and left (many small previews, like the Shop's).
 	# `variant`: a Legendary visitor's colour; "" picks one at random.
+	# `version`: a Rare or Epic version (species.gd version_for); "" is the
+	# Common look.
 	var v = load("res://gui/critter_view.gd").new()
 	v.still = still
 	v.variant = variant
+	v.version = version
 	v._build(species, w, h, scale, mode, asleep, face, wear, dyes)
 	return v
 
@@ -54,6 +58,7 @@ func _build(species: String, w: int, h: int, scale: float, mode: String, asleep:
 	critter = Species.row(species)["script"].new()
 	critter.idles = Species.row(species)["idles"]
 	critter.species = species   # a homemade critter needs its id; the cast set their own
+	critter.version = version
 	if variant != "" and critter.has_method("set_variant"):
 		critter.set_variant(variant)
 	shrink.add_child(critter)

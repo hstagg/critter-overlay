@@ -13,14 +13,47 @@
 #           again, and the settings and the save are as they were
 #   start   the running app's own log file has its START line (this version,
 #           the native layer loaded, not the admin build) and no script error
-#   second  a second launch exits while the first runs
+#   second  a second launch exits while the first runs, and the first
+#           opens Settings (a wide window it did not have before); the log
+#           file still has the first copy's START line and none of the
+#           second's lines (second_launch.gd put_log_back)
 #   quit    asked to close (a close request to its main window, as an
 #           installer or Windows sends one), it goes, and its settings and
 #           save still read
 #   tour    the settings tour on the installed app (main.gd _tour): every
 #           page and the Studio on the screen as drawn, Minimise and Maximise
 #           pressed; and the log file ends with the tour's last line (it is
-#           written as it is printed, log_test.gd)
+#           written as it is printed, log_test.gd). The screen is captured
+#           as fast as it will go all the while: Settings and the Studio are
+#           never a black box before they are drawn (ui.gd painted), which
+#           is a large patch of the screen turned exactly black. And each
+#           Windows window they have, the minimised ones too, has its own
+#           paint colour from the native layer (the TOUR painted lines)
+#   boot    start-up ended early on purpose (--boot-fail), the app says so
+#           in its log and closes, rather than run on unseen with no tray
+#           icon (main.gd _boot_check)
+#   arrive  four critters arrive with their notes, twice, while the screen
+#           is captured as fast as it will go: no window shows before it has
+#           drawn. A blank one changes what is behind it by one flat amount
+#           (win_pool.gd says why), so no capture may have a large patch
+#           changed by one and the same amount over many colours. The
+#           second time Settings opens as they arrive: what it is painted
+#           with until it is drawn must not reach a critter's window
+#   restore Settings is minimised and brought back from outside the app
+#           eight times, as its taskbar button does, with thirty critters
+#           out to keep the game busy, while the screen is captured: it is
+#           never a black box. The game is not the one showing it then, so
+#           the native layer paints it (ui.gd keep_painted); without that
+#           the box was there in 8 of 8 (2026-12-07)
+#   film    a borderless window the size of the screen comes to the front,
+#           as a film in a browser does, with six critters out: the game's
+#           own look sees it (its log says so; Windows' answer alone missed
+#           a film on a second screen, 2026-12-08), a capture of the screen
+#           shows nothing over it, and the log says when it is over
+#   crash   crashed on purpose (--crash-test), the app sees at its next
+#           start that the last run never ended, and offers a report; sent
+#           (--report-test=send) to a stand-in relay here, the report holds
+#           the crash, this version and no Windows user name
 #   fresh   uninstalled, the data wiped, installed new: it starts, on a new
 #           save, with no script error
 #
@@ -127,23 +160,224 @@ function Data-Kept {
 }
 
 Add-Type @"
-using System; using System.Text; using System.Runtime.InteropServices;
+using System; using System.Text; using System.Runtime.InteropServices; using System.Threading;
 public class CritterWin {
   public delegate bool EnumProc(IntPtr h, IntPtr l);
   [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int how);
+  public struct RECT { public int L, T, R, B; }
   public static bool Close(uint pid, string title) {
-    // WM_CLOSE to the process's window with this title.
+    // WM_CLOSE to each of the process's windows with this title: the main
+    // window, and Settings when it is open (it has the same title, and only
+    // hides when asked to close).
     bool sent = false;
     EnumWindows((h, l) => {
       uint p; GetWindowThreadProcessId(h, out p);
       var t = new StringBuilder(200); GetWindowTextW(h, t, 200);
-      if (p == pid && t.ToString() == title) { sent = PostMessageW(h, 0x0010, IntPtr.Zero, IntPtr.Zero); return false; }
+      if (p == pid && t.ToString() == title) { sent = PostMessageW(h, 0x0010, IntPtr.Zero, IntPtr.Zero) || sent; }
       return true;
     }, IntPtr.Zero);
     return sent;
+  }
+  public static int Wide(uint pid, int atLeast) {
+    // How many of the process's showing windows are at least this wide:
+    // Settings is, a critter or a note is not.
+    int n = 0;
+    EnumWindows((h, l) => {
+      uint p; GetWindowThreadProcessId(h, out p);
+      RECT r;
+      if (p == pid && IsWindowVisible(h) && GetWindowRect(h, out r) && r.R - r.L >= atLeast) { n++; }
+      return true;
+    }, IntPtr.Zero);
+    return n;
+  }
+  public static IntPtr Find(uint pid, string title, int atLeast) {
+    // The process's showing window with this title that is at least this
+    // wide, or minimised: Settings (the main window has the same title, and
+    // is small and never minimised).
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((h, l) => {
+      uint p; GetWindowThreadProcessId(h, out p);
+      var t = new StringBuilder(200); GetWindowTextW(h, t, 200);
+      RECT r;
+      if (p == pid && IsWindowVisible(h) && t.ToString() == title && GetWindowRect(h, out r) && (r.R - r.L >= atLeast || IsIconic(h))) { found = h; return false; }
+      return true;
+    }, IntPtr.Zero);
+    return found;
+  }
+  public static void Later(IntPtr h, int how, int ms) {
+    // ShowWindow from outside the app, as the taskbar does, a moment from now.
+    new Thread(() => { Thread.Sleep(ms); ShowWindow(h, how); }).Start();
+  }
+}
+"@
+
+Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms @"
+using System; using System.Collections.Generic; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices;
+public class CritterScreen {
+  // The primary screen, captured again and again for `seconds`, each capture
+  // held against the first. A window shown before it has drawn adds its blank
+  // colour to whatever is behind it: many pixels, of many different colours,
+  // all changed by one and the same amount. (Something drawn changes each
+  // pixel by its own amount; one flat colour over one flat colour is the
+  // same amount but over one colour.) Every second pixel each way is looked
+  // at. Returns "captures pixels red green blue second" for the worst capture.
+  public static string Flat(double seconds) {
+    var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+    int w = b.Width, h = b.Height;
+    var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+    var g = Graphics.FromImage(bmp);
+    var buf = new byte[w * h * 4]; byte[] first = null;
+    var counts = new Dictionary<int, int>();
+    var behind = new HashSet<int>();
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    int n = 0, worst = 0, worstKey = 0; double worstAt = 0;
+    while (sw.Elapsed.TotalSeconds < seconds) {
+      double t = sw.Elapsed.TotalSeconds;
+      g.CopyFromScreen(b.Left, b.Top, 0, 0, new Size(w, h));
+      var d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+      Marshal.Copy(d.Scan0, buf, 0, buf.Length);
+      bmp.UnlockBits(d);
+      n++;
+      if (first == null) { first = (byte[])buf.Clone(); continue; }
+      counts.Clear();
+      int top = 0, topKey = 0;
+      for (int y = 0; y < h; y += 2) {
+        int o = y * w * 4;
+        for (int x = 0; x < w; x += 2, o += 8) {
+          int db = buf[o] - first[o], dg = buf[o + 1] - first[o + 1], dr = buf[o + 2] - first[o + 2];
+          if (Math.Abs(db) < 8 && Math.Abs(dg) < 8 && Math.Abs(dr) < 8) continue;   // too little to see
+          int key = ((dr + 255) << 18) | ((dg + 255) << 9) | (db + 255);
+          int c; counts.TryGetValue(key, out c); c++; counts[key] = c;
+          if (c > top) { top = c; topKey = key; }
+        }
+      }
+      if (top * 4 <= worst) continue;
+      behind.Clear();
+      for (int y = 0; y < h; y += 2) {
+        int o = y * w * 4;
+        for (int x = 0; x < w; x += 2, o += 8) {
+          int db = buf[o] - first[o], dg = buf[o + 1] - first[o + 1], dr = buf[o + 2] - first[o + 2];
+          if ((((dr + 255) << 18) | ((dg + 255) << 9) | (db + 255)) == topKey) behind.Add(first[o] | (first[o + 1] << 8) | (first[o + 2] << 16));
+        }
+      }
+      if (behind.Count < 64) continue;
+      worst = top * 4; worstKey = topKey; worstAt = t;
+    }
+    return String.Format("{0} {1} {2} {3} {4} {5:0.0}", n, worst, ((worstKey >> 18) & 511) - 255, ((worstKey >> 9) & 511) - 255, (worstKey & 511) - 255, worstAt);
+  }
+
+  // The primary screen, captured again and again until `p` exits or `seconds`
+  // have passed, each capture held against the first. An ordinary window
+  // shown before it has drawn is whatever Windows painted it with: black,
+  // unless the app says otherwise. Counts the pixels that have changed and
+  // are now exactly black. Returns "captures pixels second" for the worst.
+  public static string Black(System.Diagnostics.Process p, double seconds) {
+    var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+    int w = b.Width, h = b.Height;
+    var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+    var g = Graphics.FromImage(bmp);
+    var buf = new byte[w * h * 4]; byte[] first = null;
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    int n = 0, worst = 0; double worstAt = 0;
+    while (sw.Elapsed.TotalSeconds < seconds && !p.HasExited) {
+      double t = sw.Elapsed.TotalSeconds;
+      g.CopyFromScreen(b.Left, b.Top, 0, 0, new Size(w, h));
+      var d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+      Marshal.Copy(d.Scan0, buf, 0, buf.Length);
+      bmp.UnlockBits(d);
+      n++;
+      if (first == null) { first = (byte[])buf.Clone(); continue; }
+      int black = 0;
+      for (int o = 0; o < buf.Length; o += 4) {
+        if (buf[o] == 0 && buf[o + 1] == 0 && buf[o + 2] == 0 && (first[o] != 0 || first[o + 1] != 0 || first[o + 2] != 0)) black++;
+      }
+      if (black > worst) { worst = black; worstAt = t; }
+    }
+    return String.Format("{0} {1} {2:0.0}", n, worst, worstAt);
+  }
+
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  delegate bool FilmEnum(IntPtr h, IntPtr l);
+  struct FilmRect { public int L, T, R, B; }
+  [DllImport("user32.dll", EntryPoint = "EnumWindows")] static extern bool FilmWindows(FilmEnum f, IntPtr l);
+  [DllImport("user32.dll", EntryPoint = "IsWindowVisible")] static extern bool FilmShowing(IntPtr h);
+  [DllImport("user32.dll", EntryPoint = "GetWindowRect")] static extern bool FilmWhere(IntPtr h, out FilmRect r);
+  [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+
+  // A film's stand-in: a borderless window the size of the primary screen,
+  // all one colour, in front for `seconds`. The screen is captured `after`
+  // seconds in. It is clicked once, as a person clicks their film, which is
+  // what puts it in front. Returns "pixels front who": how many pixels were
+  // not the film's colour then inside a showing window of process `pid` (the
+  // game showing over it; a notification of Windows' own is not counted, as
+  // on 2026-12-09 one of those was all there was), whether it was
+  // the window in front all the while, and whose window was when it was not.
+  public static string Film(double seconds, double after, string picture, uint pid) {
+    var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+    int w = b.Width, h = b.Height;
+    var f = new System.Windows.Forms.Form();
+    f.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
+    f.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
+    f.Bounds = b;
+    f.BackColor = Color.FromArgb(255, 0, 255);
+    f.Show();
+    // Alt down and up: Windows then lets a window that asks come to the front.
+    keybd_event(0x12, 0, 0, UIntPtr.Zero); SetForegroundWindow(f.Handle); keybd_event(0x12, 0, 2, UIntPtr.Zero);
+    System.Windows.Forms.Application.DoEvents();
+    SetCursorPos(b.Left + w / 2, b.Top + h / 3);
+    mouse_event(2, 0, 0, 0, UIntPtr.Zero); mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    int over = -1; bool front = true; string who = "-";
+    while (sw.Elapsed.TotalSeconds < seconds) {
+      System.Windows.Forms.Application.DoEvents();
+      System.Threading.Thread.Sleep(50);
+      IntPtr fg = GetForegroundWindow();
+      if (sw.Elapsed.TotalSeconds > 1.0 && fg != f.Handle) {
+        if (front) {
+          uint fp = 0; GetWindowThreadProcessId(fg, out fp);
+          try { who = fg == IntPtr.Zero ? "nothing" : System.Diagnostics.Process.GetProcessById((int)fp).ProcessName.Replace(' ', '_'); }
+          catch (Exception) { who = "pid" + fp; }
+        }
+        front = false;
+      }
+      if (over < 0 && sw.Elapsed.TotalSeconds >= after) {
+        var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+        var g = Graphics.FromImage(bmp);
+        g.CopyFromScreen(b.Left, b.Top, 0, 0, new Size(w, h));
+        if (picture != "") bmp.Save(picture, ImageFormat.Png);
+        var d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        var buf = new byte[w * h * 4];
+        Marshal.Copy(d.Scan0, buf, 0, buf.Length);
+        bmp.UnlockBits(d);
+        var mine = new bool[w * h];
+        FilmWindows((hw, l) => {
+          uint p; GetWindowThreadProcessId(hw, out p);
+          FilmRect r;
+          if (p == pid && FilmShowing(hw) && FilmWhere(hw, out r)) {
+            for (int y = Math.Max(r.T - b.Top, 0); y < Math.Min(r.B - b.Top, h); y++)
+              for (int x = Math.Max(r.L - b.Left, 0); x < Math.Min(r.R - b.Left, w); x++) mine[y * w + x] = true;
+          }
+          return true;
+        }, IntPtr.Zero);
+        over = 0;
+        for (int o = 0; o < buf.Length; o += 4) {
+          if (mine[o / 4] && (buf[o] != 255 || buf[o + 1] != 0 || buf[o + 2] != 255)) over++;
+        }
+      }
+    }
+    f.Close(); f.Dispose();
+    return over + " " + front + " " + who;
   }
 }
 "@
@@ -155,6 +389,35 @@ function Ask-ToClose {
     $p = Running | Select-Object -First 1
     if (-not $p) { return $false }
     [CritterWin]::Close([uint32]$p.Id, "Critter Overlay")
+}
+
+function Take-Report($listener) {
+    # One POST to the stand-in relay: its body, answered as the relay answers.
+    $c = $listener.AcceptTcpClient()
+    try {
+        $s = $c.GetStream()
+        $s.ReadTimeout = 10000
+        $raw = [Text.Encoding]::GetEncoding(28591)   # a byte a character: offsets match
+        $all = New-Object IO.MemoryStream
+        $buf = New-Object byte[] 65536
+        $want = -1
+        while ($want -lt 0 -or $all.Length -lt $want) {
+            $n = $s.Read($buf, 0, $buf.Length)
+            if ($n -le 0) { break }
+            $all.Write($buf, 0, $n)
+            if ($want -lt 0) {
+                $text = $raw.GetString($all.ToArray())
+                $head = $text.IndexOf("`r`n`r`n")
+                if ($head -ge 0 -and $text -match "(?i)content-length:\s*(\d+)") { $want = $head + 4 + [int]$Matches[1] }
+            }
+        }
+        $bytes = $all.ToArray()
+        $head = $raw.GetString($bytes).IndexOf("`r`n`r`n")
+        $reply = [Text.Encoding]::ASCII.GetBytes("HTTP/1.1 200 OK`r`nContent-Type: application/json`r`nContent-Length: 11`r`nConnection: close`r`n`r`n{`"ok`":true}")
+        $s.Write($reply, 0, $reply.Length)
+        if ($head -lt 0) { return "" }
+        [Text.Encoding]::UTF8.GetString($bytes, $head + 4, $bytes.Length - $head - 4)
+    } catch { "" } finally { $c.Close() }
 }
 
 function Serve($listener, [string]$json, [string]$setup) {
@@ -233,12 +496,17 @@ try {
     Say "start" $ok $(if ($ok) { $start } else { "running: $((Running).Count); log: '$start' $err" })
 
     # --- second -------------------------------------------------------------
+    # Settings is 1100 wide at 100%, and no narrower than 600 on a small
+    # screen; nothing else the app shows comes near that.
+    $first = Running | Select-Object -First 1
+    $before = if ($first) { [CritterWin]::Wide([uint32]$first.Id, 600) } else { 0 }
     $p = Start-Process (AppExe) -PassThru
     $null = $p.Handle
     $gone = $p.WaitForExit(20000)
     if (-not $gone) { $p.Kill() }
-    Start-Sleep -Seconds 1
-    Say "second" ($gone -and (Running).Count -eq 1) "the second launch $(if ($gone) { 'exited' } else { 'stayed' }); running: $((Running).Count)"
+    $opened = $first -and (Wait-Until { [CritterWin]::Wide([uint32]$first.Id, 600) -gt $before } 10)
+    $mine = (Log-Line "START Critter Overlay") -ne "" -and (Log-Line "already running") -eq ""
+    Say "second" ($gone -and $opened -and $mine -and (Running).Count -eq 1) "the second launch $(if ($gone) { 'exited' } else { 'stayed' }); Settings $(if ($opened) { 'opened' } else { 'did not open' }) in the first; the log file is $(if ($mine) { 'still' } else { 'no longer' }) the first copy's; running: $((Running).Count)"
 
     # --- quit ---------------------------------------------------------------
     $asked = Ask-ToClose
@@ -255,16 +523,123 @@ try {
     $p = Start-Process (AppExe) -ArgumentList "--", "--settings-tour=$tour", "--settings=$Kit\tour-settings.json", "--save=$Kit\tour-economy.json" `
         -RedirectStandardOutput "$Kit\tour.log" -RedirectStandardError "$Kit\tour.err" -PassThru
     $null = $p.Handle
-    $done = $p.WaitForExit(6 * 60000)
+    $box = [CritterScreen]::Black($p, 6 * 60) -split " "
+    $done = $p.WaitForExit(10000)
     if (-not $done) { $p.Kill() }
     $out = @(Get-Content "$Kit\tour.log", "$Kit\tour.err" -ErrorAction SilentlyContinue)
     $bad = @($out | Where-Object { $_ -match "SCRIPT ERROR|TOUR FAIL|Can't save" })
     $seen = @($out | Where-Object { $_ -match "^TOUR ok" }).Count
+    $painted = @($out | Where-Object { $_ -match "^TOUR painted" }).Count
     $finished = @($out | Where-Object { $_ -match "^TOUR done" }).Count -gt 0
     $inFile = (Log-Line "TOUR done") -ne ""
-    $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $inFile
-    Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
+    # 20,000 pixels is a square 141 across. The least of the black boxes was
+    # 110,000 (the room the Studio gains at Maximise); a healthy tour has under 10.
+    $black = [int]$box[1] -ge 20000
+    $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $painted -ge 10 -and $inFile -and -not $black -and [int]$box[0] -ge 100
+    Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures; $($box[0]) captures of the screen, $(if ($black) { "a window was a black box: $($box[1]) pixels at $($box[2]) s" } else { 'no window was a black box' }); $painted checks that Settings and the Studio have their own paint colour$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
     Stop-App
+
+    # --- boot ---------------------------------------------------------------
+    Stop-App
+    $p = Start-Process (AppExe) -ArgumentList @("--", "--boot-fail") -PassThru
+    $null = $p.Handle
+    $closed = $p.WaitForExit(30000)
+    if (-not $closed) { $p.Kill() }
+    $said = (Log-Line "BOOT FAILED") -ne ""
+    Say "boot" ($closed -and $said) "start-up ended early on purpose: $(if ($closed) { 'the app closed' } else { 'the app ran on' }); said so in its log: $said"
+    Stop-App
+
+    # --- arrive -------------------------------------------------------------
+    Stop-App
+    $arrived = 0; $captures = 0; $worst = 0; $worstIs = ""
+    foreach ($i in 1, 2) {
+        Remove-Item "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
+        '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\arrive-settings.json" -Encoding ascii
+        $flags = @("--", "--species=kitten", "--kittens=4", "--tier=rare", "--seconds=9", "--settings=$Kit\arrive-settings.json", "--save=$Kit\arrive-economy.json")
+        if ($i -eq 2) { $flags += "--open=home" }   # Settings opens as they arrive
+        $p = Start-Process (AppExe) -ArgumentList $flags `
+            -RedirectStandardOutput "$Kit\arrive.log" -RedirectStandardError "$Kit\arrive.err" -PassThru
+        $null = $p.Handle
+        $f = [CritterScreen]::Flat(8.0) -split " "
+        if (-not $p.WaitForExit(20000)) { $p.Kill() }
+        Stop-App
+        $arrived += @(Get-Content "$Kit\arrive.log" -ErrorAction SilentlyContinue | Where-Object { $_ -match "^SIGHTING kitten rare" }).Count
+        $captures += [int]$f[0]
+        if ([int]$f[1] -gt $worst) { $worst = [int]$f[1]; $worstIs = "$($f[1]) pixels changed by ($($f[2]), $($f[3]), $($f[4])) at $($f[5]) s of start $i" }
+    }
+    # 2,000 pixels is a square 45 across. A blank critter window is 57,600, and the
+    # blank square the app used to flash in the screen's corner at start-up 4,096.
+    $ok = $arrived -eq 8 -and $captures -ge 100 -and $worst -lt 2000
+    Say "arrive" $ok "$arrived of 8 critters arrived in two starts (Settings opening in the second), $captures captures of the screen; $(if ($worst -lt 2000) { 'no window showed blank' } else { 'a window showed blank: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 2000) { ' (the largest flat change: ' + $worstIs + ')' })"
+
+    # --- restore ------------------------------------------------------------
+    Stop-App
+    Remove-Item "$Kit\restore-economy.json*", "$Kit\restore.log", "$Kit\restore.err" -ErrorAction SilentlyContinue
+    '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\restore-settings.json" -Encoding ascii
+    $p = Start-Process (AppExe) -ArgumentList "--", "--open=home", "--kittens=30", "--seconds=120", "--settings=$Kit\restore-settings.json", "--save=$Kit\restore-economy.json" `
+        -RedirectStandardOutput "$Kit\restore.log" -RedirectStandardError "$Kit\restore.err" -PassThru
+    $null = $p.Handle
+    $null = Wait-Until { [CritterWin]::Wide([uint32]$p.Id, 600) -gt 0 } 20
+    Start-Sleep -Seconds 6                         # the critters are out
+    $back = 0; $captures = 0; $worst = 0; $boxes = 0
+    foreach ($i in 1..8) {
+        $h = [CritterWin]::Find([uint32]$p.Id, "Critter Overlay", 600)
+        if ($h -eq [IntPtr]::Zero) { break }
+        $null = [CritterWin]::ShowWindow($h, 6)    # SW_MINIMIZE
+        Start-Sleep -Milliseconds 1500
+        $down = [CritterWin]::IsIconic($h)
+        [CritterWin]::Later($h, 9, 700)            # SW_RESTORE, 0.7 s into the captures
+        $b = [CritterScreen]::Black($p, 3.0) -split " "
+        if ($down -and [CritterWin]::Wide([uint32]$p.Id, 600) -gt 0) { $back++ }
+        $captures += [int]$b[0]
+        # 20,000 pixels as in the tour row; Settings is some 700,000.
+        if ([int]$b[1] -ge 20000) { $boxes++ }
+        if ([int]$b[1] -gt $worst) { $worst = [int]$b[1] }
+    }
+    $err = @(Get-Content "$Kit\restore.log", "$Kit\restore.err" -ErrorAction SilentlyContinue | Where-Object { $_ -match "SCRIPT ERROR" })
+    Stop-App
+    $ok = $back -eq 8 -and $captures -ge 100 -and $boxes -eq 0 -and $err.Count -eq 0
+    Say "restore" $ok "Settings minimised and brought back from outside $back of 8 times with 30 critters out, $captures captures of the screen; $(if ($boxes -eq 0) { 'never a black box' } else { "a black box $boxes times, the largest $worst pixels" })$(if ($err.Count -gt 0) { '; ' + $err[0] })"
+
+    # --- film ---------------------------------------------------------------
+    Stop-App
+    Remove-Item "$Kit\film-economy.json*", "$Kit\film.log", "$Kit\film.err" -ErrorAction SilentlyContinue
+    '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\film-settings.json" -Encoding ascii
+    $p = Start-Process (AppExe) -ArgumentList "--", "--kittens=6", "--seconds=30", "--settings=$Kit\film-settings.json", "--save=$Kit\film-economy.json" `
+        -RedirectStandardOutput "$Kit\film.log" -RedirectStandardError "$Kit\film.err" -PassThru
+    $null = $p.Handle
+    Start-Sleep -Seconds 8                          # the critters are out
+    $film = [CritterScreen]::Film(8.0, 6.0, "$Kit\film.png", [uint32]$p.Id) -split " "
+    if (-not $p.WaitForExit(40000)) { $p.Kill() }
+    Stop-App
+    $filmLog = @(Get-Content "$Kit\film.log" -ErrorAction SilentlyContinue)
+    $filmSeen = @($filmLog | Where-Object { $_ -match "^FULLSCREEN on .*own look: true" }).Count
+    $filmOver = @($filmLog | Where-Object { $_ -match "^FULLSCREEN off" }).Count
+    # 500 pixels is a square 22 across; one critter is some thousands.
+    $ok = $film[1] -eq "True" -and [int]$film[0] -ge 0 -and [int]$film[0] -lt 500 -and $filmSeen -ge 1 -and $filmOver -ge 1
+    Say "film" $ok "a window the size of the screen in front for 8 s with 6 critters out$(if ($film[1] -ne 'True') { " (it did not stay in front: $($film[2]) was)" }): the game's own look saw it: $($filmSeen -ge 1); $($film[0]) pixels of the game showing over it after 6 s; the log says when it was over: $($filmOver -ge 1)"
+
+    # --- crash --------------------------------------------------------------
+    Stop-App
+    $p = Start-Process (AppExe) -ArgumentList @("--", "--crash-test") -PassThru
+    $null = $p.Handle
+    $died = $p.WaitForExit(60000)
+    if (-not $died) { $p.Kill() }
+    Start-Sleep -Seconds 2
+    $relay = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 8898)
+    $relay.Start()
+    $body = ""
+    try {
+        Start-Process (AppExe) -ArgumentList @("--", "--report-url=http://127.0.0.1:8898/report", "--report-test=send")
+        $null = Wait-Until { $relay.Pending() } 60
+        if ($relay.Pending()) { $body = Take-Report $relay }
+    } finally { $relay.Stop() }
+    $r = $null
+    try { $r = $body | ConvertFrom-Json } catch {}
+    $told = Wait-Until { (Log-Line "REPORT crash: sent") -ne "" } 15
+    $named = $body -match [regex]::Escape($env:USERNAME)
+    $ok = $died -and $r -and $r.kind -eq "crash" -and $r.version -eq $Version -and ($r.log -match "CRASH TEST: crashing on purpose") -and -not $named -and $told
+    Say "crash" $ok "crashed on purpose: $died; report: kind '$($r.kind)', version '$($r.version)', $($body.Length) characters, the crashed run's log in it: $([bool]($r.log -match 'CRASH TEST: crashing on purpose')), user name in it: $named; the app says sent: $told"
 
     # --- fresh --------------------------------------------------------------
     Wipe

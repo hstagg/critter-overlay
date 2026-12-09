@@ -78,7 +78,13 @@ movement; it never records which keys you press, what you type or where you
 click. Once a day it asks GitHub whether there's a newer version, and when
 there is, downloads it (Settings › System › Updates: download, only tell
 you, or never check). Codes are checked on your computer, with no account and
-no sign-in. Nothing about you or your critters is sent.
+no sign-in.
+
+A report is sent only when you press Send. If the app closes unexpectedly it
+offers a crash report at its next start, and Settings › System › Help has
+**Report a problem**. Both show you the whole report first: your version,
+screens, settings, the end of the app's log and anything you type, with your
+Windows user name taken out. Nothing else about you or your critters is sent.
 
 ## Updates
 
@@ -93,10 +99,11 @@ keeps them, so a reinstall picks up where you left off.
 
 ## Something wrong?
 
-See [Troubleshooting](docs/TROUBLESHOOTING.md). For a bug report, Settings ›
-System › Help › **Copy diagnostics** puts what's needed on your clipboard
-(your version, screens, settings and the recent log). Nothing is sent
-anywhere unless you paste it into a message.
+See [Troubleshooting](docs/TROUBLESHOOTING.md). To tell the developer,
+Settings › System › Help › **Report a problem** sends what you type with
+what's needed to look into it (your version, screens, settings and the recent
+log), after showing it to you. **Copy diagnostics** puts the same on your
+clipboard instead, to paste into a message yourself.
 
 ## For developers
 

@@ -57,6 +57,15 @@ extends Node2D
 ##                      Studio after Minimise and Maximise, is on the screen
 ##                      as drawn (TOUR ok / TOUR FAIL lines); then quit. The
 ##                      last line is TOUR done, or TOUR FAIL with a count
+##   --report-url=URL   send reports to URL, not the relay (testing)
+##   --report-test=send when the crash report opens, press Send by itself;
+##                      =manual opens Report a problem and sends it (testing)
+##   --boot-fail        end start-up early, as a fault in it would (testing
+##                      the start-up check, _boot_check: the app should say
+##                      BOOT FAILED and close; no message box in this test)
+##   --crash-test       crash on purpose six seconds in (testing the crash
+##                      report: the next start should offer to send one).
+##                      --crash-test=stack overflows the stack instead
 ##   --tier=NAME        every critter arrives at this rarity tier (testing)
 ##   --toast-demo       show one of each toast, a few seconds apart
 ##   --welcome          show the first-run welcome even if it has been seen
@@ -80,6 +89,7 @@ const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Presence := preload("res://presence.gd")
+const Fullscreen := preload("res://fullscreen.gd")
 const Host := preload("res://host.gd")
 const WinPool := preload("res://win_pool.gd")
 const Region := preload("res://region.gd")
@@ -92,6 +102,9 @@ const Settings := preload("res://settings.gd")
 const SettingsWindow := preload("res://gui/settings_window.gd")
 const StudioWindow := preload("res://gui/studio/studio_window.gd")
 const Onboarding := preload("res://gui/onboarding.gd")
+const Report := preload("res://report.gd")
+const ReportWindow := preload("res://gui/report_window.gd")
+const SecondLaunch := preload("res://second_launch.gd")
 const Palette := preload("res://gui/palette.gd")
 const Aura := preload("res://aura.gd")
 const Trail := preload("res://trail.gd")
@@ -108,16 +121,20 @@ const UI := preload("res://gui/ui.gd")
 const Updater := preload("res://updater.gd")
 
 const VERSION := "3.3.3"
+const POP_PITCH := 1.09        # each pop up to about 1.5 semitones higher or lower
+const POP_VOLUME_DB := 2.5     # and up to this much louder or quieter
 const HARD_MAX := 25            # never more critters than this, whatever the settings
+# What the player is told when start-up did not finish (_boot_check).
+const BOOT_FAILED := "Critter Overlay could not start, so it has closed.\n\nPlease start it again. If this keeps happening, install the newest version over this one: your berries and Collection are kept."
 const FRIEND_STAY := 40.0       # s a Studio friend stays (spawn_homemade_with_friend)
 const STAY_MIN := 30.0 * 60.0   # a visit lasts 30 to 50 minutes of focus
 const STAY_MAX := 50.0 * 60.0
 const TRAY_EVERY := 0.5
 const UPDATE_EVERY := 24 * 3600   # s between automatic checks
 
-var area := Rect2()            # where critters live: the primary screen less the taskbar
+var area := Rect2()            # where critters live: their screen (critter_screen) less the taskbar
 var screen_rect := Rect2i()
-var ui_scale := 1.0           # the primary screen's display scale (ui.gd scale())
+var ui_scale := 1.0           # that screen's display scale (ui.gd scale_of())
 var screen_check := 2.0       # seconds to the next look for a display change
 var on_desktop := false        # Stay on the desktop: critters and showpieces behind every app
 var pin_check := 0.0           # seconds to the next _pin()
@@ -146,6 +163,9 @@ var next_group := 0.0
 var next_solo := 0.0
 var tidied := false           # everyone went home during a long break
 var busy_hidden := false      # hidden while a full-screen app has the screen
+var screen_busy := false      # a full-screen app has the screen (whatever the setting says)
+var screen_why := [false, false]   # Windows' answer and the game's own look, as last logged
+var fullscreen := Fullscreen.new()
 var busy_check := 0.0
 var settings: Node
 var settings_win: Window
@@ -156,7 +176,7 @@ var night_sleep := 0.0        # and how sleepy
 var tod_in := 0.0
 var settings_path := ""
 var tour_dir := ""
-var tour_fails := 0           # windows the tour found not on screen as drawn
+var tour_fails := 0           # the tour's checks that failed (not on screen as drawn, not painted)
 var shop_try_flag := ""       # --shop-try=ITEM[:DYE]: the tour shows it being tried on
 var late_sets := []           # --set: [key, value], applied at three seconds
 var fixed_count := -1
@@ -189,11 +209,19 @@ var stay_scale := 1.0           # --stay: shorter visits for testing
 var updater: Node
 var update_url := ""            # --update-url
 var when_ready := ""            # --when-ready
+var crash_test := ""            # --crash-test
+var booted := false             # _ready got as far as a working app (_boot_check)
+var boot_fail := false          # --boot-fail
+var report_url := ""            # --report-url: a stand-in for the relay (testing)
+var report_test := ""           # --report-test
+var report_win: Window          # the crash report or Report a problem, while it is open
+var marked := false             # this run wrote the running mark (report.gd), and takes it away in _quit
 var save_path := ""
 var tray_in := 0.0
 var open_on_start := ""
 var import_on_start := ""         # --import
 var native: RefCounted = null   # CritterNative (native/), when built
+var only_copy := false          # this copy took the one-copy lock: it answers a second launch
 var demo := ""
 var demo_wait := 0.5
 var queued := []             # [kitten, seconds left, "sleep" | "wake"]
@@ -222,6 +250,7 @@ var variant_flag := ""        # --variant
 
 
 func _ready() -> void:
+	_boot_check.call_deferred()   # once _ready has ended, however it ended
 	win_pool.close_request = close_requested_by_windows
 	win_pool.drop = drop_files
 	add_child(win_pool)
@@ -331,21 +360,30 @@ func _ready() -> void:
 			update_url = arg.substr(13)
 		elif arg.begins_with("--when-ready="):
 			when_ready = v
+		elif arg.begins_with("--report-url="):
+			report_url = arg.substr(13)
+		elif arg.begins_with("--report-test="):
+			report_test = v
+		elif arg == "--crash-test" or arg.begins_with("--crash-test="):
+			crash_test = v if "=" in arg else "now"
+		elif arg == "--boot-fail":
+			boot_fail = true
 		elif arg == "--selftest":
 			selftest = true
 
+	if boot_fail:
+		return   # as a fault here would end _ready: nothing built yet
 	if selftest:
+		booted = true   # its own way out
 		presence.free()
 		set_process(false)
 		get_tree().quit(0 if Region.selftest() == 0 else 1)
 		return
 
 	# Godot numbers the whole desktop from the top-left of all screens, so with
-	# more than one monitor the primary does not start at (0, 0).
-	var scr := DisplayServer.get_primary_screen()
-	screen_rect = Rect2i(DisplayServer.screen_get_position(scr), DisplayServer.screen_get_size(scr))
-	area = Rect2(DisplayServer.screen_get_usable_rect(scr))
-	ui_scale = UI.scale()
+	# more than one monitor the primary does not start at (0, 0). The main
+	# screen until the settings are read; then the one chosen in World.
+	_measure_screen()
 
 	# The project's own window carries nothing: shrink it out of the way. The
 	# critters' windows are real desktop windows, not embedded in it.
@@ -370,12 +408,19 @@ func _ready() -> void:
 			DirAccess.remove_absolute(settings.path)
 	add_child(settings)
 	var real_run := settings_path == "" and seconds <= 0.0 and demo == ""
-	var v2 := _v2_settings() if real_run and not FileAccess.file_exists(settings.path) else {}
+	# v2.0's choices come over once, when v3 has never saved settings here.
+	# Not merely when settings.json is missing: a save cut short can leave
+	# only its .tmp or .bak, which load_file reads, and v2.0's choices would
+	# then be written over the player's own.
+	var v2 := _v2_settings() if real_run and not settings.has_file() else {}
 	settings.load_file()
 	settings.tuning = admin_on()   # odds and tier ranges: the admin build only
 	if not v2.is_empty():
 		settings.import_v2(v2)
+	if crash_test != "":
+		get_tree().create_timer(6.0).timeout.connect(_crash_on_purpose)
 	Palette.theme = settings.value("system.theme")
+	_measure_screen()   # World > Screen, now that it can be read
 
 	# The Windows layer, when built: one copy at a time, the global pause
 	# shortcut, no taskbar button, and idle time from real devices only.
@@ -385,9 +430,15 @@ func _ready() -> void:
 		var test_run := seconds > 0.0 or demo != ""
 		if not test_run and not native.single_instance("CritterOverlay.v3"):
 			print("Critter Overlay is already running")
+			SecondLaunch.ask()   # the running copy opens Settings (second_launch.gd)
+			booted = true   # its own way out
 			set_process(false)
+			SecondLaunch.put_log_back(Report.LOGS)   # the log is the running copy's; last, nothing printed after it
 			_quit(0)   # not get_tree().quit(): the Intel GL teardown crash
 			return
+		only_copy = not test_run
+		if only_copy:
+			SecondLaunch.asked()   # a note left while nothing ran: dropped
 		var pk: Dictionary = settings.value("system.pause_key")
 		native.start(int(pk.mods), int(pk.vk))
 		get_tree().create_timer(0.3).timeout.connect(func():
@@ -401,6 +452,7 @@ func _ready() -> void:
 
 	randomize()
 	player = AudioStreamPlayer.new()
+	player.max_polyphony = 4   # a quick second pop lets the first finish instead of cutting it off
 	add_child(player)
 	_apply_audio_device()
 	for sp in Species.DATA:
@@ -485,6 +537,21 @@ func _ready() -> void:
 		updater.allow_http = update_url.begins_with("http://127.0.0.1")
 	add_child(updater)
 	updater.changed.connect(_on_update_changed)
+	if real_run:
+		# The mark that says a real run is going (report.gd): left behind by
+		# the run before, that run never reached its end.
+		var before := Report.ended_badly(Report.MARK)
+		Report.mark(Report.MARK, VERSION)
+		marked = true
+		var beat := Timer.new()
+		beat.wait_time = 60.0
+		beat.timeout.connect(func(): Report.mark(Report.MARK, VERSION))
+		add_child(beat)
+		beat.start()
+		if not before.is_empty() and reports_on():
+			_crash_check(before)
+		elif report_test == "manual":
+			get_tree().create_timer(2.5).timeout.connect(func(): open_report("manual"))
 	if seconds <= 0.0 and demo == "":
 		_after_update(updater.on_launch())
 		get_tree().create_timer(20.0).timeout.connect(_auto_update_check)
@@ -523,6 +590,7 @@ func _ready() -> void:
 	_apply_all()
 	settings.changed.connect(_on_setting)
 	sync_props()
+	booted = true   # the app is built: the tray, the windows, the save
 
 	if demo in ["climb", "climb_down"]:
 		# Up the right-hand wall, or down the left, for looking at the climb.
@@ -703,7 +771,7 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 	if rolled and custom:
 		Customs.record_visit(sp)   # its own count: no Collection key, no berries, no presents
 	elif rolled:
-		_announce(sp, h.tier, bonus and force_tier == "", str(h.critter.get("variant") if "variant" in h.critter else ""))
+		_announce(sp, h.tier, bonus and force_tier == "", _variant_of(h), h.critter.version)
 		_maybe_bring(h)
 		if fixed_count <= 0 and fixed_perimeter <= 0:
 			h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
@@ -872,9 +940,9 @@ func _maybe_bring(h) -> void:
 	if got_it:
 		economy.add_bond(h.species, 2)
 	if got_it and not _quiet():
-		var t: String = h.tier
-		toasts.show_sighting(h.species, t, "A present", "%s %s brought you something" % ["An" if h.species[0] in "aeiou" else "A", Collection.species_name(h.species).to_lower()],
-			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower())
+		var who := Collection.a_critter(h.species, h.tier, h.critter.version)   # "a Calico kitten"
+		toasts.show_sighting(h.species, h.tier, "A present", "%s brought you something" % (who[0].to_upper() + who.substr(1)),
+			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower(), h.critter.version, _variant_of(h))
 	print("BROUGHT ", h.species, " ", h.tier, " ", item)
 
 
@@ -963,10 +1031,11 @@ func _pace_frames() -> void:
 	# docs/v3-launch-plan.md Phase 5). Nothing on screen (paused, hidden for a
 	# full-screen app, or nobody out) needs only enough for the tray and the
 	# shortcuts; everyone asleep needs only the slow breathing (10 fps). Any of
-	# the app's own windows open: full speed, so they feel smooth. At 5 fps the
+	# the app's own windows open: full speed, so they feel smooth (asked every
+	# frame, and at once when Settings, the Studio or a report opens). At 5 fps the
 	# deltas add up to real time only because project.godot runs 10 physics
 	# ticks a second, not 60 (see delta_test.gd).
-	var ui_open: bool = waiting_welcome or prop_dragging or _on_screen(settings_win) or _on_screen(studio_win) \
+	var ui_open: bool = waiting_welcome or prop_dragging or _on_screen(settings_win) or _on_screen(studio_win) or _on_screen(report_win) \
 		or (tray != null and tray.panel != null and tray.panel.visible) or (toasts != null and not toasts.toasts.is_empty())
 	var cap := 0 if ui_open else 30
 	if not ui_open and (paused or busy_hidden or hosts.is_empty()):
@@ -983,6 +1052,11 @@ static func _on_screen(w: Window) -> bool:
 
 
 func _arrive() -> void:
+	if hosts.size() >= HARD_MAX:
+		# Whoever asks. Coming back from a long break did not check: in timer
+		# mode groups keep arriving while you are away, up to the limit, and
+		# the welcome-back arrivals then went over it.
+		return
 	arrivals += 1
 	# A newcomer: a roamer walks in from a side.
 	var from_left := randf() < 0.5
@@ -1010,12 +1084,27 @@ func kittens() -> Array:
 # --- Sound --------------------------------------------------------------------
 
 func _load_sound(species: String) -> void:
-	# Through the resource loader: an exported build has only the imported
-	# sound, not the .wav, so a file check found nothing and every installed
-	# copy was silent (developer's PC, 2026-10-26).
-	var path := "res://sounds/%s.wav" % species
-	if ResourceLoader.exists(path):
-		sounds[species] = load(path)
+	var st := load_sound(species)
+	if st != null:
+		sounds[species] = st
+
+
+static func load_sound(name: String) -> AudioStream:
+	# A cast sound: its takes (sounds/<name>_1.wav, _2, ...) in a randomizer
+	# that picks one and nudges its pitch and level each play, so a row of
+	# pops doesn't repeat (made by design/sounds/make_sounds.py). Through the
+	# resource loader: an exported build has only the imported sound, not the
+	# .wav, so a file check found nothing and every installed copy was silent
+	# (developer's PC, 2026-10-26).
+	var r := AudioStreamRandomizer.new()
+	r.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS
+	r.random_pitch = POP_PITCH
+	r.random_volume_offset_db = POP_VOLUME_DB
+	var n := 1
+	while ResourceLoader.exists("res://sounds/%s_%d.wav" % [name, n]):
+		r.add_stream(-1, load("res://sounds/%s_%d.wav" % [name, n]))
+		n += 1
+	return r if r.streams_count > 0 else null
 
 
 func play_sound(sound: String, sp := "") -> void:
@@ -1162,17 +1251,23 @@ func _process(delta: float) -> void:
 		if screen_check <= 0.0:
 			screen_check = 2.0
 			_check_screen()
+		# Every frame, not once a second: one of the app's own windows (the
+		# tray panel, a note, Settings brought back from the taskbar) gets
+		# full speed on the frame after it opens. It used to draw at the
+		# resting rate, 5 to 30 frames a second, for up to a second first.
+		_pace_frames()
 		busy_check -= delta
 		if busy_check <= 0.0:
 			busy_check = 1.0
 			_check_busy()
-			_pace_frames()
 			if not presence.away and not paused:
 				_bond_tick()
 		tray_in -= delta
 		if tray_in <= 0.0:
 			tray_in = TRAY_EVERY
 			_update_tray()
+			if only_copy and SecondLaunch.asked():
+				_second_launch()
 
 	if not paused and not busy_hidden:
 		for h in hosts.duplicate():
@@ -1275,11 +1370,18 @@ func _grab() -> void:
 func _quiet() -> bool:
 	# No toasts while paused, or while a full-screen app, game or
 	# presentation has the screen.
-	return paused or (native != null and native.user_busy())
+	return paused or screen_busy
 
 
-func _announce(sp: String, tier: String, bonus: bool, variant := "") -> void:
-	# Records the sighting, then shows a toast if it is rare enough.
+static func _variant_of(h) -> String:
+	# A Legendary visitor's colour: the critter's own, which it may have
+	# picked for itself. "" for everyone else.
+	return str(h.critter.get("variant")) if "variant" in h.critter else ""
+
+
+func _announce(sp: String, tier: String, bonus: bool, variant := "", version := "") -> void:
+	# Records the sighting, then shows a toast if it is rare enough. The
+	# toast shows the critter that came: its version and its colour.
 	var had_legendary := false
 	for key in economy.collection:
 		if key.ends_with(":legendary"):
@@ -1289,23 +1391,25 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "") -> void:
 	if notes == "off" or Economy.TIERS.find(tier) < Economy.TIERS.find(notes) or _quiet():
 		return
 	var text := sighting_text(sp, tier, first, bonus, had_legendary,
-		economy.collection.get("%s:%s" % [sp, tier], {}).get("count", 1), economy.odds)
-	toasts.show_sighting(sp, tier, text[0], text[1], text[2])
+		economy.collection.get("%s:%s" % [sp, tier], {}).get("count", 1), economy.odds, version)
+	toasts.show_sighting(sp, tier, text[0], text[1], text[2], version, variant)
 
 
-static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, had_legendary: bool, count: int, odds := Economy.BASE_ODDS) -> Array:
-	# [kicker, title, line] for a sighting toast.
-	var name := Collection.species_name(sp)
-	var low := name.to_lower()
+static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, had_legendary: bool, count: int, odds := Economy.BASE_ODDS, version := "") -> Array:
+	# [kicker, title, line] for a sighting toast. The critter goes by its own
+	# name (collection.gd critter_name): "A Calico kitten has arrived".
+	var low := Collection.species_name(sp).to_lower()
 	var tier_name := tier.capitalize()
-	var title := "A Legendary %s" % low if tier == "legendary" else "%s %s has arrived" % ["An" if low[0] in "aeiou" else "A", low]
+	var a := Collection.a_critter(sp, tier, version)   # "a Calico kitten"
+	var who: String = a.split(" ", true, 1)[1]         # "Calico kitten"
+	var title := "A Legendary %s" % low if tier == "legendary" else "%s has arrived" % (a[0].to_upper() + a.substr(1))
 	var line := ""
 	if bonus:
 		line = "Your first visitor today. The first is always Rare or better."
 	elif tier == "legendary" and not had_legendary:
 		line = "Your first Legendary. Take a moment."
 	elif first:
-		line = "Your first %s %s. Added to your Collection." % [tier_name, low]
+		line = "Your first %s. Added to your Collection." % who
 	elif tier == "legendary":
 		line = "Seen once before." if count == 2 else "Seen %d times before." % (count - 1)
 	else:
@@ -1418,9 +1522,13 @@ func _run_pair_demo() -> void:
 
 
 func _run_toast_demo() -> void:
+	var sight := func(sp: String, tier: String, first: bool) -> void:
+		# In the words and with the picture a real arrival gets.
+		var t := sighting_text(sp, tier, first, false, true, 2, economy.odds)
+		toasts.show_sighting(sp, tier, t[0], t[1], t[2], Species.version_for(sp, tier))
 	var steps := [
-		func(): toasts.show_sighting("rabbit", "rare", "Rare", "A rabbit has arrived", "Your first Rare rabbit. Added to your Collection."),
-		func(): toasts.show_sighting("duckling", "epic", "Epic", "A duckling has arrived", "Only about 1 in 200 critters is Epic."),
+		func(): sight.call("rabbit", "rare", true),
+		func(): sight.call("duckling", "epic", false),
 		func(): toasts.show_sighting("kitten", "legendary", "Legendary", "A Legendary kitten", "Your first Legendary. Take a moment."),
 		func(): toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost),
 		func(): toasts.show_note(Icons.berry(40), "A gift", "50 minutes of focus", "30 berries, and a bobble beanie."),
@@ -1472,6 +1580,10 @@ func _tour() -> void:
 			settings_win.get_texture().get_image().save_png(tour_dir.path_join("%s-%d.png" % [page_key, i]))
 			if i == 0:
 				await _tour_on_screen(settings_win, page_key)
+				var over: int = settings_win.overflow()
+				if over > 0:
+					tour_fails += 1
+					print("TOUR FAIL %s: the page wants %d px more width than it has, so its right side is cut off" % [page_key, over])
 			var max_y := int(sc.get_v_scroll_bar().max_value - sc.size.y)
 			if y >= max_y or i >= (14 if n[0] == "admin" else 5):
 				break
@@ -1482,9 +1594,20 @@ func _tour() -> void:
 	# put back, minimised and opened again.
 	settings_win.minimise()
 	await get_tree().create_timer(1.0).timeout
+	_tour_painted(settings_win, "settings minimised")   # what its taskbar button brings back
 	open_settings("home")
 	await get_tree().create_timer(1.2).timeout
 	await _tour_on_screen(settings_win, "settings after Minimise")
+	settings_win.toggle_maximise()
+	await get_tree().create_timer(1.5).timeout
+	settings_win.get_texture().get_image().save_png(tour_dir.path_join("settings-maximised.png"))
+	await _tour_on_screen(settings_win, "settings maximised")
+	if not settings_win.maximised() or settings_win.overflow() > 0:
+		tour_fails += 1
+		print("TOUR FAIL settings maximised: maximised %s, the page %d px too wide" % [settings_win.maximised(), settings_win.overflow()])
+	settings_win.toggle_maximise()
+	await get_tree().create_timer(1.2).timeout
+	await _tour_on_screen(settings_win, "settings back from maximised")
 	settings_win.hide()
 	open_studio()
 	await get_tree().create_timer(2.0).timeout
@@ -1497,11 +1620,22 @@ func _tour() -> void:
 	await _tour_on_screen(studio_win, "studio back from maximised")
 	studio_win.minimise()
 	await get_tree().create_timer(1.0).timeout
+	_tour_painted(studio_win, "studio minimised")
 	open_studio()
 	await get_tree().create_timer(1.5).timeout
 	await _tour_on_screen(studio_win, "studio after Minimise")
+	studio_win.hide()
+	open_report("manual")
+	await get_tree().create_timer(1.5).timeout
+	await _tour_on_screen(report_win, "report a problem")
+	report_win.get_texture().get_image().save_png(tour_dir.path_join("report-manual.png"))
+	open_report("crash", "(the end of the log of the run that crashed)")
+	await get_tree().create_timer(1.5).timeout
+	await _tour_on_screen(report_win, "crash report")
+	report_win.get_texture().get_image().save_png(tour_dir.path_join("report-crash.png"))
+	report_win.close()
 	# The last line says how it went: every exit is code 0 (_quit).
-	print("TOUR done" if tour_fails == 0 else "TOUR FAIL: %d windows were not on screen as drawn" % tour_fails)
+	print("TOUR done" if tour_fails == 0 else "TOUR FAIL: %d of the tour's checks failed" % tour_fails)
 	_quit(0)
 
 
@@ -1509,14 +1643,56 @@ func _tour_on_screen(win: Window, what: String) -> void:
 	# What is on the screen where a window stands, against what the window
 	# drew. The tour's pictures are of what was drawn, so a window Windows no
 	# longer shows (a dead grey box, hidden, left behind) looked fine in them.
-	# Sampled on a grid; critters and notes may cover some of it.
+	# Sampled on a grid; critters and notes may cover some of it. A failure
+	# keeps both pictures, and says whether a second later it was the same.
+	if win == settings_win or win == studio_win:
+		_tour_painted(win, what)
+	var r := await _screen_match(win)
+	if r.is_empty():
+		tour_fails += 1
+		print("TOUR FAIL %s: the screen could not be read" % what)
+		return
+	var ok: bool = r.n > 0 and r.same >= r.n * 0.7
+	print("TOUR %s %s: %d of %d points on screen as drawn" % ["ok" if ok else "FAIL", what, r.same, r.n])
+	if ok:
+		return
+	tour_fails += 1
+	var stem := tour_dir.path_join("FAIL-" + what.replace(" ", "-"))
+	r.drawn.save_png(stem + "-drawn.png")
+	r.screen.save_png(stem + "-screen.png")
+	await get_tree().create_timer(1.0).timeout
+	var again := await _screen_match(win)
+	if not again.is_empty():
+		print("TOUR note %s: a second later, %d of %d; the window is %s at %s, drawn %s" % [what, again.same, again.n, win.size, win.position, again.drawn.get_size()])
+
+
+func _tour_painted(win: Window, what: String) -> void:
+	# The Windows window that Settings or the Studio has now (a new one at
+	# every show, a minimised one too) is painted by Windows in the window's
+	# own colour until the game has drawn it (ui.gd keep_painted), so its
+	# taskbar button does not bring back a black box. The native layer is
+	# asked; without it there is nothing to ask. One "TOUR painted" line each
+	# time: the release check counts them.
+	if native == null or not native.has_method("window_paint"):
+		return
+	var ground: Color = Palette.colours(Palette.is_dark()).ground
+	var want := (ground.r8 << 16) | (ground.g8 << 8) | ground.b8
+	var has: int = native.window_paint(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id()))
+	if has == want:
+		print("TOUR painted %s: Windows paints it #%06x until it is drawn" % [what, has])
+		return
+	tour_fails += 1
+	print("TOUR FAIL %s: Windows paints it %s until it is drawn, not its own colour #%06x" % [what, "black" if has < 0 else "#%06x" % has, want])
+
+
+func _screen_match(win: Window) -> Dictionary:
+	# {same, n, drawn, screen}: how many of 144 points of the window are on
+	# the screen as it drew them; {} if the screen cannot be read.
 	await RenderingServer.frame_post_draw
 	var drawn := win.get_texture().get_image()
 	var screen := DisplayServer.screen_get_image_rect(Rect2i(win.position, win.size))
 	if drawn == null or screen == null or screen.is_empty():
-		tour_fails += 1
-		print("TOUR FAIL %s: the screen could not be read" % what)
-		return
+		return {}
 	var same := 0
 	var n := 0
 	for gy in 9:
@@ -1529,10 +1705,7 @@ func _tour_on_screen(win: Window, what: String) -> void:
 			var b := screen.get_pixelv(p)
 			if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) < 0.12:
 				same += 1
-	var ok := n > 0 and same >= n * 0.7
-	if not ok:
-		tour_fails += 1
-	print("TOUR %s %s: %d of %d points on screen as drawn" % ["ok" if ok else "FAIL", what, same, n])
+	return {"same": same, "n": n, "drawn": drawn, "screen": screen}
 
 
 func settings_win_view(view: String, id := "") -> void:
@@ -1572,6 +1745,57 @@ func open_settings(page := "", sp := "") -> void:
 		settings_win.files_dropped.connect(drop_files)
 		add_child(settings_win)
 	settings_win.open(self, page, sp)
+	_pace_frames()   # full speed from its first frame
+
+
+func _crash_check(before: Dictionary) -> void:
+	# The run before this one never reached its end. If Windows was shutting
+	# down or signing out, that is no crash; the event log knows, and reading
+	# it takes a second or two, so off the main thread.
+	var log := Report.last_log()
+	var th := Thread.new()
+	th.start(func():
+		var ended := Report.session_ended(int(before.alive) - Report.SLACK_S)
+		_crash_checked.call_deferred(th, ended, log))
+
+
+func _crash_checked(th: Thread, ended: int, log: String) -> void:
+	th.wait_to_finish()
+	print("REPORT the last run did not reach its end; Windows ended the session: %s" % {1: "yes", 0: "no", -1: "could not tell"}[ended])
+	if ended == 0:
+		open_report("crash", log)
+
+
+func reports_on() -> bool:
+	# Whether reports have somewhere to go. Until the relay's address is in
+	# report.gd, no build offers them.
+	return report_url != "" or Report.URL != ""
+
+
+func open_report(kind := "manual", log := "") -> void:
+	# The crash report (at the start after a crash) or Report a problem
+	# (gui/report_window.gd). One at a time: a new one takes the old one's place.
+	if report_win != null:
+		report_win.close()
+	report_win = ReportWindow.new()
+	add_child(report_win)
+	report_win.open(self, kind, log)
+	_pace_frames()
+	if report_test != "":
+		# The release check: a note typed and Send pressed, with no one there.
+		get_tree().create_timer(2.0).timeout.connect(func():
+			if report_win != null:
+				report_win.note = "Sent by the release check."
+				report_win.send())
+
+
+func _second_launch() -> void:
+	# The app was started again while this copy runs (second_launch.gd):
+	# Settings comes up, so the player sees it is here. The welcome, when it
+	# is showing, is answer enough.
+	print("A second launch: opening Settings")
+	if not waiting_welcome:
+		open_settings("" if _on_screen(settings_win) else "home")
 
 
 func open_studio(shapes_doc := {}, editing_id := "") -> void:
@@ -1594,24 +1818,50 @@ func _set_paused(p: bool) -> void:
 	_pace_frames()
 
 
-func _check_screen() -> void:
-	# A new resolution, a dock or undock, the taskbar moved, a different
-	# display scale: measure the primary screen again, and draw everyone again
-	# inside it, where they stood or as near as fits.
-	var scr := DisplayServer.get_primary_screen()
+func critter_screen() -> int:
+	# The screen critters live on: the one chosen in World > Screen, else the
+	# main one. Toasts, Settings and the Studio open on the main screen.
+	var want := int(settings.value("world.screen")) if settings != null else -1
+	return Settings.screen_choice(want, DisplayServer.get_screen_count(), DisplayServer.get_primary_screen())
+
+
+func _measure_screen() -> bool:
+	# Where critters live and the scale they are drawn at there. True if any
+	# of it is new.
+	var scr := critter_screen()
 	var rect := Rect2i(DisplayServer.screen_get_position(scr), DisplayServer.screen_get_size(scr))
 	var usable := Rect2(DisplayServer.screen_get_usable_rect(scr))
-	var f := UI.scale()
+	var f := UI.scale_of(scr)
 	if rect == screen_rect and usable == area and is_equal_approx(f, ui_scale):
-		return
-	print("SCREEN now %s, work area %s, scale %.2f" % [rect, usable, f])
+		return false
 	screen_rect = rect
 	area = usable
 	ui_scale = f
 	get_window().position = screen_rect.position + Vector2i(0, screen_rect.size.y - 1)
+	return true
+
+
+static func carried(feet: Vector2, from: Rect2, to: Rect2) -> Vector2:
+	# A place on one work area, as far across and down another.
+	if from.size.x <= 0.0 or from.size.y <= 0.0:
+		return feet
+	return to.position + (feet - from.position) / from.size * to.size
+
+
+func _check_screen() -> void:
+	# A new resolution, a dock or undock, the taskbar moved, a different
+	# display scale, another screen chosen in World, or that screen
+	# unplugged: measure the critters' screen again, and draw everyone again
+	# inside it. On the same screen, where they stood or as near as fits; on
+	# another, as far across and down it as they stood on the old one.
+	var from := area
+	var was := screen_rect.position
+	if not _measure_screen():
+		return
+	print("SCREEN now %s, work area %s, scale %.2f" % [screen_rect, area, ui_scale])
 	if not zoom_flag:
 		Critter.zoom = settings.zoom() * ui_scale
-	_redraw_all()
+	_redraw_all(from if screen_rect.position != was else Rect2())
 
 
 func _show_critters() -> void:
@@ -1652,8 +1902,19 @@ func _time_of_day() -> void:
 
 func _check_busy() -> void:
 	# Focus > Pause in full-screen apps: hide while a game, film or
-	# presentation has the screen.
-	var busy: bool = settings.value("focus.pause_fullscreen") and native != null and native.user_busy()
+	# presentation has the screen. Windows' own answer is for the main screen
+	# only, so the game also looks at the screen the critters live on
+	# (fullscreen.gd). The log says which of the two saw it.
+	var windows: bool = native != null and native.user_busy()
+	var own: bool = fullscreen.taken(native, Fullscreen.windows_rect(screen_rect))
+	if [windows, own] != screen_why:   # said whenever either answer changes
+		screen_why = [windows, own]
+		print("FULLSCREEN on (Windows: %s, own look: %s)" % screen_why if windows or own else "FULLSCREEN off")
+	if (windows or own) != screen_busy:
+		screen_busy = windows or own
+		if screen_busy and toasts != null:
+			toasts.clear()   # the notes already showing go too
+	var busy: bool = settings.value("focus.pause_fullscreen") and screen_busy
 	presence.hidden = busy   # time behind it does not count towards the tidy-up
 	if busy != busy_hidden:
 		busy_hidden = busy
@@ -1751,6 +2012,25 @@ func spawn_now() -> bool:
 	_paid_spawn = false
 	_update_tray()
 	return true
+
+
+func remove_homemade(id: String) -> void:
+	# My critters' Delete. The ones out on the desk go first: left out, they
+	# walked on with no files behind them, and came back as a blank stand-in
+	# at the next change of size or screen.
+	for h in hosts.duplicate():
+		if h.species != id:
+			continue
+		if h.state == "live" and not h.leaving:
+			h.leave(true)
+		elif not h.leaving:   # held or thrown: no fade to wait for
+			hosts.erase(h)
+			if h.has_vsync:
+				_hand_on_vsync()
+			h.release_window()
+			h.queue_free()
+	Customs.remove(id)
+	_update_tray()
 
 
 func spawn_homemade(id: String) -> bool:
@@ -1874,7 +2154,22 @@ func _handles(wins: Array) -> PackedInt64Array:
 	return ids
 
 
+func _studio_asks(going: String, again: Callable) -> bool:
+	# Quit and Restart and update close the app. With unsaved work in the
+	# Critter Studio they used to take it with them, without a word: now the
+	# Studio comes up and asks (Save, Don't save, Stay here), and calls
+	# `again` once the work is saved or let go. True when it is asking.
+	# Windows closing the app (_notification) does not wait for an answer.
+	if studio_win == null or not studio_win.unsaved():
+		return false
+	open_studio()   # to the front, and up from the taskbar
+	studio_win.leave(again, going)
+	return true
+
+
 func quit_app() -> void:
+	if _studio_asks("quit", quit_app):
+		return
 	# A downloaded update goes in quietly on the way out, unless it would
 	# need an admin prompt (an install for all users).
 	if updater.state == "ready" and updater.per_user() and settings.value("system.updates") != "off":
@@ -1935,7 +2230,8 @@ func status() -> Dictionary:
 	var species_out := []
 	for h in hosts:
 		if h.state in ["live", "held", "sliding", "thrown"]:
-			desk.append({"species": h.species, "tier": h.tier, "napping": h.critter.is_napping()})
+			desk.append({"species": h.species, "tier": h.tier, "napping": h.critter.is_napping(),
+				"version": h.critter.version, "variant": _variant_of(h)})   # as it is, for its pictures
 			species_out.append(h.species)
 	var boost: float = economy.rare_hour_boost
 	var how: String = {1.5: "half as likely again", 2.0: "twice as likely", 3.0: "three times as likely"}.get(boost, "%.1f times as likely" % boost)
@@ -2150,6 +2446,8 @@ func check_updates_now() -> void:
 func install_update() -> void:
 	# The update note or Settings: save, start the installer, and go. The
 	# installer brings the new version up when it is done.
+	if _studio_asks("update", install_update):
+		return
 	settings.save()
 	var err: String = updater.install(true)
 	if err == "":
@@ -2236,6 +2534,8 @@ func _on_setting(key: String) -> void:
 			native.float_on_top(_handles(_desktop_windows()))
 		if tray != null:
 			_update_tray()
+	if key == "world.screen":
+		_check_screen()
 	if under.call("world"):
 		_time_of_day()
 		economy.odds = settings.odds()
@@ -2271,10 +2571,12 @@ func _on_setting(key: String) -> void:
 	_update_tray()
 
 
-func _redraw_all() -> void:
+func _redraw_all(from := Rect2()) -> void:
 	# A new size: every critter is drawn again at the new size, where it
 	# stood, keeping its species, tier, look (version or colour), what it is
 	# wearing and how long it has left. The showpieces are drawn again too.
+	# `from`: the work area they stood on, when they are moving to another
+	# screen (_check_screen).
 	for h in hosts.duplicate():
 		if h.has_vsync:
 			vsync_taken = false   # the new windows take it on
@@ -2283,6 +2585,7 @@ func _redraw_all() -> void:
 		var feet: Vector2 = h.feet_on_screen()
 		if h.kind == "roam":
 			# Inside the work area, which may have changed (_check_screen).
+			feet = carried(feet, from, area)
 			feet = Vector2(clampf(feet.x, area.position.x, area.end.x), clampf(feet.y, minf(area.position.y + 260.0, area.end.y), area.end.y))
 		var variant := str(h.critter.get("variant")) if "variant" in h.critter else ""
 		var mode := "walk" if h.critter.mode == "walk" else "sit"
@@ -2409,9 +2712,42 @@ func diagnostics() -> String:
 ".join(out)
 
 
+func _boot_check() -> void:
+	# Called once _ready has ended. A fault in a player build ends the
+	# function it is in without a word and the app carries on: a fault in
+	# _ready left a running app with no tray icon, holding the "only copy"
+	# lock, so starting it again did nothing either, for ever. If _ready did
+	# not get as far as a working app, say so and end. Nothing is saved: what
+	# is in memory is half built.
+	if booted:
+		return
+	print("BOOT FAILED: start-up ended early; closing")
+	if not boot_fail:
+		OS.alert(BOOT_FAILED, "Critter Overlay")
+	if tray != null and is_instance_valid(tray) and tray.indicator != null:
+		tray.indicator.visible = false
+	if OS.get_name() == "Windows":
+		OS.kill(OS.get_process_id())   # as _quit: not the Intel GL teardown
+	get_tree().quit(1)
+
+
+func _crash_on_purpose() -> void:
+	# --crash-test: the app dies as it would from a fault in the engine or a
+	# driver, so the crash report can be tried.
+	print("CRASH TEST: crashing on purpose (%s)" % crash_test)
+	if crash_test == "stack":
+		_crash_on_purpose_deeper(0)
+	OS.crash("Crash test (--crash-test)")
+
+
+func _crash_on_purpose_deeper(n: int) -> int:
+	return _crash_on_purpose_deeper(n + 1) + 1
+
+
 func _notification(what: int) -> void:
-	# Windows asking the app to close (shutdown, taskkill without /f): save
-	# and go, as Quit does.
+	# The main window asked to close (an installer, or another program
+	# posting a close request): save and go, as Quit does. taskkill without
+	# /f does not get here: it reaches none of the app's windows.
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_quit(0)
 
@@ -2419,7 +2755,7 @@ func _notification(what: int) -> void:
 func close_requested_by_windows() -> void:
 	# A critter's or a prop's window was asked to close. No one can do that by
 	# hand (no frame, never focused), so it is Windows or another program
-	# (taskkill) asking the app to go: save and quit.
+	# asking the app to go: save and quit.
 	_quit(0)
 
 
@@ -2435,6 +2771,13 @@ func _quit(code: int) -> void:
 		settings.flush()
 	if presence != null and is_instance_valid(presence):
 		presence.stop()
+	if marked:
+		Report.unmark(Report.MARK)   # ended as it should: no crash report at the next start
+	if tray != null and is_instance_valid(tray) and tray.indicator != null:
+		# The tray icon goes now. Ended as below, the process never took it
+		# down: Windows kept a dead icon until the pointer passed over it,
+		# and after an update it sat beside the new copy's.
+		tray.indicator.visible = false
 	if OS.get_name() == "Windows":
 		OS.kill(OS.get_process_id())
 	get_tree().quit(code)

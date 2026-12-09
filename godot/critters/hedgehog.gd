@@ -22,6 +22,12 @@ const WEAR_NAP_DROP := Vector2(0, 26)          # the nap's face sits this much l
 const WEAR_SIDE_SCALE := 0.8
 const WEAR_CROWN := Vector2(150, 84)            # where hats sit on the sitting face
 const WEAR_NECK := Vector2(150, 194)
+# Where a hat goes on the walking and the napping face: the point its crown
+# sits at, its size beside sitting, its tip forward in degrees (two_head.gd
+# wear_hat). The nap's own eye, and its size beside the walking one.
+const WEAR_HAT := {"walk": [Vector2(97, 147), 0.5, -18.0], "loaf": [Vector2(101, 174), 0.5, -18.0]}
+const WEAR_NAP_EYE := Vector2(88, 206)
+const WEAR_NAP_EYE_SCALE := 0.78
 
 const PIVOTS := {
 	"body": BASE, "foot-l": BASE, "foot-r": BASE, "paw-l": BASE, "paw-r": BASE,
@@ -120,14 +126,12 @@ func _build_head_extras() -> void:
 
 func wear(items: Array, dyes: Dictionary = {}) -> void:
 	# Clothes are drawn for the sitting face. Walking, the face is in profile:
-	# hats and scarves move over to it, glasses come off.
+	# glasses, hoods and headphones show their side drawing, other hats move
+	# to the top of that head, scarves move over (critter.gd _place_wear_on()).
 	super(items, dyes)
 	if head_side == null:
 		return   # not built yet
-	var ids := worn.filter(func(id): return FileAccess.file_exists("res://art/wear/%s/%s.svg" % [id, species]))
-	for i in mini(ids.size(), _wear_nodes.size()):
-		_wear_nodes[i].set_meta("slot", Wear.slot(ids[i]))
-		_wear_nodes[i].set_meta("at", _wear_nodes[i].position)
+	_note_wear(dyes)
 	_on_pose(pose)   # the base shows every ear again; the walking pose has none
 
 
@@ -139,18 +143,13 @@ func _place_wear() -> void:
 		shift = WEAR_WALK_SHIFT
 	elif pose == "loaf":
 		shift = WEAR_WALK_SHIFT + WEAR_NAP_DROP
-	# The side-on head is smaller than the face-on one: clothes shrink a little
-	# about where they sit (the crown for hats, the chin for neckwear).
-	var k := 1.0 if pose == "sit" else WEAR_SIDE_SCALE
-	for n in _wear_nodes:
-		if not n.has_meta("at"):
-			continue
-		var anchor: Vector2 = WEAR_NECK if n.get_meta("slot") == "neck" else WEAR_CROWN
-		var tex := (anchor + Vector2(0, WEAR_HEADROOM)) * PART_SCALE   # the anchor, in the sprite
-		var at: Vector2 = n.get_meta("at")
-		n.scale = Vector2.ONE * k
-		n.position = at + tex * (1.0 - k) + shift * PART_SCALE
-		n.visible = not (pose != "sit" and n.get_meta("slot") == "face")
+	# The side-on head is smaller than the face-on one: neckwear shrinks a
+	# little about the chin.
+	var f := {"side_pivot": SIDE_PIVOT, "crown": WEAR_CROWN, "neck": WEAR_NECK, "hat": WEAR_HAT,
+		"shift": shift, "k": 1.0 if pose == "sit" else WEAR_SIDE_SCALE}
+	if pose == "loaf":
+		f.merge({"eye": PIVOTS["eye-side"], "nap_eye": WEAR_NAP_EYE, "nap_eye_k": WEAR_NAP_EYE_SCALE})
+	_place_wear_on("front" if pose == "sit" else ("side" if pose == "walk" else "nap"), f)
 
 
 func _on_pose(p: String) -> void:
