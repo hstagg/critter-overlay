@@ -89,6 +89,7 @@ const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Presence := preload("res://presence.gd")
+const Fullscreen := preload("res://fullscreen.gd")
 const Host := preload("res://host.gd")
 const WinPool := preload("res://win_pool.gd")
 const Region := preload("res://region.gd")
@@ -162,6 +163,9 @@ var next_group := 0.0
 var next_solo := 0.0
 var tidied := false           # everyone went home during a long break
 var busy_hidden := false      # hidden while a full-screen app has the screen
+var screen_busy := false      # a full-screen app has the screen (whatever the setting says)
+var screen_why := [false, false]   # Windows' answer and the game's own look, as last logged
+var fullscreen := Fullscreen.new()
 var busy_check := 0.0
 var settings: Node
 var settings_win: Window
@@ -1366,7 +1370,7 @@ func _grab() -> void:
 func _quiet() -> bool:
 	# No toasts while paused, or while a full-screen app, game or
 	# presentation has the screen.
-	return paused or (native != null and native.user_busy())
+	return paused or screen_busy
 
 
 static func _variant_of(h) -> String:
@@ -1898,8 +1902,19 @@ func _time_of_day() -> void:
 
 func _check_busy() -> void:
 	# Focus > Pause in full-screen apps: hide while a game, film or
-	# presentation has the screen.
-	var busy: bool = settings.value("focus.pause_fullscreen") and native != null and native.user_busy()
+	# presentation has the screen. Windows' own answer is for the main screen
+	# only, so the game also looks at the screen the critters live on
+	# (fullscreen.gd). The log says which of the two saw it.
+	var windows: bool = native != null and native.user_busy()
+	var own: bool = fullscreen.taken(native, Fullscreen.windows_rect(screen_rect))
+	if [windows, own] != screen_why:   # said whenever either answer changes
+		screen_why = [windows, own]
+		print("FULLSCREEN on (Windows: %s, own look: %s)" % screen_why if windows or own else "FULLSCREEN off")
+	if (windows or own) != screen_busy:
+		screen_busy = windows or own
+		if screen_busy and toasts != null:
+			toasts.clear()   # the notes already showing go too
+	var busy: bool = settings.value("focus.pause_fullscreen") and screen_busy
 	presence.hidden = busy   # time behind it does not count towards the tidy-up
 	if busy != busy_hidden:
 		busy_hidden = busy

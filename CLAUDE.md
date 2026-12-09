@@ -169,7 +169,7 @@ docs/                    Launch plan, soak report
 
 `.\run-tests.ps1` runs the headless tests (`godot/*_test.gd`) except `native_test.gd` (`-Native` adds it; it needs the DLL). The Tests workflow (`.github/workflows/tests.yml`) runs the same on every push to `main` and every PR into it. A new `*_test.gd` is picked up by both without any change.
 
-`tools\soak\vm\release_check.ps1` runs on the test VM against a built installer: the previous release with a player's data updates itself to it, it starts, refuses a second copy and opens Settings instead, quits and keeps its saves, the settings tour finds every window on the screen as drawn, critters and their notes arrive with no window showing blank, Settings comes back from the taskbar with no black box, and a fresh install starts. `release.ps1` runs it before anything is published. It covers items 1, 5 and 6 below.
+`tools\soak\vm\release_check.ps1` runs on the test VM against a built installer: the previous release with a player's data updates itself to it, it starts, refuses a second copy and opens Settings instead, quits and keeps its saves, the settings tour finds every window on the screen as drawn, critters and their notes arrive with no window showing blank, Settings comes back from the taskbar with no black box, a window that fills the screen (a film) hides the critters, and a fresh install starts. `release.ps1` runs it before anything is published. It covers items 1, 5 and 6 below.
 
 Heavy runs (soaks, stress) go on the test VM, not the developer's PC. Manual checklist for any non-trivial change:
 

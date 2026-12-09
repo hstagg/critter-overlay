@@ -50,6 +50,10 @@ func _init() -> void:
 
 	check(n.poll_hotkey() == 0, "no hotkey press reported without one")
 	check(typeof(n.user_busy()) == TYPE_BOOL, "user_busy answers")
+	var front: Dictionary = n.front_window()
+	check(front.is_empty() or (front.has("id") and front.has("own") and front.has("shell") and front.has("fills") and front.screen is Rect2i),
+		"front_window: empty, or the window in front with its screen")
+	check(not n.window_fills(0, Rect2i(0, 0, 1280, 720)), "window_fills: no such window fills no screen")
 	check(n.set_hotkey(1, 0x0001 | 0x0002, 0x87), "spawn shortcut (Ctrl+Alt+F24) sent to the input thread")
 	OS.delay_msec(200)
 	check(n.hotkey_state(1) == 1, "spawn shortcut registered (state %d)" % n.hotkey_state(1))

@@ -584,6 +584,65 @@ int CritterNative::window_paint(int64_t hwnd_value) const {
 	return -1;
 }
 
+#ifdef _WIN32
+namespace {
+
+// front_window, window_fills. As the taskbar judges a full-screen app: the
+// window shows, and its drawing area covers the whole screen. Its frame does
+// not count, so a maximised window (which has a title bar, or leaves the
+// taskbar its strip) is not one.
+bool fills(HWND hwnd, const RECT &screen) {
+	RECT client;
+	POINT corner = { 0, 0 };
+	if (!IsWindowVisible(hwnd) || IsIconic(hwnd) || !GetClientRect(hwnd, &client) || !ClientToScreen(hwnd, &corner)) {
+		return false;
+	}
+	return corner.x <= screen.left && corner.y <= screen.top &&
+			corner.x + client.right >= screen.right && corner.y + client.bottom >= screen.bottom;
+}
+
+} // namespace
+#endif
+
+Dictionary CritterNative::front_window() const {
+	Dictionary out;
+#ifdef _WIN32
+	HWND hwnd = GetForegroundWindow();
+	MONITORINFO mi = {};
+	mi.cbSize = sizeof(mi);
+	if (hwnd == nullptr || !GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mi)) {
+		return out;
+	}
+	DWORD pid = 0;
+	DWORD shell_pid = 0;
+	GetWindowThreadProcessId(hwnd, &pid);
+	HWND shell = GetShellWindow();
+	if (shell != nullptr) {
+		GetWindowThreadProcessId(shell, &shell_pid);
+	}
+	wchar_t cls[64] = L"";
+	GetClassNameW(hwnd, cls, 64);
+	const RECT &m = mi.rcMonitor;
+	out["id"] = (int64_t)(intptr_t)hwnd;
+	out["own"] = pid == GetCurrentProcessId();
+	// The desktop fills its screen too, and so does Alt+Tab for a moment.
+	out["shell"] = (shell_pid != 0 && pid == shell_pid) || wcscmp(cls, L"Progman") == 0 || wcscmp(cls, L"WorkerW") == 0;
+	out["screen"] = Rect2i(m.left, m.top, m.right - m.left, m.bottom - m.top);
+	out["fills"] = fills(hwnd, m);
+#endif
+	return out;
+}
+
+bool CritterNative::window_fills(int64_t hwnd_value, const Rect2i &screen) const {
+#ifdef _WIN32
+	HWND hwnd = (HWND)(intptr_t)hwnd_value;
+	RECT rect = { screen.position.x, screen.position.y, screen.position.x + screen.size.x, screen.position.y + screen.size.y };
+	return IsWindow(hwnd) && fills(hwnd, rect);
+#else
+	return false;
+#endif
+}
+
 void CritterNative::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("start", "hotkey_mods", "hotkey_vk"), &CritterNative::start);
 	ClassDB::bind_method(D_METHOD("stop"), &CritterNative::stop);
@@ -600,6 +659,8 @@ void CritterNative::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("startup_command"), &CritterNative::startup_command);
 	ClassDB::bind_method(D_METHOD("set_startup_command", "command"), &CritterNative::set_startup_command);
 	ClassDB::bind_method(D_METHOD("user_busy"), &CritterNative::user_busy);
+	ClassDB::bind_method(D_METHOD("front_window"), &CritterNative::front_window);
+	ClassDB::bind_method(D_METHOD("window_fills", "hwnd", "screen"), &CritterNative::window_fills);
 	ClassDB::bind_method(D_METHOD("pin_to_desktop", "hwnds"), &CritterNative::pin_to_desktop);
 	ClassDB::bind_method(D_METHOD("window_z", "hwnd"), &CritterNative::window_z);
 	ClassDB::bind_method(D_METHOD("float_on_top", "hwnds"), &CritterNative::float_on_top);
