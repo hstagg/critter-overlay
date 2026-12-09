@@ -82,7 +82,7 @@ func _miss(what: String) -> void:
 
 func _build_fox() -> void:
 	# A fox, side-on: orange body and head with cream and white markings,
-	# dark legs, two ears, a bushy tail with a white tip, a dark nose.
+	# dark legs, two ears, a bushy tail with a white tip.
 	await _browse_starters()
 	await _click(_tip("Start a blank critter: side-on"))
 	await _wait(0.35)
@@ -114,7 +114,7 @@ func _build_fox() -> void:
 	await _hint("rect")
 	await _shape({"x": 204, "y": 240, "w": 22, "h": 44})
 	await _swatch("#6B4A3A")
-	# Ears, a tail and a nose: the extra parts.
+	# Ears and a tail: the extra parts.
 	await _part("ear-l")
 	await _draw("tri", {"x": 74, "y": 102, "w": 36, "h": 50})
 	await _swatch("#F7A04A")
@@ -127,9 +127,6 @@ func _build_fox() -> void:
 	await _draw("ellipse", {"x": 268, "y": 134, "w": 40, "h": 36})
 	await _swatch("#FFFFFF")
 	await _marking()
-	await _part("nose")
-	await _draw("ellipse", {"x": 54, "y": 166, "w": 16, "h": 12})
-	await _swatch("#3B3437")
 	await _rest(0.5)
 	await _save("Maple")
 
@@ -247,7 +244,7 @@ func _marking() -> void:
 func _save(critter_name: String) -> void:
 	await _click(_find(func(c): return c is Button and c.text == "Save"))
 	await _frames(3)
-	var field := _find(func(c): return c is LineEdit)
+	var field := _find(func(c): return c is LineEdit, st.overlay)   # the dialog's, not the top bar's
 	if field != null:
 		await _click(field)
 		await _type(field, critter_name)
