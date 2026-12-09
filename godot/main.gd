@@ -1347,7 +1347,7 @@ func _film() -> void:
 	# Each critter also carries what it is doing, so the compose script can
 	# time effects and sounds to the moment a move or a pair begins.
 	var wins := []
-	if build_film != "" and studio_win != null:
+	if build_film != "" and studio_win != null and studio_win.visible:
 		wins.append([studio_win, {"ui": "studio"}])   # the critters are always on top of it
 	for p in props.values():
 		wins.append([p.win, {}])   # showpieces behind the critters
