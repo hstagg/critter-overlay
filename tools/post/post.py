@@ -463,6 +463,47 @@ def cancel(cfg, args):
     return 1 if out["status"] in ("refused", "failed") else 0
 
 
+# ---------------------------------------------------------------- edit
+
+def edit(cfg, args):
+    """Change a YouTube video's title or description, keeping the rest of its snippet."""
+    live = args.live and "youtube" in cfg.get("live", [])
+    out = {"platform": "youtube", "id": args.id}
+    try:
+        new = {}
+        if args.title is not None:
+            new["title"] = args.title
+        if args.description_file:
+            new["description"] = Path(args.description_file).read_text(encoding="utf-8").strip()
+        if not new:
+            raise ValueError("nothing to change: give --title or --description-file")
+        if len(new.get("title", "")) > 100:
+            raise ValueError("a YouTube title is at most 100 characters")
+        auth = {"Authorization": f"Bearer {fresh_token(cfg)}"}
+        url = "https://www.googleapis.com/youtube/v3/videos?part=snippet"
+        items = call("GET", url + "&id=" + urllib.parse.quote(args.id), headers=auth)[1].get("items", [])
+        if not items:
+            out.update(status="refused", error="not found")
+        else:
+            old = items[0]["snippet"]
+            # snippet is replaced whole, so send every field YouTube keeps
+            snippet = {k: old[k] for k in ("title", "description", "tags", "categoryId", "defaultLanguage")
+                       if k in old}
+            snippet.update(new)
+            out["changes"] = {k: {"from": old.get(k, ""), "to": v} for k, v in new.items() if old.get(k) != v}
+            if not out["changes"]:
+                out.update(status="unchanged")
+            elif live:
+                call("PUT", url, {"id": args.id, "snippet": snippet}, auth)
+                out.update(status="edited")
+            else:
+                out.update(status="dry_run")
+    except Exception as e:
+        out.update(status="failed", error=str(e)[:400])
+    print(json.dumps(out, ensure_ascii=False))
+    return 1 if out["status"] in ("refused", "failed") else 0
+
+
 # ---------------------------------------------------------------- comments and replies
 
 def replies_path(cfg):
@@ -691,6 +732,12 @@ def main(argv=None):
     cn.add_argument("platform", choices=PLATFORMS)
     cn.add_argument("id")
     cn.add_argument("--live", action="store_true", help="really cancel, if the platform is in the config's live list")
+    ed = sub.add_parser("edit", help="change a YouTube video's title or description")
+    ed.add_argument("platform", choices=["youtube"])
+    ed.add_argument("id")
+    ed.add_argument("--title")
+    ed.add_argument("--description-file", help="the new description, UTF-8")
+    ed.add_argument("--live", action="store_true", help="really change it, if youtube is in the config's live list")
     sub.add_parser("accounts", help="the accounts connected in Zernio")
     c = sub.add_parser("comments", help="other people's comments on our posts, as JSON lines")
     c.add_argument("--since", help="only comments from this time on (ISO 8601)")
@@ -714,7 +761,7 @@ def main(argv=None):
     else:
         sys.exit(f"no config at {cfg_path}; copy tools/post/config.example.json there")
     cfg["_dir"] = str(cfg_path.parent)
-    return {"ship": ship, "status": status, "accounts": accounts, "cancel": cancel, "comments": comments, "reply": reply,
+    return {"ship": ship, "status": status, "accounts": accounts, "cancel": cancel, "edit": edit, "comments": comments, "reply": reply,
             "auth": auth}[args.cmd](cfg, args)
 
 

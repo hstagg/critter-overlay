@@ -369,6 +369,45 @@ class CancelTest(Base):
         self.assertNotIn("publishAt", sent["status"])
 
 
+class EditTest(Base):
+    SNIPPET = {"title": "Old", "description": "old words", "tags": ["a"], "categoryId": "20",
+               "thumbnails": {}, "channelId": "c"}
+
+    def edit(self, http, *extra):
+        code, out = self.run_post("edit", "youtube", "v1", *extra, http=http)
+        return code, json.loads(out)
+
+    def http(self):
+        return FakeHTTP({("GET", "/videos"): {"items": [{"snippet": dict(self.SNIPPET)}]},
+                         ("PUT", "/videos"): {}})
+
+    def test_dry_run_changes_nothing(self):
+        self.config(live=[])
+        self.google_token()
+        http = self.http()
+        code, res = self.edit(http, "--title", "New", "--live")       # youtube not live
+        self.assertEqual((code, res["status"]), (0, "dry_run"))
+        self.assertEqual(res["changes"]["title"], {"from": "Old", "to": "New"})
+        self.assertFalse(http.find("PUT", "/videos"))
+
+    def test_live_edit_keeps_the_rest_of_the_snippet(self):
+        self.config(live=["youtube"])
+        self.google_token()
+        desc = self.dir / "d.txt"
+        desc.write_text("new words" + chr(10), encoding="utf-8")
+        http = self.http()
+        code, res = self.edit(http, "--description-file", str(desc), "--live")
+        self.assertEqual((code, res["status"]), (0, "edited"))
+        sent = http.find("PUT", "/videos")[0]["data"]["snippet"]
+        self.assertEqual(sent, {"title": "Old", "description": "new words", "tags": ["a"], "categoryId": "20"})
+
+    def test_nothing_to_change_fails(self):
+        self.config(live=["youtube"])
+        self.google_token()
+        code, res = self.edit(self.http(), "--live")
+        self.assertEqual((code, res["status"]), (1, "failed"))
+
+
 def thread(tid, who, when, replies=()):
     def c(cid, author, at):
         return {"id": cid, "snippet": {"authorChannelId": {"value": author}, "authorDisplayName": "@" + author,
