@@ -50,6 +50,12 @@ func _wear_head() -> Dictionary:
 	return kit.head
 
 
+func _wear_side_face() -> Dictionary:
+	# And its glasses, side-on, from its own side face. (With one face only,
+	# its clothes just ride the head: two_head.gd wear() notes nothing.)
+	return kit.get("side_face", {})
+
+
 func _load_textures() -> void:
 	var key := art_key()
 	if _textures.has(key):

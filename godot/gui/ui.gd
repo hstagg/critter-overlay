@@ -7,7 +7,12 @@ static func scale() -> float:
 	# The primary screen's display scale: Windows reports 96 dpi for 100%,
 	# 144 for 150%. Critters and windows are drawn this much larger, so a
 	# size setting looks the same on every screen.
-	return clampf(DisplayServer.screen_get_dpi(DisplayServer.get_primary_screen()) / 96.0, 1.0, 3.0)
+	return scale_of(DisplayServer.get_primary_screen())
+
+
+static func scale_of(screen: int) -> float:
+	# One screen's display scale (the critters' screen may not be the main one).
+	return clampf(DisplayServer.screen_get_dpi(screen) / 96.0, 1.0, 3.0)
 
 
 static func fit(base: Vector2, room := 0.95) -> float:
@@ -37,6 +42,79 @@ static func set_mode(win: Window, mode: Window.Mode) -> void:
 	win.mode = mode
 	if showing:
 		win.show()
+
+
+# What Windows paints a window with from the moment it appears, or grows,
+# until the game has drawn it: Godot hands Windows the red, green and blue of
+# the default clear colour (WM_ERASEBKGND in its display_server_windows.cpp).
+# On a see-through window that is added to whatever is behind, so the colour
+# at rest is black, which adds nothing (win_pool.gd has the measurements).
+# Opaque black, and never Color(0, 0, 0, 0): Godot 4.7 makes its paint brush
+# again only when the colour is not exactly that one, so a change to it
+# leaves the colour painted last (blank_frame_test.gd holds project.godot to
+# the same colour).
+const UNDRAWN := Color(0, 0, 0, 1)
+
+
+static func painted(fill: Color, change: Callable) -> void:
+	# Show, size or move an ordinary window (Settings, the Studio) while
+	# Windows paints it in `fill`, its own background. Painted black, the
+	# window, or the room it gains, is a black box until the game's next
+	# frame; in its own colour it is the window, a frame before what is on
+	# it (every opening, Maximise and way back in the settings tour on the
+	# test VM, 2026-12-07; the release check's tour row watches the screen).
+	# All that `change` does is over before this returns: no critter's
+	# window can come onto the screen in between and be painted this colour.
+	# So `change` must not wait (await), and these are not nested.
+	RenderingServer.set_default_clear_color(Color(fill, 1.0))
+	change.call()
+	RenderingServer.set_default_clear_color(UNDRAWN)
+
+
+static func keep_painted(win: Window, native: RefCounted, fill: Color) -> void:
+	# After every show of an ordinary window (Settings, the Studio), each of
+	# which makes a new Windows window: from then on Windows paints that
+	# window in `fill` whenever part of it comes onto the screen before the
+	# game has drawn it. painted() covers what the game does to the window
+	# itself. This covers what Windows does without the game: its taskbar
+	# button bringing it back, Win+D, a snap. Brought back that way it was a
+	# black box until the game's next frame (8 of 8 times with 30 critters
+	# out, the test VM, 2026-12-07; the release check's restore row). The
+	# native layer does it (paint_window in native/), for that one window, so
+	# the critters' windows keep black. Without the native layer, or with an
+	# older one, those moments stay black.
+	if native != null and native.has_method("paint_window"):
+		native.paint_window(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id()), Color(fill, 1.0))
+
+
+const MINIMISE := 0
+const MAXIMISE := 1
+const RESTORE := 2
+
+
+static func handle(win: Window) -> int:
+	return DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id())
+
+
+static func frame(win: Window, native: RefCounted) -> bool:
+	# After every show of an ordinary window (Settings, the Studio), each of
+	# which makes a new Windows window: the native layer gives it Windows'
+	# own frame with none of it drawn (frame_window in native/). Windows then
+	# treats it as any other window: dragged to the top of a screen it fills
+	# it, to a side it takes half, pulled down from there it goes back, and
+	# minimise, maximise and restore are animated. A borderless window, which
+	# is all Godot offers, gets none of that, and the game doing it by hand
+	# (hide, change, show: set_mode) looked it. The window says what it does
+	# with a new size itself. False without the native layer or with an older
+	# one: the window then works as it did.
+	return native != null and native.has_method("frame_window") and native.frame_window(handle(win))
+
+
+static func command(win: Window, native: RefCounted, what: int) -> bool:
+	# Minimise, maximise or restore a framed window as its title bar buttons
+	# would: Windows does it to the showing window, with its animation. (Not
+	# Window.mode, which may not be set on a showing window: set_mode.)
+	return native != null and native.has_method("window_command") and native.window_command(handle(win), what)
 
 
 static func box(bg: Color, radius: int, border := Color.TRANSPARENT, bw := 0, pad := 0, shadow := Color.TRANSPARENT) -> StyleBoxFlat:

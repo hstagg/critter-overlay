@@ -13,6 +13,8 @@ Events (the "on" field anywhere below):
   act_end:NAME                     ...and ends it (a hunt's pounce is 0.6 s before)
   arrive                           a critter appears
   t:SECONDS                        a fixed moment in the capture
+  mark:NAME                        a moment the game marked in the log (the
+                                   Studio build: open, saved, closed, done)
 Add "nth": 1 to use the second occurrence, and "offset": -0.3 to shift it.
 Pushes and sfx also take "at": OUTPUT_SECONDS in place of "on", for cuts
 that should work the same on any take.
@@ -30,6 +32,12 @@ The cut (JSON, every key optional):
                                     tight = crop height / screen height; push
                                     eases in at the event and back after hold
   "slowmo": [{"on": "pair_act", "before": 0.1, "dur": 1.2, "speed": 0.4}]
+  "fast": [{"on": "mark:open", "until": "mark:saved", "speed": 8, "ramp": 2.0}]
+                                    played faster from one event to another,
+                                    easing in and out over ramp capture seconds
+  "until": {"on": "mark:done", "after": 0}
+                                    in place of "length": the clip ends at this
+                                    event (plus after capture seconds)
   "fx": [{"on": "pair_act", "kind": "hearts"|"sparkles"|"stars"|"impact"|
           "flash"|"spotlight", "dur": 1.5, "who": "a"|"b"|"pair"}]
   "fx" also takes {"t": 0, "kind": "dark", "dur": 1.5}: the screen held near
@@ -40,7 +48,12 @@ The cut (JSON, every key optional):
   under TikTok's and Reels' caption and the right 180 px under their buttons.
   "titles": [{"t": 0.0, "dur": 2.5, "text": "...", "pos": "top"|"bottom"|"centre",
               "size": 84, "plate": false}]  (t in output seconds; plate puts the
-                                    text on a dark rounded plate, for busy screens)
+                                    text on a dark rounded plate, for busy screens;
+                                    "on" an event, with "delay", in place of t)
+  "cursor": {"scale": 1.6, "trail": true, "rings": true}
+                                    draws the pointer the capture logged (the
+                                    Studio build): a soft trail behind it when
+                                    sped up, a ring where it clicks
   "cards": [{"on": "...", "delay": 0.4, "dur": 3, "name": "Sea otter",
              "sub": "Rare  ·  1 in 25", "tier": "rare"}]
   "sfx": [{"on": "pair_act", "sound": "sparkle"|"pop"|"whoosh"|"boing"|
@@ -51,6 +64,10 @@ The cut (JSON, every key optional):
                                     output second (or give "start" in the track)
 Sound and music file names are looked up in --sounds DIR (licensed files stay
 out of this public repo). --music FILE --drop S overrides the cut's music.
+  "frame": [1920, 1080]              the output size (default 1080x1920, vertical);
+                                    a landscape frame crops the screen at its own
+                                    aspect; titles and cards then sit 150 px from
+                                    the top and 170 px from the bottom
   "backdrop": "studio" | "image.png"   studio is a soft brand-coloured set for
                                     close-ups; default is the mock work screen
   "desk": {"scene": "spreadsheet", "theme": "light", "wall": "bloom",
@@ -63,10 +80,13 @@ out of this public repo). --music FILE --drop S overrides the cut's music.
                                     the desktop on a monitor filmed by a phone
                                     (tools/desk/phone.py); the camera block is
                                     then ignored
+  "camera" mode "cursor" follows the logged pointer while the Studio is up,
+  then the critters as "pair" does; "lag" (0.08) is how fast it catches up.
   "camera" also takes "tight": "full" (the whole desktop across the frame,
   with "surround" [r, g, b] above and below, room for titles), "intro":
   {"tight": "full", "hold": 1.8} to open on the whole desktop and then ease
-  to "tight", and "ease" (0.12 default; lower is a slower push)
+  to "tight", and "ease" (0.12 default; lower is a slower push); "anchor": "bottom" keeps the
+  crop on the screen's bottom edge (the taskbar stays in a landscape frame)
   "voiceover": {"file": "vo.wav", "at": 0.2, "gain": 1.0, "duck": 0.3}
                                     narration from tools/film/vo.py, starting at
                                     output second at; the music drops to duck
@@ -118,6 +138,8 @@ def find_events(frames, fps_in):
     prev_act, prev_stage, seen = {}, {}, set()
     for i, fr in enumerate(frames):
         t = i / fps_in
+        if fr.get("mark"):
+            ev.append({"t": t, "kind": "mark", "name": fr["mark"], "pos": []})
         pos = {w["id"]: (w["x"] + _size(w) / 2, w["y"] + _size(w) / 2) for w in fr["wins"] if "id" in w}
         for w in fr["wins"]:
             if "id" not in w:
@@ -159,7 +181,7 @@ def pick(events, spec):
     on = spec["on"]
     if on.startswith("t:"):
         return {"t": float(on[2:]) + spec.get("offset", 0.0), "kind": "t", "pos": [], "name": ""}
-    if on.startswith("act:") or on.startswith("act_end:"):
+    if on.startswith("act:") or on.startswith("act_end:") or on.startswith("mark:"):
         kind, name = on.split(":", 1)
         hits = [e for e in events if e["kind"] == kind and (name == "*" or e["name"] == name)]
     else:
@@ -174,25 +196,33 @@ def pick(events, spec):
 
 # --- Time ----------------------------------------------------------------------
 
-def time_map(t0, length, fps_out, slowmo, events):
-    """Capture time for each output frame, slowing down inside slowmo windows."""
+def time_map(t0, length, fps_out, slowmo, events, fast=(), end=None):
+    """Capture time for each output frame, slower inside slowmo windows and
+    faster inside fast ones. With end (a capture second) the clip runs until
+    it, else for length output seconds."""
     wins = []
     for s in slowmo:
         e = pick(events, s)
         if e:
             a = e["t"] - s.get("before", 0.1)
-            wins.append((a, a + s.get("dur", 1.0), s.get("speed", 0.5)))
+            # ease into and out of the slow part over 0.15 s so it reads as a ramp
+            wins.append((a - 0.15, a + s.get("dur", 1.0) + 0.15, s.get("speed", 0.5), 0.15))
+    for f in fast:
+        e = pick(events, f)
+        e2 = pick(events, {"on": f["until"], "offset": f.get("until_offset", 0.0)}) if f.get("until") else None
+        if e:
+            wins.append((e["t"], e2["t"] if e2 else math.inf, f.get("speed", 6.0), f.get("ramp", 1.5)))
 
     def speed(t):
-        for a, b, sp in wins:
-            # ease into and out of the slow part over 0.15 s so it reads as a ramp
-            if a - 0.15 <= t <= b + 0.15:
-                k = min(1.0, (t - (a - 0.15)) / 0.15, ((b + 0.15) - t) / 0.15)
+        for a, b, sp, ramp in wins:
+            if a <= t <= b:
+                k = min(1.0, (t - a) / ramp, (b - t) / ramp)
                 return 1.0 + (sp - 1.0) * max(0.0, k)
         return 1.0
 
     out, t = [], t0
-    for _ in range(int(length * fps_out)):
+    n = math.inf if end is not None else int(length * fps_out)
+    while len(out) < n and (end is None or t <= end):
         out.append(t)
         t += speed(t) / fps_out
     return out
@@ -261,6 +291,40 @@ def studio_backdrop(sw, sh, rng):
     ImageDraw.Draw(floor).ellipse([-sw * 0.2, sh * 0.78, sw * 1.2, sh * 1.5], fill=(196, 176, 228, 120))
     img.alpha_composite(floor.filter(ImageFilter.GaussianBlur(40)))
     return img.convert("RGB")
+
+
+def draw_cursor(shot, frames, fi, prev_fi, cfg, im, small, presses, t_out, origin, ss, crop):
+    """The logged pointer onto the screen shot: rings where it pressed, a soft
+    trail of where it was since the last output frame (sped-up footage), and
+    the arrow, a little smaller while the button is down."""
+    sx, sy = origin
+    x0, y0 = crop
+    at = lambda c: ((c[0] - sx) * ss - x0, (c[1] - sy) * ss - y0)  # noqa: E731
+    over = Image.new("RGBA", shot.size)
+    d = ImageDraw.Draw(over)
+    if cfg.get("rings", True):
+        for t0, px, py in presses:
+            k = (t_out - t0) / 0.38
+            if 0 <= k <= 1:
+                x, y = at((px, py))
+                r = (10 + 26 * (1 - (1 - k) ** 3)) * ss
+                d.ellipse([x - r, y - r, x + r, y + r], outline=(255, 255, 255, int(220 * (1 - k))), width=max(2, int(3 * ss)))
+    f0 = int(fi)
+    if cfg.get("trail", True) and fi - prev_fi > 2:
+        steps = 5
+        for j in range(steps, 0, -1):
+            g = int(f0 - (fi - prev_fi) * j / (steps + 1))
+            c = frames[max(0, min(g, len(frames) - 1))].get("cursor")
+            if c:
+                x, y = at(c)
+                ghost = im.copy()
+                ghost.putalpha(ghost.getchannel("A").point(lambda v, a=0.32 * (1 - j / (steps + 1)): int(v * a)))
+                over.paste(ghost, (int(x), int(y)), ghost)
+    c = frames[min(f0, len(frames) - 1)]["cursor"]
+    x, y = at(c)
+    arrow = small if c[2] else im
+    over.paste(arrow, (int(x), int(y)), arrow)
+    shot.paste(over, (0, 0), over)
 
 
 def ease_out_back(x):
@@ -611,6 +675,8 @@ def main():
         k, v = kv.split("=", 1)
         text = text.replace("{" + k + "}", v)
     cut = json.loads(text)
+    global W, H
+    W, H = cut.get("frame", [W, H])
     rng = random.Random(cut.get("seed", 7))
     if a.music:
         cut["music"] = dict(cut.get("music", {}), file=a.music)
@@ -670,7 +736,12 @@ def main():
         if e:
             start = max(0.0, e["t"] - cut["from"].get("lead", 1.0))
     length = cut.get("length", min(12.0, len(frames) / fps_in - start))
-    src = time_map(start, length, fps, cut.get("slowmo", []), events)
+    end = None
+    if cut.get("until"):
+        e = pick(events, cut["until"])
+        end = (e["t"] if e else len(frames) / fps_in) + cut["until"].get("after", 0.0)
+        end = min(end, (len(frames) - 1) / fps_in)
+    src = time_map(start, length, fps, cut.get("slowmo", []), events, cut.get("fast", []), end)
     src = [min(s, (len(frames) - 1) / fps_in) for s in src]
     out_at = lambda t_src: to_out(src, t_src) / fps  # noqa: E731
 
@@ -700,7 +771,7 @@ def main():
     surround = np.array(cut.get("surround", [14, 12, 20]), dtype=np.float32)
 
     cam_cfg = cut.get("camera", {})
-    full_t = sw * 16 / 9 / sh                     # tight at which the whole width fits
+    full_t = sw * H / W / sh                     # tight at which the whole width fits
     tval = lambda v: full_t if v == "full" else float(v)  # noqa: E731
     base_tight = tval(cam_cfg.get("tight", 0.55))
     intro = cam_cfg.get("intro")
@@ -745,9 +816,16 @@ def main():
         if e:
             t0 = (out_at(e["t"]) if e["t"] is not None else c.get("t", 0)) + c.get("delay", 0.0)
             cards.append((t0, c.get("dur", 3.0), card_img(c["name"], c.get("sub", ""), c.get("tier", "common"))))
-    titles = [(ti.get("t", 0), ti.get("dur", 2.5), ti.get("pos", "top"),
-               plate(text_img(ti["text"], ti.get("size", 84))) if ti.get("plate") else text_img(ti["text"], ti.get("size", 84)))
-              for ti in cut.get("titles", [])]
+    titles = []
+    for ti in cut.get("titles", []):
+        t0 = ti.get("t", 0)
+        if "on" in ti:
+            e = pick(events, ti)
+            if not e:
+                continue
+            t0 = out_at(e["t"]) + ti.get("delay", 0.0)
+        im = text_img(ti["text"], ti.get("size", 84))
+        titles.append((t0, ti.get("dur", 2.5), ti.get("pos", "top"), plate(im) if ti.get("plate") else im))
     for o in cut.get("overlays", []):
         im = Image.open(o["image"]).convert("RGBA")
         if "w" in o:
@@ -766,12 +844,25 @@ def main():
     elif spl:
         card = spl.get("card", {})
         split_top = story_card(W, split_h, card.get("title", ""), card.get("tag", "story time"), rng)
-    cap_y = (capcfg or {}).get("y", split_h if spl else 1250)
+    cap_y = (capcfg or {}).get("y", split_h if spl else round(H * 0.65))
     cap_cache = {}
 
     yy, xx = np.mgrid[0:H, 0:W]
     vign = 1 - 0.32 * np.clip(((xx - W / 2) ** 2 / (W * 0.62) ** 2 + (yy - H / 2) ** 2 / (H * 0.6) ** 2) - 0.35, 0, 1)
     vign = vign[..., None].astype(np.float32)
+
+    cur_cfg = cut.get("cursor")
+    if cur_cfg:
+        from desk import cursor_sprite
+        cur_im = cursor_sprite(ss * cur_cfg.get("scale", 1.0))
+        cur_small = cur_im.resize((max(1, int(cur_im.width * 0.86)), max(1, int(cur_im.height * 0.86))), Image.LANCZOS)
+        # Presses, in output seconds, for the rings.
+        presses, was = [], False
+        for i, fr in enumerate(frames):
+            c = fr.get("cursor")
+            if c and c[2] and not was:
+                presses.append((out_at(i / fps_in), c[0], c[1]))
+            was = bool(c and c[2])
 
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
@@ -802,21 +893,26 @@ def main():
                 main._last_tgt = tgt[-1]
                 cam = None
         subj, fit = None, 0.0
-        if mode == "pair" and fr.get("pairs"):
-            ids = [fr["pairs"][0]["a"], fr["pairs"][0]["b"]]
-            pts = [centres[k] for k in ids if k in centres]
-            subj = tuple(np.mean(pts, axis=0)) if pts else None
-        if mode in ("pair", "all") and centres:
-            pts = [centres[k] for k in ids if k in centres] if subj else list(centres.values())
-            xs = [p[0] for p in pts]
-            # never crop a critter: the frame is at least as wide as the group
-            fit = (max(xs) - min(xs) + wsz * 0.9) * 16 / 9 / sh
-        if subj is None and centres:
-            pts = list(centres.values())
-            if mode == "follow" and cam is not None:
-                subj = min(pts, key=lambda p: (p[0] - cam[0]) ** 2 + (p[1] - cam[1]) ** 2)
-            else:
-                subj = tuple(np.mean(pts, axis=0))
+        cur = fr.get("cursor") if mode == "cursor" else None
+        if cur and any(w.get("ui") == "studio" for w in fr["wins"]):
+            subj = (cur[0] - sx, cur[1] - sy)       # the Studio is up: watch the pointer
+        else:
+            cmode = "pair" if mode == "cursor" else mode
+            if cmode == "pair" and fr.get("pairs"):
+                ids = [fr["pairs"][0]["a"], fr["pairs"][0]["b"]]
+                pts = [centres[k] for k in ids if k in centres]
+                subj = tuple(np.mean(pts, axis=0)) if pts else None
+            if cmode in ("pair", "all") and centres:
+                pts = [centres[k] for k in ids if k in centres] if subj else list(centres.values())
+                xs = [p[0] for p in pts]
+                # never crop a critter: the frame is at least as wide as the group
+                fit = (max(xs) - min(xs) + wsz * 0.9) * H / W / sh
+            if subj is None and centres:
+                pts = list(centres.values())
+                if cmode == "follow" and cam is not None:
+                    subj = min(pts, key=lambda p: (p[0] - cam[0]) ** 2 + (p[1] - cam[1]) ** 2)
+                else:
+                    subj = tuple(np.mean(pts, axis=0))
         subj = subj or (sw / 2, sh / 2)
         want_t = base_tight
         if intro and t_out < intro.get("hold", 1.5):
@@ -824,14 +920,15 @@ def main():
         for t0, hold, tt in pushes:
             if t0 <= t_out <= t0 + hold:
                 want_t = tt
-        cam = subj if cam is None else (cam[0] + (subj[0] - cam[0]) * 0.08, cam[1] + (subj[1] - cam[1]) * 0.08)
+        lag = cam_cfg.get("lag", 0.08)
+        cam = subj if cam is None else (cam[0] + (subj[0] - cam[0]) * lag, cam[1] + (subj[1] - cam[1]) * lag)
         want_t = min(full_t, max(want_t, fit))
         tight += (want_t - tight) * ease
         ch = sh * tight
-        cw = ch * 9 / 16
+        cw = ch * W / H
         # wider or taller than the screen: centre it, with surround around it
         left = (sw - cw) / 2 if cw >= sw else min(max(cam[0] - cw / 2, 0), sw - cw)
-        top = (sh - ch) / 2 if ch >= sh else min(max(cam[1] - ch * 0.6, 0), sh - ch)
+        top = (sh - ch) / 2 if ch >= sh else sh - ch if cam_cfg.get("anchor") == "bottom" else min(max(cam[1] - ch * 0.6, 0), sh - ch)
 
         # composite only the screen inside the crop, at ss, from the nearest capture frame
         L, T, CW, CH = (0, 0, SW, SH) if phone else (left * ss, top * ss, cw * ss, ch * ss)
@@ -848,6 +945,9 @@ def main():
         shot = Image.fromarray(np.clip(buf, 0, 255).astype(np.uint8))
         if desk:
             desk.layers_above(shot, t_out, (x0, y0))
+        if cur_cfg and fr.get("cursor"):
+            draw_cursor(shot, frames, fi, src[i - 1] * fps_in if i else fi, cur_cfg, cur_im, cur_small,
+                        presses, t_out, (sx, sy), ss, (x0, y0))
         if phone:
             z = phone_zoom(t_out)
             frame = phone.frame(shot, t_out, z, focus=(cam[0] / sw, cam[1] / sh))
@@ -910,7 +1010,8 @@ def main():
             t_im = im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), Image.LANCZOS)
             if k_out < 1:
                 t_im.putalpha(t_im.getchannel("A").point(lambda v: int(v * k_out)))
-            y = (pos if isinstance(pos, int) else {"top": 260, "bottom": H - 560, "centre": H // 2, "card": H - 600}[pos]) - t_im.height // 2
+            y = (pos if isinstance(pos, int) else ({"top": 260, "bottom": H - 560, "centre": H // 2, "card": H - 600} if H > W else
+                  {"top": 150, "bottom": H - 170, "centre": H // 2, "card": H - 200})[pos]) - t_im.height // 2
             frame.alpha_composite(t_im, ((W - t_im.width) // 2, max(0, y)))
         for ci, (c0, c1, ws) in enumerate(chunks):
             if not (c0 <= t_out < c1):

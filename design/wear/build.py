@@ -3,7 +3,10 @@ head, written to godot/art/wear/<item>/<species>.svg.
 
 Every file is drawn in the species' own 300 x 280 part frame (the same
 coordinates as its head.svg), so the rig hangs it on the head pivot and it
-rides every pose. Run: python design/wear/build.py
+rides every pose. The critters that sit facing you and walk side-on also get
+<item>/<species>_side.svg for the items that need a drawing of their own on
+the walking face (items_side.py), in its head-side.svg frame.
+Run: python design/wear/build.py
 """
 import math
 import pathlib
@@ -16,6 +19,7 @@ import items_medium  # noqa: E402
 import items_large  # noqa: E402
 import items_perk  # noqa: E402
 import items_pack  # noqa: E402
+import items_side  # noqa: E402
 
 OUT = pathlib.Path(__file__).resolve().parents[2] / "godot" / "art" / "wear"
 # Head metrics in SVG units (from each species' head.svg, eyes.svg, ears).
@@ -42,6 +46,44 @@ SPECIES = {
     "golden_kitten": dict(cx=150, cy=122, rx=92, ry=74, eye_y=124, eye_dx=38, eye_r=18, chin=196,
                           gap=(122, 178), side=1.0),
 }
+
+# The walking face of the species that sit facing you and walk side-on, in
+# each one's head-side.svg frame (from its head-side.svg and eye-side.svg):
+# the eye that shows, the other eye of a three-quarter face ("far"), and
+# where the arm of a pair of glasses ends by the ear; and, for a profile, the
+# head itself (items_side.py says what the hoods and headphones read). For the
+# sheet (side_sheet.py), where the face is while napping: the same face lower
+# ("nap_drop"), or the nap body's own smaller eye ("nap_eye", "nap_scale").
+SIDE = {
+    "hedgehog": dict(eye_x=88, eye_y=180, eye_rx=10, eye_ry=12.5, arm=(121, 170),
+                     nap_eye=(88, 206), nap_scale=0.78,
+                     k=0.5, head=(94, 186, 40, 44), face=(72, 190, 34, 32), cup=(106, 158, 0.8), band=(95, 147)),
+    "turtle": dict(eye_x=49.4, eye_y=179.8, eye_rx=10.4, eye_ry=13, arm=(98, 172),
+                   nap_drop=(0, 26),
+                   k=0.95, head=(80, 178, 50, 54), face=(44, 186, 34, 40), cup=(100, 180, 0.95), band=(80, 126)),
+    "squirrel": dict(eye_x=65.8, eye_y=161.8, eye_rx=12.2, eye_ry=14, arm=(112, 150),
+                     nap_eye=(76, 238), nap_scale=0.75,
+                     k=0.75, head=(78, 168, 51, 51), face=(44, 176, 36, 38), cup=(104, 152, 0.75), band=(84, 118)),
+    "otter": dict(eye_x=112.5, eye_y=176.3, eye_rx=10.5, eye_ry=12, far=(72.5, 177.2, 9.1, 11.4),
+                  arm=(148, 166), nap_drop=(0, 10)),
+    "unicorn": dict(eye_x=86, eye_y=151.1, eye_rx=11, eye_ry=11.9, arm=(126, 142),
+                    nap_drop=(0, 18),
+                    k=0.85, head=(104, 142, 52, 46), face=(66, 158, 34, 34), cup=(124, 146, 0.85), band=(102, 100)),
+}
+
+# Where a hat goes on each side face, walking and napping: the point its
+# crown sits at (the pose's own frame), how big it is beside its sitting size,
+# and how far it tips forward (degrees). The rigs hold these numbers
+# (godot/critters/<species>.gd wear_hat); this copy is for the sheets.
+SIDE_HATS = {
+    "hedgehog": dict(walk=(97, 147, 0.5, -18), nap=(101, 174, 0.5, -18)),
+    "turtle": dict(walk=(78, 125, 0.95, 0), nap=(78, 151, 0.95, 0)),
+    "squirrel": dict(walk=(82, 118, 0.75, 0), nap=(98, 214, 0.58, 0)),
+    "otter": dict(walk=(110, 133, 1.0, 0), nap=(110, 141, 1.0, 0)),
+    "unicorn": dict(walk=(106, 100, 0.85, 0), nap=(106, 118, 0.85, 0)),
+}
+# Hats with a front, turned to face the way the critter does (godot/wear.gd FACING).
+FACING = ("baseball_cap", "visor")
 
 
 # --- Items -----------------------------------------------------------------------
@@ -464,6 +506,15 @@ def main():
         for sp, m in SPECIES.items():
             if only is None or sp == only:
                 (d / f"{sp}.svg").write_text(draw(m), encoding="utf-8")
+    # The side faces' own drawings (items_side.py): <item>/<species>_side.svg,
+    # which the rigs show while that face is the one showing.
+    sides = 0
+    for item, draw in items_side.ITEMS.items():
+        for sp, s in SIDE.items():
+            text = draw(s)
+            if text is not None:
+                (OUT / item / f"{sp}_side.svg").write_text(text, encoding="utf-8")
+                sides += 1
     # The catalogue the game reads (wear.gd): id -> [name, slot, tier, (species)].
     import json
     cat = {k: list(v[1:]) for k, v in ITEMS.items()}
@@ -485,7 +536,7 @@ def main():
     (OUT / "dyes.json").write_text(json.dumps(mains, indent=1), encoding="utf-8")
     (OUT / "catalogue.json").write_text(json.dumps(cat, indent=1), encoding="utf-8")
     (OUT / "hides.json").write_text(json.dumps(items_large.HIDES, indent=1), encoding="utf-8")
-    print(f"{len(ITEMS)} items x {len(SPECIES)} species -> {OUT}")
+    print(f"{len(ITEMS)} items x {len(SPECIES)} species, {sides} side drawings -> {OUT}")
 
 
 if __name__ == "__main__":

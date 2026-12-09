@@ -12,6 +12,8 @@ from common import LINE, W, svg, top, star
 def _hood(m, colour, inner="#FFFFFF", pad=16):
     """A hood round the head with a face opening; returns (svg body, top y)."""
     cx, cy, rx, ry = m["cx"], m["cy"], m["rx"] + pad, m["ry"] + pad
+    if "face" in m:
+        return _hood_open(cx, cy, rx, ry, m["face"], colour, inner), cy - ry
     fx, fy, frx, fry = cx, cy + 12, m["rx"] * 0.8, m["ry"] * 0.74
     d = (f"M{cx - rx:.1f} {cy:.1f} A {rx:.1f} {ry:.1f} 0 1 1 {cx + rx:.1f} {cy:.1f} A {rx:.1f} {ry:.1f} 0 1 1 {cx - rx:.1f} {cy:.1f} Z "
          f"M{fx - frx:.1f} {fy:.1f} A {frx:.1f} {fry:.1f} 0 1 0 {fx + frx:.1f} {fy:.1f} A {frx:.1f} {fry:.1f} 0 1 0 {fx - frx:.1f} {fy:.1f} Z")
@@ -20,13 +22,54 @@ def _hood(m, colour, inner="#FFFFFF", pad=16):
     return body, cy - ry
 
 
+def _hood_open(cx, cy, rx, ry, face, colour, inner):
+    """The hood on a side head (items_side.py; never a sitting one, so
+    godot/wear_draw.gd has no copy): the face opening breaks out of the front
+    of it, and the muzzle pokes through. Its outline is the hood's ellipse
+    as far as the opening, then the opening's edge back round."""
+    fx, fy, frx, fry = face
+    step = math.pi / 60
+
+    def arc(point, keep):
+        # The stretch of an ellipse where keep(point) holds, its ends on the crossings.
+        def cross(a, b):
+            ka = keep(point(a))
+            for _ in range(40):
+                mid = (a + b) / 2
+                if keep(point(mid)) == ka:
+                    a = mid
+                else:
+                    b = mid
+            return (a + b) / 2
+        t = 0.0
+        while keep(point(t)):       # out of the stretch,
+            t += step
+        while not keep(point(t)):   # then on to its start
+            t += step
+        pts = [point(cross(t - step, t))]
+        while keep(point(t)):
+            pts.append(point(t))
+            t += step
+        return pts + [point(cross(t - step, t))]
+
+    hood = arc(lambda t: (cx + rx * math.cos(t), cy + ry * math.sin(t)),
+               lambda p: ((p[0] - fx) / frx) ** 2 + ((p[1] - fy) / fry) ** 2 >= 1)
+    edge = arc(lambda t: (fx + frx * math.cos(t), fy + fry * math.sin(t)),
+               lambda p: ((p[0] - cx) / rx) ** 2 + ((p[1] - cy) / ry) ** 2 < 1)
+    if math.dist(edge[0], hood[-1]) > math.dist(edge[-1], hood[-1]):
+        edge.reverse()
+    line = lambda pts: " L ".join(f"{x:.1f} {y:.1f}" for x, y in pts)   # noqa: E731
+    return (f'<path d="M{line(hood + edge[1:-1])} Z" fill="{colour}" stroke="{LINE}" stroke-width="{W}" stroke-linejoin="round"/>'
+            f'<path d="M{line(edge)}" fill="none" stroke="{inner}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>')
+
+
 def frog_hood(m):
     body, ty = _hood(m, "#7FCF86", "#B9E9BE")
     cx = m["cx"]
     eyes = "".join(f'<circle cx="{cx + s * m["rx"] * 0.42:.1f}" cy="{ty + 8:.1f}" r="20" fill="#7FCF86" stroke="{LINE}" stroke-width="{W}"/>'
                    f'<circle cx="{cx + s * m["rx"] * 0.42:.1f}" cy="{ty + 6:.1f}" r="11" fill="#FFFFFF" stroke="{LINE}" stroke-width="3"/>'
                    f'<circle cx="{cx + s * m["rx"] * 0.42 + 2:.1f}" cy="{ty + 7:.1f}" r="5.5" fill="#2B2330"/>' for s in (-1, 1))
-    cheeks = "".join(f'<ellipse cx="{cx + s * (m["rx"] + 4):.1f}" cy="{m["cy"] + 30:.1f}" rx="9" ry="6" fill="#F59C9C" opacity="0.6"/>' for s in (-1, 1))
+    cheeks = "".join(f'<ellipse cx="{cx + s * (m["rx"] + 4):.1f}" cy="{m["cy"] + 30:.1f}" rx="9" ry="6" fill="#F59C9C" opacity="0.6"/>' for s in ((1,) if "face" in m else (-1, 1)))
     return svg(body + eyes + cheeks)
 
 
@@ -38,7 +81,7 @@ def dino_hood(m):
         x = cx + f * (m["rx"] + 16)
         y = top({**m, "rx": m["rx"] + 16, "ry": m["ry"] + 16}, x) + 2
         spikes += f'<path d="M{x - 13:.1f} {y + 6:.1f} L {x:.1f} {y - 22:.1f} L {x + 13:.1f} {y + 6:.1f} Z" fill="#F59A4A" stroke="{LINE}" stroke-width="{W}" stroke-linejoin="round"/>'
-    spots = "".join(f'<circle cx="{cx + dx:.1f}" cy="{m["cy"] + dy:.1f}" r="{r}" fill="#5FA8CF"/>' for dx, dy, r in ((-m["rx"] - 2, -10, 6), (m["rx"] + 4, 0, 5), (-m["rx"] * 0.6, -m["ry"] - 4, 5)))
+    spots = "".join(f'<circle cx="{cx + dx:.1f}" cy="{m["cy"] + dy:.1f}" r="{r}" fill="#5FA8CF"/>' for dx, dy, r in ((-m["rx"] - 2, -10, 6), (m["rx"] + 4, 0, 5), (-m["rx"] * 0.6, -m["ry"] - 4, 5))[1 if "face" in m else 0:])
     return svg(spikes + body + spots)
 
 

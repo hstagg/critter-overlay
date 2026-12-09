@@ -63,6 +63,16 @@ func _initialize() -> void:
 	check(toasts.toasts.is_empty(), "but only for %d seconds: then its time runs and it goes" % int(Toasts.HOLD))
 	check(Toasts.HOLD >= 10.0 and Toasts.HOLD <= 60.0, "long enough to read one, short enough not to hold the frame rate up")
 
+	# A full-screen app takes the screen: every note goes at once.
+	toasts.show_note(null, "Gift", "A gift", "Five berries.")
+	toasts.show_rare_hour("9:00 pm", 2.0)
+	var closed := [0]
+	toasts.show_update("Update", "A new version", "Click to install.", func(): pass, func(): closed[0] += 1)
+	check(toasts.toasts.size() == 3, "three notes show")
+	toasts.clear()
+	check(toasts.toasts.is_empty(), "clear() takes every note away")
+	check(closed[0] == 0, "and an update note is not counted as closed by the player")
+
 	toasts.free()
 	print("TOAST TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(1 if fails else 0)

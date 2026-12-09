@@ -68,6 +68,10 @@ Two rules from that fault:
 - **Never change a window that is showing.** Setting `mode` (minimise, maximise, restore) or `always_on_top` on a showing window leaves a dead grey box that takes no clicks. Hide it, change it, show it again: `UI.set_mode` in `godot/gui/ui.gd` does it for modes, and `window_mode_test.gd` fails on any other mode change.
 - **A picture of a window is not the screen.** A saved viewport image shows what the app drew, not what Windows shows. The settings tour (`--settings-tour`) compares each window with the screen itself; a new window or a new way of showing one gets the same check there.
 
+And one from the pale boxes that flashed where each critter and note arrived (every release up to 3.3.3):
+
+- **The clear colour is black at rest.** Windows paints a window that comes onto the screen, or grows, with the game's default clear colour until the game's next frame. A see-through window shows that as a pale box over whatever is behind it, and only black is invisible there: `project.godot` sets it, `UI.UNDRAWN` is the same colour while the game runs, and `blank_frame_test.gd` and the release check's `arrive` row hold it there. An ordinary window (Settings, the Studio) would be a black box for that frame, so it is shown, sized and maximised through `UI.painted`, which paints it in its own background and puts black back before anything else can happen (`first_frame_test.gd`; the release check's `tour` row watches the screen for a black box). When Windows itself brings one back (its taskbar button), the game is not there to do that, so after every show the native layer is given the window's colour to paint it with (`UI.keep_painted`, `paint_window` in `native/`; the release check's `restore` row). Never `Color(0, 0, 0, 0)`: Godot 4.7 ignores a change to exactly that colour. `win_pool.gd` has the measurements.
+
 Player builds are release builds: the tests and a run from source use Godot's debug build, which is not what ships. A change to start-up, quitting, updating or the windows is proven on the built installer (`tools\soak\vm\release_check.ps1`), not from source.
 
 ### Design skill: web pages and app UI design sessions
@@ -165,7 +169,7 @@ docs/                    Launch plan, soak report
 
 `.\run-tests.ps1` runs the headless tests (`godot/*_test.gd`) except `native_test.gd` (`-Native` adds it; it needs the DLL). The Tests workflow (`.github/workflows/tests.yml`) runs the same on every push to `main` and every PR into it. A new `*_test.gd` is picked up by both without any change.
 
-`tools\soak\vm\release_check.ps1` runs on the test VM against a built installer: the previous release with a player's data updates itself to it, it starts, refuses a second copy and opens Settings instead, quits and keeps its saves, the settings tour finds every window on the screen as drawn, and a fresh install starts. `release.ps1` runs it before anything is published. It covers items 1, 5 and 6 below.
+`tools\soak\vm\release_check.ps1` runs on the test VM against a built installer: the previous release with a player's data updates itself to it, it starts, refuses a second copy and opens Settings instead, quits and keeps its saves, the settings tour finds every window on the screen as drawn, critters and their notes arrive with no window showing blank, Settings comes back from the taskbar with no black box, a window that fills the screen (a film) hides the critters, and a fresh install starts. `release.ps1` runs it before anything is published. It covers items 1, 5 and 6 below.
 
 Heavy runs (soaks, stress) go on the test VM, not the developer's PC. Manual checklist for any non-trivial change:
 

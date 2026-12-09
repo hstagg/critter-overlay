@@ -60,6 +60,7 @@ func _define() -> void:
 	wear_neck = Vector2(162, 232)
 	wear_walk_shift = Vector2(-42, 10)
 	wear_nap_shift = Vector2(-42, 36)
+	wear_hat = {"walk": [Vector2(78, 125), 0.95, 0.0], "loaf": [Vector2(78, 151), 0.95, 0.0]}
 
 
 func _act_pose(b: String) -> String:

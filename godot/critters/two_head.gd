@@ -9,9 +9,10 @@ extends "res://critters/critter.gd"
 ## Parts it adds when the species has them:
 ##   head-side, eye-side, eye-side-closed   the walking face, about side_pivot
 ##   loaf-eyes, loaf-eyes-closed            eyes for a nap body drawn without them
-## Clothes are drawn for the sitting face; walking and napping they move to
-## the other face (wear_walk_shift, wear_nap_shift) and shrink a little,
-## and glasses come off.
+## Clothes are drawn for the sitting face. Walking and napping, glasses,
+## hoods and headphones show their drawing for the side face, other hats move
+## to where hats sit on it (wear_hat), and neckwear moves by wear_walk_shift
+## and wear_nap_shift and shrinks a little (critter.gd _place_wear_on()).
 
 var side_pivot := Vector2(110, 224)        # the walking head's neck, SVG units
 var side_in_loaf := false                  # the nap uses the walking face
@@ -20,6 +21,15 @@ var wear_nap_shift := Vector2.ZERO
 var wear_side_scale := 0.8
 var wear_crown := Vector2(150, 84)         # where hats sit on the sitting face
 var wear_neck := Vector2(150, 194)
+# Where a hat goes on the side face: pose ("walk", "loaf") -> [the point its
+# crown sits at in that pose's frame, its size beside sitting, its tip
+# forward in degrees]. Measured on the art (design/wear/hat_sheet.py). A rig
+# without it moves hats as neckwear, by the shifts above (homemade critters).
+var wear_hat := {}
+# A nap body with a face of its own: its eye, and how big it is beside the
+# walking eye. Glasses move to it. (0: the nap shows the walking face.)
+var wear_nap_eye := Vector2.ZERO
+var wear_nap_eye_scale := 0.0
 
 var front_parts: Array = []
 var head_side: Node2D
@@ -65,10 +75,7 @@ func wear(items: Array, dyes: Dictionary = {}) -> void:
 	super(items, dyes)
 	if head_side == null:
 		return   # not built yet
-	var ids := worn.filter(func(id): return _wears(id))
-	for i in mini(ids.size(), _wear_nodes.size()):
-		_wear_nodes[i].set_meta("slot", Wear.slot(ids[i]))
-		_wear_nodes[i].set_meta("at", _wear_nodes[i].position)
+	_note_wear(dyes)
 	_on_pose(pose)   # the base shows every ear again; the walking pose has none
 
 
@@ -78,15 +85,19 @@ func _place_wear() -> void:
 		shift = wear_walk_shift
 	elif pose == "loaf":
 		shift = wear_nap_shift
-	var k := 1.0 if pose == "sit" else wear_side_scale
-	for n in _wear_nodes:
-		if not n.has_meta("at"):
-			continue
-		var anchor: Vector2 = wear_neck if n.get_meta("slot") == "neck" else wear_crown
-		var tex := (anchor + Vector2(0, WEAR_HEADROOM)) * PART_SCALE
-		n.scale = Vector2.ONE * k
-		n.position = n.get_meta("at") + tex * (1.0 - k) + shift * PART_SCALE
-		n.visible = not (pose != "sit" and n.get_meta("slot") == "face")
+	var f := {"side_pivot": side_pivot, "crown": wear_crown, "neck": wear_neck, "hat": wear_hat,
+		"shift": shift, "k": 1.0 if pose == "sit" else wear_side_scale}
+	if pose == "loaf" and wear_nap_eye_scale > 0.0:
+		f.merge({"eye": pivots["eye-side"], "nap_eye": wear_nap_eye, "nap_eye_k": wear_nap_eye_scale})
+	_place_wear_on(_face(pose), f)
+
+
+func _face(p: String) -> String:
+	# The face a pose shows: the sitting one, the walking one, or neither (a
+	# nap body with its own).
+	if _sit_like(p):
+		return "front"
+	return "side" if p == "walk" or (p == "loaf" and side_in_loaf) else "nap"
 
 
 func _sit_like(p: String) -> bool:
