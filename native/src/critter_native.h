@@ -47,6 +47,19 @@
 //                           Studio, brought back by their taskbar button).
 //                           Again with another colour changes it
 //   window_paint(hwnd)      the colour set that way as 0xRRGGBB, -1 if none
+//   frame_window(hwnd)      that window gets Windows' own frame with none of
+//                           it drawn: all of it is still the game's to draw,
+//                           but Windows now treats it as any other window.
+//                           Dragged to the top of a screen it fills it, to a
+//                           side it takes half, pulled down from there it
+//                           goes back, and minimise, maximise and restore
+//                           are animated. A borderless window, which is all
+//                           Godot offers, gets none of that (Settings and
+//                           the Studio). Maximised, its drawing area is the
+//                           screen's work area
+//   window_command(hwnd, what)  0 minimise, 1 maximise, 2 restore: Windows
+//                           does it to the showing window, as its title bar
+//                           buttons would, with the animation
 //
 // A background thread owns a message-only window that receives the hotkey
 // and Raw Input. No hooks: nothing runs on, or sits in, anyone's input.
@@ -94,6 +107,8 @@ public:
 	int window_z(int64_t hwnd) const;
 	bool paint_window(int64_t hwnd, const Color &colour);
 	int window_paint(int64_t hwnd) const;
+	bool frame_window(int64_t hwnd);
+	bool window_command(int64_t hwnd, int what);
 
 	~CritterNative();
 };

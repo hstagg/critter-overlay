@@ -40,6 +40,7 @@ var _shop_stale := false           # berries changed while the Shop is showing: 
 var _maxed := false                # filling its screen's work area, drawn bigger (toggle_maximise)
 var _windowed := Rect2i()          # where it stood before Maximise
 var _scale_was := 1.0              # and the scale it was drawn at
+var _framed := false               # Windows moves, snaps, minimises and maximises it (ui.gd frame)
 
 
 func _init() -> void:
@@ -51,6 +52,7 @@ func _init() -> void:
 	visible = false
 	initial_position = Window.WINDOW_INITIAL_POSITION_ABSOLUTE
 	close_requested.connect(hide)
+	size_changed.connect(_fit)
 
 
 func open(main_ref: Node, which := "", species := "") -> void:
@@ -69,7 +71,11 @@ func open(main_ref: Node, which := "", species := "") -> void:
 	# while minimised): opened as new. Setting the mode on a window that is
 	# showing leaves a dead grey box (ui.gd set_mode). Maximised and showing
 	# (toggle_maximise), it stays as it is.
-	if mode != Window.MODE_WINDOWED and not (_maxed and visible and mode == Window.MODE_MAXIMIZED):
+	if _framed and visible:
+		# Windows brings it back as it was (maximised, or snapped to a side).
+		if mode == Window.MODE_MINIMIZED:
+			UI.command(self, main.native, UI.RESTORE)
+	elif mode != Window.MODE_WINDOWED and not (_maxed and visible and mode == Window.MODE_MAXIMIZED):
 		hide()
 		mode = Window.MODE_WINDOWED
 	if not visible:
@@ -101,6 +107,7 @@ func _shown() -> void:
 	# Brought back by Windows (its taskbar button), it is painted in the
 	# page's colour until it is drawn, as when the game shows it (ui.gd).
 	UI.keep_painted(self, main.native, K.c.ground)
+	_framed = UI.frame(self, main.native)
 	if not _taskbar_done and main.native != null:
 		_taskbar_done = true
 		main.native.show_in_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window_id()))
@@ -108,13 +115,23 @@ func _shown() -> void:
 
 func minimise() -> void:
 	# To the taskbar: its button there brings it back, as does Settings in
-	# the tray (open()).
+	# the tray (open()). Framed, Windows does it, with its animation.
+	if _framed and visible and UI.command(self, main.native, UI.MINIMISE):
+		return
 	UI.set_mode(self, Window.MODE_MINIMIZED)
 	_shown()
 
 
 func maximised() -> bool:
-	return _maxed
+	return _maxed or (_framed and visible and mode == Window.MODE_MAXIMIZED)
+
+
+func _fit() -> void:
+	# Windows gave a framed window a new size (dragged to the top of a
+	# screen or to a side, Maximise, back again): it is drawn at the scale
+	# that fits, as max_scale says for a whole work area.
+	if _framed and visible and mode != Window.MODE_MINIMIZED and size.x > 0 and size.y > 0:
+		content_scale_factor = max_scale(Vector2(size))
 
 
 func _work_area() -> Rect2i:
@@ -133,7 +150,11 @@ func toggle_maximise() -> void:
 	# Fills the work area of the screen it is on with everything drawn
 	# bigger, or goes back to where it stood. The room it gains, or the
 	# window shown again, is painted in the page's colour until it is drawn
-	# (ui.gd painted).
+	# (ui.gd painted). Framed, Windows does both ways, with its animation,
+	# and _fit() draws it at the new size.
+	if _framed and visible:
+		UI.command(self, main.native, UI.RESTORE if mode == Window.MODE_MAXIMIZED else UI.MAXIMISE)
+		return
 	UI.painted(K.c.ground, _toggle_maximise)
 
 
@@ -421,10 +442,18 @@ func _titlebar() -> Control:
 
 
 func _draggable(node: Control) -> void:
-	# A borderless window moves when its title area is dragged.
+	# The window moves when its title area is dragged. Framed, Windows moves
+	# it (to the top of a screen fills it, to a side takes half, a maximised
+	# one pulled down goes back), and two clicks maximise it or put it back.
+	# Otherwise the game moves it.
 	node.mouse_filter = Control.MOUSE_FILTER_STOP
 	node.gui_input.connect(func(e):
-		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _framed:
+			if e.double_click:
+				toggle_maximise()
+			else:
+				start_drag()
+		elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			_drag_from = DisplayServer.mouse_get_position() - position if e.pressed else Vector2i(-1, -1)
 		elif e is InputEventMouseMotion and _drag_from.x >= 0 and not _maxed:
 			position = DisplayServer.mouse_get_position() - _drag_from)
