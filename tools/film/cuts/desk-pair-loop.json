@@ -1,5 +1,5 @@
 {
-  "_note": "A short pair loop that opens on the act. Film with --pair-demo (the pair is forced every 8 s). Set start 0.3 s before a pair_act and length to the gap between two pair_acts (7.6 s for kitten_tussle), so the last frame leads back into the first. Stays close the whole way (no pull back, which would break the loop). Game sounds only: {sound_a} on the act, {sound_b} between.",
+  "_note": "A short pair loop that opens on the act. Film with --pair-demo (the pair is forced every 8 s). Set start 0.3 s before a pair_act. The length is the gap between two kitten_tussle acts (7.6 s), so the last frame leads back into the first; copy the cut with another length for other pairs. tight 1.0 is at or above the pair's own fit on a 1.5 zoom take, so the framing holds still (an easing camera breaks the loop); no pull back, for the same reason. Game sounds only: {sound_a} on the act, {sound_b} between.",
   "fps": 30,
   "ss": 2,
   "desk": {
@@ -11,8 +11,8 @@
   },
   "surround": [16, 14, 24],
   "from": {"on": "t:{start}", "lead": 0},
-  "length": {length},
-  "camera": {"mode": "all", "tight": {tight}, "ease": 0.045},
+  "length": 7.6,
+  "camera": {"mode": "all", "tight": 1.0, "ease": 0.045},
   "titles": [
     {"t": 0.05, "dur": 2.75, "text": "{hook}", "pos": "top", "size": 80, "plate": true},
     {"t": 2.95, "dur": 2.3, "text": "{mid}", "pos": "top", "size": 76, "plate": true},
