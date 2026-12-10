@@ -1322,6 +1322,29 @@ func _apply_extras(_p: Dictionary) -> void:
 	pass   # a species' own parts
 
 
+func lowest_drawn() -> float:
+	# The lowest point it draws as posed, in its parent's space (where
+	# world.floor_y is): each showing part's opaque pixels, clothes too.
+	var low := -INF
+	for s in _sprites:
+		if not is_instance_valid(s) or s.texture == null:
+			continue
+		var r := s.get_rect()
+		if s.texture.has_meta("ink"):
+			var ink: Rect2 = s.texture.get_meta("ink")
+			r = Rect2(r.position + ink.position, ink.size)
+		if r.size.x <= 0.0 and r.size.y <= 0.0:
+			continue
+		var t := Transform2D.IDENTITY
+		var n: Node = s
+		while n is Node2D and n.visible and n != self:
+			t = n.transform * t
+			n = n.get_parent()
+		if n == self:
+			low = maxf(low, (transform * t * r).end.y)
+	return low
+
+
 # --- Sneeze puffs -------------------------------------------------------------
 
 class Puff extends Node2D:

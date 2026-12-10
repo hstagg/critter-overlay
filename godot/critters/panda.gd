@@ -12,6 +12,7 @@ const NAP_HEAD := Vector2(100, 232)       # resting on its paws
 const HEAD_MID := Vector2(150, 130)       # the middle of the face, which climbing turns it about
 const BACK_HIP := Vector2(219, 244)
 const ROLL_AT := Vector2(150, 200)
+const ROLL_DIP := 3.0                    # px at full size under its floor line a roll may reach: sitting reaches 2
 
 const PIVOTS := {
 	"body": BASE, "foot-l": BASE, "foot-r": BASE,
@@ -103,5 +104,12 @@ func _climb_params(p: Dictionary) -> void:
 
 
 func _apply_extras(_p: Dictionary) -> void:
+	if act == "panda_roll":
+		# Turning about its middle took its head under the line it sits on:
+		# 39 px at full size, more in a tall hat. Over a taskbar that showed,
+		# but on a screen with no taskbar under it that line is the screen's
+		# bottom edge, and the roll was cut off (2026-12-10). So it is lifted
+		# by as far as it would dip: it rolls on the floor, whatever it wears.
+		position.y -= maxf(0.0, lowest_drawn() - world.floor_y - ROLL_DIP * zoom)
 	if pose != "sit" and mouth_open != null:
 		mouth_open.visible = false
