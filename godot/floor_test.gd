@@ -24,8 +24,10 @@ const Species := preload("res://species.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Host := preload("res://host.gd")
 const Wear := preload("res://wear.gd")
+const Critter := preload("res://critters/critter.gd")
 
 const DIP := 20.0            # px at full size any move may reach under the floor line
+const TAIL_DIP := 27.0       # and a move that is no critter's own: the otter's tail in a tickle, 26
 const ROLL_DIP := 4.0        # and the panda's roll: what it reaches sitting, and a pixel
 const STEP := 9.0            # px a 60th of a second may lift or lower a rolling panda: bare 5
                              # (its head comes round that fast), 8 in the wizard hat, the tallest
@@ -121,5 +123,29 @@ func _initialize() -> void:
 				check(false, "%s %s: %.1f px under its floor line (%d at most), %.1f px outside its window" % [sp, b, m.dip, int(DIP), outside(m.rect)])
 	check(moves > 100, "every move of every critter was played: %d" % moves)
 	check(most <= DIP, "the furthest under its floor line is %s, %.1f px" % [most_of, most])
+
+	# The moves that are no critter's own: a wave, dizzy after a throw, a
+	# tickle, and the three that clothes give, in those clothes. The jump of
+	# a celebration took a panda and an otter in the confetti crown over
+	# 20 px out of the top of their windows; it now goes as high as fits.
+	check(is_equal_approx(Critter.HEADROOM, Host.WINDOW * 0.5 + Host.FOOT_DROP), "critter.gd knows the room over its feet in host.gd's window")
+	var perk := {"dance": "disco_headphones", "fly": "aviator_cap", "celebrate": "confetti_crown"}
+	var extra := 0
+	var jump := {}
+	for sp in Species.DATA.keys():
+		for b in ["hello", "dizzy", "tickle", "dance", "fly", "celebrate"]:
+			if perk.has(b) and not Wear.fits(perk[b], sp):
+				continue
+			var m := play(sp, "", b, [perk[b]] if perk.has(b) else [])
+			extra += 1
+			if b == "celebrate":
+				jump[sp] = m.rect.size.y
+			if m.dip > TAIL_DIP or outside(m.rect) > 0.0:
+				check(false, "%s %s: %.1f px under its floor line (%d at most), %.1f px outside its window" % [sp, b, m.dip, int(TAIL_DIP), outside(m.rect)])
+	check(extra >= 6 * 8, "the moves that are no critter's own were played: %d" % extra)
+	# And it is still a jump: a kitten has the room for all of it.
+	var sat := play("kitten", "", "sit_and_look", ["confetti_crown"])
+	check(jump.get("kitten", 0.0) > sat.rect.size.y + 60.0, "a kitten celebrating still jumps its full height: %.0f px drawn, %.0f sitting" % [jump.get("kitten", 0.0), sat.rect.size.y])
+	check(jump.get("panda", 0.0) > play("panda", "", "sit_and_look", ["confetti_crown"]).rect.size.y + 25.0, "and a panda jumps as high as its window has room for")
 	print("FLOOR TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(1 if fails else 0)

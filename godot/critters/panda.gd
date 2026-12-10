@@ -110,6 +110,6 @@ func _apply_extras(_p: Dictionary) -> void:
 		# but on a screen with no taskbar under it that line is the screen's
 		# bottom edge, and the roll was cut off (2026-12-10). So it is lifted
 		# by as far as it would dip: it rolls on the floor, whatever it wears.
-		position.y -= maxf(0.0, lowest_drawn() - world.floor_y - ROLL_DIP * zoom)
+		position.y -= maxf(0.0, drawn_span().y - world.floor_y - ROLL_DIP * zoom)
 	if pose != "sit" and mouth_open != null:
 		mouth_open.visible = false
