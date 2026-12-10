@@ -23,6 +23,9 @@ const PART_SCALE := 0.75        # SVG units -> texture pixels
 const WEAR_HEADROOM := 120.0    # clothes art starts this far above the part frame (tall hats)
 const ACCEL := 4.0             # how quickly walking speed eases to its target, 1/s
 const GRAVITY := 1800.0        # px/s^2, for hops and pounces
+const JUMP_CLEAR := 6.0        # px at zoom 1 left over its head at the top of a celebration's jump
+const HEADROOM := 170.0        # px at zoom 1 over its feet in its window on the desk (host.gd:
+                               # WINDOW / 2 + FOOT_DROP; floor_test.gd checks they agree)
 const REGION_SLACK := 6.0      # px kept clear around a drawn critter
 const SPRING_DT := 1.0 / 120.0
 const CUSTOMS := "res://customs.gd"   # loaded, not preloaded: customs.gd -> species.gd -> the rigs
@@ -720,7 +723,14 @@ func _on_begin(b: String) -> void:
 	if b == "hello" and not airborne:
 		_launch(-300.0 * zoom)   # a little hop of greeting
 	if b == "celebrate" and not airborne:
-		_launch(-520.0 * zoom)   # a happy jump; host.gd throws the confetti
+		# A happy jump (host.gd throws the confetti), 75 px high at full size
+		# where its window has the room. Under the confetti crown a panda or
+		# an otter went over 20 px out of the top of its window and was cut
+		# off there (found 2026-12-10), so a tall one jumps as high as fits:
+		# the room over what it draws now, less a little kept clear.
+		var tall: float = world.floor_y - drawn_span().x
+		var room := maxf(0.0, (HEADROOM - JUMP_CLEAR) * zoom - tall)
+		_launch(-minf(520.0 * zoom, sqrt(2.0 * GRAVITY * zoom * room)))
 
 
 func _end_behaviour() -> void:
@@ -1322,9 +1332,11 @@ func _apply_extras(_p: Dictionary) -> void:
 	pass   # a species' own parts
 
 
-func lowest_drawn() -> float:
-	# The lowest point it draws as posed, in its parent's space (where
-	# world.floor_y is): each showing part's opaque pixels, clothes too.
+func drawn_span() -> Vector2:
+	# The highest (x) and lowest (y) points it draws as posed, in its parent's
+	# space (where world.floor_y is): each showing part's opaque pixels,
+	# clothes too.
+	var high := INF
 	var low := -INF
 	for s in _sprites:
 		if not is_instance_valid(s) or s.texture == null:
@@ -1341,8 +1353,10 @@ func lowest_drawn() -> float:
 			t = n.transform * t
 			n = n.get_parent()
 		if n == self:
-			low = maxf(low, (transform * t * r).end.y)
-	return low
+			var box: Rect2 = transform * t * r
+			high = minf(high, box.position.y)
+			low = maxf(low, box.end.y)
+	return Vector2(high, low)
 
 
 # --- Sneeze puffs -------------------------------------------------------------
