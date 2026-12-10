@@ -310,11 +310,23 @@ func _place() -> void:
 	spin.rotation = rot
 	spin.scale = Vector2(-1.0 if mirror else 1.0, 1.0)
 	# The critter's track slides under the window so it stays in the middle.
-	track.position = Vector2(-critter.position.x, foot_drop)
+	track.position = Vector2(-critter.position.x, foot_drop) + tumble_shift(foot_drop, critter.rotation)
 	var centre := feet - Vector2(0, foot_drop).rotated(rot)
 	at = Vector2i((centre - Vector2(size, size) * 0.5).round())
 	if not parked:
 		main.win_pool.move(win, at)
+
+
+static func tumble_shift(drop: float, turn: float) -> Vector2:
+	# A thrown or sliding critter tumbles: critter.rotation turns it about its
+	# feet, which are `drop` below the middle of its window with far less room
+	# under them than over them. Upside down, a panda went 35 px out of the
+	# bottom of its window, cut off for 145 degrees of every turn, and all
+	# but the hedgehog and the turtle were cut a little (seen by the developer,
+	# 2026-12-10). So it turns about the middle of its window, where there is
+	# the same room on every side: this is how far that moves its feet.
+	var middle := Vector2(0, -drop)
+	return middle - middle.rotated(turn)
 
 
 func feet_on_screen() -> Vector2:
@@ -328,8 +340,11 @@ func to_critter(screen_pt: Vector2) -> Vector2:
 
 
 func _critter_box() -> Rect2:
-	# The critter's hit box in window pixels.
-	return track.get_global_transform() * critter.hit_rect()
+	# The critter's hit box in window pixels: where it stands, which is also
+	# the middle a sliding critter tumbles about (so less its feet's shift).
+	var box: Rect2 = track.get_global_transform() * critter.hit_rect()
+	box.position -= tumble_shift(foot_drop, critter.rotation)
+	return box
 
 
 # --- Per frame ------------------------------------------------------------------
