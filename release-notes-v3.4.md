@@ -33,6 +33,9 @@ Critter Overlay 3.4 lets you tell the developer when something goes wrong, lets 
   turtle, squirrel, otter or unicorn turned to walk or nap. Hats now sit on
   the head in both poses, the cap's peak points forward, and hoods and
   headphones are drawn for the side view.
+- **The panda's roll stays on the floor.** Half-way round, its head went
+  under the line it sits on. On a screen with no taskbar under the critters
+  that is the screen's edge, so the roll was cut off.
 - **Settings, the tray menu and notes open without a pause.** With only
   critters on the screen each could take a moment to appear or to follow
   the mouse.
