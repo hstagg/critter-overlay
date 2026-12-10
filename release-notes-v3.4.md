@@ -33,6 +33,13 @@ Critter Overlay 3.4 lets you tell the developer when something goes wrong, lets 
   turtle, squirrel, otter or unicorn turned to walk or nap. Hats now sit on
   the head in both poses, the cap's peak points forward, and hoods and
   headphones are drawn for the side view.
+- **A thrown critter is no longer cut off as it tumbles.** It spun about its
+  feet, and upside down it swung out of the bottom of its own window: a panda
+  lost up to a third of itself, more in a tall hat. It now spins about its
+  middle and stays whole.
+- **A celebration's jump stays in view.** In the confetti crown a panda or an
+  otter jumped out of the top of its window. A tall critter now jumps as high
+  as there is room for.
 - **The panda's roll stays on the floor.** Half-way round, its head went
   under the line it sits on. On a screen with no taskbar under the critters
   that is the screen's edge, so the roll was cut off.
