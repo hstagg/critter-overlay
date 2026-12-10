@@ -1,0 +1,29 @@
+{
+  "_note": "A short pair loop that opens on the act. Film with --pair-demo (the pair is forced every 8 s). Set start 0.3 s before a pair_act and length to the gap between two pair_acts (7.6 s for kitten_tussle), so the last frame leads back into the first. Stays close the whole way (no pull back, which would break the loop). Game sounds only: {sound_a} on the act, {sound_b} between.",
+  "fps": 30,
+  "ss": 2,
+  "desk": {
+    "scene": "{scene}",
+    "theme": "{theme}",
+    "motion": [
+      {"kind": "cursor", "path": [[0, 0.70, 0.62], [3.0, 0.66, 0.60], [6.0, 0.72, 0.64], [7.6, 0.70, 0.62]]}
+    ]
+  },
+  "surround": [16, 14, 24],
+  "from": {"on": "t:{start}", "lead": 0},
+  "length": {length},
+  "camera": {"mode": "all", "tight": {tight}, "ease": 0.045},
+  "titles": [
+    {"t": 0.05, "dur": 2.75, "text": "{hook}", "pos": "top", "size": 80, "plate": true},
+    {"t": 2.95, "dur": 2.3, "text": "{mid}", "pos": "top", "size": 76, "plate": true},
+    {"t": 5.4, "dur": 2.15, "text": "Critter Overlay\nfree for Windows", "pos": "top", "size": 70, "plate": true}
+  ],
+  "sfx": [
+    {"at": 0.32, "sound": "game:{sound_a}", "gain": 0.55},
+    {"at": 1.7, "sound": "game:{sound_b}", "gain": 0.45},
+    {"at": 3.2, "sound": "game:{sound_a}", "gain": 0.45},
+    {"at": 4.6, "sound": "game:{sound_b}", "gain": 0.4},
+    {"at": 5.45, "sound": "motif", "gain": 0.55},
+    {"at": 7.0, "sound": "game:{sound_b}", "gain": 0.4}
+  ]
+}
