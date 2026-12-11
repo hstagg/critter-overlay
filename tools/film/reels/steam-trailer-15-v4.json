@@ -1,0 +1,47 @@
+{
+ "_note": "15 s vertical cut of the v4 Steam trailer, for phones (1080x1920, 60 fps): framed wider than v3 so more of the desktop shows. Same takes and vars as steam-trailer-v4.json.",
+ "base": {"fps": 60, "ss": 1.5, "surround": [16, 14, 24]},
+ "fade": 0.3,
+ "shots": [
+  {"name": "s1-company", "take": "t3-edges", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
+    "from": {"on": "t:{open_start}", "lead": 0}, "length": 2.8,
+    "camera": {"mode": "fixed", "x": {v_open_x}, "y": 0.6, "tight": {v_tight}},
+    "titles": [{"t": 0.0, "dur": 2.8, "text": "A little company\nwhile you work", "pos": "top", "size": 84, "plate": true}],
+    "sfx": [{"at": 1.0, "sound": "game:otter", "gain": 0.25}]}},
+  {"name": "s2-focus", "take": "t4-toast", "cut": {
+    "desk": {"scene": "spreadsheet", "theme": "light", "wall": "mint", "style": "win"},
+    "from": {"on": "t:15.6", "lead": 0}, "length": 2.6,
+    "camera": {"mode": "fixed", "x": 0.83, "y": 0.6, "tight": {v_tight}},
+    "titles": [{"t": 0.0, "dur": 2.6, "text": "Focus time earns\nberries and gifts", "pos": "top", "size": 84, "plate": true}],
+    "sfx": [{"at": 0.4, "sound": "chime", "gain": 0.35}]}},
+  {"name": "s3-snow", "take": "t3-snow", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "dusk", "style": "win"},
+    "from": {"on": "t:{snow_start}", "lead": 0}, "length": 2.4,
+    "camera": {"mode": "fixed", "x": {snow_x}, "y": 0.6, "tight": {v_tight}},
+    "titles": [{"t": 0.0, "dur": 2.4, "text": "Rare ones drop by", "pos": "top", "size": 84, "plate": true}],
+    "cards": [{"on": "t:{snow_start}", "delay": 0.4, "dur": 2.0, "name": "Snow kitten", "sub": "Epic", "tier": "epic", "pos": 980}],
+    "sfx": [{"at": 0.5, "sound": "sparkle", "gain": 0.4}]}},
+  {"name": "s4-throw", "take": "t4-throw-h16", "cut": {
+    "desk": {"scene": "browser", "theme": "light", "wall": "mint", "style": "win"},
+    "from": {"on": "t:{t2_start}", "lead": 0}, "length": 2.6,
+    "slowmo": [{"on": "t:{t2_hit}", "before": 0.1, "dur": 0.6, "speed": 0.5}],
+    "camera": {"mode": "fixed", "x": 0.22, "y": 0.62, "tight": {v_tight}},
+    "titles": [{"t": 0.0, "dur": 2.6, "text": "Throw them\nand watch them bounce", "pos": "top", "size": 84, "plate": true}],
+    "sfx": [{"at": 0.2, "sound": "whoosh", "gain": 0.3}, {"on": "t:{t2_hit}", "sound": "game:hedgehog", "gain": 0.5}]}},
+  {"name": "s5-range", "take": "t3-range4", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "mint", "style": "win"},
+    "from": {"on": "mark:closed", "lead": -2.1}, "length": 2.6,
+    "camera": {"mode": "fixed", "x": 0.25, "y": 0.45, "tight": {v_tight}},
+    "titles": [{"t": 0.0, "dur": 2.6, "text": "Or make your own", "pos": "top", "size": 84, "plate": true}],
+    "sfx": [{"at": 0.5, "sound": "sparkle", "gain": 0.35}]}},
+  {"name": "s6-end", "take": "t3-group", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
+    "from": {"on": "t:{end_start}", "lead": 0}, "length": 3.0,
+    "camera": {"mode": "fixed", "x": 0.5, "y": 0.6, "tight": {v_tight}},
+    "titles": [{"t": 0.2, "dur": 2.8, "text": "Critter Overlay", "pos": "centre", "size": 120, "plate": true},
+               {"t": 0.7, "dur": 2.3, "text": "Wishlist on Steam", "pos": 1130, "size": 72, "plate": true}],
+    "sfx": [{"at": 0.3, "sound": "motif", "gain": 0.6}]}}
+ ],
+ "music": {"file": "{music}", "start": "{music_start15}", "gain": 0.5, "fade": 1.5}
+}
