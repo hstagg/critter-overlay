@@ -39,11 +39,12 @@ const BODY_R := 40.0           # px at zoom 1: the round body that bumps
 const POP_TIME := 0.7          # s of particles before the window closes
 
 var main: Node                 # main.gd: the screen, the sound, the pointer
-# Filming (main.gd --break-demo): a pretend pointer, moved in game time, so a
-# throw filmed frame by frame goes through the same grab, drag and release as
-# a hand's. INF: the real pointer and the real clock.
-var hand := Vector2.INF
-var hand_t := 0.0
+# Filming (main.gd's hand demos): a pretend pointer, shared by every critter
+# and moved in game time, so a throw, a click or a rub filmed frame by frame
+# goes through the same code as a hand's. INF: the real pointer and clock.
+static var hand := Vector2.INF
+static var hand_t := 0.0
+static var hand_down := false
 var species := ""
 var version := ""              # set before setup(): a Rare or Epic version's art
 var variant := ""              # a Legendary visitor's colour, "" for a random one
@@ -114,7 +115,7 @@ class World extends Node:
 	var host: Node
 	var look_at := Vector2.INF   # a screen point to look at instead of the pointer (pairs.gd)
 	func mouse_local() -> Vector2:
-		var at := look_at if look_at.x != INF else Vector2(DisplayServer.mouse_get_position())
+		var at: Vector2 = look_at if look_at.x != INF else host._pointer()
 		return host.to_critter(at)
 
 
@@ -488,12 +489,13 @@ func _feel_rub() -> void:
 	# The pointer rubbing back and forth over it, no button down: a tickle.
 	# Read from the pointer's place each frame, not from input events, so it
 	# works whether or not the window is letting clicks through.
-	var m := Vector2(DisplayServer.mouse_get_position() - at)
-	if parked or leaving or DisplayServer.mouse_get_button_state() != 0 \
+	var m := _pointer() - Vector2(at)
+	var down := hand_down if hand != Vector2.INF else DisplayServer.mouse_get_button_state() != 0
+	if parked or leaving or down \
 		or not _critter_box().grow(6.0).has_point(m):
 		rub.reset()
 		return
-	if rub.feed(Time.get_ticks_msec() / 1000.0, m, Rub.SPAN * zoom):
+	if rub.feed(_clock(), m, Rub.SPAN * zoom):
 		critter.tickle()
 
 
