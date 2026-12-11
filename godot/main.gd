@@ -77,6 +77,12 @@ extends Node2D
 ##   --wear-sheet=DIR   every clothing item on every critter, saved as
 ##                      DIR/<item>-<species>.png, then quit (--wear=A,B for some)
 ##   --throw-demo=SPEED throws the first critter at the second (px/s) after 1.5 s
+##   --break-demo=SPEED a pool break for filming: a rack of critters, and one
+##                      picked up, pulled back and thrown into it (px/s)
+##   --break-species=A,B,..  the thrown one, then the rack (--break-demo)
+##   --shop-demo=A,B    with --open=shop:SPECIES: tries on and buys each item
+##                      in turn, then closes Settings (filming)
+##   --dress=SP:A+B,..  each species wears its own outfit (filming)
 ##   --fake-pointer     a pretend pointer for the bond test: it circles the first
 ##                      critter for eight seconds, then rests
 ##   --pair-demo=NAME   two critters in the middle do pair interaction NAME
@@ -198,6 +204,10 @@ var toast_demo := false
 var pair_demo := ""
 var fake_pointer := false
 var throw_demo := 0.0
+var break_speed := 0.0         # --break-demo
+var break_species := []        # --break-species
+var shop_demo := []            # --shop-demo
+var dress_flag := {}           # --dress: species -> items
 var _paid_spawn := false       # the next arrival was bought with Spawn now: it always rolls
 var wear_flag := []
 var props := {}               # showpiece id -> prop.gd node on the desktop
@@ -361,6 +371,15 @@ func _ready() -> void:
 			admin_run = v
 		elif arg.begins_with("--throw-demo="):
 			throw_demo = float(arg.get_slice("=", 1))
+		elif arg.begins_with("--break-demo="):
+			break_speed = float(v)
+		elif arg.begins_with("--break-species="):
+			break_species = Array(v.split(","))
+		elif arg.begins_with("--shop-demo="):
+			shop_demo = Array(v.split(","))
+		elif arg.begins_with("--dress="):
+			for part in v.split(","):
+				dress_flag[part.get_slice(":", 0)] = Array(part.get_slice(":", 1).split("+"))
 		elif arg == "--fake-pointer":
 			fake_pointer = true
 		elif arg.begins_with("--pair-demo="):
@@ -571,6 +590,8 @@ func _ready() -> void:
 		again.start()
 	if toast_demo:
 		_run_toast_demo()
+	if not shop_demo.is_empty():
+		_run_shop_demo.call_deferred()
 
 	tray = Tray.new()
 	add_child(tray)
@@ -626,6 +647,9 @@ func _ready() -> void:
 		return
 	if pair_demo != "":
 		_run_pair_demo()
+		return
+	if break_speed > 0.0:
+		_run_break_demo()
 		return
 	if sheet_dir != "":
 		_wear_sheet()
@@ -781,7 +805,7 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 	h.gone.connect(_on_gone)
 	hosts.append(h)
 	_personalise(h)
-	h.critter.wear(wear_flag if not wear_flag.is_empty() else economy.outfit(sp), economy.dyed.get(sp, {}))
+	h.critter.wear(dress_flag.get(sp, wear_flag) if not wear_flag.is_empty() or dress_flag.has(sp) else economy.outfit(sp), economy.dyed.get(sp, {}))
 	if tier != "":
 		h.tier = tier
 	if rolled and custom:
@@ -1257,7 +1281,7 @@ func _process(delta: float) -> void:
 		if acting:
 			evaluator.tick(delta, kittens(), maxf(presence.sleep_bias(), night_sleep))
 		pairs.frequency = evaluator.frequency
-		pairs.tick(delta, hosts, Critter.zoom, settings.value("world.pairs") and acting)
+		pairs.tick(delta, hosts, Critter.zoom, settings.value("world.pairs") and acting and break_speed <= 0.0)
 		if native != null:
 			if native.poll_hotkey() == 1:
 				toggle_pause()
@@ -1349,7 +1373,7 @@ func _film() -> void:
 	var wins := []
 	if build_film != "" and studio_win != null and studio_win.visible:
 		wins.append([studio_win, {"ui": "studio"}])   # the critters are always on top of it
-	if open_on_start != "" and settings_win != null and settings_win.visible:
+	if (open_on_start != "" or not shop_demo.is_empty()) and settings_win != null and settings_win.visible:
 		wins.append([settings_win, {"ui": "settings"}])   # filmed when opened on a page (--open)
 	for p in props.values():
 		wins.append([p.win, {}])   # showpieces behind the critters
@@ -1552,6 +1576,94 @@ func _run_pair_demo() -> void:
 	add_child(timer)
 	timer.start()
 	get_tree().create_timer(1.0).timeout.connect(go)
+
+
+func _run_break_demo() -> void:
+	# --break-demo: a pool break, for filming. The rack is a triangle on the
+	# right, spaced so that no two critters touch while they wait; the first
+	# critter is picked up on the left, pulled back like a hand throw and let
+	# go at the rack's point. From there it is the game's own physics
+	# (_bumps, host.gd's slides, edges and dizziness). No pairs start.
+	var sps: Array = break_species if break_species.size() >= 2 else ["hedgehog", "panda", "turtle", "hedgehog", "duckling", "panda", "turtle"]
+	fixed_count = sps.size()
+	var z := Critter.zoom
+	var gap := Vector2(135, 150) * z   # a column, a row: wider and taller than any critter
+	var apex := Vector2(area.get_center().x + 20 * z, area.position.y + area.size.y * 0.66)
+	var rack := []
+	var row := 0
+	while rack.size() < sps.size() - 1:
+		for j in row + 1:
+			if rack.size() < sps.size() - 1:
+				rack.append(apex + Vector2(row * gap.x, (j - row * 0.5) * gap.y))
+		row += 1
+	var hs := []
+	for i in rack.size():
+		var h = _spawn("roam", "sit", rack[i], sps[i + 1])
+		h.critter.facing = -1
+		h.critter.want_facing = -1
+		h.critter.mode_left = INF
+		hs.append(h)
+	var cue = _spawn("roam", "sit", Vector2(area.position.x + 230 * z, apex.y), sps[0])
+	cue.critter.mode_left = INF
+	await get_tree().create_timer(1.5).timeout
+	if not is_instance_valid(cue) or hs.is_empty() or not is_instance_valid(hs[0]):
+		return
+	# Picked up: lifted, pulled back and tipped, as a hand drag would.
+	cue.critter.held = true
+	var from := Vector2(cue.critter.position.x, cue.y)
+	var back := from + Vector2(-70, -40) * z
+	var t := 0.0
+	while t < 0.45:
+		t += get_process_delta_time()
+		var k := smoothstep(0.0, 1.0, minf(t / 0.45, 1.0))
+		cue.critter.position.x = lerpf(from.x, back.x, k)
+		cue.y = lerpf(from.y, back.y, k)
+		cue.critter.rotation = -0.35 * k
+		await get_tree().process_frame
+	cue.foot = cue.feet_on_screen()
+	# A touch off centre, as a hand would be, so the rack does not split evenly.
+	var aim: Vector2 = hs[0].body_centre() + Vector2(0, 7 * z) - cue.body_centre()
+	cue.launch(aim.normalized() * break_speed)
+	print("BREAK thrown ", cue.state, " ", break_speed)
+
+
+func _run_shop_demo() -> void:
+	# --shop-demo=A,B with --open=shop:SPECIES, for filming: each item tried
+	# on, then bought (so the critter out on the desktop wears it), then
+	# Settings closes to show it. Enough berries are given for the lot.
+	await get_tree().create_timer(1.5).timeout
+	if settings_win == null:
+		return
+	var sp: String = settings_win.selected_species
+	var need := 0
+	for id in shop_demo:
+		need += Wear.price(id)
+	economy.berries = maxi(economy.berries, need + 40)
+	settings_win.rebuild()
+	for id in shop_demo:
+		await get_tree().create_timer(1.2).timeout
+		settings_win.pages.shop_try = id
+		settings_win.rebuild()
+		await get_tree().create_timer(1.8).timeout
+		var buy := _find_button(settings_win, "Buy for")
+		if buy != null:
+			buy.pressed.emit()
+		else:
+			set_worn(sp, economy.outfit(sp) + [id])
+		print("SHOP bought ", id, " ", buy != null)
+	await get_tree().create_timer(2.0).timeout
+	settings_win.hide()
+	print("SHOP closed")
+
+
+func _find_button(n: Node, prefix: String) -> Button:
+	for c in n.get_children(true):
+		if c is Button and c.text.begins_with(prefix):
+			return c
+		var f := _find_button(c, prefix)
+		if f != null:
+			return f
+	return null
 
 
 func _run_toast_demo() -> void:
