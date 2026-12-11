@@ -43,6 +43,11 @@ Critter Overlay 3.4 lets you tell the developer when something goes wrong, lets 
 - **The panda's roll stays on the floor.** Half-way round, its head went
   under the line it sits on. On a screen with no taskbar under the critters
   that is the screen's edge, so the roll was cut off.
+- **Popping two critters one straight after the other works.** For most of a
+  second after a pop, the popped critter's window, empty but for its
+  sparkles, swallowed the next click. A second critter under it would not
+  pop, and a double-click on two in a pile popped only one. Now the second
+  click lands at once.
 - **Settings, the tray menu and notes open without a pause.** With only
   critters on the screen each could take a moment to appear or to follow
   the mouse.
