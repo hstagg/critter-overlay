@@ -32,7 +32,8 @@ critters.
   the screen.
 - **The tray icon** (bottom right, by the clock): click it for a panel with
   who's out, your berries, the next gift, Spawn, Pause, Settings and Quit.
-  Double-click it for Settings.
+  Double-click it for Settings. Starting Critter Overlay again while it is
+  running opens Settings too.
 - **Berries** come from focus time. Spend them in the Shop on clothes, dyes,
   treats and showpieces (beds for napping critters), or on **Spawn now**.
   New players get a head start: gifts after their first 20 minutes, first
@@ -54,6 +55,8 @@ critters.
 - **Stay on the desktop** (Settings › World, or the tray icon): critters and
   showpieces live on your desktop behind your windows, instead of on top.
   Show desktop (Win+D) brings them into view.
+- **More than one screen?** Settings › World › **Screen** picks the one your
+  critters live on.
 - **The Collection** records every critter you meet: Common, Rare and Epic,
   plus the Legendary visitors, which stay secret until you meet them.
 - **Rare Hour**: once a day, for an hour you pick, rarer critters turn up more
@@ -68,7 +71,8 @@ critters.
   look, without it counting in your Collection.
 
 Everything is in **Settings**: Home, Critters, Focus, World, Sound,
-Collection, Shop and System.
+Collection, Shop and System. Its window snaps to the top or the sides of the
+screen like any other, and Maximise draws it bigger, to fill the screen.
 
 ## Privacy
 
