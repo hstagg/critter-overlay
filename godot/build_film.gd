@@ -183,7 +183,7 @@ func _build_range() -> void:
 		await _part(pp[0])
 		await _shapes(pp[1])
 	await _rest(0.5)
-	await _save("Mochi", true)
+	await _save("Mochi", false)   # no friend: two critters would overlap in the reveal
 	# Mochi walks on, at normal speed, while the Studio stays open.
 	main.film_every = 1
 	main.film_extra["mark"] = "hero"

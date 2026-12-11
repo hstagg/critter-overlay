@@ -1,0 +1,102 @@
+{
+ "_note": "Steam trailer v4 (Dec 2026): 16:9 1080p60, under a minute. Leads with the point: company while you work, rewards for focus, varied moves and friends; then throws (hedgehogs at three speeds, knocking into each other), the Studio and the other ways to make a critter. No two critters overlap in any shot (checked frame by frame). Takes: t3-* filmed on main 5d93e4a, t4-range on 73e529c, t4-* on c5d8a10. {vars} are filled from --var.",
+ "base": {"fps": 60, "frame": [1920, 1080], "ss": 1.5, "surround": [16, 14, 24]},
+ "fade": 0.35,
+ "shots": [
+  {"name": "01-open", "take": "t3-edges", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
+    "from": {"on": "t:{open_start}", "lead": 0}, "length": 4.8,
+    "camera": {"mode": "all", "tight": "full", "anchor": "bottom"},
+    "titles": [{"t": 0.25, "dur": 4.3, "text": "A little company while you work", "pos": "top", "size": 66, "plate": true}],
+    "sfx": [{"at": 2.0, "sound": "game:duck", "gain": 0.25}]}},
+  {"name": "02-edges", "take": "t3-edges", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
+    "from": {"on": "t:{edges_start}", "lead": 0}, "length": 4.2,
+    "camera": {"mode": "fixed", "x": {edges_x}, "y": 0.75, "tight": 0.55, "anchor": "bottom"},
+    "titles": [{"t": 0.3, "dur": 3.6, "text": "They wander the edges and climb the sides", "pos": "top", "size": 62, "plate": true}],
+    "sfx": [{"at": 1.2, "sound": "game:otter", "gain": 0.25}]}},
+  {"name": "03-nap", "take": "t4-nap", "cut": {
+    "desk": {"scene": "writer", "theme": "light", "wall": "dusk", "style": "win", "clock": "17:48"},
+    "from": {"on": "t:{nap_start}", "lead": 0}, "length": 4.0,
+    "camera": {"mode": "fixed", "x": {nap_x}, "y": 0.85, "tight": {nap_tight}, "anchor": "bottom"},
+    "titles": [{"t": 0.3, "dur": 3.4, "text": "...and nap when you step away", "pos": "top", "size": 62, "plate": true}],
+    "sfx": [{"at": 0.8, "sound": "game:panda", "gain": 0.2}]}},
+  {"name": "04-focus", "take": "t4-toast", "cut": {
+    "desk": {"scene": "spreadsheet", "theme": "light", "wall": "mint", "style": "win"},
+    "from": {"on": "t:{focus_start}", "lead": 0}, "length": 6.0,
+    "camera": {"mode": "fixed", "x": 0.74, "y": 0.7, "tight": 0.55},
+    "titles": [{"t": 0.2, "dur": 2.9, "text": "Rare Hour brings rarer visitors", "pos": "top", "size": 62, "plate": true},
+               {"t": 3.1, "dur": 2.6, "text": "Focus time earns berries and gifts", "pos": "top", "size": 62, "plate": true}],
+    "sfx": [{"at": {gift_at}, "sound": "chime", "gain": 0.4}]}},
+  {"name": "05-snow", "take": "t3-snow", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "dusk", "style": "win"},
+    "from": {"on": "t:{snow_start}", "lead": 0}, "length": 4.2,
+    "camera": {"mode": "fixed", "x": {snow_x}, "y": 0.8, "tight": 0.45, "anchor": "bottom"},
+    "titles": [{"t": 0.2, "dur": 2.2, "text": "Rare ones drop by", "pos": "top", "size": 62, "plate": true}],
+    "cards": [{"on": "t:{snow_start}", "delay": 0.8, "dur": 3.2, "name": "Snow kitten", "sub": "Epic", "tier": "epic", "pos": 340}],
+    "sfx": [{"at": 0.9, "sound": "sparkle", "gain": 0.45}]}},
+  {"name": "06-pounce", "take": "t3-pounce", "cut": {
+    "desk": {"scene": "spreadsheet", "theme": "light", "wall": "sand", "style": "win"},
+    "from": {"on": "act_end:hunt", "nth": {pounce_nth}, "lead": 1.8}, "length": 3.6,
+    "slowmo": [{"on": "act_end:hunt", "nth": {pounce_nth}, "offset": -0.5, "before": 0.15, "dur": 0.75, "speed": 0.4}],
+    "camera": {"mode": "fixed", "x": 0.69, "y": 0.45, "tight": 0.42},
+    "titles": [{"t": 0.2, "dur": 3.1, "text": "Each one has its own moves", "pos": "top", "size": 62, "plate": true}],
+    "sfx": [{"on": "act_end:hunt", "nth": {pounce_nth}, "offset": -0.6, "sound": "game:kitten", "gain": 0.5}]}},
+  {"name": "07-pair", "take": "{pair_take}", "cut": {
+    "desk": {"scene": "inbox", "theme": "light", "wall": "bloom", "style": "win"},
+    "from": {"on": "t:{pair_start}", "lead": 0}, "length": 4.4,
+    "camera": {"mode": "fixed", "x": {pair_x}, "y": {pair_y}, "tight": 0.46},
+    "titles": [{"t": 0.2, "dur": 4.0, "text": "New moves and friendships, week after week", "pos": "top", "size": 60, "plate": true}],
+    "sfx": [{"at": 0.8, "sound": "game:kitten", "gain": 0.35}]}},
+  {"name": "08-throw1", "take": "t4-throw-h09", "cut": {
+    "desk": {"scene": "browser", "theme": "light", "wall": "mint", "style": "win"},
+    "from": {"on": "t:{t1_start}", "lead": 0}, "length": 2.7,
+    "camera": {"mode": "all", "tight": 0.55, "anchor": "bottom"},
+    "titles": [{"t": 0.15, "dur": 2.5, "text": "Pick one up and throw it", "pos": "top", "size": 62, "plate": true}],
+    "sfx": [{"at": 0.5, "sound": "whoosh", "gain": 0.25}]}},
+  {"name": "09-throw2", "take": "t4-throw-h16", "cut": {
+    "desk": {"scene": "browser", "theme": "light", "wall": "mint", "style": "win"},
+    "from": {"on": "t:{t2_start}", "lead": 0}, "length": 2.6,
+    "slowmo": [{"on": "t:{t2_hit}", "before": 0.1, "dur": 0.5, "speed": 0.5}],
+    "camera": {"mode": "all", "tight": 0.55, "anchor": "bottom"},
+    "titles": [{"t": 0.1, "dur": 2.5, "text": "...a little harder", "pos": "top", "size": 62, "plate": true}],
+    "sfx": [{"at": 0.4, "sound": "whoosh", "gain": 0.3}, {"on": "t:{t2_hit}", "sound": "game:hedgehog", "gain": 0.45}]}},
+  {"name": "10-throw3", "take": "t4-throw-h24", "cut": {
+    "desk": {"scene": "browser", "theme": "light", "wall": "mint", "style": "win"},
+    "from": {"on": "t:{t3_start}", "lead": 0}, "length": 3.4,
+    "slowmo": [{"on": "t:{t3_hit}", "before": 0.1, "dur": 0.7, "speed": 0.45}],
+    "camera": {"mode": "all", "tight": 0.55, "anchor": "bottom"},
+    "titles": [{"t": 0.1, "dur": 3.2, "text": "...and watch them knock into each other", "pos": "top", "size": 62, "plate": true}],
+    "sfx": [{"at": 0.3, "sound": "whoosh", "gain": 0.35}, {"on": "t:{t3_hit}", "sound": "game:hedgehog", "gain": 0.5}]}},
+  {"name": "11-studio", "take": "t4-range", "cut": {
+    "desk": {"scene": "browser", "theme": "light", "wall": "sand", "style": "win"},
+    "from": {"on": "mark:open", "lead": 0.2}, "length": 6.6,
+    "fast": [{"on": "mark:open", "until": "mark:hero", "until_offset": -0.4, "speed": 120, "ramp": 2.0}],
+    "camera": {"mode": "cursor", "tight": "full", "anchor": "bottom", "lag": 0.05, "ease": 0.06},
+    "cursor": {"scale": 1.0},
+    "titles": [{"t": 0.3, "dur": 3.4, "text": "Make your own in the Studio", "pos": "top", "size": 62, "plate": true},
+               {"on": "mark:hero", "delay": 0.2, "dur": 2.4, "text": "...and it walks right out", "pos": "top", "size": 60, "plate": true}],
+    "sfx": [{"on": "mark:hero", "sound": "sparkle", "gain": 0.45}]}},
+  {"name": "12-range", "take": "t4-range", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "mint", "style": "win"},
+    "from": {"on": "mark:closed", "lead": -6.6}, "length": 4.2,
+    "camera": {"mode": "all", "tight": "full", "anchor": "bottom"},
+    "titles": [{"t": 0.2, "dur": 4.3, "text": "Snakes that slither, witches that fly", "pos": 960, "size": 62, "plate": true}],
+    "sfx": [{"at": 0.6, "sound": "sparkle", "gain": 0.3}]}},
+  {"name": "13-ways", "take": "t4-ways", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
+    "from": {"on": "t:{ways_start}", "lead": 0}, "length": 5.0,
+    "camera": {"mode": "fixed", "x": {ways_x}, "y": {ways_y}, "tight": {ways_tight}},
+    "titles": [{"t": 0.2, "dur": 2.4, "text": "Or bring a picture, an animation, or your own drawing", "pos": "top", "size": 60, "plate": true},
+               {"t": 2.7, "dur": 2.3, "text": "...and swap critters with friends by code", "pos": "top", "size": 60, "plate": true}],
+    "sfx": [{"at": 0.5, "sound": "chime", "gain": 0.3}]}},
+  {"name": "14-end", "take": "t3-group", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
+    "from": {"on": "t:{end_start}", "lead": 0}, "length": 5.5,
+    "camera": {"mode": "all", "tight": "full", "anchor": "bottom"},
+    "titles": [{"t": 0.5, "dur": 5.0, "text": "Critter Overlay", "pos": "centre", "size": 120, "plate": true},
+               {"t": 1.3, "dur": 4.2, "text": "Wishlist on Steam", "pos": 700, "size": 60, "plate": true}],
+    "sfx": [{"at": 0.6, "sound": "motif", "gain": 0.6}]}}
+ ],
+ "music": {"file": "{music}", "start": "{music_start}", "gain": 0.5, "fade": 2.5}
+}
