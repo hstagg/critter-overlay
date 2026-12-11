@@ -123,7 +123,7 @@ const Icons := preload("res://gui/icons.gd")
 const UI := preload("res://gui/ui.gd")
 const Updater := preload("res://updater.gd")
 
-const VERSION := "3.3.3"
+const VERSION := "3.4.0"
 const POP_PITCH := 1.09        # each pop up to about 1.5 semitones higher or lower
 const POP_VOLUME_DB := 2.5     # and up to this much louder or quieter
 const HARD_MAX := 25            # never more critters than this, whatever the settings
