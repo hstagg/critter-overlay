@@ -22,6 +22,8 @@ that should work the same on any take.
 The cut (JSON, every key optional):
   "fps": 30                         output rate; capture at --fixed-fps 60 for
                                     clean slow motion
+  "shutter": 4                      motion blur: blend up to 4 capture frames
+                                    into each output frame (fast throws)
   "from": {"on": "pair_start", "lead": 1.5}, "length": 9
                                     where the clip starts (capture seconds
                                     before the event) and how long it runs
@@ -949,9 +951,20 @@ def main():
             img = Image.fromarray(np.clip(buf, 0, 255).astype(np.uint8))
             desk.layers_below(img, t_out, (x0, y0))
             buf = np.asarray(img, dtype=np.float32).copy()
-        for w in fr["wins"]:
-            im = scale_premultiplied(Image.open(a.capture / w["png"]).convert("RGBA"), ss)
-            paste_premultiplied(buf, im, round((w["x"] - sx) * ss) - x0, round((w["y"] - sy) * ss) - y0)
+        # "shutter": N blends the capture frames up to the next output frame
+        # (at most N), as a camera's open shutter would: a fast throw smears
+        # instead of jumping. Film fast shots at 240 fps for it.
+        span = 1
+        if cut.get("shutter") and i + 1 < len(src):
+            span = max(1, min(int(cut["shutter"]), int(round(src[i + 1] * fps_in - fi))))
+        acc = None
+        for k in range(span):
+            sub = buf.copy() if span > 1 else buf
+            for w in frames[min(f0 + k, len(frames) - 1)]["wins"]:
+                im = scale_premultiplied(Image.open(a.capture / w["png"]).convert("RGBA"), ss)
+                paste_premultiplied(sub, im, round((w["x"] - sx) * ss) - x0, round((w["y"] - sy) * ss) - y0)
+            acc = sub if acc is None else acc + sub
+        buf = acc / span if span > 1 else acc
         shot = Image.fromarray(np.clip(buf, 0, 255).astype(np.uint8))
         if desk:
             desk.layers_above(shot, t_out, (x0, y0))

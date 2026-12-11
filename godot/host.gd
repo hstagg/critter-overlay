@@ -39,6 +39,11 @@ const BODY_R := 40.0           # px at zoom 1: the round body that bumps
 const POP_TIME := 0.7          # s of particles before the window closes
 
 var main: Node                 # main.gd: the screen, the sound, the pointer
+# Filming (main.gd --break-demo): a pretend pointer, moved in game time, so a
+# throw filmed frame by frame goes through the same grab, drag and release as
+# a hand's. INF: the real pointer and the real clock.
+var hand := Vector2.INF
+var hand_t := 0.0
 var species := ""
 var version := ""              # set before setup(): a Rare or Epic version's art
 var variant := ""              # a Legendary visitor's colour, "" for a random one
@@ -370,10 +375,10 @@ func tick(delta: float) -> void:
 					y = clampf(y, r.position.y + size * 0.6, r.end.y)
 		"held":
 			critter.tick(delta)
-			var m := Vector2(DisplayServer.mouse_get_position())
+			var m := _pointer()
 			foot = m + grab_offset
 			moved = maxf(moved, m.distance_to(grab_from))
-			history.append([Time.get_ticks_msec() / 1000.0, m])
+			history.append([_clock(), m])
 			while history.size() > 2 and history[-1][0] - history[0][0] > 0.12:
 				history.pop_front()
 		"sliding":
@@ -463,12 +468,20 @@ func _on_input(event: InputEvent) -> void:
 				foot = feet_on_screen()
 			state = "held"
 			critter.held = true
-			grab_from = Vector2(DisplayServer.mouse_get_position())
+			grab_from = _pointer()
 			grab_offset = foot - grab_from
 			moved = 0.0
-			history = [[Time.get_ticks_msec() / 1000.0, grab_from]]
+			history = [[_clock(), grab_from]]
 		elif not event.pressed and state == "held":
 			_release()
+
+
+func _pointer() -> Vector2:
+	return hand if hand != Vector2.INF else Vector2(DisplayServer.mouse_get_position())
+
+
+func _clock() -> float:
+	return hand_t if hand != Vector2.INF else Time.get_ticks_msec() / 1000.0
 
 
 func _feel_rub() -> void:
@@ -487,7 +500,7 @@ func _feel_rub() -> void:
 func release_if_up() -> void:
 	# Called each frame by main.gd: the button can come up outside this
 	# window, where its release event never arrives.
-	if state == "held" and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
+	if state == "held" and hand == Vector2.INF and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
 		and not (DisplayServer.mouse_get_button_state() & MOUSE_BUTTON_MASK_LEFT):
 		_release()
 
