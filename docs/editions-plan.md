@@ -145,6 +145,27 @@ no reminders.
 | System › Creator | Visible, locked |
 | About | "Free edition", "Full edition" or "Founder" |
 
+**How a lock is drawn and where its button leads (proposed 2026-12-11 with
+the UI update; awaiting the developer's yes).** Picture 10 in
+`design/ui-3.5/layouts.md`. It holds for whichever layout 3.5.0 takes:
+
+- One chip everywhere: a small padlock and the words "Full edition", in the
+  quiet purple the app uses for tags. No red and no greyed pictures.
+- The chip sits on the thing itself, in the places the table lists. A locked
+  card stays as bright as the free one beside it, and its button reads "See
+  what it does".
+- Opened, a lock is a page of its own showing the thing working, with one
+  button, *Get the full edition*.
+- That button, and every "Have a code?", leads to one place named **Edition
+  and codes**: the edition line, the Steam and itch links, the code box and
+  the packs. In layouts B and C it is a tab of Settings; in layout A it is
+  the first section of System.
+- In the Collection a full-only kind shows a silhouette, the chip and its
+  name, so it is never mistaken for a kind not yet met.
+
+The drawing itself (sizes, corners, colour values) is settled with the rest
+of the look in `design/ui-3.5/`.
+
 **A choice to make, about the Supporter Pack.** Its items stay *out* of the
 Shop until owned (codes plan, D33). The developer's lock rule shows things
 locked instead. Either keep both rules (full is a tier of the game, a pack
@@ -244,9 +265,13 @@ Steam's fixed waits:
 - **3.4.0, out on 11 Dec:** polish only (Report a problem, the screen
   picker, fixes). It has no split in it, so everyone who installs it is a
   Founder (section 5).
-- **3.5.0, before Christmas:** the UI update. A new look for the screens the
-  game has, not a rearrangement of them. It starts with a design session
-  with the developer; how big it is gets settled there.
+- **3.5.0, before Christmas:** the UI update. Planned on 11 Dec as "a new
+  look for the screens the game has, not a rearrangement of them". The map
+  made that day (`design/ui-3.5/map.md`) showed the faults are in where
+  things live, which a new look would not fix, so 3.5.0 is the layout first
+  and then the look. How much moves is the developer's pick among three
+  candidates (`design/ui-3.5/layouts.md`, which also says what each does to
+  the date).
 - **3.6.0, on 4 Jan:** the split. This plan called it 3.4.0 until 11 Dec.
 
 The UI update comes first for two reasons. The split adds screens of its
