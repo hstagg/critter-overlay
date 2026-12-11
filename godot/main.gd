@@ -1692,15 +1692,25 @@ func _run_shop_demo() -> void:
 	# --shop-demo=A,B with --open=shop:SPECIES, for filming: each item tried
 	# on, then bought (so the critter out on the desktop wears it), then
 	# Settings closes to show it. Enough berries are given for the lot.
-	await get_tree().create_timer(1.5).timeout
-	if settings_win == null:
-		return
-	var sp: String = settings_win.selected_species
 	var need := 0
 	for id in shop_demo:
 		need += Wear.price(id)
 	economy.berries = maxi(economy.berries, need + 40)
-	settings_win.rebuild()
+	if settings_win != null:
+		settings_win.rebuild()
+	await get_tree().create_timer(1.5).timeout
+	if settings_win == null:
+		return
+	var sp: String = settings_win.selected_species
+	# Out on the desktop, in the corner beside Settings rather than over it.
+	for h in hosts:
+		if h.species == sp and h.kind == "roam" and h.state == "live":
+			h.critter.position.x = h.world.right_x
+			h.y = area.end.y
+			h.critter.facing = -1
+			h.critter.want_facing = -1
+			h.critter._go_sit()
+			h.critter.mode_left = INF
 	for id in shop_demo:
 		await get_tree().create_timer(1.2).timeout
 		settings_win.pages.shop_try = id
