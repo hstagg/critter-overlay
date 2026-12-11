@@ -764,15 +764,30 @@ func _update_hole() -> void:
 	# pointer when it is over this window but not over the critter.
 	if main.no_passthrough:
 		return
-	var s := Vector2(size, size)
-	var m := Vector2(DisplayServer.mouse_get_position() - at)
-	var hole := Rect2()
-	if state == "live" and Rect2(Vector2.ZERO, s).has_point(m) and not _critter_box().grow(4.0).has_point(m):
-		hole = Rect2(m + Region.HOLE_FROM, Region.HOLE_TO - Region.HOLE_FROM)
-		if hole.intersects(critter.region_rect()):
-			hole = Rect2(m - Vector2(1, 1), Vector2(3, 3))   # nothing inside a hole is drawn
-		hole = hole.intersection(Rect2(Vector2.ZERO, s))
+	var hole := hole_at(Vector2(DisplayServer.mouse_get_position() - at))
 	if hole == _hole:
 		return
 	_hole = hole
-	DisplayServer.window_set_mouse_passthrough(Region.polygon(s, hole), win.get_window_id())
+	DisplayServer.window_set_mouse_passthrough(Region.polygon(Vector2(size, size), hole), win.get_window_id())
+
+
+func hole_at(m: Vector2) -> Rect2:
+	# The hole for a pointer at m, in window pixels: none (Rect2()) when the
+	# pointer is off the window, or on a critter that can be picked up.
+	# A popped critter is not there to click, but its window stays for
+	# POP_TIME while the sparkles fly: with no hole it took every click in
+	# its 240 px and did nothing with it, so a second critter under it could
+	# not be popped until the sparkles had gone (pop_through_test.gd). Its
+	# hole is under the pointer wherever that is.
+	var s := Vector2(size, size)
+	if not Rect2(Vector2.ZERO, s).has_point(m):
+		return Rect2()
+	var hole := Rect2(m + Region.HOLE_FROM, Region.HOLE_TO - Region.HOLE_FROM)
+	if state == "live":
+		if _critter_box().grow(4.0).has_point(m):
+			return Rect2()
+		if hole.intersects(critter.region_rect()):
+			hole = Rect2(m - Vector2(1, 1), Vector2(3, 3))   # nothing inside a hole is drawn
+	elif state != "popping":
+		return Rect2()
+	return hole.intersection(Rect2(Vector2.ZERO, s))
