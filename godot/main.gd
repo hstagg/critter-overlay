@@ -78,12 +78,15 @@ extends Node2D
 ##                      DIR/<item>-<species>.png, then quit (--wear=A,B for some)
 ##   --throw-demo=SPEED throws the first critter at the second (px/s) after 1.5 s
 ##   --break-demo=SPEED a pool break for filming: a rack of critters, and one
-##                      picked up, pulled back and thrown into it (px/s)
+##                      grabbed, drawn back and flicked into it (px/s), through
+##                      the same drag and release as a hand's
 ##   --break-species=A,B,..  the thrown one, then the rack (--break-demo)
 ##   --break-aim=PX     how far below the rack's point it is aimed (default 7)
 ##   --shop-demo=A,B    with --open=shop:SPECIES: tries on and buys each item
 ##                      in turn, then closes Settings (filming)
 ##   --dress=SP:A+B,..  each species wears its own outfit (filming)
+##   --props=ID:X,..    these showpieces out on the taskbar, X across the
+##                      screen (0-1), owned or not (filming)
 ##   --fake-pointer     a pretend pointer for the bond test: it circles the first
 ##                      critter for eight seconds, then rests
 ##   --pair-demo=NAME   two critters in the middle do pair interaction NAME
@@ -210,6 +213,7 @@ var break_species := []        # --break-species
 var break_aim := 7.0           # --break-aim
 var shop_demo := []            # --shop-demo
 var dress_flag := {}           # --dress: species -> items
+var props_flag := {}           # --props: showpiece -> x
 var _paid_spawn := false       # the next arrival was bought with Spawn now: it always rolls
 var wear_flag := []
 var props := {}               # showpiece id -> prop.gd node on the desktop
@@ -381,6 +385,9 @@ func _ready() -> void:
 			break_species = Array(v.split(","))
 		elif arg.begins_with("--shop-demo="):
 			shop_demo = Array(v.split(","))
+		elif arg.begins_with("--props="):
+			for part in v.split(","):
+				props_flag[part.get_slice(":", 0)] = float(part.get_slice(":", 1)) if ":" in part else 0.5
 		elif arg.begins_with("--dress="):
 			for part in v.split(","):
 				dress_flag[part.get_slice(":", 0)] = Array(part.get_slice(":", 1).split("+"))
@@ -623,6 +630,10 @@ func _ready() -> void:
 	presence.came_back.connect(_on_came_back)
 	_apply_all()
 	settings.changed.connect(_on_setting)
+	for pid in props_flag:
+		if not economy.owns(pid):
+			economy.owned.append(pid)
+		economy.props_out[pid] = {"x": props_flag[pid], "y": 1.0}
 	sync_props()
 	booted = true   # the app is built: the tray, the windows, the save
 
@@ -1585,14 +1596,13 @@ func _run_pair_demo() -> void:
 func _run_break_demo() -> void:
 	# --break-demo: a pool break, for filming. The rack is a triangle on the
 	# right, spaced so that no two critters touch while they wait; the first
-	# critter is picked up on the left, pulled back like a hand throw and let
-	# go at the rack's point. From there it is the game's own physics
+	# critter is grabbed on the left and flicked at the rack's point. From there it is the game's own physics
 	# (_bumps, host.gd's slides, edges and dizziness). No pairs start.
 	var sps: Array = break_species if break_species.size() >= 2 else ["hedgehog", "panda", "turtle", "hedgehog", "duckling", "panda", "turtle"]
 	fixed_count = sps.size()
 	var z := Critter.zoom
 	var gap := Vector2(112, 130) * z   # a column, a row: just wider and taller than any critter
-	var apex := Vector2(area.get_center().x + 20 * z, area.position.y + area.size.y * 0.66)
+	var apex := Vector2(area.get_center().x + 110 * z, area.position.y + area.size.y * 0.66)
 	var rack := []
 	var row := 0
 	while rack.size() < sps.size() - 1:
@@ -1607,28 +1617,49 @@ func _run_break_demo() -> void:
 		h.critter.want_facing = -1
 		h.critter.mode_left = INF
 		hs.append(h)
-	var cue = _spawn("roam", "sit", Vector2(area.position.x + 230 * z, apex.y), sps[0])
+	var cue = _spawn("roam", "sit", Vector2(area.position.x + 150 * z, apex.y), sps[0])
 	cue.critter.mode_left = INF
 	await get_tree().create_timer(1.5).timeout
 	if not is_instance_valid(cue) or hs.is_empty() or not is_instance_valid(hs[0]):
 		return
-	# Picked up: lifted, pulled back and tipped, as a hand drag would.
-	cue.critter.held = true
-	var from := Vector2(cue.critter.position.x, cue.y)
-	var back := from + Vector2(-70, -40) * z
+	# Thrown as a hand throws: grabbed, drawn back, then flicked at the rack
+	# and let go mid-flick, through host.gd's own grab, drag and release (the
+	# speed is the pointer's over its last 0.12 s). The pointer is moved in
+	# game time, so it films the same at any frame rate.
+	var grab: Vector2 = cue.body_centre()
+	cue.hand = grab
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = cue._critter_box().get_center()
+	cue._on_input(press)
+	var dir: Vector2 = (hs[0].body_centre() + Vector2(0, break_aim * z) - grab).normalized()
+	var back := grab - dir * 60 * z + Vector2(0, -25 * z)
 	var t := 0.0
-	while t < 0.45:
-		t += get_process_delta_time()
-		var k := smoothstep(0.0, 1.0, minf(t / 0.45, 1.0))
-		cue.critter.position.x = lerpf(from.x, back.x, k)
-		cue.y = lerpf(from.y, back.y, k)
-		cue.critter.rotation = -0.35 * k
+	var p := grab
+	var v := Vector2.ZERO
+	while cue.state == "held":
+		var dt := get_process_delta_time()
+		t += dt
+		cue.hand_t += dt
+		if t < 0.5:
+			p = grab.lerp(back, smoothstep(0.0, 1.0, t / 0.5))   # drawn back
+		else:
+			# Up to speed in 0.06 s, held there for 0.12 s, then let go.
+			var k := minf((t - 0.5) / 0.06, 1.0)
+			v = dir * break_speed * k
+			p += v * dt
+			if t >= 0.68:
+				var up := InputEventMouseButton.new()
+				up.button_index = MOUSE_BUTTON_LEFT
+				up.pressed = false
+				cue.hand = p
+				cue._on_input(up)
+				break
+		cue.hand = p
 		await get_tree().process_frame
-	cue.foot = cue.feet_on_screen()
-	# Off centre, as a hand would be, so the rack does not split evenly.
-	var aim: Vector2 = hs[0].body_centre() + Vector2(0, break_aim * z) - cue.body_centre()
-	cue.launch(aim.normalized() * break_speed)
-	print("BREAK thrown ", cue.state, " ", break_speed)
+	cue.hand = Vector2.INF
+	print("BREAK thrown ", cue.state, " ", cue.throw_v.length())
 
 
 func _run_shop_demo() -> void:
