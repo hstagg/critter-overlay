@@ -83,6 +83,8 @@ extends Node2D
 ##   --break-species=A,B,..  the thrown one, then the rack (--break-demo)
 ##   --break-aim=PX     how far below the rack's point it is aimed (default 7)
 ##   --break-flick=S    S seconds after the break, one more flicked off the screen
+##   --poke-demo=A,B    for filming: the pointer comes in and tickles A (a rub,
+##                      no button), then clicks B to pop it
 ##   --shop-demo=A,B    with --open=shop:SPECIES: tries on and buys each item
 ##                      in turn, then closes Settings (filming)
 ##   --dress=SP:A+B,..  each species wears its own outfit (filming)
@@ -214,6 +216,7 @@ var break_species := []        # --break-species
 var break_aim := 7.0           # --break-aim
 var break_flick := 0.0         # --break-flick
 var shop_demo := []            # --shop-demo
+var poke_demo := []            # --poke-demo
 var dress_flag := {}           # --dress: species -> items
 var props_flag := {}           # --props: showpiece -> x
 var _paid_spawn := false       # the next arrival was bought with Spawn now: it always rolls
@@ -387,6 +390,8 @@ func _ready() -> void:
 			break_aim = float(v)
 		elif arg.begins_with("--break-species="):
 			break_species = Array(v.split(","))
+		elif arg.begins_with("--poke-demo="):
+			poke_demo = Array(v.split(","))
 		elif arg.begins_with("--shop-demo="):
 			shop_demo = Array(v.split(","))
 		elif arg.begins_with("--props="):
@@ -669,6 +674,9 @@ func _ready() -> void:
 		return
 	if break_speed > 0.0:
 		_run_break_demo()
+		return
+	if poke_demo.size() >= 2:
+		_run_poke_demo()
 		return
 	if sheet_dir != "":
 		_wear_sheet()
@@ -975,6 +983,8 @@ func _bond_tick() -> void:
 
 
 func _pointer() -> Vector2:
+	if Host.hand != Vector2.INF:
+		return Host.hand
 	if fake_pointer and not hosts.is_empty():
 		if t < 8.0:
 			return hosts[0].feet_on_screen() + Vector2(cos(t * 3.0), sin(t * 3.0)) * 60.0 - Vector2(0, 60)
@@ -1275,6 +1285,8 @@ func _process(delta: float) -> void:
 		_film()
 	delta = minf(delta, Economy.MAX_TICK_S)   # after a sleep or a stall, not hours at once
 	t += delta
+	if Host.hand != Vector2.INF:
+		Host.hand_t += delta   # the pretend pointer's clock (filming)
 	if on_desktop:
 		pin_check -= delta
 		if pin_check <= 0.0:
@@ -1300,7 +1312,7 @@ func _process(delta: float) -> void:
 		if acting:
 			evaluator.tick(delta, kittens(), maxf(presence.sleep_bias(), night_sleep))
 		pairs.frequency = evaluator.frequency
-		pairs.tick(delta, hosts, Critter.zoom, settings.value("world.pairs") and acting and break_speed <= 0.0)
+		pairs.tick(delta, hosts, Critter.zoom, settings.value("world.pairs") and acting and break_speed <= 0.0 and poke_demo.is_empty())
 		if native != null:
 			if native.poll_hotkey() == 1:
 				toggle_pause()
@@ -1423,6 +1435,8 @@ func _film() -> void:
 	for p in pairs.active:
 		paired.append({"name": p.name, "stage": p.stage, "a": p.a.get_instance_id(), "b": p.b.get_instance_id()})
 	var line := {"t": t, "wins": shots, "pairs": paired}
+	if Host.hand != Vector2.INF:   # the pretend pointer, for edit.py to draw
+		line["cursor"] = [snappedf(Host.hand.x, 0.1), snappedf(Host.hand.y, 0.1), Host.hand_down]
 	line.merge(film_extra)
 	film_extra.erase("mark")   # a mark is on one line only
 	film_log.store_line(JSON.stringify(line))
@@ -1623,7 +1637,8 @@ func _run_break_demo() -> void:
 		hs.append(h)
 	var cue = _spawn("roam", "sit", Vector2(area.position.x + 150 * z, apex.y), sps[0])
 	cue.critter.mode_left = INF
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(0.8).timeout
+	await _hand_to(cue.body_centre(), 0.7, Vector2(cue.body_centre().x - 260 * z, area.end.y + 60 * z))
 	if not is_instance_valid(cue) or hs.is_empty() or not is_instance_valid(hs[0]):
 		return
 	var grab: Vector2 = cue.body_centre()
@@ -1632,23 +1647,64 @@ func _run_break_demo() -> void:
 	if break_flick <= 0.0:
 		return
 	# Then one more, flicked hard off the side of the screen: the critter
-	# nearest a side that is up and not dizzy.
+	# nearest a side that is up and not dizzy (picked again if it has gone
+	# by the time the pointer gets there).
 	await get_tree().create_timer(break_flick).timeout
 	var best = null
-	var best_d := INF
-	for h in hosts:
-		if h.state != "live" or h.leaving or h.critter.act == "dizzy":
-			continue
-		var x: float = h.body_centre().x
-		var d := minf(x - area.position.x, area.end.x - x)
-		if d < best_d:
-			best_d = d
-			best = h
+	for tries in 4:
+		best = null
+		var best_d := INF
+		for h in hosts:
+			if h.state != "live" or h.leaving or h.critter.act == "dizzy":
+				continue
+			var x: float = h.body_centre().x
+			var d := minf(x - area.position.x, area.end.x - x)
+			if d < best_d:
+				best_d = d
+				best = h
+		if best == null:
+			Host.hand = Vector2.INF
+			return
+		await _hand_to(best.body_centre(), 0.5 if tries == 0 else 0.2)
+		if is_instance_valid(best) and best.state == "live" and not best.leaving:
+			break
+		best = null
 	if best == null:
+		Host.hand = Vector2.INF
 		return
 	var out := -1.0 if best.body_centre().x < area.get_center().x else 1.0
+	print("BREAK flicking ", best.species)
 	await _hand_throw(best, Vector2(out, -0.3).normalized(), Host.MAX_THROW, 0.3)
-	print("BREAK flicked ", best.species, " ", best.state, " ", best.throw_v.length())
+	await _hand_to(Host.hand + Vector2(-out * 200 * Critter.zoom, 260 * Critter.zoom), 0.8)
+	Host.hand = Vector2.INF
+
+
+func _hand_frame() -> void:
+	# One frame of the pretend pointer's game time (filming; _process keeps
+	# its clock).
+	await get_tree().process_frame
+
+
+func _hand_to(p: Vector2, dur: float, from := Vector2.INF) -> void:
+	# The pretend pointer glides to p, eased; from where it is, else from `from`.
+	if Host.hand == Vector2.INF:
+		Host.hand = from if from != Vector2.INF else p
+	var a := Host.hand
+	var t := 0.0
+	while t < dur:
+		await _hand_frame()
+		t += get_process_delta_time()
+		Host.hand = a.lerp(p, smoothstep(0.0, 1.0, minf(t / dur, 1.0)))
+
+
+func _hand_button(h, down: bool) -> void:
+	# The left button, pressed or let go over h, through its own input.
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	e.position = h._critter_box().get_center() if down else Host.hand - Vector2(h.at)
+	Host.hand_down = down
+	h._on_input(e)
 
 
 func _hand_throw(h, dir: Vector2, speed: float, draw_back: float) -> void:
@@ -1658,34 +1714,71 @@ func _hand_throw(h, dir: Vector2, speed: float, draw_back: float) -> void:
 	# game time, so it films the same at any frame rate.
 	var z := Critter.zoom
 	var grab: Vector2 = h.body_centre()
-	h.hand = grab
-	var press := InputEventMouseButton.new()
-	press.button_index = MOUSE_BUTTON_LEFT
-	press.pressed = true
-	press.position = h._critter_box().get_center()
-	h._on_input(press)
+	Host.hand = grab
+	_hand_button(h, true)
 	var back := grab - dir * 60 * z + Vector2(0, -25 * z)
 	var t := 0.0
 	var p := grab
 	while h.state == "held":
+		await _hand_frame()
 		var dt := get_process_delta_time()
 		t += dt
-		h.hand_t += dt
 		if t < draw_back:
 			p = grab.lerp(back, smoothstep(0.0, 1.0, t / draw_back))
 		else:
 			# Up to speed in 0.06 s, held there for 0.12 s, then let go.
 			p += dir * speed * minf((t - draw_back) / 0.06, 1.0) * dt
 			if t >= draw_back + 0.18:
-				var up := InputEventMouseButton.new()
-				up.button_index = MOUSE_BUTTON_LEFT
-				up.pressed = false
-				h.hand = p
-				h._on_input(up)
+				Host.hand = p
+				_hand_button(h, false)
 				break
-		h.hand = p
-		await get_tree().process_frame
-	h.hand = Vector2.INF
+		Host.hand = p
+	# The hand follows through and slows, as a hand does after letting go.
+	var v := dir * speed
+	t = 0.0
+	while t < 0.25:
+		await _hand_frame()
+		var dt := get_process_delta_time()
+		t += dt
+		v *= exp(-14.0 * dt)
+		Host.hand += v * dt
+
+
+func _run_poke_demo() -> void:
+	# --poke-demo=A,B, for filming: two critters sit side by side; the
+	# pointer comes in and rubs A (no button: host.gd's tickle), then clicks
+	# B, which pops. All through the pretend pointer, so it is the real code.
+	fixed_count = 2
+	var z := Critter.zoom
+	var y := area.position.y + area.size.y * 0.7
+	var a = _spawn("roam", "sit", Vector2(area.get_center().x - 120 * z, y), poke_demo[0])
+	var b = _spawn("roam", "sit", Vector2(area.get_center().x + 120 * z, y), poke_demo[1])
+	for h in [a, b]:
+		h.critter.mode_left = INF
+	a.critter.facing = 1
+	a.critter.want_facing = 1
+	b.critter.facing = -1
+	b.critter.want_facing = -1
+	await get_tree().create_timer(1.0).timeout
+	var c: Vector2 = a.body_centre()
+	await _hand_to(c + Vector2(30 * z, 0), 0.7, Vector2(c.x - 200 * z, area.end.y + 60 * z))
+	print("POKE rub")
+	var t := 0.0
+	while t < 2.2:
+		await _hand_frame()
+		t += get_process_delta_time()
+		Host.hand = c + Vector2(30 * z * cos(t * TAU * 2.6), 6 * z * sin(t * TAU * 5.2))
+	print("POKE tickled ", a.critter.act)
+	await _hand_to(b.body_centre(), 0.6)
+	for i in 10:
+		await _hand_frame()
+	_hand_button(b, true)
+	for i in 6:
+		await _hand_frame()
+	_hand_button(b, false)
+	print("POKE popped ", b.state)
+	await _hand_to(Host.hand + Vector2(120 * z, 200 * z), 0.9)
+	Host.hand = Vector2.INF
 
 
 func _run_shop_demo() -> void:
