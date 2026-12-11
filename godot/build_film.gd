@@ -24,6 +24,7 @@ extends Node
 ## its own after the reveal.
 
 const LP := preload("res://gui/studio/layers_panel.gd")
+const StartPage := preload("res://gui/studio/start_page.gd")
 const Tools := preload("res://gui/studio/tools.gd")
 
 var main: Node                       # main.gd
@@ -156,18 +157,20 @@ const MOCHI := {"plan": "Start a blank critter: side-on", "parts": [
 		{"t": "drop", "x": 256, "y": 192, "w": 20, "h": 70, "rot": 90, "fill": "#FFE6EE", "inside": true}]],
 ]}
 
-# [starter, name, [part, doc point to click, new fill]..., [part, shapes to add]...]
+# The range after Mochi: [starter, name, {old fill: new fill}, {layer: shapes to add}].
+# Each is loaded whole and saved through the Save dialog: these builds are
+# off camera, and the shapes come out as drawn.
 const RANGE := [
-	["snake", "Noodle", [["body", Vector2(130, 223), "#C7B2F2"], ["body", Vector2(96, 150), "#C7B2F2"]],
-		[["head-front", [{"t": "tri", "x": 104, "y": 96, "w": 34, "h": 42, "rot": 14, "fill": "#FFE07A"},
-			{"t": "ellipse", "x": 110, "y": 74, "w": 16, "h": 16, "fill": "#F7A9C8"}]]]],
-	["ghost", "Hazel", [["body", Vector2(150, 200), "#DCCBF7"]],
-		[["head-front", [{"t": "tri", "x": 158, "y": 60, "w": 92, "h": 104, "fill": "#5B4A8A"},
-			{"t": "ellipse", "x": 150, "y": 110, "w": 150, "h": 26, "fill": "#5B4A8A"},
-			{"t": "star", "x": 172, "y": 62, "w": 22, "h": 22, "fill": "#FFE07A"}]],
-		["back-extra", [{"t": "stroke", "x": 150, "y": 238, "w": 190, "h": 10, "fill": "#A98468"},
-			{"t": "tri", "x": 256, "y": 228, "w": 46, "h": 44, "rot": 100, "fill": "#FFE07A"}]]]],
-	["jellyfish", "Bloop", [["body", Vector2(150, 150), "#B9E6F2"]], []],
+	["snake", "Noodle", {"#8FC77A": "#C7B2F2", "#6FA85E": "#F59CB4"},
+		{"head-front": [{"t": "tri", "x": 100, "y": 90, "w": 30, "h": 40, "rot": -12, "fill": "#FFE07A"},
+			{"t": "ellipse", "x": 95, "y": 70, "w": 14, "h": 14, "fill": "#F7A9C8"}]}],
+	["ghost", "Hazel", {"#FBF4EC": "#DCCBF7"},
+		{"head-front": [{"t": "tri", "x": 152, "y": 54, "w": 88, "h": 90, "rot": 6, "fill": "#5B4A8A"},
+			{"t": "ellipse", "x": 150, "y": 98, "w": 150, "h": 24, "fill": "#5B4A8A"},
+			{"t": "star", "x": 152, "y": 66, "w": 22, "h": 22, "fill": "#FFE07A"}],
+		"back-extra": [{"t": "stroke", "pts": [[36, 230], [236, 214]], "width": 10, "fill": "#A98468"},
+			{"t": "tri", "x": 254, "y": 212, "w": 42, "h": 44, "rot": -90, "fill": "#FFE07A"}]}],
+	["jellyfish", "Bloop", {"#F7B7D2": "#B9E6F2", "#FDE3EE": "#E6F7FB"}, {}],
 ]
 
 
@@ -189,16 +192,22 @@ func _build_range() -> void:
 	speed = fast
 	main.film_every = int(fast)
 	for r in RANGE:
-		await _new_from(r[0])
-		for c in r[2]:
-			await _part(c[0])
-			await _click_at(_doc_px(c[1]))
-			await _frames(2)
-			await _fill(c[2])
-		for pp in r[3]:
-			await _part(pp[0])
-			await _shapes(pp[1])
-		await _rest(0.4)
+		var sd := StartPage.starter(r[0])
+		if sd.is_empty():
+			_miss("no starter " + r[0])
+			continue
+		var doc: Dictionary = sd.doc.duplicate(true)
+		for layer in doc.layers:
+			for sh in doc.layers[layer]:
+				sh.fill = r[2].get(str(sh.get("fill", "")).to_upper(), sh.get("fill", ""))
+		for layer in r[3]:
+			if not doc.layers.has(layer):
+				doc.layers[layer] = []
+			doc.layers[layer].append_array(r[3][layer].duplicate(true))
+		main.open_studio(doc)
+		st.gait = sd.gait
+		st.changed = true
+		await _wait(0.6)
 		await _save(r[1], false)
 		await _wait(0.8)
 
@@ -232,27 +241,6 @@ func _fill(hex: String) -> void:
 	field.text = ""
 	await _type(field, hex)
 	await _frames(2)
-
-
-func _new_from(starter: String) -> void:
-	# Back to the Start page for the next one (My critters > New, shortened
-	# for the film), then a starter.
-	st.doc = {}
-	st.editing_id = ""
-	st.changed = false
-	main.open_studio()
-	await _frames(3)
-	# The card is pressed, then started as its button does (start_page.gd),
-	# in case the pushed press lands before the new page takes input.
-	var card := _tip("Start from the " + starter)
-	if card != null:
-		await _click(card)
-	if st.starting:
-		st.start_from(starter)
-	await _frames(3)
-	if st.doc.is_empty():
-		_miss("no starter " + starter)
-	await _wait(0.35)
 
 
 # --- Steps -----------------------------------------------------------------------------------
