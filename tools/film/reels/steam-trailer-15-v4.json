@@ -29,10 +29,10 @@
     "camera": {"mode": "fixed", "x": 0.22, "y": 0.62, "tight": {v_tight}},
     "titles": [{"t": 0.0, "dur": 2.6, "text": "Throw them\nand watch them bounce", "pos": "top", "size": 84, "plate": true}],
     "sfx": [{"at": 0.2, "sound": "whoosh", "gain": 0.3}, {"on": "t:{t2_hit}", "sound": "game:hedgehog", "gain": 0.5}]}},
-  {"name": "s5-range", "take": "t3-range4", "cut": {
+  {"name": "s5-range", "take": "t4-range", "cut": {
     "desk": {"scene": "office", "theme": "light", "wall": "mint", "style": "win"},
-    "from": {"on": "mark:closed", "lead": -2.1}, "length": 2.6,
-    "camera": {"mode": "fixed", "x": 0.25, "y": 0.45, "tight": {v_tight}},
+    "from": {"on": "mark:closed", "lead": -6.6}, "length": 2.6,
+    "camera": {"mode": "fixed", "x": 0.3, "y": 0.45, "tight": {v_tight}},
     "titles": [{"t": 0.0, "dur": 2.6, "text": "Or make your own", "pos": "top", "size": 84, "plate": true}],
     "sfx": [{"at": 0.5, "sound": "sparkle", "gain": 0.35}]}},
   {"name": "s6-end", "take": "t3-group", "cut": {
