@@ -242,7 +242,16 @@ func _new_from(starter: String) -> void:
 	st.changed = false
 	main.open_studio()
 	await _frames(3)
-	await _click(_tip("Start from the " + starter))
+	# The card is pressed, then started as its button does (start_page.gd),
+	# in case the pushed press lands before the new page takes input.
+	var card := _tip("Start from the " + starter)
+	if card != null:
+		await _click(card)
+	if st.starting:
+		st.start_from(starter)
+	await _frames(3)
+	if st.doc.is_empty():
+		_miss("no starter " + starter)
 	await _wait(0.35)
 
 

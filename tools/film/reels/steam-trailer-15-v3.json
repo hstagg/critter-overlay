@@ -5,32 +5,37 @@
  "shots": [
   {"name": "s1-snow", "take": "t3-snow", "cut": {
     "desk": {"scene": "office", "theme": "light", "wall": "dusk", "style": "win"},
-    "from": {"on": "t:{snow_start}", "lead": 0}, "length": 3.4,
+    "from": {"on": "t:{snow_start}", "lead": 0}, "length": 2.8,
     "camera": {"mode": "follow", "tight": 0.5, "targets": [{"t": 0, "tier": "epic"}]},
-    "titles": [{"t": 0.0, "dur": 3.3, "text": "Tiny companions\nfor your desktop", "pos": "top", "size": 84, "plate": true}],
-    "cards": [{"on": "t:{snow_start}", "delay": 0.7, "dur": 2.6, "name": "Snow kitten", "sub": "Epic", "tier": "epic"}]}},
+    "titles": [{"t": 0.0, "dur": 2.7, "text": "Tiny companions\nfor your desktop", "pos": "top", "size": 84, "plate": true}],
+    "cards": [{"on": "t:{snow_start}", "delay": 0.7, "dur": 2.1, "name": "Snow kitten", "sub": "Epic", "tier": "epic"}]}},
   {"name": "s2-throw", "take": "t3-throw", "cut": {
     "desk": {"scene": "browser", "theme": "light", "wall": "mint", "style": "win"},
-    "from": {"on": "t:{throw_start}", "lead": 0}, "length": 3.0,
+    "from": {"on": "t:{throw_start}", "lead": 0}, "length": 2.6,
     "slowmo": [{"on": "t:{throw_t}", "before": 0.05, "dur": 0.9, "speed": 0.5}],
     "camera": {"mode": "all", "tight": 0.62},
     "titles": [{"t": 0.1, "dur": 2.8, "text": "Throw them", "pos": "top", "size": 84, "plate": true}],
     "sfx": [{"on": "t:{throw_t}", "sound": "whoosh", "gain": 0.3}]}},
   {"name": "s3-pounce", "take": "t3-pounce", "cut": {
     "desk": {"scene": "spreadsheet", "theme": "light", "wall": "sand", "style": "win"},
-    "from": {"on": "act:hunt", "nth": {pounce_nth}, "lead": 0.5}, "length": 2.8,
-    "slowmo": [{"on": "act_end:hunt", "nth": {pounce_nth}, "offset": -0.6, "before": 0.15, "dur": 0.7, "speed": 0.45}],
-    "camera": {"mode": "follow", "tight": 0.42},
+    "from": {"on": "act_end:hunt", "nth": {pounce_nth}, "lead": 2.0}, "length": 2.4,
+    "slowmo": [{"on": "act_end:hunt", "nth": {pounce_nth}, "offset": -0.5, "before": 0.15, "dur": 0.75, "speed": 0.4}],
+    "camera": {"mode": "fixed", "x": 0.69, "y": 0.45, "tight": 0.36},
     "titles": [{"t": 0.1, "dur": 2.6, "text": "Watch them pounce", "pos": "top", "size": 84, "plate": true}],
     "sfx": [{"on": "act_end:hunt", "nth": {pounce_nth}, "offset": -0.6, "sound": "game:kitten", "gain": 0.5}]}},
   {"name": "s4-nap", "take": "t3-nap", "cut": {
     "desk": {"scene": "writer", "theme": "light", "wall": "dusk", "style": "win", "clock": "17:48"},
-    "from": {"on": "t:{nap_start}", "lead": 0}, "length": 3.0,
+    "from": {"on": "t:{nap_start}", "lead": 0}, "length": 2.4,
     "camera": {"mode": "fixed", "x": {nap_x}, "y": 0.8, "tight": 0.62, "anchor": "bottom"},
     "titles": [{"t": 0.1, "dur": 2.8, "text": "and nap while\nyou work", "pos": "top", "size": 84, "plate": true}]}},
-  {"name": "s5-end", "take": "t3-group", "cut": {
+  {"name": "s5-range", "take": "{build_take}", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "mint", "style": "win"},
+    "from": {"on": "mark:closed", "lead": -0.6}, "length": 2.8,
+    "camera": {"mode": "all", "tight": 0.8, "anchor": "bottom"},
+    "titles": [{"t": 0.1, "dur": 2.6, "text": "Or draw your own", "pos": "top", "size": 84, "plate": true}]}},
+  {"name": "s6-end", "take": "t3-group", "cut": {
     "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
-    "from": {"on": "t:{end_start}", "lead": 0}, "length": 4.2,
+    "from": {"on": "t:{end_start}", "lead": 0}, "length": 3.6,
     "camera": {"mode": "all", "tight": 0.8, "anchor": "bottom"},
     "titles": [{"t": 0.3, "dur": 3.9, "text": "Critter Overlay", "pos": "centre", "size": 120, "plate": true},
                {"t": 0.9, "dur": 3.3, "text": "Wishlist on Steam", "pos": 1130, "size": 72, "plate": true}],
