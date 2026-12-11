@@ -284,12 +284,16 @@ Supporter Pack items show locked in the Shop or stay hidden until owned.
 
 ## 8. The choice
 
-Not yet made (11 Dec 2026).
+Made by the developer on 11 Dec 2026.
 
 | | |
 |---|---|
-| Layout picked | |
-| Why | |
-| Changes asked for | |
-| Lock look | |
-| What it means for the date | |
+| Layout picked | **C, one page per critter** |
+| Why | He accepted the recommendation in section 6: it is the one layout that puts a critter in one place, and merging later would be a second move |
+| His conditions | Do it well. It is a large change, and changing the UI must not break the game itself, the Critter Studio above all, which has only just been made to work |
+| Changes asked for | None to the layout |
+| The Studio's own design | Raised by him as a separate thing: it is a first design and could be compared with drawing apps. Kept out of this change (`build-plan.md`, section 6) |
+| Lock look | Not yet answered |
+| What it means for the date | C leaves nothing to spare before Christmas (section 5). The build plan chooses care over the date unless he says otherwise |
+
+The build plan is `build-plan.md`.

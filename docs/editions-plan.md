@@ -147,7 +147,7 @@ no reminders.
 
 **How a lock is drawn and where its button leads (proposed 2026-12-11 with
 the UI update; awaiting the developer's yes).** Picture 10 in
-`design/ui-3.5/layouts.md`. It holds for whichever layout 3.5.0 takes:
+`design/ui-3.5/layouts.md`:
 
 - One chip everywhere: a small padlock and the words "Full edition", in the
   quiet purple the app uses for tags. No red and no greyed pictures.
@@ -158,8 +158,9 @@ the UI update; awaiting the developer's yes).** Picture 10 in
   button, *Get the full edition*.
 - That button, and every "Have a code?", leads to one place named **Edition
   and codes**: the edition line, the Steam and itch links, the code box and
-  the packs. In layouts B and C it is a tab of Settings; in layout A it is
-  the first section of System.
+  the packs. In the layout picked for 3.5.0 it is a tab of the new Settings
+  page. 3.5.0 ships it as "Codes and packs" (the editions do not exist
+  yet); 3.6.0 adds the edition line and the name.
 - In the Collection a full-only kind shows a silhouette, the chip and its
   name, so it is never mistaken for a kind not yet met.
 
@@ -269,9 +270,12 @@ Steam's fixed waits:
   look for the screens the game has, not a rearrangement of them". The map
   made that day (`design/ui-3.5/map.md`) showed the faults are in where
   things live, which a new look would not fix, so 3.5.0 is the layout first
-  and then the look. How much moves is the developer's pick among three
-  candidates (`design/ui-3.5/layouts.md`, which also says what each does to
-  the date).
+  and then the look. Of three candidates the developer picked the largest
+  the same day: the settings go behind one Settings row, and each critter
+  gets one page, reached from the Collection (`design/ui-3.5/layouts.md`;
+  the build order is in `design/ui-3.5/build-plan.md`). It leaves nothing
+  to spare before Christmas. Each step lands on `main` as it is built, so
+  the 3.6.0 work has the new layout whether or not 3.5.0 is out.
 - **3.6.0, on 4 Jan:** the split. This plan called it 3.4.0 until 11 Dec.
 
 The UI update comes first for two reasons. The split adds screens of its
