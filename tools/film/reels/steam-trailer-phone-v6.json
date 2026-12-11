@@ -207,8 +207,9 @@
     "camera": {
      "mode": "fixed",
      "x": {v_worn_x},
-     "y": 0.6,
-     "tight": {v_tight}
+     "y": 0.85,
+     "tight": 0.55,
+     "anchor": "bottom"
     },
     "titles": [
      {
