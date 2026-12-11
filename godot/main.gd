@@ -82,6 +82,7 @@ extends Node2D
 ##                      the same drag and release as a hand's
 ##   --break-species=A,B,..  the thrown one, then the rack (--break-demo)
 ##   --break-aim=PX     how far below the rack's point it is aimed (default 7)
+##   --break-flick=S    S seconds after the break, one more flicked off the screen
 ##   --shop-demo=A,B    with --open=shop:SPECIES: tries on and buys each item
 ##                      in turn, then closes Settings (filming)
 ##   --dress=SP:A+B,..  each species wears its own outfit (filming)
@@ -211,6 +212,7 @@ var throw_demo := 0.0
 var break_speed := 0.0         # --break-demo
 var break_species := []        # --break-species
 var break_aim := 7.0           # --break-aim
+var break_flick := 0.0         # --break-flick
 var shop_demo := []            # --shop-demo
 var dress_flag := {}           # --dress: species -> items
 var props_flag := {}           # --props: showpiece -> x
@@ -379,6 +381,8 @@ func _ready() -> void:
 			throw_demo = float(arg.get_slice("=", 1))
 		elif arg.begins_with("--break-demo="):
 			break_speed = float(v)
+		elif arg.begins_with("--break-flick="):
+			break_flick = float(v)
 		elif arg.begins_with("--break-aim="):
 			break_aim = float(v)
 		elif arg.begins_with("--break-species="):
@@ -1622,44 +1626,66 @@ func _run_break_demo() -> void:
 	await get_tree().create_timer(1.5).timeout
 	if not is_instance_valid(cue) or hs.is_empty() or not is_instance_valid(hs[0]):
 		return
-	# Thrown as a hand throws: grabbed, drawn back, then flicked at the rack
-	# and let go mid-flick, through host.gd's own grab, drag and release (the
-	# speed is the pointer's over its last 0.12 s). The pointer is moved in
-	# game time, so it films the same at any frame rate.
 	var grab: Vector2 = cue.body_centre()
-	cue.hand = grab
+	await _hand_throw(cue, (hs[0].body_centre() + Vector2(0, break_aim * z) - grab).normalized(), break_speed, 0.5)
+	print("BREAK thrown ", cue.state, " ", cue.throw_v.length())
+	if break_flick <= 0.0:
+		return
+	# Then one more, flicked hard off the side of the screen: the critter
+	# nearest a side that is up and not dizzy.
+	await get_tree().create_timer(break_flick).timeout
+	var best = null
+	var best_d := INF
+	for h in hosts:
+		if h.state != "live" or h.leaving or h.critter.act == "dizzy":
+			continue
+		var x: float = h.body_centre().x
+		var d := minf(x - area.position.x, area.end.x - x)
+		if d < best_d:
+			best_d = d
+			best = h
+	if best == null:
+		return
+	var out := -1.0 if best.body_centre().x < area.get_center().x else 1.0
+	await _hand_throw(best, Vector2(out, -0.3).normalized(), Host.MAX_THROW, 0.3)
+	print("BREAK flicked ", best.species, " ", best.state, " ", best.throw_v.length())
+
+
+func _hand_throw(h, dir: Vector2, speed: float, draw_back: float) -> void:
+	# Thrown as a hand throws (filming): grabbed, drawn back, then flicked
+	# and let go mid-flick, through host.gd's own grab, drag and release (its
+	# speed is the pointer's over the last 0.12 s). The pointer is moved in
+	# game time, so it films the same at any frame rate.
+	var z := Critter.zoom
+	var grab: Vector2 = h.body_centre()
+	h.hand = grab
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT
 	press.pressed = true
-	press.position = cue._critter_box().get_center()
-	cue._on_input(press)
-	var dir: Vector2 = (hs[0].body_centre() + Vector2(0, break_aim * z) - grab).normalized()
+	press.position = h._critter_box().get_center()
+	h._on_input(press)
 	var back := grab - dir * 60 * z + Vector2(0, -25 * z)
 	var t := 0.0
 	var p := grab
-	var v := Vector2.ZERO
-	while cue.state == "held":
+	while h.state == "held":
 		var dt := get_process_delta_time()
 		t += dt
-		cue.hand_t += dt
-		if t < 0.5:
-			p = grab.lerp(back, smoothstep(0.0, 1.0, t / 0.5))   # drawn back
+		h.hand_t += dt
+		if t < draw_back:
+			p = grab.lerp(back, smoothstep(0.0, 1.0, t / draw_back))
 		else:
 			# Up to speed in 0.06 s, held there for 0.12 s, then let go.
-			var k := minf((t - 0.5) / 0.06, 1.0)
-			v = dir * break_speed * k
-			p += v * dt
-			if t >= 0.68:
+			p += dir * speed * minf((t - draw_back) / 0.06, 1.0) * dt
+			if t >= draw_back + 0.18:
 				var up := InputEventMouseButton.new()
 				up.button_index = MOUSE_BUTTON_LEFT
 				up.pressed = false
-				cue.hand = p
-				cue._on_input(up)
+				h.hand = p
+				h._on_input(up)
 				break
-		cue.hand = p
+		h.hand = p
 		await get_tree().process_frame
-	cue.hand = Vector2.INF
-	print("BREAK thrown ", cue.state, " ", cue.throw_v.length())
+	h.hand = Vector2.INF
 
 
 func _run_shop_demo() -> void:
