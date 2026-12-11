@@ -368,8 +368,10 @@ func _marking() -> void:
 func _save(critter_name: String, with_friend := true) -> void:
 	await _click(_find(func(c): return c is Button and c.text == "Save"))
 	await _frames(3)
-	var field := _find(func(c): return c is LineEdit, st.overlay)   # the dialog's, not the top bar's
-	if field != null:
+	var field: Control = _find(func(c): return c is LineEdit, st.overlay) if st.overlay != null else null   # the dialog's, not the top bar's
+	if field == null:
+		_miss("no save dialog for " + critter_name)
+	else:
 		await _click(field)
 		field.text = ""
 		await _type(field, critter_name)
@@ -437,9 +439,24 @@ func _click(c: Control) -> void:
 	# it learns from the real pointer; so the pointer arriving says so.
 	await _glide(_centre(c))
 	c.notification(Control.NOTIFICATION_MOUSE_ENTER)
+	# After the first critter is kept, a pushed press stops reaching the
+	# Studio's buttons (its canvas still takes them): a button the click
+	# did not press is pressed as its own signal would be.
+	var hit := [false]
+	var b := c as BaseButton
+	if b != null:
+		b.pressed.connect(func(): hit[0] = true, CONNECT_ONE_SHOT)
+		b.toggled.connect(func(_on): hit[0] = true, CONNECT_ONE_SHOT)
 	await _click_at(_centre(c))
 	if is_instance_valid(c):
 		c.notification(Control.NOTIFICATION_MOUSE_EXIT)
+	if b != null and is_instance_valid(b) and not hit[0] and not b.disabled:
+		print("BUILD pressed by hand: ", b.tooltip_text if b.text == "" else b.text)
+		if b.toggle_mode:
+			b.button_pressed = not b.button_pressed
+		else:
+			b.pressed.emit()
+		await _frames(2)
 
 
 func _click_at(at: Vector2) -> void:

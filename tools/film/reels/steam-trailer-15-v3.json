@@ -8,7 +8,8 @@
     "from": {"on": "t:{snow_start}", "lead": 0}, "length": 2.8,
     "camera": {"mode": "follow", "tight": 0.5, "targets": [{"t": 0, "tier": "epic"}]},
     "titles": [{"t": 0.0, "dur": 2.7, "text": "Tiny companions\nfor your desktop", "pos": "top", "size": 84, "plate": true}],
-    "cards": [{"on": "t:{snow_start}", "delay": 0.7, "dur": 2.1, "name": "Snow kitten", "sub": "Epic", "tier": "epic"}]}},
+    "cards": [{"on": "t:{snow_start}", "delay": 0.7, "dur": 2.1, "name": "Snow kitten", "sub": "Epic", "tier": "epic", "pos": 700}],
+    "sfx": [{"at": 0.7, "sound": "sparkle", "gain": 0.4}, {"at": 1.4, "sound": "game:kitten", "gain": 0.35}]}},
   {"name": "s2-throw", "take": "t3-throw", "cut": {
     "desk": {"scene": "browser", "theme": "light", "wall": "mint", "style": "win"},
     "from": {"on": "t:{throw_start}", "lead": 0}, "length": 2.6,
@@ -27,7 +28,8 @@
     "desk": {"scene": "writer", "theme": "light", "wall": "dusk", "style": "win", "clock": "17:48"},
     "from": {"on": "t:{nap_start}", "lead": 0}, "length": 2.4,
     "camera": {"mode": "fixed", "x": {nap_x}, "y": 0.8, "tight": 0.62, "anchor": "bottom"},
-    "titles": [{"t": 0.1, "dur": 2.8, "text": "and nap while\nyou work", "pos": "top", "size": 84, "plate": true}]}},
+    "titles": [{"t": 0.1, "dur": 2.3, "text": "and nap while\nyou work", "pos": "top", "size": 84, "plate": true}],
+    "sfx": [{"at": 0.3, "sound": "game:panda", "gain": 0.25}]}},
   {"name": "s5-range", "take": "{build_take}", "cut": {
     "desk": {"scene": "office", "theme": "light", "wall": "mint", "style": "win"},
     "from": {"on": "mark:closed", "lead": -0.6}, "length": 2.8,

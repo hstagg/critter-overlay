@@ -55,7 +55,9 @@ The cut (JSON, every key optional):
                                     Studio build): a soft trail behind it when
                                     sped up, a ring where it clicks
   "cards": [{"on": "...", "delay": 0.4, "dur": 3, "name": "Sea otter",
-             "sub": "Rare  ·  1 in 25", "tier": "rare"}]
+             "sub": "Rare  ·  1 in 25", "tier": "rare", "pos": 330}]
+                                    pos (a y in px, or top/centre/bottom) moves a card
+                                    off the bottom
   "sfx": [{"on": "pair_act", "sound": "sparkle"|"pop"|"whoosh"|"boing"|
            "bloop"|"chime"|"motif"|"game:otter"|"file:name.wav", "gain": 0.8}]
                                     motif is the brand's four-note signature
@@ -820,7 +822,7 @@ def main():
         e = pick(events, c) if "on" in c else {"t": None}
         if e:
             t0 = (out_at(e["t"]) if e["t"] is not None else c.get("t", 0)) + c.get("delay", 0.0)
-            cards.append((t0, c.get("dur", 3.0), card_img(c["name"], c.get("sub", ""), c.get("tier", "common"))))
+            cards.append((t0, c.get("dur", 3.0), c.get("pos", "card"), card_img(c["name"], c.get("sub", ""), c.get("tier", "common"))))
     titles = []
     for ti in cut.get("titles", []):
         t0 = ti.get("t", 0)
@@ -1009,7 +1011,7 @@ def main():
             canvas.alpha_composite(split_top, (0, 0))
             canvas.alpha_composite(frame.crop((0, yb, W, yb + bh)), (0, split_h))
             frame = canvas
-        for t0, dur, pos, im in titles + [(t0, dur, "card", im) for t0, dur, im in cards]:
+        for t0, dur, pos, im in titles + cards:
             if not (t0 <= t_out <= t0 + dur):
                 continue
             k_in = min(1.0, (t_out - t0) / 0.28)

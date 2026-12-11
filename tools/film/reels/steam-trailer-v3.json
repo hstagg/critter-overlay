@@ -7,17 +7,20 @@
     "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
     "from": {"on": "t:{open_start}", "lead": 0}, "length": 5.6,
     "camera": {"mode": "all", "tight": "full", "anchor": "bottom"},
-    "titles": [{"t": 0.25, "dur": 5.0, "text": "Tiny companions for your desktop", "pos": "top", "size": 66, "plate": true}]}},
+    "titles": [{"t": 0.25, "dur": 5.0, "text": "Tiny companions for your desktop", "pos": "top", "size": 66, "plate": true}],
+    "sfx": [{"at": 2.2, "sound": "game:duck", "gain": 0.25}]}},
   {"name": "02-edges", "take": "t3-edges", "cut": {
     "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
     "from": {"on": "t:{edges_start}", "lead": 0}, "length": 5.2,
     "camera": {"mode": "fixed", "x": {edges_x}, "y": 0.75, "tight": 0.55, "anchor": "bottom"},
-    "titles": [{"t": 0.3, "dur": 4.5, "text": "They hang out at the edges while you work", "pos": "top", "size": 62, "plate": true}]}},
+    "titles": [{"t": 0.3, "dur": 4.5, "text": "They hang out at the edges while you work", "pos": "top", "size": 62, "plate": true}],
+    "sfx": [{"at": 1.5, "sound": "game:otter", "gain": 0.25}]}},
   {"name": "03-nap", "take": "t3-nap", "cut": {
     "desk": {"scene": "writer", "theme": "light", "wall": "dusk", "style": "win", "clock": "17:48"},
     "from": {"on": "t:{nap_start}", "lead": 0}, "length": 4.8,
     "camera": {"mode": "fixed", "x": {nap_x}, "y": 0.85, "tight": 0.5, "anchor": "bottom"},
-    "titles": [{"t": 0.3, "dur": 4.2, "text": "...and nap when you step away", "pos": "top", "size": 62, "plate": true}]}},
+    "titles": [{"t": 0.3, "dur": 4.2, "text": "...and nap when you step away", "pos": "top", "size": 62, "plate": true}],
+    "sfx": [{"at": 0.8, "sound": "game:panda", "gain": 0.2}]}},
   {"name": "04-throw", "take": "t3-throw", "cut": {
     "desk": {"scene": "browser", "theme": "light", "wall": "mint", "style": "win"},
     "from": {"on": "t:{throw_start}", "lead": 0}, "length": 4.6,
@@ -42,9 +45,9 @@
   {"name": "07-snow", "take": "t3-snow", "cut": {
     "desk": {"scene": "office", "theme": "light", "wall": "dusk", "style": "win"},
     "from": {"on": "t:{snow_start}", "lead": 0}, "length": 5.0,
-    "camera": {"mode": "follow", "tight": 0.42, "targets": [{"t": 0, "tier": "epic"}]},
+    "camera": {"mode": "fixed", "x": 0.4, "y": 0.8, "tight": 0.45, "anchor": "bottom"},
     "titles": [{"t": 0.2, "dur": 2.4, "text": "Rare ones drop by", "pos": "top", "size": 62, "plate": true}],
-    "cards": [{"on": "t:{snow_start}", "delay": 0.9, "dur": 3.8, "name": "Snow kitten", "sub": "Epic", "tier": "epic"}],
+    "cards": [{"on": "t:{snow_start}", "delay": 0.9, "dur": 3.8, "name": "Snow kitten", "sub": "Epic", "tier": "epic", "pos": 340}],
     "sfx": [{"at": 1.0, "sound": "sparkle", "gain": 0.45}]}},
   {"name": "08-unicorn", "take": "t3-unicorn", "cut": {
     "desk": {"scene": "slides", "theme": "light", "wall": "sand", "style": "win"},
@@ -56,7 +59,7 @@
   {"name": "09-studio", "take": "{build_take}", "cut": {
     "desk": {"scene": "browser", "theme": "light", "wall": "sand", "style": "win"},
     "from": {"on": "mark:open", "lead": 0.2}, "length": {studio_len},
-    "fast": [{"on": "mark:open", "until": "mark:hero", "until_offset": -0.4, "speed": 64, "ramp": 1.2}],
+    "fast": [{"on": "mark:open", "until": "mark:hero", "until_offset": -0.4, "speed": 120, "ramp": 2.0}],
     "camera": {"mode": "cursor", "tight": "full", "anchor": "bottom", "lag": 0.05, "ease": 0.06},
     "cursor": {"scale": 1.0},
     "titles": [{"t": 0.3, "dur": 3.4, "text": "Or draw your own in the Studio", "pos": "top", "size": 62, "plate": true},
