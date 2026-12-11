@@ -1587,7 +1587,7 @@ func _run_break_demo() -> void:
 	var sps: Array = break_species if break_species.size() >= 2 else ["hedgehog", "panda", "turtle", "hedgehog", "duckling", "panda", "turtle"]
 	fixed_count = sps.size()
 	var z := Critter.zoom
-	var gap := Vector2(135, 150) * z   # a column, a row: wider and taller than any critter
+	var gap := Vector2(112, 130) * z   # a column, a row: just wider and taller than any critter
 	var apex := Vector2(area.get_center().x + 20 * z, area.position.y + area.size.y * 0.66)
 	var rack := []
 	var row := 0
