@@ -239,12 +239,36 @@ Steam's fixed waits:
 - Store page review, which is running slow: Valve cancelled the February
   2027 Next Fest over its review backlog.
 
+**The release order (decided 2026-12-11).** Three releases, one job each:
+
+- **3.4.0, out on 11 Dec:** polish only (Report a problem, the screen
+  picker, fixes). It has no split in it, so everyone who installs it is a
+  Founder (section 5).
+- **3.5.0, before Christmas:** the UI update. A new look for the screens the
+  game has, not a rearrangement of them. It starts with a design session
+  with the developer; how big it is gets settled there.
+- **3.6.0, on 4 Jan:** the split. This plan called it 3.4.0 until 11 Dec.
+
+The UI update comes first for two reasons. The split adds screens of its
+own (the locks, the Founder note), and they should be drawn once, in the new
+look. And players will have used the look before the Steam demo shows it.
+The risk is time: two releases in three weeks, over the holidays. If the UI
+update runs late, that is the developer's call: make it smaller, or move it
+after the split.
+
+**Steam's dates (2026-12-11):** Steam's checks on the new account were still
+running on 11 Dec, and the store page can't be sent until they clear. The
+store page and fest rows below move to that day (see "If the fest is
+missed"). The release order doesn't depend on Steam: 3.6.0 and the itch
+sale need no store page.
+
 | When | What | Who |
 |---|---|---|
 | **This week (to 13 Dec)** | Create the Steamworks account, pay the $100 fee, and finish the identity, tax and bank checks. This starts the 30-day clock. Check the Desktop Companion Fest opt-in deadline. Decide the rest of section 7 (the closer pass on section 3 is done and agreed) | Developer |
-| 13 to 23 Dec | Build the split as 3.4.0: the edition flag, the locked-but-visible UI, Founders (section 5), the "full" code kind, and the Steam export preset. Marketing makes the capsule art, screenshots and the trailer | Claude, with the developer's go on each discuss-first part |
+| 11 to 23 Dec | **The UI update, 3.5.0:** the design session, the approved design saved under `design/`, the build, and the release | The developer designs with Claude; Claude builds |
+| 13 to 23 Dec | Build the split as 3.6.0: the edition flag, the locked-but-visible UI, Founders (section 5), the "full" code kind, and the Steam export preset. Marketing makes the capsule art, screenshots and the trailer | Claude, with the developer's go on each discuss-first part |
 | **14 to 16 Dec** | Submit the store page for review as Coming Soon, without the trailer (it isn't needed for Coming Soon and follows when ready). Since 3 Nov Valve's pre-release checks take up to 12 business days: sent on 15 Dec the page goes live around 4 Jan; sent on 20 Dec it would be about 7 Jan, a week before the fest. Opt in to Desktop Companion Fest as soon as the game exists in Steamworks | Developer submits; Claude drafts the page |
-| late Dec to early Jan | The Coming Soon page goes live, and every clip says "wishlist on Steam". 3.4.0 ships to everyone (Founders keep full). **The full edition goes on sale on itch** ($4.99 code). The Steam demo (the free edition) is submitted | |
+| late Dec to early Jan | The Coming Soon page goes live, and every clip says "wishlist on Steam". 3.6.0 ships to everyone (Founders keep full). **The full edition goes on sale on itch** ($4.99 code). The Steam demo (the free edition) is submitted | |
 | **14 to 18 Jan 2027** | **Desktop Companion Fest**, with the Coming Soon page and the demo | |
 | Feb 2027 | Count wishlists. Add the Supporter Pack as Steam DLC (needs Steamworks, decision 4). Make one or two new species for full | |
 | **early Mar 2027** | **The Steam launch**, before the Spring Sale (18 to 25 Mar, [PC Gamer](https://www.pcgamer.com/games/steam-reveals-all-the-sale-dates-and-themed-events-for-the-first-half-of-2027/)). **Gate:** about 7,000 wishlists. Short of that, stay Coming Soon, register for **Next Fest, 14 to 21 Jun 2027** (by 25 Apr, [Steamworks](https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest/june_2027)), and launch after it | Decided by the developer on the wishlist count |
@@ -258,7 +282,7 @@ Steam's fixed waits:
 | 7 Dec (by 13 Dec at the latest) | Open the Steamworks account, pay the $100 fee, finish the identity, tax and bank checks. Check the fest opt-in deadline |
 | 10 Dec | Decide the open questions in section 7, so the build can start on 13 Dec |
 | 15 Dec (14 to 16 Dec) | Submit the store page (Claude drafts it) as Coming Soon, without the trailer. Opt in to the fest as soon as the game exists in Steamworks |
-| 4 Jan | Check the page is live. Approve the 3.4.0 release. Put full on sale on itch. Submit the Steam demo |
+| 4 Jan | Check the page is live. Approve the 3.6.0 release (the split). Put full on sale on itch. Submit the Steam demo |
 | 14 to 18 Jan | The fest |
 | 1 Feb | Count wishlists. Set up the Supporter Pack as Steam DLC |
 | 1 Mar | The launch decision: about 7,000 wishlists, or wait for June |
@@ -271,7 +295,7 @@ goes up when it clears, and the launch gate moves to June's Next Fest.
 **What to measure along the way:**
 
 - Steam wishlists a day, from the page going live.
-- itch downloads and conversion to the full code, from 3.4.0.
+- itch downloads and conversion to the full code, from 3.6.0.
 - How many free players open the locked parts.
 
 The last one needs a decision: the only network use today is the update
