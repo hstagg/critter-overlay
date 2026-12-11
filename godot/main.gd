@@ -1647,22 +1647,32 @@ func _run_break_demo() -> void:
 	if break_flick <= 0.0:
 		return
 	# Then one more, flicked hard off the side of the screen: the critter
-	# nearest a side that is up and not dizzy.
+	# nearest a side that is up and not dizzy (picked again if it has gone
+	# by the time the pointer gets there).
 	await get_tree().create_timer(break_flick).timeout
 	var best = null
-	var best_d := INF
-	for h in hosts:
-		if h.state != "live" or h.leaving or h.critter.act == "dizzy":
-			continue
-		var x: float = h.body_centre().x
-		var d := minf(x - area.position.x, area.end.x - x)
-		if d < best_d:
-			best_d = d
-			best = h
+	for tries in 4:
+		best = null
+		var best_d := INF
+		for h in hosts:
+			if h.state != "live" or h.leaving or h.critter.act == "dizzy":
+				continue
+			var x: float = h.body_centre().x
+			var d := minf(x - area.position.x, area.end.x - x)
+			if d < best_d:
+				best_d = d
+				best = h
+		if best == null:
+			Host.hand = Vector2.INF
+			return
+		await _hand_to(best.body_centre(), 0.5 if tries == 0 else 0.2)
+		if is_instance_valid(best) and best.state == "live" and not best.leaving:
+			break
+		best = null
 	if best == null:
+		Host.hand = Vector2.INF
 		return
 	var out := -1.0 if best.body_centre().x < area.get_center().x else 1.0
-	await _hand_to(best.body_centre(), 0.5)
 	await _hand_throw(best, Vector2(out, -0.3).normalized(), Host.MAX_THROW, 0.3)
 	print("BREAK flicked ", best.species, " ", best.state, " ", best.throw_v.length())
 	await _hand_to(Host.hand + Vector2(-out * 200 * Critter.zoom, 260 * Critter.zoom), 0.8)
