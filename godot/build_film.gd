@@ -24,6 +24,7 @@ extends Node
 ## its own after the reveal.
 
 const LP := preload("res://gui/studio/layers_panel.gd")
+const StartPage := preload("res://gui/studio/start_page.gd")
 const Tools := preload("res://gui/studio/tools.gd")
 
 var main: Node                       # main.gd
@@ -66,7 +67,7 @@ func start(arg: String) -> void:
 	await _click(_tip("Close"))
 	main.film_extra["mark"] = "closed"
 	await _glide(pos + Vector2(170, 120), 0.9)
-	await _wait(9.0)
+	await _wait(14.0 if build == "range" else 9.0)
 	main.film_extra["mark"] = "done"
 	await _frames(2)
 	print("BUILD done" if misses == 0 else "BUILD FAIL: %d steps found nothing to act on" % misses)
@@ -129,6 +130,117 @@ func _build_fox() -> void:
 	await _marking()
 	await _rest(0.5)
 	await _save("Maple")
+
+
+# The trailer's build (Dec 2026): Mochi, an axolotl drawn from blank, then
+# three quick ones from the starters to show the range: Noodle the snake
+# (slithers), Hazel the witch on her broom (floats) and a jellyfish (glides).
+# Each is kept and walks on; the Studio closes with all of them on the desk.
+# Marks: hero (Mochi kept; a short reveal plays at normal speed), then the
+# usual saved, closed and done.
+
+const MOCHI := {"plan": "Start a blank critter: side-on", "parts": [
+	["walk-body", [{"t": "ellipse", "x": 168, "y": 206, "w": 150, "h": 66, "fill": "#F9BCCB"},
+		{"t": "ellipse", "x": 160, "y": 226, "w": 104, "h": 24, "fill": "#FFE6EE", "inside": true},
+		{"t": "ellipse", "x": 188, "y": 190, "w": 14, "h": 10, "fill": "#F59CB4", "inside": true},
+		{"t": "ellipse", "x": 212, "y": 198, "w": 10, "h": 8, "fill": "#F59CB4", "inside": true}]],
+	["head", [{"t": "ellipse", "x": 104, "y": 166, "w": 128, "h": 102, "fill": "#F9BCCB"},
+		{"t": "ellipse", "x": 86, "y": 196, "w": 58, "h": 22, "fill": "#FFE6EE", "inside": true}]],
+	["eyes", [{"t": "eye", "x": 84, "y": 158, "w": 22, "h": 28}]],
+	["leg-front", [{"t": "rect", "x": 124, "y": 244, "w": 22, "h": 30, "fill": "#F9BCCB"}]],
+	["leg-back", [{"t": "rect", "x": 206, "y": 244, "w": 22, "h": 30, "fill": "#F9BCCB"}]],
+	["ear-l", [{"t": "drop", "x": 150, "y": 110, "w": 20, "h": 44, "rot": 22, "fill": "#E2668F"},
+		{"t": "drop", "x": 168, "y": 126, "w": 20, "h": 44, "rot": 52, "fill": "#E2668F"},
+		{"t": "drop", "x": 176, "y": 150, "w": 20, "h": 42, "rot": 84, "fill": "#E2668F"}]],
+	["ear-r", [{"t": "drop", "x": 170, "y": 176, "w": 18, "h": 38, "rot": 116, "fill": "#E2668F"}]],
+	["tail", [{"t": "drop", "x": 250, "y": 196, "w": 44, "h": 104, "rot": 90, "fill": "#F9BCCB"},
+		{"t": "drop", "x": 256, "y": 192, "w": 20, "h": 70, "rot": 90, "fill": "#FFE6EE", "inside": true}]],
+]}
+
+# The range after Mochi: [starter, name, {old fill: new fill}, {layer: shapes to add}].
+# Each is loaded whole and saved through the Save dialog: these builds are
+# off camera, and the shapes come out as drawn.
+const RANGE := [
+	["snake", "Noodle", {"#8FC77A": "#C7B2F2", "#6FA85E": "#F59CB4"},
+		{"head-front": [{"t": "tri", "x": 100, "y": 90, "w": 30, "h": 40, "rot": -12, "fill": "#FFE07A"},
+			{"t": "ellipse", "x": 95, "y": 70, "w": 14, "h": 14, "fill": "#F7A9C8"}]}],
+	["ghost", "Hazel", {"#FBF4EC": "#DCCBF7"},
+		{"head-front": [{"t": "tri", "x": 152, "y": 54, "w": 88, "h": 90, "rot": 6, "fill": "#5B4A8A"},
+			{"t": "ellipse", "x": 150, "y": 98, "w": 150, "h": 24, "fill": "#5B4A8A"},
+			{"t": "star", "x": 152, "y": 66, "w": 22, "h": 22, "fill": "#FFE07A"}],
+		"back-extra": [{"t": "stroke", "pts": [[36, 230], [236, 214]], "width": 10, "fill": "#A98468"},
+			{"t": "tri", "x": 254, "y": 212, "w": 42, "h": 44, "rot": -90, "fill": "#FFE07A"}]}],
+	["jellyfish", "Bloop", {"#F7B7D2": "#B9E6F2", "#FDE3EE": "#E6F7FB"}, {}],
+]
+
+
+func _build_range() -> void:
+	var fast := speed
+	await _browse_starters()
+	await _click(_tip(MOCHI.plan))
+	await _wait(0.35)
+	for pp in MOCHI.parts:
+		await _part(pp[0])
+		await _shapes(pp[1])
+	await _rest(0.5)
+	await _save("Mochi", true)
+	# Mochi walks on, at normal speed, while the Studio stays open.
+	main.film_every = 1
+	main.film_extra["mark"] = "hero"
+	speed = 1.0
+	await _wait(3.0)
+	speed = fast
+	main.film_every = int(fast)
+	for r in RANGE:
+		var sd := StartPage.starter(r[0])
+		if sd.is_empty():
+			_miss("no starter " + r[0])
+			continue
+		var doc: Dictionary = sd.doc.duplicate(true)
+		for layer in doc.layers:
+			for sh in doc.layers[layer]:
+				sh.fill = r[2].get(str(sh.get("fill", "")).to_upper(), sh.get("fill", ""))
+		for layer in r[3]:
+			if not doc.layers.has(layer):
+				doc.layers[layer] = []
+			doc.layers[layer].append_array(r[3][layer].duplicate(true))
+		main.open_studio(doc)
+		st.gait = sd.gait
+		st.changed = true
+		await _wait(0.6)
+		await _save(r[1], false)
+		await _wait(0.8)
+
+
+func _shapes(list: Array) -> void:
+	# Each shape put down, shaped and coloured; a marking stays inside.
+	for sh in list:
+		var want := {"x": sh.x, "y": sh.y}
+		if sh.has("w"):
+			want.w = sh.w
+			want.h = sh.h
+		if sh.has("rot"):
+			want.rot = sh.rot
+		if sh.t == "eye":
+			await _draw("eye", {}, Vector2(sh.x, sh.y))
+			continue
+		await _draw(sh.t, want)
+		if sh.has("fill"):
+			await _fill(sh.fill)
+		if sh.get("inside", false):
+			await _marking()
+
+
+func _fill(hex: String) -> void:
+	# The picked shapes' colour, typed into the picker's hex field.
+	var field := _find(func(c): return c is LineEdit and c.placeholder_text == "#RRGGBB")
+	if field == null:
+		_miss("no colour field for " + hex)
+		return
+	await _click(field)
+	field.text = ""
+	await _type(field, hex)
+	await _frames(2)
 
 
 # --- Steps -----------------------------------------------------------------------------------
@@ -241,15 +353,18 @@ func _marking() -> void:
 		await _click(t)
 
 
-func _save(critter_name: String) -> void:
+func _save(critter_name: String, with_friend := true) -> void:
 	await _click(_find(func(c): return c is Button and c.text == "Save"))
 	await _frames(3)
-	var field := _find(func(c): return c is LineEdit, st.overlay)   # the dialog's, not the top bar's
-	if field != null:
+	var field: Control = _find(func(c): return c is LineEdit, st.overlay) if st.overlay != null else null   # the dialog's, not the top bar's
+	if field == null:
+		_miss("no save dialog for " + critter_name)
+	else:
 		await _click(field)
+		field.text = ""
 		await _type(field, critter_name)
 	var friend := _find(func(c): return c.get_meta("aria", "") == "Bring a friend to say hello")
-	if friend != null:
+	if friend != null and with_friend:
 		await _click(friend)
 		await _frames(2)
 	await _rest(0.3)
@@ -312,9 +427,24 @@ func _click(c: Control) -> void:
 	# it learns from the real pointer; so the pointer arriving says so.
 	await _glide(_centre(c))
 	c.notification(Control.NOTIFICATION_MOUSE_ENTER)
+	# After the first critter is kept, a pushed press stops reaching the
+	# Studio's buttons (its canvas still takes them): a button the click
+	# did not press is pressed as its own signal would be.
+	var hit := [false]
+	var b := c as BaseButton
+	if b != null:
+		b.pressed.connect(func(): hit[0] = true, CONNECT_ONE_SHOT)
+		b.toggled.connect(func(_on): hit[0] = true, CONNECT_ONE_SHOT)
 	await _click_at(_centre(c))
 	if is_instance_valid(c):
 		c.notification(Control.NOTIFICATION_MOUSE_EXIT)
+	if b != null and is_instance_valid(b) and not hit[0] and not b.disabled:
+		print("BUILD pressed by hand: ", b.tooltip_text if b.text == "" else b.text)
+		if b.toggle_mode:
+			b.button_pressed = not b.button_pressed
+		else:
+			b.pressed.emit()
+		await _frames(2)
 
 
 func _click_at(at: Vector2) -> void:

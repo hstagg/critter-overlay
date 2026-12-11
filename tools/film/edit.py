@@ -55,7 +55,9 @@ The cut (JSON, every key optional):
                                     Studio build): a soft trail behind it when
                                     sped up, a ring where it clicks
   "cards": [{"on": "...", "delay": 0.4, "dur": 3, "name": "Sea otter",
-             "sub": "Rare  ·  1 in 25", "tier": "rare"}]
+             "sub": "Rare  ·  1 in 25", "tier": "rare", "pos": 330}]
+                                    pos (a y in px, or top/centre/bottom) moves a card
+                                    off the bottom
   "sfx": [{"on": "pair_act", "sound": "sparkle"|"pop"|"whoosh"|"boing"|
            "bloop"|"chime"|"motif"|"game:otter"|"file:name.wav", "gain": 0.8}]
                                     motif is the brand's four-note signature
@@ -80,6 +82,8 @@ out of this public repo). --music FILE --drop S overrides the cut's music.
                                     the desktop on a monitor filmed by a phone
                                     (tools/desk/phone.py); the camera block is
                                     then ignored
+  "camera" mode "fixed" holds on a place, "x" and "y" as fractions of the
+  screen (a corner, an edge), with "tight" as usual.
   "camera" mode "cursor" follows the logged pointer while the Studio is up,
   then the critters as "pair" does; "lag" (0.08) is how fast it catches up.
   "camera" also takes "tight": "full" (the whole desktop across the frame,
@@ -631,7 +635,10 @@ def mix_audio(length, cues, music, rng, voice=None):
     track += bed
     for t, sound, gain in cues:
         if sound.startswith("game:"):
-            s = load_wav(ROOT / "godot" / "sounds" / f"{sound[5:]}.wav")
+            # one file per species, or (since the softer pops) three takes: NAME_1..3
+            snd = ROOT / "godot" / "sounds"
+            takes = sorted(snd.glob(f"{sound[5:]}_[0-9].wav"))
+            s = load_wav(snd / f"{sound[5:]}.wav" if not takes else rng.choice(takes))
         elif sound.startswith("file:"):
             s = load_wav(sound[5:])
         else:
@@ -815,7 +822,7 @@ def main():
         e = pick(events, c) if "on" in c else {"t": None}
         if e:
             t0 = (out_at(e["t"]) if e["t"] is not None else c.get("t", 0)) + c.get("delay", 0.0)
-            cards.append((t0, c.get("dur", 3.0), card_img(c["name"], c.get("sub", ""), c.get("tier", "common"))))
+            cards.append((t0, c.get("dur", 3.0), c.get("pos", "card"), card_img(c["name"], c.get("sub", ""), c.get("tier", "common"))))
     titles = []
     for ti in cut.get("titles", []):
         t0 = ti.get("t", 0)
@@ -913,6 +920,9 @@ def main():
                     subj = min(pts, key=lambda p: (p[0] - cam[0]) ** 2 + (p[1] - cam[1]) ** 2)
                 else:
                     subj = tuple(np.mean(pts, axis=0))
+        if mode == "fixed":
+            # a set place on the screen (fractions), for an edge or a corner
+            subj, fit = (cam_cfg.get("x", 0.5) * sw, cam_cfg.get("y", 0.5) * sh), 0.0
         subj = subj or (sw / 2, sh / 2)
         want_t = base_tight
         if intro and t_out < intro.get("hold", 1.5):
@@ -1001,7 +1011,7 @@ def main():
             canvas.alpha_composite(split_top, (0, 0))
             canvas.alpha_composite(frame.crop((0, yb, W, yb + bh)), (0, split_h))
             frame = canvas
-        for t0, dur, pos, im in titles + [(t0, dur, "card", im) for t0, dur, im in cards]:
+        for t0, dur, pos, im in titles + cards:
             if not (t0 <= t_out <= t0 + dur):
                 continue
             k_in = min(1.0, (t_out - t0) / 0.28)
