@@ -1349,12 +1349,14 @@ func _film() -> void:
 	var wins := []
 	if build_film != "" and studio_win != null and studio_win.visible:
 		wins.append([studio_win, {"ui": "studio"}])   # the critters are always on top of it
+	if open_on_start != "" and settings_win != null and settings_win.visible:
+		wins.append([settings_win, {"ui": "settings"}])   # filmed when opened on a page (--open)
 	for p in props.values():
 		wins.append([p.win, {}])   # showpieces behind the critters
 	for h in hosts:
 		wins.append([h.win, {"id": h.get_instance_id(), "sp": h.species, "tier": h.tier,
 			"mode": h.critter.mode, "act": h.critter.act, "state": h.state}])
-	if build_film != "":
+	if build_film != "" or toast_demo:
 		for o in toasts.toasts:
 			wins.append([o.win, {"ui": "toast"}])
 	var shots := []
