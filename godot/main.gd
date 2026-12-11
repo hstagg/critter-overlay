@@ -1673,8 +1673,8 @@ func _run_break_demo() -> void:
 		Host.hand = Vector2.INF
 		return
 	var out := -1.0 if best.body_centre().x < area.get_center().x else 1.0
+	print("BREAK flicking ", best.species)
 	await _hand_throw(best, Vector2(out, -0.3).normalized(), Host.MAX_THROW, 0.3)
-	print("BREAK flicked ", best.species, " ", best.state, " ", best.throw_v.length())
 	await _hand_to(Host.hand + Vector2(-out * 200 * Critter.zoom, 260 * Critter.zoom), 0.8)
 	Host.hand = Vector2.INF
 
