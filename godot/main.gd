@@ -80,6 +80,7 @@ extends Node2D
 ##   --break-demo=SPEED a pool break for filming: a rack of critters, and one
 ##                      picked up, pulled back and thrown into it (px/s)
 ##   --break-species=A,B,..  the thrown one, then the rack (--break-demo)
+##   --break-aim=PX     how far below the rack's point it is aimed (default 7)
 ##   --shop-demo=A,B    with --open=shop:SPECIES: tries on and buys each item
 ##                      in turn, then closes Settings (filming)
 ##   --dress=SP:A+B,..  each species wears its own outfit (filming)
@@ -206,6 +207,7 @@ var fake_pointer := false
 var throw_demo := 0.0
 var break_speed := 0.0         # --break-demo
 var break_species := []        # --break-species
+var break_aim := 7.0           # --break-aim
 var shop_demo := []            # --shop-demo
 var dress_flag := {}           # --dress: species -> items
 var _paid_spawn := false       # the next arrival was bought with Spawn now: it always rolls
@@ -373,6 +375,8 @@ func _ready() -> void:
 			throw_demo = float(arg.get_slice("=", 1))
 		elif arg.begins_with("--break-demo="):
 			break_speed = float(v)
+		elif arg.begins_with("--break-aim="):
+			break_aim = float(v)
 		elif arg.begins_with("--break-species="):
 			break_species = Array(v.split(","))
 		elif arg.begins_with("--shop-demo="):
@@ -1621,8 +1625,8 @@ func _run_break_demo() -> void:
 		cue.critter.rotation = -0.35 * k
 		await get_tree().process_frame
 	cue.foot = cue.feet_on_screen()
-	# A touch off centre, as a hand would be, so the rack does not split evenly.
-	var aim: Vector2 = hs[0].body_centre() + Vector2(0, 7 * z) - cue.body_centre()
+	# Off centre, as a hand would be, so the rack does not split evenly.
+	var aim: Vector2 = hs[0].body_centre() + Vector2(0, break_aim * z) - cue.body_centre()
 	cue.launch(aim.normalized() * break_speed)
 	print("BREAK thrown ", cue.state, " ", break_speed)
 
