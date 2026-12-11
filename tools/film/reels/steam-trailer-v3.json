@@ -69,8 +69,8 @@
     "desk": {"scene": "office", "theme": "light", "wall": "mint", "style": "win"},
     "from": {"on": "mark:closed", "lead": -0.6}, "length": 5.8,
     "camera": {"mode": "all", "tight": "full", "anchor": "bottom"},
-    "titles": [{"t": 0.2, "dur": 2.7, "text": "Snakes that slither, witches that fly", "pos": "top", "size": 62, "plate": true},
-               {"t": 3.0, "dur": 2.8, "text": "If you can draw it, it can live here", "pos": "top", "size": 62, "plate": true}]}},
+    "titles": [{"t": 0.2, "dur": 2.7, "text": "Snakes that slither, witches that fly", "pos": 960, "size": 62, "plate": true},
+               {"t": 3.0, "dur": 2.8, "text": "If you can draw it, it can live here", "pos": 960, "size": 62, "plate": true}]}},
   {"name": "11-end", "take": "t3-group", "cut": {
     "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
     "from": {"on": "t:{end_start}", "lead": 0}, "length": 6.0,

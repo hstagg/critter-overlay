@@ -33,8 +33,9 @@
   {"name": "s5-range", "take": "{build_take}", "cut": {
     "desk": {"scene": "office", "theme": "light", "wall": "mint", "style": "win"},
     "from": {"on": "mark:closed", "lead": -0.6}, "length": 2.8,
-    "camera": {"mode": "all", "tight": 0.8, "anchor": "bottom"},
-    "titles": [{"t": 0.1, "dur": 2.6, "text": "Or draw your own", "pos": "top", "size": 84, "plate": true}]}},
+    "camera": {"mode": "fixed", "x": 0.2, "y": 0.4, "tight": 0.9},
+    "titles": [{"t": 0.1, "dur": 2.6, "text": "Or draw your own", "pos": "top", "size": 84, "plate": true}],
+    "sfx": [{"at": 0.5, "sound": "sparkle", "gain": 0.35}]}},
   {"name": "s6-end", "take": "t3-group", "cut": {
     "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
     "from": {"on": "t:{end_start}", "lead": 0}, "length": 3.6,
