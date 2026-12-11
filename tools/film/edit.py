@@ -80,6 +80,8 @@ out of this public repo). --music FILE --drop S overrides the cut's music.
                                     the desktop on a monitor filmed by a phone
                                     (tools/desk/phone.py); the camera block is
                                     then ignored
+  "camera" mode "fixed" holds on a place, "x" and "y" as fractions of the
+  screen (a corner, an edge), with "tight" as usual.
   "camera" mode "cursor" follows the logged pointer while the Studio is up,
   then the critters as "pair" does; "lag" (0.08) is how fast it catches up.
   "camera" also takes "tight": "full" (the whole desktop across the frame,
@@ -631,7 +633,10 @@ def mix_audio(length, cues, music, rng, voice=None):
     track += bed
     for t, sound, gain in cues:
         if sound.startswith("game:"):
-            s = load_wav(ROOT / "godot" / "sounds" / f"{sound[5:]}.wav")
+            # one file per species, or (since the softer pops) three takes: NAME_1..3
+            snd = ROOT / "godot" / "sounds"
+            takes = sorted(snd.glob(f"{sound[5:]}_[0-9].wav"))
+            s = load_wav(snd / f"{sound[5:]}.wav" if not takes else rng.choice(takes))
         elif sound.startswith("file:"):
             s = load_wav(sound[5:])
         else:
@@ -913,6 +918,9 @@ def main():
                     subj = min(pts, key=lambda p: (p[0] - cam[0]) ** 2 + (p[1] - cam[1]) ** 2)
                 else:
                     subj = tuple(np.mean(pts, axis=0))
+        if mode == "fixed":
+            # a set place on the screen (fractions), for an edge or a corner
+            subj, fit = (cam_cfg.get("x", 0.5) * sw, cam_cfg.get("y", 0.5) * sh), 0.0
         subj = subj or (sw / 2, sh / 2)
         want_t = base_tight
         if intro and t_out < intro.get("hold", 1.5):

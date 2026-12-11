@@ -66,7 +66,7 @@ func start(arg: String) -> void:
 	await _click(_tip("Close"))
 	main.film_extra["mark"] = "closed"
 	await _glide(pos + Vector2(170, 120), 0.9)
-	await _wait(9.0)
+	await _wait(14.0 if build == "range" else 9.0)
 	main.film_extra["mark"] = "done"
 	await _frames(2)
 	print("BUILD done" if misses == 0 else "BUILD FAIL: %d steps found nothing to act on" % misses)
@@ -129,6 +129,121 @@ func _build_fox() -> void:
 	await _marking()
 	await _rest(0.5)
 	await _save("Maple")
+
+
+# The trailer's build (Dec 2026): Mochi, an axolotl drawn from blank, then
+# three quick ones from the starters to show the range: Noodle the snake
+# (slithers), Hazel the witch on her broom (floats) and a jellyfish (glides).
+# Each is kept and walks on; the Studio closes with all of them on the desk.
+# Marks: hero (Mochi kept; a short reveal plays at normal speed), then the
+# usual saved, closed and done.
+
+const MOCHI := {"plan": "Start a blank critter: side-on", "parts": [
+	["walk-body", [{"t": "ellipse", "x": 168, "y": 206, "w": 150, "h": 66, "fill": "#F9BCCB"},
+		{"t": "ellipse", "x": 160, "y": 226, "w": 104, "h": 24, "fill": "#FFE6EE", "inside": true},
+		{"t": "ellipse", "x": 188, "y": 190, "w": 14, "h": 10, "fill": "#F59CB4", "inside": true},
+		{"t": "ellipse", "x": 212, "y": 198, "w": 10, "h": 8, "fill": "#F59CB4", "inside": true}]],
+	["head", [{"t": "ellipse", "x": 104, "y": 166, "w": 128, "h": 102, "fill": "#F9BCCB"},
+		{"t": "ellipse", "x": 86, "y": 196, "w": 58, "h": 22, "fill": "#FFE6EE", "inside": true}]],
+	["eyes", [{"t": "eye", "x": 84, "y": 158, "w": 22, "h": 28}]],
+	["leg-front", [{"t": "rect", "x": 124, "y": 244, "w": 22, "h": 30, "fill": "#F9BCCB"}]],
+	["leg-back", [{"t": "rect", "x": 206, "y": 244, "w": 22, "h": 30, "fill": "#F9BCCB"}]],
+	["ear-l", [{"t": "drop", "x": 150, "y": 110, "w": 20, "h": 44, "rot": 22, "fill": "#E2668F"},
+		{"t": "drop", "x": 168, "y": 126, "w": 20, "h": 44, "rot": 52, "fill": "#E2668F"},
+		{"t": "drop", "x": 176, "y": 150, "w": 20, "h": 42, "rot": 84, "fill": "#E2668F"}]],
+	["ear-r", [{"t": "drop", "x": 170, "y": 176, "w": 18, "h": 38, "rot": 116, "fill": "#E2668F"}]],
+	["tail", [{"t": "drop", "x": 250, "y": 196, "w": 44, "h": 104, "rot": 90, "fill": "#F9BCCB"},
+		{"t": "drop", "x": 256, "y": 192, "w": 20, "h": 70, "rot": 90, "fill": "#FFE6EE", "inside": true}]],
+]}
+
+# [starter, name, [part, doc point to click, new fill]..., [part, shapes to add]...]
+const RANGE := [
+	["snake", "Noodle", [["body", Vector2(130, 223), "#C7B2F2"], ["body", Vector2(96, 150), "#C7B2F2"]],
+		[["head-front", [{"t": "tri", "x": 104, "y": 96, "w": 34, "h": 42, "rot": 14, "fill": "#FFE07A"},
+			{"t": "ellipse", "x": 110, "y": 74, "w": 16, "h": 16, "fill": "#F7A9C8"}]]]],
+	["ghost", "Hazel", [["body", Vector2(150, 200), "#DCCBF7"]],
+		[["head-front", [{"t": "tri", "x": 158, "y": 60, "w": 92, "h": 104, "fill": "#5B4A8A"},
+			{"t": "ellipse", "x": 150, "y": 110, "w": 150, "h": 26, "fill": "#5B4A8A"},
+			{"t": "star", "x": 172, "y": 62, "w": 22, "h": 22, "fill": "#FFE07A"}]],
+		["back-extra", [{"t": "stroke", "x": 150, "y": 238, "w": 190, "h": 10, "fill": "#A98468"},
+			{"t": "tri", "x": 256, "y": 228, "w": 46, "h": 44, "rot": 100, "fill": "#FFE07A"}]]]],
+	["jellyfish", "Bloop", [["body", Vector2(150, 150), "#B9E6F2"]], []],
+]
+
+
+func _build_range() -> void:
+	var fast := speed
+	await _browse_starters()
+	await _click(_tip(MOCHI.plan))
+	await _wait(0.35)
+	for pp in MOCHI.parts:
+		await _part(pp[0])
+		await _shapes(pp[1])
+	await _rest(0.5)
+	await _save("Mochi", true)
+	# Mochi walks on, at normal speed, while the Studio stays open.
+	main.film_every = 1
+	main.film_extra["mark"] = "hero"
+	speed = 1.0
+	await _wait(3.0)
+	speed = fast
+	main.film_every = int(fast)
+	for r in RANGE:
+		await _new_from(r[0])
+		for c in r[2]:
+			await _part(c[0])
+			await _click_at(_doc_px(c[1]))
+			await _frames(2)
+			await _fill(c[2])
+		for pp in r[3]:
+			await _part(pp[0])
+			await _shapes(pp[1])
+		await _rest(0.4)
+		await _save(r[1], false)
+		await _wait(0.8)
+
+
+func _shapes(list: Array) -> void:
+	# Each shape put down, shaped and coloured; a marking stays inside.
+	for sh in list:
+		var want := {"x": sh.x, "y": sh.y}
+		if sh.has("w"):
+			want.w = sh.w
+			want.h = sh.h
+		if sh.has("rot"):
+			want.rot = sh.rot
+		if sh.t == "eye":
+			await _draw("eye", {}, Vector2(sh.x, sh.y))
+			continue
+		await _draw(sh.t, want)
+		if sh.has("fill"):
+			await _fill(sh.fill)
+		if sh.get("inside", false):
+			await _marking()
+
+
+func _fill(hex: String) -> void:
+	# The picked shapes' colour, typed into the picker's hex field.
+	var field := _find(func(c): return c is LineEdit and c.placeholder_text == "#RRGGBB")
+	if field == null:
+		_miss("no colour field for " + hex)
+		return
+	await _click(field)
+	field.text = ""
+	await _type(field, hex)
+	await _frames(2)
+
+
+func _new_from(starter: String) -> void:
+	# Back to the Start page for the next one (My critters > New, shortened
+	# for the film), then a starter.
+	st.doc = {}
+	st.editing_id = ""
+	st.changed = false
+	main.open_studio()
+	await _frames(3)
+	await _click(_tip("Start from the " + starter))
+	await _wait(0.35)
 
 
 # --- Steps -----------------------------------------------------------------------------------
@@ -241,15 +356,16 @@ func _marking() -> void:
 		await _click(t)
 
 
-func _save(critter_name: String) -> void:
+func _save(critter_name: String, with_friend := true) -> void:
 	await _click(_find(func(c): return c is Button and c.text == "Save"))
 	await _frames(3)
 	var field := _find(func(c): return c is LineEdit, st.overlay)   # the dialog's, not the top bar's
 	if field != null:
 		await _click(field)
+		field.text = ""
 		await _type(field, critter_name)
 	var friend := _find(func(c): return c.get_meta("aria", "") == "Bring a friend to say hello")
-	if friend != null:
+	if friend != null and with_friend:
 		await _click(friend)
 		await _frames(2)
 	await _rest(0.3)

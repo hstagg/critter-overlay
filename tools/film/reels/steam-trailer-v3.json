@@ -1,0 +1,74 @@
+{
+ "_note": "Steam trailer v3 (Dec 2026): 16:9 1080p60, about 55 s. Companions that hang out at the screen's edges while you work, on a plain Windows-style desktop (desk style win). Takes filmed on main 5d93e4a: t3-edges (--perimeter=7), t3-nap (--perimeter=6 --idle-sim=8,60), t3-throw (--throw-demo=1600 at 120 fps), t3-pounce (calico, --demo=hunt --tier=rare at 120 fps), t3-snuggle, t3-snow (--tier=epic), t3-unicorn, t3-build (--build-film=fox:8), t3-group. {vars} are filled from --var.",
+ "base": {"fps": 60, "frame": [1920, 1080], "ss": 1.5, "surround": [16, 14, 24]},
+ "fade": 0.35,
+ "shots": [
+  {"name": "01-open", "take": "t3-edges", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
+    "from": {"on": "t:{open_start}", "lead": 0}, "length": 5.6,
+    "camera": {"mode": "all", "tight": "full", "anchor": "bottom"},
+    "titles": [{"t": 0.25, "dur": 5.0, "text": "Tiny companions for your desktop", "pos": "top", "size": 66, "plate": true}]}},
+  {"name": "02-edges", "take": "t3-edges", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
+    "from": {"on": "t:{edges_start}", "lead": 0}, "length": 5.2,
+    "camera": {"mode": "fixed", "x": {edges_x}, "y": 0.75, "tight": 0.55, "anchor": "bottom"},
+    "titles": [{"t": 0.3, "dur": 4.5, "text": "They hang out at the edges while you work", "pos": "top", "size": 62, "plate": true}]}},
+  {"name": "03-nap", "take": "t3-nap", "cut": {
+    "desk": {"scene": "writer", "theme": "light", "wall": "dusk", "style": "win", "clock": "17:48"},
+    "from": {"on": "t:{nap_start}", "lead": 0}, "length": 4.8,
+    "camera": {"mode": "fixed", "x": {nap_x}, "y": 0.85, "tight": 0.5, "anchor": "bottom"},
+    "titles": [{"t": 0.3, "dur": 4.2, "text": "...and nap when you step away", "pos": "top", "size": 62, "plate": true}]}},
+  {"name": "04-throw", "take": "t3-throw", "cut": {
+    "desk": {"scene": "browser", "theme": "light", "wall": "mint", "style": "win"},
+    "from": {"on": "t:{throw_start}", "lead": 0}, "length": 4.6,
+    "slowmo": [{"on": "t:{throw_t}", "before": 0.1, "dur": 1.1, "speed": 0.45}],
+    "camera": {"mode": "all", "tight": "full", "anchor": "bottom"},
+    "titles": [{"t": 0.2, "dur": 4.0, "text": "Pick one up and throw it", "pos": "top", "size": 62, "plate": true}],
+    "sfx": [{"on": "t:{throw_t}", "sound": "whoosh", "gain": 0.3}, {"on": "t:{throw_t}", "offset": 0.45, "sound": "game:otter", "gain": 0.5}]}},
+  {"name": "05-pounce", "take": "t3-pounce", "cut": {
+    "desk": {"scene": "spreadsheet", "theme": "light", "wall": "sand", "style": "win"},
+    "from": {"on": "act:hunt", "nth": {pounce_nth}, "lead": 0.5}, "length": 4.2,
+    "slowmo": [{"on": "act_end:hunt", "nth": {pounce_nth}, "offset": -0.6, "before": 0.15, "dur": 0.7, "speed": 0.45}],
+    "camera": {"mode": "follow", "tight": 0.42},
+    "titles": [{"t": 0.2, "dur": 3.7, "text": "They pounce and play", "pos": "top", "size": 62, "plate": true}],
+    "sfx": [{"on": "act_end:hunt", "nth": {pounce_nth}, "offset": -0.6, "sound": "game:kitten", "gain": 0.5}]}},
+  {"name": "06-snuggle", "take": "t3-snuggle", "cut": {
+    "desk": {"scene": "inbox", "theme": "light", "wall": "bloom", "style": "win"},
+    "from": {"on": "pair_act", "lead": 0.8}, "length": 4.2,
+    "camera": {"mode": "pair", "tight": 0.46},
+    "titles": [{"t": 0.2, "dur": 3.7, "text": "...and make friends", "pos": "top", "size": 62, "plate": true}],
+    "fx": [{"on": "pair_act", "kind": "hearts", "dur": 1.8}],
+    "sfx": [{"on": "pair_act", "sound": "game:panda", "gain": 0.45}]}},
+  {"name": "07-snow", "take": "t3-snow", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "dusk", "style": "win"},
+    "from": {"on": "t:{snow_start}", "lead": 0}, "length": 5.0,
+    "camera": {"mode": "follow", "tight": 0.42, "targets": [{"t": 0, "tier": "epic"}]},
+    "titles": [{"t": 0.2, "dur": 2.4, "text": "Rare ones drop by", "pos": "top", "size": 62, "plate": true}],
+    "cards": [{"on": "t:{snow_start}", "delay": 0.9, "dur": 3.8, "name": "Snow kitten", "sub": "Epic", "tier": "epic"}],
+    "sfx": [{"at": 1.0, "sound": "sparkle", "gain": 0.45}]}},
+  {"name": "08-unicorn", "take": "t3-unicorn", "cut": {
+    "desk": {"scene": "slides", "theme": "light", "wall": "bloom", "style": "win"},
+    "from": {"on": "t:{uni_start}", "lead": 0}, "length": 3.6,
+    "camera": {"mode": "follow", "tight": 0.46},
+    "fx": [{"on": "t:{uni_start}", "offset": 0.4, "kind": "sparkles", "dur": 1.6}],
+    "cards": [{"on": "t:{uni_start}", "delay": 0.4, "dur": 3.0, "name": "Unicorn", "sub": "Legendary", "tier": "legendary"}],
+    "sfx": [{"at": 0.4, "sound": "chime", "gain": 0.5}, {"at": 0.9, "sound": "game:unicorn", "gain": 0.45}]}},
+  {"name": "09-studio", "take": "{build_take}", "cut": {
+    "desk": {"scene": "browser", "theme": "light", "wall": "sand", "style": "win"},
+    "from": {"on": "mark:open", "lead": 0.2}, "length": 8.6,
+    "fast": [{"on": "mark:open", "until": "mark:saved", "until_offset": -0.4, "speed": 64, "ramp": 1.2}],
+    "camera": {"mode": "cursor", "tight": "full", "anchor": "bottom", "lag": 0.05, "ease": 0.06},
+    "cursor": {"scale": 1.0},
+    "titles": [{"t": 0.3, "dur": 3.4, "text": "Or draw your own in the Studio", "pos": "top", "size": 62, "plate": true},
+               {"on": "mark:saved", "delay": 0.3, "dur": 2.4, "text": "...and it joins the others", "pos": "top", "size": 60, "plate": true}],
+    "sfx": [{"on": "mark:saved", "sound": "sparkle", "gain": 0.45}]}},
+  {"name": "10-end", "take": "t3-group", "cut": {
+    "desk": {"scene": "office", "theme": "light", "wall": "sand", "style": "win"},
+    "from": {"on": "t:{end_start}", "lead": 0}, "length": 6.0,
+    "camera": {"mode": "all", "tight": "full", "anchor": "bottom"},
+    "titles": [{"t": 0.5, "dur": 5.5, "text": "Critter Overlay", "pos": "centre", "size": 120, "plate": true},
+               {"t": 1.3, "dur": 4.7, "text": "Wishlist on Steam", "pos": 700, "size": 60, "plate": true}],
+    "sfx": [{"at": 0.6, "sound": "motif", "gain": 0.6}]}}
+ ],
+ "music": {"file": "{music}", "start": "{music_start}", "gain": 0.5, "fade": 2.5}
+}
