@@ -332,7 +332,7 @@ func run(action: String, chosen := "kitten") -> void:
 		"wear_sheet":
 			wear_sheet()
 		"code":
-			# System > Codes with a test code in the box (TEST_CODES), or a
+			# Settings > Codes and packs with a test code in the box (TEST_CODES), or a
 			# Supporter code with one letter changed ("wrong").
 			var text: String = TEST_CODES.get(arg, "")
 			if arg == "wrong":
@@ -1040,11 +1040,10 @@ func forget_codes() -> void:
 
 
 func open_codes(text: String) -> void:
-	main.open_settings("system")
+	main.open_settings("codes")
 	var pages = main.settings_win.pages
 	pages.code_text = text
 	pages.code_note = ""
-	pages.jump = "codes"
 	main.settings_win.rebuild()
 
 

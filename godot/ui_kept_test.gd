@@ -18,8 +18,9 @@ extends SceneTree
 ##      the sidebar is never taller than the window.
 ##   6. Where things live (design/ui-3.5, layout C): the sidebar lists the
 ##      game's pages with Settings alone at its foot; Settings is one page
-##      with a tab for each page of settings there was; the sidebar's card
-##      shows the berries, changed in place, and the next gift.
+##      with a tab for each page of settings there was, and one for codes,
+##      which the Shop's link opens; the sidebar's card shows the berries,
+##      changed in place, and the next gift.
 ## And, as the Shop needs the whole game stood in behind it, the Shop's Mine
 ## filter is checked here too.
 ##
@@ -509,6 +510,9 @@ func _initialize() -> void:
 	await show_view("system, creator mode", "system", true, func():
 		game.codes.set_session("creator", true)
 		S.set_value("system.creator_mode", true))
+	# The code box, which was a section of System (step 4).
+	await show_view("codes", "codes", true)
+	await show_view("codes, a pack held", "codes", true, func(): game.codes.set_session("creator", true))
 
 	# --- The Shop: nothing picked, clothes at each stage, a showpiece.
 	var item := ""
@@ -669,7 +673,7 @@ func _initialize() -> void:
 	await process_frame
 	# Settings: one page, a tab for each page of settings there was.
 	var tab_names: Array = w.TABS.map(func(t): return t[1])
-	check(tab_names == ["Desk", "World", "Sound", "App"], "Settings' tabs are Desk, World, Sound and App: %s" % [tab_names])
+	check(tab_names == ["Desk", "World", "Sound", "App", "Codes and packs"], "Settings' tabs are Desk, World, Sound, App, and Codes and packs: %s" % [tab_names])
 	for i in w.TABS.size():
 		reset()
 		w.go(w.TABS[(i + 1) % w.TABS.size()][0])       # from another tab
@@ -684,6 +688,20 @@ func _initialize() -> void:
 	w.go("home")
 	w.go("settings")
 	check(w.page == "system", "the sidebar's Settings row opens the tab last shown: " + w.page)
+	# The code box is in its own tab, the one place a lock sends the player.
+	var boxes := func() -> int:
+		return controls(w._body, []).filter(func(b): return name_of(b, w._body) == "box: Paste your code here").size()
+	check(boxes.call() == 0, "the App tab no longer holds the code box")
+	await process_frame
+	w.go("codes")
+	check(boxes.call() == 1 and button("Redeem") != null, "the Codes and packs tab holds the code box and Redeem")
+	await process_frame
+	w.go("shop")
+	var have: Array = controls(w._body, []).filter(func(b): return b is LinkButton and b.text == "Have a code?")
+	check(have.size() == 1, "the Shop has its Have a code? link")
+	if have.size() == 1:
+		have[0].pressed.emit()
+		check(w.page == "codes" and boxes.call() == 1, "and it opens the code box: " + w.page)
 	await process_frame
 
 	# --- 4: the Studio's two doors.

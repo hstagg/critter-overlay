@@ -54,24 +54,27 @@ func build(page: String, body: VBoxContainer) -> void:
 		"my_critters": my.build(body, header)
 		"collection": _collection(body)
 		"shop": _shop(body)
-		"focus", "world", "sound", "system": _settings(page, body)
+		"focus", "world", "sound", "system", "codes": _settings(page, body)
 		"admin":
 			if admin_page == null:
 				admin_page = load("res://gui/admin_page.gd").new(w)   # admin build only
 			admin_page.build(body)
 
 
-# Settings' tabs: the page's name, and the tab's words. Each was a page with
-# its own row in the sidebar and keeps that page's name (its settings' prefix
-# too), so whatever opened "system" still does: it is Settings on the App
-# tab.
-const TABS := [["focus", "Desk"], ["world", "World"], ["sound", "Sound"], ["system", "App"]]
+# Settings' tabs: the page's name, and the tab's words. Each of the first
+# four was a page with its own row in the sidebar and keeps that page's name
+# (its settings' prefix too), so whatever opened "system" still does: it is
+# Settings on the App tab. "codes" is where a code is redeemed, and the one
+# place anything locked sends the player: open_settings("codes") in main.gd,
+# w.go("codes") from a page.
+const TABS := [["focus", "Desk"], ["world", "World"], ["sound", "Sound"], ["system", "App"], ["codes", "Codes and packs"]]
 # What each tab holds, said under the tabs.
 const TAB_SAYS := {
 	"focus": "Critters gather while you work and curl up for a nap when you step away.",
 	"world": "How the living world behaves, and how rare things get.",
 	"sound": "Little squeaks, peeps and bloops when you pop a critter.",
 	"system": "Startup, shortcuts, updates and the small print.",
+	"codes": "A code unlocks a pack. Redeem one here; the codes this computer holds are kept below.",
 }
 
 
@@ -95,6 +98,7 @@ func _settings(tab: String, body: VBoxContainer) -> void:
 		"world": _world(body)
 		"sound": _sound(body)
 		"system": _system(body)
+		"codes": body.add_child(_codes_section())
 
 
 func header(body: VBoxContainer, title: String, sub: String, right: Control = null) -> void:
@@ -1148,9 +1152,7 @@ func _shop(body: VBoxContainer) -> void:
 	berries.add_child(UI.label("%s berries" % _thousands(eco.berries), 18, c.ink, 600, true))
 	bp.add_child(berries)
 	var right := K.hbox(14)
-	right.add_child(_link("Have a code?", func():
-		jump = "codes"
-		w.go("system")))
+	right.add_child(_link("Have a code?", func(): w.go("codes")))
 	right.add_child(bp)
 	header(body, "Shop", "Pick something to try it on. Berries come from working; nothing here costs money.", right)
 
@@ -1694,14 +1696,12 @@ func _system(body: VBoxContainer) -> void:
 		_toggle_row("Record what you meet", "Each critter and tier you meet goes in your Collection. Off: nothing new is added.", "system.seen_log"),
 	])))
 
-	var codes := _codes_section()
-	body.add_child(codes)
 	var creator: Control = _creator_section() if w.main.codes.has_pack("creator") else null
 	if creator != null:
 		body.add_child(creator)
-	if jump != "":
-		w.scroll_to(creator if jump == "creator" and creator != null else codes)
-		jump = ""
+		if jump == "creator":
+			w.scroll_to(creator)
+	jump = ""
 
 	# Help: what a bug report needs, kept on this computer until the player
 	# sends it.
@@ -1759,7 +1759,7 @@ func _system(body: VBoxContainer) -> void:
 var code_text := ""                # what is in the Redeem box, kept across rebuilds
 var code_note := ""                # what the last Redeem said
 var code_tone := ""                # "bad", or "" for a plain note
-var jump := ""                     # the App tab's section to scroll to once built: "codes" (the Shop's link) or "creator" (the tray)
+var jump := ""                     # the App tab's section to scroll to once built: "creator" (the tray's Call a critter)
 var creator_sp := "kitten"         # creator mode: who to call
 var creator_tier := 0              # and in which look (CREATOR_LOOKS)
 var creator_note := ""

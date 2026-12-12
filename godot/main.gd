@@ -52,7 +52,7 @@ extends Node2D
 ##   --save=PATH        the economy save (timed runs use a throwaway one)
 ##   --open=PAGE        open the window on PAGE at start (home, collection,
 ##                      critters, my_critters, shop, or a Settings tab:
-##                      focus, world, sound, system)
+##                      focus, world, sound, system, codes)
 ##   --settings=PATH    the settings file (timed runs use a throwaway one)
 ##   --set=KEY:JSON     change a setting three seconds in, as Settings would
 ##                      (repeatable; testing live changes)
