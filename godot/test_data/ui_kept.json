@@ -1,0 +1,719 @@
+{
+	"controls": {
+		"box: CRIT#-…": 1,
+		"box: Its name": 1,
+		"box: Paste your code here": 1,
+		"button: # more berries": 1,
+		"button: Add": 1,
+		"button: Add your own": 1,
+		"button: All #": 1,
+		"button: Basket bed": 1,
+		"button: Bring in a new version": 1,
+		"button: Bubbles": 1,
+		"button: Buy Rose for #": 1,
+		"button: Buy for #": 1,
+		"button: Call": 1,
+		"button: Call a duckling": 1,
+		"button: Call a hedgehog": 1,
+		"button: Call a kitten": 1,
+		"button: Call a panda": 1,
+		"button: Call a rabbit": 1,
+		"button: Call a squirrel": 1,
+		"button: Call a turtle": 1,
+		"button: Call an otter": 1,
+		"button: Cancel": 1,
+		"button: Change": 1,
+		"button: Change picture": 1,
+		"button: Check now": 1,
+		"button: Close to tray": 1,
+		"button: Cocoa, # berries": 1,
+		"button: Collection": 1,
+		"button: Copy": 1,
+		"button: Copy code": 1,
+		"button: Credits and licences": 1,
+		"button: Critters": 1,
+		"button: Delete Kitten kit": 1,
+		"button: Delete Lilac": 1,
+		"button: Delete Toffee": 1,
+		"button: Dots": 1,
+		"button: Download": 1,
+		"button: Download it yourself": 1,
+		"button: Drawn #": 1,
+		"button: Duckling": 1,
+		"button: Edit shapes": 1,
+		"button: Fewer": 1,
+		"button: Focus": 1,
+		"button: Get it": 1,
+		"button: Get started": 1,
+		"button: Glitter": 1,
+		"button: Golden kitten": 1,
+		"button: Have a code?": 1,
+		"button: Hearts": 1,
+		"button: Hedgehog": 1,
+		"button: Help": 1,
+		"button: Home": 1,
+		"button: Its own": 1,
+		"button: Keep": 1,
+		"button: Kitten": 1,
+		"button: Kitten kit": 1,
+		"button: Lilac": 1,
+		"button: Lilac, # berries": 1,
+		"button: Little cottage": 1,
+		"button: Make a copy": 1,
+		"button: Make a critter": 1,
+		"button: Make a critter of your own": 1,
+		"button: Maximise": 1,
+		"button: Midnight, # berries": 1,
+		"button: Minimise": 1,
+		"button: Mint, # berries": 1,
+		"button: More": 1,
+		"button: My critters": 2,
+		"button: None": 1,
+		"button: Open My critters": 1,
+		"button: Open a .critter file": 1,
+		"button: Open collection": 1,
+		"button: Open folder": 1,
+		"button: Open the Shop": 1,
+		"button: Otter": 1,
+		"button: Panda": 1,
+		"button: Pause": 1,
+		"button: Pause critters": 1,
+		"button: Pick a file": 1,
+		"button: Pick a picture": 1,
+		"button: Picture #": 1,
+		"button: Pillow tent": 1,
+		"button: Play duckling sound": 1,
+		"button: Play golden kitten sound": 1,
+		"button: Play hedgehog sound": 1,
+		"button: Play its sound": 1,
+		"button: Play kitten sound": 1,
+		"button: Play otter sound": 1,
+		"button: Play panda sound": 1,
+		"button: Play rabbit sound": 1,
+		"button: Play squirrel sound": 1,
+		"button: Play turtle sound": 1,
+		"button: Play unicorn sound": 1,
+		"button: Privacy": 1,
+		"button: Put back": 1,
+		"button: Put it away": 1,
+		"button: Put it out": 1,
+		"button: Quit": 1,
+		"button: Rabbit": 1,
+		"button: Redeem": 1,
+		"button: Report": 1,
+		"button: Reset": 1,
+		"button: Reset all critters": 1,
+		"button: Reset duckling": 1,
+		"button: Reset golden kitten": 1,
+		"button: Reset hedgehog": 1,
+		"button: Reset kitten": 1,
+		"button: Reset odds": 1,
+		"button: Reset otter": 1,
+		"button: Reset panda": 1,
+		"button: Reset rabbit": 1,
+		"button: Reset squirrel": 1,
+		"button: Reset turtle": 1,
+		"button: Reset unicorn": 1,
+		"button: Restart and update": 1,
+		"button: Resume": 1,
+		"button: Resume critters": 1,
+		"button: Rose": 1,
+		"button: Rose, # berries": 1,
+		"button: Save as a file": 1,
+		"button: See the Supporter Pack": 1,
+		"button: Set": 1,
+		"button: Shapes #": 1,
+		"button: Share": 1,
+		"button: Shop": 1,
+		"button: Sky, # berries": 1,
+		"button: Sound": 1,
+		"button: Sparkles": 1,
+		"button: Spawn now · # berries": 2,
+		"button: Spawn one now": 1,
+		"button: Squirrel": 1,
+		"button: Stars": 1,
+		"button: Start building": 1,
+		"button: Start over": 1,
+		"button: Sunshine, # berries": 1,
+		"button: System": 1,
+		"button: Take everything off": 1,
+		"button: Take it off": 1,
+		"button: Toffee": 1,
+		"button: Try again": 1,
+		"button: Try on the alice band": 1,
+		"button: Try on the aviator cap": 1,
+		"button: Try on the baseball cap": 1,
+		"button: Try on the bead necklace": 1,
+		"button: Try on the bear hood": 1,
+		"button: Try on the bee antennae": 1,
+		"button: Try on the bell collar": 1,
+		"button: Try on the bobble beanie": 1,
+		"button: Try on the bow tie": 1,
+		"button: Try on the bucket hat": 1,
+		"button: Try on the chef hat": 1,
+		"button: Try on the cherry clip": 1,
+		"button: Try on the clover clip": 1,
+		"button: Try on the confetti crown": 1,
+		"button: Try on the cowboy hat": 1,
+		"button: Try on the daisy clip": 1,
+		"button: Try on the dino hood": 1,
+		"button: Try on the disco headphones": 1,
+		"button: Try on the feather clip": 1,
+		"button: Try on the fish clip": 1,
+		"button: Try on the fishbone bow tie": 1,
+		"button: Try on the flower bonnet": 1,
+		"button: Try on the flower crown": 1,
+		"button: Try on the flower lei": 1,
+		"button: Try on the frog hood": 1,
+		"button: Try on the graduation cap": 1,
+		"button: Try on the halo": 1,
+		"button: Try on the headphones": 1,
+		"button: Try on the heart clip": 1,
+		"button: Try on the heart glasses": 1,
+		"button: Try on the heart tag collar": 1,
+		"button: Try on the jester hat": 1,
+		"button: Try on the knight's helmet": 1,
+		"button: Try on the knitted scarf": 1,
+		"button: Try on the leaf sprig": 1,
+		"button: Try on the lion mane": 1,
+		"button: Try on the little horns": 1,
+		"button: Try on the lucky charm": 1,
+		"button: Try on the monocle": 1,
+		"button: Try on the mushroom hat": 1,
+		"button: Try on the necktie": 1,
+		"button: Try on the party hat": 1,
+		"button: Try on the paw-print beret": 1,
+		"button: Try on the pearl necklace": 1,
+		"button: Try on the pirate bandana": 1,
+		"button: Try on the pirate hat": 1,
+		"button: Try on the plaster": 1,
+		"button: Try on the propeller cap": 1,
+		"button: Try on the pumpkin hat": 1,
+		"button: Try on the ribbon bow": 1,
+		"button: Try on the rose clip": 1,
+		"button: Try on the round glasses": 1,
+		"button: Try on the santa hat": 1,
+		"button: Try on the space helmet": 1,
+		"button: Try on the spotty bandana": 1,
+		"button: Try on the star clip": 1,
+		"button: Try on the strawberry hat": 1,
+		"button: Try on the sun visor": 1,
+		"button: Try on the sunglasses": 1,
+		"button: Try on the sweatband": 1,
+		"button: Try on the tiara": 1,
+		"button: Try on the top hat": 1,
+		"button: Try on the viking helmet": 1,
+		"button: Try on the wizard hat": 1,
+		"button: Turtle": 1,
+		"button: Unicorn": 1,
+		"button: Use this colour": 1,
+		"button: Want its legs to move?": 1,
+		"button: Wear it": 1,
+		"button: What is new": 1,
+		"button: World": 1,
+		"button: Your own critters": 1,
+		"choice (All...): All": 1,
+		"choice (All...): Face": 1,
+		"choice (All...): Hats": 1,
+		"choice (All...): Neck": 1,
+		"choice (All...): Showpieces": 1,
+		"choice: Animation detail = Detailed": 1,
+		"choice: Animation detail = Simple": 1,
+		"choice: Automatic updates = Download for me": 1,
+		"choice: Automatic updates = Off": 1,
+		"choice: Automatic updates = Tell me": 1,
+		"choice: Background = As it is": 1,
+		"choice: Background = Gentle": 1,
+		"choice: Background = Normal": 1,
+		"choice: Background = Strong": 1,
+		"choice: Collection = All": 1,
+		"choice: Collection = Found": 1,
+		"choice: Collection = Missing": 1,
+		"choice: Faces = Left": 1,
+		"choice: Faces = Right": 1,
+		"choice: How critters arrive = Gather while I work": 1,
+		"choice: How critters arrive = On a timer": 1,
+		"choice: How often it visits = Constant": 1,
+		"choice: How often it visits = Normal": 1,
+		"choice: How often it visits = Often": 1,
+		"choice: How often it visits = Seldom": 1,
+		"choice: Rare sighting notes = Epic and up": 1,
+		"choice: Rare sighting notes = Legendary": 1,
+		"choice: Rare sighting notes = Off": 1,
+		"choice: Rare sighting notes = Rare and up": 1,
+		"choice: Size = Big": 1,
+		"choice: Size = Normal": 1,
+		"choice: Size = Small": 1,
+		"choice: Theme = Dark": 1,
+		"choice: Theme = Light": 1,
+		"choice: Theme = Match Windows": 1,
+		"choice: Tidy up after a long break = # hour": 1,
+		"choice: Tidy up after a long break = # hours": 1,
+		"choice: Tidy up after a long break = # min": 1,
+		"choice: Tidy up after a long break = Never": 1,
+		"list: Creator mode": 2,
+		"list: From": 2,
+		"list: Play through": 1,
+		"list: Pop sound": 1,
+		"list: Starts at": 1,
+		"slider: Activity": 1,
+		"slider: At most": 1,
+		"slider: Behaviour frequency": 1,
+		"slider: Common": 1,
+		"slider: Epic": 1,
+		"slider: Largest group": 1,
+		"slider: Legendary": 1,
+		"slider: Nap after": 1,
+		"slider: New group every": 1,
+		"slider: One every": 1,
+		"slider: One more every": 1,
+		"slider: Opacity": 1,
+		"slider: Rare": 1,
+		"slider: Size": 1,
+		"slider: Smallest group": 1,
+		"slider: Speed": 1,
+		"slider: Squash": 1,
+		"slider: Volume": 1,
+		"slider: Waddle": 1,
+		"switch: Creator mode": 1,
+		"switch: Day and night pacing": 1,
+		"switch: Duckling pop sound": 1,
+		"switch: Duckling sound": 1,
+		"switch: Duckling visits your desk": 1,
+		"switch: Golden kitten pop sound": 1,
+		"switch: Golden kitten sound": 1,
+		"switch: Golden kitten visits your desk": 1,
+		"switch: Hedgehog pop sound": 1,
+		"switch: Hedgehog sound": 1,
+		"switch: Hedgehog visits your desk": 1,
+		"switch: Kitten kit visits your desk": 1,
+		"switch: Kitten pop sound": 1,
+		"switch: Kitten sound": 1,
+		"switch: Kitten visits your desk": 1,
+		"switch: Lilac visits your desk": 1,
+		"switch: Otter pop sound": 1,
+		"switch: Otter sound": 1,
+		"switch: Otter visits your desk": 1,
+		"switch: Pair interactions": 1,
+		"switch: Panda pop sound": 1,
+		"switch: Panda sound": 1,
+		"switch: Panda visits your desk": 1,
+		"switch: Pause in full-screen apps": 1,
+		"switch: Pop sounds": 1,
+		"switch: Rabbit pop sound": 1,
+		"switch: Rabbit sound": 1,
+		"switch: Rabbit visits your desk": 1,
+		"switch: Rare Hour": 1,
+		"switch: Rarity tiers": 1,
+		"switch: Record what you meet": 1,
+		"switch: Solo walkers": 1,
+		"switch: Squirrel pop sound": 1,
+		"switch: Squirrel sound": 1,
+		"switch: Squirrel visits your desk": 1,
+		"switch: Start with Windows": 1,
+		"switch: Stay on the desktop": 1,
+		"switch: Toffee visits your desk": 1,
+		"switch: Turtle pop sound": 1,
+		"switch: Turtle sound": 1,
+		"switch: Turtle visits your desk": 1,
+		"switch: Unicorn pop sound": 1,
+		"switch: Unicorn sound": 1,
+		"switch: Unicorn visits your desk": 1
+	},
+	"writes": {
+		"button: Bubbles": [
+			"species.duckling.trail",
+			"species.golden_kitten.trail",
+			"species.hedgehog.trail",
+			"species.kitten.trail",
+			"species.otter.trail",
+			"species.panda.trail",
+			"species.rabbit.trail",
+			"species.squirrel.trail",
+			"species.turtle.trail",
+			"species.unicorn.trail"
+		],
+		"button: Dots": [
+			"species.duckling.trail",
+			"species.golden_kitten.trail",
+			"species.hedgehog.trail",
+			"species.kitten.trail",
+			"species.otter.trail",
+			"species.panda.trail",
+			"species.rabbit.trail",
+			"species.squirrel.trail",
+			"species.turtle.trail",
+			"species.unicorn.trail"
+		],
+		"button: Fewer": [
+			"focus.start_with"
+		],
+		"button: Glitter": [
+			"species.duckling.trail",
+			"species.golden_kitten.trail",
+			"species.hedgehog.trail",
+			"species.kitten.trail",
+			"species.otter.trail",
+			"species.panda.trail",
+			"species.rabbit.trail",
+			"species.squirrel.trail",
+			"species.turtle.trail",
+			"species.unicorn.trail"
+		],
+		"button: Hearts": [
+			"species.duckling.trail",
+			"species.golden_kitten.trail",
+			"species.hedgehog.trail",
+			"species.kitten.trail",
+			"species.otter.trail",
+			"species.panda.trail",
+			"species.rabbit.trail",
+			"species.squirrel.trail",
+			"species.turtle.trail",
+			"species.unicorn.trail"
+		],
+		"button: More": [
+			"focus.start_with"
+		],
+		"button: None": [
+			"species.duckling.trail",
+			"species.golden_kitten.trail",
+			"species.hedgehog.trail",
+			"species.kitten.trail",
+			"species.otter.trail",
+			"species.panda.trail",
+			"species.rabbit.trail",
+			"species.squirrel.trail",
+			"species.turtle.trail",
+			"species.unicorn.trail"
+		],
+		"button: Sparkles": [
+			"species.duckling.trail",
+			"species.golden_kitten.trail",
+			"species.hedgehog.trail",
+			"species.kitten.trail",
+			"species.otter.trail",
+			"species.panda.trail",
+			"species.rabbit.trail",
+			"species.squirrel.trail",
+			"species.turtle.trail",
+			"species.unicorn.trail"
+		],
+		"button: Stars": [
+			"species.duckling.trail",
+			"species.golden_kitten.trail",
+			"species.hedgehog.trail",
+			"species.kitten.trail",
+			"species.otter.trail",
+			"species.panda.trail",
+			"species.rabbit.trail",
+			"species.squirrel.trail",
+			"species.turtle.trail",
+			"species.unicorn.trail"
+		],
+		"choice: Animation detail = Detailed": [
+			"system.detail"
+		],
+		"choice: Animation detail = Simple": [
+			"system.detail"
+		],
+		"choice: Automatic updates = Download for me": [
+			"system.updates"
+		],
+		"choice: Automatic updates = Off": [
+			"system.updates"
+		],
+		"choice: Automatic updates = Tell me": [
+			"system.updates"
+		],
+		"choice: How critters arrive = Gather while I work": [
+			"focus.mode"
+		],
+		"choice: How critters arrive = On a timer": [
+			"focus.mode"
+		],
+		"choice: How often it visits = Constant": [
+			"species.duckling.visits",
+			"species.golden_kitten.visits",
+			"species.hedgehog.visits",
+			"species.kitten.visits",
+			"species.otter.visits",
+			"species.panda.visits",
+			"species.rabbit.visits",
+			"species.squirrel.visits",
+			"species.turtle.visits",
+			"species.unicorn.visits"
+		],
+		"choice: How often it visits = Normal": [
+			"species.duckling.visits",
+			"species.golden_kitten.visits",
+			"species.hedgehog.visits",
+			"species.kitten.visits",
+			"species.otter.visits",
+			"species.panda.visits",
+			"species.rabbit.visits",
+			"species.squirrel.visits",
+			"species.turtle.visits",
+			"species.unicorn.visits"
+		],
+		"choice: How often it visits = Often": [
+			"species.duckling.visits",
+			"species.golden_kitten.visits",
+			"species.hedgehog.visits",
+			"species.kitten.visits",
+			"species.otter.visits",
+			"species.panda.visits",
+			"species.rabbit.visits",
+			"species.squirrel.visits",
+			"species.turtle.visits",
+			"species.unicorn.visits"
+		],
+		"choice: How often it visits = Seldom": [
+			"species.duckling.visits",
+			"species.golden_kitten.visits",
+			"species.hedgehog.visits",
+			"species.kitten.visits",
+			"species.otter.visits",
+			"species.panda.visits",
+			"species.rabbit.visits",
+			"species.squirrel.visits",
+			"species.turtle.visits",
+			"species.unicorn.visits"
+		],
+		"choice: Rare sighting notes = Epic and up": [
+			"world.notes"
+		],
+		"choice: Rare sighting notes = Legendary": [
+			"world.notes"
+		],
+		"choice: Rare sighting notes = Off": [
+			"world.notes"
+		],
+		"choice: Rare sighting notes = Rare and up": [
+			"world.notes"
+		],
+		"choice: Theme = Dark": [
+			"system.theme"
+		],
+		"choice: Theme = Light": [
+			"system.theme"
+		],
+		"choice: Theme = Match Windows": [
+			"system.theme"
+		],
+		"choice: Tidy up after a long break = # hour": [
+			"focus.tidy_after_min"
+		],
+		"choice: Tidy up after a long break = # hours": [
+			"focus.tidy_after_min"
+		],
+		"choice: Tidy up after a long break = # min": [
+			"focus.tidy_after_min"
+		],
+		"choice: Tidy up after a long break = Never": [
+			"focus.tidy_after_min"
+		],
+		"list: From": [
+			"species.kitten.tier_max",
+			"species.kitten.tier_min"
+		],
+		"list: Play through": [
+			"sound.device"
+		],
+		"list: Starts at": [
+			"world.rare_hour_start"
+		],
+		"slider: Activity": [
+			"species.duckling.activity",
+			"species.golden_kitten.activity",
+			"species.hedgehog.activity",
+			"species.kitten.activity",
+			"species.otter.activity",
+			"species.panda.activity",
+			"species.rabbit.activity",
+			"species.squirrel.activity",
+			"species.turtle.activity",
+			"species.unicorn.activity"
+		],
+		"slider: At most": [
+			"focus.max_out"
+		],
+		"slider: Behaviour frequency": [
+			"world.behaviour_freq"
+		],
+		"slider: Common": [
+			"world.odds"
+		],
+		"slider: Epic": [
+			"world.odds"
+		],
+		"slider: Largest group": [
+			"focus.timer_max"
+		],
+		"slider: Legendary": [
+			"world.odds"
+		],
+		"slider: Nap after": [
+			"focus.nap_after_min"
+		],
+		"slider: New group every": [
+			"focus.timer_every_min"
+		],
+		"slider: One every": [
+			"focus.solo_every_min"
+		],
+		"slider: One more every": [
+			"focus.gather_every_min"
+		],
+		"slider: Opacity": [
+			"critters.opacity"
+		],
+		"slider: Rare": [
+			"world.odds"
+		],
+		"slider: Size": [
+			"critters.size"
+		],
+		"slider: Smallest group": [
+			"focus.timer_min"
+		],
+		"slider: Speed": [
+			"species.duckling.speed",
+			"species.golden_kitten.speed",
+			"species.hedgehog.speed",
+			"species.kitten.speed",
+			"species.otter.speed",
+			"species.panda.speed",
+			"species.rabbit.speed",
+			"species.squirrel.speed",
+			"species.turtle.speed",
+			"species.unicorn.speed"
+		],
+		"slider: Volume": [
+			"sound.volume"
+		],
+		"switch: Creator mode": [
+			"system.creator_mode"
+		],
+		"switch: Day and night pacing": [
+			"world.day_night"
+		],
+		"switch: Duckling pop sound": [
+			"species.duckling.sound"
+		],
+		"switch: Duckling sound": [
+			"species.duckling.sound"
+		],
+		"switch: Duckling visits your desk": [
+			"species.duckling.enabled"
+		],
+		"switch: Golden kitten pop sound": [
+			"species.golden_kitten.sound"
+		],
+		"switch: Golden kitten sound": [
+			"species.golden_kitten.sound"
+		],
+		"switch: Golden kitten visits your desk": [
+			"species.golden_kitten.enabled"
+		],
+		"switch: Hedgehog pop sound": [
+			"species.hedgehog.sound"
+		],
+		"switch: Hedgehog sound": [
+			"species.hedgehog.sound"
+		],
+		"switch: Hedgehog visits your desk": [
+			"species.hedgehog.enabled"
+		],
+		"switch: Kitten pop sound": [
+			"species.kitten.sound"
+		],
+		"switch: Kitten sound": [
+			"species.kitten.sound"
+		],
+		"switch: Kitten visits your desk": [
+			"species.kitten.enabled"
+		],
+		"switch: Otter pop sound": [
+			"species.otter.sound"
+		],
+		"switch: Otter sound": [
+			"species.otter.sound"
+		],
+		"switch: Otter visits your desk": [
+			"species.otter.enabled"
+		],
+		"switch: Pair interactions": [
+			"world.pairs"
+		],
+		"switch: Panda pop sound": [
+			"species.panda.sound"
+		],
+		"switch: Panda sound": [
+			"species.panda.sound"
+		],
+		"switch: Panda visits your desk": [
+			"species.panda.enabled"
+		],
+		"switch: Pause in full-screen apps": [
+			"focus.pause_fullscreen"
+		],
+		"switch: Pop sounds": [
+			"sound.pops"
+		],
+		"switch: Rabbit pop sound": [
+			"species.rabbit.sound"
+		],
+		"switch: Rabbit sound": [
+			"species.rabbit.sound"
+		],
+		"switch: Rabbit visits your desk": [
+			"species.rabbit.enabled"
+		],
+		"switch: Rare Hour": [
+			"world.rare_hour"
+		],
+		"switch: Rarity tiers": [
+			"world.rarity"
+		],
+		"switch: Record what you meet": [
+			"system.seen_log"
+		],
+		"switch: Solo walkers": [
+			"focus.solo"
+		],
+		"switch: Squirrel pop sound": [
+			"species.squirrel.sound"
+		],
+		"switch: Squirrel sound": [
+			"species.squirrel.sound"
+		],
+		"switch: Squirrel visits your desk": [
+			"species.squirrel.enabled"
+		],
+		"switch: Start with Windows": [
+			"game: set_startup"
+		],
+		"switch: Stay on the desktop": [
+			"world.on_desktop"
+		],
+		"switch: Turtle pop sound": [
+			"species.turtle.sound"
+		],
+		"switch: Turtle sound": [
+			"species.turtle.sound"
+		],
+		"switch: Turtle visits your desk": [
+			"species.turtle.enabled"
+		],
+		"switch: Unicorn pop sound": [
+			"species.unicorn.sound"
+		],
+		"switch: Unicorn sound": [
+			"species.unicorn.sound"
+		],
+		"switch: Unicorn visits your desk": [
+			"species.unicorn.enabled"
+		]
+	}
+}
