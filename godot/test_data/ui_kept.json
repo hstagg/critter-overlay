@@ -212,45 +212,45 @@
 		"button: What is new": 1,
 		"button: World": 1,
 		"button: Your own critters": 1,
-		"choice [All | Found | Missing]: All": 1,
-		"choice [All | Found | Missing]: Found": 1,
-		"choice [All | Found | Missing]: Missing": 1,
-		"choice [All | Hats | Neck | Face | Showpieces]: All": 1,
-		"choice [All | Hats | Neck | Face | Showpieces]: Face": 1,
-		"choice [All | Hats | Neck | Face | Showpieces]: Hats": 1,
-		"choice [All | Hats | Neck | Face | Showpieces]: Neck": 1,
-		"choice [All | Hats | Neck | Face | Showpieces]: Showpieces": 1,
-		"choice [As it is | Gentle | Normal | Strong]: As it is": 1,
-		"choice [As it is | Gentle | Normal | Strong]: Gentle": 1,
-		"choice [As it is | Gentle | Normal | Strong]: Normal": 1,
-		"choice [As it is | Gentle | Normal | Strong]: Strong": 1,
-		"choice [Detailed | Simple]: Detailed": 1,
-		"choice [Detailed | Simple]: Simple": 1,
-		"choice [Gather while I work | On a timer]: Gather while I work": 1,
-		"choice [Gather while I work | On a timer]: On a timer": 1,
-		"choice [Left | Right]: Left": 1,
-		"choice [Left | Right]: Right": 1,
-		"choice [Match Windows | Light | Dark]: Dark": 1,
-		"choice [Match Windows | Light | Dark]: Light": 1,
-		"choice [Match Windows | Light | Dark]: Match Windows": 1,
-		"choice [Never | # min | # hour | # hours]: # hour": 1,
-		"choice [Never | # min | # hour | # hours]: # hours": 1,
-		"choice [Never | # min | # hour | # hours]: # min": 1,
-		"choice [Never | # min | # hour | # hours]: Never": 1,
-		"choice [Off | Rare and up | Epic and up | Legendary]: Epic and up": 1,
-		"choice [Off | Rare and up | Epic and up | Legendary]: Legendary": 1,
-		"choice [Off | Rare and up | Epic and up | Legendary]: Off": 1,
-		"choice [Off | Rare and up | Epic and up | Legendary]: Rare and up": 1,
-		"choice [Off | Tell me | Download for me]: Download for me": 1,
-		"choice [Off | Tell me | Download for me]: Off": 1,
-		"choice [Off | Tell me | Download for me]: Tell me": 1,
-		"choice [Seldom | Normal | Often | Constant]: Constant": 1,
-		"choice [Seldom | Normal | Often | Constant]: Normal": 1,
-		"choice [Seldom | Normal | Often | Constant]: Often": 1,
-		"choice [Seldom | Normal | Often | Constant]: Seldom": 1,
-		"choice [Small | Normal | Big]: Big": 1,
-		"choice [Small | Normal | Big]: Normal": 1,
-		"choice [Small | Normal | Big]: Small": 1,
+		"choice (All...): All": 1,
+		"choice (All...): Face": 1,
+		"choice (All...): Hats": 1,
+		"choice (All...): Neck": 1,
+		"choice (All...): Showpieces": 1,
+		"choice: Animation detail = Detailed": 1,
+		"choice: Animation detail = Simple": 1,
+		"choice: Automatic updates = Download for me": 1,
+		"choice: Automatic updates = Off": 1,
+		"choice: Automatic updates = Tell me": 1,
+		"choice: Background = As it is": 1,
+		"choice: Background = Gentle": 1,
+		"choice: Background = Normal": 1,
+		"choice: Background = Strong": 1,
+		"choice: Collection = All": 1,
+		"choice: Collection = Found": 1,
+		"choice: Collection = Missing": 1,
+		"choice: Faces = Left": 1,
+		"choice: Faces = Right": 1,
+		"choice: How critters arrive = Gather while I work": 1,
+		"choice: How critters arrive = On a timer": 1,
+		"choice: How often it visits = Constant": 1,
+		"choice: How often it visits = Normal": 1,
+		"choice: How often it visits = Often": 1,
+		"choice: How often it visits = Seldom": 1,
+		"choice: Rare sighting notes = Epic and up": 1,
+		"choice: Rare sighting notes = Legendary": 1,
+		"choice: Rare sighting notes = Off": 1,
+		"choice: Rare sighting notes = Rare and up": 1,
+		"choice: Size = Big": 1,
+		"choice: Size = Normal": 1,
+		"choice: Size = Small": 1,
+		"choice: Theme = Dark": 1,
+		"choice: Theme = Light": 1,
+		"choice: Theme = Match Windows": 1,
+		"choice: Tidy up after a long break = # hour": 1,
+		"choice: Tidy up after a long break = # hours": 1,
+		"choice: Tidy up after a long break = # min": 1,
+		"choice: Tidy up after a long break = Never": 1,
 		"list: Creator mode": 2,
 		"list: From": 2,
 		"list: Play through": 1,
@@ -411,107 +411,107 @@
 			"species.turtle.trail",
 			"species.unicorn.trail"
 		],
-		"choice [Detailed | Simple]: Detailed": [
+		"choice: Animation detail = Detailed": [
 			"system.detail"
 		],
-		"choice [Detailed | Simple]: Simple": [
+		"choice: Animation detail = Simple": [
 			"system.detail"
 		],
-		"choice [Gather while I work | On a timer]: Gather while I work": [
+		"choice: Automatic updates = Download for me": [
+			"system.updates"
+		],
+		"choice: Automatic updates = Off": [
+			"system.updates"
+		],
+		"choice: Automatic updates = Tell me": [
+			"system.updates"
+		],
+		"choice: How critters arrive = Gather while I work": [
 			"focus.mode"
 		],
-		"choice [Gather while I work | On a timer]: On a timer": [
+		"choice: How critters arrive = On a timer": [
 			"focus.mode"
 		],
-		"choice [Match Windows | Light | Dark]: Dark": [
+		"choice: How often it visits = Constant": [
+			"species.duckling.visits",
+			"species.golden_kitten.visits",
+			"species.hedgehog.visits",
+			"species.kitten.visits",
+			"species.otter.visits",
+			"species.panda.visits",
+			"species.rabbit.visits",
+			"species.squirrel.visits",
+			"species.turtle.visits",
+			"species.unicorn.visits"
+		],
+		"choice: How often it visits = Normal": [
+			"species.duckling.visits",
+			"species.golden_kitten.visits",
+			"species.hedgehog.visits",
+			"species.kitten.visits",
+			"species.otter.visits",
+			"species.panda.visits",
+			"species.rabbit.visits",
+			"species.squirrel.visits",
+			"species.turtle.visits",
+			"species.unicorn.visits"
+		],
+		"choice: How often it visits = Often": [
+			"species.duckling.visits",
+			"species.golden_kitten.visits",
+			"species.hedgehog.visits",
+			"species.kitten.visits",
+			"species.otter.visits",
+			"species.panda.visits",
+			"species.rabbit.visits",
+			"species.squirrel.visits",
+			"species.turtle.visits",
+			"species.unicorn.visits"
+		],
+		"choice: How often it visits = Seldom": [
+			"species.duckling.visits",
+			"species.golden_kitten.visits",
+			"species.hedgehog.visits",
+			"species.kitten.visits",
+			"species.otter.visits",
+			"species.panda.visits",
+			"species.rabbit.visits",
+			"species.squirrel.visits",
+			"species.turtle.visits",
+			"species.unicorn.visits"
+		],
+		"choice: Rare sighting notes = Epic and up": [
+			"world.notes"
+		],
+		"choice: Rare sighting notes = Legendary": [
+			"world.notes"
+		],
+		"choice: Rare sighting notes = Off": [
+			"world.notes"
+		],
+		"choice: Rare sighting notes = Rare and up": [
+			"world.notes"
+		],
+		"choice: Theme = Dark": [
 			"system.theme"
 		],
-		"choice [Match Windows | Light | Dark]: Light": [
+		"choice: Theme = Light": [
 			"system.theme"
 		],
-		"choice [Match Windows | Light | Dark]: Match Windows": [
+		"choice: Theme = Match Windows": [
 			"system.theme"
 		],
-		"choice [Never | # min | # hour | # hours]: # hour": [
+		"choice: Tidy up after a long break = # hour": [
 			"focus.tidy_after_min"
 		],
-		"choice [Never | # min | # hour | # hours]: # hours": [
+		"choice: Tidy up after a long break = # hours": [
 			"focus.tidy_after_min"
 		],
-		"choice [Never | # min | # hour | # hours]: # min": [
+		"choice: Tidy up after a long break = # min": [
 			"focus.tidy_after_min"
 		],
-		"choice [Never | # min | # hour | # hours]: Never": [
+		"choice: Tidy up after a long break = Never": [
 			"focus.tidy_after_min"
-		],
-		"choice [Off | Rare and up | Epic and up | Legendary]: Epic and up": [
-			"world.notes"
-		],
-		"choice [Off | Rare and up | Epic and up | Legendary]: Legendary": [
-			"world.notes"
-		],
-		"choice [Off | Rare and up | Epic and up | Legendary]: Off": [
-			"world.notes"
-		],
-		"choice [Off | Rare and up | Epic and up | Legendary]: Rare and up": [
-			"world.notes"
-		],
-		"choice [Off | Tell me | Download for me]: Download for me": [
-			"system.updates"
-		],
-		"choice [Off | Tell me | Download for me]: Off": [
-			"system.updates"
-		],
-		"choice [Off | Tell me | Download for me]: Tell me": [
-			"system.updates"
-		],
-		"choice [Seldom | Normal | Often | Constant]: Constant": [
-			"species.duckling.visits",
-			"species.golden_kitten.visits",
-			"species.hedgehog.visits",
-			"species.kitten.visits",
-			"species.otter.visits",
-			"species.panda.visits",
-			"species.rabbit.visits",
-			"species.squirrel.visits",
-			"species.turtle.visits",
-			"species.unicorn.visits"
-		],
-		"choice [Seldom | Normal | Often | Constant]: Normal": [
-			"species.duckling.visits",
-			"species.golden_kitten.visits",
-			"species.hedgehog.visits",
-			"species.kitten.visits",
-			"species.otter.visits",
-			"species.panda.visits",
-			"species.rabbit.visits",
-			"species.squirrel.visits",
-			"species.turtle.visits",
-			"species.unicorn.visits"
-		],
-		"choice [Seldom | Normal | Often | Constant]: Often": [
-			"species.duckling.visits",
-			"species.golden_kitten.visits",
-			"species.hedgehog.visits",
-			"species.kitten.visits",
-			"species.otter.visits",
-			"species.panda.visits",
-			"species.rabbit.visits",
-			"species.squirrel.visits",
-			"species.turtle.visits",
-			"species.unicorn.visits"
-		],
-		"choice [Seldom | Normal | Often | Constant]: Seldom": [
-			"species.duckling.visits",
-			"species.golden_kitten.visits",
-			"species.hedgehog.visits",
-			"species.kitten.visits",
-			"species.otter.visits",
-			"species.panda.visits",
-			"species.rabbit.visits",
-			"species.squirrel.visits",
-			"species.turtle.visits",
-			"species.unicorn.visits"
 		],
 		"list: From": [
 			"species.kitten.tier_max",

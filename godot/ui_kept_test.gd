@@ -16,7 +16,8 @@ extends SceneTree
 ##      critters, each ask the game for the Studio.
 ##
 ## A control is known by its own words, or its tooltip, or failing those the
-## title of the row it is in. Numbers are written as #, so a price can change.
+## title of the row it is in; one of a row's choices by the row's title and
+## its own words. Numbers are written as #, so a price can change.
 ## Adding a control never fails this test. Renaming or removing one does:
 ## if that was meant, record the list again and commit it:
 ##   godot --headless --path godot --script res://ui_kept_test.gd -- --record
@@ -263,7 +264,14 @@ func name_of(n: Node, top: Node) -> String:
 	if n is BaseButton:
 		var options := choice_of(n)
 		if not options.is_empty():
-			return "choice [%s]: %s" % [" | ".join(options.map(func(o): return plain(o.text))), plain(n.text)]
+			# By its row's title ("Theme = Dark"), so a choice that gains an
+			# option keeps its name. One with no row of its own (the Shop's
+			# filter) is known by its first option.
+			var panel: Node = n.get_parent().get_parent()
+			var title := title_of(panel, panel.get_parent())
+			if title != "":
+				return "choice: %s = %s" % [plain(title), plain(n.text)]
+			return "choice (%s...): %s" % [plain(options[0].text), plain(n.text)]
 		var t: String = str(n.get("text")) if "text" in n else ""
 		if t.strip_edges() == "":
 			t = n.tooltip_text
