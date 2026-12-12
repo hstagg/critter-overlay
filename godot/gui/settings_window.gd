@@ -249,7 +249,7 @@ func rebuild(keep_scroll := true) -> void:
 
 	var bg := Panel.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.add_theme_stylebox_override("panel", K.box(c.ground, 0, c.line, 1))
+	bg.add_theme_stylebox_override("panel", K.box(c.ground, 0, c.div, 1))
 	add_child(bg)
 	var row := K.hbox(0)
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -304,7 +304,7 @@ func _sidebar() -> Control:
 	var head := K.hbox(10)
 	var avatar := PanelContainer.new()
 	avatar.custom_minimum_size = Vector2(46, 46)
-	avatar.add_theme_stylebox_override("panel", K.box(c.surface, 15, c.outline, 2, c.lip, 2))
+	avatar.add_theme_stylebox_override("panel", K.box(c.thing, 15, c.thing, 2))
 	var face := UI.icon(Icons.tray("running", 36))
 	avatar.add_child(face)
 	head.add_child(avatar)
@@ -317,7 +317,7 @@ func _sidebar() -> Control:
 
 	# The live status.
 	var st := PanelContainer.new()
-	var ss := K.box(c.surface, 18, c.line, 2)
+	var ss := K.box(c.thing, 18, c.thing, 2)
 	ss.content_margin_left = 14
 	ss.content_margin_right = 14
 	ss.content_margin_top = 12
@@ -371,9 +371,9 @@ func _sidebar() -> Control:
 	v.add_child(spacer)
 	# Settings stands apart, at the foot: where things are set, not the game.
 	v.add_child(_nav_button("settings", "Settings", "sliders"))
-	var spawn := K.button("Spawn now · %d berries" % Economy.SPAWN_PRICE, "bs", "sparkle", false, func(): main.spawn_now())
+	var spawn := K.button("Spawn now · %d berries" % Economy.SPAWN_PRICE, "bt", "sparkle", false, func(): main.spawn_now())
 	v.add_child(spawn)
-	var pause := K.button("Resume critters" if main.paused else "Pause critters", "bs", "play" if main.paused else "pause", false, func():
+	var pause := K.button("Resume critters" if main.paused else "Pause critters", "bt", "play" if main.paused else "pause", false, func():
 		main.toggle_pause()
 		rebuild())
 	v.add_child(pause)
@@ -386,12 +386,12 @@ func _nav_button(key: String, label: String, icon: String) -> Button:
 	var b := Button.new()
 	b.text = label
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.icon = Icons.line(icon, 20, c.ink if on else c.ink2)
+	b.icon = Icons.line(icon, 20, c.nav_sel_ink if on else c.ink2)
 	b.add_theme_constant_override("h_separation", 12)
 	b.custom_minimum_size.y = 44
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var n := K.box(c.raised if on else Color.TRANSPARENT, 14, c.outline if on else Color.TRANSPARENT, 2, c.lip, 2 if on else 0)
+	var n := K.box(c.nav_sel if on else Color.TRANSPARENT, 14, c.nav_sel if on else Color.TRANSPARENT, 2)   # the row you are on: a soft fill
 	n.content_margin_left = 14
 	n.content_margin_right = 14
 	var hv := n.duplicate()
@@ -404,12 +404,12 @@ func _nav_button(key: String, label: String, icon: String) -> Button:
 	b.add_theme_font_override("font", UI.font(800))
 	b.add_theme_font_size_override("font_size", 15)
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(k, c.ink if on else c.ink2)
+		b.add_theme_color_override(k, c.nav_sel_ink if on else c.ink2)
 	b.pressed.connect(func(): go(key))
 	if key == "my_critters":
 		# How many, or New with none yet (A0).
 		var mine: int = pages.my.count()
-		var mc := UI.chip("%d" % mine, c.ink, c.surface, c.line) if mine > 0 else K.new_pill()
+		var mc := UI.chip("%d" % mine, c.ink, c.track) if mine > 0 else K.new_pill()
 		mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 		mc.position.x -= 10
