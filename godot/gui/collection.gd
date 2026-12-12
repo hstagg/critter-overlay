@@ -10,6 +10,7 @@ const UI := preload("res://gui/ui.gd")
 const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
 const CritterView := preload("res://gui/critter_view.gd")
+const Light := preload("res://gui/light.gd")
 
 const TIERS := ["common", "rare", "epic", "legendary"]
 const COLUMNS := 3
@@ -458,10 +459,13 @@ func _card(sp: String, c: Dictionary) -> Control:
 
 	# The well, with the critter idling in it (a silhouette until met).
 	var well := PanelContainer.new()
-	var ws := UI.box(Palette.species_tint(sp, _dark) if seen > 0 else c.ph_bg, 0)
-	ws.corner_radius_top_left = 16
-	ws.corner_radius_top_right = 16
-	well.add_theme_stylebox_override("panel", ws)
+	if seen > 0:
+		Light.put(well, _dark, 16, true)   # met: it stands in its light
+	else:
+		var ws := UI.box(c.ph_bg, 0)
+		ws.corner_radius_top_left = 16
+		ws.corner_radius_top_right = 16
+		well.add_theme_stylebox_override("panel", ws)
 	well.custom_minimum_size = Vector2(CARD_W - 4, WELL_H)
 	var view := SubViewportContainer.new()
 	view.stretch = true
@@ -486,7 +490,7 @@ func _card(sp: String, c: Dictionary) -> Control:
 	critter.tick(1.0 / 30.0)
 	CritterView.fit(critter, holder, floor, CARD_W - 4, WELL_H - 2)
 	if seen == 0:
-		critter.modulate = Color(0, 0, 0, 0.18) if not _dark else Color(0, 0, 0, 0.35)   # a shadow: no colour shows through
+		view.material = Light.shadow(c.sil)   # a shadow: its shape, with none of its colours
 	_previews.append(critter)
 	well.add_child(view)
 	if sp in off:

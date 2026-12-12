@@ -81,7 +81,10 @@ func _initialize() -> void:
 		{"species": "otter", "tier": "rare", "napping": false, "version": "snow", "variant": ""},
 		{"species": "unicorn", "tier": "legendary", "napping": false, "version": "", "variant": "sky"}]
 	var labels: Array = Pages.desk_labels(desk)
-	check(labels == ["", "Sea otter", "Snow otter", "Legendary unicorn"], "Home labels each by its own name, an everyday one not at all: %s" % [labels])
+	check(labels == ["Kitten", "Sea otter", "Snow otter", "Legendary unicorn"], "Home labels each by its own name, an everyday one by its kind: %s" % [labels])
+	var full := desk + [{"species": "hedgehog", "tier": "epic", "napping": false}, {"species": "rabbit", "tier": "common", "napping": false}, {"species": "squirrel", "tier": "epic", "napping": false}]
+	labels = Pages.desk_labels(full)
+	check(labels == ["", "Rare", "Rare", "Legendary", "Epic", "", "Epic"], "on a crowded desk the tier alone, an everyday one unnamed: %s" % [labels])
 	var seven := []
 	for i in 7:
 		seven.append({"species": "hedgehog", "tier": "rare", "napping": false})

@@ -11,6 +11,7 @@ const K := preload("res://gui/controls.gd")
 const Species := preload("res://species.gd")
 const Settings := preload("res://settings.gd")
 const CritterView := preload("res://gui/critter_view.gd")
+const Light := preload("res://gui/light.gd")
 const Collection := preload("res://gui/collection.gd")
 const Wear := preload("res://wear.gd")
 const Prop := preload("res://prop.gd")
@@ -21,7 +22,8 @@ const Codes := preload("res://codes.gd")
 const REPO := "https://github.com/hstagg/critter-overlay"   # the update pages (updater.gd); moves with the repo
 const HOME := "https://critteroverlay.itch.io/critter-overlay"   # the public page: Help
 const TIER_NAMES := ["Common", "Rare", "Epic", "Legendary"]
-const DESK_CELL := 80              # px across, a critter's place on Home's desk strip
+const DESK_CELL := 80              # px across, a critter's place on Home's desk strip when the desk is full (desk_cell)
+const STAGE_H := 240               # px high, the lit stage the desk strip stands on
 const DESK_GAP := 18               # between two places
 const DESK_ROOM := 716             # the strip: the page's 788 less its card's and its own margins (720), a little to spare
 
@@ -158,52 +160,10 @@ func _home(body: VBoxContainer) -> void:
 	var s: Dictionary = w.main.status()
 	desk_shown = desk_key(s)
 
-	# Three numbers.
-	var stats := GridContainer.new()
-	stats.columns = 3
-	stats.add_theme_constant_override("h_separation", 16)
-	var focused := _stat("Focused for", "mug")
-	w.live["h_focus"] = focused[1]
-	var fb := UI.bar(0.0, c.track, c.accent, 8)
-	w.live["h_focus_bar"] = fb
-	focused[2].add_child(fb)
-	var fn := UI.label("", 13, c.ink2, 400)
-	w.live["h_focus_next"] = fn
-	focused[2].add_child(fn)
-	stats.add_child(focused[0])
-
-	var desk := _stat("On your desk", "paw")
-	w.live["h_out"] = desk[1]
-	var heads := K.hbox(-6)
-	heads.custom_minimum_size.y = 26
-	for d in s.desk.slice(0, 6):
-		var ring := PanelContainer.new()
-		ring.add_theme_stylebox_override("panel", K.box(Palette.species_tint(d.species, w.dark), 13, c.surface, 2))
-		ring.add_child(desk_view(d, 24, 24, 0.27))
-		heads.add_child(ring)
-	desk[2].add_child(heads)
-	var room := UI.label("", 13, c.ink2, 400)
-	w.live["h_room"] = room
-	desk[2].add_child(room)
-	stats.add_child(desk[0])
-
-	var luck := _stat("Rare luck", "sparkle")
-	w.live["h_luck"] = luck[1]
-	var pips := K.hbox(4)
-	for i in 5:
-		var p := Panel.new()
-		p.custom_minimum_size = Vector2(0, 8)
-		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pips.add_child(p)
-	w.live["h_pips"] = pips
-	luck[2].add_child(pips)
-	luck[2].add_child(UI.label("Grows the longer you stay", 13, c.ink2, 400))
-	stats.add_child(luck[0])
-	for i in stats.get_child_count():
-		stats.get_child(i).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_child(stats)
-
-	# The desk: who is out now, the real critters, napping if you are away.
+	# The desk comes first: who is out now, the real critters in the light
+	# from the floor, napping if you are away. How long you have worked, how
+	# many are out and when the next one comes are on the sidebar's card, on
+	# every page: Home said them again in two boxes of its own until 3.5.0.
 	var scene_head := K.hbox(8)
 	var st := UI.label("On your desk now", 16, c.ink, 800)
 	st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -215,57 +175,76 @@ func _home(body: VBoxContainer) -> void:
 		w.main.toggle_pause()
 		w.rebuild()))
 	var scene := PanelContainer.new()
-	scene.custom_minimum_size.y = 170
-	scene.add_theme_stylebox_override("panel", K.box(c.well, 16))
+	scene.custom_minimum_size.y = STAGE_H
+	Light.put(scene, w.dark, 16, false, "stage")
 	var strip := K.hbox(DESK_GAP)
 	strip.alignment = BoxContainer.ALIGNMENT_CENTER
 	strip.size_flags_vertical = Control.SIZE_SHRINK_END
 	if s.desk.is_empty():
-		var none := UI.label("Nobody out yet. Keep working and someone will wander in.", 14, c.ink2, 700)
-		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		# On a tag, like a name: words straight on the light are hard to read.
+		var none := UI.chip("Nobody out yet. Keep working and someone will wander in.", c.ink, c.tag_bg, Color.TRANSPARENT, 13)
+		none.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		strip.add_child(none)
 	var on_strip: Array = s.desk.slice(0, 7)
 	var labels := desk_labels(on_strip)
+	var place := desk_cell(on_strip.size())
 	for i in on_strip.size():
 		var d: Dictionary = on_strip[i]
 		var cell := K.vbox(4)
-		if labels[i] != "":
-			var t := Palette.tier(d.tier, w.dark)
-			var chip := UI.chip(labels[i], t.ink, t.tint)
-			chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			cell.add_child(chip)
-		else:
-			cell.add_child(Control.new())
-		cell.add_child(desk_view(d, DESK_CELL, 96, 0.9, d.napping))
 		cell.alignment = BoxContainer.ALIGNMENT_END
+		cell.add_child(desk_view(d, place[0], place[1], place[2], d.napping))
+		# Its name under it, a rarer one's in its rarity's colour. One with
+		# no name keeps the room, so every critter's feet are level.
+		var named: bool = labels[i] != ""
+		var tag := UI.chip(labels[i] if named else " ", c.ink if d.tier == "common" else Palette.tier(d.tier, w.dark).ink, c.tag_bg if named else Color.TRANSPARENT)
+		tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cell.add_child(tag)
 		strip.add_child(cell)
-	scene.add_child(K.margins(strip, 12, 10, 12, 4))
+	scene.add_child(K.margins(strip, 12, 10, 12, 10))
 	var sc := K.vbox(14)
 	sc.add_child(scene_head)
 	sc.add_child(scene)
 	body.add_child(K.card([K.margins(sc, 20, 18, 20, 20)]))
 
-	# Rare Hour and recent sightings.
-	var bottom := GridContainer.new()
-	bottom.columns = 2
-	bottom.add_theme_constant_override("h_separation", 16)
+	# Under the desk: your luck, Rare Hour and who came lately.
+	var bottom := K.hbox(16)
+	var luck := _stat("Rare luck", "sparkle")
+	w.live["h_luck"] = luck[1]
+	var pips := K.hbox(4)
+	for i in 5:
+		var p := Panel.new()
+		p.custom_minimum_size = Vector2(0, 8)
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pips.add_child(p)
+	w.live["h_pips"] = pips
+	luck[2].add_child(pips)
+	var grows := UI.label("Grows the longer you stay", 13, c.ink2, 400)
+	grows.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	grows.custom_minimum_size.x = 110
+	luck[2].add_child(grows)
+	luck[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	luck[0].size_flags_stretch_ratio = 0.7
+	bottom.add_child(luck[0])
+
 	var rh := PanelContainer.new()
 	var rs := K.box(c.rh_bg, 20, c.rh_line, 2)
 	rs.set_content_margin_all(18)
 	rh.add_theme_stylebox_override("panel", rs)
-	var rr := K.hbox(16)
+	var rr := K.hbox(14)
 	var moon := PanelContainer.new()
-	moon.custom_minimum_size = Vector2(64, 64)
-	moon.add_theme_stylebox_override("panel", K.box(c.rh_moon, 20, c.rh_moon, 2))
-	moon.add_child(UI.icon(Icons.line("moon", 30, c.rh_ink)))
+	moon.custom_minimum_size = Vector2(48, 48)
+	moon.add_theme_stylebox_override("panel", K.box(c.rh_moon, 16, c.rh_moon, 2))
+	moon.add_child(UI.icon(Icons.line("moon", 24, c.rh_ink)))
 	moon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rr.add_child(moon)
 	var rt := K.vbox(3)
 	rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var rh_title := UI.label("", 16, c.ink, 800)
 	var rh_text := UI.label("", 13, c.rh_text, 400)
 	rh_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var rh_when := UI.label("", 20, c.rh_ink, 600, true)
+	rh_text.custom_minimum_size.x = 150
+	var rh_when := UI.label("", 17, c.rh_ink, 600, true)
 	w.live["h_rh_title"] = rh_title
 	w.live["h_rh_text"] = rh_text
 	w.live["h_rh_when"] = rh_when
@@ -275,6 +254,7 @@ func _home(body: VBoxContainer) -> void:
 	rr.add_child(rt)
 	rh.add_child(rr)
 	rh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rh.size_flags_stretch_ratio = 1.1
 	bottom.add_child(rh)
 
 	var recent := K.vbox(0)
@@ -301,16 +281,19 @@ func _home(body: VBoxContainer) -> void:
 		var t := Palette.tier(sg.tier, w.dark)
 		if i > 0:
 			recent.add_child(K.divider())
-		var line := K.hbox(12)
+		var line := K.hbox(10)
 		line.custom_minimum_size.y = 38
 		line.add_child(UI.icon(Icons.badge(sg.tier, 22, t.fill, c.badge_line)))
 		var nm := UI.label(Collection.critter_name(sg.species, sg.tier), 14, t.ink, 800)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nm.clip_text = true   # a long name gives way to when it came, not the other way round
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		line.add_child(nm)
 		line.add_child(UI.label(_when(int(sg.t)), 13, c.ink2, 400))
 		recent.add_child(line)
 	var rc := K.card([K.margins(recent, 20, 14, 20, 12)])
 	rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rc.size_flags_stretch_ratio = 1.1
 	bottom.add_child(rc)
 	body.add_child(bottom)
 
@@ -343,21 +326,31 @@ static func _when(unix: int) -> String:
 	return "%d %s, %s" % [d.day, months[d.month - 1], hm]
 
 
+static func desk_cell(n: int) -> Array:
+	# A critter's place on Home's desk strip, by how many are out: px across,
+	# px high and the scale it is drawn at. A few stand large in the light;
+	# a full desk still fits the strip.
+	if n <= 3:
+		return [140, 168, 1.55]
+	if n <= 5:
+		return [112, 134, 1.25]
+	return [DESK_CELL, 96, 0.9]
+
+
 static func desk_labels(desk: Array) -> Array:
-	# The label over each critter on Home's desk strip, "" for a Common: its
-	# own name ("Sea otter", collection.gd critter_name) while every place
-	# still fits the strip, the tier alone ("Rare") on a crowded desk. A label wider than
-	# its critter widens its place, and seven of them made the page wider
-	# than the window.
-	var long := []
-	var width := DESK_GAP * maxi(desk.size() - 1, 0)
+	# The name under each critter on Home's desk strip: its own ("Sea
+	# otter", "Kitten": collection.gd critter_name) while every place still
+	# fits the strip. On a crowded desk the tier alone ("Rare"), and an
+	# everyday critter unnamed (""). A label wider than its critter widens
+	# its place, and seven of them made the page wider than the window.
+	var cell: int = desk_cell(desk.size())[0]
 	var font := UI.font(800)
-	for d in desk:
-		var text := "" if d.tier == "common" else Collection.critter_name(d.species, d.tier, d.get("version", ""))
-		long.append(text)
-		width += DESK_CELL if text == "" else maxi(DESK_CELL, ceili(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 14)
+	var names := desk.map(func(d): return Collection.critter_name(d.species, d.tier, d.get("version", "")))
+	var width := DESK_GAP * maxi(desk.size() - 1, 0)
+	for text in names:
+		width += maxi(cell, ceili(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 14)
 	if width <= DESK_ROOM:
-		return long
+		return names
 	return desk.map(func(d): return "" if d.tier == "common" else d.tier.capitalize())
 
 
@@ -370,8 +363,8 @@ static func desk_view(d: Dictionary, w: int, h: int, scale: float, napping := fa
 
 
 static func desk_key(s: Dictionary) -> String:
-	# Who Home's pictures show: the heads under "On your desk" and the desk
-	# strip, with who is napping.
+	# Who Home's desk strip and the faces on the sidebar's card show, with
+	# who is napping.
 	var out := PackedStringArray(s.get("species_out", []).slice(0, 6))
 	for d in s.get("desk", []).slice(0, 7):
 		out.append("%s:%s:%s:%s:%s" % [d.species, d.tier, d.napping, d.get("version", ""), d.get("variant", "")])
@@ -380,23 +373,17 @@ static func desk_key(s: Dictionary) -> String:
 
 func refresh(live: Dictionary, s: Dictionary) -> void:
 	# The Home page's live numbers, once a second; and an update's download.
-	if live.has("h_focus") and desk_key(s) != desk_shown:
-		# Who is out has changed: popped, left, arrived, fell asleep. The heads
-		# and the desk strip are pictures built with the page, so the page is
-		# built again. They used to stay until Spawn now or Pause rebuilt it.
+	if live.has("h_luck") and desk_key(s) != desk_shown:
+		# Who is out has changed: popped, left, arrived, fell asleep. The desk
+		# strip is pictures built with the page, so the page is built again.
+		# They used to stay until Spawn now or Pause rebuilt it.
 		w.rebuild()
 		return
 	var c := K.c
 	if live.has("u_bar"):
 		live.u_desc.text = _download_text(w.main.updater)
 		live.u_bar.value = _download_frac(w.main.updater)
-	if live.has("h_focus"):
-		live.h_focus.text = w._mins(s.focus_min)
-		live.h_focus_bar.value = s.next_progress
-		live.h_focus_next.text = s.next_text
-		live.h_out.text = "%d of %d" % [s.out, s.max_out]
-		var room: int = s.max_out - s.out
-		live.h_room.text = "The desk is full" if room <= 0 else ("Room for one more" if room == 1 else "Room for %s more" % _words(room))
+	if live.has("h_luck"):
 		live.h_luck.text = "x%.1f" % s.luck
 		var filled := int(round((s.luck - 1.0) / 2.0 * 5.0))
 		for i in 5:
@@ -495,11 +482,6 @@ static func _download_text(u) -> String:
 	return "Downloading %s: %.1f of %.1f MB." % mb
 
 
-static func _words(n: int) -> String:
-	var words := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
-	return words[n] if n < words.size() else str(n)
-
-
 # ============================================================ CRITTERS
 
 # ============================================================ ONE CRITTER
@@ -532,10 +514,13 @@ func _critter(body: VBoxContainer) -> void:
 	var well := PanelContainer.new()
 	well.custom_minimum_size = Vector2(220, 220)
 	well.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	well.add_theme_stylebox_override("panel", K.box(Palette.species_tint(sp, w.dark) if met else c.ph_bg, 20))
+	if met:
+		Light.put(well, w.dark, 20)
+	else:
+		well.add_theme_stylebox_override("panel", K.box(c.ph_bg, 20))
 	var pic := CritterView.make(sp, 220, 208, 1.9, "sit", false, -1, [], false, {}, w.main.met_variant(sp))
 	if not met:
-		pic.modulate = _shadow()
+		pic.material = Light.shadow(c.sil)   # not met yet: a shadow, with no colour showing through
 	well.add_child(pic)
 	head.add_child(well)
 	var about := K.vbox(16)
@@ -585,11 +570,6 @@ func _critter(body: VBoxContainer) -> void:
 	body.add_child(reset)
 
 
-static func _shadow() -> Color:
-	# Not met yet: a shadow, with no colour showing through.
-	return Color(0, 0, 0, 0.35) if Palette.is_dark() else Color(0, 0, 0, 0.18)
-
-
 static func _times(n: int) -> String:
 	return "Seen once" if n == 1 else ("Seen twice" if n == 2 else "Seen %d times" % n)
 
@@ -631,13 +611,16 @@ func _versions(sp: String) -> Control:
 		var v := K.vbox(4)
 		var well := PanelContainer.new()
 		well.custom_minimum_size = Vector2(104, 84)   # four tiles to a row beside the picture: a visitor has seven colours
-		well.add_theme_stylebox_override("panel", K.box(Palette.species_tint(sp, w.dark) if n > 0 else c.ph_bg, 10))
+		if n > 0:
+			Light.put(well, w.dark, 10)
+		else:
+			well.add_theme_stylebox_override("panel", K.box(c.ph_bg, 10))
 		# Drawn once and left. Until it is met its own art stays unseen: the
 		# shadow is the kind's everyday look, or a colour already met.
 		var view := CritterView.make(sp, 104, 80, 0.75, "sit", false, -1, [], true, {},
 			variant if n > 0 else w.main.met_variant(sp), Species.version_for(sp, tier) if n > 0 else "")
 		if n == 0:
-			view.modulate = _shadow()
+			view.material = Light.shadow(c.sil)
 		well.add_child(view)
 		v.add_child(well)
 		var what := "Not yet met" if slot[1] in ["", "?"] else "Secret colour"
@@ -800,11 +783,11 @@ func _focus(body: VBoxContainer) -> void:
 	var d: String = sp[2 % sp.size()]
 	var first_line := ("Critters gather. One more every %s, up to %d." % [mins_text(every), most]) if not timer \
 		else ("A group arrives every %s." % mins_text(int(S().value("focus.timer_every_min"))))
-	steps.add_child(_step("While you work", first_line, [[b, 0.62], [a, 0.72], [d, 0.6]], Palette.species_tint("kitten", w.dark)))
+	steps.add_child(_step("While you work", first_line, [[b, 0.62], [a, 0.72], [d, 0.6]]))
 	steps.add_child(_arrow())
-	steps.add_child(_step("When you step away", "After %s quiet they curl up and nap." % ("a minute" if nap == 1 else "%d minutes" % nap), [[a, 0.74, true]], Palette.species_tint("otter", w.dark)))
+	steps.add_child(_step("When you step away", "After %s quiet they curl up and nap." % ("a minute" if nap == 1 else "%d minutes" % nap), [[a, 0.74, true]]))
 	steps.add_child(_arrow())
-	steps.add_child(_step("When you come back", "They wake with a stretch and carry on. Your luck keeps building.", [[a, 0.72], [b, 0.66]], Palette.species_tint("turtle", w.dark)))
+	steps.add_child(_step("When you come back", "They wake with a stretch and carry on. Your luck keeps building.", [[a, 0.72], [b, 0.66]]))
 	body.add_child(K.card([K.margins(steps, 20, 20, 20, 20)]))
 
 	# Every critter's, so here and not on one critter's page (they sat above
@@ -867,13 +850,13 @@ func _focus(body: VBoxContainer) -> void:
 	])))
 
 
-func _step(title: String, text: String, critters: Array, tint: Color) -> Control:
+func _step(title: String, text: String, critters: Array) -> Control:
 	var c := K.c
 	var v := K.vbox(10)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var art := PanelContainer.new()
 	art.custom_minimum_size.y = 108
-	art.add_theme_stylebox_override("panel", K.box(tint, 16))
+	Light.put(art, w.dark, 16)
 	var row := K.hbox(4)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	for cr in critters:
@@ -1210,10 +1193,7 @@ func _dressing_room(sp: String, worn: Array, trying: Array, dyes: Dictionary) ->
 
 	# The stage, with the species to dress.
 	var stage := PanelContainer.new()
-	var ss := K.box(Palette.species_tint(sp, w.dark), 0)
-	ss.corner_radius_top_left = 18
-	ss.corner_radius_top_right = 18
-	stage.add_theme_stylebox_override("panel", ss)
+	Light.put(stage, w.dark, 18, true)
 	stage.custom_minimum_size = Vector2(316, 300)
 	var layer := Control.new()
 	stage.add_child(layer)
@@ -1601,10 +1581,7 @@ func _tile_item(id: String, sp: String, worn: Array) -> Control:
 	v.offset_right = -3
 	v.offset_top = 3
 	var well := PanelContainer.new()
-	var ws := K.box(Palette.species_tint(sp, w.dark), 0)
-	ws.corner_radius_top_left = 13
-	ws.corner_radius_top_right = 13
-	well.add_theme_stylebox_override("panel", ws)
+	Light.put(well, w.dark, 13, true)
 	well.custom_minimum_size.y = 84
 	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	well.add_child(CritterView.picture(sp, 120, 84, 0.62, [id]))
@@ -1741,7 +1718,7 @@ func _system(body: VBoxContainer) -> void:
 	var about := K.hbox(18)
 	var av := PanelContainer.new()
 	av.custom_minimum_size = Vector2(64, 64)
-	av.add_theme_stylebox_override("panel", K.box(Palette.species_tint("kitten", w.dark), 20, c.outline, 2))
+	Light.put(av, w.dark, 20)
 	av.add_child(UI.icon(Icons.tray("running", 52)))
 	about.add_child(av)
 	var at := K.vbox(2)
