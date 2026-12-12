@@ -52,16 +52,44 @@ func build(page: String, body: VBoxContainer) -> void:
 		"home": _home(body)
 		"critters": _critters(body)
 		"my_critters": my.build(body, header)
-		"focus": _focus(body)
-		"world": _world(body)
-		"sound": _sound(body)
 		"collection": _collection(body)
 		"shop": _shop(body)
-		"system": _system(body)
+		"focus", "world", "sound", "system": _settings(page, body)
 		"admin":
 			if admin_page == null:
 				admin_page = load("res://gui/admin_page.gd").new(w)   # admin build only
 			admin_page.build(body)
+
+
+# What each of Settings' tabs holds, said under the tabs.
+const TAB_SAYS := {
+	"focus": "Critters gather while you work and curl up for a nap when you step away.",
+	"world": "How the living world behaves, and how rare things get.",
+	"sound": "Little squeaks, peeps and bloops when you pop a critter.",
+	"system": "Startup, shortcuts, updates and the small print.",
+}
+
+
+func _settings(tab: String, body: VBoxContainer) -> void:
+	# One page with a tab for each page of settings there was (Desk was
+	# Focus, App was System). Each tab is built by what built the page, so
+	# every control is the one it was and writes what it wrote.
+	var c := K.c
+	var top := K.vbox(14)
+	top.add_child(UI.label("Settings", 32, c.ink, 600, true))
+	var keys: Array = w.TABS.map(func(t): return t[0])
+	var tabs := K.seg(w.TABS.map(func(t): return t[1]), keys.find(tab), func(i): w.go(keys[i]))
+	tabs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	top.add_child(tabs)
+	var says := UI.label(TAB_SAYS[tab], 15, c.ink2, 400)
+	says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	top.add_child(says)
+	body.add_child(top)
+	match tab:
+		"focus": _focus(body)
+		"world": _world(body)
+		"sound": _sound(body)
+		"system": _system(body)
 
 
 func header(body: VBoxContainer, title: String, sub: String, right: Control = null) -> void:
@@ -367,7 +395,7 @@ func refresh(live: Dictionary, s: Dictionary) -> void:
 		var rh: Dictionary = s.rare_hour
 		if not rh.enabled:
 			live.h_rh_title.text = "Rare Hour is off"
-			live.h_rh_text.text = "Turn it on in World."
+			live.h_rh_text.text = "Turn it on in Settings, World."
 			live.h_rh_when.text = ""
 		elif rh.on:
 			live.h_rh_title.text = "Rare Hour is on"
@@ -765,7 +793,6 @@ func _block(title: String, _value: String, ctl: Control, tip := "", value_label:
 
 func _focus(body: VBoxContainer) -> void:
 	var c := K.c
-	header(body, "Focus", "Critters gather while you work and curl up for a nap when you step away.")
 	var every := int(S().value("focus.gather_every_min"))
 	var most := int(S().value("focus.max_out"))
 	var nap := int(S().value("focus.nap_after_min"))
@@ -911,7 +938,6 @@ func _screen_row() -> Control:
 
 func _world(body: VBoxContainer) -> void:
 	var c := K.c
-	header(body, "World", "How the living world behaves, and how rare things get.")
 	var living := [
 		_toggle_row("Day and night pacing", "Livelier in the morning, sleepier late at night. Only their pace changes, never the colours.", "world.day_night"),
 		_slider_row("Behaviour frequency", "How often they stop to groom, stretch, play or nap.", "world.behaviour_freq", 0.3, 2.0, 0.1, func(x): return "%.1fx" % x, "Calm", "Lively"),
@@ -1060,7 +1086,6 @@ func _device_row() -> Control:
 
 func _sound(body: VBoxContainer) -> void:
 	var c := K.c
-	header(body, "Sound", "Little squeaks, peeps and bloops when you pop a critter.")
 	var vol := K.hbox(12)
 	vol.add_child(UI.icon(Icons.line("mute", 20, c.ink3)))
 	var val := K.value_label("%d%%" % int(S().value("sound.volume")), 50)
@@ -1619,7 +1644,6 @@ func _link(text: String, on_press: Callable) -> LinkButton:
 
 func _system(body: VBoxContainer) -> void:
 	var c := K.c
-	header(body, "System", "Startup, shortcuts, updates and the small print.")
 	body.add_child(K.section("Startup", K.card([
 		K.row("Start with Windows", "Your critters are ready when you log in." if w.main.native != null
 				else "Unavailable: the Windows helper did not load, so start-up, the shortcuts and pausing for full-screen apps are off. Reinstalling usually fixes it.",
@@ -1688,12 +1712,6 @@ func _system(body: VBoxContainer) -> void:
 	] + ([K.row("Report a problem", "Tell the developer what went wrong. You see the whole report before anything is sent.",
 			K.button("Report", "bs", "", true, func(): w.main.open_report("manual")))] if w.main.reports_on() else []))))
 
-	# Custom critters moved to My critters (A2): a pointer for one release.
-	body.add_child(K.section("Custom critters", K.card([
-		K.row("Custom critters", "Making, importing and sharing critters now lives in My critters.",
-			K.button("Open My critters", "bs", "arrow", true, func(): my.open())),
-	])))
-
 	body.add_child(K.section("Updates", K.card(_update_rows())))
 
 	body.add_child(K.section("Reset and quit", K.card([
@@ -1736,7 +1754,7 @@ func _system(body: VBoxContainer) -> void:
 var code_text := ""                # what is in the Redeem box, kept across rebuilds
 var code_note := ""                # what the last Redeem said
 var code_tone := ""                # "bad", or "" for a plain note
-var jump := ""                     # System's section to scroll to once built: "codes" (the Shop's link) or "creator" (the tray)
+var jump := ""                     # the App tab's section to scroll to once built: "codes" (the Shop's link) or "creator" (the tray)
 var creator_sp := "kitten"         # creator mode: who to call
 var creator_tier := 0              # and in which look (CREATOR_LOOKS)
 var creator_note := ""

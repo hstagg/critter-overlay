@@ -14,7 +14,12 @@ extends SceneTree
 ##      (notes, the tray, the Studio's back button) builds a page.
 ##   4. The Studio's doors. Start building and Edit shapes, pressed on My
 ##      critters, each ask the game for the Studio.
-##   5. No view is wider than its page (settings_window.gd overflow).
+##   5. No view is wider than its page (settings_window.gd overflow), and
+##      the sidebar is never taller than the window.
+##   6. Where things live (design/ui-3.5, layout C): the sidebar lists the
+##      game's pages with Settings alone at its foot; Settings is one page
+##      with a tab for each page of settings there was; the sidebar's card
+##      shows the berries, changed in place, and the next gift.
 ## And, as the Shop needs the whole game stood in behind it, the Shop's Mine
 ## filter is checked here too.
 ##
@@ -51,6 +56,9 @@ const GONE := [
 	"switch: Duckling sound", "switch: Golden kitten sound", "switch: Hedgehog sound", "switch: Kitten sound",
 	"switch: Otter sound", "switch: Panda sound", "switch: Rabbit sound", "switch: Squirrel sound",
 	"switch: Turtle sound", "switch: Unicorn sound",
+	# Their rows in the sidebar (step 3). Each is a tab of Settings now, with
+	# everything it held, and its page name still opens it (check 3).
+	"button: Focus", "button: World", "button: Sound", "button: System",
 ]
 
 var fails := 0
@@ -103,10 +111,12 @@ class StubGame extends Node:
 	var native = RefCounted.new()      # only ever asked whether it is there
 	var admin = null
 	var paused := false
+	var with_admin := false            # the admin build's row in the sidebar (never its page)
+	var gift := "Next gift in 5 min"
 	var said := []
 	var studio := []
 	func admin_on() -> bool:
-		return false
+		return with_admin
 	func collection_counts() -> Array:
 		return [3, 40]
 	func reports_on() -> bool:
@@ -125,7 +135,7 @@ class StubGame extends Node:
 		var desk := [{"species": "kitten", "tier": "common", "napping": false},
 			{"species": "otter", "tier": "rare", "napping": true}]
 		return {"mode": "running", "focus_min": 12, "out": 2, "max_out": 8,
-			"next_text": "Next critter in 3 min", "next_progress": 0.4, "luck": 1.6,
+			"next_text": "Next critter in 3 min", "next_progress": 0.4, "luck": 1.6, "gift_text": gift,
 			"desk": desk, "species_out": ["kitten", "otter"],
 			"rare_hour": {"enabled": true, "on": false, "start": "21:00", "end": "22:00", "start_h": 21,
 				"how": "twice as likely", "starts_in_min": 90, "ends_in_min": 150}}
@@ -373,6 +383,9 @@ func reset() -> void:
 	game.codes.session = {}
 	game.codes.refresh()
 	game.paused = false
+	game.with_admin = false
+	game.gift = "Next gift in 5 min"
+	w.tab = "focus"
 	w.selected_species = "kitten"
 	w.focus_species = ""
 	w.capturing = -1
@@ -399,6 +412,8 @@ func show_view(name: String, page: String, work: bool, setup := Callable()) -> v
 	w.rebuild(false)
 	check(w._body.get_child_count() > 0, "the view builds: " + name)
 	check(w.overflow() == 0, "the view fits its page: %s (%d px too wide)" % [name, w.overflow()])
+	var tall := ceili(w._side.get_combined_minimum_size().y)
+	check(tall <= w.H, "the sidebar is no taller than the window: %s (%d of %d px)" % [name, tall, w.H])
 	# The page, the sidebar and the title bar.
 	var tops: Array = [w._body, w._side, w._scroll.get_parent().get_child(0)]
 	seen_views.append(name)
@@ -467,6 +482,7 @@ func _initialize() -> void:
 	# --- Home, and the frame around every page.
 	await show_view("home", "home", true)
 	await show_view("home, paused", "home", true, func(): game.paused = true)
+	await show_view("home, the admin build's sidebar", "home", true, func(): game.with_admin = true)
 
 	# --- Critters: every critter's card, and the admin build's extra rows.
 	for sp in all_species:
@@ -631,6 +647,44 @@ func _initialize() -> void:
 		w.go(name)
 		check(w.page != "" and w._body.get_child_count() > 0, "Settings opened on \"%s\" shows a page" % name)
 		await process_frame
+
+	# --- 6: where things live. The sidebar: the game's pages, then Settings.
+	reset()
+	w.go("home")
+	var rows: Array = controls(w._side, []).filter(func(b): return b is Button).map(func(b): return b.text)
+	check(rows.slice(0, 6) == ["Home", "Collection", "Critters", "My critters", "Shop", "Settings"],
+		"the sidebar lists the game's pages, then Settings: %s" % [rows])
+	# Its card: the berries, changed where they stand, and the next gift.
+	check(w.live.berries.text == "500,000 berries", "the sidebar's card shows the berries: " + w.live.berries.text)
+	check(w.live.gift.visible and w.live.gift.text == "Next gift in 5 min", "and the next gift, as the game words it: " + w.live.gift.text)
+	var page_was: Node = w._body
+	w.show()                  # a berry changes nothing while the window is closed
+	w._on_berries(1)
+	check(w.live.berries.text == "1 berry" and w._body == page_was and not page_was.is_queued_for_deletion(),
+		"a berry changes the count in place, the page left as it is: " + w.live.berries.text)
+	game.gift = ""
+	w._refresh()
+	check(not w.live.gift.visible, "with every gift had, the card has no gift line")
+	w.hide()
+	await process_frame
+	# Settings: one page, a tab for each page of settings there was.
+	var tab_names: Array = w.TABS.map(func(t): return t[1])
+	check(tab_names == ["Desk", "World", "Sound", "App"], "Settings' tabs are Desk, World, Sound and App: %s" % [tab_names])
+	for i in w.TABS.size():
+		reset()
+		w.go(w.TABS[(i + 1) % w.TABS.size()][0])       # from another tab
+		var tabs: Array = controls(w._body, []).filter(func(b): return name_of(b, w._body).begins_with("choice: Settings = "))
+		check(tabs.map(func(b): return b.text) == tab_names, "every tab is offered on %s: %s" % [w.page, tabs.map(func(b): return b.text)])
+		if tabs.size() == tab_names.size():
+			tabs[i].pressed.emit()
+			check(w.page == w.TABS[i][0] and w._body.get_child_count() > 1, "the %s tab shows what \"%s\" showed" % [tab_names[i], w.TABS[i][0]])
+		await process_frame
+	reset()
+	w.go("system")
+	w.go("home")
+	w.go("settings")
+	check(w.page == "system", "the sidebar's Settings row opens the tab last shown: " + w.page)
+	await process_frame
 
 	# --- 4: the Studio's two doors.
 	reset()
