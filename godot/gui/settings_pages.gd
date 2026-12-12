@@ -533,7 +533,7 @@ func _critter(body: VBoxContainer) -> void:
 	well.custom_minimum_size = Vector2(220, 220)
 	well.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	well.add_theme_stylebox_override("panel", K.box(Palette.species_tint(sp, w.dark) if met else c.ph_bg, 20))
-	var pic := CritterView.make(sp, 220, 208, 1.5, "sit", false, -1, [], false, {}, w.main.met_variant(sp))
+	var pic := CritterView.make(sp, 220, 208, 1.9, "sit", false, -1, [], false, {}, w.main.met_variant(sp))
 	if not met:
 		pic.modulate = _shadow()
 	well.add_child(pic)

@@ -200,6 +200,7 @@ func _ready() -> void:
 		if parent == null:
 			return
 		var pic := _still_of(tex, custom_minimum_size)
+		pic.modulate = modulate   # what the view was given (a shadow, for a critter not yet met) is its picture's
 		parent.add_child(pic)
 		parent.move_child(pic, get_index())
 		queue_free()
