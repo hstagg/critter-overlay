@@ -1,0 +1,627 @@
+extends SceneTree
+## Headless check that moving the Settings window's pages about loses nothing
+## (the UI update, design/ui-3.5/build-plan.md, section 2). It builds every
+## page in every state it has, with a stand-in for the game behind it, and:
+##
+##   1. Nothing lost. Every control a player can work (button, switch,
+##      slider, list, text box) is written down by its words. The list as it
+##      was in 3.4.0 is kept in test_data/ui_kept.json, and every control in
+##      it must still be found somewhere. The ones meant to go are in GONE.
+##   2. Every setting still saves. On the settings pages each switch, slider,
+##      list and choice is worked, and what it writes ("focus.max_out") must
+##      be what a control of that name wrote in 3.4.0.
+##   3. Every old door still opens. Each page name the code opens Settings by
+##      (notes, the tray, the Studio's back button) builds a page.
+##   4. The Studio's doors. Start building and Edit shapes, pressed on My
+##      critters, each ask the game for the Studio.
+##
+## A control is known by its own words, or its tooltip, or failing those the
+## title of the row it is in. Numbers are written as #, so a price can change.
+## Adding a control never fails this test. Renaming or removing one does:
+## if that was meant, record the list again and commit it:
+##   godot --headless --path godot --script res://ui_kept_test.gd -- --record
+## Run: godot --headless --path godot --script res://ui_kept_test.gd
+
+const Settings := preload("res://settings.gd")
+const Economy := preload("res://economy.gd")
+const Codes := preload("res://codes.gd")
+const Customs := preload("res://customs.gd")
+const Species := preload("res://species.gd")
+const Wear := preload("res://wear.gd")
+const Prop := preload("res://prop.gd")
+const Share := preload("res://share.gd")
+const Fixtures := preload("res://critters/kit/fixtures.gd")
+const Palette := preload("res://gui/palette.gd")
+const K := preload("res://gui/controls.gd")
+
+const KEPT := "res://test_data/ui_kept.json"
+const ROOT := "user://ui_kept_test"
+# The page names of 3.4.0: each must go on opening a page, whatever the
+# sidebar lists.
+const OLD_PAGES := ["home", "critters", "my_critters", "focus", "world", "sound", "collection", "shop", "system"]
+# Controls of 3.4.0 that were meant to go, by name, each with the change that
+# took it.
+const GONE := []
+
+var fails := 0
+var checks := 0
+var found := {}                    # a control's name -> the most of it on one view
+var wrote := {}                    # a control's name -> what working it writes
+var seen_views := []
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		print("FAIL: ", what)
+
+
+# --- The game behind the window ----------------------------------------------------
+
+class StubUpdater extends RefCounted:
+	var state := "idle"
+	var note := ""
+	var release := {}
+	var fetch = null
+	var click := true
+	func version_name(v: String) -> String:
+		return v
+	func newer(_a: String, _b: String) -> bool:
+		return true
+	func one_click() -> bool:
+		return click
+	func progress() -> Vector2i:
+		return Vector2i(1048576, 4194304)
+	func download() -> void:
+		pass
+	func cancel() -> void:
+		pass
+	func retry() -> void:
+		pass
+
+
+class StubGame extends Node:
+	# What the window and its pages ask of main.gd. `said` is what they asked
+	# it to do; `studio` is each time they asked for the Studio.
+	const VERSION := "9.9.9"
+	const HARD_MAX := 25
+	var settings: Node
+	var economy: Node
+	var codes: RefCounted
+	var updater := StubUpdater.new()
+	var native = RefCounted.new()      # only ever asked whether it is there
+	var admin = null
+	var paused := false
+	var said := []
+	var studio := []
+	func admin_on() -> bool:
+		return false
+	func collection_counts() -> Array:
+		return [3, 40]
+	func reports_on() -> bool:
+		return true
+	func desktop_ok() -> bool:
+		return true
+	func met_variant(_sp: String) -> String:
+		return ""
+	func is_startup() -> bool:
+		return false
+	func shortcut_state(_slot: int) -> int:
+		return 1
+	func diagnostics() -> String:
+		return ""
+	func status() -> Dictionary:
+		var desk := [{"species": "kitten", "tier": "common", "napping": false},
+			{"species": "otter", "tier": "rare", "napping": true}]
+		return {"mode": "running", "focus_min": 12, "out": 2, "max_out": 8,
+			"next_text": "Next critter in 3 min", "next_progress": 0.4, "luck": 1.6,
+			"desk": desk, "species_out": ["kitten", "otter"],
+			"rare_hour": {"enabled": true, "on": false, "start": "21:00", "end": "22:00", "start_h": 21,
+				"how": "twice as likely", "starts_in_min": 90, "ends_in_min": 150}}
+	func open_studio(doc := {}, id := "") -> void:
+		studio.append([doc, id])
+	func set_startup(_on: bool) -> void:
+		said.append("set_startup")
+	func spawn_now() -> void:
+		said.append("spawn_now")
+	func toggle_pause() -> void:
+		said.append("toggle_pause")
+	func preview_sound(_sp: String) -> void:
+		said.append("preview_sound")
+	func set_worn(_sp: String, _items: Array) -> void:
+		said.append("set_worn")
+	func set_dye(_sp: String, _id: String, _dye: String) -> void:
+		said.append("set_dye")
+	func put_out(_pid: String, _out: bool) -> void:
+		said.append("put_out")
+	func spawn_homemade(_id: String) -> void:
+		said.append("spawn_homemade")
+	func remove_homemade(_id: String) -> void:
+		said.append("remove_homemade")
+	func set_shortcut(_slot: int, _key: Dictionary) -> void:
+		said.append("set_shortcut")
+	func reregister_shortcuts() -> void:
+		said.append("reregister_shortcuts")
+	func redeem_code(_text: String) -> Dictionary:
+		return {"result": "wrong"}
+	func call_critter(_sp: String, _tier: String) -> bool:
+		return true
+	func check_updates_now() -> void:
+		said.append("check_updates_now")
+	func install_update() -> void:
+		said.append("install_update")
+	func open_report(_why: String) -> void:
+		said.append("open_report")
+	func start_over() -> void:
+		said.append("start_over")
+	func quit_app() -> void:
+		said.append("quit_app")
+
+
+class Win extends "res://gui/settings_window.gd":
+	# The window, which can be held still while its controls are worked.
+	var still := false
+	func rebuild(keep_scroll := true) -> void:
+		if not still:
+			super(keep_scroll)
+	func go(which: String) -> void:
+		if not still:
+			super(which)
+
+
+class Watched extends "res://gui/settings_pages.gd":
+	# The pages. While `quiet`, a control's write is noted and not made.
+	var quiet := false
+	var keys := []
+	func set_value(key: String, v, rebuild := false) -> void:
+		if quiet:
+			keys.append(key)
+		else:
+			super(key, v, rebuild)
+
+
+var game: StubGame
+var w: Win
+var pages: Watched
+
+
+# --- A control's name --------------------------------------------------------------
+
+static func plain(text: String) -> String:
+	# One line, with every number as #.
+	var re := RegEx.new()
+	re.compile("[0-9][0-9,.]*")
+	return re.sub(" ".join(text.split("\n")).strip_edges(), "#", true)
+
+
+func _first_label(n: Node, stop: Node):
+	# The first label under n, or `stop` itself if that comes first, or null.
+	if n == stop:
+		return stop
+	if n is Label and n.text.strip_edges() != "":
+		return n
+	for ch in n.get_children():
+		var got = _first_label(ch, stop)
+		if got != null:
+			return got
+	return null
+
+
+func title_of(ctl: Control, top: Node) -> String:
+	# The title of the row a control is in: the nearest label that comes
+	# before it on the page.
+	var a := ctl.get_parent()
+	while a != null:
+		var got = _first_label(a, ctl)
+		if got is Label:
+			return got.text
+		if a == top:
+			break
+		a = a.get_parent()
+	return ""
+
+
+static func choice_of(b: Node) -> Array:
+	# The buttons of the segmented choice b is one of (controls.gd seg: a
+	# panel, a row, nothing but worded buttons), or [].
+	if not (b is Button) or b is OptionButton:
+		return []
+	var row := b.get_parent()
+	if not (row is HBoxContainer) or not (row.get_parent() is PanelContainer) or row.get_child_count() < 2:
+		return []
+	for s in row.get_children():
+		if not (s is Button) or s.text == "" or s.icon != null:
+			return []
+	return row.get_children()
+
+
+static func picks(b: Node) -> bool:
+	# A button that only ever picks a value, so it can be pressed here: one of
+	# a segmented choice, a chip in a wrapping row (a trail), or a stepper's
+	# Fewer and More (controls.gd seg, chip, stepper).
+	if not choice_of(b).is_empty():
+		return true
+	if not (b is Button) or b is OptionButton:
+		return false
+	var p := b.get_parent()
+	if p is HFlowContainer:
+		return b.text != "" and b.icon == null
+	return p is HBoxContainer and p.get_parent() is PanelContainer and p.get_child_count() == 3 \
+		and p.get_child(1) is Label and b.text == "" and b.icon != null
+
+
+func name_of(n: Node, top: Node) -> String:
+	if n is K.Toggle:
+		return "switch: " + plain(str(n.get_meta("aria", "")))
+	if n is OptionButton:
+		return "list: " + plain(title_of(n, top))
+	if n is Slider:
+		return "slider: " + plain(title_of(n, top))
+	if n is LineEdit or n is TextEdit:
+		return "box: " + plain(n.placeholder_text)
+	if n is BaseButton:
+		var options := choice_of(n)
+		if not options.is_empty():
+			return "choice [%s]: %s" % [" | ".join(options.map(func(o): return plain(o.text))), plain(n.text)]
+		var t: String = str(n.get("text")) if "text" in n else ""
+		if t.strip_edges() == "":
+			t = n.tooltip_text
+		if t.strip_edges() == "":
+			var inner = null
+			for ch in n.get_children():
+				inner = _first_label(ch, null) if inner == null else inner
+			t = inner.text if inner is Label else "(no words) " + title_of(n, top)
+		return "button: " + plain(t)
+	return ""
+
+
+func controls(n: Node, into: Array) -> Array:
+	# Every control under n that is staying (a page just replaced is still
+	# there, waiting to be freed).
+	if n.is_queued_for_deletion():
+		return into
+	if n is K.Toggle or n is BaseButton or n is Slider or n is LineEdit or n is TextEdit:
+		into.append(n)
+	for ch in n.get_children():
+		controls(ch, into)
+	return into
+
+
+func note(tops: Array, work: bool) -> void:
+	# Write down the controls under these nodes: how many of each name, and,
+	# on a settings page, what working each one writes.
+	var here := {}
+	for top in tops:
+		for ctl in controls(top, []):
+			var name := name_of(ctl, top)
+			here[name] = int(here.get(name, 0)) + 1
+			if work:
+				var did := _work(ctl)
+				if not did.is_empty():
+					var all: Array = wrote.get(name, [])
+					for d in did:
+						if not d in all:
+							all.append(d)
+					all.sort()
+					wrote[name] = all
+	for name in here:
+		found[name] = maxi(int(found.get(name, 0)), here[name])
+
+
+func _work(ctl: Control) -> Array:
+	# Work a switch, slider, list or choice where it stands, and say what it
+	# wrote: setting keys, and what it asked of the game. Nothing is saved and
+	# no page is built again while this goes on. Other buttons are not
+	# pressed: some open a web page or a folder.
+	w.still = true
+	pages.quiet = true
+	pages.keys = []
+	game.said = []
+	if ctl is K.Toggle:
+		ctl.toggled.emit(ctl.on)
+	elif ctl is OptionButton:
+		ctl.item_selected.emit(ctl.selected)
+	elif ctl is Slider:
+		ctl.value_changed.emit(ctl.value)
+	elif picks(ctl):
+		ctl.pressed.emit()
+	var did: Array = pages.keys.duplicate()
+	for s in game.said:
+		did.append("game: " + s)
+	pages.quiet = false
+	w.still = false
+	return did
+
+
+# --- The views ---------------------------------------------------------------------
+
+func reset() -> void:
+	# Everything a view can depend on, as on a first run with plenty of berries.
+	var eco := game.economy
+	eco.berries = 500000
+	eco.owned = []
+	eco.worn = {}
+	eco.dyes_owned = {}
+	eco.dyed = {}
+	eco.treats = []
+	eco.props_out = {}
+	eco.collection = {"kitten:common": {"first": 1, "count": 3}, "otter:rare": {"first": 2, "count": 1}}
+	eco.sightings = [{"t": 1760000000, "species": "otter", "tier": "rare"}]
+	game.settings.tuning = false
+	game.settings.data = Settings.DEFAULTS.duplicate(true)
+	game.updater.state = "idle"
+	game.updater.release = {}
+	game.updater.click = true
+	game.codes.session = {}
+	game.codes.refresh()
+	game.paused = false
+	w.selected_species = "kitten"
+	w.focus_species = ""
+	w.capturing = -1
+	pages.shop_slot = "all"
+	pages.shop_try = ""
+	pages.shop_dye = ""
+	pages.code_text = ""
+	pages.code_note = ""
+	pages.jump = ""
+	pages.shortcut_note = ""
+	pages.creator_note = ""
+	pages.my.view = "list"
+	pages.my.selected = ""
+	pages.my.filter = "All"
+	pages.my.sharing = false
+	pages.my.share_note = ""
+
+
+func show_view(name: String, page: String, work: bool, setup := Callable()) -> void:
+	reset()
+	if setup.is_valid():
+		setup.call()
+	w.page = page
+	w.rebuild(false)
+	check(w._body.get_child_count() > 0, "the view builds: " + name)
+	# The page, the sidebar and the title bar.
+	var tops: Array = [w._body, w._side, w._scroll.get_parent().get_child(0)]
+	seen_views.append(name)
+	note(tops, work)
+	await process_frame       # the page before it is freed
+
+
+func picture(path: String) -> void:
+	var img := Image.create(160, 120, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.8, 0.8, 0.8))
+	img.fill_rect(Rect2i(40, 30, 80, 60), Color(0.9, 0.5, 0.3))
+	img.save_png(path)
+
+
+func clear_dir(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
+	for d in DirAccess.get_directories_at(path):
+		clear_dir(path.path_join(d))
+	for f in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(f))
+	DirAccess.remove_absolute(path)
+
+
+func button(text: String) -> Button:
+	# The showing page's button with these words.
+	for b in controls(w._body, []):
+		if b is Button and b.text == text:
+			return b
+	return null
+
+
+func _initialize() -> void:
+	await process_frame       # the root is in the tree from the first frame
+	clear_dir(ROOT)
+	DirAccess.make_dir_recursive_absolute(ROOT)
+	Customs.dir = ROOT.path_join("custom")     # never the player's own critters
+	Customs.all_ways_on()
+	Customs.load_all()
+	K.c = Palette.colours(false)
+	K.dark = false
+
+	game = StubGame.new()
+	game.settings = Settings.new()
+	game.settings.path = ROOT.path_join("settings.json")
+	game.codes = Codes.new()
+	game.codes.path = ROOT.path_join("codes.json")
+	game.economy = Economy.new()
+	game.economy.save_path = ROOT.path_join("economy.json")
+	game.economy.infinite_flag = ROOT.path_join("no_infinite_flag")   # not the developer's own flag
+	game.economy.codes = game.codes
+	for sp in Species.DATA:
+		game.economy.row_caps[sp] = Species.row(sp).get("rarity_max", "epic")
+		if Species.row(sp).get("special", false):
+			game.economy.row_variants[sp] = Species.variants(sp)
+	w = Win.new()
+	w.main = game
+	pages = Watched.new(w)
+	w.pages = pages
+	root.add_child(w)             # never shown
+
+	var eco := game.economy
+	var S := game.settings
+	var all_species: Array = Species.DATA.keys()
+
+	# --- Home, and the frame around every page.
+	await show_view("home", "home", true)
+	await show_view("home, paused", "home", true, func(): game.paused = true)
+
+	# --- Critters: every critter's card, and the admin build's extra rows.
+	for sp in all_species:
+		await show_view("critters, " + sp, "critters", true, func(): w.selected_species = sp)
+	await show_view("critters, admin build", "critters", true, func(): S.tuning = true)
+
+	# --- Focus, World, Sound.
+	await show_view("focus", "focus", true)
+	await show_view("focus, on a timer", "focus", true, func(): S.set_value("focus.mode", "timer"))
+	await show_view("world", "world", true)
+	await show_view("world, admin build", "world", true, func(): S.tuning = true)
+	await show_view("sound", "sound", true)
+
+	# --- System: each state of the updater, and creator mode.
+	await show_view("system", "system", true)
+	for st in ["available", "downloading", "ready", "failed"]:
+		await show_view("system, update " + st, "system", true, func():
+			game.updater.state = st
+			game.updater.release = {"version": "9.9.10"})
+	await show_view("system, update to fetch by hand", "system", true, func():
+		game.updater.state = "available"
+		game.updater.release = {"version": "9.9.10"}
+		game.updater.click = false)
+	await show_view("system, creator mode", "system", true, func():
+		game.codes.set_session("creator", true)
+		S.set_value("system.creator_mode", true))
+
+	# --- The Shop: nothing picked, clothes at each stage, a showpiece.
+	var item := ""
+	for id in Wear.ITEMS:
+		if item == "" and Wear.fits(id, "kitten") and Wear.unlocked(id, {}) and Codes.pack_of(id) == "" and Wear.dyeable(id):
+			item = id
+	var dye := ""
+	for d in Wear.DYES:
+		if dye == "" and Codes.pack_of(d) == "":
+			dye = d
+	var prop: String = Prop.PROPS.keys().filter(func(p): return Codes.pack_of(p) == "")[0]
+	check(item != "" and dye != "", "there is a dyeable thing for a kitten to try on, and a dye (the test's own ground)")
+	await show_view("shop", "shop", false)
+	await show_view("shop, trying on", "shop", false, func(): pages.shop_try = item)
+	await show_view("shop, too dear", "shop", false, func():
+		pages.shop_try = item
+		eco.berries = 0)
+	await show_view("shop, owned", "shop", false, func():
+		pages.shop_try = item
+		eco.owned = [item])
+	await show_view("shop, a dye tried", "shop", false, func():
+		pages.shop_try = item
+		pages.shop_dye = dye
+		eco.owned = [item])
+	await show_view("shop, worn, a dye owned", "shop", false, func():
+		pages.shop_try = item
+		pages.shop_dye = dye
+		eco.owned = [item]
+		eco.worn = {"kitten": [item]}
+		eco.dyes_owned = {item: [dye]})
+	await show_view("shop, dressed", "shop", false, func():
+		eco.owned = [item]
+		eco.worn = {"kitten": [item]})
+	await show_view("shop, a showpiece", "shop", false, func(): pages.shop_try = "prop:" + prop)
+	await show_view("shop, a showpiece too dear", "shop", false, func():
+		pages.shop_try = "prop:" + prop
+		eco.berries = 0)
+	await show_view("shop, a showpiece owned", "shop", false, func():
+		pages.shop_try = "prop:" + prop
+		eco.owned = [prop])
+	await show_view("shop, a showpiece out", "shop", false, func():
+		pages.shop_try = "prop:" + prop
+		eco.owned = [prop]
+		eco.props_out = {prop: 0.5})
+	await show_view("shop, showpieces only", "shop", false, func(): pages.shop_slot = "showpiece")
+
+	# --- The Collection and My critters, with none of your own, then some.
+	await show_view("collection", "collection", false)
+	await show_view("my critters, none yet", "my_critters", false)
+	var pic := ROOT.path_join("photo.png")
+	picture(pic)
+	pages.my.importer.open_file(ProjectSettings.globalize_path(pic))
+	await show_view("my critters, a picture being made", "my_critters", false)
+	pages.my.importer.name = "Toffee"
+	pages.my.importer.keep()
+	var sticker: String = Customs.ids()[0]
+	var kit := Customs.add_folder(Fixtures.kitten_kit(ROOT.path_join("src/kitten_side")))
+	var lilac := Customs.add_folder(Share.write_builder_kit(Fixtures.LILAC, "Lilac", ROOT.path_join("src/lilac")))
+	check(sticker != "" and kit != "" and lilac != "" and Customs.badge(Customs.all[lilac]) == "Shapes",
+		"a picture, a drawn critter and one built from shapes are made (the test's own ground)")
+	await show_view("collection, with your own", "collection", false)
+	await show_view("critters, with your own", "critters", true)
+	await show_view("my critters", "my_critters", false)
+	await show_view("my critters, make", "my_critters", false, func(): pages.my.view = "make")
+	for id in [sticker, kit, lilac]:
+		await show_view("my critters, one: " + Customs.badge(Customs.all[id]), "my_critters", false, func():
+			pages.my.view = "detail"
+			pages.my.selected = id)
+		await show_view("my critters, sharing: " + Customs.badge(Customs.all[id]), "my_critters", false, func():
+			pages.my.view = "detail"
+			pages.my.selected = id
+			pages.my.sharing = true)
+	await show_view("shop, one of your own", "shop", false, func(): w.selected_species = kit)
+
+	# --- 1 and 2: against the list kept from 3.4.0.
+	if "--record" in OS.get_cmdline_user_args():
+		var f := FileAccess.open(KEPT, FileAccess.WRITE)
+		f.store_string(JSON.stringify({"controls": found, "writes": wrote}, "\t", true) + "\n")
+		f.close()
+		print("RECORDED %d controls on %d views, %d of them with what they write, to %s" % [found.size(), seen_views.size(), wrote.size(), KEPT])
+	var kept = JSON.parse_string(FileAccess.get_file_as_string(KEPT))
+	check(typeof(kept) == TYPE_DICTIONARY and kept.get("controls", {}).size() > 100, "the list kept from 3.4.0 is there: " + KEPT)
+	if typeof(kept) == TYPE_DICTIONARY:
+		for name in kept.get("controls", {}):
+			if name in GONE:
+				continue
+			var had := int(kept.controls[name])
+			var have := int(found.get(name, 0))
+			check(have >= had, "still there: %s (%d on a page in 3.4.0, %d now)" % [name, had, have])
+		for name in kept.get("writes", {}):
+			if name in GONE:
+				continue
+			for key in kept.writes[name]:
+				check(key in wrote.get(name, []), "%s still writes %s (now: %s)" % [name, key, wrote.get(name, [])])
+		for name in GONE:
+			check(not found.has(name), "meant to go, and gone: " + name)
+
+	# --- 3: every page name the code opens Settings by builds a page.
+	var names := OLD_PAGES.duplicate()
+	var re := RegEx.new()
+	re.compile("(?:open_settings|open_settings_at|\\.go)\\(\"([a-z_]+)\"")
+	var files := ["res://main.gd", "res://admin.gd"]
+	for dir in ["res://gui", "res://gui/studio"]:
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				files.append(dir.path_join(f))
+	for f in files:
+		for m in re.search_all(FileAccess.get_file_as_string(f)):
+			if not m.get_string(1) in names:
+				names.append(m.get_string(1))
+	check(names.has("my_critters") and names.has("system") and names.has("collection"), "the code's page names are found: %s" % [names])
+	for name in names:
+		if name == "admin":
+			continue          # the admin build's own page
+		reset()
+		w.go(name)
+		check(w.page != "" and w._body.get_child_count() > 0, "Settings opened on \"%s\" shows a page" % name)
+		await process_frame
+
+	# --- 4: the Studio's two doors.
+	reset()
+	pages.my.view = "make"
+	w.go("my_critters")
+	var start := button("Start building")
+	check(start != null, "Make a critter has Start building")
+	if start != null:
+		start.pressed.emit()
+		check(game.studio.size() == 1 and game.studio[0][1] == "" and game.studio[0][0].is_empty(), "and it asks for the Studio, empty: %s" % [game.studio])
+	await process_frame
+	reset()
+	pages.my.view = "detail"
+	pages.my.selected = lilac
+	w.go("my_critters")
+	var edit := button("Edit shapes")
+	check(edit != null, "a critter built from shapes has Edit shapes")
+	if edit != null:
+		game.studio = []
+		edit.pressed.emit()
+		check(game.studio.size() == 1 and game.studio[0][1] == lilac and typeof(game.studio[0][0]) == TYPE_DICTIONARY and not game.studio[0][0].is_empty(),
+			"and it asks for the Studio with that critter's shapes")
+	await process_frame
+
+	w.pages = null
+	w.free()
+	game.economy.free()
+	game.settings.free()
+	game.free()
+	clear_dir(ROOT)
+	print("UI KEPT TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
+	quit(0 if fails == 0 else 1)

@@ -6,8 +6,8 @@ nothing in the game itself, the Critter Studio above all, which has only
 just been made to work.
 
 This plan is for the **layout** (where things live). The **look** is being
-agreed alongside it and is applied as the last build step. No code is
-written until the developer says go.
+agreed alongside it and is applied as the last build step. The developer
+said go on 12 Dec 2026; section 7 says how far the build has got.
 
 ## 1. What layout C touches, and what it does not
 
@@ -133,3 +133,35 @@ Whether to hold the date instead is the developer's call.
   item) or a see-through window that draws its own corners, which is the
   kind of change behind two past faults. It is decided separately and, if
   wanted, built last.
+
+## 7. Progress
+
+| Step | State |
+|---|---|
+| 1, the safety net | Built: `godot/ui_kept_test.gd`, with the list of 3.4.0's controls in `godot/test_data/ui_kept.json` |
+| 2 to 7 | Not started |
+
+**What step 1 checks.** The test builds every page of the Settings window
+in every state it has (51 views: each critter's card, each stage of buying
+in the Shop, each state of an update, My critters with and without
+critters of your own, the admin build's extra rows) and:
+
+- writes down every control by its words, 319 of them, and fails if one
+  that was there in 3.4.0 can no longer be found;
+- works every switch, slider, list and choice on the settings pages and
+  fails if one no longer writes the setting it wrote in 3.4.0. That covers
+  every setting the window can change except the two it cannot show
+  without a second screen or a key press (which screen the critters live
+  on, and the two shortcuts);
+- opens Settings by every page name the code uses and fails if one shows
+  nothing;
+- presses Start building and Edit shapes and fails if either does not ask
+  for the Studio.
+
+It was tried on a broken copy first: with one button removed and one
+switch writing the wrong setting, it failed on both.
+
+A later step that takes a control away on purpose names it in the test's
+`GONE` list, with the reason. One that renames a control records the list
+again (the command is at the top of the test). Adding a control needs
+nothing.
