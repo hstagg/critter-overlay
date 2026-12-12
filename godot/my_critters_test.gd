@@ -462,6 +462,7 @@ func _init() -> void:
 	check(Picker.parse_hex("#12345") == "" and Picker.parse_hex("#GG0000") == "", "not a colour: nothing")
 	var p = Picker.new("#3b3437")
 	check(p.hex() == "#3B3437", "the picker starts on the colour it was given")
+	check(p._field.text == "#3B3437", "and its code box says so (%s)" % p._field.text)
 	p.set_hex("#8CC46C")
 	check(p.hex() == "#8CC46C", "set_hex gives that colour back")
 	p._hue.move_to(Vector2(0.0, 0.5))

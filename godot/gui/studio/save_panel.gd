@@ -186,6 +186,11 @@ func build() -> Control:
 		name = t
 		count.text = "%d of %d" % [t.length(), MAX_NAME])
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The name is typed straight away, and Enter keeps it.
+	field.text_submitted.connect(func(_t): press_keep())
+	field.ready.connect(func():
+		field.grab_focus()
+		field.caret_column = field.text.length())
 	nr.add_child(field)
 	nr.add_child(count)
 	v.add_child(_labelled("Name", nr))

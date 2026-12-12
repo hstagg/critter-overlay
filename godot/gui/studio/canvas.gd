@@ -337,15 +337,14 @@ func _dashed_rect(corners: PackedVector2Array, colour: Color) -> void:
 
 # --- The mouse ------------------------------------------------------------------------
 
+func hold_space(on: bool) -> void:
+	# Space held: a drag moves the view. The Studio window hears the keys
+	# (studio_window.gd _input), not the canvas.
+	space = on
+	mouse_default_cursor_shape = Control.CURSOR_DRAG if on else Control.CURSOR_ARROW
+
+
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventKey:
-		if e.keycode == KEY_SPACE and not e.ctrl_pressed:
-			space = e.pressed
-			mouse_default_cursor_shape = Control.CURSOR_DRAG if space else Control.CURSOR_ARROW
-			accept_event()
-		elif e.pressed and st.key(e):
-			accept_event()
-		return
 	if e is InputEventMouseButton:
 		_button(e as InputEventMouseButton)
 		accept_event()
