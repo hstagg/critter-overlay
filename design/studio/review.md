@@ -1,8 +1,12 @@
 # Critter Studio: a design review against drawing tools
 
-11 December 2026. A review only: no game code was changed, and nothing here
-is decided. It asks one question at the end: which fixes, if any, to build
-and when.
+11 December 2026. A review only: no game code was changed for it. It asks
+one question at the end: which fixes, if any, to build and when.
+
+**Since then (12 December 2026):** the question was answered. The quick set
+(faults 3, 6 and the small things in 10) is built and marked *Fixed* below;
+the starter set is next, after design sessions. See
+[What was decided](#what-was-decided-12-december-2026).
 
 **How it was done.** The Studio was mapped from its code
 (`godot/gui/studio/`) and the mock-ups in `builder/`, then driven by hand on
@@ -159,6 +163,11 @@ you are typing in a box.
   last, and stands aside only while a text box is being typed in. A bug-sized
   change, with a test that presses Ctrl+Z after a swatch.
 
+**Fixed, 12 December 2026** ([hstagg/critter-overlay#184](https://github.com/hstagg/critter-overlay/pull/184)), as the small fix says. Esc, Enter or a
+click anywhere else ends the typing, so a click on a tool after naming the
+critter no longer leaves the keys in the name box. Space and drag works from
+anywhere too.
+
 ### 4. A part can't be moved, resized or turned as a whole
 
 **Seen on the VM (picture 12).** A click picks one shape. The cat's head is
@@ -210,6 +219,9 @@ drawing.
 
 - **Small fix:** Esc only lets go. Leaving is the close button and *My critters*.
 
+**Fixed, 12 December 2026** ([hstagg/critter-overlay#184](https://github.com/hstagg/critter-overlay/pull/184)). Esc lets go of the shape, closes a box and
+skips the tips. It never leaves.
+
 ### 7. There is no way back to the starters
 
 **Read from the code.** Having picked the wrong starter, the way to another
@@ -255,31 +267,44 @@ steps; long ones get skipped, and Skip all here skips the useful ones too.
 
 ### 10. Small things
 
-All low. None would stop anyone.
+All low. None would stop anyone. **Fixed, 12 December 2026** ([hstagg/critter-overlay#184](https://github.com/hstagg/critter-overlay/pull/184)) where
+marked; the others were left on purpose.
 
 - **The zoom box says 100% after switching between Shapes and Pins** although
   the view has not changed (it said 150% before; pictures 9 and 13). Seen.
+  *Fixed.*
 - **The top bar jumps sideways** when "Not saved yet" appears: Shapes / Pins
   moves about 34 pixels. (A scripted click on Pins missed because of it.) Seen.
+  *Fixed:* the note is written in the gap beside the name and takes no room
+  of its own; "Changed since you saved" takes two lines there. (Found while
+  fixing: with the window at its narrowest that longer note pushed the top
+  bar 52 units past the window's edge. It no longer can.)
 - **The name box at the top stays empty after a save** that named the critter
   "My critter", and a starter's own name ("Round cat") is not offered. Seen
-  (picture 16).
+  (picture 16). *Fixed:* the box shows the name it was kept under. A starter's
+  name is still not offered: whether a critter should start out called "Round
+  cat" is a choice for the starter set.
 - **"Your Critter hasn't been saved yet"**: a stray capital C. Seen (picture 6).
+  *Fixed*, and a name the player typed is no longer re-capitalised either.
 - **The colour's code box is empty** ("#RRGGBB") until a colour is typed,
-  instead of showing the picked shape's colour. Seen (picture 9).
-- **Enter does not press *Keep*** in the Save box. Read.
+  instead of showing the picked shape's colour. Seen (picture 9). *Fixed.*
+- **Enter does not press *Keep*** in the Save box. Read. *Fixed:* the box
+  opens with the name ready to type, and Enter keeps it.
 - **Ctrl+S always opens the Save box**, even for a critter already saved and
-  named; drawing tools save at once the second time. Read.
+  named; drawing tools save at once the second time. Read. *Fixed:* Ctrl+S
+  on a critter saved before saves at once; the *Save* button still opens the
+  box.
 - **Ctrl and plus or minus do not zoom** (Ctrl and the wheel, the buttons and
-  0 for Fit do). Read.
+  0 for Fit do). Read. *Fixed:* Ctrl and plus or minus zoom, Ctrl+0 fits.
 - **The "Saved" note covers the preview's buttons** for a few seconds
-  (picture 16). Seen.
+  (picture 16). Seen. *Left:* where a note sits belongs to the notes, which
+  every screen shares, not to the Studio.
 - **No right-click menu and no eyedropper.** Both are common, neither is
   missed much: the commands are already buttons above the canvas, and the *In
-  this critter* row does the eyedropper's job.
+  this critter* row does the eyedropper's job. *Left:* not faults.
 - **Bring forward and Send back are Page Up and Page Down** (Inkscape's
   keys). Canva, Figma and Affinity use Ctrl+] and Ctrl+[; they could be added
-  as second keys.
+  as second keys. *Fixed:* both pairs work, and both are on the ? panel.
 
 ---
 
@@ -375,9 +400,26 @@ on any single one of them.
 
 ---
 
+## What was decided (12 December 2026)
+
+The developer took the quick set and the starter set, in that order.
+
+- **The quick set is built** ([hstagg/critter-overlay#184](https://github.com/hstagg/critter-overlay/pull/184)): faults 3 and 6 and the small things in 10,
+  each with a headless test, and tried on the test VM with real key presses.
+- **The starter set comes next, one design session at a time** with the
+  developer (faults 1, 2, 4, 5 and 7), before any of it is built.
+- **A rule for those sessions, in his words:** "We probably need to operate
+  under the assumption that lots of people won't do the tour. People like me
+  just skip past the tour, so it needs to be intuitive." So each design is
+  judged as if every tip had been skipped: the screen itself has to show what
+  to do, and "explain it in a tip" does not count as a fix.
+- Fault 9 (the tour) and the list for real players still wait. Fault 8 is
+  looked at again once faults 1 and 4 have settled what a Layers row shows.
+
 ## What to decide
 
-Nothing here is built. Three sizes, in the order I would take them:
+This is the question as it was put, before the decision above. Three sizes,
+in the order I would take them:
 
 - **The quick set: faults 3, 6 and the small things in 10.** Each is small
   and none changes how the Studio looks. Fault 3 is the one a player would
