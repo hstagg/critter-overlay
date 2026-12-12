@@ -1,9 +1,9 @@
 # UI 3.5: the look
 
-Step 6 of the UI update, on layout C as built. **Not approved yet.** Round 2
-(dark first) is the one in front of the developer; round 1 (light) is kept
-below it for the record. The approved look and its written spec will replace
-this file.
+Step 6 of the UI update, on layout C as built. **Picked on 12 December:
+Dusk with lights,** and a fresh install starts in the dark theme. The light
+theme that follows it (pictures 27 to 30) is in front of the developer.
+Round 1 (light) is kept below for the record.
 
 ## Round 2: dark first (pictures 23 to 26)
 
@@ -19,6 +19,10 @@ dark theme is designed first, and the light theme follows from it.
 | 24 | `look/24-dark-collection.png` | The Collection in Dusk, Dusk with lights, and Midnight |
 | 25 | `look/25-dark-critter-page.png` | One critter's page in Dusk and Midnight |
 | 26 | `look/26-dark-settings-lock.png` | Settings (Desk) in both, and the lock chip and buttons in both |
+| 27 | `look/27-pick-home.png` | Home in the look picked, beside its light theme |
+| 28 | `look/28-pick-collection.png` | The Collection, dark and light |
+| 29 | `look/29-pick-critter-page.png` | One critter's page, dark and light |
+| 30 | `look/30-pick-settings-lock.png` | Settings (App) with the Theme row, and the lock, dark and light |
 
 `look_dark.py` draws them, on the pages as steps 3 to 5 built them. The
 "today" window is a picture from the settings tour of `main` in the dark
@@ -77,18 +81,32 @@ lights, which would be measured on the test VM before it is kept. The sizes
 and the outlines are `gui/theme.gd` and `gui/controls.gd`. Home loses two
 boxes and the status card gains the faces. No new kind of control in either.
 
-### The light theme
+### The light theme (pictures 27 to 30)
 
-It follows by the same rules, and is drawn once the dark look is picked.
-Picture 11's L2 is roughly what it becomes.
+Drawn once the dark look was picked, by the same rules with the lights up.
+The window is lilac, the panels nearly white, and a critter that has been
+met stands in the same purple light, softer. One not yet met is a pale
+shadow on a pale tile: no light, as in the dark theme. Same fonts, same
+purple button, same places and sizes. Rarity keeps its colours, with the
+darker inks the light theme already has so the words read on white.
 
-### Should a fresh install start dark?
+The player switches in Settings, App, Theme, which is already there: Match
+Windows, Light, Dark. Its line of help changes to say the app starts dark.
+The colours are the `light` table in `look_dark.py`.
 
-Today the theme setting starts at "system": the app is dark only for a
-player whose Windows is dark. Starting at "dark" is a one-word change to
-`DEFAULTS` in `settings.gd`, and it would reach fresh installs only: a
-player who already has the app has "system" saved and keeps it. It is put
-to the developer as a yes or no beside the pictures, not assumed.
+### A fresh install starts dark
+
+**Yes** (12 December). The theme setting starts at "dark" in place of
+"system". It is a one-word change to `DEFAULTS` in `settings.gd` and
+reaches fresh installs only: a player who already has the app has a choice
+saved and keeps it. Light and Match Windows stay one click away.
+
+### One thing to prove in the build
+
+The case against the lights was a dark homemade critter sinking into the
+dark edge of its light. The light is brightest where the critter stands, so
+it should hold; the build shows a dark homemade critter in its light on the
+test VM, in both themes, before the look is called done.
 
 ### Rounded corners and a shadow
 
@@ -97,15 +115,14 @@ Drawn on every new window here, as in round 1, and still a separate choice
 
 ### The choice
 
-Not yet made.
-
 | | |
 |---|---|
-| Look picked | |
-| Changes asked for | |
-| Fresh installs start dark | |
-| Lock (picture 26) | |
-| Rounded corners and shadow | |
+| Look picked | **Dusk with lights** (12 December) |
+| Changes asked for | None |
+| Fresh installs start dark | **Yes.** The player can switch to Light (or Match Windows) in Settings |
+| Light theme (pictures 27 to 30) | Shown, not yet answered |
+| Lock (pictures 26 and 30) | Not yet answered |
+| Rounded corners and shadow | Not yet answered; left until after the look |
 
 ## Round 1: light (pictures 11 to 13)
 
