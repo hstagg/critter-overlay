@@ -143,7 +143,8 @@ Whether to hold the date instead is the developer's call.
 | 3, the sidebar and Settings' tabs | Built |
 | 4, the codes tab | Built |
 | 5, one page per critter | Built |
-| 6 and 7 | Not started |
+| 6, the look | Built, in two changes: the colours and controls, then the lights |
+| 7 | Not started |
 
 **What step 1 checks.** The test builds every page of the Settings window
 in every state it has (51 views: each critter's card, each stage of buying
@@ -337,3 +338,71 @@ and 33 frames a second; a critter's page, which replaces it, 40, 39 and
 to seven still pictures. The Collection is as it was: 26, 25, 26 before
 and 25, 25, 25 after. It is the slowest page either way, which is older
 than this work and is noted as a job of its own.
+
+**What step 6 changed.** The look picked on 12 December, "Dusk with
+lights" (`look.md`), in two pull requests.
+
+*The colours and the controls.*
+- `gui/palette.gd` holds the Dusk colours, dark and light. The window is
+  purple, a group of settings is a soft panel, and a thing you can pick up
+  (a critter's card, the status card) is one step lighter.
+- `gui/controls.gd`: a control is a fill. Buttons, switches, tabs, sliders,
+  chips and keys lost their outlines and lips; the main button keeps its
+  lip, and only what is selected or typed into has an edge. Where a box had
+  a border it still has one, in the fill's own colour, so every box kept
+  its size and no page was laid out again.
+- A group's heading is written as it is ("Its moves"), not in small
+  capitals.
+- A fresh install starts in the dark theme. A theme already saved is kept.
+
+*The lights.*
+- `gui/light.gd`, new. A critter you have met stands in a purple light:
+  the Collection's cards, a critter's page and its version tiles, the
+  Shop, My critters, the Desk tab's three pictures, Home's desk.
+- A critter not yet met is a flat, paler shadow on a dark tile. It was a
+  black tint, which can only darken: on the dark theme a new player's
+  Collection looked empty. The shadow is the app's first shader, four
+  lines long, and it runs on the test VM's fallback graphics.
+- Home opens on the desk, in its light, with each critter's name under
+  it. The two boxes that said again what the sidebar's card says
+  ("Focused for", "On your desk") are gone; Rare luck stands beside Rare
+  Hour and Recent sightings. Few critters stand large, seven still fit.
+- The sidebar's card pictures the critters out, four at most, on every
+  page.
+
+- The welcome's pictures take the same light from the floor. Its third
+  step says it with the light: working, the critters are lit; away, it
+  is night.
+
+**Where the lights are not.** The tray's menu, the notes and the report
+window take the new colours from the palette but keep their own frames:
+they float over the desktop, where an edge is needed. The importers'
+preview panels and the Studio's tiles are flat.
+
+**Checked by** `palette_test.gd` (new): every pair of words and ground in
+`Palette.READS` reaches its contrast in both themes, the two tables name
+the same colours, and every colour name the GUI's code asks for exists.
+`light_test.gd` (new): the light is brightest where the critter stands and
+has faded to its panel's colour by the corners; a critter drawn nearly
+black shows where it stands; the shadow keeps a critter's shape and none
+of its colours, and no page darkens a critter to make one; Home's desk
+fits one to seven critters and repeats nothing from the sidebar's card.
+`settings_fit_test.gd`: with the faces, a gift on its way and the admin
+build's extra row, the sidebar is 698 px of the window's 760.
+`ui_kept_test.gd` passes unchanged: nothing a player can press went.
+
+**On the test VM.** The settings tour passes in dark and in light, before
+and after the lights: 22 windows on the screen as drawn. The pictures show
+the shadows and the lights drawn as designed there, the welcome's four
+steps included. The tour keeps a picture of the Studio now, which takes
+the new colours and nothing else.
+
+**A dark critter in the dark theme.** A homemade critter drawn nearly
+black (`#1E1A1A`) was put out on the desk and toured in both themes: on
+Home, on its own page and on the sidebar's card it stands clear of the
+light behind it.
+
+**Frame time.** Window open, two critters out, no graphics card, 40
+seconds each. The Collection: 25 and 26 frames a second before, 25 and 26
+after. Home: 37 before, 37 after. The lights cost nothing that can be
+measured; the Collection is still the slowest page, as it was.

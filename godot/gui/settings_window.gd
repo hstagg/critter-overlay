@@ -15,10 +15,13 @@ const Icons := preload("res://gui/icons.gd")
 const UI := preload("res://gui/ui.gd")
 const K := preload("res://gui/controls.gd")
 const Pages := preload("res://gui/settings_pages.gd")
+const CritterView := preload("res://gui/critter_view.gd")
 
 const W := 1100
 const H := 760
 const SIDE_W := 232
+const FACES := 4                   # critters pictured on the sidebar's card, at most
+const FACE := 20                   # px, each of those pictures
 const NAV := [["home", "Home", "home"], ["collection", "Collection", "star"],
 	["my_critters", "My critters", "plus"], ["shop", "Shop", "heart"]]
 const TABS := Pages.TABS            # Settings' tabs; "settings" itself opens the one last shown
@@ -37,6 +40,7 @@ var _body: VBoxContainer
 var _side: Control
 var _drag_from := Vector2i(-1, -1)
 var _refresh_in := 0.0
+var _faces_for := ""               # who the sidebar's faces were drawn for (settings_pages.gd desk_key)
 var _taskbar_done := false
 var _shop_stale := false           # berries changed while the Shop is showing: build it again
 var _maxed := false                # filling its screen's work area, drawn bigger (toggle_maximise)
@@ -338,8 +342,15 @@ func _sidebar() -> Control:
 	live["focus"] = UI.label("", 12, c.ink2, 700)
 	top.add_child(live["focus"])
 	sv.add_child(top)
+	# Who is out: their faces, then how many of how many.
+	var out_row := K.hbox(6)
+	live["faces"] = K.hbox(-6)
+	out_row.add_child(live["faces"])
 	live["out"] = UI.label("", 13, c.ink2, 400)
-	sv.add_child(live["out"])
+	live["out"].size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	out_row.add_child(live["out"])
+	sv.add_child(out_row)
+	_faces_for = "?"   # nobody's yet: the first _refresh draws them
 	live["bar"] = UI.bar(0.0, c.track, c.accent, 8)
 	sv.add_child(live["bar"])
 	live["next"] = UI.label("", 12, c.ink2, 400)
@@ -540,13 +551,33 @@ func _refresh() -> void:
 	var running := "Timer" if main.settings.value("focus.mode") == "timer" else "Gathering"
 	live.mode.text = {"running": running, "paused": "Paused", "napping": "Napping"}[s.mode]
 	live.focus.text = _mins(s.focus_min)
-	live.out.text = "%d of %d critters out" % [s.out, s.max_out]
+	var who: String = Pages.desk_key(s)
+	if who != _faces_for:
+		_faces_for = who
+		_faces(s.get("desk", []))
+	live.out.text = ("%d of %d out" if live.faces.visible else "%d of %d critters out") % [s.out, s.max_out]
 	live.bar.value = s.next_progress
 	live.next.text = s.next_text
 	var gift: String = s.get("gift_text", "")
 	live.gift.text = gift
 	live.gift.visible = gift != ""   # every gift had: no line
 	pages.refresh(live, s)
+
+
+func _faces(desk: Array) -> void:
+	# The critters out, on the sidebar's card on every page: a small still
+	# of each as it is (its version, a visitor's own colour). Drawn again
+	# only when who is out changes.
+	var c := K.c
+	for ch in live.faces.get_children():
+		live.faces.remove_child(ch)
+		ch.queue_free()
+	for d in desk.slice(0, FACES):
+		var ring := PanelContainer.new()
+		ring.add_theme_stylebox_override("panel", K.box(c.well, FACE / 2 + 2, c.thing, 2))
+		ring.add_child(CritterView.make(d.species, FACE, FACE, 0.23, "sit", false, -1, [], true, {}, d.get("variant", ""), d.get("version", "")))
+		live.faces.add_child(ring)
+	live.faces.visible = not desk.is_empty()
 
 
 static func _mins(m: float) -> String:

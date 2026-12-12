@@ -49,8 +49,9 @@ class StubMain extends Node:
 	var admin = null
 	var paused := false
 	var desk := []
+	var is_admin := false
 	func admin_on() -> bool:
-		return false
+		return is_admin
 	func collection_counts() -> Array:
 		return [3, 40]
 	func reports_on() -> bool:
@@ -64,7 +65,7 @@ class StubMain extends Node:
 		for d in desk:
 			out.append(d.species)
 		return {"mode": "running", "focus_min": 12, "out": desk.size(), "max_out": 8,
-			"next_text": "Next critter in 3 min", "next_progress": 0.4, "luck": 1.6,
+			"next_text": "Next critter in 3 min", "next_progress": 0.4, "luck": 1.6, "gift_text": "Next gift in 8 min",
 			"desk": desk, "species_out": out,
 			"rare_hour": {"enabled": true, "on": false, "start": "21:00", "end": "22:00", "start_h": 21,
 				"how": "twice as likely", "starts_in_min": 90, "ends_in_min": 150}}
@@ -147,6 +148,22 @@ func _initialize() -> void:
 	check(said.has("Sea otter") and not said.has("Rare otter"), "with room, a label names the critter by its own name: Sea otter")
 	check(said.has("Legendary golden kitten") and not said.has("Legendary golden_kitten"), "in words, not the game's own name for it")
 	check(w.overflow() == 0, "and that desk fits the page too")
+	await process_frame
+
+	# The sidebar's card pictures the critters out. With those, a gift on
+	# its way and the admin build's extra row, the sidebar is still no
+	# taller than the window (its buttons at the foot would be cut off).
+	main.is_admin = true
+	main.desk = out(crowded[4][1])
+	w.rebuild()
+	check(w.live.faces.visible and w.live.faces.get_child_count() == SettingsWindow.FACES, "the sidebar's card pictures the critters out, %d at most: %d" % [SettingsWindow.FACES, w.live.faces.get_child_count()])
+	check(texts(w._side, []).has("8 of 8 out"), "and counts them beside the pictures")
+	check(w._side.get_combined_minimum_size().y <= SettingsWindow.H, "the sidebar is no taller than the window: %d of %d" % [w._side.get_combined_minimum_size().y, SettingsWindow.H])
+	await process_frame
+	main.desk = []
+	w.rebuild()
+	check(not w.live.faces.visible and texts(w._side, []).has("0 of 8 critters out"), "with nobody out there are no pictures, and the line says what it counts")
+	main.is_admin = false
 	await process_frame
 
 	# Maximise: the 1100 x 760 design grown to fill the work area.
