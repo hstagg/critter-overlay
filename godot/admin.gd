@@ -839,7 +839,7 @@ func second_launch_test() -> void:
 
 
 func screen_next() -> void:
-	# World > Screen moved on to the next screen (after the last, back to the
+	# Settings > World > Screen moved on to the next screen (after the last, back to the
 	# main one); a second later a note says how many critters are on it.
 	var n := DisplayServer.get_screen_count()
 	if n < 2:
@@ -1049,7 +1049,7 @@ func open_codes(text: String) -> void:
 
 func creator_check() -> void:
 	# The audit's Creator mode row: creator mode on (a session creator pack if
-	# no code gave it), System > Creator open, and every everyday species
+	# no code gave it), Settings > App > Creator open, and every everyday species
 	# called in each look, through creator mode's own Call.
 	if not main.codes.has_pack("creator"):
 		set_pack("creator", true)

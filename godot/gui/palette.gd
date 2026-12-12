@@ -40,7 +40,7 @@ const SPECIES_TINT := {"kitten": "#F3E6D6", "rabbit": "#EFE4F4", "duckling": "#F
 const STATUS := {"running": "#4FB286", "paused": "#C9A13B", "napping": "#6C8DB0"}
 
 
-# "system", "light" or "dark", from Settings > System > Theme.
+# "system", "light" or "dark", from Settings > App > Theme.
 static var theme := "system"
 
 

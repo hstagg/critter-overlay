@@ -170,5 +170,6 @@ func _stills(homemade: String) -> void:
 	mine.free()
 	var view := FileAccess.get_file_as_string("res://gui/critter_view.gd")
 	check(view.contains("_keep(_key, _vp.get_texture().get_image())"), "a still keeps what it drew")
+	check(view.contains("pic.modulate = modulate"), "and its picture keeps the tint the view was given (a critter not yet met is a shadow)")
 	check(FileAccess.get_file_as_string("res://gui/settings_pages.gd").contains("CritterView.picture(sp, 120, 84, 0.62, [id])"),
 		"the Shop's tiles are kept pictures")

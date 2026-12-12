@@ -19,7 +19,7 @@ const Pages := preload("res://gui/settings_pages.gd")
 const W := 1100
 const H := 760
 const SIDE_W := 232
-const NAV := [["home", "Home", "home"], ["collection", "Collection", "star"], ["critters", "Critters", "paw"],
+const NAV := [["home", "Home", "home"], ["collection", "Collection", "star"],
 	["my_critters", "My critters", "plus"], ["shop", "Shop", "heart"]]
 const TABS := Pages.TABS            # Settings' tabs; "settings" itself opens the one last shown
 
@@ -200,8 +200,10 @@ func go(which: String) -> void:
 
 func _named(which: String) -> String:
 	# The page a name opens: its own, but for "settings", which is whichever
-	# of its tabs was last shown.
-	return tab if which == "settings" else which
+	# of its tabs was last shown, and "critters", a page until 3.5.0: each
+	# critter's card in the Collection opens what it held ("critter", for
+	# selected_species).
+	return tab if which == "settings" else ("collection" if which == "critters" else which)
 
 
 static func is_tab(which: String) -> bool:
@@ -380,7 +382,7 @@ func _sidebar() -> Control:
 
 func _nav_button(key: String, label: String, icon: String) -> Button:
 	var c := K.c
-	var on := key == page or (key == "settings" and is_tab(page))
+	var on := key == page or (key == "settings" and is_tab(page)) or (key == "collection" and page == "critter")
 	var b := Button.new()
 	b.text = label
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT

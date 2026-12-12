@@ -98,10 +98,10 @@ const ROW_BONUS := 500
 const BOND_LEVELS := [10, 30]
 
 # Set from Settings (main.gd applies them).
-var odds := BASE_ODDS.duplicate()  # World > Rarity > Odds, as fractions
-var luck_enabled := true           # Focus > Rarer the longer you stay
-var first_bonus_enabled := true    # World > Rarity > First arrival of the day
-var seen_log_enabled := true       # System > Collection > Keep a Seen Log
+var odds := BASE_ODDS.duplicate()  # Settings > World > Rarity > Odds, as fractions
+var luck_enabled := true           # Settings > Desk > Rarer the longer you stay
+var first_bonus_enabled := true    # Settings > World > Rarity > First arrival of the day
+var seen_log_enabled := true       # Settings > App > Collection > Keep a Seen Log
 var rare_hour_enabled := true
 var rare_hour_start := 21          # local hour
 var rare_hour_min := 60
@@ -502,7 +502,7 @@ func receive_brought(item: String) -> bool:
 
 
 func start_over() -> void:
-	# Settings > System > Start over: everything as on a first run. The old
+	# Settings > App > Start over: everything as on a first run. The old
 	# save is kept beside the new one, in case it was a mistake. v2.0's custom
 	# sightings stay: they are not this game's progress.
 	if FileAccess.file_exists(save_path):

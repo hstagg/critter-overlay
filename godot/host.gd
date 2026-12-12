@@ -75,7 +75,7 @@ var tier := "common":
 		tier = v
 		_make_aura()
 var aura: Node2D               # rare and up: the aura, behind and in front
-var opacity := 1.0             # Settings > Critters > Opacity
+var opacity := 1.0             # Settings > Desk > Opacity
 var foot_drop := FOOT_DROP
 
 # Walking to a showpiece for a nap (main.gd sends it when you step away).

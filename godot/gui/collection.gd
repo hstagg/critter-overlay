@@ -1,7 +1,8 @@
 extends VBoxContainer
 ## The Collection page of the Settings window (design: "Collection (Seen
 ## Log)" artboard): everyone you have met, by species and tier, and a diary of
-## the rare ones. Each card shows the real critter, idling.
+## the rare ones. Each card shows the real critter, idling, and opens that
+## critter's page (design/ui-3.5, layout C; settings_pages.gd _critter).
 
 const Palette := preload("res://gui/palette.gd")
 const Icons := preload("res://gui/icons.gd")
@@ -23,6 +24,9 @@ var _previews := []            # critters ticking in the cards
 var cards := {}                # species -> its card
 var focus := ""                # a species to outline (opened from a toast)
 var open_my := Callable()      # opens My critters (Settings); the Homemade shelf links across
+var open_critter := Callable() # opens one critter's page, given its species; without it the cards are not buttons
+var open_homemade := Callable()   # and one of your own, in My critters, given its id
+var off := []                  # species switched off from visiting: their cards say so
 
 
 class Floor extends Node:
@@ -96,14 +100,14 @@ func _built_species(special: bool) -> Array:
 	return out
 
 
-func _slots(sp: String) -> Array:
+static func slots_of(e: Node, sp: String) -> Array:
 	# What there is to find of a species: [tier, variant] pairs. An everyday
 	# critter has its Common, Rare and Epic; a Legendary visitor has a slot
 	# per colour variant, a secret until met.
 	# Until a visitor is first met it is one "?": how many colours it has
 	# stays a secret too.
 	if Species.is_special(sp):
-		if _seen_total(sp) == 0:
+		if seen_of(e, sp) == 0:
 			return [["legendary", "?"]]
 		return Species.variants(sp).map(func(v): return ["legendary", v])
 	var out := []
@@ -112,9 +116,24 @@ func _slots(sp: String) -> Array:
 	return out
 
 
-func _count(sp: String, tier: String, variant := "") -> int:
+static func count_of(e: Node, sp: String, tier: String, variant := "") -> int:
 	var k := "%s:%s" % [sp, tier] if variant == "" else "%s:%s:%s" % [sp, tier, variant]
-	return int(economy.collection[k]["count"]) if economy.collection.has(k) else 0
+	return int(e.collection[k]["count"]) if e.collection.has(k) else 0
+
+
+static func seen_of(e: Node, sp: String) -> int:
+	var n := 0
+	for t in TIERS:
+		n += count_of(e, sp, t)
+	return n
+
+
+func _slots(sp: String) -> Array:
+	return slots_of(economy, sp)
+
+
+func _count(sp: String, tier: String, variant := "") -> int:
+	return count_of(economy, sp, tier, variant)
 
 
 # --- Building ------------------------------------------------------------------
@@ -133,7 +152,8 @@ func _build() -> void:
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.add_theme_constant_override("separation", 6)
 	titles.add_child(UI.label("Collection", 32, c.ink, 600, true))
-	titles.add_child(UI.label("Everyone you have met so far. Stay focused to meet the rare ones.", 15, c.ink2, 400))
+	titles.add_child(UI.label("Everyone you have met so far. Click a critter to open its page." if open_critter.is_valid()
+		else "Everyone you have met so far. Stay focused to meet the rare ones.", 15, c.ink2, 400))
 	head.add_child(titles)
 	head.add_child(_filter_bar(c))
 	col.add_child(head)
@@ -238,7 +258,31 @@ func _homemade_card(id: String, c: Dictionary, live := true) -> Control:
 			well.add_child(_homemade_view(id)), CONNECT_ONE_SHOT)
 	col.add_child(well)
 	_homemade_body(id, d, c, col)
+	if open_homemade.is_valid():
+		var b := _opens(card, c, str(d.get("name", "Homemade critter")), func(): open_homemade.call(id))
+		if not live:
+			# The button lies over the well, so it is the one the pointer enters.
+			b.mouse_entered.connect(func(): well.mouse_entered.emit(), CONNECT_ONE_SHOT)
 	return card
+
+
+func _opens(card: PanelContainer, c: Dictionary, says: String, on_press: Callable) -> Button:
+	# Makes the whole of a card a button, known by the critter's name: one
+	# lies over it, see-through, so a click anywhere on the card, or Enter
+	# with the keyboard on it, opens what the card is of. What the card's
+	# parts said when pointed at (a pip's tier, the bond) is said in words
+	# on the page it opens.
+	var b := Button.new()
+	b.tooltip_text = says
+	b.focus_mode = Control.FOCUS_ALL
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("hover", UI.box(Color(c.outline, 0.05), 18, c.outline, 2))
+	b.add_theme_stylebox_override("focus", UI.box(Color.TRANSPARENT, 18, c.acc_ink, 2))
+	b.pressed.connect(on_press)
+	card.add_child(b)
+	return b
 
 
 func _homemade_view(id: String) -> SubViewportContainer:
@@ -328,10 +372,7 @@ func met_variant(sp: String) -> String:
 
 
 func _seen_total(sp: String) -> int:
-	var n := 0
-	for t in TIERS:
-		n += _count(sp, t)
-	return n
+	return seen_of(economy, sp)
 
 
 func _progress(c: Dictionary) -> Control:
@@ -448,9 +489,14 @@ func _card(sp: String, c: Dictionary) -> Control:
 		critter.modulate = Color(0, 0, 0, 0.18) if not _dark else Color(0, 0, 0, 0.35)   # a shadow: no colour shows through
 	_previews.append(critter)
 	well.add_child(view)
+	if sp in off:
+		well.modulate.a = 0.45
 	col.add_child(well)
 
-	# Name, count, and a pip per tier.
+	# Name, count, and a pip per tier. The name shows before the critter is
+	# met: its card is where it is switched off or slowed down, and the
+	# welcome and the Critters page always named everyone. The picture and
+	# the versions are what stay unseen.
 	var body := MarginContainer.new()
 	for side in ["left", "right"]:
 		body.add_theme_constant_override("margin_" + side, 12)
@@ -460,10 +506,13 @@ func _card(sp: String, c: Dictionary) -> Control:
 	bc.add_theme_constant_override("separation", 8)
 	body.add_child(bc)
 	var nr := HBoxContainer.new()
-	var nm := UI.label(species_name(sp) if seen > 0 else "Not yet met", 18, c.ink if seen > 0 else c.ink3, 600, true)
+	nr.add_theme_constant_override("separation", 8)
+	var nm := UI.label(species_name(sp), 18, c.ink if seen > 0 else c.ink3, 600, true)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nr.add_child(nm)
-	nr.add_child(UI.label("Seen %d" % seen, 12, c.ink2, 700))
+	if sp in off:
+		nr.add_child(UI.label("Off", 12, c.ink3, 700))
+	nr.add_child(UI.label("Seen %d" % seen if seen > 0 else "Not yet met", 12, c.ink2 if seen > 0 else c.ink3, 700))
 	bc.add_child(nr)
 	if done:
 		var t := Palette.tier("legendary", _dark)
@@ -503,6 +552,8 @@ func _card(sp: String, c: Dictionary) -> Control:
 		pips.add_child(pip)
 	bc.add_child(pips)
 	col.add_child(body)
+	if open_critter.is_valid():
+		_opens(card, c, species_name(sp) + (", off" if sp in off else ""), func(): open_critter.call(sp))
 	return card
 
 

@@ -51,8 +51,9 @@ extends Node2D
 ##   --stay=S           visits last up to S seconds of focus (testing)
 ##   --save=PATH        the economy save (timed runs use a throwaway one)
 ##   --open=PAGE        open the window on PAGE at start (home, collection,
-##                      critters, my_critters, shop, or a Settings tab:
-##                      focus, world, sound, system, codes)
+##                      my_critters, shop, or a Settings tab: focus, world,
+##                      sound, system, codes), or on one critter's page
+##                      (critter:SPECIES)
 ##   --settings=PATH    the settings file (timed runs use a throwaway one)
 ##   --set=KEY:JSON     change a setting three seconds in, as Settings would
 ##                      (repeatable; testing live changes)
@@ -187,7 +188,7 @@ var busy_check := 0.0
 var settings: Node
 var settings_win: Window
 var studio_win: Window             # the Critter Studio (gui/studio/studio_window.gd), once opened
-var pace := 1.0               # World > Day and night pacing: how lively now
+var pace := 1.0               # Settings > World > Day and night pacing: how lively now
 var spawn_rate := 1.0         # and how often they arrive
 var night_sleep := 0.0        # and how sleepy
 var tod_in := 0.0
@@ -469,7 +470,7 @@ func _ready() -> void:
 	if crash_test != "":
 		get_tree().create_timer(6.0).timeout.connect(_crash_on_purpose)
 	Palette.theme = settings.value("system.theme")
-	_measure_screen()   # World > Screen, now that it can be read
+	_measure_screen()   # Settings > World > Screen, now that it can be read
 
 	# The Windows layer, when built: one copy at a time, the global pause
 	# shortcut, no taskbar button, and idle time from real devices only.
@@ -624,7 +625,8 @@ func _ready() -> void:
 	tray.settings_pressed.connect(func(): open_settings("home"))
 	tray.quit_pressed.connect(quit_app)
 	if open_on_start != "":
-		# --open=PAGE, or PAGE:SPECIES (the Collection, scrolled to a critter)
+		# --open=PAGE, or PAGE:SPECIES (the Collection scrolled to a critter,
+		# a critter's own page, the Shop dressing it)
 		open_settings.call_deferred(open_on_start.get_slice(":", 0), open_on_start.get_slice(":", 1) if ":" in open_on_start else "")
 	if import_on_start != "":
 		_start_import.call_deferred()
@@ -1178,7 +1180,7 @@ static func load_sound(name: String) -> AudioStream:
 
 
 func play_sound(sound: String, sp := "") -> void:
-	# Pops and throws: off with Sound > Pop sounds, or the species' own switch.
+	# Pops and throws: off with Settings > Sound > Pop sounds, or the species' own switch.
 	if not settings.value("sound.pops") or (sp != "" and not settings.sp(sp, "sound")):
 		return
 	_play(sound)
@@ -1858,6 +1860,11 @@ func _tour() -> void:
 	# --settings-tour: every page, top to bottom, saved for checking by eye.
 	await get_tree().create_timer(1.5).timeout
 	var tour_pages: Array = SettingsWindow.NAV + SettingsWindow.TABS + ([["admin"]] if admin_on() else [])   # each of Settings' tabs is a page here
+	# One critter's page, opened from the Collection: an everyday critter's,
+	# then a Legendary visitor's.
+	var after := tour_pages.find(SettingsWindow.NAV.filter(func(x): return x[0] == "collection")[0]) + 1
+	for special in [true, false]:
+		tour_pages.insert(after, ["critter:" + Species.DATA.keys().filter(func(s): return Species.is_special(s) == special)[0]])
 	# My critters' other views (A2): Make a critter, then one critter of each kind.
 	var at := tour_pages.find(SettingsWindow.NAV.filter(func(x): return x[0] == "my_critters")[0]) + 1
 	var mine := ["my_critters:make"]
@@ -1879,7 +1886,11 @@ func _tour() -> void:
 			var view := page_key.get_slice(":", 1)
 			settings_win_view(view if view != "" else "list", page_key.substr(("my_critters:%s:" % view).length()) if view == "detail" else "")
 			page_key = page_key.replace(":", "-").replace("custom-", "")
-		open_settings(n[0].get_slice(":", 0))
+		if page_key.begins_with("critter:"):
+			open_settings("critter", page_key.get_slice(":", 1))
+			page_key = page_key.replace(":", "-")
+		else:
+			open_settings(n[0].get_slice(":", 0))
 		await get_tree().create_timer(1.2).timeout
 		var y := 0
 		var i := 0
@@ -2129,7 +2140,7 @@ func _set_paused(p: bool) -> void:
 
 
 func critter_screen() -> int:
-	# The screen critters live on: the one chosen in World > Screen, else the
+	# The screen critters live on: the one chosen in Settings > World > Screen, else the
 	# main one. Toasts, Settings and the Studio open on the main screen.
 	var want := int(settings.value("world.screen")) if settings != null else -1
 	return Settings.screen_choice(want, DisplayServer.get_screen_count(), DisplayServer.get_primary_screen())
@@ -2191,7 +2202,7 @@ func _show_critters() -> void:
 
 
 func _time_of_day() -> void:
-	# World > Day and night pacing (v2.0 time_of_day.py): livelier in the
+	# Settings > World > Day and night pacing (v2.0 time_of_day.py): livelier in the
 	# morning, sleepier at night. Only pace changes, never the colours.
 	var was := pace
 	if settings.value("world.day_night"):
@@ -2211,7 +2222,7 @@ func _time_of_day() -> void:
 
 
 func _check_busy() -> void:
-	# Focus > Pause in full-screen apps: hide while a game, film or
+	# Settings > Desk > Pause in full-screen apps: hide while a game, film or
 	# presentation has the screen. Windows' own answer is for the main screen
 	# only, so the game also looks at the screen the critters live on
 	# (fullscreen.gd). The log says which of the two saw it.
@@ -2282,7 +2293,7 @@ func _arrivals(delta: float) -> void:
 				h.stay_left -= delta
 				if h.stay_left <= 0.0:
 					h.leave()
-	# Focus > Tidy up after a long break.
+	# Settings > Desk > Tidy up after a long break.
 	var tidy: float = float(settings.value("focus.tidy_after_min")) * 60.0
 	if not present and tidy > 0.0 and not tidied and presence.idle_s - presence.hidden_s >= tidy:
 		tidied = true
@@ -2638,7 +2649,7 @@ func _redress(sp: String) -> void:
 # --- Codes (codes.gd, docs/codes-plan.md) ---------------------------------------------
 
 func redeem_code(text: String) -> Dictionary:
-	# System > Codes > Redeem: what codes.redeem() says, after paying any
+	# Settings > Codes and packs > Redeem: what codes.redeem() says, after paying any
 	# creator berries and showing the note. A Supporter code then opens the
 	# Shop (settings_pages.gd does that).
 	var r: Dictionary = codes.redeem(text)
@@ -2676,7 +2687,7 @@ func codes_changed() -> void:
 
 
 func creator_on() -> bool:
-	# Creator mode: a creator code, and the switch in System > Creator on.
+	# Creator mode: a creator code, and the switch in Settings > App > Creator on.
 	return codes != null and codes.has_pack("creator") and bool(settings.value("system.creator_mode"))
 
 
@@ -2708,7 +2719,7 @@ func open_settings_at(page: String, section: String) -> void:
 
 
 func start_over() -> void:
-	# Settings > System > Start over. Everyone leaves, the saves start again
+	# Settings > App > Start over. Everyone leaves, the saves start again
 	# (the old ones are kept beside them), and the welcome opens as on a
 	# first run.
 	pairs.active.clear()
@@ -2749,7 +2760,7 @@ func _auto_update_check() -> void:
 
 
 func check_updates_now() -> void:
-	# System > Updates > Check now.
+	# Settings > App > Updates > Check now.
 	updater.check(true, func(ok):
 		if ok:
 			settings.set_value("system.update_checked", int(Time.get_unix_time_from_system())))
@@ -3014,7 +3025,7 @@ func start_line() -> String:
 
 
 func diagnostics() -> String:
-	# Settings > System > Copy diagnostics: what a bug report needs, for the
+	# Settings > App > Copy diagnostics: what a bug report needs, for the
 	# player to paste into a message. Nothing is sent anywhere.
 	var counts := collection_counts()
 	var out := PackedStringArray([start_line(), audio_line(),

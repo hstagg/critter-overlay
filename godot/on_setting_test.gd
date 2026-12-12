@@ -2,7 +2,7 @@ extends SceneTree
 ## main.gd's _on_setting is one list of "if a setting under this name
 ## changed" blocks, some with a test for one key inside. A key tested inside
 ## the block of another group never runs: `if key == "sound.device"` sat
-## inside `if under.call("focus")`, so Sound > Play through did nothing until
+## inside `if under.call("focus")`, so Settings > Sound > Play through did nothing until
 ## the app was started again (found by reading, 2026-12-06).
 ##
 ## main.gd cannot be run headless, so this reads the function: every
@@ -63,6 +63,6 @@ func _init() -> void:
 			open.append([indent, prefixes])
 			device = device or "sound.device" in prefixes
 	check(found >= 4, "the scan reads _on_setting (it found %d key tests)" % found)
-	check(device, "a change of sound.device has its own block (Sound > Play through applies at once)")
+	check(device, "a change of sound.device has its own block (Settings > Sound > Play through applies at once)")
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)

@@ -14,7 +14,7 @@ signal pause_pressed
 signal collection_pressed
 signal settings_pressed
 signal desktop_pressed
-signal call_pressed          # creator mode: System > Creator
+signal call_pressed          # creator mode: Settings > App > Creator
 signal quit_pressed
 
 const UI := preload("res://gui/ui.gd")

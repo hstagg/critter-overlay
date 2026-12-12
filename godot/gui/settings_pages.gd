@@ -50,7 +50,7 @@ func set_value(key: String, v, rebuild := false) -> void:
 func build(page: String, body: VBoxContainer) -> void:
 	match page:
 		"home": _home(body)
-		"critters": _critters(body)
+		"critter": _critter(body)
 		"my_critters": my.build(body, header)
 		"collection": _collection(body)
 		"shop": _shop(body)
@@ -417,7 +417,7 @@ func refresh(live: Dictionary, s: Dictionary) -> void:
 
 
 func _update_rows() -> Array:
-	# System > Updates: where the newest version has got to, and what can
+	# Settings > App > Updates: where the newest version has got to, and what can
 	# be done about it. main.gd rebuilds the page when the state changes;
 	# the download's progress is refreshed once a second (refresh()).
 	var u = w.main.updater
@@ -502,42 +502,221 @@ static func _words(n: int) -> String:
 
 # ============================================================ CRITTERS
 
-func _critters(body: VBoxContainer) -> void:
-	header(body, "Critters", "Choose who visits and how each one behaves.",
-		K.button("Reset all critters", "bq", "reset", true, func():
-			w.confirm("Reset all critters?", "Every critter's visits, speed, activity, trail and sound go back to how they started.", "Reset", func():
-				S().reset_all_species()
-				w.rebuild())))
+# ============================================================ ONE CRITTER
+# Design: design/ui-3.5, layout C. Everything about one kind of critter in
+# one place, opened from its card in the Collection: who it is and the
+# versions of it there are to meet, what it wears, a treat to call it, and
+# how it behaves (every control the Critters page had for it, a row each).
 
-	body.add_child(K.section("Everyone", K.card([
-		_slider_row("Size", "Applies to every critter.", "critters.size", 80, 200, 5, func(x): return "%d px" % int(x), "80 px", "200 px", 240, false, true),
-		_slider_row("Opacity", "Lower it if they distract you.", "critters.opacity", 50, 100, 5, func(x): return "%d%%" % int(x), "50%", "100%", 240),
-	])))
-
-	# The picker: the commons, then the specials and your own under a line.
-	# Both rows wrap, so more critters never widen the page.
-	var strip := K.vbox(12)
-	var commons := _tile_row()
-	for sp in _built(false):
-		commons.add_child(_tile(sp))
-	strip.add_child(commons)
-	strip.add_child(K.divider())
-	var specials := _tile_row()
-	for sp in _built(true):
-		specials.add_child(_tile(sp))
-	specials.add_child(_your_own_tile())
-	strip.add_child(specials)
-	var choose := K.vbox(14)
-	choose.add_child(K.card([K.margins(strip, 18, 16, 18, 12)]))
-	choose.add_child(_species_detail(w.selected_species))
-	body.add_child(K.section("Choose a critter", choose))
+var back_to := ""                  # the Collection scrolls to this critter's card, once (back from its page)
 
 
-static func _tile_row() -> HFlowContainer:
-	var f := HFlowContainer.new()
-	f.add_theme_constant_override("h_separation", 14)
-	f.add_theme_constant_override("v_separation", 10)
-	return f
+func _critter(body: VBoxContainer) -> void:
+	var c := K.c
+	var eco = w.main.economy
+	# One of the game's own: a homemade critter's page is in My critters.
+	var sp: String = w.selected_species if Species.DATA.has(w.selected_species) else _built(false)[0]
+	var name := Collection.species_name(sp)
+	var lower := name.to_lower()
+	var met: bool = Collection.seen_of(eco, sp) > 0
+
+	var back := K.button("Collection", "bq", "", true, func():
+		back_to = sp
+		w.go("collection"))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	body.add_child(back)
+
+	# Who it is: the critter (a shadow until met, as on its card), its name,
+	# its bond and its versions.
+	var head := K.hbox(28)
+	var well := PanelContainer.new()
+	well.custom_minimum_size = Vector2(220, 220)
+	well.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	well.add_theme_stylebox_override("panel", K.box(Palette.species_tint(sp, w.dark) if met else c.ph_bg, 20))
+	var pic := CritterView.make(sp, 220, 208, 1.9, "sit", false, -1, [], false, {}, w.main.met_variant(sp))
+	if not met:
+		pic.modulate = _shadow()
+	well.add_child(pic)
+	head.add_child(well)
+	var about := K.vbox(16)
+	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var names := K.vbox(4)
+	var title := K.hbox(10)
+	title.add_child(UI.label(name, 32, c.ink, 600, true))
+	if eco.row_complete(sp):
+		# Every version met: the gold of its card in the Collection.
+		var gold: Dictionary = Palette.tier("legendary", w.dark)
+		var keeper := UI.chip("%s keeper" % name, gold.ink, gold.tint)
+		keeper.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		title.add_child(keeper)
+	names.add_child(title)
+	names.add_child(UI.label("Walks with %s" % Species.row(sp).get("gait", "its own gait"), 15, c.ink2, 400))
+	about.add_child(names)
+	about.add_child(_bond(sp))
+	about.add_child(_versions(sp))
+	head.add_child(about)
+	body.add_child(head)
+
+	# What it wears, and a treat to call it: both lead into the Shop's own.
+	var worn: Array = eco.outfit(sp)
+	var rows := [K.row("Wearing", ", ".join(worn.map(func(i): return Wear.item_name(i))) if not worn.is_empty() else "Nothing yet.",
+		K.button("Dress up", "bs", "heart", true, func(): w.go("shop")))]   # the Shop dresses w.selected_species
+	if not Species.is_special(sp):
+		# Treats call an everyday critter (the Shop's Treats card).
+		var on: bool = S().sp(sp, "enabled")
+		var treat := K.button("Call %s" % UI.a(lower), "bs", "", true, func():
+			eco.buy_treat(sp)
+			w.rebuild())
+		treat.disabled = eco.berries < Wear.TREAT_PRICE or not on
+		var says := "Buy it a treat and %s is the next critter to visit you. %d berries." % [UI.a(lower), Wear.TREAT_PRICE]
+		if not on:
+			says = "It does not visit your desk, so it cannot be called. Turn it on below."
+		elif sp in eco.treats:
+			says = "On its way: %s is the next critter to visit you." % UI.a(lower)
+		rows.append(K.row("Treat", says, treat))
+	body.add_child(K.section("Clothes and treats", K.card(rows)))
+
+	body.add_child(K.section("How the %s behaves" % lower, _behaviour(sp)))
+	var reset := K.button("Reset %s" % lower, "bq", "reset", true, func():
+		w.confirm("Reset the %s?" % lower, "Its visits, speed, activity, trail and sound go back to how they started.", "Reset", func():
+			S().reset_species(sp)
+			w.rebuild()))
+	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	body.add_child(reset)
+
+
+static func _shadow() -> Color:
+	# Not met yet: a shadow, with no colour showing through.
+	return Color(0, 0, 0, 0.35) if Palette.is_dark() else Color(0, 0, 0, 0.18)
+
+
+static func _times(n: int) -> String:
+	return "Seen once" if n == 1 else ("Seen twice" if n == 2 else "Seen %d times" % n)
+
+
+func _bond(sp: String) -> Control:
+	# A heart per level reached, outlines for the rest, and what a bond is
+	# for, in words: the Collection's card said it only when pointed at.
+	var c := K.c
+	var eco = w.main.economy
+	var lv: int = eco.bond_level(sp)
+	var h := K.hbox(6)
+	for i in eco.BOND_LEVELS.size():
+		var heart := UI.icon(Icons.line("heart", 18, Color("#E07BA0") if i < lv else c.dash))
+		heart.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		h.add_child(heart)
+	var says := UI.label("Bond. Dress it, give it treats and play with it: a bonded critter greets your pointer, then curls up beside it.", 13, c.ink2, 400)
+	says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	says.custom_minimum_size.x = 200
+	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(says)
+	return h
+
+
+func _versions(sp: String) -> Control:
+	# Each version of the critter there is to meet: its picture and its own
+	# name once met, a shadow and its rarity until then. A Legendary
+	# visitor's are its colours, which stay secret until met, as does how
+	# many there are (collection.gd slots_of).
+	var c := K.c
+	var eco = w.main.economy
+	var tiles := HFlowContainer.new()
+	tiles.add_theme_constant_override("h_separation", 12)
+	tiles.add_theme_constant_override("v_separation", 12)
+	for slot in Collection.slots_of(eco, sp):
+		var tier: String = slot[0]
+		var variant: String = "" if slot[1] == "?" else slot[1]
+		var n: int = 0 if slot[1] == "?" else Collection.count_of(eco, sp, tier, variant)
+		var tc: Dictionary = Palette.tier(tier, w.dark)
+		var v := K.vbox(4)
+		var well := PanelContainer.new()
+		well.custom_minimum_size = Vector2(116, 92)
+		well.add_theme_stylebox_override("panel", K.box(Palette.species_tint(sp, w.dark) if n > 0 else c.ph_bg, 10))
+		# Drawn once and left. Until it is met its own art stays unseen: the
+		# shadow is the kind's everyday look, or a colour already met.
+		var view := CritterView.make(sp, 116, 88, 0.8, "sit", false, -1, [], true, {},
+			variant if n > 0 else w.main.met_variant(sp), Species.version_for(sp, tier) if n > 0 else "")
+		if n == 0:
+			view.modulate = _shadow()
+		well.add_child(view)
+		v.add_child(well)
+		var what := "Not yet met" if slot[1] in ["", "?"] else "A secret colour"
+		if n > 0:
+			what = Collection.variant_name(variant) if variant != "" else Collection.critter_name(sp, tier)
+		var nm := UI.label(what, 13, c.ink if n > 0 else c.ink3, 800)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(nm)
+		var rarity := K.hbox(4)
+		rarity.alignment = BoxContainer.ALIGNMENT_CENTER
+		rarity.add_child(UI.icon(Icons.badge(tier, 14, tc.fill, c.badge_line) if n > 0 else Icons.badge(tier, 14, c.surface, c.dash, true)))
+		rarity.add_child(UI.label(tier.capitalize(), 12, tc.ink if n > 0 else c.ink3, 800))
+		v.add_child(rarity)
+		var seen := UI.label(_times(n) if n > 0 else " ", 12, c.ink2, 600)
+		seen.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(seen)
+		var tile := PanelContainer.new()
+		var ts := K.box(c.surface, 16, c.line, 2)
+		ts.set_content_margin_all(8)
+		tile.add_theme_stylebox_override("panel", ts)
+		tile.add_child(v)
+		tiles.add_child(tile)
+	var out := K.vbox(8)
+	out.add_child(UI.label("Its colours" if Species.is_special(sp) else "Its versions", 14, c.ink, 800))
+	out.add_child(tiles)
+	return out
+
+
+func _behaviour(sp: String) -> Control:
+	var c := K.c
+	var row: Dictionary = S().species(sp)
+	var name := Collection.species_name(sp)
+	var lower := name.to_lower()
+	# At least one everyday critter stays on, as in the welcome.
+	var last: bool = not Species.is_special(sp) and row.enabled \
+		and _built(false).filter(func(x): return x != sp and S().sp(x, "enabled")).is_empty()
+	var visits: Control = UI.label("The last one on", 13, c.ink3, 700) if last \
+		else K.toggle(row.enabled, "%s visits your desk" % name, func(on): set_value("species.%s.enabled" % sp, on, true))
+	var speed_val := K.value_label(Settings.SPEED_NAMES[int(row.speed)], 110)
+	var speed := K.stepped(Settings.SPEED_NAMES, int(row.speed), func(i):
+		speed_val.text = Settings.SPEED_NAMES[i]
+		set_value("species.%s.speed" % sp, i))
+	var act_val := K.value_label(Settings.ACTIVITY_NAMES[int(row.activity)], 110)
+	var act := K.stepped(Settings.ACTIVITY_NAMES, int(row.activity), func(i):
+		act_val.text = Settings.ACTIVITY_NAMES[i]
+		set_value("species.%s.activity" % sp, i))
+	var chips := HFlowContainer.new()
+	chips.alignment = FlowContainer.ALIGNMENT_END
+	chips.custom_minimum_size.x = 500
+	chips.add_theme_constant_override("h_separation", 8)
+	chips.add_theme_constant_override("v_separation", 8)
+	for tr in Settings.TRAILS:
+		var trail: String = tr
+		chips.add_child(K.chip(trail.capitalize(), row.trail == trail, func(): set_value("species.%s.trail" % sp, trail, true)))
+	var sound := K.hbox(10)
+	sound.add_child(K.icon_button("play", "Play %s sound" % lower, func(): w.main.preview_sound(sp)))
+	sound.add_child(K.toggle(row.sound, "%s pop sound" % name, func(on): set_value("species.%s.sound" % sp, on)))
+	var rows := [
+		K.row("Visits your desk", "At least one everyday critter stays on." if last else "Turn it off and no %s comes." % lower, visits),
+		K.row("How often it visits", "", K.seg(Settings.VISIT_NAMES, int(row.visits), func(i): set_value("species.%s.visits" % sp, i, true)),
+			"How often this species is picked when critters arrive."),
+		K.row("Speed", "", _stepped_row(speed, speed_val)),
+		K.row("Activity", "", _stepped_row(act, act_val),
+			"How often this critter stops to groom, stretch or nap. Wired hardly stops. Narcoleptic naps all the time."),
+		K.row("Trail", "", chips, "Only shows when rarity tiers are on."),
+		K.row("Pop sound", "", sound),
+	]
+	if S().tuning:
+		rows.append(_tier_range(sp, row, name))   # the admin build only
+	return K.card(rows)
+
+
+static func _stepped_row(stops: Control, val: Label) -> Control:
+	# A slider of named stops with its value to the right, for a row.
+	var h := K.hbox(16)
+	stops.custom_minimum_size.x = 340
+	h.add_child(stops)
+	h.add_child(val)
+	return h
 
 
 func _built(special: bool) -> Array:
@@ -546,200 +725,6 @@ func _built(special: bool) -> Array:
 		if bool(Species.row(sp).get("special", false)) == special:
 			out.append(sp)
 	return out
-
-
-func _tile(sp: String) -> Control:
-	var c := K.c
-	var on: bool = S().sp(sp, "enabled")
-	var sel: bool = sp == w.selected_species
-	var b := Button.new()
-	b.flat = true
-	b.focus_mode = Control.FOCUS_ALL
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.custom_minimum_size = Vector2(76, 96)
-	b.tooltip_text = Collection.species_name(sp) + ("" if on else ", off")
-	b.add_theme_stylebox_override("focus", K.box(Color.TRANSPARENT, 12, c.acc_ink, 2))
-	for k in ["normal", "hover", "pressed"]:
-		b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
-	var v := K.vbox(6)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var well := PanelContainer.new()
-	well.custom_minimum_size = Vector2(58, 58)
-	well.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	well.add_theme_stylebox_override("panel", K.box(Palette.species_tint(sp, w.dark), 29,
-		c.outline if sel else c.chip_line, 3 if sel else 2, c.lip, 2 if sel else 0))
-	well.add_child(CritterView.make(sp, 54, 54, 0.6))
-	v.add_child(well)
-	var name := UI.label(Collection.species_name(sp), 12, c.ink, 800)
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(name)
-	if not on:
-		var off := UI.label("Off", 11, c.ink3, 700)
-		off.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(off)
-		well.modulate.a = 0.45
-	b.add_child(v)
-	b.pressed.connect(func():
-		w.selected_species = sp
-		w.rebuild())
-	return b
-
-
-func _your_own_tile() -> Control:
-	# Your own (A0, Entrances): the newest homemade critter and how many there
-	# are, or a plus with none yet. It opens My critters.
-	var c := K.c
-	var n := MyCritters.count()
-	var b := Button.new()
-	b.flat = true
-	b.focus_mode = Control.FOCUS_ALL
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.custom_minimum_size = Vector2(76, 96)
-	b.tooltip_text = "Your own critters" if n > 0 else "Make a critter of your own"
-	b.add_theme_stylebox_override("focus", K.box(Color.TRANSPARENT, 12, c.acc_ink, 2))
-	for k in ["normal", "hover", "pressed"]:
-		b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
-	var v := K.vbox(6)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var well := PanelContainer.new()
-	well.custom_minimum_size = Vector2(58, 58)
-	well.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tex: Texture2D = MyCritters.thumb_texture(MyCritters.newest()) if n > 0 else null
-	if tex != null:
-		well.add_theme_stylebox_override("panel", K.box(c.track, 29, c.chip_line, 2))
-		var pic := TextureRect.new()
-		pic.texture = tex
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.custom_minimum_size = Vector2(40, 40)
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		well.add_child(K.margins(pic, 9, 9, 9, 9))
-	elif n > 0:
-		well.add_theme_stylebox_override("panel", K.box(c.track, 29, c.chip_line, 2))
-		var view := CritterView.make(MyCritters.newest(), 54, 54, 0.3)
-		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		well.add_child(view)
-	else:
-		well.add_theme_stylebox_override("panel", K.box(c.ph_bg, 29, c.dash, 2))
-		well.add_child(UI.icon(Icons.line("plus", 24, c.ph_ink)))
-	# The count sits on the well's top right corner, a badge: under the name,
-	# it ran past the 96 px tile and touched its border.
-	var holder := Control.new()
-	holder.custom_minimum_size = well.custom_minimum_size
-	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	well.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	holder.add_child(well)
-	if n > 0:
-		var p := K.pill("%d" % n, c.acc_ink, c.surface)
-		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		p.anchor_left = 1.0
-		p.anchor_right = 1.0
-		p.offset_left = -18
-		p.offset_top = -6
-		holder.add_child(p)
-	v.add_child(holder)
-	var name := UI.label("Your own", 12, c.ink if n > 0 else c.ink3, 800)
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(name)
-	b.add_child(v)
-	b.pressed.connect(func(): my.open())
-	return b
-
-
-func _species_detail(sp: String) -> Control:
-	var c := K.c
-	var row: Dictionary = S().species(sp)
-	var name := Collection.species_name(sp)
-	var grid := K.hbox(28)
-
-	var left := K.vbox(14)
-	left.custom_minimum_size.x = 250
-	var well := PanelContainer.new()
-	well.custom_minimum_size = Vector2(250, 250)
-	well.add_theme_stylebox_override("panel", K.box(Palette.species_tint(sp, w.dark), 20))
-	var pic := CritterView.make(sp, 250, 236, 1.7, "sit", false, -1, [], false, {}, w.main.met_variant(sp))
-	if Species.is_special(sp) and w.main.met_variant(sp) == "":
-		pic.modulate = Color(0, 0, 0, 0.35) if Palette.is_dark() else Color(0, 0, 0, 0.18)   # not met yet: a shadow
-	well.add_child(pic)
-	left.add_child(well)
-	var names := K.vbox(2)
-	names.add_child(UI.label(name, 26, c.ink, 600, true))
-	names.add_child(UI.label("Walks with %s" % Species.row(sp).get("gait", "its own gait"), 13, c.ink2, 400))
-	left.add_child(names)
-	var box := PanelContainer.new()
-	var bs := K.box(c.ground, 16)
-	bs.content_margin_left = 14
-	bs.content_margin_right = 14
-	bs.content_margin_top = 12
-	bs.content_margin_bottom = 12
-	box.add_theme_stylebox_override("panel", bs)
-	var bv := K.vbox(10)
-	box.add_child(bv)
-	var r1 := K.hbox(8)
-	var l1 := UI.label("Visits your desk", 14, c.ink, 800)
-	l1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	r1.add_child(l1)
-	var everyday := not bool(Species.row(sp).get("special", false))
-	if everyday and row.enabled and _built(false).filter(func(x): return x != sp and S().sp(x, "enabled")).is_empty():
-		# At least one everyday critter stays on, as in the welcome.
-		r1.add_child(UI.label("The last one on", 13, c.ink3, 700))
-	else:
-		r1.add_child(K.toggle(row.enabled, "%s visits your desk" % name, func(on): set_value("species.%s.enabled" % sp, on, true)))
-	bv.add_child(r1)
-	var r2 := K.hbox(8)
-	var l2 := UI.label("Pop sound", 14, c.ink, 800)
-	l2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	r2.add_child(l2)
-	r2.add_child(K.icon_button("play", "Play %s sound" % name.to_lower(), func(): w.main.preview_sound(sp)))
-	r2.add_child(K.toggle(row.sound, "%s pop sound" % name, func(on): set_value("species.%s.sound" % sp, on)))
-	bv.add_child(r2)
-	left.add_child(box)
-	var reset := K.button("Reset %s" % name.to_lower(), "bq", "reset", true, func():
-		w.confirm("Reset the %s?" % name.to_lower(), "Its visits, speed, activity, trail and sound go back to how they started.", "Reset", func():
-			S().reset_species(sp)
-			w.rebuild()))
-	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	left.add_child(reset)
-	grid.add_child(left)
-
-	var right := K.vbox(0)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_child(_block("How often it visits", "", K.seg(Settings.VISIT_NAMES, int(row.visits), func(i): set_value("species.%s.visits" % sp, i, true)),
-		"How often this species is picked when critters arrive."))
-	var speed_val := K.value_label(Settings.SPEED_NAMES[int(row.speed)], 120)
-	right.add_child(_block("Speed", "", K.stepped(Settings.SPEED_NAMES, int(row.speed), func(i):
-		speed_val.text = Settings.SPEED_NAMES[i]
-		set_value("species.%s.speed" % sp, i)), "", speed_val))
-	var act_val := K.value_label(Settings.ACTIVITY_NAMES[int(row.activity)], 120)
-	right.add_child(_block("Activity", "", K.stepped(Settings.ACTIVITY_NAMES, int(row.activity), func(i):
-		act_val.text = Settings.ACTIVITY_NAMES[i]
-		set_value("species.%s.activity" % sp, i)),
-		"How often this critter stops to groom, stretch or nap. Wired hardly stops. Narcoleptic naps all the time.", act_val))
-	var chips := HFlowContainer.new()
-	chips.add_theme_constant_override("h_separation", 8)
-	chips.add_theme_constant_override("v_separation", 8)
-	for tr in Settings.TRAILS:
-		var trail: String = tr
-		chips.add_child(K.chip(trail.capitalize(), row.trail == trail, func(): set_value("species.%s.trail" % sp, trail, true)))
-	right.add_child(_block("Trail", "", chips, "Only shows when rarity tiers are on."))
-	if S().tuning:
-		right.add_child(_tier_range(sp, row, name))   # the admin build only
-	grid.add_child(right)
-
-	var card := PanelContainer.new()
-	var cs := K.box(c.surface, 20, c.line, 2)
-	cs.content_margin_left = 20
-	cs.content_margin_right = 24
-	cs.content_margin_top = 20
-	cs.content_margin_bottom = 10
-	card.add_theme_stylebox_override("panel", cs)
-	card.add_child(grid)
-	return card
 
 
 func _tier_range(sp: String, row: Dictionary, name: String) -> Control:
@@ -772,7 +757,7 @@ func _tier_range(sp: String, row: Dictionary, name: String) -> Control:
 	var tip := "Limit the rarity tiers this critter can roll."
 	if cap < 4:
 		tip += " %ss stop at %s." % [name, tiers[-1].capitalize()]
-	return _block("Can appear as", "", rng, tip, null, true)
+	return K.row("Can appear as", "", rng, tip)
 
 
 func _block(title: String, _value: String, ctl: Control, tip := "", value_label: Control = null, last := false) -> Control:
@@ -821,6 +806,13 @@ func _focus(body: VBoxContainer) -> void:
 	steps.add_child(_arrow())
 	steps.add_child(_step("When you come back", "They wake with a stretch and carry on. Your luck keeps building.", [[a, 0.72], [b, 0.66]], Palette.species_tint("turtle", w.dark)))
 	body.add_child(K.card([K.margins(steps, 20, 20, 20, 20)]))
+
+	# Every critter's, so here and not on one critter's page (they sat above
+	# the picker on the Critters page).
+	body.add_child(K.section("Every critter", K.card([
+		_slider_row("Size", "Applies to every critter.", "critters.size", 80, 200, 5, func(x): return "%d px" % int(x), "80 px", "200 px", 240, false, true),
+		_slider_row("Opacity", "Lower it if they distract you.", "critters.opacity", 50, 100, 5, func(x): return "%d%%" % int(x), "50%", "100%", 240),
+	])))
 
 	# Each choice says what it does, so the two read differently.
 	var mode_desc := ("Gather while I work: critters join you one at a time, only while you keep working (one more every %s). Step away and nobody new comes." % mins_text(every)) if not timer 		else ("On a timer: a group of one kind of critter arrives every %s, whether you are working or not, as in v2.0. Any that come while you are away arrive asleep." % mins_text(int(S().value("focus.timer_every_min"))))
@@ -915,7 +907,7 @@ func _desktop_row() -> Control:
 
 
 static func screen_options(rects: Array, primary: int) -> Array:
-	# World > Screen's choices for these screens (their Rect2i, in Godot's
+	# Settings > World > Screen's choices for these screens (their Rect2i, in Godot's
 	# order): [label, world.screen value]. The main screen first, by that
 	# name; each other by where it is from the main one, and its size.
 	var out := [["Main screen", -1]]
@@ -1007,7 +999,7 @@ const ODDS_POWER := 2.5            # the odds sliders stretch the low end
 
 
 func _odds() -> Control:
-	# World > Odds, the admin build only. Built only when shown: a control
+	# Settings > World > Odds, the admin build only. Built only when shown: a control
 	# that is never added to the page is never freed.
 	var c := K.c
 	var odds := K.vbox(0)
@@ -1105,13 +1097,13 @@ func _sound(body: VBoxContainer) -> void:
 	vol.add_child(sl)
 	vol.add_child(UI.icon(Icons.line("sound", 20, c.ink3)))
 	vol.add_child(val)
-	# Each critter's own sound switch and play button are on its card in
-	# Critters, and only there: this page had a second list of them.
+	# Each critter's own sound switch and play button are on its page (the
+	# Collection), and only there: this page had a second list of them.
 	body.add_child(K.section("Master", K.card([
 		_toggle_row("Pop sounds", "Each critter makes its own little noise when you click to pop it.", "sound.pops"),
 		K.row("Volume", "", vol),
 		_device_row(),
-	]), "A critter's own sound is on its card in Critters"))
+	]), "A critter's own sound is on its page, in the Collection"))
 
 
 # ============================================================ COLLECTION
@@ -1121,10 +1113,17 @@ func _collection(body: VBoxContainer) -> void:
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.focus = w.focus_species
 	page.open_my = func(): my.open()
+	page.open_critter = func(sp):
+		w.selected_species = sp
+		w.go("critter")
+	page.open_homemade = func(id): my.open("detail", id)
+	page.off = (_built(false) + _built(true)).filter(func(sp): return not S().sp(sp, "enabled"))
 	body.add_child(page)
 	page.setup(w.main.economy)
-	if page.cards.has(w.focus_species):
-		w.scroll_to(page.cards[w.focus_species])
+	var to: String = back_to if back_to != "" else w.focus_species
+	back_to = ""
+	if page.cards.has(to):
+		w.scroll_to(page.cards[to])
 
 
 # ============================================================ SHOP
@@ -1720,6 +1719,11 @@ func _system(body: VBoxContainer) -> void:
 	body.add_child(K.section("Updates", K.card(_update_rows())))
 
 	body.add_child(K.section("Reset and quit", K.card([
+		K.row("Reset all critters", "Every critter's visits, speed, activity, trail and sound go back to how they started.",
+			K.button("Reset", "bs", "reset", true, func():
+				w.confirm("Reset all critters?", "Every critter's visits, speed, activity, trail and sound go back to how they started.", "Reset", func():
+					S().reset_all_species()
+					w.rebuild()))),
 		K.row("Reset all settings", "Critters, odds and shortcuts go back to how they started. Your Collection is kept.",
 			K.button("Reset", "bs", "reset", true, func():
 				w.confirm("Reset all settings?", "Every setting goes back to how it started. Your Collection, berries and gifts are kept.", "Reset", func():
