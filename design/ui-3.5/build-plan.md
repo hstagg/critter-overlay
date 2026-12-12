@@ -320,3 +320,20 @@ whose row's button is worded Reset). Tried on a broken copy first (the
 page without its Pop sound row, and the cards hiding unmet names): it
 failed on both. `settings_leak_test.gd` builds the page in place of the
 old one and finds nothing left behind.
+
+**On the test VM.** The settings tour, from source, passes with the two
+new pages in it: 22 windows on the screen as drawn, no page cut off. Its
+pictures caught what the headless tests could not: the tiles of versions
+not yet met were drawn in full colour. A still picture swaps its view for
+a plain image once drawn, and the image did not take the view's tint
+(`critter_view.gd`); it does now. A visitor's seven colours stood three to
+a row and made its page tall; the tiles are a little smaller and stand
+four to a row.
+
+**Frame time, as section 4 promised.** With the window open on a page, two
+critters out, no graphics card, three runs each: the Critters page 33, 32
+and 33 frames a second; a critter's page, which replaces it, 40, 39 and
+38. The old page drew twelve live critters; the new one draws one, and up
+to seven still pictures. The Collection is as it was: 26, 25, 26 before
+and 25, 25, 25 after. It is the slowest page either way, which is older
+than this work and is noted as a job of its own.
