@@ -574,7 +574,7 @@ func _critter(body: VBoxContainer) -> void:
 		elif sp in eco.treats:
 			says = "On its way: %s is the next critter to visit you." % UI.a(lower)
 		rows.append(K.row("Treat", says, treat))
-	body.add_child(K.section("Clothes and treats", K.card(rows)))
+	body.add_child(K.section("Clothes and treats" if rows.size() > 1 else "Clothes", K.card(rows)))   # a visitor cannot be called
 
 	body.add_child(K.section("How the %s behaves" % lower, _behaviour(sp)))
 	var reset := K.button("Reset %s" % lower, "bq", "reset", true, func():
