@@ -141,7 +141,8 @@ Whether to hold the date instead is the developer's call.
 | 1, the safety net | Built: `godot/ui_kept_test.gd`, with the list of 3.4.0's controls in `godot/test_data/ui_kept.json` |
 | 2, the small fixes | Built, but for the status card, which came with step 3 |
 | 3, the sidebar and Settings' tabs | Built |
-| 4 to 7 | Not started |
+| 4, the codes tab | Built |
+| 5 to 7 | Not started |
 
 **What step 1 checks.** The test builds every page of the Settings window
 in every state it has (51 views: each critter's card, each stage of buying
@@ -218,7 +219,7 @@ tour would change there.
 "focus" and the App tab still "system", as their settings are
 (`focus.max_out`, `system.theme`), so nothing that opens a page by name had
 to change and there is no table of old names to keep right. "settings"
-opens whichever tab was last shown. Step 4's tab will be "codes".
+opens whichever tab was last shown.
 
 **Checked by** `ui_kept_test.gd`: the sidebar's rows in order; all four
 tabs offered on every tab, and each showing what its page showed; the
@@ -235,3 +236,24 @@ nothing): 46 failures.
 - Nothing in the sidebar shows that an update is waiting (the second half
   of fault 6 in `layouts.md`). Layout C did not promise it. A mark on the
   Settings row would be an addition that moves nothing.
+
+**What step 4 changed.**
+
+- Settings has a fifth tab, **Codes and packs**, holding what was the Codes
+  section of System: the box, what the last Redeem said, the line about the
+  Supporter Pack, and the codes this computer holds. The name is the one
+  section 3 suggested for 3.5.0; the developer has not said otherwise, and
+  3.6.0 renames it when the editions exist.
+- The App tab no longer has a Codes section. Creator stays on App, and the
+  tray's Call a critter still opens it there.
+- The Shop's "Have a code?" opens the new tab.
+
+**The one door for locks.** Anything locked in 3.6.0 sends the player to
+this tab, and to nowhere else: `open_settings("codes")` from `main.gd` (a
+note, the tray), or `w.go("codes")` from a page of the window. The tab's
+page name is "codes" and will not change when its words do.
+
+**Checked by** `ui_kept_test.gd`: the tab is offered with the other four;
+it holds the code box and Redeem, and the App tab does not; the Shop's
+link opens it; every control the Codes section had in 3.4.0 is still
+found.
