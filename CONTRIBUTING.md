@@ -4,7 +4,7 @@ Thanks for your interest in Critter Overlay.
 
 ## Bugs
 
-Use **Issues › New issue › Something is wrong**. Settings › System › Help ›
+Use **Issues › New issue › Something is wrong**. Settings › App › Help ›
 **Copy diagnostics** puts what is needed on your clipboard.
 [Troubleshooting](docs/TROUBLESHOOTING.md) covers the common problems.
 
