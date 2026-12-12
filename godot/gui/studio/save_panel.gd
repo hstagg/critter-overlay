@@ -237,7 +237,12 @@ func build() -> Control:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(gap)
-	bar.add_child(K.button("Keep %s" % clean_name(name) if st.editing_id == "" else "Save", "bp", "check", false, press_keep))
+	var keep_b := K.button("Keep %s" % clean_name(name) if st.editing_id == "" else "Save", "bp", "check", false, press_keep)
+	if st.editing_id == "":
+		# The button names it as it is typed (it used to say Keep My critter
+		# until something else in the box was clicked).
+		field.text_changed.connect(func(t): keep_b.text = "Keep %s" % clean_name(t))
+	bar.add_child(keep_b)
 	v.add_child(bar)
 	return v
 

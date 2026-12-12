@@ -257,6 +257,8 @@ func _save_keys() -> void:
 	var field: LineEdit = fields[0]
 	field.text = "Pip"
 	field.text_changed.emit("Pip")
+	var keeps: Array = w.overlay.find_children("*", "Button", true, false).filter(func(x): return str(x.text).begins_with("Keep "))
+	check(keeps.size() == 1 and keeps[0].text == "Keep Pip", "the Keep button names it as it is typed (%s)" % [keeps.map(func(x): return x.text)])
 	field.text_submitted.emit("Pip")
 	var id: String = w.editing_id
 	check(w.overlay == null and id != "" and Customs.all.has(id) and Customs.all[id].name == "Pip", "Enter in the name box keeps it")
