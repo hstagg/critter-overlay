@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless checks of presence.gd's hidden time, which keeps a full-screen
-## film from counting towards Focus > Tidy up after a long break: time spent
+## film from counting towards Settings > Desk > Tidy up after a long break: time spent
 ## hidden builds up, never exceeds the idle time, and goes when input comes
 ## back. Presence runs on --idle-sim's fake cycle here, so no input is read.
 ## Run: godot --headless --path godot --script res://presence_test.gd

@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless checks of World > Screen: which screen the critters live on.
+## Headless checks of Settings > World > Screen: which screen the critters live on.
 ## Until it there was only the main screen (main.gd measured the primary in
 ## two places), so on a PC with two monitors nothing could be on the second.
 ##   - the choice: -1 is the main screen, and so is a screen not plugged in;
@@ -59,7 +59,7 @@ func _init() -> void:
 	var src := FileAccess.get_file_as_string("res://main.gd").replace("\r\n", "\n")
 	var measure := body_of(src, "func _measure_screen() -> bool:")
 	check(measure.contains("critter_screen()") and not measure.contains("get_primary_screen"), "the critters' screen is measured, not the main one")
-	check(body_of(src, "func critter_screen() -> int:").contains("Settings.screen_choice("), "and it is the one World > Screen chose")
+	check(body_of(src, "func critter_screen() -> int:").contains("Settings.screen_choice("), "and it is the one Settings > World > Screen chose")
 	var ready := body_of(src, "func _ready() -> void:")
 	var loaded := ready.find("settings.load_file()")
 	check(loaded > 0 and ready.find("_measure_screen()", loaded) > loaded, "it is measured again once the settings are read")
