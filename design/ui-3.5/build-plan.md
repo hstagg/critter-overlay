@@ -370,10 +370,14 @@ lights" (`look.md`), in two pull requests.
 - The sidebar's card pictures the critters out, four at most, on every
   page.
 
-**Where the lights are not.** The tray's menu, the notes and the welcome
-take the new colours from the palette but keep their own frames: they
-float over the desktop, where an edge is needed. The importers' preview
-panels are flat.
+- The welcome's pictures take the same light from the floor. Its third
+  step says it with the light: working, the critters are lit; away, it
+  is night.
+
+**Where the lights are not.** The tray's menu, the notes and the report
+window take the new colours from the palette but keep their own frames:
+they float over the desktop, where an edge is needed. The importers'
+preview panels and the Studio's tiles are flat.
 
 **Checked by** `palette_test.gd` (new): every pair of words and ground in
 `Palette.READS` reaches its contrast in both themes, the two tables name
@@ -389,7 +393,14 @@ build's extra row, the sidebar is 698 px of the window's 760.
 
 **On the test VM.** The settings tour passes in dark and in light, before
 and after the lights: 22 windows on the screen as drawn. The pictures show
-the shadows and the lights drawn as designed there.
+the shadows and the lights drawn as designed there, the welcome's four
+steps included. The tour keeps a picture of the Studio now, which takes
+the new colours and nothing else.
+
+**A dark critter in the dark theme.** A homemade critter drawn nearly
+black (`#1E1A1A`) was put out on the desk and toured in both themes: on
+Home, on its own page and on the sidebar's card it stands clear of the
+light behind it.
 
 **Frame time.** Window open, two critters out, no graphics card, 40
 seconds each. The Collection: 25 and 26 frames a second before, 25 and 26
