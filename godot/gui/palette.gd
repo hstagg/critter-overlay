@@ -13,7 +13,10 @@ extends RefCounted
 ##     many boxes drawn with a border of `line` keep their size and show no
 ##     edge.
 ##   - One purple: `btn` for the button and a switch that is on, `accent` for
-##     bars, `acc_ink` for words and for the edge of what is selected.
+##     bars, `acc_ink` for words and for the edge of what is selected, `well`
+##     flat behind a small picture. A critter you have met stands in a light
+##     of it (light.gd); each species had a pastel of its own until 3.5.0,
+##     which the dark theme mixed to mud.
 ##   - Rarity keeps its own colours (TIERS).
 ## palette_test.gd holds every pair of words and ground to a contrast a
 ## person can read.
@@ -90,12 +93,6 @@ static func colours(dark: bool) -> Dictionary:
 static func tier(name: String, dark: bool) -> Dictionary:
 	var t: Array = TIERS[name]
 	return {"fill": Color(t[0]), "tint": Color(t[3] if dark else t[1]), "ink": Color(t[4] if dark else t[2])}
-
-
-static func species_tint(_id: String, dark: bool) -> Color:
-	# The tile behind a critter. Each species had a pastel of its own, which
-	# the dark theme mixed to mud; now every critter stands on the one purple.
-	return Color((DARK if dark else LIGHT)["well"])
 
 
 static func contrast(a: Color, b: Color) -> float:
