@@ -139,7 +139,8 @@ Whether to hold the date instead is the developer's call.
 | Step | State |
 |---|---|
 | 1, the safety net | Built: `godot/ui_kept_test.gd`, with the list of 3.4.0's controls in `godot/test_data/ui_kept.json` |
-| 2 to 7 | Not started |
+| 2, the small fixes | Built, but for the status card (below) |
+| 3 to 7 | Not started |
 
 **What step 1 checks.** The test builds every page of the Settings window
 in every state it has (51 views: each critter's card, each stage of buying
@@ -165,3 +166,30 @@ A later step that takes a control away on purpose names it in the test's
 `GONE` list, with the reason. One that renames a control records the list
 again (the command is at the top of the test). Adding a control needs
 nothing.
+
+**What step 2 changed.**
+
+- The Shop's filter has **Mine**: only what you own (the clothes that fit
+  the critter being dressed, and your showpieces), and a line that says so
+  when you own nothing yet.
+- **Sound** is Pop sounds, Volume and Play through. Its list of every
+  critter's sound switch has gone: each critter's switch and play button
+  are on its card in Critters, as they already were. The test names the ten
+  switches that went and checks another control still writes each one's
+  setting.
+- **The tray panel** shows the berry count whatever else it says (it used
+  to show only when no gift was counting down), and the chip beside Spawn a
+  critter reads "costs 30", not "30 berries".
+- The test from step 1 also fails if any view is wider than its page.
+
+**Moved to step 3: berries and the next gift on the sidebar's card.** The
+sidebar is full to within a few pixels while it lists nine pages, so a new
+line on its card would push the Pause button off the window. Step 3
+shortens the list, and the card gains its line then. The bare number beside
+Shop stays until that moment too.
+
+**One file more than section 1 said.** To show the next gift on the card,
+`main.gd` will give the window the minutes to the next gift along with the
+other live numbers it already gives (one line in `status()`), so the tray
+and the window count it the same way. Section 1 said only the settings
+tour would change there.

@@ -210,8 +210,8 @@ func _build() -> void:
 			var left := _label("Focused %s" % _mins(info.focus_min), 13, c.ink, 800)
 			left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(left)
-			var right_text := "Gift in %s" % _mins(info.gift_min) if info.gift_min >= 0.0 else "%d berries" % info.berries
-			row.add_child(_label(right_text, 13, c.ink2, 700))
+			if info.gift_min >= 0.0:
+				row.add_child(_label("Gift in %s" % _mins(info.gift_min), 13, c.ink2, 700))
 			bc.add_child(row)
 			_gift_bar = _bar(info.gift_progress, c)
 			bc.add_child(_gift_bar)
@@ -228,13 +228,23 @@ func _build() -> void:
 			bc.add_child(_wrap("Your focus time keeps counting. Resume to bring everyone back.", 13, c.ink2))
 		_:
 			bc.add_child(_wrap("Away for %s. %s curled up asleep." % [_mins(info.away_min), _sleepers()], 13, c.ink2))
+	# The berries, whatever else the box says: they used to show only when no
+	# gift was counting down.
+	var purse := HBoxContainer.new()
+	purse.add_theme_constant_override("separation", 6)
+	var berry := TextureRect.new()
+	berry.texture = Icons.berry(16)
+	berry.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	purse.add_child(berry)
+	purse.add_child(_label("%d berries" % int(info.get("berries", 0)), 13, c.ink, 800))
+	bc.add_child(purse)
 	col.add_child(box)
 
 	# The actions.
 	var items := VBoxContainer.new()
 	items.add_theme_constant_override("separation", 2)
 	var hint: Control = _chip(str(info.get("pause_key", "")), c.ink2, c.raised, c.sec_line) if str(info.get("pause_key", "")) != "" else null
-	var price := _chip("%d berries" % int(info.get("spawn_price", 0)), c.ink2, c.raised, c.sec_line)
+	var price := _chip("costs %d" % int(info.get("spawn_price", 0)), c.ink2, c.raised, c.sec_line)   # "30 berries" read as what you have
 	var count := _chip("%d/%d" % [info.found, info.found_total], Palette.tier("legendary", _dark).ink, Palette.tier("legendary", _dark).tint, Color.TRANSPARENT)
 	if info.mode == "paused":
 		items.add_child(_item("play", "Resume critters", c, pause_pressed, hint, true))

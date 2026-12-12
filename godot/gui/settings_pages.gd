@@ -1055,7 +1055,7 @@ func _device_row() -> Control:
 	var at := maxi(0, outs.find(S().value("sound.device")))
 	var pick := K.dropdown(names, at, func(i): set_value("sound.device", outs[i]))
 	pick.custom_minimum_size.x = 260
-	return K.row("Play through", "If you hear nothing, pick your speakers or headphones by name, then press a play button below.", pick)
+	return K.row("Play through", "If you hear nothing, pick your speakers or headphones by name, then let go of the volume slider: it plays a pop.", pick)
 
 
 func _sound(body: VBoxContainer) -> void:
@@ -1071,37 +1071,13 @@ func _sound(body: VBoxContainer) -> void:
 	vol.add_child(sl)
 	vol.add_child(UI.icon(Icons.line("sound", 20, c.ink3)))
 	vol.add_child(val)
+	# Each critter's own sound switch and play button are on its card in
+	# Critters, and only there: this page had a second list of them.
 	body.add_child(K.section("Master", K.card([
 		_toggle_row("Pop sounds", "Each critter makes its own little noise when you click to pop it.", "sound.pops"),
 		K.row("Volume", "", vol),
 		_device_row(),
-	])))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 0)
-	grid.add_theme_constant_override("v_separation", 0)
-	var all := _built(false) + _built(true)
-	for sp in all:
-		var on: bool = S().sp(sp, "sound")
-		var r := K.hbox(14)
-		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var av := PanelContainer.new()
-		av.custom_minimum_size = Vector2(46, 46)
-		av.add_theme_stylebox_override("panel", K.box(Palette.species_tint(sp, w.dark), 23))
-		av.add_child(CritterView.make(sp, 46, 46, 0.5))
-		r.add_child(av)
-		var nm := UI.label(Collection.species_name(sp), 15, c.ink if on else c.ink3, 800)
-		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		r.add_child(nm)
-		var spc: String = sp
-		r.add_child(K.icon_button("play", "Play %s sound" % Collection.species_name(sp).to_lower(), func(): w.main.preview_sound(spc)))
-		var tg := K.toggle(on, "%s sound" % Collection.species_name(sp), func(x): set_value("species.%s.sound" % spc, x, true))
-		tg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		r.add_child(tg)
-		var cell := K.margins(r, 20, 12, 20, 12)
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(cell)
-	body.add_child(K.section("Every critter", K.card([grid]), "Press play to hear one"))
+	]), "A critter's own sound is on its card in Critters"))
 
 
 # ============================================================ COLLECTION
@@ -1386,8 +1362,11 @@ func _rail(sp: String, worn: Array) -> Control:
 	var eco = w.main.economy
 	var col := K.vbox(12)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var filters := ["all", "head", "neck", "face", "showpiece"]
-	var labels := ["All", "Hats", "Neck", "Face", "Showpieces"]
+	# Mine: only what you own, so changing into it is not a hunt through
+	# everything there is to buy.
+	var filters := ["all", "mine", "head", "neck", "face", "showpiece"]
+	var labels := ["All", "Mine", "Hats", "Neck", "Face", "Showpieces"]
+	var mine := shop_slot == "mine"
 
 	var seg := K.seg(labels, maxi(0, filters.find(shop_slot)), func(i):
 		shop_slot = filters[i]
@@ -1401,9 +1380,9 @@ func _rail(sp: String, worn: Array) -> Control:
 	grid.add_theme_constant_override("v_separation", 12)
 	var ids := Wear.ITEMS.keys()
 	ids.sort_custom(func(a, b): return Wear.price(a) > Wear.price(b) or (Wear.price(a) == Wear.price(b) and a < b))
-	if shop_slot in ["all", "showpiece"]:
+	if shop_slot in ["all", "mine", "showpiece"]:
 		for pid in Prop.PROPS:
-			if Codes.pack_of(pid) == "" or eco.owns(pid):   # a pack's showpiece only once owned
+			if eco.owns(pid) or (not mine and Codes.pack_of(pid) == ""):   # a pack's showpiece only once owned
 				grid.add_child(_tile_prop(pid))
 	for id in ids:
 		if shop_slot == "showpiece":
@@ -1412,6 +1391,8 @@ func _rail(sp: String, worn: Array) -> Control:
 			continue
 		if Codes.pack_of(id) != "" and not eco.owns(id):
 			continue   # a pack's clothes stay out of the Shop until owned
+		if mine and not eco.owns(id):
+			continue
 		if shop_slot == "showpiece" and Wear.ITEMS[id][2] != "showpiece":
 			continue
 		if shop_slot in ["head", "neck", "face"] and Wear.slot(id) != shop_slot:
@@ -1424,6 +1405,11 @@ func _rail(sp: String, worn: Array) -> Control:
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size.x = 280
 		col.add_child(note)
+	if mine and grid.get_child_count() == 0:
+		var none := UI.label("Nothing of yours yet. What you buy, or find in a gift, shows here.", 13, K.c.ink2, 700)
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		none.custom_minimum_size.x = 280
+		col.add_child(none)
 	# The rail scrolls on its own, so the dressing room stays in view.
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
