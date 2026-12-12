@@ -42,6 +42,18 @@ jobs:
           # git grep's 1 means no match; GitHub ends a pwsh step with $LASTEXITCODE.
           exit 0
 
+      - name: No token or home folder is tracked
+        shell: pwsh
+        run: |
+          # The posting tools' keys and tokens live outside the repo (tools/post).
+          # Fail on the shapes of Google, GitHub and Anthropic secrets, and on a
+          # real Windows home folder (C:\Users\me and the like are fine).
+          $pat = 'GOCSPX-|ya29\.|1//0[A-Za-z0-9_-]{20}|gh[pousr]_[A-Za-z0-9]{30}|github_pat_|AIza[0-9A-Za-z_-]{35}|sk-ant-|[A-Za-z]:[\\/]+Users[\\/]+[A-Za-z0-9_.-]+'
+          $hits = @(git grep -n -I -E -i -e $pat -- . ':!.github/workflows/tests.yml' | Where-Object { $_ -notmatch '(?i)Users[\\/]+(me|you|Public|USERNAME|name)\b' })
+          if ($LASTEXITCODE -gt 1) { throw "git grep failed ($LASTEXITCODE)" }
+          if ($hits.Count -gt 0) { throw "Tracked files hold a token or a home folder:`n$(($hits | ForEach-Object { ($_ -split ':')[0..1] -join ':' }) -join "`n")" }
+          exit 0
+
       - name: Posting tool tests
         shell: pwsh
         run: python -m unittest tools/post/test_post.py
