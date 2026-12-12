@@ -630,17 +630,17 @@ func _versions(sp: String) -> Control:
 		var tc: Dictionary = Palette.tier(tier, w.dark)
 		var v := K.vbox(4)
 		var well := PanelContainer.new()
-		well.custom_minimum_size = Vector2(116, 92)
+		well.custom_minimum_size = Vector2(104, 84)   # four tiles to a row beside the picture: a visitor has seven colours
 		well.add_theme_stylebox_override("panel", K.box(Palette.species_tint(sp, w.dark) if n > 0 else c.ph_bg, 10))
 		# Drawn once and left. Until it is met its own art stays unseen: the
 		# shadow is the kind's everyday look, or a colour already met.
-		var view := CritterView.make(sp, 116, 88, 0.8, "sit", false, -1, [], true, {},
+		var view := CritterView.make(sp, 104, 80, 0.75, "sit", false, -1, [], true, {},
 			variant if n > 0 else w.main.met_variant(sp), Species.version_for(sp, tier) if n > 0 else "")
 		if n == 0:
 			view.modulate = _shadow()
 		well.add_child(view)
 		v.add_child(well)
-		var what := "Not yet met" if slot[1] in ["", "?"] else "A secret colour"
+		var what := "Not yet met" if slot[1] in ["", "?"] else "Secret colour"
 		if n > 0:
 			what = Collection.variant_name(variant) if variant != "" else Collection.critter_name(sp, tier)
 		var nm := UI.label(what, 13, c.ink if n > 0 else c.ink3, 800)

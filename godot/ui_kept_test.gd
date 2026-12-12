@@ -773,6 +773,24 @@ func _initialize() -> void:
 		button("Collection").pressed.emit()
 		check(w.page == "collection", "Collection, at the top of the page, goes back: " + w.page)
 		await process_frame
+	# A Legendary visitor's colours stand four to a row beside its picture.
+	# The window here is never shown and wraps nothing, so the tiles are
+	# measured against the room the page gives them.
+	reset()
+	w.selected_species = visitor
+	eco.collection[visitor + ":legendary"] = {"first": 4, "count": 1}
+	eco.collection["%s:legendary:%s" % [visitor, Species.variants(visitor)[0]]] = {"first": 4, "count": 1}
+	w.go("critter")
+	var flows: Array = w._body.find_children("*", "HFlowContainer", true, false).filter(func(f):
+		return f.get_child_count() == Species.variants(visitor).size() and f.get_child(0) is PanelContainer)   # not the Trail's chips
+	check(flows.size() == 1, "a visitor met has a tile for each of its colours: %d rows of tiles found" % flows.size())
+	if flows.size() == 1:
+		var head: Node = flows[0].get_parent().get_parent().get_parent()   # the picture, then the name and the tiles
+		var room: float = (w.W - w.SIDE_W - 80) - head.get_child(0).get_combined_minimum_size().x - head.get_theme_constant("separation")
+		var widest: float = flows[0].get_children().map(func(t): return t.get_combined_minimum_size().x).max()
+		var four: float = 4 * widest + 3 * flows[0].get_theme_constant("h_separation")
+		check(head is HBoxContainer and four <= room, "four of them fit a row beside the picture: %d px of %d" % [four, room])
+	await process_frame
 	# A version met is shown by its own name.
 	reset()
 	w.selected_species = "otter"
