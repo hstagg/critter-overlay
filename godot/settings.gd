@@ -57,7 +57,7 @@ const DEFAULTS := {
 	"system": {
 		"pause_key": {"mods": 6, "vk": 0x50},   # Ctrl+Shift+P (MOD_CONTROL | MOD_SHIFT)
 		"spawn_key": {"mods": 0, "vk": 0},      # not set
-		"theme": "system",         # system | light | dark
+		"theme": "dark",           # system | light | dark. Dark for a fresh install (the 3.5.0 look is designed dark first)
 		"detail": "detailed",      # detailed | simple
 		"seen_log": true,
 		"onboarded": false,

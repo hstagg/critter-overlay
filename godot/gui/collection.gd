@@ -345,9 +345,9 @@ func _filter_bar(c: Dictionary) -> Control:
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(76, 32)
 		var on: bool = filter == f[0]
-		b.add_theme_stylebox_override("normal", UI.box(c.surface if on else Color.TRANSPARENT, 11, c.outline if on else Color.TRANSPARENT, 2 if on else 0))
-		b.add_theme_stylebox_override("hover", UI.box(c.surface if on else c.div, 11, c.outline if on else Color.TRANSPARENT, 2 if on else 0))
-		b.add_theme_stylebox_override("pressed", UI.box(c.surface, 11, c.outline, 2))
+		b.add_theme_stylebox_override("normal", UI.box(c.seg_on if on else Color.TRANSPARENT, 11))
+		b.add_theme_stylebox_override("hover", UI.box(c.seg_on if on else c.nav_h, 11))
+		b.add_theme_stylebox_override("pressed", UI.box(c.seg_on, 11))
 		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		b.add_theme_font_override("font", UI.font(800))
 		b.add_theme_font_size_override("font_size", 13)
@@ -449,8 +449,8 @@ func _card(sp: String, c: Dictionary) -> Control:
 	card.custom_minimum_size.x = CARD_W
 	# A completed row: a gold frame and a title (economy design, section 8).
 	var done: bool = economy.row_complete(sp)
-	var edge: Color = Color("#E3A72F") if done else (c.outline if sp == focus else c.line)
-	var cs := UI.box(c.surface, 18, edge, 3 if (done or sp == focus) else 2)
+	var edge: Color = Color("#E3A72F") if done else (c.outline if sp == focus else c.thing)
+	var cs := UI.box(c.thing, 18, edge, 3 if (done or sp == focus) else 2)
 	card.add_theme_stylebox_override("panel", cs)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)

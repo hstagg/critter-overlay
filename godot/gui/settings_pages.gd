@@ -216,7 +216,7 @@ func _home(body: VBoxContainer) -> void:
 		w.rebuild()))
 	var scene := PanelContainer.new()
 	scene.custom_minimum_size.y = 170
-	scene.add_theme_stylebox_override("panel", K.box(Color("#DCE3EA") if not w.dark else Color("#2A2F38"), 16))
+	scene.add_theme_stylebox_override("panel", K.box(c.well, 16))
 	var strip := K.hbox(DESK_GAP)
 	strip.alignment = BoxContainer.ALIGNMENT_CENTER
 	strip.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -256,7 +256,7 @@ func _home(body: VBoxContainer) -> void:
 	var rr := K.hbox(16)
 	var moon := PanelContainer.new()
 	moon.custom_minimum_size = Vector2(64, 64)
-	moon.add_theme_stylebox_override("panel", K.box(c.surface, 20, c.outline, 2))
+	moon.add_theme_stylebox_override("panel", K.box(c.rh_moon, 20, c.rh_moon, 2))
 	moon.add_child(UI.icon(Icons.line("moon", 30, c.rh_ink)))
 	moon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rr.add_child(moon)
@@ -655,7 +655,7 @@ func _versions(sp: String) -> Control:
 		seen.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(seen)
 		var tile := PanelContainer.new()
-		var ts := K.box(c.surface, 16, c.line, 2)
+		var ts := K.box(c.thing, 16, c.thing, 2)
 		ts.set_content_margin_all(8)
 		tile.add_theme_stylebox_override("panel", ts)
 		tile.add_child(v)
@@ -971,7 +971,7 @@ func _world(body: VBoxContainer) -> void:
 	var br := K.hbox(16)
 	var moon := PanelContainer.new()
 	moon.custom_minimum_size = Vector2(56, 56)
-	moon.add_theme_stylebox_override("panel", K.box(c.surface, 18, c.outline, 2))
+	moon.add_theme_stylebox_override("panel", K.box(c.rh_moon, 18, c.rh_moon, 2))
 	moon.add_child(UI.icon(Icons.line("moon", 28, c.rh_ink)))
 	br.add_child(moon)
 	var bt := K.vbox(3)
@@ -1685,7 +1685,7 @@ func _system(body: VBoxContainer) -> void:
 	var themes := ["system", "light", "dark"]
 	var details := ["detailed", "simple"]
 	body.add_child(K.section("Display", K.card([
-		K.row("Theme", "Follows your Windows light or dark setting unless you pick one.",
+		K.row("Theme", "Dark to start with. Pick Light, or let it follow Windows.",
 			K.seg(["Match Windows", "Light", "Dark"], maxi(0, themes.find(S().value("system.theme"))), func(i): set_value("system.theme", themes[i]))),
 		K.row("Animation detail", "Simple uses fewer animation layers, for slower computers.",
 			K.seg(["Detailed", "Simple"], maxi(0, details.find(S().value("system.detail"))), func(i): set_value("system.detail", details[i], true))),
