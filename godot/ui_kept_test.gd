@@ -14,6 +14,9 @@ extends SceneTree
 ##      (notes, the tray, the Studio's back button) builds a page.
 ##   4. The Studio's doors. Start building and Edit shapes, pressed on My
 ##      critters, each ask the game for the Studio.
+##   5. No view is wider than its page (settings_window.gd overflow).
+## And, as the Shop needs the whole game stood in behind it, the Shop's Mine
+## filter is checked here too.
 ##
 ## A control is known by its own words, or its tooltip, or failing those the
 ## title of the row it is in; one of a row's choices by the row's title and
@@ -42,7 +45,13 @@ const ROOT := "user://ui_kept_test"
 const OLD_PAGES := ["home", "critters", "my_critters", "focus", "world", "sound", "collection", "shop", "system"]
 # Controls of 3.4.0 that were meant to go, by name, each with the change that
 # took it.
-const GONE := []
+const GONE := [
+	# Sound's second list of critters (step 2). Each one's switch stays on its
+	# own card ("Kitten pop sound"), writing the same setting.
+	"switch: Duckling sound", "switch: Golden kitten sound", "switch: Hedgehog sound", "switch: Kitten sound",
+	"switch: Otter sound", "switch: Panda sound", "switch: Rabbit sound", "switch: Squirrel sound",
+	"switch: Turtle sound", "switch: Unicorn sound",
+]
 
 var fails := 0
 var checks := 0
@@ -389,6 +398,7 @@ func show_view(name: String, page: String, work: bool, setup := Callable()) -> v
 	w.page = page
 	w.rebuild(false)
 	check(w._body.get_child_count() > 0, "the view builds: " + name)
+	check(w.overflow() == 0, "the view fits its page: %s (%d px too wide)" % [name, w.overflow()])
 	# The page, the sidebar and the title bar.
 	var tops: Array = [w._body, w._side, w._scroll.get_parent().get_child(0)]
 	seen_views.append(name)
@@ -529,6 +539,21 @@ func _initialize() -> void:
 		eco.props_out = {prop: 0.5})
 	await show_view("shop, showpieces only", "shop", false, func(): pages.shop_slot = "showpiece")
 
+	# --- The Shop's Mine filter: only what you own, and a line with nothing yet.
+	await show_view("shop, mine, nothing owned", "shop", false, func(): pages.shop_slot = "mine")
+	var tiles := controls(w.live.shop_rail, [])
+	var words := []
+	for l in w._body.find_children("*", "Label", true, false):
+		if not l.is_queued_for_deletion():
+			words.append(l.text)
+	check(tiles.is_empty() and words.any(func(t): return t.begins_with("Nothing of yours yet")), "Mine with nothing owned lists nothing and says so: %d tiles" % tiles.size())
+	await show_view("shop, mine", "shop", false, func():
+		pages.shop_slot = "mine"
+		eco.owned = [item, prop])
+	tiles = controls(w.live.shop_rail, []).map(func(t): return name_of(t, w._body))
+	check(tiles.size() == 2 and tiles.has("button: Try on the " + Wear.item_name(item).to_lower()) and tiles.has("button: " + Prop.prop_name(prop)),
+		"Mine lists what you own, clothes and showpieces, and nothing else: %s" % [tiles])
+
 	# --- The Collection and My critters, with none of your own, then some.
 	await show_view("collection", "collection", false)
 	await show_view("my critters, none yet", "my_critters", false)
@@ -577,8 +602,13 @@ func _initialize() -> void:
 				continue
 			for key in kept.writes[name]:
 				check(key in wrote.get(name, []), "%s still writes %s (now: %s)" % [name, key, wrote.get(name, [])])
+		var written := []
+		for name in wrote:
+			written += wrote[name]
 		for name in GONE:
 			check(not found.has(name), "meant to go, and gone: " + name)
+			for key in kept.get("writes", {}).get(name, []):
+				check(key in written, "what it wrote, another control still writes: " + key)
 
 	# --- 3: every page name the code opens Settings by builds a page.
 	var names := OLD_PAGES.duplicate()

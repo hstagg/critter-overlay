@@ -57,6 +57,8 @@ func _initialize() -> void:
 	tray.open()
 	var pause := button(tray, "Pause critters")
 	check(pause != null and says(tray, "Focused 10 min") and says(tray, "Gift in 5 min"), "the open panel shows the state")
+	check(says(tray, "40 berries"), "with the berries, though a gift is counting down")
+	check(says(tray, "costs 30") and not says(tray, "30 berries"), "and the chip beside Spawn says it is a price, not what you have")
 
 	# The same state again, a little later: nothing to draw again.
 	tray.update({"focus_min": 10.3, "gift_min": 4.5, "gift_progress": 0.5})
@@ -82,6 +84,7 @@ func _initialize() -> void:
 	check(says(tray, "50 berries"), "and each new one")
 	tray.update({"mode": "paused"})
 	check(button(tray, "Resume critters") != null and button(tray, "Pause critters") == null, "paused, it offers Resume")
+	check(says(tray, "50 berries"), "and still shows the berries")
 	var resume := button(tray, "Resume critters")
 	tray.update({"focus_min": 10.7, "gift_progress": 0.9})
 	check(button(tray, "Resume critters") == resume, "and stays as built while nothing it shows changes")
