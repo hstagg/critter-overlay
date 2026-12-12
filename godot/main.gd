@@ -83,6 +83,8 @@ extends Node2D
 ##   --break-species=A,B,..  the thrown one, then the rack (--break-demo)
 ##   --break-aim=PX     how far below the rack's point it is aimed (default 7)
 ##   --break-flick=S    S seconds after the break, one more flicked off the screen
+##   --cast=A,B,..      for filming: these critters, sitting spread along the
+##                      bottom of the screen, in this order
 ##   --poke-demo=A,B    for filming: the pointer comes in and tickles A (a rub,
 ##                      no button), then clicks B to pop it
 ##   --shop-demo=A,B    with --open=shop:SPECIES: tries on and buys each item
@@ -217,6 +219,7 @@ var break_aim := 7.0           # --break-aim
 var break_flick := 0.0         # --break-flick
 var shop_demo := []            # --shop-demo
 var poke_demo := []            # --poke-demo
+var cast := []                 # --cast
 var dress_flag := {}           # --dress: species -> items
 var props_flag := {}           # --props: showpiece -> x
 var _paid_spawn := false       # the next arrival was bought with Spawn now: it always rolls
@@ -390,6 +393,8 @@ func _ready() -> void:
 			break_aim = float(v)
 		elif arg.begins_with("--break-species="):
 			break_species = Array(v.split(","))
+		elif arg.begins_with("--cast="):
+			cast = Array(v.split(","))
 		elif arg.begins_with("--poke-demo="):
 			poke_demo = Array(v.split(","))
 		elif arg.begins_with("--shop-demo="):
@@ -683,6 +688,12 @@ func _ready() -> void:
 		return
 	if stills_dir != "":
 		_stills()
+		return
+	if not cast.is_empty():
+		fixed_count = cast.size()
+		for i in cast.size():
+			var x := area.position.x + area.size.x * (i + 1.0) / (cast.size() + 1.0)
+			_spawn("roam", "sit", Vector2(x, area.end.y - 60.0 * Critter.zoom), cast[i]).critter.mode_left = INF
 		return
 	if fixed_count > 0 or fixed_perimeter > 0:
 		for i in maxi(fixed_count, 0):
