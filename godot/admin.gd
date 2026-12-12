@@ -474,7 +474,7 @@ func desktop_check() -> void:
 	var hw := func(win: Window) -> int: return DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id())
 	var mine: int = main.native.window_z(hw.call(sw))
 	var below: int = main.hosts.filter(func(h): return main.native.window_z(hw.call(h.win)) > mine).size()
-	now_playing = "Stay on the desktop: on; %d of %d critters behind this window. Turn it off in World or the tray." % [below, main.hosts.size()]
+	now_playing = "Stay on the desktop: on; %d of %d critters behind this window. Turn it off in Settings > World or the tray." % [below, main.hosts.size()]
 	print("ADMIN ", now_playing)
 
 
@@ -843,7 +843,7 @@ func screen_next() -> void:
 	# main one); a second later a note says how many critters are on it.
 	var n := DisplayServer.get_screen_count()
 	if n < 2:
-		main.toasts.show_note(Icons.berry(40), "Admin", "Only one screen here", "World > Screen shows with two or more; the critters stay on this one.")
+		main.toasts.show_note(Icons.berry(40), "Admin", "Only one screen here", "Settings > World > Screen shows with two or more; the critters stay on this one.")
 		return
 	var next := int(main.settings.value("world.screen")) + 1
 	if next == DisplayServer.get_primary_screen():

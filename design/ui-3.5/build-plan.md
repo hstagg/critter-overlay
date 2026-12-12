@@ -139,8 +139,9 @@ Whether to hold the date instead is the developer's call.
 | Step | State |
 |---|---|
 | 1, the safety net | Built: `godot/ui_kept_test.gd`, with the list of 3.4.0's controls in `godot/test_data/ui_kept.json` |
-| 2, the small fixes | Built, but for the status card (below) |
-| 3 to 7 | Not started |
+| 2, the small fixes | Built, but for the status card, which came with step 3 |
+| 3, the sidebar and Settings' tabs | Built |
+| 4 to 7 | Not started |
 
 **What step 1 checks.** The test builds every page of the Settings window
 in every state it has (51 views: each critter's card, each stage of buying
@@ -193,3 +194,44 @@ Shop stays until that moment too.
 other live numbers it already gives (one line in `status()`), so the tray
 and the window count it the same way. Section 1 said only the settings
 tour would change there.
+
+**What step 3 changed.**
+
+- **The sidebar** lists the game: Home, Collection, Critters, My critters,
+  Shop. (Critters stays until step 5 gives each critter its page.)
+  **Settings** is one row by itself at the foot, above Spawn now.
+- **Settings is one page with four tabs:** Desk (what was Focus), World,
+  Sound and App (what was System). Each tab is built by the same code that
+  built the page, so every control is the one it was. Under the tabs, one
+  line says what the tab holds.
+- **The card at the top of the sidebar** has the berries and the minutes to
+  the next gift. They are two lines, not the one line drawn in picture 8:
+  "12,345 berries" beside "Next gift in 1 h 05 min" is wider than the card.
+  The berries change in place; the page under the player is not redrawn.
+  The bare number beside Shop has gone.
+- System's row that only pointed at My critters has gone.
+- Words that named the old pages say the new places (Home's Rare Hour line,
+  two notes, one line in My critters, the Admin checklist).
+- The settings tour walks each tab as a page of its own.
+
+**Inside the code the four pages kept their names.** The Desk tab is still
+"focus" and the App tab still "system", as their settings are
+(`focus.max_out`, `system.theme`), so nothing that opens a page by name had
+to change and there is no table of old names to keep right. "settings"
+opens whichever tab was last shown. Step 4's tab will be "codes".
+
+**Checked by** `ui_kept_test.gd`: the sidebar's rows in order; all four
+tabs offered on every tab, and each showing what its page showed; the
+Settings row opening the tab last shown; the berries changing in place and
+the gift line going when no gift is left; the sidebar never taller than the
+window, the admin build's extra row included. Tried on a broken copy first
+(the App tab showing Sound's contents, and the Settings row opening
+nothing): 46 failures.
+
+**Left for later, on purpose.**
+
+- Comments in the code still say "World > Screen" and the like. They are
+  swept in step 5, with the search for old page names section 4 promises.
+- Nothing in the sidebar shows that an update is waiting (the second half
+  of fault 6 in `layouts.md`). Layout C did not promise it. A mark on the
+  Settings row would be an addition that moves nothing.

@@ -50,8 +50,9 @@ extends Node2D
 ##   --no-passthrough   leave the critter windows wholly clickable
 ##   --stay=S           visits last up to S seconds of focus (testing)
 ##   --save=PATH        the economy save (timed runs use a throwaway one)
-##   --open=PAGE        open Settings on PAGE at start (home, critters, focus,
-##                      world, sound, collection, system)
+##   --open=PAGE        open the window on PAGE at start (home, collection,
+##                      critters, my_critters, shop, or a Settings tab:
+##                      focus, world, sound, system)
 ##   --settings=PATH    the settings file (timed runs use a throwaway one)
 ##   --set=KEY:JSON     change a setting three seconds in, as Settings would
 ##                      (repeatable; testing live changes)
@@ -722,7 +723,7 @@ func _customs_note() -> void:
 		return
 	toasts.show_note(Icons.line("heart", 40, Color("#C0548A")), "From v2.0",
 		"Your custom critters are back",
-		"%s you made in v2.0 %s here, switched off for now. Turn %s on in Settings › System › Custom critters." % [
+		"%s you made in v2.0 %s here, switched off for now. Turn %s on in My critters." % [
 			"The critter" if customs_back == 1 else "The %d critters" % customs_back,
 			"is" if customs_back == 1 else "are", "it" if customs_back == 1 else "them"])
 
@@ -1856,7 +1857,7 @@ func _run_toast_demo() -> void:
 func _tour() -> void:
 	# --settings-tour: every page, top to bottom, saved for checking by eye.
 	await get_tree().create_timer(1.5).timeout
-	var tour_pages: Array = SettingsWindow.NAV + ([["admin"]] if admin_on() else [])
+	var tour_pages: Array = SettingsWindow.NAV + SettingsWindow.TABS + ([["admin"]] if admin_on() else [])   # each of Settings' tabs is a page here
 	# My critters' other views (A2): Make a critter, then one critter of each kind.
 	var at := tour_pages.find(SettingsWindow.NAV.filter(func(x): return x[0] == "my_critters")[0]) + 1
 	var mine := ["my_critters:make"]
@@ -2544,10 +2545,12 @@ func status() -> Dictionary:
 			species_out.append(h.species)
 	var boost: float = economy.rare_hour_boost
 	var how: String = {1.5: "half as likely again", 2.0: "twice as likely", 3.0: "three times as likely"}.get(boost, "%.1f times as likely" % boost)
+	var gift_min: float = _next_gift()[0]
 	var now_min: int = economy._local_minute()
 	var start: int = economy.rare_hour_start * 60
 	return {"mode": mode, "focus_min": economy.session_min, "out": hosts.size(), "max_out": _max_out(),
 		"next_text": next_text, "next_progress": clampf(progress, 0.0, 1.0), "luck": economy.luck(),
+		"gift_text": "Next gift in %s" % Tray._mins(gift_min) if gift_min >= 0.0 else "",
 		"desk": desk, "species_out": species_out,
 		"rare_hour": {"enabled": economy.rare_hour_enabled, "on": economy.in_rare_hour(),
 			"start": "%02d:00" % economy.rare_hour_start, "end": economy.rare_hour_ends(), "start_h": economy.rare_hour_start,
@@ -2647,7 +2650,7 @@ func redeem_code(text: String) -> Dictionary:
 		var gave := ["%s berries" % SettingsWindow._thousands(paid)] if paid > 0 else []
 		gave.append("the %s" % Wear.item_name(Codes.PACKS.creator.clothes[0]).to_lower())
 		gave.append("the Supporter Pack")
-		gave.append("creator mode, in System > Creator")
+		gave.append("creator mode, in Settings > App")
 		toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Creator code", "Thank you for showing your critters",
 			"It gave you %s." % _and(gave), "#D9961A")
 	else:
@@ -2917,10 +2920,9 @@ func _redraw_all(from := Rect2()) -> void:
 	_show_critters()
 
 
-func _update_tray() -> void:
-	if tray == null or economy == null:
-		return
-	var mode := "paused" if paused else ("napping" if presence.away else "running")
+func _next_gift() -> Array:
+	# Focus minutes to the next gift (-1 with none to come) and how far
+	# towards it, for the tray and the Settings sidebar alike.
 	var gift_min := -1.0
 	var gift_progress: float = economy.gift_progress()
 	if economy.next_gift < Economy.GIFTS.size():
@@ -2929,6 +2931,16 @@ func _update_tray() -> void:
 	if not early.is_empty() and (gift_min < 0.0 or early[0] < gift_min):
 		gift_min = early[0]   # an early gift comes first (D32)
 		gift_progress = early[1]
+	return [gift_min, gift_progress]
+
+
+func _update_tray() -> void:
+	if tray == null or economy == null:
+		return
+	var mode := "paused" if paused else ("napping" if presence.away else "running")
+	var gift := _next_gift()
+	var gift_min: float = gift[0]
+	var gift_progress: float = gift[1]
 	var counts := collection_counts()
 	tray.update({"version": updater.version_name(VERSION), "mode": mode, "out": hosts.size(), "focus_min": economy.session_min,
 		"rare_hour_until": economy.rare_hour_ends() if economy.in_rare_hour() else "",

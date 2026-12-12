@@ -591,7 +591,7 @@ func _install(body: VBoxContainer) -> void:
 	sl.custom_minimum_size.x = 420
 	card.add_child(sl)
 	if err != "":
-		var after := "Nothing was added. Updates come through the System page, and your critters all stay." if newer \
+		var after := "Nothing was added. Updates come through Settings, App, and your critters all stay." if newer \
 			else "Nothing was added. If a code came with it, you can paste that into Make a critter instead."
 		card.add_child(UI.label(after, 13, c.ink2, 700))
 		var row := K.hbox(10)
