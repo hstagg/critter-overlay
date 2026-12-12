@@ -409,19 +409,30 @@ func _nav_button(key: String, label: String, icon: String) -> Button:
 	if key == "my_critters":
 		# How many, or New with none yet (A0).
 		var mine: int = pages.my.count()
-		var mc := UI.chip("%d" % mine, c.ink, c.track) if mine > 0 else K.new_pill()
+		var mc := UI.chip("%d" % mine, c.ink, c.thing) if mine > 0 else K.new_pill()
 		mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-		mc.position.x -= 10
+		_at_right(mc)
 		b.add_child(mc)
 	if key == "collection":
 		# The found count, in Legendary's colours.
 		var t := Palette.tier("legendary", dark)
 		var chip := UI.chip("%d/%d" % main.collection_counts(), t.ink, t.tint)
-		chip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-		chip.position.x -= 10
+		_at_right(chip)
 		b.add_child(chip)
 	return b
+
+
+static func _at_right(chip: Control) -> void:
+	# A count at the right of a sidebar row, 10 px in, whatever its width:
+	# it grows leftwards from there. Placed by its size before it had one,
+	# a short count ("1") stuck out past the row's fill.
+	chip.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	chip.grow_vertical = Control.GROW_DIRECTION_BOTH
+	chip.offset_left = -10
+	chip.offset_right = -10
+	chip.offset_top = 0
+	chip.offset_bottom = 0
 
 
 func scroll_to(c: Control) -> void:

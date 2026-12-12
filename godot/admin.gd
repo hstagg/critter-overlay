@@ -347,6 +347,10 @@ func run(action: String, chosen := "kitten") -> void:
 			creator_check()
 		"open":
 			main.open_settings(arg)
+		"theme":
+			# The look: the other theme, with Settings open on Home.
+			main.settings.set_value("system.theme", "dark" if main.settings.value("system.theme") == "light" else "light")
+			main.open_settings("home")
 		"url":
 			OS.shell_open(arg)
 		"studio":
