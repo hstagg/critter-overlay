@@ -1,7 +1,7 @@
 extends SubViewportContainer
 ## A real critter idling inside a GUI panel: the same rig as on the desktop,
 ## drawn into its own small viewport and scaled to fit. Used by the Settings
-## pages (Home's desk, the Critters preview, the Focus explainer, Sound).
+## pages (Home's desk, a critter's page, the Desk tab's explainer, the Shop).
 
 const Species := preload("res://species.gd")
 

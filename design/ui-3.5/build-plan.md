@@ -142,7 +142,8 @@ Whether to hold the date instead is the developer's call.
 | 2, the small fixes | Built, but for the status card, which came with step 3 |
 | 3, the sidebar and Settings' tabs | Built |
 | 4, the codes tab | Built |
-| 5 to 7 | Not started |
+| 5, one page per critter | Built |
+| 6 and 7 | Not started |
 
 **What step 1 checks.** The test builds every page of the Settings window
 in every state it has (51 views: each critter's card, each stage of buying
@@ -257,3 +258,65 @@ page name is "codes" and will not change when its words do.
 it holds the code box and Redeem, and the App tab does not; the Shop's
 link opens it; every control the Codes section had in 3.4.0 is still
 found.
+
+**What step 5 changed.**
+
+- **Each critter has a page,** opened by clicking its card in the
+  Collection. It holds the critter itself; its name and how it walks; its
+  bond, with what a bond is for said in words; a tile for each version of
+  it, with that version's own picture and name once met and a shadow and
+  its rarity until then (a Legendary visitor's tiles are its colours, and
+  how many there are stays secret until it is met); what it is wearing,
+  with **Dress up** into the Shop on that critter; a treat to call it; and
+  every control the Critters page had for it, a row each: Visits your desk,
+  How often it visits, Speed, Activity, Trail, Pop sound with its play
+  button, and Reset. **Collection**, at the top, goes back to its card.
+- **The Critters page and its row in the sidebar have gone.** The sidebar
+  is Home, Collection, My critters, Shop, and Settings.
+- **Size and Opacity** are on Settings, Desk, under the three pictures, in
+  a section named Every critter.
+- **Reset all critters** is a row of Settings, App, above Reset all
+  settings.
+- A homemade critter's card in the Collection opens it in My critters.
+- The settings tour walks an everyday critter's page and a Legendary
+  visitor's.
+
+**One thing the merge made necessary: every card names its critter.**
+Until now the Collection hid a critter's name until you met it ("Not yet
+met"), while the Critters page named all of them from the first minute, as
+the welcome does. With one list instead of two, a player who wants to
+switch off or slow down a critter has to be able to find its card, so each
+card now shows the name at once. What stays unseen until a critter is met
+is its picture (a shadow), each Rare and Epic version, and a visitor's
+colours. A card also says **Off** when its critter is switched off, as the
+old picker did.
+
+**One thing lost on the cards, said elsewhere.** A card is one button now,
+so pointing at its hearts or its pips no longer shows their small notes
+(what a bond is for; which tier a pip is). The critter's page says both in
+words, which a note that only shows when pointed at never did for a player
+who does not hover.
+
+**Inside the code.** The page is "critter" and shows the window's chosen
+critter (`open_settings("critter", "otter")`; `--open=critter:otter`).
+"critters", the old page's name, opens the Collection. A full-only kind in
+3.6.0 opens the same page and can explain itself there.
+
+**The comments.** The code's comments that named the old pages ("World >
+Screen", "System > Updates") now name the new places. Older plans under
+`docs/` are left as they were written.
+
+**Checked by** `ui_kept_test.gd`: each critter's page in every state it has
+(every critter, switched off, the last one on, a treat bought, dressed,
+every version met, a visitor met, the admin build's extra row); every
+control of the old card found on the page and writing the setting it wrote
+in 3.4.0; a card naming its critter met or not, saying Off, and opening
+the page; Dress up opening the Shop on that critter; Collection going
+back; a homemade card opening My critters; Size and Opacity on Desk; Reset
+all critters on App; "critters" opening the Collection. Four controls are
+named as gone, each with what does its job now (the sidebar's Critters
+row, the picker's two "your own" tiles, and the Reset all critters button,
+whose row's button is worded Reset). Tried on a broken copy first (the
+page without its Pop sound row, and the cards hiding unmet names): it
+failed on both. `settings_leak_test.gd` builds the page in place of the
+old one and finds nothing left behind.
