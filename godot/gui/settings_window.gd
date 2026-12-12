@@ -21,11 +21,7 @@ const H := 760
 const SIDE_W := 232
 const NAV := [["home", "Home", "home"], ["collection", "Collection", "star"], ["critters", "Critters", "paw"],
 	["my_critters", "My critters", "plus"], ["shop", "Shop", "heart"]]
-# Settings' tabs. Each was a page with its own row in the sidebar and keeps
-# that page's name (its settings' prefix too), so whatever opened "system"
-# still does: it is Settings on the App tab. "settings" itself opens the tab
-# last shown.
-const TABS := [["focus", "Desk"], ["world", "World"], ["sound", "Sound"], ["system", "App"]]
+const TABS := Pages.TABS            # Settings' tabs; "settings" itself opens the one last shown
 
 var main: Node                     # main.gd
 var page := "home"

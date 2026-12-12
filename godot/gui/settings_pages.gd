@@ -61,7 +61,12 @@ func build(page: String, body: VBoxContainer) -> void:
 			admin_page.build(body)
 
 
-# What each of Settings' tabs holds, said under the tabs.
+# Settings' tabs: the page's name, and the tab's words. Each was a page with
+# its own row in the sidebar and keeps that page's name (its settings' prefix
+# too), so whatever opened "system" still does: it is Settings on the App
+# tab.
+const TABS := [["focus", "Desk"], ["world", "World"], ["sound", "Sound"], ["system", "App"]]
+# What each tab holds, said under the tabs.
 const TAB_SAYS := {
 	"focus": "Critters gather while you work and curl up for a nap when you step away.",
 	"world": "How the living world behaves, and how rare things get.",
@@ -77,8 +82,8 @@ func _settings(tab: String, body: VBoxContainer) -> void:
 	var c := K.c
 	var top := K.vbox(14)
 	top.add_child(UI.label("Settings", 32, c.ink, 600, true))
-	var keys: Array = w.TABS.map(func(t): return t[0])
-	var tabs := K.seg(w.TABS.map(func(t): return t[1]), keys.find(tab), func(i): w.go(keys[i]))
+	var keys: Array = TABS.map(func(t): return t[0])
+	var tabs := K.seg(TABS.map(func(t): return t[1]), keys.find(tab), func(i): w.go(keys[i]))
 	tabs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	top.add_child(tabs)
 	var says := UI.label(TAB_SAYS[tab], 15, c.ink2, 400)
