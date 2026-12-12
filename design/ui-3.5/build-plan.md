@@ -144,7 +144,7 @@ Whether to hold the date instead is the developer's call.
 | 4, the codes tab | Built |
 | 5, one page per critter | Built |
 | 6, the look | Built, in two changes: the colours and controls, then the lights |
-| 7 | Not started |
+| 7, the notes and the release check | The README and the notes are written; a test installer passes the release check; the hour's run and publishing are left |
 
 **What step 1 checks.** The test builds every page of the Settings window
 in every state it has (51 views: each critter's card, each stage of buying
@@ -406,3 +406,25 @@ light behind it.
 seconds each. The Collection: 25 and 26 frames a second before, 25 and 26
 after. Home: 37 before, 37 after. The lights cost nothing that can be
 measured; the Collection is still the slowest page, as it was.
+
+**Step 7, so far.**
+
+- `release-notes-v3.5.md` is written, with a table of where each thing
+  went. The README, Troubleshooting, the critter-making guide and the
+  notices name the new places (Settings › App, not Settings › System).
+- **A test installer passes the release check.** `main` as it stands, built
+  as 3.5.0 with the version lines changed in the working copy only, went
+  through `tools\soak\vm\release_check.ps1` on the test VM on 12 December:
+  3.4.0 with a player's data updated itself to it and kept its data; it
+  started, refused a second copy, quit, toured every window (21 on the
+  screen as drawn, 905 captures with no black box), ended a failed start-up
+  cleanly, brought critters and notes in with no window blank, came back
+  from the taskbar eight times of eight, hid for a full-screen window, sent
+  a crash report, and installed fresh. Every row passed.
+- **The player build draws the look.** The tour's pictures from that
+  installed copy show the shadows and the lights as the source run does.
+  That was the open question about the shader: a release build on the
+  VM's fallback graphics compiles and runs it.
+
+Nothing was published. `release.ps1` builds and checks again when the
+developer gives the go-ahead.
