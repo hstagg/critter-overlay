@@ -131,6 +131,7 @@ Drawn on every new window here, as in round 1, and still a separate choice
 | | |
 |---|---|
 | Look picked | **Dusk with lights** (12 December) |
+| Built | Yes, 12 December: see "What step 6 changed" in `build-plan.md` |
 | Changes asked for | None |
 | Fresh installs start dark | **Yes.** The player can switch to Light (or Match Windows) in Settings |
 | Light theme (pictures 27 to 30) | Shown, not yet answered |

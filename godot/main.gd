@@ -1944,6 +1944,7 @@ func _tour() -> void:
 	open_studio()
 	await get_tree().create_timer(2.0).timeout
 	await _tour_on_screen(studio_win, "studio")
+	studio_win.get_texture().get_image().save_png(tour_dir.path_join("studio.png"))   # its colours are the palette's: seen by eye with the rest
 	studio_win.toggle_maximise()
 	await get_tree().create_timer(1.5).timeout
 	await _tour_on_screen(studio_win, "studio maximised")
