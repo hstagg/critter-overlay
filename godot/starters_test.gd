@@ -55,6 +55,7 @@ func _frame() -> void:
 	frame += 1
 	if frame == 1:
 		_window()
+		_save_keys()
 	elif frame == 3:
 		Share.clear_dir(ROOT)
 		print("STARTERS TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
@@ -231,6 +232,54 @@ func _tri() -> void:
 	check(doc.style.blush and doc.pins.is_empty(), "undo puts the style and pins back")
 	h.redo(doc)
 	check(not doc.style.blush and doc.pins.has("tail"), "redo again")
+
+
+func _save_keys() -> void:
+	# Ctrl+S (design/studio/review.md, fault 10): a new critter gets the Save
+	# box, where Enter keeps it; after that Ctrl+S saves at once.
+	var w: Window = load("res://gui/studio/studio_window.gd").new()
+	root.add_child(w)
+	w.start_from("round-cat")
+	w.skip_tips()
+	w.size = Vector2i(1280, 800)
+	w.show()                         # headless: nothing opens; a hidden window gives nothing the keyboard
+	var ctrl_s := InputEventKey.new()
+	ctrl_s.keycode = KEY_S
+	ctrl_s.ctrl_pressed = true
+	ctrl_s.pressed = true
+	w.key(ctrl_s)
+	check(w.overlay_kind == "save", "Ctrl+S on a new critter opens the Save box")
+	var fields: Array = w.overlay.find_children("*", "LineEdit", true, false) if w.overlay != null else []
+	fields = fields.filter(func(f): return f.placeholder_text == "Its name")
+	check(fields.size() == 1 and w.gui_get_focus_owner() == fields[0], "with its name box ready to type in (%d name boxes, the keyboard at %s)" % [fields.size(), w.gui_get_focus_owner()])
+	if fields.is_empty():
+		return
+	var field: LineEdit = fields[0]
+	field.text = "Pip"
+	field.text_changed.emit("Pip")
+	var keeps: Array = w.overlay.find_children("*", "Button", true, false).filter(func(x): return str(x.text).begins_with("Keep "))
+	check(keeps.size() == 1 and keeps[0].text == "Keep Pip", "the Keep button names it as it is typed (%s)" % [keeps.map(func(x): return x.text)])
+	field.text_submitted.emit("Pip")
+	var id: String = w.editing_id
+	check(w.overlay == null and id != "" and Customs.all.has(id) and Customs.all[id].name == "Pip", "Enter in the name box keeps it")
+	check(w._name_field.text == "Pip" and not w.changed, "and the top bar's name box says Pip")
+	if not Customs.all.has(id):
+		return
+	var rev := int(Customs.all[id].get("rev", 0))
+	w.key(ctrl_s)
+	check(w.overlay == null and int(Customs.all[id].get("rev", 0)) == rev, "Ctrl+S with nothing changed saves nothing, and opens nothing")
+	w.pick_part("walk-body")
+	w.sel = [0]
+	w.set_fill("#A9D99B")
+	check(w.changed, "a recolour is a change")
+	w.key(ctrl_s)
+	var folder := str(Customs.all[id]["_dir"])
+	check(w.overlay == null and not w.changed and int(Customs.all[id].get("rev", 0)) == rev + 1, "Ctrl+S on a saved critter saves at once, with no box")
+	check(FileAccess.get_file_as_string(folder.path_join("parts/walk-body.svg")).contains("#A9D99B") and Customs.all[id].name == "Pip", "its art is the new art, its name kept")
+	w.open_save()
+	check(w.overlay_kind == "save", "the Save button still opens the box")
+	w.close_overlay()
+	w.queue_free()
 
 
 func _window() -> void:

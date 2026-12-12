@@ -9,7 +9,9 @@ extends SceneTree
 ## tooltip (the tools with their keys), the ? panel lists every key the
 ## window answers to, the first-time tips show only while settings.gd's
 ## studio.tips_seen is false, an empty part's hint card, and Save with parts
-## missing naming them.
+## missing naming them. The quick fixes from design/studio/review.md (_keys):
+## the keys work whatever has the keyboard, pressed through the window's own
+## input as Windows would, and stand aside for a text box; Esc never leaves.
 ## Run: godot --headless --path godot --script res://studio_test.gd
 
 const Tools := preload("res://gui/studio/tools.gd")
@@ -75,6 +77,7 @@ var frame := 0
 var drawn := 0
 var studio: Window
 var helpw: Window
+var keysw: Window
 var fake: FakeMain
 
 
@@ -84,8 +87,10 @@ func _frame() -> void:
 		_guide_and_room()
 		_gui()
 		_help()
+		_keys_open()
 	elif frame == 3:
 		_tooltips()
+		_keys()
 	elif frame == 4:
 		var none := _untipped(helpw)
 		check(none.is_empty(), "in Pins mode too (not: %s)" % [none])
@@ -499,6 +504,17 @@ func _help() -> void:
 	check(w.tip_i == 0, "with the key false again, they show again")
 	w.key(_key(KEY_ESCAPE))
 	check(w.tip_i == -1 and not w.doc.is_empty() and fake.settings.value("studio.tips_seen") == true, "Esc skips the tips (and doesn't leave)")
+	# Esc only lets go: with nothing picked it stays, changed or not.
+	w.sel = []
+	w.set_tool("move")
+	w.changed = false
+	w.key(_key(KEY_ESCAPE))
+	w.key(_key(KEY_ESCAPE))
+	check(not w.doc.is_empty() and w.canvas != null and w.overlay == null, "Esc with nothing picked stays in the Studio")
+	w.changed = true
+	w.key(_key(KEY_ESCAPE))
+	check(w.overlay == null and w.unsaved(), "and doesn't ask to leave with unsaved work either")
+	w.changed = false
 	# The preview's More moves: every other move it has, played on a pick.
 	var pv = Preview.new(w)
 	pv.view = CritterView.make("kitten", 200, 120)
@@ -569,7 +585,8 @@ func _help() -> void:
 	var listed := Help.listed()
 	var unlisted := []
 	var probe: Array = [KEY_DELETE, KEY_BACKSPACE, KEY_PAGEUP, KEY_PAGEDOWN, KEY_ESCAPE, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN,
-		KEY_F1, KEY_HOME, KEY_END, KEY_TAB, KEY_ENTER, KEY_INSERT, KEY_SPACE]
+		KEY_F1, KEY_HOME, KEY_END, KEY_TAB, KEY_ENTER, KEY_INSERT, KEY_SPACE, KEY_EQUAL, KEY_PLUS, KEY_MINUS, KEY_KP_ADD,
+		KEY_KP_SUBTRACT, KEY_KP_0, KEY_BRACKETLEFT, KEY_BRACKETRIGHT]
 	for k in range(KEY_A, KEY_Z + 1):
 		probe.append(k)
 	for k in range(KEY_0, KEY_9 + 1):
@@ -588,6 +605,144 @@ func _help() -> void:
 	check(unlisted.is_empty(), "every key the Studio answers to is in the ? panel (not listed: %s)" % [unlisted])
 	w.load_doc(cat.doc)
 	w.build()
+
+
+func _keys_open() -> void:
+	# A window of its own, shown (headless: nothing opens), so its boxes are
+	# laid out by the time _keys() presses things two frames on.
+	var w: Window = load("res://gui/studio/studio_window.gd").new()
+	keysw = w
+	root.add_child(w)
+	w.load_doc(StartPage.starter("round-cat").doc)
+	w.build()
+	w.skip_tips()
+	w.size = Vector2i(1280, 800)
+	w.show()
+
+
+func _keys() -> void:
+	# The quick fixes from design/studio/review.md. Keys go in by push_input,
+	# the door Windows uses, so the window hears them before whatever has the
+	# keyboard does.
+	var w := keysw
+	var head := func() -> Array: return Tools.layer(w.doc, "head")
+	# First, what needs the window as it was laid out two frames ago (a
+	# rebuild, below, isn't laid out until the frame after).
+	# The top bar: the note has no room of its own, so nothing moves when it shows.
+	var bar: Control = w.get_child(1).get_child(0)
+	var note: Label = w._top_note
+	note.text = ""
+	var bare := bar.get_combined_minimum_size()
+	note.text = "Changed since you saved"
+	check(bar.get_combined_minimum_size() == bare, "the note doesn't make the top bar wider or taller (%s, %s)" % [bar.get_combined_minimum_size(), bare])
+	check(note.get_line_count() == 2 and note.get_visible_line_count() == 2 and note.size.y <= bar.size.y,
+		"at 1280 wide its longest words fit the gap on two lines (%d lines in %s)" % [note.get_line_count(), note.size])
+	note.text = "Not saved yet"
+	check(note.get_line_count() == 1, "and the short one on one")
+	note.text = ""
+	# A click ends the typing, unless it is in the box.
+	w._name_field.grab_focus()
+	w._input(_click(w._name_field.get_global_rect().get_center(), true))
+	check(w.gui_get_focus_owner() == w._name_field, "a click in the name box keeps the keyboard there")
+	w._input(_click(w._rail.get_global_rect().get_center(), true))
+	check(w.gui_get_focus_owner() == null and w._rail.get_global_rect().has_area(), "a click anywhere else ends the typing, even on a tool, which never takes the keyboard")
+	# Fault 3: after a click on a swatch, which takes the keyboard.
+	w.pick_part("head")
+	w.sel = [0]
+	w.selection_changed()
+	var fill0: String = head.call()[0].fill
+	w.style.picker.set_hex("#8CC46C")
+	var swatch: Control = null
+	for b in w._style_box.find_children("*", "BaseButton", true, false):
+		if (b as Control).focus_mode == Control.FOCUS_ALL:
+			swatch = b
+			break
+	check(swatch != null, "the colour panel has a swatch that takes the keyboard")
+	if swatch == null:
+		return
+	swatch.grab_focus()
+	check(w.gui_get_focus_owner() == swatch and head.call()[0].fill == "#8CC46C", "a swatch has the keyboard, the head recoloured")
+	w.push_input(_key(KEY_Z, true))
+	check(head.call()[0].fill == fill0, "Ctrl+Z undoes it all the same (%s)" % head.call()[0].fill)
+	# Space still moves the view from there, and doesn't press the swatch.
+	w.push_input(_key(KEY_SPACE))
+	check(w.canvas.space and head.call()[0].fill == fill0, "Space held is the canvas's, whatever has the keyboard")
+	var up := _key(KEY_SPACE)
+	up.pressed = false
+	w.push_input(up)
+	check(not w.canvas.space, "and let go")
+	# A change of mode builds a new canvas, with the keyboard nowhere.
+	w.canvas.set_zoom(1.5)
+	w.set_view_mode("pins")
+	check(w.gui_get_focus_owner() == null and w._zoom_pct.text == "150%", "after a change of mode the zoom box still says 150%% (%s)" % w._zoom_pct.text)
+	w.push_input(_key(KEY_P))
+	check(w.view_mode == "shapes", "P goes back to Shapes with the keyboard nowhere")
+	var held := _key(KEY_P)
+	held.echo = true
+	w.push_input(held)
+	check(w.view_mode == "shapes", "held down, P flips it once")
+	w.push_input(_key(KEY_SLASH, false, true, 63))
+	check(w.overlay_kind == "keys", "? opens the shortcuts")
+	w.push_input(_key(KEY_ESCAPE))
+	check(w.overlay == null, "and Esc closes them")
+	# While a text box is being typed in, the keys are its own.
+	w._name_field.grab_focus()
+	w.push_input(_key(KEY_E, false, false, 101))
+	check(w.tool == "move" and w._name_field.text == "e", "typing a name types (%s), and picks no tool" % w._name_field.text)
+	w.pick_part("head")
+	w.sel = [0]
+	w.push_input(_key(KEY_ESCAPE))
+	check(w.gui_get_focus_owner() == null and w.sel == [0], "Esc leaves the box, and lets go of nothing")
+	w.push_input(_key(KEY_E))
+	check(w.tool == "ellipse", "the next key is a shortcut again")
+	w.set_tool("move")
+	w._name_field.grab_focus()
+	w._name_field.text_submitted.emit("e")
+	check(w.gui_get_focus_owner() == null, "and so does Enter")
+	# Fault 6: Esc lets go, and that is all.
+	w.sel = [0]
+	w.set_tool("ellipse")
+	w.push_input(_key(KEY_ESCAPE))
+	check(w.sel.is_empty() and w.tool == "move", "Esc lets go of the shape and the tool")
+	w.push_input(_key(KEY_ESCAPE))
+	w.push_input(_key(KEY_ESCAPE))
+	check(w.visible and not w.doc.is_empty() and w.overlay == null, "Esc again stays in the Studio, and asks nothing")
+	# The new keys.
+	w.canvas.fit()
+	var z: float = w.canvas.zoom
+	w.push_input(_key(KEY_EQUAL, true))
+	check(is_equal_approx(w.canvas.zoom, minf(z * 1.25, 4.0)) and w._zoom_pct.text == "%d%%" % roundi(w.canvas.zoom * 100.0), "Ctrl and plus zooms in (%s)" % w._zoom_pct.text)
+	w.push_input(_key(KEY_EQUAL, true, true))
+	w.push_input(_key(KEY_MINUS, true))
+	w.push_input(_key(KEY_MINUS, true))
+	check(is_equal_approx(w.canvas.zoom, z), "with Shift too (the + key), and Ctrl and minus zooms out")
+	w.canvas.set_zoom(3.0)
+	w.push_input(_key(KEY_0, true))
+	check(is_equal_approx(w.canvas.zoom, z), "Ctrl+0 fits the frame")
+	w.pick_part("head")
+	check(head.call().size() >= 2, "the round cat's head has two shapes or more")
+	var first: Dictionary = head.call()[0].duplicate(true)
+	w.sel = [0]
+	w.push_input(_key(KEY_BRACKETRIGHT, true))
+	check(head.call()[1] == first and w.sel == [1], "Ctrl+] brings it forward")
+	w.push_input(_key(KEY_BRACKETLEFT, true))
+	check(head.call()[0] == first and w.sel == [0], "Ctrl+[ sends it back")
+	# After Keep, the name box says the name it was kept under.
+	w.critter_name = "Biscuit"
+	w.kept("biscuit-test", false, Callable())
+	check(w._name_field.text == "Biscuit" and not w.changed, "the name box shows the name it was kept under")
+	# Leaving unsaved: the sentence starts with a capital, a name is left alone.
+	w.editing_id = ""
+	w.critter_name = ""
+	w.changed = true
+	w.leave(Callable())
+	check(_texts(w.overlay).contains("Your critter hasn't been saved yet"), "Your critter, not Your Critter (%s)" % _texts(w.overlay).left(120))
+	w.close_overlay()
+	w.critter_name = "mr McDuff"
+	w.leave(Callable())
+	check(_texts(w.overlay).contains("mr McDuff hasn't been saved yet"), "and a name is written as the player wrote it")
+	w.close_overlay()
+	w.queue_free()
 
 
 func _tooltips() -> void:
