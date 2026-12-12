@@ -222,9 +222,7 @@ func _home(body: VBoxContainer) -> void:
 	grows.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	grows.custom_minimum_size.x = 110
 	luck[2].add_child(grows)
-	luck[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	luck[0].size_flags_stretch_ratio = 0.7
-	bottom.add_child(luck[0])
+	bottom.add_child(luck[0])   # as narrow as it can be: the sightings' names want the room
 
 	var rh := PanelContainer.new()
 	var rs := K.box(c.rh_bg, 20, c.rh_line, 2)
@@ -254,7 +252,7 @@ func _home(body: VBoxContainer) -> void:
 	rr.add_child(rt)
 	rh.add_child(rr)
 	rh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rh.size_flags_stretch_ratio = 1.1
+	rh.size_flags_stretch_ratio = 0.8
 	bottom.add_child(rh)
 
 	var recent := K.vbox(0)
@@ -293,7 +291,7 @@ func _home(body: VBoxContainer) -> void:
 		recent.add_child(line)
 	var rc := K.card([K.margins(recent, 20, 14, 20, 12)])
 	rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rc.size_flags_stretch_ratio = 1.1
+	rc.size_flags_stretch_ratio = 1.2
 	bottom.add_child(rc)
 	body.add_child(bottom)
 
@@ -337,6 +335,14 @@ static func desk_cell(n: int) -> Array:
 	return [DESK_CELL, 96, 0.9]
 
 
+static func desk_name(d: Dictionary) -> String:
+	# What a critter on the desk is called: a homemade one by the name it
+	# was given (its id is "custom:maple-ea9ed2"), the cast by their own.
+	if Customs.is_custom(d.species):
+		return str(Customs.all.get(d.species, {}).get("name", "Homemade critter"))
+	return Collection.critter_name(d.species, d.tier, d.get("version", ""))
+
+
 static func desk_labels(desk: Array) -> Array:
 	# The name under each critter on Home's desk strip: its own ("Sea
 	# otter", "Kitten": collection.gd critter_name) while every place still
@@ -345,7 +351,7 @@ static func desk_labels(desk: Array) -> Array:
 	# its place, and seven of them made the page wider than the window.
 	var cell: int = desk_cell(desk.size())[0]
 	var font := UI.font(800)
-	var names := desk.map(func(d): return Collection.critter_name(d.species, d.tier, d.get("version", "")))
+	var names := desk.map(desk_name)
 	var width := DESK_GAP * maxi(desk.size() - 1, 0)
 	for text in names:
 		width += maxi(cell, ceili(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 14)

@@ -49,8 +49,8 @@ From the dark tour (31 pictures):
 ### The looks
 
 Both keep the fonts, the chunky purple button, the rarity colours and the
-layout. Both take round 1's calmer rules: words about a fifth bigger, groups
-as soft panels with no outline, one quiet heading per group, the selected
+layout. Both take round 1's calmer rules: words about a fifth bigger (wrong:
+see "A correction" below), groups as soft panels with no outline, one quiet heading per group, the selected
 row a soft fill, and Home without the two boxes that repeat the status card.
 Both show the critters that are out as small faces in the status card, so a
 critter is on every page. They differ in where the purple goes.
@@ -108,6 +108,19 @@ dark edge of its light. The light is brightest where the critter stands, so
 it should hold; the build shows a dark homemade critter in its light on the
 test VM, in both themes, before the look is called done.
 
+### A correction: the words were not small
+
+Round 1 said the app's descriptions were about 10 px and its group labels
+about 9 px, and both rounds promised words "about a fifth bigger". That
+was measured off pictures that had been shrunk to fit a board, and it was
+wrong. In the app a row's title is 15 px and its description 13 px, which
+is what the mock-ups drew: the same sentence is 313 px wide in a real
+picture and about 305 px in the mock-up at the same scale. So the build
+leaves the size of the words alone. What does change is the group
+heading: 13 px small capitals in lilac become about 17 px in plain words,
+in the ink colour. The notes "Small words" and "Bigger words" on pictures
+11 and 23 overstate it; the pictures themselves are right.
+
 ### Rounded corners and a shadow
 
 Drawn on every new window here, as in round 1, and still a separate choice
@@ -151,7 +164,8 @@ rabbit's shadow, and the Calico kitten shows the plain kitten.
 From the 27 tour pictures (pictures 1 and 2):
 
 1. **The words are small.** Descriptions are about 10 px and the group
-   labels about 9 px, in lilac-grey on lilac.
+   labels about 9 px, in lilac-grey on lilac. (Wrong, measured off shrunken
+   pictures: they are 13 px. See "A correction" in round 2.)
 2. **Boxes inside boxes.** A lilac window holds a lilac page that holds
    white cards with outlines, some holding a panel of their own. Everything
    is outlined, so nothing stands out.

@@ -12,6 +12,7 @@ extends SceneTree
 
 const Collection := preload("res://gui/collection.gd")
 const Pages := preload("res://gui/settings_pages.gd")
+const Customs := preload("res://customs.gd")
 const Species := preload("res://species.gd")
 
 var fails := 0
@@ -82,6 +83,10 @@ func _initialize() -> void:
 		{"species": "unicorn", "tier": "legendary", "napping": false, "version": "", "variant": "sky"}]
 	var labels: Array = Pages.desk_labels(desk)
 	check(labels == ["Kitten", "Sea otter", "Snow otter", "Legendary unicorn"], "Home labels each by its own name, an everyday one by its kind: %s" % [labels])
+	Customs.all["custom:maple-ea9ed2"] = {"name": "Maple"}
+	labels = Pages.desk_labels([{"species": "custom:maple-ea9ed2", "tier": "common", "napping": false}])
+	check(labels == ["Maple"], "a homemade critter by the name it was given, not its id: %s" % [labels])
+	Customs.all.erase("custom:maple-ea9ed2")
 	var full := desk + [{"species": "hedgehog", "tier": "epic", "napping": false}, {"species": "rabbit", "tier": "common", "napping": false}, {"species": "squirrel", "tier": "epic", "napping": false}]
 	labels = Pages.desk_labels(full)
 	check(labels == ["", "Rare", "Rare", "Legendary", "Epic", "", "Epic"], "on a crowded desk the tier alone, an everyday one unnamed: %s" % [labels])
