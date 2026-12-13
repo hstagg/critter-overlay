@@ -1,3 +1,5 @@
 ﻿*.png
 __pycache__/
 _render_list.txt
+# The Studio design review keeps its screen pictures (review.md).
+!review/*.png
