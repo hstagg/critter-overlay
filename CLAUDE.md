@@ -171,6 +171,8 @@ docs/                    Launch plan, soak report
 
 `tools\soak\vm\release_check.ps1` runs on the test VM against a built installer: the previous release with a player's data updates itself to it, it starts, refuses a second copy and opens Settings instead, quits and keeps its saves, the settings tour finds every window on the screen as drawn, critters and their notes arrive with no window showing blank, Settings comes back from the taskbar with no black box, a window that fills the screen (a film) hides the critters, and a fresh install starts. `release.ps1` runs it before anything is published. It covers items 1, 5 and 6 below.
 
+`tools\soak\vm\hour_run.ps1` is for a release that changes the window: on the test VM, the installed build makes a critter in the Studio, then runs for an hour while the real mouse goes through every page. Run it by hand after the release check has passed (`tools\soak\vm\README.md`).
+
 Heavy runs (soaks, stress) go on the test VM, not the developer's PC. Manual checklist for any non-trivial change:
 
 1. Does the installed app start with no console window, and does the tray icon appear?

@@ -71,3 +71,20 @@ refuses any account but the VM's `tester`.
 
 `tour.ps1` runs the settings tour alone, from source or on an exported
 build.
+
+## The hour's run
+
+`hour_run.ps1` is an hour of a player using the window, on an installed
+player build: it makes a critter in the Studio and saves it, then keeps the
+window open for an hour while the real mouse goes through every page, each
+critter's page and the Settings tabs. It is for a release that changes the
+window, after the release check has passed (which leaves the installer in
+`C:\soak\release-check`):
+
+```powershell
+C:\critter-overlay\tools\soak\vm\vm-run.ps1 -Name hour-run -TimeoutMin 85 -Command 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\critter-overlay\tools\soak\vm\hour_run.ps1 -Version 3.5.0'
+```
+
+The last line of `C:\soak\hour-run\result.txt` is `HOUR RUN PASS` or
+`HOUR RUN FAIL` with the reasons; its header says what fails it. Like the
+release check, it runs only as the VM's `tester`.
