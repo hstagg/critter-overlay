@@ -1,0 +1,380 @@
+{
+ "_note": "Phone cut of the v7 Steam trailer (1080x1920, 60 fps): the highlights at an easier pace, each with room to breathe: the break, a tickle and a pop, a pair, the turtle's outfit from the Shop, napping on screen, then the cottage. Same takes and vars as steam-trailer-v7.json.",
+ "base": {
+  "fps": 60,
+  "ss": 1.5,
+  "surround": [
+   16,
+   14,
+   24
+  ]
+ },
+ "fade": 0.3,
+ "shots": [
+  {
+   "name": "p1-break",
+   "take": "{break_take}",
+   "cut": {
+    "desk": {
+     "scene": "browser",
+     "theme": "light",
+     "wall": "mint",
+     "style": "win"
+    },
+    "from": {
+     "on": "t:{v_break_start}",
+     "lead": 0
+    },
+    "length": {v_break_len},
+    "shutter": 4,
+    "cursor": {
+     "scale": 1.25,
+     "trail": false,
+     "rings": true
+    },
+    "slowmo": [
+     {
+      "on": "t:{break_hit}",
+      "before": 0.05,
+      "dur": 0.7,
+      "speed": 0.35
+     },
+     {
+      "on": "t:{flick_at}",
+      "before": 0.05,
+      "dur": 0.3,
+      "speed": 0.5
+     }
+    ],
+    "camera": {
+     "mode": "fixed",
+     "x": {v_break_x},
+     "y": 0.45,
+     "tight": {v_tight}
+    },
+    "titles": [
+     {
+      "t": 0.0,
+      "dur": {v_break_len},
+      "text": "Throw one in\nand watch them scatter",
+      "pos": "top",
+      "size": 84,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": {v_break_whoosh},
+      "sound": "whoosh",
+      "gain": 0.35
+     },
+     {
+      "on": "t:{break_hit}",
+      "sound": "game:panda",
+      "gain": 0.5
+     },
+     {
+      "on": "t:{break_hit2}",
+      "sound": "game:hedgehog",
+      "gain": 0.4
+     },
+     {
+      "on": "t:{flick_at}",
+      "sound": "whoosh",
+      "gain": 0.3
+     }
+    ]
+   }
+  },
+  {
+   "name": "p2-poke",
+   "take": "{poke_take}",
+   "cut": {
+    "desk": {
+     "scene": "writer",
+     "theme": "light",
+     "wall": "bloom",
+     "style": "win"
+    },
+    "from": {
+     "on": "t:{poke_start}",
+     "lead": 0
+    },
+    "length": {v_poke_len},
+    "cursor": {
+     "scale": 1.25,
+     "trail": false,
+     "rings": true
+    },
+    "camera": {
+     "mode": "fixed",
+     "x": 0.5,
+     "y": {poke_y},
+     "tight": {v_tight}
+    },
+    "titles": [
+     {
+      "t": 0.0,
+      "dur": {v_poke_t1_dur},
+      "text": "Rub one to tickle it",
+      "pos": "top",
+      "size": 84,
+      "plate": true
+     },
+     {
+      "t": {v_poke_t2_at},
+      "dur": {v_poke_t2_dur},
+      "text": "...or click to pop it",
+      "pos": "top",
+      "size": 84,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": {v_poke_giggle},
+      "sound": "game:kitten",
+      "gain": 0.35
+     },
+     {
+      "at": {v_poke_pop},
+      "sound": "bloop",
+      "gain": 0.5
+     },
+     {
+      "at": {v_poke_pop},
+      "sound": "game:duck",
+      "gain": 0.35
+     }
+    ]
+   }
+  },
+  {
+   "name": "p3-pair",
+   "take": "t5-defence",
+   "cut": {
+    "desk": {
+     "scene": "inbox",
+     "theme": "light",
+     "wall": "bloom",
+     "style": "win"
+    },
+    "from": {
+     "on": "t:{defence_start}",
+     "lead": 0
+    },
+    "length": 2.8,
+    "camera": {
+     "mode": "fixed",
+     "x": 0.5,
+     "y": 0.55,
+     "tight": {v_tight}
+    },
+    "titles": [
+     {
+      "t": 0.0,
+      "dur": 2.8,
+      "text": "Friends with moves\nof their own",
+      "pos": "top",
+      "size": 84,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": 0.6,
+      "sound": "game:hedgehog",
+      "gain": 0.35
+     }
+    ]
+   }
+  },
+  {
+   "name": "p4-dress",
+   "take": "{shop_take}",
+   "cut": {
+    "desk": {
+     "scene": "office",
+     "theme": "light",
+     "wall": "sand",
+     "style": "win"
+    },
+    "from": {
+     "on": "t:{v_worn_start}",
+     "lead": 0
+    },
+    "length": 3.0,
+    "camera": {
+     "mode": "fixed",
+     "x": {v_worn_x},
+     "y": 0.85,
+     "tight": 0.55,
+     "anchor": "bottom"
+    },
+    "titles": [
+     {
+      "t": 0.0,
+      "dur": 3.0,
+      "text": "Dress them up\nwith focus berries",
+      "pos": "top",
+      "size": 84,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": 0.4,
+      "sound": "sparkle",
+      "gain": 0.3
+     }
+    ]
+   }
+  },
+  {
+   "name": "p5a-nap",
+   "take": "{nap_take}",
+   "cut": {
+    "desk": {
+     "scene": "writer",
+     "theme": "light",
+     "wall": "dusk",
+     "style": "win",
+     "clock": "17:42"
+    },
+    "from": {
+     "on": "t:{nap_start}",
+     "lead": 0
+    },
+    "length": {v_nap_len},
+    "fast": [
+     {
+      "on": "t:{nap_fast}",
+      "until": "t:{nap_fast_end}",
+      "speed": 2.0,
+      "ramp": 0.3
+     }
+    ],
+    "camera": {
+     "mode": "fixed",
+     "x": {v_nap_x},
+     "y": 0.85,
+     "tight": {v_tight},
+     "anchor": "bottom"
+    },
+    "titles": [
+     {
+      "t": 0.0,
+      "dur": {v_nap_len},
+      "text": "They nap when\nyou step away",
+      "pos": "top",
+      "size": 84,
+      "plate": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "p5b-cottage",
+   "take": "{cottage_take}",
+   "cut": {
+    "desk": {
+     "scene": "writer",
+     "theme": "light",
+     "wall": "dusk",
+     "style": "win",
+     "clock": "17:48"
+    },
+    "from": {
+     "on": "t:{cottage_start}",
+     "lead": 0
+    },
+    "length": {cottage_len},
+    "fast": [
+     {
+      "on": "t:{cottage_fast}",
+      "until": "t:{cottage_fast_end}",
+      "speed": 2.5,
+      "ramp": 0.3
+     }
+    ],
+    "camera": {
+     "mode": "fixed",
+     "x": {cottage_x},
+     "y": 0.6,
+     "tight": {v_tight}
+    },
+    "titles": [
+     {
+      "t": 0.0,
+      "dur": {cottage_len},
+      "text": "...or stay focused and\nbuy them a cottage",
+      "pos": "top",
+      "size": 84,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": 1.0,
+      "sound": "game:panda",
+      "gain": 0.2
+     }
+    ]
+   }
+  },
+  {
+   "name": "p6-end",
+   "take": "t3-group",
+   "cut": {
+    "desk": {
+     "scene": "office",
+     "theme": "light",
+     "wall": "sand",
+     "style": "win"
+    },
+    "from": {
+     "on": "t:{end_start}",
+     "lead": 0
+    },
+    "length": 3.2,
+    "camera": {
+     "mode": "fixed",
+     "x": 0.5,
+     "y": 0.6,
+     "tight": {v_tight}
+    },
+    "titles": [
+     {
+      "t": 0.2,
+      "dur": 2.8,
+      "text": "Critter Overlay",
+      "pos": "centre",
+      "size": 120,
+      "plate": true
+     },
+     {
+      "t": 0.7,
+      "dur": 2.3,
+      "text": "Wishlist on Steam",
+      "pos": 1130,
+      "size": 72,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": 0.3,
+      "sound": "motif",
+      "gain": 0.6
+     }
+    ]
+   }
+  }
+ ],
+ "music": {
+  "file": "{music}",
+  "start": "{music_start15}",
+  "gain": 0.5,
+  "fade": 1.5
+ }
+}

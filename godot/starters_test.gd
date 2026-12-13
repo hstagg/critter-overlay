@@ -62,8 +62,8 @@ func _frame() -> void:
 
 
 func _starters() -> void:
-	check(Start.STARTERS.size() == 8, "eight starters")
 	var plans := {}
+	var gaits := {}
 	for s in Start.STARTERS:
 		var file: String = s[0]
 		var raw = JSON.parse_string(FileAccess.get_file_as_string("res://studio/starters/%s.json" % file))
@@ -77,6 +77,7 @@ func _starters() -> void:
 		plans[doc.plan] = int(plans.get(doc.plan, 0)) + 1
 		check(LP.needed(doc).is_empty(), "%s has every needed part" % file)
 		check(st.gait in SavePanel.gaits(doc.plan), "%s's gait (%s) is one its body has" % [file, st.gait])
+		gaits[doc.plan + ":" + st.gait] = true
 		var auto_poses: Array = LP.AUTO[doc.plan].keys().filter(func(p): return LP.AUTO[doc.plan][p][2])
 		check(auto_poses.all(func(p): return not doc.layers.has(p)), "%s leaves its automatic poses automatic" % file)
 		check(doc.style.outline == Writer.LINE_DEFAULT and doc.style.blush, "%s has the house outline and blush" % file)
@@ -96,7 +97,13 @@ func _starters() -> void:
 		check(absf(hit.walk.end.y - KitData.GROUND - KitData.HIT_PAD) < 12.0, "%s stands on the ground (%s)" % [file, hit.walk.end.y])
 		check(Species_has(id), "%s is a species the game can spawn" % file)
 		check(Start.picture(file) != null, "%s has a picture for the Start page" % file)
-	check(plans == {"side": 2, "front": 2, "upright": 2, "blob": 2}, "two starters for each body (%s)" % plans)
+	check(plans.size() == 4, "a starter for each body (%s)" % plans)
+	var missing := []
+	for plan in ["side", "front", "upright", "blob"]:
+		for g in SavePanel.gaits(plan):
+			if not gaits.has(plan + ":" + g):
+				missing.append(plan + ":" + g)
+	check(missing.is_empty(), "a starter for every gait of every body, so each can be seen (not: %s)" % [missing])
 
 
 func Species_has(id: String) -> bool:

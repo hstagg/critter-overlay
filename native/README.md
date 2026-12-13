@@ -3,8 +3,9 @@
 A small GDExtension for the Windows calls Godot cannot make: idle time from
 real devices only (faked input from jigglers is recognised through Raw Input,
 with no hooks), the global pause shortcut, no taskbar button for the hidden
-main window, single instance, the launch-at-startup entry, and keeping
-critters on the desktop behind your apps (Stay on the desktop). The game runs
+main window, single instance, the launch-at-startup entry, keeping critters
+on the desktop behind your apps (Stay on the desktop), and the colour Windows
+paints Settings and the Studio with before they are drawn. The game runs
 without it, falling back to a PowerShell idle poller.
 
 Build (Windows, Visual Studio Build Tools 2022 with the C++ workload, Python
@@ -23,7 +24,7 @@ discuss it first. `extension_api.json` comes from the Godot that runs the game
 (4.7.2), so it is not committed. godot-cpp links the C++ runtime statically
 (`use_static_cpp`, its default on Windows), so players need no Visual C++
 redistributable. Check a new DLL with `dumpbin /dependents`: it should list
-only USER32, ADVAPI32, SHELL32 and KERNEL32.
+only USER32, GDI32, ADVAPI32, SHELL32 and KERNEL32.
 
 The DLL lands in `godot/bin/`. Godot only loads it once the project has been
 imported (`godot --headless --path godot --import`), which writes

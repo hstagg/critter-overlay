@@ -42,18 +42,35 @@ extends Node2D
 ##   --film=DIR         every frame, save each critter and showpiece window and
 ##                      its place on screen to DIR (tools/film/compose.py turns
 ##                      them into a video); run Godot with --fixed-fps 30
+##   --build-film=NAME  build a critter in the Studio with a scripted pointer,
+##                      for the builder speed-run clip (build_film.gd); with
+##                      --film the Studio, toasts and the pointer are filmed too
 ##   --pair-species=A,B with --pair-demo: which two species pair up
 ##   --variant=NAME     a Legendary visitor arrives in this colour (testing)
 ##   --no-passthrough   leave the critter windows wholly clickable
 ##   --stay=S           visits last up to S seconds of focus (testing)
 ##   --save=PATH        the economy save (timed runs use a throwaway one)
-##   --open=PAGE        open Settings on PAGE at start (home, critters, focus,
-##                      world, sound, collection, system)
+##   --open=PAGE        open the window on PAGE at start (home, collection,
+##                      my_critters, shop, or a Settings tab: focus, world,
+##                      sound, system, codes), or on one critter's page
+##                      (critter:SPECIES)
 ##   --settings=PATH    the settings file (timed runs use a throwaway one)
 ##   --set=KEY:JSON     change a setting three seconds in, as Settings would
 ##                      (repeatable; testing live changes)
 ##   --settings-tour=DIR open Settings and save every page, scrolled through,
-##                      as PNGs in DIR, then quit (testing)
+##                      as PNGs in DIR; check each page, and Settings and the
+##                      Studio after Minimise and Maximise, is on the screen
+##                      as drawn (TOUR ok / TOUR FAIL lines); then quit. The
+##                      last line is TOUR done, or TOUR FAIL with a count
+##   --report-url=URL   send reports to URL, not the relay (testing)
+##   --report-test=send when the crash report opens, press Send by itself;
+##                      =manual opens Report a problem and sends it (testing)
+##   --boot-fail        end start-up early, as a fault in it would (testing
+##                      the start-up check, _boot_check: the app should say
+##                      BOOT FAILED and close; no message box in this test)
+##   --crash-test       crash on purpose six seconds in (testing the crash
+##                      report: the next start should offer to send one).
+##                      --crash-test=stack overflows the stack instead
 ##   --tier=NAME        every critter arrives at this rarity tier (testing)
 ##   --toast-demo       show one of each toast, a few seconds apart
 ##   --welcome          show the first-run welcome even if it has been seen
@@ -62,6 +79,21 @@ extends Node2D
 ##   --wear-sheet=DIR   every clothing item on every critter, saved as
 ##                      DIR/<item>-<species>.png, then quit (--wear=A,B for some)
 ##   --throw-demo=SPEED throws the first critter at the second (px/s) after 1.5 s
+##   --break-demo=SPEED a pool break for filming: a rack of critters, and one
+##                      grabbed, drawn back and flicked into it (px/s), through
+##                      the same drag and release as a hand's
+##   --break-species=A,B,..  the thrown one, then the rack (--break-demo)
+##   --break-aim=PX     how far below the rack's point it is aimed (default 7)
+##   --break-flick=S    S seconds after the break, one more flicked off the screen
+##   --cast=A,B,..      for filming: these critters, sitting spread along the
+##                      bottom of the screen, in this order
+##   --poke-demo=A,B    for filming: the pointer comes in and tickles A (a rub,
+##                      no button), then clicks B to pop it
+##   --shop-demo=A,B    with --open=shop:SPECIES: tries on and buys each item
+##                      in turn, then closes Settings (filming)
+##   --dress=SP:A+B,..  each species wears its own outfit (filming)
+##   --props=ID:X,..    these showpieces out on the taskbar, X across the
+##                      screen (0-1), owned or not (filming)
 ##   --fake-pointer     a pretend pointer for the bond test: it circles the first
 ##                      critter for eight seconds, then rests
 ##   --pair-demo=NAME   two critters in the middle do pair interaction NAME
@@ -77,6 +109,7 @@ const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Presence := preload("res://presence.gd")
+const Fullscreen := preload("res://fullscreen.gd")
 const Host := preload("res://host.gd")
 const WinPool := preload("res://win_pool.gd")
 const Region := preload("res://region.gd")
@@ -89,6 +122,9 @@ const Settings := preload("res://settings.gd")
 const SettingsWindow := preload("res://gui/settings_window.gd")
 const StudioWindow := preload("res://gui/studio/studio_window.gd")
 const Onboarding := preload("res://gui/onboarding.gd")
+const Report := preload("res://report.gd")
+const ReportWindow := preload("res://gui/report_window.gd")
+const SecondLaunch := preload("res://second_launch.gd")
 const Palette := preload("res://gui/palette.gd")
 const Aura := preload("res://aura.gd")
 const Trail := preload("res://trail.gd")
@@ -104,16 +140,21 @@ const Icons := preload("res://gui/icons.gd")
 const UI := preload("res://gui/ui.gd")
 const Updater := preload("res://updater.gd")
 
-const VERSION := "3.2.0"
+const VERSION := "3.4.0"
+const POP_PITCH := 1.09        # each pop up to about 1.5 semitones higher or lower
+const POP_VOLUME_DB := 2.5     # and up to this much louder or quieter
 const HARD_MAX := 25            # never more critters than this, whatever the settings
+# What the player is told when start-up did not finish (_boot_check).
+const BOOT_FAILED := "Critter Overlay could not start, so it has closed.\n\nPlease start it again. If this keeps happening, install the newest version over this one: your berries and Collection are kept."
+const FRIEND_STAY := 40.0       # s a Studio friend stays (spawn_homemade_with_friend)
 const STAY_MIN := 30.0 * 60.0   # a visit lasts 30 to 50 minutes of focus
 const STAY_MAX := 50.0 * 60.0
 const TRAY_EVERY := 0.5
 const UPDATE_EVERY := 24 * 3600   # s between automatic checks
 
-var area := Rect2()            # where critters live: the primary screen less the taskbar
+var area := Rect2()            # where critters live: their screen (critter_screen) less the taskbar
 var screen_rect := Rect2i()
-var ui_scale := 1.0           # the primary screen's display scale (ui.gd scale())
+var ui_scale := 1.0           # that screen's display scale (ui.gd scale_of())
 var screen_check := 2.0       # seconds to the next look for a display change
 var on_desktop := false        # Stay on the desktop: critters and showpieces behind every app
 var pin_check := 0.0           # seconds to the next _pin()
@@ -142,16 +183,20 @@ var next_group := 0.0
 var next_solo := 0.0
 var tidied := false           # everyone went home during a long break
 var busy_hidden := false      # hidden while a full-screen app has the screen
+var screen_busy := false      # a full-screen app has the screen (whatever the setting says)
+var screen_why := [false, false]   # Windows' answer and the game's own look, as last logged
+var fullscreen := Fullscreen.new()
 var busy_check := 0.0
 var settings: Node
 var settings_win: Window
 var studio_win: Window             # the Critter Studio (gui/studio/studio_window.gd), once opened
-var pace := 1.0               # World > Day and night pacing: how lively now
+var pace := 1.0               # Settings > World > Day and night pacing: how lively now
 var spawn_rate := 1.0         # and how often they arrive
 var night_sleep := 0.0        # and how sleepy
 var tod_in := 0.0
 var settings_path := ""
 var tour_dir := ""
+var tour_fails := 0           # the tour's checks that failed (not on screen as drawn, not painted)
 var shop_try_flag := ""       # --shop-try=ITEM[:DYE]: the tour shows it being tried on
 var late_sets := []           # --set: [key, value], applied at three seconds
 var fixed_count := -1
@@ -170,6 +215,15 @@ var toast_demo := false
 var pair_demo := ""
 var fake_pointer := false
 var throw_demo := 0.0
+var break_speed := 0.0         # --break-demo
+var break_species := []        # --break-species
+var break_aim := 7.0           # --break-aim
+var break_flick := 0.0         # --break-flick
+var shop_demo := []            # --shop-demo
+var poke_demo := []            # --poke-demo
+var cast := []                 # --cast
+var dress_flag := {}           # --dress: species -> items
+var props_flag := {}           # --props: showpiece -> x
 var _paid_spawn := false       # the next arrival was bought with Spawn now: it always rolls
 var wear_flag := []
 var props := {}               # showpiece id -> prop.gd node on the desktop
@@ -184,11 +238,19 @@ var stay_scale := 1.0           # --stay: shorter visits for testing
 var updater: Node
 var update_url := ""            # --update-url
 var when_ready := ""            # --when-ready
+var crash_test := ""            # --crash-test
+var booted := false             # _ready got as far as a working app (_boot_check)
+var boot_fail := false          # --boot-fail
+var report_url := ""            # --report-url: a stand-in for the relay (testing)
+var report_test := ""           # --report-test
+var report_win: Window          # the crash report or Report a problem, while it is open
+var marked := false             # this run wrote the running mark (report.gd), and takes it away in _quit
 var save_path := ""
 var tray_in := 0.0
 var open_on_start := ""
 var import_on_start := ""         # --import
 var native: RefCounted = null   # CritterNative (native/), when built
+var only_copy := false          # this copy took the one-copy lock: it answers a second launch
 var demo := ""
 var demo_wait := 0.5
 var queued := []             # [kitten, seconds left, "sleep" | "wake"]
@@ -212,11 +274,16 @@ var grab_next := 2.0
 var film_dir := ""            # --film
 var film_log: FileAccess
 var film_frame := 0
+var film_every := 1           # save each window's picture every Nth frame (build_film.gd)
+var film_extra := {}          # merged into each frame's line: the pointer, marks
+var _film_last := {}          # window id -> [png, size] last saved
+var build_film := ""          # --build-film
 var pair_species := []        # --pair-species
 var variant_flag := ""        # --variant
 
 
 func _ready() -> void:
+	_boot_check.call_deferred()   # once _ready has ended, however it ended
 	win_pool.close_request = close_requested_by_windows
 	win_pool.drop = drop_files
 	add_child(win_pool)
@@ -263,6 +330,8 @@ func _ready() -> void:
 			grab_fps = float(v)
 		elif arg.begins_with("--film="):
 			film_dir = v
+		elif arg.begins_with("--build-film="):
+			build_film = v
 		elif arg.begins_with("--variant="):
 			variant_flag = v
 		elif arg.begins_with("--pair-species="):
@@ -318,6 +387,26 @@ func _ready() -> void:
 			admin_run = v
 		elif arg.begins_with("--throw-demo="):
 			throw_demo = float(arg.get_slice("=", 1))
+		elif arg.begins_with("--break-demo="):
+			break_speed = float(v)
+		elif arg.begins_with("--break-flick="):
+			break_flick = float(v)
+		elif arg.begins_with("--break-aim="):
+			break_aim = float(v)
+		elif arg.begins_with("--break-species="):
+			break_species = Array(v.split(","))
+		elif arg.begins_with("--cast="):
+			cast = Array(v.split(","))
+		elif arg.begins_with("--poke-demo="):
+			poke_demo = Array(v.split(","))
+		elif arg.begins_with("--shop-demo="):
+			shop_demo = Array(v.split(","))
+		elif arg.begins_with("--props="):
+			for part in v.split(","):
+				props_flag[part.get_slice(":", 0)] = float(part.get_slice(":", 1)) if ":" in part else 0.5
+		elif arg.begins_with("--dress="):
+			for part in v.split(","):
+				dress_flag[part.get_slice(":", 0)] = Array(part.get_slice(":", 1).split("+"))
 		elif arg == "--fake-pointer":
 			fake_pointer = true
 		elif arg.begins_with("--pair-demo="):
@@ -326,21 +415,30 @@ func _ready() -> void:
 			update_url = arg.substr(13)
 		elif arg.begins_with("--when-ready="):
 			when_ready = v
+		elif arg.begins_with("--report-url="):
+			report_url = arg.substr(13)
+		elif arg.begins_with("--report-test="):
+			report_test = v
+		elif arg == "--crash-test" or arg.begins_with("--crash-test="):
+			crash_test = v if "=" in arg else "now"
+		elif arg == "--boot-fail":
+			boot_fail = true
 		elif arg == "--selftest":
 			selftest = true
 
+	if boot_fail:
+		return   # as a fault here would end _ready: nothing built yet
 	if selftest:
+		booted = true   # its own way out
 		presence.free()
 		set_process(false)
 		get_tree().quit(0 if Region.selftest() == 0 else 1)
 		return
 
 	# Godot numbers the whole desktop from the top-left of all screens, so with
-	# more than one monitor the primary does not start at (0, 0).
-	var scr := DisplayServer.get_primary_screen()
-	screen_rect = Rect2i(DisplayServer.screen_get_position(scr), DisplayServer.screen_get_size(scr))
-	area = Rect2(DisplayServer.screen_get_usable_rect(scr))
-	ui_scale = UI.scale()
+	# more than one monitor the primary does not start at (0, 0). The main
+	# screen until the settings are read; then the one chosen in World.
+	_measure_screen()
 
 	# The project's own window carries nothing: shrink it out of the way. The
 	# critters' windows are real desktop windows, not embedded in it.
@@ -365,12 +463,19 @@ func _ready() -> void:
 			DirAccess.remove_absolute(settings.path)
 	add_child(settings)
 	var real_run := settings_path == "" and seconds <= 0.0 and demo == ""
-	var v2 := _v2_settings() if real_run and not FileAccess.file_exists(settings.path) else {}
+	# v2.0's choices come over once, when v3 has never saved settings here.
+	# Not merely when settings.json is missing: a save cut short can leave
+	# only its .tmp or .bak, which load_file reads, and v2.0's choices would
+	# then be written over the player's own.
+	var v2 := _v2_settings() if real_run and not settings.has_file() else {}
 	settings.load_file()
 	settings.tuning = admin_on()   # odds and tier ranges: the admin build only
 	if not v2.is_empty():
 		settings.import_v2(v2)
+	if crash_test != "":
+		get_tree().create_timer(6.0).timeout.connect(_crash_on_purpose)
 	Palette.theme = settings.value("system.theme")
+	_measure_screen()   # Settings > World > Screen, now that it can be read
 
 	# The Windows layer, when built: one copy at a time, the global pause
 	# shortcut, no taskbar button, and idle time from real devices only.
@@ -380,9 +485,15 @@ func _ready() -> void:
 		var test_run := seconds > 0.0 or demo != ""
 		if not test_run and not native.single_instance("CritterOverlay.v3"):
 			print("Critter Overlay is already running")
+			SecondLaunch.ask()   # the running copy opens Settings (second_launch.gd)
+			booted = true   # its own way out
 			set_process(false)
+			SecondLaunch.put_log_back(Report.LOGS)   # the log is the running copy's; last, nothing printed after it
 			_quit(0)   # not get_tree().quit(): the Intel GL teardown crash
 			return
+		only_copy = not test_run
+		if only_copy:
+			SecondLaunch.asked()   # a note left while nothing ran: dropped
 		var pk: Dictionary = settings.value("system.pause_key")
 		native.start(int(pk.mods), int(pk.vk))
 		get_tree().create_timer(0.3).timeout.connect(func():
@@ -396,6 +507,7 @@ func _ready() -> void:
 
 	randomize()
 	player = AudioStreamPlayer.new()
+	player.max_polyphony = 4   # a quick second pop lets the first finish instead of cutting it off
 	add_child(player)
 	_apply_audio_device()
 	for sp in Species.DATA:
@@ -435,8 +547,10 @@ func _ready() -> void:
 	# timed or demo run keeps away from the player's own, unless given a folder.
 	if (seconds > 0.0 or demo != "") and Customs.dir == "user://custom":
 		Customs.dir = OS.get_temp_dir().path_join("critter_test_custom")
-	if admin_on() or studio_flag:
-		Customs.all_ways_on()
+	# 3.3.0 releases every way at once (plan decision 18): the Studio, the
+	# Part kit, frame critters, sharing and clothes. The switches stay for
+	# tests, which turn them off to check a gated build.
+	Customs.all_ways_on()
 	Customs.load_all()
 	if kit_dir != "":
 		var kid := Customs.add_folder(kit_dir)
@@ -478,6 +592,21 @@ func _ready() -> void:
 		updater.allow_http = update_url.begins_with("http://127.0.0.1")
 	add_child(updater)
 	updater.changed.connect(_on_update_changed)
+	if real_run:
+		# The mark that says a real run is going (report.gd): left behind by
+		# the run before, that run never reached its end.
+		var before := Report.ended_badly(Report.MARK)
+		Report.mark(Report.MARK, VERSION)
+		marked = true
+		var beat := Timer.new()
+		beat.wait_time = 60.0
+		beat.timeout.connect(func(): Report.mark(Report.MARK, VERSION))
+		add_child(beat)
+		beat.start()
+		if not before.is_empty() and reports_on():
+			_crash_check(before)
+		elif report_test == "manual":
+			get_tree().create_timer(2.5).timeout.connect(func(): open_report("manual"))
 	if seconds <= 0.0 and demo == "":
 		_after_update(updater.on_launch())
 		get_tree().create_timer(20.0).timeout.connect(_auto_update_check)
@@ -488,6 +617,8 @@ func _ready() -> void:
 		again.start()
 	if toast_demo:
 		_run_toast_demo()
+	if not shop_demo.is_empty():
+		_run_shop_demo.call_deferred()
 
 	tray = Tray.new()
 	add_child(tray)
@@ -499,7 +630,8 @@ func _ready() -> void:
 	tray.settings_pressed.connect(func(): open_settings("home"))
 	tray.quit_pressed.connect(quit_app)
 	if open_on_start != "":
-		# --open=PAGE, or PAGE:SPECIES (the Collection, scrolled to a critter)
+		# --open=PAGE, or PAGE:SPECIES (the Collection scrolled to a critter,
+		# a critter's own page, the Shop dressing it)
 		open_settings.call_deferred(open_on_start.get_slice(":", 0), open_on_start.get_slice(":", 1) if ":" in open_on_start else "")
 	if import_on_start != "":
 		_start_import.call_deferred()
@@ -515,7 +647,12 @@ func _ready() -> void:
 	presence.came_back.connect(_on_came_back)
 	_apply_all()
 	settings.changed.connect(_on_setting)
+	for pid in props_flag:
+		if not economy.owns(pid):
+			economy.owned.append(pid)
+		economy.props_out[pid] = {"x": props_flag[pid], "y": 1.0}
 	sync_props()
+	booted = true   # the app is built: the tray, the windows, the save
 
 	if demo in ["climb", "climb_down"]:
 		# Up the right-hand wall, or down the left, for looking at the climb.
@@ -533,14 +670,33 @@ func _ready() -> void:
 		get_tree().create_timer(1.0).timeout.connect(func(): admin.run(admin_run))
 		return
 	presence.start()
+	if build_film != "":
+		# Loaded by path: nothing else needs it.
+		var bf: Node = load("res://build_film.gd").new()
+		bf.main = self
+		add_child(bf)
+		bf.start.call_deferred(build_film)
+		return
 	if pair_demo != "":
 		_run_pair_demo()
+		return
+	if break_speed > 0.0:
+		_run_break_demo()
+		return
+	if poke_demo.size() >= 2:
+		_run_poke_demo()
 		return
 	if sheet_dir != "":
 		_wear_sheet()
 		return
 	if stills_dir != "":
 		_stills()
+		return
+	if not cast.is_empty():
+		fixed_count = cast.size()
+		for i in cast.size():
+			var x := area.position.x + area.size.x * (i + 1.0) / (cast.size() + 1.0)
+			_spawn("roam", "sit", Vector2(x, area.end.y - 60.0 * Critter.zoom), cast[i]).critter.mode_left = INF
 		return
 	if fixed_count > 0 or fixed_perimeter > 0:
 		for i in maxi(fixed_count, 0):
@@ -580,7 +736,7 @@ func _customs_note() -> void:
 		return
 	toasts.show_note(Icons.line("heart", 40, Color("#C0548A")), "From v2.0",
 		"Your custom critters are back",
-		"%s you made in v2.0 %s here, switched off for now. Turn %s on in Settings › System › Custom critters." % [
+		"%s you made in v2.0 %s here, switched off for now. Turn %s on in My critters." % [
 			"The critter" if customs_back == 1 else "The %d critters" % customs_back,
 			"is" if customs_back == 1 else "are", "it" if customs_back == 1 else "them"])
 
@@ -690,13 +846,13 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 	h.gone.connect(_on_gone)
 	hosts.append(h)
 	_personalise(h)
-	h.critter.wear(wear_flag if not wear_flag.is_empty() else economy.outfit(sp), economy.dyed.get(sp, {}))
+	h.critter.wear(dress_flag.get(sp, wear_flag) if not wear_flag.is_empty() or dress_flag.has(sp) else economy.outfit(sp), economy.dyed.get(sp, {}))
 	if tier != "":
 		h.tier = tier
 	if rolled and custom:
 		Customs.record_visit(sp)   # its own count: no Collection key, no berries, no presents
 	elif rolled:
-		_announce(sp, h.tier, bonus and force_tier == "", str(h.critter.get("variant") if "variant" in h.critter else ""))
+		_announce(sp, h.tier, bonus and force_tier == "", _variant_of(h), h.critter.version)
 		_maybe_bring(h)
 		if fixed_count <= 0 and fixed_perimeter <= 0:
 			h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
@@ -763,7 +919,7 @@ func _on_gift(index: int, berries: int, item: String) -> void:
 	if _quiet() or toasts == null:
 		return
 	var mins: int = Economy.GIFTS[index][0]
-	var sub := "%d berries" % berries + (", and a %s." % Wear.item_name(item).to_lower() if item != "" else ".")
+	var sub := "%d berries" % berries + (", and %s." % UI.a(Wear.item_name(item).to_lower()) if item != "" else ".")
 	toasts.show_note(Icons.berry(40), "A gift", "%d minutes of focus" % mins, sub)
 
 
@@ -841,6 +997,8 @@ func _bond_tick() -> void:
 
 
 func _pointer() -> Vector2:
+	if Host.hand != Vector2.INF:
+		return Host.hand
 	if fake_pointer and not hosts.is_empty():
 		if t < 8.0:
 			return hosts[0].feet_on_screen() + Vector2(cos(t * 3.0), sin(t * 3.0)) * 60.0 - Vector2(0, 60)
@@ -865,9 +1023,9 @@ func _maybe_bring(h) -> void:
 	if got_it:
 		economy.add_bond(h.species, 2)
 	if got_it and not _quiet():
-		var t: String = h.tier
-		toasts.show_sighting(h.species, t, "A present", "%s %s brought you something" % ["An" if h.species[0] in "aeiou" else "A", Collection.species_name(h.species).to_lower()],
-			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower())
+		var who := Collection.a_critter(h.species, h.tier, h.critter.version)   # "a Calico kitten"
+		toasts.show_sighting(h.species, h.tier, "A present", "%s brought you something" % (who[0].to_upper() + who.substr(1)),
+			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower(), h.critter.version, _variant_of(h))
 	print("BROUGHT ", h.species, " ", h.tier, " ", item)
 
 
@@ -956,11 +1114,11 @@ func _pace_frames() -> void:
 	# docs/v3-launch-plan.md Phase 5). Nothing on screen (paused, hidden for a
 	# full-screen app, or nobody out) needs only enough for the tray and the
 	# shortcuts; everyone asleep needs only the slow breathing (10 fps). Any of
-	# the app's own windows open: full speed, so they feel smooth. At 5 fps the
+	# the app's own windows open: full speed, so they feel smooth (asked every
+	# frame, and at once when Settings, the Studio or a report opens). At 5 fps the
 	# deltas add up to real time only because project.godot runs 10 physics
 	# ticks a second, not 60 (see delta_test.gd).
-	var ui_open: bool = waiting_welcome or prop_dragging or (settings_win != null and settings_win.visible) \
-		or (studio_win != null and studio_win.visible) \
+	var ui_open: bool = waiting_welcome or prop_dragging or _on_screen(settings_win) or _on_screen(studio_win) or _on_screen(report_win) \
 		or (tray != null and tray.panel != null and tray.panel.visible) or (toasts != null and not toasts.toasts.is_empty())
 	var cap := 0 if ui_open else 30
 	if not ui_open and (paused or busy_hidden or hosts.is_empty()):
@@ -971,7 +1129,17 @@ func _pace_frames() -> void:
 		Engine.max_fps = cap
 
 
+static func _on_screen(w: Window) -> bool:
+	# Open and not minimised: one sitting in the taskbar needs no frames.
+	return w != null and w.visible and w.mode != Window.MODE_MINIMIZED
+
+
 func _arrive() -> void:
+	if hosts.size() >= HARD_MAX:
+		# Whoever asks. Coming back from a long break did not check: in timer
+		# mode groups keep arriving while you are away, up to the limit, and
+		# the welcome-back arrivals then went over it.
+		return
 	arrivals += 1
 	# A newcomer: a roamer walks in from a side.
 	var from_left := randf() < 0.5
@@ -999,16 +1167,31 @@ func kittens() -> Array:
 # --- Sound --------------------------------------------------------------------
 
 func _load_sound(species: String) -> void:
-	# Through the resource loader: an exported build has only the imported
-	# sound, not the .wav, so a file check found nothing and every installed
-	# copy was silent (developer's PC, 2026-10-26).
-	var path := "res://sounds/%s.wav" % species
-	if ResourceLoader.exists(path):
-		sounds[species] = load(path)
+	var st := load_sound(species)
+	if st != null:
+		sounds[species] = st
+
+
+static func load_sound(name: String) -> AudioStream:
+	# A cast sound: its takes (sounds/<name>_1.wav, _2, ...) in a randomizer
+	# that picks one and nudges its pitch and level each play, so a row of
+	# pops doesn't repeat (made by design/sounds/make_sounds.py). Through the
+	# resource loader: an exported build has only the imported sound, not the
+	# .wav, so a file check found nothing and every installed copy was silent
+	# (developer's PC, 2026-10-26).
+	var r := AudioStreamRandomizer.new()
+	r.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS
+	r.random_pitch = POP_PITCH
+	r.random_volume_offset_db = POP_VOLUME_DB
+	var n := 1
+	while ResourceLoader.exists("res://sounds/%s_%d.wav" % [name, n]):
+		r.add_stream(-1, load("res://sounds/%s_%d.wav" % [name, n]))
+		n += 1
+	return r if r.streams_count > 0 else null
 
 
 func play_sound(sound: String, sp := "") -> void:
-	# Pops and throws: off with Sound > Pop sounds, or the species' own switch.
+	# Pops and throws: off with Settings > Sound > Pop sounds, or the species' own switch.
 	if not settings.value("sound.pops") or (sp != "" and not settings.sp(sp, "sound")):
 		return
 	_play(sound)
@@ -1116,6 +1299,8 @@ func _process(delta: float) -> void:
 		_film()
 	delta = minf(delta, Economy.MAX_TICK_S)   # after a sleep or a stall, not hours at once
 	t += delta
+	if Host.hand != Vector2.INF:
+		Host.hand_t += delta   # the pretend pointer's clock (filming)
 	if on_desktop:
 		pin_check -= delta
 		if pin_check <= 0.0:
@@ -1127,7 +1312,7 @@ func _process(delta: float) -> void:
 	else:
 		_run_queue(delta)
 		economy.tick(delta, not presence.away)
-		if fixed_count <= 0 and fixed_perimeter <= 0:
+		if fixed_count <= 0 and fixed_perimeter <= 0 and build_film == "":
 			_arrivals(delta)
 		tod_in -= delta
 		if tod_in <= 0.0:
@@ -1141,7 +1326,7 @@ func _process(delta: float) -> void:
 		if acting:
 			evaluator.tick(delta, kittens(), maxf(presence.sleep_bias(), night_sleep))
 		pairs.frequency = evaluator.frequency
-		pairs.tick(delta, hosts, Critter.zoom, settings.value("world.pairs") and acting)
+		pairs.tick(delta, hosts, Critter.zoom, settings.value("world.pairs") and acting and break_speed <= 0.0 and poke_demo.is_empty())
 		if native != null:
 			if native.poll_hotkey() == 1:
 				toggle_pause()
@@ -1151,17 +1336,23 @@ func _process(delta: float) -> void:
 		if screen_check <= 0.0:
 			screen_check = 2.0
 			_check_screen()
+		# Every frame, not once a second: one of the app's own windows (the
+		# tray panel, a note, Settings brought back from the taskbar) gets
+		# full speed on the frame after it opens. It used to draw at the
+		# resting rate, 5 to 30 frames a second, for up to a second first.
+		_pace_frames()
 		busy_check -= delta
 		if busy_check <= 0.0:
 			busy_check = 1.0
 			_check_busy()
-			_pace_frames()
 			if not presence.away and not paused:
 				_bond_tick()
 		tray_in -= delta
 		if tray_in <= 0.0:
 			tray_in = TRAY_EVERY
 			_update_tray()
+			if only_copy and SecondLaunch.asked():
+				_second_launch()
 
 	if not paused and not busy_hidden:
 		for h in hosts.duplicate():
@@ -1225,25 +1416,44 @@ func _film() -> void:
 	# Each critter also carries what it is doing, so the compose script can
 	# time effects and sounds to the moment a move or a pair begins.
 	var wins := []
+	if build_film != "" and studio_win != null and studio_win.visible:
+		wins.append([studio_win, {"ui": "studio"}])   # the critters are always on top of it
+	if (open_on_start != "" or not shop_demo.is_empty()) and settings_win != null and settings_win.visible:
+		wins.append([settings_win, {"ui": "settings"}])   # filmed when opened on a page (--open)
 	for p in props.values():
 		wins.append([p.win, {}])   # showpieces behind the critters
 	for h in hosts:
 		wins.append([h.win, {"id": h.get_instance_id(), "sp": h.species, "tier": h.tier,
 			"mode": h.critter.mode, "act": h.critter.act, "state": h.state}])
+	if build_film != "" or toast_demo:
+		for o in toasts.toasts:
+			wins.append([o.win, {"ui": "toast"}])
 	var shots := []
 	for e in wins:
 		var w: Window = e[0]
 		if not is_instance_valid(w) or not w.visible:
 			continue
+		# Every film_every frames (a sped-up build needs no more): between
+		# them a window's line names the picture it last saved.
+		var last: Array = _film_last.get(w.get_instance_id(), [])
 		var png := "%05d-%02d.png" % [film_frame, shots.size()]
-		w.get_texture().get_image().save_png(film_dir.path_join(png))
+		if film_frame % film_every == 0 or last.is_empty() or last[1] != w.size:
+			w.get_texture().get_image().save_png(film_dir.path_join(png))
+			_film_last[w.get_instance_id()] = [png, w.size]
+		else:
+			png = last[0]
 		var shot: Dictionary = e[1].duplicate()
 		shot.merge({"png": png, "x": w.position.x, "y": w.position.y})
 		shots.append(shot)
 	var paired := []
 	for p in pairs.active:
 		paired.append({"name": p.name, "stage": p.stage, "a": p.a.get_instance_id(), "b": p.b.get_instance_id()})
-	film_log.store_line(JSON.stringify({"t": t, "wins": shots, "pairs": paired}))
+	var line := {"t": t, "wins": shots, "pairs": paired}
+	if Host.hand != Vector2.INF:   # the pretend pointer, for edit.py to draw
+		line["cursor"] = [snappedf(Host.hand.x, 0.1), snappedf(Host.hand.y, 0.1), Host.hand_down]
+	line.merge(film_extra)
+	film_extra.erase("mark")   # a mark is on one line only
+	film_log.store_line(JSON.stringify(line))
 	film_log.flush()   # _quit ends the process without tearing down
 	film_frame += 1
 
@@ -1264,11 +1474,18 @@ func _grab() -> void:
 func _quiet() -> bool:
 	# No toasts while paused, or while a full-screen app, game or
 	# presentation has the screen.
-	return paused or (native != null and native.user_busy())
+	return paused or screen_busy
 
 
-func _announce(sp: String, tier: String, bonus: bool, variant := "") -> void:
-	# Records the sighting, then shows a toast if it is rare enough.
+static func _variant_of(h) -> String:
+	# A Legendary visitor's colour: the critter's own, which it may have
+	# picked for itself. "" for everyone else.
+	return str(h.critter.get("variant")) if "variant" in h.critter else ""
+
+
+func _announce(sp: String, tier: String, bonus: bool, variant := "", version := "") -> void:
+	# Records the sighting, then shows a toast if it is rare enough. The
+	# toast shows the critter that came: its version and its colour.
 	var had_legendary := false
 	for key in economy.collection:
 		if key.ends_with(":legendary"):
@@ -1278,23 +1495,25 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "") -> void:
 	if notes == "off" or Economy.TIERS.find(tier) < Economy.TIERS.find(notes) or _quiet():
 		return
 	var text := sighting_text(sp, tier, first, bonus, had_legendary,
-		economy.collection.get("%s:%s" % [sp, tier], {}).get("count", 1), economy.odds)
-	toasts.show_sighting(sp, tier, text[0], text[1], text[2])
+		economy.collection.get("%s:%s" % [sp, tier], {}).get("count", 1), economy.odds, version)
+	toasts.show_sighting(sp, tier, text[0], text[1], text[2], version, variant)
 
 
-static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, had_legendary: bool, count: int, odds := Economy.BASE_ODDS) -> Array:
-	# [kicker, title, line] for a sighting toast.
-	var name := Collection.species_name(sp)
-	var low := name.to_lower()
+static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, had_legendary: bool, count: int, odds := Economy.BASE_ODDS, version := "") -> Array:
+	# [kicker, title, line] for a sighting toast. The critter goes by its own
+	# name (collection.gd critter_name): "A Calico kitten has arrived".
+	var low := Collection.species_name(sp).to_lower()
 	var tier_name := tier.capitalize()
-	var title := "A Legendary %s" % low if tier == "legendary" else "%s %s has arrived" % ["An" if low[0] in "aeiou" else "A", low]
+	var a := Collection.a_critter(sp, tier, version)   # "a Calico kitten"
+	var who: String = a.split(" ", true, 1)[1]         # "Calico kitten"
+	var title := "A Legendary %s" % low if tier == "legendary" else "%s has arrived" % (a[0].to_upper() + a.substr(1))
 	var line := ""
 	if bonus:
 		line = "Your first visitor today. The first is always Rare or better."
 	elif tier == "legendary" and not had_legendary:
 		line = "Your first Legendary. Take a moment."
 	elif first:
-		line = "Your first %s %s. Added to your Collection." % [tier_name, low]
+		line = "Your first %s. Added to your Collection." % who
 	elif tier == "legendary":
 		line = "Seen once before." if count == 2 else "Seen %d times before." % (count - 1)
 	else:
@@ -1406,10 +1625,233 @@ func _run_pair_demo() -> void:
 	get_tree().create_timer(1.0).timeout.connect(go)
 
 
+func _run_break_demo() -> void:
+	# --break-demo: a pool break, for filming. The rack is a triangle on the
+	# right, spaced so that no two critters touch while they wait; the first
+	# critter is grabbed on the left and flicked at the rack's point. From there it is the game's own physics
+	# (_bumps, host.gd's slides, edges and dizziness). No pairs start.
+	var sps: Array = break_species if break_species.size() >= 2 else ["hedgehog", "panda", "turtle", "hedgehog", "duckling", "panda", "turtle"]
+	fixed_count = sps.size()
+	var z := Critter.zoom
+	var gap := Vector2(112, 130) * z   # a column, a row: just wider and taller than any critter
+	var apex := Vector2(area.get_center().x + 110 * z, area.position.y + area.size.y * 0.66)
+	var rack := []
+	var row := 0
+	while rack.size() < sps.size() - 1:
+		for j in row + 1:
+			if rack.size() < sps.size() - 1:
+				rack.append(apex + Vector2(row * gap.x, (j - row * 0.5) * gap.y))
+		row += 1
+	var hs := []
+	for i in rack.size():
+		var h = _spawn("roam", "sit", rack[i], sps[i + 1])
+		h.critter.facing = -1
+		h.critter.want_facing = -1
+		h.critter.mode_left = INF
+		hs.append(h)
+	var cue = _spawn("roam", "sit", Vector2(area.position.x + 150 * z, apex.y), sps[0])
+	cue.critter.mode_left = INF
+	await get_tree().create_timer(0.8).timeout
+	await _hand_to(cue.body_centre(), 0.7, Vector2(cue.body_centre().x - 260 * z, area.end.y + 60 * z))
+	if not is_instance_valid(cue) or hs.is_empty() or not is_instance_valid(hs[0]):
+		return
+	var grab: Vector2 = cue.body_centre()
+	await _hand_throw(cue, (hs[0].body_centre() + Vector2(0, break_aim * z) - grab).normalized(), break_speed, 0.5)
+	print("BREAK thrown ", cue.state, " ", cue.throw_v.length())
+	if break_flick <= 0.0:
+		return
+	# Then one more, flicked hard off the side of the screen: the critter
+	# nearest a side that is up and not dizzy (picked again if it has gone
+	# by the time the pointer gets there).
+	await get_tree().create_timer(break_flick).timeout
+	var best = null
+	for tries in 4:
+		best = null
+		var best_d := INF
+		for h in hosts:
+			if h.state != "live" or h.leaving or h.critter.act == "dizzy":
+				continue
+			var x: float = h.body_centre().x
+			var d := minf(x - area.position.x, area.end.x - x)
+			if d < best_d:
+				best_d = d
+				best = h
+		if best == null:
+			Host.hand = Vector2.INF
+			return
+		await _hand_to(best.body_centre(), 0.5 if tries == 0 else 0.2)
+		if is_instance_valid(best) and best.state == "live" and not best.leaving:
+			break
+		best = null
+	if best == null:
+		Host.hand = Vector2.INF
+		return
+	var out := -1.0 if best.body_centre().x < area.get_center().x else 1.0
+	print("BREAK flicking ", best.species)
+	await _hand_throw(best, Vector2(out, -0.3).normalized(), Host.MAX_THROW, 0.3)
+	await _hand_to(Host.hand + Vector2(-out * 200 * Critter.zoom, 260 * Critter.zoom), 0.8)
+	Host.hand = Vector2.INF
+
+
+func _hand_frame() -> void:
+	# One frame of the pretend pointer's game time (filming; _process keeps
+	# its clock).
+	await get_tree().process_frame
+
+
+func _hand_to(p: Vector2, dur: float, from := Vector2.INF) -> void:
+	# The pretend pointer glides to p, eased; from where it is, else from `from`.
+	if Host.hand == Vector2.INF:
+		Host.hand = from if from != Vector2.INF else p
+	var a := Host.hand
+	var t := 0.0
+	while t < dur:
+		await _hand_frame()
+		t += get_process_delta_time()
+		Host.hand = a.lerp(p, smoothstep(0.0, 1.0, minf(t / dur, 1.0)))
+
+
+func _hand_button(h, down: bool) -> void:
+	# The left button, pressed or let go over h, through its own input.
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	e.position = h._critter_box().get_center() if down else Host.hand - Vector2(h.at)
+	Host.hand_down = down
+	h._on_input(e)
+
+
+func _hand_throw(h, dir: Vector2, speed: float, draw_back: float) -> void:
+	# Thrown as a hand throws (filming): grabbed, drawn back, then flicked
+	# and let go mid-flick, through host.gd's own grab, drag and release (its
+	# speed is the pointer's over the last 0.12 s). The pointer is moved in
+	# game time, so it films the same at any frame rate.
+	var z := Critter.zoom
+	var grab: Vector2 = h.body_centre()
+	Host.hand = grab
+	_hand_button(h, true)
+	var back := grab - dir * 60 * z + Vector2(0, -25 * z)
+	var t := 0.0
+	var p := grab
+	while h.state == "held":
+		await _hand_frame()
+		var dt := get_process_delta_time()
+		t += dt
+		if t < draw_back:
+			p = grab.lerp(back, smoothstep(0.0, 1.0, t / draw_back))
+		else:
+			# Up to speed in 0.06 s, held there for 0.12 s, then let go.
+			p += dir * speed * minf((t - draw_back) / 0.06, 1.0) * dt
+			if t >= draw_back + 0.18:
+				Host.hand = p
+				_hand_button(h, false)
+				break
+		Host.hand = p
+	# The hand follows through and slows, as a hand does after letting go.
+	var v := dir * speed
+	t = 0.0
+	while t < 0.25:
+		await _hand_frame()
+		var dt := get_process_delta_time()
+		t += dt
+		v *= exp(-14.0 * dt)
+		Host.hand += v * dt
+
+
+func _run_poke_demo() -> void:
+	# --poke-demo=A,B, for filming: two critters sit side by side; the
+	# pointer comes in and rubs A (no button: host.gd's tickle), then clicks
+	# B, which pops. All through the pretend pointer, so it is the real code.
+	fixed_count = 2
+	var z := Critter.zoom
+	var y := area.position.y + area.size.y * 0.7
+	var a = _spawn("roam", "sit", Vector2(area.get_center().x - 120 * z, y), poke_demo[0])
+	var b = _spawn("roam", "sit", Vector2(area.get_center().x + 120 * z, y), poke_demo[1])
+	for h in [a, b]:
+		h.critter.mode_left = INF
+	a.critter.facing = 1
+	a.critter.want_facing = 1
+	b.critter.facing = -1
+	b.critter.want_facing = -1
+	await get_tree().create_timer(1.0).timeout
+	var c: Vector2 = a.body_centre()
+	await _hand_to(c + Vector2(30 * z, 0), 0.7, Vector2(c.x - 200 * z, area.end.y + 60 * z))
+	print("POKE rub")
+	var t := 0.0
+	while t < 2.2:
+		await _hand_frame()
+		t += get_process_delta_time()
+		Host.hand = c + Vector2(30 * z * cos(t * TAU * 2.6), 6 * z * sin(t * TAU * 5.2))
+	print("POKE tickled ", a.critter.act)
+	await _hand_to(b.body_centre(), 0.6)
+	for i in 10:
+		await _hand_frame()
+	_hand_button(b, true)
+	for i in 6:
+		await _hand_frame()
+	_hand_button(b, false)
+	print("POKE popped ", b.state)
+	await _hand_to(Host.hand + Vector2(120 * z, 200 * z), 0.9)
+	Host.hand = Vector2.INF
+
+
+func _run_shop_demo() -> void:
+	# --shop-demo=A,B with --open=shop:SPECIES, for filming: each item tried
+	# on, then bought (so the critter out on the desktop wears it), then
+	# Settings closes to show it. Enough berries are given for the lot.
+	var need := 0
+	for id in shop_demo:
+		need += Wear.price(id)
+	economy.berries = maxi(economy.berries, need + 40)
+	if settings_win != null:
+		settings_win.rebuild()
+	await get_tree().create_timer(1.5).timeout
+	if settings_win == null:
+		return
+	var sp: String = settings_win.selected_species
+	# Out on the desktop, in the corner beside Settings rather than over it.
+	for h in hosts:
+		if h.species == sp and h.kind == "roam" and h.state == "live":
+			h.critter.position.x = h.world.right_x
+			h.y = area.end.y
+			h.critter.facing = -1
+			h.critter.want_facing = -1
+			h.critter._go_sit()
+			h.critter.mode_left = INF
+	for id in shop_demo:
+		await get_tree().create_timer(1.2).timeout
+		settings_win.pages.shop_try = id
+		settings_win.rebuild()
+		await get_tree().create_timer(1.8).timeout
+		var buy := _find_button(settings_win, "Buy for")
+		if buy != null:
+			buy.pressed.emit()
+		else:
+			set_worn(sp, economy.outfit(sp) + [id])
+		print("SHOP bought ", id, " ", buy != null)
+	await get_tree().create_timer(2.0).timeout
+	settings_win.hide()
+	print("SHOP closed")
+
+
+func _find_button(n: Node, prefix: String) -> Button:
+	for c in n.get_children(true):
+		if c is Button and c.text.begins_with(prefix):
+			return c
+		var f := _find_button(c, prefix)
+		if f != null:
+			return f
+	return null
+
+
 func _run_toast_demo() -> void:
+	var sight := func(sp: String, tier: String, first: bool) -> void:
+		# In the words and with the picture a real arrival gets.
+		var t := sighting_text(sp, tier, first, false, true, 2, economy.odds)
+		toasts.show_sighting(sp, tier, t[0], t[1], t[2], Species.version_for(sp, tier))
 	var steps := [
-		func(): toasts.show_sighting("rabbit", "rare", "Rare", "A rabbit has arrived", "Your first Rare rabbit. Added to your Collection."),
-		func(): toasts.show_sighting("duckling", "epic", "Epic", "A duckling has arrived", "Only about 1 in 200 critters is Epic."),
+		func(): sight.call("rabbit", "rare", true),
+		func(): sight.call("duckling", "epic", false),
 		func(): toasts.show_sighting("kitten", "legendary", "Legendary", "A Legendary kitten", "Your first Legendary. Take a moment."),
 		func(): toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost),
 		func(): toasts.show_note(Icons.berry(40), "A gift", "50 minutes of focus", "30 berries, and a bobble beanie."),
@@ -1428,7 +1870,12 @@ func _run_toast_demo() -> void:
 func _tour() -> void:
 	# --settings-tour: every page, top to bottom, saved for checking by eye.
 	await get_tree().create_timer(1.5).timeout
-	var tour_pages: Array = SettingsWindow.NAV + ([["admin"]] if admin_on() else [])
+	var tour_pages: Array = SettingsWindow.NAV + SettingsWindow.TABS + ([["admin"]] if admin_on() else [])   # each of Settings' tabs is a page here
+	# One critter's page, opened from the Collection: an everyday critter's,
+	# then a Legendary visitor's.
+	var after := tour_pages.find(SettingsWindow.NAV.filter(func(x): return x[0] == "collection")[0]) + 1
+	for special in [true, false]:
+		tour_pages.insert(after, ["critter:" + Species.DATA.keys().filter(func(s): return Species.is_special(s) == special)[0]])
 	# My critters' other views (A2): Make a critter, then one critter of each kind.
 	var at := tour_pages.find(SettingsWindow.NAV.filter(func(x): return x[0] == "my_critters")[0]) + 1
 	var mine := ["my_critters:make"]
@@ -1450,7 +1897,11 @@ func _tour() -> void:
 			var view := page_key.get_slice(":", 1)
 			settings_win_view(view if view != "" else "list", page_key.substr(("my_critters:%s:" % view).length()) if view == "detail" else "")
 			page_key = page_key.replace(":", "-").replace("custom-", "")
-		open_settings(n[0].get_slice(":", 0))
+		if page_key.begins_with("critter:"):
+			open_settings("critter", page_key.get_slice(":", 1))
+			page_key = page_key.replace(":", "-")
+		else:
+			open_settings(n[0].get_slice(":", 0))
 		await get_tree().create_timer(1.2).timeout
 		var y := 0
 		var i := 0
@@ -1459,13 +1910,135 @@ func _tour() -> void:
 			await get_tree().create_timer(0.4).timeout
 			var sc: ScrollContainer = settings_win._scroll
 			settings_win.get_texture().get_image().save_png(tour_dir.path_join("%s-%d.png" % [page_key, i]))
+			if i == 0:
+				await _tour_on_screen(settings_win, page_key)
+				var over: int = settings_win.overflow()
+				if over > 0:
+					tour_fails += 1
+					print("TOUR FAIL %s: the page wants %d px more width than it has, so its right side is cut off" % [page_key, over])
 			var max_y := int(sc.get_v_scroll_bar().max_value - sc.size.y)
 			if y >= max_y or i >= (14 if n[0] == "admin" else 5):
 				break
 			y = mini(y + 600, max_y)
 			i += 1
-	print("TOUR done")
+	# The windows' own buttons, which once left a dead grey box (ui.gd
+	# set_mode): Settings minimised and opened again, the Studio maximised,
+	# put back, minimised and opened again.
+	settings_win.minimise()
+	await get_tree().create_timer(1.0).timeout
+	_tour_painted(settings_win, "settings minimised")   # what its taskbar button brings back
+	open_settings("home")
+	await get_tree().create_timer(1.2).timeout
+	await _tour_on_screen(settings_win, "settings after Minimise")
+	settings_win.toggle_maximise()
+	await get_tree().create_timer(1.5).timeout
+	settings_win.get_texture().get_image().save_png(tour_dir.path_join("settings-maximised.png"))
+	await _tour_on_screen(settings_win, "settings maximised")
+	if not settings_win.maximised() or settings_win.overflow() > 0:
+		tour_fails += 1
+		print("TOUR FAIL settings maximised: maximised %s, the page %d px too wide" % [settings_win.maximised(), settings_win.overflow()])
+	settings_win.toggle_maximise()
+	await get_tree().create_timer(1.2).timeout
+	await _tour_on_screen(settings_win, "settings back from maximised")
+	settings_win.hide()
+	open_studio()
+	await get_tree().create_timer(2.0).timeout
+	await _tour_on_screen(studio_win, "studio")
+	studio_win.get_texture().get_image().save_png(tour_dir.path_join("studio.png"))   # its colours are the palette's: seen by eye with the rest
+	studio_win.toggle_maximise()
+	await get_tree().create_timer(1.5).timeout
+	await _tour_on_screen(studio_win, "studio maximised")
+	studio_win.toggle_maximise()
+	await get_tree().create_timer(1.5).timeout
+	await _tour_on_screen(studio_win, "studio back from maximised")
+	studio_win.minimise()
+	await get_tree().create_timer(1.0).timeout
+	_tour_painted(studio_win, "studio minimised")
+	open_studio()
+	await get_tree().create_timer(1.5).timeout
+	await _tour_on_screen(studio_win, "studio after Minimise")
+	studio_win.hide()
+	open_report("manual")
+	await get_tree().create_timer(1.5).timeout
+	await _tour_on_screen(report_win, "report a problem")
+	report_win.get_texture().get_image().save_png(tour_dir.path_join("report-manual.png"))
+	open_report("crash", "(the end of the log of the run that crashed)")
+	await get_tree().create_timer(1.5).timeout
+	await _tour_on_screen(report_win, "crash report")
+	report_win.get_texture().get_image().save_png(tour_dir.path_join("report-crash.png"))
+	report_win.close()
+	# The last line says how it went: every exit is code 0 (_quit).
+	print("TOUR done" if tour_fails == 0 else "TOUR FAIL: %d of the tour's checks failed" % tour_fails)
 	_quit(0)
+
+
+func _tour_on_screen(win: Window, what: String) -> void:
+	# What is on the screen where a window stands, against what the window
+	# drew. The tour's pictures are of what was drawn, so a window Windows no
+	# longer shows (a dead grey box, hidden, left behind) looked fine in them.
+	# Sampled on a grid; critters and notes may cover some of it. A failure
+	# keeps both pictures, and says whether a second later it was the same.
+	if win == settings_win or win == studio_win:
+		_tour_painted(win, what)
+	var r := await _screen_match(win)
+	if r.is_empty():
+		tour_fails += 1
+		print("TOUR FAIL %s: the screen could not be read" % what)
+		return
+	var ok: bool = r.n > 0 and r.same >= r.n * 0.7
+	print("TOUR %s %s: %d of %d points on screen as drawn" % ["ok" if ok else "FAIL", what, r.same, r.n])
+	if ok:
+		return
+	tour_fails += 1
+	var stem := tour_dir.path_join("FAIL-" + what.replace(" ", "-"))
+	r.drawn.save_png(stem + "-drawn.png")
+	r.screen.save_png(stem + "-screen.png")
+	await get_tree().create_timer(1.0).timeout
+	var again := await _screen_match(win)
+	if not again.is_empty():
+		print("TOUR note %s: a second later, %d of %d; the window is %s at %s, drawn %s" % [what, again.same, again.n, win.size, win.position, again.drawn.get_size()])
+
+
+func _tour_painted(win: Window, what: String) -> void:
+	# The Windows window that Settings or the Studio has now (a new one at
+	# every show, a minimised one too) is painted by Windows in the window's
+	# own colour until the game has drawn it (ui.gd keep_painted), so its
+	# taskbar button does not bring back a black box. The native layer is
+	# asked; without it there is nothing to ask. One "TOUR painted" line each
+	# time: the release check counts them.
+	if native == null or not native.has_method("window_paint"):
+		return
+	var ground: Color = Palette.colours(Palette.is_dark()).ground
+	var want := (ground.r8 << 16) | (ground.g8 << 8) | ground.b8
+	var has: int = native.window_paint(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id()))
+	if has == want:
+		print("TOUR painted %s: Windows paints it #%06x until it is drawn" % [what, has])
+		return
+	tour_fails += 1
+	print("TOUR FAIL %s: Windows paints it %s until it is drawn, not its own colour #%06x" % [what, "black" if has < 0 else "#%06x" % has, want])
+
+
+func _screen_match(win: Window) -> Dictionary:
+	# {same, n, drawn, screen}: how many of 144 points of the window are on
+	# the screen as it drew them; {} if the screen cannot be read.
+	await RenderingServer.frame_post_draw
+	var drawn := win.get_texture().get_image()
+	var screen := DisplayServer.screen_get_image_rect(Rect2i(win.position, win.size))
+	if drawn == null or screen == null or screen.is_empty():
+		return {}
+	var same := 0
+	var n := 0
+	for gy in 9:
+		for gx in 16:
+			var p := Vector2i(int((gx + 0.5) * drawn.get_width() / 16.0), int((gy + 0.5) * drawn.get_height() / 9.0))
+			if p.x >= screen.get_width() or p.y >= screen.get_height():
+				continue
+			n += 1
+			var a := drawn.get_pixelv(p)
+			var b := screen.get_pixelv(p)
+			if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) < 0.12:
+				same += 1
+	return {"same": same, "n": n, "drawn": drawn, "screen": screen}
 
 
 func settings_win_view(view: String, id := "") -> void:
@@ -1505,6 +2078,57 @@ func open_settings(page := "", sp := "") -> void:
 		settings_win.files_dropped.connect(drop_files)
 		add_child(settings_win)
 	settings_win.open(self, page, sp)
+	_pace_frames()   # full speed from its first frame
+
+
+func _crash_check(before: Dictionary) -> void:
+	# The run before this one never reached its end. If Windows was shutting
+	# down or signing out, that is no crash; the event log knows, and reading
+	# it takes a second or two, so off the main thread.
+	var log := Report.last_log()
+	var th := Thread.new()
+	th.start(func():
+		var ended := Report.session_ended(int(before.alive) - Report.SLACK_S)
+		_crash_checked.call_deferred(th, ended, log))
+
+
+func _crash_checked(th: Thread, ended: int, log: String) -> void:
+	th.wait_to_finish()
+	print("REPORT the last run did not reach its end; Windows ended the session: %s" % {1: "yes", 0: "no", -1: "could not tell"}[ended])
+	if ended == 0:
+		open_report("crash", log)
+
+
+func reports_on() -> bool:
+	# Whether reports have somewhere to go. Until the relay's address is in
+	# report.gd, no build offers them.
+	return report_url != "" or Report.URL != ""
+
+
+func open_report(kind := "manual", log := "") -> void:
+	# The crash report (at the start after a crash) or Report a problem
+	# (gui/report_window.gd). One at a time: a new one takes the old one's place.
+	if report_win != null:
+		report_win.close()
+	report_win = ReportWindow.new()
+	add_child(report_win)
+	report_win.open(self, kind, log)
+	_pace_frames()
+	if report_test != "":
+		# The release check: a note typed and Send pressed, with no one there.
+		get_tree().create_timer(2.0).timeout.connect(func():
+			if report_win != null:
+				report_win.note = "Sent by the release check."
+				report_win.send())
+
+
+func _second_launch() -> void:
+	# The app was started again while this copy runs (second_launch.gd):
+	# Settings comes up, so the player sees it is here. The welcome, when it
+	# is showing, is answer enough.
+	print("A second launch: opening Settings")
+	if not waiting_welcome:
+		open_settings("" if _on_screen(settings_win) else "home")
 
 
 func open_studio(shapes_doc := {}, editing_id := "") -> void:
@@ -1527,24 +2151,50 @@ func _set_paused(p: bool) -> void:
 	_pace_frames()
 
 
-func _check_screen() -> void:
-	# A new resolution, a dock or undock, the taskbar moved, a different
-	# display scale: measure the primary screen again, and draw everyone again
-	# inside it, where they stood or as near as fits.
-	var scr := DisplayServer.get_primary_screen()
+func critter_screen() -> int:
+	# The screen critters live on: the one chosen in Settings > World > Screen, else the
+	# main one. Toasts, Settings and the Studio open on the main screen.
+	var want := int(settings.value("world.screen")) if settings != null else -1
+	return Settings.screen_choice(want, DisplayServer.get_screen_count(), DisplayServer.get_primary_screen())
+
+
+func _measure_screen() -> bool:
+	# Where critters live and the scale they are drawn at there. True if any
+	# of it is new.
+	var scr := critter_screen()
 	var rect := Rect2i(DisplayServer.screen_get_position(scr), DisplayServer.screen_get_size(scr))
 	var usable := Rect2(DisplayServer.screen_get_usable_rect(scr))
-	var f := UI.scale()
+	var f := UI.scale_of(scr)
 	if rect == screen_rect and usable == area and is_equal_approx(f, ui_scale):
-		return
-	print("SCREEN now %s, work area %s, scale %.2f" % [rect, usable, f])
+		return false
 	screen_rect = rect
 	area = usable
 	ui_scale = f
 	get_window().position = screen_rect.position + Vector2i(0, screen_rect.size.y - 1)
+	return true
+
+
+static func carried(feet: Vector2, from: Rect2, to: Rect2) -> Vector2:
+	# A place on one work area, as far across and down another.
+	if from.size.x <= 0.0 or from.size.y <= 0.0:
+		return feet
+	return to.position + (feet - from.position) / from.size * to.size
+
+
+func _check_screen() -> void:
+	# A new resolution, a dock or undock, the taskbar moved, a different
+	# display scale, another screen chosen in World, or that screen
+	# unplugged: measure the critters' screen again, and draw everyone again
+	# inside it. On the same screen, where they stood or as near as fits; on
+	# another, as far across and down it as they stood on the old one.
+	var from := area
+	var was := screen_rect.position
+	if not _measure_screen():
+		return
+	print("SCREEN now %s, work area %s, scale %.2f" % [screen_rect, area, ui_scale])
 	if not zoom_flag:
 		Critter.zoom = settings.zoom() * ui_scale
-	_redraw_all()
+	_redraw_all(from if screen_rect.position != was else Rect2())
 
 
 func _show_critters() -> void:
@@ -1564,7 +2214,7 @@ func _show_critters() -> void:
 
 
 func _time_of_day() -> void:
-	# World > Day and night pacing (v2.0 time_of_day.py): livelier in the
+	# Settings > World > Day and night pacing (v2.0 time_of_day.py): livelier in the
 	# morning, sleepier at night. Only pace changes, never the colours.
 	var was := pace
 	if settings.value("world.day_night"):
@@ -1584,9 +2234,20 @@ func _time_of_day() -> void:
 
 
 func _check_busy() -> void:
-	# Focus > Pause in full-screen apps: hide while a game, film or
-	# presentation has the screen.
-	var busy: bool = settings.value("focus.pause_fullscreen") and native != null and native.user_busy()
+	# Settings > Desk > Pause in full-screen apps: hide while a game, film or
+	# presentation has the screen. Windows' own answer is for the main screen
+	# only, so the game also looks at the screen the critters live on
+	# (fullscreen.gd). The log says which of the two saw it.
+	var windows: bool = native != null and native.user_busy()
+	var own: bool = fullscreen.taken(native, Fullscreen.windows_rect(screen_rect))
+	if [windows, own] != screen_why:   # said whenever either answer changes
+		screen_why = [windows, own]
+		print("FULLSCREEN on (Windows: %s, own look: %s)" % screen_why if windows or own else "FULLSCREEN off")
+	if (windows or own) != screen_busy:
+		screen_busy = windows or own
+		if screen_busy and toasts != null:
+			toasts.clear()   # the notes already showing go too
+	var busy: bool = settings.value("focus.pause_fullscreen") and screen_busy
 	presence.hidden = busy   # time behind it does not count towards the tidy-up
 	if busy != busy_hidden:
 		busy_hidden = busy
@@ -1644,7 +2305,7 @@ func _arrivals(delta: float) -> void:
 				h.stay_left -= delta
 				if h.stay_left <= 0.0:
 					h.leave()
-	# Focus > Tidy up after a long break.
+	# Settings > Desk > Tidy up after a long break.
 	var tidy: float = float(settings.value("focus.tidy_after_min")) * 60.0
 	if not present and tidy > 0.0 and not tidied and presence.idle_s - presence.hidden_s >= tidy:
 		tidied = true
@@ -1686,6 +2347,25 @@ func spawn_now() -> bool:
 	return true
 
 
+func remove_homemade(id: String) -> void:
+	# My critters' Delete. The ones out on the desk go first: left out, they
+	# walked on with no files behind them, and came back as a blank stand-in
+	# at the next change of size or screen.
+	for h in hosts.duplicate():
+		if h.species != id:
+			continue
+		if h.state == "live" and not h.leaving:
+			h.leave(true)
+		elif not h.leaving:   # held or thrown: no fade to wait for
+			hosts.erase(h)
+			if h.has_vsync:
+				_hand_on_vsync()
+			h.release_window()
+			h.queue_free()
+	Customs.remove(id)
+	_update_tray()
+
+
 func spawn_homemade(id: String) -> bool:
 	# My critters' Spawn one now: free, since a homemade critter sits outside
 	# rarity and the economy and never rolls (decision 2026-11-26).
@@ -1696,6 +2376,38 @@ func spawn_homemade(id: String) -> bool:
 	var h = _spawn("roam", "walk", Vector2(-1, -1), id)
 	_update_tray()
 	return h != null
+
+
+func spawn_homemade_with_friend(id: String) -> bool:
+	# The Studio's Save, Bring a friend: the new critter and a cast critter
+	# the player has met walk on side by side and do a pair they both can.
+	# The friend is given its tier, so it never rolls: no Collection, no
+	# presents. It leaves after a short visit.
+	if not Customs.all.has(id) or hosts.size() + 2 > HARD_MAX:
+		return false
+	if paused:
+		_set_paused(false)
+	var met := Species.DATA.keys().filter(func(sp): return not Species.is_special(sp) 		and economy.collection.keys().any(func(k): return str(k).begins_with(sp + ":")))
+	var friend: String = met[randi() % met.size()] if not met.is_empty() else "kitten"
+	var c: Vector2 = area.get_center() + Vector2(0, 120)
+	var a = _spawn("roam", "sit", c - Vector2(60, 0), id)
+	var b = _spawn("roam", "sit", c + Vector2(60, 0), friend, "common")
+	_update_tray()
+	if a == null or b == null:
+		return a != null
+	b.stay_left = FRIEND_STAY
+	get_tree().create_timer(1.0).timeout.connect(func():
+		if not is_instance_valid(a) or not is_instance_valid(b):
+			return
+		var pick := pairs._pick(a.species, b.species, a.critter.idles, b.critter.idles)
+		if not pick.is_empty():
+			a.critter.paired = false
+			b.critter.paired = false
+			if pick[1]:
+				pairs._start(pick[0], b, a, Critter.zoom)
+			else:
+				pairs._start(pick[0], a, b, Critter.zoom))
+	return true
 
 
 func refresh_homemade(id: String) -> int:
@@ -1775,7 +2487,22 @@ func _handles(wins: Array) -> PackedInt64Array:
 	return ids
 
 
+func _studio_asks(going: String, again: Callable) -> bool:
+	# Quit and Restart and update close the app. With unsaved work in the
+	# Critter Studio they used to take it with them, without a word: now the
+	# Studio comes up and asks (Save, Don't save, Stay here), and calls
+	# `again` once the work is saved or let go. True when it is asking.
+	# Windows closing the app (_notification) does not wait for an answer.
+	if studio_win == null or not studio_win.unsaved():
+		return false
+	open_studio()   # to the front, and up from the taskbar
+	studio_win.leave(again, going)
+	return true
+
+
 func quit_app() -> void:
+	if _studio_asks("quit", quit_app):
+		return
 	# A downloaded update goes in quietly on the way out, unless it would
 	# need an admin prompt (an install for all users).
 	if updater.state == "ready" and updater.per_user() and settings.value("system.updates") != "off":
@@ -1836,14 +2563,17 @@ func status() -> Dictionary:
 	var species_out := []
 	for h in hosts:
 		if h.state in ["live", "held", "sliding", "thrown"]:
-			desk.append({"species": h.species, "tier": h.tier, "napping": h.critter.is_napping()})
+			desk.append({"species": h.species, "tier": h.tier, "napping": h.critter.is_napping(),
+				"version": h.critter.version, "variant": _variant_of(h)})   # as it is, for its pictures
 			species_out.append(h.species)
 	var boost: float = economy.rare_hour_boost
 	var how: String = {1.5: "half as likely again", 2.0: "twice as likely", 3.0: "three times as likely"}.get(boost, "%.1f times as likely" % boost)
+	var gift_min: float = _next_gift()[0]
 	var now_min: int = economy._local_minute()
 	var start: int = economy.rare_hour_start * 60
 	return {"mode": mode, "focus_min": economy.session_min, "out": hosts.size(), "max_out": _max_out(),
 		"next_text": next_text, "next_progress": clampf(progress, 0.0, 1.0), "luck": economy.luck(),
+		"gift_text": "Next gift in %s" % Tray._mins(gift_min) if gift_min >= 0.0 else "",
 		"desk": desk, "species_out": species_out,
 		"rare_hour": {"enabled": economy.rare_hour_enabled, "on": economy.in_rare_hour(),
 			"start": "%02d:00" % economy.rare_hour_start, "end": economy.rare_hour_ends(), "start_h": economy.rare_hour_start,
@@ -1931,7 +2661,7 @@ func _redress(sp: String) -> void:
 # --- Codes (codes.gd, docs/codes-plan.md) ---------------------------------------------
 
 func redeem_code(text: String) -> Dictionary:
-	# System > Codes > Redeem: what codes.redeem() says, after paying any
+	# Settings > Codes and packs > Redeem: what codes.redeem() says, after paying any
 	# creator berries and showing the note. A Supporter code then opens the
 	# Shop (settings_pages.gd does that).
 	var r: Dictionary = codes.redeem(text)
@@ -1943,7 +2673,7 @@ func redeem_code(text: String) -> Dictionary:
 		var gave := ["%s berries" % SettingsWindow._thousands(paid)] if paid > 0 else []
 		gave.append("the %s" % Wear.item_name(Codes.PACKS.creator.clothes[0]).to_lower())
 		gave.append("the Supporter Pack")
-		gave.append("creator mode, in System > Creator")
+		gave.append("creator mode, in Settings > App")
 		toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Creator code", "Thank you for showing your critters",
 			"It gave you %s." % _and(gave), "#D9961A")
 	else:
@@ -1969,7 +2699,7 @@ func codes_changed() -> void:
 
 
 func creator_on() -> bool:
-	# Creator mode: a creator code, and the switch in System > Creator on.
+	# Creator mode: a creator code, and the switch in Settings > App > Creator on.
 	return codes != null and codes.has_pack("creator") and bool(settings.value("system.creator_mode"))
 
 
@@ -2001,7 +2731,7 @@ func open_settings_at(page: String, section: String) -> void:
 
 
 func start_over() -> void:
-	# Settings > System > Start over. Everyone leaves, the saves start again
+	# Settings > App > Start over. Everyone leaves, the saves start again
 	# (the old ones are kept beside them), and the welcome opens as on a
 	# first run.
 	pairs.active.clear()
@@ -2042,7 +2772,7 @@ func _auto_update_check() -> void:
 
 
 func check_updates_now() -> void:
-	# System > Updates > Check now.
+	# Settings > App > Updates > Check now.
 	updater.check(true, func(ok):
 		if ok:
 			settings.set_value("system.update_checked", int(Time.get_unix_time_from_system())))
@@ -2051,6 +2781,8 @@ func check_updates_now() -> void:
 func install_update() -> void:
 	# The update note or Settings: save, start the installer, and go. The
 	# installer brings the new version up when it is done.
+	if _studio_asks("update", install_update):
+		return
 	settings.save()
 	var err: String = updater.install(true)
 	if err == "":
@@ -2137,6 +2869,8 @@ func _on_setting(key: String) -> void:
 			native.float_on_top(_handles(_desktop_windows()))
 		if tray != null:
 			_update_tray()
+	if key == "world.screen":
+		_check_screen()
 	if under.call("world"):
 		_time_of_day()
 		economy.odds = settings.odds()
@@ -2153,10 +2887,12 @@ func _on_setting(key: String) -> void:
 			next_group = minf(next_group, wall_s + _timer_every()) if key != "focus.mode" else wall_s + _timer_every()
 		if key == "focus.solo_every_min":
 			next_solo = minf(next_solo, (wall_s if settings.value("focus.mode") == "timer" else focus_s) + _solo_every())
-		if key == "sound.device":
-			_apply_audio_device()
 		if key == "focus.pause_fullscreen":
 			_check_busy()
+	if under.call("sound.device"):
+		# Its own block: inside the focus one above it never ran, and Sound >
+		# Play through did nothing until the next start (on_setting_test.gd).
+		_apply_audio_device()
 	if under.call("critters.size") and not zoom_flag:
 		var z: float = settings.zoom() * ui_scale
 		if not is_equal_approx(z, Critter.zoom):
@@ -2170,10 +2906,12 @@ func _on_setting(key: String) -> void:
 	_update_tray()
 
 
-func _redraw_all() -> void:
+func _redraw_all(from := Rect2()) -> void:
 	# A new size: every critter is drawn again at the new size, where it
 	# stood, keeping its species, tier, look (version or colour), what it is
 	# wearing and how long it has left. The showpieces are drawn again too.
+	# `from`: the work area they stood on, when they are moving to another
+	# screen (_check_screen).
 	for h in hosts.duplicate():
 		if h.has_vsync:
 			vsync_taken = false   # the new windows take it on
@@ -2182,6 +2920,7 @@ func _redraw_all() -> void:
 		var feet: Vector2 = h.feet_on_screen()
 		if h.kind == "roam":
 			# Inside the work area, which may have changed (_check_screen).
+			feet = carried(feet, from, area)
 			feet = Vector2(clampf(feet.x, area.position.x, area.end.x), clampf(feet.y, minf(area.position.y + 260.0, area.end.y), area.end.y))
 		var variant := str(h.critter.get("variant")) if "variant" in h.critter else ""
 		var mode := "walk" if h.critter.mode == "walk" else "sit"
@@ -2204,10 +2943,9 @@ func _redraw_all() -> void:
 	_show_critters()
 
 
-func _update_tray() -> void:
-	if tray == null or economy == null:
-		return
-	var mode := "paused" if paused else ("napping" if presence.away else "running")
+func _next_gift() -> Array:
+	# Focus minutes to the next gift (-1 with none to come) and how far
+	# towards it, for the tray and the Settings sidebar alike.
 	var gift_min := -1.0
 	var gift_progress: float = economy.gift_progress()
 	if economy.next_gift < Economy.GIFTS.size():
@@ -2216,6 +2954,16 @@ func _update_tray() -> void:
 	if not early.is_empty() and (gift_min < 0.0 or early[0] < gift_min):
 		gift_min = early[0]   # an early gift comes first (D32)
 		gift_progress = early[1]
+	return [gift_min, gift_progress]
+
+
+func _update_tray() -> void:
+	if tray == null or economy == null:
+		return
+	var mode := "paused" if paused else ("napping" if presence.away else "running")
+	var gift := _next_gift()
+	var gift_min: float = gift[0]
+	var gift_progress: float = gift[1]
 	var counts := collection_counts()
 	tray.update({"version": updater.version_name(VERSION), "mode": mode, "out": hosts.size(), "focus_min": economy.session_min,
 		"rare_hour_until": economy.rare_hour_ends() if economy.in_rare_hour() else "",
@@ -2289,7 +3037,7 @@ func start_line() -> String:
 
 
 func diagnostics() -> String:
-	# Settings > System > Copy diagnostics: what a bug report needs, for the
+	# Settings > App > Copy diagnostics: what a bug report needs, for the
 	# player to paste into a message. Nothing is sent anywhere.
 	var counts := collection_counts()
 	var out := PackedStringArray([start_line(), audio_line(),
@@ -2308,9 +3056,42 @@ func diagnostics() -> String:
 ".join(out)
 
 
+func _boot_check() -> void:
+	# Called once _ready has ended. A fault in a player build ends the
+	# function it is in without a word and the app carries on: a fault in
+	# _ready left a running app with no tray icon, holding the "only copy"
+	# lock, so starting it again did nothing either, for ever. If _ready did
+	# not get as far as a working app, say so and end. Nothing is saved: what
+	# is in memory is half built.
+	if booted:
+		return
+	print("BOOT FAILED: start-up ended early; closing")
+	if not boot_fail:
+		OS.alert(BOOT_FAILED, "Critter Overlay")
+	if tray != null and is_instance_valid(tray) and tray.indicator != null:
+		tray.indicator.visible = false
+	if OS.get_name() == "Windows":
+		OS.kill(OS.get_process_id())   # as _quit: not the Intel GL teardown
+	get_tree().quit(1)
+
+
+func _crash_on_purpose() -> void:
+	# --crash-test: the app dies as it would from a fault in the engine or a
+	# driver, so the crash report can be tried.
+	print("CRASH TEST: crashing on purpose (%s)" % crash_test)
+	if crash_test == "stack":
+		_crash_on_purpose_deeper(0)
+	OS.crash("Crash test (--crash-test)")
+
+
+func _crash_on_purpose_deeper(n: int) -> int:
+	return _crash_on_purpose_deeper(n + 1) + 1
+
+
 func _notification(what: int) -> void:
-	# Windows asking the app to close (shutdown, taskkill without /f): save
-	# and go, as Quit does.
+	# The main window asked to close (an installer, or another program
+	# posting a close request): save and go, as Quit does. taskkill without
+	# /f does not get here: it reaches none of the app's windows.
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_quit(0)
 
@@ -2318,7 +3099,7 @@ func _notification(what: int) -> void:
 func close_requested_by_windows() -> void:
 	# A critter's or a prop's window was asked to close. No one can do that by
 	# hand (no frame, never focused), so it is Windows or another program
-	# (taskkill) asking the app to go: save and quit.
+	# asking the app to go: save and quit.
 	_quit(0)
 
 
@@ -2334,6 +3115,13 @@ func _quit(code: int) -> void:
 		settings.flush()
 	if presence != null and is_instance_valid(presence):
 		presence.stop()
+	if marked:
+		Report.unmark(Report.MARK)   # ended as it should: no crash report at the next start
+	if tray != null and is_instance_valid(tray) and tray.indicator != null:
+		# The tray icon goes now. Ended as below, the process never took it
+		# down: Windows kept a dead icon until the pointer passed over it,
+		# and after an update it sat beside the new copy's.
+		tray.indicator.visible = false
 	if OS.get_name() == "Windows":
 		OS.kill(OS.get_process_id())
 	get_tree().quit(code)

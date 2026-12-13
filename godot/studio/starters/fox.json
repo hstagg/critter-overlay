@@ -1,0 +1,190 @@
+{
+	"name": "Fox",
+	"gait": "dart",
+	"schema": 1,
+	"plan": "front",
+	"style": {
+		"outline": "#5B3A29",
+		"width": 6,
+		"blush": true
+	},
+	"layers": {
+		"tail": [
+			{
+				"t": "stroke",
+				"pts": [
+					[
+						198,
+						246
+					],
+					[
+						238,
+						238
+					],
+					[
+						258,
+						212
+					],
+					[
+						252,
+						184
+					]
+				],
+				"width": 24,
+				"fill": "#F2924A"
+			},
+			{
+				"t": "ellipse",
+				"x": 252,
+				"y": 188,
+				"w": 18,
+				"h": 18,
+				"fill": "#FFF1E2",
+				"inside": true
+			}
+		],
+		"body": [
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 215,
+				"w": 112,
+				"h": 94,
+				"fill": "#F2924A"
+			},
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 224,
+				"w": 56,
+				"h": 60,
+				"fill": "#FFF1E2",
+				"inside": true
+			}
+		],
+		"foot-l": [
+			{
+				"t": "ellipse",
+				"x": 124,
+				"y": 255,
+				"w": 28,
+				"h": 14,
+				"fill": "#7A4A2E"
+			}
+		],
+		"head": [
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 142,
+				"w": 118,
+				"h": 96,
+				"fill": "#F2924A"
+			},
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 164,
+				"w": 76,
+				"h": 40,
+				"fill": "#FFF1E2",
+				"inside": true
+			}
+		],
+		"ear-l": [
+			{
+				"t": "tri",
+				"x": 106,
+				"y": 84,
+				"w": 44,
+				"h": 54,
+				"apex": 0.45,
+				"r": 6,
+				"fill": "#F2924A"
+			},
+			{
+				"t": "tri",
+				"x": 107,
+				"y": 90,
+				"w": 20,
+				"h": 28,
+				"apex": 0.45,
+				"r": 3,
+				"fill": "#7A4A2E",
+				"inside": true
+			}
+		],
+		"eyes": [
+			{
+				"t": "eye",
+				"preset": "big",
+				"x": 128,
+				"y": 138,
+				"w": 18,
+				"h": 22,
+				"fill": "#3A2A22"
+			},
+			{
+				"t": "eye",
+				"preset": "big",
+				"x": 172,
+				"y": 138,
+				"w": 18,
+				"h": 22,
+				"fill": "#3A2A22"
+			}
+		],
+		"nose": [
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 158,
+				"w": 14,
+				"h": 10,
+				"fill": "#3A2A22",
+				"line": false
+			}
+		],
+		"walk-body": [
+			{
+				"t": "ellipse",
+				"x": 158,
+				"y": 216,
+				"w": 140,
+				"h": 74,
+				"fill": "#F2924A"
+			},
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 234,
+				"w": 76,
+				"h": 24,
+				"fill": "#FFF1E2",
+				"inside": true
+			}
+		],
+		"leg-front": [
+			{
+				"t": "rect",
+				"x": 114,
+				"y": 244,
+				"w": 18,
+				"h": 36,
+				"r": 8,
+				"fill": "#7A4A2E"
+			}
+		],
+		"leg-back": [
+			{
+				"t": "rect",
+				"x": 198,
+				"y": 244,
+				"w": 18,
+				"h": 36,
+				"r": 8,
+				"fill": "#7A4A2E"
+			}
+		]
+	}
+}

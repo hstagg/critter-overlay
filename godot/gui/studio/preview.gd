@@ -8,7 +8,8 @@ extends VBoxContainer
 ## critter_view.gd, so what walks here is exactly what Save would make. It is
 ## written again DEBOUNCE s after the last change, not on every mouse move.
 ## Walk, Sit and Nap hold it in that pose; Blink, Look around and Swish tail
-## play once (only the moves it has). It turns at the well's sides.
+## play once (only the moves it has), and More moves plays any other
+## behaviour it can do. It turns at the well's sides.
 ##
 ## It is shown in its own staged slot (SLOT), so the importers' previews and
 ## the install view can be live beside it.
@@ -19,6 +20,7 @@ const CritterView := preload("res://gui/critter_view.gd")
 const LP := preload("res://gui/studio/layers_panel.gd")
 const K := preload("res://gui/controls.gd")
 const UI := preload("res://gui/ui.gd")
+const Behaviours := preload("res://behaviours.gd")
 
 const STAGING := "user://studio_preview"
 const SLOT := "studio"             # Customs.show_staged()
@@ -31,6 +33,8 @@ var id := ""                       # Customs.staged_id(SLOT) once written, else 
 var view: Control
 var _well: PanelContainer
 var _moves: HBoxContainer
+var _more: HBoxContainer          # More moves: everything else it can do (design review)
+var more_moves: Array = []         # the behaviours in it, in order
 var _wait := -1.0
 
 
@@ -56,6 +60,8 @@ func _init(studio: Window) -> void:
 	add_child(_well)
 	_moves = K.hbox(6)
 	add_child(_moves)
+	_more = K.hbox(0)
+	add_child(_more)
 
 
 func _rebuild_head() -> void:
@@ -194,6 +200,47 @@ func _buttons() -> void:
 		b.disabled = not can(mv)
 		b.focus_mode = Control.FOCUS_NONE
 		_moves.add_child(b)
+	for ch in _more.get_children():
+		ch.queue_free()
+	more_moves = extra_moves()
+	if not more_moves.is_empty():
+		var holder := []   # a lambda captures a local's value, so the button goes in by reference
+		var dd := K.dropdown(["More moves"] + more_moves.map(func(b): return move_name(b)), 0, func(i):
+			if i > 0:
+				play_behaviour(more_moves[i - 1])
+			if not holder.is_empty():
+				holder[0].select(0))
+		holder.append(dd)
+		dd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dd.focus_mode = Control.FOCUS_NONE
+		dd.tooltip_text = "Everything else it does now and then: pick one to see it"
+		_more.add_child(dd)
+
+
+func extra_moves() -> Array:
+	# The behaviours it can do beyond the buttons above, nap and the ones
+	# that need the desktop (the pointer, a hunt across the screen).
+	if view == null or view.critter == null:
+		return []
+	var cr: Node2D = view.critter
+	var skip := ["sit_and_look", "tail_swish", "nap", "wake_up", "look_at_cursor", "hunt"]
+	return cr.idles.filter(func(b): return not b in skip and Behaviours.REGISTRY.has(b) and cr.can_do(b))
+
+
+static func move_name(b: String) -> String:
+	return str(b).replace("_", " ").capitalize()
+
+
+func play_behaviour(b: String) -> void:
+	# One of More moves, played once, sitting.
+	if view == null or view.critter == null:
+		return
+	var cr: Node2D = view.critter
+	pose = "sit"
+	_rebuild_head()
+	cr.wake_up()
+	var dur: Array = Behaviours.REGISTRY[b]["dur"]
+	cr.start_behaviour(b, maxf(1.2, float(dur[1])))
 
 
 func clear() -> void:

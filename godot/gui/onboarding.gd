@@ -16,6 +16,7 @@ const K := preload("res://gui/controls.gd")
 const Species := preload("res://species.gd")
 const Settings := preload("res://settings.gd")
 const CritterView := preload("res://gui/critter_view.gd")
+const Light := preload("res://gui/light.gd")
 const Collection := preload("res://gui/collection.gd")
 
 const W := 480
@@ -132,13 +133,19 @@ func _para(text: String) -> Label:
 	return l
 
 
-func _art(h: int, bg: Color) -> PanelContainer:
+func _art(h: int, flat := Color.TRANSPARENT) -> PanelContainer:
+	# A step's picture: the critters in the light from the floor, as on
+	# Home's desk (light.gd). `flat`: one colour instead (step 4's picture
+	# of the Windows taskbar).
 	var p := PanelContainer.new()
 	p.custom_minimum_size.y = h
-	var s := K.box(bg, 0)
-	s.corner_radius_top_left = 26
-	s.corner_radius_top_right = 26
-	p.add_theme_stylebox_override("panel", s)
+	if flat.a > 0.0:
+		var s := K.box(flat, 0)
+		s.corner_radius_top_left = 26
+		s.corner_radius_top_right = 26
+		p.add_theme_stylebox_override("panel", s)
+	else:
+		Light.put(p, dark, 26, true, "stage")
 	p.clip_contents = true
 	return p
 
@@ -163,7 +170,7 @@ func _built() -> Array:
 # --- 1 Hello ---------------------------------------------------------------------------
 
 func _hello_art() -> Control:
-	var a := _art(270, Palette.species_tint("kitten", dark))
+	var a := _art(270)
 	var stack := Control.new()
 	var ground := Panel.new()
 	ground.add_theme_stylebox_override("panel", K.box(Color("#DCCFEF") if not dark else Color("#2A2036"), 0))
@@ -190,7 +197,7 @@ func _hello_body(body: VBoxContainer) -> void:
 # --- 2 Who should visit ----------------------------------------------------------------
 
 func _who_art() -> Control:
-	var a := _art(150, Palette.species_tint("turtle", dark))
+	var a := _art(150)
 	var crits := []
 	for sp in _built():
 		crits.append([sp, 0.85])
@@ -233,7 +240,7 @@ func _who_body(body: VBoxContainer) -> void:
 		well.custom_minimum_size = Vector2(62, 62)
 		well.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		well.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		well.add_theme_stylebox_override("panel", K.box(Palette.species_tint(sp, dark), 31, c.outline if on else c.chip_line, 3 if on else 2))
+		well.add_theme_stylebox_override("panel", K.box(c.well, 31, c.outline if on else c.chip_line, 3 if on else 2))
 		well.add_child(CritterView.make(sp, 56, 56, 0.62))
 		if not on:
 			well.modulate.a = 0.45
@@ -270,14 +277,18 @@ func _who_body(body: VBoxContainer) -> void:
 
 func _gather_art() -> Control:
 	var c := K.c
-	var a := _art(200, Palette.species_tint("kitten", dark))
+	var a := _art(200)
 	var split := K.hbox(0)
 	var built := _built()
 	for half in 2:
 		var p := PanelContainer.new()
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		p.clip_contents = true
-		p.add_theme_stylebox_override("panel", K.box(Palette.species_tint("kitten" if half == 0 else "otter", dark), 0))
+		# Working, they stand in the light; away, it is night.
+		if half == 0:
+			Light.put(p, dark, 0, false, "stage")
+		else:
+			p.add_theme_stylebox_override("panel", K.box(c.rh_moon, 0))
 		var v := K.vbox(0)
 		v.add_child(K.margins(UI.label("WORKING" if half == 0 else "AWAY", 12, c.outline if half == 0 else Color("#3E5670") if not dark else c.zz, 800), 20, 16, 0, 0))
 		var crits := []

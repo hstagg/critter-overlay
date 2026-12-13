@@ -15,7 +15,7 @@ extends RefCounted
 ##   panda_snuggle  a panda and anyone settle and wash
 ##   bump           two walking straight at each other bump, hop and turn away
 ##
-## World > Pair interactions turns it all off; nothing starts while you are
+## Settings > World > Pair interactions turns it all off; nothing starts while you are
 ## away or the critters are paused.
 
 # name: [weight, seconds, cooldown, species a, species b, gap (px at zoom 1)]

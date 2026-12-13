@@ -1497,3 +1497,118 @@ static func i_director_beret(m: Dictionary) -> String:
 		_j1.append(fmt('<path d="M{} {} l 4 8" stroke="#FFFFFF" stroke-width="3"/>', [((px - 12) + (i * 8)), (py - 14)]))
 	var clap = ((fmt('<g transform="rotate(-12 {} {})"><rect x="{}" y="{}" width="32" height="22" rx="3" fill="#FFFFFF" stroke="#6B4A3A" stroke-width="3"/><path d="M{} {} H {} M{} {} H {}" stroke="#C9C2D6" stroke-width="2.4" stroke-linecap="round"/><g transform="rotate(-16 {} {})"><rect x="{}" y="{}" width="32" height="8" rx="2" fill="#2B2330" stroke="#6B4A3A" stroke-width="2.5"/>', [px, py, (px - 16), (py - 6), (px - 14), (py + 4), (px + 14), (px - 14), (py + 10), (px + 6), (px - 16), (py - 6), (px - 16), (py - 14)]) + ''.join(PackedStringArray(_j1))) + '</g></g>')
 	return svg((beret + clap))
+
+# --- Side faces (items_side.py) -------------------------------------------------------
+# The face items drawn for a side face. s is build.py's SIDE: eye_x, eye_y,
+# eye_rx, eye_ry (the eye that shows), arm [x, y] (where the arm of the
+# glasses ends, by the ear) and, on a three-quarter face, far [x, y, rx, ry]
+# (the other eye). The built-in species keep their shipped files
+# (art/wear/<item>/<species>_side.svg); wear_draw_test.gd checks these against
+# them. The hoods' and headphones' side drawings are not ported: a homemade
+# critter wears the sitting drawing, moved over.
+
+const SIDE_IDS := ["glasses", "sunglasses", "heart_glasses", "monocle", "star_glasses"]
+
+
+static func side(id: String, s: Dictionary) -> String:
+	# The item's SVG for a side face, or "" for an item with no side drawing.
+	match id:
+		"glasses":
+			return s_glasses(s)
+		"sunglasses":
+			return s_sunglasses(s)
+		"heart_glasses":
+			return s_heart_glasses(s)
+		"monocle":
+			return s_monocle(s)
+		"star_glasses":
+			return s_star_glasses(s)
+	return ""
+
+static func _s_lenses(s, pad):
+	# [x, y, rx, ry] of each lens, the far one first so the near one is on top.
+	var out = []
+	if s.has("far"):
+		out.append([s.far[0], s.far[1], (s.far[2] + pad), (s.far[3] + pad)])
+	out.append([s.eye_x, s.eye_y, (s.eye_rx + pad), (s.eye_ry + pad)])
+	return out
+
+static func _s_arm(s, pad, colour = LINE, width = W, under = null):
+	# From the back of the near lens to the ear, hooked down behind it.
+	var x0 = ((s.eye_x + s.eye_rx) + pad)
+	var y0 = (s.eye_y - 3)
+	var d = fmt('M{:.1f} {:.1f} L {:.1f} {:.1f} q 5 1 5 8', [x0, y0, s.arm[0], s.arm[1]])
+	var out = ''
+	if under != null:
+		out += fmt('<path d="{}" stroke="{}" stroke-width="{}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>', [d, under, (width + 4)])
+	return (out + fmt('<path d="{}" stroke="{}" stroke-width="{}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>', [d, colour, width]))
+
+static func _s_bridge(s, pad, colour = LINE, width = W, under = null):
+	# Between the two lenses of a three-quarter face. A profile has none.
+	if not s.has("far"):
+		return ''
+	var x0 = ((s.far[0] + s.far[2]) + pad)
+	var x1 = ((s.eye_x - s.eye_rx) - pad)
+	var y = (s.eye_y - 2)
+	var d = fmt('M{:.1f} {:.1f} Q {:.1f} {:.1f} {:.1f} {:.1f}', [(x0 - 2), (s.far[1] - 2), ((x0 + x1) / 2.0), (y - 9), (x1 + 2), y])
+	var out = ''
+	if under != null:
+		out += fmt('<path d="{}" stroke="{}" stroke-width="{}" fill="none" stroke-linecap="round"/>', [d, under, (width + 4)])
+	return (out + fmt('<path d="{}" stroke="{}" stroke-width="{}" fill="none" stroke-linecap="round"/>', [d, colour, width]))
+
+static func s_glasses(s: Dictionary) -> String:
+	var pad = 8
+	var _j1 = []
+	for l in _s_lenses(s, pad):
+		var x = l[0]
+		var y = l[1]
+		var rx = l[2]
+		var ry = l[3]
+		_j1.append(fmt('<ellipse cx="{:.1f}" cy="{:.1f}" rx="{:.1f}" ry="{:.1f}" fill="#DDEEFF" fill-opacity="0.35" stroke="#6B4A3A" stroke-width="5"/><path d="M{:.1f} {:.1f} q {:.1f} {:.1f} {:.1f} {:.1f}" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round"/>', [x, y, rx, ry, (x - (rx * 0.45)), (y - (ry * 0.5)), (rx * 0.25), ((-ry) * 0.18), (rx * 0.5), ((-ry) * 0.12)]))
+	return svg(((_s_arm(s, pad) + _s_bridge(s, pad)) + ''.join(PackedStringArray(_j1))))
+
+static func s_sunglasses(s: Dictionary) -> String:
+	var pad = 8
+	var _j1 = []
+	for l in _s_lenses(s, pad):
+		var x = l[0]
+		var y = l[1]
+		var rx = l[2]
+		var ry = l[3]
+		_j1.append(fmt('<path d="M{:.1f} {:.1f} H {:.1f} Q {:.1f} {:.1f} {:.1f} {:.1f} Q {:.1f} {:.1f} {:.1f} {:.1f} Z" fill="#2B2330" stroke="#6B4A3A" stroke-width="4" stroke-linejoin="round"/><path d="M{:.1f} {:.1f} l {:.1f} 0" stroke="#7A6E85" stroke-width="4" stroke-linecap="round"/>', [(x - rx), (y - (ry * 0.6)), (x + rx), (x + rx), (y + ry), x, (y + (ry * 0.9)), (x - rx), (y + ry), (x - rx), (y - (ry * 0.6)), (x - (rx * 0.6)), (y - (ry * 0.25)), (rx * 0.5)]))
+	return svg(((_s_arm(s, pad) + _s_bridge(s, pad)) + ''.join(PackedStringArray(_j1))))
+
+static func s_heart_glasses(s: Dictionary) -> String:
+	var pad = 8
+	var _j1 = []
+	for l in _s_lenses(s, pad):
+		var x = l[0]
+		var y = l[1]
+		var rx = l[2]
+		var ry = l[3]
+		_j1.append((heart(x, (y - 4), ry, '#F590B4', 0, 0.85) + fmt('<circle cx="{:.1f}" cy="{:.1f}" r="3" fill="#FFFFFF" opacity="0.8"/>', [(x - (rx * 0.4)), (y - (ry * 0.4))])))
+	return svg(((_s_arm(s, pad) + _s_bridge(s, pad)) + ''.join(PackedStringArray(_j1))))
+
+static func s_monocle(s: Dictionary) -> String:
+	var x = s.eye_x
+	var y = s.eye_y
+	var rx = (s.eye_rx + 7)
+	var ry = (s.eye_ry + 7)
+	return svg(fmt('<ellipse cx="{:.1f}" cy="{:.1f}" rx="{:.1f}" ry="{:.1f}" fill="#DDEEFF" fill-opacity="0.35" stroke="#D9961A" stroke-width="5"/><ellipse cx="{:.1f}" cy="{:.1f}" rx="{:.1f}" ry="{:.1f}" fill="none" stroke="#6B4A3A" stroke-width="1.5"/><path d="M{:.1f} {:.1f} q 8 22 -5 38" stroke="#D9961A" stroke-width="3" fill="none" stroke-dasharray="4 3" stroke-linecap="round"/><path d="M{:.1f} {:.1f} q {:.1f} {:.1f} {:.1f} {:.1f}" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round"/>', [x, y, rx, ry, x, y, rx, ry, (x + (rx * 0.5)), (y + (ry * 0.85)), (x - (rx * 0.45)), (y - (ry * 0.5)), (rx * 0.25), ((-ry) * 0.2), (rx * 0.5), ((-ry) * 0.12)]))
+
+static func s_star_glasses(s: Dictionary) -> String:
+	var pad = 13
+	var pts = func(x, y, r):
+		var out = []
+		for i in range(10):
+			var a = deg_to_rad(((-90) + (i * 36)))
+			var rr = (r if ((i % 2) == 0) else (r * 0.58))
+			out.append(fmt('{:.1f},{:.1f}', [(x + (rr * cos(a))), ((y + 2) + (rr * sin(a)))]))
+		return ' '.join(PackedStringArray(out))
+	var _j1 = []
+	for l in _s_lenses(s, pad):
+		var x = l[0]
+		var y = l[1]
+		var r = ((l[2] + l[3]) / 2.0)
+		_j1.append(fmt('<polygon points="{}" fill="#FFF3B0" fill-opacity="0.28" stroke="#6B4A3A" stroke-width="9" stroke-linejoin="round"/><polygon points="{}" fill="none" stroke="#FFC93C" stroke-width="4" stroke-linejoin="round"/><path d="M{:.1f} {:.1f} l 5 -6" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>', [pts.call(x, y, r), pts.call(x, y, r), (x - (r * 0.35)), (y - (r * 0.2))]))
+	return svg(((_s_arm(s, 4, '#FFC93C', 3, LINE) + _s_bridge(s, 4, '#FFC93C', 3, LINE)) + ''.join(PackedStringArray(_j1))))

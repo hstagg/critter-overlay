@@ -25,6 +25,13 @@ static func read(path: String) -> Variant:
 	return null
 
 
+static func any(path: String) -> bool:
+	# The save or one of its copies is there, readable or not. A write cut
+	# short can leave only <file>.tmp or <file>.bak, which read() still
+	# finds: that is a save, not a first run.
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".tmp") or FileAccess.file_exists(path + ".bak")
+
+
 static func write(path: String, data: Dictionary) -> bool:
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)

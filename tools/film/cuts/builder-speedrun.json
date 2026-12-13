@@ -1,0 +1,22 @@
+{
+  "fps": 30,
+  "ss": 2,
+  "desk": {"scene": "{scene}", "theme": "{theme}"},
+  "surround": [16, 14, 24],
+  "from": {"on": "mark:open", "lead": 0.2},
+  "until": {"on": "mark:done", "after": 0},
+  "fast": [{"on": "mark:open", "until": "mark:saved", "until_offset": -0.4, "speed": 11, "ramp": 1.2}],
+  "camera": {"mode": "cursor", "tight": 1.1, "lag": 0.05, "ease": 0.06,
+             "push": [{"on": "mark:closed", "tight": 0.9, "hold": 60}]},
+  "cursor": {"scale": 1.0},
+  "titles": [
+    {"t": 0.1, "dur": 3.2, "text": "{hook}", "pos": "top", "size": 64, "plate": true},
+    {"on": "mark:saved", "delay": 0.2, "dur": 2.6, "text": "{name} is real now", "pos": "top", "size": 64, "plate": true},
+    {"on": "mark:closed", "delay": 3.0, "dur": 8, "text": "Critter Overlay\nfree for Windows", "pos": "top", "size": 62, "plate": true}
+  ],
+  "sfx": [
+    {"on": "mark:saved", "sound": "sparkle", "gain": 0.5},
+    {"on": "mark:closed", "delay": 3.1, "sound": "motif", "gain": 0.7}
+  ],
+  "music": {"file": "{music}", "gain": 0.42, "start": 0, "fade": 1.2}
+}

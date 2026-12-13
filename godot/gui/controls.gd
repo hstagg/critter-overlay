@@ -3,6 +3,12 @@ extends RefCounted
 ## source: .row, .tg, .seg, .rng, .btn, .chip, .kbd, .dd, .nav, .card).
 ##
 ## Set `c` (Palette.colours) before building; every builder reads it.
+##
+## The 3.5.0 look (design/ui-3.5/look.md): a control is a fill, with no
+## outline and no lip under it. Only the main button keeps its lip, and only
+## what is selected or typed into has an edge. Where a box used to have a
+## border, it still has one, in the fill's own colour: the box keeps its
+## size, so no page needs laying out again.
 
 const Palette := preload("res://gui/palette.gd")
 const Icons := preload("res://gui/icons.gd")
@@ -54,7 +60,7 @@ static func hbox(sep := 0) -> HBoxContainer:
 static func section(label: String, inner: Control, note := "") -> Control:
 	var v := vbox(10)
 	var head := hbox(10)
-	head.add_child(margins(UI.label(label.to_upper(), 13, c.acc_ink, 500, true), 6, 0, 0, 0))
+	head.add_child(margins(UI.label(label, 17, c.ink, 600, true), 6, 0, 0, 0))   # one quiet heading a group, as written
 	if note != "":
 		head.add_child(UI.label(note, 13, c.ink3, 700))
 	v.add_child(head)
@@ -79,7 +85,7 @@ static func card(rows: Array, pad := 0) -> PanelContainer:
 
 static func divider() -> Control:
 	var d := Panel.new()
-	d.custom_minimum_size.y = 2
+	d.custom_minimum_size.y = 1
 	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	d.add_theme_stylebox_override("panel", box(c.div, 0))
 	return d
@@ -171,18 +177,14 @@ class Toggle extends Control:
 		var r := Rect2(Vector2.ZERO, Vector2(48, 28))
 		var track := StyleBoxFlat.new()
 		track.set_corner_radius_all(14)
-		track.bg_color = cs.accent if on else cs.track
-		track.border_color = cs.outline if on else cs.off_line
-		track.set_border_width_all(2)
+		track.bg_color = cs.btn if on else cs.toggle_off
 		track.anti_aliasing = true
 		draw_style_box(track, r)
 		var knob := StyleBoxFlat.new()
 		knob.set_corner_radius_all(10)
-		knob.bg_color = cs.knob
-		knob.border_color = cs.outline if on else cs.off_line
-		knob.set_border_width_all(2)
+		knob.bg_color = cs.knob if on else cs.knob_off
 		knob.anti_aliasing = true
-		draw_style_box(knob, Rect2(Vector2(22 if on else 4, 4), Vector2(20, 20)))
+		draw_style_box(knob, Rect2(Vector2(24 if on else 4, 4), Vector2(20, 20)))
 		if has_focus():
 			var f := StyleBoxFlat.new()
 			f.draw_center = false
@@ -214,7 +216,7 @@ static func seg(options: Array, selected: int, on_pick: Callable) -> PanelContai
 		b.custom_minimum_size.y = 32
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var sel := i == selected
-		var normal := box(c.raised if sel else Color.TRANSPARENT, 11, c.outline if sel else Color.TRANSPARENT, 2, c.lip, 2 if sel else 0)
+		var normal := box(c.seg_on if sel else Color.TRANSPARENT, 11, c.seg_on if sel else Color.TRANSPARENT, 2)
 		normal.content_margin_left = 13
 		normal.content_margin_right = 13
 		var hover := normal.duplicate()
@@ -237,8 +239,8 @@ static func seg(options: Array, selected: int, on_pick: Callable) -> PanelContai
 # --- Sliders ------------------------------------------------------------------------
 
 static func _knob_texture() -> Texture2D:
-	var svg := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 28" width="26" height="28"><circle cx="13" cy="15" r="11.5" fill="#%s"/><circle cx="13" cy="13" r="10.5" fill="#%s" stroke="#%s" stroke-width="3"/></svg>' % [
-		c.lip.to_html(false), c.knob.to_html(false), c.outline.to_html(false)]
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 28" width="26" height="28"><circle cx="13" cy="14" r="10.5" fill="#%s" stroke="#%s" stroke-width="1.5"/></svg>' % [
+		c.knob.to_html(false), c.sec_line.to_html(false)]
 	var img := Image.new()
 	img.load_svg_from_string(svg, 1.0)
 	return ImageTexture.create_from_image(img)
@@ -253,7 +255,11 @@ static func slider(value: float, lo: float, hi: float, step: float, width: int, 
 	sl.custom_minimum_size = Vector2(width, 28)
 	sl.focus_mode = Control.FOCUS_ALL
 	sl.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var track := box(c.line, 5)
+	# The wheel is the page's. Godot's sliders take it as well, so turning
+	# the wheel to read down a page moved every slider that passed under the
+	# pointer a step, with nothing to say so (slider_wheel_test.gd).
+	sl.scrollable = false
+	var track := box(c.track, 5)
 	track.content_margin_top = 5
 	track.content_margin_bottom = 5
 	var fill := box(c.accent, 5)
@@ -313,24 +319,28 @@ static func stepped(labels: Array, idx: int, on_pick: Callable) -> Control:
 # --- Buttons, chips, keys -------------------------------------------------------------
 
 static func button(text: String, kind := "bs", icon := "", small := false, on_press := Callable()) -> Button:
-	# bp primary, bs secondary, bq quiet, bd danger.
+	# bp primary, bs secondary, bq quiet, bd danger, bt secondary on the
+	# sidebar (a fill of its own: the secondary fill is too near the sidebar's).
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.custom_minimum_size.y = 34 if small else 40
 	var r := 12 if small else 14
-	var bg: Color = {"bp": c.btn, "bs": c.raised, "bq": Color.TRANSPARENT, "bd": c.dng_bg}[kind]
-	var ink: Color = {"bp": c.btn_ink, "bs": c.ink, "bq": c.ink2, "bd": c.dng_ink}[kind]
-	var line: Color = {"bp": c.btn_lip, "bs": c.sec_line, "bq": Color.TRANSPARENT, "bd": c.dng_line}[kind]
-	var lip := 3 if kind == "bp" else (0 if kind == "bq" else 2)
-	var normal := box(bg, r, line, 2, line, lip)
+	var bg: Color = {"bp": c.btn, "bs": c.raised, "bq": Color.TRANSPARENT, "bd": c.dng_bg, "bt": c.thing}[kind]
+	var ink: Color = {"bp": c.btn_ink, "bs": c.ink, "bq": c.ink2, "bd": c.dng_ink, "bt": c.ink}[kind]
+	var line: Color = {"bp": c.btn, "bs": c.raised, "bq": Color.TRANSPARENT, "bd": c.dng_line, "bt": c.thing}[kind]   # the fill's own colour: no edge
+	var normal := box(bg, r, line, 2, c.btn_lip, 3 if kind == "bp" else 0)
 	normal.content_margin_left = 12 if small else 16
 	normal.content_margin_right = 12 if small else 16
 	var hover := normal.duplicate()
 	hover.bg_color = bg.lightened(0.06) if kind != "bq" else c.track
+	hover.border_color = hover.bg_color
 	var pressed := normal.duplicate()
 	pressed.shadow_offset = Vector2(0, 1)
+	if kind != "bp":
+		pressed.bg_color = hover.bg_color
+		pressed.border_color = hover.bg_color
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed)
@@ -383,10 +393,9 @@ static func icon_button(icon: String, tip: String, on_press: Callable) -> Button
 	b.custom_minimum_size = Vector2(36, 36)
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var n := box(c.raised, 12, c.sec_line, 2, c.sec_line, 2)
+	var n := box(c.raised, 12, c.raised, 2)
 	b.add_theme_stylebox_override("normal", n)
-	var hv := n.duplicate()
-	hv.bg_color = c.raised.lightened(0.06)
+	var hv := box(c.raised.lightened(0.06), 12, c.raised.lightened(0.06), 2)
 	b.add_theme_stylebox_override("hover", hv)
 	b.add_theme_stylebox_override("pressed", n)
 	b.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, 12, c.acc_ink, 2))
@@ -400,7 +409,7 @@ static func chip(text: String, selected: bool, on_press: Callable) -> Button:
 	b.focus_mode = Control.FOCUS_ALL
 	b.custom_minimum_size.y = 32
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var n := box(c.chip_sel if selected else c.raised, 16, c.outline if selected else c.chip_line, 2, c.lip, 2 if selected else 0)
+	var n := box(c.chip_sel if selected else c.track, 16, c.acc_ink if selected else c.chip_line, 2)
 	n.content_margin_left = 12
 	n.content_margin_right = 12
 	var hv := n.duplicate()
@@ -413,7 +422,7 @@ static func chip(text: String, selected: bool, on_press: Callable) -> Button:
 	b.add_theme_font_override("font", UI.font(700))
 	b.add_theme_font_size_override("font_size", 13)
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(k, c.ink if selected else c.ink_body)
+		b.add_theme_color_override(k, c.acc_ink if selected else c.ink_body)
 	b.pressed.connect(on_press)
 	return b
 
@@ -424,7 +433,7 @@ static func keys(names: PackedStringArray) -> Control:
 		if i > 0:
 			h.add_child(UI.label("+", 13, c.ink3, 800))
 		var k := PanelContainer.new()
-		var s := box(c.raised, 9, c.sec_line, 2, c.sec_line, 2)
+		var s := box(c.raised, 9, c.raised, 2)
 		s.content_margin_left = 9
 		s.content_margin_right = 9
 		s.content_margin_top = 3
@@ -449,12 +458,13 @@ static func dropdown(options: Array, selected: int, on_pick: Callable, icons: Ar
 	o.focus_mode = Control.FOCUS_ALL
 	o.custom_minimum_size = Vector2(150, 38)
 	o.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var n := box(c.raised, 12, c.sec_line, 2)
+	var n := box(c.raised, 12, c.raised, 2)
 	n.content_margin_left = 14
 	n.content_margin_right = 12
 	o.add_theme_stylebox_override("normal", n)
 	var hv := n.duplicate()
 	hv.bg_color = c.raised.lightened(0.05)
+	hv.border_color = hv.bg_color
 	o.add_theme_stylebox_override("hover", hv)
 	o.add_theme_stylebox_override("pressed", n)
 	o.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, 12, c.acc_ink, 2))
@@ -464,7 +474,7 @@ static func dropdown(options: Array, selected: int, on_pick: Callable, icons: Ar
 		o.add_theme_color_override(k, c.ink)
 	o.add_theme_icon_override("arrow", Icons.line("chevd", 16, c.ink2))
 	var pop := o.get_popup()
-	pop.add_theme_stylebox_override("panel", box(c.surface, 12, c.line, 2))
+	pop.add_theme_stylebox_override("panel", box(c.surface, 12, c.sec_line, 2))
 	pop.add_theme_stylebox_override("hover", box(c.nav_h, 8))
 	pop.add_theme_font_override("font", UI.font(700))
 	pop.add_theme_font_size_override("font_size", 14)
@@ -500,7 +510,7 @@ static func text_field(text: String, placeholder: String, max_length: int, on_ch
 
 static func stepper(text: String, on_minus: Callable, on_plus: Callable) -> Control:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(c.raised, 14, c.sec_line, 2))
+	p.add_theme_stylebox_override("panel", box(c.raised, 14, c.raised, 2))
 	var h := hbox(0)
 	p.add_child(h)
 	var mk := func(icon: String, tip: String, cb: Callable) -> Button:
@@ -511,7 +521,7 @@ static func stepper(text: String, on_minus: Callable, on_plus: Callable) -> Cont
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.focus_mode = Control.FOCUS_ALL
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		b.add_theme_stylebox_override("normal", box(c.ground, 12))
+		b.add_theme_stylebox_override("normal", box(Color.TRANSPARENT, 12))
 		b.add_theme_stylebox_override("hover", box(c.nav_h, 12))
 		b.add_theme_stylebox_override("pressed", box(c.track, 12))
 		b.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, 12, c.acc_ink, 2))

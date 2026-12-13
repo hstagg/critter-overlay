@@ -1,0 +1,26 @@
+{
+ "_note": "Story voiceover over a desk scene. Make the narration first with tools/film/vo.py; set length to the voiceover plus about 1 s, and pull to the voiceover's last-line start (vo.words.json lines[-1].t0 + 0.3). Opens close on the critters with the hook, no wide intro, so the first second has a critter in it. Vars: scene, theme, start, length, pull, end (length - 2.2), turn (the output second of the story's turn, where the music lifts), hook, vo, music, drop (the track second to land on turn).",
+ "fps": 30,
+ "ss": 2,
+ "desk": {"scene": "{scene}", "theme": "{theme}"},
+ "surround": [16, 14, 24],
+ "from": {"on": "t:{start}", "lead": 0},
+ "length": {length},
+ "camera": {
+  "mode": "all",
+  "tight": 0.5,
+  "ease": 0.05,
+  "push": [{"at": {pull}, "tight": "full", "hold": 30}]
+ },
+ "titles": [
+  {"t": 0.0, "dur": 2.4, "text": "{hook}", "pos": "top", "size": 78, "plate": true},
+  {"t": {end}, "dur": 2.2, "text": "Critter Overlay\nfree for Windows", "pos": "top", "size": 70}
+ ],
+ "voiceover": {"file": "{vo}", "at": 0.3, "gain": 1.0, "duck": 0.3},
+ "captions": {"max_words": 3, "size": 104, "y": 800},
+ "sfx": [
+  {"at": {pull}, "sound": "whoosh", "gain": 0.2},
+  {"at": {end}, "sound": "motif", "gain": 0.55}
+ ],
+ "music": {"file": "{music}", "gain": 0.45, "drop": {drop}, "at": {turn}, "fade": 1.0}
+}

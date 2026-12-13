@@ -314,6 +314,100 @@ class ShipTest(Base):
         self.assertNotIn("SECRET", out)
 
 
+class CancelTest(Base):
+    def cancel(self, plat, http, *extra):
+        code, out = self.run_post("cancel", plat, "x1", *extra, http=http)
+        return code, json.loads(out)
+
+    def zernio_http(self, state):
+        entry = "pending" if state == "scheduled" else state      # how Zernio reports them
+        return FakeHTTP({("GET", "/posts/x1"): {"post": {"_id": "x1", "status": state,
+                                                         "scheduledFor": "2099-01-01T00:00:00Z",
+                                                         "platforms": [{"platform": "tiktok", "status": entry}]}},
+                         ("DELETE", "/posts/x1"): {}})
+
+    def test_dry_run_deletes_nothing(self):
+        self.config(live=["tiktok"], zernio={"api_key": "k"})
+        http = self.zernio_http("scheduled")
+        code, res = self.cancel("tiktok", http)
+        self.assertEqual((code, res["status"]), (0, "dry_run"))
+        self.config(live=[], zernio={"api_key": "k"})
+        code, res = self.cancel("tiktok", http, "--live")       # not in the live list
+        self.assertEqual(res["status"], "dry_run")
+        self.assertFalse(http.find("DELETE", "/posts"))
+
+    def test_zernio_scheduled_post_is_deleted(self):
+        self.config(live=["tiktok"], zernio={"api_key": "k"})
+        http = self.zernio_http("scheduled")
+        code, res = self.cancel("tiktok", http, "--live")
+        self.assertEqual((code, res["status"]), (0, "cancelled"))
+        self.assertEqual(len(http.find("DELETE", "/posts/x1")), 1)
+
+    def test_published_post_is_refused(self):
+        self.config(live=["tiktok", "youtube"], zernio={"api_key": "k"})
+        http = self.zernio_http("published")
+        code, res = self.cancel("tiktok", http, "--live")
+        self.assertEqual((code, res["status"]), (1, "refused"))
+        self.assertFalse(http.find("DELETE", "/posts"))
+        self.google_token()
+        http = FakeHTTP({("GET", "/videos"): {"items": [{"status": {"privacyStatus": "public"}}]}})
+        code, res = self.cancel("youtube", http, "--live")
+        self.assertEqual((code, res["status"]), (1, "refused"))
+        self.assertFalse(http.find("PUT", "/videos"))
+
+    def test_youtube_loses_its_publish_time_and_stays_private(self):
+        self.config(live=["youtube"])
+        self.google_token()
+        waiting = {"privacyStatus": "private", "publishAt": "2099-01-01T00:00:00Z"}
+        reads = iter([waiting, {"privacyStatus": "private"}])
+        http = FakeHTTP({("GET", "/videos"): lambda _url: {"items": [{"status": next(reads)}]},
+                         ("PUT", "/videos"): {"status": waiting}})     # the reply echoes the old time
+        code, res = self.cancel("youtube", http, "--live")
+        self.assertEqual((code, res["status"]), (0, "cancelled"))
+        sent = http.find("PUT", "/videos")[0]["data"]
+        self.assertEqual(sent["status"]["privacyStatus"], "private")
+        self.assertNotIn("publishAt", sent["status"])
+
+
+class EditTest(Base):
+    SNIPPET = {"title": "Old", "description": "old words", "tags": ["a"], "categoryId": "20",
+               "thumbnails": {}, "channelId": "c"}
+
+    def edit(self, http, *extra):
+        code, out = self.run_post("edit", "youtube", "v1", *extra, http=http)
+        return code, json.loads(out)
+
+    def http(self):
+        return FakeHTTP({("GET", "/videos"): {"items": [{"snippet": dict(self.SNIPPET)}]},
+                         ("PUT", "/videos"): {}})
+
+    def test_dry_run_changes_nothing(self):
+        self.config(live=[])
+        self.google_token()
+        http = self.http()
+        code, res = self.edit(http, "--title", "New", "--live")       # youtube not live
+        self.assertEqual((code, res["status"]), (0, "dry_run"))
+        self.assertEqual(res["changes"]["title"], {"from": "Old", "to": "New"})
+        self.assertFalse(http.find("PUT", "/videos"))
+
+    def test_live_edit_keeps_the_rest_of_the_snippet(self):
+        self.config(live=["youtube"])
+        self.google_token()
+        desc = self.dir / "d.txt"
+        desc.write_text("new words" + chr(10), encoding="utf-8")
+        http = self.http()
+        code, res = self.edit(http, "--description-file", str(desc), "--live")
+        self.assertEqual((code, res["status"]), (0, "edited"))
+        sent = http.find("PUT", "/videos")[0]["data"]["snippet"]
+        self.assertEqual(sent, {"title": "Old", "description": "new words", "tags": ["a"], "categoryId": "20"})
+
+    def test_nothing_to_change_fails(self):
+        self.config(live=["youtube"])
+        self.google_token()
+        code, res = self.edit(self.http(), "--live")
+        self.assertEqual((code, res["status"]), (1, "failed"))
+
+
 def thread(tid, who, when, replies=()):
     def c(cid, author, at):
         return {"id": cid, "snippet": {"authorChannelId": {"value": author}, "authorDisplayName": "@" + author,

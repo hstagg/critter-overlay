@@ -1,0 +1,32 @@
+{
+  "_note": "A single rare visitor, close from the first frame: the hook over the critter, its name card with the real odds, then a pull back to the whole desktop for the end title. Film one critter (--kittens=1, a --tier or a special species); start a moment before it does something (--busiest). vars: scene, theme, start, tier, sound, hook, mid, card_on (an event, e.g. t:6.2), name, sub, music.",
+  "fps": 30,
+  "ss": 2,
+  "desk": {
+    "scene": "{scene}",
+    "theme": "{theme}",
+    "motion": [
+      {"kind": "cursor", "path": [[0, 0.70, 0.62], [2.0, 0.66, 0.58], [6.0, 0.72, 0.66], [11.0, 0.40, 0.44]], "clicks": [9.6]}
+    ]
+  },
+  "surround": [16, 14, 24],
+  "from": {"on": "t:{start}", "lead": 0},
+  "length": 12,
+  "camera": {"mode": "follow", "tight": 0.85, "targets": [{"t": 0, "tier": "{tier}"}], "ease": 0.05,
+             "push": [{"at": 8.6, "tight": "full", "hold": 9}]},
+  "titles": [
+    {"t": 0.0, "dur": 3.0, "text": "{hook}", "pos": "top", "size": 78, "plate": true},
+    {"t": 5.6, "dur": 2.8, "text": "{mid}", "pos": "top", "size": 70, "plate": true},
+    {"t": 9.5, "dur": 2.5, "text": "Critter Overlay\nfree for Windows", "pos": "top", "size": 70}
+  ],
+  "cards": [
+    {"on": "{card_on}", "delay": 0, "dur": 2.6, "name": "{name}", "sub": "{sub}", "tier": "{tier}", "pos": 330}
+  ],
+  "sfx": [
+    {"at": 0.3, "sound": "game:{sound}", "gain": 0.4},
+    {"at": 3.1, "sound": "sparkle", "gain": 0.35},
+    {"at": 8.6, "sound": "whoosh", "gain": 0.2},
+    {"at": 9.6, "sound": "motif", "gain": 0.7}
+  ],
+  "music": {"file": "{music}", "gain": 0.42, "drop": 7.0, "at": 3.0, "fade": 1.0}
+}

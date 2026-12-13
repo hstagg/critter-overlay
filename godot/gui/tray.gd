@@ -14,7 +14,7 @@ signal pause_pressed
 signal collection_pressed
 signal settings_pressed
 signal desktop_pressed
-signal call_pressed          # creator mode: System > Creator
+signal call_pressed          # creator mode: Settings > App > Creator
 signal quit_pressed
 
 const UI := preload("res://gui/ui.gd")
@@ -42,6 +42,8 @@ var indicator: StatusIndicator
 var panel: Window
 var _last_click := -10.0
 var _dark := false
+var _drawn_from := {}          # what the open panel was built from (_drawn)
+var _gift_bar: ProgressBar     # its gift bar, moved where it stands
 
 
 func _ready() -> void:
@@ -58,7 +60,25 @@ func update(new_info: Dictionary) -> void:
 		_refresh_icon()
 	indicator.tooltip = _tooltip()
 	if panel != null and panel.visible:
-		_build()
+		# main.gd sends this twice a second. The panel is built again only
+		# when something it shows has changed: a button built again between
+		# the press and the release of a click never hears the click.
+		if _drawn() != _drawn_from:
+			_build()
+		elif is_instance_valid(_gift_bar):
+			_gift_bar.value = info.gift_progress
+
+
+func _drawn() -> Dictionary:
+	# info as the panel shows it: times as their words (so a new minute
+	# counts and a new second does not), without the gift bar's place, which
+	# update() moves, and the version, which only the tooltip has.
+	var d := info.duplicate()
+	for k in ["focus_min", "gift_min", "away_min"]:
+		d[k] = _mins(d[k]) if d[k] >= 0.0 else ""
+	d.erase("gift_progress")
+	d.erase("version")
+	return d
 
 
 func _tooltip() -> String:
@@ -138,6 +158,8 @@ func _place() -> void:
 func _build() -> void:
 	for c in panel.get_children():
 		c.queue_free()
+	_drawn_from = _drawn()
+	_gift_bar = null
 	var c := Palette.colours(_dark)
 
 	var card := PanelContainer.new()
@@ -188,10 +210,11 @@ func _build() -> void:
 			var left := _label("Focused %s" % _mins(info.focus_min), 13, c.ink, 800)
 			left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(left)
-			var right_text := "Gift in %s" % _mins(info.gift_min) if info.gift_min >= 0.0 else "%d berries" % info.berries
-			row.add_child(_label(right_text, 13, c.ink2, 700))
+			if info.gift_min >= 0.0:
+				row.add_child(_label("Gift in %s" % _mins(info.gift_min), 13, c.ink2, 700))
 			bc.add_child(row)
-			bc.add_child(_bar(info.gift_progress, c))
+			_gift_bar = _bar(info.gift_progress, c)
+			bc.add_child(_gift_bar)
 			if info.rare_hour_until != "":
 				var rh := HBoxContainer.new()
 				rh.add_theme_constant_override("separation", 6)
@@ -205,13 +228,23 @@ func _build() -> void:
 			bc.add_child(_wrap("Your focus time keeps counting. Resume to bring everyone back.", 13, c.ink2))
 		_:
 			bc.add_child(_wrap("Away for %s. %s curled up asleep." % [_mins(info.away_min), _sleepers()], 13, c.ink2))
+	# The berries, whatever else the box says: they used to show only when no
+	# gift was counting down.
+	var purse := HBoxContainer.new()
+	purse.add_theme_constant_override("separation", 6)
+	var berry := TextureRect.new()
+	berry.texture = Icons.berry(16)
+	berry.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	purse.add_child(berry)
+	purse.add_child(_label("%d berries" % int(info.get("berries", 0)), 13, c.ink, 800))
+	bc.add_child(purse)
 	col.add_child(box)
 
 	# The actions.
 	var items := VBoxContainer.new()
 	items.add_theme_constant_override("separation", 2)
 	var hint: Control = _chip(str(info.get("pause_key", "")), c.ink2, c.raised, c.sec_line) if str(info.get("pause_key", "")) != "" else null
-	var price := _chip("%d berries" % int(info.get("spawn_price", 0)), c.ink2, c.raised, c.sec_line)
+	var price := _chip("costs %d" % int(info.get("spawn_price", 0)), c.ink2, c.raised, c.sec_line)   # "30 berries" read as what you have
 	var count := _chip("%d/%d" % [info.found, info.found_total], Palette.tier("legendary", _dark).ink, Palette.tier("legendary", _dark).tint, Color.TRANSPARENT)
 	if info.mode == "paused":
 		items.add_child(_item("play", "Resume critters", c, pause_pressed, hint, true))

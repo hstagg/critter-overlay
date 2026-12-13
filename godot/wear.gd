@@ -62,6 +62,9 @@ const SLOTS := ["neck", "face", "head"]   # drawn in this order, head on top
 # Items hidden from homemade critters because they look wrong on some heads,
 # filled in from the contact sheet (Admin, "Make the clothes contact sheet").
 const FITS_BADLY: Array = []
+# Hats with a front: drawn with the peak to one side, which side-on is the
+# back of the head (design/wear/build.py FACING).
+const FACING := ["baseball_cap", "visor"]
 # A homemade critter's parts a hood hides (P14): its ears, the tuft, and
 # anything drawn over the head.
 const KIT_HOOD_HIDES := ["ear-l", "ear-r", "tuft", "head-front"]
@@ -93,6 +96,51 @@ static func dyeable(id: String) -> bool:
 static func svg(id: String, species: String, dye := "") -> String:
 	# The item's art for this species, in a dye's colour if given.
 	return _dyed(FileAccess.get_file_as_string("res://art/wear/%s/%s.svg" % [id, species]), id, dye)
+
+
+static func side_svg(id: String, species: String, dye := "") -> String:
+	# The item's art for this species' side face (design/wear/items_side.py:
+	# glasses, hoods, headphones), or "" when it has none and the sitting art
+	# is moved over instead (critter.gd _place_wear_on()).
+	var path := "res://art/wear/%s/%s_side.svg" % [id, species]
+	return _dyed(FileAccess.get_file_as_string(path), id, dye) if FileAccess.file_exists(path) else ""
+
+
+static func side_svg_for_kit(id: String, face: Dictionary, dye := "") -> String:
+	# The same for a homemade critter, drawn from its side face (kit_data.gd
+	# side_face()); "" for an item with no side drawing. The drawings have
+	# fixed rims, so for an eye smaller than the cast's the item is drawn on
+	# a copy grown to their size about the eye, then scaled back down whole
+	# (as _drawn_to_size() does for a small head).
+	if not (for_kits(id) and id in WearDraw.SIDE_IDS):
+		return ""
+	var s := sqrt(float(face.eye_rx) * float(face.eye_ry)) / SIDE_REF_EYE
+	if s >= 1.0:
+		return _dyed(WearDraw.side(id, face), id, dye)
+	var ex := float(face.eye_x)
+	var ey := float(face.eye_y)
+	var big := face.duplicate()
+	big.eye_rx = float(face.eye_rx) / s
+	big.eye_ry = float(face.eye_ry) / s
+	big.arm = [ex + (float(face.arm[0]) - ex) / s, ey + (float(face.arm[1]) - ey) / s]
+	if face.has("far"):
+		var far: Array = face.far
+		big.far = [ex + (float(far[0]) - ex) / s, ey + (float(far[1]) - ey) / s, float(far[2]) / s, float(far[3]) / s]
+	var text := WearDraw.side(id, big)
+	var open := text.find(">") + 1
+	var close := text.rfind("</svg>")
+	var g := '<g transform="translate(%.3f %.3f) scale(%.4f) translate(%.3f %.3f)">' % [ex, ey, s, -ex, -ey]
+	return _dyed(text.substr(0, open) + g + text.substr(open, close - open) + "</g></svg>", id, dye)
+
+
+# The cast's side eyes are about this big, √(rx·ry) of design/wear/build.py SIDE.
+const SIDE_REF_EYE := 11.5
+
+
+static func faces(id: String) -> bool:
+	# A hat with a front (a peak): side-on it is turned to point the way the
+	# critter faces.
+	return id in FACING
 
 
 static func svg_for_kit(id: String, metrics: Dictionary, dye := "") -> String:

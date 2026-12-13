@@ -42,6 +42,7 @@ var gait := ""
 var size_i := 1
 var sound := "kitten"
 var send := true
+var friend := false                # Bring a friend: a cast critter walks on too and they meet (design review)
 var after := Callable()            # what happens once it is kept (Save and go back)
 
 
@@ -213,8 +214,19 @@ func build() -> Control:
 	sl.add_child(UI.label("Send it to my desk now", 14, c.ink, 800))
 	sl.add_child(UI.label("It walks on as soon as you keep it. The Studio stays open.", 12, c.ink2, 500))
 	sr.add_child(sl)
-	sr.add_child(K.toggle(send, "Send it to my desk now", func(on): send = on))
+	sr.add_child(K.toggle(send, "Send it to my desk now", func(on):
+		send = on
+		st.rebuild_overlay()))
 	v.add_child(sr)
+	if send:
+		var fr := K.hbox(12)
+		var fl := K.vbox(2)
+		fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fl.add_child(UI.label("Bring a friend to say hello", 14, c.ink, 800))
+		fl.add_child(UI.label("A critter you've met walks on with it, and the two meet.", 12, c.ink2, 500))
+		fr.add_child(fl)
+		fr.add_child(K.toggle(friend, "Bring a friend to say hello", func(on): friend = on))
+		v.add_child(fr)
 	var bar := K.hbox(10)
 	bar.add_child(K.button("Back to the shapes", "bs", "", false, st.close_overlay))
 	var gap := Control.new()
@@ -238,5 +250,5 @@ func press_keep() -> String:
 	st.size_i = size_i
 	st.sound = sound
 	var id := keep(st.doc, st.critter_name, gait, {"size": SIZES[size_i][1], "sound": sound}, st.editing_id)
-	st.kept(id, send, after)
+	st.kept(id, send, after, send and friend)
 	return id

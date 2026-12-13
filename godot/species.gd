@@ -3,7 +3,7 @@ extends RefCounted
 ## animal class (src/animals.py) and in its config defaults (src/config.py).
 ##
 ##   script       the rig, in critters/
-##   sound        sounds/<name>.wav, played on pop and throw
+##   sound        sounds/<name>_<n>.wav, its takes, played on pop and throw
 ##   pop          particle colours for the pop burst (v2.0 PARTICLE_COLORS)
 ##   idles        the behaviours it can do (v2.0 IDLE_WHITELIST, by v3 name)
 ##   rarity_max   the highest tier it can arrive at: Epic for the everyday

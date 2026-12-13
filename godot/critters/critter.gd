@@ -23,6 +23,9 @@ const PART_SCALE := 0.75        # SVG units -> texture pixels
 const WEAR_HEADROOM := 120.0    # clothes art starts this far above the part frame (tall hats)
 const ACCEL := 4.0             # how quickly walking speed eases to its target, 1/s
 const GRAVITY := 1800.0        # px/s^2, for hops and pounces
+const JUMP_CLEAR := 6.0        # px at zoom 1 left over its head at the top of a celebration's jump
+const HEADROOM := 170.0        # px at zoom 1 over its feet in its window on the desk (host.gd:
+                               # WINDOW / 2 + FOOT_DROP; floor_test.gd checks they agree)
 const REGION_SLACK := 6.0      # px kept clear around a drawn critter
 const SPRING_DT := 1.0 / 120.0
 const CUSTOMS := "res://customs.gd"   # loaded, not preloaded: customs.gd -> species.gd -> the rigs
@@ -209,6 +212,21 @@ static func forget(id: String) -> void:
 			_wear_textures.erase(k)
 
 
+static func trim_wear() -> int:
+	# Drops the clothes textures that nothing is drawing, and says how many.
+	# The Shop draws every item on the critter being dressed, about 70
+	# textures and 24 MB for each critter looked at, and they were all kept
+	# until the app quit. One that is on a critter, on the desk or in a
+	# preview, stays; one dropped is drawn again from its SVG when next worn.
+	var dropped := 0
+	for k in _wear_textures.keys():
+		var tex: Texture2D = _wear_textures[k]
+		if tex.get_reference_count() <= 2:   # the table and `tex`: no sprite has it
+			_wear_textures.erase(k)
+			dropped += 1
+	return dropped
+
+
 func body_centre_px() -> float:
 	# How far above its feet its body's middle is, px at zoom 1: where host.gd
 	# spins and aura.gd glows about. The cast's; kit rigs measure their own.
@@ -313,6 +331,107 @@ func wear(items: Array, dyes: Dictionary = {}) -> void:
 		head.add_child(s)
 		_sprites.append(s)
 		_wear_nodes.append(s)
+
+
+# --- Clothes on a critter with two faces (two_head.gd, hedgehog.gd) --------------------
+# Clothes are drawn for the sitting face. On the other face:
+#   - an item with a drawing of its own for it (art/wear/<item>/<species>_side.svg:
+#     glasses, and the hoods and headphones on a profile) shows that;
+#   - any other hat is the sitting drawing, moved to where hats sit on that
+#     face, sized to it and, with a peak, turned to face forward;
+#   - neckwear moves by the rig's shift, as it always has.
+
+func _wear_side_face() -> Dictionary:
+	# The side face a homemade critter's side drawings are made from at
+	# runtime (wear_draw.gd side()), or {} to use the shipped files.
+	return {}
+
+
+func _note_wear(dyes: Dictionary) -> void:
+	# After wear(): each clothes sprite learns what it is and where it hangs
+	# on the sitting face.
+	var ids := worn.filter(func(id): return _wears(id))
+	for i in mini(ids.size(), _wear_nodes.size()):
+		var n: Sprite2D = _wear_nodes[i]
+		n.set_meta("id", ids[i])
+		n.set_meta("dye", dyes.get(ids[i], ""))
+		n.set_meta("slot", Wear.slot(ids[i]))
+		n.set_meta("at", n.position)
+		n.set_meta("front", n.texture)
+
+
+func _side_wear(n: Sprite2D) -> Texture2D:
+	# The item's drawing for the side face, or null if it has none. Made when
+	# first shown: a critter that only sits (a preview) never needs it.
+	if not n.has_meta("side"):
+		var id: String = n.get_meta("id")
+		var dye: String = n.get_meta("dye")
+		var face := _wear_side_face()
+		var key := "wear:%s:%s:side:%s" % [id, species, dye]
+		if not face.is_empty():
+			key = "wear:%s:%s:%s:side:%s" % [id, species, art_key(), dye]   # as wear()'s: forget() finds it
+		if not _wear_textures.has(key):
+			var text := Wear.side_svg(id, species, dye) if face.is_empty() else Wear.side_svg_for_kit(id, face, dye)
+			if text != "":
+				var img := Image.new()
+				img.load_svg_from_string(text, PART_SCALE)
+				_wear_textures[key] = part_texture(img)
+		n.set_meta("side", _wear_textures.get(key, false))   # (a meta set to null is removed)
+	var side = n.get_meta("side")
+	return side if side is Texture2D else null
+
+
+func _fit_wear(n: Sprite2D, from: Vector2, to: Vector2, k: float, tilt := 0.0, turned := false) -> void:
+	# Puts the drawing's point `from` at `to` in the pose showing (both SVG
+	# units, the frame the parts are drawn in), k times its drawn size, tipped
+	# forward by `tilt` degrees and, for a hat with a peak, turned round.
+	n.scale = Vector2(-k if turned else k, k)
+	n.rotation = deg_to_rad(tilt)
+	n.position = (to - head_at[pose]) * PART_SCALE \
+		- ((from + Vector2(0, WEAR_HEADROOM)) * PART_SCALE * n.scale).rotated(n.rotation)
+
+
+func _place_wear_on(face: String, f: Dictionary) -> void:
+	# Lays the clothes on the face showing: "front" (the sitting one), "side"
+	# (the walking head) or "nap" (a nap body's own face). f is the rig's:
+	#   side_pivot    the walking head's neck
+	#   crown, neck   where hats and neckwear sit on the sitting face
+	#   hat           pose -> [where a hat's crown goes on that pose's face,
+	#                 its size there, its tip in degrees]
+	#   eye, nap_eye, nap_eye_k
+	#                 napping on a body with its own face: the walking eye,
+	#                 that face's eye, and its size beside the walking one
+	#   shift, k      neckwear's move and size in this pose; a hat's too where
+	#                 the rig has no "hat" for it (homemade critters)
+	var hat: Dictionary = f.get("hat", {})
+	for n in _wear_nodes:
+		if not n.has_meta("at"):
+			continue
+		var slot: String = n.get_meta("slot")
+		var side: Texture2D = _side_wear(n) if face != "front" and slot != "neck" else null
+		n.texture = n.get_meta("front")
+		n.visible = true
+		n.rotation = 0.0
+		n.scale = Vector2.ONE
+		n.position = n.get_meta("at")
+		if side != null and face == "side":
+			n.texture = side   # drawn in the walking head's own frame
+			n.position = (Vector2(0, -WEAR_HEADROOM) - f.side_pivot) * PART_SCALE
+		elif side != null and slot == "face" and f.has("nap_eye"):
+			n.texture = side
+			_fit_wear(n, f.eye, f.nap_eye, f.nap_eye_k)
+		elif side != null and slot == "head" and hat.has(pose):
+			n.texture = side   # drawn on the walking head: moved as a hat is between the two
+			_fit_wear(n, hat.walk[0], hat[pose][0], hat[pose][1] / hat.walk[1])
+		elif slot == "face":
+			n.visible = face == "front"   # no drawing for this face: glasses come off
+		elif slot == "head" and hat.has(pose):
+			_fit_wear(n, f.crown, hat[pose][0], hat[pose][1], hat[pose][2], Wear.faces(n.get_meta("id")))
+		else:
+			var anchor: Vector2 = f.neck if slot == "neck" else f.crown
+			var tex := (anchor + Vector2(0, WEAR_HEADROOM)) * PART_SCALE   # the anchor, in the sprite
+			n.scale = Vector2.ONE * f.k
+			n.position += tex * (1.0 - f.k) + f.shift * PART_SCALE
 
 
 func _wear_head() -> Dictionary:
@@ -551,7 +670,7 @@ func _wake() -> void:
 # --- Behaviours (called by main.gd's evaluator) ----------------------------
 
 func can_do(b: String) -> bool:
-	return idles.has(b) or perk_moves.has(b) or b in ["hello", "dizzy"]
+	return idles.has(b) or perk_moves.has(b) or b in ["hello", "dizzy", "tickle"]
 
 
 func can_start_behaviour() -> bool:
@@ -604,7 +723,14 @@ func _on_begin(b: String) -> void:
 	if b == "hello" and not airborne:
 		_launch(-300.0 * zoom)   # a little hop of greeting
 	if b == "celebrate" and not airborne:
-		_launch(-520.0 * zoom)   # a happy jump; host.gd throws the confetti
+		# A happy jump (host.gd throws the confetti), 75 px high at full size
+		# where its window has the room. Under the confetti crown a panda or
+		# an otter went over 20 px out of the top of its window and was cut
+		# off there (found 2026-12-10), so a tall one jumps as high as fits:
+		# the room over what it draws now, less a little kept clear.
+		var tall: float = world.floor_y - drawn_span().x
+		var room := maxf(0.0, (HEADROOM - JUMP_CLEAR) * zoom - tall)
+		_launch(-minf(520.0 * zoom, sqrt(2.0 * GRAVITY * zoom * room)))
 
 
 func _end_behaviour() -> void:
@@ -652,6 +778,20 @@ func poke() -> void:
 		return
 	if not airborne:
 		_launch(-420.0 * zoom)
+
+
+func tickle() -> void:
+	# Rubbed by the pointer (host.gd): it stops whatever it was doing to
+	# squirm and giggle, for as long as the rubbing goes on.
+	if act == "tickle":
+		act_len = maxf(act_len, act_t + 0.9)
+		return
+	if airborne or entering or held or paired or climbing or mode == "loaf":
+		return
+	act_pending = ""
+	act_after = ""
+	vx = 0.0
+	_begin("tickle", rng.randf_range(1.6, 2.2))
 
 
 func _can_hop() -> bool:
@@ -974,6 +1114,25 @@ func _behaviour_params(p: Dictionary) -> void:
 			p.ear_r -= 14.0 * k
 			p.eyes_closed = true
 			p.blink = false
+		"tickle":
+			# Squirming and giggling: a fast wriggle side to side, the head
+			# ducking the other way, little bounces of laughter, eyes
+			# squeezed shut, mouth open, ears and tail going.
+			var k := _env(u, act_len, 0.15)
+			var w := u * TAU * 3.2
+			var jig := sin(w)
+			var giggle := absf(sin(w * 1.5))
+			p.torso_rot += 6.0 * jig * k
+			p.lean = p.lean + 4.0 * sin(w + 0.7) * k
+			p.head_rot += -9.0 * jig * k
+			p.head_off = p.head_off + Vector2(0, -2.5 * giggle * k)
+			p.torso_dy -= 3.0 * giggle * k
+			p.ear_l += 12.0 * sin(w + 1.1) * k
+			p.ear_r -= 12.0 * sin(w + 1.1) * k
+			p.tail_extra += 24.0 * sin(w * 1.3) * k
+			p.mouth = (0.55 + 0.45 * giggle) * k
+			p.eyes_closed = k > 0.3
+			p.blink = false
 
 
 func _stretch_params(p: Dictionary, u: float) -> void:
@@ -1171,6 +1330,33 @@ func _apply(p: Dictionary) -> void:
 
 func _apply_extras(_p: Dictionary) -> void:
 	pass   # a species' own parts
+
+
+func drawn_span() -> Vector2:
+	# The highest (x) and lowest (y) points it draws as posed, in its parent's
+	# space (where world.floor_y is): each showing part's opaque pixels,
+	# clothes too.
+	var high := INF
+	var low := -INF
+	for s in _sprites:
+		if not is_instance_valid(s) or s.texture == null:
+			continue
+		var r := s.get_rect()
+		if s.texture.has_meta("ink"):
+			var ink: Rect2 = s.texture.get_meta("ink")
+			r = Rect2(r.position + ink.position, ink.size)
+		if r.size.x <= 0.0 and r.size.y <= 0.0:
+			continue
+		var t := Transform2D.IDENTITY
+		var n: Node = s
+		while n is Node2D and n.visible and n != self:
+			t = n.transform * t
+			n = n.get_parent()
+		if n == self:
+			var box: Rect2 = transform * t * r
+			high = minf(high, box.position.y)
+			low = maxf(low, box.end.y)
+	return Vector2(high, low)
 
 
 # --- Sneeze puffs -------------------------------------------------------------

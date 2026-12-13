@@ -94,6 +94,7 @@ func _define() -> void:
 	wear_neck = Vector2(150, 186)
 	wear_walk_shift = Vector2(-22.5, 32)
 	wear_nap_shift = Vector2(-22.5, 50)
+	wear_hat = {"walk": [Vector2(106, 100), 0.85, 0.0], "loaf": [Vector2(106, 118), 0.85, 0.0]}
 
 
 func set_variant(v: String) -> void:

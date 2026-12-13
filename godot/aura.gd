@@ -73,7 +73,7 @@ var _crown: Texture2D
 var _spark: Texture2D
 
 static var _cache := {}
-static var simple := false        # System > Animation detail > Simple: glow, motes and crown only
+static var simple := false        # Settings > App > Animation detail > Simple: glow, motes and crown only
 
 
 func setup(tier_name: String, species_id: String, critter_node, zoom: float, foot_drop := 40.0) -> void:

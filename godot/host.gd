@@ -39,6 +39,12 @@ const BODY_R := 40.0           # px at zoom 1: the round body that bumps
 const POP_TIME := 0.7          # s of particles before the window closes
 
 var main: Node                 # main.gd: the screen, the sound, the pointer
+# Filming (main.gd's hand demos): a pretend pointer, shared by every critter
+# and moved in game time, so a throw, a click or a rub filmed frame by frame
+# goes through the same code as a hand's. INF: the real pointer and clock.
+static var hand := Vector2.INF
+static var hand_t := 0.0
+static var hand_down := false
 var species := ""
 var version := ""              # set before setup(): a Rare or Epic version's art
 var variant := ""              # a Legendary visitor's colour, "" for a random one
@@ -69,7 +75,7 @@ var tier := "common":
 		tier = v
 		_make_aura()
 var aura: Node2D               # rare and up: the aura, behind and in front
-var opacity := 1.0             # Settings > Critters > Opacity
+var opacity := 1.0             # Settings > Desk > Opacity
 var foot_drop := FOOT_DROP
 
 # Walking to a showpiece for a nap (main.gd sends it when you step away).
@@ -93,6 +99,7 @@ var spin_v := 0.0
 var spun := 0.0                # radians turned in this slide
 var pop_left := 0.0
 var particles := []
+var rub := Rub.new()           # the pointer rubbing it: a tickle
 
 # Click-through hole.
 var _hole := Rect2(-1, -1, 0, 0)
@@ -108,8 +115,50 @@ class World extends Node:
 	var host: Node
 	var look_at := Vector2.INF   # a screen point to look at instead of the pointer (pairs.gd)
 	func mouse_local() -> Vector2:
-		var at := look_at if look_at.x != INF else Vector2(DisplayServer.mouse_get_position())
+		var at: Vector2 = look_at if look_at.x != INF else host._pointer()
 		return host.to_critter(at)
+
+
+class Rub:
+	## Tells a rub from a pass: the pointer going back and forth over the
+	## critter. Each change of direction after at least `span` px of travel is
+	## a turn, on either axis; TURNS of them within WITHIN seconds is a rub.
+	## Passing over once makes no turn, and overshooting and coming back
+	## makes one, so only a deliberate rub (over, back, over, back) counts.
+	const SPAN := 14.0           # px at zoom 1 between turns
+	const TURNS := 3
+	const WITHIN := 1.4          # s
+	var _on := false
+	var _far := [0.0, 0.0]       # per axis: the furthest point since the last turn
+	var _dir := [0, 0]           # per axis: which way it is going, 0 not yet
+	var _turns := []             # times of the recent turns
+
+	func reset() -> void:
+		_on = false
+		_turns.clear()
+
+	func feed(t: float, p: Vector2, span := SPAN) -> bool:
+		# The pointer at p (any fixed frame) at time t; true while rubbing.
+		if not _on:
+			_on = true
+			_far = [p.x, p.y]
+			_dir = [0, 0]
+			return false
+		for i in 2:
+			var d: float = p[i] - _far[i]
+			if _dir[i] == 0:
+				if absf(d) >= span:
+					_dir[i] = int(signf(d))
+					_far[i] = p[i]
+			elif signf(d) == _dir[i]:
+				_far[i] = p[i]
+			elif absf(d) >= span:
+				_dir[i] = -_dir[i]
+				_far[i] = p[i]
+				_turns.append(t)
+		while not _turns.is_empty() and t - _turns[0] > WITHIN:
+			_turns.pop_front()
+		return _turns.size() >= TURNS
 
 
 class Particle extends Node2D:
@@ -267,11 +316,23 @@ func _place() -> void:
 	spin.rotation = rot
 	spin.scale = Vector2(-1.0 if mirror else 1.0, 1.0)
 	# The critter's track slides under the window so it stays in the middle.
-	track.position = Vector2(-critter.position.x, foot_drop)
+	track.position = Vector2(-critter.position.x, foot_drop) + tumble_shift(foot_drop, critter.rotation)
 	var centre := feet - Vector2(0, foot_drop).rotated(rot)
 	at = Vector2i((centre - Vector2(size, size) * 0.5).round())
 	if not parked:
 		main.win_pool.move(win, at)
+
+
+static func tumble_shift(drop: float, turn: float) -> Vector2:
+	# A thrown or sliding critter tumbles: critter.rotation turns it about its
+	# feet, which are `drop` below the middle of its window with far less room
+	# under them than over them. Upside down, a panda went 35 px out of the
+	# bottom of its window, cut off for 145 degrees of every turn, and all
+	# but the hedgehog and the turtle were cut a little (seen by the developer,
+	# 2026-12-10). So it turns about the middle of its window, where there is
+	# the same room on every side: this is how far that moves its feet.
+	var middle := Vector2(0, -drop)
+	return middle - middle.rotated(turn)
 
 
 func feet_on_screen() -> Vector2:
@@ -285,8 +346,11 @@ func to_critter(screen_pt: Vector2) -> Vector2:
 
 
 func _critter_box() -> Rect2:
-	# The critter's hit box in window pixels.
-	return track.get_global_transform() * critter.hit_rect()
+	# The critter's hit box in window pixels: where it stands, which is also
+	# the middle a sliding critter tumbles about (so less its feet's shift).
+	var box: Rect2 = track.get_global_transform() * critter.hit_rect()
+	box.position -= tumble_shift(foot_drop, critter.rotation)
+	return box
 
 
 # --- Per frame ------------------------------------------------------------------
@@ -294,6 +358,7 @@ func _critter_box() -> Rect2:
 func tick(delta: float) -> void:
 	match state:
 		"live":
+			_feel_rub()
 			critter.tick(delta)
 			if leaving and _left_the_screen(delta):
 				_close()
@@ -311,10 +376,10 @@ func tick(delta: float) -> void:
 					y = clampf(y, r.position.y + size * 0.6, r.end.y)
 		"held":
 			critter.tick(delta)
-			var m := Vector2(DisplayServer.mouse_get_position())
+			var m := _pointer()
 			foot = m + grab_offset
 			moved = maxf(moved, m.distance_to(grab_from))
-			history.append([Time.get_ticks_msec() / 1000.0, m])
+			history.append([_clock(), m])
 			while history.size() > 2 and history[-1][0] - history[0][0] > 0.12:
 				history.pop_front()
 		"sliding":
@@ -404,18 +469,40 @@ func _on_input(event: InputEvent) -> void:
 				foot = feet_on_screen()
 			state = "held"
 			critter.held = true
-			grab_from = Vector2(DisplayServer.mouse_get_position())
+			grab_from = _pointer()
 			grab_offset = foot - grab_from
 			moved = 0.0
-			history = [[Time.get_ticks_msec() / 1000.0, grab_from]]
+			history = [[_clock(), grab_from]]
 		elif not event.pressed and state == "held":
 			_release()
+
+
+func _pointer() -> Vector2:
+	return hand if hand != Vector2.INF else Vector2(DisplayServer.mouse_get_position())
+
+
+func _clock() -> float:
+	return hand_t if hand != Vector2.INF else Time.get_ticks_msec() / 1000.0
+
+
+func _feel_rub() -> void:
+	# The pointer rubbing back and forth over it, no button down: a tickle.
+	# Read from the pointer's place each frame, not from input events, so it
+	# works whether or not the window is letting clicks through.
+	var m := _pointer() - Vector2(at)
+	var down := hand_down if hand != Vector2.INF else DisplayServer.mouse_get_button_state() != 0
+	if parked or leaving or down \
+		or not _critter_box().grow(6.0).has_point(m):
+		rub.reset()
+		return
+	if rub.feed(_clock(), m, Rub.SPAN * zoom):
+		critter.tickle()
 
 
 func release_if_up() -> void:
 	# Called each frame by main.gd: the button can come up outside this
 	# window, where its release event never arrives.
-	if state == "held" and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
+	if state == "held" and hand == Vector2.INF and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
 		and not (DisplayServer.mouse_get_button_state() & MOUSE_BUTTON_MASK_LEFT):
 		_release()
 
@@ -692,15 +779,30 @@ func _update_hole() -> void:
 	# pointer when it is over this window but not over the critter.
 	if main.no_passthrough:
 		return
-	var s := Vector2(size, size)
-	var m := Vector2(DisplayServer.mouse_get_position() - at)
-	var hole := Rect2()
-	if state == "live" and Rect2(Vector2.ZERO, s).has_point(m) and not _critter_box().grow(4.0).has_point(m):
-		hole = Rect2(m + Region.HOLE_FROM, Region.HOLE_TO - Region.HOLE_FROM)
-		if hole.intersects(critter.region_rect()):
-			hole = Rect2(m - Vector2(1, 1), Vector2(3, 3))   # nothing inside a hole is drawn
-		hole = hole.intersection(Rect2(Vector2.ZERO, s))
+	var hole := hole_at(Vector2(DisplayServer.mouse_get_position() - at))
 	if hole == _hole:
 		return
 	_hole = hole
-	DisplayServer.window_set_mouse_passthrough(Region.polygon(s, hole), win.get_window_id())
+	DisplayServer.window_set_mouse_passthrough(Region.polygon(Vector2(size, size), hole), win.get_window_id())
+
+
+func hole_at(m: Vector2) -> Rect2:
+	# The hole for a pointer at m, in window pixels: none (Rect2()) when the
+	# pointer is off the window, or on a critter that can be picked up.
+	# A popped critter is not there to click, but its window stays for
+	# POP_TIME while the sparkles fly: with no hole it took every click in
+	# its 240 px and did nothing with it, so a second critter under it could
+	# not be popped until the sparkles had gone (pop_through_test.gd). Its
+	# hole is under the pointer wherever that is.
+	var s := Vector2(size, size)
+	if not Rect2(Vector2.ZERO, s).has_point(m):
+		return Rect2()
+	var hole := Rect2(m + Region.HOLE_FROM, Region.HOLE_TO - Region.HOLE_FROM)
+	if state == "live":
+		if _critter_box().grow(4.0).has_point(m):
+			return Rect2()
+		if hole.intersects(critter.region_rect()):
+			hole = Rect2(m - Vector2(1, 1), Vector2(3, 3))   # nothing inside a hole is drawn
+	elif state != "popping":
+		return Rect2()
+	return hole.intersection(Rect2(Vector2.ZERO, s))

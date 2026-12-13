@@ -1,8 +1,9 @@
 extends Window
-## The Settings window (design: "Critter Overlay v3 GUI" canvas, the seven
-## settings pages). Borderless, 1100 x 760, with its own title bar: a sidebar
-## with the live status and the pages (Home, Critters, My critters, Focus,
-## World, Sound, Collection, Shop, System), and the page on the right, scrolling.
+## The Settings window (design: "Critter Overlay v3 GUI" canvas, and
+## design/ui-3.5 for where things live). Borderless, 1100 x 760, with its own
+## title bar: a sidebar with the live status, the game's pages (NAV) and, at
+## its foot, one row for Settings, which is one page with tabs (TABS). The
+## page is on the right, scrolling.
 ##
 ## Every control writes straight to settings.gd; main.gd listens and applies
 ## the change. Closing the window keeps the critters running in the tray.
@@ -14,16 +15,20 @@ const Icons := preload("res://gui/icons.gd")
 const UI := preload("res://gui/ui.gd")
 const K := preload("res://gui/controls.gd")
 const Pages := preload("res://gui/settings_pages.gd")
+const CritterView := preload("res://gui/critter_view.gd")
 
 const W := 1100
 const H := 760
 const SIDE_W := 232
-const NAV := [["home", "Home", "home"], ["critters", "Critters", "paw"], ["my_critters", "My critters", "plus"], ["focus", "Focus", "mug"],
-	["world", "World", "leaf"], ["sound", "Sound", "sound"], ["collection", "Collection", "star"],
-	["shop", "Shop", "heart"], ["system", "System", "sliders"]]
+const FACES := 4                   # critters pictured on the sidebar's card, at most
+const FACE := 20                   # px, each of those pictures
+const NAV := [["home", "Home", "home"], ["collection", "Collection", "star"],
+	["my_critters", "My critters", "plus"], ["shop", "Shop", "heart"]]
+const TABS := Pages.TABS            # Settings' tabs; "settings" itself opens the one last shown
 
 var main: Node                     # main.gd
 var page := "home"
+var tab := "focus"                 # the Settings tab last shown, where the sidebar's Settings row goes
 var dark := false
 var live := {}                     # labels and bars the once-a-second refresh updates
 var pages: RefCounted
@@ -35,8 +40,13 @@ var _body: VBoxContainer
 var _side: Control
 var _drag_from := Vector2i(-1, -1)
 var _refresh_in := 0.0
+var _faces_for := ""               # who the sidebar's faces were drawn for (settings_pages.gd desk_key)
 var _taskbar_done := false
 var _shop_stale := false           # berries changed while the Shop is showing: build it again
+var _maxed := false                # filling its screen's work area, drawn bigger (toggle_maximise)
+var _windowed := Rect2i()          # where it stood before Maximise
+var _scale_was := 1.0              # and the scale it was drawn at
+var _framed := false               # Windows moves, snaps, minimises and maximises it (ui.gd frame)
 
 
 func _init() -> void:
@@ -48,12 +58,13 @@ func _init() -> void:
 	visible = false
 	initial_position = Window.WINDOW_INITIAL_POSITION_ABSOLUTE
 	close_requested.connect(hide)
+	size_changed.connect(_fit)
 
 
 func open(main_ref: Node, which := "", species := "") -> void:
 	main = main_ref
 	if which != "":
-		page = which
+		page = _named(which)
 	if species != "":
 		selected_species = species
 	focus_species = species if which == "collection" else ""
@@ -62,6 +73,17 @@ func open(main_ref: Node, which := "", species := "") -> void:
 	if not main.economy.berries_changed.is_connected(_on_berries):
 		main.economy.berries_changed.connect(_on_berries)
 	rebuild()
+	# Minimised (its own button, the taskbar, or closed from the taskbar
+	# while minimised): opened as new. Setting the mode on a window that is
+	# showing leaves a dead grey box (ui.gd set_mode). Maximised and showing
+	# (toggle_maximise), it stays as it is.
+	if _framed and visible:
+		# Windows brings it back as it was (maximised, or snapped to a side).
+		if mode == Window.MODE_MINIMIZED:
+			UI.command(self, main.native, UI.RESTORE)
+	elif mode != Window.MODE_WINDOWED and not (_maxed and visible and mode == Window.MODE_MAXIMIZED):
+		hide()
+		mode = Window.MODE_WINDOWED
 	if not visible:
 		# Drawn at the display scale, or smaller if the screen is too small.
 		var f := UI.fit(Vector2(W, H))
@@ -69,23 +91,131 @@ func open(main_ref: Node, which := "", species := "") -> void:
 		size = Vector2i(Vector2(W, H) * f)
 		var usable := DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
 		position = usable.position + (usable.size - size) / 2
-		show()
-		# Only one window may wait for vsync (see host.gd); a second halves
-		# the frame rate of every critter.
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, get_window_id())
-		if not _taskbar_done and main.native != null:
-			_taskbar_done = true
-			main.native.show_in_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window_id()))
-	# Back up from the taskbar only if minimised: setting the mode on a
-	# window that is already showing stops it drawing (a grey box).
-	if mode == Window.MODE_MINIMIZED:
-		mode = Window.MODE_WINDOWED
+		_maxed = false
+		_show()
 	grab_focus()
 
 
+func _show() -> void:
+	# Windows paints the new window in the page's colour until its first
+	# frame, not black (ui.gd painted). _shown() is inside: the first time,
+	# the taskbar button hides the window and shows it again.
+	UI.painted(K.c.ground, func() -> void:
+		show()
+		_shown())
+
+
+func _shown() -> void:
+	# After every show, which makes a new Windows window. Only one window
+	# may wait for vsync (see host.gd); a second halves the frame rate of
+	# every critter.
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, get_window_id())
+	# Brought back by Windows (its taskbar button), it is painted in the
+	# page's colour until it is drawn, as when the game shows it (ui.gd).
+	UI.keep_painted(self, main.native, K.c.ground)
+	_framed = UI.frame(self, main.native)
+	if not _taskbar_done and main.native != null:
+		_taskbar_done = true
+		main.native.show_in_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window_id()))
+
+
+func minimise() -> void:
+	# To the taskbar: its button there brings it back, as does Settings in
+	# the tray (open()). Framed, Windows does it, with its animation.
+	if _framed and visible and UI.command(self, main.native, UI.MINIMISE):
+		return
+	UI.set_mode(self, Window.MODE_MINIMIZED)
+	_shown()
+
+
+func maximised() -> bool:
+	return _maxed or (_framed and visible and mode == Window.MODE_MAXIMIZED)
+
+
+func _fit() -> void:
+	# Windows gave a framed window a new size (dragged to the top of a
+	# screen or to a side, Maximise, back again): it is drawn at the scale
+	# that fits, as max_scale says for a whole work area.
+	if _framed and visible and mode != Window.MODE_MINIMIZED and size.x > 0 and size.y > 0:
+		content_scale_factor = max_scale(Vector2(size))
+
+
+func _work_area() -> Rect2i:
+	# Of the screen the window is on now, which need not be the main one.
+	return DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen(get_window_id()))
+
+
+static func max_scale(area: Vector2) -> float:
+	# The scale Settings is drawn at to fill a work area: its 1100 x 760
+	# design grown until it is as wide or as tall as the area. Whatever is
+	# left over the other way goes to the page (wider) or the lists (taller).
+	return minf(area.x / W, area.y / H)
+
+
+func toggle_maximise() -> void:
+	# Fills the work area of the screen it is on with everything drawn
+	# bigger, or goes back to where it stood. The room it gains, or the
+	# window shown again, is painted in the page's colour until it is drawn
+	# (ui.gd painted). Framed, Windows does both ways, with its animation,
+	# and _fit() draws it at the new size.
+	if _framed and visible:
+		UI.command(self, main.native, UI.RESTORE if mode == Window.MODE_MAXIMIZED else UI.MAXIMISE)
+		return
+	UI.painted(K.c.ground, _toggle_maximise)
+
+
+func _toggle_maximise() -> void:
+	# Going up, the window is only moved and sized: no mode is set on a
+	# showing window (ui.gd set_mode). A borderless window that fills the
+	# work area then counts as maximised by itself (its mode reads
+	# MODE_MAXIMIZED, and it stays healthy), and a maximised window will not
+	# be moved or sized. So coming back it is hidden, made an ordinary
+	# window, placed and shown again. Sized back while showing, it stayed
+	# full size with the small picture in its corner (the settings tour on
+	# the VM, 2026-12-06).
+	if _maxed:
+		_maxed = false
+		var showing := visible
+		if mode != Window.MODE_WINDOWED:
+			hide()
+			mode = Window.MODE_WINDOWED
+		content_scale_factor = _scale_was
+		position = _windowed.position
+		size = _windowed.size
+		if showing and not visible:
+			show()
+			_shown()
+		return
+	var area := _work_area()
+	if area.size.x <= 0 or area.size.y <= 0:
+		return
+	_windowed = Rect2i(position, size)
+	_scale_was = content_scale_factor
+	_maxed = true
+	content_scale_factor = max_scale(Vector2(area.size))
+	position = area.position
+	size = area.size
+
+
 func go(which: String) -> void:
-	page = which
+	page = _named(which)
 	rebuild(false)
+
+
+func _named(which: String) -> String:
+	# The page a name opens: its own, but for "settings", which is whichever
+	# of its tabs was last shown, and "critters", a page until 3.5.0: each
+	# critter's card in the Collection opens what it held ("critter", for
+	# selected_species).
+	return tab if which == "settings" else ("collection" if which == "critters" else which)
+
+
+static func is_tab(which: String) -> bool:
+	return TABS.any(func(t): return t[0] == which)
+
+
+static func berries_text(n: int) -> String:
+	return "%s %s" % [_thousands(n), "berry" if n == 1 else "berries"]
 
 
 static func _thousands(n: int) -> String:
@@ -98,18 +228,32 @@ static func _thousands(n: int) -> String:
 
 
 func rebuild(keep_scroll := true) -> void:
+	# The page is drawn again where it stood. The Shop is drawn again for
+	# every berry (_on_berries), about twice a minute while you work, so:
+	#   - its rail of things to buy, which scrolls by itself, keeps its place
+	#     too while it shows the same things (settings_pages.gd _rail);
+	#   - a question that is open (confirm, notice) stays open: "Buy the
+	#     bed?" used to vanish when a berry arrived.
 	var scroll_y := _scroll.scroll_vertical if keep_scroll and _scroll != null else 0
+	var rail = live.get("shop_rail")
+	var rail_y: int = rail.scroll_vertical if keep_scroll and is_instance_valid(rail) else 0
+	var rail_of = live.get("shop_rail_of")
 	for ch in get_children():
-		ch.queue_free()
+		if not ch is AcceptDialog:
+			ch.queue_free()
 	live.clear()
+	if is_tab(page):
+		tab = page
 	dark = Palette.is_dark()
 	K.c = Palette.colours(dark)
 	K.dark = dark
 	var c := K.c
+	if visible and main != null:
+		UI.keep_painted(self, main.native, K.c.ground)   # the theme may have changed
 
 	var bg := Panel.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.add_theme_stylebox_override("panel", K.box(c.ground, 0, c.line, 1))
+	bg.add_theme_stylebox_override("panel", K.box(c.ground, 0, c.div, 1))
 	add_child(bg)
 	var row := K.hbox(0)
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -123,7 +267,11 @@ func rebuild(keep_scroll := true) -> void:
 	main_col.add_child(_titlebar())
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# Never a bar across, but not "disabled": a scroller with that way
+	# disabled is as wide as its page, so a page too wide made this whole
+	# column wider than the window and pushed the title bar's Minimise and
+	# Close buttons off its right edge (settings_fit_test.gd).
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	main_col.add_child(_scroll)
 	_body = K.vbox(26)
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -133,6 +281,13 @@ func rebuild(keep_scroll := true) -> void:
 	pages.build(page, _body)
 	if scroll_y > 0:
 		_scroll.set_deferred("scroll_vertical", scroll_y)
+	if rail_y > 0 and live.has("shop_rail") and live.get("shop_rail_of") == rail_of:
+		live.shop_rail.set_deferred("scroll_vertical", rail_y)
+	# Next frame, when the page just replaced has gone: the clothes textures
+	# only it was drawing are let go (critter.gd trim_wear). The page just
+	# built is drawing its own by then, so those stay.
+	if is_inside_tree() and not get_tree().process_frame.is_connected(_trim_wear):
+		get_tree().process_frame.connect(_trim_wear, CONNECT_ONE_SHOT)
 	_refresh()
 
 
@@ -153,7 +308,7 @@ func _sidebar() -> Control:
 	var head := K.hbox(10)
 	var avatar := PanelContainer.new()
 	avatar.custom_minimum_size = Vector2(46, 46)
-	avatar.add_theme_stylebox_override("panel", K.box(c.surface, 15, c.outline, 2, c.lip, 2))
+	avatar.add_theme_stylebox_override("panel", K.box(c.thing, 15, c.thing, 2))
 	var face := UI.icon(Icons.tray("running", 36))
 	avatar.add_child(face)
 	head.add_child(avatar)
@@ -166,7 +321,7 @@ func _sidebar() -> Control:
 
 	# The live status.
 	var st := PanelContainer.new()
-	var ss := K.box(c.surface, 18, c.line, 2)
+	var ss := K.box(c.thing, 18, c.thing, 2)
 	ss.content_margin_left = 14
 	ss.content_margin_right = 14
 	ss.content_margin_top = 12
@@ -187,31 +342,49 @@ func _sidebar() -> Control:
 	live["focus"] = UI.label("", 12, c.ink2, 700)
 	top.add_child(live["focus"])
 	sv.add_child(top)
+	# Who is out: their faces, then how many of how many.
+	var out_row := K.hbox(6)
+	live["faces"] = K.hbox(-6)
+	out_row.add_child(live["faces"])
 	live["out"] = UI.label("", 13, c.ink2, 400)
-	sv.add_child(live["out"])
+	live["out"].size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	out_row.add_child(live["out"])
+	sv.add_child(out_row)
+	_faces_for = "?"   # nobody's yet: the first _refresh draws them
 	live["bar"] = UI.bar(0.0, c.track, c.accent, 8)
 	sv.add_child(live["bar"])
 	live["next"] = UI.label("", 12, c.ink2, 400)
 	sv.add_child(live["next"])
+	# What you have and when more comes. The berries were a bare number
+	# beside Shop, and the next gift was only in the tray.
+	sv.add_child(K.divider())
+	var purse := K.hbox(6)
+	purse.add_child(UI.icon(Icons.berry(16)))
+	live["berries"] = UI.label(berries_text(main.economy.berries), 13, c.ink, 800)
+	purse.add_child(live["berries"])
+	sv.add_child(purse)
+	live["gift"] = UI.label("", 12, c.ink2, 400)
+	sv.add_child(live["gift"])
 	v.add_child(st)
 
-	# The pages.
-	var admin_on: bool = main.admin_on()
-	var nav := K.vbox(2 if admin_on else 3)
+	# The game's pages, and room under them for more.
+	var nav := K.vbox(3)
 	for n in NAV:
 		nav.add_child(_nav_button(n[0], n[1], n[2]))
-	if admin_on:
+	if main.admin_on():
 		nav.add_child(_nav_button("admin", "Admin", "sliders"))
-	for b in nav.get_children():
-		b.custom_minimum_size.y = 37 if admin_on else 41   # nine pages, ten with Admin
+		for b in nav.get_children():
+			b.custom_minimum_size.y = 40   # a sixth row: the sidebar was 1 px taller than the window
 	v.add_child(nav)
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(spacer)
-	var spawn := K.button("Spawn now · %d berries" % Economy.SPAWN_PRICE, "bs", "sparkle", false, func(): main.spawn_now())
+	# Settings stands apart, at the foot: where things are set, not the game.
+	v.add_child(_nav_button("settings", "Settings", "sliders"))
+	var spawn := K.button("Spawn now · %d berries" % Economy.SPAWN_PRICE, "bt", "sparkle", false, func(): main.spawn_now())
 	v.add_child(spawn)
-	var pause := K.button("Resume critters" if main.paused else "Pause critters", "bs", "play" if main.paused else "pause", false, func():
+	var pause := K.button("Resume critters" if main.paused else "Pause critters", "bt", "play" if main.paused else "pause", false, func():
 		main.toggle_pause()
 		rebuild())
 	v.add_child(pause)
@@ -220,16 +393,16 @@ func _sidebar() -> Control:
 
 func _nav_button(key: String, label: String, icon: String) -> Button:
 	var c := K.c
-	var on := key == page
+	var on := key == page or (key == "settings" and is_tab(page)) or (key == "collection" and page == "critter")
 	var b := Button.new()
 	b.text = label
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.icon = Icons.line(icon, 20, c.ink if on else c.ink2)
+	b.icon = Icons.line(icon, 20, c.nav_sel_ink if on else c.ink2)
 	b.add_theme_constant_override("h_separation", 12)
 	b.custom_minimum_size.y = 44
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var n := K.box(c.raised if on else Color.TRANSPARENT, 14, c.outline if on else Color.TRANSPARENT, 2, c.lip, 2 if on else 0)
+	var n := K.box(c.nav_sel if on else Color.TRANSPARENT, 14, c.nav_sel if on else Color.TRANSPARENT, 2)   # the row you are on: a soft fill
 	n.content_margin_left = 14
 	n.content_margin_right = 14
 	var hv := n.duplicate()
@@ -242,30 +415,35 @@ func _nav_button(key: String, label: String, icon: String) -> Button:
 	b.add_theme_font_override("font", UI.font(800))
 	b.add_theme_font_size_override("font_size", 15)
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(k, c.ink if on else c.ink2)
+		b.add_theme_color_override(k, c.nav_sel_ink if on else c.ink2)
 	b.pressed.connect(func(): go(key))
-	if key == "shop":
-		var bc := UI.chip("%d" % main.economy.berries, c.ink, c.surface, c.line)
-		live["berries"] = bc.get_child(0)
-		bc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-		bc.position.x -= 10
-		b.add_child(bc)
 	if key == "my_critters":
 		# How many, or New with none yet (A0).
 		var mine: int = pages.my.count()
-		var mc := UI.chip("%d" % mine, c.ink, c.surface, c.line) if mine > 0 else K.new_pill()
+		var mc := UI.chip("%d" % mine, c.ink, c.thing) if mine > 0 else K.new_pill()
 		mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-		mc.position.x -= 10
+		_at_right(mc)
 		b.add_child(mc)
 	if key == "collection":
 		# The found count, in Legendary's colours.
 		var t := Palette.tier("legendary", dark)
 		var chip := UI.chip("%d/%d" % main.collection_counts(), t.ink, t.tint)
-		chip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-		chip.position.x -= 10
+		_at_right(chip)
 		b.add_child(chip)
 	return b
+
+
+static func _at_right(chip: Control) -> void:
+	# A count at the right of a sidebar row, 10 px in, whatever its width:
+	# it grows leftwards from there. Placed by its size before it had one,
+	# a short count ("1") stuck out past the row's fill.
+	chip.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	chip.grow_vertical = Control.GROW_DIRECTION_BOTH
+	chip.offset_left = -10
+	chip.offset_right = -10
+	chip.offset_top = 0
+	chip.offset_bottom = 0
 
 
 func scroll_to(c: Control) -> void:
@@ -274,6 +452,13 @@ func scroll_to(c: Control) -> void:
 	await get_tree().process_frame
 	if is_instance_valid(c) and is_instance_valid(_scroll):
 		_scroll.ensure_control_visible(c)
+
+
+func overflow() -> int:
+	# How many px wider the page wants to be than its room: 0 when it fits.
+	# Too wide, its right side is cut off (it once pushed the title bar's
+	# buttons off the window instead). The settings tour asks every page.
+	return maxi(0, ceili(_body.get_combined_minimum_size().x) - (int(size.x / content_scale_factor) - SIDE_W - 80))
 
 
 func _titlebar() -> Control:
@@ -285,7 +470,7 @@ func _titlebar() -> Control:
 	grip.mouse_filter = Control.MOUSE_FILTER_STOP
 	_draggable(grip)
 	bar.add_child(grip)
-	for w in [["min", "Minimise", func(): mode = Window.MODE_MINIMIZED], ["close", "Close to tray", hide]]:
+	for w in [["min", "Minimise", minimise], ["max", "Maximise", toggle_maximise], ["close", "Close to tray", hide]]:
 		var b := Button.new()
 		b.icon = Icons.line(w[0], 18, c.ink2)
 		b.tooltip_text = w[1]
@@ -304,30 +489,43 @@ func _titlebar() -> Control:
 
 
 func _draggable(node: Control) -> void:
-	# A borderless window moves when its title area is dragged.
+	# The window moves when its title area is dragged. Framed, Windows moves
+	# it (to the top of a screen fills it, to a side takes half, a maximised
+	# one pulled down goes back), and two clicks maximise it or put it back.
+	# Otherwise the game moves it.
 	node.mouse_filter = Control.MOUSE_FILTER_STOP
 	node.gui_input.connect(func(e):
-		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and _framed:
+			if e.double_click:
+				toggle_maximise()
+			else:
+				start_drag()
+		elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			_drag_from = DisplayServer.mouse_get_position() - position if e.pressed else Vector2i(-1, -1)
-		elif e is InputEventMouseMotion and _drag_from.x >= 0:
+		elif e is InputEventMouseMotion and _drag_from.x >= 0 and not _maxed:
 			position = DisplayServer.mouse_get_position() - _drag_from)
+
+
+func _trim_wear() -> void:
+	load("res://critters/critter.gd").trim_wear()
 
 
 # --- Live values ---------------------------------------------------------------------
 
 func _on_berries(total: int) -> void:
-	# Every change shows at once: the sidebar count, and the Shop, whose
-	# prices and buttons depend on what you have, is built again.
+	# Every change shows at once: the count on the sidebar's card, in place,
+	# and the Shop, whose prices and buttons depend on what you have, is
+	# built again.
 	if not visible:
 		return
 	if live.has("berries") and is_instance_valid(live.berries):
-		live.berries.text = "%d" % total
+		live.berries.text = berries_text(total)
 	if page == "shop":
 		_shop_stale = true
 
 
 func _process(delta: float) -> void:
-	if not visible:
+	if not visible or mode == Window.MODE_MINIMIZED:
 		return
 	if _shop_stale:
 		_shop_stale = false   # once a frame at most, however many changes came
@@ -353,10 +551,33 @@ func _refresh() -> void:
 	var running := "Timer" if main.settings.value("focus.mode") == "timer" else "Gathering"
 	live.mode.text = {"running": running, "paused": "Paused", "napping": "Napping"}[s.mode]
 	live.focus.text = _mins(s.focus_min)
-	live.out.text = "%d of %d critters out" % [s.out, s.max_out]
+	var who: String = Pages.desk_key(s)
+	if who != _faces_for:
+		_faces_for = who
+		_faces(s.get("desk", []))
+	live.out.text = ("%d of %d out" if live.faces.visible else "%d of %d critters out") % [s.out, s.max_out]
 	live.bar.value = s.next_progress
 	live.next.text = s.next_text
+	var gift: String = s.get("gift_text", "")
+	live.gift.text = gift
+	live.gift.visible = gift != ""   # every gift had: no line
 	pages.refresh(live, s)
+
+
+func _faces(desk: Array) -> void:
+	# The critters out, on the sidebar's card on every page: a small still
+	# of each as it is (its version, a visitor's own colour). Drawn again
+	# only when who is out changes.
+	var c := K.c
+	for ch in live.faces.get_children():
+		live.faces.remove_child(ch)
+		ch.queue_free()
+	for d in desk.slice(0, FACES):
+		var ring := PanelContainer.new()
+		ring.add_theme_stylebox_override("panel", K.box(c.well, FACE / 2 + 2, c.thing, 2))
+		ring.add_child(CritterView.make(d.species, FACE, FACE, 0.23, "sit", false, -1, [], true, {}, d.get("variant", ""), d.get("version", "")))
+		live.faces.add_child(ring)
+	live.faces.visible = not desk.is_empty()
 
 
 static func _mins(m: float) -> String:

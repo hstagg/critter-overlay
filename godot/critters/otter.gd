@@ -72,6 +72,7 @@ func _define() -> void:
 	wear_neck = Vector2(124, 174)
 	wear_walk_shift = Vector2(-16, 13)
 	wear_nap_shift = Vector2(-16, 23)
+	wear_hat = {"walk": [Vector2(110, 133), 1.0, 0.0], "loaf": [Vector2(110, 141), 1.0, 0.0]}
 
 
 func _build_rig() -> void:

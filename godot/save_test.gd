@@ -172,5 +172,29 @@ func _init() -> void:
 	check(FileAccess.file_exists(sp + ".before-start-over"), "and keeps the old settings file")
 	s.free()
 
+	# --- A first run is one with no save and no copy of one. main.gd brings
+	# v2.0's choices over on a first run only: with settings.json gone but its
+	# .tmp or .bak there (a save cut short), it brought them over again, on
+	# top of the player's own settings read from the copy.
+	clean()
+	var fp := dir.path_join("first.json")
+	check(not SaveFile.any(fp), "no save and no copy: a first run")
+	for ext in ["", ".tmp", ".bak"]:
+		clean()
+		put(fp + ext, '{"world": {"pairs": false}}')
+		check(SaveFile.any(fp), "a save%s is there: not a first run" % ("" if ext == "" else " cut short (only %s)" % ext))
+		var fs := Settings.new()
+		fs.path = fp
+		fs.load_file()
+		check(fs.has_file() and fs.value("world.pairs") == false, "and settings reads it%s" % ("" if ext == "" else " from %s" % ext))
+		fs.free()
+	clean()
+	put(fp, "not json")
+	check(SaveFile.any(fp), "a damaged save is still a save: its owner's choices are not v2.0's")
+	var ready := FileAccess.get_file_as_string("res://main.gd").replace("\r\n", "\n")
+	check(ready.contains("var v2 := _v2_settings() if real_run and not settings.has_file() else {}")
+		and not ready.contains("not FileAccess.file_exists(settings.path) else {}"),
+		"main.gd brings v2.0's choices over only when settings have never been saved")
+
 	print("SAVE TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(0 if fails == 0 else 1)

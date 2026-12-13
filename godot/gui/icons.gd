@@ -14,6 +14,7 @@ const LINE := {
 	"minus": '<path d="M5.5 12h13"/>',
 	"plus": '<path d="M12 5.5v13M5.5 12h13"/>',
 	"min": '<path d="M6 12h12"/>',
+	"max": '<rect x="6" y="6" width="12" height="12" rx="2"/>',
 	"reset": '<path d="M5 12a7 7 0 1 0 2-4.9"/><path d="M5 4v4h4"/>',
 	"info": '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
 	"chevd": '<path d="M6 9l6 6 6-6"/>',

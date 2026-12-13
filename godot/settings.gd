@@ -51,19 +51,20 @@ const DEFAULTS := {
 		"rare_hour": true,
 		"rare_hour_start": 15,     # an hour; Rare Hour lasts an hour at 2x (economy.gd)
 		"on_desktop": false,       # Stay on the desktop: behind every app window (native layer; main.gd)
+		"screen": -1,              # the screen critters live on: -1 the main one, else its number (screen_choice)
 	},
 	"sound": {"pops": true, "volume": 50, "device": "Default"},   # device: an output by name, or Windows' default
 	"system": {
 		"pause_key": {"mods": 6, "vk": 0x50},   # Ctrl+Shift+P (MOD_CONTROL | MOD_SHIFT)
 		"spawn_key": {"mods": 0, "vk": 0},      # not set
-		"theme": "system",         # system | light | dark
+		"theme": "dark",           # system | light | dark. Dark for a fresh install (the 3.5.0 look is designed dark first)
 		"detail": "detailed",      # detailed | simple
 		"seen_log": true,
 		"onboarded": false,
 		"updates": "download",     # off | tell | download (and tell)
 		"update_checked": 0,       # unix time of the last automatic check
 		"update_dismissed": "",    # a version the user closed the note for
-		"creator_mode": true,      # with a creator code: System > Creator and the tray's Call a critter
+		"creator_mode": true,      # with a creator code: Settings > App > Creator and the tray's Call a critter
 	},
 	"studio": {"tips_seen": false},   # the Critter Studio's first-time tips (gui/studio/help.gd)
 }
@@ -81,6 +82,12 @@ var _save_in := -1.0
 
 func _init() -> void:
 	data = DEFAULTS.duplicate(true)
+
+
+func has_file() -> bool:
+	# Settings have been saved here before (main.gd: v2.0's choices come over
+	# only when they have not).
+	return SaveFile.any(path)
 
 
 func load_file() -> void:
@@ -148,6 +155,12 @@ func _default(key: String, fallback):
 	return node
 
 
+static func screen_choice(want: int, count: int, primary: int) -> int:
+	# world.screen as a screen that is there: the main one for -1, and for a
+	# screen that is not plugged in now (the choice is kept for when it is).
+	return want if want >= 0 and want < count else primary
+
+
 func set_value(key: String, v) -> void:
 	var parts := key.split(".")
 	var node: Dictionary = data
@@ -212,7 +225,7 @@ func reset_all() -> void:
 
 
 func start_over() -> void:
-	# Settings > System > Start over: everything as on a first run, the
+	# Settings > App > Start over: everything as on a first run, the
 	# welcome included. The old file is kept beside the new one. What v2.0
 	# brought over stays brought over, so it is not brought over twice.
 	if FileAccess.file_exists(path):
