@@ -1,11 +1,12 @@
 extends SceneTree
 ## Headless check that the mouse wheel belongs to the page, not to a slider
 ## the pointer happens to be over (gui/controls.gd, slider()). Godot's sliders
-## take the wheel unless told not to. So a player turning the wheel to read
-## down a page changed the first slider that came under the pointer, and the
-## page stopped moving: an hour of the 3.5.0 test build on the test VM
-## (tools/soak/vm/hour_run.ps1) left the kitten's speed at its fastest that
-## way, and every release before it would have done the same.
+## take the wheel unless told not to, and the page scrolls as well. So a
+## player turning the wheel to read down a page moved every slider that
+## passed under the pointer a step, with nothing to say so: an hour of the
+## 3.5.0 test build on the test VM (tools/soak/vm/hour_run.ps1) left the
+## kitten's speed at its fastest that way, and every release before it would
+## have done the same.
 ##   - Godot's own slider does take the wheel here, so this test would see it;
 ##   - a slider from K.slider does not: the wheel over one scrolls the page
 ##     it is on and leaves the slider where it was;
