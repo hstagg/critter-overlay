@@ -344,3 +344,10 @@ Decided: the direction (D36), Founders (section 5), the faster schedule
 5. **New species for launch:** two, each with Rare and Epic versions, plus
    the full-edition wardrobe. Which two?
 6. **Measuring use**, if anything is to be added (section 6).
+
+**Answered 2026-12-13** (`docs/split-build-plan.md`, section 6): unlock
+**A**; the Founder mark in its own file `edition.json`; the lock on picture
+30 as drawn; Supporter Pack items stay hidden until owned; the two species
+are settled in design sessions, one at a time; GodotSteam and the Steam
+updater are decided in February; every full player gets creator mode; no
+measuring.
