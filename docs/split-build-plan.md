@@ -170,7 +170,7 @@ edition" the `"bp"` one. No borders, no grey, no pop-ups.
   (`art/wear/catalogue.json`, read by `wear.gd`). Free never spawns a
   full-only species, never rolls one, and can't buy a full-only item; an
   item already bought is never taken away.
-- **Test:** `species_test.gd` and `economy_test.gd`: free rolls never land
+- **Test:** `economy_test.gd`: free rolls never land
   on a full-only kind; free can't buy a full-only item; full can.
 - **Admin:** spawning reads the tables already; an audit row "Free never
   meets a full-only kind" (rolls a thousand times).
