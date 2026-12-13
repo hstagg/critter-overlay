@@ -14,6 +14,17 @@ extends SceneTree
 ##      (notes, the tray, the Studio's back button) builds a page.
 ##   4. The Studio's doors. Start building and Edit shapes, pressed on My
 ##      critters, each ask the game for the Studio.
+##   5. No view is wider than its page (settings_window.gd overflow), and
+##      the sidebar is never taller than the window.
+##   6. Where things live (design/ui-3.5, layout C): the sidebar lists the
+##      game's pages with Settings alone at its foot; Settings is one page
+##      with a tab for each page of settings there was, and one for codes,
+##      which the Shop's link opens; the sidebar's card shows the berries,
+##      changed in place, and the next gift. Each critter has a page, opened
+##      from its card in the Collection, holding everything the Critters page
+##      held for it; Size and Opacity are on the Desk tab.
+## And, as the Shop needs the whole game stood in behind it, the Shop's Mine
+## filter is checked here too.
 ##
 ## A control is known by its own words, or its tooltip, or failing those the
 ## title of the row it is in; one of a row's choices by the row's title and
@@ -34,6 +45,7 @@ const Share := preload("res://share.gd")
 const Fixtures := preload("res://critters/kit/fixtures.gd")
 const Palette := preload("res://gui/palette.gd")
 const K := preload("res://gui/controls.gd")
+const Collection := preload("res://gui/collection.gd")
 
 const KEPT := "res://test_data/ui_kept.json"
 const ROOT := "user://ui_kept_test"
@@ -42,7 +54,23 @@ const ROOT := "user://ui_kept_test"
 const OLD_PAGES := ["home", "critters", "my_critters", "focus", "world", "sound", "collection", "shop", "system"]
 # Controls of 3.4.0 that were meant to go, by name, each with the change that
 # took it.
-const GONE := []
+const GONE := [
+	# Sound's second list of critters (step 2). Each one's switch stays on its
+	# own card ("Kitten pop sound"), writing the same setting.
+	"switch: Duckling sound", "switch: Golden kitten sound", "switch: Hedgehog sound", "switch: Kitten sound",
+	"switch: Otter sound", "switch: Panda sound", "switch: Rabbit sound", "switch: Squirrel sound",
+	"switch: Turtle sound", "switch: Unicorn sound",
+	# Their rows in the sidebar (step 3). Each is a tab of Settings now, with
+	# everything it held, and its page name still opens it (check 3).
+	"button: Focus", "button: World", "button: Sound", "button: System",
+	# The Critters page (step 5). Its row in the sidebar goes with it: each
+	# critter's card in the Collection is the button that chose it ("button:
+	# Kitten", still found), and opens a page with every control its card
+	# had. The picker's last tile opened My critters, as the sidebar's row
+	# and each homemade critter's card do. Reset all critters is a row of
+	# Settings > App, beside Reset all settings, its button worded Reset.
+	"button: Critters", "button: Your own critters", "button: Make a critter of your own", "button: Reset all critters",
+]
 
 var fails := 0
 var checks := 0
@@ -94,10 +122,12 @@ class StubGame extends Node:
 	var native = RefCounted.new()      # only ever asked whether it is there
 	var admin = null
 	var paused := false
+	var with_admin := false            # the admin build's row in the sidebar (never its page)
+	var gift := "Next gift in 5 min"
 	var said := []
 	var studio := []
 	func admin_on() -> bool:
-		return false
+		return with_admin
 	func collection_counts() -> Array:
 		return [3, 40]
 	func reports_on() -> bool:
@@ -116,7 +146,7 @@ class StubGame extends Node:
 		var desk := [{"species": "kitten", "tier": "common", "napping": false},
 			{"species": "otter", "tier": "rare", "napping": true}]
 		return {"mode": "running", "focus_min": 12, "out": 2, "max_out": 8,
-			"next_text": "Next critter in 3 min", "next_progress": 0.4, "luck": 1.6,
+			"next_text": "Next critter in 3 min", "next_progress": 0.4, "luck": 1.6, "gift_text": gift,
 			"desk": desk, "species_out": ["kitten", "otter"],
 			"rare_hour": {"enabled": true, "on": false, "start": "21:00", "end": "22:00", "start_h": 21,
 				"how": "twice as likely", "starts_in_min": 90, "ends_in_min": 150}}
@@ -364,6 +394,9 @@ func reset() -> void:
 	game.codes.session = {}
 	game.codes.refresh()
 	game.paused = false
+	game.with_admin = false
+	game.gift = "Next gift in 5 min"
+	w.tab = "focus"
 	w.selected_species = "kitten"
 	w.focus_species = ""
 	w.capturing = -1
@@ -389,6 +422,9 @@ func show_view(name: String, page: String, work: bool, setup := Callable()) -> v
 	w.page = page
 	w.rebuild(false)
 	check(w._body.get_child_count() > 0, "the view builds: " + name)
+	check(w.overflow() == 0, "the view fits its page: %s (%d px too wide)" % [name, w.overflow()])
+	var tall := ceili(w._side.get_combined_minimum_size().y)
+	check(tall <= w.H, "the sidebar is no taller than the window: %s (%d of %d px)" % [name, tall, w.H])
 	# The page, the sidebar and the title bar.
 	var tops: Array = [w._body, w._side, w._scroll.get_parent().get_child(0)]
 	seen_views.append(name)
@@ -457,11 +493,30 @@ func _initialize() -> void:
 	# --- Home, and the frame around every page.
 	await show_view("home", "home", true)
 	await show_view("home, paused", "home", true, func(): game.paused = true)
+	await show_view("home, the admin build's sidebar", "home", true, func(): game.with_admin = true)
 
-	# --- Critters: every critter's card, and the admin build's extra rows.
+	# --- Each critter's page, in every state it has, and the admin build's
+	# extra row.
 	for sp in all_species:
-		await show_view("critters, " + sp, "critters", true, func(): w.selected_species = sp)
-	await show_view("critters, admin build", "critters", true, func(): S.tuning = true)
+		await show_view("critter, " + sp, "critter", true, func(): w.selected_species = sp)
+	await show_view("critter, admin build", "critter", true, func(): S.tuning = true)
+	await show_view("critter, switched off", "critter", true, func(): S.set_value("species.kitten.enabled", false))
+	await show_view("critter, the last one on", "critter", true, func():
+		for sp in all_species:
+			S.set_value("species.%s.enabled" % sp, sp == "kitten"))
+	await show_view("critter, a treat bought", "critter", true, func(): eco.treats = ["kitten"])
+	var hat: String = Wear.ITEMS.keys().filter(func(i): return Wear.fits(i, "kitten"))[0]
+	await show_view("critter, dressed", "critter", true, func():
+		eco.owned = [hat]
+		eco.worn = {"kitten": [hat]})
+	await show_view("critter, every version met", "critter", true, func():
+		for t in ["rare", "epic"]:
+			eco.collection["kitten:" + t] = {"first": 3, "count": 2})
+	var visitor: String = all_species.filter(func(s): return Species.is_special(s))[0]
+	await show_view("critter, a visitor met", "critter", true, func():
+		w.selected_species = visitor
+		eco.collection[visitor + ":legendary"] = {"first": 4, "count": 1}
+		eco.collection["%s:legendary:%s" % [visitor, Species.variants(visitor)[0]]] = {"first": 4, "count": 1})
 
 	# --- Focus, World, Sound.
 	await show_view("focus", "focus", true)
@@ -483,6 +538,9 @@ func _initialize() -> void:
 	await show_view("system, creator mode", "system", true, func():
 		game.codes.set_session("creator", true)
 		S.set_value("system.creator_mode", true))
+	# The code box, which was a section of System (step 4).
+	await show_view("codes", "codes", true)
+	await show_view("codes, a pack held", "codes", true, func(): game.codes.set_session("creator", true))
 
 	# --- The Shop: nothing picked, clothes at each stage, a showpiece.
 	var item := ""
@@ -529,8 +587,24 @@ func _initialize() -> void:
 		eco.props_out = {prop: 0.5})
 	await show_view("shop, showpieces only", "shop", false, func(): pages.shop_slot = "showpiece")
 
+	# --- The Shop's Mine filter: only what you own, and a line with nothing yet.
+	await show_view("shop, mine, nothing owned", "shop", false, func(): pages.shop_slot = "mine")
+	var tiles := controls(w.live.shop_rail, [])
+	var words := []
+	for l in w._body.find_children("*", "Label", true, false):
+		if not l.is_queued_for_deletion():
+			words.append(l.text)
+	check(tiles.is_empty() and words.any(func(t): return t.begins_with("Nothing of yours yet")), "Mine with nothing owned lists nothing and says so: %d tiles" % tiles.size())
+	await show_view("shop, mine", "shop", false, func():
+		pages.shop_slot = "mine"
+		eco.owned = [item, prop])
+	tiles = controls(w.live.shop_rail, []).map(func(t): return name_of(t, w._body))
+	check(tiles.size() == 2 and tiles.has("button: Try on the " + Wear.item_name(item).to_lower()) and tiles.has("button: " + Prop.prop_name(prop)),
+		"Mine lists what you own, clothes and showpieces, and nothing else: %s" % [tiles])
+
 	# --- The Collection and My critters, with none of your own, then some.
 	await show_view("collection", "collection", false)
+	await show_view("collection, one switched off", "collection", false, func(): S.set_value("species.otter.enabled", false))
 	await show_view("my critters, none yet", "my_critters", false)
 	var pic := ROOT.path_join("photo.png")
 	picture(pic)
@@ -544,7 +618,6 @@ func _initialize() -> void:
 	check(sticker != "" and kit != "" and lilac != "" and Customs.badge(Customs.all[lilac]) == "Shapes",
 		"a picture, a drawn critter and one built from shapes are made (the test's own ground)")
 	await show_view("collection, with your own", "collection", false)
-	await show_view("critters, with your own", "critters", true)
 	await show_view("my critters", "my_critters", false)
 	await show_view("my critters, make", "my_critters", false, func(): pages.my.view = "make")
 	for id in [sticker, kit, lilac]:
@@ -577,8 +650,13 @@ func _initialize() -> void:
 				continue
 			for key in kept.writes[name]:
 				check(key in wrote.get(name, []), "%s still writes %s (now: %s)" % [name, key, wrote.get(name, [])])
+		var written := []
+		for name in wrote:
+			written += wrote[name]
 		for name in GONE:
 			check(not found.has(name), "meant to go, and gone: " + name)
+			for key in kept.get("writes", {}).get(name, []):
+				check(key in written, "what it wrote, another control still writes: " + key)
 
 	# --- 3: every page name the code opens Settings by builds a page.
 	var names := OLD_PAGES.duplicate()
@@ -601,6 +679,143 @@ func _initialize() -> void:
 		w.go(name)
 		check(w.page != "" and w._body.get_child_count() > 0, "Settings opened on \"%s\" shows a page" % name)
 		await process_frame
+
+	# --- 6: where things live. The sidebar: the game's pages, then Settings.
+	reset()
+	w.go("home")
+	var rows: Array = controls(w._side, []).filter(func(b): return b is Button).map(func(b): return b.text)
+	check(rows.slice(0, 5) == ["Home", "Collection", "My critters", "Shop", "Settings"],
+		"the sidebar lists the game's pages, then Settings: %s" % [rows])
+	# Its card: the berries, changed where they stand, and the next gift.
+	check(w.live.berries.text == "500,000 berries", "the sidebar's card shows the berries: " + w.live.berries.text)
+	check(w.live.gift.visible and w.live.gift.text == "Next gift in 5 min", "and the next gift, as the game words it: " + w.live.gift.text)
+	var page_was: Node = w._body
+	w.show()                  # a berry changes nothing while the window is closed
+	w._on_berries(1)
+	check(w.live.berries.text == "1 berry" and w._body == page_was and not page_was.is_queued_for_deletion(),
+		"a berry changes the count in place, the page left as it is: " + w.live.berries.text)
+	game.gift = ""
+	w._refresh()
+	check(not w.live.gift.visible, "with every gift had, the card has no gift line")
+	w.hide()
+	await process_frame
+	# Settings: one page, a tab for each page of settings there was.
+	var tab_names: Array = w.TABS.map(func(t): return t[1])
+	check(tab_names == ["Desk", "World", "Sound", "App", "Codes and packs"], "Settings' tabs are Desk, World, Sound, App, and Codes and packs: %s" % [tab_names])
+	for i in w.TABS.size():
+		reset()
+		w.go(w.TABS[(i + 1) % w.TABS.size()][0])       # from another tab
+		var tabs: Array = controls(w._body, []).filter(func(b): return name_of(b, w._body).begins_with("choice: Settings = "))
+		check(tabs.map(func(b): return b.text) == tab_names, "every tab is offered on %s: %s" % [w.page, tabs.map(func(b): return b.text)])
+		if tabs.size() == tab_names.size():
+			tabs[i].pressed.emit()
+			check(w.page == w.TABS[i][0] and w._body.get_child_count() > 1, "the %s tab shows what \"%s\" showed" % [tab_names[i], w.TABS[i][0]])
+		await process_frame
+	reset()
+	w.go("system")
+	w.go("home")
+	w.go("settings")
+	check(w.page == "system", "the sidebar's Settings row opens the tab last shown: " + w.page)
+	# The code box is in its own tab, the one place a lock sends the player.
+	var boxes := func() -> int:
+		return controls(w._body, []).filter(func(b): return name_of(b, w._body) == "box: Paste your code here").size()
+	check(boxes.call() == 0, "the App tab no longer holds the code box")
+	await process_frame
+	w.go("codes")
+	check(boxes.call() == 1 and button("Redeem") != null, "the Codes and packs tab holds the code box and Redeem")
+	await process_frame
+	w.go("shop")
+	var have: Array = controls(w._body, []).filter(func(b): return b is LinkButton and b.text == "Have a code?")
+	check(have.size() == 1, "the Shop has its Have a code? link")
+	if have.size() == 1:
+		have[0].pressed.emit()
+		check(w.page == "codes" and boxes.call() == 1, "and it opens the code box: " + w.page)
+	await process_frame
+
+	# One page per critter. Its card in the Collection names it, met or not,
+	# and opens its page; "critters", a page until 3.5.0, opens the Collection.
+	reset()
+	S.set_value("species.otter.enabled", false)
+	w.go("critters")
+	check(w.page == "collection", "what opened the Critters page opens the Collection: " + w.page)
+	var texts := func() -> Array:
+		return w._body.find_children("*", "Label", true, false).filter(func(l): return not l.is_queued_for_deletion()).map(func(l): return l.text)
+	var labels: Array = texts.call()
+	check(all_species.all(func(sp): return Collection.species_name(sp) in labels), "every critter's card names it, met or not: %s" % [labels])
+	check("Not yet met" in labels and "Seen 3" in labels and "Off" in labels, "a card says whether its critter has been met, and if it is switched off")
+	var card_of := func(tip: String) -> Button:
+		for b in controls(w._body, []):
+			if b is Button and b.tooltip_text == tip:
+				return b
+		return null
+	check(card_of.call("Otter, off") != null, "a switched-off critter's card says so to a screen reader too")
+	var kitten_card: Button = card_of.call("Kitten")
+	check(kitten_card != null, "the kitten's card is a button")
+	await process_frame
+	if kitten_card != null:
+		w.selected_species = "otter"
+		kitten_card.pressed.emit()
+		check(w.page == "critter" and w.selected_species == "kitten", "and it opens the kitten's page: %s, %s" % [w.page, w.selected_species])
+		labels = texts.call()
+		check("Kitten" in labels and "Its versions" in labels and labels.count("Not yet met") == 2 and "Seen 3 times" in labels,
+			"the page shows its versions, the one met by name and the rest unseen: %s" % [labels])
+		var names_here: Array = controls(w._body, []).map(func(b): return name_of(b, w._body))
+		for needs in ["switch: Kitten visits your desk", "choice: How often it visits = Often", "slider: Speed", "slider: Activity",
+				"button: Hearts", "switch: Kitten pop sound", "button: Play kitten sound", "button: Reset kitten", "button: Dress up", "button: Call a kitten"]:
+			check(needs in names_here, "the kitten's page has " + needs)
+		check(not "slider: Size" in names_here and not "slider: Opacity" in names_here, "and nothing that is every critter's")
+		await process_frame
+		button("Dress up").pressed.emit()
+		check(w.page == "shop" and w.selected_species == "kitten", "Dress up opens the Shop on that critter: %s, %s" % [w.page, w.selected_species])
+		await process_frame
+		w.go("critter")
+		await process_frame
+		button("Collection").pressed.emit()
+		check(w.page == "collection", "Collection, at the top of the page, goes back: " + w.page)
+		await process_frame
+	# A Legendary visitor's colours stand four to a row beside its picture.
+	# The window here is never shown and wraps nothing, so the tiles are
+	# measured against the room the page gives them.
+	reset()
+	w.selected_species = visitor
+	eco.collection[visitor + ":legendary"] = {"first": 4, "count": 1}
+	eco.collection["%s:legendary:%s" % [visitor, Species.variants(visitor)[0]]] = {"first": 4, "count": 1}
+	w.go("critter")
+	var flows: Array = w._body.find_children("*", "HFlowContainer", true, false).filter(func(f):
+		return f.get_child_count() == Species.variants(visitor).size() and f.get_child(0) is PanelContainer)   # not the Trail's chips
+	check(flows.size() == 1, "a visitor met has a tile for each of its colours: %d rows of tiles found" % flows.size())
+	if flows.size() == 1:
+		var head: Node = flows[0].get_parent().get_parent().get_parent()   # the picture, then the name and the tiles
+		var room: float = (w.W - w.SIDE_W - 80) - head.get_child(0).get_combined_minimum_size().x - head.get_theme_constant("separation")
+		var widest: float = flows[0].get_children().map(func(t): return t.get_combined_minimum_size().x).max()
+		var four: float = 4 * widest + 3 * flows[0].get_theme_constant("h_separation")
+		check(head is HBoxContainer and four <= room, "four of them fit a row beside the picture: %d px of %d" % [four, room])
+	await process_frame
+	# A version met is shown by its own name.
+	reset()
+	w.selected_species = "otter"
+	w.go("critter")
+	check(Collection.critter_name("otter", "rare") in texts.call() and Collection.critter_name("otter", "rare") != "Otter",
+		"a Rare otter met is on the otter's page by its own name: " + Collection.critter_name("otter", "rare"))
+	await process_frame
+	# A homemade critter's card opens it in My critters.
+	reset()
+	w.go("collection")
+	var mine_card: Button = card_of.call(str(Customs.all[lilac].get("name", "")))
+	check(mine_card != null, "a homemade critter's card is a button")
+	if mine_card != null:
+		mine_card.pressed.emit()
+		check(w.page == "my_critters" and pages.my.view == "detail" and pages.my.selected == lilac, "and it opens that critter in My critters: %s, %s" % [w.page, pages.my.view])
+	await process_frame
+	# What was every critter's is in Settings.
+	reset()
+	w.go("focus")
+	var desk_has: Array = controls(w._body, []).map(func(b): return name_of(b, w._body))
+	check("slider: Size" in desk_has and "slider: Opacity" in desk_has, "Size and Opacity are on the Desk tab")
+	await process_frame
+	w.go("system")
+	check("Reset all critters" in texts.call(), "Reset all critters is a row of the App tab")
+	await process_frame
 
 	# --- 4: the Studio's two doors.
 	reset()

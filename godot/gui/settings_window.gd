@@ -1,8 +1,9 @@
 extends Window
-## The Settings window (design: "Critter Overlay v3 GUI" canvas, the seven
-## settings pages). Borderless, 1100 x 760, with its own title bar: a sidebar
-## with the live status and the pages (Home, Critters, My critters, Focus,
-## World, Sound, Collection, Shop, System), and the page on the right, scrolling.
+## The Settings window (design: "Critter Overlay v3 GUI" canvas, and
+## design/ui-3.5 for where things live). Borderless, 1100 x 760, with its own
+## title bar: a sidebar with the live status, the game's pages (NAV) and, at
+## its foot, one row for Settings, which is one page with tabs (TABS). The
+## page is on the right, scrolling.
 ##
 ## Every control writes straight to settings.gd; main.gd listens and applies
 ## the change. Closing the window keeps the critters running in the tray.
@@ -14,16 +15,20 @@ const Icons := preload("res://gui/icons.gd")
 const UI := preload("res://gui/ui.gd")
 const K := preload("res://gui/controls.gd")
 const Pages := preload("res://gui/settings_pages.gd")
+const CritterView := preload("res://gui/critter_view.gd")
 
 const W := 1100
 const H := 760
 const SIDE_W := 232
-const NAV := [["home", "Home", "home"], ["critters", "Critters", "paw"], ["my_critters", "My critters", "plus"], ["focus", "Focus", "mug"],
-	["world", "World", "leaf"], ["sound", "Sound", "sound"], ["collection", "Collection", "star"],
-	["shop", "Shop", "heart"], ["system", "System", "sliders"]]
+const FACES := 4                   # critters pictured on the sidebar's card, at most
+const FACE := 20                   # px, each of those pictures
+const NAV := [["home", "Home", "home"], ["collection", "Collection", "star"],
+	["my_critters", "My critters", "plus"], ["shop", "Shop", "heart"]]
+const TABS := Pages.TABS            # Settings' tabs; "settings" itself opens the one last shown
 
 var main: Node                     # main.gd
 var page := "home"
+var tab := "focus"                 # the Settings tab last shown, where the sidebar's Settings row goes
 var dark := false
 var live := {}                     # labels and bars the once-a-second refresh updates
 var pages: RefCounted
@@ -35,6 +40,7 @@ var _body: VBoxContainer
 var _side: Control
 var _drag_from := Vector2i(-1, -1)
 var _refresh_in := 0.0
+var _faces_for := ""               # who the sidebar's faces were drawn for (settings_pages.gd desk_key)
 var _taskbar_done := false
 var _shop_stale := false           # berries changed while the Shop is showing: build it again
 var _maxed := false                # filling its screen's work area, drawn bigger (toggle_maximise)
@@ -58,7 +64,7 @@ func _init() -> void:
 func open(main_ref: Node, which := "", species := "") -> void:
 	main = main_ref
 	if which != "":
-		page = which
+		page = _named(which)
 	if species != "":
 		selected_species = species
 	focus_species = species if which == "collection" else ""
@@ -192,8 +198,24 @@ func _toggle_maximise() -> void:
 
 
 func go(which: String) -> void:
-	page = which
+	page = _named(which)
 	rebuild(false)
+
+
+func _named(which: String) -> String:
+	# The page a name opens: its own, but for "settings", which is whichever
+	# of its tabs was last shown, and "critters", a page until 3.5.0: each
+	# critter's card in the Collection opens what it held ("critter", for
+	# selected_species).
+	return tab if which == "settings" else ("collection" if which == "critters" else which)
+
+
+static func is_tab(which: String) -> bool:
+	return TABS.any(func(t): return t[0] == which)
+
+
+static func berries_text(n: int) -> String:
+	return "%s %s" % [_thousands(n), "berry" if n == 1 else "berries"]
 
 
 static func _thousands(n: int) -> String:
@@ -220,6 +242,8 @@ func rebuild(keep_scroll := true) -> void:
 		if not ch is AcceptDialog:
 			ch.queue_free()
 	live.clear()
+	if is_tab(page):
+		tab = page
 	dark = Palette.is_dark()
 	K.c = Palette.colours(dark)
 	K.dark = dark
@@ -229,7 +253,7 @@ func rebuild(keep_scroll := true) -> void:
 
 	var bg := Panel.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.add_theme_stylebox_override("panel", K.box(c.ground, 0, c.line, 1))
+	bg.add_theme_stylebox_override("panel", K.box(c.ground, 0, c.div, 1))
 	add_child(bg)
 	var row := K.hbox(0)
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -284,7 +308,7 @@ func _sidebar() -> Control:
 	var head := K.hbox(10)
 	var avatar := PanelContainer.new()
 	avatar.custom_minimum_size = Vector2(46, 46)
-	avatar.add_theme_stylebox_override("panel", K.box(c.surface, 15, c.outline, 2, c.lip, 2))
+	avatar.add_theme_stylebox_override("panel", K.box(c.thing, 15, c.thing, 2))
 	var face := UI.icon(Icons.tray("running", 36))
 	avatar.add_child(face)
 	head.add_child(avatar)
@@ -297,7 +321,7 @@ func _sidebar() -> Control:
 
 	# The live status.
 	var st := PanelContainer.new()
-	var ss := K.box(c.surface, 18, c.line, 2)
+	var ss := K.box(c.thing, 18, c.thing, 2)
 	ss.content_margin_left = 14
 	ss.content_margin_right = 14
 	ss.content_margin_top = 12
@@ -318,31 +342,49 @@ func _sidebar() -> Control:
 	live["focus"] = UI.label("", 12, c.ink2, 700)
 	top.add_child(live["focus"])
 	sv.add_child(top)
+	# Who is out: their faces, then how many of how many.
+	var out_row := K.hbox(6)
+	live["faces"] = K.hbox(-6)
+	out_row.add_child(live["faces"])
 	live["out"] = UI.label("", 13, c.ink2, 400)
-	sv.add_child(live["out"])
+	live["out"].size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	out_row.add_child(live["out"])
+	sv.add_child(out_row)
+	_faces_for = "?"   # nobody's yet: the first _refresh draws them
 	live["bar"] = UI.bar(0.0, c.track, c.accent, 8)
 	sv.add_child(live["bar"])
 	live["next"] = UI.label("", 12, c.ink2, 400)
 	sv.add_child(live["next"])
+	# What you have and when more comes. The berries were a bare number
+	# beside Shop, and the next gift was only in the tray.
+	sv.add_child(K.divider())
+	var purse := K.hbox(6)
+	purse.add_child(UI.icon(Icons.berry(16)))
+	live["berries"] = UI.label(berries_text(main.economy.berries), 13, c.ink, 800)
+	purse.add_child(live["berries"])
+	sv.add_child(purse)
+	live["gift"] = UI.label("", 12, c.ink2, 400)
+	sv.add_child(live["gift"])
 	v.add_child(st)
 
-	# The pages.
-	var admin_on: bool = main.admin_on()
-	var nav := K.vbox(2 if admin_on else 3)
+	# The game's pages, and room under them for more.
+	var nav := K.vbox(3)
 	for n in NAV:
 		nav.add_child(_nav_button(n[0], n[1], n[2]))
-	if admin_on:
+	if main.admin_on():
 		nav.add_child(_nav_button("admin", "Admin", "sliders"))
-	for b in nav.get_children():
-		b.custom_minimum_size.y = 37 if admin_on else 41   # nine pages, ten with Admin
+		for b in nav.get_children():
+			b.custom_minimum_size.y = 40   # a sixth row: the sidebar was 1 px taller than the window
 	v.add_child(nav)
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(spacer)
-	var spawn := K.button("Spawn now · %d berries" % Economy.SPAWN_PRICE, "bs", "sparkle", false, func(): main.spawn_now())
+	# Settings stands apart, at the foot: where things are set, not the game.
+	v.add_child(_nav_button("settings", "Settings", "sliders"))
+	var spawn := K.button("Spawn now · %d berries" % Economy.SPAWN_PRICE, "bt", "sparkle", false, func(): main.spawn_now())
 	v.add_child(spawn)
-	var pause := K.button("Resume critters" if main.paused else "Pause critters", "bs", "play" if main.paused else "pause", false, func():
+	var pause := K.button("Resume critters" if main.paused else "Pause critters", "bt", "play" if main.paused else "pause", false, func():
 		main.toggle_pause()
 		rebuild())
 	v.add_child(pause)
@@ -351,16 +393,16 @@ func _sidebar() -> Control:
 
 func _nav_button(key: String, label: String, icon: String) -> Button:
 	var c := K.c
-	var on := key == page
+	var on := key == page or (key == "settings" and is_tab(page)) or (key == "collection" and page == "critter")
 	var b := Button.new()
 	b.text = label
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.icon = Icons.line(icon, 20, c.ink if on else c.ink2)
+	b.icon = Icons.line(icon, 20, c.nav_sel_ink if on else c.ink2)
 	b.add_theme_constant_override("h_separation", 12)
 	b.custom_minimum_size.y = 44
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var n := K.box(c.raised if on else Color.TRANSPARENT, 14, c.outline if on else Color.TRANSPARENT, 2, c.lip, 2 if on else 0)
+	var n := K.box(c.nav_sel if on else Color.TRANSPARENT, 14, c.nav_sel if on else Color.TRANSPARENT, 2)   # the row you are on: a soft fill
 	n.content_margin_left = 14
 	n.content_margin_right = 14
 	var hv := n.duplicate()
@@ -373,30 +415,35 @@ func _nav_button(key: String, label: String, icon: String) -> Button:
 	b.add_theme_font_override("font", UI.font(800))
 	b.add_theme_font_size_override("font_size", 15)
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(k, c.ink if on else c.ink2)
+		b.add_theme_color_override(k, c.nav_sel_ink if on else c.ink2)
 	b.pressed.connect(func(): go(key))
-	if key == "shop":
-		var bc := UI.chip("%d" % main.economy.berries, c.ink, c.surface, c.line)
-		live["berries"] = bc.get_child(0)
-		bc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-		bc.position.x -= 10
-		b.add_child(bc)
 	if key == "my_critters":
 		# How many, or New with none yet (A0).
 		var mine: int = pages.my.count()
-		var mc := UI.chip("%d" % mine, c.ink, c.surface, c.line) if mine > 0 else K.new_pill()
+		var mc := UI.chip("%d" % mine, c.ink, c.thing) if mine > 0 else K.new_pill()
 		mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-		mc.position.x -= 10
+		_at_right(mc)
 		b.add_child(mc)
 	if key == "collection":
 		# The found count, in Legendary's colours.
 		var t := Palette.tier("legendary", dark)
 		var chip := UI.chip("%d/%d" % main.collection_counts(), t.ink, t.tint)
-		chip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-		chip.position.x -= 10
+		_at_right(chip)
 		b.add_child(chip)
 	return b
+
+
+static func _at_right(chip: Control) -> void:
+	# A count at the right of a sidebar row, 10 px in, whatever its width:
+	# it grows leftwards from there. Placed by its size before it had one,
+	# a short count ("1") stuck out past the row's fill.
+	chip.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	chip.grow_vertical = Control.GROW_DIRECTION_BOTH
+	chip.offset_left = -10
+	chip.offset_right = -10
+	chip.offset_top = 0
+	chip.offset_bottom = 0
 
 
 func scroll_to(c: Control) -> void:
@@ -466,12 +513,13 @@ func _trim_wear() -> void:
 # --- Live values ---------------------------------------------------------------------
 
 func _on_berries(total: int) -> void:
-	# Every change shows at once: the sidebar count, and the Shop, whose
-	# prices and buttons depend on what you have, is built again.
+	# Every change shows at once: the count on the sidebar's card, in place,
+	# and the Shop, whose prices and buttons depend on what you have, is
+	# built again.
 	if not visible:
 		return
 	if live.has("berries") and is_instance_valid(live.berries):
-		live.berries.text = "%d" % total
+		live.berries.text = berries_text(total)
 	if page == "shop":
 		_shop_stale = true
 
@@ -503,10 +551,33 @@ func _refresh() -> void:
 	var running := "Timer" if main.settings.value("focus.mode") == "timer" else "Gathering"
 	live.mode.text = {"running": running, "paused": "Paused", "napping": "Napping"}[s.mode]
 	live.focus.text = _mins(s.focus_min)
-	live.out.text = "%d of %d critters out" % [s.out, s.max_out]
+	var who: String = Pages.desk_key(s)
+	if who != _faces_for:
+		_faces_for = who
+		_faces(s.get("desk", []))
+	live.out.text = ("%d of %d out" if live.faces.visible else "%d of %d critters out") % [s.out, s.max_out]
 	live.bar.value = s.next_progress
 	live.next.text = s.next_text
+	var gift: String = s.get("gift_text", "")
+	live.gift.text = gift
+	live.gift.visible = gift != ""   # every gift had: no line
 	pages.refresh(live, s)
+
+
+func _faces(desk: Array) -> void:
+	# The critters out, on the sidebar's card on every page: a small still
+	# of each as it is (its version, a visitor's own colour). Drawn again
+	# only when who is out changes.
+	var c := K.c
+	for ch in live.faces.get_children():
+		live.faces.remove_child(ch)
+		ch.queue_free()
+	for d in desk.slice(0, FACES):
+		var ring := PanelContainer.new()
+		ring.add_theme_stylebox_override("panel", K.box(c.well, FACE / 2 + 2, c.thing, 2))
+		ring.add_child(CritterView.make(d.species, FACE, FACE, 0.23, "sit", false, -1, [], true, {}, d.get("variant", ""), d.get("version", "")))
+		live.faces.add_child(ring)
+	live.faces.visible = not desk.is_empty()
 
 
 static func _mins(m: float) -> String:

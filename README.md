@@ -19,15 +19,15 @@ Windows 10 or 11.
 **Coming from v2.0?** Install straight over it: no need to uninstall first.
 If v2.0 is running, the installer closes it. Your settings and the critters
 you'd seen in v2.0 come with you, and so do the custom critters you made in
-v2.0: they arrive switched off, so turn them on in Settings › System › Custom
-critters.
+v2.0: they arrive switched off, so open each one in **My critters** and turn
+on **Visits your desk**.
 
 ## Using it
 
 - **Critters** walk in from the sides while you work, up to the number you
   choose. Click one to pop it; drag one to pick it up; fling it to throw it. Rub the
   pointer back and forth over one to tickle it.
-- **Pause** with **Ctrl+Shift+P** (change it in Settings › System), or from the
+- **Pause** with **Ctrl+Shift+P** (change it in Settings › App), or from the
   tray icon. Critters hide while a full-screen game, film or presentation has
   the screen.
 - **The tray icon** (bottom right, by the clock): click it for a panel with
@@ -38,8 +38,7 @@ critters.
   treats and showpieces (beds for napping critters), or on **Spawn now**.
   New players get a head start: gifts after their first 20 minutes, first
   hour, and on a second and third day.
-- **Make your own critters** in Settings › My critters › Make a critter, four
-  ways:
+- **Make your own critters** in My critters › Make a critter, four ways:
   - **Build from shapes** in the Critter Studio: start from one of 17
     starters, or from a blank body, and change anything.
   - **Draw in your own app** (Inkscape, Krita, Procreate, Photoshop and
@@ -58,10 +57,13 @@ critters.
 - **More than one screen?** Settings › World › **Screen** picks the one your
   critters live on.
 - **The Collection** records every critter you meet: Common, Rare and Epic,
-  plus the Legendary visitors, which stay secret until you meet them.
+  plus the Legendary visitors, which stay secret until you meet them. Click
+  a critter's card for its own page: its versions, what it is wearing, and
+  how it behaves (whether it visits, how often, its speed, its trail and
+  its pop sound).
 - **Rare Hour**: once a day, for an hour you pick, rarer critters turn up more
   often.
-- **Codes**: paste one in Settings › System › Codes (or **Have a code?** in
+- **Codes**: paste one in Settings › Codes and packs (or **Have a code?** in
   the Shop) and press Redeem. The
   [Supporter Pack](https://critteroverlay.itch.io/supporter-pack) is the
   Starlight set: a moon nightcap, a starry capelet, star glasses, the Moon
@@ -70,9 +72,12 @@ critters.
   videos, add creator mode: **Call a critter** from the tray, in any everyday
   look, without it counting in your Collection.
 
-Everything is in **Settings**: Home, Critters, Focus, World, Sound,
-Collection, Shop and System. Its window snaps to the top or the sides of the
-screen like any other, and Maximise draws it bigger, to fill the screen.
+The app's window has five places: **Home**, **Collection**, **My critters**,
+**Shop** and **Settings**, which has a tab each for Desk, World, Sound, App,
+and Codes and packs. It opens in a dark theme; Settings › App › **Theme**
+switches to light, or follows Windows. The window snaps to the top or the
+sides of the screen like any other, and Maximise draws it bigger, to fill
+the screen.
 
 ## Privacy
 
@@ -80,12 +85,12 @@ Critter Overlay keeps everything on your computer. To tell when you're
 working, it checks how long it's been since your last key press or mouse
 movement; it never records which keys you press, what you type or where you
 click. Once a day it asks GitHub whether there's a newer version, and when
-there is, downloads it (Settings › System › Updates: download, only tell
+there is, downloads it (Settings › App › Updates: download, only tell
 you, or never check). Codes are checked on your computer, with no account and
 no sign-in.
 
 A report is sent only when you press Send. If the app closes unexpectedly it
-offers a crash report at its next start, and Settings › System › Help has
+offers a crash report at its next start, and Settings › App › Help has
 **Report a problem**. Both show you the whole report first: your version,
 screens, settings, the end of the app's log and anything you type, with your
 Windows user name taken out. Nothing else about you or your critters is sent.
@@ -93,7 +98,7 @@ Windows user name taken out. Nothing else about you or your critters is sent.
 ## Updates
 
 New versions install themselves with one click: a note appears when one is
-ready. You can also check from Settings › System.
+ready. You can also check from Settings › App.
 
 ## Uninstall
 
@@ -104,7 +109,7 @@ keeps them, so a reinstall picks up where you left off.
 ## Something wrong?
 
 See [Troubleshooting](docs/TROUBLESHOOTING.md). To tell the developer,
-Settings › System › Help › **Report a problem** sends what you type with
+Settings › App › Help › **Report a problem** sends what you type with
 what's needed to look into it (your version, screens, settings and the recent
 log), after showing it to you. **Copy diagnostics** puts the same on your
 clipboard instead, to paste into a message yourself.

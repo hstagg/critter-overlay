@@ -332,7 +332,7 @@ func run(action: String, chosen := "kitten") -> void:
 		"wear_sheet":
 			wear_sheet()
 		"code":
-			# System > Codes with a test code in the box (TEST_CODES), or a
+			# Settings > Codes and packs with a test code in the box (TEST_CODES), or a
 			# Supporter code with one letter changed ("wrong").
 			var text: String = TEST_CODES.get(arg, "")
 			if arg == "wrong":
@@ -347,6 +347,10 @@ func run(action: String, chosen := "kitten") -> void:
 			creator_check()
 		"open":
 			main.open_settings(arg)
+		"theme":
+			# The look: the other theme, with Settings open on Home.
+			main.settings.set_value("system.theme", "dark" if main.settings.value("system.theme") == "light" else "light")
+			main.open_settings("home")
 		"url":
 			OS.shell_open(arg)
 		"studio":
@@ -474,7 +478,7 @@ func desktop_check() -> void:
 	var hw := func(win: Window) -> int: return DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id())
 	var mine: int = main.native.window_z(hw.call(sw))
 	var below: int = main.hosts.filter(func(h): return main.native.window_z(hw.call(h.win)) > mine).size()
-	now_playing = "Stay on the desktop: on; %d of %d critters behind this window. Turn it off in World or the tray." % [below, main.hosts.size()]
+	now_playing = "Stay on the desktop: on; %d of %d critters behind this window. Turn it off in Settings > World or the tray." % [below, main.hosts.size()]
 	print("ADMIN ", now_playing)
 
 
@@ -839,11 +843,11 @@ func second_launch_test() -> void:
 
 
 func screen_next() -> void:
-	# World > Screen moved on to the next screen (after the last, back to the
+	# Settings > World > Screen moved on to the next screen (after the last, back to the
 	# main one); a second later a note says how many critters are on it.
 	var n := DisplayServer.get_screen_count()
 	if n < 2:
-		main.toasts.show_note(Icons.berry(40), "Admin", "Only one screen here", "World > Screen shows with two or more; the critters stay on this one.")
+		main.toasts.show_note(Icons.berry(40), "Admin", "Only one screen here", "Settings > World > Screen shows with two or more; the critters stay on this one.")
 		return
 	var next := int(main.settings.value("world.screen")) + 1
 	if next == DisplayServer.get_primary_screen():
@@ -1040,17 +1044,16 @@ func forget_codes() -> void:
 
 
 func open_codes(text: String) -> void:
-	main.open_settings("system")
+	main.open_settings("codes")
 	var pages = main.settings_win.pages
 	pages.code_text = text
 	pages.code_note = ""
-	pages.jump = "codes"
 	main.settings_win.rebuild()
 
 
 func creator_check() -> void:
 	# The audit's Creator mode row: creator mode on (a session creator pack if
-	# no code gave it), System > Creator open, and every everyday species
+	# no code gave it), Settings > App > Creator open, and every everyday species
 	# called in each look, through creator mode's own Call.
 	if not main.codes.has_pack("creator"):
 		set_pack("creator", true)

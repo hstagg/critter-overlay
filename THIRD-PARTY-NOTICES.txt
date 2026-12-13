@@ -2,7 +2,7 @@ Critter Overlay: third-party notices
 
 Critter Overlay is built with, and ships, these components from others.
 Everything else in it is the project's own. The full licence texts are also in
-the app: Settings > System > About > Credits and licences.
+the app: Settings > App > About > Credits and licences.
 
 Godot Engine 4.7.2
   https://godotengine.org

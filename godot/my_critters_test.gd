@@ -352,7 +352,7 @@ func _init() -> void:
 	fs.open_file(ProjectSettings.globalize_path(cat_src.path_join("clips")))
 	check(fs.error == "" and fs.staged.clips.has("walk") and fs.preview == Customs.staged_id(fs.SLOT), "a folder of frames comes in and walks (%s)" % fs.error)
 	t = page(my)
-	check("ITS MOVES" in t and "Walk" in t and "Sit" in t and "Wave" in t, "its moves are listed, its own wave too")
+	check("Its moves" in t and "Walk" in t and "Sit" in t and "Wave" in t, "its moves are listed, its own wave too")
 	check(t.any(func(x): return x.begins_with("Nap: borrows")), "and a missing move says what it borrows")
 	fs.info.walk.fps = 12
 	fs.faces = "right"
@@ -410,7 +410,7 @@ func _init() -> void:
 	fs.set_sheet(0, "count", 7)
 	check(fs.staged.clips.walk.size() == 7 and FrameData.frame_files(fs.STAGING, "walk").size() == 7, "or as many frames as it has")
 	t = page(my)
-	check("SPRITE SHEETS" in t and "Add another sheet" in t and "Walk" in t, "the sheet's settings are on the page")
+	check("Sprite sheets" in t and "Add another sheet" in t and "Walk" in t, "the sheet's settings are on the page")
 	fs.add_sheet(sheet_path)
 	check(fs.sheets[1].clip == "sit" and fs.staged.clips.has("sit") and fs.staged.clips.has("walk"), "another sheet is another move")
 	fs.set_sheet(1, "clip", "act-wave")

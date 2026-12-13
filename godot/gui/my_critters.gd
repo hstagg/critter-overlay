@@ -18,6 +18,7 @@ const Species := preload("res://species.gd")
 const K := preload("res://gui/controls.gd")
 const UI := preload("res://gui/ui.gd")
 const CritterView := preload("res://gui/critter_view.gd")
+const Light := preload("res://gui/light.gd")
 const Importer := preload("res://gui/importer.gd")
 const FrameData := preload("res://critters/kit/frame_data.gd")
 const Share := preload("res://share.gd")
@@ -176,7 +177,7 @@ func _card(id: String) -> Control:
 	var well := PanelContainer.new()
 	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	well.custom_minimum_size = Vector2(CARD.x - 20, 104)
-	well.add_theme_stylebox_override("panel", K.box(c.track, 14))
+	Light.put(well, K.dark, 14)
 	var tex := thumb_texture(id)
 	if tex != null:
 		var pic := TextureRect.new()
@@ -237,7 +238,7 @@ func _detail(body: VBoxContainer) -> void:
 	left.custom_minimum_size.x = 250
 	var well := PanelContainer.new()
 	well.custom_minimum_size = Vector2(250, 250)
-	well.add_theme_stylebox_override("panel", K.box(c.track, 20))
+	Light.put(well, K.dark, 20)
 	well.add_child(CritterView.make(id, 250, 236, 1.2, "sit"))
 	left.add_child(well)
 	var names := K.vbox(2)
@@ -591,7 +592,7 @@ func _install(body: VBoxContainer) -> void:
 	sl.custom_minimum_size.x = 420
 	card.add_child(sl)
 	if err != "":
-		var after := "Nothing was added. Updates come through the System page, and your critters all stay." if newer \
+		var after := "Nothing was added. Updates come through Settings, App, and your critters all stay." if newer \
 			else "Nothing was added. If a code came with it, you can paste that into Make a critter instead."
 		card.add_child(UI.label(after, 13, c.ink2, 700))
 		var row := K.hbox(10)
@@ -606,7 +607,7 @@ func _install(body: VBoxContainer) -> void:
 	var h := K.hbox(24)
 	var well := PanelContainer.new()
 	well.custom_minimum_size = Vector2(240, 200)
-	well.add_theme_stylebox_override("panel", K.box(c.track, 18))
+	Light.put(well, K.dark, 18)
 	if str(st.get("preview", "")) != "":
 		well.add_child(CritterView.make(st.preview, 240, 196, 1.0, "walk"))
 	h.add_child(well)

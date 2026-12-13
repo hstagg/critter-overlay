@@ -57,14 +57,14 @@ const DEFAULTS := {
 	"system": {
 		"pause_key": {"mods": 6, "vk": 0x50},   # Ctrl+Shift+P (MOD_CONTROL | MOD_SHIFT)
 		"spawn_key": {"mods": 0, "vk": 0},      # not set
-		"theme": "system",         # system | light | dark
+		"theme": "dark",           # system | light | dark. Dark for a fresh install (the 3.5.0 look is designed dark first)
 		"detail": "detailed",      # detailed | simple
 		"seen_log": true,
 		"onboarded": false,
 		"updates": "download",     # off | tell | download (and tell)
 		"update_checked": 0,       # unix time of the last automatic check
 		"update_dismissed": "",    # a version the user closed the note for
-		"creator_mode": true,      # with a creator code: System > Creator and the tray's Call a critter
+		"creator_mode": true,      # with a creator code: Settings > App > Creator and the tray's Call a critter
 	},
 	"studio": {"tips_seen": false},   # the Critter Studio's first-time tips (gui/studio/help.gd)
 }
@@ -225,7 +225,7 @@ func reset_all() -> void:
 
 
 func start_over() -> void:
-	# Settings > System > Start over: everything as on a first run, the
+	# Settings > App > Start over: everything as on a first run, the
 	# welcome included. The old file is kept beside the new one. What v2.0
 	# brought over stays brought over, so it is not brought over twice.
 	if FileAccess.file_exists(path):

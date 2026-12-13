@@ -3,7 +3,7 @@ extends Window
 ##   crash   at the start after a crash: "closed unexpectedly", an optional
 ##           note, Don't send or Send report. Shown every time, never sent
 ##           without the press.
-##   manual  Settings > System > Report a problem (and Admin): the player
+##   manual  Settings > App > Report a problem (and Admin): the player
 ##           says what went wrong; the same report goes with it.
 ## See what is sent shows the whole report, word for word, before anything
 ## goes. After Send: sent, or why not, with Try again and Copy the report.

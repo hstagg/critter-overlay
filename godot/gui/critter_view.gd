@@ -1,7 +1,7 @@
 extends SubViewportContainer
 ## A real critter idling inside a GUI panel: the same rig as on the desktop,
 ## drawn into its own small viewport and scaled to fit. Used by the Settings
-## pages (Home's desk, the Critters preview, the Focus explainer, Sound).
+## pages (Home's desk, a critter's page, the Desk tab's explainer, the Shop).
 
 const Species := preload("res://species.gd")
 
@@ -200,6 +200,8 @@ func _ready() -> void:
 		if parent == null:
 			return
 		var pic := _still_of(tex, custom_minimum_size)
+		pic.modulate = modulate   # what the view was given is its picture's:
+		pic.material = material   # a shadow (light.gd shadow()), for a critter not yet met
 		parent.add_child(pic)
 		parent.move_child(pic, get_index())
 		queue_free()

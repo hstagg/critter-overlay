@@ -38,7 +38,7 @@ const KEYS := {
 # on, and anyone who already redeemed one keeps what it gave.
 const REVOKED := []
 
-# The pack's itch.io page: the one link to it, from System > Codes before
+# The pack's itch.io page: the one link to it, from Settings > Codes and packs before
 # anything is unlocked.
 const PACK_PAGE := "https://critteroverlay.itch.io/supporter-pack"
 

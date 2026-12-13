@@ -2,7 +2,7 @@ extends SceneTree
 ## Home's pictures of who is out follow the desk (settings_pages.gd desk_key
 ## and refresh): godot --headless --path godot -s res://home_desk_test.gd
 ##
-## The heads under "On your desk" and the desk strip are built with the page.
+## The desk strip is built with the page (so, until 3.5.0, were the heads under "On your desk").
 ## Nothing built the page again when a critter was popped, left or arrived, so
 ## popped critters stayed in Settings until Spawn now or Pause rebuilt it.
 
@@ -56,7 +56,7 @@ func _init() -> void:
 	var win := StubWin.new()
 	win.pages = Pages.new(win)
 	win.pages.desk_shown = key
-	win.pages.refresh({"h_focus": null}, out([["kitten", "common", false]]))
+	win.pages.refresh({"h_luck": null}, out([["kitten", "common", false]]))
 	check(win.rebuilds == 1, "Home open and two popped: the page is built again")
 	win.pages.refresh({}, out([["kitten", "common", false]]))
 	check(win.rebuilds == 1, "on another page nothing is rebuilt for it")

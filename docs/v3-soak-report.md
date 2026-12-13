@@ -163,6 +163,12 @@ software.
   closed toast windows for the next toast, and park a departing critter's
   window for the next arrival. Moderate change; worth it only if long uptimes
   matter before an engine fix lands.
+
+  Seen again on 12 December 2026 (a 3.5.0 test build, `vm\hour_run.ps1`):
+  the engine's tooltips are see-through windows too, made new each time,
+  so each tip shown leaks one object (20 tips, 20 objects; an hour of
+  pointing at everything, 165). The window pool does not reach them. Left
+  as it is: at that rate the limit is 60 hours of pointing without a rest.
 - **Finding 5, pairs.** Either start pairs only when the walker can arrive in
   time (`|dx| / cruise < APPROACH_LIMIT`), or scale the limit to the distance
   (for example `max(8, 1.5 * |dx| / cruise)`). (`--pair-demo` and the Admin
