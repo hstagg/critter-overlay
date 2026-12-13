@@ -11,7 +11,7 @@ Please report it privately, not in a public issue:
 2. Choose **Report a vulnerability**.
 
 That opens a private report only the maintainer can read. Say what you
-found, which version (Settings › System shows it) and how to reproduce it.
+found, which version (it is under the app's name in its window) and how to reproduce it.
 
 ## What is in scope
 

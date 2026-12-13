@@ -144,7 +144,7 @@ Whether to hold the date instead is the developer's call.
 | 4, the codes tab | Built |
 | 5, one page per critter | Built |
 | 6, the look | Built, in two changes: the colours and controls, then the lights |
-| 7 | Not started |
+| 7, the notes and the release check | The README and the notes are written; a test installer passes the release check and the hour's run; publishing is left |
 
 **What step 1 checks.** The test builds every page of the Settings window
 in every state it has (51 views: each critter's card, each stage of buying
@@ -406,3 +406,73 @@ light behind it.
 seconds each. The Collection: 25 and 26 frames a second before, 25 and 26
 after. Home: 37 before, 37 after. The lights cost nothing that can be
 measured; the Collection is still the slowest page, as it was.
+
+**Step 7: the notes, the release check and the hour's run.**
+
+- `release-notes-v3.5.md` is written, with a table of where each thing
+  went. The README, Troubleshooting, the critter-making guide and the
+  notices name the new places (Settings › App, not Settings › System).
+- **A test installer passes the release check.** `main` as it stands, built
+  as 3.5.0 with the version lines changed in the working copy only, went
+  through `tools\soak\vm\release_check.ps1` on the test VM on 12 December:
+  3.4.0 with a player's data updated itself to it and kept its data; it
+  started, refused a second copy, quit, toured every window (21 on the
+  screen as drawn, 905 captures with no black box), ended a failed start-up
+  cleanly, brought critters and notes in with no window blank, came back
+  from the taskbar eight times of eight, hid for a full-screen window, sent
+  a crash report, and installed fresh. Every row passed.
+- **The player build draws the look.** The tour's pictures from that
+  installed copy show the shadows and the lights as the source run does.
+  That was the open question about the shader: a release build on the
+  VM's fallback graphics compiles and runs it.
+
+- **The hour's run passes.** `tools\soak\vm\hour_run.ps1` (new), on the
+  same installed copy, 12 December. The build made a critter in the Studio
+  from a blank page with the scripted pointer and saved it. Then it ran for
+  an hour with its window open while the real mouse went through every
+  page, a critter's page from its card, the five Settings tabs and the
+  wheel: 520 presses and 373 turns of the wheel, one or the other every
+  three and a half seconds, with four minutes hands off in the middle. It
+  ended by itself with exit code 0. Its window
+  was there for every press, 34 critters arrived and 94 pairs played around
+  it, and the log has no error of the game's. Memory was 600 MB at three
+  minutes and 637 MB at the end (665 at the most), handles 475 and 491,
+  threads level at about 74.
+- **The look costs no memory.** The hour's 600 MB is the Shop and the
+  Collection, kept once visited, with no graphics card to hold their
+  pictures. Installed 3.4.0 against installed 3.5.0 on the VM, the window
+  open on one page, twenty seconds in: Home 214 MB and 188, the Collection
+  280 and 289, the Shop 499 and 504, Settings 178 and 176.
+- **What the hour found: a tooltip costs one GDI object.** The count went
+  from 50 to 215 over the hour and stood still while the mouse did. A
+  second run did one thing at a time: twenty tips shown, twenty objects;
+  the wheel over the cards, which brings a tip each turn, thirty; pressing
+  rows, tabs and cards, and opening pages, none. It is the soak report's
+  finding 4: Godot makes a region for every see-through window and never
+  frees it, and a tooltip is one. The window pool cured that for critters
+  and notes; the engine makes its own tips. 3.4.0 has the same fault, and
+  3.5 has more to point at, a tip on every Collection card. The limit is
+  10,000 objects in one run of the app, which at the hour's rate is sixty
+  hours of pointing without a rest, so it is left as it is. The hour's run
+  fails above 2,000, the soak's own limit.
+- **And the wheel moved sliders.** The hour left the kitten's speed at its
+  fastest in the run's settings file, though no press was aimed at that
+  slider. Godot's sliders take the wheel unless told not to, while the
+  page scrolls on, so reading down a page moved every slider that passed
+  under the pointer a step. Every release had the fault; a critter's page
+  puts two sliders in the middle of a page a player scrolls. Fixed in its
+  own change: `K.slider` leaves the wheel to the page, and
+  `slider_wheel_test.gd` holds it there. With the real wheel on the VM,
+  from source: `main` changed the kitten's speed, the fix changed nothing.
+- **The script's first verdict was a fail, and wrong.** It counted the two
+  lines Godot logs because the VM has no sound device. `judge.ps1` has
+  always set those aside; the script now does too, and a five-minute run of
+  it as committed ends `HOUR RUN PASS`.
+- **No outline on Home.** The tour's pictures from source showed a thin
+  focus outline on the Home row while another row was chosen. The
+  installed build does not: not in the hour's pictures, with the real
+  mouse, and not when it opens on the Shop or on Settings with nothing
+  pressed. Nothing to fix.
+
+Nothing was published. `release.ps1` builds and checks again when the
+developer gives the go-ahead.

@@ -2,7 +2,7 @@
 
 Critter Overlay has four ways to make a critter of your own. They all end
 the same way: a critter that visits your desk with the rest. Open
-**Settings › My critters › Make a critter** and pick by what you have.
+**My critters › Make a critter** and pick by what you have.
 
 | Way | What you need | How it moves |
 |---|---|---|

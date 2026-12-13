@@ -13,17 +13,17 @@ release page shows the installer's SHA-256, to check your download against.
   **Ctrl+Shift+P** (or your own pause shortcut) or click the icon and choose
   Resume critters.
 - **A full-screen app?** Critters hide while a game, film or presentation has
-  the screen, and come back when it closes. (Settings › Focus › Pause in
+  the screen, and come back when it closes. (Settings › Desk › Pause in
   full-screen apps.)
 - **Just started?** A couple arrive at once, then one more every few minutes
-  of focus time, up to your limit (Settings › Focus).
+  of focus time, up to your limit (Settings › Desk).
 - **Is it running?** Look for the little kitten face in the tray (it may be
   behind the ^ arrow). If not, start Critter Overlay from the Start menu.
 
 ## The pause shortcut does nothing
 
-Another app may already use the same keys. Settings › System › Shortcuts:
-pick another combination. If the System page says the Windows helper isn't
+Another app may already use the same keys. Settings › App › Shortcuts:
+pick another combination. If the App tab says the Windows helper isn't
 loaded, the shortcut, start with Windows and full-screen pause are off:
 reinstall to put the helper back.
 
@@ -44,13 +44,13 @@ damaged, it is set aside as `economy.json.corrupt-<time>` (or
 
 ## Starting again
 
-Settings › System › **Start over** clears your Collection, berries and
+Settings › App › **Start over** clears your Collection, berries and
 settings, and shows the welcome again. Your old save is kept beside the new one
 as `economy.json.before-start-over`.
 
 ## Reporting a bug
 
-Settings › System › Help:
+Settings › App › Help:
 
 - **Report a problem** sends the developer what you type, with your version,
   screens, settings and the recent log. **See what is sent** shows all of it
