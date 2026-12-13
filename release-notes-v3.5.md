@@ -50,3 +50,6 @@ Critter Overlay 3.5 gives the app's window a new look and puts everything in it 
   shadow now, in both themes.
 - **The tray panel always shows your berries.** It showed them only when no
   gift was counting down.
+- **The mouse wheel scrolls the page and nothing else.** Turning it to read
+  down a page used to move any slider that passed under the pointer, so a
+  critter's speed or the volume could change without you meaning it.

@@ -449,6 +449,15 @@ measured; the Collection is still the slowest page, as it was.
   10,000 objects in one run of the app, which at the hour's rate is sixty
   hours of pointing without a rest, so it is left as it is. The hour's run
   fails above 2,000, the soak's own limit.
+- **And the wheel moved sliders.** The hour left the kitten's speed at its
+  fastest in the run's settings file, and nothing but the wheel had touched
+  that slider. Godot's sliders take the wheel unless told not to, while the
+  page scrolls on, so reading down a page moved every slider that passed
+  under the pointer a step. Every release had the fault; a critter's page
+  puts two sliders in the middle of a page a player scrolls. Fixed in its
+  own change: `K.slider` leaves the wheel to the page, and
+  `slider_wheel_test.gd` holds it there. With the real wheel on the VM,
+  from source: `main` changed the kitten's speed, the fix changed nothing.
 - **The script's first verdict was a fail, and wrong.** It counted the two
   lines Godot logs because the VM has no sound device. `judge.ps1` has
   always set those aside; the script now does too, and a five-minute run of
