@@ -21,18 +21,21 @@ const K := preload("res://gui/controls.gd")
 const UI := preload("res://gui/ui.gd")
 
 # [group, [[what it does, [keys]]]]. A key is "Ctrl+Z"; a lowercase part
-# ("drag", "wheel") is a word, not a key.
+# ("drag", "wheel") is a word, not a key; "Plus" and "Minus" are drawn as the
+# + and - keys (a + in the text joins two keys).
 const SHORTCUTS := [
 	["Shapes", [["Move, turn and resize", ["V"]], ["Oval", ["E"]], ["Rounded box", ["R"]], ["Triangle", ["T"]],
 		["Drop", ["D"]], ["Heart", ["H"]], ["Star", ["S"]], ["Blob", ["B"]], ["Line", ["L"]], ["Eye", ["I"]]]],
 	["Changing shapes", [["Undo", ["Ctrl+Z"]], ["Redo", ["Ctrl+Y", "Ctrl+Shift+Z"]], ["Duplicate", ["Ctrl+D"]],
 		["Delete", ["Del", "Backspace"]], ["Copy, paste (any layer)", ["Ctrl+C", "Ctrl+V"]],
-		["Pick every shape in the part", ["Ctrl+A"]], ["Mirror", ["M"]], ["Bring forward, send back", ["PgUp", "PgDn"]],
+		["Pick every shape in the part", ["Ctrl+A"]], ["Mirror", ["M"]],
+		["Bring forward", ["PgUp", "Ctrl+]"]], ["Send back", ["PgDn", "Ctrl+["]],
 		["Nudge (Shift: by 10)", ["Arrows"]], ["Keep its shape while resizing", ["Shift+drag"]],
 		["Turn in steps of 15°", ["Shift+drag"]]]],
-	["Looking around", [["Move around", ["Space+drag"]], ["Zoom", ["Ctrl+wheel"]], ["Fit the frame", ["0"]],
+	["Looking around", [["Move around", ["Space+drag"]], ["Zoom", ["Ctrl+wheel"]],
+		["Zoom in, zoom out", ["Ctrl+Plus", "Ctrl+Minus"]], ["Fit the frame", ["0", "Ctrl+0"]],
 		["Shapes or Pins", ["P"]], ["Save", ["Ctrl+S"]], ["This panel", ["?", "F1"]],
-		["Let go of the shape (again: go back)", ["Esc"]]]],
+		["Let go of the shape", ["Esc"]]]],
 ]
 # The first-time tour (design review: a fuller outline, Skip all on each):
 # [title, text, where it sits]. "shape" is the one putting a shape down
@@ -101,12 +104,15 @@ static func key_name(e: InputEventKey) -> String:
 	if is_help_key(e):
 		return "F1" if e.keycode == KEY_F1 else "?"
 	var names := {KEY_DELETE: "Del", KEY_BACKSPACE: "Backspace", KEY_PAGEUP: "PgUp", KEY_PAGEDOWN: "PgDn",
-		KEY_ESCAPE: "Esc", KEY_LEFT: "Arrows", KEY_RIGHT: "Arrows", KEY_UP: "Arrows", KEY_DOWN: "Arrows"}
+		KEY_ESCAPE: "Esc", KEY_LEFT: "Arrows", KEY_RIGHT: "Arrows", KEY_UP: "Arrows", KEY_DOWN: "Arrows",
+		KEY_EQUAL: "Plus", KEY_PLUS: "Plus", KEY_KP_ADD: "Plus", KEY_MINUS: "Minus", KEY_KP_SUBTRACT: "Minus",
+		KEY_BRACKETLEFT: "[", KEY_BRACKETRIGHT: "]", KEY_KP_0: "0"}
 	var k: String = names.get(e.keycode, OS.get_keycode_string(e.keycode))
 	if k == "Arrows":
 		return k                     # Shift only makes the step bigger
 	if e.ctrl_pressed:
-		return ("Ctrl+Shift+" if e.shift_pressed else "Ctrl+") + k
+		# + is Shift and = on most keyboards: Shift isn't part of its name.
+		return ("Ctrl+Shift+" if e.shift_pressed and k != "Plus" else "Ctrl+") + k
 	return k
 
 
@@ -157,7 +163,7 @@ static func _kbd(text: String) -> Control:
 	b.content_margin_right = 6
 	p.add_theme_stylebox_override("panel", b)
 	p.custom_minimum_size = Vector2(24, 24)
-	var l := UI.label(text, 12, c.ink, 800)
+	var l := UI.label({"Plus": "+", "Minus": "-"}.get(text, text), 12, c.ink, 800)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(l)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER

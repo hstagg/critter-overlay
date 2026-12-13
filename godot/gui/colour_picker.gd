@@ -122,7 +122,7 @@ func _init(start := "") -> void:
 	row.add_child(_field)
 	add_child(row)
 	_sv.tex = _sv_texture(h)
-	_show(false)
+	_show(true)                      # the box says the colour it starts on, not "#RRGGBB"
 
 
 func hex() -> String:

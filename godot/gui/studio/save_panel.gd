@@ -186,6 +186,11 @@ func build() -> Control:
 		name = t
 		count.text = "%d of %d" % [t.length(), MAX_NAME])
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The name is typed straight away, and Enter keeps it.
+	field.text_submitted.connect(func(_t): press_keep())
+	field.ready.connect(func():
+		field.grab_focus()
+		field.caret_column = field.text.length())
 	nr.add_child(field)
 	nr.add_child(count)
 	v.add_child(_labelled("Name", nr))
@@ -232,7 +237,12 @@ func build() -> Control:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(gap)
-	bar.add_child(K.button("Keep %s" % clean_name(name) if st.editing_id == "" else "Save", "bp", "check", false, press_keep))
+	var keep_b := K.button("Keep %s" % clean_name(name) if st.editing_id == "" else "Save", "bp", "check", false, press_keep)
+	if st.editing_id == "":
+		# The button names it as it is typed (it used to say Keep My critter
+		# until something else in the box was clicked).
+		field.text_changed.connect(func(t): keep_b.text = "Keep %s" % clean_name(t))
+	bar.add_child(keep_b)
 	v.add_child(bar)
 	return v
 

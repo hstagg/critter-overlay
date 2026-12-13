@@ -16,9 +16,13 @@ extends Window
 ##
 ## The window holds the doc being built (shapes.json, 5.3) and the history;
 ## every change goes through tools.gd. Shortcuts are the design's ? panel's.
-## Leaving (My critters, the close button, Esc) asks first if anything has
+## The window hears the keys itself (_input), so they work whatever was
+## clicked last, and stands aside only while a text box is being typed in
+## (design/studio/review.md, fault 3: they used to stop after a click on a
+## swatch or a switch, which took the keyboard from the canvas).
+## Leaving (My critters, the close button) asks first if anything has
 ## changed since it was saved, and then forgets the doc, so the next visit
-## starts on the Start page.
+## starts on the Start page. Esc only lets go: it never leaves (fault 6).
 ##
 ## D7's help (help.gd): every button has a tooltip (the ones built by the
 ## preview and the pins panel get theirs from BUTTON_TIPS as they are
@@ -104,6 +108,7 @@ var _layers_box: Control
 var _ctx: HFlowContainer
 var _rail: VBoxContainer
 var _top_note: Label
+var _name_field: LineEdit
 var _undo: Button
 var _redo: Button
 var _zoom_pct: Label
@@ -392,6 +397,7 @@ func build() -> void:
 		_rail = null
 		_style_box = null
 		_undo = null
+		_name_field = null
 		preview = null
 		var sp: Control = StartPage.new(self).build()
 		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -477,11 +483,24 @@ func _top() -> Control:
 	name_field.custom_minimum_size.x = 180
 	name_field.tooltip_text = "Its name. You can change it when you save, too."
 	name_field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_field.text_submitted.connect(func(_t): name_field.release_focus())   # Enter: done typing
 	h.add_child(name_field)
+	_name_field = name_field
+	# The note is written in the gap between the name and Shapes / Pins, not
+	# beside it with room of its own: Shapes / Pins used to slide sideways
+	# when it appeared. The gap is 90 wide at the design's 1280, so the long
+	# one ("Changed since you saved", 140) takes two lines there.
+	var gap := _grow(true)
+	gap.clip_contents = true
 	_top_note = UI.label("", 12, c.ink3, 700)
-	_top_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(_top_note)
-	h.add_child(_grow(true))
+	_top_note.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_top_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_top_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_top_note.max_lines_visible = 2
+	_top_note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_top_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap.add_child(_top_note)
+	h.add_child(gap)
 	var mode_seg := K.seg(["Shapes", "Pins"], 1 if view_mode == "pins" else 0, func(i): set_view_mode("pins" if i == 1 else "shapes"))
 	mode_seg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mode_seg.tooltip_text = "Shapes or Pins (P)"
@@ -595,12 +614,13 @@ func _stage() -> Control:
 	zp.add_theme_stylebox_override("panel", K.box(c.raised, 14, c.sec_line, 2, c.sec_line, 2))
 	var zh := K.hbox(4)
 	zp.add_child(K.margins(zh, 3, 3, 3, 3))
-	zh.add_child(_zb("-", "Zoom out (Ctrl and the wheel)", func(): canvas.set_zoom(canvas.zoom / 1.25)))
+	zh.add_child(_zb("-", "Zoom out (Ctrl and minus, or Ctrl and the wheel)", func(): canvas.set_zoom(canvas.zoom / 1.25)))
 	_zoom_pct = UI.label("100%", 13, c.ink, 800)
 	_zoom_pct.custom_minimum_size.x = 44
 	_zoom_pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	zh.add_child(_zoom_pct)
-	zh.add_child(_zb("+", "Zoom in (Ctrl and the wheel)", func(): canvas.set_zoom(canvas.zoom * 1.25)))
+	zoom_changed()                   # a view carried over from the old canvas isn't 100%
+	zh.add_child(_zb("+", "Zoom in (Ctrl and plus, or Ctrl and the wheel)", func(): canvas.set_zoom(canvas.zoom * 1.25)))
 	zh.add_child(_zb("Fit", "Fit the frame (0)", func(): canvas.fit()))
 	_corner(zp, false, 14, 14)
 	holder.add_child(zp)
@@ -1096,6 +1116,53 @@ func back_to_my_critters() -> void:
 			main.open_settings("my_critters"))
 
 
+func _input(e: InputEvent) -> void:
+	# The keys, whatever was clicked last. A window is its own viewport, so
+	# this hears them before the control that has the keyboard does.
+	if starting or canvas == null:
+		return
+	var box := gui_get_focus_owner()
+	var typing := box is LineEdit or box is TextEdit
+	if e is InputEventMouseButton:
+		# A click anywhere else ends the typing, even on a button that never
+		# takes the keyboard (the tool rail), so the next key is a shortcut.
+		if typing and e.pressed and not box.get_global_rect().has_point(e.position):
+			box.release_focus()
+		return
+	var k := e as InputEventKey
+	if k == null:
+		return
+	if typing:
+		# The box has every key but Esc, which closes a dialog or leaves the box.
+		if k.keycode != KEY_ESCAPE:
+			return
+		if overlay == null:
+			box.release_focus()
+			set_input_as_handled()
+			return
+	if k.keycode == KEY_SPACE and not k.ctrl_pressed and overlay == null:
+		canvas.hold_space(k.pressed)
+		set_input_as_handled()
+		return
+	# Held down, P would flip the mode and ? the panel at the key's repeat rate.
+	if k.echo and (k.keycode == KEY_P or Help.is_help_key(k)):
+		return
+	if k.pressed and key(k):
+		set_input_as_handled()
+
+
+func save_now() -> void:
+	# Ctrl+S. A critter saved before is saved again at once, as it is; a new
+	# one, or one with parts missing, gets the Save box (as the Save button
+	# always does).
+	if editing_id == "" or not LayersPanel.needed(doc).is_empty():
+		open_save()
+	elif changed:
+		SavePanel.new(self).press_keep()
+	else:
+		say("Nothing has changed since you saved.")
+
+
 func key(e: InputEventKey) -> bool:
 	# The shortcuts (the design's ? panel). True when one was used.
 	var k := e.keycode
@@ -1110,11 +1177,22 @@ func key(e: InputEventKey) -> bool:
 	if overlay != null and k != KEY_ESCAPE:
 		return false
 	if e.ctrl_pressed:
+		if k in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD]:
+			canvas.set_zoom(canvas.zoom * 1.25)   # with Shift or not: + is Shift and = on most keyboards
+			return true
 		if e.shift_pressed and k != KEY_Z:
-			return false             # only Ctrl+Shift+Z (redo) is bound
+			return false             # otherwise only Ctrl+Shift+Z (redo) is bound
 		match k:
 			KEY_S:
-				open_save()
+				save_now()
+			KEY_MINUS, KEY_KP_SUBTRACT:
+				canvas.set_zoom(canvas.zoom / 1.25)
+			KEY_0, KEY_KP_0:
+				canvas.fit()
+			KEY_BRACKETRIGHT:
+				forward()
+			KEY_BRACKETLEFT:
+				back()
 			KEY_Z:
 				if e.shift_pressed:
 					redo()
@@ -1163,9 +1241,8 @@ func key(e: InputEventKey) -> bool:
 			if tip_i >= 0:
 				skip_tips()
 				return true
-			if sel.is_empty() and tool == "move":
-				leave(Callable())
-				return true
+			# Lets go, and nothing more: with nothing picked it used to leave
+			# the Studio, and people tap Esc twice by habit.
 			sel = []
 			set_tool("move")
 			selection_changed()
@@ -1323,6 +1400,8 @@ func kept(id: String, send: bool, after: Callable, friend := false) -> void:
 	changed = false
 	close_overlay()
 	refresh_top()
+	if _name_field != null:
+		_name_field.text = critter_name   # the name it was kept under (the Save box may have changed it)
 	if main != null:
 		if was != "":
 			main.refresh_homemade(id)
@@ -1362,7 +1441,7 @@ func leave(then: Callable, going := "go back") -> void:
 		var who := critter_name if critter_name != "" else "your critter"
 		v.add_child(UI.label("Save your changes to %s?" % who, 22, c.ink, 600, true))
 		var why := "You've changed %s since you last saved. If you %s without saving, those changes are lost." % [who, going] if editing_id != "" \
-			else "%s hasn't been saved yet. If you %s without saving, it's lost." % [who.capitalize(), going]
+			else "%s hasn't been saved yet. If you %s without saving, it's lost." % [critter_name if critter_name != "" else "Your critter", going]
 		v.add_child(UI.wrap(why, 13, c.ink2, 440))
 		var need := LayersPanel.needed(doc)
 		if not need.is_empty():
