@@ -29,6 +29,22 @@ Critter Overlay 3.5 gives the app's window a new look and puts everything in it 
   your last code gave you and the codes this PC holds. **Have a code?** in
   the Shop opens it.
 
+## In the Critter Studio
+
+- **Keys work wherever you last clicked.** Undo, **?** and the other
+  shortcuts used to stop after a click on a colour or a switch, and never
+  started on a blank critter. They now stand aside only while you type in a
+  box.
+- **Esc only lets go.** It lets go of a shape, closes a box or skips the
+  tips. It no longer leaves the Studio.
+- **Ctrl+S saves.** On a new critter it opens the box with the name ready to
+  type, and Enter keeps it. On a critter saved before, it saves at once.
+- **New keys.** Ctrl and plus or minus zoom, Ctrl+0 fits, and Ctrl+] and
+  Ctrl+[ bring a shape forward or send it back. All are on the **?** sheet.
+- **Small things.** The zoom keeps its number between Shapes and Pins, the
+  name box shows the name a critter was saved under, and the colour code box
+  shows the picked colour.
+
 ## Where things went
 
 | In 3.4 | In 3.5 |
