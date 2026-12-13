@@ -255,6 +255,10 @@ static func slider(value: float, lo: float, hi: float, step: float, width: int, 
 	sl.custom_minimum_size = Vector2(width, 28)
 	sl.focus_mode = Control.FOCUS_ALL
 	sl.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	# The wheel is the page's. Godot's sliders take it as well, so turning
+	# the wheel to read down a page moved every slider that passed under the
+	# pointer a step, with nothing to say so (slider_wheel_test.gd).
+	sl.scrollable = false
 	var track := box(c.track, 5)
 	track.content_margin_top = 5
 	track.content_margin_bottom = 5
