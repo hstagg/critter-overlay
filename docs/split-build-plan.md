@@ -1,6 +1,7 @@
 # 3.6.0: the free/full split, the build plan
 
-Status: **written 2026-12-13, waiting on the developer's answers** (section 6).
+Status: **written 2026-12-13; the developer answered every question the
+same day** (section 6). Building on `release-3.6`.
 Nothing here is built. The what and why are in `docs/editions-plan.md`
 (D36, D37); this file is the how, in build order, for its recommended
 unlock (option A: one app, unlocked by a flag and an itch code).
@@ -257,23 +258,22 @@ still before the fest.
 - The two design sessions.
 - Test 3.5.0 and say which of the two release paths (section 1).
 
-## 6. The questions
+## 6. The questions, and his answers (2026-12-13)
 
-Put to the developer on 2026-12-13. Answers are recorded here and in the
-editions plan's section 7.
+Put to the developer and answered the same day.
 
-1. How the unlock works: A, B or C (editions plan, section 2).
-   Recommended: A.
+1. How the unlock works: **A**, one app unlocked by a flag and a code.
 2. The Founder mark in its own new file, `edition.json` (a save-format
-   change). Recommended: yes.
-3. The lock as drawn on picture 30. Recommended: yes.
-4. Supporter Pack items: hidden until owned (as now), or shown locked.
-   Recommended: hidden.
-5. Which two new species.
-6. GodotSteam and the Steam build's updater. Recommended: decide in
-   February, when the Steam account is ready.
-7. Creator mode for every full player (not only creator codes).
-   Recommended: yes.
-8. Make a few real full codes for the VM and the itch page. Recommended:
-   after step 2.
-9. Measuring use. Recommended: no.
+   change): **yes**.
+3. The lock as drawn on picture 30: **yes, as drawn**.
+4. Supporter Pack items: **hidden until owned**, as now.
+5. Which two new species: **a design session now**, one species at a
+   time; nothing is drawn before he agrees each design.
+6. GodotSteam and the Steam build's updater: **decide in February.**
+7. Creator mode for every full player: **yes**. Creator codes keep the
+   creator pack (the beret, 25,000 berries).
+8. Real full codes (needs his passphrase): **after step 2** is built.
+9. Measuring use: **no**.
+
+So steps 1 to 6 have no open question left and are built now, on
+`release-3.6`.
