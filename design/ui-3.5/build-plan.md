@@ -431,8 +431,9 @@ measured; the Collection is still the slowest page, as it was.
   from a blank page with the scripted pointer and saved it. Then it ran for
   an hour with its window open while the real mouse went through every
   page, a critter's page from its card, the five Settings tabs and the
-  wheel: 520 presses, one every three and a half seconds, with four minutes
-  hands off in the middle. It ended by itself with exit code 0. Its window
+  wheel: 520 presses and 373 turns of the wheel, one or the other every
+  three and a half seconds, with four minutes hands off in the middle. It
+  ended by itself with exit code 0. Its window
   was there for every press, 34 critters arrived and 94 pairs played around
   it, and the log has no error of the game's. Memory was 600 MB at three
   minutes and 637 MB at the end (665 at the most), handles 475 and 491,
@@ -450,8 +451,8 @@ measured; the Collection is still the slowest page, as it was.
   hours of pointing without a rest, so it is left as it is. The hour's run
   fails above 2,000, the soak's own limit.
 - **And the wheel moved sliders.** The hour left the kitten's speed at its
-  fastest in the run's settings file, and nothing but the wheel had touched
-  that slider. Godot's sliders take the wheel unless told not to, while the
+  fastest in the run's settings file, though no press was aimed at that
+  slider. Godot's sliders take the wheel unless told not to, while the
   page scrolls on, so reading down a page moved every slider that passed
   under the pointer a step. Every release had the fault; a critter's page
   puts two sliders in the middle of a page a player scrolls. Fixed in its
