@@ -438,6 +438,11 @@ measured; the Collection is still the slowest page, as it was.
   it, and the log has no error of the game's. Memory was 600 MB at three
   minutes and 637 MB at the end (665 at the most), handles 475 and 491,
   threads level at about 74.
+- **The look costs no memory.** The hour's 600 MB is the Shop and the
+  Collection, kept once visited, with no graphics card to hold their
+  pictures. Installed 3.4.0 against installed 3.5.0 on the VM, the window
+  open on one page, twenty seconds in: Home 214 MB and 188, the Collection
+  280 and 289, the Shop 499 and 504, Settings 178 and 176.
 - **What the hour found: a tooltip costs one GDI object.** The count went
   from 50 to 215 over the hour and stood still while the mouse did. A
   second run did one thing at a time: twenty tips shown, twenty objects;
