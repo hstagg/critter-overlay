@@ -115,6 +115,7 @@ const WinPool := preload("res://win_pool.gd")
 const Region := preload("res://region.gd")
 const Economy := preload("res://economy.gd")
 const Codes := preload("res://codes.gd")
+const Edition := preload("res://edition.gd")
 const Tray := preload("res://gui/tray.gd")
 const Collection := preload("res://gui/collection.gd")
 const Toasts := preload("res://gui/toast.gd")
@@ -208,6 +209,7 @@ var customs_back := 0              # v2.0 custom critters carried over this laun
 var prop_dragging := false         # a showpiece is being dragged: full frame rate (prop.gd)
 var economy: Node
 var codes: RefCounted             # codes.gd: what this PC's codes unlock
+var edition: RefCounted           # edition.gd: free, full or a Founder
 var tray: Node
 var toasts: Node
 var force_tier := ""
@@ -435,6 +437,9 @@ func _ready() -> void:
 		get_tree().quit(0 if Region.selftest() == 0 else 1)
 		return
 
+	# The edition, decided once, before anything below can write a save.
+	_decide_edition()
+
 	# Godot numbers the whole desktop from the top-left of all screens, so with
 	# more than one monitor the primary does not start at (0, 0). The main
 	# screen until the settings are read; then the one chosen in World.
@@ -516,10 +521,7 @@ func _ready() -> void:
 
 	# The economy. A timed test run never touches the real save.
 	economy = Economy.new()
-	if save_path != "":
-		economy.save_path = save_path
-	elif seconds > 0.0:
-		economy.save_path = OS.get_temp_dir().path_join("critter_test_economy.json")
+	economy.save_path = _economy_path()
 	var esave: String = economy.save_path
 	var fresh_economy := not (FileAccess.file_exists(esave) or FileAccess.file_exists(esave + ".tmp") or FileAccess.file_exists(esave + ".bak"))
 	add_child(economy)
@@ -528,11 +530,11 @@ func _ready() -> void:
 	# its codes beside it, away from the player's. A creator code's berries
 	# are paid here, once per code, and again after Start over.
 	codes = Codes.new()
-	if esave != "user://economy.json":
-		codes.path = esave.get_basename() + "_codes.json"
+	codes.path = _beside(esave, "codes")
 	if admin != null:
 		codes.trust(admin.TEST_KEYS)   # the test key: the admin build only
 	codes.load_file()
+	edition.codes = codes
 	economy.codes = codes
 	economy.pay_purses(codes.purses())
 	# v2.0's Seen Log comes over once, into a new Collection. It is not tied to
@@ -768,6 +770,46 @@ func put_out(pid: String, out: bool) -> void:
 		economy.props_out.erase(pid)
 	economy.save()
 	sync_props()
+
+
+func _economy_path() -> String:
+	# The economy save: --save, a throwaway one for a timed test run, or the player's.
+	if save_path != "":
+		return save_path
+	if seconds > 0.0:
+		return OS.get_temp_dir().path_join("critter_test_economy.json")
+	return "user://economy.json"
+
+
+static func _beside(esave: String, what: String) -> String:
+	# A run with its own economy save keeps its codes and edition beside it,
+	# away from the player's.
+	if esave == "user://economy.json":
+		return "user://%s.json" % what
+	return esave.get_basename() + "_%s.json" % what
+
+
+func _decide_edition() -> void:
+	# edition.gd: the first thing a start does once it has read its flags.
+	# The player's edition looks at the player's own saves and v2.0's,
+	# whatever saves this run uses, so a test run never marks a Founder's PC
+	# free. A run with its own economy save looks only at the saves it was
+	# given.
+	edition = Edition.new()
+	var esave := _economy_path()
+	edition.path = _beside(esave, "edition")
+	if edition.path == "user://edition.json":
+		edition.decide(["user://settings.json", esave, "user://codes.json"], ["user://custom", Customs.v2_dir()],
+			not _v2_settings().is_empty(), VERSION)
+	else:
+		var saves := [esave, _beside(esave, "codes")]
+		if settings_path != "":
+			saves.append(settings_path)
+		var dirs := [Customs.dir] if Customs.dir != "user://custom" else []
+		if custom_v2_dir != "":
+			dirs.append(custom_v2_dir)
+		edition.decide(saves, dirs, false, VERSION)
+	print("EDITION ", edition.which())
 
 
 static func _v2_settings() -> Dictionary:

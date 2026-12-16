@@ -345,6 +345,10 @@ func run(action: String, chosen := "kitten") -> void:
 			open_codes("")
 		"creator":
 			creator_check()
+		"edition":
+			# The edition for this session, with About open to show it.
+			set_edition(arg)
+			main.open_settings("system")
 		"open":
 			main.open_settings(arg)
 		"theme":
@@ -1041,6 +1045,20 @@ func forget_codes() -> void:
 	# paid (economy.json), so a creator code pays no more.
 	main.codes.forget()
 	main.codes_changed()
+
+
+# --- The edition (edition.gd) ---------------------------------------------------------
+
+func set_edition(which: String) -> void:
+	# "free", "full" or "founder" for this session only ("" for the one
+	# saved); edition.json is not written.
+	main.edition.session = which
+
+
+func forget_edition() -> void:
+	# edition.json set aside as edition.json.before-forget: the next start
+	# decides again, from the saves it finds.
+	main.edition.forget()
 
 
 func open_codes(text: String) -> void:

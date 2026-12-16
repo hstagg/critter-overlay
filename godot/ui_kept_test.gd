@@ -37,6 +37,7 @@ extends SceneTree
 const Settings := preload("res://settings.gd")
 const Economy := preload("res://economy.gd")
 const Codes := preload("res://codes.gd")
+const Edition := preload("res://edition.gd")
 const Customs := preload("res://customs.gd")
 const Species := preload("res://species.gd")
 const Wear := preload("res://wear.gd")
@@ -118,6 +119,7 @@ class StubGame extends Node:
 	var settings: Node
 	var economy: Node
 	var codes: RefCounted
+	var edition := Edition.new()       # never decided: free, and no file written
 	var updater := StubUpdater.new()
 	var native = RefCounted.new()      # only ever asked whether it is there
 	var admin = null
