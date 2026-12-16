@@ -37,7 +37,7 @@ const IDS := [
 	"alice_band", "tiara", "chef_hat", "bow_tie", "sweatband", "bee_antennae", "devil_horns", "halo",
 	"visor", "lei", "necktie", "mushroom_hat", "santa_hat", "pumpkin_hat", "propeller_cap",
 	"daisy_chain", "rain_hat",
-	"frog_hood", "dino_hood", "bear_hood", "astronaut_helmet", "viking_helmet", "knight_helmet",
+	"frog_hood", "dino_hood", "bear_hood", "astronaut_helmet", "viking_helmet", "knight_helmet", "toy_sword",
 	"tricorn", "top_hat", "jester_hat", "mortarboard", "flower_bonnet", "lion_mane", "garden_hat",
 	"disco_headphones", "aviator_cap", "confetti_crown", "lucky_charm",
 	"moon_nightcap", "star_cape", "star_glasses", "director_beret",
@@ -351,6 +351,8 @@ static func _call(id: String, m: Dictionary) -> String:
 			return i_viking_helmet(m)
 		"knight_helmet":
 			return i_knight_helmet(m)
+		"toy_sword":
+			return i_toy_sword(m)
 		"tricorn":
 			return i_tricorn(m)
 		"top_hat":
@@ -1236,6 +1238,26 @@ static func i_knight_helmet(m: Dictionary) -> String:
 		_j1.append(fmt('<path d="M{:.1f} {:.1f} C {:.1f} {:.1f} {:.1f} {:.1f} {:.1f} {:.1f}" stroke="{}" stroke-width="{}" fill="none" stroke-linecap="round"/>', [cx, (y - 52), (cx + (s * 10)), (y - 80), ((cx - 30) + (s * 6)), (y - 96), ((cx - 44) + (s * 8)), (y - 86), c, w]))
 	var plume = ''.join(PackedStringArray(_j1))
 	return svg(((plume + dome) + visor))
+
+static func _sword(sc):
+	# A chunky toy sword, grip at the origin, blade up (items_large.py).
+	var blade = (('<path d="M-10 -10 L -10 -84 Q -10 -104 0 -112 Q 10 -104 10 -84 L 10 -10 Z" ' + fmt('fill="#D5DFEC" stroke="{}" stroke-width="{}" stroke-linejoin="round"/>', [LINE, W])) + '<path d="M-3 -18 L -3 -90" stroke="#F3F7FC" stroke-width="4" stroke-linecap="round"/>')
+	var _j1 = []
+	for y in [2, 9, 16]:
+		_j1.append(fmt('<path d="M-5 {} L 5 {}" stroke="#8A5F3B" stroke-width="2.5" stroke-linecap="round"/>', [y, (y + 4)]))
+	var grip = (fmt('<rect x="-6.5" y="-4" width="13" height="26" rx="5" fill="#B98A5A" stroke="{}" stroke-width="{}"/>', [LINE, W]) + ''.join(PackedStringArray(_j1)))
+	var pommel = fmt('<circle cx="0" cy="27" r="7.5" fill="#FFCF5C" stroke="{}" stroke-width="{}"/>', [LINE, W])
+	var guard = (fmt('<rect x="-27" y="-14" width="54" height="13" rx="6.5" fill="#E4505C" stroke="{}" stroke-width="{}"/>', [LINE, W]) + star(0, -7.5, 5.5, '#FFE07A', LINE, 1.8))
+	return fmt('<g transform="scale({})">{}{}{}{}</g>', [sc, grip, pommel, blade, guard])
+
+static func _sword_scale(m):
+	return (max(0.8, (sqrt((m.rx * m.ry)) / 82.5)) * 1.05)
+
+static func i_toy_sword(m: Dictionary) -> String:
+	var sc = _sword_scale(m)
+	var x = (m.cx + (m.rx * 0.86))
+	var y = (m.chin + 4)
+	return svg(fmt('<g transform="translate({:.1f} {:.1f}) rotate(16)">{}</g>', [x, y, _sword(sc)]))
 
 static func i_tricorn(m: Dictionary) -> String:
 	var cx = m.cx

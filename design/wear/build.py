@@ -490,7 +490,7 @@ MAIN = {"bell_collar": "#E2554F", "beanie": "#7FB3E8", "scarf": "#E86A5C", "carr
         "bead_necklace": "#F590B4", "lei": "#F7A8C4", "pearl_necklace": "#FBF7F0", "wizard_hat": "#6A5AD0",
         "swim_ring": "#E2554F", "lion_mane": "#E8A04F", "bee_antennae": "#FFD84D", "chef_hat": "#FFFFFF",
         "tricorn": "#3B3346", "top_hat": "#3B3346", "mortarboard": "#3B3346", "viking_helmet": "#A9B4C2",
-        "knight_helmet": "#C5CEDA", "astronaut_helmet": "#E8EEF7", "garden_hat": "#F2D58A",
+        "knight_helmet": "#C5CEDA", "toy_sword": "#E4505C", "astronaut_helmet": "#E8EEF7", "garden_hat": "#F2D58A",
         "flower_bonnet": "#FFF0C2", "sailor_hat": "#3E6FC2", "strawberry_hat": "#F2575D", "star_clip": "#FFD84D",
         "monocle": "#D9961A", "plaster": "#F7D3B0", "clover_clip": "#6CC27A", "lily_pad": "#6CC27A",
         "dino_hood": "#86C9E8", "cowboy_hat": "#D99A5B", "star_glasses": "#FFC93C"}
