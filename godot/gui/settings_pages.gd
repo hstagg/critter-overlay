@@ -1832,7 +1832,7 @@ func _creator_section() -> Control:
 
 func _code_row(e: Dictionary) -> Control:
 	# A code this PC holds, with a Copy button so it can be kept somewhere safe.
-	var what: String = {Codes.SUPPORTER: "Supporter Pack", Codes.CREATOR: "Creator code"}.get(e.kind, "For a newer version")
+	var what: String = {Codes.SUPPORTER: "Supporter Pack", Codes.CREATOR: "Creator code", Codes.FULL: "Full edition"}.get(e.kind if e.known else 0, "For a newer version")
 	var groups: PackedStringArray = str(e.code).split("-")
 	var desc := "%s-%s-... Copy it to keep it somewhere safe." % [groups[0], groups[1]]
 	if not e.known:
@@ -1856,6 +1856,8 @@ func _redeem() -> void:
 				shop_try = ""
 				w.go("shop")
 				return
+			if r.kind == Codes.FULL:
+				code_note = "Full edition: thank you."
 		"later":
 			code_text = ""
 			code_note = "Thank you. That code is for something newer than this version: it's kept here and unlocks when you update."

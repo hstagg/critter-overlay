@@ -61,7 +61,7 @@ func which() -> String:
 		return session
 	if founder:
 		return "founder"
-	if steam or (codes != null and codes.has_pack("creator")):
+	if steam or (codes != null and codes.has_full()):
 		return "full"
 	return "free"
 

@@ -2715,10 +2715,14 @@ func redeem_code(text: String) -> Dictionary:
 		var gave := ["%s berries" % SettingsWindow._thousands(paid)] if paid > 0 else []
 		gave.append("the %s" % Wear.item_name(Codes.PACKS.creator.clothes[0]).to_lower())
 		gave.append("the Supporter Pack")
+		gave.append("the full edition")
 		gave.append("creator mode, in Settings > App")
 		toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Creator code", "Thank you for showing your critters",
 			"It gave you %s." % _and(gave), "#D9961A")
-	else:
+	elif r.kind == Codes.FULL:
+		toasts.show_note(Icons.line("star", 40, Color("#8A63D2")), "Full edition", "Full edition: thank you.",
+			"Everything in the full edition is yours on this computer.", "#8A63D2")
+	elif r.kind == Codes.SUPPORTER:
 		toasts.show_note(Icons.line("heart", 40, Color("#C0548A")), "Supporter Pack", "Thank you for supporting Critter Overlay",
 			"Your starry clothes, the moon cradle and the Royal blue dye are in the Shop.", "#C0548A")
 	return r

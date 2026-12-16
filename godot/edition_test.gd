@@ -168,7 +168,7 @@ func _init() -> void:
 	e.save()
 	check(FileAccess.get_file_as_string(dir.path_join("edition.json")) == future, "but never written")
 
-	# --- Full: a creator code (step 2 adds the full code), or the Steam build.
+	# --- Full: a full or creator code, or the Steam build.
 	clean()
 	e = edition()
 	var c = Codes.new()
@@ -177,8 +177,14 @@ func _init() -> void:
 	c.load_file()
 	e.codes = c
 	check(e.which() == "free", "free with no code")
+	c.set_session("creator", true)
+	check(e.which() == "free", "a session creator pack doesn't make it full")
+	c.set_session("creator", false)
+	c.redeem(Admin.TEST_CODES.full)
+	check(e.which() == "full" and e.is_full(), "a full code gives the full edition")
+	c.forget()
 	c.redeem(Admin.TEST_CODES.creator)
-	check(e.which() == "full" and e.is_full(), "a creator code gives the full edition")
+	check(e.which() == "full", "so does a creator code")
 	e.codes = null
 	e.steam = true
 	check(e.which() == "full", "the Steam build is full")
