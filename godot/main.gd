@@ -98,7 +98,8 @@ extends Node2D
 ##   --shop-demo=A,B    with --open=shop:SPECIES: tries on and buys each item
 ##                      in turn, then closes Settings (filming); the pretend
 ##                      pointer clicks each tile and its Buy button (marks
-##                      tryN, buyN for the Nth item)
+##                      tryN, buyN for the Nth item), then tickles the
+##                      critter (mark thanks); --cast-y sets where it waits
 ##   --dress=SP:A+B,..  each species wears its own outfit (filming)
 ##   --props=ID:X,..    these showpieces out on the taskbar, X across the
 ##                      screen (0-1), owned or not (filming)
@@ -1901,7 +1902,7 @@ func _run_shop_demo() -> void:
 	for h in hosts:
 		if h.species == sp and h.kind == "roam" and h.state == "live":
 			h.critter.position.x = h.world.right_x
-			h.y = area.end.y
+			h.y = area.end.y if cast_y < 0.0 else area.position.y + area.size.y * cast_y
 			h.critter.facing = -1
 			h.critter.want_facing = -1
 			h.critter._go_sit()
@@ -1931,10 +1932,24 @@ func _run_shop_demo() -> void:
 		print("SHOP bought ", id, " ", buy != null)
 	await get_tree().create_timer(2.0).timeout
 	settings_win.hide()
-	if Host.hand != Vector2.INF:
-		await _hand_to(Host.hand + Vector2(-200, 240) * Critter.zoom, 0.8)
-		Host.hand = Vector2.INF
 	print("SHOP closed")
+	# Then the pointer goes to the critter in its new clothes and tickles it.
+	var z := Critter.zoom
+	for h in hosts:
+		if h.species == sp and h.kind == "roam" and h.state == "live" and Host.hand != Vector2.INF:
+			await get_tree().create_timer(0.6).timeout
+			var c: Vector2 = h.body_centre()
+			await _hand_to(c + Vector2(0, 10 * z), 0.7)
+			film_extra["mark"] = "thanks"
+			var t := 0.0
+			while t < 2.0:
+				await _hand_frame()
+				t += get_process_delta_time()
+				Host.hand = c + Vector2(30 * z * cos(t * TAU * 2.6), 6 * z * sin(t * TAU * 5.2))
+			break
+	if Host.hand != Vector2.INF:
+		await _hand_to(Host.hand + Vector2(-200, 240) * z, 0.8)
+		Host.hand = Vector2.INF
 
 
 func _find_button(n: Node, prefix: String) -> Button:
