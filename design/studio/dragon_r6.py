@@ -23,7 +23,7 @@ from dragon_r5 import OPTIONS, dragon, render, write
 
 dragon_r5.LENGTH = 420           # longer than round 5, so the coils show past the head
 dragon_r5.HEAD_FIT = True
-dragon_r5.LIZARD = True          # legs splay across the body, lizard style
+dragon_r5.LIZARD = False         # the splayed lizard legs were tried and dropped; back to the earlier legs
 dragon_r5.THICK = 1.2            # notes on round 6: a little thicker
 dragon_r5.LEGS = dict(thigh=25, shin=21, hip=12.5, knee=7.6, knee2=7.0, ankle=3.6)   # longer; thick thighs tapering to a slim shin
 dragon_r5.W, dragon_r5.H = 400, 300
