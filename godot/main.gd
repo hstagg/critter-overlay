@@ -85,10 +85,18 @@ extends Node2D
 ##   --break-flick=S    S seconds after the break, one more flicked off the screen
 ##   --cast=A,B,..      for filming: these critters, sitting spread along the
 ##                      bottom of the screen, in this order
+##   --cast-gap=PX      with --cast: side by side PX apart (times --zoom),
+##                      centred, rather than spread across the screen
+##   --cast-hand=A,B,.. with --cast: the pretend pointer visits each critter in
+##                      turn and does one thing to it: tickle (a rub), pop (a
+##                      click), point (rests on it) or skip (filming; the film
+##                      log marks visitN and the act, tickleN or popN)
 ##   --poke-demo=A,B    for filming: the pointer comes in and tickles A (a rub,
 ##                      no button), then clicks B to pop it
 ##   --shop-demo=A,B    with --open=shop:SPECIES: tries on and buys each item
-##                      in turn, then closes Settings (filming)
+##                      in turn, then closes Settings (filming); the pretend
+##                      pointer clicks each tile and its Buy button (marks
+##                      try:ID, buy:ID)
 ##   --dress=SP:A+B,..  each species wears its own outfit (filming)
 ##   --props=ID:X,..    these showpieces out on the taskbar, X across the
 ##                      screen (0-1), owned or not (filming)
@@ -220,6 +228,8 @@ var break_flick := 0.0         # --break-flick
 var shop_demo := []            # --shop-demo
 var poke_demo := []            # --poke-demo
 var cast := []                 # --cast
+var cast_gap := 0.0            # --cast-gap
+var cast_hand := []            # --cast-hand
 var dress_flag := {}           # --dress: species -> items
 var props_flag := {}           # --props: showpiece -> x
 var _paid_spawn := false       # the next arrival was bought with Spawn now: it always rolls
@@ -395,6 +405,10 @@ func _ready() -> void:
 			break_species = Array(v.split(","))
 		elif arg.begins_with("--cast="):
 			cast = Array(v.split(","))
+		elif arg.begins_with("--cast-gap="):
+			cast_gap = float(v)
+		elif arg.begins_with("--cast-hand="):
+			cast_hand = Array(v.split(","))
 		elif arg.begins_with("--poke-demo="):
 			poke_demo = Array(v.split(","))
 		elif arg.begins_with("--shop-demo="):
@@ -691,9 +705,16 @@ func _ready() -> void:
 		return
 	if not cast.is_empty():
 		fixed_count = cast.size()
+		var line := []
 		for i in cast.size():
 			var x := area.position.x + area.size.x * (i + 1.0) / (cast.size() + 1.0)
-			_spawn("roam", "sit", Vector2(x, area.end.y - 60.0 * Critter.zoom), cast[i]).critter.mode_left = INF
+			if cast_gap > 0.0:
+				x = area.get_center().x + (i - (cast.size() - 1) * 0.5) * cast_gap * Critter.zoom
+			var h = _spawn("roam", "sit", Vector2(x, area.end.y - 60.0 * Critter.zoom), cast[i])
+			h.critter.mode_left = INF
+			line.append(h)
+		if not cast_hand.is_empty():
+			_run_cast_hand(line)
 		return
 	if fixed_count > 0 or fixed_perimeter > 0:
 		for i in maxi(fixed_count, 0):
@@ -1323,7 +1344,7 @@ func _process(delta: float) -> void:
 		if acting:
 			evaluator.tick(delta, kittens(), maxf(presence.sleep_bias(), night_sleep))
 		pairs.frequency = evaluator.frequency
-		pairs.tick(delta, hosts, Critter.zoom, settings.value("world.pairs") and acting and break_speed <= 0.0 and poke_demo.is_empty())
+		pairs.tick(delta, hosts, Critter.zoom, settings.value("world.pairs") and acting and break_speed <= 0.0 and poke_demo.is_empty() and cast_hand.is_empty())
 		if native != null:
 			if native.poll_hotkey() == 1:
 				toggle_pause()
@@ -1792,6 +1813,70 @@ func _run_poke_demo() -> void:
 	Host.hand = Vector2.INF
 
 
+func _run_cast_hand(line: Array) -> void:
+	# --cast-hand, for filming: the pretend pointer comes in from below and
+	# visits the cast in order, doing to each what the list says, through
+	# host.gd's own tickle and pop. Pairs don't start (as for --poke-demo).
+	var z := Critter.zoom
+	await get_tree().create_timer(1.2).timeout
+	for i in mini(line.size(), cast_hand.size()):
+		var h = line[i]
+		var act: String = cast_hand[i]
+		if act == "skip" or not is_instance_valid(h) or h.state != "live":
+			continue
+		var c: Vector2 = h.body_centre()
+		await _hand_to(c + Vector2(0, 10 * z), 0.6, Vector2(c.x - 160 * z, area.end.y + 60 * z))
+		film_extra["mark"] = "visit%d" % (i + 1)
+		await _hand_frame()   # one mark a frame
+		if act == "tickle":
+			film_extra["mark"] = "tickle%d" % (i + 1)
+			var t := 0.0
+			while t < 2.0:
+				await _hand_frame()
+				t += get_process_delta_time()
+				Host.hand = c + Vector2(30 * z * cos(t * TAU * 2.6), 6 * z * sin(t * TAU * 5.2))
+		elif act == "pop":
+			for k in 8:
+				await _hand_frame()
+			film_extra["mark"] = "pop%d" % (i + 1)
+			_hand_button(h, true)
+			for k in 6:
+				await _hand_frame()
+			_hand_button(h, false)
+			await get_tree().create_timer(0.5).timeout
+		else:   # point: rest on it, so it looks up at the pointer
+			await get_tree().create_timer(1.4).timeout
+	await _hand_to(Host.hand + Vector2(140 * z, 220 * z), 0.9)
+	Host.hand = Vector2.INF
+
+
+func _hand_click_ui(win: Window, b: Button, mark: String) -> void:
+	# The pretend pointer glides to a button in a window and clicks it
+	# (filming): pressed as a click would, with the pointer drawn on it.
+	var r := b.get_global_rect()
+	var at := Vector2(win.position) + r.get_center() * win.content_scale_factor
+	await _hand_to(at, 0.6, at + Vector2(-140, 260) * Critter.zoom)
+	for k in 6:
+		await _hand_frame()
+	Host.hand_down = true
+	film_extra["mark"] = mark
+	for k in 5:
+		await _hand_frame()
+	Host.hand_down = false
+	if is_instance_valid(b):
+		b.pressed.emit()
+
+
+func _find_tooltip(n: Node, tip: String) -> Button:
+	for c in n.get_children(true):
+		if c is Button and c.tooltip_text == tip:
+			return c
+		var f := _find_tooltip(c, tip)
+		if f != null:
+			return f
+	return null
+
+
 func _run_shop_demo() -> void:
 	# --shop-demo=A,B with --open=shop:SPECIES, for filming: each item tried
 	# on, then bought (so the critter out on the desktop wears it), then
@@ -1817,17 +1902,30 @@ func _run_shop_demo() -> void:
 			h.critter.mode_left = INF
 	for id in shop_demo:
 		await get_tree().create_timer(1.2).timeout
-		settings_win.pages.shop_try = id
-		settings_win.rebuild()
+		# The item's tile, scrolled into view and clicked by the pretend
+		# pointer; failing that, tried on directly as before.
+		var tile := _find_tooltip(settings_win, "Try on the %s" % Wear.item_name(id).to_lower())
+		if tile != null:
+			var rail = settings_win.live.get("shop_rail")
+			if rail is ScrollContainer and is_instance_valid(rail):
+				rail.ensure_control_visible(tile)
+				await _hand_frame()
+			await _hand_click_ui(settings_win, tile, "try:" + id)
+		else:
+			settings_win.pages.shop_try = id
+			settings_win.rebuild()
 		await get_tree().create_timer(1.8).timeout
 		var buy := _find_button(settings_win, "Buy for")
 		if buy != null:
-			buy.pressed.emit()
+			await _hand_click_ui(settings_win, buy, "buy:" + id)
 		else:
 			set_worn(sp, economy.outfit(sp) + [id])
 		print("SHOP bought ", id, " ", buy != null)
 	await get_tree().create_timer(2.0).timeout
 	settings_win.hide()
+	if Host.hand != Vector2.INF:
+		await _hand_to(Host.hand + Vector2(-200, 240) * Critter.zoom, 0.8)
+		Host.hand = Vector2.INF
 	print("SHOP closed")
 
 
