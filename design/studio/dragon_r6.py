@@ -23,6 +23,8 @@ from dragon_r5 import OPTIONS, dragon, render, write
 
 dragon_r5.LENGTH = 420           # longer than round 5, so the coils show past the head
 dragon_r5.HEAD_FIT = True
+dragon_r5.THICK = 1.2            # notes on round 6: a little thicker
+dragon_r5.LEGS = dict(thigh=25, shin=21, hip=12.5, knee=7.6, knee2=7.0, ankle=3.6)   # longer; thick thighs tapering to a slim shin
 dragon_r5.W, dragon_r5.H = 400, 300
 from PIL import Image, ImageDraw, ImageFont
 
@@ -74,16 +76,11 @@ POSES = [
     ('Corkscrew upwards', dict(keys=[(-30, -40, 1)] + trochoid(2.0, 16, 38, 40, up=True, start=0.6), tilt=0.45)),
     ('Round a cloud', dict(keys=ring(-70, 90, 72, 34, -20, -340, 12) + [(10, 150, 1), (40, 160, 1)],
                            items=[('cloud', -70, 92, 1.0, 1.0, 0)])),
-    ('U-turn, looking back', dict(keys=[(0, 0), (25, -5), (55, 10), (70, 40), (55, 70), (20, 85), (-20, 80), (-60, 90), (-100, 100),
-                                        (-140, 95)], trail=True)),
-    ('Glance over the shoulder', dict(keys=[(0, 0), (25, 25), (30, 60), (0, 85), (-40, 90), (-80, 75), (-120, 80), (-160, 100),
-                                            (-200, 95)], trail=True)),
-    ('Rainbow hop', dict(keys=[(0, 0), (-30, -35), (-80, -55), (-130, -45), (-170, -10), (-195, 30), (-215, 55)], tilt=0.45, nod=12,
-                         items=[('cloud', 30, 70, 0.9, 1.0, -3), ('cloud', -230, 95, 0.8, 0.4, -3)])),
     ('Head down, sniffing', dict(keys=[(0, 0), (-25, -30), (-40, -70), (-75, -95), (-115, -90), (-140, -60), (-150, -20), (-175, 5),
                                        (-210, 5)], tilt=0.3, nod=14)),
-    ('Curled up, resting', dict(keys=spiral(-55, 20, 62, 22, 0, 1.6, 20), nod=8,
-                                items=[('cloud', -55, 70, 1.3, 1.0, -9)])),
+    ('Asleep on a cloud', dict(keys=ring(-62, 34, 64, 40, -15, -345, 14) + [(-10, 82, 2), (28, 90, 2), (62, 80, 2)],
+                               sleep=True, nod=24, head_z=3, leg_k=0.5,
+                               items=[('cloud', -62, 92, 1.7, 1.0, -9)])),
     ('Lazy drift', dict(keys=[(0, 0), (-35, 10), (-75, 30), (-110, 30), (-140, 10), (-160, -15), (-200, -25), (-240, -10),
                               (-265, 15)], nod=12, trail=True)),
     ('Stretch and reach', dict(keys=[(0, 0), (-30, 20), (-55, 50), (-90, 70), (-130, 60), (-155, 30), (-180, 25), (-215, 45),
@@ -91,7 +88,11 @@ POSES = [
 ]
 
 
-def numbered(paths, labels, out, start=1, cols=4, pad=14, bg=(243, 230, 214, 255)):
+# The developer's numbers from the first sheet; 10-12 were cut.
+NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15, 16]
+
+
+def numbered(paths, labels, nums, out, cols=4, pad=14, bg=(243, 230, 214, 255)):
     ims = [Image.open(p).convert('RGBA') for p in paths]
     w, h = ims[0].size
     rows = (len(ims) + cols - 1) // cols
@@ -105,20 +106,20 @@ def numbered(paths, labels, out, start=1, cols=4, pad=14, bg=(243, 230, 214, 255
     for k, (im, lab) in enumerate(zip(ims, labels)):
         x, y = pad + (k % cols) * (w + pad), pad + (k // cols) * (h + pad)
         s.alpha_composite(im, (x, y))
-        d.text((x + 8, y + 6), str(k + start), fill=(122, 79, 201, 255), font=font)
+        d.text((x + 8, y + 6), str(nums[k]), fill=(122, 79, 201, 255), font=font)
         d.text((x + 40, y + 11), lab, fill=(90, 70, 60, 255), font=small)
     s.save(out)
 
 
 def build(out_dir):
     os.makedirs(out_dir, exist_ok=True)
-    pairs = [write(out_dir, f'dragon-r6-{k + 1:02d}', dragon(OPTIONS['A'], dict(pose, name=name)))
-             for k, (name, pose) in enumerate(POSES)]
+    pairs = [write(out_dir, f'dragon-r6-{n:02d}', dragon(OPTIONS['A'], dict(pose, name=name)))
+             for n, (name, pose) in zip(NUMBERS, POSES)]
     render(pairs, 1.0)
     pngs = [b for _, b in pairs]
     names = [n for n, _ in POSES]
-    numbered(pngs[:8], names[:8], out_dir + '/_sheet1.png')
-    numbered(pngs[8:], names[8:], out_dir + '/_sheet2.png', start=9)
+    numbered(pngs[:8], names[:8], NUMBERS[:8], out_dir + '/_sheet1.png')
+    numbered(pngs[8:], names[8:], NUMBERS[8:], out_dir + '/_sheet2.png')
 
 
 if __name__ == '__main__':

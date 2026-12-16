@@ -28,6 +28,8 @@ from sheet import sheet
 BONES = 36
 LENGTH = 320
 HEAD_FIT = False   # round 6: fit the frame to the turned head's real corners
+THICK = 1.0        # round 6: the body's thickness
+LEGS = dict(thigh=18, shin=15, hip=9.5, knee=6.4, knee2=6.2, ankle=4.6)   # lengths and radii
 
 
 def f1(v):
@@ -74,7 +76,7 @@ def spine(keys):
 
 
 def width(u):
-    return (4.5 + 11.5 * (1 - u) ** 0.7) * (0.8 + 0.2 * min(1, u / 0.1))
+    return THICK * (4.5 + 11.5 * (1 - u) ** 0.7) * (0.8 + 0.2 * min(1, u / 0.1))
 
 
 class Body:
@@ -202,15 +204,16 @@ def leg(hip, a1, a2, p, far=False, k=1.0, fwd=None):
     coat = p['coat_dk'] if far else p['coat']
     mane = p['mane_dk'] if far else p['mane']
     r1, r2 = math.radians(a1), math.radians(a2)
-    knee = (hip[0] + math.sin(r1) * 18 * k, hip[1] + math.cos(r1) * 18 * k)
-    ank = (knee[0] + math.sin(r2) * 15 * k, knee[1] + math.cos(r2) * 15 * k)
+    G = LEGS
+    knee = (hip[0] + math.sin(r1) * G['thigh'] * k, hip[1] + math.cos(r1) * G['thigh'] * k)
+    ank = (knee[0] + math.sin(r2) * G['shin'] * k, knee[1] + math.cos(r2) * G['shin'] * k)
     if fwd is None:
         fwd = 1 if a2 >= -40 else -1
     o = ''
     for j, (dx, dy, h) in enumerate(((-1, 0.2, 15), (-1, 0.7, 13))):
         o += lock(knee[0] - 2 * fwd, knee[1], -fwd * abs(dx), dy, h * k, 9 * k, mane, 2.2, 0.35)
-    o += capsule(ank, knee, 4.6 * k, 6.2 * k, coat, 2.8)
-    o += capsule(knee, hip, 6.4 * k, 9.5 * k, coat, 3.0)
+    o += capsule(ank, knee, G['ankle'] * k, G['knee2'] * k, coat, 2.8)
+    o += capsule(knee, hip, G['knee'] * k, G['hip'] * k, coat, 3.0)
     o += line(f'M{f1(hip[0] - 3)} {f1(hip[1] + 4)} q3 3 6 0 M{f1(hip[0] - 1)} {f1(hip[1] + 10)} q3 3 6 0', p['coat_dk'] if not far else OL, 1.4, 0.6)
     toes = []
     for a in (-55, -20, 15, 50):
@@ -226,7 +229,7 @@ def leg(hip, a1, a2, p, far=False, k=1.0, fwd=None):
 
 
 # --- the head (local: +x forward, -y up, origin at the neck joint) -----------
-def head(p, pearl=False):
+def head(p, pearl=False, sleep=False):
     o = antler(8, -26, p['horn_dk'], 1.0)                                       # far antler
     for x, y, dx, dy, h, w in ((-4, -26, -0.5, -1, 40, 17), (-10, -16, -1, -0.6, 46, 19),
                                (-12, -2, -1, -0.15, 48, 19), (-10, 12, -1, 0.35, 42, 17),
@@ -239,22 +242,36 @@ def head(p, pearl=False):
         o += lock(x, y, dx, dy, h, 14, p['mane'], 2.4)                          # front of the mane
     for x, y, dx, h in ((26, 20, -0.25, 22), (34, 22, -0.05, 20), (42, 21, 0.15, 16), (18, 18, -0.6, 18)):
         o += lock(x, y, dx, 1, h, 10, p['mane'], 2.2, 0.3)                       # beard
-    o += path('M26 8 L70 9 L66 17 L30 16 Z', '#8E3B46', 2.4)                     # mouth
-    o += path('M40 15 Q52 10 62 14 L58 17 L42 17 Z', '#E8828E', 0)               # tongue
-    o += path('M24 10 C40 13 56 14 66 14 C68 20 62 24 56 24 C42 24 30 22 22 17 Z', p['coat'], 3.2)  # jaw
-    o += ell(44, 20, 15, 3.4, p['belly'], 0)
-    o += path('M60 14 l2.5 -5 l2.5 5 Z', '#FFFFFF', 1.4)                          # lower fang
+    if sleep:                                                                     # mouth shut
+        o += path('M22 8 C40 10 56 10 68 9 C68 15 62 18 54 18 C42 18 30 17 20 13 Z', p['coat'], 3.2)
+        o += ell(44, 15, 14, 2.8, p['belly'], 0)
+    else:
+        o += path('M26 8 L70 9 L66 17 L30 16 Z', '#8E3B46', 2.4)                 # mouth
+        o += path('M40 15 Q52 10 62 14 L58 17 L42 17 Z', '#E8828E', 0)           # tongue
+        o += path('M24 10 C40 13 56 14 66 14 C68 20 62 24 56 24 C42 24 30 22 22 17 Z', p['coat'], 3.2)  # jaw
+        o += ell(44, 20, 15, 3.4, p['belly'], 0)
+        o += path('M60 14 l2.5 -5 l2.5 5 Z', '#FFFFFF', 1.4)                      # lower fang
     o += path('M-14 8 C-20 -10 -6 -30 12 -30 C26 -30 32 -22 36 -16 C46 -15 60 -16 68 -15 '
               'C78 -14 82 -6 80 1 C78 8 72 9 66 9 L28 10 C20 18 -4 22 -14 8 Z', p['coat'], 3.6)  # skull and snout
     o += path('M30 6 C44 5 58 5 68 5 C66 9 62 9.5 58 9.5 L32 10.5 Z', p['belly'], 0)  # upper lip
-    o += path('M40 9.5 l2.4 4 l2.4 -4 Z M48 9.5 l2.4 4 l2.4 -4 Z M56 9.5 l2.4 4 l2.4 -4 Z', '#FFFFFF', 1.3)  # teeth
-    o += path('M64 9 l3 7 l3 -7 Z', '#FFFFFF', 1.6)                               # fang
+    if sleep:
+        o += line('M46 10 Q56 14 66 9', OL, 2.2)                                 # a little smile
+    else:
+        o += path('M40 9.5 l2.4 4 l2.4 -4 Z M48 9.5 l2.4 4 l2.4 -4 Z M56 9.5 l2.4 4 l2.4 -4 Z', '#FFFFFF', 1.3)  # teeth
+        o += path('M64 9 l3 7 l3 -7 Z', '#FFFFFF', 1.6)                           # fang
     o += ell(72, -8, 10.5, 9, p['coat'], 3.4)                                     # nose
     o += swirl(69, -9, 3.4, OL, 2.0) + swirl(77, -6, 2.4, OL, 1.6, 0.7)
     o += swirl(6, 4, 6.5, p['belly'], 2.6)                                        # cheek scroll
     o += line('M38 -10 L42 -12 M48 -12 L52 -13 M56 -12 L60 -13', p['coat_dk'], 1.8, 0.7)
-    o += eye(20, -11, 9, 11) + ell(34, 0, 7.5, 4.5, '#F27C8E', 0, 'opacity="0.8"')
-    o += line('M10 -22 Q16 -25 26 -23', OL, 2.2)                                 # lid
+    if sleep:                                                                     # eyes closed
+        o += line('M10 -12 Q20 -3 30 -12', OL, 3.2) + line('M12 -9 l-4 2 M16 -6 l-3 4', OL, 2.0)
+        o += ell(34, 1, 9, 5.5, '#F27C8E', 0, 'opacity="0.9"')
+        for x, y, z in ((50, -44, 7), (52, -66, 9.5), (58, -94, 12)):           # Z z z
+            d = f'M{x} {y} h{z} l{-z} {z} h{z}'
+            o += line(d, OL, 5.6) + line(d, '#B79CF0', 2.6)
+    else:
+        o += eye(20, -11, 9, 11) + ell(34, 0, 7.5, 4.5, '#F27C8E', 0, 'opacity="0.8"')
+        o += line('M10 -22 Q16 -25 26 -23', OL, 2.2)                             # lid
     o += lock(14, -24, -1, -0.45, 22, 11, p['brow'], 2.2, 0.35)                  # eyebrow
     o += lock(24, -24, -1, -0.7, 16, 9, p['brow'], 2.0, 0.3)
     o += antler(4, -28, p['horn'], 1.08)                                          # near antler
@@ -273,7 +290,7 @@ def legs_for(B, pose):
     if pose.get('legs'):
         return [(s, a1, a2, side, None) for s, a1, a2, side in pose['legs']]
     out = []
-    for s, sw1, sw2, side in ((0.13, 20, -5, -1), (0.16, 32, 5, 1), (0.55, -15, 10, -1), (0.58, -30, 15, 1)):
+    for s, sw1, sw2, side in ((0.19, 25, -5, -1), (0.22, 40, 5, 1), (0.56, -20, 10, -1), (0.59, -38, 15, 1)):
         q, t, nb, w, z, i = B.at(s)
         base = math.degrees(math.atan2(-nb[0], -nb[1]))
         ah = math.degrees(math.atan2(-t[0], -t[1]))
@@ -330,7 +347,7 @@ def dragon(p, pose, bones=False):
         q, t, nb, w, z, i = B.at(s)
         far = side < 0
         hip = off(q, nb, -w * (0.15 if far else 0.4))
-        o, toes = leg(hip, a1, a2, p, far, fwd=fwd)
+        o, toes = leg(hip, a1, a2, p, far, k=pose.get('leg_k', 1.0), fwd=fwd)
         feet += toes
         add(z + (0.5 if not far else -0.5), -i, o)
     # head
@@ -340,7 +357,7 @@ def dragon(p, pose, bones=False):
     ha = max(-45, min(45, math.degrees(math.atan2(-t0[1], dx_)) * pose.get('tilt', 0.2))) + pose.get('nod', 6)
     hx, hy = B.p[0]
     hs = f'rotate({f1(-ha)}) scale(-1.15 1.15)' if flip else f'rotate({f1(ha)}) scale(1.15)'
-    add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) {hs}">{head(p, p.get("pearl"))}</g>')
+    add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) {hs}">{head(p, p.get("pearl"), pose.get("sleep", False))}</g>')
     x0, y0, kk = spine.last
     for kind, x, y, ck, op, z in pose.get('items', []):
         x, y = (x - x0) * kk, (y - y0) * kk
