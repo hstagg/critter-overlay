@@ -68,6 +68,7 @@ The cut (JSON, every key optional):
   "music": {"file": "bed.mp3", "gain": 0.5, "drop": 29.2, "at": 2.2, "fade": 1.0}
                                     drop/at line a moment of the track up with an
                                     output second (or give "start" in the track)
+The cut as filled from --var is written beside the clip as <out>.cut.json.
 Sound and music file names are looked up in --sounds DIR (licensed files stay
 out of this public repo). --music FILE --drop S overrides the cut's music.
   "frame": [1920, 1080]              the output size (default 1080x1920, vertical);
@@ -687,6 +688,9 @@ def main():
         k, v = kv.split("=", 1)
         text = text.replace("{" + k + "}", v)
     cut = json.loads(text)
+    # The cut as filled, beside the clip: the QA gate checks its layout, and
+    # it records how the clip was made.
+    a.out.with_name(a.out.stem + ".cut.json").write_text(text, encoding="utf-8")
     global W, H
     W, H = cut.get("frame", [W, H])
     rng = random.Random(cut.get("seed", 7))
