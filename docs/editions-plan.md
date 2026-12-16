@@ -126,7 +126,10 @@ Free has to sell the game. Full has to sell the next step.
 knows yet what share of players that is. The two launch species (six
 Collection slots) and the wardrobe give everyone else a reason. Without them
 the line is weak. So **two new species are part of the launch, not a
-nice-to-have** (decision 5).
+nice-to-have** (decision 5). Decided 2026-12-15: they are **a dragon, the
+first mythical Legendary** (the Legendary tier is for mythical creatures
+from now on), **and one new everyday species**; unlocking full brings the
+dragon for one visit (`docs/split-build-plan.md`, step 7).
 
 ### 3.4 How locks look
 
