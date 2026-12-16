@@ -88,7 +88,7 @@ out of this public repo). --music FILE --drop S overrides the cut's music.
                                     then ignored
   "camera" mode "fixed" holds on a place, "x" and "y" as fractions of the
   screen (a corner, an edge), with "tight" as usual.
-  "camera" mode "cursor" follows the logged pointer while the Studio is up,
+  "camera" mode "cursor" follows the logged pointer while the Studio or Settings is up,
   then the critters as "pair" does; "lag" (0.08) is how fast it catches up.
   "camera" also takes "tight": "full" (the whole desktop across the frame,
   with "surround" [r, g, b] above and below, room for titles), "intro":
@@ -904,8 +904,8 @@ def main():
                 main._last_tgt = tgt[-1]
                 cam = None
         subj, fit = None, 0.0
-        cur = fr.get("cursor") if mode == "cursor" else None
-        if cur and any(w.get("ui") == "studio" for w in fr["wins"]):
+        cur = fr.get("cursor") if mode == "cursor" else None   # in the Studio or Settings (the Shop)
+        if cur and any(w.get("ui") in ("studio", "settings") for w in fr["wins"]):
             subj = (cur[0] - sx, cur[1] - sy)       # the Studio is up: watch the pointer
         else:
             cmode = "pair" if mode == "cursor" else mode
