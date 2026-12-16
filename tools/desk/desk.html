@@ -5,12 +5,16 @@
   No Microsoft logos: the start button is a plain glyph.
 
   Query parameters:
-    scene  spreadsheet | code | inbox | chat | study | cosy | blank
+    scene  spreadsheet | code | inbox | chat | study | cosy | santa | blank
            browser | writer | office | slides  (made for style=win)
     style  win: an ordinary Windows-style desktop: a centred taskbar of
            plain-shape app icons, windows with plain-shape icons, and no
            sticky notes or widgets (the trailer, Dec 2026)
-    theme  light | dark            wall  bloom | dusk | mint | night | sand
+    theme  light | dark            wall  bloom | dusk | mint | night | sand | snow
+    lights 1: a string of fairy lights along the top and a little tree on the
+           desktop (Christmas; all drawn here in CSS and SVG, no images)
+    tree   with lights=1: the tree's centre as a fraction across (default
+           0.92), or off
     tb     taskbar height in px (default 48)
     clock  "14:32"                 date  "25/11/2026"
     hide   comma-separated element ids to leave out (states for typing)
@@ -36,6 +40,18 @@ html, body { width: 100%; height: 100%; overflow: hidden; font-family: var(--fon
   radial-gradient(1.6px 1.6px at 57% 26%, #fff 50%, transparent 51%), radial-gradient(1.1px 1.1px at 66% 12%, #fff 50%, transparent 51%),
   radial-gradient(1.3px 1.3px at 88% 40%, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 21% 41%, #fff 50%, transparent 51%),
   radial-gradient(1.5px 1.5px at 45% 48%, #fff 50%, transparent 51%), radial-gradient(1.1px 1.1px at 92% 8%, #fff 50%, transparent 51%); opacity: .8; }
+/* Christmas: a snowy night wallpaper, fairy lights and a tree, all drawn here */
+.snow { background: radial-gradient(120% 40% at 30% 112%, #f4f8ff 0 48%, transparent 49%), radial-gradient(110% 38% at 85% 118%, #e6eefc 0 50%, transparent 51%), radial-gradient(40% 30% at 75% 18%, rgba(190,220,255,.35) 0%, transparent 60%), linear-gradient(180deg, #0e1f45, #1d3a6e 55%, #3d5d93); }
+.snow::before { content: ""; position: absolute; inset: 0; opacity: .9; background-image:
+  radial-gradient(2.4px 2.4px at 10% 12%, #fff 50%, transparent 52%), radial-gradient(1.8px 1.8px at 24% 30%, #fff 50%, transparent 52%),
+  radial-gradient(2.8px 2.8px at 38% 8%, #fff 50%, transparent 52%), radial-gradient(1.6px 1.6px at 52% 22%, #fff 50%, transparent 52%),
+  radial-gradient(2.2px 2.2px at 64% 40%, #fff 50%, transparent 52%), radial-gradient(1.8px 1.8px at 78% 14%, #fff 50%, transparent 52%),
+  radial-gradient(2.6px 2.6px at 90% 34%, #fff 50%, transparent 52%), radial-gradient(1.6px 1.6px at 16% 52%, #fff 50%, transparent 52%),
+  radial-gradient(2.2px 2.2px at 46% 58%, #fff 50%, transparent 52%), radial-gradient(1.8px 1.8px at 70% 62%, #fff 50%, transparent 52%);
+  background-size: 260px 220px; }
+#lights { position: absolute; left: 0; right: 0; top: 0; height: 46px; pointer-events: none; z-index: 5; }
+#lights svg { width: 100%; height: 100%; display: block; }
+#tree { position: absolute; width: 110px; height: 150px; z-index: 1; }
 /* taskbar */
 #tb { position: absolute; left: 0; right: 0; bottom: 0; height: var(--tb); background: var(--bar); backdrop-filter: blur(20px); border-top: 1px solid rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center; }
 .dark #tb { border-top-color: rgba(255,255,255,.08); }
@@ -210,6 +226,22 @@ function win(id, x, y, w, h, icon, title, body) {
   if (WINSTYLE && ICO[icon]) icon = `<span class="ico i-${ICO[icon]}"></span>`;
   return `<div class="win" id="${id}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><div class="title"><span>${icon}</span><span class="t">${title}</span><span class="ctl"><span>&#x2014;</span><span>&#x25A2;</span><span>&#x2715;</span></span></div><div class="body">${body}</div></div>`;
 }
+function lights() {
+  // A sagging wire across the top of the screen with bulbs in five colours.
+  const n = Math.max(8, Math.round(W / 70)), cols = ["#ff5a5f", "#ffd25a", "#5ad1ff", "#7be07b", "#ff8ad8"];
+  let wire = "M0,6", bulbs = "";
+  for (let i = 0; i < n; i++) {
+    const x0 = i * W / n, x1 = (i + 1) * W / n, mx = (x0 + x1) / 2;
+    wire += ` Q${mx},30 ${x1},6`;
+    const c = cols[i % cols.length], bx = mx, by = 18;
+    bulbs += `<rect x="${bx - 3}" y="${by - 2}" width="6" height="6" rx="1" fill="#3a4a3a"/><ellipse cx="${bx}" cy="${by + 12}" rx="6" ry="9" fill="${c}"/><ellipse cx="${bx}" cy="${by + 12}" rx="14" ry="16" fill="${c}" opacity=".22"/><ellipse cx="${bx - 2}" cy="${by + 9}" rx="2" ry="3" fill="#fff" opacity=".7"/>`;
+  }
+  return `<div id="lights"><svg viewBox="0 0 ${W} 46" preserveAspectRatio="none"><path d="${wire}" stroke="#2d3b2d" stroke-width="2" fill="none"/>${bulbs}</svg></div>`;
+}
+function tree() {
+  // A little tree: three tiers, a star, baubles and a pot.
+  return `<svg viewBox="0 0 110 150" width="110" height="150"><rect x="44" y="122" width="22" height="22" rx="3" fill="#b5653b"/><path d="M55 22 L92 74 H18 Z" fill="#2f8f5b"/><path d="M55 44 L100 104 H10 Z" fill="#287a4e"/><path d="M55 70 L106 128 H4 Z" fill="#226b44"/><path d="M28 98 Q55 112 84 92" stroke="#ffd25a" stroke-width="3" fill="none"/><path d="M20 122 Q55 136 94 114" stroke="#ffd25a" stroke-width="3" fill="none"/><circle cx="40" cy="80" r="5" fill="#ff5a5f"/><circle cx="70" cy="64" r="5" fill="#5ad1ff"/><circle cx="66" cy="108" r="5" fill="#ff8ad8"/><circle cx="34" cy="116" r="5" fill="#ffd25a"/><circle cx="82" cy="120" r="5" fill="#ff5a5f"/><path d="M55 4 L60 16 L73 16 L62 24 L66 37 L55 29 L44 37 L48 24 L37 16 L50 16 Z" fill="#ffd25a" stroke="#e0a830" stroke-width="1.5"/></svg>`;
+}
 function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
 function build() {
@@ -270,6 +302,17 @@ function build() {
     const slide = `<div class="slide"><h2>Active transport</h2><div style="color:#555">Moving molecules up a concentration gradient</div><div class="flow"><div>ATP binds</div><span>→</span><div>pump changes shape</div><span>→</span><div>3 Na⁺ out</div><span>→</span><div>2 K⁺ in</div></div></div><div style="text-align:center;color:var(--sub)">12 / 38</div>`;
     h += win("pdf", Math.round(W * 0.52), Math.round(H * 0.1), Math.round(W * 0.44), Math.round(H * 0.6), "📕", "lecture-06.pdf", slide);
     h += `<div class="widget" style="right:${Math.round(W * 0.06)}px;bottom:${Math.round(H * 0.06)}px;width:200px;text-align:center"><div style="color:var(--sub)">Focus</div><div style="font-size:38px;font-weight:600;font-variant-numeric:tabular-nums">18:42</div><div class="bar"><i style="width:25%"></i></div></div>`;
+  } else if (scene === "santa") {
+    // The office Secret Santa sheet (every name invented).
+    apps.push("📊"); const ppl = [["Priya", "Tom", "Candle (not lavender)", "✓"], ["Tom", "Ana", "Board game", "✓"], ["Ana", "Sam", "Hot sauce set", ""], ["Sam", "Grace", "Fancy tea", "✓"], ["Grace", "Raj", "Desk plant", ""], ["Raj", "Ellie", "Socks (again)", ""], ["Ellie", "Mia", "Mug", "✓"], ["Mia", "Dan", "???", ""], ["Dan", "Priya", "Chocolate", ""]];
+    let rows = `<tr><th></th>${"ABCDEFG".split("").map(c => `<th style="width:${c === "C" ? 190 : 110}px">${c}</th>`).join("")}</tr>`;
+    rows += `<tr><th>1</th><td class="h" colspan="4" style="font-size:15px">Secret Santa 2026 &#x2744; budget £10</td><td></td><td></td><td></td></tr>`;
+    rows += `<tr><th>2</th><td class="h">Who</td><td class="h">Buys for</td><td class="h">Idea</td><td class="h">Bought?</td><td></td><td></td><td></td></tr>`;
+    ppl.forEach((p, i) => rows += `<tr><th>${i + 3}</th><td>${p[0]}</td><td>${p[1]}</td><td${i === 7 ? ' class="sel"' : ""}>${p[2]}</td><td class="n" style="text-align:center;color:#1f8a4c">${p[3]}</td><td></td><td></td><td></td></tr>`);
+    rows += `<tr><th>12</th>${"<td></td>".repeat(7)}</tr><tr><th>13</th><td class="h">Swap</td><td colspan="2">Fri 18th, after lunch, kitchen</td><td></td><td></td><td></td><td></td></tr>`;
+    for (let i = 14; i < 40; i++) rows += `<tr><th>${i}</th>${"<td></td>".repeat(7)}</tr>`;
+    const body = `<div class="ribbon"><b style="color:#1f8a4c">File</b><span>Home</span><span>Insert</span><span>Formulas</span><span>Data</span><span>Review</span><span>View</span></div><div class="fx"><b>C10</b><span>fx</span><span>???</span></div><table class="grid">${rows}</table>`;
+    h += win("sheet", x, y, Math.round(W * 0.74), Math.round(H * 0.86), "📊", "Secret Santa 2026 - Sheets", body);
   } else if (scene === "cosy") {
     apps.push("🎵", "📝"); h += `<div class="win" id="player" style="left:${Math.round(W * 0.06)}px;top:${Math.round(H * 0.1)}px;width:260px;height:auto"><div class="title"><span>🎵</span><span class="t">lofi radio</span><span class="ctl"><span>&#x2014;</span><span>&#x2715;</span></span></div><div class="body player" style="padding:16px"><div class="cover"></div><b>rainy window</b><div style="color:var(--sub)">late study mix</div><div class="bar"><i style="width:38%"></i></div><div style="display:flex;justify-content:space-between;color:var(--sub);font-size:11px"><span>1:42</span><span>4:30</span></div><div style="text-align:center;font-size:18px;margin-top:8px;letter-spacing:22px">⏮⏸⏭</div></div></div>`;
     h += `<div class="win" id="todo" style="left:${Math.round(W * 0.36)}px;top:${Math.round(H * 0.16)}px;width:300px;height:auto"><div class="title"><span>📝</span><span class="t">tonight</span><span class="ctl"><span>&#x2014;</span><span>&#x2715;</span></span></div><div class="body todo" style="padding:12px 18px"><div class="done"><span class="box"></span>finish essay intro</div><div class="done"><span class="box"></span>reply to the group chat</div><div><span class="box"></span>edit photos from saturday</div><div><span class="box"></span>tea</div><div><span class="box"></span>bed before midnight (lol)</div></div></div>`;
@@ -319,6 +362,11 @@ function build() {
     h += `<div id="tb"><div class="apps"><div class="ic"><span class="ico i-start"></span></div><div class="search">&#x2315;&nbsp; Search</div>${names.map(n => `<div class="ic ${n === cur ? "on" : ["folder", "web"].includes(n) ? "run" : ""}"><span class="ico i-${n}"></span></div>`).join("")}</div><div id="tray"><span class="sym">&#x2303;</span><span class="trayi wifi"></span><span class="trayi vol"></span><span class="trayi bat"></span><div class="clock">${clock}<br>${date}</div></div></div>`;
   } else
   h += `<div id="tb"><div class="apps"><div class="ic start">✦</div><div class="search">⌕ Search</div>${apps.map((a, i) => `<div class="ic ${i === on ? "on" : i > 1 ? "run" : ""}">${a}</div>`).join("")}</div><div id="tray"><span class="sym">⌃</span><span class="sym" title="Critter Overlay">🐾</span><span class="sym">📶</span><span class="sym">🔊</span><span class="sym">🔋</span><div class="clock">${clock}<br>${date}</div></div></div>`;
+  if (P("lights", "") === "1") {
+    h += lights();
+    const tx = P("tree", "");   // the tree's centre as a fraction across the screen; "off" for none
+    if (tx !== "off") h += `<div id="tree" style="left:${Math.round(W * (tx === "" ? 0.92 : +tx)) - 55}px;bottom:${Math.round(H * 0.04)}px">${tree()}</div>`;
+  }
   desk.innerHTML = h;
   for (const id of P("hide", "").split(",").filter(Boolean)) {
     const el = document.getElementById(id); if (el) el.style.visibility = "hidden";

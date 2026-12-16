@@ -137,7 +137,7 @@ class Desk:
         self.spec, self.size, self.ss = spec, size, ss
         self.params = {"scene": spec.get("scene", "blank"), "theme": spec.get("theme", "light"),
                        "tb": str(taskbar)}
-        for k in ("wall", "clock", "date", "style"):
+        for k in ("wall", "clock", "date", "style", "lights", "tree"):
             if spec.get(k):
                 self.params[k] = spec[k]
         self.base = render(self.params, size, ss)
@@ -219,13 +219,14 @@ def main():
     ap.add_argument("out", type=Path)
     ap.add_argument("--theme", default="light")
     ap.add_argument("--wall", default="")
+    ap.add_argument("--lights", default="")
     ap.add_argument("--size", default="1280x800")
     ap.add_argument("--taskbar", type=int, default=48)
     ap.add_argument("--ss", type=float, default=2)
     ap.add_argument("--style", default="", help="win: the plain Windows-style look")
     a = ap.parse_args()
     w, h = (int(v) for v in a.size.split("x"))
-    d = Desk({"scene": a.scene, "theme": a.theme, "wall": a.wall, "style": a.style}, (w, h), a.taskbar, a.ss)
+    d = Desk({"scene": a.scene, "theme": a.theme, "wall": a.wall, "style": a.style, "lights": a.lights}, (w, h), a.taskbar, a.ss)
     d.base.save(a.out)
     print(f"{a.out}: {d.base.size[0]}x{d.base.size[1]}")
 
