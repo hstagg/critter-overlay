@@ -1,4 +1,4 @@
-"""Large clothes (1,200 berries): hoods, helmets and grand hats. Each draw(m)
+"""Large clothes: hoods, helmets, grand hats and the toy sword. Each draw(m)
 takes a species' head metrics (build.py SPECIES) and returns the item's SVG.
 
 Hoods frame the face, so the wearer's own ears (and the duckling's tuft) are
@@ -222,6 +222,36 @@ def garden_hat(m):
     return svg(brim + weave + crown + band + carrots)
 
 
+def _sword(sc):
+    # A chunky toy sword, grip at the origin, blade up: a painted blade with
+    # a round tip, a red crossguard with a star sticker, a wrapped wooden grip
+    # and a gold pommel. Sizes in units at scale 1 (the kitten's head).
+    blade = (f'<path d="M-10 -10 L -10 -84 Q -10 -104 0 -112 Q 10 -104 10 -84 L 10 -10 Z" '
+             f'fill="#D5DFEC" stroke="{LINE}" stroke-width="{W}" stroke-linejoin="round"/>'
+             f'<path d="M-3 -18 L -3 -90" stroke="#F3F7FC" stroke-width="4" stroke-linecap="round"/>')
+    grip = (f'<rect x="-6.5" y="-4" width="13" height="26" rx="5" fill="#B98A5A" stroke="{LINE}" stroke-width="{W}"/>'
+            + "".join(f'<path d="M-5 {y} L 5 {y + 4}" stroke="#8A5F3B" stroke-width="2.5" stroke-linecap="round"/>' for y in (2, 9, 16)))
+    pommel = f'<circle cx="0" cy="27" r="7.5" fill="#FFCF5C" stroke="{LINE}" stroke-width="{W}"/>'
+    guard = (f'<rect x="-27" y="-14" width="54" height="13" rx="6.5" fill="#E4505C" stroke="{LINE}" stroke-width="{W}"/>'
+             + star(0, -7.5, 5.5, "#FFE07A", sw=1.8))
+    return f'<g transform="scale({sc})">{grip}{pommel}{blade}{guard}</g>'
+
+
+def _sword_scale(m):
+    # Smaller heads get a smaller sword, but not in proportion: it must still
+    # read on the otter and the turtle.
+    return max(0.8, math.sqrt(m["rx"] * m["ry"]) / 82.5) * 1.05
+
+
+def toy_sword(m):
+    # Stood up beside the cheek, the grip at the chin, tipped out a little:
+    # held up when sitting, raised when walking, climbing or thrown.
+    sc = _sword_scale(m)
+    x = m["cx"] + m["rx"] * 0.86
+    y = m["chin"] + 4
+    return svg(f'<g transform="translate({x:.1f} {y:.1f}) rotate(16)">{_sword(sc)}</g>')
+
+
 ITEMS = {
     "frog_hood": (frog_hood, "Frog hood", "head", "large"),
     "dino_hood": (dino_hood, "Dino hood", "head", "large"),
@@ -229,6 +259,7 @@ ITEMS = {
     "astronaut_helmet": (astronaut_helmet, "Space helmet", "head", "large"),
     "viking_helmet": (viking_helmet, "Viking helmet", "head", "large"),
     "knight_helmet": (knight_helmet, "Knight's helmet", "head", "large"),
+    "toy_sword": (toy_sword, "Toy sword", "neck", "large"),
     "tricorn": (tricorn, "Pirate hat", "head", "large"),
     "top_hat": (top_hat, "Top hat", "head", "large"),
     "jester_hat": (jester_hat, "Jester hat", "head", "large"),
