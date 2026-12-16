@@ -1,0 +1,23 @@
+{
+ "_note": "Tickle one, pop the other (vertical close-up): two critters side by side, the pointer rubs the first until it giggles, then clicks the second away. Film: --poke-demo=A,B --dress=.. --zoom=1.5 --seconds=8 (60 fps). The take has no marks: the rub starts about 1.7 s in and the pop about 4.6 s in (the game prints POKE lines; check the cursor's down frame in frames.jsonl). Vars: scene, theme, wall, lights, tree, clock, date, start (capture s, about 1.3), pop (output s of the click), length (about 8.5), end (length - 2.4), hook, mid (at the pop), ask, sp1 (the tickled one's sound), music, drop (the track second to land on pop).",
+ "fps": 30,
+ "ss": 2,
+ "desk": {"scene": "{scene}", "theme": "{theme}", "wall": "{wall}", "lights": "{lights}", "tree": "{tree}", "style": "win", "clock": "{clock}", "date": "{date}"},
+ "surround": [16, 14, 24],
+ "from": {"on": "t:{start}", "lead": 0},
+ "length": {length},
+ "cursor": {"scale": 1.5, "trail": false, "rings": true},
+ "camera": {"mode": "fixed", "x": 0.5, "y": 0.62, "tight": 0.7},
+ "titles": [
+  {"t": 0.0, "dur": {pop}, "text": "{hook}", "pos": "top", "size": 78, "plate": true},
+  {"t": {pop}, "dur": 2.2, "text": "{mid}", "pos": "top", "size": 78, "plate": true},
+  {"t": {end}, "dur": 2.4, "text": "{ask}", "pos": "top", "size": 78, "plate": true},
+  {"t": {end}, "dur": 2.4, "text": "Critter Overlay\nfree on itch.io · link in bio", "pos": 1300, "size": 62, "plate": true}
+ ],
+ "sfx": [
+  {"at": 1.0, "sound": "game:{sp1}", "gain": 0.45},
+  {"at": {pop}, "sound": "pop", "gain": 0.55},
+  {"at": {end}, "sound": "motif", "gain": 0.5}
+ ],
+ "music": {"file": "{music}", "gain": 0.42, "drop": {drop}, "at": {pop}, "fade": 1.0}
+}
