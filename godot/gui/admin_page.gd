@@ -166,6 +166,9 @@ func checks() -> Array:
 		["Codes", "code_stay", "Codes stay", "With a creator code redeemed: Start over, quit and relaunch. The pack and creator mode are still there, and the creator berries come once more for the fresh start.", ""],
 		["Codes", "code_none", "Without a code", "Run forgets this PC's codes (codes.json.before-forget is kept). No pack item anywhere in the Shop, no Royal blue among the colours, and Settings > Codes and packs has the one line and the link to the pack's page. The Shop's \"Have a code?\" opens Settings > Codes and packs.", "forget"],
 		["Codes", "code_real", "A real code", "On the VM: one code from the developer's range of the real batch redeems in the installed player build.", ""],
+		["Edition", "edition_free", "Free edition", "Run switches this session to the free edition (edition.json is not written) and opens Settings > App: About says \"Free edition\".", "edition:free"],
+		["Edition", "edition_founder", "Founder", "Run switches this session to Founder and opens Settings > App: About says \"Founder\". On a PC that had saves before 3.6.0, the first start wrote edition.json with founder true (Forget the edition, quit and start again to see it decided).", "edition:founder"],
+		["Edition", "edition_kept", "Edition kept after Start over", "Note what About says, then Start over, quit and relaunch: About says the same, and edition.json is unchanged (Start over and Reset all never touch it).", ""],
 		["The app", "credits", "Credits and notices", "Settings > App > About > Credits and licences lists Godot and its components, both fonts and godot-cpp. THIRD-PARTY-NOTICES.txt sits beside the installed exe.", "open:system"],
 		["Homemade critters", "studio_min", "Studio opens at minimum size on a 1366 x 768 screen", "On the VM at 1366 x 768 (100%), and again on a bigger screen at 150%: Run opens the Studio at its smallest, centred. The top bar, the layers, the tool rail, the canvas and the right column all show, nothing cut off or overlapping. It drags by its title, resizes from the corner grip but no smaller, maximises on the screen it is on (the drawing grows to fit) and comes back; the canvas zooms (Ctrl and the wheel, or the buttons: 50% to 400%, a grid from 200%, Fit) and pans (Space and drag, or the middle button). The layers list Every pose, Walking, Sitting, Napping and Extras with 5 needed to walk; the guide kitten switches off.", "studio:min"],
 		["Homemade critters", "studio_tools", "The shape tools build the test critter", "Run: the Studio builds a small side-on critter step by step (body, head and cheek, two eyes, legs snapped onto the ground, an ear turned 15 degrees, a curled tail, a nose undone, the sitting pose drawn from walking). Then by hand: each shape button and a click; click, Shift-click and drag-select; scale (Shift keeps the ratio), turn (Shift: 15 degree steps), blob and line points, a box's corner radius; Page Up, Page Down, M, Ctrl+D, Del, the arrows (Shift: 10); Ctrl+C on one layer, Ctrl+V on another; Ctrl+Z and Ctrl+Y. Run studio:front for a blank faces-you critter: on its head and eyes, the other side follows (Symmetry). studio_test.gd checks the doc the script ends with.", "studio_script"],
@@ -361,6 +364,19 @@ func _events_card() -> Control:
 		A().forget_codes()
 		w.rebuild()))
 	v.add_child(r4)
+	# The edition (edition.gd): for this session only, and forgetting this PC's.
+	var r5 := HFlowContainer.new()
+	r5.add_theme_constant_override("h_separation", 10)
+	r5.add_theme_constant_override("v_separation", 10)
+	var ed = w.main.edition
+	var picks := [["", "Edition as saved"], ["free", "Free"], ["full", "Full"], ["founder", "Founder"]]
+	r5.add_child(K.dropdown(picks.map(func(p): return p[1]), maxi(picks.map(func(p): return p[0]).find(ed.session), 0), func(i):
+		A().set_edition(picks[i][0])
+		w.rebuild()))
+	r5.add_child(K.button("Forget the edition", "bq", "reset", true, func():
+		A().forget_edition()
+		w.rebuild()))
+	v.add_child(r5)
 	return _panel(v)
 
 

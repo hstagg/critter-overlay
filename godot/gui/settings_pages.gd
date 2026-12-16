@@ -1731,6 +1731,7 @@ func _system(body: VBoxContainer) -> void:
 	at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	at.add_child(UI.label("Critter Overlay %s" % w.main.updater.version_name(w.main.VERSION), 20, c.ink, 600, true))
 	at.add_child(UI.label("Small companions for long days.", 13, c.ink2, 400))
+	at.add_child(UI.label({"free": "Free edition", "full": "Full edition", "founder": "Founder"}[w.main.edition.which()], 13, c.ink2, 600))
 	if w.main.codes.has_pack("supporter"):
 		at.add_child(UI.label("Supporter: thank you.", 13, c.acc_ink, 800))
 	about.add_child(at)
