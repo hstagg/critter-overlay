@@ -199,18 +199,35 @@ installer:
 - **Risk: low** to the game; it is the safety net for steps 1 to 3.
 - **Needs:** question 8 (a real full code for the VM).
 
-### Step 7. The two new species (about 5 days, the long pole)
+### Step 7. The two launch critters (about 5 days, the long pole)
 
+Decided by the developer on 2026-12-15: **one mythical Legendary, the
+dragon, and one new everyday species**, both full-only.
+
+- **The dragon** is a Legendary visitor like the unicorn: one creature with
+  secret colours (its script's `VARIANTS`), its own aura, never in groups.
+  From now on the Legendary tier is for mythical creatures.
+- **The everyday species** has its Common, Rare and Epic versions, each its
+  own named critter. Which animal is still his to pick.
+- **Its first visit:** when the full edition unlocks (a code, or a
+  Founder's first 3.6.0 start), the dragon comes once, as a thank-you; after
+  that it arrives at the normal odds. A flag in `edition.json` says it has
+  come, so it comes once per PC. Test: `edition_test.gd` (once, and never
+  for free). Admin: "Send the thank-you dragon"; audit row "The dragon
+  comes once when full unlocks".
 - A design session with the developer for each (`CLAUDE.md`, the design
-  skill), then the rig, the art, Rare and Epic versions, sounds, idles,
-  their Collection rows and their Admin rows (these appear by themselves),
-  marked `"full": true`.
-- **Needs:** question 5 (which two), then his yes on each design.
+  skill; the studio rounds in `design/studio/`), then the rig, the art,
+  sounds, idles, and their Collection and Admin rows (these appear by
+  themselves), marked `"full": true`.
+- **Epic stays a version of a species.** Lesser mythicals as their own
+  Epic creatures, and guest or sponsor critters as packs, are ideas for
+  after the Steam launch, not 3.6.0.
+- **Needs:** his yes on each design; the everyday animal.
 
 ### Step 8. The full-edition wardrobe (about 1.5 days)
 
 - About 12 new items, about half full-only (editions plan 3.6), including
-  clothes for the two new species, and 1 showpiece. Drawn with the wear
+  clothes for the two new critters, and 1 showpiece. Drawn with the wear
   builder in `design/`.
 - **Needs:** step 7, and his yes on the set.
 
@@ -232,7 +249,7 @@ installer:
 | | Working days |
 |---|---|
 | Steps 1 to 6: the split itself, tested on the VM | about 6 |
-| Step 7: two species | about 5, after each design is agreed |
+| Step 7: the dragon and one species | about 5, after each design is agreed |
 | Step 8: the wardrobe | about 1.5 |
 | Step 9: release | about 0.5 |
 | **Total** | **about 13** |
