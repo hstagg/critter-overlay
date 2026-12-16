@@ -100,7 +100,7 @@ extends Node2D
 ##   --shop-demo=A,B    with --open=shop:SPECIES: tries on and buys each item
 ##                      in turn, then closes Settings (filming); the pretend
 ##                      pointer clicks each tile and its Buy button (marks
-##                      try:ID, buy:ID)
+##                      tryN, buyN for the Nth item)
 ##   --dress=SP:A+B,..  each species wears its own outfit (filming)
 ##   --props=ID:X,..    these showpieces out on the taskbar, X across the
 ##                      screen (0-1), owned or not (filming)
@@ -1909,7 +1909,8 @@ func _run_shop_demo() -> void:
 			h.critter.want_facing = -1
 			h.critter._go_sit()
 			h.critter.mode_left = INF
-	for id in shop_demo:
+	for n in shop_demo.size():
+		var id: String = shop_demo[n]
 		await get_tree().create_timer(1.2).timeout
 		# The item's tile, scrolled into view and clicked by the pretend
 		# pointer; failing that, tried on directly as before.
@@ -1919,14 +1920,14 @@ func _run_shop_demo() -> void:
 			if rail is ScrollContainer and is_instance_valid(rail):
 				rail.ensure_control_visible(tile)
 				await _hand_frame()
-			await _hand_click_ui(settings_win, tile, "try:" + id)
+			await _hand_click_ui(settings_win, tile, "try%d" % (n + 1))
 		else:
 			settings_win.pages.shop_try = id
 			settings_win.rebuild()
 		await get_tree().create_timer(1.8).timeout
 		var buy := _find_button(settings_win, "Buy for")
 		if buy != null:
-			await _hand_click_ui(settings_win, buy, "buy:" + id)
+			await _hand_click_ui(settings_win, buy, "buy%d" % (n + 1))
 		else:
 			set_worn(sp, economy.outfit(sp) + [id])
 		print("SHOP bought ", id, " ", buy != null)
