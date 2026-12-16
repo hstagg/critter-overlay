@@ -1,0 +1,26 @@
+{
+ "_note": "Pool break (vertical): the pointer grabs a critter, draws it back and flicks it into a rack of three; slow motion on the hit, then they scatter and sit up dizzy. Film at 240 fps for the shutter: --break-demo=3200 --break-species=CUE,A,B,C --dress=.. --zoom=1.3 --seconds=7. The frame starts on the pointer grabbing the cue (x0 about 0.25) and pans with the throw to the rack (x about 0.72) between output seconds pan and pan_end (about the release, and 0.25 s after). Vars: scene, theme, wall, lights, tree, clock, date, start (capture s, about 0.3 before the pointer grabs the cue), x0, x, pan, pan_end, hit (capture s of the first impact; check with --events or the take's log), x (0.72), length (about 9.5), end (length - 2.4), hook, mid (on the hit), ask, music, drop (the track second to land on the hit, at output second hit_out), hit_out.",
+ "fps": 60,
+ "ss": 1.5,
+ "desk": {"scene": "{scene}", "theme": "{theme}", "wall": "{wall}", "lights": "{lights}", "tree": "{tree}", "style": "win", "clock": "{clock}", "date": "{date}"},
+ "surround": [16, 14, 24],
+ "from": {"on": "t:{start}", "lead": 0},
+ "length": {length},
+ "shutter": 4,
+ "cursor": {"scale": 1.5, "trail": false, "rings": true},
+ "slowmo": [{"on": "t:{hit}", "before": 0.05, "dur": 0.7, "speed": 0.35}],
+ "camera": {"mode": "fixed", "x": [[0, {x0}], [{pan}, {x0}], [{pan_end}, {x}]], "y": 0.5, "tight": 1.04, "lag": 0.2},
+ "titles": [
+  {"t": 0.0, "dur": 2.0, "text": "{hook}", "pos": "top", "size": 78, "plate": true},
+  {"t": 2.1, "dur": 2.4, "text": "{mid}", "pos": "top", "size": 78, "plate": true},
+  {"t": 4.6, "dur": 30, "text": "{ask}", "pos": "top", "size": 78, "plate": true},
+  {"t": {end}, "dur": 2.4, "text": "Critter Overlay\nfree on itch.io · link in bio", "pos": 1300, "size": 62}
+ ],
+ "sfx": [
+  {"on": "t:{hit}", "offset": -0.35, "sound": "whoosh", "gain": 0.35},
+  {"on": "t:{hit}", "sound": "game:panda", "gain": 0.5},
+  {"on": "t:{hit}", "offset": 0.08, "sound": "game:hedgehog", "gain": 0.4},
+  {"at": {end}, "sound": "motif", "gain": 0.5}
+ ],
+ "music": {"file": "{music}", "gain": 0.42, "drop": {drop}, "at": {hit_out}, "fade": 1.0}
+}

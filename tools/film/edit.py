@@ -87,7 +87,8 @@ out of this public repo). --music FILE --drop S overrides the cut's music.
                                     (tools/desk/phone.py); the camera block is
                                     then ignored
   "camera" mode "fixed" holds on a place, "x" and "y" as fractions of the
-  screen (a corner, an edge), with "tight" as usual.
+  screen (a corner, an edge), with "tight" as usual; either may be a list of
+  [output s, fraction] keys, a pan (eased by "lag", 0.08 a frame)
   "camera" mode "cursor" follows the logged pointer while the Studio or Settings is up,
   then the critters as "pair" does; "lag" (0.08) is how fast it catches up.
   "camera" also takes "tight": "full" (the whole desktop across the frame,
@@ -926,7 +927,11 @@ def main():
                     subj = tuple(np.mean(pts, axis=0))
         if mode == "fixed":
             # a set place on the screen (fractions), for an edge or a corner
-            subj, fit = (cam_cfg.get("x", 0.5) * sw, cam_cfg.get("y", 0.5) * sh), 0.0
+            # "x" or "y" may be keys [[output s, fraction], ...]: a pan
+            fx_, fy_ = cam_cfg.get("x", 0.5), cam_cfg.get("y", 0.5)
+            fx_ = float(np.interp(t_out, [k[0] for k in fx_], [k[1] for k in fx_])) if isinstance(fx_, list) else fx_
+            fy_ = float(np.interp(t_out, [k[0] for k in fy_], [k[1] for k in fy_])) if isinstance(fy_, list) else fy_
+            subj, fit = (fx_ * sw, fy_ * sh), 0.0
         subj = subj or (sw / 2, sh / 2)
         want_t = base_tight
         if intro and t_out < intro.get("hold", 1.5):
