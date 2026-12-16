@@ -14,7 +14,7 @@
   {"on": "mark:visit2", "delay": 0.9, "dur": 30, "text": "{say2}", "pos": {label_y}, "x": {x2}, "size": 64, "plate": true},
   {"on": "mark:visit3", "delay": 0.1, "dur": 30, "text": "{say3}", "pos": {label_y}, "x": {x3}, "size": 64, "plate": true},
   {"on": "mark:visit3", "delay": 1.4, "dur": 30, "text": "{ask}", "pos": "top", "size": 80, "plate": true},
-  {"t": {end}, "dur": 2.4, "text": "Critter Overlay\nfree on itch.io · link in bio", "pos": 1300, "size": 62}
+  {"t": {end}, "dur": 2.4, "text": "Critter Overlay\nfree on itch.io · link in bio", "pos": 1300, "size": 62, "plate": true}
  ],
  "sfx": [
   {"on": "mark:visit1", "offset": 0.5, "sound": "game:{sp1}", "gain": 0.5},
