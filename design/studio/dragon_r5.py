@@ -266,7 +266,42 @@ def leg(hip, a1, a2, p, far=False, k=1.0, fwd=None):
 
 
 # --- the head (local: +x forward, -y up, origin at the neck joint) -----------
-def head(p, pearl=False, sleep=False):
+FIRE = ('#E8503A', '#F7963A', '#FFE27A')
+
+
+def fire(x, y, ang, L):
+    """Fire breath from the mouth at (x, y), along ang degrees, L long: three
+    layers that widen and break into licking tongues at the end."""
+    ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    o = ''
+    for c, kl, kw, sw in ((FIRE[0], 1.0, 1.0, 2.8), (FIRE[1], 0.8, 0.68, 0), (FIRE[2], 0.55, 0.4, 0)):
+        top, bot = [], []
+        n = 14
+        for j in range(n + 1):
+            s = j / n
+            hw = (3 + 30 * s ** 0.75) * kw
+            if s > 0.72:
+                hw *= math.sqrt(max(0.0, 1 - ((s - 0.72) / 0.28) ** 2))
+            a_, b_ = s * L * kl, 0
+            for sign, lst, ph in ((-1, top, 0.0), (1, bot, 1.7)):
+                w = hw + 4.5 * kw * s * math.sin(s * 17 + ph)
+                lst.append((x + a_ * ca - sign * w * sa, y + a_ * sa + sign * w * ca))
+        d = f'M{P(top[0])} ' + ' '.join(piece(top, i) for i in range(n)) + f' L{P(bot[-1])} '
+        d += ' '.join(piece(bot, i, True) for i in range(n - 1, -1, -1)) + ' Z'
+        o += path(d, c, sw) if sw else f'<path d="{d}" fill="{c}"/>'
+    for f_, off_, r in ((1.08, -14, 9), (1.14, 10, 7), (0.98, 26, 6), (1.2, -2, 5)):    # licks breaking away
+        cx, cy = x + L * f_ * ca - off_ * sa, y + L * f_ * sa + off_ * ca
+        o += path(f'M{f1(cx - r * ca)} {f1(cy - r * sa)} Q{f1(cx + r * 0.8 * sa)} {f1(cy - r * 0.8 * ca)} {f1(cx + r * 1.6 * ca)} {f1(cy + r * 1.6 * sa)} '
+                  f'Q{f1(cx - r * 0.8 * sa)} {f1(cy + r * 0.8 * ca)} {f1(cx - r * ca)} {f1(cy - r * sa)} Z', FIRE[1], 2.2)
+    for f_, off_ in ((0.5, -40), (0.7, 44), (0.88, -46), (1.3, 18)):                     # embers
+        o += f'<circle cx="{f1(x + L * f_ * ca - off_ * sa)}" cy="{f1(y + L * f_ * sa + off_ * ca)}" r="2.6" fill="{FIRE[2]}" stroke="{FIRE[0]}" stroke-width="1.4"/>'
+    return o
+
+
+def head(p, pearl=False, sleep=False, mouth=None):
+    """mouth (round 7): None open and smiling, 'tongue' with the tongue
+    poking out, 'roar' wide open breathing fire, 'puff' a small o for smoke
+    rings with lazy eyes, 'bite' shut on its own tail."""
     o = antler(8, -26, p['horn_dk'], 1.0)                                       # far antler
     for x, y, dx, dy, h, w in ((-4, -26, -0.5, -1, 40, 17), (-10, -16, -1, -0.6, 46, 19),
                                (-12, -2, -1, -0.15, 48, 19), (-10, 12, -1, 0.35, 42, 17),
@@ -279,9 +314,16 @@ def head(p, pearl=False, sleep=False):
         o += lock(x, y, dx, dy, h, 14, p['mane'], 2.4)                          # front of the mane
     for x, y, dx, h in ((26, 20, -0.25, 22), (34, 22, -0.05, 20), (42, 21, 0.15, 16), (18, 18, -0.6, 18)):
         o += lock(x, y, dx, 1, h, 10, p['mane'], 2.2, 0.3)                       # beard
-    if sleep:                                                                     # mouth shut
+    if sleep or mouth in ('puff', 'bite'):                                       # mouth shut
         o += path('M22 8 C40 10 56 10 68 9 C68 15 62 18 54 18 C42 18 30 17 20 13 Z', p['coat'], 3.2)
         o += ell(44, 15, 14, 2.8, p['belly'], 0)
+    elif mouth == 'roar':                                                         # jaw dropped wide
+        o += path('M20 9 L72 8 Q72 26 62 34 L24 20 Z', '#8E3B46', 2.4)
+        o += path('M34 22 Q48 18 60 28 L56 32 L38 26 Z', '#E8828E', 0)
+        o += ('<g transform="rotate(26 24 12)">'
+              + path('M24 10 C40 13 56 14 66 14 C68 20 62 24 56 24 C42 24 30 22 22 17 Z', p['coat'], 3.2)
+              + ell(44, 20, 15, 3.4, p['belly'], 0)
+              + path('M60 14 l2.5 -5 l2.5 5 Z M50 14 l2 -4 l2 4 Z', '#FFFFFF', 1.4) + '</g>')
     else:
         o += path('M26 8 L70 9 L66 17 L30 16 Z', '#8E3B46', 2.4)                 # mouth
         o += path('M40 15 Q52 10 62 14 L58 17 L42 17 Z', '#E8828E', 0)           # tongue
@@ -293,9 +335,17 @@ def head(p, pearl=False, sleep=False):
     o += path('M30 6 C44 5 58 5 68 5 C66 9 62 9.5 58 9.5 L32 10.5 Z', p['belly'], 0)  # upper lip
     if sleep:
         o += line('M46 10 Q56 14 66 9', OL, 2.2)                                 # a little smile
+    elif mouth == 'puff':
+        o += line('M44 11 Q54 14 62 11', OL, 2.0)
+        o += ell(72, 12, 4.6, 4.2, '#8E3B46', 2.4)                                 # a little o
+    elif mouth == 'bite':
+        o += path('M50 9.5 l2.4 5 l2.4 -5 Z M64 9 l3 8 l3 -8 Z', '#FFFFFF', 1.4)
     else:
         o += path('M40 9.5 l2.4 4 l2.4 -4 Z M48 9.5 l2.4 4 l2.4 -4 Z M56 9.5 l2.4 4 l2.4 -4 Z', '#FFFFFF', 1.3)  # teeth
         o += path('M64 9 l3 7 l3 -7 Z', '#FFFFFF', 1.6)                           # fang
+        if mouth == 'tongue':                                                     # forked tongue out
+            o += path('M58 13 C68 13 78 15 86 19 L94 16 L90 22 L95 27 L86 24 C76 22 66 19 58 17 Z', '#E8828E', 2.2)
+            o += line('M64 15 C72 16 80 18 87 21', '#C9606E', 1.4, 0.8)
     o += ell(72, -8, 10.5, 9, p['coat'], 3.4)                                     # nose
     o += swirl(69, -9, 3.4, OL, 2.0) + swirl(77, -6, 2.4, OL, 1.6, 0.7)
     o += swirl(6, 4, 6.5, p['belly'], 2.6)                                        # cheek scroll
@@ -309,6 +359,9 @@ def head(p, pearl=False, sleep=False):
     else:
         o += eye(20, -11, 9, 11) + ell(34, 0, 7.5, 4.5, '#F27C8E', 0, 'opacity="0.8"')
         o += line('M10 -22 Q16 -25 26 -23', OL, 2.2)                             # lid
+        if mouth == 'puff':                                                       # lazy, half shut
+            o += path('M9.5 -11 C10 -26 30 -26 30.5 -11 Z', p['coat'], 0)
+            o += line('M9.5 -11 Q20 -7 30.5 -11', OL, 2.8)
     o += lock(14, -24, -1, -0.45, 22, 11, p['brow'], 2.2, 0.35)                  # eyebrow
     o += lock(24, -24, -1, -0.7, 16, 9, p['brow'], 2.0, 0.3)
     o += antler(4, -28, p['horn'], 1.08)                                          # near antler
@@ -317,7 +370,17 @@ def head(p, pearl=False, sleep=False):
         for a in (-70, -35, 0, 35, 70):
             o += lock(90, -34, math.sin(math.radians(a)), -math.cos(math.radians(a)), 19 if a == 0 else 15, 9, p['mane'], 2.0, 0.25)
         o += ell(90, -34, 9, 9, '#FFF8E8', 3.0) + ell(87, -37, 3.4, 2.6, '#FFFFFF', 0) + swirl(91, -33, 3.6, p['belly'], 1.8)
+    if mouth == 'roar':
+        o += fire(72, 20, 14, 112)
     return o
+
+
+def smoke(x, y, r, op):
+    """A smoke ring, puffed lazily."""
+    return (f'<g opacity="{op}"><ellipse cx="{f1(x)}" cy="{f1(y)}" rx="{f1(r)}" ry="{f1(r * 0.8)}" fill="none" stroke="{OL}" stroke-width="{f1(r * 0.55 + 3)}"/>'
+            f'<ellipse cx="{f1(x)}" cy="{f1(y)}" rx="{f1(r)}" ry="{f1(r * 0.8)}" fill="none" stroke="#ECE6F2" stroke-width="{f1(r * 0.55)}"/>'
+            f'<path d="M{f1(x - r * 0.7)} {f1(y - r * 0.35)} A{f1(r)} {f1(r * 0.8)} 0 0 1 {f1(x + r * 0.2)} {f1(y - r * 0.78)}" '
+            f'stroke="#FFFFFF" stroke-width="{f1(r * 0.2)}" fill="none" stroke-linecap="round"/></g>')
 
 
 # --- the whole dragon ----------------------------------------------------------
@@ -400,7 +463,8 @@ def dragon(p, pose, bones=False):
     for a, h, c in ((-50, 30, 'mane_dk'), (50, 28, 'mane_dk'), (-25, 38, 'mane'), (25, 36, 'mane'), (0, 44, 'mane')):
         ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
         o += lock(q[0] - t[0] * 3, q[1] - t[1] * 3, t[0] * ca - t[1] * sa, t[0] * sa + t[1] * ca, h, 16, p[c], 2.4, 0.3)
-    add(z - 0.01, -B.n - 1, o)
+    if not pose.get('no_flame'):
+        add(z - 0.01, -B.n - 1, o)
     # legs
     feet = []
     for s, a1, a2, side, fwd, hipf in legs_for(B, pose):
@@ -417,7 +481,7 @@ def dragon(p, pose, bones=False):
     ha = max(-45, min(45, math.degrees(math.atan2(-t0[1], dx_)) * pose.get('tilt', 0.2))) + pose.get('nod', 6)
     hx, hy = B.p[0]
     hs = f'rotate({f1(-ha)}) scale(-1.15 1.15)' if flip else f'rotate({f1(ha)}) scale(1.15)'
-    add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) {hs}">{head(p, p.get("pearl"), pose.get("sleep", False))}</g>')
+    add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) {hs}">{head(p, p.get("pearl"), pose.get("sleep", False), pose.get("mouth"))}</g>')
     x0, y0, kk = spine.last
     for kind, x, y, ck, op, z in pose.get('items', []):
         x, y = (x - x0) * kk, (y - y0) * kk
@@ -446,10 +510,32 @@ def dragon(p, pose, bones=False):
     tip = (B.p[-1][0] + B.t[-1][0] * 40, B.p[-1][1] + B.t[-1][1] * 40)
     xs = [x for x, _ in B.p] + [hx - 34, hx + 110, tip[0]] + [f[0] for f in feet]
     ys = [y for _, y in B.p] + [hy - 80, hy + 76, tip[1]] + [f[1] + 8 for f in feet]
+    r = math.radians(-ha if flip else ha)
+    sx = -1.15 if flip else 1.15
+
+    def world(lx, ly):                             # a point in the head's own drawing, on the page
+        lx, ly = lx * sx, ly * 1.15
+        return hx + lx * math.cos(r) - ly * math.sin(r), hy + lx * math.sin(r) + ly * math.cos(r)
+    front = ''
+    if pose.get('flip_y'):                         # on its back: the whole dragon turned over
+        body, back = f'<g transform="scale(1 -1)">{back}{body}</g>', ''
+        ys = [-y for y in ys]
+        mx, my = world(72, 12)
+        my = -my
+        for dx, dy, rr, op in pose.get('smoke', []):
+            front += smoke(mx + dx, my + dy, rr, op)
+            xs += [mx + dx - rr - 4, mx + dx + rr + 4]
+            ys += [my + dy - rr - 4, my + dy + rr + 4]
     if HEAD_FIT:
-        xs, ys = xs[:B.n + 1] + xs[B.n + 3:], ys[:B.n + 1] + ys[B.n + 3:]
-        r = math.radians(-ha if flip else ha)
-        for cx_, cy_ in ((-40, -92), (110, -92), (110, 84), (-40, 84)):
+        keep = slice(0, B.n + 1)
+        xs, ys = xs[keep] + xs[B.n + 3:], ys[keep] + ys[B.n + 3:]
+        hb = pose.get('head_box', ((-40, -92), (110, -92), (110, 84), (-40, 84)))
+        for cx_, cy_ in hb:
+            if pose.get('flip_y'):
+                wx, wy = world(cx_, cy_)
+                xs.append(wx)
+                ys.append(-wy)
+                continue
             cx_, cy_ = cx_ * 1.15 * (-1 if flip else 1), cy_ * 1.15
             xs.append(hx + cx_ * math.cos(r) - cy_ * math.sin(r))
             ys.append(hy + cx_ * math.sin(r) + cy_ * math.cos(r))
@@ -457,7 +543,7 @@ def dragon(p, pose, bones=False):
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     g = f'translate({f1(W / 2 + pose.get("dx", 0))} {f1(H / 2 - 4)}) scale({k:.3f}) translate({f1(-cx)} {f1(-cy)})'
     shadow = ell(W / 2, H - 10, 80, 5, '#000000', 0, 'opacity="0.05"')
-    return svg(f'{shadow}<g transform="{g}">{back}{body}</g>', W, H)
+    return svg(f'{shadow}<g transform="{g}">{back}{body}{front}</g>', W, H)
 
 
 BASE = dict(horn='#FFF1CC', horn_dk='#E6D3A6', claw='#FFF6E6')
