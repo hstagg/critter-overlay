@@ -51,7 +51,9 @@ The cut (JSON, every key optional):
   "titles": [{"t": 0.0, "dur": 2.5, "text": "...", "pos": "top"|"bottom"|"centre",
               "size": 84, "plate": false}]  (t in output seconds; plate puts the
                                     text on a dark rounded plate, for busy screens;
-                                    "on" an event, with "delay", in place of t)
+                                    "on" an event, with "delay", in place of t;
+                                    pos may be a y in px, and "x" a centre in
+                                    px, for a label over one critter)
   "cursor": {"scale": 1.6, "trail": true, "rings": true}
                                     draws the pointer the capture logged (the
                                     Studio build): a soft trail behind it when
@@ -824,7 +826,7 @@ def main():
         e = pick(events, c) if "on" in c else {"t": None}
         if e:
             t0 = (out_at(e["t"]) if e["t"] is not None else c.get("t", 0)) + c.get("delay", 0.0)
-            cards.append((t0, c.get("dur", 3.0), c.get("pos", "card"), card_img(c["name"], c.get("sub", ""), c.get("tier", "common"))))
+            cards.append((t0, c.get("dur", 3.0), c.get("pos", "card"), card_img(c["name"], c.get("sub", ""), c.get("tier", "common")), None))
     titles = []
     for ti in cut.get("titles", []):
         t0 = ti.get("t", 0)
@@ -834,12 +836,12 @@ def main():
                 continue
             t0 = out_at(e["t"]) + ti.get("delay", 0.0)
         im = text_img(ti["text"], ti.get("size", 84))
-        titles.append((t0, ti.get("dur", 2.5), ti.get("pos", "top"), plate(im) if ti.get("plate") else im))
+        titles.append((t0, ti.get("dur", 2.5), ti.get("pos", "top"), plate(im) if ti.get("plate") else im, ti.get("x")))
     for o in cut.get("overlays", []):
         im = Image.open(o["image"]).convert("RGBA")
         if "w" in o:
             im = im.resize((o["w"], round(im.height * o["w"] / im.width)), Image.LANCZOS)
-        titles.append((o.get("t", 0), o.get("dur", 3.0), o.get("y", H // 2), im))
+        titles.append((o.get("t", 0), o.get("dur", 3.0), o.get("y", H // 2), im, o.get("x")))
 
     spl = cut.get("split")
     split_h = round(H * spl.get("ratio", 0.5)) if spl else 0
@@ -1024,7 +1026,7 @@ def main():
             canvas.alpha_composite(split_top, (0, 0))
             canvas.alpha_composite(frame.crop((0, yb, W, yb + bh)), (0, split_h))
             frame = canvas
-        for t0, dur, pos, im in titles + cards:
+        for t0, dur, pos, im, cx in titles + cards:
             if not (t0 <= t_out <= t0 + dur):
                 continue
             k_in = min(1.0, (t_out - t0) / 0.28)
@@ -1035,7 +1037,7 @@ def main():
                 t_im.putalpha(t_im.getchannel("A").point(lambda v: int(v * k_out)))
             y = (pos if isinstance(pos, int) else ({"top": 260, "bottom": H - 560, "centre": H // 2, "card": H - 600} if H > W else
                   {"top": 150, "bottom": H - 170, "centre": H // 2, "card": H - 200})[pos]) - t_im.height // 2
-            frame.alpha_composite(t_im, ((W - t_im.width) // 2, max(0, y)))
+            frame.alpha_composite(t_im, ((W - t_im.width) // 2 if cx is None else int(cx) - t_im.width // 2, max(0, y)))
         for ci, (c0, c1, ws) in enumerate(chunks):
             if not (c0 <= t_out < c1):
                 continue
