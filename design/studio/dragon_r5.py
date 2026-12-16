@@ -1,0 +1,414 @@
+"""Dragon, studio round 5: the Noodle rebuilt from segments so it can coil.
+
+Design note (2026-12-16): the developer kept all four colours from round 4
+and asked for more detail and a stronger shape, inspired by a cartoon Chinese
+dragon (general traits only: a big mane around the head, branching antlers,
+scales all over, gold belly plates, a fin down the back, strong clawed legs,
+a flame tail, a high arch between the front and back legs). Movement should
+be able to coil the body into S shapes and loops.
+
+So the body is no longer one outline. It is a chain of segments along the
+spine, each drawn as its own piece (fill, belly plates, scales, fin, side
+outlines) and sorted by depth. Where a loop crosses itself, the nearer
+segments are drawn over the farther ones, as a rig will do. A pose is a few
+key points with a depth; the spine is resampled to equal bones through them.
+
+    python design/studio/dragon_r5.py   ->  design/studio/out/dragon-r5/
+"""
+import math
+import os
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import OL, W, H, GROUND, GODOT, svg, path, ell, line, eye, HERE
+from sheet import sheet
+
+BONES = 36
+LENGTH = 320
+
+
+def f1(v):
+    return f'{v:.1f}'
+
+
+def P(q):
+    return f'{q[0]:.1f} {q[1]:.1f}'
+
+
+# --- the spine ---------------------------------------------------------------
+def catmull(keys, per=24):
+    K = [keys[0]] + keys + [keys[-1]]
+    out = []
+    for i in range(1, len(K) - 2):
+        p0, p1, p2, p3 = K[i - 1], K[i], K[i + 1], K[i + 2]
+        for k in range(per):
+            t = k / per
+            out.append(tuple(0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t
+                                    + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t ** 3) for j in range(3)))
+    out.append(keys[-1])
+    return out
+
+
+def spine(keys):
+    """BONES + 1 points (x, y, depth), equal bones, neck first."""
+    keys = [k if len(k) == 3 else (k[0], k[1], 0.0) for k in keys]
+    d = catmull(keys)
+    cum = [0.0]
+    for a, b in zip(d, d[1:]):
+        cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    k = LENGTH / cum[-1]
+    out, j = [], 0
+    for i in range(BONES + 1):
+        s = cum[-1] * i / BONES
+        while j < len(cum) - 2 and cum[j + 1] < s:
+            j += 1
+        f = (s - cum[j]) / ((cum[j + 1] - cum[j]) or 1)
+        a, b = d[j], d[j + 1]
+        out.append(tuple(a[m] + (b[m] - a[m]) * f for m in range(3)))
+    x0, y0 = out[0][0], out[0][1]
+    return [((x - x0) * k, (y - y0) * k, z) for x, y, z in out]
+
+
+def width(u):
+    return (4.5 + 11.5 * (1 - u) ** 0.7) * (0.8 + 0.2 * min(1, u / 0.1))
+
+
+class Body:
+    def __init__(self, pts):
+        self.p = [(x, y) for x, y, _ in pts]
+        self.z = [z for _, _, z in pts]
+        self.n = len(pts) - 1
+        self.t, self.nb = [], []
+        for i in range(self.n + 1):
+            a, b = self.p[max(0, i - 1)], self.p[min(self.n, i + 1)]
+            tx, ty = b[0] - a[0], b[1] - a[1]
+            m = math.hypot(tx, ty) or 1
+            self.t.append((tx / m, ty / m))
+            self.nb.append((-ty / m, tx / m))          # the back's side
+
+    def w(self, i):
+        return width(i / self.n)
+
+    def side(self, f):
+        return [(self.p[i][0] + self.nb[i][0] * self.w(i) * f, self.p[i][1] + self.nb[i][1] * self.w(i) * f) for i in range(self.n + 1)]
+
+    def at(self, s):
+        f = s * self.n
+        i = min(int(f), self.n - 1)
+        k = f - i
+        p = (self.p[i][0] + (self.p[i + 1][0] - self.p[i][0]) * k, self.p[i][1] + (self.p[i + 1][1] - self.p[i][1]) * k)
+        return p, self.t[i], self.nb[i], width(s), self.z[i], i
+
+
+def piece(L, i, rev=False):
+    """The cubic of a Catmull-Rom curve through L between points i and i + 1."""
+    n = len(L) - 1
+    p0, p1, p2, p3 = L[max(0, i - 1)], L[i], L[i + 1], L[min(n, i + 2)]
+    c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+    c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+    if rev:
+        return f'C{P(c2)} {P(c1)} {P(p1)}'
+    return f'C{P(c1)} {P(c2)} {P(p2)}'
+
+
+def off(p, n, d):
+    return (p[0] + n[0] * d, p[1] + n[1] * d)
+
+
+# --- small parts -------------------------------------------------------------
+def tuft(x, y, dx, dy, h, w, fill, sw=2.4, curl=0.3):
+    a = math.degrees(math.atan2(dx, -dy))
+    lean = h * curl
+    d = (f'M{-w / 2:.1f} 0 Q{-w * 0.6:.1f} {-h * 0.55:.1f} {lean:.1f} {-h:.1f} '
+         f'Q{w * 0.15:.1f} {-h * 0.5:.1f} {w / 2:.1f} 0 Z')
+    return f'<g transform="translate({x:.1f} {y:.1f}) rotate({a:.1f})">' + path(d, fill, sw) + '</g>'
+
+
+def lock(x, y, dx, dy, h, w, fill, sw=2.4, curl=0.45):
+    """A mane lock: a long flame with a hooked tip and a parting line."""
+    a = math.degrees(math.atan2(dx, -dy))
+    c = h * curl
+    d = (f'M{-w / 2:.1f} 0 C{-w * 0.7:.1f} {-h * 0.4:.1f} {-w * 0.1 + c * 0.3:.1f} {-h * 0.8:.1f} {c:.1f} {-h:.1f} '
+         f'C{c * 0.55:.1f} {-h * 0.86:.1f} {w * 0.35:.1f} {-h * 0.45:.1f} {w / 2:.1f} 0 Z')
+    v = f'M{-w * 0.05:.1f} {-h * 0.1:.1f} Q{-w * 0.1 + c * 0.2:.1f} {-h * 0.5:.1f} {c * 0.6:.1f} {-h * 0.82:.1f}'
+    return (f'<g transform="translate({x:.1f} {y:.1f}) rotate({a:.1f})">' + path(d, fill, sw)
+            + line(v, OL, 1.5, 0.45) + '</g>')
+
+
+def tube(d, fill, w, sw=3.0):
+    return (f'<path d="{d}" stroke="{OL}" stroke-width="{w + sw * 2:.1f}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<path d="{d}" stroke="{fill}" stroke-width="{w:.1f}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
+
+
+def capsule(a, b, ra, rb, fill, sw=3.0):
+    """A tapered limb from a (radius ra) to b (radius rb), outlined as one shape."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    m = math.hypot(dx, dy) or 1
+    nx, ny = -dy / m, dx / m
+    quad = (f'M{f1(a[0] + nx * ra)} {f1(a[1] + ny * ra)} L{f1(b[0] + nx * rb)} {f1(b[1] + ny * rb)} '
+            f'L{f1(b[0] - nx * rb)} {f1(b[1] - ny * rb)} L{f1(a[0] - nx * ra)} {f1(a[1] - ny * ra)} Z')
+    def shape(c, extra):
+        return (f'<circle cx="{f1(a[0])}" cy="{f1(a[1])}" r="{f1(ra)}" fill="{c}" {extra}/>'
+                f'<circle cx="{f1(b[0])}" cy="{f1(b[1])}" r="{f1(rb)}" fill="{c}" {extra}/>'
+                f'<path d="{quad}" fill="{c}" {extra}/>')
+    return shape(OL, f'stroke="{OL}" stroke-width="{sw * 2:.1f}" stroke-linejoin="round"') + shape(fill, '')
+
+
+def swirl(x, y, r, color, sw=2.0, op=1.0):
+    return line(f'M{f1(x - r)} {f1(y + r * 0.3)} A{f1(r)} {f1(r)} 0 1 1 {f1(x + r * 0.2)} {f1(y + r)} '
+                f'A{f1(r * 0.5)} {f1(r * 0.5)} 0 1 1 {f1(x + r * 0.1)} {f1(y)}', color, sw, op)
+
+
+def cloud(cx, cy, k=1.0, op=1.0, p=None):
+    lobes = [(-30, 4, 11), (-14, -4, 15), (6, -9, 17), (24, -2, 13), (38, 5, 9), (2, 6, 20)]
+    shade = p['cloud_ln']
+    o = line(f'M{f1(cx - 52 * k)} {f1(cy + 12 * k)} Q{f1(cx - 10 * k)} {f1(cy + 20 * k)} {f1(cx + 48 * k)} {f1(cy + 12 * k)}', OL, 5.4 * k)
+    o += line(f'M{f1(cx - 52 * k)} {f1(cy + 12 * k)} Q{f1(cx - 10 * k)} {f1(cy + 20 * k)} {f1(cx + 48 * k)} {f1(cy + 12 * k)}', '#FFFFFF', 2.2 * k)
+    for x, y, r in lobes:
+        o += ell(cx + x * k, cy + y * k, r * k * 1.15, r * k * 0.9, '#FFFFFF', 3.2)
+    for x, y, r in lobes:
+        o += ell(cx + x * k, cy + y * k, r * k * 1.15 - 1.8, r * k * 0.9 - 1.8, '#FFFFFF', 0)
+    for x, y, r in ((-14, -4, 15), (6, -9, 17), (24, -2, 13)):
+        o += swirl(cx + x * k, cy + y * k, r * k * 0.45, shade, 2.2)
+    o += line(f'M{f1(cx - 34 * k)} {f1(cy + 10 * k)} Q{f1(cx)} {f1(cy + 16 * k)} {f1(cx + 36 * k)} {f1(cy + 10 * k)}', shade, 2.0)
+    return f'<g opacity="{op}">{o}</g>'
+
+
+def wisp(x, y, k, p, op=0.9):
+    """A small floating cloud swirl, the kind that comes and goes."""
+    o = path(f'M{f1(x - 16 * k)} {f1(y + 4 * k)} Q{f1(x - 18 * k)} {f1(y - 8 * k)} {f1(x - 6 * k)} {f1(y - 6 * k)} '
+             f'Q{f1(x)} {f1(y - 16 * k)} {f1(x + 10 * k)} {f1(y - 8 * k)} Q{f1(x + 20 * k)} {f1(y - 6 * k)} {f1(x + 18 * k)} {f1(y + 4 * k)} Z',
+             '#FFFFFF', 2.6)
+    o += swirl(x - 6 * k, y - 1 * k, 4 * k, p['cloud_ln'], 1.8) + swirl(x + 8 * k, y - 1 * k, 3.6 * k, p['cloud_ln'], 1.8)
+    return f'<g opacity="{op}">{o}</g>'
+
+
+def antler(x, y, fill, k=1.0):
+    d = (f'M{f1(x)} {f1(y)} C{f1(x - 2 * k)} {f1(y - 16 * k)} {f1(x - 10 * k)} {f1(y - 30 * k)} {f1(x - 26 * k)} {f1(y - 40 * k)} '
+         f'M{f1(x - 3 * k)} {f1(y - 13 * k)} Q{f1(x + 7 * k)} {f1(y - 19 * k)} {f1(x + 11 * k)} {f1(y - 30 * k)} '
+         f'M{f1(x - 11 * k)} {f1(y - 29 * k)} Q{f1(x - 7 * k)} {f1(y - 40 * k)} {f1(x - 2 * k)} {f1(y - 47 * k)} '
+         f'M{f1(x - 19 * k)} {f1(y - 36 * k)} Q{f1(x - 20 * k)} {f1(y - 46 * k)} {f1(x - 15 * k)} {f1(y - 54 * k)}')
+    return tube(d, fill, 5.2 * k, 2.4)
+
+
+# --- legs ----------------------------------------------------------------------
+def leg(hip, a1, a2, p, far=False, k=1.0):
+    """Upper leg, lower leg, knee tuft, and a foot of four clawed toes.
+    a1, a2: angles from straight down, positive towards the head."""
+    coat = p['coat_dk'] if far else p['coat']
+    mane = p['mane_dk'] if far else p['mane']
+    r1, r2 = math.radians(a1), math.radians(a2)
+    knee = (hip[0] + math.sin(r1) * 18 * k, hip[1] + math.cos(r1) * 18 * k)
+    ank = (knee[0] + math.sin(r2) * 15 * k, knee[1] + math.cos(r2) * 15 * k)
+    fwd = 1 if a2 >= -40 else -1
+    o = ''
+    for j, (dx, dy, h) in enumerate(((-1, 0.2, 15), (-1, 0.7, 13))):
+        o += lock(knee[0] - 2 * fwd, knee[1], -fwd * abs(dx), dy, h * k, 9 * k, mane, 2.2, 0.35)
+    o += capsule(ank, knee, 4.6 * k, 6.2 * k, coat, 2.8)
+    o += capsule(knee, hip, 6.4 * k, 9.5 * k, coat, 3.0)
+    o += line(f'M{f1(hip[0] - 3)} {f1(hip[1] + 4)} q3 3 6 0 M{f1(hip[0] - 1)} {f1(hip[1] + 10)} q3 3 6 0', p['coat_dk'] if not far else OL, 1.4, 0.6)
+    toes = []
+    for a in (-55, -20, 15, 50):
+        ta = math.radians(a * fwd + 90 * fwd)
+        tip = (ank[0] + math.sin(ta) * 10 * k, ank[1] + math.cos(ta) * 4 * k + 7 * k)
+        toes.append(tip)
+    for tip in toes:
+        claw = f'M{f1(tip[0] - 3)} {f1(tip[1])} Q{f1(tip[0] + fwd * 5)} {f1(tip[1] + 1)} {f1(tip[0] + fwd * 6)} {f1(tip[1] + 8)} Q{f1(tip[0] + fwd * 1)} {f1(tip[1] + 4)} {f1(tip[0] + 3)} {f1(tip[1])} Z'
+        o += path(claw, p['claw'], 2.0)
+        o += capsule(ank, tip, 3.4 * k, 2.6 * k, coat, 2.2)
+    o += ell(ank[0], ank[1] + 1, 5.6 * k, 4.6 * k, coat, 0)
+    return o, toes
+
+
+# --- the head (local: +x forward, -y up, origin at the neck joint) -----------
+def head(p, pearl=False):
+    o = antler(8, -26, p['horn_dk'], 1.0)                                       # far antler
+    for x, y, dx, dy, h, w in ((-4, -26, -0.5, -1, 40, 17), (-10, -16, -1, -0.6, 46, 19),
+                               (-12, -2, -1, -0.15, 48, 19), (-10, 12, -1, 0.35, 42, 17),
+                               (-2, 22, -0.7, 0.8, 34, 15)):
+        o += lock(x, y, dx, dy, h, w, p['mane_dk'], 2.6)                         # back of the mane
+    o += line('M58 6 C46 26 28 30 14 36 C2 42 -2 56 10 62 C18 66 22 56 14 54', OL, 2.4)  # far whisker
+    o += path('M-4 -10 L-26 -30 Q-22 -16 -18 -6 Z', p['fin'], 2.4)              # ear
+    o += line('M-6 -10 L-20 -24', p['coat_dk'], 1.6, 0.8)
+    for x, y, dx, dy, h in ((-6, -18, -1, -0.8, 30), (-8, -4, -1, -0.2, 32), (-6, 10, -1, 0.4, 28)):
+        o += lock(x, y, dx, dy, h, 14, p['mane'], 2.4)                          # front of the mane
+    for x, y, dx, h in ((26, 20, -0.25, 22), (34, 22, -0.05, 20), (42, 21, 0.15, 16), (18, 18, -0.6, 18)):
+        o += lock(x, y, dx, 1, h, 10, p['mane'], 2.2, 0.3)                       # beard
+    o += path('M26 8 L70 9 L66 17 L30 16 Z', '#8E3B46', 2.4)                     # mouth
+    o += path('M40 15 Q52 10 62 14 L58 17 L42 17 Z', '#E8828E', 0)               # tongue
+    o += path('M24 10 C40 13 56 14 66 14 C68 20 62 24 56 24 C42 24 30 22 22 17 Z', p['coat'], 3.2)  # jaw
+    o += ell(44, 20, 15, 3.4, p['belly'], 0)
+    o += path('M60 14 l2.5 -5 l2.5 5 Z', '#FFFFFF', 1.4)                          # lower fang
+    o += path('M-14 8 C-20 -10 -6 -30 12 -30 C26 -30 32 -22 36 -16 C46 -15 60 -16 68 -15 '
+              'C78 -14 82 -6 80 1 C78 8 72 9 66 9 L28 10 C20 18 -4 22 -14 8 Z', p['coat'], 3.6)  # skull and snout
+    o += path('M30 6 C44 5 58 5 68 5 C66 9 62 9.5 58 9.5 L32 10.5 Z', p['belly'], 0)  # upper lip
+    o += path('M40 9.5 l2.4 4 l2.4 -4 Z M48 9.5 l2.4 4 l2.4 -4 Z M56 9.5 l2.4 4 l2.4 -4 Z', '#FFFFFF', 1.3)  # teeth
+    o += path('M64 9 l3 7 l3 -7 Z', '#FFFFFF', 1.6)                               # fang
+    o += ell(72, -8, 10.5, 9, p['coat'], 3.4)                                     # nose
+    o += swirl(69, -9, 3.4, OL, 2.0) + swirl(77, -6, 2.4, OL, 1.6, 0.7)
+    o += swirl(6, 4, 6.5, p['belly'], 2.6)                                        # cheek scroll
+    o += line('M38 -10 L42 -12 M48 -12 L52 -13 M56 -12 L60 -13', p['coat_dk'], 1.8, 0.7)
+    o += eye(20, -11, 9, 11) + ell(34, 0, 7.5, 4.5, '#F27C8E', 0, 'opacity="0.8"')
+    o += line('M10 -22 Q16 -25 26 -23', OL, 2.2)                                 # lid
+    o += lock(14, -24, -1, -0.45, 22, 11, p['brow'], 2.2, 0.35)                  # eyebrow
+    o += lock(24, -24, -1, -0.7, 16, 9, p['brow'], 2.0, 0.3)
+    o += antler(4, -28, p['horn'], 1.08)                                          # near antler
+    o += line('M70 6 C90 12 92 32 76 40 C62 48 64 64 80 68 C90 70 92 60 84 58', OL, 2.6)  # near whisker
+    if pearl:
+        for a in (-70, -35, 0, 35, 70):
+            o += lock(90, -34, math.sin(math.radians(a)), -math.cos(math.radians(a)), 19 if a == 0 else 15, 9, p['mane'], 2.0, 0.25)
+        o += ell(90, -34, 9, 9, '#FFF8E8', 3.0) + ell(87, -37, 3.4, 2.6, '#FFFFFF', 0) + swirl(91, -33, 3.6, p['belly'], 1.8)
+    return o
+
+
+# --- the whole dragon ----------------------------------------------------------
+def dragon(p, pose, bones=False):
+    B = Body(spine(pose['keys']))
+    up, dn = B.side(1.0), B.side(-1.0)
+    bt, bb = B.side(-0.12), B.side(-0.9)
+    hl = B.side(0.5)
+    items = []                                     # (depth, order, svg)
+
+    def add(z, order, s):
+        items.append((z, order, s))
+
+    for i in range(B.n):
+        z = (B.z[i] + B.z[i + 1]) / 2
+        o = ''
+        q, t, nb, w = B.p[i], B.t[i], B.nb[i], B.w(i)
+        if 1 <= i < B.n - 1 and i % 2:                # fin down the back
+            b = off(q, nb, w * 0.6)
+            o += tuft(b[0], b[1], nb[0] + t[0] * 0.9, nb[1] + t[1] * 0.9, 10 + w * 0.8, 10 + w * 0.4,
+                      p['mane'] if i % 4 == 1 else p['mane_dk'], 2.2)
+        seg = f'M{P(up[i])} {piece(up, i)} L{P(dn[i + 1])} {piece(dn, i, True)} Z'
+        o += f'<path d="{seg}" fill="{p["coat"]}" stroke="{p["coat"]}" stroke-width="1.4"/>'
+        bel = f'M{P(bt[i])} {piece(bt, i)} L{P(bb[i + 1])} {piece(bb, i, True)} Z'
+        o += f'<path d="{bel}" fill="{p["belly"]}" stroke="{p["belly"]}" stroke-width="1.0"/>'
+        a, b = off(q, nb, -w * 0.14), off(q, nb, -w * 0.88)
+        if i > 0:
+            o += line(f'M{P(a)} Q{f1((a[0] + b[0]) / 2 + t[0] * 2.5)} {f1((a[1] + b[1]) / 2 + t[1] * 2.5)} {P(b)}', p['belly_ln'], 1.8, 0.9)
+        for r, frac in enumerate((0.12, 0.42, 0.72)):          # scales, staggered
+            if (i + r) % 2 and w > 7:
+                c = off((q[0] + t[0] * 3, q[1] + t[1] * 3), nb, w * frac)
+                e1, e2 = off(c, nb, 3.6), off(c, nb, -3.6)
+                m = (c[0] + t[0] * 5.5, c[1] + t[1] * 5.5)
+                o += f'<path d="M{P(e1)} Q{P(m)} {P(e2)}" fill="{p["scale"]}" stroke="{p["coat_dk"]}" stroke-width="1.5"/>'
+        o += f'<path d="M{P(hl[i])} {piece(hl, i)}" stroke="#FFFFFF" stroke-width="2.6" fill="none" opacity="0.28" stroke-linecap="round"/>'
+        for L, rv in ((up, False), (dn, False)):
+            o += f'<path d="M{P(L[i])} {piece(L, i)}" stroke="{OL}" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
+        add(z, -i, o)
+    # tail flame
+    q, t, nb, w, z, _ = B.at(1.0)
+    o = ''
+    for a, h, c in ((-50, 30, 'mane_dk'), (50, 28, 'mane_dk'), (-25, 38, 'mane'), (25, 36, 'mane'), (0, 44, 'mane')):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        o += lock(q[0] - t[0] * 3, q[1] - t[1] * 3, t[0] * ca - t[1] * sa, t[0] * sa + t[1] * ca, h, 16, p[c], 2.4, 0.3)
+    add(z - 0.01, -B.n - 1, o)
+    # legs
+    feet = []
+    for s, a1, a2, side in pose['legs']:
+        q, t, nb, w, z, i = B.at(s)
+        far = side < 0
+        hip = off(q, nb, -w * (0.15 if far else 0.4))
+        o, toes = leg(hip, a1, a2, p, far)
+        feet += toes
+        add(z + (0.5 if not far else -0.5), -i, o)
+    # head
+    t0 = B.t[0]
+    ha = math.degrees(math.atan2(-t0[1], -t0[0])) * 0.2 + pose.get('nod', 6)
+    hx, hy = B.p[0]
+    add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) rotate({f1(ha)}) scale(1.15)">{head(p, p.get("pearl"))}</g>')
+
+    body = ''.join(s for _, _, s in sorted(items, key=lambda it: (it[0], it[1])))
+    back = ''
+    for which, ck, op, cdx in pose.get('clouds', []):
+        ts = feet[:8] if which == 'front' else feet[8:]
+        back += cloud(sum(t[0] for t in ts) / len(ts) + cdx, max(t[1] for t in ts) + 4 + 9 * ck, ck, op, p)
+    for c in pose.get('wisps', []):
+        back += wisp(c[0], c[1], c[2], p, c[3])
+    if bones:
+        body = f'<g opacity="0.35">{body}</g>'
+        for k in range(B.n):
+            body += line(f'M{P(B.p[k])} L{P(B.p[k + 1])}', '#7A4FC9', 2.6)
+        for k in range(B.n + 1):
+            body += f'<circle cx="{f1(B.p[k][0])}" cy="{f1(B.p[k][1])}" r="{3.4 if k % 6 == 0 else 2.2}" fill="#7A4FC9"/>'
+        for s, *_ in pose['legs']:
+            q = B.at(s)[0]
+            body += f'<circle cx="{f1(q[0])}" cy="{f1(q[1])}" r="5" fill="none" stroke="#E0457B" stroke-width="2.4"/>'
+    # fit the frame: the spine, a box for the head, the feet
+    tip = (B.p[-1][0] + B.t[-1][0] * 40, B.p[-1][1] + B.t[-1][1] * 40)
+    xs = [x for x, _ in B.p] + [hx - 34, hx + 110, tip[0]] + [f[0] for f in feet]
+    ys = [y for _, y in B.p] + [hy - 80, hy + 76, tip[1]] + [f[1] + 8 for f in feet]
+    k = min(1.0, (W - 16) / (max(xs) - min(xs)), (H - 20) / (max(ys) - min(ys)))
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    g = f'translate({f1(W / 2 + pose.get("dx", 0))} {f1(H / 2 - 4)}) scale({k:.3f}) translate({f1(-cx)} {f1(-cy)})'
+    shadow = ell(W / 2, GROUND + 4, 80, 5, '#000000', 0, 'opacity="0.05"')
+    return svg(f'{shadow}<g transform="{g}">{back}{body}</g>')
+
+
+BASE = dict(horn='#FFF1CC', horn_dk='#E6D3A6', claw='#FFF6E6')
+OPTIONS = {
+    'A': dict(BASE, name='Jade', coat='#4DB88A', coat_dk='#3A9A72', scale='#5CC798', belly='#F6D776', belly_ln='#D9B24E',
+              mane='#E8604C', mane_dk='#C9483A', brow='#F6D776', fin='#F6D776', cloud_ln='#C9BCD8'),
+    'B': dict(BASE, name='Imperial', pearl=True, coat='#D9473C', coat_dk='#B5372E', scale='#E5594C', belly='#F8CF5A', belly_ln='#D9A93A',
+              mane='#F7A93B', mane_dk='#E08A22', brow='#F8CF5A', fin='#F8CF5A', cloud_ln='#E7C9B8'),
+    'C': dict(BASE, name='Azure', coat='#4A8FD8', coat_dk='#3772B8', scale='#5B9FE4', belly='#FCEBD5', belly_ln='#E2C7A6',
+              mane='#4FD1B8', mane_dk='#36AE97', brow='#FCEBD5', fin='#B8E8F5', cloud_ln='#BFD3EA'),
+    'D': dict(BASE, name='Midnight', coat='#6C4FA8', coat_dk='#553C8A', scale='#7B5EB8', belly='#F3C6E0', belly_ln='#D9A1C3',
+              mane='#FFC857', mane_dk='#E8A93A', brow='#FFC857', fin='#F3C6E0', cloud_ln='#C9BCD8'),
+}
+
+# Poses: key points from the neck to the tail tip (x, y, depth); legs as
+# (where along the body, upper angle, lower angle, near 1 / far -1).
+POSES = {
+    'walk': dict(name='Walking on clouds',
+                 keys=[(0, 0), (-30, 40), (-70, 54), (-110, -2), (-150, -30), (-192, 22), (-224, 48), (-258, 26), (-276, -16)],
+                 legs=[(0.17, -20, 5, -1), (0.2, 25, -5, 1), (0.6, 10, -10, -1), (0.64, -30, 10, 1)],
+                 clouds=[('front', 1.0, 1.0, 4), ('hind', 0.85, 0.55, -4)], wisps=[(-150, -40, 1.0, 0.8)]),
+    'coil': dict(name='S-coil in the air', nod=4,
+                 keys=[(0, 0, 0), (-25, 20, 0), (-35, 50, 0), (-15, 75, 0), (20, 85, 0), (45, 105, 0), (50, 135, 0), (30, 160, 0),
+                       (0, 168, 0), (-30, 160, 0), (-45, 135, 0), (-30, 110, 1), (0, 100, 1), (25, 112, 1)],
+                 legs=[(0.12, 30, -10, -1), (0.15, 50, 10, 1), (0.5, -40, -20, -1), (0.54, -20, 20, 1)],
+                 wisps=[(-70, 40, 1.2, 0.9), (95, 60, 1.0, 0.6), (-80, 200, 1.0, 0.5)]),
+    'leap': dict(name='Bounding to the next cloud', nod=-10,
+                 keys=[(0, 0), (-40, 22), (-90, 40), (-140, 60), (-185, 92), (-220, 132), (-250, 150), (-275, 140)],
+                 legs=[(0.15, 60, 40, -1), (0.18, 75, 55, 1), (0.6, -60, -40, -1), (0.63, -75, -55, 1)],
+                 clouds=[('hind', 0.8, 0.4, -10)], wisps=[(60, 40, 1.0, 0.7)]),
+}
+
+
+def render(pairs, scale):
+    with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False) as fh:
+        for a, b in pairs:
+            fh.write(f'{a}|{b}\n')
+    log = os.path.join(tempfile.gettempdir(), 'dragon_r5_render.log')
+    subprocess.run([GODOT, '--headless', '--log-file', log, '-s', HERE + '/render.gd', '--', fh.name, str(scale)],
+                   check=True, capture_output=True)
+    os.remove(fh.name)
+
+
+def write(out_dir, name, s):
+    sp = f'{out_dir}/{name}.svg'
+    with open(sp, 'w') as fh:
+        fh.write(s)
+    return sp, sp[:-4] + '.png'
+
+
+def build(out_dir):
+    os.makedirs(out_dir + '/1x', exist_ok=True)
+    big = [write(out_dir, f'dragon-r5-{k}', dragon(o, POSES['walk'])) for k, o in OPTIONS.items()]
+    big += [write(out_dir, f'dragon-r5-pose-{k}', dragon(OPTIONS['A'], ps)) for k, ps in POSES.items() if k != 'walk']
+    big += [write(out_dir, 'dragon-r5-coil-D', dragon(OPTIONS['D'], POSES['coil']))]
+    big += [write(out_dir, 'dragon-r5-bones-coil', dragon(OPTIONS['A'], POSES['coil'], bones=True))]
+    small = [write(out_dir + '/1x', f'dragon-r5-{k}-1x', dragon(OPTIONS[k], POSES['walk'])) for k in ('A', 'D')]
+    render(big, 2.0)
+    render(small, 1.0)
+    Pn = [b for _, b in big]
+    sheet([Pn[0:2], Pn[2:4]], out_dir + '/_sheet1.png')
+    sheet([Pn[4:6], Pn[6:8]], out_dir + '/_sheet2.png')
+
+
+if __name__ == '__main__':
+    build(HERE + '/out/dragon-r5')
