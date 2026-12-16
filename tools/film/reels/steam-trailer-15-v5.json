@@ -1,0 +1,299 @@
+{
+ "_note": "15 s vertical cut of the v5 Steam trailer, for phones (1080x1920, 60 fps): the break, clothes, a rare visitor and making your own. Same takes and vars as steam-trailer-v5.json.",
+ "base": {
+  "fps": 60,
+  "ss": 1.5,
+  "surround": [
+   16,
+   14,
+   24
+  ]
+ },
+ "fade": 0.3,
+ "shots": [
+  {
+   "name": "s1-company",
+   "take": "t3-edges",
+   "cut": {
+    "desk": {
+     "scene": "office",
+     "theme": "light",
+     "wall": "sand",
+     "style": "win"
+    },
+    "from": {
+     "on": "t:{open_start}",
+     "lead": 0
+    },
+    "length": 2.4,
+    "camera": {
+     "mode": "fixed",
+     "x": {v_open_x},
+     "y": 0.6,
+     "tight": {v_tight}
+    },
+    "titles": [
+     {
+      "t": 0.0,
+      "dur": 2.4,
+      "text": "A little company\nwhile you work",
+      "pos": "top",
+      "size": 84,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": 1.0,
+      "sound": "game:otter",
+      "gain": 0.25
+     }
+    ]
+   }
+  },
+  {
+   "name": "s2-break",
+   "take": "{break_take}",
+   "cut": {
+    "desk": {
+     "scene": "browser",
+     "theme": "light",
+     "wall": "mint",
+     "style": "win"
+    },
+    "from": {
+     "on": "t:{break_start}",
+     "lead": 0
+    },
+    "length": 4.4,
+    "shutter": 4,
+    "slowmo": [
+     {
+      "on": "t:{break_hit}",
+      "before": 0.05,
+      "dur": 0.5,
+      "speed": 0.4
+     }
+    ],
+    "camera": {
+     "mode": "fixed",
+     "x": {v_break_x},
+     "y": 0.45,
+     "tight": {v_tight}
+    },
+    "titles": [
+     {
+      "t": 0.0,
+      "dur": 4.4,
+      "text": "Throw one in\nand watch them scatter",
+      "pos": "top",
+      "size": 84,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": 0.4,
+      "sound": "whoosh",
+      "gain": 0.35
+     },
+     {
+      "on": "t:{break_hit}",
+      "sound": "game:panda",
+      "gain": 0.5
+     },
+     {
+      "on": "t:{flick_at}",
+      "sound": "whoosh",
+      "gain": 0.3
+     }
+    ]
+   }
+  },
+  {
+   "name": "s3-dress",
+   "take": "t5-dress-snug",
+   "cut": {
+    "desk": {
+     "scene": "inbox",
+     "theme": "light",
+     "wall": "bloom",
+     "style": "win"
+    },
+    "from": {
+     "on": "t:{dress2_start}",
+     "lead": 0
+    },
+    "length": 1.6,
+    "camera": {
+     "mode": "fixed",
+     "x": 0.5,
+     "y": 0.55,
+     "tight": {v_tight}
+    },
+    "titles": [
+     {
+      "t": 0.0,
+      "dur": 1.6,
+      "text": "Dress them up",
+      "pos": "top",
+      "size": 84,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": 0.4,
+      "sound": "game:panda",
+      "gain": 0.3
+     }
+    ]
+   }
+  },
+  {
+   "name": "s4-snow",
+   "take": "t3-snow",
+   "cut": {
+    "desk": {
+     "scene": "office",
+     "theme": "light",
+     "wall": "dusk",
+     "style": "win"
+    },
+    "from": {
+     "on": "t:{snow_start}",
+     "lead": 0
+    },
+    "length": 2.2,
+    "camera": {
+     "mode": "fixed",
+     "x": {snow_x},
+     "y": 0.6,
+     "tight": {v_tight}
+    },
+    "titles": [
+     {
+      "t": 0.0,
+      "dur": 2.2,
+      "text": "Rare ones drop by",
+      "pos": "top",
+      "size": 84,
+      "plate": true
+     }
+    ],
+    "cards": [
+     {
+      "on": "t:{snow_start}",
+      "delay": 0.4,
+      "dur": 1.8,
+      "name": "Snow kitten",
+      "sub": "Epic",
+      "tier": "epic",
+      "pos": 980
+     }
+    ],
+    "sfx": [
+     {
+      "at": 0.5,
+      "sound": "sparkle",
+      "gain": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "name": "s5-range",
+   "take": "t4-range",
+   "cut": {
+    "desk": {
+     "scene": "office",
+     "theme": "light",
+     "wall": "mint",
+     "style": "win"
+    },
+    "from": {
+     "on": "mark:closed",
+     "lead": -6.6
+    },
+    "length": 2.4,
+    "camera": {
+     "mode": "fixed",
+     "x": 0.3,
+     "y": 0.45,
+     "tight": {v_tight}
+    },
+    "titles": [
+     {
+      "t": 0.0,
+      "dur": 2.4,
+      "text": "Or make your own",
+      "pos": "top",
+      "size": 84,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": 0.5,
+      "sound": "sparkle",
+      "gain": 0.35
+     }
+    ]
+   }
+  },
+  {
+   "name": "s6-end",
+   "take": "t3-group",
+   "cut": {
+    "desk": {
+     "scene": "office",
+     "theme": "light",
+     "wall": "sand",
+     "style": "win"
+    },
+    "from": {
+     "on": "t:{end_start}",
+     "lead": 0
+    },
+    "length": 2.8,
+    "camera": {
+     "mode": "fixed",
+     "x": 0.5,
+     "y": 0.6,
+     "tight": {v_tight}
+    },
+    "titles": [
+     {
+      "t": 0.2,
+      "dur": 2.8,
+      "text": "Critter Overlay",
+      "pos": "centre",
+      "size": 120,
+      "plate": true
+     },
+     {
+      "t": 0.7,
+      "dur": 2.3,
+      "text": "Wishlist on Steam",
+      "pos": 1130,
+      "size": 72,
+      "plate": true
+     }
+    ],
+    "sfx": [
+     {
+      "at": 0.3,
+      "sound": "motif",
+      "gain": 0.6
+     }
+    ]
+   }
+  }
+ ],
+ "music": {
+  "file": "{music}",
+  "start": "{music_start15}",
+  "gain": 0.5,
+  "fade": 1.5
+ }
+}
