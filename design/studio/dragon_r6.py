@@ -78,9 +78,17 @@ def proud(name, pose):
     if abs(fx) < 0.3:                      # a near-vertical start: lean the neck forward
         fx, fy = (1.0 if fx >= 0 else -1.0), 0.0
     g = math.copysign(1, fx)
-    neck = [(x0 + g * 36, y0 - 78, z0), (x0 + g * 24, y0 - 52, z0), (x0 + g * 26, y0 - 22, z0), (x0 + g * 14, y0 + 2, z0)]
+    # one smooth curve: it leaves the chest the way the body was already
+    # going, then bends up to the head, so there is no kink at the join
+    B0, B1 = (x0, y0), (x0 + fx * 28, y0 + fy * 28)
+    B2, B3 = (x0 + g * 30, y0 - 40), (x0 + g * 46, y0 - 80)
+    neck = []
+    for t in (1.0, 0.8, 0.6, 0.4, 0.2):
+        u = 1 - t
+        neck.append((u ** 3 * B0[0] + 3 * u * u * t * B1[0] + 3 * u * t * t * B2[0] + t ** 3 * B3[0],
+                     u ** 3 * B0[1] + 3 * u * u * t * B1[1] + 3 * u * t * t * B2[1] + t ** 3 * B3[1], z0))
     keys = neck + keys
-    shift = plen(keys[:5]) / plen(keys)
+    shift = plen(keys[:len(neck) + 1]) / plen(keys)
     return name, dict(pose, keys=keys, chest=shift + 0.02, leg_shift=shift, leg_trim=0.12, nod=pose.get('nod', 6) + 4)
 
 
