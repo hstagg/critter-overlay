@@ -61,6 +61,28 @@ def spiral(cx, cy, r0, r1, a0, turns, n):
     return out
 
 
+def plen(keys):
+    d = dragon_r5.catmull([k if len(k) == 3 else (k[0], k[1], 0.0) for k in keys])
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(d, d[1:]))
+
+
+def proud(name, pose):
+    """Head held high, chest out (the developer's note on round 6): the
+    shape's own neck end becomes the chest, which bulges forward, and a new
+    neck rises from it to a head carried high and looking a little up."""
+    keys = [k if len(k) == 3 else (k[0], k[1], 0.0) for k in pose['keys']]
+    (x0, y0, z0), (x1, y1, _) = keys[0], keys[1]
+    m = math.hypot(x0 - x1, y0 - y1) or 1
+    fx, fy = (x0 - x1) / m, (y0 - y1) / m
+    if abs(fx) < 0.3:                      # a near-vertical start: lean the neck forward
+        fx, fy = (1.0 if fx >= 0 else -1.0), 0.0
+    g = math.copysign(1, fx)
+    neck = [(x0 + g * 36, y0 - 78, z0), (x0 + g * 24, y0 - 52, z0), (x0 + g * 26, y0 - 22, z0), (x0 + g * 14, y0 + 2, z0)]
+    keys = neck + keys
+    shift = plen(keys[:5]) / plen(keys)
+    return name, dict(pose, keys=keys, chest=shift + 0.02, leg_shift=shift, leg_trim=0.12, nod=pose.get('nod', 6) + 4)
+
+
 POSES = [
     ('River glide', dict(keys=[(0, 0), (-40, 25), (-90, 30), (-130, 5), (-170, -15), (-215, -5), (-250, 20), (-290, 25)], trail=True)),
     ('Double meander', dict(keys=[(0, 0), (-25, 30), (-60, 45), (-90, 25), (-100, -5), (-125, -30), (-160, -25), (-180, 5),
@@ -87,9 +109,13 @@ POSES = [
                                      (-240, 70)], tilt=0.35, nod=-6)),
 ]
 
+# Proud posture on the shapes it suits; not 4 (climbing), 5 (diving), 8 (corkscrew
+# upwards), 13 (sniffing, head down on purpose) or 14 (asleep).
+PROUD = {1, 2, 3, 6, 7, 9, 15, 16}
 
 # The developer's numbers from the first sheet; 10-12 were cut.
 NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15, 16]
+POSES = [proud(*np) if n in PROUD else np for n, np in zip(NUMBERS, POSES)]
 
 
 def numbered(paths, labels, nums, out, cols=4, pad=14, bg=(243, 230, 214, 255)):

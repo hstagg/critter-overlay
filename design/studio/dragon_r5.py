@@ -29,6 +29,7 @@ BONES = 36
 LENGTH = 320
 HEAD_FIT = False   # round 6: fit the frame to the turned head's real corners
 THICK = 1.0        # round 6: the body's thickness
+CHEST = None       # round 6: where the chest puffs out (0..1 along the body), set per pose
 LEGS = dict(thigh=18, shin=15, hip=9.5, knee=6.4, knee2=6.2, ankle=4.6)   # lengths and radii
 
 
@@ -76,7 +77,10 @@ def spine(keys):
 
 
 def width(u):
-    return THICK * (4.5 + 11.5 * (1 - u) ** 0.7) * (0.8 + 0.2 * min(1, u / 0.1))
+    w = THICK * (4.5 + 11.5 * (1 - u) ** 0.7) * (0.8 + 0.2 * min(1, u / 0.1))
+    if CHEST is not None:
+        w *= 1 + 0.28 * math.exp(-((u - CHEST) / 0.07) ** 2)
+    return w
 
 
 class Body:
@@ -295,11 +299,18 @@ def legs_for(B, pose):
         base = math.degrees(math.atan2(-nb[0], -nb[1]))
         ah = math.degrees(math.atan2(-t[0], -t[1]))
         sign = 1 if ((ah - base + 180) % 360 - 180) >= 0 else -1
+        s = pose.get('leg_shift', 0.0) + (1 - pose.get('leg_shift', 0.0)) * max(0.0, s - pose.get('leg_trim', 0.0))
+        q, t, nb, w, z, i = B.at(s)
+        base = math.degrees(math.atan2(-nb[0], -nb[1]))
+        ah = math.degrees(math.atan2(-t[0], -t[1]))
+        sign = 1 if ((ah - base + 180) % 360 - 180) >= 0 else -1
         out.append((s, base + sw1 * sign, base + sw1 * sign + (sw2 - sw1) * sign * 0.6, side, 1 if -t[0] >= 0 else -1))
     return out
 
 
 def dragon(p, pose, bones=False):
+    global CHEST
+    CHEST = pose.get('chest')
     B = Body(spine(pose['keys']))
     up, dn = B.side(1.0), B.side(-1.0)
     bt, bb = B.side(-0.12), B.side(-0.9)
