@@ -29,6 +29,7 @@ BONES = 36
 LENGTH = 320
 HEAD_FIT = False   # round 6: fit the frame to the turned head's real corners
 THICK = 1.0        # round 6: the body's thickness
+LIZARD = False     # round 6: legs splay to both sides of the body, feet follow the leg
 CHEST = None       # round 6: where the chest puffs out (0..1 along the body), set per pose
 LEGS = dict(thigh=18, shin=15, hip=9.5, knee=6.4, knee2=6.2, ankle=4.6)   # lengths and radii
 
@@ -202,6 +203,28 @@ def antler(x, y, fill, k=1.0):
 
 
 # --- legs ----------------------------------------------------------------------
+def unit(x, y):
+    m = math.hypot(x, y) or 1
+    return x / m, y / m
+
+
+def lizard_foot(ank, r2, fwd, coat, p, k):
+    """Four toes fanned along the shin's line, claws curling the way it is going."""
+    d = (math.sin(r2), math.cos(r2))
+    pp = (-d[1], d[0])
+    cs = 1 if pp[0] * fwd >= 0 else -1
+    o, toes = '', []
+    for a in (-1.5, -0.5, 0.5, 1.5):
+        tip = (ank[0] + (d[0] * (8 - abs(a) * 1.4) + pp[0] * a * 4) * k, ank[1] + (d[1] * (8 - abs(a) * 1.4) + pp[1] * a * 4) * k)
+        toes.append(tip)
+        def at_(f, g):
+            return f'{f1(tip[0] + d[0] * f + pp[0] * g)} {f1(tip[1] + d[1] * f + pp[1] * g)}'
+        o += path(f'M{at_(0, -3)} Q{at_(5, cs * 3)} {at_(8, cs * 2.5)} Q{at_(3, cs * 1)} {at_(0, 3)} Z', p['claw'], 2.0)
+        o += capsule(ank, tip, 3.4 * k, 2.6 * k, coat, 2.2)
+    o += f'<circle cx="{f1(ank[0])}" cy="{f1(ank[1])}" r="{f1(5 * k)}" fill="{coat}"/>'
+    return o, toes
+
+
 def leg(hip, a1, a2, p, far=False, k=1.0, fwd=None):
     """Upper leg, lower leg, knee tuft, and a foot of four clawed toes.
     a1, a2: angles from straight down, positive towards the head."""
@@ -214,11 +237,21 @@ def leg(hip, a1, a2, p, far=False, k=1.0, fwd=None):
     if fwd is None:
         fwd = 1 if a2 >= -40 else -1
     o = ''
-    for j, (dx, dy, h) in enumerate(((-1, 0.2, 15), (-1, 0.7, 13))):
-        o += lock(knee[0] - 2 * fwd, knee[1], -fwd * abs(dx), dy, h * k, 9 * k, mane, 2.2, 0.35)
+    if LIZARD:                                     # the tuft points out of the bend
+        u1 = unit(knee[0] - hip[0], knee[1] - hip[1])
+        u2 = unit(knee[0] - ank[0], knee[1] - ank[1])
+        tx, ty = unit(u1[0] + u2[0], u1[1] + u2[1])
+        o += lock(knee[0], knee[1], tx - u2[0] * 0.4, ty - u2[1] * 0.4, 15 * k, 9 * k, mane, 2.2, 0.35)
+        o += lock(knee[0], knee[1], tx + u1[0] * 0.3, ty + u1[1] * 0.3, 12 * k, 8 * k, mane, 2.2, 0.35)
+    else:
+        for j, (dx, dy, h) in enumerate(((-1, 0.2, 15), (-1, 0.7, 13))):
+            o += lock(knee[0] - 2 * fwd, knee[1], -fwd * abs(dx), dy, h * k, 9 * k, mane, 2.2, 0.35)
     o += capsule(ank, knee, G['ankle'] * k, G['knee2'] * k, coat, 2.8)
     o += capsule(knee, hip, G['knee'] * k, G['hip'] * k, coat, 3.0)
     o += line(f'M{f1(hip[0] - 3)} {f1(hip[1] + 4)} q3 3 6 0 M{f1(hip[0] - 1)} {f1(hip[1] + 10)} q3 3 6 0', p['coat_dk'] if not far else OL, 1.4, 0.6)
+    if LIZARD:
+        f, toes = lizard_foot(ank, r2, fwd, coat, p, k)
+        return o + f, toes
     toes = []
     for a in (-55, -20, 15, 50):
         ta = math.radians(a * fwd + 90 * fwd)
@@ -289,22 +322,38 @@ def head(p, pearl=False, sleep=False):
 
 # --- the whole dragon ----------------------------------------------------------
 def legs_for(B, pose):
-    """The pose's own legs, or legs that hang from the belly and reach
-    towards the head, whichever way the body happens to bend."""
+    """(where, upper angle, lower angle, near 1 / far -1, toe way, hip offset).
+    The pose's own legs; else, in LIZARD mode, each pair splays across the
+    body (near leg out from the belly, far leg out from behind the back) in a
+    lizard's diagonal step; else legs that hang from the belly."""
     if pose.get('legs'):
-        return [(s, a1, a2, side, None) for s, a1, a2, side in pose['legs']]
+        return [(s, a1, a2, side, None, -0.15 if side < 0 else -0.4) for s, a1, a2, side in pose['legs']]
+    shift, trim = pose.get('leg_shift', 0.0), pose.get('leg_trim', 0.0)
     out = []
+    if LIZARD and not pose.get('tuck'):
+        g = pose.get('gait', 1)
+        for s0, front in ((pose.get('front_at', 0.19), True), (pose.get('hind_at', 0.57), False)):
+            s = shift + (1 - shift) * max(0.0, s0 - trim)
+            q, t, nb, w, z, i = B.at(s)
+            fwd = 1 if -t[0] >= 0 else -1
+            ah = math.degrees(math.atan2(-t[0], -t[1]))            # towards the head
+            for side in (1, -1):
+                n = (-nb[0], -nb[1]) if side > 0 else nb
+                base = math.degrees(math.atan2(n[0], n[1]))
+                sign = 1 if ((ah - base + 180) % 360 - 180) >= 0 else -1
+                step = g * side * (1 if front else -1)              # diagonal pairs move together
+                a1 = base + (38 if step > 0 else -28) * sign
+                a2 = a1 + (50 if front else -50) * sign             # forearm forward, shin back
+                out.append((s, a1, a2, side, fwd, -0.4 if side > 0 else 0.25))
+        return out
     for s, sw1, sw2, side in ((0.19, 25, -5, -1), (0.22, 40, 5, 1), (0.56, -20, 10, -1), (0.59, -38, 15, 1)):
+        s = shift + (1 - shift) * max(0.0, s - trim)
         q, t, nb, w, z, i = B.at(s)
         base = math.degrees(math.atan2(-nb[0], -nb[1]))
         ah = math.degrees(math.atan2(-t[0], -t[1]))
         sign = 1 if ((ah - base + 180) % 360 - 180) >= 0 else -1
-        s = pose.get('leg_shift', 0.0) + (1 - pose.get('leg_shift', 0.0)) * max(0.0, s - pose.get('leg_trim', 0.0))
-        q, t, nb, w, z, i = B.at(s)
-        base = math.degrees(math.atan2(-nb[0], -nb[1]))
-        ah = math.degrees(math.atan2(-t[0], -t[1]))
-        sign = 1 if ((ah - base + 180) % 360 - 180) >= 0 else -1
-        out.append((s, base + sw1 * sign, base + sw1 * sign + (sw2 - sw1) * sign * 0.6, side, 1 if -t[0] >= 0 else -1))
+        out.append((s, base + sw1 * sign, base + sw1 * sign + (sw2 - sw1) * sign * 0.6, side, 1 if -t[0] >= 0 else -1,
+                    -0.15 if side < 0 else -0.4))
     return out
 
 
@@ -354,10 +403,10 @@ def dragon(p, pose, bones=False):
     add(z - 0.01, -B.n - 1, o)
     # legs
     feet = []
-    for s, a1, a2, side, fwd in legs_for(B, pose):
+    for s, a1, a2, side, fwd, hipf in legs_for(B, pose):
         q, t, nb, w, z, i = B.at(s)
         far = side < 0
-        hip = off(q, nb, -w * (0.15 if far else 0.4))
+        hip = off(q, nb, w * hipf)
         o, toes = leg(hip, a1, a2, p, far, k=pose.get('leg_k', 1.0), fwd=fwd)
         feet += toes
         add(z + (0.5 if not far else -0.5), -i, o)

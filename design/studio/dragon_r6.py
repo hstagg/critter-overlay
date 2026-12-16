@@ -23,6 +23,7 @@ from dragon_r5 import OPTIONS, dragon, render, write
 
 dragon_r5.LENGTH = 420           # longer than round 5, so the coils show past the head
 dragon_r5.HEAD_FIT = True
+dragon_r5.LIZARD = True          # legs splay across the body, lizard style
 dragon_r5.THICK = 1.2            # notes on round 6: a little thicker
 dragon_r5.LEGS = dict(thigh=25, shin=21, hip=12.5, knee=7.6, knee2=7.0, ankle=3.6)   # longer; thick thighs tapering to a slim shin
 dragon_r5.W, dragon_r5.H = 400, 300
@@ -94,14 +95,14 @@ POSES = [
     ('Loop, then up', dict(keys=[(85, 25, 1), (75, 60, 1), (55, 90, 1), (20, 105, 1), (-15, 100, 1), (-45, 75, 1), (-50, 40, 0),
                                  (-25, 20, 0), (5, 35, 0), (5, 70, -1), (-30, 95, -1), (-70, 100, -1), (-120, 95, -1), (-170, 100, -1)],
                            tilt=0.45, trail=True)),
-    ('Corkscrew', dict(keys=[(40, -30, 1)] + trochoid(2.0, 16, 38, 40, start=0.6), trail=True)),
+    ('Corkscrew', dict(keys=[(40, -30, 1)] + trochoid(2.0, 16, 38, 40, start=0.6), trail=True, hind_at=0.5)),
     ('Corkscrew upwards', dict(keys=[(-30, -40, 1)] + trochoid(2.0, 16, 38, 40, up=True, start=0.6), tilt=0.45)),
     ('Round a cloud', dict(keys=ring(-70, 90, 72, 34, -20, -340, 12) + [(10, 150, 1), (40, 160, 1)],
                            items=[('cloud', -70, 92, 1.0, 1.0, 0)])),
     ('Head down, sniffing', dict(keys=[(0, 0), (-25, -30), (-40, -70), (-75, -95), (-115, -90), (-140, -60), (-150, -20), (-175, 5),
                                        (-210, 5)], tilt=0.3, nod=14)),
     ('Asleep on a cloud', dict(keys=ring(-62, 34, 64, 40, -15, -345, 14) + [(-10, 82, 2), (28, 90, 2), (62, 80, 2)],
-                               sleep=True, nod=24, head_z=3, leg_k=0.5,
+                               sleep=True, nod=24, head_z=3, leg_k=0.5, tuck=True,
                                items=[('cloud', -62, 92, 1.7, 1.0, -9)])),
     ('Lazy drift', dict(keys=[(0, 0), (-35, 10), (-75, 30), (-110, 30), (-140, 10), (-160, -15), (-200, -25), (-240, -10),
                               (-265, 15)], nod=12, trail=True)),
@@ -116,6 +117,8 @@ PROUD = {1, 2, 3, 6, 7, 9, 15, 16}
 # The developer's numbers from the first sheet; 10-12 were cut.
 NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15, 16]
 POSES = [proud(*np) if n in PROUD else np for n, np in zip(NUMBERS, POSES)]
+# alternate which diagonal pair is stepping forward, shape to shape
+POSES = [(nm, dict(ps, gait=1 if n % 2 else -1)) for n, (nm, ps) in zip(NUMBERS, POSES)]
 
 
 def numbered(paths, labels, nums, out, cols=4, pad=14, bg=(243, 230, 214, 255)):
