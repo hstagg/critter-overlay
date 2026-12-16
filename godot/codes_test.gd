@@ -10,6 +10,7 @@ const Admin := preload("res://admin.gd")
 const Wear := preload("res://wear.gd")
 const Prop := preload("res://prop.gd")
 const Species := preload("res://species.gd")
+const Economy := preload("res://economy.gd")
 
 # The canary for each real key (mint.py canary): a kind-15 code signed with
 # it, which grants nothing and so is safe to publish. A build carrying the
@@ -180,20 +181,51 @@ func _init() -> void:
 	check(s.redeem(code("creator")).result == "ok", "the real creator code still redeems")
 	check(s.entries.size() == 5, "and nothing in the file was dropped")
 
-	# --- A code of a kind this version doesn't know: kept, unlocks once known.
+	# --- The full edition (docs/split-build-plan.md, step 2): a full code, or a creator code.
 	clean()
 	s = store()
-	r = s.redeem(code("later_pack"))
-	check(r.result == "later" and r.kind == 3, "a later pack's code is kept, and the note says to update")
-	check(s.packs().is_empty() and s.entries.size() == 1, "it unlocks nothing yet")
-	check(s.redeem(code("later_pack")).result == "again", "pasting it again: already redeemed")
-	var newer = Codes.new()
-	newer.path = s.path
-	newer.trust(Admin.TEST_KEYS)
-	newer.grants = Codes.GRANTS.duplicate()
-	newer.grants[3] = {"packs": ["supporter"]}
-	newer.load_file()
-	check(newer.has_pack("supporter"), "a version that knows its kind unlocks it")
+	check(not s.has_full(), "no codes: not the full edition")
+	r = s.redeem(code("full"))
+	check(r.result == "ok" and r.kind == Codes.FULL and Codes.FULL == 3, "a full code (kind 3) redeems")
+	check(s.has_full(), "it unlocks the full edition")
+	check(s.packs().is_empty() and s.purses().is_empty(), "and no pack and no berries")
+	check(s.held()[0].known and s.held()[0].kind == Codes.FULL, "listed as known")
+	check(s.redeem(code("full")).result == "again", "pasting it again: already redeemed")
+	check(store().has_full(), "after a restart, still full")
+	var ec = Economy.new()
+	ec.save_path = dir.path_join("economy.json")
+	ec.infinite_flag = dir.path_join("no_infinite_flag")
+	ec.load_save()
+	ec.start_over()
+	ec.free()
+	check(store().has_full(), "and after Start over")
+	clean()
+	s = store()
+	s.redeem(code("creator"))
+	check(s.has_full(), "a creator code unlocks the full edition too")
+	clean()
+	s = store()
+	s.set_session("creator", true)
+	check(not s.has_full(), "a session creator pack isn't a code: the edition has its own switch")
+	check(Codes.GRANTS[Codes.FULL] == {"edition": "full"} and Codes.GRANTS[Codes.CREATOR].get("edition") == "full",
+		"codes.gd: the full code and the creator code grant the full edition")
+
+	# --- A code of a kind this version doesn't know: kept, unlocks once known.
+	# As a version before the full code saw one: kind 3 taken out of its grants.
+	clean()
+	var older = Codes.new()
+	older.path = dir.path_join("codes.json")
+	older.trust(Admin.TEST_KEYS)
+	older.grants = Codes.GRANTS.duplicate()
+	older.grants.erase(Codes.FULL)
+	older.load_file()
+	r = older.redeem(code("full"))
+	check(r.result == "later" and r.kind == 3, "a later kind's code is kept, and the note says to update")
+	check(older.packs().is_empty() and not older.has_full() and older.entries.size() == 1, "it unlocks nothing yet")
+	check(not older.held()[0].known, "and is listed as for a newer version")
+	check(older.redeem(code("full")).result == "again", "pasting it again: already redeemed")
+	var newer = store()
+	check(newer.has_full(), "a version that knows its kind unlocks it")
 	check(newer.held()[0].known, "and lists it as known")
 
 	# --- Revoked codes: refused when new, kept when already redeemed.
