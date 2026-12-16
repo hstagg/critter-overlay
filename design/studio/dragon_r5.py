@@ -27,6 +27,7 @@ from sheet import sheet
 
 BONES = 36
 LENGTH = 320
+HEAD_FIT = False   # round 6: fit the frame to the turned head's real corners
 
 
 def f1(v):
@@ -68,6 +69,7 @@ def spine(keys):
         a, b = d[j], d[j + 1]
         out.append(tuple(a[m] + (b[m] - a[m]) * f for m in range(3)))
     x0, y0 = out[0][0], out[0][1]
+    spine.last = (x0, y0, k)
     return [((x - x0) * k, (y - y0) * k, z) for x, y, z in out]
 
 
@@ -194,7 +196,7 @@ def antler(x, y, fill, k=1.0):
 
 
 # --- legs ----------------------------------------------------------------------
-def leg(hip, a1, a2, p, far=False, k=1.0):
+def leg(hip, a1, a2, p, far=False, k=1.0, fwd=None):
     """Upper leg, lower leg, knee tuft, and a foot of four clawed toes.
     a1, a2: angles from straight down, positive towards the head."""
     coat = p['coat_dk'] if far else p['coat']
@@ -202,7 +204,8 @@ def leg(hip, a1, a2, p, far=False, k=1.0):
     r1, r2 = math.radians(a1), math.radians(a2)
     knee = (hip[0] + math.sin(r1) * 18 * k, hip[1] + math.cos(r1) * 18 * k)
     ank = (knee[0] + math.sin(r2) * 15 * k, knee[1] + math.cos(r2) * 15 * k)
-    fwd = 1 if a2 >= -40 else -1
+    if fwd is None:
+        fwd = 1 if a2 >= -40 else -1
     o = ''
     for j, (dx, dy, h) in enumerate(((-1, 0.2, 15), (-1, 0.7, 13))):
         o += lock(knee[0] - 2 * fwd, knee[1], -fwd * abs(dx), dy, h * k, 9 * k, mane, 2.2, 0.35)
@@ -264,6 +267,21 @@ def head(p, pearl=False):
 
 
 # --- the whole dragon ----------------------------------------------------------
+def legs_for(B, pose):
+    """The pose's own legs, or legs that hang from the belly and reach
+    towards the head, whichever way the body happens to bend."""
+    if pose.get('legs'):
+        return [(s, a1, a2, side, None) for s, a1, a2, side in pose['legs']]
+    out = []
+    for s, sw1, sw2, side in ((0.13, 20, -5, -1), (0.16, 32, 5, 1), (0.55, -15, 10, -1), (0.58, -30, 15, 1)):
+        q, t, nb, w, z, i = B.at(s)
+        base = math.degrees(math.atan2(-nb[0], -nb[1]))
+        ah = math.degrees(math.atan2(-t[0], -t[1]))
+        sign = 1 if ((ah - base + 180) % 360 - 180) >= 0 else -1
+        out.append((s, base + sw1 * sign, base + sw1 * sign + (sw2 - sw1) * sign * 0.6, side, 1 if -t[0] >= 0 else -1))
+    return out
+
+
 def dragon(p, pose, bones=False):
     B = Body(spine(pose['keys']))
     up, dn = B.side(1.0), B.side(-1.0)
@@ -308,18 +326,28 @@ def dragon(p, pose, bones=False):
     add(z - 0.01, -B.n - 1, o)
     # legs
     feet = []
-    for s, a1, a2, side in pose['legs']:
+    for s, a1, a2, side, fwd in legs_for(B, pose):
         q, t, nb, w, z, i = B.at(s)
         far = side < 0
         hip = off(q, nb, -w * (0.15 if far else 0.4))
-        o, toes = leg(hip, a1, a2, p, far)
+        o, toes = leg(hip, a1, a2, p, far, fwd=fwd)
         feet += toes
         add(z + (0.5 if not far else -0.5), -i, o)
     # head
     t0 = B.t[0]
-    ha = math.degrees(math.atan2(-t0[1], -t0[0])) * 0.2 + pose.get('nod', 6)
+    flip = -t0[0] < 0                              # the head turns to face left
+    dx_ = abs(t0[0])
+    ha = max(-45, min(45, math.degrees(math.atan2(-t0[1], dx_)) * pose.get('tilt', 0.2))) + pose.get('nod', 6)
     hx, hy = B.p[0]
-    add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) rotate({f1(ha)}) scale(1.15)">{head(p, p.get("pearl"))}</g>')
+    hs = f'rotate({f1(-ha)}) scale(-1.15 1.15)' if flip else f'rotate({f1(ha)}) scale(1.15)'
+    add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) {hs}">{head(p, p.get("pearl"))}</g>')
+    x0, y0, kk = spine.last
+    for kind, x, y, ck, op, z in pose.get('items', []):
+        x, y = (x - x0) * kk, (y - y0) * kk
+        add(z, 0, cloud(x, y, ck, op, p) if kind == 'cloud' else wisp(x, y, ck, p, op))
+    if pose.get('trail'):                          # a puff left where the tail has been
+        q, t, nb, w, z, _ = B.at(1.0)
+        add(-5, 0, wisp(q[0] + t[0] * 34, q[1] + t[1] * 34 + 6, 0.9, p, 0.55))
 
     body = ''.join(s for _, _, s in sorted(items, key=lambda it: (it[0], it[1])))
     back = ''
@@ -334,18 +362,25 @@ def dragon(p, pose, bones=False):
             body += line(f'M{P(B.p[k])} L{P(B.p[k + 1])}', '#7A4FC9', 2.6)
         for k in range(B.n + 1):
             body += f'<circle cx="{f1(B.p[k][0])}" cy="{f1(B.p[k][1])}" r="{3.4 if k % 6 == 0 else 2.2}" fill="#7A4FC9"/>'
-        for s, *_ in pose['legs']:
+        for s, *_ in legs_for(B, pose):
             q = B.at(s)[0]
             body += f'<circle cx="{f1(q[0])}" cy="{f1(q[1])}" r="5" fill="none" stroke="#E0457B" stroke-width="2.4"/>'
     # fit the frame: the spine, a box for the head, the feet
     tip = (B.p[-1][0] + B.t[-1][0] * 40, B.p[-1][1] + B.t[-1][1] * 40)
     xs = [x for x, _ in B.p] + [hx - 34, hx + 110, tip[0]] + [f[0] for f in feet]
     ys = [y for _, y in B.p] + [hy - 80, hy + 76, tip[1]] + [f[1] + 8 for f in feet]
+    if HEAD_FIT:
+        xs, ys = xs[:B.n + 1] + xs[B.n + 3:], ys[:B.n + 1] + ys[B.n + 3:]
+        r = math.radians(-ha if flip else ha)
+        for cx_, cy_ in ((-40, -92), (110, -92), (110, 84), (-40, 84)):
+            cx_, cy_ = cx_ * 1.15 * (-1 if flip else 1), cy_ * 1.15
+            xs.append(hx + cx_ * math.cos(r) - cy_ * math.sin(r))
+            ys.append(hy + cx_ * math.sin(r) + cy_ * math.cos(r))
     k = min(1.0, (W - 16) / (max(xs) - min(xs)), (H - 20) / (max(ys) - min(ys)))
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     g = f'translate({f1(W / 2 + pose.get("dx", 0))} {f1(H / 2 - 4)}) scale({k:.3f}) translate({f1(-cx)} {f1(-cy)})'
-    shadow = ell(W / 2, GROUND + 4, 80, 5, '#000000', 0, 'opacity="0.05"')
-    return svg(f'{shadow}<g transform="{g}">{back}{body}</g>')
+    shadow = ell(W / 2, H - 10, 80, 5, '#000000', 0, 'opacity="0.05"')
+    return svg(f'{shadow}<g transform="{g}">{back}{body}</g>', W, H)
 
 
 BASE = dict(horn='#FFF1CC', horn_dk='#E6D3A6', claw='#FFF6E6')
