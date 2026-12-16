@@ -87,6 +87,8 @@ extends Node2D
 ##                      bottom of the screen, in this order
 ##   --cast-gap=PX      with --cast: side by side PX apart (times --zoom),
 ##                      centred, rather than spread across the screen
+##   --cast-y=F         with --cast: sitting F of the way down the screen
+##                      (0 the top, 1 the bottom) rather than on the bottom edge
 ##   --cast-hand=A,B,.. with --cast: the pretend pointer visits each critter in
 ##                      turn and does one thing to it: tickle (a rub), pop (a
 ##                      click), point (rests on it) or skip (filming; the film
@@ -229,6 +231,7 @@ var shop_demo := []            # --shop-demo
 var poke_demo := []            # --poke-demo
 var cast := []                 # --cast
 var cast_gap := 0.0            # --cast-gap
+var cast_y := -1.0             # --cast-y
 var cast_hand := []            # --cast-hand
 var dress_flag := {}           # --dress: species -> items
 var props_flag := {}           # --props: showpiece -> x
@@ -407,6 +410,8 @@ func _ready() -> void:
 			cast = Array(v.split(","))
 		elif arg.begins_with("--cast-gap="):
 			cast_gap = float(v)
+		elif arg.begins_with("--cast-y="):
+			cast_y = float(v)
 		elif arg.begins_with("--cast-hand="):
 			cast_hand = Array(v.split(","))
 		elif arg.begins_with("--poke-demo="):
@@ -710,7 +715,8 @@ func _ready() -> void:
 			var x := area.position.x + area.size.x * (i + 1.0) / (cast.size() + 1.0)
 			if cast_gap > 0.0:
 				x = area.get_center().x + (i - (cast.size() - 1) * 0.5) * cast_gap * Critter.zoom
-			var h = _spawn("roam", "sit", Vector2(x, area.end.y - 60.0 * Critter.zoom), cast[i])
+			var y := area.end.y - 60.0 * Critter.zoom if cast_y < 0.0 else area.position.y + area.size.y * cast_y
+			var h = _spawn("roam", "sit", Vector2(x, y), cast[i])
 			h.critter.mode_left = INF
 			line.append(h)
 		if not cast_hand.is_empty():
