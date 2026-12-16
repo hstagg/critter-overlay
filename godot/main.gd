@@ -1918,7 +1918,8 @@ func _run_shop_demo() -> void:
 		if tile != null:
 			var rail = settings_win.live.get("shop_rail")
 			if rail is ScrollContainer and is_instance_valid(rail):
-				rail.ensure_control_visible(tile)
+				# The tile in the middle of the rail, not cut off at its edge.
+				rail.scroll_vertical = int(tile.position.y + tile.size.y * 0.5 - rail.size.y * 0.5)
 				await _hand_frame()
 			await _hand_click_ui(settings_win, tile, "try%d" % (n + 1))
 		else:
