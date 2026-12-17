@@ -192,6 +192,7 @@ func _init() -> void:
 		w.free()
 
 	tables_checks(root)
+	settings_checks(root)
 	clear_dir(root)
 	print("locks_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -271,3 +272,53 @@ func tables_checks(root: String) -> void:
 	Species.marked.erase(kind)
 	Wear.EDITIONS.erase(item)
 	Wear.EDITIONS.erase(prop)
+
+
+func settings_checks(root: String) -> void:
+	# Step 4c: Creator for everyone, locked for free; the edition line on
+	# Edition and codes; the Founder thank-you once.
+	var src := FileAccess.get_file_as_string("res://gui/settings_pages.gd")
+	check(src.contains("_creator_section() if _full() else _creator_locked()"), "App shows Creator to all: the switch for full, the lock for free")
+	check(src.contains('["codes", "Edition and codes"]'), "the codes tab is called Edition and codes")
+	for dark in [true, false]:
+		K.c = Palette.colours(dark)
+		K.dark = dark
+		var theme := "dark" if dark else "light"
+		var main := StubMain.new()
+		var w := StubWin.new()
+		w.main = main
+		w.dark = dark
+		var pages = Pages.new(w)
+		w.pages = pages
+		var cl: Control = pages._creator_locked()
+		check(chips(cl) == 1 and words(cl).has("Creator mode") and words(cl).has("Get the full edition"), "%s: Creator, locked, says what it is with the chip and the button" % theme)
+		w.went.clear()
+		press(cl, "Get the full edition")
+		check(w.went == ["codes"], "%s: and the button opens Edition and codes" % theme)
+		cl.free()
+		for which in ["free", "full", "founder"]:
+			main.edition.session = which
+			var e: Control = pages._edition_section()
+			var name: String = {"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which]
+			check(words(e).has(name), "%s, %s: the edition line says %s" % [theme, which, name])
+			check((chips(e) == 1) == (which == "free"), "%s, %s: the chip only for free" % [theme, which])
+			check(words(e).has("Get the full edition") == (which == "free"), "%s, %s: the button only for free" % [theme, which])
+			e.free()
+		main.free()
+		w.free()
+
+	# The Founder thank-you: on the start that writes edition.json, never after.
+	var save := root.path_join("old_settings.json")
+	var f := FileAccess.open(save, FileAccess.WRITE)
+	f.store_string("{}")
+	f.close()
+	var ed := Edition.new()
+	ed.path = root.path_join("edition.json")
+	ed.decide([save], [], false, "3.6.0")
+	check(ed.fresh and ed.founder, "a Founder's first 3.6.0 start: fresh, Founder")
+	var again := Edition.new()
+	again.path = ed.path
+	again.decide([save], [], false, "3.6.0")
+	check(not again.fresh and again.founder, "the next start: still Founder, not fresh, so no second thank-you")
+	var msrc := FileAccess.get_file_as_string("res://main.gd")
+	check(msrc.contains("edition.fresh and edition.founder") and msrc.contains("founder_thanks()"), "main shows the thank-you only then")

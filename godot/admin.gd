@@ -334,7 +334,7 @@ func run(action: String, chosen := "kitten") -> void:
 		"wear_sheet":
 			wear_sheet()
 		"code":
-			# Settings > Codes and packs with a test code in the box (TEST_CODES), or a
+			# Settings > Edition and codes with a test code in the box (TEST_CODES), or a
 			# Supporter code with one letter changed ("wrong").
 			var text: String = TEST_CODES.get(arg, "")
 			if arg == "wrong":
@@ -355,6 +355,8 @@ func run(action: String, chosen := "kitten") -> void:
 			full_only_roll()
 		"lock":
 			lock(arg)
+		"lockshots":
+			lock_shots(arg)
 		"edition":
 			# The edition for this session, with About open to show it.
 			set_edition(arg)
@@ -1088,6 +1090,16 @@ func gate(which: String) -> void:
 
 func lock(which: String) -> void:
 	# The step 4 audit rows: each page as free.
+	if which in ["creator", "codes"]:
+		set_edition("free")
+		if which == "creator":
+			main.open_settings_at("system", "creator")
+		else:
+			main.open_settings("codes")
+		return
+	if which == "founder":
+		main.founder_thanks()
+		return
 	if which in ["collection", "kind", "shop"]:
 		# No real kind or item is full-only until the dragon: mark the
 		# unicorn and the first Shop item for this session only.
@@ -1095,7 +1107,12 @@ func lock(which: String) -> void:
 		var first: String = Wear.ITEMS.keys()[0]
 		Wear.EDITIONS[first] = "full"
 		set_edition("free")
-		main.open_settings({"collection": "collection", "kind": "critter", "shop": "shop"}[which], "unicorn" if which != "shop" else "kitten")
+		if which == "shop":
+			main.open_settings("shop", "kitten")
+			main.settings_win.pages.shop_try = first   # tried on: the panel's button too
+			main.settings_win.rebuild()
+		else:
+			main.open_settings({"collection": "collection", "kind": "critter"}[which], "unicorn")
 		return
 	var my = null
 	if which == "edit":
@@ -1123,6 +1140,36 @@ func lock(which: String) -> void:
 		my.view = {"make": "make", "page": "lock", "room": "list"}[which]
 		my.selected = "shapes" if which == "page" else ""
 	main.settings_win.rebuild()
+
+
+func lock_shots(dir: String) -> void:
+	# --admin-run=lockshots:DIR: a picture of every lock page as the game
+	# draws it (split step 4), dark then light, then the Founder thank-you.
+	# Pictures for checking by eye: a run on the test VM, with throwaway saves.
+	DirAccess.make_dir_recursive_absolute(dir)
+	var shots := [["make", "lock:make"], ["lock-page", "lock:page"], ["keeps-3", "lock:room"], ["edit", "lock:edit"],
+		["collection", "lock:collection"], ["kind-page", "lock:kind"], ["shop", "lock:shop"], ["creator", "lock:creator"],
+		["codes-free", "lock:codes"], ["codes-full", "full"], ["codes-founder", "founder"]]
+	for theme in ["dark", "light"]:
+		main.settings.set_value("system.theme", theme)
+		await get_tree().create_timer(1.0).timeout
+		for i in shots.size():
+			var act: String = shots[i][1]
+			if act.begins_with("lock:"):
+				run(act)
+			else:
+				set_edition(act)
+				main.open_settings("codes")
+			await get_tree().create_timer(1.5).timeout
+			main.settings_win.get_texture().get_image().save_png(dir.path_join("%s-%02d-%s.png" % [theme, i + 1, shots[i][0]]))
+			print("LOCKSHOT ", theme, " ", shots[i][0])
+		main.founder_thanks()
+		await get_tree().create_timer(2.0).timeout
+		if not main.toasts.toasts.is_empty():
+			main.toasts.toasts[-1].win.get_texture().get_image().save_png(dir.path_join("%s-12-founder-thanks.png" % theme))
+	set_edition("")
+	print("LOCKSHOTS DONE")
+	main.quit_app()
 
 
 func full_only_roll() -> void:

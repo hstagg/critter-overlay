@@ -69,14 +69,14 @@ func build(page: String, body: VBoxContainer) -> void:
 # Settings on the App tab. "codes" is where a code is redeemed, and the one
 # place anything locked sends the player: open_settings("codes") in main.gd,
 # w.go("codes") from a page.
-const TABS := [["focus", "Desk"], ["world", "World"], ["sound", "Sound"], ["system", "App"], ["codes", "Codes and packs"]]
+const TABS := [["focus", "Desk"], ["world", "World"], ["sound", "Sound"], ["system", "App"], ["codes", "Edition and codes"]]
 # What each tab holds, said under the tabs.
 const TAB_SAYS := {
 	"focus": "Critters gather while you work and curl up for a nap when you step away.",
 	"world": "How the living world behaves, and how rare things get.",
 	"sound": "Little squeaks, peeps and bloops when you pop a critter.",
 	"system": "Startup, shortcuts, updates and the small print.",
-	"codes": "A code unlocks a pack. Redeem one here; the codes this computer holds are kept below.",
+	"codes": "Which edition you have, and where to get the full one. A code unlocks the full edition or a pack; the codes this computer holds are kept below.",
 }
 
 
@@ -100,7 +100,9 @@ func _settings(tab: String, body: VBoxContainer) -> void:
 		"world": _world(body)
 		"sound": _sound(body)
 		"system": _system(body)
-		"codes": body.add_child(_codes_section())
+		"codes":
+			body.add_child(_edition_section())
+			body.add_child(_codes_section())
 
 
 func header(body: VBoxContainer, title: String, sub: String, right: Control = null) -> void:
@@ -1725,7 +1727,7 @@ func _system(body: VBoxContainer) -> void:
 		_toggle_row("Record what you meet", "Each critter and tier you meet goes in your Collection. Off: nothing new is added.", "system.seen_log"),
 	])))
 
-	var creator: Control = _creator_section() if _full() else null
+	var creator: Control = _creator_section() if _full() else _creator_locked()
 	if creator != null:
 		body.add_child(creator)
 		if jump == "creator":
@@ -1850,6 +1852,62 @@ func _codes_section() -> Control:
 	for e in held:
 		rows.append(_code_row(e))
 	return K.section("Codes", K.card(rows))
+
+
+func _edition_section() -> Control:
+	# The edition line (split step 4): which one, and for free where the full
+	# one is (itch.io; Steam's comes later). The code box follows, as before.
+	var c := K.c
+	var which: String = w.main.edition.which() if w.main.get("edition") != null else "full"
+	var row := K.hbox(12)
+	var t := K.vbox(4)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tl := K.hbox(8)
+	tl.add_child(UI.label({"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which], 17, c.ink, 600, true))
+	if which == "free":
+		tl.add_child(K.lock_chip())
+	t.add_child(tl)
+	var d := UI.label({
+		"free": "Every critter, the Collection, the Shop and pictures of your own. The full edition adds the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment, yours for good.",
+		"full": "Everything is yours: the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. Thank you.",
+		"founder": "You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Thank you.",
+	}[which], 13, c.ink2, 400)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = 280
+	t.add_child(d)
+	row.add_child(t)
+	if which == "free":
+		var b := K.button("Get the full edition", "bp", "", true, func(): OS.shell_open(HOME))
+		b.tooltip_text = "Opens Critter Overlay's itch.io page. Its code goes in the box below."
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(b)
+	var s := K.section("Your edition", K.card([K.margins(row, 20, 16, 20, 16)]))
+	s.name = "EditionLine"
+	return s
+
+
+func _creator_locked() -> Control:
+	# Creator, as free (split step 4): there, bright, with the chip, and the
+	# one button. Its switch is the full edition's.
+	var c := K.c
+	var row := K.hbox(12)
+	var t := K.vbox(4)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tl := K.hbox(8)
+	tl.add_child(UI.label("Creator mode", 15, c.ink, 700))
+	tl.add_child(K.lock_chip())
+	t.add_child(tl)
+	var d := UI.label("Call any everyday critter in its Common, Rare or Epic look, whenever you like, for filming or screenshots.", 13, c.ink2, 400)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = 280
+	t.add_child(d)
+	row.add_child(t)
+	var b := K.button("Get the full edition", "bp", "", true, func(): w.go("codes"))
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(b)
+	var s := K.section("Creator", K.card([K.margins(row, 20, 16, 20, 16)]))
+	s.name = "CreatorLocked"
+	return s
 
 
 func _creator_section() -> Control:
