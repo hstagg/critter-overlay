@@ -1864,8 +1864,6 @@ func _edition_section() -> Control:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var tl := K.hbox(8)
 	tl.add_child(UI.label({"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which], 17, c.ink, 600, true))
-	if which == "free":
-		tl.add_child(K.lock_chip())
 	t.add_child(tl)
 	var d := UI.label({
 		"free": "Every critter, the Collection, the Shop and pictures of your own. The full edition adds the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment, yours for good.",
