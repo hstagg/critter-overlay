@@ -1,0 +1,26 @@
+{
+ "_note": "Tickle and pop along a line (vertical): three dressed critters side by side; the pointer does to each what --cast-hand says (tickle rubs it until it giggles, pop clicks it away), with a word over each as it is done. Film: --cast=A,B,C --cast-gap=128 --cast-y=0.42 --zoom=1.0 --cast-hand=tickle,tickle,pop --dress=.. --seconds=14 (60 fps); the take marks visit1 to visit3, and tickleN or popN. Same framing as desk-hand-line (labels at x 140, 450, 755 with cam_x 0.53). Vars: scene, theme, wall, lights, tree, clock, date, cam_x, x1, x2, x3, label_y, say1, say2, say3 (the word over each, e.g. nice / nice / naughty), hook, ask, length (about 13), end (length - 2.4), music, drop (the track second to land on the pop, act3).",
+ "fps": 30,
+ "ss": 2,
+ "desk": {"scene": "{scene}", "theme": "{theme}", "wall": "{wall}", "lights": "{lights}", "tree": "{tree}", "style": "win", "clock": "{clock}", "date": "{date}"},
+ "surround": [16, 14, 24],
+ "from": {"on": "mark:visit1", "lead": 0.6},
+ "length": {length},
+ "cursor": {"scale": 1.5, "trail": false, "rings": true},
+ "camera": {"mode": "fixed", "x": {cam_x}, "y": 0.42, "tight": 1.0},
+ "titles": [
+  {"t": 0.0, "dur": 2.8, "text": "{hook}", "pos": "top", "size": 76, "plate": true},
+  {"on": "mark:visit1", "delay": 0.9, "dur": 30, "text": "{say1}", "pos": {label_y}, "x": {x1}, "size": 64, "plate": true},
+  {"on": "mark:visit2", "delay": 0.9, "dur": 30, "text": "{say2}", "pos": {label_y}, "x": {x2}, "size": 64, "plate": true},
+  {"on": "mark:visit3", "delay": 0.1, "dur": 30, "text": "{say3}", "pos": {label_y}, "x": {x3}, "size": 64, "plate": true},
+  {"on": "mark:visit3", "delay": 1.4, "dur": 30, "text": "{ask}", "pos": "top", "size": 80, "plate": true},
+  {"t": {end}, "dur": 2.4, "text": "Critter Overlay\nfree on itch.io · link in bio", "pos": 1300, "size": 62, "plate": true}
+ ],
+ "sfx": [
+  {"on": "mark:visit1", "offset": 0.5, "sound": "game:{sp1}", "gain": 0.5},
+  {"on": "mark:visit2", "offset": 0.5, "sound": "game:{sp2}", "gain": 0.5},
+  {"on": "mark:visit3", "offset": 0.15, "sound": "pop", "gain": 0.55},
+  {"at": {end}, "sound": "motif", "gain": 0.5}
+ ],
+ "music": {"file": "{music}", "gain": 0.4, "drop": {drop}, "at": 0.6, "fade": 1.0}
+}

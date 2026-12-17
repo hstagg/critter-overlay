@@ -14,7 +14,7 @@
  },
  "titles": [
   {"t": 0.0, "dur": 2.4, "text": "{hook}", "pos": "top", "size": 78, "plate": true},
-  {"t": {end}, "dur": 2.2, "text": "Critter Overlay\nfree for Windows", "pos": "top", "size": 70}
+  {"t": {end}, "dur": 2.2, "text": "Critter Overlay\nfree on itch.io\nlink in bio", "pos": "top", "size": 70}
  ],
  "voiceover": {"file": "{vo}", "at": 0.3, "gain": 1.0, "duck": 0.3},
  "captions": {"max_words": 3, "size": 104, "y": 800},

@@ -55,5 +55,14 @@ class Captions(unittest.TestCase):
         self.assertAlmostEqual(ch[0][1], 0.5 + 0.4 + 0.35)       # leaves 0.35 s after a pause
 
 
+class Cuts(unittest.TestCase):
+    def test_every_cut_is_json_once_its_vars_are_filled(self):
+        import json
+        import re
+        for f in sorted((Path(__file__).parent / "cuts").glob("*.json")):
+            with self.subTest(cut=f.name):
+                json.loads(re.sub(r"\{(\w+)\}", "1", f.read_text(encoding="utf-8")))
+
+
 if __name__ == "__main__":
     unittest.main()

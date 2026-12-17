@@ -126,7 +126,10 @@ Free has to sell the game. Full has to sell the next step.
 knows yet what share of players that is. The two launch species (six
 Collection slots) and the wardrobe give everyone else a reason. Without them
 the line is weak. So **two new species are part of the launch, not a
-nice-to-have** (decision 5).
+nice-to-have** (decision 5). Decided 2026-12-15: they are **a dragon, the
+first mythical Legendary** (the Legendary tier is for mythical creatures
+from now on), **and one new everyday species**; unlocking full brings the
+dragon for one visit (`docs/split-build-plan.md`, step 7).
 
 ### 3.4 How locks look
 
@@ -344,3 +347,10 @@ Decided: the direction (D36), Founders (section 5), the faster schedule
 5. **New species for launch:** two, each with Rare and Epic versions, plus
    the full-edition wardrobe. Which two?
 6. **Measuring use**, if anything is to be added (section 6).
+
+**Answered 2026-12-13** (`docs/split-build-plan.md`, section 6): unlock
+**A**; the Founder mark in its own file `edition.json`; the lock on picture
+30 as drawn; Supporter Pack items stay hidden until owned; the two species
+are settled in design sessions, one at a time; GodotSteam and the Steam
+updater are decided in February; every full player gets creator mode; no
+measuring.
