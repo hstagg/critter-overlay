@@ -227,6 +227,8 @@ static func install(staged: Dictionary) -> String:
 	if staged.error != "" or staged.folder == "":
 		return ""
 	if staged.v2:
+		if Customs._no_room():         # free keeps 3 (step 3)
+			return ""
 		var before := Customs.ids()
 		Customs.carry_over(staged.folder, {})
 		var after := Customs.ids().filter(func(i): return not i in before)
