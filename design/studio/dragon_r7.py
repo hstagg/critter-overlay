@@ -42,7 +42,7 @@ def pile(turns=3.25, n=40):
 def bite_keys():
     """A ring from the neck round to the tail, the tip ending in the mouth.
     The end point is solved so the tip lands at the mouth however the ring is scaled."""
-    ring = [(0, 0), (-30, 6), (-58, 26), (-72, 60), (-62, 95), (-32, 118), (8, 124), (48, 112), (86, 88), (112, 62), (120, 34), (108, 20)]
+    ring = [(0, 0), (-30, 6), (-58, 26), (-72, 60), (-62, 95), (-32, 118), (8, 124), (48, 112), (86, 88), (112, 62), (120, 34), (104, 16)]
     end = [80, 22]
     for _ in range(30):
         pts = dragon_r5.spine(ring + [tuple(end)])
@@ -55,14 +55,16 @@ def bite_keys():
 
 
 def curly():
-    """Head down sniffing, the body arching over and rolling into a curl at the tail."""
-    keys = [(0, 0), (-18, -30), (-28, -64), (-55, -88), (-90, -88), (-110, -64), (-108, -34), (-122, -8), (-152, -2), (-176, -22)]
-    cx, cy = -160, -48                                        # the tail's own little spiral
-    for k in range(1, 15):
+    """Head down sniffing, the body arching over and rolling into a curl at
+    the tail. The curl carries straight on from the body and stays wide
+    enough (radius 34 to 22) that no bone bends more than about 30 degrees."""
+    keys = [(0, 0), (-18, -30), (-28, -64), (-55, -88), (-90, -88), (-110, -64), (-108, -34), (-122, -8), (-150, 0)]
+    cx, cy = -168, -34                                        # the curl's centre, above where the body leaves off
+    for k in range(15):
         f = k / 14
-        a = math.radians(160 - 330 * f)
-        r = 24 - 15 * f
-        keys.append((cx + r * math.cos(a), cy - r * math.sin(a)))
+        a = math.radians(90 + 300 * f)
+        r = 34 - 12 * f
+        keys.append((cx + r * math.cos(a), cy + r * math.sin(a)))
     return keys
 
 
@@ -75,7 +77,7 @@ STRETCH = dict(keys=[(0, 0), (-30, 20), (-55, 50), (-90, 70), (-130, 60), (-155,
 
 NEW = {
     13: ('Head down, curly', dict(keys=curly(), tilt=0.3, nod=14)),
-    14: ('Curled up asleep', dict(keys=pile(), sleep=True, nod=24, head_z=6, leg_k=0.5, tuck=True,
+    14: ('Curled up asleep', dict(keys=pile(), sleep=True, nod=24, head_z=6, leg_k=0.5, tuck=True, caps=True,
                                   legs=[(0.06, 70, 110, 1)],
                                   items=[('cloud', 6, 84, 2.0, 1.0, -9)])),
     15: ('Lazy drift, upside down', dict(keys=[(0, 0), (-35, 10), (-75, 30), (-110, 30), (-140, 10), (-160, -15), (-200, -25),

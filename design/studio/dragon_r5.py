@@ -457,6 +457,16 @@ def dragon(p, pose, bones=False):
         for L, rv in ((up, False), (dn, False)):
             o += f'<path d="M{P(L[i])} {piece(L, i)}" stroke="{OL}" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
         add(z, -i, o)
+    if pose.get('caps'):                           # round 7: where a coil turns away, the body seen end-on
+        for i in range(1, B.n):
+            (ax, ay), (bx, by), (cx_, cy_) = B.p[i - 1], B.p[i], B.p[i + 1]
+            bend = abs((math.degrees(math.atan2(cy_ - by, cx_ - bx) - math.atan2(by - ay, bx - ax)) + 180) % 360 - 180)
+            if bend > 50:
+                w = B.w(i) * 1.02
+                o = ell(bx, by, w, w, p['coat'], 3.6)
+                o += f'<path d="M{f1(bx - w * 0.55)} {f1(by - w * 0.2)} A{f1(w * 0.6)} {f1(w * 0.6)} 0 0 1 {f1(bx + w * 0.1)} {f1(by - w * 0.6)}" stroke="#FFFFFF" stroke-width="2.4" fill="none" opacity="0.35" stroke-linecap="round"/>'
+                o += swirl(bx, by + w * 0.1, w * 0.38, p['coat_dk'], 1.8, 0.7)
+                add(B.z[i], 0.5, o)
     # tail flame
     q, t, nb, w, z, _ = B.at(1.0)
     o = ''
