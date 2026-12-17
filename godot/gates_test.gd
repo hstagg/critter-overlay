@@ -100,7 +100,7 @@ func _init() -> void:
 	for scr in ["res://gui/kit_screen.gd", "res://gui/frames_screen.gd"]:
 		check(body(scr, "start").contains("my.w.main is Node and not my.w.main.full()"), "free can't open %s" % scr.get_file())
 	check(body("res://share.gd", "install").contains("_no_room()"), "a v2.0 shared critter counts too")
-	check(body("res://gui/settings_pages.gd", "_system").contains("_creator_section() if w.main.full()"),
+	check(body("res://gui/settings_pages.gd", "_system").contains("_creator_section() if _full()"),
 		"Settings > App > Creator is the full edition's")
 	# The Studio's Edit button and the frames and kit Edit go through these
 	# doors; a picture's Edit (importer.gd) stays free.
