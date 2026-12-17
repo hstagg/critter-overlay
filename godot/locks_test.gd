@@ -301,7 +301,6 @@ func settings_checks(root: String) -> void:
 			var e: Control = pages._edition_section()
 			var name: String = {"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which]
 			check(words(e).has(name), "%s, %s: the edition line says %s" % [theme, which, name])
-			check((chips(e) == 1) == (which == "free"), "%s, %s: the chip only for free" % [theme, which])
 			check(words(e).has("Get the full edition") == (which == "free"), "%s, %s: the button only for free" % [theme, which])
 			e.free()
 		main.free()

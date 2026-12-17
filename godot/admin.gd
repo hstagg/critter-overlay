@@ -1106,6 +1106,7 @@ func lock(which: String) -> void:
 		Species.marked["unicorn"] = true
 		var first: String = Wear.ITEMS.keys()[0]
 		Wear.EDITIONS[first] = "full"
+		Wear.EDITIONS[load("res://prop.gd").PROPS.keys()[0]] = "full"   # the rail's first tile, in view
 		set_edition("free")
 		if which == "shop":
 			main.open_settings("shop", "kitten")
@@ -1161,6 +1162,9 @@ func lock_shots(dir: String) -> void:
 				set_edition(act)
 				main.open_settings("codes")
 			await get_tree().create_timer(1.5).timeout
+			if shots[i][0] == "kind-page":
+				main.settings_win._scroll.scroll_vertical = 0   # the Collection's scroll is kept: the lock is at the top
+				await get_tree().create_timer(0.5).timeout
 			main.settings_win.get_texture().get_image().save_png(dir.path_join("%s-%02d-%s.png" % [theme, i + 1, shots[i][0]]))
 			print("LOCKSHOT ", theme, " ", shots[i][0])
 		main.founder_thanks()
