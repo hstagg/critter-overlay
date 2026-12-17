@@ -149,8 +149,13 @@ static func is_special(id: String) -> bool:
 	return bool(row(id).get("special", false))
 
 
+# Kinds marked full-only for this session only: the tests and the Admin
+# page's lock previews, while no real kind is (the dragon is the first).
+static var marked := {}
+
+
 static func full_only(id: String) -> bool:
-	return bool(row(id).get("full", false))
+	return marked.has(id) or bool(row(id).get("full", false))
 
 
 static func meetable(ids: Array, full: bool) -> Array:

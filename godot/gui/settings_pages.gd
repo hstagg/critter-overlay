@@ -543,6 +543,23 @@ func _critter(body: VBoxContainer) -> void:
 	names.add_child(title)
 	names.add_child(UI.label("Walks with %s" % Species.row(sp).get("gait", "its own gait"), 15, c.ink2, 400))
 	about.add_child(names)
+	if not _full() and Species.full_only(sp):
+		# A full-only kind, as free (split step 4): what it is, and the one button.
+		var lock := K.vbox(10)
+		var lt := K.hbox(8)
+		lt.add_child(UI.label("Visits the full edition", 17, c.ink, 600, true))
+		lt.add_child(K.lock_chip())
+		lock.add_child(lt)
+		var ld := UI.label("The %s comes to your desk once you have the full edition, with its own colours to find. Everything you have now stays." % lower, 13, c.ink2, 400)
+		ld.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ld.custom_minimum_size.x = 280
+		lock.add_child(ld)
+		var gb := K.button("Get the full edition", "bp", "", true, func(): w.go("codes"))
+		gb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		lock.add_child(gb)
+		var lc := K.card([K.margins(lock, 20, 16, 20, 16)])
+		lc.name = "KindLock"
+		about.add_child(lc)
 	about.add_child(_bond(sp))
 	about.add_child(_versions(sp))
 	head.add_child(about)
@@ -1107,6 +1124,7 @@ func _collection(body: VBoxContainer) -> void:
 		w.go("critter")
 	page.open_homemade = func(id): my.open("detail", id)
 	page.off = (_built(false) + _built(true)).filter(func(sp): return not S().sp(sp, "enabled"))
+	page.full = _full()
 	body.add_child(page)
 	page.setup(w.main.economy)
 	var to: String = back_to if back_to != "" else w.focus_species
@@ -1232,7 +1250,11 @@ func _dressing_room(sp: String, worn: Array, trying: Array, dyes: Dictionary) ->
 		var nm := UI.label(Wear.item_name(id), 22, c.ink, 600, true)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tr.add_child(nm)
-		tr.add_child(UI.label(_yours(id) if owned else "%s berries" % _thousands(price), 15, Palette.tier("fresh", w.dark).ink if owned else c.ink, 800))
+		var held: bool = not owned and _held(id)
+		if held:
+			tr.add_child(K.lock_chip())
+		else:
+			tr.add_child(UI.label(_yours(id) if owned else "%s berries" % _thousands(price), 15, Palette.tier("fresh", w.dark).ink if owned else c.ink, 800))
 		info.add_child(tr)
 		var btns := K.hbox(8)
 		var main_btn: Button
@@ -1246,6 +1268,8 @@ func _dressing_room(sp: String, worn: Array, trying: Array, dyes: Dictionary) ->
 				w.main.set_worn(sp, worn.filter(func(x): return Wear.slot(x) != Wear.slot(id)) + [id])
 				shop_try = ""
 				w.rebuild())
+		elif held:
+			main_btn = K.button("Get the full edition", "bp", "", false, func(): w.go("codes"))
 		elif eco.berries >= price:
 			main_btn = K.button("Buy for %s" % _thousands(price), "bp", "", false, func():
 				if eco.buy(id, price):
@@ -1498,7 +1522,10 @@ func _tile_prop(pid: String) -> Control:
 	t.add_child(_trim(UI.label(Prop.prop_name(pid), 13, c.ink, 800)))
 	var owned: bool = eco.owns(pid)
 	var line := "Out on your desk" if eco.props_out.has(pid) else (_yours(pid) if owned else "%s berries" % _thousands(Prop.PRICE))
-	t.add_child(_trim(UI.label(line, 12, Palette.tier("fresh", w.dark).ink if owned else c.ink2, 700)))
+	if not owned and _held(pid):
+		t.add_child(K.lock_chip())   # a full-only showpiece, as free
+	else:
+		t.add_child(_trim(UI.label(line, 12, Palette.tier("fresh", w.dark).ink if owned else c.ink2, 700)))
 	v.add_child(K.margins(t, 10, 8, 10, 8))
 	b.add_child(v)
 	b.pressed.connect(func():
@@ -1536,7 +1563,11 @@ func _prop_panel(pid: String) -> Control:
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tr.add_child(nm)
 	var owned: bool = eco.owns(pid)
-	tr.add_child(UI.label(_yours(pid) if owned else "%s berries" % _thousands(Prop.PRICE), 15, Palette.tier("fresh", w.dark).ink if owned else c.ink, 800))
+	var held: bool = not owned and _held(pid)
+	if held:
+		tr.add_child(K.lock_chip())
+	else:
+		tr.add_child(UI.label(_yours(pid) if owned else "%s berries" % _thousands(Prop.PRICE), 15, Palette.tier("fresh", w.dark).ink if owned else c.ink, 800))
 	info.add_child(tr)
 	var what := UI.label("It stands on your taskbar; drag it where you like, or right-click it to put it away. When you step away, sleepy critters curl up in it." + (" They go inside the cottage." if Prop.PROPS[pid][3] else ""), 13, c.ink2, 400)
 	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1548,6 +1579,8 @@ func _prop_panel(pid: String) -> Control:
 		btn = K.button("Put it away" if out else "Put it out", "bs" if out else "bp", "", false, func():
 			w.main.put_out(pid, not out)
 			w.rebuild())
+	elif held:
+		btn = K.button("Get the full edition", "bp", "", false, func(): w.go("codes"))
 	elif eco.berries >= Prop.PRICE:
 		btn = K.button("Buy for %s" % _thousands(Prop.PRICE), "bp", "", false, func():
 			w.confirm("Buy the %s?" % Prop.prop_name(pid).to_lower(), "%s berries. It goes straight onto your desktop." % _thousands(Prop.PRICE), "Buy it", func():
@@ -1600,13 +1633,27 @@ func _tile_item(id: String, sp: String, worn: Array) -> Control:
 	if Wear.PERKS.has(id):
 		t.add_child(_trim(UI.label(Wear.PERKS[id].text, 11, Palette.tier("legendary", w.dark).ink, 800)))
 	var price_text := "Wearing" if id in worn else (_yours(id) if owned else "%s berries" % _thousands(Wear.price(id)))
-	t.add_child(_trim(UI.label(price_text, 12, Palette.tier("fresh", w.dark).ink if owned else c.ink2, 700)))
+	if not owned and _held(id):
+		t.add_child(K.lock_chip())   # a full-only item, as free: the chip where the price would be
+	else:
+		t.add_child(_trim(UI.label(price_text, 12, Palette.tier("fresh", w.dark).ink if owned else c.ink2, 700)))
 	v.add_child(K.margins(t, 10, 8, 10, 8))
 	b.add_child(v)
 	b.pressed.connect(func():
 		shop_try = "" if picked else id
 		w.rebuild())
 	return b
+
+
+func _full() -> bool:
+	# The full edition (main.full()). A stand-in game with no edition is full.
+	return not w.main.has_method("full") or w.main.full()
+
+
+func _held(id: String) -> bool:
+	# A full-only item or showpiece, as free (split step 5): the chip, not a price.
+	var eco = w.main.economy
+	return eco != null and eco.has_method("sold") and not eco.sold(id)
 
 
 func _yours(id: String) -> String:
@@ -1678,7 +1725,7 @@ func _system(body: VBoxContainer) -> void:
 		_toggle_row("Record what you meet", "Each critter and tier you meet goes in your Collection. Off: nothing new is added.", "system.seen_log"),
 	])))
 
-	var creator: Control = _creator_section() if w.main.full() else null
+	var creator: Control = _creator_section() if _full() else null
 	if creator != null:
 		body.add_child(creator)
 		if jump == "creator":

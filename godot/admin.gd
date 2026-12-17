@@ -1087,7 +1087,16 @@ func gate(which: String) -> void:
 
 
 func lock(which: String) -> void:
-	# The step 4 audit rows for My critters: each page as free.
+	# The step 4 audit rows: each page as free.
+	if which in ["collection", "kind", "shop"]:
+		# No real kind or item is full-only until the dragon: mark the
+		# unicorn and the first Shop item for this session only.
+		Species.marked["unicorn"] = true
+		var first: String = Wear.ITEMS.keys()[0]
+		Wear.EDITIONS[first] = "full"
+		set_edition("free")
+		main.open_settings({"collection": "collection", "kind": "critter", "shop": "shop"}[which], "unicorn" if which != "shop" else "kitten")
+		return
 	var my = null
 	if which == "edit":
 		set_edition("full")

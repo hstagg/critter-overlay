@@ -139,8 +139,13 @@ static func lock_chip() -> PanelContainer:
 	# The full edition's lock (design/ui-3.5/look/30-pick-settings-lock.png):
 	# a padlock and "Full edition" in the accent ink on the selected-chip
 	# tint. No border, no grey: the locked thing stays bright beside it.
+	return lock_chip_in(c)
+
+
+static func lock_chip_in(colours: Dictionary) -> PanelContainer:
+	# The same chip, for a page that keeps its own colours (the Collection).
 	var p := PanelContainer.new()
-	var s := box(c.chip_sel, 8)
+	var s := box(colours.chip_sel, 8)
 	s.content_margin_left = 7
 	s.content_margin_right = 8
 	s.content_margin_top = 2
@@ -152,11 +157,11 @@ static func lock_chip() -> PanelContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 4)
 	var ic := TextureRect.new()
-	ic.texture = Icons.line("lock", 12, c.acc_ink)
+	ic.texture = Icons.line("lock", 12, colours.acc_ink)
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ic)
-	h.add_child(UI.label("Full edition", 12, c.acc_ink, 700))
+	h.add_child(UI.label("Full edition", 12, colours.acc_ink, 700))
 	p.add_child(h)
 	return p
 

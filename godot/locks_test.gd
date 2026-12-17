@@ -12,6 +12,12 @@ const Edition := preload("res://edition.gd")
 const Palette := preload("res://gui/palette.gd")
 const K := preload("res://gui/controls.gd")
 const Pages := preload("res://gui/settings_pages.gd")
+const Economy := preload("res://economy.gd")
+const Settings := preload("res://settings.gd")
+const Species := preload("res://species.gd")
+const Wear := preload("res://wear.gd")
+const Collection := preload("res://gui/collection.gd")
+const Prop := preload("res://prop.gd")
 
 var fails := 0
 var checks := 0
@@ -28,6 +34,10 @@ class StubMain extends Node:
 	# What the pages ask of main.gd about the edition.
 	var edition := Edition.new()
 	var opened := []
+	var economy: Node
+	var settings: Node
+	func met_variant(_sp: String) -> String:
+		return ""
 	func full() -> bool:
 		return edition.is_full()
 	func open_settings(page := "", _sp := "") -> void:
@@ -41,10 +51,11 @@ class StubWin extends Window:
 	var pages: RefCounted
 	var selected_species := ""
 	var dark := true
+	var went := []
 	func rebuild(_keep := true) -> void:
 		pass
-	func go(_page: String) -> void:
-		pass
+	func go(page: String) -> void:
+		went.append(page)
 	func confirm(_t: String, _b: String, _ok: String, _f: Callable) -> void:
 		pass
 
@@ -180,6 +191,83 @@ func _init() -> void:
 		main.free()
 		w.free()
 
+	tables_checks(root)
 	clear_dir(root)
 	print("locks_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
+
+
+func tables_checks(root: String) -> void:
+	# Step 4b: a full-only kind in the Collection and on its own page, and a
+	# full-only item and showpiece in the Shop. No real kind or item is
+	# full-only yet (the dragon is the first), so the test marks the unicorn
+	# and an item for itself.
+	var kind := "unicorn"
+	var item := "bow"
+	var prop: String = Prop.PROPS.keys()[0]
+	Species.marked[kind] = true
+	Wear.EDITIONS[item] = "full"
+	Wear.EDITIONS[prop] = "full"
+	for dark in [true, false]:
+		K.c = Palette.colours(dark)
+		K.dark = dark
+		var theme := "dark" if dark else "light"
+		var main := StubMain.new()
+		main.economy = Economy.new()
+		main.economy.save_path = root.path_join("eco.json")
+		main.economy.infinite_flag = root.path_join("no_infinite_flag")
+		main.economy.full_fn = main.full
+		main.economy.berries = 100000
+		main.settings = Settings.new()
+		main.settings.path = root.path_join("settings.json")
+		var w := StubWin.new()
+		w.main = main
+		w.dark = dark
+		var pages = Pages.new(w)
+		w.pages = pages
+		for which in ["free", "full"]:
+			main.edition.session = which
+			var free: bool = which == "free"
+
+			# The Collection: the chip on its card, its name, never "Not yet met".
+			var col = Collection.new()
+			col.full = main.full()
+			col.setup(main.economy)
+			var card: Control = col.cards.get(kind)
+			check(card != null, "%s, %s: the kind has its card" % [theme, which])
+			if card != null:
+				check((chips(card) == 1) == free, "%s, %s: its card carries the chip: %s" % [theme, which, chips(card)])
+				check(words(card).has("Not yet met") != free, "%s, %s: Not yet met only when it can be met" % [theme, which])
+				check(words(card).has("Unicorn"), "%s, %s: and says its name" % [theme, which])
+			check(chips(col.cards["kitten"]) == 0, "%s, %s: an everyday kind has no chip" % [theme, which])
+			col.free()
+
+			# Its page: what it is, and the one button, to the codes tab.
+			w.selected_species = kind
+			var body := VBoxContainer.new()
+			pages._critter(body)
+			var lock := body.find_children("KindLock", "", true, false)
+			check(lock.size() == (1 if free else 0), "%s, %s: the kind's page says it visits the full edition" % [theme, which])
+			if free and lock.size() == 1:
+				w.went.clear()
+				check(press(lock[0], "Get the full edition") and w.went == ["codes"], "%s: its button opens the codes tab" % theme)
+			body.free()
+
+			# The Shop: the chip where the price would be, and the try-on panel's button.
+			var tile: Control = pages._tile_item(item, "kitten", [])
+			check((chips(tile) == 1) == free, "%s, %s: the item's tile carries the chip" % [theme, which])
+			check(words(tile).has("%s berries" % pages._thousands(Wear.price(item))) != free, "%s, %s: and a price only when it is sold" % [theme, which])
+			tile.free()
+			var other: Control = pages._tile_item("glasses", "kitten", [])
+			check(chips(other) == 0, "%s, %s: an ordinary item has no chip" % [theme, which])
+			other.free()
+			var pt: Control = pages._tile_prop(prop)
+			check((chips(pt) == 1) == free, "%s, %s: the showpiece's tile carries the chip" % [theme, which])
+			pt.free()
+		main.economy.free()
+		main.settings.free()
+		main.free()
+		w.free()
+	Species.marked.erase(kind)
+	Wear.EDITIONS.erase(item)
+	Wear.EDITIONS.erase(prop)
