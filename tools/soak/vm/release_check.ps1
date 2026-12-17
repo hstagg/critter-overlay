@@ -54,8 +54,19 @@
 #           start that the last run never ended, and offers a report; sent
 #           (--report-test=send) to a stand-in relay here, the report holds
 #           the crash, this version and no Windows user name
+#   founder the update row's player had the app before 3.6.0, so the new
+#           version marks the PC a Founder (edition.json) and holds nothing
+#           back: started with --edition-probe, the Studio opens and a 4th
+#           homemade critter is kept (and removed again)
 #   fresh   uninstalled, the data wiped, installed new: it starts, on a new
 #           save, with no script error
+#   free    that fresh install is the free edition: edition.json says not a
+#           Founder, and --edition-probe finds the Studio refused, a 4th
+#           homemade critter refused and Make a critter's three ways locked
+#   code    a real full code (kept on this VM only, in C:\soak\full-code.txt,
+#           never in the repo) redeemed on the fresh install
+#           (--redeem-file) makes it full; after a full quit and a restart
+#           the probe finds everything open
 #
 # The rows wipe Critter Overlay's data on this machine, so the script runs
 # only as the VM's tester account.
@@ -147,6 +158,16 @@ function Log-Line([string]$text) {
     $m = Select-String -Path $log -SimpleMatch $text | Select-Object -First 1
     if ($m) { $m.Line } else { "" }
 }
+
+function Probe {
+    # Restarts the installed app with --edition-probe and gives back its
+    # PROBE line (main.gd _edition_probe), or "". It is left running.
+    Stop-App
+    Start-Process (AppExe) -ArgumentList "--", "--edition-probe"
+    $null = Wait-Until { (Log-Line "PROBE ") -ne "" } 60
+    Log-Line "PROBE "
+}
+
 
 function Data-Kept {
     # The settings and save Seed wrote, as the app now has them: "" or what is wrong.
@@ -495,6 +516,12 @@ try {
     $ok = $start.StartsWith("START Critter Overlay $Version |") -and $start.Contains("native layer loaded") -and $err -eq "" -and (Running).Count -eq 1
     Say "start" $ok $(if ($ok) { $start } else { "running: $((Running).Count); log: '$start' $err" })
 
+    # --- founder ------------------------------------------------------------
+    $ed = Read-Json "$data\edition.json"
+    $probe = Probe
+    $ok = $null -ne $ed -and $ed.founder -eq $true -and $probe.Contains("edition=founder studio=opens fourth=kept locks=0")
+    Say "founder" $ok "edition.json founder: $(if ($ed) { $ed.founder } else { 'missing' }); $(if ($probe) { $probe } else { 'no PROBE line in the log' })"
+
     # --- second -------------------------------------------------------------
     # Settings is 1100 wide at 100%, and no narrower than 600 on a small
     # screen; nothing else the app shows comes near that.
@@ -652,6 +679,29 @@ try {
     $err = Log-Line "SCRIPT ERROR"
     $ok = $code -eq 0 -and $have -eq "$Version.0" -and $start.StartsWith("START Critter Overlay $Version |") -and $start.Contains("native layer loaded") -and $start.EndsWith("save new") -and $err -eq "" -and (Running).Count -eq 1
     Say "fresh" $ok "install exit $code, version '$have', running: $((Running).Count)$(if (-not $ok) { "; log: '$start' $err" })"
+
+    # --- free ---------------------------------------------------------------
+    $ed = Read-Json "$data\edition.json"
+    $probe = Probe
+    $ok = $null -ne $ed -and $ed.founder -eq $false -and $probe.Contains("edition=free studio=refused fourth=refused locks=3")
+    Say "free" $ok "edition.json founder: $(if ($ed) { $ed.founder } else { 'missing' }); $(if ($probe) { $probe } else { 'no PROBE line in the log' })"
+
+    # --- code ---------------------------------------------------------------
+    $codeFile = "C:\soak\full-code.txt"
+    if (-not (Test-Path $codeFile)) {
+        Say "code" $false "no full code on this VM: the developer makes one, and it goes in $codeFile (never in the repo)"
+    } else {
+        Stop-App
+        Start-Process (AppExe) -ArgumentList "--", "--redeem-file=$codeFile"
+        $null = Wait-Until { (Log-Line "REDEEM ") -ne "" } 40
+        $redeem = Log-Line "REDEEM "
+        Start-Sleep -Seconds 2
+        $asked = Ask-ToClose   # a full quit, not a kill: what a player does
+        $closed = Wait-Until { (Running).Count -eq 0 } 30
+        $probe = Probe
+        $ok = $redeem.StartsWith("REDEEM ok") -and $redeem.EndsWith("edition=full") -and $closed -and $probe.Contains("edition=full studio=opens fourth=kept locks=0")
+        Say "code" $ok "$(if ($redeem) { $redeem } else { 'no REDEEM line' }); quit when asked: $closed; after a restart: $(if ($probe) { $probe } else { 'no PROBE line' })"
+    }
     Stop-App
 } catch {
     Say "script" $false "$_"

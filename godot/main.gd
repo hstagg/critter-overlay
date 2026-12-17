@@ -57,6 +57,11 @@ extends Node2D
 ##   --settings=PATH    the settings file (timed runs use a throwaway one)
 ##   --set=KEY:JSON     change a setting three seconds in, as Settings would
 ##                      (repeatable; testing live changes)
+##   --edition-probe    three seconds in, try what the edition holds back (the
+##                      Studio, a 4th homemade critter) for real, log a PROBE
+##                      line and put it all back (release_check.ps1)
+##   --redeem-file=PATH redeem the code in PATH, as Settings would, and log
+##                      REDEEM with the result, never the code (release_check.ps1)
 ##   --settings-tour=DIR open Settings and save every page, scrolled through,
 ##                      as PNGs in DIR; check each page, and Settings and the
 ##                      Studio after Minimise and Maximise, is on the screen
@@ -208,6 +213,8 @@ var night_sleep := 0.0        # and how sleepy
 var tod_in := 0.0
 var settings_path := ""
 var tour_dir := ""
+var edition_probe := false         # --edition-probe
+var redeem_file := ""              # --redeem-file=PATH
 var tour_fails := 0           # the tour's checks that failed (not on screen as drawn, not painted)
 var shop_try_flag := ""       # --shop-try=ITEM[:DYE]: the tour shows it being tried on
 var late_sets := []           # --set: [key, value], applied at three seconds
@@ -374,6 +381,10 @@ func _ready() -> void:
 			late_sets.append([kv.get_slice(":", 0), JSON.parse_string(kv.substr(kv.find(":") + 1))])
 		elif arg.begins_with("--shop-try="):
 			shop_try_flag = v   # ITEM[:DYE], or prop:ID for a showpiece
+		elif arg == "--edition-probe":
+			edition_probe = true
+		elif arg.begins_with("--redeem-file="):
+			redeem_file = v
 		elif arg.begins_with("--settings-tour="):
 			tour_dir = v
 		elif arg.begins_with("--tier="):
@@ -661,6 +672,12 @@ func _ready() -> void:
 		_start_import.call_deferred()
 	if tour_dir != "":
 		_tour.call_deferred()
+	if redeem_file != "":
+		get_tree().create_timer(2.0).timeout.connect(func():
+			var r: Dictionary = redeem_code(FileAccess.get_file_as_string(redeem_file).strip_edges())
+			print("REDEEM %s %s edition=%s" % [r.result, r.get("kind", ""), edition.which()]))
+	if edition_probe:
+		get_tree().create_timer(3.0).timeout.connect(_edition_probe)
 	if not late_sets.is_empty():
 		get_tree().create_timer(3.0).timeout.connect(func():
 			for kv in late_sets:
@@ -2313,6 +2330,32 @@ func full() -> bool:
 	# homemade critters (docs/split-build-plan.md, step 3). Before the edition
 	# is decided (tests that build main in parts) nothing is locked.
 	return edition == null or edition.is_full()
+
+
+func _edition_probe() -> void:
+	# --edition-probe: the release check's founder, free and code rows. What
+	# the edition holds back, tried for real on the installed build, then put
+	# back: the Studio opens or not, and a 4th homemade critter is kept or
+	# refused (test pictures, removed again). Nothing else is touched.
+	open_studio()
+	var studio := studio_win != null and studio_win.visible
+	if studio:
+		studio_win.hide()
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.9, 0.5, 0.3))
+	var before := Customs.all.size()
+	var added := []
+	for i in maxi(0, Customs.FREE_KEEPS + 1 - before):
+		var id := Customs.add("Probe %d" % (i + 1), [img])
+		if id != "":
+			added.append(id)
+	var fourth := "kept" if before + added.size() > Customs.FREE_KEEPS else "refused"
+	for id in added:
+		Customs.remove(id)
+	# Make a critter's locked ways (my_critters.gd LOCKED): all of them on
+	# free, none on full.
+	var locks := 0 if full() else ["shapes", "kit", "frames"].filter(func(w): return Customs.way_on(w)).size()
+	print("PROBE edition=%s studio=%s fourth=%s locks=%d homemade=%d" % [edition.which(), "opens" if studio else "refused", fourth, locks, Customs.all.size()])
 
 
 func open_studio(shapes_doc := {}, editing_id := "") -> void:
