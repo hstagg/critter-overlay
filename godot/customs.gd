@@ -755,7 +755,7 @@ static func _new_key(name: String) -> String:
 static func make_copy(id: String) -> String:
 	# Make a copy (My critters): the whole folder as a new critter, "<name>
 	# copy", met afresh. Returns its id, or "" if it can't be used here.
-	if not all.has(id):
+	if not all.has(id) or _no_room():           # a copy counts in free's 3 (step 3)
 		return ""
 	var name := (str(all[id].get("name", "My critter")).left(35) + " copy")
 	var key := _new_key(name)

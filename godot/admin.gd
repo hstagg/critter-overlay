@@ -353,6 +353,8 @@ func run(action: String, chosen := "kitten") -> void:
 			gate(arg)
 		"fullonly":
 			full_only_roll()
+		"lock":
+			lock(arg)
 		"edition":
 			# The edition for this session, with About open to show it.
 			set_edition(arg)
@@ -1082,6 +1084,36 @@ func gate(which: String) -> void:
 			var id := Customs.add("One more", [test_picture(false)])
 			main.toasts.show_note(Icons.berry(40), "Admin", "Refused" if id == "" else "Added (wrong)",
 				Customs.refused if id == "" else "A 4th was kept as free.")
+
+
+func lock(which: String) -> void:
+	# The step 4 audit rows for My critters: each page as free.
+	var my = null
+	if which == "edit":
+		set_edition("full")
+		var kid := ""
+		for id in Customs.all:
+			if FileAccess.file_exists(str(Customs.all[id]["_dir"]).path_join("kit.json")):
+				kid = id
+		if kid == "":
+			kid = Customs.add_folder(load("res://critters/kit/fixtures.gd").kitten_kit("user://admin_kits/kitten"))
+		set_edition("free")
+		main.open_settings("my_critters")
+		my = main.settings_win.pages.my
+		my.view = "detail"
+		my.selected = kid
+	else:
+		set_edition("free")
+		if which == "room":
+			set_edition("full")
+			while Customs.all.size() < Customs.FREE_KEEPS:
+				Customs.add("Test %d" % (Customs.all.size() + 1), [test_picture(false)])
+			set_edition("free")
+		main.open_settings("my_critters")
+		my = main.settings_win.pages.my
+		my.view = {"make": "make", "page": "lock", "room": "list"}[which]
+		my.selected = "shapes" if which == "page" else ""
+	main.settings_win.rebuild()
 
 
 func full_only_roll() -> void:

@@ -135,6 +135,32 @@ static func pill(text: String, bg: Color, fg: Color) -> PanelContainer:
 	return p
 
 
+static func lock_chip() -> PanelContainer:
+	# The full edition's lock (design/ui-3.5/look/30-pick-settings-lock.png):
+	# a padlock and "Full edition" in the accent ink on the selected-chip
+	# tint. No border, no grey: the locked thing stays bright beside it.
+	var p := PanelContainer.new()
+	var s := box(c.chip_sel, 8)
+	s.content_margin_left = 7
+	s.content_margin_right = 8
+	s.content_margin_top = 2
+	s.content_margin_bottom = 2
+	p.add_theme_stylebox_override("panel", s)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.name = "LockChip"
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	var ic := TextureRect.new()
+	ic.texture = Icons.line("lock", 12, c.acc_ink)
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(ic)
+	h.add_child(UI.label("Full edition", 12, c.acc_ink, 700))
+	p.add_child(h)
+	return p
+
+
 static func new_pill() -> PanelContainer:
 	var t := Palette.tier("fresh", dark)
 	return pill("New", t.tint, t.ink)
