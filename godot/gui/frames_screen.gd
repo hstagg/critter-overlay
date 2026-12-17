@@ -69,6 +69,8 @@ func _init(win: Window, owner: RefCounted) -> void:
 
 
 func start(id := "") -> void:
+	if my.w.main != null and not my.w.main.full():   # the full edition's (step 3)
+		return
 	active = true
 	replacing = id
 	error = ""

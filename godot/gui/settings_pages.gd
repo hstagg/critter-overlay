@@ -1678,7 +1678,7 @@ func _system(body: VBoxContainer) -> void:
 		_toggle_row("Record what you meet", "Each critter and tier you meet goes in your Collection. Off: nothing new is added.", "system.seen_log"),
 	])))
 
-	var creator: Control = _creator_section() if w.main.codes.has_pack("creator") else null
+	var creator: Control = _creator_section() if w.main.full() else null
 	if creator != null:
 		body.add_child(creator)
 		if jump == "creator":

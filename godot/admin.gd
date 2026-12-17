@@ -349,6 +349,8 @@ func run(action: String, chosen := "kitten") -> void:
 			later_code()
 		"creator":
 			creator_check()
+		"gate":
+			gate(arg)
 		"edition":
 			# The edition for this session, with About open to show it.
 			set_edition(arg)
@@ -1059,6 +1061,27 @@ func set_edition(which: String) -> void:
 	main.edition.session = which
 
 
+func gate(which: String) -> void:
+	# The step 3 audit rows: the Studio as free and as full, and free's 4th
+	# homemade critter refused (docs/split-build-plan.md, step 3).
+	match which:
+		"studio_free", "studio_full":
+			if main.studio_win != null:
+				main.studio_win.hide()
+			set_edition("free" if which == "studio_free" else "full")
+			main.open_studio()
+			var up: bool = main.studio_win != null and main.studio_win.visible
+			main.toasts.show_note(Icons.berry(40), "Admin", "The Studio opened" if up else "The Studio stayed shut",
+				"As %s." % main.edition.which())
+		"fourth":
+			set_edition("free")
+			while Customs.all.size() < Customs.FREE_KEEPS:
+				Customs.add("Test %d" % (Customs.all.size() + 1), [test_picture(false)])
+			var id := Customs.add("One more", [test_picture(false)])
+			main.toasts.show_note(Icons.berry(40), "Admin", "Refused" if id == "" else "Added (wrong)",
+				Customs.refused if id == "" else "A 4th was kept as free.")
+
+
 func forget_edition() -> void:
 	# edition.json set aside as edition.json.before-forget: the next start
 	# decides again, from the saves it finds.
@@ -1090,6 +1113,8 @@ func creator_check() -> void:
 	# called in each look, through creator mode's own Call.
 	if not main.codes.has_pack("creator"):
 		set_pack("creator", true)
+	if not main.full():                   # creator mode is the full edition's
+		set_edition("full")
 	main.settings.set_value("system.creator_mode", true)
 	# Everyone else goes at once (as in Start over), so all 24 fit under the
 	# cap of 25 rather than waiting for the others to walk off.

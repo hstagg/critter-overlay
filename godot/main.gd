@@ -304,6 +304,7 @@ func _ready() -> void:
 	win_pool.drop = drop_files
 	add_child(win_pool)
 	presence = Presence.new()
+	Customs.full_fn = full            # free keeps 3 homemade critters (step 3)
 	if ResourceLoader.exists(ADMIN_SCRIPT):
 		admin = load(ADMIN_SCRIPT).new(self)
 		add_child(admin)
@@ -2294,10 +2295,20 @@ func _second_launch() -> void:
 		open_settings("" if _on_screen(settings_win) else "home")
 
 
+func full() -> bool:
+	# The full edition (or Founder): the makers, creator mode and more than 3
+	# homemade critters (docs/split-build-plan.md, step 3). Before the edition
+	# is decided (tests that build main in parts) nothing is locked.
+	return edition == null or edition.is_full()
+
+
 func open_studio(shapes_doc := {}, editing_id := "") -> void:
 	# The Critter Studio (plan D2), its own window: a shapes.json to build
 	# from (a starter or a saved critter's, with its id), or {} to carry on
-	# with what is open, or the Start page (D5) when nothing is.
+	# with what is open, or the Start page (D5) when nothing is. Free can't
+	# open it; one already open (the edition changed under it) comes forward.
+	if not full() and (studio_win == null or not studio_win.visible):
+		return
 	if studio_win == null:
 		studio_win = StudioWindow.new()
 		add_child(studio_win)
@@ -2866,8 +2877,9 @@ func codes_changed() -> void:
 
 
 func creator_on() -> bool:
-	# Creator mode: a creator code, and the switch in Settings > App > Creator on.
-	return codes != null and codes.has_pack("creator") and bool(settings.value("system.creator_mode"))
+	# Creator mode: the full edition (any full player, 2026-12-13, question 7),
+	# and the switch in Settings > App > Creator on.
+	return full() and settings != null and bool(settings.value("system.creator_mode"))
 
 
 func call_critter(sp: String, tier: String) -> bool:
