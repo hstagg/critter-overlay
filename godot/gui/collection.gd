@@ -11,6 +11,7 @@ const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
 const CritterView := preload("res://gui/critter_view.gd")
 const Light := preload("res://gui/light.gd")
+const K := preload("res://gui/controls.gd")
 
 const TIERS := ["common", "rare", "epic", "legendary"]
 const COLUMNS := 3
@@ -28,6 +29,7 @@ var open_my := Callable()      # opens My critters (Settings); the Homemade shel
 var open_critter := Callable() # opens one critter's page, given its species; without it the cards are not buttons
 var open_homemade := Callable()   # and one of your own, in My critters, given its id
 var off := []                  # species switched off from visiting: their cards say so
+var full := true               # the full edition: false shows full-only kinds locked (split step 4)
 
 
 class Floor extends Node:
@@ -186,7 +188,9 @@ func _build() -> void:
 		sg.columns = COLUMNS
 		sg.add_theme_constant_override("h_separation", 14)
 		for sp in specials:
-			sg.add_child(_card(sp, c))
+			var card := _card(sp, c)
+			cards[sp] = card   # so a page can scroll to a visitor too
+			sg.add_child(card)
 		col.add_child(sg)
 
 	# Homemade critters (customs.gd): a shelf of their own, outside the tiers,
@@ -511,12 +515,18 @@ func _card(sp: String, c: Dictionary) -> Control:
 	body.add_child(bc)
 	var nr := HBoxContainer.new()
 	nr.add_theme_constant_override("separation", 8)
-	var nm := UI.label(species_name(sp), 18, c.ink if seen > 0 else c.ink3, 600, true)
+	# A full-only kind, as free: its name in full ink and the lock chip where
+	# "Not yet met" would be, so it reads as one to get, not one to find.
+	var locked: bool = not full and Species.full_only(sp)
+	var nm := UI.label(species_name(sp), 18, c.ink if seen > 0 or locked else c.ink3, 600, true)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nr.add_child(nm)
 	if sp in off:
 		nr.add_child(UI.label("Off", 12, c.ink3, 700))
-	nr.add_child(UI.label("Seen %d" % seen if seen > 0 else "Not yet met", 12, c.ink2 if seen > 0 else c.ink3, 700))
+	if locked:
+		nr.add_child(K.lock_chip_in(c))
+	else:
+		nr.add_child(UI.label("Seen %d" % seen if seen > 0 else "Not yet met", 12, c.ink2 if seen > 0 else c.ink3, 700))
 	bc.add_child(nr)
 	if done:
 		var t := Palette.tier("legendary", _dark)
