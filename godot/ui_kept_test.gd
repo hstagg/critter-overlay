@@ -705,7 +705,7 @@ func _initialize() -> void:
 	await process_frame
 	# Settings: one page, a tab for each page of settings there was.
 	var tab_names: Array = w.TABS.map(func(t): return t[1])
-	check(tab_names == ["Desk", "World", "Sound", "App", "Codes and packs"], "Settings' tabs are Desk, World, Sound, App, and Codes and packs: %s" % [tab_names])
+	check(tab_names == ["Desk", "World", "Sound", "App", "Edition and codes"], "Settings' tabs are Desk, World, Sound, App, and Edition and codes: %s" % [tab_names])
 	for i in w.TABS.size():
 		reset()
 		w.go(w.TABS[(i + 1) % w.TABS.size()][0])       # from another tab
@@ -726,7 +726,7 @@ func _initialize() -> void:
 	check(boxes.call() == 0, "the App tab no longer holds the code box")
 	await process_frame
 	w.go("codes")
-	check(boxes.call() == 1 and button("Redeem") != null, "the Codes and packs tab holds the code box and Redeem")
+	check(boxes.call() == 1 and button("Redeem") != null, "the Edition and codes tab holds the code box and Redeem")
 	await process_frame
 	w.go("shop")
 	var have: Array = controls(w._body, []).filter(func(b): return b is LinkButton and b.text == "Have a code?")

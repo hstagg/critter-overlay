@@ -334,7 +334,7 @@ func run(action: String, chosen := "kitten") -> void:
 		"wear_sheet":
 			wear_sheet()
 		"code":
-			# Settings > Codes and packs with a test code in the box (TEST_CODES), or a
+			# Settings > Edition and codes with a test code in the box (TEST_CODES), or a
 			# Supporter code with one letter changed ("wrong").
 			var text: String = TEST_CODES.get(arg, "")
 			if arg == "wrong":
@@ -1088,6 +1088,13 @@ func gate(which: String) -> void:
 
 func lock(which: String) -> void:
 	# The step 4 audit rows: each page as free.
+	if which in ["creator", "codes"]:
+		set_edition("free")
+		main.open_settings("system" if which == "creator" else "codes")
+		return
+	if which == "founder":
+		main.founder_thanks()
+		return
 	if which in ["collection", "kind", "shop"]:
 		# No real kind or item is full-only until the dragon: mark the
 		# unicorn and the first Shop item for this session only.

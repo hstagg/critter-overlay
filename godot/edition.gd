@@ -31,6 +31,7 @@ var founder := false
 var session := ""                  # the Admin page: "free", "full" or "founder" for this session, not saved
 var data := {}                     # as saved, keys this version doesn't know included
 var read_only := false             # the file is from a newer version: never write over it
+var fresh := false                 # this start decided the edition (no edition.json before): the Founder thank-you
 var now_fn := func() -> float: return Time.get_unix_time_from_system()
 
 
@@ -52,6 +53,7 @@ func decide(saves: Array, dirs: Array, v2: bool, version: String) -> void:
 		founder = founder or (DirAccess.dir_exists_absolute(dir) and not DirAccess.get_directories_at(dir).is_empty())
 	data = {"version": FILE_VERSION, "founder": founder, "decided": int(now_fn.call()), "by": version, "dragon_sent": false}
 	read_only = false
+	fresh = true
 	save()
 
 

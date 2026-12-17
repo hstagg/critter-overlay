@@ -743,6 +743,8 @@ func _ready() -> void:
 		return
 	_first_critters()
 	_customs_note()
+	if edition != null and edition.fresh and edition.founder and seconds == 0.0 and demo == "":
+		founder_thanks()
 
 
 func _welcome() -> void:
@@ -759,6 +761,14 @@ func _welcome() -> void:
 	w.open(self)
 	if welcome == "tour":
 		_welcome_tour(w)
+
+
+func founder_thanks() -> void:
+	# A Founder's first 3.6.0 start (split step 4): once, since edition.json
+	# is written on that start and read on every one after.
+	toasts.show_note(Icons.line("heart", 40, Color("#C0548A")), "Founder",
+		"Thank you for being here early",
+		"You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Everything you had stays.")
 
 
 func _customs_note() -> void:
@@ -2838,7 +2848,7 @@ func _redress(sp: String) -> void:
 # --- Codes (codes.gd, docs/codes-plan.md) ---------------------------------------------
 
 func redeem_code(text: String) -> Dictionary:
-	# Settings > Codes and packs > Redeem: what codes.redeem() says, after paying any
+	# Settings > Edition and codes > Redeem: what codes.redeem() says, after paying any
 	# creator berries and showing the note. A Supporter code then opens the
 	# Shop (settings_pages.gd does that).
 	var r: Dictionary = codes.redeem(text)
