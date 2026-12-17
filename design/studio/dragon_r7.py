@@ -11,6 +11,11 @@ Design note (2026-12-16), the developer's picks from round 6:
 
 Round 6's body, legs and frame are used unchanged (importing it sets them).
 
+For the movement (developer, 2026-12-17): the tail and body must change shape
+smoothly in every frame, with no kinks. Wide curls rather than tight ones; on
+every frame, no bone should bend more than about 30 degrees from the one before.
+Coils that turn away from the viewer are drawn end-on ('caps').
+
     python design/studio/dragon_r7.py   ->  design/studio/out/dragon-r7/
 """
 import math
