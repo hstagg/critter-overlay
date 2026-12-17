@@ -93,7 +93,7 @@ func _init() -> void:
 	# --- The doors, read from the source.
 	var main := "res://main.gd"
 	check(body(main, "full").contains("edition == null or edition.is_full()"), "main.full() asks the edition")
-	check(body(main, "open_studio").contains("if not full()"), "free can't open the Studio")
+	check(body(main, "open_studio").contains("if not studio_allowed()") and body(main, "studio_allowed").contains("return full()"), "free can't open the Studio")
 	check(body(main, "creator_on").contains("full()"), "creator mode is the full edition's")
 	check(not body(main, "creator_on").contains("has_pack(\"creator\")"), "any full player, not only a creator code (question 7)")
 	check(FileAccess.get_file_as_string(main).contains("Customs.full_fn = full"), "main gives the store its edition")

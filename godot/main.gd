@@ -57,6 +57,12 @@ extends Node2D
 ##   --settings=PATH    the settings file (timed runs use a throwaway one)
 ##   --set=KEY:JSON     change a setting three seconds in, as Settings would
 ##                      (repeatable; testing live changes)
+##   --edition-probe    three seconds in, log a PROBE line: what the edition
+##                      holds back, asked of the Studio's door and tried in a
+##                      scratch store; reports only (edition_probe.gd)
+##   --redeem-file=PATH the code in PATH, as if pasted into Edition and codes
+##                      and Redeem pressed; logs REDEEM with the result, never
+##                      the code (edition_probe.gd)
 ##   --settings-tour=DIR open Settings and save every page, scrolled through,
 ##                      as PNGs in DIR; check each page, and Settings and the
 ##                      Studio after Minimise and Maximise, is on the screen
@@ -118,6 +124,7 @@ extends Node2D
 const Critter := preload("res://critters/critter.gd")
 const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
+const EditionProbe := preload("res://edition_probe.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Presence := preload("res://presence.gd")
 const Fullscreen := preload("res://fullscreen.gd")
@@ -208,6 +215,8 @@ var night_sleep := 0.0        # and how sleepy
 var tod_in := 0.0
 var settings_path := ""
 var tour_dir := ""
+var edition_probe := false         # --edition-probe
+var redeem_file := ""              # --redeem-file=PATH
 var tour_fails := 0           # the tour's checks that failed (not on screen as drawn, not painted)
 var shop_try_flag := ""       # --shop-try=ITEM[:DYE]: the tour shows it being tried on
 var late_sets := []           # --set: [key, value], applied at three seconds
@@ -374,6 +383,10 @@ func _ready() -> void:
 			late_sets.append([kv.get_slice(":", 0), JSON.parse_string(kv.substr(kv.find(":") + 1))])
 		elif arg.begins_with("--shop-try="):
 			shop_try_flag = v   # ITEM[:DYE], or prop:ID for a showpiece
+		elif arg == "--edition-probe":
+			edition_probe = true
+		elif arg.begins_with("--redeem-file="):
+			redeem_file = v
 		elif arg.begins_with("--settings-tour="):
 			tour_dir = v
 		elif arg.begins_with("--tier="):
@@ -661,6 +674,11 @@ func _ready() -> void:
 		_start_import.call_deferred()
 	if tour_dir != "":
 		_tour.call_deferred()
+	# The release check's flags (edition_probe.gd says what each promises).
+	if redeem_file != "":
+		get_tree().create_timer(2.0).timeout.connect(func(): print(EditionProbe.redeem_from(self, redeem_file)))
+	if edition_probe:
+		get_tree().create_timer(3.0).timeout.connect(func(): print(EditionProbe.probe(self)))
 	if not late_sets.is_empty():
 		get_tree().create_timer(3.0).timeout.connect(func():
 			for kv in late_sets:
@@ -2315,12 +2333,18 @@ func full() -> bool:
 	return edition == null or edition.is_full()
 
 
+func studio_allowed() -> bool:
+	# The Studio's door (split step 3): the full edition's. open_studio asks
+	# it, and --edition-probe asks the same without opening anything.
+	return full()
+
+
 func open_studio(shapes_doc := {}, editing_id := "") -> void:
 	# The Critter Studio (plan D2), its own window: a shapes.json to build
 	# from (a starter or a saved critter's, with its id), or {} to carry on
 	# with what is open, or the Start page (D5) when nothing is. Free can't
 	# open it; one already open (the edition changed under it) comes forward.
-	if not full() and (studio_win == null or not studio_win.visible):
+	if not studio_allowed() and (studio_win == null or not studio_win.visible):
 		return
 	if studio_win == null:
 		studio_win = StudioWindow.new()
