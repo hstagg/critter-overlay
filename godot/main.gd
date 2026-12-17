@@ -542,6 +542,7 @@ func _ready() -> void:
 
 	# The economy. A timed test run never touches the real save.
 	economy = Economy.new()
+	economy.full_fn = full              # free never gets a full-only item (step 5)
 	economy.save_path = _economy_path()
 	var esave: String = economy.save_path
 	var fresh_economy := not (FileAccess.file_exists(esave) or FileAccess.file_exists(esave + ".tmp") or FileAccess.file_exists(esave + ".bak"))
@@ -943,6 +944,8 @@ func _roll_visitor(sp: String) -> Array:
 	# roll brings a special visitor instead, unless a species was asked for.
 	var tier := "common"
 	var bonus := false
+	if sp != "" and Species.full_only(sp) and not full():
+		sp = ""           # free never meets a full-only kind, even one asked for (step 5)
 	var paid := _paid_spawn
 	_paid_spawn = false
 	if settings.value("world.rarity") and (paid or economy.take_roll()):
@@ -980,7 +983,7 @@ func _charm_luck() -> float:
 
 
 func _pick_special() -> String:
-	var pool := Species.DATA.keys().filter(func(s): return Species.is_special(s) and settings.sp(s, "enabled"))
+	var pool := Species.meetable(Species.DATA.keys().filter(func(s): return Species.is_special(s) and settings.sp(s, "enabled")), full())
 	return pool.pick_random() if not pool.is_empty() else ""
 
 
@@ -1138,7 +1141,7 @@ func _pick_species(tier := "common") -> String:
 	while economy != null and not economy.treats.is_empty():
 		var called: String = economy.treats.pop_front()
 		economy.save()
-		if Species.has(called) and settings.sp(called, "enabled"):
+		if Species.has(called) and settings.sp(called, "enabled") and not Species.meetable([called], full()).is_empty():
 			return called
 	return economy.pick_species(tier, _species_weights())
 
@@ -1146,7 +1149,7 @@ func _pick_species(tier := "common") -> String:
 func _species_weights() -> Dictionary:
 	# How often each switched-on everyday species visits (Settings > Critters).
 	var weights := {}
-	for sp in Species.DATA:
+	for sp in Species.meetable(Species.DATA.keys(), full()):
 		if not Species.row(sp).get("special", false) and settings.sp(sp, "enabled"):
 			weights[sp] = Settings.VISITS[int(settings.sp(sp, "visits"))]
 	return weights
