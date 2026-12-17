@@ -351,6 +351,8 @@ func run(action: String, chosen := "kitten") -> void:
 			creator_check()
 		"gate":
 			gate(arg)
+		"fullonly":
+			full_only_roll()
 		"edition":
 			# The edition for this session, with About open to show it.
 			set_edition(arg)
@@ -1080,6 +1082,20 @@ func gate(which: String) -> void:
 			var id := Customs.add("One more", [test_picture(false)])
 			main.toasts.show_note(Icons.berry(40), "Admin", "Refused" if id == "" else "Added (wrong)",
 				Customs.refused if id == "" else "A 4th was kept as free.")
+
+
+func full_only_roll() -> void:
+	# The step 5 audit row: as free, a thousand picks of the next visitor
+	# meet no full-only kind.
+	set_edition("free")
+	var kinds := Species.DATA.keys().filter(func(s): return Species.full_only(s))
+	var met := 0
+	for i in 1000:
+		var sp: String = main._pick_special() if i % 2 else main.economy.pick_species("common", main._species_weights())
+		if Species.full_only(sp):
+			met += 1
+	main.toasts.show_note(Icons.berry(40), "Admin", "None met" if met == 0 else "%d met (wrong)" % met,
+		"1000 picks as free; %d full-only kinds in the table." % kinds.size())
 
 
 func forget_edition() -> void:
