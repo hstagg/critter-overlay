@@ -152,6 +152,8 @@ class StubGame extends Node:
 			"desk": desk, "species_out": ["kitten", "otter"],
 			"rare_hour": {"enabled": true, "on": false, "start": "21:00", "end": "22:00", "start_h": 21,
 				"how": "twice as likely", "starts_in_min": 90, "ends_in_min": 150}}
+	func full() -> bool:
+		return true                   # a full player, as when it held a creator code (step 3)
 	func open_studio(doc := {}, id := "") -> void:
 		studio.append([doc, id])
 	func set_startup(_on: bool) -> void:

@@ -98,7 +98,7 @@ func _init() -> void:
 	check(not body(main, "creator_on").contains("has_pack(\"creator\")"), "any full player, not only a creator code (question 7)")
 	check(FileAccess.get_file_as_string(main).contains("Customs.full_fn = full"), "main gives the store its edition")
 	for scr in ["res://gui/kit_screen.gd", "res://gui/frames_screen.gd"]:
-		check(body(scr, "start").contains("not my.w.main.full()"), "free can't open %s" % scr.get_file())
+		check(body(scr, "start").contains("my.w.main is Node and not my.w.main.full()"), "free can't open %s" % scr.get_file())
 	check(body("res://share.gd", "install").contains("_no_room()"), "a v2.0 shared critter counts too")
 	check(body("res://gui/settings_pages.gd", "_system").contains("_creator_section() if w.main.full()"),
 		"Settings > App > Creator is the full edition's")

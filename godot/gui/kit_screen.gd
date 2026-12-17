@@ -90,7 +90,7 @@ func _init(win: Window, owner: RefCounted) -> void:
 
 func start(id := "") -> void:
 	# From Make a critter (a new kit), or Bring in a new version of `id`.
-	if my.w.main != null and not my.w.main.full():   # the full edition's (step 3)
+	if my.w.main is Node and not my.w.main.full():   # the full edition's (step 3)
 		return
 	active = true
 	plan_set = false
