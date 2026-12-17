@@ -409,7 +409,9 @@ def legs_for(B, pose):
                 a2 = a1 + (50 if front else -50) * sign             # forearm forward, shin back
                 out.append((s, a1, a2, side, fwd, -0.4 if side > 0 else 0.25))
         return out
-    for s, sw1, sw2, side in ((0.19, 25, -5, -1), (0.22, 40, 5, 1), (0.56, -20, 10, -1), (0.59, -38, 15, 1)):
+    swing = pose.get('leg_swing', [(0, 0)] * 4)        # motion: added to each leg's angles
+    for j, (s, sw1, sw2, side) in enumerate(((0.19, 25, -5, -1), (0.22, 40, 5, 1), (0.56, -20, 10, -1), (0.59, -38, 15, 1))):
+        sw1, sw2 = sw1 + swing[j][0], sw2 + swing[j][1]
         s = shift + (1 - shift) * max(0.0, s - trim)
         q, t, nb, w, z, i = B.at(s)
         base = math.degrees(math.atan2(-nb[0], -nb[1]))
@@ -552,6 +554,10 @@ def dragon(p, pose, bones=False):
     k = min(1.0, (W - 16) / (max(xs) - min(xs)), (H - 20) / (max(ys) - min(ys)))
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     g = f'translate({f1(W / 2 + pose.get("dx", 0))} {f1(H / 2 - 4)}) scale({k:.3f}) translate({f1(-cx)} {f1(-cy)})'
+    if pose.get('camera'):                         # motion: a fixed camera on the keys' own space
+        cs, camx, camy = pose['camera']
+        g = (f'translate({f1(W / 2)} {f1(H / 2)}) scale({cs:.3f}) '
+             f'translate({x0 - camx:.2f} {y0 - camy:.2f}) scale({1 / kk:.5f})')
     shadow = ell(W / 2, H - 10, 80, 5, '#000000', 0, 'opacity="0.05"')
     return svg(f'{shadow}<g transform="{g}">{back}{body}{front}</g>', W, H)
 
