@@ -32,7 +32,7 @@ Every frame is checked: no bone may bend more than MAX_BEND degrees from the
 one before it, the body is never stretched, and every planted foot is on its
 spot on the cloud. The run stops if one is not.
 
-    python design/studio/dragon_motion.py   ->  design/studio/out/dragon-motion/
+    python design/studio/dragon_motion.py [walk|climb]  ->  design/studio/out/dragon-motion/
 """
 import bisect
 import math
@@ -45,8 +45,12 @@ import dragon_r5
 import dragon_r6                       # round 6's body, legs and frame
 from dragon_r5 import OPTIONS, dragon, render, write, swirl, Body, off
 
+MODE = sys.argv[1] if len(sys.argv) > 1 else 'walk'
 MAX_BEND = 30.0
-FRAMES = 24                            # one hop
+PER_HOP = 24                           # frames a hop
+HOPS = 3                               # the loop: three hops, so the head can do something different in each
+FRAMES = PER_HOP * HOPS
+RISE = {'walk': 0.0, 'climb': 64.0}[MODE]   # how much higher each cloud is than the last: stairs
 LEN = dragon_r5.LENGTH                 # 420, the approved length
 NECK = 92                              # the neck's length, chest to head
 BODY = LEN - NECK
@@ -62,7 +66,7 @@ LEGS = {'front far': (23, -1), 'front near': (33, 1), 'hind far': (144, -1), 'hi
 HIPF = {1: -0.4, -1: -0.15}
 REACH = dragon_r5.LEGS['thigh'] + dragon_r5.LEGS['shin']
 SPOT = {'front far': -7, 'front near': 5, 'hind far': -7, 'hind near': 5}   # where on the cloud each foot lands
-STANCE = 19.0                          # the hip passes this far either side of its foot while it is down
+STANCE = 19.0 if MODE == "walk" else 16.0                          # the hip passes this far either side of its foot while it is down
 TUCK = {'front': (10, 12), 'hind': (-14, 14)}
 
 HOP = 2 * (LEGS['hind near'][0] - LEGS['front near'][0])      # path length of one hop: back legs half a hop behind
@@ -74,7 +78,8 @@ def solve_d():
     for _ in range(50):
         d = (lo + hi) / 2
         n = 2000
-        s = sum(math.hypot(d / n, A / 2 * (math.cos(2 * math.pi * (k + 1) / n) - math.cos(2 * math.pi * k / n))) for k in range(n))
+        s = sum(math.hypot(d / n, A / 2 * (math.cos(2 * math.pi * (k + 1) / n) - math.cos(2 * math.pi * k / n)) - RISE / n)
+                for k in range(n))
         lo, hi = (d, hi) if s < HOP else (lo, d)
     return (lo + hi) / 2
 
@@ -83,13 +88,14 @@ D = solve_d()                          # the gap between clouds
 _XS = [k * 0.25 for k in range(-int(3 * D / 0.25), int(3 * D / 0.25))]
 _SS = [0.0]
 for _a, _b in zip(_XS, _XS[1:]):
-    _SS.append(_SS[-1] + math.hypot(_b - _a, A / 2 * (math.cos(2 * math.pi * _a / D) - math.cos(2 * math.pi * _b / D))))
+    _SS.append(_SS[-1] + math.hypot(_b - _a, A / 2 * (math.cos(2 * math.pi * _b / D) - math.cos(2 * math.pi * _a / D))
+                                    - RISE * (_b - _a) / D))
 _S0 = _SS[_XS.index(0.0)]
 _SS = [s - _S0 for s in _SS]
 
 
 def path_y(x):
-    return -A * (1 - math.cos(2 * math.pi * x / D)) / 2
+    return -A * (1 - math.cos(2 * math.pi * x / D)) / 2 - RISE * x / D
 
 
 def x_at(s):
@@ -115,7 +121,7 @@ def neck_keys(c, tan, t):
     the whole neck (no kink). The end angle drops as it lunges off a cloud."""
     ph = 2 * math.pi * t
     a0 = math.atan2(-tan[1], tan[0])
-    a1 = math.radians(66 - 10 * math.sin(ph - 0.3) + 4 * math.cos(2 * ph))
+    a1 = math.radians(66 - 10 * math.sin(ph - 0.3) + 4 * math.cos(2 * ph) + 14 * look(t) + (8 if RISE else 0))
     pts, x, y, n = [c], c[0], c[1], 40
     for k in range(n):
         u = (k + 0.5) / n
@@ -127,10 +133,44 @@ def neck_keys(c, tan, t):
     return [(x, y, 0.0) for x, y in pts[::-5][:-1]]
 
 
+def window(t, a, b, r=0.12):
+    """0 outside a..b, 1 inside, easing in and out over r."""
+    def ss(v):
+        v = min(1.0, max(0.0, v))
+        return v * v * (3 - 2 * v)
+    return ss((t - a) / r) * ss((b - t) / r)
+
+
+def look(t):
+    """Now and then it looks up for a moment: in the second hop of the loop."""
+    return window(t % HOPS, 1.05, 1.75, 0.18)
+
+
 def nod(t):
     """Head angle on top of the neck's: up as it springs off, down at the next cloud before landing."""
     ph = 2 * math.pi * t
-    return 12 + 13 * math.sin(ph - 2.6) + 3 * math.sin(2 * ph + 0.5)
+    return 12 + 13 * math.sin(ph - 2.6) + 3 * math.sin(2 * ph + 0.5) - 26 * look(t) - (10 if RISE else 0)
+
+
+def tongue(t):
+    """(how far out 0..1, flick angle): the forked tongue darts in and out, in the first and third hops."""
+    T = t % HOPS
+    w = max(window(T, 0.22, 0.6, 0.06), window(T, 2.5, 2.88, 0.06))
+    if w <= 0:
+        return 0.0, 0.0
+    ext = w * (0.35 + 0.65 * (0.5 - 0.5 * math.cos(2 * math.pi * T / 0.125)))
+    return ext, 9 * math.sin(2 * math.pi * T / 0.0625)
+
+
+def face(t):
+    """The mouth and eyes at time t: the jaw drops a little each time it springs off,
+    more when the tongue is out or it looks up; it blinks once a loop."""
+    T = t % HOPS
+    ext, flick = tongue(t)
+    hop = window(T % 1, 0.06, 0.34, 0.1)
+    jaw = 6 * hop + 18 * min(1.0, ext * 2) + 10 * look(t)
+    blink = max(0.0, 1 - abs(T - 2.15) * PER_HOP / 1.5)
+    return dict(jaw=jaw, tongue=ext, flick=flick, blink=blink, look=-2.5 * look(t))
 
 
 def keys_at(t):
@@ -184,7 +224,7 @@ def hip_at(leg, t):
     i = min(int(f), 798)
     a, b = _HIPS[leg][i], _HIPS[leg][i + 1]
     g = f - i
-    return (a[0] + (b[0] - a[0]) * g + n * D, a[1] + (b[1] - a[1]) * g)
+    return (a[0] + (b[0] - a[0]) * g + n * D, a[1] + (b[1] - a[1]) * g - n * RISE)
 
 
 def when(leg, x):
@@ -200,7 +240,7 @@ for _leg in LEGS:
     TIMES[_leg] = (when(_leg, _x - STANCE), when(_leg, _x + STANCE))
 
 # --- the clouds: where they sit, and the spring ---------------------------------------------
-SURF = 42.0                             # the top of a cloud, where the feet press
+SURF = 42.0 if MODE == "walk" else 38.0                             # the top of a cloud, where the feet press
 CLOUD_Y = SURF + 22 * CK
 
 
@@ -263,11 +303,11 @@ def foot(leg, t):
     d, u = TIMES[leg]
     n = math.floor(t - d)                 # the cloud it last came down on
     if t <= u + n:                          # down on cloud n
-        return (n * D + SPOT[leg], SURF - 9 + dent(leg, t, n)), n
+        return (n * D + SPOT[leg], SURF - n * RISE - 9 + dent(leg, t, n)), n
     t0, t1 = u + n, d + n + 1             # in the air from cloud n to cloud n + 1
     h0, h1 = hip_at(leg, t0), hip_at(leg, t1)
-    r0 = (n * D + SPOT[leg] - h0[0], SURF - 9 + dent(leg, t0, n) - h0[1])
-    r1 = ((n + 1) * D + SPOT[leg] - h1[0], SURF - 9 + dent(leg, t1, n + 1) - h1[1])
+    r0 = (n * D + SPOT[leg] - h0[0], SURF - n * RISE - 9 + dent(leg, t0, n) - h0[1])
+    r1 = ((n + 1) * D + SPOT[leg] - h1[0], SURF - (n + 1) * RISE - 9 + dent(leg, t1, n + 1) - h1[1])
     tk = TUCK['front' if leg.startswith('front') else 'hind']
     s = (t - t0) / (t1 - t0)
     s = s * s * (3 - 2 * s)
@@ -299,6 +339,79 @@ def legs_for(B, pose):
 
 
 dragon_r5.legs_for = legs_for
+
+
+# --- the face: a jaw that opens, a forked tongue that flicks, a blink ---------------------
+_head = dragon_r5.head
+
+
+def _rot(x, y, a, cx, cy):
+    r = math.radians(a)
+    return cx + (x - cx) * math.cos(r) - (y - cy) * math.sin(r), cy + (x - cx) * math.sin(r) + (y - cy) * math.cos(r)
+
+
+def head(p, pearl=False, sleep=False, mouth=None):
+    """Round 7's head, with the mouth and eyes moving: mouth is a dict from face()."""
+    if not isinstance(mouth, dict):
+        return _head(p, pearl, sleep, mouth)
+    from dragon_r5 import antler, lock, path
+    from common import eye
+    j, ext, flick, blink, lk = mouth['jaw'], mouth['tongue'], mouth['flick'], mouth['blink'], mouth['look']
+    o = antler(8, -26, p['horn_dk'], 1.0)
+    for x, y, dx, dy, h, w in ((-4, -26, -0.5, -1, 40, 17), (-10, -16, -1, -0.6, 46, 19),
+                               (-12, -2, -1, -0.15, 48, 19), (-10, 12, -1, 0.35, 42, 17),
+                               (-2, 22, -0.7, 0.8, 34, 15)):
+        o += lock(x, y, dx, dy, h, w, p['mane_dk'], 2.6)
+    o += line('M58 6 C46 26 28 30 14 36 C2 42 -2 56 10 62 C18 66 22 56 14 54', OL, 2.4)
+    o += path('M-4 -10 L-26 -30 Q-22 -16 -18 -6 Z', p['fin'], 2.4)
+    o += line('M-6 -10 L-20 -24', p['coat_dk'], 1.6, 0.8)
+    for x, y, dx, dy, h in ((-6, -18, -1, -0.8, 30), (-8, -4, -1, -0.2, 32), (-6, 10, -1, 0.4, 28)):
+        o += lock(x, y, dx, dy, h, 14, p['mane'], 2.4)
+    for x, y, dx, h in ((26, 20, -0.25, 22), (34, 22, -0.05, 20), (42, 21, 0.15, 16), (18, 18, -0.6, 18)):
+        bx, by = _rot(x, y, j * 0.8, 24, 12)                                     # the beard rides the jaw
+        o += lock(bx, by, dx, 1, h, 10, p['mane'], 2.2, 0.3)
+    # inside the mouth, opening with the jaw
+    lo1, lo2 = _rot(66, 17, j, 24, 12), _rot(30, 16, j, 24, 12)
+    o += path(f'M24 8 L70 9 L{lo1[0]:.1f} {lo1[1]:.1f} L{lo2[0]:.1f} {lo2[1]:.1f} Z', '#8E3B46', 2.4)
+    t1, t2, t3 = _rot(40, 15, j * 0.7, 24, 12), _rot(52, 10, j * 0.7, 24, 12), _rot(62, 14, j * 0.7, 24, 12)
+    o += path(f'M{t1[0]:.1f} {t1[1]:.1f} Q{t2[0]:.1f} {t2[1]:.1f} {t3[0]:.1f} {t3[1]:.1f} L{t3[0] - 4:.1f} {t3[1] + 3:.1f} L{t1[0] + 2:.1f} {t1[1] + 2:.1f} Z',
+              '#E8828E', 0)
+    o += (f'<g transform="rotate({j:.1f} 24 12)">'
+          + path('M24 10 C40 13 56 14 66 14 C68 20 62 24 56 24 C42 24 30 22 22 17 Z', p['coat'], 3.2)
+          + ell(44, 20, 15, 3.4, p['belly'], 0)
+          + path('M60 14 l2.5 -5 l2.5 5 Z', '#FFFFFF', 1.4) + '</g>')
+    o += path('M-14 8 C-20 -10 -6 -30 12 -30 C26 -30 32 -22 36 -16 C46 -15 60 -16 68 -15 '
+              'C78 -14 82 -6 80 1 C78 8 72 9 66 9 L28 10 C20 18 -4 22 -14 8 Z', p['coat'], 3.6)
+    o += path('M30 6 C44 5 58 5 68 5 C66 9 62 9.5 58 9.5 L32 10.5 Z', p['belly'], 0)
+    o += path('M40 9.5 l2.4 4 l2.4 -4 Z M48 9.5 l2.4 4 l2.4 -4 Z M56 9.5 l2.4 4 l2.4 -4 Z', '#FFFFFF', 1.3)
+    o += path('M64 9 l3 7 l3 -7 Z', '#FFFFFF', 1.6)
+    if ext > 0.12:                                                                 # the forked tongue, darting
+        a = j * 0.55 + flick
+        o += (f'<g transform="translate(60 14) rotate({a:.1f}) scale({1.35 * ext:.2f} 1.15) translate(-58 -15)">'
+              + path('M58 13 C68 13 78 15 86 19 L94 16 L90 22 L95 27 L86 24 C76 22 66 19 58 17 Z', '#E8828E', 2.2)
+              + line('M64 15 C72 16 80 18 87 21', '#C9606E', 1.4, 0.8) + '</g>')
+    o += ell(72, -8, 10.5, 9, p['coat'], 3.4)
+    o += swirl(69, -9, 3.4, OL, 2.0) + swirl(77, -6, 2.4, OL, 1.6, 0.7)
+    o += swirl(6, 4, 6.5, p['belly'], 2.6)
+    o += line('M38 -10 L42 -12 M48 -12 L52 -13 M56 -12 L60 -13', p['coat_dk'], 1.8, 0.7)
+    o += ell(34, 0, 7.5, 4.5, '#F27C8E', 0, 'opacity="0.8"')
+    if blink > 0.6:                                                                # shut
+        o += line('M10 -12 Q20 -4 30 -12', OL, 3.2)
+    else:
+        o += eye(20, -11, 9, 11, lk)
+        if blink > 0.2:                                                            # half shut
+            o += path('M9.5 -11 C10 -26 30 -26 30.5 -11 Z', p['coat'], 0)
+            o += line('M9.5 -11 Q20 -7 30.5 -11', OL, 2.8)
+        o += line('M10 -22 Q16 -25 26 -23', OL, 2.2)
+    lift = 3 * (-lk / 2.5)                                                         # brows lift when it looks up
+    o += lock(14, -24 - lift, -1, -0.45, 22, 11, p['brow'], 2.2, 0.35)
+    o += lock(24, -24 - lift, -1, -0.7, 16, 9, p['brow'], 2.0, 0.3)
+    o += antler(4, -28, p['horn'], 1.08)
+    o += line('M70 6 C90 12 92 32 76 40 C62 48 64 64 80 68 C90 70 92 60 84 58', OL, 2.6)
+    return o
+
+
+dragon_r5.head = head
 
 
 # --- a cloud that squashes ----------------------------------------------------------------
@@ -354,7 +467,7 @@ dragon_r5.cloud = _cloud
 
 # --- a frame --------------------------------------------------------------------------------
 def frame_pose(f):
-    t = f / FRAMES
+    t = f / PER_HOP
     keys, B, last = body_at(t)
     x0, y0, kk = last
     ik, worst = [], 0.0
@@ -368,17 +481,17 @@ def frame_pose(f):
             down.setdefault(n, []).append((a[0], dent(leg, t, n)))
         ik.append(((NECK + u) / LEN, a1, a2, side, 1, HIPF[side]))
     clouds = []
-    for n in range(-3, 4):
+    for n in range(math.floor(t) - 3, math.floor(t) + 4):
         lf = life(t, n)
         if lf is None:
             continue
         sc, op, spread = lf
         cx = n * D + 1
-        clouds.append(('cloud', cx, CLOUD_Y, CK, round(op, 2), -9))
+        clouds.append(('cloud', cx, CLOUD_Y - n * RISE, CK, round(op, 2), -9))
         QUEUE.append(dict(g=squash(t, n), scale=sc, spread=spread,
                           presses=[((fx - cx) * kk, dd * kk) for fx, dd in down.get(n, [])]))
-    pose = dict(keys=keys, chest=NECK / LEN + 0.02, tilt=0.35, nod=nod(t), ik=ik, items=clouds,
-                camera=(CAM, D * t - 10, -30))
+    pose = dict(keys=keys, chest=NECK / LEN + 0.02, tilt=0.35, nod=nod(t), ik=ik, items=clouds, mouth=face(t),
+                camera=(CAM, D * t - 10, -30 - RISE * t))
     return pose, worst
 
 
@@ -395,7 +508,7 @@ def bends(pose):
 def build(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     for old in os.listdir(out_dir):
-        if old.startswith('fly-'):
+        if old.startswith(('fly-', MODE + '-')) or old == '_fly.gif':
             os.remove(os.path.join(out_dir, old))
     print(f'cloud gap {D:.0f}, hop {HOP:.0f}')
     for leg, (d, u) in TIMES.items():
@@ -416,13 +529,13 @@ def build(out_dir):
         svgs.append(dragon(OPTIONS['A'], ps))
     assert not QUEUE
     print(f'{FRAMES} frames, sharpest bend {worst:.0f} degrees, planted feet within {worst_foot:.2f} px')
-    pairs = [write(out_dir, f'fly-{f:02d}', s) for f, s in enumerate(svgs)]
+    pairs = [write(out_dir, f'{MODE}-{f:02d}', s) for f, s in enumerate(svgs)]
     render(pairs, 1.0)
     from PIL import Image
     ims = [Image.open(b).convert('RGBA') for _, b in pairs]
     bg = Image.new('RGBA', ims[0].size, (243, 230, 214, 255))
     gif = [Image.alpha_composite(bg, im).convert('P', palette=Image.ADAPTIVE) for im in ims]
-    gif[0].save(out_dir + '/_fly.gif', save_all=True, append_images=gif[1:], duration=55, loop=0, disposal=2)
+    gif[0].save(out_dir + f'/_{MODE}.gif', save_all=True, append_images=gif[1:], duration=55, loop=0, disposal=2)
 
 
 if __name__ == '__main__':
