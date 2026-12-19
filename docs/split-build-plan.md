@@ -292,5 +292,12 @@ Put to the developer and answered the same day.
 8. Real full codes (needs his passphrase): **after step 2** is built.
 9. Measuring use: **no**.
 
+Asked again once step 4 was built (2026-12-17):
+
+10. The locks as built (pictures in `design/ui-3.6/locks/`): **right as
+    built**.
+11. Where "Get the full edition" sends a free player: **the itch.io app
+    page for now**. It changes once the page that sells the code exists.
+
 So steps 1 to 6 have no open question left and are built now, on
 `release-3.6`.
