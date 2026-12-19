@@ -24,6 +24,10 @@ Critter Overlay 3.5 gives the app's window a new look and puts everything in it 
   until you meet them.
 - **The card at the top of the sidebar** pictures the critters that are out
   and shows your berries and the time to your next gift, on every page.
+- **A toy sword, in the Shop.** A chunky wooden sword with a star on the
+  crossguard, held up beside the cheek. Every critter can carry one, your own
+  included, and it takes a dye. Pair it with the Knight's helmet and your
+  desktop has a guard.
 - **Mine, in the Shop.** A filter for what you already own.
 - **Codes have a tab.** Settings › Codes and packs holds the code box, what
   your last code gave you and the codes this PC holds. **Have a code?** in
