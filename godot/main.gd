@@ -102,6 +102,10 @@ extends Node2D
 ##                      pointer clicks each tile and its Buy button (marks
 ##                      tryN, buyN for the Nth item), then tickles the
 ##                      critter (mark thanks); --cast-y sets where it waits
+##   --look-demo=SP,ITEM with --open=home: the pretend pointer tours the window
+##                      (filming): rests on Home, clicks Collection, SP's card,
+##                      Dress up, then tries ITEM on in the Shop (marks home,
+##                      nav, card, dress, try). The common critters count as met
 ##   --dress=SP:A+B,..  each species wears its own outfit (filming)
 ##   --props=ID:X,..    these showpieces out on the taskbar, X across the
 ##                      screen (0-1), owned or not (filming)
@@ -231,6 +235,7 @@ var break_species := []        # --break-species
 var break_aim := 7.0           # --break-aim
 var break_flick := 0.0         # --break-flick
 var shop_demo := []            # --shop-demo
+var look_demo := []            # --look-demo
 var poke_demo := []            # --poke-demo
 var cast := []                 # --cast
 var cast_gap := 0.0            # --cast-gap
@@ -421,6 +426,8 @@ func _ready() -> void:
 			poke_demo = Array(v.split(","))
 		elif arg.begins_with("--shop-demo="):
 			shop_demo = Array(v.split(","))
+		elif arg.begins_with("--look-demo="):
+			look_demo = Array(v.split(","))
 		elif arg.begins_with("--props="):
 			for part in v.split(","):
 				props_flag[part.get_slice(":", 0)] = float(part.get_slice(":", 1)) if ":" in part else 0.5
@@ -639,6 +646,8 @@ func _ready() -> void:
 		_run_toast_demo()
 	if not shop_demo.is_empty():
 		_run_shop_demo.call_deferred()
+	if not look_demo.is_empty():
+		_run_look_demo.call_deferred()
 
 	tray = Tray.new()
 	add_child(tray)
@@ -1953,6 +1962,61 @@ func _run_shop_demo() -> void:
 	if Host.hand != Vector2.INF:
 		await _hand_to(Host.hand + Vector2(-200, 240) * z, 0.8)
 		Host.hand = Vector2.INF
+
+
+func _run_look_demo() -> void:
+	# --look-demo=SP,ITEM with --open=home, for filming the window: the
+	# pretend pointer rests on Home, then clicks Collection, SP's card, its
+	# Dress up and ITEM's tile in the Shop, each through _hand_click_ui. The
+	# common critters count as met, as for a player a few days in, so the
+	# Collection shows their pictures rather than a new player's shadows.
+	var sp: String = look_demo[0]
+	for s in Species.DATA:
+		if not Species.is_special(s):
+			economy.record_sighting(s, "common")
+	if settings_win != null:
+		settings_win.rebuild()
+	await get_tree().create_timer(1.2).timeout
+	if settings_win == null:
+		return
+	var w: Window = settings_win
+	var z := Critter.zoom
+	# Home: the pointer comes in over the critters in the light.
+	var mid := Vector2(w.position) + Vector2(w.size) * Vector2(0.55, 0.36)
+	await _hand_to(mid, 0.8, mid + Vector2(-140, 300) * z)
+	film_extra["mark"] = "home"
+	await _hand_to(mid + Vector2(120, 30), 1.4)
+	var nav := _find_button(w, "Collection")
+	if nav != null:
+		await _hand_click_ui(w, nav, "nav")
+	await get_tree().create_timer(1.3).timeout
+	var card := _find_tooltip(w, Collection.species_name(sp))
+	if card != null:
+		var sc = w.get("_scroll")
+		if sc is ScrollContainer:
+			# The card in the upper middle of the page, not under its edge.
+			var y: float = card.get_global_rect().position.y - sc.get_global_rect().position.y + sc.scroll_vertical
+			sc.scroll_vertical = int(y - sc.size.y * 0.3)
+			await _hand_frame()
+			await _hand_frame()
+		await _hand_click_ui(w, card, "card")
+	await get_tree().create_timer(2.0).timeout
+	var dress := _find_button(w, "Dress up")
+	if dress != null:
+		await _hand_click_ui(w, dress, "dress")
+	await get_tree().create_timer(1.4).timeout
+	if look_demo.size() > 1:
+		var tile := _find_tooltip(w, "Try on the %s" % Wear.item_name(look_demo[1]).to_lower())
+		if tile != null:
+			var rail = w.live.get("shop_rail")
+			if rail is ScrollContainer and is_instance_valid(rail):
+				rail.scroll_vertical = int(tile.position.y + tile.size.y * 0.5 - rail.size.y * 0.5)
+				await _hand_frame()
+			await _hand_click_ui(w, tile, "try")
+	print("LOOK done ", nav != null, " ", card != null, " ", dress != null)
+	await get_tree().create_timer(1.5).timeout
+	await _hand_to(Host.hand + Vector2(160, 220) * z, 0.8)
+	Host.hand = Vector2.INF
 
 
 func _find_button(n: Node, prefix: String) -> Button:
