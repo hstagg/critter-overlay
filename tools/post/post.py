@@ -339,9 +339,13 @@ def send_zernio(cfg, spec, plat, when, media):
         body["tiktokSettings"] = {**TIKTOK, **extra}
     elif extra:
         entry["platformSpecificData"] = extra
-    # The same post, platform and time always carry the same key, so a retry
-    # within Zernio's 24 hours returns the first post instead of a second one.
-    key = uuid.uuid5(uuid.NAMESPACE_URL, f"critter-overlay/{spec['post']}/{plat}/{when.isoformat()}")
+    # The same post, platform, time and clip always carry the same key, so a
+    # retry within Zernio's 24 hours returns the first post instead of a
+    # second one. The clip's modified time is in it too: a post cancelled and
+    # shipped again after a recut was otherwise handed back as the first post,
+    # with the old video (19 Dec 2026).
+    stamp = int(Path(spec["clip"]).stat().st_mtime)
+    key = uuid.uuid5(uuid.NAMESPACE_URL, f"critter-overlay/{spec['post']}/{plat}/{when.isoformat()}/{stamp}")
     got = zernio(cfg, "POST", "/posts", body, {"Idempotency-Key": str(key)}).get("post", {})
     if got.get("status") in ("failed", "cancelled", "partial"):
         err = next((p.get("errorMessage") for p in got.get("platforms", []) if p.get("errorMessage")), "")
