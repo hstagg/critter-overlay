@@ -13,7 +13,8 @@ The game's clips: walk (dragon_motion.py), climb (the spiral, dragon_spiral.py),
 sit, nap, held, thrown (dragon_clips.py). Fewer frames than the studies, so
 the atlas stays small.
 
-Out: godot/art/dragon/<colour>/atlas.png and godot/art/dragon/clips.json.
+Out: godot/art/dragon/<colour>/atlas.png and godot/art/dragon/clips.json, for
+the game branch (the dragon's game code lives on release-3.6 until 3.6.0).
 
     python design/studio/dragon_export.py
 """
@@ -103,8 +104,9 @@ def main():
                 f = Image.new('RGBA', FRAME, (0, 0, 0, 0))
                 f.alpha_composite(im.crop(box), at)
                 cells.append((name, f.resize((round(FRAME[0] * PART), round(FRAME[1] * PART)), Image.LANCZOS)))
-            if colour == 'jade':
-                info['clips'][name] = {'fps': fps, 'loop': True, 'frames': n}
+            if colour == 'jade':                 # its box in frame units, for the game's hit area
+                info['clips'][name] = {'fps': fps, 'loop': True, 'frames': n,
+                                       'bounds': [at[0], at[1], w, h]}
             print(f'{colour} {name}: {n} frames, {w} x {h}')
         cw, ch = cells[0][1].size
         cols = 2048 // cw
@@ -113,6 +115,8 @@ def main():
         for i, (_, im) in enumerate(cells):
             sheet.alpha_composite(im, ((i % cols) * cw, (i // cols) * ch))
         os.makedirs(os.path.join(OUT, colour), exist_ok=True)
+        # 256 colours: the flat cartoon colours survive, and the file is a fifth the size
+        sheet = sheet.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
         sheet.save(os.path.join(OUT, colour, 'atlas.png'), optimize=True)
         info['cell'] = [cw, ch]
         info['cols'] = cols
