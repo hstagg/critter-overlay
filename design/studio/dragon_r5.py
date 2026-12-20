@@ -602,7 +602,7 @@ def dragon(p, pose, bones=False):
         cs, camx, camy = pose['camera']
         g = (f'translate({f1(W / 2)} {f1(H / 2)}) scale({cs:.3f}) '
              f'translate({x0 - camx:.2f} {y0 - camy:.2f}) scale({1 / kk:.5f})')
-    shadow = ell(W / 2, H - 10, 80, 5, '#000000', 0, 'opacity="0.05"')
+    shadow = '' if pose.get('no_shadow') else ell(W / 2, H - 10, 80, 5, '#000000', 0, 'opacity="0.05"')
     return svg(f'{shadow}<g transform="{g}">{back}{body}{front}</g>', W, H)
 
 
