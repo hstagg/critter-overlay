@@ -35,6 +35,8 @@ const LEGENDARY := {
 		"orbs": ["#F7B6D2", "#C8A8FF", "#A8D8FF", "#FFF0A8"], "rays": 0.0, "crown": []},
 	"golden_kitten": {"row": ["#FFCF5C", "#D9961A", 290, 0.32, 0.52, 150, 4, 5, 0],
 		"shape": "legendary", "motes": ["#FFE08A", "#FFFFFF"], "orbs": [], "rays": 0.16, "crown": ["royal"]},
+	"dragon": {"row": ["#9FE0BE", "#3A9A72", 290, 0.30, 0.50, 160, 6, 3, 0],
+		"shape": "legendary", "motes": ["#F6D776", "#E8604C", "#FFFFFF"], "orbs": [], "rays": 0.1, "crown": []},
 }
 const SHAPE := {
 	"rare": "M10 2.5 16.8 10 10 17.5 3.2 10z",

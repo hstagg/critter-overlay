@@ -15,6 +15,8 @@ extends RefCounted
 ##   gait         how it walks, in words, for Settings
 ##   full         only in the full edition (docs/split-build-plan.md, step 5):
 ##                free never meets it, and its Collection card says so
+##   wears        false for a kind with no clothes drawn for it yet (the dragon):
+##                nothing is offered to it, and a pack's clothes need not fit it
 ##
 ## Speeds, gait and proportions live in each species' own script, since they
 ## shape how it is drawn.
@@ -141,6 +143,19 @@ const DATA := {
 			"hunt", "chase_tail"],
 		"rarity_max": "legendary",
 		"special": true,
+	},
+	# The first full-only kind (docs/split-build-plan.md, step 7): a dragon
+	# drawn frame by frame from its motion studies (critters/dragon.gd).
+	"dragon": {
+		"gait": "a hop from cloud to cloud",
+		"script": preload("res://critters/dragon.gd"),
+		"sound": "unicorn",
+		"pop": [Color8(77, 184, 138), Color8(246, 215, 118), Color8(232, 96, 76)],
+		"idles": ["nap"],
+		"rarity_max": "legendary",
+		"special": true,
+		"full": true,
+		"wears": false,
 	},
 }
 
