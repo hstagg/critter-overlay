@@ -101,7 +101,8 @@ class Body:
         return width(i / self.n)
 
     def side(self, f):
-        return [(self.p[i][0] + self.nb[i][0] * self.w(i) * f, self.p[i][1] + self.nb[i][1] * self.w(i) * f) for i in range(self.n + 1)]
+        fs = f if isinstance(f, (list, tuple)) else [f] * (self.n + 1)      # one across-the-body place, or one per point
+        return [(self.p[i][0] + self.nb[i][0] * self.w(i) * fs[i], self.p[i][1] + self.nb[i][1] * self.w(i) * fs[i]) for i in range(self.n + 1)]
 
     def at(self, s):
         f = s * self.n
@@ -383,6 +384,34 @@ def smoke(x, y, r, op):
             f'stroke="#FFFFFF" stroke-width="{f1(r * 0.2)}" fill="none" stroke-linecap="round"/></g>')
 
 
+# --- rolling (motion): the body seen from another side -------------------------
+# Round the body, a place is an angle a: 0 the top of the back, 180 the belly,
+# +90 the flank seen at rest (roll 0, heading right). Rolled by r, it shows at
+# cos(a + r) across the body (1 the back's edge, -1 the belly's) and is in view
+# while sin(a + r) >= 0. Roll pi is the other flank, heading left, back still up.
+def belly_band(r):
+    """(lo, hi) across the body of the belly plates in view at roll r; at roll 0, (-0.9, -0.12)."""
+    fs = [math.cos(math.radians(a) + r) for a in list(range(97, 263, 4)) + [263]
+          if math.sin(math.radians(a) + r) >= 0]
+    if not fs:                                     # out of sight: a hairline at the nearer edge
+        a = max((97, 263), key=lambda a: math.sin(math.radians(a) + r))
+        f = max(-0.9, min(0.9, math.cos(math.radians(a) + r)))
+        return f, f
+    return max(-0.9, min(fs)), min(0.9, max(fs))
+
+
+def scale_rows(r):
+    """(stagger, place across the body) for the rows of scales in view at roll r."""
+    if r is None:
+        return list(enumerate((0.12, 0.42, 0.72)))
+    out = []
+    for j, a in enumerate((83, 65, 44, 22, 0, -22, -44, -65, -83)):
+        ar = math.radians(a) + r
+        if math.sin(ar) >= 0.2 and abs(math.cos(ar)) <= 0.8:
+            out.append((j, math.cos(ar)))
+    return out
+
+
 # --- the whole dragon ----------------------------------------------------------
 def legs_for(B, pose):
     """(where, upper angle, lower angle, near 1 / far -1, toe way, hip offset).
@@ -427,8 +456,14 @@ def dragon(p, pose, bones=False):
     CHEST = pose.get('chest')
     B = Body(spine(pose['keys']))
     up, dn = B.side(1.0), B.side(-1.0)
-    bt, bb = B.side(-0.12), B.side(-0.9)
-    hl = B.side(0.5)
+    roll = pose.get('roll')                        # motion: how far the body has rolled at each point (radians)
+    if roll:
+        band = [belly_band(r) for r in roll]
+        bt, bb = B.side([b[1] for b in band]), B.side([b[0] for b in band])
+        hl = B.side([0.5 * math.cos(r) for r in roll])
+    else:
+        bt, bb = B.side(-0.12), B.side(-0.9)
+        hl = B.side(0.5)
     items = []                                     # (depth, order, svg)
 
     def add(z, order, s):
@@ -438,18 +473,25 @@ def dragon(p, pose, bones=False):
         z = (B.z[i] + B.z[i + 1]) / 2
         o = ''
         q, t, nb, w = B.p[i], B.t[i], B.nb[i], B.w(i)
+        rl = roll[i] if roll else 0.0
+        cr = math.cos(rl)
+        fin = ''
         if 1 <= i < B.n - 1 and i % 2:                # fin down the back
-            b = off(q, nb, w * 0.6)
-            o += tuft(b[0], b[1], nb[0] + t[0] * 0.9, nb[1] + t[1] * 0.9, 10 + w * 0.8, 10 + w * 0.4,
-                      p['mane'] if i % 4 == 1 else p['mane_dk'], 2.2)
+            b = off(q, nb, w * 0.6 * cr)
+            fin = tuft(b[0], b[1], nb[0] * cr + t[0] * 0.9, nb[1] * cr + t[1] * 0.9, 10 + w * 0.8, 10 + w * 0.4,
+                       p['mane'] if i % 4 == 1 else p['mane_dk'], 2.2)
+        on_top = roll and math.sin(rl) > 0.35         # rolled to show its back: the fin lies along the top
+        if not on_top:
+            o += fin
         seg = f'M{P(up[i])} {piece(up, i)} L{P(dn[i + 1])} {piece(dn, i, True)} Z'
         o += f'<path d="{seg}" fill="{p["coat"]}" stroke="{p["coat"]}" stroke-width="1.4"/>'
         bel = f'M{P(bt[i])} {piece(bt, i)} L{P(bb[i + 1])} {piece(bb, i, True)} Z'
         o += f'<path d="{bel}" fill="{p["belly"]}" stroke="{p["belly"]}" stroke-width="1.0"/>'
-        a, b = off(q, nb, -w * 0.14), off(q, nb, -w * 0.88)
-        if i > 0:
+        lo_, hi_ = band[i] if roll else (-0.9, -0.12)
+        a, b = off(q, nb, w * (hi_ - 0.02)), off(q, nb, w * (lo_ + 0.02))
+        if i > 0 and hi_ - lo_ > 0.12:
             o += line(f'M{P(a)} Q{f1((a[0] + b[0]) / 2 + t[0] * 2.5)} {f1((a[1] + b[1]) / 2 + t[1] * 2.5)} {P(b)}', p['belly_ln'], 1.8, 0.9)
-        for r, frac in enumerate((0.12, 0.42, 0.72)):          # scales, staggered
+        for r, frac in scale_rows(rl if roll else None):          # scales, staggered
             if (i + r) % 2 and w > 7:
                 c = off((q[0] + t[0] * 3, q[1] + t[1] * 3), nb, w * frac)
                 e1, e2 = off(c, nb, 3.6), off(c, nb, -3.6)
@@ -458,6 +500,8 @@ def dragon(p, pose, bones=False):
         o += f'<path d="M{P(hl[i])} {piece(hl, i)}" stroke="#FFFFFF" stroke-width="2.6" fill="none" opacity="0.28" stroke-linecap="round"/>'
         for L, rv in ((up, False), (dn, False)):
             o += f'<path d="M{P(L[i])} {piece(L, i)}" stroke="{OL}" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
+        if on_top:
+            o += fin
         add(z, -i, o)
     if pose.get('caps'):                           # round 7: where a coil turns away, the body seen end-on
         for i in range(1, B.n):
