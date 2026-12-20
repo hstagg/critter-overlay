@@ -48,7 +48,14 @@ static func atlas_for(colour: String) -> Dictionary:
 	var d := info()
 	var cell := Vector2(d.cell[0], d.cell[1])
 	var cols := int(d.cols)
-	var a := {"texture": load("%s/%s/atlas.png" % [DIR, colour]), "regions": {}, "bounds": {},
+	# Read as the file itself, not an imported texture (its .import says
+	# "keep", and the export carries it as it does the SVG art), so it loads
+	# the same in the tests, from source and in the installed game.
+	var img := Image.new()
+	img.load_png_from_buffer(FileAccess.get_file_as_bytes("%s/%s/atlas.png" % [DIR, colour]))
+	img.convert(Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
+	var a := {"texture": ImageTexture.create_from_image(img), "regions": {}, "bounds": {},
 		"fps": {}, "loop": {}, "loops": {}, "cell": Vector2i(cell)}
 	var i := 0
 	for c in d.clips:
