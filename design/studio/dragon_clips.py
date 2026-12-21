@@ -108,6 +108,7 @@ def hip_world(B, last, leg):
 SIT_N = 64
 CS = 2.2                                   # the cloud's size
 COIL = (100.0, 58.0)                       # the oval the spine follows round the cloud (half width, half height)
+TIP = 56.0                                 # the tail's last stretch, which curves down to hang straight
 PHI0 = 78.0                                # where the chest sits on it (degrees, 90 the top)
 
 
@@ -125,9 +126,19 @@ def coil_path(tau, length, step=1.0, every=6.0):
     out, ph, s, nxt = [], PHI0, 0.0, every
     x, y = at(ph)
     out.append((x, y, z(ph)))
+    turn = length - TIP                    # the tail's end leaves the coil here and hangs
+    h0 = None
     while s < length - 1e-9:
-        ph += 0.05
-        nx, ny = at(ph)
+        if s < turn:
+            ph += 0.05
+            nx, ny = at(ph)
+        else:
+            if h0 is None:
+                h0 = math.degrees(math.atan2(y - out[-2][1], x - out[-2][0]))
+            sway = 4 * math.sin(2 * math.pi * tau) * smooth((s - turn) / TIP)
+            v = (s - turn) / TIP
+            hd = math.radians(h0 + (90 - h0) * (0.5 * v + 0.5 * smooth(v)) + sway)   # nearly an even curve
+            nx, ny = x + 0.5 * math.cos(hd), y + 0.5 * math.sin(hd)
         d = math.hypot(nx - x, ny - y)
         if s + d > length:
             k = (length - s) / d
