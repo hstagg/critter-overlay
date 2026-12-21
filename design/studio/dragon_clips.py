@@ -5,9 +5,9 @@ about live and gives notes. A frame critter in the game plays a clip for
 what it is doing (godot/critters/kit/frames.gd): walk (dragon_motion.py),
 climb (dragon_spiral.py), and these:
 
-- sit: stood on two clouds, front feet on one and back feet on the other,
-  the back arched between. It breathes, its tail curls and sways, it looks
-  about, and it blinks once a loop (so no separate blink clip).
+- sit: lounging along one cloud, paws forward, the tail hanging off the
+  end; it breathes, looks about, yawns and blinks once a loop (so no
+  separate blink clip).
 - nap: round 7's still 14, curled three times round on a cloud, breathing.
 - held: picked up by the middle of the back, hanging both ways like a rope,
   swinging a little, legs paddling, tail swishing.
@@ -97,40 +97,53 @@ def hip_world(B, last, leg):
     return h[0] / k + x0, h[1] / k + y0
 
 
-# --- sit: on two clouds --------------------------------------------------------------------
-SIT_N = 48
+# --- sit: lounging on one cloud -------------------------------------------------------------
+# The developer (2026-12-21): stood on two clouds with its back arched it
+# looked like a dog about to pounce. A dragon lounges: it lies along one
+# cloud, front paws forward, its tail hanging down off the end; the head and
+# neck are one with the body and never still: it breathes, looks about, and
+# a slow wave runs up the neck to the head.
+SIT_N = 64
+CS = 2.8                                   # the cloud's size: the body lies along it
 
 
 def sit_heading(tau):
-    """The body from the chest to the tail: dips at the front feet (33) and the back feet (154),
-    arched between, then the tail lifts and curls over, a wave running down it."""
+    """The body from the chest to the tail: along the cloud with a soft sag,
+    then the tail turns down off its end and hangs, the tip curling, swaying."""
     br = math.sin(2 * math.pi * tau)
-    arch = 38 + 4 * br
 
     def h(s):
-        if s <= 154:
-            return 180 + arch * math.sin(2 * math.pi * (s - 33) / 121) * min(1.0, s / 33)
-        u = s - 154
-        curl = 1.25 + 0.35 * math.sin(2 * math.pi * tau - u / 45)       # degrees a unit: the wave down the tail
-        return 180 + min(u, 40) * 0.9 + max(0, u - 40) * curl
+        if s <= 150:
+            return 180 - (5 + 1.5 * br) * math.sin(2 * math.pi * s / 150)
+        u = s - 150
+        sway = 7 * math.sin(2 * math.pi * tau - u / 38) * min(1.0, u / 60)
+        return 180 - 88 * smooth(u / 85) - 24 * smooth((u - 110) / 60) + sway
     return h
 
 
+def sit_look(tau):
+    f = 2 * math.pi * tau
+    return 11 * math.sin(f) + 6 * math.sin(2 * f + 1.1) + 3 * math.sin(3 * f + 2.3)
+
+
 def sit_neck(tau):
-    """From the chest up to the head: up and forward, looking about."""
-    look = 14 * math.sin(2 * math.pi * tau) + 6 * math.sin(4 * math.pi * tau + 1)
+    """From the chest to the head: an S, rising then reaching forward; it
+    looks about, and a wave runs up it so the head follows the neck."""
+    look = sit_look(tau)
 
     def h(s):
-        return -ramp(s, [(0, 10), (NECK, 62 + look)])          # screen: negative is up
+        wave = 7 * math.sin(4 * math.pi * tau - s / 24) * (s / NECK)
+        return -ramp(s, [(0, 18), (48, 54 + 0.5 * look), (NECK, 14 + look)]) + wave
     return h
 
 
 def sit_face(tau):
     f = 2 * math.pi * tau
     blink = max(0.0, 1 - abs(tau - 0.62) * SIT_N / 1.5)
-    ext = max(0.0, math.sin(2 * math.pi * (tau - 0.15) / 0.2)) if 0.15 < tau < 0.25 else 0.0
-    return dict(jaw=3 + 3 * math.sin(f) + 16 * ext, tongue=ext, flick=9 * math.sin(f * 16), blink=blink,
-                look=-1.5 * max(0.0, math.sin(f)))
+    ext = max(0.0, math.sin(2 * math.pi * (tau - 0.15) / 0.12)) if 0.15 < tau < 0.21 else 0.0
+    yawn = max(0.0, math.sin(2 * math.pi * (tau - 0.8) / 0.3)) if 0.8 < tau < 0.95 else 0.0
+    return dict(jaw=2 + 2 * math.sin(f) + 14 * ext + 22 * yawn, tongue=ext, flick=9 * math.sin(f * 24),
+                blink=max(blink, 0.6 * yawn), look=-1.5 * max(0.0, math.sin(f)))
 
 
 SIT_FEET = {}
@@ -139,33 +152,30 @@ SIT_FEET = {}
 def sit_pose(f):
     tau = f / SIT_N
     br = math.sin(2 * math.pi * tau)
-    chest = (0.0, -2.5 * br)
+    chest = (0.0, -1.5 * br)
     keys = spine_keys(chest, sit_neck(tau), sit_heading(tau))
     B, last = build_body(keys)
-    if not SIT_FEET:                       # the feet's spots: under the hips at rest, legs a little bent
+    if not SIT_FEET:                       # paws forward like a sphinx, hind feet tucked under
         for leg in M.LEGS:
             hx, hy = hip_world(B, last, leg)
-            SIT_FEET[leg] = (hx + (6 if leg.startswith('front') else -6), hy + 38)
-    ik, worst, presses = [], 0.0, {'front': [], 'hind': []}
-    bob = 1.5 * math.sin(2 * math.pi * tau - 0.8)
+            fr = leg.startswith('front')
+            SIT_FEET[leg] = (hx + (18 if fr else 12), hy + (13 if fr else 11))
+    ik, worst, xs = [], 0.0, []
     for leg, (u, side) in M.LEGS.items():
         fx, fy = SIT_FEET[leg]
-        fy += bob
         a1, a2, miss = M.reach(hip_world(B, last, leg), (fx, fy), leg.startswith('front'))
         worst = max(worst, miss)
         ik.append(((NECK + u) / LEN, a1, a2, side, 1, HIPF[side]))
-        presses[leg.split()[0]].append(fx)
-    items = []
+        xs.append(fx)
     kk = last[2]
-    for which in ('front', 'hind'):
-        xs = presses[which]
-        cx = sum(xs) / 2
-        cy = max(SIT_FEET[l][1] for l in M.LEGS if l.startswith(which)) + bob + 9 + 22 * CK
-        items.append(('cloud', cx, cy, CK * (1.0 if which == 'front' else 0.9), 1.0, -9))
-        M.QUEUE.append(dict(g=0.25 + 0.1 * br, scale=1.0, spread=0.0,
-                            presses=[((x - cx) * kk, 4 * kk) for x in xs]))
-    pose = dict(keys=keys, chest=NECK / LEN + 0.02, tilt=0.35, nod=8 - 6 * br, ik=ik, items=items,
-                mouth=sit_face(tau), camera=(0.78, -60, -10))
+    cx = sum(xs) / len(xs) - 4
+    cy = max(y for _, y in SIT_FEET.values()) + 9 + 22 * CS
+    items = [('cloud', cx, cy, CS, 1.0, -9)]
+    M.QUEUE.append(dict(g=0.12 + 0.05 * br, scale=1.0, spread=0.0,
+                        presses=[((x - cx) * kk, 3 * kk) for x in xs]))
+    nod = 4 + 0.35 * sit_look(tau) + 3 * math.sin(4 * math.pi * tau - NECK / 24)
+    pose = dict(keys=keys, chest=NECK / LEN + 0.02, tilt=0.35, nod=nod, ik=ik, items=items,
+                mouth=sit_face(tau), camera=(0.78, -40, -10))
     return pose, worst
 
 
