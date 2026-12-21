@@ -4,8 +4,10 @@
 
 Four things to choose: the washed-out starter, recolouring, moving a part as
 one thing, and the blush. Each has a picture of today and two or three
-options. All the pictures on one sheet:
-[`00-all-pictures.png`](00-all-pictures.png).
+options. All the pictures are on one sheet, `00-all-pictures.png`. The
+pictures are not kept in the repository (this folder's pictures never are,
+apart from the review's screenshots): `draw.py` draws them, as the last
+line of this page says.
 
 Pictures 1, 4 and 7 are the review's own screenshots, in the light theme.
 Picture 10 and every option are drawn in the dark theme. They are drawings,
