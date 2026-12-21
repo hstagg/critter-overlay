@@ -256,24 +256,23 @@ def _headings(pts):
     return hs
 
 
-def coil_pose(f):
-    T = f / (COIL_N - 1)
-    q = len(M.QUEUE)
-    sit, _ = sit_pose(0)
-    nap, _ = nap_pose(0)
-    del M.QUEUE[q:]                        # only this frame's own cloud is drawn
-    nap_items = nap['items']
-    dx, dy = sit['items'][0][1] - nap_items[0][1], sit['items'][0][2] - nap_items[0][2]
-    A, la = _resample(sit['keys'])
-    B, lb = _resample([(x + dx, y + dy, z) for x, y, z in nap['keys']])
+def blend_keys(ka, kb, T, lead='tail', ra=None, rb=None, anchor=NECK + 150):
+    """The body between two poses: each point's bend goes from pose a's to
+    pose b's, the tail first (lead 'tail') or the head first ('head'), so it
+    moves there with no point ever stretched. The point `anchor` along the
+    spine (from the head) goes straight from one place to the other. Also
+    the roll at each of the 37 spine points, and each point's own blend."""
+    A, _ = _resample(ka)
+    B, _ = _resample(kb)
     ha, hb = _headings(A), _headings(B)
     hb = [h + round((ha[0] - hb[0]) / 360) * 360 for h in hb]   # the same way round at the head
     seg = LEN / NPTS
-    w = [smooth(min(1.0, max(0.0, 1.3 * T - 0.3 * (1 - k / NPTS)))) for k in range(NPTS + 1)]
+    w = [smooth(min(1.0, max(0.0, 1.3 * T - 0.3 * ((1 - k / NPTS) if lead == 'tail' else k / NPTS))))
+         for k in range(NPTS + 1)]
     hs = [ha[k] + (hb[k] - ha[k]) * (w[k] + w[k + 1]) / 2 for k in range(NPTS)]
     zs = [A[k][2] + (B[k][2] - A[k][2]) * w[k] for k in range(NPTS + 1)]
-    m = round(NPTS * (NECK + 150) / LEN)                   # the hips stay where the blend puts them
-    g = smooth(T)
+    m = round(NPTS * anchor / LEN)
+    g = w[m]
     pts = [None] * (NPTS + 1)
     pts[m] = (A[m][0] + (B[m][0] - A[m][0]) * g, A[m][1] + (B[m][1] - A[m][1]) * g)
     for k in range(m, NPTS):
@@ -283,14 +282,54 @@ def coil_pose(f):
         a = math.radians(hs[k - 1])
         pts[k - 1] = (pts[k][0] - seg * math.cos(a), pts[k][1] - seg * math.sin(a))
     keys = [(pts[k][0], pts[k][1], zs[k]) for k in range(0, NPTS + 1, 2)]
-    ck = sit['items'][0][3] + (nap_items[0][3] - sit['items'][0][3]) * g
+    ra, rb = ra or [0.0] * 37, rb or [0.0] * 37
+    wi = [w[round(i * NPTS / 36)] for i in range(37)]
+    roll = [ra[i] + (rb[i] - ra[i]) * wi[i] for i in range(37)]
+    return keys, roll, wi
+
+
+def shifted(pose, dx, dy):
+    """A pose moved by (dx, dy), its clouds and camera with it."""
+    out = dict(pose, keys=[(x + dx, y + dy, z) for x, y, z in pose['keys']],
+               items=[(it[0], it[1] + dx, it[2] + dy) + tuple(it[3:]) for it in pose['items']])
+    c = pose['camera']
+    out['camera'] = (c[0], c[1] + dx, c[2] + dy)
+    return out
+
+
+def mix(a, b, g):
+    return a + (b - a) * g
+
+
+def mix_face(fa, fb, g):
+    return {k: mix(fa.get(k, 0.0), fb.get(k, 0.0), g) for k in set(fa) | set(fb)}
+
+
+def mix_ik(ia, ib, wi):
+    """Legs between two poses, each at the blend of its own place on the spine."""
+    out = []
+    for a, b in zip(ia, ib):
+        g = wi[min(36, round(a[0] * 36))]
+        out.append((a[0], mix(a[1], b[1], g), mix(a[2], b[2], g)) + tuple(a[3:]))
+    return out
+
+
+def coil_pose(f):
+    T = f / (COIL_N - 1)
+    q = len(M.QUEUE)
+    sit, _ = sit_pose(0)
+    nap, _ = nap_pose(0)
+    del M.QUEUE[q:]                        # only this frame's own cloud is drawn
+    nap = shifted(nap, sit['items'][0][1] - nap['items'][0][1], sit['items'][0][2] - nap['items'][0][2])
+    keys, roll, wi = blend_keys(sit['keys'], nap['keys'], T, 'tail', None, nap['roll'])
+    g = smooth(T)
+    ck = mix(sit['items'][0][3], nap['items'][0][3], g)
     items = [('cloud', sit['items'][0][1], sit['items'][0][2] + 2 * g, ck, 1.0, -9)]
     M.QUEUE.append(dict(g=0.08, scale=1.0, spread=0.0, presses=[]))
     face = sit['mouth']
     shut = smooth(min(1.0, T * 1.3))
-    pose = dict(keys=keys, chest=NECK / LEN + 0.02, tilt=0.35 * (1 - g), nod=sit['nod'] + (nap['nod'] - sit['nod']) * g,
-                items=items, camera=sit['camera'], head_z=nap.get('head_z', 0) * g,
-                roll=[math.pi * w[round(i * NPTS / 36)] for i in range(37)],   # rolling over as it winds
+    pose = dict(keys=keys, chest=NECK / LEN + 0.02, tilt=0.35 * (1 - g), nod=mix(sit['nod'], nap['nod'], g),
+                items=items, camera=sit['camera'], head_z=nap.get('head_z', 0) * g, roll=roll,
                 mouth=dict(face, jaw=face['jaw'] * (1 - g), tongue=0.0, blink=shut))
     if T < 0.55:                           # legs: holding the cloud, then tucked under the coils
         B2, last = build_body(keys)
@@ -307,6 +346,69 @@ def coil_pose(f):
     if T > 0.97:
         pose.update(sleep=True, caps=nap.get('caps', False))
     return pose, 0.0
+
+
+# --- land and rise: from the hop onto the resting cloud, and off it again -------------------
+# The developer (2026-12-21): from the walk it lands on the cloud and coils
+# into the rest; getting up, it unwinds and hops on. The walk is
+# dragon_motion.py's, in its own place: its clouds stand CLOUD_Y down, a hop
+# (D) apart. It lands on the cloud ahead, which swells to hold it while the
+# one behind fades; getting up, the rest cloud shrinks back to a stepping
+# cloud under it as it springs into the walk.
+LAND_N = 30
+RISE_N = 30
+F_LAND = 18                                # the walk's frame it lands from: front feet on the cloud ahead
+F_RISE = 0                                 # and the one it gets up into
+WALK_CAM_Y = -30.0                         # the walk's camera height: the rest is seen at the same height
+
+
+def _walk(f):
+    q = len(M.QUEUE)
+    ps, _ = M.frame_pose(f)
+    del M.QUEUE[q:]
+    return ps
+
+
+def _rest_at(cx):
+    """The rest pose (its first frame) with its cloud on the walk's cloud line at x = cx."""
+    q = len(M.QUEUE)
+    sit, _ = sit_pose(0)
+    del M.QUEUE[q:]
+    out = shifted(sit, cx - sit['items'][0][1], M.CLOUD_Y - sit['items'][0][2])
+    out['camera'] = (out['camera'][0], cx, WALK_CAM_Y)   # level with the walk's
+    return out
+
+
+def _between(a, b, T, lead, clouds):
+    keys, roll, wi = blend_keys(a['keys'], b['keys'], T, lead, a.get('roll'), b.get('roll'))
+    g = smooth(T)
+    ca, cb = a['camera'], b['camera']
+    for it in clouds:
+        M.QUEUE.append(dict(g=0.1, scale=1.0, spread=0.0, presses=[]))
+    return dict(keys=keys, roll=roll, chest=NECK / LEN + 0.02, tilt=mix(a.get('tilt', 0.2), b.get('tilt', 0.2), g),
+                nod=mix(a['nod'], b['nod'], g), ik=mix_ik(a['ik'], b['ik'], wi), items=clouds,
+                mouth=mix_face(a['mouth'], b['mouth'], g), camera=(ca[0], mix(ca[1], cb[1], g), mix(ca[2], cb[2], g)))
+
+
+def land_pose(f):
+    T = f / (LAND_N - 1)
+    a, b = _walk(F_LAND), _rest_at(1 + M.D)
+    g = smooth(T)
+    behind, ahead = a['items'][0], a['items'][-1]
+    clouds = [('cloud', behind[1], behind[2], behind[3], round(1 - g, 2), -9),
+              ('cloud', ahead[1], ahead[2], mix(ahead[3], b['items'][0][3], g), 1.0, -9)]
+    return _between(a, b, T, 'head', clouds), 0.0
+
+
+def rise_pose(f):
+    T = f / (RISE_N - 1)
+    a, b = _rest_at(1 + M.D), shifted(_walk(F_RISE), M.D, 0)
+    g = smooth(T)
+    c = b['items'][0]
+    clouds = [('cloud', c[1], c[2], mix(a['items'][0][3], c[3], g), 1.0, -9)]
+    return _between(a, b, T, 'head', clouds), 0.0
+
+
 
 
 # --- held: hanging from the middle of the back ----------------------------------------------------
@@ -370,7 +472,7 @@ def thrown_pose(f):
     return pose, 0.0
 
 
-CLIPS = {'sit': (sit_pose, SIT_N), 'nap': (nap_pose, NAP_N), 'coil': (coil_pose, COIL_N), 'held': (held_pose, HELD_N), 'thrown': (thrown_pose, THROWN_N)}
+CLIPS = {'sit': (sit_pose, SIT_N), 'nap': (nap_pose, NAP_N), 'coil': (coil_pose, COIL_N), 'land': (land_pose, LAND_N), 'rise': (rise_pose, RISE_N), 'held': (held_pose, HELD_N), 'thrown': (thrown_pose, THROWN_N)}
 
 
 def frames(name):
@@ -417,5 +519,39 @@ def build(out_dir, names):
         gif[0].save(out_dir + f'/_{name}.gif', save_all=True, append_images=gif[1:], duration=70, loop=0, disposal=2)
 
 
+def demo(out_dir):
+    """The walk, landing, resting, getting up and walking on, as one film
+    (_walk-rest.gif), to see the joins: nothing may jump between clips."""
+    from PIL import Image
+    seq = []
+    def add(make):
+        M.QUEUE.clear()
+        ps = make()
+        seq.append(dragon(OPTIONS['A'], ps))
+    rest_dx, rest_dy = (1 + M.D) - sit_pose(0)[0]['items'][0][1], M.CLOUD_Y - sit_pose(0)[0]['items'][0][2]
+    for f in range(F_LAND):
+        add(lambda f=f: M.frame_pose(f)[0])
+    for f in range(LAND_N):
+        add(lambda f=f: land_pose(f)[0])
+    for f in range(SIT_N):
+        add(lambda f=f: dict(shifted(sit_pose(f)[0], rest_dx, rest_dy), camera=_rest_at(1 + M.D)['camera']))
+    for f in range(RISE_N):
+        add(lambda f=f: rise_pose(f)[0])
+    for f in range(F_RISE, F_RISE + 30):
+        add(lambda f=f: shifted(M.frame_pose(f)[0], M.D, 0))
+    pairs = [write(out_dir, f'demo-{i:03d}', sv) for i, sv in enumerate(seq)]
+    render(pairs, 1.0)
+    ims = [Image.open(b).convert('RGBA') for _, b in pairs]
+    bg = Image.new('RGBA', ims[0].size, (243, 230, 214, 255))
+    gif = [Image.alpha_composite(bg, im).convert('P', palette=Image.ADAPTIVE) for im in ims]
+    gif[0].save(out_dir + '/_walk-rest.gif', save_all=True, append_images=gif[1:], duration=70, loop=0, disposal=2)
+    for _, b in pairs:
+        os.remove(b)
+        os.remove(b[:-4] + '.svg')
+
+
 if __name__ == '__main__':
-    build(HERE + '/out/dragon-motion', _args or list(CLIPS))
+    if _args == ['demo']:
+        demo(HERE + '/out/dragon-motion')
+    else:
+        build(HERE + '/out/dragon-motion', _args or list(CLIPS))
