@@ -5,8 +5,8 @@ about live and gives notes. A frame critter in the game plays a clip for
 what it is doing (godot/critters/kit/frames.gd): walk (dragon_motion.py),
 climb (dragon_spiral.py), and these:
 
-- sit: lounging along one cloud, paws forward, the tail hanging off the
-  end; it breathes, looks about, yawns and blinks once a loop (so no
+- sit: coiled round one cloud, over its top and behind it, the neck rising
+  in front; it breathes, looks about, yawns and blinks once a loop (so no
   separate blink clip).
 - nap: round 7's still 14, curled three times round on a cloud, breathing.
 - held: picked up by the middle of the back, hanging both ways like a rope,
@@ -97,28 +97,46 @@ def hip_world(B, last, leg):
     return h[0] / k + x0, h[1] / k + y0
 
 
-# --- sit: lounging on one cloud -------------------------------------------------------------
+# --- sit: coiled round one cloud -------------------------------------------------------------
 # The developer (2026-12-21): stood on two clouds with its back arched it
-# looked like a dog about to pounce. A dragon lounges: it lies along one
-# cloud, front paws forward, its tail hanging down off the end; the head and
-# neck are one with the body and never still: it breathes, looks about, and
-# a slow wave runs up the neck to the head.
+# looked like a dog about to pounce; lounging along the top was better, but
+# it should hug the cloud: follow its curve, coil round it, with some depth.
+# So the body runs over the cloud's top, down its far end, then behind it
+# (the cloud covers it) along the bottom and out in front again, belly to the
+# cloud. A slow wave runs round the coil; the neck rises from the front of the
+# cloud and moves with the head: it breathes, looks about, yawns and blinks.
 SIT_N = 64
-CS = 2.8                                   # the cloud's size: the body lies along it
+CS = 2.2                                   # the cloud's size
+COIL = (100.0, 58.0)                       # the oval the spine follows round the cloud (half width, half height)
+PHI0 = 78.0                                # where the chest sits on it (degrees, 90 the top)
 
 
-def sit_heading(tau):
-    """The body from the chest to the tail: along the cloud with a soft sag,
-    then the tail turns down off its end and hangs, the tip curling, swaying."""
+def coil_path(tau, length, step=1.0, every=6.0):
+    """Points (x, y, z) round the cloud from the chest, length long, the
+    cloud's centre at (0, 0). z: in front of the cloud over the top, behind
+    it along the bottom, coming forward again at the end."""
+    a, b = COIL
     br = math.sin(2 * math.pi * tau)
-
-    def h(s):
-        if s <= 150:
-            return 180 - (5 + 1.5 * br) * math.sin(2 * math.pi * s / 150)
-        u = s - 150
-        sway = 7 * math.sin(2 * math.pi * tau - u / 38) * min(1.0, u / 60)
-        return 180 - 88 * smooth(u / 85) - 24 * smooth((u - 110) / 60) + sway
-    return h
+    def at(ph):
+        r = 1 + (4.0 * math.sin(math.radians(3 * ph) - 2 * math.pi * tau) + 1.2 * br) / b
+        return a * r * math.cos(math.radians(ph)), -b * r * math.sin(math.radians(ph))
+    def z(ph):
+        return -24 * smooth((ph - 165) / 55) + 30 * smooth((ph - 262) / 45)
+    out, ph, s, nxt = [], PHI0, 0.0, every
+    x, y = at(ph)
+    out.append((x, y, z(ph)))
+    while s < length - 1e-9:
+        ph += 0.05
+        nx, ny = at(ph)
+        d = math.hypot(nx - x, ny - y)
+        if s + d > length:
+            k = (length - s) / d
+            nx, ny, d = x + (nx - x) * k, y + (ny - y) * k, length - s
+        x, y, s = nx, ny, s + d
+        if s >= nxt - 1e-9 or s >= length - 1e-9:
+            out.append((x, y, z(ph)))
+            nxt += every
+    return out
 
 
 def sit_look(tau):
@@ -127,13 +145,14 @@ def sit_look(tau):
 
 
 def sit_neck(tau):
-    """From the chest to the head: an S, rising then reaching forward; it
-    looks about, and a wave runs up it so the head follows the neck."""
+    """From the chest to the head: on from the body's line, rising, then
+    reaching forward; it looks about, and a wave runs up it so the head
+    follows the neck."""
     look = sit_look(tau)
 
     def h(s):
         wave = 7 * math.sin(4 * math.pi * tau - s / 24) * (s / NECK)
-        return -ramp(s, [(0, 18), (48, 54 + 0.5 * look), (NECK, 14 + look)]) + wave
+        return -ramp(s, [(0, -4), (40, 58 + 0.5 * look), (NECK, 16 + look)]) + wave
     return h
 
 
@@ -146,36 +165,28 @@ def sit_face(tau):
                 blink=max(blink, 0.6 * yawn), look=-1.5 * max(0.0, math.sin(f)))
 
 
-SIT_FEET = {}
-
-
 def sit_pose(f):
     tau = f / SIT_N
     br = math.sin(2 * math.pi * tau)
-    chest = (0.0, -1.5 * br)
-    keys = spine_keys(chest, sit_neck(tau), sit_heading(tau))
+    body = coil_path(tau, BODY)
+    cx0, cy0, _ = body[0]
+    neck = walk_out((cx0, cy0), sit_neck(tau), NECK)[::-1][:-1]
+    keys = [(x, y, 0.0) for x, y in neck] + body
     B, last = build_body(keys)
-    if not SIT_FEET:                       # paws forward like a sphinx, hind feet tucked under
-        for leg in M.LEGS:
-            hx, hy = hip_world(B, last, leg)
-            fr = leg.startswith('front')
-            SIT_FEET[leg] = (hx + (18 if fr else 12), hy + (13 if fr else 11))
-    ik, worst, xs = [], 0.0, []
+    ik, worst = [], 0.0
     for leg, (u, side) in M.LEGS.items():
-        fx, fy = SIT_FEET[leg]
-        a1, a2, miss = M.reach(hip_world(B, last, leg), (fx, fy), leg.startswith('front'))
+        hx, hy = hip_world(B, last, leg)
+        d = math.hypot(hx, hy * COIL[0] / COIL[1]) or 1.0
+        reach = 13 if leg.startswith('front') else 15            # toward the cloud, gripping it
+        fx, fy = hx - hx / d * reach, hy - hy * COIL[0] / COIL[1] / d * reach
+        a1, a2, miss = M.reach((hx, hy), (fx, fy), leg.startswith('front'))
         worst = max(worst, miss)
         ik.append(((NECK + u) / LEN, a1, a2, side, 1, HIPF[side]))
-        xs.append(fx)
-    kk = last[2]
-    cx = sum(xs) / len(xs) - 4
-    cy = max(y for _, y in SIT_FEET.values()) + 9 + 22 * CS
-    items = [('cloud', cx, cy, CS, 1.0, -9)]
-    M.QUEUE.append(dict(g=0.12 + 0.05 * br, scale=1.0, spread=0.0,
-                        presses=[((x - cx) * kk, 3 * kk) for x in xs]))
+    items = [('cloud', 0.0, 4 * CS, CS, 1.0, -9)]
+    M.QUEUE.append(dict(g=0.08 + 0.04 * br, scale=1.0, spread=0.0, presses=[]))
     nod = 4 + 0.35 * sit_look(tau) + 3 * math.sin(4 * math.pi * tau - NECK / 24)
     pose = dict(keys=keys, chest=NECK / LEN + 0.02, tilt=0.35, nod=nod, ik=ik, items=items,
-                mouth=sit_face(tau), camera=(0.78, -40, -10))
+                mouth=sit_face(tau), camera=(0.78, 0, -30))
     return pose, worst
 
 
