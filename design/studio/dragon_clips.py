@@ -210,11 +210,102 @@ def nap_pose(f):
     br = math.sin(2 * math.pi * tau)
     name, still = dragon_r7.NEW[14]
     keys = []
-    for x, y, z in dragon_r7.pile():
-        keys.append((x, 64 + (y - 64) * (1 + 0.035 * br), z))     # the pile swells as it breathes in
+    for x, y, z in dragon_r7.pile():                        # mirrored: the head rests on the right, as the
+        keys.append((12 - x, 64 + (y - 64) * (1 + 0.035 * br), z))   # rest pose's does (coil_pose blends between them)
     items = [('cloud', 6, 84 + 1.2 * br, 2.0, 1.0, -9)]
     M.QUEUE.append(dict(g=0.1 - 0.06 * br, scale=1.0, spread=0.0, presses=[]))
-    pose = dict(still, keys=keys, items=items, nod=24 + 2 * br, camera=(0.78, 20, 40))
+    pose = dict(still, keys=keys, items=items, nod=24 + 2 * br, camera=(0.78, 20, 40),
+                roll=[math.pi] * 37)               # mirrored, rolled over so the back and fin show again
+    return pose, 0.0
+
+
+# --- coil: from the resting coil round the cloud into the nap's pile ------------------------
+# The developer (2026-12-21): it jumped straight to the curled-up still; it
+# should coil itself up. The body's bend at each point is blended from the
+# rest pose's to the nap's, the tail first and the head last, so it winds
+# round and settles with no point ever stretched; the eyes close as it goes.
+# Played backwards, it wakes and unwinds.
+COIL_N = 36
+NPTS = 140
+
+
+def _resample(keys, n=NPTS):
+    """n + 1 points (x, y, z) evenly along the keys' polyline, and its length."""
+    seg = [math.dist(a[:2], b[:2]) for a, b in zip(keys, keys[1:])]
+    total = sum(seg)
+    out, i, acc = [], 0, 0.0
+    for k in range(n + 1):
+        want = total * k / n
+        while i < len(seg) - 1 and acc + seg[i] < want:
+            acc += seg[i]
+            i += 1
+        v = 0.0 if seg[i] == 0 else min(1.0, (want - acc) / seg[i])
+        a, b = keys[i], keys[i + 1]
+        out.append(tuple(a[j] + (b[j] - a[j]) * v for j in range(3)))
+    return out, total
+
+
+def _headings(pts):
+    hs, prev = [], None
+    for a, b in zip(pts, pts[1:]):
+        h = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+        if prev is not None:
+            h = prev + (h - prev + 180) % 360 - 180          # unwrapped: turning counts on
+        hs.append(h)
+        prev = h
+    return hs
+
+
+def coil_pose(f):
+    T = f / (COIL_N - 1)
+    q = len(M.QUEUE)
+    sit, _ = sit_pose(0)
+    nap, _ = nap_pose(0)
+    del M.QUEUE[q:]                        # only this frame's own cloud is drawn
+    nap_items = nap['items']
+    dx, dy = sit['items'][0][1] - nap_items[0][1], sit['items'][0][2] - nap_items[0][2]
+    A, la = _resample(sit['keys'])
+    B, lb = _resample([(x + dx, y + dy, z) for x, y, z in nap['keys']])
+    ha, hb = _headings(A), _headings(B)
+    hb = [h + round((ha[0] - hb[0]) / 360) * 360 for h in hb]   # the same way round at the head
+    seg = LEN / NPTS
+    w = [smooth(min(1.0, max(0.0, 1.3 * T - 0.3 * (1 - k / NPTS)))) for k in range(NPTS + 1)]
+    hs = [ha[k] + (hb[k] - ha[k]) * (w[k] + w[k + 1]) / 2 for k in range(NPTS)]
+    zs = [A[k][2] + (B[k][2] - A[k][2]) * w[k] for k in range(NPTS + 1)]
+    m = round(NPTS * (NECK + 150) / LEN)                   # the hips stay where the blend puts them
+    g = smooth(T)
+    pts = [None] * (NPTS + 1)
+    pts[m] = (A[m][0] + (B[m][0] - A[m][0]) * g, A[m][1] + (B[m][1] - A[m][1]) * g)
+    for k in range(m, NPTS):
+        a = math.radians(hs[k])
+        pts[k + 1] = (pts[k][0] + seg * math.cos(a), pts[k][1] + seg * math.sin(a))
+    for k in range(m, 0, -1):
+        a = math.radians(hs[k - 1])
+        pts[k - 1] = (pts[k][0] - seg * math.cos(a), pts[k][1] - seg * math.sin(a))
+    keys = [(pts[k][0], pts[k][1], zs[k]) for k in range(0, NPTS + 1, 2)]
+    ck = sit['items'][0][3] + (nap_items[0][3] - sit['items'][0][3]) * g
+    items = [('cloud', sit['items'][0][1], sit['items'][0][2] + 2 * g, ck, 1.0, -9)]
+    M.QUEUE.append(dict(g=0.08, scale=1.0, spread=0.0, presses=[]))
+    face = sit['mouth']
+    shut = smooth(min(1.0, T * 1.3))
+    pose = dict(keys=keys, chest=NECK / LEN + 0.02, tilt=0.35 * (1 - g), nod=sit['nod'] + (nap['nod'] - sit['nod']) * g,
+                items=items, camera=sit['camera'], head_z=nap.get('head_z', 0) * g,
+                roll=[math.pi * w[round(i * NPTS / 36)] for i in range(37)],   # rolling over as it winds
+                mouth=dict(face, jaw=face['jaw'] * (1 - g), tongue=0.0, blink=shut))
+    if T < 0.55:                           # legs: holding the cloud, then tucked under the coils
+        B2, last = build_body(keys)
+        ik = []
+        for leg, (u, side) in M.LEGS.items():
+            hx, hy = hip_world(B2, last, leg)
+            d = math.hypot(hx, hy * COIL[0] / COIL[1]) or 1.0
+            fx, fy = hx - hx / d * 13, hy - hy * COIL[0] / COIL[1] / d * 13
+            a1, a2, _ = M.reach((hx, hy), (fx, fy), leg.startswith('front'))
+            ik.append(((NECK + u) / LEN, a1, a2, side, 1, HIPF[side]))
+        pose['ik'] = ik
+    else:
+        pose.update(legs=nap['legs'], tuck=True, leg_k=nap.get('leg_k', 1.0))
+    if T > 0.97:
+        pose.update(sleep=True, caps=nap.get('caps', False))
     return pose, 0.0
 
 
@@ -279,7 +370,7 @@ def thrown_pose(f):
     return pose, 0.0
 
 
-CLIPS = {'sit': (sit_pose, SIT_N), 'nap': (nap_pose, NAP_N), 'held': (held_pose, HELD_N), 'thrown': (thrown_pose, THROWN_N)}
+CLIPS = {'sit': (sit_pose, SIT_N), 'nap': (nap_pose, NAP_N), 'coil': (coil_pose, COIL_N), 'held': (held_pose, HELD_N), 'thrown': (thrown_pose, THROWN_N)}
 
 
 def frames(name):
@@ -289,7 +380,7 @@ def frames(name):
     out, wb = [], 0.0
     for f in range(n):
         ps, miss = fn(f)
-        if name != 'nap':                    # the nap is round 7's approved still, coils end-on
+        if name not in ('nap', 'coil'):      # the nap's coils face us end-on, so they look sharply bent; blends into it too
             b, k = M.bends(ps)
             wb = max(wb, max(b))
             if max(b) > M.MAX_BEND:
