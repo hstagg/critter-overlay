@@ -164,13 +164,23 @@ def project(p, t):
 
 
 # --- the neck and head --------------------------------------------------------------------
+# The critique (22 Dec): the head pointed straight up, narrow, for about 6 frames a loop, and read as a
+# red tuft. At the back of the coil the neck's rise, its bob and the wave at its tip added up to straight
+# up. The neck now leans further forward and bobs less, so it never quite gets there, and the head stays
+# turned up-and-forward, in three-quarter view. It turns up, and narrower, only for the two frames in
+# which it swings from facing one way to the other, which hides that turn (frame_pose: head_sx).
+NECK_UP = 62.0                            # the neck's rise from the run, in degrees (was 72, bobbing 8: now 6)
+TURN_K = 1.6                              # how sharply the neck swings round at each side of the coil (as before)
+HEAD_V = 0.25                             # how far round the neck must be before the head points up to turn (was 0.55)
+
+
 def neck_pts(c, tan, t, th):
     """The neck in 3D, from the chest: it starts along the body and ends up-and-forward
     on the page whichever way it heads, straight up as it turns, so the head (drawn in
     profile) is always looking up the coil. The walk's wave runs up it."""
     ph = 2 * math.pi * t
-    s = max(-1.0, min(1.0, 1.6 * math.cos(th)))
-    up = 72 - 8 * math.sin(ph - 0.3) + 10 * M.look(t)
+    s = max(-1.0, min(1.0, TURN_K * math.cos(th)))
+    up = NECK_UP - 6 * math.sin(ph - 0.3) + 10 * M.look(t)
     a1 = math.radians(90 + (up - 90) * s)
     end = (math.cos(a1), math.sin(a1), 0.0)
     om = math.acos(max(-1.0, min(1.0, dot(tan, end))))
@@ -195,7 +205,7 @@ def nod(B, t):
     t0 = B.t[0]
     base = max(-45.0, min(45.0, math.degrees(math.atan2(-t0[1], abs(t0[0])))))
     up = 40 + 6 * math.sin(2 * math.pi * t - 2.6) + 5 * math.sin(2 * math.pi * t - 3.6) + 16 * M.look(t)
-    v = smooth(abs(t0[0]) / 0.55)
+    v = smooth(abs(t0[0]) / HEAD_V)
     return -(90 - (90 - up) * v) - base
 
 
@@ -430,7 +440,7 @@ def frame_pose(f):
     fog = [FOG * smooth((-z - 0.15) / 0.85) for _, _, z in b['pts']]
     pose = dict(pts=b['pts'], pts_k=kk, wk=[q[3] for q in b['pr']], fs=b['fs'], fog=fog,
                 keys=[(x, y) for x, y, _ in b['pts']], chest=NECK / LEN + 0.02, tilt=1.0, nod=nod(B, t),
-                head_k=max(0.9, min(1.1, b['pr'][0][3])), head_sx=0.55 + 0.45 * smooth(abs(B.t[0][0]) / 0.12), ik=ik, items=clouds, mouth=M.face(t), roll=b['rolls'],
+                head_k=max(0.9, min(1.1, b['pr'][0][3])), head_sx=0.6 + 0.4 * smooth(abs(B.t[0][0]) / 0.3), ik=ik, items=clouds, mouth=M.face(t), roll=b['rolls'],
                 camera=(CAM, 0.0, CAM_Y - cam_h(t) * math.cos(TILT)))
     return pose, worst
 
@@ -497,8 +507,10 @@ def _unwrap_to(a, b):
     return b + round((a - b) / (2 * math.pi)) * 2 * math.pi
 
 
-def blend_pts(a, b, T, lead='head', anchor=NECK + 60):
-    """Pose a to pose b at T (0..1), staggered from the lead end; a pose in the 3D studies' way (pts)."""
+def blend_pts(a, b, T, lead='head', anchor=NECK + 60, wave=0.0):
+    """Pose a to pose b at T (0..1), staggered from the lead end; a pose in the 3D studies' way (pts).
+    `wave` (radians) runs a wave down the body behind the chest as it goes, trailing the move, so a
+    stretch that swings round is never a straight rod; nothing at either end, so the joins hold."""
     pa, wa, ra, fa, sa = as_pts(a)
     pb, wb, rb, fb, sb = as_pts(b)
     n = len(pa) - 1
@@ -514,7 +526,9 @@ def blend_pts(a, b, T, lead='head', anchor=NECK + 60):
             hb += 2 * math.pi if ha > hb else -2 * math.pi
         prev = (ha, hb)
         g = (w[k] + w[k + 1]) / 2
-        hs.append(ha + (hb - ha) * g)
+        u = (k + 0.5) / n
+        hs.append(ha + (hb - ha) * g + wave * math.sin(math.pi * T) ** 2 * smooth((u - 0.22) / 0.3)
+                  * math.sin(2 * math.pi * (1.1 * u - 1.6 * T)))
         ls.append(math.dist(pa[k][:2], pa[k + 1][:2]) * (1 - g) + math.dist(pb[k][:2], pb[k + 1][:2]) * g)
     m = min(n, round(n * anchor / LEN))
     g = w[m]
@@ -556,6 +570,7 @@ def _quiet(fn, *args):
 
 
 F_IN = 18                                 # the walk's frame it winds in from: front feet on the cloud ahead
+WAVE_IN = 0.6                             # the wave down the body as it winds on or off the coil (blend_pts)
 
 
 def _cloud_swap(ca, cb, g):
@@ -572,7 +587,7 @@ def climbin_pose(f):
     c0 = min(b['items'], key=lambda it: abs(it[1]) + abs(it[2]))       # the coil's first cloud
     b = shift_pose(b, ahead[1] - c0[1], ahead[2] - c0[2])
     c0 = min(b['items'], key=lambda it: math.hypot(it[1] - ahead[1], it[2] - ahead[2]))
-    pose = blend_pts(a, b, T, 'head')
+    pose = blend_pts(a, b, T, 'head', wave=WAVE_IN)
     g = smooth(T)
     clouds = [_cloud_swap(ahead, c0, g)]
     for it in a['items']:
@@ -595,7 +610,7 @@ def climbout_pose(f):
     ca = min(a['items'], key=lambda it: math.hypot(it[1] - a['pts'][20][0], it[2] - a['pts'][20][1]) if it[4] > 0.5 else 1e9)
     b = shift_pose(b, ca[1] - cb[1], ca[2] - cb[2])
     cb = min(b['items'], key=lambda it: math.hypot(it[1] - ca[1], it[2] - ca[2]))
-    pose = blend_pts(a, b, T, 'head')
+    pose = blend_pts(a, b, T, 'head', wave=WAVE_IN)
     g = smooth(T)
     clouds = [_cloud_swap(ca, cb, g)]
     for it in a['items']:

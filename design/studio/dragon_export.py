@@ -66,6 +66,7 @@ try:
     import dragon_carry as K
 except ImportError:
     K = None
+import dragon_props as PR
 try:
     import dragon_turn as TU
 except ImportError:
@@ -152,9 +153,34 @@ def fixed(fn, cam):
     return lambda k: (fn(k), cam)
 
 
+STUDY_MS = 70                           # the studies' frame time: a one-shot clip keeps its designed length
+
+
+def shot(fn, n_src, cam, extra=None):
+    """A clip played once, first to last: 10 fps, as many frames as keep the study's timing."""
+    n = max(10, round(n_src * STUDY_MS / 100))
+    return (fixed(at(fn, n_src, n, False), cam), n, 10, False, extra or {})
+
+
 def _end_moves(start_cam, end_cam):
     """How far the feet point moves over a clip that starts in one camera's place and ends in another's, in frame units."""
     return [round((end_cam[0] - start_cam[0]) * SCALE, 2), round((end_cam[1] - start_cam[1]) * SCALE, 2)]
+
+
+def _fu(info):
+    """A pair clip's info for the game: its spots also in frame units from the feet point (x the way it
+    faces, y down), as '<key>_fu'; the study's GIF camera left out."""
+    def fx(p):
+        return [round((p[0] - REST_CAM[0]) * SCALE, 1), round((p[1] - REST_CAM[1]) * SCALE, 1)]
+    out = {k: v for k, v in info.items() if k != 'camera'}
+    for k in ('aim', 'arc_from', 'centre'):
+        if k in info:
+            out[k + '_fu'] = fx(info[k])
+    if 'aims' in info:
+        out['aims_fu'] = [fx(a) for a in info['aims']]
+    if 'floor' in info:
+        out['floor_fu'] = round((info['floor'] - REST_CAM[1]) * SCALE, 1)
+    return json.loads(json.dumps(out))
 
 
 # name: (frame k -> (pose, camera), frames, fps, loop, extra)
@@ -164,39 +190,60 @@ CLIPS = {
     # hop's has its tongue out)
     'walk': (walk_frame, WALK_N, 12, True, {'stride': round(3 * M.D * SCALE, 2), 'stops': [12, 28]}),
     'climb': (climb_frame, 32, 20, True, {'stride': round(2 * S.RISE * SCALE, 2), 'out_at': 16}),
-    'climbin': (fixed(at(S.climbin_pose, S.TRANS_N, 12, False), walk_cam(T_LAND)), 12, 12, False,
-                {'moves': [0.0, 0.0]}),
-    'climbout': (fixed(at(S.climbout_pose, S.TRANS_N, 12, False), climb_cam(1)), 12, 12, False,
-                 {'moves': CLIMBOUT_MOVES, 'ends': 'turned'}),
+    'climbin': shot(S.climbin_pose, S.TRANS_N, walk_cam(T_LAND), {'moves': [0.0, 0.0]}),
+    'climbout': shot(S.climbout_pose, S.TRANS_N, climb_cam(1), {'moves': CLIMBOUT_MOVES, 'ends': 'turned'}),
     'sit': (fixed(at(C.sit_pose, C.SIT_N, 32), REST_CAM), 32, 8, True, {}),
-    'nap': (fixed(at(C.nap_pose, C.NAP_N, 16), REST_CAM), 16, 6, True, {}),
-    'coil': (fixed(at(C.coil_pose, C.COIL_N, 18, False), REST_CAM), 18, 10, False, {}),
-    'land': (fixed(at(C.land_pose, C.LAND_N, 15, False), walk_cam(T_LAND)), 15, 12, False,
-             {'moves': _end_moves(walk_cam(T_LAND), walk_cam(T_LAND))}),
-    'rise': (fixed(at(C.rise_pose, C.RISE_N, 15, False), walk_cam(T_LAND)), 15, 12, False,
-             {'moves': _end_moves(walk_cam(T_LAND), walk_cam(1.0)), 'walk_from': 16}),
+    'nap': (fixed(at(getattr(C, 'nap_rest', C.nap_pose), C.NAP_N, 16), REST_CAM), 16, 6, True, {}),   # placed on the rest's cloud, as coil leaves it
+    'coil': shot(C.coil_pose, C.COIL_N, REST_CAM),
+    'land': shot(C.land_pose, C.LAND_N, walk_cam(T_LAND), {'moves': _end_moves(walk_cam(T_LAND), walk_cam(T_LAND))}),
+    'rise': shot(C.rise_pose, C.RISE_N, walk_cam(T_LAND), {'moves': _end_moves(walk_cam(T_LAND), walk_cam(1.0)), 'walk_from': 16}),
     'held': (fixed(at(C.held_pose, C.HELD_N, 12), REST_CAM), 12, 10, True, {}),
     'thrown': (fixed(at(C.thrown_pose, C.THROWN_N, 8), REST_CAM), 8, 12, True, {}),
-    'act-fire': (fixed(at(C.fire_pose, C.FIRE_N, 24, False), REST_CAM), 24, 10, False, {}),
+    'act-fire': shot(C.fire_pose, C.FIRE_N, REST_CAM),
 }
 if TU:
-    CLIPS['turn'] = (fixed(at(TU.turn_pose, TU.TURN_N, max(12, TU.TURN_N // 2), False), walk_cam(T_LAND)),
-                     max(12, TU.TURN_N // 2), 12, False, {'ends': 'turned'})
+    CLIPS['turn'] = shot(TU.turn_pose, TU.TURN_N, walk_cam(T_LAND), {'ends': 'turned'})
 for _name, (_fn, _n) in (A.ACTS.items() if A else []):
-    CLIPS['act-' + _name] = (fixed(at(_fn, _n, max(12, _n // 2), False), REST_CAM), max(12, _n // 2), 10, False, {})
+    CLIPS['act-' + _name] = shot(_fn, _n, REST_CAM)
+def _per_frame(info, n_src, n):
+    """carry and guard: their per-frame spots (the rider's seat, the snout) for each export frame, in frame
+    units from the feet; their beats (study frame ranges) as fractions of the clip."""
+    out = _fu(info)
+    pick = [round(k * (n_src - 1) / max(1, n - 1)) for k in range(n)]
+    for key in ('rider', 'snout'):
+        if key in info:
+            out[key] = None
+            out[key + '_fu'] = [[round((info[key][i][0] - REST_CAM[0]) * SCALE, 1),
+                                 round((info[key][i][1] - REST_CAM[1]) * SCALE, 1)] for i in pick]
+    if 'wait' in info:
+        out['wait_fu'] = [round((info['wait'][0] - REST_CAM[0]) * SCALE, 1), round((info['wait'][1] - REST_CAM[1]) * SCALE, 1)]
+    if 'ring' in info:
+        cx, cy, rx, ry = info['ring']
+        out['ring_fu'] = [round((cx - REST_CAM[0]) * SCALE, 1), round((cy - REST_CAM[1]) * SCALE, 1), round(rx * SCALE, 1), round(ry * SCALE, 1)]
+    out['beats'] = {k: ([round(v[0] / (n_src - 1), 3), round(v[1] / (n_src - 1), 3)] if isinstance(v, (list, tuple)) else v)
+                    for k, v in info.get('beats', {}).items()}
+    return {k: v for k, v in out.items() if v is not None}
+
+
 for _src in (P.PAIRCLIPS if P else {}, K.CARRY if K else {}):
+    if K and _src is K.CARRY:
+        K.setup()
     for _name, (_fn, _n, _info) in _src.items():
-        CLIPS['act-' + _name] = (fixed(at(_fn, _n, max(12, _n // 2), False), REST_CAM), max(12, _n // 2), 10, False,
-                                 {'info': _info})
-_ring = lambda fn: (lambda k: (_pose(fn(k * 2)), RING_CAM))
+        if K and _src is K.CARRY:
+            c = shot(_fn, _n, REST_CAM)
+            c[4].update({'info': _per_frame(_info, _n, c[1])})
+            if _name == 'guard':
+                c[4]['layers'] = True          # round the kitten: the near side in front of it, drawn in its window
+            CLIPS['act-' + _name] = c
+        else:
+            CLIPS['act-' + _name] = shot(_fn, _n, REST_CAM, {'info': _fu(_info)})
+_ring = lambda fn: (lambda k: (_pose(fn(k * 1.5)), RING_CAM))   # 2/3 of the study's frames, at 9.5 fps: its 80 ms timing
 CLIPS.update({
-    'twin-ring': (_ring(lambda f: T.ring_pose(f)), T.RING_N // 2, 12, True, {'layers': True, 'partner_offset': T.RING_N // 4}),
-    'twin-bite': (_ring(T.bite_pose), T.BITE_N // 2, 12, False, {'layers': True, 'nip': T.BITE_AT}),
-    'twin-bitten': (_ring(T.bitten_pose), T.BITE_N // 2, 12, False, {'layers': True}),
-    'twin-liftA': (fixed(at(lambda f: T.lift_pose(f, 'A'), T.LIFT_N, 15, False), RING_CAM), 15, 12, False,
-                   {'layers': True, 'rest_at': round(-(T.RR + 40) * SCALE, 2)}),
-    'twin-liftB': (fixed(at(lambda f: T.lift_pose(f, 'B'), T.LIFT_N, 15, False), RING_CAM), 15, 12, False,
-                   {'layers': True, 'rest_at': round((T.RR + 40) * SCALE, 2)}),
+    'twin-ring': (_ring(lambda f: T.ring_pose(f)), T.RING_N * 2 // 3, 9.5, True, {'layers': True, 'partner_offset': T.RING_N // 3}),
+    'twin-bite': (_ring(T.bite_pose), T.BITE_N * 2 // 3, 9.5, False, {'layers': True, 'nip': T.BITE_AT}),
+    'twin-bitten': (_ring(T.bitten_pose), T.BITE_N * 2 // 3, 9.5, False, {'layers': True}),
+    'twin-liftA': shot(lambda f: T.lift_pose(f, 'A'), T.LIFT_N, RING_CAM, {'layers': True, 'rest_at': round(-(T.RR + 40) * SCALE, 2)}),
+    'twin-liftB': shot(lambda f: T.lift_pose(f, 'B'), T.LIFT_N, RING_CAM, {'layers': True, 'rest_at': round((T.RR + 40) * SCALE, 2)}),
     # the pearl they circle, drawn by the game between the far and near layers: a glow that pulses
     'pearl': (lambda k: (None, RING_CAM), 12, 12, True, {'svg': lambda k: T.pearl_only((SCALE,) + RING_CAM, k / 12)}),
 })
@@ -220,6 +267,40 @@ def draw(opt, pose, cam, layer=None):
     return svg, head
 
 
+def props(info):
+    """The props (dragon_props.py), drawn once for every colour, about their anchors."""
+    from PIL import Image
+    info['props'] = {}
+    for name, (fn, n, fps) in PR.PROPS.items():
+        svgs = [PR.svg_at(fn, k, SCALE, CANVAS, CANVAS, CANVAS / 2, CANVAS / 2) for k in range(n)]
+        pairs = [write(TMP, f'prop-{name}-{k:02d}', s) for k, s in enumerate(svgs)]
+        render(pairs, 1.0)
+        ims = [Image.open(b).convert('RGBA') for _, b in pairs]
+        box = None
+        for im in ims:
+            b = im.getbbox()
+            if b:
+                box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+        box = (box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3)
+        w, h = box[2] - box[0], box[3] - box[1]
+        cw, ch = round(w * PART), round(h * PART)
+        cols = max(1, min(n, 4096 // cw))
+        sheet = Image.new('RGBA', (cols * cw, math.ceil(n / cols) * ch), (0, 0, 0, 0))
+        for i, im in enumerate(ims):
+            sheet.alpha_composite(im.crop(box).resize((cw, ch), Image.LANCZOS), ((i % cols) * cw, (i // cols) * ch))
+        os.makedirs(os.path.join(OUT, 'props'), exist_ok=True)
+        png = os.path.join(OUT, 'props', name + '.png')
+        sheet.save(png, optimize=True)
+        with open(png + '.import', 'w', newline='\n') as fh:
+            fh.write('[remap]\n\nimporter="keep"\n')
+        c0 = CANVAS / 2
+        info['props'][name] = {'frames': n, 'fps': fps, 'cell': [cw, ch], 'cols': cols,
+                               'box': [box[0] - c0, box[1] - c0, w, h]}
+        if name in PR.LOOPS:
+            info['props'][name]['loop'] = PR.LOOPS[name]
+        print(f'prop {name}: {n} frames, {w} x {h}')
+
+
 def main():
     from PIL import Image
     os.makedirs(TMP, exist_ok=True)
@@ -228,11 +309,19 @@ def main():
     if os.path.exists(os.path.join(OUT, 'clips.json')):
         old = json.load(open(os.path.join(OUT, 'clips.json')))
     info = {'faces': 'right', 'ground': 262, 'stride_px': round(3 * M.D * SCALE, 1), 'part': PART,
+            'rest_floor': round(((P.FLOOR if P else 144.0) - REST_CAM[1]) * SCALE, 1),
             'sheets': True, 'clips': dict(old.get('clips', {})) if _ARGS else {}}
     names = [n for n in CLIPS if not _ARGS or n in _ARGS]
+    if os.environ.get('COLOUR', 'jade') == 'jade' and (not _ARGS or 'props' in _ARGS):
+        dragon_r5.W = dragon_r5.H = CANVAS
+        props(info)
+    elif 'props' in old:
+        info['props'] = old['props']
     boxes, heads, frames = {}, {}, {}
     for colour, opt in COLOURS.items():
         if os.environ.get('ONE') and colour != 'jade':
+            continue
+        if os.environ.get('COLOUR') and colour != os.environ['COLOUR']:
             continue
         for name in names:
             fn, n, fps, loop, extra = CLIPS[name]
@@ -245,10 +334,13 @@ def main():
                     hs.append(None)
                     continue
                 pose, cam = fn(k)
+                q0 = [dict(q) for q in M.QUEUE]     # the clouds' specs the pose made: each layer draws them all again
                 for ly in layers:
+                    M.QUEUE[:] = [dict(q) for q in q0]
                     s, h = draw(opt, pose, cam, ly)
                     svgs[ly].append(s)
                 hs.append(h)
+                M.QUEUE.clear()
             M.QUEUE.clear()
             ims = {}
             for ly in layers:
@@ -256,6 +348,11 @@ def main():
                 pairs = [write(TMP, f'{tag}-{k:02d}', s) for k, s in enumerate(svgs[ly])]
                 render(pairs, 1.0)
                 ims[ly] = [Image.open(b).convert('RGBA') for _, b in pairs]
+            c0 = CANVAS / 2
+            if name not in boxes and os.environ.get('COLOUR', 'jade') != 'jade' and name in old.get('clips', {}):
+                b = old['clips'][name]['box']             # the jade run's box: every colour's sheets match it
+                boxes[name] = (round(b[0] + c0), round(b[1] + c0), round(b[0] + c0) + b[2], round(b[1] + c0) + b[3])
+                heads[name] = hs
             if name not in boxes:                         # the box from the first colour: they all match
                 box = None
                 for ly in layers:
@@ -263,7 +360,7 @@ def main():
                         b = im.getbbox()
                         if b:
                             box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
-                box = (box[0] - 2, box[1] - 2, box[2] + 2, box[3] + 2)
+                box = (box[0] - 6, box[1] - 6, box[2] + 6, box[3] + 6)   # room for another colour's horns
                 boxes[name], heads[name] = box, hs
             box = boxes[name]
             w, h = box[2] - box[0], box[3] - box[1]
@@ -276,8 +373,10 @@ def main():
                     sheet.alpha_composite(im.crop(box).resize((cw, ch), Image.LANCZOS), ((i % cols) * cw, (i // cols) * ch))
                 sheet = sheet.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
                 os.makedirs(os.path.join(OUT, colour), exist_ok=True)
-                sheet.save(os.path.join(OUT, colour, f'{name}' + (f'-{ly}' if ly else '') + '.png'), optimize=True)
-            c0 = CANVAS / 2
+                png = os.path.join(OUT, colour, f'{name}' + (f'-{ly}' if ly else '') + '.png')
+                sheet.save(png, optimize=True)
+                with open(png + '.import', 'w', newline='\n') as fh:   # read as the file itself, not imported
+                    fh.write('[remap]\n\nimporter="keep"\n')
             entry = {'fps': fps, 'loop': loop, 'frames': n, 'cell': [cw, ch], 'cols': cols,
                      'box': [box[0] - c0, box[1] - c0, w, h],
                      'bounds': [box[0] - c0, box[1] - c0, w, h],
@@ -287,8 +386,9 @@ def main():
                 entry['layers'] = ['far', 'near']
             info['clips'][name] = entry
             print(f'{colour} {name}: {n} frames, {w} x {h} frame units, sheet {cols * cw} x {rows * ch}')
-    with open(os.path.join(OUT, 'clips.json'), 'w') as fh:
-        json.dump(info, fh, indent=1)
+    if os.environ.get('COLOUR', 'jade') == 'jade' and not os.environ.get('NO_JSON'):
+        with open(os.path.join(OUT, 'clips.json'), 'w', newline='\n') as fh:
+            json.dump(info, fh, indent=1)
     total = 0
     for colour in COLOURS:
         d = os.path.join(OUT, colour)

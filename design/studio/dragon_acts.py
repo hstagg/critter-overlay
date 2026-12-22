@@ -66,12 +66,17 @@ def pulse(T, at, width):
 
 
 # --- the rest body, with a few knobs the acts turn --------------------------------------------
-def coil_path(tau, length, ck=(1.0, 1.0), tip=C.TIP, tail_end=90.0, wig=None, front=0.0, step=1.0, every=6.0):
+def coil_path(tau, length, ck=(1.0, 1.0), tip=C.TIP, tail_end=90.0, wig=None, front=0.0, slide=0.0, swing=0.0,
+              step=1.0, every=6.0):
     """dragon_clips.coil_path, with: ck scales the oval round the cloud (the coil
     tightens or loosens), tip is how much of the tail leaves the coil, tail_end is
     the heading the tail ends on (90: straight down, as at rest), wig(v) adds to
     the heading along the tail's end (v 0..1), front (0..1) brings the tail's end
-    in front of the cloud. With the defaults it is the rest's."""
+    in front of the cloud, slide moves the chest along the coil (degrees round
+    the oval: less is forward, down the cloud's front; more is back over its
+    top) so the whole body slides round the cloud with it, and swing turns the
+    hanging tail's end (degrees at its tip, more towards the tip: + swings it
+    back, away from the way it faces). With the defaults it is the rest's."""
     a, b = C.COIL[0] * ck[0], C.COIL[1] * ck[1]
     br = math.sin(2 * math.pi * tau)
 
@@ -81,7 +86,7 @@ def coil_path(tau, length, ck=(1.0, 1.0), tip=C.TIP, tail_end=90.0, wig=None, fr
 
     def z(ph):
         return -24 * smooth((ph - 165) / 55) + 30 * smooth((ph - 262) / 45)
-    out, ph, s, nxt = [], C.PHI0, 0.0, every
+    out, ph, s, nxt = [], C.PHI0 + slide, 0.0, every
     x, y = at(ph)
     out.append((x, y, z(ph)))
     turn = length - tip
@@ -95,7 +100,7 @@ def coil_path(tau, length, ck=(1.0, 1.0), tip=C.TIP, tail_end=90.0, wig=None, fr
                 h0 = math.degrees(math.atan2(y - out[-2][1], x - out[-2][0]))
             sway = 4 * math.sin(2 * math.pi * tau) * smooth((s - turn) / tip)
             v = (s - turn) / tip
-            hd = h0 + (tail_end - h0) * (0.5 * v + 0.5 * smooth(v)) + sway + (wig(v) if wig else 0.0)
+            hd = h0 + (tail_end - h0) * (0.5 * v + 0.5 * smooth(v)) + sway + (wig(v) if wig else 0.0) + swing * v ** 1.4
             hd = math.radians(hd)
             nx, ny = x + 0.5 * math.cos(hd), y + 0.5 * math.sin(hd)
         d = math.hypot(nx - x, ny - y)
@@ -113,10 +118,11 @@ def coil_path(tau, length, ck=(1.0, 1.0), tip=C.TIP, tail_end=90.0, wig=None, fr
     return out
 
 
-def act(T, neck, face, nod, extra=None, ck=(1.0, 1.0), tip=C.TIP, tail_end=90.0, wig=None, front=0.0, paws=0.0, queue=True):
+def act(T, neck, face, nod, extra=None, ck=(1.0, 1.0), tip=C.TIP, tail_end=90.0, wig=None, front=0.0, paws=0.0,
+        slide=0.0, swing=0.0, queue=True):
     """dragon_clips.act_pose with the knobs above; paws pushes the front feet
     out from the cloud (0 at rest, 1 a full stretch)."""
-    body = coil_path(T, BODY, ck, tip, tail_end, wig, front)
+    body = coil_path(T, BODY, ck, tip, tail_end, wig, front, slide, swing)
     keys = [(x, y, 0.0) for x, y in C.walk_out(body[0][:2], neck, NECK)[::-1][:-1]] + body
     B, last = C.build_body(keys)
     a, b = C.COIL[0] * ck[0], C.COIL[1] * ck[1]
@@ -152,6 +158,21 @@ def neck(T, mid, end, shake=0.0):
     return h
 
 
+def lagged(fn, T, frames, n):
+    """fn(T) a few frames late (follow-through: the body and tail answer the head's big moves after it)."""
+    return fn(max(0.0, min(1.0, T - frames / n)))
+
+
+def whip(T, at, n, amp, frames=3, cycles=1.5, decay=0.22):
+    """A tail's answer to a jolt at `at`: it swings out `frames` late by amp, back
+    past rest and settles, over about decay of the act. 0 before and well after."""
+    u = T - at - frames / n
+    if u <= 0:
+        return 0.0
+    g = smooth(u / 0.03) * max(0.0, 1 - u / decay) ** 2
+    return amp * g * math.cos(2 * math.pi * cycles * u / decay - 0.3)
+
+
 def head_tf(pose):
     """Where a point of the head's own drawing is, in the keys' space (as dragon() draws the head)."""
     dragon_r5.CHEST = pose.get('chest')
@@ -177,21 +198,27 @@ def rest0():
 
 
 # --- small drawings -------------------------------------------------------------------------
-def ring(r, op, lop=0.0, ph=0.0):
+def ring(r, op, lop=0.0, ph=0.0, fade=0.0):
     """A smoke ring seen a little from below: a soft grey band with a faint warm rim;
-    lop > 0 makes it lopsided."""
+    lop > 0 makes it lopsided. fade (0..1) as it goes: it thins, its outline goes
+    first and it pales towards white, so it melts away rather than going dark and
+    lumpy over a dark desktop (the critique, 2026-12-22)."""
     if op <= 0.02:
         return ''
+    lop *= 1 - 0.7 * fade
     pts = []
     for i in range(49):
         a = 2 * math.pi * i / 48
         k = 1 + lop * (0.22 * math.sin(2 * a + ph) + 0.12 * math.sin(3 * a - 2 * ph))
         pts.append((r * k * math.cos(a), 0.48 * r * k * math.sin(a) - lop * 2.5 * math.cos(a)))
     d = 'M' + ' L'.join(f'{f1(x)} {f1(y)}' for x, y in pts) + ' Z'
-    w = max(2.6, 0.36 * r)
+    w = max(1.6, 0.36 * r * (1 - 0.65 * fade))
+    col = SMOKE if fade <= 0 else '#%02X%02X%02X' % tuple(round(c + (255 - c) * 0.7 * fade) for c in (0xDD, 0xD5, 0xCE))
+    seg = 2 * math.pi * r / 7                         # fading, it thins and breaks into wisps (a dimmer ring would only look darker)
+    dash = f' stroke-dasharray="{seg * (1 - 0.65 * fade):.1f} {seg * 0.65 * fade:.1f}" stroke-linecap="round"' if fade > 0.02 else ''
     return (f'<g opacity="{op:.2f}">'
-            f'<path d="{d}" fill="none" stroke="{OL}" stroke-width="{w + 3.0:.1f}" opacity="0.32" stroke-linejoin="round"/>'
-            f'<path d="{d}" fill="none" stroke="{SMOKE}" stroke-width="{w:.1f}" stroke-linejoin="round"/>'
+            f'<path d="{d}" fill="none" stroke="{OL}" stroke-width="{w + 3.0:.1f}" opacity="{0.32 * (1 - fade) ** 2:.2f}" stroke-linejoin="round"{dash}/>'
+            f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w:.1f}" stroke-linejoin="round"{dash}/>'
             f'<path d="M{f1(-0.75 * r)} {f1(-0.26 * r)} Q{f1(-0.2 * r)} {f1(-0.52 * r)} {f1(0.35 * r)} {f1(-0.45 * r)}" '
             f'fill="none" stroke="#FFFFFF" stroke-width="{max(1.2, w * 0.3):.1f}" opacity="0.7" stroke-linecap="round"/></g>')
 
@@ -201,8 +228,8 @@ def pearl(r=9.0, op=1.0, glow=1.0):
     if op <= 0.02:
         return ''
     return (f'<g opacity="{op:.2f}">'
-            f'<circle r="{r * 2.3:.1f}" fill="#F6D776" opacity="{0.16 * glow:.2f}"/>'
-            f'<circle r="{r * 1.6:.1f}" fill="#F6D776" opacity="{0.28 * glow:.2f}"/>'
+            f'<circle r="{r * 2.3:.1f}" fill="#FFF3CF" opacity="{0.2 * glow:.2f}"/>'      # a pale, bright glow: gold
+            f'<circle r="{r * 1.6:.1f}" fill="#FFF7E0" opacity="{0.4 * glow:.2f}"/>'      # at low opacity went brown on dark
             f'<circle r="{r:.1f}" fill="#FFF8E8" stroke="{OL}" stroke-width="2.6"/>'
             f'<path d="M{f1(-r * 0.55)} {f1(-r * 0.1)} A{f1(r * 0.6)} {f1(r * 0.6)} 0 0 1 {f1(r * 0.15)} {f1(-r * 0.62)}" '
             f'fill="none" stroke="#FFFFFF" stroke-width="{r * 0.28:.1f}" stroke-linecap="round"/>'
@@ -242,7 +269,13 @@ def _rings_core(T, queue=True):
     blink = max(0.55 * breath_in, pulse(T, 0.87, 0.045))                    # half shut breathing in; a pleased blink
     face = dict(face0, jaw=face0['jaw'] * (1 - pucker) + 5 * pucker + 4 * puff + 3 * breath_in, tongue=0.0,
                 blink=blink, look=-2.2 * follow)
-    return act(T, neck(T, mid, end), face, nod, queue=queue)
+    # the body: it gathers itself as it breathes in, gives a little forward push
+    # with each ring (the tail answering a few frames late), then leans back to
+    # watch them rise
+    slide = 6 * breath_in - 3 * puff + 5 * follow
+    sq = -breath_in + 0.4 * puff + 0.6 * follow
+    swing = sum(whip(T, p, RINGS_N, 12, 3, 1.0, 0.16) for p in PUFFS) - 6 * breath_in
+    return act(T, neck(T, mid, end), face, nod, queue=queue, slide=slide, ck=(1 + 0.03 * sq, 1 + 0.05 * sq), swing=swing)
 
 
 _MOUTHS = {}
@@ -267,8 +300,8 @@ def rings_pose(f):
         x = mx + 16 + 34 * e + 5 * math.sin(2 * math.pi * a * 1.3 + i)
         y = my - 10 - 104 * e
         r = 9 + 30 * e
-        op = smooth(a / 0.08) * (1 - smooth((a - 0.55) / 0.45))
-        fx.append((x, y, 2.0, ring(r, op, lop=1.0 if i == 2 else 0.0, ph=2 * math.pi * a)))
+        op = smooth(a / 0.08) * (1 - smooth((a - 0.72) / 0.28))
+        fx.append((x, y, 2.0, ring(r, op, lop=1.0 if i == 2 else 0.0, ph=2 * math.pi * a, fade=smooth((a - 0.35) / 0.55))))
     pose['fx'] = fx
     pose['camera'] = (0.66, 50, -80)
     return pose, 0.0
@@ -279,22 +312,32 @@ STRETCH_N = 60
 
 
 def stretch_pose(f):
+    """A real stretch (the critique, 2026-12-22: it was only a yawn): it gathers
+    itself, then pours forward round its cloud, neck long and low, front paws
+    reaching out, back arched up, tail drawn out straight behind, eyes squeezed;
+    then it lifts its head into a big yawn, lets go (the tail swings back), a
+    puff of smoke, a little shake, and settles."""
     T = f / STRETCH_N
     mid0, end0, face0, nod0 = rest0()
-    dip = window(T, 0.04, 0.2, 0.08)
-    reach = window(T, 0.2, 0.56, 0.1)
-    shake = 6 * math.sin(2 * math.pi * T * 10) * window(T, 0.62, 0.78, 0.04)
-    mid = keyed(T, [(0, mid0), (0.14, mid0 - 14), (0.36, 84), (0.54, 84), (0.7, mid0 + 4), (1.0, mid0)])
-    end = keyed(T, [(0, end0), (0.14, end0 - 10), (0.36, 78), (0.54, 76), (0.7, end0 + 2), (1.0, end0)])
-    yawn = window(T, 0.3, 0.52, 0.07)
-    nod = keyed(T, [(0, nod0), (0.14, nod0 + 10), (0.36, -26), (0.54, -22), (0.7, nod0 - 2), (1.0, nod0)])
-    face = dict(face0, jaw=face0['jaw'] + 32 * yawn + 2 * dip, tongue=0.0,
-                blink=max(0.5 * dip, 1.0 * window(T, 0.28, 0.54, 0.05), pulse(T, 0.84, 0.04)),
-                look=-1.6 * reach)
-    ck = (1 - 0.06 * dip + 0.05 * reach, 1 - 0.08 * dip + 0.07 * reach)
-    smoke = (window(T, 0.5, 0.68, 0.05) * 0.8, T * STRETCH_N / 9)
+    gather = window(T, 0.03, 0.17, 0.07)
+    reach = window(T, 0.17, 0.44, 0.09)
+    yawn = window(T, 0.44, 0.62, 0.06)
+    shake = 6 * math.sin(2 * math.pi * T * 10) * window(T, 0.64, 0.78, 0.04)
+    mid = keyed(T, [(0, mid0), (0.12, mid0 - 12), (0.3, 14), (0.42, 12), (0.52, 80), (0.6, 80), (0.74, mid0 + 4), (1.0, mid0)])
+    end = keyed(T, [(0, end0), (0.12, end0 - 12), (0.3, -4), (0.42, -6), (0.52, 70), (0.6, 68), (0.74, end0 + 2), (1.0, end0)])
+    nod = keyed(T, [(0, nod0), (0.12, nod0 + 10), (0.3, 6), (0.42, 8), (0.52, -24), (0.6, -20), (0.74, nod0 - 2), (1.0, nod0)])
+    face = dict(face0, jaw=face0['jaw'] * (1 - reach) + 34 * yawn + 2 * gather, tongue=0.0,
+                blink=max(0.5 * gather, 1.0 * window(T, 0.2, 0.6, 0.05), pulse(T, 0.86, 0.04)),
+                look=-1.2 * yawn)
+    slide = 6 * gather - 11 * reach + 2 * yawn
+    ck = (1 - 0.04 * gather - 0.04 * reach, 1 - 0.07 * gather + 0.13 * reach + 0.03 * yawn)    # the back arches up
+    tip = C.TIP + 22 * reach
+    tail_end = 90 + 42 * reach
+    swing = whip(T, 0.44, STRETCH_N, -26, 3, 1.2, 0.3)                    # let go: the tail swings back under
+    smoke = (window(T, 0.58, 0.72, 0.05) * 0.8, T * STRETCH_N / 9)
     pose = act(T, neck(T, mid, end, shake), face, nod + 0.4 * shake,
-               dict(smoke=smoke, camera=(0.72, 10, -50)), ck=ck, paws=reach)
+               dict(smoke=smoke, camera=(0.72, 10, -50)), ck=ck, paws=1.3 * reach, slide=slide, tip=tip,
+               tail_end=tail_end, swing=swing)
     return pose, 0.0
 
 
@@ -331,8 +374,16 @@ def chase_pose(f):
     nod = nod0 + (40 - nod0) * p - 10 * sheep
     face = dict(face0, jaw=face0['jaw'] + 20 * lunge * (1 - nip), tongue=0.0,
                 blink=max(1.0 * nip, 0.5 * sheep, pulse(T, 0.92, 0.035)), look=1.5 * hunt - 2.2 * sheep)
+    # the body: it winds round after its tail (the chest slides back over the
+    # cloud), jolts with each lunge, and at the catch the whole coil snaps
+    # tight and springs back, the caught tail jerking
+    snapb = pulse(T, TRIES[2] + 0.015, 0.05)
+    slide = 9 * hunt + 4 * lunge - 7 * snapb + 3 * sheep
+    sq = -0.8 * snapb + 0.3 * lunge
+    swing = whip(T, TRIES[2], CHASE_N, 22, 2, 1.5, 0.14) * (1 - curl * 0.5)
     pose = act(T, neck(T, mid, end), face, nod,
-               dict(camera=(0.74, 10, -20)), tip=tip, tail_end=tail_end, wig=wig, front=curl)
+               dict(camera=(0.74, 10, -20)), tip=tip, tail_end=tail_end, wig=wig, front=curl,
+               slide=slide, ck=(1 + 0.04 * sq, 1 + 0.06 * sq), swing=swing)
     if nip > 0.05:                                     # a little star where it nips
         mx, my = head_tf(pose)(62, 13)
         pose['fx'] = [(mx + 10, my - 12, 30, star(9 * nip, nip, 20 * T * CHASE_N))]
@@ -357,10 +408,20 @@ def _sneeze_core(T, queue=True):
     face = dict(face0, jaw=face0['jaw'] + 14 * ah + 16 * pulse(T, ACHOO + 0.02, 0.05) - 1 * startle, tongue=0.0,
                 blink=max(0.9 * ah, 0.3 * sniff, 1.0 * pulse(T, 0.7, 0.025)),
                 look=-3.0 * startle)
-    fire = (0.26 * pulse(T, ACHOO + 0.03, 0.05), T * SNEEZE_N / 5)
-    smoke = (0.9 * window(T, ACHOO + 0.03, 0.86, 0.06), T * SNEEZE_N / 9)
+    # the burst: a little flame grows out of the nose in two or three frames,
+    # then lets go and breaks into puffs that rise and fade (dragon_r5.breath)
+    front = smooth((T - ACHOO) / 0.05)
+    gone = (T - ACHOO - 0.07) / 0.12
+    fire = (0.34 if T >= ACHOO else 0.0, T * SNEEZE_N / 5, front, min(1.0, max(0.0, gone)))
+    smoke = (0.9 * window(T, ACHOO + 0.08, 0.86, 0.06), T * SNEEZE_N / 9)
+    # the whole body: it draws up and back on the "ah...", the sneeze jolts it
+    # forward round the cloud, the coil jumps, and the tail whips a few frames later
+    jolt = pulse(T, ACHOO + 0.02, 0.05)
+    slide = 7 * ah - 11 * snap - 4 * jolt + 0.6 * shake
+    sq = -ah + 0.5 * snap + 0.9 * jolt
+    swing = whip(T, ACHOO, SNEEZE_N, 44, 3, 2.0, 0.3) - 8 * ah
     return act(T, neck(T, mid, end, shake), face, nod, dict(fire=fire, smoke=smoke, camera=(0.7, 70, -40)),
-               queue=queue)
+               queue=queue, slide=slide, ck=(1 + 0.03 * sq, 1 + 0.07 * sq), swing=swing)
 
 
 SPARKS = [(-30, 1.0, '#FFF1A8'), (-14, 1.25, '#F6D776'), (0, 1.4, '#F59A3B'), (12, 1.15, '#FFF1A8'),
@@ -412,7 +473,13 @@ def _pearl_core(T, queue=True):
     face = dict(face0, jaw=face0['jaw'] * (1 - 0.5 * lean), tongue=0.0,
                 blink=max(pulse(T, 0.4, 0.03), 0.4 * window(T, 0.88, 0.97, 0.03)),
                 look=-2.4 * watch - 1.2 * under + 1.2 * lean)
-    return act(T, neck(T, mid, end), face, nod, dict(camera=(0.74, 20, -50)), queue=queue)
+    # the body leans in to nudge it, rises a little and draws back to watch it,
+    # and balances under it, the tail swaying against the head's sway
+    slide = -6 * lean + 5 * watch + 1.5 * under + 2.5 * bal
+    sq = -0.3 * lean + 0.7 * watch + 0.3 * under
+    swing = whip(T, NUDGE, PEARL_N, 12, 3, 1.0, 0.16) - 9 * bal + whip(T, CATCH, PEARL_N, 14, 2, 1.5, 0.14)
+    return act(T, neck(T, mid, end), face, nod, dict(camera=(0.74, 20, -50)), queue=queue,
+               slide=slide, ck=(1 + 0.02 * sq, 1 + 0.05 * sq), swing=swing)
 
 
 _PEARL_AT = {}

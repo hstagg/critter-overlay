@@ -238,9 +238,15 @@ def rest_neck(T, mid, end, shake=0.0):
     return h
 
 
-def act_pose(T, neck, face, nod, extra):
+def act_pose(T, neck, face, nod, extra, **body_knobs):
     """The rest pose's body (one full breath over the act, so it ends where
-    it began) with the act's own neck, face and head."""
+    it began) with the act's own neck, face and head. body_knobs move the
+    body too (dragon_acts.act: slide the chest along the coil, ck squash or
+    stretch it, swing the tail's end, paws), so the act is not a head on a
+    still coil (the critique, 2026-12-22)."""
+    if body_knobs:
+        import dragon_acts
+        return dragon_acts.act(T, neck, face, nod, extra, **body_knobs)
     body = coil_path(T, BODY)
     keys = [(x, y, 0.0) for x, y in walk_out(body[0][:2], neck, NECK)[::-1][:-1]] + body
     B, last = build_body(keys)
@@ -284,9 +290,24 @@ def fire_pose(f):
     jaw = keyed(T, [(0, face0['jaw']), (0.18, 7), (0.28, 30), (0.72, 30), (0.84, 3), (1.0, face0['jaw'])])
     face = dict(face0, jaw=jaw, tongue=0.0, blink=0.0)
     nod = keyed(T, [(0, nod0), (0.18, -12), (0.3, 6), (0.72, 6), (1.0, nod0)])
-    fire = (blow * (0.85 + 0.15 * math.sin(2 * math.pi * T * 9)), T * FIRE_N / 7)
-    smoke = (max(0.5 * window(T, 0.04, 0.2, 0.05), window(T, 0.74, 1.0, 0.08)), T * FIRE_N / 10)
-    return act_pose(T, rest_neck(T, mid, end, shake), face, nod, dict(fire=fire, smoke=smoke, camera=(0.66, 110, -30))), 0.0
+    # the flame grows out of the mouth over 3-4 frames, roars, thins as it stops,
+    # then what is left breaks into puffs that rise and fade over 6 frames
+    front = smooth((T - 0.29) / 0.075)
+    k = window(T, 0.29, 0.8, 0.02) * (0.94 + 0.06 * math.sin(2 * math.pi * T * 9)) * (1 - 0.3 * smooth((T - 0.64) / 0.1))
+    gone = (T - 0.74) / 0.125
+    fire = (k if gone <= 0 else 0.68, T * FIRE_N / 7, front, min(1.0, max(0.0, gone)))
+    smoke = (max(0.5 * window(T, 0.04, 0.2, 0.05), window(T, 0.78, 1.0, 0.08)), T * FIRE_N / 10)
+    # the body: it draws itself back and the coil tightens as it breathes in,
+    # pushes forward round the cloud with the blast, and the tail kicks back a
+    # few frames after the flame comes, swings past and settles
+    import dragon_acts as A
+    slide = keyed(T, [(0, 0), (0.18, 6), (0.3, -8), (0.7, -6), (0.86, 1), (1.0, 0)])
+    sq = keyed(T, [(0, 0), (0.18, -0.5), (0.3, 0.6), (0.72, 0.4), (0.9, 0), (1.0, 0)])
+    ck = (1 + 0.04 * sq, 1 + 0.07 * sq)
+    swing = keyed(T, [(0, 0), (0.2, -10), (0.3, -12), (1.0, 0)]) * (1 - smooth((T - 0.3) / 0.05)) \
+        + A.whip(T, 0.3, FIRE_N, 42, 3, 1.5, 0.45) + 6 * shake / 5 * window(T, 0.36, 0.7, 0.06)
+    return act_pose(T, rest_neck(T, mid, end, shake), face, nod, dict(fire=fire, smoke=smoke, camera=(0.66, 110, -30)),
+                    slide=slide, ck=ck, swing=swing), 0.0
 
 
 # --- coil: from the resting coil round the cloud into the nap's pile ------------------------
@@ -326,22 +347,55 @@ def _headings(pts):
     return hs
 
 
-def blend_keys(ka, kb, T, lead='tail', ra=None, rb=None, anchor=NECK + 150):
+def blend_keys(ka, kb, T, lead='tail', ra=None, rb=None, anchor=NECK + 150, curv=False, spread=0.3, wave=0.0, cap=None):
     """The body between two poses: each point's bend goes from pose a's to
     pose b's, the tail first (lead 'tail') or the head first ('head'), so it
     moves there with no point ever stretched. The point `anchor` along the
     spine (from the head) goes straight from one place to the other. Also
-    the roll at each of the 37 spine points, and each point's own blend."""
+    the roll at each of the 37 spine points, and each point's own blend.
+
+    spread: how far behind the leading end the rest of the body follows (0.3:
+    nearly all at once; 4: one stretch at a time, a wave of change running
+    along it). curv: blend how much each point turns (its curvature) and walk
+    the heading out from the anchor, rather than blend the headings
+    themselves. Two poses coiled opposite ways (the rest's wrap and the nap's
+    pile) then wind from one to the other a stretch at a time, where blended
+    headings pass through a long straight body. wave (degrees): a ripple
+    that runs from the anchor to the tail while it moves, fading in and out
+    over the clip (zero at both ends, and still there), so a stretch that
+    swings across never hangs as a straight rod (the critique, 22 Dec). cap
+    (curv only): the most a point may turn (degrees a point) at time T, more
+    than it turned in pose a, so a tail winding into tight coils does not
+    curl into a knot before it gets where it coils; at the end it must allow
+    pose b's own."""
     A, _ = _resample(ka)
     B, _ = _resample(kb)
     ha, hb = _headings(A), _headings(B)
-    hb = [h + round((ha[0] - hb[0]) / 360) * 360 for h in hb]   # the same way round at the head
-    seg = LEN / NPTS
-    w = [smooth(min(1.0, max(0.0, 1.3 * T - 0.3 * ((1 - k / NPTS) if lead == 'tail' else k / NPTS))))
-         for k in range(NPTS + 1)]
-    hs = [ha[k] + (hb[k] - ha[k]) * (w[k] + w[k + 1]) / 2 for k in range(NPTS)]
-    zs = [A[k][2] + (B[k][2] - A[k][2]) * w[k] for k in range(NPTS + 1)]
     m = round(NPTS * anchor / LEN)
+    at = m if curv else 0
+    hb = [h + round((ha[at] - hb[at]) / 360) * 360 for h in hb]   # the same way round (at the head, or the anchor)
+    seg = LEN / NPTS
+    w = [smooth(min(1.0, max(0.0, (1 + spread) * T - spread * ((1 - k / NPTS) if lead == 'tail' else k / NPTS))))
+         for k in range(NPTS + 1)]
+    if curv:
+        hs = [0.0] * NPTS
+        hs[m] = ha[m] + (hb[m] - ha[m]) * (w[m] + w[m + 1]) / 2
+        lim = cap(T) if cap else 1e9
+        def turn(ca, cb, wk):
+            c, most = ca + (cb - ca) * wk, max(lim, abs(ca))     # never tighter than allowed, nor than it was
+            return max(-most, min(most, c))
+        for k in range(m, NPTS - 1):
+            hs[k + 1] = hs[k] + turn(ha[k + 1] - ha[k], hb[k + 1] - hb[k], w[k + 1])
+        for k in range(m, 0, -1):
+            hs[k - 1] = hs[k] - turn(ha[k] - ha[k - 1], hb[k] - hb[k - 1], w[k])
+    else:
+        hs = [ha[k] + (hb[k] - ha[k]) * (w[k] + w[k + 1]) / 2 for k in range(NPTS)]
+    if wave:
+        fade = math.sin(math.pi * T) ** 2
+        for k in range(m, NPTS):
+            u = (k - m) / max(1, NPTS - m)                     # 0 at the anchor, 1 at the tail tip
+            hs[k] += wave * fade * smooth(u * 2.5) * math.sin(2 * math.pi * (u * 1.6 - 1.5 * T))
+    zs = [A[k][2] + (B[k][2] - A[k][2]) * w[k] for k in range(NPTS + 1)]
     g = w[m]
     pts = [None] * (NPTS + 1)
     pts[m] = (A[m][0] + (B[m][0] - A[m][0]) * g, A[m][1] + (B[m][1] - A[m][1]) * g)
@@ -384,17 +438,65 @@ def mix_ik(ia, ib, wi):
     return out
 
 
-def coil_pose(f):
-    T = f / (COIL_N - 1)
+def nap_rest(f):
+    """The nap where the rest leaves it: its cloud on the rest's cloud, as
+    the coil ends (the export draws the nap so, so coil's last frame and the
+    nap's first are the same picture; the critique, 22 Dec, found the nap
+    drawn in its own place, 50 frame units off)."""
     q = len(M.QUEUE)
     sit, _ = sit_pose(0)
-    nap, _ = nap_pose(0)
+    nap0 = _true_size(nap_pose(0)[0])
+    del M.QUEUE[q:]
+    nap, worst = nap_pose(f)
+    nap = _true_size(nap)
+    return shifted(nap, sit['items'][0][1] - nap0['items'][0][1], sit['items'][0][2] - nap0['items'][0][2]), worst
+
+
+def _true_size(pose):
+    """A pose whose keys run longer than the body (the nap's pile, 506 for
+    420) is drawn shrunk about its head to fit, its clouds' places with it
+    (dragon_r5.spine). The same pose with its keys and clouds' places shrunk
+    here instead, so it draws the same, and its places mean what the rest's
+    do (the coil blends between them; the export places them alike)."""
+    dragon_r5.spine(pose['keys'])
+    x0, y0, k = dragon_r5.spine.last
+    if abs(k - 1) < 1e-6:
+        return pose
+    return dict(pose, keys=[(x0 + (x - x0) * k, y0 + (y - y0) * k, z) for x, y, z in pose['keys']],
+                items=[(it[0], x0 + (it[1] - x0) * k, y0 + (it[2] - y0) * k) + tuple(it[3:]) for it in pose['items']])
+
+
+COIL_SPREAD = 4.0                          # the coil winds a stretch at a time, tail first (blend_keys' spread)
+COIL_ANCHOR = NECK + 40                    # just behind the chest: the front of the body stays on the cloud longest
+COIL_WAVE = 12.0                           # degrees: a ripple while it winds, so no stretch lies straight
+COIL_CAP = (6.0, 0.45, 0.92)               # how tightly it may wind: 6 degrees a point (a little past the rest's
+                                           # tightest), loosening from T 0.45 until by 0.92 it allows the nap's own
+
+
+def coil_cap(T):
+    lo, a, b = COIL_CAP
+    return lo + 180.0 * smooth((T - a) / (b - a))
+
+
+def coil_pose(f):
+    """From the rest to the nap. The rest's wrap round the cloud and the nap's
+    pile turn opposite ways, so the body winds over a stretch at a time, tail
+    first (blending how much each point turns, not which way it points): the
+    hanging tail lifts, swings round and curls up on top of the cloud, the
+    pile grows from it, and the front of the body, which holds the cloud
+    longest, follows it in; the head lays itself down last."""
+    T = f / (COIL_N - 1)
+    if f == COIL_N - 1:
+        return nap_rest(0)                 # the very picture the nap starts on
+    q = len(M.QUEUE)
+    sit, _ = sit_pose(0)
+    nap, _ = nap_rest(0)
     del M.QUEUE[q:]                        # only this frame's own cloud is drawn
-    nap = shifted(nap, sit['items'][0][1] - nap['items'][0][1], sit['items'][0][2] - nap['items'][0][2])
-    keys, roll, wi = blend_keys(sit['keys'], nap['keys'], T, 'tail', None, nap['roll'])
+    keys, roll, wi = blend_keys(sit['keys'], nap['keys'], T, 'tail', None, nap['roll'],
+                                anchor=COIL_ANCHOR, curv=True, spread=COIL_SPREAD, wave=COIL_WAVE, cap=coil_cap)
     g = smooth(T)
     ck = mix(sit['items'][0][3], nap['items'][0][3], g)
-    items = [('cloud', sit['items'][0][1], sit['items'][0][2] + 2 * g, ck, 1.0, -9)]
+    items = [('cloud', sit['items'][0][1], sit['items'][0][2], ck, 1.0, -9)]   # where the nap's stands
     M.QUEUE.append(dict(g=0.08, scale=1.0, spread=0.0, presses=[]))
     face = sit['mouth']
     shut = smooth(min(1.0, T * 1.3))
@@ -449,8 +551,11 @@ def _rest_at(cx):
     return out
 
 
+JOIN_WAVE = 16.0                           # degrees: the ripple down the tail as it swings across (blend_keys' wave)
+
+
 def _between(a, b, T, lead, clouds):
-    keys, roll, wi = blend_keys(a['keys'], b['keys'], T, lead, a.get('roll'), b.get('roll'))
+    keys, roll, wi = blend_keys(a['keys'], b['keys'], T, lead, a.get('roll'), b.get('roll'), wave=JOIN_WAVE)
     g = smooth(T)
     ca, cb = a['camera'], b['camera']
     for it in clouds:
@@ -486,15 +591,24 @@ HELD_N = 24
 GRAB = 150                                 # how far along the spine (from the head) it is held
 
 
+def _pulse(tau, at, width):
+    """0 to 1 and back round tau = at (a looping time), width wide."""
+    d = (tau - at + 0.5) % 1.0 - 0.5
+    return math.cos(0.5 * math.pi * d / width) ** 2 if abs(d) < width else 0.0
+
+
 def held_pose(f):
     tau = f / HELD_N
     sw = math.sin(2 * math.pi * tau)
     swing = 9 * sw                         # the whole thing swings a little, like a pendulum
+    kick = _pulse(tau, 0.58, 0.2)          # the critique (22 Dec): a little kick of the tail, once a swing
 
     def h(s):                              # from the head to the tail
         a = ramp(s, [(0, -30), (64, -95), (GRAB - 60, -95), (GRAB + 60, 85), (LEN, 85)]) + swing
         if s > GRAB + 60:                  # the tail swishes, a wave running down it
-            a += 22 * math.sin(2 * math.pi * tau * 2 - (s - GRAB - 60) / 30) * min(1, (s - GRAB - 60) / 60)
+            u = s - GRAB - 60
+            a += 22 * math.sin(2 * math.pi * tau * 2 - u / 30) * min(1, u / 60)
+            a += 26 * kick * math.sin(math.pi * min(1.0, u / 110)) * smooth(u / 50)
         if s < 64:
             a += 10 * math.sin(2 * math.pi * tau + 1)
         return a
@@ -510,7 +624,9 @@ def held_pose(f):
         else:
             a1, a2 = 30 + 30 * math.sin(ph), -10 + 35 * math.sin(ph - 0.8)
         ik.append(((NECK + u) / LEN, a1, a2, side, 1, HIPF[side]))
-    mouth = dict(jaw=10 + 4 * sw, tongue=0.0, flick=0.0, blink=0.0, look=-2.0)
+    # a worried squint once a swing, as it swings out (the critique: held looked placid)
+    squint = _pulse(tau, 0.3, 0.2)
+    mouth = dict(jaw=10 + 4 * sw - 6 * squint, tongue=0.0, flick=0.0, blink=0.5 * squint, look=-2.0 - 1.5 * squint)
     pose = dict(keys=keys, chest=NECK / LEN + 0.02, tilt=0.3, nod=-20 + 6 * sw, ik=ik, items=[], mouth=mouth,
                 camera=(0.78, -10, 105))
     return pose, 0.0
@@ -518,27 +634,43 @@ def held_pose(f):
 
 # --- thrown: wriggling through the air ----------------------------------------------------------
 THROWN_N = 16
+THROWN_WAVE = (55.0, 170.0)                # the wriggle: degrees, and its wavelength along the body
+THROWN_LEGS = ((18, 35), (-18, -35), 26, -34)   # front and hind hip and knee angles (from straight down, + to the
+                                                # head), how far they flail, and how much wider the far pair splays
+
+
+def _shocked():
+    """Drawn over the head (its own drawing's units): eyes gone wide, little
+    pupils in white (the face's look lifts the brows)."""
+    from common import ell, EYE
+    o = ell(20, -12, 11.5, 13.5, '#FFFFFF', 3.0)
+    o += ell(22, -10, 5.6, 7.2, EYE, 0)
+    o += f'<circle cx="20.4" cy="-12.6" r="2.3" fill="#FFFFFF"/>'
+    return o
 
 
 def thrown_pose(f):
+    """Flung: the whole body wriggling hard, the legs flailing out wide, eyes
+    wide and mouth open in a 'wah' (the critique, 22 Dec: it read as gliding)."""
     tau = f / THROWN_N
+    amp, lam = THROWN_WAVE
 
     def h(s):                              # from the head to the tail: a wave running down the body
-        return 180 + 34 * math.sin(2 * math.pi * (s / 210 - tau)) * min(1.0, 0.4 + s / 150)
+        return 180 + amp * math.sin(2 * math.pi * (s / lam - tau)) * min(1.0, 0.25 + s / 120)
     pts = walk_out((0, 0), h, LEN)
     keys = [(x, y, 0.0) for x, y in pts]
     B, last = build_body(keys)
     ik = []
     for j, (leg, (u, side)) in enumerate(M.LEGS.items()):
-        ph = 2 * math.pi * tau + j * 1.3
-        if leg.startswith('front'):
-            a1, a2 = 70 + 15 * math.sin(ph), 100 + 20 * math.sin(ph - 0.6)   # reaching out in front
-        else:
-            a1, a2 = -70 + 15 * math.sin(ph), -100 + 20 * math.sin(ph - 0.6)  # kicking out behind
+        ph = 2 * math.pi * tau * 2 + j * 1.7                                # flailing, twice a loop
+        (h1, k1), fl, spl = THROWN_LEGS[0 if leg.startswith('front') else 1], THROWN_LEGS[2], THROWN_LEGS[3]
+        if side < 0:                                                         # the far pair splayed the other way,
+            h1, k1 = h1 - math.copysign(spl, h1), k1 - math.copysign(spl, k1)   # so all four show
+        a1, a2 = h1 + fl * math.sin(ph), k1 + fl * math.sin(ph - 0.7)
         ik.append(((NECK + u) / LEN, a1, a2, side, 1, HIPF[side]))
-    mouth = dict(jaw=16, tongue=0.0, flick=0.0, blink=0.0, look=-1.0)
-    pose = dict(keys=keys, chest=NECK / LEN + 0.02, tilt=0.35, nod=-6 * math.sin(2 * math.pi * tau), ik=ik,
-                items=[], mouth=mouth, camera=(0.78, -200, -10))
+    mouth = dict(jaw=22 + 4 * math.sin(4 * math.pi * tau), tongue=0.0, flick=0.0, blink=0.0, look=-3.0)
+    pose = dict(keys=keys, chest=NECK / LEN + 0.02, tilt=0.35, nod=-8 * math.sin(2 * math.pi * tau), ik=ik,
+                items=[], mouth=mouth, camera=(0.78, -200, -10), head_fx=_shocked())
     return pose, 0.0
 
 

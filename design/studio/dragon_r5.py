@@ -208,32 +208,97 @@ SMOKE = '#DDD5CE'
 MOUTH = (60.0, 15.0)                       # the mouth's tip, in the head's own drawing
 
 
+def _tongue(x0, y0, length, ph, half, wob, ang=0.0):
+    """A tongue of flame from (x0, y0) along ang degrees (the head's own x axis
+    at 0): thin at its root, fullest a third of the way, to a flickering point.
+    Its outline ripples with ph, so it changes shape every frame."""
+    ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    up, dn = [], []
+    for i in range(23):
+        u = i / 22
+        a = u * length
+        c = wob * u * math.sin(2 * math.pi * (ph + 1.6 * u))
+        w = half * 2.3 * math.sqrt(u) * (1 - u) ** 0.85 + 0.8
+        w *= 1 + 0.16 * math.sin(2 * math.pi * (ph * 1.7 + 3 * u)) + 0.08 * math.sin(2 * math.pi * (ph * 2.9 - 5 * u))
+        for lst, side in ((up, -1), (dn, 1)):
+            q = c + side * w
+            lst.append((x0 + a * ca - q * sa, y0 + a * sa + q * ca))
+    pts = up + dn[::-1]
+    return 'M' + ' L'.join(f'{f1(x)} {f1(y)}' for x, y in pts) + ' Z'
+
+
+def smooth(v):
+    v = min(1.0, max(0.0, v))
+    return v * v * (3 - 2 * v)
+
+
+FIRE_LAYERS = ((1.0, 1.0, 3), (0.9, 0.74, 2), (0.76, 0.5, 1), (0.55, 0.28, 0))   # length, width, FLAME colour: red outside, pale inside
+
+
+def _flame(x0, y0, L, ph, half, wob, ang=0.0, outline=2.4):
+    o = ''
+    for j, (lk, wk, c) in enumerate(FIRE_LAYERS):
+        d = _tongue(x0, y0, L * lk, ph + j * 0.13, half * wk, wob, ang)
+        o += path(d, FLAME[c], outline if j == 0 else 0)
+    return o
+
+
 def breath(pose):
     """Fire and smoke from the mouth, in the head's own drawing (so they come
-    from the mouth whichever way the head turns): pose['fire'] = (how strong
-    0..1, phase) is a stream of flame puffs running out from the mouth, pale
-    at the mouth and red at the far end, wobbling; pose['smoke'] = (amount,
-    phase) is grey puffs drifting up from the mouth and nose."""
+    from the mouth whichever way the head turns).
+
+    pose['fire'] = (strength 0..1, phase[, front 0..1, gone 0..1]): tongues of
+    flame as the campfire's and the kindle jet's are (pale yellow core, orange,
+    red-tipped), their shapes changing every frame. front is how far the flame
+    has come out of the mouth (it grows over a few frames); gone, after the
+    breath stops, breaks what is left into puffs that rise and fade (the
+    critique, 2026-12-22: it was a stack of discs that switched on and off).
+    pose['smoke'] = (amount, phase) is grey puffs drifting up from the mouth."""
     o = ''
     mx, my = MOUTH
     fire = pose.get('fire')
-    if fire and fire[0] > 0.02:
-        k, ph = fire
-        L = 210 * k
-        puffs = []
-        n = 16
-        for i in range(n):
-            u = ((ph + i / n) % 1.0)
-            d = 4 + u * L
-            r = (6 + 30 * u ** 0.8) * (0.6 + 0.4 * k)
-            y = my + math.sin(2 * math.pi * ph * 1.3 + i * 1.7) * (2 + 14 * u) + math.sin(i * 2.3) * 9 * u
-            puffs.append((d, mx + d, y, r, u))
-        for d, x, y, r, u in sorted(puffs, reverse=True):       # the far ones first, behind
-            c = FLAME[min(3, int(u * 4))]
-            o += ell(x, y, r * 1.25, r, c, 2.4)
-        cl = 0.45 * L                                           # the bright core next to the mouth
-        o += path(f'M{f1(mx - 2)} {f1(my - 4)} Q{f1(mx + cl * 0.6)} {f1(my - 14 * k)} {f1(mx + cl)} {f1(my)} '
-                  f'Q{f1(mx + cl * 0.6)} {f1(my + 14 * k)} {f1(mx - 2)} {f1(my + 4)} Z', FLAME[0], 2.0)
+    if fire and fire[0] > 0.02 and (len(fire) < 4 or fire[3] < 1.0):
+        k, ph = fire[0], fire[1]
+        front = fire[2] if len(fire) > 2 else 1.0
+        gone = fire[3] if len(fire) > 3 else 0.0
+        full = 190 * k                                              # its full reach (k: how strong it was)
+        half = 30 * (0.55 + 0.45 * k)
+        if gone <= 0.0:
+            L = full * (0.15 + 0.85 * front)
+            o += _flame(mx - 2, my, L, ph, half, 6)
+            # three tongues that split off its far half and lick out, each on its own flicker
+            for f_, a_, l_, h_ in ((0.5, -24, 0.42, 0.42), (0.62, 20, 0.38, 0.38), (0.78, -9, 0.34, 0.32)):
+                if front > f_:
+                    q = 0.5 + 0.5 * math.sin(2 * math.pi * (ph * 1.3 + f_ * 3))
+                    ll = L * l_ * (0.65 + 0.35 * q) * min(1.0, (front - f_) / 0.25)
+                    o += _flame(mx + L * f_, my + 4 * math.sin(ph * 5 + f_ * 7), ll, ph * 1.4 + f_, half * h_, 4,
+                                a_ + 10 * (q - 0.5), 2.0)
+            for e in range(4):                                      # embers off the front
+                u = (ph * 1.2 + e / 4) % 1.0
+                x = mx + L * (0.8 + 0.3 * u)
+                y = my + 18 * math.sin(e * 2.4 + ph * 3) * u - 16 * u
+                r = 3.2 * (1 - u) + 0.8
+                o += ell(x, y, r, r, FLAME[1], 1.2, f'opacity="{(1 - u) * min(1.0, k * 2):.2f}"')
+        else:
+            # the breath has stopped: the flame lets go of the mouth and thins as it
+            # flies on, then breaks into puffs that rise, darken to smoke and fade
+            g = gone
+            if g < 0.45:
+                v = g / 0.45
+                root = full * 0.55 * smooth(v)
+                o += _flame(mx + root, my - 10 * v, full * (1 - 0.45 * v) - root * 0.4, ph, half * (1 - 0.6 * v), 6,
+                            outline=2.4)
+            if g > 0.2:
+                v = (g - 0.2) / 0.8
+                for i, (u, dy, r0) in enumerate(((0.45, -4, 15), (0.62, 6, 19), (0.8, -6, 17), (0.97, 4, 12))):
+                    x = mx + full * u + 22 * v * (0.4 + u)
+                    y = my + dy - 12 - (40 + 40 * u) * v ** 0.8
+                    r = r0 * (0.75 + 0.5 * v) * (0.9 + 0.1 * math.sin(ph * 4 + i))
+                    op = smooth(v / 0.15) * (1 - smooth((v - 0.3) / 0.7))
+                    c = FLAME[3] if v < 0.15 else FLAME[2] if v < 0.35 else SMOKE
+                    o += ell(x, y, r * 1.15, r, c, 2.2, f'opacity="{op:.2f}"')
+                    if v < 0.45:                                    # a lick of flame still in it
+                        o += ell(x - r * 0.2, y + r * 0.15, r * 0.55, r * 0.42, FLAME[1], 0, f'opacity="{op * (1 - v / 0.45):.2f}"')
     smoke = pose.get('smoke')
     if smoke and smoke[0] > 0.02:
         a, ph = smoke

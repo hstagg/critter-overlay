@@ -236,13 +236,70 @@ def ring(x, y, r, op, lop=0.0):
     return f'<g transform="translate({f1(x)} {f1(y)}) rotate({f1(-12 + 20 * lop)}) translate({f1(-x)} {f1(-y)})">' + dragon_r5.smoke(x, y, r, round(op, 2)) + '</g>'
 
 
+WARM = ('#FFD6A5', '#FFB38A', '#F7876F')               # the warm breath: peach, apricot, rose (palette-free)
+
+
 def warm_spot(x, y, strength):
-    """Where the warm breath lands: a soft golden glow on the floor."""
+    """Where the warm breath arrives: a soft rosy glow round the hedgehog's middle
+    (it was a puddle of light on the floor, which read as drool)."""
     if strength <= 0.02:
         return ''
     o = ''
-    for r, op in ((46, 0.12), (32, 0.16), (20, 0.22)):
-        o += ell(x, y, r * strength, r * 0.45 * strength, '#FFD873', 0, f'opacity="{op * strength:.2f}"')
+    for r, op, c in ((62, 0.2, WARM[2]), (46, 0.26, WARM[1]), (30, 0.32, WARM[0])):
+        o += ell(x, y, r * (0.8 + 0.2 * strength), r * 0.72 * (0.8 + 0.2 * strength), c, 0, f'opacity="{op * strength:.2f}"')
+    return o
+
+
+def heart(x, y, r, op):
+    if op <= 0.02 or r <= 0.5:
+        return ''
+    d = (f'M{f1(x)} {f1(y + r * 0.9)} C{f1(x - r * 1.5)} {f1(y - r * 0.1)} {f1(x - r * 0.9)} {f1(y - r * 1.25)} {f1(x)} {f1(y - r * 0.45)} '
+         f'C{f1(x + r * 0.9)} {f1(y - r * 1.25)} {f1(x + r * 1.5)} {f1(y - r * 0.1)} {f1(x)} {f1(y + r * 0.9)} Z')
+    return path(d, '#F27C8E', 1.6, f'opacity="{op:.2f}"')
+
+
+def _cubic(p0, p1, p2, p3, u):
+    a, b, c, d = (1 - u) ** 3, 3 * (1 - u) ** 2 * u, 3 * (1 - u) * u * u, u ** 3
+    return (a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1])
+
+
+def warm_breath(m, h, ph, strength, reach=1.0, dip=30.0):
+    """The warm breath in the keys' space: a soft shimmering band that leaves the
+    mouth m heading dip degrees down, swoops and flows level into the hedgehog's
+    middle h, with wavy heat lines riding along it. reach (0..1): how far it has
+    come yet."""
+    if strength <= 0.02 or reach <= 0.02:
+        return ''
+    dx = h[0] - m[0]
+    p1 = (m[0] + 0.42 * dx, m[1] + 0.42 * dx * math.tan(math.radians(dip)))
+    p2 = (h[0] - 0.42 * dx, h[1])
+    n = 30
+    pts = [_cubic(m, p1, p2, h, reach * i / n) for i in range(n + 1)]
+    def band(width, col, op):
+        up, dn = [], []
+        for i, (x, y) in enumerate(pts):
+            u = i / n
+            j = max(1, min(n - 1, i))
+            tx, ty = pts[j + 1][0] - pts[j - 1][0], pts[j + 1][1] - pts[j - 1][1]
+            tl = math.hypot(tx, ty) or 1.0
+            nx, ny = -ty / tl, tx / tl
+            w = width * (0.25 + 0.75 * math.sqrt(u)) * (1 + 0.32 * math.sin(2 * math.pi * (ph * 1.5 - 3.5 * u)))   # it swells and thins as it flows: a shimmer, not a hose
+            wob = 3 * math.sin(2 * math.pi * (ph - 1.8 * u)) * u
+            up.append((x + nx * (w + wob), y + ny * (w + wob)))
+            dn.append((x - nx * (w - wob), y - ny * (w - wob)))
+        d = 'M' + ' L'.join(f'{f1(x)} {f1(y)}' for x, y in up + dn[::-1]) + ' Z'
+        return path(d, col, 0, f'opacity="{op * strength:.2f}"')
+    o = band(17, WARM[2], 0.38) + band(12, WARM[1], 0.6) + band(7, WARM[0], 0.75) + band(2.5, '#FFF4E4', 0.8)   # bright enough on a dark desktop
+    for j in range(4):                                  # heat lines: little waves riding the stream
+        u0 = (ph * 0.9 + j / 4) % 1.0
+        if u0 > reach:
+            continue
+        x0, y0 = _cubic(m, p1, p2, h, u0)
+        side = (-1, 1, -0.4, 0.5)[j] * 8
+        d = f'M{f1(x0 - 9)} {f1(y0 + side)}'
+        for q in range(3):
+            d += f' q3 {-3 if q % 2 == 0 else 3} 6 0'
+        o += line(d, '#FFF4E4', 2.0, round(0.9 * strength * math.sin(math.pi * u0), 2))
     return o
 
 
@@ -300,9 +357,20 @@ def neck(T, mid, end, shake=0.0):
     return h
 
 
-def base_pose(T, mid, end, face, nod, extra=None, shake=0.0):
-    """dragon_clips.act_pose: the rest pose's body breathing once over the act."""
-    return C.act_pose(T, neck(T, mid, end, shake), face, nod, extra or {})
+def base_pose(T, mid, end, face, nod, extra=None, shake=0.0, **body):
+    """dragon_clips.act_pose: the rest pose's body breathing once over the act;
+    body moves it too (slide, ck, swing: dragon_acts.act), so the whole dragon
+    takes part, a little, not just its neck (the critique, 2026-12-22)."""
+    return C.act_pose(T, neck(T, mid, end, shake), face, nod, extra or {}, **body)
+
+
+def _whip(T, at, n, amp, frames=3, cycles=1.5, decay=0.2):
+    import dragon_acts
+    return dragon_acts.whip(T, at, n, amp, frames, cycles, decay)
+
+
+def _squash(sq):
+    return (1 + 0.03 * sq, 1 + 0.05 * sq)
 
 
 def face_at(T, **marks):
@@ -332,7 +400,10 @@ def kindle_pose(f):
                    smile=[(0, 0), (0.8, 0), (0.86, 1), (0.95, 1), (1, 0)],
                    happy=[(0, 0), (0.84, 0), (0.85, 1), (0.93, 1), (0.94, 0), (1, 0)])
     face['tongue'] = 0.0
-    pose = base_pose(T, mid, end, face, nod)
+    lean = window(T, 0.14, 0.7, 0.1)                 # leans in over its little flame, careful
+    slide = -5 * lean + 2 * window(T, 0.84, 0.96, 0.04)
+    swing = _whip(T, 0.33, KINDLE_N, 10, 3, 1.0, 0.16) + 6 * math.sin(2 * math.pi * (T - 0.84) / 0.12) * window(T, 0.84, 0.96, 0.02)
+    pose = base_pose(T, mid, end, face, nod, slide=slide, ck=_squash(0.4 * lean), swing=swing)
     pose = aimed(pose, K_AIM, window(T, 0.14, 0.76, 0.1))
     L = reach_to(pose, K_AIM) * smooth((T - 0.33) / 0.07)
     pose['head_fx'] = jet(L, T * KINDLE_N / 6, flame, 0.9)
@@ -372,7 +443,16 @@ def _puff_body(T):
                    smile=[(0, 0), (0.62, 0), (0.7, 1), (0.92, 1), (1, 0)],
                    happy=[(0, 0), (0.7, 0), (0.71, 1), (0.8, 1), (0.81, 0), (1, 0)])
     face['tongue'] = 0.0
-    return base_pose(T, mid, end, face, nod)
+    inh = window(T, 0.08, 0.3, 0.06)                 # swells up breathing in; the puff pushes it forward
+    push = pulse_(T, 0.33, 0.07)
+    slide = 4 * inh - 6 * push + 2 * window(T, 0.66, 0.94, 0.06)
+    swing = _whip(T, 0.32, PUFF_N, 14, 3, 1.5, 0.2) - 5 * inh
+    return base_pose(T, mid, end, face, nod, slide=slide, ck=_squash(-0.6 * inh + 0.6 * push), swing=swing)
+
+
+def pulse_(T, at, width):
+    v = max(0.0, 1 - abs(T - at) / width)
+    return v * v * (3 - 2 * v)
 
 
 P_REL, P_ARR = 0.32, 0.68
@@ -440,7 +520,11 @@ def _puff3_body(T):
     face = face_at(T, jaw=jj, smile=[(0, 0), (0.84, 0), (0.9, 1), (0.96, 1), (1, 0)],
                    happy=[(0, 0), (0.86, 0), (0.87, 1), (0.94, 1), (0.95, 0), (1, 0)])
     face['tongue'] = 0.0
-    return base_pose(T, keyed(T, mm), keyed(T, ee), face, keyed(T, nn))
+    inh = sum(window(T, r - 0.1, r - 0.01, 0.03) for r in P3_REL)
+    push = sum(pulse_(T, r + 0.01, 0.05) for r in P3_REL)
+    swing = sum(_whip(T, r, PUFF3_N, 10, 3, 1.0, 0.12) for r in P3_REL)
+    return base_pose(T, keyed(T, mm), keyed(T, ee), face, keyed(T, nn), slide=3 * inh - 4 * push,
+                     ck=_squash(-0.5 * inh + 0.5 * push), swing=swing)
 
 
 def _puff3_target(T, froms):
@@ -479,29 +563,49 @@ def puff3_pose(f):
 P3_FROM = [mouth_at(aimed(_quiet(_puff3_body, r), aim, window(r, 0.05, 0.86, 0.08))) for r, aim in zip(P3_REL, P3_AIMS)]
 
 
-# --- warm: a soft golden breath for a cold hedgehog ---------------------------------------------
+# --- warm: a soft warm breath for a cold hedgehog --------------------------------------------------
+# The critique (2026-12-22): a tan column to a glowing puddle read as drool. Now
+# it lowers its head gently, turns it a little towards the hedgehog, closes its
+# eyes contentedly and breathes a soft rosy shimmer that flows level into the
+# hedgehog's middle (a baby critter about 60 frame units wide, standing on the
+# floor at the aim), which glows warm; two tiny hearts rise from it. Its body
+# curls a little towards the hedgehog.
 WARM_N = 56
-W_AIM = (215.0, FLOOR - 26)
+W_AIM = (350.0, FLOOR - 34)                          # the hedgehog's middle: out in front, so the breath flows level into it
+W_DIP = 30.0                                         # the head points this far down, and the breath leaves the mouth so
 
 
 def warm_pose(f):
     T = f / (WARM_N - 1)
     mid0, end0, face0, nod0 = REST
-    mid = keyed(T, [(0, mid0), (0.24, 30), (0.74, 30), (1, mid0)])
-    end = keyed(T, [(0, end0), (0.24, -40), (0.74, -40), (1, end0)])
+    mid = keyed(T, [(0, mid0), (0.24, 26), (0.74, 26), (1, mid0)])
+    end = keyed(T, [(0, end0), (0.24, -20), (0.74, -20), (1, end0)])
     nod = keyed(T, [(0, nod0), (1, nod0)])
     sway = 3 * math.sin(2 * math.pi * T * 2) * window(T, 0.3, 0.74, 0.1)
     on = window(T, 0.3, 0.74, 0.07)
-    face = face_at(T, jaw=[(0, face0['jaw']), (0.26, 2), (0.32, 7), (0.72, 7), (0.78, 2), (1, face0['jaw'])],
-                   blink=[(0, 0), (0.2, 0), (0.3, 0.4), (0.74, 0.4), (0.8, 0), (1, 0)],
-                   smile=[(0, 0), (0.22, 0), (0.32, 0.8), (0.9, 1), (1, 0)],
-                   happy=[(0, 0), (0.8, 0), (0.81, 1), (0.9, 1), (0.91, 0), (1, 0)])
+    face = face_at(T, jaw=[(0, face0['jaw']), (0.26, 2), (0.32, 6), (0.72, 6), (0.78, 2), (1, face0['jaw'])],
+                   blink=[(0, 0), (0.2, 0), (0.28, 0.4), (1, 0)],
+                   smile=[(0, 0), (0.22, 0), (0.32, 1), (0.9, 1), (1, 0)],
+                   happy=[(0, 0), (0.29, 0), (0.3, 1), (0.9, 1), (0.91, 0), (1, 0)])
     face['tongue'] = 0.0
-    pose = base_pose(T, mid, end, face, nod, shake=sway)
-    pose = aimed(pose, W_AIM, window(T, 0.18, 0.8, 0.1))
-    L = reach_to(pose, W_AIM) * smooth((T - 0.3) / 0.1)
-    pose['head_fx'] = glow(L, T * WARM_N / 14, on)
-    pose['fx'] = [(0.0, 0.0, 3, warm_spot(W_AIM[0], W_AIM[1] + 8, window(T, 0.38, 0.8, 0.1)))]
+    curl = window(T, 0.16, 0.84, 0.1)                # curls a little towards it
+    wag = 6 * math.sin(2 * math.pi * (T - 0.45) / 0.22) * window(T, 0.45, 0.8, 0.06)
+    pose = base_pose(T, mid, end, face, nod, shake=sway, slide=-6 * curl, ck=_squash(-0.5 * curl), swing=-6 * curl + wag)
+    m0 = mouth_at(pose)
+    pose = aimed(pose, (m0[0] + 100, m0[1] + 100 * math.tan(math.radians(W_DIP))), window(T, 0.18, 0.8, 0.1))
+    pose['head_sx'] = 1 - 0.14 * curl                # turned a little towards it
+    reach = smooth((T - 0.3) / 0.1)
+    m = mouth_at(pose)
+    fx = [(0.0, 0.0, 3, warm_spot(W_AIM[0], W_AIM[1], window(T, 0.38, 0.8, 0.1))),
+          (0.0, 0.0, 3.1, warm_breath(m, W_AIM, T * WARM_N / 12, on, reach, W_DIP))]
+    for i, t0 in enumerate((0.45, 0.58)):            # two tiny hearts rise from it, drifting and fading
+        u = (T - t0) / 0.3
+        if 0 < u < 1:
+            x = W_AIM[0] + (-14 + 26 * i) + 6 * math.sin(2 * math.pi * u * 1.5 + i)
+            y = W_AIM[1] - 40 - 60 * u
+            fx.append((0.0, 0.0, 3.2, heart(x, y, 11 * smooth(u / 0.2) * (1 - 0.3 * u), 1 - smooth((u - 0.6) / 0.4))))
+    pose['fx'] = fx
+    pose['head_fx'] = ell(MOUTH[0] + 4, MOUTH[1], 6, 4.5, WARM[0], 0, f'opacity="{0.6 * on:.2f}"') if on > 0.02 else ''
     return pose, 0.0
 
 
@@ -521,7 +625,11 @@ def _rainbow_body(T):
                    happy=[(0, 0), (0.28, 0), (0.29, 1), (0.88, 1), (0.89, 0), (1, 0)],
                    smile=[(0, 0), (0.86, 0), (0.9, 1), (0.97, 1), (1, 0)])
     face['tongue'] = 0.0
-    return base_pose(T, mid, end, face, nod + bob)
+    rear = window(T, 0.2, 0.7, 0.08)                 # rears up and back as the arc goes over, the back arched proudly
+    gather = window(T, 0.04, 0.2, 0.06)
+    slide = -3 * gather + 7 * rear + 1.5 * bob
+    swing = _whip(T, 0.29, RAIN_N, 16, 3, 1.5, 0.2) + 8 * math.sin(2 * math.pi * T * 8 - 1.2) * laugh
+    return base_pose(T, mid, end, face, nod + bob, slide=slide, ck=_squash(-0.5 * gather + 0.8 * rear), swing=swing)
 
 
 def rainbow_pose(f):
@@ -559,7 +667,7 @@ ARC0 = to_world(head_frame(_quiet(_rainbow_body, 0.3)), MOUTH[0] + 22, MOUTH[1])
 TEASE_N = 64
 
 
-def tease_path(tau, length, drop, wag, curl, step=1.0, every=6.0):
+def tease_path(tau, length, drop, wag, curl, slide=0.0, step=1.0, every=6.0):
     """dragon_clips.coil_path, but the free end of the tail is `drop` longer
     (it lets more of the tail hang), wags by `wag` degrees and curls by `curl`
     degrees at the tip, growing evenly along the free end so no bone bends sharply."""
@@ -573,7 +681,7 @@ def tease_path(tau, length, drop, wag, curl, step=1.0, every=6.0):
     def z(ph):
         return -24 * smooth((ph - 165) / 55) + 30 * smooth((ph - 262) / 45)
     tip = TIP + drop
-    out, ph, s, nxt = [], C.PHI0, 0.0, every
+    out, ph, s, nxt = [], C.PHI0 + slide, 0.0, every
     x, y = at(ph)
     out.append((x, y, z(ph)))
     turn = length - tip
@@ -614,10 +722,12 @@ def tease_pose(f):
     snap = window(T, T_POUNCE, 0.86, 0.03)
     curl = -70 * snap + 30 * math.sin(ph * 0.5 + 1) * window(T, 0.2, T_POUNCE - 0.02, 0.08)
     drop = 64 * tease - 20 * snap * (1 - tease)
-    body = tease_path(T, BODY, max(0.0, drop), wag, curl)
     # the neck: looks down at the kitten under the cloud, sly; caught: a jolt up, then it laughs
     jolt = window(T, T_POUNCE, T_POUNCE + 0.06, 0.02)
     laugh = window(T, 0.66, 0.86, 0.03)
+    # the body leans down the cloud's front to watch, jumps back when caught, and shakes as it laughs
+    lean = -4 * window(T, 0.12, 0.58, 0.08) + 6 * jolt + 2 * math.sin(2 * math.pi * T * 9) * laugh
+    body = tease_path(T, BODY, max(0.0, drop), wag, curl, lean)
     mid = keyed(T, [(0, mid0), (0.12, mid0 - 12), (0.58, mid0 - 14), (0.63, mid0 + 10), (0.86, mid0 + 2), (1, mid0)])
     end = keyed(T, [(0, end0), (0.12, -26), (0.58, -28), (0.63, end0 + 12), (0.86, end0 + 4), (1, end0)])
     bob = 4 * math.sin(2 * math.pi * T * 9) * laugh
@@ -674,7 +784,10 @@ def lookback_pose(f):
         wave = 7 * math.sin(4 * math.pi * T - s / 24) * (s / NECK)
         arc = -(-4 + (LB_END + 4) * (0.55 * s / NECK + 0.45 * smooth(s / NECK)))
         return mix(rest_h(s), arc + wave, turn)
-    pose = C.act_pose(T, h, face, nod, {})
+    # the body turns with the look a little (the chest slides back round the
+    # cloud) and the tail gives a slow, fond wag towards the duckling behind it
+    wag = 9 * math.sin(2 * math.pi * (T - 0.36) / 0.2) * window(T, 0.36, 0.76, 0.06)
+    pose = C.act_pose(T, h, face, nod, {}, slide=6 * turn, ck=_squash(0.3 * turn), swing=10 * turn + wag)
     pl = dragon_r5.spine(pose['keys'])
     B = dragon_r5.Body(pl)
     pose['head_sx'] = 0.55 + 0.45 * smooth(abs(B.t[0][0]) / 0.14)
@@ -715,7 +828,7 @@ def _register():
 
 
 # The study GIF's camera for each (scale, x, y): wide enough for the breath and the partner's spot.
-CAMS = {'kindle': (0.95, 40, 5), 'puff': (0.92, 70, -20), 'puff3': (0.72, 160, 0), 'warm': (0.95, 40, 5),
+CAMS = {'kindle': (0.95, 40, 5), 'puff': (0.92, 70, -20), 'puff3': (0.72, 160, 0), 'warm': (0.8, 110, 5),
         'rainbow': (0.82, 105, -70), 'tease': (1.05, 25, 15), 'lookback': (0.9, -30, -5)}
 
 
