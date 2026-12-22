@@ -2360,12 +2360,12 @@ func _crash_check(before: Dictionary) -> void:
 	var th := Thread.new()
 	th.start(func():
 		var ended := Report.session_ended(int(before.alive) - Report.SLACK_S)
-		_crash_checked.call_deferred(th, ended, log))
+		_crash_checked.call_deferred(th, ended, log, before))
 
 
-func _crash_checked(th: Thread, ended: int, log: String) -> void:
+func _crash_checked(th: Thread, ended: int, log: String, before: Dictionary) -> void:
 	th.wait_to_finish()
-	print("REPORT the last run did not reach its end; Windows ended the session: %s" % {1: "yes", 0: "no", -1: "could not tell"}[ended])
+	print(Report.end_line(before, ended))
 	if ended == 0:
 		open_report("crash", log)
 
