@@ -610,6 +610,7 @@ def dragon(p, pose, bones=False):
     hs = f'rotate({f1(-ha)}) scale({-hk:.3f} {hk:.3f})' if flip else f'rotate({f1(ha)}) scale({hk:.3f})'
     if 'head_sx' in pose:                          # 3D studies: narrower on the page as it turns from one side to the other
         hs = f'scale({pose["head_sx"]:.3f} 1) ' + hs
+    dragon.head = (hx, hy, ha, flip, hk, pose.get('head_sx', 1.0))     # for head_point() (the game's head marks)
     add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) {hs}">{head(p, p.get("pearl"), pose.get("sleep", False), pose.get("mouth"))}{breath(pose)}{pose.get("head_fx", "")}</g>')
     x0, y0, kk = spine.last
     for kind, x, y, ck, op, z in pose.get('items', []):
@@ -680,6 +681,7 @@ def dragon(p, pose, bones=False):
         cs, camx, camy = pose['camera']
         g = (f'translate({f1(W / 2)} {f1(H / 2)}) scale({cs:.3f}) '
              f'translate({x0 - camx:.2f} {y0 - camy:.2f}) scale({1 / kk:.5f})')
+        dragon.view = (W, H, cs, camx, camy, x0, y0, kk)
     shadow = '' if pose.get('no_shadow') else ell(W / 2, H - 10, 80, 5, '#000000', 0, 'opacity="0.05"')
     return svg(f'{shadow}<g transform="{g}">{back}{body}{front}</g>', W, H)
 
@@ -748,3 +750,15 @@ def build(out_dir):
 
 if __name__ == '__main__':
     build(HERE + '/out/dragon-r5')
+
+
+def head_point(lx, ly):
+    """Where a point of the head's own drawing (lx, ly) landed on the page in the last
+    dragon() drawn with a camera: (x, y) in its pixels."""
+    hx, hy, ha, flip, hk, sx = dragon.head
+    W_, H_, cs, camx, camy, x0, y0, kk = dragon.view
+    x, y = lx * hk * (-1 if flip else 1), ly * hk
+    r = math.radians(-ha if flip else ha)
+    x, y = x * math.cos(r) - y * math.sin(r), x * math.sin(r) + y * math.cos(r)
+    x, y = (hx + x * sx), hy + y
+    return W_ / 2 + cs * (x / kk + x0 - camx), H_ / 2 + cs * (y / kk + y0 - camy)
