@@ -610,11 +610,13 @@ def dragon(p, pose, bones=False):
     hs = f'rotate({f1(-ha)}) scale({-hk:.3f} {hk:.3f})' if flip else f'rotate({f1(ha)}) scale({hk:.3f})'
     if 'head_sx' in pose:                          # 3D studies: narrower on the page as it turns from one side to the other
         hs = f'scale({pose["head_sx"]:.3f} 1) ' + hs
-    add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) {hs}">{head(p, p.get("pearl"), pose.get("sleep", False), pose.get("mouth"))}{breath(pose)}</g>')
+    add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) {hs}">{head(p, p.get("pearl"), pose.get("sleep", False), pose.get("mouth"))}{breath(pose)}{pose.get("head_fx", "")}</g>')
     x0, y0, kk = spine.last
     for kind, x, y, ck, op, z in pose.get('items', []):
         x, y = (x - x0) * kk, (y - y0) * kk
         add(z, 0, cloud(x, y, ck, op, p) if kind == 'cloud' else wisp(x, y, ck, p, op))
+    for fx, fy, fz, fsvg in pose.get('fx', []):    # motion: anything else (smoke rings, a pearl, a friend's prop),
+        add(fz, 0.5, f'<g transform="translate({f1((fx - x0) * kk)} {f1((fy - y0) * kk)}) scale({kk:.4f})">{fsvg}</g>')   # drawn at (x, y) in the keys' space
     if pose.get('trail'):                          # a puff left where the tail has been
         q, t, nb, w, z, _ = B.at(1.0)
         add(-5, 0, wisp(q[0] + t[0] * 34, q[1] + t[1] * 34 + 6, 0.9, p, 0.55))
