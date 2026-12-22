@@ -101,7 +101,8 @@ class Body:
         return width(i / self.n)
 
     def side(self, f):
-        return [(self.p[i][0] + self.nb[i][0] * self.w(i) * f, self.p[i][1] + self.nb[i][1] * self.w(i) * f) for i in range(self.n + 1)]
+        fs = f if isinstance(f, (list, tuple)) else [f] * (self.n + 1)      # one across-the-body place, or one per point
+        return [(self.p[i][0] + self.nb[i][0] * self.w(i) * fs[i], self.p[i][1] + self.nb[i][1] * self.w(i) * fs[i]) for i in range(self.n + 1)]
 
     def at(self, s):
         f = s * self.n
@@ -183,6 +184,49 @@ def cloud(cx, cy, k=1.0, op=1.0, p=None):
         o += swirl(cx + x * k, cy + y * k, r * k * 0.45, shade, 2.2)
     o += line(f'M{f1(cx - 34 * k)} {f1(cy + 10 * k)} Q{f1(cx)} {f1(cy + 16 * k)} {f1(cx + 36 * k)} {f1(cy + 10 * k)}', shade, 2.0)
     return f'<g opacity="{op}">{o}</g>'
+
+
+FLAME = ('#FFF6C8', '#F6D776', '#F59A3B', '#E8604C')   # from the mouth outward
+SMOKE = '#DDD5CE'
+MOUTH = (60.0, 15.0)                       # the mouth's tip, in the head's own drawing
+
+
+def breath(pose):
+    """Fire and smoke from the mouth, in the head's own drawing (so they come
+    from the mouth whichever way the head turns): pose['fire'] = (how strong
+    0..1, phase) is a stream of flame puffs running out from the mouth, pale
+    at the mouth and red at the far end, wobbling; pose['smoke'] = (amount,
+    phase) is grey puffs drifting up from the mouth and nose."""
+    o = ''
+    mx, my = MOUTH
+    fire = pose.get('fire')
+    if fire and fire[0] > 0.02:
+        k, ph = fire
+        L = 210 * k
+        puffs = []
+        n = 16
+        for i in range(n):
+            u = ((ph + i / n) % 1.0)
+            d = 4 + u * L
+            r = (6 + 30 * u ** 0.8) * (0.6 + 0.4 * k)
+            y = my + math.sin(2 * math.pi * ph * 1.3 + i * 1.7) * (2 + 14 * u) + math.sin(i * 2.3) * 9 * u
+            puffs.append((d, mx + d, y, r, u))
+        for d, x, y, r, u in sorted(puffs, reverse=True):       # the far ones first, behind
+            c = FLAME[min(3, int(u * 4))]
+            o += ell(x, y, r * 1.25, r, c, 2.4)
+        cl = 0.45 * L                                           # the bright core next to the mouth
+        o += path(f'M{f1(mx - 2)} {f1(my - 4)} Q{f1(mx + cl * 0.6)} {f1(my - 14 * k)} {f1(mx + cl)} {f1(my)} '
+                  f'Q{f1(mx + cl * 0.6)} {f1(my + 14 * k)} {f1(mx - 2)} {f1(my + 4)} Z', FLAME[0], 2.0)
+    smoke = pose.get('smoke')
+    if smoke and smoke[0] > 0.02:
+        a, ph = smoke
+        for i in range(5):
+            u = (ph + i / 5) % 1.0
+            x = mx - 4 + 22 * u + 4 * math.sin(i * 2.1 + ph * 6)
+            y = my - 8 - 46 * u
+            r = (3 + 9 * u) * a
+            o += ell(x, y, r * 1.1, r, SMOKE, 2.0, f'opacity="{0.9 * (1 - u):.2f}"')
+    return o
 
 
 def wisp(x, y, k, p, op=0.9):
@@ -383,6 +427,34 @@ def smoke(x, y, r, op):
             f'stroke="#FFFFFF" stroke-width="{f1(r * 0.2)}" fill="none" stroke-linecap="round"/></g>')
 
 
+# --- rolling (motion): the body seen from another side -------------------------
+# Round the body, a place is an angle a: 0 the top of the back, 180 the belly,
+# +90 the flank seen at rest (roll 0, heading right). Rolled by r, it shows at
+# cos(a + r) across the body (1 the back's edge, -1 the belly's) and is in view
+# while sin(a + r) >= 0. Roll pi is the other flank, heading left, back still up.
+def belly_band(r):
+    """(lo, hi) across the body of the belly plates in view at roll r; at roll 0, (-0.9, -0.12)."""
+    fs = [math.cos(math.radians(a) + r) for a in list(range(97, 263, 4)) + [263]
+          if math.sin(math.radians(a) + r) >= 0]
+    if not fs:                                     # out of sight: a hairline at the nearer edge
+        a = max((97, 263), key=lambda a: math.sin(math.radians(a) + r))
+        f = max(-0.9, min(0.9, math.cos(math.radians(a) + r)))
+        return f, f
+    return max(-0.9, min(fs)), min(0.9, max(fs))
+
+
+def scale_rows(r):
+    """(stagger, place across the body) for the rows of scales in view at roll r."""
+    if r is None:
+        return list(enumerate((0.12, 0.42, 0.72)))
+    out = []
+    for j, a in enumerate((83, 65, 44, 22, 0, -22, -44, -65, -83)):
+        ar = math.radians(a) + r
+        if math.sin(ar) >= 0.2 and abs(math.cos(ar)) <= 0.8:
+            out.append((j, math.cos(ar)))
+    return out
+
+
 # --- the whole dragon ----------------------------------------------------------
 def legs_for(B, pose):
     """(where, upper angle, lower angle, near 1 / far -1, toe way, hip offset).
@@ -409,7 +481,9 @@ def legs_for(B, pose):
                 a2 = a1 + (50 if front else -50) * sign             # forearm forward, shin back
                 out.append((s, a1, a2, side, fwd, -0.4 if side > 0 else 0.25))
         return out
-    for s, sw1, sw2, side in ((0.19, 25, -5, -1), (0.22, 40, 5, 1), (0.56, -20, 10, -1), (0.59, -38, 15, 1)):
+    swing = pose.get('leg_swing', [(0, 0)] * 4)        # motion: added to each leg's angles
+    for j, (s, sw1, sw2, side) in enumerate(((0.19, 25, -5, -1), (0.22, 40, 5, 1), (0.56, -20, 10, -1), (0.59, -38, 15, 1))):
+        sw1, sw2 = sw1 + swing[j][0], sw2 + swing[j][1]
         s = shift + (1 - shift) * max(0.0, s - trim)
         q, t, nb, w, z, i = B.at(s)
         base = math.degrees(math.atan2(-nb[0], -nb[1]))
@@ -425,8 +499,14 @@ def dragon(p, pose, bones=False):
     CHEST = pose.get('chest')
     B = Body(spine(pose['keys']))
     up, dn = B.side(1.0), B.side(-1.0)
-    bt, bb = B.side(-0.12), B.side(-0.9)
-    hl = B.side(0.5)
+    roll = pose.get('roll')                        # motion: how far the body has rolled at each point (radians)
+    if roll:
+        band = [belly_band(r) for r in roll]
+        bt, bb = B.side([b[1] for b in band]), B.side([b[0] for b in band])
+        hl = B.side([0.5 * math.cos(r) for r in roll])
+    else:
+        bt, bb = B.side(-0.12), B.side(-0.9)
+        hl = B.side(0.5)
     items = []                                     # (depth, order, svg)
 
     def add(z, order, s):
@@ -436,18 +516,25 @@ def dragon(p, pose, bones=False):
         z = (B.z[i] + B.z[i + 1]) / 2
         o = ''
         q, t, nb, w = B.p[i], B.t[i], B.nb[i], B.w(i)
+        rl = roll[i] if roll else 0.0
+        cr = math.cos(rl)
+        fin = ''
         if 1 <= i < B.n - 1 and i % 2:                # fin down the back
-            b = off(q, nb, w * 0.6)
-            o += tuft(b[0], b[1], nb[0] + t[0] * 0.9, nb[1] + t[1] * 0.9, 10 + w * 0.8, 10 + w * 0.4,
-                      p['mane'] if i % 4 == 1 else p['mane_dk'], 2.2)
+            b = off(q, nb, w * 0.6 * cr)
+            fin = tuft(b[0], b[1], nb[0] * cr + t[0] * 0.9, nb[1] * cr + t[1] * 0.9, 10 + w * 0.8, 10 + w * 0.4,
+                       p['mane'] if i % 4 == 1 else p['mane_dk'], 2.2)
+        on_top = roll and math.sin(rl) > 0.35         # rolled to show its back: the fin lies along the top
+        if not on_top:
+            o += fin
         seg = f'M{P(up[i])} {piece(up, i)} L{P(dn[i + 1])} {piece(dn, i, True)} Z'
         o += f'<path d="{seg}" fill="{p["coat"]}" stroke="{p["coat"]}" stroke-width="1.4"/>'
         bel = f'M{P(bt[i])} {piece(bt, i)} L{P(bb[i + 1])} {piece(bb, i, True)} Z'
         o += f'<path d="{bel}" fill="{p["belly"]}" stroke="{p["belly"]}" stroke-width="1.0"/>'
-        a, b = off(q, nb, -w * 0.14), off(q, nb, -w * 0.88)
-        if i > 0:
+        lo_, hi_ = band[i] if roll else (-0.9, -0.12)
+        a, b = off(q, nb, w * (hi_ - 0.02)), off(q, nb, w * (lo_ + 0.02))
+        if i > 0 and hi_ - lo_ > 0.12:
             o += line(f'M{P(a)} Q{f1((a[0] + b[0]) / 2 + t[0] * 2.5)} {f1((a[1] + b[1]) / 2 + t[1] * 2.5)} {P(b)}', p['belly_ln'], 1.8, 0.9)
-        for r, frac in enumerate((0.12, 0.42, 0.72)):          # scales, staggered
+        for r, frac in scale_rows(rl if roll else None):          # scales, staggered
             if (i + r) % 2 and w > 7:
                 c = off((q[0] + t[0] * 3, q[1] + t[1] * 3), nb, w * frac)
                 e1, e2 = off(c, nb, 3.6), off(c, nb, -3.6)
@@ -456,6 +543,8 @@ def dragon(p, pose, bones=False):
         o += f'<path d="M{P(hl[i])} {piece(hl, i)}" stroke="#FFFFFF" stroke-width="2.6" fill="none" opacity="0.28" stroke-linecap="round"/>'
         for L, rv in ((up, False), (dn, False)):
             o += f'<path d="M{P(L[i])} {piece(L, i)}" stroke="{OL}" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
+        if on_top:
+            o += fin
         add(z, -i, o)
     if pose.get('caps'):                           # round 7: where a coil turns away, the body seen end-on
         for i in range(1, B.n):
@@ -491,7 +580,7 @@ def dragon(p, pose, bones=False):
     ha = max(-45, min(45, math.degrees(math.atan2(-t0[1], dx_)) * pose.get('tilt', 0.2))) + pose.get('nod', 6)
     hx, hy = B.p[0]
     hs = f'rotate({f1(-ha)}) scale(-1.15 1.15)' if flip else f'rotate({f1(ha)}) scale(1.15)'
-    add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) {hs}">{head(p, p.get("pearl"), pose.get("sleep", False), pose.get("mouth"))}</g>')
+    add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) {hs}">{head(p, p.get("pearl"), pose.get("sleep", False), pose.get("mouth"))}{breath(pose)}</g>')
     x0, y0, kk = spine.last
     for kind, x, y, ck, op, z in pose.get('items', []):
         x, y = (x - x0) * kk, (y - y0) * kk
@@ -552,7 +641,11 @@ def dragon(p, pose, bones=False):
     k = min(1.0, (W - 16) / (max(xs) - min(xs)), (H - 20) / (max(ys) - min(ys)))
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     g = f'translate({f1(W / 2 + pose.get("dx", 0))} {f1(H / 2 - 4)}) scale({k:.3f}) translate({f1(-cx)} {f1(-cy)})'
-    shadow = ell(W / 2, H - 10, 80, 5, '#000000', 0, 'opacity="0.05"')
+    if pose.get('camera'):                         # motion: a fixed camera on the keys' own space
+        cs, camx, camy = pose['camera']
+        g = (f'translate({f1(W / 2)} {f1(H / 2)}) scale({cs:.3f}) '
+             f'translate({x0 - camx:.2f} {y0 - camy:.2f}) scale({1 / kk:.5f})')
+    shadow = '' if pose.get('no_shadow') else ell(W / 2, H - 10, 80, 5, '#000000', 0, 'opacity="0.05"')
     return svg(f'{shadow}<g transform="{g}">{back}{body}{front}</g>', W, H)
 
 
