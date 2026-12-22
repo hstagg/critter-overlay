@@ -48,10 +48,22 @@ func _dragon(at: Vector2, colour := "jade", mode := "sit"):
 	return h
 
 
-func start(_arg := "") -> void:
+func start(part := "all") -> void:
 	area = main.area
 	var mid := area.get_center() + Vector2(0, area.size.y * 0.12)
 	await _wait(2.0)
+	if part in ["all", "solo"]:
+		await _solo(mid)
+	if part in ["all", "pairs"]:
+		await _pairs(mid)
+	if part in ["all", "ring"]:
+		await _ring(mid)
+	_mark("done")
+	await _wait(1.0)
+	main._quit(0)
+
+
+func _solo(mid: Vector2) -> void:
 
 	# Its walk, a turn, landing, resting.
 	_mark("walk")
@@ -109,7 +121,9 @@ func start(_arg := "") -> void:
 	await _wait(16.0)
 	await _clear()
 
-	# Each pair.
+
+
+func _pairs(mid: Vector2) -> void:
 	for n in DragonPairs.PAIRS:
 		_mark(n)
 		var d: Array = DragonPairs.PAIRS[n]
@@ -128,7 +142,10 @@ func start(_arg := "") -> void:
 		await _wait(2.5)
 		await _clear()
 
-	# Two dragons, and a tail nip.
+
+
+func _ring(mid: Vector2) -> void:
+	# Two dragons, and a tail nip; then its four colours.
 	_mark("ring")
 	var r1 = _dragon(mid - Vector2(260, 0), "azure")
 	var r2 = _dragon(mid + Vector2(140, 0), "midnight")
@@ -154,6 +171,4 @@ func start(_arg := "") -> void:
 			q.critter.want_facing = 1 if i % 2 == 0 else -1
 		i += 1
 	await _wait(10.0)
-	_mark("done")
-	await _wait(1.0)
-	main._quit(0)
+	await _clear()

@@ -46,8 +46,9 @@ extends Node2D
 ##                      for the builder speed-run clip (build_film.gd); with
 ##                      --film the Studio, toasts and the pointer are filmed too
 ##   --pair-species=A,B with --pair-demo: which two species pair up
-##   --dragon-tour      everything the dragon does, one after another, then
-##                      quit (dragon_tour.gd; film it with --film)
+##   --dragon-tour[=PART]  everything the dragon does, one after another, then
+##                      quit (dragon_tour.gd; film it with --film); PART is
+##                      solo, pairs or ring for one part of it
 ##   --variant=NAME     a Legendary visitor arrives in this colour (testing)
 ##   --no-passthrough   leave the critter windows wholly clickable
 ##   --stay=S           visits last up to S seconds of focus (testing)
@@ -311,7 +312,7 @@ var film_every := 1           # save each window's picture every Nth frame (buil
 var film_extra := {}          # merged into each frame's line: the pointer, marks
 var _film_last := {}          # window id -> [png, size] last saved
 var build_film := ""          # --build-film
-var dragon_tour := false      # --dragon-tour
+var dragon_tour := ""         # --dragon-tour: "all", or one part
 var pair_species := []        # --pair-species
 var variant_flag := ""        # --variant
 
@@ -367,8 +368,8 @@ func _ready() -> void:
 			film_dir = v
 		elif arg.begins_with("--build-film="):
 			build_film = v
-		elif arg == "--dragon-tour":
-			dragon_tour = true
+		elif arg == "--dragon-tour" or arg.begins_with("--dragon-tour="):
+			dragon_tour = v if arg.contains("=") else "all"
 		elif arg.begins_with("--variant="):
 			variant_flag = v
 		elif arg.begins_with("--pair-species="):
@@ -735,11 +736,11 @@ func _ready() -> void:
 		add_child(bf)
 		bf.start.call_deferred(build_film)
 		return
-	if dragon_tour:
+	if dragon_tour != "":
 		var tour: Node = load("res://dragon_tour.gd").new()
 		tour.main = self
 		add_child(tour)
-		tour.start.call_deferred()
+		tour.start.call_deferred(dragon_tour)
 		return
 	if pair_demo != "":
 		_run_pair_demo()
@@ -1446,7 +1447,7 @@ func _process(delta: float) -> void:
 	else:
 		_run_queue(delta)
 		economy.tick(delta, not presence.away)
-		if fixed_count <= 0 and fixed_perimeter <= 0 and build_film == "" and not dragon_tour:
+		if fixed_count <= 0 and fixed_perimeter <= 0 and build_film == "" and dragon_tour == "":
 			_arrivals(delta)
 		tod_in -= delta
 		if tod_in <= 0.0:

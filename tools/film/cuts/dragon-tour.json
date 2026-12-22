@@ -10,8 +10,8 @@
   "theme": "dark"
  },
  "from": {
-  "on": "mark:walk",
-  "lead": 0.5
+  "on": "t:1.5",
+  "lead": 0
  },
  "until": {
   "on": "mark:done",
