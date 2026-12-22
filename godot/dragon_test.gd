@@ -120,6 +120,12 @@ func _init() -> void:
 	check(d.variant == "midnight" and d.art_key() == "dragon/midnight" and d.sheet.texture == Dragon.tex("midnight", "walk"),
 		"it arrives in the colour it is given, walking")
 
+	# The built game carries every sheet: they are read as files, not imported.
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	var filters := Array(presets.split("\n")).filter(func(l): return l.begins_with("include_filter="))
+	check(filters.size() >= 2 and filters.all(func(l): return "art/dragon/*/*.png" in l),
+		"both export presets carry art/dragon/*/*.png (%d)" % filters.size())
+
 	# The walk keeps pace with its clouds.
 	var frames := {}
 	var went := 0.0
