@@ -45,6 +45,11 @@ def smooth(v):
     return v * v * (3 - 2 * v)
 
 
+def window(t, a, b, r=0.1):
+    """0 outside a..b, 1 inside, easing in and out over r."""
+    return smooth((t - a) / r) * smooth((b - t) / r)
+
+
 def ramp(s, marks):
     """A value along the body: marks are (s, value), eased between."""
     if s <= marks[0][0]:
@@ -217,6 +222,71 @@ def nap_pose(f):
     pose = dict(still, keys=keys, items=items, nod=24 + 2 * br, camera=(0.78, 20, 40),
                 roll=[math.pi] * 37)               # mirrored, rolled over so the back and fin show again
     return pose, 0.0
+
+
+# --- acts from the rest pose: each starts and ends on the rest pose's first frame -------------
+def keyed(T, marks):
+    """A value over an act's time: marks are (T, value), eased between."""
+    return ramp(T, marks)
+
+
+def rest_neck(T, mid, end, shake=0.0):
+    """The neck as the rest pose's, its middle and end angles set by the act."""
+    def h(s):
+        wave = 7 * math.sin(4 * math.pi * T - s / 24) * (s / NECK)
+        return -ramp(s, [(0, -4), (40, mid), (NECK, end)]) + wave + shake * (s / NECK)
+    return h
+
+
+def act_pose(T, neck, face, nod, extra):
+    """The rest pose's body (one full breath over the act, so it ends where
+    it began) with the act's own neck, face and head."""
+    body = coil_path(T, BODY)
+    keys = [(x, y, 0.0) for x, y in walk_out(body[0][:2], neck, NECK)[::-1][:-1]] + body
+    B, last = build_body(keys)
+    ik = []
+    for leg, (u, side) in M.LEGS.items():
+        hx, hy = hip_world(B, last, leg)
+        d = math.hypot(hx, hy * COIL[0] / COIL[1]) or 1.0
+        reach = 13 if leg.startswith('front') else 15
+        a1, a2, _ = M.reach((hx, hy), (hx - hx / d * reach, hy - hy * COIL[0] / COIL[1] / d * reach), leg.startswith('front'))
+        ik.append(((NECK + u) / LEN, a1, a2, side, 1, HIPF[side]))
+    br = math.sin(2 * math.pi * T)
+    M.QUEUE.append(dict(g=0.08 + 0.04 * br, scale=1.0, spread=0.0, presses=[]))
+    pose = dict(keys=keys, chest=NECK / LEN + 0.02, tilt=0.35, nod=nod, ik=ik,
+                items=[('cloud', 0.0, 4 * CS, CS, 1.0, -9)], mouth=face, camera=(0.78, 0, -30))
+    pose.update(extra)
+    return pose
+
+
+REST_LOOK = None
+
+
+def _rest0():
+    """The rest pose's neck angles, face and nod at its first frame (where every act starts and ends)."""
+    look = sit_look(0.0)
+    return 58 + 0.5 * look, 16 + look, sit_face(0.0), 4 + 0.35 * look + 3 * math.sin(-NECK / 24)
+
+
+# fire: draws its head back and breathes in (a wisp of smoke), lunges and
+# breathes a stream of fire, shakes its head a little through it, closes its
+# mouth with smoke curling out, and settles back.
+FIRE_N = 48
+
+
+def fire_pose(f):
+    T = f / FIRE_N
+    mid0, end0, face0, nod0 = _rest0()
+    mid = keyed(T, [(0, mid0), (0.18, 70), (0.3, 34), (0.72, 34), (1.0, mid0)])
+    end = keyed(T, [(0, end0), (0.18, 62), (0.3, -2), (0.72, -2), (1.0, end0)])
+    blow = window(T, 0.3, 0.72, 0.05)
+    shake = 5 * math.sin(2 * math.pi * T * 7) * blow
+    jaw = keyed(T, [(0, face0['jaw']), (0.18, 7), (0.28, 30), (0.72, 30), (0.84, 3), (1.0, face0['jaw'])])
+    face = dict(face0, jaw=jaw, tongue=0.0, blink=0.0)
+    nod = keyed(T, [(0, nod0), (0.18, -12), (0.3, 6), (0.72, 6), (1.0, nod0)])
+    fire = (blow * (0.85 + 0.15 * math.sin(2 * math.pi * T * 9)), T * FIRE_N / 7)
+    smoke = (max(0.5 * window(T, 0.04, 0.2, 0.05), window(T, 0.74, 1.0, 0.08)), T * FIRE_N / 10)
+    return act_pose(T, rest_neck(T, mid, end, shake), face, nod, dict(fire=fire, smoke=smoke, camera=(0.66, 110, -30))), 0.0
 
 
 # --- coil: from the resting coil round the cloud into the nap's pile ------------------------
@@ -472,7 +542,7 @@ def thrown_pose(f):
     return pose, 0.0
 
 
-CLIPS = {'sit': (sit_pose, SIT_N), 'nap': (nap_pose, NAP_N), 'coil': (coil_pose, COIL_N), 'land': (land_pose, LAND_N), 'rise': (rise_pose, RISE_N), 'held': (held_pose, HELD_N), 'thrown': (thrown_pose, THROWN_N)}
+CLIPS = {'sit': (sit_pose, SIT_N), 'nap': (nap_pose, NAP_N), 'coil': (coil_pose, COIL_N), 'land': (land_pose, LAND_N), 'fire': (fire_pose, FIRE_N), 'rise': (rise_pose, RISE_N), 'held': (held_pose, HELD_N), 'thrown': (thrown_pose, THROWN_N)}
 
 
 def frames(name):

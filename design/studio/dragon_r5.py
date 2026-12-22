@@ -186,6 +186,49 @@ def cloud(cx, cy, k=1.0, op=1.0, p=None):
     return f'<g opacity="{op}">{o}</g>'
 
 
+FLAME = ('#FFF6C8', '#F6D776', '#F59A3B', '#E8604C')   # from the mouth outward
+SMOKE = '#DDD5CE'
+MOUTH = (60.0, 15.0)                       # the mouth's tip, in the head's own drawing
+
+
+def breath(pose):
+    """Fire and smoke from the mouth, in the head's own drawing (so they come
+    from the mouth whichever way the head turns): pose['fire'] = (how strong
+    0..1, phase) is a stream of flame puffs running out from the mouth, pale
+    at the mouth and red at the far end, wobbling; pose['smoke'] = (amount,
+    phase) is grey puffs drifting up from the mouth and nose."""
+    o = ''
+    mx, my = MOUTH
+    fire = pose.get('fire')
+    if fire and fire[0] > 0.02:
+        k, ph = fire
+        L = 210 * k
+        puffs = []
+        n = 16
+        for i in range(n):
+            u = ((ph + i / n) % 1.0)
+            d = 4 + u * L
+            r = (6 + 30 * u ** 0.8) * (0.6 + 0.4 * k)
+            y = my + math.sin(2 * math.pi * ph * 1.3 + i * 1.7) * (2 + 14 * u) + math.sin(i * 2.3) * 9 * u
+            puffs.append((d, mx + d, y, r, u))
+        for d, x, y, r, u in sorted(puffs, reverse=True):       # the far ones first, behind
+            c = FLAME[min(3, int(u * 4))]
+            o += ell(x, y, r * 1.25, r, c, 2.4)
+        cl = 0.45 * L                                           # the bright core next to the mouth
+        o += path(f'M{f1(mx - 2)} {f1(my - 4)} Q{f1(mx + cl * 0.6)} {f1(my - 14 * k)} {f1(mx + cl)} {f1(my)} '
+                  f'Q{f1(mx + cl * 0.6)} {f1(my + 14 * k)} {f1(mx - 2)} {f1(my + 4)} Z', FLAME[0], 2.0)
+    smoke = pose.get('smoke')
+    if smoke and smoke[0] > 0.02:
+        a, ph = smoke
+        for i in range(5):
+            u = (ph + i / 5) % 1.0
+            x = mx - 4 + 22 * u + 4 * math.sin(i * 2.1 + ph * 6)
+            y = my - 8 - 46 * u
+            r = (3 + 9 * u) * a
+            o += ell(x, y, r * 1.1, r, SMOKE, 2.0, f'opacity="{0.9 * (1 - u):.2f}"')
+    return o
+
+
 def wisp(x, y, k, p, op=0.9):
     """A small floating cloud swirl, the kind that comes and goes."""
     o = path(f'M{f1(x - 16 * k)} {f1(y + 4 * k)} Q{f1(x - 18 * k)} {f1(y - 8 * k)} {f1(x - 6 * k)} {f1(y - 6 * k)} '
@@ -537,7 +580,7 @@ def dragon(p, pose, bones=False):
     ha = max(-45, min(45, math.degrees(math.atan2(-t0[1], dx_)) * pose.get('tilt', 0.2))) + pose.get('nod', 6)
     hx, hy = B.p[0]
     hs = f'rotate({f1(-ha)}) scale(-1.15 1.15)' if flip else f'rotate({f1(ha)}) scale(1.15)'
-    add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) {hs}">{head(p, p.get("pearl"), pose.get("sleep", False), pose.get("mouth"))}</g>')
+    add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) {hs}">{head(p, p.get("pearl"), pose.get("sleep", False), pose.get("mouth"))}{breath(pose)}</g>')
     x0, y0, kk = spine.last
     for kind, x, y, ck, op, z in pose.get('items', []):
         x, y = (x - x0) * kk, (y - y0) * kk
