@@ -621,6 +621,9 @@ def dragon(p, pose, bones=False):
         q, t, nb, w, z, _ = B.at(1.0)
         add(-5, 0, wisp(q[0] + t[0] * 34, q[1] + t[1] * 34 + 6, 0.9, p, 0.55))
 
+    if pose.get('layer'):                          # 3D studies: only the parts in front of (near) or behind (far) z = 0,
+        keep = (lambda z: z >= 0) if pose['layer'] == 'near' else (lambda z: z < 0)   # for two dragons drawn interleaved
+        items = [it for it in items if keep(it[0])]
     body = ''.join(s for _, _, s in sorted(items, key=lambda it: (it[0], it[1])))
     back = ''
     for which, ck, op, cdx in pose.get('clouds', []):
