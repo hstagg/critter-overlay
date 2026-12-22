@@ -78,6 +78,19 @@ static func ended_badly(path: String) -> Dictionary:
 	return out
 
 
+static func end_line(before: Dictionary, ended: int) -> String:
+	# The log's line about a run that never reached its end: whether Windows
+	# ended it, when it was last known to be going (its mark is written again
+	# each minute) and which version it was. Without the time there is no
+	# telling what the PC was doing when it stopped (a run found dead on
+	# 2026-12-21 had been started eight days before).
+	var version := str(before.get("version", ""))
+	return "REPORT the last run did not reach its end; Windows ended the session: %s; last going %s UTC, version %s" % [
+		{1: "yes", 0: "no"}.get(ended, "could not tell"),
+		Time.get_datetime_string_from_unix_time(int(before.get("alive", 0)), true),
+		version if version != "" else "unknown"]
+
+
 static func last_log(dir := LOGS) -> String:
 	# The end of the log of the run before this one: the newest of the
 	# earlier logs Godot keeps (it sets the last one aside at each start).
