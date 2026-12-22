@@ -25,13 +25,13 @@ const Dragon := preload("res://critters/dragon.gd")
 # past the aim, the way the dragon faces), which side (+1 in front, -1
 # behind), seconds the pair goes on after the clip, and the prop
 const PAIRS := {
-	"dragon_campfire": ["panda", "kindle", 96.0, 1, 7.0, "campfire"],   # it dozes just clear of its fire
+	"dragon_campfire": ["panda", "kindle", 106.0, 1, 7.0, "campfire"],   # it dozes just clear of its fire
 	"dragon_acorn": ["squirrel", "kindle", 26.0, 1, 3.0, "acorn"],
 	"dragon_rain": ["otter", "puff", 0.0, 1, 5.0, "raincloud"],
 	"dragon_steps": ["rabbit", "puff3", 0.0, 1, 3.0, "cloud"],
 	"dragon_warm": ["hedgehog", "warm", 26.0, 1, 2.0, ""],
 	"dragon_rainbow": ["unicorn", "rainbow", 12.0, 1, 2.0, ""],
-	"dragon_tease": ["kitten", "tease", 46.0, 1, 1.5, ""],
+	"dragon_tease": ["kitten", "tease", 151.0, 1, 1.5, ""],   # its pounce (120 px) lands it on the tail tip
 	"dragon_follow": ["duckling", "lookback", 0.0, -1, 0.0, ""],
 	"dragon_ride": ["turtle", "carry", 0.0, 1, 1.0, ""],
 	"dragon_guard": ["golden_kitten", "guard", 0.0, 1, 1.0, ""],
@@ -115,6 +115,9 @@ static func act(p) -> void:
 		return
 	var ka = p.a.critter
 	var kd = p.b.critter
+	if ka.mode == "walk":
+		ka._go_sit()       # it can arrive still easing out of its walk, and would walk on after its first move
+	ka.mode_left = INF
 	ka.facing = -p.side
 	ka.want_facing = -p.side
 	kd.start_behaviour("clip:" + str(PAIRS[p.name][1]), kd.clip_length("clip:" + str(PAIRS[p.name][1])))
@@ -155,10 +158,15 @@ static func step(p, delta: float) -> bool:
 	var kd = p.b.critter
 	var clip := clip_of(p.name)
 	var playing: bool = kd.cur == clip
+	if ka.mode != "loaf":
+		ka.mode_left = INF   # the partner doesn't wander off between its moves (a doze keeps its own time)
+	if ka.mode == "walk" and ka.act == "" and not p.name in LENT:
+		ka._go_sit()         # a move that ends on its feet (the hedgehog's stretch) would walk on
+		ka.mode_left = INF
 	if not playing and not p.has_meta("started"):
 		return false
 	p.set_meta("started", true)
-	kd.mode_left = INF   # it stays till the pair ends (the panda dozes by its fire); pairs.gd sends it off
+	kd.mode_left = INF   # nor the dragon, till the pair ends (the panda dozes by its fire); pairs.gd sends both off
 	var u: float = kd.cur_t / clip_seconds(p.name) if playing else 1.0
 	_tick_props(p, delta)
 	match p.name:

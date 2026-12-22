@@ -111,9 +111,17 @@ func play(pairs: Pairs, hosts: Array, p, limit: float) -> Dictionary:
 			seen.hidden = true
 		if p.stage == "act":
 			seen.faces[p.b.critter.face_shown] = true
+			if seen.has("start_at") and not p.name in DragonPairs.LENT and p.name != "dragon_ring" \
+					and signf(p.a.critter.position.x - p.b.critter.position.x) != seen.side:
+				seen.crossed = "%s %s at %.1f s, a.x %.0f b.x %.0f, stage %s" % [p.a.critter.mode, p.a.critter.act, t, p.a.critter.position.x, p.b.critter.position.x, p.stage]
 			if seen.has("start_at") and p.name != "dragon_ring" and absf(p.b.critter.position.x - seen.b_x) > 1.0:
 				seen.dragon_still = false
 				seen.dragon_moved = "%s at %.1f s" % [p.b.critter.cur, t]
+			if seen.has("a_x") and not p.name in DragonPairs.LENT + ["dragon_tease"]:
+				var drift: float = absf(p.a.critter.position.x - seen.a_x)
+				if drift > seen.get("drift", 0.0):
+					seen.drift = drift
+					seen.drift_at = "%s %s at %.1f s" % [p.a.critter.mode, p.a.critter.act, t]
 			if DragonPairs.PAIRS.has(p.name):
 				var rb := _reach_back(p)
 				if rb > seen.get("reach", -INF):
@@ -122,6 +130,7 @@ func play(pairs: Pairs, hosts: Array, p, limit: float) -> Dictionary:
 			if not seen.has("side"):
 				seen.side = signf(p.a.critter.position.x - p.b.critter.position.x)
 				seen.b_x = p.b.critter.position.x
+				seen.a_x = p.a.critter.position.x
 				seen.start_at = "act start: a.x %.0f b.x %.0f gap %.0f cur %s" % [p.a.critter.position.x, p.b.critter.position.x, p.gap, p.b.critter.cur]
 		t += dt
 	seen.t = t
@@ -182,6 +191,8 @@ func _init() -> void:
 				check(a.track.get_parent() == a.spin, "%s: and given back" % n)
 			if str(d[5]) != "":
 				check(seen.props > 0, "%s: its %s comes" % [n, d[5]])
+			check(not seen.has("crossed"), "%s: the %s stays on its side of the dragon (crossed: %s; %s; %s)" % [n, d[0], seen.get("crossed", ""), seen.get("start_at", ""), seen.a])
+			check(seen.get("drift", 0.0) <= 12.0, "%s: the %s holds its spot while they act (%.0f px, %s)" % [n, d[0], seen.get("drift", 0.0), seen.get("drift_at", "")])
 			check(seen.get("dragon_still", true), "%s: the dragon stays where it is till the pair ends (%s)" % [n, seen.get("dragon_moved", "")])
 			if n == "dragon_campfire":
 				check(seen.get("reach", INF) <= 0.0, "%s: the %s keeps clear of its fire (%.0f px over it: %s)" % [n, d[0], seen.get("reach", INF), str(seen.get("reach_at", "")) + " / " + str(seen.get("start_at", ""))])
