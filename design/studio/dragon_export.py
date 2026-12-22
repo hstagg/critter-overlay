@@ -66,6 +66,10 @@ try:
     import dragon_carry as K
 except ImportError:
     K = None
+try:
+    import dragon_turn as TU
+except ImportError:
+    TU = None
 
 OUT = os.environ.get('DRAGON_OUT') or os.path.join(HERE, '..', '..', 'godot', 'art', 'dragon')
 COLOURS = {'jade': 'A', 'azure': 'C', 'midnight': 'D', 'imperial': 'B'}   # the script's VARIANTS, commonest first
@@ -105,7 +109,23 @@ def climb_cam(t):
     return (w[0] - CLIMB_DX, w[1] - CLIMB_DY - S.RISE * t)
 
 
-RING_CAM = (0.0, REST_CAM[1])           # the ring's middle; its rests stand at -/+ (RR + 40), as dragon_twin puts them
+RING_CAM = (0.0, REST_CAM[1])
+WALK_N = 48                             # export frames of the walk: its three hops (72 study frames)
+
+
+def _climbout_moves():
+    """Where climbout leaves the feet point (the turned walk's, heading left), from the climb's at t = 1."""
+    a = S._quiet(S.frame_pose, S.F_OUT)[0]
+    b = S.turned(S._quiet(M.frame_pose, S.F_IN)[0])
+    cb = min(b['items'], key=lambda it: it[1])
+    ca = min(a['items'], key=lambda it: math.hypot(it[1] - a['pts'][20][0], it[2] - a['pts'][20][1]) if it[4] > 0.5 else 1e9)
+    w = walk_cam(T_LAND)
+    end = (-w[0] + ca[1] - cb[1], w[1] + ca[2] - cb[2])
+    c = climb_cam(1)
+    return [round((end[0] - c[0]) * SCALE, 2), round((end[1] - c[1]) * SCALE, 2)]
+
+
+CLIMBOUT_MOVES = _climbout_moves()           # the ring's middle; its rests stand at -/+ (RR + 40), as dragon_twin puts them
 
 
 # --- the clips -----------------------------------------------------------------------------------
@@ -119,7 +139,7 @@ def at(fn, n_src, n, loop=True):
 
 
 def walk_frame(k):
-    t = k * 1.5 / M.PER_HOP
+    t = k * 1.5 / M.PER_HOP                    # 48 frames: the study's 72, so the loop closes
     return _pose(M.frame_pose(k * 1.5)), walk_cam(t)
 
 
@@ -139,12 +159,15 @@ def _end_moves(start_cam, end_cam):
 
 # name: (frame k -> (pose, camera), frames, fps, loop, extra)
 CLIPS = {
-    'walk': (walk_frame, 32, 12, True, {}),
-    'climb': (climb_frame, 32, 20, True, {}),
+    # the walk: its whole loop, three hops (each hop's head does something of its own); it can stop
+    # to land or turn only where the walk-18 pose comes round (export frames 12 and 28; the third
+    # hop's has its tongue out)
+    'walk': (walk_frame, WALK_N, 12, True, {'stride': round(3 * M.D * SCALE, 2), 'stops': [12, 28]}),
+    'climb': (climb_frame, 32, 20, True, {'stride': round(2 * S.RISE * SCALE, 2), 'out_at': 16}),
     'climbin': (fixed(at(S.climbin_pose, S.TRANS_N, 12, False), walk_cam(T_LAND)), 12, 12, False,
-                {'moves': _end_moves(walk_cam(T_LAND), climb_cam(0))}),
+                {'moves': [0.0, 0.0]}),
     'climbout': (fixed(at(S.climbout_pose, S.TRANS_N, 12, False), climb_cam(1)), 12, 12, False,
-                 {'moves': 'turned: the walk mirrored, as along the top'}),
+                 {'moves': CLIMBOUT_MOVES, 'ends': 'turned'}),
     'sit': (fixed(at(C.sit_pose, C.SIT_N, 32), REST_CAM), 32, 8, True, {}),
     'nap': (fixed(at(C.nap_pose, C.NAP_N, 16), REST_CAM), 16, 6, True, {}),
     'coil': (fixed(at(C.coil_pose, C.COIL_N, 18, False), REST_CAM), 18, 10, False, {}),
@@ -156,6 +179,9 @@ CLIPS = {
     'thrown': (fixed(at(C.thrown_pose, C.THROWN_N, 8), REST_CAM), 8, 12, True, {}),
     'act-fire': (fixed(at(C.fire_pose, C.FIRE_N, 24, False), REST_CAM), 24, 10, False, {}),
 }
+if TU:
+    CLIPS['turn'] = (fixed(at(TU.turn_pose, TU.TURN_N, max(12, TU.TURN_N // 2), False), walk_cam(T_LAND)),
+                     max(12, TU.TURN_N // 2), 12, False, {'ends': 'turned'})
 for _name, (_fn, _n) in (A.ACTS.items() if A else []):
     CLIPS['act-' + _name] = (fixed(at(_fn, _n, max(12, _n // 2), False), REST_CAM), max(12, _n // 2), 10, False, {})
 for _src in (P.PAIRCLIPS if P else {}, K.CARRY if K else {}):
@@ -171,6 +197,8 @@ CLIPS.update({
                    {'layers': True, 'rest_at': round(-(T.RR + 40) * SCALE, 2)}),
     'twin-liftB': (fixed(at(lambda f: T.lift_pose(f, 'B'), T.LIFT_N, 15, False), RING_CAM), 15, 12, False,
                    {'layers': True, 'rest_at': round((T.RR + 40) * SCALE, 2)}),
+    # the pearl they circle, drawn by the game between the far and near layers: a glow that pulses
+    'pearl': (lambda k: (None, RING_CAM), 12, 12, True, {'svg': lambda k: T.pearl_only((SCALE,) + RING_CAM, k / 12)}),
 })
 
 
@@ -199,7 +227,7 @@ def main():
     old = {}
     if os.path.exists(os.path.join(OUT, 'clips.json')):
         old = json.load(open(os.path.join(OUT, 'clips.json')))
-    info = {'faces': 'right', 'ground': 262, 'stride_px': round(2 * M.D * SCALE, 1), 'part': PART,
+    info = {'faces': 'right', 'ground': 262, 'stride_px': round(3 * M.D * SCALE, 1), 'part': PART,
             'sheets': True, 'clips': dict(old.get('clips', {})) if _ARGS else {}}
     names = [n for n in CLIPS if not _ARGS or n in _ARGS]
     boxes, heads, frames = {}, {}, {}
@@ -212,6 +240,10 @@ def main():
             M.QUEUE.clear()
             svgs, hs = {ly: [] for ly in layers}, []
             for k in range(n):
+                if extra.get('svg'):
+                    svgs[None].append(extra['svg'](k))
+                    hs.append(None)
+                    continue
                 pose, cam = fn(k)
                 for ly in layers:
                     s, h = draw(opt, pose, cam, ly)
@@ -250,7 +282,7 @@ def main():
                      'box': [box[0] - c0, box[1] - c0, w, h],
                      'bounds': [box[0] - c0, box[1] - c0, w, h],
                      'head': {str(k): hh for k, hh in enumerate(heads[name]) if hh}}
-            entry.update({k: v for k, v in extra.items() if k != 'layers'})
+            entry.update({k: v for k, v in extra.items() if k not in ('layers', 'svg')})
             if extra.get('layers'):
                 entry['layers'] = ['far', 'near']
             info['clips'][name] = entry
