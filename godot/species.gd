@@ -151,7 +151,7 @@ const DATA := {
 		"script": preload("res://critters/dragon.gd"),
 		"sound": "unicorn",
 		"pop": [Color8(77, 184, 138), Color8(246, 215, 118), Color8(232, 96, 76)],
-		"idles": ["nap"],
+		"idles": ["nap", "clip:fire", "clip:smokerings", "clip:stretch", "clip:tailchase", "clip:sneeze", "clip:pearl"],
 		"rarity_max": "legendary",
 		"special": true,
 		"full": true,

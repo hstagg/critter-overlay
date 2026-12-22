@@ -46,6 +46,8 @@ extends Node2D
 ##                      for the builder speed-run clip (build_film.gd); with
 ##                      --film the Studio, toasts and the pointer are filmed too
 ##   --pair-species=A,B with --pair-demo: which two species pair up
+##   --dragon-tour      everything the dragon does, one after another, then
+##                      quit (dragon_tour.gd; film it with --film)
 ##   --variant=NAME     a Legendary visitor arrives in this colour (testing)
 ##   --no-passthrough   leave the critter windows wholly clickable
 ##   --stay=S           visits last up to S seconds of focus (testing)
@@ -128,6 +130,7 @@ extends Node2D
 const Critter := preload("res://critters/critter.gd")
 const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
+const DragonArt := preload("res://critters/dragon.gd")
 const EditionProbe := preload("res://edition_probe.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Presence := preload("res://presence.gd")
@@ -308,6 +311,7 @@ var film_every := 1           # save each window's picture every Nth frame (buil
 var film_extra := {}          # merged into each frame's line: the pointer, marks
 var _film_last := {}          # window id -> [png, size] last saved
 var build_film := ""          # --build-film
+var dragon_tour := false      # --dragon-tour
 var pair_species := []        # --pair-species
 var variant_flag := ""        # --variant
 
@@ -363,6 +367,8 @@ func _ready() -> void:
 			film_dir = v
 		elif arg.begins_with("--build-film="):
 			build_film = v
+		elif arg == "--dragon-tour":
+			dragon_tour = true
 		elif arg.begins_with("--variant="):
 			variant_flag = v
 		elif arg.begins_with("--pair-species="):
@@ -611,6 +617,7 @@ func _ready() -> void:
 		species_fixed = false
 	economy.sighting.connect(func(sp, tier, first): print("SIGHTING ", sp, " ", tier, " first" if first else ""))
 	economy.gift_opened.connect(_on_gift)
+	pairs.nipped.connect(_on_tail_nip)
 	economy.berries_changed.connect(func(_total): _update_tray())   # every change shows at once
 	economy.welcome_back.connect(_on_welcome_back)
 	economy.early_gift.connect(_on_early_gift)
@@ -727,6 +734,12 @@ func _ready() -> void:
 		bf.main = self
 		add_child(bf)
 		bf.start.call_deferred(build_film)
+		return
+	if dragon_tour:
+		var tour: Node = load("res://dragon_tour.gd").new()
+		tour.main = self
+		add_child(tour)
+		tour.start.call_deferred()
 		return
 	if pair_demo != "":
 		_run_pair_demo()
@@ -1042,6 +1055,16 @@ func _on_early_gift(index: int, berries: int) -> void:
 	var lines := ["Your first 20 minutes", "Your first hour", "A second day with your critters", "A third day with your critters"]
 	toasts.show_note(Icons.berry(40), "A gift", lines[index] if index < lines.size() else "A gift",
 		"%s berries to spend in the Shop." % SettingsWindow._thousands(berries))
+
+
+func _on_tail_nip() -> void:
+	# Two dragons in their ring, and one nipped the other's tail (dragon_pairs.gd): very rare.
+	var berries: int = economy.tail_nip()
+	print("TAIL NIP +", berries)
+	if _quiet() or toasts == null:
+		return
+	toasts.show_note(Icons.berry(40), "A tail nip!", "One dragon nipped the other's tail",
+		"%d berries for seeing it." % berries)
 
 
 func _on_welcome_back(berries: int) -> void:
@@ -1423,7 +1446,7 @@ func _process(delta: float) -> void:
 	else:
 		_run_queue(delta)
 		economy.tick(delta, not presence.away)
-		if fixed_count <= 0 and fixed_perimeter <= 0 and build_film == "":
+		if fixed_count <= 0 and fixed_perimeter <= 0 and build_film == "" and not dragon_tour:
 			_arrivals(delta)
 		tod_in -= delta
 		if tod_in <= 0.0:
@@ -1433,6 +1456,7 @@ func _process(delta: float) -> void:
 		if custom_sweep <= 0.0:
 			custom_sweep = 10.0
 			Customs.sweep(Time.get_ticks_msec() / 1000.0)   # homemade textures none has drawn for a minute
+			DragonArt.sweep(Time.get_ticks_msec() / 1000.0)   # and the dragon's clips
 		var acting: bool = not presence.away and not paused and not busy_hidden
 		if acting:
 			evaluator.tick(delta, kittens(), maxf(presence.sleep_bias(), night_sleep))
