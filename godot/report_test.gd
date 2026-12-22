@@ -86,6 +86,8 @@ func _init() -> void:
 	check(before.get("version") == "3.3.3" and absi(int(before.get("alive", 0)) - int(Time.get_unix_time_from_system())) < 5, "a mark left behind says the run never ended, and when it was last going")
 	Report.unmark(mark)
 	check(Report.ended_badly(mark).is_empty(), "a run that ends as it should takes its mark with it")
+	check(Report.end_line({"alive": 1797881798, "version": "3.5.0"}, 0) == "REPORT the last run did not reach its end; Windows ended the session: no; last going 2026-12-21 19:36:38 UTC, version 3.5.0", "the log says when that run was last going, and which version it was")
+	check(Report.end_line({"alive": 1797881798, "version": ""}, -1).ends_with("Windows ended the session: could not tell; last going 2026-12-21 19:36:38 UTC, version unknown"), "and says so when the version or the event log could not be read")
 	put(mark, "{\"alive\": 17")
 	check(Report.ended_badly(mark).get("alive", 0) > 1000, "a mark cut short in the writing still counts, by its file time")
 	DirAccess.remove_absolute(mark)
