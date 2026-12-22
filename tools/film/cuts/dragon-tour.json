@@ -19,7 +19,7 @@
  },
  "camera": {
   "mode": "all",
-  "tight": 0.7,
+  "tight": 0.5,
   "ease": 0.04
  },
  "titles": [

@@ -25,7 +25,7 @@ const Dragon := preload("res://critters/dragon.gd")
 # past the aim, the way the dragon faces), which side (+1 in front, -1
 # behind), seconds the pair goes on after the clip, and the prop
 const PAIRS := {
-	"dragon_campfire": ["panda", "kindle", 34.0, 1, 7.0, "campfire"],
+	"dragon_campfire": ["panda", "kindle", 96.0, 1, 7.0, "campfire"],   # it dozes just clear of its fire
 	"dragon_acorn": ["squirrel", "kindle", 26.0, 1, 3.0, "acorn"],
 	"dragon_rain": ["otter", "puff", 0.0, 1, 5.0, "raincloud"],
 	"dragon_steps": ["rabbit", "puff3", 0.0, 1, 3.0, "cloud"],
@@ -158,6 +158,7 @@ static func step(p, delta: float) -> bool:
 	if not playing and not p.has_meta("started"):
 		return false
 	p.set_meta("started", true)
+	kd.mode_left = INF   # it stays till the pair ends (the panda dozes by its fire); pairs.gd sends it off
 	var u: float = kd.cur_t / clip_seconds(p.name) if playing else 1.0
 	_tick_props(p, delta)
 	match p.name:

@@ -12,6 +12,7 @@ extends SceneTree
 const Species := preload("res://species.gd")
 const Pairs := preload("res://pairs.gd")
 const DragonPairs := preload("res://dragon_pairs.gd")
+const Dragon := preload("res://critters/dragon.gd")
 
 var fails := 0
 var checks := 0
@@ -72,6 +73,23 @@ func host(sp: String, x: float, face: int) -> Host:
 	return h
 
 
+func _reach_back(p) -> float:
+	# How far the partner's body reaches back past the near edge of the prop
+	# (or the aim, with none), towards the dragon; px, positive is over it.
+	var a = p.a.critter
+	var kd = p.b.critter
+	var r: Rect2 = a.hit_rect()
+	var toward := -signf(a.position.x - kd.position.x)
+	var near := r.position.x if toward < 0 else r.end.x
+	var aim: Vector2 = DragonPairs.aim_fu(p.name)
+	var spot: float = kd.position.x + aim.x * kd.face_shown * kd.px() * kd.zoom
+	var prop := str(DragonPairs.PAIRS[p.name][5])
+	if prop != "":
+		var box: Array = Dragon.info().props[prop].box
+		spot -= toward * (float(box[0]) + float(box[2])) * kd.PART_SCALE * kd.critter_scale * kd.zoom
+	return (spot - near) * -toward
+
+
 func play(pairs: Pairs, hosts: Array, p, limit: float) -> Dictionary:
 	# Runs the pair to its end; what each showed, and what it saw on the way.
 	var seen := {"a": [], "b": [], "lent": false, "props": 0, "hidden": false, "faces": {}}
@@ -93,8 +111,18 @@ func play(pairs: Pairs, hosts: Array, p, limit: float) -> Dictionary:
 			seen.hidden = true
 		if p.stage == "act":
 			seen.faces[p.b.critter.face_shown] = true
+			if seen.has("start_at") and p.name != "dragon_ring" and absf(p.b.critter.position.x - seen.b_x) > 1.0:
+				seen.dragon_still = false
+				seen.dragon_moved = "%s at %.1f s" % [p.b.critter.cur, t]
+			if DragonPairs.PAIRS.has(p.name):
+				var rb := _reach_back(p)
+				if rb > seen.get("reach", -INF):
+					seen.reach = rb
+					seen.reach_at = "%s %s dragon %s %s t %.1f a.x %.0f b.x %.0f rect %s" % [p.a.critter.pose, p.a.critter.act, p.b.critter.cur, p.b.critter.act, t, p.a.critter.position.x, p.b.critter.position.x, p.a.critter.hit_rect()]
 			if not seen.has("side"):
 				seen.side = signf(p.a.critter.position.x - p.b.critter.position.x)
+				seen.b_x = p.b.critter.position.x
+				seen.start_at = "act start: a.x %.0f b.x %.0f gap %.0f cur %s" % [p.a.critter.position.x, p.b.critter.position.x, p.gap, p.b.critter.cur]
 		t += dt
 	seen.t = t
 	return seen
@@ -154,6 +182,9 @@ func _init() -> void:
 				check(a.track.get_parent() == a.spin, "%s: and given back" % n)
 			if str(d[5]) != "":
 				check(seen.props > 0, "%s: its %s comes" % [n, d[5]])
+			check(seen.get("dragon_still", true), "%s: the dragon stays where it is till the pair ends (%s)" % [n, seen.get("dragon_moved", "")])
+			if n == "dragon_campfire":
+				check(seen.get("reach", INF) <= 0.0, "%s: the %s keeps clear of its fire (%.0f px over it: %s)" % [n, d[0], seen.get("reach", INF), str(seen.get("reach_at", "")) + " / " + str(seen.get("start_at", ""))])
 			check(not a.critter.paired and not kd.paired, "%s: both let go" % n)
 			a.queue_free()
 			b.queue_free()
