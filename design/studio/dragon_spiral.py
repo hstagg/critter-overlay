@@ -1,24 +1,43 @@
-"""Dragon movement, study 2: spiralling up clouds.
+"""Dragon movement, study 2: spiralling up clouds, as a coil in 3D.
 
-The developer's note (2026-12-19): as well as stairs, it can go straight up
-in a spiral, a cloud on the right, then one on the left a little higher, then
-the right again, and the head looks well up.
+The developer's notes: as well as stairs, it can go straight up in a spiral, a
+cloud on the right, then one on the left a little higher, then the right
+again, and the head looks well up (2026-12-19). The first try was drawn flat,
+a coil seen exactly side-on, and read as an S-bend, not a spiral: it has to
+look like a 3D spiral, with the pattern on the body moving as it would
+(2026-12-22).
 
-How it is made: the path is a coil seen from the side, like a dragon wound
-round a pillar with no pillar. It runs right across the front, turns away up
-the right-hand side, runs left across the back, and comes round the left side
-to the front again. A cloud sits on each run, right of the middle in front
-and left of it behind, so the clouds go right, left, right, each higher. Most
-of the climb comes between clouds, so each landing is nearly level.
+So the coil is made in 3D and drawn through a camera, with the cues that make
+a flat drawing read as round:
 
-The body rolls as it goes round (dragon_r5's roll): heading right we see its
-left flank, going away up the right side its back, heading left its right
-flank, and coming round the left side its belly. The runs in front are drawn
-over the runs behind, so the coil crosses itself.
+- The camera looks up at the coil a little (TILT), so the runs in front sit
+  higher than the runs behind and the coil crosses in front of itself, the near
+  run drawn over the far one; looking up also shows the gold belly as the body
+  comes round towards us, and reads as climbing. (Looking down was tried: the
+  head came at the camera and hid the coil.)
+- Perspective (DIST): the near run is drawn bigger than the far one, body,
+  legs, head (a little) and clouds alike.
+- Foreshortening: the body is cut into equal bones in 3D, not on the page, so
+  where it turns towards or away from us its bones, and the belly plates and
+  scales on them, crowd together and shorten.
+- The body keeps its back up, and what we see of it follows from where it is:
+  its flank on the near run, its back as it goes away up the right, its other
+  flank on the far run, its belly as it comes round the left towards us. The
+  belly band, the rows of scales and the fin move round the body with it.
+- The far run is in the shade of the near one: drawn a little darker.
+- The head, drawn in profile, turns from one side to the other by narrowing
+  through the front, not by flipping in one frame.
 
-Each hop is the last one mirrored and raised, so the loop is a whole number of
-turns. The same checks as the walk: no bone bends more than 30 degrees, the
-body is never stretched, every planted foot stays on its spot.
+The path: a coil round an upright axis, running right across the front,
+away up the right-hand side, left across the back and round the left to the
+front again. A cloud sits on each run, right of the middle in front and left
+of it behind; most of the climb comes between clouds, so each landing is
+nearly level. Each hop is half a turn (the walk's hop), so the back feet land
+on the cloud the front feet used.
+
+Checks: no bone bends more than 30 degrees (in 3D, where a bend is real: a bone
+pointing at the camera looks sharp on the page and is not), the body is never
+stretched, every planted foot stays on its spot.
 
     python design/studio/dragon_spiral.py   ->  design/studio/out/dragon-motion/
 """
@@ -31,9 +50,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.argv = sys.argv[:1]                  # dragon_motion's mode: the walk's (its face, head and cloud are used here)
 import dragon_motion as M
 import dragon_r5
-import dragon_r6
 from common import HERE
-from dragon_r5 import OPTIONS, dragon, render, write, Body, off
+from dragon_r5 import OPTIONS, dragon, render, write, Body, off, catmull
 
 PER_HOP = 24
 HOPS = 4                                 # even: a loop of whole turns
@@ -44,57 +62,20 @@ BODY = LEN - NECK
 HOP = M.HOP                              # 242: half a turn, so the back feet land on the cloud the front feet used
 TH_C = 0.35                              # where on the turn the front cloud sits: right of the middle
 K = 0.8                                  # how much of the climb waits for between clouds (1: flat on each cloud)
-RATIO = 0.44                             # the climb per turn against the coil's width
+RATIO = 0.44                             # the climb per radian against the coil's radius
+TILT = math.radians(-26)                 # the camera's tilt: below 0 it looks up at the coil
+DIST = 480                               # the camera's distance: perspective
+FOG = 0.3                               # the far run's shade at its darkest
 STANCE = 19.0
-SURF = 42.0
+SURF = 42.0                              # below the path: the top of a cloud, where the feet press
+LAT = 5.0                                # each foot out from the middle of the cloud, on its own side
 CK = M.CK
 CAM = 0.8
 dragon_r5.W, dragon_r5.H = 440, 460
-LEGS = M.LEGS
+LEGS = M.LEGS                            # name: (behind the chest, side: 1 the flank seen on the near run)
 SPOT = M.SPOT
 TUCK = M.TUCK
-OTHER = {'front near': 'front far', 'front far': 'front near', 'hind near': 'hind far', 'hind far': 'hind near'}
-
-
-# --- the coil ---------------------------------------------------------------------------
-def raw(th, r, c):
-    return r * math.sin(th), -c * (th - TH_C - K * math.sin(2 * (th - TH_C)) / 2)
-
-
-def _arc(r, c, a, b, n=4000):
-    s, p = 0.0, raw(a, r, c)
-    for k in range(1, n + 1):
-        q = raw(a + (b - a) * k / n, r, c)
-        s += math.hypot(q[0] - p[0], q[1] - p[1])
-        p = q
-    return s
-
-
-R = HOP / _arc(1.0, RATIO, TH_C, TH_C + math.pi)
-C = RATIO * R
-RISE = C * math.pi                       # how much higher each cloud is than the last
-XC = R * math.sin(TH_C)                  # the front cloud's place on the path
-
-_TH = [TH_C + k * 0.002 for k in range(int(-4 * math.pi / 0.002), int(7 * math.pi / 0.002))]
-_S = [0.0]
-for _a, _b in zip(_TH, _TH[1:]):
-    _p, _q = raw(_a, R, C), raw(_b, R, C)
-    _S.append(_S[-1] + math.hypot(_q[0] - _p[0], _q[1] - _p[1]))
-_S0 = _S[_TH.index(TH_C)]
-_S = [s - _S0 for s in _S]
-
-
-def at_s(s):
-    """(x, y, turn angle) at arc length s along the coil, 0 at the first cloud."""
-    i = min(max(1, bisect.bisect_left(_S, s)), len(_S) - 1)
-    f = (s - _S[i - 1]) / (_S[i] - _S[i - 1])
-    th = _TH[i - 1] + (_TH[i] - _TH[i - 1]) * f
-    x, y = raw(th, R, C)
-    return x, y, th
-
-
-def chest_s(t):
-    return LEGS['front near'][0] + HOP * (t - M.SLOW / (4 * math.pi) * math.sin(4 * math.pi * t))
+CAM_Y = 4.0                              # where the camera looks, against the cloud the chest is on
 
 
 def smooth(v):
@@ -102,26 +83,110 @@ def smooth(v):
     return v * v * (3 - 2 * v)
 
 
+# --- the coil in 3D: x right, y up, z towards the camera --------------------------------------
+def height(th, c):
+    return c * (th - TH_C - K * math.sin(2 * (th - TH_C)) / 2)
+
+
+def raw(th, r, c):
+    return r * math.sin(th), height(th, c), r * math.cos(th)
+
+
+def _arc(r, c, a, b, n=4000):
+    s, p = 0.0, raw(a, r, c)
+    for k in range(1, n + 1):
+        q = raw(a + (b - a) * k / n, r, c)
+        s += math.dist(p, q)
+        p = q
+    return s
+
+
+R = HOP / _arc(1.0, RATIO, TH_C, TH_C + math.pi)
+C = RATIO * R
+RISE_W = C * math.pi                     # how much higher each cloud is than the last, in the world
+RISE = RISE_W * math.cos(TILT)           # and on the page (the camera rides up by this each hop)
+
+_TH = [TH_C + k * 0.002 for k in range(int(-4 * math.pi / 0.002), int(7 * math.pi / 0.002))]
+_S = [0.0]
+for _a, _b in zip(_TH, _TH[1:]):
+    _S.append(_S[-1] + math.dist(raw(_a, R, C), raw(_b, R, C)))
+_S0 = _S[_TH.index(TH_C)]
+_S = [s - _S0 for s in _S]
+
+
+def th_at(s):
+    i = min(max(1, bisect.bisect_left(_S, s)), len(_S) - 1)
+    f = (s - _S[i - 1]) / (_S[i] - _S[i - 1])
+    return _TH[i - 1] + (_TH[i] - _TH[i - 1]) * f
+
+
+def at_s(s):
+    """The point at arc length s along the coil (0 at the first cloud), and its turn angle."""
+    th = th_at(s)
+    return raw(th, R, C), th
+
+
+def unit(v):
+    m = math.sqrt(sum(x * x for x in v)) or 1.0
+    return tuple(x / m for x in v)
+
+
+def cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+
+def chest_s(t):
+    return LEGS['front near'][0] + HOP * (t - M.SLOW / (4 * math.pi) * math.sin(4 * math.pi * t))
+
+
+# --- the camera ---------------------------------------------------------------------------------
+CAM_UP = (0.0, math.cos(TILT), -math.sin(TILT))       # the page's up, in the world
+TO_CAM = (0.0, math.sin(TILT), math.cos(TILT))        # towards the camera
+
+
+def cam_h(t):
+    return RISE_W * t                    # the camera rises with the climb, a hop at a time
+
+
+def project(p, t):
+    """(x, y on the page, depth towards the camera, size for the distance)."""
+    hc = cam_h(t)
+    yv = dot(p, CAM_UP)
+    d = p[2] * math.cos(TILT) + (p[1] - hc) * math.sin(TILT)
+    k = DIST / (DIST - d)
+    yc = hc * math.cos(TILT)
+    return p[0] * k, -(yc + (yv - yc) * k), d, k
+
+
 # --- the neck and head --------------------------------------------------------------------
-def neck_keys(c, tan, t, th):
-    """As the walk's, but the neck ends up-and-forward whichever way it heads,
-    straight up as it turns, so the head is always looking up the coil."""
+def neck_pts(c, tan, t, th):
+    """The neck in 3D, from the chest: it starts along the body and ends up-and-forward
+    on the page whichever way it heads, straight up as it turns, so the head (drawn in
+    profile) is always looking up the coil. The walk's wave runs up it."""
     ph = 2 * math.pi * t
-    a0 = math.atan2(-tan[1], tan[0])
     s = max(-1.0, min(1.0, 1.6 * math.cos(th)))
     up = 72 - 8 * math.sin(ph - 0.3) + 10 * M.look(t)
     a1 = math.radians(90 + (up - 90) * s)
-    d = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
-    pts, x, y, n = [c], c[0], c[1], 40
+    end = (math.cos(a1), math.sin(a1), 0.0)
+    om = math.acos(max(-1.0, min(1.0, dot(tan, end))))
+    pts, p, n = [c], c, 40
     for k in range(n):
         u = (k + 0.5) / n
-        e = u * u * (3 - 2 * u)
-        h = a0 + d * (0.5 * u + 0.5 * e) + M.neck_wave(u, t) * s   # the walk's wave up the neck, mirrored with the heading
-        x += NECK / n * math.cos(h)
-        y -= NECK / n * math.sin(h)
-        pts.append((x, y))
-    z = math.cos(th)
-    return [(x, y, z) for x, y in pts[::-5][:-1]]
+        e = 0.5 * u + 0.5 * u * u * (3 - 2 * u)
+        if om < 1e-4:
+            v = end
+        else:
+            a, b = math.sin((1 - e) * om) / math.sin(om), math.sin(e * om) / math.sin(om)
+            v = tuple(a * x + b * y for x, y in zip(tan, end))
+        w = M.neck_wave(u, t) * s          # the wave, turned in the page's plane
+        v = unit((v[0] * math.cos(w) - v[1] * math.sin(w), v[0] * math.sin(w) + v[1] * math.cos(w), v[2]))
+        p = tuple(p[j] + v[j] * NECK / n for j in range(3))
+        pts.append(p)
+    return pts
 
 
 def nod(B, t):
@@ -134,83 +199,96 @@ def nod(B, t):
 
 
 # --- the body -----------------------------------------------------------------------------
-def keys_at(t):
+def chain(t):
+    """BONES + 1 points in 3D, head first, equal bones, and the chest's place on the coil."""
     S = chest_s(t)
-    x, y, th = at_s(S)
-    x2, y2, _ = at_s(S + 1)
-    m = math.hypot(x2 - x, y2 - y)
-    neck = neck_keys((x, y), ((x2 - x) / m, (y2 - y) / m), t, th)
-    body = BODY
-    for _ in range(3):
-        keys = list(neck)
-        n = int(body / 6.0)
-        for j in range(n + 1):
-            px, py, pth = at_s(S - body * j / n)
-            keys.append((px, py, math.cos(pth)))
-        body += LEN - dragon_r6.plen(keys)
-    return keys, S
+    c, th = at_s(S)
+    tan = unit(tuple(a - b for a, b in zip(at_s(S + 0.5)[0], at_s(S - 0.5)[0])))
+    neck = neck_pts(c, tan, t, th)
+    keys = neck[::-5][:-1] + [at_s(S - BODY * j / 60)[0] for j in range(61)]
+    d = catmull(keys)
+    cum = [0.0]
+    for a, b in zip(d, d[1:]):
+        cum.append(cum[-1] + math.dist(a, b))
+    n, out, j = dragon_r5.BONES, [], 0
+    for i in range(n + 1):
+        s = cum[-1] * i / n
+        while j < len(cum) - 2 and cum[j + 1] < s:
+            j += 1
+        f = (s - cum[j]) / ((cum[j + 1] - cum[j]) or 1)
+        out.append(tuple(d[j][m] + (d[j + 1][m] - d[j][m]) * f for m in range(3)))
+    return out, S, cum[-1]
 
 
 _CACHE = {}
 
 
 def body_at(t):
+    """(3D points, their projection, the Body on the page, rolls, chest's arc, length in 3D)."""
     t = round(t, 7)
     if t not in _CACHE:
-        keys, S = keys_at(t)
+        p3, S, length = chain(t)
+        pr = [project(p, t) for p in p3]
+        n = len(p3) - 1
+        rolls, fs = [], []
+        for i in range(n + 1):
+            a, b = max(0, i - 1), min(n, i + 1)
+            T = unit(tuple(x - y for x, y in zip(p3[a], p3[b])))          # towards the head
+            U = unit(tuple(y - dot((0, 1, 0), T) * x for x, y in zip(T, (0, 1, 0))))   # the back: up, square to the body
+            V = cross(T, U)                                                # the flank seen on the near run
+            tx, ty = pr[b][0] - pr[a][0], pr[b][1] - pr[a][1]
+            m = math.hypot(tx, ty) or 1.0
+            nb = (-ty / m, tx / m)                                         # the page's "back side" of the outline
+            N2 = tuple(nb[0] * x - nb[1] * y for x, y in zip((1, 0, 0), CAM_UP))
+            rolls.append(math.atan2(-dot(V, N2), dot(U, N2)))
+            seg3 = math.dist(p3[a], p3[b]) * (pr[a][3] + pr[b][3]) / 2
+            fs.append(max(0.3, min(1.0, m / (seg3 or 1.0))))
+        k = dragon_r5.LENGTH / LEN
         dragon_r5.CHEST = NECK / LEN + 0.02
-        B = Body(dragon_r5.spine(keys))
-        rolls = [at_s(S - max(0.0, i * LEN / B.n - NECK))[2] for i in range(B.n + 1)]
-        _CACHE[t] = (keys, B, dragon_r5.spine.last, S, rolls)
+        pts = [(x, y, d / R) for x, y, d, _ in pr]
+        B = Body(dragon_r5.placed(pts, k), [q[3] for q in pr])
+        _CACHE[t] = dict(p3=p3, pr=pr, pts=pts, B=B, last=dragon_r5.spine.last, rolls=rolls, fs=fs, S=S, length=length)
     return _CACHE[t]
 
 
 def hip_info(leg, t):
-    """(where in the world, distance behind the chest, hip offset, in view, cos of the roll) for a leg at time t.
-    A leg in view hangs from low on the flank (-0.4), one behind from nearer the back (-0.15), as in the
-    stills; rolled round, the same rule mirrors, and both meet in the middle as it turns."""
-    _, B, last, S, _ = body_at(t)
-    front, near = leg.startswith('front'), leg.endswith('near')
-    base = 28 if front else 149
-    cr = math.cos(at_s(S - base)[2])
-    u = base + 5 * cr * (1 if near else -1)
-    vis = (cr > 0) == near
+    """(where on the page, where along the body 0..1, hip offset, in view, cos of the roll, size) for a leg."""
+    b = body_at(t)
+    B, rolls = b['B'], b['rolls']
+    u = LEGS[leg][0]
+    s = (NECK + u) / LEN
+    i = min(B.n, round(s * B.n))
+    cr = math.cos(rolls[i])
+    T = unit(tuple(x - y for x, y in zip(b['p3'][max(0, i - 1)], b['p3'][min(B.n, i + 1)])))
+    U = unit(tuple(y - T[1] * x for x, y in zip(T, (0, 1, 0))))
+    vis = LEGS[leg][1] * dot(cross(T, U), TO_CAM) > 0
     hf = (-0.4 if vis else -0.15) * cr
-    q, _, nb, w, _, _ = B.at((NECK + u) / LEN)
+    q, _, nb, w, _, _ = B.at(s)
     h = off(q, nb, w * hf)
-    x0, y0, k = last
-    return (h[0] / k + x0, h[1] / k + y0), u, hf, vis, cr
+    x0, y0, k = b['last']
+    return (h[0] / k + x0, h[1] / k + y0), s, hf, vis, cr, B.k_at(s)
 
 
 def hip_at(leg, t):
     return hip_info(leg, t)[0]
 
 
-# --- the clouds and the feet: cloud n is cloud 0 mirrored n times and raised -----------------
-def role(leg, n):
-    """Which of the stills' legs this one plays on cloud n: the other side's on the back runs."""
-    return leg if n % 2 == 0 else OTHER[leg]
+# --- the clouds and the feet ----------------------------------------------------------------
+def s_foot(leg, n):
+    return n * HOP + SPOT[leg]
 
 
-def _when(leg, x):
-    lo = -0.6
-    f = lambda t: hip_at(leg, t)[0] - x
-    t = lo
-    while f(t + 0.01) < 0:
-        t += 0.01
-    a, b = t, t + 0.01
-    for _ in range(30):
+def _when(leg, s):
+    """When the leg's hip passes arc s."""
+    a, b = -3.0, HOPS + 3.0
+    for _ in range(60):
         m = (a + b) / 2
-        a, b = (m, b) if f(m) < 0 else (a, m)
+        a, b = (m, b) if chest_s(m) - LEGS[leg][0] < s else (a, m)
     return (a + b) / 2
 
 
-TIMES = {leg: (_when(leg, XC + SPOT[leg] - STANCE), _when(leg, XC + SPOT[leg] + STANCE)) for leg in LEGS}
-
-
 def times(leg, n):
-    d, u = TIMES[role(leg, n)]
-    return d + n, u + n
+    return _when(leg, s_foot(leg, n) - STANCE), _when(leg, s_foot(leg, n) + STANCE)
 
 
 def load(leg, t, n):
@@ -261,25 +339,36 @@ def life(t, n):
     return 1 + 0.25 * b, (1 - b) ** 1.5, b
 
 
+def cloud_at(n):
+    """The middle of cloud n in 3D: under the path where the front feet land."""
+    p, th = at_s(n * HOP)
+    return (p[0], p[1] - SURF - 22 * CK, p[2]), th
+
+
 def spot(leg, n, t):
-    sx = XC + SPOT[role(leg, n)]
-    return ((-1) ** n * sx, SURF - n * RISE - 9 + dent(leg, t, n))
+    """Where the foot is pressed into cloud n, on the page, and its size there."""
+    p, th = at_s(s_foot(leg, n))
+    side = LEGS[leg][1]
+    q = (p[0] + side * LAT * math.sin(th), p[1] - SURF + 9, p[2] + side * LAT * math.cos(th))
+    x, y, _, k = project(q, t)
+    return (x, y + dent(leg, t, n) * k), k
 
 
 def foot(leg, t):
     for n in range(math.floor(t) - 2, math.floor(t) + 2):
         d, u = times(leg, n)
         if d <= t <= u:
-            return spot(leg, n, t), n
+            return spot(leg, n, t)[0], n
         d1, _ = times(leg, n + 1)
         if u < t < d1:
             h0, h1 = hip_at(leg, u), hip_at(leg, d1)
-            f0, f1 = spot(leg, n, u), spot(leg, n + 1, d1)
+            f0, f1 = spot(leg, n, u)[0], spot(leg, n + 1, d1)[0]
             r0 = (f0[0] - h0[0], f0[1] - h0[1])
             r1 = (f1[0] - h1[0], f1[1] - h1[1])
-            dk = max(-1.0, min(1.0, 2.5 * hip_info(leg, t)[4]))
+            _, _, _, _, cr, kl = hip_info(leg, t)
+            dk = max(-1.0, min(1.0, 2.5 * cr))
             tk = TUCK['front' if leg.startswith('front') else 'hind']
-            tk = (tk[0] * dk, tk[1])
+            tk = (tk[0] * dk * kl, tk[1] * kl)
             s = smooth((t - u) / (d1 - u))
             v = 1 - s
             rel = tuple(v * v * r0[j] + 2 * v * s * tk[j] + s * s * r1[j] for j in range(2))
@@ -288,9 +377,10 @@ def foot(leg, t):
     raise SystemExit(f'{leg}: no cloud at t {t:.3f}')
 
 
-def reach(h, a, front, dk):
-    """dragon_motion's two-bone reach, knees mirrored when it heads left (dk -1), straight as it turns."""
-    L1, L2 = dragon_r5.LEGS['thigh'], dragon_r5.LEGS['shin']
+def reach(h, a, front, dk, kl):
+    """dragon_motion's two-bone reach, its bones sized for their distance, knees mirrored
+    when it heads left (dk -1), straight as it turns."""
+    L1, L2 = dragon_r5.LEGS['thigh'] * kl, dragon_r5.LEGS['shin'] * kl
     dx, dy = a[0] - h[0], a[1] - h[1]
     d = min(max(math.hypot(dx, dy), abs(L1 - L2) + 1), L1 + L2 - 0.3)
     th = math.atan2(dx, dy)
@@ -302,33 +392,45 @@ def reach(h, a, front, dk):
     return math.degrees(a1), math.degrees(a2), math.hypot(end[0] - a[0], end[1] - a[1])
 
 
+def bends3(p3):
+    out = []
+    for a, b, c in zip(p3, p3[1:], p3[2:]):
+        u, v = unit(tuple(y - x for x, y in zip(a, b))), unit(tuple(y - x for x, y in zip(b, c)))
+        out.append(math.degrees(math.acos(max(-1.0, min(1.0, dot(u, v))))))
+    return out
+
+
 # --- a frame --------------------------------------------------------------------------------
 def frame_pose(f):
     t = f / PER_HOP
-    keys, B, last, S, rolls = body_at(t)
-    kk = last[2]
+    b = body_at(t)
+    B, kk = b['B'], b['last'][2]
     ik, worst, down = [], 0.0, {}
     for leg in LEGS:
-        h, u, hf, vis, cr = hip_info(leg, t)
+        h, s, hf, vis, cr, kl = hip_info(leg, t)
         a, n = foot(leg, t)
         dk = max(-1.0, min(1.0, 2.5 * cr))
-        a1, a2, miss = reach(h, a, leg.startswith('front'), dk if n is None else (1 if cr > 0 else -1))
+        a1, a2, miss = reach(h, a, leg.startswith('front'), dk if n is None else (1 if cr > 0 else -1), kl)
         if n is not None:
             worst = max(worst, miss)
-            down.setdefault(n, []).append((a[0], dent(leg, t, n)))
-        ik.append(((NECK + u) / LEN, a1, a2, 1 if vis else -1, dk, hf))
+            down.setdefault(n, []).append((a[0], dent(leg, t, n) * kl))
+        ik.append((s, a1, a2, 1 if vis else -1, dk, hf, kl))
     clouds = []
     for n in range(math.floor(t) - 3, math.floor(t) + 4):
         lf = life(t, n)
         if lf is None:
             continue
         sc, op, spread = lf
-        cx = (-1) ** n * (XC + 1)
-        clouds.append(('cloud', cx, SURF + 22 * CK - n * RISE, CK, round(op, 2), math.cos(TH_C + n * math.pi) - 0.7))
+        c3, _ = cloud_at(n)
+        cx, cy, d, k = project(c3, t)
+        clouds.append(('cloud', cx, cy, CK * k, round(op, 2), d / R - 0.7))
         M.QUEUE.append(dict(g=squash(t, n), scale=sc, spread=spread,
                             presses=[((fx - cx) * kk, dd * kk) for fx, dd in down.get(n, [])]))
-    pose = dict(keys=keys, chest=NECK / LEN + 0.02, tilt=1.0, nod=nod(B, t), ik=ik, items=clouds, mouth=M.face(t),
-                roll=rolls, camera=(CAM, 0.0, 10 - RISE * t))
+    fog = [FOG * smooth((-z - 0.15) / 0.85) for _, _, z in b['pts']]
+    pose = dict(pts=b['pts'], pts_k=kk, wk=[q[3] for q in b['pr']], fs=b['fs'], fog=fog,
+                keys=[(x, y) for x, y, _ in b['pts']], chest=NECK / LEN + 0.02, tilt=1.0, nod=nod(B, t),
+                head_k=max(0.9, min(1.1, b['pr'][0][3])), head_sx=0.55 + 0.45 * smooth(abs(B.t[0][0]) / 0.12), ik=ik, items=clouds, mouth=M.face(t), roll=b['rolls'],
+                camera=(CAM, 0.0, CAM_Y - cam_h(t) * math.cos(TILT)))
     return pose, worst
 
 
@@ -337,24 +439,26 @@ def build(out_dir):
     for old in os.listdir(out_dir):
         if old.startswith('spiral-'):
             os.remove(os.path.join(out_dir, old))
-    print(f'coil {2 * R:.0f} wide, each cloud {RISE:.0f} higher')
-    for leg, (d, u) in TIMES.items():
+    print(f'coil {2 * R:.0f} wide, each cloud {RISE_W:.0f} higher, camera {math.degrees(TILT):.0f} degrees down')
+    for leg in LEGS:
+        d, u = times(leg, 0)
         print(f'  {leg}: down {d:+.2f} to {u:+.2f} of a hop')
     M.QUEUE.clear()
     svgs, worst, worst_foot = [], 0.0, 0.0
     for f in range(FRAMES):
         ps, miss = frame_pose(f)
-        b, k = M.bends(ps)
-        worst, worst_foot = max(worst, max(b)), max(worst_foot, miss)
-        if max(b) > M.MAX_BEND:
-            raise SystemExit(f'frame {f}: bone {b.index(max(b)) + 1} bends {max(b):.0f} degrees')
-        if abs(k - 1) > 0.01:
-            raise SystemExit(f'frame {f}: the body is stretched by {k:.3f}')
+        b = body_at(f / PER_HOP)
+        bend = bends3(b['p3'])
+        worst, worst_foot = max(worst, max(bend)), max(worst_foot, miss)
+        if max(bend) > M.MAX_BEND:
+            raise SystemExit(f'frame {f}: bone {bend.index(max(bend)) + 1} bends {max(bend):.0f} degrees')
+        if abs(b['length'] / LEN - 1) > 0.01:
+            raise SystemExit(f'frame {f}: the body is stretched by {b["length"] / LEN:.3f}')
         if miss > 1.0:
             raise SystemExit(f'frame {f}: a planted foot is {miss:.1f} px off its cloud')
         svgs.append(dragon(OPTIONS['A'], ps))
     assert not M.QUEUE
-    print(f'{FRAMES} frames, sharpest bend {worst:.0f} degrees, planted feet within {worst_foot:.2f} px')
+    print(f'{FRAMES} frames, sharpest bend {worst:.0f} degrees (3D), planted feet within {worst_foot:.2f} px')
     pairs = [write(out_dir, f'spiral-{f:02d}', s) for f, s in enumerate(svgs)]
     render(pairs, 1.0)
     from PIL import Image

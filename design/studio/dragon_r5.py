@@ -84,8 +84,18 @@ def width(u):
     return w
 
 
+def placed(pts, k):
+    """Points already on the page (a 3D study's projection, in its own units), put
+    where spine() puts its own: the first at 0, scaled by k. As spine(), it
+    leaves (x0, y0, k) in spine.last."""
+    x0, y0 = pts[0][0], pts[0][1]
+    spine.last = (x0, y0, k)
+    return [((x - x0) * k, (y - y0) * k, z) for x, y, z in pts]
+
+
 class Body:
-    def __init__(self, pts):
+    def __init__(self, pts, wk=None):
+        self.wk = wk                                    # 3D studies: each point's size for its distance (perspective)
         self.p = [(x, y) for x, y, _ in pts]
         self.z = [z for _, _, z in pts]
         self.n = len(pts) - 1
@@ -98,7 +108,14 @@ class Body:
             self.nb.append((-ty / m, tx / m))          # the back's side
 
     def w(self, i):
-        return width(i / self.n)
+        return width(i / self.n) * (self.wk[i] if self.wk else 1.0)
+
+    def k_at(self, s):
+        if not self.wk:
+            return 1.0
+        f = s * self.n
+        i = min(int(f), self.n - 1)
+        return self.wk[i] + (self.wk[i + 1] - self.wk[i]) * (f - i)
 
     def side(self, f):
         fs = f if isinstance(f, (list, tuple)) else [f] * (self.n + 1)      # one across-the-body place, or one per point
@@ -109,7 +126,7 @@ class Body:
         i = min(int(f), self.n - 1)
         k = f - i
         p = (self.p[i][0] + (self.p[i + 1][0] - self.p[i][0]) * k, self.p[i][1] + (self.p[i + 1][1] - self.p[i][1]) * k)
-        return p, self.t[i], self.nb[i], width(s), self.z[i], i
+        return p, self.t[i], self.nb[i], width(s) * self.k_at(s), self.z[i], i
 
 
 def piece(L, i, rev=False):
@@ -497,7 +514,12 @@ def legs_for(B, pose):
 def dragon(p, pose, bones=False):
     global CHEST
     CHEST = pose.get('chest')
-    B = Body(spine(pose['keys']))
+    if pose.get('pts'):                            # a 3D study: the points come projected, with their sizes
+        B = Body(placed(pose['pts'], pose['pts_k']), pose.get('wk'))
+    else:
+        B = Body(spine(pose['keys']))
+    fog = pose.get('fog')                          # 3D studies: how far back each point is, 0..1 (drawn darker)
+    fs = pose.get('fs')                            # 3D studies: how much each bone is shortened by turning away
     up, dn = B.side(1.0), B.side(-1.0)
     roll = pose.get('roll')                        # motion: how far the body has rolled at each point (radians)
     if roll:
@@ -532,19 +554,23 @@ def dragon(p, pose, bones=False):
         o += f'<path d="{bel}" fill="{p["belly"]}" stroke="{p["belly"]}" stroke-width="1.0"/>'
         lo_, hi_ = band[i] if roll else (-0.9, -0.12)
         a, b = off(q, nb, w * (hi_ - 0.02)), off(q, nb, w * (lo_ + 0.02))
+        fk = fs[i] if fs else 1.0                  # a plate or scale is shorter where the body turns away
+        sk = B.wk[i] if B.wk else 1.0
         if i > 0 and hi_ - lo_ > 0.12:
-            o += line(f'M{P(a)} Q{f1((a[0] + b[0]) / 2 + t[0] * 2.5)} {f1((a[1] + b[1]) / 2 + t[1] * 2.5)} {P(b)}', p['belly_ln'], 1.8, 0.9)
+            o += line(f'M{P(a)} Q{f1((a[0] + b[0]) / 2 + t[0] * 2.5 * fk)} {f1((a[1] + b[1]) / 2 + t[1] * 2.5 * fk)} {P(b)}', p['belly_ln'], 1.8, 0.9)
         for r, frac in scale_rows(rl if roll else None):          # scales, staggered
             if (i + r) % 2 and w > 7:
-                c = off((q[0] + t[0] * 3, q[1] + t[1] * 3), nb, w * frac)
-                e1, e2 = off(c, nb, 3.6), off(c, nb, -3.6)
-                m = (c[0] + t[0] * 5.5, c[1] + t[1] * 5.5)
+                c = off((q[0] + t[0] * 3 * fk, q[1] + t[1] * 3 * fk), nb, w * frac)
+                e1, e2 = off(c, nb, 3.6 * sk), off(c, nb, -3.6 * sk)
+                m = (c[0] + t[0] * 5.5 * fk, c[1] + t[1] * 5.5 * fk)
                 o += f'<path d="M{P(e1)} Q{P(m)} {P(e2)}" fill="{p["scale"]}" stroke="{p["coat_dk"]}" stroke-width="1.5"/>'
         o += f'<path d="M{P(hl[i])} {piece(hl, i)}" stroke="#FFFFFF" stroke-width="2.6" fill="none" opacity="0.28" stroke-linecap="round"/>'
         for L, rv in ((up, False), (dn, False)):
             o += f'<path d="M{P(L[i])} {piece(L, i)}" stroke="{OL}" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
         if on_top:
             o += fin
+        if fog and fog[i] > 0.01:                  # the far side of a coil, in the shade of the near side
+            o += (f'<path d="{seg}" fill="{OL}" stroke="{OL}" stroke-width="3.6" opacity="{fog[i]:.2f}"/>')
         add(z, -i, o)
     if pose.get('caps'):                           # round 7: where a coil turns away, the body seen end-on
         for i in range(1, B.n):
@@ -566,11 +592,12 @@ def dragon(p, pose, bones=False):
         add(z - 0.01, -B.n - 1, o)
     # legs
     feet = []
-    for s, a1, a2, side, fwd, hipf in legs_for(B, pose):
+    for L in legs_for(B, pose):
+        s, a1, a2, side, fwd, hipf = L[:6]
         q, t, nb, w, z, i = B.at(s)
         far = side < 0
         hip = off(q, nb, w * hipf)
-        o, toes = leg(hip, a1, a2, p, far, k=pose.get('leg_k', 1.0), fwd=fwd)
+        o, toes = leg(hip, a1, a2, p, far, k=L[6] if len(L) > 6 else pose.get('leg_k', 1.0), fwd=fwd)
         feet += toes
         add(z + (0.5 if not far else -0.5), -i, o)
     # head
@@ -579,7 +606,10 @@ def dragon(p, pose, bones=False):
     dx_ = abs(t0[0])
     ha = max(-45, min(45, math.degrees(math.atan2(-t0[1], dx_)) * pose.get('tilt', 0.2))) + pose.get('nod', 6)
     hx, hy = B.p[0]
-    hs = f'rotate({f1(-ha)}) scale(-1.15 1.15)' if flip else f'rotate({f1(ha)}) scale(1.15)'
+    hk = 1.15 * pose.get('head_k', 1.0)            # 3D studies: the head nearer or further
+    hs = f'rotate({f1(-ha)}) scale({-hk:.3f} {hk:.3f})' if flip else f'rotate({f1(ha)}) scale({hk:.3f})'
+    if 'head_sx' in pose:                          # 3D studies: narrower on the page as it turns from one side to the other
+        hs = f'scale({pose["head_sx"]:.3f} 1) ' + hs
     add(B.z[0] + pose.get('head_z', 0.6), 1, f'<g transform="translate({f1(hx)} {f1(hy)}) {hs}">{head(p, p.get("pearl"), pose.get("sleep", False), pose.get("mouth"))}{breath(pose)}</g>')
     x0, y0, kk = spine.last
     for kind, x, y, ck, op, z in pose.get('items', []):
