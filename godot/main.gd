@@ -2055,6 +2055,18 @@ func _run_look_demo() -> void:
 		return
 	var w: Window = settings_win
 	var z := Critter.zoom
+	# The critters that are out wait in a column at the screen's right edge,
+	# beside Settings rather than over it, as for --shop-demo.
+	var n := 0
+	for h in hosts:
+		if h.kind == "roam" and h.state == "live":
+			h.critter.position.x = h.world.right_x
+			h.y = area.position.y + area.size.y * (0.3 + 0.25 * n)
+			h.critter.facing = -1
+			h.critter.want_facing = -1
+			h.critter._go_sit()
+			h.critter.mode_left = INF
+			n += 1
 	# Home: the pointer comes in over the critters in the light.
 	var mid := Vector2(w.position) + Vector2(w.size) * Vector2(0.55, 0.36)
 	await _hand_to(mid, 0.8, mid + Vector2(-140, 300) * z)
