@@ -45,7 +45,13 @@ func _dragon(at: Vector2, colour := "jade", mode := "sit"):
 	if h != null:
 		h.critter.mode_left = INF
 		h.critter.activity = 0.0
+		_hold(h)
 	return h
+
+
+func _hold(h) -> void:
+	# Out of the pairs the game finds by itself: the tour starts its own.
+	main.pairs.cool[h.get_instance_id()] = 1e9
 
 
 func start(part := "all") -> void:
@@ -132,6 +138,7 @@ func _pairs(mid: Vector2) -> void:
 		if a == null or b == null:
 			continue
 		a.critter.mode_left = INF
+		_hold(a)
 		await _wait(1.5)
 		a.critter.paired = false
 		b.critter.paired = false
