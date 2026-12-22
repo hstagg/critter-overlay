@@ -47,6 +47,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_ARGS = sys.argv[1:]
 sys.argv = sys.argv[:1]                  # dragon_motion's mode: the walk's (its face, head and cloud are used here)
 import dragon_motion as M
 import dragon_r5
@@ -434,6 +435,206 @@ def frame_pose(f):
     return pose, worst
 
 
+# --- on and off the coil: from the walk into the climb, and from the climb onto the walk ----------
+# The developer (2026-12-21): never cut between poses. In the game the dragon
+# walks the bottom of the screen to the right, climbs the right-hand side,
+# walks the top to the left and climbs down the left-hand side. So there are
+# two joins, each played forwards and backwards:
+#
+#   climbin: the walk (heading right) winds into the coil's first frame. At the
+#     bottom right; backwards, it is the bottom left, coming down onto the walk.
+#   climbout: the coil, a hop in (its chest on the cloud behind, heading left),
+#     straightens out onto the walk heading left: the walk drawn turned round,
+#     exactly as the game draws the walk along the top. At the top right;
+#     backwards, the top left, stepping off the top onto the coil.
+#
+# Each bone's direction and length goes from one pose's to the other's, the
+# head first, so the body is never stretched; sizes, rolls, shade, legs, face
+# and camera are blended too, and the clouds hand over.
+TRANS_N = 24
+
+
+def as_pts(pose):
+    """A pose's points in the keys' space, with sizes, rolls, shade and foreshortening, whichever way it was drawn."""
+    if pose.get('pts'):
+        n = len(pose['pts'])
+        return (list(pose['pts']), list(pose['wk']), list(pose['roll']), list(pose.get('fog') or [0.0] * n),
+                list(pose.get('fs') or [1.0] * n))
+    placed = dragon_r5.spine(pose['keys'])
+    x0, y0, k = dragon_r5.spine.last
+    pts = [(x / k + x0, y / k + y0, z) for x, y, z in placed]
+    n = len(pts)
+    return pts, [1.0] * n, list(pose.get('roll') or [0.0] * n), [0.0] * n, [1.0] * n
+
+
+def shift_pose(pose, dx, dy):
+    out = dict(pose)
+    if pose.get('pts'):
+        out['pts'] = [(x + dx, y + dy, z) for x, y, z in pose['pts']]
+    out['keys'] = [(k[0] + dx, k[1] + dy) + tuple(k[2:]) for k in pose['keys']]
+    out['items'] = [(it[0], it[1] + dx, it[2] + dy) + tuple(it[3:]) for it in pose['items']]
+    c = pose['camera']
+    out['camera'] = (c[0], c[1] + dx, c[2] + dy)
+    return out
+
+
+def turned(pose):
+    """The walk turned round to head left, drawn as the game draws it along the
+    top (the walk's picture mirrored): the far flank, back still up, the same
+    legs in front."""
+    pts, wk, roll, fog, fs = as_pts(pose)
+    out = dict(pose, pts=[(-x, y, z) for x, y, z in pts], pts_k=dragon_r5.LENGTH / LEN, wk=wk,
+               roll=[math.pi - r for r in roll], fog=fog, fs=fs)
+    out['keys'] = [(-x, y) for x, y, _ in pts]
+    out['ik'] = [(L[0], -L[1], -L[2], L[3], -L[4], -L[5]) + tuple(L[6:]) for L in pose['ik']]
+    out['items'] = [(it[0], -it[1]) + tuple(it[2:]) for it in pose['items']]
+    c = pose['camera']
+    out['camera'] = (c[0], -c[1], c[2])
+    return out
+
+
+def _unwrap_to(a, b):
+    return b + round((a - b) / (2 * math.pi)) * 2 * math.pi
+
+
+def blend_pts(a, b, T, lead='head', anchor=NECK + 60):
+    """Pose a to pose b at T (0..1), staggered from the lead end; a pose in the 3D studies' way (pts)."""
+    pa, wa, ra, fa, sa = as_pts(a)
+    pb, wb, rb, fb, sb = as_pts(b)
+    n = len(pa) - 1
+    w = [smooth(1.3 * T - 0.3 * (k / n if lead == 'head' else 1 - k / n)) for k in range(n + 1)]
+    hs, ls, prev = [], [], None
+    for k in range(n):
+        ha = math.atan2(pa[k + 1][1] - pa[k][1], pa[k + 1][0] - pa[k][0])
+        hb = math.atan2(pb[k + 1][1] - pb[k][1], pb[k + 1][0] - pb[k][0])
+        if prev is not None:
+            ha = prev[0] + (ha - prev[0] + math.pi) % (2 * math.pi) - math.pi
+            hb = prev[1] + (hb - prev[1] + math.pi) % (2 * math.pi) - math.pi
+        elif abs(hb - ha) > math.pi:
+            hb += 2 * math.pi if ha > hb else -2 * math.pi
+        prev = (ha, hb)
+        g = (w[k] + w[k + 1]) / 2
+        hs.append(ha + (hb - ha) * g)
+        ls.append(math.dist(pa[k][:2], pa[k + 1][:2]) * (1 - g) + math.dist(pb[k][:2], pb[k + 1][:2]) * g)
+    m = min(n, round(n * anchor / LEN))
+    g = w[m]
+    pts = [None] * (n + 1)
+    pts[m] = (pa[m][0] + (pb[m][0] - pa[m][0]) * g, pa[m][1] + (pb[m][1] - pa[m][1]) * g)
+    for k in range(m, n):
+        pts[k + 1] = (pts[k][0] + ls[k] * math.cos(hs[k]), pts[k][1] + ls[k] * math.sin(hs[k]))
+    for k in range(m, 0, -1):
+        pts[k - 1] = (pts[k][0] - ls[k - 1] * math.cos(hs[k - 1]), pts[k][1] - ls[k - 1] * math.sin(hs[k - 1]))
+    mx = lambda x, y, k: x + (y - x) * w[k]
+    pts = [(pts[k][0], pts[k][1], mx(pa[k][2], pb[k][2], k)) for k in range(n + 1)]
+    roll = [mx(ra[k], _unwrap_to(ra[k], rb[k]), k) for k in range(n + 1)]
+    gg = smooth(T)
+    ik = []
+    for la, lb in zip(a['ik'], b['ik']):
+        gi = w[min(n, round(la[0] * n))]
+        ka, kb = (la[6] if len(la) > 6 else 1.0), (lb[6] if len(lb) > 6 else 1.0)
+        ik.append((la[0] + (lb[0] - la[0]) * gi, la[1] + (lb[1] - la[1]) * gi, la[2] + (lb[2] - la[2]) * gi,
+                   la[3] if gi < 0.5 else lb[3], la[4] + (lb[4] - la[4]) * gi, la[5] + (lb[5] - la[5]) * gi,
+                   ka + (kb - ka) * gi))
+    ca, cb = a['camera'], b['camera']
+    fa_, fb_ = a['mouth'], b['mouth']
+    return dict(pts=pts, pts_k=dragon_r5.LENGTH / LEN, keys=[(x, y) for x, y, _ in pts],
+                wk=[mx(wa[k], wb[k], k) for k in range(n + 1)], roll=roll,
+                fog=[mx(fa[k], fb[k], k) for k in range(n + 1)], fs=[mx(sa[k], sb[k], k) for k in range(n + 1)],
+                chest=NECK / LEN + 0.02, tilt=a.get('tilt', 0.2) + (b.get('tilt', 0.2) - a.get('tilt', 0.2)) * gg,
+                nod=a['nod'] + (b['nod'] - a['nod']) * w[0], ik=ik,
+                head_k=a.get('head_k', 1.0) + (b.get('head_k', 1.0) - a.get('head_k', 1.0)) * w[0],
+                head_sx=a.get('head_sx', 1.0) + (b.get('head_sx', 1.0) - a.get('head_sx', 1.0)) * w[0],
+                mouth={k: fa_.get(k, 0.0) + (fb_.get(k, 0.0) - fa_.get(k, 0.0)) * gg for k in set(fa_) | set(fb_)},
+                camera=(ca[0] + (cb[0] - ca[0]) * gg, ca[1] + (cb[1] - ca[1]) * gg, ca[2] + (cb[2] - ca[2]) * gg))
+
+
+def _quiet(fn, *args):
+    q = len(M.QUEUE)
+    out = fn(*args)
+    del M.QUEUE[q:]
+    return out
+
+
+F_IN = 18                                 # the walk's frame it winds in from: front feet on the cloud ahead
+
+
+def _cloud_swap(ca, cb, g):
+    """A cloud of pose a becoming a cloud of pose b: it moves and resizes."""
+    return ('cloud', ca[1] + (cb[1] - ca[1]) * g, ca[2] + (cb[2] - ca[2]) * g, ca[3] + (cb[3] - ca[3]) * g,
+            1.0, ca[5] + (cb[5] - ca[5]) * g)
+
+
+def climbin_pose(f):
+    T = f / (TRANS_N - 1)
+    a = _quiet(M.frame_pose, F_IN)[0]
+    b = _quiet(frame_pose, 0)[0]
+    ahead = max(a['items'], key=lambda it: it[1])
+    c0 = min(b['items'], key=lambda it: abs(it[1]) + abs(it[2]))       # the coil's first cloud
+    b = shift_pose(b, ahead[1] - c0[1], ahead[2] - c0[2])
+    c0 = min(b['items'], key=lambda it: math.hypot(it[1] - ahead[1], it[2] - ahead[2]))
+    pose = blend_pts(a, b, T, 'head')
+    g = smooth(T)
+    clouds = [_cloud_swap(ahead, c0, g)]
+    for it in a['items']:
+        if it is not ahead:
+            clouds.append(it[:4] + (round(it[4] * (1 - g), 2), it[5]))
+    pose['items'] = [c for c in clouds if c[4] > 0.02]
+    for _ in pose['items']:
+        M.QUEUE.append(dict(g=0.1, scale=1.0, spread=0.0, presses=[]))
+    return pose, 0.0
+
+
+F_OUT = PER_HOP                            # the coil's frame it steps off from: a hop in, heading left
+
+
+def climbout_pose(f):
+    T = f / (TRANS_N - 1)
+    a = _quiet(frame_pose, F_OUT)[0]
+    b = turned(_quiet(M.frame_pose, F_IN)[0])
+    cb = min(b['items'], key=lambda it: it[1])                          # the walk's cloud ahead (on the left now)
+    ca = min(a['items'], key=lambda it: math.hypot(it[1] - a['pts'][20][0], it[2] - a['pts'][20][1]) if it[4] > 0.5 else 1e9)
+    b = shift_pose(b, ca[1] - cb[1], ca[2] - cb[2])
+    cb = min(b['items'], key=lambda it: math.hypot(it[1] - ca[1], it[2] - ca[2]))
+    pose = blend_pts(a, b, T, 'head')
+    g = smooth(T)
+    clouds = [_cloud_swap(ca, cb, g)]
+    for it in a['items']:
+        if it is not ca:
+            clouds.append(it[:4] + (round(it[4] * (1 - g), 2), it[5]))
+    for it in b['items']:
+        if it is not cb:
+            clouds.append(it[:4] + (round(it[4] * g, 2), it[5]))
+    pose['items'] = [c for c in clouds if c[4] > 0.02]
+    for _ in pose['items']:
+        M.QUEUE.append(dict(g=0.1, scale=1.0, spread=0.0, presses=[]))
+    return pose, 0.0
+
+
+TRANS = {'climbin': (climbin_pose, TRANS_N), 'climbout': (climbout_pose, TRANS_N)}
+
+
+def build_trans(out_dir, names=None):
+    from PIL import Image
+    os.makedirs(out_dir, exist_ok=True)
+    for name, (fn, n) in TRANS.items():
+        if names and name not in names:
+            continue
+        M.QUEUE.clear()
+        svgs = []
+        for f in range(n):
+            ps, _ = fn(f)
+            svgs.append(dragon(OPTIONS['A'], ps))
+        assert not M.QUEUE
+        pairs = [write(out_dir, f'{name}-{f:02d}', s) for f, s in enumerate(svgs)]
+        render(pairs, 1.0)
+        ims = [Image.open(b).convert('RGBA') for _, b in pairs]
+        bg = Image.new('RGBA', ims[0].size, (243, 230, 214, 255))
+        gif = [Image.alpha_composite(bg, im).convert('P', palette=Image.ADAPTIVE) for im in ims]
+        gif = gif + [gif[-1]] * 8 + gif[::-1] + [gif[0]] * 8                     # there and back, as the game plays it
+        gif[0].save(out_dir + f'/_{name}.gif', save_all=True, append_images=gif[1:], duration=70, loop=0, disposal=2)
+        print(f'{name}: {n} frames')
+
+
 def build(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     for old in os.listdir(out_dir):
@@ -469,4 +670,7 @@ def build(out_dir):
 
 
 if __name__ == '__main__':
-    build(HERE + '/out/dragon-motion')
+    if _ARGS and _ARGS[0] == 'trans':
+        build_trans(HERE + '/out/dragon-motion', _ARGS[1:])
+    else:
+        build(HERE + '/out/dragon-motion')
