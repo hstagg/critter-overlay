@@ -116,7 +116,7 @@ def neck_keys(c, tan, t, th):
     for k in range(n):
         u = (k + 0.5) / n
         e = u * u * (3 - 2 * u)
-        h = a0 + d * (0.5 * u + 0.5 * e)
+        h = a0 + d * (0.5 * u + 0.5 * e) + M.neck_wave(u, t) * s   # the walk's wave up the neck, mirrored with the heading
         x += NECK / n * math.cos(h)
         y -= NECK / n * math.sin(h)
         pts.append((x, y))
@@ -128,7 +128,7 @@ def nod(B, t):
     """The head's own turn: well up on the runs (more when it looks up), straight up as it turns round."""
     t0 = B.t[0]
     base = max(-45.0, min(45.0, math.degrees(math.atan2(-t0[1], abs(t0[0])))))
-    up = 40 + 6 * math.sin(2 * math.pi * t - 2.6) + 16 * M.look(t)
+    up = 40 + 6 * math.sin(2 * math.pi * t - 2.6) + 5 * math.sin(2 * math.pi * t - 3.6) + 16 * M.look(t)
     v = smooth(abs(t0[0]) / 0.55)
     return -(90 - (90 - up) * v) - base
 

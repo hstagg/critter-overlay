@@ -126,11 +126,19 @@ def neck_keys(c, tan, t):
     for k in range(n):
         u = (k + 0.5) / n
         e = u * u * (3 - 2 * u)
-        h = a0 + (a1 - a0) * (0.5 * u + 0.5 * e)
+        h = a0 + (a1 - a0) * (0.5 * u + 0.5 * e) + neck_wave(u, t)
         x += NECK / n * math.cos(h)
         y -= NECK / n * math.sin(h)
         pts.append((x, y))
     return [(x, y, 0.0) for x, y in pts[::-5][:-1]]
+
+
+def neck_wave(u, t):
+    """The body's wave carried on up the neck (the developer, 2026-12-21: the
+    head and neck are one with the body, never parked): a slow S that runs
+    from the chest to the head, growing toward the head, so the head sways
+    and follows through behind the body's rise and fall."""
+    return math.radians(13) * u * math.sin(2 * math.pi * t - 2.6 * u - 0.4)
 
 
 def window(t, a, b, r=0.12):
@@ -149,7 +157,8 @@ def look(t):
 def nod(t):
     """Head angle on top of the neck's: up as it springs off, down at the next cloud before landing."""
     ph = 2 * math.pi * t
-    return 12 + 13 * math.sin(ph - 2.6) + 3 * math.sin(2 * ph + 0.5) - 26 * look(t) - (10 if RISE else 0)
+    return (12 + 13 * math.sin(ph - 2.6) + 3 * math.sin(2 * ph + 0.5) + 7 * math.sin(ph - 3.6)   # follow-through
+            - 26 * look(t) - (10 if RISE else 0))
 
 
 def tongue(t):
