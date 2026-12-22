@@ -548,7 +548,7 @@ def guard_parts(f, ring_y):
     curl = window(f, CURL[0], CURL[1], 5)
     rk = ring_keys(tau, ring_y, lift, curl)
     if f <= WIND[1]:
-        T = glide((f - WIND[0]) / (WIND[1] - WIND[0]))
+        T = glide((f - WIND[0]) / (WIND[1] - WIND[0])) ** 0.8   # the tail, hidden behind the cloud, moves first: start sooner
         lead = 'tail'
     else:
         T = 1 - glide((f - UNWIND[0]) / (UNWIND[1] - UNWIND[0]))
