@@ -106,8 +106,8 @@ class Group:
     """Solids that melt together. paint(p, lab, extra) -> colour names' indices for the points p (world space), given
     which solid each lies on; extra is (nearest rod's fraction along it)."""
 
-    def __init__(self, name, paint, gap=2.2, order=0.0):
-        self.name, self.paint, self.gap, self.order = name, paint, gap, order
+    def __init__(self, name, paint, gap=2.2, line=0):
+        self.name, self.paint, self.gap, self.line = name, paint, gap, line    # line 1: outlined against any other form, however close; -1: never is one drawn on it
         self.items = []
 
     def ball(self, c, r, R=None, k=6.0, lab=0):
@@ -223,6 +223,7 @@ class Frame:
         self.lam = np.zeros((h, w), F)
         self.slope = np.zeros((h, w), F)
         self.gap = np.array([g.gap for g in groups], F)
+        self.cross = np.array([g.line for g in groups], F)
         for i, g in enumerate(groups):
             self._add(i, g)
         self._ink()
@@ -307,7 +308,7 @@ class Frame:
         if NATIVE:
             self.ink, self.cast = np.zeros((h, w), np.uint8), np.empty((h, w), F)
             off = np.array([v for k in (0.35, 0.7, 1.0) for v in (round(3.5 * k * self.px), round(9.0 * k * self.px))], np.int32)
-            NATIVE.ink(fp(z), fp(self.gid), fp(self.slope), fp(self.gap), w, h, ctypes.c_float(self.px), ctypes.c_float(INK * self.px),
+            NATIVE.ink(fp(z), fp(self.gid), fp(self.slope), fp(self.gap), fp(self.cross), w, h, ctypes.c_float(self.px), ctypes.c_float(INK * self.px),
                        fp(off), fp(self.ink), fp(self.cast), fp(np.empty(2 * w * h, np.uint8)))
             return
         hit = z > -1e8
@@ -319,6 +320,8 @@ class Frame:
             q, g2 = shift(z, dx, dy, -1e9), shift(gap, dx, dy, 0)
             j = q - z - allow
             far = np.where(hit & (q > -1e8) & (j > g2), np.maximum(far, j / np.maximum(g2, 0.1)), far)
+            i2 = shift(self.gid, dx, dy, -1)
+            far = np.where(hit & (i2 >= 0) & (i2 != self.gid) & (self.cross[i2] > 0) & (self.cross[self.gid] >= 0) & (q > z), np.maximum(far, 3), far)
         rim = np.zeros((h, w), bool)
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
             rim |= hit & ~shift(hit, dx, dy, False)

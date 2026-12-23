@@ -30,7 +30,7 @@ Keys ease in and out unless a note says otherwise. "hold" means a moving hold: 1
 | Rest | Y | CH | P | C | Head centre | Head | Paws |
 |---|---|---|---|---|---|---|---|
 | **S** sit | 0 | 0.26 | +72 | 35 | 0.67 up | T0 N0 K0 | front: on the tummy sides, 0.17 up, 0.25 out, limp; hind: soles to you, 0.10 up, 0.21 out, toes up and 20 out |
-| **W** stand | 90 | 0.30 | 0 | 8 | 0.56 up, 0.29 ahead | T+50 N-4 K0 | all flat, front toes in 20, hind in 8 |
+| **W** stand | 90 | 0.30 | 0 | 8 | 0.56 up, 0.32 ahead | T+50 N-4 K0 | all flat, front toes in 20, hind in 8 |
 | **N** nap | 90 | 0.24 | 0 | 12 | 0.42 up, 0.37 ahead | T+50 N-6 K0 | front: forward under the chin; hind: out behind, soles up |
 
 ## 1. The animal
@@ -79,20 +79,20 @@ Measured from today's art (`panda_rig.py`, option 1), in H:
 
 | Part | Size | Where |
 |---|---|---|
-| Head | ellipse 0.69 wide, 0.58 tall; make it 0.58 deep | centre always **0.41 from the body's centre**: straight up in S, 45 above level in W, 22 above level in N. Today's three drawings all agree on 0.41. |
+| Head | ellipse 0.69 wide, 0.58 tall; make it 0.58 deep | centre always **0.41 from the body's centre**: straight up in S, 39 above level in W (today 45; the walk carries it lower), 26 above level in N. Today's three drawings all agree on 0.41. |
 | Body | front 0.67 wide, 0.52 tall; side 0.71 long, 0.49 deep | an egg, 0.71 x 0.52 x 0.67, fits both |
 | Ears | radius 0.09 | 0.28 either side of the head's middle, 0.22 above it, on the skull's top corners |
 | Eye patches | 0.16 x 0.23, tilted 35, outer end low | 0.14 either side of the middle |
 | Sole | 0.23 wide, 0.20 tall; pink pad 0.11 | |
 | Tail | radius 0.05 | 0.35 behind the body centre, 0.12 above it |
-| Legs | 0.06 of leg shows today | **raise the belly to 0.09 off the floor** and thin the body to 0.42 deep in W only, height unchanged; otherwise no walk can read |
+| Legs | 0.06 of leg shows today | **raise the belly to 0.09 off the floor** and in W only let the body sag longer and shallower, 0.76 long and 0.42 deep, its back at the same height; otherwise no walk can read |
 
 Joint ranges that every pose here stays inside:
 
 | Joint | Range |
 |---|---|
 | Neck | T +-70, N +25 to -60 (chin on chest), K +-30. The centre distance may shorten 0.41 to 0.34 in a tuck; never lengthen past 0.43. |
-| Spine | C -20 to +110 (ball), side bend +-15, twist shoulders against hips +-15 |
+| Spine | C -20 to +110 (ball), side bend +-15, twist shoulders against hips +-25 |
 | Shoulder | fore-aft +75 to -40, out 0 to 100 (arms overhead: 150 up in S), in to 30 across the chest (paws meet at the face) |
 | Elbow | 10 to 120 bend. Paw reach from shoulder: 0.12 to 0.33. |
 | Wrist | +-50; toes in 20 at rest, 35 most |
@@ -139,7 +139,7 @@ No joint may turn more than 30 degrees between frames: 600 degrees/s at 20 fps, 
 | Bow (scene) | the stretch | 2.2 | 20 | 44 | S |
 | Snuggle (scene) | the groom, 3-5 s | 3.4 / 4.0 / 1.6 | 20/12/20 | 148 | S |
 
-About 1,450 frames. If memory needs cutting, cut in this order: groom's second mirrored loop, corners, climb down (play up in reverse), then 15 fps for the slow holds.
+About 1,500 frames. If memory needs cutting, cut in this order: groom's second mirrored loop, corners, climb down (play up in reverse), then 15 fps for the slow holds.
 
 **What it does today that the list above hides**
 
@@ -350,7 +350,7 @@ EL -22 at .08, +12 at .18, -10 at .28, +4 at .38, 0 at .5; head K-3 away at .12;
 
 Slow for its size: 4 swings a second, not 7. It starts at the nose and runs down.
 
-t 0-.25: head N-10, T+12, paws press on thighs (brace). .25-1.05: head K swings +20, -20, +17, -13, +8, -4, one swing each .125 s. Chest R is .4 of the head, .06 s late; bottom .15 of the head, .12 s late. Ears .08 s behind the head, 1.3 x its angle, folding. Cheeks and belly slide .012 the other way. Eyes shut to 1.1. 1.05-1.3: stops, C 40, sways K+4. 1.5: S, E+6 then 0. At 25 fps the head turns about 14 degrees a frame at its fastest: no smears needed.
+t 0-.25: head N-10, T+12, paws press on thighs (brace). .25-1.05: head K swings +20, -20, +17, -13, +8, -4, one swing each .125 s. Chest R is .4 of the head, .06 s late; bottom .15 of the head, .12 s late. Ears .08 s behind the head, 1.3 x its angle, folding. Cheeks and belly slide .012 the other way. Eyes shut to 1.1. 1.05-1.3: stops, C 40, sways K+4. 1.5: S, E+6 then 0. At 25 fps the head averages 13 degrees a frame, about 20 at its fastest: no smears needed.
 
 ### 3.15 Panda roll (3.0 s, 20 fps): the forward somersault
 
@@ -373,7 +373,7 @@ Side view from .4 to 2.3, so the whole circle reads. It travels: **0.70 H (72 px
 | 2.60 | Y 0, P-288 (= +72) | K-5 | arms up .10 | happy eyes, blush |
 | 3.0 | S | S | S | |
 
-Fastest turn is 14 degrees a frame. Hats: the head is the lowest thing at .85-1.15; lift the figure by the hat's overhang, as `panda.gd` does now, with the lift eased in from .55 to .85 and out to 1.5.
+The turn averages 14 degrees a frame at its fastest, about 22 once eased. Hats: the head is the lowest thing at .85-1.15; lift the figure by the hat's overhang, as `panda.gd` does now, with the lift eased in from .55 to .85 and out to 1.5.
 
 ### 3.16 Picked up, held, put down
 
@@ -397,7 +397,7 @@ Held from anywhere, but it always hangs the same way: as if scooped under the ar
 The game turns the whole picture (3 to 16 rad/s). **So the drawing must not rotate**: it is a ball that wobbles.
 
 - Tuck in, .24 s, 25 fps: hang to C 95, N-45, head distance .35, four paws pulled in to .16 from the centre, eyes squeezed shut, E-20.
-- Ball loop, .64 s, 25 fps: one paw pokes out .06 and back each quarter loop (FR, HL, FL, HR). Sq 1.04 / .97 twice a loop. Eyes open wide for 4 frames at .32. Outline fits a circle of radius .40, centred where the game turns it (50 px above its feet at zoom 1).
+- Ball loop, .64 s, 25 fps: one paw pokes out .06 and back each quarter loop (FR, HL, FL, HR). Sq 1.04 / .97 twice a loop. Eyes open wide for 4 frames at .32. Outline fits a circle of radius .46 (47 px), centred where the game turns it (50 px above its feet at zoom 1).
 - Under about 300 px/s the game brings it upright. Start the landing there, not at the stop.
 
 **Landing** (.9 s, 20 fps): 0 ball, upright; .15 opens, P+60, soles lead, legs splay; **.25 bottom down, Sq .84**, CH .22, head N-22 at .32, cheeks and belly spread; .42 Sq 1.05, arms fly up .35; .60 P+78, one arm behind to prop, K+8; .90 S (or straight into dizzy from .60).
@@ -417,18 +417,18 @@ Three stars circle over it (the game draws them, 5 rad/s, 34 px above the head's
 
 ### 3.19 Climb (wall on screen-left, 2.4 s a cycle, 15 fps, loop)
 
-Drawn upright on screen, not a turned walk. Y 100 (a little of its back shows), P+76, belly .03 off the wall, C 10, T+58 so the face looks out at us. Weight hangs from the front paws and pushes on the hind. Body centre .30 from the wall.
+Drawn upright on screen, not a turned walk. Y 100 (a little of its back shows), P+76, belly .03 off the wall, C 10. The head swings between facing us and facing the wall. Weight hangs from the front paws and pushes on the hind. Body centre .30 from the wall.
 
 One cycle climbs .29 H (30 px). At the present 20-30 px/s that is 1.0-1.5 s, which scampers. **Ask for 0.5 x its walking speed on walls.**
 
 | f | Body | Head | Paws |
 |---|---|---|---|
-| 0 | low, all four on | rolls towards the near side, K+10, cheek to the wall | FL lets go |
+| 0 | low, all four on | T+58, K-8: its far cheek meets the wall, face still to us | FL lets go |
 | .15 | R-6 (off the reaching side) | **pressed on the wall: it holds on with its face** | FL reaches to .85 up from the feet, claws spread |
 | .25 | | | FL plants; slides down .02, grips |
-| .30 - .48 | **hauls up .145**, C 28: bottom hitches up last | comes off, N+8, swings across | HR then HL shuffle up .145 |
-| .50 | mirror of 0 | K-10, other side | FR lets go |
-| .50 - 1 | mirrored | mirrored | |
+| .30 - .48 | **hauls up .145**, C 28: bottom hitches up last | comes off, N+8, swings T+58 to +22 | HR then HL shuffle up .145 |
+| .50 | mirror of 0 | T+22, N-14: now the brow and near side of the crown press the wall | FR lets go |
+| .50 - 1 | mirrored | swings back to T+58 during the second haul | mirrored |
 
 Rise only in .30-.48 and .80-.98; still between. The head's full swing is 2.4 s, the cubs' measured 0.4 Hz. Face effort at each haul: eyes squeezed, M .15. E-8. Tail stub out.
 
@@ -457,7 +457,7 @@ Launch speed 295 px/s x zoom gives 24 px and .33 s. (Now 420: 49 px.)
 | 1.0 - 1.5 | R-5 | K+10 | **FR waves at .72 up, .34 out: three waves of the wrist, 35 each way, elbow still** | happy, M .3, blush up |
 | 1.8 | S | S | flops down | eyes 1 |
 
-**Celebrate** (2.0 s, 20 fps; confetti goes off at .2 now, move it to the launch): .30 deep crouch Sq .82, C 55, fists by its chin, eyes shut; **.38 launch**; A 40 px at .59, arms flung up 150, legs starred 40 out, C-10, M .7, happy; **.80 lands**, Sq .80, soles bounce up; 1.0-1.7 rocks R+-8 at .35 s a side, arms still up waving, watching the confetti fall N+10; 1.85 arms drop, C 42, puffs out a breath; 2.0 S. The crowned panda has about 60 px over its head in its window: 40 is safe.
+**Celebrate** (2.0 s, 20 fps; confetti goes off at .2 now, move it to the launch): .30 deep crouch Sq .82, C 55, fists by its chin, eyes shut; **.38 launch**; A 40 px at .59, arms flung up 150, legs starred 40 out, C-10, M .7, happy; **.80 lands**, Sq .80, soles bounce up; 1.0-1.7 rocks R+-8 at .35 s a side, arms still up waving, watching the confetti fall N+10; 1.85 arms drop, C 42, puffs out a breath; 2.0 S. A bare panda has 61 px over its head in its window, and under the confetti crown roughly 50 (from the note in `critter.gd`): 40 fits, but keep the game's cap.
 
 ### 3.21 Tickle (in .3, loop 1.2, out .7; 25 fps)
 
@@ -558,7 +558,7 @@ Heights and gaps, from today's hit boxes, to be trimmed by eye on a still. px at
 
 Three versions of the panda's lean cover them: **level** (R-5 K-12), **over** (R-8 K-18), **down** (R-13 K-24). Draw "over" first.
 
-**Overlap.** Each critter has its own window and we cannot say which is in front. Either keep the overlap to 6 px and no paw round the partner, or lend the partner into the panda's window between its near and far layers, as the 3.6 dragon scenes do ("lent"). The second is far better: the panda's far arm can go round it. Design for lent; check it still reads at 6 px.
+**Overlap.** Each critter has its own window and we cannot say which is in front. Either keep the overlap to 6 px and no paw round the partner, or lend the partner into the panda's window between its near and far layers, as the 3.6 dragon scenes do ("lent"). The second is far better: the panda's near arm (FR) can go round behind it. Design for lent; check it still reads at 6 px.
 
 ### Room for the campfire
 

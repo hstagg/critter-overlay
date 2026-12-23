@@ -33,8 +33,8 @@ def palette(version=''):
                mouth=rgb('#A8504E'), tongue=rgb('#F08C8C'), lid=rgb('#FFFFFF'), claw=mix(b, '#FFFFFF', 0.45),
                leaf=rgb('#A9D873'), leaf2=rgb('#8CC45C'), stem=rgb('#9CCB6B'), stem2=rgb('#6E9F45'))
     dk = {k: v * np.array([0.90, 0.88, 0.90], np.float32) for k, v in lit.items()}
-    dk['white'] = rgb(w) * np.array([0.925, 0.895, 0.885], np.float32)
-    dk['black'] = rgb(b) * np.array([0.80, 0.78, 0.82], np.float32)
+    dk['white'] = rgb(w) * np.array([0.94, 0.91, 0.895], np.float32)
+    dk['black'] = rgb(b) * np.array([0.88, 0.86, 0.90], np.float32)
     for k in ('eye', 'shine', 'ring', 'lid', 'line'):
         dk[k] = lit[k]
     return np.stack([lit[n] for n in N.names]).astype(np.float32), np.stack([dk[n] for n in N.names]).astype(np.float32), rgb(OL)
@@ -42,10 +42,10 @@ def palette(version=''):
 
 BASE = dict(
     yaw=90.0,
-    at=(0.0, 58.0, -27.0),                            # the hips' middle
+    at=(0.0, 62.0, -29.0),                            # the hips' middle
     spine=(0.0, 0.0), bend=0.0, twist=0.0, roll=0.0,  # pitch at the hips and at the chest (0 level, 90 upright); bend sideways; chest turned about the spine; the whole rolled
-    stretch=1.0, fat=1.0, sag=0.0,                    # the spine's length, its girth, and how far the belly hangs
-    neck=(0.0, 44.0, 36.0),                           # chest to the head's middle
+    stretch=1.0, fat=1.0, wide=1.0, sag=0.0,                    # the spine's length, its girth, and how far the belly hangs
+    neck=(0.0, 50.0, 34.0),                           # chest to the head's middle
     head=(0.0, 0.0, 0.0),                             # turn (to its left), nod (down), tilt (to its left)
     fl=(25.0, 0.0, 30.0), fr=(-25.0, 0.0, 30.0),      # front paws: places on the ground under it
     hl=(27.0, 0.0, -32.0), hr=(-27.0, 0.0, -32.0),    # hind feet
@@ -78,15 +78,16 @@ def build(p, version='', wear=None):
     B0 = HR @ rx(-a0)
     Bm = HR @ ry(p['bend'] * 0.5) @ rx(-(a0 + a1) / 2) @ rz(p['twist'] * 0.5)
     B1 = HR @ ry(p['bend']) @ rx(-a1) @ rz(p['twist'])
-    L = 27.0 * p['stretch']
+    L = 29.0 * p['stretch']
     g_ = p['fat'] / math.sqrt(p['stretch'])
+    wd = p['wide']
     d0, d1 = (B0 @ [0, 0, 1.0]) * 0.5 + (Bm @ [0, 0, 1.0]) * 0.5, (Bm @ [0, 0, 1.0]) * 0.5 + (B1 @ [0, 0, 1.0]) * 0.5
     belly = hips + d0 * L + Bm @ [0, -p['sag'], 0]
     chest = hips + d0 * L + d1 * L
     neck = H @ roll @ np.asarray(p['neck'], float)
     hc = chest + neck
     ht, hn, hl = p['head']
-    HD = HR @ ry(ht) @ rx(hn) @ rz(-hl)
+    HD = HR @ ry(ht) @ rx(hn - 7.0) @ rz(-hl)        # it looks up at us a little: the camera is above it
 
     # --- the body and all four legs, one skin
     rec = {}
@@ -105,9 +106,9 @@ def build(p, version='', wear=None):
         return c
 
     body = Group('body', paint_body, gap=2.4)
-    body.ball(hips, (48 * g_, 45 * g_, 43), B0, 0, 0)
-    body.ball(belly, (49 * g_, 46 * g_, 42), Bm, 14, 0)
-    body.ball(chest, (43 * g_, 43 * g_, 38), B1, 14, 0)
+    body.ball(hips, (48 * g_ * wd, 45 * g_, 43), B0, 0, 0)
+    body.ball(belly, (49 * g_ * wd, 46 * g_, 42), Bm, 14, 0)
+    body.ball(chest, (43 * g_ * (1 + (wd - 1) * 0.55), 43 * g_, 38), B1, 14, 0)
     body.rod(chest + B1 @ [0, 2, 8], hc - HD @ [0, 6, 12], 35, 32, 12, 0)
     feet = {}
 
@@ -117,40 +118,41 @@ def build(p, version='', wear=None):
         held = joint + (B0 if hind else B1) @ (np.asarray(foot, float))
         f = world * (1 - p['body']) + held * p['body']
         frame = (H if p['body'] < 0.5 else (B0 if hind else B1)) @ ry(fp[1] * side) @ rx(-fp0)
-        ankle = f + frame @ ([0, 9, -9] if hind else [0, 10, -4])
+        ankle = f + frame @ ([0, 15, -8] if hind else [0, 10, -4])
         kn, ankle = reach(joint, ankle, l1, l2, HR @ (np.asarray(pole) * [side, 1, 1]))
-        f = ankle - frame @ ([0, 9, -9] if hind else [0, 10, -4])
+        f = ankle - frame @ ([0, 15, -8] if hind else [0, 10, -4])
         ctr = f + frame @ ([0, 11, 2] if hind else [0, 10.5, 3])
         body.rod(joint, kn, r[0], r[1], 9, i)
         body.rod(kn, ankle, r[1], r[2], 8, i)
-        body.ball(ctr, (18.5, 11.5, 22) if hind else (17.5, 11, 18.5), frame, 4, i + 4)
+        body.ball(ctr, (22, 12, 21.5) if hind else (17.5, 11, 18.5), frame, 4, i + 4)
         feet[i] = (ctr, frame, hind)
         return kn
 
     for i, nm, sd in ((1, 'hl', 1), (2, 'hr', -1)):
-        hip = hips + B0 @ [sd * 25 * g_, -9, 4]
-        body.ball(hips + B0 @ [sd * 29 * g_, -10, 4], (21, 29, 27), B0, 8, i)
-        limb(i, hip, p[nm], p[nm + 'p'], 25, 24, (23, 18, 15.5), p['knee'], True, sd)
+        hip = hips + B0 @ [sd * (25 + 48 * (wd - 1) * 0.55) * g_, -9, 4]
+        body.ball(hips + B0 @ [sd * (29 + 48 * (wd - 1) * 0.55) * g_, -10, 4], (21, 29, 27), B0, 8, i)
+        limb(i, hip, p[nm], p[nm + 'p'], 25, 24, (23, 18, 14), p['knee'], True, sd)
     for i, nm, sd in ((3, 'fl', 1), (4, 'fr', -1)):
-        sh = chest + B1 @ [sd * 27 * g_, -4, 6]
+        sh = chest + B1 @ [sd * (27 + 18 * (wd - 1)) * g_, -4, 6]
         limb(i, sh, p[nm], p[nm + 'p'], 27, 26, (20, 16.5, 15), p['elbow'], False, sd)
 
-    tail = Group('tail', lambda P, *a: np.full(len(P), N['white'], np.int16), gap=2.0)
+    tail = Group('tail', lambda P, *a: np.full(len(P), N['white'], np.int16), gap=2.0, line=1)
     tail.ball(hips + B0 @ [0, 13, -43], (10, 11, 10), B0)
 
     # --- the head
     view = math.degrees(math.atan2(*(HD.T @ (S.rx(S.PITCH).T @ [0, 0, 1.0]))[[0, 2]]))    # where we are, seen from it: 0 in front, + on its left
-    head = Group('head', lambda P, lab, al, nrm: paint_head(local(P, hc, HD), lab, p, view, version), gap=2.0)
+    head = Group('head', lambda P, lab, al, nrm: paint_head(local(P, hc, HD), lab, p, view, version), gap=2.0, line=1)
     j = p['squash']
     head.ball(hc, (RX / math.sqrt(j), RY * j, RZ / math.sqrt(j)), HD, 0, 0)
     head.ball(hc + HD @ [0, -RY * 0.40, RZ * 0.74], (24, 17 + 2 * p['mouth'], 24), HD, 12, 1)
-    nose = Group('nose', lambda P, lab, al, nrm: np.where(((local(P, hc + HD @ [-2.5, -RY * 0.29, RZ * 1.16], HD) / [2.6, 1.5, 6]) ** 2).sum(1) < 1, N['ring'], N['nose']).astype(np.int16), gap=9)
-    nose.ball(hc + HD @ [0, -RY * 0.32, RZ * 1.10], (8.4, 6.2, 5.2), HD)
+    nose = Group('nose', lambda P, lab, al, nrm: np.where(((local(P, hc + HD @ [-2.5, -RY * 0.29, RZ * 1.16], HD) / [2.6, 1.5, 6]) ** 2).sum(1) < 1, N['ring'], N['nose']).astype(np.int16), gap=9, line=-1)
+    nose.ball(hc + HD @ [0, -RY * 0.29, RZ * 1.10], (8.8, 4.9, 5.2), HD)
+    nose.ball(hc + HD @ [0, -RY * 0.36, RZ * 1.10], (5.2, 5.2, 4.8), HD, 6)
     ears = []
     for sd, e in ((1, p['ears'][0]), (-1, p['ears'][1])):
         base = np.array([sd * RX * 0.62, RY * 0.55, -4.0])
         tip = base + rz(-sd * e) @ np.array([sd * RX * 0.18, RY * 0.23, -2.0])
-        g = Group('ear', lambda P, *a: np.full(len(P), N['black'], np.int16), gap=2.0)
+        g = Group('ear', lambda P, *a: np.full(len(P), N['black'], np.int16), gap=2.0, line=1)
         g.ball(hc + HD @ tip, (EAR, EAR, 12.5), HD @ rz(-sd * (38 + e)) @ ry(sd * 14))
         ears.append(g)
     rec.update(head=hc, HD=HD, view=view, chest=chest, B1=B1, hips=hips, feet={k: v[0] for k, v in feet.items()})
@@ -194,17 +196,20 @@ def paint_head(P, lab, p, view, version):
     mx, my = P[:, 0], P[:, 1]
     front = P[:, 2] > 0
     c[front & oval(mx, my + RY * 0.4, RX * 0.3, RY * 0.24)] = N['muzzle']
-    # looked at from the side, the near eye sits a little further round to us
-    k = np.clip(abs(view) / 90.0, 0, 1)
-    slip = 13.0 * k * k * (3 - 2 * k)
+    # the eyes slide a little as the head turns from us: the near one back to the cheek, so a profile has an eye and not
+    # a slit, and home again before the back of the head comes round; the far one towards the nose
+    a = abs(view)
+    near = 19.0 * float(S.sm(25, 90, a) * (1 - S.sm(95, 135, a)))
+    far = -11.0 * float(S.sm(20, 55, a) * (1 - S.sm(95, 135, a)))
     for sd in (1, -1):
-        az = sd * (23.6 + (slip if sd * view > 0 else 0.0))
+        slip = near if sd * view > 0 else far
+        az = sd * (23.6 + slip)
         u, v, on = feature(q, az, -1.2)
         w = 1.09
         rot = 35 * sd
         m = on & oval(u, v, 17 * w, 24, rot)
         c[m] = N['black']
-        ub, vb, onb = feature(q, sd * (42.8 + slip * 0.5 * (sd * view > 0)), -21.1)
+        ub, vb, onb = feature(q, sd * (42.8 + slip * 0.6), -21.1)
         b = onb & oval(ub, vb, RX * 0.15 * 1.25, RY * 0.105)
         c[b & ~m] = N['blush']
         c[b & m] = N['blush_b']
@@ -264,6 +269,7 @@ def sprig(hc, HD):
 
 # --- the four ways it is at rest -----------------------------------------------------------------------------
 STAND = pose()
-SIT = pose(yaw=0.0, at=(0, 45, -14), spine=(66.0, 84.0), neck=(0, 44, 13), fat=1.03,
-           fl=(35, 38, 34), fr=(-35, 38, 34), flp=(-38, -20), frp=(-38, -20), elbow=(1.0, -0.2, -0.6),
-           hl=(44, 9, 37), hr=(-44, 9, 37), hlp=(82, 10), hrp=(82, 10), knee=(1.0, 0.6, 0.2))
+SIT = pose(yaw=0.0, at=(0, 46, -14), spine=(66.0, 84.0), neck=(0, 43, 18), fat=1.0, wide=1.42, stretch=0.9,
+           fl=(37, 36, 38), fr=(-37, 36, 38), flp=(-62, -12), frp=(-62, -12), elbow=(0.7, -0.2, 0.1),
+           hl=(45, 11, 42), hr=(-45, 11, 42), hlp=(82, 10), hrp=(82, 10), knee=(1.0, 0.6, 0.2))
+WALKHEAD = (52.0, 2.0, 0.0)                            # how it carries its head on all fours: its face turned to us

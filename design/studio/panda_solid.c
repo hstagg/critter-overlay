@@ -104,7 +104,7 @@ API void grow(const unsigned char *m, unsigned char *out, int w, int h, float r)
 }
 
 /* The ink line, and the shadow a near form throws on a far one. gap: how far each group must stand clear to get a line. */
-API void ink(const float *z, const short *gid, const float *slope, const float *gap, int w, int h, float px, float r,
+API void ink(const float *z, const short *gid, const float *slope, const float *gap, const float *cross, int w, int h, float px, float r,
              const int *off, unsigned char *out, float *cast, unsigned char *tmp) {
     static const int D[8][2] = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
     const float far_[3] = {1.0f, 1.7f, 2.6f}, rad[3] = {0.55f, 0.8f, 1.0f};
@@ -122,6 +122,7 @@ API void ink(const float *z, const short *gid, const float *slope, const float *
                 int q = yy * w + xx;
                 float g = gap[gid[q]], j = z[q] - z[o] - allow;
                 if (j > g && j / g > m) m = j / g;
+                if (gid[q] != gid[o] && cross[gid[q]] > 0 && cross[gid[o]] >= 0 && z[q] > z[o] && m < 3) m = 3;   /* a form that always has its line */
             }
             cls[o] = rim ? 4 : m > far_[2] ? 3 : m > far_[1] ? 2 : m > far_[0] ? 1 : 0;
             float b = z[o];

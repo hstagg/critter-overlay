@@ -13,7 +13,7 @@ import panda_solid as S
 BG = (243, 230, 214, 255)
 
 
-def draw(p, px=0.9, box=(-125, -14, 125, 215), version='', pal=None):
+def draw(p, px=0.9, box=(-140, -26, 140, 215), version='', pal=None):
     g, rec = M.build(p, version)
     f = S.Frame(g, px, box)
     return f.paint(*(pal or M.palette(version)))
