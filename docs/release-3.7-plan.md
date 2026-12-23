@@ -192,12 +192,22 @@ into this section when it arrives.
 
 ## 8. Shared machines
 
-- **The developer's PC** is short of memory and he is using it. Headless tests
-  and drawing scripts are fine; run at most two heavy processes at once. No
-  windowed runs of the game here.
+- **The developer's PC** is short of memory and he is using it. Many chats
+  share it, so heavy processes are gated, whoever starts them. A heavy process
+  is a render worker, Godot, ffmpeg or a headless browser. Before starting
+  one, read the free memory
+  (`(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB`, in GB):
+  under 1.5, wait a minute and look again; under 2.5, run one, not two; never
+  more than two. Thinking, reading, writing and helper agents cost almost
+  nothing here, so do those while you wait. No windowed runs of the game here.
 - **The test VM** is shared by every chat. Anything that opens a window runs
-  there. Check it is free first, never stop another chat's run, and leave its
-  repository on `main` and clean (`tools/soak/vm/README.md`).
+  there. Check it is free first and never stop another chat's run
+  (`tools/soak/vm/README.md`). Its checkout `C:\critter-overlay` stays on
+  `main` and clean, and no chat switches its branch: for a run from your own
+  branch, add a worktree of it (`git -C C:\critter-overlay worktree add
+  C:\c37\<your-name> origin/<your-branch>`), run there, and remove it when you
+  finish. The VM's disk is small (about 8 GB free): bring results back and
+  delete them there.
 - **The VM's host** has idle processor cores for rendering, but little memory
   and disk. Keep to three processes, check memory and disk before each batch,
   bring results back and delete them there. Installs go in a user folder only.
