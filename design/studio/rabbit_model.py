@@ -20,7 +20,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rabhog_draw as D
 from rabhog_draw import Group, rgb, put
-from rabhog_rig import (BLUSH, NOSE, Face, blush, cd, eye, heading, knee, lerp, mark, sd, shape, smooth, turn)
+from rabhog_rig import (BLUSH, NOSE, Face, blush, cd, eye, heading, keys, knee, lerp, mark, sd, shape, smooth, turn)
 
 HEAD = np.array([62.0, 62.0, 78.0])          # half its length, height and width
 OL = '#6B4A3A'
@@ -31,11 +31,12 @@ LOOKS = {
     'lop': dict(fur='#FBF4EC', shade='#E8D8CC', inner='#F7B8C0', inner_sh='#E89CA8', tail='#FFFFFF', tail_sh='#E9DFD8', nose='#E7837F', lop=1),
 }
 
+EAR_W = [(0, 11), (0.2, 15.2), (0.4, 18.0), (0.58, 19.0), (0.76, 17.6), (0.9, 14.2), (1.0, 10.5)]     # half its width, up its length
 EAR = dict(back=6.0, out=9.0, bend=8.0, twist=0.0, curl=0.0)       # lean back, lean out, curve back along it, open outwards
 FACE = dict(open=1.0, happy=0.0, squeeze=0.0, look=[0.0, 0.0], jaw=0.0, nose=0.0, tongue=0.0, puff=0.0)
 POSE = dict(
     x=0.0, y=0.0, z=0.0, heading=90.0, tip=0.0, roll=0.0, spin_at=[0.0, 50.0],   # the whole of it: place, turn, and tumbling about spin_at
-    pelvis=[-16.0, 42.0, 0.0], spine=38.0, len=36.0, sway=0.0, fat=1.0,
+    pelvis=[-16.0, 42.0, 0.0], spine=38.0, len=36.0, sway=0.0, fat=1.0, hunch=50.0,
     head=[14.0, 58.0, 0.0], yaw=0.0, pitch=0.0, tilt=0.0,           # the head from the chest; its turn is its own, not the body's
     hl=[14.0, 0.0, -37.0, 0.0], hr=[14.0, 0.0, 37.0, 0.0],            # hind feet: the middle of the sole, and its tilt (+ toes up)
     fl=[34.0, 0.0, -15.0, 0.0], fr=[34.0, 0.0, 15.0, 0.0],          # fore paws
@@ -91,7 +92,7 @@ def skeleton(p):
 def ear(g, look, S, H, e, side, lop):
     """One ear, a leaf curved along its length: forms down it, pink on the face that opens forward."""
     root = np.array([-4.0, 50.0, side * 27.0])
-    n, L = 17, 86.0
+    n, L = 15, 80.0
     P = S['W'](S['head'] + 0) * 0 + S['hw'] + H @ root
     back, out = e['back'], e['out']
     tw = e['twist'] * side
@@ -111,9 +112,9 @@ def ear(g, look, S, H, e, side, lop):
         axes.append(ax)
         if i:
             pts.append(pts[-1] + H @ d * (L / (n - 1)))
-        w.append(np.interp(t, [0, 0.15, 0.35, 0.55, 0.75, 0.9, 1.0], [11, 14.5, 17.6, 19, 18.2, 14.8, 9.5]))
-    for q, ax, ww in zip(pts, axes, w):
-        g.add(q, (9.5, 5.0, ww), ax)
+        w.append(keys(t, EAR_W))
+    for i in range(n - 1):                         # a chain of flat tapering pieces: each axis 2 is across the ear
+        g.limb(pts[i], pts[i + 1], w[i], w[i + 1], up=axes[i][:, 1], wide=(0.32, 1.0))
     pts, axes = np.array(pts, np.float32), np.array(axes, np.float32)
     in_c, in_s = rgb(look['inner']), rgb(look['inner_sh'])
     pt = look.get('patch')
@@ -127,7 +128,7 @@ def ear(g, look, S, H, e, side, lop):
         across = (d * A[:, :, 2]).sum(1)
         front = (N * A[:, :, 1]).sum(1)
         half = np.interp(up, np.arange(n), np.array(w)) - 6.6
-        m = (front > 0.1) & (np.abs(across) < half * np.clip((n - 1.2 - up) / 3.0, 0, 1) ** 0.5) & (up > 1.5)
+        m = (front > 0.1) & (np.abs(across) < half * np.clip((n - 1.6 - up) / 4.5, 0, 1) ** 0.5) & (up > 1.2)
         put(col, sh, m, in_c, shade=in_s)
     g.paint = paint
     return pts
@@ -143,9 +144,9 @@ def build(p, look='common', wear=None):
     st = math.sqrt(36.0 / max(p['len'], 12.0)) ** 0.6 * p['fat']
     al = T @ S['along']
     ax = D.frame_of(al, T @ np.array([0, 1.0, 0]) if abs(S['along'][1]) < 0.95 else T @ np.array([-1.0, 0, 0]))
-    body = Group('body', fur, 9.0, shd, cls='body')
+    body = Group('body', fur, 9.0, shd, soft=True)
     body.add(pel, np.array([43, 41, 46]) * st, ax)
-    body.add((pel + chest) / 2 + al * 2, np.array([38, 37, 41]) * st, ax)
+    body.add((pel + chest) / 2 + al * 2 + ax[:, 1] * (p['hunch'] * 0.2 - 8), np.array([38, 37, 41]) * st, ax)
     body.add(chest, np.array([33, 34, 37]) * st, ax)
     groups = [body]
     pt = look.get('patch')
@@ -160,7 +161,7 @@ def build(p, look='common', wear=None):
     for k, sg in (('hl', -1), ('hr', 1)):
         f = np.asarray(p[k][:3], float)
         tilt = p[k][3]
-        hip = S['pel'] + S['along'] * 2 + np.array([0, -3.0, sg * 27.0])
+        hip = S['pel'] + S['along'] * 2 + np.array([0, -1.0, sg * 26.0])
         fa = turn(0, tilt, 0)                       # the foot's own axes
         heel = f + fa @ np.array([-17.0, 9.0, 0])
         kn, heel2 = knee(hip, heel, 30, 34, np.array([1.0, 0.45, sg * 0.35]))
@@ -169,8 +170,8 @@ def build(p, look='common', wear=None):
         th = Group('thigh' + k, fur, 8.0, shd, soft=True)
         c = hip * 0.55 + kn * 0.45
         d = kn - hip
-        th.add(W(c + np.array([0, 0, sg * 3.0])), np.array([28, 25, 16]) * p['fat'], T @ D.frame_of(d + np.array([0.01, 0, 0]), (0, 1, 0)))
-        th.limb(W(kn), W(heel2), 14, 9.5, up=T @ np.array([0, 0, 1.0]))
+        th.add(W(c + np.array([0, 0, sg * 3.0])), np.array([28, 24, 12.5]) * p['fat'], T @ D.frame_of(d + np.array([0.01, 0, 0]), (0, 1, 0)))
+        th.limb(W(kn + np.array([0, 0, -sg * 2.0])), W(heel2 + np.array([0, 1.0, -sg * 5.0])), 12.5, 7.5, up=T @ np.array([0, 0, 1.0]))
         if pt:
             q = W(kn * 0.4 + heel2 * 0.6).astype(np.float32)
             up = (T @ (kn - heel2)).astype(np.float32)
@@ -201,7 +202,7 @@ def build(p, look='common', wear=None):
         feet[k] = W(f)
     # the scut
     lift, wag = p['tail']
-    rear = -S['along'] * 40 + np.array([0, 9.0 + 0.35 * lift, 0.5 * wag])
+    rear = -S['along'] * 34 + np.array([0, 9.0 + 0.35 * lift, 0.5 * wag])
     tl = Group('tail', look['tail'], 5.0, look['tail_sh'])
     TA = T @ turn(wag, lift, 0)
     tl.add(W(S['pel'] + rear), (15, 15, 15), TA).add(W(S['pel'] + rear + np.array([-3.0, 6, 0])), (11, 11, 11), TA)
@@ -213,15 +214,18 @@ def build(p, look='common', wear=None):
     fc = p['face']
     hd = Group('head', fur, 7.0, shd)
     hd.add(hw, HEAD, H)
-    hd.add(hw + H @ np.array([44.0, -21.0, 0]), (21, 17 + 1.5 * fc['jaw'], 27), H)                  # the muzzle
+    hd.add(hw + H @ np.array([49.0, -20.0, 0]), (22, 17 + 1.5 * fc['jaw'], 27), H)                  # the muzzle
     for sg in (-1, 1):
         hd.add(hw + H @ np.array([24.0, -24.0, sg * 34.0]), (32, 27, 34 + 4 * fc['puff']), H)        # cheeks
     F = Face(hw, H, HEAD + np.array([1.0, 0, 0]))
     away = math.degrees(math.atan2(math.hypot(H[0, 0], H[1, 0]), H[2, 0]))                          # how far the face is turned from us
-    lon = 21.5 + 25.0 * smooth((away - 28) / 62)
+    slide = smooth((away - 25) / 60)
     n = (1.0 + 0.16 * fc['nose'], 1.0 - 0.22 * fc['nose'])
 
+    F2 = Face(hw + H @ np.array([49.0, -20.0, 0]), H, (22.5, 17.5, 27.5))
+
     def paint(P, N, who, col, sh, lam):
+        F.N = F2.N = N
         if pt:                                     # the two dark patches, one over each eye, a white blaze between
             for sg in (-1, 1):
                 q = D.local(P, hw, H)
@@ -229,25 +233,25 @@ def build(p, look='common', wear=None):
                 back = (q[:, 0] < 6) & (q[:, 2] * sg > 4) & (q[:, 1] > -34)
                 put(col, sh, m | back, pt, shade=look['patch_sh'])
         for sg in (-1, 1):
-            shape(P, col, sh, F, sg * 44, -23, lambda a, b: (a / 14) ** 2 + (b / 7.5) ** 2 < 1, tint(col, look), shade='#DE9C98')
+            far = (H @ np.array([0, 0, sg]))[2] < 0
+            lon = 21.5 + (-3.0 if far else 25.0) * slide
+            shape(P, col, sh, F, sg * 44, -23, lambda a, b: (a / 14) ** 2 + (b / 7.5) ** 2 < 1, tint(col, look), shade='#EBB0AA')
             eye(P, col, sh, F, sg * lon, 1.0, 13.0, 16.0, fc['open'], fc['happy'], fc['squeeze'], fc['look'], side=sg)
-        lat = -22.0
-        F2 = Face(hw + H @ np.array([44.0, -21.0, 0]), H, (23.0, 17.0, 27.0))
         j = fc['jaw']
         if j > 0.03:
             shape(P, col, sh, F2, 0, -18, lambda a, b: (a / (6 + 2.5 * j)) ** 2 + ((b + 3 + 5 * j) / (1 + 9.5 * j)) ** 2 < 1, '#8E4A4C', shade='#7A3E42')
             shape(P, col, sh, F2, 0, -18, lambda a, b: (a / (4.5 + 1.5 * j)) ** 2 + ((b + 5 + 10 * j) / (0.5 + 4.5 * j)) ** 2 < 1, '#F08F93', shade='#E07C82')
         mark(P, col, sh, F2, 0, -18, [(-8, -1.5), (-6, -4), (-3.5, -4.4), (0, -0.5), (3.5, -4.4), (6, -4), (8, -1.5)], 3.0, OL)
     hd.paint = paint
-    ns = Group('nose', look['nose'], 1.2, look['nose'], cls='nose')
-    nz = hw + H @ np.array([64.5, -13.5 + 0.9 * fc['nose'], 0])
+    ns = Group('nose', look['nose'], 1.2, look['nose'], ink=0.5)
+    nz = hw + H @ np.array([69.0, -11.5 + 0.9 * fc['nose'], 0])
     for sg in (-1, 1):
-        ns.add(nz + H @ np.array([-1.0, 1.0, sg * 2.6 * n[0]]), np.array([3.6, 2.6 * n[1], 3.2 * n[0]]), H)
-    ns.add(nz + H @ np.array([-0.5, -1.8 * n[1], 0]), (3.4, 2.8 * n[1], 2.6), H)
+        ns.add(nz + H @ np.array([-1.0, 1.0, sg * 3.6 * n[0]]), np.array([4.0, 3.4 * n[1], 4.4 * n[0]]), H)
+    ns.add(nz + H @ np.array([-0.5, -2.2 * n[1], 0]), (3.8, 3.8 * n[1], 3.6), H)
     groups.append(ns)
     ears = []
     for k, sg in (('ear_l', -1), ('ear_r', 1)):
-        g = Group(k, fur, 4.0, shd)
+        g = Group(k, fur, 0.35, shd)
         ears.append(ear(g, look, S, H, p[k], sg, look.get('lop')))
         groups.append(g)
     groups.append(hd)

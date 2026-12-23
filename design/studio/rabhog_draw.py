@@ -64,28 +64,26 @@ class Group:
         self.name, self.colour, self.k, self.ink, self.paint = name, colour, k, ink, paint
         self.shade = shade
         self.cls = cls or name       # groups of one class have no line between them
-        self.c, self.r, self.ax = [], [], []
+        self.c, self.r, self.ax, self.e = [], [], [], []
         self.blades = []             # spikes, 18 numbers each: root, tip, half width, bend, body, tip and edge colour, edge width
         self.bias = 0.0
-        self.soft = soft             # its line fades out where it only just touches what is behind it
+        self.soft = soft             # between two soft ones the line fades out where they only just part
 
-    def add(self, c, r, ax=None):
+    def add(self, c, r, ax=None, e=(0.0, 0.0)):
         self.c.append(np.asarray(c, float))
         self.r.append(np.broadcast_to(np.asarray(r, float), (3,)).copy())
         self.ax.append(np.eye(3) if ax is None else np.asarray(ax, float))
+        self.e.append(e)
         return self
 
-    def limb(self, a, b, ra, rb, up=(0, 0, 1), n=None, flat=1.0):
-        """A tapering round limb from a to b."""
+    def limb(self, a, b, ra, rb, up=(0, 0, 1), wide=(1.0, 1.0)):
+        # A tapering round-ended limb from a to b; its section squashed along `up` and across it by `wide`.
         a, b = np.asarray(a, float), np.asarray(b, float)
         L = float(np.linalg.norm(b - a))
-        n = n or max(2, int(math.ceil(L / (0.4 * min(ra, rb)))) + 1)
-        ax = frame_of(b - a if L > 1e-6 else (0, 1, 0), up)
-        for i in range(n):
-            t = i / (n - 1)
-            r = ra + (rb - ra) * t
-            self.add(a + (b - a) * t, (r, r, r * flat), ax)
-        return self
+        if L < abs(ra - rb) + 0.05:              # one end swallows the other
+            r = max(ra, rb)
+            return self.add((a + b) / 2, (r, r * wide[0], r * wide[1]), frame_of(b - a if L > 1e-6 else (0, 1, 0), up))
+        return self.add((a + b) / 2, (L / 2, ra, rb), frame_of(b - a, up), wide)
 
 
 def view(pitch=PITCH):
@@ -154,7 +152,8 @@ def picture(groups, box, px=0.75, ss=3, pitch=PITCH, line=4.0, cast=True, ids=Fa
             C = np.array([V @ c for c in g.c], np.float32)
             A = np.array([V @ a for a in g.ax], np.float32)
             R = np.array(g.r, np.float32)
-            m = lib.trace(len(C), _p(C), _p(A), _p(R), F(g.k), F(s), F(ox), F(oy), w, h, F(g.bias), _p(Z), _p(at), _p(P), _p(N), _p(who))
+            E = np.array(g.e, np.float32)
+            m = lib.trace(len(C), _p(C), _p(A), _p(R), _p(E), F(g.k), F(s), F(ox), F(oy), w, h, F(g.bias), _p(Z), _p(at), _p(P), _p(N), _p(who))
             if m:
                 a, p, nn = at[:m], P[:m], N[:m]
                 col = np.broadcast_to(rgb(g.colour), (m, 3)).copy()
@@ -176,9 +175,9 @@ def picture(groups, box, px=0.75, ss=3, pitch=PITCH, line=4.0, cast=True, ids=Fa
         k[off:] = np.maximum(k[off:], (zq > Z[off:] + 10) & (cls[iq + 1] != cls[ID[off:] + 1]) & (Z[off:] > -5e3))
     RGB += (SH - RGB) * k[:, None]
     INK = np.zeros(n, np.float32)
-    lib.lines(w, h, _p(Z), _p(ID), _p(cls), _p(inkof), _p(soft), F(line / 2 * s), F(3.0), F(8.0), F(26.0), _p(INK))
+    lib.lines(w, h, _p(Z), _p(ID), _p(cls), _p(inkof), _p(soft), F(line / 2 * s), F(3.0), F(17.0), F(26.0), F(0.86), _p(INK))
     hit = Z > -5e3
-    al = np.maximum(hit, INK > 0.5).astype(np.float32)
+    al = np.maximum(hit, INK).astype(np.float32)
     ol = np.array(OL, np.float32)
     col = np.where(hit[:, None], RGB + (ol - RGB) * INK[:, None], ol)
     pm = (col * al[:, None]).reshape(h0, ss, w0, ss, 3).mean((1, 3))

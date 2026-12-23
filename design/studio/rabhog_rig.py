@@ -67,6 +67,7 @@ class Face:
 
     def __init__(self, centre, axes, radii):
         self.c, self.ax, self.rad = np.asarray(centre, float), np.asarray(axes, float), np.asarray(radii, float)
+        self.N = None
 
     def plane(self, P, lon, lat):
         """(across, up, in front) of the point of the head at longitude lon (+ its right) and latitude lat, degrees."""
@@ -79,7 +80,10 @@ class Face:
         up /= np.linalg.norm(up)
         ac = np.cross(nw, up)
         q = (P - at.astype(np.float32))
-        return q @ ac.astype(np.float32), q @ up.astype(np.float32), q @ nw.astype(np.float32)
+        c = q @ nw.astype(np.float32)
+        if self.N is not None:                   # only where the skin faces the way this thing does
+            c = np.where(self.N @ nw.astype(np.float32) > 0.35, c, 99.0)
+        return q @ ac.astype(np.float32), q @ up.astype(np.float32), c
 
 
 def eye(P, col, sh, face, lon, lat, rx, ry, open_=1.0, happy=0.0, squeeze=0.0, look=(0, 0), ink='#6B4A3A', side=1, iris=None,
@@ -90,7 +94,7 @@ def eye(P, col, sh, face, lon, lat, rx, ry, open_=1.0, happy=0.0, squeeze=0.0, l
     a = a - look[0]
     b = b - look[1]
     rx, ry = rx * scale, ry * scale
-    front = np.abs(c) < 26
+    front = np.abs(c) < 10
     ink_c = rgb(ink)
     if squeeze > 0.5:
         s = side
@@ -129,18 +133,18 @@ def eye(P, col, sh, face, lon, lat, rx, ry, open_=1.0, happy=0.0, squeeze=0.0, l
 def blush(P, col, sh, face, lon, lat, rx=13, ry=7, k=0.5):
     a, b, c = face.plane(P, lon, lat)
     d = (a / rx) ** 2 + (b / ry) ** 2
-    m = (d < 1) & (np.abs(c) < 26)
+    m = (d < 1) & (np.abs(c) < 24)
     put(col, sh, m, BLUSH, k, shade='#E08A88')
 
 
 def mark(P, col, sh, face, lon, lat, pts, width, colour):
     a, b, c = face.plane(P, lon, lat)
-    put(col, sh, stroke(a, b, pts, width) & (np.abs(c) < 26), colour, shade=colour)
+    put(col, sh, stroke(a, b, pts, width) & (np.abs(c) < 8), colour, shade=colour)
 
 
 def shape(P, col, sh, face, lon, lat, inside, colour, shade=None):
     a, b, c = face.plane(P, lon, lat)
-    put(col, sh, inside(a, b) & (np.abs(c) < 26), colour, shade=shade)
+    put(col, sh, inside(a, b) & (np.abs(c) < 24), colour, shade=shade)
 
 
 # --- poses, keys and springs -----------------------------------------------------------------------
