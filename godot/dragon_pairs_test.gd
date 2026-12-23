@@ -56,7 +56,7 @@ class Host extends Node:
 	var leaving := false
 	var kind := "roam"
 	var centre_off := Vector2.ZERO
-	var size := 330
+	var size := 344
 	var foot_drop := 50.0
 	var throw_v := Vector2.ZERO
 	var edges := PackedFloat32Array()
@@ -108,6 +108,11 @@ func play(pairs: Pairs, hosts: Array, p, limit: float) -> Dictionary:
 		seen.props = maxi(seen.props, p.get_meta("props", []).size())
 		if p.b.critter.get("unseen"):
 			seen.hidden = true
+		if p.name == "dragon_ring" and p in pairs.active:
+			# Drawn once on every frame: by its own window or by the other's.
+			var both: bool = p.a.critter.pair_draw.has("far") and p.a.critter.pair_draw.far.visible
+			if both == p.b.critter.sheet.visible:
+				seen.twice = "%s at %.2f s" % [p.a.critter.cur, t]
 		if p.a.critter.get("body") != null and p.a.critter.body.get_children().any(func(n): return n is DragonPairs.Fireworks):
 			seen.burst = true
 		if p.stage == "act" and p in pairs.active:
@@ -172,7 +177,7 @@ func _init() -> void:
 		check(Pairs.PAIRS[n][3] == [sc.partner], "%s: the script's partner is the pair's (%s)" % [n, sc.partner])
 		var k = host(sc.partner, 100.0, 1)
 		for d in sc.get("do", []):
-			check(d[1].any(func(b): return b in ["doze", "wake", "face"] or k.critter.can_do(b)), "%s: the %s can do one of %s" % [n, sc.partner, d[1]])
+			check(d[1].any(func(b): return b in ["doze", "wake", "face", "trot"] or k.critter.can_do(b)), "%s: the %s can do one of %s" % [n, sc.partner, d[1]])
 		for d in sc.get("props", []):
 			check(Dragon.info().props.has(d.name), "%s: there is a %s" % [n, d.name])
 			for sh in d.show:
@@ -238,6 +243,7 @@ func _init() -> void:
 		check(c in seen.a, "the walker plays %s (%s)" % [c, seen.a])
 	check(seen.a[-1] == "sit" or seen.a[-1] == "walk", "and comes back down to its cloud (%s)" % seen.a[-1])
 	check(seen.hidden and not b.critter.unseen, "the other's own picture hides while they circle, and shows after")
+	check(not seen.has("twice"), "the other is drawn exactly once on every frame (%s)" % seen.get("twice", ""))
 	check(seen.burst, "the pearl bursts into fireworks")
 	check(paid[0] == 1, "a forced nip pays once (%d)" % paid[0])
 	check(seen.has("centre") and signf(seen.centre.x) == signf(b.critter.position.x - a.critter.position.x) and a.centre_off == Vector2.ZERO,

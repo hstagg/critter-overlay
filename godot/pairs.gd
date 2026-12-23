@@ -262,7 +262,7 @@ func _step(p: Pair, delta: float, zoom: float) -> void:
 		if p.get_meta("nipped", false) and not p.has_meta("paid"):
 			p.set_meta("paid", true)
 			nipped.emit()
-		if p.has_meta("over"):
+		if p.has_meta("ended"):
 			_finish(p)
 			return
 	match p.name:

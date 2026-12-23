@@ -112,7 +112,7 @@ func _init() -> void:
 
 	# Every clip in every colour: its sheet, and every frame inside it.
 	var info := Dragon.info()
-	for c in ["walk", "turn", "land", "rise", "sit", "coil", "nap", "wake", "held", "thrown", "dizzy", "drop", "climbin", "climb", "climbout", "divein", "descend", "diveout"]:
+	for c in ["walk", "turn", "land", "rise", "sit", "coil", "nap", "wake", "pickup", "pickup-walk", "held", "fling", "thrown", "dizzy", "drop", "climbin", "climb", "climbout", "divein", "descend", "diveout"]:
 		check(info.clips.has(c), "clips.json has a %s clip" % c)
 	var a := Dragon.atlas_for()
 	for colour in Species.variants("dragon"):
@@ -203,7 +203,14 @@ func _init() -> void:
 		seen = until(d, "turn", 30.0, true)
 		check(d.cur == "turn" and d.face_shown == f0, "the picture faces the old way while it turns")
 		var turned_at := int(d.gait * d._n("walk"))
-		seen = until(d, "walk")
+		# On every frame the picture is flipped the way it faces: the clip and the flip change together.
+		var flash := false
+		for i in 200:
+			d.tick(1.0 / 60.0)
+			flash = flash or signf(d.scale.x) != float(d.face_shown)
+			if d.cur == "walk":
+				break
+		check(not flash, "the turn never flashes its mirror image")
 		check(d.face_shown == -f0 and d.facing == -f0, "and the new way after (%d)" % d.face_shown)
 		check(turned_at in stop_frames, "it turned at one of its stops (%d)" % turned_at)
 
@@ -221,11 +228,15 @@ func _init() -> void:
 	# Picked up and flung: sudden, head first. When it stops it is dizzy, hauls itself onto a cloud and rests.
 	d.held = true
 	d.tick(0.05)
-	check(d.cur == "held", "held plays held at once")
+	check(d.cur == "pickup", "picked up, it is lifted off its cloud (%s)" % d.cur)
+	seen = until(d, "held", 2.0)
+	check(d.cur == "held", "and hangs: %s" % [seen])
 	host.state = "sliding"
 	host.throw_v = Vector2(-900, 0)
 	d.tick(0.01)
-	check(d.cur == "thrown" and d.face_shown == -1, "thrown plays thrown at once, head first (%s, %d)" % [d.cur, d.face_shown])
+	check(d.cur == "fling" and d.face_shown == -1, "thrown, it is flung head first (%s, %d)" % [d.cur, d.face_shown])
+	until(d, "thrown", 2.0)
+	check(d.cur == "thrown", "and flies")
 	host.state = "live"
 	host.throw_v = Vector2.ZERO
 	d.held = false

@@ -149,7 +149,7 @@ const DATA := {
 	# drawn frame by frame from its motion studies (critters/dragon.gd).
 	"dragon": {
 		"gait": "a hop from cloud to cloud",
-		"window": 330.0,   # px at zoom 1 (host.gd WINDOW is 240): its fire and its flying need the room
+		"window": 344.0,   # px at zoom 1 (host.gd WINDOW is 240): its fire and its flying need the room
 		"script": preload("res://critters/dragon.gd"),
 		"sound": "unicorn",
 		"pop": [Color8(77, 184, 138), Color8(246, 215, 118), Color8(232, 96, 76)],

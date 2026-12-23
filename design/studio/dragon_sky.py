@@ -139,8 +139,14 @@ def _sparkles(t, at, u, n=12, r=150.0, cols=('#FFF1A8', '#BFF7E0', '#F3C6FF')):
 def aurora(t):
     fl, a_, b_ = kept('aurora', _aurora_flight)
     P, U = fl.body(t)
-    P, U = settle_tail(P, U, float(sm((t - 13.0) / 1.5)), J_IN - 1, REST_P, REST_U)
     fly = win(t, 1.3, 12.6, 0.6)
+    # it swims through the air: a wave running down it from the neck
+    swim = 21 * win(t, 1.6, 12.2, 0.8) * sm((SI - 40) / 120) * (1 + 0.25 * np.clip((SI - 300) / 120, 0, 1))
+    T_ = norm(np.gradient(P, axis=0))
+    across = norm(np.cross(T_, np.cross(U, T_)))
+    P = P + across * (swim * np.sin(2 * math.pi * (SI / 185 - 0.95 * t)))[:, None]
+    P = V.anchored(P, norm(np.diff(P, axis=0)), 13)
+    P, U = settle_tail(P, U, float(sm((t - 13.0) / 1.5)), J_IN - 1, REST_P, REST_U)
     ride = win(t, MOUNT - 0.2, OFF, 0.3)
     bow = win(t, 0.12, 1.1, 0.35)
     yaw, pitch = fl.look(t)
@@ -202,14 +208,14 @@ def rider_path():
         turn = near_turn(math.degrees(math.atan2(h[1], h[0])), out[-1][2] if out else 0.0)
         if t < MOUNT:
             v = (t - t0) / (MOUNT - t0)
-            out.append([STAND_U + (top[0] - STAND_U) * v, FLOOR_Y + (top[1] - FLOOR_Y) * v - 330 * v * (1 - v), turn * v, 1 + (UNI_K - 1) * v])
+            out.append([STAND_U + (top[0] - STAND_U) * v, FLOOR_Y + (top[1] - FLOOR_Y) * v - 620 * v * (1 - v), turn * v, 1 + (UNI_K - 1) * v])
         elif t <= OFF:
             last = [top[0], top[1], turn, UNI_K]
             out.append(last)
         else:
             v = min(1.0, (t - OFF) / 0.75)
             whole = near_turn(0, last[2])
-            out.append([last[0] + (STAND_U - last[0]) * v, last[1] + (FLOOR_Y - last[1]) * v - 420 * v * (1 - v), last[2] + (whole - last[2]) * v, UNI_K + (1 - UNI_K) * v])
+            out.append([last[0] + (STAND_U - last[0]) * v, last[1] + (FLOOR_Y - last[1]) * v - 640 * v * (1 - v), last[2] + (whole - last[2]) * v, UNI_K + (1 - UNI_K) * v])
     return out
 
 
@@ -219,7 +225,7 @@ RR = (2 * LEN + 2 * 40.0) / (2 * math.pi)           # the ring at the top: both 
 RTAU = math.radians(33)
 RY = -372.0                                         # how high it is
 APART = 192.0                                       # each one's rest, either side of the middle
-SR, SRISE = 64.0, 150.0                             # the double spiral
+SR, SRISE = 96.0, 178.0                             # the double spiral
 STAU = math.radians(20)
 RING_T = 3.4
 NIP = 0.60                                          # of the ring clip: the nip lands
@@ -242,11 +248,11 @@ class Twin:
         half = 0.0 if side < 0 else math.pi
         tr = Track(self.P0[::-1], self.U0[::-1])
         # up and in, onto the spiral
-        th0 = half + math.radians(-60)
-        self.turns = 2.6
+        th0 = half + math.radians(12)
+        self.turns = 1.85
         th = np.linspace(th0, th0 + 2 * math.pi * self.turns, 1800)
         H = ringpt(th, SR, 0, 0, STAU)
-        H[:, 1] += 40 - SRISE * (th - th0) / (2 * math.pi)
+        H[:, 1] += -58 - SRISE * (th - th0) / (2 * math.pi)
         U = ring_up(th, STAU, BANK * 0.6)
         tr.to(H[0], norm(H[3] - H[0]), U[0], 0.5, 0.5)
         tr.add(H[1:], U[1:])
@@ -271,7 +277,7 @@ class Twin:
         # home: over and back, down past the far end of its cloud and round it
         tr.to(V3(side * 70, RY - 118, -34), V3(-0.4 * s, -1, -0.2), V3(-0.8 * s, -0.4, 0.4), 0.55)
         tr.to(V3(side * 230, RY - 150, -20), V3(-s, 0.25, 0), UPV, 0.5)
-        tr.to(at + V3(158 * s, -70, 6), V3(0.12 * s, 1, -0.3), V3(0.75 * s, -0.55, 0.4), 0.55)
+        tr.to(at + V3(136 * s, -70, 6), V3(0.12 * s, 1, -0.3), V3(0.75 * s, -0.55, 0.4), 0.55)
         e = self.P0[J_IN]
         tr.to(e, norm(self.P0[J_IN - 1] - e), self.U0[J_IN], 0.62, 0.55)
         tr.add(self.P0[J_IN - 1::-1], self.U0[J_IN - 1::-1]).done()
@@ -281,7 +287,8 @@ class Twin:
         v = RINGPOS / RING_T
         self.up = Flight(tr, [0, 0.7, 2.0, 5.2, UP_T], [LR, LR, LR + 260, self.s_ring - 2.0 * v * 0.99, self.s_ring], UP_T, v1=v, y0=0 if side < 0 else 180, si=SIR)
         n = tr.L - self.s_face
-        self.end = Flight(tr, [0, 2.35, 4.5, 6.2, 7.7, END_T], [self.s_ring, self.s_face, self.s_face + 6, self.s_face + 0.42 * n, self.s_face + 0.82 * n, tr.L], END_T,
+        q = 0.12 if side > 0 else -0.12
+        self.end = Flight(tr, [0, 2.35, 4.5, 6.2 + q, 7.7 + q, END_T], [self.s_ring, self.s_face, self.s_face + 6, self.s_face + 0.42 * n, self.s_face + 0.82 * n, tr.L], END_T,
                           v0=v, y0=self.up.ya[-1], si=SIR)
 
 
@@ -377,7 +384,7 @@ def twin_bite(t, side=-1):
     fx = []
     if 0 < (t - at) / 0.5 < 1:
         fx.append((P[-1][0], P[-1][1], P[-1][2] + 40, V.burst((t - at) / 0.5, 1.3), 80))
-    return _twin_pose(None, P, U, y - 95 * yelp, p * 0.85 - 12 * yelp, m, _air(t), [], fx)
+    return _twin_pose(None, P, U, y + (95 if math.sin(math.radians(y + 60)) > 0 else -95) * yelp, p * 0.85 - 12 * yelp, m, _air(t), [], fx)
 
 
 BLOW_AT, BURST_AT = 3.35, 4.35                     # the breath meets the pearl; it bursts
@@ -388,6 +395,11 @@ def twin_end(t, side=-1):
     P, U = w.end.body(t)
     faced = win(t, 1.9, 4.9, 0.5)
     P = P + V3(0, 7 * math.sin(2.6 * t + (0.6 if side > 0 else 0)) * faced, 0) * np.linspace(1, 0.4, len(P))[:, None]
+    swim = 17 * win(t, 4.7, 8.0, 0.7) * sm((SI - 30) / 110)            # swimming down, never a pole
+    if swim.max() > 0.05:
+        T_ = norm(np.gradient(P, axis=0))
+        P = P + norm(np.cross(T_, np.cross(U, T_))) * (swim * np.sin(2 * math.pi * (SI / 190 - 0.9 * t + (0.3 if side > 0 else 0))))[:, None]
+        P = V.anchored(P, norm(np.diff(P, axis=0)), 13)
     # its own tail end settles as the rest's
     P, U = settle_tail(P, U, float(sm((t - 7.4) / 1.5)), J_IN - 1, w.P0, w.U0)
     to = 0.0 if side < 0 else 180.0
@@ -421,11 +433,18 @@ def pearl_way(clip):
     for i in range(int(n * 20) + 1):
         t = i / 20
         if clip == 'up':
-            g = float(sm((t - 1.4) / 0.8))
-            out.append([0.0, 30 + (RY - 30) * float(sm((t - 1.7) / 4.4)) + 6 * math.sin(3 * t) * g, g, g])
+            g = float(sm((t - 1.1) / 0.7))                              # it leads them up, just out of reach
+            head = np.mean([np.asarray(twin(s).up.body(t)[0])[0][1] for s in (-1, 1)])
+            y = min(-60.0, head - 74) if t < 6.0 else RY
+            out.append([0.0, y, g, g])
         else:
             hot = float(sm((t - BLOW_AT) / (BURST_AT - BLOW_AT)))
             out.append([0.0, RY, (1 + 0.55 * hot + 0.06 * hot * math.sin(40 * t)) if t < BURST_AT else 0.0, 1 + hot])
+    if clip == 'up':                                               # no corners in its way up
+        y = np.array([q[1] for q in out])
+        k = np.exp(-0.5 * (np.arange(-14, 15) / 6.0) ** 2)
+        y = np.convolve(np.pad(np.minimum.accumulate(np.maximum(y, RY)), 14, mode='edge'), k / k.sum(), 'valid')
+        out = [[q[0], float(v), q[2], q[3]] for q, v in zip(out, y)]
     return out
 
 
@@ -442,5 +461,5 @@ def scripts(feet):
         return [round((x - feet[0]) * G.SCALE, 1), round((y - feet[1]) * G.SCALE, 1)]
     return {'aurora': {'partner': 'unicorn', 'side': 1, 'stand': fu(STAND_U, FLOOR_Y), 'after': 0.8, 'lent': True,
                        'guest_from': RIDER_FROM,
-                       'do': [[0.3, ['prance', 'hello'], 1.6], [2.2, ['look_at_cursor', 'sit_and_look'], 0.8], [MOUNT - 0.6, ['face'], 1],
-                              [OFF + 0.8, ['prance', 'hello'], 2.0]]}}
+                       'do': [[0.3, ['prance', 'hello'], 1.6], [2.0, ['look_at_cursor', 'sit_and_look'], 0.8], [MOUNT - 0.65, ['trot'], 1],
+                              [OFF + 0.95, ['prance', 'hello'], 2.0]]}}

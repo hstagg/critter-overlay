@@ -11,13 +11,13 @@ extends RefCounted
 ##   stand    [x, y] where the partner stands, frame units from the dragon's feet
 ##   after    s the pair goes on after the clip
 ##   lent     drawn in the dragon's window, between its far and near layers
-##   guest    {from, at: [[x, y, turn, size], ..]}: where the partner is taken, frame
+##   guest    {from, to (if it is done with before the end), at: [[x, y, turn, size], ..]}: where the partner is taken, frame
 ##            by frame from `from` s: riding, rolling, surfing
 ##   do       [[s, [moves], how long], ..]: what the partner does; the first of the
-##            moves it can do. "doze" and "wake" too, and "face" turns it to 1 (the
-##            way the dragon faces) or -1
-##   props    [{name, from, to, at: [x, y] or path: [[x, y, turn, size], ..] by the
-##            clip's frames from `from`, show: [[s, first, last, fps, loop], ..],
+##            moves it can do. "doze" and "wake" too; "face" turns it to 1 (the way
+##            the dragon faces) or -1, and "trot" has it side on, legs going, facing so
+##   props    [{name, from, to, at: [x, y] or path: [[x, y, turn, size, -1 if it
+##            faces back], ..], 20 a second from `from`, show: [[s, first, last, fps, loop], ..],
 ##            by: "dragon" or "partner" (whose window has room for it), over}, ..]
 ##
 ## The dragon is always the one that waits: it can stop only where its walk
@@ -149,7 +149,7 @@ static func step(p, delta: float) -> bool:
 	var playing: bool = kd.cur == CLIPS[p.name]
 	if ka.mode != "loaf":
 		ka.mode_left = INF   # the partner doesn't wander off between its moves (a doze keeps its own time)
-	if ka.mode == "walk" and ka.act == "":
+	if ka.mode == "walk" and ka.act == "" and not p.get_meta("trots", false):
 		ka._go_sit()         # a move that ends on its feet (the hedgehog's stretch) would walk on
 		ka.mode_left = INF
 	if not playing and not p.has_meta("t"):
@@ -173,6 +173,7 @@ static func step(p, delta: float) -> bool:
 static func _do(p, d: Array) -> void:
 	var ka = p.a.critter
 	ka.act = ""
+	p.set_meta("trots", false)
 	for b in d[1]:
 		match str(b):
 			"doze":
@@ -181,6 +182,13 @@ static func _do(p, d: Array) -> void:
 			"wake":
 				ka._wake()
 				ka.mode_left = INF
+				return
+			"trot":              # side on, its legs going, till the next move: a rider
+				p.set_meta("trots", true)
+				ka._go_walk()
+				ka.mode_left = INF
+				ka.facing = int(d[2]) * p.b.critter.face_shown
+				ka.want_facing = ka.facing
 				return
 			"face":
 				ka.facing = int(d[2]) * p.b.critter.face_shown
@@ -196,6 +204,9 @@ static func _do(p, d: Array) -> void:
 
 static func _take(p, g: Dictionary, t: float) -> void:
 	# The partner is where the clip has it: up on the dragon's head, rolling beside it.
+	if g.has("to") and t >= float(g.to):
+		give_back(p)         # back on its own feet, in its own window
+		return
 	var at: Array = g.at
 	var fps: float = p.b.critter.atlas.fps[CLIPS[p.name]]
 	var f := int((t - float(g.from)) * fps + 0.001)
@@ -206,6 +217,9 @@ static func _take(p, g: Dictionary, t: float) -> void:
 	var k: float = kd.px() * kd.zoom
 	p.a.critter.position.x = kd.position.x + float(q[0]) * k * kd.face_shown
 	p.a.y = p.b.y + float(q[1]) * k
+	if p.get_meta("trots", false):
+		p.a.critter.facing = kd.face_shown        # whatever it thinks of the edges of the screen
+		p.a.critter.want_facing = kd.face_shown
 	p.set_meta("turn", float(q[2]) * kd.face_shown if q.size() > 2 else 0.0)
 	p.set_meta("size", float(q[3]) if q.size() > 3 else 1.0)
 
@@ -214,7 +228,7 @@ static func finish(p) -> void:
 	# The props fade, and they go their ways (pairs.gd).
 	give_back(p)
 	if p.name == "dragon_ring":
-		if is_instance_valid(p.a) and not p.has_meta("over"):
+		if is_instance_valid(p.a) and not p.has_meta("ended"):
 			# Ended early (one was picked up or popped): each shows itself again at once.
 			p.a.critter.twin = ""
 		if is_instance_valid(p.a):
@@ -224,7 +238,7 @@ static func finish(p) -> void:
 			ka.self_off = Vector2.ZERO
 			ka.other_off = Vector2.ZERO
 		if is_instance_valid(p.b):
-			p.b.critter.unseen = false
+			p.b.critter.set_unseen(false)
 		return
 	if is_instance_valid(p.b):
 		p.b.critter.path_scale = Vector2.ONE
@@ -245,7 +259,7 @@ static func finish(p) -> void:
 # can stop only between hops): its picture starts there and slides in as they
 # lift, and out as they come down.
 
-const RING_LOOPS := 2
+const RING_LOOPS := 2             # times round the pearl; one if there is a nip, which is another
 const NIP_CHANCE := 0.12
 const SHIFT := 0.8                # s its window takes to slide over to the middle of the two
 static var force_nip := false     # the Admin page's: the next ring has a nip in it
@@ -288,10 +302,9 @@ static func _ring_ready(p) -> bool:
 
 static func _ring_act(p) -> void:
 	var ka = p.a.critter
-	ka.other = p.b.critter
-	ka.twin = "twin-up"
 	ka.self_off = Vector2(-float(ka.clip_info("twin-up").get("rest_at", 0.0)), 0.0)
-	p.set_meta("phase", "up")
+	p.set_meta("over", 0.0)            # how far its window is over the middle of the two
+	p.set_meta("phase", "make room")
 	p.set_meta("ring_t", 0.0)
 	p.set_meta("nip", randf() < NIP_CHANCE or force_nip)
 	force_nip = false
@@ -301,7 +314,6 @@ static func _ring(p, delta: float) -> bool:
 	var ka = p.a.critter
 	var kb = p.b.critter
 	var on: bool = ka.cur.begins_with("twin")
-	kb.unseen = on
 	kb.mode_left = INF
 	ka.mode_left = INF
 	# Where the other really is against where the clips have it, in the walker's frame units.
@@ -310,18 +322,28 @@ static func _ring(p, delta: float) -> bool:
 	var err := Vector2((kb.position.x - ideal) / s * ka.face_shown, (p.b.y - p.a.y) / s)
 	var secs: float = ka._n(ka.cur) / float(ka.atlas.fps.get(ka.cur, 20.0))
 	var away := 1.0                      # how far from where they stood: 0 resting, 1 up and about
-	var over := 1.0                      # and how far its window is over
 	match ka.cur:
 		"twin-up":
 			away = smoothstep(0.0, 1.0, ka.cur_t / 2.5)
-			over = smoothstep(0.0, 1.0, ka.cur_t / SHIFT)
 		"twin-end":
 			away = 1.0 - smoothstep(secs - 3.0, secs - 0.6, ka.cur_t)
-			over = 1.0 - smoothstep(secs - SHIFT, secs, ka.cur_t)
 	ka.other_off = ka.self_off + err * (1.0 - away)
-	# Its window is set over the ring, which is wider than a window round its feet has room for.
-	p.a.centre_off = Vector2(ka.self_off.x * ka.face_shown * s * over, 0.0) if on else Vector2.ZERO
-	match str(p.get_meta("phase")):
+	# Its window slides over the middle of the two before it draws them both, and back after: they are further
+	# apart than a window round its own feet has room for (the other's back was cut off as they started).
+	var phase := str(p.get_meta("phase"))
+	var over: float = move_toward(float(p.get_meta("over")), 0.0 if phase == "make way" else 1.0, delta / SHIFT)
+	p.set_meta("over", over)
+	p.a.centre_off = Vector2(ka.self_off.x * ka.face_shown * s * smoothstep(0.0, 1.0, over), 0.0)
+	match phase:
+		"make room":
+			if over >= 1.0:
+				ka.other = kb
+				ka.twin = "twin-up"
+				p.set_meta("phase", "up")
+		"make way":
+			if over <= 0.0:
+				_ring_end(p)
+				return false
 		"up":
 			if ka.cur == "twin-up":
 				ka.twin = "twin-ring"          # it plays to its end first
@@ -333,7 +355,7 @@ static func _ring(p, delta: float) -> bool:
 		"ring":
 			if ka.cur == "twin-ring":
 				p.set_meta("ring_t", float(p.get_meta("ring_t")) + delta)
-				if float(p.get_meta("ring_t")) >= secs * (RING_LOOPS - 1) + 0.1:
+				if float(p.get_meta("ring_t")) >= secs * (0 if p.get_meta("nip") else RING_LOOPS - 1) + 0.1:
 					ka.twin = "twin-bite" if p.get_meta("nip") else "twin-end"
 					p.set_meta("phase", "bite" if p.get_meta("nip") else "end")
 		"bite":
@@ -347,8 +369,9 @@ static func _ring(p, delta: float) -> bool:
 				if ka.cur_t >= float(ka.clip_info("twin-end").burst) and _once(p, "burst"):
 					_fireworks(ka, kb)
 			elif not on:
-				_ring_end(p)
-				return false
+				ka.other = null
+				kb.set_unseen(false)
+				p.set_meta("phase", "make way")
 	return true
 
 
@@ -359,8 +382,8 @@ static func _ring_end(p) -> void:
 	ka.other = null
 	ka.self_off = Vector2.ZERO
 	ka.other_off = Vector2.ZERO
-	kb.unseen = false
-	p.set_meta("over", true)
+	kb.set_unseen(false)
+	p.set_meta("ended", true)
 
 
 # Each colour's two brightest: what the pearl bursts into.
@@ -525,7 +548,7 @@ static func _put(p, pr: Dictionary, q: Array) -> void:
 	pr.node.position = Vector2(at.x, by.world.floor_y + at.y - by.y)
 	pr.node.rotation = deg_to_rad(float(q[2])) * kd.face_shown if q.size() > 2 else 0.0
 	var z: float = kd.critter_scale * kd.zoom * (float(q[3]) if q.size() > 3 else 1.0)
-	pr.node.scale = Vector2(z * kd.face_shown, z)
+	pr.node.scale = Vector2(z * kd.face_shown * (float(q[4]) if q.size() > 4 else 1.0), z)
 
 
 static func tick_left(props: Array, delta: float) -> Array:

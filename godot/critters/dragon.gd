@@ -23,6 +23,7 @@ extends "res://critters/kit/frames.gd"
 ##   walking -> resting   land      resting -> walking   rise
 ##   resting -> napping   coil      napping -> resting   wake
 ##   turning round        turn      (resting: rise, walk to a stop, turn, land)
+##   picked up            pickup    flung                 fling
 ##   thrown -> resting    dizzy     let go -> resting    drop
 ##   walking -> a wall    climbin, climb.., climbout (divein, descend.., diveout)
 ##
@@ -30,7 +31,7 @@ extends "res://critters/kit/frames.gd"
 ## so it changes between them only there; it lands or turns only where its
 ## walk comes round to the pose those joins start from (clips.json "stops").
 ## While the picture catches up, what it is doing waits (_update_mode): a
-## behaviour's time starts when its clip does. Only being picked up cuts.
+## behaviour's time starts when its clip does.
 ##
 ## A join that goes somewhere says how far, frame by frame (clips.json
 ## "path"), and the dragon's place moves with it, so its window goes along
@@ -54,6 +55,7 @@ extends "res://critters/kit/frames.gd"
 const DIR := "res://art/dragon"
 const VARIANTS := [["jade", 35.0], ["azure", 28.0], ["midnight", 20.0], ["imperial", 14.0]]
 const GROUND := 262.0           # the frame's ground line, where frames.gd puts the feet
+const HURRY := 2.6             # how much faster it finishes a breath when it is wanted
 const RELEASE_AFTER := 60.0     # s none has drawn a sheet before it is let go
 
 static var _info := {}
@@ -437,7 +439,7 @@ func _can_leave() -> bool:
 	match cur:
 		"walk":
 			return vx == 0.0 and _at_stop()
-		"held":
+		"held", "pickup", "pickup-walk", "fling":
 			return true        # let go: at once
 		"sit", "nap", "thrown", "twin-ring":
 			return lapped or cur_t * atlas.fps[cur] < 1.0
@@ -445,7 +447,7 @@ func _can_leave() -> bool:
 
 
 func _family(c: String) -> String:
-	if c in ["held", "thrown"]:
+	if c in ["held", "thrown", "pickup", "pickup-walk", "fling"]:
 		return "air"
 	if c in ["walk", "nap"]:
 		return c
@@ -464,7 +466,7 @@ func _route_to(want: String) -> Array:
 	if from == "air":
 		face_shown = facing   # which way it lands is where it was thrown
 		turn = false
-		r.append("dizzy" if giddy and cur == "thrown" else "drop")
+		r.append("dizzy" if giddy and cur in ["thrown", "fling"] else "drop")
 		from = "rest"
 	if from == "nap" and (to != "nap" or turn):
 		r.append("wake")
@@ -518,28 +520,38 @@ func _along(k: float) -> void:
 func _play_on(dt: float) -> void:
 	var want := which_clip()
 	if want in ["held", "thrown"]:
-		# Picked up, or flung: sudden whatever it was doing.
+		# Picked up, or flung: at once, whatever it was doing, by a quick join.
 		wall = ""
 		climbing = false
 		if want == "thrown" and world.host != null and absf(world.host.throw_v.x) > 1.0:
 			facing = int(signf(world.host.throw_v.x))     # head first
 			want_facing = facing
 			face_shown = facing
-		if want != cur:
+		var on_it: bool = cur in (["held", "pickup", "pickup-walk"] if want == "held" else ["thrown", "fling"])
+		if not on_it:
 			route.clear()
-			cur = want
+			if want == "thrown":
+				cur = "fling"
+			else:
+				cur = "held" if _family(cur) == "air" else "pickup-walk" if cur == "walk" else "pickup"
 			cur_t = 0.0
 			face_shown = facing
-			for nx in SOON.get(want, []):
+			for nx in [want] + SOON.get(want, []):
 				ask(variant, nx)
-		else:
-			cur_t += dt
+			return
+		cur_t += dt
+		if cur != want and cur_t * atlas.fps[cur] >= _n(cur):
+			cur = want
+			cur_t = 0.0
 		return
 	if wall != "":
 		_wall_tick(dt)
 		return
 	var laps: float = cur_t * atlas.fps[cur] / _n(cur)
-	cur_t += dt * (rate if cur == "sit" else 1.0)
+	# Wanted elsewhere, it finishes the breath it is on, a little quicker: a
+	# rest loop is over four seconds, and all it does starts from its first frame.
+	var hurry := HURRY if cur in ["sit", "nap"] and (want != cur or not route.is_empty() or face_shown != facing) else 1.0
+	cur_t += dt * (rate if cur == "sit" else 1.0) * hurry
 	lapped = floorf(cur_t * atlas.fps[cur] / _n(cur)) > floorf(laps)   # its loop has just come round, however few frames are drawn
 	_along(px() * zoom)
 	if route.is_empty() and want == cur and face_shown == facing:
@@ -558,7 +570,7 @@ func _play_on(dt: float) -> void:
 
 
 # The clips likely to come after each, read while it plays.
-const SOON := {"walk": ["land", "turn", "sit"], "land": ["sit"], "sit": ["rise", "walk"], "held": ["thrown", "drop", "dizzy", "sit"],
+const SOON := {"walk": ["land", "turn", "sit", "pickup-walk"], "land": ["sit"], "sit": ["rise", "walk", "pickup"], "held": ["fling", "thrown", "drop", "dizzy", "sit"],
 	"thrown": ["dizzy", "sit"], "coil": ["nap"], "nap": ["wake"], "wake": ["sit"], "climbin": ["climb", "climbout"], "divein": ["descend", "diveout"],
 	"twin-up": ["twin-ring", "twin-end"], "twin-upb": ["twin-endb"], "twin-ring": ["twin-end"], "rise": ["walk"], "turn": ["walk"]}
 
@@ -765,15 +777,17 @@ func clip_length(b: String) -> float:
 
 
 func _apply(p: Dictionary) -> void:
-	position.y = world.floor_y - air_y - lift - p.get("float", 0.0) * zoom
-	var sq := squash
-	var flip := (1.0 if face_shown < 0 else -1.0) * (-1.0 if faces_right else 1.0)
-	scale = Vector2(critter_scale * zoom * (1.0 + (1.0 - sq) * 0.6) * flip, critter_scale * zoom * sq)
-	var pivot: Vector2 = p.torso_pivot
-	torso.position = (pivot - base_pt + Vector2(0, p.torso_dy)) * PART_SCALE
-	torso_in.position = -(pivot - base_pt) * PART_SCALE
-	torso.rotation = deg_to_rad(p.torso_rot)
+	# The picture first: a turn that ends on this frame changes which way it
+	# faces, and the two must change together (for one frame at the end of
+	# every turn it flashed its mirror image). Its clips are drawn whole, so
+	# none of critter.gd's tilts and bobs are wanted.
 	_play_on(last_dt)
+	position.y = world.floor_y - air_y - lift - p.get("float", 0.0) * zoom
+	var flip := (1.0 if face_shown < 0 else -1.0) * (-1.0 if faces_right else 1.0)
+	scale = Vector2(critter_scale * zoom * flip, critter_scale * zoom)
+	torso.position = Vector2.ZERO
+	torso_in.position = Vector2.ZERO
+	torso.rotation = 0.0
 	clip = cur
 	clip_t = cur_t
 	_between_frames()
@@ -820,6 +834,14 @@ func _show(c: String, i: int) -> void:
 	_order()
 
 
+func set_unseen(on: bool) -> void:
+	unseen = on
+	if sheet != null:
+		sheet.visible = not on
+	if near != null and on:
+		near.visible = false
+
+
 func _layer_sprite() -> Sprite2D:
 	var s := Sprite2D.new()
 	s.centered = false
@@ -845,6 +867,8 @@ func _show_other(c: String, i: int) -> void:
 	var ci := clip_info(c)
 	var oc := str(ci.get("other", ""))
 	var on := other != null and is_instance_valid(other) and oc != ""
+	if other != null and is_instance_valid(other):
+		other.set_unseen(on)       # on this very frame: never drawn by both, nor by neither
 	for k in pair_draw:
 		pair_draw[k].visible = false
 	if not on:

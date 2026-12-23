@@ -212,7 +212,7 @@ def ring(r, op, lop=0.0, ph=0.0, fade=0.0):
         k = 1 + lop * (0.22 * math.sin(2 * a + ph) + 0.12 * math.sin(3 * a - 2 * ph))
         pts.append((r * k * math.cos(a), 0.48 * r * k * math.sin(a) - lop * 2.5 * math.cos(a)))
     d = 'M' + ' L'.join(f'{f1(x)} {f1(y)}' for x, y in pts) + ' Z'
-    w = max(1.6, 0.36 * r * (1 - 0.65 * fade))
+    w = max(2.2, 0.52 * r * (1 - 0.65 * fade))
     col = SMOKE if fade <= 0 else '#%02X%02X%02X' % tuple(round(c + (255 - c) * 0.7 * fade) for c in (0xDD, 0xD5, 0xCE))
     seg = 2 * math.pi * r / 7                         # fading, it thins and breaks into wisps (a dimmer ring would only look darker)
     dash = f' stroke-dasharray="{seg * (1 - 0.65 * fade):.1f} {seg * 0.65 * fade:.1f}" stroke-linecap="round"' if fade > 0.02 else ''
@@ -297,9 +297,9 @@ def rings_pose(f):
             continue
         mx, my = _mouth_at(t0)
         e = ease_out(a)
-        x = mx + 16 + 34 * e + 5 * math.sin(2 * math.pi * a * 1.3 + i)
-        y = my - 10 - 104 * e
-        r = 9 + 30 * e
+        x = mx + 18 + 52 * e + 5 * math.sin(2 * math.pi * a * 1.3 + i)
+        y = my - 10 - 118 * e
+        r = 11 + 37 * e
         op = smooth(a / 0.08) * (1 - smooth((a - 0.72) / 0.28))
         fx.append((x, y, 2.0, ring(r, op, lop=1.0 if i == 2 else 0.0, ph=2 * math.pi * a, fade=smooth((a - 0.35) / 0.55))))
     pose['fx'] = fx

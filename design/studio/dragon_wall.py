@@ -28,12 +28,13 @@ from dragon_track import (BONE, LEG_S, LEG_SIDE, LEGNAMES, LEN, SI, UPV, V3, Fli
 
 FLOOR = M.CLOUD_Y + 18 * M.CK                    # the walk's floor, in its space
 CAM0 = (M.D * C.F_LAND / M.PER_HOP - 10, FLOOR)  # the walk's feet point at the frame it leaps from
-REACH = 268.0                                    # how far from the edge its feet are when it leaps
+REACH = 318.0                                    # how far from the edge its feet are when it leaps
 X = CAM0[0] + REACH                              # the edge of the screen
+BEND = 138.0                                     # how wide it curves onto the wall
 OFF = 45.0                                       # the middle of its body from the wall, running up it
 R, RISE = 47.0, 128.0                            # the spiral: its radius, and how far it climbs each turn
 TAU = math.radians(20)                           # seen from this much above
-AX = X - OFF - 14 - R                            # the spiral's middle
+AX = X - 146.0                                   # the spiral's middle
 TURN_T = 1.25                                    # s a turn
 IN_T, OUT_T = 3.1, 2.7
 
@@ -65,17 +66,21 @@ class Way:
         tr = Track(WALK_P[::-1], WALK_U[::-1])
         h = WALK_P[0]
         side = V3(-1, 0, 0.22)                                       # its back, on the wall: towards the screen
+        # round onto the wall on a curve wide enough that its snout never leaves the screen
+        q = np.linspace(0, math.pi / 2, 120)
         if sg < 0:
-            a = V3(X - OFF, h[1] - 104, 6)
-            tr.to(a, V3(0.05, -1, 0), side, 0.56, 0.5)
-            self.s_wall = tr.length()
-            tr.to(a + V3(0, -74, -2), V3(0, -1, -0.05), side, 0.34)
+            c = V3(X - OFF - BEND, h[1] - 14 - BEND, 0)
+            arc = np.stack([c[0] + BEND * np.sin(q), c[1] + BEND * np.cos(q), 6 * np.sin(q)], 1)
+            tr.to(arc[0], V3(1, 0, 0), UPV, 0.4)
         else:                                                        # over the edge of the ledge: up a little, then down
-            tr.to(h + V3(74, -38, 4), V3(0.9, -0.1, 0), UPV, 0.4)
-            a = V3(X - OFF, h[1] + 34, 6)
-            tr.to(a, V3(0.05, 1, 0), side, 0.6, 0.5)
-            self.s_wall = tr.length()
-            tr.to(a + V3(0, 74, -2), V3(0, 1, -0.05), side, 0.34)
+            c = V3(X - OFF - BEND, h[1] - 26 + BEND, 0)
+            arc = np.stack([c[0] + BEND * np.sin(q), c[1] - BEND * np.cos(q), 6 * np.sin(q)], 1)
+            tr.to(arc[0], V3(1, 0, 0), UPV, 0.4)
+        g = sm(q / (math.pi / 2))[:, None]
+        tr.add(arc[1:], norm(UPV * (1 - g) + side * g)[1:])
+        self.s_wall = tr.length()
+        a = arc[-1]
+        tr.to(a + V3(0, sg * 78, -2), V3(0, sg, -0.05), side, 0.34)
         self.s_push = tr.length()
         th0 = math.radians(158)
         e = tr.end()[0]
@@ -187,7 +192,7 @@ def pose(w, S, t, fl, ft, ends, tr=None):
         y, p = kept(f'loop{w.sg}', lambda: _Loop(w)).look(t)
         k = 1 - float(sm(abs(t) / 0.45))
         yaw, pitch = yaw + (near_turn(y, yaw) - yaw) * k, pitch + (p - pitch) * k
-    pit = pitch * 0.72 + (-14 if w.sg < 0 else 4) * on_spiral
+    pit = pitch * (0.72 + 0.34 * win(S, LEN + 20, w.s_push + 80, 50)) + (-14 if w.sg < 0 else 4) * on_spiral
     pit = pit + (WALK_PITCH - pit) * max(a, z)
     yaw = yaw + (near_turn(WALK_YAW, yaw) - yaw) * a
     yaw = yaw + (near_turn(180 - WALK_YAW, yaw) - yaw) * z

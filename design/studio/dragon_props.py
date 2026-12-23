@@ -7,8 +7,8 @@ critter stays after its clip, beside the partner, so the game draws it there:
 - campfire (the panda): three logs in a ring of stones. Frame 0 is unlit; 1
   to 16 burn, a loop of layered flame tongues and rising embers.
 - raincloud (the otter): the dragon's puff of cloud, grown into a big grey
-  storm cloud raining on the otter below it. Frame 0 is the cloud as it
-  arrives; 1 to 12 rain, streaks falling to the floor RAIN_DROP below. Its anchor is that floor.
+  storm cloud raining on the otter below it. 0 to 7 it goes from white to
+  grey; 8 to 19 rain, streaks falling to the floor RAIN_DROP below its middle. Its anchor is that floor.
 - acorn (the squirrel): an acorn on the floor. 0 plain, 1 to 3 warming in the
   flame (it glows), 4 to 6 it pops (the cap flies off, a burst), 7 a toasted
   nut in its open shell.
@@ -16,7 +16,7 @@ critter stays after its clip, beside the partner, so the game draws it there:
   dragons wind round: dragon_together.py, dragon_sky.py.
 
 Each is drawn about its anchor at (0, 0): the floor under it (campfire,
-acorn, rain cloud) or its middle (the stepping cloud), in the study's units, in the same outline
+acorn) or its middle (the rain cloud), in the study's units, in the same outline
 and colours as the dragon (dragon_r5.cloud, FLAME). dragon_export.py renders
 them once (they have no colours) into art/dragon/props/.
 
@@ -82,12 +82,16 @@ STORM = [(-92, 8, 21), (-58, -14, 32), (-8, -30, 40), (46, -18, 33), (88, 6, 22)
 
 
 def raincloud(k):
-    """A big grey storm cloud over the otter (the developer, 2026-12-23: bigger, and grey). k 0: it gathers, no rain;
-    1..12: raining, a loop."""
+    """A big grey storm cloud over the otter (the developer, 2026-12-23: bigger, and grey), its middle at (0, 0). 0..7:
+    the dragon's white puff going grey; 8..19: raining, a loop."""
     o = ''
     n = 12
-    if k:
-        t = (k - 1) / n
+    dark = min(1.0, k / 6)
+
+    def grey(c):
+        return '#' + ''.join('%02X' % round(255 + (int(c[i:i + 2], 16) - 255) * dark) for i in (1, 3, 5))
+    if k >= 8:
+        t = (k - 8) / n
         for i in range(21):
             x = -98 + i * 9.8 + (i % 3) * 3
             for j in range(3):
@@ -99,17 +103,17 @@ def raincloud(k):
             o += ell(x, RAIN_DROP - 3, 5 + 10 * u, 2 + 2.4 * u, 'none', 2.4, f'stroke="#8EC2F0" opacity="{1 - u:.2f}"')
             for sx in (-1, 1):
                 o += ell(x + sx * (3 + 9 * u), RAIN_DROP - 6 - 34 * u * (1 - u), 2.0, 2.4, '#8EC2F0', 0, f'opacity="{1 - u:.2f}"')
-    puff = 1.0 if not k else 1 + 0.02 * math.sin(2 * math.pi * (k - 1) / n)
+    puff = 1.0 if k < 8 else 1 + 0.02 * math.sin(2 * math.pi * (k - 8) / n)
     c = ''
     for x, y, r in STORM:
-        c += ell(x, y, r * 1.18 * puff, r * 0.95 * puff, '#7E8397', 3.6)
+        c += ell(x, y, r * 1.18 * puff, r * 0.95 * puff, grey('#7E8397'), 3.6)
     for x, y, r in STORM:
-        c += ell(x, y, r * 1.18 * puff - 1.8, r * 0.95 * puff - 1.8, '#7E8397', 0)
+        c += ell(x, y, r * 1.18 * puff - 1.8, r * 0.95 * puff - 1.8, grey('#7E8397'), 0)
     for x, y, r in STORM[:5]:                                        # lit from above
-        c += ell(x - r * 0.12, y - r * 0.22, r * 0.94, r * 0.66, '#A4A9BB', 0)
+        c += ell(x - r * 0.12, y - r * 0.22, r * 0.94, r * 0.66, grey('#A4A9BB'), 0)
     for x, y, r in STORM[1:4]:
-        c += dragon_r5.swirl(x, y - r * 0.05, r * 0.42, '#6A6F84', 2.6)
-    return f'<g transform="translate(0 {-RAIN_DROP:.0f})">{o}{c}</g>'     # anchored on the floor under it
+        c += dragon_r5.swirl(x, y - r * 0.05, r * 0.42, grey('#6A6F84') if k > 2 else '#C9BCD8', 2.6)
+    return o + c
 
 
 def _together():
@@ -163,10 +167,10 @@ def _cloud(*a):
     return dragon_r5.cloud(*a)
 
 
-PROPS = {'campfire': (campfire, 17, 20), 'raincloud': (raincloud, 13, 20), 'acorn': (acorn, 8, 8),
+PROPS = {'campfire': (campfire, 17, 20), 'raincloud': (raincloud, 20, 20), 'acorn': (acorn, 8, 8),
          'floss': (lambda k: _together().floss_prop(k), 27, 5), 'smokemouse': (lambda k: _together().mouse_prop(k), 36, 16),
          'pearl': (lambda k: _sky().pearl_svg(k / 16), 16, 12)}
-LOOPS = {'campfire': [1, 16], 'raincloud': [1, 12], 'pearl': [0, 15]}      # the frames that loop once it is going
+LOOPS = {'campfire': [1, 16], 'raincloud': [8, 19], 'pearl': [0, 15]}      # the frames that loop once it is going
 REACH = {'raincloud': 440, 'campfire': 170, 'floss': 170, 'smokemouse': 160}             # how far from its anchor a prop's picture goes (130 if not here)
 
 

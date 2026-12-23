@@ -18,7 +18,7 @@ frame is trimmed to what is drawn, which halves the memory), "head" per frame [c
 in frame units, its turn in degrees; for clothes and for a rider), "layers" for clips that go round something (far and
 near, two sheets), "path", and whatever else dragon_set.py says of it.
 
-    python design/studio/dragon_export.py [clip ... | props]     (COLOURS=jade,midnight: only those; WORKERS=6)
+    python design/studio/dragon_export.py [clip ... | props | scripts]     (COLOURS=jade,midnight: only those; WORKERS=6)
     ->  godot/art/dragon/sheets/, godot/art/dragon/props/ and godot/art/dragon/clips.json
 """
 import json
@@ -55,6 +55,8 @@ def spread(pose):
     for it in pose.get('items', []):
         k = it[3] * 1.45
         x0.append(it[1] - 62 * k), x1.append(it[1] + 62 * k), y0.append(it[2] - 44 * k), y1.append(it[2] + 44 * k)
+    for pts, radii, _ in pose.get('tubes', []):                      # (left out, the rabbit's smoke stopped half way to it)
+        x0.append(pts[:, 0].min() - 20), x1.append(pts[:, 0].max() + 20), y0.append(pts[:, 1].min() - 20), y1.append(pts[:, 1].max() + 20)
     for f in pose.get('fx', []):
         r = f[4] if len(f) > 4 else 110
         x0.append(f[0] - r), x1.append(f[0] + r), y0.append(f[1] - r), y1.append(f[1] + r)
@@ -340,6 +342,9 @@ def main():
                 del got[name]
                 print(f'{name}: {n} frames, {size}, {time.time() - t0:.0f} s', flush=True)
     os.makedirs(OUT, exist_ok=True)
+    for n, e in info['clips'].items():                                  # what the game is told of the clips not redrawn now
+        if n not in names:
+            e.update({k: (v() if callable(v) else v) for k, v in dragon_set.CLIPS[n]['extra'].items() if k != 'layers'})
     with open(path, 'w', newline='\n') as fh:
         json.dump(info, fh, separators=(',', ':'))
     total = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(OUT) for f in fs)

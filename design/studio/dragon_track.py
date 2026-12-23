@@ -374,7 +374,9 @@ def ground_leg(leg, tr, S, lam=46.0, surf=25.0, lift=13.0):
 def to_local(P, U, leg, pts):
     p, F, u, V = frame_at(dict(p3=P, up=U), LEG_S[leg])
     q = pts - p
-    return np.stack([q @ F, q @ u, q @ V], 1)
+    out = np.stack([q @ F, q @ u, q @ V], 1)
+    out[1, 1], out[2, 1] = min(out[1, 1], 2.0), min(out[2, 1], -9.0)      # never folded up over its own back
+    return out
 
 
 def mixlegs(a, b, w):

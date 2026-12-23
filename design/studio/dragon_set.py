@@ -16,6 +16,7 @@ import dragon_clips as C
 import dragon_motion as M
 import dragon_moves as V
 import dragon_pairclips as P
+import dragon_props as PR
 import dragon_sky as K2
 import dragon_together as G
 import dragon_turn as TU
@@ -94,6 +95,7 @@ def fu(p):
     return [round((p[0] - REST_FEET[0]) * SCALE, 1), round((p[1] - REST_FEET[1]) * SCALE, 1)]
 
 
+WALK_AT = (REST_FEET[0] - walk_feet(T_LAND)[0], REST_FEET[1] - walk_feet(T_LAND)[1])      # the walk, in the rest's space
 LAND_T, RISE_T, TURN_T = C.LAND_N * STUDY_S * 0.95, C.RISE_N * STUDY_S * 0.9, 2.6
 CLIPS = {
     # the walk: its whole loop, three hops. It stops to land or turn only where the walk's frame 18 comes round
@@ -105,6 +107,7 @@ CLIPS = {
     'rise': going(at(C.rise_pose, C.RISE_N, RISE_T), RISE_T, rise_feet, walk_from=32),
     'sit': move(loop_at(C.sit_pose, C.SIT_N, 4.4), 4.4, loop=True),
     'coil': move(V.coil, V.COIL_T), 'nap': move(V.nap, V.NAP_T, loop=True, fps=15), 'wake': move(V.wake, V.WAKE_T),
+    'pickup': move(V.pickup, V.PICKUP_T, fps=25), 'pickup-walk': move(lambda t: V.pickup_walk(t, WALK_AT), V.PICKUP_T, fps=25), 'fling': move(V.fling, V.FLING_T, fps=25),
     'held': move(V.held, V.HELD_T, loop=True), 'thrown': move(V.thrown, V.THROWN_T, loop=True, fps=25),
     'dizzy': going(V.dizzy, V.DIZZY_T, after_throw(V.DIZZY_T)), 'drop': going(V.drop, V.DROP_T, after_throw(V.DROP_T)),
     'act-fire': shot(C.fire_pose, C.FIRE_N),
@@ -130,6 +133,18 @@ def _spot(info, key='aim'):
     return fu((info[key][0], G.FLOOR_Y))
 
 
+def _nut_way(at, T):
+    """The acorn: on the floor till it is toasted, then up in the squirrel's paws, going down bite by bite."""
+    out = []
+    for i in range(int((T + 3.0) * FPS)):
+        t = i / FPS
+        up = float(V.sm((t - T - 0.05) / 0.35))
+        left = 1 - 0.8 * min(1.0, max(0, math.floor((t - T - 0.5) / 0.45) + 1) / 5.0)
+        nib = 1.2 * PX * math.sin(2 * math.pi * 3 * t) * up
+        out.append([round(at[0] + 30 * PX * up, 1), round(at[1] - 27 * PX * up + nib, 1), round(8 * up * math.sin(11 * t), 1), round(1.35 * (1 + (left - 1) * up), 3)])
+    return out
+
+
 def _kindle():
     fn, n, inf = P.PAIRCLIPS['kindle']
     T = n * STUDY_S
@@ -139,7 +154,7 @@ def _kindle():
             'props': [{'name': 'campfire', 'from': 0.0, 'at': at + [0.0, 1.55], 'show': [[0.0, 0, 0, 1, False], [on + 0.35, 1, 16, 20, True]]}]}
     nut = {'partner': 'squirrel', 'side': 1, 'stand': [at[0] + 34 * PX, FLOOR_FU], 'after': 3.0,
            'do': [[0.0, ['look_at_cursor'], off], [off + 0.05, ['chitter', 'hello'], 1.0], [T, ['groom'], 3.0]],
-           'props': [{'name': 'acorn', 'from': 0.0, 'at': at + [0.0, 1.35],
+           'props': [{'name': 'acorn', 'from': 0.0, 'to': T + 2.9, 'path': _nut_way(at, T),
                       'show': [[0.0, 0, 0, 1, False], [on, 1, 3, 3 / (off - on), False], [off, 4, 7, 9, False]]}]}
     return shot(fn, n, scripts={'dragon_campfire': fire, 'dragon_acorn': nut})
 
@@ -148,10 +163,18 @@ def _puff():
     fn, n, inf = P.PAIRCLIPS['puff']
     T = n * STUDY_S
     at = _spot(inf)
-    grow = [at + [0.0, round(0.35 + 0.65 * float(V.sm(i / 14)), 3)] for i in range(15)]
-    rain = {'partner': 'otter', 'side': 1, 'stand': at, 'after': 6.4,
-            'do': [[0.0, ['look_at_cursor'], T], [T + 1.0, ['belly_roll', 'groom'], 4.6]],
-            'props': [{'name': 'raincloud', 'from': T * 0.97, 'by': 'partner', 'path': grow, 'show': [[0.0, 0, 0, 1, False], [0.8, 1, 12, 20, True]]}]}
+    at = [at[0] + 9 * PX, at[1]]                                         # clear of its snout
+    sky = round(FLOOR_FU - PR.RAIN_DROP * SCALE, 1)
+    # one cloud all the way: the dragon's puff swells where it stops, going grey, drifts over the otter and rains
+    way = []
+    for i in range(int(8.0 * FPS)):
+        t = i / FPS
+        g = float(V.sm(t / 0.95))
+        way.append([round(at[0] - 9 * PX * (1 - float(V.sm((t - 0.2) / 1.0))), 1), round(sky + 2.0 * math.sin(1.9 * t) * g, 1), 0.0, round(0.36 + 0.64 * g + 0.07 * math.sin(math.pi * min(1.0, max(0.0, (t - 0.8) / 0.35))), 3)])
+    rain = {'partner': 'otter', 'side': 1, 'stand': at, 'after': 6.6,
+            'do': [[0.0, ['look_at_cursor'], T + 0.9], [T + 1.5, ['belly_roll', 'groom'], 4.6]],
+            'props': [{'name': 'raincloud', 'from': T * 0.95, 'by': 'partner', 'path': way,
+                       'show': [[0.0, 0, 7, 8, False], [1.2, 8, 19, 20, True]]}]}
     return shot(fn, n, scripts={'dragon_rain': rain})
 
 
@@ -184,7 +207,9 @@ def _carry():
             else:
                 u = float(V.sm((t - alight[0]) / (alight[1] - alight[0])))
                 at = mix(seat, snout, u * 2) if u < 0.5 else mix(snout, wait, u * 2 - 1)
-            out.append(fu(at) + [0.0, 1.0])
+            up = float(V.sm((t - board[0]) / (board[1] - board[0])) - V.sm((t - alight[0]) / (alight[1] - alight[0])))
+            at = [at[0], at[1] + 6 * up]
+            out.append(fu(at) + [0.0, round(1 - 0.36 * up, 3)])                # a baby turtle: up on its head it looks its size
         return out
     c['extra']['scripts'] = lambda: {'dragon_ride': {
         'partner': 'turtle', 'side': 1, 'stand': fu(wait), 'after': 1.0, 'lent': True, 'guest': {'from': 0.0, 'at': way()},
@@ -202,7 +227,7 @@ def _aurora_script():
     sc = K2.scripts(REST_FEET)['aurora']
     t0 = sc.pop('guest_from')
     pts = K2.rider_path()
-    sc['guest'] = {'from': t0, 'at': [[round((q[0] - f[0]) * SCALE, 1), round((q[1] - f[1]) * SCALE, 1), round(q[2], 1), round(q[3], 3)]
+    sc['guest'] = {'from': t0, 'to': K2.OFF + 0.95, 'at': [[round((q[0] - f[0]) * SCALE, 1), round((q[1] - f[1]) * SCALE, 1), round(q[2], 1), round(q[3], 3)]
                                       for q, f in ((q, K2.aurora_feet(min(K2.AURORA_T, t0 + i / K2.AUR_FPS))) for i, q in enumerate(pts))]}
     return {'dragon_aurora': sc}
 

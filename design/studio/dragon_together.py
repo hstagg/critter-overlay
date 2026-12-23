@@ -117,6 +117,18 @@ def floss_prop(k):
     return stick + o
 
 
+def floss_way(fu, past, eat_at):
+    """The stick in the rabbit's paw; as it eats, up to its mouth with a tug at each bite. By frames, from 0.2 s."""
+    out = []
+    for i in range(int((FLOSS_T - 0.2) * 20) + 1):
+        t = 0.2 + i / 20
+        e = win(t, eat_at - 0.4, eat_at + 3.1, 0.35)
+        x, y = fu(PAW[0], PAW[1])
+        out.append([round(x + 7 * past * e, 1), round(y + (4 + 2.5 * math.sin(2 * math.pi * 2.2 * t)) * past * e, 1),
+                    round((13 + 5 * math.sin(2 * math.pi * 2.2 * t)) * e + 2.5 * math.sin(1.7 * t), 1), 1.0])
+    return out
+
+
 # --- the kitten: a mouse made of smoke -------------------------------------------------------------------------
 MOUSE_T = 8.4
 POOF = 5.75                                       # the pounce lands
@@ -127,6 +139,18 @@ SMK, SMK_D = '#E4E1EC', '#B9B4C8'
 
 def mouse_x(t):
     return _MX(max(1.15, t))
+
+
+def mouse_way(fu):
+    """Where the mouse is, by frames from 1.15 s: out of the dragon's mouth as a puff, down to the floor, then about."""
+    out = []
+    for i in range(int((POOF + 0.7 - 1.15) * 20)):
+        t = 1.15 + i / 20
+        u = min(1.0, i / 9)
+        x, y = 188 + (mouse_x(t) - 188) * u, -62 + (FLOOR_Y + 62) * u * u - 40 * math.sin(math.pi * u)
+        back = -1 if mouse_x(t + 0.05) < mouse_x(t) - 0.5 else 1
+        out.append(fu(x, y) + [0.0, round(0.55 + 0.45 * u, 2)] + ([back] if back < 0 else []))
+    return out
 
 
 def mouse(t):
@@ -186,15 +210,15 @@ def mouse_prop(k):
 # --- the hedgehog: rolling about --------------------------------------------------------------------------------
 HOOP_R = 75.0                                     # the hoop: its tail in its mouth
 HR = HOOP_R + 21                                  # and how high its middle rolls
-ROLL_T = 13.4
-FORM, OFFGO, BUMP = 2.3, 2.6, 6.55                # it is a hoop; they set off; they meet
+ROLL_T = 11.8
+FORM, OFFGO, BUMP = 2.3, 2.6, 6.0                # it is a hoop; they set off; they meet
 BALL_R = 24.0 * PX                                # the hedgehog, curled up
 STAND_ROLL = 300.0
 ROOM = (205.0, 170.0)                             # the loop they run: half its width, and how far back it goes
 EYE_D = 760.0                                     # how strongly things shrink as they go back
 PH0 = math.radians(20)                            # where its head is on the hoop when it sets off (0: the top)
 HOOP_FACE = face(bite=1.0, happy=1.0, smile=0.6)
-_HA = pchip([OFFGO, OFFGO + 0.7, 5.6, BUMP], [0.0, 0.7, 2 * math.pi - 1.0, 2 * math.pi - 0.42])
+_HA = pchip([OFFGO, OFFGO + 0.6, 5.35, 5.6, BUMP], [0.0, 0.55, 2 * math.pi - 1.25, 2 * math.pi - 1.21, 2 * math.pi - 0.42])      # it hangs back, then rushes
 
 
 def _oval(a):
@@ -210,10 +234,22 @@ def _far(z):
 
 def _hoop_place(t):
     """Where the hoop is on its loop: (x, size, the floor there, how far round it has rolled)."""
-    a = _HA(min(max(t, OFFGO), BUMP), 0.0, 3.2)
+    a = _HA(min(max(t, OFFGO), BUMP), 0.0, 4.5)
     x, z = _oval(a)
-    q = np.array([_oval(v)[0] for v in np.linspace(0, a, 80)])
-    return (x, *_far(z), float(np.diff(q).sum()) / HR + 2.0 * float(sm(a / 6)))      # it rolls the way it goes across the page
+    start = HOOP_AT * (1 - float(sm((t - OFFGO) / 1.2)))              # from where it came down, onto the loop
+    return (x + start, *_far(z), _rolled(a, HR))
+
+
+def _rolled(a, r):
+    """How far a wheel of radius r has turned, a of the way round the loop: as far as it has gone, the way it goes across
+    the page (as it swings round either end it turns over from one to the other)."""
+    v = np.linspace(0, a, 240)
+    p = np.stack([ROOM[0] * np.sin(v), ROOM[1] * (1 - np.cos(v))], 1)
+    d = np.linalg.norm(np.diff(p, axis=0), axis=1)
+    return float((d * np.tanh(4 * np.cos((v[1:] + v[:-1]) / 2))).sum()) / r
+
+
+HOOP_AT = 96.0                                    # where it comes down as a hoop: ahead of its cloud, so it need not fold back
 
 
 def _hoop(ph):
@@ -224,15 +260,20 @@ def _hoop(ph):
     return P, norm(np.stack([np.sin(a), -np.cos(a), np.full(len(a), 0.30)], 1))
 
 
+def _hoop_si():
+    """How far each point is behind the head, on the hoop."""
+    return np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(_hoop(PH0)[0], axis=0), axis=1))])
+
+
 def _roll_flight():
     """Off its cloud, up, and over into the hoop."""
     tr = rest_track()
     Q, W = _hoop(PH0)
-    Q = Q + V3(0, FLOOR_Y - HR, 0)
+    Q = Q + V3(HOOP_AT, FLOOR_Y - HR, 0)
     tr.to(Q[-1], norm(Q[-2] - Q[-1]), W[-1], 0.55, 0.45)
     a = tr.length()
     tr.add(Q[-2::-1], W[-2::-1]).done()
-    tr.soften(LR + 4, a + 30, 12)
+    tr.soften(LR + 4, a + 2, 12)
     return Flight(tr, [0, 0.35, 1.2, FORM], [LR, LR, LR + 0.42 * (tr.L - LR), tr.L], FORM)
 
 
@@ -247,14 +288,14 @@ def _hoop_pose(t):
 def roll(t):
     if t < FORM:
         fl = kept('roll', _roll_flight)
-        P, U = fl.body(t)
+        P, U = fl.tr.body(fl.at(t), SIR + (kept('hoop_si', _hoop_si) - SIR) * float(sm(t / FORM)))
         yaw, pitch = fl.look(t)
         a, bite = float(sm((t - 0.35) / 0.4)), float(sm((t - 1.7) / 0.55))
         go = max(0.0, (t - 1.2) / 0.5)
         items = [cloud(g=0.08 + 0.12 * pulse(t, 0.7, 0.3), spread=go, scale=1 + 0.25 * go, op=(1 - go) ** 1.5)] if go < 1 else []
         air = {q: flying_leg(q, 8.2 * t) for q in LEGNAMES}
         legs = mixlegs(REST_LEGS, mixlegs(air, TUCK, bite), {q: float(sm((t - 0.5 - 0.5 * LEG_S[q]) / 0.45)) for q in LEGNAMES})
-        m = mixface(REST_FACE, face(jaw=6 + 18 * win(t, 1.3, 2.1, 0.25), look=-1.0, bite=bite), a)
+        m = mixface(REST_FACE, face(jaw=2 + 4 * (1 - bite) + 18 * win(t, 1.3, 2.1, 0.25), look=-(1 - bite), bite=bite), a)
         # going over into the hoop its head turns with it, on the page
         page = math.degrees(math.atan2(P[0][1] - P[2][1], P[0][0] - P[2][0]))
         end = math.degrees(PH0) + 6
@@ -263,10 +304,10 @@ def roll(t):
     if t < BUMP:
         return _hoop_pose(t)
     # the bump: the hoop springs open, and then it is only dizzy
-    ps = V.dizzy(pchip([BUMP, BUMP + 1.2, ROLL_T], [0.0, 1.25, V.DIZZY_T])(t, 0.95, 1.0), start=_from_hoop)
+    ps = V.dizzy(pchip([BUMP, BUMP + 0.1, BUMP + 1.2, ROLL_T], [0.0, 0.01, 1.2, V.DIZZY_T])(t, 0.0, 1.0), start=_from_hoop)
     u = (t - BUMP) / 0.5
     if u < 1:
-        ps['fx'] = list(ps['fx']) + [(40, FLOOR_Y - 90, 60, V.burst(u, 1.5), 90)]
+        ps['fx'] = list(ps['fx']) + [(12, FLOOR_Y - 95, 60, V.burst(u, 1.9), 110)]
     return ps
 
 
@@ -278,7 +319,7 @@ def _from_hoop(t):
     limp = V._limp()
     d = np.stack([turn_to(a, b, 0.6 * float(sm(1.5 * e - 0.5 * i / N))) for i, (a, b) in enumerate(zip(norm(np.diff(P, axis=0)), limp))])
     r = ps['head']['roll']
-    return d, P[0] + V3(-60, -40, 0) * e, dict(yaw=0.0, pitch=near_turn(r, 0), mouth=face(jaw=20, wide=1.0))
+    return d, P[0] + V3(-60, -40, 0) * e, dict(yaw=0.0, pitch=near_turn(r, 0), mouth=face(jaw=20, wide=1.0)), None
 
 
 def ball_path():
@@ -292,12 +333,12 @@ def ball_path():
             continue
         if t < BUMP:
             u = (t - OFFGO) / (BUMP - OFFGO)
-            xx, z = _oval(-_HA(t, 0.0, 3.2))
+            xx, z = _oval(-_HA(t, 0.0, 4.5))
             k, fy = _far(z)
             g = float(sm(u / 0.22))
-            x = STAND_ROLL + (xx - STAND_ROLL) * g + 95 * float(sm((u - 0.8) / 0.2))
+            x = STAND_ROLL + (xx - STAND_ROLL) * g + 12 * float(sm((u - 0.8) / 0.2))
             k, fy = 1 + (k - 1) * g, FLOOR_Y + (fy - FLOOR_Y) * g
-            turn += math.degrees((x - last) / (BALL_R * 0.8))
+            turn = -math.degrees(_rolled(_HA(t, 0.0, 4.5), BALL_R * 0.8))
             last, hit = x, (x, fy, turn, k)
             out.append([x, fy, turn, k])
         else:                                                      # knocked back, rolling to a stop the right way up
@@ -342,7 +383,7 @@ def surf(t):
     legs = mixlegs(REST_LEGS, {q: flying_leg(q, 4.2 * t) for q in LEGNAMES},
                    {q: float(np.clip(sm((t - 0.6 - 0.6 * LEG_S[q]) / 0.6) - sm((t - 8.3 - 0.4 * LEG_S[q]) / 0.8), 0, 1)) for q in LEGNAMES})
     c = float(np.clip(sm((t - 0.8) / 0.6) - sm((t - 7.9) / 0.7), 0, 1))              # its cloud is gone while it is a river
-    ps = pose_of(P, norm(REST_U * (1 - gu) + UPV * gu), -34 * ride * (0.5 + 0.5 * math.sin(1.7 * t)) - 60 * see, pitch, m, legs,
+    ps = pose_of(P, norm(REST_U * (1 - gu) + UPV * gu), 38 * ride * (0.5 + 0.5 * math.sin(1.7 * t)) + 112 * see, pitch, m, legs,
                  [cloud(g=0.08 + 0.1 * pulse(t, 0.6, 0.3) + 0.1 * pulse(t, 9.3, 0.4), op=1 - c, spread=c * 0.6, scale=1 - 0.3 * c)])
     return grown(ps, 1 + (GROW - 1) * e, (0, FLOOR_Y - 40, 0))
 
@@ -368,35 +409,38 @@ def duck_path():
             out.append(last)
         else:
             u = min(1.0, (t - S_OFF) / 1.15)
-            out.append([last[0] + 190 * u, last[1] + (FLOOR_Y - last[1]) * u - 940 * u * (1 - u), last[2] + (360 - last[2]) * float(sm(u)),
+            out.append([last[0] + 62 * u, last[1] + (FLOOR_Y - last[1]) * u - 940 * u * (1 - u), last[2] + (360 - last[2]) * float(sm(u)),
                         DUCK_K + (1 - DUCK_K) * u])
     return out
 
 
 # --- the golden kitten: a hoard ----------------------------------------------------------------------------------
 HOARD_T = 12.4
-HOARD_AT = V3(235.0, 92.0, 0.0)                   # the middle of the ring, on the floor
-H_G, KIT_K = 1.55, 0.72                           # it comes this much nearer; the kitten's size inside
+HOARD_AT = V3(205.0, 92.0, 0.0)                   # the middle of the ring, on the floor
+H_G, KIT_K = 1.38, 0.74                           # it comes this much nearer; the kitten's size inside
 H_IN, H_OUT = 3.4, 9.3                            # it is round the kitten, till here
 
 
 def _hoard_flight():
     tr = rest_track()
     c = (HOARD_AT - V3(0, FLOOR_Y, 0)) / H_G + V3(0, FLOOR_Y, 0)                    # where that is before it is grown
-    # a turn and a bit round the kitten, the tail end first
+    # a turn and a bit round the kitten, the tail end first; then the head out to the right, clear of it
     tau = math.radians(24)
-    th = np.linspace(math.radians(40) - (LEN - 70) / 62.0, math.radians(40), 500)
+    end = math.radians(22)
+    th = np.linspace(end - (LEN - 88) / 72.0 - 0.15, end, 500)
     u = (th - th[0]) / (th[-1] - th[0])
-    P, U = ringpt(th, 62 + 6 * (1 - u), 0, 0, tau) + c, ring_up(th, tau, math.radians(6))
-    P[:, 1] += 4 - 15 * u
-    tr.to(P[0] + V3(-60, -150, -30), V3(0.8, 0.45, -0.4), UPV, 0.5)
-    tr.to(P[0], norm(P[3] - P[0]), U[0], 0.45)
+    P, U = ringpt(th, 72 + 6 * (1 - u), 0, 0, tau) + c, ring_up(th, tau, math.radians(6))
+    P[:, 1] += 8 - 12 * u
+    top = c[1] - 245
+    tr.to(V3(c[0] - 20, top, -30), V3(1, -0.05, 0), UPV, 0.5)
+    tr.to(V3(c[0] + 150, c[1] - 95, -22), V3(0.05, 1, -0.05), V3(0.9, -0.3, 0.3), 0.55)
+    tr.to(P[0], norm(P[3] - P[0]), U[0], 0.55, 0.4)
     tr.add(P[1:], U[1:])
-    tr.to(P[-1] + V3(-52, -34, 46), V3(-1, 0.16, 0.12), UPV, 0.5)               # round the front, its chin on the pile
+    tr.to(P[-1] + V3(76, -16, 6), V3(0.75, -0.62, 0.25), UPV, 0.45)
     b = tr.length()
-    # home again: on round, up and over, down past the right of its cloud and back round it
-    tr.to(c + V3(-150, -120, 40), V3(-0.2, -1, 0), V3(0.8, -0.4, 0.4), 0.5)
-    tr.to(V3(40, -205, -20), V3(1, -0.1, -0.3), UPV, 0.5)
+    # home again: up, over, and down past the right of its cloud and back round it
+    tr.to(V3(c[0] + 158, -50, -6), V3(-0.05, -1, -0.1), V3(-0.85, -0.4, 0.35), 0.5)
+    tr.to(V3(226, -205, -12), V3(-1, -0.05, 0), UPV, 0.55)
     home(tr, 158, -60).soften(LR + 4, tr.L - 330, 13)
     n = tr.L - b
     return Flight(tr, [0, 0.45, 1.6, H_IN, H_OUT, 10.5, HOARD_T], [LR, LR, LR + 0.38 * (b - LR), b, b, b + 0.52 * n, tr.L], HOARD_T, si=SIR)
@@ -422,13 +466,13 @@ def _coins(t):
     cx, cy = HOARD_AT[0], HOARD_AT[1] + 30
     if gone >= 1:
         return out
-    flat = ('<g transform="scale(1 0.5)">' + ell(0, 5, 13, 11, GOLD_D, 3.0) + ell(0, 0, 13, 11, GOLD, 3.0)
-            + f'<ellipse cx="0" cy="0" rx="8" ry="6.6" fill="none" stroke="{GOLD_D}" stroke-width="2"/></g>')
-    for i in range(34):
-        t0 = H_IN - 0.4 + 0.125 * i
-        a, r = 2.39996 * i, 96 * math.sqrt((i % 17 + 0.5) / 17)
+    flat = ('<g transform="scale(1 0.5)">' + ell(0, 6, 16, 13, GOLD_D, 3.0) + ell(0, 0, 16, 13, GOLD, 3.0)
+            + f'<ellipse cx="0" cy="0" rx="10" ry="8" fill="none" stroke="{GOLD_D}" stroke-width="2"/></g>')
+    for i in range(54):
+        t0 = H_IN - 0.5 + 0.082 * i
+        a, r = 2.39996 * i, 84 * math.sqrt((i % 18 + 0.5) / 18)
         x, z = cx + r * math.cos(a), r * 0.75 * math.sin(a)
-        y1 = cy + z * 0.42 - 7 * (i // 17) + 10
+        y1 = cy + z * 0.42 - 9 * (i // 18) * (1.5 - r / 84) + 6             # heaped in the middle
         depth = z + 34 if z > 0 else z - 20
         u = (t - t0) / 0.62
         if u <= 0:
@@ -439,7 +483,7 @@ def _coins(t):
             continue
         y = y1 - 330 * (1 - u * u) if u < 1 else y1 - 120 * b * (1 - b)
         spin = 9 * min(t, t0 + 0.62) + i + 5 * b
-        out.append((x, y, depth, f'<g opacity="{(1 - gone) * min(1, u * 4):.2f}">{coin(spin, 1.1)}</g>', 20))
+        out.append((x, y, depth, f'<g opacity="{(1 - gone) * min(1, u * 4):.2f}">{coin(spin, 1.35)}</g>', 24))
     if H_IN + 0.6 < t < H_OUT - 0.2:                                 # glints
         for i in range(7):
             n = t * 0.9 + i * 0.37
@@ -459,10 +503,10 @@ def hoard(t):
     a, z = float(sm((t - 0.45) / 0.5)), float(sm((t - 11.2) / 0.9))
     cuddle, up = win(t, 6.3, 8.9, 0.6), win(t, 4.0, 6.0, 0.5)
     ya = yaw * a
-    ya += (near_turn(148, ya) + 24 * up - 14 * cuddle - ya) * hold
+    ya += (near_turn(66, ya) + 52 * up + 20 * cuddle - ya) * hold        # out to one side, looking round at its treasure
     ya += (near_turn(0, ya) - ya) * z
     pit = REST_PITCH + (pitch * 0.8 - REST_PITCH) * a
-    pit += (2 - 20 * up + 9 * cuddle - pit) * hold
+    pit += (4 - 16 * up + 12 * cuddle - pit) * hold
     pit += (REST_PITCH - pit) * z
     m = mixface(REST_FACE, face(jaw=4 + 14 * win(t, 0.3, 1.0, 0.2) + 10 * up * (0.6 + 0.4 * math.sin(8 * t)), wide=win(t, 0.2, 1.2, 0.2),
                                 gold=1.0 if 3.7 < t < 6.1 else 0.0, look=-1.5 * up, happy=1.0 if cuddle > 0.55 else 0.0, smile=hold), win(t, 0.1, 12.0, 0.3))
@@ -481,7 +525,7 @@ def kitten_path():
     for i in range(int((HOARD_T - 0.8) * 20) + 1):
         u = i / 20
         g = float(np.clip(sm(u / 1.8) - sm((u + 0.4 - H_OUT) / 1.8), 0, 1))
-        out.append([HOARD_AT[0], HOARD_AT[1] + 22, 0.0, 1 + (KIT_K - 1) * g])
+        out.append([HOARD_AT[0], HOARD_AT[1] + 22 - 16 * g, 0.0, 1 + (KIT_K - 1) * g])      # and up on the heap
     return out
 
 
@@ -497,10 +541,10 @@ def scripts(feet):
     grow_at, eat_at, floor = BLOW[0] + 0.55, 5.6, fu(0, FLOOR_Y)[1]
     return {
         'floss': (floss, FLOSS_T, False, {'dragon_floss': {
-            'partner': 'rabbit', 'side': 1, 'stand': [fu(PAW[0], 0)[0] + 25 * past, floor], 'after': 0.8,
+            'partner': 'rabbit', 'side': 1, 'stand': [fu(PAW[0], 0)[0] + 21 * past, floor], 'after': 0.8,
             'do': [[0.0, ['nose_twitch', 'look_at_cursor'], 1.6], [1.7, ['look_at_cursor', 'sit_and_look'], 3.0], [4.9, ['hello'], 0.6],
                    [eat_at, ['groom'], 3.2], [9.0, ['hello'], 0.7]],
-            'props': [{'name': 'floss', 'from': 0.2, 'at': fu(PAW[0], PAW[1]), 'by': 'partner',
+            'props': [{'name': 'floss', 'from': 0.2, 'path': floss_way(fu, past, eat_at), 'by': 'partner',
                        'show': [[0.0, 0, 0, 1, False], [grow_at - 0.2, 1, FLOSS_GROW, FLOSS_GROW / (BLOW[1] + 0.3 - grow_at), False],
                                 [eat_at - 0.2, FLOSS_GROW + 1, FLOSS_GROW + FLOSS_EAT, FLOSS_EAT / 3.0, False]]}]}}),
         'mouse': (mouse, MOUSE_T, False, {'dragon_mouse': {
@@ -508,8 +552,8 @@ def scripts(feet):
             'do': [[1.6, ['ear_flick', 'look_at_cursor'], 1.0], [POOF - 3.05, ['hunt', 'hello'], 3.05], [POOF + 0.5, ['sneeze', 'scratch'], 1.2],
                    [POOF + 1.8, ['groom'], 1.4]],
             'props': [{'name': 'smokemouse', 'from': 1.15, 'to': POOF + 0.62,
-                       'path': [fu(mouse_x(1.15 + i / 20), FLOOR_Y) for i in range(int((POOF + 0.7 - 1.15) * 20))],
-                       'show': [[0.0, 0, 7, 14, False], [0.58, 8, 15, 16, True], [1.25, 16, 23, 10, True], [1.8, 8, 15, 16, True],
+                       'path': mouse_way(fu),
+                       'show': [[0.0, 0, 1, 5, False], [0.4, 2, 7, 16, False], [0.78, 8, 15, 16, True], [1.25, 16, 23, 10, True], [1.8, 8, 15, 16, True],
                                 [2.4, 16, 23, 10, True], [2.95, 8, 15, 18, True], [3.95, 16, 23, 14, True], [POOF - 1.15, 24, 35, 20, False]]}]}}),
         'roll': (roll, ROLL_T, False, {'dragon_roll': {
             'partner': 'hedgehog', 'side': 1, 'stand': fu(STAND_ROLL, FLOOR_Y), 'after': 0.3, 'lent': True,
@@ -517,7 +561,7 @@ def scripts(feet):
             'do': [[1.0, ['ball_up'], BUMP - 0.3], [BUMP + 0.75, ['dizzy'], 3.4], [BUMP + 4.3, ['shake_off', 'hello'], 0.9]]}}),
         'surf': (surf, SURF_T, False, {'dragon_surf': {
             'partner': 'duckling', 'side': -1, 'stand': fu(STAND_SURF, FLOOR_Y), 'after': 0.4, 'lent': True,
-            'guest': {'from': S_ON - 0.55, 'at': way(duck_path())},
+            'guest': {'from': S_ON - 0.55, 'to': S_OFF + 1.2, 'at': way(duck_path())},
             'do': [[0.6, ['hello'], 0.5], [S_ON - 0.5, ['face'], 1], [S_ON, ['sit_and_look'], S_OFF - S_ON], [S_OFF, ['hello'], 0.6],
                    [S_OFF + 1.3, ['shake_off', 'preen', 'hello'], 1.0]]}}),
         'hoard': (hoard, HOARD_T, True, {'dragon_hoard': {

@@ -118,8 +118,8 @@ def _chase_flight():
     home(tr, 158, -62).soften(LR + 4, tr.L - 330, 12)
     per = 2 * math.pi * CH['r1']
     a, catch = LR + 190, b - per * 1.05                 # where the head is when it closes on the tail
-    return Flight(tr, [0, 1.35, 2.3, 3.6, 4.9, CATCH, 7.35, 8.1, 9.35, CHASE_T],
-                  [LR, LR, a, a + 0.32 * (catch - a), a + 0.70 * (catch - a), catch, catch + per * 0.62, b + 60, tr.L - 120, tr.L], CHASE_T, si=SIR)
+    return Flight(tr, [0, 1.35, 2.3, 3.6, 4.9, CATCH, CATCH + 0.3, 7.35, 8.1, 9.35, CHASE_T],
+                  [LR, LR, a, a + 0.32 * (catch - a), a + 0.70 * (catch - a), catch, catch + 9, catch + per * 0.62, b + 60, tr.L - 120, tr.L], CHASE_T, si=SIR)
 
 
 def leg_air(t, t0, t1, r=0.45):
@@ -141,15 +141,15 @@ def tailchase(t):
     ya = ya + (near_turn(0, ya) - ya) * float(sm((t - 8.7) / 1.0))
     want = win(t, 2.3, CATCH, 0.4)
     see = win(t, 0.25, 1.25, 0.32)
-    ya += 12 * want - 118 * see                           # leaning in after it; first, looking round behind it
+    ya += 12 * want + 116 * see                           # leaning in after it; first, looking round behind it
     pit += 26 * see
     if bite > 0:
         P = reach_tail(P, mouth_at(P, ya, pit), bite)
     oops = win(t, LET_GO - 0.45, LET_GO + 0.75, 0.15)
     ow = win(t, LET_GO - 0.05, LET_GO + 0.5, 0.1)
     jaw = 4 + 9 * want * (0.6 + 0.4 * math.sin(9 * t)) + 24 * win(t, CATCH - 0.5, CATCH, 0.2) + 20 * ow
-    m = mixface(REST_FACE, face(jaw=jaw, look=-1.0 * want, bite=bite, wide=max(win(t, 0.45, 1.3, 0.2) * 0.7, oops),
-                                happy=1.0 if CATCH <= t < LET_GO - 0.5 else 0.0, smile=win(t, 9.0, 10.2, 0.3)), win(t, 0.2, 10.2, 0.2))
+    m = mixface(REST_FACE, face(jaw=jaw, look=-1.0 * want, bite=bite, wide=max(win(t, 0.45, 1.3, 0.2) * 0.7, oops, win(t, CATCH - 0.05, CATCH + 0.32, 0.05)),
+                                happy=1.0 if CATCH + 0.3 <= t < LET_GO - 0.5 else 0.0, smile=win(t, 9.0, 10.2, 0.3)), win(t, 0.2, 10.2, 0.2))
     m['sway'] = 1.4 * math.sin(6 * t) * air
     ph = 2 * math.pi * 1.5 * t
     legs = mixlegs(REST_LEGS, {q: flying_leg(q, ph) for q in LEGNAMES}, leg_air(t, 1.5, 9.4))
@@ -174,7 +174,7 @@ def burst(u, k=1.0):
 
 
 # --- 3. curling up to sleep, and waking ----------------------------------------------------------------------
-COIL_T, WAKE_T, NAP_T = 6.6, 5.2, 3.6
+COIL_T, WAKE_T, NAP_T = 6.8, 5.2, 3.6
 PILE = dict(cx=-14.0, tau=math.radians(27), top=-92.0, base=-40.0, r0=27.0, r1=56.0, turns=1.86)
 PILE_END = math.radians(2)                                  # it leaves the pile at the front, going right
 NAP_YAW, NAP_PITCH = 12.0, 17.0
@@ -218,7 +218,7 @@ def _coil_flight():
     _lay_head(tr).done()
     tr.soften(LR + 4, tr.L - 400, 12)
     d = tr.L - LR
-    return Flight(tr, [0, 0.55, 1.7, 3.2, 4.7, 5.9, COIL_T], [LR, LR, LR + 0.17 * d, LR + 0.50 * d, LR + 0.82 * d, tr.L, tr.L], COIL_T, si=SIR)
+    return Flight(tr, [0, 0.6, 2.1, 3.6, 4.9, 6.0, COIL_T], [LR, LR, LR + 0.17 * d, LR + 0.50 * d, LR + 0.82 * d, tr.L, tr.L], COIL_T, si=SIR)
 
 
 NAP_FACE = face(blink=1.0, sleep=1.0, shut=1.0, jaw=0.0)
@@ -248,7 +248,7 @@ def coil(t):
     pit, ya = REST_PITCH + (pitch * 0.85 + 6 - REST_PITCH) * a, yaw * a
     ya, pit = ya + (near_turn(NAP_YAW, ya) - ya) * lay, pit + (NAP_PITCH - pit) * lay
     yawn, shut = win(t, 0.15, 1.05, 0.3), float(sm((t - 5.3) / 0.9))
-    drowsy = (0.35 + 0.25 * math.sin(2.6 * t)) * float(sm((t - 1.2) / 0.8))
+    drowsy = (0.45 + 0.13 * math.sin(2.6 * t)) * float(sm((t - 1.2) / 0.8))
     m = mixface(REST_FACE, face(jaw=2 + 26 * yawn * (1 - shut), blink=max(0.9 * yawn, drowsy, shut), shut=shut), float(sm(t / 0.3)))
     end = t >= COIL_T - 1e-6
     ph = 2 * math.pi * 1.1 * t
@@ -262,11 +262,13 @@ def _wake_flight():
     tr0 = _nap_track()
     tr = Track(tr0.p, tr0.u)
     a = tr.length()
-    tr.to(V3(150, -128, 26), V3(0.55, -1, -0.25), V3(-0.8, -0.5, 0.35), 0.5)
-    tr.to(V3(196, -150, -16), V3(0.25, 1, -0.6), V3(0.8, -0.5, 0.35), 0.9)
-    home(tr, 158, -58).soften(a + 4, tr.L - 330, 14)
+    # out to the right in a wide lazy curve, back behind its cloud, round the end and up over the top
+    tr.to(V3(152, 2, -2), V3(-0.05, 0.42, -1), V3(0.5, -0.8, 0.3), 0.6, 0.5)
+    tr.to(REST_P[J_IN], norm(REST_P[J_IN - 1] - REST_P[J_IN]), REST_U[J_IN], 0.5, 0.5)
+    tr.add(REST_P[J_IN - 1::-1], REST_U[J_IN - 1::-1]).done()
+    tr.soften(a + 4, tr.L - 330, 12)
     d = tr.L - a
-    return Flight(tr, [0, 0.75, 2.0, 3.3, 4.5, WAKE_T], [a, a, a + 0.27 * d, a + 0.68 * d, tr.L - 14, tr.L], WAKE_T, y0=NAP_YAW, si=SIR)
+    return Flight(tr, [0, 1.0, 2.1, 3.3, 4.5, WAKE_T], [a, a, a + 0.30 * d, a + 0.70 * d, tr.L - 10, tr.L], WAKE_T, y0=NAP_YAW, si=SIR)
 
 
 def wake(t):
@@ -274,11 +276,11 @@ def wake(t):
     P, U = fl.body(t)
     P, U = settle_tail(P, U, float(sm((t - 3.7) / 1.45)), J_IN - 1, REST_P, REST_U)
     yaw, pitch = fl.look(t)
-    a, end = float(sm((t - 0.6) / 0.6)), float(sm((t - 4.2) / 0.9))
+    a, end = float(sm((t - 0.9) / 0.6)), float(sm((t - 4.2) / 0.9))
     ya, pit = NAP_YAW + (yaw - NAP_YAW) * a, NAP_PITCH + (pitch * 0.85 - NAP_PITCH) * a
-    ya, pit = ya + (near_turn(0, ya) - ya) * end, pit + (REST_PITCH - pit) * end - 12 * win(t, 0.2, 0.95, 0.3)
+    ya, pit = ya + (near_turn(0, ya) - ya) * end, pit + (REST_PITCH - pit) * end - 25 * win(t, 0.2, 1.35, 0.35)
     up = float(sm((t - 0.25) / 0.45))
-    m = face(jaw=2 * up + 24 * win(t, 0.35, 1.25, 0.3), shut=1 - up,
+    m = face(jaw=2 * up + 26 * win(t, 0.4, 1.4, 0.3), shut=1 - up,
              blink=(1 - up) + 0.45 * up * (1 - float(sm((t - 1.4) / 0.8))) + pulse(t, 2.6, 0.12))
     m = mixface(m, REST_FACE, end)
     ph = 2 * math.pi * 1.2 * t
@@ -289,7 +291,7 @@ def wake(t):
 
 
 # --- 4. picked up, thrown, dizzy -------------------------------------------------------------------------------
-HELD_T, THROWN_T, DIZZY_T, DROP_T = 1.4, 0.8, 8.2, 5.6
+HELD_T, THROWN_T, DIZZY_T, DROP_T = 1.4, 0.8, 7.2, 5.0
 GRAB = 13                                        # held by the scruff behind its front legs: this point of the spine
 HELD_AT = V3(0.0, -85.0, 0.0)
 THROWN_HEAD = V3(120.0, -70.0, 0.0)
@@ -319,6 +321,62 @@ def held(t):
     return pose_of(P, U, 16 * math.sin(f + 0.6), -6 + 6 * sw, m, {q: flying_leg(q, 2 * f) for q in LEGNAMES}, [])
 
 
+PICKUP_T, FLING_T = 0.4, 0.28
+
+
+def _hauled(P0, U0, legs0, m0, yaw0, pitch0, t, items):
+    """Picked up from a pose: the back goes first, the ends drag after it, swing past and settle into the hang."""
+    h = held(0.0)
+    P1, U1 = np.asarray(h['p3']), np.asarray(h['up'])
+    d0, d1 = norm(np.diff(P0, axis=0)), norm(np.diff(P1, axis=0))
+    u = t / PICKUP_T
+    late = np.abs(np.arange(N) + 0.5 - GRAB) / (N - GRAB)
+    g = sm(u * 1.45 - 0.45 * late)
+    past = 0.26 * np.sin(math.pi * np.clip(u * 1.5 - 0.5 * late, 0, 1)) * (1 - u)          # a swing past the hang
+    d = np.stack([pitched(turn_to(a, b, k), q * (1 if i > GRAB else -1)) for i, (a, b, k, q) in enumerate(zip(d0, d1, g, past))])
+    at = P0[GRAB] + (P1[GRAB] - P0[GRAB]) * float(sm(u * 1.5))
+    e = float(sm(u))
+    P = anchored(P0, d, GRAB) * (1 - e) + anchored(P1, d, GRAB) * e           # (each pose's own bone lengths)
+    P = P - P[GRAB] + at
+    k = np.concatenate([[g[0]], g])[:, None]
+    legs1 = {q: flying_leg(q, 0.0) for q in LEGNAMES}
+    m = mixface(m0, h['head']['mouth'], float(sm(u * 2.5)))
+    return pose_of(P, norm(U0 * (1 - k) + U1 * k), yaw0 + (near_turn(h['head']['yaw'], yaw0) - yaw0) * e, pitch0 + (h['head']['pitch'] - pitch0) * e, m,
+                   mixlegs(legs0, legs1, e), items)
+
+
+def pickup(t):
+    """Up off its cloud, which puffs away under it."""
+    u = min(1.0, t / 0.3)
+    items = [cloud(op=(1 - u) ** 1.4, spread=u, scale=1 + 0.25 * u, g=0.08 - 0.12 * u)] if u < 1 else []
+    return _hauled(REST_P, REST_U, REST_LEGS, REST_FACE, 0.0, REST_PITCH, t, items)
+
+
+def pickup_walk(t, at):
+    """The same out of the walk (its frame 18), brought into the rest's space by at."""
+    import dragon_wall as W
+    u = min(1.0, t / 0.3)
+    items = [(k, x + at[0], y + at[1], r, round(op * (1 - u) ** 1.4, 3), z, dict(sp or {'g': 0.08, 'scale': 1.0, 'presses': []}, spread=max((sp or {}).get('spread', 0.0), u)))
+             for k, x, y, r, op, z, sp in W.WALK['items']] if u < 1 else []
+    return _hauled(W.WALK_P + V3(at[0], at[1], 0), W.WALK_U, W.WALK_LEGS, W.WALK_FACE, W.WALK_YAW, W.WALK_PITCH, t, items)
+
+
+def fling(t):
+    """Out of the hand and away: the hang whips out straight behind its head."""
+    h, f = held(0.0), thrown(0.0)
+    P0, P1 = np.asarray(h['p3']), np.asarray(f['p3'])
+    u = t / FLING_T
+    g = sm(u * 1.4 - 0.4 * np.arange(N) / N)
+    d = np.stack([turn_to(a, b, k) for a, b, k in zip(norm(np.diff(P0, axis=0)), norm(np.diff(P1, axis=0)), g)])
+    e = float(sm(u))
+    P = walkbones(P0[0] + (P1[0] - P0[0]) * e, d)
+    k = np.concatenate([[g[0]], g])[:, None]
+    a, b = h['head'], f['head']
+    return pose_of(P, norm(np.asarray(h['up']) * (1 - k) + np.asarray(f['up']) * k), a['yaw'] + (near_turn(b['yaw'], a['yaw']) - a['yaw']) * e,
+                   a['pitch'] + (b['pitch'] - a['pitch']) * e, mixface(a['mouth'], b['mouth'], e),
+                   mixlegs({q: flying_leg(q, 0.0) for q in LEGNAMES}, {q: flail(q, 0.0) for q in LEGNAMES}, e), [])
+
+
 def _tumble(ph):
     """Flung: a corkscrew running down the body from the head. Bones, head to tail."""
     s = (np.arange(N) + 0.5) * BONE
@@ -341,6 +399,10 @@ def thrown(t):
     return pose_of(P, body_up(P), 6 * math.sin(ph), 6 * math.cos(ph), m, {q: flail(q, 2 * ph) for q in LEGNAMES}, [])
 
 
+DIZZY = 8.2                                       # the move as it is worked out; played a little quicker (HASTE)
+HASTE = ([0, 1.3, 2.35, 5.4, DIZZY_T], [0, 1.55, 2.95, 6.3, DIZZY])
+
+
 def _dizzy_flight():
     """From the limp body on up over the near end of the cloud and along its top to the rest pose. In the rest's
     own space, the dragon starting CLOUD_AHEAD to the left of where it will lie."""
@@ -351,34 +413,44 @@ def _dizzy_flight():
     tr.add(REST_P[j - 1::-1], REST_U[j - 1::-1]).done()
     tr.soften(LEN + 4, tr.L - 120, 10)
     d = tr.L - LEN
-    # it hauls itself on in pulls, slipping back a little after the first two
-    return Flight(tr, [0, 3.0, 3.75, 4.05, 4.85, 5.1, 5.9, 6.7, DIZZY_T],
-                  [LEN + a * d for a in (0, 0, 0.27, 0.235, 0.58, 0.55, 0.86, 1.0, 1.0)], DIZZY_T)
+    # it hauls itself on in three pulls, slipping back a little after the first two
+    return Flight(tr, [0, 3.0, 3.6, 4.0, 4.6, 4.95, 5.55, 6.4, DIZZY],
+                  [LEN + a * d for a in (0, 0, 0.30, 0.265, 0.63, 0.60, 0.90, 1.0, 1.0)], DIZZY)
 
 
 def _from_throw(t):
     ps = thrown(t % THROWN_T)
-    return _tumble(2 * math.pi * t / THROWN_T), THROWN_HEAD - V3(CLOUD_AHEAD, 0, 0), ps['head']
+    return _tumble(2 * math.pi * t / THROWN_T), THROWN_HEAD - V3(CLOUD_AHEAD, 0, 0), ps['head'], None
 
 
 def _from_hand(t):
     ps = held(0.0)
     P = np.asarray(ps['p3'])
-    return norm(np.diff(P, axis=0)), P[0] - V3(CLOUD_AHEAD, 0, 0), ps['head']
+    return norm(np.diff(P, axis=0)), P[0] - V3(CLOUD_AHEAD, 0, 0), ps['head'], np.asarray(ps['up'])
 
 
 def dizzy(t, giddy=1.0, start=_from_throw):
     """The wriggle dies away and the body hangs limp; only the head goes round and round. A cloud puffs up in
     front of it and it hauls itself on, still seeing stars, and flops down to rest."""
+    t = pchip(*HASTE)(t, 1.0, 1.0)
     fl = kept('dizzy', _dizzy_flight)
     P, U = fl.tr.body(fl.at(t), SI + (SIR - SI) * float(sm((t - 5.0) / 2.5)))
     calm = float(sm(t / 1.5))
     if calm < 1:                                              # out of the tumble (thrown's first frame), the head end first
-        d0, h0, _ = start(t)
+        d0, h0, _, u0 = start(t)
         g = sm(1.3 * calm - 0.3 * np.arange(N) / N)
         d1 = norm(np.diff(P, axis=0))
         P = walkbones(h0 + (P[0] - h0) * calm, np.stack([turn_to(a, b, k) for a, b, k in zip(d0, d1, g)]))
         U = body_up(P)
+        if u0 is not None:
+            U = norm(u0 * (1 - calm) + U * calm)
+    loose = win(t, 0.7, 5.2, 0.8)                             # worn out: it sags, its tail droops, it breathes
+    if loose > 0:
+        v = (np.arange(N) + 0.5) / N
+        lean = loose * (0.20 * np.sin(2 * math.pi * v + 0.3) + 0.42 * np.clip((v - 0.55) / 0.45, 0, 1) ** 2 - 0.055 * math.sin(2 * math.pi * t / 1.7) * np.sin(math.pi * v))
+        hold = 1 - sm((fl.at(t) - LEN) / 60 - v * 5)               # what is on the cloud already follows the cloud
+        dl = norm(np.diff(P, axis=0))
+        P = anchored(P, np.stack([pitched(dl[i], -lean[i] * hold[i]) for i in range(N)]), 4)
     P = P + V3(0, 4.5 * math.sin(2 * math.pi * 0.55 * t) * win(t, 0.4, 3.4, 0.8), 0)
     P, U = settle_tail(P, U, float(sm((t - 5.7) / 2.1)), 10, REST_P, REST_U, lag=0.6)   # the tail comes round under the cloud
     P = tail_wag(P, 0.25 * math.sin(3.0 * t) * win(t, 1.2, 7.6, 0.8))
@@ -410,8 +482,8 @@ def dizzy(t, giddy=1.0, start=_from_throw):
                    {q: flying_leg(q, math.pi * t) for q in LEGNAMES}, calm)
     if t > 2.9:
         crawl = {q: to_local(P, U, q, ground_leg(q, fl.tr, fl.at(t), 60.0, 27.0, 15.0)) for q in LEGNAMES}
-        legs = mixlegs(legs, crawl, {q: win(t, 3.1 + (0.0 if q.startswith('front') else 1.9), 9.0, 0.5) for q in LEGNAMES})
-    legs = mixlegs(legs, REST_LEGS, {q: float(sm((t - 6.3 - 0.5 * LEG_S[q]) / 0.8)) for q in LEGNAMES})
+        legs = mixlegs(legs, crawl, {q: win(t, 3.0, 6.6, 0.4) if q.startswith('front') else win(t, 4.7, 5.9, 0.4) for q in LEGNAMES})
+    legs = mixlegs(legs, REST_LEGS, {q: float(sm((t - 5.7 - 0.6 * LEG_S[q]) / 0.8)) for q in LEGNAMES})
     b = (t - 1.9) / 0.55                                       # the cloud puffs up ahead of it
     items = []
     if b > 0:
@@ -422,4 +494,4 @@ def dizzy(t, giddy=1.0, start=_from_throw):
 
 def drop(t):
     """Let go without a throw: the same, but it isn't dizzy, so it gets on with it."""
-    return dizzy(pchip([0, 1.2, 1.7, DROP_T], [0, 1.6, 2.9, DIZZY_T])(t, 1.3, 1.0), giddy=0.0, start=_from_hand)
+    return dizzy(pchip([0, 1.1, 1.6, DROP_T], [0, 1.4, 2.4, DIZZY_T])(t, 1.3, 1.0), giddy=0.0, start=_from_hand)

@@ -110,22 +110,7 @@ func _solo(mid: Vector2) -> void:
 
 	# Picked up and let go; then thrown, and crawling back dizzy.
 	_mark("held")
-	# By the pretend pointer (host.gd), so it is really held.
-	var Host = h.get_script()
-	var at: Vector2 = h.feet_on_screen()
-	h.foot = at
-	h.grab_offset = Vector2(0, 60)
-	Host.hand = at - h.grab_offset
-	Host.hand_down = true
-	h.state = "held"
-	k.held = true
-	var t := 0.0
-	while t < 3.2:
-		t += get_process_delta_time()
-		Host.hand = at - h.grab_offset + Vector2(sin(t * 2.2) * 40.0, -90.0 * smoothstep(0.0, 0.8, t))
-		await get_tree().process_frame
-	Host.hand = Vector2.INF
-	Host.hand_down = false
+	await _hold_up(h, 3.2)
 	_mark("drop")
 	h.spun = 0.0
 	h._settle()
@@ -134,8 +119,10 @@ func _solo(mid: Vector2) -> void:
 	await _until(func(): return k.cur == "sit", 12.0)
 	await _wait(1.0)
 	_mark("thrown")
-	h.foot = h.feet_on_screen()
-	h.launch(Vector2(-1500.0, -300.0))
+	# From the hand, as a player throws it, and away from the nearer side.
+	var way := -1.0 if h.feet_on_screen().x > area.get_center().x else 1.0
+	await _hold_up(h, 1.2)
+	h.launch(Vector2(1500.0 * way, -300.0))
 	await _until(func(): return k.cur == "dizzy", 8.0)
 	k.mode_left = INF
 	await _until(func(): return k.cur == "sit", 14.0)
@@ -172,6 +159,25 @@ func _solo(mid: Vector2) -> void:
 		await _until(func(): return e.critter.wall == "", 10.0)
 		await _wait(3.0)
 	await _clear()
+
+
+func _hold_up(h, secs: float) -> void:
+	# Picked up by the pretend pointer (host.gd), so it is really held, and swung about a little.
+	var Host = h.get_script()
+	var at: Vector2 = h.feet_on_screen()
+	h.foot = at
+	h.grab_offset = Vector2(0, 60)
+	Host.hand = at - h.grab_offset
+	Host.hand_down = true
+	h.state = "held"
+	h.critter.held = true
+	var t := 0.0
+	while t < secs:
+		t += get_process_delta_time()
+		Host.hand = at - h.grab_offset + Vector2(sin(t * 2.2) * 40.0, -90.0 * smoothstep(0.0, 0.8, t))
+		await get_tree().process_frame
+	Host.hand = Vector2.INF
+	Host.hand_down = false
 
 
 func _pairs(mid: Vector2) -> void:
