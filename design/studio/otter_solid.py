@@ -483,7 +483,7 @@ class Eye:
         else:
             self.p, self.n = head.skin(d, x, y)
         # flatten the way it looks: less down, less sideways, so it stays a clean oval
-        self.n = norm(self.n * v3(1, 0.35, 1))
+        self.n = norm(self.n * v3(1, 0.12, 1))
         self.u = norm(np.cross(v3(0, 1, 0), self.n))         # to the picture's right, face-on
         self.v = np.cross(self.n, self.u)
         self.a, self.b, self.side, self.head = a, b, side, head
@@ -491,6 +491,22 @@ class Eye:
     def uv(self, L):
         q = L - self.p
         return q @ self.u, q @ self.v, q @ self.n
+
+
+def off_line(P, line, radii, shot):
+    """How far each point is from a line, as seen on the screen, as a share of the line's radius there: the
+    nearest run in depth counts, so a curl passing in front of itself keeps its own stripe."""
+    c, L = P @ shot.V.T, shot.cam(line)
+    best = np.full(len(P), 1e9, F)
+    for i in range(len(L) - 1):
+        a, b = L[i], L[i + 1]
+        ab = b[:2] - a[:2]
+        t = np.clip(((c[:, :2] - a[:2]) @ ab) / (float(ab @ ab) + 1e-6), 0, 1)
+        r = radii[i] + (radii[i + 1] - radii[i]) * t
+        d = np.linalg.norm(c[:, :2] - a[:2] - t[:, None] * ab, axis=1) / r
+        deep = c[:, 2] - (a[2] + (b[2] - a[2]) * t) > r * 1.35     # this run is well behind the skin seen here
+        best = np.minimum(best, np.where(deep, 1e9, d))
+    return best
 
 
 # --- running many at once, inside the shared PC's rules ----------------------------------------------

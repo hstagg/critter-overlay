@@ -10,7 +10,7 @@ os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from otter_solid import (Body, curve, Ell, Eye, Group, Head, Shot, Tube, draw, facing, norm, rgb, ry, shrink, smooth,
+from otter_solid import (Body, curve, Ell, Eye, Group, Head, Shot, Tube, draw, facing, norm, off_line, rgb, ry, shrink, smooth,
                          strokes, v3, F)
 
 COLOURS = {
@@ -24,7 +24,7 @@ EYE, BLUSH, EAR_IN = '#2B2330', '#F59C9C', '#F4B3AA'
 def plume(root, swing, pts, r):
     """The tail as a flat S of (back, up), stood in an upright plane swung round from straight behind."""
     a = math.radians(swing)
-    return [(root[0] - b * math.cos(a), root[1] + h, root[2] - b * math.sin(a)) for b, h in pts], r
+    return [(root[0] - b * math.cos(a), root[1] + h, root[2] + b * math.sin(a)) for b, h in pts], r
 
 
 CURL = [(0, 0), (30, 16), (58, 58), (62, 112), (40, 156), (6, 166), (-14, 146)]
@@ -35,12 +35,12 @@ SIT = dict(
     head=(6, 130, 0), pitch=0, roll=0,
     fore=[((12, 60, 22), (35, 48, 13)), ((12, 60, -22), (35, 48, -13))], fore_r=(8, 8),
     hind=[((2, 24, 26), (26, 6, 24)), ((2, 24, -26), (26, 6, -24))], hind_r=(17, 8), splay=38,
-    tail=plume((-26, 22, 0), 62, CURL, CURL_R), belly=(0.44, 0.52, 0.72))
+    tail=plume((-30, 22, 6), 72, CURL, CURL_R), belly=(0.44, 0.52, 0.72))
 WALK = dict(
     spine=[(-22, 42, 0), (2, 47, 0), (28, 47, 0)], rad=[30, 30, 25],
     head=(66, 98, 0), pitch=0, roll=0,
     fore=[((30, 36, 13), (34, 5, 12)), ((30, 36, -13), (46, 5, -12))], fore_r=(9, 7),
-    hind=[((-20, 32, 17), (-16, 5, 19)), ((-20, 32, -17), (-6, 5, -19))], hind_r=(21, 9), splay=0,
+    hind=[((-20, 32, 17), (-16, 5, 19)), ((-20, 32, -17), (-6, 5, -19))], hind_r=(24, 9), splay=0,
     tail=plume((-46, 40, 0), 0, CURL, CURL_R), belly=(0.5, 0.52, 0.72))
 
 
@@ -106,28 +106,23 @@ def build(pose, shot, version='common', heading=0.0, head_turn=None, eyes=1.0):
     TP, TR = pose['tail']
     TP = curve([body(p) for p in TP], 15)
     TR = np.interp(np.linspace(0, len(TR) - 1, 15), np.arange(len(TR)), TR)
-    plush = Tube(TP, TR, fluff=2.6, period=13.0)
+    plush = Tube(TP, TR, fluff=6.0, period=19.0)
     ts = plush.s
 
     def paint_tail(P, N, shot):
         c = fur(P, N, shot)
-        d, s, o = plush.near(P)
-        c0 = np.stack([np.interp(s, ts, TP[:, j]) for j in range(3)], 1)
-        q = (P - c0) @ shot.V.T
-        off = np.hypot(q[:, 0], q[:, 1])
-        r = np.interp(s, ts, TR)
-        c[(off < r * 0.30) & (s > ts[-1] * 0.08) & (s < ts[-1] - 1)] = C['lt']
+        c[off_line(P, TP[1:-2], TR[1:-2], shot) < 0.29] = C['lt']
         return c
     groups.append(Group('tail', [plush], paint_tail))
 
     # --- the head: a wide low dome on stuffed cheeks, a small snout
     H = Head(body(pose['head']), heading if head_turn is None else head_turn, pose['pitch'], pose['roll'])
     w = H.out
-    skull = [Ell(w((0, 4, -4)), (66, 54, 50), H.R), Ell(w((38, -17, 4)), (39, 36, 38), H.R), Ell(w((-38, -17, 4)), (39, 36, 38), H.R),
+    skull = [Ell(w((0, 4, -4)), (67, 52, 50), H.R), Ell(w((38, -17, 4)), (39, 36, 38), H.R), Ell(w((-38, -17, 4)), (39, 36, 38), H.R),
              Ell(w((0, -25, 40)), (25, 18, 27), H.R)]
     head = Group('head', skull, None, k=26)
     turn = facing(H, shot)
-    E = [Eye(H, head.d, s * 28, 1.0, 14.3, 15.8, turn, slide=(28.0, 30.0, 11.0), rx_=70.0) for s in (-1, 1)]
+    E = [Eye(H, head.d, s * 28, 1.0, 14.3, 15.8, turn, slide=(24.0, 40.0, 11.0), rx_=70.0) for s in (-1, 1)]
 
     def paint_head(P, N, shot):
         c = fur(P, N, shot)
