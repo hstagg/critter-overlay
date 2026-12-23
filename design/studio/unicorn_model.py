@@ -69,7 +69,7 @@ def skull(az, el, k=1.0):
     return np.array([RX * math.sin(a) * math.cos(e), RY * math.sin(e), RZ * math.cos(a) * math.cos(e)]) * k
 
 
-def lock(name, pts, radii, shift=0, k=5.0, band=9.0, slant=0.55, gap=2.0, shine=-0.5, line=1):
+def lock(name, pts, radii, shift=0, k=5.0, band=9.0, slant=0.9, gap=2.0, shine=-0.5, line=1):
     """A lock of hair: a tapering rope striped round and along, with one light strand down it."""
     P, radii = finer([np.asarray(q, float) for q in pts], radii)
     ln = [np.linalg.norm(b - a) for a, b in zip(P, P[1:])]
@@ -83,13 +83,18 @@ def lock(name, pts, radii, shift=0, k=5.0, band=9.0, slant=0.55, gap=2.0, shine=
     bi = np.cross(D, ref)
     total = cum[-1]
 
+    at, fr = np.array(P, np.float32), np.vstack([ref, ref[-1:]])
+    fb = np.vstack([bi, bi[-1:]])
+
     def paint(Q, lab, al, nrm):
-        i = lab.astype(int)
-        s = cum[i] + al * np.asarray(ln)[i]
-        u, v = (nrm * ref[i]).sum(1), (nrm * bi[i]).sum(1)
+        # where it is along the rope, and round it: a soft average over the joints near it, so nothing steps
+        d2 = ((Q[:, None, :] - at[None]) ** 2).sum(2)
+        w = np.exp(-(d2 - d2.min(1, keepdims=True)) / 60.0)
+        w /= w.sum(1, keepdims=True)
+        s, rad = w @ cum.astype(np.float32), w @ np.asarray(radii, np.float32)
+        u, v = (nrm * (w @ fr.astype(np.float32))).sum(1), (nrm * (w @ fb.astype(np.float32))).sum(1)
         ang = np.arctan2(v, u)
-        rad = np.interp(s, cum, radii)
-        n = np.floor((s + slant * rad * np.abs(ang)) / band).astype(int) + shift
+        n = np.floor((s + slant * rad * np.cos(ang - 0.6) * 1.4) / band).astype(int) + shift
         hi = (np.abs(ang - shine) < 1.6 / np.maximum(rad, 2)) & (s > total * 0.08) & (s < total * 0.72)
         return np.where(hi, N['h0'], N['m0']).astype(np.int16) + (n % SLOTS).astype(np.int16)
     g = Group(name, paint, gap=gap, line=line)
@@ -178,7 +183,7 @@ def build(p, variant='lavender', wear=None):
     root = hips + B0 @ [0, 15, -23]
     back = B0 @ [0, 0, -1.0]
     lift, swing = p['tail']
-    step, pts, q = 13.0, [root], root
+    step, pts, q = 11.8, [root], root
     side, up = B0 @ [1.0, 0, 0], np.array([0, 1.0, 0])
     base = math.degrees(math.asin(max(-1, min(1, back[1])))) * 0.6
     fwd = unit(np.array([back[0], 0, back[2]]) + 1e-6)
@@ -191,7 +196,7 @@ def build(p, variant='lavender', wear=None):
         d = (fwd * math.cos(math.radians(sw)) + side * math.sin(math.radians(sw))) * math.cos(math.radians(a)) + up * math.sin(math.radians(a))
         q = q + d * step
         pts.append(q)
-    groups.append(lock('tail', pts, [7, 11, 14, 15, 14.5, 13, 11, 9, 7, 6], 0, 6, band=11))
+    groups.append(lock('tail', pts, [7, 11, 14, 15, 14.5, 13, 11, 9, 7, 6], 0, 6, band=12.5))
     groups.append(ringlet(pts[-1] + (pts[-1] - pts[-2]) * 0.35 - fwd * 6 + np.array([0, 3.0, 0]) + side * 1.5, 10.5, 3, 30))
 
     # --- mane: a crest down the neck, a curtain each side of it, three ringlets at the end of each
@@ -199,7 +204,7 @@ def build(p, variant='lavender', wear=None):
     W = lambda v: hc + HD @ np.asarray(v, float)
     crest = [W(skull(180, 84, 0.99)), W(skull(180, 55, 1.03)), W(skull(180, 22, 1.05)), W(skull(180, -12, 1.02)),
              (W(skull(180, -30, 0.95)) + withers) / 2 + HR @ [0, 4, -9], withers + B1 @ [0, 2, -4]]
-    groups.append(lock('crest', crest, [11, 16, 17, 16, 13, 8], 2, 7, band=11))
+    groups.append(lock('crest', crest, [11, 16, 17, 16, 13, 8], 2, 7, band=12.5))
     for sd in (1, -1):
         r0 = W([sd * RX * 0.70, RY * 0.58, -RZ * 0.36])
         pts, q, ang = [r0], r0, 0.0
@@ -209,14 +214,14 @@ def build(p, variant='lavender', wear=None):
                      + HR @ np.array([math.tan(math.radians(ms)) * o, 0, -math.tan(math.radians(mb)) * o]))
             q = q + v * 17.0
             pts.append(q)
-        groups.append(lock('curtain', pts, [11, 15, 15, 13, 11, 8], 5 if sd > 0 else 1, 6, band=11))
-        out = HD @ np.array([sd * 7.0, 0, 1.0])
+        groups.append(lock('curtain', pts, [11, 15, 15, 13, 11, 8], 5 if sd > 0 else 1, 6, band=12.5))
+        out = HD @ np.array([sd * 9.5, 0, 6.0])
         for j, (i, r) in enumerate(((3, 12.5), (4, 11.5), (5, 10.5))):
             groups.append(ringlet(pts[i] + out * (1 - 0.15 * j) + np.array([0, -3.0, 0]), r, j + (1 if sd > 0 else 3), 40 * j))
 
     # --- the head
     view = math.degrees(math.atan2(*(HD.T @ (S.rx(S.PITCH).T @ [0, 0, 1.0]))[[0, 2]]))
-    head = Group('head', lambda P, lab, al, n: paint_head(local(P, hc, HD), lab, p, view), gap=11, line=1)
+    head = Group('head', lambda P, lab, al, n: paint_head(local(P, hc, HD), lab, p, view), gap=99, line=1)
     head.ball(hc, (RX, RY, RZ), HD, 0, 0)
     head.ball(hc + HD @ [0, -RY * 0.50, RZ * 0.80], (24, 16 + 2.5 * p['mouth'], 23), HD, 9, 1)
     groups.append(head)
@@ -353,4 +358,5 @@ def dress(im, frame, p, rec, variant):
 
 
 STAND = pose()
-SIT = pose(yaw=0.0, at=(0, 62, 0), spine=0.0, neck=(0, 66, 24))
+SIT = pose(yaw=0.0, at=(0, 52, -4), spine=38.0, neck=(0, 64, 20), fl=(12, 0, 34), fr=(-12, 0, 34), hl=(33, 0, 6), hr=(-33, 0, 6),
+           tail=(-10.0, 38.0))
