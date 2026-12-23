@@ -1,12 +1,15 @@
 extends SceneTree
 ## Headless checks for the dragon's pairs (dragon_pairs.gd, pairs.gd): the
-## dragon does its own pairs only, one with each kind; in each, the partner
-## walks round to the side the dragon faces (behind it, for the duckling), the
-## dragon lands and never turns, its clip plays through, the props come and
-## fade, a partner lent to its window is given back, and both are let go. Two
-## dragons: one walks over and turns to face the other, they go into their
-## ring, the other's own picture hides meanwhile, a forced nip pays once, and
-## both are themselves again after.
+## dragon does its own pairs only, one with each kind; each has a script
+## (clips.json) that asks only for moves its partner has and props that are
+## drawn. In each, the partner walks round to the side it stands on, the
+## dragon lands and never turns, its clip plays through, the props come,
+## fit in the window they are drawn in, and fade, the partner never jumps, a
+## partner lent to its window is given back, the dragon ends where it began,
+## and both are let go. Two dragons: one walks over and turns to face the
+## other, they go up into their ring, the other's own picture hides
+## meanwhile, a forced nip pays once, the pearl bursts, and both are
+## themselves again after.
 ## Run: godot --headless --path godot --script res://dragon_pairs_test.gd
 
 const Species := preload("res://species.gd")
@@ -31,8 +34,13 @@ class World extends Node:
 	var left_x := 0.0
 	var right_x := 3000.0
 	var look_at := Vector2.INF
+	var host = null
 	func mouse_local() -> Vector2:
 		return Vector2(400, 200)
+
+
+class Screen:
+	var area := Rect2(0, 0, 3000, 1400)
 
 
 class Host extends Node:
@@ -42,12 +50,17 @@ class Host extends Node:
 	var world: Node
 	var spin := Node2D.new()
 	var track := Node2D.new()
-	var y := 500.0
+	var y := 900.0
 	var zoom := 1.0
 	var state := "live"
 	var leaving := false
 	var kind := "roam"
 	var centre_off := Vector2.ZERO
+	var size := 330
+	var foot_drop := 50.0
+	var throw_v := Vector2.ZERO
+	var edges := PackedFloat32Array()
+	var main = Screen.new()
 	func feet_on_screen() -> Vector2:
 		return Vector2(critter.position.x, y)
 
@@ -56,6 +69,7 @@ func host(sp: String, x: float, face: int) -> Host:
 	var h := Host.new()
 	h.species = sp
 	h.world = World.new()
+	h.world.host = h
 	get_root().add_child(h)
 	h.add_child(h.world)
 	h.add_child(h.spin)
@@ -73,27 +87,12 @@ func host(sp: String, x: float, face: int) -> Host:
 	return h
 
 
-func _reach_back(p) -> float:
-	# How far the partner's body reaches back past the near edge of the prop
-	# (or the aim, with none), towards the dragon; px, positive is over it.
-	var a = p.a.critter
-	var kd = p.b.critter
-	var r: Rect2 = a.hit_rect()
-	var toward := -signf(a.position.x - kd.position.x)
-	var near := r.position.x if toward < 0 else r.end.x
-	var aim: Vector2 = DragonPairs.aim_fu(p.name)
-	var spot: float = kd.position.x + aim.x * kd.face_shown * kd.px() * kd.zoom
-	var prop := str(DragonPairs.PAIRS[p.name][5])
-	if prop != "":
-		var box: Array = Dragon.info().props[prop].box
-		spot -= toward * (float(box[0]) + float(box[2])) * kd.PART_SCALE * kd.critter_scale * kd.zoom
-	return (spot - near) * -toward
-
-
 func play(pairs: Pairs, hosts: Array, p, limit: float) -> Dictionary:
 	# Runs the pair to its end; what each showed, and what it saw on the way.
-	var seen := {"a": [], "b": [], "lent": false, "props": 0, "hidden": false, "faces": {}}
+	var seen := {"a": [], "b": [], "lent": false, "props": 0, "hidden": false, "faces": {}, "jump": 0.0, "burst": false, "drift": 0.0, "did": []}
+	var sc := DragonPairs.script_of(p.name)
 	var t := 0.0
+	var last := Vector2.INF
 	while t < limit and p in pairs.active:
 		for h in hosts:
 			h.critter.tick(dt)
@@ -104,36 +103,41 @@ func play(pairs: Pairs, hosts: Array, p, limit: float) -> Dictionary:
 				seen[k].append(c)
 		if p.has_meta("holder"):
 			seen.lent = true
-		if p.a.get("centre_off") != null and p.a.centre_off != Vector2.ZERO:
+		if p.a.centre_off.length() > absf(seen.get("centre", Vector2.ZERO).x):
 			seen.centre = p.a.centre_off
 		seen.props = maxi(seen.props, p.get_meta("props", []).size())
 		if p.b.critter.get("unseen"):
 			seen.hidden = true
-		if p.stage == "act":
+		if p.a.critter.get("body") != null and p.a.critter.body.get_children().any(func(n): return n is DragonPairs.Fireworks):
+			seen.burst = true
+		if p.stage == "act" and p in pairs.active:
 			seen.faces[p.b.critter.face_shown] = true
-			if seen.has("start_at") and not p.name in DragonPairs.LENT and p.name != "dragon_ring" \
-					and signf(p.a.critter.position.x - p.b.critter.position.x) != seen.side:
-				seen.crossed = "%s %s at %.1f s, a.x %.0f b.x %.0f, stage %s" % [p.a.critter.mode, p.a.critter.act, t, p.a.critter.position.x, p.b.critter.position.x, p.stage]
-			if seen.has("start_at") and p.name != "dragon_ring" and absf(p.b.critter.position.x - seen.b_x) > 1.0:
-				seen.dragon_still = false
-				seen.dragon_moved = "%s at %.1f s" % [p.b.critter.cur, t]
-			if seen.has("a_x") and not p.name in DragonPairs.LENT + ["dragon_tease"]:
-				var drift: float = absf(p.a.critter.position.x - seen.a_x)
-				if drift > seen.get("drift", 0.0):
-					seen.drift = drift
-					seen.drift_at = "%s %s at %.1f s" % [p.a.critter.mode, p.a.critter.act, t]
-			if DragonPairs.PAIRS.has(p.name):
-				var rb := _reach_back(p)
-				if rb > seen.get("reach", -INF):
-					seen.reach = rb
-					seen.reach_at = "%s %s dragon %s %s t %.1f a.x %.0f b.x %.0f rect %s" % [p.a.critter.pose, p.a.critter.act, p.b.critter.cur, p.b.critter.act, t, p.a.critter.position.x, p.b.critter.position.x, p.a.critter.hit_rect()]
+			var at := Vector2(p.a.critter.position.x, p.a.y)
 			if not seen.has("side"):
-				seen.side = signf(p.a.critter.position.x - p.b.critter.position.x)
-				seen.b_x = p.b.critter.position.x
-				seen.a_x = p.a.critter.position.x
-				seen.start_at = "act start: a.x %.0f b.x %.0f gap %.0f cur %s" % [p.a.critter.position.x, p.b.critter.position.x, p.gap, p.b.critter.cur]
+				seen.side = signf(at.x - p.b.critter.position.x)
+				seen.a_at = at
+				seen.b_at = Vector2(p.b.critter.position.x, p.b.y)
+			if last != Vector2.INF:
+				seen.jump = maxf(seen.jump, at.distance_to(last))
+			last = at
+			if not sc.has("guest") and p.name != "dragon_mouse":     # the kitten pounces
+				seen.drift = maxf(seen.drift, at.distance_to(seen.a_at))
+			for pr in p.get_meta("props", []):
+				# What it makes is inside the window it is drawn in (host.gd: the feet stand 50 px below the middle).
+				if pr.gone or not is_instance_valid(pr.node):
+					continue
+				var by = pr.by
+				var box: Array = Dragon.info().props[pr.name].box
+				var k: float = p.b.critter.PART_SCALE * p.b.critter.critter_scale
+				var z: float = pr.node.scale.y / p.b.critter.critter_scale * k
+				var o: Vector2 = pr.node.position - Vector2(by.critter.position.x, by.world.floor_y)
+				var r := Rect2(o + Vector2(float(box[0]) if pr.node.scale.x > 0 else -float(box[0]) - float(box[2]), float(box[1])) * z, Vector2(box[2], box[3]) * z)
+				var half: float = float(Species.row(by.species).get("window", 240.0)) * 0.5
+				if r.position.x < -half or r.end.x > half or r.end.y > half - 50.0 or r.position.y < -half - 50.0:
+					seen.cut = "%s %s" % [pr.name, r]
 		t += dt
 	seen.t = t
+	seen.b_end = Vector2(p.b.critter.position.x, p.b.y)
 	return seen
 
 
@@ -155,17 +159,32 @@ func _init() -> void:
 		check(kinds.get(sp, 0) == 1, "one pair with the %s (%d)" % [sp, kinds.get(sp, 0)])
 	for i in 200:
 		var pick := pairs._pick("kitten", "dragon")
-		check(not pick.is_empty() and pick[0] == "dragon_tease", "a kitten and a dragon only ever do theirs (%s)" % [pick])
+		check(not pick.is_empty() and pick[0] == "dragon_mouse", "a kitten and a dragon only ever do theirs (%s)" % [pick])
 		if fails > 0:
 			break
 	check(pairs._pick("dragon", "dragon")[0] == "dragon_ring", "two dragons do their ring")
 	check(pairs._pick("custom:x", "dragon").is_empty(), "a homemade critter and the dragon do nothing")
 
+	# Each script says only what can be done: moves its partner has, props that are drawn, frames that are there.
+	for n in DragonPairs.CLIPS:
+		var sc := DragonPairs.script_of(n)
+		check(not sc.is_empty(), "%s has a script" % n)
+		check(Pairs.PAIRS[n][3] == [sc.partner], "%s: the script's partner is the pair's (%s)" % [n, sc.partner])
+		var k = host(sc.partner, 100.0, 1)
+		for d in sc.get("do", []):
+			check(d[1].any(func(b): return b in ["doze", "wake", "face"] or k.critter.can_do(b)), "%s: the %s can do one of %s" % [n, sc.partner, d[1]])
+		for d in sc.get("props", []):
+			check(Dragon.info().props.has(d.name), "%s: there is a %s" % [n, d.name])
+			for sh in d.show:
+				check(int(sh[2]) < int(Dragon.info().props[d.name].frames), "%s: the %s has frame %d" % [n, d.name, sh[2]])
+		k.queue_free()
+
 	# Each pair, played through.
-	for n in DragonPairs.PAIRS:
-		var d: Array = DragonPairs.PAIRS[n]
+	for n in DragonPairs.CLIPS:
+		var sc := DragonPairs.script_of(n)
+		var who := str(sc.partner)
 		for face in [1, -1]:
-			var a := host(d[0], 1080.0, 1)
+			var a := host(who, 1080.0, 1)
 			var b := host("dragon", 1300.0, face)
 			# Settle them first: the dragon rests on its cloud.
 			for i in 30:
@@ -174,28 +193,25 @@ func _init() -> void:
 			pairs.cool.clear()
 			pairs._start(n, a, b, 1.0)
 			var p = pairs.active[-1]
-			var seen := play(pairs, [a, b], p, 60.0)
+			var seen := play(pairs, [a, b], p, 70.0)
 			var kd = b.critter
-			var clip := DragonPairs.clip_of(n)
-			if p.stage != "act" or seen.t >= 59.0:
+			var clip: String = DragonPairs.CLIPS[n]
+			if p.stage != "act" or seen.t >= 69.0:
 				print("  %s face %d: stage %s, t %.1f, a.x %.0f a.y %.0f, dragon x %.0f y %.0f, gap %.0f, dy %.0f, a %s, b %s" % [n, face, p.stage, seen.t, a.critter.position.x, a.y, kd.position.x, b.y, p.gap, p.get_meta("dy", 0.0), seen.a, seen.b])
 			check(not p in pairs.active, "%s (facing %d) ends (%.1f s)" % [n, face, seen.t])
-			check(p.stage == "act" or seen.t < 0, "%s: they got together (%s)" % [n, p.stage])
+			check(p.stage == "act", "%s: they got together (%s)" % [n, p.stage])
 			check(clip in seen.b, "%s: the dragon plays %s (%s)" % [n, clip, seen.b])
 			check(seen.faces.size() == 1 and seen.faces.has(face), "%s: the dragon never turns while they act (%s)" % [n, seen.faces.keys()])
-			var side: float = seen.get("side", 0.0)
-			check(side == float(face * int(d[3])),
-				"%s: the %s stood %s it" % [n, d[0], "in front of" if int(d[3]) > 0 else "behind"])
-			if n in DragonPairs.LENT:
-				check(seen.lent, "%s: the %s is lent to the dragon's window" % [n, d[0]])
+			check(seen.get("side", 0.0) == float(face * int(sc.side)), "%s: the %s stood %s it" % [n, who, "in front of" if int(sc.side) > 0 else "behind"])
+			if sc.get("lent", false):
+				check(seen.lent, "%s: the %s is lent to the dragon's window" % [n, who])
 				check(a.track.get_parent() == a.spin, "%s: and given back" % n)
-			if str(d[5]) != "":
-				check(seen.props > 0, "%s: its %s comes" % [n, d[5]])
-			check(not seen.has("crossed"), "%s: the %s stays on its side of the dragon (crossed: %s; %s; %s)" % [n, d[0], seen.get("crossed", ""), seen.get("start_at", ""), seen.a])
-			check(seen.get("drift", 0.0) <= 12.0, "%s: the %s holds its spot while they act (%.0f px, %s)" % [n, d[0], seen.get("drift", 0.0), seen.get("drift_at", "")])
-			check(seen.get("dragon_still", true), "%s: the dragon stays where it is till the pair ends (%s)" % [n, seen.get("dragon_moved", "")])
-			if n == "dragon_campfire":
-				check(seen.get("reach", INF) <= 0.0, "%s: the %s keeps clear of its fire (%.0f px over it: %s)" % [n, d[0], seen.get("reach", INF), str(seen.get("reach_at", "")) + " / " + str(seen.get("start_at", ""))])
+			check(seen.props == sc.get("props", []).size(), "%s: its props come (%d of %d)" % [n, seen.props, sc.get("props", []).size()])
+			check(not seen.has("cut"), "%s: nothing it makes is cut off by its window (%s)" % [n, seen.get("cut", "")])
+			check(seen.drift <= 12.0, "%s: the %s holds its spot while they act (%.0f px)" % [n, who, seen.drift])
+			check(seen.jump <= 45.0, "%s: the %s goes smoothly, never jumping (%.0f px in a frame)" % [n, who, seen.jump])
+			check(seen.b_end.distance_to(seen.get("b_at", seen.b_end)) <= 2.0, "%s: the dragon ends where it began (%.0f px off)" % [n, seen.b_end.distance_to(seen.get("b_at", seen.b_end))])
+			check(kd.path_scale == Vector2.ONE, "%s: and flies its own way again" % n)
 			check(not a.critter.paired and not kd.paired, "%s: both let go" % n)
 			a.queue_free()
 			b.queue_free()
@@ -218,10 +234,11 @@ func _init() -> void:
 	var p = pairs.active[-1]
 	var seen := play(pairs, [a, b], p, 90.0)
 	check(not p in pairs.active, "the ring ends (%.1f s)" % seen.t)
-	for c in ["twin-liftA", "twin-ring", "twin-bite"]:
+	for c in ["twin-up", "twin-ring", "twin-bite", "twin-end"]:
 		check(c in seen.a, "the walker plays %s (%s)" % [c, seen.a])
 	check(seen.a[-1] == "sit" or seen.a[-1] == "walk", "and comes back down to its cloud (%s)" % seen.a[-1])
 	check(seen.hidden and not b.critter.unseen, "the other's own picture hides while they circle, and shows after")
+	check(seen.burst, "the pearl bursts into fireworks")
 	check(paid[0] == 1, "a forced nip pays once (%d)" % paid[0])
 	check(seen.has("centre") and signf(seen.centre.x) == signf(b.critter.position.x - a.critter.position.x) and a.centre_off == Vector2.ZERO,
 		"the walker's window is set over the ring, towards the other, and back after (%s)" % [seen.get("centre")])

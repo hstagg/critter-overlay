@@ -1,402 +1,349 @@
-"""The dragon's frames for the game: every movement study, in each colour, one
-sheet per clip.
+"""The dragon's frames for the game: every clip in dragon_set.py, in each colour, one sheet per clip.
 
-A frame critter (godot/critters/kit/frames.gd) shows one frame of a clip at a
-time. The dragon's clips are many (walking, climbing, resting, its acts, its
-pairs, two dragons together), so each clip has its own sheet,
-art/dragon/<colour>/<clip>.png, loaded the first time it plays and let go when
-it has not been drawn for a while (godot/critters/dragon.gd). Only the
-colours on screen are ever loaded.
+A frame critter (godot/critters/kit/frames.gd) shows one frame of a clip at a time. The dragon's clips are many, so
+each clip has its own sheet, art/dragon/sheets/<clip>.png, loaded just before it plays and let go when it has not been
+drawn for a while (godot/critters/dragon.gd). The four colours are the same drawing, so it is kept once: a picture of
+numbers, and a palette for each colour (<clip>.pal.json) that is put into it as it is read. Four sets of sheets were
+four times the download.
 
-Where the frames sit. Every clip is drawn by a fixed camera in its own study's
-space, centred on the dragon's feet point (the game's base_pt), and the joins
-between clips are lined up through those cameras: the last frame of one clip
-is the first of the next, in the same place on the screen. The spaces:
+Where the frames sit. Every frame is drawn about the dragon's feet point (the game's base_pt), wherever that is in the
+clip's own space at that moment (dragon_set.py's feet(t)). Clips hand over to each other in the same place because
+their feet points agree there. A clip whose feet point goes somewhere (rising into the walk, the leap at a wall, the
+crawl onto a cloud) says so in "path": how far it has gone, in frame units, at each frame. The game moves the critter
+by it, so the window goes smoothly with the picture instead of jumping when the clip ends.
 
-  walk    the walk's own space; its camera rides along with the hops (the
-          clouds slide back under it), so the feet point is always the
-          dragon's own, moving with it.
-  rest    the resting coil on its cloud, and everything done from it (sit,
-          nap, coil, the acts, the pair moves): one fixed camera, placed where
-          the land clip leaves it, so landing hands over to resting exactly.
-  climb   the coil up a wall; its camera rides up with the climb.
-  ring    two dragons round the pearl, centred on the ring's middle.
+clips.json, per clip: fps, loop, frames, "box" [x, y, w, h] all it draws, in frame units with the feet point at 0, 0, "rects"
+each frame's place (six numbers a frame: x, y, w, h on the sheet, then where that goes in the box, in sheet pixels: every
+frame is trimmed to what is drawn, which halves the memory), "head" per frame [cx, cy, r, turn, yaw] (its middle and size
+in frame units, its turn in degrees; for clothes and for a rider), "layers" for clips that go round something (far and
+near, two sheets), "path", and whatever else dragon_set.py says of it.
 
-A clip that ends somewhere else than it began (land, rise, the joins onto and
-off the coil) says so in clips.json as "moves": how far, in frame units, the
-feet point has to move when the clip ends for the next clip to carry on from
-the same place.
-
-clips.json, per clip: fps, loop, frames, "cell" [w, h] in sheet pixels,
-"box" [x, y, w, h] the cell in frame units with the feet point at 0, 0,
-"bounds" the drawn part (for the hit area), "head" per frame [cx, cy, r, turn]
-(the head's middle and size in frame units from the feet point, its turn in
-degrees; for clothes and for a rider), "layer" for the two-dragon clips
-(near/far, two sheets), "moves", and the study's own "info" (when a breath
-lands, where a partner stands, a rider's path).
-
-    python design/studio/dragon_export.py [clip ...]     (ONE=1: jade only)
-    ->  godot/art/dragon/<colour>/<clip>.png and godot/art/dragon/clips.json
+    python design/studio/dragon_export.py [clip ... | props]     (COLOURS=jade,midnight: only those; WORKERS=6)
+    ->  godot/art/dragon/sheets/, godot/art/dragon/props/ and godot/art/dragon/clips.json
 """
 import json
 import math
 import os
 import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
+
+for _v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
+    os.environ.setdefault(_v, '1')          # each worker is one process: a pool of threads in each only takes memory
+import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 _ARGS = sys.argv[1:]
 sys.argv = sys.argv[:1]
-import dragon_spiral as S              # imports dragon_motion (the walk) too
-import dragon_motion as M
-import dragon_clips as C
-import dragon_twin as T
-import dragon_r5
 from common import HERE
-from dragon_r5 import OPTIONS, dragon, render, write
-
-try:
-    import dragon_acts as A
-except ImportError:
-    A = None
-try:
-    import dragon_pairclips as P
-except ImportError:
-    P = None
-try:
-    import dragon_carry as K
-except ImportError:
-    K = None
-import dragon_props as PR
-try:
-    import dragon_turn as TU
-except ImportError:
-    TU = None
 
 OUT = os.environ.get('DRAGON_OUT') or os.path.join(HERE, '..', '..', 'godot', 'art', 'dragon')
 COLOURS = {'jade': 'A', 'azure': 'C', 'midnight': 'D', 'imperial': 'B'}   # the script's VARIANTS, commonest first
-SCALE = 0.53 * 1.15                     # frame units per study unit (the developer, 2026-12-21: a little bigger)
 PART = 0.75                             # frames.gd's PART_SCALE: sheet pixels per frame unit
-CANVAS = 1100                           # the render, before cropping (px; one px a frame unit)
 TMP = os.path.join(HERE, 'out', 'dragon-export')
-HEAD_C = (24.0, -8.0)                   # the middle of the head in its own drawing, and its size
-HEAD_R = 36.0
-
-# --- the cameras ---------------------------------------------------------------------------------
-FLOOR = M.CLOUD_Y + 18 * M.CK           # the walk's floor: the bottom of its clouds, in its space
-T_LAND = C.F_LAND / M.PER_HOP           # the walk's time where it lands and where it winds into the climb
+HEAD_C, HEAD_R = (24.0, -8.0), 36.0     # the middle of the head in its own drawing, and its size
 
 
-def walk_cam(t):
-    return (M.D * t - 10, FLOOR)
+def spread(pose):
+    """The box a pose is drawn in, roughly, in its own space: (left, top, right, bottom)."""
+    P = np.asarray(pose['p3'])
+    h = pose['head']
+    fx = h.get('pose') or {}
+    big = 330 if (fx.get('fire') and fx['fire'][0] > 0.02) or fx.get('head_fx') else 125
+    x0, y0, x1, y1 = [P[0][0] - big], [P[0][1] - big], [P[0][0] + big], [P[0][1] + big]
+    x0.append(P[:, 0].min() - 62), y0.append(P[:, 1].min() - 62), x1.append(P[:, 0].max() + 62), y1.append(P[:, 1].max() + 62)
+    for it in pose.get('items', []):
+        k = it[3] * 1.45
+        x0.append(it[1] - 62 * k), x1.append(it[1] + 62 * k), y0.append(it[2] - 44 * k), y1.append(it[2] + 44 * k)
+    for f in pose.get('fx', []):
+        r = f[4] if len(f) > 4 else 110
+        x0.append(f[0] - r), x1.append(f[0] + r), y0.append(f[1] - r), y1.append(f[1] + r)
+    return min(x0), min(y0), max(x1), max(y1)
 
 
-REST_CAM = (walk_cam(T_LAND)[0] - (1 + M.D), FLOOR - (M.CLOUD_Y - 4 * C.CS))   # land's camera, in the rest's space
+def _about(c, t):
+    ps = c['pose'](t)
+    fx, fy = c['feet'](t)[:2]
+    x0, y0, x1, y1 = spread(ps)
+    return ps, (fx, fy), (x0 - fx, y0 - fy, x1 - fx, y1 - fy)
 
 
-def _climb_shift():
-    """Where climbin put the climb's frame 0 (its shift into the walk's space)."""
-    a = S._quiet(M.frame_pose, S.F_IN)[0]
-    b = S._quiet(S.frame_pose, 0)[0]
-    ahead = max(a['items'], key=lambda it: it[1])
-    c0 = min(b['items'], key=lambda it: abs(it[1]) + abs(it[2]))
-    return ahead[1] - c0[1], ahead[2] - c0[2]
+def times(c):
+    import dragon_set
+    n = dragon_set.frames(c['T'], c['fps'], c['loop'])
+    return [k * c['T'] / (n if c['loop'] else n - 1) for k in range(n)]
 
 
-CLIMB_DX, CLIMB_DY = _climb_shift()
+def measure(name):
+    """The clip's view: the box, in study units from the feet point, that holds every frame."""
+    import dragon_set
+    c = dragon_set.CLIPS[name]
+    b = np.array([_about(c, t)[2] for t in times(c)])
+    return name, (float(b[:, 0].min()), float(b[:, 1].min()), float(b[:, 2].max()), float(b[:, 3].max())), len(b)
 
 
-def climb_cam(t):
-    w = walk_cam(T_LAND)
-    return (w[0] - CLIMB_DX, w[1] - CLIMB_DY - S.RISE * t)
+def chunk(job):
+    """Some frames of a clip, in every colour and layer: each trimmed to what is drawn ((x, y, its picture in each
+    colour) by layer), and the head's place in each."""
+    import dragon3d as D
+    import dragon_set
+    name, box, ks, colours = job
+    c = dragon_set.CLIPS[name]
+    px = dragon_set.SCALE * PART
+    ts, shots, heads, at = times(c), [], [], []
+    for k in ks:
+        ps, f, own = _about(c, ts[k])
+        # its own window onto the clip's grid of pixels, no bigger than it needs
+        ox, oy = math.floor((own[0] - box[0]) * px), math.floor((own[1] - box[1]) * px)
+        w, h = math.ceil((own[2] - own[0]) * px) + 2, math.ceil((own[3] - own[1]) * px) + 2
+        shots.append((ps, (f[0] + box[0] + (ox + w / 2) / px, f[1] + box[1] + (oy + h / 2) / px), px, w, h))
+        at.append((ox, oy))
+        hd = ps['head']
+        p, y, m = math.radians(hd['pitch']), math.radians(hd['yaw']), 1.15 * hd.get('k', 1.0)
+        lx, ly = HEAD_C[0] * math.cos(p) - HEAD_C[1] * math.sin(p), HEAD_C[0] * math.sin(p) + HEAD_C[1] * math.cos(p)
+        s = dragon_set.SCALE
+        heads.append([round((hd['at'][0] - f[0] + lx * math.cos(y) * m) * s, 1), round((hd['at'][1] - f[1] + ly * m) * s, 1),
+                      round(HEAD_R * s * hd.get('k', 1.0), 1), round(hd['pitch'] + hd.get('roll', 0.0), 1), round(hd['yaw'] % 360, 1)])
+    layers = ('far', 'near') if c['extra'].get('layers') else (None,)
+    out = []
+    for im, (ox, oy) in zip(D.pictures(shots, [COLOURS[q] for q in colours], layers), at):
+        got = {}
+        for ly in layers:
+            all_ = [np.asarray(im[COLOURS[q], ly]) for q in colours]
+            x, y, w, h = trim(all_)
+            got[ly] = (ox + x, oy + y, np.stack([v[y:y + h, x:x + w] for v in all_]))
+        out.append(got)
+    return name, ks, heads, out
 
 
-RING_CAM = (0.0, REST_CAM[1])
-WALK_N = 48                             # export frames of the walk: its three hops (72 study frames)
+def pack(sizes, most=4096):
+    """Where each trimmed frame goes on its sheet, in rows: ([(x, y)], width, height)."""
+    wide = min(most, max(max(w for w, _ in sizes) + 2, int(math.sqrt(sum((w + 2) * (h + 2) for w, h in sizes)) * 1.15)))
+    at, x, y, row, right = [], 1, 1, 0, 0
+    for w, h in sizes:
+        if x + w + 1 > wide:
+            x, y, row = 1, y + row + 2, 0
+        at.append((x, y))
+        x, row, right = x + w + 2, max(row, h), max(right, x + w + 1)
+    return at, right, y + row + 1
 
 
-def _climbout_moves():
-    """Where climbout leaves the feet point (the turned walk's, heading left), from the climb's at t = 1."""
-    a = S._quiet(S.frame_pose, S.F_OUT)[0]
-    b = S.turned(S._quiet(M.frame_pose, S.F_IN)[0])
-    cb = min(b['items'], key=lambda it: it[1])
-    ca = min(a['items'], key=lambda it: math.hypot(it[1] - a['pts'][20][0], it[2] - a['pts'][20][1]) if it[4] > 0.5 else 1e9)
-    w = walk_cam(T_LAND)
-    end = (-w[0] + ca[1] - cb[1], w[1] + ca[2] - cb[2])
-    c = climb_cam(1)
-    return [round((end[0] - c[0]) * SCALE, 2), round((end[1] - c[1]) * SCALE, 2)]
+def trim(ims, floor=6):
+    """The part of a frame that is drawn, over all its colours: (x0, y0, w, h) (a dot if nothing is)."""
+    m = np.max([im[..., 3] for im in ims], 0) > floor
+    if not m.any():
+        return 0, 0, 1, 1
+    ys, xs = np.nonzero(m.any(1))[0], np.nonzero(m.any(0))[0]
+    h, w = m.shape
+    x0, y0, x1, y1 = max(0, xs[0] - 1), max(0, ys[0] - 1), min(w, xs[-1] + 2), min(h, ys[-1] + 2)
+    return int(x0), int(y0), int(x1 - x0), int(y1 - y0)
 
 
-CLIMBOUT_MOVES = _climbout_moves()           # the ring's middle; its rests stand at -/+ (RR + 40), as dragon_twin puts them
+def few(sheet, most=255, seed=7):
+    """One picture's pixels as a number each, and what each number is in every colour: the colours' sheets are the same
+    drawing, so pixels alike in all of them share a number. sheet: (colours, h, w, 4). Returns (h, w) of numbers, and
+    (colours, 256, 4); 0 is clear."""
+    n, h, w, _ = sheet.shape
+    a = sheet[0, ..., 3].reshape(-1).astype(np.float32)
+    on = np.nonzero(a > 3)[0]
+    v = np.concatenate([sheet[c, ..., :3].reshape(-1, 3)[on].astype(np.float32) * (a[on, None] / 255) for c in range(n)] + [a[on, None] * 1.5], 1)
+    q = np.round(v / 6).astype(np.uint64)
+    key = np.zeros(len(q), dtype=np.uint64)
+    for j in range(q.shape[1]):
+        key = key * np.uint64(1000003) + q[:, j] + np.uint64(j)
+    _, first, back, count = np.unique(key, return_index=True, return_inverse=True, return_counts=True)
+    U, W = v[first], np.sqrt(count.astype(np.float32))
+    # cut the widest box in two until there are enough, then settle the middles
+    boxes = [np.arange(len(U))]
+    spread_ = lambda ix: float((U[ix].max(0) - U[ix].min(0)).max() * W[ix].sum() ** 0.35) if len(ix) > 1 else 0.0
+    size = [spread_(boxes[0])]
+    while len(boxes) < min(most, len(U)):
+        i = int(np.argmax(size))
+        if size[i] <= 0:
+            break
+        ix = boxes[i]
+        d = int(np.argmax(U[ix].max(0) - U[ix].min(0)))
+        o = ix[np.argsort(U[ix, d], kind='stable')]
+        cut = int(np.clip(np.searchsorted(np.cumsum(W[o]), W[o].sum() / 2), 1, len(o) - 1))
+        boxes[i], size[i] = o[:cut], spread_(o[:cut])
+        boxes.append(o[cut:])
+        size.append(spread_(o[cut:]))
+    mid = np.stack([(U[ix] * W[ix, None]).sum(0) / W[ix].sum() for ix in boxes])
+
+    def nearest():
+        out = np.empty(len(U), dtype=np.int32)
+        m2 = (mid ** 2).sum(1)
+        for i in range(0, len(U), 20000):
+            out[i:i + 20000] = np.argmin(m2 - 2 * U[i:i + 20000] @ mid.T, 1)
+        return out
+    for _ in range(4):
+        own = nearest()
+        for d in range(mid.shape[1]):
+            s = np.bincount(own, U[:, d] * W, len(mid))
+            t = np.bincount(own, W, len(mid))
+            mid[:, d] = np.where(t > 0, s / np.maximum(t, 1e-6), mid[:, d])
+    own = nearest()
+    num = np.zeros(h * w, dtype=np.uint8)
+    num[on] = (own[back.reshape(-1)] + 1).astype(np.uint8)
+    pal = np.zeros((n, 256, 4), dtype=np.uint8)
+    al = np.clip(mid[:, -1] / 1.5, 1, 255)
+    for c in range(n):
+        pal[c, 1:len(mid) + 1, :3] = np.clip(mid[:, 3 * c:3 * c + 3] / (al[:, None] / 255), 0, 255).round()
+        pal[c, 1:len(mid) + 1, 3] = al.round()
+    return num.reshape(h, w), pal
 
 
-# --- the clips -----------------------------------------------------------------------------------
-def _pose(r):
-    return r[0] if isinstance(r, tuple) else r
+def _part(kind, data):
+    import struct
+    import zlib
+    return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
 
 
-def at(fn, n_src, n, loop=True):
-    """Study frame for export frame k of n: evenly through a loop, or first to last."""
-    return lambda k: _pose(fn(k * n_src / n if loop else round(k * (n_src - 1) / max(1, n - 1))))
+def paints(pal):
+    """A palette as the two pieces of a PNG that hold it (its colours, then how clear each is): always PAL_BYTES long."""
+    return _part(b'PLTE', pal[:, :3].tobytes()) + _part(b'tRNS', pal[:, 3].tobytes())
 
 
-def walk_frame(k):
-    t = k * 1.5 / M.PER_HOP                    # 48 frames: the study's 72, so the loop closes
-    return _pose(M.frame_pose(k * 1.5)), walk_cam(t)
+PAL_AT, PAL_BYTES = 33, (12 + 768) + (12 + 256)    # where the palette is in one of these files, and how long
 
 
-def climb_frame(k):
-    t = k * 1.5 / S.PER_HOP
-    return _pose(S.frame_pose(k * 1.5)), climb_cam(t)
+def save_sheet(sheet, path, colours):
+    """The drawing once, as a PNG of numbers with the first colour's palette in it, and beside it (.pal.json) the
+    palette of every colour, ready to be put in its place as it is read (dragon.gd _read)."""
+    import base64
+    import struct
+    import zlib
+    num, pal = few(sheet)
+    h, w = num.shape
+    rows = np.zeros((h, w + 1), dtype=np.uint8)
+    rows[:, 1:] = num
+    data = (b'\x89PNG\r\n\x1a\n' + _part(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 3, 0, 0, 0)) + paints(pal[0])
+            + _part(b'IDAT', zlib.compress(rows.tobytes(), 9)) + _part(b'IEND', b''))
+    assert data[PAL_AT:PAL_AT + PAL_BYTES] == paints(pal[0])
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'wb') as fh:
+        fh.write(data)
+    with open(path + '.import', 'w', newline='\n') as fh:              # read as the file itself, not imported
+        fh.write('[remap]\n\nimporter="keep"\n')
+    if len(colours) > 1:
+        with open(path[:-4] + '.pal.json', 'w', newline='\n') as fh:
+            json.dump({q: base64.b64encode(paints(pal[i])).decode() for i, q in enumerate(colours)}, fh, indent=0)
 
 
-def fixed(fn, cam):
-    return lambda k: (fn(k), cam)
+def sheets(got, path, colours, corner, k):
+    """Pack each layer's trimmed frames onto a sheet. got: per frame {layer: (x, y, its picture in each colour)}.
+    Returns the box of all of it (frame units; corner: where the pixel grid's 0, 0 is; k: frame units a pixel) and the
+    frames' places: per layer a flat list, six numbers a frame: x, y, w, h on the sheet, then where it goes in the box."""
+    layers = list(got[0])
+    size = lambda q: (q[2].shape[2], q[2].shape[1])
+    real = [f[ly] for f in got for ly in layers if size(f[ly])[0] > 1]
+    bx, by = min(q[0] for q in real), min(q[1] for q in real)
+    bw, bh = max(q[0] + size(q)[0] for q in real) - bx, max(q[1] + size(q)[1] for q in real) - by
+    rects, dims = {}, []
+    for ly in layers:
+        at, sw, sh = pack([size(f[ly]) for f in got])
+        if sh > 4096:
+            raise SystemExit(f'{path}: its sheet is {sw} x {sh}: more than an older graphics card takes. Fewer frames, or smaller ones')
+        sheet = np.zeros((len(colours), sh, sw, 4), dtype=np.uint8)
+        for f, (x, y) in zip(got, at):
+            w, h = size(f[ly])
+            sheet[:, y:y + h, x:x + w] = f[ly][2]
+        save_sheet(sheet, path + (f'-{ly}' if ly else '') + '.png', colours)
+        dims.append((sw, sh))
+        rects[ly or 'all'] = [v for f, p in zip(got, at) for v in (p[0], p[1], *size(f[ly]), max(0, f[ly][0] - bx), max(0, f[ly][1] - by))]
+    return [round(corner[0] + bx * k, 2), round(corner[1] + by * k, 2), round(bw * k, 2), round(bh * k, 2)], rects, dims
 
 
-STUDY_MS = 70                           # the studies' frame time: a one-shot clip keeps its designed length
-
-
-def shot(fn, n_src, cam, extra=None):
-    """A clip played once, first to last: 10 fps, as many frames as keep the study's timing."""
-    n = max(10, round(n_src * STUDY_MS / 100))
-    return (fixed(at(fn, n_src, n, False), cam), n, 10, False, extra or {})
-
-
-def _end_moves(start_cam, end_cam):
-    """How far the feet point moves over a clip that starts in one camera's place and ends in another's, in frame units."""
-    return [round((end_cam[0] - start_cam[0]) * SCALE, 2), round((end_cam[1] - start_cam[1]) * SCALE, 2)]
-
-
-def _fu(info):
-    """A pair clip's info for the game: its spots also in frame units from the feet point (x the way it
-    faces, y down), as '<key>_fu'; the study's GIF camera left out."""
-    def fx(p):
-        return [round((p[0] - REST_CAM[0]) * SCALE, 1), round((p[1] - REST_CAM[1]) * SCALE, 1)]
-    out = {k: v for k, v in info.items() if k != 'camera'}
-    for k in ('aim', 'arc_from', 'centre'):
-        if k in info:
-            out[k + '_fu'] = fx(info[k])
-    if 'aims' in info:
-        out['aims_fu'] = [fx(a) for a in info['aims']]
-    if 'floor' in info:
-        out['floor_fu'] = round((info['floor'] - REST_CAM[1]) * SCALE, 1)
-    return json.loads(json.dumps(out))
-
-
-# name: (frame k -> (pose, camera), frames, fps, loop, extra)
-CLIPS = {
-    # the walk: its whole loop, three hops (each hop's head does something of its own); it can stop
-    # to land or turn only where the walk-18 pose comes round (export frames 12 and 28; the third
-    # hop's has its tongue out)
-    'walk': (walk_frame, WALK_N, 12, True, {'stride': round(3 * M.D * SCALE, 2), 'stops': [12, 28]}),
-    'climb': (climb_frame, 32, 20, True, {'stride': round(2 * S.RISE * SCALE, 2), 'out_at': 16}),
-    'climbin': shot(S.climbin_pose, S.TRANS_N, walk_cam(T_LAND), {'moves': [0.0, 0.0]}),
-    'climbout': shot(S.climbout_pose, S.TRANS_N, climb_cam(1), {'moves': CLIMBOUT_MOVES, 'ends': 'turned'}),
-    'sit': (fixed(at(C.sit_pose, C.SIT_N, 32), REST_CAM), 32, 8, True, {}),
-    'nap': (fixed(at(getattr(C, 'nap_rest', C.nap_pose), C.NAP_N, 16), REST_CAM), 16, 6, True, {}),   # placed on the rest's cloud, as coil leaves it
-    'coil': shot(C.coil_pose, C.COIL_N, REST_CAM),
-    'land': shot(C.land_pose, C.LAND_N, walk_cam(T_LAND), {'moves': _end_moves(walk_cam(T_LAND), walk_cam(T_LAND))}),
-    'rise': shot(C.rise_pose, C.RISE_N, walk_cam(T_LAND), {'moves': _end_moves(walk_cam(T_LAND), walk_cam(1.0)), 'walk_from': 16}),
-    'held': (fixed(at(C.held_pose, C.HELD_N, 12), REST_CAM), 12, 10, True, {}),
-    'thrown': (fixed(at(C.thrown_pose, C.THROWN_N, 8), REST_CAM), 8, 12, True, {}),
-    'act-fire': shot(C.fire_pose, C.FIRE_N, REST_CAM),
-}
-if TU:
-    CLIPS['turn'] = shot(TU.turn_pose, TU.TURN_N, walk_cam(T_LAND), {'ends': 'turned'})
-for _name, (_fn, _n) in (A.ACTS.items() if A else []):
-    CLIPS['act-' + _name] = shot(_fn, _n, REST_CAM)
-def _per_frame(info, n_src, n):
-    """carry and guard: their per-frame spots (the rider's seat, the snout) for each export frame, in frame
-    units from the feet; their beats (study frame ranges) as fractions of the clip."""
-    out = _fu(info)
-    pick = [round(k * (n_src - 1) / max(1, n - 1)) for k in range(n)]
-    for key in ('rider', 'snout'):
-        if key in info:
-            out[key] = None
-            out[key + '_fu'] = [[round((info[key][i][0] - REST_CAM[0]) * SCALE, 1),
-                                 round((info[key][i][1] - REST_CAM[1]) * SCALE, 1)] for i in pick]
-    if 'wait' in info:
-        out['wait_fu'] = [round((info['wait'][0] - REST_CAM[0]) * SCALE, 1), round((info['wait'][1] - REST_CAM[1]) * SCALE, 1)]
-    if 'ring' in info:
-        cx, cy, rx, ry = info['ring']
-        out['ring_fu'] = [round((cx - REST_CAM[0]) * SCALE, 1), round((cy - REST_CAM[1]) * SCALE, 1), round(rx * SCALE, 1), round(ry * SCALE, 1)]
-    out['beats'] = {k: ([round(v[0] / (n_src - 1), 3), round(v[1] / (n_src - 1), 3)] if isinstance(v, (list, tuple)) else v)
-                    for k, v in info.get('beats', {}).items()}
-    return {k: v for k, v in out.items() if v is not None}
-
-
-for _src in (P.PAIRCLIPS if P else {}, K.CARRY if K else {}):
-    if K and _src is K.CARRY:
-        K.setup()
-    for _name, (_fn, _n, _info) in _src.items():
-        if K and _src is K.CARRY:
-            c = shot(_fn, _n, REST_CAM)
-            c[4].update({'info': _per_frame(_info, _n, c[1])})
-            if _name == 'guard':
-                c[4]['layers'] = True          # round the kitten: the near side in front of it, drawn in its window
-            CLIPS['act-' + _name] = c
-        else:
-            CLIPS['act-' + _name] = shot(_fn, _n, REST_CAM, {'info': _fu(_info)})
-_ring = lambda fn: (lambda k: (_pose(fn(k * 1.5)), RING_CAM))   # 2/3 of the study's frames, at 9.5 fps: its 80 ms timing
-CLIPS.update({
-    'twin-ring': (_ring(lambda f: T.ring_pose(f)), T.RING_N * 2 // 3, 9.5, True, {'layers': True, 'partner_offset': T.RING_N // 3}),
-    'twin-bite': (_ring(T.bite_pose), T.BITE_N * 2 // 3, 9.5, False, {'layers': True, 'nip': T.BITE_AT}),
-    'twin-bitten': (_ring(T.bitten_pose), T.BITE_N * 2 // 3, 9.5, False, {'layers': True}),
-    'twin-liftA': shot(lambda f: T.lift_pose(f, 'A'), T.LIFT_N, RING_CAM, {'layers': True, 'rest_at': round(-(T.RR + 40) * SCALE, 2)}),
-    'twin-liftB': shot(lambda f: T.lift_pose(f, 'B'), T.LIFT_N, RING_CAM, {'layers': True, 'rest_at': round((T.RR + 40) * SCALE, 2)}),
-    # the pearl they circle, drawn by the game between the far and near layers: a glow that pulses
-    'pearl': (lambda k: (None, RING_CAM), 12, 12, True, {'svg': lambda k: T.pearl_only((SCALE,) + RING_CAM, k / 12)}),
-})
-
-
-# --- drawing ------------------------------------------------------------------------------------
-def draw(opt, pose, cam, layer=None):
-    M.QUEUE.extend(dict(q) for q in pose.get('_q', []))
-    ps = dict(pose, camera=(SCALE, cam[0], cam[1]), no_shadow=True)
-    if layer:
-        ps['layer'] = layer
-    q = len(M.QUEUE)
-    svg = dragon(OPTIONS[opt], ps)
-    head = None
-    if getattr(dragon, 'view', None):
-        hx, hy = dragon_r5.head_point(*HEAD_C)
-        ex, ey = dragon_r5.head_point(HEAD_C[0] + 40, HEAD_C[1])
-        turn = math.degrees(math.atan2(ey - hy, ex - hx))
-        head = [round(hx - CANVAS / 2, 1), round(hy - CANVAS / 2, 1), round(HEAD_R * SCALE * dragon.head[4] / 1.15, 1),
-                round(turn, 1)]
-    return svg, head
+def finish(name, box, got, heads, info, colours):
+    """Pack a clip's frames, and write its entry."""
+    import dragon_set
+    c, s = dragon_set.CLIPS[name], dragon_set.SCALE
+    place, rects, size = sheets(got, os.path.join(OUT, 'sheets', name), colours, (box[0] * s, box[1] * s), 1 / PART)
+    e = {'fps': c['fps'], 'loop': c['loop'], 'frames': len(got), 'box': place, 'rects': rects, 'head': heads}
+    e.update({k: (v() if callable(v) else v) for k, v in c['extra'].items() if k != 'layers'})
+    if c['extra'].get('layers'):
+        e['layers'] = ['far', 'near']
+    info['clips'][name] = e
+    return size
 
 
 def props(info):
-    """The props (dragon_props.py), drawn once for every colour, about their anchors."""
+    """The things it makes (dragon_props.py), drawn once for every colour, about their anchors."""
+    import dragon3d as D
+    import dragon_props as PR
+    import dragon_set
     from PIL import Image
     info['props'] = {}
+    px = dragon_set.SCALE * PART
     for name, (fn, n, fps) in PR.PROPS.items():
-        svgs = [PR.svg_at(fn, k, SCALE, CANVAS, CANVAS, CANVAS / 2, CANVAS / 2) for k in range(n)]
-        pairs = [write(TMP, f'prop-{name}-{k:02d}', s) for k, s in enumerate(svgs)]
-        render(pairs, 1.0)
-        ims = [Image.open(b).convert('RGBA') for _, b in pairs]
-        box = None
+        r = PR.REACH.get(name, 130)
+        sp = [D.Sprite(0, 0, 0, fn(k), r, r) for k in range(n)]
+        files = D.render_svgs([s.svg(px * 4) for s in sp])
+        ims = []
+        for f in files:
+            im = Image.open(f).convert('RGBA')
+            side = math.ceil(im.width / 4)
+            pad = Image.new('RGBA', (side * 4, side * 4), (0, 0, 0, 0))
+            pad.paste(im, ((side * 4 - im.width) // 2, (side * 4 - im.height) // 2))
+            a = np.asarray(pad, dtype=np.float32)
+            a = np.concatenate([a[..., :3] * a[..., 3:] / 255, a[..., 3:]], 2).reshape(side, 4, side, 4, 4).mean((1, 3))
+            a[..., :3] = np.where(a[..., 3:] > 0, a[..., :3] * 255 / np.maximum(a[..., 3:], 1e-3), 0)
+            ims.append(a.clip(0, 255).round().astype(np.uint8))
+        side = len(ims[0])
         for im in ims:
-            b = im.getbbox()
-            if b:
-                box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
-        box = (box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3)
-        w, h = box[2] - box[0], box[3] - box[1]
-        cw, ch = round(w * PART), round(h * PART)
-        cols = max(1, min(n, 4096 // cw))
-        sheet = Image.new('RGBA', (cols * cw, math.ceil(n / cols) * ch), (0, 0, 0, 0))
-        for i, im in enumerate(ims):
-            sheet.alpha_composite(im.crop(box).resize((cw, ch), Image.LANCZOS), ((i % cols) * cw, (i // cols) * ch))
-        os.makedirs(os.path.join(OUT, 'props'), exist_ok=True)
-        png = os.path.join(OUT, 'props', name + '.png')
-        sheet.save(png, optimize=True)
-        with open(png + '.import', 'w', newline='\n') as fh:
-            fh.write('[remap]\n\nimporter="keep"\n')
-        c0 = CANVAS / 2
-        info['props'][name] = {'frames': n, 'fps': fps, 'cell': [cw, ch], 'cols': cols,
-                               'box': [box[0] - c0, box[1] - c0, w, h]}
+            if im[[0, -1], :, 3].max() > 8 or im[:, [0, -1], 3].max() > 8:
+                raise SystemExit(f'prop {name} is cut off by its own picture: give it more room (dragon_props.REACH)')
+        got = []
+        for im in ims:
+            x, y, w, h = trim([im])
+            got.append({None: (x, y, im[None, y:y + h, x:x + w])})
+        box, rects, size = sheets(got, os.path.join(OUT, 'props', name), ['all'], (-side / 2 / PART, -side / 2 / PART), 1 / PART)
+        info['props'][name] = {'frames': n, 'fps': fps, 'box': box, 'rects': rects}
         if name in PR.LOOPS:
             info['props'][name]['loop'] = PR.LOOPS[name]
-        print(f'prop {name}: {n} frames, {w} x {h}')
+        print(f'prop {name}: {n} frames, {size[0][0]} x {size[0][1]}')
 
 
 def main():
-    from PIL import Image
+    import dragon_set
     os.makedirs(TMP, exist_ok=True)
-    dragon_r5.W = dragon_r5.H = CANVAS
-    old = {}
-    if os.path.exists(os.path.join(OUT, 'clips.json')):
-        old = json.load(open(os.path.join(OUT, 'clips.json')))
-    info = {'faces': 'right', 'ground': 262, 'stride_px': round(3 * M.D * SCALE, 1), 'part': PART,
-            'rest_floor': round(((P.FLOOR if P else 144.0) - REST_CAM[1]) * SCALE, 1),
-            'sheets': True, 'clips': dict(old.get('clips', {})) if _ARGS else {}}
-    names = [n for n in CLIPS if not _ARGS or n in _ARGS]
-    if os.environ.get('COLOUR', 'jade') == 'jade' and (not _ARGS or 'props' in _ARGS):
-        dragon_r5.W = dragon_r5.H = CANVAS
+    colours = os.environ.get('COLOURS', ','.join(COLOURS)).split(',')
+    path = os.path.join(OUT, 'clips.json')
+    old = json.load(open(path)) if os.path.exists(path) else {}
+    info = {'faces': 'right', 'ground': 262, 'stride_px': round(3 * dragon_set.M.D * dragon_set.SCALE, 1), 'part': PART,
+            'rest_floor': round((144.0 - dragon_set.REST_FEET[1]) * dragon_set.SCALE, 1), 'sheets': True, 'pal_at': PAL_AT, 'pal_bytes': PAL_BYTES,
+            'wall': dict(up=[round((dragon_set.W.feet_in(dragon_set.W.IN_T, g)[1] - dragon_set.FLOOR) * dragon_set.SCALE, 2) for g in (-1, 1)],
+                         reach=round(dragon_set.W.REACH * dragon_set.SCALE, 2)),
+            'ring_at': dragon_set.RING_AT,
+            'clips': dict(old.get('clips', {})) if _ARGS else {}, 'props': old.get('props', {})}
+    names = [n for n in dragon_set.CLIPS if not _ARGS or n in _ARGS]
+    if not _ARGS or 'props' in _ARGS:
         props(info)
-    elif 'props' in old:
-        info['props'] = old['props']
-    boxes, heads, frames = {}, {}, {}
-    for colour, opt in COLOURS.items():
-        if os.environ.get('ONE') and colour != 'jade':
-            continue
-        if os.environ.get('COLOUR') and colour != os.environ['COLOUR']:
-            continue
-        for name in names:
-            fn, n, fps, loop, extra = CLIPS[name]
-            layers = ['far', 'near'] if extra.get('layers') else [None]
-            M.QUEUE.clear()
-            svgs, hs = {ly: [] for ly in layers}, []
-            for k in range(n):
-                if extra.get('svg'):
-                    svgs[None].append(extra['svg'](k))
-                    hs.append(None)
-                    continue
-                pose, cam = fn(k)
-                q0 = [dict(q) for q in M.QUEUE]     # the clouds' specs the pose made: each layer draws them all again
-                for ly in layers:
-                    M.QUEUE[:] = [dict(q) for q in q0]
-                    s, h = draw(opt, pose, cam, ly)
-                    svgs[ly].append(s)
-                hs.append(h)
-                M.QUEUE.clear()
-            M.QUEUE.clear()
-            ims = {}
-            for ly in layers:
-                tag = f'{colour}-{name}' + (f'-{ly}' if ly else '')
-                pairs = [write(TMP, f'{tag}-{k:02d}', s) for k, s in enumerate(svgs[ly])]
-                render(pairs, 1.0)
-                ims[ly] = [Image.open(b).convert('RGBA') for _, b in pairs]
-            c0 = CANVAS / 2
-            if name not in boxes and os.environ.get('COLOUR', 'jade') != 'jade' and name in old.get('clips', {}):
-                b = old['clips'][name]['box']             # the jade run's box: every colour's sheets match it
-                boxes[name] = (round(b[0] + c0), round(b[1] + c0), round(b[0] + c0) + b[2], round(b[1] + c0) + b[3])
-                heads[name] = hs
-            if name not in boxes:                         # the box from the first colour: they all match
-                box = None
-                for ly in layers:
-                    for im in ims[ly]:
-                        b = im.getbbox()
-                        if b:
-                            box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
-                box = (box[0] - 6, box[1] - 6, box[2] + 6, box[3] + 6)   # room for another colour's horns
-                boxes[name], heads[name] = box, hs
-            box = boxes[name]
-            w, h = box[2] - box[0], box[3] - box[1]
-            cw, ch = round(w * PART), round(h * PART)
-            cols = max(1, min(n, 4096 // cw))
-            rows = math.ceil(n / cols)
-            for ly in layers:
-                sheet = Image.new('RGBA', (cols * cw, rows * ch), (0, 0, 0, 0))
-                for i, im in enumerate(ims[ly]):
-                    sheet.alpha_composite(im.crop(box).resize((cw, ch), Image.LANCZOS), ((i % cols) * cw, (i // cols) * ch))
-                sheet = sheet.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
-                os.makedirs(os.path.join(OUT, colour), exist_ok=True)
-                png = os.path.join(OUT, colour, f'{name}' + (f'-{ly}' if ly else '') + '.png')
-                sheet.save(png, optimize=True)
-                with open(png + '.import', 'w', newline='\n') as fh:   # read as the file itself, not imported
-                    fh.write('[remap]\n\nimporter="keep"\n')
-            entry = {'fps': fps, 'loop': loop, 'frames': n, 'cell': [cw, ch], 'cols': cols,
-                     'box': [box[0] - c0, box[1] - c0, w, h],
-                     'bounds': [box[0] - c0, box[1] - c0, w, h],
-                     'head': {str(k): hh for k, hh in enumerate(heads[name]) if hh}}
-            entry.update({k: v for k, v in extra.items() if k not in ('layers', 'svg')})
-            if extra.get('layers'):
-                entry['layers'] = ['far', 'near']
-            info['clips'][name] = entry
-            print(f'{colour} {name}: {n} frames, {w} x {h} frame units, sheet {cols * cw} x {rows * ch}')
-    if os.environ.get('COLOUR', 'jade') == 'jade' and not os.environ.get('NO_JSON'):
-        with open(os.path.join(OUT, 'clips.json'), 'w', newline='\n') as fh:
-            json.dump(info, fh, indent=1)
-    total = 0
-    for colour in COLOURS:
-        d = os.path.join(OUT, colour)
-        if os.path.isdir(d):
-            size = sum(os.path.getsize(os.path.join(d, f)) for f in os.listdir(d) if f.endswith('.png'))
-            total += size
-            print(colour, size // 1024, 'KB')
-    print('all colours', total // 1024, 'KB')
+    if os.name == 'nt':                                                 # out of the way of whoever is using the PC
+        import ctypes
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+    t0 = time.time()
+    with ProcessPoolExecutor(int(os.environ.get('WORKERS', 6))) as ex:
+        views = {n: (b, k) for n, b, k in ex.map(measure, names)}
+        jobs = []
+        for n in names:
+            b, k = views[n]
+            jobs += [(n, b, list(range(i, min(k, i + 12))), colours) for i in range(0, k, 12)]
+        got = {}
+        for name, ks, heads, ims in ex.map(chunk, jobs):
+            g = got.setdefault(name, ({}, {}))
+            g[0].update(zip(ks, ims))
+            g[1].update(zip(ks, heads))
+            box, n = views[name]
+            if len(g[0]) == n:
+                size = finish(name, box, [g[0][k] for k in range(n)], [g[1][k] for k in range(n)], info, colours)
+                del got[name]
+                print(f'{name}: {n} frames, {size}, {time.time() - t0:.0f} s', flush=True)
+    os.makedirs(OUT, exist_ok=True)
+    with open(path, 'w', newline='\n') as fh:
+        json.dump(info, fh, separators=(',', ':'))
+    total = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(OUT) for f in fs)
+    print(f'{total // 1024} KB in all')
 
 
 if __name__ == '__main__':

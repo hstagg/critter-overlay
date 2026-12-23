@@ -72,7 +72,7 @@
    "on": "mark:stretch",
    "delay": 0.0,
    "dur": 3.0,
-   "text": "A stretch",
+   "text": "A big stretch",
    "pos": "top",
    "size": 56,
    "plate": true
@@ -96,19 +96,10 @@
    "plate": true
   },
   {
-   "on": "mark:pearl",
-   "delay": 0.0,
-   "dur": 3.0,
-   "text": "Its pearl",
-   "pos": "top",
-   "size": 56,
-   "plate": true
-  },
-  {
    "on": "mark:nap",
    "delay": 0.0,
    "dur": 3.0,
-   "text": "Curling up to nap",
+   "text": "Curling up to sleep",
    "pos": "top",
    "size": 56,
    "plate": true
@@ -117,16 +108,25 @@
    "on": "mark:wake",
    "delay": 0.0,
    "dur": 3.0,
-   "text": "Waking",
+   "text": "Waking up",
    "pos": "top",
    "size": 56,
    "plate": true
   },
   {
-   "on": "mark:rise",
+   "on": "mark:held",
    "delay": 0.0,
    "dur": 3.0,
-   "text": "Rising to walk on",
+   "text": "Picked up",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:drop",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Let go",
    "pos": "top",
    "size": 56,
    "plate": true
@@ -135,7 +135,16 @@
    "on": "mark:thrown",
    "delay": 0.0,
    "dur": 3.0,
-   "text": "Thrown",
+   "text": "Thrown: dizzy, and crawling onto a cloud",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:rise",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Off again",
    "pos": "top",
    "size": 56,
    "plate": true
@@ -144,7 +153,16 @@
    "on": "mark:climb",
    "delay": 0.0,
    "dur": 3.0,
-   "text": "Climbing a wall",
+   "text": "Up the side of the screen",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:dive",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Down the side of the screen (midnight, the purple one)",
    "pos": "top",
    "size": 56,
    "plate": true
@@ -177,46 +195,46 @@
    "plate": true
   },
   {
-   "on": "mark:dragon_steps",
+   "on": "mark:dragon_floss",
    "delay": 0.0,
    "dur": 3.0,
-   "text": "Rabbit: stepping-stone clouds",
+   "text": "Rabbit: candyfloss",
    "pos": "top",
    "size": 56,
    "plate": true
   },
   {
-   "on": "mark:dragon_warm",
+   "on": "mark:dragon_roll",
    "delay": 0.0,
    "dur": 3.0,
-   "text": "Hedgehog: warmed up",
+   "text": "Hedgehog: rolling about",
    "pos": "top",
    "size": 56,
    "plate": true
   },
   {
-   "on": "mark:dragon_rainbow",
+   "on": "mark:dragon_aurora",
    "delay": 0.0,
    "dur": 3.0,
-   "text": "Unicorn: a rainbow",
+   "text": "Unicorn: a ride round the sky",
    "pos": "top",
    "size": 56,
    "plate": true
   },
   {
-   "on": "mark:dragon_tease",
+   "on": "mark:dragon_mouse",
    "delay": 0.0,
    "dur": 3.0,
-   "text": "Kitten: the tail tease",
+   "text": "Kitten: a smoke mouse",
    "pos": "top",
    "size": 56,
    "plate": true
   },
   {
-   "on": "mark:dragon_follow",
+   "on": "mark:dragon_surf",
    "delay": 0.0,
    "dur": 3.0,
-   "text": "Duckling: follow me",
+   "text": "Duckling: surfing",
    "pos": "top",
    "size": 56,
    "plate": true
@@ -231,10 +249,10 @@
    "plate": true
   },
   {
-   "on": "mark:dragon_guard",
+   "on": "mark:dragon_hoard",
    "delay": 0.0,
    "dur": 3.0,
-   "text": "Golden kitten: guarded",
+   "text": "Golden kitten: treasure",
    "pos": "top",
    "size": 56,
    "plate": true
@@ -243,7 +261,7 @@
    "on": "mark:ring",
    "delay": 0.0,
    "dur": 3.0,
-   "text": "Two dragons: the ring, and a tail nip",
+   "text": "Two dragons (and a tail nip)",
    "pos": "top",
    "size": 56,
    "plate": true

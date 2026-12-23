@@ -8,3 +8,5 @@ _render_list.txt
 # not kept in git, where every re-render would add hundreds of files.
 out/dragon-motion/
 out/dragon-export/
+out/kept/
+out/dragon3d/

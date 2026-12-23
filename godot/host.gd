@@ -185,7 +185,7 @@ func setup(main_ref: Node, species_id: String, zoom: float, how: String, start_m
 	species = species_id
 	kind = how
 	self.zoom = zoom
-	size = int(WINDOW * zoom)
+	size = int(float(Species.row(species).get("window", WINDOW)) * zoom)   # the dragon is longer than the others
 	foot_drop = FOOT_DROP * zoom
 
 	# A spare window or a new one (win_pool.gd), put on the screen once the
@@ -303,10 +303,14 @@ func _place() -> void:
 		_:
 			if kind == "perimeter":
 				var p := _edge_pose(critter.position.x)
+				var own: bool = critter.has_method("edge_place")   # the dragon: never turned on its side (dragon.gd)
+				if own:
+					p = critter.edge_place(p)
 				feet = p[0]
 				rot = p[1]
 				mirror = p[2]
-				critter.climbing = absf(rot) > 1.0   # the side walls
+				if not own:
+					critter.climbing = absf(rot) > 1.0   # the side walls
 				if critter.climbing and critter.facing * sin(rot) > 0.0:
 					# Its head would point down the wall: mirror it along the
 					# wall instead, so it backs down tail-first like a cat.

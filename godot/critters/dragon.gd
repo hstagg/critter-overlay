@@ -1,20 +1,19 @@
 extends "res://critters/kit/frames.gd"
 ## The dragon: a special visitor, Legendary only, and the first kind only the
-## full edition meets (docs/split-build-plan.md, step 7). Designed in studio
-## rounds 1-7 (design/studio/dragon_r*.py) and moved in the motion studies
-## (dragon_motion.py the walk, dragon_spiral.py the climb, dragon_clips.py the
-## rest and its joins, dragon_turn.py turning round, dragon_acts.py its own
-## moves, dragon_pairclips.py and dragon_carry.py its side of the pairs,
-## dragon_twin.py two dragons). dragon_export.py draws every clip in each
-## colour, one sheet per clip (art/dragon/<colour>/<clip>.png), and
+## full edition meets (docs/split-build-plan.md, step 7). Its look comes from
+## studio rounds 1-7 (design/studio/dragon_r*.py). It is worked out in 3D and
+## drawn as a solid thing (dragon3d.py); its moves are dragon_moves.py,
+## dragon_wall.py, dragon_together.py and the older studies, and
+## dragon_set.py lists every clip. dragon_export.py draws them, one sheet per
+## clip and a palette for each colour (art/dragon/sheets/);
 ## art/dragon/clips.json says how each plays and where it sits.
 ##
-## A frame critter (frames.gd), with two things of its own.
+## A frame critter (frames.gd), with some things of its own.
 ##
-## Its sheets are many, so each is loaded the first time it plays and let go
-## when none has drawn it for RELEASE_AFTER seconds (main.gd calls sweep(), as
-## it does for homemade critters). Only the colours and clips on the screen
-## take memory.
+## Its sheets are many, so each is loaded just before it plays (off the main
+## thread: ask()) and let go when none has drawn it for RELEASE_AFTER seconds
+## (main.gd calls sweep(), as it does for homemade critters). Only the colours
+## and clips on the screen take memory.
 ##
 ## It never cuts from one pose to another (the developer, 2026-12-21). What it
 ## is doing (critter.gd's modes, behaviours, pairs) picks the clip it wants;
@@ -22,55 +21,73 @@ extends "res://critters/kit/frames.gd"
 ## frame of one clip and end on the first of the next:
 ##
 ##   walking -> resting   land      resting -> walking   rise
-##   resting -> napping   coil      napping -> resting   coil, backwards
+##   resting -> napping   coil      napping -> resting   wake
 ##   turning round        turn      (resting: rise, walk to a stop, turn, land)
+##   thrown -> resting    dizzy     let go -> resting    drop
+##   walking -> a wall    climbin, climb.., climbout (divein, descend.., diveout)
 ##
 ## The rest loop and its moves all start and end on the rest's first frame,
 ## so it changes between them only there; it lands or turns only where its
 ## walk comes round to the pose those joins start from (clips.json "stops").
 ## While the picture catches up, what it is doing waits (_update_mode): a
-## behaviour's time starts when its clip does. Picked up or thrown is sudden
-## whatever it was doing, so those cut.
+## behaviour's time starts when its clip does. Only being picked up cuts.
+##
+## A join that goes somewhere says how far, frame by frame (clips.json
+## "path"), and the dragon's place moves with it, so its window goes along
+## with the picture and nothing jumps when the join ends.
 ##
 ## It hops at its own pace, with no easing: it floats from cloud to cloud, and
 ## wanting to stop or turn it carries on to the next stop.
 ##
-## Some clips go round something (guarding the golden kitten, two dragons
-## round their pearl): they have a far and a near layer, and what they go
-## round is drawn between, in this window: a partner's critter, lent to this
-## window while it lasts (dragon_pairs.gd), at the depth GUEST_Z, between the
-## layers; a second dragon from its own sheets, while its own window shows
-## nothing.
+## Some clips go round something (a partner, another dragon): they have a far
+## and a near layer, and what they go round is drawn between, in this window:
+## a partner's critter, lent to this window while it lasts (dragon_pairs.gd),
+## at the depth GUEST_Z, between the layers; a second dragon from its own
+## sheets, while its own window shows nothing.
 ##
-## On a wall (walking the screen's edges) it does not turn on its side like
-## the others: it stays upright and spirals up its clouds, set off the wall
-## so the coil is on the screen, and comes down the same coil backwards. Its
+## On a side of the screen (walking its edges) it is not turned on its side
+## like the others. It springs at the edge as if it were a wall, runs up it
+## and spirals to the top, or down head first (_wall_tick, edge_place). Its
 ## colour is a secret tier within Legendary, picked on arrival by VARIANTS'
 ## weights, commonest first.
 
 const DIR := "res://art/dragon"
 const VARIANTS := [["jade", 35.0], ["azure", 28.0], ["midnight", 20.0], ["imperial", 14.0]]
-const WALL_GAP := 95.0          # frame units the climbing coil sits off the wall
 const GROUND := 262.0           # the frame's ground line, where frames.gd puts the feet
 const RELEASE_AFTER := 60.0     # s none has drawn a sheet before it is let go
 
 static var _info := {}
 static var _atlas := {}
 static var _tex := {}           # "colour/sheet" -> Texture2D
+static var _asked := {}         # "colour/sheet" -> [task id, [Image]]: being read off the main thread
+static var _about := 0          # how many there are
 static var _drawn := {}         # "colour/sheet" -> s when one last drew it
 
 var variant := "jade"
 var cur := "walk"               # the clip on the screen
 var cur_t := 0.0                # s into it
-var cur_back := false           # played backwards (the coil, waking)
-var route := []                 # [clip, backwards] still to play to get where it is going
+var route := []                 # clips still to play to get where it is going
 var face_shown := -1            # the way its picture faces: the turn clip brings it round to facing
-var draw_off := Vector2.ZERO    # frame units its picture is set off its feet (the climb, off the wall)
+var draw_off := Vector2.ZERO    # frame units its picture is set off its feet (between two frames of the walk)
+var path_from := Vector2.ZERO   # where it was when a clip that goes somewhere began
+var giddy := false              # thrown hard enough to be dizzy when it stops
+var wall := ""                  # on a side of the screen: "in", "loop" or "out"
+var wall_up := true             # going up it
+var wall_right := true          # the right-hand one
+var wall_t := 0.0               # s into that stage
+var wall_feet := Vector2.ZERO   # screen px of its feet, on the wall
+var wall_from := Vector2.ZERO   # and where the stage began
+var wall_turns := 0             # turns of the spiral to go
+var wall_turn_px := 0.0         # how far each carries it
+var wall_scale := Vector2.ONE   # how much a way in or out is stretched to fit where it is
+var lapped := false             # its loop came round this tick
+var path_scale := Vector2.ONE   # how much of a clip's path it takes (a flight kept on the screen: dragon_pairs.gd)
+var pace := 1.0                 # how much further each step takes it, to meet the wall in step
 var rate := 1.0                 # how fast the rest loop plays (two dragons breathe in step)
 var twin := ""                  # a two-dragon clip it is made to play (dragon_pairs.gd), or ""
-var twin_back := false          # played backwards (settling back down)
 var unseen := false             # its own picture not drawn (another dragon draws it)
 var near: Sprite2D              # the near layer of a clip that goes round something
+static var pearl_at := []
 var pair_draw := {}             # the other dragon's layers and the pearl, drawn here: name -> Sprite2D
 var other: Node2D               # that dragon
 var other_off := Vector2.ZERO   # frame units its picture is moved (where it really is, fading out)
@@ -99,23 +116,62 @@ static func now_s() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
 
+static func _read(key: String) -> Image:
+	# A sheet as it is in one colour ("colour/clip"; "props/name" for a prop).
+	# The four colours are one drawing, a PNG of numbers, and a palette each:
+	# this one's goes in the palette's place before it is read. Read as the
+	# file itself, not an imported texture (its .import says "keep", and the
+	# export carries it as it does the SVG art), so it loads the same in the
+	# tests, from source and in the installed game.
+	var colour := key.get_slice("/", 0)
+	var stem := DIR + ("/props/" if colour == "props" else "/sheets/") + key.get_slice("/", 1)
+	if not FileAccess.file_exists(stem + ".png"):
+		return null
+	var data := FileAccess.get_file_as_bytes(stem + ".png")
+	if colour != "props":
+		var pal = JSON.parse_string(FileAccess.get_file_as_string(stem + ".pal.json"))
+		if typeof(pal) != TYPE_DICTIONARY or not pal.has(colour):
+			return null
+		var at := int(info().pal_at)
+		data = data.slice(0, at) + Marshalls.base64_to_raw(pal[colour]) + data.slice(at + int(info().pal_bytes))
+	var img := Image.new()
+	if img.load_png_from_buffer(data) != OK:
+		return null
+	img.convert(Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
+	return img
+
+
+static func ask(colour: String, clip_name: String) -> void:
+	# Starts reading a clip's sheets, off the main thread, so they are there when it plays.
+	var ci: Dictionary = info().clips.get(clip_name, {})
+	if ci.is_empty():
+		return
+	for nm in ([clip_name] if not ci.has("layers") else [clip_name + "-far", clip_name + "-near"]):
+		var key: String = colour + "/" + nm
+		if _tex.has(key) or _asked.has(key):
+			_drawn[key] = now_s()
+			continue
+		var box := [null]
+		_drawn[key] = now_s()
+		_asked[key] = [WorkerThreadPool.add_task(func(): box[0] = _read(key)), box]
+
+
 static func tex(colour: String, sheet_name: String) -> Texture2D:
-	# A clip's sheet in a colour, loaded on first use. Read as the file
-	# itself, not an imported texture (its .import says "keep", and the export
-	# carries it as it does the SVG art), so it loads the same in the tests,
-	# from source and in the installed game.
+	# A clip's sheet in a colour: ready if it was asked for, else read now.
 	var key := colour + "/" + sheet_name
 	_drawn[key] = now_s()
 	if _tex.has(key):
 		return _tex[key]
-	var path := "%s/%s.png" % [DIR, key]
-	if not FileAccess.file_exists(path):
+	var img: Image
+	if _asked.has(key):
+		WorkerThreadPool.wait_for_task_completion(_asked[key][0])
+		img = _asked[key][1][0]
+		_asked.erase(key)
+	else:
+		img = _read(key)
+	if img == null:
 		return null
-	var img := Image.new()
-	if img.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
-		return null
-	img.convert(Image.FORMAT_RGBA8)
-	img.generate_mipmaps()
 	_tex[key] = ImageTexture.create_from_image(img)
 	return _tex[key]
 
@@ -128,33 +184,62 @@ static func sweep(now: float) -> Array:
 			_tex.erase(key)
 			_drawn.erase(key)
 			gone.append(key)
+	for key in _asked.keys():        # asked for and never drawn
+		if now - float(_drawn.get(key, 0.0)) >= RELEASE_AFTER:
+			WorkerThreadPool.wait_for_task_completion(_asked[key][0])
+			_asked.erase(key)
+			_drawn.erase(key)
 	return gone
+
+
+static func finish_reading() -> void:
+	# Waits for every sheet still being read: a reader left running as the
+	# app closes crashes it (the scripts it runs in are gone).
+	for key in _asked:
+		WorkerThreadPool.wait_for_task_completion(_asked[key][0])
+	_asked.clear()
+
+
+func _init() -> void:
+	_about += 1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_about -= 1
+		if _about <= 0:
+			finish_reading()     # the last one: nothing is left to want them
 
 
 static func loaded() -> Array:
 	return _tex.keys()
 
 
+static func places(rects: Array) -> Array:
+	# clips.json's six numbers a frame -> [region on the sheet, where it goes in the clip's box (sheet pixels)].
+	var out := []
+	for i in range(0, rects.size(), 6):
+		out.append([Rect2(rects[i], rects[i + 1], rects[i + 2], rects[i + 3]), Vector2(rects[i + 4], rects[i + 5])])
+	return out
+
+
 static func atlas_for(_colour: String = "") -> Dictionary:
 	# frame_data.gd's shape, the same for every colour (their sheets match):
 	# regions, bounds (in the 300 x 280 frame, for the hit area), fps, loop,
-	# loops; and box, each clip's cell in frame units from its feet.
+	# loops; and box, all a clip draws in frame units from its feet, and at,
+	# per sheet, each frame's region and its place in that box.
 	if not _atlas.is_empty():
 		return _atlas
 	var d := info()
-	var a := {"texture": null, "regions": {}, "bounds": {}, "box": {}, "fps": {}, "loop": {}, "loops": {}}
+	var a := {"texture": null, "regions": {}, "bounds": {}, "box": {}, "at": {}, "fps": {}, "loop": {}, "loops": {}}
 	for c in d.clips:
 		var ci: Dictionary = d.clips[c]
-		var cell := Vector2(ci.cell[0], ci.cell[1])
-		var cols := int(ci.cols)
-		var regions := []
-		for k in int(ci.frames):
-			regions.append(Rect2(Vector2(k % cols, k / cols) * cell, cell))
-		a.regions[c] = regions
+		for ly in ci.rects:
+			a.at[c if ly == "all" else c + "-" + ly] = places(ci.rects[ly])
+		a.regions[c] = a.at[c if ci.rects.has("all") else c + "-far"].map(func(q): return q[0])
 		var b: Array = ci.box
 		a.box[c] = Rect2(b[0], b[1], b[2], b[3])
-		var bb: Array = ci.bounds
-		a.bounds[c] = Rect2(bb[0] + 150.0, bb[1] + GROUND, bb[2], bb[3])
+		a.bounds[c] = Rect2(b[0] + 150.0, b[1] + GROUND, b[2], b[3])
 		a.fps[c] = float(ci.fps)
 		a.loop[c] = bool(ci.loop)
 		a.loops[c] = 1
@@ -208,8 +293,12 @@ func setup(world_ref: Node, x: float, face: int, start_mode: String) -> void:
 	super(world_ref, x, face, start_mode)
 	face_shown = facing
 	route.clear()
+	wall = ""
 	cur = which_clip()
 	cur_t = 0.0
+	ask(variant, cur)
+	for c in SOON.get(cur, []):
+		ask(variant, c)
 	if cur == "walk":
 		gait = _stops()[0] / float(_n("walk")) + 0.001 + rng.randf() * 0.5
 
@@ -257,10 +346,32 @@ func _settled() -> bool:
 	return cur != "walk" or _at_stop()
 
 
+func flung() -> bool:
+	# Sliding or flying off after a throw (host.gd holds it meanwhile, too).
+	var h = world.get("host") if world != null else null
+	return h != null and h.state in ["sliding", "thrown"]
+
+
 func which_clip() -> String:
-	if twin != "" and not held and not airborne:
+	if flung():
+		return "thrown"
+	if held:
+		return "held"
+	if twin != "":
 		return twin
-	return super()
+	if act.begins_with("clip:"):
+		return "act-" + act.trim_prefix("clip:") if has_clip("act-" + act.trim_prefix("clip:")) else "sit"
+	return {"walk": "walk", "loaf": "nap"}.get(pose, "sit")
+
+
+func start_behaviour(b: String, duration: float) -> void:
+	# Dizzy after a throw is a clip of its own, played on the way back to its rest.
+	if b == "dizzy":
+		giddy = true
+		return
+	if b.begins_with("clip:"):
+		ask(variant, "act-" + b.trim_prefix("clip:"))
+	super(b, duration)
 
 
 func catching_up() -> bool:
@@ -274,14 +385,16 @@ func _update_mode(delta: float) -> void:
 	# A move with no clip of its own (a tickle, a wave) shows as its rest, and
 	# runs at once: a tickle answers the pointer now.
 	var own_clip := act == "" or act.begins_with("clip:")
-	if own_clip and not held and catching_up() and not cur in ["held", "thrown", "climb"] and not climbing:
+	if wall != "" or (own_clip and not held and catching_up()):
 		return
 	super(delta)
 
 
 func _update_motion(delta: float) -> void:
-	if held or airborne or climbing or cur in ["held", "thrown", "climb"]:
-		super(delta)
+	if held:
+		vx = 0.0
+		return
+	if wall != "":
 		return
 	lift = 0.0
 	if cur != "walk":
@@ -289,9 +402,15 @@ func _update_motion(delta: float) -> void:
 		return
 	var going := route.is_empty() and which_clip() == "walk" and want_facing == facing \
 		and face_shown == facing and act_pending == ""
+	var step := cruise * delta
+	pace = 1.0
 	if entering:
 		if position.x > world.left_x and position.x < world.right_x:
 			entering = false
+	elif going and _edges() != null:
+		_meet_wall()
+		if wall != "":
+			return
 	elif going and ((position.x <= world.left_x and facing < 0) or (position.x >= world.right_x and facing > 0)):
 		want_facing = -facing
 		going = false
@@ -302,7 +421,6 @@ func _update_motion(delta: float) -> void:
 	vx = face_shown * cruise
 	var n := float(_n("walk"))
 	var g0 := gait
-	var step := cruise * delta
 	gait = fmod(gait + step / cycle_px, 1.0)
 	if not going:
 		# Stopping: no further than the next stop.
@@ -312,20 +430,24 @@ func _update_motion(delta: float) -> void:
 				step = (gs - g0) * cycle_px
 				gait = gs + 0.0001
 				break
-	position.x += face_shown * step
+	position.x += face_shown * step * pace
 
 
 func _can_leave() -> bool:
 	match cur:
 		"walk":
 			return vx == 0.0 and _at_stop()
-		"sit", "nap", "twin-ring":
-			return int(cur_t * atlas.fps[cur]) % _n(cur) == 0
+		"held":
+			return true        # let go: at once
+		"sit", "nap", "thrown", "twin-ring":
+			return lapped or cur_t * atlas.fps[cur] < 1.0
 	return int(cur_t * atlas.fps[cur]) >= _n(cur)
 
 
 func _family(c: String) -> String:
-	if c in ["walk", "nap", "climb", "held", "thrown"]:
+	if c in ["held", "thrown"]:
+		return "air"
+	if c in ["walk", "nap"]:
 		return c
 	return "rest"   # sitting, and every move made from the rest
 
@@ -339,64 +461,291 @@ func _route_to(want: String) -> Array:
 		face_shown = facing   # no turn drawn: it just turns
 		turn = false
 	var r := []
+	if from == "air":
+		face_shown = facing   # which way it lands is where it was thrown
+		turn = false
+		r.append("dizzy" if giddy and cur == "thrown" else "drop")
+		from = "rest"
 	if from == "nap" and (to != "nap" or turn):
-		r.append(["coil", true])
+		r.append("wake")
 		from = "rest"
 	if from == "rest" and (to == "walk" or turn):
-		r.append(["rise", false])
-		r.append(["walk", false])
+		r.append("rise")
+		r.append("walk")
 		from = "walk"
 	if from == "walk":
 		if turn:
-			r.append(["turn", false])
+			r.append("turn")
 		if to in ["rest", "nap"]:
-			r.append(["land", false])
+			r.append("land")
 			from = "rest"
 	if from == "rest" and to == "nap":
-		r.append(["coil", false])
-	if not (r.size() > 0 and r[-1][0] == want):
-		r.append([want, twin_back and want == twin])
-	return r.filter(func(j): return has_clip(j[0]))
+		r.append("coil")
+	if not (r.size() > 0 and r[-1] == want):
+		r.append(want)
+	return r.filter(func(j): return has_clip(j))
 
 
-func _start(c: String, back: bool) -> void:
+func _start(c: String) -> void:
 	# Leaving a join: where it leaves the dragon.
 	match cur:
 		"turn":
 			face_shown = -face_shown
 		"rise":
-			var mv: Array = clip_info("rise").get("moves", [0, 0])
-			position.x += float(mv[0]) * px() * zoom * face_shown
 			gait = float(clip_info("rise").get("walk_from", 0)) / _n("walk") + 0.0001
+		"dizzy", "drop":
+			giddy = false
 	cur = c
 	cur_t = 0.0
-	cur_back = back
+	var h = world.get("host")
+	path_from = Vector2(position.x, h.y if h != null else 0.0)
+	for nx in SOON.get(c, []):
+		ask(variant, nx)
+
+
+func _along(k: float) -> void:
+	# A clip that goes somewhere: its place, at the frame it shows.
+	var p: Array = clip_info(cur).get("path", [])
+	if p.is_empty():
+		return
+	var q: Array = p[mini(_frame(), p.size() - 1)]
+	position.x = path_from.x + float(q[0]) * k * face_shown * path_scale.x
+	var h = world.get("host")
+	if h != null and h.kind == "roam" and absf(float(p[-1][1])) + absf(float(p[p.size() / 2][1])) > 0.0:
+		h.y = path_from.y + float(q[1]) * k * path_scale.y      # a flight: up and round and down again
 
 
 func _play_on(dt: float) -> void:
 	var want := which_clip()
-	if want in ["held", "thrown", "climb"] or cur in ["held", "thrown", "climb"]:
-		# Picked up, flung, or on a wall: sudden whatever it was doing.
+	if want in ["held", "thrown"]:
+		# Picked up, or flung: sudden whatever it was doing.
+		wall = ""
+		climbing = false
+		if want == "thrown" and world.host != null and absf(world.host.throw_v.x) > 1.0:
+			facing = int(signf(world.host.throw_v.x))     # head first
+			want_facing = facing
+			face_shown = facing
 		if want != cur:
 			route.clear()
 			cur = want
 			cur_t = 0.0
-			cur_back = false
 			face_shown = facing
+			for nx in SOON.get(want, []):
+				ask(variant, nx)
 		else:
 			cur_t += dt
 		return
+	if wall != "":
+		_wall_tick(dt)
+		return
+	var laps: float = cur_t * atlas.fps[cur] / _n(cur)
 	cur_t += dt * (rate if cur == "sit" else 1.0)
+	lapped = floorf(cur_t * atlas.fps[cur] / _n(cur)) > floorf(laps)   # its loop has just come round, however few frames are drawn
+	_along(px() * zoom)
 	if route.is_empty() and want == cur and face_shown == facing:
 		return
+	if route.is_empty() and cur != want:
+		ask(variant, want)
 	if not _can_leave():
 		return
 	if route.is_empty():
 		route = _route_to(want)
+		for j in route:
+			ask(variant, j)
 	if route.is_empty():
 		return
-	var j: Array = route.pop_front()
-	_start(j[0], j[1])
+	_start(route.pop_front())
+
+
+# The clips likely to come after each, read while it plays.
+const SOON := {"walk": ["land", "turn", "sit"], "land": ["sit"], "sit": ["rise", "walk"], "held": ["thrown", "drop", "dizzy", "sit"],
+	"thrown": ["dizzy", "sit"], "coil": ["nap"], "nap": ["wake"], "wake": ["sit"], "climbin": ["climb", "climbout"], "divein": ["descend", "diveout"],
+	"twin-up": ["twin-ring", "twin-end"], "twin-upb": ["twin-endb"], "twin-ring": ["twin-end"], "rise": ["walk"], "turn": ["walk"]}
+
+
+# --- The sides of the screen --------------------------------------------------
+# host.gd gives an edge walker one track round the screen: along the bottom to
+# the right, up the right side, along the top to the left, down the left. The
+# others are turned on their side to walk the walls; the dragon springs at the
+# edge, spirals up or down it, and swings off at the other end (dragon_wall.py),
+# always upright. Its clips are drawn for the right-hand side and mirrored for
+# the left.
+#
+# So that nothing jumps: the last steps before the corner are made a little
+# longer or shorter, so its walk comes round to the frame it springs from just
+# as it is the right way off; the spiral takes a whole number of turns, each
+# stretched by a few hundredths to fit the height of this screen.
+
+func _edges():
+	# The host, if it walks this critter round the screen's edges.
+	var h = world.get("host") if world != null else null
+	return h if h != null and h.kind == "perimeter" and h.edges.size() == 4 else null
+
+
+func _corner(h) -> Array:
+	# [px along the track to the next corner with a wall, that corner's place on the track, up it, on the right] the way it faces; or [] on a wall.
+	var e: PackedFloat32Array = h.edges
+	var total: float = e[0] + e[1] + e[2] + e[3]
+	var d := fposmod(position.x, total)
+	var lap := position.x - d
+	if d < e[0]:
+		return [e[0] - d, lap + e[0], true, true] if facing > 0 else [d, lap, true, false]
+	if d >= e[0] + e[1] and d < e[0] + e[1] + e[2]:
+		var a := e[0] + e[1]
+		return [a + e[2] - d, lap + a + e[2], false, false] if facing > 0 else [d - a, lap + a, false, true]
+	return []
+
+
+func _meet_wall() -> void:
+	var h = _edges()
+	var c := _corner(h)
+	if c.is_empty():
+		# Put down on a wall: on with the spiral from here.
+		_on_wall(h)
+		return
+	var reach: float = float(clips.wall.reach) * px() * zoom
+	var go: float = (float(c[0]) - reach) / cycle_px       # turns of its walk to where it springs
+	if go <= 0.02 and _at_stop():
+		wall = "in"
+		wall_up = c[2]
+		wall_right = c[3]
+		wall_t = 0.0
+		wall_from = h._edge_pose(position.x)[0]
+		wall_scale = Vector2(float(c[0]) / reach, 1.0)
+		climbing = true
+		vx = 0.0
+		cur = "climbin" if wall_up else "divein"
+		cur_t = 0.0
+		for nx in SOON[cur]:
+			ask(variant, nx)
+		return
+	if go < 2.4:
+		ask(variant, "climbin" if c[2] else "divein")
+		# The stop nearest to that spot, and the pace that gets it there on that frame.
+		var best := INF
+		for st in _stops():
+			var first := fposmod(float(st) / _n("walk") + 0.002 - gait, 1.0)
+			for lap in 4:
+				if first + lap > 0.05 and absf(first + lap - go) < absf(best - go):
+					best = first + lap
+		pace = clampf(go / best, 0.7, 1.4) if best < INF else 1.0
+
+
+func _wall_px(h) -> float:
+	return h.edges[1]
+
+
+func _plan_turns(h, gone: float) -> void:
+	# How many turns of the spiral, and how far each takes it, from `gone` px along the wall to where it swings off.
+	var out: Array = clip_info("climbout" if wall_up else "diveout").path[-1]
+	var k := px() * zoom
+	var left: float = _wall_px(h) - gone - absf(float(out[1])) * k
+	var turn: float = absf(float(clip_info("climb" if wall_up else "descend").rise)) * k
+	wall_turns = maxi(0, roundi(left / turn))
+	wall_turn_px = left / wall_turns if wall_turns > 0 else turn
+
+
+func _on_wall(h) -> void:
+	var e: PackedFloat32Array = h.edges
+	var d := fposmod(position.x, e[0] + e[1] + e[2] + e[3])
+	wall_right = d < e[0] + e[1]
+	wall_up = wall_right == (facing > 0)
+	var along: float = d - e[0] if wall_right else d - e[0] - e[1] - e[2]
+	climbing = true
+	wall = "loop"
+	wall_t = 0.0
+	vx = 0.0
+	wall_from = h._edge_pose(position.x)[0]
+	_plan_turns(h, along if facing > 0 else _wall_px(h) - along)
+	cur = "climb" if wall_up else "descend"
+	cur_t = 0.0
+	ask(variant, "climbout" if wall_up else "diveout")
+
+
+func _wall_tick(dt: float) -> void:
+	var h = _edges()
+	if h == null:
+		wall = ""
+		climbing = false
+		return
+	wall_t += dt
+	cur_t = wall_t
+	var k := px() * zoom
+	var away := 1.0 if wall_right else -1.0                 # the clips are drawn for the right-hand side
+	var n := _n(cur)
+	var f := int(wall_t * atlas.fps[cur])
+	var gone: float = absf(wall_from.y - _wall_start(h).y)
+	match wall:
+		"in", "out":
+			var p: Array = clip_info(cur).path
+			var q: Array = p[mini(f, n - 1)]
+			wall_feet = wall_from + Vector2(float(q[0]) * away * wall_scale.x, float(q[1]) * wall_scale.y) * k
+			if f >= n:
+				var over: float = wall_t - n / float(atlas.fps[cur])
+				if wall == "in":
+					wall_from = Vector2(_wall_start(h).x, wall_feet.y)
+					gone = absf(wall_from.y - _wall_start(h).y)
+					position.x = _track_at(h, gone)
+					_plan_turns(h, gone)
+					wall = "loop"
+					cur = "climb" if wall_up else "descend"
+					wall_t = over
+					if wall_turns == 0:
+						_swing_off(h)
+					_wall_tick(0.0)
+				else:
+					# Off onto the ledge or the floor, walking on the way it was going round.
+					wall = ""
+					climbing = false
+					var e: PackedFloat32Array = h.edges
+					var corner := _track_at(h, _wall_px(h))
+					position.x = corner + signf(facing) * absf(wall_feet.x - _wall_start(h).x)
+					cur = "walk"
+					cur_t = 0.0
+					gait = float(_stops()[0]) / _n("walk") + 0.002
+		"loop":
+			var turns: float = float(f) / n
+			var sg := -1.0 if wall_up else 1.0
+			if f >= n * wall_turns:
+				wall_from.y += sg * wall_turn_px * wall_turns
+				var over: float = wall_t - wall_turns * n / float(atlas.fps[cur])
+				_swing_off(h)
+				wall_t = over
+				_wall_tick(0.0)
+				return
+			wall_feet = wall_from + Vector2(0, sg * wall_turn_px * turns)
+			position.x = _track_at(h, gone + wall_turn_px * turns)
+
+
+func _swing_off(h) -> void:
+	wall = "out"
+	wall_t = 0.0
+	cur = "climbout" if wall_up else "diveout"
+	var left: float = _wall_px(h) - absf(wall_from.y - _wall_start(h).y)
+	wall_scale = Vector2(1.0, left / maxf(1.0, absf(float(clip_info(cur).path[-1][1])) * px() * zoom))
+
+
+func _wall_start(h) -> Vector2:
+	# The end of the wall it comes on at (screen px): the bottom going up, the ledge going down.
+	var r: Rect2 = h.main.area
+	return Vector2(r.end.x if wall_right else r.position.x, r.end.y if wall_up else r.position.y + h.edges_ledge)
+
+
+func _track_at(h, gone: float) -> float:
+	# The host's track, gone px along the wall from where it came on.
+	var e: PackedFloat32Array = h.edges
+	var total: float = e[0] + e[1] + e[2] + e[3]
+	var a: float = e[0] if wall_right else e[0] + e[1] + e[2]
+	var at: float = a + gone if (wall_right == wall_up) else a + e[1] - gone
+	return at + roundf((position.x - at) / total) * total      # on the lap it is on
+
+
+func edge_place(p: Array) -> Array:
+	# host.gd's place for an edge walker [feet, turn, mirrored], as the dragon does it: never turned, and on a wall
+	# facing it.
+	if wall == "":
+		return [p[0], 0.0, p[2]]
+	return [wall_feet, 0.0, (face_shown > 0) != wall_right]
 
 
 func _frame() -> int:
@@ -405,7 +754,7 @@ func _frame() -> int:
 		return int(gait * n) % n
 	var f := int(cur_t * atlas.fps[cur])
 	f = f % n if atlas.loop[cur] else mini(f, n - 1)
-	return n - 1 - f if cur_back else f
+	return f
 
 
 func clip_length(b: String) -> float:
@@ -427,28 +776,16 @@ func _apply(p: Dictionary) -> void:
 	_play_on(last_dt)
 	clip = cur
 	clip_t = cur_t
-	_wall()
+	_between_frames()
 	_show(cur, _frame())
 
 
-func _wall() -> void:
-	# The host turns a climber onto the wall (its spin node, the track's
-	# parent) and mirrors one going down. Undo the turn so it stays upright,
-	# set the coil off the wall onto the screen, and play the coil backwards
-	# going down.
-	var spin := get_parent().get_parent() as Node2D if get_parent() != null else null
+func _between_frames() -> void:
+	# Its clouds stand still in the world, so between two frames of the walk the picture stays where the last one was.
 	draw_off = Vector2.ZERO
-	if cur == "climb":
-		cur_back = false
-	if not climbing or spin == null:
-		rotation = 0.0
-		return
-	var mirrored := spin.scale.x < 0.0
-	rotation = -spin.rotation * (-1.0 if mirrored else 1.0)
-	var inward := 1.0 if spin.rotation > 0.0 else -1.0       # the left wall's screen is to the right
-	var flip := signf(scale.x) * (-1.0 if mirrored else 1.0)
-	draw_off = Vector2(inward * WALL_GAP * flip, 0)
-	cur_back = cur == "climb" and mirrored
+	if cur == "walk" and wall == "":
+		var n := _n("walk")
+		draw_off.x = -(gait * n - floorf(gait * n)) / n * cycle_px * pace / (px() * zoom)
 
 
 func layered(c: String) -> bool:
@@ -459,19 +796,17 @@ func _show(c: String, i: int) -> void:
 	if not has_clip(c):
 		return
 	var two := layered(c)
-	var t := tex(variant, c + "-far" if two else c)
+	var nm := c + "-far" if two else c
+	var t := tex(variant, nm)
 	if t == null:
 		return
 	i = clampi(i, 0, _n(c) - 1)
 	if sheet.texture != t:
 		sheet.texture = t
-	sheet.region_rect = atlas.regions[c][i]
-	var own := self_off if OTHER_CLIP.has(c) else Vector2.ZERO
-	if c in ["held", "thrown"]:
-		# Dangling or flying, its tail may hang no lower than its window has room for.
-		var room: float = BELOW / (PART_SCALE * critter_scale)
-		own.y = minf(0.0, room - (atlas.box[c] as Rect2).end.y)
-	sheet.position = ((atlas.box[c] as Rect2).position + draw_off + own) * PART_SCALE
+	var own := self_off if c.begins_with("twin") else Vector2.ZERO
+	var fr: Array = atlas.at[nm][i]
+	sheet.region_rect = fr[0]
+	sheet.position = ((atlas.box[c] as Rect2).position + draw_off + own) * PART_SCALE + fr[1]
 	sheet.visible = not unseen
 	if wear_pivot != null:
 		wear_pivot.visible = false
@@ -500,16 +835,16 @@ func _set_layer(s: Sprite2D, colour: String, sheet_name: String, c: String, i: i
 	if t == null:
 		return
 	s.texture = t
-	s.region_rect = atlas.regions[c][clampi(i, 0, _n(c) - 1)]
-	s.position = ((atlas.box[c] as Rect2).position + off) * PART_SCALE
-
-
-const OTHER_CLIP := {"twin-liftA": "twin-liftB", "twin-ring": "twin-ring", "twin-bite": "twin-bitten"}
+	var fr: Array = atlas.at[sheet_name][clampi(i, 0, _n(c) - 1)]
+	s.region_rect = fr[0]
+	s.position = ((atlas.box[c] as Rect2).position + off) * PART_SCALE + fr[1]
 
 
 func _show_other(c: String, i: int) -> void:
-	# The other dragon in a two-dragon clip, and their pearl, drawn here.
-	var on := other != null and is_instance_valid(other) and OTHER_CLIP.has(c)
+	# The other dragon in a two-dragon clip, and the pearl they wind round, drawn here.
+	var ci := clip_info(c)
+	var oc := str(ci.get("other", ""))
+	var on := other != null and is_instance_valid(other) and oc != ""
 	for k in pair_draw:
 		pair_draw[k].visible = false
 	if not on:
@@ -517,23 +852,29 @@ func _show_other(c: String, i: int) -> void:
 	for k in ["far", "pearl", "near"]:
 		if not pair_draw.has(k):
 			pair_draw[k] = _layer_sprite()
-	var oc: String = OTHER_CLIP[c]
-	var oi := i
-	if c == "twin-ring":
-		oi = (i + int(clip_info(c).get("partner_offset", 0))) % _n(c)
+	var oi := (i + int(float(ci.get("offset", 0.0)) * _n(c))) % _n(c) if c == "twin-ring" else i
 	_set_layer(pair_draw.far, other.variant, oc + "-far", oc, oi, other_off)
 	_set_layer(pair_draw.near, other.variant, oc + "-near", oc, oi, other_off)
-	# The pearl glows between them, fading in as they lift.
-	var lift := 1.0
-	if c == "twin-liftA":
-		lift = clampf(float(i) / (_n(c) - 1), 0.0, 1.0)
-	var pk := int(Time.get_ticks_msec() / 1000.0 * atlas.fps.get("pearl", 12.0)) % _n("pearl") if has_clip("pearl") else 0
-	if has_clip("pearl"):
-		_set_layer(pair_draw.pearl, variant, "pearl", "pearl", pk, self_off)
-		pair_draw.pearl.modulate.a = lift * lift
+	# [x, y, size, glow]
+	var q: Array = [clips.ring_at[0], clips.ring_at[1], 1.0, 1.0]
+	if ci.has("pearl"):
+		q = ci.pearl[mini(i, ci.pearl.size() - 1)]
+	var pr: Dictionary = clips.props.pearl
+	var t := tex("props", "pearl")
+	if t == null or float(q[2]) <= 0.01:
+		return
+	if pearl_at.is_empty():
+		pearl_at = places(pr.rects.all)
+	var fr: Array = pearl_at[int(now_s() * float(pr.fps)) % pearl_at.size()]
+	var sp: Sprite2D = pair_draw.pearl
+	sp.visible = true
+	sp.texture = t
+	sp.region_rect = fr[0]
+	sp.scale = Vector2.ONE * float(q[2])
+	sp.position = (Vector2(q[0], q[1]) + self_off) * PART_SCALE + (Vector2(pr.box[0], pr.box[1]) * PART_SCALE + fr[1]) * float(q[2])
+	sp.modulate = Color(1, 1, 1).lerp(Color(1.6, 1.35, 1.1), clampf(float(q[3]) - 1.0, 0.0, 1.0))
 
 
-const BELOW := 66.0              # px at zoom 1 under its feet that its window has (host.gd: 70), less a little
 const GUEST_Z := 2               # a partner drawn in this window (dragon_pairs.gd) sits at this depth
 const NEAR_Z := 4               # and the near layers in front of it
 

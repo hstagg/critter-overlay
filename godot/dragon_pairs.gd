@@ -1,79 +1,56 @@
 extends RefCounted
 ## The dragon's pairs: one with each kind of critter (the developer,
-## 2026-12-21: witty ones, it gives the turtle a ride, lights a fire for the
-## panda), and two dragons together (dragon_twin.gd). pairs.gd runs them as
-## it runs every pair: the partner walks over, both act, they go their ways.
-## This file says where the partner stands, what each does when, and draws
-## what the dragon makes for it.
+## 2026-12-21: witty ones), and two dragons together. pairs.gd runs them as it
+## runs every pair: the partner walks over, both act, they go their ways.
+##
+## Each is a script that comes with the dragon's clip (clips.json "scripts",
+## written beside the drawing: design/studio/dragon_set.py and
+## dragon_together.py), so the two always agree. This file plays it:
+##
+##   partner  the kind of critter         side   +1 in front of the dragon, -1 behind
+##   stand    [x, y] where the partner stands, frame units from the dragon's feet
+##   after    s the pair goes on after the clip
+##   lent     drawn in the dragon's window, between its far and near layers
+##   guest    {from, at: [[x, y, turn, size], ..]}: where the partner is taken, frame
+##            by frame from `from` s: riding, rolling, surfing
+##   do       [[s, [moves], how long], ..]: what the partner does; the first of the
+##            moves it can do. "doze" and "wake" too, and "face" turns it to 1 (the
+##            way the dragon faces) or -1
+##   props    [{name, from, to, at: [x, y] or path: [[x, y, turn, size], ..] by the
+##            clip's frames from `from`, show: [[s, first, last, fps, loop], ..],
+##            by: "dragon" or "partner" (whose window has room for it), over}, ..]
 ##
 ## The dragon is always the one that waits: it can stop only where its walk
-## lets it (dragon.gd), so it lands where it is and the partner walks to the
-## spot its clip aims at, in front of it (behind it, for the duckling), on
-## the floor its hanging tail reaches (clips.json rest_floor), a little below
-## its own feet line.
-##
-## Its clips (design/studio/dragon_pairclips.py, dragon_carry.py) show only
-## the dragon; their beats (clips.json, fractions of the clip) say when the
-## partner moves and when the props come. The props (dragon_props.py: a
-## campfire, a rain cloud, stepping-stone clouds, an acorn) are drawn in the
-## partner's window, where they stay after the dragon's clip, and fade when
-## the pair ends.
+## lets it (dragon.gd), so it lands where it is and the partner walks to its
+## place, on the floor the dragon's hanging tail reaches (clips.json
+## rest_floor), a little below its own feet line.
 
 const Dragon := preload("res://critters/dragon.gd")
 
-# name: partner, the dragon's clip, where the partner stands (px at zoom 1
-# past the aim, the way the dragon faces), which side (+1 in front, -1
-# behind), seconds the pair goes on after the clip, and the prop
-const PAIRS := {
-	"dragon_campfire": ["panda", "kindle", 106.0, 1, 7.0, "campfire"],   # it dozes just clear of its fire
-	"dragon_acorn": ["squirrel", "kindle", 26.0, 1, 3.0, "acorn"],
-	"dragon_rain": ["otter", "puff", 0.0, 1, 5.0, "raincloud"],
-	"dragon_steps": ["rabbit", "puff3", 0.0, 1, 3.0, "cloud"],
-	"dragon_warm": ["hedgehog", "warm", 26.0, 1, 2.0, ""],
-	"dragon_rainbow": ["unicorn", "rainbow", 12.0, 1, 2.0, ""],
-	"dragon_tease": ["kitten", "tease", 151.0, 1, 1.5, ""],   # its pounce (120 px) lands it on the tail tip
-	"dragon_follow": ["duckling", "lookback", 0.0, -1, 0.0, ""],
-	"dragon_ride": ["turtle", "carry", 0.0, 1, 1.0, ""],
-	"dragon_guard": ["golden_kitten", "guard", 0.0, 1, 1.0, ""],
+const CLIPS := {
+	"dragon_campfire": "act-kindle", "dragon_acorn": "act-kindle", "dragon_rain": "act-puff", "dragon_floss": "act-floss",
+	"dragon_roll": "act-roll", "dragon_aurora": "act-aurora", "dragon_mouse": "act-mouse", "dragon_surf": "act-surf",
+	"dragon_ride": "act-carry", "dragon_hoard": "act-hoard",
 }
-# The partner is lent to the dragon's window for these (lend()): it rides on
-# its head, or the dragon goes round it.
-const LENT := ["dragon_ride", "dragon_guard"]
 const FADE := 0.8               # s a prop takes to fade when the pair ends
 
 
 static func has(name: String) -> bool:
-	return PAIRS.has(name) or name == "dragon_ring"
+	return CLIPS.has(name) or name == "dragon_ring"
 
 
-static func clip_of(name: String) -> String:
-	return "act-" + str(PAIRS[name][1])
-
-
-static func info(name: String) -> Dictionary:
-	return Dragon.info().clips.get(clip_of(name), {}).get("info", {})
+static func script_of(name: String) -> Dictionary:
+	return Dragon.info().clips.get(CLIPS.get(name, ""), {}).get("scripts", {}).get(name, {})
 
 
 static func clip_seconds(name: String) -> float:
-	var c: Dictionary = Dragon.info().clips.get(clip_of(name), {})
+	var c: Dictionary = Dragon.info().clips.get(CLIPS[name], {})
 	return float(c.get("frames", 10)) / float(c.get("fps", 10.0))
 
 
-static func beat(name: String, key: String, i := 0) -> float:
-	var b = info(name).get("beats", {}).get(key, 1.0)
-	return float(b[i]) if typeof(b) == TYPE_ARRAY else float(b)
-
-
-static func aim_fu(name: String, i := 0) -> Vector2:
-	# The clip's spot, in frame units from the dragon's feet: x the way it faces, y down.
-	var inf := info(name)
-	var a = inf.get("aims_fu", [inf.get("aim_fu", [100.0, 0.0])])[i] if inf.has("aims_fu") else inf.get("aim_fu", [100.0, 0.0])
-	return Vector2(float(a[0]), float(a[1]))
-
-
-static func floor_drop(kd) -> float:
+static func floor_fu() -> float:
 	# How far below the dragon's feet line its partners stand: the floor its hanging tail reaches.
-	return float(Dragon.info().get("rest_floor", 0.0)) * kd.px() * kd.zoom
+	return float(Dragon.info().get("rest_floor", 0.0))
 
 
 static func setup(p) -> void:
@@ -81,24 +58,17 @@ static func setup(p) -> void:
 	if p.name == "dragon_ring":
 		_ring_setup(p)
 		return
-	var d: Array = PAIRS[p.name]
+	var sc := script_of(p.name)
 	var kd = p.b.critter
-	p.side = kd.face_shown * int(d[3])
-	var aim := aim_fu(p.name, 1 if p.name == "dragon_steps" else 0)
-	var dy := floor_drop(kd)
-	match p.name:
-		"dragon_ride":
-			aim = Vector2(info(p.name).snout_fu[0][0] + 34.0, 0.0)   # just past its snout, where its head comes down
-		"dragon_guard":
-			var c: Array = info(p.name).centre_fu
-			aim = Vector2(c[0], 0.0)                               # where the ring goes round
-			dy = float(c[1]) * kd.px() * kd.zoom
-	p.gap = absf(aim.x) * kd.px() * kd.zoom + float(d[2]) * kd.zoom
-	p.set_meta("dy", dy)
-	p.length = clip_seconds(p.name) + float(d[4])
+	var k: float = kd.px() * kd.zoom
+	p.side = kd.face_shown * int(sc.side)
+	p.gap = absf(float(sc.stand[0])) * k
+	p.set_meta("dy", float(sc.stand[1]) * k)
+	p.length = clip_seconds(p.name) + float(sc.after)
 	p.set_meta("props", [])
 	p.set_meta("done", {})
 	kd.want_facing = kd.facing           # it stays as it is: the partner comes round to its side
+	Dragon.ask(kd.variant, CLIPS[p.name])
 
 
 static func ready(p) -> bool:
@@ -115,26 +85,45 @@ static func act(p) -> void:
 		return
 	var ka = p.a.critter
 	var kd = p.b.critter
+	var clip: String = "clip:" + str(CLIPS[p.name]).trim_prefix("act-")
 	if ka.mode == "walk":
 		ka._go_sit()       # it can arrive still easing out of its walk, and would walk on after its first move
 	ka.mode_left = INF
 	ka.facing = -p.side
 	ka.want_facing = -p.side
-	kd.start_behaviour("clip:" + str(PAIRS[p.name][1]), kd.clip_length("clip:" + str(PAIRS[p.name][1])))
+	kd.path_scale = _room(p)
+	kd.start_behaviour(clip, kd.clip_length(clip))
 	p.b.world.look_at = Vector2.INF
 	p.a.world.look_at = head(p.b)
-	if p.name in LENT:
+	ka.start_behaviour("look_at_cursor", clip_seconds(p.name) * 0.5)
+	if script_of(p.name).get("lent", false):
 		lend(p)
-	match p.name:
-		"dragon_ride", "dragon_guard":
-			ka.start_behaviour("sit_and_look", clip_seconds(p.name) + 2.0)
-			ka.mode_left = INF
-		"dragon_warm":
-			ka.start_behaviour("ball_up", clip_seconds(p.name) * beat(p.name, "glow_off"))
-		"dragon_follow":
-			ka.start_behaviour("preen" if ka.can_do("preen") else "sit_and_look", clip_seconds(p.name) * beat(p.name, "turned"))
-		_:
-			ka.start_behaviour("look_at_cursor", clip_seconds(p.name) * 0.5)
+
+
+static func _room(p) -> Vector2:
+	# A clip that flies about the screen: how much of its flight there is room for here.
+	var path: Array = Dragon.info().clips[CLIPS[p.name]].get("path", [])
+	if path.is_empty():
+		return Vector2.ONE
+	var kd = p.b.critter
+	var k: float = kd.px() * kd.zoom
+	var r: Rect2 = p.b.main.area
+	var lo := Vector2.ZERO
+	var hi := Vector2.ZERO
+	for q in path:
+		var v := Vector2(float(q[0]) * kd.face_shown, float(q[1])) * k
+		lo = lo.min(v)
+		hi = hi.max(v)
+	var at := Vector2(kd.position.x, p.b.y)
+	var pad := Vector2(p.b.size * 0.4, p.b.size * 0.7)
+	var out := Vector2.ONE
+	if hi.x > 1.0:
+		out.x = minf(out.x, maxf(0.0, r.end.x - pad.x - at.x) / hi.x)
+	if lo.x < -1.0:
+		out.x = minf(out.x, maxf(0.0, at.x - r.position.x - pad.x) / -lo.x)
+	if lo.y < -1.0:
+		out.y = minf(out.y, maxf(0.0, at.y - r.position.y - pad.y) / -lo.y)
+	return out
 
 
 static func head(h) -> Vector2:
@@ -154,143 +143,80 @@ static func step(p, delta: float) -> bool:
 	# started (it is still landing), so pairs.gd holds the pair's clock.
 	if p.name == "dragon_ring":
 		return _ring(p, delta)
+	var sc := script_of(p.name)
 	var ka = p.a.critter
 	var kd = p.b.critter
-	var clip := clip_of(p.name)
-	var playing: bool = kd.cur == clip
+	var playing: bool = kd.cur == CLIPS[p.name]
 	if ka.mode != "loaf":
 		ka.mode_left = INF   # the partner doesn't wander off between its moves (a doze keeps its own time)
-	if ka.mode == "walk" and ka.act == "" and not p.name in LENT:
+	if ka.mode == "walk" and ka.act == "":
 		ka._go_sit()         # a move that ends on its feet (the hedgehog's stretch) would walk on
 		ka.mode_left = INF
-	if not playing and not p.has_meta("started"):
+	if not playing and not p.has_meta("t"):
 		return false
-	p.set_meta("started", true)
 	kd.mode_left = INF   # nor the dragon, till the pair ends (the panda dozes by its fire); pairs.gd sends both off
-	var u: float = kd.cur_t / clip_seconds(p.name) if playing else 1.0
-	_tick_props(p, delta)
-	match p.name:
-		"dragon_campfire", "dragon_acorn":
-			var prop := "campfire" if p.name == "dragon_campfire" else "acorn"
-			if _once(p, "prop"):
-				_add_prop(p, prop, aim_fu(p.name))
-			var on := beat(p.name, "flame_on")
-			var off := beat(p.name, "flame_off")
-			if prop == "campfire":
-				_frame(p, 0, 0 if u < on else -1)
-				if u >= 1.0 and _once(p, "doze"):
-					ka.act = ""
-					ka._go_loaf(float(PAIRS[p.name][4]))     # a doze by the fire
-			else:
-				var k := 0
-				if u >= on and u < off:
-					k = 1 + mini(2, int((u - on) / (off - on) * 3.0))
-				elif u >= off:
-					k = 4 + mini(3, int((u - off) / 0.12))
-				_frame(p, 0, k)
-				if u >= off and _once(p, "chitter"):
-					ka.act = ""
-					ka.start_behaviour("chitter" if ka.can_do("chitter") else "hello", 1.0)
-				if u >= 1.0 and _once(p, "eat"):
-					ka.act = ""
-					ka.start_behaviour("groom", float(PAIRS[p.name][4]))
-		"dragon_rain":
-			if u >= beat(p.name, "arrive") and u >= 0.98 and _once(p, "prop"):
-				_add_prop(p, "raincloud", Vector2(aim_fu(p.name).x, float(Dragon.info().get("rest_floor", 0.0))))
-			if p.get_meta("props").size() > 0:
-				var t: float = p.get_meta("props")[0][2]
-				_frame(p, 0, 0 if t < 0.4 else -1)
-				if t >= 0.6 and _once(p, "splash"):
-					ka.act = ""
-					ka.start_behaviour("belly_roll" if ka.can_do("belly_roll") else "groom", float(PAIRS[p.name][4]) - 1.6)
-		"dragon_steps":
-			for i in 3:
-				if u >= beat(p.name, "arrive", i) and _once(p, "cloud%d" % i):
-					_add_prop(p, "cloud", aim_fu(p.name, i))
-					ka.act = ""
-					ka.start_behaviour("hello", 0.6)         # a hop of delight at each step
-		"dragon_warm":
-			if u >= beat(p.name, "glow_off") and _once(p, "uncurl"):
-				ka.act = ""
-				ka.start_behaviour("stretch" if ka.can_do("stretch") else "wake_up", 1.6)
-		"dragon_rainbow":
-			if u >= beat(p.name, "arc_down") and _once(p, "prance"):
-				ka.act = ""
-				ka.start_behaviour("prance" if ka.can_do("prance") else "hello", 1.8)
-		"dragon_tease":
-			# The kitten's hunt ends in its pounce (kitten.gd: act_len - 0.6),
-			# timed to land as the tail is caught.
-			var pounce := beat(p.name, "pounce") * clip_seconds(p.name)
-			var hunt_len := 2.6
-			if kd.cur_t >= pounce - hunt_len + 0.55 and playing and _once(p, "hunt"):
-				ka.act = ""
-				ka.start_behaviour("hunt" if ka.can_do("hunt") else "hello", hunt_len)
-		"dragon_follow":
-			if u >= beat(p.name, "nod") and _once(p, "hello"):
-				ka.act = ""
-				ka.start_behaviour("hello", 0.6)
-		"dragon_ride":
-			_ride(p, u, kd._frame() if playing else -1)
-		"dragon_guard":
-			var b := info(p.name).beats as Dictionary
-			if u >= float(b.guard[0]) + 0.04 and _once(p, "doze"):
-				ka.act = ""
-				ka.start_behaviour("nap" if ka.can_do("nap") else "sit_and_look", (float(b.guard[1]) - float(b.guard[0]) - 0.08) * clip_seconds(p.name))
-			if u >= float(b.unwind[0]) and _once(p, "wake"):
-				ka.act = ""
-				ka.mode = "sit"
-				ka.start_behaviour("stretch" if ka.can_do("stretch") else "hello", 1.4)
+	var t: float = kd.cur_t if playing else maxf(float(p.get_meta("t")), clip_seconds(p.name)) + delta
+	p.set_meta("t", t)
+	var i := 0
+	for d in sc.get("do", []):
+		if t >= float(d[0]) and _once(p, "do%d" % i):
+			_do(p, d)
+		i += 1
+	if sc.has("guest"):
+		_take(p, sc.guest, t)
+	_props(p, sc.get("props", []), t, delta)
 	if p.has_meta("holder"):
 		_place(p)
 	return true
 
 
-static func _ride(p, u: float, f: int) -> void:
-	# The turtle steps onto the dragon's snout as its head comes down, rides
-	# its head while it sways, and steps off when it lays it down again.
+static func _do(p, d: Array) -> void:
 	var ka = p.a.critter
-	var kd = p.b.critter
-	var inf := info(p.name)
-	var b: Dictionary = inf.beats
-	var s: Vector2 = kd.px() * kd.zoom * Vector2(kd.face_shown, 1)
-	var feet := Vector2(kd.position.x, p.b.y)
-	var stand: Vector2 = p.get_meta("stand", Vector2(ka.position.x, p.a.y))
-	if not p.has_meta("stand"):
-		p.set_meta("stand", stand)
+	ka.act = ""
+	for b in d[1]:
+		match str(b):
+			"doze":
+				ka._go_loaf(float(d[2]))
+				return
+			"wake":
+				ka._wake()
+				ka.mode_left = INF
+				return
+			"face":
+				ka.facing = int(d[2]) * p.b.critter.face_shown
+				ka.want_facing = ka.facing
+				return
+		if ka.can_do(b):
+			if ka.mode == "loaf":
+				ka._go_sit()
+			ka.start_behaviour(b, float(d[2]))
+			ka.mode_left = INF
+			return
+
+
+static func _take(p, g: Dictionary, t: float) -> void:
+	# The partner is where the clip has it: up on the dragon's head, rolling beside it.
+	var at: Array = g.at
+	var fps: float = p.b.critter.atlas.fps[CLIPS[p.name]]
+	var f := int((t - float(g.from)) * fps + 0.001)
 	if f < 0:
 		return
-	var seat: Vector2 = feet + Vector2(inf.rider_fu[f][0], inf.rider_fu[f][1]) * s
-	var snout: Vector2 = feet + Vector2(inf.snout_fu[f][0], inf.snout_fu[f][1]) * s
-	var to := stand
-	var board := Vector2(b.board[0], b.board[1])
-	var alight := Vector2(b.alight[0], b.alight[1])
-	if u >= board.x and u < board.y:
-		var k := smoothstep(board.x, board.y, u)
-		to = stand.lerp(snout, minf(1.0, k * 2.0)) if k < 0.5 else snout.lerp(seat, (k - 0.5) * 2.0)
-	elif u >= board.y and u < alight.x:
-		to = seat
-	elif u >= alight.x and u < alight.y:
-		var k := smoothstep(alight.x, alight.y, u)
-		to = seat.lerp(snout, minf(1.0, k * 2.0)) if k < 0.5 else snout.lerp(stand, (k - 0.5) * 2.0)
-	ka.position.x = to.x
-	p.a.y = to.y
-	var riding := u >= board.x + (board.y - board.x) * 0.5 and u < alight.x + (alight.y - alight.x) * 0.5
-	ka.facing = kd.face_shown if riding else -kd.face_shown
-	ka.want_facing = ka.facing
-	if u >= (board.y + alight.x) * 0.5 and _once(p, "wave"):
-		ka.act = ""
-		ka.start_behaviour("hello", 0.8)            # a wave from up there
-		ka.mode_left = INF
+	var q: Array = at[mini(f, at.size() - 1)]
+	var kd = p.b.critter
+	var k: float = kd.px() * kd.zoom
+	p.a.critter.position.x = kd.position.x + float(q[0]) * k * kd.face_shown
+	p.a.y = p.b.y + float(q[1]) * k
+	p.set_meta("turn", float(q[2]) * kd.face_shown if q.size() > 2 else 0.0)
+	p.set_meta("size", float(q[3]) if q.size() > 3 else 1.0)
 
 
 static func finish(p) -> void:
-	# The props fade; the duckling follows the dragon off, the others go their ways (pairs.gd).
+	# The props fade, and they go their ways (pairs.gd).
 	give_back(p)
 	if p.name == "dragon_ring":
 		if is_instance_valid(p.a) and not p.has_meta("over"):
 			# Ended early (one was picked up or popped): each shows itself again at once.
 			p.a.critter.twin = ""
-			p.a.critter.twin_back = false
 		if is_instance_valid(p.a):
 			p.a.centre_off = Vector2.ZERO
 			var ka = p.a.critter
@@ -300,26 +226,29 @@ static func finish(p) -> void:
 		if is_instance_valid(p.b):
 			p.b.critter.unseen = false
 		return
+	if is_instance_valid(p.b):
+		p.b.critter.path_scale = Vector2.ONE
 	for pr in p.get_meta("props", []):
-		pr[3] = true
-	if p.name == "dragon_follow" and is_instance_valid(p.a) and is_instance_valid(p.b):
-		p.set_meta("same_way", p.b.critter.facing)
+		pr.gone = true
 
 
 # --- Two dragons -----------------------------------------------------------
 # One walks over to stand facing the other, a ring's width away, and turns
 # to face it. Then the walker's window draws them both (dragon.gd
 # _show_other: their far layers, the pearl, their near layers) from the
-# twin clips: they lift off their clouds into the ring nose to tail, circle
-# their pearl a few times, and (rarely) one nips the other's tail, for
-# berries; then they settle back onto their clouds and go their ways. The
-# other's own window draws nothing meanwhile. Where it really stands is a
-# little off where the clips have it (the walker can stop only between
-# hops): its picture starts there and slides into the ring as they lift.
+# twin clips (dragon_sky.py): they bow, take off, wind up round each other
+# with a pearl rising between them, circle it nose to tail, and (rarely) one
+# nips the other's tail, for berries; then they draw back, breathe on the
+# pearl together and it bursts into fireworks in their two colours, and they
+# go home to their clouds. The other's own window draws nothing meanwhile.
+# Where it really stands is a little off where the clips have it (the walker
+# can stop only between hops): its picture starts there and slides in as they
+# lift, and out as they come down.
 
-const RING_LOOPS := 3
+const RING_LOOPS := 2
 const NIP_CHANCE := 0.12
-static var force_nip := false     # the Admin page's: the next ring ends in a nip
+const SHIFT := 0.8                # s its window takes to slide over to the middle of the two
+static var force_nip := false     # the Admin page's: the next ring has a nip in it
 
 
 static func reach(p, zoom: float) -> float:
@@ -334,9 +263,7 @@ static func reach(p, zoom: float) -> float:
 
 static func _ring_sep(kd) -> float:
 	# Frame units between the two, resting, in the clips.
-	var a: Dictionary = kd.clip_info("twin-liftA")
-	var b: Dictionary = kd.clip_info("twin-liftB")
-	return float(b.get("rest_at", 60.0)) - float(a.get("rest_at", -60.0))
+	return float(kd.clip_info("twin-upb").get("rest_at", 60.0)) - float(kd.clip_info("twin-up").get("rest_at", -60.0))
 
 
 static func _ring_setup(p) -> void:
@@ -347,6 +274,8 @@ static func _ring_setup(p) -> void:
 	p.set_meta("dy", 0.0)
 	p.set_meta("done", {})
 	kb.want_facing = kb.facing
+	for q in [[p.a.critter, "twin-up"], [kb, "twin-upb"], [kb, "twin-ring"]]:
+		Dragon.ask(q[0].variant, q[1])
 
 
 static func _ring_ready(p) -> bool:
@@ -359,12 +288,10 @@ static func _ring_ready(p) -> bool:
 
 static func _ring_act(p) -> void:
 	var ka = p.a.critter
-	var kb = p.b.critter
-	ka.other = kb
-	ka.twin = "twin-liftA"
-	ka.twin_back = false
-	ka.self_off = Vector2(-float(ka.clip_info("twin-liftA").get("rest_at", 0.0)), 0.0)
-	p.set_meta("phase", "lift")
+	ka.other = p.b.critter
+	ka.twin = "twin-up"
+	ka.self_off = Vector2(-float(ka.clip_info("twin-up").get("rest_at", 0.0)), 0.0)
+	p.set_meta("phase", "up")
 	p.set_meta("ring_t", 0.0)
 	p.set_meta("nip", randf() < NIP_CHANCE or force_nip)
 	force_nip = false
@@ -375,58 +302,54 @@ static func _ring(p, delta: float) -> bool:
 	var kb = p.b.critter
 	var on: bool = ka.cur.begins_with("twin")
 	kb.unseen = on
+	kb.mode_left = INF
+	ka.mode_left = INF
 	# Where the other really is against where the clips have it, in the walker's frame units.
 	var s: float = ka.px() * ka.zoom
 	var ideal: float = ka.position.x + ka.face_shown * _ring_sep(ka) * s
 	var err := Vector2((kb.position.x - ideal) / s * ka.face_shown, (p.b.y - p.a.y) / s)
-	var l := 1.0
-	if ka.cur == "twin-liftA":
-		l = clampf(float(ka._frame()) / maxf(1.0, ka._n("twin-liftA") - 1), 0.0, 1.0)
-		l = l * l * (3.0 - 2.0 * l)
-	ka.other_off = ka.self_off + err * (1.0 - l)
+	var secs: float = ka._n(ka.cur) / float(ka.atlas.fps.get(ka.cur, 20.0))
+	var away := 1.0                      # how far from where they stood: 0 resting, 1 up and about
+	var over := 1.0                      # and how far its window is over
+	match ka.cur:
+		"twin-up":
+			away = smoothstep(0.0, 1.0, ka.cur_t / 2.5)
+			over = smoothstep(0.0, 1.0, ka.cur_t / SHIFT)
+		"twin-end":
+			away = 1.0 - smoothstep(secs - 3.0, secs - 0.6, ka.cur_t)
+			over = 1.0 - smoothstep(secs - SHIFT, secs, ka.cur_t)
+	ka.other_off = ka.self_off + err * (1.0 - away)
 	# Its window is set over the ring, which is wider than a window round its feet has room for.
-	p.a.centre_off = Vector2(ka.self_off.x * ka.face_shown * s, 0.0) if on else Vector2.ZERO   # the ring is ahead of it, towards the other
-	var played: bool = ka.cur_t * float(ka.atlas.fps.get(ka.cur, 10.0)) >= ka._n(ka.cur) if on else false
+	p.a.centre_off = Vector2(ka.self_off.x * ka.face_shown * s * over, 0.0) if on else Vector2.ZERO
 	match str(p.get_meta("phase")):
-		"lift":
-			if ka.cur == "twin-liftA" and played:
-				ka.twin = "twin-ring"
+		"up":
+			if ka.cur == "twin-up":
+				ka.twin = "twin-ring"          # it plays to its end first
+				Dragon.ask(kb.variant, "twin-endb")
+				if p.get_meta("nip"):
+					Dragon.ask(ka.variant, "twin-bite")
+					Dragon.ask(kb.variant, "twin-bitten")
 				p.set_meta("phase", "ring")
 		"ring":
 			if ka.cur == "twin-ring":
 				p.set_meta("ring_t", float(p.get_meta("ring_t")) + delta)
-				var loop: float = ka._n("twin-ring") / float(ka.atlas.fps["twin-ring"])
-				if float(p.get_meta("ring_t")) >= loop * (RING_LOOPS - 1) - 0.05:
-					if p.get_meta("nip") and ka.has_clip("twin-bite"):
-						ka.twin = "twin-bite"
-						p.set_meta("phase", "bite")
-					else:
-						_ring_down(p)
+				if float(p.get_meta("ring_t")) >= secs * (RING_LOOPS - 1) + 0.1:
+					ka.twin = "twin-bite" if p.get_meta("nip") else "twin-end"
+					p.set_meta("phase", "bite" if p.get_meta("nip") else "end")
 		"bite":
-			if ka.cur == "twin-bite":
-				# The moment of the nip (its fraction of the clip): berries, and a note.
-				var nip: float = float(ka.clip_info("twin-bite").get("nip", 0.5))
-				if ka.cur_t >= nip * ka._n("twin-bite") / float(ka.atlas.fps["twin-bite"]) and _once(p, "nipped"):
-					p.set_meta("nipped", true)
-				if played:
-					_ring_down(p)
-		"down":
-			if ka.cur == "twin-liftA" and ka.cur_back and played:
-				ka.twin = ""
-				ka.twin_back = false
+			if ka.cur == "twin-bite" and ka.cur_t >= float(ka.clip_info("twin-bite").nip) * secs and _once(p, "nipped"):
+				p.set_meta("nipped", true)     # berries, and a note (main.gd)
+				ka.twin = "twin-end"
 				p.set_meta("phase", "end")
 		"end":
-			if not ka.cur.begins_with("twin"):
+			if ka.cur == "twin-end":
+				ka.twin = ""
+				if ka.cur_t >= float(ka.clip_info("twin-end").burst) and _once(p, "burst"):
+					_fireworks(ka, kb)
+			elif not on:
 				_ring_end(p)
 				return false
 	return true
-
-
-static func _ring_down(p) -> void:
-	var ka = p.a.critter
-	ka.twin = "twin-liftA"
-	ka.twin_back = true
-	p.set_meta("phase", "down")
 
 
 static func _ring_end(p) -> void:
@@ -438,6 +361,57 @@ static func _ring_end(p) -> void:
 	ka.other_off = Vector2.ZERO
 	kb.unseen = false
 	p.set_meta("over", true)
+
+
+# Each colour's two brightest: what the pearl bursts into.
+const SPARKS := {"jade": ["#6FE3B0", "#FF7A62"], "azure": ["#6FB6FF", "#5FF0D4"], "midnight": ["#B08CFF", "#FFD36B"], "imperial": ["#FF6A5C", "#FFC24D"]}
+
+
+static func _fireworks(ka, kb) -> void:
+	var f := Fireworks.new()
+	f.position = (Vector2(ka.clips.ring_at[0], ka.clips.ring_at[1]) + ka.self_off) * ka.PART_SCALE
+	f.z_index = Dragon.NEAR_Z + 3
+	f.colours = SPARKS.get(ka.variant, SPARKS.jade) + SPARKS.get(kb.variant, SPARKS.azure)
+	ka.body.add_child(f)
+
+
+class Fireworks extends Node2D:
+	## The pearl bursting: three bursts, each a shell of sparks that fly out, slow, and fall twinkling, with a trail.
+	const LIFE := 1.9
+	const BURSTS := [[0.0, Vector2(0, 0), 205.0, 30], [0.38, Vector2(-95, -45), 130.0, 20], [0.62, Vector2(100, -30), 135.0, 20]]   # s, where, how far, sparks
+	var colours := ["#FFFFFF"]
+	var t := 0.0
+
+	func _process(delta: float) -> void:
+		t += delta
+		if t > LIFE + 0.7:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		if t < 0.25:                                     # the flash
+			var u := t / 0.25
+			draw_circle(Vector2.ZERO, 30.0 + 80.0 * u, Color(1.0, 0.97, 0.85, 0.75 * (1.0 - u)))
+		for b in BURSTS.size():
+			var d: Array = BURSTS[b]
+			var u: float = (t - float(d[0])) / LIFE
+			if u <= 0.0 or u >= 1.0:
+				continue
+			for i in int(d[3]):
+				var a := TAU * i / int(d[3]) + 0.4 * b
+				var far: float = float(d[2]) * (1.0 if i % 3 else 0.62)
+				var c := Color.from_string(colours[(i + b) % colours.size()], Color.WHITE)
+				var at := _spark(d[1], a, far, u)
+				var fade := 1.0 - smoothstep(0.45, 1.0, u)
+				if u > 0.5 and int(t * 22.0 + i) % 3 == 0:
+					fade *= 0.35                             # twinkling out
+				draw_line(_spark(d[1], a, far, maxf(0.0, u - 0.09)), at, Color(c, 0.55 * fade), 4.5, true)
+				draw_circle(at, 6.0 * (1.0 - 0.5 * u), Color(c, fade))
+				draw_circle(at, 2.6 * (1.0 - 0.5 * u), Color(1, 1, 1, 0.9 * fade))
+
+	func _spark(from: Vector2, a: float, far: float, u: float) -> Vector2:
+		return from + Vector2(cos(a), sin(a)) * far * (1.0 - pow(1.0 - u, 3.0)) + Vector2(0, 90.0 * u * u)
 
 
 # --- A partner lent to the dragon's window ---------------------------------
@@ -465,7 +439,10 @@ static func _place(p) -> void:
 	if not (is_instance_valid(p.a) and is_instance_valid(p.b)) or p.b.state != "live" or p.a.state != "live":
 		give_back(p)
 		return
-	holder.position = Vector2(p.a.critter.position.x - p.b.critter.position.x, p.a.y - p.b.y)
+	var at := Vector2(p.a.critter.position.x - p.b.critter.position.x, p.a.y - p.b.y)
+	var c := Vector2(0, p.a.foot_drop - p.a.critter.body_centre_px() * p.a.zoom)   # turned and sized about its middle
+	var sz: float = p.get_meta("size", 1.0)
+	holder.transform = Transform2D(0.0, at + c) * Transform2D(deg_to_rad(float(p.get_meta("turn", 0.0))), Vector2.ZERO).scaled(Vector2(sz, sz)) * Transform2D(0.0, -c)
 	holder.modulate = p.a.spin.modulate
 
 
@@ -485,83 +462,103 @@ static func give_back(p) -> void:
 
 
 # --- Props ------------------------------------------------------------------
-# [sprite, host, seconds since it came, fading, the prop's name]
+# {node, name, t (s since it came), gone (fading away)}
 
-static func _add_prop(p, prop: String, at_fu: Vector2) -> void:
-	var pinfo: Dictionary = Dragon.info().get("props", {}).get(prop, {})
-	var tex := Dragon.tex("props", prop)
-	if pinfo.is_empty() or tex == null:
-		return
+static func _props(p, list: Array, t: float, delta: float) -> void:
+	var out: Array = p.get_meta("props")
+	for i in list.size():
+		var d: Dictionary = list[i]
+		var t0 := float(d.from)
+		if t >= t0 and _once(p, "prop%d" % i):
+			var pr := _add_prop(p, d)
+			if not pr.is_empty():
+				out.append(pr)
+	for pr in out:
+		if pr.gone:
+			continue
+		var d: Dictionary = pr.d
+		var u: float = t - float(d.from)
+		if d.has("to") and t >= float(d.to):
+			pr.gone = true
+			continue
+		if d.has("path"):
+			_put(p, pr, d.path[clampi(int(u * float(d.get("fps", 20.0)) + 0.001), 0, d.path.size() - 1)])
+		var show := [0.0, 0, 0, 1.0, false]
+		for s in d.get("show", []):
+			if u >= float(s[0]):
+				show = s
+		var n: int = int(show[2]) - int(show[1]) + 1
+		var f := int((u - float(show[0])) * float(show[3]) + 0.001)
+		pr.frame = int(show[1]) + (f % n if show[4] else mini(f, n - 1))
+	for pr in out:
+		_tick_prop(pr, delta)
+
+
+static func _add_prop(p, d: Dictionary) -> Dictionary:
+	var tex := Dragon.tex("props", str(d.name))
+	if tex == null or not Dragon.info().get("props", {}).has(d.name):
+		return {}
 	var kd = p.b.critter
-	var ka = p.a.critter
-	# The spot on the screen, then in the partner's track (its window follows its critter).
-	var s: Vector2 = p.b.feet_on_screen() + Vector2(at_fu.x * kd.face_shown, at_fu.y) * kd.px() * kd.zoom
-	var f: Vector2 = p.a.feet_on_screen()
 	var spr := Sprite2D.new()
 	spr.texture = tex
 	spr.centered = false
 	spr.region_enabled = true
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var holder := Node2D.new()
-	holder.position = Vector2(ka.position.x + (s.x - f.x), ka.world.floor_y + (s.y - f.y))
-	holder.scale = Vector2(kd.critter_scale * kd.zoom, kd.critter_scale * kd.zoom)
-	var box: Array = pinfo.box
-	spr.position = Vector2(box[0], box[1]) * kd.PART_SCALE
-	holder.add_child(spr)
-	holder.modulate.a = 0.0
-	ka.get_parent().add_child(holder)
-	var props: Array = p.get_meta("props")
-	props.append([holder, prop, 0.0, false, -2])
-	_show_frame(props[-1], 0)
+	var node := Node2D.new()
+	node.add_child(spr)
+	node.modulate.a = 0.0
+	node.z_index = Dragon.NEAR_Z + 2 if d.get("over", true) else -1
+	var by = p.a if str(d.get("by", "dragon")) == "partner" else p.b
+	by.critter.get_parent().add_child(node)      # in that one's track: its window has room for it
+	var pr := {"node": node, "name": str(d.name), "t": 0.0, "gone": false, "frame": 0, "d": d, "by": by}
+	_put(p, pr, d.path[0] if d.has("path") else d.at)
+	_show_frame(pr)
+	return pr
 
 
-static func _frame(p, i: int, k: int) -> void:
-	# Prop i shows frame k; -1 its loop.
-	var props: Array = p.get_meta("props")
-	if i < props.size():
-		props[i][4] = k
-
-
-static func _tick_props(p, delta: float) -> void:
-	for pr in p.get_meta("props", []):
-		_tick_prop(pr, delta)
+static func _put(p, pr: Dictionary, q: Array) -> void:
+	# At a spot in frame units from the dragon's feet, in the track it hangs in.
+	var kd = p.b.critter
+	var k: float = kd.px() * kd.zoom
+	var by = pr.by
+	var at := Vector2(kd.position.x + float(q[0]) * k * kd.face_shown, p.b.y + float(q[1]) * k)
+	pr.node.position = Vector2(at.x, by.world.floor_y + at.y - by.y)
+	pr.node.rotation = deg_to_rad(float(q[2])) * kd.face_shown if q.size() > 2 else 0.0
+	var z: float = kd.critter_scale * kd.zoom * (float(q[3]) if q.size() > 3 else 1.0)
+	pr.node.scale = Vector2(z * kd.face_shown, z)
 
 
 static func tick_left(props: Array, delta: float) -> Array:
 	# Props of pairs that ended, fading; the ones still there.
 	for pr in props:
 		_tick_prop(pr, delta)
-	return props.filter(func(pr): return is_instance_valid(pr[0]) and not pr[0].is_queued_for_deletion())
+	return props.filter(func(pr): return is_instance_valid(pr.node) and not pr.node.is_queued_for_deletion())
 
 
-static func _tick_prop(pr: Array, delta: float) -> void:
-	var holder: Node2D = pr[0]
-	if not is_instance_valid(holder):
+static func _tick_prop(pr: Dictionary, delta: float) -> void:
+	if not is_instance_valid(pr.node) or pr.node.is_queued_for_deletion():
 		return
-	pr[2] += delta
-	if pr[3]:
-		holder.modulate.a -= delta / FADE
-		if holder.modulate.a <= 0.0:
-			holder.queue_free()
+	pr.t += delta
+	if pr.gone:
+		pr.node.modulate.a -= delta / FADE
+		if pr.node.modulate.a <= 0.0:
+			pr.node.queue_free()
 			return
 	else:
-		holder.modulate.a = minf(1.0, holder.modulate.a + delta / 0.25)
-	var pinfo: Dictionary = Dragon.info().props[pr[1]]
-	var k: int = pr[4]
-	if k == -1:
-		var loop: Array = pinfo.get("loop", [0, int(pinfo.frames) - 1])
-		k = int(loop[0]) + int(pr[2] * float(pinfo.fps)) % (int(loop[1]) - int(loop[0]) + 1)
-	elif k == -2:
-		k = 0
-	_show_frame(pr, k)
+		pr.node.modulate.a = minf(1.0, pr.node.modulate.a + delta / 0.2)
+	_show_frame(pr)
 
 
-static func _show_frame(pr: Array, k: int) -> void:
-	var holder: Node2D = pr[0]
-	var pinfo: Dictionary = Dragon.info().props[pr[1]]
-	var spr := holder.get_child(0) as Sprite2D
-	var cell := Vector2(pinfo.cell[0], pinfo.cell[1])
-	var cols := int(pinfo.cols)
-	k = clampi(k, 0, int(pinfo.frames) - 1)
-	spr.region_rect = Rect2(Vector2(k % cols, k / cols) * cell, cell)
-	Dragon.tex("props", pr[1])   # drawn: keep its sheet
+static var _places := {}
+
+
+static func _show_frame(pr: Dictionary) -> void:
+	var pinfo: Dictionary = Dragon.info().props[pr.name]
+	if not _places.has(pr.name):
+		_places[pr.name] = Dragon.places(pinfo.rects.all)
+	var at: Array = _places[pr.name]
+	var q: Array = at[clampi(pr.frame, 0, at.size() - 1)]
+	var spr := pr.node.get_child(0) as Sprite2D
+	spr.region_rect = q[0]
+	spr.position = Vector2(pinfo.box[0], pinfo.box[1]) * 0.75 + q[1]
+	Dragon.tex("props", pr.name)   # drawn: keep its sheet

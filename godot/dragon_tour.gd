@@ -5,9 +5,10 @@ extends Node
 ## Loaded by path from main.gd, like build_film.gd: nothing else needs it.
 ##
 ## Its walk, turning round, landing and resting, each of its own moves,
-## curling up to nap and waking, rising to walk on, being thrown, climbing a
-## wall, then each of its pairs in turn, two dragons in their ring (with a
-## tail nip), and its four colours together.
+## curling up to nap and waking, being picked up and let go, being thrown and
+## crawling back dizzy, going up one side of the screen and down the other,
+## then each of its pairs in turn, two dragons together (with a tail nip),
+## and its four colours.
 
 const DragonPairs := preload("res://dragon_pairs.gd")
 const Species := preload("res://species.gd")
@@ -107,33 +108,77 @@ func _solo(mid: Vector2) -> void:
 	await _until(func(): return k.cur == "sit", 8.0)
 	await _wait(2.0)
 
-	# Rising to walk on, then thrown.
+	# Picked up and let go; then thrown, and crawling back dizzy.
+	_mark("held")
+	# By the pretend pointer (host.gd), so it is really held.
+	var Host = h.get_script()
+	var at: Vector2 = h.feet_on_screen()
+	h.foot = at
+	h.grab_offset = Vector2(0, 60)
+	Host.hand = at - h.grab_offset
+	Host.hand_down = true
+	h.state = "held"
+	k.held = true
+	var t := 0.0
+	while t < 3.2:
+		t += get_process_delta_time()
+		Host.hand = at - h.grab_offset + Vector2(sin(t * 2.2) * 40.0, -90.0 * smoothstep(0.0, 0.8, t))
+		await get_tree().process_frame
+	Host.hand = Vector2.INF
+	Host.hand_down = false
+	_mark("drop")
+	h.spun = 0.0
+	h._settle()
+	k._go_sit()
+	k.mode_left = INF
+	await _until(func(): return k.cur == "sit", 12.0)
+	await _wait(1.0)
+	_mark("thrown")
+	h.foot = h.feet_on_screen()
+	h.launch(Vector2(-1500.0, -300.0))
+	await _until(func(): return k.cur == "dizzy", 8.0)
+	k.mode_left = INF
+	await _until(func(): return k.cur == "sit", 14.0)
+	await _wait(1.0)
 	_mark("rise")
 	k._go_walk()
 	k.mode_left = INF
-	await _wait(5.0)
-	_mark("thrown")
-	h.foot = h.feet_on_screen()
-	h.launch(Vector2(900.0, -700.0))
-	await _wait(5.0)
+	await _wait(4.0)
 	await _clear()
 
-	# Climbing a wall: round the screen's edge, up the right side.
+	# Round the edge of the screen: up the right side, then down it the other way.
 	_mark("climb")
-	var c = main._spawn("perimeter", "walk", Vector2(area.position.x + area.size.x - 500.0, 0), "dragon", "legendary", "", "azure")
+	var c = main._spawn("perimeter", "walk", Vector2(area.position.x + area.size.x - 480.0, 0), "dragon", "legendary", "", "azure")
 	if c != null:
+		c.critter.facing = 1
+		c.critter.want_facing = 1
+		c.critter.face_shown = 1
 		c.critter.mode_left = INF
 		c.critter.activity = 0.0
-	await _wait(16.0)
+		await _until(func(): return c.critter.wall == "out", 60.0)
+		await _until(func(): return c.critter.wall == "", 10.0)
+		await _wait(3.0)
 	await _clear()
-
+	_mark("dive")
+	var side: float = c.edges[1] if is_instance_valid(c) else area.size.y - 120.0
+	var e = main._spawn("perimeter", "walk", Vector2(area.position.x + area.size.x + side + 430.0, 0), "dragon", "legendary", "", "midnight")
+	if e != null:
+		e.critter.facing = -1
+		e.critter.want_facing = -1
+		e.critter.face_shown = -1
+		e.critter.mode_left = INF
+		e.critter.activity = 0.0
+		await _until(func(): return e.critter.wall == "out", 60.0)
+		await _until(func(): return e.critter.wall == "", 10.0)
+		await _wait(3.0)
+	await _clear()
 
 
 func _pairs(mid: Vector2) -> void:
-	for n in DragonPairs.PAIRS:
+	for n in DragonPairs.CLIPS:
 		_mark(n)
-		var d: Array = DragonPairs.PAIRS[n]
-		var a = main._spawn("roam", "sit", mid - Vector2(220, 0), d[0], "legendary" if Species.is_special(d[0]) else "common")
+		var who := str(DragonPairs.script_of(n).partner)
+		var a = main._spawn("roam", "sit", mid - Vector2(220, 0), who, "legendary" if Species.is_special(who) else "common")
 		var b = _dragon(mid + Vector2(120, 0), ["jade", "azure", "midnight", "imperial"].pick_random())
 		if a == null or b == null:
 			continue
@@ -145,7 +190,7 @@ func _pairs(mid: Vector2) -> void:
 		main.pairs.cool.clear()
 		main.pairs._start(n, a, b, Critter.zoom)
 		var p = main.pairs.active[-1] if not main.pairs.active.is_empty() else null
-		await _until(func(): return p == null or not p in main.pairs.active, 45.0)
+		await _until(func(): return p == null or not p in main.pairs.active, 60.0)
 		await _wait(2.5)
 		await _clear()
 

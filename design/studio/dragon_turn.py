@@ -397,7 +397,7 @@ def turn_pose(f):
     M.QUEUE.extend(specs)
     fog = [FOG * smooth((-z - 0.15) / 0.85) for _, _, z in b['pts']]
     nod = WALK['nod'] - 0.45 * lift(T) - 10 * window(T, 0.1, 0.55, 0.15) + 8 * window(T, 0.66, 0.97, 0.1)
-    pose = dict(pts=b['pts'], pts_k=K_WALK, keys=[(x, y) for x, y, _ in b['pts']], wk=[q[3] for q in b['pr']],
+    pose = dict(pts=b['pts'], pts_k=K_WALK, z_scale=RZ, keys=[(x, y) for x, y, _ in b['pts']], wk=[q[3] for q in b['pr']],
                 fs=b['fs'], fog=fog, roll=b['rolls'], chest=WALK['chest'], tilt=WALK['tilt'], nod=nod,
                 head_k=max(0.9, min(1.1, b['pr'][0][3])),
                 head_sx=0.55 + 0.45 * smooth(b['side_on'] / 0.8),           # narrower as it turns through facing us

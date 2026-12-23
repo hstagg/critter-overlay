@@ -16,10 +16,11 @@ extends RefCounted
 ##   bump           two walking straight at each other bump, hop and turn away
 ##   dragon_*       the dragon's, one with each kind (dragon_pairs.gd): it lights
 ##                  the panda a campfire, toasts the squirrel an acorn, rains on
-##                  the otter, puffs the rabbit stepping-stone clouds, warms the
-##                  hedgehog, breathes the unicorn a rainbow, teases the kitten
-##                  with its tail, and looks back fondly at the duckling, which
-##                  follows it off. The dragon does no other pairs.
+##                  the otter, spins the rabbit candyfloss out of smoke, rolls
+##                  about with the hedgehog, flies the unicorn round the sky,
+##                  sends a smoke mouse for the kitten to hunt, is a river for
+##                  the duckling to surf, gives the turtle a ride on its head,
+##                  and hoards the golden kitten. The dragon does no other pairs.
 ##
 ## Settings > World > Pair interactions turns it all off; nothing starts while you are
 ## away or the critters are paused.
@@ -39,15 +40,15 @@ const PAIRS := {
 	"panda_snuggle": [0.8, [3.0, 5.0], 90.0, ["panda"], [], 52.0],
 	# The dragon's (dragon_pairs.gd sets how long and where the partner stands).
 	"dragon_campfire": [1.0, [8.0, 8.0], 120.0, ["panda"], ["dragon"], 0.0],
-	"dragon_acorn": [1.0, [6.0, 6.0], 120.0, ["squirrel"], ["dragon"], 0.0],
+	"dragon_acorn": [1.0, [8.0, 8.0], 120.0, ["squirrel"], ["dragon"], 0.0],
 	"dragon_rain": [1.0, [8.0, 8.0], 120.0, ["otter"], ["dragon"], 0.0],
-	"dragon_steps": [1.0, [8.0, 8.0], 120.0, ["rabbit"], ["dragon"], 0.0],
-	"dragon_warm": [1.0, [6.0, 6.0], 120.0, ["hedgehog"], ["dragon"], 0.0],
-	"dragon_rainbow": [1.0, [6.0, 6.0], 120.0, ["unicorn"], ["dragon"], 0.0],
-	"dragon_tease": [1.0, [6.0, 6.0], 120.0, ["kitten"], ["dragon"], 0.0],
-	"dragon_follow": [1.0, [4.0, 4.0], 120.0, ["duckling"], ["dragon"], 0.0],
-	"dragon_ride": [1.0, [10.0, 10.0], 120.0, ["turtle"], ["dragon"], 0.0],
-	"dragon_guard": [1.0, [10.0, 10.0], 120.0, ["golden_kitten"], ["dragon"], 0.0],
+	"dragon_floss": [1.0, [8.0, 8.0], 120.0, ["rabbit"], ["dragon"], 0.0],
+	"dragon_roll": [1.0, [8.0, 8.0], 120.0, ["hedgehog"], ["dragon"], 0.0],
+	"dragon_aurora": [1.0, [8.0, 8.0], 120.0, ["unicorn"], ["dragon"], 0.0],
+	"dragon_mouse": [1.0, [8.0, 8.0], 120.0, ["kitten"], ["dragon"], 0.0],
+	"dragon_surf": [1.0, [8.0, 8.0], 120.0, ["duckling"], ["dragon"], 0.0],
+	"dragon_ride": [1.0, [8.0, 8.0], 120.0, ["turtle"], ["dragon"], 0.0],
+	"dragon_hoard": [1.0, [8.0, 8.0], 120.0, ["golden_kitten"], ["dragon"], 0.0],
 	"dragon_ring": [1.0, [20.0, 20.0], 180.0, ["dragon"], ["dragon"], 0.0],
 }
 const DragonPairs := preload("res://dragon_pairs.gd")

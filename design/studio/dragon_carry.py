@@ -628,7 +628,7 @@ def _lowest(pose):
     from PIL import Image
     out = os.path.join(HERE, 'out', 'dragon-motion')
     os.makedirs(out, exist_ok=True)
-    pairs = [write(out, 'pair-floor', dragon(OPTIONS['A'], dict(pose, no_shadow=True)))]
+    pairs = [write(out, f'pair-floor-{os.getpid()}', dragon(OPTIONS['A'], dict(pose, no_shadow=True)))]
     M.QUEUE.clear()
     render(pairs, 1.0)
     box = Image.open(pairs[0][1]).getbbox()
@@ -651,12 +651,10 @@ def setup():
     """Fill in the info (it needs the floor, measured from a render of the rest)."""
     if 'floor' in CARRY_INFO:
         return
-    floor = _floor()
+    floor = M._saved('rest-floor', _floor)
     _carry_info()
     CARRY_INFO['floor'] = floor
     CARRY_INFO['wait'] = (CARRY_INFO['wait'][0], floor)
-    _guard_info(floor)
-    GUARD_INFO['floor'] = floor
 
 
 # --- the stand-in partner, for checking -------------------------------------------------------

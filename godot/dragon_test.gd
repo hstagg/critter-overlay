@@ -3,12 +3,12 @@ extends SceneTree
 ## step 7): it is a full-only Legendary visitor in four secret colours; every
 ## clip clips.json promises has a sheet in every colour with its frames inside
 ## it; it never cuts from one pose to another (each change plays its join:
-## land, rise, coil, turn) and what it is doing waits for the picture; its
-## walk keeps pace with its clouds and stops only where a join can start; its
-## sheets load when drawn and are let go a minute after; a preview draws the
-## colour it is asked for; and on a wall it stays upright (the host turns and
-## mirrors its spin node; the dragon undoes the turn) and comes down its
-## spiral backwards.
+## land, rise, coil, wake, turn, dizzy, drop) and what it is doing waits for
+## the picture; its walk keeps pace with its clouds and stops only where a
+## join can start; clips that go somewhere take it there smoothly; round the
+## screen's edges it springs at each wall, spirals up or down it and swings
+## off, without a jump; its sheets load when drawn and are let go a minute
+## after; and a preview draws the colour it is asked for.
 ## Run: godot --headless --path godot --script res://dragon_test.gd
 
 const Species := preload("res://species.gd")
@@ -31,8 +31,37 @@ class World extends Node:
 	var left_x := 0.0
 	var right_x := 2000.0
 	var look_at := Vector2.INF
+	var host = null
 	func mouse_local() -> Vector2:
 		return Vector2(400, 200)
+
+
+class Screen:
+	var area := Rect2(0, 0, 1920, 1040)
+
+
+class Host extends Node:
+	# What the dragon uses of host.gd: how it is thrown, and the way round the screen's edges.
+	const HostScript := preload("res://host.gd")
+	var state := "live"
+	var kind := "roam"
+	var throw_v := Vector2.ZERO
+	var y := 300.0
+	var main = Screen.new()
+	var edges := PackedFloat32Array([1920.0, 920.0, 1920.0, 920.0])
+	var edges_ledge := 120.0
+	func _edge_pose(s: float) -> Array:
+		var r: Rect2 = main.area
+		var d := fposmod(s, 2.0 * (1920.0 + 920.0))
+		if d < 1920.0:
+			return [Vector2(d, r.end.y), 0.0, false]
+		d -= 1920.0
+		if d < 920.0:
+			return [Vector2(r.end.x, r.end.y - d), -PI * 0.5, false]
+		d -= 920.0
+		if d < 1920.0:
+			return [Vector2(r.end.x - d, 120.0), 0.0, true]
+		return [Vector2(0.0, 120.0 + d - 1920.0), PI * 0.5, false]
 
 
 func upright(c: Node2D) -> bool:
@@ -83,7 +112,7 @@ func _init() -> void:
 
 	# Every clip in every colour: its sheet, and every frame inside it.
 	var info := Dragon.info()
-	for c in ["walk", "climb", "sit", "nap", "held", "thrown", "land", "rise", "coil"]:
+	for c in ["walk", "turn", "land", "rise", "sit", "coil", "nap", "wake", "held", "thrown", "dizzy", "drop", "climbin", "climb", "climbout", "divein", "descend", "diveout"]:
 		check(info.clips.has(c), "clips.json has a %s clip" % c)
 	var a := Dragon.atlas_for()
 	for colour in Species.variants("dragon"):
@@ -97,8 +126,8 @@ func _init() -> void:
 					missing.append(nm)
 					continue
 				var whole := Rect2(Vector2.ZERO, t.get_size())
-				for r in a.regions[c]:
-					ok = ok and whole.encloses(r)
+				for r in a.at[nm]:
+					ok = ok and whole.encloses(r[0])
 		check(missing.is_empty(), "%s: a sheet for every clip (missing %s)" % [colour, missing])
 		check(ok, "%s: every frame of every clip is inside its sheet" % colour)
 	Dragon.sweep(1e12)
@@ -110,6 +139,8 @@ func _init() -> void:
 	var track := Node2D.new()
 	world.add_child(spin)
 	spin.add_child(track)
+	var host := Host.new()
+	world.host = host
 	var d = Dragon.new()
 	d.species = "dragon"
 	d.idles = row.idles
@@ -134,7 +165,7 @@ func _init() -> void:
 		d.tick(1.0 / 30.0)
 		went += absf(d.position.x - x0)
 		frames[d.sheet.region_rect] = true
-	check(frames.size() > 24, "it walks through its walk frames (%d)" % frames.size())
+	check(frames.size() > 48, "it walks through its walk frames (%d)" % frames.size())
 	check(absf(d.cycle_px - float(info.clips.walk.stride) * d.px()) < 0.5,
 		"a walk cycle carries it as far as its clouds move (%.1f vs %.1f)" % [d.cycle_px, float(info.clips.walk.stride) * d.px()])
 	check(went > 40.0, "and it gets somewhere (%.0f px, either way: it may turn round)" % went)
@@ -152,7 +183,7 @@ func _init() -> void:
 	d._wake()
 	d.mode_left = 1e9
 	seen = until(d, "sit")
-	check(seen.slice(-2) == ["coil", "sit"] and d.cur_back == false, "and waking uncoils (the coil backwards): %s" % [seen])
+	check(seen.slice(-2) == ["wake", "sit"], "and waking draws itself out of the pile: %s" % [seen])
 	# Getting up: rise, then the walk carries on from where rise leaves it.
 	var xr: float = d.position.x
 	d._go_walk()
@@ -160,7 +191,7 @@ func _init() -> void:
 	d.want_facing = d.facing
 	seen = until(d, "walk")
 	check(seen.slice(-2) == ["rise", "walk"], "resting to walking rises first: %s" % [seen])
-	var mv: Array = info.clips.rise.moves
+	var mv: Array = info.clips.rise.path[-1]
 	check(absf((d.position.x - xr) - float(mv[0]) * d.px() * d.zoom * d.face_shown) < 1.0,
 		"rise leaves it where its walk carries on (%.1f px)" % (d.position.x - xr))
 	check(int(d.gait * d._n("walk")) == int(info.clips.rise.walk_from), "on the walk's frame rise ends on")
@@ -187,47 +218,95 @@ func _init() -> void:
 		seen = run(d, len + 0.5)
 		check(d.act == "" and seen.has("sit"), "it plays the move through and rests: %s" % [seen])
 
-	# Picked up and thrown: sudden.
+	# Picked up and flung: sudden, head first. When it stops it is dizzy, hauls itself onto a cloud and rests.
 	d.held = true
 	d.tick(0.05)
 	check(d.cur == "held", "held plays held at once")
+	host.state = "sliding"
+	host.throw_v = Vector2(-900, 0)
+	d.tick(0.01)
+	check(d.cur == "thrown" and d.face_shown == -1, "thrown plays thrown at once, head first (%s, %d)" % [d.cur, d.face_shown])
+	host.state = "live"
+	host.throw_v = Vector2.ZERO
 	d.held = false
-	d._go_walk()
-	d.airborne = true
-	d.air_y = 80.0
-	d.air_vy = -200.0
-	d.tick(0.01)
-	check(d.cur == "thrown", "thrown plays thrown at once")
-	d.airborne = false
-	d.air_y = 0.0
-	d.tick(0.01)
-	check(upright(d) and d.rotation == 0.0, "on the floor it is upright")
+	d.start_behaviour("dizzy", 3.0)
+	d._go_sit()
+	d.mode_left = 1e9
+	check(d.act == "", "being dizzy is a clip, not a move that ends before it is over it")
+	var xd: float = d.position.x
+	seen = until(d, "sit")
+	check(seen.slice(-2) == ["dizzy", "sit"], "it comes round dizzy, crawls onto its cloud and rests: %s" % [seen])
+	var on: Array = info.clips.dizzy.path[-1]
+	check(absf((d.position.x - xd) + float(on[0]) * d.px() * d.zoom) < 1.0, "on the cloud that came up ahead of it (%.0f px)" % (d.position.x - xd))
+	d.held = true
+	d.tick(0.05)
+	d.held = false
+	seen = until(d, "sit")
+	check(seen.slice(-2) == ["drop", "sit"], "let go gently, it isn't dizzy: %s" % [seen])
 
-	# Up the right wall: the host turns the spin node a quarter left.
-	spin.rotation = -PI * 0.5
-	d.climbing = true
-	d.tick(0.01)
-	check(d.cur == "climb", "climbing plays its spiral")
-	check(upright(d), "and the dragon stays upright on the wall (rotation %.2f)" % d.rotation)
-	var regions: Array = Dragon.atlas_for().regions.climb
-	var r0: Rect2 = d.sheet.region_rect
-	d.tick(0.06)
-	var up_step: int = regions.find(d.sheet.region_rect) - regions.find(r0)
-	# Down the left wall, mirrored by the host.
-	spin.rotation = PI * 0.5
-	spin.scale = Vector2(-1, 1)
-	d.tick(0.01)
-	check(upright(d), "upright going down the left wall too (rotation %.2f)" % d.rotation)
-	r0 = d.sheet.region_rect
-	d.tick(0.06)
-	var down_step: int = regions.find(d.sheet.region_rect) - regions.find(r0)
-	check(up_step > 0 and down_step < 0, "it spirals up the coil and comes down it backwards (%d, %d)" % [up_step, down_step])
-	check(d.draw_off.x != 0.0, "set off the wall onto the screen")
-	spin.rotation = 0.0
-	spin.scale = Vector2.ONE
+	# Its place never jumps in a clip that goes somewhere: each step is as small as the picture's.
+	for c in info.clips:
+		var way: Array = info.clips[c].get("path", [])
+		var most := 0.0
+		for i in range(1, way.size()):
+			most = maxf(most, Vector2(way[i][0], way[i][1]).distance_to(Vector2(way[i - 1][0], way[i - 1][1])))
+		check(most * d.px() <= 24.0, "%s goes smoothly (%.1f px in a frame)" % [c, most * d.px()])
+
+	# Nothing it draws is cut off by its window (host.gd: its feet stand 50 px below the middle).
+	var half: float = float(row.window) * 0.5
+	for c in info.clips:
+		if c.begins_with("twin"):
+			continue   # those are about the ring's middle: dragon_pairs.gd sets the window over it
+		var b: Array = info.clips[c].box
+		var r := Rect2(b[0], b[1], b[2], b[3])
+		var px1: float = d.px()
+		check(r.position.x * px1 >= -half and r.end.x * px1 <= half and r.position.y * px1 >= -half - 50.0 and r.end.y * px1 <= half - 50.0,
+			"%s fits in its window (%.0f to %.0f across, %.0f to %.0f down)" % [c, r.position.x * px1, r.end.x * px1, r.position.y * px1, r.end.y * px1])
+
+	# Round the screen's edges, both ways: it springs at each corner, spirals the wall in whole turns, and swings
+	# off onto the ledge or the floor, always upright and never jumping.
+	for way in [1, -1]:
+		host.kind = "perimeter"
+		d.wall = ""
+		d.climbing = false
+		d.position.x = 1300.0 if way > 0 else 600.0
+		d.facing = way
+		d.want_facing = way
+		d.face_shown = way
+		d.route.clear()
+		d.cur = "walk"
+		d.gait = 0.0
+		d._go_walk()
+		d.cruise = 60.0
+		var order := []
+		var jump := 0.0
+		var off := 0.0
+		var at := Vector2.INF
+		var t := 0.0
+		while t < 400.0 and order.size() < 9:
+			d.mode_left = 1e9
+			d.want_facing = d.facing
+			d.tick(1.0 / 30.0)
+			var q: Array = d.edge_place(host._edge_pose(d.position.x))
+			if at != Vector2.INF:
+				jump = maxf(jump, (q[0] as Vector2).distance_to(at))
+			at = q[0]
+			off = maxf(off, absf(q[1]))
+			if order.is_empty() or order[-1] != d.cur:
+				order.append(d.cur)
+			t += 1.0 / 30.0
+		var want := ["walk", "climbin", "climb", "climbout", "walk", "divein", "descend", "diveout", "walk"]
+		check(order == want, "going %s it walks, springs at the wall, spirals up, swings off, and the same going down: %s" % ["right" if way > 0 else "left", order])
+		check(jump <= 14.0, "and never jumps (%.1f px in a frame)" % jump)
+		check(off == 0.0, "nor is it ever turned on its side")
+		check(d.facing == way, "still going round the same way")
+	host.kind = "roam"
 	d.climbing = false
-	d.tick(0.01)
-	check(upright(d) and d.rotation == 0.0 and d.draw_off == Vector2.ZERO, "and back on the floor, as it was")
+	d.position.x = 700.0
+	d._go_sit()
+	d.mode_left = 1e9
+	until(d, "sit")
+	check(upright(d), "and back on the floor, as it was")
 
 	# Sheets: kept while drawn, let go a minute after the last drew them.
 	var now := Dragon.now_s()

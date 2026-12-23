@@ -5,14 +5,15 @@ clips show only the dragon (dragon_pairclips.py). What it makes for the other
 critter stays after its clip, beside the partner, so the game draws it there:
 
 - campfire (the panda): three logs in a ring of stones. Frame 0 is unlit; 1
-  to 8 burn, a loop of layered flame tongues and rising embers.
-- raincloud (the otter): the dragon's puff of cloud, now raining on the
-  otter below it. Frame 0 is the cloud as it arrives; 1 to 8 rain, streaks
-  falling to the floor RAIN_DROP below. Its anchor is that floor.
-- cloud (the rabbit's stepping stones): one small cloud, still.
+  to 16 burn, a loop of layered flame tongues and rising embers.
+- raincloud (the otter): the dragon's puff of cloud, grown into a big grey
+  storm cloud raining on the otter below it. Frame 0 is the cloud as it
+  arrives; 1 to 12 rain, streaks falling to the floor RAIN_DROP below. Its anchor is that floor.
 - acorn (the squirrel): an acorn on the floor. 0 plain, 1 to 3 warming in the
   flame (it glows), 4 to 6 it pops (the cap flies off, a burst), 7 a toasted
   nut in its open shell.
+- floss (the rabbit's candyfloss), smokemouse (the kitten's) and the pearl two
+  dragons wind round: dragon_together.py, dragon_sky.py.
 
 Each is drawn about its anchor at (0, 0): the floor under it (campfire,
 acorn, rain cloud) or its middle (the stepping cloud), in the study's units, in the same outline
@@ -57,11 +58,11 @@ def _tongue(x, h, w, sway, col, sw=2.6):
 
 
 def campfire(k):
-    """k 0: unlit; 1..8: burning."""
+    """k 0: unlit; 1..16: burning, a loop."""
     o = _logs()
     if k == 0:
         return o + line('M-6 -8 Q-2 -16 2 -9', SMOKE, 2.4, 0.6)
-    t = (k - 1) / 8
+    t = (k - 1) / 16
     fl = ''
     for i, (x, h, w, col) in enumerate(((-12, 52, 13, FLAME[3]), (12, 48, 13, FLAME[3]), (0, 70, 18, FLAME[2]),
                                        (-4, 50, 12, FLAME[1]), (3, 34, 8, FLAME[0]))):
@@ -77,26 +78,48 @@ def campfire(k):
     return glow + o + fl + emb
 
 
+STORM = [(-92, 8, 21), (-58, -14, 32), (-8, -30, 40), (46, -18, 33), (88, 6, 22), (0, 10, 40), (-46, 14, 30), (50, 14, 29)]
+
+
 def raincloud(k):
-    """k 0: arriving, no rain; 1..8: raining."""
-    p = OPTIONS['A']
+    """A big grey storm cloud over the otter (the developer, 2026-12-23: bigger, and grey). k 0: it gathers, no rain;
+    1..12: raining, a loop."""
     o = ''
+    n = 12
     if k:
-        t = (k - 1) / 8
-        for i in range(9):
-            x = -40 + i * 10 + (i % 3) * 2
+        t = (k - 1) / n
+        for i in range(21):
+            x = -98 + i * 9.8 + (i % 3) * 3
             for j in range(3):
-                y = 22 + ((t + j / 3 + i * 0.37) % 1.0) * (RAIN_DROP - 22)
-                o += line(f'M{f1(x)} {f1(y)} l-3 14', '#7DB4E6', 3.0, 0.85)
-        for i in range(3):
-            u = (t + i / 3) % 1.0
-            o += ell(-30 + i * 30, RAIN_DROP - 2, 6 + 8 * u, 2 + 2 * u, 'none', 2.0, f'stroke="#7DB4E6" opacity="{1 - u:.2f}"')
-    o += _cloud(0, 0, 1.0, 1.0, p).replace('#FFFFFF', '#F2F4F8')
-    return f'<g transform="translate(0 {-RAIN_DROP:.0f})">{o}</g>'     # anchored on the floor under it
+                y = 34 + ((t + j / 3 + (i * 0.618) % 1.0) % 1.0) * (RAIN_DROP - 40)
+                o += line(f'M{f1(x)} {f1(y)} l-4 17', OL, 5.6, 0.35) + line(f'M{f1(x)} {f1(y)} l-4 17', '#8EC2F0', 3.4, 0.95)
+        for i in range(7):                                           # splashes on the floor
+            u = (t + i * 0.37) % 1.0
+            x = -90 + i * 30
+            o += ell(x, RAIN_DROP - 3, 5 + 10 * u, 2 + 2.4 * u, 'none', 2.4, f'stroke="#8EC2F0" opacity="{1 - u:.2f}"')
+            for sx in (-1, 1):
+                o += ell(x + sx * (3 + 9 * u), RAIN_DROP - 6 - 34 * u * (1 - u), 2.0, 2.4, '#8EC2F0', 0, f'opacity="{1 - u:.2f}"')
+    puff = 1.0 if not k else 1 + 0.02 * math.sin(2 * math.pi * (k - 1) / n)
+    c = ''
+    for x, y, r in STORM:
+        c += ell(x, y, r * 1.18 * puff, r * 0.95 * puff, '#7E8397', 3.6)
+    for x, y, r in STORM:
+        c += ell(x, y, r * 1.18 * puff - 1.8, r * 0.95 * puff - 1.8, '#7E8397', 0)
+    for x, y, r in STORM[:5]:                                        # lit from above
+        c += ell(x - r * 0.12, y - r * 0.22, r * 0.94, r * 0.66, '#A4A9BB', 0)
+    for x, y, r in STORM[1:4]:
+        c += dragon_r5.swirl(x, y - r * 0.05, r * 0.42, '#6A6F84', 2.6)
+    return f'<g transform="translate(0 {-RAIN_DROP:.0f})">{o}{c}</g>'     # anchored on the floor under it
 
 
-def stepcloud(k):
-    return _cloud(0, 0, 0.85, 1.0, OPTIONS['A'])
+def _together():
+    import dragon_together                      # the pairs made there draw their own (it needs the whole dragon, so only when asked)
+    return dragon_together
+
+
+def _sky():
+    import dragon_sky
+    return dragon_sky
 
 
 def acorn(k):
@@ -140,8 +163,11 @@ def _cloud(*a):
     return dragon_r5.cloud(*a)
 
 
-PROPS = {'campfire': (campfire, 9, 10), 'raincloud': (raincloud, 9, 10), 'cloud': (stepcloud, 1, 1), 'acorn': (acorn, 8, 8)}
-LOOPS = {'campfire': [1, 8], 'raincloud': [1, 8]}       # the frames that loop once it is going
+PROPS = {'campfire': (campfire, 17, 20), 'raincloud': (raincloud, 13, 20), 'acorn': (acorn, 8, 8),
+         'floss': (lambda k: _together().floss_prop(k), 27, 5), 'smokemouse': (lambda k: _together().mouse_prop(k), 36, 16),
+         'pearl': (lambda k: _sky().pearl_svg(k / 16), 16, 12)}
+LOOPS = {'campfire': [1, 16], 'raincloud': [1, 12], 'pearl': [0, 15]}      # the frames that loop once it is going
+REACH = {'raincloud': 440, 'campfire': 170, 'floss': 170, 'smokemouse': 160}             # how far from its anchor a prop's picture goes (130 if not here)
 
 
 def svg_at(fn, k, scale, w, h, ax, ay):

@@ -220,11 +220,37 @@ def hip(B, last, leg):
 
 # hips over a fine grid of time, so stance times can be found and swing ends known
 _TT = [k / 400 - 1 for k in range(1201)]
-_HIPS = {}
-for _t in _TT:
-    _, _B, _last = body_at(_t)
-    for _leg in LEGS:
-        _HIPS.setdefault(_leg, []).append(hip(_B, _last, _leg))
+
+
+def _hips():
+    out = {}
+    for t in _TT:
+        _, B, last = body_at(t)
+        for leg in LEGS:
+            out.setdefault(leg, []).append(hip(B, last, leg))
+    return out
+
+
+def _saved(name, make):
+    """Worked out once and kept (out/kept/), until this file or the body's shape changes: it takes many seconds."""
+    import hashlib
+    import json
+    src = b''.join(open(os.path.join(HERE, f), 'rb').read() for f in ('dragon_motion.py', 'dragon_r5.py', 'dragon_r6.py'))
+    f = os.path.join(HERE, 'out', 'kept', f'{name}-{MODE}-{hashlib.sha1(src).hexdigest()[:12]}.json')
+    if os.path.exists(f):
+        return json.load(open(f))
+    v = make()
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    with open(f'{f}.{os.getpid()}', 'w') as fh:
+        json.dump(v, fh)
+    try:
+        os.replace(f'{f}.{os.getpid()}', f)
+    except OSError:
+        os.remove(f'{f}.{os.getpid()}')
+    return v
+
+
+_HIPS = _saved('hips', _hips)
 
 
 def hip_at(leg, t):
