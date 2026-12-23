@@ -10,6 +10,7 @@ A species module has
 
     python design/studio/kit_out.py kitten_clips walk pounce         frames, records, checks and a contact sheet of each
         --looks common,snow   --zoom 2,3   --quick (a quarter of the pixels, zoom 1 or 3 only)   --film NAME (all of them, one film)
+        --far (draw on the spare host: kit_remote.py)   --draw (frames only, no sheets)
     -> design/studio/out/<species>/frames/<look>/<clip>/x<zoom>/000.png, .../frames/<clip>.json, .../film/, and sheets
 
 A frame is drawn again only if its pose, its model or the kit has changed.
@@ -494,7 +495,14 @@ def main():
     args = [a for a in args if not a.startswith('--')]
     mod = importlib.import_module(args[0])
     clips = args[1:] or list(mod.CLIPS)
-    rs = render(mod, clips, looks, zooms)
+    if '--far' in sys.argv:
+        import kit_remote
+        kit_remote.render(args[0], species_of(mod), clips, looks, zooms, '--quick' in sys.argv)
+        rs = {c: recs(mod, c) for c in clips}
+    else:
+        rs = render(mod, clips, looks, zooms)
+    if '--draw' in sys.argv:
+        return
     for c in clips:
         bad = check(mod, c, rs[c])
         print(f'{c}: {len(rs[c])} frames, ' + ('clean' if not bad else f'{len(bad)} faults: ' + '; '.join(bad[:8])))

@@ -64,3 +64,8 @@ Nothing may depend on screen position. Only a version with a different shape (a 
 
 `python design/studio/kit_out.py <module> <clip>` must say `clean`, or you must know why not. Then the plan's section 6.
 `--quick` while working (about a second a frame); without it for anything you show.
+
+## Drawing somewhere else
+
+`--far` draws on a spare host (`kit_remote.py`): the same pixels, several times faster than a busy PC. The notes folder says
+which host and how it is set up. Everything heavy goes through `kit_out.gate()`, here and there.
