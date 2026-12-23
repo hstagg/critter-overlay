@@ -2942,7 +2942,7 @@ func start_over() -> void:
 	reregister_shortcuts()
 	sync_props()
 	if settings_win != null:
-		settings_win.hide()
+		settings_win.close()
 	_update_tray()
 	_welcome()
 

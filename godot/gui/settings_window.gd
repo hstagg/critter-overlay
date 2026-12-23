@@ -57,7 +57,7 @@ func _init() -> void:
 	wrap_controls = false
 	visible = false
 	initial_position = Window.WINDOW_INITIAL_POSITION_ABSOLUTE
-	close_requested.connect(hide)
+	close_requested.connect(close)
 	size_changed.connect(_fit)
 
 
@@ -94,6 +94,22 @@ func open(main_ref: Node, which := "", species := "") -> void:
 		_maxed = false
 		_show()
 	grab_focus()
+
+
+func close() -> void:
+	# To the tray: the critters keep running. What the page held is let go,
+	# with the art only it drew: hidden with its page, the window kept every
+	# critter the Collection had drawn, for as long as the app ran
+	# (collection_memory_test.gd). open() builds the page again. Freed here
+	# and now, not queued: a queued page still held its art when the next
+	# frame came to trim it. So nothing on the page itself may call this.
+	hide()
+	if _body == null:
+		return
+	for ch in _body.get_children():
+		ch.free()
+	load("res://critters/critter.gd").trim_art()
+	_trim_wear()
 
 
 func _show() -> void:
@@ -470,7 +486,7 @@ func _titlebar() -> Control:
 	grip.mouse_filter = Control.MOUSE_FILTER_STOP
 	_draggable(grip)
 	bar.add_child(grip)
-	for w in [["min", "Minimise", minimise], ["max", "Maximise", toggle_maximise], ["close", "Close to tray", hide]]:
+	for w in [["min", "Minimise", minimise], ["max", "Maximise", toggle_maximise], ["close", "Close to tray", close]]:
 		var b := Button.new()
 		b.icon = Icons.line(w[0], 18, c.ink2)
 		b.tooltip_text = w[1]
@@ -597,7 +613,7 @@ func capture(slot: int) -> void:
 func _input(e: InputEvent) -> void:
 	if capturing < 0 and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
-		hide()   # Esc closes Settings, as the cross does (the critters keep running)
+		close()   # Esc closes Settings, as the cross does (the critters keep running)
 		return
 	if capturing < 0 or not (e is InputEventKey) or not e.pressed or e.echo:
 		return
