@@ -19,12 +19,16 @@
 #   full    it is the full edition with no code: edition.json says not a
 #           Founder, and --edition-probe finds the Studio open, a 4th
 #           homemade critter kept and nothing locked
+#   (then the welcome is answered, as a player does on the first start: a
+#   second launch during the welcome only shows the welcome, main.gd
+#   _second_launch. The edition is decided by then, so this PC stays one
+#   that never had the game.)
 #   second  a second launch exits while the first runs, and the first opens
 #           Settings; the log file is still the first copy's
-#   quit    asked to close, it goes; started again it loads the save it
-#           wrote (save loaded), not a new one; and after all those runs
-#           there is no updates folder (an updater without the Steam switch
-#           makes one on every start)
+#   quit    asked to close, it goes, with its saves as it left them; started
+#           again it loads the save it wrote (save loaded), not a new one;
+#           and after all those runs there is no updates folder (an updater
+#           without the Steam switch makes one on every start)
 # A player who had the itch copy (-From, the installer, fetched from GitHub)
 # moves to Steam:
 #   updates the itch copy, given a local release feed, asks it within a
@@ -313,6 +317,14 @@ try {
     $ok = $null -ne $ed -and $ed.founder -eq $false -and $probe.Contains("edition=full studio=opens fourth=kept locks=0")
     Say "full" $ok "edition.json founder: $(if ($ed) { $ed.founder } else { 'missing' }); $(if ($probe) { $probe } else { 'no PROBE line in the log' })"
 
+    # --- the welcome answered -------------------------------------------------------
+    $null = Ask-ToClose
+    $null = Wait-Until { (Running).Count -eq 0 } 20
+    Stop-App
+    '{"system": {"onboarded": true}, "sound": {"pops": false, "volume": 0}}' | Out-File "$data\settings.json" -Encoding ascii
+    Start-Copy $steamExe
+    $null = Started
+
     # --- second -----------------------------------------------------------------
     $first = Running | Select-Object -First 1
     $before = if ($first) { [SteamWin]::Wide([uint32]$first.Id, 600) } else { 0 }
@@ -327,7 +339,8 @@ try {
     # --- quit (and tray) ----------------------------------------------------------
     $asked = Ask-ToClose
     $gone = Wait-Until { (Running).Count -eq 0 } 20
-    $saved = (Read-Json "$data\economy.json") -ne $null -and (Read-Json "$data\settings.json") -ne $null
+    $s = Read-Json "$data\settings.json"
+    $saved = (Read-Json "$data\economy.json") -ne $null -and $null -ne $s -and $s.system.onboarded -eq $true -and $s.sound.pops -eq $false
     $noUpdates = -not (Test-Path "$data\updates")
     Start-Copy $steamExe
     $again = Started
