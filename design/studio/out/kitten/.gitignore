@@ -1,0 +1,5 @@
+# The kitten's final sheets are kept (design/studio/.gitignore leaves out every other PNG).
+# Frame dumps and films stay out: frames/ and film/ are ignored at the top of the repo.
+!*.png
+frames/
+film/
