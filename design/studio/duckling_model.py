@@ -58,8 +58,9 @@ def _feathers(g, c, R, r, paint, fluff, seed=0, skip=None):
         k = 0.75 + 0.5 * (((i * 7 + seed) % 10) / 10)
         t = norm(n + np.array([0, -0.55, -0.15]))
         h = 9.5 * fluff * k
-        base = c + R @ (p - n * 9)
-        g.chain([base, base + R @ (n * (7 + h * 0.5)), base + R @ (n * 9 + t * h * 1.1)], [11.0, 7.5, 1.8], paint, n=7, lit=False)
+        deep = 13 - 4 * min(fluff, 1)
+        base = c + R @ (p - n * deep)
+        g.chain([base, base + R @ (n * (deep - 2 + h * 0.5)), base + R @ (n * deep + t * h * 1.1)], [11.0, 7.5, 1.8], paint, n=7, lit=False)
 
 
 def wing(s, name, side, p, shoulder, Rb, spread, raise_, sweep, col, bias=0.0, sq=1.0):
@@ -163,11 +164,11 @@ def draw(s, pose, colours='common', wear=None):
         k = np.tile(rgb(col['coat']), (len(v), 1))
         for sd in (1, -1):
             blob(k, v, rh, S.eye_az(43, sd, p['hyaw'], 22, 6), -23, 14.5, 8.5, S.BLUSH, 0.6)
-            eye(k, v, rh, S.eye_az(25.0, sd, p['hyaw']), -1.0, 14.0, 17.0, st, (p['lx'], p['ly']), coat=col['coat'], roll=-p['hroll'])
+            eye(k, v, rh, S.eye_az(25.0, sd, p['hyaw']), -1.0, 14.0, 17.0, st, (p['lx'], p['ly']), coat=col['coat'], roll=-p['hroll'], side=sd)
         return k
     H.ell(head, Rh, rh, face)
-    if fl > 0.02:
-        _feathers(H, head, Rh, rh, col['coat'], fl * 0.55, 1, skip=lambda u: u[2] > 0.35)
+    if fl > 0.55:                             # the head only puffs when all of it does
+        _feathers(H, head, Rh, rh, col['coat'], (fl - 0.55) * 1.5, 1, skip=lambda u: u[2] > 0.35)
     # the tuft: three feathers, blown by whatever the head has just done
     U = s.group('tuft', bias=4.0, lw=3.4)
     top = head + Rh @ np.array([0, 0.965 * rh[1], 0])

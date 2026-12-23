@@ -187,7 +187,7 @@ def draw(s, pose, colours='common', wear=None):
         for sd in (1, -1):
             blob(k, v, rh, S.eye_az(44, sd, p['hyaw'], 22, 6), -20, 10.6 * HK, 6.0 * HK, S.BLUSH, 0.58)
             blob(k, v, rh, sd * 4.6, -11.0, 2.2, 2.2, S.OL)
-            eye(k, v, rh, S.eye_az(26.5, sd, p['hyaw']), 3.5, 10.8 * HK, 13.4 * HK, st, (p['lx'], p['ly']), coat=col['skin'], roll=p['hroll'])
+            eye(k, v, rh, S.eye_az(26.5, sd, p['hyaw']), 3.5, 10.8 * HK, 13.4 * HK, st, (p['lx'], p['ly']), coat=col['skin'], roll=p['hroll'], side=sd)
         x, y_, on = on_ball(v, rh, 0, -24)
         x, y_ = x / HK, y_ / HK
         if mo > 0.04:

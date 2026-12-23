@@ -343,7 +343,7 @@ def eye_az(az, side, yaw, back=30.0, nose=11.0):
     return side * (az - nose * ramp(-y, 18, 48) * (1 - ramp(-y, 95, 125)))
 
 
-def eye(col, p, r, az, el, w, h, state, look=(0, 0), coat='#FFFFFF', line=OL, roll=0.0, lw=2.0):
+def eye(col, p, r, az, el, w, h, state, look=(0, 0), coat='#FFFFFF', line=OL, roll=0.0, lw=2.0, side=0):
     """One eye painted on a ball. state: open 1 (above it: wide) .. 0 shut (an arc hanging down); 'happy' an arc arching up.
     look: how far it has slid, units. roll: the head's, taken back off the shines, which stay up and to the left."""
     x, y, on = on_ball(p, r, az, el)
@@ -361,11 +361,13 @@ def eye(col, p, r, az, el, w, h, state, look=(0, 0), coat='#FFFFFF', line=OL, ro
     ww, hh = w * (1 + 0.5 * (big - 1)), h * (1 + 0.6 * (big - 1))
     q = on & ((x / ww) ** 2 + (y / hh) ** 2 < 1)
     lid = hh * (2 * min(o, 1.0) - 1) if o < 1 else 1e9
-    lidy = lid + hh * (0.30 * (1 - (x / ww) ** 2) - 0.16) * (1 if o < 1 else 0)     # bowed up: sleepy, never cross
+    lidy = lid + hh * (0.30 * (1 - (x / ww) ** 2) - 0.16 - 0.34 * side * x / ww * (1 - abs(2 * o - 1))) * (1 if o < 1 else 0)     # bowed, low at the outer corner: sleepy, never cross
     mix(col, q, EYE)
     c, s = math.cos(math.radians(roll)), math.sin(math.radians(roll))
     for gx, gy, gr in ((-0.38 * ww, 0.45 * hh, 0.40 * ww), (0.36 * ww, -0.42 * hh, 0.18 * ww)):
         gx, gy = gx * c + gy * s, -gx * s + gy * c
+        if o < 1:
+            gy -= hh * 0.75 * (1 - o)                               # the shine slides down under the lid
         mix(col, q & ((x - gx - look[0] * 0.12) ** 2 + (y - gy - look[1] * 0.12) ** 2 < gr ** 2), '#FFFFFF')
     if o < 1:
         mix(col, q & (y > lidy), coat)

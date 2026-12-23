@@ -70,13 +70,15 @@ def folder(species, clip, colours='common', draft=False):
     return d
 
 
-def frames(species, name, colours='common', draft=False):
+def frames(species, name, colours='common', draft=False, step=1):
     """Every frame of a clip as [(png path, record)]; unchanged poses are drawn once and kept between runs."""
     c = clips(species)[name]
     d = folder(species, name, colours, draft)
     stamp = hashlib.md5(b''.join(open(os.path.join(HERE, f), 'rb').read() for f in ('duckling_solids.py', species + '_model.py'))).hexdigest()
     out = []
     for i, t in enumerate(c.times()):
+        if draft and i % step and i != c.n() - 1:               # a quick look draws only the frames its sheet shows
+            continue
         p = c.pose(t)
         h = hashlib.md5((stamp + repr(key(p)) + (repr(round(t, 3)) if c.fx else '') + str(draft)).encode()).hexdigest()[:16]
         f = os.path.join(d, h + '.png')
@@ -100,14 +102,17 @@ def crop(ims, pad=4):
     return (max(0, min(x[0] for x in b) - pad), max(0, min(x[1] for x in b) - pad), max(x[2] for x in b) + pad, max(x[3] for x in b) + pad)
 
 
-def contact(species, name, fr, step=1, cols=10, scale=1.0, bg=BG, label=True):
+def contact(species, name, fr, step=1, cols=12, scale=1.0, bg=BG, label=True):
     """A numbered sheet of the frames, trimmed alike."""
+    total = clips(species)[name].n()
+    if len(fr) == total:
+        fr = fr[::step] + ([fr[-1]] if (total - 1) % step else [])
     ims = [Image.open(f).convert('RGBA') for f, _ in fr]
     b = crop(ims)
     ims = [im.crop(b) for im in ims]
     if scale != 1:
         ims = [im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS) for im in ims]
-    idx = list(range(0, len(ims), step))
+    idx = list(range(len(ims)))
     if idx[-1] != len(ims) - 1:
         idx.append(len(ims) - 1)
     w, h, top = ims[0].width, ims[0].height, 12 if label else 0
@@ -117,7 +122,7 @@ def contact(species, name, fr, step=1, cols=10, scale=1.0, bg=BG, label=True):
         x, y = k % cols * w, k // cols * (h + top)
         out.paste(ims[i], (x, y + top), ims[i])
         if label:
-            d.text((x + 3, y), str(i), fill='#ffffff')
+            d.text((x + 3, y), str(min(i * step, total - 1)), fill='#ffffff')
     return out
 
 
@@ -129,7 +134,7 @@ if __name__ == '__main__':
     names = [a for a in sys.argv[2:] if a in clips(sp)] or list(clips(sp))
     for n in names:
         t0 = time.time()
-        fr = frames(sp, n, colours, draft)
+        fr = frames(sp, n, colours, draft, step)
         sh = contact(sp, n, fr, step=step)
         f = os.path.join(HERE, 'out', sp, 'frames', f'sheet-{n}{"" if colours == "common" else "-" + colours}.png')
         sh.save(f)
