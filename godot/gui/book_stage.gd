@@ -146,11 +146,13 @@ static func room_for(name: String, for_two: bool, cast: Array) -> Vector2:
 	var z: float = Critter.zoom
 	var big := cast.any(func(c): return Species.row(str(c[0])).has("window"))
 	if not for_two:
-		return Vector2(300, 220) * z if not big else Vector2(420, 330) * z
+		if big:
+			return Vector2(420, 330) * z
+		return Vector2(200, 200 if name in ["fly", "celebrate"] else 146) * z   # room to go up in
 	if big:
 		return Vector2(720, 380) * z
 	var gap: float = float(Pairs.PAIRS[name][5]) if Pairs.PAIRS.has(name) else 64.0
-	return Vector2(maxf(360.0, gap + WALK_IN + 290.0), 220.0) * z
+	return Vector2(maxf(280.0, gap + WALK_IN + 170.0), 146.0) * z
 
 
 func _stand(c: Array, z: float) -> Stand:
@@ -168,8 +170,8 @@ func _stand(c: Array, z: float) -> Stand:
 	st.spin.add_child(st.track)
 	var g := Ground.new()
 	g.host = st
-	g.left_x = area.position.x + MARGIN + 50.0 * z
-	g.right_x = area.end.x - MARGIN - 50.0 * z
+	g.left_x = area.position.x + MARGIN + 30.0 * z
+	g.right_x = area.end.x - MARGIN - 40.0 * z
 	st.world = g
 	st.add_child(g)
 	add_child(st)
@@ -191,8 +193,8 @@ func _stand(c: Array, z: float) -> Stand:
 
 
 func _place_cast() -> void:
-	# Where each stands before the scene: the partner a little right of the
-	# middle, facing the one that comes over from the left.
+	# Where each stands before the scene: the partner right of the middle,
+	# facing the one that comes over from the left, so they meet about it.
 	var z: float = Critter.zoom
 	if solo:
 		var a: Stand = stands[0]
@@ -208,7 +210,7 @@ func _place_cast() -> void:
 	var b: Stand = stands[1]
 	var gap: float = (float(Pairs.PAIRS[scene][5]) if Pairs.PAIRS.has(scene) else 64.0) * z
 	var mid := area.get_center().x
-	b.critter.position.x = mid + (gap + WALK_IN * z) * 0.5
+	b.critter.position.x = mid + gap * 0.5
 	a.critter.position.x = b.critter.position.x - gap - WALK_IN * z
 	for st in stands:
 		st.y = area.end.y - MARGIN

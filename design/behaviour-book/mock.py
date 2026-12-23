@@ -76,14 +76,25 @@ def still(pid, part=None):
     return data_uri("%s-%d.png" % (pid.replace(":", "_"), part))
 
 
+def ink(uri):
+    """Where a still's critters are, as parts of its width, and how close to stand."""
+    from PIL import Image
+    from urllib.request import url2pathname
+    im = Image.open(url2pathname(uri[7:].lstrip("/") if uri[9:10] == ":" else uri[7:]))
+    x0, y0, x1, y1 = im.getchannel("A").getbbox()
+    return x0 / im.width, x1 / im.width, min(1.75, .8 * im.height / (y1 - y0), .8 * im.width / (x1 - x0))
+
+
 def pic(pid, w, h, on=True, extra="", part=None):
     """A scene on its stage: lit once seen, a shadow until then."""
     src = still(pid, part) if pid in PAGES else data_uri("locked_%s.png" % pid.split("_")[-1])
-    k = "width:%dpx" % w if w / h <= 440 / 230 else "height:%dpx" % h
-    iw = w if w / h <= 440 / 230 else round(h * 440 / 230)
+    # Drawn as gui/book_stage.gd frames it: the act in the middle, and close.
+    l, r, big = ink(src)
+    iw = round(max(w, h * 440 / 230) * (1.0 if pid not in PAGES else big))
     ih = round(iw * 230 / 440)
-    body = '<img src="%s" style="width:%dpx;height:%dpx;left:%dpx;right:auto;margin:0">' % (src, iw, ih, (w - iw) // 2) if on else \
-        '<i class="sil" style="width:%dpx;height:%dpx;left:%dpx;right:auto;margin:0;-webkit-mask-image:url(%s);-webkit-mask-size:%dpx %dpx"></i>' % (iw, ih, (w - iw) // 2, src, iw, ih)
+    left = round(w / 2 - (l + r) / 2 * iw)
+    body = '<img src="%s" style="width:%dpx;height:%dpx;left:%dpx;right:auto;margin:0">' % (src, iw, ih, left) if on else \
+        '<i class="sil" style="width:%dpx;height:%dpx;left:%dpx;right:auto;margin:0;-webkit-mask-image:url(%s);-webkit-mask-size:%dpx %dpx"></i>' % (iw, ih, left, src, iw, ih)
     return '<div class="pic%s" style="width:%dpx;height:%dpx;%s">%s</div>' % ("" if on else " off", w, h, extra, body)
 
 
@@ -116,7 +127,7 @@ def cover(w, h, back=False):
             '<rect x="44" y="16" width="202" height="334" rx="7" fill="none" stroke="%s" stroke-opacity=".55" stroke-width="1.500"/>%s'
             '<path d="M212 2h16v54l-8-9-8 9z" fill="%s"/></svg>'
             '<i class="sil" style="position:absolute;left:%dpx;bottom:%dpx;width:%dpx;height:%dpx;background:%s;-webkit-mask:url(%s) center bottom/cover no-repeat"></i></div>'
-            % (w, h, w, h, spine, cloth, spine, foil, title, FILL["epic"], int(w * .19), int(h * .115), int(w * .7), int(h * .30), foil, still("pair:sniff", 50)))
+            % (w, h, w, h, spine, cloth, spine, foil, title, FILL["epic"], int(w * .19), int(h * .115), int(w * .7), int(h * .30), foil, still("pair:stare_contest", 50)))
 
 
 ICONS = {"play": '<path d="M5.500 3.500v10l8-5z" fill="currentColor"/>', "left": '<path d="M10.500 3.500 5.500 8.500l5 5"/>', "right": '<path d="M6.500 3.500l5 5-5 5"/>',
@@ -199,7 +210,7 @@ def toasts():
     return ('<div style="%s;width:392px;height:330px;padding:16px;background:linear-gradient(160deg,#36506B,#1F2C40);color:var(--ink)">' % L.var(LOOK)
             + one("New in the Behaviour Book", name("pair:near_miss"), "Click to turn to its page.", '<div style="margin:-2px -4px">%s</div>' % stamp("rare", "23 Dec", 66, -9), FILL["rare"])
             + one("Better stamp", name("pair:sniff"), "Now Epic: a Snow kitten was in it.", '<div style="margin:-2px -4px">%s</div>' % stamp("epic", "23 Dec", 66, -9), FILL["epic"])
-            + one("Behaviour Book", "3 new pages", "Shake we play, The nap and one more.".replace("Shake", "Shall"), '<div style="width:60px;display:flex;justify-content:center">%s</div>' % cover(44, 62), "var(--acc)")
+            + one("Behaviour Book", "3 new stamps", "Shall we play, The nap and 1 more.", '<div style="width:60px;display:flex;justify-content:center">%s</div>' % cover(44, 62), "var(--acc)")
             + "</div>")
 
 
