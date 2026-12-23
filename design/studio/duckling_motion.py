@@ -142,5 +142,5 @@ def anchor(species, p):
         R = ry(p['hyaw']) @ rx(p['hpitch']) @ rz(-p['hroll'])
         return np.array([p['x'], p['hu'], p['z']]) + ry(p['yaw']) @ np.array([p['bl'] + p['hl'], 0, p['bf'] + p['hf']]) + R @ np.array([0, 100.0, 0]), R
     c = np.array([p['x'], p['y'], p['z']])
-    R = ry(p['yaw'] + p['turn']) @ rx(p['pitch']) @ rz(p['roll'])
+    R = ry(p['yaw']) @ rx(p['pitch']) @ rz(-p['roll'])
     return c + R @ np.array([0, 135.0, 0]), R

@@ -23,7 +23,7 @@ sys.path.insert(0, HERE)
 import duckling_solids as S
 from duckling_motion import FPS
 
-BOX = {'duckling': (-150, -34, 150, 266), 'turtle': (-190, -34, 190, 236)}
+BOX = {'duckling': (-160, -34, 160, 336), 'turtle': (-200, -34, 200, 250)}
 BG = '#7f8794'
 
 

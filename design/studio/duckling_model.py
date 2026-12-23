@@ -138,8 +138,8 @@ def draw(s, pose, colours='common', wear=None):
     T = s.group('tail', line_dz=-7.0)
     T.chain([t0 + ta @ np.array([0, -4, 14]), t0 + ta @ np.array([0, 6, -10]), t0 + ta @ np.array([0, 18, -23]), t0 + ta @ np.array([0, 33, -29])],
             [15, 13, 8, 1.6], col['coat'], n=16, flat=[0.8, 0.7, 0.6, 0.6], up=ta @ np.array([0, 1, 0]))
-    if fl > 0.02:
-        _feathers(B, c, Rb, r, col['coat'], fl, 3, skip=lambda u: u[2] > 0.45 and u[1] < 0.35)
+    if fl > 0.2:                              # under this it is only rounder
+        _feathers(B, c, Rb, r, col['coat'], (fl - 0.2) * 1.25, 3, skip=lambda u: u[2] > 0.45 and u[1] < 0.35)
 
     # --- wings
     for side, k in ((1, 'l'), (-1, 'r')):

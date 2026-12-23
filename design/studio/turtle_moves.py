@@ -1,0 +1,498 @@
+"""Every move the turtle makes. The pose tables are read straight out of turtle_study.md (section 3), so the study is the
+animation: T('3.7') is the first table under heading 3.7, T('3.4', 1) the second. What a table cannot say (a wobble, an arc
+through the air, what the pupils do) is added here on top.
+"""
+import math
+import os
+import re
+
+import numpy as np
+
+from duckling_motion import Clip, K, TAU, curve, env, smooth
+from turtle_model import DOWN, LEGS, REST
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+UNIT = 1.54                                   # units of height in one per cent
+COLS = {'LF': 'fl', 'RF': 'fr', 'LH': 'bl', 'RH': 'br'}
+TAIL = {'in': (0, 0, 0), 'up': (1, 38, 0), 'straight up': (1, 62, 0), 'quivers': (1, 60, 6), 'left': (1, 8, 38), 'right': (1, 8, -38), 'flung left': (1, 25, 55),
+        'flung right': (1, 25, -55), 'flung out': (1, 45, 0), 'stiff': (1, 14, 0), 'limp': (1, -12, 16), 'down': (1, -10, 0), 'droops': (1, -12, 0), 'flick': (1, 30, 26),
+        'wags': (1, 22, 22), 'trapped': (0.5, 0, 0), 'tucked': (0.4, 0, 0), 'behind': (0.9, 0, 8), 'twitch': (1, 0, -10)}
+EYES = {'open': 1.0, 'half': 0.5, 'shut': 0.0, 'wide': 1.25, 'arcs': 0.0}
+
+
+def sections():
+    out, name = {}, None
+    for ln in open(os.path.join(HERE, 'turtle_study.md'), encoding='utf8'):
+        m = re.match(r'### (3\.\d+)', ln)
+        if m:
+            name = m.group(1)
+            out[name] = []
+            new = True
+        elif ln.startswith('#'):
+            name = None
+        elif name and ln.startswith('|'):
+            c = [x.strip() for x in ln.strip().strip('|').split('|')]
+            if new:
+                out[name].append([c])
+                new = False
+            elif not set(ln.strip()) <= set('|- '):
+                out[name][-1].append(c)
+        else:
+            new = True
+    return out
+
+
+STUDY = sections()
+
+
+def num(s, d=0.0):
+    m = re.search(r'-?\d+(\.\d+)?', s)
+    return float(m.group()) if m else d
+
+
+def leg(cell):
+    """(kind, out, forward, outward, lifted, door)"""
+    g = lambda k: (lambda m: float(m.group(1)) if m else 0.0)(re.search(r'\b' + k + r'(\d+)', cell))
+    e = re.match(r'E([\d.]+)', cell)
+    lift = re.match(r'L(\d+)', cell)
+    return ('E' if e else 'L' if lift else 'P', float(e.group(1)) if e else 1.0, g('f') - g('b'), g('o'), float(lift.group(1)) if lift else 0.0, 1.0 if 'door' in cell else 0.0)
+
+
+def row(head, cells):
+    r = dict(zip(head, cells))
+    v = dict(yaw=num(r['yaw']), pitch=num(r['P']), roll=num(r['R']), neck=num(r['N']))
+    if 'air' not in r['H']:
+        v['y'] = DOWN + (22 + num(r['H'])) * UNIT
+    v['hyaw'], v['hpitch'], v['hroll'] = (float(x) for x in r['Head'].split('/'))
+    e = r['Eyes']
+    base = next((k for k in EYES if k in e), 'open')
+    v['eyel'] = v['eyer'] = EYES[base]
+    if 'left' in e:
+        v['eyer'] = 0.0
+    if 'right' in e:
+        v['eyel'] = 0.0
+    v['happy'] = 1.0 if 'arcs' in e else 0.0
+    v['mouth'] = num(r.get('Mouth', '0'))
+    v['tl'], v['tp'], v['tw'] = TAIL.get(r['Tail'], (1, 0, 0))
+    return num(r.get('t', '0')), v, {COLS[c]: leg(r[c]) for c in COLS}
+
+
+def place(k, yaw, f, o):
+    """Where a foot is on the page's floor for a body turned by yaw."""
+    sx, sz = next((a, b) for n, a, b in LEGS if n == k)
+    x, z = sx * (66 + o), sz * 60 + f
+    a = math.radians(-yaw)
+    return math.cos(a) * x + math.sin(a) * z, -math.sin(a) * x + math.cos(a) * z
+
+
+def feet(v, legs):
+    for k, (kind, out, f, o, up, door) in legs.items():
+        x, z = place(k, v['yaw'], f, o)
+        v.update({k + 'e': out, k + 'x': x, k + 'z': z, k + 'y': up, k + 'p': 14.0 if up else -40.0 if kind == 'E' and out > 0.55 and k[0] == 'b' else 0.0, k + 'd': door})
+    return v
+
+
+def T(sec, i=0):
+    t = STUDY[sec][i]
+    return [row(t[0], c) for c in t[1:]]
+
+
+def pose(name):
+    t = next(t for t in STUDY['3.1'] + STUDY['3.23'] if t[0][0] == 'Pose' and any(name in r[0] for r in t[1:]))
+    r = next(r for r in t[1:] if name in r[0])
+    _, v, legs = row(t[0], r)
+    return dict(REST, **feet(v, legs))
+
+
+STAND, SIT, NAP, TUCK, LOW, PERCH = (pose(n) for n in ('STAND', 'SIT', 'NAP', 'TUCK', 'DOWN', 'PERCH'))
+LEGCH = 'exzypd'
+
+
+def keys(rows, lag=0.05, t0=0.0, speed=1.0, first=True):
+    """Rows to keys. A planted foot stays where it is on the floor though the body turns or leans; where it has to be somewhere
+    else by the next row and no row lifts it, it takes a small quick step. The tail comes last."""
+    out, at = [], {}
+    prev = None
+    for n, (t, v, legs) in enumerate(rows):
+        t = t0 + t / speed
+        w = feet(dict(v), legs)
+        for k in legs:
+            kind, _, f, o, up, _ = legs[k]
+            here = (w[k + 'x'], w[k + 'z'])
+            if prev and kind == 'P' and prev[2][k][0] == 'P' and prev[2][k][2:4] == (f, o) and n < len(rows) - 1:
+                here = at[k]                                       # not moved: it stands where it stood
+            elif prev and kind == 'P' and prev[2][k][0] == 'P' and math.dist(here, at[k]) > 5:
+                d = min(0.16, t - prev[0])
+                out += [K(t - d, **{k + 'x': at[k][0], k + 'z': at[k][1], k + 'y': 0.0}), K(t - d / 2, **{k + 'y': 9.0})]
+            at[k] = here
+            w[k + 'x'], w[k + 'z'] = here
+        late = {c: w.pop(c) for c in ('tl', 'tp', 'tw')}
+        if first or n:
+            out += [K(t, **w), K(min(t + 1.6 * lag, t0 + rows[-1][0] / speed) if n else t, **late)]
+        prev = (t, v, legs)
+    return out
+
+
+C = {}
+
+
+def clip(name, T_, start, end=None, ks=(), **kw):
+    C[name] = Clip('turtle', name, T_, start, end, ks, **kw)
+    return C[name]
+
+
+def table(name, sec, i=0, start=None, end=None, story='', add=None, fx=None, extra=(), rows=None, **kw):
+    r = rows or T(sec, i)
+    return clip(name, r[-1][0], start or SIT, end or start or SIT, keys(r, **kw) + list(extra), story=story, add=add, fx=fx)
+
+
+def adds(*fs):
+    def add(t, p):
+        for f in fs:
+            f(t, p)
+    return add
+
+
+def blink(*at, slow=1.0):
+    def add(t, p):
+        for a in at:
+            k = abs(t - a) / slow
+            if k < 0.10:
+                e = 0.0 if k < 0.05 else 0.45
+                p['eyel'], p['eyer'] = min(p['eyel'], e), min(p['eyer'], e)
+    return add
+
+
+def rock(at, amp=4.0, swing=0.21):
+    """After a thud the rigid shell rocks on its belly, 4, -2, 1 degrees."""
+    def add(t, p):
+        u = (t - at) / swing
+        if 0 < u < 4:
+            p['pitch'] += amp * 0.5 ** u * math.sin(math.pi * u)
+    return add
+
+
+def wag(a, b, amp=30, hz=3.0):
+    def add(t, p):
+        p['tw'] += amp * math.sin(TAU * hz * (t - a)) * env(t, a, b, 0.1, 0.25)
+    return add
+
+
+def puffs(*at):
+    """Breath out of the doorway, or dust: (time, across, up) and two little clouds go off to the sides."""
+    def fx(s, rec, t):
+        sp = rec['space']
+        for j, (t0, y, wide) in enumerate(at):
+            a = (t - t0) / 0.45
+            if not 0 < a < 1:
+                continue
+            k = 1 - (1 - a) ** 2
+            for i, (sx, dy, r) in enumerate(((-1, 0, 9), (-1, 9, 6), (1, 0, 9), (1, 9, 6))):
+                q = np.asarray(sp['body']) * np.array([1, 0, 1]) + np.array([sx * (wide + 34 * k + 8 * (i % 2)), y + dy * k, 70.0])
+                g = s.group('puff%d%d' % (j, i), bias=60, lw=2.6, line='#A79C98')
+                g.ball(q, max(0.8, r * math.sin(math.pi * min(1, a * 0.85 + 0.12))), '#F6F2EC', lit=False)
+    return fx
+
+
+# --- rests ----------------------------------------------------------------------------------------------------------
+def breath(period, n=0.03):
+    def add(t, p):
+        b = 0.5 - 0.5 * math.cos(TAU * t / period)
+        p['neck'] += n * b
+        p['ny'] += 5 * b
+    return add
+
+
+clip('stand', 3.4, STAND, loop=True, still=8, add=breath(3.4), story='stands')
+clip('sit', 3.4, SIT, loop=True, still=8, add=breath(3.4), story='sits like a toddler')
+clip('nap', 4.6, NAP, loop=True, still=8, add=breath(4.6, 0.02), story='asleep, cheek on the floor')
+clip('perch', 3.4, PERCH, loop=True, still=8, add=breath(3.4), story='a limpet with a face')
+
+# --- joins and the turn -----------------------------------------------------------------------------------------------
+table('stand_to_sit', '3.3', start=STAND, end=SIT, story='looks over its shoulder, shuffles its house round after its head, sits')
+# sit to stand, from the words under the table
+_up = [T('3.3')[-1], (0.22, *T('3.3')[5][1:]), (0.42, *T('3.3')[4][1:])] + [(1.35 - 0.95 * r[0] / 0.83, *r[1:]) for r in reversed(T('3.3')[:5])]
+_up[0] = (0.0,) + _up[0][1:]
+_up[1] = (0.20, dict(_up[1][1], pitch=6.0, y=DOWN + 10 * UNIT, eyel=0.0, eyer=0.0, hpitch=6.0), _up[1][2])
+_up[2] = (0.44, dict(_up[2][1], y=DOWN + 24 * UNIT), _up[2][2])
+_up = _up[:3] + [r for r in _up[3:] if r[0] > 0.45]
+for _i, _y in ((3, 40), (4, 62), (5, 72)):
+    if _i < len(_up):
+        _up[_i][1]['hyaw'] = float(_y)
+clip('sit_to_stand', _up[-1][0], SIT, STAND, keys(_up), story='heaves up, then shuffles round after its head')
+FACE = pose('STAND')
+_t = T('3.3')[:5]
+_mir = lambda v: {**v, 'yaw': -v['yaw'], 'roll': -v['roll'], 'hyaw': -v['hyaw'], 'hroll': -v['hroll'], 'tw': -v['tw']}
+_sw = lambda g: {'fl': g['fr'], 'fr': g['fl'], 'bl': g['br'], 'br': g['bl']}
+_back = [(2.0 - r[0], _mir(r[1]), _sw(r[2])) for r in reversed(_t)]
+for _r, _y in zip(_back, (-20, -45, -66, -72, -72)):
+    _r[1]['hyaw'] = float(_y)
+_mid = (1.0, dict(_t[4][1], yaw=0.0, hyaw=-14.0, eyel=0.0, eyer=0.0), {**_t[4][2], 'fl': ('L', 1, 10, 8, 9, 0), 'br': ('L', 1, 0, 0, 7, 0)})
+STANDR = dict(REST, **feet(dict(_back[-1][1]), _back[-1][2]))
+clip('turn', 2.0, STAND, STANDR, keys(_t + [_mid] + _back), story='turns its house round after its head')
+
+# --- the walk ------------------------------------------------------------------------------------------------------------
+GO = np.array([1.4, 1.6, 2.2, 2.8, 3.4, 4.0, 4.4, 4.6, 4.2, 3.4, 2.4, 1.6])
+GONE = np.concatenate([[0], np.cumsum(np.concatenate([GO, GO]))])
+CYCLE = 1.0
+AIRT = {'fr': (4.2, 10.0), 'bl': (6.2, 12.0), 'fl': (16.2, 22.0), 'br': (18.2, 24.0)}
+
+
+def gone(f):
+    n = math.floor(f / 24)
+    return 72 * n + float(np.interp(f - 24 * n, np.arange(25), GONE))
+
+
+def walk_pose(ph, yaw, head, sway=1.0):
+    f = (ph % 1.0) * 24
+    half = STUDY['3.2'][0][1:]
+    pts = []
+    for h in (0, 1):
+        for c in half[:-1] if h == 0 else half[:-1]:
+            sg = 1 if h == 0 else -1
+            pts.append((num(c[0]) + 12 * h, sg * (num(c[1]) - 90), num(c[2]), sg * num(c[3]), num(c[4]), num(c[5]), float(c[6].split('/')[1])))
+    pts = [(p[0] - 24, *p[1:]) for p in pts[-2:]] + pts + [(p[0] + 24, *p[1:]) for p in pts[:2]]
+    a = np.array(pts)
+    g = [float(curve(a[:, 0], a[:, j], f)) for j in range(1, 7)]
+    v = dict(yaw=yaw + g[0], pitch=g[1], roll=g[2] * sway, y=DOWN + (22 + g[3]) * UNIT, neck=g[4], hyaw=head, hpitch=g[5], hroll=0.0, tw=-26 * math.sin(TAU * (f - 1.5) / 24), tp=4.0, tl=1.0)
+    for k, (up, dn) in AIRT.items():
+        ff = f if f >= dn - 24 + 0 else f
+        u = ((f - up) % 24) / (dn - up)
+        if u < 1:                                                    # in the air: rises fast, hangs, stamps
+            a0 = 28 - (gone(up + 24) - gone(dn))
+            e = smooth(u)
+            rel = a0 * (1 - e) + 28 * e
+            lift = 13 * min(1, u / 0.35) ** 0.7 * (1 - max(0, (u - 0.72) / 0.28) ** 2.2)
+            toe = 26 * math.sin(math.pi * min(1, u * 1.25)) * (1 - u)
+        else:
+            rel = 28 - (gone(f + (24 if f < dn else 0)) - gone(dn))
+            lift, toe = 0.0, 0.0
+        x, z = place(k, yaw, rel, 0)
+        v.update({k + 'x': x, k + 'z': z, k + 'y': lift, k + 'p': toe, k + 'e': 1.0, k + 'd': 0.0})
+    return v
+
+
+def walker(yaw, head, sway=1.0):
+    return lambda t, p: p.update(walk_pose(t / CYCLE, yaw, head, sway))
+
+
+for _n, _v in {'walk': (90, 66), 'walk_towards': (0, 0, 1.4), 'walk_away': (180, 180, 1.4), 'walk_34': (45, 32), 'walk_34_away': (135, 105)}.items():
+    clip(_n, CYCLE, STAND, loop=True, add=walker(*_v), path=72 / CYCLE, story='hauls itself along, one foot at a time')
+WALK0 = dict(STAND, **walk_pose(0, 90, 66))
+_w = lambda *n: {k: WALK0[k + 'x'] - STAND[k + 'x'] for k in n}
+clip('stand_to_walk', 0.5, STAND, WALK0, [K(0.16, neck=1.15, hpitch=-4), K(0.28, roll=4, neck=1.1)] + [q for j, k in enumerate(('fr', 'bl', 'fl', 'br')) for q in
+     (K(0.10 + 0.07 * j, **{k + 'y': 0, k + 'x': STAND[k + 'x'], k + 'z': STAND[k + 'z']}), K(0.18 + 0.07 * j, **{k + 'y': 9}), K(0.26 + 0.07 * j, **{k + 'y': 0, k + 'x': WALK0[k + 'x'], k + 'z': WALK0[k + 'z']}))], story='decides, leans, goes')
+clip('walk_to_stand', 0.5, WALK0, STAND, [K(0.14, pitch=3, hpitch=3), K(0.28, pitch=-1.5)] + [q for j, k in enumerate(('bl', 'fr', 'br', 'fl')) for q in
+     (K(0.04 + 0.08 * j, **{k + 'y': 0, k + 'x': WALK0[k + 'x'], k + 'z': WALK0[k + 'z']}), K(0.12 + 0.08 * j, **{k + 'y': 8}), K(0.20 + 0.08 * j, **{k + 'y': 0, k + 'x': STAND[k + 'x'], k + 'z': STAND[k + 'z']}))], story='steps up level and rocks to a stop')
+
+# --- the signature ---------------------------------------------------------------------------------------------------------
+table('tuck_in', '3.4', 0, SIT, TUCK, story='freezes; then the house slams shut', add=rock(0.58), fx=puffs((0.58, 14, 90)))
+clip('tucked', 1.0, TUCK, loop=True, still=2, story='shut, holding its breath')
+
+
+def look(*at):
+    """Pupils: (from, to, x, y)."""
+    def add(t, p):
+        for a, b, x, y in at:
+            k = env(t, a, b, 0.05, 0.05)
+            p['lx'] += x * k
+            p['ly'] += y * k
+    return add
+
+
+def sniffs(a, b, amp=0.04, hz=4.0):
+    def add(t, p):
+        p['neck'] += amp * math.sin(TAU * hz * (t - a)) * env(t, a, b, 0.05, 0.05)
+    return add
+
+
+_A = T('3.4', 1)
+table('peek_slow', '3.4', 1, TUCK, SIT, add=adds(look((0.5, 0.66, -4, 0), (0.68, 0.84, 4, 0)), sniffs(1.0, 1.34), blink(1.36)), story='the lid lifts, two eyes in the dark, and bit by bit it comes out')
+_B = T('3.4', 2)[:-1] + [(r[0] + 1.35, *r[1:]) for r in _A if r[0] >= 1.7]
+clip('peek_eye', _B[-1][0], TUCK, SIT, keys(_B), add=adds(look((0.45, 0.6, -4, 0), (0.62, 0.76, 0, 4)), blink(2.9), rock(1.08, 2)), fx=puffs((1.08, 14, 80)), story='one big eye at the gap; shut again; a second look')
+_c = [r for r in _A if r[0] <= 1.75]
+_in = T('3.4', 0)
+_C = [(r[0] / 1.25, *r[1:]) for r in _c]
+_C[-1] = (1.40, dict(_C[-1][1], hyaw=10.0, neck=0.9), _C[-1][2])
+_C += [(1.50, dict(_C[-1][1], eyel=1.25, eyer=1.25), _C[-1][2]), (1.85, dict(_C[-1][1], eyel=1.25, eyer=1.25), _C[-1][2]), (1.97, _in[4][1], _in[4][2]), (2.12, _A[0][1], _A[0][2]), (2.6, _A[0][1], _A[0][2]),
+       (2.95, dict(_A[4][1], eyel=0.5, eyer=0.5), _A[4][2])] + [(r[0] + 1.75, *r[1:]) for r in _A if r[0] >= 1.4]
+clip('peek_false', _C[-1][0], TUCK, SIT, keys(_C), add=adds(rock(1.97, 3), sniffs(2.9, 3.15), blink(3.2)), fx=puffs((1.97, 14, 90)), story='comes out too bold, sees you, slams shut, tries again')
+
+# --- the rest, straight from their tables ---------------------------------------------------------------------------------------
+table('sit_to_nap', '3.5', 0, SIT, NAP, fx=puffs((1.1, 6, 95)), story='nods, catches itself, lets itself down, and its chin finds the floor')
+table('nap_to_sit', '3.5', 1, NAP, SIT, add=blink(2.3, 2.5), story='first one eye, then the other, then the rest of it')
+
+
+def tremble(a, b, amp=0.012):
+    def add(t, p):
+        s = math.sin(TAU * 11 * t) * env(t, a, b, 0.1, 0.1)
+        p['neck'] += amp * s
+        p['pitch'] += 0.4 * s
+    return add
+
+
+table('stretch', '3.6', start=STAND, add=tremble(1.4, 2.3), story='the longest stretch such a short animal can manage')
+table('yawn', '3.7', add=tremble(1.0, 1.5, 0.008), story='a yawn far too big for it')
+table('listen', '3.9', story='did you hear that?')
+table('sneeze', '3.10', fx=puffs((0.9, 44, 60)), add=blink(1.25), story='a tiny sneeze that shoots its own head into its shell')
+table('shake_off', '3.11', add=look((1.35, 1.6, 0, 4)), story='shakes like a dog, and the house wobbles on after it')
+_L = [(0.0, SIT, 5, 0, 1.0, 0), (0.25, SIT, 5, 0, 1.0, 0), (0.95, SIT, -42, -4, 1.12, -3), (1.6, SIT, -42, -4, 1.12, -3), (2.5, SIT, 54, -4, 1.12, 3), (3.2, SIT, 54, -4, 1.12, 3), (3.85, SIT, 3, -3, 1.05, 0), (4.1, SIT, 5, 0, 1.0, 0)]
+clip('sit_and_look', 4.1, SIT, None, [K(t, hyaw=y, hpitch=p, neck=n, roll=r) for t, _, y, p, n, r in _L], add=adds(look((0.05, 0.9, 5, 0), (1.5, 2.4, -5, 0)), blink(1.55, 3.3)), story='looks one way, thinks, looks the other')
+for _n, _y, _p in (('look_ahead', 58, -4), ('look_behind', -48, -4), ('look_up', 20, -26), ('look_down', 12, 20)):
+    clip(_n, 2.4, SIT, None, [K(0.25, hyaw=5), K(0.95, hyaw=_y, hpitch=_p, neck=1.12, roll=3 if _y > 0 else -3), K(1.8, hyaw=_y, hpitch=_p, neck=1.12, roll=3 if _y > 0 else -3)],
+         add=adds(look((0.02, 0.9, -5 if _y > 0 else 5, 0)), blink(1.6, slow=1.8)), story='its head comes round after you, slowly')
+_tk = T('3.12')
+table('tickle_in', '3.12', rows=_tk[:3], start=SIT, end=dict(REST, **feet(dict(_tk[2][1]), _tk[2][2])), story='oh!')
+TICK = C['tickle_in'].end
+
+
+def hips(k=1.0):
+    def add(t, p):
+        a = TAU * t / 0.4167
+        e = k(t) if callable(k) else k
+        s, c = math.sin(a), math.cos(2 * a)
+        p['yaw'] += 12 * s * e
+        p['roll'] += 8 * s * e
+        p['y'] += 2.6 * c * e
+        p['neck'] += 0.05 * c * e
+        p['hroll'] += 9 * s * e
+        p['tw'] += 50 * s * e
+        p['mouth'] += 0.15 * c * e
+        for kk, o in (('br', 0), ('bl', math.pi)):
+            p[kk + 'y'] += 6 * max(0, math.sin(a + o)) * e
+    return add
+
+
+clip('tickle', 0.4167, TICK, loop=True, add=hips(), story='you found the spot: its back end takes over')
+clip('tickle_out', 1.5, TICK, SIT, keys([(0.0, _tk[2][1], _tk[2][2]), (0.75, dict(_tk[2][1], happy=0.0, eyel=0.0, eyer=0.0, mouth=0.1), _tk[2][2]), (0.92, dict(_tk[2][1], happy=0.0, eyel=1.0, eyer=0.0, mouth=0.0, hyaw=10.0, hpitch=-6.0), _tk[2][2]), (1.15, dict(T('3.3')[5][1], yaw=20.0), T('3.3')[5][2]), (1.5, *T('3.3')[-1][1:])]),
+     add=hips(lambda t: 0.6 * max(0, 1 - t / 0.55)), story='hopes for more, opens one eye, sits')
+table('hello', '3.13', add=wag(0.5, 1.7), story='it knows you: up it comes, as tall as it goes')
+_d = T('3.14')
+GROOVE = dict(REST, **feet(dict(_d[0][1]), _d[0][2]))
+
+
+def poses(rows, T_, hold=0.10, early=0.04):
+    """A beat is reached a little early and held: a dance is poses, not waving."""
+    out = []
+    for t, v, g in rows:
+        for q in (t - early, t - early + hold):
+            if 0 < q < T_:
+                out.append((q, v, g))
+    return [rows[0]] + out + [rows[-1]]
+
+
+clip('dance', 1.0, GROOVE, None, keys(poses(_d, 1.0), lag=0.0), loop=True, story='its head goes in and out on the beat')
+clip('dance_in', 0.45, SIT, GROOVE, keys([(0.0, *T('3.3')[-1][1:]), (0.2, dict(_d[1][1], neck=0.8), _d[0][2]), (0.45, *_d[0][1:])]), story='up on its feet')
+clip('dance_out', 0.7, GROOVE, SIT, keys([_d[0], (0.25, *T('3.3')[5][1:]), (0.42, *T('3.3')[6][1:]), (0.7, *T('3.3')[-1][1:])]), story='plonk')
+
+# in the air, under the pointer, on a wall: the feet are free, so they are placed by hand
+
+
+def free(p, k, f, o, y, pitch=0.0, e=1.0):
+    x, z = place(k, p['yaw'], f, o)
+    p.update({k + 'x': x, k + 'z': z, k + 'y': y, k + 'p': pitch, k + 'e': e, k + 'd': 0.0})
+
+
+def paddling(t, p):
+    w = t / 1.6667
+    for k, o in (('fr', 0.42), ('bl', 0.50), ('fl', 0.92), ('br', 0.0)):
+        u = (w + o) % 1.0
+        s = math.cos(TAU * u)
+        free(p, k, 22 * s, -8, 30 + 9 * max(0, -math.sin(TAU * u)), 16 - 16 * s)
+    p['roll'] += 2.5 * math.sin(TAU * w)
+    p['tw'] += 14 * math.sin(TAU * w - 1)
+
+
+HELD = dict(REST, yaw=25.0, y=84.0, pitch=-10.0, neck=1.1, hyaw=18.0, tp=-20.0)
+paddling(0.0, HELD)
+HELD['tw'], HELD['roll'] = 0.0, 0.0
+clip('held', 1.6667, HELD, loop=True, add=paddling, story="lifted, its legs just carry on walking; it hasn't noticed")
+clip('pick_up', 0.4, SIT, HELD, [K(0.1, neck=0.6, eyel=1.25, eyer=1.25, hpitch=6, y=52, pitch=-10), K(0.26, y=88, eyel=1.25, eyer=1.25)], story='hoisted')
+clip('look_down', 2.0, HELD, None, [K(0.3, hpitch=0), K(0.7, hpitch=34, neck=1.3, eyel=1.25, eyer=1.25), K(1.15, hpitch=34, neck=1.3, eyel=1.25, eyer=1.25), K(1.5, hpitch=-16, hyaw=6, neck=1.1, eyel=1.2, eyer=1.2), K(1.8, hpitch=-16, hyaw=6)], add=blink(1.62), story='notices. looks at the floor, then at you')
+SPIN = dict(TUCK, eyel=1.0, eyer=1.0, neck=0.12, fld=0.0, frd=0.0, fle=0.0, fre=0.0)
+clip('thrown', 1.0, SPIN, loop=True, add=lambda t, p: p.update(yaw=p['yaw'] + 360 * t, hyaw=p['hyaw'] + 360 * t, roll=4.0), story='away it goes, flat on its belly like a curling stone')
+_dz = T('3.20')
+DIZ = dict(REST, **feet(dict(_dz[0][1]), _dz[0][2]))
+_out = [(0.0, *_in[7][1:]), (0.35, dict(_in[7][1], y=DOWN + 6 * UNIT), {**_in[7][2], 'fl': ('E', 0.9, 14, 16, 0, 0)}), (0.5, dict(_in[7][1], roll=-4.0, y=DOWN + 9 * UNIT), {**_in[7][2], 'fl': ('P', 1, 14, 16, 0, 0), 'br': ('P', 1, 0, 14, 0, 0)}),
+        (0.75, dict(_in[7][1], y=DOWN + 15 * UNIT), {'fl': ('P', 1, 14, 16, 0, 0), 'br': ('P', 1, 0, 14, 0, 0), 'fr': ('P', 1, 14, 16, 0, 0), 'bl': ('P', 1, 0, 14, 0, 0)}), (1.2, _dz[0][1], _dz[0][2])]
+clip('slide_stop', 1.2, TUCK, DIZ, keys(_out), add=rock(0.02), story='rocks to a stop, puts its legs down one at a time like a table, then its head')
+_r = [(r[0] + 1.0 * q, *r[1:]) for q in (0, 1) for r in (_dz if q == 0 else _dz[1:])]
+clip('dizzy', 1.0, DIZ, None, keys(_dz, lag=0.0), loop=True, add=lambda t, p: p.update(lx=3 * math.cos(TAU * t), ly=3 * math.sin(TAU * t)), story='the world is still going round, and its head with it')
+clip('dizzy_out', 1.3, DIZ, SIT, keys([_dz[0], (0.3, dict(_dz[0][1], hpitch=0.0, eyel=1.0, eyer=1.0), _dz[0][2]), (0.55, dict(_dz[0][1], roll=9.0, hpitch=0.0, hroll=10.0, eyel=1.25, eyer=1.25), {**_dz[0][2], 'fl': ('L', 1, 14, 30, 10, 0)}), (0.8, *T('3.3')[6][1:]), (1.3, *T('3.3')[-1][1:])]), add=blink(1.0, 1.15), story='fine. takes one step sideways. sits')
+
+
+def stroke(t, p):
+    u = (t / 1.3333) % 1.0
+    ang = float(curve(np.array([0, 0.09, 0.25, 0.42, 0.7, 1.0]), np.array([35, 35, 0, -40, 0, 35.0]), u))
+    for k in ('fl', 'fr'):
+        free(p, k, 6 - 10 * smooth((u - 0.1) / 0.4) * (1 - smooth((u - 0.6) / 0.4)), 26 - 0.25 * abs(ang), p['y'] - 6 + 0.95 * ang, 10)
+    for k, o in (('bl', 0), ('br', 0.5)):
+        free(p, k, -30 + 4 * math.sin(TAU * (u + o)), -6, p['y'] - 22, 55)
+    p['y'] += 6 * math.sin(TAU * (u - 0.18))
+    p['pitch'] += -3 * math.sin(TAU * (u - 0.1))
+    p['neck'] += 0.05 * math.cos(TAU * u)
+
+
+FLY = dict(REST, yaw=62.0, y=92.0, pitch=-10.0, neck=1.28, hyaw=48.0, hpitch=-4.0, mouth=0.25, tp=20.0)
+stroke(0.0, FLY)
+FLY['y'], FLY['pitch'], FLY['neck'] = 92.0, -10.0, 1.28
+clip('fly', 1.3333, FLY, loop=True, add=stroke, story='swims through the air like a sea turtle')
+clip('take_off', 1.0, STAND, FLY, [K(0.2, y=DOWN + 12 * UNIT, neck=0.8), K(0.36, y=DOWN + 12 * UNIT, neck=0.8), K(0.55, y=62, eyel=1.25, eyer=1.25, hpitch=14, mouth=0.1)], add=lambda t, p: [p.update({k + 'y': p[k + 'y'] + 9 * max(0, math.sin(TAU * 4 * t + o)) * env(t, 0.36, 0.8, 0.05, 0.2)}) for k, o in (('fl', 0), ('br', 0.3), ('fr', math.pi), ('bl', math.pi + 0.3))], story='runs, and the feet miss the floor')
+
+
+def star(t, p):
+    a, b = 0.62, 1.18
+    if a < t < b:
+        u = (t - a) / (b - a)
+        z = 62 * 4 * u * (1 - u)
+        p['y'] = DOWN + 31 * UNIT * (1 - u) + 0 * u + z
+        k = env(t, 0.74, 1.14, 0.08, 0.05)
+        for n, f, o, y, q in (('fl', 14, 34, 46, -30), ('fr', 14, 34, 46, -30), ('bl', 0, 26, -20, 40), ('br', 0, 26, -20, 40)):
+            x0 = {c: p[n + c] for c in 'xzype'}
+            free(p, n, f, o, p['y'] + y, q)
+            for c in 'xzyp':
+                p[n + c] = x0[c] * (1 - k) + p[n + c] * k if c != 'y' else (p['y'] - 6) * (1 - k) + p[n + c] * k
+            p[n + 'e'] = max(0.12, k)
+
+
+_cb = T('3.16')
+clip('celebrate', 2.2, SIT, None, keys(_cb) , add=adds(star, rock(1.2)), fx=puffs((1.18, 6, 110)), story='goes up as a shut shell and opens like a star')
+
+
+def climbing(t, p):
+    """On a wall at the left of the page: drawn as the walk, slower, with the whole critter turned up the wall by the pitch."""
+    v = walk_pose(t / 1.4167, 90, 66)
+    p.update({k: x for k, x in v.items() if k not in ('hyaw', 'hpitch', 'y')})
+    p['y'] = v['y']
+
+
+# --- scenes with others -----------------------------------------------------------------------------------------------------------
+def nods(a, b, amp=6, hz=2.0):
+    return lambda t, p: p.update(hpitch=p['hpitch'] + amp * math.sin(TAU * hz * (t - a)) * env(t, a, b, 0.1, 0.1))
+
+
+table('sniff', '3.22', 0, STAND, add=adds(nods(0.9, 1.4), wag(1.5, 1.95)), story='a long slow neck, and a polite sniff')
+_s = T('3.22', 0)
+clip('sniffed', 2.0, STAND, None, [K(0.3, yaw=78, hyaw=84), K(0.47, neck=0.4, eyel=1.25, eyer=1.25), K(0.9, neck=0.4, eyel=1.25, eyer=1.25), K(1.35, neck=1.2, hyaw=86, eyel=1, eyer=1), K(1.4, happy=0), K(1.42, happy=1), K(1.75, happy=1), K(1.77, happy=0)], story='ducks half in, then touches noses')
+_st = [K(0.4, yaw=62, hyaw=80, eyel=0.5, eyer=0.5, y=45, pitch=0)]
+for _i, _nk in enumerate((1.15, 1.3, 1.4, 1.5)):
+    _st += [K(0.8 + 0.62 * _i, neck=(1.0, 1.15, 1.3, 1.4)[_i]), K(0.97 + 0.62 * _i, neck=_nk, pitch=-2.0 * _i, y=45 + 2.5 * _i, eyel=0.5, eyer=0.5)]
+_hi = 3.3
+clip('stare_lose', 5.0, STAND, None, _st + [K(_hi, neck=1.5, pitch=-6, y=52, hyaw=80, yaw=62, eyel=0.5, eyer=0.5), K(_hi + 0.5, neck=0.3, y=DOWN + 2 * UNIT, pitch=0, eyel=1.25, eyer=1.25), K(_hi + 1.0, neck=0.3, y=DOWN + 2 * UNIT, eyel=1.25, eyer=1.25)],
+     add=adds(tremble(2.7, 3.3), blink(4.05)), fx=puffs((3.35, 16, 90)), story='whoever has the longer neck wins. it deflates')
+clip('stare_win', 4.6, STAND, None, _st + [K(_hi, neck=1.5, pitch=-6, y=52, hyaw=80, yaw=62, eyel=0.5, eyer=0.5), K(3.5, eyel=0, eyer=0, hpitch=-20), K(3.8, hpitch=-20), K(4.0, hpitch=-4), K(4.2, hpitch=-14, eyel=0, eyer=0, neck=1.3)], add=adds(tremble(2.7, 3.3), wag(3.6, 4.4)), story='chin up, one slow nod: won')
+
+
+def rump(a, b, hz=2.4):
+    return lambda t, p: (p.update(roll=p['roll'] + 5 * math.sin(TAU * hz * t) * env(t, a, b, 0.1, 0.1), tw=p['tw'] + 34 * math.sin(TAU * 2 * hz * t) * env(t, a, b, 0.1, 0.1)))
+
+
+table('play_bow', '3.22', 1, STAND, add=rump(0.45, 1.45), story='bottom up, tail going: come on then')
+table('clean_me', '3.22', 2, STAND, add=rump(2.4, 3.2), story='stands up tall, sticks its neck out, shuts its eyes: do me, please')
+table('bump', '3.22', 3, STAND, add=adds(rock(0.18), look((1.1, 1.25, -4, 0), (1.27, 1.45, 4, 0)), blink(1.5)), fx=puffs((0.16, 6, 100)), story='bonk. its house shuts. is it safe?')
+LEANT = dict(NAP, yaw=60.0, hyaw=74.0, hroll=14.0, neck=1.35, ny=14.0)
+for _k, _, _ in LEGS:
+    LEANT[_k + 'x'], LEANT[_k + 'z'] = place(_k, 60, {'fl': 24, 'fr': 10, 'bl': -30, 'br': 0}[_k], 10)
+clip('settle_beside', 2.2, STAND, LEANT, [K(0.4, yaw=74, y=DOWN + 14 * UNIT, neck=1.0, hyaw=76), K(0.9, yaw=62, y=DOWN + 1, neck=1.0, eyel=0.5, eyer=0.5), K(1.7, neck=1.38, eyel=0.5, eyer=0.5)], fx=puffs((0.9, 6, 95)), story='lets itself down beside a friend and lays its chin on them')
+clip('beside', 4.6, LEANT, loop=True, still=8, add=breath(4.6, 0.02), story='asleep on a friend')
+CLIPS = C
