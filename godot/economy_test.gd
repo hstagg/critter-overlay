@@ -412,6 +412,7 @@ func _init() -> void:
 
 	codes_checks(path)
 	full_only_checks(path)
+	book_checks(path)
 
 	print("ECONOMY TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	for x in [e, e2, e3, r]:
@@ -567,3 +568,60 @@ func full_only_checks(path: String) -> void:
 	for f in [path + ".full_only", path + ".full_only.tmp", path + ".full_only.bak"]:
 		if FileAccess.file_exists(f):
 			DirAccess.remove_absolute(f)
+
+
+func book_checks(path: String) -> void:
+	# The Behaviour Book's pages in the save (book.gd): additive, earning nothing.
+	var bk = fresh(path + ".book")
+	var berries0: int = bk.berries
+	var before: Dictionary = bk.to_dict()
+	check(bk.record_page("pair:sniff", ["kitten", "rabbit"], 0) == "first", "a page not seen before is a first")
+	check(bk.record_page("pair:sniff", ["kitten", "rabbit"], 0) == "", "seen again with the same is nothing new")
+	check(bk.record_page("pair:sniff", ["kitten:epic", "rabbit"], 2) == "better", "a rarer cast is a better stamp")
+	check(bk.record_page("pair:sniff", ["kitten:rare", "rabbit"], 1) == "", "a lesser cast after a better one is nothing new")
+	var e: Dictionary = bk.book["pair:sniff"]
+	check(int(e.count) == 4 and int(e.best) == 2 and e.cast == ["kitten:epic", "rabbit"], "it counts every sighting and keeps the best: %s" % [e])
+	check(int(e.first) == int(clock), "and when it was first seen")
+	var after: Dictionary = bk.to_dict()
+	for k in before:
+		if k != "book" and k != "saved_at":
+			check(str(after.get(k)) == str(before[k]), "pages earn nothing and change nothing else: %s" % k)
+	check(bk.berries == berries0, "no berries for a page")
+	check(bk.book_new() == ["pair:sniff"], "a new page is new")
+	bk.book_looked()
+	check(bk.book_new().is_empty(), "until the player has looked")
+	bk.record_page("move:yawn", ["rabbit"], 0)
+	check(bk.book_new() == ["move:yawn"], "then only what came since")
+	check(bk.record_page("", ["rabbit"], 0) == "", "no page, nothing kept")
+	# The save: an old one without the key loads as it was, an unknown page and unknown keys are kept.
+	var d: Dictionary = bk.to_dict()
+	check(d.has("book") and d.book.has("pair:sniff"), "the book is saved")
+	d["book"]["pair:from_later"] = {"first": 5, "count": 1, "best": 9, "cast": ["griffin"], "new": false}
+	d["book"]["junk"] = 4
+	d["from_a_later_version"] = {"x": 1}
+	var back = fresh(path + ".book2")
+	back.from_dict(d)
+	check(back.book.has("pair:sniff") and int(back.book["pair:sniff"].best) == 2, "and loads")
+	check(back.book.has("pair:from_later"), "a page this version has no table for is kept")
+	check(not back.book.has("junk"), "a broken page is dropped")
+	check(back.to_dict().get("from_a_later_version", {}) == {"x": 1}, "unknown keys are not clobbered")
+	var old = fresh(path + ".book3")
+	old.from_dict({"version": Economy.SAVE_VERSION, "berries": 250})
+	var plain = fresh(path + ".book5")
+	plain.from_dict({"version": Economy.SAVE_VERSION, "berries": 250})
+	check(old.book.is_empty() and old.berries == 250, "a save from before the book loads with an empty book")
+	var od: Dictionary = old.to_dict()
+	od.erase("book")
+	var pd: Dictionary = plain.to_dict()
+	pd.erase("book")
+	check(str(od) == str(pd), "and otherwise exactly as before")
+	plain.free()
+	# The Seen Log off: nothing kept.
+	var off = fresh(path + ".book4")
+	off.seen_log_enabled = false
+	check(off.record_page("pair:sniff", ["kitten", "rabbit"], 0) == "" and off.book.is_empty(), "with the Seen Log off the book is not kept")
+	# Starting over clears it.
+	back.start_over()
+	check(back.book.is_empty(), "starting over clears the book")
+	for x in [bk, back, old, off]:
+		x.free()

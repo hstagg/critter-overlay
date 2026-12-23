@@ -17,6 +17,12 @@ extends RefCounted
 ##
 ## Settings > World > Pair interactions turns it all off; nothing starts while you are
 ## away or the critters are paused.
+##
+## `seen` tells the Behaviour Book (book.gd) of a scene played to its end, and
+## of a bump; one cut short (a critter picked up, leaving, the pairs turned
+## off) is not a sighting.
+
+signal seen(name: String, a: Node, b: Node, p: RefCounted)
 
 # name: [weight, seconds, cooldown, species a, species b, gap (px at zoom 1)]
 # Empty species means any. The first critter is the one that walks over.
@@ -303,6 +309,7 @@ func _finish(p: Pair) -> void:
 	p.done = true
 	active.erase(p)
 	print("PAIR end ", p.name, " (", p.stage, ")")
+	var whole: bool = p.stage == "act" and (p.t >= p.length or p.get_meta("over", false))
 	var cd: float = PAIRS[p.name][2]
 	for h in [p.a, p.b]:
 		if not is_instance_valid(h):
@@ -323,6 +330,8 @@ func _finish(p: Pair) -> void:
 			# Go separate ways.
 			k._go_walk()
 		k.want_facing = away
+	if whole and is_instance_valid(p.a) and is_instance_valid(p.b):
+		seen.emit(p.name, p.a, p.b, p)
 
 
 func _bumps(hosts: Array, zoom: float) -> void:
@@ -344,4 +353,5 @@ func _bumps(hosts: Array, zoom: float) -> void:
 				k.poke()
 				k.want_facing = -k.facing
 				cool[h.get_instance_id()] = 10.0
+			seen.emit("bump", x, y, null)
 			return
