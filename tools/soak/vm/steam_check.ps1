@@ -46,6 +46,11 @@
 #           and opens Settings in the itch copy: one copy at a time, whichever
 #           it is (the shared mutex CritterOverlay.v3)
 #   back    after a full quit, the itch copy starts again on the same saves
+#   left    the itch copy is uninstalled while the Steam copy runs, its data
+#           question left at No: the Steam copy starts again on the same
+#           saves. INFO: what that uninstaller did to the Steam copy that was
+#           running and to its start-up entry (it closes any copy, and
+#           removes the entry whoever's it is)
 # With -Tour:
 #   tour    the settings tour (main.gd _tour) on the Steam copy: every page
 #           and the Studio on the screen as drawn, pictures kept in
@@ -431,6 +436,25 @@ try {
     Say "back" ($back.EndsWith("save loaded") -and -not $back.Contains("Steam build") -and $closed -and $kept -eq "") "the itch copy again: $(if ($back) { $back.Substring(0, [Math]::Min(60, $back.Length)) + ' ... ' + $back.Substring($back.LastIndexOf('|') + 2) } else { 'no START line' }); after a full quit the data is $(if ($kept -eq '') { 'kept' } else { $kept })"
     Stop-App
 
+    # --- left ---------------------------------------------------------------------
+    Start-Copy $steamExe
+    $null = Started
+    $e = Entries | Select-Object -First 1
+    Start-Process $e.UninstallString.Trim('"') -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
+    $gone = Wait-Until { @(Entries).Count -eq 0 } 60
+    Start-Sleep -Seconds 2
+    $still = (Running).Count
+    $run = (Get-ItemProperty $runKey -Name CritterOverlay -ErrorAction SilentlyContinue).CritterOverlay
+    Stop-App
+    Start-Copy $steamExe
+    $left = Started
+    $null = Ask-ToClose
+    $closed = Wait-Until { (Running).Count -eq 0 } 20
+    $kept = Data-Kept
+    Say "left" ($gone -and $left.Contains("Steam build") -and $left.EndsWith("save loaded") -and $closed -and $kept -eq "") "the itch copy $(if ($gone) { 'uninstalled' } else { 'is still installed' }), the Steam copy started again: $(if ($left) { $left.Substring($left.LastIndexOf('|') + 2) } else { 'no START line' }); after a full quit the data is $(if ($kept -eq '') { 'kept' } else { $kept })"
+    Info "left" "the itch copy's uninstaller left $still copies running (the Steam copy was) and the start-up entry $(if ($run) { $run } else { 'gone' })"
+    Stop-App
+
     # --- tour ---------------------------------------------------------------------
     if ($Tour) {
         # vm-run.ps1's console window is this script's, and the copies started
@@ -456,11 +480,10 @@ try {
         Say "tour" ($done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10) "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tourDir\*.png" -ErrorAction SilentlyContinue).Count) pictures in $tourDir$(if (-not $done) { '; it did not finish in 6 minutes' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
         Stop-App
     }
-
-    Wipe
 } catch {
     Say "script" $false "$_"
-    Stop-App
+} finally {
+    Wipe   # nothing left installed, also when a row above stopped the script
 }
 
 $(if ($script:failed.Count -eq 0) { "STEAM CHECK PASS" } else { "STEAM CHECK FAIL: " + ($script:failed -join ", ") }) | Add-Content $results
