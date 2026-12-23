@@ -10,16 +10,28 @@ For whoever picks this up next. Rules: `docs/release-3.7-plan.md`, section 5.
 3. Turnarounds beside today's drawings: `python design/studio/otter_turnaround.py otter|squirrel BEFORE_DIR`. Seen only by
    their maker so far: no critic or judge has marked them.
 
-**Next**
-- When the shared kit (the kitten's chat) is on `release-3.7`: merge it, move both models onto it, drop `otter_solid.py`.
-- Then the core clips in the specs' order (P1), a helper per critter, and the loop in section 6 of the plan.
+3. The otter is moved onto the shared kit (`otter_model.py` needs `kit.py` and `kit_out.py`, PR 226). Until that is on
+   `release-3.7`, run it with a folder holding both files on PYTHONPATH. `otter_turnaround.py otter` no longer works; use
+   `otter_model.py OUT.png`. The squirrel is still on `otter_solid.py`.
 
-**Known faults in the stills**
-- Otter: the body is narrower than today's round one seen from the front; the nose should be today's rounded triangle, not
-  an oval; the back line has faint corners; the walk should keep today's head turned 35 to 40 degrees towards the player.
-- Squirrel: ear tufts smaller than today's; sitting, the head hides too much of the tail (swing or move it out by about
-  20 units); the haunch wants its own ink line, as today; the mouth is broken up at three-quarter; the hind feet should
-  splay wider when it sits.
+**Next**
+1. Merge `origin/release-3.7` once the kit is in. Re-render the otter's turnaround; check the bib is a closed oval and the smile shows.
+2. Squirrel onto the kit. Its tail needs `limb(..., fluff=)`, asked of the lead on 23 Dec, and a stripe that faces the
+   camera. If there is no answer, write both and send them for review; don't fork.
+3. Test the face rule (rest at yaw 28 to 38, quick through 46 to 58) on both turning all the way; report to the lead, copy
+   the overseeing session.
+4. Core clips, P1 in the specs, 20 pictures a second for one-shots (the kit's rule replaces the specs' 15). Whole body
+   along one path, not a blend of two poses. Then the loop in `docs/animation-critique.md`.
+5. Delete `otter_solid.py`, `otter_trace.c`, `otter_turnaround.py` when the squirrel has moved.
+6. `splash_play` was proposed to the duckling's chat; no answer yet.
+
+**First critic on the stills (23 Dec), ruled**
+- Defects, fixed on the kit otter: body a column and not a ball; no neck; pointed snout; tail end-on read as a third foot (now
+  swept aside, look again at 270); ear a loose hook; far eye cut by the edge (the kit's rule).
+- Defects still to fix on the squirrel: pointed snout (short and blunt, full cheek); head must be wider and the body smaller;
+  sitting tail a slab over the back at 90 and 135 (root it at the middle of the rump); scallops must go over the tail's tip;
+  mouth a zigzag at three-quarter; blush and mouth lost in profile.
+- Overruled: "the tail changed sides". Today it is on that side after facing left.
 
 **Corrections from the studies**
 - Real sizes at zoom 1: the otter is about 126 px long side-on and 96 tall; the squirrel stands 75 to 79 tall.

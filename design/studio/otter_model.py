@@ -1,210 +1,164 @@
-"""The otter as a solid thing, and its turnaround: today's drawing (studio round 2, option 4) given depth.
+"""The otter as soft solids: a pose (a flat dict of numbers) in, a kit.Scene out. (kit.md has the rules.)
 
-    python design/studio/otter_model.py [out.png]     the turnaround sheet, eight directions, sitting and walking
+Its measurements are today's drawing's (studio round 2, option 4): the head 120 x 100, eyes 25 either side of the
+middle, a round body 108 wide sitting, and 140 long by 72 deep walking. The same animal does both: the spine lets out
+and the ball becomes a long low body.
+
+A pose's places are in the otter's own frame (X screen right when it faces us, Y up, Z forward), turned by `yaw`.
+The head's turn is as the viewer sees it.
+
+    python design/studio/otter_model.py OUT.png      sit and stand, turned eight ways
 """
 import math
 import os
 import sys
 
-os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
-import numpy as np
-
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from otter_solid import (Body, curve, Ell, Eye, Group, Head, Shot, Tube, draw, facing, norm, rgb, rx, ry, rz, shrink, smooth,
-                         strokes, v3, F)
+import numpy as np
+import kit as K
+from kit import v3, unit, rot
 
-COLOURS = {
-    'common': dict(fur='#A8744E', fur_dk='#8F6141', face='#F3E1C8', ol='#6B4A3A', iris=None),
-    'sea': dict(fur='#6F5243', fur_dk='#5C4337', face='#EFE4D6', ol='#4A342B', iris=None),
-    'snow': dict(fur='#ECE8E4', fur_dk='#D6D0CC', face='#FFFFFF', ol='#6B4A3A', iris='#6FB7E8'),
-}
-EYE, BLUSH, NOSE, EAR_IN = '#2B2330', '#F59C9C', '#4A3632', '#F4B3AA'
-HR = (60.0, 50.0, 52.0)              # the head's half sizes
+SKULL = v3(58, 48, 50)
+SNOUT = (v3(0, -23, 37), v3(29, 18, 21))
+EYES = (25.2, 4, 14.4, 16.2)
+NOSE = [(-9, -15.4), (0, -12), (9, -15.4), (6, -22.4), (0, -24), (-6, -22.4)]
+MOUTH = [[(-6.5, -31.5), (-3.4, -34.6), (0, -35.6), (3.4, -34.6), (6.5, -31.5)]]
+WHISKERS = [[(s * 22, v), (s * 43, w)] for s in (-1, 1) for v, w in ((-21, -17.5), (-25, -25), (-29, -33))]
+FUR, FUR_DK, CREAM, EAR = '#A8744E', '#8F6141', '#F3E1C8', '#F4B3AA'
 
-
-# --- poses: everything in critter space (forward, up, left), rig units ----------------------------------
+STAND = dict(
+    yaw=0.0, x=0.0, y=0.0, z=0.0,
+    hip=(0, 41, -42), hip_p=0.0, chest=(0, 43, 34), chest_p=6.0, belly=3.0, fat=1.0, lean=0.0,
+    head=(0, 90, 60), hyaw=0.0, hpitch=0.0, hroll=0.0,
+    fl=(19, 0, 36), fr=(-19, 0, 36), bl=(20, 0, -46), br=(-20, 0, -46),
+    fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0,
+    tail=(-34, -30, -20, -6, 12, 32, 50, 62), tail_y=(0, 0, 0, 0, 0, 0, 0, 0),
+    ear_l=0.0, ear_r=0.0, lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0,
+)
 SIT = dict(
-    spine=[(-6, 44, 0), (-3, 62, 0), (0, 80, 0), (2, 94, 0)], rad=[53, 54, 48, 39],
-    head=(6, 142, 0), yaw=0, pitch=0, roll=0,
-    fore=[((14, 80, 30), (52, 68, 13)), ((14, 80, -30), (52, 68, -13))], fore_r=(11, 9),
-    hind=[((14, 30, 32), (40, 6, 27)), ((14, 30, -32), (40, 6, -27))], hind_r=(20, 10),
-    tail=[(-34, 24, 4), (-58, 15, 34), (-52, 10, 84), (-36, 13, 118), (-28, 32, 130)], tail_r=[20, 15, 10, 6, 3],
-    belly=(0.46, 0.44, 0.66))
-WALK = dict(
-    spine=[(-62, 40, 0), (-26, 46, 0), (14, 42, 0), (50, 44, 0)], rad=[33, 38, 35, 33],
-    head=(62, 90, 0), yaw=None, pitch=0, roll=0,
-    fore=[((40, 30, 18), (42, 6, 17)), ((40, 30, -18), (56, 6, -17))], fore_r=(12, 9),
-    hind=[((-42, 30, 18), (-44, 6, 19)), ((-42, 30, -18), (-30, 6, -19))], hind_r=(14, 9),
-    tail=[(-84, 38, 0), (-110, 27, 0), (-134, 24, 0), (-152, 33, 0), (-160, 48, 0)], tail_r=[24, 17, 11, 6.5, 3],
-    belly=(0.5, 0.56, 0.62))
+    STAND, hip=(0, 47, -6), hip_p=62.0, chest=(0, 77, 0), chest_p=78.0, belly=0.0, head=(0, 141, 6),
+    fl=(13, 60, 44), fr=(-13, 60, 44), bl=(28, 0, 30), br=(-28, 0, 30),
+    tail=(-24, -8, 0, 2, 4, 14, 38, 66), tail_y=(-40, -62, -80, -92, -98, -100, -100, -100),
+)
+TAIL_SEG, TAIL_R = 15.6, (20, 18, 15.5, 12.5, 9.8, 7.4, 5.2, 3.4, 2.0)
 
 
-def build(pose, shot, version='common', heading=0.0, head_turn=None, eyes=1.0):
-    """The groups for a pose, and what is drawn after them (whiskers)."""
-    C = {k: rgb(v) if v and k != 'iris' else v for k, v in COLOURS[version].items()}
-    body = Body(heading)
-    left = body.way((0, 0, 1))
-    groups = []
-
-    def fur(P, N, _):
-        return np.repeat(C['fur'][None], len(P), 0)
-
-    # --- the body: a tube along its spine, cream down the front
-    S = curve([body(p) for p in pose['spine']], 14)
-    R = np.interp(np.linspace(0, len(pose['rad']) - 1, 14), np.arange(len(pose['rad'])), pose['rad'])
-    R = curve(np.column_stack([pose['rad']] * 3), 14)[:, 0]
-    torso = Tube(S, R)
-    mid, half, wide = pose['belly']
-
-    def paint_body(P, N, _):
-        c = fur(P, N, _)
-        d, s, o = torso.near(P)
-        s0 = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=1))])
-        total = s0[-1] + R[0] + R[-1]
-        T = norm(np.gradient(S, axis=0))
-        t = np.stack([np.interp(s, s0, T[:, j]) for j in range(3)], 1)
-        c0 = np.stack([np.interp(s, s0, S[:, j]) for j in range(3)], 1)
-        q = P - c0
-        along = (s + R[0] + (q * t).sum(1)) / total
-        r = np.interp(s, s0, R)
-        belly = np.cross(left, t)
-        front = (q * belly).sum(1) > 0
-        side = (q @ left) / r
-        c[front & (P[:, 1] > pose.get('belly_low', 0)) & (((along - mid) / half) ** 2 + (side / wide) ** 2 < 1)] = C['face']
-        return c
-
-    groups.append(Group('body', [torso], paint_body))
-
-    # --- limbs
-    def limb(hip, foot, r, name, big):
-        hip, foot = body(hip), body(foot)
-        far = float(shot.V[2] @ (hip - S.mean(0)))
-        k = float(smooth(4, -14, far)) if abs(shot.V[2] @ left) > 0.5 else 0.0
-        colour = C['fur'] * (1 - k) + C['fur_dk'] * k
-        fw = body.way((1, 0, 0))
-        if big:                                              # a webbed foot, flat on the ground, toes forward
-            Rf = np.stack([left, v3(0, 1, 0), fw], 1)
-            toe = foot + fw * 5
-            shapes = [Tube([hip, foot + v3(0, 4, 0)], [r[0], r[1]]), Ell(toe, big, Rf)]
-        else:
-            shapes = [Tube([hip, foot], [r[0], r[1]])]
-
-        def paint(P, N, _):
-            c = np.repeat(colour[None], len(P), 0)
-            if big:                                          # two lines part the toes
-                q = P - toe
-                a, b = q @ left, q @ fw
-                line = (np.minimum(np.abs(a - 5), np.abs(a + 5)) < 1.0) & (b > big[2] * 0.35)
-                c[line] = c[line] * 0.45 + C['ol'] * 0.55
-            return c
-        return Group(name, shapes, paint, k=8)
-
-    sit = pose['spine'][-1][1] - pose['spine'][0][1] > 30
-    for i in (0, 1):
-        groups.append(limb(*pose['hind'][i], pose['hind_r'], 'hind%d' % i, (16, 8, 17) if sit else (12, 6.5, 15)))
-        groups.append(limb(*pose['fore'][i], pose['fore_r'], 'fore%d' % i, None if sit else (11, 6.5, 13)))
-
-    # --- the tail
-    groups.append(Group('tail', [Tube(curve([body(p) for p in pose['tail']], 16),
-                                      np.interp(np.linspace(0, 4, 16), range(5), pose['tail_r']))], fur))
-
+def model(p):
+    s = K.Scene()
+    B = rot(p['yaw'])
+    o = v3(p['x'], p['y'], p['z'])
+    W = lambda q: o + B @ v3(q)
+    hip, chest = v3(p['hip']), v3(p['chest'])
+    lean, fat = rot(0, 0, p['lean']), p['fat']
+    # --- the body: haunches, belly and chest. Drawn up it is a ball; let out it is long and low, and as much otter
+    d = chest - hip
+    n = np.linalg.norm(d)
+    let = float(np.clip((n - 30) / 46, 0, 1))                              # 0 sitting, 1 stretched along
+    s.group('torso', k=26)
+    Rh, Rc = B @ lean @ rot(0, p['hip_p']), B @ lean @ rot(0, p['chest_p'])
+    big = v3(51 - 15 * let, 47 - 11 * let, 45 - 6 * let) * fat
+    s.egg('torso', W(hip), big, Rh, rest=((0, 0, -38), (36, 36, 39)), part='hip')
+    mid = (hip + chest) / 2 + v3(0, p['belly'], 0)
+    z_ = unit(d)                                                           # the belly's axes: Z along the back, Y out of it
+    x_ = unit(np.cross([0, 1, 0], z_)) if abs(z_[1]) < 0.98 else v3(1, 0, 0)
+    Rm = B @ lean @ np.stack([x_, np.cross(z_, x_), z_], 1)
+    s.egg('torso', W(mid), v3(46 - 11 * let, 42 - 7 * let, 34 + n * 0.18) * fat, Rm, rest=((0, 0, 0), (35, 35, 40)), part='belly')
+    s.egg('torso', W(chest), v3(37 - 3 * let, 34, 31 + 2 * let) * fat, Rc, rest=((0, 0, 38), (34, 34, 33)), part='chest')
+    # --- short legs; the hands are round and small
+    up_ = lambda q: q[1] > 22
+    for f, front in (('fl', True), ('fr', True), ('bl', False), ('br', False)):
+        sd = 1 if f[1] == 'l' else -1
+        foot, lift = v3(p[f]), p[f + '_p']
+        base, turn, bones = (chest, p['chest_p'], (27, 27)) if front else (hip, p['hip_p'], (24, 22))
+        hand = front and up_(foot)
+        top = base + rot(0, turn) @ (v3(sd * 23, -10, 4) if front else v3(sd * 24, -14, 4))
+        ank = foot + (v3(0, 0, -5) if hand else v3(0, 9, -3))
+        pole = (sd * 0.5, -0.6, -0.5) if hand else (sd * 0.15, 0.1, -1) if front else (sd * 0.4, 0.2, 1)
+        j, ank = K.reach_joint(top, ank, *bones, pole)
+        s.group(f, k=9, into='torso', kin=16, root=W(top), reach=30)
+        r = (11.5, 9.5, 8.0) if front else (17 + 3 * (1 - let), 13, 9.5)
+        part = 'arm' if front else 'leg'
+        s.limb(f, W(top), W(j), r[0], r[1], part=part, rest=((0, 0, 0), 27))
+        s.limb(f, W(j), W(ank), r[1], r[2], part=part, rest=((0, 27, 0), 27))
+        if hand:
+            s.egg(f, W(foot), (8, 7, 8.5), B, part='hand', rest=((0, 0, 0), (8, 7, 8.5)))
+            continue
+        Rp = B @ rot(sd * 7, -lift)
+        w = (12, 7.5, 14) if front else (13.5, 8, 17)
+        c = W(foot + rot(0, -lift) @ v3(0, w[1], 4))
+        s.egg(f, c, w, Rp, part='paw', rest=((0, 0, 0), w))
+        for t in (-4.4, 4.4):                                              # the toes
+            a = [c + Rp @ v3(t, y, math.sqrt(max(0, 1 - (t / w[0]) ** 2 - (y / w[1]) ** 2)) * w[2]) for y in (-4.5, -2.0, 0.6)]
+            if (K.camera() @ (Rp @ v3(t * 0.3, 0, 1)))[2] > 0.12:
+                s.marks.append((a, 2.0, None, 0.6))
+    # --- the tail: thick where it leaves the back, one line running into it
+    q = hip + rot(0, min(p['hip_p'], 40)) @ v3(0, 2 - 14 * (1 - let), -30 - 4 * let)
+    s.group('tail', k=9, into='torso', kin=14, root=W(q), reach=22)
+    bones = [W(q)]
+    for i, (e, a) in enumerate(zip(p['tail'], p['tail_y'])):
+        e, a = math.radians(e), math.radians(a)
+        q2 = q + v3(-math.sin(a) * math.cos(e), math.sin(e), -math.cos(a) * math.cos(e)) * TAIL_SEG
+        q2[1] = max(q2[1], TAIL_R[i + 1] + 1)
+        s.limb('tail', W(q), W(q2), TAIL_R[i], TAIL_R[i + 1], part='tail', rest=((0, i * TAIL_SEG, 0), TAIL_SEG))
+        q = q2
+        bones.append(W(q))
     # --- the head
-    hy = heading if head_turn is None else head_turn
-    H = Head(body(pose['head']), hy, pose['pitch'], pose['roll'])
-    w = H.out
-    skull = [Ell(w((0, 0, 0)), HR, H.R), Ell(w((0, -23, 41)), (31, 19.5, 24), H.R)]
-    head = Group('head', skull, None, k=16)
-    turn = facing(H, shot)
-    E = [Eye(H, head.d, s * 25.2, 4.0, 14.6, 16.4, turn, rx_=HR[0]) for s in (-1, 1)]
-
-    def paint_head(P, N, shot):
-        c = fur(P, N, shot)
-        L = H.loc(P)
-        x, y, z = L[:, 0], L[:, 1], L[:, 2]
-        front = z > 0
-        c[front & ((x / 37.2) ** 2 + ((y + 27.5) / 21.0) ** 2 < 1)] = C['face']
-        for s in (-1, 1):
-            b = front & (((x - s * 40) / 9.5) ** 2 + ((y + 14.5) / 5.4) ** 2 < 1)
-            c[b] = c[b] * 0.45 + rgb(BLUSH) * 0.55
-            ring = np.abs(np.sqrt(((x - s * 10) / 12) ** 2 + ((y + 25) / 9.5) ** 2) - 1) * 10 < 1.0
-            c[front & ring] = c[front & ring] * 0.55 + C['ol'] * 0.45
-            for i in range(3):
-                dot = (x - s * (7 + i * 5)) ** 2 + (y + 24 + (i % 2) * 4) ** 2 < 1.96
-                c[front & dot] = c[front & dot] * 0.5 + C['ol'] * 0.5
-        # the smile
-        m = front & (np.abs(x) < 6.6) & (np.abs(y + 41.5 - (x / 6) ** 2 * 4.5) < 1.5)
-        c[m] = C['ol']
-        # the eyes
-        cam = P @ shot.V.T
-        for e in E:
-            u, v, n = e.uv(L)
-            up = 1 - eyes
-            inside = ((u / e.a) ** 2 + (v / e.b) ** 2 < 1) & (n > -14)
-            if eyes > 0.15:
-                lid = v < e.b * (1 - 2 * up)
-                m = inside & lid
-                c[m] = rgb(EYE)
-                if C['iris']:
-                    ir = m & ((u / (e.a * 0.86)) ** 2 + ((v + e.b * 0.1) / (e.b * 0.8)) ** 2 < 1) & (v < e.b * 0.25)
-                    c[ir] = rgb(C['iris'])
-                    c[m & ((u / (e.a * 0.5)) ** 2 + (v / (e.b * 0.55)) ** 2 < 1)] = rgb(EYE)
-                o = shot.cam(H.out(e.p))
-                fs = max(0.45, abs(float(shot.V[2] @ (H.R @ e.n))))
-                du, dv = cam[:, 0] - o[0], cam[:, 1] - o[1]
-                for hx, hy_, r in ((-0.36, 0.42, 0.42), (0.4, -0.38, 0.19)):
-                    c[m & (((du - hx * e.a * fs) / (0.5 + fs * 0.5)) ** 2 + (dv - hy_ * e.b) ** 2 < (r * e.a) ** 2)] = 255.0
-            else:
-                m = (np.abs(u) < 12) & (np.abs(v + 6 - (u / 12) ** 2 * 7) < 1.6) & (n > -14)
-                c[m] = C['ol']
-        return c
-
-    head.paint = paint_head
-    for s in (-1, 1):
-        ear = Ell(w((s * 47, 31, -6)), (13, 12, 7), H.R)
-
-        def paint_ear(P, N, _, s=s):
-            c = fur(P, N, _)
-            L = H.loc(P)
-            c[(((L[:, 0] - s * 48) / 6.8) ** 2 + ((L[:, 1] - 31) / 6.2) ** 2 < 1) & (L[:, 2] > -6)] = rgb(EAR_IN)
-            return c
-        groups.append(Group('ear%d' % s, [ear], paint_ear, ink=0.9))
-    groups.append(head)
-    np_, _ = H.skin(head.d, 0, -18.5)
-    balls = [Ell(w(np_ + v3(x, y, -1.5)), (r, r * 0.86, r), H.R) for x, y, r in ((-5.4, 1.6, 4.3), (5.4, 1.6, 4.3), (0, -3.0, 4.2), (0, 1.4, 5.0))]
-    groups.append(Group('nose', balls, lambda P, N, _: np.repeat(rgb(NOSE)[None], len(P), 0), k=5, ink=0.5))
-
-    lines = []
-    for s in (-1, 1):
-        for k in (-1, 0, 1):
-            a, n = H.skin(head.d, s * 22, -25 - k * 4)
-            if s * turn < -55:
-                pass
-            tip = a + v3(s * 19, -k * 5 + 1, 1.0)
-            lines.append(([w(a + n * 1.5), w((a + tip) / 2 + n * 2), w(tip)], C['ol'], 1.8, 0.55))
-    return groups, lines, C, H
+    H, R = W(p['head']), rot(p['hyaw'], p['hpitch'], p['hroll'])
+    s.group('head', k=13)
+    s.egg('head', H, SKULL, R, part='skull', rest=((0, 0, 0), SKULL))
+    s.egg('head', H + R @ SNOUT[0], SNOUT[1], R, part='skull', rest=SNOUT)
+    for sd, k in ((1, 'ear_l'), (-1, 'ear_r')):
+        g = 'ear' + ('l' if sd > 0 else 'r')
+        s.group(g, k=4)
+        s.egg(g, H + R @ v3(sd * 46, 31, -6), (11.5, 10.5, 7), R @ rot(sd * 16, 0, sd * p[k]), part='ear', rest=((0, 0, 0), (11.5, 10.5, 7)))
+    up = unit(v3(p['head']) - chest)
+    f = lambda n: (W(p[n]), p[n][1] < 0.5)
+    s.record = dict(head=(H, SKULL, R), body=W(mid), feet={n: f(n) for n in ('fl', 'fr', 'bl', 'br')}, bones={'tail': bones},
+                    anchors=dict(paw=W(v3(p['fr']) + v3(0, 0, 9)), mouth=H + R @ v3(0, -34, 58), scruff=W(chest + up * 26 - v3(0, 0, 16)), tail=bones[-1]),
+                    neck=(W(chest * 0.5 + v3(p['head']) * 0.5 - v3(0, 14, 2)), B @ K.aim(up), 36), chest=(W(chest) + Rc @ v3(0, -26, 16), Rc, 28),
+                    grip=(W((v3(p['fl']) + v3(p['fr'])) / 2 + v3(0, 0, 6)), B, 13))
+    s.face = K.Face(H, R, SKULL, EYES, nose=NOSE, mouth=MOUTH, blush=(39, -15, 9.5, 5.6), whiskers=WHISKERS,
+                    lid=(p['lid_l'], p['lid_r']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
+                    mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], muzzle=9.0, mouth_at=(0.0, -34.0))
+    return s
 
 
-def picture(pose, version='common', heading=0.0, head_turn=None, turn=0.0, box=(-150, -14, 150, 215), px=1.0, ss=3, eyes=1.0, pitch=8.0):
-    shot = Shot(box, px * ss, pitch, turn)
-    groups, lines, C, _ = build(pose, shot, version, heading, head_turn, eyes)
-    im, z, _ = draw(groups, shot, C['ol'])
-    return shrink(strokes(im, z, shot, lines), ss)
+# --- markings, on the resting otter ---------------------------------------------------------------------------------
+def muzzle(q):
+    return (q[:, 2] > 0) & ((q[:, 0] / 36) ** 2 + ((q[:, 1] + 28) / 21) ** 2 < 1)
 
 
-def _one(job):
-    pose, kw = job
-    return picture(pose, **kw)
+def bib(q):
+    return (q[:, 1] < -3) & ((q[:, 0] / 25) ** 2 + ((q[:, 2] - 6) / 56) ** 2 < 1)
+
+
+def ear_in(q):
+    return (q[:, 2] > 0) & ((q[:, 0] / 6.4) ** 2 + ((q[:, 1] + 0.5) / 5.8) ** 2 < 1)
+
+
+def coat(fur, cream, **k):
+    return K.Look(fur, {}, [(cream, ('skull',), muzzle), (cream, ('hip', 'belly', 'chest'), bib), (EAR, ('ear',), ear_in)], nose='#4A3632', **k)
+
+
+LOOKS = {'common': coat(FUR, CREAM), 'sea': coat('#6F5243', '#EFE4D6'), 'snow': coat('#ECE8E4', '#FFFFFF', iris='#6FB7E8')}
+POSES = {'stand': dict(STAND, yaw=90, hyaw=34, hpitch=6), 'sit': dict(SIT, hpitch=5)}
+
+
+def turnaround(model, looks, poses, out, look='common'):
+    """Each pose turned eight ways, head and body together."""
+    from PIL import Image
+    import kit_out
+    rows = []
+    with kit_out.gate():
+        for p in poses:
+            rows.append([K.colour(K.solve(model(dict(p, yaw=a, hyaw=a))), looks[look], zoom=2) for a in range(0, 360, 45)])
+    ims = [im[0] if isinstance(im, tuple) else im for r in rows for im in r]
+    w, h = max(i.width for i in ims), max(i.height for i in ims)
+    sheet = Image.new('RGBA', (w * 8, h * len(rows)), (243, 230, 214, 255))
+    for i, im in enumerate(ims):
+        sheet.alpha_composite(im, (i % 8 * w + (w - im.width) // 2, i // 8 * h + h - im.height))
+    sheet.convert('RGB').save(out)
 
 
 if __name__ == '__main__':
-    import time
-    from PIL import Image
-    from otter_solid import run
-    out = sys.argv[1] if len(sys.argv) > 1 else 'otter_turn.png'
-    t = time.time()
-    W, H = 300, 229
-    sheet = Image.new('RGBA', (W * 8, H * 2), (243, 230, 214, 255))
-    for i, im in enumerate(run(_one, [(p, dict(turn=k * 45, ss=2)) for p in (SIT, WALK) for k in range(8)], 1)):
-        sheet.alpha_composite(im, (i % 8 * W, i // 8 * H))
-    sheet.convert('RGB').save(out)
-    print(round(time.time() - t, 1), 's')
+    turnaround(model, LOOKS, (SIT, STAND), sys.argv[1])
