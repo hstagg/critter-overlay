@@ -1152,10 +1152,12 @@ func _pace_frames() -> void:
 	# full-screen app, or nobody out) needs only enough for the tray and the
 	# shortcuts; everyone asleep needs only the slow breathing (10 fps). Any of
 	# the app's own windows open: full speed, so they feel smooth (asked every
-	# frame, and at once when Settings, the Studio or a report opens). At 5 fps the
+	# frame, and at once when Settings, the Studio or a report opens). A critter
+	# in the hand too: at 30 the game sees too little of a short flick to tell
+	# it from a carry (throw_test.gd). At 5 fps the
 	# deltas add up to real time only because project.godot runs 10 physics
 	# ticks a second, not 60 (see delta_test.gd).
-	var ui_open: bool = waiting_welcome or prop_dragging or _on_screen(settings_win) or _on_screen(studio_win) or _on_screen(report_win) \
+	var ui_open: bool = waiting_welcome or prop_dragging or hosts.any(func(h): return h.state == "held") or _on_screen(settings_win) or _on_screen(studio_win) or _on_screen(report_win) \
 		or (tray != null and tray.panel != null and tray.panel.visible) or (toasts != null and not toasts.toasts.is_empty())
 	var cap := 0 if ui_open else 30
 	if not ui_open and (paused or busy_hidden or hosts.is_empty()):

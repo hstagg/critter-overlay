@@ -14,7 +14,10 @@ extends Node
 ## Throwing (design decision, 6 Oct): a gentle throw slides across the screen,
 ## bounces off its sides and stops; a hard one leaves the screen, at a capped
 ## speed so nothing flies off like a cannon. Sliding critters knock into each
-## other like pool balls (main.gd _bumps).
+## other like pool balls (main.gd _bumps). A hand stops a moment before its
+## finger lifts, so a flick still throws if it stopped just before the button
+## came up; a slower carry, or a longer stop, sets the critter down
+## (_let_go_speed; throw_test.gd plays a hand's strokes through it).
 
 signal gone(host)
 
@@ -28,6 +31,10 @@ const WINDOW := 240.0          # px across at zoom 1: room for a tall hat and a 
 const FOOT_DROP := 50.0        # px at zoom 1 the feet sit below the window's centre
 const LEDGE := 120.0           # px below the top of the screen where top walkers' feet are
 const DRAG_THRESHOLD := 8.0    # px of travel that turns a click into a drag
+const THROW_OVER := 0.12       # s: a throw goes at the pointer's speed over this long
+const LATE := 0.2              # s: how long a flick may have stopped before the button comes up
+const STILL := 3.0             # px: a stopped pointer moves this little as the finger lifts
+const FLICK := 850.0           # px/s: slower than this was a carry, and a stop ends it
 const ESCAPE_SPEED := 3000.0   # px/s: only a hard flick leaves the screen
 const MAX_THROW := 3600.0      # px/s: the fastest anything goes
 const SLIDE_FRICTION := 0.8    # 1/s: a good throw crosses the screen
@@ -380,7 +387,7 @@ func tick(delta: float) -> void:
 			foot = m + grab_offset
 			moved = maxf(moved, m.distance_to(grab_from))
 			history.append([_clock(), m])
-			while history.size() > 2 and history[-1][0] - history[0][0] > 0.12:
+			while history.size() > 2 and history[-1][0] - history[0][0] > THROW_OVER + LATE:
 				history.pop_front()
 		"sliding":
 			critter.tick(delta)
@@ -512,15 +519,34 @@ func _release() -> void:
 		critter.held = false
 		pop()
 		return
-	var v := Vector2.ZERO
-	if history.size() >= 2:
-		var a = history[0]
-		var b = history[-1]
-		v = (b[1] - a[1]) / maxf(b[0] - a[0], 0.001)
-	launch(v)
+	launch(_let_go_speed())
 	main.note_throw()
 	if state == "thrown":
 		main.play_sound(Species.row(species)["sound"], species)
+
+
+func _let_go_speed() -> Vector2:
+	# The pointer's speed as the button came up, or as it stopped if that
+	# was a flick that stopped just before.
+	var end := history.size() - 1
+	var stop := end
+	while stop > 0 and history[stop - 1][1].distance_to(history[end][1]) <= STILL:
+		stop -= 1
+	if _clock() - history[stop][0] <= LATE:
+		var flick := _speed_at(stop)
+		if flick.length() >= FLICK:
+			return flick
+	return _speed_at(end)
+
+
+func _speed_at(i: int) -> Vector2:
+	# Over the THROW_OVER before sample i, or the one step before it.
+	if i < 1:
+		return Vector2.ZERO
+	var from := i - 1
+	while from > 0 and history[i][0] - history[from - 1][0] <= THROW_OVER:
+		from -= 1
+	return (history[i][1] - history[from][1]) / maxf(history[i][0] - history[from][0], 0.001)
 
 
 func launch(v: Vector2) -> void:

@@ -7,7 +7,8 @@ extends SceneTree
 ## asked once a second, so Settings, the tray panel and the notes opened at
 ## the resting rate and stayed there for up to a second: a window that sat
 ## still, then caught up (2026-12-08). Now it asks every frame, and at once
-## when Settings opens, as it already did for the Studio and a report.
+## when Settings opens, as it already did for the Studio and a report. A
+## critter held in the hand gets full speed as well: a throw is read from it.
 ##
 ##   godot --headless --path godot --script res://pace_test.gd
 
@@ -42,6 +43,9 @@ func _init() -> void:
 		var f := body(src, "\nfunc %s(" % opener[0], "\nfunc ")
 		var at := f.find(opener[1])
 		check(at >= 0 and f.find("_pace_frames()", at) > at, "%s: full speed as soon as its window is open" % opener[0])
+
+	var pace := body(src, "\nfunc _pace_frames() -> void:", "\n\n\n")
+	check(pace.get_slice("var ui_open: bool =", 1).get_slice("var cap", 0).contains("h.state == \"held\""), "a critter in the hand has full speed")
 
 	print("PACE TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(1 if fails else 0)
