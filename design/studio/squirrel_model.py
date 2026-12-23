@@ -34,8 +34,8 @@ SIT = dict(
     spine=[(-4, 33, 0), (0, 46, 0), (3, 62, 0)], rad=[35, 36, 27],
     head=(6, 130, 0), pitch=0, roll=0,
     fore=[((12, 60, 22), (35, 48, 13)), ((12, 60, -22), (35, 48, -13))], fore_r=(8, 8),
-    hind=[((2, 24, 26), (26, 6, 24)), ((2, 24, -26), (26, 6, -24))], hind_r=(17, 8), splay=38,
-    tail=plume((-30, 22, 6), 72, CURL, CURL_R), belly=(0.44, 0.52, 0.72))
+    hind=[((2, 24, 26), (26, 6, 24)), ((2, 24, -26), (26, 6, -24))], hind_r=(17, 8), splay=54,
+    tail=plume((-30, 22, 22), 76, CURL, CURL_R), belly=(0.44, 0.52, 0.72))
 WALK = dict(
     spine=[(-22, 42, 0), (2, 47, 0), (28, 47, 0)], rad=[30, 30, 25],
     head=(66, 98, 0), pitch=0, roll=0,
@@ -54,8 +54,8 @@ def build(pose, shot, version='common', heading=0.0, head_turn=None, eyes=1.0):
         return np.repeat(C['fur'][None], len(P), 0)
 
     # --- the body
-    S = curve([body(p) for p in pose['spine']], 6)
-    R = np.interp(np.linspace(0, len(pose['rad']) - 1, 6), np.arange(len(pose['rad'])), pose['rad'])
+    S = curve([body(p) for p in pose['spine']], 12)
+    R = curve(np.column_stack([pose['rad']] * 3), 12)[:, 0]
     s0 = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=1))])
     T = norm(np.gradient(S, axis=0))
     torso = Tube(S, R)
@@ -84,6 +84,8 @@ def build(pose, shot, version='common', heading=0.0, head_turn=None, eyes=1.0):
             k = float(smooth(4, -14, far)) if abs(shot.V[2] @ left) > 0.5 else 0.0
             colour = C['fur'] * (1 - k) + C['fur_dk'] * k
             sg = 1 if pose[kind][i][0][2] > 0 else -1
+            if kind == 'hind' and not pose['splay']:
+                hip = hip + left * sg * 9           # the haunch stands off the flank, so it keeps its own line
             shapes = [Tube([hip, foot + v3(0, 3, 0)], r)]
             toe, Rf, big = None, None, None
             if kind == 'hind' or pose['splay'] == 0:
@@ -167,8 +169,8 @@ def build(pose, shot, version='common', heading=0.0, head_turn=None, eyes=1.0):
             c[((q[:, 0] / 7.2) ** 2 + (q[:, 1] / 20) ** 2 < 1) & (q[:, 2] > 0)] = rgb(EAR_IN)
             return c
         groups.append(Group('ear%d' % s, [cup], paint_ear))
-        tb = tip - up * 6
-        wisps = [Tube([w(tb), w(tb + up * 15 + v3(o * 3.6, abs(o) * -3, o * 1.5))], [5.2, 1.2]) for o in (-1, 1)]
+        tb = tip - up * 4
+        wisps = [Tube([w(tb), w(tb + up * 23 + v3(o * 4.6, abs(o) * -3, o * 1.5))], [6.6, 1.4]) for o in (-1, 1)]
         groups.append(Group('tuft%d' % s, wisps, lambda P, N, _: np.repeat(C['tuft'][None], len(P), 0), k=3, ink=0.75))
     groups.append(head)
     np_, _ = H.skin(head.d, 0, -17.5)

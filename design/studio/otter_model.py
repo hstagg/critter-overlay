@@ -24,9 +24,9 @@ HR = (60.0, 50.0, 52.0)              # the head's half sizes
 
 # --- poses: everything in critter space (forward, up, left), rig units ----------------------------------
 SIT = dict(
-    spine=[(-6, 44, 0), (-3, 62, 0), (0, 80, 0), (2, 94, 0)], rad=[49, 51, 46, 38],
+    spine=[(-6, 44, 0), (-3, 62, 0), (0, 80, 0), (2, 94, 0)], rad=[53, 54, 48, 39],
     head=(6, 142, 0), yaw=0, pitch=0, roll=0,
-    fore=[((10, 82, 30), (47, 67, 13)), ((10, 82, -30), (47, 67, -13))], fore_r=(11, 9),
+    fore=[((14, 80, 30), (52, 68, 13)), ((14, 80, -30), (52, 68, -13))], fore_r=(11, 9),
     hind=[((14, 30, 32), (40, 6, 27)), ((14, 30, -32), (40, 6, -27))], hind_r=(20, 10),
     tail=[(-34, 24, 4), (-58, 15, 34), (-52, 10, 84), (-36, 13, 118), (-28, 32, 130)], tail_r=[20, 15, 10, 6, 3],
     belly=(0.46, 0.44, 0.66))
@@ -50,8 +50,9 @@ def build(pose, shot, version='common', heading=0.0, head_turn=None, eyes=1.0):
         return np.repeat(C['fur'][None], len(P), 0)
 
     # --- the body: a tube along its spine, cream down the front
-    S = curve([body(p) for p in pose['spine']], 9)
-    R = np.interp(np.linspace(0, len(pose['rad']) - 1, 9), np.arange(len(pose['rad'])), pose['rad'])
+    S = curve([body(p) for p in pose['spine']], 14)
+    R = np.interp(np.linspace(0, len(pose['rad']) - 1, 14), np.arange(len(pose['rad'])), pose['rad'])
+    R = curve(np.column_stack([pose['rad']] * 3), 14)[:, 0]
     torso = Tube(S, R)
     mid, half, wide = pose['belly']
 
@@ -169,7 +170,8 @@ def build(pose, shot, version='common', heading=0.0, head_turn=None, eyes=1.0):
         groups.append(Group('ear%d' % s, [ear], paint_ear, ink=0.9))
     groups.append(head)
     np_, _ = H.skin(head.d, 0, -18.5)
-    groups.append(Group('nose', [Ell(w(np_ + v3(0, 0, -1)), (9.5, 6.6, 5), H.R)], lambda P, N, _: np.repeat(rgb(NOSE)[None], len(P), 0), ink=0.5))
+    balls = [Ell(w(np_ + v3(x, y, -1.5)), (r, r * 0.86, r), H.R) for x, y, r in ((-5.4, 1.6, 4.3), (5.4, 1.6, 4.3), (0, -3.0, 4.2), (0, 1.4, 5.0))]
+    groups.append(Group('nose', balls, lambda P, N, _: np.repeat(rgb(NOSE)[None], len(P), 0), k=5, ink=0.5))
 
     lines = []
     for s in (-1, 1):
