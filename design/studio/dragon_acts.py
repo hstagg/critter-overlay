@@ -600,4 +600,4 @@ def build(out_dir, names, sheet_dir=None):
 
 if __name__ == '__main__':
     build(HERE + '/out/dragon-motion', _args or list(ACTS),
-          os.environ.get('ACT_SHEETS', r'C:\Users\harry\AppData\Local\Temp\claude\s\303274013202\scratchpad'))
+          os.environ.get('ACT_SHEETS', HERE + '/out/dragon-motion'))

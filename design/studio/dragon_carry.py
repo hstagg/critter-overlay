@@ -774,7 +774,7 @@ def build(out_dir, names, debug=False):
         sheet.resize((w * 2, h * 2)).save(os.path.join(SHEETS, f'{tag}.png'))
 
 
-SHEETS = r'C:\Users\harry\AppData\Local\Temp\claude\s\303274013202\scratchpad'
+SHEETS = HERE + '/out/dragon-motion'
 
 
 if __name__ == '__main__':

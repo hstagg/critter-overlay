@@ -81,7 +81,7 @@ from dragon_r5 import OPTIONS, dragon, render, write, f1, ell, path, line, FLAME
 LEN, NECK, BODY = C.LEN, C.NECK, C.BODY
 smooth, window, keyed = C.smooth, C.window, C.keyed
 CS, COIL, TIP = C.CS, C.COIL, C.TIP
-SCRATCH = r'C:\Users\harry\AppData\Local\Temp\claude\s\303274013202\scratchpad'
+SCRATCH = HERE + '/out/dragon-motion'
 FLOOR = 144.0          # the rest clip's lowest point (python dragon_pairclips.py floor measures it)
 CLOUD_MID = (0.0, 4 * CS)
 
