@@ -361,6 +361,16 @@ func run(action: String, chosen := "kitten") -> void:
 			# The edition for this session, with About open to show it.
 			set_edition(arg)
 			main.open_settings("system")
+		"steam":
+			# The Steam build's updater for this session (updater.gd steam),
+			# with Settings > App open on its Updates row.
+			var u = main.updater
+			u.steam = true
+			if u.fetch != null:
+				u.fetch.close()   # the .part stays, as Cancel leaves it
+				u.fetch = null
+			u.state = "idle"
+			main.open_settings("system")
 		"open":
 			main.open_settings(arg)
 		"theme":

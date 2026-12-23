@@ -416,6 +416,9 @@ func _update_rows() -> Array:
 	# be done about it. main.gd rebuilds the page when the state changes;
 	# the download's progress is refreshed once a second (refresh()).
 	var u = w.main.updater
+	if u.steam:
+		# The Steam build: Steam updates it, so there is nothing to check or press.
+		return [K.row("Version %s" % u.version_name(w.main.VERSION), "Steam keeps Critter Overlay up to date.", null)]
 	var mode: String = S().value("system.updates")
 	var v := str(u.release.get("version", ""))
 	var newer: bool = v != "" and u.newer(v, w.main.VERSION)
