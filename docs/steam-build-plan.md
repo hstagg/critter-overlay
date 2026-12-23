@@ -354,12 +354,12 @@ On a PC with both copies:
 | `tray` | Exactly one tray icon, at first start and after a restart | (pending) |
 | `full` | Full with no code: the Studio opens and a 4th homemade critter is kept | (pending) |
 | `second` | A second start exits and opens Settings in the first | (pending) |
-| `quit` | Asked to close, it goes; started again, its save is there | (pending) |
-| `both` | With the itch copy running, the Steam copy won't start beside it | (pending) |
-| `updates` | The itch copy asks a stand-in GitHub for updates; the Steam copy never does, and leaves the itch copy's update notes alone | (pending) |
+| `quit` | Asked to close, it goes; started again, its save is there. After all those starts there is no updates folder, which the updater would have made | (pending) |
+| `updates` | The itch copy asks a stand-in GitHub for updates. Then, with its "checked today" mark cleared so any updater would ask, the Steam copy never does, and leaves the itch copy's update notes alone | (pending) |
 | `moved` | The Steam copy on the itch copy's saves: all kept, nothing locked | (pending) |
-| `back` | The itch copy again, on the same saves | (pending) |
 | `startup` | Where the start-with-Windows entry points afterwards (information only) | (pending) |
+| `both` | With the itch copy running, the Steam copy won't start beside it | (pending) |
+| `back` | The itch copy again, on the same saves | (pending) |
 | `tour` | The settings tour on the Steam copy, with pictures | (pending) |
 
 ### 3.6 How a release would carry the Steam copy (a proposal, not built)
@@ -626,9 +626,17 @@ How it works:
 - Its helpers are `release_check.ps1`'s.
 - The tray row asks Windows for the icon's rectangle
   (`Shell_NotifyIconGetRect`) for each of the process's windows.
-- The `updates` row serves a 9.9.9 release on `127.0.0.1:8899`. It counts the
-  itch copy's requests and the Steam copy's (which must be zero), and
-  compares `update.json`'s hash.
+- The `updates` row serves a 9.9.9 release on `127.0.0.1:8899`.
+  - The itch copy runs first, as the control: it must ask, and record 9.9.9
+    in `update.json`.
+  - Then `system.update_checked` is put back to 0 in `settings.json`, so an
+    updater without the switch would ask at once.
+  - Then the Steam copy runs on the same feed: it must make no request, and
+    leave `update.json`'s hash and write time unchanged.
+  - The Steam copy runs straight after the control because any later itch
+    start rewrites `update.json` (Godot reads its numbers back as floats).
+- The fresh PC's `quit` row also checks that no `updates` folder exists,
+  which any updater without the switch makes on every start.
 
 Results go to `results.txt`; the last line is `STEAM CHECK PASS` or
 `STEAM CHECK FAIL: ...`.
