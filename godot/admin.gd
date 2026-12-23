@@ -369,6 +369,12 @@ func run(action: String, chosen := "kitten") -> void:
 			if u.fetch != null:
 				u.fetch.close()   # the .part stays, as Cancel leaves it
 				u.fetch = null
+			if u._verify_task >= 0:
+				# A download being checked: let the check end and keep nothing
+				# of it, so the .part is never made the installer.
+				WorkerThreadPool.wait_for_task_completion(u._verify_task)
+				u._verify_task = -1
+			u._retry_in = -1.0
 			u.state = "idle"
 			main.open_settings("system")
 		"open":

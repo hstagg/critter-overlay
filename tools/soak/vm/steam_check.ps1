@@ -22,22 +22,26 @@
 #   second  a second launch exits while the first runs, and the first opens
 #           Settings; the log file is still the first copy's
 #   quit    asked to close, it goes; started again it loads the save it
-#           wrote (save loaded), not a new one
+#           wrote (save loaded), not a new one; and after all those runs
+#           there is no updates folder (an updater without the Steam switch
+#           makes one on every start)
 # A player who had the itch copy (-From, the installer, fetched from GitHub)
 # moves to Steam:
-#   both    the itch copy running, the Steam copy refuses to start beside it
-#           and opens Settings in the itch copy: one copy at a time, whichever
-#           it is (the shared mutex CritterOverlay.v3)
 #   updates the itch copy, given a local release feed, asks it within a
-#           minute; the Steam copy, given the same feed, never does, and
-#           leaves the itch copy's update.json byte for byte as it was
+#           minute and records its 9.9.9; then, with the daily check's stamp
+#           put back to never, so that any updater would ask, the Steam copy
+#           is given the same feed: it never asks, and the itch copy's
+#           update.json is left as it was, bytes and time
 #   moved   the Steam copy reads the itch copy's saves: berries, Collection
 #           and settings as the player left them, the edition full (or
 #           Founder, for a player from before the split), nothing locked
-#   back    after a full quit, the itch copy starts again on the same saves
 #   startup INFO: where the Windows start-up entry points once the Steam
 #           copy has run (it was the itch copy's): the last copy run takes
 #           it (main.gd _heal_startup), which docs/steam-build-plan.md weighs
+#   both    the itch copy running, the Steam copy refuses to start beside it
+#           and opens Settings in the itch copy: one copy at a time, whichever
+#           it is (the shared mutex CritterOverlay.v3)
+#   back    after a full quit, the itch copy starts again on the same saves
 # With -Tour:
 #   tour    the settings tour (main.gd _tour) on the Steam copy: every page
 #           and the Studio on the screen as drawn, pictures kept in
@@ -324,10 +328,11 @@ try {
     $asked = Ask-ToClose
     $gone = Wait-Until { (Running).Count -eq 0 } 20
     $saved = (Read-Json "$data\economy.json") -ne $null -and (Read-Json "$data\settings.json") -ne $null
+    $noUpdates = -not (Test-Path "$data\updates")
     Start-Copy $steamExe
     $again = Started
-    $ok = $asked -and $gone -and $saved -and $again.Contains("Steam build") -and $again.EndsWith("save loaded")
-    Say "quit" $ok "asked to close: $(if (-not $asked) { 'its main window was not found' } elseif ($gone) { 'gone' } else { 'still running' }); its saves read: $saved; started again: $(if ($again) { $again.Substring($again.LastIndexOf('|') + 2) } else { 'no START line' })"
+    $ok = $asked -and $gone -and $saved -and $noUpdates -and $again.Contains("Steam build") -and $again.EndsWith("save loaded")
+    Say "quit" $ok "asked to close: $(if (-not $asked) { 'its main window was not found' } elseif ($gone) { 'gone' } else { 'still running' }); its saves read: $saved; updates folder: $(if ($noUpdates) { 'none, as it should be' } else { 'made' }); started again: $(if ($again) { $again.Substring($again.LastIndexOf('|') + 2) } else { 'no START line' })"
     $script:tray = ""
     $null = Wait-Until { $script:tray = Tray-Of (Running | Select-Object -First 1); $script:tray.StartsWith("1 ") } 15
     $trayAgain = $script:tray
@@ -344,18 +349,47 @@ try {
     Stop-App
     $itch = ItchExe
     Seed
-    if (-not (Test-Path $itch)) { throw "installing $From gave exit $code and no copy" }
+    if ($itch -eq "" -or -not (Test-Path $itch)) { throw "installing $From gave exit $code and no copy" }
     # Start with Windows, as the itch copy's welcome would have set it.
     New-ItemProperty $runKey -Name CritterOverlay -Value "`"$itch`"" -PropertyType String -Force | Out-Null
 
-    # --- updates (the itch copy, as the control) ----------------------------------
+    # --- updates ------------------------------------------------------------------
+    # The itch copy first, as the control: it asks the feed and records 9.9.9.
     $asks = Feed-Requests $itch 60
-    $up = Wait-Until { Test-Path "$data\updates\update.json" } 10
-    $itchStart = Log-Line "START Critter Overlay"
-    $asked = Ask-ToClose
+    $uj = "$data\updates\update.json"
+    $up = (Test-Path $uj) -and [bool](Select-String -Path $uj -SimpleMatch '"9.9.9"' -Quiet)
+    $null = Ask-ToClose
     $null = Wait-Until { (Running).Count -eq 0 } 20
     Stop-App
-    $before = if (Test-Path "$data\updates\update.json") { (Get-FileHash "$data\updates\update.json").Hash } else { "" }
+    # Its daily check is stamped in the shared settings.json: put it back to
+    # never, so an updater without the Steam switch would ask the feed at once.
+    $sj = "$data\settings.json"
+    $stamp = Get-Content $sj -Raw
+    $reset = $stamp -replace '"update_checked":\s*[0-9.eE+-]+', '"update_checked": 0'
+    [IO.File]::WriteAllText($sj, $reset)
+    $wasReset = $reset -ne $stamp
+    $before = if (Test-Path $uj) { "$((Get-FileHash $uj).Hash) $((Get-Item $uj).LastWriteTimeUtc.Ticks)" } else { "" }
+    # Then the Steam copy on the same saves and the same feed, and a full quit.
+    $steamAsks = Feed-Requests $steamExe 60
+    $start = Log-Line "START Critter Overlay"
+    $null = Ask-ToClose
+    $null = Wait-Until { (Running).Count -eq 0 } 20
+    Stop-App
+    $after = if (Test-Path $uj) { "$((Get-FileHash $uj).Hash) $((Get-Item $uj).LastWriteTimeUtc.Ticks)" } else { "" }
+    $ok = $asks -ge 1 -and $up -and $wasReset -and $steamAsks -eq 0 -and $before -ne "" -and $after -eq $before -and $start.Contains("Steam build")
+    Say "updates" $ok "in a minute with a local release feed the itch copy asked it $asks times and recorded 9.9.9: $up; the daily check's stamp put back to never: $wasReset; then the Steam copy asked it $steamAsks times, and update.json is $(if ($before -eq '') { 'missing' } elseif ($after -eq $before) { 'as the itch copy left it (bytes and time)' } else { 'changed' }); $(if ($start) { $start.Substring(0, [Math]::Min(50, $start.Length)) } else { 'no START line' })"
+
+    # --- moved --------------------------------------------------------------------
+    $ed = Read-Json "$data\edition.json"
+    $probe = Probe $steamExe
+    $asked = Ask-ToClose
+    $closed = Wait-Until { (Running).Count -eq 0 } 20
+    $kept = Data-Kept
+    $ok = $start.EndsWith("save loaded") -and $probe -match "edition=(full|founder) studio=opens fourth=kept locks=0" -and $closed -and $kept -eq ""
+    Say "moved" $ok "the Steam copy on the itch copy's saves: $(if ($start) { $start.Substring($start.LastIndexOf('|') + 2) } else { 'no START line' }); $(if ($probe) { $probe } else { 'no PROBE line' }); edition.json founder: $(if ($ed) { $ed.founder } else { 'missing' }); after a full quit the data is $(if ($kept -eq '') { 'kept' } else { $kept })"
+    $run = (Get-ItemProperty $runKey -Name CritterOverlay -ErrorAction SilentlyContinue).CritterOverlay
+    Info "startup" "the start-up entry was the itch copy's; after the Steam copy ran it is: $(if ($run) { $run } else { 'gone' })"
+    Stop-App
 
     # --- both ---------------------------------------------------------------------
     Start-Copy $itch
@@ -371,25 +405,6 @@ try {
     Say "both" ($gone -and $opened -and $only.Count -eq 1 -and $only[0].Path -eq $itch) "the itch copy running, the Steam copy $(if ($gone) { 'exited' } else { 'stayed' }) and Settings $(if ($opened) { 'opened' } else { 'did not open' }) in the itch copy; running: $($only.Count) $(if ($only) { $only[0].Path })"
     $null = Ask-ToClose
     $null = Wait-Until { (Running).Count -eq 0 } 20
-    Stop-App
-
-    # --- updates (the Steam copy) --------------------------------------------------
-    $steamAsks = Feed-Requests $steamExe 60
-    $start = Log-Line "START Critter Overlay"
-    $after = if (Test-Path "$data\updates\update.json") { (Get-FileHash "$data\updates\update.json").Hash } else { "" }
-    $ok = $asks -ge 1 -and $up -and $steamAsks -eq 0 -and $before -ne "" -and $after -eq $before -and $start.Contains("Steam build")
-    Say "updates" $ok "in a minute with a local release feed the itch copy asked it $asks times and wrote update.json: $up; the Steam copy asked it $steamAsks times and update.json is $(if ($before -eq '') { 'missing' } elseif ($after -eq $before) { 'as the itch copy left it' } else { 'changed' })"
-
-    # --- moved --------------------------------------------------------------------
-    $ed = Read-Json "$data\edition.json"
-    $probe = Probe $steamExe
-    $asked = Ask-ToClose
-    $closed = Wait-Until { (Running).Count -eq 0 } 20
-    $kept = Data-Kept
-    $ok = $start.EndsWith("save loaded") -and $probe -match "edition=(full|founder) studio=opens fourth=kept locks=0" -and $closed -and $kept -eq ""
-    Say "moved" $ok "the Steam copy on the itch copy's saves: $(if ($start) { $start.Substring($start.LastIndexOf('|') + 2) } else { 'no START line' }); $(if ($probe) { $probe } else { 'no PROBE line' }); edition.json founder: $(if ($ed) { $ed.founder } else { 'missing' }); after a full quit the data is $(if ($kept -eq '') { 'kept' } else { $kept })"
-    $run = (Get-ItemProperty $runKey -Name CritterOverlay -ErrorAction SilentlyContinue).CritterOverlay
-    Info "startup" "the start-up entry was the itch copy's; after the Steam copy ran it is: $(if ($run) { $run } else { 'gone' })"
     Stop-App
 
     # --- back ---------------------------------------------------------------------
