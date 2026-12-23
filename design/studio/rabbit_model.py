@@ -202,7 +202,7 @@ def build(p, look='common', wear=None):
         feet[k] = W(f)
     # the scut
     lift, wag = p['tail']
-    rear = -S['along'] * 34 + np.array([0, 9.0 + 0.35 * lift, 0.5 * wag])
+    rear = -S['along'] * 37 + np.array([0, 9.0 + 0.35 * lift, 0.5 * wag])
     tl = Group('tail', look['tail'], 5.0, look['tail_sh'])
     TA = T @ turn(wag, lift, 0)
     tl.add(W(S['pel'] + rear), (15, 15, 15), TA).add(W(S['pel'] + rear + np.array([-3.0, 6, 0])), (11, 11, 11), TA)
