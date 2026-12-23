@@ -40,6 +40,15 @@ func _initialize() -> void:
 		st.queue_free()
 		await process_frame
 		rows.append({"id": p.id, "name": p.name, "line": p.line, "hint": p.hint, "tier": p.tier, "chapter": p.chapter, "cast": keys, "best": Book.best_points(p)})
+	# Each kind sitting, for the row of faces.
+	for sp in Book.Species.DATA:
+		var st = Stage.make("sit_and_look", [[sp, "", ""]], W * SCALE, H * SCALE, false)
+		root.add_child(st)
+		st.freeze(0.5)
+		for i in 3:
+			await process_frame
+		st._vp.get_texture().get_image().save_png("%s/raw_%s.png" % [out, sp])
+		st.queue_free()
 	var f := FileAccess.open(out + "/pages.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify({"pages": rows, "chapters": Book.CHAPTERS}, " "))
 	f.close()
