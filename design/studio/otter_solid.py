@@ -66,6 +66,91 @@ def smin(a, b, k):
     return np.minimum(a, b) - h * h * k * 0.25
 
 
+def curve(pts, n):
+    """n points along a smooth curve through pts."""
+    P = np.asarray(pts, F)
+    Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
+    out = []
+    for u in np.linspace(0, len(P) - 1, n):
+        i = min(int(u), len(P) - 2)
+        t = u - i
+        a, b, c, d = Q[i], Q[i + 1], Q[i + 2], Q[i + 3]
+        out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return np.array(out, F)
+
+
+class Body:
+    """Critter space -> the world: (forward, up, to its left)."""
+
+    def __init__(self, heading, at=(0, 0, 0)):
+        self.R, self.at = ry(heading), np.asarray(at, F)
+
+    def __call__(self, p):
+        p = np.asarray(p, F)
+        return self.at + np.stack([p[..., 2], p[..., 1], p[..., 0]], -1) @ self.R.T
+
+    def way(self, p):
+        return self(p) - self.at
+
+
+# --- the fast core -----------------------------------------------------------------------------------
+def _library():
+    """otter_trace.c, built once for this source into the temp folder, or None (numpy then does the work)."""
+    import ctypes
+    import glob
+    import hashlib
+    import subprocess
+    import tempfile
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'otter_trace.c')
+    with open(src, 'rb') as fh:
+        tag = hashlib.md5(fh.read()).hexdigest()[:10]
+    where = os.path.join(tempfile.gettempdir(), 'critter-trace')
+    out = os.path.join(where, tag + ('.dll' if os.name == 'nt' else '.so'))
+    if not os.path.exists(out):
+        os.makedirs(where, exist_ok=True)
+        tmp = out[:-4] + '-%d' % os.getpid()
+        try:
+            if os.name == 'nt':
+                vs = glob.glob(r'C:\Program Files*\Microsoft Visual Studio\*\*\VC\Auxiliary\Build\vcvars64.bat')
+                bat = tmp + '.bat'
+                with open(bat, 'w') as fh:
+                    fh.write('@call "%s" >nul\n@cl /nologo /O2 /fp:fast /arch:AVX2 /LD "%s" /Fo"%s.obj" /Fe"%s.dll"\n' % (vs[-1], src, tmp, tmp))
+                subprocess.run(['cmd', '/c', bat], check=True, capture_output=True, cwd=where)
+                os.replace(tmp + '.dll', out)
+            else:
+                subprocess.run(['cc', '-O3', '-ffast-math', '-march=native', '-shared', '-fPIC', src, '-o', tmp + '.so', '-lm'], check=True, capture_output=True)
+                os.replace(tmp + '.so', out)
+        except (IndexError, OSError, subprocess.CalledProcessError) as e:
+            if not os.path.exists(out):
+                print('no compiler, drawing slowly:', type(e).__name__)
+                return None
+    return ctypes.CDLL(out)
+
+
+LIB = _library()
+
+
+def _p(a):
+    import ctypes
+    return a.ctypes.data_as(ctypes.c_void_p)
+
+
+def _f(x):
+    import ctypes
+    return ctypes.c_float(float(x))
+
+
+def pack(shapes):
+    kind, at, data, n = [], [], [], 0
+    for s in shapes:
+        d = s.packed()
+        kind.append(1 if isinstance(s, Tube) else 0)
+        at.append(n)
+        data.append(d)
+        n += len(d)
+    return np.array(kind, np.int32), np.array(at, np.int32), np.concatenate(data).astype(F)
+
+
 # --- shapes: each a function of points (n, 3) -> how far they are from the skin -----------------------
 class Ell:
     """An ellipsoid: centre, half sizes, and its axes (3x3, columns) in the world."""
@@ -74,6 +159,9 @@ class Ell:
         self.c, self.r = np.asarray(c, F), np.asarray(r, F)
         self.R = np.eye(3, dtype=F) if R is None else np.asarray(R, F)
         self.ball = (self.c, float(self.r.max()))
+
+    def packed(self):
+        return np.concatenate([self.c, self.r, self.R.ravel()])
 
     def __call__(self, P):
         q = (P - self.c) @ self.R
@@ -94,8 +182,17 @@ class Tube:
         seg = np.linalg.norm(np.diff(self.P, axis=0), axis=1)
         self.s = np.concatenate([[0], np.cumsum(seg)]).astype(F)
 
+    def packed(self):
+        return np.concatenate([[len(self.P), self.fluff, self.period], np.column_stack([self.P, self.rad]).ravel()]).astype(F)
+
     def near(self, P):
         """The nearest place on the line, for each point: (how far to the skin, arc length, the way out)."""
+        if LIB:
+            P = np.ascontiguousarray(P, F)
+            d, arc, out = np.empty(len(P), F), np.empty(len(P), F), np.empty((len(P), 3), F)
+            q = self.packed()
+            LIB.near_tube(_p(q), len(P), _p(P), _p(d), _p(arc), _p(out))
+            return d, arc, out
         best = np.full(len(P), 1e9, F)
         arc, out = np.zeros(len(P), F), np.zeros_like(P)
         for i in range(len(self.P) - 1):
@@ -138,6 +235,12 @@ class Group:
         self.cut = cut                                    # shapes scooped out of it (an open mouth)
 
     def d(self, P):
+        if LIB and not self.cut:
+            P = np.ascontiguousarray(P, F)
+            kind, at, data = pack(self.shapes)
+            out = np.empty(len(P), F)
+            LIB.group_dist(len(kind), _p(kind), _p(at), _p(data), _f(self.k), len(P), _p(P), _p(out))
+            return out
         out = self.shapes[0](P)
         for s in self.shapes[1:]:
             out = smin(out, s(P), self.k)
@@ -177,6 +280,14 @@ def trace(g, shot, half, steps=48, block=8):
     j0 = max(0, int((shot.box[3] - y1) * shot.px)); j1 = min(shot.h, int((shot.box[3] - y0) * shot.px) + 1)
     if i1 <= i0 or j1 <= j0:
         return None
+    if LIB and not g.cut:
+        sh = (j1 - j0, i1 - i0)
+        kind, at, data = pack(g.shapes)
+        V = np.ascontiguousarray(shot.V, F)
+        H_, Z, N_, P = np.empty(sh, np.uint8), np.empty(sh, F), np.empty(sh, F), np.zeros(sh + (3,), F)
+        LIB.trace(len(kind), _p(kind), _p(at), _p(data), _f(g.k), _p(V), _f(shot.box[0]), _f(shot.box[3]), _f(shot.px),
+                  i0, j0, sh[1], sh[0], _f(z1), _f(z1 - z0), _f(half), block, _p(H_), _p(Z), _p(N_), _p(P))
+        return dict(at=(j0, j1, i0, i1), hit=H_.astype(bool), z=Z, near=N_, P=P)
     D, far = -shot.V[2], z1 - z0
     bw, bh = -(-(i1 - i0) // block), -(-(j1 - j0) // block)
     X, Y = np.meshgrid(shot.box[0] + (i0 + (np.arange(bw) + 0.5) * block) / shot.px,
@@ -345,12 +456,17 @@ class Eye:
     """One eye: a dark oval lying on the skin. As the head turns side-on the near eye slides round towards
     us, as any cartoonist would draw it, so a profile has a whole eye and not a slit."""
 
-    def __init__(self, head, d, x, y, a, b, turn, slide=(30.0, 34.0), rx_=60.0):
+    def __init__(self, head, d, x, y, a, b, turn, slide=(28.0, 32.0, 13.0), rx_=60.0):
         side = 1.0 if x > 0 else -1.0
         # + turn looks left, so the eye on the picture's right (x > 0) is the near one
         t = turn * side
-        k = float(smooth(slide[0], 90.0, abs(t))) if t > 0 else 0.0
-        az = math.asin(max(-0.98, min(0.98, abs(x) / rx_))) + math.radians(slide[1]) * k
+        az = math.asin(max(-0.98, min(0.98, abs(x) / rx_)))
+        if t > 0:                                           # the near eye: back round the skull, and home by 125
+            k = float(smooth(slide[0], 85.0, t) * (1 - smooth(92.0, 128.0, t)))
+            az += math.radians(slide[1]) * k
+        else:                                               # the far one: towards the nose
+            k = float(smooth(15.0, 50.0, -t) * (1 - smooth(75.0, 110.0, -t)))
+            az -= math.radians(slide[2]) * k
         self.k = k
         if k > 0:                                           # beyond the front view: go round the skull instead
             p = np.array([[side * math.sin(az) * 130, 0, math.cos(az) * 130]], F)

@@ -10,7 +10,7 @@ os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from otter_solid import (Ell, Eye, Group, Head, Shot, Tube, draw, facing, norm, rgb, rx, ry, rz, shrink, smooth,
+from otter_solid import (Body, curve, Ell, Eye, Group, Head, Shot, Tube, draw, facing, norm, rgb, rx, ry, rz, shrink, smooth,
                          strokes, v3, F)
 
 COLOURS = {
@@ -22,33 +22,6 @@ EYE, BLUSH, NOSE, EAR_IN = '#2B2330', '#F59C9C', '#4A3632', '#F4B3AA'
 HR = (60.0, 50.0, 52.0)              # the head's half sizes
 
 
-def curve(pts, n):
-    """n points along a smooth curve through pts."""
-    P = np.asarray(pts, F)
-    Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
-    out = []
-    for u in np.linspace(0, len(P) - 1, n):
-        i = min(int(u), len(P) - 2)
-        t = u - i
-        a, b, c, d = Q[i], Q[i + 1], Q[i + 2], Q[i + 3]
-        out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
-    return np.array(out, F)
-
-
-class Body:
-    """Critter space -> the world: (forward, up, to its left)."""
-
-    def __init__(self, heading, at=(0, 0, 0)):
-        self.R, self.at = ry(heading), np.asarray(at, F)
-
-    def __call__(self, p):
-        p = np.asarray(p, F)
-        return self.at + np.stack([p[..., 2], p[..., 1], p[..., 0]], -1) @ self.R.T
-
-    def way(self, p):
-        return self(p) - self.at
-
-
 # --- poses: everything in critter space (forward, up, left), rig units ----------------------------------
 SIT = dict(
     spine=[(-6, 44, 0), (-3, 62, 0), (0, 80, 0), (2, 94, 0)], rad=[49, 51, 46, 38],
@@ -56,7 +29,7 @@ SIT = dict(
     fore=[((10, 82, 30), (47, 67, 13)), ((10, 82, -30), (47, 67, -13))], fore_r=(11, 9),
     hind=[((14, 30, 32), (40, 6, 27)), ((14, 30, -32), (40, 6, -27))], hind_r=(20, 10),
     tail=[(-38, 24, 0), (-60, 13, -34), (-52, 9, -84), (-34, 12, -118), (-26, 30, -130)], tail_r=[20, 15, 10, 6, 3],
-    belly=(0.44, 0.62, 0.66))
+    belly=(0.46, 0.44, 0.66))
 WALK = dict(
     spine=[(-62, 40, 0), (-26, 46, 0), (14, 42, 0), (50, 44, 0)], rad=[33, 38, 35, 33],
     head=(62, 90, 0), yaw=None, pitch=0, roll=0,
@@ -77,8 +50,8 @@ def build(pose, shot, version='common', heading=0.0, head_turn=None, eyes=1.0):
         return np.repeat(C['fur'][None], len(P), 0)
 
     # --- the body: a tube along its spine, cream down the front
-    S = curve([body(p) for p in pose['spine']], 6)
-    R = np.interp(np.linspace(0, len(pose['rad']) - 1, 6), np.arange(len(pose['rad'])), pose['rad'])
+    S = curve([body(p) for p in pose['spine']], 9)
+    R = np.interp(np.linspace(0, len(pose['rad']) - 1, 9), np.arange(len(pose['rad'])), pose['rad'])
     torso = Tube(S, R)
     mid, half, wide = pose['belly']
 
@@ -96,7 +69,7 @@ def build(pose, shot, version='common', heading=0.0, head_turn=None, eyes=1.0):
         belly = np.cross(left, t)
         front = (q * belly).sum(1) > 0
         side = (q @ left) / r
-        c[front & (((along - mid) / half) ** 2 + (side / wide) ** 2 < 1)] = C['face']
+        c[front & (P[:, 1] > pose.get('belly_low', 0)) & (((along - mid) / half) ** 2 + (side / wide) ** 2 < 1)] = C['face']
         return c
 
     groups.append(Group('body', [torso], paint_body))
@@ -131,14 +104,14 @@ def build(pose, shot, version='common', heading=0.0, head_turn=None, eyes=1.0):
         groups.append(limb(*pose['fore'][i], pose['fore_r'], 'fore%d' % i, None if sit else (11, 6.5, 13)))
 
     # --- the tail
-    groups.append(Group('tail', [Tube(curve([body(p) for p in pose['tail']], 10),
-                                      np.interp(np.linspace(0, 4, 10), range(5), pose['tail_r']))], fur))
+    groups.append(Group('tail', [Tube(curve([body(p) for p in pose['tail']], 16),
+                                      np.interp(np.linspace(0, 4, 16), range(5), pose['tail_r']))], fur))
 
     # --- the head
     hy = heading if head_turn is None else head_turn
     H = Head(body(pose['head']), hy, pose['pitch'], pose['roll'])
     w = H.out
-    skull = [Ell(w((0, 0, 0)), HR, H.R), Ell(w((0, -23, 37)), (31, 20, 21), H.R)]
+    skull = [Ell(w((0, 0, 0)), HR, H.R), Ell(w((0, -23, 41)), (31, 19.5, 24), H.R)]
     head = Group('head', skull, None, k=16)
     turn = facing(H, shot)
     E = [Eye(H, head.d, s * 25.2, 4.0, 14.6, 16.4, turn, rx_=HR[0]) for s in (-1, 1)]
@@ -229,7 +202,7 @@ if __name__ == '__main__':
     t = time.time()
     W, H = 300, 229
     sheet = Image.new('RGBA', (W * 8, H * 2), (243, 230, 214, 255))
-    for i, im in enumerate(run(_one, [(p, dict(turn=k * 45, ss=2)) for p in (SIT, WALK) for k in range(8)])):
+    for i, im in enumerate(run(_one, [(p, dict(turn=k * 45, ss=2)) for p in (SIT, WALK) for k in range(8)], 1)):
         sheet.alpha_composite(im, (i % 8 * W, i // 8 * H))
     sheet.convert('RGB').save(out)
     print(round(time.time() - t, 1), 's')
