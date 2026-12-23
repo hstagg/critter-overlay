@@ -82,12 +82,12 @@ func _init() -> void:
 	check(Book.cast_points(["dragon:legendary:jade", "dragon:legendary:imperial"]) == 6, "two dragons score 6")
 	check(Book.page("move:stretch").tier == "common", "the stretch is Common")
 	check(Book.page("pair:sniff").tier == "common", "the sniff is Common")
-	check(Book.page("pair:sniff").chapter == "company", "the sniff is Company")
-	check(Book.page("pair:kitten_tussle").chapter == "friends", "the kitten tussle is Particular friends")
+	check(Book.page("pair:sniff").chapter == "meetings", "the sniff is a Meeting")
+	check(Book.page("pair:kitten_tussle").chapter == "pairs", "the kitten tussle is a Special pair")
 	check(Book.page("move:prance").tier == "legendary", "the prance needs a unicorn: Legendary")
 	check(Book.page("move:prance").chapter == "legends", "the prance is in Legends")
-	check(Book.page("move:dance").chapter == "yours", "the dance is Your doing")
-	check(Book.page("move:hunt").chapter == "ways", "the hunt is Ways of their own")
+	check(Book.page("move:dance").chapter == "play", "the dance is You started it")
+	check(Book.page("move:hunt").chapter == "quirks", "the hunt is a Quirk")
 	check(Book.page("move:stretch").chapter == "habits", "the stretch is a Habit")
 
 	# Moves under other names join their page; a homemade clip has none.
@@ -101,6 +101,16 @@ func _init() -> void:
 	check(u[0] == "kitten" and u[1] == Species.version_for("kitten", "rare") and u[2] == "", "a cast key unpacked")
 	var sniff: Array = Book.default_cast(Book.page("pair:sniff"))
 	check(sniff[0].split(":")[0] != sniff[1].split(":")[0], "an any-two scene plays with two kinds: %s" % [sniff])
+	var shadows := {}
+	for id in ["move:stretch", "move:yawn", "move:nap", "move:sneeze", "move:listen", "pair:sniff", "pair:play_bow", "pair:bump"]:
+		shadows[Book.default_cast(Book.page(id))[0]] = true
+	check(shadows.size() >= 3, "pages any kind can do are shown by different kinds: %s" % [shadows.keys()])
+	check(Book.default_cast(Book.page("move:stretch")).all(func(k): return not Species.is_special(k.split(":")[0])), "an everyday page's shadow is an everyday kind")
+	# The best a page can be stamped: everyday kinds top out at Epic.
+	check(Book.best_points(Book.page("move:stretch")) == 3, "the stretch's best is a visitor's: Legendary")
+	check(Book.tier_of(Book.best_points(Book.page("move:nose_twitch"))) == "epic", "the nose twitch's best is a Lop rabbit's: Epic")
+	check(Book.tier_of(Book.best_points(Book.page("pair:sniff"))) == "mythic", "two visitors sniffing would be Mythic")
+	check(Book.tier_of(Book.best_points(Book.page("pair:near_miss"))) == "legendary", "an Epic kitten and an Epic rabbit: Legendary")
 
 	# Locks: a page that needs a full-only kind, in the free edition.
 	Species.marked["unicorn"] = true

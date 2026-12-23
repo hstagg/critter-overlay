@@ -28,6 +28,10 @@ extends Node
 ##     legendary are twice as likely, on top of luck.
 ##   - The day's first rarity roll is Rare or better (78% Rare, 20% Epic,
 ##     2% Legendary, within the species' cap). v2.0 had 70/20/10.
+##   - The Behaviour Book (book.gd) keeps a page for each move and scene seen
+##     to its end: when first seen, how often, and the best sighting by the
+##     rarity of who was in it. Pages earn nothing, and with the Seen Log off
+##     the book is not kept either.
 ##   - Tiers (design decision, 2026-10-07): Common, Rare, Epic, Legendary. The
 ##     everyday species are Common, and their Rare and Epic versions look
 ##     different (species.gd "versions"). Legendary is only for the special
@@ -146,6 +150,7 @@ var infinite := false             # infinite_flag exists: spending never lowers 
 var infinite_flag := INFINITE_FLAG  # the tests point this elsewhere, so the developer's own flag doesn't reach them
 var v2_custom_seen := {}           # v2.0's Seen Log for custom critters, kept until they come back
 var code_purses_paid := []         # codes ("key:kind:serial") whose creator berries are paid
+var book := {}                     # Behaviour Book page id -> {"first": unix, "count": n, "best": points, "cast": [keys], "new": bool}
 
 var codes = null                   # codes.gd: what this PC's codes unlock (main.gd sets it)
 var _unknown := {}                 # keys of the save this version doesn't know, written back
@@ -389,6 +394,38 @@ func record_sighting(species: String, tier: String, variant := "") -> bool:
 		_earn(ROW_BONUS)
 		row_completed.emit(species, ROW_BONUS)
 	return first
+
+
+func record_page(page: String, cast: Array, points: int) -> String:
+	# A page of the Behaviour Book seen to its end, by these critters (book.gd
+	# cast keys) scoring these points. Returns "first" for a page not seen
+	# before, "better" for a better sighting than its best so far, else "".
+	# Nothing is earned. With the Seen Log off nothing is kept.
+	if not seen_log_enabled or page == "":
+		return ""
+	var how := ""
+	if not book.has(page):
+		book[page] = {"first": int(now()), "count": 0, "best": points, "cast": cast.duplicate(), "new": true}
+		how = "first"
+	var e: Dictionary = book[page]
+	e["count"] = int(e.get("count", 0)) + 1
+	if how == "" and points > int(e.get("best", 0)):
+		e["best"] = points
+		e["cast"] = cast.duplicate()
+		e["new"] = true
+		how = "better"
+	return how
+
+
+func book_new() -> Array:
+	# The pages found or bettered since the player last looked at the book.
+	return book.keys().filter(func(k): return book[k].get("new", false) == true)
+
+
+func book_looked() -> void:
+	# The player has looked at the book: nothing in it is new any more.
+	for k in book:
+		book[k]["new"] = false
 
 
 var row_caps := {}                 # species -> its top tier (main.gd fills it from species.gd)
@@ -714,7 +751,7 @@ func to_dict() -> Dictionary:
 		"first_bonus_day": first_bonus_day, "worn": worn, "dyes_owned": dyes_owned, "dyed": dyed,
 		"treats": treats, "props_out": props_out, "bond": bond, "v2_custom_seen": v2_custom_seen,
 		"early_paid": early_paid, "early_min": early_min, "early_days": early_days, "early_day": early_day,
-		"rolls_banked": rolls_banked, "code_purses_paid": code_purses_paid, "saved_at": int(now())}, true)
+		"rolls_banked": rolls_banked, "code_purses_paid": code_purses_paid, "book": book, "saved_at": int(now())}, true)
 
 
 func save() -> void:
@@ -768,6 +805,11 @@ func from_dict(d: Dictionary) -> void:
 		early_paid = range(EARLY_GIFTS.size())
 	rolls_banked = clampf(_num(d, "rolls_banked", 1.0), 0.0, ROLL_BANK_MAX)
 	code_purses_paid = _typed(d, "code_purses_paid", []).map(func(x): return str(x))
+	book = {}
+	for k in _typed(d, "book", {}):
+		var e = d["book"][k]
+		if typeof(e) == TYPE_DICTIONARY:   # a page this version has no table for is kept as it is
+			book[str(k)] = e
 	_unknown = {}
 	var known := to_dict()
 	for k in d:

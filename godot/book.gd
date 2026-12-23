@@ -33,10 +33,10 @@ extends RefCounted
 ##     the stamp on the same page; a worse one changes nothing.
 ##
 ## Chapters, from the same tables (chapter_of): Legends (needs a Legendary),
-## Your doing (moves the player sets off: clothes, bond, a throw, a rub),
-## Habits (moves three or more everyday kinds share), Ways of their own (the
-## rest of the moves), Company (scenes any two can do) and Particular
-## friends (scenes for named kinds).
+## You started it (moves the player sets off: clothes, bond, a throw, a rub),
+## Habits (moves three or more everyday kinds share), Quirks (the rest of the
+## moves), Meetings (scenes any two can do) and Special pairs (scenes for
+## named kinds).
 
 const Behaviours := preload("res://behaviours.gd")
 const Pairs := preload("res://pairs.gd")
@@ -47,11 +47,11 @@ const POINTS := {"common": 0, "rare": 1, "epic": 2, "legendary": 3}
 const TIERS := ["common", "rare", "epic", "legendary", "mythic"]
 
 const CHAPTERS := [
-	["habits", "Habits", "What most little beasts do, most days."],
-	["ways", "Ways of their own", "What only some kinds do."],
-	["company", "Company", "What any two do when they meet."],
-	["friends", "Particular friends", "Scenes that need the right two."],
-	["yours", "Your doing", "What happens when you join in."],
+	["habits", "Habits", "What most critters do, most days."],
+	["quirks", "Quirks", "What only some kinds of critter do."],
+	["meetings", "Meetings", "What any two critters do when they meet."],
+	["pairs", "Special pairs", "Scenes only a particular two can do."],
+	["play", "You started it", "What they do when you dress them up, make friends, throw them or rub them."],
 	["legends", "Legends", "Scenes with the rarest visitors in them."],
 ]
 
@@ -68,72 +68,74 @@ const OWN_SCENES_ONLY := ["dragon"]
 const BUMP := "bump"
 
 # id -> [name, the line in the book's own voice, the hint while unfound].
-# "Little beasts" is the book's word for the critters.
+# The line is the book speaking, and may call the critters "little beasts";
+# the hint is the app telling the player what to do, so it says "critters"
+# and only what the game really does.
 const WORDS := {
 	# Habits
-	"move:stretch": ["The stretch", "Front legs first, then the back, then a look round to see who noticed.", "Any little beast, after sitting for a while."],
-	"move:yawn": ["The yawn", "Wider than the head should allow. It is not embarrassed.", "Likelier when you have been away from the keyboard."],
-	"move:sit_and_look": ["Sitting and looking", "It sits. It looks. Nothing is learned, and it seems content.", "Any of them, now and then, between walks."],
-	"move:nap": ["The nap", "Curled up in the middle of your work, which is the point.", "Leave them be for a while and one will doze off."],
-	"move:groom": ["The wash", "Paw, lick, ear, repeat. Clean by its own standards.", "Most little beasts wash. The turtle and the unicorn don't bother."],
-	"move:ear_flick": ["The ear flick", "Something only it heard. It will not be sharing.", "Quick, so watch the ears."],
-	"move:tail_swish": ["The tail swish", "The tail has opinions of its own.", "One with a proper tail, sitting still."],
-	"move:look_at_cursor": ["Watching the pointer", "It follows your pointer closely and has no plans to help.", "Move your pointer near one that is sitting."],
+	"move:stretch": ["The stretch", "Front legs first, then the back, then a look round to see who noticed.", "Any critter, after sitting a while or waking from a nap."],
+	"move:yawn": ["The yawn", "Wider than the head should allow. It is not embarrassed.", "Any critter. More likely after you have been away from the keyboard."],
+	"move:sit_and_look": ["Sitting and looking", "It sits. It looks. Nothing is learned, and it seems content.", "Any critter, now and then, between walks."],
+	"move:nap": ["The nap", "Curled up in the middle of your work, which is the point.", "Any critter, now and then. More likely when you go quiet for a while."],
+	"move:groom": ["The wash", "Paw, lick, ear, repeat. Clean by its own standards.", "Most critters wash while sitting. Turtles and unicorns don't."],
+	"move:ear_flick": ["The ear flick", "Something only it heard. It will not be sharing.", "Most critters, now and then. It is quick, so watch the ears."],
+	"move:tail_swish": ["The tail swish", "The tail has opinions of its own.", "A critter with a proper tail, while sitting."],
+	"move:look_at_cursor": ["Watching the pointer", "It follows your pointer closely and has no plans to help.", "Any critter, now and then, while your pointer moves about."],
 	"move:scratch": ["The ear scratch", "A hind foot, an ear, and a look of deep relief.", "Kittens, rabbits, ducklings and hedgehogs get itchy."],
-	"move:sneeze": ["The sneeze", "Small and sudden, followed by a look of betrayal.", "Any of them, without warning."],
-	"move:shake_off": ["The shake", "Shaken from nose to tail, though nothing was on it.", "Any of them, every so often."],
-	"move:listen": ["Listening", "Head up, ears on. Whatever it was, it has gone.", "Any of them, sitting quietly."],
-	"move:wake_up": ["Waking up", "One eye, then the other, then a long blink about it.", "Catch one just as it wakes from a nap."],
-	# Ways of their own
-	"move:hunt": ["The hunt", "Low, still, a wiggle, a pounce. The pointer gets away every time.", "A kitten in the mood."],
-	"move:chase_tail": ["Chasing its tail", "It nearly had it.", "A kitten with nothing better to do."],
-	"move:nose_twitch": ["The nose twitch", "Smelling everything at once, at speed.", "A rabbit, if you look closely."],
-	"move:stand_lookout": ["On lookout", "Up on its hind legs to check the horizon. The horizon is fine.", "A rabbit, feeling watchful."],
-	"move:preen": ["The preen", "Every feather put back where it belongs, then checked again.", "A duckling, tidying up."],
-	"move:peck_ground": ["Pecking about", "There is nothing on your desk to eat. It checks anyway.", "A duckling, looking for crumbs."],
-	"move:snuffle": ["The snuffle", "Nose down, very busy, not to be disturbed.", "A hedgehog with something to look into."],
-	"move:ball_up": ["Rolled up", "A ball of prickles, braced against nothing in particular.", "A hedgehog, feeling shy."],
-	"move:head_tuck": ["Head tucked in", "Inside the shell for a think. Please don't knock.", "A turtle that needs a moment."],
-	"move:chitter": ["The chitter", "A long remark in squirrel. It sounded rude.", "A squirrel with something to say."],
-	"move:belly_roll": ["The belly roll", "Over on its back, paws up, entirely at ease.", "An otter, relaxing."],
-	"move:panda_roll": ["The panda roll", "A forward roll, mostly by accident.", "A panda, feeling bold."],
-	# Your doing
-	"move:dance": ["The dance", "A little dance. The headphones are responsible.", "Put disco headphones on one and wait."],
-	"move:fly": ["Flying", "Up, round and down again. Gravity was told afterwards.", "An aviator cap gives a little beast ideas."],
-	"move:celebrate": ["The celebration", "A jump for joy, and confetti from somewhere.", "A confetti crown makes every day a party."],
-	"move:hello": ["Hello", "A hop and a wave at your pointer. You are known here.", "Make a friend: dress one up, give it treats, play with it."],
-	"move:dizzy": ["Dizzy", "Spun round, set down, and not sure which way is up.", "Throw one with a good spin."],
-	"move:tickle": ["Tickled", "It squirms and giggles and does not want you to stop.", "Rub one gently with your pointer, back and forth."],
+	"move:sneeze": ["The sneeze", "Small and sudden, followed by a look of betrayal.", "Any critter, without warning."],
+	"move:shake_off": ["The shake", "Shaken from nose to tail, though nothing was on it.", "Any critter, now and then."],
+	"move:listen": ["Listening", "Head up, ears on. Whatever it was, it has gone.", "Any critter, now and then, while sitting."],
+	"move:wake_up": ["Waking up", "One eye, then the other, then a long blink about it.", "Catch a critter just as it wakes from a nap."],
+	# Quirks
+	"move:hunt": ["The hunt", "Low, still, a wiggle, a pounce. The pointer gets away every time.", "A kitten, when it is feeling lively."],
+	"move:chase_tail": ["Chasing its tail", "It nearly had it.", "A kitten, when it is feeling lively."],
+	"move:nose_twitch": ["The nose twitch", "Smelling everything at once, at speed.", "A rabbit, often. It is quick, so watch the nose."],
+	"move:stand_lookout": ["On lookout", "Up on its hind legs to check the horizon. The horizon is fine.", "A rabbit, now and then."],
+	"move:preen": ["The preen", "Every feather put back where it belongs, then checked again.", "A duckling, now and then."],
+	"move:peck_ground": ["Pecking about", "There is nothing on your desk to eat. It checks anyway.", "A duckling, now and then."],
+	"move:snuffle": ["The snuffle", "Nose down, very busy, not to be disturbed.", "A hedgehog, now and then."],
+	"move:ball_up": ["Rolled up", "A ball of prickles, braced against nothing in particular.", "A hedgehog, often. They are shy."],
+	"move:head_tuck": ["Head tucked in", "Inside the shell for a think. Please don't knock.", "A turtle, now and then."],
+	"move:chitter": ["The chitter", "A long remark in squirrel. It sounded rude.", "A squirrel, now and then."],
+	"move:belly_roll": ["The belly roll", "Over on its back, paws up, entirely at ease.", "An otter, now and then."],
+	"move:panda_roll": ["The panda roll", "A forward roll, mostly by accident.", "A panda, now and then."],
+	# When you play
+	"move:dance": ["The dance", "A little dance. The headphones are responsible.", "Put disco headphones from the Shop on a critter, and wait."],
+	"move:fly": ["Flying", "Up, round and down again. Gravity was told afterwards.", "Put an aviator cap from the Shop on a critter, and wait."],
+	"move:celebrate": ["The celebration", "A jump for joy, and confetti from somewhere.", "Put a confetti crown from the Shop on a critter, and wait."],
+	"move:hello": ["Saying hello", "A hop and a wave at your pointer. You are known here.", "Make friends with a kind (pop, dress, treat), then move your pointer near one."],
+	"move:dizzy": ["The dizzy spell", "Spun round, set down, and not sure which way is up.", "Throw a critter so it spins round at least once."],
+	"move:tickle": ["The tickle", "It squirms and giggles and does not want you to stop.", "Rub a critter with your pointer: back and forth over it."],
 	# Legends
-	"move:prance": ["The prance", "A rear and a skip, for nobody's benefit but its own.", "Only a unicorn does this, and unicorns rarely visit."],
-	"move:fire": ["Breathing fire", "A short, warm remark. Keep paper well back.", "Only a dragon."],
-	"move:smokerings": ["Smoke rings", "Three rings, each smaller and prouder than the last.", "A dragon at its ease."],
-	# Company
-	"pair:sniff": ["The sniff", "One sniffs, the other allows it. Introductions are complete.", "Two little beasts close together, one of them curious."],
-	"pair:stare_contest": ["A staring match", "Neither blinks. Then one flicks an ear, and that is that.", "Two that meet and will not look away."],
-	"pair:play_bow": ["The play bow", "Both bow low at the front. A game has been agreed.", "Two in a playful mood."],
-	"pair:mutual_groom": ["Washing together", "Two little beasts washing side by side, each doing it properly.", "Two near each other, both in need of a wash."],
-	"pair:sit_together": ["Sitting together", "Side by side for a short doze, which is all company needs to be.", "Two near each other, both sleepy."],
-	"pair:bump": ["The bump", "Two walk straight into each other, hop back, and act as if it never happened.", "Two walking towards each other, not looking."],
-	# Particular friends
-	"pair:kitten_tussle": ["The kitten tussle", "Crouch, wiggle, pounce. Nobody won.", "Two kittens, close together."],
-	"pair:near_miss": ["The near miss", "The kitten stalks, the rabbit bolts. Next time, says the kitten.", "A kitten and a rabbit."],
-	"pair:splash_play": ["Splashing about", "An otter and a duckling having a wash together. There is no water. They manage.", "An otter and a duckling."],
-	"pair:hedgehog_defence": ["Prickles out", "A kitten comes too close and the hedgehog becomes a ball. The kitten thinks again.", "A hedgehog, and a kitten getting too close."],
-	"pair:panda_snuggle": ["The panda snuggle", "A panda settles beside a friend and starts to wash. The friend is now included.", "A panda, and anyone at all."],
+	"move:prance": ["The prance", "A rear and a skip, for nobody's benefit but its own.", "A unicorn. Unicorns are Legendary visitors and rarely come."],
+	"move:fire": ["Breathing fire", "A short, warm remark. Keep paper well back.", "A dragon. Dragons are Legendary visitors and rarely come."],
+	"move:smokerings": ["Smoke rings", "Three rings, each smaller and prouder than the last.", "A dragon, at its ease."],
+	# Meetings
+	"pair:sniff": ["The sniff", "One sniffs, the other allows it. Introductions are complete.", "Have two critters out at once. Most meetings start with a sniff."],
+	"pair:stare_contest": ["A staring match", "Neither blinks. Then one flicks an ear, and that is that.", "Have two critters out at once. They meet as they walk about."],
+	"pair:play_bow": ["The play bow", "Both bow low at the front. A game has been agreed.", "Have two critters out at once. They meet as they walk about."],
+	"pair:mutual_groom": ["Washing together", "Two little beasts washing side by side, each doing it properly.", "Two critters that meet. A turtle or a unicorn only watches."],
+	"pair:sit_together": ["Sitting together", "Side by side for a short doze, which is all company needs to be.", "Have two critters out at once. Sometimes they sit down together."],
+	"pair:bump": ["The bump", "Two walk straight into each other, hop back, and act as if it never happened.", "Two critters walking straight at each other."],
+	# Special pairs
+	"pair:kitten_tussle": ["The kitten tussle", "Crouch, wiggle, pounce. Nobody won.", "Two kittens out at once. A treat from the Shop calls one."],
+	"pair:near_miss": ["The near miss", "The kitten stalks, the rabbit bolts. Next time, says the kitten.", "A kitten and a rabbit out at once. A treat from the Shop calls one."],
+	"pair:splash_play": ["Splashing about", "An otter and a duckling having a wash together. There is no water. They manage.", "An otter and a duckling out at once. A treat calls one."],
+	"pair:hedgehog_defence": ["Prickles out", "A kitten comes too close and the hedgehog becomes a ball. The kitten thinks again.", "A hedgehog and a kitten out at once. A treat calls one."],
+	"pair:panda_snuggle": ["The panda snuggle", "A panda settles beside a friend and starts to wash. The friend is now included.", "A panda that meets any other critter."],
 	# Legends: the dragon's scenes
-	"pair:dragon_campfire": ["The campfire", "The dragon lights a small fire. The panda takes the warm side and dozes.", "A dragon and a panda."],
-	"pair:dragon_acorn": ["The toasted acorn", "One acorn, lightly toasted, handed over with ceremony.", "A dragon and a squirrel."],
-	"pair:dragon_rain": ["A private cloud", "The dragon makes it rain on the otter, which is exactly what the otter wanted.", "A dragon and an otter."],
-	"pair:dragon_floss": ["Smoke candyfloss", "Spun from smoke for the rabbit. It tastes of nothing, and the rabbit is delighted.", "A dragon and a rabbit."],
-	"pair:dragon_roll": ["Rolling about", "A dragon and a hedgehog roll about together. Only one of them is prickly about it.", "A dragon and a hedgehog."],
-	"pair:dragon_aurora": ["Round the sky", "The dragon takes the unicorn up for a lap of the sky. A rainbow is left behind.", "A dragon and a unicorn, both visiting at once."],
-	"pair:dragon_mouse": ["The smoke mouse", "The dragon puffs out a mouse of smoke for the kitten to hunt. The mouse wins.", "A dragon and a kitten."],
-	"pair:dragon_surf": ["Surfing", "The dragon lies down as a river and the duckling surfs it.", "A dragon and a duckling."],
-	"pair:dragon_ride": ["A ride on the head", "The turtle goes up on the dragon's head and sees the desk from above, at last.", "A dragon and a turtle."],
-	"pair:dragon_hoard": ["The hoard", "The dragon curls round the golden kitten and keeps it. Dragons know gold when they see it.", "A dragon and a golden kitten, both visiting at once."],
-	"pair:dragon_ring": ["Two dragons", "Two dragons rise and circle a pearl, nose to tail, until it bursts into fireworks.", "Two dragons visiting at once. Few keepers have seen it."],
-	"moment:tail_nip": ["The tail nip", "Round and round, and then one of them bites. Nobody mentions it.", "Two dragons circling. Watch the tails."],
+	"pair:dragon_campfire": ["The campfire", "The dragon lights a small fire. The panda takes the warm side and dozes.", "A dragon and a panda out at once."],
+	"pair:dragon_acorn": ["The toasted acorn", "One acorn, lightly toasted, handed over with ceremony.", "A dragon and a squirrel out at once."],
+	"pair:dragon_rain": ["A private cloud", "The dragon makes it rain on the otter, which is exactly what the otter wanted.", "A dragon and an otter out at once."],
+	"pair:dragon_floss": ["Smoke candyfloss", "Spun from smoke for the rabbit. It tastes of nothing, and the rabbit is delighted.", "A dragon and a rabbit out at once."],
+	"pair:dragon_roll": ["Rolling about", "A dragon and a hedgehog roll about together. Only one of them is prickly about it.", "A dragon and a hedgehog out at once."],
+	"pair:dragon_aurora": ["Round the sky", "The dragon takes the unicorn up for a lap of the sky. A rainbow is left behind.", "A dragon and a unicorn out at once. Both are Legendary visitors."],
+	"pair:dragon_mouse": ["The smoke mouse", "The dragon puffs out a mouse of smoke for the kitten to hunt. The mouse wins.", "A dragon and a kitten out at once."],
+	"pair:dragon_surf": ["Surfing", "The dragon lies down as a river and the duckling surfs it.", "A dragon and a duckling out at once."],
+	"pair:dragon_ride": ["A ride on the head", "The turtle goes up on the dragon's head and sees the desk from above, at last.", "A dragon and a turtle out at once."],
+	"pair:dragon_hoard": ["The hoard", "The dragon curls round the golden kitten and keeps it. Dragons know gold when they see it.", "A dragon and a golden kitten out at once. Both are Legendary visitors."],
+	"pair:dragon_ring": ["Two dragons", "Two dragons rise and circle a pearl, nose to tail, until it bursts into fireworks.", "Two dragons out at once."],
+	"moment:tail_nip": ["The tail nip", "Round and round, and then one of them bites. Nobody mentions it.", "Two dragons circling. It does not happen every time."],
 }
 
 static var _pages: Array = []
@@ -204,8 +206,9 @@ static func _build() -> void:
 				sorted.append(p)
 	_pages = sorted
 	_by_id = {}
-	for p in _pages:
-		_by_id[p.id] = p
+	for i in _pages.size():
+		_pages[i]["n"] = i   # its place in the book: neighbours are drawn by different kinds
+		_by_id[_pages[i].id] = _pages[i]
 
 
 static func _who_moves(b: String) -> Array:
@@ -294,11 +297,11 @@ static func chapter_of(p: Dictionary) -> String:
 	if p.kind == "move":
 		var e: Dictionary = Behaviours.entry(p.act)
 		if p.act in perk_moves() or (not e.is_empty() and float(e.get("w", 1.0)) == 0.0):
-			return "yours"
+			return "play"
 		var everyday: int = p.who[0].filter(func(sp): return not Species.is_special(sp)).size()
-		return "habits" if everyday >= 3 else "ways"
+		return "habits" if everyday >= 3 else "quirks"
 	var any: bool = p.who.all(func(side): return side.size() >= Species.DATA.size() - OWN_SCENES_ONLY.size())
-	return "company" if any else "friends"
+	return "meetings" if any else "pairs"
 
 
 static func chapter_name(id: String) -> String:
@@ -363,15 +366,36 @@ static func unpack(key: String) -> Array:
 
 
 static func default_cast(p: Dictionary) -> Array:
-	# Who plays an unseen page's shadow, and a page the Admin page ticks: the
-	# first kind of each side, Common (a Legendary visitor as Legendary).
+	# Who plays a page not yet seen (its shadow) and a page the Admin page
+	# ticks: for a side any kind can take, an everyday kind picked by the
+	# page's place in the book, so neighbouring pages are drawn by different
+	# kinds; else the kind named. Each comes as its least: Common, or
+	# Legendary for a visitor.
 	var out := []
+	var h := int(p.get("n", absi(hash(p.id))))
 	for side in p.who:
-		var sp: String = str(side[0])
-		if p.kind != "move" and side.size() > 1 and out.size() == 1 and sp == str(out[0]).split(":")[0]:
-			sp = str(side[1])   # two of the same "any": a kitten and a rabbit, not two kittens
+		var pool: Array = side.filter(func(sp): return not Species.is_special(sp))
+		if pool.is_empty():
+			pool = side
+		var taken: Array = out.map(func(k): return str(k).split(":")[0])
+		var free: Array = pool.filter(func(sp): return not sp in taken)
+		if free.is_empty() or p.kind == "move":
+			free = pool
+		var sp: String = str(free[(h + 7 * out.size()) % free.size()])
 		out.append(cast_key(sp, "legendary" if Species.is_special(sp) else "common"))
 	return out
+
+
+static func best_points(p: Dictionary) -> int:
+	# The best a sighting of this page can score: each side's rarest kind at
+	# its top version (species.gd rarity_max).
+	var pts := 0
+	for side in p.who:
+		var top := 0
+		for sp in side:
+			top = maxi(top, int(POINTS.get(str(Species.row(sp).get("rarity_max", "epic")), 0)))
+		pts += top
+	return pts
 
 
 static func can_be_in(p: Dictionary, sp: String) -> bool:

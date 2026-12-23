@@ -59,6 +59,12 @@ var back_hip := Vector2(205, 224)   # the stretch tips forward about this
 var scratch_hides := ""        # sitting part hidden while scratch-foot is up
 var activity := 1.0            # how often it stops for a behaviour (Settings > Activity)
 var paired := false            # in a pair interaction (pairs.gd): the evaluator leaves it be
+var act_paired := false        # the move now playing was started as part of a pair scene
+
+## A move played to its end, not cut short and not as part of a pair scene
+## (those are pairs.gd's): the Behaviour Book's pages (book.gd). A nap ends
+## when the critter wakes by itself.
+signal behaviour_done(b: String)
 var climbing := false          # on a side wall (host.gd): reach-and-pull, tail hanging
 var climb_turn := 0.0          # degrees the host turned it onto the wall
 var worn: Array = []            # clothes on the head (wear.gd ids)
@@ -675,6 +681,8 @@ func _next_mode() -> void:
 			else:
 				_go_loaf(rng.randf_range(8.0, 16.0))
 		"loaf":
+			if not paired and not hold_nap:
+				behaviour_done.emit("nap")
 			_wake()
 
 
@@ -709,6 +717,7 @@ func on_cooldown(b: String) -> bool:
 
 
 func start_behaviour(b: String, duration: float) -> void:
+	act_paired = paired
 	if b == "nap":
 		_go_loaf(duration)
 		return
@@ -758,6 +767,9 @@ func _on_begin(b: String) -> void:
 func _end_behaviour() -> void:
 	var finished := act
 	act = ""
+	if not act_paired:
+		behaviour_done.emit(finished)
+	act_paired = false
 	if act_after != "":
 		var next := act_after
 		act_after = ""
