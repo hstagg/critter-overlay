@@ -25,26 +25,25 @@ COLOURS = {
 HEAD = 72.0
 BODY = np.array([54.0, 42.0, 60.0])          # half its width, height and length
 
+# STAND, the pose everything is measured from. Signs are the study's (duckling_study.md, 3.1): L is its own left (page right
+# as it faces us), roll and side shifts are + towards L, pitch + is nose down, yaw + turns it to the left of the page.
 REST = dict(
-    yaw=0.0,                                  # the whole critter: 0 faces us, 90 to the left of the page
-    x=0.0, y=60.0, z=0.0,                     # the body's middle: across the page, up, towards us
-    pitch=-6.0, roll=0.0, turn=0.0,           # the body: nose down, roll, and a twist off yaw
-    sq=1.0,                                   # height against width; its volume stays
-    hx=0.0, hy=82.0, hz=36.0,                 # the head's middle from the body's, in the yaw frame
-    hyaw=0.0, hpitch=0.0, hroll=0.0,          # the head's angles; hyaw is the page's, not the body's
-    hsq=1.0,
-    eyes=1.0, lx=0.0, ly=0.0, happy=0.0,      # 1 open, 0 shut; where they look; happy above 0.5 arches them
-    beak=0.0,                                 # how far open
-    wls=0.0, wlr=0.0, wlw=0.0,                # the wing on its left (page right, facing us): spread, raise, sweep
-    wrs=0.0, wrr=0.0, wrw=0.0,
-    tp=0.0, tw=0.0,                           # tail: lift, wag
-    tf=0.0, ts=0.0,                           # tuft: blown back, blown to the side
+    x=0.0, z=0.0,                             # where the feet stand
+    yaw=45.0, fyaw=45.0,                      # the body's turn, and the feet's (a small twist leaves the feet planted)
+    y=62.0, bf=0.0, bl=0.0,                   # the body's middle: up, and its shift off the feet, forward and to L
+    pitch=0.0, roll=0.0, sq=1.0,              # sq: height against width; its volume stays
+    hu=142.0, hf=28.0, hl=0.0,                # the head's middle: up from the ground, forward and to L of the body
+    hyaw=22.0, hpitch=0.0, hroll=0.0, hsq=1.0,
+    eyes=1.0, lx=0.0, ly=0.0, happy=0.0,      # 1 open, 0 shut, over 1 wide; where they look; happy above 0.5 arches them
+    beak=0.0,
+    wls=0.0, wlr=0.0, wlw=0.0,                # a wing: spread 0..1, raise (0 down, 90 level, 180 up), sweep (+ forward)
+    wrs=0.0, wrr=0.0, wrw=0.0, wfront=0.0,
+    tp=15.0, tw=0.0,                          # tail: up, wag
+    tf=0.0, ts=0.0,                           # tuft: blown back, blown to L
     fluff=0.0,
-    lx0=19.0, lz0=2.0, ly0=0.0, lp=0.0, ls=12.0,    # left foot in the yaw frame about (x, z): across, along, up, toes down, splay
-    rx0=-19.0, rz0=2.0, ry0=0.0, rp=0.0, rs=-12.0,
-    gx=0.0, gz=0.0,                           # where the feet's frame stands (the body may lean off it)
+    lo=20.0, la=12.0, lu=0.0, lp=0.0,         # a foot: out, along, up; toes down
+    ro=20.0, ra=12.0, ru=0.0, rp=0.0,
 )
-SIT = dict(REST, y=46.0, pitch=-24.0, hy=94.0, hz=14.0, lx0=22.0, rx0=-22.0, lz0=26.0, rz0=26.0)
 FIB = [(math.asin(1 - 2 * (i + 0.5) / 74), (i * 2.399963) % (2 * math.pi)) for i in range(74)]
 
 
@@ -67,8 +66,8 @@ def wing(s, name, side, p, shoulder, Rb, spread, raise_, sweep, col, bias=0.0, s
     """A stubby wing: folded it lies along the side, spread it stands out from the shoulder like a little hand."""
     g = s.group(name, bias=bias)
     fold = norm([0.20 * side, -0.52, -0.84])
-    a = math.radians(raise_)
-    out = norm([side * math.cos(a), math.sin(a), -0.25 - math.sin(math.radians(sweep))])
+    a = math.radians(raise_ - 90)
+    out = norm([side * math.cos(a), math.sin(a), -0.22 + 1.1 * math.sin(math.radians(sweep))])
     k = float(np.clip(spread, 0, 1))
     d = norm(fold * (1 - k) + out * k)
     nf, no = norm([side, 0.30, 0.0]), norm([-side * math.sin(a), math.cos(a), 0.25])
@@ -112,13 +111,13 @@ def draw(s, pose, colours='common', wear=None):
     p = dict(REST, **pose)
     col = COLOURS[colours] if isinstance(colours, str) else colours
     Y = ry(p['yaw'])
-    c = np.array([p['x'], p['y'], p['z']], float)
-    Rb = ry(p['yaw'] + p['turn']) @ rx(p['pitch']) @ rz(p['roll'])
+    c = np.array([p['x'], p['y'], p['z']], float) + Y @ np.array([p['bl'], 0, p['bf']])
+    Rb = Y @ rx(p['pitch'] - 6) @ rz(-p['roll'])
     fl = p['fluff']
     q = p['sq']
     r = BODY * np.array([q ** -0.5, q, q ** -0.5]) * (1 + 0.07 * fl)
-    head = c + Y @ np.array([p['hx'], p['hy'], p['hz']])
-    Rh = ry(p['hyaw']) @ rx(p['hpitch'] - 6) @ rz(p['hroll'])
+    head = np.array([c[0], p['hu'], c[2]]) + Y @ np.array([p['hl'], 0, p['hf']])
+    Rh = ry(p['hyaw']) @ rx(p['hpitch'] - 6) @ rz(-p['hroll'])
     hq = p['hsq']
     rh = HEAD * np.array([hq ** -0.5, hq, hq ** -0.5]) * (1 + 0.035 * fl)
 
@@ -133,7 +132,7 @@ def draw(s, pose, colours='common', wear=None):
     chest = c + Rb @ np.array([0, 9 * q, 19])
     nk = head - chest
     B.chain([chest, chest + nk * 0.45, head - norm(nk) * 34], [38, 33, 34], col['coat'], n=14)
-    ta = Rb @ rx(-p['tp']) @ ry(-p['tw'])
+    ta = Rb @ rx(-(p['tp'] - 15)) @ ry(p['tw'])
     t0 = c + Rb @ (np.array([0, 0.36, -0.84]) * r)
     T = s.group('tail', line_dz=-7.0)
     T.chain([t0 + ta @ np.array([0, -4, 14]), t0 + ta @ np.array([0, 6, -10]), t0 + ta @ np.array([0, 18, -23]), t0 + ta @ np.array([0, 33, -29])],
@@ -144,15 +143,15 @@ def draw(s, pose, colours='common', wear=None):
     # --- wings
     for side, k in ((1, 'l'), (-1, 'r')):
         sh = np.array([side * 45.0 / q ** 0.5, 14.0 * q, 16.0])
-        wing(s, 'wing-' + k, side, c, sh, Rb, p['w%ss' % k], p['w%sr' % k], p['w%sw' % k], col, bias=2.0, sq=q)
+        wing(s, 'wing-' + k, side, c, sh, Rb, p['w%ss' % k], p['w%sr' % k], p['w%sw' % k], col, bias=2.0 + 60 * p['wfront'], sq=q)
 
     # --- legs
     feet = {}
-    root = np.array([p['x'], 0, p['z']]) + Y @ np.array([p['gx'], 0, p['gz']])
+    F = ry(p['fyaw'])
     for side, k in ((1, 'l'), (-1, 'r')):
-        f = root + Y @ np.array([p[k + 'x0'], p[k + 'y0'], p[k + 'z0']])
-        hip = c + Rb @ (np.array([side * 0.36, -0.62, -0.02]) * r)
-        foot(s, 'foot-' + k, f, p['yaw'] + (p[k + 's']) * -1, p[k + 'p'], col, hip)
+        f = np.array([p['x'], 0, p['z']]) + F @ np.array([side * p[k + 'o'], p[k + 'u'], p[k + 'a']])
+        hip = c + Rb @ (np.array([side * 0.36, -0.62, 0.05]) * r)
+        foot(s, 'foot-' + k, f, p['fyaw'] - side * 12, p[k + 'p'], col, hip, bias=30.0 if p[k + 'u'] > 40 else 0.0)
         feet[k] = f
 
     # --- head
@@ -164,7 +163,7 @@ def draw(s, pose, colours='common', wear=None):
         k = np.tile(rgb(col['coat']), (len(v), 1))
         for sd in (1, -1):
             blob(k, v, rh, S.eye_az(43, sd, p['hyaw'], 22, 6), -23, 14.5, 8.5, S.BLUSH, 0.6)
-            eye(k, v, rh, S.eye_az(25.0, sd, p['hyaw']), -1.0, 14.0, 17.0, st, (p['lx'], p['ly']), coat=col['coat'], roll=p['hroll'])
+            eye(k, v, rh, S.eye_az(25.0, sd, p['hyaw']), -1.0, 14.0, 17.0, st, (p['lx'], p['ly']), coat=col['coat'], roll=-p['hroll'])
         return k
     H.ell(head, Rh, rh, face)
     if fl > 0.02:
@@ -200,5 +199,5 @@ def draw(s, pose, colours='common', wear=None):
 
     pr = s.project
     return dict(head=dict(at=pr(head), r=float(HEAD), yaw=p['hyaw'], pitch=p['hpitch'], roll=p['hroll']), body=dict(at=pr(c)),
-                feet={k: dict(at=pr(v), down=p[k + 'y0'] < 0.5) for k, v in feet.items()},
+                feet={k: dict(at=pr(v), down=p[k + 'u'] < 0.5) for k, v in feet.items()},
                 seat=pr(head + Rh @ np.array([0, rh[1], 0])), beak=pr(bk(0, hy0 - 2, zf + 18)), space=dict(head=head, Rh=Rh, rh=rh, body=c, Rb=Rb, r=r))

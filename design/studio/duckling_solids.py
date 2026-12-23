@@ -175,6 +175,41 @@ class Group:
             self.col[w][ii] = col[keep]
             self.shade[w][ii] = sh[keep]
 
+    def ball(self, c, r, paint, dz=0.0, lit=True, lw=None):
+        """A plain round one, all of one colour: the same as ell(), much quicker."""
+        s = self.s
+        lw = self.lw if lw is None else lw
+        cc = s.cam @ np.asarray(c, float)
+        g = r + lw / 2
+        j0, i0 = s.to_px(cc[0] - g, cc[1] + g)
+        j1, i1 = s.to_px(cc[0] + g, cc[1] - g)
+        j0, j1, i0, i1 = max(0, int(j0)), min(s.shape[1], int(j1) + 2), max(0, int(i0)), min(s.shape[0], int(i1) + 2)
+        if j0 >= j1 or i0 >= i1:
+            return
+        bb = self.bb
+        self.bb = [min(bb[0], i0), max(bb[1], i1), min(bb[2], j0), max(bb[3], j1)]
+        w = (slice(i0, i1), slice(j0, j1))
+        X = s.X[j0:j1] - np.float32(cc[0])
+        Y = (s.Y[i0:i1] - np.float32(cc[1]))[:, None]
+        d2 = X * X + Y * Y
+        z = np.float32(cc[2] + self.bias + dz)
+        lz = self.lz[w]
+        lz[(d2 < g * g) & (lz < z + self.line_dz)] = z + self.line_dz
+        q = max(r - lw / 2, 0.5)
+        h = np.float32(q * q) - d2
+        m = h > 0
+        h = np.sqrt(np.maximum(h, 0, out=h), out=h)
+        zz = z + h
+        m &= zz > self.z[w]
+        self.z[w][m] = zz[m]
+        self.col[w][m] = rgb(paint)
+        if lit:
+            L = s.cam @ LIGHT / q
+            k = np.float32(L[0]) * X + np.float32(L[1]) * Y + np.float32(L[2]) * h
+            self.shade[w][m] = np.clip((-0.30 - k[m]) / 0.06, 0, 1)
+        else:
+            self.shade[w][m] = 0
+
     def chain(self, pts, radii, paint, n=None, flat=None, up=(0, 1, 0), **kw):
         """A tapering round limb along a curve; flat (one number or one a point) squashes it along `up`, so it is a blade."""
         L = np.linalg.norm(np.diff(np.asarray(pts, float), axis=0), axis=1).sum()
@@ -183,9 +218,8 @@ class Group:
         P, f = spline(pts, n)
         rad = np.interp(f, np.arange(len(rr)), rr)
         if flat is None:
-            I = np.eye(3)
             for p, q in zip(P, rad):
-                self.ell(p, I, (q, q, q), paint, **kw)
+                self.ball(p, q, paint, **kw)
             return P, rad
         fl = np.interp(f, np.arange(len(rr)), np.broadcast_to(np.asarray(flat, float), rr.shape))
         ups = np.asarray(up, float)

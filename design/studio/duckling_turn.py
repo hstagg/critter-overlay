@@ -45,7 +45,7 @@ if __name__ == '__main__':
     cells = []
     t = time.time()
     for y in range(0, 360, 45):
-        cells.append((f'yaw {y}', frame(sp, dict(base, yaw=y, hyaw=y), colours, px)[0]))
+        cells.append((f'yaw {y}', frame(sp, dict(base, yaw=y, hyaw=y, fyaw=y), colours, px)[0]))
     print('%.2f s a frame' % ((time.time() - t) / 8))
     out = os.environ.get('OUT', '.')
     sheet(cells, 4).save(os.path.join(out, f'turn-{sp}-{"sit" if "sit" in sys.argv else "stand"}-{colours}.png'))
