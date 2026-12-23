@@ -3,7 +3,7 @@
 This file governs how Claude works on this codebase. It is NOT a README.
 Public repo: **github.com/hstagg/critter-overlay** — treat every file in this directory as potentially visible to anyone.
 
-The Second Brain vault CLAUDE.md may also be loaded (Claude Code merges up the tree). Vault rules do not apply here: no propagation protocol, no living-file updates, no Profile observations, no session files, no wiki-links. Vault rules resume outside this folder.
+No other project's rules, note-taking conventions or file habits apply in this repo.
 
 ---
 
@@ -18,7 +18,7 @@ This repo is public. Before committing anything, ask: "Could this embarrass the 
 - Personal paths, usernames beyond `hstagg`, account details
 - Harrison's location, university, or life situation
 
-**CLAUDE.md itself:** this file is safe to commit (no personal info). Whether to do so is Harrison's call — it's standard practice for Claude Code projects.
+**CLAUDE.md itself** is committed and public, so the same rules apply to it.
 
 ---
 
