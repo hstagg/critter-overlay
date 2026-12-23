@@ -244,12 +244,17 @@ def eye(c, u, v, on, p, sd, _):
         s = 1 if p['happy'] > 0.5 else -1
         c[on & stroke(x, v, curve((-9, -2.5 * s), (0, 9.5 * s), (9, -2.5 * s)), 3.1)] = N['lid']
         return
+    # half shut, the lid comes down over a round eye: it is not squeezed flat
+    lid = (ER + 2.2) * (2 * o - 1) if o < 0.98 else 99.0
+    lid = lid - 0.10 * x * x / ER * (1 if o < 0.98 else 0)
+    ball = on & (v < lid)
+    edge = on & oval(x, v, ER + 2.2, ER + 2.2) & (np.abs(v - lid) < 1.3)
     x, v = x - lx, v - ly
-    c[on & oval(x, v, ER + 2.2, (ER + 2.2) * o)] = N['ring']
-    c[on & oval(x, v, ER, ER * o)] = N['eye']
-    if o > 0.45:
-        c[on & ((x + ER * 0.35) ** 2 + (v / o - ER * 0.38) ** 2 < (ER * 0.42) ** 2)] = N['shine']
-        c[on & ((x - ER * 0.4) ** 2 + (v / o + ER * 0.36) ** 2 < (ER * 0.2) ** 2)] = N['shine']
+    c[ball & oval(x + lx, v + ly, ER + 2.2, ER + 2.2)] = N['ring']
+    c[ball & oval(x, v, ER, ER)] = N['eye']
+    c[ball & ((x + ER * 0.35) ** 2 + (v - ER * 0.38) ** 2 < (ER * 0.42) ** 2)] = N['shine']
+    c[ball & ((x - ER * 0.4) ** 2 + (v + ER * 0.36) ** 2 < (ER * 0.2) ** 2)] = N['shine']
+    c[edge] = N['ring']
 
 
 def sprig(hc, HD):
