@@ -361,7 +361,7 @@ def eye(col, p, r, az, el, w, h, state, look=(0, 0), coat='#FFFFFF', line=OL, ro
     ww, hh = w * (1 + 0.5 * (big - 1)), h * (1 + 0.6 * (big - 1))
     q = on & ((x / ww) ** 2 + (y / hh) ** 2 < 1)
     lid = hh * (2 * min(o, 1.0) - 1) if o < 1 else 1e9
-    lidy = lid - hh * 0.10 * (1 - (x / ww) ** 2) * (1 if o < 1 else 0)
+    lidy = lid + hh * (0.30 * (1 - (x / ww) ** 2) - 0.16) * (1 if o < 1 else 0)     # bowed up: sleepy, never cross
     mix(col, q, EYE)
     c, s = math.cos(math.radians(roll)), math.sin(math.radians(roll))
     for gx, gy, gr in ((-0.38 * ww, 0.45 * hh, 0.40 * ww), (0.36 * ww, -0.42 * hh, 0.18 * ww)):

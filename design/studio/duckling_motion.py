@@ -55,12 +55,13 @@ def curve(ts, vs, t):
 
 
 class Clip:
-    def __init__(self, species, name, T, start, end=None, keys=(), add=None, loop=False, story='', fx=None, path=None, seat=''):
+    def __init__(self, species, name, T, start, end=None, keys=(), add=None, loop=False, story='', fx=None, path=None, still=0):
         self.species, self.name, self.T, self.loop = species, name, float(T), loop
         self.model = {'duckling': duckling_model, 'turtle': turtle_model}[species]
         self.start = dict(self.model.REST, **start)
         self.end = dict(self.model.REST, **(end if end is not None else start))
         self.add, self.story, self.fx, self.path = add, story, fx, path
+        self.still = still                      # a rest: this many drawings, played there and back, nothing trailing
         self.ch = {}
         used = {c for _, v in keys for c in v} | {c for c in self.start if self.start[c] != self.end[c]}
         for c in used:
@@ -117,6 +118,9 @@ class Clip:
         return out
 
     def pose(self, t):
+        if self.still:
+            u = 1 - abs((t % self.T) / self.T * 2 - 1)
+            return self.raw(round(u * (self.still - 1)) / (self.still - 1) * self.T / 2)
         p = self.raw(t)
         L = self.after()
         x, y = L[min(len(L) - 1, int(round((t % self.T if self.loop else min(t, self.T)) / self.T * (len(L) - 1))))]
