@@ -1,0 +1,789 @@
+"""The movement pass's shared drawing kit: soft solids in, outlined frames in the house style out.
+
+Read design/studio/kit.md for the rules the whole cast keeps. This file is how they are carried out.
+
+WHY THIS TECHNIQUE. A dragon is one tube, so it can be drawn as points on a tube. A cat is soft lumps that run into
+each other: chest into haunch, thigh into belly. So a critter here is a list of simple forms (eggs and tapering
+limbs), and the picture is of the one soft surface round all of them: a distance field whose forms melt together by
+as much as each group allows. That gives, with no drawing by hand:
+  - one surface where forms join, and a pen line only where one part really passes in front of another. The line
+    thins out and stops as a leg runs up into its haunch, as an illustrator's does, because it is drawn from the
+    step in depth;
+  - the same volumes from every side;
+  - markings that sit on the body and turn with it, because each point knows where it is on the resting animal.
+The face is not left to the solid. Eyes, nose, mouth, blush and whiskers are the approved drawing, placed on the head
+by rule (Face): the near eye is held back from the edge, the far eye keeps a readable width and then goes, so there is
+never a sliver. Everything is numpy; nothing new is installed and nothing here ships with the game.
+
+SPACE. Units are the old rig's SVG units (a sitting kitten is 234 tall; 0.45 screen px each at zoom 1). x right, y UP
+from the ground at 0, z towards the viewer. A critter faces +z at yaw 0, +x (right) at yaw 90. Its own frame: X is
+screen right when it faces us, Y up, Z forward. The camera looks down CAM_PITCH degrees at everything, always.
+
+USE.
+    s = Scene()
+    s.group('torso', k=18)
+    s.egg('torso', centre, radii, R, rest=(centre0, radii0), part='chest')
+    s.group('leg', k=8, into='torso', kin=14, root=hip, reach=30)      # melts into the torso near `root` only
+    s.limb('leg', a, b, ra, rb, part='shin')
+    s.face = Face(...)                                                   # optional
+    g = solve(s)                                                         # the slow part, once a pose
+    img = colour(g, look, zoom=2)                                        # fast, once a version; RGBA at 1, 2 or 3 x real size
+A species file gives model(pose) -> Scene, LOOKS {version: Look} and CLIPS; kit_out.py does the rest.
+"""
+import math
+import os
+
+for _v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
+    os.environ.setdefault(_v, '1')          # a worker is one process; a thread pool in each only takes memory
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__)).replace('\\', '/')
+INK = '#6B4A3A'
+EYE = '#2B2330'
+F = np.float32
+
+CAM_PITCH = 9.0             # degrees the camera looks down: enough to set far feet a little higher than near ones
+MASTER = float(os.environ.get('KIT_MASTER', 2.7))   # pixels a unit while drawing; every output size is this over a whole number
+PX = 0.45                   # pixels a unit at real size (zoom 1)
+LINE = 4.0                  # the pen, in units, everywhere. All of it lies outside the form it goes round
+LIGHT = np.array([0.0, 0.80, 0.60], F)      # from above and in front, never from a side: a mirrored frame is still lit right
+SHADE = np.array([0.93, 0.855, 0.84], F)   # what the shaded side of any colour is multiplied by: warmer, not greyer
+
+
+# --- small sums ----------------------------------------------------------------------------------------------------
+def rgb(h):
+    return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], F)
+
+
+def v3(*a):
+    return np.array(a[0] if len(a) == 1 else a, dtype=np.float64)
+
+
+def unit(v):
+    v = np.asarray(v, dtype=np.float64)
+    return v / max(np.linalg.norm(v), 1e-9)
+
+
+def rot(yaw=0.0, pitch=0.0, roll=0.0):
+    """Columns are the part's X, Y, Z in space. Yaw + turns it to screen right, pitch + lifts its nose, roll + tips its
+    head to screen right (clockwise as seen from the front)."""
+    y, p, r = (math.radians(a) for a in (yaw, pitch, roll))
+    cy, sy, cp, sp, cr, sr = math.cos(y), math.sin(y), math.cos(p), math.sin(p), math.cos(r), math.sin(r)
+    Ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
+    Rx = np.array([[1, 0, 0], [0, cp, sp], [0, -sp, cp]])
+    Rz = np.array([[cr, sr, 0], [-sr, cr, 0], [0, 0, 1]])
+    return Ry @ Rx @ Rz
+
+
+def aim(y_axis, near=(0, 0, 1)):
+    """A rotation whose Y lies along y_axis and whose Z is as near `near` as it can be."""
+    u = unit(y_axis)
+    n = np.asarray(near, dtype=np.float64)
+    z = n - u * (n @ u)
+    if np.linalg.norm(z) < 1e-4:
+        z = np.cross(u, [1.0, 0.3, 0.2])
+    z = unit(z)
+    return np.stack([np.cross(u, z), u, z], 1)
+
+
+def ease(x):
+    x = np.clip(x, 0.0, 1.0)
+    return x * x * (3 - 2 * x)
+
+
+def smin(a, b, k):
+    h = np.maximum(k - np.abs(a - b), 0)
+    return np.minimum(a, b) - h * h / (4 * k + 1e-6)
+
+
+def reach_joint(a, c, la, lb, pole):
+    """Where the elbow or knee goes between a and c, bones la and lb long, bending towards pole. (joint, end)"""
+    a, c = v3(a), v3(c)
+    d = c - a
+    n = np.linalg.norm(d)
+    if n > la + lb - 0.05:
+        c = a + d / max(n, 1e-9) * (la + lb - 0.05)
+        d, n = c - a, la + lb - 0.05
+    n = max(n, abs(la - lb) + 0.05)
+    u = unit(d)
+    p = np.asarray(pole, dtype=np.float64)
+    p = unit(p - u * (p @ u))
+    ca = (la * la + n * n - lb * lb) / (2 * la * n)
+    return a + u * la * ca + p * la * math.sqrt(max(0.0, 1 - ca * ca)), c
+
+
+# --- the scene -----------------------------------------------------------------------------------------------------
+class Group:
+    def __init__(self, name, k, into, kin, root, reach, ink):
+        self.name, self.k, self.into, self.kin, self.reach, self.ink = name, k, into, kin, reach, ink
+        self.root = None if root is None else v3(root)
+        self.forms = []
+
+
+class Form:
+    pass
+
+
+class Scene:
+    def __init__(self):
+        self.groups, self.parts = {}, []
+        self.face, self.marks, self.record, self.over = None, [], {}, ()     # over: groups also saved on a sheet of their own
+
+    def group(self, name, k=10.0, into=None, kin=0.0, root=None, reach=30.0, ink=True):
+        """Forms in one group melt together by k. With `into`, the group also melts into that (earlier) group by kin,
+        fading to nothing `reach` from root: so a thigh is part of the belly and its paw is not."""
+        self.groups[name] = Group(name, k, into, kin, root, reach, ink)
+
+    def _add(self, g, f, part):
+        if part not in self.parts:
+            self.parts.append(part)
+        f.part = self.parts.index(part)
+        self.groups[g].forms.append(f)
+
+    def egg(self, g, c, r, R=None, rest=None, part=None):
+        """rest = (centre, radii) of the same form on the resting animal, for the markings."""
+        f = Form()
+        f.kind, f.c, f.r, f.R = 'egg', v3(c), v3(r), np.eye(3) if R is None else R
+        f.c0, f.r0 = (v3(rest[0]), v3(rest[1])) if rest else (v3(0, 0, 0), f.r)
+        self._add(g, f, part or g)
+
+    def limb(self, g, a, b, ra, rb, flat=1.0, near=(0, 0, 1), rest=None, part=None):
+        """A round limb from a to b. flat < 1 thins it along `near` (an ear). rest = (start, length): markings read its
+        length along rest y from `start`, and round it in x and z."""
+        f = Form()
+        a, b = v3(a), v3(b)
+        f.kind, f.c, f.L = 'limb', a, max(float(np.linalg.norm(b - a)), 0.01)
+        f.R, f.ra, f.rb, f.flat = aim(b - a, near), float(ra), float(rb), float(flat)
+        s = min(max((f.ra - f.rb) / f.L, -0.95), 0.95)
+        f.tan = s / math.sqrt(1 - s * s)
+        f.c0, f.L0 = (v3(rest[0]), float(rest[1])) if rest else (v3(0, 0, 0), f.L)
+        self._add(g, f, part or g)
+
+
+def camera():
+    p = math.radians(CAM_PITCH)
+    return np.array([[1, 0, 0], [0, math.cos(p), -math.sin(p)], [0, math.sin(p), math.cos(p)]])
+
+
+# --- the field, along rays ------------------------------------------------------------------------------------------
+class Rays:
+    """Some forms and some rays (all straight into the screen). Along a ray everything about a form is a quadratic in z,
+    worked out once; asking for the distance at a depth is then a few sums."""
+
+    def __init__(self, groups, x, y):
+        self.g, self.x, self.y = [], x, y
+        for g in groups:
+            fs = []
+            for f in g.vis:
+                q = [f.W[i, 0] * x + f.W[i, 1] * y - f.Wc[i] for i in range(3)]
+                if f.kind == 'egg':
+                    B, i2 = f.W[:, 2], f.ir
+                    fs.append((f, (sum(a * a for a in q), 2 * sum(a * b for a, b in zip(q, B)), F(sum(b * b for b in B)),
+                                   sum((a * i) ** 2 for a, i in zip(q, i2)), 2 * sum(a * b * i * i for a, b, i in zip(q, B, i2)),
+                                   F(sum((b * i) ** 2 for b, i in zip(B, i2))))))
+                else:
+                    B = f.W[:, 2]
+                    fs.append((f, (q[1], B[1], q[0] * q[0] + q[2] * q[2], 2 * (q[0] * B[0] + q[2] * B[2]), F(B[0] ** 2 + B[2] ** 2))))
+            rt = None
+            if g.into and g.kin > 0:
+                a, b = x - F(g.croot[0]), y - F(g.croot[1])
+                rt = (a * a + b * b, F(g.croot[2]))
+            self.g.append((g, fs, rt))
+
+    @staticmethod
+    def one(f, c, z):
+        if f.kind == 'egg':
+            k0 = np.sqrt(np.maximum(c[0] + z * (c[1] + z * c[2]), 1e-9))
+            k1 = np.sqrt(np.maximum(c[3] + z * (c[4] + z * c[5]), 1e-12))
+            return k0 * (k0 - 1) / k1
+        y = c[0] + z * c[1]
+        rad = np.sqrt(np.maximum(c[2] + z * (c[3] + z * c[4]), 0))
+        t = np.clip((y - rad * f.ftan) * f.iL, 0, 1)
+        q = y - t * f.fL
+        return (np.sqrt(rad * rad + q * q) - (f.fra + f.fdr * t)) * f.fflat
+
+    def at(self, z, full=False):
+        """The distance at depth z on every ray. full: also (group index, each form's own distance)."""
+        best, dg, who, rows = None, {}, None, []
+        for i, (g, fs, rt) in enumerate(self.g):
+            d = None
+            for f, c in fs:
+                e = self.one(f, c, z)
+                if full:
+                    rows.append((f, i, e))
+                d = e if d is None else smin(d, e, F(g.k))
+            if d is None:
+                continue
+            own = d
+            if rt is not None and g.into in dg:
+                q = np.sqrt(rt[0] + (z - rt[1]) ** 2)
+                d = smin(d, dg[g.into], F(g.kin) * ease(1.35 - q / F(g.reach)) + F(1e-3))
+            dg[g.name] = own
+            if best is None:
+                best = d
+                if full:
+                    who, bo = np.full(z.shape, i, np.int8), own
+            else:
+                if full:
+                    m = own < bo
+                    who[m], bo = i, np.minimum(own, bo)
+                best = np.minimum(best, d)
+        return (best, who, rows) if full else best
+
+
+def _prepare(s):
+    C = camera()
+    for g in s.groups.values():
+        if g.root is not None:
+            g.croot = (C @ g.root).astype(F)
+        for f in g.forms:
+            f.cc, RR = C @ f.c, C @ f.R
+            f.RR = RR
+            if f.kind == 'egg':
+                f.W = ((RR / f.r).T).astype(F)
+                f.ir = (1 / f.r).astype(F)
+                e = np.sqrt(((RR * f.r) ** 2).sum(1))
+                f.lo, f.hi = f.cc - e, f.cc + e
+            else:
+                f.W = (RR / np.array([1, 1, f.flat])).T.astype(F)
+                b = f.cc + RR[:, 1] * f.L
+                f.lo = np.minimum(f.cc - f.ra, b - f.rb)
+                f.hi = np.maximum(f.cc + f.ra, b + f.rb)
+                f.ftan, f.iL, f.fL, f.fra, f.fdr, f.fflat = (F(v) for v in (f.tan, 1 / f.L, f.L, f.ra, f.rb - f.ra, min(1.0, f.flat)))
+            f.Wc = (f.W.astype(np.float64) @ f.cc).astype(F)
+    return C
+
+
+def _near(groups, x0, y0, x1, y1):
+    """The groups with only the forms that can matter inside a box on the screen."""
+    out = []
+    for g in groups:
+        pad = max(g.k, g.kin) * 0.6 + 2.0
+        vis = [f for f in g.forms if f.lo[0] - pad < x1 and f.hi[0] + pad > x0 and f.lo[1] - pad < y1 and f.hi[1] + pad > y0]
+        h = Group.__new__(Group)
+        h.__dict__.update(g.__dict__)
+        h.vis = vis
+        out.append(h)
+    return out
+
+
+def _march(R, z, lo, most, eps):
+    """Walk each ray in to the surface: first by the distance itself, then by how fast the distance is really falling,
+    which finishes in three or four looks where the plain walk takes twenty."""
+    d = R.at(z)
+    s = np.full_like(d, F(1.05))
+    for _ in range(most):
+        go = (np.abs(d) > eps) & (z > lo)
+        if not go.any():
+            break
+        step = np.where(go, d * s, 0)
+        d2 = R.at(z - step)
+        fall = (d - d2) / np.where(np.abs(step) > 1e-6, step, 1)
+        s = np.where((fall > 0.15) & (d2 < 3), np.clip(1 / np.maximum(fall, 0.15), 1.0, 3.0), F(1.0))   # only close in, and only if it is nearing
+        z, d = z - step, d2
+    return z, d
+
+
+def _walk(R_of, x, y, z, lo, eps, first=6):
+    """_march, then the few rays that skim an edge finished on their own."""
+    z, d = _march(R_of(x, y), z, lo, first, eps)
+    left = np.nonzero((np.abs(d) > eps) & (z > lo))[0]
+    if len(left):
+        z[left], d[left] = _march(R_of(x[left], y[left]), z[left], lo, 16, eps)
+    return z, (np.abs(d) < 0.3) & (z > lo)
+
+
+def _shift(a, dx, dy, fill):
+    out = np.full_like(a, fill)
+    h, w = a.shape[:2]
+    out[max(0, dy):h + min(0, dy), max(0, dx):w + min(0, dx)] = a[max(0, -dy):h - max(0, dy), max(0, -dx):w - max(0, dx)]
+    return out
+
+
+def _grow3(a):
+    b = np.maximum(np.maximum(a, _shift(a, 1, 0, -1e9)), _shift(a, -1, 0, -1e9))
+    return np.maximum(np.maximum(b, _shift(b, 0, 1, -1e9)), _shift(b, 0, -1, -1e9))
+
+
+NONE = F(-1e9)
+
+
+def _points(gl, xs, ys, start, tile, first):
+    """Depth, group, part and place at rest on a grid of rays, each walked in from `start` (NONE: skip it)."""
+    h, w = start.shape
+    depth, rest = np.full((h, w), NONE, F), np.zeros((h, w, 3), F)
+    gid, pid = np.full((h, w), -1, np.int8), np.full((h, w), -1, np.int8)
+    for j in range(0, h, tile):
+        for i in range(0, w, tile):
+            z0 = start[j:j + tile, i:i + tile]
+            on = z0 > -1e8
+            if not on.any():
+                continue
+            jj, ii = np.nonzero(on)
+            x, y, z = xs[ii + i], ys[jj + j], z0[on]
+            gs = _near(gl, x.min(), y.min(), x.max(), y.max())
+            if not any(g.vis for g in gs):
+                continue
+            zlo = F(min(f.lo[2] for g in gs for f in g.vis) - 1)
+            z = np.minimum(z, F(max(f.hi[2] + g.k * 0.4 for g in gs for f in g.vis) + 1))
+            mk = lambda a, b, gs=gs: Rays(gs, a, b)
+            z, ok = _walk(mk, x, y, z, zlo, F(0.08), first)
+            if not ok.any():
+                continue
+            x, y, z = x[ok], y[ok], z[ok]
+            _, who, rows = mk(x, y).at(z, True)
+            near = np.full(len(z), 1e9, F)                           # the nearest form of the group each point is on
+            for f, gi, e in rows:
+                near = np.where(who == gi, np.minimum(near, e), near)
+            q, tot, part = np.zeros((len(z), 3), F), np.zeros(len(z), F), np.zeros(len(z), np.int8)
+            for f, gi, e in rows:                                    # its place at rest: each form's own answer, by nearness
+                k = np.nonzero((who == gi) & (e - near < 16))[0]
+                if not len(k):
+                    continue
+                wt = np.exp((near[k] - e[k]) * F(0.45))
+                L = np.stack([x[k] - F(f.cc[0]), y[k] - F(f.cc[1]), z[k] - F(f.cc[2])], 1) @ f.RR.astype(F)
+                if f.kind == 'egg':
+                    L = L * (f.r0 / f.r).astype(F)
+                else:
+                    L[:, 1] *= F(f.L0 / f.L)
+                q[k] += wt[:, None] * (L + f.c0.astype(F))
+                tot[k] += wt
+                b = e[k] <= near[k]
+                part[k[b]] = f.part
+            jj, ii = jj[ok] + j, ii[ok] + i
+            depth[jj, ii], gid[jj, ii], pid[jj, ii] = z, who, part
+            rest[jj, ii] = q / np.maximum(tot, 1e-9)[:, None]
+    return depth, gid, pid, rest
+
+
+class Solved:
+    """A pose worked out: for every master pixel its depth, part, place on the resting animal, light and pen line."""
+
+
+def solve(s, box=None):
+    """box = (left, bottom, right, top) in units to draw; by default all of the critter with room for its line."""
+    C = _prepare(s)
+    forms = [f for g in s.groups.values() for f in g.forms]
+    gl = list(s.groups.values())
+    lo, hi = np.min([f.lo for f in forms], 0), np.max([f.hi for f in forms], 0)
+    if box is None:
+        pad = LINE + 5
+        box = (lo[0] - pad, lo[1] - pad, hi[0] + pad, hi[1] + pad)
+        if s.face:
+            m = s.face.whisk + 4
+            h = C @ s.face.c
+            box = (min(box[0], h[0] - m), box[1], max(box[2], h[0] + m), box[3])
+    lcm = 12.0 / MASTER                                             # snapped, so every output size sits on whole pixels
+    x0, y1 = math.floor(box[0] / lcm) * lcm, math.ceil(box[3] / lcm) * lcm
+    w, h = (int(math.ceil((b - a) / lcm)) * 12 for a, b in ((x0, box[2]), (box[1], y1)))
+    zhi = F(hi[2] + 20)
+    px, py = (x0 + (np.arange(w + 1) + 0.5) / MASTER).astype(F), (y1 - (np.arange(h + 1) + 0.5) / MASTER).astype(F)
+    # Every fourth pixel first. Where four of those agree the surface between them is smooth and is filled in; only the
+    # cells an edge runs through are worked out pixel by pixel.
+    st = 4
+    co = _points(gl, px[::st], py[::st], np.full((h // st + 1, w // st + 1), zhi, F), 48, 7)
+    dc, gc = co[0], co[1]
+    ok = dc > -1e8
+    def four(a):
+        return a[:-1, :-1], a[:-1, 1:], a[1:, :-1], a[1:, 1:]
+    q = four(dc)
+    flat = np.logical_and.reduce(four(ok)) & (np.maximum.reduce(q) - np.minimum.reduce(q) < 4.2)
+    gq = four(gc)
+    pq = four(co[2])
+    for v in (gq, pq):
+        flat &= (v[0] == v[1]) & (v[0] == v[2]) & (v[0] == v[3])
+    flat &= np.abs(q[0] + q[3] - q[1] - q[2]) < 0.7
+    dh, dv = np.abs(np.diff(dc, 2, axis=1)), np.abs(np.diff(dc, 2, axis=0))                 # and not on a fold
+    rough = np.zeros(ok.shape, bool)
+    rough[:, 1:-1] |= dh > 0.8
+    rough[1:-1] |= dv > 0.8
+    flat &= ~np.logical_or.reduce(four(rough))
+    full = np.repeat(np.repeat(flat, st, 0), st, 1)
+    near = np.maximum.reduce(four(dc))
+    start = np.where(full, NONE, np.repeat(np.repeat(near, st, 0), st, 1) + F(3))
+    start[start < -1e8] = NONE
+    depth, gid, pid, rest = _points(gl, px[:w], py[:h], start, 144, 5)
+    f = np.arange(st, dtype=F) / st
+    wy, wx = f[None, :, None], f[None, None]
+    wt = [(1 - wx) * (1 - wy), wx * (1 - wy), (1 - wx) * wy, wx * wy]
+    def fill(into, a):                                                # the smooth cells of a picture, from their corners
+        c = into.reshape(h // st, st, w // st, st, *into.shape[2:]).swapaxes(1, 2)
+        v = [q[flat] for q in four(a)]
+        c[flat] = sum(q[:, None, None] * (k if a.ndim == 2 else k[..., None]) for q, k in zip(v, wt)) if a.dtype == F else v[0][:, None, None]
+    nc = _normals(dc, st / MASTER)
+    for a, v in ((depth, dc), (rest, co[3]), (gid, gc), (pid, co[2])):
+        fill(a, v)
+    nor = _normals(depth, 1 / MASTER).astype(F)
+    fill(nor, nc.astype(F))
+    g = Solved()
+    g.scene, g.C, g.x0, g.y1, g.w, g.h = s, C, x0, y1, w, h
+    g.depth, g.gid, g.pid, g.rest, g.hit = depth, gid, pid, rest, depth > -1e8
+    g.n = nor
+    _light(g)
+    _pen(g)
+    return g
+
+
+def _normals(d, u):
+    def slope(ax):
+        a, b = np.diff(d, axis=ax, prepend=np.take(d, [0], ax)) / F(u), np.diff(d, axis=ax, append=np.take(d, [-1], ax)) / F(u)
+        return np.where(np.abs(a) < np.abs(b) * 0.5, a, np.where(np.abs(b) < np.abs(a) * 0.5, b, (a + b) / 2))
+    n = np.stack([-np.clip(slope(1), -30, 30), np.clip(slope(0), -30, 30), np.ones_like(d)], -1)
+    return n / np.sqrt((n * n).sum(-1, keepdims=True))
+
+
+def _light(g):
+    d, n = g.depth, g.n
+    g.lam = n @ LIGHT
+    # a soft shadow straight down from whatever is nearer: the head on the chest, the body on the far legs
+    c = d
+    for k in (3, 6, 9, 12):
+        c = np.maximum(c, _shift(d, 0, round(k * MASTER), NONE) - F(k * 0.5))
+    g.cast = np.clip((c - d - 9) / 9, 0, 1) * g.hit
+
+
+def _pen(g):
+    """The line. Wherever a nearer thing passes in front of a farther one (or of nothing), the pen goes along the edge on
+    the far side. A small step in depth gets a thin line and a tiny one none: so a line dies away as two forms join."""
+    d, hit = g.depth, g.hit
+    h, w = d.shape
+    seeds = []
+    ids, names = g.gid, list(g.scene.groups.values())
+    kin = np.array([[a.into == b.name or b.into == a.name for b in names] for a in names])
+    ok = np.array([[a is not b and a.ink and b.ink for b in names] for a in names])
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        q, qi, back = _shift(d, dx, dy, NONE), _shift(ids, dx, dy, -1), _shift(d, -dx, -dy, NONE)
+        jump = q - d
+        yy, xx = np.nonzero((q > -1e8) & ((jump > 2.2) | ((qi != ids) & (jump > -0.4))))
+        c, z, b, k = d[yy, xx], q[yy, xx], back[yy, xx], hit[yy, xx]
+        j = np.where(k, z - c - np.maximum(np.where(b > -1e8, c - b, 0), 0), 99)     # less what this surface is doing already
+        i0, i1 = ids[yy, xx], qi[yy, xx]
+        # two parts that touch without a step still get a line in the crease between them, unless they are melting together
+        touch = k & (i0 != i1) & ok[i0, i1]
+        n1, n2 = g.n[yy, xx], g.n[yy + -dy, xx - dx]
+        touch &= ~kin[i0, i1] | ((n1 * n2).sum(-1) < 0.80)
+        wt = np.where(j > 2.2, np.clip(0.42 + j / 13, 0, 1), 0)
+        wt = np.where(touch, np.maximum(wt, 0.62), wt)
+        m = wt > 0
+        seeds.append((yy[m], xx[m], z[m], wt[m], i1[m]))
+    yy, xx, zz, ww, gg = (np.concatenate([a[i] for a in seeds]) for i in range(5))
+    ink, own = np.zeros(h * w, bool), np.full(h * w, -1, np.int8)
+    flat = d.ravel()
+    lev = np.clip((ww * 5).round().astype(int), 2, 5)
+    for l in range(2, 6):
+        m = lev == l
+        if not m.any():
+            continue
+        r = LINE * MASTER * l / 5
+        n = int(r) + 1
+        oy, ox = np.mgrid[-n:n + 1, -n:n + 1]
+        k = ox * ox + oy * oy <= r * r
+        Y, X = yy[m][:, None] + oy[k][None], xx[m][:, None] + ox[k][None]
+        ok = (X >= 0) & (X < w) & (Y >= 0) & (Y < h)
+        i = (Y * w + X)[ok]
+        near = flat[i] < np.broadcast_to(zz[m][:, None], Y.shape)[ok] - 0.6
+        ink[i[near]] = True
+        own[i[near]] = np.broadcast_to(gg[m][:, None], Y.shape)[ok][near]
+    g.ink, g.inkof = ink.reshape(h, w), own.reshape(h, w)                # and whose line it is
+
+
+# --- the face ----------------------------------------------------------------------------------------------------------
+class Face:
+    """The approved face, on a head that turns. Places are the front-on drawing's: (across, up) from the head's centre, in
+    units. c, R: the head's centre and rotation; r: the skull's radii.
+
+    eyes=(across, up, rx, ry). Other species may pass their own; `nose` is a list of (across, up) round a small filled
+    shape, `mouth` a list of polylines, `marks` [(colour, [(across, up)...], width)].
+    State: lid 0 open..1 shut (l and r, screen-left first when facing us); shut 'down' (asleep) or 'up' (happy); wide 1.0;
+    look (dx, dy) units; mouth_open 0..1; tongue 0..1."""
+
+    def __init__(self, c, R, r, eyes, nose=(), mouth=(), blush=None, whiskers=(), marks=(), lid=(0.0, 0.0), shut='down', wide=1.0,
+                 look=(0.0, 0.0), mouth_open=0.0, tongue=0.0, mouth_at=(0.0, -39.0), muzzle=0.0, brow=0.0, group='head', shine=1.0,
+                 pale=1.0):
+        self.__dict__.update(locals())
+        self.whisk = max([max(abs(p[0]) for p in q) for q in whiskers], default=0) if whiskers else 0
+        f = R[:, 2]
+        cam = camera() @ f
+        self.yaw = math.degrees(math.atan2(cam[0], cam[2]))           # as the viewer sees it: 0 at us, + to the right
+
+    def spot(self, u, v, swing=0.0, out=0.0):
+        """Where (across, up) on the front-on face is on the solid head: place, and its across and up directions."""
+        rx, ry, rz = self.r
+        a = math.asin(max(-0.985, min(0.985, u / rx))) + math.radians(swing)
+        sv = max(-0.98, min(0.98, v / ry))
+        cv = math.sqrt(1 - sv * sv)
+        # keep front-on places exact: widen the angle for the height we are at
+        s = max(-0.985, min(0.985, u / (rx * cv)))
+        a = math.asin(s) + math.radians(swing)
+        n = v3(math.sin(a) * cv, sv, math.cos(a) * cv)
+        bump = self.muzzle * math.exp(-((u / 30) ** 2 + ((v + 31) / 20) ** 2)) if self.muzzle else 0.0
+        p = v3(rx * n[0], ry * n[1], (rz + bump) * n[2] + out)
+        across = v3(math.cos(a), 0, -math.sin(a) * rz / rx)
+        return self.c + self.R @ p, self.R @ across, self.R @ unit(n / np.array(self.r))
+
+
+def _cam2(C, p):
+    q = C @ p
+    return q[0], q[1], q[2]
+
+
+class _Canvas:
+    """Decals onto the coloured master picture, in units."""
+
+    def __init__(self, g, im, a):
+        self.g, self.im, self.a = g, im, a
+
+    def window(self, x0, y0, x1, y1):
+        g = self.g
+        i0, i1 = max(0, int((x0 - g.x0) * MASTER)), min(g.w, int((x1 - g.x0) * MASTER) + 2)
+        j0, j1 = max(0, int((g.y1 - y1) * MASTER)), min(g.h, int((g.y1 - y0) * MASTER) + 2)
+        if i0 >= i1 or j0 >= j1:
+            return None
+        X, Y = np.meshgrid(g.x0 + (np.arange(i0, i1) + 0.5) / MASTER, g.y1 - (np.arange(j0, j1) + 0.5) / MASTER)
+        return (slice(j0, j1), slice(i0, i1)), X.astype(F), Y.astype(F)
+
+    def put(self, at, m, col, alpha=1.0, z=None, only=None):
+        """only: a group's index the decal must lie on (it is clipped to that group). z: hidden by anything nearer."""
+        g = self.g
+        if only is not None:
+            m = m & np.isin(g.gid[at], only) & ~g.ink[at]
+        elif z is not None:
+            m = m & (g.depth[at] < z)
+        o = self.im[at]
+        o[m] = o[m] * (1 - alpha) + rgb(col) * alpha
+        if only is None:
+            self.a[at][m] = np.maximum(self.a[at][m], alpha)
+
+    def stroke(self, pts, width, col, alpha=1.0, z=None, only=None):
+        P = np.asarray(pts, dtype=F)
+        r = width / 2
+        q = self.window(P[:, 0].min() - r - 1, P[:, 1].min() - r - 1, P[:, 0].max() + r + 1, P[:, 1].max() + r + 1)
+        if q is None:
+            return
+        at, X, Y = q
+        best = np.full(X.shape, 1e9, F)
+        for (ax, ay), (bx, by) in zip(P[:-1], P[1:]):
+            dx, dy = bx - ax, by - ay
+            t = np.clip(((X - ax) * dx + (Y - ay) * dy) / max(dx * dx + dy * dy, 1e-6), 0, 1)
+            best = np.minimum(best, (X - ax - t * dx) ** 2 + (Y - ay - t * dy) ** 2)
+        self.put(at, best < r * r, col, alpha, z, only)
+
+    def fill(self, pts, col, alpha=1.0, z=None, only=None):
+        P = np.asarray(pts, dtype=F)
+        q = self.window(P[:, 0].min() - 1, P[:, 1].min() - 1, P[:, 0].max() + 1, P[:, 1].max() + 1)
+        if q is None:
+            return
+        at, X, Y = q
+        m = np.zeros(X.shape, bool)
+        for (ax, ay), (bx, by) in zip(P, np.roll(P, -1, 0)):
+            c = (ay > Y) != (by > Y)
+            m ^= c & (X < (bx - ax) * (Y - ay) / (by - ay + 1e-9) + ax)
+        self.put(at, m, col, alpha, z, only)
+
+
+def curve(pts, n=8):
+    """A smooth line through the points."""
+    P = np.asarray(pts, dtype=np.float64)
+    if len(P) < 3:
+        return P
+    Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
+    t = (np.arange(n) / n)[None, :, None]
+    a, b, c, d = (Q[i:len(Q) - 3 + i][:, None, :] for i in range(4))
+    S = 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3)
+    return np.vstack([S.reshape(-1, P.shape[1]), P[-1:]])
+
+
+def eye_places(f):
+    """[(side, swing, width)] for the screen-left (-1) and screen-right (+1) eyes of a head turned f.yaw. The near one is
+    held back from the edge as the head goes side-on; the far one is drawn in, keeps at least half its width while it is
+    seen, and is gone (behind the bridge of the nose) by about 54 degrees."""
+    y = abs(f.yaw)
+    if y > 128:
+        return []
+    out = []
+    way = 1 if f.yaw >= 0 else -1
+    k = y / 90 if y < 90 else max(0.0, (128 - y) / 38)                  # and home again before a back view
+    out.append((-way, -way * 27 * k * k, 0.62 if y < 100 else 0.30))
+    if y < 54:
+        out.append((way, -way * 9 * min(y, 45) / 45, 0.50 if y < 46 else 0.50 * (54 - y) / 8))
+    return out
+
+
+def _face(cv, f, look, g):
+    C, head = g.C, [i for i, q in enumerate(g.scene.groups) if q == f.group]
+    front = (C @ f.R[:, 2])[2]
+    up2 = (C @ f.R[:, 1])[:2]
+    def flat(uv, swing=0.0, out=0.0):
+        p, _, n = f.spot(uv[0], uv[1], swing, out)
+        q = C @ p
+        return q, (C @ n)[2]
+    def run(pts, **k):
+        q = [flat(p, **k) for p in pts]
+        return np.array([a[:2] for a, _ in q]), max(a[2] for a, _ in q), min(n for _, n in q)
+    ey, y0 = f.eyes, abs(f.yaw)
+    if f.blush and front > -0.5:
+        for sd in (-1, 1):
+            u, v, rx, ry = f.blush
+            ring = [(sd * u + rx * math.cos(t), v + ry * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 25)[:-1]]
+            p, z, n = run(ring)
+            if n > 0.03:
+                cv.fill(p, look.blush, 0.55, only=head)
+    if front < -0.35:
+        return
+    for sd, swing, least in eye_places(f):
+        u, v, rx, ry = ey
+        lid = f.lid[0 if sd < 0 else 1]
+        p, ac, n = f.spot(sd * u + f.look[0], v + f.look[1], swing)
+        q = C @ p
+        if (C @ n)[2] < (-0.12 if y0 < 100 else 0.10):
+            continue
+        a2 = (C @ unit(ac))[:2]
+        across = unit(np.append(a2, 0))[:2] if np.linalg.norm(a2) > 0.05 else v3(1, 0)
+        wd = max(np.linalg.norm(a2), least) if least >= 0.5 else np.linalg.norm(a2) * least * 2
+        upv = v3(-across[1], across[0])
+        rx, ry = rx * f.wide * wd, ry * f.wide
+        R = max(rx, ry) + 4
+        w = cv.window(q[0] - R, q[1] - R, q[0] + R, q[1] + R)
+        if w is None or rx < 1.2:
+            continue
+        at, X, Y = w
+        x, y = (X - q[0]) * across[0] + (Y - q[1]) * across[1], (X - q[0]) * upv[0] + (Y - q[1]) * upv[1]
+        if lid < 0.82:
+            inside = (x / rx) ** 2 + (y / ry) ** 2 < 1
+            top = ry * (1 - 1.72 * lid)                                # the lid comes down, a little curved
+            bow = -0.16 * ry * (x / rx) ** 2 * (1 if lid > 0.02 else 0) + f.brow * x * sd / max(rx, 1) * 3
+            seen = inside & (y < top + bow if lid > 0.02 or f.brow else True)
+            cv.put(at, seen, look.eye, only=head)
+            if look.iris:
+                cv.put(at, seen & ((x / rx) ** 2 + (y / ry) ** 2 < 0.80) & (((x / (rx * 0.62)) ** 2 + (y / (ry * 0.70)) ** 2) > 1), look.iris, only=head)
+            if lid > 0.02:
+                cv.put(at, inside & (np.abs(y - top - bow) < 1.7), look.eye, only=head)
+            sx, sy = X - q[0], Y - q[1]                                # the shines stay up and to the left of the light
+            w1, w2 = max(0.62, wd), f.shine
+            cv.put(at, seen & (((sx + 0.40 * rx) / w1) ** 2 + (sy - 0.44 * ry) ** 2 < (6.0 * f.wide * w2) ** 2), '#FFFFFF', only=head)
+            cv.put(at, seen & (((sx - 0.40 * rx) / w1) ** 2 + (sy + 0.39 * ry) ** 2 < (2.8 * f.wide * w2) ** 2), '#FFFFFF', only=head)
+        else:
+            s = -1 if f.shut == 'down' else 1
+            t = np.linspace(-1, 1, 13)
+            wv = rx * 0.95
+            lx, ly = t * wv, (1 - t * t) * 5.5 * s - (0 if s < 0 else 2.5) + 1.0
+            cv.stroke(np.stack([q[0] + lx * across[0] + ly * upv[0], q[1] + lx * across[1] + ly * upv[1]], 1), 4.6, look.eye, only=head)
+    if front > -0.25:
+        for col, pts, wd in f.marks:
+            p, z, n = run(pts)
+            if n > 0.02:
+                cv.stroke(p, wd, col, only=head)
+        if f.mouth_open > 0.04:
+            o = f.mouth_open
+            mu, mv = f.mouth_at
+            ring = [(mu + 11 * (0.55 + 0.45 * o) * math.cos(t), mv - 6 * o + (3 + 11 * o) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 25)[:-1]]
+            p, z, n = run(ring)
+            cv.fill(p, '#8C3F45', z=z + 14)
+            tg = [(mu + 7 * (0.5 + 0.5 * o) * math.cos(t), mv - 6 * o - 4 - 5 * o + (1 + 4 * o) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 19)[:-1]]
+            cv.fill(run(tg)[0], '#F08C8C', z=z + 14)
+            cv.stroke(np.vstack([p, p[:1]]), 2.6, look.ink, z=z + 14)
+        if f.tongue > 0.04:
+            mu, mv = f.mouth_at
+            t = f.tongue
+            ps = curve([(mu + 1, mv + 4), (mu + 2, mv + 3 - 9 * t), (mu + 6, mv + 1 - 12 * t), (mu + 11, mv + 3 - 9 * t), (mu + 11, mv + 4)])
+            p, z, n = run(ps)
+            cv.fill(p, '#F08C8C', z=z + 14)
+            cv.stroke(p, 2.0, look.ink, z=z + 14)
+        for pts in f.mouth:
+            if f.mouth_open < 0.35:
+                p, z, n = run(curve(pts))
+                if n > -0.35:
+                    cv.stroke(p, 3.0, look.ink, z=z + 14)
+        if f.nose:
+            p, z, n = run(curve(list(f.nose) + [f.nose[0]], 5), out=1.5)
+            if (C @ f.R[:, 2])[2] > -0.12:
+                cv.fill(p, look.nose, z=z + 15)
+                cv.stroke(p, 2.0, look.ink, z=z + 15)
+    for pts in f.whiskers:                                             # rooted on the cheek, standing out in the air
+        a, _, n = f.spot(*pts[0])
+        b = f.c + f.R @ v3(pts[1][0], pts[1][1], f.r[2] * 0.30)
+        if (C @ n)[2] < -0.15:
+            continue
+        qa, qb = C @ a, C @ b
+        cv.stroke([qa[:2], (qa[:2] + qb[:2]) / 2, qb[:2]], 2.0, look.ink, 0.55, z=max(qa[2], qb[2]) + 6)
+
+
+# --- colour ------------------------------------------------------------------------------------------------------------
+class Look:
+    """A version's colours. coat: base colour. parts: {part name: colour}. marks: [(colour, part names or None, test)], later
+    over earlier, where test(q) says which points are in the marking: q is (n, 3), places on the resting animal."""
+
+    def __init__(self, coat, parts=None, marks=(), ink=INK, eye=EYE, iris=None, blush='#F59C9C', nose='#E7837F', shade=1.0, gloss=0.0,
+                 handed=False):
+        self.coat, self.parts, self.marks, self.ink, self.eye, self.iris = coat, parts or {}, marks, ink, eye, iris
+        self.blush, self.nose, self.shade, self.gloss, self.handed = blush, nose, shade, gloss, handed
+
+
+def master(g, look, shade=True):
+    s = g.scene
+    im, a = np.zeros((g.h, g.w, 3), F), np.zeros((g.h, g.w), F)
+    hit = g.hit
+    q, pid = g.rest[hit], g.pid[hit]
+    col = np.tile(rgb(look.coat), (len(q), 1))
+    for i, p in enumerate(s.parts):
+        if p in look.parts:
+            col[pid == i] = rgb(look.parts[p])
+    for c, parts, test in look.marks:
+        m = np.ones(len(q), bool) if parts is None else np.isin(pid, [i for i, p in enumerate(s.parts) if p in parts])
+        if m.any():
+            j = np.nonzero(m)[0]
+            col[j[test(q[j])]] = rgb(c)
+    if shade:
+        lam = g.lam[hit]
+        dk = np.clip((-0.12 - lam) * 5, 0, 1)
+        far = np.clip((-(g.depth[hit]) - 18) / 60, 0, 1) * 0.40        # the far side sits back a little
+        dk = np.maximum(np.maximum(dk, g.cast[hit] * 0.9), far) * look.shade
+        col = col * (1 - dk[:, None] * (1 - SHADE))
+        if look.gloss:
+            gl = np.clip((g.n[hit] @ np.array([0, 0.62, 0.785], F) - 0.965) * 60, 0, 1) * look.gloss
+            col = col + (255 - col) * gl[:, None]
+    im[hit], a[hit] = col, 1
+    im[g.ink], a[g.ink] = rgb(look.ink), 1
+    cv = _Canvas(g, im, a)
+    if s.face:
+        _face(cv, s.face, look, g)
+    for m in s.marks:                                                  # strokes in space (toes): (points, width, colour or None, alpha)
+        pts, wd, c, al = m
+        P = np.array([g.C @ v3(p) for p in pts])
+        cv.stroke(P[:, :2], wd, c or look.ink, al, z=P[:, 2].max() + 4)
+    return im, a
+
+
+def shrink(im, a, out):
+    h, w = a.shape
+    p = np.concatenate([im * a[..., None], a[..., None] * 255], 2).reshape(h // out, out, w // out, out, 4).mean((1, 3))
+    al = p[..., 3:4] / 255
+    c = np.where(al > 0, p[..., :3] / np.maximum(al, 1e-6), 0)
+    return Image.fromarray(np.concatenate([np.clip(c, 0, 255), p[..., 3:4]], 2).round().astype(np.uint8), 'RGBA')
+
+
+def over(zoom):
+    """How many master pixels go into one at this many times real size (1, 2 or 3)."""
+    n = MASTER / (PX * zoom)
+    assert abs(n - round(n)) < 1e-6 and n >= 1, f'zoom {zoom} does not divide MASTER {MASTER}'
+    return round(n)
+
+
+def layer(g, a, keep, front=None):
+    """The alpha of only some groups and their lines, for a sheet that goes over something put between (a held acorn, a hat
+    behind the ears). front: only what is nearer than this depth."""
+    names = list(g.scene.groups)
+    k = [names.index(q) for q in keep]
+    face = names.index(g.scene.face.group) if g.scene.face else -1
+    who = np.where(g.ink, g.inkof, np.where(g.hit, g.gid, face))
+    m = np.isin(who, k)
+    if front is not None:
+        m &= g.depth > front
+    return np.where(m, a, 0)
+
+
+def colour(g, look, zoom=2, mirror=False, keep=None):
+    im, a = master(g, look)
+    im = shrink(im, a if keep is None else layer(g, a, keep), over(zoom))
+    return im.transpose(Image.FLIP_LEFT_RIGHT) if mirror else im
