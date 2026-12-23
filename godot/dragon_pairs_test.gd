@@ -43,6 +43,10 @@ class Screen:
 	var area := Rect2(0, 0, 3000, 1400)
 
 
+class Glow extends Node2D:
+	var front := Node2D.new()
+
+
 class Host extends Node:
 	# What pairs.gd and dragon_pairs.gd use of host.gd.
 	var critter: Node2D
@@ -58,6 +62,7 @@ class Host extends Node:
 	var centre_off := Vector2.ZERO
 	var size := 344
 	var foot_drop := 50.0
+	var aura: Node2D = null
 	var throw_v := Vector2.ZERO
 	var edges := PackedFloat32Array()
 	var main = Screen.new()
@@ -109,6 +114,8 @@ func play(pairs: Pairs, hosts: Array, p, limit: float) -> Dictionary:
 		if p.b.critter.get("unseen"):
 			seen.hidden = true
 		if p.name == "dragon_ring" and p in pairs.active:
+			if p.a.critter.cur == "twin-ring" and p.a.aura != null:
+				seen.left_glow = maxf(p.a.aura.modulate.a, p.b.aura.front.modulate.a)
 			# Drawn once on every frame: by its own window or by the other's.
 			var both: bool = p.a.critter.pair_draw.has("far") and p.a.critter.pair_draw.far.visible
 			if both == p.b.critter.sheet.visible:
@@ -233,6 +240,10 @@ func _init() -> void:
 		b.critter.tick(dt)
 	var paid := [0]
 	pairs.nipped.connect(func(): paid[0] += 1)
+	for h in [a, b]:
+		h.aura = Glow.new()
+		h.add_child(h.aura)
+		h.add_child(h.aura.front)
 	DragonPairs.force_nip = true
 	pairs.cool.clear()
 	pairs._start("dragon_ring", a, b, 1.0)
@@ -244,6 +255,8 @@ func _init() -> void:
 	check(seen.a[-1] == "sit" or seen.a[-1] == "walk", "and comes back down to its cloud (%s)" % seen.a[-1])
 	check(seen.hidden and not b.critter.unseen, "the other's own picture hides while they circle, and shows after")
 	check(not seen.has("twice"), "the other is drawn exactly once on every frame (%s)" % seen.get("twice", ""))
+	check(seen.get("left_glow", 1.0) < 0.01 and a.aura.modulate.a == 1.0 and b.aura.front.modulate.a == 1.0,
+		"no glow is left on the ground while they are up, and both are back after (%s)" % seen.get("left_glow"))
 	check(seen.burst, "the pearl bursts into fireworks")
 	check(paid[0] == 1, "a forced nip pays once (%d)" % paid[0])
 	check(seen.has("centre") and signf(seen.centre.x) == signf(b.critter.position.x - a.critter.position.x) and a.centre_off == Vector2.ZERO,

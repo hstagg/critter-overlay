@@ -228,6 +228,9 @@ static func finish(p) -> void:
 	# The props fade, and they go their ways (pairs.gd).
 	give_back(p)
 	if p.name == "dragon_ring":
+		for h in [p.a, p.b]:
+			if is_instance_valid(h):
+				_glow(h, 1.0)
 		if is_instance_valid(p.a) and not p.has_meta("ended"):
 			# Ended early (one was picked up or popped): each shows itself again at once.
 			p.a.critter.twin = ""
@@ -328,6 +331,9 @@ static func _ring(p, delta: float) -> bool:
 		"twin-end":
 			away = 1.0 - smoothstep(secs - 3.0, secs - 0.6, ka.cur_t)
 	ka.other_off = ka.self_off + err * (1.0 - away)
+	# Their glows are round where they stood: gone while they are up in the sky.
+	for h in [p.a, p.b]:
+		_glow(h, 1.0 - away if on else 1.0)
 	# Its window slides over the middle of the two before it draws them both, and back after: they are further
 	# apart than a window round its own feet has room for (the other's back was cut off as they started).
 	var phase := str(p.get_meta("phase"))
@@ -373,6 +379,13 @@ static func _ring(p, delta: float) -> bool:
 				kb.set_unseen(false)
 				p.set_meta("phase", "make way")
 	return true
+
+
+static func _glow(h, a: float) -> void:
+	var au = h.get("aura")
+	if au != null and is_instance_valid(au):
+		au.modulate.a = a
+		au.front.modulate.a = a
 
 
 static func _ring_end(p) -> void:
