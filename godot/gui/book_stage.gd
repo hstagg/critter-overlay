@@ -16,7 +16,13 @@ extends SubViewportContainer
 ##
 ## It plays once when shown (play()), then the critters carry on with their
 ## own lives (walk, sit, doze) inside the stage until played again. One stage
-## plays at a time (book_page.gd). The art it alone loaded is let go when it
+## plays at a time (book_page.gd). What a move needs it has: the clothes that
+## give it (the disco headphones), and what host.gd adds round it on the desk
+## (confetti, a dizzy one's stars).
+##
+## freeze() stops the scene at one moment instead: an unseen page's shadow.
+##
+## The art it alone loaded is let go when it
 ## is freed (critter.gd trim_art): a page left open on a Rare kitten does not
 ## keep the Rare kitten's pictures for the rest of the session.
 
@@ -24,6 +30,8 @@ const Species := preload("res://species.gd")
 const Pairs := preload("res://pairs.gd")
 const Critter := preload("res://critters/critter.gd")
 const Behaviours := preload("res://behaviours.gd")
+const Book := preload("res://book.gd")
+const Host := preload("res://host.gd")     # its confetti and its dizzy stars
 
 const FPS := 24.0                  # as critter_view.gd: a preview redraws the whole window
 const MAX_STEP := 0.1              # s: a stall is not played as a jump
@@ -41,7 +49,11 @@ var playing := false
 var plays := 0                     # how many times it has been started
 var _vp: SubViewport
 var holder: Node2D
+var frozen := false                # stopped at one moment (freeze())
 var _step := 0.0
+var _bits := []                    # confetti in the air
+var _stars := []                   # round a dizzy one's head
+var _shower := -1.0                # the celebration already showered, by its length
 var _keys := []                    # art this stage loaded that was not loaded before it
 
 
@@ -103,6 +115,7 @@ func _build(name: String, cast: Array, w: int, h: int, for_two: bool) -> void:
 	scene = name
 	solo = not for_two
 	pairs.frequency = 0.0           # it starts no pair of its own
+	pairs.logs = false
 	stretch = true
 	custom_minimum_size = Vector2(w, h)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -170,6 +183,9 @@ func _stand(c: Array, z: float) -> Stand:
 	st.track.add_child(cr)
 	cr.setup(g, area.get_center().x, -1, "sit")
 	cr.mode_left = INF
+	var item: String = Book.perk_item(scene) if solo else ""
+	if item != "":
+		cr.wear([item])
 	st.critter = cr
 	return st
 
@@ -228,6 +244,8 @@ func play() -> void:
 	pairs.cool.clear()
 	pairs.bolts.clear()
 	_place_cast()
+	_clear_extras()
+	frozen = false
 	plays += 1
 	playing = true
 	if solo:
@@ -274,9 +292,86 @@ func step(delta: float) -> void:
 	for st in stands:
 		st.critter.tick(delta)
 		st.place()
+	if solo:
+		_extras(delta)
 	if playing and _over():
 		playing = false
 		ended.emit()
+
+
+func freeze(part: float) -> void:
+	# The scene stopped `part` of the way through (0 to 1): what an unseen
+	# page shows. Walking over does not count: the act is the scene.
+	play()
+	for i in 1200:
+		if not playing or _progress() >= part:
+			break
+		step(1.0 / 30.0)
+	playing = false
+	frozen = true
+	if _vp != null:
+		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _progress() -> float:
+	# How far into its act the scene is, 0 before it.
+	if solo:
+		var cr = stands[0].critter
+		if scene == "nap":
+			return 1.0 - cr.mode_left / 6.0 if cr.mode == "loaf" else 0.0
+		return cr.act_t / maxf(cr.act_len, 0.01) if cr.act != "" else 0.0
+	if scene == "bump":
+		return 1.0 if stands[0].critter.airborne else 0.0
+	if pairs.active.is_empty() or pairs.active[0].stage != "act":
+		return 0.0
+	return pairs.active[0].t / maxf(pairs.active[0].length, 0.01)
+
+
+func _extras(delta: float) -> void:
+	# What host.gd draws round a critter on the desk (_confetti, _dizzy_stars).
+	var st: Stand = stands[0]
+	var cr = st.critter
+	if cr.act == "celebrate" and cr.act_t < 0.2 and _shower != cr.act_len:
+		_shower = cr.act_len
+		for i in 22:
+			var p := Host.Particle.new()
+			p.position = Vector2(cr.position.x, st.y - cr.head_top_px() * st.zoom)
+			p.v = Vector2.from_angle(randf_range(-PI * 0.95, -PI * 0.05)) * randf_range(90.0, 220.0) * st.zoom
+			p.colour = [Color("#F590B4"), Color("#7FBCF5"), Color("#86D9B0"), Color("#FFCF5C"), Color("#C8A8FF")].pick_random()
+			p.life = randf_range(0.8, 1.4)
+			p.r = randf_range(2.5, 4.5) * st.zoom
+			holder.add_child(p)
+			_bits.append(p)
+	for p in _bits.duplicate():
+		if not p.step(delta):
+			_bits.erase(p)
+			p.queue_free()
+	if cr.act != "dizzy":
+		for s in _stars:
+			s.queue_free()
+		_stars.clear()
+		return
+	if _stars.is_empty():
+		for i in 3:
+			var s := Host.DizzyStar.new()
+			s.phase = TAU * i / 3.0
+			s.zoom = st.zoom
+			holder.add_child(s)
+			_stars.append(s)
+	for s in _stars:
+		s.phase += delta * 5.0
+		s.position = Vector2(cr.position.x, st.y - (cr.head_height + 34.0) * st.zoom) + Vector2(cos(s.phase) * 30.0, sin(s.phase) * 8.0) * st.zoom
+		s.modulate.a = clampf(minf(cr.act_t / 0.3, (cr.act_len - cr.act_t) / 0.4), 0.0, 1.0)
+		s.z_index = 1 if sin(s.phase) > 0.0 else -1
+		s.queue_redraw()
+
+
+func _clear_extras() -> void:
+	for n in _bits + _stars:
+		n.queue_free()
+	_bits.clear()
+	_stars.clear()
+	_shower = -1.0
 
 
 func _over() -> bool:
@@ -292,7 +387,7 @@ func _over() -> bool:
 
 
 func _process(delta: float) -> void:
-	if stands.is_empty() or not is_visible_in_tree():
+	if stands.is_empty() or frozen or not is_visible_in_tree():
 		return
 	_step += delta
 	if _step < 1.0 / FPS:

@@ -83,12 +83,12 @@ func _init() -> void:
 	check(Book.page("move:stretch").tier == "common", "the stretch is Common")
 	check(Book.page("pair:sniff").tier == "common", "the sniff is Common")
 	check(Book.page("pair:sniff").chapter == "meetings", "the sniff is a Meeting")
-	check(Book.page("pair:kitten_tussle").chapter == "pairs", "the kitten tussle is a Special pair")
+	check(Book.page("pair:kitten_tussle").chapter == "friends", "the kitten tussle is in Friends and rivals")
 	check(Book.page("move:prance").tier == "legendary", "the prance needs a unicorn: Legendary")
 	check(Book.page("move:prance").chapter == "legends", "the prance is in Legends")
-	check(Book.page("move:dance").chapter == "play", "the dance is You started it")
-	check(Book.page("move:hunt").chapter == "quirks", "the hunt is a Quirk")
-	check(Book.page("move:stretch").chapter == "habits", "the stretch is a Habit")
+	check(Book.page("move:dance").chapter == "yours", "the dance is Your doing")
+	check(Book.page("move:hunt").chapter == "tricks", "the hunt is a Party trick")
+	check(Book.page("move:stretch").chapter == "habits", "the stretch is an Everyday habit")
 
 	# Moves under other names join their page; a homemade clip has none.
 	check(Book.page_for_move("clip:stretch") == "move:stretch", "a clip named stretch ticks the stretch")

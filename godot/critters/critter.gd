@@ -717,7 +717,6 @@ func on_cooldown(b: String) -> bool:
 
 
 func start_behaviour(b: String, duration: float) -> void:
-	act_paired = paired
 	if b == "nap":
 		_go_loaf(duration)
 		return
@@ -731,6 +730,7 @@ func start_behaviour(b: String, duration: float) -> void:
 
 func _begin(b: String, duration: float) -> void:
 	act = b
+	act_paired = paired   # here, not in start_behaviour: a tickle begins without it
 	act_t = 0.0
 	act_len = duration
 	mode = "act"

@@ -60,6 +60,7 @@ var bolts := []                   # [host, seconds left, cruise before]: a rabbi
 var rng := RandomNumberGenerator.new()
 var _acc := 0.0
 var frequency := 1.0
+var logs := true                  # false in the book (gui/book_stage.gd): a replay is not a meeting
 
 
 class Pair:
@@ -190,7 +191,8 @@ func _start(name: String, a, b, zoom: float) -> void:
 	a.critter._go_walk()
 	a.critter.mode_left = INF
 	active.append(p)
-	print("PAIR start ", name, " ", a.species, " to ", b.species)
+	if logs:
+		print("PAIR start ", name, " ", a.species, " to ", b.species)
 
 
 func _step(p: Pair, delta: float, zoom: float) -> void:
@@ -253,7 +255,8 @@ func _step(p: Pair, delta: float, zoom: float) -> void:
 
 
 func _act(p: Pair) -> void:
-	print("PAIR act ", p.name)
+	if logs:
+		print("PAIR act ", p.name)
 	p.stage = "act"
 	p.t = 0.0
 	var ka = p.a.critter
@@ -308,7 +311,8 @@ func _finish(p: Pair) -> void:
 		return
 	p.done = true
 	active.erase(p)
-	print("PAIR end ", p.name, " (", p.stage, ")")
+	if logs:
+		print("PAIR end ", p.name, " (", p.stage, ")")
 	var whole: bool = p.stage == "act" and (p.t >= p.length or p.get_meta("over", false))
 	var cd: float = PAIRS[p.name][2]
 	for h in [p.a, p.b]:
@@ -346,7 +350,8 @@ func _bumps(hosts: Array, zoom: float) -> void:
 				continue
 			if x.critter.facing != signi(int(dx)) or y.critter.facing != -signi(int(dx)):
 				continue
-			print("PAIR bump ", x.species, " ", y.species)
+			if logs:
+				print("PAIR bump ", x.species, " ", y.species)
 			for h in [x, y]:
 				var k = h.critter
 				k._kick_squash(-1.5)
