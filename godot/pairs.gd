@@ -237,7 +237,9 @@ func _step(p: Pair, delta: float, zoom: float) -> void:
 			# critter far away used to give up halfway (soak finding 5).
 			p.limit = clampf(absf(dx) / maxf(ka.cruise, 10.0) + 3.0, APPROACH_LIMIT, 25.0)
 			if DragonPairs.has(p.name):
-				p.limit += 6.0   # the dragon lands first (and a dragon walking over rises, and turns to face)
+				p.limit += 6.0   # the dragon lands first
+			if p.name == "dragon_ring":
+				p.limit += 14.0  # and one walking over rises, stops only between hops, turns to face, and lands
 		a.y = move_toward(a.y, to_y, Y_SPEED * zoom * delta)
 		ka.mode_left = INF
 		if absf(dx) > DragonPairs.reach(p, zoom):

@@ -163,14 +163,14 @@ def _puff():
     fn, n, inf = P.PAIRCLIPS['puff']
     T = n * STUDY_S
     at = _spot(inf)
-    at = [at[0] + 9 * PX, at[1]]                                         # clear of its snout
+    at = [at[0] + 24 * PX, at[1]]                                        # clear of its snout
     sky = round(FLOOR_FU - PR.RAIN_DROP * SCALE, 1)
     # one cloud all the way: the dragon's puff swells where it stops, going grey, drifts over the otter and rains
     way = []
     for i in range(int(8.0 * FPS)):
         t = i / FPS
         g = float(V.sm(t / 0.95))
-        way.append([round(at[0] - 9 * PX * (1 - float(V.sm((t - 0.2) / 1.0))), 1), round(sky + 2.0 * math.sin(1.9 * t) * g, 1), 0.0, round(0.36 + 0.64 * g + 0.07 * math.sin(math.pi * min(1.0, max(0.0, (t - 0.8) / 0.35))), 3)])
+        way.append([round(at[0] - 24 * PX * (1 - float(V.sm((t - 0.2) / 1.0))), 1), round(sky + 2.0 * math.sin(1.9 * t) * g, 1), 0.0, round(0.36 + 0.64 * g + 0.07 * math.sin(math.pi * min(1.0, max(0.0, (t - 0.8) / 0.35))), 3)])
     rain = {'partner': 'otter', 'side': 1, 'stand': at, 'after': 6.6,
             'do': [[0.0, ['look_at_cursor'], T + 0.9], [T + 1.5, ['belly_roll', 'groom'], 4.6]],
             'props': [{'name': 'raincloud', 'from': T * 0.95, 'by': 'partner', 'path': way,

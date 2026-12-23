@@ -254,5 +254,28 @@ func _init() -> void:
 	check(absf(gap - want) <= a.critter.cycle_px / 3.0, "a ring's width apart, within a hop (%.0f px, %.0f wanted)" % [gap, want])
 	check(a.critter.other == null and a.critter.self_off == Vector2.ZERO, "the walker draws only itself again")
 
+	# The slowest dragon, from as far as they notice each other, on either side and facing either way, still gets there.
+	for from in [-1, 1]:
+		for face in [-1, 1]:
+			var c := host("dragon", 1300.0 + from * Pairs.NEAR, face)
+			var e := host("dragon", 1300.0, -face)
+			c.critter.cruise = c.critter.speed_range.x
+			for i in 30:
+				c.critter.tick(dt)
+				e.critter.tick(dt)
+			pairs.cool.clear()
+			pairs._start("dragon_ring", c, e, 1.0)
+			var q = pairs.active[-1]
+			var t := 0.0
+			while t < 60.0 and q in pairs.active and q.stage == "approach":
+				c.critter.tick(dt)
+				e.critter.tick(dt)
+				pairs._step(q, dt, 1.0)
+				t += dt
+			check(q.stage == "act", "the slowest dragon gets to the other (from %d, facing %d: %s after %.1f s)" % [from, face, q.stage, t])
+			pairs._finish(q)
+			c.queue_free()
+			e.queue_free()
+
 	print("DRAGON PAIRS TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(1 if fails > 0 else 0)

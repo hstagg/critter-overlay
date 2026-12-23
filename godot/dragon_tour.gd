@@ -190,6 +190,11 @@ func _pairs(mid: Vector2) -> void:
 			continue
 		a.critter.mode_left = INF
 		_hold(a)
+		# It starts on the side it will stand on, a short walk off: the film is of what they do.
+		var sc := DragonPairs.script_of(n)
+		var k: float = b.critter.px() * b.critter.zoom
+		a.critter.position.x = b.critter.position.x + b.critter.face_shown * int(sc.side) * (absf(float(sc.stand[0])) * k + 45.0 * b.critter.zoom)
+		a.y = b.y + float(sc.stand[1]) * k
 		await _wait(1.5)
 		a.critter.paired = false
 		b.critter.paired = false
