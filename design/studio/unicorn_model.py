@@ -195,6 +195,8 @@ def build(p, variant='lavender', wear=None):
         sw += p['tside'][min(i, 8)] + (swing * 0.35 if 0 < i < 5 else 0)
         d = (fwd * math.cos(math.radians(sw)) + side * math.sin(math.radians(sw))) * math.cos(math.radians(a)) + up * math.sin(math.radians(a))
         q = q + d * step
+        if p['body'] < 0.5 and q[1] < 13.0:                                  # it lies along the ground, not through it
+            q = np.array([q[0], 13.0, q[2]])
         pts.append(q)
     groups.append(lock('tail', pts, [7, 11, 14, 15, 14.5, 13, 11, 9, 7, 6], 0, 6, band=12.5))
     groups.append(ringlet(pts[-1] + (pts[-1] - pts[-2]) * 0.35 - fwd * 6 + np.array([0, 3.0, 0]) + side * 1.5, 10.5, 3, 30))
@@ -223,7 +225,7 @@ def build(p, variant='lavender', wear=None):
     view = math.degrees(math.atan2(*(HD.T @ (S.rx(S.PITCH).T @ [0, 0, 1.0]))[[0, 2]]))
     head = Group('head', lambda P, lab, al, n: paint_head(local(P, hc, HD), lab, p, view), gap=99, line=1)
     head.ball(hc, (RX, RY, RZ), HD, 0, 0)
-    head.ball(hc + HD @ [0, -RY * 0.50, RZ * 0.80], (24, 16 + 2.5 * p['mouth'], 23), HD, 9, 1)
+    head.ball(hc + HD @ [0, -RY * 0.46, RZ * 0.80], (24, 16 + 2.5 * p['mouth'], 23), HD, 9, 1)
     groups.append(head)
     for sd, e in ((1, p['ears'][0]), (-1, p['ears'][1])):
         E = HD @ rz(-sd * (16 + 0.35 * abs(e))) @ rx(-e)
@@ -359,4 +361,4 @@ def dress(im, frame, p, rec, variant):
 
 STAND = pose()
 SIT = pose(yaw=0.0, at=(0, 52, -4), spine=38.0, neck=(0, 64, 20), fl=(12, 0, 34), fr=(-12, 0, 34), hl=(33, 0, 6), hr=(-33, 0, 6),
-           tail=(-10.0, 38.0))
+           tail=(-4.0, 48.0))
