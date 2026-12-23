@@ -85,6 +85,13 @@ const STAGED := "custom:_staged"     # a staged critter, shown before it is kept
 
 static var dir := "user://custom"
 static var all := {}             # "custom:<id>" -> its custom.json, plus "_dir"
+# The free edition keeps 3 homemade critters at once (docs/split-build-plan.md,
+# step 3). full_fn is main.full(); unset (tests, tools) there is no limit.
+# Nothing already here is ever removed: a free player with more keeps them
+# all and can't add another until one goes.
+const FREE_KEEPS := 3
+static var full_fn := Callable()
+static var refused := ""        # why the last add() or add_folder() said no, for the page
 static var _frames := {}         # tex_key() -> Array[ImageTexture], loaded on first spawn
 static var ways := {}            # way (WAYS) -> true when it is on in this build
 static var _refs := {}           # "custom:<id>" -> how many critters draw it now
@@ -684,9 +691,24 @@ static func palette(img: Image) -> Array:
 	return keys.slice(0, 3).map(func(k): return "#" + k)
 
 
+static func room() -> bool:
+	# True when another homemade critter may be added.
+	if not full_fn.is_valid() or full_fn.call():
+		return true
+	return all.size() < FREE_KEEPS
+
+
+static func _no_room() -> bool:
+	refused = "" if room() else "Free keeps %d at once. Remove one, or get the full edition." % FREE_KEEPS
+	return refused != ""
+
+
 static func add(name: String, pictures: Array, extra := {}) -> String:
 	# Stores a new critter from one cut-out (a still) or several (its own
-	# animation, from v2.0). Returns its id, "" if nothing was usable.
+	# animation, from v2.0). Returns its id, "" if nothing was usable or
+	# there is no room (refused says why).
+	if _no_room():
+		return ""
 	var imgs := []
 	for p in pictures.slice(0, MAX_FRAMES):
 		if p is Image and not p.is_empty():
@@ -733,7 +755,7 @@ static func _new_key(name: String) -> String:
 static func make_copy(id: String) -> String:
 	# Make a copy (My critters): the whole folder as a new critter, "<name>
 	# copy", met afresh. Returns its id, or "" if it can't be used here.
-	if not all.has(id):
+	if not all.has(id) or _no_room():           # a copy counts in free's 3 (step 3)
 		return ""
 	var name := (str(all[id].get("name", "My critter")).left(35) + " copy")
 	var key := _new_key(name)
@@ -761,7 +783,10 @@ static func make_copy(id: String) -> String:
 static func add_folder(src: String) -> String:
 	# Copies a whole critter folder (custom.json, kit.json, parts/ ...) into
 	# the store as a new critter and loads it. Returns its id, or "" with a
-	# log line if it can't be used here. For --kit-dir and the test kits.
+	# log line if it can't be used here, or "" when there is no room
+	# (refused says why). For the makers, a shared critter, and the test kits.
+	if _no_room():
+		return ""
 	var d = JSON.parse_string(_read(src.path_join("custom.json")))
 	if typeof(d) != TYPE_DICTIONARY:
 		printerr("CUSTOM no custom.json in ", src)

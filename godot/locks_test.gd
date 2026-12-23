@@ -1,0 +1,323 @@
+extends SceneTree
+## Headless checks for the locks you can see (docs/split-build-plan.md, step
+## 4, design/ui-3.5/look/30-pick-settings-lock.png): each page built as free,
+## full and Founder shows the lock chip and its button, or doesn't. A locked
+## thing stays bright and says what it is; every "Get the full edition" and
+## "Have a code?" goes to the codes tab.
+## Run: godot --headless --path godot --script res://locks_test.gd
+
+const Customs := preload("res://customs.gd")
+const Fixtures := preload("res://critters/kit/fixtures.gd")
+const Edition := preload("res://edition.gd")
+const Palette := preload("res://gui/palette.gd")
+const K := preload("res://gui/controls.gd")
+const Pages := preload("res://gui/settings_pages.gd")
+const Economy := preload("res://economy.gd")
+const Settings := preload("res://settings.gd")
+const Species := preload("res://species.gd")
+const Wear := preload("res://wear.gd")
+const Collection := preload("res://gui/collection.gd")
+const Prop := preload("res://prop.gd")
+
+var fails := 0
+var checks := 0
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		print("FAIL: ", what)
+
+
+class StubMain extends Node:
+	# What the pages ask of main.gd about the edition.
+	var edition := Edition.new()
+	var opened := []
+	var economy: Node
+	var settings: Node
+	func met_variant(_sp: String) -> String:
+		return ""
+	func full() -> bool:
+		return edition.is_full()
+	func open_settings(page := "", _sp := "") -> void:
+		opened.append(page)
+	func remove_homemade(id: String) -> void:
+		Customs.remove(id)
+
+
+class StubWin extends Window:
+	var main = null
+	var pages: RefCounted
+	var selected_species := ""
+	var dark := true
+	var went := []
+	func rebuild(_keep := true) -> void:
+		pass
+	func go(page: String) -> void:
+		went.append(page)
+	func confirm(_t: String, _b: String, _ok: String, _f: Callable) -> void:
+		pass
+
+
+func clear_dir(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
+	for d in DirAccess.get_directories_at(path):
+		clear_dir(path.path_join(d))
+	for f in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(f))
+	DirAccess.remove_absolute(path)
+
+
+func built(my: RefCounted) -> VBoxContainer:
+	var body := VBoxContainer.new()
+	my.build(body, func(b: VBoxContainer, title: String, _sub: String, right: Control = null):
+		var l := Label.new()
+		l.text = title
+		b.add_child(l)
+		if right != null:
+			b.add_child(right))
+	return body
+
+
+func chips(n: Node) -> int:
+	return n.find_children("LockChip", "", true, false).size()
+
+
+func words(n: Node) -> Array:
+	var out := []
+	for x in n.find_children("*", "", true, false):
+		if x is Label or x is Button:
+			out.append(x.text)
+	return out
+
+
+func press(n: Node, text: String) -> bool:
+	for b in n.find_children("*", "Button", true, false):
+		if b.text == text:
+			b.pressed.emit()
+			return true
+	return false
+
+
+func picture() -> Image:
+	var img := Image.create(120, 120, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	img.fill_rect(Rect2i(30, 30, 60, 60), Color(0.9, 0.5, 0.3))
+	return img
+
+
+func _init() -> void:
+	var root := "user://locks_test"
+	clear_dir(root)
+	Customs.dir = root.path_join("custom")
+	Customs.all_ways_on()
+	Customs.load_all()
+	for dark in [true, false]:                  # dark first: how the app starts
+		K.c = Palette.colours(dark)
+		var main := StubMain.new()
+		Customs.full_fn = main.full
+		var w := StubWin.new()
+		w.main = main
+		w.dark = dark
+		w.pages = Pages.new(w)
+		var my: RefCounted = w.pages.my
+		var theme := "dark" if dark else "light"
+
+		# --- Make a critter, free: three locked ways, bright, with the chip.
+		main.edition.session = "free"
+		my.view = "make"
+		var b := built(my)
+		check(chips(b) == 3, "%s, free: Make a critter shows 3 locks (got %d)" % [theme, chips(b)])
+		check(words(b).count("See what it does") == 3, "%s: each reads See what it does" % theme)
+		check(words(b).has("Pick a picture"), "%s: a picture is still free" % theme)
+		check(press(b, "See what it does") and my.view == "lock", "%s: See what it does opens the lock page" % theme)
+		b.free()
+
+		# --- The lock page: what it is, the chip, the two buttons, to the codes tab.
+		b = built(my)
+		check(b.find_children("LockPage", "", true, false).size() == 1 and chips(b) >= 1, "%s: the lock page shows the chip" % theme)
+		check(words(b).has("Get the full edition") and words(b).has("Have a code?"), "%s: and its buttons" % theme)
+		main.opened.clear()
+		press(b, "Get the full edition")
+		press(b, "Have a code?")
+		check(main.opened == ["codes", "codes"], "%s: both open the codes tab (got %s)" % [theme, main.opened])
+		b.free()
+
+		# --- Full and Founder: no locks, the ways' own buttons.
+		for which in ["full", "founder"]:
+			main.edition.session = which
+			my.view = "make"
+			b = built(my)
+			check(chips(b) == 0 and not words(b).has("See what it does"), "%s, %s: no locks" % [theme, which])
+			check(words(b).has("Start building") and words(b).has("Get started") and words(b).has("Pick a file"), "%s, %s: every way opens" % [theme, which])
+			b.free()
+
+		# --- Free keeps 3: the note says so before a 4th, nothing goes.
+		main.edition.session = "full"
+		for i in 3:
+			Customs.add("Pic %d" % i, [picture()])
+		main.edition.session = "free"
+		my.view = "list"
+		b = built(my)
+		check(b.find_children("RoomNote", "", true, false).size() == 1, "%s, free with 3: the grid says free keeps 3" % theme)
+		b.free()
+		main.edition.session = "full"
+		b = built(my)
+		check(b.find_children("RoomNote", "", true, false).is_empty(), "%s, full with 3: no note" % theme)
+		b.free()
+
+		# --- A drawn critter's Edit, as free: the chip, and it opens the lock page.
+		for x in Customs.all.keys():
+			Customs.remove(x)
+		main.edition.session = "full"
+		var kid := Customs.add_folder(Fixtures.kitten_kit(root.path_join("kit")))
+		main.edition.session = "free"
+		my.view = "detail"
+		my.selected = kid
+		b = built(my)
+		check(chips(b) == 1 and words(b).has("Bring in a new version"), "%s, free: a drawn critter's Edit carries the chip" % theme)
+		check(press(b, "Bring in a new version") and my.view == "lock" and my.selected == "kit", "%s: and opens the lock page" % theme)
+		b.free()
+		main.edition.session = "full"
+		my.view = "detail"
+		my.selected = kid
+		b = built(my)
+		check(chips(b) == 0, "%s, full: no chip on Edit" % theme)
+		b.free()
+		for x in Customs.all.keys():
+			Customs.remove(x)
+		main.free()
+		w.free()
+
+	tables_checks(root)
+	settings_checks(root)
+	clear_dir(root)
+	print("locks_test: %d checks, %d failed" % [checks, fails])
+	quit(1 if fails > 0 else 0)
+
+
+func tables_checks(root: String) -> void:
+	# Step 4b: a full-only kind in the Collection and on its own page, and a
+	# full-only item and showpiece in the Shop. No real kind or item is
+	# full-only yet (the dragon is the first), so the test marks the unicorn
+	# and an item for itself.
+	var kind := "unicorn"
+	var item := "bow"
+	var prop: String = Prop.PROPS.keys()[0]
+	Species.marked[kind] = true
+	Wear.EDITIONS[item] = "full"
+	Wear.EDITIONS[prop] = "full"
+	for dark in [true, false]:
+		K.c = Palette.colours(dark)
+		K.dark = dark
+		var theme := "dark" if dark else "light"
+		var main := StubMain.new()
+		main.economy = Economy.new()
+		main.economy.save_path = root.path_join("eco.json")
+		main.economy.infinite_flag = root.path_join("no_infinite_flag")
+		main.economy.full_fn = main.full
+		main.economy.berries = 100000
+		main.settings = Settings.new()
+		main.settings.path = root.path_join("settings.json")
+		var w := StubWin.new()
+		w.main = main
+		w.dark = dark
+		var pages = Pages.new(w)
+		w.pages = pages
+		for which in ["free", "full"]:
+			main.edition.session = which
+			var free: bool = which == "free"
+
+			# The Collection: the chip on its card, its name, never "Not yet met".
+			var col = Collection.new()
+			col.full = main.full()
+			col.setup(main.economy)
+			var card: Control = col.cards.get(kind)
+			check(card != null, "%s, %s: the kind has its card" % [theme, which])
+			if card != null:
+				check((chips(card) == 1) == free, "%s, %s: its card carries the chip: %s" % [theme, which, chips(card)])
+				check(words(card).has("Not yet met") != free, "%s, %s: Not yet met only when it can be met" % [theme, which])
+				check(words(card).has("Unicorn"), "%s, %s: and says its name" % [theme, which])
+			check(chips(col.cards["kitten"]) == 0, "%s, %s: an everyday kind has no chip" % [theme, which])
+			col.free()
+
+			# Its page: what it is, and the one button, to the codes tab.
+			w.selected_species = kind
+			var body := VBoxContainer.new()
+			pages._critter(body)
+			var lock := body.find_children("KindLock", "", true, false)
+			check(lock.size() == (1 if free else 0), "%s, %s: the kind's page says it visits the full edition" % [theme, which])
+			if free and lock.size() == 1:
+				w.went.clear()
+				check(press(lock[0], "Get the full edition") and w.went == ["codes"], "%s: its button opens the codes tab" % theme)
+			body.free()
+
+			# The Shop: the chip where the price would be, and the try-on panel's button.
+			var tile: Control = pages._tile_item(item, "kitten", [])
+			check((chips(tile) == 1) == free, "%s, %s: the item's tile carries the chip" % [theme, which])
+			check(words(tile).has("%s berries" % pages._thousands(Wear.price(item))) != free, "%s, %s: and a price only when it is sold" % [theme, which])
+			tile.free()
+			var other: Control = pages._tile_item("glasses", "kitten", [])
+			check(chips(other) == 0, "%s, %s: an ordinary item has no chip" % [theme, which])
+			other.free()
+			var pt: Control = pages._tile_prop(prop)
+			check((chips(pt) == 1) == free, "%s, %s: the showpiece's tile carries the chip" % [theme, which])
+			pt.free()
+		main.economy.free()
+		main.settings.free()
+		main.free()
+		w.free()
+	Species.marked.erase(kind)
+	Wear.EDITIONS.erase(item)
+	Wear.EDITIONS.erase(prop)
+
+
+func settings_checks(root: String) -> void:
+	# Step 4c: Creator for everyone, locked for free; the edition line on
+	# Edition and codes; the Founder thank-you once.
+	var src := FileAccess.get_file_as_string("res://gui/settings_pages.gd")
+	check(src.contains("_creator_section() if _full() else _creator_locked()"), "App shows Creator to all: the switch for full, the lock for free")
+	check(src.contains('["codes", "Edition and codes"]'), "the codes tab is called Edition and codes")
+	for dark in [true, false]:
+		K.c = Palette.colours(dark)
+		K.dark = dark
+		var theme := "dark" if dark else "light"
+		var main := StubMain.new()
+		var w := StubWin.new()
+		w.main = main
+		w.dark = dark
+		var pages = Pages.new(w)
+		w.pages = pages
+		var cl: Control = pages._creator_locked()
+		check(chips(cl) == 1 and words(cl).has("Creator mode") and words(cl).has("Get the full edition"), "%s: Creator, locked, says what it is with the chip and the button" % theme)
+		w.went.clear()
+		press(cl, "Get the full edition")
+		check(w.went == ["codes"], "%s: and the button opens Edition and codes" % theme)
+		cl.free()
+		for which in ["free", "full", "founder"]:
+			main.edition.session = which
+			var e: Control = pages._edition_section()
+			var name: String = {"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which]
+			check(words(e).has(name), "%s, %s: the edition line says %s" % [theme, which, name])
+			check(words(e).has("Get the full edition") == (which == "free"), "%s, %s: the button only for free" % [theme, which])
+			e.free()
+		main.free()
+		w.free()
+
+	# The Founder thank-you: on the start that writes edition.json, never after.
+	var save := root.path_join("old_settings.json")
+	var f := FileAccess.open(save, FileAccess.WRITE)
+	f.store_string("{}")
+	f.close()
+	var ed := Edition.new()
+	ed.path = root.path_join("edition.json")
+	ed.decide([save], [], false, "3.6.0")
+	check(ed.fresh and ed.founder, "a Founder's first 3.6.0 start: fresh, Founder")
+	var again := Edition.new()
+	again.path = ed.path
+	again.decide([save], [], false, "3.6.0")
+	check(not again.fresh and again.founder, "the next start: still Founder, not fresh, so no second thank-you")
+	var msrc := FileAccess.get_file_as_string("res://main.gd")
+	check(msrc.contains("edition.fresh and edition.founder") and msrc.contains("founder_thanks()"), "main shows the thank-you only then")

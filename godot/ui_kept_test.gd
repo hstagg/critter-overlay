@@ -37,6 +37,7 @@ extends SceneTree
 const Settings := preload("res://settings.gd")
 const Economy := preload("res://economy.gd")
 const Codes := preload("res://codes.gd")
+const Edition := preload("res://edition.gd")
 const Customs := preload("res://customs.gd")
 const Species := preload("res://species.gd")
 const Wear := preload("res://wear.gd")
@@ -118,6 +119,7 @@ class StubGame extends Node:
 	var settings: Node
 	var economy: Node
 	var codes: RefCounted
+	var edition := Edition.new()       # never decided: free, and no file written
 	var updater := StubUpdater.new()
 	var native = RefCounted.new()      # only ever asked whether it is there
 	var admin = null
@@ -150,6 +152,8 @@ class StubGame extends Node:
 			"desk": desk, "species_out": ["kitten", "otter"],
 			"rare_hour": {"enabled": true, "on": false, "start": "21:00", "end": "22:00", "start_h": 21,
 				"how": "twice as likely", "starts_in_min": 90, "ends_in_min": 150}}
+	func full() -> bool:
+		return true                   # a full player, as when it held a creator code (step 3)
 	func open_studio(doc := {}, id := "") -> void:
 		studio.append([doc, id])
 	func set_startup(_on: bool) -> void:
@@ -701,7 +705,7 @@ func _initialize() -> void:
 	await process_frame
 	# Settings: one page, a tab for each page of settings there was.
 	var tab_names: Array = w.TABS.map(func(t): return t[1])
-	check(tab_names == ["Desk", "World", "Sound", "App", "Codes and packs"], "Settings' tabs are Desk, World, Sound, App, and Codes and packs: %s" % [tab_names])
+	check(tab_names == ["Desk", "World", "Sound", "App", "Edition and codes"], "Settings' tabs are Desk, World, Sound, App, and Edition and codes: %s" % [tab_names])
 	for i in w.TABS.size():
 		reset()
 		w.go(w.TABS[(i + 1) % w.TABS.size()][0])       # from another tab
@@ -722,7 +726,7 @@ func _initialize() -> void:
 	check(boxes.call() == 0, "the App tab no longer holds the code box")
 	await process_frame
 	w.go("codes")
-	check(boxes.call() == 1 and button("Redeem") != null, "the Codes and packs tab holds the code box and Redeem")
+	check(boxes.call() == 1 and button("Redeem") != null, "the Edition and codes tab holds the code box and Redeem")
 	await process_frame
 	w.go("shop")
 	var have: Array = controls(w._body, []).filter(func(b): return b is LinkButton and b.text == "Have a code?")

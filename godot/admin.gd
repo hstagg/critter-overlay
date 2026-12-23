@@ -17,6 +17,7 @@ const Onboarding := preload("res://gui/onboarding.gd")
 const Critter := preload("res://critters/critter.gd")
 const Icons := preload("res://gui/icons.gd")
 const UI := preload("res://gui/ui.gd")
+const Codes := preload("res://codes.gd")
 
 # The test key (number 15) and codes it signed (docs/codes-plan.md). Its
 # private half was thrown away once these were made. Only this page and the
@@ -34,8 +35,9 @@ const TEST_CODES := {
 	# kind 2, serials 1 and 2
 	"creator": "Y8000-0E9Z8-F684H-8H70Q-AX3WD-31HHN-KR9TY-VYQ2S-2KYBC-MVAP5-W7DEC-PTJ77-QD26G-MDW6T-3DHV7-GA97G-0NTTM-EX8CC-XYQ4A-F3DY2-WB8VZ-ST0R",
 	"creator_2": "Y8000-0Q077-M455V-XXWAK-2Y46X-J19DH-G5TM4-G1YN9-9T4VP-MVYCM-VBA94-HPSP2-989ZG-NE2V8-HPZS2-PKN8C-RJKD0-C72Q1-STWPY-84Z4V-BYWR0-SPGT",
-	# kind 3, a later pack this version doesn't know
-	"later_pack": "YC000-0DJJ7-Z3M5A-3REPR-JZ4A6-M85MQ-BAWRC-JC849-S5488-HY86A-MYQSX-1AS5Y-S91WF-A0CHK-X60C0-J38VN-289P1-XQNDB-SMRVX-GZ7WZ-4F50B-D6XY",
+	# kind 3, the full edition (a later kind for the "later version" check:
+	# codes_test.gd and later_code() take kind 3 out of the store's grants)
+	"full": "YC000-0DJJ7-Z3M5A-3REPR-JZ4A6-M85MQ-BAWRC-JC849-S5488-HY86A-MYQSX-1AS5Y-S91WF-A0CHK-X60C0-J38VN-289P1-XQNDB-SMRVX-GZ7WZ-4F50B-D6XY",
 	# kind 15, the canary: grants nothing
 	"canary": "ZW000-0CG89-54EVB-92XKR-J5FM2-DCGQ7-DAT5Q-5E82A-8A0PB-BQ6Y0-8FAF6-FJEZT-SFN0Q-03RK1-NHMH2-KHQET-Y1ZVE-FG2KQ-09BRJ-QCV65-K6HDB-J8WT",
 }
@@ -332,7 +334,7 @@ func run(action: String, chosen := "kitten") -> void:
 		"wear_sheet":
 			wear_sheet()
 		"code":
-			# Settings > Codes and packs with a test code in the box (TEST_CODES), or a
+			# Settings > Edition and codes with a test code in the box (TEST_CODES), or a
 			# Supporter code with one letter changed ("wrong").
 			var text: String = TEST_CODES.get(arg, "")
 			if arg == "wrong":
@@ -343,8 +345,22 @@ func run(action: String, chosen := "kitten") -> void:
 		"forget":
 			forget_codes()
 			open_codes("")
+		"code_later":
+			later_code()
 		"creator":
 			creator_check()
+		"gate":
+			gate(arg)
+		"fullonly":
+			full_only_roll()
+		"lock":
+			lock(arg)
+		"lockshots":
+			lock_shots(arg)
+		"edition":
+			# The edition for this session, with About open to show it.
+			set_edition(arg)
+			main.open_settings("system")
 		"open":
 			main.open_settings(arg)
 		"theme":
@@ -1043,6 +1059,154 @@ func forget_codes() -> void:
 	main.codes_changed()
 
 
+# --- The edition (edition.gd) ---------------------------------------------------------
+
+func set_edition(which: String) -> void:
+	# "free", "full" or "founder" for this session only ("" for the one
+	# saved); edition.json is not written.
+	main.edition.session = which
+
+
+func gate(which: String) -> void:
+	# The step 3 audit rows: the Studio as free and as full, and free's 4th
+	# homemade critter refused (docs/split-build-plan.md, step 3).
+	match which:
+		"studio_free", "studio_full":
+			if main.studio_win != null:
+				main.studio_win.hide()
+			set_edition("free" if which == "studio_free" else "full")
+			main.open_studio()
+			var up: bool = main.studio_win != null and main.studio_win.visible
+			main.toasts.show_note(Icons.berry(40), "Admin", "The Studio opened" if up else "The Studio stayed shut",
+				"As %s." % main.edition.which())
+		"fourth":
+			set_edition("free")
+			while Customs.all.size() < Customs.FREE_KEEPS:
+				Customs.add("Test %d" % (Customs.all.size() + 1), [test_picture(false)])
+			var id := Customs.add("One more", [test_picture(false)])
+			main.toasts.show_note(Icons.berry(40), "Admin", "Refused" if id == "" else "Added (wrong)",
+				Customs.refused if id == "" else "A 4th was kept as free.")
+
+
+func lock(which: String) -> void:
+	# The step 4 audit rows: each page as free.
+	if which in ["creator", "codes"]:
+		set_edition("free")
+		if which == "creator":
+			main.open_settings_at("system", "creator")
+		else:
+			main.open_settings("codes")
+		return
+	if which == "founder":
+		main.founder_thanks()
+		return
+	if which in ["collection", "kind", "shop"]:
+		# No real kind or item is full-only until the dragon: mark the
+		# unicorn and the first Shop item for this session only.
+		Species.marked["unicorn"] = true
+		var first: String = Wear.ITEMS.keys()[0]
+		Wear.EDITIONS[first] = "full"
+		Wear.EDITIONS[load("res://prop.gd").PROPS.keys()[0]] = "full"   # the rail's first tile, in view
+		set_edition("free")
+		if which == "shop":
+			main.open_settings("shop", "kitten")
+			main.settings_win.pages.shop_try = first   # tried on: the panel's button too
+			main.settings_win.rebuild()
+		else:
+			main.open_settings({"collection": "collection", "kind": "critter"}[which], "unicorn")
+		return
+	var my = null
+	if which == "edit":
+		set_edition("full")
+		var kid := ""
+		for id in Customs.all:
+			if FileAccess.file_exists(str(Customs.all[id]["_dir"]).path_join("kit.json")):
+				kid = id
+		if kid == "":
+			kid = Customs.add_folder(load("res://critters/kit/fixtures.gd").kitten_kit("user://admin_kits/kitten"))
+		set_edition("free")
+		main.open_settings("my_critters")
+		my = main.settings_win.pages.my
+		my.view = "detail"
+		my.selected = kid
+	else:
+		set_edition("free")
+		if which == "room":
+			set_edition("full")
+			while Customs.all.size() < Customs.FREE_KEEPS:
+				Customs.add("Test %d" % (Customs.all.size() + 1), [test_picture(false)])
+			set_edition("free")
+		main.open_settings("my_critters")
+		my = main.settings_win.pages.my
+		my.view = {"make": "make", "page": "lock", "room": "list"}[which]
+		my.selected = "shapes" if which == "page" else ""
+	main.settings_win.rebuild()
+
+
+func lock_shots(dir: String) -> void:
+	# --admin-run=lockshots:DIR: a picture of every lock page as the game
+	# draws it (split step 4), dark then light, then the Founder thank-you.
+	# Pictures for checking by eye: a run on the test VM, with throwaway saves.
+	DirAccess.make_dir_recursive_absolute(dir)
+	var shots := [["make", "lock:make"], ["lock-page", "lock:page"], ["keeps-3", "lock:room"], ["edit", "lock:edit"],
+		["collection", "lock:collection"], ["kind-page", "lock:kind"], ["shop", "lock:shop"], ["creator", "lock:creator"],
+		["codes-free", "lock:codes"], ["codes-full", "full"], ["codes-founder", "founder"]]
+	for theme in ["dark", "light"]:
+		main.settings.set_value("system.theme", theme)
+		await get_tree().create_timer(1.0).timeout
+		for i in shots.size():
+			var act: String = shots[i][1]
+			if act.begins_with("lock:"):
+				run(act)
+			else:
+				set_edition(act)
+				main.open_settings("codes")
+			await get_tree().create_timer(1.5).timeout
+			if shots[i][0] == "kind-page":
+				main.settings_win._scroll.scroll_vertical = 0   # the Collection's scroll is kept: the lock is at the top
+				await get_tree().create_timer(0.5).timeout
+			main.settings_win.get_texture().get_image().save_png(dir.path_join("%s-%02d-%s.png" % [theme, i + 1, shots[i][0]]))
+			print("LOCKSHOT ", theme, " ", shots[i][0])
+		main.founder_thanks()
+		await get_tree().create_timer(2.0).timeout
+		if not main.toasts.toasts.is_empty():
+			main.toasts.toasts[-1].win.get_texture().get_image().save_png(dir.path_join("%s-12-founder-thanks.png" % theme))
+	set_edition("")
+	print("LOCKSHOTS DONE")
+	main.quit_app()
+
+
+func full_only_roll() -> void:
+	# The step 5 audit row: as free, a thousand picks of the next visitor
+	# meet no full-only kind.
+	set_edition("free")
+	var kinds := Species.DATA.keys().filter(func(s): return Species.full_only(s))
+	var met := 0
+	for i in 1000:
+		var sp: String = main._pick_special() if i % 2 else main.economy.pick_species("common", main._species_weights())
+		if Species.full_only(sp):
+			met += 1
+	main.toasts.show_note(Icons.berry(40), "Admin", "None met" if met == 0 else "%d met (wrong)" % met,
+		"1000 picks as free; %d full-only kinds in the table." % kinds.size())
+
+
+func forget_edition() -> void:
+	# edition.json set aside as edition.json.before-forget: the next start
+	# decides again, from the saves it finds.
+	main.edition.forget()
+
+
+func later_code() -> void:
+	# The audit's "A code for a later version": this session's codes forget
+	# the full kind, as a version before 3.6.0 would, and the test full code
+	# is pasted. The next start knows the kind again.
+	var g: Dictionary = main.codes.grants.duplicate()
+	g.erase(Codes.FULL)
+	main.codes.grants = g
+	main.codes.refresh()
+	open_codes(TEST_CODES.full)
+
+
 func open_codes(text: String) -> void:
 	main.open_settings("codes")
 	var pages = main.settings_win.pages
@@ -1057,6 +1221,8 @@ func creator_check() -> void:
 	# called in each look, through creator mode's own Call.
 	if not main.codes.has_pack("creator"):
 		set_pack("creator", true)
+	if not main.full():                   # creator mode is the full edition's
+		set_edition("full")
 	main.settings.set_value("system.creator_mode", true)
 	# Everyone else goes at once (as in Start over), so all 24 fit under the
 	# cap of 25 rather than waiting for the others to walk off.

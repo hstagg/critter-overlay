@@ -39,3 +39,7 @@ codes-ledger*.csv
 
 # Built by the Site workflow (pages.yml), never stored
 site/press/critter-overlay-press-kit.zip
+
+# Movement pass (docs/release-3.7-plan.md): frame dumps and films are never stored
+design/studio/out/*/frames/
+design/studio/out/*/film/

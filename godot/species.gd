@@ -13,6 +13,8 @@ extends RefCounted
 ##   special      a Legendary visitor, never in groups (unicorn, golden kitten);
 ##                its colour variants are its script's VARIANTS
 ##   gait         how it walks, in words, for Settings
+##   full         only in the full edition (docs/split-build-plan.md, step 5):
+##                free never meets it, and its Collection card says so
 ##
 ## Speeds, gait and proportions live in each species' own script, since they
 ## shape how it is drawn.
@@ -145,6 +147,20 @@ const DATA := {
 
 static func is_special(id: String) -> bool:
 	return bool(row(id).get("special", false))
+
+
+# Kinds marked full-only for this session only: the tests and the Admin
+# page's lock previews, while no real kind is (the dragon is the first).
+static var marked := {}
+
+
+static func full_only(id: String) -> bool:
+	return marked.has(id) or bool(row(id).get("full", false))
+
+
+static func meetable(ids: Array, full: bool) -> Array:
+	# The ones of ids this edition can meet: free never meets a full-only kind.
+	return ids if full else ids.filter(func(s): return not full_only(s))
 
 
 static func version_for(id: String, tier: String) -> String:

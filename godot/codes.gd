@@ -1,8 +1,8 @@
 extends RefCounted
-## Codes (docs/codes-plan.md, D33): a code unlocks the Supporter Pack, or
-## gives a creator their perks. Codes are checked offline against the public
-## keys below; the private key never comes near the app or the repo
-## (tools/codes/mint.py makes the codes).
+## Codes (docs/codes-plan.md, D33): a code unlocks the Supporter Pack or
+## the full edition (edition.gd), or gives a creator their perks. Codes are
+## checked offline against the public keys below; the private key never
+## comes near the app or the repo (tools/codes/mint.py makes the codes).
 ##
 ## A code is 68 bytes, pasted as 109 Crockford base32 characters:
 ##   header     byte 0: key number (high 4 bits) and kind (low 4 bits);
@@ -38,20 +38,22 @@ const KEYS := {
 # on, and anyone who already redeemed one keeps what it gave.
 const REVOKED := []
 
-# The pack's itch.io page: the one link to it, from Settings > Codes and packs before
+# The pack's itch.io page: the one link to it, from Settings > Edition and codes before
 # anything is unlocked.
 const PACK_PAGE := "https://critteroverlay.itch.io/supporter-pack"
 
 const SUPPORTER := 1
 const CREATOR := 2
+const FULL := 3          # the full edition (docs/split-build-plan.md, step 2)
 const CANARY := 15       # signed by each real key for the tests; grants nothing
 
-# What each kind of code grants. Kinds 3 to 13 are for later packs, 14 is
+# What each kind of code grants. Kinds 4 to 13 are for later packs, 14 is
 # spare. A code of a kind not listed here is kept and unlocks once a version
 # that knows its kind runs.
 const GRANTS := {
 	SUPPORTER: {"packs": ["supporter"]},
-	CREATOR: {"packs": ["supporter", "creator"], "berries": 25000},
+	CREATOR: {"packs": ["supporter", "creator"], "berries": 25000, "edition": "full"},
+	FULL: {"edition": "full"},
 }
 
 # What each pack holds: clothes (wear.gd ids, tier "pack" in the catalogue,
@@ -273,6 +275,15 @@ func has_pack(pack: String) -> bool:
 
 func packs() -> Array:
 	return _packs.keys()
+
+
+func has_full() -> bool:
+	# A code that grants the full edition: a full or creator code. The Admin
+	# page's session packs don't count; the edition has its own switch.
+	for id in _good:
+		if grants.get(_good[id], {}).get("edition", "") == "full":
+			return true
+	return false
 
 
 func owns(id: String) -> bool:

@@ -69,14 +69,14 @@ func build(page: String, body: VBoxContainer) -> void:
 # Settings on the App tab. "codes" is where a code is redeemed, and the one
 # place anything locked sends the player: open_settings("codes") in main.gd,
 # w.go("codes") from a page.
-const TABS := [["focus", "Desk"], ["world", "World"], ["sound", "Sound"], ["system", "App"], ["codes", "Codes and packs"]]
+const TABS := [["focus", "Desk"], ["world", "World"], ["sound", "Sound"], ["system", "App"], ["codes", "Edition and codes"]]
 # What each tab holds, said under the tabs.
 const TAB_SAYS := {
 	"focus": "Critters gather while you work and curl up for a nap when you step away.",
 	"world": "How the living world behaves, and how rare things get.",
 	"sound": "Little squeaks, peeps and bloops when you pop a critter.",
 	"system": "Startup, shortcuts, updates and the small print.",
-	"codes": "A code unlocks a pack. Redeem one here; the codes this computer holds are kept below.",
+	"codes": "Which edition you have, and where to get the full one. A code unlocks the full edition or a pack; the codes this computer holds are kept below.",
 }
 
 
@@ -100,7 +100,9 @@ func _settings(tab: String, body: VBoxContainer) -> void:
 		"world": _world(body)
 		"sound": _sound(body)
 		"system": _system(body)
-		"codes": body.add_child(_codes_section())
+		"codes":
+			body.add_child(_edition_section())
+			body.add_child(_codes_section())
 
 
 func header(body: VBoxContainer, title: String, sub: String, right: Control = null) -> void:
@@ -543,6 +545,23 @@ func _critter(body: VBoxContainer) -> void:
 	names.add_child(title)
 	names.add_child(UI.label("Walks with %s" % Species.row(sp).get("gait", "its own gait"), 15, c.ink2, 400))
 	about.add_child(names)
+	if not _full() and Species.full_only(sp):
+		# A full-only kind, as free (split step 4): what it is, and the one button.
+		var lock := K.vbox(10)
+		var lt := K.hbox(8)
+		lt.add_child(UI.label("Visits the full edition", 17, c.ink, 600, true))
+		lt.add_child(K.lock_chip())
+		lock.add_child(lt)
+		var ld := UI.label("The %s comes to your desk once you have the full edition, with its own colours to find. Everything you have now stays." % lower, 13, c.ink2, 400)
+		ld.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ld.custom_minimum_size.x = 280
+		lock.add_child(ld)
+		var gb := K.button("Get the full edition", "bp", "", true, func(): w.go("codes"))
+		gb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		lock.add_child(gb)
+		var lc := K.card([K.margins(lock, 20, 16, 20, 16)])
+		lc.name = "KindLock"
+		about.add_child(lc)
 	about.add_child(_bond(sp))
 	about.add_child(_versions(sp))
 	head.add_child(about)
@@ -1107,6 +1126,7 @@ func _collection(body: VBoxContainer) -> void:
 		w.go("critter")
 	page.open_homemade = func(id): my.open("detail", id)
 	page.off = (_built(false) + _built(true)).filter(func(sp): return not S().sp(sp, "enabled"))
+	page.full = _full()
 	body.add_child(page)
 	page.setup(w.main.economy)
 	var to: String = back_to if back_to != "" else w.focus_species
@@ -1232,7 +1252,11 @@ func _dressing_room(sp: String, worn: Array, trying: Array, dyes: Dictionary) ->
 		var nm := UI.label(Wear.item_name(id), 22, c.ink, 600, true)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tr.add_child(nm)
-		tr.add_child(UI.label(_yours(id) if owned else "%s berries" % _thousands(price), 15, Palette.tier("fresh", w.dark).ink if owned else c.ink, 800))
+		var held: bool = not owned and _held(id)
+		if held:
+			tr.add_child(K.lock_chip())
+		else:
+			tr.add_child(UI.label(_yours(id) if owned else "%s berries" % _thousands(price), 15, Palette.tier("fresh", w.dark).ink if owned else c.ink, 800))
 		info.add_child(tr)
 		var btns := K.hbox(8)
 		var main_btn: Button
@@ -1246,6 +1270,8 @@ func _dressing_room(sp: String, worn: Array, trying: Array, dyes: Dictionary) ->
 				w.main.set_worn(sp, worn.filter(func(x): return Wear.slot(x) != Wear.slot(id)) + [id])
 				shop_try = ""
 				w.rebuild())
+		elif held:
+			main_btn = K.button("Get the full edition", "bp", "", false, func(): w.go("codes"))
 		elif eco.berries >= price:
 			main_btn = K.button("Buy for %s" % _thousands(price), "bp", "", false, func():
 				if eco.buy(id, price):
@@ -1498,7 +1524,10 @@ func _tile_prop(pid: String) -> Control:
 	t.add_child(_trim(UI.label(Prop.prop_name(pid), 13, c.ink, 800)))
 	var owned: bool = eco.owns(pid)
 	var line := "Out on your desk" if eco.props_out.has(pid) else (_yours(pid) if owned else "%s berries" % _thousands(Prop.PRICE))
-	t.add_child(_trim(UI.label(line, 12, Palette.tier("fresh", w.dark).ink if owned else c.ink2, 700)))
+	if not owned and _held(pid):
+		t.add_child(K.lock_chip())   # a full-only showpiece, as free
+	else:
+		t.add_child(_trim(UI.label(line, 12, Palette.tier("fresh", w.dark).ink if owned else c.ink2, 700)))
 	v.add_child(K.margins(t, 10, 8, 10, 8))
 	b.add_child(v)
 	b.pressed.connect(func():
@@ -1536,7 +1565,11 @@ func _prop_panel(pid: String) -> Control:
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tr.add_child(nm)
 	var owned: bool = eco.owns(pid)
-	tr.add_child(UI.label(_yours(pid) if owned else "%s berries" % _thousands(Prop.PRICE), 15, Palette.tier("fresh", w.dark).ink if owned else c.ink, 800))
+	var held: bool = not owned and _held(pid)
+	if held:
+		tr.add_child(K.lock_chip())
+	else:
+		tr.add_child(UI.label(_yours(pid) if owned else "%s berries" % _thousands(Prop.PRICE), 15, Palette.tier("fresh", w.dark).ink if owned else c.ink, 800))
 	info.add_child(tr)
 	var what := UI.label("It stands on your taskbar; drag it where you like, or right-click it to put it away. When you step away, sleepy critters curl up in it." + (" They go inside the cottage." if Prop.PROPS[pid][3] else ""), 13, c.ink2, 400)
 	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1548,6 +1581,8 @@ func _prop_panel(pid: String) -> Control:
 		btn = K.button("Put it away" if out else "Put it out", "bs" if out else "bp", "", false, func():
 			w.main.put_out(pid, not out)
 			w.rebuild())
+	elif held:
+		btn = K.button("Get the full edition", "bp", "", false, func(): w.go("codes"))
 	elif eco.berries >= Prop.PRICE:
 		btn = K.button("Buy for %s" % _thousands(Prop.PRICE), "bp", "", false, func():
 			w.confirm("Buy the %s?" % Prop.prop_name(pid).to_lower(), "%s berries. It goes straight onto your desktop." % _thousands(Prop.PRICE), "Buy it", func():
@@ -1600,13 +1635,27 @@ func _tile_item(id: String, sp: String, worn: Array) -> Control:
 	if Wear.PERKS.has(id):
 		t.add_child(_trim(UI.label(Wear.PERKS[id].text, 11, Palette.tier("legendary", w.dark).ink, 800)))
 	var price_text := "Wearing" if id in worn else (_yours(id) if owned else "%s berries" % _thousands(Wear.price(id)))
-	t.add_child(_trim(UI.label(price_text, 12, Palette.tier("fresh", w.dark).ink if owned else c.ink2, 700)))
+	if not owned and _held(id):
+		t.add_child(K.lock_chip())   # a full-only item, as free: the chip where the price would be
+	else:
+		t.add_child(_trim(UI.label(price_text, 12, Palette.tier("fresh", w.dark).ink if owned else c.ink2, 700)))
 	v.add_child(K.margins(t, 10, 8, 10, 8))
 	b.add_child(v)
 	b.pressed.connect(func():
 		shop_try = "" if picked else id
 		w.rebuild())
 	return b
+
+
+func _full() -> bool:
+	# The full edition (main.full()). A stand-in game with no edition is full.
+	return not w.main.has_method("full") or w.main.full()
+
+
+func _held(id: String) -> bool:
+	# A full-only item or showpiece, as free (split step 5): the chip, not a price.
+	var eco = w.main.economy
+	return eco != null and eco.has_method("sold") and not eco.sold(id)
 
 
 func _yours(id: String) -> String:
@@ -1678,7 +1727,7 @@ func _system(body: VBoxContainer) -> void:
 		_toggle_row("Record what you meet", "Each critter and tier you meet goes in your Collection. Off: nothing new is added.", "system.seen_log"),
 	])))
 
-	var creator: Control = _creator_section() if w.main.codes.has_pack("creator") else null
+	var creator: Control = _creator_section() if _full() else _creator_locked()
 	if creator != null:
 		body.add_child(creator)
 		if jump == "creator":
@@ -1731,6 +1780,7 @@ func _system(body: VBoxContainer) -> void:
 	at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	at.add_child(UI.label("Critter Overlay %s" % w.main.updater.version_name(w.main.VERSION), 20, c.ink, 600, true))
 	at.add_child(UI.label("Small companions for long days.", 13, c.ink2, 400))
+	at.add_child(UI.label({"free": "Free edition", "full": "Full edition", "founder": "Founder"}[w.main.edition.which()], 13, c.ink2, 600))
 	if w.main.codes.has_pack("supporter"):
 		at.add_child(UI.label("Supporter: thank you.", 13, c.acc_ink, 800))
 	about.add_child(at)
@@ -1804,6 +1854,60 @@ func _codes_section() -> Control:
 	return K.section("Codes", K.card(rows))
 
 
+func _edition_section() -> Control:
+	# The edition line (split step 4): which one, and for free where the full
+	# one is (itch.io; Steam's comes later). The code box follows, as before.
+	var c := K.c
+	var which: String = w.main.edition.which() if w.main.get("edition") != null else "full"
+	var row := K.hbox(12)
+	var t := K.vbox(4)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tl := K.hbox(8)
+	tl.add_child(UI.label({"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which], 17, c.ink, 600, true))
+	t.add_child(tl)
+	var d := UI.label({
+		"free": "Every critter, the Collection, the Shop and pictures of your own. The full edition adds the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment, yours for good.",
+		"full": "Everything is yours: the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. Thank you.",
+		"founder": "You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Thank you.",
+	}[which], 13, c.ink2, 400)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = 280
+	t.add_child(d)
+	row.add_child(t)
+	if which == "free":
+		var b := K.button("Get the full edition", "bp", "", true, func(): OS.shell_open(HOME))
+		b.tooltip_text = "Opens Critter Overlay's itch.io page. Its code goes in the box below."
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(b)
+	var s := K.section("Your edition", K.card([K.margins(row, 20, 16, 20, 16)]))
+	s.name = "EditionLine"
+	return s
+
+
+func _creator_locked() -> Control:
+	# Creator, as free (split step 4): there, bright, with the chip, and the
+	# one button. Its switch is the full edition's.
+	var c := K.c
+	var row := K.hbox(12)
+	var t := K.vbox(4)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tl := K.hbox(8)
+	tl.add_child(UI.label("Creator mode", 15, c.ink, 700))
+	tl.add_child(K.lock_chip())
+	t.add_child(tl)
+	var d := UI.label("Call any everyday critter in its Common, Rare or Epic look, whenever you like, for filming or screenshots.", 13, c.ink2, 400)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = 280
+	t.add_child(d)
+	row.add_child(t)
+	var b := K.button("Get the full edition", "bp", "", true, func(): w.go("codes"))
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(b)
+	var s := K.section("Creator", K.card([K.margins(row, 20, 16, 20, 16)]))
+	s.name = "CreatorLocked"
+	return s
+
+
 func _creator_section() -> Control:
 	# Creator mode (a creator code): call any everyday critter in any look,
 	# for filming. Not the Legendary visitors: they stay a surprise.
@@ -1831,7 +1935,7 @@ func _creator_section() -> Control:
 
 func _code_row(e: Dictionary) -> Control:
 	# A code this PC holds, with a Copy button so it can be kept somewhere safe.
-	var what: String = {Codes.SUPPORTER: "Supporter Pack", Codes.CREATOR: "Creator code"}.get(e.kind, "For a newer version")
+	var what: String = {Codes.SUPPORTER: "Supporter Pack", Codes.CREATOR: "Creator code", Codes.FULL: "Full edition"}.get(e.kind if e.known else 0, "For a newer version")
 	var groups: PackedStringArray = str(e.code).split("-")
 	var desc := "%s-%s-... Copy it to keep it somewhere safe." % [groups[0], groups[1]]
 	if not e.known:
@@ -1855,6 +1959,8 @@ func _redeem() -> void:
 				shop_try = ""
 				w.go("shop")
 				return
+			if r.kind == Codes.FULL:
+				code_note = "Full edition: thank you."
 		"later":
 			code_text = ""
 			code_note = "Thank you. That code is for something newer than this version: it's kept here and unlocks when you update."

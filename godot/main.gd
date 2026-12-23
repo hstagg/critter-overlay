@@ -57,6 +57,12 @@ extends Node2D
 ##   --settings=PATH    the settings file (timed runs use a throwaway one)
 ##   --set=KEY:JSON     change a setting three seconds in, as Settings would
 ##                      (repeatable; testing live changes)
+##   --edition-probe    three seconds in, log a PROBE line: what the edition
+##                      holds back, asked of the Studio's door and tried in a
+##                      scratch store; reports only (edition_probe.gd)
+##   --redeem-file=PATH the code in PATH, as if pasted into Edition and codes
+##                      and Redeem pressed; logs REDEEM with the result, never
+##                      the code (edition_probe.gd)
 ##   --settings-tour=DIR open Settings and save every page, scrolled through,
 ##                      as PNGs in DIR; check each page, and Settings and the
 ##                      Studio after Minimise and Maximise, is on the screen
@@ -122,6 +128,7 @@ extends Node2D
 const Critter := preload("res://critters/critter.gd")
 const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
+const EditionProbe := preload("res://edition_probe.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Presence := preload("res://presence.gd")
 const Fullscreen := preload("res://fullscreen.gd")
@@ -130,6 +137,7 @@ const WinPool := preload("res://win_pool.gd")
 const Region := preload("res://region.gd")
 const Economy := preload("res://economy.gd")
 const Codes := preload("res://codes.gd")
+const Edition := preload("res://edition.gd")
 const Tray := preload("res://gui/tray.gd")
 const Collection := preload("res://gui/collection.gd")
 const Toasts := preload("res://gui/toast.gd")
@@ -211,6 +219,8 @@ var night_sleep := 0.0        # and how sleepy
 var tod_in := 0.0
 var settings_path := ""
 var tour_dir := ""
+var edition_probe := false         # --edition-probe
+var redeem_file := ""              # --redeem-file=PATH
 var tour_fails := 0           # the tour's checks that failed (not on screen as drawn, not painted)
 var shop_try_flag := ""       # --shop-try=ITEM[:DYE]: the tour shows it being tried on
 var late_sets := []           # --set: [key, value], applied at three seconds
@@ -223,6 +233,7 @@ var customs_back := 0              # v2.0 custom critters carried over this laun
 var prop_dragging := false         # a showpiece is being dragged: full frame rate (prop.gd)
 var economy: Node
 var codes: RefCounted             # codes.gd: what this PC's codes unlock
+var edition: RefCounted           # edition.gd: free, full or a Founder
 var tray: Node
 var toasts: Node
 var force_tier := ""
@@ -307,6 +318,7 @@ func _ready() -> void:
 	win_pool.drop = drop_files
 	add_child(win_pool)
 	presence = Presence.new()
+	Customs.full_fn = full            # free keeps 3 homemade critters (step 3)
 	if ResourceLoader.exists(ADMIN_SCRIPT):
 		admin = load(ADMIN_SCRIPT).new(self)
 		add_child(admin)
@@ -376,6 +388,10 @@ func _ready() -> void:
 			late_sets.append([kv.get_slice(":", 0), JSON.parse_string(kv.substr(kv.find(":") + 1))])
 		elif arg.begins_with("--shop-try="):
 			shop_try_flag = v   # ITEM[:DYE], or prop:ID for a showpiece
+		elif arg == "--edition-probe":
+			edition_probe = true
+		elif arg.begins_with("--redeem-file="):
+			redeem_file = v
 		elif arg.begins_with("--settings-tour="):
 			tour_dir = v
 		elif arg.begins_with("--tier="):
@@ -462,6 +478,9 @@ func _ready() -> void:
 		get_tree().quit(0 if Region.selftest() == 0 else 1)
 		return
 
+	# The edition, decided once, before anything below can write a save.
+	_decide_edition()
+
 	# Godot numbers the whole desktop from the top-left of all screens, so with
 	# more than one monitor the primary does not start at (0, 0). The main
 	# screen until the settings are read; then the one chosen in World.
@@ -543,10 +562,8 @@ func _ready() -> void:
 
 	# The economy. A timed test run never touches the real save.
 	economy = Economy.new()
-	if save_path != "":
-		economy.save_path = save_path
-	elif seconds > 0.0:
-		economy.save_path = OS.get_temp_dir().path_join("critter_test_economy.json")
+	economy.full_fn = full              # free never gets a full-only item (step 5)
+	economy.save_path = _economy_path()
 	var esave: String = economy.save_path
 	var fresh_economy := not (FileAccess.file_exists(esave) or FileAccess.file_exists(esave + ".tmp") or FileAccess.file_exists(esave + ".bak"))
 	add_child(economy)
@@ -555,11 +572,11 @@ func _ready() -> void:
 	# its codes beside it, away from the player's. A creator code's berries
 	# are paid here, once per code, and again after Start over.
 	codes = Codes.new()
-	if esave != "user://economy.json":
-		codes.path = esave.get_basename() + "_codes.json"
+	codes.path = _beside(esave, "codes")
 	if admin != null:
 		codes.trust(admin.TEST_KEYS)   # the test key: the admin build only
 	codes.load_file()
+	edition.codes = codes
 	economy.codes = codes
 	economy.pay_purses(codes.purses())
 	# v2.0's Seen Log comes over once, into a new Collection. It is not tied to
@@ -666,6 +683,11 @@ func _ready() -> void:
 		_start_import.call_deferred()
 	if tour_dir != "":
 		_tour.call_deferred()
+	# The release check's flags (edition_probe.gd says what each promises).
+	if redeem_file != "":
+		get_tree().create_timer(2.0).timeout.connect(func(): print(EditionProbe.redeem_from(self, redeem_file)))
+	if edition_probe:
+		get_tree().create_timer(3.0).timeout.connect(func(): print(EditionProbe.probe(self)))
 	if not late_sets.is_empty():
 		get_tree().create_timer(3.0).timeout.connect(func():
 			for kv in late_sets:
@@ -748,6 +770,8 @@ func _ready() -> void:
 		return
 	_first_critters()
 	_customs_note()
+	if edition != null and edition.fresh and edition.founder and seconds == 0.0 and demo == "":
+		founder_thanks()
 
 
 func _welcome() -> void:
@@ -764,6 +788,14 @@ func _welcome() -> void:
 	w.open(self)
 	if welcome == "tour":
 		_welcome_tour(w)
+
+
+func founder_thanks() -> void:
+	# A Founder's first 3.6.0 start (split step 4): once, since edition.json
+	# is written on that start and read on every one after.
+	toasts.show_note(Icons.line("heart", 40, Color("#C0548A")), "Founder",
+		"Thank you for being here early",
+		"You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Everything you had stays.")
 
 
 func _customs_note() -> void:
@@ -805,6 +837,46 @@ func put_out(pid: String, out: bool) -> void:
 		economy.props_out.erase(pid)
 	economy.save()
 	sync_props()
+
+
+func _economy_path() -> String:
+	# The economy save: --save, a throwaway one for a timed test run, or the player's.
+	if save_path != "":
+		return save_path
+	if seconds > 0.0:
+		return OS.get_temp_dir().path_join("critter_test_economy.json")
+	return "user://economy.json"
+
+
+static func _beside(esave: String, what: String) -> String:
+	# A run with its own economy save keeps its codes and edition beside it,
+	# away from the player's.
+	if esave == "user://economy.json":
+		return "user://%s.json" % what
+	return esave.get_basename() + "_%s.json" % what
+
+
+func _decide_edition() -> void:
+	# edition.gd: the first thing a start does once it has read its flags.
+	# The player's edition looks at the player's own saves and v2.0's,
+	# whatever saves this run uses, so a test run never marks a Founder's PC
+	# free. A run with its own economy save looks only at the saves it was
+	# given.
+	edition = Edition.new()
+	var esave := _economy_path()
+	edition.path = _beside(esave, "edition")
+	if edition.path == "user://edition.json":
+		edition.decide(["user://settings.json", esave, "user://codes.json"], ["user://custom", Customs.v2_dir()],
+			not _v2_settings().is_empty(), VERSION)
+	else:
+		var saves := [esave, _beside(esave, "codes")]
+		if settings_path != "":
+			saves.append(settings_path)
+		var dirs := [Customs.dir] if Customs.dir != "user://custom" else []
+		if custom_v2_dir != "":
+			dirs.append(custom_v2_dir)
+		edition.decide(saves, dirs, false, VERSION)
+	print("EDITION ", edition.which())
 
 
 static func _v2_settings() -> Dictionary:
@@ -909,6 +981,8 @@ func _roll_visitor(sp: String) -> Array:
 	# roll brings a special visitor instead, unless a species was asked for.
 	var tier := "common"
 	var bonus := false
+	if sp != "" and Species.full_only(sp) and not full():
+		sp = ""           # free never meets a full-only kind, even one asked for (step 5)
 	var paid := _paid_spawn
 	_paid_spawn = false
 	if settings.value("world.rarity") and (paid or economy.take_roll()):
@@ -946,7 +1020,7 @@ func _charm_luck() -> float:
 
 
 func _pick_special() -> String:
-	var pool := Species.DATA.keys().filter(func(s): return Species.is_special(s) and settings.sp(s, "enabled"))
+	var pool := Species.meetable(Species.DATA.keys().filter(func(s): return Species.is_special(s) and settings.sp(s, "enabled")), full())
 	return pool.pick_random() if not pool.is_empty() else ""
 
 
@@ -1104,7 +1178,7 @@ func _pick_species(tier := "common") -> String:
 	while economy != null and not economy.treats.is_empty():
 		var called: String = economy.treats.pop_front()
 		economy.save()
-		if Species.has(called) and settings.sp(called, "enabled"):
+		if Species.has(called) and settings.sp(called, "enabled") and not Species.meetable([called], full()).is_empty():
 			return called
 	return economy.pick_species(tier, _species_weights())
 
@@ -1112,7 +1186,7 @@ func _pick_species(tier := "common") -> String:
 func _species_weights() -> Dictionary:
 	# How often each switched-on everyday species visits (Settings > Critters).
 	var weights := {}
-	for sp in Species.DATA:
+	for sp in Species.meetable(Species.DATA.keys(), full()):
 		if not Species.row(sp).get("special", false) and settings.sp(sp, "enabled"):
 			weights[sp] = Settings.VISITS[int(settings.sp(sp, "visits"))]
 	return weights
@@ -2328,10 +2402,26 @@ func _second_launch() -> void:
 		open_settings("" if _on_screen(settings_win) else "home")
 
 
+func full() -> bool:
+	# The full edition (or Founder): the makers, creator mode and more than 3
+	# homemade critters (docs/split-build-plan.md, step 3). Before the edition
+	# is decided (tests that build main in parts) nothing is locked.
+	return edition == null or edition.is_full()
+
+
+func studio_allowed() -> bool:
+	# The Studio's door (split step 3): the full edition's. open_studio asks
+	# it, and --edition-probe asks the same without opening anything.
+	return full()
+
+
 func open_studio(shapes_doc := {}, editing_id := "") -> void:
 	# The Critter Studio (plan D2), its own window: a shapes.json to build
 	# from (a starter or a saved critter's, with its id), or {} to carry on
-	# with what is open, or the Start page (D5) when nothing is.
+	# with what is open, or the Start page (D5) when nothing is. Free can't
+	# open it; one already open (the edition changed under it) comes forward.
+	if not studio_allowed() and (studio_win == null or not studio_win.visible):
+		return
 	if studio_win == null:
 		studio_win = StudioWindow.new()
 		add_child(studio_win)
@@ -2858,7 +2948,7 @@ func _redress(sp: String) -> void:
 # --- Codes (codes.gd, docs/codes-plan.md) ---------------------------------------------
 
 func redeem_code(text: String) -> Dictionary:
-	# Settings > Codes and packs > Redeem: what codes.redeem() says, after paying any
+	# Settings > Edition and codes > Redeem: what codes.redeem() says, after paying any
 	# creator berries and showing the note. A Supporter code then opens the
 	# Shop (settings_pages.gd does that).
 	var r: Dictionary = codes.redeem(text)
@@ -2870,10 +2960,14 @@ func redeem_code(text: String) -> Dictionary:
 		var gave := ["%s berries" % SettingsWindow._thousands(paid)] if paid > 0 else []
 		gave.append("the %s" % Wear.item_name(Codes.PACKS.creator.clothes[0]).to_lower())
 		gave.append("the Supporter Pack")
+		gave.append("the full edition")
 		gave.append("creator mode, in Settings > App")
 		toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Creator code", "Thank you for showing your critters",
 			"It gave you %s." % _and(gave), "#D9961A")
-	else:
+	elif r.kind == Codes.FULL:
+		toasts.show_note(Icons.line("star", 40, Color("#8A63D2")), "Full edition", "Full edition: thank you.",
+			"Everything in the full edition is yours on this computer.", "#8A63D2")
+	elif r.kind == Codes.SUPPORTER:
 		toasts.show_note(Icons.line("heart", 40, Color("#C0548A")), "Supporter Pack", "Thank you for supporting Critter Overlay",
 			"Your starry clothes, the moon cradle and the Royal blue dye are in the Shop.", "#C0548A")
 	return r
@@ -2896,8 +2990,9 @@ func codes_changed() -> void:
 
 
 func creator_on() -> bool:
-	# Creator mode: a creator code, and the switch in Settings > App > Creator on.
-	return codes != null and codes.has_pack("creator") and bool(settings.value("system.creator_mode"))
+	# Creator mode: the full edition (any full player, 2026-12-13, question 7),
+	# and the switch in Settings > App > Creator on.
+	return full() and settings != null and bool(settings.value("system.creator_mode"))
 
 
 func call_critter(sp: String, tier: String) -> bool:

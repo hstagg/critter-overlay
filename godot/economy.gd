@@ -47,6 +47,11 @@ signal bond_grew(species: String, level: int)
 
 const SaveFile := preload("res://save_file.gd")
 const Codes := preload("res://codes.gd")
+const Species := preload("res://species.gd")
+
+# main.full(): free can't buy or be given a full-only item (step 5). Unset
+# (tests, tools): as full.
+var full_fn := Callable()
 
 const TIERS := ["common", "rare", "epic", "legendary"]
 # Epic 0.7%: a medium player (4 focus h a day, 5 days) fills the 24 everyday
@@ -476,7 +481,7 @@ func roll_brought_item(tier: String, species: String) -> String:
 	var weights := []
 	var total := 0.0
 	for id in Wear.ITEMS:
-		if not Wear.fits(id, species) or not Wear.unlocked(id, collection) or Codes.pack_of(id) != "":
+		if not Wear.fits(id, species) or not Wear.unlocked(id, collection) or Codes.pack_of(id) != "" or not sold(id):
 			continue   # (a pack item has no price to weigh by, and is never given)
 		var w := pow(50.0 / float(Wear.price(id)), Wear.BRING_PRICE_POWER)
 		ids.append(id)
@@ -579,7 +584,7 @@ func _open_gift(index: int) -> void:
 		# is owned the gift is berries only.
 		var pool := []
 		for id in Wear.ITEMS:
-			if Wear.ITEMS[id][2] in ["small", "medium"] and not owns(id) and Wear.unlocked(id, collection):
+			if Wear.ITEMS[id][2] in ["small", "medium"] and not owns(id) and Wear.unlocked(id, collection) and sold(id):
 				pool.append(id)
 		if not pool.is_empty():
 			item = pool[rng.randi_range(0, pool.size() - 1)]
@@ -653,8 +658,9 @@ func set_dye(species: String, item: String, dye: String) -> void:
 
 
 func buy_treat(species: String) -> bool:
-	# Calls that species on the next visit. Repeatable.
-	if berries < Wear.TREAT_PRICE:
+	# Calls that species on the next visit. Repeatable. Not a full-only kind's
+	# for free (step 5).
+	if berries < Wear.TREAT_PRICE or (Species.full_only(species) and full_fn.is_valid() and not full_fn.call()):
 		return false
 	berries -= Wear.TREAT_PRICE
 	treats.append(species)
@@ -665,9 +671,14 @@ func buy_treat(species: String) -> bool:
 	return true
 
 
+func sold(item: String) -> bool:
+	# On sale to this edition: free never gets a full-only item.
+	return not Wear.full_only(item) or not full_fn.is_valid() or bool(full_fn.call())
+
+
 func buy(item: String, price: int) -> bool:
 	# Never a pack's thing: its price of 0 doesn't mean free.
-	if owns(item) or berries < price or Codes.pack_of(item) != "":
+	if owns(item) or berries < price or Codes.pack_of(item) != "" or not sold(item):
 		return false
 	berries -= price
 	owned.append(item)
