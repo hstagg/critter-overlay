@@ -227,6 +227,28 @@ static func trim_wear() -> int:
 	return dropped
 
 
+static func trim_art(keys: Array) -> int:
+	# Drops the rig textures of these art keys (art_key()) that nothing is
+	# drawing, and says how many sets went. The Behaviour Book plays a page's
+	# scene with the critters it was seen with (gui/book_stage.gd), often a
+	# version that is not on the desk; its pictures went with the page, not
+	# at quitting. One drawn anywhere else stays.
+	var dropped := 0
+	for k in keys:
+		if not _textures.has(k):
+			continue
+		var used := false
+		for part in _textures[k]:
+			var tex: Texture2D = _textures[k][part]
+			if tex.get_reference_count() > 2:   # the table and `tex`: a sprite has it
+				used = true
+				break
+		if not used:
+			_textures.erase(k)
+			dropped += 1
+	return dropped
+
+
 func body_centre_px() -> float:
 	# How far above its feet its body's middle is, px at zoom 1: where host.gd
 	# spins and aura.gd glows about. The cast's; kit rigs measure their own.
