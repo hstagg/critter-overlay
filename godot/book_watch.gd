@@ -1,0 +1,75 @@
+extends Node
+## What the player has seen, kept in the Behaviour Book (book.gd,
+## economy.gd record_page): a move or a scene played to its end on the desk
+## while somebody is there to see it.
+##
+## main.gd hands it every critter that arrives (watch()) and the pairs' own
+## signal (pairs.gd seen). A move cut short, one done while the player is
+## away or the app is paused or hidden behind a film, and anything a homemade
+## critter does (they are outside the tiers) is not a sighting. Replays in the
+## book are played by other critters on another stage and never come here.
+##
+## Pop-ups. On a first day nearly everything is a new page, so they are held
+## back: the first page ever and anything Legendary or Mythic is told of at
+## once, the rest at most every GAP seconds, gathered into one note. A better
+## stamp is told of from Epic up; a Rare one waits in the book, marked New.
+## Arrival notes switched off (world.notes) switches these off too.
+
+signal kept(page: String, how: String)   # "first" or "better": an open book page draws itself again
+
+const Book := preload("res://book.gd")
+
+const GAP := 600.0
+
+var main: Node
+var waiting := []                 # pages to tell of
+var _since := GAP                 # s since the last pop-up
+
+
+func watch(h) -> void:
+	h.critter.behaviour_done.connect(func(b: String): moved(h, b))
+
+
+func moved(h, b: String) -> void:
+	if is_instance_valid(h) and h.kind == "roam" and h.state == "live":
+		keep(Book.page_for_move(b), [h])
+
+
+func met(scene: String, a, b, p) -> void:
+	keep("pair:" + scene, [a, b])
+	for m in Book.MOMENTS:
+		if p != null and Book.MOMENTS[m][0] == scene and p.get_meta(Book.MOMENTS[m][1], false):
+			keep("moment:" + str(m), [a, b])
+
+
+func watched() -> bool:
+	return not (main.presence.away or main.paused or main.busy_hidden or main.screen_busy)
+
+
+func keep(page: String, who: Array) -> void:
+	if not Book.has(page) or not watched() or who.any(func(h): return h.species.begins_with("custom:")):
+		return
+	var cast := who.map(func(h): return Book.cast_key(h.species, h.tier, main._variant_of(h)))
+	var first_ever: bool = main.economy.book.is_empty()
+	var points := Book.cast_points(cast)
+	var how: String = main.economy.record_page(page, cast, points)
+	if how == "":
+		return
+	kept.emit(page, how)
+	if how == "better" and points < Book.POINTS.epic:
+		return
+	if not page in waiting:
+		waiting.append(page)
+	if first_ever or points >= Book.POINTS.legendary:
+		_since = GAP
+
+
+func _process(delta: float) -> void:
+	_since += delta
+	if waiting.is_empty() or _since < GAP or main._quiet():
+		return
+	_since = 0.0
+	var pages := waiting
+	waiting = []
+	if main.settings.value("world.notes") != "off":
+		main.toasts.show_pages(pages, main.economy.book)

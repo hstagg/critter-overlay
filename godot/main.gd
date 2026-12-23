@@ -153,6 +153,7 @@ const Aura := preload("res://aura.gd")
 const Trail := preload("res://trail.gd")
 const TimeOfDay := preload("res://time_of_day.gd")
 const Pairs := preload("res://pairs.gd")
+const BookWatch := preload("res://book_watch.gd")
 # The Admin page (admin.gd, gui/admin_page.gd) is only in the admin build:
 # the player export leaves both files out (export_presets.cfg), so they are
 # loaded by path, never preloaded.
@@ -194,6 +195,7 @@ var kit_dir := ""                 # --kit-dir
 var custom_sweep := 10.0          # s to the next check for homemade textures to free
 var admin_run := ""               # --admin-run=ACTION: an audit Run button, for testing
 var pairs := Pairs.new()
+var book_watch := BookWatch.new()   # what they do, kept in the Behaviour Book
 var presence: Node
 var gather_flag := -1.0       # --gather-every, over the setting
 var away_flag := -1.0         # --away-after, over the setting
@@ -629,6 +631,10 @@ func _ready() -> void:
 	toasts = Toasts.new()
 	add_child(toasts)
 	toasts.open_collection.connect(func(sp): open_settings("collection", sp))
+	toasts.open_page.connect(func(id): open_settings("book", id))
+	book_watch.main = self
+	add_child(book_watch)
+	pairs.seen.connect(book_watch.met)
 	updater = Updater.new()
 	updater.version = VERSION
 	if update_url != "":
@@ -953,6 +959,7 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 	add_child(h)
 	h.setup(self, sp, Critter.zoom, kind, start_mode, at)
 	h.gone.connect(_on_gone)
+	book_watch.watch(h)
 	hosts.append(h)
 	_personalise(h)
 	h.critter.wear(dress_flag.get(sp, wear_flag) if not wear_flag.is_empty() or dress_flag.has(sp) else economy.outfit(sp), economy.dyed.get(sp, {}))

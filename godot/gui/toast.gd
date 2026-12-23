@@ -14,12 +14,15 @@ extends Node
 ## full-screen app has the screen); this file only draws and stacks them.
 
 signal open_collection(species: String)
+signal open_page(id: String)      # a page of the Behaviour Book, "" for its cover
 
 const Palette := preload("res://gui/palette.gd")
 const Icons := preload("res://gui/icons.gd")
 const UI := preload("res://gui/ui.gd")
 const Species := preload("res://species.gd")
 const WinPool := preload("res://win_pool.gd")
+const Book := preload("res://book.gd")
+const Stamp := preload("res://gui/stamp.gd")
 
 const W := 360
 const EDGE := 16
@@ -118,6 +121,39 @@ func show_sighting(species: String, tier: String, kicker: String, title: String,
 			star.position = s[0]
 			t.win.add_child(star)
 	_push(t)
+
+
+func show_pages(pages: Array, seen: Dictionary) -> void:
+	# New in the Behaviour Book, or a better stamp in it (book_watch.gd).
+	# Several at once are one note, which opens the book at its cover.
+	var dark := Palette.is_dark()
+	var c := Palette.colours(dark)
+	var best := 0
+	for id in pages:
+		best = maxi(best, int(seen[id].best))
+	var tier := Book.tier_of(best)
+	var tc := Palette.tier(tier, dark)
+	var well := Control.new()
+	well.custom_minimum_size = Vector2(60, 60)
+	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	well.add_child(Stamp.make(tier, "", 60))
+	var words := pages_text(pages, seen)
+	var t := Toast.new()
+	t.click = func(): open_page.emit(pages[0] if pages.size() == 1 else "")
+	_build(t, c, c.surface, tc.fill, 2, well, UI.label(words[0], 13, tc.ink, 600, true), words[1], words[2], c.ink2, tc.tint)
+	_push(t)
+
+
+static func pages_text(pages: Array, seen: Dictionary) -> Array:
+	# [heading, title, line] for show_pages().
+	if pages.size() > 1:
+		var names := pages.slice(0, 2).map(func(id): return Book.page(id).name)
+		var rest := pages.size() - names.size()
+		return ["Behaviour Book", "%d new stamps" % pages.size(), "%s%s." % [", ".join(names), " and %d more" % rest if rest > 0 else ""]]
+	var id: String = pages[0]
+	if int(seen[id].count) > 1:
+		return ["Better stamp", Book.page(id).name, "Its page in the Behaviour Book is now %s." % Book.tier_of(int(seen[id].best)).capitalize()]
+	return ["New in the Behaviour Book", Book.page(id).name, "Click to turn to its page."]
 
 
 func show_rare_hour(until: String, boost: float) -> void:
