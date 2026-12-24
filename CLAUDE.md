@@ -3,7 +3,7 @@
 This file governs how Claude works on this codebase. It is NOT a README.
 Public repo: **github.com/hstagg/critter-overlay** — treat every file in this directory as potentially visible to anyone.
 
-The Second Brain vault CLAUDE.md may also be loaded (Claude Code merges up the tree). Vault rules do not apply here: no propagation protocol, no living-file updates, no Profile observations, no session files, no wiki-links. Vault rules resume outside this folder.
+No other project's rules, note-taking conventions or file habits apply in this repo.
 
 ---
 
@@ -18,7 +18,7 @@ This repo is public. Before committing anything, ask: "Could this embarrass the 
 - Personal paths, usernames beyond `hstagg`, account details
 - Harrison's location, university, or life situation
 
-**CLAUDE.md itself:** this file is safe to commit (no personal info). Whether to do so is Harrison's call — it's standard practice for Claude Code projects.
+**CLAUDE.md itself** is committed and public, so the same rules apply to it.
 
 ---
 
@@ -167,7 +167,7 @@ docs/                    Launch plan, soak report
 
 ## Testing
 
-`.\run-tests.ps1` runs the headless tests (`godot/*_test.gd`) except `native_test.gd` (`-Native` adds it; it needs the DLL). The Tests workflow (`.github/workflows/tests.yml`) runs the same on every push to `main` and every PR into it. A new `*_test.gd` is picked up by both without any change.
+`.\run-tests.ps1` runs the headless tests (`godot/*_test.gd`) except `native_test.gd` (`-Native` adds it; it needs the DLL). The Tests workflow (`.github/workflows/tests.yml`) runs the same on every push to `main` or a `release-*` branch and every PR into one. A new `*_test.gd` is picked up by both without any change.
 
 `tools\soak\vm\release_check.ps1` runs on the test VM against a built installer: the previous release with a player's data updates itself to it, it starts, refuses a second copy and opens Settings instead, quits and keeps its saves, the settings tour finds every window on the screen as drawn, critters and their notes arrive with no window showing blank, Settings comes back from the taskbar with no black box, a window that fills the screen (a film) hides the critters, and a fresh install starts. `release.ps1` runs it before anything is published. It covers items 1, 5 and 6 below.
 

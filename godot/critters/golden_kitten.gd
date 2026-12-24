@@ -9,8 +9,6 @@ extends "res://critters/kitten.gd"
 
 const VARIANTS := [["glitter", 60.0], ["lynx", 42.0], ["royal", 24.0]]   # flattened with the unicorn's (tools/economy_sim.py)
 
-static var _variant_textures := {}
-
 var variant := "glitter"
 
 
@@ -39,25 +37,9 @@ func set_variant(v: String) -> void:
 	set_meta("variant_set", true)
 
 
-func _load_textures() -> void:
-	if _variant_textures.has(variant):
-		return
-	var tex := {}
-	for part in pivots.keys():
-		var img := Image.new()
-		img.load_svg_from_string(FileAccess.get_file_as_string("res://art/golden_kitten/%s/%s.svg" % [variant, part]), PART_SCALE)
-		tex[part] = part_texture(img)
-	_variant_textures[variant] = tex
-
-
-func _sprite(part: String) -> Sprite2D:
-	var s := Sprite2D.new()
-	s.texture = _variant_textures[variant][part]
-	s.centered = false
-	s.position = -pivots[part] * PART_SCALE
-	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_sprites.append(s)
-	return s
+func art_key() -> String:
+	# Each colour is a set of its own, in art/golden_kitten/<variant>/.
+	return "golden_kitten/" + variant
 
 
 # --- A lucky cat ----------------------------------------------------------------
