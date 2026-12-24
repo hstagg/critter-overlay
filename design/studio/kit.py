@@ -475,7 +475,7 @@ def _pen(g):
         m = lev == l
         if not m.any():
             continue
-        r = LINE * MASTER * l / 5
+        r = LINE * MASTER * l / 5 - 0.4                                 # a dot covers its whole pixel, so ask for a little less
         n = int(r) + 1
         oy, ox = np.mgrid[-n:n + 1, -n:n + 1]
         k = ox * ox + oy * oy <= r * r
