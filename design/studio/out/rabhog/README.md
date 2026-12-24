@@ -8,7 +8,7 @@ real animals are `rabbit_study.md` and `hedgehog_study.md`; the numbers live in 
 | | clips | frames | real-size pictures |
 |---|---|---|---|
 | rabbit, its own moves | 56 | 1,824 | 10.3 MB |
-| rabbit, its half of the scenes | 28 | 892 | 4.9 MB |
+| rabbit, its half of the scenes | 28 | 891 | 4.9 MB |
 | hedgehog, its own moves | 54 | 1,708 | 7.4 MB |
 | hedgehog, its half of the scenes | 28 | 891 | 3.9 MB |
 
