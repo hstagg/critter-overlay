@@ -36,7 +36,7 @@ STAND = dict(
     fl=(12, 0, 40), fr=(-12, 0, 27), bl=(13, 0, -42), br=(-13, 0, -29),    # own left, own right: facing right, l is the far side
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=0.0, br_w=0.0,
     ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # + pricked forward, - laid back; and tipped outwards
-    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, brow=0.0, dizzy=0.0, spin=0.0, breath=0.0,
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, tight=0.0, brow=0.0, dizzy=0.0, spin=0.0, breath=0.0,
     tail=(38.0, 0.0), tlag=(0.0,) * 9, tside=(0.0,) * 9, mane=(0.0, 0.0), bounce=(0.0,), lock=(0.0, 0.0), part=1.0, twinkle=0.0, floor=1.0,
 )
 SIT = dict(
@@ -263,7 +263,7 @@ def model(p, version=''):
     s.record = dict(head=(H, SKULL, R), body=W(mid), feet=feet, bones={'tail': bones},
                     anchors=dict(paw=hooves['fr'][0] + v3(0, 6, 0), mouth=H + R @ v3(0, -26, 62), scruff=W(chest + up2 * 34) - R @ v3(0, 0, 20), tail=bones[-1], horn=hb + hd * 25, tip=tip),
                     neck=(W(chest * 0.5 + v3(p['head']) * 0.5), B @ K.aim(up2), 24), chest=(W(chest) + B @ Lc @ v3(0, -12, 24), B @ Lc, 24), grip=(*hooves['fr'], 9))
-    s.face = K.Face(H, R, SKULL, EYES, mouth=MOUTH, mouth_at=(0.0, -28.0), muzzle=8.0, lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
+    s.face = K.Face(H, R, SKULL, EYES, mouth=MOUTH, mouth_at=(0.0, -28.0), muzzle=8.0, lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
                     mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'], brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']))
     return s
 
@@ -294,6 +294,9 @@ def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
         cv.put(at, d < ex, '#FFFFFF', only=head)
         cv.put(at, (((d / 4.4 - (np.degrees(np.arctan2(y, x)) * sd + spin) / 360.0) % 1.0) < 0.42) & (d < ex), look.eye, only=head)
         cv.put(at, np.abs(d - ex) < 1.1, look.eye, only=head)
+        return
+    if lid > 0.84 and f.shut == 'tight':                                 # screwed up at a knock: > <
+        cv.stroke(on((sd * 8, 7), (-sd * 7, 0), (sd * 8, -7)), 3.6, look.lash, only=head)
         return
     if lid > 0.84:
         s = 1 if f.shut == 'up' else -1

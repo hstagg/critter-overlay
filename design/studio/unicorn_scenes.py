@@ -9,7 +9,7 @@ import math
 
 import kit as K
 from kit_act import act, add, blink, both, bump, hold, wave
-from scene_parts import all_feet, bounce, putter, rooted
+from scene_parts import all_feet, bounce, dozing, knock, putter, rooted
 from unicorn_clips import EARS, POSES as P0, SPECIES, TAU, W0, but, clip as _clip, seat
 from unicorn_model import LOOKS, SIT, STAND, model  # noqa: F401  (kit_out reads LOOKS and model here)
 
@@ -47,8 +47,8 @@ scene('sniff-b', RB, seat([(0, SIT), (0.12, dict(look=(5.0, 0.0), **PRICK)), (0.
                            (1.5, put(B_IN, RB - 1)), (1.8, {}), (2.06, root(but(SIT, yaw=5.0, hyaw=14.0, hroll=-6.0, **JOY))), (2.4, SIT)], over=both(blink(0.96), puffs(1.54, 1.70))), 2.4, 'sit', 'sit', fps=15)
 
 # --- stare: marble. Beaten, it shakes its forelock and admires something else ----------------------------------------------------------------------
-SA = put(but(STAND, chest=(0, 60, 27), head=(0, 129, 66), hyaw=38.0, hpitch=1.0, wide=1.14, look=(3.0, 0.0), **PRICK), RA - 30, 126)
-SB = put(but(B_IN, hyaw=38.0, hpitch=1.0, wide=1.14, look=(3.0, 0.0)), RB - 30, 126)
+SA = put(but(STAND, chest=(0, 60, 27), head=(0, 124, 66), hyaw=38.0, hpitch=-3.0, lid_l=0.22, lid_r=0.22, look=(3.0, 0.0), **PRICK), RA - 30, 120)
+SB = put(but(B_IN, hyaw=38.0, hpitch=-3.0, lid_l=0.22, lid_r=0.22, look=(3.0, 0.0)), RB - 30, 120)
 POSES.update({'stare-a': SA, 'stare-b': SB})
 
 
@@ -66,7 +66,7 @@ scene('stare_contest-a-loop', RA, lambda t: add(dict(SA), creeping(0.4)(t)), 1.0
 scene('stare_contest-a-out', RA, act(1.4, [(0, SA), (0.5, {}), (0.80, but(STAND, head=(0, 148, 49), hyaw=30.0, hpitch=18.0, **JOY)), (1.12, dict(head=(0, 144, 53), hpitch=13.0)), (1.4, STAND)], lag=EARS), 1.4, 'stare-a', 'stand', fps=15)
 scene('stare_contest-b-in', RB, seat([(0, SIT), (0.14, dict(look=(4.0, 0.0), hyaw=20.0)), (0.6, SB)]), 0.6, 'sit', 'stare-b', fps=15)
 scene('stare_contest-b-loop', RB, lambda t: add(dict(SB), creeping(0.7)(t)), 1.0, 'stare-b', 'stare-b', loop=True, fps=10)
-scene('stare_contest-b-out', RB, seat([(0, SB), (0.10, dict(wide=1.0)), (0.2, dict(lid_l=1.0, lid_r=1.0, head=(4, 128, 38))), (0.36, dict(lid_l=0.3, lid_r=0.3)),
+scene('stare_contest-b-out', RB, seat([(0, SB), (0.10, dict(wide=1.1, lid_l=0.0, lid_r=0.0)), (0.2, dict(lid_l=1.0, lid_r=1.0, head=(4, 128, 38))),
                                        (0.5, root(but(SIT, yaw=4.0, hyaw=0.0, lid_l=1.0, lid_r=1.0))), (0.80, {}), (0.98, but(SIT, hyaw=-28.0, hpitch=12.0, look=(-3.0, 2.0), ear_r=-14.0)), (1.18, {}), (1.4, SIT)], over=fling(0.42, 0.90)), 1.4, 'stare-b', 'sit', fps=15, fast=[(0.40, 0.98)])
 
 # --- play: the court bow, and up into a bounce; the one that waits bows its head and rears a little where it sits -------------------------------------
@@ -96,7 +96,8 @@ def nibbling(t):
     v = hold(t, 0.06, 0.66, 0.1) + hold(t, 0.86, 1.46, 0.1)
     along = 5 * (hold(t, 0.66, 1.52, 0.2))
     n = math.sin(TAU * 5 * t)
-    return dict(mouth=v * (0.16 + 0.12 * n), head=(0, 1.6 * v * n - along, 0.6 * along), hpitch=-1.4 * v * n)
+    peep = -hold(t, 0.64, 0.88, 0.07)                                    # a look at how it is taken, between the two
+    return dict(lid_l=peep, lid_r=peep, mouth=v * (0.16 + 0.12 * n), head=(0, 1.6 * v * n - along, 0.6 * along), hpitch=-1.4 * v * n)
 
 
 def leaning(t):
@@ -115,24 +116,17 @@ scene('mutual_groom-b-out', RGB, seat([(0, GB), (0.25, dict(hroll=-5.0)), (0.6, 
 CLOSER, SAT = 74.0, 74.0
 TA = but(SIT, lean=4.0, chest=(5, 68, 14), head=(16, 129, 34), hroll=-6.0, hpitch=3.0, ear_l=-10.0, ear_r=-10.0, **JOY)
 POSES['together'] = TA
+OVER = dict(lean=6.5, chest=(7, 67, 14), head=(20, 126, 34), hroll=-3.0)
 come = lambda t: (CLOSER * float(K.ease(t / 0.95)), 0.0)
-
-
-def two_breaths(P):
-    def f(t):
-        v = float(K.ease(t / 1.4)) if t < 1.4 else 1 - float(K.ease((t - 1.4) / 1.6))
-        return add(dict(P), dict(breath=v, chest=(0, 0.8 * v, 0), head=(0, 2.0 * v, 0), hroll=0.8 * v))
-    return f
-
 
 scene('sit_together-a-in', SAT + CLOSER, act(1.2, [
     (0, STAND), (0.30, dict(hyaw=26.0, hip=(0, 58, -29), chest=(0, 61, 25), head=(0, 132, 58))),
     (0.62, dict(yaw=46.0, hyaw=14.0, hip=(0, 48, -28), hip_p=16.0, chest=(0, 65, 20), chest_p=18.0, head=(0, 131, 46), tail=(20.0, 24.0), bl=(20, 0, -14), br=(-20, 0, -12), fl=(12, 0, 36), fr=(-12, 0, 36))),
     (0.80, dict(yaw=22.0, hyaw=6.0, hip=(0, 38, -26), hip_p=32.0, chest=(0, 67, 15), chest_p=34.0, head=(0, 127, 38), lid_l=0.6, lid_r=0.6, tail=(4.0, 40.0))),
-    (0.98, but(SIT, head=(3, 134, 34), lid_l=0.4, lid_r=0.4)), (1.2, TA)],
+    (0.98, but(SIT, head=(3, 134, 34), lid_l=0.4, lid_r=0.4)), (1.24, but(TA, **OVER)), (1.6, TA)],
     dict(br=[(0.04, 0.22, 10), (0.32, 0.50, 9), (0.72, 0.94, 7)], fl=[(0.06, 0.24, 11), (0.36, 0.54, 10), (0.86, 1.06, 6)], bl=[(0.20, 0.38, 10), (0.50, 0.66, 8), (0.76, 0.98, 7)], fr=[(0.22, 0.40, 11), (0.54, 0.70, 9), (0.92, 1.12, 6)]),
-    path=come, lag=EARS), 1.2, 'stand', 'together', fps=30, path=come)
-scene('sit_together-a-loop', SAT, two_breaths(TA), 3.0, 'together', 'together', loop=True, fps=7.5)
+    path=come, lag=EARS), 1.6, 'stand', 'together', fps=30, path=come)
+scene('sit_together-a-loop', SAT, dozing(TA, 0.0, lambda t: dict(ear_r=-22 * bump(t, 2.1, 2.4)), up=0.9), 3.0, 'together', 'together', loop=True, fps=7.5)
 back = lambda t: (-CLOSER * float(K.ease((t - 0.3) / 0.62)), 0.0)
 scene('sit_together-a-out', SAT, act(1.0, [
     (0, TA), (0.22, dict(SAD, lean=0.0, hroll=0.0, head=(3, 135, 33))), (0.46, dict(yaw=34.0, hyaw=18.0, hip=(0, 40, -26), hip_p=26.0, chest=(0, 66, 18), chest_p=26.0, head=(0, 130, 44), ear_l=0.0, ear_r=0.0, tail=(16.0, 24.0), fl=(12, 0, 38), fr=(-12, 0, 38), bl=(24, 0, -8), br=(-24, 0, -8))),
@@ -140,27 +134,31 @@ scene('sit_together-a-out', SAT, act(1.0, [
     dict(fr=[(0.22, 0.40, 9), (0.62, 0.78, 9)], bl=[(0.28, 0.48, 8), (0.64, 0.80, 9)], fl=[(0.36, 0.56, 9), (0.76, 0.92, 9)], br=[(0.40, 0.58, 8), (0.78, 0.94, 9)]), path=back, lag=EARS), 1.0, 'together', 'stand', fps=30, path=back)
 nearer = lambda t: (6 * float(K.ease((t - 0.78) / 0.24)), 0.0)
 away = lambda t: (-6 * float(K.ease((t - 0.5) / 0.24)), 0.0)
-scene('sit_together-b-in', SAT + 6, seat([(0, SIT), (0.2, dict(hyaw=28.0, look=(4.0, 0.0), **PRICK)), (0.66, dict(hyaw=18.0)), (0.88, but(SIT, hyaw=8.0, lean=-3.0, hip=(0, 40, -25), chest=(-2, 71, 14), head=(-3, 137, 33))), (1.2, TA)]), 1.2, 'sit', 'together', fps=15, fast=[(0.74, 1.06)], path=nearer)
-scene('sit_together-b-loop', SAT, two_breaths(TA), 3.0, 'together', 'together', loop=True, fps=7.5)
+scene('sit_together-b-in', SAT + 6, seat([(0, SIT), (0.2, dict(hyaw=28.0, look=(4.0, 0.0), **PRICK)), (0.66, dict(hyaw=18.0)), (0.88, but(SIT, hyaw=8.0, lean=-3.0, hip=(0, 40, -25), chest=(-2, 71, 14), head=(-3, 137, 33))), (1.28, but(TA, **OVER)), (1.6, TA)]), 1.6, 'sit', 'together', fps=15, fast=[(0.74, 1.06)], path=nearer)
+scene('sit_together-b-loop', SAT, dozing(TA, 0.85, lambda t: dict(tail=(0, 14 * wave(t, 0.1, 1.0, 1, 0.3)), ear_l=-12 * bump(t, 2.4, 2.7)), up=0.9), 3.0, 'together', 'together', loop=True, fps=7.5)
 scene('sit_together-b-out', SAT, seat([(0, TA), (0.36, dict(lid_l=0.2, lid_r=0.2, happy=0.0, hroll=0.0, lean=2.0)), (0.6, but(SIT, lean=3.0, hip=(0, 40, -25), chest=(2, 71, 14), head=(3, 137, 33))), (1.0, SIT)]), 1.0, 'together', 'sit', fps=15, fast=[(0.44, 0.8)], path=away)
 
 
 # --- bump: a start, one skip back on all four, a snort, and its dignity again -------------------------------------------------------------------------
+OFF = 0.24                                                              # their heads part
+
+
 def bumped(late, side):
-    a, b = 0.08, 0.42 + late
-    go = lambda t: (-44 * float(K.ease((t - 0.06) / (0.32 + late))), 16 * max(0.0, math.sin(math.pi * (t - a) / (b - a))) if a < t < b else 0.0)
+    a, b = OFF, OFF + 0.34 + late
+    go = lambda t: (knock(t) if t < OFF else 8.0 - 50 * float(K.ease((t - OFF) / (0.38 + late))), (18 - 100 * late) * max(0.0, math.sin(math.pi * (t - a) / (b - a))) if a < t < b else 0.0)
     feet = {f: [(a, b, [((a + b) / 2, (STAND[f][0], 14 if f[0] == 'f' else 9, STAND[f][2] + (6 if f[0] == 'f' else 14)), -20)])] for f in ('fl', 'fr', 'bl', 'br')}
-    f = act(1.4, [(0, but(W0, hyaw=46.0)), (0.09, but(STAND, hyaw=44.0, head=(0, 131, 46), chest=(0, 61, 21), hip=(0, 60, -29), fat=1.04, lid_l=1.0, lid_r=1.0, ear_l=-22.0, ear_r=-22.0)),
-                  (0.26 + late, but(STAND, hyaw=34.0, hip=(0, 57, -26), hip_p=10.0, chest=(0, 67, 23), chest_p=12.0, head=(0, 146, 48), hpitch=11.0, wide=1.16, ear_l=-14.0, ear_r=-14.0)),
-                  (0.50 + late, but(STAND, hyaw=32.0, hip=(0, 50, -30), chest=(0, 51, 24), head=(0, 119, 56), hpitch=-1.0, fat=1.05, wide=1.14)), (0.68 + late, but(STAND, hyaw=32.0, head=(0, 139, 57), hpitch=8.0)),
-                  (0.98 + late, but(STAND, hyaw=30.0, head=(0, 134, 58), lid_l=0.9, lid_r=0.9)), (1.18 + late, but(STAND, hyaw=30.0, head=(0, 141, 56), hpitch=12.0)), (1.4, STAND)],
-            feet, path=go, lag=EARS, over=fling(0.70 + late, 1.06 + late, 0.8 * side))
+    f = act(1.6, [(0, but(W0, hyaw=46.0)), (0.10, but(STAND, hyaw=46.0, head=(0, 134, 58), lid_l=1.0, lid_r=1.0, tight=1.0)),
+                  (OFF - 0.03, but(STAND, hyaw=44.0, head=(0, 129, 46), chest=(0, 60, 23), hip=(0, 60, -26), fat=1.05, lid_l=1.0, lid_r=1.0, tight=1.0, ear_l=-22.0, ear_r=-22.0)),
+                  (0.41 + late, but(STAND, hyaw=34.0, hip=(0, 57, -26), hip_p=10.0, chest=(0, 67, 23), chest_p=12.0, head=(0, 146, 48), hpitch=11.0, wide=1.16, ear_l=-14.0, ear_r=-14.0)),
+                  (0.65 + late, but(STAND, hyaw=32.0, hip=(0, 50, -30), chest=(0, 51, 24), head=(0, 119, 56), hpitch=-1.0, fat=1.05, wide=1.14)), (0.83 + late, but(STAND, hyaw=32.0, head=(0, 139, 57), hpitch=8.0)),
+                  (1.13 + late, but(STAND, hyaw=30.0, head=(0, 134, 58), lid_l=1.0, lid_r=1.0)), (1.33 + late, but(STAND, hyaw=30.0, head=(0, 141, 56), hpitch=12.0)), (1.6, STAND)],
+            feet, path=go, lag=EARS, over=fling(0.85 + late, 1.21 + late, 0.8 * side))
     return f, go
 
 
-for h, late, side in (('a', 0.0, 1), ('b', 0.04, -1)):
+for h, late, side in (('a', 0.0, 1), ('b', 0.06, -1)):
     f, g = bumped(late, side)
-    scene('bump-' + h, 112.0, f, 1.4, None, 'stand', fps=30, path=g)
+    scene('bump-' + h, 112.0, f, 1.6, None, 'stand', fps=30, path=g)
 
 # --- panda_snuggle: the panda (`-a` in panda_scenes.py) lets its whole weight over; it props it up, and is pleased about it --------------------------------
 SNUG_REACH = 78.0

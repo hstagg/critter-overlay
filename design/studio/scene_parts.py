@@ -3,6 +3,7 @@
 import math
 
 import kit as K
+from kit_act import add
 
 
 ROUND = ('yawn', 'sneeze', 'wake_up', 'stretch', 'fall-asleep', 'wake', 'pickup', 'held', 'let-go', 'air', 'land', 'dizzy', 'wall-off')      # a mouth open here is a yawn or a fright; anywhere else it is a smile
@@ -14,7 +15,7 @@ def faced(name, f):
 
     def g(t):
         p = f(t)
-        return {**p, 'lid_l': snap(p['lid_l']), 'lid_r': snap(p['lid_r']), 'happy': 1.0 if p['happy'] > 0.03 else 0.0, 'mouth': p['mouth'] if p['mouth'] > 0.07 else 0.0}      # a smile stays one till the eyes open
+        return {**p, 'lid_l': snap(p['lid_l']), 'lid_r': snap(p['lid_r']), 'happy': 1.0 if p['happy'] > 0.03 else 0.0, 'tight': 1.0 if p.get('tight', 0.0) > 0.5 else 0.0, 'mouth': p['mouth'] if p['mouth'] > 0.07 else 0.0}      # a smile stays one till the eyes open
     return (lambda t: (lambda p: {**p, 'grin': 0.0} if p['mouth'] > 0.0 else p)(g(t))) if name in ROUND else g
 
 
@@ -47,6 +48,19 @@ def bounce(m, w, h):
 
 def all_feet(P, m, w, tuck):
     return {f: [(m - w / 2, m + w / 2, [(m, (P[f][0], tuck, P[f][2]), -18)])] for f in ('fl', 'fr', 'bl', 'br')}
+
+
+def knock(t, off=0.24, start=22.0, press=8.0):
+    """How far along it is up to the moment two heads part: coming in at a walk, touching at 0.10, pressing till `off`."""
+    return -start + (start + press * 0.4) * min(1.0, t / 0.10) + press * 0.6 * float(K.ease((t - 0.10) / (off - 0.10)))
+
+
+def dozing(P, first, more, up=1.0):
+    """One slow breath that starts at `first`, and one small thing of its own: two that lean together do not breathe as one."""
+    def f(t):
+        v = float(K.ease((t - first) / 1.0)) * (1 - float(K.ease((t - first - 1.0) / 1.1)))
+        return add(add(dict(P), dict(breath=v, chest=(0, 1.0 * up * v, 0), head=(0, 2.4 * up * v, 0))), more(t))
+    return f
 
 
 def pair(S, mod, base, parts=('',), look='common', other=None, looks=None):

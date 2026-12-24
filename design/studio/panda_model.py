@@ -30,7 +30,7 @@ STAND = dict(
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=-16.0, fr_w=-16.0, bl_w=5.0, br_w=5.0,
     elbow=(0.5, -0.4, -1.0), knee=(0.75, 0.3, 1.0),                       # which way they bend
     ear_l=0.0, ear_r=0.0,                                                # + pricked forward, - folded back and out
-    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, brow=0.0, dizzy=0.0, spin=0.0, breath=0.0, cheek=0.0, sprig=1.0,
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, tight=0.0, brow=0.0, dizzy=0.0, spin=0.0, breath=0.0, cheek=0.0, sprig=1.0,
 )
 SIT = dict(
     STAND, yaw=0.0, hip=(0, 46, -14), hip_p=66.0, chest=(0, 95, 0), chest_p=84.0, belly=0.0, broad=1.42, fat=1.04, head=(0, 138, 17), hyaw=0.0, hpitch=7.0,
@@ -167,7 +167,7 @@ def model(p, version=''):
         m = C @ (H + R @ v3(0, v, 60))
         return any(np.hypot(*(m - C @ c)[:2]) < 15 and (C @ c)[2] > m[2] - 14 for n, (c, _, _) in soles.items() if n[0] == 'f')
     s.face = K.Face(H, R, sk, EYES, nose=() if gone or under(-12.0) else NOSE, mouth=() if gone or under(-25.0) or (version == 'bamboo' and p['mouth'] < 0.04) else MOUTH, mouth_at=(0.0, -25.0), muzzle=5.0,
-                    lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
+                    lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
                     brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']))
     return s
 
@@ -198,6 +198,10 @@ def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
         cv.put(at, d < r + 2.2, look.ring, only=head)
         t = (d / 4.2 - (np.degrees(np.arctan2(y, x)) * sd + spin) / 360.0) % 1.0
         cv.put(at, (d < r + 0.6) & (t < 0.42), look.eye, only=head)
+        return
+    if lid > 0.84 and f.shut == 'tight':                                 # screwed up at a knock: > <
+        P = [(q[0] + a * wd * ac[0] + b * up[0], q[1] + a * wd * ac[1] + b * up[1]) for a, b in ((sd * 6.5, 6.5), (-sd * 6.0, 0.0), (sd * 6.5, -6.5))]
+        cv.stroke(P, 3.8, look.ring, only=head)
         return
     if lid > 0.84:
         s = 1 if f.shut == 'up' else -1
