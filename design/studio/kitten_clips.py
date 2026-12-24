@@ -88,6 +88,8 @@ def walk(t, yaw=90.0, hyaw=32.0):
     p['tail'] = tuple(v + a * math.sin(2 * TAU * u - d) for v, a, d in zip(STAND['tail'], (2, 3, 5, 9), (0.3, 0.9, 1.6, 2.4)))
     p['tail_w'] = tuple(a * math.sin(TAU * u - d) for a, d in ((3, 0.2), (7, 0.8), (11, 1.5), (16, 2.2)))
     p['ear_l'] = p['ear_r'] = 2.5 * math.sin(2 * TAU * u - 1.8)
+    end_on = abs(math.cos(math.radians(yaw))) ** 2                      # from the front or behind, a tail straight up is a post: let it swing
+    p['tail_w'] = tuple(v * (1 + 1.3 * end_on) for v in p['tail_w'])
     return p
 
 
@@ -176,18 +178,18 @@ def wiggle(t):
     u = (t - a) / (b - a)
     amt = lambda r: (0.6 + 0.4 * u) * float(K.ease(u / r) * K.ease((1 - u) / 0.1))
     w, w2, w3 = math.sin(TAU * n * u) * amt(0.12), math.sin(TAU * n * u - 0.9) * amt(0.2), math.sin(TAU * n * u - 1.8) * amt(0.24)
-    return dict(hip=(15.0 * w, 5.0 * w, 0), hip_w=16.0 * w, lean=5.0 * w, chest=(-2.0 * w, 0, 0), tail_w=(-10 * w, -22 * w2, -34 * w2, -44 * w3), tail=(0, 4 * w2, 10 * w2, 16 * w3))
+    return dict(hip=(15.0 * w, 8.0 * w, 0), hip_w=18.0 * w, lean=4.0 * w, chest=(-2.0 * w, 0, 0), tail_w=(-10 * w, -22 * w2, -34 * w2, -44 * w3), tail=(0, 4 * w2, 10 * w2, 16 * w3))
 
 
 clip('hunt', act(3.7, [
     (0, STAND),
     (0.22, dict(head=(0, 139, 54), hyaw=41.0, hpitch=6.0, wide=1.10, ear_l=12.0, ear_r=12.0, look=(3.0, 0.0), tail=(30, 40, 50, 60))),
     (0.42, dict(tail=(10, 10, 14, 30))),                                              # it has seen something: a beat, quite still
-    (0.80, dict(yaw=80.0, chest=(0, 44, 27), chest_p=0.0, hip=(0, 62, -36), hip_p=-12.0, belly=-2.0, head=(0, 96, 62), hpitch=3.0, fl=(20, 0, 42), fr=(-20, 0, 56),
+    (0.80, dict(yaw=80.0, chest=(0, 45, 22), chest_p=0.0, hip=(0, 68, -44), hip_p=-14.0, belly=0.0, head=(0, 94, 70), hpitch=3.0, fl=(22, 0, 70), fr=(-22, 0, 84),
                 tail=(0, -8, 0, 20), look=(3.0, 0.0))),
     (1.20, but(CROUCH, look=(3.0, 0.0))),
     (2.12, dict(wide=1.20)),
-    (2.32, dict(yaw=76.0, hip=(0, 46, -50), hip_p=-4.0, chest=(0, 37, 6), head=(0, 78, 42), hpitch=7.0, wide=1.22, ear_l=-6.0, ear_r=-6.0, tail=(-24, -18, -10, 0), fat=1.03)),
+    (2.32, dict(yaw=76.0, hip=(0, 50, -58), hip_p=-6.0, chest=(0, 38, -2), head=(0, 78, 54), hpitch=7.0, wide=1.22, ear_l=-6.0, ear_r=-6.0, tail=(-24, -18, -10, 0), fat=1.03)),
     (T1, dict(LAUNCH, hip=(0, 60, -40), chest=(0, 92, 24), look=(3.0, 0.0), bl=(24, 0, -78), br=(-24, 0, -60))),
     (2.64, dict(LAUNCH, chest=(0, 84, 22), hip=(0, 64, -50), hip_p=14.0, chest_p=18.0, look=(3.0, 0.0), belly=3.0)),
     (2.78, dict(hip=(0, 82, -36), hip_p=-16.0, chest=(0, 70, 26), chest_p=-12.0, belly=6.0, head=(0, 128, 52), hpitch=-2.0, tail=(30, 46, 50, 30), ear_l=-10.0, ear_r=-10.0)),
@@ -207,7 +209,7 @@ clip('hunt', act(3.7, [
 def round_and_round():
     T, a, b = 2.6, 0.45, 2.05
     turn = lambda t: 720 * float(K.ease((t - a) / (b - a)) * 0.35 + 0.65 * min(max((t - a) / (b - a), 0), 1))
-    curl = dict(chest_w=30.0, hip_w=-30.0, hip=(9, 59, -26), chest=(9, 60, 24), head=(26, 122, 36), tail=(14, 10, 8, 14), tail_w=(-34, -62, -86, -104), belly=0.0, wide=1.1,
+    curl = dict(chest_w=30.0, hip_w=-30.0, hip=(9, 59, -26), chest=(9, 60, 24), head=(26, 122, 36), tail=(20, 6, 16, 62), tail_w=(-34, -62, -92, -116), belly=0.0, wide=1.1,
                 look=(4.0, -2.0), ear_l=-8.0, ear_r=-8.0)
     keys = [(0, STAND), (0.22, dict(hyaw=100.0, head=(10, 130, 42), tail_w=(-14, -26, -40, -50), chest_w=12.0, look=(4.0, 0.0), wide=1.08))]
     for i in range(9):
@@ -275,7 +277,7 @@ clip('scratch', act(2.3, [
     (0, SIT), (0.16, dict(hroll=6.0, look=(-3.0, -2.0))), (0.38, SCRATCH), (1.62, SCRATCH), (1.92, but(SIT, hroll=-3.0, head=(0, 137, 24), happy=1.0, lid_l=1.0, lid_r=1.0)),
     (2.12, dict(hroll=0.0)), (2.3, SIT)],
     dict(br=[(0.10, 1.92, [(0.36, SCRATCH['br'], 66), (1.62, SCRATCH['br'], 66)])]), over=scratching, lag=dict(tail=0.08)), 2.3, 'sit', 'sit', fast=[(0.36, 1.7)])
-clip('ear_flick', act(0.6, [(0, SIT), (0.6, SIT)], over=lambda t: dict(ear_r=-34 * bump(t, 0.05, 0.25) - 24 * bump(t, 0.27, 0.45), ear_wr=30 * bump(t, 0.05, 0.25) + 20 * bump(t, 0.27, 0.45),
+clip('ear_flick', act(0.6, [(0, SIT), (0.6, SIT)], over=lambda t: dict(ear_r=-46 * bump(t, 0.05, 0.25) - 34 * bump(t, 0.27, 0.45), ear_wr=74 * bump(t, 0.05, 0.25) + 52 * bump(t, 0.27, 0.45),
                                                                        hroll=1.5 * bump(t, 0.05, 0.5))), 0.6, 'sit', 'sit', fps=30)
 clip('tail_swish', act(1.4, [(0, SIT), (0.3, dict(tail=(4, 26, 50, 66), tail_w=(56, 62, 60, 50), look=(3.0, 0.0))), (0.62, dict(tail=(0, 10, 22, 30), tail_w=(78, 96, 110, 120))),
                              (0.92, dict(tail=(6, 30, 54, 70), tail_w=(54, 56, 52, 44), look=(0.0, 0.0))), (1.4, SIT)], lag=dict(tail=0.05), over=blink(1.05)), 1.4, 'sit', 'sit')

@@ -12,8 +12,8 @@ NAP = dict(
     hpitch=-7.0, hroll=9.0, lid_l=1.0, lid_r=1.0, tail=(-62, -34, 2, 4), tail_w=(64, 100, 156, 200), ear_l=-8.0, ear_r=-6.0,
 )
 CROUCH = dict(                                                          # chest on the floor, elbows up, rump a little high, pupils wide
-    STAND, yaw=68.0, hip=(0, 68, -42), hip_p=-20.0, chest=(0, 38, 22), chest_p=-6.0, belly=-3.0, head=(0, 82, 62), hyaw=40.0, hpitch=4.0,
-    fl=(20, 0, 42), fr=(-20, 0, 56), bl=(24, 0, -56), br=(-24, 0, -40), tail=(10, -6, -2, 26), wide=1.14, ear_l=10.0, ear_r=10.0,
+    STAND, yaw=72.0, hip=(0, 76, -54), hip_p=-24.0, chest=(0, 40, 14), chest_p=-8.0, belly=2.0, head=(0, 82, 76), hyaw=40.0, hpitch=2.0,
+    fl=(34, 0, 76), fr=(-42, 0, 86), bl=(24, 0, -64), br=(-24, 0, -48), tail=(34, 26, 24, 44), wide=1.14, ear_l=10.0, ear_r=10.0,
 )
 LAUNCH = dict(                                                          # full stretch in the air
     STAND, y=0.0, hip=(0, 58, -52), hip_p=26.0, chest=(0, 88, 20), chest_p=32.0, head=(0, 146, 44), hyaw=42.0, hpitch=8.0,
