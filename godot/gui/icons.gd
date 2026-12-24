@@ -5,6 +5,7 @@ extends RefCounted
 const LINE := {
 	"left": '<path d="M14.5 6 8.5 12l6 6"/>',
 	"right": '<path d="M9.5 6l6 6-6 6"/>',
+	"search": '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
 	"heart": '<path d="M12 19s-7-4.4-7-9.5A3.8 3.8 0 0 1 12 7.5a3.8 3.8 0 0 1 7 2C19 14.6 12 19 12 19z"/>',
 	"monitor": '<rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M9 20h6M12 16.5V20"/>',
 	"home": '<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>',

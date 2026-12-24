@@ -38,7 +38,9 @@ const CritterView := preload("res://gui/critter_view.gd")   # measures what a cr
 const FPS := 24.0                  # as critter_view.gd: a preview redraws the whole window
 const MAX_STEP := 0.1              # s: a stall is not played as a jump
 const WALK_IN := 70.0              # px at zoom 1 the one coming over walks, before the act
-const RUN_OFF := 60.0              # and what the one that gets away needs to get away in
+const RUN_OFF := 100.0             # what the one that gets away needs to get away in,
+const CREEP := 30.0                # the shorter walk of the one after it, who has a pounce to come,
+const CLEAR := 34.0                # and how far short of the side it stops: away, not up against the wall
 const MARGIN := 10.0               # px kept clear at the stage's edges
 const UNDER := 16.0                # and under the feet: a roll or a kick dips below them
 
@@ -168,7 +170,7 @@ func _make_room(w: int, h: int) -> void:
 	for far in reach:
 		need += far * (2.0 if solo else 1.0)
 	if not solo:
-		need += (_gap() + WALK_IN + (RUN_OFF if scene == "near_miss" else 0.0)) * Critter.zoom
+		need += (_gap() + _walk_in() + (RUN_OFF if scene == "near_miss" else 0.0)) * Critter.zoom
 	var k := minf(holder.scale.x, w / need)
 	holder.scale = Vector2(k, k)
 	area = Rect2(Vector2.ZERO, Vector2(w, h) / k)
@@ -176,6 +178,10 @@ func _make_room(w: int, h: int) -> void:
 		stands[i].reach = reach[i]
 		stands[i].world.left_x = area.position.x + MARGIN + reach[i]
 		stands[i].world.right_x = area.end.x - MARGIN - reach[i]
+
+
+func _walk_in() -> float:
+	return CREEP if scene == "near_miss" else WALK_IN
 
 
 func _gap() -> float:
@@ -255,7 +261,7 @@ func _place_cast() -> void:
 	var gap := _gap() * z
 	var mid := area.get_center().x
 	a.critter.position.x = maxf(a.world.left_x, mid - gap * 0.5 - WALK_IN * z) if scene != "near_miss" else a.world.left_x
-	b.critter.position.x = minf(b.world.right_x, a.critter.position.x + gap + WALK_IN * z)
+	b.critter.position.x = minf(b.world.right_x, a.critter.position.x + gap + _walk_in() * z)
 	for st in stands:
 		st.critter.act = ""
 		st.critter.act_pending = ""
@@ -349,10 +355,11 @@ func step(delta: float) -> void:
 		_arrive()
 		pairs.tick(delta, stands if bumping else [], Critter.zoom, true)
 	for bo in pairs.bolts.duplicate():
-		# One running off has got away once it reaches the side; on the desk
+		# One running off has got away once it is near the side; on the desk
 		# it would run on.
 		var x: float = bo[0].critter.position.x
-		if x <= bo[0].world.left_x + 1.0 or x >= bo[0].world.right_x - 1.0:
+		var short := CLEAR * Critter.zoom
+		if x <= bo[0].world.left_x + short and bo[0].critter.facing < 0 or x >= bo[0].world.right_x - short and bo[0].critter.facing > 0:
 			bo[0].critter.cruise = bo[2]
 			bo[0].critter._go_sit()
 			bo[0].critter.mode_left = INF

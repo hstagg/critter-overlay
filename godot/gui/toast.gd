@@ -125,13 +125,11 @@ func show_sighting(species: String, tier: String, kicker: String, title: String,
 
 func show_pages(pages: Array, seen: Dictionary) -> void:
 	# New in the Behaviour Book, or a better stamp in it (book_watch.gd).
-	# Several at once are one note, which opens the book at its cover.
+	# Several at once are one note, about the best of them; the rest wait in
+	# the book, marked New.
 	var dark := Palette.is_dark()
 	var c := Palette.colours(dark)
-	var best := 0
-	for id in pages:
-		best = maxi(best, int(seen[id].best))
-	var tier := Book.tier_of(best)
+	var tier := Book.tier_of(int(seen[best_of(pages, seen)].best))
 	var tc := Palette.tier(tier, dark)
 	var well := Control.new()
 	well.custom_minimum_size = Vector2(60, 60)
@@ -139,18 +137,28 @@ func show_pages(pages: Array, seen: Dictionary) -> void:
 	well.add_child(Stamp.make(tier, "", 60))
 	var words := pages_text(pages, seen)
 	var t := Toast.new()
-	t.click = func(): open_page.emit(pages[0] if pages.size() == 1 else "")
+	t.click = func(): open_page.emit(best_of(pages, seen))
 	_build(t, c, c.surface, tc.fill, 2, well, UI.label(words[0], 13, tc.ink, 600, true), words[1], words[2], c.ink2, tc.tint)
 	_push(t)
 
 
+static func best_of(pages: Array, seen: Dictionary) -> String:
+	# The one with the best stamp, the first of them if several have it.
+	var id: String = pages[0]
+	for p in pages:
+		if int(seen[p].best) > int(seen[id].best):
+			id = p
+	return id
+
+
 static func pages_text(pages: Array, seen: Dictionary) -> Array:
 	# [heading, title, line] for show_pages().
+	var id := best_of(pages, seen)
 	if pages.size() > 1:
-		var names := pages.map(func(id): return Book.page(id).name)
-		var last: String = names[-1] if names.size() < 4 else "%d more" % (names.size() - 2)
-		return ["Behaviour Book", "%d new stamps" % pages.size(), "%s and %s." % [", ".join(names.slice(0, mini(2, names.size() - 1))), last]]
-	var id: String = pages[0]
+		var best := int(seen[id].best)
+		var more := pages.size() - 1
+		return ["%s stamp" % Book.tier_of(best).capitalize() if best >= Book.POINTS.epic else "New in the Behaviour Book", Book.page(id).name,
+			"And %d more page%s in the Behaviour Book." % [more, "" if more == 1 else "s"]]
 	if int(seen[id].count) > 1:
 		return ["Better stamp", Book.page(id).name, "Its page in the Behaviour Book is now %s." % Book.tier_of(int(seen[id].best)).capitalize()]
 	return ["New in the Behaviour Book", Book.page(id).name, "Click to turn to its page."]

@@ -46,12 +46,13 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 50.0 * u, tc.tint, true, -1.0, true)
 	draw_arc(Vector2.ZERO, 46.5 * u, 0.0, TAU, 72, tc.ink, 3.0 * u, true)
 	draw_arc(Vector2.ZERO, 41.0 * u, 0.0, TAU, 72, tc.ink, 1.2 * u, true)
+	if date == "":   # a pop-up's: its words would be too small to read
+		draw_texture_rect(Icons.badge(tier, 96, tc.ink, tc.ink), Rect2(-25.0 * u, -25.0 * u, 50.0 * u, 50.0 * u), false)
+		return
 	var side := 24.0 * u
-	var up := 0.0 if date != "" else 5.0 * u
-	draw_texture_rect(Icons.badge(tier, 48, tc.ink, tc.ink), Rect2(-side * 0.5, up - 37.0 * u, side, side), false)
-	_words(tier.capitalize(), UI.font(600, true), 16.0 * u, up + 8.0 * u, tc.ink)
-	if date != "":
-		_words(date, UI.font(800), 11.5 * u, 23.5 * u, tc.ink)
+	draw_texture_rect(Icons.badge(tier, 48, tc.ink, tc.ink), Rect2(-side * 0.5, -37.0 * u, side, side), false)
+	_words(tier.capitalize(), UI.font(600, true), 16.0 * u, 8.0 * u, tc.ink)
+	_words(date, UI.font(800), 11.5 * u, 23.5 * u, tc.ink)
 
 
 func _words(s: String, f: Font, px: float, base: float, ink: Color) -> void:

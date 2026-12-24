@@ -181,7 +181,10 @@ func _initialize() -> void:
 	# The words.
 	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 1, "best": 0}})[0] == "New in the Behaviour Book", "a new page's note")
 	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 4, "best": 2}})[2].contains("Epic"), "a better stamp's note names its tier")
-	check(Toasts.pages_text(["move:stretch", "move:nap", "move:yawn"], {})[2] == "The long stretch, The nap and A very big yawn.", "three: %s" % Toasts.pages_text(["move:stretch", "move:nap", "move:yawn"], {})[2])
-	check(Toasts.pages_text(["move:stretch", "move:nap"], {})[2] == "The long stretch and The nap." and Toasts.pages_text(["move:stretch", "move:nap", "move:yawn", "move:sneeze"], {})[2] == "The long stretch, The nap and 2 more.", "two, and four")
+	var three := {"move:stretch": {"count": 1, "best": 0}, "move:nap": {"count": 1, "best": 3}, "move:yawn": {"count": 1, "best": 1}}
+	var told: Array = Toasts.pages_text(["move:stretch", "move:nap", "move:yawn"], three)
+	check(told == ["Legendary stamp", "The nap", "And 2 more pages in the Behaviour Book."], "three: the best of them leads (%s)" % [told])
+	told = Toasts.pages_text(["move:stretch", "move:yawn"], three)
+	check(told == ["New in the Behaviour Book", "A very big yawn", "And 1 more page in the Behaviour Book."], "two: %s" % [told])
 	print("book_watch_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
