@@ -11,6 +11,7 @@ from kit_act import blink, both, bump, hold, mirror, wave
 import ottsq_floor
 import ottsq_idles
 import ottsq_scenes
+import ottsq_tools
 from kit import rot, v3
 from kit_out import keyed
 from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, feet_at, going, move, rest, round_keys, sway
@@ -390,3 +391,4 @@ _splash = move(2.8, [
          fl=[(1.09, 1.31, [(1.20, (17, 60, 62), 25), (1.26, (17, 42, 78), 0)]), (1.41, 1.61, [(1.50, (17, 58, 62), 25), (1.56, (17, 40, 78), 0)]), (1.74, 1.90, 7), (2.58, 2.76, 6)]),
     lag=dict(tail=0.06, tail_w=0.09, ear_l=0.04, ear_r=0.04), over=wringing)
 clip('splash_play-a', lambda t: {**_splash(t), 'drops': SHOTS(t)}, 2.8, 'stand', 'stand', fps=30, note='reach 200')
+ottsq_tools.faces(CLIPS, POSES)

@@ -27,9 +27,9 @@ def bare_head(s, R):
         g = 'ear%d' % sd
         s.group(g, k=5)
         E = R @ rot(0, 0, sd * 15) @ rot(sd * 16, 0)
-        a = R @ v3(sd * 50, 41, -6)
-        s.limb(g, a, a + E @ v3(0, 25, 0), 28, 18.5, flat=0.55, near=E @ v3(0, 0, 1), part='ear', rest=((0, 0, 0), 25))
-        s.limb(g, a + E @ v3(0, 25, 0), a + E @ v3(sd * -1, 46, 0), 18.5, 6.5, flat=0.55, near=E @ v3(0, 0, 1), part='ear', rest=((0, 25, 0), 21))
+        a = R @ v3(sd * 52, 41, -6)
+        s.limb(g, a, a + E @ v3(0, 25, 0), 28.5, 19.5, flat=0.55, near=E @ v3(0, 0, 1), part='ear', rest=((0, 0, 0), 25))
+        s.limb(g, a + E @ v3(0, 25, 0), a + E @ v3(sd * -1, 45.5, 0), 19.5, 8.8, flat=0.55, near=E @ v3(0, 0, 1), part='ear', rest=((0, 25, 0), 21))
 
 
 def beanie(R):
@@ -40,9 +40,9 @@ def beanie(R):
     s.group('bob', k=2)
     s.egg('bob', R @ v3(0, 92, -4), v3(13, 13, 13), R, part='bob', rest=((0, 0, 0), (13, 13, 13)))
     s.group('brim', k=4)
-    ring = [R @ v3(52 * math.cos(a), 56 - 4 * math.sin(a), 52 * math.sin(a) - 4) for a in np.linspace(0, 2 * math.pi, 19)]
+    ring = [R @ v3(52 * math.cos(a), 56 - 4 * math.sin(a), 52 * math.sin(a) - 4) for a in np.linspace(0, 2 * math.pi, 37)]
     for i, (a, b) in enumerate(zip(ring, ring[1:])):
-        s.limb('brim', a, b, 10, 10, part='brim', rest=((i * 18.0, 0, 0), 18))
+        s.limb('brim', a, b, 10, 10, part='brim', rest=((i * 9.0, 0, 0), 9))
     return s, ['hat', 'bob', 'brim']
 
 
@@ -51,11 +51,11 @@ def scarf(R):
     s.group('chest', k=6)
     s.egg('chest', R @ v3(0, -26, 4), v3(35, 30, 32), R, part='chest', rest=((0, 0, 0), (35, 30, 32)))
     s.group('scarf', k=4)
-    ring = [R @ v3(38 * math.cos(a), -11 - 5 * math.sin(a), 36 * math.sin(a) + 5) for a in np.linspace(0, 2 * math.pi, 15)]
+    ring = [R @ v3(38 * math.cos(a), -11 - 5 * math.sin(a), 36 * math.sin(a) + 5) for a in np.linspace(0, 2 * math.pi, 31)]
     for i, (a, b) in enumerate(zip(ring, ring[1:])):
-        s.limb('scarf', a, b, 12.5, 12.5, part='scarf', rest=((i * 15.0, 0, 0), 15))
+        s.limb('scarf', a, b, 12.5, 12.5, part='scarf', rest=((i * 7.0, 0, 0), 7))
     s.group('end', k=3)
-    s.limb('end', R @ v3(-17, -18, 42), R @ v3(-22, -44, 38), 9.5, 11.5, flat=0.55, near=R @ v3(0, 0, 1), part='end', rest=((0, 0, 0), 32))
+    s.limb('end', R @ v3(-18, -14, 42), R @ v3(-25, -36, 36), 9.5, 11, flat=0.55, near=R @ v3(0, 0, 1), part='end', rest=((0, 0, 0), 32))
     return s, ['scarf', 'end']
 
 

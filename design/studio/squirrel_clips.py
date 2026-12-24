@@ -9,6 +9,7 @@ import math
 import ottsq_floor
 import ottsq_idles
 import ottsq_scenes
+import ottsq_tools
 from kit_act import blink, both, bump, hold, mirror, wave
 from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, move, rest, sway
 from squirrel_model import LOOKS, SIT, STAND
@@ -276,3 +277,4 @@ clip('nut-tuck', move(1.4, [(0, NUT), (0.12, dict(look=(-5.0, 0.0), wide=1.08)),
                             (0.76, but(SIT, holds=1.0, chest=(-6, 60, 2), chest_w=-24.0, head=(-9, 124, 9), hyaw=-24.0, hpitch=-6.0, look=(-3.0, -3.0), lean=-5.0, fl=(-22, 50, 32), fr=(-40, 46, 14), tail=(8, 58, 94, 180), tail_w=(66, 72, 76, 74))),
                             (0.98, {}), (1.14, but(SIT, holds=1.0, chest=(0, 63, 0), head=(0, 131, 6), hpitch=11.0, look=(0.0, 5.0), tail=(4, 47, 78, 162))), (1.28, {}), (1.4, but(SIT, holds=1.0))],
                       lag=dict(tail=0.10, tail_w=0.12), own=HANDS, over=lambda t: dict(fl=(0, -5 * wave(t, 0.76, 1.0, 2), 0), fr=(0, -5 * wave(t, 0.76, 1.0, 2), 0))), 1.4, 'nut', 'sit', note='the nut is out of sight from 0.80')
+ottsq_tools.faces(CLIPS, POSES)

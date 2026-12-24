@@ -30,6 +30,26 @@ make it seamless:
 - A version whose markings differ from side to side (the calico) sets `handed=True` in its `Look`: the same solved frames
   are coloured twice, so it costs memory in the game but no new drawing.
 
+## Quills, tufts and feathers
+
+`s.spike(group, root, tip, width, n, bend)` draws one flat pointed leaf on the surface that faces `n`, and `s.fleck(...)` a
+rounded pale one lying on it. A quill keeps its place on the skin from frame to frame; only its angle changes. Give the
+group `plain=True` so that only the coat's outline gets a line. `s.line` and `Face(fine=...)` set a finer pen, for an animal
+the game draws much smaller than the rest (the hedgehog: 2.7 and 0.6).
+
+## Faces: what the first critics caught
+
+- **The far eye** is drawn whole inside the face or not at all: the kit slides it in from the edge, and a sliver has no shine.
+- **`grin=1`** opens the mouth as a wide smile with its corners up. A round open mouth (`grin=0`) is a yawn, a sneeze or a
+  fright; used for play it looks alarmed. Raise the lower lids a little with it (`lid` about 0.1).
+- **`light`**: a turn ends as its own mirror image, so set `light=-1` once the eyes are shut in the middle of it, or the big
+  shine jumps across at the join. `kit_act.mirror` flips it for you.
+- **Never hold a half-shut eye.** Open, narrowed to about 0.2, or shut; pass the rest in one or two frames.
+- **`tongue`** comes straight out of the mouth when the head is side-on, so a lick can be seen.
+- **Nothing moves alone.** When a head turns on a sitting body, the chest follows by about a tenth, a little late, and the
+  tail answers (`along` in `kitten_clips.py`). A held pose breathes.
+- **Feet stay where they were put** through a crouch or a reach; if one has to move, it is lifted and set down (`planted`).
+
 ## Named poses
 
 A clip starts and ends on one of these exactly (`check` measures it), and only here may the game change clips:
@@ -67,6 +87,12 @@ ears and tails a `lag`, and by adding a key past the pose. The frames' JSON says
 down. Give `steps` for each foot that moves; everything else about feet follows. `over` lays breathing, a wiggle or a
 blink on top. `kitten_clips.py` is 43 examples; the hunt uses all of it.
 
+## Deep fur
+
+`s.limb(..., rest=(start, length), fluff=(depth, period))` gives a chain of limbs one coat of rounded tufts, `period` apart
+and counted from `start`, so they do not crawl as the tail bends. Put the chain in a group with `inner=` about twice the
+depth, or every tuft gets a line of its own. The squirrel's tail is `fluff=(10.5, 23)` and `inner=20`.
+
 ## The record
 
 `record()` writes, for every frame: `head` (x, y, z, size, yaw, pitch, tilt), `crown`, `eyes`, `body`, `feet` (x, y, z,
@@ -88,6 +114,18 @@ shines) and `finish`, a last pass over the colours that knows which way each poi
 
 `kit_wear.py`, and `kitten_wear.py` as the example. Hats and neck things are solids drawn once for every 10 degrees of turn
 and hung by the record; glasses are put on each eye by the record. No clip is drawn again for them.
+
+## Flat, hollow and dark
+
+Off unless asked for (`out/kit/hollow.png` is the turtle using all three):
+
+- `egg(..., cut=[(direction, how far, round)])` slices an egg flat: a sole, a rim. Give `round` a few units for a soft edge.
+- `s.hollow(groups, centre, radii, R)` takes an egg out of whole groups. Where it comes through there is an opening with the
+  pen round it; the walls are the part `inside`, for the `Look` to colour. A head pulled into it is hidden by it, face and all.
+- `s.over_front = depth`, with `s.over`, saves only what is nearer than that depth: the front of the shell goes over a hat on a
+  head that is drawn in, and the back of the dome does not.
+- `s.gloom = [(groups, place, way out, depth, colour, most)]` darkens those groups the further they are behind `place`. Eyes
+  are drawn afterwards, so their shines still show in the dark.
 
 ## Before anyone sees it
 

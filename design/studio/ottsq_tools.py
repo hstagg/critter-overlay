@@ -124,3 +124,19 @@ class Book(dict):
     def clip(self, name, pose, T, a=None, b=None, fps=None, fast=None, **k):
         q = QUICK.get(name, QUICK.get(name.split('-')[0]) if name.split('-')[0] in ('walk', 'dash', 'lope', 'slide') else None)
         self[name] = Clip(pose, T, a, b, fps=fps or (30 if q is True else 15), fast=fast if fast is not None else (q if isinstance(q, list) else ()), **k)
+
+
+ROUND = ('yawn', 'sneeze', 'wake_up', 'stretch', 'chitter', 'nut-nibble', 'pickup', 'held', 'let-go', 'air', 'land', 'wall-off')
+
+
+def faces(clips, poses):
+    """Last thing in a clips file. An open mouth is a smile, but round in a yawn, a sneeze, a call, a bite or a fright (ROUND).
+    And a turn ends as its own mirror image, so the shine in the eyes changes sides while they are shut."""
+    poses['ball'] = dict(poses['ball'], grin=0.0)
+    for n in ROUND:
+        if n in clips:
+            f = clips[n].pose
+            clips[n].pose = lambda t, f=f: (lambda p: dict(p, grin=0.0) if p['mouth'] > 0.001 else p)(f(t))
+    f, T = clips['turn'].pose, clips['turn'].T
+    shut = max((i * T / 200 for i in range(201)), key=lambda t: f(t)['lid_l'])
+    clips['turn'].pose = lambda t: dict(f(t), light=1 if t < shut - 1e-6 else -1)

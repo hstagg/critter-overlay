@@ -35,7 +35,7 @@ STAND = dict(
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=7.0, br_w=7.0,
     tail=(-34, -16, 20, 62), tail_w=(0, 0, 0, 0),                         # its rise at root, a third, two thirds, tip; and turn
     ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # laid back; and out from the head
-    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, breath=0.0, off=0.0,
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, brow=0.0, breath=0.0, off=0.0,
 )
 SIT = dict(
     STAND, yaw=0.0, hip=(0, 47, -6), hip_p=62.0, chest=(0, 77, 0), chest_p=78.0, belly=0.0, head=(0, 141, 6), hyaw=0.0, hpitch=5.0,
@@ -145,7 +145,7 @@ def model(p):
     s.over = [n for n in ('fl', 'fr', 'bl', 'br') if p[n][1] > 24 and near(W(p[n])) > 20 and np.hypot(*(K.camera() @ (W(p[n]) - H))[:2]) < 88]
     s.face = K.Face(H, R, SKULL, EYES, nose=NOSE, mouth=MOUTH, blush=(39, -15, 9.5, 5.6), whiskers=WHISKERS,
                     lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
-                    mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], muzzle=9.0, mouth_at=(0.0, -34.0))
+                    mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'], brow=p['brow'], muzzle=9.0, mouth_at=(0.0, -34.0))
     return s
 
 
