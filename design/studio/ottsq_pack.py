@@ -62,8 +62,9 @@ SECOND = dict(
         ('The puddle', [('film', 'otter/film/splash', 'The otter and the duckling')]),
     ],
     choices=[
-        'A cape, a sword or a scarf with a long end has two drawings: one for sitting up, one for being on all fours or lying down. It changes from one to the other once, in the middle of getting up or down.',
+        'A cape, a sword or a scarf with a long end changes its shape as they get up or lie down, in a few steps. In the game the otter would have to take a cape or a sword off to roll on its back; that is not built.',
         'The squirrel\'s ears stand up behind the frog hood. Today\'s game hides them; that would need the squirrel drawn a second time without ears.',
+        'When they face left, a feather or a sword stays on its own side, so a sword worn on the right is hidden behind the body. Today everything is mirrored and changes sides.',
     ],
     judge='')
 

@@ -53,11 +53,13 @@ def beanie(head, at, size, brim):
     return scene
 
 
-def torso(s, R, chest):
+def torso(s, R, chest, bare=False):
     """The stand-in for what a neck thing lies on. It goes on down the body, or an end that hangs in front shows through from behind."""
     s.group('chest', k=6)
     s.egg('chest', R @ v3(0, -26, 0), v3(chest), R, part='chest', rest=((0, 0, 0), chest))
     s.limb('chest', R @ v3(0, -34, -4), R @ v3(0, -92, -26), chest[2] - 2, chest[2] + 4, part='chest')
+    if bare:                                                                # for what lies on the back
+        return
     s.limb('chest', R @ v3(0, -38, -18), R @ v3(0, -72, -74), chest[2] + 9, chest[2] + 12, part='chest')      # and back along it, on all fours
 
 

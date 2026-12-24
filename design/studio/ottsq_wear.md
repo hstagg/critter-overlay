@@ -14,8 +14,12 @@ the neck is lower than it is long, so it needs a second drawing without that par
 | All of the clip | nap, slide, belly-roll, stare_contest-a-loop | nap |
 | Part of it | settle, wake, belly-roll-in, belly-roll-out, slide-in, stare_contest-a-out, play_bow-a, play_bow-b, stretch, splash_play-a | settle, wake, play_bow-a, play_bow-b, stretch |
 
-**On the back (a cape, a sword): two shapes,** one for a body that is upright and one for a body that is level. The poses a clip starts and ends in say which
-(`level()` in `ottsq_wardrobe.py`), and a clip that goes between them changes once, where the neck is half way.
+**On the back (a cape, a sword): four shapes,** from a body that is upright to one that is level, and a shorter one for lying down. The poses a clip starts and
+ends in say which (`level()` in `ottsq_wardrobe.py`), and a clip that goes between them passes through the other two. With only two shapes it snapped.
+On its back (belly-roll) the otter cannot wear a cape or a sword at all: they would be under it. They should come off for that clip; the game has to do that.
+
+**Not the same from left and right (a feather, a sword, a hair clip, the end of a scarf):** the game mirrors a critter that faces left. Mirror the critter,
+not the thing, or it jumps across at the end of every turn (`SIDED` and `mirrored()`).
 
 **Worth knowing**
 
@@ -30,4 +34,6 @@ the neck is lower than it is long, so it needs a second drawing without that par
 | everything with a hood (squirrel) | its ears stand up behind the hood; today's game hides them | the ears are in the picture, so hiding them needs a second set of drawings; I would leave them out in the open |
 
 **How finely to draw the views.** Over every clip, for the head / the neck: every 5 degrees 90 / 141 pictures (otter) and 88 / 97 (squirrel); every 10 degrees 38 / 68 and
-34 / 52; every 15 degrees 21 / 42 and 21 / 33. The furthest a hat is then drawn from its true place at real size: 1.3, 2.6 and 3.9 pixels on the otter.
+34 / 52; every 15 degrees 21 / 42 and 21 / 33. For a thing that is
+not the same from left and right, count nearly twice that. The furthest a hat is then drawn from its true place at real size: 1.3, 2.6 and 3.9 pixels on the otter.
+A viewer who was not told what differed put 15 degrees first and could not tell the three apart at real size: 15 is enough.
