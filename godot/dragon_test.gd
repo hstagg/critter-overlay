@@ -232,10 +232,18 @@ func _init() -> void:
 	seen = until(d, "held", 2.0)
 	check(d.cur == "held", "and hangs: %s" % [seen])
 	host.state = "sliding"
-	host.throw_v = Vector2(-900, 0)
-	d.tick(0.01)
-	check(d.cur == "fling" and d.face_shown == -1, "thrown, it is flung head first (%s, %d)" % [d.cur, d.face_shown])
-	until(d, "thrown", 2.0)
+	# Whichever way it goes, and at each bounce off a side of the screen: it never turns into its mirror image.
+	var was: int = d.face_shown
+	var turned := false
+	for v in [-900.0 * was, 700.0 * was, -500.0 * was]:
+		host.throw_v = Vector2(v, 0)
+		d.tick(0.01)
+		if v == -900.0 * was:
+			check(d.cur == "fling", "thrown, it is flung (%s)" % d.cur)
+		for i in 12:
+			d.tick(1.0 / 30.0)
+			turned = turned or d.face_shown != was or d.facing != was
+	check(not turned, "thrown and bouncing, it goes on facing the way it was")
 	check(d.cur == "thrown", "and flies")
 	host.state = "live"
 	host.throw_v = Vector2.ZERO
@@ -255,6 +263,22 @@ func _init() -> void:
 	seen = until(d, "sit")
 	check(seen.slice(-2) == ["drop", "sit"], "let go gently, it isn't dizzy: %s" % [seen])
 
+	# Let go close to the side of the screen it faces, it stays on the screen.
+	var x0: float = d.position.x
+	for way in [1, -1]:
+		d.facing = way
+		d.want_facing = way
+		d.face_shown = way
+		d.position.x = 1920.0 - 104.0 if way > 0 else 104.0
+		d.held = true
+		d.tick(0.05)
+		d.held = false
+		until(d, "sit")
+		var edge: float = d.position.x + way * (d.atlas.box.sit as Rect2).end.x * d.px()
+		check(edge <= 1922.0 and edge >= -2.0, "let go by the side of the screen, it stays on it (facing %d: to %.0f)" % [way, edge])
+		check(d.path_scale == Vector2.ONE, "and goes its own way again after")
+	d.position.x = x0
+
 	# Its place never jumps in a clip that goes somewhere: each step is as small as the picture's.
 	for c in info.clips:
 		var way: Array = info.clips[c].get("path", [])
@@ -262,6 +286,34 @@ func _init() -> void:
 		for i in range(1, way.size()):
 			most = maxf(most, Vector2(way[i][0], way[i][1]).distance_to(Vector2(way[i - 1][0], way[i - 1][1])))
 		check(most * d.px() <= 24.0, "%s goes smoothly (%.1f px in a frame)" % [c, most * d.px()])
+
+	# Its head never swaps sides: from one frame to the next it turns a little at a time (turning round, it flipped to
+	# its mirror image between two frames, its body still going the old way).
+	for c in info.clips:
+		var heads: Array = info.clips[c].head
+		var worst := 0.0
+		var where := 0
+		for i in range(1, heads.size()):
+			var turn := absf(wrapf(float(heads[i][4]) - float(heads[i - 1][4]), -180.0, 180.0))
+			# Straight up or down its snout has no side: there a turn is only a roll.
+			if turn > worst and absf(cos(deg_to_rad(float(heads[i][3])))) > 0.5:
+				worst = turn
+				where = i
+		check(worst <= 50.0, "%s: its head turns smoothly (%.0f degrees at frame %d)" % [c, worst, where])
+
+	# Asleep, its Zs are drawn the right way round whichever way it faces, and go when it wakes.
+	for way in [1, -1]:
+		d.cur = "nap"
+		d.face_shown = way
+		d.snore = null
+		for i in 30:
+			d._snore(1.0 / 30.0)
+		d._apply({})
+		check(d.snore != null and d.snore.visible and d.snore.scale.x * d.scale.x * d.body.scale.x > 0.0, "its Zs read the right way round (facing %d)" % way)
+	d.cur = "wake"
+	for i in 30:
+		d._snore(1.0 / 30.0)
+	check(not d.snore.visible, "and are gone when it wakes")
 
 	# Nothing it draws is cut off by its window (host.gd: its feet stand 50 px below the middle).
 	var half: float = float(row.window) * 0.5

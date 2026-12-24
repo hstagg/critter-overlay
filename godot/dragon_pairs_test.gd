@@ -92,7 +92,7 @@ func host(sp: String, x: float, face: int) -> Host:
 	return h
 
 
-func play(pairs: Pairs, hosts: Array, p, limit: float) -> Dictionary:
+func play(pairs: Pairs, hosts: Array, p, limit: float, nip := false) -> Dictionary:
 	# Runs the pair to its end; what each showed, and what it saw on the way.
 	var seen := {"a": [], "b": [], "lent": false, "props": 0, "hidden": false, "faces": {}, "jump": 0.0, "burst": false, "drift": 0.0, "did": []}
 	var sc := DragonPairs.script_of(p.name)
@@ -108,13 +108,21 @@ func play(pairs: Pairs, hosts: Array, p, limit: float) -> Dictionary:
 				seen[k].append(c)
 		if p.has_meta("holder"):
 			seen.lent = true
+			if sc.get("hinge", "") == "feet":
+				# A rider is turned about its feet: they are where the clip has them, however far over it is.
+				var feet: Vector2 = p.get_meta("holder").transform * Vector2(0, p.a.foot_drop)
+				var ought := Vector2(p.a.critter.position.x - p.b.critter.position.x, p.a.y - p.b.y + p.a.foot_drop)
+				seen.off_seat = maxf(seen.get("off_seat", 0.0), feet.distance_to(ought))
+				seen.over = maxf(seen.get("over", 0.0), absf(float(p.get_meta("turn", 0.0))))
 		if p.a.centre_off.length() > absf(seen.get("centre", Vector2.ZERO).x):
 			seen.centre = p.a.centre_off
 		seen.props = maxi(seen.props, p.get_meta("props", []).size())
 		if p.b.critter.get("unseen"):
 			seen.hidden = true
 		if p.name == "dragon_ring" and p in pairs.active:
-			if p.a.critter.cur == "twin-ring" and p.a.aura != null:
+			if p.has_meta("nip"):
+				p.set_meta("nip", nip)
+			if p.a.critter.cur in ["twin-ring", "twin-bite", "twin-end"] and p.a.aura != null:
 				seen.left_glow = maxf(p.a.aura.modulate.a, p.b.aura.front.modulate.a)
 			# Drawn once on every frame: by its own window or by the other's.
 			var both: bool = p.a.critter.pair_draw.has("far") and p.a.critter.pair_draw.far.visible
@@ -218,6 +226,8 @@ func _init() -> void:
 			if sc.get("lent", false):
 				check(seen.lent, "%s: the %s is lent to the dragon's window" % [n, who])
 				check(a.track.get_parent() == a.spin, "%s: and given back" % n)
+			if sc.get("hinge", "") == "feet":
+				check(seen.get("off_seat", 99.0) < 1.5 and seen.get("over", 0.0) > 150.0, "%s: the %s stays on the dragon's back right over the top (%.1f px off, %.0f degrees)" % [n, who, seen.get("off_seat", 99.0), seen.get("over", 0.0)])
 			check(seen.props == sc.get("props", []).size(), "%s: its props come (%d of %d)" % [n, seen.props, sc.get("props", []).size()])
 			check(not seen.has("cut"), "%s: nothing it makes is cut off by its window (%s)" % [n, seen.get("cut", "")])
 			check(seen.drift <= 12.0, "%s: the %s holds its spot while they act (%.0f px)" % [n, who, seen.drift])
@@ -244,13 +254,26 @@ func _init() -> void:
 		h.aura = Glow.new()
 		h.add_child(h.aura)
 		h.add_child(h.aura.front)
-	DragonPairs.force_nip = true
+	# Without a nip they go once round the pearl; the time round with one is the nip's own.
 	pairs.cool.clear()
 	pairs._start("dragon_ring", a, b, 1.0)
 	var p = pairs.active[-1]
 	var seen := play(pairs, [a, b], p, 90.0)
+	check(not p in pairs.active and paid[0] == 0, "the ring ends (%.1f s), and with no nip nothing is paid" % seen.t)
+	check(seen.a.filter(func(c): return c.begins_with("twin")) == ["twin-up", "twin-ring", "twin-end"], "up, once round, and home (%s)" % [seen.a])
+	for i in 60:
+		a.critter.tick(dt)
+		b.critter.tick(dt)
+	DragonPairs.force_nip = true
+	pairs.cool.clear()
+	pairs._start("dragon_ring", a, b, 1.0)
+	p = pairs.active[-1]
+	seen = play(pairs, [a, b], p, 90.0, true)
 	check(not p in pairs.active, "the ring ends (%.1f s)" % seen.t)
-	for c in ["twin-up", "twin-ring", "twin-bite", "twin-end"]:
+	for i in 60:
+		a.critter.tick(dt)
+		b.critter.tick(dt)
+	for c in ["twin-up", "twin-bite", "twin-end"]:
 		check(c in seen.a, "the walker plays %s (%s)" % [c, seen.a])
 	check(seen.a[-1] == "sit" or seen.a[-1] == "walk", "and comes back down to its cloud (%s)" % seen.a[-1])
 	check(seen.hidden and not b.critter.unseen, "the other's own picture hides while they circle, and shows after")

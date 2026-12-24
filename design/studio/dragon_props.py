@@ -31,7 +31,7 @@ import dragon_r5
 from common import OL, path, ell, line
 from dragon_r5 import FLAME, SMOKE, OPTIONS, f1
 
-RAIN_DROP = 319.0          # how far the rain falls, cloud middle to floor: where the puff stops over the floor (dragon_pairclips puff)
+RAIN_DROP = 366.0          # how far the rain falls, cloud middle to floor: where the puff stops over the floor (dragon_pairclips puff)
 
 
 def _glow(cx, cy, rx, ry, a, gid):

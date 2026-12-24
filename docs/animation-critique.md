@@ -1,13 +1,13 @@
 # Marking your own animation
 
-How the dragon's movement was judged and improved (22 and 23 December 2026), written down so other critters can be
+How the dragon's movement was judged and improved (22 to 24 December 2026), written down so other critters can be
 done the same way. It is a loop: draw, measure, look, film in the game, have a stranger tear it apart, decide, fix,
 film again.
 
 **What it really was.** There was one critic, started fresh, told what a good animator looks for in its prompt.
 There was no second agent acting as judge, and nothing was preloaded: the chat that drew the dragon judged the
 critic's report itself. That worked, but it has an obvious weak spot (you go easy on your own work). A fresh judge
-between the two is worth adding; a prompt for one is at the end, marked untried.
+on the next film (24 December) found six more real faults: its prompt is at the end.
 
 ## The loop
 
@@ -23,7 +23,7 @@ between the two is worth adding; a prompt for one is at the end, marked untried.
 4. **Export, run the tests, film it in the real game on the test VM** (`tools/film/vm_take.py`), one take a group of
    moves, with a mark logged at the start of each.
 5. **Look at the take yourself, frame by frame** (`tools/film/take_look.py`): `marks` for how long everything waits,
-   `sheet` for any moment, `pops` for one-frame faults. Fix the glaring things, or list them as known.
+   `sheet` for any moment, `pops` and `flips` for one-frame faults. Fix the glaring things, or list them as known.
 6. **Send in the critic** (below). It takes about ten minutes.
 7. **Judge every item**: a defect, a matter of taste, or against something the developer has approved. Fix the first
    kind always, the second if you agree, and leave the third with the reason written down.
@@ -105,12 +105,22 @@ at the frames, stop.
 - **Drawing every clip after every change.** A full export took up to an hour. Redraw only the clips that changed, and
   time a small piece first when something is slow.
 
-## A fresh judge (not tried yet)
+## A fresh judge
 
-After the critic, before you decide. Start a new agent, give it the same film and the critic's list, and this:
+After the critic's list is acted on, film again and start a new agent who has seen none of it. Tried on the dragon
+(2026-12-24): of the fourteen things said to be fixed it ruled nine fixed and five partly, and it found six the critic, the
+animator and the `pops` check had all missed. Every one was there when looked at. It is worth its cost. Two of the six
+were one-frame mirror images, which `pops` cannot see (the outline hardly changes): `take_look.py TAKE flips` now looks for
+those and for a critter cut off by its window.
+
+Give it the film, the developer's notes in full, what is already approved, the rubric above, the critic's list, and this:
 
 > You are the animation director. An animator made this and a critic has marked it; you owe neither of them anything.
-> Here are the developer's notes, the things the developer has already approved, the rubric (docs/animation-critique.md)
-> and the critic's list. For each item look at the frames yourself and rule: DEFECT (must fix), AGREE (worth fixing),
-> TASTE (leave), or WRONG (it is not there; say what you saw). Then name anything both of them missed, at most three.
-> Then for each move say SHOW or NOT YET, with the one thing that would change your mind. Read only.
+> For each item on the critic's list look at the frames yourself and rule FIXED, PARTLY or NOT, with where you looked.
+> Then name anything both of them missed, worst first, at most six: what, exactly where, DEFECT or TASTE, and a fix with
+> numbers. Then for each move say SHOW or NOT YET, with the one thing that would change your mind. Last, in one line: is
+> this what the developer asked for? Use wide samples to follow the story, then consecutive frames at every turn, take-off,
+> landing, hand-over and contact. Read only. Say what you are unsure of.
+
+Check each of its findings against the frames before changing anything, and turn each fault into a test: the dragon's
+exporter now refuses a frame that is cut off flat, and `dragon_test.gd` holds how fast a head may turn.

@@ -49,12 +49,16 @@ def spread(pose):
     P = np.asarray(pose['p3'])
     h = pose['head']
     fx = h.get('pose') or {}
-    big = 330 if (fx.get('fire') and fx['fire'][0] > 0.02) or fx.get('head_fx') else 125
+    g = float(np.max(pose['k'])) if pose.get('k') is not None else 1.0          # drawn nearer: all of it is bigger
+    g = max(g, h.get('k', 1.0))
+    big = (330 if (fx.get('fire') and fx['fire'][0] > 0.02) or fx.get('head_fx') else 160) * g
     x0, y0, x1, y1 = [P[0][0] - big], [P[0][1] - big], [P[0][0] + big], [P[0][1] + big]
-    x0.append(P[:, 0].min() - 62), y0.append(P[:, 1].min() - 62), x1.append(P[:, 0].max() + 62), y1.append(P[:, 1].max() + 62)
+    r = 88 * g
+    x0.append(P[:, 0].min() - r), y0.append(P[:, 1].min() - r), x1.append(P[:, 0].max() + r), y1.append(P[:, 1].max() + r)
     for it in pose.get('items', []):
-        k = it[3] * 1.45
-        x0.append(it[1] - 62 * k), x1.append(it[1] + 62 * k), y0.append(it[2] - 44 * k), y1.append(it[2] + 44 * k)
+        sp = (it[6] if len(it) > 6 else None) or {}
+        k = it[3] * max(1.45, 1.35 * sp.get('scale', 1.0) * (1 + 0.6 * sp.get('spread', 0.0)))      # one puffing away is wider
+        x0.append(it[1] - 74 * k), x1.append(it[1] + 74 * k), y0.append(it[2] - 48 * k), y1.append(it[2] + 48 * k)
     for pts, radii, _ in pose.get('tubes', []):                      # (left out, the rabbit's smoke stopped half way to it)
         x0.append(pts[:, 0].min() - 20), x1.append(pts[:, 0].max() + 20), y0.append(pts[:, 1].min() - 20), y1.append(pts[:, 1].max() + 20)
     for f in pose.get('fx', []):
@@ -113,6 +117,10 @@ def chunk(job):
         for ly in layers:
             all_ = [np.asarray(im[COLOURS[q], ly]) for q in colours]
             x, y, w, h = trim(all_)
+            a = all_[0][..., 3]
+            cut = max(int((e > 120).sum()) for e in (a[0], a[-1], a[:, 0], a[:, -1]))
+            if cut > 2:                                                  # the surfer's antlers were sliced off flat, and nothing said so
+                print(f'CUT OFF: {name}, frame {ks[len(out)]}: {cut} solid pixels on the edge of its picture (spread())', flush=True)
             got[ly] = (ox + x, oy + y, np.stack([v[y:y + h, x:x + w] for v in all_]))
         out.append(got)
     return name, ks, heads, out
@@ -319,6 +327,10 @@ def main():
             'ring_at': dragon_set.RING_AT,
             'clips': dict(old.get('clips', {})) if _ARGS else {}, 'props': old.get('props', {})}
     names = [n for n in dragon_set.CLIPS if not _ARGS or n in _ARGS]
+
+    def save():
+        with open(path, 'w', newline='\n') as fh:
+            json.dump(info, fh, separators=(',', ':'))
     if not _ARGS or 'props' in _ARGS:
         props(info)
     if os.name == 'nt':                                                 # out of the way of whoever is using the PC
@@ -340,13 +352,13 @@ def main():
             if len(g[0]) == n:
                 size = finish(name, box, [g[0][k] for k in range(n)], [g[1][k] for k in range(n)], info, colours)
                 del got[name]
+                save()                                                  # its sheets are written: a run cut short keeps what it did
                 print(f'{name}: {n} frames, {size}, {time.time() - t0:.0f} s', flush=True)
     os.makedirs(OUT, exist_ok=True)
     for n, e in info['clips'].items():                                  # what the game is told of the clips not redrawn now
         if n not in names:
             e.update({k: (v() if callable(v) else v) for k, v in dragon_set.CLIPS[n]['extra'].items() if k != 'layers'})
-    with open(path, 'w', newline='\n') as fh:
-        json.dump(info, fh, separators=(',', ':'))
+    save()
     total = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(OUT) for f in fs)
     print(f'{total // 1024} KB in all')
 

@@ -403,16 +403,6 @@ def head_sprite(pose, p):
     fx = dragon_r5.breath(old) + old.get('head_fx', '').replace('__none__', '')
     if fx and not hd.get('no_fx'):
         svg += f'<g transform="{matrix(h)}">{fx}</g>'
-    if hd.get('sleep'):
-        z = ''
-        ph = hd.get('zzz', 0.0)
-        for i in range(3):
-            u = (ph + i / 3) % 1.0
-            x, y, s = 50 + 10 * u + 3 * math.sin(2 * math.pi * u), -44 - 54 * u, 6 + 7 * u
-            d = f'M{f1(x)} {f1(y)} h{f1(s)} l{f1(-s)} {f1(s)} h{f1(s)}'
-            op = min(1.0, 4 * u, 4 * (1 - u))
-            z += line(d, OL, 5.6, round(op, 2)) + line(d, '#B79CF0', 2.6, round(op, 2))
-        svg += z
     k = HK * hd.get('k', 1.0)
     r = hd.get('roll', 0.0)
     body = f'<g transform="rotate({r:.2f}) scale({k:.4f})">{svg}</g>'

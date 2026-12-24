@@ -94,6 +94,8 @@ var pair_draw := {}             # the other dragon's layers and the pearl, drawn
 var other: Node2D               # that dragon
 var other_off := Vector2.ZERO   # frame units its picture is moved (where it really is, fading out)
 var self_off := Vector2.ZERO    # and this one's
+var glow := 1.0                 # how bright its rarity glow should be (dimmed beside a partner, out in the sky: dragon_pairs.gd)
+var snore: Snore                # the Zs over it asleep
 
 
 static func pick_variant() -> String:
@@ -464,7 +466,7 @@ func _route_to(want: String) -> Array:
 		turn = false
 	var r := []
 	if from == "air":
-		face_shown = facing   # which way it lands is where it was thrown
+		face_shown = facing
 		turn = false
 		r.append("dizzy" if giddy and cur in ["thrown", "fling"] else "drop")
 		from = "rest"
@@ -497,12 +499,30 @@ func _start(c: String) -> void:
 			gait = float(clip_info("rise").get("walk_from", 0)) / _n("walk") + 0.0001
 		"dizzy", "drop":
 			giddy = false
+			path_scale = Vector2.ONE
+	if c in ["dizzy", "drop"]:
+		path_scale.x = _room_ahead(c)
 	cur = c
 	cur_t = 0.0
 	var h = world.get("host")
 	path_from = Vector2(position.x, h.y if h != null else 0.0)
 	for nx in SOON.get(c, []):
 		ask(variant, nx)
+
+
+func _room_ahead(c: String) -> float:
+	# How much of its crawl there is room for before the side of the screen it faces: short of room, it pulls the
+	# cloud back under itself instead of going out to it.
+	var h = world.get("host")
+	var way: Array = clip_info(c).get("path", [])
+	if h == null or h.get("main") == null or way.is_empty():
+		return 1.0
+	var r: Rect2 = h.main.area
+	var at := position.x
+	var far := float(way[-1][0]) * px() * zoom
+	var rest: Rect2 = atlas.box.sit
+	var room := (r.end.x - at if face_shown > 0 else at - r.position.x) - rest.end.x * px() * zoom
+	return clampf(room / maxf(1.0, far), 0.0, 1.0)
 
 
 func _along(k: float) -> void:
@@ -521,12 +541,10 @@ func _play_on(dt: float) -> void:
 	var want := which_clip()
 	if want in ["held", "thrown"]:
 		# Picked up, or flung: at once, whatever it was doing, by a quick join.
+		# Thrown, it goes on facing the way it does, tail first or not: turned to go head first, the whole dragon was
+		# its mirror image from one frame to the next, and again at each bounce off a side of the screen.
 		wall = ""
 		climbing = false
-		if want == "thrown" and world.host != null and absf(world.host.throw_v.x) > 1.0:
-			facing = int(signf(world.host.throw_v.x))     # head first
-			want_facing = facing
-			face_shown = facing
 		var on_it: bool = cur in (["held", "pickup", "pickup-walk"] if want == "held" else ["thrown", "fling"])
 		if not on_it:
 			route.clear()
@@ -792,6 +810,63 @@ func _apply(p: Dictionary) -> void:
 	clip_t = cur_t
 	_between_frames()
 	_show(cur, _frame())
+	_ease_glow(last_dt)
+	_snore(last_dt)
+
+
+func _ease_glow(dt: float) -> void:
+	# Its aura (its window's: host.gd) comes and goes, never on or off at once.
+	var h = world.get("host") if world != null else null
+	var au = h.get("aura") if h != null else null
+	if au == null or not is_instance_valid(au) or au.modulate.a == glow:
+		return
+	au.modulate.a = move_toward(au.modulate.a, glow, dt * 1.6)
+	au.front.modulate.a = au.modulate.a
+
+
+func _snore(dt: float) -> void:
+	# Drawn here and not in the clip, which is mirrored when it faces left: the Zs came out back to front.
+	var on := cur == "nap" and not unseen and sheet != null and sheet.visible
+	if snore == null:
+		if not on:
+			return
+		snore = Snore.new()
+		snore.z_index = NEAR_Z + 1
+		body.add_child(snore)
+	snore.modulate.a = move_toward(snore.modulate.a, 1.0 if on else 0.0, dt * 2.0)
+	snore.visible = snore.modulate.a > 0.0
+	if on:
+		var hd: Array = clip_info("nap").head[_frame()]    # [x, y, size, ..] of its head
+		snore.position = Vector2(float(hd[0]) + float(hd[2]) * 0.9, float(hd[1]) - float(hd[2]) * 1.5) * PART_SCALE
+		snore.scale.x = float(face_shown)
+		snore.t += dt
+
+
+class Snore extends Node2D:
+	## Three Zs, one after another, rising and growing as they fade.
+	const EVERY := 3.6              # s one takes: a breath of the nap
+	var t := 0.0
+
+	func _init() -> void:
+		modulate.a = 0.0
+
+	func _process(_d: float) -> void:
+		if visible:
+			queue_redraw()
+
+	func _draw() -> void:
+		for i in 3:
+			if t < EVERY * i / 3.0:
+				continue                # the first comes, then the next: not all at once
+			var u := fposmod(t / EVERY - i / 3.0, 1.0)
+			var s := 9.0 + 9.0 * u
+			var at := Vector2(16.0 * u + 4.0 * sin(TAU * u), -58.0 * u)
+			var z := PackedVector2Array([at + Vector2(-s, -s) / 2, at + Vector2(s, -s) / 2, at + Vector2(-s, s) / 2, at + Vector2(s, s) / 2])
+			var a := minf(1.0, minf(5.0 * u, 3.0 * (1.0 - u)))
+			for w in [[Color("#5B3A29"), 7.0], [Color("#CBB6FA"), 3.4]]:
+				draw_polyline(z, Color(w[0], a), w[1], true)
+				for q in z:
+					draw_circle(q, float(w[1]) / 2.0, Color(w[0], a))
 
 
 func _between_frames() -> void:

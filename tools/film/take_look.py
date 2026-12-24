@@ -6,12 +6,16 @@ A take is what vm_take.py brings back: every critter's window on every frame, an
     python tools/film/take_look.py TAKE marks
     python tools/film/take_look.py TAKE sheet MARK FROM TO COUNT OUT.png [--wide 520] [--cols 6] [--at X,Y]
     python tools/film/take_look.py TAKE pops [--species dragon]
+    python tools/film/take_look.py TAKE flips [--species dragon]
 
 marks  when each part of the take starts, and how long each pair waited before it acted.
 sheet  COUNT frames evenly from FROM to TO seconds after the mark, each cell --wide screen px across (smaller is
        closer), following the critters, or held still at --at so a jump shows as one.
 pops   frames where the outline changes far more than on the frames round it: a flash, a cut, something missing for
        one frame. It cannot tell a sneeze from a fault: look at a sheet of each.
+flips  frames where a critter is its own mirror image of the frame before (it turned round with nothing in between),
+       and frames where it is solid right up to the edge of its window (cut off). pops misses both. A head that flips
+       on a body that does not is caught by neither: look at every turn frame by frame.
 """
 import argparse
 import json
@@ -104,6 +108,34 @@ def pops(t, species):
     print(f"{found} to look at in {len(rows)} frames")
 
 
+def flips(t, species):
+    last, mark, t0, found, cut = {}, "", 0.0, 0, {}
+    for f in t.frames:
+        if "mark" in f:
+            mark, t0 = f["mark"], f["t"]
+        now = {}
+        for i, (w, p) in enumerate(t.wins(f, species)):
+            a = p.getchannel("A").point(lambda v: 255 if v > 200 else 0)
+            for box in ((0, 0, p.width, 1), (0, p.height - 1, p.width, p.height), (0, 0, 1, p.height), (p.width - 1, 0, p.width, p.height)):
+                if a.crop(box).histogram()[255] > 3:
+                    cut.setdefault((mark, w["sp"]), []).append(f["t"] - t0)
+                    break
+            key = (w["sp"], i)
+            now[key] = m = a.resize((96, 96))
+            old = last.get(key)
+            n = m.histogram()[255]
+            if old is None or n < 60:
+                continue
+            same, mirrored = (sum(ImageChops.difference(m, q).histogram()[128:]) / n for q in (old, old.transpose(Image.FLIP_LEFT_RIGHT)))
+            if same > 0.35 and mirrored < 0.45 * same:
+                found += 1
+                print(f"{mark} at {f['t'] - t0:.2f} s: the {w['sp']} turns into its mirror image ({same:.2f} changed, {mirrored:.2f} if it is flipped)")
+        last = now
+    for (m, sp), at in cut.items():
+        print(f"{m}: the {sp} is cut off by the edge of its window in {len(at)} frames, first at {at[0]:.2f} s")
+    print(f"{found} flips, {len(cut)} parts cut off, in {len(t.frames)} frames")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("take")
@@ -118,14 +150,16 @@ def main():
     s.add_argument("--wide", type=int, default=520)
     s.add_argument("--cols", type=int, default=6)
     s.add_argument("--at", type=lambda v: tuple(float(q) for q in v.split(",")))
-    p = sub.add_parser("pops")
-    p.add_argument("--species")
+    for name in ("pops", "flips"):
+        sub.add_parser(name).add_argument("--species")
     a = ap.parse_args()
     t = Take(a.take)
     if a.what == "sheet":
         sheet(t, a)
     elif a.what == "pops":
         pops(t, a.species)
+    elif a.what == "flips":
+        flips(t, a.species)
     else:
         for _, m, at in t.marks:
             part = t.part(m)

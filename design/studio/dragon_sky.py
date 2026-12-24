@@ -225,7 +225,7 @@ RR = (2 * LEN + 2 * 40.0) / (2 * math.pi)           # the ring at the top: both 
 RTAU = math.radians(33)
 RY = -372.0                                         # how high it is
 APART = 192.0                                       # each one's rest, either side of the middle
-SR, SRISE = 96.0, 178.0                             # the double spiral
+SR, SRISE = 146.0, 232.0                            # the double spiral: wide enough to see that there are two of them
 STAU = math.radians(20)
 RING_T = 3.4
 NIP = 0.60                                          # of the ring clip: the nip lands
@@ -249,10 +249,10 @@ class Twin:
         tr = Track(self.P0[::-1], self.U0[::-1])
         # up and in, onto the spiral
         th0 = half + math.radians(12)
-        self.turns = 1.85
+        self.turns = 1.30
         th = np.linspace(th0, th0 + 2 * math.pi * self.turns, 1800)
         H = ringpt(th, SR, 0, 0, STAU)
-        H[:, 1] += -58 - SRISE * (th - th0) / (2 * math.pi)
+        H[:, 1] += -76 - SRISE * (th - th0) / (2 * math.pi)
         U = ring_up(th, STAU, BANK * 0.6)
         tr.to(H[0], norm(H[3] - H[0]), U[0], 0.5, 0.5)
         tr.add(H[1:], U[1:])
@@ -379,12 +379,13 @@ def twin_bite(t, side=-1):
         o = twin_bite(t, -1)
         P = reach_tail(P, mouth_at(np.asarray(o['p3']), o['head']['yaw'], o['head']['pitch']), snap)
     y, p = _ring_look(1, u)
+    side_ = 95 if math.sin(math.radians(_ring_look(1, NIP)[0] + 60)) > 0 else -95      # over one shoulder, whichever it was when it was bitten
     m = _ring_face(t)
     m.update(jaw=m['jaw'] + 20 * yelp, wide=yelp, look=-1.5 * yelp)
     fx = []
     if 0 < (t - at) / 0.5 < 1:
         fx.append((P[-1][0], P[-1][1], P[-1][2] + 40, V.burst((t - at) / 0.5, 1.3), 80))
-    return _twin_pose(None, P, U, y + (95 if math.sin(math.radians(y + 60)) > 0 else -95) * yelp, p * 0.85 - 12 * yelp, m, _air(t), [], fx)
+    return _twin_pose(None, P, U, y + side_ * win(t, at, at + 1.0, 0.3), p * 0.85 - 12 * yelp, m, _air(t), [], fx)
 
 
 BLOW_AT, BURST_AT = 3.35, 4.35                     # the breath meets the pearl; it bursts
@@ -459,7 +460,7 @@ def pearl_svg(k):
 def scripts(feet):
     def fu(x, y):
         return [round((x - feet[0]) * G.SCALE, 1), round((y - feet[1]) * G.SCALE, 1)]
-    return {'aurora': {'partner': 'unicorn', 'side': 1, 'stand': fu(STAND_U, FLOOR_Y), 'after': 0.8, 'lent': True,
+    return {'aurora': {'partner': 'unicorn', 'side': 1, 'stand': fu(STAND_U, FLOOR_Y), 'after': 0.8, 'lent': True, 'hinge': 'feet',
                        'guest_from': RIDER_FROM,
                        'do': [[0.3, ['prance', 'hello'], 1.6], [2.0, ['look_at_cursor', 'sit_and_look'], 0.8], [MOUNT - 0.65, ['trot'], 1],
                               [OFF + 0.95, ['prance', 'hello'], 2.0]]}}

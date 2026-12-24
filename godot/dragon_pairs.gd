@@ -33,6 +33,7 @@ const CLIPS := {
 	"dragon_ride": "act-carry", "dragon_hoard": "act-hoard",
 }
 const FADE := 0.8               # s a prop takes to fade when the pair ends
+const DIM := 0.3                # its glow while they act: it is drawn over the partner, and washed it out
 
 
 static func has(name: String) -> bool:
@@ -154,6 +155,7 @@ static func step(p, delta: float) -> bool:
 		ka.mode_left = INF
 	if not playing and not p.has_meta("t"):
 		return false
+	_glow(p.b, DIM)
 	kd.mode_left = INF   # nor the dragon, till the pair ends (the panda dozes by its fire); pairs.gd sends both off
 	var t: float = kd.cur_t if playing else maxf(float(p.get_meta("t")), clip_seconds(p.name)) + delta
 	p.set_meta("t", t)
@@ -227,10 +229,9 @@ static func _take(p, g: Dictionary, t: float) -> void:
 static func finish(p) -> void:
 	# The props fade, and they go their ways (pairs.gd).
 	give_back(p)
+	for h in [p.a, p.b]:
+		_glow(h, 1.0)
 	if p.name == "dragon_ring":
-		for h in [p.a, p.b]:
-			if is_instance_valid(h):
-				_glow(h, 1.0)
 		if is_instance_valid(p.a) and not p.has_meta("ended"):
 			# Ended early (one was picked up or popped): each shows itself again at once.
 			p.a.critter.twin = ""
@@ -262,7 +263,7 @@ static func finish(p) -> void:
 # can stop only between hops): its picture starts there and slides in as they
 # lift, and out as they come down.
 
-const RING_LOOPS := 2             # times round the pearl; one if there is a nip, which is another
+const RING_LOOPS := 1             # times round the pearl; with a nip, that is the time round
 const NIP_CHANCE := 0.12
 const SHIFT := 0.8                # s its window takes to slide over to the middle of the two
 static var force_nip := false     # the Admin page's: the next ring has a nip in it
@@ -333,7 +334,7 @@ static func _ring(p, delta: float) -> bool:
 	ka.other_off = ka.self_off + err * (1.0 - away)
 	# Their glows are round where they stood: gone while they are up in the sky.
 	for h in [p.a, p.b]:
-		_glow(h, 1.0 - away if on else 1.0)
+		_glow(h, 0.0 if on else 1.0)      # (and out till they are both down: one's washed the other out)
 	# Its window slides over the middle of the two before it draws them both, and back after: they are further
 	# apart than a window round its own feet has room for (the other's back was cut off as they started).
 	var phase := str(p.get_meta("phase"))
@@ -352,18 +353,18 @@ static func _ring(p, delta: float) -> bool:
 				return false
 		"up":
 			if ka.cur == "twin-up":
-				ka.twin = "twin-ring"          # it plays to its end first
+				ka.twin = "twin-bite" if p.get_meta("nip") else "twin-ring"          # it plays to its end first
 				Dragon.ask(kb.variant, "twin-endb")
 				if p.get_meta("nip"):
 					Dragon.ask(ka.variant, "twin-bite")
 					Dragon.ask(kb.variant, "twin-bitten")
-				p.set_meta("phase", "ring")
+				p.set_meta("phase", "bite" if p.get_meta("nip") else "ring")
 		"ring":
 			if ka.cur == "twin-ring":
 				p.set_meta("ring_t", float(p.get_meta("ring_t")) + delta)
-				if float(p.get_meta("ring_t")) >= secs * (0 if p.get_meta("nip") else RING_LOOPS - 1) + 0.1:
-					ka.twin = "twin-bite" if p.get_meta("nip") else "twin-end"
-					p.set_meta("phase", "bite" if p.get_meta("nip") else "end")
+				if float(p.get_meta("ring_t")) >= secs * (RING_LOOPS - 1) + 0.1:
+					ka.twin = "twin-end"
+					p.set_meta("phase", "end")
 		"bite":
 			if ka.cur == "twin-bite" and ka.cur_t >= float(ka.clip_info("twin-bite").nip) * secs and _once(p, "nipped"):
 				p.set_meta("nipped", true)     # berries, and a note (main.gd)
@@ -382,10 +383,9 @@ static func _ring(p, delta: float) -> bool:
 
 
 static func _glow(h, a: float) -> void:
-	var au = h.get("aura")
-	if au != null and is_instance_valid(au):
-		au.modulate.a = a
-		au.front.modulate.a = a
+	# How bright a dragon's own glow should be; it eases there (dragon.gd).
+	if is_instance_valid(h) and is_instance_valid(h.critter) and h.critter.get("glow") != null:
+		h.critter.glow = a
 
 
 static func _ring_end(p) -> void:
@@ -476,7 +476,11 @@ static func _place(p) -> void:
 		give_back(p)
 		return
 	var at := Vector2(p.a.critter.position.x - p.b.critter.position.x, p.a.y - p.b.y)
-	var c := Vector2(0, p.a.foot_drop - p.a.critter.body_centre_px() * p.a.zoom)   # turned and sized about its middle
+	# Turned and sized about its middle (a ball, a somersault), or about its feet (a rider: turned about its middle, the
+	# unicorn's feet left the dragon's back as they went over the top of the loop, and it rode the belly).
+	var c := Vector2(0, p.a.foot_drop)
+	if script_of(p.name).get("hinge", "") != "feet":
+		c.y -= p.a.critter.body_centre_px() * p.a.zoom
 	var sz: float = p.get_meta("size", 1.0)
 	holder.transform = Transform2D(0.0, at + c) * Transform2D(deg_to_rad(float(p.get_meta("turn", 0.0))), Vector2.ZERO).scaled(Vector2(sz, sz)) * Transform2D(0.0, -c)
 	holder.modulate = p.a.spin.modulate

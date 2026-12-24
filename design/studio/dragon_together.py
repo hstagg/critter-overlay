@@ -436,12 +436,15 @@ def _hoard_flight():
     tr.to(V3(c[0] + 150, c[1] - 95, -22), V3(0.05, 1, -0.05), V3(0.9, -0.3, 0.3), 0.55)
     tr.to(P[0], norm(P[3] - P[0]), U[0], 0.55, 0.4)
     tr.add(P[1:], U[1:])
-    tr.to(P[-1] + V3(76, -16, 6), V3(0.75, -0.62, 0.25), UPV, 0.45)
+    tr.to(P[-1] + V3(48, -20, 6), V3(0.75, -0.62, 0.25), UPV, 0.45)
     b = tr.length()
-    # home again: up, over, and down past the right of its cloud and back round it
-    tr.to(V3(c[0] + 158, -50, -6), V3(-0.05, -1, -0.1), V3(-0.85, -0.4, 0.35), 0.5)
-    tr.to(V3(226, -205, -12), V3(-1, -0.05, 0), UPV, 0.55)
-    home(tr, 158, -60).soften(LR + 4, tr.L - 330, 13)
+    # home again: up beyond the kitten, over, and down behind it to the end of its cloud and round it. All of it
+    # behind (z well back): it came down in front of the kitten's face, and through it
+    tr.to(V3(c[0] + 128, -50, -30), V3(-0.05, -1, -0.15), V3(-0.85, -0.4, 0.35), 0.5)
+    tr.to(V3(206, -215, -72), V3(-1, -0.02, 0), UPV, 0.55)
+    tr.to(V3(132, -62, -70), V3(0.10, 1, 0.02), V3(0.75, -0.55, 0.4), 0.55)
+    tr.to(REST_P[J_IN], norm(REST_P[J_IN - 1] - REST_P[J_IN]), REST_U[J_IN], 0.62, 0.55)
+    tr.add(REST_P[J_IN - 1::-1], REST_U[J_IN - 1::-1]).done().soften(LR + 4, tr.L - 330, 13)
     n = tr.L - b
     return Flight(tr, [0, 0.45, 1.6, H_IN, H_OUT, 10.5, HOARD_T], [LR, LR, LR + 0.38 * (b - LR), b, b, b + 0.52 * n, tr.L], HOARD_T, si=SIR)
 
@@ -544,7 +547,7 @@ def scripts(feet):
             'partner': 'rabbit', 'side': 1, 'stand': [fu(PAW[0], 0)[0] + 21 * past, floor], 'after': 0.8,
             'do': [[0.0, ['nose_twitch', 'look_at_cursor'], 1.6], [1.7, ['look_at_cursor', 'sit_and_look'], 3.0], [4.9, ['hello'], 0.6],
                    [eat_at, ['groom'], 3.2], [9.0, ['hello'], 0.7]],
-            'props': [{'name': 'floss', 'from': 0.2, 'path': floss_way(fu, past, eat_at), 'by': 'partner',
+            'props': [{'name': 'floss', 'from': 0.2, 'to': 8.75, 'path': floss_way(fu, past, eat_at), 'by': 'partner',
                        'show': [[0.0, 0, 0, 1, False], [grow_at - 0.2, 1, FLOSS_GROW, FLOSS_GROW / (BLOW[1] + 0.3 - grow_at), False],
                                 [eat_at - 0.2, FLOSS_GROW + 1, FLOSS_GROW + FLOSS_EAT, FLOSS_EAT / 3.0, False]]}]}}),
         'mouse': (mouse, MOUSE_T, False, {'dragon_mouse': {

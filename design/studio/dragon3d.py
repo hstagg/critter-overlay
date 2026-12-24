@@ -648,7 +648,7 @@ def from_study(pose, z_scale=1.0, pitch=PITCH):
     if not flat:
         yaw = math.degrees(math.asin(max(-1, min(1, f[2])))) if abs(f[2]) > 0.15 else 0.0
         yaw *= pose.get('yaw_k', 1.0)
-    out['head'] = dict(at=P[0], yaw=(180 - yaw) if left else yaw, pitch=ha, k=pose.get('head_k', 1.0),
+    out['head'] = dict(at=P[0], yaw=pose['head_yaw'] if 'head_yaw' in pose else (180 - yaw) if left else yaw, pitch=ha, k=pose.get('head_k', 1.0),
                        z=P[0][2] + pose.get('head_dz', 14.0) + pose.get('head_z', 0.0), mouth=pose.get('mouth'),
                        sleep=pose.get('sleep', False), pose=pose)
     items = []
