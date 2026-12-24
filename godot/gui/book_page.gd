@@ -131,7 +131,7 @@ func _front() -> Control:
 	var c := K.c
 	var all := Book.pages()
 	var got := Book.find(seen(), {"seen": "seen"}).size()
-	var out := K.vbox(14)
+	var out := K.vbox(12)
 	var top := K.hbox(24)
 	out.add_child(top)
 	var left := K.vbox(12)
@@ -306,7 +306,7 @@ func _chapter(key: String, name: String) -> Control:
 	var of := Book.find(seen(), {"chapter": key})
 	var got := of.filter(func(p): return seen().has(p.id)).size()
 	var shut := of.filter(func(p): return Book.locked(p, w.pages._full())).size()
-	var b := _row_button(false, 39)
+	var b := _row_button(false, 38)
 	var h := K.hbox(10)
 	h.add_child(UI.label(name, 17, c.ink, 600, true))
 	if of.any(func(p): return seen().get(p.id, {}).get("new", false) == true):
@@ -358,7 +358,9 @@ func _met(sp: String) -> bool:
 
 func _face(sp: String, wide: int) -> Control:
 	var c := K.c
-	var b := _row_button(false, 88)
+	var pages := Book.find(seen(), {"critter": sp})
+	var got := pages.filter(func(p): return seen().has(p.id)).size()
+	var b := _row_button(false, 100 if not seen().is_empty() else 88)
 	b.custom_minimum_size.x = wide
 	var v := K.vbox(3)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -380,6 +382,12 @@ func _face(sp: String, wide: int) -> Control:
 	n.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	under.add_child(n)
 	v.add_child(under)
+	if not seen().is_empty():
+		# How far through its pages, once it has been met: they are its own from then.
+		var n_of := UI.label("%d of %d" % [got, pages.size()] if _met(sp) else "", 11, Palette.tier("legendary", w.dark).ink if got == pages.size() else c.ink2, 700)
+		n_of.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n_of.custom_minimum_size.y = 14
+		v.add_child(n_of)
 	_lay(b, v, 0)
 	b.pressed.connect(func(): open_list({"critter": sp}))
 	return b
@@ -840,9 +848,7 @@ func _stamp_to_come(p: Dictionary) -> Control:
 	var top: String = Book.rungs(p)[-1]
 	var says := "Rarer critters leave better stamps, up to %s." % top.capitalize()
 	if Book.rungs(p).size() == 1:
-		says = "Its stamp is %s." % top.capitalize()
-		if p.points >= Book.POINTS.legendary:
-			says = "It takes %s, so its stamp is %s." % ["two Legendary visitors" if top == "mythic" else "a Legendary visitor", top.capitalize()]
+		says = "Always %s stamp." % UI.a(top.capitalize())
 	return _next_line(top, says)
 
 
@@ -879,7 +885,8 @@ func _next_line(tier: String, says: String) -> Control:
 
 
 func _turner() -> void:
-	# Previous and Next through the list as it stands, typed words and all.
+	# Previous and Next through the list as it stands, typed words and all. A
+	# chapter read from end to end runs on into the next: it is one book.
 	# The open page need not be in it: a sighting can move it to another list
 	# while it is being read, and the page stays.
 	if not is_instance_valid(_foot):
@@ -896,7 +903,19 @@ func _turner() -> void:
 	for d in [-1, 1]:
 		var side := found.filter(func(p): return (int(p.n) - here) * d > 0)
 		var to: String = "" if side.is_empty() else side[0 if d > 0 else -1].id
-		var b := K.button("Previous" if d < 0 else "Next", "bq", "left" if d < 0 else "right", true, func():
+		var says := "Previous" if d < 0 else "Next"
+		var into := ""
+		if to == "" and by.keys() == ["chapter"]:
+			var on := Book.pages().filter(func(p): return (int(p.n) - here) * d > 0)
+			if not on.is_empty():
+				var p: Dictionary = on[0 if d > 0 else -1]
+				to = p.id
+				into = p.chapter
+				says = Book.chapter_name(into)
+		var b := K.button(says, "bq", "left" if d < 0 else "right", true, func():
+			if into != "":
+				by = {"chapter": into}
+				_list_y = 0
 			id = to
 			w.rebuild(false))
 		if to == "":

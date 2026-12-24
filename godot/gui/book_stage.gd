@@ -41,6 +41,7 @@ const WALK_IN := 70.0              # px at zoom 1 the one coming over walks, bef
 const RUN_OFF := 100.0             # what the one that gets away needs to get away in,
 const CREEP := 30.0                # the shorter walk of the one after it, who has a pounce to come,
 const CLEAR := 34.0                # and how far short of the side it stops: away, not up against the wall
+const LIDS := Color("#2B2330")     # a shadow's shut eyes: the darkest any species draws its own
 const MARGIN := 10.0               # px kept clear at the stage's edges
 const UNDER := 16.0                # and under the feet: a roll or a kick dips below them
 
@@ -524,10 +525,10 @@ func _over() -> bool:
 
 func shade(colour: Color) -> void:
 	# Its critters as shadows, but for their eyes: somebody is in there.
-	var m := Light.shadow(colour)
 	_shade = true
-	for st in stands:
-		var cr = st.critter
+	for i in stands.size():
+		var cr = stands[i].critter
+		var m := Light.shadow(colour.darkened(0.2 * i))   # two that touch are still two
 		var open := [cr.eyes, cr.get("eye_side")]
 		cr.material = m
 		var left: Array = cr.get_children()
@@ -537,6 +538,8 @@ func shade(colour: Color) -> void:
 				continue
 			n.use_parent_material = true
 			left.append_array(n.get_children())
+		if cr.eyes_shut != null:
+			cr.eyes_shut.material = Light.shadow(LIDS)   # its own may be a brown that is lost on the shadow
 
 
 func _wink(delta: float) -> void:

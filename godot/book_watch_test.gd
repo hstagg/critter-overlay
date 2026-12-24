@@ -184,8 +184,8 @@ func _initialize() -> void:
 	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 4, "best": 2}})[0] == "New in the Behaviour Book", "a new page done again before its note is still new")
 	var three := {"move:stretch": {"count": 1, "best": 0}, "move:nap": {"count": 1, "best": 3}, "move:yawn": {"count": 1, "best": 1}}
 	var told: Array = Toasts.pages_text(["move:stretch", "move:nap", "move:yawn"], three)
-	check(told == ["Legendary stamp", "The nap", "And 2 more pages in the Behaviour Book."], "three: the best of them leads (%s)" % [told])
+	check(told == ["Legendary stamp", "The nap", "And 2 more pages in the book."], "three: the best of them leads (%s)" % [told])
 	told = Toasts.pages_text(["move:stretch", "move:yawn"], three)
-	check(told == ["New in the Behaviour Book", "A very big yawn", "And 1 more page in the Behaviour Book."], "two: %s" % [told])
+	check(told == ["New in the Behaviour Book", "A very big yawn", "And 1 more page in the book."], "two: %s" % [told])
 	print("book_watch_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)

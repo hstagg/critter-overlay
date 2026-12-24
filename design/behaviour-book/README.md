@@ -148,3 +148,13 @@ it. A list of unseen pages counts what is to see. Whoever gets away stops short
 of the picture's side. A pop-up about several pages leads with the best of them,
 and its stamp is a mark without words. The shadow hedgehog is still open-eyed: it
 has not curled up yet.
+
+**Round 8, a judge and a reader who had seen none of it.** Glance 8, way round 7,
+beauty 7.5, fits the app 9, reads well 8, writing 8, finish 7.5, makes you want to
+hunt 8; "ship it". Changed after it: a chapter's last page turns to the next
+chapter's first, with its name on the button; each critter met has its count on
+the front; every page is the same height, so the window never grows a scroll bar;
+of two shadows one is darker, so two that touch are still two, and shut eyes are
+one colour; about twenty notes and hints that spoiled their joke, needed a second
+read or could sound unkind ("Belly up" is "Sunny side up"). Left for later, past
+about a hundred pages: chapter headings that fold or stay in sight in long lists.

@@ -160,7 +160,7 @@ static func pages_text(pages: Array, seen: Dictionary, better := []) -> Array:
 		var best := int(seen[id].best)
 		var more := pages.size() - 1
 		return ["%s stamp" % Book.tier_of(best).capitalize() if best >= Book.POINTS.epic else "New in the Behaviour Book", Book.page(id).name,
-			"And %d more page%s in the Behaviour Book." % [more, "" if more == 1 else "s"]]
+			"And %d more page%s in the book." % [more, "" if more == 1 else "s"]]
 	if id in better:
 		return ["Better stamp", Book.page(id).name, "Its page in the Behaviour Book is now %s." % Book.tier_of(int(seen[id].best)).capitalize()]
 	return ["New in the Behaviour Book", Book.page(id).name, "Click to turn to its page."]

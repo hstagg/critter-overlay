@@ -275,6 +275,28 @@ func _initialize() -> void:
 		book.turn_to(ask[0])
 		w.rebuild(false)
 		check(says(ask[2]), "%s at %d: %s" % ask)
+	# One book: a chapter's last page turns to the next chapter's first, and back.
+	book.turn_to("move:wake_up")
+	w.rebuild(false)
+	var last: Dictionary = Book.find({}, {"chapter": "habits"})[-1]
+	book.turn_to(last.id)
+	w.rebuild(false)
+	check(press("Party tricks") and Book.page(book.id).chapter == "tricks" and book.by == {"chapter": "tricks"}, "the last page of a chapter turns into the next one")
+	check(press("Everyday habits") and book.id == last.id, "and back again")
+	book.turn_to(Book.pages()[-1].id)
+	w.rebuild(false)
+	check(not press("Next") or book.id == Book.pages()[-1].id, "the book's last page is its last")
+	# The front does not make the window scroll either.
+	for got in [{}, eco.book.duplicate(true)]:
+		var had: Dictionary = eco.book
+		eco.book = got
+		book.id = ""
+		w.rebuild(false)
+		await process_frame
+		await process_frame
+		var tall: float = w._body.get_child(-1).get_combined_minimum_size().y
+		check(tall <= book.HIGH + book.EDGE, "the front fits: %d px" % tall)
+		eco.book = had
 	# The fullest page is no taller than the rest, or the window grows a scroll
 	# bar on it and the book moves as it is turned.
 	for p in Book.pages():
