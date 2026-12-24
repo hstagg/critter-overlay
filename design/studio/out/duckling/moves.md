@@ -75,7 +75,7 @@ Written by `duckling_pack.py duckling moves` from the clips themselves. The long
 | stare_contest-in-a | 0.6 | 30 | stand | - | reach 147. a staring match |
 | stare_contest-in-b | 0.6 | 30 | sit | - | reach 133. all right then |
 | stare_contest-loop-a | 1.0 (loop) | 30 | - | - | reach 147. dead still, but for creeping nearer |
-| stare_contest-loop-b | 1.0 (loop) | 30 | - | - | reach 133. dead still, but for creeping nearer |
+| stare_contest-loop-b | 1.0 (loop) | 30 | - | - | reach 133. holds; it is getting hard |
 | stare_contest-out-a | 1.4 | 30 | - | stand | reach 147. won: chest out, bill in the air |
 | stare_contest-out-b | 1.4 | 30 | - | sit | reach 133. trembles; blinks. looks at anything else |
 | play_bow-a | 2.2 | 30 | stand | stand | reach 150. chase me |
@@ -95,9 +95,9 @@ Written by `duckling_pack.py duckling moves` from the clips themselves. The long
 | splash_play-b | 2.8 | 30 | sit | sit | reach 100. SPLASH |
 | snuggle_in | 1.6 | 30 | sit | - | shuffles up and leans on a friend |
 | snuggled | 4.0 (loop) | 7.5 | - | - | dozing against a friend |
-| panda_snuggle-b-in | 3.4 | 30 | sit | - | reach 74. nothing to do with me. oof. oh, all right, then |
-| panda_snuggle-b-loop | 4.0 (loop) | 15 | - | - | reach 74. asleep under a friend, breathing with it |
-| panda_snuggle-b-out | 1.6 | 30 | - | sit | reach 74. looks up at it |
+| panda_snuggle-b-in | 3.4 | 30 | sit | - | reach 86. nothing to do with me. oof. oh, all right, then |
+| panda_snuggle-b-loop | 4.0 (loop) | 15 | - | - | reach 86. asleep under a friend, breathing with it |
+| panda_snuggle-b-out | 1.6 | 30 | - | sit | reach 86. looks up at it |
 | bump-a | 1.6 | 30 | - | stand | reach 149. bonk. sits down with the surprise of it |
 | bump-b | 1.6 | 30 | - | stand | reach 149. bonk. sits down with the surprise of it |
 | wall_on | 0.5 | 30 | stand | wall | one hop, and the wall is the floor |

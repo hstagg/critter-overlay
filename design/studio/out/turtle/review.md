@@ -29,22 +29,39 @@ Then `versions.png` (common, sprout, hatchling), `wear.png` (a hat, glasses and 
 
 - **The feet say when it is carried.** `AIR` in `turtle_moves.py` gives the moment the feet leave the floor and the moment they find it, for
   picking up, putting down, taking off and landing. If the game lifts it before that, it squats in mid-air.
+- Landing from flight (`fly_down`) must still be moving down when its feet touch: the drawing takes up the weight in one movement.
 - In `sit_together` the one that arrives walks 104 units nearer by itself; after a `bump` it stays where its hop put it.
 - How far each stands from the middle in a scene is the first number of the clip's note.
 - `perch`, and the moves that start with it, are for sitting on something: its belly is the point that rests there.
 
 ## Numbers
 
-NUMBERS
+| | Moves | Drawings | At real size | At three times |
+|---|---|---|---|---|
+| Its own moves | 65 | 3,023 | 19 MB | 48 MB |
+| Its half of the scenes with others | 27 | 1,196 | 8 MB | 19 MB |
+| **All, one version** | **92** | **4,219** | **27 MB** | **67 MB** |
+
+These are loose pictures, one version (common). Each of the other two versions adds about as much again.
 
 ## Not done, and known
 
 - **None of this has been seen in the game.** These are drawings and films only.
+- In `mutual_groom` only one of the two washes the other, as in the whole cast's shared beats. Taking turns is proposed to the lead chat.
 - The clothes were tried with one hat, one pair of glasses and one scarf, not with everything in the shop.
 - Riding on the dragon's head comes later, with the dragon.
 
 ## The last judge's words
 
-JUDGE
+A fresh judge, on the final films, passed every one of them: "It is still your turtle, but now a solid thing you can see from any side: it hides, peeks, walks, climbs,
+jumps and flies with real weight, and you can tell what it is doing without being told. What is left is tiny and only shows when you look closely, such as a slightly
+rough line under the chin, and none of it spoils a move."
+
+The rough line was mended after this. The judge has not seen that. The judges looked at still frames in order, not at the game.
+
+On the scenes, a judge who had not seen the moves: "The duckling and turtle scenes are ready to look at: they sniff nose to nose, stare each other down, invite each
+other to play, bump and recover, and doze off together, and you can follow all of it without a word. Still imperfect: only one of them does the washing, the
+head bump itself is very quick, and there are a few small slips, such as a flutter in the duckling's eye after the sniff and the turtle's paw sliding a little
+as it gets up." The flutter was mended after this.
 
 Every round and what was done about it: `rounds.md`.

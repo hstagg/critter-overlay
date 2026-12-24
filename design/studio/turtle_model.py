@@ -60,7 +60,7 @@ def model(pose, kind='common'):
     b.group('rim', k=2)
     b.egg('rim', W(0, 9.5, 0), np.array([112.0, 60.0, 110.0]) * Z, Rb, part='rim', cut=[((0, 1, 0), 9.5 * Z, 12.0 * Z), ((0, -1, 0), 9.5 * Z, 12.0 * Z)])
     b.group('plastron', k=2)
-    b.egg('plastron', W(0, 2, 0), np.array([92.0, 40.0, 92.0]) * Z, Rb, part='plastron', cut=[((0, 1, 0), 0.0), ((0, -1, 0), 13.0 * Z)])
+    b.egg('plastron', W(0, 2, 0), np.array([92.0, 40.0, 92.0]) * Z, Rb, part='plastron', cut=[((0, 1, 0), 0.0, 10.0 * Z), ((0, -1, 0), 13.0 * Z)])      # its top edge rounded: sharp, it drew a comb of teeth
     door = 1.0 if p['neck'] > 0.3 else float(ramp((K.camera() @ b.turn(Rb) @ np.array([0, 0, 1.0]))[2], 0.45, 0.80))      # shut, it narrows as it turns away: side on, its far doorpost would stick out past the edge
     if door > 0.12:
         for g, low in ((('shell', 'rim'), 8.0), (('plastron',), 5.0)):     # right through the bottom of the rim: a hair of it left across the doorway is all ink

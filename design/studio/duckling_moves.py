@@ -715,7 +715,7 @@ def posed(base, **row):
 
 clip('sniff-a', 2.4, STAND, None,
      R(0.22, 0.02, body=(80, 6, 0), h=0, head=(74, 4, 0), n=0.6, f=10, u=-6), R(0.5, 0.02, head=(80, 10, 0), n=0.8, f=30, u=-19, tail=(30, 0), bf=-4, **TOA), R(1.76, 0.02, head=(80, 10, 0), n=0.8, f=31, u=-19, tail=(30, 0), bf=-4, **TOA),
-     R(1.92, 0.02, body=(82, -4, 0), h=0.6, head=(76, -8, 4), n=0.8, f=16, u=0, bf=0, tail=(24, 0), happy=0), K(1.89, happy=0), K(1.90, happy=1), K(2.14, happy=1), K(2.141, happy=0), R(2.12, 0.02, body=(80, -6, 0), h=0.6, head=(74, -8, 4), n=0.7, f=0, u=2),
+     R(1.92, 0.02, body=(82, -4, 0), h=0.6, head=(76, -8, 4), n=0.8, f=16, u=0, bf=0, tail=(24, 0), happy=0), K(1.93, happy=1), K(2.14, happy=1), K(2.141, happy=0), R(2.12, 0.02, body=(80, -6, 0), h=0.6, head=(74, -8, 4), n=0.7, f=0, u=2),
      add=adds(nibble(0.56, 0.68, 8), nibble(0.86, 0.98, 8), nibble(1.16, 1.28, 8), nibble(1.50, 1.62, 8), lambda t, p: p.update(hf=p['hf'] + 4 * sum(env(t, a, a + 0.14, 0.06, 0.08) for a in (0.55, 0.85, 1.15))), wag(1.6, 2.3, 24)), story='three little sniffs with the end of its bill, and a wag')
 clip('sniff-b', 2.4, SIT, None,
      R(0.30, 0.02, body=(34, -14, 0), head=(70, -4, 0), n=0.6, f=-12, u=0, eyes=1.2), R(0.7, 0.02, body=(38, -20, 0), h=-6.4, head=(74, 6, 0), n=0.2, f=-26, u=-10, bf=-5, eyes=1.3), R(1.02, body=(38, -20, 0), h=-6.4, head=(74, 6, 0), n=0.2, f=-26, u=-10, bf=-5, eyes=1.3),

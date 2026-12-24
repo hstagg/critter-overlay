@@ -827,7 +827,7 @@ AWAY = 40.0
 def bumped(late):
     """The last half step; noses meet at 0.10 and press until 0.24; the head goes in and the whole house hops back. The second is later, and goes higher."""
     q, far = 0.14 + late, AWAY - 90 * late
-    rows = [at(0.10, 88, -1, -2, 0, 0.95, (78, 4, 0), eyes=1.15), at(0.14, 88, -1, -2, 0, 0.88, (78, 4, 0), eyes=0.0), at(0.24 + late, 88, -2, -3, 0, 0.80, (78, 4, 0), eyes=0.0), at(0.30 + q, 87, -10, -2, 0, 0.3, (76, 0, 0), eyes=0.0), at(0.5 + q, 86, -21, 0, 0, 0.2, (76, 0, 0), eyes=0.0, x=0.0), at(0.62 + q, 86, -21, 0, 0, 0.34, (76, 0, 0), eyes=1.25), at(0.95 + q, 86, -21, 0, 0, 0.36, (76, 0, 0), eyes=1.25), at(1.17 + q, 88, -8, 0, 0, 0.9, (60, 0, 0))]
+    rows = [at(0.10, 88, -1, -2, 0, 0.95, (78, 4, 0), eyes=1.15), at(0.14, 88, -1, -2, 0, 0.88, (78, 4, 0), eyes=0.0), at(0.24 + late, 88, -2, -3, 0, 0.80, (78, 4, 0), eyes=0.0), at(0.30 + q, 87, -10, -2, 0, 0.3, (76, 0, 0), eyes=0.0), at(0.5 + q, 86, -21, 0, 0, 0.2, (76, 0, 0), eyes=0.0, x=0.0), at(0.62 + q, 86, -21, 0, 0, 0.2, (76, 0, 0), eyes=1.25), at(0.74 + q, 86, -20, 0, 0, 0.64, (76, 0, 0), eyes=1.25), at(0.98 + q, 86, -20, 0, 0, 0.66, (72, 0, 0), eyes=1.25), at(1.17 + q, 88, -8, 0, 0, 0.9, (60, 0, 0))]
     c = scene('bump-' + ('b' if late else 'a'), dict(WALK0), STAND, rows, T=1.6, add=None, path=lambda t: 16 * min(1.0, t / 0.10) - far * min(1.0, max(0.0, (t - 0.10 - q) / 0.4)), fx=puffs((0.5 + q, 6, 100)), story='bonk. hops back shut. is it safe?')
 
     def add(t, p, a=0.10 + q, b=0.5 + q):
@@ -836,6 +836,8 @@ def bumped(late):
         p['y'] += z
         for k in ('fl', 'fr', 'bl', 'br'):
             p[k + 'y'] += z
+        if 0.29 < p['neck'] < 0.48:                                      # side on, a head just inside leaves scraps in the doorway: it is in or it is out
+            p['neck'] = 0.29 if p['neck'] < 0.38 else 0.48
     c.add = adds(add, rock(0.5 + q, 5))
     c.raw(0)
 

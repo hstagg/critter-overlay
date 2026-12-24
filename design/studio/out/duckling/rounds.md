@@ -11,8 +11,13 @@ matter of taste only if I agree; nothing that goes against what is approved.
 | 4 | The same, judged | 9 "not yet" | The worst: my film lifted it off the floor while it was still crouching. Turned into a check (`dry.py`), with the times in `AIR` |
 | 5 | Judged afresh | 6 moves "not yet" | The far wing blinked out at the top of each beat: it now stops lower. The wagging tail looked like a fist from every angle behind: it now wags side on. The calm moves ran at half speed: now 30 a second. It now looks up the wall it climbs |
 | 6 | Scenes with others | 12 | It leaned *away* from its friend while they dozed: the sign was wrong, here and in its own snuggle. The stare had no stare: they now keep apart, unsmiling, and the loser trembles and looks away. One washed the other's nose: now a cheek is turned. The splash threw a row of drops across its own face: now a crown to both sides, and showers at the friend |
+| 7 | Full quality, judged afresh, looked at twice | 11 | Its three head feathers whipped about: heavier now, with a check on their speed. In flight the far wing still blinked and the head shook: 5 beats a second and a calmer bob. A sliver of foot showed through its belly as it climbed: the foot now goes round. Blinks snapped shut: one half-lid drawing each way |
+| 8 | Scenes with others at full quality, judged afresh | 9 | The noses met for a tenth of a second: now for almost half. Nobody trembled in the stare: the loser does now. The strokes of the wash pushed nobody: now they do. The panda's shove came before its touch, and its cheek hid the duckling's eye: both moved. It fell asleep like a switch: now its eyes go heavy, open again, and go |
+| 9 | Last look by the same judges | All shown; 8 small ones left | Eyes that still opened or shut in one drawing (turn, waking, dance, crash) and a one-drawing smile in the sniff: one rule now covers every blink. Not seen again by a judge |
 
 ## Left as they are, and why
 
-- The wing tips touch the wall while it climbs. Real ducklings run up steep slopes flapping.
 - The peck moves the head 24 units in one drawing. It is a peck.
+- In `mutual_groom` only one of the two washes. That is the beat the whole cast is drawn to; taking turns would mean new halves for every critter, so it is
+  proposed to the lead and not done here.
+- The bump is quick. In the game they walk into it, and the film now shows that; the press of the heads is the length the whole cast shares.

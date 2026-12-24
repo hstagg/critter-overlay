@@ -78,7 +78,7 @@ Written by `duckling_pack.py turtle moves` from the clips themselves. The longer
 | stare_contest-in-a | 0.6 | 30 | stand | - | reach 211. whoever has the longer neck wins |
 | stare_contest-in-b | 0.6 | 30 | sit | - | reach 179. all right then |
 | stare_contest-loop-a | 1.0 (loop) | 30 | - | - | reach 211. one more millimetre of neck |
-| stare_contest-loop-b | 1.0 (loop) | 30 | - | - | reach 179. one more millimetre of neck |
+| stare_contest-loop-b | 1.0 (loop) | 30 | - | - | reach 179. holds; it is getting hard |
 | stare_contest-out-a | 1.4 | 30 | - | stand | reach 211. chin up, one slow nod: won |
 | stare_contest-out-b | 1.4 | 30 | - | sit | reach 179. it deflates |
 | play_bow-a | 2.2 | 30 | stand | stand | reach 205. bottom up, tail going: come on then. and one very small jump |

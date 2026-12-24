@@ -292,8 +292,9 @@ class Clip:
         if self.species == 'duckling':
             p['ts'] += float(x)
             p['tf'] += float(y)
-            if p.get('happy', 0) < 0.5 and any(0 <= t + d <= self.T and self.raw(t + d).get('happy', 0) > 0.5 for d in (-1 / 30, 1 / 30)):
-                p['eyes'] = min(p['eyes'], 0.62)                      # into a smile and out of it through one half-shut drawing
+            shut = lambda q: q.get('happy', 0) > 0.5 or q.get('eyes', 1) < 0.26 and self.name != 'peck_ground'      # a peck may snap
+            if not shut(p) and any(0 <= t + d <= self.T and shut(self.raw(t + d)) for d in (-1 / 30, 1 / 30)):
+                p['eyes'] = min(p['eyes'], 0.62)                      # into a smile or a blink and out of it through one half-shut drawing
         else:
             p['spr'] = p.get('spr', 0.0) + lim(-x * 4.0)
         return p
