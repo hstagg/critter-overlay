@@ -287,7 +287,7 @@ def nutted(f, shown=lambda t: True, turn=lambda t: 0.0, tail=None):
         if tail:
             hand, nut = tail(t)
             at = round_(nut, at, (-72, 60, 40), (-66, 46, -52))
-            p = dict(p, fr=round_(hand, b, (-32, 66, 36), (-57, 57 - 5 * wave(t, *(DIG if shown(9) else HIDE), 2), -17)))
+            p = dict(p, fr=round_(hand, b, (-32, 66, 36), (-54, 53 - 3 * wave(t, *(DIG if shown(9) else HIDE), 2), -3)))
         if not shown(t):
             return p
         return dict(p, nut=[round(float(v), 3) for v in at] + [float(turn(t)), -0.35 * (a[1] - b[1])])
