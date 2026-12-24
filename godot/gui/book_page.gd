@@ -748,9 +748,10 @@ func _page(p: Dictionary) -> Control:
 		_shut(v, p)
 	elif got:
 		_found(v, p, seen()[p.id])
-		seen()[p.id]["new"] = false
 	else:
 		_unfound(v, p)
+	if got:
+		seen()[p.id]["new"] = false
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(gap)
@@ -775,6 +776,7 @@ func _scene(p: Dictionary, got: bool) -> Control:
 	if not cast.all(func(k): return Species.has(Book.unpack(str(k))[0])):
 		return well   # a kind this version does not have
 	stage = Stage.make(p.act, cast.map(func(k): return Book.unpack(str(k))), int(STAGE.x), int(STAGE.y), p.who.size() > 1)
+	stage.promised = Book.MOMENTS[p.id.trim_prefix("moment:")][2] if p.kind == "moment" else ""
 	stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER   # never stretched: a wider page is more stage around it
 	stage.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	well.add_child(stage)

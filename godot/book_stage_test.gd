@@ -102,6 +102,9 @@ func _initialize() -> void:
 		st.queue_free()
 		await process_frame
 
+	if Species.has("dragon"):   # full of its own ways (critters/dragon.gd, dragon_pairs.gd)
+		await dragon_checks()
+
 	# A page not seen: a scene stood still part-way, alone and for two.
 	for f in [["hunt", [["kitten", "", ""]], false], ["near_miss", [["kitten", "", ""], ["rabbit", "", ""]], true]]:
 		var fs = Stage.make(f[0], f[1], 482, 316, f[2])
@@ -267,3 +270,56 @@ func _initialize() -> void:
 
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
+
+
+func dragon_checks() -> void:
+	# The moves it shares with others it does by clips of its own.
+	var jade := ["dragon", "", "jade"]
+	for b in ["stretch", "chase_tail", "sneeze"]:
+		var st = Stage.make(b, [jade], 482, 240, false)
+		root.add_child(st)
+		st.play()
+		var did := false
+		var t := 0.0
+		while st.playing and t < 20.0:
+			st.step(DT)
+			t += DT
+			did = did or str(st.stands[0].critter.cur).begins_with("act-")
+		check(did and not st.playing, "%s: the dragon does it, and it ends (%.1f s)" % [b, t])
+		st.queue_free()
+		await process_frame
+	# Two of them: stood still half-way they are up, and the nip's page has its nip.
+	var ring = Stage.make("dragon_ring", [jade, ["dragon", "", "azure"]], 482, 240)
+	root.add_child(ring)
+	ring.freeze(0.5)
+	check(str(ring.stands[0].critter.cur).begins_with("twin"), "dragon_ring: its shadow is of the ring (%s)" % ring.stands[0].critter.cur)
+	ring.promised = "nip"
+	for i in 3:
+		ring.play()
+		var bit := false
+		var t := 0.0
+		while ring.playing and t < 90.0:
+			ring.step(DT)
+			t += DT
+			bit = bit or ring.stands[0].critter.cur == "twin-bite"
+		check(bit and not ring.playing, "the nip: shown every time (%d, %.1f s)" % [i, t])
+	# Its sheets are big: page after page, they do not pile up.
+	var held: int = ring.stands[0].critter.loaded().size()
+	ring.queue_free()
+	await _by_the_clock(2.2)
+	for i in 2:
+		var st = Stage.make("stretch", [jade], 482, 240, false)
+		root.add_child(st)
+		await process_frame
+		if i == 1:
+			var now: int = st.stands[0].critter.loaded().size()
+			check(now < held and now <= 3, "its sheets go as the pages turn (%d, then %d)" % [held, now])
+		st.queue_free()
+		await _by_the_clock(2.2 if i == 0 else 0.1)
+
+
+func _by_the_clock(s: float) -> void:
+	# Real seconds: after a long frame a timer's come at once.
+	var from := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - from < s * 1000.0:
+		await process_frame

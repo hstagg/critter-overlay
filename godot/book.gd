@@ -56,8 +56,9 @@ const CHAPTERS := [
 # A frame critter's clip that is a shared move under another name.
 const SAME := {"clip:stretch": "stretch", "clip:sneeze": "sneeze", "clip:tailchase": "chase_tail"}
 
-# Moments: page -> [the scene it happens in, the flag pairs.gd sets on that pair].
-const MOMENTS := {"tail_nip": ["dragon_ring", "nipped"]}
+# Moments: page -> [the scene it happens in, the flag set on that pair once it
+# has, the flag that says it is going to: the book's replay sets that one].
+const MOMENTS := {"tail_nip": ["dragon_ring", "nipped", "nip"]}
 
 # Kinds that only do their own scenes (pairs.gd _pick): never in an "any" side.
 const OWN_SCENES_ONLY := ["dragon"]

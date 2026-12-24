@@ -52,6 +52,7 @@ var stands := []                   # Stand: [a, b] for a pair, [a] for a move
 var area := Rect2()                # the stage in its own units (holder space): main.area to dragon_pairs.gd
 var scene := ""                    # the pair's name or the move's
 var solo := false
+var promised := ""                 # a flag to set on its pair: the moment this page is of (book.gd MOMENTS)
 var playing := false
 var plays := 0                     # how many times it has been started
 var _vp: SubViewport
@@ -125,6 +126,10 @@ static func make(name: String, cast: Array, w: int, h: int, for_two := true) -> 
 func _build(name: String, cast: Array, w: int, h: int, for_two: bool) -> void:
 	scene = name
 	solo = not for_two
+	if solo:
+		for own in Book.SAME:   # a kind that does a shared move by a clip of its own
+			if Book.SAME[own] == name and own in Species.row(str(cast[0][0])).get("idles", []):
+				scene = own
 	pairs.frequency = 0.0           # it starts no pair of its own
 	pairs.logs = false
 	stretch = true
@@ -292,7 +297,8 @@ func play() -> void:
 	# The scene from its start.
 	if stands.is_empty():
 		return
-	pairs.active.clear()
+	for p in pairs.active.duplicate():
+		pairs._finish(p)   # one still going is ended as the desk would, so nothing of it is left on them
 	pairs.cool.clear()
 	for bo in pairs.bolts:
 		if is_instance_valid(bo[0]):
@@ -354,6 +360,8 @@ func step(delta: float) -> void:
 		if bumping:
 			pairs._acc = 1.0   # looks every step: at once a second two can walk through each other
 		_arrive()
+		if promised != "" and not pairs.active.is_empty() and pairs.active[0].stage == "act":
+			pairs.active[0].set_meta(promised, true)
 		pairs.tick(delta, stands if bumping else [], Critter.zoom, true)
 	for bo in pairs.bolts.duplicate():
 		# One running off has got away once it is near the side; on the desk
@@ -461,7 +469,9 @@ func _progress() -> float:
 		return 1.0 if stands[0].critter.airborne else 0.0
 	if pairs.active.is_empty() or pairs.active[0].stage != "act":
 		return 0.0
-	return pairs.active[0].t / maxf(pairs.active[0].length, 0.01)
+	# One that ends itself is given minutes (pairs.gd): the table says about how long it is.
+	var long: float = pairs.active[0].length
+	return pairs.active[0].t / maxf(long if long < 60.0 else float(Pairs.PAIRS[scene][1][1]), 0.01)
 
 
 func _extras(delta: float) -> void:
@@ -580,6 +590,11 @@ func _exit_tree() -> void:
 		pairs._finish(p)
 	for st in stands:
 		if is_instance_valid(st.critter):
+			if st.critter.has_method("sweep"):
+				# A kind with big sheets keeps each for a minute after it was
+				# last drawn: turning its pages, they would pile up. All but
+				# the last moments' go now.
+				st.critter.sweep(Time.get_ticks_msec() / 1000.0 + float(st.critter.RELEASE_AFTER) - 2.0)
 			st.critter.queue_free()
 	stands.clear()
 	if not _loaded.is_empty() and not get_tree().process_frame.is_connected(let_go_art):
