@@ -50,7 +50,7 @@ def all_feet(P, m, w, tuck):
     return {f: [(m - w / 2, m + w / 2, [(m, (P[f][0], tuck, P[f][2]), -18)])] for f in ('fl', 'fr', 'bl', 'br')}
 
 
-def knock(t, off=0.24, start=22.0, press=8.0):
+def knock(t, off=0.24, start=22.0, press=15.0):
     """How far along it is up to the moment two heads part: coming in at a walk, touching at 0.10, pressing till `off`."""
     return -start + (start + press * 0.4) * min(1.0, t / 0.10) + press * 0.6 * float(K.ease((t - 0.10) / (off - 0.10)))
 

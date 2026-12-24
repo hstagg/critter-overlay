@@ -24,6 +24,7 @@ PACK = {
              + [('film', f'{s}-panda-unicorn', t) for s, t in SCENES]),
             ('Clothes and versions', [('sheet', 'wear-sheet.png', 'In a hat, glasses and a scarf'), ('sheet', 'versions.png', 'The common and the brown panda'), ('sheet', 'bamboo.png', 'The bamboo panda, which chews as it goes')])],
         choices=['It keeps its face turned a little towards you as it walks. The other way: a true side view, with one eye.',
+                 'It lands on its bottom when it is let go. The other way: on its feet, like the others.',
                  'When a friend bows to it, it rocks back and shows its feet. The other way: it bows like the others.',
                  'It takes a bump sitting down. The other way: it hops back, like the others.',
                  'It leans right over a small friend in the snuggle. The other way: it lies down beside them.']),
