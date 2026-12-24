@@ -118,6 +118,8 @@ def model(pose, kind='common'):
     tl = max(tl, 0.35)
     td = np.array([math.sin(tw) * math.cos(tu), math.sin(tu) - 0.20, -math.cos(tw) * math.cos(tu)])
     tail = [W(*(t0 * np.array([1, 1, 0.8]))), W(*(t0 + td * 16 * tl)), W(*(t0 + td * 34 * tl + np.array([0, -3 * tl, 0])))]
+    if not p['wall']:                                               # it lies on the floor, not in it
+        tail = [np.array([v[0], max(v[1], q), v[2]]) for v, q in zip(tail, (9.0, 8.0, 4.0))]
     b.group('tail', k=4)
     b.curve('tail', tail, [9, 7.5, 1.8], n=3, part='tail')
 

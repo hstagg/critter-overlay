@@ -859,6 +859,7 @@ def heaving(t, p):
         p[c + 'x'] = -along * (1 - u) + (C['climb'].raw(0.0)[c + 'x'] - HEAVE(9.0) + HEAVE(t)) * u
         p[c + 'y'] = off * (1 - u) + up * u
         p[c + 'p'] = FLAT * math.degrees(w) * (1 - u)
+    p['tl'] *= 1 - 0.7 * env(t, 0.3, 1.55, 0.25, 0.15)                   # tucked up out of the way of the floor
     for c, steps in FORE.items():                                        # these stay where they are put on the real wall
         end = UP_Y(9.0) - C['climb'].raw(0.0)[c + 'x']
         X, Y, lean = -STAND[c + 'x'], 0.0, 0.0
