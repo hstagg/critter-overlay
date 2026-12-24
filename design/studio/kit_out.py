@@ -358,7 +358,12 @@ def render(mod, clips, looks=('common',), zooms=(3,), workers=None):
 
 
 def recs(mod, clip):
-    return json.load(open(out_dir(mod, 'frames') + f'/{clip}.json'))['frames']
+    """The clip's records. It stops if its pictures have been drawn again since: they would be put in the old pictures' places."""
+    rs = json.load(open(out_dir(mod, 'frames') + f'/{clip}.json'))['frames']
+    late = [k for k, r in enumerate(rs) if (_old(mod, clip, k) or r)['key'] != r['key']]
+    if late:
+        raise SystemExit(f'{clip}: frames {late[:6]} were drawn again after {clip}.json was written; let the drawing finish')
+    return rs
 
 
 # --- the checks ----------------------------------------------------------------------------------------------------------
@@ -374,6 +379,9 @@ def check(mod, clip, rs=None):
         go = [b['path'][q] + wrap[q] - a['path'][q] for q in (0, 1)]
         for f, p in a['feet'].items():
             q = b['feet'][f]
+            d = math.dist([p[i] - a['body'][i] for i in (0, 1)], [q[i] - b['body'][i] for i in (0, 1)])
+            if d > 38 * k:
+                bad.append(f'{i}>{j}: foot {f} jumps {d:.0f}')
             if p[3] and q[3]:
                 d = math.hypot(q[0] + go[0] - p[0], q[1] + go[1] - p[1])
                 if d > 1.5:
@@ -396,10 +404,18 @@ def check(mod, clip, rs=None):
         for i in range(1, len(v) - 1):
             if v[i] > 6 and v[i] > 3.0 * max(v[i - 1], v[i + 1]):
                 bad.append(f'{i}>{i + 1}: the head pops {v[i]:.0f}')
-    slot = [i for i, r in enumerate(rs) if 47 < abs(r['head'][4]) < 54]
-    for i in slot:
-        if i + 2 in slot and i + 1 in slot:
-            bad.append(f'{i}: head held at {rs[i]["head"][4]:.0f} deg, where the far eye is going')
+    for e in ('lid_l', 'lid_r') if clip not in getattr(mod, 'DROWSY', ()) else ():
+        held = 0
+        for i, (t, k) in enumerate(zip(c.times(), c.ticks)):
+            held = held + k if 0.3 < c.pose(t).get(e, 0) < 0.8 else 0
+            if held > 4:
+                bad.append(f'{i}: an eye is left half shut')
+                break
+    held = 0
+    for i, r in enumerate(rs):                                           # passing through in a tenth of a second is a turn of the head
+        held = held + c.ticks[i] if 47 < abs(r['head'][4]) < 54 else 0
+        if held > 4:
+            bad.append(f'{i}: head held at {r["head"][4]:.0f} deg, where the far eye is going')
             break
     P = getattr(mod, 'POSES', {})
     ends = [(c.pose(0), c.pose(c.T), 'loop')] if c.loop else [(c.pose(0), P.get(c.a), f'start, {c.a}')] * (c.a in P) + [(c.pose(c.T), P.get(c.b), f'end, {c.b}')] * (c.b in P)

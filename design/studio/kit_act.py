@@ -77,6 +77,8 @@ def mirror(p):
     q['look'] = (-p['look'][0], p['look'][1])
     if 'light' in p:
         q['light'] = -p['light']
+    if 'sun' in p:
+        q['sun'] = -p['sun']
     for a, b in (('fl', 'fr'), ('bl', 'br')):
         for m, n in ((a, b), (b, a)):
             q[m] = (-p[n][0], *p[n][1:])
@@ -84,6 +86,12 @@ def mirror(p):
     for a in ('ear_%s', 'ear_w%s', 'lid_%s'):
         q[a % 'l'], q[a % 'r'] = p[a % 'r'], p[a % 'l']
     return q
+
+
+def brisk(f):
+    """The same eyes, but never seen half shut: narrowed, then shut, with hardly a frame between. Not for falling asleep."""
+    lid = lambda v: v if v <= 0.24 else 0.24 + (v - 0.24) * 3.6 if v <= 0.42 else 0.888 + (v - 0.42) * 0.112 / 0.58
+    return lambda t: (lambda p: {**p, 'lid_l': lid(p['lid_l']), 'lid_r': lid(p['lid_r'])})(f(t))
 
 
 def act(T, keys, steps=None, path=None, lag=None, over=None):
