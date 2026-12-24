@@ -87,7 +87,7 @@ scene('play_bow-b', RP, seat([(0, SIT), (0.16, dict(look=(4.0, 0.0), hyaw=22.0, 
 
 # --- one grooms the other: small nibbles with the lips, working along ------------------------------------------------------------------------------
 RGA, RGB = 116.0, 96.0
-GA = put(but(A_IN, hyaw=58.0, hpitch=13.0, lid_l=1.0, lid_r=1.0, ear_l=-6.0, ear_r=-10.0), RGA + 8, LINE + 16)      # its chin up, so its lips get there before its brow
+GA = put(but(A_IN, hyaw=58.0, hpitch=13.0, lid_l=1.0, lid_r=1.0, ear_l=-6.0, ear_r=-10.0), RGA + 20, LINE + 14)      # its chin up, so its lips get there before its brow
 GB = root(but(SIT, yaw=12.0, chest=(3, 69, 15), head=(7, 131, 37), hyaw=10.0, hroll=-14.0, hpitch=2.0, ear_l=-12.0, ear_r=-14.0, **JOY))
 POSES.update({'groom-a': GA, 'groom-b': GB})
 
