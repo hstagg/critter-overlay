@@ -119,15 +119,15 @@ def pairs(scene, S):
         see = hold(t, 1.06, 1.40, 0.10)                                       # two licks, then a look at how it is going
         return dict(tongue=min(1.0, out), head=(0, S['lick'] * v, -2 * v - 3 * see), hpitch=11 * v, lid_l=-see, lid_r=-see, **{k: 0.5 * e * see for k, e in perk.items()})
 
-    def pressed(t):
+    def pressed(t):                                                      # it leans its cheek into the tongue, as they do: away from it reads as dislike
         v = lick(max(0.0, t - 0.07))
-        return dict(head=(-3 * v, 1.5 * v, 0), hroll=-6 * v, lean=1.5 * v, **{k: 0.5 * e * v for k, e in back_.items() if k.endswith('l')})
+        return dict(head=(2 * v, -1.0 * v, 0), hroll=4 * v, **{k: 0.5 * e * v for k, e in back_.items() if k.endswith('l')})
     scene('mutual_groom-a-in', RG, act(0.6, [(0, STAND), (0.12, look), (0.6, GA)], lag=lag), 0.6, 'stand', 'groom-a', pose_=GA)
     scene('mutual_groom-a-loop', RG, lambda t: add(dict(GA), washing(t)), 1.6, 'groom-a', 'groom-a', loop=True, fast=[(0.0, 1.0)])
     scene('mutual_groom-a-out', RG, act(0.6, [(0, GA), (0.2, dict(lid_l=0.2, lid_r=0.2)), (0.6, STAND)], lag=lag), 0.6, 'groom-a', 'stand')
     scene('mutual_groom-b-in', RGB, waits(0.6, [(0, SIT), (0.16, dict(look=(4.0, 0.0))), (0.6, GB)], lag=lag), 0.6, 'sit', 'groom-b', pose_=GB)
     scene('mutual_groom-b-loop', RGB, lambda t: add(dict(GB), pressed(t)), 1.6, 'groom-b', 'groom-b', loop=True, fast=[(0.0, 1.07)])
-    scene('mutual_groom-b-out', RGB, waits(0.6, [(0, GB), (0.25, dict(hroll=-4.0)), (0.6, SIT)], lag=lag), 0.6, 'groom-b', 'sit')
+    scene('mutual_groom-b-out', RGB, waits(0.6, [(0, GB), (0.25, dict(hroll=3.0)), (0.6, SIT)], lag=lag), 0.6, 'groom-b', 'sit')
     # --- side by side, leaning ----------------------------------------------------------------------------------------------------------
     T_, (RT, CLOSER) = S['lean'], S['reach']['together']
 

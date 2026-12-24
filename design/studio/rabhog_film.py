@@ -2,6 +2,7 @@
 real size in the corner. Nothing is cut: each move starts on the very pose the last one ended on.
 
     python design/studio/rabhog_film.py rabbit|hedgehog|near_miss|hedgehog_defence|pals[-rabbit|-hedgehog]
+    python design/studio/rabhog_film.py rabbit-dressed|rabbit-dutch|rabbit-lop|hedgehog-dressed|hedgehog-blonde|hedgehog-albino     (a short one)
 
 Writes out/<name>/film/<name>.mp4, and beside it <name>.marks.txt: when each move begins, in seconds."""
 import importlib
@@ -15,6 +16,9 @@ from PIL import Image, ImageDraw, ImageOps
 import kit as K
 import kit_out as O
 import rabhog_touch
+import rabhog_wear
+from kit_wear import Wardrobe
+from kitten_wear import dressed
 
 FLIPS = ('turn', 'bolt', 'near_miss-b')                                                 # these end facing the other way
 R, H = 'rabbit_clips', 'hedgehog_clips'
@@ -36,6 +40,11 @@ REEL = dict(
         ('picked up, dropped', ['pickup', 'held*2', 'let-go', 'air', 'land']), ('up the wall, and off', ['wall-on', 'climb*4', 'wall-off', 'air', 'land', 'sit-down']),
         ('thrown: a ball lands', ['pickup', 'held', 'held-ball', 'land-ball', 'ball-peek', 'ball-out'])]),
 )
+SHORT = dict(
+    rabbit=[('sits', ['sit-rest']), ('gets up, and hops', ['stand-up', 'stand-rest', 'walk*3']), ('turns round', ['turn', 'walk*2', 'turn']), ('sits down', ['sit-down']), ('washes its face', ['groom']),
+            ('up for a proper look', ['stand_lookout']), ('hello', ['hello']), ('hooray', ['celebrate']), ('lies down, falls asleep', ['lie-down', 'loaf-rest', 'fall-asleep', 'nap'])],
+    hedgehog=[('sits', ['sit-rest']), ('frightened', ['ball-in', 'ball-rest', 'ball-peek', 'ball-out']), ('patters off', ['stand-up', 'walk-start', 'walk*4', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*2', 'walk-stop', 'turn']), ('sits up', ['sit-down']),
+              ('washes its face', ['groom']), ('hello', ['hello']), ('hooray', ['celebrate']), ('lies down, falls asleep', ['stand-up', 'lie-down', 'loaf-rest', 'fall-asleep', 'nap'])])
 SCENES = dict(
     near_miss=[('kitten_scenes', 1, 122.0, ['near_miss-a']), ('rabbit_scenes', -1, 253.0, ['near_miss-b', 'rabbit_clips:bound*4'])],
     hedgehog_defence=[('kitten_scenes', 1, 142.0, ['hedgehog_defence-b', 'kitten_clips:sit-down', 'kitten_clips:sit-rest']), ('hedgehog_scenes', -1, 62.0, ['hedgehog_defence-a', 'hedgehog_clips:ball-out', 'hedgehog_clips:sit-rest'])],
@@ -83,18 +92,23 @@ def track(modname, face, x, clips):
     return out, begins
 
 
-def film(name, tracks, titles, follow=True):
+def film(name, tracks, titles, follow=True, look='common'):
     path = os.path.join(O.out_dir(tracks[0][0][0], 'film'), name + '.mp4')
     w, h = SIZE
     s, ground = 0.45 * ZOOM, h - 80                                      # the rabbit's and the hedgehog's unit; a partner has its own
     cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-threads', '1', '-crf', '17', '-pix_fmt', 'yuv420p', path]
-    cache = {}
+    cache, wd = {}, Wardrobe(rabhog_wear.ITEMS[name.split('-')[0]]) if look == 'dressed' else None
 
-    def pic(mod, clip, k, face, z):
+    def pic(mod, clip, k, face, z, r):                                   # and its box: clothes stand out past the critter's own
         key = (mod.SPECIES, clip, k, face, z)
         if key not in cache:
-            im = O.frame_png(mod, clip, k, 'common', z)
-            cache[key] = ImageOps.mirror(im) if face < 0 else im
+            if wd:
+                b = r['box']
+                b = (b[0] - 20, b[1] - 20, b[2] + 20, b[3] + 40)
+                im = dressed(wd, clip, k, O.recs(mod, clip), b, z, rabhog_wear.worn(r), mod=mod)
+            else:
+                b, im = r['box'], O.frame_png(mod, clip, k, look, z)
+            cache[key] = ImageOps.mirror(im) if face < 0 else im, b
         return cache[key]
     with O.gate():
         pr = subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -114,15 +128,15 @@ def film(name, tracks, titles, follow=True):
                 d.line((gx, gy, gx, gy + 6), fill=(96, 86, 112, 255))
             d.rectangle((w - 230, 14, w - 14, 134), outline=(70, 62, 86, 255))
             for mod, clip, k, face, x, y, r in reversed(now):                # the first is in front
-                left = r['box'][0] if face > 0 else -r['box'][2]
                 for z, ox, oy, px in ((ZOOM, w / 2, gy, x - cx), (1, w - 122, 124, x - cx)):
                     try:
-                        p = pic(mod, clip, k, face, z)
+                        p, b = pic(mod, clip, k, face, z, r)
                     except OSError:
                         continue
                     q = r.get('px', 0.45) * z
-                    assert abs(p.width - (r['box'][2] - r['box'][0]) * q) < 2, f'{clip} {k}: the picture and its record are from different drawings'
-                    X, Y = round(ox + (px + left) * q), round(oy - (y - (cy if z == 1 else 0) + r['box'][3]) * q)
+                    left = b[0] if face > 0 else -b[2]
+                    assert abs(p.width - (b[2] - b[0]) * q) < 2, f'{clip} {k}: the picture and its record are from different drawings'
+                    X, Y = round(ox + (px + left) * q), round(oy - (y - (cy if z == 1 else 0) + b[3]) * q)
                     if z == 1 and not (w - 230 < X and X + p.width < w):
                         continue
                     if -p.width < X < w and Y < h:
@@ -139,8 +153,11 @@ def film(name, tracks, titles, follow=True):
 
 def main():
     name = sys.argv[1]
-    if name in REEL:
-        modname, rows = REEL[name]
+    sp, _, look = name.partition('-')
+    if sp in REEL:
+        modname, rows = (REEL[sp][0], SHORT[sp]) if look else REEL[sp]
+        if look == 'lop':
+            modname, look = 'rabbit_lop', ''
         tr, begins = track(modname, 1, 0.0, [c for _, cs in rows for c in cs])
         n, titles = 0, []
         for cap, cs in rows:
@@ -167,7 +184,7 @@ def main():
     else:
         got = [track(m, f, -f * reach, cs) for m, f, reach, cs in SCENES[name]]
         tracks, begins, titles = [g[0] for g in got], got[0][1] + got[1][1], [(0.0, name.replace('_', ' '))]
-    path = film(name, tracks, titles, name in REEL)
+    path = film(name, tracks, titles, sp in REEL, (sp in REEL and look) or 'common')
     with open(path[:-4] + '.marks.txt', 'w') as f:
         f.writelines(f'{a:7.2f}  {c}\n' for a, c in titles)
         f.write('\nclips\n')

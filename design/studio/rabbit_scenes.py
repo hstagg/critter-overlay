@@ -45,7 +45,7 @@ STARE = dict(lid_l=0.17, lid_r=0.17, wide=1.12, look=(3.0, 0.0), hpitch=-5.0, ea
 R_SNIFF, R_BOW, R_GROOM, R_SIT, R_BUMP = (105.0, 89.0), 122.0, (80.0, 88.0), (118.0, 44.0), 110.0
 near = put(A_IN, R_SNIFF[0] - 4, LINE_Y)
 UPB = but(STAND, yaw=74.0)
-LEAN = but(SIT, lean=-7.0, chest=(4, 49, 9), head=(12, 105, 20), hroll=12.0, lid_l=1.0, lid_r=1.0, ear_l=-30.0, ear_wl=-6.0, ear_r=-14.0, ear_wr=12.0)
+LEAN = but(SIT, head=(21, 104, 20), hroll=12.0, lid_l=1.0, lid_r=1.0, ear_l=-30.0, ear_wl=-6.0, ear_r=-14.0, ear_wr=12.0)
 
 
 def coming(closer):
@@ -79,7 +79,7 @@ M.pairs(scene, dict(
     bow=but(BOW, happy=1.0, lid_l=0.14, lid_r=0.14, mouth=0.5, hyaw=40.0, ear_l=2.0, ear_r=-2.0), up=UPB, gather=but(STAND, hip=(0, 27, -18), chest=(0, 32, 22), head=(0, 93, 36), fat=1.05),
     spring=but(STAND, hip=(0, 40, -15), chest=(0, 46, 26), head=(0, 113, 36), hpitch=10.0, hroll=-9.0, tail=66.0, ear_l=-30.0, ear_r=-34.0), bounce=34.0, step=7,
     turn_up=TURN, turn_hop=M.hop(0.24, 0.52, 13), turn_down={f: [(2.00, 2.26, [(2.13, (SIT[f][0], 6, SIT[f][2]), -12)])] for f in M.ALL4}, down=but(SIT, yaw=34.0, hyaw=10.0, chest=(0, 50, 13), head=(0, 109, 22), happy=1.0, lid_l=0.1, lid_r=0.1), wag=wag,
-    groom=(put(but(A_IN, hyaw=60.0, hpitch=-3.0, lid_l=1.0, lid_r=1.0), R_GROOM[0] + 16, 74), M.rooted(but(SIT, yaw=10.0, chest=(2, 49, 10), head=(3, 104, 22), hyaw=6.0, hroll=-12.0, lid_l=1.0, lid_r=1.0, happy=1.0, ear_l=-26.0, ear_r=-20.0, ear_wl=26.0), SIT)), lick=16.0,
+    groom=(put(but(A_IN, hyaw=60.0, hpitch=-3.0, lid_l=1.0, lid_r=1.0), R_GROOM[0] + 16, 74), M.rooted(but(SIT, yaw=10.0, head=(6, 104, 21), hyaw=6.0, hroll=7.0, lid_l=1.0, lid_r=1.0, happy=1.0, ear_l=-26.0, ear_r=-20.0, ear_wl=26.0), SIT)), lick=16.0,
     lean=LEAN, small=(lambda t: dict(ear_r=-22 * bump(t, 2.35, 2.6)), lambda t: dict(nose=0.9 * bump(t, 2.4, 2.7) + 0.7 * bump(t, 2.7, 2.95))), come=coming, go=going_, knock=30.0,
     squash=but(STAND, chest=(0, 34, 32), hip=(0, 40, -10), hunch=44.0, head=(0, 98, 44), hyaw=48.0), flung=but(STAND, chest=(0, 50, 16), hip=(0, 34, -17), hunch=46.0, head=(0, 116, 24), hyaw=44.0, hpitch=16.0),
     reach=dict(sniff=R_SNIFF, play_bow=R_BOW, groom=R_GROOM, together=R_SIT, bump=R_BUMP)))
