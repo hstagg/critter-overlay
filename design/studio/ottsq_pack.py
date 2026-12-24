@@ -58,7 +58,7 @@ SECOND = dict(
         ('A day in costume', [('film', 'otter/film/14-day-2', 'The otter as a pirate'), ('film', 'otter/film/14-day-3', 'The otter as a viking, in a star cape'), ('film', 'otter/film/14-day-4', 'The otter in the frog hood'), ('film', 'otter/film/14-day-1', 'The otter in its own shell clip and kelp scarf'),
                               ('film', 'squirrel/film/14-day-2', 'The squirrel as a pirate'), ('film', 'squirrel/film/14-day-3', 'The squirrel as a viking, in a star cape'), ('film', 'squirrel/film/14-day-4', 'The squirrel in the frog hood'), ('film', 'squirrel/film/14-day-1', 'The squirrel in its own acorn cap and pendant')]),
         ('Together, dressed', [('film', 'otter/film/15-together-sit_together', 'Side by side, heads touching in their hats'), ('film', 'otter/film/15-together-mutual_groom', 'A wash for a friend')]),
-        ('Every one of the eighteen, turned round', [('sheet', 'otter/otter-wardrobe.png', 'The otter, first ten'), ('sheet', 'otter/otter-wardrobe-2.png', 'The otter, eight more'), ('sheet', 'squirrel/squirrel-wardrobe.png', 'The squirrel, first ten'), ('sheet', 'squirrel/squirrel-wardrobe-2.png', 'The squirrel, eight more')]),
+        ('Every one, turned round', [('sheet', 'otter/otter-wardrobe.png', 'The otter, eight of them (the last two are its own)'), ('sheet', 'otter/otter-wardrobe-2.png', 'The otter, eight more'), ('sheet', 'squirrel/squirrel-wardrobe.png', 'The squirrel, eight of them (the last two are its own)'), ('sheet', 'squirrel/squirrel-wardrobe-2.png', 'The squirrel, eight more')]),
         ('The puddle', [('film', 'otter/film/splash', 'The otter and the duckling')]),
     ],
     choices=[
