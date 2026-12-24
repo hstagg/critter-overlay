@@ -524,11 +524,12 @@ class Face:
     eyes=(across, up, rx, ry). Other species may pass their own; `nose` is a list of (across, up) round a small filled
     shape, `mouth` a list of polylines, `marks` [(colour, [(across, up)...], width)].
     State: lid 0 open..1 shut (l and r, screen-left first when facing us); shut 'down' (asleep) or 'up' (happy); wide 1.0;
-    look (dx, dy) units; mouth_open 0..1; tongue 0..1."""
+    look (dx, dy) units; mouth_open 0..1, a round mouth, or a wide smile with its corners up as grin goes to 1; tongue 0..1;
+    light 1 (the big shine is upper left) or -1: a clip that ends as its own mirror image changes it while the eyes are shut."""
 
     def __init__(self, c, R, r, eyes, nose=(), mouth=(), blush=None, whiskers=(), marks=(), lid=(0.0, 0.0), shut='down', wide=1.0,
                  look=(0.0, 0.0), mouth_open=0.0, tongue=0.0, mouth_at=(0.0, -39.0), muzzle=0.0, brow=0.0, group='head', shine=1.0,
-                 pale=1.0):
+                 pale=1.0, grin=0.0, light=1):
         self.__dict__.update(locals())
         self.whisk = max([max(abs(p[0]) for p in q) for q in whiskers], default=0) if whiskers else 0
         f = R[:, 2]
@@ -641,7 +642,8 @@ def eye_places(f):
 def _face(cv, f, look, g):
     C, head = g.C, [i for i, q in enumerate(g.scene.groups) if q == f.group]
     front = (C @ f.R[:, 2])[2]
-    up2 = (C @ f.R[:, 1])[:2]
+    mid, M2 = (C @ f.c)[:2], (C @ f.R)[:2] * np.array(f.r)
+    M2 = M2 @ M2.T                                                     # the skull's outline on the screen: an ellipse
     def flat(uv, swing=0.0, out=0.0):
         p, _, n = f.spot(uv[0], uv[1], swing, out)
         q = C @ p
@@ -676,6 +678,12 @@ def _face(cv, f, look, g):
         if w is None or rx < 1.2:
             continue
         at, X, Y = w
+        if least >= 0.5 or y0 < 54:                                    # all of an eye, or none: never cut by the edge of the face
+            d = q[:2] - mid
+            room = math.sqrt(max(1e-6, M2[0, 0] - M2[0, 1] ** 2 / M2[1, 1])) * math.sqrt(max(0.05, 1 - d[1] ** 2 / M2[1, 1])) + M2[0, 1] / M2[1, 1] * d[1] * np.sign(d[0])
+            over_ = abs(d[0]) + rx + 1.5 - room
+            if over_ > 0:
+                q = q - np.array([np.sign(d[0]) * over_, 0, 0])
         x, y = (X - q[0]) * across[0] + (Y - q[1]) * across[1], (X - q[0]) * upv[0] + (Y - q[1]) * upv[1]
         if lid < 0.82:                                                 # a soft squash, never a flat lid: that looks cross
             h = 1 - 0.93 * lid
@@ -686,7 +694,8 @@ def _face(cv, f, look, g):
             if look.iris:
                 cv.put(at, seen & ((x / rx) ** 2 + (y / ey_) ** 2 < 0.80) & (((x / (rx * 0.62)) ** 2 + (y / (ey_ * 0.70)) ** 2) > 1), look.iris, only=head)
             sx, k = X - q[0], min(1.0, max(0.0, h - 0.25) / 0.6)                       # the shines stay up and to the left of the light
-            w1, w2 = max(0.62, wd), f.shine * k
+            w1, w2 = max(0.62, wd), f.shine * k * min(1.0, max(0.0, (wd - 0.34) / 0.12))     # a sliver of an eye has none
+            sx = sx * f.light
             big = ((sx + 0.40 * rx) / w1) ** 2 + (y - 0.44 * ey_) ** 2 < (6.0 * f.wide * w2) ** 2
             if look.star:
                 big = np.sqrt(np.abs(sx + 0.30 * rx) / w1) + np.sqrt(np.abs(y - 0.34 * ey_)) < math.sqrt(max(0.0, 11.5 * f.wide * w2))
@@ -707,21 +716,36 @@ def _face(cv, f, look, g):
             o = f.mouth_open
             mu, mv = f.mouth_at
             ring = [(mu + 11 * (0.55 + 0.45 * o) * math.cos(t), mv - 6 * o + (3 + 11 * o) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 25)[:-1]]
+            if f.grin:                                                 # a D on its back: a top lip that sags a little, corners up
+                gw, gd = 9 + 6 * o, 5 + 12 * o
+                smile = [(mu + gw * math.cos(t), mv + 4.5 + ((-2.5 * (1 - math.cos(t) ** 2)) if t < math.pi else gd * math.sin(t))) for t in np.linspace(0, 2 * math.pi, 25)[:-1]]
+                ring = [tuple(a + (b - a) * f.grin for a, b in zip(p, q)) for p, q in zip(ring, smile)]
             p, z, n = run(ring)
             cv.fill(p, '#8C3F45', z=z + 14)
             tg = [(mu + 7 * (0.5 + 0.5 * o) * math.cos(t), mv - 6 * o - 4 - 5 * o + (1 + 4 * o) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 19)[:-1]]
+            if f.grin:
+                low = [(mu + (gw - 5) * math.cos(t), mv + 5.5 - 0.6 * gd + 0.40 * gd * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 19)[:-1]]
+                tg = [tuple(a + (b - a) * f.grin for a, b in zip(p, q)) for p, q in zip(tg, low)]
             cv.fill(run(tg)[0], '#F08C8C', z=z + 14)
             cv.stroke(np.vstack([p, p[:1]]), 2.6, look.ink, z=z + 14)
         if f.tongue > 0.04:
             mu, mv = f.mouth_at
             t = f.tongue
-            ps = curve([(mu + 1, mv + 4), (mu + 2, mv + 3 - 9 * t), (mu + 6, mv + 1 - 12 * t), (mu + 11, mv + 3 - 9 * t), (mu + 11, mv + 4)])
-            p, z, n = run(ps)
+            side = min(1.0, max(0.0, (y0 - 30) / 30))                  # seen from the side it comes straight out, from the middle
+            ps = [(1, 4, 0), (2, 3 - 9 * t, 11 * t), (6, 1 - 12 * t, 15 * t), (11, 3 - 9 * t, 11 * t), (11, 4, 0)]
+            top = [(0, 5, 0), (0, 6, 9 * t), (0, 1, 17 * t), (0, -6, 9 * t), (0, -6, 0)]
+            ps = [tuple(a + (b - a) * side for a, b in zip(p, q)) for p, q in zip(ps, top)]
+            got = [flat((mu + a, mv + b), out=c) for a, b, c in ps]
+            p, z = curve([a[:2] for a, _ in got]), max(a[2] for a, _ in got)
             cv.fill(p, '#F08C8C', z=z + 14)
             cv.stroke(p, 2.0, look.ink, z=z + 14)
         for pts in f.mouth:
-            if f.mouth_open < 0.35:
-                p, z, n = run(curve(pts))
+            if f.mouth_open < 0.35 - 0.30 * f.grin:
+                far = np.mean([a for a, _ in pts]) * f.yaw > 0
+                k = min(1.0, max(0.0, (52 - y0) / 18)) if far and y0 < 118 else 1.0         # side-on, only the near half shows
+                if k < 0.05:
+                    continue
+                p, z, n = run(curve([(f.mouth_at[0] + (a - f.mouth_at[0]) * k, b) for a, b in pts]))
                 if n > -0.35:
                     cv.stroke(p, 3.0, look.ink, z=z + 14)
         if f.nose:

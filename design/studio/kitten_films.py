@@ -1,6 +1,9 @@
 """The kitten's films: `python kitten_films.py [name ...]`, into out/kitten/film/ (not committed). Frames must be drawn first."""
+import os
+import subprocess
 import sys
 
+import kit as K
 import kit_stage as S
 import kitten_clips as C
 import kitten_scenes as N
@@ -20,19 +23,27 @@ def pair(base, parts=('',), b=None):
 
 
 LOOP3 = ('-in', ('-loop', 3), '-out')
-FALL = 3 * C.CLIPS['climb'].path(C.CLIPS['climb'].T)[1] + sum(C.CLIPS[c].path(C.CLIPS[c].T)[1] if C.CLIPS[c].path else 0 for c in ('wall-on', 'wall-off'))
+CLIMBED = 5 * C.CLIPS['climb'].path(C.CLIPS['climb'].T)[1] + C.CLIPS['wall-off'].path(C.CLIPS['wall-off'].T)[1]     # how high it is when it lets go
+
+
+def dropping(top, v0):
+    """It falls the last `top` units, already going down at v0 units a second."""
+    f = lambda t: -v0 * t - C.G / 2 * t * t
+    f.T = round(((v0 * v0 + 2 * C.G * top) ** 0.5 - v0) / C.G * 30) / 30
+    return f
+
+
 NAMES = {'stand-rest': 'Standing', 'sit-rest': 'Sitting', 'walk-start': 'Setting off', 'walk': 'Walking', 'walk-stop': 'Stopping', 'turn': 'Turning round', 'hunt': 'The hunt',
          'ear_flick': 'An ear flick', 'loaf-rest': 'A loaf', 'fall-asleep': 'Falling asleep', 'nap': 'Asleep', 'wake': 'Waking', 'look_at_cursor': 'Watching the pointer', 'pickup': 'Picked up',
          'air': 'Falling', 'land': 'Landing', 'wall-on': 'Onto a wall', 'climb': 'Climbing', 'wall-off': 'Letting go', 'hello': 'Hello', 'tickle': 'A tickle', 'let-go': 'Let go', 'held': 'Held'}
 ALL = {
     'moves-1-walk': ['stand-rest', 'walk-start', ('walk', 4), 'walk-stop', 'turn', 'walk-start', ('walk', 2), 'walk-stop', 'turn', 'sit-down', 'sit-rest', 'stand-up'],
-    'moves-2-views': [('walk-threequarter', 4), ('walk-towards', 4), ('walk-away-threequarter', 4), ('walk-away', 4)],
     'moves-3-sitting': ['sit-rest', 'sit_and_look', 'ear_flick', 'tail_swish', 'listen', 'yawn', 'sneeze', 'shake_off', 'wake_up', 'sit-rest'],
     'moves-4-washing': ['sit-rest', 'groom', 'sit-rest', 'scratch', 'sit-rest'],
     'moves-5-sleep': ['sit-rest', 'lie-down', 'loaf-rest', 'fall-asleep', ('nap', 2), 'wake', 'loaf-up', 'stand-up', 'stretch', 'stand-rest'],
     'moves-6-play': ['stand-rest', 'chase_tail', 'stand-rest', 'sit-down', 'hello', 'tickle', 'sit-rest'],
-    'moves-7-hand': ['sit-rest', ('pickup', 1, 90), ('held', 2), ('let-go', 1, -14), ('air', 1, -76), 'land', 'sit-down', 'dizzy'],
-    'moves-8-wall': ['stand-rest', 'wall-on', ('climb', 3), 'wall-off', ('air', 1, -FALL), 'land'],
+    'moves-7-hand': ['sit-rest', ('pickup', 1, lambda t: 150 * float(K.ease(t / 0.5))), ('held', 2), ('let-go', 1, lambda t: -750 * max(0, t - 0.1) ** 2), ('air', 1, dropping(150 - 30, 300.0)), 'land', 'sit-down', 'dizzy'],
+    'moves-8-wall': ['stand-rest', 'wall-on', ('climb', 5), 'wall-off', ('air', 1, dropping(CLIMBED, 420.0)), 'land'],
 }
 FILMS = {
     'hunt': lambda: [S.Actor(C, ['stand-rest', 'hunt', 'walk-start', ('walk', 3), 'walk-stop', 'turn', 'hunt'])],
@@ -44,6 +55,17 @@ FILMS = {
 
 FILMS.update({n: (lambda n=n, rows=rows: [S.Actor(C, rows, x=-C.IN if n == 'moves-8-wall' else 0.0)]) for n, rows in ALL.items()})
 
+def views(out=OUT):
+    """The four walks that are not side-on, all at once, each kept in the middle of its own quarter."""
+    names = ['walk-threequarter', 'walk-towards', 'walk-away-threequarter', 'walk-away']
+    parts = [S.film('part-' + n, [S.Actor(C, [(n, 7)])], out, {n: 'Walking'}, size=(480, 330), tail=0, keep=True) for n in names]
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *[a for p in parts for a in ('-i', p)], '-filter_complex', '[0][1]hstack[a];[2][3]hstack[b];[a][b]vstack', '-c:v', 'libx264',
+                    '-threads', '2', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', f'{out}/moves-2-views.mp4'], check=True)
+    for p in parts:
+        os.remove(p)
+    return f'{out}/moves-2-views.mp4'
+
+
 if __name__ == '__main__':
-    for n in sys.argv[1:] or FILMS:
-        print(S.film(n, FILMS[n](), OUT, NAMES, wall=WALL if n == 'moves-8-wall' else None), flush=True)
+    for n in sys.argv[1:] or [*FILMS, 'moves-2-views']:
+        print(views() if n == 'moves-2-views' else S.film(n, FILMS[n](), OUT, NAMES, wall=WALL if n == 'moves-8-wall' else None), flush=True)
