@@ -94,7 +94,8 @@ def model(p, version=''):
         soles[n] = (W(c), B @ Rp, max(r))
         feet[n] = (W(foot), W(foot)[1] < 0.4 and abs(p[n + '_p']) < 12)
     s.group('tail', k=6, into='torso', kin=9, root=W(hip + Lh @ v3(0, 24, -32)), reach=15)              # a flat tuft that hangs, joined along its top
-    s.limb('tail', W(hip + Lh @ v3(0, 22, -31)), W(hip + Lh @ v3(0, 8, -41)), 9, 11.5, flat=0.7, near=B @ Lh @ v3(0, 0, -1), part='tail')
+    up = lambda q: v3(q[0], max(q[1], 14.0), q[2])                       # sat on, it is squashed up behind, never under the floor
+    s.limb('tail', up(W(hip + Lh @ v3(0, 22, -31))), up(W(hip + Lh @ v3(0, 8, -41))), 9, 11.5, flat=0.7, near=B @ Lh @ v3(0, 0, -1), part='tail')
     # --- head
     q = 1 + 0.10 * p['cheek']
     sk = SKULL * v3(q ** 0.5, 1 / q, q ** 0.5)
@@ -105,8 +106,9 @@ def model(p, version=''):
         g = 'ear' + ('l' if sd > 0 else 'r')
         s.group(g, k=4)
         e = -p[k]                                                        # folded back: out and down as well
-        E = R @ rot(sd * 14, 0, sd * (38 + max(0, e) * 0.9)) @ rot(0, -p[k])
-        s.egg(g, H + R @ v3(sd * (57.5 + max(0, e) * 0.10), 47 - max(0, e) * 0.16, -6), (17.5, 17.5, 11.5), E, part='ear')
+        flat = min(1.0, max(0.0, (e - 30) / 60))                         # in a roll they lie flat against the back of its head
+        E = R @ rot(sd * (14 + 62 * flat), 0, sd * (38 + max(0, min(e, 30)) * 0.9)) @ rot(0, min(e, 30) if e > 0 else e)
+        s.egg(g, H + R @ (v3(sd * (57.5 + max(0, e) * 0.10), 47 - max(0, e) * 0.16, -6) * (1 - flat) + v3(sd * 0.80, 0.30, -0.52) * SKULL * 1.03 * flat), (17.5, 17.5, 11.5), E, part='ear')
     if version == 'bamboo':
         t = p['sprig']                                                  # which way it sticks out: it slides through as the panda turns round
         a, b = H + R @ v3(-36 * t, -20 - 6 * (1 - abs(t)), 70), H + R @ v3(28 * t, -42 + 6 * (1 - abs(t)), 72)
@@ -201,7 +203,7 @@ def pads(w, h, c, toe, z0):
         m = (u / w) ** 2 + ((v + 3) / h) ** 2 < 1
         for i in (-1, 0, 1):
             m |= (u - i * c) ** 2 + (v - z0 + abs(i) * 1.5) ** 2 < toe * toe
-        return m & (q[:, 1] < -3.5)
+        return m & (q[:, 1] < np.where(v < 0, 2.0, -3.5))               # the heel is fuller where the leg joins it
     return f
 
 

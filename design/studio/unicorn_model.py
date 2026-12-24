@@ -70,7 +70,7 @@ def rope(s, name, pts, radii, shift=0, k=6.0, side=None, by=None):
     on both sides of the rope, so that a critter that has turned round is its own mirror image."""
     P, rad = finer(pts, [r - 1.4 for r in radii])
     s.group(name, k=k)
-    ref, y = None, shift * BAND
+    ref, y = None, shift * BAND + (0 if name[:4] in ('tail', 'fore') else TWIST / 3.4)      # purple in front and pink bunches, as today's
     for i in range(len(P) - 1):
         d = P[i + 1] - P[i]
         n = float(np.linalg.norm(d))
@@ -214,6 +214,7 @@ def model(p, version=''):
                       (at(skull(180, -30, 0.95)) + withers) / 2 + B @ v3(0, 4, -9), withers + B @ Lc @ v3(0, 2, -4)], [11, 16, 17, 16, 13, 8], 2, 7, side=R[:, 0])
     Fb = B @ v3(0, 0, 1)
     for sd in (1, -1):
+        ours = v3(0, 0, 110) * max(0.0, -sd * math.sin(math.radians(p['yaw'])))      # the bunch on the tail's side stays on our side of its back as the head comes round
         rope(s, 'nape' + ('l' if sd > 0 else 'r'), [at(skull(180 - sd * a, e, f)) for a, e, f in ((40, 66, 0.97), (38, 40, 0.99), (34, 12, 1.0), (27, -16, 0.97), (16, -34, 0.92))], [9, 14, 15, 13, 8], 3, 7, by=R @ v3(sd * 0.3, 0.2, 1.0))
         q = at((sd * SKULL[0] * 0.70, SKULL[1] * 0.58, -SKULL[2] * 0.36))
         pts = [q]
@@ -224,7 +225,7 @@ def model(p, version=''):
             e = q - c                                                    # it lies over the shoulder, not through it
             gap, need = float(np.linalg.norm(e)), 37.0
             if gap < need and version != 'bare':
-                e = e + B @ v3(sd * 9, 0, 0) * (1 - gap / need)
+                e = e + (B @ v3(sd * 9, 0, 0) + ours) * (1 - gap / need)
                 q = c + unit(e) * need
             q = v3(q[0], max(q[1], 10.0 - 60 * (p['y'] > 1)), q[2])
             pts.append(q)
@@ -232,9 +233,14 @@ def model(p, version=''):
         rope(s, 'curtain-' + nm, pts, [11, 15, 15, 13, 11, 8], 1, 6, by=R @ v3(sd * 0.3, 0.2, 1.0))
         out = R @ v3(sd * 9.5, 0, 6)
         for i, (k, r) in enumerate(((3, 12.5), (4, 11.5), (5, 10.5))):
-            ringlet(s, f'curl-{nm}{i}', pts[k] + out * (1 - 0.15 * i) + v3(0, -3, 0), r, i + 3, 40 * i)
+            q = pts[k] + out * (1 - 0.15 * i) + v3(0, -3, 0)
+            c = W(hip) + (W(chest) - W(hip)) * min(1.1, max(0.0, float((q - W(hip)) @ (W(chest) - W(hip))) / float(d @ d)))
+            gap, need = float(np.linalg.norm(q - c)), 27.0 + r              # all three rest on its back, none sinks into it
+            if gap < need and version != 'bare':
+                q = c + unit(q - c + (B @ v3(sd * 9, 0, 0) + ours) * (1 - gap / need)) * need
+            ringlet(s, f'curl-{nm}{i}', q, r, i + 3, 40 * i)
     # --- head, ears, horn, forelock
-    s.group('head', k=8)
+    s.group('head', k=8, inner=24)                                          # its muzzle is part of its face: no line where it stands out from the cheek
     s.egg('head', H, SKULL, R, part='skull', rest=((0, 0, 0), SKULL))
     m = ((0, -SKULL[1] * 0.45, SKULL[2] * 0.80), (22.5, 14.6 + 2.5 * p['mouth'], 21.5))
     s.egg('head', H + R @ v3(m[0]), m[1], R, part='muzzle', rest=m)

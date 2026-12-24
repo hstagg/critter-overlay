@@ -78,7 +78,7 @@ clip('hello', act(2.46, [(0, STAND), (0.10, dict(ear_l=18.0, ear_r=18.0, wide=1.
 LEV = but(REAR, yaw=78.0)
 strokes = [(0.66, (13, 62, 46), -66), (0.80, (13, 88, 57), -30), (0.96, (13, 74, 42), -78), (1.12, (13, 90, 59), -26), (1.28, (13, 72, 42), -74), (1.42, (13, 40, 50), -34)]
 far = [(0.78, (13, 64, 42), -72), (0.93, (13, 86, 56), -34), (1.08, (13, 74, 42), -78), (1.23, (13, 84, 55), -34), (1.36, (13, 58, 38), -72), (1.46, (13, 34, 38), -56), (1.53, (13, 12, 40), -26)]      # under its chest on the way down, not out from its chin
-clip('prance', act(2.3, [
+clip('prance', act(2.8, [
     (0, STAND), (0.20, dict(hip=(0, 60, -27), chest=(0, 57, 27), chest_p=-3.0, head=(0, 119, 64), hpitch=-5.0, tail=(24.0, 0.0), ear_l=10.0, ear_r=10.0)),
     (0.42, dict(yaw=84.0, hip=(0, 46, -26), hip_p=10.0, chest=(0, 58, 21), chest_p=12.0, head=(0, 126, 52), hpitch=-2.0, tail=(30.0, 0.0), bl=(15, 0, -24), br=(-15, 0, -15))),
     (0.50, dict(yaw=83.0, hip=(0, 44, -26), hip_p=13.0, chest=(0, 58, 20), chest_p=16.0, head=(0, 130, 47), hpitch=3.0)),               # wound up, down on its hocks
@@ -86,10 +86,12 @@ clip('prance', act(2.3, [
     (1.00, dict(LEV, chest=(0, 87, 10), head=(0, 164, 4), hpitch=24.0, hyaw=30.0, **JOY)), (1.18, dict(LEV, hip_p=39.0, chest_p=44.0, chest=(0, 84, 13), head=(0, 157, 16), hpitch=4.0, **JOY)), (1.30, dict(LEV, head=(0, 159, 13), hpitch=8.0, **JOY)),      # the head tossed up, and down again
     (1.52, but(STAND, yaw=86.0, hip=(0, 53, -26), hip_p=14.0, chest=(0, 68, 22), chest_p=16.0, head=(0, 138, 48), hpitch=2.0, bl=LEV['bl'], br=LEV['br'])),
     (1.66, but(STAND, hip=(0, 57, -28), hip_p=-6.0, chest=(0, 50, 27), chest_p=-8.0, head=(0, 114, 64), hpitch=-7.0, tail=(58.0, 0.0), fat=1.03)),
-    (1.80, but(STAND, hip=(0, 68, -28), hip_p=-7.0, chest=(0, 60, 27), chest_p=-5.0, head=(0, 131, 62), hpitch=2.0, tail=(52.0, 0.0))), (1.96, but(STAND, hip=(0, 59, -27), head=(0, 142, 56), hpitch=15.0, mouth=0.22)), (2.12, dict(mouth=0.0)), (2.3, STAND)],
+    (1.80, but(STAND, hip=(0, 68, -28), hip_p=-7.0, chest=(0, 60, 27), chest_p=-5.0, head=(0, 131, 62), hpitch=2.0, tail=(52.0, 0.0))), (1.94, but(STAND, hip=(0, 59, -27), head=(0, 126, 64), hpitch=-6.0)),
+    (2.10, but(STAND, hip=(0, 60, -27.5), chest=(0, 63, 25), head=(1, 143, 51), hpitch=17.0, hyaw=24.0, hroll=-7.0, mouth=0.22)), (2.20, dict(head=(1, 141, 52), hpitch=15.0)),      # a toss: back, over the top, down past where it stands
+    (2.36, but(STAND, head=(0, 128, 62), hpitch=-4.0)), (2.50, but(STAND, head=(0, 134.5, 59), hpitch=5.5)), (2.8, STAND)],
     dict(br=[(0.16, 0.34, 7), (1.66, 1.86, 6)], bl=[(0.26, 0.42, 7), (1.66, 1.86, 6)],
          fr=[(0.48, 1.58, [(t - 0.0, (-13, y, z), p) for t, (x, y, z), p in strokes])], fl=[(0.51, 1.62, far)]),
-    lag=EARS, over=both(blink(1.99), lambda t: dict(hip=(0, 1.2 * wave(t, 0.84, 1.36, 2), 0), mane=(9 * wave(t, 0.8, 1.5, 1.5), 0), lock=(0, 8 * bump(t, 1.84, 2.11))))), 2.3, 'stand', 'stand', fps=30)
+    lag=EARS, over=both(blink(2.13, d=0.26), lambda t: dict(hip=(0, 1.2 * wave(t, 0.84, 1.36, 2), 0), mane=(9 * wave(t, 0.8, 1.5, 1.5), 0), lock=(0, 8 * bump(t, 1.98, 2.3))))), 2.8, 'stand', 'stand', fps=30)
 
 
 def rattled(t, T=1.4):

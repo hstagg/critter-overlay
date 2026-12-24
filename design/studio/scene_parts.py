@@ -10,7 +10,7 @@ ROUND = ('yawn', 'sneeze', 'wake_up', 'stretch', 'fall-asleep', 'wake', 'pickup'
 
 def faced(name, f):
     """The rules every face keeps: an eye is open, narrowed or shut, never left between; a mouth is round only for a yawn, a sneeze or a fright."""
-    snap = lambda v: v if v <= 0.24 else min(0.24 + (v - 0.24) * 9.0, 0.9 + (v - 0.24) * 0.13)      # one or two frames from narrowed to shut
+    snap = lambda v: v if v <= 0.24 else 0.88 + (v - 0.24) * 0.158      # no frame of it between narrowed and shut
 
     def g(t):
         p = f(t)

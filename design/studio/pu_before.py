@@ -12,8 +12,8 @@ import kit_out as O
 # name: caption, today's (frame, turned), the new (module, clip, second)
 ROWS = {
     'panda': {
-        'sit': ('sitting', (3, 0), ('clips', 'sit-rest', 0.0)), 'walk': ('walking', (5, 1), ('clips', 'walk', 0.3)), 'panda_roll': ('the roll: over it goes', (1, 0), ('clips', 'panda_roll', 0.86)),
-        'panda_roll+': ('the roll: up again', (4, 1), ('clips', 'panda_roll', 2.1)), 'nap': ('asleep', (16, 1), ('clips', 'nap', 0.0)), 'stretch': ('stretching', (6, 0), ('clips', 'stretch', 1.3)),
+        'sit': ('sitting', (3, 0), ('clips', 'sit-rest', 0.0)), 'walk': ('walking', (5, 1), ('clips', 'walk', 0.3)), 'panda_roll': ('the roll: over it goes', (1, 0), ('clips', 'panda_roll', 1.24)),
+        'panda_roll+': ('the roll: up again', (4, 1), ('clips', 'panda_roll', 1.9)), 'nap': ('asleep', (16, 1), ('clips', 'nap', 0.0)), 'stretch': ('stretching', (6, 0), ('clips', 'stretch', 1.3)),
         'groom': ('washing', (6, 0), ('clips', 'groom', 1.2)), 'yawn': ('yawning', (10, 0), ('clips', 'yawn', 1.0)), 'climb': ('climbing', (3, 0), ('play', 'climb', 0.2)), 'dance': ('dancing', (6, 0), ('play', 'dance', 0.6)),
     },
     'unicorn': {
@@ -27,7 +27,7 @@ ROWS = {
 def main(species, out, folder, names):
     rows = [(n, *ROWS[species][n]) for n in names or ROWS[species]]
     cols = min(5, len(rows))
-    cw, chh, top = 330, 300, 52
+    cw, chh, top = 370, 372, 52
     sh = Image.new('RGBA', (cols * cw, -(-len(rows) // cols) * (2 * chh + top)), O.NIGHT + (255,))
     d, f, small = ImageDraw.Draw(sh), O._font(21), O._font(15)
     for i, (n, cap, (k, flip), (mod, clip, t)) in enumerate(rows):

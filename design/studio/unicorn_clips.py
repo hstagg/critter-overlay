@@ -89,7 +89,7 @@ def hair(pose, T, loop=False, path=None):
         p['tlag'], p['tside'] = (tuple(float(m + k) for m, k in zip(p[nm], j(q))) for nm, q in (('tlag', v), ('tside', s)))
         p['mane'] = (p['mane'][0] + float(h[8]), p['mane'][1] + float(h[9]))
         p['mane'] = (p['mane'][0] - 1.1 * float(h[11]), p['mane'][1])     # a bounce swings the curls as well as stretching them
-        p['bounce'] = (p['bounce'][0] - 0.016 * float(h[11]),)
+        p['bounce'] = (p['bounce'][0] - 0.16 * math.tanh(0.30 * float(h[11])),)
         p['lock'] = (p['lock'][0] + 0.5 * float(h[10]), p['lock'][1] + 0.6 * float(h[11]))
         return p
     return f
@@ -154,7 +154,13 @@ def sway(T, a=4.5, n=1):
     return lambda t: dict(tside=tuple(a * (i / 4) * (math.sin(TAU * n * t / T - 0.35 * i) - s0[i]) for i in range(9)), mane=(3.0 * math.sin(TAU * t / T), 1.5 * math.sin(TAU * t / T)), twinkle=t / T % 1.0)
 
 
-clip('stand-rest', rest(STAND, breathe(3.4), sway(3.4), blink(2.0), lambda t: dict(ear_r=-22 * bump(t, 2.7, 2.95))), 3.4, 'stand', 'stand', still=True, loop=True, fps=7.5, fast=[(1.9, 2.1, 15), (2.7, 2.95, 15)])
+def flick(t, a=0.5, b=1.7, amt=15.0):
+    """One lazy flick of the tail, its tip a beat late."""
+    return dict(tside=tuple(amt * i / 8 * wave(t, a + 0.03 * i, b, 1.5, 0.3) for i in range(9)))
+
+
+clip('stand-rest', rest(STAND, breathe(3.4), sway(3.4), blink(2.0), flick, lambda t: dict(ear_r=-22 * bump(t, 2.7, 2.95), ear_l=-14 * bump(t, 0.45, 0.7), hip=(0, -2.0 * hold(t, 0.4, 3.1, 0.5), 0), hip_p=-1.5 * hold(t, 0.4, 3.1, 0.5))),
+     3.4, 'stand', 'stand', still=True, loop=True, fps=7.5, fast=[(0.45, 1.75, 15), (1.9, 2.1, 15), (2.7, 2.95, 15)])
 clip('sit-rest', rest(SIT, breathe(3.4, 1.6, 3.2), sway(3.4, 2.5), blink(2.4), lambda t: dict(ear_l=-22 * bump(t, 0.9, 1.15))), 3.4, 'sit', 'sit', still=True, loop=True, fps=7.5, fast=[(0.9, 1.15, 15), (2.3, 2.5, 15)])
 clip('loaf-rest', rest(LOAF, breathe(4.0, 1.0, 1.4), sway(4.0, 1.5), lambda t: dict(lid_l=0.22 * hold(t, 0.4, 3.6, 0.5), lid_r=0.22 * hold(t, 0.4, 3.6, 0.5), ear_wl=10 * hold(t, 0.4, 3.6, 0.5), ear_wr=10 * hold(t, 0.4, 3.6, 0.5))), 4.0, 'loaf', 'loaf', still=True, loop=True, fps=7.5)
 clip('nap', rest(NAP, breathe(4.6, 1.4, 0.8), lambda t: dict(ear_r=-16 * bump(t, 3.2, 3.4), lock=(0, 2.5 * bump(t, 1.9, 4.2)), twinkle=t / 4.6 % 1.0)), 4.6, 'nap', 'nap', still=True, loop=True, fps=5, fast=[(3.1, 3.5, 15)])
@@ -162,11 +168,11 @@ clip('nap', rest(NAP, breathe(4.6, 1.4, 0.8), lambda t: dict(ear_r=-16 * bump(t,
 # --- gaits ------------------------------------------------------------------------------------------------------------------------------
 # One hoof over a stride: (phase, ahead of home, up at the front, up at the back, toe). On the ground it goes back at the ground's speed.
 TROT = dict(T=0.6, stride=90.0, duty=0.36, land=dict(br=0.0, fl=0.0, bl=0.5, fr=0.5), reach=16.2, wide=9.5,
-            swing=[(0.36, -16.2, 0, 0, 0), (0.42, -18.5, 5, 4, -42), (0.50, -17, 15, 11, -70), (0.58, -9, 25, 17, -84), (0.67, 1, 28, 18, -76), (0.75, 11, 23, 14, -44), (0.83, 18.5, 13, 8, -8), (0.92, 21, 5, 4, 12), (1.0, 16.2, 0, 0, 0)])
+            swing=[(0.36, -16.2, 0, 0, 0), (0.42, -18.5, 9, 8, -46), (0.50, -17, 18, 13, -72), (0.58, -9, 25, 17, -84), (0.67, 1, 28, 18, -76), (0.75, 11, 23, 14, -44), (0.83, 18.5, 16, 11, -8), (0.92, 21, 10, 9, 10), (1.0, 16.2, 0, 0, 0)])
 STEP = dict(T=1.0, stride=0.0, duty=0.52, land=dict(br=0.0, fl=0.0, bl=0.5, fr=0.5), reach=0.0, wide=10.5,                   # on the spot, knees high
             swing=[(0.52, 0, 0, 0, 0), (0.58, -3, 5, 3, -40), (0.66, -1, 17, 9, -78), (0.75, 4, 26, 14, -84), (0.84, 6, 21, 11, -48), (0.93, 3, 8, 4, -8), (1.0, 0, 0, 0, 0)])
-WALK = dict(T=0.6, stride=48.0, duty=0.62, land=dict(br=0.0, fr=0.25, bl=0.5, fl=0.75), reach=14.9, wide=9.5,
-            swing=[(0.62, -14.9, 0, 0, 0), (0.67, -17.5, 2.5, 2.5, -28), (0.75, -11, 9, 8, -46), (0.83, 5, 9, 7, -26), (0.92, 17, 4, 3, 10), (1.0, 14.9, 0, 0, 0)])
+WALK = dict(T=0.9, stride=58.0, duty=0.62, land=dict(br=0.0, fr=0.25, bl=0.5, fl=0.75), reach=18.0, wide=9.5,
+            swing=[(0.62, -18.0, 0, 0, 0), (0.67, -20.5, 3, 2.5, -30), (0.75, -13, 10, 8, -48), (0.83, 5, 10, 7, -26), (0.92, 20, 4, 3, 10), (1.0, 18.0, 0, 0, 0)])
 
 
 @functools.lru_cache(None)
@@ -222,7 +228,7 @@ def walk(t, yaw=90.0, hyaw=34.0):
     p['hip'], p['chest'] = (1.2 * r, 61 - 1.5 * up, -27), (1.0 * c(1, 0.56), 62 + 1.5 * up, 26)
     p['hip_p'] = p['chest_p'] = 1.6 * up
     p['hip_w'], p['chest_w'], p['lean'] = 3.0 * c(1, 0.0), 2.0 * c(1, 0.25), -1.4 * r
-    p['head'], p['hpitch'] = (0, 131.5 - 2.0 * c(2, 0.08), 62.5 + 1.4 * c(2, 0.02)), 1 - 3.0 * c(2, 0.10)
+    p['head'], p['hpitch'] = (0, 131.5 - 1.1 * c(2, 0.08), 62.5 + 1.2 * c(2, 0.02)), 1 - 2.2 * c(2, 0.10)
     p['ear_l'], p['ear_r'] = 3 * c(2, 0.2), 3 * c(2, 0.24)
     p['tail'], p['twinkle'] = (46.0, 5.0 * c(1, 0.4)), f
     return p
@@ -233,7 +239,7 @@ def going(yaw, speed):
     return lambda t: (speed * t * math.sin(a), -speed * t * math.cos(a) * SIN9)
 
 
-VT, VW = TROT['stride'] / TROT['T'], WALK['stride'] / WALK['T']          # 50 px/s, the middle of the game's range, and 26
+VT, VW = TROT['stride'] / TROT['T'], WALK['stride'] / WALK['T']          # 50 px/s, the middle of the game's range, and 21
 for nm, yw, hy in (('', 90, 34), ('-threequarter', 45, 22), ('-towards', 0, 0), ('-away', 180, 180), ('-away-threequarter', 135, 150)):
     clip('trot' + nm, lambda t, yw=yw, hy=hy: trot(t, float(yw), float(hy)), TROT['T'], loop=True, fps=30, path=going(yw, VT))
     clip('walk' + nm, lambda t, yw=yw, hy=hy: walk(t, float(yw), float(hy)), WALK['T'], loop=True, fps=30, path=going(yw, VW))
@@ -275,21 +281,28 @@ joined('trot-start', act(0.6, [(0, STAND), (0.16, dict(hip=(0, 55, -26), hip_p=5
                          dict(fl=[(0.20, 0.60, 15)], br=[(0.20, 0.60, 10)], fr=[(0.40, 0.60, 3)], bl=[(0.42, 0.60, 3)]), path=_up(VT, 0.6)), 0.6, 'stand', 'trot', _up(VT, 0.6), fps=30)
 joined('trot-stop', act(0.9, [(0, T0), (0.16, dict(hip=(0, 55, -23), hip_p=6.0, chest=(0, 62, 24), chest_p=6.0, head=(0, 139, 53), hpitch=9.0, tail=(50.0, 0.0), mane=(0.0, 0.0))),
                               (0.42, dict(hip=(0, 61, -27), hip_p=-2.5, chest=(0, 59, 28), chest_p=-3.0, head=(0, 129, 65), hpitch=0.0, ear_l=8.0, ear_r=8.0)), (0.64, dict(hip=(0, 61.5, -27), hip_p=0.5, chest=(0, 63, 26), chest_p=1.0, head=(0, 137, 59), hpitch=5.0, tail=(36.0, 0.0))), (0.9, STAND)],
-                        dict(bl=[(0.02, 0.20, 8)], fr=[(0.02, 0.24, 11)], br=[(0.24, 0.42, 6)], fl=[(0.24, 0.46, 9)]), path=_down(VT, 0.5)), 0.9, 'trot', 'stand', _down(VT, 0.5), fps=15, fast=[(0, 0.5)])
-joined('walk-start', act(0.5, [(0, STAND), (0.16, dict(head=(0, 129, 63), hpitch=0.0, hip=(0, 59.5, -27))), (0.5, W0)],
-                         dict(br=[(0.12, 0.50, 8)], fr=[(0.24, 0.50, 6)], bl=[(0.38, 0.50, 2)], fl=[(0.36, 0.50, 3)]), path=_up(VW, 0.5)), 0.5, 'stand', 'walk', _up(VW, 0.5), fps=30)
-joined('walk-stop', act(0.7, [(0, W0), (0.30, dict(head=(0, 129, 64), hpitch=0.0, hip=(0, 61, -27), hip_p=-1.0, chest=(0, 61, 27), chest_p=-1.0)), (0.5, dict(head=(0, 136, 60), hpitch=5.0)), (0.7, STAND)],
-                        dict(fl=[(0.0, 0.20, 7)], bl=[(0.10, 0.30, 6)], fr=[(0.22, 0.40, 6)], br=[(0.32, 0.48, 5)]), path=_down(VW, 0.45)), 0.7, 'walk', 'stand', _down(VW, 0.45), fps=15, fast=[(0, 0.45)])
+                        dict(bl=[(0.02, 0.20, 8)], fr=[(0.02, 0.24, 11)], br=[(0.24, 0.42, 6)], fl=[(0.24, 0.46, 9)]), path=_down(VT, 0.5)), 0.9, 'trot', 'stand', _down(VT, 0.5), fps=30)
+joined('walk-start', act(0.7, [(0, STAND), (0.22, dict(head=(0, 129, 63), hpitch=0.0, hip=(0, 59.5, -27))), (0.7, W0)],
+                         dict(br=[(0.18, 0.70, 8)], fr=[(0.36, 0.70, 6)], bl=[(0.55, 0.70, 2)], fl=[(0.52, 0.70, 3)]), path=_up(VW, 0.7)), 0.7, 'stand', 'walk', _up(VW, 0.7), fps=30)
+joined('walk-stop', act(0.95, [(0, W0), (0.40, dict(head=(0, 129, 64), hpitch=0.0, hip=(0, 61, -27), hip_p=-1.0, chest=(0, 61, 27), chest_p=-1.0)), (0.68, dict(head=(0, 136, 60), hpitch=5.0)), (0.95, STAND)],
+                        dict(fl=[(0.0, 0.27, 7)], bl=[(0.13, 0.40, 6)], fr=[(0.29, 0.54, 6)], br=[(0.43, 0.65, 5)]), path=_down(VW, 0.60)), 0.95, 'walk', 'stand', _down(VW, 0.60), fps=30)
 
 # --- turning: about its front hooves, the face swinging past us while the hindquarters walk round behind ---------------------------------------------
 BACK = mirror(STAND)
 POSES['back'] = BACK
-clip('turn', act(1.15, [(0, STAND), (0.14, dict(hyaw=18.0, look=(-3.0, 0.0), head=(3, 131, 58), hip=(0, 59, -27), ear_l=9.0, ear_r=9.0)),
+def after(t, t0, T, f=2.3, d=4.5):
+    """What swings on when the body has stopped."""
+    return math.sin(TAU * f * (t - t0)) * math.exp(-d * (t - t0)) * float(K.ease((T - t) / 0.2)) if t > t0 else 0.0
+
+
+clip('turn', act(1.45, [(0, STAND), (0.14, dict(hyaw=18.0, look=(-3.0, 0.0), head=(3, 131, 58), hip=(0, 59, -27), ear_l=9.0, ear_r=9.0)),
                         (0.34, dict(yaw=62.0, hyaw=4.0, chest_w=-12.0, hip_w=5.0, lean=2.5, hip=(3, 60, -27), chest=(3, 62, 26), head=(9, 134, 54), fl=(12, 0, 34), fr=(-14, 0, 31), bl=(13, 0, -36), br=(-13, 0, -34))),
-                        (0.50, dict(yaw=8.0, hyaw=-14.0, chest_w=-14.0, hip_w=8.0, lean=0.0, hip=(1, 62, -27), chest=(0, 63, 26), head=(7, 138, 52), part=0.2)),
-                        (0.66, dict(yaw=-50.0, hyaw=-31.0, chest_w=-10.0, hip_w=8.0, lean=-2.5, look=(0.0, 0.0), hip=(-2, 60, -27), chest=(0, 61.5, 26), head=(2, 134, 57), part=-0.7)),
-                        (0.86, dict(yaw=-85.0, hyaw=-37.0, chest_w=1.0, hip_w=-2.0, lean=1.0, hip=(0, 60, -27), chest=(0, 60.5, 26), head=(-1, 132, 61), part=-1.0)), (1.15, BACK)],
-                 dict(br=[(0.10, 0.27, 8), (0.45, 0.60, 8), (0.80, 0.94, 5)], bl=[(0.27, 0.44, 8), (0.60, 0.78, 8)], fr=[(0.18, 0.34, 8), (0.50, 0.65, 8)], fl=[(0.34, 0.50, 8), (0.66, 0.84, 8)]), lag=EARS, over=blink(0.46, d=0.2)), 1.15, 'stand', 'back', fps=30)
+                        (0.51, dict(yaw=8.0, hyaw=-14.0, chest_w=-14.0, hip_w=8.0, lean=0.0, hip=(1, 62, -27), chest=(0, 63, 26), head=(7, 138, 52), part=0.2)),
+                        (0.70, dict(yaw=-50.0, hyaw=-31.0, chest_w=-10.0, hip_w=8.0, lean=-2.5, look=(0.0, 0.0), hip=(-2, 60, -27), chest=(0, 61.5, 26), head=(2, 134, 57), part=-0.7)),
+                        (0.92, dict(yaw=-85.0, hyaw=-37.0, chest_w=1.0, hip_w=-2.0, lean=1.0, hip=(0, 60, -27), chest=(0, 60.5, 26), head=(-1, 132, 61), part=-1.0)), (1.2, BACK), (1.45, BACK)],
+                 dict(br=[(0.10, 0.27, 8), (0.46, 0.61, 8), (0.87, 1.02, 5)], bl=[(0.28, 0.45, 8), (0.64, 0.84, 8)], fr=[(0.18, 0.34, 8), (0.51, 0.66, 8)], fl=[(0.35, 0.50, 8), (0.68, 0.88, 8)]), lag=EARS,
+                 over=both(blink(0.46, d=0.2), lambda t: dict(mane=(0.0, 15 * after(t, 0.80, 1.45)), tlag=tuple(4.5 * after(t, 0.84 + 0.015 * i, 1.45) for i in range(9)), tside=tuple(5.0 * after(t, 0.84 + 0.015 * i, 1.45) for i in range(9))))),
+     1.45, 'stand', 'back', fps=30)
 CLIPS['turn'].pose = (lambda f: lambda t: but(f(t), light=1 if t < 0.46 else -1))(CLIPS['turn'].pose)      # the light changes sides while the eyes are shut
 
 # --- sitting, and getting up: the head goes down to throw the rump up --------------------------------------------------------------------------------
