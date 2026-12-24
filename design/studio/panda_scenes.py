@@ -10,7 +10,7 @@ import math
 import kit as K
 from kit_act import act, add, blink, both, bump, hold, wave
 from kit_out import Clip
-from panda_clips import EARS, POSES as P0, SPECIES, TAU, W0, but, pair, seat, shaking
+from panda_clips import EARS, POSES as P0, SPECIES, TAU, W0, breathe, but, pair, seat, shaking
 from panda_model import LOOKS, SIT, STAND, model
 from scene_parts import all_feet, bounce, dozing, faced, knock, putter, rooted
 
@@ -213,7 +213,7 @@ scene('panda_snuggle-a-low-out', SNUG_REACH, seat([(0, LOW), (0.25, dict(happy=0
                                                   (1.08, dict(hpitch=-7.0, head=(3, 133, 23))), (1.26, dict(hpitch=9.0, head=(0, 139, 16), lid_l=1.0, lid_r=1.0, happy=1.0)), (1.6, SIT)]), 1.6, 'snug-low', 'sit', fps=15)
 scene('panda_snuggle-b-in', SNUG_REACH, seat([
     (0, SIT), (0.3, dict(hyaw=30.0, look=(4.0, 0.0))), (0.8, dict(wide=1.06)), (1.2, dict(hyaw=6.0, look=(1.0, 0.0), wide=1.0)), (1.85, dict(hyaw=2.0, look=(3.0, 0.0))), (2.05, dict(lean=-4.0, hip=(0, 45, -14), chest=(-3, 92, 0), head=(-5, 134, 17), hroll=-4.0, wide=1.08)),
-    (2.6, dict(B_SNUG, lid_l=0.3, lid_r=0.3, happy=0.0)), (3.0, dict(lid_l=0.5, lid_r=0.5)), (3.4, B_SNUG)]), 3.4, 'sit', 'snug-b', fps=15)
+    (2.6, dict(B_SNUG, lid_l=0.3, lid_r=0.3, happy=0.0)), (3.0, dict(lid_l=0.5, lid_r=0.5)), (3.4, B_SNUG)], over=breathe(1.7, 1.4, 1.2)), 3.4, 'sit', 'snug-b', fps=15)
 scene('panda_snuggle-b-loop', SNUG_REACH, asleep(B_SNUG, 0.8, False), 4.0, 'snug-b', 'snug-b', loop=True, fps=7.5)
 scene('panda_snuggle-b-fire-in', SNUG_REACH, seat([(0, B_SNUG), (0.25, dict(happy=0.0, lid_l=0.4, lid_r=0.4)), (0.8, B_FIRE)]), 0.8, 'snug-b', 'snug-b-fire', fps=15)
 scene('panda_snuggle-b-fire', SNUG_REACH, lambda t: add(asleep(B_FIRE, 0.8, False)(t), blink(1.2)(t)), 4.0, 'snug-b-fire', 'snug-b-fire', loop=True, fps=10)

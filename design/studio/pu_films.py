@@ -45,7 +45,7 @@ MOVES = {
         'nap': ['sit-rest', 'lie-down', 'loaf-rest', 'fall-asleep', ('nap', 2), 'wake', 'loaf-up', 'sit-rest'],
         'little-things': ['sit-rest', 'yawn', 'sneeze', 'shake_off', 'listen', 'ear_flick', 'sit_and_look', 'groom', 'wake_up', 'stretch', 'sit-rest'],
         'with-you': ['sit-rest', 'hello', 'tickle-in', ('tickle', 2), 'tickle-out', 'pickup', ('held', 2), 'put-down', 'pickup', 'held', 'let-go', 'air', 'land', 'dizzy', 'sit-rest'],
-        'wall': ['wall-on', ('climb', 3), 'wall-off', 'air', 'land', 'sit-rest'],
+        'wall': ['wall-on', ('climb', 5), 'wall-off', 'air', 'land', 'sit-rest'],
         'other-moves': ['hop', 'celebrate', 'dance-in', ('dance', 2), 'dance-out', 'fly-in', ('fly', 2), 'fly-out', 'stand-up', 'stand-rest']},
     'unicorn': {
         'gaits': ['stand-rest', 'trot-start', ('trot', 6), 'trot-stop', 'turn', 'trot-start', ('trot', 6), 'trot-stop', 'turn', 'walk-start', ('walk', 4), 'walk-stop', 'prance', 'stand-rest'],

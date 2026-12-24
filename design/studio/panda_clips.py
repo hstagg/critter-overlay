@@ -222,9 +222,9 @@ clip('wake_up', seat([
 clip('ear_flick', seat([(0, SIT), (0.14, dict(hroll=5.0, hyaw=-9.0, look=(-3.0, 2.5))), (0.72, {}), (0.95, SIT)],      # something at its ear: it twitches it twice, and looks up that way
     over=lambda t: dict(ear_r=-44 * bump(t, 0.04, 0.24) + 14 * bump(t, 0.18, 0.34) - 40 * bump(t, 0.34, 0.54) + 12 * bump(t, 0.48, 0.66))), 0.95, 'sit', 'sit', fps=30)
 clip('sit_and_look', seat([
-    (0, SIT), (0.12, dict(look=(-3.5, 0.0))), (0.48, dict(hyaw=-32.0, hpitch=9.0, chest_w=-5.0, head=(-5, 138, 17), look=(-1.0, 0.0), ear_l=6.0, ear_r=6.0)), (1.20, {}), (1.30, dict(look=(3.5, -1.0))),
-    (1.56, dict(hyaw=0.0, hpitch=1.0, head=(0, 135, 19))), (1.92, dict(hyaw=32.0, hpitch=9.0, hroll=0.0, chest_w=5.0, head=(5, 138, 17), look=(1.0, 0.0))), (2.2, dict(hroll=7.0)), (2.75, {}), (3.4, SIT)],
-    over=blink(1.5, 3.0)), 3.4, 'sit', 'sit', fps=15)
+    (0, SIT), (0.12, dict(look=(-3.5, 0.0))), (0.48, dict(hyaw=-32.0, hpitch=9.0, chest_w=-9.0, chest=(-3, 93, 0), lean=-2.0, head=(-5, 138, 17), look=(-1.0, 0.0), ear_l=6.0, ear_r=6.0)), (0.80, dict(ear_l=-8.0)), (0.95, dict(ear_l=6.0)), (1.20, {}), (1.30, dict(look=(3.5, -1.0))),
+    (1.56, dict(hyaw=0.0, hpitch=1.0, head=(0, 135, 19))), (1.92, dict(hyaw=32.0, hpitch=9.0, hroll=0.0, chest_w=9.0, chest=(3, 93, 0), lean=2.0, head=(5, 138, 17), look=(1.0, 0.0))), (2.2, dict(hroll=7.0)), (2.75, {}), (3.4, SIT)],
+    over=both(blink(1.5, 3.0), breathe(1.7, 1.4, 1.2))), 3.4, 'sit', 'sit', fps=15)
 clip('listen', seat([
     (0, SIT), (0.10, dict(ear_l=2.0)), (0.22, dict(ear_l=22.0, ear_r=8.0, wide=1.06)), (0.50, dict(hyaw=-18.0, hroll=-12.0, hpitch=9.0, head=(-4, 139, 16), look=(3.5, 1.5))), (1.18, {}),
     (1.44, dict(hyaw=0.0, hroll=4.0, look=(0.0, 0.0), ear_l=0.0, ear_r=0.0, wide=1.0)), (1.8, SIT)],

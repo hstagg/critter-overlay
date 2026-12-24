@@ -4,7 +4,9 @@
 - one of the unicorn's curls sunk into its back (its turn: three curls became two);
 - a forepaw's middle inside a hind foot (the panda, sitting up and getting up: the paw came out through the pink sole);
 - one eye open and one shut (its flight: a wink nobody meant);
-- a landing that floats: more than two frames between the end of the fall and the floor.
+- a landing that brakes: feet not down one frame after the fall ends (it dropped 38 pixels a frame, and then 11);
+- a dead stop: a third of a second in which nothing at all moves;
+- the unicorn's tail under the floor while its hooves are on it.
 Numbers only, nothing drawn.
 """
 import importlib
@@ -46,13 +48,22 @@ def main(modules):
         for clip, c in m.CLIPS.items():
             seen = {}
             if clip == 'land':
-                low = [g.y1 - g.h / K.MASTER for g in (K.solve(m.model(c.pose(t))) for t in (0.067, c.T))]
+                low = [g.y1 - g.h / K.MASTER for g in (K.solve(m.model(c.pose(t))) for t in (0.034, c.T))]
                 if low[0] > low[1] + 6:
-                    seen['floats'] = [(0.067, f'still {low[0] - low[1]:.0f} above the floor two frames in')]
-            for t in c.times():
+                    seen['floats'] = [(0.034, f'still {low[0] - low[1]:.0f} above the floor one frame in')]
+            still, last = 0.0, None
+            ts = [float(t) for t in c.times()]
+            for t, till in zip(ts, ts[1:] + [c.T]):
                 p = c.pose(t)
                 wink = ['an eye is shut, the other open'] if (p['lid_l'] > 0.84) != (p['lid_r'] > 0.84) else []
-                for f in [*faults(m.model(p)), *wink]:
+                now = np.concatenate([np.atleast_1d(np.asarray(v, float)).ravel() for k, v in sorted(p.items()) if k != 'twinkle' and not isinstance(v, str)])
+                still = still + till - t if last is not None and len(last) == len(now) and np.abs(now - last).max() < 0.02 else 0.0
+                last = now
+                dead = [f'dead still is {still:.2f} s'] if still > 0.30 and clip != 'look_at_cursor' else []
+                s = m.model(p)
+                low = min((q[1] for q in s.record['bones'].get('tail', ())), default=9.0) if p['y'] <= 0.5 and not clip.startswith(('wall', 'climb')) and 'bones' in s.record else 9.0
+                under = [f'its tail is {-low:.0f} under the floor'] if low < 1 else []
+                for f in [*faults(s), *wink, *dead, *under]:
                     seen.setdefault(f.split(' is')[0], []).append((round(t, 2), f))
             for k, v in seen.items():
                 bad += 1
