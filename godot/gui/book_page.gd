@@ -26,9 +26,9 @@ const Stage := preload("res://gui/book_stage.gd")
 const Book := preload("res://book.gd")
 const Species := preload("res://species.gd")
 
-const LIST_W := 262
-const STAGE := Vector2(482, 256)
-const STAGE_UNSEEN := Vector2(482, 316)
+const LIST_W := 255
+const STAGE := Vector2(478, 256)
+const STAGE_UNSEEN := Vector2(478, 316)
 const NONE := "none"               # `id` when a list is open and holds nothing
 const HIGH := 600                  # px, the two facing pages
 
@@ -158,7 +158,13 @@ func _front() -> Control:
 	for t in Book.TIERS:
 		var n := Book.find(seen(), {"stamp": t}).size()
 		var b := _way("%s  %d" % [t.capitalize(), n], _badge(t, n > 0), {"stamp": t})
-		b.disabled = n == 0
+		if n == 0:
+			_off(b)
+			var none := K.box(c.surface, 16)
+			none.content_margin_left = 12
+			none.content_margin_right = 12
+			b.add_theme_stylebox_override("disabled", none)
+			b.icon = Icons.badge(t, 15, c.surface, Palette.tier(t, w.dark).ink, true)
 		ways.add_child(b)
 	out.add_child(ways)
 
@@ -198,8 +204,13 @@ func _cover() -> Control:
 	for i in 2:
 		var beast := CritterView.make(["kitten", "rabbit"][i], 46, 56, 0.42, "sit", false, 1 if i == 0 else -1, [], true)
 		beast.material = Light.shadow(Color("#CDB4FF") if w.dark else Color("#EFE4FF"))
-		beast.position = Vector2(76 + 46 * i, 186)
-		art.add_child(beast)
+		# In a holder: a still swaps itself for its picture, and that keeps
+		# the holder's place, not its own.
+		var at := Control.new()
+		at.position = Vector2(76 + 46 * i, 186)
+		at.size = Vector2(46, 56)
+		at.add_child(beast)
+		art.add_child(at)
 	b.mouse_entered.connect(func():
 		art.lift = 0.06
 		art.queue_redraw())
@@ -312,6 +323,14 @@ func _way(text: String, icon: Texture2D, what: Dictionary) -> Button:
 	return b
 
 
+static func _off(b: Button) -> void:
+	# Nothing behind it for now, and still readable in either theme.
+	b.disabled = true
+	b.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	b.add_theme_color_override("font_disabled_color", K.c.ink2)
+	b.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.8))
+
+
 func _met(sp: String) -> bool:
 	return Collection.seen_of(w.main.economy, sp) > 0
 
@@ -388,8 +407,18 @@ func _look_out() -> Control:
 	b.add_theme_stylebox_override("normal", K.box(c.surface, 16))
 	b.add_theme_stylebox_override("hover", K.box(c.nav_h, 16))
 	var h := K.hbox(14)
-	var well := _scene(p, false, Vector2(84, 48))
+	# Who would be in it, side by side: a scene this small is only a smudge.
+	var well := PanelContainer.new()
+	well.add_theme_stylebox_override("panel", K.box(c.ph_bg, 12))
 	well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var pair := K.hbox(0)
+	var cast: Array = found[1] if not found[1].is_empty() else Book.default_cast(p).map(func(k): return Book.unpack(str(k))[0])
+	for i in cast.size():
+		if Species.has(cast[i]):
+			var view := CritterView.make(cast[i], 42, 48, 0.42, "sit", false, 1 if i == 0 and cast.size() > 1 else -1, [], true)
+			view.material = Light.shadow(c.sil)
+			pair.add_child(view)
+	well.add_child(K.margins(pair, 6, 0, 6, 0))
 	h.add_child(well)
 	var v := K.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -433,7 +462,7 @@ func _spread() -> Control:
 	ls.corner_radius_top_right = 0
 	ls.corner_radius_bottom_right = 0
 	l.add_theme_stylebox_override("panel", ls)
-	l.add_child(K.margins(_list(found), 12, 14, 8, 12))
+	l.add_child(K.margins(_list(found), 12, 12, 10, 12))
 	both.add_child(l)
 
 	var r := PanelContainer.new()
@@ -460,14 +489,14 @@ func _list(found: Array) -> Control:
 		w.rebuild(false))
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(back)
-	v.add_child(K.margins(UI.label(list_name(), 20, c.ink, 600, true), 6, 0, 0, 0))
+	v.add_child(K.margins(UI.label(list_name(), 20, c.ink, 600, true), 12, 0, 0, 0))
 	var of := by.duplicate()
 	of.erase("seen")
 	of.erase("words")
 	if not by.has("stamp") and not by.has("ids"):
 		var all := Book.find(seen(), of)
 		var got := all.filter(func(p): return seen().has(p.id)).size()
-		v.add_child(K.margins(UI.label("%d of %d seen" % [got, all.size()], 13, c.ink2, 700), 6, 0, 0, 0))
+		v.add_child(K.margins(UI.label("%d of %d seen" % [got, all.size()], 13, c.ink2, 700), 12, 0, 0, 0))
 		var kinds := ["", "seen", "not"]
 		var pick := K.seg(["All", "Seen", "Not yet"], kinds.find(by.get("seen", "")), func(i):
 			by["seen"] = kinds[i]
@@ -536,7 +565,7 @@ func _list_row(p: Dictionary) -> Control:
 	if Book.locked(p, w.pages._full()):
 		h.add_child(UI.icon(Icons.line("lock", 15, c.ink2)))
 	else:
-		h.add_child(UI.icon(_badge(Book.tier_of(int(seen()[p.id].best)) if got else p.tier, got)))
+		h.add_child(UI.icon(_badge(Book.tier_of(int(seen()[p.id].best)) if got else p.tier, got, p.id == id)))
 	var n := UI.label(p.name, 14, c.ink if got or p.id == id else c.ink2, 800 if got else 600)
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -550,9 +579,9 @@ func _list_row(p: Dictionary) -> Control:
 	return b
 
 
-func _badge(tier: String, got: bool) -> Texture2D:
+func _badge(tier: String, got: bool, on := false) -> Texture2D:
 	var c := K.c
-	return Icons.badge(tier, 15, Palette.tier(tier, w.dark).fill, c.badge_line) if got else Icons.badge(tier, 15, c.surface, c.dash, true)
+	return Icons.badge(tier, 15, Palette.tier(tier, w.dark).fill, c.badge_line) if got else Icons.badge(tier, 15, c.nav_sel if on else c.surface, c.ink2 if on else c.dash, true)
 
 
 func _page(p: Dictionary) -> Control:
@@ -606,17 +635,17 @@ func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:
 	var c := K.c
 	var tier := Book.tier_of(int(e.get("best", 0)))
 	var h := K.hbox(12)
-	var words := K.vbox(6)
+	var words := K.vbox(4)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_child(UI.label(p.name, 24, c.ink, 600, true))
-	var note := UI.wrap(p.line, 16, c.ink_body, 340)
+	var note := UI.wrap(p.line, 16, c.ink, 340)
 	note.add_theme_font_override("font", slanted())
 	words.add_child(note)
 	var again := K.button("Watch again", "bs", "play", true, func():
 		if is_instance_valid(stage):
 			stage.play())
 	again.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	words.add_child(again)
+	words.add_child(K.margins(again, 0, 8, 0, 4))
 	h.add_child(words)
 	var s := Stamp.make(tier, day(int(e.get("first", 0))))
 	s.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -706,7 +735,9 @@ func _turner() -> void:
 		var b := K.button("Previous" if d < 0 else "Next", "bq", "left" if d < 0 else "right", true, func():
 			id = to
 			w.rebuild(false))
-		b.disabled = to == ""
+		if to == "":
+			_off(b)
+			b.modulate.a = 0.45
 		if d > 0:
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			var n := UI.label("Page %d of %d" % [at + 1, found.size()] if at >= 0 else "", 13, K.c.ink2, 700)
@@ -722,7 +753,11 @@ static func slanted() -> Font:
 	# The keeper's own hand: Nunito leaning over (it has no italic here).
 	if _slant == null:
 		_slant = FontVariation.new()
-		_slant.base_font = UI.font(700)
+		var plain: Font = UI.font(600)
+		_slant.base_font = plain
+		if plain is FontVariation:   # a variation of a variation starts from the file: its weight again
+			_slant.base_font = plain.base_font
+			_slant.variation_opentype = plain.variation_opentype
 		_slant.variation_transform = Transform2D(Vector2(1, 0.0), Vector2(0.18, 1), Vector2.ZERO)
 	return _slant
 

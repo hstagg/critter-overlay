@@ -97,12 +97,12 @@ func _theme(name: String) -> void:
 	w.page = "book"
 	w.rebuild(false)
 	w.show()
-	await _snap(name + "-0-empty", 0.8)
+	await _snap(name + "-0-empty", 2.5)
 	_fill()
 	var b = w.pages.book
 	b.id = ""
 	w.rebuild(false)
-	await _snap(name + "-1-front", 0.8)
+	await _snap(name + "-1-front", 1.2)
 	b.open_list({"chapter": "friends"})
 	await _snap(name + "-2-seen", 2.6)
 	b.turn_to("pair:hedgehog_defence")

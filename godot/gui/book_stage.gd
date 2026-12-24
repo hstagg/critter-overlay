@@ -420,7 +420,7 @@ func _exit_tree() -> void:
 		if is_instance_valid(st.critter):
 			st.critter.queue_free()
 	stands.clear()
-	if not _loaded.is_empty():
+	if not _loaded.is_empty() and not get_tree().process_frame.is_connected(let_go_art):
 		# After the frame, when the sprites have gone. What the next page's
 		# stage draws too stays, and stays on the list, until that one goes.
 		get_tree().process_frame.connect(let_go_art, CONNECT_ONE_SHOT)
