@@ -384,8 +384,9 @@ public class CritterScreen {
 
 function Ask-ToClose {
     # A close request to the app's main window, as an installer or Windows
-    # sends one. (taskkill without /F reports success and reaches nothing:
-    # none of the app's windows is one it counts.)
+    # sends one. (taskkill without /F makes the app save and quit too, but
+    # with the welcome or the report window up, that window gets the request
+    # and closes only itself.)
     $p = Running | Select-Object -First 1
     if (-not $p) { return $false }
     [CritterWin]::Close([uint32]$p.Id, "Critter Overlay")
