@@ -37,7 +37,7 @@ STAND = dict(
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=0.0, br_w=0.0,
     ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # + pricked forward, - laid back; and tipped outwards
     lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, dizzy=0.0, spin=0.0, breath=0.0,
-    tail=(38.0, 0.0), tlag=(0.0,) * 9, tside=(0.0,) * 9, mane=(0.0, 0.0), lock=(0.0, 0.0), part=1.0, twinkle=0.0,
+    tail=(38.0, 0.0), tlag=(0.0,) * 9, tside=(0.0,) * 9, mane=(0.0, 0.0), lock=(0.0, 0.0), part=1.0, twinkle=0.0, floor=1.0,
 )
 SIT = dict(
     STAND, yaw=0.0, hip=(0, 37, -25), hip_p=36.0, chest=(0, 69, 14), chest_p=40.0, belly=0.0, head=(0, 133, 34), hyaw=0.0, hpitch=5.0,
@@ -84,6 +84,31 @@ def ringlet(s, name, c, r, slot, spin=0.0):
     """A round curl. Its spiral always faces us, as it does in both of today's drawings."""
     s.group(name, k=1)
     s.egg(name, c, v3(r, r, r) - 1.2, K.camera().T @ rot(0, 0, spin), part='curl', rest=((100.0 * slot, 0, 0), (10, 10, 10)))
+
+
+def ears_and_horn(s, at, R, p):
+    """What stands on its head: ears, horn, forelock. A hat is drawn round them (pu_wear.py). Gives the horn's base, way and tip."""
+    for sd, e, w in ((1, p['ear_l'], p['ear_wl']), (-1, p['ear_r'], p['ear_wr'])):
+        E = R @ rot(0, 0, sd * (16 + 0.35 * abs(e) + w)) @ rot(sd * w * 0.7, -e)
+        b = at(skull(sd * 78, 50, 0.96))
+        g = 'ear' + ('l' if sd > 0 else 'r')
+        s.group(g, k=6)
+        for c, r in (((0, 6, 0), (10, 12.4, 6)), ((0, 17, 0), (6.8, 13.4, 4.2)), ((0, 26, 0), (3.0, 12.4, 2.6))):
+            s.egg(g, b + E @ v3(c), r, E, part='ear', rest=(c, r))
+    hb, hd = at(skull(0, 62, 0.97)), R @ unit([0, 1.0, 0.42])
+    tip = hb + hd * 47
+    s.group('horn', k=1)
+    s.limb('horn', hb, tip, 7.4, 0.9, near=R[:, 2], part='horn')
+    s.group('ring', k=1)
+    s.egg('ring', hb + hd * 4.5, (10, 2.6, 10), K.aim(hd, R[:, 2]), part='ring')
+    lx, ly = p['lock']
+    for g, sh, way, r in (('fore1', 1, [(10, 72), (-14, 66), (-36, 52), (-50, 36), (-55, 21)], [8, 13, 13, 10, 7]), ('fore2', 2, [(14, 70), (36, 61), (54, 47), (62, 30)], [9, 12.5, 11, 7.5])):
+        k = len(way) - 1
+        rope(s, g, [at(skull(az * p['part'] + lx * i / k, el + ly * i / k, 1.0 + 0.02 * i / k)) for i, (az, el) in enumerate(way)], r, sh, 5)
+        az, el = way[-1]
+        t = (1 if az > 0 else -1) * p['part']
+        ringlet(s, 'curl-' + g, at(skull(az * p['part'] + lx - t * 5, el + ly - 5, 1.05)), 7.6 if az < 0 else 6.6, sh + 1, 90 if t > 0 else 0)
+    return hb, hd, tip
 
 
 def tall(y, low, high):
@@ -162,7 +187,7 @@ def model(p, version=''):
     lift, swing = p['tail']
     fwd = unit(v3(back[0], 0, back[2] - 1e-6))
     across = unit(np.cross([0, 1.0, 0], -fwd))
-    low, was = 14.0, None
+    low, was = 14.0 - 110.0 * (1 - p['floor']), None                     # on a wall there is no floor for it to lie on
     a, sw, q, pts = math.degrees(math.asin(max(-1, min(1, back[1])))) * 0.6 + lift, swing, root, [root]
     for i, t in enumerate((0, -17, -25, -26, -25, -18, -6, 4, 14)):       # how each joint bends down, and the end back up
         a += t + p['tlag'][i]
@@ -207,26 +232,7 @@ def model(p, version=''):
     s.egg('head', H, SKULL, R, part='skull', rest=((0, 0, 0), SKULL))
     m = ((0, -SKULL[1] * 0.45, SKULL[2] * 0.80), (22.5, 14.6 + 2.5 * p['mouth'], 21.5))
     s.egg('head', H + R @ v3(m[0]), m[1], R, part='muzzle', rest=m)
-    for sd, e, w in ((1, p['ear_l'], p['ear_wl']), (-1, p['ear_r'], p['ear_wr'])):
-        E = R @ rot(0, 0, sd * (16 + 0.35 * abs(e) + w)) @ rot(sd * w * 0.7, -e)
-        b = at(skull(sd * 78, 50, 0.96))
-        g = 'ear' + ('l' if sd > 0 else 'r')
-        s.group(g, k=6)
-        for c, r in (((0, 6, 0), (10, 12.4, 6)), ((0, 17, 0), (6.8, 13.4, 4.2)), ((0, 26, 0), (3.0, 12.4, 2.6))):
-            s.egg(g, b + E @ v3(c), r, E, part='ear', rest=(c, r))
-    hb, hd = at(skull(0, 62, 0.97)), R @ unit([0, 1.0, 0.42])
-    tip = hb + hd * 47
-    s.group('horn', k=1)
-    s.limb('horn', hb, tip, 7.4, 0.9, near=R[:, 2], part='horn')
-    s.group('ring', k=1)
-    s.egg('ring', hb + hd * 4.5, (10, 2.6, 10), K.aim(hd, R[:, 2]), part='ring')
-    lx, ly = p['lock']
-    for g, sh, way, r in (('fore1', 1, [(10, 72), (-14, 66), (-36, 52), (-50, 36), (-55, 21)], [8, 13, 13, 10, 7]), ('fore2', 2, [(14, 70), (36, 61), (54, 47), (62, 30)], [9, 12.5, 11, 7.5])):
-        k = len(way) - 1
-        rope(s, g, [at(skull(az * p['part'] + lx * i / k, el + ly * i / k, 1.0 + 0.02 * i / k)) for i, (az, el) in enumerate(way)], r, sh, 5)
-        az, el = way[-1]
-        t = (1 if az > 0 else -1) * p['part']
-        ringlet(s, 'curl-' + g, at(skull(az * p['part'] + lx - t * 5, el + ly - 5, 1.05)), 7.6 if az < 0 else 6.6, sh + 1, 90 if t > 0 else 0)
+    hb, hd, tip = ears_and_horn(s, at, R, p)
     # a glint by the horn, facing us
     C = K.camera()
     g = tip + C.T @ v3(12, -3, 0)
@@ -254,6 +260,8 @@ LASH = ((-0.8, -0.62, -7, -4), (-0.3, -0.98, -4, -8), (0.3, -1.0, 1, -9))
 
 def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     """Tall and dark, a lit iris in its upper half, a small star among the shines, three lashes at the outer corner."""
+    if wd < 0.24:                                                        # nearly edge on: gone, not a row of dashes
+        return
     w = cv.window(q[0] - 40, q[1] - 40, q[0] + 40, q[1] + 40)
     if w is None:
         return

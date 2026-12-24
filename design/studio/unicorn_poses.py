@@ -19,7 +19,7 @@ AIR = dict(                                                             # tucked
 )
 WALL = dict(                                                            # up a wall to its right, a hoof's width off it
     STAND, yaw=90.0, hip=(0, 52, 4), hip_p=84.0, chest=(0, 104, 6), chest_p=84.0, head=(0, 170, -8), hyaw=30.0, hpitch=6.0,
-    fl=(12, 124, 62), fr=(-12, 104, 62), fl_p=90.0, fr_p=90.0, bl=(13, 6, 62), br=(-13, 26, 62), bl_p=90.0, br_p=90.0, tail=(14.0, 0.0), ear_l=-8.0, ear_r=-8.0,
+    fl=(12, 124, 62), fr=(-12, 104, 62), fl_p=90.0, fr_p=90.0, bl=(13, 6, 62), br=(-13, 26, 62), bl_p=90.0, br_p=90.0, tail=(-34.0, 0.0), floor=0.0, ear_l=-8.0, ear_r=-8.0,
 )
 REAR = dict(                                                            # the levade: haunches deep, forelegs folded, head over its hind feet
     STAND, yaw=74.0, hip=(0, 47, -26), hip_p=38.0, chest=(0, 84, 12), chest_p=44.0, belly=0.0, head=(0, 158, 14), hyaw=32.0, hpitch=8.0,

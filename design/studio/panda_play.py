@@ -86,7 +86,7 @@ clip('dizzy', seat([
     over=both(reeling, lambda t: dict(hyaw=8 * wave(t, 2.34, 2.66, 1.5, 0.3)))), 3.1, 'sit', 'sit', fps=15, fast=[(1.86, 2.1)])
 
 # --- on the wall --------------------------------------------------------------------------------------------------------------------------------------
-CLIMB_T, GAIN = 1.6, 44.0
+CLIMB_T, GAIN = 1.6, 38.0
 _between = lambda f, a, b: float(K.ease((f - a) / (b - a)))
 
 
@@ -99,7 +99,7 @@ def climb(t, down=False):
     out = lambda a, b: math.sin(math.pi * min(1, max(0, (f - a) / (b - a))))
     for n, a, b in (('fr', 0.02, 0.24), ('fl', 0.52, 0.74)):
         x, y, z = WALL[n]
-        p[n] = (x, y + GAIN * _between(f, a, b) - Y, z - 13 * out(a, b))
+        p[n] = (x, y + GAIN * _between(f, a, b) - Y, z - 5 * out(a, b))
         p[n + '_p'] = WALL[n + '_p'] - 26 * out(a, b)
     for n, a in (('br', 0.30), ('bl', 0.39)):
         x, y, z = WALL[n]
@@ -110,8 +110,8 @@ def climb(t, down=False):
     hx, hy, hz = WALL['head']
     p['chest'] = (WALL['chest'][0] + 3 * r, WALL['chest'][1] + 3 * pull, WALL['chest'][2])
     p['hip'] = (WALL['hip'][0] - 2 * r, WALL['hip'][1] - 3.5 * pull, WALL['hip'][2] - 2 * pull)
-    p['head'] = (hx + 4 * r, hy + 3 * pull - 2 * abs(r), hz + 5 * abs(r) - 2 * pull)
-    p['hyaw'], p['hpitch'], p['hroll'] = WALL['hyaw'] - 9 * r + (0 if not down else -4), WALL['hpitch'] + 5 * pull - (16 if down else 0), 8 * abs(r) - 3 * pull
+    p['head'] = (hx + 4 * r, hy + 3 * pull - 2 * abs(r), hz - 7 * max(0.0, r) + 3 * max(0.0, -r) - 2 * pull)
+    p['hyaw'], p['hpitch'], p['hroll'] = WALL['hyaw'] - 14 * max(0.0, r) - 6 * min(0.0, r) + (0 if not down else -4), WALL['hpitch'] + 5 * pull - (16 if down else 0), 8 * abs(r) - 3 * pull
     p['lid_l'] = p['lid_r'] = 0.75 * pull ** 2 * (0 if down else 1)
     return p
 
@@ -131,7 +131,7 @@ clip('wall-on', act(1.0, [
     (0.76, dict(hip=(0, 52, -6), hip_p=62.0, chest=(0, 101, 8), chest_p=66.0, head=(0, 150, 10), hpitch=10.0, fr=(-26, 122, 66), fr_p=88.0, fl=(26, 128, 64), fl_p=80.0, br=(-28, 10, 34), br_p=40.0, bl=(28, 0, 0), knee=WALL['knee'])), (1.0, WALL)],
     dict(fr=[(0.14, 0.50, 10), (0.58, 0.76, 5)], fl=[(0.24, 0.72, 10), (0.80, 0.96, 4)], br=[(0.44, 0.74, 6), (0.80, 0.98, 2)], bl=[(0.64, 1.0, 6)]), lag=EARS), 1.0, 'stand', 'wall', fps=15)
 clip('wall-off', seat([
-    (0, WALL), (0.16, dict(hip=(0, 46, 14), hip_p=70.0, chest=(0, 98, 8), head=(0, 148, -4), hyaw=20.0, hpitch=-6.0)), (0.34, dict(hip=(0, 48, 0), chest=(0, 100, -6), chest_p=94.0, head=(0, 146, -12), wide=1.14, ear_l=-14.0, ear_r=-14.0, **ARMS(44, 128, 48, 60))),
+    (0, WALL), (0.16, dict(hip=(0, 46, 14), hip_p=70.0, chest=(0, 98, 8), head=(0, 148, -4), hyaw=20.0, hpitch=-6.0)), (0.34, dict(hip=(0, 48, 0), chest=(0, 100, -6), chest_p=94.0, head=(0, 148, -14), hyaw=14.0, wide=1.14, ear_l=-14.0, ear_r=-14.0, **ARMS(50, 104, 50, 60))),
     (0.56, but(AIR, y=22.0))]), 0.56, 'wall', 'air', fps=30)
 
 # --- up in the air on its own account ------------------------------------------------------------------------------------------------------------------------

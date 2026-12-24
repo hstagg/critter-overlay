@@ -123,10 +123,12 @@ def model(p, version=''):
             s.over = (*s.over, n)
     up2 = unit(v3(p['head']) - chest)
     grip = 'fr'
+    throat = W(chest * 0.38 + v3(p['head']) * 0.62) - v3(0, 22, 0)
+    throat[1] = max(throat[1], 50.0)                                     # lying down, a scarf rests on the paws and not under the floor
     s.record = dict(head=(H, SKULL, R), body=W(mid), feet=feet,
                     anchors=dict(paw=soles[grip][0] + soles[grip][1] @ v3(0, -8, 8), mouth=H + R @ v3(0, -30, 64), scruff=W(chest + up2 * 34) - R @ v3(0, 0, 30),
                                  tail=W(hip + Lh @ v3(0, 13, -46))),
-                    neck=(W(chest * 0.42 + v3(p['head']) * 0.58) - v3(0, 24, 0), B @ K.aim(up2), 42),
+                    neck=(throat, B @ K.aim(up2), 42),
                     chest=(W(chest) + B @ Lc @ v3(0, -28, 26), B @ Lc, 34), grip=(soles[grip][0], soles[grip][1], 16))
     s.face = K.Face(H, R, sk, EYES, nose=NOSE, mouth=() if version == 'bamboo' and p['mouth'] < 0.04 else MOUTH, mouth_at=(0.0, -28.0), muzzle=5.0,
                     lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'],
@@ -137,6 +139,8 @@ def model(p, version=''):
 def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     """A tilted black patch and in it a round eye ringed with white. The patch slides with the eye as the head turns, so
     the face keeps its spacing, and only the eye inside follows a look."""
+    if wd < 0.24:                                                        # nearly edge on: gone, not a row of dashes
+        return
     lx, ly = f.look
     w = cv.window(q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46)
     if w is None:
