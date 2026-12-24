@@ -133,15 +133,15 @@ def asleep(t):
 
 clip('nap', rest(NAP, asleep), 4.0, 'nap', 'nap', loop=True, fps=10)
 clip('settle', move(1.5, [
-    (0, SIT), (0.2, dict(chest=(0, 57, 5), chest_p=66.0, head=(0, 119, 15), hpitch=-4.0, lid_l=0.5, lid_r=0.5, brow=-1.3)),
+    (0, SIT), (0.2, dict(chest=(0, 57, 5), chest_p=66.0, head=(0, 119, 15), hpitch=-4.0, lid_l=0.5, lid_r=0.5, brow=0.0)),
     (0.5, dict(yaw=32.0, hyaw=14.0, hip=(0, 34, -14), hip_p=26.0, chest=(0, 42, 18), chest_p=22.0, head=(-2, 90, 38), hpitch=0.0, lid_l=0.25, lid_r=0.25, tail=(16, 58, 104, 160), tail_w=(44, 74, 92, 100),
                fl=(11, 0, 42), fr=(-14, 0, 40), bl=(21, 0, 4), br=(-22, 0, 4), bl_w=18.0, br_w=18.0)),
-    (0.8, but(NAP, yaw=52.0, chest=(-4, 28, 17), head=(-9, 66, 43), hpitch=-4.0, hroll=3.0, fat=1.09, lid_l=0.5, lid_r=0.5, brow=-1.3, tail=(14, 40, 62, 90), tail_w=(48, 88, 126, 150), puff=0.95, ear_l=0.0, ear_r=0.0)),
-    (1.1, but(NAP, hroll=8.0, lid_l=0.8, lid_r=0.8, brow=-1.3, tail=(0, 8, 14, 30), tail_w=(60, 116, 176, 216), puff=0.80, ear_l=-4.0, ear_r=-4.0)), (1.5, NAP)],
+    (0.8, but(NAP, yaw=52.0, chest=(-4, 28, 17), head=(-9, 66, 43), hpitch=-4.0, hroll=3.0, fat=1.09, lid_l=0.5, lid_r=0.5, brow=0.0, tail=(14, 40, 62, 90), tail_w=(48, 88, 126, 150), puff=0.95, ear_l=0.0, ear_r=0.0)),
+    (1.1, but(NAP, hroll=8.0, lid_l=0.8, lid_r=0.8, brow=0.0, tail=(0, 8, 14, 30), tail_w=(60, 116, 176, 216), puff=0.80, ear_l=-4.0, ear_r=-4.0)), (1.5, NAP)],
     dict(fr=[(0.2, 0.44, 4), (0.62, 0.78, 3)], fl=[(0.26, 0.5, 4), (0.68, 0.84, 3)], bl=[(0.52, 0.68, 4)], br=[(0.60, 0.76, 4)]),
     lag=dict(tail=0.10, tail_w=0.12), own=dict(fr=[(-1, 0.32, 0.12)], fl=[(-1, 0.38, 0.12)])), 1.5, 'sit', 'nap')
 clip('wake', move(1.1, [
-    (0, NAP), (0.08, dict(ear_l=14.0)), (0.2, dict(ear_l=6.0, ear_r=8.0, lid_r=0.4, brow=-1.3, head=(-9, 76, 41), hpitch=-4.0)),
+    (0, NAP), (0.08, dict(ear_l=14.0)), (0.2, dict(ear_l=6.0, ear_r=8.0, lid_r=0.4, brow=0.0, head=(-9, 76, 41), hpitch=-4.0)),
     (0.32, dict(lid_l=0.0, lid_r=0.0, wide=1.12, brow=0.0, head=(-7, 82, 41), hpitch=6.0, hroll=0.0, hyaw=10.0)),
     (0.52, dict(yaw=36.0, hyaw=2.0, hip=(0, 34, -14), hip_p=24.0, hip_w=0.0, chest=(0, 47, 16), chest_p=30.0, chest_w=0.0, belly=2.0, fat=1.0, head=(-2, 97, 34), tail=(8, 34, 70, 116), tail_w=(52, 90, 118, 134), puff=0.96,
                 fl=(11, 0, 38), fr=(-13, 0, 36), bl=(21, 0, 4), br=(-22, 0, 4))),
@@ -188,7 +188,7 @@ def barking(t):
     return both(*out)(t)
 
 
-CROSS = but(SIT, chest=(0, 56, 9), chest_p=64.0, head=(0, 119, 24), hpitch=-3.0, brow=2.2, lid_l=0.12, lid_r=0.12, ear_l=-10.0, ear_r=-10.0, tail=(2, 50, 104, 178), fl=(12, 42, 40), fr=(-12, 42, 40))
+CROSS = but(SIT, chest=(0, 56, 9), chest_p=64.0, head=(0, 119, 24), hpitch=-3.0, brow=-2.5, lid_l=0.22, lid_r=0.22, ear_l=-10.0, ear_r=-10.0, tail=(2, 50, 104, 178), fl=(12, 42, 40), fr=(-12, 42, 40))
 clip('chitter', move(1.8, [(0, SIT), (0.18, CROSS), (1.40, {}), (1.54, but(SIT, hpitch=13.0, head=(0, 132, 5), lid_l=1.0, lid_r=1.0, chest=(0, 62, 0))), (1.66, {}), (1.8, SIT)], over=barking, own=HANDS), 1.8, 'sit', 'sit')
 
 # --- caught: one paw up, and only the tail speaks ------------------------------------------------------------------------------------------------

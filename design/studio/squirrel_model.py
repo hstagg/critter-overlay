@@ -125,6 +125,10 @@ def model(p):
                     anchors=dict(paw=W((v3(p['fl']) + v3(p['fr'])) / 2 + v3(0, 0, 9)), mouth=H + R @ v3(0, -30, 58), scruff=W(chest + nose_way * 22 - v3(0, 0, 14)), tail=bones[-1]),
                     neck=(W(chest * 0.5 + v3(p['head']) * 0.5 - v3(0, 12, 0)), B @ K.aim(nose_way), 28), chest=(W(chest) + B @ Lc @ v3(0, -20, 14), B @ Lc, 22),
                     grip=(W((v3(p['fl']) + v3(p['fr'])) / 2 + v3(0, 0, 8)), B, 13))
+    near = lambda q: (K.camera() @ (q - H))[2]                             # what crosses the face is saved again, to lay over a hat or glasses
+    s.over = [n for n in ('fl', 'fr', 'bl', 'br') if p[n][1] > 24 and near(W(p[n])) > 20 and np.hypot(*(K.camera() @ (W(p[n]) - H))[:2]) < 88]
+    if any(near(b) > 24 and np.hypot(*(K.camera() @ (b - H))[:2]) < 82 for b in bones[3:]):
+        s.over.append('tail')
     s.face = K.Face(H, R, SKULL, EYES, nose=NOSE, mouth=MOUTH, blush=(47, -18, 12.5, 6.6), lid=(p['lid_r'], p['lid_l']),
                     shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'],
                     brow=p['brow'], muzzle=8.0, mouth_at=(0.0, -29.0))

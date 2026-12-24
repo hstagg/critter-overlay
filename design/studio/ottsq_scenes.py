@@ -46,7 +46,7 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None):
 
     # --- the stare -------------------------------------------------------------------------------------------------------------
     def glare(p, r):                                                    # noses about 20 short of the line
-        return but(p, wide=1.16, brow=0.7, look=(3.0, 0.0)), r
+        return but(p, wide=1.16, brow=-1.0, look=(3.0, 0.0)), r
     ST_A, ra = glare(st(head=(0, -8, 14), chest=(0, -4, 5), hyaw=38.0, hpitch=2.0, **ears(8)), 0)
     ST_B, rb = glare(si(head=(12, -8, 8), chest=(5, -3, 3), lean=4.0, hyaw=38.0, hpitch=0.0, chest_w=20.0, fl=(4, 2, 0), fr=(4, 2, 0), **ears(8)), 0)
     edge = lambda p: (K.camera() @ K.v3(model(p).record['head'][0]))[0] + SKULLX(model)          # face half turned: the cheek is in front of the nose
@@ -81,7 +81,7 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None):
         own={'fl': [(-1, 0.52, 0.1), (1.34, 99, 0.16)], 'fr': [(-1, 0.46, 0.1), (1.34, 99, 0.16)]}, over=wag(0.85, 1.35, 2, (6, 13, 20, 28)))
 
     # --- a wash for a friend --------------------------------------------------------------------------------------------------------------
-    LEAN_A = meet(st(head=(0, 0, 26), chest=(0, 6, 12), hip=(0, 1, 7), hyaw=66.0, hpitch=-4.0, look=(2.0, -1.0), brow=-0.8, **lids(0.35)), 104)
+    LEAN_A = meet(st(head=(0, 0, 26), chest=(0, 6, 12), hip=(0, 1, 7), hyaw=66.0, hpitch=-4.0, look=(2.0, -1.0), brow=0.0, **lids(0.35)), 104)
     CHEEK_B = si(head=(15, -5, 4), chest=(5, -2, 2), hyaw=-16.0, hroll=17.0, lean=4.0, fl=(3, 0, 0), fr=(3, 0, 0), happy=1.0, **lids(1.0))
     poses.update({'wash-a': LEAN_A, 'wash-b': CHEEK_B})
     rw_a, rw_b = mouth(LEAN_A)[0] - 2, mouth(CHEEK_B)[0] + 0
@@ -99,7 +99,7 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None):
     one('mutual_groom-b-out', 0.6, [(0, CHEEK_B), (0.2, dict(lid_l=0.4, lid_r=0.4)), (0.34, si(hyaw=22.0, head=(2, 2, 0), **lids(0.0))), (0.6, SIT)], reach=rw_b, own=HANDS, a='wash-b')
 
     # --- side by side ------------------------------------------------------------------------------------------------------------------------
-    LEAN = si(lean=6.0, chest=(6, -3, 0), head=(18, -7, 2), hroll=13.0, hyaw=4.0, hpitch=1.0, fl=(6, -3, 0), fr=(6, -3, 0), brow=-0.8, happy=0.0, **lids(1.0))
+    LEAN = si(lean=6.0, chest=(6, -3, 0), head=(18, -7, 2), hroll=13.0, hyaw=4.0, hpitch=1.0, fl=(6, -3, 0), fr=(6, -3, 0), brow=0.0, happy=0.0, **lids(1.0))
     poses['lean'] = LEAN
     c = K.camera() @ K.v3(model(LEAN).record['head'][0])
     r_l = c[0] + SKULLX(model) * 0.985

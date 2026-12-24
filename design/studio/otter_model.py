@@ -137,6 +137,8 @@ def model(p):
                     anchors=dict(paw=W(v3(p['fr']) + v3(0, 0, 9)), mouth=H + R @ v3(0, -34, 58), scruff=W(chest + up * 26 - v3(0, 0, 16)), tail=bones[-1]),
                     neck=(W(chest * 0.5 + v3(p['head']) * 0.5 - v3(0, 14, 2)), B @ K.aim(up), 36), chest=(W(chest) + Rc @ v3(0, -26, 16), Rc, 28),
                     grip=(W((v3(p['fl']) + v3(p['fr'])) / 2 + v3(0, 0, 6)), B, 13))
+    near = lambda q: (K.camera() @ (q - H))[2]                             # what crosses the face is saved again, to lay over a hat or glasses
+    s.over = [n for n in ('fl', 'fr', 'bl', 'br') if p[n][1] > 24 and near(W(p[n])) > 20 and np.hypot(*(K.camera() @ (W(p[n]) - H))[:2]) < 88]
     s.face = K.Face(H, R, SKULL, EYES, nose=NOSE, mouth=MOUTH, blush=(39, -15, 9.5, 5.6), whiskers=WHISKERS,
                     lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
                     mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], muzzle=9.0, mouth_at=(0.0, -34.0))

@@ -120,20 +120,20 @@ def asleep(t):
 clip('nap', rest(NAP, asleep, dreaming, sway(4.8, 1.5, lift=3)), 4.8, 'nap', 'nap', loop=True, fps=10)
 clip('settle', move(1.6, [
     (0, SIT),
-    (0.24, dict(chest=(0, 71, 3), chest_p=68.0, head=(0, 131, 12), hpitch=-5.0, lid_l=0.5, lid_r=0.5, brow=-1.3)),
+    (0.24, dict(chest=(0, 71, 3), chest_p=68.0, head=(0, 131, 12), hpitch=-5.0, lid_l=0.5, lid_r=0.5, brow=0.0)),
     (0.56, dict(yaw=32.0, hyaw=16.0, hip=(0, 43, -18), hip_p=36.0, chest=(0, 56, 24), chest_p=34.0, head=(0, 105, 40), hpitch=0.0, lid_l=0.25, lid_r=0.25, belly=3.0, tail_w=(34, 78, 100, 110),
                 fl=(14, 0, 60), fr=(-18, 0, 56), bl=(27, 0, 6), br=(-27, 0, 6))),
     (0.82, dict(yaw=46.0, hyaw=22.0, hip=(-1, 40, -28), hip_p=8.0, chest=(-3, 38, 30), chest_p=4.0, head=(-5, 78, 56), hpitch=0.0, lid_l=0.45, lid_r=0.45, hip_w=-6.0, chest_w=-8.0, tail=(-26, -2, 4, 24),
                 tail_w=(36, 84, 118, 134))),
-    (1.05, but(NAP, yaw=56.0, hip=(-2, 32, -34), chest=(-6, 29, 31), head=(-10, 59, 60), hpitch=-3.0, hroll=2.0, fat=1.09, lid_l=0.6, lid_r=0.6, brow=-1.3, tail_w=(38, 90, 134, 156), ear_l=0.0, ear_r=0.0)),
-    (1.22, but(NAP, head=(-13, 50, 60), hroll=4.0, lid_l=0.75, lid_r=0.75, brow=-1.3, fat=1.06, ear_l=2.0, ear_r=2.0)),
+    (1.05, but(NAP, yaw=56.0, hip=(-2, 32, -34), chest=(-6, 29, 31), head=(-10, 59, 60), hpitch=-3.0, hroll=2.0, fat=1.09, lid_l=0.6, lid_r=0.6, brow=0.0, tail_w=(38, 90, 134, 156), ear_l=0.0, ear_r=0.0)),
+    (1.22, but(NAP, head=(-13, 50, 60), hroll=4.0, lid_l=0.75, lid_r=0.75, brow=0.0, fat=1.06, ear_l=2.0, ear_r=2.0)),
     (1.42, but(NAP, ear_l=6.0, ear_r=6.0)),
     (1.6, NAP)],
     dict(fr=[(0.22, 0.50, 5), (0.80, 1.0, 4)], fl=[(0.30, 0.58, 5), (0.88, 1.08, 4)], br=[(0.62, 0.78, 4), (0.98, 1.14, 3)], bl=[(0.70, 0.86, 4), (1.04, 1.20, 3)]),
     lag=dict(tail=0.08, tail_w=0.14), own=dict(fr=[(-1, 0.36, 0.14)], fl=[(-1, 0.44, 0.14)])), 1.6, 'sit', 'nap')
 clip('wake', move(1.3, [
     (0, NAP),
-    (0.18, dict(lid_l=1.0, lid_r=0.45, brow=-1.3, ear_l=-3.0, ear_r=-3.0, head=(-12, 58, 61), hpitch=-2.0)),
+    (0.18, dict(lid_l=1.0, lid_r=0.45, brow=0.0, ear_l=-3.0, ear_r=-3.0, head=(-12, 58, 61), hpitch=-2.0)),
     (0.42, dict(lid_l=0.2, lid_r=0.15, brow=0.0, head=(-8, 70, 59), hyaw=8.0, hroll=2.0, hpitch=4.0, ear_l=0.0, ear_r=0.0)),
     (0.68, dict(yaw=42.0, hyaw=2.0, hip=(-1, 38, -26), hip_p=20.0, hip_w=-4.0, chest=(-2, 58, 24), chest_p=36.0, chest_w=-6.0, belly=3.0, fat=1.02, head=(-3, 107, 40), hroll=0.0, lid_l=0.0, lid_r=0.0,
                 tail_w=(46, 78, 112, 128), tail=(-22, -4, 5, 30), fl=(15, 0, 58), fr=(-18, 0, 54), bl=(27, 0, 6), br=(-27, 0, 6))),
@@ -358,7 +358,7 @@ WATER = STAND['fr'][2]
 DUCK = but(STAND, hip=(0, 41, -44), hip_p=2.0, chest=(0, 36, 26), chest_p=0.0, head=(0, 74, 46), hpitch=-8.0, hyaw=30.0, ear_l=16.0, ear_r=16.0, happy=1.0, lid_l=1.0, lid_r=1.0, fat=1.04, mouth=0.3)
 REAR = but(STAND, hip=(0, 44, -40), hip_p=16.0, chest=(0, 64, 24), chest_p=26.0, head=(0, 116, 44), hyaw=36.0, hpitch=6.0, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.7)
 SMACK = but(STAND, hip=(0, 49, -40), hip_p=-6.0, chest=(0, 38, 36), chest_p=-6.0, head=(0, 80, 62), hyaw=38.0, hpitch=4.0, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.6, fat=1.03, fl=(17, 0, 74), fr=(-17, 0, 70))
-FACEFUL = but(STAND, hip=(0, 42, -46), hip_p=6.0, chest=(0, 50, 20), chest_p=14.0, head=(0, 100, 34), hyaw=26.0, hpitch=12.0, hroll=-8.0, lid_l=1.0, lid_r=1.0, happy=0.0, mouth=0.0, ear_l=18.0, ear_r=18.0, brow=-1.0)
+FACEFUL = but(STAND, hip=(0, 42, -46), hip_p=6.0, chest=(0, 50, 20), chest_p=14.0, head=(0, 100, 34), hyaw=26.0, hpitch=12.0, hroll=-8.0, lid_l=1.0, lid_r=1.0, happy=0.0, mouth=0.0, ear_l=18.0, ear_r=18.0, brow=0.0)
 
 
 def wringing(t):

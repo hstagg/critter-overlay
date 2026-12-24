@@ -30,7 +30,7 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08):
         book.clip(name, move(T * q, ks, st, path, lag or late, (lambda t: over(t / q)) if over else None, own), T * q, a, b, path=path)
 
     one('yawn', 1.9, [
-        (0, SIT), (0.26, {**head(0, -4, 2), **chest(-3), 'hpitch': 0.0, **lids(0.4), 'brow': -1.0}),
+        (0, SIT), (0.26, {**head(0, -4, 2), **chest(-3), 'hpitch': 0.0, **lids(0.4), 'brow': 0.0}),
         (0.72, {**head(0, 7, -6), **chest(4), **paws(5, 4, 5), 'hpitch': 22.0, 'mouth': 1.0, **lids(1.0), **ears(-16), 'breath': 1.0, 'brow': 0.0, **tail(4, 6, 8, 14)}),
         (1.08, dict(mouth=0.95, hpitch=24.0, hroll=4.0)), (1.34, {**head(0, -2, 1), **chest(-2), **paws(), 'hpitch': 2.0, 'hroll': 0.0, 'mouth': 0.0, **ears(0), 'breath': 0.0, **tail(0, 0, 0, 0)}),
         (1.48, dict(tongue=0.8, **lids(0.6))), (1.62, dict(tongue=0.0)), (1.9, SIT)], over=blink(1.74))
@@ -58,7 +58,7 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08):
         (0, SIT), (0.08, dict(ear_r=10.0 * ear, ear_wr=24.0, ear_l=8.0 * ear, look=(-4.0, 1.0))), (0.24, {'hroll': -12.0, 'hyaw': -16.0, **head(-4, 3, -1), **paws(4, 0), 'wide': 1.07}), (0.86, {}),
         (0.94, dict(ear_l=10.0 * ear, ear_wl=24.0, ear_wr=-4.0, look=(4.0, 1.0))), (1.10, {'hroll': 11.0, 'hyaw': 15.0, **head(4, 3, -1)}), (1.46, {}), (1.8, SIT)],
         over=both(blink(1.02), lambda t: dict(ear_wr=14 * bump(t, 0.45, 0.62)), lambda t: whip(t, 0.42, 0.5)))
-    one('wake_up', 1.5, [(0, SIT), (0.2, {**lids(1.0), **head(0, -5, 2), 'hpitch': 0.0}), (0.42, dict(brow=-1.0, **lids(0.45))), (0.64, lids(1.0)), (0.9, {**lids(0.1), 'brow': 0.0, **head(0, 3, -1), 'hpitch': 9.0}), (1.5, SIT)],
+    one('wake_up', 1.5, [(0, SIT), (0.2, {**lids(1.0), **head(0, -5, 2), 'hpitch': 0.0}), (0.42, dict(brow=0.0, **lids(0.45))), (0.64, lids(1.0)), (0.9, {**lids(0.1), 'brow': 0.0, **head(0, 3, -1), 'hpitch': 9.0}), (1.5, SIT)],
         over=both(shaking(0.86, 1.32, 0.5), lambda t: dict(hyaw=0.0)))
     one('ear_flick', 0.6, [(0, SIT), (0.6, SIT)], over=lambda t: dict(ear_r=-30 * ear * bump(t, 0.05, 0.25) - 20 * ear * bump(t, 0.27, 0.45), ear_wr=30 * bump(t, 0.05, 0.25) + 20 * bump(t, 0.27, 0.45),
                                                                       hroll=5 * wave(t, 0.03, 0.5, 2), hyaw=4 * wave(t, 0.05, 0.5, 2), lid_r=0.5 * bump(t, 0.06, 0.3)))
@@ -86,7 +86,7 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08):
         a = TAU * 1.15 * t
         return dict(hroll=13 * math.sin(a) * k, head=(10 * math.sin(a) * k, -4 * k + 3 * math.cos(a) * k, 6 * math.cos(a) * k), hyaw=10 * math.sin(a + 0.8) * k, lean=6 * math.sin(a - 0.6) * k,
                     chest=(5 * math.sin(a - 0.6) * k, 0, 0), fl=(14 * k + 5 * math.sin(a - 0.6) * k, 5 * k, 0), fr=(-14 * k + 5 * math.sin(a - 0.6) * k, 5 * k, 0), ear_l=12 * ear * math.sin(a - 1) * k, ear_r=-12 * ear * math.sin(a - 1) * k,
-                    lid_l=0.42 * k, lid_r=0.30 * k, brow=-1.0 * k, look=(4 * math.sin(a + 1.5) * k, 3 * math.cos(a + 1.5) * k), tail_w=tuple(v * math.sin(a - d) * k for v, d in ((2, 0.5), (8, 1.0), (14, 1.5), (20, 2.1))))
+                    lid_l=0.42 * k, lid_r=0.30 * k, brow=0.0 * k, look=(4 * math.sin(a + 1.5) * k, 3 * math.cos(a + 1.5) * k), tail_w=tuple(v * math.sin(a - d) * k for v, d in ((2, 0.5), (8, 1.0), (14, 1.5), (20, 2.1))))
     one('dizzy', 2.6, [(0, SIT), (2.05, {}), (2.14, lids(1.0)), (2.42, {}), (2.6, SIT)], over=both(reeling, shaking(2.05, 2.5, 0.8)))
 
     # --- glad to see you: a jump on the spot, then a wave
