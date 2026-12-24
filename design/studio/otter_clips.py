@@ -6,6 +6,8 @@
 """
 import math
 
+import numpy as np
+
 import kit as K
 from kit_act import blink, both, bump, hold, mirror, wave
 import ottsq_floor
@@ -326,16 +328,29 @@ _dive = keyed([(0, GATHER), (0.08, but(GATHER, happy=1.0, hip=(0, 50, -48), hip_
                         (0.27, but(SLIDE, hip=(0, 38, -62), hip_p=-6.0, chest=(0, 29, 53), head=(0, 53, 88), hpitch=0.0, fat=1.08, fl=(33, 16, 34), fr=(-33, 16, 34), fl_p=-60.0, fr_p=-60.0, bl=(20, 34, -114), br=(-20, 30, -114),
                                    tail=(12, 26, 40, 60))),
                         (0.36, but(SLIDE, head=(0, 63, 86), hip=(0, 31, -62), chest=(0, 33, 52), hpitch=10.0, tail=(9, 19, 29, 48))), (0.45, SLIDE)], hard=('happy',))
-clip('slide-in', lambda t: pushing(_dive(t), t), 0.45, 'gather', 'slide', path=FAST)
+def swum(p, much=1.0):
+    """Down on its belly, a front paw goes round the chest, not under it: wide at the shoulder, and lying flat until it is past it."""
+    low = much * float(np.clip((56 - p['chest'][1]) / 14, 0, 1))
+    q = dict(p)
+    for f, sd in (('fl', 1), ('fr', -1)):
+        x, y, z = p[f]
+        k = low * float(np.clip((z - 8) / 22, 0, 1) * np.clip((92 - z) / 22, 0, 1))
+        q[f] = (x + sd * 15 * k, y * (1 - 0.35 * k), z)
+        q[f + '_p'] = p[f + '_p'] * (1 - 0.6 * k)
+    return q
+
+
+clip('slide-in', lambda t: swum(pushing(_dive(t), t), float(K.ease((t - 0.09) / 0.07))), 0.45, 'gather', 'slide', path=FAST)
 clip('slide', rest(SLIDE, paddling), 0.8, 'slide', 'slide', loop=True, path=lambda t: (200.0 * t, 0.0))
 EASE = speeds((0, 200), (0.40, 70), (0.55, 70), (0.75, SPEED))             # it is walking as soon as it is up
-clip('slide-out', move(0.75, [
+_rise = move(0.75, [
     (0, SLIDE), (0.12, dict(lid_l=0.0, lid_r=0.0, head=(0, 74, 82), hpitch=10.0, ear_l=0.0, ear_r=0.0, chest=(0, 36, 51), fl=(24, 22, 44), fr=(-24, 14, 60), fl_p=-10.0, fr_p=0.0, fl_w=0.0, fr_w=0.0)),
     (0.30, but(_STAND, hip=(0, 38, -50), hip_p=-10.0, chest=(0, 47, 36), chest_p=8.0, belly=10.0, head=(0, 92, 64), hpitch=8.0, fl=(19, 0, 62), fr=(-19, 0, 46), bl=(22, 0, -54), br=(-22, 0, -46), tail=(-6, 4, 14, 40))),
     (0.44, but(_STAND, hip=(0, 52, -40), hip_p=-8.0, chest=(0, 42, 36), chest_p=0.0, belly=14.0, head=(0, 88, 65), hpitch=4.0, tail=(-34, -10, 16, 50))),
     (0.58, but(STAND, head=(0, 97, 60))), (0.75, STAND)],
     dict(fr=[(0.0, 0.20, [(0.09, (-43, 16, 48), -24)])], fl=[(0.02, 0.26, [(0.13, (43, 16, 42), -24)]), (0.52, 0.68, 6)], bl=[(0.14, 0.40, [(0.27, (40, 13, -76), -40)])], br=[(0.08, 0.34, [(0.20, (-40, 13, -76), -40)]), (0.44, 0.60, 6)]),
-    path=EASE, over=lambda t: dict(hyaw=7 * wave(t, 0.46, 0.74, 1.5))), 0.75, 'slide', 'stand', path=EASE)
+    path=EASE, over=lambda t: dict(hyaw=7 * wave(t, 0.46, 0.74, 1.5)))
+clip('slide-out', lambda t: swum(_rise(t), 1 - float(K.ease((t - 0.12) / 0.08))), 0.75, 'slide', 'stand', path=EASE)
 INTO, OUTOF = speeds((0, SPEED), (0.35, LOPE_SPEED)), speeds((0, LOPE_SPEED), (0.35, SPEED))
 clip('lope-in', move(0.35, [(0, STAND), (0.14, dict(hip=(0, 45, -44), chest=(0, 38, 32), chest_p=0.0, head=(0, 85, 60), belly=8.0, hpitch=3.0)), (0.35, GATHER)],
                       dict(br=[(0.08, 0.26, 12)], bl=[(0.12, 0.35, 14)], fl=[(0.04, 0.16, 6)], fr=[(0.02, 0.14, 7)]), path=INTO), 0.35, 'stand', 'gather', path=INTO)
