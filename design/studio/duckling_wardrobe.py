@@ -13,7 +13,7 @@ import math
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops
 
 import kit as K
 import kit_out as O
@@ -363,9 +363,14 @@ def beanie(s, R, f):
 
 
 # --- trying them on ---------------------------------------------------------------------------------------------------------------------------
+def loose(build, look, keep, hangs):
+    """A hat with a part that hangs: that part is left off while the head is drawn into its shell."""
+    return lambda f: dict(hat(build, look, keep)(f), low=hat(build, look, [g for g in keep if g not in hangs])(f))
+
+
 ITEMS = dict(
-    hat=hat(beanie, HAT, ['brim', 'hat', 'bob']), scarf=necklace(knitted, SCARF, ['scarf', 'end'], ('end',)),
-    pirate_bandana=hat(bandana, PIRATE, ['cap', 'ends', 'knot']), santa_hat=hat(santa, SANTA, ['brim', 'cone', 'bob']), moon_nightcap=hat(nightcap, NIGHT, ['brim', 'cone', 'star']),
+    hat=loose(beanie, HAT, ['brim', 'hat', 'bob'], ('bob',)), scarf=necklace(knitted, SCARF, ['scarf', 'end'], ('end',)),
+    pirate_bandana=loose(bandana, PIRATE, ['cap', 'ends', 'knot'], ('ends', 'knot')), santa_hat=loose(santa, SANTA, ['brim', 'cone', 'bob'], ('bob',)), moon_nightcap=loose(nightcap, NIGHT, ['brim', 'cone', 'star'], ('star',)),
     devil_horns=hat(horns, HORNS, ['horn1', 'horn-1']), bee_antennae=hat(antennae, BEE, ['band', 'stalk1', 'stalk-1', 'ball1', 'ball-1']), rain_hat=hat(rainhat, RAIN, ['cap', 'brim']),
     bell_collar=necklace(bell, BELL, ['band', 'bell'], ('bell',)), heart_tag=necklace(heart, HEART, ['band', 'tag'], ('tag',)),
     lucky_charm=necklace(charm, CHARM, ['b%d' % i for i in range(26)] + ['coin'], ('coin',)), lei=necklace(lei, LEI, ['f%d' % i for i in range(LEIS)]),
@@ -393,12 +398,21 @@ class Clothes(Wardrobe):
                 return None                                                      # drawn in, there is no neck to see
             it['tall'] = self.tall if r['head'][2] > r['neck'][2] else -3.5 / r['head'][3]      # from behind, the head is further off and hides nothing of it
             r = dict(r, neck=upright(r['neck']))
-            if r.get('floor', any(f[3] for f in r['feet'].values())):       # what hangs too low lies on the floor, it does not go through it
+            if r.get('floor', True):                                        # what hangs too low lies on the floor under the front of the neck, it does not go through it
                 layer = Image.new('RGBA', sh.size)
                 super().lay(name, layer, r, box, zoom, at)
-                layer.paste((0, 0, 0, 0), (0, round(at[1] + (box[3] + 5) * K.PX * zoom), sh.width, sh.height))
+                low = 0.158 * (r['neck'][2] + self.reach) + 1.5
+                layer.paste((0, 0, 0, 0), (0, round(at[1] + (box[3] + low) * K.PX * zoom), sh.width, sh.height))
                 sh.alpha_composite(layer)
                 return None
+        elif it['kind'] == 'head' and r['head'][3] < self.inside:           # drawn into the shell: nothing of it can stick out of the shell
+            if abs((r['head'][4] + 180) % 360 - 180) > 80:
+                return None
+            layer = Image.new('RGBA', sh.size)
+            super().lay(name, layer, dict(r, head=upright(r['head'])), box, zoom, at)
+            layer.putalpha(ImageChops.multiply(layer.getchannel('A'), sh.getchannel('A')))
+            sh.alpha_composite(layer)
+            return None
         return super().lay(name, sh, dict(r, head=upright(r['head'])) if it['kind'] == 'head' else r, box, zoom, at)
 
 
@@ -408,6 +422,7 @@ def wardrobe(sp, names=None):
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
     w = Clothes({**items, 'glasses': dict(kind='face', draw=spectacles(dict(skull=f['dome'][1], lens=f['lens'])))})
     w.floor, w.tall, w.lows = f['floor'], f['tall'], {}
+    w.reach, w.inside = f['neck'][1] + 4, 0.86 * f['dome'][1][0]
     return w
 
 
@@ -416,18 +431,17 @@ def module(sp):
 
 
 WALL = ('climb', 'climb_slip', 'wall_on', 'wall_off')                              # there is no floor to lie on
-BELLY = ('tickle_in', 'tickle', 'tickle_out', 'slide_stop', 'dizzy', 'dizzy_out', 'perch', 'perch_enjoy', 'perch_duck', 'perch_grip_in', 'perch_grip_out', 'nap', 'sit_to_nap', 'nap_to_sit')      # on the floor with no foot down
+AIR = ('held', 'pick_up', 'set_down', 'look_down', 'falling', 'flung', 'let_go', 'thrown', 'tumble', 'fly', 'take_off', 'fly_down', 'dragon_surf-a', 'dragon_ride-a')      # nor here: the game carries it
 
 
 def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look=None, mod=None):
     if clip not in wd.lows:
         ys = [dict(r, neck=r.get('neck') or [0, 999]) for r in rs]
         wd.lows[clip] = [False] * len(rs) if clip in WALL else W.under(ys, wd.floor, mod.CLIPS[clip].loop)
-    if clip in WALL:
+    if clip in WALL + AIR:
         rs = [dict(r, floor=False) for r in rs]
-    if clip in BELLY:
-        rs = [dict(r, floor=True) for r in rs]
-    names = [n + '-low' if n + '-low' in wd.items and wd.lows[clip][k] else n for n in wear]
+    short = lambda n: rs[k]['head'][3] < wd.inside if wd.items[n]['kind'] == 'head' else wd.lows[clip][k]
+    names = [n + '-low' if n + '-low' in wd.items and short(n) else n for n in wear]
     return kitten_wear.dressed(wd, clip, k, rs, box, zoom, names, look or list(mod.LOOKS)[0], mod)
 
 
