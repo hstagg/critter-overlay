@@ -28,6 +28,8 @@ const CLOCK := 1.0 / 30.0         # s a tick lasts: every picture is held for a 
 const RESTS := {"stand": "stand-rest", "sit": "sit-rest", "loaf": "loaf-rest", "nap": "nap", "walk": "walk", "wall": "climb", "held": "held", "air": "air"}
 # The ways from one pose to another.
 const JOINS := ["walk-start", "walk-stop", "sit-down", "stand-up", "lie-down", "loaf-up", "fall-asleep", "wake", "let-go", "land"]
+# Moves that go round and round in a pose of their own, each with a way in and a way out: "dance-in", "dance", "dance-out".
+const ROUNDS := ["dance", "fly", "lucky_wave"]
 const CLOSE := 14.0               # px at zoom 1: near enough to where it was going; the rest is made up in the next clip
 const LOOK := "look_at_cursor"    # not a film: the head turned 7 ways across and 3 up, to pick from
 const CLIMB_RATE := 1.5           # it goes up a wall this much quicker than it was drawn, or a tall screen takes most of a minute
@@ -46,6 +48,7 @@ var cur := "sit-rest"             # the clip on the screen
 var cur_t := 0.0                  # s into it
 var face_shown := 1               # the way its picture faces: the turn clip brings it round to facing
 var from_x := 0.0                 # where it was when the clip began
+var from_lift := 0.0              # and how high
 var stretch := 1.0                # how much of its clip's way along it takes, to stop just where it is going
 var slip := 0.0                   # px made up over this clip
 var standing := false             # resting on its feet, not sitting
@@ -90,12 +93,14 @@ static func about(shape_id: String) -> Dictionary:
 			q.near = PackedInt32Array(q.near)
 	# From every pose to every other: the first join of the shortest way.
 	d.steps = {}
-	for from in RESTS:
+	var rounds: Array = ROUNDS.filter(func(b): return d.clips.has(b))
+	var joins: Array = JOINS + rounds.map(func(b): return b + "-in") + rounds.map(func(b): return b + "-out")
+	for from in RESTS.keys() + rounds.map(func(b): return d.clips[b].start):
 		var first := {from: ""}
 		var line := [from]
 		while not line.is_empty():
 			var p: String = line.pop_front()
-			for j in JOINS:
+			for j in joins:
 				if d.clips.has(j) and d.clips[j].start == p and not first.has(d.clips[j].end):
 					first[d.clips[j].end] = first[p] if first[p] != "" else j
 					line.append(d.clips[j].end)
@@ -329,7 +334,7 @@ func _begin(b: String, _duration: float) -> void:
 
 
 func _end_behaviour() -> void:
-	var on_feet: bool = info.clips[act].end != "sit"
+	var on_feet: bool = info.clips[act + "-out" if act in ROUNDS else act].end != "sit"
 	var finished := act
 	act = ""
 	if not act_paired:
@@ -563,7 +568,9 @@ func _finish() -> void:
 	if cur_t < _len() and cur != LOOK:
 		return
 	slip = 0.0
-	lift = 0.0
+	if wall.is_empty() and not info.clips[cur].loop:
+		from_lift += info.clips[cur].way.y * unit()      # it may end up in the air: a take-off, before a flight
+	lift = from_lift
 	if info.clips[cur].end == "back":
 		face_shown = -face_shown
 	if cur == act:
@@ -592,7 +599,7 @@ func _along(to_end: float) -> void:
 	if c.loop and cur == act:
 		return                # a walk shown as a move, on the Admin page: on the spot
 	position.x = from_x + (at.x * unit() * stretch) * face_shown + slip * clampf(cur_t / c.len, 0.0, 1.0)
-	lift = at.y * unit()
+	lift = from_lift + at.y * unit()
 
 
 func _frame() -> int:
@@ -679,6 +686,7 @@ func _in_hand(dt: float) -> void:
 	var to := "air" if flung() else "held"
 	var way: Array = ["pickup", "held"] if to == "held" else ["let-go", "air"]
 	vx = 0.0
+	from_lift = 0.0
 	lift = 0.0
 	if not cur in way:
 		if mirrored:
@@ -989,10 +997,10 @@ func _dress(c: Dictionary, f: int) -> void:
 	if _wear.has("neck"):
 		var n: PackedFloat32Array = c.neck.slice(f * 7, f * 7 + 7)
 		if _hang(pic.neck, _wear.neck, Vector2(n[0], -n[1]) * u, n[4], n[5], n[6]):
-			# The head hangs over it: its outline is an oval, a little bigger than the head for the line round it.
+			# The head hangs over it, unless it is the further one: its outline is an oval, a little bigger than the head for the line round it.
 			var oval := Transform2D(deg_to_rad(h[6]), Vector2(h[3] + 3.5, h[3] * float(info.wear[_wear.neck].tall) + 3.5) * u, 0.0, Vector2(h[0], -h[1]) * u)
 			var into: Transform2D = oval.affine_inverse() * pic.neck.transform
-			pic.neck.material.set_shader_parameter("cut", true)
+			pic.neck.material.set_shader_parameter("cut", h[2] > n[2])
 			pic.neck.material.set_shader_parameter("into", Basis(Vector3(into.x.x, into.x.y, 0), Vector3(into.y.x, into.y.y, 0), Vector3(into.origin.x, into.origin.y, 1)))
 	if _wear.has("face"):
 		var e: PackedFloat32Array = c.eyes.slice(f * 6, f * 6 + 6)
@@ -1005,8 +1013,8 @@ func _dress(c: Dictionary, f: int) -> void:
 		pic.face.queue_redraw()
 
 
-func _hang(s: Sprite2D, id: String, at: Vector2, yaw: float, pitch: float, tilt: float) -> bool:
-	# A thing worn, as it looks from the side the head shows, hung at a place and tilted with it.
+func _hang(s: Sprite2D, id: String, at: Vector2, yaw: float, pitch: float, lean: float) -> bool:
+	# A thing worn, as it looks from the side the head shows, hung at a place and leaning with it.
 	var d := file(shape, "wear-" + id)
 	var step: float = info.wear[id].step
 	var side := "%d,%d" % [roundi(yaw / step) * int(step), roundi(pitch / step) * int(step)]
@@ -1015,7 +1023,7 @@ func _hang(s: Sprite2D, id: String, at: Vector2, yaw: float, pitch: float, tilt:
 		return false
 	var q: Array = d.at[side]
 	s.position = at
-	s.rotation = deg_to_rad(tilt)
+	s.rotation = deg_to_rad(lean)
 	s.offset = Vector2(q[4], q[5])
 	s.material.set_shader_parameter("taps", 2 if zoom / float(size) < 0.74 else 1)
 	return _put(s, d, PackedInt32Array(q.slice(0, 4)), 0)

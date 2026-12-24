@@ -532,6 +532,98 @@ clip('hello', act(1.4, [
     dict(fl=[(0.29, 0.60, [(0.40, (19, 30, 50), -28), (0.48, (18, 26, 50), -20)])], fr=[(0.29, 0.60, [(0.40, (-19, 36, 50), -28), (0.48, (-18, 28, 50), -20)])],
          bl=[(0.30, 0.60, [(0.45, (36, -5, 12), 26)])], br=[(0.30, 0.60, [(0.45, (-36, -5, 12), 26)])]), path=HOP, lag=dict(tail=0.05)), 1.4, 'sit', 'sit', fast=[(0.2, 0.8)], path=HOP)
 
+# --- what a hat brings: the disco headphones, the aviator cap, the confetti crown ------------------------------------------------------------------------
+# It dances as a kitten kneads: one paw and then the other, treading the beat, and its head and hips go along with it.
+GROOVE = but(SIT, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.3, chest=(0, 74, 6), tail=(-10, 4, 34, 74), tail_w=(62, 80, 88, 84))
+
+
+def treading(t):
+    """Four beats: a paw on each, its head towards one side for two of them and then the other."""
+    a, late = TAU * t, lambda d: math.sin(TAU * t - d) + math.sin(d) * 0
+    s, down, side = math.sin(a), math.cos(2 * a), math.sin(TAU * t / 2)
+    up = lambda v: max(0.0, v) ** 0.8
+    return dict(fl=(2 * up(s), 38 * up(s), 12 * up(s)), fr=(-2 * up(-s), 38 * up(-s), 12 * up(-s)), fl_p=-34 * up(s), fr_p=-34 * up(-s),
+                chest=(-7 * s, -2.5 * down, 0), lean=-5 * s, hip=(7 * late(0.25), -1.2 * down, 0), hip_w=-5 * s,
+                head=(-7 * late(0.15) + 5 * side, -4.5 * math.cos(2 * a - 0.5), 0), hroll=11 * late(0.35), hyaw=15 * side, hpitch=-3 * math.cos(2 * a - 0.7),
+                ear_l=8 * math.cos(2 * a - 1.4), ear_r=8 * math.cos(2 * a - 1.4), mouth=0.12 * down,
+                tail=(0, 4 * late(0.6), 12 * late(1.0), 22 * late(1.4)), tail_w=(0, 5 * late(0.6), 9 * late(1.0), 14 * late(1.4)))
+
+
+DANCING = rest(GROOVE, 2.0, treading)
+D0 = POSES['dancing'] = DANCING(0.0)
+clip('dance-in', act(0.6, [(0, SIT), (0.12, dict(ear_l=10.0, ear_r=10.0, wide=1.08)), (0.30, dict(chest=(4, 71, 8), head=(3, 134, 26), hroll=-7.0, hpitch=0.0, lid_l=1.0, lid_r=1.0, happy=1.0, wide=1.0)), (0.6, D0)],
+                     dict(fl=[(0.06, 0.28, 10)], fr=[(0.30, 0.54, 14)]), lag=TAIL), 0.6, 'sit', 'dancing', fps=30)
+clip('dance', DANCING, 2.0, 'dancing', 'dancing', loop=True, fps=30)
+clip('dance-out', act(0.7, [(0, D0), (0.18, dict(chest=(-3, 71, 8), head=(-2, 133, 26), hroll=7.0, mouth=0.35)), (0.42, but(SIT, happy=1.0, lid_l=1.0, lid_r=1.0, head=(0, 142, 24), hroll=-3.0)), (0.7, SIT)],
+                      dict(fl=[(0.02, 0.18, 10)], fr=[(0.20, 0.38, 8)]), lag=TAIL), 0.7, 'dancing', 'sit', fps=30)
+
+# It flies as it pounces, at full stretch, and its tail is the propeller.
+SPIN = 0.4                                                               # seconds a turn
+SOAR = but(LAUNCH, bl=(18, 44, -104), br=(-18, 34, -110), fl=(20, 82, 108), fr=(-20, 72, 124), hip=(0, 68, -46), hip_p=8.0, chest=(0, 84, 32), chest_p=14.0, head=(-12, 142, 38), hyaw=40.0,
+           tail=(26, 16, 10, 6), wide=1.08, ear_l=-22.0, ear_r=-22.0, mouth=0.2)
+
+
+def whirl(t, k=1.0):
+    """The tail goes round and round behind it, each joint a little after the one before, as a rope is swung."""
+    w = lambda f, d, r: r * k * f(TAU * t / SPIN - d)
+    return dict(tail=tuple(w(math.sin, d, r) for d, r in ((0, 26), (0.45, 38), (0.9, 46), (1.35, 50))), tail_w=tuple(w(math.cos, d, r) for d, r in ((0, 26), (0.45, 38), (0.9, 46), (1.35, 50))))
+
+
+def soaring(t):
+    s, c = math.sin(TAU * t / 2.0), math.cos(TAU * t / 2.0)
+    n = lambda d: math.sin(TAU * t / 2.0 - d) + math.sin(d)
+    return dict(lean=7 * s, hroll=-4 * s, hpitch=2.5 * s, chest=(0, 3 * n(0.3), 0), hip=(0, -3 * n(0.3), 0), head=(0, 3 * n(0.1), 0), fl=(0, 6 * n(0.4), 0), fr=(0, -4 * n(0.4), 0),
+                bl=(0, -5 * n(0.9), 0), br=(0, 5 * n(1.2), 0), ear_l=5 * math.sin(2 * TAU * t / 2.0), ear_r=5 * math.sin(2 * TAU * t / 2.0))
+
+
+ALOFT = 137.0                                                            # 46 px
+FLYING = rest(SOAR, 2.0, soaring, whirl, blink(1.3))
+F0 = POSES['flying'] = FLYING(0.0)
+OFF_AT, UP_AT = 0.62, 1.5
+RISE = lambda t: (0, ALOFT * float(K.ease((t - OFF_AT) / (UP_AT - OFF_AT))) if t > OFF_AT else 0.0)
+FALL = lambda t: (0, -ALOFT * min(1.0, t / 0.60) ** 1.7)
+
+
+def spinning_up(t):
+    """The turns get quicker, and it is in step with the loop where the loop begins."""
+    T, a = 1.7, 0.16
+    if t < a:
+        return {}
+    u = (t - a) / (T - a)
+    turns = 3.0 * (0.45 * u + 0.55 * u * u) - 3.0
+    return whirl(turns * SPIN, float(K.ease(u / 0.35)))
+
+
+clip('fly-in', act(1.7, [
+    (0, STAND), (0.14, dict(look=(-3.0, 2.0), wide=1.10, ear_l=8.0, ear_r=8.0, tail=(40, 50, 50, 30))), (0.44, but(STAND, hip=(0, 50, -36), chest=(0, 46, 24), head=(0, 104, 48), hpitch=10.0, hyaw=36.0, wide=1.12, tail=SOAR['tail'], look=(2.0, 3.0))),
+    (0.56, dict(hip=(0, 48, -37), chest=(0, 44, 23), head=(0, 101, 47))), (0.80, dict(hip=(0, 68, -34), chest=(0, 78, 26), chest_p=20.0, head=(-6, 148, 44), hpitch=12.0, mouth=0.3, ear_l=-16.0, ear_r=-16.0)),
+    (1.25, but(SOAR, hpitch=8.0)), (1.7, SOAR)],
+    dict(fl=[(0.62, 1.7, [(0.86, (20, 34, 60), -30), (1.25, SOAR['fl'], 12)])], fr=[(0.62, 1.7, [(0.86, (-20, 26, 72), -30), (1.25, SOAR['fr'], 12)])],
+         bl=[(0.66, 1.7, [(0.92, (19, -6, -62), -70), (1.30, SOAR['bl'], -118)])], br=[(0.66, 1.7, [(0.92, (-19, -8, -52), -70), (1.30, SOAR['br'], -118)])]), path=RISE, over=spinning_up), 1.7, 'stand', 'flying', fps=30, path=RISE)
+clip('fly', FLYING, 2.0, 'flying', 'flying', loop=True, fps=30, path=lambda t: (0, 0))
+clip('fly-out', act(1.35, [
+    (0, SOAR), (0.24, dict(hip=(0, 72, -40), hip_p=-6.0, chest=(0, 74, 30), chest_p=0.0, head=(-8, 132, 44), hpitch=-6.0, look=(2.0, -5.0), wide=1.12, mouth=0.0)),
+    (0.56, but(STAND, hip=(0, 70, -32), chest=(0, 68, 30), head=(-4, 136, 50), wide=1.12, ear_l=-14.0, ear_r=-14.0, tail=(60, 74, 84, 60))),
+    (0.72, but(SQUASHED, hip=(0, 53, -32), chest=(0, 48, 30), head=(0, 104, 54))), (0.98, but(STAND, hip=(0, 65, -32), chest=(0, 66, 30), head=(0, 138, 50), hpitch=8.0)), (1.35, STAND)],
+    dict(fl=[(0.0, 0.62, [(0.26, (18, 26, 58), -20), (0.55, (18, 3, 29), 0)])], fr=[(0.0, 0.62, [(0.26, (-18, 20, 68), -20), (0.55, (-18, 3, 45), 0)])],
+         bl=[(0.0, 0.63, [(0.26, (20, 22, -72), -60), (0.56, (20, 3, -51), -6)])], br=[(0.0, 0.65, [(0.26, (-20, 16, -62), -60), (0.57, (-20, 3, -34), -6)])]),
+    path=FALL, lag=dict(ear_l=0.05, ear_r=0.05), over=both(lambda t: whirl(t, float(K.ease((0.5 - t) / 0.5))), shaking(1.35, 0.86, 1.25, 0.5))), 1.35, 'flying', 'stand', fps=30, path=FALL)
+
+# A star jump into the shower, and then there is a piece of it to swat.
+UPON, DOWNED = 0.32, 1.00
+STAR = lambda t: (0, 160 * 4 * (t - UPON) * (DOWNED - t) / (DOWNED - UPON) ** 2 if UPON < t < DOWNED else 0.0)
+clip('celebrate', act(2.2, [
+    (0, SIT), (0.10, dict(wide=1.12, look=(0.0, 4.0), head=(0, 143, 23))), (0.25, dict(chest=(0, 58, 12), head=(0, 114, 30), hip=(0, 42, -14), fat=1.06, hpitch=12.0, ear_l=8.0, ear_r=8.0, look=(0.0, 3.0))),
+    (0.36, dict(chest=(0, 90, 4), chest_p=78.0, head=(0, 162, 18), hip=(0, 50, -8), hip_p=66.0, fat=0.96, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.7, ear_l=-16.0, ear_r=-16.0, tail=(-50, -34, -4, 40))),
+    (0.62, dict(chest=(0, 86, 2), head=(0, 158, 16), hroll=9.0, lean=-6.0, mouth=1.0, tail=(-40, -10, 30, 70))), (0.90, dict(hroll=0.0, lean=0.0, chest=(0, 78, 4), chest_p=66.0, hip_p=46.0, hip=(0, 48, -14), head=(0, 148, 20), mouth=0.6)),
+    (1.00, dict(chest=(0, 72, 6), head=(0, 140, 24), ear_l=14.0, ear_r=14.0)), (1.12, but(SIT, chest=(0, 60, 11), head=(0, 119, 29), hip=(0, 42, -15), fat=1.07, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.3)),
+    (1.32, but(SIT, head=(3, 142, 22), hyaw=-14.0, hpitch=14.0, look=(-3.0, 4.0), wide=1.14, chest=(3, 74, 6), ear_l=8.0, ear_r=8.0)), (1.54, dict(head=(0, 139, 27), hyaw=-10.0, hpitch=8.0, look=(-4.0, 1.0))),
+    (1.70, dict(head=(-2, 133, 29), hpitch=-2.0, look=(-3.0, -4.0), chest=(0, 72, 8))), (1.90, but(SIT, happy=1.0, lid_l=1.0, lid_r=1.0, hroll=6.0)), (2.2, SIT)],
+    dict(fl=[(0.28, 1.02, [(0.36, (34, 62, 44), -10), (0.48, (80, 112, 36), 40), (0.70, (86, 104, 36), 30), (0.92, (22, 20, 40), -20)])], fr=[(0.28, 1.02, [(0.36, (-34, 62, 44), -10), (0.48, (-80, 112, 36), 40), (0.70, (-86, 104, 36), 30), (0.92, (-22, 16, 40), -20)]),
+                                                                                                            (1.30, 1.82, [(1.46, (-66, 104, 70), 40), (1.55, (-68, 110, 72), 50), (1.67, (-24, 46, 84), -20)])],
+         bl=[(0.31, 1.02, [(0.46, (56, 2, 26), -34), (0.70, (60, 0, 28), -40), (0.92, (46, -2, 16), 0)])], br=[(0.31, 1.02, [(0.46, (-56, 2, 26), -34), (0.70, (-60, 0, 28), -40), (0.92, (-46, -2, 16), 0)])]),
+    path=STAR, lag=dict(tail=0.05)), 2.2, 'sit', 'sit', fps=30, path=STAR)
+
 for n in ('sit_and_look', 'sneeze', 'shake_off', 'listen', 'wake_up'):              # after them all: the body goes with the head
     CLIPS[n].pose = along(CLIPS[n].pose, CLIPS[n].T)
 for c in CLIPS.values():
