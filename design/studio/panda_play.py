@@ -128,10 +128,10 @@ clip('climb-down', lambda t: climb(t, True), CLIMB_T, 'wall-down', 'wall-down', 
 clip('wall-on', act(1.0, [
     (0, STAND), (0.24, dict(hip=(0, 57, -30), hip_p=6.0, chest=(0, 64, 26), chest_p=10.0, head=(0, 116, 56), hpitch=16.0)),
     (0.52, dict(hip=(0, 56, -22), hip_p=36.0, chest=(0, 88, 16), chest_p=44.0, head=(0, 137, 38), fr=(-26, 92, 62), fr_p=80.0, fl=(26, 60, 52), fl_p=50.0, elbow=WALL['elbow'], bl=(28, 0, -20), br=(-28, 0, -14))),
-    (0.76, dict(hip=(0, 52, -6), hip_p=62.0, chest=(0, 101, 12), chest_p=66.0, head=(0, 148, 24), hpitch=10.0, fr=(-26, 122, 66), fr_p=88.0, fl=(26, 128, 64), fl_p=80.0, br=(-28, 10, 34), br_p=40.0, bl=(28, 0, 0), knee=WALL['knee'])), (1.0, WALL)],
+    (0.76, dict(hip=(0, 52, -6), hip_p=62.0, chest=(0, 101, 8), chest_p=66.0, head=(0, 150, 10), hpitch=10.0, fr=(-26, 122, 66), fr_p=88.0, fl=(26, 128, 64), fl_p=80.0, br=(-28, 10, 34), br_p=40.0, bl=(28, 0, 0), knee=WALL['knee'])), (1.0, WALL)],
     dict(fr=[(0.14, 0.50, 10), (0.58, 0.76, 5)], fl=[(0.24, 0.72, 10), (0.80, 0.96, 4)], br=[(0.44, 0.74, 6), (0.80, 0.98, 2)], bl=[(0.64, 1.0, 6)]), lag=EARS), 1.0, 'stand', 'wall', fps=15)
 clip('wall-off', seat([
-    (0, WALL), (0.16, dict(hip=(0, 46, 14), hip_p=70.0, chest=(0, 98, 12), head=(0, 146, 14), hyaw=20.0, hpitch=-6.0)), (0.34, dict(hip=(0, 48, 0), chest=(0, 100, -6), chest_p=94.0, head=(0, 146, -4), wide=1.14, ear_l=-14.0, ear_r=-14.0, **ARMS(44, 128, 48, 60))),
+    (0, WALL), (0.16, dict(hip=(0, 46, 14), hip_p=70.0, chest=(0, 98, 8), head=(0, 148, -4), hyaw=20.0, hpitch=-6.0)), (0.34, dict(hip=(0, 48, 0), chest=(0, 100, -6), chest_p=94.0, head=(0, 146, -12), wide=1.14, ear_l=-14.0, ear_r=-14.0, **ARMS(44, 128, 48, 60))),
     (0.56, but(AIR, y=22.0))]), 0.56, 'wall', 'air', fps=30)
 
 # --- up in the air on its own account ------------------------------------------------------------------------------------------------------------------------
@@ -156,20 +156,20 @@ def waving(t):
 
 clip('hello', seat([
     (0, SIT), (0.16, dict(hyaw=0.0, hpitch=13.0, wide=1.1, ear_l=14.0, ear_r=14.0)), (0.42, dict(LOW, wide=1.0, ear_l=-6.0, ear_r=-6.0, **ARMS(48, 44, 24, -60))), (0.52, dict(OFF, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.4, **ARMS(62, 98, 28, -10, 10), **SOLES(44, 6, 38, 60))),
-    (_l2, dict(BOUNCE, hpitch=2.0)), (_l2 + 0.07, dict(HIT, ear_l=-12.0, ear_r=-12.0, fr=(-60, 88, 36), fr_p=30.0)),
-    (1.02, dict(BOUNCE, lean=-4.0, hroll=9.0, head=(-4, 141, 15), mouth=0.35, ear_l=0.0, ear_r=0.0, fr=(-74, 146, 26), fr_p=80.0, fr_w=0.0, fl=SIT['fl'], fl_p=-62.0, fl_w=-12.0, **UP, **SOLES(45, 14, 42))), (1.74, {}), (1.9, dict(happy=0.0, lid_l=0.0, lid_r=0.0, mouth=0.0)), (2.1, SIT)],
+    (_l2, dict(BOUNCE, hpitch=2.0)), (_l2 + 0.07, dict(HIT, ear_l=-12.0, ear_r=-12.0, fr=(-66, 92, 46), fr_p=30.0)),
+    (1.02, dict(BOUNCE, lean=-4.0, hroll=9.0, head=(-4, 141, 15), mouth=0.35, ear_l=0.0, ear_r=0.0, fr=(-82, 134, 46), fr_p=80.0, fr_w=0.0, fl=SIT['fl'], fl_p=-62.0, fl_w=-12.0, **UP, **SOLES(45, 14, 42))), (1.74, {}), (1.9, dict(happy=0.0, lid_l=0.0, lid_r=0.0, mouth=0.0)), (2.1, SIT)],
     over=waving), 2.1, 'sit', 'sit', fps=15, fast=[(0.42, 0.95)], path=_p2)
 
 _p3, _l3 = jump(0.42, 80)
 clip('celebrate', seat([
     (0, SIT), (0.14, dict(wide=1.14, hpitch=14.0, ear_l=14.0, ear_r=14.0)), (0.36, dict(LOW, hip=(0, 37, -14), chest=(0, 72, 8), head=(0, 108, 32), lid_l=1.0, lid_r=1.0, happy=0.0, ear_l=-10.0, ear_r=-10.0, **ARMS(40, 72, 54, -30))),
-    (0.45, dict(OFF, happy=1.0, mouth=0.7, **ARMS(70, 140, 20, 30, 10), **UP, **SOLES(44, 2, 34, 50))), (0.62, dict(head=(0, 145, 8), hpitch=14.0, **ARMS(76, 158, 10, 70, 10), **SOLES(56, 16, 48, 76, 24))), (_l3, dict(BOUNCE, hpitch=6.0, **ARMS(78, 150, 14, 70, 10))),
-    (_l3 + 0.07, dict(HIT, ear_l=-14.0, ear_r=-14.0, **ARMS(78, 116, 24, 50, 10))), (_l3 + 0.26, dict(BOUNCE, hpitch=16.0, ear_l=4.0, ear_r=4.0, mouth=0.5, **ARMS(76, 148, 18, 74, 10), **SOLES(45, 14, 42))), (1.86, {}),
+    (0.45, dict(OFF, happy=1.0, mouth=0.7, **ARMS(74, 128, 40, 30, 10), **UP, **SOLES(44, 2, 34, 50))), (0.62, dict(head=(0, 145, 8), hpitch=14.0, **ARMS(84, 140, 40, 70, 10), **SOLES(56, 16, 48, 76, 24))), (_l3, dict(BOUNCE, hpitch=6.0, **ARMS(84, 136, 40, 70, 10))),
+    (_l3 + 0.07, dict(HIT, ear_l=-14.0, ear_r=-14.0, **ARMS(82, 108, 42, 50, 10))), (_l3 + 0.26, dict(BOUNCE, hpitch=16.0, ear_l=4.0, ear_r=4.0, mouth=0.5, **ARMS(84, 134, 44, 74, 10), **SOLES(45, 14, 42))), (1.86, {}),
     (2.08, but(SIT, happy=1.0, lid_l=1.0, lid_r=1.0, hip_p=62.0, chest=(0, 91, 4), head=(0, 131, 23), hpitch=2.0)), (2.4, SIT)],
     over=lambda t: (lambda a, b: dict(lean=7 * a, chest=(3 * a, 0, 0), head=(7 * a, 0, 0), hroll=8 * b, fl=(3 * a, -8 * b, 0), fr=(3 * a, 8 * b, 0)))(wave(t, _l3 + 0.2, 1.9, 1.5, 0.2), wave(t - 0.06, _l3 + 0.2, 1.9, 1.5, 0.2))), 2.4, 'sit', 'sit', fps=15, fast=[(0.36, 0.95)], path=_p3)
 
 # --- rubbed: over on to its back, kicking -------------------------------------------------------------------------------------------------------------------------
-BACKED = dict(SIT, yaw=24.0, hyaw=12.0, hip=(0, 43, 8), hip_p=108.0, chest=(0, 80, -24), chest_p=132.0, broad=1.36, head=(0, 116, -40), hpitch=16.0, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.7, elbow=(1.0, -0.2, 0.4), **ARMS(34, 96, 36, -40), **SOLES(40, 66, 58, 104))
+BACKED = dict(SIT, yaw=24.0, hyaw=12.0, hip=(0, 43, 8), hip_p=108.0, chest=(0, 80, -24), chest_p=132.0, broad=1.36, head=(0, 116, -40), hpitch=16.0, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.7, elbow=(1.0, -0.2, 0.4), **ARMS(50, 72, 34, -40), **SOLES(47, 52, 62, 100, 14))
 POSES['tickled'] = BACKED
 
 
@@ -201,12 +201,12 @@ def boogie(t):
     u = (b % 4.0)
     punch = lambda c: float(K.ease(1 - abs((u - c + 2) % 4 - 2) / 0.6))
     r, l = punch(0.0), punch(1.0)
-    p['fr'], p['fr_p'] = tuple(p['fr'][i] + (d * r) for i, d in enumerate((-22, 66, -14))), 70 * r
-    p['fl'], p['fl_p'] = tuple(p['fl'][i] + (d * l) for i, d in enumerate((22, 66, -14))), 70 * l
+    p['fr'], p['fr_p'] = tuple(p['fr'][i] + (d * r) for i, d in enumerate((-32, 56, 2))), 70 * r
+    p['fl'], p['fl_p'] = tuple(p['fl'][i] + (d * l) for i, d in enumerate((32, 56, 2))), 70 * l
     e = float(K.ease((u - 1.7) / 0.4) * K.ease((3.7 - u) / 0.4))
     a = TAU * 1.0 * (u - 2.0)
     for n, s in (('fl', 1), ('fr', -1)):
-        to = (s * 22 + p['chest'][0], 88 + 11 * s * math.sin(a), 66 + 9 * s * math.cos(a))
+        to = (s * 22 + p['chest'][0], 74 + 10 * s * math.sin(a), 66 + 9 * s * math.cos(a))
         p[n] = tuple(q + (w - q) * e for q, w in zip(p[n], to))
         p[n + '_p'], p[n + '_w'] = p[n + '_p'] * (1 - e) - 30 * e, -40 * e
     return p
@@ -215,12 +215,12 @@ def boogie(t):
 POSES['groove'] = boogie(0)
 clip('dance-in', seat([(0, SIT), (0.16, dict(head=(0, 133, 20), hpitch=0.0, hroll=5.0, ear_l=8.0, ear_r=8.0)), (0.34, dict(hroll=-6.0, head=(-3, 140, 16), hpitch=9.0, happy=1.0, lid_l=1.0, lid_r=1.0, lean=-4.0)), (0.6, POSES['groove'])]), 0.6, 'sit', 'groove', fps=15)
 clip('dance', boogie, 2.0, 'groove', 'groove', loop=True, fps=15)
-clip('dance-out', seat([(0, POSES['groove']), (0.2, dict(hroll=12.0, lean=6.0, fr=(-72, 152, 20), fr_p=76.0, fr_w=0.0)), (0.46, {}), (0.62, dict(lean=0.0, hroll=0.0, head=(0, 133, 20), chest=(0, 92, 3), hip=(0, 45, -14))), (0.9, SIT)]), 0.9, 'groove', 'sit', fps=15)
+clip('dance-out', seat([(0, POSES['groove']), (0.2, dict(hroll=12.0, lean=6.0, fr=(-82, 138, 46), fr_p=76.0, fr_w=0.0)), (0.46, {}), (0.62, dict(lean=0.0, hroll=0.0, head=(0, 133, 20), chest=(0, 92, 3), hip=(0, 45, -14))), (0.9, SIT)]), 0.9, 'groove', 'sit', fps=15)
 
 # --- flying (the aviator cap): something this round should not -----------------------------------------------------------------------------------------------------------------
 SOAR = dict(
-    STAND, yaw=62.0, hyaw=32.0, hip=(0, 56, -28), hip_p=6.0, chest=(0, 66, 27), chest_p=16.0, belly=-4.0, broad=1.08, head=(0, 114, 56), hpitch=13.0, ear_l=-18.0, ear_r=-18.0, mouth=0.3,
-    fl=(88, 72, 34), fr=(-88, 72, 34), fl_p=6.0, fr_p=6.0, fl_w=62.0, fr_w=62.0, elbow=(0.2, 0.6, -1.0), bl=(27, 34, -86), br=(-27, 34, -86), bl_p=-74.0, br_p=-74.0, bl_w=6.0, br_w=6.0, knee=(0.4, -0.6, 0.3))
+    STAND, yaw=34.0, hyaw=18.0, hip=(0, 56, -28), hip_p=6.0, chest=(0, 66, 27), chest_p=16.0, belly=-4.0, broad=1.08, head=(0, 114, 56), hpitch=13.0, ear_l=-18.0, ear_r=-18.0, mouth=0.3,
+    fl=(94, 84, 50), fr=(-94, 84, 50), fl_p=20.0, fr_p=20.0, fl_w=50.0, fr_w=50.0, elbow=(0.2, -0.6, -1.0), bl=(27, 34, -86), br=(-27, 34, -86), bl_p=-74.0, br_p=-74.0, bl_w=6.0, br_w=6.0, knee=(0.4, -0.6, 0.3))
 
 
 def soaring(t, T=2.0):
@@ -239,7 +239,7 @@ clip('fly-in', seat([
      1.5, 'sit', 'soar', fps=30, path=lambda t: (0, HIGH * float(K.ease((t - 0.62) / 0.86)) - 5 * bump(t, 0.72, 0.98) * (1 if t > 0.62 else 0)))
 clip('fly', rest(SOAR, soaring, blink(1.4)), 2.0, 'soar', 'soar', loop=True, fps=15, path=lambda t: (0, 0))
 clip('fly-out', seat([
-    (0, SOAR), (0.30, dict(hpitch=-8.0, wide=1.16, mouth=0.4, hip_p=30.0, hip=(0, 50, -20), chest=(0, 82, 18), chest_p=44.0, head=(0, 126, 38), yaw=44.0, hyaw=20.0, **SOLES(32, 10, -10, -20))),
+    (0, SOAR), (0.30, dict(hpitch=-8.0, wide=1.16, mouth=0.4, hip_p=30.0, hip=(0, 50, -20), chest=(0, 82, 18), chest_p=44.0, head=(0, 126, 38), yaw=26.0, hyaw=14.0, **SOLES(32, 10, -10, -20))),
     (0.86, but(SIT, yaw=10.0, broad=1.30, chest=(0, 100, -2), head=(0, 142, 14), hpitch=0.0, wide=1.12, mouth=0.2, **ARMS(70, 92, 20, 0, 60), **UP)), (0.94, dict(but(SIT, yaw=6.0), **HIT, **ARMS(62, 60, 30, -20, 20), lid_l=1.0, lid_r=1.0)),
     (1.14, but(SIT, **BOUNCE)), (1.5, SIT)], over=lambda t: (lambda k: dict(fl=(-4 * k, 26 * k, 0), fr=(4 * k, 26 * k, 0), fl_p=-10 * k, fr_p=-10 * k))(_flap(t) * hold(t, 0.22, 0.9, 0.2, 0.1))),
      1.5, 'soar', 'sit', fps=30, path=lambda t: (0, -HIGH * float(K.ease(t / 0.9)) if t < 0.9 else -HIGH))

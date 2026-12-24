@@ -25,6 +25,7 @@ K.size(0.44)                                                             # critt
 SKULL = v3(56.5, 49.5, 50.5)
 EYES = (25.2, -1.3, 12.0, 14.0)
 MOUTH = [[(-8, -30), (0, -34.4), (8, -30)]]
+LEGGY = 9.0                                                              # the poses are written for a foal this much shorter in the leg
 BAND = 12.5                                                              # one stripe of hair
 VARIANTS = {'common': '1', 'cotton_candy': '3', 'sky': '5', 'rainbow': '2', 'golden_sun': '7', 'starry_night': '8', 'twilight_neon': '9'}
 
@@ -49,7 +50,7 @@ def skull(az, el, k=1.0):
     return v3(SKULL[0] * math.sin(a) * math.cos(e), SKULL[1] * math.sin(e), SKULL[2] * math.cos(a) * math.cos(e)) * k
 
 
-def finer(P, radii, step=5.0):
+def finer(P, radii, step=7.0):
     """The same rope through a smooth curve, in short lengths, so that its stripes don't break at the joints."""
     P = np.asarray(P, float)
     Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
@@ -85,8 +86,15 @@ def ringlet(s, name, c, r, slot, spin=0.0):
     s.egg(name, c, v3(r, r, r) - 1.2, K.camera().T @ rot(0, 0, spin), part='curl', rest=((100.0 * slot, 0, 0), (10, 10, 10)))
 
 
+def tall(y, low, high):
+    """How much of its extra length of leg shows, by how high that end of it is: none lying down, all of it standing."""
+    return LEGGY * min(1.0, max(0.0, (y - low) / (high - low)))
+
+
 def model(p, version=''):
     s = K.Scene()
+    up = tall(p['chest'][1], 30, 60)
+    p = dict(p, hip=(p['hip'][0], p['hip'][1] + tall(p['hip'][1], 38, 58), p['hip'][2]), chest=(p['chest'][0], p['chest'][1] + up, p['chest'][2]), head=(p['head'][0], p['head'][1] + up, p['head'][2]))
     B = rot(p['yaw'])
     o = v3(p['x'], p['y'], p['z'])
     W = lambda q: o + B @ v3(q)
@@ -95,18 +103,18 @@ def model(p, version=''):
     fat, br = p['fat'], 1 + 0.030 * p['breath']
     Lh, Lc = lean @ rot(p['hip_w'], p['hip_p']), lean @ rot(p['chest_w'], p['chest_p'])
     s.group('torso', k=13)
-    s.egg('torso', W(hip), v3(27.4, 28, 26.5) * fat, B @ Lh, part='body')
+    s.egg('torso', W(hip), v3(25.4, 26.5, 27) * fat, B @ Lh, part='body')
     d = chest - hip
     n = float(np.linalg.norm(d))
     u, up = unit(d), unit(Lh[:, 1] + Lc[:, 1])
     side = unit(np.cross(up, u))
     Rm = np.stack([side, unit(np.cross(u, side)), u], 1)
     mid = (hip + chest) / 2 + Rm @ v3(0, p['belly'], 0)
-    s.egg('torso', W(mid), v3(28.4 * br, 28.4 * br, max(24, n * 0.61)) * fat, B @ Rm, part='body')
-    s.egg('torso', W(chest), v3(26 * br, 27.4 * br, 24.5) * fat, B @ Lc, part='body')
+    s.egg('torso', W(mid), v3(25.6 * br, 25.4 * br, max(24, n * 0.61)) * fat, B @ Rm, part='body')
+    s.egg('torso', W(chest), v3(24.4 * br, 25.6 * br, 24.5) * fat, B @ Lc, part='body')
     H, R = W(p['head']), rot(p['hyaw'], p['hpitch'], p['hroll'])
     nape = H + R @ v3(0, -10, -20)
-    a, half = W(chest + Lc @ v3(0, 6, 6)), None
+    a = W(chest + Lc @ v3(0, 6, 6))
     half = W(chest) * 0.45 + nape * 0.55 + B @ v3(0, 0, 1.5)
     s.limb('torso', a, half, 20.5, 17, part='body')
     s.limb('torso', half, nape, 17, 18.5, part='body')
@@ -120,17 +128,17 @@ def model(p, version=''):
         if front:
             top = chest + Lc @ v3(sd * 14, -7, 5)
             s.group(n, k=7, into='torso', kin=10, root=W(top), reach=26)
-            j, past = _reach(top, ank, 25, 22, (sd * 0.05, 0.0, 1.0))
+            j, past = _reach(top, ank, 28, 27, (sd * 0.05, 0.0, 1.0))
             s.limb(n, W(top), W(j), 10, 7.0, part='leg')
             s.limb(n, W(j), W(past), 7.2, 6.0, part='leg')
         else:
             top = hip + Lh @ v3(sd * 14.5, -4, -3)
             s.group(n, k=7, into='torso', kin=10, root=W(top), reach=28)
-            fold = min(1.0, max(0.0, (44 - float(np.linalg.norm(ank - top))) / 26))        # the more it folds, the further the stifle comes forward
-            q = math.radians(45 + 34 * fold - (hip[1] < 45) * 0)
-            stifle = top + rot(0, p['hip_p'] * 0.5) @ v3(sd * 1.5, -math.cos(q) * 15.6, math.sin(q) * 15.6)
-            j, past = _reach(stifle, ank, 21, 22, (sd * 0.1, 0.1, -1.0))
-            s.egg(n, W(top), (11.5, 15.5, 14.5), B @ Lh, part='leg')
+            fold = min(1.0, max(0.0, (53 - float(np.linalg.norm(ank - top))) / 32))        # the more it folds, the further the stifle comes forward
+            q = math.radians(45 + 34 * fold)
+            stifle = top + rot(0, p['hip_p'] * 0.5) @ v3(sd * 1.5, -math.cos(q) * 17, math.sin(q) * 17)
+            j, past = _reach(stifle, ank, 24.5, 26, (sd * 0.1, 0.1, -1.0))
+            s.egg(n, W(top), (10.5, 15.5, 14), B @ Lh, part='leg')
             s.limb(n, W(top), W(stifle), 12.4, 10, part='leg')
             s.limb(n, W(stifle), W(j), 10, 6.6, part='leg')
             s.limb(n, W(j), W(past), 6.8, 6.0, part='leg')
@@ -154,15 +162,15 @@ def model(p, version=''):
     lift, swing = p['tail']
     fwd = unit(v3(back[0], 0, back[2] - 1e-6))
     across = unit(np.cross([0, 1.0, 0], -fwd))
+    low, was = 14.0, None
     a, sw, q, pts = math.degrees(math.asin(max(-1, min(1, back[1])))) * 0.6 + lift, swing, root, [root]
-    for i, t in enumerate((0, -14, -26, -30, -26, -16, -6, 4, 14)):       # how each joint bends down, and the end back up
+    for i, t in enumerate((0, -17, -25, -26, -25, -18, -6, 4, 14)):       # how each joint bends down, and the end back up
         a += t + p['tlag'][i]
-        sw += p['tside'][i] + (swing * 0.35 if 0 < i < 5 else 0)
+        sw += p['tside'][i] + (swing * 0.24 if 0 < i < 7 else 0)
+        a = max(a, -math.degrees(math.acos(1 - min(1.7, max(0.0, q[1] - low) / 46))) - 1.8 * max(0.0, p['y']))      # near the ground it curves on to it, not through it
+        was = a = a if was is None else min(was + 27, max(was - 27, a))      # and never a kink
         e, w = math.radians(a), math.radians(sw)
         q = q + ((fwd * math.cos(w) + across * math.sin(w)) * math.cos(e) + v3(0, math.sin(e), 0)) * 11.8
-        low = 11.5 - o[1]
-        if p['y'] < 1 and q[1] < low + 6:                                # near the ground it eases on to it, not through it
-            q = v3(q[0], low + 6 * math.exp((q[1] - low - 6) / 6), q[2])
         pts.append(q)
     bones = [W(q) for q in pts]
     rope(s, 'tail', bones, [7, 11, 14, 15, 14.5, 13, 11, 9, 7, 6])
@@ -181,6 +189,13 @@ def model(p, version=''):
         for i in range(5):
             w = (i + 1) / 5
             q = q + unit(R @ v3(sd * (0.80 - 0.62 * w), 0, -0.22 + 0.22 * w) + v3(0, -1, 0) + (v3(1, 0, 0) * ms - Fb * mb) * w) * 17
+            c = W(hip) + (W(chest) - W(hip)) * min(1.1, max(0.0, float((q - W(hip)) @ (W(chest) - W(hip))) / float(d @ d)))
+            e = q - c                                                    # it lies over the shoulder, not through it
+            gap, need = float(np.linalg.norm(e)), 37.0
+            if gap < need and version != 'bare':
+                e = e + B @ v3(sd * 9, 0, 0) * (1 - gap / need)
+                q = c + unit(e) * need
+            q = v3(q[0], max(q[1], 10.0 - 60 * (p['y'] > 1)), q[2])
             pts.append(q)
         nm = 'l' if sd > 0 else 'r'
         rope(s, 'curtain-' + nm, pts, [11, 15, 15, 13, 11, 8], 5 if sd > 0 else 1, 6)

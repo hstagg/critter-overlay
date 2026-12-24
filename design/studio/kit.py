@@ -73,7 +73,13 @@ def v3(*a):
 
 def unit(v):
     v = np.asarray(v, dtype=np.float64)
-    return v / max(np.linalg.norm(v), 1e-9)
+    return v / max(math.sqrt(v @ v), 1e-9)
+
+
+def cross(a, b):
+    """np.cross for two single vectors, some twenty times faster; a model asks for hundreds a frame."""
+    (a0, a1, a2), (b0, b1, b2) = a.tolist(), b.tolist()
+    return np.array((a1 * b2 - a2 * b1, a2 * b0 - a0 * b2, a0 * b1 - a1 * b0))
 
 
 def rot(yaw=0.0, pitch=0.0, roll=0.0):
@@ -92,10 +98,10 @@ def aim(y_axis, near=(0, 0, 1)):
     u = unit(y_axis)
     n = np.asarray(near, dtype=np.float64)
     z = n - u * (n @ u)
-    if np.linalg.norm(z) < 1e-4:
-        z = np.cross(u, [1.0, 0.3, 0.2])
+    if z @ z < 1e-8:
+        z = cross(u, v3(1.0, 0.3, 0.2))
     z = unit(z)
-    return np.stack([np.cross(u, z), u, z], 1)
+    return np.array((cross(u, z), u, z)).T
 
 
 def ease(x):

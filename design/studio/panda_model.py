@@ -93,8 +93,8 @@ def model(p, version=''):
         s.egg(n, W(c), r, B @ Rp, part=part, rest=((0, 0, 0), r))
         soles[n] = (W(c), B @ Rp, max(r))
         feet[n] = (W(foot), W(foot)[1] < 0.4 and abs(p[n + '_p']) < 12)
-    s.group('tail', k=4, into='torso', kin=3, root=W(hip + Lh @ v3(0, 13, -39)), reach=8)
-    s.egg('tail', W(hip + Lh @ v3(0, 13, -42)), (8.5, 9.5, 9), B @ Lh, part='tail')
+    s.group('tail', k=6, into='torso', kin=9, root=W(hip + Lh @ v3(0, 24, -32)), reach=15)              # a flat tuft that hangs, joined along its top
+    s.limb('tail', W(hip + Lh @ v3(0, 22, -31)), W(hip + Lh @ v3(0, 8, -41)), 9, 11.5, flat=0.7, near=B @ Lh @ v3(0, 0, -1), part='tail')
     # --- head
     q = 1 + 0.10 * p['cheek']
     sk = SKULL * v3(q ** 0.5, 1 / q, q ** 0.5)
@@ -180,7 +180,7 @@ def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
 def band(q):
     """The black over its shoulders, down to its arms."""
     z, a = q[:, 2] - 29, np.degrees(np.arctan2(np.abs(q[:, 0]), q[:, 1]))
-    return (z > -20 + 5 * np.cos(np.radians(a))) & (z < 20) & (a < 128)
+    return (z > -20 + 5 * np.cos(np.radians(a))) & (z < 20) & (a < 128 - 62 * np.clip((z + 12) / 30, 0, 1) ** 1.5)      # drawn back at the front, so that its bib ends at its arms
 
 
 def muzzle(q):
@@ -193,13 +193,13 @@ def pads(w, h, c, toe, z0):
         m = (u / w) ** 2 + ((v + 3) / h) ** 2 < 1
         for i in (-1, 0, 1):
             m |= (u - i * c) ** 2 + (v - z0 + abs(i) * 1.5) ** 2 < toe * toe
-        return m & (q[:, 1] < -2.5)
+        return m & (q[:, 1] < -3.5)
     return f
 
 
 def claws(q):
     u = np.abs(q[:, 0])
-    return (q[:, 1] > -6) & (q[:, 1] < 3) & (q[:, 2] > 10) & (np.abs(u - 5.2) < 0.9)
+    return (q[:, 1] > -3) & (q[:, 1] < 3) & (q[:, 2] > 10) & (np.abs(u - 5.2) < 0.9)
 
 
 def mix(a, b, t):

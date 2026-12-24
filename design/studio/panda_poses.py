@@ -18,7 +18,7 @@ AIR = dict(                                                             # a ball
     fl=(34, 56, 46), fr=(-34, 56, 46), fl_p=-40.0, fr_p=-40.0, bl=(30, 14, 46), br=(-30, 14, 46), bl_p=64.0, br_p=64.0, ear_l=-22.0, ear_r=-22.0, wide=1.12, mouth=0.25,
 )
 WALL = dict(                                                            # hugging the wall to its right, belly to it, head up
-    STAND, yaw=90.0, hip=(0, 50, 10), hip_p=82.0, chest=(0, 104, 10), chest_p=78.0, broad=1.06, belly=0.0, head=(0, 150, 18), hyaw=34.0, hpitch=8.0,
+    STAND, yaw=90.0, hip=(0, 50, 10), hip_p=82.0, chest=(0, 104, 6), chest_p=80.0, broad=1.06, belly=0.0, head=(0, 152, -2), hyaw=34.0, hpitch=8.0,
     fl=(26, 138, 66), fr=(-26, 112, 66), fl_p=88.0, fr_p=88.0, fl_w=-10.0, fr_w=-10.0, bl=(28, 14, 66), br=(-28, 34, 66), bl_p=88.0, br_p=88.0,
     elbow=(0.8, -0.8, 0.0), knee=(1.0, 0.4, 0.0), ear_l=-6.0, ear_r=-6.0,
 )
