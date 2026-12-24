@@ -1,280 +1,220 @@
-"""The panda as a solid thing: one model for every view and pose.
+"""The panda as soft solids: a pose (a flat dict of numbers) in, a kit.Scene out.
 
 It is today's panda (studio round 3, option 1): the same face, ears, patches, blush, pink pads, black legs and shoulder
-band, in the same sizes, given a back, a side and a weight. pose() fills in what a pose leaves out; build() turns one
-into solids and paint. Angles in degrees, lengths in the rig's units, ground at y = 0.
-
-Directions in a pose are the panda's own: x to its left, y up, z the way it faces. `yaw` is how it is turned to us:
-0 facing us, 90 facing left (the way the art is drawn), 180 facing away.
+band, in the same sizes, given a back, a side and a weight. The names in a pose are the kitten's, so kit_act works on it:
+places are in its own frame (X its left, Y up from the ground, Z ahead), turned by `yaw`; the head's turn is as the
+viewer sees it. What is its own: `broad` (it spreads when it sits), `cheek` (its face pressed flatter), `dizzy`
+and `sprig`.
 """
 import math
+import os
+import sys
 
 import numpy as np
 
-import panda_solid as S
-from panda_solid import Group, Names, heading, local, oval, reach, rgb, rx, ry, rz, stroke, curve, mix, unit
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit as K
+from kit import v3, unit, rot
 
-RX, RY, RZ = 72.0, 60.0, 60.0                         # the head
-EAR = 19.0
-ER = 10.54                                            # the eye
-N = Names(['white', 'black', 'muzzle', 'pad', 'blush', 'blush_b', 'eye', 'shine', 'ring', 'nose', 'line', 'mouth', 'tongue',
-           'lid', 'claw', 'leaf', 'leaf2', 'stem', 'stem2'])
-COMMON = dict(white='#FFFDF8', black='#3B3437', muzzle='#F5EFE6')
-VERSIONS = {'': COMMON, 'bamboo': COMMON, 'brown': dict(white='#FBF4E8', black='#7A5A45', muzzle='#F3E6D2')}
-OL = '#6B4A3A'
-EYE = '#2B2330'
+K.size(0.66)                                                             # critter_scale in godot/critters/panda.gd
+SKULL = v3(70.5, 58.5, 58.5)
+EYES = (28.8, -2.6, 10.5, 10.5)
+NOSE = [(-8.6, -15.6), (0, -12.8), (8.6, -15.6), (5.2, -22.4), (0, -25.6), (-5.2, -22.4)]
+MOUTH = [[(-8, -31), (-4, -34.8), (0, -31)], [(0, -31), (4, -34.8), (8, -31)]]
 
-
-def palette(version=''):
-    c = VERSIONS[version]
-    w, b, m = c['white'], c['black'], c['muzzle']
-    lit = dict(white=rgb(w), black=rgb(b), muzzle=rgb(m), pad=rgb('#F4A9A8'), blush=mix(w, '#F59C9C', 0.55), blush_b=mix(b, '#F59C9C', 0.5),
-               eye=rgb(EYE), shine=rgb('#FFFFFF'), ring=mix(b, '#FFFFFF', 0.92), nose=rgb('#3B3437' if version != 'brown' else '#5E4334'), line=rgb(OL),
-               mouth=rgb('#A8504E'), tongue=rgb('#F08C8C'), lid=rgb('#FFFFFF'), claw=mix(b, '#FFFFFF', 0.45),
-               leaf=rgb('#A9D873'), leaf2=rgb('#8CC45C'), stem=rgb('#9CCB6B'), stem2=rgb('#6E9F45'))
-    dk = {k: v * np.array([0.90, 0.88, 0.90], np.float32) for k, v in lit.items()}
-    dk['white'] = rgb(w) * np.array([0.94, 0.91, 0.895], np.float32)
-    dk['black'] = rgb(b) * np.array([0.88, 0.86, 0.90], np.float32)
-    for k in ('eye', 'shine', 'ring', 'lid', 'line'):
-        dk[k] = lit[k]
-    return np.stack([lit[n] for n in N.names]).astype(np.float32), np.stack([dk[n] for n in N.names]).astype(np.float32), rgb(OL)
-
-
-BASE = dict(
-    yaw=90.0,
-    at=(0.0, 62.0, -29.0),                            # the hips' middle
-    spine=(0.0, 0.0), bend=0.0, twist=0.0, roll=0.0,  # pitch at the hips and at the chest (0 level, 90 upright); bend sideways; chest turned about the spine; the whole rolled
-    stretch=1.0, fat=1.0, wide=1.0, sag=0.0,                    # the spine's length, its girth, and how far the belly hangs
-    neck=(0.0, 50.0, 34.0),                           # chest to the head's middle
-    head=(0.0, 0.0, 0.0),                             # turn (to its left), nod (down), tilt (to its left)
-    fl=(25.0, 0.0, 30.0), fr=(-25.0, 0.0, 30.0),      # front paws: places on the ground under it
-    hl=(27.0, 0.0, -32.0), hr=(-27.0, 0.0, -32.0),    # hind feet
-    flp=(0.0, -14.0), frp=(0.0, -14.0),               # each paw's pitch (toes up) and turn (+ outwards)
-    hlp=(0.0, 4.0), hrp=(0.0, 4.0),
-    body=0.0,                                         # 1: feet are placed from the body, not the ground (rolling, held)
-    elbow=(0.5, -0.4, -1.0), knee=(0.75, 0.3, 1.0),   # which way they bend
-    ears=(0.0, 0.0), eyes=1.0, happy=0.0, look=(0.0, 0.0), mouth=0.0, dizzy=None, lids=0.0,
-    squash=1.0, puff=1.0,
+STAND = dict(
+    yaw=90.0, x=0.0, y=0.0, z=0.0,                                       # facing right
+    hip=(0, 61, -29), hip_p=1.0, hip_w=0.0, chest=(0, 62, 29), chest_p=1.0, chest_w=0.0, belly=-1.0, broad=1.0, fat=1.0, lean=0.0,
+    head=(0, 111, 63), hyaw=36.0, hpitch=5.0, hroll=0.0,
+    fl=(24, 0, 35), fr=(-24, 0, 25), bl=(26, 0, -36), br=(-26, 0, -27),   # own left, own right: facing right, l is the far side
+    fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=-16.0, fr_w=-16.0, bl_w=5.0, br_w=5.0,
+    elbow=(0.5, -0.4, -1.0), knee=(0.75, 0.3, 1.0),                       # which way they bend
+    ear_l=0.0, ear_r=0.0,                                                # + pricked forward, - folded back and out
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, dizzy=0.0, spin=0.0, breath=0.0, cheek=0.0, sprig=1.0,
+)
+SIT = dict(
+    STAND, yaw=0.0, hip=(0, 46, -14), hip_p=66.0, chest=(0, 95, 0), chest_p=84.0, belly=0.0, broad=1.42, fat=1.04, head=(0, 138, 17), hyaw=0.0, hpitch=7.0,
+    fl=(39, 52, 36), fr=(-39, 52, 36), fl_p=-62.0, fr_p=-62.0, fl_w=-12.0, fr_w=-12.0, elbow=(0.7, -0.2, 0.1),
+    bl=(45, 14, 42), br=(-45, 14, 42), bl_p=82.0, br_p=82.0, bl_w=10.0, br_w=10.0, knee=(1.0, 0.6, 0.2),
 )
 
 
-def pose(**k):
-    p = dict(BASE)
-    p.update(k)
-    return p
+def _leg(top, ank, la, lb, pole):
+    """The joint and ankle of a leg; a leg asked to reach too far stretches a little, as a cartoon's may."""
+    k = min(1.4, max(1.0, np.linalg.norm(ank - top) / (la + lb - 0.5)))
+    return K.reach_joint(top, ank, la * k, lb * k, pole)
 
 
-def seg(yaw, pitch, bend=0.0, twist=0.0):
-    """Axes of a length of the back: left, the back's own up, along it (forwards)."""
-    return heading(yaw) @ ry(bend) @ rx(-pitch) @ rz(twist)
-
-
-def build(p, version='', wear=None):
-    H = heading(p['yaw'])
-    roll = rz(p['roll'])
-    HR = H @ roll
-    hips = H @ np.asarray(p['at'], float)
-    a0, a1 = p['spine']
-    B0 = HR @ rx(-a0)
-    Bm = HR @ ry(p['bend'] * 0.5) @ rx(-(a0 + a1) / 2) @ rz(p['twist'] * 0.5)
-    B1 = HR @ ry(p['bend']) @ rx(-a1) @ rz(p['twist'])
-    L = 29.0 * p['stretch']
-    g_ = p['fat'] / math.sqrt(p['stretch'])
-    wd = p['wide']
-    d0, d1 = (B0 @ [0, 0, 1.0]) * 0.5 + (Bm @ [0, 0, 1.0]) * 0.5, (Bm @ [0, 0, 1.0]) * 0.5 + (B1 @ [0, 0, 1.0]) * 0.5
-    belly = hips + d0 * L + Bm @ [0, -p['sag'], 0]
-    chest = hips + d0 * L + d1 * L
-    neck = H @ roll @ np.asarray(p['neck'], float)
-    hc = chest + neck
-    ht, hn, hl = p['head']
-    HD = HR @ ry(ht) @ rx(hn - 7.0) @ rz(-hl)        # it looks up at us a little: the camera is above it
-
-    # --- the body and all four legs, one skin
-    rec = {}
-
-    def paint_body(P, lab, al, nrm):
-        q = local(P, chest, B1)
-        c = np.full(len(P), N['white'], np.int16)
-        ang = np.degrees(np.arctan2(np.abs(q[:, 0]), q[:, 1]))        # 0 along the back, 180 under
-        back = -22 + 5 * np.cos(np.radians(ang))
-        c[(q[:, 2] > back) & (q[:, 2] < 21) & (ang < 128) & (lab == 0)] = N['black']
-        c[(lab >= 1) & (lab <= 4)] = N['black']
-        for i, (fc, fR, hind) in feet.items():
-            m = lab == i + 4
-            if m.any():
-                c[m] = foot_paint(local(P[m], fc, fR), hind)
-        return c
-
-    body = Group('body', paint_body, gap=2.4)
-    body.ball(hips, (48 * g_ * wd, 45 * g_, 43), B0, 0, 0)
-    body.ball(belly, (49 * g_ * wd, 46 * g_, 42), Bm, 14, 0)
-    body.ball(chest, (43 * g_ * (1 + (wd - 1) * 0.55), 43 * g_, 38), B1, 14, 0)
-    body.rod(chest + B1 @ [0, 2, 8], hc - HD @ [0, 6, 12], 35, 32, 12, 0)
-    feet = {}
-
-    def limb(i, joint, foot, fp, l1, l2, r, pole, hind, side):
-        fp0 = fp[0]
-        world = H @ np.asarray(foot, float)
-        held = joint + (B0 if hind else B1) @ (np.asarray(foot, float))
-        f = world * (1 - p['body']) + held * p['body']
-        frame = (H if p['body'] < 0.5 else (B0 if hind else B1)) @ ry(fp[1] * side) @ rx(-fp0)
-        ankle = f + frame @ ([0, 15, -8] if hind else [0, 10, -4])
-        kn, ankle = reach(joint, ankle, l1, l2, HR @ (np.asarray(pole) * [side, 1, 1]))
-        f = ankle - frame @ ([0, 15, -8] if hind else [0, 10, -4])
-        ctr = f + frame @ ([0, 11, 2] if hind else [0, 10.5, 3])
-        body.rod(joint, kn, r[0], r[1], 9, i)
-        body.rod(kn, ankle, r[1], r[2], 8, i)
-        body.ball(ctr, (22, 12, 21.5) if hind else (17.5, 11, 18.5), frame, 4, i + 4)
-        feet[i] = (ctr, frame, hind)
-        return kn
-
-    for i, nm, sd in ((1, 'hl', 1), (2, 'hr', -1)):
-        hip = hips + B0 @ [sd * (25 + 48 * (wd - 1) * 0.55) * g_, -9, 4]
-        body.ball(hips + B0 @ [sd * (29 + 48 * (wd - 1) * 0.55) * g_, -10, 4], (21, 29, 27), B0, 8, i)
-        limb(i, hip, p[nm], p[nm + 'p'], 25, 24, (23, 18, 14), p['knee'], True, sd)
-    for i, nm, sd in ((3, 'fl', 1), (4, 'fr', -1)):
-        sh = chest + B1 @ [sd * (27 + 18 * (wd - 1)) * g_, -4, 6]
-        limb(i, sh, p[nm], p[nm + 'p'], 27, 26, (20, 16.5, 15), p['elbow'], False, sd)
-
-    tail = Group('tail', lambda P, *a: np.full(len(P), N['white'], np.int16), gap=2.0, line=1)
-    tail.ball(hips + B0 @ [0, 13, -43], (10, 11, 10), B0)
-
-    # --- the head
-    view = math.degrees(math.atan2(*(HD.T @ (S.rx(S.PITCH).T @ [0, 0, 1.0]))[[0, 2]]))    # where we are, seen from it: 0 in front, + on its left
-    head = Group('head', lambda P, lab, al, nrm: paint_head(local(P, hc, HD), lab, p, view, version), gap=2.0, line=1)
-    j = p['squash']
-    head.ball(hc, (RX / math.sqrt(j), RY * j, RZ / math.sqrt(j)), HD, 0, 0)
-    head.ball(hc + HD @ [0, -RY * 0.40, RZ * 0.74], (24, 17 + 2 * p['mouth'], 24), HD, 12, 1)
-    nose = Group('nose', lambda P, lab, al, nrm: np.where(((local(P, hc + HD @ [-2.5, -RY * 0.29, RZ * 1.16], HD) / [2.6, 1.5, 6]) ** 2).sum(1) < 1, N['ring'], N['nose']).astype(np.int16), gap=9, line=-1)
-    nose.ball(hc + HD @ [0, -RY * 0.29, RZ * 1.10], (8.8, 4.9, 5.2), HD)
-    nose.ball(hc + HD @ [0, -RY * 0.36, RZ * 1.10], (5.2, 5.2, 4.8), HD, 6)
-    ears = []
-    for sd, e in ((1, p['ears'][0]), (-1, p['ears'][1])):
-        base = np.array([sd * RX * 0.62, RY * 0.55, -4.0])
-        tip = base + rz(-sd * e) @ np.array([sd * RX * 0.18, RY * 0.23, -2.0])
-        g = Group('ear', lambda P, *a: np.full(len(P), N['black'], np.int16), gap=2.0, line=1)
-        g.ball(hc + HD @ tip, (EAR, EAR, 12.5), HD @ rz(-sd * (38 + e)) @ ry(sd * 14))
-        ears.append(g)
-    rec.update(head=hc, HD=HD, view=view, chest=chest, B1=B1, hips=hips, feet={k: v[0] for k, v in feet.items()})
-    groups = [body, tail, head, nose] + ears
+def model(p, version=''):
+    s = K.Scene()
+    B = rot(p['yaw'])
+    o = v3(p['x'], p['y'], p['z'])
+    W = lambda q: o + B @ v3(q)
+    hip, chest = v3(p['hip']), v3(p['chest'])
+    lean = rot(0, 0, p['lean'])
+    fat, wd, br = p['fat'], p['broad'], 1 + 0.022 * p['breath']
+    # --- the body: bottom, tummy, shoulders, one soft surface
+    s.group('torso', k=17)
+    Lh, Lc = lean @ rot(p['hip_w'], p['hip_p']), lean @ rot(p['chest_w'], p['chest_p'])
+    s.egg('torso', W(hip), v3(46 * wd, 43, 41) * fat, B @ Lh, rest=((0, 0, -29), (46, 43, 41)), part='hip')
+    d = chest - hip
+    n = np.linalg.norm(d)
+    u, up = unit(d), unit(Lh[:, 1] + Lc[:, 1])
+    side = unit(np.cross(up, u))
+    Rm = np.stack([side, unit(np.cross(u, side)), u], 1)
+    mid = (hip + chest) / 2 + Rm @ v3(0, p['belly'], 0)
+    s.egg('torso', W(mid), v3(47 * wd * br, 44 * br, max(34, n * 0.70)) * fat, B @ Rm, rest=((0, 0, 0), (47, 44, 40)), part='belly')
+    s.egg('torso', W(chest), v3(41 * (1 + (wd - 1) * 0.55) * br, 41 * br, 36) * fat, B @ Lc, rest=((0, 0, 29), (41, 41, 36)), part='chest')
+    H = W(p['head'])
+    R = rot(p['hyaw'], p['hpitch'], p['hroll'])
+    s.limb('torso', W(chest + Lc @ v3(0, 2, 6)), H - R @ v3(0, 6, 12), 33, 30, part='neck')
+    # --- legs
+    feet, soles = {}, {}
+    for n, front in (('fl', True), ('fr', True), ('bl', False), ('br', False)):
+        sd = 1 if n[1] == 'l' else -1
+        L = Lc if front else Lh
+        Rp, foot = rot(sd * p[n + '_w'], p[n + '_p']), v3(p[n])
+        pole = v3(p['elbow'] if front else p['knee']) * v3(sd, 1, 1)
+        if front:
+            top = chest + Lc @ v3(sd * (26 + 18 * (wd - 1)), -4, 6)
+            j, ank = _leg(top, foot + Rp @ v3(0, 10, -4), 27, 26, pole)
+            ra, rb, rc, part, r = 18.5, 15, 13.5, 'paw-front', (15.8, 10, 17)
+        else:
+            top = hip + Lh @ v3(sd * (25 + 26 * (wd - 1)), -9, 4)
+            j, ank = _leg(top, foot + Rp @ v3(0, 13, -7), 25, 24, pole)
+            ra, rb, rc, part, r = 21, 16.5, 12.5, 'paw-back', (20, 11, 20)
+        s.group(n, k=9, into='torso', kin=12, root=W(top), reach=34)
+        if not front:
+            s.egg(n, W(hip + Lh @ v3(sd * (29 + 26 * (wd - 1)), -10, 4)), v3(19, 27, 25), B @ Lh, part='leg')
+        s.limb(n, W(top), W(j), ra, rb, part='leg')
+        s.limb(n, W(j), W(ank), rb, rc, part='leg')
+        foot = ank - Rp @ (v3(0, 10, -4) if front else v3(0, 13, -7))
+        c = foot + Rp @ v3(0, 10 if front else 11, 3 if front else 2)
+        s.egg(n, W(c), r, B @ Rp, part=part, rest=((0, 0, 0), r))
+        soles[n] = (W(c), B @ Rp, max(r))
+        feet[n] = (W(foot), W(foot)[1] < 0.4 and abs(p[n + '_p']) < 12)
+    s.group('tail', k=4, into='torso', kin=3, root=W(hip + Lh @ v3(0, 13, -39)), reach=8)
+    s.egg('tail', W(hip + Lh @ v3(0, 13, -42)), (8.5, 9.5, 9), B @ Lh, part='tail')
+    # --- head
+    q = 1 + 0.10 * p['cheek']
+    sk = SKULL * v3(q ** 0.5, 1 / q, q ** 0.5)
+    s.group('head', k=11)
+    s.egg('head', H, sk, R, part='skull', rest=((0, 0, 0), SKULL))
+    s.egg('head', H + R @ v3(0, -24, 42), (22.5, 15.5 + 2 * p['mouth'], 22), R, part='skull', rest=((0, -24, 42), (22.5, 15.5, 22)))
+    for sd, k in ((1, 'ear_l'), (-1, 'ear_r')):
+        g = 'ear' + ('l' if sd > 0 else 'r')
+        s.group(g, k=4)
+        e = -p[k]                                                        # folded back: out and down as well
+        E = R @ rot(sd * 14, 0, sd * (38 + max(0, e) * 0.9)) @ rot(0, -p[k])
+        s.egg(g, H + R @ v3(sd * (57.5 + max(0, e) * 0.10), 47 - max(0, e) * 0.16, -6), (17.5, 17.5, 11.5), E, part='ear')
     if version == 'bamboo':
-        groups += sprig(hc, HD)
-    return groups, rec
+        t = p['sprig']                                                  # which way it sticks out: it slides through as the panda turns round
+        a, b = H + R @ v3(-36 * t, -20 - 6 * (1 - abs(t)), 70), H + R @ v3(28 * t, -42 + 6 * (1 - abs(t)), 72)
+        s.group('stem', k=1)
+        s.limb('stem', a, b, 4.2, 4.2, part='stem', rest=((0, 0, 0), 68))
+        s.group('leaf', k=1)
+        s.egg('leaf', H + R @ v3(-20 * t, -9, 72), (4.6, 13.5, 2.6), R @ rot(0, 0, -6 * t), part='leaf')
+    # --- the record
+    C = K.camera()
+    hc = C @ H
+    for n, (c, Rw, r) in soles.items():                                  # a paw in front of its face goes over a hat or glasses
+        a = C @ c
+        if a[2] > hc[2] and abs(a[0] - hc[0]) < SKULL[0] + r and abs(a[1] - hc[1]) < SKULL[1] + r * 0.4:
+            s.over = (*s.over, n)
+    up2 = unit(v3(p['head']) - chest)
+    grip = 'fr'
+    s.record = dict(head=(H, SKULL, R), body=W(mid), feet=feet,
+                    anchors=dict(paw=soles[grip][0] + soles[grip][1] @ v3(0, -8, 8), mouth=H + R @ v3(0, -30, 64), scruff=W(chest + up2 * 34) - R @ v3(0, 0, 30),
+                                 tail=W(hip + Lh @ v3(0, 13, -46))),
+                    neck=(W(chest * 0.42 + v3(p['head']) * 0.58) - v3(0, 24, 0), B @ K.aim(up2), 42),
+                    chest=(W(chest) + B @ Lc @ v3(0, -28, 26), B @ Lc, 34), grip=(soles[grip][0], soles[grip][1], 16))
+    s.face = K.Face(H, R, sk, EYES, nose=NOSE, mouth=() if version == 'bamboo' and p['mouth'] < 0.04 else MOUTH, mouth_at=(0.0, -28.0), muzzle=5.0,
+                    lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'],
+                    brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']))
+    return s
 
 
-def foot_paint(q, hind):
-    c = np.full(len(q), N['black'], np.int16)
-    sole = q[:, 1] < -2.5
-    u, v = q[:, 0], q[:, 2]
-    if hind:
-        m = oval(u, v + 3, 10.5, 10.5)
-        for i in (-1, 0, 1):
-            m |= (u - i * 9) ** 2 + (v - 13.5 + abs(i) * 1.6) ** 2 < 3.7 ** 2
-    else:
-        m = oval(u, v + 3, 8.5, 7.5)
-        for i in (-1, 0, 1):
-            m |= (u - i * 7) ** 2 + (v - 9.5 + abs(i) * 1.4) ** 2 < 2.9 ** 2
-    c[sole & m] = N['pad']
-    top = (q[:, 1] > -6) & (v > (13 if hind else 10))
-    c[top & (np.minimum(np.abs(u - 5.5), np.abs(u + 5.5)) < 0.95) & (q[:, 1] < 4)] = N['claw']
-    return c
-
-
-def feature(q, az, el):
-    """Places on the face measured from a point on it: (across, up, whether it is on this side)."""
-    a, e = math.radians(az), math.radians(el)
-    n0 = np.array([math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)])
-    ea, eu = np.array([math.cos(a), 0, -math.sin(a)]), np.array([-math.sin(a) * math.sin(e), math.cos(e), -math.cos(a) * math.sin(e)])
-    return (q @ ea) * RX, (q @ eu) * RY, q @ n0 > 0.15
-
-
-def paint_head(P, lab, p, view, version):
-    q = P / np.array([RX, RY, RZ])
-    q = q / np.linalg.norm(q, axis=1, keepdims=True)
-    c = np.full(len(P), N['white'], np.int16)
-    # the muzzle, a warmer white
-    mx, my = P[:, 0], P[:, 1]
-    front = P[:, 2] > 0
-    c[front & oval(mx, my + RY * 0.4, RX * 0.3, RY * 0.24)] = N['muzzle']
-    # the eyes slide a little as the head turns from us: the near one back to the cheek, so a profile has an eye and not
-    # a slit, and home again before the back of the head comes round; the far one towards the nose
-    a = abs(view)
-    near = 19.0 * float(S.sm(25, 90, a) * (1 - S.sm(95, 135, a)))
-    far = -11.0 * float(S.sm(20, 55, a) * (1 - S.sm(95, 135, a)))
-    for sd in (1, -1):
-        slip = near if sd * view > 0 else far
-        az = sd * (23.6 + slip)
-        u, v, on = feature(q, az, -1.2)
-        w = 1.09
-        rot = 35 * sd
-        m = on & oval(u, v, 17 * w, 24, rot)
-        c[m] = N['black']
-        ub, vb, onb = feature(q, sd * (42.8 + slip * 0.6), -21.1)
-        b = onb & oval(ub, vb, RX * 0.15 * 1.25, RY * 0.105)
-        c[b & ~m] = N['blush']
-        c[b & m] = N['blush_b']
-        eye(c, u * sd, v - 1.9, on, p, sd, -1 if view >= 0 else -1)
-    # nose shadow line and mouth
-    y0 = -RY * 0.52
-    o = p['mouth']
-    if o > 0.04:
-        rw, rh = 7.0 + 5.5 * o, 2.0 + 11.5 * o
-        m = front & oval(mx, my - (y0 - rh * 0.72), rw, rh)
-        c[front & oval(mx, my - (y0 - rh * 0.72), rw + 1.7, rh + 1.7)] = N['line']
-        c[m] = N['mouth']
-        c[m & oval(mx, my - (y0 - rh * 1.35), rw * 0.72, rh * 0.55)] = N['tongue']
-    else:
-        pts = curve((-8, y0), (-4, y0 - 7.5), (0, y0)) + curve((0, y0), (4, y0 - 7.5), (8, y0))
-        c[front & stroke(mx, my, pts, 2.7)] = N['line']
-    return c
-
-
-def eye(c, u, v, on, p, sd, _):
-    """u is out from the nose; the shines stay up and to the viewer's left in both eyes."""
-    lx, ly = p['look']
-    x = u * sd                                       # its left is our right when it faces us
-    if p['dizzy'] is not None:
-        r, a = np.hypot(x, v), np.degrees(np.arctan2(v, x))
-        c[on & (r < ER + 2.2)] = N['ring']
-        t = (r / 4.2 - (a * sd + p['dizzy']) / 360.0) % 1.0
-        c[on & (r < ER + 0.6) & (t < 0.42)] = N['eye']
+def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
+    """A tilted black patch and in it a round eye ringed with white. The patch slides with the eye as the head turns, so
+    the face keeps its spacing, and only the eye inside follows a look."""
+    lx, ly = f.look
+    w = cv.window(q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46)
+    if w is None:
         return
-    o = p['eyes']
-    if p['happy'] > 0.5 or o < 0.16:
-        s = 1 if p['happy'] > 0.5 else -1
-        c[on & stroke(x, v, curve((-9, -2.5 * s), (0, 9.5 * s), (9, -2.5 * s)), 3.1)] = N['lid']
+    at, X, Y = w
+    x = ((X - q[0]) * ac[0] + (Y - q[1]) * ac[1]) / wd
+    y = (X - q[0]) * up[0] + (Y - q[1]) * up[1]
+    px, py = x + lx, y + ly - 1.4                                        # the patch does not follow a look
+    a, b = math.sin(math.radians(35)), math.cos(math.radians(35))
+    patch = ((px * sd * a - py * b) / 23.2) ** 2 + ((px * sd * b + py * a) / 17.8) ** 2 < 1
+    cheek = ((px * sd - 17.5) / 13.2) ** 2 + ((py + 20.5) / 6.4) ** 2 < 1
+    cv.put(at, cheek, look.blush, 0.55, only=head)
+    cv.put(at, patch, look.black, only=head)
+    cv.put(at, patch & cheek, look.blush, 0.30, only=head)
+    r = 10.5 * f.wide
+    d = np.hypot(x, y)
+    if dizzy > 0.5:
+        cv.put(at, d < r + 2.2, look.ring, only=head)
+        t = (d / 4.2 - (np.degrees(np.arctan2(y, x)) * sd + spin) / 360.0) % 1.0
+        cv.put(at, (d < r + 0.6) & (t < 0.42), look.eye, only=head)
         return
-    # half shut, the lid comes down over a round eye: it is not squeezed flat
-    lid = (ER + 2.2) * (2 * o - 1) if o < 0.98 else 99.0
-    lid = lid - 0.10 * x * x / ER * (1 if o < 0.98 else 0)
-    ball = on & (v < lid)
-    edge = on & oval(x, v, ER + 2.2, ER + 2.2) & (np.abs(v - lid) < 1.3)
-    x, v = x - lx, v - ly
-    c[ball & oval(x + lx, v + ly, ER + 2.2, ER + 2.2)] = N['ring']
-    c[ball & oval(x, v, ER, ER)] = N['eye']
-    c[ball & ((x + ER * 0.35) ** 2 + (v - ER * 0.38) ** 2 < (ER * 0.42) ** 2)] = N['shine']
-    c[ball & ((x - ER * 0.4) ** 2 + (v + ER * 0.36) ** 2 < (ER * 0.2) ** 2)] = N['shine']
-    c[edge] = N['ring']
+    if lid > 0.84:
+        s = 1 if f.shut == 'up' else -1
+        arc = s * (3.4 - 5.4 * (x / 10.5) ** 2)
+        cv.put(at, (np.abs(x) < 11) & (np.abs(y - arc) < 1.9 * np.sqrt(1 + (1.03 * x / 10.5) ** 2)), look.ring, only=head)
+        return
+    top = 99.0 if lid < 0.02 else (r + 2.2) * (1 - 2 * lid) - 0.10 * x * x / r + f.brow * x * sd * 0.3      # the lid comes down over a round eye
+    low = -99.0
+    if f.shut == 'up' and lid > 0.02:                                    # a smile pushes up from below instead
+        top, low = 99.0, -(r + 2.2) * (1 - 2 * lid) + 0.10 * x * x / r
+    ball = (y < top) & (y > low)
+    cv.put(at, ball & (d < r + 2.2), look.ring, only=head)
+    cv.put(at, ball & (d < r), look.eye, only=head)
+    k = max(0.62, wd)
+    sx = X - q[0]
+    cv.put(at, ball & ((sx / k + r * 0.35) ** 2 + (y - r * 0.38) ** 2 < (r * 0.42) ** 2), '#FFFFFF', only=head)
+    cv.put(at, ball & ((sx / k - r * 0.40) ** 2 + (y + r * 0.36) ** 2 < (r * 0.20) ** 2), '#FFFFFF', only=head)
 
 
-def sprig(hc, HD):
-    """The Rare panda's sprig of bamboo, held in its mouth."""
-    at = lambda x, y, z: hc + HD @ np.array([x, y, z], float)
-    a, b = at(-36, -20, 74), at(28, -43, 78)
-
-    def paint(P, lab, al, nrm):
-        c = np.full(len(P), N['stem'], np.int16)
-        c[np.abs(al - 0.45) < 0.035] = N['stem2']
-        return c
-    st = Group('stem', paint, gap=1.5).rod(a, b, 5, 5)
-    lf = Group('leaf', lambda P, *k: np.full(len(P), N['leaf'], np.int16), gap=1.5)
-    lf.ball(at(-20, -8, 76), (5.2, 15, 3), HD @ rz(-6))
-    return [lf, st]
+# --- markings: tests on places on the resting panda --------------------------------------------------------------------------
+def band(q):
+    """The black over its shoulders, down to its arms."""
+    z, a = q[:, 2] - 29, np.degrees(np.arctan2(np.abs(q[:, 0]), q[:, 1]))
+    return (z > -20 + 5 * np.cos(np.radians(a))) & (z < 20) & (a < 128)
 
 
-# --- the four ways it is at rest -----------------------------------------------------------------------------
-STAND = pose()
-SIT = pose(yaw=0.0, at=(0, 46, -14), spine=(66.0, 84.0), neck=(0, 43, 18), fat=1.0, wide=1.42, stretch=0.9,
-           fl=(37, 36, 38), fr=(-37, 36, 38), flp=(-62, -12), frp=(-62, -12), elbow=(0.7, -0.2, 0.1),
-           hl=(45, 11, 42), hr=(-45, 11, 42), hlp=(82, 10), hrp=(82, 10), knee=(1.0, 0.6, 0.2))
-WALKHEAD = (52.0, 2.0, 0.0)                            # how it carries its head on all fours: its face turned to us
+def muzzle(q):
+    return (q[:, 2] > 0) & ((q[:, 0] / 21) ** 2 + ((q[:, 1] + 23.5) / 14) ** 2 < 1)
+
+
+def pads(w, h, c, toe, z0):
+    def f(q):
+        u, v = q[:, 0], q[:, 2]
+        m = (u / w) ** 2 + ((v + 3) / h) ** 2 < 1
+        for i in (-1, 0, 1):
+            m |= (u - i * c) ** 2 + (v - z0 + abs(i) * 1.5) ** 2 < toe * toe
+        return m & (q[:, 1] < -2.5)
+    return f
+
+
+def claws(q):
+    u = np.abs(q[:, 0])
+    return (q[:, 1] > -6) & (q[:, 1] < 3) & (q[:, 2] > 10) & (np.abs(u - 5.2) < 0.9)
+
+
+def mix(a, b, t):
+    v = K.rgb(a) * (1 - t) + K.rgb(b) * t
+    return '#%02X%02X%02X' % tuple(int(round(float(c))) for c in v)
+
+
+def look(white, black, muz, nose):
+    b = dict.fromkeys(('leg', 'paw-front', 'paw-back', 'ear'), black)
+    L = K.Look(white, {**b, 'stem': '#9CCB6B', 'leaf': '#A9D873'}, [
+        (black, ('hip', 'belly', 'chest'), band), (muz, ('skull',), muzzle), (mix(black, '#FFFFFF', 0.34), ('paw-front', 'paw-back'), claws),
+        ('#F4A9A8', ('paw-back',), pads(9.8, 9.6, 8.3, 3.4, 12.4)), ('#F4A9A8', ('paw-front',), pads(7.6, 6.8, 6.3, 2.7, 8.8)),
+        ('#6E9F45', ('stem',), lambda q: np.abs(q[:, 1] - 30) < 1.6)], nose=nose)
+    L.black, L.ring = black, '#FBF7F2'
+    return L
+
+
+LOOKS = {'common': look('#FFFDF8', '#3B3437', '#F5EFE6', '#3B3437'), 'brown': look('#FBF4E8', '#7A5A45', '#F3E6D2', '#5E4334')}

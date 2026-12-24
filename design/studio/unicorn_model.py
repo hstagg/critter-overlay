@@ -1,111 +1,57 @@
-"""The unicorn as a solid thing: one model for every view and pose, in its seven colours.
+"""The unicorn as soft solids: a pose (a flat dict of numbers) in, a kit.Scene out, in its seven colours.
 
 Today's curly foal (studio round 2, option 1; round 3's colours), given a back, a real neck and legs with joints. The
 same face, horn, ringlets, striped mane and tail, fluffy ankles and little hooves. Its old front head and side head were
-two sizes; this is one, between them. It stands a little taller so that a gait can be read.
+two sizes; this is one, between them. It stands a little taller, so that a gait can be read.
 
-Units, ground and directions are the panda's (panda_model.py). z = 0 is the middle of the barrel.
+The names in a pose are the kitten's, so kit_act works on it (panda_model.py says what they mean). Its own:
+  tail (lift at the root, swing), tlag and tside (what the springs add at each of nine joints), mane (back, sideways),
+  lock (the forelock, sideways and up), part (+1 or -1: which way the forelock falls; it swings across as it turns round),
+  twinkle (the glint by the horn).
+Hair is ropes: smooth curves of short lengths whose stripes are places along the straight rope, so they bend with it.
 """
 import math
+import os
+import sys
 
 import numpy as np
-from PIL import Image, ImageDraw
 
-import panda_solid as S
-from panda_solid import Group, Names, heading, local, oval, reach, rgb, rx, ry, rz, stroke, curve, mix, unit
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit as K
+from kit import v3, unit, rot
 from unicorn_r3 import OPTIONS
 
-RX, RY, RZ = 58.0, 51.0, 52.0
-SLOTS = 12                                            # three, four or six colours of mane all go into twelve
-N = Names(['coat', 'coat2', 'muzzle', 'hoof', 'fluff', 'horn', 'band', 'ring', 'ear', 'blush', 'eye', 'iris', 'shine', 'line', 'dot',
-           'mouth', 'tongue'] + [f'm{i}' for i in range(SLOTS)] + [f's{i}' for i in range(SLOTS)] + [f'h{i}' for i in range(SLOTS)])
-VARIANTS = {'lavender': '1', 'cotton_candy': '3', 'sky': '5', 'rainbow': '2', 'golden_sun': '7', 'starry_night': '8', 'twilight_neon': '9'}
-OL = '#6B4A3A'
+K.size(0.44)                                                             # critter_scale in godot/critters/unicorn.gd
+SKULL = v3(56.5, 49.5, 50.5)
+EYES = (25.2, -1.3, 12.0, 14.0)
+MOUTH = [[(-8, -30), (0, -34.4), (8, -30)]]
+BAND = 12.5                                                              # one stripe of hair
+VARIANTS = {'common': '1', 'cotton_candy': '3', 'sky': '5', 'rainbow': '2', 'golden_sun': '7', 'starry_night': '8', 'twilight_neon': '9'}
 
-
-def palette(variant='lavender'):
-    p = OPTIONS[VARIANTS[variant]]
-    m = p['mane']
-    dim = lambda a, k=0.90: a * np.array([k, k * 0.98, k * 1.01], np.float32)
-    lit = dict(coat=rgb(p['coat']), coat2=rgb(p['coat_dk']), muzzle=rgb(p['muzzle']), hoof=rgb(p['hoof']), fluff=rgb('#FFFFFF'), horn=rgb(p['horn']),
-               band=rgb(p['horn_band']), ring=rgb(p['ring']), ear=rgb('#F4B3AA'), blush=mix(p['coat'], '#F59C9C', 0.55), eye=rgb('#2B2330'),
-               iris=rgb(p['iris']), shine=rgb('#FFFFFF'), line=rgb(OL), dot=mix(p['muzzle'], OL, 0.55), mouth=rgb('#A8504E'), tongue=rgb('#F08C8C'))
-    dk = {k: dim(v) for k, v in lit.items()}
-    dk['coat'] = rgb(p['coat_dk']) * 0.97
-    dk['fluff'] = rgb('#EDE8F2')
-    for i in range(SLOTS):
-        c = m[i % len(m)]
-        lit[f'm{i}'], lit[f's{i}'], lit[f'h{i}'] = rgb(c), mix(c, OL, 0.5), mix(c, '#FFFFFF', 0.55)
-        for q in 'msh':
-            dk[f'{q}{i}'] = dim(lit[f'{q}{i}'], 0.89)
-    for k in ('eye', 'iris', 'shine', 'line'):
-        dk[k] = lit[k]
-    return np.stack([lit[n] for n in N.names]).astype(np.float32), np.stack([dk[n] for n in N.names]).astype(np.float32), rgb(OL)
-
-
-BASE = dict(
-    yaw=90.0, at=(0.0, 61.0, 0.0), spine=0.0, arch=0.0, bend=0.0, roll=0.0,      # the barrel's middle; its pitch (+ rearing); its back's hump; sideways bend
-    neck=(0.0, 72.0, 38.0),                                                       # from the shoulders to the head's middle
-    head=(0.0, 0.0, 0.0),                                                         # turn (to its left), nod (down), tilt (to its left)
-    fl=(14.0, 0.0, 33.0), fr=(-14.0, 0.0, 33.0), hl=(15.0, 0.0, -35.0), hr=(-15.0, 0.0, -35.0),
-    flp=0.0, frp=0.0, hlp=0.0, hrp=0.0,                                           # each hoof's pitch, + toe up
-    body=0.0,                                                                     # 1: hooves are placed from the barrel, not the ground
-    ears=(0.0, 0.0), eyes=1.0, happy=0.0, look=(0.0, 0.0), mouth=0.0, dizzy=None,
-    tail=(38.0, 0.0), tcurl=1.0,                                                  # the tail's lift at its root and its swing; how tight its end is curled
-    tlag=(0.0,) * 9, tside=(0.0,) * 9,                                            # what its springs add at each joint
-    mane=(0.0, 0.0), lock=(0.0, 0.0),                                             # the mane's swing (back, sideways) and the forelock's
-    twinkle=0.0,
+STAND = dict(
+    yaw=90.0, x=0.0, y=0.0, z=0.0,                                       # facing right
+    hip=(0, 61, -27), hip_p=0.0, hip_w=0.0, chest=(0, 62, 26), chest_p=0.0, chest_w=0.0, belly=-2.0, fat=1.0, lean=0.0,
+    head=(0, 135, 60), hyaw=34.0, hpitch=4.0, hroll=0.0,
+    fl=(12, 0, 38), fr=(-12, 0, 29), bl=(13, 0, -40), br=(-13, 0, -31),    # own left, own right: facing right, l is the far side
+    fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=0.0, br_w=0.0,
+    ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # + pricked forward, - laid back; and tipped outwards
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, dizzy=0.0, spin=0.0, breath=0.0,
+    tail=(38.0, 0.0), tlag=(0.0,) * 9, tside=(0.0,) * 9, mane=(0.0, 0.0), lock=(0.0, 0.0), part=1.0, twinkle=0.0,
 )
-
-
-def pose(**k):
-    p = dict(BASE)
-    p.update(k)
-    return p
+SIT = dict(
+    STAND, yaw=0.0, hip=(0, 37, -25), hip_p=36.0, chest=(0, 69, 14), chest_p=40.0, belly=0.0, head=(0, 133, 34), hyaw=0.0, hpitch=5.0,
+    fl=(12, 0, 34), fr=(-12, 0, 34), bl=(33, 0, 6), br=(-33, 0, 6), bl_w=14.0, br_w=14.0, tail=(-4.0, 48.0),
+)
 
 
 def skull(az, el, k=1.0):
     a, e = math.radians(az), math.radians(el)
-    return np.array([RX * math.sin(a) * math.cos(e), RY * math.sin(e), RZ * math.cos(a) * math.cos(e)]) * k
-
-
-def lock(name, pts, radii, shift=0, k=5.0, band=9.0, slant=0.9, gap=2.0, shine=-0.5, line=1):
-    """A lock of hair: a tapering rope striped round and along, with one light strand down it."""
-    P, radii = finer([np.asarray(q, float) for q in pts], radii)
-    ln = [np.linalg.norm(b - a) for a, b in zip(P, P[1:])]
-    cum = np.concatenate([[0], np.cumsum(ln)])
-    A, D = np.array(P[:-1], np.float32), np.array([unit(b - a) for a, b in zip(P, P[1:])], np.float32)
-    ref = np.zeros_like(D)                            # the same side of the rope all the way down
-    r = unit(np.cross(D[0], [0.3, 0.2, 1.0]))
-    for i, d in enumerate(D):
-        r = unit(r - (r @ d) * d)
-        ref[i] = r
-    bi = np.cross(D, ref)
-    total = cum[-1]
-
-    at, fr = np.array(P, np.float32), np.vstack([ref, ref[-1:]])
-    fb = np.vstack([bi, bi[-1:]])
-
-    def paint(Q, lab, al, nrm):
-        # where it is along the rope, and round it: a soft average over the joints near it, so nothing steps
-        d2 = ((Q[:, None, :] - at[None]) ** 2).sum(2)
-        w = np.exp(-(d2 - d2.min(1, keepdims=True)) / 60.0)
-        w /= w.sum(1, keepdims=True)
-        s, rad = w @ cum.astype(np.float32), w @ np.asarray(radii, np.float32)
-        u, v = (nrm * (w @ fr.astype(np.float32))).sum(1), (nrm * (w @ fb.astype(np.float32))).sum(1)
-        ang = np.arctan2(v, u)
-        n = np.floor((s + slant * rad * np.cos(ang - 0.6) * 1.4) / band).astype(int) + shift
-        hi = (np.abs(ang - shine) < 1.6 / np.maximum(rad, 2)) & (s > total * 0.08) & (s < total * 0.72)
-        return np.where(hi, N['h0'], N['m0']).astype(np.int16) + (n % SLOTS).astype(np.int16)
-    g = Group(name, paint, gap=gap, line=line)
-    for i in range(len(P) - 1):
-        g.rod(P[i], P[i + 1], radii[i], radii[i + 1], k if i else 0, i)
-    return g
+    return v3(SKULL[0] * math.sin(a) * math.cos(e), SKULL[1] * math.sin(e), SKULL[2] * math.cos(a) * math.cos(e)) * k
 
 
 def finer(P, radii, step=5.0):
     """The same rope through a smooth curve, in short lengths, so that its stripes don't break at the joints."""
-    P = np.asarray(P)
+    P = np.asarray(P, float)
     Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
     out, rad = [], []
     for i in range(len(P) - 1):
@@ -118,247 +64,265 @@ def finer(P, radii, step=5.0):
     return out + [P[-1]], rad + [radii[-1]]
 
 
-def ringlet(c, r, slot, spin=0.0):
+def rope(s, name, pts, radii, shift=0, k=6.0):
+    P, rad = finer(pts, [r - 1.4 for r in radii])
+    s.group(name, k=k)
+    ref, y = None, shift * BAND
+    for i in range(len(P) - 1):
+        d = P[i + 1] - P[i]
+        n = float(np.linalg.norm(d))
+        if n < 0.3:
+            continue
+        u = d / n
+        ref = unit(np.cross(u, [0.3, 0.2, 1.0])) if ref is None else unit(ref - u * (ref @ u))      # the same side of it all the way down
+        s.limb(name, P[i], P[i + 1], rad[i], rad[i + 1], near=ref, part='hair', rest=((0, y, 0), n))
+        y += n
+
+
+def ringlet(s, name, c, r, slot, spin=0.0):
     """A round curl. Its spiral always faces us, as it does in both of today's drawings."""
-    c = np.asarray(c, float)
-    C = S.rx(S.PITCH)
-    cc = (C @ c).astype(np.float32)
-
-    def paint(P, lab, al, nrm):
-        q = P @ C.T.astype(np.float32) - cc
-        d, a = np.hypot(q[:, 0], q[:, 1]) / r, np.degrees(np.arctan2(q[:, 1], q[:, 0])) + spin
-        t = (d / 0.42 + a / 360.0) % 1.0
-        on = (np.abs(t - 0.5) * 0.42 * r < 1.15) & (d < 0.72)
-        return np.where(on, N[f's{slot % SLOTS}'], N[f'm{slot % SLOTS}']).astype(np.int16)
-    return Group('curl', paint, gap=1.5, line=1).ball(c, r)
+    s.group(name, k=1)
+    s.egg(name, c, v3(r, r, r) - 1.2, K.camera().T @ rot(0, 0, spin), part='curl', rest=((100.0 * slot, 0, 0), (10, 10, 10)))
 
 
-def build(p, variant='lavender', wear=None):
-    H = heading(p['yaw'])
-    HR = H @ rz(p['roll'])
-    mid = H @ np.asarray(p['at'], float)
-    B0 = HR @ ry(-p['bend'] / 2) @ rx(-(p['spine'] + p['arch']))
-    B1 = HR @ ry(p['bend'] / 2) @ rx(-(p['spine'] - p['arch']))
-    Bm = HR @ rx(-p['spine'])
-    hips, chest = mid + B0 @ [0, 1, -27], mid + B1 @ [0, 2, 26]
-    hc = chest + HR @ (np.asarray(p['neck'], float))
-    ht, hn, hl = p['head']
-    HD = HR @ ry(ht) @ rx(hn - 5.0) @ rz(-hl)
-    withers = chest + B1 @ [0, 20, 2]
-
-    body = Group('body', lambda P, lab, al, n: np.where(lab == 9, N['coat2'], N['coat']).astype(np.int16), gap=2.2)
-    body.ball(hips, (29, 29.5, 28), B0, 0, 0).ball(mid + Bm @ [0, -2.5, 0], (30, 30, 34), Bm, 12, 0).ball(chest, (27.5, 29, 26), B1, 12, 0)
-    at = hc + HD @ [0, -10, -20]
-    body.rod(chest + B1 @ [0, 6, 6], chest * 0.45 + at * 0.55 + HR @ [0, 0, 1.5], 22, 18.5, 14, 0)
-    body.rod(chest * 0.45 + at * 0.55 + HR @ [0, 0, 1.5], at, 18.5, 20, 10, 0)
-
-    groups, feet = [body], {}
-    for i, nm, sd, hind in ((1, 'hl', 1, True), (2, 'hr', -1, True), (3, 'fl', 1, False), (4, 'fr', -1, False)):
-        J = B0 if hind else B1
-        joint = (hips + B0 @ [sd * 15, -4, -3]) if hind else (chest + B1 @ [sd * 14.5, -7, 5])
-        w = H @ np.asarray(p[nm], float)
-        b = mid + Bm @ np.asarray(p[nm], float)
-        f = w * (1 - p['body']) + b * p['body']
-        fr = (H if p['body'] < 0.5 else Bm) @ rx(-p[nm + 'p'])
-        past = f + fr @ [0, 15, -3.5]                                     # the fetlock, over the hoof
-        if hind:
-            stifle = joint + J @ [sd * 1.5, -11, 11]
-            kn, past = reach(stifle, past, 21, 22, HR @ [sd * 0.1, 0.1, -1.0])
-            body.ball(joint, (13, 17, 16), J, 9, i).rod(joint, stifle, 14, 11.5, 8, i)
-            body.rod(stifle, kn, 11.5, 8.0, 7, i).rod(kn, past, 8.2, 7.4, 5, i)
+def model(p, version=''):
+    s = K.Scene()
+    B = rot(p['yaw'])
+    o = v3(p['x'], p['y'], p['z'])
+    W = lambda q: o + B @ v3(q)
+    hip, chest = v3(p['hip']), v3(p['chest'])
+    lean = rot(0, 0, p['lean'])
+    fat, br = p['fat'], 1 + 0.030 * p['breath']
+    Lh, Lc = lean @ rot(p['hip_w'], p['hip_p']), lean @ rot(p['chest_w'], p['chest_p'])
+    s.group('torso', k=13)
+    s.egg('torso', W(hip), v3(27.4, 28, 26.5) * fat, B @ Lh, part='body')
+    d = chest - hip
+    n = float(np.linalg.norm(d))
+    u, up = unit(d), unit(Lh[:, 1] + Lc[:, 1])
+    side = unit(np.cross(up, u))
+    Rm = np.stack([side, unit(np.cross(u, side)), u], 1)
+    mid = (hip + chest) / 2 + Rm @ v3(0, p['belly'], 0)
+    s.egg('torso', W(mid), v3(28.4 * br, 28.4 * br, max(24, n * 0.61)) * fat, B @ Rm, part='body')
+    s.egg('torso', W(chest), v3(26 * br, 27.4 * br, 24.5) * fat, B @ Lc, part='body')
+    H, R = W(p['head']), rot(p['hyaw'], p['hpitch'], p['hroll'])
+    nape = H + R @ v3(0, -10, -20)
+    a, half = W(chest + Lc @ v3(0, 6, 6)), None
+    half = W(chest) * 0.45 + nape * 0.55 + B @ v3(0, 0, 1.5)
+    s.limb('torso', a, half, 20.5, 17, part='body')
+    s.limb('torso', half, nape, 17, 18.5, part='body')
+    # --- legs: the knee folds the hoof back; stifle and hock fold it forward, and fold together
+    feet, hooves = {}, {}
+    for n, front in (('fl', True), ('fr', True), ('bl', False), ('br', False)):
+        sd = 1 if n[1] == 'l' else -1
+        Rp = rot(sd * p[n + '_w'], p[n + '_p'])
+        foot, off = v3(p[n]), v3(0, 15, -3.5)
+        ank = foot + Rp @ off
+        if front:
+            top = chest + Lc @ v3(sd * 14, -7, 5)
+            s.group(n, k=7, into='torso', kin=10, root=W(top), reach=26)
+            j, past = _reach(top, ank, 25, 22, (sd * 0.05, 0.0, 1.0))
+            s.limb(n, W(top), W(j), 10, 7.0, part='leg')
+            s.limb(n, W(j), W(past), 7.2, 6.0, part='leg')
         else:
-            kn, past = reach(joint, past, 25, 22, HR @ [sd * 0.05, 0.0, 1.0])
-            body.rod(joint, kn, 11.5, 8.4, 9, i).rod(kn, past, 8.6, 7.4, 5, i)
-        f = past - fr @ [0, 15, -3.5]
-        hoof = Group('hoof', lambda P, *a: np.full(len(P), N['hoof'], np.int16), gap=1.5, line=1)
-        hoof.rod(f + fr @ [0, 9, -0.5], f + fr @ [0, 7, 1.5], 7.4, 8.6).ball(f + fr @ [0, 5.2, 2], (10.2, 5.2, 11), fr, 5)
-        fluff = Group('fluff', lambda P, *a: np.full(len(P), N['fluff'], np.int16), gap=1.0, line=1)
-        for j in range(6):
-            a = math.radians(j * 60 + 30)
-            fluff.ball(f + fr @ [math.sin(a) * 7.6, 13.0 + (1.6 if j % 2 else 0), math.cos(a) * 7.6 - 2.0], 6.0 + (0.8 if j % 2 else 0), None, 1.0, j)
-        groups += [hoof, fluff]
-        feet[nm] = f
-
+            top = hip + Lh @ v3(sd * 14.5, -4, -3)
+            s.group(n, k=7, into='torso', kin=10, root=W(top), reach=28)
+            fold = min(1.0, max(0.0, (44 - float(np.linalg.norm(ank - top))) / 26))        # the more it folds, the further the stifle comes forward
+            q = math.radians(45 + 34 * fold - (hip[1] < 45) * 0)
+            stifle = top + rot(0, p['hip_p'] * 0.5) @ v3(sd * 1.5, -math.cos(q) * 15.6, math.sin(q) * 15.6)
+            j, past = _reach(stifle, ank, 21, 22, (sd * 0.1, 0.1, -1.0))
+            s.egg(n, W(top), (11.5, 15.5, 14.5), B @ Lh, part='leg')
+            s.limb(n, W(top), W(stifle), 12.4, 10, part='leg')
+            s.limb(n, W(stifle), W(j), 10, 6.6, part='leg')
+            s.limb(n, W(j), W(past), 6.8, 6.0, part='leg')
+        foot = past - Rp @ off
+        Rw, f = B @ Rp, W(foot)
+        g = 'hoof-' + n
+        s.group(g, k=4)
+        s.limb(g, f + Rw @ v3(0, 9, -0.5), f + Rw @ v3(0, 6, 1.5), 6.2, 7.4, part='hoof')
+        s.egg(g, f + Rw @ v3(0, 5.0, 2), (9.0, 5.0, 9.8), Rw, part='hoof')
+        g = 'cuff-' + n
+        s.group(g, k=1)
+        for i in range(6):
+            a = math.radians(i * 60 + 30)
+            r = 5.0 + (0.8 if i % 2 else 0)
+            s.egg(g, f + Rw @ v3(math.sin(a) * 7.4, 13.4 + (1.6 if i % 2 else 0), math.cos(a) * 7.4 - 2.0), (r, r, r), part='cuff')
+        feet[n] = (f, f[1] < 0.4 and abs(p[n + '_p']) < 12)
+        hooves[n] = (f, Rw)
     # --- tail: a rope of nine joints, up and out and down, rolled at the end
-    root = hips + B0 @ [0, 15, -23]
-    back = B0 @ [0, 0, -1.0]
+    root = hip + Lh @ v3(0, 14, -22)
+    back = -Lh[:, 2]
     lift, swing = p['tail']
-    step, pts, q = 11.8, [root], root
-    side, up = B0 @ [1.0, 0, 0], np.array([0, 1.0, 0])
-    base = math.degrees(math.asin(max(-1, min(1, back[1])))) * 0.6
-    fwd = unit(np.array([back[0], 0, back[2]]) + 1e-6)
-    turn = [0, -14, -26, -30, -26, -16, -6, 4, 14]                           # how each joint bends down, and the end back up
-    a, sw = base + lift, swing
-    for i, t in enumerate(turn):
-        lag = p['tlag'][min(i, 8)]
-        a += t + lag
-        sw += p['tside'][min(i, 8)] + (swing * 0.35 if 0 < i < 5 else 0)
-        d = (fwd * math.cos(math.radians(sw)) + side * math.sin(math.radians(sw))) * math.cos(math.radians(a)) + up * math.sin(math.radians(a))
-        q = q + d * step
-        if p['body'] < 0.5 and q[1] < 13.0:                                  # it lies along the ground, not through it
-            q = np.array([q[0], 13.0, q[2]])
+    fwd = unit(v3(back[0], 0, back[2] - 1e-6))
+    across = unit(np.cross([0, 1.0, 0], -fwd))
+    a, sw, q, pts = math.degrees(math.asin(max(-1, min(1, back[1])))) * 0.6 + lift, swing, root, [root]
+    for i, t in enumerate((0, -14, -26, -30, -26, -16, -6, 4, 14)):       # how each joint bends down, and the end back up
+        a += t + p['tlag'][i]
+        sw += p['tside'][i] + (swing * 0.35 if 0 < i < 5 else 0)
+        e, w = math.radians(a), math.radians(sw)
+        q = q + ((fwd * math.cos(w) + across * math.sin(w)) * math.cos(e) + v3(0, math.sin(e), 0)) * 11.8
+        low = 11.5 - o[1]
+        if p['y'] < 1 and q[1] < low + 6:                                # near the ground it eases on to it, not through it
+            q = v3(q[0], low + 6 * math.exp((q[1] - low - 6) / 6), q[2])
         pts.append(q)
-    groups.append(lock('tail', pts, [7, 11, 14, 15, 14.5, 13, 11, 9, 7, 6], 0, 6, band=12.5))
-    groups.append(ringlet(pts[-1] + (pts[-1] - pts[-2]) * 0.35 - fwd * 6 + np.array([0, 3.0, 0]) + side * 1.5, 10.5, 3, 30))
-
+    bones = [W(q) for q in pts]
+    rope(s, 'tail', bones, [7, 11, 14, 15, 14.5, 13, 11, 9, 7, 6])
+    end = bones[-1] - bones[-2]
+    ringlet(s, 'curl-t', bones[-1] + end * 0.35 - B @ fwd * 6 + v3(0, 3, 0) + B @ across * 1.5, 10.5, 3, 30)
     # --- mane: a crest down the neck, a curtain each side of it, three ringlets at the end of each
-    mb, ms = p['mane']
-    W = lambda v: hc + HD @ np.asarray(v, float)
-    crest = [W(skull(180, 84, 0.99)), W(skull(180, 55, 1.03)), W(skull(180, 22, 1.05)), W(skull(180, -12, 1.02)),
-             (W(skull(180, -30, 0.95)) + withers) / 2 + HR @ [0, 4, -9], withers + B1 @ [0, 2, -4]]
-    groups.append(lock('crest', crest, [11, 16, 17, 16, 13, 8], 2, 7, band=12.5))
+    mb, ms = (math.tan(math.radians(max(-60, min(60, v)))) for v in p['mane'])
+    at = lambda v: H + R @ v3(v)
+    withers = W(chest + Lc @ v3(0, 19, 2))
+    rope(s, 'crest', [at(skull(180, 84, 0.99)), at(skull(180, 55, 1.03)), at(skull(180, 22, 1.05)), at(skull(180, -12, 1.02)),
+                      (at(skull(180, -30, 0.95)) + withers) / 2 + B @ v3(0, 4, -9), withers + B @ Lc @ v3(0, 2, -4)], [11, 16, 17, 16, 13, 8], 2, 7)
+    Fb = B @ v3(0, 0, 1)
     for sd in (1, -1):
-        r0 = W([sd * RX * 0.70, RY * 0.58, -RZ * 0.36])
-        pts, q, ang = [r0], r0, 0.0
+        q = at((sd * SKULL[0] * 0.70, SKULL[1] * 0.58, -SKULL[2] * 0.36))
+        pts = [q]
         for i in range(5):
-            o = (i + 1) / 5
-            v = unit(HD @ np.array([sd * (0.80 - 0.62 * o), 0.0, -0.22 + 0.22 * o]) + np.array([0, -1.0, 0])
-                     + HR @ np.array([math.tan(math.radians(ms)) * o, 0, -math.tan(math.radians(mb)) * o]))
-            q = q + v * 17.0
+            w = (i + 1) / 5
+            q = q + unit(R @ v3(sd * (0.80 - 0.62 * w), 0, -0.22 + 0.22 * w) + v3(0, -1, 0) + (v3(1, 0, 0) * ms - Fb * mb) * w) * 17
             pts.append(q)
-        groups.append(lock('curtain', pts, [11, 15, 15, 13, 11, 8], 5 if sd > 0 else 1, 6, band=12.5))
-        out = HD @ np.array([sd * 9.5, 0, 6.0])
-        for j, (i, r) in enumerate(((3, 12.5), (4, 11.5), (5, 10.5))):
-            groups.append(ringlet(pts[i] + out * (1 - 0.15 * j) + np.array([0, -3.0, 0]), r, j + (1 if sd > 0 else 3), 40 * j))
-
-    # --- the head
-    view = math.degrees(math.atan2(*(HD.T @ (S.rx(S.PITCH).T @ [0, 0, 1.0]))[[0, 2]]))
-    head = Group('head', lambda P, lab, al, n: paint_head(local(P, hc, HD), lab, p, view), gap=99, line=1)
-    head.ball(hc, (RX, RY, RZ), HD, 0, 0)
-    head.ball(hc + HD @ [0, -RY * 0.46, RZ * 0.80], (24, 16 + 2.5 * p['mouth'], 23), HD, 9, 1)
-    groups.append(head)
-    for sd, e in ((1, p['ears'][0]), (-1, p['ears'][1])):
-        E = HD @ rz(-sd * (16 + 0.35 * abs(e))) @ rx(-e)
-        b0 = hc + HD @ skull(sd * 78, 50, 0.96)
-        def paint(P, lab, al, n, c=b0, R=E):
-            q = local(P, c, R)
-            w = np.interp(q[:, 1], [0, 8, 34], [6.5, 6.5, 0.0])
-            return np.where((q[:, 2] > 0.5) & (np.abs(q[:, 0]) < w) & (q[:, 1] < 30), N['ear'], N['coat']).astype(np.int16)
-        ear = Group('ear', paint, gap=1.5, line=1)
-        ear.ball(b0 + E @ [0, 6, 0], (11, 13, 7), E).ball(b0 + E @ [0, 17, 0], (7.6, 14, 5), E, 6).ball(b0 + E @ [0, 26, 0], (3.6, 13, 3.2), E, 5)
-        groups.append(ear)
-    # horn, its ring
-    hb, hd = hc + HD @ skull(0, 62, 0.97), HD @ unit([0, 1.0, 0.42])
+        nm = 'l' if sd > 0 else 'r'
+        rope(s, 'curtain-' + nm, pts, [11, 15, 15, 13, 11, 8], 5 if sd > 0 else 1, 6)
+        out = R @ v3(sd * 9.5, 0, 6)
+        for i, (k, r) in enumerate(((3, 12.5), (4, 11.5), (5, 10.5))):
+            ringlet(s, f'curl-{nm}{i}', pts[k] + out * (1 - 0.15 * i) + v3(0, -3, 0), r, i + (1 if sd > 0 else 3), 40 * i)
+    # --- head, ears, horn, forelock
+    s.group('head', k=8)
+    s.egg('head', H, SKULL, R, part='skull', rest=((0, 0, 0), SKULL))
+    m = ((0, -SKULL[1] * 0.45, SKULL[2] * 0.80), (22.5, 14.6 + 2.5 * p['mouth'], 21.5))
+    s.egg('head', H + R @ v3(m[0]), m[1], R, part='muzzle', rest=m)
+    for sd, e, w in ((1, p['ear_l'], p['ear_wl']), (-1, p['ear_r'], p['ear_wr'])):
+        E = R @ rot(0, 0, sd * (16 + 0.35 * abs(e) + w)) @ rot(sd * w * 0.7, -e)
+        b = at(skull(sd * 78, 50, 0.96))
+        g = 'ear' + ('l' if sd > 0 else 'r')
+        s.group(g, k=6)
+        for c, r in (((0, 6, 0), (10, 12.4, 6)), ((0, 17, 0), (6.8, 13.4, 4.2)), ((0, 26, 0), (3.0, 12.4, 2.6))):
+            s.egg(g, b + E @ v3(c), r, E, part='ear', rest=(c, r))
+    hb, hd = at(skull(0, 62, 0.97)), R @ unit([0, 1.0, 0.42])
     tip = hb + hd * 47
-
-    def paint_horn(P, lab, al, n):
-        x = local(P, hb, HD)
-        a = np.degrees(np.arctan2(x[:, 0], x[:, 2]))
-        return np.where(((al * 5.2 - a / 360.0) % 1.0) < 0.42, N['band'], N['horn']).astype(np.int16)
-    groups.append(Group('horn', paint_horn, gap=1.5, line=1).rod(hb, tip, 8.6, 1.2))
-    RG = np.stack([HD @ [1.0, 0, 0], hd, np.cross(HD @ [1.0, 0, 0], hd)], 1)
-    groups.append(Group('ring', lambda P, *a: np.full(len(P), N['ring'], np.int16), gap=1.5, line=1).ball(hb + hd * 4.5, (11.2, 3.4, 11.2), RG))
-    # forelock: a big swoop to one side, a small one to the other, lying on the brow
+    s.group('horn', k=1)
+    s.limb('horn', hb, tip, 7.4, 0.9, near=R[:, 2], part='horn')
+    s.group('ring', k=1)
+    s.egg('ring', hb + hd * 4.5, (10, 2.6, 10), K.aim(hd, R[:, 2]), part='ring')
     lx, ly = p['lock']
-    for sh, way, r in ((1, [(10, 72), (-14, 66), (-36, 52), (-50, 36), (-55, 21)], [8, 13, 13, 10, 7]),
-                       (2, [(14, 70), (36, 61), (54, 47), (62, 30)], [9, 12.5, 11, 7.5])):
+    for g, sh, way, r in (('fore1', 1, [(10, 72), (-14, 66), (-36, 52), (-50, 36), (-55, 21)], [8, 13, 13, 10, 7]), ('fore2', 2, [(14, 70), (36, 61), (54, 47), (62, 30)], [9, 12.5, 11, 7.5])):
         k = len(way) - 1
-        pts = [W(skull(az + lx * i / k, el + ly * i / k, 1.0 + 0.02 * i / k)) for i, (az, el) in enumerate(way)]
-        groups.append(lock('forelock', pts, r, sh, 5, band=9))
+        rope(s, g, [at(skull(az * p['part'] + lx * i / k, el + ly * i / k, 1.0 + 0.02 * i / k)) for i, (az, el) in enumerate(way)], r, sh, 5)
         az, el = way[-1]
-        s_ = 1 if az > 0 else -1
-        groups.append(ringlet(W(skull(az + lx - s_ * 5, el + ly - 5, 1.05)), 7.6 if s_ < 0 else 6.6, sh + 1, 90 if s_ > 0 else 0))
-    rec = dict(head=hc, HD=HD, view=view, chest=chest, B1=B1, hips=hips, feet=feet, tip=tip, tail=pts)
-    return groups, rec
+        t = (1 if az > 0 else -1) * p['part']
+        ringlet(s, 'curl-' + g, at(skull(az * p['part'] + lx - t * 5, el + ly - 5, 1.05)), 7.6 if az < 0 else 6.6, sh + 1, 90 if t > 0 else 0)
+    # a glint by the horn, facing us
+    C = K.camera()
+    g = tip + C.T @ v3(12, -3, 0)
+    for a, wd, c in ((5.6, 4.8, None), (1.6, 7.4, None), (5.2, 1.7, '#FFFFFF'), (1.4, 4.4, '#FFFFFF')):
+        a *= 0.80 + 0.20 * math.cos(2 * math.pi * p['twinkle'])
+        for v in (v3(a, 0, 0), v3(0, a, 0)):
+            s.marks.append(([g - C.T @ v, g + C.T @ v], wd, c, 1.0))
+    # --- the record
+    up2 = unit(v3(p['head']) - chest)
+    s.record = dict(head=(H, SKULL, R), body=W(mid), feet=feet, bones={'tail': bones},
+                    anchors=dict(paw=hooves['fr'][0] + v3(0, 6, 0), mouth=H + R @ v3(0, -26, 62), scruff=W(chest + up2 * 34) - R @ v3(0, 0, 20), tail=bones[-1], horn=hb + hd * 25, tip=tip),
+                    neck=(W(chest * 0.5 + v3(p['head']) * 0.5), B @ K.aim(up2), 24), chest=(W(chest) + B @ Lc @ v3(0, -12, 24), B @ Lc, 24), grip=(*hooves['fr'], 9))
+    s.face = K.Face(H, R, SKULL, EYES, mouth=MOUTH, mouth_at=(0.0, -28.0), muzzle=8.0, lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
+                    mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']))
+    return s
 
 
-def feature(q, az, el):
-    a, e = math.radians(az), math.radians(el)
-    n0 = np.array([math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)])
-    ea, eu = np.array([math.cos(a), 0, -math.sin(a)]), np.array([-math.sin(a) * math.sin(e), math.cos(e), -math.cos(a) * math.sin(e)])
-    return (q @ ea) * RX, (q @ eu) * RY, q @ n0 > 0.15
+def _reach(top, ank, la, lb, pole):
+    k = min(1.4, max(1.0, np.linalg.norm(ank - top) / (la + lb - 0.5)))
+    return K.reach_joint(top, ank, la * k, lb * k, pole)
 
 
-def paint_head(P, lab, p, view):
-    q = P / np.array([RX, RY, RZ])
-    q = q / np.linalg.norm(q, axis=1, keepdims=True)
-    c = np.where(lab == 1, N['muzzle'], N['coat']).astype(np.int16)
-    x, y, front = P[:, 0], P[:, 1], P[:, 2] > 0
-    a = abs(view)
-    near = 34.0 * float(S.sm(25, 88, a) * (1 - S.sm(95, 140, a)))
-    far = -11.0 * float(S.sm(20, 55, a) * (1 - S.sm(95, 140, a)))
-    for sd in (1, -1):
-        slip = near if sd * view > 0 else far
-        az = sd * (26.0 + slip)
-        u, v, on = feature(q, sd * (49 + slip * 0.75), -21)
-        c[on & oval(u, v, 11.5, 5.4) & (lab == 0)] = N['blush']
-        u, v, on = feature(q, az, -1.5)
-        eye(c, u, v, on & (lab == 0), p, sd)
-    for sd in (1, -1):
-        c[front & ((x - sd * 7.5) ** 2 + (y + RY * 0.42) ** 2 < 2.3 ** 2)] = N['dot']
-    y0, o = -RY * 0.60, p['mouth']
-    if o > 0.04:
-        rw, rh = 6.5 + 4.5 * o, 2 + 9 * o
-        c[front & oval(x, y - (y0 - rh * 0.6), rw + 1.8, rh + 1.8)] = N['line']
-        m = front & oval(x, y - (y0 - rh * 0.6), rw, rh)
-        c[m] = N['mouth']
-        c[m & oval(x, y - (y0 - rh * 1.2), rw * 0.7, rh * 0.55)] = N['tongue']
-    else:
-        c[front & stroke(x, y, curve((-8, y0), (0, y0 - 7), (8, y0)), 2.7)] = N['line']
-    return c
+LASH = ((-0.8, -0.62, -7, -4), (-0.3, -0.98, -4, -8), (0.3, -1.0, 1, -9))
 
 
-def eye(c, x, v, on, p, sd):
-    ex, ey, o = 12.0, 14.0, p['eyes']
-    lx, ly = p['look']
-    lash = ((-0.8, -0.62, -7, -4), (-0.3, -0.98, -4, -8), (0.3, -1.0, 1, -9))
-    if p['dizzy'] is not None:
-        r, a = np.hypot(x, v * 0.86), np.degrees(np.arctan2(v, x))
-        c[on & (r < ex)] = N['shine']
-        c[on & (((r / 4.4 - (a * sd + p['dizzy']) / 360.0) % 1.0) < 0.42) & (r < ex)] = N['eye']
+def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
+    """Tall and dark, a lit iris in its upper half, a small star among the shines, three lashes at the outer corner."""
+    w = cv.window(q[0] - 40, q[1] - 40, q[0] + 40, q[1] + 40)
+    if w is None:
         return
-    if p['happy'] > 0.5 or o < 0.16:
-        s = 1 if p['happy'] > 0.5 else -1
-        c[on & stroke(x, v, curve((-11, -3 * s), (0, 11 * s), (11, -3 * s)), 3.2)] = N['line']
-        for a, l in ((9, 5), (3.5, 5.5)):                                    # lashes at the outer end
-            y0 = s * (4.0 - 7.0 * (a / 11.0) ** 2)
-            c[on & stroke(x, v, [(sd * a, y0), (sd * (a + l * 0.8), y0 + (l * 0.7 if s > 0 else -l * 0.7))], 2.4)] = N['line']
+    at, X, Y = w
+    x = ((X - q[0]) * ac[0] + (Y - q[1]) * ac[1]) / wd
+    y = (X - q[0]) * up[0] + (Y - q[1]) * up[1]
+    on = lambda *P: [(q[0] + a * wd * ac[0] + b * up[0], q[1] + a * wd * ac[1] + b * up[1]) for a, b in P]
+    cv.put(at, ((x * sd + f.look[0] * sd - 15.5) / 11.0) ** 2 + ((y + f.look[1] + 17.0) / 5.4) ** 2 < 1, look.blush, 0.55, only=head)
+    ex, ey = 12.0 * f.wide, 14.0 * f.wide
+    if dizzy > 0.5:
+        d = np.hypot(x, y * 0.86)
+        cv.put(at, d < ex, '#FFFFFF', only=head)
+        cv.put(at, (((d / 4.4 - (np.degrees(np.arctan2(y, x)) * sd + spin) / 360.0) % 1.0) < 0.42) & (d < ex), look.eye, only=head)
+        cv.put(at, np.abs(d - ex) < 1.1, look.eye, only=head)
         return
-    for ax, ay, dx, dy in lash:
-        px, py = -ax * ex * sd, -ay * ey * o
-        c[on & stroke(x, v, [(px, py), (px - dx * 0.4 * sd, py - dy * 0.65), (px - dx * sd, py - dy)], 2.7)] = N['line']
-    c[on & oval(x, v, ex, ey * o)] = N['eye']
-    inside = on & oval(x, v, ex, ey * o)
-    x, v = x - lx, v / o - ly
-    c[inside & oval(x, v + ey * 0.3, ex * 0.74, ey * 0.52)] = N['iris']
-    if o > 0.4:
-        c[inside & ((x + ex * 0.35) ** 2 + (v - ey * 0.42) ** 2 < (ex * 0.42) ** 2)] = N['shine']
-        c[inside & ((x - ex * 0.42) ** 2 + (v + ey * 0.36) ** 2 < (ex * 0.19) ** 2)] = N['shine']
-        u, w = np.abs(x - ex * 0.32), np.abs(v - ey * 0.02)
-        c[inside & (np.sqrt(u) + np.sqrt(w) < math.sqrt(ex * 0.27))] = N['shine']
+    if lid > 0.84:
+        s = 1 if f.shut == 'up' else -1
+        curve = lambda a: s * (3.8 - 6.6 * (a / 11.0) ** 2)
+        cv.stroke(on(*((a, curve(a)) for a in np.linspace(-11, 11, 13))), 3.2, look.lash, only=head)
+        for a, l in ((9, 5), (3.5, 5.5)):                                # the lashes, at the outer end
+            cv.stroke(on((sd * a, curve(a)), (sd * (a + l * 0.8), curve(a) + s * l * 0.7)), 2.4, look.lash, only=head)
+        return
+    h = 1 - 0.90 * lid                                                   # a soft squash, never a flat lid
+    y = y + (0.30 if f.shut == 'down' else -0.30) * ey * (1 - h) + f.brow * x * sd * 0.25
+    eh = ey * h
+    yo = -(0.30 if f.shut == 'down' else -0.30) * ey * (1 - h)
+    for ax, ay, dx, dy in LASH:
+        px, py = -ax * ex * sd, -ay * eh + yo
+        cv.stroke(on((px, py), (px - dx * 0.4 * sd, py - dy * 0.65), (px - dx * sd, py - dy)), 2.7, look.lash, only=head)
+    ball = (x / ex) ** 2 + (y / eh) ** 2 < 1
+    cv.put(at, ball, look.eye, only=head)
+    cv.put(at, ball & ((x / (ex * 0.74)) ** 2 + ((y + eh * 0.30) / (eh * 0.52)) ** 2 < 1), look.iris, only=head)
+    if h > 0.35:
+        k, m = max(0.62, wd), min(1.0, (h - 0.25) / 0.6)
+        sx = (X - q[0]) / k
+        cv.put(at, ball & ((sx + ex * 0.35) ** 2 + (y - eh * 0.42) ** 2 < (ex * 0.42 * m) ** 2), '#FFFFFF', only=head)
+        cv.put(at, ball & ((sx - ex * 0.42) ** 2 + (y + eh * 0.36) ** 2 < (ex * 0.19 * m) ** 2), '#FFFFFF', only=head)
+        cv.put(at, ball & (np.sqrt(np.abs(sx - ex * 0.32)) + np.sqrt(np.abs(y - eh * 0.02)) < math.sqrt(ex * 0.27 * m)), '#FFFFFF', only=head)
 
 
-def dress(im, frame, p, rec, variant):
-    """The glint by the horn, and the two darkest ones' glow behind it: light, not solid, so laid on the finished picture."""
-    x, y, z = frame.page(rec['tip'])
-    px = frame.px / S.SS
-    k = 4
-    w, h = im.size
-    if OPTIONS[VARIANTS[variant]].get('glow'):
-        yy, xx = np.mgrid[0:h, 0:w]
-        gx, gy = x, y + 13 * px
-        d = np.hypot(xx - gx, yy - gy) / (25 * px)
-        a = (np.clip(1 - d, 0, 1) ** 0.6 * 0.42 * 255).astype(np.uint8)
-        g = np.zeros((h, w, 4), np.uint8)
-        g[..., :3], g[..., 3] = (255, 243, 184), a
-        g = Image.fromarray(g, 'RGBA')
-        g.alpha_composite(im)
-        im = g
-    r = 6.6 * (0.75 + 0.25 * math.cos(p['twinkle'] * 2 * math.pi)) * px
-    cx, cy = (x + 9 * px) * k, (y + 10 * px) * k
-    big = Image.new('RGBA', (w * k, h * k), (0, 0, 0, 0))
-    pts = []
-    for i in range(48):
-        t = i / 48 * 2 * math.pi
-        c_, s_ = math.cos(t), math.sin(t)
-        pts.append((cx + r * k * abs(c_) ** 2.6 * math.copysign(1, c_), cy + r * k * abs(s_) ** 2.6 * math.copysign(1, s_)))
-    d = ImageDraw.Draw(big)
-    d.line(pts + pts[:2], fill=(107, 74, 58, 255), width=max(2, round(2.6 * px * k)), joint='curve')
-    d.polygon(pts, fill=(255, 255, 255, 255))
-    im.alpha_composite(big.resize((w, h), Image.LANCZOS))
-    return im
+# --- colours --------------------------------------------------------------------------------------------------------------------
+def mix(a, b, t):
+    v = K.rgb(a) * (1 - t) + K.rgb(b) * t
+    return '#%02X%02X%02X' % tuple(int(round(float(c))) for c in v)
 
 
-STAND = pose()
-SIT = pose(yaw=0.0, at=(0, 52, -4), spine=38.0, neck=(0, 64, 20), fl=(12, 0, 34), fr=(-12, 0, 34), hl=(33, 0, 6), hr=(-33, 0, 6),
-           tail=(-4.0, 48.0))
+def stripe(i, n):
+    return lambda q: np.floor((q[:, 1] + 1.26 * (q[:, 0] * 0.825 + q[:, 2] * 0.565)) / BAND).astype(int) % n == i
+
+
+def curl(i, n):
+    return lambda q: np.round(q[:, 0] / 100).astype(int) % n == i
+
+
+def spiral(i, n):
+    def f(q):
+        k = np.round(q[:, 0] / 100)
+        x, y = q[:, 0] - 100 * k, q[:, 1]
+        d, a = np.hypot(x, y) / 10, np.degrees(np.arctan2(y, x))
+        t = (d / 0.42 + a / 360.0) % 1.0
+        return (k.astype(int) % n == i) & (np.abs(t - 0.5) * 4.2 < 1.2) & (d < 0.76) & (q[:, 2] > 0)
+    return f
+
+
+def _strand(col, rest, parts, nrm):
+    """One lighter strand down each lock."""
+    m = (parts == 'hair') & (np.abs(np.arctan2(rest[:, 2], rest[:, 0]) + 0.5) * np.hypot(rest[:, 0], rest[:, 2]) < 1.3)
+    col[m] += (255 - col[m]) * 0.5
+    return col
+
+
+def look(key):
+    p = OPTIONS[key]
+    m, n = p['mane'], len(p['mane'])
+    dot = mix(p['muzzle'], K.INK, 0.55)
+    marks = [(c, ('hair',), stripe(i, n)) for i, c in enumerate(m)] + [(c, ('curl',), curl(i, n)) for i, c in enumerate(m)]
+    marks += [(mix(c, K.INK, 0.5), ('curl',), spiral(i, n)) for i, c in enumerate(m)]
+    marks += [(p['horn_band'], ('horn',), lambda q: ((q[:, 1] / 47 * 5.2 - np.arctan2(q[:, 0], q[:, 2]) / (2 * math.pi)) % 1.0) < 0.42),
+              ('#F4B3AA', ('ear',), lambda q: (q[:, 2] > 0.4) & (np.abs(q[:, 0]) < np.interp(q[:, 1], [0, 8, 33], [6, 6, 0])) & (q[:, 1] < 30)),
+              (dot, ('muzzle', 'skull'), lambda q: (q[:, 2] > 0) & ((np.abs(q[:, 0]) - 7.5) ** 2 + (q[:, 1] + 21) ** 2 < 2.4 ** 2))]
+    L = K.Look(p['coat'], {'muzzle': p['muzzle'], 'hoof': p['hoof'], 'cuff': '#FFFFFF', 'horn': p['horn'], 'ring': p['ring'], 'hair': m[0], 'curl': m[0]}, marks,
+               iris=p['iris'], finish=_strand, lash='#E9DDF2' if sum(K.rgb(p['coat'])) < 330 else K.INK)
+    L.glow = bool(p.get('glow'))                                         # the game lays a soft light behind the horn, at the record's `horn`
+    return L
+
+
+LOOKS = {v: look(k) for v, k in VARIANTS.items()}
