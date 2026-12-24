@@ -76,7 +76,13 @@ def v3(*a):
 
 def unit(v):
     v = np.asarray(v, dtype=np.float64)
-    return v / max(np.linalg.norm(v), 1e-9)
+    return v / max(math.sqrt(v @ v), 1e-9)
+
+
+def cross(a, b):
+    """np.cross for two single vectors, some twenty times faster; a model asks for hundreds a frame."""
+    (a0, a1, a2), (b0, b1, b2) = a.tolist(), b.tolist()
+    return np.array((a1 * b2 - a2 * b1, a2 * b0 - a0 * b2, a0 * b1 - a1 * b0))
 
 
 def rot(yaw=0.0, pitch=0.0, roll=0.0):
@@ -95,10 +101,10 @@ def aim(y_axis, near=(0, 0, 1)):
     u = unit(y_axis)
     n = np.asarray(near, dtype=np.float64)
     z = n - u * (n @ u)
-    if np.linalg.norm(z) < 1e-4:
-        z = np.cross(u, [1.0, 0.3, 0.2])
+    if z @ z < 1e-8:
+        z = cross(u, v3(1.0, 0.3, 0.2))
     z = unit(z)
-    return np.stack([np.cross(u, z), u, z], 1)
+    return np.array((cross(u, z), u, z)).T
 
 
 def ease(x):
@@ -630,11 +636,12 @@ class Face:
     State: lid 0 open..1 shut (l and r, screen-left first when facing us); shut 'down' (asleep) or 'up' (happy); wide 1.0;
     look (dx, dy) units; mouth_open 0..1, a round mouth, or a wide smile with its corners up as grin goes to 1; tongue 0..1;
     light 1 (the big shine is upper left) or -1: a clip that ends as its own mirror image changes it while the eyes are shut.
-    fine: the weight of its strokes, for a face drawn smaller."""
+    fine: the weight of its strokes, for a face drawn smaller.
+    eye: paints an eye in place of the kit's round one: eye(canvas, face, look, side, centre, across, up, width, lid, head groups)."""
 
     def __init__(self, c, R, r, eyes, nose=(), mouth=(), blush=None, whiskers=(), marks=(), lid=(0.0, 0.0), shut='down', wide=1.0,
                  look=(0.0, 0.0), mouth_open=0.0, tongue=0.0, mouth_at=(0.0, -39.0), muzzle=0.0, brow=0.0, group='head', shine=1.0,
-                 pale=1.0, grin=0.0, light=1, fine=1.0):
+                 pale=1.0, grin=0.0, light=1, fine=1.0, eye=None):
         self.__dict__.update(locals())
         self.whisk = max([max(abs(p[0]) for p in q) for q in whiskers], default=0) if whiskers else 0
         f = R[:, 2]
@@ -777,6 +784,9 @@ def _face(cv, f, look, g):
         across = unit(np.append(a2, 0))[:2] if np.linalg.norm(a2) > 0.05 else v3(1, 0)
         wd = max(np.linalg.norm(a2), least) if least >= 0.5 else np.linalg.norm(a2) * least * 2
         upv = v3(-across[1], across[0])
+        if f.eye:                                                      # a species may paint its own: a panda's patch, a unicorn's lashes
+            f.eye(cv, f, look, sd, q, across, upv, wd, lid, head)
+            continue
         rx, ry = rx * f.wide * wd, ry * f.wide
         R = max(rx, ry) + 4
         w = cv.window(q[0] - R, q[1] - R, q[0] + R, q[1] + R)
