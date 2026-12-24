@@ -495,6 +495,13 @@ def solve(s, box=None):
     nc = _normals(dc, st / MASTER)
     for a, v in ((depth, dc), (rest, co[3]), (gid, gc), (pid, co[2])):
         fill(a, v)
+    by = [_shift(depth, *v, NONE) for v in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    pin = depth < np.minimum.reduce(by) - 3                            # one pixel the search missed would get a blob of line round it: it is as the ones beside it
+    pin[:, 0] = pin[:, -1] = False
+    yy, xx = np.nonzero(pin)
+    gid[yy, xx], pid[yy, xx] = gid[yy, xx - 1], pid[yy, xx - 1]
+    for a in (depth, rest):
+        a[yy, xx] = (a[yy, xx - 1] + a[yy, xx + 1]) / 2
     nor = _normals(depth, 1 / MASTER).astype(F)
     fill(nor, nc.astype(F))
     _spikes(s, C, px[:w], py[:h], depth, gid, pid, rest, nor)
@@ -623,6 +630,8 @@ def _pen(g):
         ink[i[near]] = True
         own[i[near]] = np.broadcast_to(gg[m][:, None], Y.shape)[ok][near]
         own2[i[near]] = np.broadcast_to(g2[m][:, None], Y.shape)[ok][near]
+    near_, about = (_box(ink.reshape(h, w).astype(np.float32), round(u * MASTER)) for u in (6, 8))
+    ink &= ~((near_ < 14 * MASTER ** 2) & (about - near_ < 0.5)).ravel()       # a speck with nothing round it is no line
     g.ink, g.inkof, g.inkby = (q.reshape(h, w) for q in (ink, own, own2))      # and whose line it is: a crease is both forms'
 
 
@@ -633,7 +642,7 @@ class Face:
 
     eyes=(across, up, rx, ry). Other species may pass their own; `nose` is a list of (across, up) round a small filled
     shape, `mouth` a list of polylines, `marks` [(colour, [(across, up)...], width)].
-    State: lid 0 open..1 shut (l and r, screen-left first when facing us); shut 'down' (asleep) or 'up' (happy); wide 1.0;
+    State: lid 0 open..1 shut (l and r, screen-left first when facing us); shut 'down' (asleep), 'up' (happy) or 'tight' (> <, at a knock); wide 1.0;
     look (dx, dy) units; mouth_open 0..1, a round mouth, or a wide smile with its corners up as grin goes to 1; tongue 0..1;
     light 1 (the big shine is upper left) or -1: a clip that ends as its own mirror image changes it while the eyes are shut.
     fine: the weight of its strokes, for a face drawn smaller.
@@ -790,7 +799,7 @@ def _face(cv, f, look, g):
         rx, ry = rx * f.wide * wd, ry * f.wide
         R = max(rx, ry) + 4
         w = cv.window(q[0] - R, q[1] - R, q[0] + R, q[1] + R)
-        if w is None or rx < 2.0:
+        if w is None or rx < 2.0 or (least < 0.5 and wd < 0.30):         # a sliver at the edge is a stray line, not an eye
             continue
         at, X, Y = w
         if least >= 0.5 or y0 < 54:                                    # all of an eye, or none: never cut by the edge of the face
@@ -809,7 +818,7 @@ def _face(cv, f, look, g):
             if look.iris:
                 cv.put(at, seen & ((x / rx) ** 2 + (y / ey_) ** 2 < 0.80) & (((x / (rx * 0.62)) ** 2 + (y / (ey_ * 0.70)) ** 2) > 1), look.iris, only=head)
             k = min(1.0, max(0.0, h - 0.25) / 0.6)
-            w1, w2 = max(0.62, wd) * min(1.0, wd / 0.5), f.shine * k * min(1.0, max(0.0, (wd - 0.30) / 0.14))      # a far eye that narrows away takes its shines with it
+            w1, w2 = max(0.62, wd) * min(1.0, wd / 0.5), f.shine * k * min(1.0, max(0.0, (wd - 0.24) / 0.14))      # a far eye that narrows away takes its shines with it
             ca, sa = across                                                           # the shines stay up and to the left on the page, however the head is tipped
             lit = lambda px, py: ((px * f.light * ca + py * sa) * rx, (py * ca - px * f.light * sa) * ey_)
             (bx, by), (cx, cy), (tx, ty) = lit(-0.40, 0.44), lit(0.40, -0.39), lit(-0.30, 0.34)
@@ -818,6 +827,10 @@ def _face(cv, f, look, g):
                 big = np.sqrt(np.abs(x - tx) / w1) + np.sqrt(np.abs(y - ty)) < math.sqrt(max(0.0, 11.5 * f.wide * w2))
             cv.put(at, seen & big, '#FFFFFF', only=head)
             cv.put(at, seen & (((x - cx) / w1) ** 2 + (y - cy) ** 2 < (2.8 * f.wide * w2) ** 2), '#FFFFFF', only=head)
+        elif f.shut == 'tight':                                        # screwed up: > <
+            i = -1 if sd > 0 else 1                                   # the points towards the nose
+            lx, ly = np.array([-0.7, 0.55, -0.7]) * rx * i, np.array([0.50, 0.0, -0.50]) * ry * 0.95
+            cv.stroke(np.stack([q[0] + lx * across[0] + ly * upv[0], q[1] + lx * across[1] + ly * upv[1]], 1), 4.6 * f.fine, look.lash, only=head)
         else:
             s = -1 if f.shut == 'down' else 1
             t = np.linspace(-1, 1, 13)
@@ -872,10 +885,11 @@ def _face(cv, f, look, g):
     for pts in f.whiskers:                                             # rooted on the cheek, standing out in the air
         a, _, n = f.spot(*pts[0])
         b = f.c + f.R @ v3(pts[1][0], pts[1][1], f.r[2] * 0.30)
-        if (C @ n)[2] < -0.15:
+        there = min(1.0, max(0.0, ((C @ n)[2] + 0.02) / 0.2))              # the far ones fade as the cheek turns away, or a bit of one is left
+        if there < 0.05:
             continue
         qa, qb = C @ a, C @ b
-        cv.stroke([qa[:2], (qa[:2] + qb[:2]) / 2, qb[:2]], 2.0, look.ink, 0.55, z=max(qa[2], qb[2]) + 6)
+        cv.stroke([qa[:2], (qa[:2] + qb[:2]) / 2, qb[:2]], 2.0, look.ink, 0.55 * there, z=max(qa[2], qb[2]) + 6)
 
 
 # --- colour ------------------------------------------------------------------------------------------------------------

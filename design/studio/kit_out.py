@@ -374,6 +374,9 @@ def check(mod, clip, rs=None):
         go = [b['path'][q] + wrap[q] - a['path'][q] for q in (0, 1)]
         for f, p in a['feet'].items():
             q = b['feet'][f]
+            d = math.dist([p[i] - a['body'][i] for i in (0, 1)], [q[i] - b['body'][i] for i in (0, 1)])
+            if d > 38 * k:
+                bad.append(f'{i}>{j}: foot {f} jumps {d:.0f}')
             if p[3] and q[3]:
                 d = math.hypot(q[0] + go[0] - p[0], q[1] + go[1] - p[1])
                 if d > 1.5:
@@ -396,6 +399,13 @@ def check(mod, clip, rs=None):
         for i in range(1, len(v) - 1):
             if v[i] > 6 and v[i] > 3.0 * max(v[i - 1], v[i + 1]):
                 bad.append(f'{i}>{i + 1}: the head pops {v[i]:.0f}')
+    for e in ('lid_l', 'lid_r') if clip not in getattr(mod, 'DROWSY', ()) else ():
+        held = 0
+        for i, (t, k) in enumerate(zip(c.times(), c.ticks)):
+            held = held + k if 0.3 < c.pose(t).get(e, 0) < 0.8 else 0
+            if held > 4:
+                bad.append(f'{i}: an eye is left half shut')
+                break
     slot = [i for i, r in enumerate(rs) if 47 < abs(r['head'][4]) < 54]
     for i in slot:
         if i + 2 in slot and i + 1 in slot:
