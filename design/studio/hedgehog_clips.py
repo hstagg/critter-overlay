@@ -37,7 +37,7 @@ def go(base, nod=(0, 0, 0), **k):
 
 # --- the poses its moves start and end on ------------------------------------------------------------------------------------------
 LOAF = but(STAND, hem=1.0, hip=(0, 31, -24), round=16.0, trunk=0.0, head=(0, 36, 34), hpitch=2.0, fl=(12, 0, 24), fr=(-12, 0, 27), bl=(17, 0, -20), br=(-17, 0, -17), fat=1.05, Q=0.25)
-NAP = but(LOAF, hip=(0, 30, -20), round=32.0, trunk=-2.0, head=(0, 30, 29), hyaw=30.0, hpitch=-9.0, hroll=5.0, Q=0.06, ear_l=-20.0, ear_r=-20.0, lid_l=1.0, lid_r=1.0, fat=1.10)
+NAP = but(LOAF, hip=(0, 30, -20), round=28.0, trunk=-2.0, head=(0, 31, 35), hyaw=33.0, hpitch=-9.0, hroll=5.0, Q=0.06, ear_l=-20.0, ear_r=-20.0, lid_l=1.0, lid_r=1.0, fat=1.05)
 HELD = go(SIT, y=0.0, yaw=16.0, hyaw=6.0, hip=(0, 48, -4), trunk=84.0, round=8.0, nod=(0, 4, 0), fl=(17, 58, 26), fr=(-17, 56, 26), bl=(12, 4, 12), br=(-12, 3, 12), bl_p=-58.0, br_p=-58.0, Q=0.45, ear_l=-10.0, ear_r=-10.0, wide=1.10)
 AIR = but(STAND, y=16.0, yaw=70.0, hyaw=26.0, hip=(0, 44, -24), trunk=6.0, head=(0, 54, 32), hpitch=4.0, Q=0.15, ear_l=12.0, ear_r=12.0, wide=1.14, fl=(19, 8, 34), fr=(-19, 5, 38), bl=(18, 8, -44), br=(-18, 5, -40), fl_p=10.0, fr_p=10.0, bl_p=-60.0, br_p=-60.0)
 WALL = but(STAND, yaw=90.0, hyaw=32.0, hip=(0, 34, 22), trunk=97.0, round=8.0, head=(0, 84, 5), hpitch=14.0, hood=0.9, Q=0.25, fl=(17, 72, 57), fr=(-17, 64, 57), bl=(14, 34, 56), br=(-14, 18, 56), fl_p=90.0, fr_p=90.0, bl_p=90.0, br_p=90.0,
@@ -149,7 +149,7 @@ clip('loaf-up', act(0.7, [(0, LOAF), (0.18, dict(hpitch=6.0, Q=0.35)), (0.36, go
                        dict(br=[(0.10, 0.24, 4)], bl=[(0.16, 0.30, 4)], fr=[(0.28, 0.42, 5)], fl=[(0.36, 0.50, 5)])), 0.7, 'loaf', 'stand')
 clip('fall-asleep', act(2.2, [
     (0, LOAF), (0.45, dict(lid_l=0.55, lid_r=0.6, hpitch=-3.0)), (0.75, dict(lid_l=0.85, lid_r=0.9, head=(0, 33, 32), hpitch=-7.0, Q=0.15)), (0.98, dict(lid_l=0.2, lid_r=0.25, head=(0, 37, 34), hpitch=1.0, Q=0.25)), (1.15, {}), (1.5, but(NAP, lid_l=0.9, lid_r=0.95, hroll=2.0)), (1.7, dict(lid_l=1.0, lid_r=1.0)),
-    (1.95, but(NAP, fat=1.13)), (2.2, NAP)], {f: [(1.10 + 0.08 * i, 1.30 + 0.08 * i, 2)] for i, f in enumerate(ALL4)}), 2.2, 'loaf', 'nap')
+    (1.95, but(NAP, fat=1.08)), (2.2, NAP)], {f: [(1.10 + 0.08 * i, 1.30 + 0.08 * i, 2)] for i, f in enumerate(ALL4)}), 2.2, 'loaf', 'nap')
 clip('wake', act(1.5, [
     (0, NAP), (0.40, {}), (0.52, dict(lid_r=0.45)), (0.62, dict(lid_r=0.9)), (0.78, but(LOAF, head=(0, 33, 33), Q=0.55, ear_l=8.0, ear_r=8.0)), (0.92, but(LOAF, head=(0, 37, 34), Q=0.45)), (1.12, go(STAND, hip=(0, 41, -26), trunk=-14.0, round=18.0)), (1.32, go(STAND, hip=(0, 43, -26), hpitch=4.0, Q=0.5)), (1.5, STAND)],
     dict(br=[(0.86, 1.00, 4)], bl=[(0.92, 1.06, 4)], fr=[(1.08, 1.22, 5)], fl=[(1.16, 1.30, 5)]), over=sniff((0.05, 0.40))), 1.5, 'nap', 'stand')
@@ -202,7 +202,7 @@ clip('ball-out', act(1.8, [(0, PEEK), (0.20, but(PEEK, ball=0.62, brow=0.42, hea
 # --- everyday moves -----------------------------------------------------------------------------------------------------------------
 clip('stretch', act(1.9, [
     (0, STAND), (0.27, go(STAND, hip=(0, 43, -26), trunk=-18.0, round=4.0, hpitch=4.0, Q=0.15, ear_l=-10.0, ear_r=-10.0, fl=(13, 0, 32), fr=(-13, 0, 36))), (0.56, go(STAND, hip=(0, 45, -27), trunk=-24.0, round=-12.0, hpitch=12.0, Q=0.05, lid_l=1.0, lid_r=1.0, mouth=0.0, ear_l=-18.0, ear_r=-18.0, fl=(14, 0, 36), fr=(-14, 0, 40), nod=(0, 2, 3))),
-    (0.80, go(STAND, hip=(0, 38, -18), trunk=-8.0, round=-4.0, hpitch=9.0, Q=0.05)), (1.06, go(STAND, hip=(0, 26, -18), trunk=2.0, round=0.0, hpitch=9.0, Q=0.0, fat=1.04, bl=(17, 0, -64), br=(-17, 0, -60), bl_p=-20.0, br_p=-20.0)), (1.36, {}),
+    (0.80, go(STAND, hip=(0, 38, -18), trunk=-8.0, round=-4.0, hpitch=9.0, Q=0.05, lid_l=1.0, lid_r=1.0, hem=0.5)), (1.06, go(STAND, hip=(0, 30, -18), trunk=0.0, round=0.0, hpitch=9.0, Q=0.0, fat=1.02, lid_l=1.0, lid_r=1.0, hem=0.9, bl=(17, 0, -64), br=(-17, 0, -60), bl_p=-20.0, br_p=-20.0)), (1.36, {}),
     (1.60, go(STAND, hip=(0, 35, -24), trunk=-6.0, round=24.0, hpitch=-5.0, Q=0.45, lid_l=0.0, lid_r=0.0)), (1.9, STAND)],
     dict(fr=[(0.03, 0.18, 4), (1.40, 1.56, 4)], fl=[(0.08, 0.23, 4), (1.46, 1.62, 4)], br=[(0.82, 0.98, 4), (1.44, 1.60, 5)], bl=[(0.90, 1.06, 4), (1.54, 1.70, 5)]), over=lambda t: dict(br=(0, 1.2 * hold(t, 1.04, 1.40, 0.06), 1.8 * wave(t, 1.06, 1.38, 2.5)), lean=0.8 * wave(t, 1.06, 1.38, 2.5))),
      1.9, 'stand', 'stand')
@@ -256,7 +256,7 @@ def shaking(a, b, k=1.0, rate=6.0):
     return f
 
 
-clip('shake_off', act(1.2, [(0, SIT), (0.13, go(SIT, hpitch=-5.0, brow=0.12, Q=0.2, lid_l=1.0, lid_r=1.0, bl=(18, 0, 17), br=(-18, 0, 17))), (0.80, {}), (0.92, go(SIT, Q=0.5, hpitch=6.0)), (1.2, SIT)],
+clip('shake_off', act(1.2, [(0, SIT), (0.13, go(SIT, hpitch=-5.0, Q=0.2, lid_l=1.0, lid_r=1.0, bl=(18, 0, 17), br=(-18, 0, 17))), (0.80, {}), (0.92, go(SIT, Q=0.5, hpitch=6.0)), (1.2, SIT)],
                       dict(bl=[(0.02, 0.12, 2), (0.94, 1.08, 2)], br=[(0.03, 0.13, 2), (1.0, 1.14, 2)]), over=both(shaking(0.12, 0.84), blink(1.04))), 1.2, 'sit', 'sit')
 clip('listen', act(1.5, [(0, SIT), (0.10, dict(wide=1.06)), (0.27, go(SIT, wide=1.06, hroll=12.0, hyaw=15.0, look=(2.5, 1.0), ear_l=22.0, Q=0.45, fr=(-17, 31, 27))), (0.68, {}), (0.82, dict(ear_l=6.0, ear_r=20.0, hroll=8.0)), (1.15, {}), (1.5, SIT)], over=sniff((1.18, 1.45))), 1.5, 'sit', 'sit')
 clip('nose_twitch', rest(SIT, 1.2, sniff((0.12, 1.0), up=9.0), lambda t: dict(head=(0, 2.5 * hold(t, 0.1, 1.1, 0.25), 0), look=(0, 2.0 * hold(t, 0.1, 1.05)))), 1.2, 'sit', 'sit')
@@ -339,7 +339,7 @@ def reeling(t):
 clip('dizzy', act(2.5, [(0, SIT), (0.25, but(SIT, bl_p=20.0, br_p=20.0, bl_w=30.0, br_w=30.0)), (1.90, {}), (2.2, SIT), (2.5, SIT)], over=both(reeling, shaking(1.95, 2.3, 0.7), blink(2.34))), 2.5, 'sit', 'sit')
 
 # --- picked up, thrown, landing, the wall -------------------------------------------------------------------------------------------------------------------
-clip('pickup', act(0.4, [(0, SIT), (0.10, go(SIT, trunk=84.0, wide=1.16, Q=0.6, nod=(0, 2, 0))), (0.27, but(HELD, y=8.0, Q=0.7, brow=0.18, ear_l=-16.0, ear_r=-16.0)), (0.4, HELD)], {f: [(0.03 + 0.02 * i, 0.4, 0.1)] for i, f in enumerate(ALL4)}), 0.4, 'sit', 'held')
+clip('pickup', act(0.4, [(0, SIT), (0.10, go(SIT, trunk=84.0, wide=1.16, Q=0.6, nod=(0, 2, 0))), (0.27, but(HELD, y=8.0, Q=0.7, ear_l=-16.0, ear_r=-16.0)), (0.4, HELD)], {f: [(0.03 + 0.02 * i, 0.4, 0.1)] for i, f in enumerate(ALL4)}), 0.4, 'sit', 'held')
 
 
 def dangling(t):
@@ -360,7 +360,7 @@ def fluttering(t):
 
 clip('air', rest(AIR, 0.6, fluttering), 0.6, 'air', 'air', loop=True)
 clip('land', act(0.6, [
-    (0, AIR), (0.07, go(STAND, hip=(0, 42, -25), yaw=78.0, hyaw=30.0, wide=1.1, Q=0.2)), (0.17, go(STAND, hip=(0, 28, -25), fat=1.06, Q=0.45, hpitch=-3.0, lid_l=0.7, lid_r=0.7, nod=(0, -3, 0))), (0.25, dict(Q=0.62)), (0.38, go(STAND, hip=(0, 41, -26), Q=0.45)), (0.6, STAND)],
+    (0, AIR), (0.07, go(STAND, hip=(0, 42, -25), yaw=78.0, hyaw=30.0, wide=1.1, Q=0.2)), (0.17, go(STAND, hip=(0, 32, -25), fat=1.05, hem=0.7, Q=0.45, hpitch=-3.0, lid_l=0.7, lid_r=0.7, nod=(0, -3, 0))), (0.25, dict(Q=0.62)), (0.38, go(STAND, hip=(0, 41, -26), Q=0.45)), (0.6, STAND)],
     dict(br=[(0, 0.06, 0.1)], bl=[(0, 0.08, 0.1)], fr=[(0, 0.09, 0.1)], fl=[(0, 0.11, 0.1)])), 0.6, 'air', 'stand')
 _hops = keyed([(t, dict(q=(v,))) for t, v in ((0, 20.0), (0.06, 0.0), (0.10, 0.0), (0.25, 30.0), (0.40, 0.0), (0.44, 0.0), (0.53, 11.0), (0.62, 0.0), (0.66, 0.0))])
 BOUNCE = lambda t: (0.0, 0.0)

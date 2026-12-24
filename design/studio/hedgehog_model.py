@@ -156,7 +156,8 @@ def model(p):
     if up > 0:                                                           # the brow: the hood's front edge comes down over the face, all across
         edge = lerp(30, -17, up)
         c, Rb = H + R @ v3(0, (34 + edge) / 2, -1) * small, R
-        rb = v3(lerp(41, 45, min(1, up * 3)), (34 - edge) / 2 + 3, lerp(26, 33.5, min(1, up * 3))) * small
+        wide = min(1.0, up / 0.42)                                       # the heart's dip fills in first, and only then does the edge come down as one
+        rb = v3(lerp(12, 45, wide), (34 - edge) / 2 + 3, lerp(27, 33.5, wide)) * small
         if ball > 0:
             c, rb = lerp(c, h_c, ball), lerp(rb, v3(33, 33, 33), ball)
         s.egg('coat', c, rb, Rb, part='coat')
@@ -174,7 +175,9 @@ def model(p):
         seam = np.array([W(mid) + F @ (v3(math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)) * rad[2] * 1.02) for a in np.radians(np.linspace(-38, 38, 13)) for e in [math.radians(-13 - 9 * (a / 0.7) ** 2)]])
         s.marks.append((list(seam), 4.2, '#46302A', 1.0))
 
-    def quill(at, n, sweep, u1, u2, u3, L, w, bare=False):
+    def quill(at, n, sweep, u1, u2, u3, L, w, bare=False, over=False):
+        if at[1] < 2.5:
+            return                                                      # nor under its own bottom
         if ball < 0.6 and min(np.linalg.norm(at - e) for e in ears.values()) < 14:
             return                                                      # none in front of an ear
         if ball < 0.95 and ball > 0.05 and np.sum(((R.T @ (at - H)) / (FACE_R * small)) ** 2) < 1.15:
@@ -189,7 +192,13 @@ def model(p):
         tip = at + way * L * long * (1 + 0.10 * u1)
         if tip[1] < 0 < at[1]:                                           # it lies along the floor, not through it
             tip = tip * (1, 0, 1)
-        s.spike('coat', at - n * 3.0, tip, w * slim, n, 1.2 * u2, part='quill')
+        if over:                                                         # the fringe hangs in front of the face, never in and out of it
+            for _ in range(2):
+                e = (R.T @ (tip - H)) / (FACE_R * small)
+                k = np.linalg.norm(e)
+                if k < 1.16:
+                    tip = H + R @ (e * (1.16 / k) * FACE_R * small)
+        s.spike('coat', at - n * (3.0 if not over else 1.0), tip, w * slim, n, 1.2 * u2, part='quill')
         if u3 < 0.55 and not bare:
             f = at + side * w * 0.6 + n * 0.3
             t2 = unit(t * math.cos(b) + side * math.sin(b))
@@ -204,7 +213,7 @@ def model(p):
             e = -t / 0.30 * math.radians(74)
             n = n * math.cos(e) - A[:, 2] * math.sin(e)
         sweep = -A[:, 2] + 0.35 * A[:, 0] * math.sin(th) - 0.3 * A[:, 1] * (1 - math.cos(th))
-        quill(W(q + n * r), B @ n, B @ sweep, u1, u2, u3, 18.0, 12.0, t < -0.05)
+        quill(W(q + n * r), B @ n, B @ sweep, u1, u2, u3, 18.0 if t > -0.05 else 14.0, 12.0, t < -0.05)
     for a, bk, u1, u2, u3 in HOOD_Q:
         a, la = math.radians(a), math.radians(lerp(4, 80, bk))
         n = v3(math.cos(la) * math.sin(a), math.cos(la) * math.cos(a), -math.sin(la))
@@ -215,7 +224,7 @@ def model(p):
         for x, y, u1, u2, u3 in BROW_Q:
             n = v3(math.sin(x) * math.cos(y), math.sin(y), math.cos(x) * math.cos(y))
             down = 1 if y < -0.3 else -1                                 # the lowest row hangs over the edge, a fringe
-            quill(c + Rb @ (rb * n), Rb @ unit(n / rb), R @ v3(x * 0.6, -1.0 * down, 0.0), u1, u2, u3, lerp(6, 17, min(1.0, up * 2)), 11.5)
+            quill(c + Rb @ (rb * n), Rb @ unit(n / rb), R @ v3(x * 0.6, -1.0 * down, 0.0), u1, u2, u3 + (0.35 if up < 0.7 else 0), lerp(3, 17 if down < 0 else 11, min(1.0, up * 1.6)), lerp(5, 11.5, wide), over=True)
     # --- ears
     if ball < 0.6:
         for n_, sd in (('l', 1), ('r', -1)):

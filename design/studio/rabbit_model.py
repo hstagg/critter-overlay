@@ -28,6 +28,7 @@ MOUTH = [[(-6.8, -21.4), (-3.4, -24.6), (0, -21.4)], [(0, -21.4), (3.4, -24.6), 
 FUR, PINK, DARK = '#FBF4EC', '#F7B8C0', '#4E4650'
 EAR = [(0.0, 6.8), (0.16, 9.4), (0.36, 11.7), (0.56, 12.2), (0.76, 10.8), (0.90, 8.2), (1.0, 5.6)]      # half its width, up its length
 EAR_L = 63.0
+LOP = [(13, 41, 12), (30, 47, 17), (46, 40, 22), (57, 24, 26), (61, 6, 27), (60, -11, 26), (55, -26, 25)]     # where a hanging ear lies, from the crown to its tip
 
 SIT = dict(                                                              # facing the player: today's sitting drawing
     yaw=0.0, x=0.0, y=0.0, z=0.0,
@@ -63,25 +64,29 @@ def _leg(top, ank, la, lb, pole):                                          # ask
 def _ear(s, p, H, R, sd, lop):
     n = 'l' if sd > 0 else 'r'
     g, lean, wide, turn, bend = 'ear' + n, p['ear_' + n], p['ear_w' + n], p['ear_t' + n], p['ear_b' + n]
-    N = 7
+    N = 14 if lop else 7
     ts = np.linspace(0, 1, N + 1)
     rad = np.interp(ts, *zip(*EAR))
     s.group(g, k=1.2)
     a = H + R @ v3(sd * 20.5, 40, -3)
+    if lop:                                                              # up out of the crown, over its edge and down past the cheek; the same ear moves lift and swing it
+        a = H + R @ v3(sd * LOP[0][0], LOP[0][1], LOP[0][2])
+        lift, swing = max(-6.0, min(38.0, 0.42 * (wide - 6))), -(lean + 7) * 0.30 - bend * 0.5
+        steps = np.diff(np.stack([np.polyval(np.polyfit(np.linspace(0, 1, len(LOP)), c, 4), ts) for c in np.array(LOP, float).T], 1), axis=0) * (sd, 1, 1)
     bones = [a]
     for i in range(N):
         t = (i + 0.5) / N
-        if lop:                                                          # up out of the crown, over the edge and down past the cheek
-            fall = 62 + 118 * min(1, t * 2.0) ** 0.8 - 0.55 * max(0, wide - 6) * t
-            E = R @ rot(0, 0, sd * fall) @ rot(0, -(lean + 7) * 0.4 * min(1, t * 1.6) - bend * t) @ rot(sd * 0)
-            near = R @ unit(v3(sd * 0.75, 0.25, 0.75))
-            seg = EAR_L * 1.12 / N
+        if lop:
+            F = R @ rot(0, 0, -sd * lift * min(1, t * 2)) @ rot(0, -swing * min(1, t * 1.6))
+            step = F @ steps[i]
+            near = F @ unit(v3(sd * 0.45, 0.25 + 0.5 * (1 - t), 0.85))
+            E, seg = np.stack([near, step / np.linalg.norm(step), near], 1), np.linalg.norm(step)
             near = near - (near @ E[:, 1]) * E[:, 1]
         else:
             E = R @ rot(0, 0, sd * wide) @ rot(sd * (8 + turn), 0) @ rot(0, -(lean + bend * 1.6 * t))
             near, seg = E[:, 2], EAR_L / N
         b = a + E[:, 1] * seg
-        s.limb(g, a, b, rad[i], rad[i + 1], flat=0.42, near=near, part='ear', rest=((0, i * EAR_L / N, 0), EAR_L / N))
+        s.limb(g, a, b, rad[i] * (1.18 if lop else 1), rad[i + 1] * (1.18 if lop else 1), flat=0.42, near=near, part='ear', rest=((0, i * EAR_L / N, 0), EAR_L / N))
         a = b
         bones.append(a)
     return bones
