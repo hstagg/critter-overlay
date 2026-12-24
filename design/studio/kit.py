@@ -152,6 +152,7 @@ class Scene:
         self.face, self.marks, self.record, self.over = None, [], {}, ()     # over: groups also saved on a sheet of their own
         self.over_front = None                                         # and only what of them is nearer than this depth
         self.spikes, self.line = [], LINE                                    # line: a finer pen, for an animal drawn much smaller than the rest
+        self.whole = 4                                                  # inner lines shorter than about this fade out; more than 4 holds small steps to it too
 
     def group(self, name, k=10.0, into=None, kin=0.0, root=None, reach=30.0, ink=True, plain=False, inner=3.0):
         """Forms in one group melt together by k. With `into`, the group also melts into that (earlier) group by kin,
@@ -604,9 +605,10 @@ def _pen(g):
     # A crease that comes and goes would be dots and dashes: where less than half of it is there it fades out instead.
     here = np.zeros((h, w), np.float32)
     here[yy, xx] = 1
-    b = round(4 * MASTER)
+    b = round(g.scene.whole * MASTER)
     full = np.minimum(_box(here, b) / (2 * b + 1), 1)[yy, xx]
-    ww = np.where((rr > 0) & ~ll, ww * np.clip((full - 0.3) / 0.4, 0, 1), ww)
+    faint = (rr > 0) | ((g.scene.whole > 4) & (zz > -1e8) & (ww < 0.9))     # a scene that asks for whole lines asks it of small steps too
+    ww = np.where(faint & ~ll, ww * np.clip((full - (0.3 if g.scene.whole <= 4 else 0.42)) / 0.4, 0, 1), ww)
     m = ww > 0.25
     yy, xx, zz, ww, gg, rr, g2, ll = (q[m] for q in (yy, xx, zz, ww, gg, rr, g2, ll))
     ink, own, own2 = np.zeros(h * w, bool), np.full(h * w, -1, np.int8), np.full(h * w, -1, np.int8)

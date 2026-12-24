@@ -83,3 +83,6 @@ M.pairs(scene, dict(
     lean=LEAN, small=(lambda t: dict(ear_r=-22 * bump(t, 2.35, 2.6)), lambda t: dict(nose=0.9 * bump(t, 2.4, 2.7) + 0.7 * bump(t, 2.7, 2.95))), come=coming, go=going_, knock=30.0,
     squash=but(STAND, chest=(0, 34, 32), hip=(0, 40, -10), hunch=44.0, head=(0, 98, 44), hyaw=48.0), flung=but(STAND, chest=(0, 50, 16), hip=(0, 34, -17), hunch=46.0, head=(0, 116, 24), hyaw=44.0, hpitch=16.0),
     reach=dict(sniff=R_SNIFF, play_bow=R_BOW, groom=R_GROOM, together=R_SIT, bump=R_BUMP)))
+
+from rabhog_eyes import settle  # noqa: E402
+settle(CLIPS)

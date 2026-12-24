@@ -132,6 +132,9 @@ def model(p):
     T = (lambda q: o + B @ (flat * (mid + S @ (B.T @ (v3(q) - o) - mid)))) if rolls else (lambda q: v3(q))
     Sw = B @ S @ B.T if rolls else np.eye(3)
     cen = [lerp(q + R[:, 1] * 3.0, mid + (q - mid) * 0.18, ball) for q, R in zip(pts, Rs)]
+    if rolls:                                                            # turning, it is not quite round: whatever is lowest stays on the ground
+        low = lambda f: min(f(W(c))[1] - r * (flat[1] if f is T else 1) for c, r in zip(cen, rad))
+        o = o + v3(0, low(lambda q: q) - low(T), 0)
     # --- the coat, and under it the tummy
     s.group('coat', k=9, plain=True)
     for i, (c, r, R) in enumerate(zip(cen, rad, Rs)):
@@ -149,7 +152,8 @@ def model(p):
     small = 1 - 0.32 * ball
     drawn = float(K.ease((ball - 0.12) / 0.26) * K.ease((up - 0.62) / 0.34))            # the cheeks are pulled in under the brow, all but the nose
     s.group('head', k=5)
-    if ball < 0.925:
+    covered = ball > 0.45 and up > 0.9                                    # once the brow has come right down nothing of the face shows again, not even the nose
+    if ball < 0.925 and not covered:
         for sd in (-1, 1):
             s.egg('head', H + R @ v3(sd * (19 - 11 * drawn), 3, 0) * small, v3(21 - 8 * drawn, 24.8 - 5 * drawn, 24) * small, R, part='face')
         s.egg('head', H + R @ v3(0, -5, 1) * small, v3(37 - 17 * drawn, 23 - 5 * drawn, 25) * small, R, part='face')
@@ -189,8 +193,8 @@ def model(p):
     ears = {n_: H + R @ v3(sd * lerp(40, 44, hood), lerp(26, 21.5, hood) + 0.05 * p['ear_' + n_], lerp(9, -5, hood)) * small for n_, sd in (('l', 1), ('r', -1))}
     for n_, e in ears.items():                                           # when the head goes down the back comes up round the ears: they ride up out of it
         for _ in range(2):
-            for c, r_ in zip(cen, rad):
-                d = e - W(c)
+            for q, r_ in zip(cen, rad):
+                d = e - W(q)
                 e = e + unit(d) * min(16.0, 3.0 * math.log1p(math.exp((r_ * 1.02 + 2.5 - np.linalg.norm(d)) / 3.0))) * (1 - ball)
         ears[n_] = e
 
@@ -235,7 +239,7 @@ def model(p):
         tip = at + out
         if tip[1] < 0 < at[1]:                                           # it lies along the floor, not through it
             tip = tip * (1, 0, 1)
-        if over:                                                         # the fringe hangs in front of the face, never in and out of it
+        if over and ball < 0.7:                                          # the fringe hangs in front of the face, never in and out of it
             for _ in range(2):
                 e = (R.T @ (tip - H)) / (FACE_R * small)
                 k = np.linalg.norm(e)
@@ -270,7 +274,7 @@ def model(p):
     if up > 0:
         for num, (x, y, u1, u2, u3) in enumerate(BROW_Q):
             n = v3(math.sin(x) * math.cos(y), math.sin(y), math.cos(x) * math.cos(y))
-            down_row = y < 0.2
+            down_row = y < 0.2 or abs(x) > 0.8                           # nor, at the sides, a tuft down the cheek
             down = 1 if y < -0.3 else -1                                 # the lowest row hangs over the edge, a fringe
             quill(c + Rb @ (rb * n), Rb @ unit(n / rb), R @ v3(x * 0.6, -1.0 * down, 0.0), u1, u2, u3 + (0.35 if up < 0.7 else 0), lerp(3, 17 if down < 0 else 11, min(1.0, up * 1.6)), lerp(5, 11.5, wide), over=True, odd=num % 2 > 0)
     if up < 0.2 and ball < 0.1:                                          # the pale flecks round its face, as today's drawing has them
@@ -316,14 +320,16 @@ def model(p):
     for n_, sd in (('fl', 1), ('fr', -1)):
         foot = v3(p[n_])
         foot, Rp = down(foot, rot(sd * p[n_ + '_w'], p[n_ + '_p']))
-        held = float(K.ease((foot[1] - 6) / 12))                          # a paw held up is cream, a foot on the ground dark
+        held = float(K.ease((foot[1] - 3) / 24))                          # a paw held up is cream, a foot on the ground dark
         if ball < 0.6:
             s.group(n_, k=3)
             top = pts[3] + Rs[3] @ v3(sd * 17, -11, 2)
-            far = max(14.0, min(19.0 + 7 * p['elbow'], np.linalg.norm(foot + Rp @ v3(0, 5, -3) - top) * (0.53 + 0.10 * p['elbow'])))
-            j, ank = K.reach_joint(top, foot + Rp @ v3(0, 5, -3), far, far, (sd * (0.5 + 0.5 * p['elbow']), -0.4 - 0.5 * p['elbow'], -0.6 + 1.6 * p['elbow']))
+            far = max(14.0, min(19.0 + 12 * p['elbow'], np.linalg.norm(foot + Rp @ v3(0, 5, -3) - top) * (0.53 + 0.20 * p['elbow'])))
+            j, ank = K.reach_joint(top, foot + Rp @ v3(0, 5, -3), far, far, (sd * (0.5 + 0.5 * p['elbow']), -0.4 - 1.1 * p['elbow'], -0.6 + 1.2 * p['elbow']))
             slide = 60 * (1 - held)                                       # the dark of a walking foot runs up the arm and down it again, and never changes at a stroke
-            s.limb(n_, W(lerp(j, ank, 0.35 * (1 - p['elbow']))), W(ank), 4.6 + 0.8 * p['elbow'], 4.6, part='arm', rest=((0, slide, 0), 14))
+            s.limb(n_, W(lerp(j, ank, 0.35 * (1 - p['elbow']))), W(ank), 4.6 + 0.8 * p['elbow'], 4.6 + 0.6 * p['elbow'], part='arm', rest=((0, slide, 0), 14))
+            if p['elbow'] > 0.05:                                         # a busy arm has a shoulder: brown to the elbow, as its legs are
+                s.limb(n_, W(top), W(j), 3.0 + 3.4 * p['elbow'], 4.6 + 0.8 * p['elbow'], part='arm', rest=((0, 60, 0), 14))
             s.egg(n_, W(foot + Rp @ v3(0, 4.2, 1.5)), (6.2, 4.2 + 0.8 * held, 7.6 - 2.0 * held), B @ Rp, part='arm', rest=((0, 20 + slide, 0), (6, 4, 6)))
         feet[n_] = (W(foot), p[n_][1] + p['y'] < 0.4)
     # --- what clothes and scenes hang off

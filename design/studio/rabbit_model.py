@@ -145,6 +145,8 @@ def model(p, lop=False):
     # --- body
     wd = v3(p['broad'], 1, 1)
     s.group('torso', k=17)
+    s.whole = 9
+    tall = float(K.ease((u[1] - 0.62) / 0.14)) * float(K.ease((p['hip'][1] - 24) / 6)) * float(K.ease((44 - p['hip'][1]) / 6))      # sat bolt upright: the haunches stand proud of the belly, or their line comes and goes
     s.egg('torso', W(hip), v3(33.5, 31, 33) * fat * thin * wd, B @ Lh, rest=((0, 0, -22), (33.5, 31, 33)), part='hip')
     mid = (hip + chest) / 2 + Rm[:, 1] * (p['hunch'] * 0.16 - 6)
     s.egg('torso', W(mid), v3(31 * br, 28.5 * br, max(25, n * 0.62)) * fat * thin * wd, B @ Rm, rest=((0, 0, 0), (31, 28.5, 25)), part='belly')
@@ -162,13 +164,13 @@ def model(p, lop=False):
         out = float(K.ease((top[2] - heel[2] - 8) / 26)) * float(K.ease((heel[1] - 8) / 14))       # stretched out behind: haunch, hock and foot in one tapering line
         hang = float(K.ease((hip[1] - foot[1] - 38) / 10))
         j, heel = _leg(top, heel, 25, 27, (sd * 0.35, 0.45 - 1.25 * tucked, p['knee']))
-        s.group(n_, k=8, into='torso', kin=12, root=W(top + Lh @ v3(-sd * 2, 15, -9)), reach=27 + 22 * max(out, hang))
+        s.group(n_, k=8, into='torso', kin=12 - 9 * max(tall, 0.6 * hang), root=W(top + Lh @ v3(-sd * 2, 15, -9)), reach=27 + 22 * out)
         th = unit(j - top)
-        lost = 1.5 * tucked + 4.0 * out                    # carried high behind it, the thigh sinks into the flank
-        s.egg(n_, W(top * 0.5 + j * 0.5 + Lh @ v3(sd * (5.5 - lost - 15 * (p['broad'] - 1)), 3.0, 1.0)), v3(11.5, 20, 17.5) * fat, B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 22, 0, -22), (11.5, 20, 17.5)))
+        lost = 1.5 * tucked + 4.0 * out                     # carried high behind it, the thigh sinks into the flank
+        s.egg(n_, W(top * 0.5 + j * 0.5 + Lh @ v3(sd * (5.5 - lost - 15 * (p['broad'] - 1) ), 3.0, 1.0) + v3(-sd * 0.5, -3, 11) * tall + v3(-sd * 4, -5, 13) * hang * (1 - out)), v3(11.5 + 1.5 * tall, 20, 17.5) * fat, B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 22, 0, -22), (11.5, 20, 17.5)))
         if out > 0.05:
             s.limb(n_, W(top + Lh @ v3(0, 2, -4)), W(j), 9 + 9 * out, 10.5 + 4.5 * out, part='thigh', rest=((sd * 22, 0, -22), 25))
-        s.limb(n_, W(j), W(heel), 10.5 + 4.0 * out, 6.0 * (1 + 0.35 * out), part='shin', rest=((0, 0, 0), 27))
+        s.limb(n_, W(j), W(heel), 10.5 + 4.0 * max(out, hang), 6.0 * (1 + 0.35 * out), part='shin', rest=((0, 0, 0), 27))
         f = 'foot' + n_
         s.group(f, k=4, into=n_, kin=5 + 4 * out, root=W(heel), reach=13 + 9 * out)      # no seam at the hock then
         full = 1 + 0.22 * out
