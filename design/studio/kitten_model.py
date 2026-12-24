@@ -111,9 +111,9 @@ def model(p, kind=None):
             low = min(1.0, max(0.0, (62 - chest[1]) / 22))             # chest down: the elbows stand up beside it
             e = p[n + '_e']
             e1 = min(1.0, e)
-            pole = v3(sd * (0.2 + 0.5 * low), 1.1 * low, -1) * (1 - e1) + v3(sd * 0.9, -0.7, 1.1) * e1
+            pole = v3(sd * (0.2 + 0.5 * low), 1.1 * low, -1) * (1 - e1) + v3(sd * 0.5, -1.0, 0.2) * e1
             j, ank, k = _leg(top, foot, Rp, 25, 23, tuple(pole), 1.7 + 0.7 * e, 1 + 0.95 * e)
-            s.group(n, k=8, into='torso', kin=15, root=W(top), reach=36)
+            s.group(n, k=8, into='torso', kin=15 + 12 * e1, root=W(top), reach=36 + 70 * e1)      # a raised arm folds back over its shoulder, and is part of the chest there
             s.limb(n, W(top), W(j), 15, 11.5, part='leg-front', rest=((0, 0, 0), 25))
             s.limb(n, W(j), W(ank), 11.5, 10.5, part='leg-front', rest=((0, 25, 0), 23))
         else:
@@ -142,7 +142,7 @@ def model(p, kind=None):
         e, a = math.radians(e), math.radians(a + p['hip_w'])
         q2 = q + v3(-math.sin(a) * math.cos(e), math.sin(e), -math.cos(a) * math.cos(e)) * seg
         r = lambda t: (9.6 + 1.6 * math.sin(math.pi * min(1, t * 1.15))) * (1 + (puff - 1) * min(1, 3 * t))
-        s.limb('tail', W(q), W(q2), r(i / N), r((i + 1) / N), part='tail', rest=((0, i * 10.4, 0), 10.4), fluff=(5.5, 19) if kind == 'longhair' and i else None)
+        s.limb('tail', W(q), W(q2), r(i / N), r((i + 1) / N), part='tail', rest=((0, i * 10.4, 0), 10.4), fluff=(5.5, 19) if kind == 'longhair' and i else (7.0 * min(1.0, (puff - 1) / 0.75), 17) if puff > 1.1 and i else None)      # a fright: a bottle brush
         q = q2
         bones.append(W(q))
     # --- head
@@ -170,7 +170,7 @@ def model(p, kind=None):
         locks(s, 'ruff', H, R, ring(), 'ruff')
     if kind in ('lynx', 'royal'):
         s.group('cheeks', k=3)
-        f = min(1.0, max(0.42, (p['head'][1] - p['chest'][1] - 38) / 24))       # head down on its chest: the whole ruff draws in, or it sinks lock by lock
+        f = min(1.0, max(0.1, (p['head'][1] - p['chest'][1] - 49) / 13))       # head down on its chest: the whole ruff draws in, or it sinks lock by lock
         locks(s, 'cheeks', H, R, [((sd * x, y, -24), (sd * (x + w * f), y - 5 * f, -27), 11) for sd in (-1, 1) for x, y, w in ((74, -9, 30), (71, -24, 36), (64, -38, 34))], 'cheeks')
     if kind == 'royal':
         s.group('gem', k=0.8)

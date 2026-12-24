@@ -46,7 +46,7 @@ WALL = dict(                                                            # huggin
 AIR = dict(                                                             # falling, right way up, legs spread, tail for balance
     STAND, yaw=78.0, y=6.0, hip=(0, 66, -34), hip_p=4.0, chest=(0, 70, 26), chest_p=10.0, belly=4.0, head=(0, 138, 44), hyaw=26.0, hpitch=2.0,
     fl=(34, 28, 58), fr=(-34, 24, 66), fl_p=-20.0, fr_p=-20.0, bl=(34, 18, -66), br=(-34, 14, -56), bl_p=-34.0, br_p=-34.0,
-    tail=(50, 74, 86, 70), wide=1.14, ear_l=-16.0, ear_r=-16.0,
+    tail=(50, 74, 86, 70), wide=1.24, ear_l=-16.0, ear_r=-16.0,
 )
 ALL = dict(stand=STAND, sit=SIT, loaf=LOAF, nap=NAP, crouch=CROUCH, launch=LAUNCH, bow=BOW, groom=GROOM, scratch=SCRATCH, held=HELD, wall=WALL, air=AIR)
 

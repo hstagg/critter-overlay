@@ -7,7 +7,7 @@ import math
 
 import kit as K
 from kit_act import brisk, act, add, blink, both, bump, hold
-from kit_out import Clip
+from kit_out import Clip, mix
 from kitten_clips import COIL, TAIL, W0, but, planted, shaking, springing, wiggling
 from kitten_model import LOOKS, SIT, STAND, model  # noqa: F401  (kit_out reads LOOKS here)
 from kitten_poses import BOW, CROUCH, LAUNCH
@@ -82,7 +82,7 @@ scene('stare_contest-a-loop', RA, lambda t: add(dict(SA), creeping(0.10)(t)), 1.
 scene('stare_contest-a-out', RA, act(1.4, [(0, SA), (0.5, {}), (0.8, but(STAND, chest=(0, 69, 30), chest_p=12.0, head=(0, 144, 46), hyaw=30.0, hpitch=12.0, lid_l=1.0, lid_r=1.0, happy=1.0,
                                                                          tail=(56, 80, 88, 40))), (1.12, {}), (1.4, STAND)], lag=TAIL), 1.4, 'stare-a', 'stand', fast=[(0.48, 0.82), (1.1, 1.36)])
 scene('stare_contest-b-in', RB, act(0.6, [(0, SIT), (0.12, dict(look=(4.0, 0.0), hyaw=20.0)), (0.6, SB)], lag=TAIL), 0.6, 'sit', 'stare-b', fps=30)
-scene('stare_contest-b-loop', RB, lambda t: add(dict(SB), {**creeping(0.30)(t), 'lid_l': 0.28 * bump(t, 0.55, 0.80), 'lid_r': 0.20 * bump(t, 0.60, 0.85)}), 1.0, 'stare-b', 'stare-b', loop=True)
+scene('stare_contest-b-loop', RB, lambda t: add(dict(SB), {**creeping(0.30)(t), 'lid_l': 0.09 * bump(t, 0.55, 0.70), 'lid_r': 0.09 * bump(t, 0.72, 0.87)}), 1.0, 'stare-b', 'stare-b', loop=True)
 scene('stare_contest-b-out', RB, act(1.4, [(0, SB), (0.14, dict(wide=1.0, lid_l=1.0, lid_r=1.0, head=(3, 128, 28))), (0.24, dict(hyaw=52.0)), (0.38, dict(yaw=16.0, hyaw=12.0, hpitch=-3.0, head=(1, 131, 26))),
                                            (0.52, but(SIT, yaw=8.0, hyaw=-26.0, hpitch=2.0, look=(-4.0, -3.0), lid_l=1.0, lid_r=1.0)), (0.62, dict(lid_l=0.1, lid_r=0.1)), (0.78, dict(lid_l=0.0, lid_r=0.0)), (1.4, SIT)], lag=TAIL,
                                      over=shaking(1.4, 0.84, 1.24, 0.6)), 1.4, 'stare-b', 'sit', fast=[(0.0, 1.24)])
@@ -222,7 +222,7 @@ def bumped(up, high, late, side):
         feet['br'].append((land + 0.10, land + 0.28, 8))
         feet['fr'].append((land + 0.20, land + 0.38, 9))
     A0 = but(W0, hyaw=46.0, wide=1.0)
-    return act(1.6, [(0, A0), (HIT - 0.03, dict(lid_l=1.0, lid_r=1.0, tight=1.0)), (HIT, {}), (OFF_ - 0.04, but(STAND, hyaw=46.0, head=(0, 131, 50), chest=(0, 62, 32), hip=(0, 63, -28), lid_l=1.0, lid_r=1.0, press=0.13, tight=1.0, fat=1.05, ear_l=-22.0,
+    return act(1.6, [(0, A0), (HIT - 0.04, {}), (HIT, dict(lid_l=1.0, lid_r=1.0, tight=1.0)), (OFF_ - 0.04, but(STAND, hyaw=46.0, head=(0, 131, 50), chest=(0, 62, 32), hip=(0, 63, -28), lid_l=1.0, lid_r=1.0, press=0.13, tight=1.0, fat=1.05, ear_l=-22.0,
                                                                                          ear_r=-22.0, tail=(60, 80, 90, 90))),
                      (mid, but(STAND, hip=(0, 62, -28), chest=(0, 72, 24), chest_p=24.0, head=(0, 146, 32), hyaw=42.0, hpitch=16.0, wide=1.15, ear_l=-14.0, ear_r=-14.0, tail=(20, 60, 90, 90))),
                      (land + 0.07, but(STAND, hip=(0, 45, -34), chest=(0, 53, 24), chest_p=16.0, head=(0, 116, 38), hyaw=40.0, wide=1.2, fat=1.04, ear_l=-10.0, ear_r=-10.0)),
@@ -330,8 +330,8 @@ CLIPS['near_miss-a'].pose = springing(springing(CLIPS['near_miss-a'].pose, LEAP0
 # --- the hedgehog: a nose where it should not be, a leap, and a paw that thinks better of it -----------------------------------------------
 RH = 142.0
 SNIFF = put(but(A_IN, ear_l=8.0, ear_r=8.0), RH - 15, 84)
-ARCH = but(STAND, yaw=88.0, hip=(0, 94, -34), hip_p=30.0, chest=(0, 74, 28), chest_p=-30.0, belly=60.0, head=(0, 104, 84), hyaw=46.0, hpitch=-2.0, grin=0.0, wide=1.25, puff=1.75, tail=(62, 82, 88, 84),
-           fl=(16, 0, 18), fr=(-16, 0, 28), bl=(18, 0, -30), br=(-18, 0, -18), ear_l=-52.0, ear_r=-52.0)
+ARCH = but(STAND, yaw=88.0, hip=(0, 94, -34), hip_p=30.0, chest=(0, 74, 28), chest_p=-30.0, belly=48.0, head=(0, 104, 84), hyaw=34.0, hpitch=-2.0, grin=0.0, mouth=0.5, wide=1.36, puff=1.75, tail=(62, 82, 88, 84),
+           fl=(16, 0, 18), fr=(-16, 0, 28), bl=(18, 0, -30), br=(-18, 0, -18), ear_l=-60.0, ear_r=-60.0)
 off = lambda t: (-58 * float(K.ease((t - 0.80) / 0.30)) + 70 * float(K.ease((t - 1.62) / 0.5)) - 12 * float(K.ease((t - 2.95) / 0.4)), 34 * max(0.0, math.sin(math.pi * (t - 0.80) / 0.30)) if 0.80 < t < 1.10 else 0.0)
 PAT = but(STAND, hip=(0, 53, -40), hip_p=10.0, chest=(0, 66, 26), chest_p=10.0, head=(-6, 137, 4), hyaw=30.0, hpitch=-2.0, hroll=-6.0, look=(4.0, -4.0), puff=1.2, ear_l=-10.0, ear_r=-10.0, wide=1.12, tail=(20, 34, 48, 60))
 jump = {f: [(0.80, 1.10, [(0.95, (ARCH[f][0] * 1.2, 9, ARCH[f][2]), 14)])] for f in ('fl', 'fr', 'bl', 'br')}
@@ -341,7 +341,7 @@ jump['bl'] += [(1.66, 1.90, 6), (2.98, 3.14, 5)]
 jump['br'] += [(1.80, 2.04, 6), (3.06, 3.24, 5)]
 scene('hedgehog_defence-b', RH, act(3.6, [
     (0, STAND), (0.14, dict(hyaw=40.0, look=(3.0, 0.0), ear_l=8.0, ear_r=8.0)), (0.50, SNIFF), (0.76, {}),
-    (0.84, dict(lid_l=1.0, lid_r=1.0, head=(0, 128, 46), ear_l=-30.0, ear_r=-30.0)), (0.95, but(ARCH, lid_l=0.0, lid_r=0.0)), (1.12, dict(hip=(0, 84, -34), chest=(0, 64, 28), head=(0, 94, 82), belly=50.0)), (1.24, ARCH), (1.55, {}),
+    (0.82, dict(lid_l=1.0, lid_r=1.0, ear_l=-20.0, ear_r=-20.0)), (0.88, mix(SNIFF, ARCH, 0.30)), (0.94, mix(SNIFF, ARCH, 0.72)), (1.01, ARCH), (1.12, dict(hip=(0, 84, -34), chest=(0, 64, 28), head=(0, 94, 82), belly=40.0)), (1.24, ARCH), (1.55, {}),
     (1.95, PAT), (2.26, dict(chest=(0, 64, 32))), (2.50, dict(head=(-6, 135, 2), lid_l=0.35, lid_r=0.35)), (2.64, dict(head=(-4, 140, 14), chest=(0, 68, 24), hroll=0.0, lid_l=0.0, lid_r=0.0, ear_l=-26.0, ear_r=-26.0, wide=1.2)),
     (2.88, but(STAND, hyaw=34.0, look=(2.0, -2.0))),
     (3.0, dict(hroll=12.0, look=(0.0, 0.0), head=(0, 137, 50))), (3.28, {}), (3.6, STAND)],

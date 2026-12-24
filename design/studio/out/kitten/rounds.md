@@ -88,6 +88,25 @@ together, bump, tussle, near miss and hedgehog; not yet the scratch, loaf, tail 
 | The paw held out over nothing | taste, taken | two pats and another look |
 | Washing goes one way only | taste, left | one washes, the other enjoys it: it reads at once |
 
+## Round 4 (24 Dec, another fresh judge, on true films: the kitten)
+
+"Yes. It is plainly the same kitten, and it now turns as a solid thing from every side. The crouch has the real detail that was asked for."
+The hunt passed all nine lines; so did the other moves but for one paw. 18 of 19 films "show"; the hedgehog's not yet. Its three weakest: the
+fright, the tail chase, the wiping arm.
+
+| What was seen | Ruled | What changed |
+|---|---|---|
+| Hedgehog: the fright has a calm face, a smooth tail, and arrives in one frame | defect | eyes at their widest, mouth open, a bottle-brush tail, the arch builds over five frames |
+| Cream scraps on the arched back | defect | a rounder arch keeps the bib underneath |
+| Tail chase: side-on, the tail sticks out of the muzzle like a trunk | defect | shorter and lower, so it shows under the chin |
+| Washing: the wiping arm is a separate sausage | defect | the elbow hangs down and melts into the chest |
+| Stare: the loser half blinks in every loop | taste, taken | a flicker of each lid, no more |
+| The rump swings only 4 pixels | taste, taken | a third further |
+| Bump: they wince before they touch | defect, tiny | on the touch |
+| Falls with its everyday face | taste, taken | wider eyes |
+| Far forepaw hidden in one frame before landing; picked up still sitting | defect, tiny | left |
+| The hunt sinks but never creeps | taste, left | the near miss is where it creeps; here it hunts something close by |
+
 ## The golden kitten, round 1 (24 Dec, a fresh critic)
 
 | What was seen | Ruled | What changed |
