@@ -80,6 +80,7 @@ def model(p):
     s.egg('torso', W(chest), v3((37 - 4 * let) * br, (34 - 2 * let) * br, 31 + 2 * let) * fat, Rc, rest=((0, 0, 38), (34, 34, 33)), part='chest')
     # --- short legs; the hands are round and small
     up_ = lambda q: q[1] > 22
+    flat = max(float(np.clip((abs(p['lean']) - 90) / 40, 0, 1)), let * float(np.clip((hip[1] - 42) / -8, 0, 1)))     # stretched out along the floor, a thigh is all body
     for f, front in (('fl', True), ('fr', True), ('bl', False), ('br', False)):
         sd = 1 if f[1] == 'l' else -1
         foot, lift = v3(p[f]), p[f + '_p']
@@ -95,7 +96,7 @@ def model(p):
         j, ank = leg(top, ank, *bones, pole, 1 + 0.2 * up)
         if up:
             j = j * (1 - up) + v3(ank[0] * 0.8 + sd * 8, ank[1] - 27, max(ank[2] + 1, p['head'][2] + 58)) * up
-        s.group(f, k=9, into='torso', kin=8 if hand else 16, root=W(top), reach=18 if hand else 30)
+        s.group(f, k=9, into='torso', kin=8 if hand else 16 if front else 16 + 20 * flat, root=W(top), reach=18 if hand else 30 if front else 30 + 22 * flat)
         r = (11.5, 9.5, 8.0) if front else (17 + 3 * (1 - let), 13, 9.5)
         part = 'arm' if front else 'leg'
         s.limb(f, W(top), W(j), r[0], r[1], part=part, rest=((0, 0, 0), 27))
