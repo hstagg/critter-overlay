@@ -231,7 +231,7 @@ clip('tuft_flick', 0.75, SIT, None,
 clip('yawn', 1.9, SIT, None,
      R(0.24, body=(30, -10, 0), h=-7, head=(20, 12, 0), n=0.05, f=-10, u=-12, eyes=0.45),
      R(0.62, body=(30, -20, 0), h=-5.8, head=(26, -22, 3), n=0.85, f=-18, u=-4, w=(0.2, 20, -15), eyes=0.0, beak=0.7, fluff=0.15),
-     R(0.80, body=(30, -22, 0), h=-5.4, head=(26, -27, 6), n=0.95, f=-20, u=-2, w=(0.3, 28, -25), beak=1.15, fluff=0.3), R(1.12, body=(30, -22, 0), h=-5.4, head=(26, -26, 6), n=0.95, f=-20, u=-2, w=(0.3, 28, -25), beak=1.1, fluff=0.3),
+     R(0.80, body=(30, -22, 0), h=-5.4, head=(26, -27, 6), n=0.95, f=-20, u=-2, w=(0.3, 28, -25), beak=2.1, fluff=0.3), R(1.12, body=(30, -22, 0), h=-5.4, head=(26, -26, 6), n=0.95, f=-20, u=-2, w=(0.3, 28, -25), beak=2.0, fluff=0.3),
      R(1.38, body=(30, -12, 0), h=-7, head=(16, 13, 0), n=0.1, f=-10, u=-11, w=FOLD, eyes=0.0, beak=0.1, fluff=0.0), R(1.47, beak=0.3, eyes=0.45), R(1.55, beak=0.02), R(1.63, beak=0.22), R(1.71, beak=0.0),
      add=lambda t, p: p.update(hu=p['hu'] + 1.2 * math.sin(TAU * 11 * t) * env(t, 0.78, 1.14, 0.1, 0.1)), story='a sleepy yawn far too big for it')
 
@@ -254,7 +254,7 @@ def puff(t0, x=78, y=-10):
 clip('sneeze', 1.2, SIT, None,
      R(0.17, body=(30, -16, 0), h=-6.2, head=(28, -10, 0), n=0.5, f=-14, u=-7, eyes=0.45, beak=0.25), R(0.26, body=(30, -14, 0), head=(28, -5, 0), n=0.45, f=-13, u=-8, beak=0.1),
      R(0.48, body=(30, -24, 0), h=-5, head=(30, -23, 0), n=0.9, f=-32, u=-6, w=(0.2, 20, -20), eyes=0.0, beak=0.55), R(0.59, body=(30, -25, 0), h=-5, head=(30, -25, 0), n=0.9, f=-34, u=-6, eyes=0.0, beak=0.6),
-     R(0.68, body=(30, 14, 0), h=-5.6, head=(34, 34, 0), n=0.3, f=22, u=-30, w=(0.6, 50, -35), tail=(42, 0), eyes=0.0, beak=1.0, fluff=0.5), R(0.73, body=(30, 14, 0), h=-5.6, head=(34, 34, 0), n=0.3, f=23, u=-31, beak=0.9),
+     R(0.68, body=(30, 14, 0), h=-5.6, head=(34, 34, 0), n=0.3, f=22, u=-30, w=(0.6, 50, -35), tail=(42, 0), eyes=0.0, beak=1.5, fluff=0.5), R(0.76, body=(30, 14, 0), h=-5.6, head=(34, 32, 0), n=0.3, f=23, u=-31, eyes=0.0, beak=1.2),
      R(0.88, body=(30, -9, 0), h=-6.2, head=(26, -4, 0), n=0.45, f=-14, u=-6, w=(0.1, 10, 0), tail=(6, 14), eyes=1.25, beak=0.0, fluff=0.1), R(1.06, eyes=1.25, w=FOLD, fluff=0),
      add=blink(1.08), fx=puff(0.66), story='ah... ah... CHOO, and it surprises itself')
 

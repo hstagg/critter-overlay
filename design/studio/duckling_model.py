@@ -156,12 +156,13 @@ def model(pose):
     o = p['beak']
     hy0, zf = -22.0, 65.0 * hq ** -0.5
     bk = lambda v: head + Rh @ np.asarray(v, float)
-    low, up = rx(26 * o), rx(-9 * o)
+    wide = max(0.0, o - 1)                                            # a yawn: the jaw itself comes down
+    low, up = rx(26 * o - 14 * wide), rx(-9 * o)
     b.group('beak', k=2)
     if o > 0.03:
         b.group('mouth', k=2)
-        b.chain('mouth', [bk((0, hy0 - 3, zf - 6)), bk((0, hy0 - 4 - 4 * o, zf + 8))], [10.5, 8.0], part='mouth', flat=0.25 + 0.5 * o, near=Rh @ np.array([0, 1, 0]))
-    b.chain('beak', [bk(np.array([0, hy0 - 6, zf - 4]) + low @ np.array(v, float)) for v in ((0, -1, 0), (0, -2, 9), (0, -1.5, 17))], [9.5, 7.5, 4.0],
+        b.chain('mouth', [bk((0, hy0 - 3, zf - 6)), bk((0, hy0 - 4 - 4 * o - 3 * wide, zf + 8 - 2 * wide))], [10.5, 8.0 + wide], part='mouth', flat=0.25 + 0.5 * o, near=Rh @ np.array([0, 1, 0]))
+    b.chain('beak', [bk(np.array([0, hy0 - 6 - 13 * wide, zf - 4 + 4 * wide]) + low @ np.array(v, float)) for v in ((0, -1, 0), (0, -2, 9), (0, -1.5, 17))], [9.5, 7.5, 4.0],
             part='beak-low', flat=0.62, near=Rh @ low @ np.array([0, 1, 0]))
     b.group('beak-top', k=2)
     b.chain('beak-top', [bk(np.array([0, hy0, zf - 4]) + up @ np.array(v, float)) for v in ((0, 1, 0), (0, 0, 11), (0, -1.5, 20))], [12.5, 9.5, 5.0],

@@ -36,7 +36,7 @@ FILM = dict(
         busy=['stand', 'preen', 'groom', 'stretch', 'scratch', 'shake_off', 'peck_ground', 'stand'],
         glad=['stand', 'hello', 'hop', 'celebrate', 'dance_in', ('dance', 1), 'dance_out', 'tickle', 'sit', 'sit_to_stand', 'take_off', ('fly', 3), 'landing', 'stand'],
         handled=['stand', 'pick_up', ('held', 3), ('thrown', 4), ('falling', 3), 'landing', 'dizzy', 'pick_up', ('held', 2), 'set_down', 'stand'],
-        climbing=[('climb', 8)]),
+        climbing=[('climb', 5)]),
     turtle=dict(
         walking=['stand', 'stand_to_walk', ('walk', 4), 'walk_to_stand', 'turn', 'stand_to_walk', ('walk', 3), 'walk_to_stand', 'stand'],
         directions=[('walk_towards', 3), ('walk_34', 3), ('walk', 3), ('walk_34_away', 3), ('walk_away', 3)],
@@ -44,7 +44,7 @@ FILM = dict(
         resting=['stand', 'stretch', 'stand_to_sit', 'sit', 'sit_and_look', 'listen', 'yawn', 'sneeze', 'shake_off', 'sit_to_nap', 'nap', 'nap_to_sit', 'sit_to_stand', 'stand'],
         glad=['sit', 'hello', 'tickle_in', ('tickle', 4), 'tickle_out', 'celebrate', 'dance_in', ('dance', 4), 'dance_out', 'sit_to_stand', 'take_off', ('fly', 3)],
         handled=['sit', 'pick_up', ('held', 2), ('thrown', 2), 'slide_stop', ('dizzy', 3), 'dizzy_out', 'pick_up', 'held', 'set_down', ('falling', 4), 'landing', 'sit'],
-        climbing=[('climb', 3), 'climb_slip', ('climb', 2)],
+        climbing=['climb', 'climb_slip', ('climb', 2)],
         riding=['perch', 'perch_enjoy', 'perch_grip_in', ('perch_grip', 3), 'perch_grip_out', 'perch', 'perch_duck', 'perch']))
 JUMPS = {('fly', 'landing'), ('held', 'thrown'), ('thrown', 'falling'), ('thrown', 'slide_stop'), ('falling', 'landing'), ('set_down', 'falling')}      # the game moves or drops it here
 
