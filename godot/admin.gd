@@ -12,6 +12,7 @@ const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Pairs := preload("res://pairs.gd")
+const Book := preload("res://book.gd")
 const Wear := preload("res://wear.gd")
 const Onboarding := preload("res://gui/onboarding.gd")
 const Critter := preload("res://critters/critter.gd")
@@ -220,6 +221,8 @@ func run(action: String, chosen := "kitten") -> void:
 	match kind:
 		"moves":
 			play_moves(arg)
+		"book":
+			book(arg)
 		"looks":
 			spawn_looks(arg)
 		"versions":
@@ -518,6 +521,55 @@ func window_churn(rounds := 10) -> void:
 		main.toasts.show_note(Icons.berry(40), "Admin", "Windows used again",
 			"Critters: %d made, %d used again, %d spare. Notes: %d made, %d used again. Made during the run: %d." % [
 				p.made, p.reused, p.spare.size(), tp.made, tp.reused, p.made + tp.made - made_before]))
+
+
+var book_kept = null                # the player's own Behaviour Book, before Admin touched it
+
+
+func book(which: String, arg := "") -> void:
+	# The Behaviour Book: "tick" one page (its cast each at its least) or
+	# "best" (its rarest), "all", "clear", "back" (as it was before Admin
+	# touched it), "note" (its pop-ups), or "open" at a page.
+	var eco = main.economy
+	if which in ["tick", "best", "all", "clear"] and book_kept == null:
+		book_kept = eco.book.duplicate(true)
+	match which:
+		"tick":
+			_book_tick(arg, false)
+		"best":
+			_book_tick(arg, true)
+		"all":
+			for p in Book.pages():
+				_book_tick(p.id, false)
+		"clear":
+			eco.book.clear()
+		"back":
+			if book_kept != null:
+				eco.book = book_kept
+				book_kept = null
+		"note":
+			book("tick", "pair:near_miss")
+			book("best", "pair:sniff")
+			book("tick", "move:nap")
+			main.toasts.show_pages(["pair:near_miss"], eco.book)
+			main.toasts.show_pages(["pair:near_miss", "pair:sniff", "move:nap"], eco.book)
+			return
+		"check":
+			book("clear")
+			book("tick", "pair:near_miss")
+			book("best", "pair:sniff")
+			arg = "pair:near_miss"
+	main.open_settings("book", arg)
+
+
+func _book_tick(id: String, best: bool) -> void:
+	var p := Book.page(id)
+	var cast: Array = Book.default_cast(p)
+	if best:
+		cast = cast.map(func(k):
+			var sp := str(k).get_slice(":", 0)
+			return Book.cast_key(sp, str(Species.row(sp).get("rarity_max", "epic"))))
+	main.economy.record_page(id, cast, Book.cast_points(cast))
 
 
 func rare_hour_now() -> void:

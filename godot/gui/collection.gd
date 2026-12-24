@@ -45,6 +45,9 @@ func _init() -> void:
 	add_theme_constant_override("separation", 18)
 
 
+var tabs := Callable()              # makes its title and the Behaviour Book's tab (book_page.gd tabs)
+
+
 func setup(e: Node) -> void:
 	economy = e
 	_dark = Palette.is_dark()
@@ -154,7 +157,7 @@ func _build() -> void:
 	var titles := VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.add_theme_constant_override("separation", 6)
-	titles.add_child(UI.label("Collection", 32, c.ink, 600, true))
+	titles.add_child(tabs.call() if tabs.is_valid() else UI.label("Collection", 32, c.ink, 600, true))
 	titles.add_child(UI.label("Everyone you have met so far. Click a critter to open its page." if open_critter.is_valid()
 		else "Everyone you have met so far. Stay focused to meet the rare ones.", 15, c.ink2, 400))
 	head.add_child(titles)

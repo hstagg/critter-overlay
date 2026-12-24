@@ -53,7 +53,8 @@ extends Node2D
 ##   --open=PAGE        open the window on PAGE at start (home, collection,
 ##                      my_critters, shop, or a Settings tab: focus, world,
 ##                      sound, system, codes), or on one critter's page
-##                      (critter:SPECIES)
+##                      (critter:SPECIES), or in the Behaviour Book (book, or
+##                      book:PAGE, a page's id in book.gd)
 ##   --settings=PATH    the settings file (timed runs use a throwaway one)
 ##   --set=KEY:JSON     change a setting three seconds in, as Settings would
 ##                      (repeatable; testing live changes)
@@ -684,7 +685,8 @@ func _ready() -> void:
 	if open_on_start != "":
 		# --open=PAGE, or PAGE:SPECIES (the Collection scrolled to a critter,
 		# a critter's own page, the Shop dressing it)
-		open_settings.call_deferred(open_on_start.get_slice(":", 0), open_on_start.get_slice(":", 1) if ":" in open_on_start else "")
+		# or the Behaviour Book open at a page (book:pair:sniff)
+		open_settings.call_deferred(open_on_start.get_slice(":", 0), open_on_start.trim_prefix(open_on_start.get_slice(":", 0)).trim_prefix(":"))
 	if import_on_start != "":
 		_start_import.call_deferred()
 	if tour_dir != "":
@@ -2154,6 +2156,9 @@ func _tour() -> void:
 	var after := tour_pages.find(SettingsWindow.NAV.filter(func(x): return x[0] == "collection")[0]) + 1
 	for special in [true, false]:
 		tour_pages.insert(after, ["critter:" + Species.DATA.keys().filter(func(s): return Species.is_special(s) == special)[0]])
+	# The Behaviour Book: its front, a page any kitten fills and a full one's.
+	for x in ["book:move:prance", "book:pair:near_miss", "book"]:
+		tour_pages.insert(after, [x])
 	# My critters' other views (A2): Make a critter, then one critter of each kind.
 	var at := tour_pages.find(SettingsWindow.NAV.filter(func(x): return x[0] == "my_critters")[0]) + 1
 	var mine := ["my_critters:make"]
@@ -2177,6 +2182,9 @@ func _tour() -> void:
 			page_key = page_key.replace(":", "-").replace("custom-", "")
 		if page_key.begins_with("critter:"):
 			open_settings("critter", page_key.get_slice(":", 1))
+			page_key = page_key.replace(":", "-")
+		elif page_key.begins_with("book:"):
+			open_settings("book", page_key.trim_prefix("book:"))
 			page_key = page_key.replace(":", "-")
 		else:
 			open_settings(n[0].get_slice(":", 0))

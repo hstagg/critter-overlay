@@ -65,11 +65,13 @@ func open(main_ref: Node, which := "", species := "") -> void:
 	main = main_ref
 	if which != "":
 		page = _named(which)
-	if species != "":
+	if species != "" and which != "book":
 		selected_species = species
 	focus_species = species if which == "collection" else ""
 	if pages == null:
 		pages = Pages.new(self)
+	if which == "book":
+		pages.book.turn_to(species)
 	if not main.economy.berries_changed.is_connected(_on_berries):
 		main.economy.berries_changed.connect(_on_berries)
 	rebuild()
@@ -393,7 +395,7 @@ func _sidebar() -> Control:
 
 func _nav_button(key: String, label: String, icon: String) -> Button:
 	var c := K.c
-	var on := key == page or (key == "settings" and is_tab(page)) or (key == "collection" and page == "critter")
+	var on := key == page or (key == "settings" and is_tab(page)) or (key == "collection" and page in ["critter", "book"])
 	var b := Button.new()
 	b.text = label
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
