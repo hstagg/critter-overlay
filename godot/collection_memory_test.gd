@@ -12,7 +12,8 @@ extends SceneTree
 ##   - closed for less, it is all still there, so opening it again is quick
 ##     (drawing it all again takes over half a second there);
 ##   - opened again and again, it never holds more than the first time;
-##   - opened again, the page is scrolled where it stood.
+##   - opened again, the page is scrolled where it stood;
+##   - Godot's own drawing buffers are small (BUFFER_ITEMS).
 ## The dragon's art is not a set like the others' but sheets of frames, with a
 ## clean-up of their own (dragon.gd sweep(), called by main.gd), so it is
 ## looked at beside them.
@@ -31,6 +32,14 @@ const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
 
 const GROWN_MB := 1.0       # and what opening and closing it again may add
+# project.godot's item_buffer_size. Godot draws through a ring of buffers, the
+# next one for each window and each critter pictured in a page; while the next
+# is still in use it adds another, and it never gives one back. At its default,
+# 16384 items (2 MB each), Settings left 80 MB behind it once the Collection
+# had been open on the test VM; at 4096, 40 MB (2026-12-24). Godot's own help
+# says that what does not fit is left out. It is not: it goes on into another
+# buffer (its _add_to_batch; every page was drawn whole at 128).
+const BUFFER_ITEMS := 4096
 
 var fails := 0
 var checks := 0
@@ -139,6 +148,9 @@ func _initialize() -> void:
 	await frames()
 	await open(w)
 	check(w._scroll.scroll_vertical == 300, "opened again, it is scrolled where it stood: %d" % w._scroll.scroll_vertical)
+
+	var items := int(ProjectSettings.get_setting("rendering/gl_compatibility/item_buffer_size"))
+	check(items <= BUFFER_ITEMS, "the drawing buffers are small: %d items each" % items)
 
 	w.pages = null
 	w.free()
