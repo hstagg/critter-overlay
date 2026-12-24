@@ -117,7 +117,9 @@ def model(pose, kind='common'):
     b.group('head', k=10)
     b.curve('head', neck, np.array([24, 24, 25]) * (0.5 + 0.5 * HK), n=2, part='neck')
     b.egg('head', head, rh, Rh, part='skull')
-    s.gloom = [(('head',) + tuple('leg-' + k for k in ('fl', 'fr')), b.at(W(0, 20, 104)), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.66)]
+    s.gloom = [(('head',), b.at(W(0, 20, 104)), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.66),          # it comes out of the dark,
+               (tuple('leg-' + k for k in ('fl', 'fr')), b.at(W(0, 4, 0)), b.at(Rb @ np.array([0, -1.0, 0])), 30.0, DARK, 0.62)]          # and they hang from it
+    s.gloom += [(('leg-' + k,), b.at(W(0, 20, 104)), b.at(Rb @ np.array([0, 0, 1.0])), 30.0, DARK, 0.70 * (1 - ramp(p[k + 'e'], 0.3, 0.9))) for k in ('fl', 'fr')]
 
     if plant:
         sprout(b, W, Rb, plant, p['spr'])

@@ -16,7 +16,8 @@ for c, ev in rows:
     d = O.out_dir(m, 'frames', look, c, 'x3'); n = m.CLIPS[c].n
     ev = ev or max(1, -(-n // N)); ks = list(range(0, n, ev))
     if ks[-1] != n - 1 and not m.CLIPS[c].loop: ks.append(n - 1)
-    rs = [O._old(m, c, i) for i in ks]
+    rs = [O._old(m, c, i) for i in ks]; ks, rs = [i for i, r in zip(ks, rs) if r], [r for r in rs if r]
+    if not rs: print('not drawn:', c); continue
     b = [min(r['box'][0] for r in rs), min(r['box'][1] for r in rs), max(r['box'][2] for r in rs), max(r['box'][3] for r in rs)]
     s = 0.45 * 3
     cell = (int((b[2] - b[0]) * s) + 2, int((b[3] - b[1]) * s) + 2)

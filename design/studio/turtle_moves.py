@@ -261,6 +261,8 @@ def walk_pose(ph, yaw, head, sway=1.0):
     a = np.array(pts)
     g = [float(curve(a[:, 0], a[:, j], f)) for j in range(1, 7)]
     v = dict(yaw=yaw + g[0], pitch=g[1], roll=g[2] * sway, y=DOWN + (22 + g[3]) * UNIT, neck=g[4], hyaw=head, hpitch=g[5], hroll=0.0, tw=-26 * math.sin(TAU * (f - 1.5) / 24), tp=4.0, tl=1.0)
+    if abs(head) > 150:                                              # from behind, a head that bobs over the dome is a flicker, so it goes low
+        v['neck'], v['hpitch'] = v['neck'] - 0.25, v['hpitch'] + 8
     for k, (up, dn) in AIRT.items():
         ff = f if f >= dn - 24 + 0 else f
         u = ((f - up) % 24) / (dn - up)
@@ -282,7 +284,7 @@ def walker(yaw, head, sway=1.0):
     return lambda t, p: p.update(walk_pose(t / CYCLE, yaw, head, sway))
 
 
-for _n, _v in {'walk': (90, 34), 'walk_towards': (0, 0, 1.4), 'walk_away': (180, 180, 1.4), 'walk_34': (45, 32), 'walk_34_away': (135, 105)}.items():
+for _n, _v in {'walk': (90, 34), 'walk_towards': (0, 0, 1.4), 'walk_away': (180, 180, 1.4), 'walk_34': (45, 32), 'walk_34_away': (135, 97)}.items():
     clip(_n, CYCLE, STAND, loop=True, add=walker(*_v), course=_v[0], path=72 / CYCLE, story='hauls itself along, one foot at a time')
 WALK0 = dict(STAND, **walk_pose(0, 90, 34))
 _w = lambda *n: {k: WALK0[k + 'x'] - STAND[k + 'x'] for k in n}
