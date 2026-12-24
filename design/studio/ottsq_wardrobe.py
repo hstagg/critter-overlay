@@ -367,9 +367,7 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look
     r = rs[k]
     K.size(r['px'] / 0.75)                                                       # the kit keeps the size of the model loaded last
     s = K.PX * zoom
-    size, room = (int((box[2] - box[0]) * s), int((box[3] - box[1]) * s)), round(60 * s)
-    box = (box[0] - room / s, box[1] - room / s, box[2] + room / s, box[3] + room / s)       # room round it: `lay` cuts a thing at the sheet's edge, then turns it
-    sh = Image.new('RGBA', (size[0] + 2 * room, size[1] + 2 * room))
+    sh = Image.new('RGBA', (int((box[2] - box[0]) * s), int((box[3] - box[1]) * s)))
     O.paste(sh, O.frame_png(mod, clip, k, look, zoom), r, box, zoom)
     for n in wear:
         q = r
@@ -385,7 +383,7 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look
     over = O.out_dir(mod, 'frames', look, clip, f'x{zoom}') + f'/{k:03d}-over.png'
     if os.path.exists(over):
         O.paste(sh, Image.open(over).convert('RGBA'), r, box, zoom)
-    return sh.crop((room, room, room + size[0], room + size[1]))
+    return sh
 
 
 def worn_sheet(rows, path, wide=0):
