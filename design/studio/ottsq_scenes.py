@@ -159,20 +159,23 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
     poses['bonk'] = BONK
     r_k = max(edge(BONK), mouth(BONK)[0]) - press
 
+    go_in = 'run' if 'run' in poses else 'stand'                             # out of its own walk; heads touch at 0.10, as the whole cast's do
+    near = 29.5 if go_in == 'run' else 12.0
+
     def back(a, far, high):
         def go(t):
             w = min(1.0, max(0.0, (t - a + 0.16) / 0.36))
             v = (t - a + 0.13) / 0.30
-            return (-far * (1 - (1 - w) ** 1.6), high * math.sin(math.pi * v) if 0 < v < 1 else 0.0)
+            return (-far * (1 - (1 - w) ** 1.6) + near * min(1.0, t / 0.10), high * math.sin(math.pi * v) if 0 < v < 1 else 0.0)
         return go
     for nm, a, far, high in (('a', 0.427, 46, 25), ('b', 0.46, 36, 17)):
         z0, z1, r = a - 0.16, a + 0.20, 4.0 if nm == 'a' else -4.0
-        one(f'bump-{nm}', 1.6, [(0, BONK), (0.07, but(BONK, fat=1.07, head=(0, BONK['head'][1] - 2, BONK['head'][2] + 1), chest=(0, BONK['chest'][1], BONK['chest'][2] + 6), hroll=r)),
-                                (0.15, but(BONK, fat=1.10, head=(0, BONK['head'][1] - 5, BONK['head'][2]), chest=(0, BONK['chest'][1] + 2, BONK['chest'][2] + 8), hroll=r)), (0.21, {}),
+        one(f'bump-{nm}', 1.6, [(0, poses[go_in]), (0.10, BONK), (0.15, but(BONK, fat=1.07, head=(0, BONK['head'][1] - 2, BONK['head'][2] + 1), chest=(0, BONK['chest'][1], BONK['chest'][2] + 6), hroll=r)),
+                                (0.20, but(BONK, fat=1.10, head=(0, BONK['head'][1] - 5, BONK['head'][2]), chest=(0, BONK['chest'][1] + 2, BONK['chest'][2] + 8), hroll=r)), (0.24, {}),
                                 (a, st(hyaw=36.0, chest=(0, 9, -6), chest_p=16.0, head=(0, 13, -12), hpitch=14.0, fat=0.97, wide=1.2, **ears(-16))),
                                 (a + 0.24, st(hip=(0, -9, 0), chest=(0, -7, -4), head=(0, -10, -5), fat=1.05, wide=1.15, hyaw=36.0, **ears(8))), (1.04, st(head=(0, 1, -2), wide=1.15, hyaw=36.0)),
-                                (1.30, st(head=(0, 0, -1), look=(-3.0, 0.0), hyaw=20.0)), (1.6, STAND)], reach=r_k, a='bonk', b='stand', path=back(a, far, high),
-            steps={f: [(z0, z1, [(a, (STAND[f][0], 6, STAND[f][2] + 6), -20)])] for f in ('fl', 'fr', 'bl', 'br')}, over=both(blink(0.94, d=0.14), lambda t: dict(hyaw=8 * wave(t, 0.78, 1.10, 2), hroll=5 * wave(t, 0.80, 1.12, 2))))
+                                (1.30, st(head=(0, 0, -1), look=(-3.0, 0.0), hyaw=20.0)), (1.6, STAND)], reach=r_k + near, a=go_in, b='stand', path=back(a, far, high),
+            steps={f: [(0.0, 0.17 if f[0] == 'f' and BONK[f][1] > 18 else 0.10, 4), (z0, z1, [(a, (STAND[f][0], 6, STAND[f][2] + 6), -20)])] for f in ('fl', 'fr', 'bl', 'br')}, over=both(blink(0.94, d=0.14), lambda t: dict(hyaw=8 * wave(t, 0.78, 1.10, 2), hroll=5 * wave(t, 0.80, 1.12, 2))))
 
 
 def _rel(base, k):

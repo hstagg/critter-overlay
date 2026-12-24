@@ -395,7 +395,7 @@ def thrown(shots):
 _pat = [(150, 150, 4.5), (200, 190, 5.5), (110, 220, 4), (245, 130, 4.5)]
 _slap = [(150, 230, 5), (210, 270, 6), (260, 200, 5.5), (110, 290, 4.5), (300, 250, 4.5), (180, 330, 4), (240, 310, 5)]
 _shed = [[(s * v * (0.55 + 0.9 * (i * 7 % 5) / 4), u * (0.7 + 0.6 * (i * 3 % 4) / 3), r * (0.6 + 0.6 * ((i * 5 + n) % 3) / 2)) for n, (s, v, u, r) in enumerate(((1, 170, 190, 4.5), (-1, 150, 210, 4.5), (1, 100, 270, 4), (-1, 110, 260, 5), (1, 60, 230, 4), (-1, 210, 150, 4)))] for i in range(4)]
-SHOTS = thrown([(0.17, (78, 14), _pat), (0.37, (82, 14), _pat), (1.31, (80, 12), _slap), (1.61, (82, 12), _slap)] + [(2.02 + 0.11 * i, (56 + sd * 46, 100 + 6 * i), [q for q in s if q[0] * sd > 0]) for i, s in enumerate(_shed) for sd in (1, -1)])
+SHOTS = thrown([(0.37, (82, 14), _pat), (1.31, (80, 12), _slap), (1.61, (82, 12), _slap)] + [(2.02 + 0.11 * i, (56 + sd * 46, 100 + 6 * i), [q for q in s if q[0] * sd > 0]) for i, s in enumerate(_shed) for sd in (1, -1)])
 WATER = STAND['fr'][2]
 DUCK = but(STAND, hip=(0, 41, -44), hip_p=2.0, chest=(0, 36, 26), chest_p=0.0, head=(0, 74, 46), hpitch=-8.0, hyaw=30.0, ear_l=16.0, ear_r=16.0, happy=1.0, lid_l=1.0, lid_r=1.0, fat=1.04, mouth=0.3)
 REAR = but(STAND, hip=(0, 44, -40), hip_p=16.0, chest=(0, 64, 24), chest_p=26.0, head=(0, 116, 44), hyaw=36.0, hpitch=6.0, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.7)

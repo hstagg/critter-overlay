@@ -46,7 +46,12 @@ def pair(base, a, b):
     rows = lambda s: [f'{base}-{s}{p}' if isinstance(p, str) else (f'{base}-{s}{p[0]}', p[1]) for p in PARTS[base]]
     reach = lambda m, r: float((m.CLIPS[r[0] if isinstance(r[0], str) else r[0][0]].note).split('reach ')[1])
     ra, rb = rows('a'), rows('b')
-    return [S.Actor(a, ra, x=-reach(a, ra)), S.Actor(b, rb, x=reach(b, rb), face=-1)]
+    xa, xb = reach(a, ra), reach(b, rb)
+    if base == 'bump':                                                      # they walk into it: for the same time each
+        step = {O: ('walk', 1), Q: ('dash', 2)}
+        far = lambda m: step[m][1] * m.CLIPS[step[m][0]].path(m.CLIPS[step[m][0]].T)[0]
+        xa, xb, ra, rb = xa + far(a), xb + far(b), [step[a]] + ra, [step[b]] + rb
+    return [S.Actor(a, ra, x=-xa), S.Actor(b, rb, x=xb, face=-1)]
 
 
 FILMS = {}
