@@ -246,10 +246,10 @@ def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
 
 # --- markings: tests on places on the resting panda --------------------------------------------------------------------------
 def band(q):
-    """The black over its shoulders, down to its arms."""
+    """The black over its shoulders, down round the root of each arm. Its front edge draws back as it comes down: seen from the front, one that bulged was a dark tooth on the chest."""
     z, a = q[:, 2] - 29, np.degrees(np.arctan2(np.abs(q[:, 0]), q[:, 1]))
-    over = (z > -20 + 5 * np.cos(np.radians(a))) & (z < 20) & (a < 128 - 62 * np.clip((z + 12) / 30, 0, 1) ** 1.5)      # drawn back at the front, so that its bib ends at its arms
-    return over | (((a - 98) / 40) ** 2 + ((z - 3) / 24) ** 2 < 1)                      # and always round the root of the arm, wherever the arm goes
+    over = (z > -20 + 5 * np.cos(np.radians(a))) & (z < 20 - 9 * np.clip((a - 40) / 58, 0, 1) ** 2) & (a < 98)
+    return over | (a >= 98) & (((a - 98) / 40) ** 2 + ((z - 3) / np.where(z > 3, 8, 24)) ** 2 < 1)
 
 
 def muzzle(q):
