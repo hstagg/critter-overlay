@@ -49,3 +49,13 @@ All solo moves of both ended at SHOW. The judges found what the critic and the a
 | Half the picture rate in the turns, leans and hops | defect | 30 a second |
 | The panda's bow could be deeper | taste, taken | rump up, chest down, a wider wag |
 | The stare ends with the loser looking away | taste, taken | it looks back, and both smile |
+
+The same judge again: 13 of 15 SHOW. What it still saw, and what was done:
+
+| What they saw | Ruling | What was done |
+|---|---|---|
+| The bump: both jump back in one frame just before they meet | defect | the walk now ends where the bump begins (the run-up is in `reach`) |
+| The bump: they smile across a gap when they make up | defect | six units closer each, and they stay touching a quarter of a second |
+| The greeting: the unicorn's muzzle covers half the panda's nose | defect | seven units back: outline to outline |
+| A brown chip of the panda's mouth on its far cheek in the bump | defect | its face turned a little further to the front |
+| The panda licks the temple, not the cheek | taste, taken | nine units lower |
