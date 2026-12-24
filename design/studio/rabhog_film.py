@@ -1,0 +1,156 @@
+"""Films of the rabbit and the hedgehog: every move with the ways in and out of it, as the game would run them on, large, and at
+real size in the corner. Nothing is cut: each move starts on the very pose the last one ended on.
+
+    python design/studio/rabhog_film.py rabbit|hedgehog|near_miss|hedgehog_defence [--draft]
+
+Writes out/<name>/film/<name>.mp4, and beside it <name>.marks.txt: when each move begins, in seconds."""
+import importlib
+import os
+import subprocess
+import sys
+
+from PIL import Image, ImageDraw, ImageOps
+
+import kit as K
+import kit_out as O
+
+FLIPS = ('turn', 'bolt')                                                 # these end facing the other way
+R, H = 'rabbit_clips', 'hedgehog_clips'
+REEL = dict(
+    rabbit=(R, [
+        ('sits, and breathes', ['sit-rest']), ('gets up, and hops', ['stand-up', 'stand-rest', 'walk*4']), ('turns round', ['turn', 'walk*2', 'turn']), ('sits down', ['sit-down']),
+        ('washes its face', ['groom']), ('washes an ear', ['groom-ear']), ('hears something', ['listen']), ('looks about', ['sit_and_look']), ('up for a proper look', ['stand_lookout']), ('scratches', ['scratch']), ('shakes', ['shake_off']),
+        ('ear flick', ['ear_flick']), ('nose', ['nose_twitch']), ('sneezes', ['sneeze']), ('yawns', ['yawn']), ('stretches', ['stand-up', 'stretch', 'tail_swish', 'sit-down']),
+        ('lies down, falls asleep, wakes', ['lie-down', 'loaf-rest', 'fall-asleep', 'nap*2', 'wake', 'loaf-up']), ('wakes with a start', ['wake_up']),
+        ('hello', ['hello']), ('tickled', ['tickle']), ('eep', ['eep']), ('hooray', ['celebrate']), ('dances', ['dance-in', 'dance*3', 'dance-out']), ('dizzy', ['dizzy']),
+        ('picked up, kicks, dropped', ['pickup', 'held*2', 'held-kick', 'let-go', 'air*2', 'land']), ('up the wall, and off', ['wall-on', 'climb*3', 'wall-off', 'air', 'land-hard']),
+        ('frightened: stone still, a thump, and gone', ['stand-rest', 'freeze', 'bolt', 'bound*4', 'bound-stop'])]),
+    hedgehog=(H, [
+        ('sits, and sniffs', ['sit-rest']), ('down on all fours, and patters off', ['stand-up', 'walk-start', 'walk*5', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*3', 'walk-stop', 'turn']), ('snuffles about', ['snuffle']), ('sits up', ['sit-down']),
+        ('frightened: frowns, tucks, shuts', ['ball-in', 'ball-rest']), ('nose, one eye, then out', ['ball-peek', 'ball-out']), ('the same from a walk', ['stand-up', 'walk-start', 'walk*2', 'walk-stop', 'ball-in-walk', 'ball-rest', 'ball-peek', 'ball-out']),
+        ('washes its face', ['groom']), ('hears something', ['listen']), ('looks about', ['sit_and_look']), ('scratches', ['scratch']), ('shakes', ['shake_off']), ('ear flick', ['ear_flick']), ('nose', ['nose_twitch']), ('sneezes', ['sneeze']), ('yawns', ['yawn']),
+        ('stretches out flat', ['stand-up', 'stretch']), ('lies down, falls asleep, wakes', ['lie-down', 'loaf-rest', 'fall-asleep', 'nap*2', 'wake', 'sit-down']), ('wakes with a start', ['wake_up']),
+        ('hello', ['hello']), ('tickled', ['tickle']), ('eep', ['eep']), ('hooray', ['celebrate']), ('dances', ['dance-in', 'dance*3', 'dance-out']), ('dizzy', ['dizzy']),
+        ('picked up, dropped', ['pickup', 'held*2', 'let-go', 'air*2', 'land']), ('up the wall, and off', ['wall-on', 'climb*4', 'wall-off', 'air', 'land', 'sit-down']),
+        ('thrown: a ball lands', ['pickup', 'held', 'held-ball', 'land-ball', 'ball-peek', 'ball-out'])]),
+)
+SCENES = dict(
+    near_miss=[('kitten_scenes', 1, 122.0, ['near_miss-a']), ('rabbit_scenes', -1, 124.0, ['near_miss-b', 'rabbit_clips:bound*4'])],
+    hedgehog_defence=[('kitten_scenes', 1, 142.0, ['hedgehog_defence-b', 'kitten_clips:sit-down', 'kitten_clips:sit-rest']), ('hedgehog_scenes', -1, 62.0, ['hedgehog_defence-a', 'hedgehog_clips:ball-out', 'hedgehog_clips:sit-rest'])],
+)
+FPS, SIZE, ZOOM = 30, (960, 600), 3
+
+
+def high(name, u, y):
+    """What the player's hand and gravity do, `u` of the way through the clip."""
+    if name == 'pickup':
+        return 60 * float(K.ease(u))
+    if name in ('air', 'held-ball'):
+        u = u if name == 'air' else max(0.0, 2 * u - 1)
+        return y * (1 - u * u)
+    return y
+
+
+def track(modname, face, x, clips):
+    """[(module, clip, frame, facing, x, y)] for every thirtieth of a second, and where each clip began."""
+    out, begins, t, y = [], [], 0.0, 0.0
+    for c in clips:
+        name, _, n = c.partition('*')
+        m, _, name = name.rpartition(':')
+        mod = importlib.import_module(m or modname)
+        clip, rs = mod.CLIPS[name], O.recs(mod, name)
+        n = int(n or 1)
+        for i in range(n):
+            begins.append((t, name))
+            u = 0.0
+            for k, r in enumerate(rs):
+                d = clip.ticks[k] / O.TICK
+                while len(out) < round((t + u + d) * FPS) and not (k == len(rs) - 1 and not clip.loop):
+                    out.append((mod, name, k, face, x + face * r['path'][0], high(name, (i + min(1.0, (len(out) / FPS - t) / clip.T)) / n, y) + r['path'][1], r))
+                u += d
+            t += clip.T
+            if clip.path:
+                e = clip.path(clip.T)
+                x, y = x + face * e[0], y + e[1]
+            y = high(name, (i + 1) / n, y) if i == n - 1 else y
+            if name in FLIPS:
+                face = -face
+    return out, begins
+
+
+def film(name, tracks, titles, follow=True):
+    path = os.path.join(O.out_dir(tracks[0][0][0], 'film'), name + '.mp4')
+    w, h = SIZE
+    s, ground = K.PX * ZOOM, h - 80
+    cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-threads', '1', '-crf', '17', '-pix_fmt', 'yuv420p', path]
+    cache = {}
+
+    def pic(mod, clip, k, face, z):
+        key = (mod.SPECIES, clip, k, face, z)
+        if key not in cache:
+            im = O.frame_png(mod, clip, k, 'common', z)
+            cache[key] = ImageOps.mirror(im) if face < 0 else im
+        return cache[key]
+    with O.gate():
+        pr = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+        cx = cy = 0.0
+        for i in range(max(len(t) for t in tracks)):
+            now = [t[min(i, len(t) - 1)] for t in tracks]
+            if follow:
+                x, y = now[0][4], now[0][5]
+                cx += (x - cx) * 0.12
+                cy += (max(0.0, y - 60) - cy) * 0.12
+            im = Image.new('RGBA', SIZE, O.NIGHT + (255,))
+            d = ImageDraw.Draw(im)
+            gy = ground + cy * s
+            d.line((0, gy, w, gy), fill=(96, 86, 112, 255))
+            for q in range(-6, 7):                                       # posts, so that its travel shows
+                gx = w / 2 + ((q * 60 - cx) % 720 - 360) * s
+                d.line((gx, gy, gx, gy + 6), fill=(96, 86, 112, 255))
+            d.rectangle((w - 230, 14, w - 14, 134), outline=(70, 62, 86, 255))
+            for mod, clip, k, face, x, y, r in now:
+                left = r['box'][0] if face > 0 else -r['box'][2]
+                for z, ox, oy, px in ((ZOOM, w / 2, gy, x - cx), (1, w - 122, 124, x - cx)):
+                    try:
+                        p = pic(mod, clip, k, face, z)
+                    except OSError:
+                        continue
+                    q = K.PX * z
+                    X, Y = round(ox + (px + left) * q), round(oy - (y - (cy if z == 1 else 0) + r['box'][3]) * q)
+                    if z == 1 and not (w - 230 < X and X + p.width < w):
+                        continue
+                    if -p.width < X < w and Y < h:
+                        im.alpha_composite(p, (max(0, X), max(0, Y)), (max(0, -X), max(0, -Y)))
+            t = i / FPS
+            cap = [c for a, c in titles if a <= t + 1e-6][-1]
+            d.text((16, 12), cap, fill=(235, 226, 240, 255), font=O._font(24))
+            d.text((16, 46), f'{t:5.2f} s   {now[0][1]} {now[0][2]}' + (f'   /   {now[1][1]} {now[1][2]}' if len(now) > 1 else ''), fill=(150, 140, 165, 255), font=O._font(14))
+            pr.stdin.write(im.convert('RGB').tobytes())
+        pr.stdin.close()
+        pr.wait()
+    return path
+
+
+def main():
+    name = sys.argv[1]
+    if name in REEL:
+        modname, rows = REEL[name]
+        tr, begins = track(modname, 1, 0.0, [c for _, cs in rows for c in cs])
+        n, titles = 0, []
+        for cap, cs in rows:
+            titles.append((begins[n][0], cap))
+            n += sum(int((c.partition('*')[2]) or 1) for c in cs)
+        tracks = [tr]
+    else:
+        got = [track(m, f, -f * reach, cs) for m, f, reach, cs in SCENES[name]]
+        tracks, begins, titles = [g[0] for g in got], got[0][1] + got[1][1], [(0.0, name.replace('_', ' '))]
+    path = film(name, tracks, titles, name in REEL)
+    with open(path[:-4] + '.marks.txt', 'w') as f:
+        f.writelines(f'{a:7.2f}  {c}\n' for a, c in titles)
+        f.write('\nclips\n')
+        f.writelines(f'{a:7.2f}  {c}\n' for a, c in begins)
+    print(path, f'{len(tracks[0]) / FPS:.1f} s')
+
+
+if __name__ == '__main__':
+    main()
