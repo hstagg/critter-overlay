@@ -1,7 +1,8 @@
 """The duckling's clips, ready for the kit: python design/studio/kit_out.py duckling_clips walk preen --far --quick
 (The moves themselves are in duckling_moves.py.)"""
 import duckling_moves as V
-from duckling_model import LOOKS, REST, model
+from duckling_dragon import model             # duckling_model's, and it can turn head over heels; and its half with the dragon goes in among the moves
+from duckling_model import LOOKS, REST
 from duckling_motion import for_kit
 
 SPECIES = 'duckling'

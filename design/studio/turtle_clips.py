@@ -1,5 +1,6 @@
 """The turtle's clips, ready for the kit: python design/studio/kit_out.py turtle_clips walk tuck_in --far --quick
 (The moves themselves are in turtle_moves.py; turtle_sprout.py and turtle_hatchling.py are the same moves on the other two shapes.)"""
+import turtle_dragon                          # its half with the dragon, in among the moves
 import turtle_moves as V
 from duckling_motion import for_kit
 from turtle_model import LOOKS as ALL, REST, model
@@ -17,3 +18,5 @@ POSES = {k: REST | v for k, v in POSES.items()} | {k: CLIPS[c].pose(0.0) for k, 
 _light = lambda t: 1 - 2 * V.smooth((t - 0.6) / 0.8)      # it ends as its own mirror image, so the light changes sides on the way round
 CLIPS['turn'].pose = (lambda f: lambda t: dict(f(t), light=_light(t)))(CLIPS['turn'].pose)
 CLIPS['turn'].b = 'back'
+CLIPS['dragon_ride-a'].pose = (lambda f: lambda t: dict(f(t), light=turtle_dragon.LIGHT(t)))(CLIPS['dragon_ride-a'].pose)
+CLIPS['dragon_ride-a'].b = 'back'

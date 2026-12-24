@@ -1,4 +1,4 @@
-"""kit_out's pose-only checks over two processes: python dry.py duckling|turtle [clips]"""
+"""kit_out's pose-only checks over two processes: python dry.py duckling|turtle|turtle_sprout|turtle_hatchling [clips]"""
 import sys, importlib, contextlib, io, os
 from concurrent.futures import ProcessPoolExecutor
 def one(a):
@@ -18,7 +18,7 @@ def one(a):
         bad += [f'{i}>{i + 1}: the tuft snaps {d:.0f} degrees' for i, (p, q) in enumerate(zip(P, P[1:])) if (d := max(abs(q[k] - p[k]) for k in ('ts', 'tf'))) > 18.5]
     return a[1], c.n, c.fps, bad
 if __name__ == '__main__':
-    mod = sys.argv[1] + '_clips'; m = importlib.import_module(mod)
+    mod = sys.argv[1] + ('' if '_' in sys.argv[1] else '_clips'); m = importlib.import_module(mod)
     with ProcessPoolExecutor(2) as ex:
         R = list(ex.map(one, [(mod, c) for c in (sys.argv[2:] or m.CLIPS)]))
     for n, k, f, b in R:
