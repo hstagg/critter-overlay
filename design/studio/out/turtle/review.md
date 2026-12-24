@@ -47,6 +47,9 @@ These are loose pictures, one version (common). Each of the other two versions a
 ## Not done, and known
 
 - **None of this has been seen in the game.** These are drawings and films only.
+- **Its head grows as it comes out of the shell.** Inside, it is drawn at 71 to 80 in a hundred of its size so that it fits the doorway, and it reaches full size
+  over about 18 drawings of the slow peek, some of them already in the light. Turning its head changes the size by less than one in a hundred. Measured with
+  `head_size.py`; left alone until the kitten's head is settled.
 - In `mutual_groom` only one of the two washes the other, as in the whole cast's shared beats. Taking turns is proposed to the lead chat.
 - The clothes were tried with one hat, one pair of glasses and one scarf, not with everything in the shop.
 - Riding on the dragon's head comes later, with the dragon.
