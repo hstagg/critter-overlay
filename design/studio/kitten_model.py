@@ -55,7 +55,7 @@ def _leg(top, foot, Rp, la, lb, pole, most=1.4, least=1.0):
     return (*K.reach_joint(top, ank, la * k, lb * k, pole), k)
 
 
-NEAR, MELT = 24.0, (24, 46)                                              # the lynx's ruff: how far it stands before the shoulder, how it melts into the cheek
+NEAR, MELT = 24.0, (16, 40)                                              # the lynx's ruff: how far it stands before the shoulder, how it melts into the cheek
 
 
 def locks(s, group, H, R, rows, part):
@@ -176,10 +176,10 @@ def model(p, kind=None):
         side = (R.T @ eye)[0]
         for sd, g in ((-1, 'cheekr'), (1, 'cheekl')):
             near = min(1.0, max(0.0, (sd * side - 0.12) / 0.3)) * NEAR              # so the near side of the ruff lies over the shoulder, however low the head is
-            f = min(1.0, max(0.0, (sd * side + 0.55) / 0.3))                       # and the far side goes in behind the face before only its outline shows
+            f = min(1.0, max(0.0, (sd * side + 0.34) / 0.28)) * (1 - 0.30 * near / max(NEAR, 1e-6))                       # and the far side goes in behind the face before only its outline shows
             s.group(g, k=3, into='head', kin=MELT[0], root=H + R @ v3(sd * 66, -22, -8) + eye * near, reach=MELT[1])
             for x, y, w in ((74, -9, 30), (71, -24, 36), (64, -38, 34)):
-                s.limb(g, H + R @ v3(sd * x, y, -24) + eye * near, H + R @ v3(sd * (x + w * f), y - 5 * f, -27) + eye * near, 2 + 9 * f, 1.6, part='cheeks', rest=((0, 0, 0), 25))
+                s.limb(g, H + R @ v3(sd * x * min(1.0, 0.78 + 0.5 * f), y, -24) + eye * near, H + R @ v3(sd * (x + w * f), y - 5 * f, -27) + eye * near, 2 + 9 * f, 1.6, part='cheeks', rest=((0, 0, 0), 25))
     if kind == 'royal':
         s.group('gem', k=0.8)
         up = R @ rot(0, 40)

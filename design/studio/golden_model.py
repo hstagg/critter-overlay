@@ -60,8 +60,8 @@ def polish(col, q, part, n):
 
 def look(gem=False, **k):
     lk = tabby(GOLD, DEEP, finish=polish, **k)
-    if gem:                                                             # the middle stripe on the brow makes way for the gem
-        lk.marks = [(c, p, (lambda q: bars(q) & ~((np.abs(q[:, 0]) < 5) & (q[:, 1] > 36) & (q[:, 2] > 0))) if t is bars else t) for c, p, t in lk.marks]
+    if gem:                                                             # the stripes on the brow make way for the gem
+        lk.marks = [(c, p, (lambda q: bars(q) & ~((q[:, 1] > 36) & (q[:, 2] > 0))) if t is bars else t) for c, p, t in lk.marks]
     lk.parts.update({'gem': GEM, 'tuft': GOLD})
     lk.marks.append(('#FFFFFF', ('gem',), lambda q: (q[:, 0] + 5.2) ** 2 + (q[:, 1] - 4.6) ** 2 < 5.5))
     return lk

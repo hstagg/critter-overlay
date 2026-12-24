@@ -12,7 +12,7 @@ from kitten_clips import COIL, TAIL, W0, but, planted, shaking, springing, wiggl
 from kitten_model import LOOKS, SIT, STAND, model  # noqa: F401  (kit_out reads LOOKS here)
 from kitten_poses import BOW, CROUCH, LAUNCH
 
-SPECIES, USES = 'kitten', ('kitten_model', 'kitten_poses', 'kitten_clips', 'kit_act', 'kitten_scenes')
+SPECIES, USES = 'kitten', ('kitten_model',)
 POSES, CLIPS, REACH = dict(stand=STAND, sit=SIT, walk=W0), {}, {}
 TAU = 2 * math.pi
 LINE_Y = 95.0

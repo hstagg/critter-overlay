@@ -15,7 +15,7 @@ from kit_out import Clip
 from kitten_model import LOOKS, SIT, STAND, model
 from kitten_poses import ALL, AIR, BOW, CROUCH, GROOM, HELD, LAUNCH, LOAF, NAP, SCRATCH, WALL
 
-SPECIES, USES = 'kitten', ('kitten_model', 'kitten_poses', 'kitten_clips', 'kit_act')
+SPECIES, USES = 'kitten', ('kitten_model',)                          # what a picture depends on besides its pose
 POSES = dict(stand=STAND, sit=SIT, loaf=LOAF, nap=NAP, held=HELD, air=AIR, wall=WALL)
 TAU, SIN9 = 2 * math.pi, math.sin(math.radians(K.CAM_PITCH))
 CLIPS = {}

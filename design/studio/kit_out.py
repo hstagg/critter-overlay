@@ -288,9 +288,8 @@ def out_dir(mod, *more):
 
 
 def _sources(mod):
-    """What a pose is drawn with. The moves are not in it: a move is its poses, so only the frames that a change moves are drawn again."""
-    names = [n for n in [mod.__name__, 'kit', *getattr(mod, 'USES', ())] if not n.endswith(('_clips', '_scenes', '_poses', 'kit_act'))]
-    return b''.join(open(os.path.join(K.HERE, n + '.py'), 'rb').read() for n in names)
+    names = [mod.__name__, 'kit'] + list(getattr(mod, 'USES', ()))
+    return b''.join(open(os.path.join(K.HERE, n + '.py'), 'rb').read() for n in names if n != mod.__name__ or not getattr(mod, 'USES', None))
 
 
 def _work(job):
