@@ -38,17 +38,18 @@ def skull(sp, k=1.0, last=0):
 
 
 FIT = dict(
-    rabbit=dict(head=skull('rabbit'), dome=((0, 0, 0), (61.5, 48.5, 50)), side=61.0, ear=-5.0, brow=24.0, perch=44.0, across=30.0, crown=48.5, neck=(29, 27, 7), chest=(29, 27, 26), tall=0.80, face=(53, 38), hood=(75, 62, 61), trunk=[((0, -26, 0), (29, 27, 26)), ((0, -48, -16), (38, 38, 34))]),
-    hedgehog=dict(head=skull('hedgehog', SMALL), dome=((0, 5, -7), (62, 53, 52)), side=60.0, ear=-3.0, brow=20.0, perch=43.0, across=28.0, crown=40.0, neck=(33, 6, 6), chest=(36, 32, 34), tall=0.62, face=(54, 34), hood=(75, 64, 62), k=SMALL, bare=skull('hedgehog', SMALL, 1),
+    rabbit=dict(head=skull('rabbit'), dome=((0, 0, 0), (61.5, 48.5, 50)), side=61.0, ear=-5.0, brow=24.0, perch=44.0, across=30.0, crown=48.5, neck=(29, 27, 7), chest=(29, 27, 26), tall=0.80, face=(59, 40), flat=45.0, hood=(75, 62, 61), trunk=[((0, -26, 0), (29, 27, 26)), ((0, -48, -16), (38, 38, 34))]),
+    hedgehog=dict(head=skull('hedgehog', SMALL), dome=((0, 5, -7), (62, 53, 52)), side=60.0, ear=-3.0, brow=20.0, perch=43.0, across=28.0, crown=40.0, neck=(33, 6, 6), chest=(36, 32, 34), tall=0.62, face=(57, 35), flat=40.0, hood=(75, 64, 62), k=SMALL, bare=skull('hedgehog', SMALL, 1),
                   around=(34, 27, -20), back=100, trunk=[((0, -11, -37), (57, 49, 43)), ((0, -40, -32), (50, 46, 44))]),
 )
+FIT['lop'] = {**FIT['rabbit'], 'side': 30.0, 'ear': 8.0}                  # no flaps on a cap: the ears that hang there would be cut in two by them
 
 
 # --- hoods: the whole head, the face looking out ----------------------------------------------------------------------------------------
 def hood(s, R, f, more=None):
     r = v3(f['hood'])
     s.group('hood', k=4)
-    s.egg('hood', R @ v3(0, 0, -5), r, R, part='hood', rest=((0, 0, 0), r))
+    s.egg('hood', R @ v3(0, 0, -5), r, R, part='hood', rest=((0, 0, 0), r), cut=[((0, 0, 1), f['flat'], 3.0)])      # flat in front, or from the side it covers the face
     if more:
         more(s, R, r)
     s.hollow(['hood'], R @ v3(0, -7, r[2] - 5), (*f['face'], r[2] * 0.95), R, part='in')
@@ -282,12 +283,18 @@ def smaller(item, k):
     return dict(item, scene=scene, anchor=tuple(k * v for v in item['anchor']))
 
 
+def spectacles(D, sh, r, px, s):
+    """The kitten's glasses; a far lens goes when the eye behind it does, or it hangs in the air past the cheek."""
+    e = r.get('eyes', {})
+    return glasses(D, sh, {**r, 'eyes': {k: v for k, v in e.items() if v[3] > 0.52 or len(e) == 1}}, px, s)
+
+
 class Clothes(Wardrobe):
     back = 999                                                           # a neck behind so many degrees of turned head is hidden by the quills
 
     def lay(self, name, sh, r, box, zoom, at=(0, 0)):
         """As kit_wear's, but the end of a scarf lies on the floor and does not go through it."""
-        if self.items[name]['kind'] == 'neck' and abs(r['head'][4]) > self.back:
+        if self.items[name]['kind'] == 'neck' and ('neck' not in r or abs(r['head'][4]) > self.back):      # no neck: a shut ball
             return None
         if self.items[name]['kind'] != 'neck' or not any(f[3] for f in r['feet'].values()):
             return super().lay(name, sh, r, box, zoom, at)
@@ -300,7 +307,7 @@ class Clothes(Wardrobe):
 def wardrobe(sp, names=None):
     fit = FIT[sp]
     make = lambda n: smaller(ITEMS[n](fit), fit['k']) if 'k' in fit else ITEMS[n](fit)
-    w = Clothes({**PLAIN[sp], 'glasses': dict(kind='face', draw=glasses), **{n: make(n) for n in names or FOR[sp]}})
+    w = Clothes({**PLAIN.get(sp, PLAIN['rabbit']), 'glasses': dict(kind='face', draw=spectacles), **{n: make(n) for n in names or FOR.get(sp, FOR['rabbit'])}})
     w.back = fit.get('back', w.back)
     return w
 
@@ -400,8 +407,30 @@ def fits(sp, names):
     return out
 
 
+def flying(path):
+    """The rabbit, the Dutch and the lop taking off, floating and coming down; the first and last in the cap that gives them the move."""
+    import kit_stage as S
+    import rabbit_clips
+    import rabbit_lop
+    rows, wd = ['ear_flick', 'fly-in', ('fly', 2), 'fly-out', 'ear_flick'], {0: wardrobe('rabbit', ['aviator_cap']), 2: wardrobe('lop', ['aviator_cap'])}
+    cast = [S.Actor(rabbit_clips, rows, -300), S.Actor(rabbit_clips, rows[1:-1], 0, look='dutch', wait=0.5 + rabbit_clips.CLIPS['ear_flick'].T), S.Actor(rabbit_lop, rows, 300, face=-1, wait=1.0)]
+    grow = lambda q: dict(q, box=BOX(q['box'], 26))
+    recs = {i: {c: O.recs(m, c) for c in ('ear_flick', 'fly-in', 'fly', 'fly-out')} for i, m in ((0, rabbit_clips), (2, rabbit_lop))}
+    for i in (0, 2):
+        cast[i].ticks = [(*q[:3], grow(q[3]), *q[4:]) for q in cast[i].ticks]
+
+    def dress(i, im, clip, k, z):
+        if i == 1:
+            return im
+        return dressed(wd[i], clip, k, recs[i][clip], BOX(recs[i][clip][k]['box'], 26), z, ('aviator_cap',), mod=(rabbit_clips, None, rabbit_lop)[i])
+    folder, name = path.rsplit('/', 1)
+    return S.film(name, cast, folder, zoom=3, size=(1560, 620), follow=False, dress=dress)
+
+
 if __name__ == '__main__':
     what, sp = sys.argv[1:3]
+    if what == 'flying':                                                 # sp: where to, without .mp4
+        print(flying(sp))
     if what == 'every':
         every(sp, sys.argv[3].split(','), sys.argv[4], sys.argv[5])
     if what == 'fits':
