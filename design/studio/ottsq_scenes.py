@@ -1,7 +1,8 @@
 """Both critters' halves of the scenes any two can play, to the beats every species keeps (0 is when both are in place).
 
 A walked over and starts in `stand`; B waited and starts in `sit`. Each half is drawn facing right, towards the other. They meet
-on a line 95 units up; `reach` in a clip's note is how far this critter's origin stands from that line.
+at about 36 pixels up on the desktop, so a big critter dips to it and a small one stretches (`line`, in its own units); `reach`
+in a clip's note is how far this critter's origin stands from the line half way between them.
 """
 import math
 
@@ -9,11 +10,10 @@ import kit as K
 from kit_act import blink, both, bump, hold, wave
 from ottsq_tools import HANDS, TAU, but, move
 
-LINE = 95.0
 
-
-def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None):
-    """turned: the pose of sitting half turned to the right (B's way of facing the other). low: how far down it can bow."""
+def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, line=(95.0, 95.0), cheek=(104.0, -5.0)):
+    """turned: the pose of sitting half turned to the right (B's way of facing the other). low: how far down it can bow. line: how high
+    its nose meets the other's, as A and as B. cheek: how high it washes as A, and how far its head drops to offer a cheek as B."""
     H, C, P, SH, SC, SP = (q[n] for q in (STAND, SIT) for n in ('head', 'chest', 'hip'))
     st = lambda **k: _rel(STAND, k)
     si = lambda **k: _rel(SIT, k)
@@ -23,7 +23,7 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None):
     mouth = lambda p: K.camera() @ K.v3(model(p).record['anchors']['mouth'])
     wag = lambda a, b, n, w=(3, 10, 17, 25): lambda t: dict(tail_w=tuple(v * wave(t, a, b, n) for v in w))
 
-    def meet(p, y=LINE):
+    def meet(p, y):
         """The same pose with its head raised or dipped until the nose is on the line's height."""
         d = y - mouth(p)[1]
         return but(p, head=(p['head'][0], p['head'][1] + d, p['head'][2]), chest=(p['chest'][0], p['chest'][1] + d * 0.45, p['chest'][2]))
@@ -35,11 +35,11 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None):
 
     # --- sniff -----------------------------------------------------------------------------------------------------------------
     sniffs = lambda t: dict(hpitch=3.0 * sum(bump(t, q, q + 0.2) for q in (0.6, 0.9, 1.2)), head=(0, 1.5 * sum(bump(t, q, q + 0.2) for q in (0.6, 0.9, 1.2)), 0))
-    NOSE_A = meet(st(head=(0, 0, 22), chest=(0, 4, 10), hip=(0, 0, 6), hyaw=68.0, hpitch=4.0, look=(2.0, 0.0), **ears(6)))
+    NOSE_A = meet(st(head=(0, 0, 22), chest=(0, 4, 10), hip=(0, 0, 6), hyaw=68.0, hpitch=4.0, look=(2.0, 0.0), **ears(6)), line[0])
     r_a = one('sniff-a', 2.4, [(0, STAND), (0.14, st(head=(0, -3, -4), hip=(0, -2, -3), chest=(0, -2, -3))), (0.5, NOSE_A), (1.5, {}),
                                (1.68, but(NOSE_A, hyaw=36.0, happy=1.0, head=(0, NOSE_A['head'][1] + 5, H[2] + 6), hroll=5.0, **lids(1.0))), (1.98, {}), (2.1, lids(0.0)), (2.4, STAND)], NOSE_A,
               over=both(sniffs, wag(1.5, 2.3, 3)), a='stand', b='stand')
-    NOSE_B = meet(si(head=(26, 0, 8), chest=(9, 0, 4), lean=7.0, hyaw=68.0, hpitch=2.0, chest_w=22.0, fl=(8, 0, 0), fr=(8, 0, 0), look=(2.0, 0.0)))
+    NOSE_B = meet(si(head=(26, 0, 8), chest=(9, 0, 4), lean=7.0, hyaw=68.0, hpitch=2.0, chest_w=22.0, fl=(8, 0, 0), fr=(8, 0, 0), look=(2.0, 0.0)), line[1])
     r_b = one('sniff-b', 2.4, [(0, SIT), (0.08, dict(look=(5.0, 0.0))), (0.32, si(hyaw=36.0, head=(3, 1, 0), look=(3.0, 0.0), wide=1.08)),
                                (0.7, si(hyaw=34.0, head=(-13, 3, -6), chest=(-5, 1, -3), lean=-6.0, look=(4.0, 0.0), wide=1.12, fl=(-4, 4, 0), fr=(-4, 4, 0), **ears(-14))), (1.05, {}),
                                (1.45, NOSE_B), (1.72, {}), (1.9, si(hyaw=24.0, head=(6, 2, 0), happy=1.0, hroll=6.0, chest_w=8.0, **lids(1.0))), (2.12, {}), (2.2, lids(0.0)), (2.4, SIT)], NOSE_B, own=HANDS)
@@ -47,8 +47,9 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None):
     # --- the stare -------------------------------------------------------------------------------------------------------------
     def glare(p, r):                                                    # noses about 20 short of the line
         return but(p, wide=1.16, brow=-1.0, look=(3.0, 0.0)), r
-    ST_A, ra = glare(st(head=(0, -8, 14), chest=(0, -4, 5), hyaw=38.0, hpitch=2.0, **ears(8)), 0)
-    ST_B, rb = glare(si(head=(12, -8, 8), chest=(5, -3, 3), lean=4.0, hyaw=38.0, hpitch=0.0, chest_w=20.0, fl=(4, 2, 0), fr=(4, 2, 0), **ears(8)), 0)
+    dip = (line[0] - 95) * 0.5
+    ST_A, ra = glare(st(head=(0, -8 + dip, 14), chest=(0, -4, 5), hyaw=38.0, hpitch=2.0, **ears(8)), 0)
+    ST_B, rb = glare(si(head=(12, -8 + dip, 8), chest=(5, -3, 3), lean=4.0, hyaw=38.0, hpitch=0.0, chest_w=20.0, fl=(4, 2, 0), fr=(4, 2, 0), **ears(8)), 0)
     edge = lambda p: (K.camera() @ K.v3(model(p).record['head'][0]))[0] + SKULLX(model)          # face half turned: the cheek is in front of the nose
     ra, rb = edge(ST_A) + 9, edge(ST_B) + 9
     creep = lambda w: lambda t: {'head': (w[0] * (0.5 - 0.5 * math.cos(TAU * t)), 0, w[1] * (0.5 - 0.5 * math.cos(TAU * t))), 'ear_r': -10 * ear * bump(t, 0.55, 0.72), 'tail': (0, 0, 3 * bump(t, 0.2, 0.5), 9 * bump(t, 0.25, 0.6))}
@@ -81,8 +82,8 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None):
         own={'fl': [(-1, 0.52, 0.1), (1.34, 99, 0.16)], 'fr': [(-1, 0.46, 0.1), (1.34, 99, 0.16)]}, over=wag(0.85, 1.35, 2, (6, 13, 20, 28)))
 
     # --- a wash for a friend --------------------------------------------------------------------------------------------------------------
-    LEAN_A = meet(st(head=(0, 0, 26), chest=(0, 6, 12), hip=(0, 1, 7), hyaw=66.0, hpitch=-4.0, look=(2.0, -1.0), brow=0.0, **lids(0.35)), 104)
-    CHEEK_B = si(head=(15, -5, 4), chest=(5, -2, 2), hyaw=-16.0, hroll=17.0, lean=4.0, fl=(3, 0, 0), fr=(3, 0, 0), happy=1.0, **lids(1.0))
+    LEAN_A = meet(st(head=(0, 0, 26), chest=(0, 6, 12), hip=(0, 1, 7), hyaw=66.0, hpitch=-4.0, look=(2.0, -1.0), brow=0.0, **lids(0.35)), cheek[0])
+    CHEEK_B = si(head=(15, cheek[1], 4), chest=(5, 0.45 * cheek[1], 2), hyaw=-16.0, hroll=17.0, lean=4.0, fl=(3, 0, 0), fr=(3, 0, 0), happy=1.0, **lids(1.0))
     poses.update({'wash-a': LEAN_A, 'wash-b': CHEEK_B})
     rw_a, rw_b = mouth(LEAN_A)[0] - 2, mouth(CHEEK_B)[0] + 0
     head_b = K.camera() @ K.v3(model(CHEEK_B).record['head'][0])
