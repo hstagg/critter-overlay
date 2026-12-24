@@ -1,0 +1,167 @@
+"""What the otter's and the squirrel's clips share: breath at rest, a walk, and paws carried with the body."""
+import math
+
+import numpy as np
+
+import kit as K
+from kit import ease
+from kit_act import act, add, both, brisk, bump
+from kit_out import Clip, keyed
+
+TAU, SIN9 = 2 * math.pi, math.sin(math.radians(K.CAM_PITCH))
+
+
+def but(p, **k):
+    return {**p, **k}
+
+
+def breathe(T, n=1, head=1.8, hands=1.0, up=1.0):
+    """n breaths in T: in quicker than out; the head and any paws held to the chest ride on it, a little late."""
+    def one(t):
+        u = (t * n / T) % 1.0
+        return 0.5 - 0.5 * math.cos(math.pi * u / 0.42) if u < 0.42 else 0.5 + 0.5 * math.cos(math.pi * (u - 0.42) / 0.58)
+
+    def f(t):
+        v, w = one(t), one(t - 0.03 * T / n)
+        w0 = w - one(-0.03 * T / n)
+        return dict(breath=v, chest=(0, up * v, 0), head=(0, head * w0, 0), fl=(0, hands * v, 0.5 * hands * v), fr=(0, hands * v, 0.5 * hands * v))
+    return f
+
+
+def sway(T, a=6.0, n=1, lift=0.0):
+    """The tail's slow swing, from the root out; still at both ends of the loop."""
+    def f(t):
+        w = lambda d: math.sin(TAU * n * t / T - d) + math.sin(d)
+        return dict(tail_w=tuple(a * k * w(d) for k, d in ((0.15, 0), (0.4, 0.4), (0.8, 0.9), (1.3, 1.5))),
+                    tail=tuple(lift * k * w(d) for k, d in ((0.1, 0.3), (0.4, 0.8), (0.8, 1.3), (1.4, 1.9))))
+    return f
+
+
+def rest(pose, *more):
+    return lambda t: add(dict(pose), both(*more)(t))
+
+
+def move(T, keys, steps=None, path=None, lag=None, over=None, own=None):
+    """act(), and own = {paw: [(from, to, seconds to blend)]}: while a paw is off the ground it goes with the body, where the
+    keys put it, and is not left hanging where it was in the world."""
+    f = act(T, keys, steps, path, lag)
+    full, cur = [], {}
+    for t, d in keys:
+        cur = {**cur, **d}
+        full.append((t, cur))
+    body = keyed(full if full[-1][0] >= T else full + [(T, cur)], lag)
+
+    def pose(t):
+        b = f(t)
+        for n, spans in (own or {}).items():
+            q = body(t)
+            for a, z, r in spans:
+                if a <= t <= z:
+                    w = (1.0 if a <= 0 else float(ease((t - a) / r))) * (1.0 if z >= T else float(ease((z - t) / r)))
+                    b[n] = tuple(v + (u - v) * w for v, u in zip(b[n], q[n]))
+                    for k in ('_p', '_w'):
+                        b[n + k] += (q[n + k] - b[n + k]) * w
+        return add(b, over(t)) if over else b
+    return pose
+
+
+HANDS = {'fl': [(-1, 99, 0.1)], 'fr': [(-1, 99, 0.1)]}                     # held to the chest all through
+
+
+def feet_at(u, order, duty, travel, mids, lift, wide):
+    """The four paws at phase u of a walk: {fl: place, fl_p: pitch, ...}. On the ground each goes straight back at one speed."""
+    p = {}
+    for n, ph in order.items():
+        q, f = (u + ph) % 1.0, n[0]
+        x = wide[f] * (1 if n[1] == 'l' else -1)
+        if q < duty - 1e-9:
+            p[n], p[n + '_p'] = (x, 0.0, mids[f] + travel * (0.5 - q / duty)), 0.0
+        else:
+            v = min(1.0, max(0.0, (q - duty) / (1 - duty)))
+            e = v * v * (3 - 2 * v)
+            p[n] = (x * (1 + 0.14 * math.sin(math.pi * v)), lift[f] * max(0.0, math.sin(math.pi * v)) ** 0.9, mids[f] + travel * (e - 0.5))
+            p[n + '_p'] = -36 * math.sin(math.pi * min(1, v * 1.6)) + 14 * math.sin(math.pi * max(0, v - 0.45) / 0.55)
+    return p
+
+
+def bound_feet(u, down, stride, wide, lift):
+    """The paws at phase u of a bound. down = {paw: (lands, lifts, where it lands)}, phases; hind paws swing outside the fore."""
+    p = {}
+    for n, (a, b, z0) in down.items():
+        f, x = n[0], wide[n[0]] * (1 if n[1] == 'l' else -1)
+        k, d = (u - a) % 1.0, b - a
+        if k < d - 1e-9:
+            p[n], p[n + '_p'] = (x, 0.0, z0 - stride * k), 0.0
+            continue
+        v = (k - d) / (1 - d)
+        z1, e = z0 - stride * d, v * v * (3 - 2 * v)
+        p[n] = (x * (1 + (0.35 if f == 'b' else 0.0) * math.sin(math.pi * v)), max(0.0, lift[f] * max(0.0, math.sin(math.pi * v)) ** 0.8), z1 + (z0 - z1) * e)
+        p[n + '_p'] = -62 * bump(v, -0.25, 0.62) + 16 * bump(v, 0.55, 1.02)
+    return p
+
+
+def round_keys(rows):
+    """{phase: {name: value}} -> f(phase), smooth all the way round."""
+    ks = sorted(rows.items())
+    f = keyed([(p + k, v) for k in (-1, 0, 1) for p, v in ks])
+    return lambda u: f(u % 1.0)
+
+
+def speeds(*keys):
+    """A path from speeds: ((time, units a second), ...), changing evenly between them. A clip that begins or ends in a walk or
+    a run has its speed there, so that nothing stops or starts dead."""
+    def path(t):
+        x = 0.0
+        for (a, v), (b, w) in zip(keys, keys[1:]):
+            d = min(t, b) - a
+            if d > 0:
+                x += d * (v + (w - v) * d / (2 * (b - a)))
+        return x, 0.0
+    return path
+
+
+def going(speed, yaw=90.0):
+    a = math.radians(yaw)
+    return lambda t: (speed * t * math.sin(a), -speed * t * math.cos(a) * SIN9)
+
+
+# Pictures a second, by the cast's rule (kit.md, "Time"). What isn't named here is 15; True is 30 all through; a list is where it is 30.
+QUICK = {**{n: True for n in ('sit-down-still', 'stand-up-still', 'turn-still', 'walk', 'dash', 'lope', 'slide', 'launch', 'stop', 'turn', 'climb', 'wall-on', 'wall-off', 'hop', 'pickup', 'let-go', 'air', 'land', 'bump-a', 'bump-b', 'mutual_groom-a-in', 'mutual_groom-a-out', 'mutual_groom-b-in', 'mutual_groom-b-out', 'sit_together-a-in', 'sit_together-b-in')},
+         'sit-down': [(0.05, 0.8)], 'stand-up': [(0.1, 0.6)], 'sneeze': [(0.45, 0.85)], 'shake_off': [(0.1, 1.2)], 'ear_flick': [(0, 0.5)], 'hello': [(0.2, 1.75)], 'chitter': [(0, 1.8)], 'nut-fetch': [(0.1, 0.95)], 'nut-turn': [(0, 1.2)], 'nut-nibble': [(0, 1.05)], 'nut-tuck': [(0.1, 1.3)], 'nut-take': [(0.1, 0.6)],
+         'wake': [(0.15, 1.2)], 'settle': [(0.2, 1.4)], 'stand_tall': [(0.1, 0.8), (1.2, 1.7), (2.0, 2.3), (2.6, 3.1)], 'groom': [(0.1, 0.5), (1.1, 1.4), (1.75, 2.0), (2.7, 3.2)], 'freeze': [(0, 0.2)], 'stand_lookout': [(0, 0.5), (0.8, 1.1), (1.65, 1.95), (2.15, 3.0)], 'play_bow-a': [(1.3, 1.8)], 'play_bow-b': [(1.5, 2.0)], 'tickle': [(0.1, 1.7)], 'stare_contest-b-out': [(0, 1.2)], 'belly-roll-in': [(0.1, 0.8)], 'belly-roll-out': [(0.0, 0.6)]}
+
+
+class Book(dict):
+    """CLIPS, with a short way to add one."""
+
+    def clip(self, name, pose, T, a=None, b=None, fps=None, fast=None, **k):
+        q = QUICK.get(name, QUICK.get(name.split('-')[0]) if name.split('-')[0] in ('walk', 'dash', 'lope', 'slide') else None)
+        self[name] = Clip(pose, T, a, b, fps=fps or (30 if q is True else 15), fast=fast if fast is not None else (q if isinstance(q, list) else ()), **k)
+
+
+ROUND = ('yawn', 'sneeze', 'wake_up', 'stretch', 'chitter', 'nut-nibble', 'pickup', 'held', 'let-go', 'air', 'land', 'wall-off')
+
+
+DROWSY = ('settle', 'sit_together-a-in', 'sit_together-b-in', 'sit_together-a-loop', 'sit_together-b-loop')      # falling asleep: the only half-shut eyes that may linger
+
+
+def faces(clips, poses):
+    """Last thing in a clips file. An open mouth is a smile, but round in a yawn, a sneeze, a call, a bite or a fright (ROUND).
+    And a turn ends as its own mirror image, so the shine in the eyes changes sides while they are shut.
+    Eyes are open or shut, and hardly a frame between (brisk), but for falling asleep."""
+    poses['ball'] = dict(poses['ball'], grin=0.0)
+    for n in ROUND:
+        if n in clips:
+            f = clips[n].pose
+            clips[n].pose = lambda t, f=f: (lambda p: dict(p, grin=0.0) if p['mouth'] > 0.001 else p)(f(t))
+    for n in [n for n in ('turn', 'turn-still') if n in clips]:
+        shine(clips[n])
+    for n in clips:
+        if n not in DROWSY:
+            clips[n].pose = brisk(clips[n].pose)
+
+
+def shine(c):
+    f, T = c.pose, c.T
+    shut = max((i * T / 200 for i in range(201)), key=lambda t: f(t)['lid_l'])
+    c.pose = lambda t: dict(f(t), light=1 if t < shut - 1e-6 else -1)
