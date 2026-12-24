@@ -1,14 +1,14 @@
 """The unicorn as soft solids: a pose (a flat dict of numbers) in, a kit.Scene out, in its seven colours.
 
 Today's curly foal (studio round 2, option 1; round 3's colours), given a back, a real neck and legs with joints. The
-same face, horn, ringlets, striped mane and tail, fluffy ankles and little hooves. Its old front head and side head were
+same face, horn, ringlets, streaked mane and tail, fluffy ankles and little hooves. Its old front head and side head were
 two sizes; this is one, between them. It stands a little taller, so that a gait can be read.
 
 The names in a pose are the kitten's, so kit_act works on it (panda_model.py says what they mean). Its own:
   tail (lift at the root, swing), tlag and tside (what the springs add at each of nine joints), mane (back, sideways),
   lock (the forelock, sideways and up), part (+1 or -1: which way the forelock falls; it swings across as it turns round),
   twinkle (the glint by the horn).
-Hair is ropes: smooth curves of short lengths whose stripes are places along the straight rope, so they bend with it.
+Hair is ropes: smooth curves of short lengths whose streaks are places round the straight rope, so they bend with it.
 """
 import math
 import os
@@ -26,7 +26,7 @@ SKULL = v3(56.5, 49.5, 50.5)
 EYES = (25.2, -1.3, 12.0, 14.0)
 MOUTH = [[(-8, -30), (0, -34.4), (8, -30)]]
 LEGGY = 9.0                                                              # the poses are written for a foal this much shorter in the leg
-BAND = 12.5                                                              # one stripe of hair
+BAND, TWIST = 12.5, 330.0                                                # how far apart two locks' streaks start; the length of hair in which a streak goes once round it
 VARIANTS = {'common': '1', 'cotton_candy': '3', 'sky': '5', 'rainbow': '2', 'golden_sun': '7', 'starry_night': '8', 'twilight_neon': '9'}
 
 STAND = dict(
@@ -51,7 +51,7 @@ def skull(az, el, k=1.0):
 
 
 def finer(P, radii, step=7.0):
-    """The same rope through a smooth curve, in short lengths, so that its stripes don't break at the joints."""
+    """The same rope through a smooth curve, in short lengths, so that its streaks don't break at the joints."""
     P = np.asarray(P, float)
     Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
     out, rad = [], []
@@ -310,7 +310,9 @@ def mix(a, b, t):
 
 
 def stripe(i, n):
-    return lambda q: np.floor((q[:, 1] + 1.26 * (q[:, 0] * 0.825 + q[:, 2] * 0.565)) / BAND).astype(int) % n == i
+    """Streaks that run along the lock, as today's do, turning slowly round it."""
+    k = n * max(1, round(5 / n))
+    return lambda q: np.floor((np.arctan2(q[:, 2], q[:, 0]) / (2 * math.pi) + q[:, 1] / TWIST) * k).astype(int) % n == i
 
 
 def curl(i, n):
