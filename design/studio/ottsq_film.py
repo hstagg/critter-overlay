@@ -46,6 +46,17 @@ def acorn(zoom):
 HOLDS = {'nut-take': (0.30, 9), 'nut-turn': (0, 9), 'nut-nibble': (0, 9), 'nut-tuck': (0, 0.80)}      # from when to when the acorn shows
 
 
+def with_acorn(mod, q, clip, k, z, look='common'):
+    """The picture with an acorn between its paws, if it holds one now."""
+    if clip not in HOLDS or not HOLDS[clip][0] <= mod.CLIPS[clip].times()[k] < HOLDS[clip][1]:
+        return q
+    r, q, (nut, at) = KO.recs(mod, clip)[k], q.copy(), acorn(z)
+    (gx, gy), turn = r['grip'][:2], (12 * np.sin(k * 0.9) if clip == 'nut-turn' else 0)
+    q.alpha_composite(nut.rotate(turn, Image.BICUBIC, center=at), (round((gx - r['box'][0]) * K.PX * z - at[0]), round((r['box'][3] - gy) * K.PX * z - at[1])))
+    q.alpha_composite(Image.open(KO.out_dir(mod, 'frames', look, clip, f'x{z}') + f'/{k:03d}-over.png').convert('RGBA'))
+    return q
+
+
 def film(mod, name, script, look='common', zoom=3, size=(960, 540), fps=60):
     path = KO.out_dir(mod, 'film') + f'/{name}.mp4'
     ground, s = size[1] - 74, K.PX * zoom
@@ -72,12 +83,7 @@ def film(mod, name, script, look='common', zoom=3, size=(960, 540), fps=60):
                 if q is None:
                     p = KO.out_dir(mod, 'frames', look, clip, f'x{z}') + f'/{k:03d}.png'
                     q = Image.open(p).convert('RGBA') if os.path.exists(p) else KO.frame_png(mod, clip, k, look, zoom).resize([max(1, round(v / zoom)) for v in KO.frame_png(mod, clip, k, look, zoom).size], Image.LANCZOS)
-                    if clip in HOLDS and HOLDS[clip][0] <= mod.CLIPS[clip].times()[k] < HOLDS[clip][1]:
-                        q, (nut, at) = q.copy(), acorn(z)
-                        (gx, gy), turn = r['grip'][:2], (12 * np.sin(k * 0.9) if clip == 'nut-turn' else 0)
-                        nut = nut.rotate(turn, Image.BICUBIC, center=at)
-                        q.alpha_composite(nut, (round((gx - r['box'][0]) * K.PX * z - at[0]), round((r['box'][3] - gy) * K.PX * z - at[1])))
-                        q.alpha_composite(Image.open(KO.out_dir(mod, 'frames', look, clip, f'x{z}') + f'/{k:03d}-over.png').convert('RGBA'))
+                    q = with_acorn(mod, q, clip, k, z)
                     pics[(clip, k, z)] = q
                 sz = K.PX * z
                 left = -r['box'][2] if flip else r['box'][0]
