@@ -26,7 +26,7 @@ BOW = dict(
     fl=(18, 0, 74), fr=(-18, 0, 86), tail=(70, 80, 84, 50), lid_l=1.0, lid_r=1.0, mouth=0.9, ear_l=-10.0, ear_r=-10.0,
 )
 GROOM = dict(                                                           # head bent down to a raised paw
-    SIT, chest=(3, 71, 8), head=(6, 128, 22), hyaw=-8.0, hpitch=-8.0, hroll=-7.0, fr=(-22, 64, 88), fr_p=62.0, fr_w=-14.0, fr_e=1.0, lid_l=1.0, lid_r=1.0,
+    SIT, chest=(3, 71, 8), head=(6, 128, 22), hyaw=-8.0, hpitch=-8.0, hroll=-7.0, fr=(-6, 63, 91), fr_p=62.0, fr_w=-14.0, fr_e=1.0, lid_l=1.0, lid_r=1.0,
     tongue=0.8,
 )
 SCRATCH = dict(
@@ -35,16 +35,16 @@ SCRATCH = dict(
 )
 HELD = dict(
     SIT, yaw=16.0, y=26.0, hip=(0, 34, 2), hip_p=66.0, chest=(0, 82, 0), chest_p=84.0, head=(0, 146, 16), hyaw=6.0, hpitch=2.0,
-    fl=(24, 52, 30), fr=(-24, 52, 30), fl_p=-40.0, fr_p=-40.0, bl=(26, -10, 26), br=(-26, -10, 26), bl_p=-24.0, br_p=-24.0,
+    fl=(27, 44, 38), fr=(-25, 33, 40), fl_p=-52.0, fr_p=-46.0, fl_w=18.0, fr_w=18.0, bl=(26, -10, 26), br=(-26, -10, 26), bl_p=-24.0, br_p=-24.0,
     tail=(-70, -50, -10, 40), tail_w=(30, 40, 50, 60), wide=1.08,
 )
 WALL = dict(                                                            # hugging it: every sole on the wall, 92 ahead; the head leans back
     STAND, yaw=90.0, hip=(0, 48, 38), hip_p=84.0, chest=(0, 104, 30), chest_p=84.0, belly=0.0, head=(0, 162, -6), hyaw=30.0, hpitch=14.0,
     fl=(20, 146, 92), fr=(-20, 126, 92), fl_p=90.0, fr_p=90.0, bl=(22, 14, 92), br=(-22, 34, 92), bl_p=90.0, br_p=90.0,
-    tail=(-80, -84, -70, -20), tail_w=(0, 0, 0, 0), ear_l=-8.0, ear_r=-8.0,
+    tail=(-26, -12, 12, 44), tail_w=(0, 0, 0, 0), ear_l=-8.0, ear_r=-8.0,
 )
 AIR = dict(                                                             # falling, right way up, legs spread, tail for balance
-    STAND, yaw=78.0, y=20.0, hip=(0, 66, -34), hip_p=4.0, chest=(0, 70, 26), chest_p=10.0, belly=4.0, head=(0, 138, 44), hyaw=26.0, hpitch=2.0,
+    STAND, yaw=78.0, y=6.0, hip=(0, 66, -34), hip_p=4.0, chest=(0, 70, 26), chest_p=10.0, belly=4.0, head=(0, 138, 44), hyaw=26.0, hpitch=2.0,
     fl=(34, 28, 58), fr=(-34, 24, 66), fl_p=-20.0, fr_p=-20.0, bl=(34, 18, -66), br=(-34, 14, -56), bl_p=-34.0, br_p=-34.0,
     tail=(50, 74, 86, 70), wide=1.14, ear_l=-16.0, ear_r=-16.0,
 )

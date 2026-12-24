@@ -27,16 +27,16 @@ What the animal does, what ours does with it, and the way in and out. Times are 
 | sit-down, stand-up | front feet walk back to the hind, bottom drops, settles past the pose; up: weight forward, hind feet step back | sit, stand |
 | lie-down, loaf-up | elbows first, then the rear; up: front first | loaf, sit |
 | fall-asleep 2.2, nap, wake 1.5 | nods, catches itself, nods again, goes; one ear still listens; wakes one eye at a time, ears shake | nap, loaf |
-| **hunt 3.7** | sees it (0-0.4, dead still); sinks chest first, rump high (0.8-1.2); treads each hind foot; three swings, each wider (1.3-2.2), head fixed, tail whipping late; squeeze (2.3); springs, long as a bow (2.5); front paws, back folds, hind feet in under (2.9-3.1); looks up | stand |
-| chase_tail 2.6 | sees it move, curls after it, two turns with quick small steps, stops, dizzy blink | stand |
+| **hunt 5.0** | sees it: eyes wide, then narrow, dead still; steps its front feet out one at a time and sinks, low at both ends, shoulder blades up, chin clear, hind feet never moving; six swings of the hips, quicker and quicker, a hind foot treading in each, head fixed, only the tail's tip going; dead still again; springs, front paws past the nose, hind legs trailing; pins the spot, holds, lifts a paw to look, finds nothing, looks up | stand |
+| chase_tail 2.6 | sees it move, curls after it in a C, the tip just ahead of its nose, a snap each lap, two turns, stops, dizzy blink | stand |
 | stretch 2.5 | bow with a yawn; then forward with one hind leg trailing, toes last | stand |
-| groom 3.9 | four licks, two wipes over ear and eye with the head pushed into the paw, one last lick | sit |
+| groom 4.0 | elbow comes out in front; licks, then wipes from brow to muzzle with the head pressed into the paw | sit |
 | scratch 2.3 | leans away, hind foot six beats a second behind the cheek, the whole head joggles; a pleased face | sit |
 | ear_flick, tail_swish, yawn, sneeze, shake_off, listen, wake_up, sit_and_look | the eyes go first; a sneeze is slow in, very fast out; a shake runs head, chest, hips, tail | sit |
 | look_at_cursor | 21 head turns to pick from, not a film | sit |
-| pickup, held, let-go, air | goes long as it leaves the ground; hangs from the scruff and swings from the hips; rights itself, legs out | held, air |
+| pickup 1.3, held, let-go, air | goes long as it leaves the ground, legs late, eyes wide, a swing that dies away; hangs from the scruff; rights itself, legs out | held, air |
 | land 0.85, dizzy 2.6 | front feet, squash with shut eyes, up past the pose; the head goes round, ends in a shake | stand, sit |
-| wall-on, climb, wall-off | rears up, front paws on; one paw at a time, belly to the wall | wall, air |
+| wall-on, climb, wall-off 0.4 | rears up, front paws on; one paw at a time, belly to the wall; falls from the moment its paws let go | wall, air |
 | tickle 1.8, hello 1.4 | squirms, paws up, laughing; a crouch, a hop with shut happy eyes, a head tilt | sit |
 
 ## With others
@@ -45,6 +45,6 @@ The six any-with-any scenes follow the shared beats (`REACH` in `kitten_scenes.p
 
 | Clip | Beats, from both in place |
 |---|---|
-| kitten_tussle a, b 3.5 | both sink (the second 0.14 later), two wiggles, spring at 1.36 and 1.43, up on hind legs and box 1.6-2.5, drop, happy eyes |
-| near_miss-a 4.8 | sinks 0.55, creeps 62 units by 1.5, freezes, wiggles 1.7-2.4, springs 2.52, lands 3.04 where the rabbit was. **The rabbit must have gone by 2.65.** Looks under its paws 3.4, left, right, tilts its head |
+| kitten_tussle a, b 4.1 | both sink (the second 0.14 later), two wiggles, spring, up on hind legs and take turns: two pats and a big one, the other rocks back and steps; drop, happy eyes |
+| near_miss-a 4.9 | sinks 0.55, creeps 62 units by 1.5, freezes, wiggles 1.7-2.4, springs 2.52, lands 3.04 where the rabbit was. **The rabbit must have gone by 2.65.** Looks up after it 3.3, under a paw 3.6, left, right, tilts its head |
 | hedgehog_defence-b 3.6 | nose in at 0.5, sniffs; **the ball must be shut by 0.75**; pricked at 0.8, leaps back 44 units, back arched, tail like a brush, 1.0-1.55; creeps back, one paw out at 2.36, touches, thinks better of it and shakes the paw; head tilt at 3.0 |

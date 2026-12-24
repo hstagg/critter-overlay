@@ -36,3 +36,33 @@ changed in the clips; what a script can test is now in `--dry`.
 
 Judged finished in round 1: the walk side-on, stop, ear flick, tail swish, listen, scratch, tickle, lying down, falling asleep, nap, waking,
 stretch, the landing; the near miss.
+
+## Round 2 (24 Dec, two fresh critics: scenes; single moves)
+
+Every item was accepted. One, "the bump starts in mid-stride", is how the game enters it (from a walk), so it stays.
+
+| What was seen | Ruled | What changed |
+|---|---|---|
+| Tussle: a foot jumps as it sits | defect | a step must land before the key it is meant for; new check "foot jumps" |
+| Bump: no gap to close, eyes calm | defect | starts 32 units apart, meets, squashes, > < eyes, a slow two-swing daze |
+| Sniff: the nose barely moves | defect | three real dips and a touch |
+| Far eye becomes a bar | defect | kit: gone sooner, its shines fade first |
+| Tail a stub as the hips swing | defect | the tail swings against the hips |
+| Near miss: does not say "where did it go?" | defect | looks up after it, then a real lift of the paw |
+| Hunt stalls just before it leaves the ground | defect | one push, quicker every tick to the moment the feet leave (`springing`) |
+| Hunt: no coil | defect | wiggle stops dead, chin to the paws, body back, rump up, ears and tail back, a held beat |
+| A fall brakes before it lands | defect | it comes in at full speed and only ever slows from the touch (`landing`) |
+| Held: two white paws on a white chest read wrongly | defect | forelegs hang, orange above the paw, one lower than the other |
+| Falling to landing: tail and legs jump | defect | the landing starts on the falling pose |
+| The look under the paw is hidden and too quick | defect | paw clear of the muzzle, head tipped to the spot, held 0.4 s |
+| Tail chase: the tail looks like a tongue | defect | tip turned up, a real snap each lap |
+| Licks the air | defect | paw under the tongue, the head nods with each lick |
+| Wall: tail through the floor | defect | it lies back along the floor, then hangs |
+| Shake: only the head goes | defect | shoulders, then tail, late |
+| Lids half shut while drowsy | defect | quick through the half; the check now covers every clip |
+| Sit, stand, lie down at half the rate | defect | every tick |
+| The leap is modest | taste, taken | 290 units along, 84 up, half a second in the air |
+| Tail swish goes behind the head | taste, taken | kept low |
+
+Judged finished in round 2: walk and all its views, turn, sit and look, listen, ear flick, sneeze, face wipe, scratch, sleep, stretch, hello, tickle, pick-up,
+dizzy, climb, letting go; stare, sitting together, washing each other, the hedgehog.

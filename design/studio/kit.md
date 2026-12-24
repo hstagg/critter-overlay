@@ -138,3 +138,12 @@ from the poses alone, in seconds, before anything is drawn. `turnaround.py` draw
 `--far` draws on a spare host (`kit_remote.py`): the same pixels, several times faster than a busy PC. The notes folder says
 which host and how it is set up. 1,235 draft frames took 143 seconds there. For a script of your own:
 `python design/studio/kit_remote.py out/<what to bring back> <script.py> [arguments]`. Everything heavy goes through `kit_out.gate()`, here and there.
+
+## Motion: what the second critics caught
+
+- **A step lands before the key it is meant for.** `act()` sends a foot to the first key at or after its landing time. A step that lands even 0.01 s late aims at
+  the key after, and the foot jumps. The check now says `foot fl jumps N`.
+- **A spring is one push.** Two eased keys, "coil" and "stretched", with a path that starts at the second make it stop in mid-push. Take the body from coil to
+  stretch on one curve that gathers speed (`springing` in `kitten_clips.py`), and start the path with it.
+- **A landing only ever slows down.** The first frame of a landing is the falling pose, still at full speed (`landing` in `kitten_clips.py`).
+- `tight` over 0.5 shuts the eyes as > < for a knock (`kitten_model.py` shows how to pass it).

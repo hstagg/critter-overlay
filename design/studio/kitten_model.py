@@ -32,7 +32,7 @@ STAND = dict(
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=6.0, br_w=6.0, knee=1.0,
     tail=(40, 62, 78, 40), tail_w=(0, 0, 0, 0), puff=1.0, tail_k=1.0,                  # its rise at root, a third, two thirds, tip; and turn
     ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # tipped forward (-: back), and turned outwards
-    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, tongue=0.0, happy=0.0, press=0.0, light=1,
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, tongue=0.0, happy=0.0, tight=0.0, press=0.0, light=1,
     brow=0.0, breath=0.0,
     fl_e=0.0, fr_e=0.0,                                                   # 1: a front leg up before the face, its elbow out and forward
 )
@@ -187,7 +187,7 @@ def model(p, kind=None):
                     neck=(W(chest * 0.45 + v3(p['head']) * 0.55) - v3(0, 26, 0), B @ K.aim(nose_way), 38),
                     chest=(W(chest) + B @ Lc @ v3(0, -30, 26), B @ Lc, 30))
     s.face = K.Face(H, R, sk, EYES, nose=NOSE, mouth=MOUTH, blush=(62, -28, 15, 8), whiskers=WHISKERS,
-                    lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
+                    lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
                     mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], muzzle=6.0, light=p['light'], grin=p['grin'])
     return s
 
