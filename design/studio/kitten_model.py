@@ -117,7 +117,8 @@ def model(p, kind=None):
         c, Rw = W(foot + Rp @ v3(0, 9.5, 5)), B @ Rp
         s.egg(n, c, (13.5, 9.5, 16.5), Rw, part='paw-front' if front else 'paw-back', rest=((0, 0, 0), (13.5, 9.5, 16.5)))
         feet[n] = (W(foot), W(foot)[1] < 0.4 and abs(p[n + '_p']) < 12)
-        for t in (-4, 4):
+        tucked = front and chest[1] < 46 and foot[2] - chest[2] < 24    # under the chest: no toes to see
+        for t in () if tucked else (-4, 4):
             a = [c + Rw @ v3(t, y, math.sqrt(max(0, 1 - (t / 13.5) ** 2 - (y / 9.5) ** 2)) * 16.5) for y in (-7, -4.5, -1.5)]
             if (K.camera() @ (Rw @ v3(t * 0.06, 0.1, 1)))[2] > 0.30:
                 s.marks.append((a, 2.3, None, 1.0))
@@ -144,10 +145,10 @@ def model(p, kind=None):
         g = 'ear' + ('l' if sd > 0 else 'r')
         s.group(g, k=5)
         E = R @ rot(0, 0, sd * 15) @ rot(sd * (16 + p[tw]), p[k] * -1.0)
-        a = H + R @ v3(sd * 50, 41, -6)
+        a = H + R @ v3(sd * 52, 41, -6)
         near = E @ v3(0, 0, 1)
-        s.limb(g, a, a + E @ v3(0, 25, 0), 28, 18.5, flat=0.55, near=near, part='ear', rest=((0, 0, 0), 25))
-        s.limb(g, a + E @ v3(0, 25, 0), a + E @ v3(sd * -1, 46, 0), 18.5, 6.5, flat=0.55, near=near, part='ear', rest=((0, 25, 0), 21))
+        s.limb(g, a, a + E @ v3(0, 25, 0), 28.5, 19.5, flat=0.55, near=near, part='ear', rest=((0, 0, 0), 25))
+        s.limb(g, a + E @ v3(0, 25, 0), a + E @ v3(sd * -1, 45.5, 0), 19.5, 8.8, flat=0.55, near=near, part='ear', rest=((0, 25, 0), 21))
         if kind == 'lynx':
             s.group('tuft' + g, k=3, into=g, kin=5, root=a + E @ v3(0, 46, 0), reach=60)
             for dx, up, r in ((sd * 5, 80, 7.0), (sd * -7, 66, 5.5)):
@@ -191,19 +192,20 @@ def bib(q):
 
 
 def ear_in(q):
-    t = (q[:, 1] + 16) / 56
-    return (q[:, 2] > 0) & (t > 0) & (np.abs(q[:, 0]) < 19 * np.maximum(1 - t, 0) ** 0.85)
+    t = (q[:, 1] + 16) / 57
+    return (q[:, 2] > 0) & (t > 0) & (np.abs(q[:, 0]) < 17.5 * np.maximum(1 - t, 0) ** 0.6)
 
 
 def bars(q):
     """The three stripes on the brow and two on each cheek."""
     x, y, z = q[:, 0], q[:, 1], q[:, 2]
     m = np.zeros(len(q), bool)
-    for cx, a, b, bow in ((-12, 40, 62, -4), (0, 40, 66, 0), (12, 40, 62, 4)):
-        m |= (np.abs(x - cx) < 2.7) & (y > a) & (y < b) & (z > 0)
+    for cx, a, b in ((-12, 40, 61), (0, 40, 65), (12, 40, 61)):
+        bend = 2.4 * (1 - ((2 * y - a - b) / (b - a)) ** 2)                          # as today's: a little bowed, round at the ends
+        m |= ((x - cx - np.maximum(bend, 0)) ** 2 + np.maximum(np.maximum(a - y, y - b), 0) ** 2 < 2.6 ** 2) & (z > 0)
     m |= ((np.abs(x) < 2.7) | (np.abs(np.abs(x) - 13) < 2.7)) & (z < 0) & (y > 14 + 0.5 * np.abs(x)) & (y < 48)      # down the nape
     for v, sl, u in ((3, -0.18, 72), (-6, 0, 74)):
-        m |= (np.abs(y - v - sl * (np.abs(x) - 80)) < 2.2) & (np.abs(x) > u) & (z > -14)
+        m |= ((y - v - sl * (np.abs(x) - 80)) ** 2 + np.maximum(u - np.abs(x), 0) ** 2 < 2.3 ** 2) & (z > -14)
     return m
 
 
