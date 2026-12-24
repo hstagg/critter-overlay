@@ -9,8 +9,8 @@ import math
 
 import kit as K
 from kit_act import act, add, blink, both, bump, hold, wave
-from scene_parts import all_feet, bounce, dozing, knock, putter, rooted
-from unicorn_clips import EARS, POSES as P0, SPECIES, TAU, W0, but, clip as _clip, seat
+from scene_parts import all_feet, bounce, dozing, knock, putter, rooted, RUN
+from unicorn_clips import EARS, POSES as P0, SPECIES, TAU, T0, but, clip as _clip, seat
 from unicorn_model import LOOKS, SIT, STAND, model  # noqa: F401  (kit_out reads LOOKS and model here)
 
 USES = ('unicorn_model', 'unicorn_poses', 'unicorn_clips', 'unicorn_scenes', 'scene_parts', 'kit_act', 'unicorn_r3')
@@ -38,7 +38,7 @@ RA, RB = 134.0, 104.0
 FACE = dict(hyaw=62.0, hpitch=3.0)
 A_IN = but(STAND, hip=(0, 60, -31), chest=(0, 60, 24), chest_p=-2.0, head=(0, 126, 72), **FACE, **PRICK)
 B_IN = root(but(SIT, yaw=24.0, chest=(1, 69, 17), head=(3, 130, 46), **FACE, **PRICK))
-near = put(A_IN, RA - 1, LINE + 10)
+near = put(A_IN, RA - 8, LINE + 10)
 scene('sniff-a', RA, act(2.4, [(0, STAND), (0.16, dict(hyaw=42.0, look=(3.0, 0.0), **PRICK)), (0.52, near), (0.98, {}),
                                (1.10, dict(near, head=(near['head'][0], near['head'][1] + 5, near['head'][2] - 11), hyaw=60.0, wide=1.16, ear_l=-8.0, ear_r=4.0)), (1.42, dict(near, wide=1.0)), (1.76, {}),
                                (2.00, but(STAND, head=(0, 141, 56), hyaw=36.0, hpitch=9.0)), (2.12, dict(JOY, head=(0, 144, 54), hpitch=14.0)), (2.28, {}), (2.5, STAND)], lag=EARS, over=puffs(0.56, 0.72, 0.88, 1.46, 1.62)), 2.5, 'stand', 'stand', fps=30)
@@ -145,11 +145,11 @@ OFF = 0.24                                                              # their 
 
 def bumped(late, side):
     a, b = OFF, OFF + 0.34 + late
-    go = lambda t: (knock(t) if t < OFF else 15.0 - 57 * float(K.ease((t - OFF) / (0.32 + late))) + 28 * float(K.ease((t - 1.52 - late) / 0.30)) - 18 * float(K.ease((t - 2.08 - late) / 0.28)), (18 - 100 * late) * max(0.0, math.sin(math.pi * (t - a) / (b - a))) if a < t < b else 0.0)
+    go = lambda t: (knock(t) if t < OFF else RUN + 15.0 - 57 * float(K.ease((t - OFF) / (0.32 + late))) + 36 * float(K.ease((t - 1.52 - late) / 0.32)) - 26 * float(K.ease((t - 2.14 - late) / 0.28)), (18 - 100 * late) * max(0.0, math.sin(math.pi * (t - a) / (b - a))) if a < t < b else 0.0)
     feet = {f: [(a, b, [((a + b) / 2, (STAND[f][0], 14 if f[0] == 'f' else 9, STAND[f][2] + (6 if f[0] == 'f' else 14)), -20)])] for f in ('fl', 'fr', 'bl', 'br')}
     for f, (p, q) in dict(fr=(1.52, 2.08), bl=(1.56, 2.12), fl=(1.66, 2.22), br=(1.70, 2.26)).items():      # a step up to its friend, and back
         feet[f] += [(p + late, p + 0.16 + late, 8), (q + late, q + 0.15 + late, 7)]
-    f = act(2.5, [(0, but(W0, hyaw=46.0)), (0.10, but(STAND, hyaw=46.0, head=(0, 134, 58))), (0.12, dict(lid_l=1.0, lid_r=1.0, tight=1.0)),      # it does not see it coming
+    f = act(2.5, [(0, T0), (0.10, but(STAND, hyaw=46.0, head=(0, 134, 58))), (0.12, dict(lid_l=1.0, lid_r=1.0, tight=1.0)),      # it does not see it coming
                   (OFF - 0.01, but(STAND, hyaw=44.0, head=(0, 130, 49), chest=(0, 60, 15), hip=(0, 60, -31), fat=1.05, lid_l=1.0, lid_r=1.0, tight=1.0, ear_l=-22.0, ear_r=-22.0)),
                   (0.32 + late, dict(lid_l=0.0, lid_r=0.0, tight=0.0, wide=1.16)), (0.41 + late, but(STAND, hyaw=34.0, hip=(0, 57, -26), hip_p=10.0, chest=(0, 67, 23), chest_p=12.0, head=(0, 146, 48), hpitch=11.0, wide=1.16, ear_l=-14.0, ear_r=-14.0)),
                   (0.65 + late, but(STAND, hyaw=32.0, hip=(0, 50, -30), chest=(0, 51, 24), head=(0, 119, 56), hpitch=-1.0, fat=1.05, wide=1.14)), (0.83 + late, but(STAND, hyaw=32.0, head=(0, 139, 57), hpitch=8.0)),
@@ -162,7 +162,7 @@ def bumped(late, side):
 
 for h, late, side in (('a', 0.0, 1), ('b', 0.06, -1)):
     f, g = bumped(late, side)
-    scene('bump-' + h, 121.0, f, 2.5, None, 'stand', fps=30, path=g)
+    scene('bump-' + h, 121.0 + RUN, f, 2.5, None, 'stand', fps=30, path=g)
 
 # --- panda_snuggle: the panda (`-a` in panda_scenes.py) lets its whole weight over; it props it up, and is pleased about it --------------------------------
 SNUG_REACH = 78.0
