@@ -5,7 +5,7 @@ import numpy as np
 
 import kit as K
 from kit import ease
-from kit_act import act, add, both, bump
+from kit_act import act, add, both, brisk, bump
 from kit_out import Clip, keyed
 
 TAU, SIN9 = 2 * math.pi, math.sin(math.radians(K.CAM_PITCH))
@@ -142,9 +142,13 @@ class Book(dict):
 ROUND = ('yawn', 'sneeze', 'wake_up', 'stretch', 'chitter', 'nut-nibble', 'pickup', 'held', 'let-go', 'air', 'land', 'wall-off')
 
 
+DROWSY = ('settle', 'sit_together-a-in', 'sit_together-b-in', 'sit_together-a-loop', 'sit_together-b-loop')      # falling asleep: the only half-shut eyes that may linger
+
+
 def faces(clips, poses):
     """Last thing in a clips file. An open mouth is a smile, but round in a yawn, a sneeze, a call, a bite or a fright (ROUND).
-    And a turn ends as its own mirror image, so the shine in the eyes changes sides while they are shut."""
+    And a turn ends as its own mirror image, so the shine in the eyes changes sides while they are shut.
+    Eyes are open or shut, and hardly a frame between (brisk), but for falling asleep."""
     poses['ball'] = dict(poses['ball'], grin=0.0)
     for n in ROUND:
         if n in clips:
@@ -152,6 +156,9 @@ def faces(clips, poses):
             clips[n].pose = lambda t, f=f: (lambda p: dict(p, grin=0.0) if p['mouth'] > 0.001 else p)(f(t))
     for n in [n for n in ('turn', 'turn-still') if n in clips]:
         shine(clips[n])
+    for n in clips:
+        if n not in DROWSY:
+            clips[n].pose = brisk(clips[n].pose)
 
 
 def shine(c):

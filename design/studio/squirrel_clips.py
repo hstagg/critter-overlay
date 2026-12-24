@@ -18,6 +18,7 @@ from squirrel_model import model as _model
 
 SPECIES, USES = 'squirrel', ('squirrel_model', 'otter_model')      # the scripts a picture depends on besides its pose
 CLIPS = Book()
+DROWSY = ottsq_tools.DROWSY
 clip = CLIPS.clip
 BACK = mirror(STAND)
 

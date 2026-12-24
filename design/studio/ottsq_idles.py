@@ -86,7 +86,7 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08):
         a = TAU * 1.15 * t
         return dict(hroll=13 * math.sin(a) * k, head=(10 * math.sin(a) * k, -4 * k + 3 * math.cos(a) * k, 6 * math.cos(a) * k), hyaw=10 * math.sin(a + 0.8) * k, lean=6 * math.sin(a - 0.6) * k,
                     chest=(5 * math.sin(a - 0.6) * k, 0, 0), fl=(14 * k + 5 * math.sin(a - 0.6) * k, 5 * k, 0), fr=(-14 * k + 5 * math.sin(a - 0.6) * k, 5 * k, 0), ear_l=12 * ear * math.sin(a - 1) * k, ear_r=-12 * ear * math.sin(a - 1) * k,
-                    lid_l=0.42 * k, lid_r=0.30 * k, brow=0.0 * k, look=(4 * math.sin(a + 1.5) * k, 3 * math.cos(a + 1.5) * k), tail_w=tuple(v * math.sin(a - d) * k for v, d in ((2, 0.5), (8, 1.0), (14, 1.5), (20, 2.1))))
+                    lid_l=0.24 * k, lid_r=0.12 * k, brow=0.0 * k, look=(4 * math.sin(a + 1.5) * k, 3 * math.cos(a + 1.5) * k), tail_w=tuple(v * math.sin(a - d) * k for v, d in ((2, 0.5), (8, 1.0), (14, 1.5), (20, 2.1))))
     one('dizzy', 2.6, [(0, SIT), (2.05, {}), (2.14, lids(1.0)), (2.42, {}), (2.6, SIT)], over=both(reeling, shaking(2.05, 2.5, 0.8)))
 
     # --- glad to see you: a jump on the spot, then a wave

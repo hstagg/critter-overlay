@@ -83,7 +83,7 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
         own={'fl': [(-1, 0.52, 0.1), (1.34, 99, 0.16)], 'fr': [(-1, 0.46, 0.1), (1.34, 99, 0.16)]}, over=wag(0.85, 1.35, 2, (6, 13, 20, 28)))
 
     # --- a wash for a friend --------------------------------------------------------------------------------------------------------------
-    LEAN_A = meet(st(head=(0, 0, 26), chest=(0, 6, 12), hip=(0, 1, 7), hyaw=66.0, hpitch=-4.0, look=(2.0, -1.0), brow=0.0, **lids(0.35)), cheek[0])
+    LEAN_A = meet(st(head=(0, 0, 26), chest=(0, 6, 12), hip=(0, 1, 7), hyaw=66.0, hpitch=-4.0, look=(2.0, -1.0), brow=0.0, **lids(1.0)), cheek[0])
     CHEEK_B = si(head=(15, cheek[1], 4), chest=(5, 0.45 * cheek[1], 2), hyaw=-16.0, hroll=17.0, lean=4.0, fl=(3, 0, 0), fr=(3, 0, 0), happy=1.0, **lids(1.0))
     poses.update({'wash-a': LEAN_A, 'wash-b': CHEEK_B})
     rw_a, rw_b = mouth(LEAN_A)[0] - 2, mouth(CHEEK_B)[0] + 0

@@ -20,6 +20,7 @@ from otter_model import STAND as _STAND
 
 SPECIES, USES = 'otter', ('otter_model',)      # the scripts a picture depends on besides its pose
 CLIPS = Book()
+DROWSY = ottsq_tools.DROWSY
 clip = CLIPS.clip
 sin, cos = (lambda a: math.sin(TAU * a)), (lambda a: math.cos(TAU * a))
 
@@ -318,9 +319,9 @@ def pushing(p, t):
     return {**p, 'br': (GATHER['br'][0], 0.0, GATHER['br'][2] - FAST(t)[0]), 'br_p': 0.0} if t < 0.075 else p
 
 
-_dive = keyed([(0, GATHER), (0.08, but(GATHER, happy=1.0, hip=(0, 50, -48), hip_p=14.0, chest=(0, 66, 46), chest_p=18.0, belly=4.0, head=(0, 108, 76), hpitch=12.0, fl=(19, 34, 96), fr=(-19, 30, 100), fl_p=10.0, fr_p=10.0,
+_dive = keyed([(0, GATHER), (0.08, but(GATHER, happy=1.0, hip=(0, 50, -48), hip_p=14.0, chest=(0, 66, 46), chest_p=18.0, belly=4.0, head=(0, 108, 76), hpitch=12.0, fl=(18, 22, 62), fr=(-18, 20, 72), fl_p=10.0, fr_p=10.0,
                                                      bl=(24, 0, -16), br=(-20, 0, -30.2), bl_p=-20.0, br_p=-12.5, tail=(-20, -10, 0, 20), fat=0.96)),
-                        (0.18, but(SLIDE, hip=(0, 46, -62), hip_p=4.0, chest=(0, 46, 54), chest_p=2.0, head=(0, 78, 88), hpitch=6.0, fl=(27, 26, 72), fr=(-27, 26, 72), fl_p=-20.0, fr_p=-20.0, bl=(22, 14, -96), bl_p=-90.0, br_p=-90.0,
+                        (0.18, but(SLIDE, hip=(0, 46, -62), hip_p=4.0, chest=(0, 46, 54), chest_p=2.0, head=(0, 78, 88), hpitch=6.0, fl=(25, 27, 90), fr=(-25, 27, 90), fl_p=-10.0, fr_p=-20.0, bl=(22, 14, -96), bl_p=-90.0, br_p=-90.0,
                                    br=(-22, 14, -98), fat=0.97, lid_l=0.2, lid_r=0.2, tail=(-6, 6, 20, 40))),
                         (0.27, but(SLIDE, hip=(0, 38, -62), hip_p=-6.0, chest=(0, 29, 53), head=(0, 53, 88), hpitch=0.0, fat=1.08, fl=(33, 16, 34), fr=(-33, 16, 34), fl_p=-60.0, fr_p=-60.0, bl=(20, 34, -114), br=(-20, 30, -114),
                                    tail=(12, 26, 40, 60))),
@@ -398,7 +399,7 @@ _splash = move(2.8, [
     (0.66, but(STAND, head=(0, 101, 56), hyaw=38.0, wide=1.14, look=(3.0, 1.0))), (0.84, DUCK), (1.04, {}), (1.20, REAR), (1.31, SMACK), (1.38, {}), (1.50, but(REAR, happy=1.0)), (1.61, SMACK),
     (1.70, but(SMACK, happy=0.0, lid_l=0.0, lid_r=0.0, wide=1.15, mouth=0.3)), (1.82, FACEFUL), (1.94, {}), (2.10, but(STAND, hip=(0, 43, -42), chest=(0, 40, 32), head=(0, 88, 58), lid_l=1.0, lid_r=1.0)), (2.44, {}),
     (2.60, but(STAND, head=(0, 97, 59), happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.4)), (2.74, dict(lid_l=0.0, lid_r=0.0, happy=0.0)), (2.8, STAND)],
-    dict(fr=[(0.05, 0.17, [(0.11, (-17, 15, 66), 20)]), (0.24, 0.37, [(0.30, (-17, 17, 68), 20)]), (0.70, 0.84, 5), (1.08, 1.31, [(1.20, (-17, 56, 62), 25), (1.26, (-17, 40, 76), 0)]),
+    dict(fr=[(0.02, 0.17, [(0.10, (-17, 15, 66), 20)]), (0.24, 0.37, [(0.30, (-17, 17, 68), 20)]), (0.70, 0.84, 5), (1.08, 1.31, [(1.20, (-17, 56, 62), 25), (1.26, (-17, 40, 76), 0)]),
              (1.40, 1.61, [(1.50, (-17, 54, 62), 25), (1.56, (-17, 38, 76), 0)]), (1.72, 1.86, 7), (2.52, 2.70, 6)],
          fl=[(1.09, 1.31, [(1.20, (17, 60, 62), 25), (1.26, (17, 42, 78), 0)]), (1.41, 1.61, [(1.50, (17, 58, 62), 25), (1.56, (17, 40, 78), 0)]), (1.74, 1.90, 7), (2.58, 2.76, 6)]),
     lag=dict(tail=0.06, tail_w=0.09, ear_l=0.04, ear_r=0.04), over=wringing)
