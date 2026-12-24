@@ -9,7 +9,9 @@ extends SceneTree
 ## memory jumped by about 420 MB (the test VM, 2026-12-24).
 ##   - no more than AT_ONCE are being drawn, in the page's order;
 ##   - every one gets its turn, and has its size before it;
-##   - a page thrown away half drawn, or a critter that is gone, keeps no turn.
+##   - no turn is ever kept, or every later picture would stay blank: not by
+##     a page thrown away half drawn, a critter that is gone, or a view whose
+##     viewport goes while it draws.
 ## Headless, nothing is drawn: the test says each frame was (drawn()), and
 ## there is no picture to read back (Godot says so, "t" is null, for each), so
 ## a view done with stays as it is.
@@ -87,6 +89,27 @@ func _initialize() -> void:
 	var d := page("custom:gone", most + 1)
 	check(CritterView._drawing == 0 and built(d).is_empty(), "a critter that is gone takes no turn: %d kept" % CritterView._drawing)
 	d.free()
+
+	# Their viewports gone while they draw: they end there, and the rest go on.
+	var e := page("kitten", n)
+	for i in most:
+		e.get_child(i)._vp.free()
+	for i in 60:
+		await drawn()
+	check(CritterView._drawing == 0 and built(e) == range(most, n), "views that cannot finish give their turns back: %d kept, %d of the other %d drawn" % [CritterView._drawing, built(e).size(), n - most])
+	e.free()
+
+	# Drawn to the end, thrown away part way through its second dozen, and
+	# drawn again, over and over: the count comes back to nothing.
+	for round in 5:
+		for frames in [60, 4, 60]:
+			var p := page("kitten", n)
+			for i in frames:
+				await drawn()
+			check(frames == 4 or built(p).size() == n, "round %d: all drawn" % round)
+			check(frames != 4 or (CritterView._drawing > 0 and built(p).size() > most and built(p).size() < n), "round %d: thrown away part way (%d built)" % [round, built(p).size()])
+			p.free()
+	check(CritterView._drawing == 0, "drawn, thrown away and drawn again, no turn is kept: %d" % CritterView._drawing)
 
 	print("SHOP PICTURES TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(1 if fails else 0)

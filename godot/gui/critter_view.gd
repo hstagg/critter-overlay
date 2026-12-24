@@ -216,32 +216,38 @@ func _ready() -> void:
 		_turn = true
 		_drawing += 1
 		_later.call()
-		if critter == null:
-			_give_turn_back()   # a homemade critter deleted since: nothing to draw
 	if still and critter != null:
-		# Once drawn, keep the picture and let the viewport go: dozens of
-		# live viewports cost the critters frames even when idle.
-		_vp.size = Vector2i(custom_minimum_size)
-		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		await get_tree().process_frame
-		await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		if not is_instance_valid(_vp):
-			return
-		var img := _vp.get_texture().get_image()
-		if img == null:
-			_give_turn_back()   # nothing to read back: it stays the view it is
-			return
-		var tex := _keep(_key, img)
-		var parent := get_parent()
-		if parent == null:
-			return
-		var pic := _still_of(tex, custom_minimum_size)
-		pic.modulate = modulate   # what the view was given is its picture's:
-		pic.material = material   # a shadow (light.gd shadow()), for a critter not yet met
-		parent.add_child(pic)
-		parent.move_child(pic, get_index())
-		queue_free()
+		await _take_picture()
+	# However that ended, the turn goes back: AT_ONCE kept for good would stop
+	# every picture after them. A view on its way out gives its turn back as it
+	# goes (_exit_tree), when its viewport has gone too.
+	if not is_queued_for_deletion():
+		_give_turn_back()
+
+
+func _take_picture() -> void:
+	# Once drawn, keep the picture and let the viewport go: dozens of
+	# live viewports cost the critters frames even when idle.
+	_vp.size = Vector2i(custom_minimum_size)
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(_vp):
+		return
+	var img := _vp.get_texture().get_image()
+	if img == null:
+		return   # nothing to read back: it stays the view it is
+	var tex := _keep(_key, img)
+	var parent := get_parent()
+	if parent == null:
+		return
+	var pic := _still_of(tex, custom_minimum_size)
+	pic.modulate = modulate   # what the view was given is its picture's:
+	pic.material = material   # a shadow (light.gd shadow()), for a critter not yet met
+	parent.add_child(pic)
+	parent.move_child(pic, get_index())
+	queue_free()
 
 
 func _process(delta: float) -> void:
