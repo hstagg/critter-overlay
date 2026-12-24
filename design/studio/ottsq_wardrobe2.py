@@ -172,7 +172,7 @@ def sword(level):
         s.limb('guard', R @ (a + u * 19 * m - n * 18 * m), R @ (a + u * 19 * m + n * 18 * m), 5.8 * m, 5.8 * m, part='guard')
         s.group('strap', k=1)                                                       # over the other shoulder, so that something holds it
         drop = f['neck'][2]
-        loop(s, 'strap', [R @ v3((w + 1) * math.cos(t), -drop - 14 + 13 * math.cos(t), (d + 2) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 25)], 2.6, 'strap')
+        loop(s, 'strap', [R @ v3((w + 1) * math.cos(t), -drop - 14 + 13 * math.cos(t), (d + 2) * math.sin(t)) for t in (np.linspace(0.95, 2.05, 15) * math.pi if level else np.linspace(0, 2 * math.pi, 25))], 2.6, 'strap')      # level: over the back only, or it bunches up under the chin
     return build
 
 
