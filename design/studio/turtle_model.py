@@ -19,6 +19,7 @@ DARK = '#3F3A33'
 DOME = np.array([102.0, 98.0, 100.0])        # half its width, its height over the rim, half its length
 HEAD = np.array([52.0, 47.8, 51.0])
 RIM_LOW, RIM_TOP = 0.0, 19.0                 # the rim band, up from the shell's own zero
+OUT = 1.17                                   # a paw beside the rim stands this far out, in rims
 PLASTRON = -11.0                             # the flat underneath
 
 DOWN = 11.0                                  # the shell's zero when it lies on its plastron
@@ -77,12 +78,21 @@ def model(pose, kind='common'):
             b.mark(arc, 6.0, '#FFFFFF', 0.30)
 
     # --- legs: columns with a flat sole, sliding up into the shell
-    feet = {}
+    feet, pushed = {}, {}
     for k, sx, sz in LEGS:
         out, door = p[k + 'e'], p[k + 'd']
         hip = W(sx * 50, 14, sz * 48)
         f = np.array([p[k + 'x'] * Z, p[k + 'y'], p[k + 'z'] * Z])
-        f = hip + (f - hip) * (0.12 + 0.88 * out)
+        g = Rb.T @ (f - o) / Z                                      # where it is to the shell. The rim is hard: a leg goes under it, never through it
+        far = max(math.hypot(g[0] / 112, g[2] / 110), 1e-3)
+        w = float(ramp(g[1], -21, -11))                             # high enough to meet the rim: then it stands clear of it
+        g[[0, 2]] *= 1 + w * max(0.0, OUT / far - 1)
+        flat = np.array([g[0], 0, g[2]]) / max(far, w * OUT)        # on the rim's edge, the way the foot is
+        hid = np.array([sx * 44, 12, sz * 42])
+        way = w * (flat * 0.84 + np.array([0, -17, 0])) + (1 - w) * (hid + g) / 2
+        u = 0.06 + 0.94 * out
+        f = o + Rb @ ((1 - u) ** 2 * hid + 2 * u * (1 - u) * way + u ** 2 * g) * Z
+        f[1] = max(f[1], min(0.0, p[k + 'y']))
         if door > 0:                                                # the forearm folded across the doorway, just inside it
             f = f * (1 - door) + W(-sx * 6, 2 + (6 if sx > 0 else 0), 84 + (5 if sx > 0 else 0)) * door
         Rf = ry(p['yaw'] - sx * 10 + sx * 55 * door) @ rx(p[k + 'p'])
@@ -90,13 +100,17 @@ def model(pose, kind='common'):
         r0 = 16.0 * (0.8 + 0.2 * out)
         n = 'leg-' + k
         b.group(n, k=5)
-        b.curve(n, [hip, (hip + sole) / 2 + Rf @ np.array([sx * 2, 2, 2]), sole + Rf @ np.array([0, 5, 0])], [17, 15.5, 15], n=2, part='leg')
+        mid = (hip + sole) / 2 + Rf @ np.array([sx * 2, 2, 2])
+        w *= out * (1 - door)
+        under = W(*(flat * 0.90 + np.array([0, -10, 0])))
+        under[1] = max(under[1], 14.0)
+        b.curve(n, [hip, mid * (1 - w) + under * w, sole + Rf @ np.array([0, 5, 0])], [17, 15.5, 15], n=2, part='leg')
         b.egg(n, sole, (r0 + 0.5, 11.5, r0 + 2.5), Rf, part='leg', cut=[((0, -1, 0), 9.0)])
         if (K.camera() @ b.at(Rf @ np.array([0, 0.1, 1])))[2] > 0.25 and out > 0.3:
             for x in (-7, 0, 7):
                 q = [Rf @ np.array([x, y, math.sqrt(max(0, 1 - (x / (r0 + 0.5)) ** 2 - (y / 11.5) ** 2)) * (r0 + 2.5)]) for y in (-7.5, -5, -2.5)]
                 b.mark([sole + v for v in q], 2.2, None, 0.7)
-        feet[k] = f
+        feet[k], pushed[k] = f, w > 0.02 and far < OUT
 
     # --- tail
     tl, tw, tu = p['tl'], math.radians(p['tw']), math.radians(p['tp'])
@@ -150,7 +164,7 @@ def model(pose, kind='common'):
     up = lambda v: b.at(v)
     if nk < 0.97:                                                    # drawn in at all, the front of the shell is in front of what it wears
         s.over, s.over_front = ('shell', 'rim'), float((K.camera() @ H)[2])
-    s.record = dict(head=(H, rh, R), body=up(W(0, 50, 0)), feet={k: (up(v), p['wall'] % 90 == 0 and p[k + 'y'] < 0.5 and p[k + 'e'] > 0.985 and p[k + 'd'] < 0.05) for k, v in feet.items()},
+    s.record = dict(head=(H, rh, R), body=up(W(0, 50, 0)), feet={k: (up(v), p['wall'] % 90 == 0 and p[k + 'y'] < 0.5 and p[k + 'e'] > 0.985 and p[k + 'd'] < 0.05 and not pushed[k]) for k, v in feet.items()},
                     bones=dict(tail=[up(v) for v in tail]),
                     anchors=dict(mouth=up(head + Rh @ np.array([0, -20, rh[2]])), paw=up(feet['fl']), scruff=up(W(0, RIM_TOP + 98, 0)), tail=up(tail[-1]),
                                  seat=up(W(0, RIM_TOP + 98, 0)), door=up(W(0, 34, 104))),

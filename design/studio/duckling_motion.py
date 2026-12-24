@@ -200,7 +200,7 @@ class Clip:
         for f in FEET[self.species]:
             G = np.array([_get(self.species, p, f) for p in P])
             q, up = G[:, :2] + gone, G[:, 2].copy()
-            down, w = up < 0.5, q.copy()
+            down, w = (up < 0.5) & np.array([p.get(f + 'e', 1.0) > 0.75 for p in P]), q.copy()     # a foot drawn half in is not standing on anything
             runs, i = [], 0
             while i < n:
                 j = i

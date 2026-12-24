@@ -75,7 +75,7 @@ TEXT = """\
 | Pose | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | STAND | 90 | 0 | 0 | 0 | 1.0 | 34/-2/0 | P | P | P | P | loose, tip down | open |
-| SIT | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open |
+| SIT | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open |
 | DOWN | 15 | 0 | 0 | -22 | 0.95 | 5/0/0 | E0.6 f16 o12 | E0.6 f16 o12 | E0.5 o10 | E0.5 o10 | out | open |
 | NAP | 40 | 0 | 0 | -22 | 1.15 | 30/6/10 | E0.9 f24 o10 | E0.7 f10 o14 | E1 b30 o8 | E0.5 o12 | limp | shut |
 | TUCK | 15 | 0 | 0 | -22 | 0 | 15/0/0 | E0 door | E0 door | E0 | E0 | in | shut |
@@ -112,7 +112,7 @@ TEXT = """\
 | 0.83 | 15 | 0 | 0 | 0 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | P | P | swings | open | 0 | square. End of T-IN |
 | 0.95 | 15 | 2 | 0 | -2 | 1.05 | 5/3/0 | P f10 o8 | P f10 o8 | P | P | up | half | 0 | feels behind for the floor |
 | 1.12 | 15 | -9 | 0 | -12 | 0.92 | 5/-3/0 | P f10 o8 | P f10 o8 | E0.4 f10 | E0.4 f10 | trapped | shut | 0 | **plonk** |
-| 1.40 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | hind feet pop out to the front. SIT |
+| 1.40 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | hind feet pop out to the front. SIT |
 
 
 
@@ -123,7 +123,7 @@ TEXT = """\
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
+| 0.00 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
 | 0.10 | 15 | -9 | 0 | -12 | 1.12 | 5/-6/0 | P f10 o8 | P f10 o8 | E0.7 f20 o14 | E0.7 f20 o14 | stiff | wide | 0.15 | jolts taller |
 | 0.40 | 15 | -9 | 0 | -12 | 1.12 | 5/-6/0 | P f10 o8 | P f10 o8 | E0.7 f20 o14 | E0.7 f20 o14 | stiff | wide | 0.15 | **frozen.** The beat of nothing |
 | 0.48 | 15 | -7 | 0 | -13 | 0.6 | 10/4/0 | P f10 o8 | P f10 o8 | E0.4 f10 | E0.4 f10 | stiff | shut | 0 | head shoots straight back |
@@ -148,7 +148,7 @@ TEXT = """\
 | 2.86 | 15 | -7 | 0 | -14 | 0.95 | -20/0/0 | P f4 | P f4 | E0.2 | E0.2 | in | open | 0 | second push: head out sideways, looks one way |
 | 3.22 | 15 | -7 | 0 | -14 | 0.98 | 38/0/0 | P f4 | P f4 | E0.3 f10 | E0.3 f10 | out | open | 0 | and the other |
 | 3.56 | 15 | -9 | 0 | -12 | 1.08 | 5/-4/0 | L6 f12 o8 | P f10 o8 | E0.4 f16 o14 | E0.6 f20 o14 | flick | open | 0 | front feet step out one at a time |
-| 4.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | arcs | 0 | all clear: small sigh, smile. SIT |
+| 4.00 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | arcs | 0 | all clear: small sigh, smile. SIT |
 
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
@@ -161,7 +161,7 @@ TEXT = """\
 | 1.80 | 15 | 0 | 0 | -22 | 0 | 15/0/0 | E0 door | E0 door | E0 | E0 | in | shut | 0 | hold, longer than is comfortable |
 | 2.40 | 15 | -7 | 0 | -14 | 0.38 | 15/-4/0 | P f4 | P f4 | E0 | E0 | in | half | 0 | the lid rises very slowly, both eyes narrowed |
 | 2.75 | 15 | -7 | 0 | -14 | 0.38 | 15/-4/0 | P f4 | P f4 | E0 | E0 | in | open | 0 | hold, a blink, then join A at 2.20 |
-| 3.90 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
+| 3.90 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
 
 
 
@@ -170,7 +170,7 @@ TEXT = """\
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | half | 0 | SIT, lids heavy |
+| 0.00 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | half | 0 | SIT, lids heavy |
 | 0.35 | 24 | -8 | 3 | -12 | 1.0 | 12/8/0 | P f10 o8 | L8 f14 o14 | E0.6 o14 | E0.6 o14 | behind | half | 0 | shuffles round on its rump |
 | 0.70 | 40 | -6 | -2 | -14 | 1.05 | 26/14/0 | L8 f18 | P f10 o14 | E0.5 o12 | E0.5 o12 | behind | shut | 0 | nods; head drops |
 | 0.85 | 40 | -7 | 0 | -13 | 1.1 | 28/-4/0 | P f18 | P f10 o14 | E0.5 o12 | E0.5 o12 | behind | open | 0 | catches itself |
@@ -183,13 +183,15 @@ TEXT = """\
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0.00 | 40 | 0 | 0 | -22 | 1.15 | 30/6/10 | E0.9 f24 o10 | E0.7 f10 o14 | E1 b30 o8 | E0.5 o12 | limp | shut | 0 | NAP |
-| 0.15 | 40 | 0 | 0 | -22 | 1.15 | 30/6/10 | E0.9 f24 o10 | E0.7 f10 o14 | E1 b30 o8 | E0.5 o12 | limp | left half | 0 | one eye. Hold 0.5 s |
-| 0.80 | 40 | 0 | 0 | -22 | 1.15 | 30/6/10 | E0.9 f24 o10 | E0.7 f10 o14 | E1 b30 o8 | E0.5 o12 | twitch | right half | 0 | shuts it, opens the other |
-| 1.15 | 38 | 0 | 0 | -22 | 1.05 | 24/-4/-6 | E0.8 f20 o10 | E0.7 f12 o14 | E0.8 b16 o8 | E0.5 o12 | up | half | 0 | head peels off the floor, wobbly |
-| 1.50 | 34 | 1 | 0 | -21 | 0.9 | 18/6/0 | P f16 o8 | P f14 o10 | E0.6 o12 | E0.6 o12 | up | shut | 0 | plants both front feet, gathers |
-| 1.80 | 25 | -10 | 0 | -11 | 1.05 | 10/-6/0 | P f12 o8 | P f12 o8 | E0.6 f12 o14 | E0.6 f12 o14 | behind | shut | 0 | **push**: front end up, too far |
-| 2.10 | 15 | -8 | 2 | -13 | 1.0 | 5/2/0 | L5 f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | half | 0 | shuffles square |
-| 2.60 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | flick | open | 0 | two slow blinks. SIT |
+| 0.30 | 40 | 0 | 0 | -22 | 1.15 | 30/6/10 | E0.9 f24 o10 | E0.7 f10 o14 | E1 b30 o8 | E0.5 o12 | limp | left open | 0 | one eye |
+| 0.62 | 40 | 0 | 0 | -22 | 1.15 | 30/6/10 | E0.9 f24 o10 | E0.7 f10 o14 | E1 b30 o8 | E0.5 o12 | twitch | left open | 0 | held: what's all this? |
+| 0.72 | 40 | 0 | 0 | -22 | 1.12 | 30/2/6 | E0.9 f24 o10 | E0.7 f10 o14 | E1 b30 o8 | E0.5 o12 | twitch | open | 0 | then the other |
+| 1.05 | 40 | 0 | 0 | -22 | 1.15 | 4/-12/-6 | E0.8 f20 o10 | E0.7 f12 o14 | E0.8 b16 o8 | E0.5 o12 | up | open | 0 | the head comes up and round to you |
+| 1.32 | 40 | 0 | 0 | -22 | 1.15 | 4/-12/-6 | E0.8 f20 o10 | E0.7 f12 o14 | E0.8 b16 o8 | E0.5 o12 | up | open | 0 | looks |
+| 1.50 | 34 | 1 | 0 | -21 | 0.9 | 18/6/0 | P f16 o8 | P f14 o10 | E0.6 o12 | E0.6 o12 | up | open | 0 | plants both front feet, gathers |
+| 1.80 | 25 | -10 | 0 | -11 | 1.05 | 10/-6/0 | P f12 o8 | P f12 o8 | E0.6 f12 o14 | E0.6 f12 o14 | behind | open | 0 | **push**: front end up, too far |
+| 2.10 | 15 | -8 | 2 | -13 | 1.0 | 5/2/0 | L5 f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | shuffles square |
+| 2.60 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | flick | open | 0 | two slow blinks. SIT |
 
 
 ### 3.6 stretch
@@ -214,14 +216,14 @@ TEXT = """\
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
+| 0.00 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
 | 0.35 | 15 | -7 | 0 | -13 | 0.8 | 15/8/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | half | 0.1 | sinks in, chin down: here it comes |
 | 0.80 | 15 | -10 | 0 | -11 | 1.3 | 25/-24/0 | P f10 o8 | P f10 o8 | E0.8 f24 o14 | E0.8 f24 o14 | stiff | shut | 0.8 | neck climbs, mouth opens as it rises |
 | 1.05 | 15 | -10 | 0 | -11 | 1.35 | 25/-32/4 | P f10 o8 | P f10 o8 | E0.8 f24 o14 | E0.8 f24 o14 | stiff | shut | 1 | widest; hind toes spread |
 | 1.50 | 15 | -10 | 0 | -11 | 1.35 | 25/-32/-4 | P f10 o8 | P f10 o8 | E0.8 f24 o14 | E0.8 f24 o14 | stiff | shut | 1 | hold; only the head rolls 4 to -4 |
 | 1.70 | 15 | -7 | 0 | -14 | 0.9 | 15/6/0 | P f10 o8 | P f10 o8 | E0.5 f18 o14 | E0.5 f18 o14 | behind | shut | 0 | **clop** |
-| 2.10 | 15 | -8 | 0 | -13 | 0.95 | 8/2/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | half | 0.2 | smacks its lips twice |
-| 2.50 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
+| 2.10 | 15 | -11 | 0 | -15 | 0.95 | 8/2/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | half | 0.2 | smacks its lips twice |
+| 2.50 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
 
 
 ### 3.8 Looking: look_at_cursor and sit_and_look
@@ -233,35 +235,35 @@ TEXT = """\
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
-| 0.15 | 15 | -8 | 0 | -13 | 0.9 | 5/2/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | up | wide | 0 | tiny duck; pupils go to the side |
+| 0.00 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
+| 0.15 | 15 | -11 | 0 | -15 | 0.9 | 5/2/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | up | wide | 0 | tiny duck; pupils go to the side |
 | 0.50 | 15 | -9 | 0 | -12 | 1.3 | 25/-6/16 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | up | wide | 0 | neck up, head cocked |
 | 1.05 | 15 | -9 | 0 | -12 | 1.3 | 25/-6/16 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | up | wide | 0 | dead still |
 | 1.25 | 15 | -9 | 0 | -12 | 1.3 | 20/-6/-14 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | up | open | 0 | cocks it the other way, 5 drawings |
 | 1.75 | 15 | -9 | 0 | -12 | 1.3 | 20/-6/-14 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | up | open | 0 | still |
-| 2.20 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | drops | half | 0 | nothing. Sinks back. SIT |
+| 2.20 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | drops | half | 0 | nothing. Sinks back. SIT |
 
 ### 3.10 sneeze
 
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
-| 0.25 | 15 | -8 | 0 | -13 | 1.1 | 12/-10/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | half | 0.2 | ah... |
+| 0.00 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
+| 0.25 | 15 | -11 | 0 | -15 | 1.1 | 12/-10/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | half | 0.2 | ah... |
 | 0.45 | 15 | -9 | 0 | -12 | 1.05 | 12/-8/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | up | half | 0.15 | it nearly passes |
 | 0.75 | 15 | -11 | 0 | -10 | 1.35 | 12/-26/0 | P f10 o8 | P f10 o8 | E0.7 f20 o14 | E0.7 f20 o14 | up | shut | 0.5 | AH... Hold 0.12 s |
 | 0.92 | 15 | -4 | 0 | -16 | 1.3 | 12/18/0 | P f10 o8 | P f10 o8 | E0.4 f16 o12 | E0.4 f16 o12 | flung out | shut | 0.9 | **choo**: 2 drawings, puffs off the nose |
-| 1.00 | 15 | -9 | 0 | -12 | 0.15 | 15/0/0 | P f16 o8 | P f16 o8 | E0.3 f10 | E0.3 f10 | stiff | shut | 0 | recoil: head shot into the arch, shell skids back 8 units |
-| 1.50 | 15 | -8 | 0 | -13 | 0.15 | 15/0/0 | P f16 o8 | P f16 o8 | E0.4 f14 o12 | E0.4 f14 o12 | down | wide | 0 | hold. Two round eyes in the dark: who did that? |
-| 1.90 | 15 | -8 | 0 | -13 | 0.8 | 5/0/0 | P f16 o8 | P f16 o8 | E0.6 f20 o14 | E0.6 f20 o14 | down | open | 0 | slides out |
-| 2.30 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | flick | open | 0 | small sniff, front feet shuffle up. SIT |
+| 1.03 | 15 | -9 | 0 | -12 | 0.15 | 15/0/0 | P f16 o8 | P f16 o8 | E0.3 f10 | E0.3 f10 | stiff | shut | 0 | recoil: head shot into the arch, shell skids back 8 units |
+| 1.50 | 15 | -11 | 0 | -15 | 0.15 | 15/0/0 | P f16 o8 | P f16 o8 | E0.4 f14 o12 | E0.4 f14 o12 | down | wide | 0 | hold. Two round eyes in the dark: who did that? |
+| 1.90 | 15 | -11 | 0 | -15 | 0.8 | 5/0/0 | P f16 o8 | P f16 o8 | E0.6 f20 o14 | E0.6 f20 o14 | down | open | 0 | slides out |
+| 2.30 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | flick | open | 0 | small sniff, front feet shuffle up. SIT |
 
 ### 3.11 shake_off
 
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
+| 0.00 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
 | 0.35 | 15 | 0 | 0 | -5 | 0.85 | 10/6/0 | P f10 o14 | P f10 o14 | P o10 | P o10 | down | shut | 0 | gets up, feet wide, head low |
 | 0.48 | 15 | 0 | 0 | -5 | 1.1 | 40/4/14 | P f10 o14 | P f10 o14 | P o10 | P o10 | down | shut | 0 | the head starts alone |
 | 0.60 | 15 | 0 | 9 | -5 | 1.1 | -15/4/-14 | P f10 o14 | P f10 o14 | P o10 | P o10 | right | shut | 0 | shell joins, always the other way from the head |
@@ -270,14 +272,14 @@ TEXT = """\
 | 1.25 | 15 | 0 | -7 | -5 | 1.0 | 10/0/0 | P f10 o14 | P f10 o14 | P o10 | P o10 | left | open | 0 | the head has stopped, the shell has not |
 | 1.50 | 15 | 0 | 3 | -5 | 1.0 | 10/-4/0 | P f10 o14 | P f10 o14 | P o10 | P o10 | right | open | 0 | pupils glance up at it |
 | 1.65 | 15 | 0 | 0 | -5 | 1.0 | 8/0/0 | P f10 o14 | P f10 o14 | P o10 | P o10 | flick | open | 0 | the tail shakes last, by itself |
-| 2.10 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | plonk (as 3.3). SIT |
+| 2.10 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | plonk (as 3.3). SIT |
 
 ### 3.12 tickle: the shell-scratch dance
 
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
+| 0.00 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
 | 0.10 | 28 | -2 | 0 | -8 | 0.85 | 8/4/0 | P f14 | P f14 | P | P | up | wide | 0.2 | oh! |
 | 0.25 | 40 | 5 | 0 | -4 | 1.25 | 15/-14/0 | P f14 | P f14 | P o10 | P o10 | up | arcs | 0.6 | rump **up**, chin up |
 | 0.25 | 52 | 5 | 8 | -4 | 1.25 | 15/-14/10 | P f14 | P f14 | P o10 | L4 o10 | flung left | arcs | 0.6 | loop: hips one way |
@@ -291,14 +293,14 @@ TEXT = """\
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
+| 0.00 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
 | 0.20 | 15 | -6 | 0 | -15 | 0.7 | 5/4/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | up | wide | 0 | sees you, sinks |
 | 0.50 | 15 | -4 | 0 | 5 | 1.4 | 0/-10/0 | P f10 | P f10 | P | P | up | arcs | 0.5 | **up** on all four toes |
 | 0.75 | 15 | -4 | -6 | 4 | 1.25 | 0/2/8 | L46 f44 o26 | P f10 | P | P | wags | arcs | 0.5 | one foot up, a nod |
 | 0.95 | 15 | -4 | -6 | 4 | 1.4 | 0/-10/8 | L70 f44 o38 | P f10 | P | P | wags | arcs | 0.6 | waves: toes up, down, up |
 | 1.35 | 15 | -4 | -6 | 4 | 1.25 | 0/2/8 | L46 f44 o26 | P f10 | P | P | wags | arcs | 0.5 | second nod and wave |
 | 1.60 | 15 | 0 | 0 | -4 | 1.0 | 5/2/0 | P f10 o8 | P f10 o8 | P | P | wags | arcs | 0.2 | foot stamps down |
-| 2.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | sits. SIT |
+| 2.00 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | sits. SIT |
 
 
 ### 3.14 dance
@@ -330,7 +332,7 @@ TEXT = """\
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
+| 0.00 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
 | 0.35 | 8 | 3 | 0 | -17 | 0.6 | 5/8/0 | P f10 o8 | P f10 o8 | P o8 | P o8 | trembles | shut | 0 | crouch on four, winds right down. Hold 0.15 s |
 | 0.60 | 0 | -6 | 0 | 9 | 1.2 | 0/-10/0 | P f10 | P f10 | P | P | down | shut | 0 | launch, legs straight |
 | 0.70 | 0 | 0 | 0 | air | 0 | 0/0/0 | E0 | E0 | E0 | E0 | in | shut | 0 | everything in, on the way up |
@@ -339,7 +341,7 @@ TEXT = """\
 | 1.18 | 0 | 0 | 0 | -22 | 0.6 | 0/6/0 | E0.8 f10 o30 | E0.8 f10 o30 | E0.7 o26 | E0.7 o26 | up | shut | 0 | **belly flop**, legs flat out, puffs |
 | 1.35 | 4 | 3 | 0 | -21 | 0.7 | 4/4/0 | E0.8 f10 o30 | E0.8 f10 o30 | E0.7 o26 | E0.7 o26 | drops | shut | 0 | rocks 4, -2, 1 |
 | 1.75 | 10 | 0 | 0 | -22 | 1.3 | 5/-14/0 | E0.8 f10 o30 | E0.8 f10 o30 | E0.7 o26 | E0.7 o26 | wags | arcs | 0.8 | head up, beaming |
-| 2.20 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | pushes up as in 3.5. SIT |
+| 2.20 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | pushes up as in 3.5. SIT |
 
 ### 3.17 Hop and landing
 
