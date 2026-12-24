@@ -38,20 +38,20 @@ UP = dict(elbow=(1.0, -0.5, 0.1))
 
 # --- picked up, held, let go -------------------------------------------------------------------------------------------------------------
 clip('pickup', seat([
-    (0, SIT), (0.13, dict(hip=(0, 47, -14), hip_p=76.0, chest=(0, 106, -1), chest_p=87.0, broad=1.28, head=(0, 146, 18), hpitch=-2.0, ear_l=-14.0, ear_r=-14.0, wide=1.14, **ARMS(56, 84, 26, -30, 20), **UP)),
+    (0, SIT), (0.13, dict(hip=(0, 47, -14), hip_p=76.0, chest=(0, 106, -1), chest_p=87.0, broad=1.28, head=(0, 146, 18), hpitch=-2.0, ear_l=-14.0, ear_r=-14.0, wide=1.14, **ARMS(56, 84, 26, -30, 20), **UP)), (0.26, dict(hip=(0, 48, -4), chest=(0, 105, 0), head=(0, 145, 20), y=14.0, mouth=0.2, **SOLES(33, 0, 27, 36, 8))),
     (0.38, but(HELD, y=31.0, hip_p=88.0, head=(0, 141, 20), hpitch=-7.0, mouth=0.35, wide=1.14, **ARMS(68, 90, 24, -30, 24), **pair('b', (24, -18, 8), p=-32.0, w=6.0))), (0.60, HELD)]), 0.60, 'sit', 'held', fps=30)
 
 
-def dangling(t, T=2.0):
+def dangling(t, T=1.6):
     """It hangs from the scruff: the body swings, its feet a beat behind that, its arms a beat behind the shoulders."""
     q = lambda late: math.sin(TAU * t / T - late) + math.sin(late)
     a, legs, toes, arms = q(0.0), q(0.6), q(1.0), q(0.5)
     k = math.sin(2 * TAU * t / T)
-    return dict(lean=5.0 * a, chest=(1.5 * a, 0, 0), hip=(6.5 * a, 0, 0), hip_w=5 * legs, bl=(12 * legs, 1.5 * k, 4 * toes), br=(12 * legs, -1.5 * k, -4 * toes), bl_w=5 * toes, br_w=-5 * toes, bl_p=5 * toes, br_p=-5 * toes,
+    return dict(lean=8.0 * a, chest=(2 * a, 0, 0), hip=(9 * a, 0, 0), hip_w=5 * legs, bl=(15 * legs, 1.5 * k, 4 * toes), br=(15 * legs, -1.5 * k, -4 * toes), bl_w=5 * toes, br_w=-5 * toes, bl_p=5 * toes, br_p=-5 * toes,
                 fl=(5 * arms, 1.5 * arms, 0), fr=(5 * arms, -1.5 * arms, 0), hroll=-2.5 * a, hyaw=4 * a, ear_l=2 * k, ear_r=2 * k)
 
 
-clip('held', rest(HELD, dangling, blink(1.3)), 2.0, 'held', 'held', loop=True, fps=15)
+clip('held', rest(HELD, dangling, blink(1.1)), 1.6, 'held', 'held', loop=True, fps=15)
 clip('let-go', seat([(0, HELD), (0.12, dict(ear_l=-20.0, ear_r=-20.0, lid_l=0.6, lid_r=0.6)), (0.26, AIR)]), 0.26, 'held', 'air', fps=30)
 clip('put-down', seat([
     (0, HELD), (0.12, but(SIT, y=5.0, hip=(0, 48, -8), hip_p=74.0, chest=(0, 99, -1), chest_p=86.0, broad=1.26, head=(0, 141, 14), hpitch=3.0, look=(0.0, -3.0), **ARMS(60, 78, 26, -40, 10), **SOLES(38, 6, 34, 40))),      # it reaches for the floor
@@ -117,8 +117,8 @@ def climb(t, down=False):
     hx, hy, hz = WALL['head']
     p['chest'] = (WALL['chest'][0] + 3 * r, WALL['chest'][1] + 5 * pull - 4 * sag, WALL['chest'][2])
     p['hip'] = (WALL['hip'][0] - 2 * r, WALL['hip'][1] - 3.5 * pull - 3 * sag, WALL['hip'][2] - 2 * pull)
-    p['head'] = (hx + 4 * r, hy + 4 * pull - 2 * abs(r) - 4 * sag, hz - 7 * max(0.0, r) + 3 * max(0.0, -r) - 2 * pull)
-    p['hyaw'], p['hpitch'], p['hroll'] = WALL['hyaw'] - 14 * max(0.0, r) - 6 * min(0.0, r) + (0 if not down else -4), WALL['hpitch'] + 5 * pull - (16 if down else 0), 8 * abs(r) - 3 * pull
+    p['head'] = (hx + 4 * r, hy + 4 * pull - 2 * abs(r) - 4 * sag, hz - 7 * max(0.0, r) - 6 * out(0.1, 0.5) + 3 * max(0.0, -r) - 2 * pull)
+    p['hyaw'], p['hpitch'], p['hroll'] = WALL['hyaw'] - 8 * max(0.0, r) - 6 * min(0.0, r) + (0 if not down else -4), WALL['hpitch'] + 5 * pull - (16 if down else 0), 8 * abs(r) - 3 * pull
     p['lid_l'] = p['lid_r'] = 0.75 * out(0.28, 0.48) ** 2 * (0 if down else 1)      # screwed up for one pull of the two, or it is a tic
     return p
 
@@ -136,12 +136,12 @@ TO_WALL = 68.0                                                          # it sta
 _in = lambda t: (TO_WALL * float(K.ease(min(1.0, max(0.0, (t - 0.28) / 0.66)))), 0.0)
 clip('wall-on', act(1.36, [
     (0, STAND), (0.28, dict(hip=(0, 49, -37), hip_p=10.0, chest=(0, 61, 18), chest_p=12.0, head=(0, 109, 46), hpitch=14.0, fat=1.03)),
-    (0.62, dict(fat=1.0, hip=(0, 55, -14), hip_p=52.0, chest=(0, 96, 6), chest_p=60.0, head=(0, 146, 14), hpitch=8.0, fr=(-28, 96, 44), fr_p=62.0, fl=(28, 84, 44), fl_p=50.0, elbow=WALL['elbow'], bl=(28, 0, -20), br=(-28, 0, 2))),
-    (0.94, dict(hip=(0, 52, 0), hip_p=70.0, chest=(0, 103, 6), chest_p=72.0, head=(0, 151, 0), hpitch=10.0, fr=(-26, 116, 66), fr_p=88.0, fl=(26, 128, 66), fl_p=88.0, br=(-28, 0, 14), br_p=0.0, bl=(28, 0, 10), knee=WALL['knee'])), (1.36, WALL)],
-    dict(fr=[(0.28, 0.62, [(0.40, (-30, 34, 62), 10), (0.52, (-30, 74, 70), 40)]), (0.72, 0.92, 4), (1.14, 1.30, 3)], fl=[(0.36, 0.66, [(0.47, (30, 34, 62), 10), (0.58, (30, 70, 68), 36)]), (0.76, 0.94, 4), (1.18, 1.34, 3)], br=[(0.34, 0.56, 9), (0.92, 1.14, 5)], bl=[(0.52, 0.76, 9), (1.10, 1.32, 5)]), path=_in, lag=EARS), 1.36, 'stand', 'wall', fps=30, path=_in)
+    (0.62, dict(fat=1.0, hip=(0, 55, -14), hip_p=52.0, chest=(0, 96, 6), chest_p=60.0, head=(0, 146, 14), hpitch=8.0, fr=(-28, 100, 82), fr_p=70.0, fl=(28, 90, 78), fl_p=60.0, elbow=WALL['elbow'], bl=(28, 0, -20), br=(-28, 0, 2))),
+    (0.94, dict(hip=(0, 52, 0), hip_p=70.0, chest=(0, 103, 6), chest_p=72.0, head=(0, 151, 0), hpitch=10.0, fr=(-26, 98, 66), fr_p=88.0, fl=(26, 122, 66), fl_p=88.0, br=(-28, 0, 14), br_p=0.0, bl=(28, 0, 10), knee=WALL['knee'])), (1.36, WALL)],
+    dict(fr=[(0.28, 0.62, [(0.40, (-32, 34, 66), 10), (0.51, (-32, 74, 84), 40)]), (0.72, 0.92, 4), (1.14, 1.30, 3)], fl=[(0.36, 0.66, [(0.47, (30, 34, 66), 10), (0.58, (30, 70, 80), 36)]), (0.76, 0.94, 4), (1.18, 1.34, 3)], br=[(0.34, 0.56, 9), (0.90, 1.16, [(0.98, (-46, 14, 26), 14), (1.07, (-46, 28, 54), 56)])], bl=[(0.52, 0.76, 9), (1.10, 1.32, 5)]), path=_in, lag=EARS), 1.36, 'stand', 'wall', fps=30, path=_in)
 _off = lambda t: (-TO_WALL * float(K.ease(min(1.0, max(0.0, (t - 0.12) / 0.40)))), 0.0)      # it pushes off, so it falls clear of the wall and lands clear of it
 clip('wall-off', seat([
-    (0, WALL), (0.16, dict(hip=(0, 46, 14), hip_p=70.0, chest=(0, 98, 8), head=(0, 148, -4), hyaw=20.0, hpitch=-6.0)), (0.34, dict(hip=(0, 48, 0), chest=(0, 100, -6), chest_p=94.0, head=(0, 148, -14), hyaw=14.0, wide=1.14, ear_l=-14.0, ear_r=-14.0, **ARMS(50, 104, 50, 60))),
+    (0, WALL), (0.16, dict(hip=(0, 46, 14), hip_p=70.0, chest=(0, 98, 8), head=(0, 148, -4), hyaw=20.0, hpitch=-6.0)), (0.27, dict(hip=(0, 50, 0), hip_p=78.0, chest=(0, 101, -4), head=(0, 150, -12), bl=(28, 16, 86), br=(-28, 34, 86))), (0.36, dict(hip=(0, 48, 0), chest=(0, 100, -6), chest_p=94.0, head=(0, 148, -14), hyaw=14.0, wide=1.14, ear_l=-14.0, ear_r=-14.0, **ARMS(50, 104, 50, 60))),
     (0.56, but(AIR, y=22.0))]), 0.56, 'wall', 'air', fps=30, path=_off)
 
 # --- up in the air on its own account ------------------------------------------------------------------------------------------------------------------------

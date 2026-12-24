@@ -137,12 +137,14 @@ def model(p, version=''):
         s.egg(n, W(c), r, B @ Rp, part=part, rest=((0, 0, 0), r))
         soles[n] = (W(c), B @ Rp, max(r))
         feet[n] = (W(foot), W(foot)[1] < 0.4 and abs(p[n + '_p']) < 12)
-    faces = -(K.camera() @ B @ Lh)[2, 2]
-    on = 'tail' if faces > 0.80 or abs(faces) < 0.24 else 'torso'        # at a slant its curl would break into a hook and a tick: then it is only part of the outline
-    if on == 'tail':
+    y = abs((p['yaw'] + 180) % 360 - 180)                                # seen from the side as it stands, or from behind; at a slant its curl breaks into a hook and a tick, so it grows and shrinks with the turn
+    beside = K.ease((y - 56) / 14) * (1 - K.ease((y - 108) / 14)) * K.ease((p['hip'][1] - 48) / 8) * (1 - K.ease((math.sin(math.radians(p['hip_p'])) - 0.45) / 0.3))
+    g = float(max(beside, K.ease((y - 146) / 12)))
+    if g > 0.02:
         s.group('tail', k=6, into='torso', kin=9, root=W(hip + Lh @ v3(0, 24, -32)), reach=15)          # a flat tuft that hangs, joined along its top
-    up = lambda q: v3(q[0], max(q[1], 14.0 + max(0.0, p['y'])), q[2])    # sat on, it is squashed up behind, never under the floor; lifted, it stays as high on its body
-    s.limb(on, up(W(hip + Lh @ v3(0, 22, -31))), up(W(hip + Lh @ v3(0, 8, -41))), 9, 11.5, flat=0.7, near=B @ Lh @ v3(0, 0, -1), part='tail')
+        up = lambda q: v3(q[0], max(q[1], 14.0 + max(0.0, p['y'])), q[2])      # sat on, it is squashed up behind, never under the floor; lifted, it stays as high on its body
+        deep = 16 * (1 - g)
+        s.limb('tail', up(W(hip + Lh @ v3(0, 22, -31 + deep))), up(W(hip + Lh @ v3(0, 8 + deep * 0.6, -41 + deep * 1.3))), 9, 11.5, flat=0.7, near=B @ Lh @ v3(0, 0, -1), part='tail')
     # --- head
     q = 1 + 0.10 * p['cheek']
     sk = SKULL * v3(q ** 0.5, 1 / q, q ** 0.5)
@@ -158,10 +160,10 @@ def model(p, version=''):
         s.egg(g, H + R @ (v3(sd * (57.5 + max(0, e) * 0.10), 47 - max(0, e) * 0.16, -6) * (1 - flat) + v3(sd * 0.80, 0.30, -0.52) * SKULL * 1.03 * flat), (17.5, 17.5, 11.5), E, part='ear')
     if version == 'bamboo':
         t = p['sprig']                                                  # which way it sticks out: it slides through as the panda turns round
-        a, b = H + R @ v3(-36 * t, -20 - 6 * (1 - abs(t)), 70), H + R @ v3(28 * t, -42 + 6 * (1 - abs(t)), 72)
-        s.group('stem', k=1)
+        a, b = H + R @ v3(-36 * t, -20 - 6 * (1 - abs(t)), 83), H + R @ v3(28 * t, -42 + 6 * (1 - abs(t)), 85)
+        s.group('stem', k=1, ink=False)
         s.limb('stem', a, b, 4.2, 4.2, part='stem', rest=((0, 0, 0), 68))
-        s.group('leaf', k=1)
+        s.group('leaf', k=1, ink=False)
         s.egg('leaf', b - R @ v3(3.0 * t, 11.5, -1), (4.6, 11.5, 2.6), R @ rot(0, 0, 22 * t), part='leaf')                # it hangs from the free end, clear of its nose
     # --- the record
     C = K.camera()
