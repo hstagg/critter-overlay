@@ -668,6 +668,7 @@ func _ready() -> void:
 		_run_look_demo.call_deferred()
 
 	tray = Tray.new()
+	tray.native = native
 	add_child(tray)
 	toasts.beside = tray.covers
 	tray.spawn_pressed.connect(spawn_now)

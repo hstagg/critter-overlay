@@ -99,6 +99,7 @@ func checks() -> Array:
 		["The app", "shop", "The Shop", "Dress up, dyes, treats, showpieces, perk clothes.", "open:shop"],
 		["The app", "shop_mine", "The Shop's Mine filter", "Press Mine above the tiles: only what you own is listed (the clothes that fit this critter, and your showpieces). With nothing owned yet it says so. Buy something and it is there.", "open:shop"],
 		["The app", "sound_once", "A critter's sound switch is in one place", "Sound has Pop sounds, Volume and Play through, and no list of critters. Each critter's own switch and play button are on its page, opened from its card in the Collection. Let go of the volume slider: a pop plays.", "open:sound"],
+		["The app", "tray_away", "The menu by the clock closes when you click elsewhere", "With the kitten behind the taskbar's arrow: open the menu from there and read it for a while (it stays), then click the desktop, or another app: it closes. Open it again and click the kitten in the flyout: that closes it too. tray_test.gd checks it with a stand-in for Windows.", ""],
 		["The app", "tray_berries", "The tray panel always shows your berries", "Click the tray icon: the berry count is in the box whether or not a gift is counting down (and while paused or napping), and the chip beside Spawn a critter says costs and the price.", ""],
 		["The app", "shortcuts", "Shortcuts", "Change the pause keys and set a spawn key in Settings > App; try them from another app.", "open:system"],
 		["The app", "startup", "Start with Windows", "Restart the laptop: does it come back on its own?", ""],

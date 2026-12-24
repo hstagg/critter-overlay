@@ -7,6 +7,12 @@ extends Node
 ## Settings. The panel is a small borderless popup window that closes when
 ## anything else is clicked, and follows Windows' light or dark mode.
 ##
+## Opened from behind the taskbar's arrow it never has Windows' focus, though
+## Godot says it does, so there is no focus to lose and it stayed up whatever
+## you clicked. So while it is open it also watches whose window is in front:
+## the arrow's flyout stays there while you read, and only a click elsewhere
+## changes it (measured on the test VM, 2026-12-24).
+##
 ## main.gd feeds it with update() and listens to the signals.
 
 signal spawn_pressed
@@ -39,6 +45,7 @@ var info := {
 	"rare_hour_until": "",      # "22:00" while Rare Hour is on
 }
 
+var native: RefCounted = null  # CritterNative, or null (main.gd)
 var indicator: StatusIndicator
 var panel: Window
 var _last_click := -10.0
@@ -46,6 +53,7 @@ var _dark := false
 var _drawn_from := {}          # what the open panel was built from (_drawn)
 var _gift_bar: ProgressBar     # its gift bar, moved where it stands
 var _icon := Rect2i()          # where the icon was when the panel opened: it stays by that
+var _front := 0                # the window in front since it opened, 0 before the first look
 
 
 func _ready() -> void:
@@ -72,6 +80,17 @@ func update(new_info: Dictionary) -> void:
 				_build()
 		elif is_instance_valid(_gift_bar):
 			_gift_bar.value = info.gift_progress
+
+
+func _process(_delta: float) -> void:
+	if panel == null or not panel.visible or native == null or not native.has_method("front_window"):
+		return
+	var f: Dictionary = native.front_window()
+	if f.is_empty() or f.id == _front:   # none: Windows is between two
+		return
+	if _front != 0 and not f.own:
+		close()
+	_front = f.id
 
 
 func _held() -> bool:
@@ -151,6 +170,7 @@ func open() -> void:
 		panel.focus_exited.connect(close)
 		add_child(panel)
 	_icon = _icon_rect()
+	_front = 0
 	_build()
 	panel.show()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, panel.get_window_id())   # one vsync'd window only
@@ -280,7 +300,7 @@ func _build() -> void:
 				rh.add_child(_label("Rare Hour until %s" % info.rare_hour_until, 13, c.rh_ink, 800))
 				bc.add_child(rh)
 		"paused":
-			bc.add_child(_wrap("Everyone stays hidden until you resume. " + ("Your time still counts towards the next gift." if info.gift_min >= 0.0 else "Your time still counts."), 13, c.ink2))
+			bc.add_child(_wrap("Everyone stays hidden, notes too, until you resume. " + ("Your time still counts towards the next gift." if info.gift_min >= 0.0 else "Your time still counts."), 13, c.ink2))
 		_:
 			bc.add_child(_wrap("Away for %s. %s curled up asleep." % [_mins(info.away_min), _sleepers()], 13, c.ink2))
 	# The berries, whatever else the box says: they used to show only when no

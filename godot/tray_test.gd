@@ -18,6 +18,9 @@ extends SceneTree
 ## berry, jumped 57 px down: a click meant for Quit opened Settings (test VM,
 ## 2026-12-24).
 ##
+## And it closes when you click elsewhere, though from behind the arrow it
+## never had Windows' focus to lose.
+##
 ## Run: godot --headless --path godot --script res://tray_test.gd
 
 const Tray := preload("res://gui/tray.gd")
@@ -31,6 +34,13 @@ class Moved extends Tray:
 
 	func _usable(_icon: Rect2i) -> Rect2i:
 		return Rect2i(0, 0, 1280, 752)
+
+
+class FakeNative extends RefCounted:
+	var front := {}
+
+	func front_window() -> Dictionary:
+		return front
 
 
 var fails := 0
@@ -116,6 +126,45 @@ func _stays() -> void:
 	tray.free()
 
 
+func _clicked_away() -> void:
+	# As measured on the test VM: the arrow's flyout is in front while the
+	# panel is read, and the desktop after a click on it.
+	var flyout := {"id": 394134, "own": false}
+	var desktop := {"id": 65780, "own": false}
+	var tray := Moved.new()
+	var windows := FakeNative.new()
+	root.add_child(tray)
+	await process_frame
+	tray.native = windows
+	windows.front = flyout
+	tray.open()
+	tray._process(0.0)
+	tray._process(0.0)
+	windows.front = {}
+	tray._process(0.0)
+	windows.front = flyout
+	tray._process(0.0)
+	check(tray.panel.visible, "opened behind the arrow, it stays while nothing else is clicked")
+	windows.front = desktop
+	tray._process(0.0)
+	check(not tray.panel.visible, "and closes when the desktop is clicked")
+	tray.open()
+	tray._process(0.0)
+	check(tray.panel.visible, "opened again, it stays with the desktop in front")
+	windows.front = {"id": 7, "own": true}
+	tray._process(0.0)
+	check(tray.panel.visible, "and when it gets the focus itself, or a note of ours does")
+	windows.front = {"id": 8, "own": false}
+	tray._process(0.0)
+	check(not tray.panel.visible, "and closes for another app")
+	tray.native = null
+	tray.open()
+	tray._process(0.0)
+	check(tray.panel.visible, "without the native layer it works as before")
+	tray.panel.focus_exited.disconnect(tray.close)
+	tray.free()
+
+
 func _initialize() -> void:
 	var tray: Node = Tray.new()
 	root.add_child(tray)
@@ -158,6 +207,7 @@ func _initialize() -> void:
 
 	_places()
 	await _stays()
+	await _clicked_away()
 	tray.panel.focus_exited.disconnect(tray.close)
 	tray.free()
 	print("TRAY TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
