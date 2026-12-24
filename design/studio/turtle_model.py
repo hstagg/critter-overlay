@@ -32,6 +32,7 @@ REST = dict(
     eyel=1.0, eyer=1.0, lx=0.0, ly=0.0, happy=0.0, mouth=0.0, smile=1.0,
     tl=1.0, tp=0.0, tw=0.0,                   # tail: out, up, wag
     spr=0.0, wall=0.0,                        # seedling's sway; wall: 90 is climbing one at the left of the page
+    stars=0.0, starp=0.0,                     # seeing stars: how big, how far round
     puff=(),                                  # clouds of breath or dust (duckling_forms.pose_puffs)
     **{k + c: v for k, sx, sz in (('fl', 1, 1), ('fr', -1, 1), ('bl', 1, -1), ('br', -1, -1))
        for c, v in (('e', 1.0), ('x', sx * 66.0), ('z', sz * 60.0), ('y', 0.0), ('p', 0.0), ('d', 0.0))},
@@ -125,6 +126,7 @@ def model(pose, kind='common'):
     if plant:
         sprout(b, W, Rb, plant, p['spr'], p['yaw'])
     b.puffs(p['puff'])
+    b.stars(head + np.array([0, 66 * HK, 0]), 50 * HK, p['stars'], p['starp'])
 
     H, R = b.at(head), b.turn(Rh)
     lo = -0.8 * min(1, max(0, 1 - nk))
@@ -208,7 +210,7 @@ def _look(kind, shell='#6FA65A', plate='#8CC46C', line='#4F7F3E', rim='#E9DDA2',
     Z, HK, _ = KINDS[kind]
     on, edge = _plates(Z)
     muzzle = lambda q: (q[:, 2] > 0) & ((q[:, 0] / (27 * HK)) ** 2 + ((q[:, 1] + 24 * HK) / (15.5 * HK)) ** 2 < 1)
-    return K.Look(skin, dict(dome=shell, rim=rim, plastron='#C9B878', inside=DARK, stem='#5F8F3E', leaf='#9ED36A', leaf2='#B5E07E', petal='#FFFFFF', daisy='#F6C453', puff='#F6F2EC'),
+    return K.Look(skin, dict(dome=shell, rim=rim, plastron='#C9B878', inside=DARK, stem='#5F8F3E', leaf='#9ED36A', leaf2='#B5E07E', petal='#FFFFFF', daisy='#F6C453', puff='#F6F2EC', star='#FFF2B8'),
                   [(plate, ('dome',), on), (line, ('dome',), edge), ('#D9CB90', ('rim',), _nicks), (belly, ('skull',), muzzle)], gloss=0.0, nose=K.INK)
 
 

@@ -154,6 +154,8 @@ def walk_pose(phase, yaw, head, wide=1.0, wagk=1.0):
         return 0.5 * (2 * q[1] + (q[2] - q[0]) * u + (2 * q[0] - 5 * q[1] + 4 * q[2] - q[3]) * u * u + (3 * q[1] - q[0] - 3 * q[2] + q[3]) * u ** 3)
     dy, pi, ro, sh, h, hp, hr, th, wg = (col(j, o) for j, o in enumerate((1, 0, 1, 1, 0, 0, 1, 0, 1)))
     wn, wf = max(0, ro / 9) * 0.10, max(0, -ro / 9) * 0.10
+    ro, sh = ro * (1.15 + 0.5 * abs(math.cos(math.radians(yaw)))), sh * (1.1 + 0.5 * abs(math.cos(math.radians(yaw))))   # the roll is what a waddle is, and it is seen end on:
+    hr += 0.5 * ro * abs(math.cos(math.radians(yaw)))                                                                      # there the head goes with it a little
     v = P(body=(yaw + dy, pi, ro), h=h, head=(head, hp, hr), n=0.4, f=th, u=1.1 * h, l=-sh * 0.10, bl=sh * wide,
           wl=(wn, 60 * wn, 0), wr=(wf, 60 * wf, 0), tail=(18, wg * wagk))
     v['fyaw'] = yaw
@@ -431,7 +433,7 @@ clip('hop', _b + 0.62, STAND, None, _r, home(_b + 0.62), story='a hop on the spo
 def waving(t, p):
     """Its left wing up and waving, through both cheeps."""
     k = env(t, 1.06, 2.0, 0.16, 0.2)
-    for c, v in (('wls', 1.0), ('wlr', 132 + 26 * math.sin(TAU * 3.2 * (t - 1.06))), ('wlw', 6.0)):
+    for c, v in (('wls', 1.0), ('wlr', 104 + 24 * math.sin(TAU * 3.2 * (t - 1.06))), ('wlw', 6.0)):
         p[c] = p[c] * (1 - k) + v * k
 
 
@@ -482,6 +484,11 @@ clip('landing', 1.0, FALL, STAND,
      R(0.62, 0.02, body=(42, -3, -4), h=0.8, head=(22, -4, 2), n=0.5, w=(0.1, 8, 0), tail=(20, 18), eyes=0.3, sq=1.02), R(0.74, eyes=1, w=FOLD, sq=1), home(0.98), story='bounces on its tummy, sits up, blinks')
 
 
+def seeing_stars(a, b, turn=240):
+    """Stars round its head from a to b."""
+    return lambda t, p: p.update(stars=env(t, a, b, 0.2, 0.15), starp=turn * t)
+
+
 def swimming(t, p):
     a, b = 0.12, 2.45
     k = env(t, a, b, 0.3, 0.8)
@@ -500,7 +507,7 @@ clip('dizzy', 3.0, STAND, None,
      R(0.25, body=(18, 0, 0), h=-2, head=(10, 0, 0), n=0.5, w=(0.5, 38, 0), feet=(30, 12), eyes=0.62, beak=0.2),
      *[step(0.32 + 0.52 * i, 'lr'[i % 2], 11, 0.2) for i in range(4)],
      R(2.30, body=(18, 0, 0), h=-2, head=(10, 2, 0), n=0.4, w=(0.45, 34, 0), eyes=0.55, beak=0.2), R(2.40, eyes=0.0, beak=0.0), R(2.72, eyes=0.0), R(2.78, eyes=1.25, w=FOLD), home(2.98),
-     add=adds(swimming, shake_head(2.42, 2.74, 24, 12), wag(2.75, 3.0, 14)), story='the room is going round')
+     add=adds(swimming, seeing_stars(0.25, 2.5), shake_head(2.42, 2.74, 24, 12), wag(2.75, 3.0, 14)), story='the room is going round')
 
 
 def giggling(t, p):
@@ -550,7 +557,7 @@ def climbing(t, p):
             p[k + 'p'] = 14 * (1 - q) ** 2 + 16 * math.sin(math.pi * q)
     s, beat = math.sin(TAU * f), math.cos(TAU * 2 * f)
     for w in ('wl', 'wr'):
-        p[w + 'r'] = 74 + 46 * beat
+        p[w + 'r'] = 104 + 44 * beat
     p['roll'] += 6 * s
     p['y'] += 3 * math.sin(TAU * 2 * f)
     p['bf'] += 3.5 * math.sin(TAU * 2 * f + 0.6)
@@ -559,7 +566,7 @@ def climbing(t, p):
     p['tp'] += 8 * math.sin(TAU * 2 * f - 1)
 
 
-CLIMB = dict(REST, wall=90.0, yaw=90.0, fyaw=90.0, y=55.0, hu=98.0, hf=82.0, hyaw=30.0, hpitch=0.0, hroll=-66.0, pitch=-24.0, tp=26.0, wls=1.0, wrs=1.0, wlr=74.0, wrr=74.0,
+CLIMB = dict(REST, wall=90.0, yaw=60.0, fyaw=80.0, y=64.0, hu=98.0, hf=82.0, hyaw=20.0, hpitch=0.0, hroll=-66.0, pitch=4.0, tp=90.0, wls=1.0, wrs=1.0, wlr=74.0, wrr=74.0,
              wlw=14.0, wrw=14.0, eyes=1.1, beak=0.15, lo=15.0, ro=15.0)
 CLIMB0 = dict(CLIMB)
 climbing(0.0, CLIMB)

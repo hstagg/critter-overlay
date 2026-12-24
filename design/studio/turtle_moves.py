@@ -423,13 +423,13 @@ clip('look_down', 2.0, HELD, None, [K(0.3, hpitch=0), K(0.7, hpitch=34, neck=1.3
 SPIN = dict(TUCK, eyel=1.0, eyer=1.0, neck=0.12, fld=0.0, frd=0.0, fle=0.0, fre=0.0)
 clip('thrown', 1.0, SPIN, loop=True, add=lambda t, p: p.update(yaw=p['yaw'] + 360 * t, hyaw=p['hyaw'] + 360 * t, roll=4.0), story='away it goes, flat on its belly like a curling stone')
 _dz = T('3.20')
-DIZ = dict(REST, **feet(dict(_dz[0][1]), _dz[0][2]))
+DIZ = dict(REST, **feet(dict(_dz[0][1]), _dz[0][2]), stars=1.0)
 _out = [(0.0, *_in[7][1:]), (0.35, dict(_in[7][1], y=DOWN + 6 * UNIT), {**_in[7][2], 'fl': ('E', 0.9, 14, 16, 0, 0)}), (0.5, dict(_in[7][1], roll=-4.0, y=DOWN + 9 * UNIT), {**_in[7][2], 'fl': ('P', 1, 14, 16, 0, 0), 'br': ('P', 1, 0, 14, 0, 0)}),
         (0.75, dict(_in[7][1], y=DOWN + 15 * UNIT), {'fl': ('P', 1, 14, 16, 0, 0), 'br': ('P', 1, 0, 14, 0, 0), 'fr': ('P', 1, 14, 16, 0, 0), 'bl': ('P', 1, 0, 14, 0, 0)}), (1.2, _dz[0][1], _dz[0][2])]
-clip('slide_stop', 1.2, TUCK, DIZ, keys(_out), add=rock(0.02), story='rocks to a stop, puts its legs down one at a time like a table, then its head')
+clip('slide_stop', 1.2, TUCK, DIZ, keys(_out), add=adds(rock(0.02), lambda t, p: p.update(stars=smooth((t - 0.8) / 0.35), starp=240 * (t - 1.2))), story='rocks to a stop, puts its legs down one at a time like a table, then its head')
 _r = [(r[0] + 1.0 * q, *r[1:]) for q in (0, 1) for r in (_dz if q == 0 else _dz[1:])]
-clip('dizzy', 1.0, DIZ, None, keys(_dz, lag=0.0), loop=True, add=lambda t, p: p.update(lx=3 * math.cos(TAU * t), ly=3 * math.sin(TAU * t)), story='the world is still going round, and its head with it')
-clip('dizzy_out', 1.3, DIZ, SIT, keys([_dz[0], (0.3, dict(_dz[0][1], hpitch=0.0, eyel=1.0, eyer=1.0), _dz[0][2]), (0.55, dict(_dz[0][1], roll=9.0, hpitch=0.0, hroll=10.0, eyel=1.25, eyer=1.25), {**_dz[0][2], 'fl': ('L', 1, 14, 30, 10, 0)}), (0.8, *T('3.3')[6][1:]), (1.3, *T('3.3')[-1][1:])]), add=blink(1.0, 1.15), story='fine. takes one step sideways. sits')
+clip('dizzy', 1.0, DIZ, None, keys(_dz, lag=0.0), loop=True, add=lambda t, p: p.update(lx=3 * math.cos(TAU * t), ly=3 * math.sin(TAU * t), starp=240 * t), story='the world is still going round, and its head with it')
+clip('dizzy_out', 1.3, DIZ, SIT, keys([_dz[0], (0.3, dict(_dz[0][1], hpitch=0.0, eyel=1.0, eyer=1.0), _dz[0][2]), (0.55, dict(_dz[0][1], roll=9.0, hpitch=0.0, hroll=10.0, eyel=1.25, eyer=1.25), {**_dz[0][2], 'fl': ('L', 1, 14, 30, 10, 0)}), (0.8, *T('3.3')[6][1:]), (1.3, *T('3.3')[-1][1:])]), add=adds(blink(1.0, 1.15), lambda t, p: p.update(stars=1 - smooth((t - 0.2) / 0.3), starp=240 * t)), story='fine. takes one step sideways. sits')
 
 
 def stroke(t, p):

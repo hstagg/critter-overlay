@@ -93,6 +93,16 @@ class Build:
                 else:
                     self.egg(part, (x, y, z), max(r, 0.8), part=part)
 
+    def stars(self, over, wide, size, phase):
+        """Three stars going round over a head that has had enough, bigger as they come by in front."""
+        for i in range(3 if size > 0.05 else 0):
+            a = math.radians(phase + 120 * i)
+            at, r = np.asarray(over, float) + [wide * math.sin(a), -9 * math.cos(a), 0.4 * wide * math.cos(a)], (13 + 2.5 * math.cos(a)) * size
+            self.group('star%d' % i, k=1.5)
+            for j in range(5):
+                q = math.radians(72 * j + 14 * math.sin(a))
+                self.chain('star%d' % i, [at, at + r * np.array([math.sin(q), math.cos(q), 0])], [r * 0.5, r * 0.16], part='star', flat=0.6, near=np.array([0, 0, 1.0]))
+
 
 def pose_puffs(at, t, body):
     """Little clouds blown out to both sides: at = [(time, how high, how wide)]."""

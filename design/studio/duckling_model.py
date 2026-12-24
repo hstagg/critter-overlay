@@ -37,6 +37,7 @@ REST = dict(
     fluff=0.0, wall=0.0,                      # wall: 90 is climbing one at the left of the page
     lo=20.0, la=12.0, lu=0.0, lp=0.0,         # a foot: out, along, up; toes down
     ro=20.0, ra=12.0, ru=0.0, rp=0.0,
+    stars=0.0, starp=0.0,                    # seeing stars: how big, how far round
     puff=(), drops=(),                        # clouds of breath; drops of water
 )
 FIB = [(math.asin(1 - 2 * (i + 0.5) / 72), (i * 2.399963) % (2 * math.pi)) for i in range(72)]
@@ -134,7 +135,9 @@ def model(pose):
     F = ry(p['fyaw'])
     for side, k in ((1, 'l'), (-1, 'r')):
         f = np.array([p['x'], 0, p['z']]) + F @ np.array([side * p[k + 'o'], p[k + 'u'], p[k + 'a']])
-        _foot(b, 'foot-' + k, f, p['fyaw'] - side * 12, p[k + 'p'], c + Rb @ (np.array([side * 0.36, -0.62, 0.05]) * r))
+        up = min(1.0, max(0.0, (p[k + 'u'] - 30) / 30))              # brought up to scratch, the leg comes round the outside of the body
+        hip = np.array([side * 0.36, -0.62, 0.05]) * (1 - up) + np.array([side * 0.86, -0.72, 0.02]) * up
+        _foot(b, 'foot-' + k, f, p['fyaw'] - side * 12, p[k + 'p'], c + Rb @ (hip * r))
         feet[k] = f
 
     # --- head, tuft and beak
@@ -168,6 +171,7 @@ def model(pose):
     b.chain('beak-top', [bk(np.array([0, hy0, zf - 4]) + up @ np.array(v, float)) for v in ((0, 1, 0), (0, 0, 11), (0, -1.5, 20))], [12.5, 9.5, 5.0],
             part='beak', flat=0.64, near=Rh @ up @ np.array([0, 1, 0]))
     b.puffs(p['puff'])
+    b.stars(head + np.array([0, rh[1] + 13, 0]), 52, p['stars'], p['starp'])
     b.puffs(p['drops'], 'drop')
 
     H, R, at = b.at(head), b.turn(Rh), b.at
@@ -189,7 +193,7 @@ def belly(q):
 
 
 def _look(coat, wing, pale, beak, low, mouth='#D9776F'):
-    return K.Look(coat, {'wing': wing, 'foot': beak, 'beak': beak, 'beak-low': low, 'mouth': mouth, 'puff': '#F6F2EC', 'drop': '#9ED4EE'}, [(pale, ('body',), belly)])
+    return K.Look(coat, {'wing': wing, 'foot': beak, 'beak': beak, 'beak-low': low, 'mouth': mouth, 'puff': '#F6F2EC', 'star': '#FFF2B8', 'drop': '#9ED4EE'}, [(pale, ('body',), belly)])
 
 
 LOOKS = dict(common=_look('#FFE07A', '#F9C94E', '#FFF4CC', '#F7A04A', '#EE9140'), brown=_look('#C49A63', '#A87E4C', '#F3E2B8', '#F7A04A', '#EE9140'),
