@@ -28,7 +28,7 @@ LINE = '#6B4A3A'
 # dome: the top of the skull as one egg; side: half the width a thing on the ears hangs at; brow: where a hat's front edge sits, above the eyes;
 # floor: a neck lower than this is too near the floor for anything to hang from it; perch: the middle of a small thing sat on top; neck: a scarf's ring, how far it hangs, and the chest it lies on; tall: the head's height to its width
 FIT = dict(
-    otter=dict(head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=22.0, perch=44.0, across=30.0, crown=48.0, lie=(15, 32), neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64)),
+    otter=dict(head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=22.0, perch=44.0, across=30.0, crown=48.0, lie=(15, 32), hump=16, neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64)),
     squirrel=dict(head=squirrel_head, dome=((0, 4, -4), (67, 50, 49)), side=74.0, ear=-6.0, brow=25.0, perch=49.0, across=33.0, crown=54.0, lie=(10, 10), neck=(27, 25, 6), chest=(28, 26, 26), tall=0.68, blade=0.72, floor=44, face=(72, 47), hood=(89, 65, 62)),
 )
 
@@ -301,7 +301,7 @@ def wardrobe(sp):
     items.update({f'{n}-{i + 1}n': q for n, it in items.items() for i, q in enumerate(it.get('down', ()))})
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
     w = Wardrobe(items)
-    w.floor, w.tall, w.lows = f['floor'], f['tall'], {}
+    w.floor, w.lows = f['floor'], {}
     return w
 
 
@@ -345,33 +345,6 @@ SIDED = ('shell_clip', 'kelp_scarf', 'scarf', 'tricorn', 'toy_sword', 'jester_ha
 FLIP = lambda im: im.transpose(Image.FLIP_LEFT_RIGHT)
 
 
-def seen(yaw, pitch, tilt):
-    """The kit rolls a head about its own nose; a worn picture turns on the screen. The same place as (yaw, pitch, turn on the screen), exactly."""
-    R, out = rot(yaw, pitch, tilt), []
-    for sg in (1, -1):                                                          # there are two answers: take the one that turns less
-        t = math.atan2(-sg * R[1, 0], sg * R[0, 0])
-        Q = np.array([[math.cos(t), -math.sin(t), 0], [math.sin(t), math.cos(t), 0], [0, 0, 1]]) @ R
-        out.append([math.degrees(a) for a in (math.atan2(-Q[2, 0], Q[0, 0]), math.atan2(Q[1, 2], Q[1, 1]), t)])
-    return min(out, key=lambda q: abs(q[2]))
-
-
-def leans(yaw, pitch, tilt):
-    """Which way its top leans on the screen, yaw and pitch left as they are. For the neck: side on, as in every walk, seen() swings
-    from 90 to -90 between two frames."""
-    flat, t = rot(yaw, pitch), math.radians(tilt)
-    up = flat[:, 0] * math.sin(t) + flat[:, 1] * math.cos(t)
-    return yaw, pitch, (math.degrees(math.atan2(up[0], up[1]) - math.atan2(flat[0, 1], flat[1, 1])) + 180) % 360 - 180
-
-
-def leaning(r):
-    """The record with its angles as a worn picture needs them: with the kit's own, a hat leans the wrong way as a critter walks away. Found
-    by the panda and unicorn chat; its lasting place is `kit_wear.lay`, and then this goes. A record that is right already says so
-    (`leans`), so that it is never done twice."""
-    if r.get('leans'):
-        return r
-    return dict(r, leans=True, head=[*r['head'][:4], *seen(*r['head'][4:7])], neck=[*r['neck'][:4], *leans(*r['neck'][4:7])])
-
-
 def mirrored(r):
     (x, y, z, w, yaw, pitch, tilt), (a, b, c, d, e, f, g) = r['head'], r['neck']
     return dict(r, head=(-x, y, z, w, -yaw, pitch, -tilt), neck=(-a, b, c, d, -e, f, -g), crown=(-r['crown'][0], *r['crown'][1:]))
@@ -391,13 +364,12 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look
                 return t
         return n
 
-    r = leaning(rs[k])
+    r = rs[k]
     K.size(r['px'] / 0.75)                                                       # the kit keeps the size of the model loaded last
-    for it in wd.items.values():                                                # walking away, the head is further off than the neck and hides nothing of it
-        if it['kind'] == 'neck':
-            it['tall'] = wd.tall if r['head'][2] > r['neck'][2] else -3.5 / r['head'][3]
     s = K.PX * zoom
-    sh = Image.new('RGBA', (int((box[2] - box[0]) * s), int((box[3] - box[1]) * s)))
+    size, room = (int((box[2] - box[0]) * s), int((box[3] - box[1]) * s)), round(60 * s)
+    box = (box[0] - room / s, box[1] - room / s, box[2] + room / s, box[3] + room / s)       # room round it: `lay` cuts a thing at the sheet's edge, then turns it
+    sh = Image.new('RGBA', (size[0] + 2 * room, size[1] + 2 * room))
     O.paste(sh, O.frame_png(mod, clip, k, look, zoom), r, box, zoom)
     for n in wear:
         q = r
@@ -413,7 +385,7 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look
     over = O.out_dir(mod, 'frames', look, clip, f'x{zoom}') + f'/{k:03d}-over.png'
     if os.path.exists(over):
         O.paste(sh, Image.open(over).convert('RGBA'), r, box, zoom)
-    return sh
+    return sh.crop((room, room, room + size[0], room + size[1]))
 
 
 def worn_sheet(rows, path, wide=0):

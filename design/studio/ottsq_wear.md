@@ -21,8 +21,9 @@ ends in say which (`level()` in `ottsq_wardrobe.py`), and a clip that goes betwe
 A cape or a sword goes with the body and not with the neck, which bows lower and leans more (`lie` in `FIT`). Its hem or tip still goes up to 4 pixels
 under the otter's floor in slide and play_bow. On its back (belly-roll) the otter cannot wear a cape or a sword at all: they would be under it. They should come off for that clip; the game has to do that.
 
-**How it leans:** the kit's `tilt` is about the head's own nose. Used as a turn of the picture it is wrong from behind (up to 14 degrees on the head) and side on
-(40 at the otter's neck as it lies down). `leaning()` puts it right.
+**How it leans:** `kit_wear.seen` turns the kit's tilt, which is about the head's own nose, into a lean of the picture. A cape or a sword takes 0.4 of the neck's tilt.
+
+**Paws over clothes:** the model's `s.over` picks the paws that are saved again and laid over what is worn. It must not tip at rest: read it for every frame of every clip.
 
 **Not the same from left and right (a feather, a sword, a hair clip, the end of a scarf):** the game mirrors a critter that faces left. Mirror the critter,
 not the thing, or it jumps across at the end of every turn (`SIDED` and `mirrored()`).
