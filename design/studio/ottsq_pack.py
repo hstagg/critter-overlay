@@ -66,7 +66,7 @@ SECOND = dict(
         'The squirrel\'s ears stand up behind the frog hood. Today\'s game hides them; that would need the squirrel drawn a second time without ears.',
         'When they face left, a feather or a sword stays on its own side, so a sword worn on the right is hidden behind the body. Today everything is mirrored and changes sides.',
     ],
-    judge='')
+    judge='One helper was shown the clothes without being told what they were: it named sixteen of the eighteen at once, and was unsure of the knight\'s helmet and the acorn pendant. Both were redrawn, and nobody new has looked since. A judge then watched the twelve films. Five were changed on what it said, mostly because things jumped sides after a turn or vanished as the critter lay down, and it passes all twelve now. The scarf\'s end was shortened a little after that. Still there: the squirrel\'s sword goes out of sight in one step as it sits, and in a deep bow the sword\'s tip goes just under the floor.')
 
 
 def facts(root):

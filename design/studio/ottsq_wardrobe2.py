@@ -190,9 +190,9 @@ SWORD = K.Look('#D5DFEC', {'grip': '#B98A5A', 'pommel': '#FFCF5C', 'guard': '#E4
 BLADE = ['blade', 'grip', 'pommel', 'guard', 'strap']
 
 
-def cape(t, short=False):
+def cape(t, down=0.0):
     """It hangs behind a critter that sits (t = 0), and lies over the back of one on all fours (t = 1): the neck turns further than the body.
-    short: for one lying down, or its hem goes through the floor."""
+    down: 1 for one lying down: a shorter hem, or it goes through the floor, and the collar tucked up under the chin."""
     def build(s, R, f):
         rx, rz, drop = f['neck']
         w, d = f['chest'][0], f['chest'][2]
@@ -201,8 +201,8 @@ def cape(t, short=False):
             z = math.sqrt(1 - (0.92 * x) ** 2)
             up = [v3(x * rx * 0.95, -drop + 1, -rz * 0.9 * z), None, v3(x * (w + 22), -drop - 50 + 5 * abs(x), -d * 0.9 * z - 24)]
             up[1] = (up[0] + up[2]) / 2 + v3(x * 3, 0, -3)
-            lie = [v3(x * rx * 0.9, -4 - 10 * (1 - z), -rz * z - 2), v3(x * (w + 13), -6 - (24 if short else 38) * (1 - z), -d - 26 + 14 * (1 - z)),
-                   v3(x * (w + 15), (-24 - 10 * (1 - z)) if short else (-38 - 22 * (1 - z)), -d - 54 + 14 * (1 - z))]      # down over the rump, or from behind it is only an arch
+            lie = [v3(x * rx * 0.9, -4 - 10 * (1 - z), -rz * z - 2), v3(x * (w + 13), -6 - (38 - 14 * down) * (1 - z), -d - 26 + 14 * (1 - z)),
+                   v3(x * (w + 15), -38 + 14 * down - (22 - 12 * down) * (1 - z), -d - 54 + 14 * (1 - z))]      # down over the rump, or from behind it is only an arch
             a, m, b = (p * (1 - t) + q * t for p, q in zip(up, lie))
             y = 0.0
             for p, q, r0, r1 in ((a, m, 6, 9), (m, b, 9, 11)):
@@ -210,9 +210,9 @@ def cape(t, short=False):
                 s.limb('cape', R @ p, R @ q, r0, r1, part='cape', flat=0.6, near=R @ unit(v3(x, 0.5, -z)), rest=((x * (w + 8), y, 0), far))
                 y += far
         s.group('collar', k=1)
-        loop(s, 'collar', ring(R, rx + 1, -drop, rz + 1, 0, 5), 5.2, 'collar')
+        loop(s, 'collar', ring(R, rx + 1, -drop + 13 * down, rz + 1 - 9 * down, 0, 5), 5.2 - 1.5 * down, 'collar')
         s.group('pin', k=1)
-        s.egg('pin', R @ v3(0, -drop - 6, rz + 7), (12, 12, 4), R, part='pin', rest=((0, 0, 0), (12, 12, 4)))
+        s.egg('pin', R @ v3(0, -drop - 6 + 22 * down, rz + 7 - 12 * down), (12, 12, 4), R, part='pin', rest=((0, 0, 0), (12, 12, 4)))
     return build
 
 
@@ -230,16 +230,21 @@ FOLDS = ['cape', 'collar', 'pin']
 
 
 
-def lying(build, look, keep, low=None, hangs=()):
-    """The shapes between upright and level. low: another for one lying down, without `hangs`, which would show as a scrap under its chin.
-    A cape lies over the back, so the stand-in body is taken away from under it; a sword keeps it, or it would be seen through the body."""
-    *some, last = [necklace(build(i / (STEPS - 1)), look, keep, bare=low and 2 * i > STEPS - 1) for i in range(1, STEPS)]
-    return some + [(lambda fit: dict(last(fit), low=necklace(low, look, [k for k in keep if k not in hangs], bare=True)(fit))) if low else last]
+def lying(build, look, keep, bare=False):
+    """The shapes between upright and level. bare: a cape lies over the back, so the stand-in body is made small under it; a sword keeps
+    all of it, or it would be seen through the body."""
+    return [necklace(build(i / (STEPS - 1)), look, keep, bare=bare and 2 * i > STEPS - 1) for i in range(1, STEPS)]
+
+
+def cloak(fit):
+    """The cape, with the shapes it goes through on the way to all fours, and those on the way to lying down."""
+    down = lambda t: necklace(cape(t, t), CAPE, FOLDS, bare=t > 0.5)(fit)
+    return dict(necklace(cape(0), CAPE, FOLDS, lies=lying(cape, CAPE, FOLDS, True))(fit), down=[down(i / (STEPS - 1)) for i in range(1, STEPS)])
 
 
 ITEMS = dict(
     viking_helmet=hat(viking, VIKING, ['cap', 'rim', 'horn1', 'horn-1'], True), knight_helmet=hat(knight, KNIGHT, ['cap', 'visor', 'plume'], True),
     astronaut_helmet=hat(astronaut, ASTRO, ['collar', 'button']), tricorn=hat(tricorn, TRICORN, ['cap', 'side0', 'side1', 'side2', 'badge', 'feather']),
     cowboy_hat=hat(cowboy, COWBOY, ['crown', 'brim']), jester_hat=hat(jester, JESTER, ['cap', 'rim', 'left', 'right', 'mid', 'bellleft', 'bellright', 'bellmid']),
-    toy_sword=necklace(sword(0), SWORD, BLADE, lies=lying(sword, SWORD, BLADE)), star_cape=necklace(cape(0), CAPE, FOLDS, lies=lying(cape, CAPE, FOLDS, cape(1, True), ('collar', 'pin'))))
+    toy_sword=necklace(sword(0), SWORD, BLADE, lies=lying(sword, SWORD, BLADE)), star_cape=cloak)
 WITH = dict(astronaut_helmet=glass)                                             # a second layer over the first

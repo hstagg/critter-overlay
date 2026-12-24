@@ -79,7 +79,12 @@ def hat(build, look, keep, over=False):
     return item
 
 
-def necklace(build, look, keep, hangs=(), lies=(), bare=False):
+# An end that hangs is shorter the nearer the neck is to the floor, in steps: (share of the height where it would touch, share of the end).
+# Taken away in one step, it was seen to vanish.
+ENDS = ((1.12, 0.75), (0.95, 0.5), (0.8, 0.25), (0.68, 0.0))
+
+
+def necklace(build, look, keep, hangs=(), lies=(), bare=False, ends=()):
     """hangs: the groups that hang down. With the neck near the floor they would go through it, so there is a second drawing
     without them (`low`), and worn() changes to it."""
     def item(fit):
@@ -91,6 +96,8 @@ def necklace(build, look, keep, hangs=(), lies=(), bare=False):
         it = dict(kind='neck', scene=scene, look=look, anchor=(0, 0, 0), tall=fit['tall'])
         if lies:                                                                # lies: more builds, from a body upright to one that is level
             it = dict(it, shapes=[q(fit) for q in lies])
+        if ends:                                                                # ends: builds with a shorter and shorter end, for ENDS
+            it = dict(it, ends=[necklace(q, look, keep)(fit) for q in ends])
         # bare: a thing that lies on the back hides it, not the other way about
         return dict(it, low=dict(it, scene=lambda R: scene(R, [g for g in keep if g not in hangs]))) if hangs else it
     return item
@@ -246,12 +253,13 @@ def shell(s, R, f):
 SHELL = K.Look('#F7C9C0', {'rib1': '#EFB3A8'})
 
 
-def kelp(s, R, f):
+def kelp(s, R, f, end=1.0):
+    """end: how much of its long end there is."""
     rx, rz, drop = f['neck']
     s.group('kelp', k=3)
     loop(s, 'kelp', ring(R, rx + 1, -drop, rz + 1, 0, 5), 9.0, 'kelp')
     s.group('frond', k=6)                                                      # and one long wavy end
-    pts = [R @ v3(rx * 0.5 + 5.5 * math.sin(1.25 * i), -drop - 4 - 6.4 * i, rz + 4 - 0.1 * i * i) for i in range(6)]
+    pts = [R @ v3(rx * 0.5 + 5.5 * math.sin(1.25 * i), -drop - 4 - 6.4 * i * end, rz + 4 - 0.1 * i * i) for i in range(6 if end else 0)]
     for i, (a, b) in enumerate(zip(pts, pts[1:])):
         s.limb('frond', a, b, 6.8 - 0.4 * i, 6.4 - 0.4 * i, flat=0.75, near=R @ v3(0, 0, 1), part='frond')
 
@@ -276,7 +284,7 @@ LENS = ['cap', 'lens1', 'lens-1']
 ITEMS = dict(
     aviator_cap=hat(aviator, AVIATOR, LENS, True), disco_headphones=hat(headphones, PHONES, ['band', 'cup1', 'cup-1']), confetti_crown=hat(crown, CROWN, ['points', 'base'] + ['gem%d' % i for i in range(8)]),
     baseball_cap=hat(cap, CAP, ['cap', 'button', 'peak'], True), frog_hood=hat(hood, HOOD, ['hood', 'eye1', 'eye-1'], True), bow_tie=necklace(bow_tie, BOW, ['bow', 'knot']),
-    acorn_cap=hat(acorn_cap, ACORN, ['cap', 'stalk']), acorn_pendant=necklace(pendant, ACORN, ['cord', 'nut', 'nutcap'], ('nut', 'nutcap')), shell_clip=hat(shell, SHELL, ['shell', 'hinge']), kelp_scarf=necklace(kelp, KELP, ['kelp', 'frond'], ('frond',)))
+    acorn_cap=hat(acorn_cap, ACORN, ['cap', 'stalk']), acorn_pendant=necklace(pendant, ACORN, ['cord', 'nut', 'nutcap'], ('nut', 'nutcap')), shell_clip=hat(shell, SHELL, ['shell', 'hinge']), kelp_scarf=necklace(kelp, KELP, ['kelp', 'frond'], ends=[lambda s, R, f, e=e: kelp(s, R, f, e) for _, e in ENDS]))
 OWN = dict(otter=('shell_clip', 'kelp_scarf'), squirrel=('acorn_cap', 'acorn_pendant'))
 FOR = lambda sp: ('aviator_cap', 'disco_headphones', 'confetti_crown', 'baseball_cap', 'frog_hood', 'bow_tie') + OWN[sp]
 
@@ -288,6 +296,8 @@ def wardrobe(sp):
     items.update({n: it(f) for n, it in two.ITEMS.items()})
     items.update({n + '+': it(f) for n, it in two.WITH.items()})
     items.update({f'{n}-{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('shapes', ()))})
+    items.update({f'{n}-e{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('ends', ()))})
+    items.update({f'{n}-{i + 1}n': q for n, it in items.items() for i, q in enumerate(it.get('down', ()))})
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
     w = Wardrobe(items)
     w.floor, w.tall, w.lows = f['floor'], f['tall'], {}
@@ -343,14 +353,14 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look
     """left: the picture will be shown mirrored."""
     def shape(n):
         """The name of the drawing of n for this frame."""
-        for by, tag in (('level', '-%d'), ('floor', '-low')):
-            if (clip, by) not in wd.lows:
-                c = mod.CLIPS[clip]
-                wd.lows[clip, by] = level(c, rs) if by == 'level' else under(rs, wd.floor, c.loop)
-            v = wd.lows[clip, by][k]
-            t = n + (tag % v if by == 'level' else tag)
+        c = mod.CLIPS[clip]
+        if clip not in wd.lows:
+            wd.lows[clip] = dict(level=level(c, rs), floor=under(rs, wd.floor, c.loop), ends=[sum(q) for q in zip(*(under(rs, wd.floor * h, c.loop, 2) for h, _ in ENDS))])
+        q = {a: v[k] for a, v in wd.lows[clip].items()}
+        for v, tag in ((q['level'], '-%dn' if 'nap' in (c.a, c.b) else '-%d'), (q['level'], '-%d'), (q['ends'], '-e%d'), (q['floor'], '-low')):
+            t = n + (tag % v if '%' in tag else tag)
             if v and t in wd.items:
-                n = t
+                return t
         return n
 
     r, names = rs[k], []
