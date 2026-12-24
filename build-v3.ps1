@@ -107,7 +107,7 @@ if ($Steam) {
     if ($odd) { throw "build-steam holds the wrong files: $($odd -join ', ')" }
     # The Admin page's two scripts, as the export names them (as release.ps1 checks the player exe).
     $exe = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$out\CritterOverlay.exe"))
-    $found = @("admin.gdc", "admin_page.gdc", "res://admin.gd", "res://gui/admin_page.gd") | Where-Object { $exe.Contains($_) }
+    $found = @("admin.gdc", "admin_page.gdc", "res://admin.gd", "res://gui/admin_page.gd", "critters/drawn", "critters/kitten_drawn", "art/drawn/") | Where-Object { $exe.Contains($_) }
     if ($found) { throw "The Steam exe carries the Admin page ($($found -join ', ')). Check the 'Windows Steam' export preset's exclude filter." }
     $stamped = (Get-Item "$out\CritterOverlay.exe").VersionInfo.ProductVersion
     if ($stamped -ne "$Version.0") { throw "The Steam exe is stamped '$stamped', not $Version.0." }

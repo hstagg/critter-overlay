@@ -14,10 +14,13 @@ import ottsq_floor
 import ottsq_idles
 import ottsq_scenes
 import ottsq_tools
+import ottsq_treats
 from kit import rot, v3
 from kit_out import keyed
 from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, feet_at, going, move, rest, round_keys, sway, speeds
-from otter_model import LOOKS, SIT, SKULL, model
+from ottsq_treats import between
+from otter_model import LOOKS, SIT, SKULL
+from otter_model import model as _model
 from otter_model import STAND as _STAND
 
 SPECIES, USES = 'otter', ('otter_model',)      # the scripts a picture depends on besides its pose
@@ -25,6 +28,16 @@ CLIPS = Book()
 DROWSY = ottsq_tools.DROWSY
 clip = CLIPS.clip
 sin, cos = (lambda a: math.sin(TAU * a)), (lambda a: math.cos(TAU * a))
+
+
+def model(p):
+    """With `plain` in the pose (walking away from us) its belly is as brown as its back: the cream under it only showed as a chip between the legs."""
+    s = _model(p)
+    if p.get('plain'):
+        for f in s.groups['torso'].forms:
+            f.part = s.parts.index('leg')
+    return s
+
 
 # --- the walk: a rolling, low-headed amble. Its first picture is also how it stands ---------------------------------------
 WALK_T, DUTY, TRAVEL = 0.8, 0.65, 53.0
@@ -60,7 +73,7 @@ def going_away(t, yaw, hyaw):
 
 
 for nm, yw, hy in WAYS:
-    clip(nm, lambda t, yw=yw, hy=hy: (going_away if yw == 180 else walk)(t, float(yw), float(hy)), WALK_T, loop=True, path=going(SPEED, yw))
+    clip(nm, lambda t, yw=yw, hy=hy: {**(going_away if yw == 180 else walk)(t, float(yw), float(hy)), **(dict(plain=1) if yw > 90 else {})}, WALK_T, loop=True, path=going(SPEED, yw))
 
 SHUFFLE = dict(bl=[(0.04, 0.20, 8)], fl=[(0.12, 0.27, 9)], br=[(0.20, 0.35, 8)], fr=[(0.27, 0.40, 9)])
 for nm, way, dip in (('walk-start', speeds((0, 0), (0.4, SPEED)), dict(hip=(0, 50, -39), chest=(0, 41, 37), head=(0, 85, 65), hpitch=2.0)),
@@ -380,6 +393,32 @@ WALL = but(STAND, off=200.0, hip=(0, 48, 12), hip_p=84.0, hip_w=0.0, chest=(0, 1
 ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.5, hop=0.95)
 
 
+# --- bought moves: it rolls its paws and points, it swims through the air, it jumps for joy ------------------------------------------------
+def disco(t, p):
+    """Two beats of paws rolling round each other, then one arm out to one side, then the other: what headphones like these are for."""
+    left, right = between(t, 1.0, 1.5, 0.17, 2.0), between(t, 1.5, 2.0, 0.17, 2.0)
+    r, a = 1 - left - right, TAU * 2 * t
+    x, y = p['chest'][0], p['chest'][1]
+    roll = lambda s: (x + s * 12, y - 15 + 9 * s * math.sin(a), 66 + 6 * s * math.cos(a))         # well out in front, or its arms sink into its belly
+    out, near = (lambda s: (x + s * 72, y + 16, 34)), (lambda s: (x + s * 10, y - 16, 48))
+    mix = lambda *q: tuple(sum(w * v[i] for w, v in q) for i in range(3))
+    return dict(fl=mix((r, roll(1)), (left, out(1)), (right, near(1))), fr=mix((r, roll(-1)), (right, out(-1)), (left, near(-1))),
+                lid_l=r, lid_r=r, look=(4.0 * (left - right), 1.0 * (left + right)), hyaw=15.0 * (left - right), mouth=0.3 + 0.3 * (left + right))
+
+
+def swimming(t):
+    """A wave that starts at the chest and runs out through the tail; the hind feet kick with it."""
+    w = lambda d: sin(t / 0.8 - d / TAU)
+    return dict(chest=(0, 3.5 * w(0), 0), head=(0, 1.5 * w(0.3), 0), hip=(0, 6 * w(0.9), 0), hip_p=-6 * w(0.4), chest_p=5 * w(-0.6), hpitch=2 * w(0.2), bl=(0, 12 * w(1.5), 0), br=(0, 12 * w(1.7), 0), bl_p=-14 * w(1.0), br_p=-14 * w(1.2),
+                fl=(0, 4 * w(-0.2), 2 * w(0.8)), fr=(0, 4 * w(0.2), 2 * w(1.2)), tail=(5 * w(1.3), 11 * w(1.8), 19 * w(2.4), 28 * w(3.1)))
+
+
+AFLOAT = but(SIT, yaw=60.0, hip=(0, 46, -44), hip_p=20.0, chest=(0, 80, 24), chest_p=30.0, belly=4.0, fat=0.96, head=(0, 138, 52), hyaw=34.0, hpitch=12.0, fl=(19, 84, 100), fr=(-19, 72, 94), bl=(20, 16, -92), br=(-20, 14, -84), bl_p=-70.0, br_p=-70.0,
+             tail=(4, 10, 16, 30), tail_w=(0, 0, 0, 0), ear_l=8.0, ear_r=8.0, mouth=0.4)
+ottsq_treats.add(CLIPS, POSES, SIT, AFLOAT, swimming, dict(up=9.0, sway=9.0, dip=5.0, lean=-5.0, roll=6.0, tail_w=(-4, -8, -13, -19), tail=(0, 4, 12, 26), swing=(0, 0, 0, 0)), disco,
+                 up=dict(fl=(68, 112, 30), fr=(-68, 112, 30)), clap=dict(fl=(9, 68, 54), fr=(-9, 68, 54)), wide=25.0)
+
+
 # --- the water fight with the duckling (splash-play beats agreed with its chat): starts it, answers it, gets a faceful ---------------------
 def thrown(shots):
     """Drops in the air at time t. shots: (when, from, [(speed sideways, speed up, size), ...]); they fall, and are gone at the ground."""
@@ -422,8 +461,8 @@ def wringing(t):
 
 _splash = move(2.8, [
     (0, STAND), (0.12, dict(chest=(0, 46, 38), head=(0, 86, 70), hpitch=-6.0, hyaw=38.0, look=(2.0, -3.0))), (0.42, dict(chest=(0, 45, 38), head=(0, 88, 70), look=(3.0, 0.0), mouth=0.25)),
-    (0.66, but(STAND, head=(0, 101, 56), hyaw=38.0, wide=1.14, look=(3.0, 1.0))), (0.84, DUCK), (1.04, {}), (1.20, REAR), (1.31, SMACK), (1.38, {}), (1.50, but(REAR, happy=1.0)), (1.61, SMACK),
-    (1.70, but(SMACK, happy=0.0, lid_l=0.0, lid_r=0.0, wide=1.15, mouth=0.3)), (1.82, FACEFUL), (1.94, {}), (2.10, but(STAND, hip=(0, 43, -42), chest=(0, 40, 32), head=(0, 88, 58), lid_l=1.0, lid_r=1.0)), (2.44, {}),
+    (0.66, but(STAND, head=(0, 101, 56), hyaw=38.0, wide=1.14, look=(3.0, 1.0))), (0.84, DUCK), (1.04, {}), (1.20, REAR), (1.31, SMACK), (1.38, {}), (1.50, but(REAR, happy=1.0)), (1.61, but(SMACK, happy=0.0, lid_l=0.0, lid_r=0.0, wide=1.08)),
+    (1.72, but(SMACK, happy=0.0, lid_l=0.0, lid_r=0.0, wide=1.15, mouth=0.3)), (1.82, FACEFUL), (1.94, {}), (2.10, but(STAND, hip=(0, 43, -42), chest=(0, 40, 32), head=(0, 88, 58), lid_l=1.0, lid_r=1.0)), (2.44, {}),
     (2.60, but(STAND, head=(0, 97, 59), happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.4)), (2.70, dict(lid_l=0.0, lid_r=0.0, happy=0.0, mouth=0.12)), (2.8, STAND)],
     dict(fr=[(0.02, 0.17, [(0.10, (-17, 15, 66), 20)]), (0.24, 0.37, [(0.30, (-17, 17, 68), 20)]), (0.70, 0.84, 5), (1.08, 1.31, [(1.20, (-17, 56, 62), 25), (1.26, (-17, 40, 76), 0)]),
              (1.40, 1.61, [(1.50, (-17, 54, 62), 25), (1.56, (-17, 38, 76), 0)]), (1.72, 1.86, 7), (2.52, 2.70, 6)],
