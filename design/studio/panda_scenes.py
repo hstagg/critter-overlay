@@ -12,7 +12,7 @@ from kit_act import act, add, blink, both, bump, hold, wave
 from kit_out import Clip
 from panda_clips import EARS, POSES as P0, SPECIES, TAU, W0, but, pair, seat, shaking
 from panda_model import LOOKS, SIT, STAND, model
-from scene_parts import all_feet, bounce, putter, rooted
+from scene_parts import all_feet, bounce, faced, putter, rooted
 
 USES = ('panda_model', 'panda_poses', 'panda_clips', 'panda_scenes', 'scene_parts', 'kit_act')
 POSES, CLIPS, REACH = dict(P0), {}, {}
@@ -22,7 +22,7 @@ JOY = dict(lid_l=1.0, lid_r=1.0, happy=1.0)
 
 
 def scene(name, reach, pose, T, a=None, b=None, **k):
-    CLIPS[name], REACH[name] = Clip(pose, T, a, b, note=f'reach {reach:g}', **k), reach
+    CLIPS[name], REACH[name] = Clip(faced(name, pose), T, a, b, note=f'reach {reach:g}', **k), reach
 
 
 # --- sniff ------------------------------------------------------------------------------------------------------------------------------
@@ -77,7 +77,7 @@ scene('play_bow-b', RP, seat([(0, SIT), (0.16, dict(look=(4.0, 0.0), hyaw=22.0, 
 
 # --- one washes the other --------------------------------------------------------------------------------------------------------------------
 RGA, RGB = 118.0, 104.0
-GA = put(but(A_IN, hyaw=58.0, hpitch=2.0, lid_l=0.7, lid_r=0.7), RGA + 6, 98)
+GA = put(but(A_IN, hyaw=58.0, hpitch=2.0, lid_l=1.0, lid_r=1.0), RGA + 6, 98)
 GB = root(but(SIT, yaw=12.0, chest=(4, 95, 4), head=(9, 138, 20), hyaw=8.0, hroll=-13.0, ear_l=-6.0, ear_r=-10.0, **JOY))
 POSES.update({'groom-a': GA, 'groom-b': GB})
 
@@ -162,9 +162,9 @@ for h, late, side in (('a', 0.0, 1), ('b', 0.04, -1)):
 SHUF = 14.0
 SNUG = but(SIT, lean=11.0, hip=(-3, 44, -14), hip_p=70.0, chest=(8, 89, -1), chest_p=86.0, broad=1.46, head=(21, 126, 18), hroll=21.0, hpitch=-1.0, cheek=0.5, ear_l=-4.0, ear_r=-10.0,
            fr=(-24, 54, 44), fr_p=-70.0, fl=(30, 47, 44), fl_p=-74.0, bl=(46, 13, 42), br=(-46, 15, 44), br_w=16.0, bl_w=16.0, **JOY)
-FIRE = but(SNUG, hyaw=30.0, hroll=15.0, head=(19, 128, 20), happy=0.0, lid_l=0.42, lid_r=0.42, look=(2.0, -1.0))
+FIRE = but(SNUG, hyaw=30.0, hroll=15.0, head=(19, 128, 20), happy=0.0, lid_l=0.22, lid_r=0.22, look=(2.0, -1.0))
 B_SNUG = but(SIT, lean=6.0, chest=(4, 93, 0), head=(11, 134, 17), hroll=12.0, hpitch=1.0, cheek=0.3, **JOY)
-B_FIRE = but(B_SNUG, hyaw=-26.0, hroll=6.0, happy=0.0, lid_l=0.42, lid_r=0.42, look=(-2.0, -1.0))
+B_FIRE = but(B_SNUG, hyaw=-26.0, hroll=6.0, happy=0.0, lid_l=0.22, lid_r=0.22, look=(-2.0, -1.0))
 POSES.update({'snug': SNUG, 'snug-fire': FIRE, 'snug-b': B_SNUG, 'snug-b-fire': B_FIRE})
 SNUG_REACH = 92.0
 

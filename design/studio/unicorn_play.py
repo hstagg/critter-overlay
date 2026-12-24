@@ -12,7 +12,7 @@ from unicorn_clips import clip as _clip
 from unicorn_model import LOOKS, SIT, STAND, model  # noqa: F401  (kit_out reads LOOKS and model here)
 from unicorn_poses import AIR, HELD, REAR, WALL
 
-USES = ('unicorn_model', 'unicorn_poses', 'unicorn_clips', 'unicorn_play', 'kit_act', 'unicorn_r3')
+USES = ('unicorn_model', 'unicorn_poses', 'unicorn_clips', 'unicorn_play', 'kit_act', 'scene_parts', 'unicorn_r3')
 POSES, CLIPS = dict(POSES), {}
 JOY = dict(lid_l=1.0, lid_r=1.0, happy=1.0)
 SAD = dict(lid_l=0.0, lid_r=0.0, happy=0.0)

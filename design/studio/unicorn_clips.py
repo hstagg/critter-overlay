@@ -15,11 +15,12 @@ import numpy as np
 import kit as K
 from kit import rot, v3
 from kit_act import act, add, blink, both, bump, hold, wave
+from scene_parts import faced
 from kit_out import Clip, keyed
 from unicorn_model import LOOKS, SIT, STAND, model
 from unicorn_poses import AIR, HELD, LOAF, NAP, REAR, STRETCH, WALL
 
-SPECIES, USES = 'unicorn', ('unicorn_model', 'unicorn_poses', 'unicorn_clips', 'kit_act', 'unicorn_r3')
+SPECIES, USES = 'unicorn', ('unicorn_model', 'unicorn_poses', 'unicorn_clips', 'kit_act', 'scene_parts', 'unicorn_r3')
 POSES = dict(stand=STAND, sit=SIT, loaf=LOAF, nap=NAP, held=HELD, air=AIR, wall=WALL)
 TAU, SIN9 = 2 * math.pi, math.sin(math.radians(K.CAM_PITCH))
 G = 5454.0                                                               # the game's 1800 px/s2, in units at this size
@@ -93,7 +94,7 @@ def hair(pose, T, loop=False, path=None):
 
 
 def clip(name, pose, T, a=None, b=None, still=False, to=None, **k):
-    (CLIPS if to is None else to)[name] = Clip(pose if still else hair(pose, T, k.get('loop', False), k.get('path')), T, a, b, **k)
+    (CLIPS if to is None else to)[name] = Clip(faced(name, pose) if still else hair(faced(name, pose), T, k.get('loop', False), k.get('path')), T, a, b, **k)
 
 
 def but(p, **k):
@@ -117,7 +118,7 @@ def seat(keys, over=None, lag=None):
 def mirror(p):
     """The same pose facing the other way."""
     q = dict(p)
-    for k in ('yaw', 'hyaw', 'hroll', 'lean', 'x', 'hip_w', 'chest_w', 'part'):
+    for k in ('yaw', 'hyaw', 'hroll', 'lean', 'x', 'hip_w', 'chest_w', 'part', 'light'):
         q[k] = -p[k]
     for k in ('hip', 'chest', 'head'):
         q[k] = (-p[k][0], *p[k][1:])
@@ -153,7 +154,7 @@ def sway(T, a=3.0, n=1):
 
 clip('stand-rest', rest(STAND, breathe(3.4), sway(3.4), blink(2.0), lambda t: dict(ear_r=-22 * bump(t, 2.7, 2.95))), 3.4, 'stand', 'stand', still=True, loop=True, fps=7.5, fast=[(1.9, 2.1, 15), (2.7, 2.95, 15)])
 clip('sit-rest', rest(SIT, breathe(3.4, 1.0, 2.0), sway(3.4, 2.5), blink(2.4), lambda t: dict(ear_l=-22 * bump(t, 0.9, 1.15))), 3.4, 'sit', 'sit', still=True, loop=True, fps=7.5, fast=[(0.9, 1.15, 15), (2.3, 2.5, 15)])
-clip('loaf-rest', rest(LOAF, breathe(4.0, 1.0, 1.4), sway(4.0, 1.5), lambda t: dict(lid_l=0.45 * hold(t, 0.4, 3.6, 0.5), lid_r=0.45 * hold(t, 0.4, 3.6, 0.5), ear_wl=10 * hold(t, 0.4, 3.6, 0.5), ear_wr=10 * hold(t, 0.4, 3.6, 0.5))), 4.0, 'loaf', 'loaf', still=True, loop=True, fps=7.5)
+clip('loaf-rest', rest(LOAF, breathe(4.0, 1.0, 1.4), sway(4.0, 1.5), lambda t: dict(lid_l=0.22 * hold(t, 0.4, 3.6, 0.5), lid_r=0.22 * hold(t, 0.4, 3.6, 0.5), ear_wl=10 * hold(t, 0.4, 3.6, 0.5), ear_wr=10 * hold(t, 0.4, 3.6, 0.5))), 4.0, 'loaf', 'loaf', still=True, loop=True, fps=7.5)
 clip('nap', rest(NAP, breathe(4.6, 1.4, 0.8), lambda t: dict(ear_r=-16 * bump(t, 3.2, 3.4), lock=(0, 2.5 * bump(t, 1.9, 4.2)), twinkle=t / 4.6 % 1.0)), 4.6, 'nap', 'nap', still=True, loop=True, fps=5, fast=[(3.1, 3.5, 15)])
 
 # --- gaits ------------------------------------------------------------------------------------------------------------------------------
@@ -287,6 +288,7 @@ clip('turn', act(0.9, [(0, STAND), (0.12, dict(hyaw=18.0, look=(-3.0, 0.0), head
                        (0.62, dict(yaw=-48.0, hyaw=-31.0, chest_w=-10.0, hip_w=8.0, lean=-2.5, look=(0.0, 0.0), hip=(-2, 60, -27), chest=(0, 61.5, 26), head=(2, 134, 57), part=-0.8)),
                        (0.78, dict(yaw=-82.0, hyaw=-35.0, chest_w=-3.0, hip_w=4.0, lean=0.0, hip=(0, 60, -27), chest=(0, 61, 26), head=(0, 133, 60), part=-1.0)), (0.9, BACK)],
                  dict(br=[(0.08, 0.26, 8), (0.40, 0.58, 8), (0.72, 0.86, 4)], bl=[(0.22, 0.42, 8), (0.56, 0.74, 8)], fr=[(0.16, 0.32, 7), (0.48, 0.64, 7)], fl=[(0.30, 0.46, 7), (0.62, 0.80, 7)]), lag=EARS, over=blink(0.42, d=0.2)), 0.9, 'stand', 'back', fps=30)
+CLIPS['turn'].pose = (lambda f: lambda t: but(f(t), light=1 if t < 0.42 else -1))(CLIPS['turn'].pose)      # the light changes sides while the eyes are shut
 
 # --- sitting, and getting up: the head goes down to throw the rump up --------------------------------------------------------------------------------
 clip('sit-down', act(1.1, [

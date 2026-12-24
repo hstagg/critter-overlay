@@ -30,7 +30,7 @@ STAND = dict(
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=-16.0, fr_w=-16.0, bl_w=5.0, br_w=5.0,
     elbow=(0.5, -0.4, -1.0), knee=(0.75, 0.3, 1.0),                       # which way they bend
     ear_l=0.0, ear_r=0.0,                                                # + pricked forward, - folded back and out
-    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, dizzy=0.0, spin=0.0, breath=0.0, cheek=0.0, sprig=1.0,
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, brow=0.0, dizzy=0.0, spin=0.0, breath=0.0, cheek=0.0, sprig=1.0,
 )
 SIT = dict(
     STAND, yaw=0.0, hip=(0, 46, -14), hip_p=66.0, chest=(0, 95, 0), chest_p=84.0, belly=0.0, broad=1.42, fat=1.04, head=(0, 138, 17), hyaw=0.0, hpitch=7.0,
@@ -131,7 +131,7 @@ def model(p, version=''):
                     neck=(throat, B @ K.aim(up2), 42),
                     chest=(W(chest) + B @ Lc @ v3(0, -28, 26), B @ Lc, 34), grip=(soles[grip][0], soles[grip][1], 16))
     s.face = K.Face(H, R, sk, EYES, nose=NOSE, mouth=() if version == 'bamboo' and p['mouth'] < 0.04 else MOUTH, mouth_at=(0.0, -28.0), muzzle=5.0,
-                    lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'],
+                    lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
                     brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']))
     return s
 
@@ -175,7 +175,7 @@ def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     cv.put(at, ball & (d < r + 2.2), look.ring, only=head)
     cv.put(at, ball & (d < r), look.eye, only=head)
     k = max(0.62, wd)
-    sx = X - q[0]
+    sx = (X - q[0]) * f.light
     cv.put(at, ball & ((sx / k + r * 0.35) ** 2 + (y - r * 0.38) ** 2 < (r * 0.42) ** 2), '#FFFFFF', only=head)
     cv.put(at, ball & ((sx / k - r * 0.40) ** 2 + (y + r * 0.36) ** 2 < (r * 0.20) ** 2), '#FFFFFF', only=head)
 

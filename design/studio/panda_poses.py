@@ -15,7 +15,7 @@ HELD = dict(                                                            # scoope
 )
 AIR = dict(                                                             # a ball: chin in, four paws in. The game turns the picture
     SIT, yaw=24.0, y=22.0, hip=(0, 40, -6), hip_p=52.0, chest=(0, 82, -4), chest_p=108.0, broad=1.26, fat=1.04, head=(0, 112, 26), hyaw=14.0, hpitch=-6.0,
-    fl=(34, 56, 46), fr=(-34, 56, 46), fl_p=-40.0, fr_p=-40.0, bl=(30, 14, 46), br=(-30, 14, 46), bl_p=64.0, br_p=64.0, ear_l=-22.0, ear_r=-22.0, wide=1.12, mouth=0.25,
+    fl=(34, 56, 46), fr=(-34, 56, 46), fl_p=-40.0, fr_p=-40.0, bl=(30, 14, 46), br=(-30, 14, 46), bl_p=64.0, br_p=64.0, ear_l=-22.0, ear_r=-22.0, wide=1.12, mouth=0.25, grin=0.0,
 )
 WALL = dict(                                                            # hugging the wall to its right, belly to it, head up
     STAND, yaw=90.0, hip=(0, 50, 10), hip_p=82.0, chest=(0, 104, 6), chest_p=80.0, broad=1.06, belly=0.0, head=(0, 152, -12), hyaw=32.0, hpitch=8.0,

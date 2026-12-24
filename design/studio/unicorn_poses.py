@@ -15,7 +15,7 @@ HELD = dict(
 )
 AIR = dict(                                                             # tucked, chin in; the game turns the picture
     STAND, yaw=40.0, y=34.0, hip=(0, 48, -20), hip_p=4.0, chest=(0, 58, 20), chest_p=14.0, belly=3.0, head=(0, 112, 42), hyaw=18.0, hpitch=-6.0,
-    fl=(13, 30, 40), fr=(-13, 24, 36), fl_p=-50.0, fr_p=-54.0, bl=(15, 10, -4), br=(-15, 12, -8), bl_p=-20.0, br_p=-20.0, tail=(30.0, 14.0), ear_l=-18.0, ear_r=-18.0, wide=1.12, mouth=0.25,
+    fl=(13, 30, 40), fr=(-13, 24, 36), fl_p=-50.0, fr_p=-54.0, bl=(15, 10, -4), br=(-15, 12, -8), bl_p=-20.0, br_p=-20.0, tail=(30.0, 14.0), ear_l=-18.0, ear_r=-18.0, wide=1.12, mouth=0.25, grin=0.0,
 )
 WALL = dict(                                                            # up a wall to its right, a hoof's width off it
     STAND, yaw=90.0, hip=(0, 52, 4), hip_p=84.0, chest=(0, 104, 6), chest_p=84.0, head=(0, 170, -8), hyaw=30.0, hpitch=6.0,

@@ -16,11 +16,12 @@ import numpy as np
 
 import kit as K
 from kit_act import act, add, blink, both, bump, hold, wave
+from scene_parts import faced
 from kit_out import Clip, keyed
 from panda_model import LOOKS, SIT, STAND, model
 from panda_poses import AIR, HELD, LOAF, NAP, WALL
 
-SPECIES, USES = 'panda', ('panda_model', 'panda_poses', 'panda_clips', 'kit_act')
+SPECIES, USES = 'panda', ('panda_model', 'panda_poses', 'panda_clips', 'kit_act', 'scene_parts')
 POSES = dict(stand=STAND, sit=SIT, loaf=LOAF, nap=NAP, held=HELD, air=AIR, wall=WALL)
 TAU, SIN9 = 2 * math.pi, math.sin(math.radians(K.CAM_PITCH))
 G = 3636.0                                                               # the game's 1800 px/s2, in units at this size
@@ -29,7 +30,7 @@ EARS = dict(ear_l=0.07, ear_r=0.07)
 
 
 def clip(name, pose, T, a=None, b=None, **k):
-    CLIPS[name] = Clip(pose, T, a, b, **k)
+    CLIPS[name] = Clip(faced(name, pose), T, a, b, **k)
 
 
 def but(p, **k):
@@ -53,7 +54,7 @@ def seat(keys, over=None, lag=None):
 def mirror(p):
     """The same pose facing the other way."""
     q = dict(p)
-    for k in ('yaw', 'hyaw', 'hroll', 'lean', 'x', 'hip_w', 'chest_w', 'sprig'):
+    for k in ('yaw', 'hyaw', 'hroll', 'lean', 'x', 'hip_w', 'chest_w', 'sprig', 'light'):
         q[k] = -p[k]
     for k in ('hip', 'chest', 'head'):
         q[k] = (-p[k][0], *p[k][1:])
@@ -91,7 +92,7 @@ def breathe(T, amt=1.0, head=1.6, up=0.42):
 
 clip('stand-rest', rest(STAND, breathe(3.4), blink(2.0)), 3.4, 'stand', 'stand', loop=True, fps=7.5, fast=[(1.9, 2.1, 15)])
 clip('sit-rest', rest(SIT, breathe(3.4, 1.0, 2.0), blink(2.4), lambda t: dict(bl_w=5 * bump(t, 0.5, 0.95) - 3 * bump(t, 0.8, 1.2))), 3.4, 'sit', 'sit', loop=True, fps=7.5, fast=[(2.3, 2.5, 15)])
-clip('loaf-rest', rest(LOAF, breathe(4.0, 1.0, 1.4), lambda t: dict(lid_l=0.42 * hold(t, 0.4, 3.6, 0.5), lid_r=0.42 * hold(t, 0.4, 3.6, 0.5))), 4.0, 'loaf', 'loaf', loop=True, fps=7.5)
+clip('loaf-rest', rest(LOAF, breathe(4.0, 1.0, 1.4), lambda t: dict(lid_l=0.22 * hold(t, 0.4, 3.6, 0.5), lid_r=0.22 * hold(t, 0.4, 3.6, 0.5))), 4.0, 'loaf', 'loaf', loop=True, fps=7.5)
 clip('nap', rest(NAP, breathe(4.6, 1.5, 1.8), lambda t: dict(ear_r=-16 * bump(t, 3.1, 3.4), hip=(0, 1.0 * bump(t, 0.0, 4.6), 0))), 4.6, 'nap', 'nap', loop=True, fps=5, fast=[(3.0, 3.4, 15)])
 
 # --- the walk ------------------------------------------------------------------------------------------------------------------
@@ -156,6 +157,7 @@ clip('turn', act(1.4, [(0, STAND), (0.18, dict(hyaw=22.0, look=(-3.5, 0.0), head
                        (1.22, dict(yaw=-84.0, hyaw=-37.0, chest_w=-4.0, hip_w=6.0, lean=-1.5, look=(0.0, 0.0), hip=(0, 60, -29), chest=(0, 60.5, 29), head=(0, 109, 63), sprig=-1.0)), (1.4, BACK)],
                  dict(fl=[(0.20, 0.42, 9), (0.66, 0.88, 9), (1.06, 1.26, 7)], fr=[(0.36, 0.58, 9), (0.84, 1.06, 9), (1.18, 1.36, 5)],
                       br=[(0.28, 0.50, 7), (0.74, 0.96, 7), (1.10, 1.30, 5)], bl=[(0.48, 0.70, 7), (0.92, 1.14, 7), (1.22, 1.40, 4)]), lag=EARS, over=blink(0.62, d=0.24)), 1.4, 'stand', 'back', fps=15, fast=[(0.2, 1.3)])
+CLIPS['turn'].pose = (lambda f: lambda t: but(f(t), light=1 if t < 0.62 else -1))(CLIPS['turn'].pose)      # the light changes sides while the eyes are shut
 
 # --- down on to its bottom, and up again -------------------------------------------------------------------------------------------
 clip('sit-down', act(1.5, [

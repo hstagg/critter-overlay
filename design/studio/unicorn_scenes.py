@@ -87,7 +87,7 @@ scene('play_bow-b', RP, seat([(0, SIT), (0.16, dict(look=(4.0, 0.0), hyaw=22.0, 
 
 # --- one grooms the other: small nibbles with the lips, working along ------------------------------------------------------------------------------
 RGA, RGB = 116.0, 96.0
-GA = put(but(A_IN, hyaw=58.0, hpitch=-3.0, lid_l=0.6, lid_r=0.6, ear_l=-6.0, ear_r=-10.0), RGA + 6, LINE)
+GA = put(but(A_IN, hyaw=58.0, hpitch=-3.0, lid_l=1.0, lid_r=1.0, ear_l=-6.0, ear_r=-10.0), RGA + 6, LINE)
 GB = root(but(SIT, yaw=12.0, chest=(3, 69, 15), head=(7, 131, 37), hyaw=10.0, hroll=-14.0, hpitch=2.0, ear_l=-12.0, ear_r=-14.0, **JOY))
 POSES.update({'groom-a': GA, 'groom-b': GB})
 
@@ -165,7 +165,7 @@ for h, late, side in (('a', 0.0, 1), ('b', 0.04, -1)):
 # --- panda_snuggle: the panda (`-a` in panda_scenes.py) lets its whole weight over; it props it up, and is pleased about it --------------------------------
 SNUG_REACH = 78.0
 B_SNUG = but(SIT, lean=-2.0, chest=(4, 67, 15), head=(8, 124, 37), hroll=-15.0, hpitch=-1.0, ear_l=-16.0, ear_r=-10.0, tail=(-2.0, 52.0), **JOY)
-B_FIRE = dict(B_SNUG, hyaw=-26.0, hroll=-10.0, happy=0.0, lid_l=0.4, lid_r=0.4, look=(-2.0, -1.0))
+B_FIRE = dict(B_SNUG, hyaw=-26.0, hroll=-10.0, happy=0.0, lid_l=0.22, lid_r=0.22, look=(-2.0, -1.0))
 POSES.update({'snug-b': B_SNUG, 'snug-b-fire': B_FIRE})
 
 

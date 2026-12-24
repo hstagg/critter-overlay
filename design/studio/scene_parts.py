@@ -3,6 +3,15 @@
 import math
 
 import kit as K
+from kit_act import brisk
+
+ROUND = ('yawn', 'sneeze', 'wake_up', 'stretch', 'fall-asleep', 'wake', 'pickup', 'held', 'let-go', 'air', 'land', 'dizzy', 'wall-off')      # a mouth open here is a yawn or a fright; anywhere else it is a smile
+
+
+def faced(name, f):
+    """The rules every face keeps: an eye is open, narrowed or shut, never left between; a mouth is round only for a yawn, a sneeze or a fright."""
+    g = f if name in ('fall-asleep', 'wake') else brisk(f)
+    return (lambda t: (lambda p: {**p, 'grin': 0.0} if p['mouth'] > 0.0 else p)(g(t))) if name in ROUND else g
 
 
 def putter(model, line):

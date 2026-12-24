@@ -8,16 +8,17 @@ import math
 import kit as K
 from kit_act import act, add, blink, both, bump, hold, wave
 from kit_out import Clip
+from scene_parts import faced
 from panda_clips import BACK, EARS, G, POSES, SPECIES, TAU, breathe, but, mirror, pair, rest, seat, shaking
 from panda_model import LOOKS, SIT, STAND, model
 from panda_poses import AIR, HELD, WALL
 
-USES = ('panda_model', 'panda_poses', 'panda_clips', 'panda_play', 'kit_act')
+USES = ('panda_model', 'panda_poses', 'panda_clips', 'panda_play', 'kit_act', 'scene_parts')
 CLIPS = {}
 
 
 def clip(name, pose, T, a=None, b=None, **k):
-    CLIPS[name] = Clip(pose, T, a, b, **k)
+    CLIPS[name] = Clip(faced(name, pose), T, a, b, **k)
 
 
 def jump(t0, high, x=0.0):

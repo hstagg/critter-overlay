@@ -36,7 +36,7 @@ STAND = dict(
     fl=(12, 0, 38), fr=(-12, 0, 29), bl=(13, 0, -40), br=(-13, 0, -31),    # own left, own right: facing right, l is the far side
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=0.0, br_w=0.0,
     ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # + pricked forward, - laid back; and tipped outwards
-    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, dizzy=0.0, spin=0.0, breath=0.0,
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, brow=0.0, dizzy=0.0, spin=0.0, breath=0.0,
     tail=(38.0, 0.0), tlag=(0.0,) * 9, tside=(0.0,) * 9, mane=(0.0, 0.0), lock=(0.0, 0.0), part=1.0, twinkle=0.0, floor=1.0,
 )
 SIT = dict(
@@ -247,7 +247,7 @@ def model(p, version=''):
                     anchors=dict(paw=hooves['fr'][0] + v3(0, 6, 0), mouth=H + R @ v3(0, -26, 62), scruff=W(chest + up2 * 34) - R @ v3(0, 0, 20), tail=bones[-1], horn=hb + hd * 25, tip=tip),
                     neck=(W(chest * 0.5 + v3(p['head']) * 0.5), B @ K.aim(up2), 24), chest=(W(chest) + B @ Lc @ v3(0, -12, 24), B @ Lc, 24), grip=(*hooves['fr'], 9))
     s.face = K.Face(H, R, SKULL, EYES, mouth=MOUTH, mouth_at=(0.0, -28.0), muzzle=8.0, lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
-                    mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']))
+                    mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'], brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']))
     return s
 
 
@@ -297,7 +297,7 @@ def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     cv.put(at, ball & ((x / (ex * 0.74)) ** 2 + ((y + eh * 0.30) / (eh * 0.52)) ** 2 < 1), look.iris, only=head)
     if h > 0.35:
         k, m = max(0.62, wd), min(1.0, (h - 0.25) / 0.6)
-        sx = (X - q[0]) / k
+        sx = (X - q[0]) / k * f.light
         cv.put(at, ball & ((sx + ex * 0.35) ** 2 + (y - eh * 0.42) ** 2 < (ex * 0.42 * m) ** 2), '#FFFFFF', only=head)
         cv.put(at, ball & ((sx - ex * 0.42) ** 2 + (y + eh * 0.36) ** 2 < (ex * 0.19 * m) ** 2), '#FFFFFF', only=head)
         cv.put(at, ball & (np.sqrt(np.abs(sx - ex * 0.32)) + np.sqrt(np.abs(y - eh * 0.02)) < math.sqrt(ex * 0.27 * m)), '#FFFFFF', only=head)
