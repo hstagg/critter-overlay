@@ -34,6 +34,7 @@ from PIL import Image
 import kit as K
 import kit_out as O
 from kit import v3
+from kit_wear import STEP, Wardrobe, seen
 
 SIZES = {'1.5': Image.BOX, '2': Image.LANCZOS}                          # times real size, and how to get there from zoom 3
 GAME = os.path.normpath(os.path.join(K.HERE, '../../godot/art/drawn'))
@@ -165,8 +166,8 @@ def pictures(job):
 def shared(mod, clip):
     c, rs = mod.CLIPS[clip], O.recs(mod, clip)
     d = dict(ticks=c.ticks, loop=c.loop, start=c.a, end=c.b, box=numbers([f([r['box'][i] for r in rs]) for i, f in enumerate((min, min, max, max))]),
-             head=sum((numbers(r['head']) for r in rs), []), crown=sum((numbers(r['crown'][:2]) for r in rs), []),
-             neck=sum((numbers(r['neck']) for r in rs), []), scruff=sum((numbers(r['anchors']['scruff'][:2]) for r in rs), []),
+             head=sum((numbers(seen(r, 'head')) for r in rs), []), crown=sum((numbers(r['crown'][:2]) for r in rs), []),
+             neck=sum((numbers(seen(r, 'neck')) for r in rs), []), scruff=sum((numbers(r['anchors']['scruff'][:2]) for r in rs), []),
              eyes=sum((sum(([round(v, 2) for v in (*e[:2], e[3])] for e in (r['eyes'].get(q, (0, 0, 0, 0)) for q in 'lr')), []) for r in rs), []))
     if c.path:
         d.update(path=sum((r['path'] for r in rs), []), way=numbers(c.path(c.T)))
@@ -182,9 +183,8 @@ def shared(mod, clip):
 def view(job):
     """One thing worn, from one side, at zoom 3 (kit_wear.py): (file, left and top in units from where it hangs)."""
     modname, key, yaw, pitch, folder = job
-    from kit_wear import Wardrobe
     f = f'{folder}/{key}-{yaw}-{pitch}'
-    if not os.path.exists(f + '.json') or os.path.getmtime(f + '.json') < os.path.getmtime(os.path.join(K.HERE, modname + '.py')):
+    if not os.path.exists(f + '.json') or os.path.getmtime(f + '.json') < max(os.path.getmtime(os.path.join(K.HERE, m + '.py')) for m in (modname, 'kit_wear')):
         with O.gate(quiet=True):
             im, x, y = Wardrobe(importlib.import_module(modname).ITEMS).view(key, yaw, pitch, 3)
         im.save(f + '.png')
@@ -196,7 +196,6 @@ def worn(ex, mod, spec, clips, folder):
     """spec: module:game's name=its name there,... -> {name: how it hangs}, and each one's pictures at every size."""
     modname, names = spec.split(':')
     items, out = importlib.import_module(modname).ITEMS, {}
-    from kit_wear import STEP
     for pair in names.split(','):
         name, key = pair.split('=')
         it = items[key]
