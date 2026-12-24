@@ -37,6 +37,19 @@ rounded pale one lying on it. A quill keeps its place on the skin from frame to 
 group `plain=True` so that only the coat's outline gets a line. `s.line` and `Face(fine=...)` set a finer pen, for an animal
 the game draws much smaller than the rest (the hedgehog: 2.7 and 0.6).
 
+## Faces: what the first critics caught
+
+- **The far eye** is drawn whole inside the face or not at all: the kit slides it in from the edge, and a sliver has no shine.
+- **`grin=1`** opens the mouth as a wide smile with its corners up. A round open mouth (`grin=0`) is a yawn, a sneeze or a
+  fright; used for play it looks alarmed. Raise the lower lids a little with it (`lid` about 0.1).
+- **`light`**: a turn ends as its own mirror image, so set `light=-1` once the eyes are shut in the middle of it, or the big
+  shine jumps across at the join. `kit_act.mirror` flips it for you.
+- **Never hold a half-shut eye.** Open, narrowed to about 0.2, or shut; pass the rest in one or two frames.
+- **`tongue`** comes straight out of the mouth when the head is side-on, so a lick can be seen.
+- **Nothing moves alone.** When a head turns on a sitting body, the chest follows by about a tenth, a little late, and the
+  tail answers (`along` in `kitten_clips.py`). A held pose breathes.
+- **Feet stay where they were put** through a crouch or a reach; if one has to move, it is lifted and set down (`planted`).
+
 ## Named poses
 
 A clip starts and ends on one of these exactly (`check` measures it), and only here may the game change clips:
