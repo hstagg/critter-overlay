@@ -120,6 +120,7 @@ class Clip:
             ks = [k for i, k in enumerate(ks) if i + 1 == len(ks) or ks[i + 1][0] - k[0] > 1e-4]     # two keys at once: the later one
             self.ch[c] = (np.array([k[0] for k in ks]), np.array([k[1] for k in ks]))
         self._lag = self._feet = None
+        self.prev = self.next = None            # the loop this comes out of, and the one it runs into (link() finds them)
 
     def raw(self, t):
         if self.loop:
@@ -263,10 +264,13 @@ class Clip:
             p['drops' if self.name.startswith('splash') else 'puff'] = self.fx(t, p)
         L = self.after()
         x, y = L[min(len(L) - 1, int(round((t % self.T if self.loop else min(t, self.T)) / self.T * (len(L) - 1))))]
-        k = 1.0
-        if not self.loop:                                            # let go of by the time the next clip takes over
+        if not self.loop:                                            # handed over at both ends: to the loop's own swing there, or to rest
             k = smooth((self.T - t) / 0.12)
-        lim = lambda v: 42 * math.tanh(v * k / 42)
+            x, y = np.array([x, y]) * k + (1 - k) * (self.next.after()[0] if self.next else 0)
+            if self.prev:
+                k = smooth(t / 0.12)
+                x, y = np.array([x, y]) * k + (1 - k) * self.prev.after()[0]
+        lim = lambda v: 42 * math.tanh(float(v) / 42)
         if self.species == 'duckling':
             p['ts'] += lim(x * 3.4)
             p['tf'] += lim(-y * 3.4)
@@ -285,12 +289,43 @@ def anchor(species, p):
     return c + R @ np.array([0, 135.0, 0]), R
 
 
+def meet(before, loop, after=None):
+    """Clips built to run into and out of a loop's plain pose meet it on its first drawing instead, whatever that has added."""
+    first = loop.raw(0.0)
+    for c, end in ((before, True), (after, False)):
+        if c is None:
+            continue
+        old = c.end if end else c.start
+        for k, v in first.items():
+            if isinstance(v, (int, float)) and abs(v - old.get(k, v)) > 1e-9:
+                ts, vs = c.ch.get(k) or (np.array([0.0, c.T]), np.array([c.start[k], c.end[k]], float))
+                vs = vs.astype(float)
+                vs[-1 if end else 0] = v
+                c.ch[k] = ts, vs
+        if end:
+            c.end = dict(first)
+        else:
+            c.start = dict(first)
+
+
+def link(clips):
+    """Find what runs into which loop, by their poses, so that what trails is handed over with the rest."""
+    at = lambda p: {k: v for k, v in p.items() if isinstance(v, (int, float))}
+    same = lambda p, q: all(abs(v - q.get(k, v)) < 0.5 for k, v in at(p).items())
+    loops = [(c, c.raw(0.0)) for c in clips.values() if c.loop and not c.still]
+    for c in clips.values():
+        if not c.loop:
+            c.prev = next((q for q, p in loops if same(c.start, p)), None)
+            c.next = next((q for q, p in loops if same(c.end, p)), None)
+
+
 def for_kit(clips, poses, fast, model, reach):
     """These clips as the kit's (kit_out.Clip): each at 30, 15 or (resting) 7.5 a second, its ends named where they are named
     poses, and its way along as the viewer sees it. fast: names, or beginnings ending in *, that need all 30.
     reach: {'sniff-a', or 'sniff' for both halves: how far its origin stands from the line where the two meet}."""
     from kit import CAM_PITCH
     from kit_out import Clip as Out
+    link(clips)
     down = math.sin(math.radians(CAM_PITCH))
     known = {k: dict(model.REST, **v) for k, v in poses.items()}
 
@@ -308,6 +343,6 @@ def for_kit(clips, poses, fast, model, reach):
             way = lambda t, f=f, k=c.T / T, go=go: (f(t * k) * go[0], f(t * k) * go[1])
         scene = n.split('-')
         far = reach.get(f'{scene[0]}-{scene[-1]}', reach.get(scene[0]))
-        out[n] = Out(lambda t, c=c, k=c.T / T: c.pose(t * k), T, name(c.start), name(c.end), loop=c.loop, fps=fps, path=way,
+        out[n] = Out(lambda t, c=c, k=c.T / T: c.pose(t * k), T, name(c.raw(0.0) if c.loop else c.start), name(c.raw(0.0) if c.loop else c.end), loop=c.loop, fps=fps, path=way,
                      note=(f'reach {far}. ' if far else '') + c.story)
     return out

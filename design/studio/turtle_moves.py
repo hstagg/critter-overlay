@@ -9,7 +9,7 @@ import re
 import numpy as np
 
 from duckling_forms import pose_puffs
-from duckling_motion import Clip, K, TAU, curve, env, go_from, hauled, smooth, stop_in
+from duckling_motion import meet, Clip, K, TAU, curve, env, go_from, hauled, smooth, stop_in
 from turtle_model import DOWN, LEGS, REST
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -666,4 +666,7 @@ clip('perch_duck', 0.8, PERCH, None, [K(0.16, neck=0.3, eyel=0, eyer=0), K(0.45,
 HOLD = dict(PERCH, neck=0.38, pitch=4.0, eyel=0.6, eyer=0.6)
 clip('perch_grip', 0.6667, HOLD, loop=True, add=lambda t, p: p.update(roll=p['roll'] + 1.5 * math.sin(TAU * t / 0.6667), neck=p['neck'] + 0.02 * math.cos(TAU * t / 0.6667)), story='holds on tight')
 clip('perch_enjoy', 2.0, PERCH, None, [K(0.4, neck=1.5, hpitch=-14, mouth=0.4), K(0.42, happy=0), K(0.44, happy=1), K(1.5, happy=1), K(1.52, happy=0), K(1.6, neck=1.5, hpitch=-14, mouth=0.4)], add=wag(0.5, 1.5), story='neck out into the wind')
+for _q in (('pick_up', 'held', 'set_down'), ('tickle_in', 'tickle', 'tickle_out'), ('slide_stop', 'dizzy', 'dizzy_out'), ('take_off', 'fly', None), ('look_down', 'held', 'look_down')):
+    meet(*(C.get(n) for n in _q))
+HELD = C['held'].raw(0.0)
 CLIPS = C

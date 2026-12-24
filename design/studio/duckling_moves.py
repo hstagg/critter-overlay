@@ -464,9 +464,10 @@ def paddle(period, reach=18, base=46):
 
 
 HELD = dict(REST, **P(body=(15, -5, 0), h=19, head=(8, 5, 0), n=0.6, u=44, w=(0.5, 42, 0), tail=(-20, 0), feet=(19, 2), lu=26, ru=26, lp=22, rp=22, fyaw=15, sq=1.05))
+clip('held', 0.67, HELD, loop=True, add=paddle(0.67), story='dangles, paddling the air')
+HELD = C['held'].raw(0.0)                     # a loop is met on its first drawing, paddles and all, not on the pose it is built from
 clip('pick_up', 0.34, STAND, HELD, R(0.10, 0.0, body=(20, -10, 0), h=10, head=(10, -10, 0), n=0.95, u=26, w=(1, 86, 0), tail=(-30, 0), eyes=1.35, beak=0.7, lu=6, ru=6, lp=40, rp=40, sq=1.10),
      R(0.22, w=(0.8, 60, 0), eyes=1.3, beak=0.3), story='oh!')
-clip('held', 0.67, HELD, loop=True, add=paddle(0.67), story='dangles, paddling the air')
 THROWN = dict(REST, **P(body=(10, 0, 0), h=0, head=(4, -4, 0), n=0.2, u=-8, f=-8, w=(1, 90, 0), tail=(20, 0), feet=(31, 14), lp=-28, rp=-28, eyes=1.3, beak=0.75, y=66))
 clip('thrown', 0.25, THROWN, loop=True, add=lambda t, p: p.update(wlr=90 + 24 * math.sin(TAU * t / 0.125), wrr=90 - 24 * math.sin(TAU * t / 0.125), lu=6 * math.sin(TAU * t / 0.25), ru=-6 * math.sin(TAU * t / 0.25), ts=9 * math.sin(TAU * t / 0.125), tf=26),
      story='a fluffy cannonball that has regretted this')
@@ -601,6 +602,7 @@ def bop(t, p):
 
 GROOVE = dict(REST, **P(body=(14, 0, 0), h=0, head=(8, 3, 0), n=0.4, feet=(25, 12)))
 clip('dance', 4.0, GROOVE, loop=True, add=bop, story='a proper little duck bop')
+GROOVE = C['dance'].raw(0.0)
 clip('dance_in', 0.4, STAND, GROOVE, step(0.06, 'l', 6), step(0.2, 'r', 6), R(0.14, body=(30, 0, 5), h=-2, head=(14, 4, 0), n=0.3, u=-4), story='finds the beat')
 clip('dance_out', 0.45, GROOVE, STAND, home(0.42), R(0.14, h=-2, head=(12, 4, 0), n=0.3, u=-4), add=wag(0.1, 0.45, 18), story='and stops')
 HOVER = dict(REST, **P(body=(40, -20, 0), h=20, head=(20, -2, 0), n=0.6, f=4, u=52, w=(1, 80, 0), tail=(6, 0), feet=(17, 0), lu=34, ru=34, lp=34, rp=34, eyes=1.2, beak=0.2))
@@ -616,6 +618,7 @@ def hover(t, p):
 
 
 clip('fly', 1.0, HOVER, loop=True, add=hover, story="a bumblebee: it shouldn't work, but it does")
+HOVER = C['fly'].raw(0.0)
 clip('take_off', 0.95, STAND, HOVER,
      R(0.14, body=(44, -6, 0), h=0.6, head=(22, -18, 0), n=0.8, eyes=1.1), R(0.30, body=(40, 10, 0), h=-5, head=(20, 4, 0), n=0.05, u=-14, feet=(25, 12), tail=(30, 0)), R(0.56, body=(40, 10, 0), h=-5, head=(20, 0, 0), n=0.05, u=-14, feet=(25, 12)),
      R(0.66, body=(40, -14, 0), h=4, head=(20, -10, 0), n=0.8, u=8, lu=0, ru=0, lp=34, rp=34), add=adds(flaps(0.26, 1.15, 6.0, (1, 138, -14), (1, 34, 14), 5.0)), story='three practice flaps, and up')
