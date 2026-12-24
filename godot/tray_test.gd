@@ -8,6 +8,11 @@ extends SceneTree
 ## click, so now and then a press on Pause, Spawn or Settings did nothing
 ## (found by reading, 2026-12-06).
 ##
+## And where it opens: never over its own icon. Windows 11 keeps a new icon
+## behind the taskbar's arrow, above the taskbar, just where the panel went:
+## Quit came up under the pointer, and a double click on the icon quit the
+## app (3.5.0 on the test VM, 2026-12-23).
+##
 ## Run: godot --headless --path godot --script res://tray_test.gd
 
 const Tray := preload("res://gui/tray.gd")
@@ -47,6 +52,29 @@ func says(tray: Node, text: String) -> bool:
 		if live(tray, l) and l.text == text:
 			return true
 	return false
+
+
+func _places() -> void:
+	# The test VM's screen and panel, and the icon where Windows had it.
+	var usable := Rect2i(0, 0, 1280, 752)
+	var size := Vector2i(320, 457)
+	var on_bar := Rect2i(1062, 760, 32, 32)
+	check(Tray.place(on_bar, usable, size) == Vector2i(790, 283), "an icon on the taskbar: the panel stands just above the bar, as it always has")
+	check(Tray.place(Rect2i(), usable, size) == Vector2i(948, 283), "no word of where the icon is: in the corner, as it always has")
+	var behind := Rect2i(1030, 698, 32, 32)
+	var at := Rect2i(Tray.place(behind, usable, size), size)
+	check(not at.intersects(behind), "an icon behind the arrow: the panel is not over it (%s)" % at)
+	check(usable.encloses(at), "and is all on the screen")
+	# A short screen, or a large display scale: no room above the icon.
+	var low := Rect2i(0, 0, 1280, 500)
+	behind.position.y = 446
+	at = Rect2i(Tray.place(behind, low, size), size)
+	check(not at.intersects(behind) and low.encloses(at), "with no room above, it is still not over the icon, and on the screen (%s)" % at)
+	# A second screen, to the right and lower down.
+	var second := Rect2i(1280, 200, 1920, 1032)
+	behind.position = Vector2i(2900, 1180)
+	at = Rect2i(Tray.place(behind, second, size), size)
+	check(not at.intersects(behind) and second.encloses(at), "the same on a second screen (%s)" % at)
 
 
 func _initialize() -> void:
@@ -89,6 +117,7 @@ func _initialize() -> void:
 	tray.update({"focus_min": 10.7, "gift_progress": 0.9})
 	check(button(tray, "Resume critters") == resume, "and stays as built while nothing it shows changes")
 
+	_places()
 	tray.panel.focus_exited.disconnect(tray.close)
 	tray.free()
 	print("TRAY TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
