@@ -46,11 +46,11 @@ def polish(col, q, part, n):
         j = np.nonzero((part == name) & ~pale)[0]
         for i, (p, t) in enumerate(zip(at, tilt)):
             d = ((q[j] - p) ** 2).sum(1)
-            k = j[d < 81]
+            k = j[d < 240]
             if len(k):
                 m = n[k].mean(0) + t * (0.55 if i % 3 else 1.0)
                 flare = max(0.0, float(m @ SUN) / max(1e-6, float(np.linalg.norm(m))))
-                r = 1.8 + (2.0 if i % 3 else 5.2) * max(0.0, flare - 0.86) / 0.14          # one in three opens wide, and only as it faces the light
+                r = 2.1 + (2.0 if i % 3 else 5.0) * max(0.0, flare - 0.82) / 0.18          # one in three opens wide, and only as it faces the light
                 e = q[k] - p
                 star = np.sqrt(np.abs(e[:, 0])) + np.sqrt(np.abs(e[:, 1]) + np.abs(e[:, 2]) * 0.5) if r > 2.2 else np.sqrt((e ** 2).sum(1)) / 1.0
                 hit = star < (math.sqrt(r * 1.9) if r > 2.2 else r)
