@@ -106,6 +106,19 @@ func _gift() -> void:
 	panel[0] = Rect2i()
 	toasts._place(t, 1.0)
 	check(t.right < corner, "and stays there when the panel closes, not back under the pointer")
+	# The click that closed the panel was meant for the note.
+	var opened := [0]
+	t.click = func(): opened[0] += 1
+	toasts.click_under(Vector2i(5, 5))
+	check(opened[0] == 0 and t in toasts.toasts, "a click elsewhere leaves the note be")
+	toasts.click_under(t.win.position + Vector2i(t.win.size.x / 2, t.win.size.y / 2))
+	check(opened[0] == 1 and not t in toasts.toasts, "a click on the note that closed the panel does what the note says")
+	toasts.show_note(null, "A gift", "Your first hour", "500 berries.", "", func(): opened[0] += 1)
+	t = toasts.toasts[0]
+	toasts._place(t, 1.0)
+	await process_frame
+	toasts.click_under(t.win.position + Vector2i(t.cross.get_global_rect().get_center()))
+	check(opened[0] == 1 and not t in toasts.toasts, "and one on its cross only puts it away")
 	toasts.clear()
 	toasts.free()
 

@@ -50,6 +50,7 @@ class Floor extends Node:
 
 class Toast extends RefCounted:
 	var win: Window
+	var cross: Button
 	var bar: ProgressBar
 	var critter: Node2D
 	var species := ""
@@ -200,11 +201,7 @@ func _build(t: Toast, c: Dictionary, bg: Color, edge: Color, bw: int, well: Cont
 	card.mouse_exited.connect(func(): t.hovered = false)
 	card.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			if t.click.is_valid():
-				t.click.call()
-			elif t.species != "":
-				open_collection.emit(t.species)
-			_dismiss(t))
+			_clicked(t))
 	win.add_child(card)
 
 	var col := VBoxContainer.new()
@@ -236,6 +233,7 @@ func _build(t: Toast, c: Dictionary, bg: Color, edge: Color, bw: int, well: Cont
 	row.add_child(words)
 
 	var close := Button.new()
+	t.cross = close
 	close.flat = true
 	close.focus_mode = Control.FOCUS_NONE
 	close.icon = Icons.line("close", 16, c.ink2)
@@ -315,6 +313,28 @@ func clear() -> void:
 	# Not closed by the player, so an update note is offered again later.
 	for t in toasts.duplicate():
 		_dismiss(t)
+
+
+func _clicked(t: Toast) -> void:
+	if t.click.is_valid():
+		t.click.call()
+	elif t.species != "":
+		open_collection.emit(t.species)
+	_dismiss(t)
+
+
+func click_under(at: Vector2i) -> void:
+	# The click that closes the tray panel reaches nobody else: Godot keeps it
+	# when it closes a popup. So "Click here" on a gift standing beside the
+	# open panel only shut the panel (test VM, 2026-12-24). main.gd passes the
+	# click on, with where it was on the screen.
+	for t in toasts.duplicate():
+		if Rect2i(t.win.position, t.win.size).has_point(at):
+			if t.cross.get_global_rect().has_point(Vector2(at - t.win.position) / t.win.content_scale_factor):
+				t.cross.pressed.emit()
+			else:
+				_clicked(t)
+			return
 
 
 func _dismiss(t: Toast) -> void:

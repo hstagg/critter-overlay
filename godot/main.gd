@@ -671,6 +671,7 @@ func _ready() -> void:
 	tray.native = native
 	add_child(tray)
 	toasts.beside = tray.covers
+	tray.clicked_away.connect(toasts.click_under)
 	tray.spawn_pressed.connect(spawn_now)
 	tray.pause_pressed.connect(toggle_pause)
 	tray.collection_pressed.connect(func(): open_settings("collection"))

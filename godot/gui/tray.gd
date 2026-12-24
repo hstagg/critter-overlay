@@ -22,6 +22,7 @@ signal settings_pressed
 signal desktop_pressed
 signal call_pressed          # creator mode: Settings > App > Creator
 signal quit_pressed
+signal clicked_away(at: Vector2i)   # a click on another of our windows closed the panel, and got no further
 
 const UI := preload("res://gui/ui.gd")
 const Palette := preload("res://gui/palette.gd")
@@ -166,7 +167,9 @@ func open() -> void:
 		panel.always_on_top = true
 		panel.popup_window = true
 		panel.unresizable = true
-		panel.close_requested.connect(close)
+		panel.close_requested.connect(func():
+			close()
+			clicked_away.emit(DisplayServer.mouse_get_position()))
 		panel.focus_exited.connect(close)
 		add_child(panel)
 	_icon = _icon_rect()
