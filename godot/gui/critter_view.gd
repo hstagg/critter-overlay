@@ -17,8 +17,10 @@ class Floor extends Node:
 
 const FPS := 24.0                  # previews redraw the whole window; 24 a second is plenty
 const STILLS_MAX := 400            # pictures kept (picture()); past it all are let go
+const AT_ONCE := 12                # pictures being drawn at a time (picture()): the Shop's tiles in view
 
 static var _stills := {}           # what a still preview drew, by what was asked for
+static var _drawing := 0           # pictures being drawn now, each holding a turn
 
 var critter: Node2D
 var _vp: SubViewport
@@ -27,6 +29,8 @@ var still := false
 var variant := ""             # a Legendary visitor's colour, "" for a random one
 var version := ""             # a Rare or Epic version's art folder, "" for the Common look
 var _key := ""                # a still: where its picture is kept (picture()), "" for nowhere
+var _later := Callable()      # a picture waiting its turn: builds its critter
+var _turn := false            # it has its turn (_drawing)
 
 
 static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array = []) -> Control:
@@ -36,11 +40,18 @@ static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array =
 	# on every change (the Shop for every berry too), so what was drawn is
 	# kept: asked for again, the picture is there in the same frame. A
 	# homemade critter's is not kept: its art can change under the same name.
+	# They are drawn a few at a time (AT_ONCE), in the page's order: first
+	# those at the top, which a page opens on. The Shop asks for about 70.
+	# Built and drawn all at once they held every critter still, and the
+	# memory each needs while it is drawn was needed for them all together.
 	var key := "" if Species.custom.has(species) else str([species, w, h, scale, wear])
 	if _stills.has(key):
 		return _still_of(_stills[key], Vector2(w, h))
-	var v = make(species, w, h, scale, "sit", false, -1, wear, true)
+	var v = load("res://gui/critter_view.gd").new()
+	v.still = true
 	v._key = key
+	v._size(w, h)
+	v._later = v._build.bind(species, w, h, scale, "sit", false, -1, wear, {})
 	return v
 
 
@@ -78,10 +89,14 @@ static func make(species: String, w: int, h: int, scale := 1.0, mode := "sit", a
 	return v
 
 
-func _build(species: String, w: int, h: int, scale: float, mode: String, asleep: bool, face: int, wear: Array, dyes: Dictionary) -> void:
+func _size(w: int, h: int) -> void:
 	stretch = not still
 	custom_minimum_size = Vector2(w, h)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _build(species: String, w: int, h: int, scale: float, mode: String, asleep: bool, face: int, wear: Array, dyes: Dictionary) -> void:
+	_size(w, h)
 	_vp = SubViewport.new()
 	_vp.transparent_bg = true
 	_vp.size = Vector2i(w, h)
@@ -184,7 +199,25 @@ static func fit(c: Node2D, holder: Node2D, floor_node: Node, w: float, h: float)
 		c.tick(0.0)
 
 
+func _give_turn_back() -> void:
+	if _turn:
+		_turn = false
+		_drawing -= 1
+
+
+func _exit_tree() -> void:
+	_give_turn_back()
+
+
 func _ready() -> void:
+	if _later.is_valid():
+		while _drawing >= AT_ONCE:
+			await get_tree().process_frame
+		_turn = true
+		_drawing += 1
+		_later.call()
+		if critter == null:
+			_give_turn_back()   # a homemade critter deleted since: nothing to draw
 	if still and critter != null:
 		# Once drawn, keep the picture and let the viewport go: dozens of
 		# live viewports cost the critters frames even when idle.
@@ -195,7 +228,11 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		if not is_instance_valid(_vp):
 			return
-		var tex := _keep(_key, _vp.get_texture().get_image())
+		var img := _vp.get_texture().get_image()
+		if img == null:
+			_give_turn_back()   # nothing to read back: it stays the view it is
+			return
+		var tex := _keep(_key, img)
 		var parent := get_parent()
 		if parent == null:
 			return
