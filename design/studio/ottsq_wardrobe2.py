@@ -224,7 +224,7 @@ def cape(t, down=0.0):
 def stars(q):
     """Little stars over the outside of the folds: q's x says which fold."""
     out = np.zeros(len(q), bool)
-    for x, y in ((-37, 36), (-21, 18), (-6, 50), (9, 24), (24, 48), (38, 22)):
+    for x, y in ((-37, 44), (-20, 34), (-4, 54), (12, 36), (27, 54), (40, 36)):
         out |= star(np.stack([(q[:, 0] - x) * 1.35, (q[:, 1] - y) * 1.35, np.ones(len(q))], 1))
     return out
 

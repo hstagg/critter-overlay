@@ -21,7 +21,7 @@ import kit as K
 import kit_out as O
 import kit_stage as S
 from kit import rot, unit, v3
-from kit_wear import Wardrobe
+from kit_wear import STEP, Wardrobe, seen
 from ottsq_wear import WORN, otter_head, scarf, squirrel_head, torso
 
 LINE = '#6B4A3A'
@@ -350,6 +350,35 @@ def mirrored(r):
     return dict(r, head=(-x, y, z, w, -yaw, pitch, -tilt), neck=(-a, b, c, d, -e, f, -g), crown=(-r['crown'][0], *r['crown'][1:]))
 
 
+def steady(wd, m, rs, k, zoom, loop):
+    """Record k for a thing that hangs well away from the neck, such as a sword. It has one picture for every STEP degrees, so each change of picture
+    would show as a hop. Here a picture stays until it is well out of date, and is moved by what the rounding leaves out. Not in a fast turn, which needs neither."""
+    on = lambda a, was, slow: was if slow and abs(a - was) <= 0.8 * STEP else round(a / STEP) * STEP
+    turns, was, last = [seen(r, 'neck') for r in rs], (0, 0), (999, 999)
+    for i in [*range(len(rs) * loop), *range(k + 1)]:                           # a loop starts with the picture that it ends with
+        now = turns[i][4:6]
+        slow = max(abs(a - b) for a, b in zip(now, last)) < 0.4 * STEP
+        was, last = tuple(on(a, b, slow) for a, b in zip(now, was)), now
+
+    def middle(yaw, pitch):
+        im, x, y = wd.view(m, yaw, pitch, zoom)
+        a = np.asarray(im)[:, :, 3] / 255.0
+        if a.sum() < 1:
+            return np.zeros(3)
+        return np.array([a.sum(), x + (a.sum(0) @ np.arange(a.shape[1])) / a.sum() / (K.PX * zoom), y - (a.sum(1) @ np.arange(a.shape[0])) / a.sum() / (K.PX * zoom)])
+    x, y, z, w, yaw, pitch, lean = turns[k]
+    (a, u), (b, v) = divmod(yaw / STEP, 1), divmod(pitch / STEP, 1)
+    round_it = [(middle((a + i) * STEP, (b + j) * STEP), (u if i else 1 - u) * (v if j else 1 - v)) for i in (0, 1) for j in (0, 1)]
+    here, q = middle(*was), math.radians(lean)
+    sizes = [here[0], *(c[0] for c, _ in round_it)]
+    if slow and max(sizes):
+        alike = min(1.0, max(0.0, 4 * min(sizes) / max(sizes) - 2))             # a sword half behind the body has its middle elsewhere
+        dx, dy = alike * (sum(c * f for c, f in round_it) - here)[1:]
+        x, y = x + dx * math.cos(q) + dy * math.sin(q), y - dx * math.sin(q) + dy * math.cos(q)
+    R = rot(0, 0, lean) @ rot(0, was[1]) @ rot(was[0])                           # as the record has it: its tilt is about its own nose
+    return dict(rs[k], neck=[x, y, z, w, *(math.degrees(a) for a in (math.atan2(R[0, 2], R[2, 2]), math.asin(R[1, 2]), math.atan2(-R[1, 0], R[1, 1])))])
+
+
 def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look='common', mod=None, left=False):
     """left: the picture will be shown mirrored."""
     def shape(n):
@@ -370,13 +399,15 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look
     sh = Image.new('RGBA', (int((box[2] - box[0]) * s), int((box[3] - box[1]) * s)))
     O.paste(sh, O.frame_png(mod, clip, k, look, zoom), r, box, zoom)
     for n in wear:
-        q = r
-        if wd.items[n].get('shapes'):                                            # it lies on the body, which leans less than the neck
-            q = dict(r, neck=[*r['neck'][:6], 0.4 * r['neck'][6]])
+        turned = left and n in SIDED
         for m in ([n + '+'] if n + '+' in wd.items else []) + [shape(n)]:
-            if left and n in SIDED:
+            q = mirrored(r) if turned else r
+            if wd.items[n].get('shapes'):                                        # it lies on the body, which leans less than the neck
+                body = [dict(e, neck=[*e['neck'][:6], 0.4 * e['neck'][6]]) for e in rs]
+                q = steady(wd, m, [mirrored(e) for e in body] if turned else body, k, zoom, bool(mod.CLIPS[clip].loop))
+            if turned:
                 sh = FLIP(sh)
-                wd.lay(m, sh, mirrored(q), (box[0] - sh.width / s - 2 * box[0], box[1], -box[0], box[3]), zoom)
+                wd.lay(m, sh, q, (box[0] - sh.width / s - 2 * box[0], box[1], -box[0], box[3]), zoom)
                 sh = FLIP(sh)
             else:
                 wd.lay(m, sh, q, box, zoom)

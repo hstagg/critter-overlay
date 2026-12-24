@@ -311,12 +311,12 @@ def cheek(s, up):
                 **{'ear_l' if s > 0 else 'ear_r': 22.0 if up else 4.0})
 
 
-clip('groom', move(3.8, [
+clip('groom', move(4.3, [
     (0, SIT), (0.12, dict(look=(0.0, -4.0), happy=1.0)), (0.36, RUB), (1.36, {}),
     (1.56, cheek(1, True)), (1.76, cheek(1, False)), (1.94, cheek(1, True)), (2.14, cheek(1, False)),
     (2.34, cheek(-1, True)), (2.52, cheek(-1, False)), (2.68, cheek(-1, True)), (2.82, cheek(-1, False)),
-    (2.98, but(SIT, chest=(0, 78, -1), head=(0, 145, 2), hpitch=15.0, lid_l=1.0, lid_r=1.0, happy=1.0, fl=(13, 66, 45), fr=(-13, 66, 45))), (3.38, {}), (3.56, but(SIT, hpitch=3.0, happy=1.0, lid_l=0.0, lid_r=0.0)), (3.8, SIT)],
-    lag=dict(tail=0.08), own=HANDS, over=both(rubbing, lambda t: dict(hyaw=9 * wave(t, 3.40, 3.72, 2)))), 3.8, 'sit', 'sit')
+    (2.98, but(SIT, chest=(0, 78, -1), head=(0, 145, 2), hpitch=15.0, lid_l=1.0, lid_r=1.0, happy=1.0, fl=(13, 66, 45), fr=(-13, 66, 45))), (3.38, {}), (3.98, but(SIT, hpitch=3.0, happy=1.0, lid_l=1.0, lid_r=1.0)), (4.3, SIT)],
+    lag=dict(tail=0.08), own=HANDS, over=both(rubbing, lambda t: dict(hyaw=12 * wave(t, 3.32, 4.06, 2)))), 4.3, 'sit', 'sit')      # a shake at the end, slow enough to read as one
 
 # --- the belly slide: a run at it, flop, a long glide with its eyes shut, and up ----------------------------------------------------------------
 GATHER = lope(0)
