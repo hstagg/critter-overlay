@@ -37,6 +37,9 @@ const STROKES := [
 	["flick, then a rest", 500.0, 0.20, 1.0, [0.3, 0.5], "down"],
 	["carried and set down", 700.0, 0.90, 1.0, [0.0, 0.05, 0.1, 0.2, 0.4], "down"],
 	["nudged along", 60.0, 0.40, 1.0, [0.0, 0.1, 0.3], "down"],
+	["a click that slipped", 30.0, 0.04, 1.0, [0.08, 0.1], "down"],
+	["quick move, 400 px", 400.0, 0.35, 1.0, [0.0, 0.05, 0.1, 0.15, 0.3], "either"],
+	["quick move, 600 px", 600.0, 0.45, 1.0, [0.0, 0.05, 0.1, 0.15, 0.3], "either"],
 	["carried fast and set down", 900.0, 0.60, 1.0, [0.0, 0.1, 0.3], "either"],
 ]
 

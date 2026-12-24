@@ -35,6 +35,7 @@ const THROW_OVER := 0.12       # s: a throw goes at the pointer's speed over thi
 const LATE := 0.2              # s: how long a flick may have stopped before the button comes up
 const STILL := 3.0             # px: a stopped pointer moves this little as the finger lifts
 const FLICK := 850.0           # px/s: slower than this was a carry, and a stop ends it
+const FLICK_TRAVEL := 100.0    # px: less than this was a click that slipped, not a flick
 const ESCAPE_SPEED := 3000.0   # px/s: only a hard flick leaves the screen
 const MAX_THROW := 3600.0      # px/s: the fastest anything goes
 const SLIDE_FRICTION := 0.8    # 1/s: a good throw crosses the screen
@@ -532,7 +533,7 @@ func _let_go_speed() -> Vector2:
 	var stop := end
 	while stop > 0 and history[stop - 1][1].distance_to(history[end][1]) <= STILL:
 		stop -= 1
-	if _clock() - history[stop][0] <= LATE:
+	if moved >= FLICK_TRAVEL and _clock() - history[stop][0] <= LATE:
 		var flick := _speed_at(stop)
 		if flick.length() >= FLICK:
 			return flick
