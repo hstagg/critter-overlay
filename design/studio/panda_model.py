@@ -189,7 +189,7 @@ def model(p, version=''):
         return any(np.hypot(*(m - C @ c)[:2]) < 15 and (C @ c)[2] > m[2] - 14 for n, (c, _, _) in soles.items() if n[0] == 'f')
     s.face = K.Face(H, R, sk, EYES, nose=() if gone or under(-12.0) else NOSE, mouth=() if gone or under(-25.0) or (version == 'bamboo' and p['mouth'] < 0.04) else MOUTH, mouth_at=(0.0, -25.0), muzzle=5.0,
                     lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
-                    brow=p['brow'], eye=lambda *a: (_pads(a[0], soles), _eye(*a, dizzy=p['dizzy'], spin=p['spin'])))
+                    brow=p['brow'], eye=lambda *a: (_pads(a[0], soles), _eye(*a, dizzy=p['dizzy'], spin=p['spin'])), gone=lambda sd: _turned(R, sd))
     return s
 
 
@@ -219,11 +219,15 @@ def _pads(cv, soles):
         cv.put(at, m, '#F4A9A8', only=names.index(n))
 
 
+def _turned(R, sd):
+    """Head over heels, has that eye turned away? It goes before it is edge on, and a lens before it goes too."""
+    return R[1, 1] < 0.93 and (K.camera() @ R @ unit([sd * 0.40, 0.08, 0.92]))[2] < (0.55 if R[1, 1] < 0.6 else 0.44)
+
+
 def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     """A tilted black patch and in it a round eye ringed with white. The patch slides with the eye as the head turns, so
     the face keeps its spacing, and only the eye inside follows a look."""
-    n = K.camera() @ f.R @ unit([sd * 0.40, 0.08, 0.92])
-    if wd < 0.24 or (f.R[1, 1] < 0.93 and n[2] < (0.55 if f.R[1, 1] < 0.6 else 0.44)):                   # nearly edge on: gone, not a row of dashes
+    if wd < 0.24 or _turned(f.R, sd):                                    # nearly edge on: gone, not a row of dashes
         return
     lx, ly = f.look
     w = cv.window(q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46)

@@ -64,6 +64,9 @@ def book(species):
     return {c: m for m in (importlib.import_module(f'{species}_{k}') for k in ('scenes', 'play', 'clips')) for c in m.CLIPS}
 
 
+FALLS = {'let-go': 0.10, 'wall-off': 0.28}                                # when the fall starts: the hand opens, the last hooves leave the wall. The clip plays on as it drops
+
+
 def lifted(species, rs):
     """The same clips with the hand and the fall put in: the game moves the window, so the clips do not."""
     at, rs = book(species), [r if isinstance(r, tuple) else (r, 1) for r in rs]
@@ -72,13 +75,15 @@ def lifted(species, rs):
     for i, (c, n) in enumerate(rs):
         up = 0.0
         if c == 'pickup':
-            high, up = 150.0, lambda t: 150.0 * float(K.ease(t / T('pickup')))
+            h = 150.0 if any(r[0] == 'put-down' for r in rs[i:i + 3]) else 210.0
+            high, up = h, (lambda h: lambda t: h * float(K.ease(t / T('pickup'))))(h)
         elif c in ('climb', 'wall-on'):
             high += n * at[c].CLIPS[c].path(T(c))[1]
         elif c == 'held' and rs[i + 1][0] == 'put-down':                    # the hand brings it down; it is put down when it gets there
             high, up = 0.0, (lambda end: lambda t: -150.0 * float(K.ease((t - end + 0.8) / 0.8)))(n * T('held'))
-        elif c == 'let-go':
-            high, v, up = high - 1100.0 * T(c) ** 2, 2200.0 * T(c), lambda t: -1100.0 * t * t
+        elif c in FALLS:
+            s = FALLS[c]
+            high, v, up = high - 1100.0 * (T(c) - s) ** 2, 2200.0 * (T(c) - s), (lambda s: lambda t: -1100.0 * max(0.0, t - s) ** 2)(s)
         elif c == 'air':
             up = (lambda v: lambda t: -(v * t + 1100.0 * t * t))(v)
             up.T = (-v + (v * v + 4400.0 * high) ** 0.5) / 2200.0

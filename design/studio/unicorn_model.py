@@ -265,7 +265,7 @@ def model(p, version=''):
     s.record = dict(head=(H, SKULL, R), body=W(mid), feet=feet, bones={'tail': bones},
                     anchors=dict(paw=hooves['fr'][0] + v3(0, 6, 0), mouth=H + R @ v3(0, -26, 62), scruff=W(chest + up2 * 34) - R @ v3(0, 0, 20), tail=bones[-1], horn=hb + hd * 25, tip=tip),
                     neck=(W(chest * 0.5 + v3(p['head']) * 0.5), B @ K.aim(up2), 24), chest=(W(chest) + B @ Lc @ v3(0, -12, 24), B @ Lc, 24), grip=(*hooves['fr'], 9))
-    s.face = K.Face(H, R, SKULL, EYES, mouth=MOUTH, mouth_at=(0.0, -28.0), muzzle=8.0, lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
+    s.face = K.Face(H, R, SKULL, EYES, mouth=MOUTH, mouth_at=(0.0, -28.0 - 5.0 * p['mouth']), muzzle=8.0, lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
                     mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'], brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']))
     return s
 

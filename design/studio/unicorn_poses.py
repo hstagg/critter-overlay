@@ -10,8 +10,8 @@ LOAF = dict(                                                            # down, 
 )
 NAP = dict(LOAF, chest=(0, 27, 25), chest_p=-3.0, head=(0, 62, 76), fl=(30, 0, 103), fr=(-30, 0, 103), fl_p=0.0, fr_p=0.0, fl_w=8.0, fr_w=8.0, hyaw=26.0, hpitch=-3.0, hroll=5.0, lid_l=1.0, lid_r=1.0, ear_l=-8.0, ear_r=-8.0, ear_wl=22.0, ear_wr=22.0, tail=(2.0, -20.0))
 HELD = dict(                                                            # by the scruff: its back hangs, its legs hang
-    STAND, yaw=50.0, y=32.0, hip=(0, 48, -18), hip_p=48.0, chest=(0, 87, 12), chest_p=46.0, belly=-2.0, head=(0, 153, 34), hyaw=18.0, hpitch=1.0,
-    fl=(13, 27, 33), fr=(-13, 19, 28), fl_p=-34.0, fr_p=-42.0, bl=(14, -20, -6), br=(-14, -27, -13), bl_p=-30.0, br_p=-38.0, tail=(-22.0, 0.0), floor=0.5, ear_l=-10.0, ear_r=-10.0, wide=1.06,
+    STAND, yaw=50.0, y=50.0, hip=(0, 48, -18), hip_p=48.0, chest=(0, 87, 12), chest_p=46.0, belly=-2.0, head=(0, 153, 34), hyaw=18.0, hpitch=1.0,
+    fl=(13, 27, 33), fr=(-13, 19, 28), fl_p=-34.0, fr_p=-42.0, bl=(14, -20, -6), br=(-14, -27, -13), bl_p=-30.0, br_p=-38.0, tail=(-22.0, 0.0), floor=0.75, ear_l=-10.0, ear_r=-10.0, wide=1.06,
 )
 AIR = dict(                                                             # falling: its hair and tail stream up over it, its legs look for something
     STAND, yaw=44.0, y=30.0, hip=(0, 50, -22), hip_p=6.0, chest=(0, 61, 20), chest_p=12.0, belly=1.0, head=(0, 119, 44), hyaw=18.0, hpitch=-5.0,
@@ -19,7 +19,7 @@ AIR = dict(                                                             # fallin
     tail=(84.0, 8.0), tlag=(0.0, 14.0, 20.0, 20.0, 18.0, 10.0, 2.0, -4.0, -8.0), loft=0.85, ear_l=-26.0, ear_r=-26.0, wide=1.12, mouth=0.25, grin=0.0,
 )
 WALL = dict(                                                            # up a wall to its right, a hoof's width off it
-    STAND, yaw=90.0, hip=(0, 52, 4), hip_p=84.0, chest=(0, 104, 6), chest_p=84.0, head=(0, 170, -8), hyaw=30.0, hpitch=6.0,
+    STAND, yaw=90.0, hip=(0, 52, 4), hip_p=84.0, chest=(0, 104, 6), chest_p=84.0, head=(0, 172, -15), hyaw=40.0, hpitch=11.0,
     fl=(12, 124, 62), fr=(-12, 104, 62), fl_p=90.0, fr_p=90.0, bl=(13, 6, 62), br=(-13, 26, 62), bl_p=90.0, br_p=90.0, tail=(-34.0, 0.0), floor=0.0, ear_l=-8.0, ear_r=-8.0,
 )
 REAR = dict(                                                            # the levade: haunches deep, forelegs folded, head over its hind feet
