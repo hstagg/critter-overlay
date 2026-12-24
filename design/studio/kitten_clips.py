@@ -62,7 +62,7 @@ clip('nap', rest(NAP, 3.6, breathe(3.6, 1, 2.6, 2.2), lambda t: dict(ear_r=-14 *
 
 
 # --- walking ----------------------------------------------------------------------------------------------------------------
-WALK_T, STRIDE, DUTY = 0.64, 42.0, 0.62
+WALK_T, STRIDE, DUTY = 0.6, 52.0, 0.6                              # 49 px a second at real size; the game asks for 38 to 62
 SPEED = STRIDE / DUTY / WALK_T
 ORDER = dict(bl=0.0, fl=0.27, br=0.5, fr=0.77)
 

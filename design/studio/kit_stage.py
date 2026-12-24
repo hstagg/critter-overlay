@@ -11,7 +11,6 @@ import subprocess
 
 from PIL import Image, ImageDraw
 
-import kit as K
 import kit_out as O
 
 
@@ -40,9 +39,8 @@ class Actor:
         return self.ticks[min(i, len(self.ticks) - 1)]
 
 
-def picture(im, r, x, y, face, zoom):
+def picture(im, r, x, y, face, zoom, s):
     """The frame turned the right way, and where its left and top go, in pixels from the stage's origin."""
-    s = K.PX * zoom
     if face < 0:
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
         return im, x * s - r['box'][0] * s - im.width, (r['box'][3] + y) * s
@@ -83,14 +81,14 @@ def film(name, actors, out, captions=None, zoom=3, size=(960, 540), bg=O.NIGHT, 
             cam += (mid - cam) * (0.12 if follow else 0)
             im = Image.new('RGBA', size, bg + (255,))
             d = ImageDraw.Draw(im)
-            s = K.PX * zoom
+            s = now[0][3]['px'] * zoom
             d.line((0, ground, size[0], ground), fill=(96, 86, 112, 255))
             for m in range(-12, 13):                                    # posts along the ground, so its travel shows
                 gx = size[0] / 2 + (m * 100 - cam % 100) * s
                 d.line((gx, ground, gx, ground + 6), fill=(96, 86, 112, 255))
-            for j, (a, (mod, clip, k, r, x, y, face)) in enumerate(zip(actors, now)):
+            for j, (a, (mod, clip, k, r, x, y, face)) in reversed(list(enumerate(zip(actors, now)))):        # the first is in front
                 for z, ox, gy in ((zoom, size[0] / 2, ground), (1, small[0], small[1])):
-                    p, X, Y = picture(load(j, a, mod, clip, k, z), r, x - cam, y, face, z)
+                    p, X, Y = picture(load(j, a, mod, clip, k, z), r, x - cam, y, face, z, r['px'] * z)
                     lay(im, p, ox + X, gy - Y)
             t, clip = i, now[0][1]
             d.text((18, 14), captions.get(clip, clip.replace('_', ' ')), fill=(240, 232, 244, 255), font=f)
