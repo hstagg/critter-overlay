@@ -35,11 +35,11 @@ STAND = dict(
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=7.0, br_w=7.0,
     tail=(-34, -16, 20, 62), tail_w=(0, 0, 0, 0),                         # its rise at root, a third, two thirds, tip; and turn
     ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # laid back; and out from the head
-    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, brow=0.0, breath=0.0, off=0.0,
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, tight=0.0, brow=0.0, breath=0.0, off=0.0,
 )
 SIT = dict(
     STAND, yaw=0.0, hip=(0, 47, -6), hip_p=62.0, chest=(0, 77, 0), chest_p=78.0, belly=0.0, head=(0, 141, 6), hyaw=0.0, hpitch=5.0,
-    fl=(13, 60, 44), fr=(-13, 60, 44), bl=(28, 0, 30), br=(-28, 0, 30),
+    fl=(13, 60, 48), fr=(-13, 60, 48), bl=(28, 0, 30), br=(-28, 0, 30),
     tail=(-15, -2, 8, 62), tail_w=(46, 78, 96, 100),
 )
 TAIL_SEG, TAIL_R = 15.6, (20, 18.5, 16.4, 14, 11.6, 9.4, 7.4, 5.6, 4.0)
@@ -84,10 +84,11 @@ def model(p):
     for f, front in (('fl', True), ('fr', True), ('bl', False), ('br', False)):
         sd = 1 if f[1] == 'l' else -1
         foot, lift = v3(p[f]), p[f + '_p']
-        if lift < 0:                                                       # up on its toes, not through the floor
-            foot[1] = max(foot[1], 15 * math.sin(math.radians(-lift)) - (3 * p['y'] + p['off']))
         base, turn, bones = (chest, Lc, (27, 27)) if front else (hip, Lh, (24, 22))
         Lf = rot(sd * p[f + '_w'], lift)
+        w = (12, 7.5, 14) if front else (13.5, 8, 17)
+        if not (front and up_(foot)):                                      # up on its toes, not through the floor
+            foot[1] = max(foot[1], float(np.linalg.norm(Lf[1] * w) - (Lf @ v3(0, w[1], 4))[1]) - (3 * p['y'] + p['off']))
         hand = front and up_(foot)
         top = base + turn @ (v3(sd * (29 if hand else 23), -4 if hand else -10, 4) if front else v3(sd * 24, -14, 4))
         ank = foot + (v3(0, 0, -5) if hand else Lf @ v3(0, 9, -3))
@@ -96,7 +97,7 @@ def model(p):
         j, ank = leg(top, ank, *bones, pole, 1 + 0.2 * up)
         if up:
             j = j * (1 - up) + v3(ank[0] * 0.8 + sd * 8, ank[1] - 27, max(ank[2] + 1, p['head'][2] + 58)) * up
-        s.group(f, k=9, into='torso', kin=8 if hand else 16 if front else 16 + 20 * flat, root=W(top), reach=18 if hand else 30 if front else 30 + 22 * flat)
+        s.group(f, k=9, into='torso', kin=8 if hand else 16 - 10 * flat if front else 16 + 20 * flat, root=W(top), reach=18 if hand else 30 - 8 * flat if front else 30 + 22 * flat)
         r = (11.5, 9.5, 8.0) if front else (17 + 3 * (1 - let), 13, 9.5)
         part = 'arm' if front else 'leg'
         s.limb(f, W(top), W(j), r[0], r[1], part=part, rest=((0, 0, 0), 27))
@@ -105,7 +106,6 @@ def model(p):
             s.egg(f, W(foot), (8, 7, 8.5), B, part='hand', rest=((0, 0, 0), (8, 7, 8.5)))
             continue
         Rp = B @ Lf
-        w = (12, 7.5, 14) if front else (13.5, 8, 17)
         c = W(foot + Lf @ v3(0, w[1], 4))
         s.egg(f, c, w, Rp, part='paw', rest=((0, 0, 0), w))
         for t in (-4.4, 4.4):                                              # the toes
@@ -146,7 +146,7 @@ def model(p):
     near = lambda q: (K.camera() @ (q - H))[2]                             # what crosses the face is saved again, to lay over a hat or glasses
     s.over = [n for n in ('fl', 'fr', 'bl', 'br') if p[n][1] > 24 and near(W(p[n])) > 20 and np.hypot(*(K.camera() @ (W(p[n]) - H))[:2]) < 88]
     s.face = K.Face(H, R, SKULL, EYES, nose=NOSE, mouth=MOUTH, blush=(39, -15, 9.5, 5.6), whiskers=WHISKERS,
-                    lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
+                    lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
                     mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'], brow=p['brow'], muzzle=9.0, mouth_at=(0.0, -34.0))
     return s
 

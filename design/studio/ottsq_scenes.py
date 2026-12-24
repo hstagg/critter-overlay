@@ -6,6 +6,8 @@ in a clip's note is how far this critter's origin stands from the line half way 
 """
 import math
 
+import numpy as np
+
 import kit as K
 from kit_act import blink, both, bump, hold, wave
 from ottsq_tools import HANDS, TAU, but, move
@@ -18,6 +20,7 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
     H, C, P, SH, SC, SP = (q[n] for q in (STAND, SIT) for n in ('head', 'chest', 'hip'))
     st = lambda **k: _rel(STAND, k)
     si = lambda **k: _rel(SIT, k)
+    NECK = 1.04 * max(math.dist(H, C), math.dist(SH, SC))
     late = dict(tail=0.08, tail_w=0.10, ear_l=0.05, ear_r=0.05)
     lids = lambda v: dict(lid_l=v, lid_r=v)
     ears = lambda v: dict(ear_l=v * ear, ear_r=v * ear)
@@ -27,7 +30,11 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
     def meet(p, y):
         """The same pose with its head raised or dipped until the nose is on the line's height."""
         d = y - mouth(p)[1]
-        return but(p, head=(p['head'][0], p['head'][1] + d, p['head'][2]), chest=(p['chest'][0], p['chest'][1] + d * 0.45, p['chest'][2]))
+        h, c = np.add(p['head'], (0, d, 0)), np.add(p['chest'], (0, d * 0.45, 0))
+        far = np.linalg.norm(h - c)
+        if far > NECK:                                                  # the shoulders come up after it: a head stays on its body
+            c = h - (h - c) * NECK / far
+        return but(p, head=tuple(h), chest=tuple(c))
 
     def one(name, T, keys, touch=None, steps=None, over=None, own=None, a='sit', b='sit', path=None, loop=False, reach=None):
         r = reach if reach is not None else mouth(touch)[0] + 2 if touch else 0
@@ -93,7 +100,7 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
     lick = lambda t: sum(math.sin(math.pi * (t - a) / 0.4) ** 1.5 if a < t < a + 0.4 else 0.0 for a in (0.2, 1.0))
     rise = lambda t: sum((K.ease((t - a) / 0.4) - K.ease((t - a - 0.4) / 0.2)) if a < t < a + 0.6 else 0.0 for a in (0.2, 1.0))
     one('mutual_groom-a-loop', 1.6, [(0, LEAN_A), (1.6, LEAN_A)], reach=rw_a, a='wash-a', b='wash-a', loop=True,
-        over=lambda t: dict(tongue=0.9 * lick(t), head=(0, 9 * float(rise(t)) - 3 * float(rise(t) > 0) * 0, 1.5 * lick(t)), hpitch=9 * float(rise(t)), tail_w=(0, 2 * math.sin(TAU * t / 1.6), 4 * math.sin(TAU * t / 1.6), 7 * math.sin(TAU * t / 1.6))))
+        over=lambda t: dict(tongue=0.9 * lick(t), head=(0, 9 * float(rise(t)) - 3 * float(rise(t) > 0) * 0, 1.5 * lick(t)), hpitch=9 * float(rise(t)), chest=(0, 7 * float(rise(t)), 0), tail_w=(0, 2 * math.sin(TAU * t / 1.6), 4 * math.sin(TAU * t / 1.6), 7 * math.sin(TAU * t / 1.6))))
     one('mutual_groom-a-out', 0.6, [(0, LEAN_A), (0.24, st(hyaw=34.0, head=(0, 3, 6), happy=1.0, **lids(1.0))), (0.42, lids(0.0)), (0.6, STAND)], reach=rw_a, a='wash-a', b='stand')
     one('mutual_groom-b-in', 0.6, [(0, SIT), (0.16, si(hyaw=26.0, look=(3.0, 0.0), head=(2, 1, 0))), (0.6, CHEEK_B)], reach=rw_b, own=HANDS, b='wash-b')
     one('mutual_groom-b-loop', 1.6, [(0, CHEEK_B), (1.6, CHEEK_B)], reach=rw_b, own=HANDS, a='wash-b', b='wash-b', loop=True,
@@ -106,15 +113,28 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
     PAST = but(LEAN, lean=LEAN['lean'] + 3, head=tuple(a + b for a, b in zip(LEAN['head'], (3, -3, 0))), hroll=LEAN['hroll'] + 4)           # it leans too far, and settles
     c = K.camera() @ K.v3(model(LEAN).record['head'][0])
     r_l = c[0] + SKULLX(model) * 0.985
-    sd = book['sit-down-still' if 'sit-down-still' in book else 'sit-down']          # it is standing beside its friend, not walking
-    T0 = sd.T
+    parts = [book[n] for n in ('walk-start', 'sit-down') if n in book]           # a step nearer, and down: one with a long nose starts further off
+    T0 = sum(c.T for c in parts)
 
     def in_a(t):
-        if t < T0:
-            return sd.pose(t)
-        return tail_in(t - T0)
-    tail_in = move(1.2 - T0 + 0.4, [(0, SIT), (1.34 - T0, but(PAST, **lids(0.2))), (1.6 - T0, LEAN)], own=HANDS)
-    book.clip('sit_together-a-in', in_a, 1.6, 'stand', 'lean', note=f'reach {r_l:.0f}')
+        for c in parts:
+            if t < c.T:
+                return c.pose(t)
+            t -= c.T
+        return tail_in(t)
+
+    SCOOT = 24.0 if len(parts) > 1 else 0.0                                      # and then it shuffles up on its bottom
+    scoot = lambda t: (SCOOT * float(K.ease((t - 0.04) / 0.26)), 0.0)
+
+    def nearer(t):
+        x = 0.0
+        for c in parts:
+            x += c.path(min(t, c.T))[0] if c.path else 0.0
+            t = max(0.0, t - c.T)
+        return (x + scoot(t)[0], 0.0)
+    tail_in = move(1.2 - T0 + 0.4, [(0, SIT), (1.34 - T0, but(PAST, **lids(0.2))), (1.6 - T0, LEAN)],
+                   dict(bl=[(0.02, 0.18, 7)], br=[(0.12, 0.30, 7)]) if SCOOT else None, scoot if SCOOT else None, own=HANDS)
+    book.clip('sit_together-a-in', in_a, 1.6, 'stand', 'lean', path=nearer, note=f'reach {r_l + nearer(9)[0]:.0f}')
     one('sit_together-b-in', 1.6, [(0, SIT), (0.3, si(hyaw=30.0, look=(3.0, 0.0), head=(2, 1, 0))), (0.9, si(hyaw=12.0, head=(3, 3, 0), hip=(0, 3, 0), chest=(1, 3, 0))), (1.36, but(PAST, **lids(0.2))), (1.6, LEAN)], reach=r_l, own=HANDS, b='lean')
 
     def slow(late, more):                                               # they breathe out of step, and each does one small thing of its own
@@ -131,7 +151,7 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
         one(f'sit_together-{s}-out', 1.0, [(0, LEAN), (open_, dict(lid_l=0.35, lid_r=0.45)), (open_ + 0.32, si(head=(0, 5, -2), chest=(0, 3, 0), hpitch=10.0, **lids(0.0))), (1.0, SIT)], reach=r_l, own=HANDS, a='lean', over=blink(0.78))
 
     # --- bonk ----------------------------------------------------------------------------------------------------------------------------------
-    BONK = meet(st(head=(0, 0, 8), hyaw=66.0, hpitch=-14.0, chest=(0, -2, 2), fat=1.04, **lids(1.0)), line[0] - 4)
+    BONK = meet(st(head=(0, 0, 8), hyaw=66.0, hpitch=-14.0, chest=(0, -2, 2), fat=1.04, tight=1.0, **lids(1.0)), line[0] - 4)
     poses['bonk'] = BONK
     r_k = max(edge(BONK), mouth(BONK)[0]) - press
 

@@ -7,7 +7,8 @@
   - a foot may not swivel on the floor: turning over 14 degrees in a picture, it must be 4 or more off the ground;
   - a tail's tip may not jump: in a fifteenth of a second it may not go 34 further than on both sides of it;
   - no paw may be inside the body: a leg goes round it, not through it;
-  - and no ear inside the tail.
+  - no ear inside the tail;
+  - and a head stays on its body.
 """
 import importlib
 import math
@@ -65,6 +66,8 @@ def inside(mod, name):
                     bad.append(f'{name} {i}>{i + 1}: {f} swivels {turn:.0f} at height {max(a[f][1], b[f][1]):.0f}')
     for i, p in enumerate(ps):
         s = mod.model(p)
+        if math.dist(p['head'], p['chest']) > 1.22 * max(math.dist(mod.POSES[k]['head'], mod.POSES[k]['chest']) for k in ('stand', 'sit')):
+            bad.append(f'{name} {i}: its head has left its body')
         bad += [f'{name} {i}: {e} is inside the tail' for e in ears_in_tail(s)]
         for f in FEET:
             q = s.record['feet'][f][0]

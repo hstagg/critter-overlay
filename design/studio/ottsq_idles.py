@@ -1,6 +1,6 @@
 """The moves both critters make sitting up or in your hand, each at its own tempo and with its own tail.
 
-add(book, poses, SIT, q, ...) writes them into a clips module. q: how long this animal takes over things (1 is middling).
+add(book, poses, SIT, q, ...) writes them into a clips module. q: how long this animal takes over things (1 is middling). face: half the width of its head.
 """
 import math
 
@@ -9,7 +9,7 @@ from kit_act import blink, both, bump, hold, wave
 from ottsq_tools import HANDS, TAU, but, move, rest
 
 
-def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08):
+def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08, face=58.0):
     H, C, P = SIT['head'], SIT['chest'], SIT['hip']
     FL, FR = SIT['fl'], SIT['fr']
     head = lambda x=0, y=0, z=0: dict(head=(H[0] + x, H[1] + y, H[2] + z))
@@ -33,7 +33,7 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08):
         (0, SIT), (0.26, {**head(0, -4, 2), **chest(-3), 'hpitch': 0.0, **lids(0.4), 'brow': 0.0}),
         (0.72, {**head(0, 7, -6), **chest(4), **paws(5, 4, 5), 'hpitch': 22.0, 'mouth': 1.0, **lids(1.0), **ears(-16), 'breath': 1.0, 'brow': 0.0, **tail(4, 6, 8, 14)}),
         (1.08, dict(mouth=0.95, hpitch=24.0, hroll=4.0)), (1.34, {**head(0, -2, 1), **chest(-2), **paws(), 'hpitch': 2.0, 'hroll': 0.0, 'mouth': 0.0, **ears(0), 'breath': 0.0, **tail(0, 0, 0, 0)}),
-        (1.48, dict(tongue=0.8, **lids(0.6))), (1.62, dict(tongue=0.0)), (1.9, SIT)], over=blink(1.74))
+        (1.9, SIT)], over=blink(1.74))
     one('sneeze', 1.35, [
         (0, SIT), (0.18, {'hpitch': 11.0, **lids(0.5), **head(0, 3, -2)}), (0.30, dict(hpitch=14.0)),
         (0.5, {'hpitch': 24.0, **head(0, 9, -8), **lids(1.0), 'mouth': 0.35, **ears(-14), **chest(5, -2), **paws(12, 4), 'breath': 1.0, **tail(-4, -4, -4, -4)}),
@@ -48,8 +48,8 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08):
             u = (t - a) / (b - a)
             e = float(K.ease(u / 0.15)) * (1 - u) ** 0.7 * k
             w = lambda d: math.sin(TAU * 4.6 * q * (t - a) - d) * e
-            return dict(hyaw=24 * w(0), hroll=10 * w(0.5), ear_l=18 * ear * w(1.3), ear_r=-18 * ear * w(1.3), ear_wl=14 * w(1.3), ear_wr=-14 * w(1.3), lean=5 * w(1.2), chest=(4 * w(1.0), 0, 0), fl=(4 * w(1.1), 0, 0),
-                        fr=(4 * w(1.1), 0, 0), hip=(-2 * w(1.8), 0, 0), tail_w=(3 * w(2.0), 10 * w(2.4), 17 * w(2.8), 25 * w(3.3)))
+            return dict(hyaw=24 * w(0), hroll=10 * w(0.5), ear_l=18 * ear * w(1.3), ear_r=-18 * ear * w(1.3), ear_wl=14 * w(1.3), ear_wr=-14 * w(1.3), lean=9 * w(1.2), chest=(7 * w(1.0), 0, 0), fl=(4 * w(1.1), 0, 0),
+                        fr=(4 * w(1.1), 0, 0), hip=(-5 * w(1.8), 0, 0), tail_w=(3 * w(2.0), 10 * w(2.4), 17 * w(2.8), 25 * w(3.3)))
         return f
 
     one('shake_off', 1.35, [(0, SIT), (0.16, {**head(0, -8, 5), **chest(-3, 2), 'hpitch': -3.0, **lids(1.0), **paws(4, 0)}), (0.98, {}), (1.14, {**head(0, 3, -1), **chest(), **paws(), 'hpitch': 9.0, **lids(0.0)}), (1.35, SIT)],
@@ -92,14 +92,14 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08):
     # --- glad to see you: a jump on the spot, then a wave
     hop = lambda t: (0, 34 * max(0.0, math.sin(math.pi * (t / q - 0.29) / 0.24)) if 0.29 * q < t < 0.53 * q else 0.0)
     air = {f: [(0.26, 0.56, [(0.41, (SIT[f][0], 5, SIT[f][2]), -24)])] for f in ('bl', 'br')}
-    waving = lambda t: dict(fr=(-9 * math.sin(TAU * 3.2 * (t - 0.80)) * hold(t, 0.80, 1.45, 0.08), 0, 0), hroll=-3 * math.sin(TAU * 1.6 * (t - 0.80)) * hold(t, 0.80, 1.45, 0.1),
+    waving = lambda t: dict(fr=(-14 * math.sin(TAU * 3.2 * (t - 0.80)) * hold(t, 0.80, 1.45, 0.08), -5 * abs(math.sin(TAU * 3.2 * (t - 0.80))) * hold(t, 0.80, 1.45, 0.08), 0), hroll=-3 * math.sin(TAU * 1.6 * (t - 0.80)) * hold(t, 0.80, 1.45, 0.1),
                             tail_w=tuple(v * wave(t, 0.7, 1.55, 3) for v in (2, 6, 11, 17)))
-    up = (FR[0] - 28, H[1] - 28, FR[2] + 12)
+    up = (-min(face + 12, 74), H[1] - (14 if face < 65 else 40), 34)                                    # beside its face, clear of it
     one('hello', 1.8, [
         (0, SIT), (0.18, {**chest(-9, 3), **head(0, -15, 5), **hip(-3, 0), 'fat': 1.05, **ears(6), **tail(6, 6, 4, 4)}),
         (0.34, {**chest(7, 0), **head(0, 11, -1), **hip(3, 1), **paws(16, 0, 14), 'fat': 0.96, 'happy': 1.0, **lids(1.0), 'mouth': 0.5, **ears(-14), **tail(-10, -8, -6, -6)}),
         (0.56, {**chest(1, 0), **head(0, 1, 0), **hip(1, 0), **tail(10, 10, 6, 0)}), (0.66, {**chest(-9, 3), **head(0, -13, 4), **hip(-3, 0), **paws(-2, 0, 4), 'fat': 1.05, **ears(8)}),
-        (0.82, but(SIT, happy=1.0, mouth=0.4, hroll=8.0, **{**lids(1.0), **head(4, 3, -1), 'fr': up})), (1.42, {}), (1.58, {'mouth': 0.0, 'hroll': 3.0, 'fr': FR}), (1.66, lids(0.0)), (1.8, SIT)], air, over=waving, path=hop)
+        (0.82, but(SIT, happy=1.0, mouth=0.4, hroll=8.0, **{**lids(1.0), **head(8, 3, -1), 'fr': up})), (1.36, {}), (1.62, {'mouth': 0.0, 'hroll': 3.0, 'fr': FR}), (1.66, lids(0.0)), (1.8, SIT)], air, over=waving, path=hop)
 
     # --- in your hand, and let go
     free = {f: [(0.06, 0.4, 0.1)] for f in ('bl', 'br')}

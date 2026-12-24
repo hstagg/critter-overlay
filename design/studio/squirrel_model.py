@@ -35,7 +35,7 @@ STAND = dict(
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=4.0, br_w=4.0,
     tail=(33, 70, 118, 190), tail_w=(0, 0, 0, 0), puff=1.0,               # its rise at root, a third, two thirds, tip; and turn
     ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # tipped forward (-: back), and turned outwards
-    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, brow=0.0, breath=0.0, off=0.0,
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, tight=0.0, brow=0.0, breath=0.0, off=0.0,
 )
 SIT = dict(
     STAND, yaw=0.0, hip=(0, 34, -6), hip_p=56.0, chest=(0, 61, 1), chest_p=76.0, belly=0.0, head=(0, 128, 8), hyaw=0.0, hpitch=5.0,
@@ -69,7 +69,9 @@ def model(p):
         sd = 1 if f[1] == 'l' else -1
         foot, Rp = v3(p[f]), rot(sd * p[f + '_w'], p[f + '_p'])
         hand = front and foot[1] > 18
-        foot[1] = max(foot[1], (12 if front else 23) * math.sin(math.radians(max(0.0, -p[f + '_p']))) - (3 * p['y'] + p['off']))     # up on its toes, not through the floor
+        if not hand:                                                       # up on its toes, not through the floor
+            w, z = ((9, 6.4, 12), 4) if front else ((11, 7.4, 21), 6)
+            foot[1] = max(foot[1], float(np.linalg.norm(Rp[1] * w) - (Rp @ v3(0, w[1], z))[1]) - (3 * p['y'] + p['off']))
         if front:
             top = chest + Lc @ v3(sd * 15, -7, 3)
             up = float(np.clip((foot[1] - p['head'][1] + 56) / 20, 0, 1)) * float(np.clip(2 - abs(p['lean']) / 20, 0, 1)) if hand and foot[2] > 40 else 0.0  # a paw at the face: its arm comes up in front of the chin
@@ -134,7 +136,7 @@ def model(p):
     if any(near(b) > 24 and np.hypot(*(K.camera() @ (b - H))[:2]) < 82 for b in bones[3:]):
         s.over.append('tail')
     s.face = K.Face(H, R, SKULL, EYES, nose=NOSE, mouth=MOUTH, blush=(47, -18, 12.5, 6.6), lid=(p['lid_r'], p['lid_l']),
-                    shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
+                    shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
                     brow=p['brow'], muzzle=8.0, mouth_at=(0.0, -29.0))
     return s
 

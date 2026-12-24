@@ -13,7 +13,7 @@ import ottsq_scenes
 import ottsq_tools
 from kit_act import blink, both, bump, hold, mirror, wave
 from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, move, rest, sway
-from squirrel_model import LOOKS, SIT, STAND
+from squirrel_model import LOOKS, SIT, SKULL, STAND
 from squirrel_model import model as _model
 
 SPECIES, USES = 'squirrel', ('squirrel_model', 'otter_model')      # the scripts a picture depends on besides its pose
@@ -260,7 +260,7 @@ HELD = but(SIT, y=26.0, hip=(0, 30, -4), hip_p=82.0, chest=(0, 72, 2), chest_p=8
            br_w=8.0, tail=(-26, 10, 58, 124), tail_w=(66, 78, 84, 86), wide=1.12, ear_l=-8.0, ear_r=-8.0)
 BALL = but(SIT, y=30.0, yaw=20.0, hip=(0, 30, -8), hip_p=66.0, chest=(0, 52, 2), chest_p=56.0, head=(0, 100, 24), hyaw=14.0, hpitch=-6.0, fat=1.04, fl=(17, 34, 40), fr=(-17, 34, 40), bl=(18, 10, 36), br=(-18, 10, 36), bl_p=60.0, br_p=60.0,
            tail=(2, 36, 74, 136), tail_w=(64, 78, 84, 86), wide=1.14, mouth=0.3, ear_l=-14.0, ear_r=-14.0)
-ottsq_idles.add(CLIPS, POSES, SIT, HELD, BALL, q=0.88, ear=1.0, whip=flick, tail_in=0.09)
+ottsq_idles.add(CLIPS, POSES, SIT, HELD, BALL, q=0.88, ear=1.0, whip=flick, tail_in=0.09, face=SKULL[0])
 HALFWAY = but(SIT, yaw=40.0, hyaw=30.0, hip=(0, 42, -14), hip_p=36.0, chest=(0, 64, 14), chest_p=50.0, head=(2, 124, 28))
 ottsq_scenes.add(CLIPS, POSES, _model, STAND, SIT, HALFWAY, low=0.0, line=(114.0, 108.0), cheek=(124.0, -3.0), press=12.0)
 BOW = but(STAND, hip=(0, 53, -26), hip_p=-14.0, chest=(0, 30, 28), chest_p=-8.0, head=(0, 66, 62), hpitch=8.0, fl=(13, 0, 62), fr=(-13, 0, 54), tail=(66, 84, 104, 140))
