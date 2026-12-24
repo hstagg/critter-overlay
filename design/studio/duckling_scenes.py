@@ -1,12 +1,29 @@
 """Any two critters in a shared scene, on the kit's stage: python design/studio/duckling_scenes.py NAME <module of a> <module of b> [look a] [look b] [NAME ...]
     -> design/studio/out/<species of a>/film/<NAME>-<species of b>.mp4
-Each half's reach is the start of its clips' notes. Their frames must be drawn already, at zoom 1 and 3 (kit_out.py)."""
+Each half's reach is the start of its clips' notes. Their frames must be drawn already, at zoom 1 and 3 (kit_out.py); from drafts
+at zoom 3 alone, the real size in the corner is those made smaller."""
 import importlib
 import re
 import sys
 
+from PIL import Image
+
 import kit_out as O
 import kit_stage as S
+
+
+_frame = O.frame_png
+
+
+def shrunk(mod, clip, k, look, zoom):
+    try:
+        return _frame(mod, clip, k, look, zoom)
+    except FileNotFoundError:
+        im = _frame(mod, clip, k, look, 3)
+        return im.resize((im.width // 3, im.height // 3), Image.LANCZOS) if zoom == 1 else im
+
+
+O.frame_png = shrunk
 
 
 def half(mod, scene, side, loops):
@@ -29,7 +46,7 @@ def main(args):
         for m, side, face, look in ((ma, 'a', 1, looks[0]), (mb, 'b', -1, looks[1])):
             rows, far = half(m, scene, side, loops)
             acts.append(S.Actor(m, rows, x=-face * far, face=face, look=look or list(m.LOOKS)[0]))
-        print(S.film(f'{scene}-{mb.SPECIES}', acts, O.out_dir(ma, 'film'), follow=False))
+        print(S.film(f'{scene}-{mb.SPECIES}', acts, O.out_dir(ma, 'film'), {c: scene.replace('_', ' ') for c in ma.CLIPS}, follow=False))
 
 
 if __name__ == '__main__':

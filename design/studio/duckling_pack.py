@@ -122,6 +122,7 @@ def ends(m, a, b):
 
 
 def film(sp, parts, look='common'):
+    import duckling_scenes                                            # drafts drawn at one size will do
     import kit_stage as S
     m = module(sp + '_clips')
     out = O.out_dir(m, 'film')

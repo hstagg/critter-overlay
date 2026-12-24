@@ -123,7 +123,7 @@ def model(pose, kind='common'):
     s.gloom += [(('leg-' + k,), b.at(W(0, 20, 104)), b.at(Rb @ np.array([0, 0, 1.0])), 30.0, DARK, 0.70 * (1 - ramp(p[k + 'e'], 0.3, 0.9))) for k in ('fl', 'fr')]
 
     if plant:
-        sprout(b, W, Rb, plant, p['spr'])
+        sprout(b, W, Rb, plant, p['spr'], p['yaw'])
     b.puffs(p['puff'])
 
     H, R = b.at(head), b.turn(Rh)
@@ -151,11 +151,14 @@ def model(pose, kind='common'):
     return s
 
 
-def sprout(b, W, Rb, kind, sway=0.0):
-    """The Rare's seedling, and the Epic's with a daisy, growing from the crown of the shell."""
+def sprout(b, W, Rb, kind, sway=0.0, yaw=0.0):
+    """The Rare's seedling, and the Epic's with a daisy, growing from the crown of the shell. It twists on its stem to keep
+    both leaves (and the flower's face) in sight however the shell turns, as today's drawing does."""
     a = math.radians(sway)
     top = 19 + 98
-    e = lambda x, y, z=0: W(-10 + x + math.sin(a) * y, top - 2 + y * math.cos(a), z)
+    twist = ry(35 * math.sin(math.radians(yaw)) - yaw)
+    e = lambda x, y, z=0: W(*(np.array([-10, top - 2, 0]) + twist @ np.array([x + math.sin(a) * y, y * math.cos(a), z])))
+    Rb = Rb @ twist
     b.group('stem', k=2)
     b.curve('stem', [e(0, -3), e(1, 10), e(-2, 20)], [2.6, 2.4, 2.4], n=2, part='stem')
     b.group('leaves', k=2)
