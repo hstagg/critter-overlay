@@ -170,7 +170,7 @@ def model(p, lop=False):
             s.limb(n_, W(top + Lh @ v3(0, 2, -4)), W(j), 9 + 9 * out, 10.5 + 4.5 * out, part='thigh', rest=((sd * 22, 0, -22), 25))
         s.limb(n_, W(j), W(heel), 10.5 + 4.0 * out, 6.0 * (1 + 0.35 * out), part='shin', rest=((0, 0, 0), 27))
         f = 'foot' + n_
-        s.group(f, k=4, **(dict(into=n_, kin=9 * out, root=W(heel), reach=20 * out) if out > 0.05 else {}))      # no seam at the hock then
+        s.group(f, k=4, into=n_, kin=5 + 4 * out, root=W(heel), reach=13 + 9 * out)      # no seam at the hock then
         full = 1 + 0.22 * out
         s.limb(f, W(heel), W(ball), 6.0 * full, 6.6, flat=1.0, part='foot', rest=((0, 0, 0), 31))
         c, Rw = W(ball + Rt @ v3(0, 0.4, 3.5)), B @ Rt

@@ -1,7 +1,7 @@
 """Films of the rabbit and the hedgehog: every move with the ways in and out of it, as the game would run them on, large, and at
 real size in the corner. Nothing is cut: each move starts on the very pose the last one ended on.
 
-    python design/studio/rabhog_film.py rabbit|hedgehog|near_miss|hedgehog_defence [--draft]
+    python design/studio/rabhog_film.py rabbit|hedgehog|near_miss|hedgehog_defence|pals[-rabbit|-hedgehog]
 
 Writes out/<name>/film/<name>.mp4, and beside it <name>.marks.txt: when each move begins, in seconds."""
 import importlib
@@ -38,6 +38,9 @@ SCENES = dict(
     near_miss=[('kitten_scenes', 1, 122.0, ['near_miss-a']), ('rabbit_scenes', -1, 253.0, ['near_miss-b', 'rabbit_clips:bound*4'])],
     hedgehog_defence=[('kitten_scenes', 1, 142.0, ['hedgehog_defence-b', 'kitten_clips:sit-down', 'kitten_clips:sit-rest']), ('hedgehog_scenes', -1, 62.0, ['hedgehog_defence-a', 'hedgehog_clips:ball-out', 'hedgehog_clips:sit-rest'])],
 )
+_long = lambda s: [s + '-in', s + '-loop*2', s + '-out']
+PALS = [('they meet', 'sniff', lambda h: ['sniff' + h]), ('who blinks first', 'stare_contest', lambda h: _long('stare_contest' + h)), ('come and play', 'play_bow', lambda h: ['play_bow' + h]),
+        ('one washes the other', 'mutual_groom', lambda h: _long('mutual_groom' + h)), ('side by side', 'sit_together', lambda h: _long('sit_together' + h)), ('bump!', 'bump', lambda h: ['bump' + h])]
 FPS, SIZE, ZOOM = 30, (960, 600), 3
 
 
@@ -108,7 +111,7 @@ def film(name, tracks, titles, follow=True):
                 gx = w / 2 + ((q * 60 - cx) % 720 - 360) * s
                 d.line((gx, gy, gx, gy + 6), fill=(96, 86, 112, 255))
             d.rectangle((w - 230, 14, w - 14, 134), outline=(70, 62, 86, 255))
-            for mod, clip, k, face, x, y, r in now:
+            for mod, clip, k, face, x, y, r in reversed(now):                # the first is in front
                 left = r['box'][0] if face > 0 else -r['box'][2]
                 for z, ox, oy, px in ((ZOOM, w / 2, gy, x - cx), (1, w - 122, 124, x - cx)):
                     try:
@@ -142,6 +145,22 @@ def main():
             titles.append((begins[n][0], cap))
             n += sum(int((c.partition('*')[2]) or 1) for c in cs)
         tracks = [tr]
+    elif name.startswith('pals'):                                        # every scene any two share; between themselves, or each with the other, turn about
+        tracks, titles, begins = [[], []], [], []
+        for i, (cap, sc, cs) in enumerate(PALS):
+            two = {'pals-rabbit': 'rr', 'pals-hedgehog': 'hh'}.get(name, 'rh' if i % 2 == 0 else 'hr')
+            mods = [dict(r='rabbit_scenes', h='hedgehog_scenes')[q] for q in two]
+            segs, start = [], len(tracks[0]) / FPS
+            for m, f, h in zip(mods, (1, -1), ('-a', '-b')):
+                first = cs(h)[0]
+                tr, b = track(m, f, -f * importlib.import_module(m).REACH[first], cs(h))
+                segs.append(tr)
+                begins += [(start + a, c) for a, c in b]
+            n = max(len(q) for q in segs) + 12                           # and a moment to take it in
+            for q, seg in zip(tracks, segs):
+                q += seg + [seg[-1]] * (n - len(seg))
+            titles.append((start, cap))
+        begins.sort()
     else:
         got = [track(m, f, -f * reach, cs) for m, f, reach, cs in SCENES[name]]
         tracks, begins, titles = [g[0] for g in got], got[0][1] + got[1][1], [(0.0, name.replace('_', ' '))]

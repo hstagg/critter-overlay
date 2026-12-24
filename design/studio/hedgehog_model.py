@@ -227,6 +227,8 @@ def model(p):
                     keep = min(keep, 1 - open_ * (1 - float(K.ease((math.hypot(f[0] / (FACE_R[0] * small), f[1] / (FACE_R[1] * small)) - 0.92) / 0.16))))
         if over and down_row:
             keep *= 1 - open_
+        if over:
+            keep *= float(K.ease((up - 0.36) / 0.16))                    # not before there is a whole brow for them to stand on
         if keep * L < 3.0:
             return
         out, w = out * keep, w * (0.5 + 0.5 * keep)
@@ -271,6 +273,18 @@ def model(p):
             down_row = y < 0.2
             down = 1 if y < -0.3 else -1                                 # the lowest row hangs over the edge, a fringe
             quill(c + Rb @ (rb * n), Rb @ unit(n / rb), R @ v3(x * 0.6, -1.0 * down, 0.0), u1, u2, u3 + (0.35 if up < 0.7 else 0), lerp(3, 17 if down < 0 else 11, min(1.0, up * 1.6)), lerp(5, 11.5, wide), over=True, odd=num % 2 > 0)
+    if up < 0.2 and ball < 0.1:                                          # the pale flecks round its face, as today's drawing has them
+        small_ = 1 - float(K.ease(max(up / 0.2, ball / 0.1)))
+        for i, a in enumerate(range(-126, 127, 14)):
+            if 14 > abs(abs(a) - 64):
+                continue                                                 # an ear is there
+            f, s_ = math.radians(a), 0.885 + 0.04 * (i % 2)
+            q, way = v3(math.sin(f) * s_, math.cos(f) * s_, math.sqrt(1 - s_ * s_)), v3(math.sin(f), math.cos(f), 0)
+            at, n = h_c + Rh @ (h_r * q), Rh @ unit(q / h_r)
+            t_ = Rh @ way
+            t_ = unit(t_ - n * (t_ @ n))
+            if small_ > 0.3:
+                s.fleck('coat', at - t_ * 8.5 * small_, at + t_ * 8.5 * small_, 4.2 * small_, n)
     # --- ears: folded away as it rolls up
     if ball < 0.16:
         for n_, sd in (('l', 1), ('r', -1)):

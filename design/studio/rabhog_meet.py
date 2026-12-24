@@ -56,6 +56,18 @@ def join(*feet):
     return {f: sorted(sum((list(q.get(f, [])) for q in feet), [])) for f in ALL4}
 
 
+def waits(T, keys, steps=None, **k):
+    """act() for the one that waited: paws it holds up in front of it go with its body, and are not left where they were."""
+    steps, full, cur = dict(steps or {}), [], {}
+    for t, d in keys:
+        cur = {**cur, **d}
+        full.append((t, cur))
+    for f in ('fl', 'fr'):
+        if full[0][1][f][1] > 6 and f not in steps:
+            steps[f] = [(0.0, T, [(t, q[f], q[f + '_p']) for t, q in full[1:-1]])]
+    return act(T, keys, steps, **k)
+
+
 def lick(t):
     """0 up to 1, slowly, and quickly back: the drag of a tongue."""
     return sum(ease((t - a) / 0.26) - ease((t - a - 0.26) / 0.14) for a in (0.08, 0.52))
@@ -70,7 +82,7 @@ def pairs(scene, S):
     glad = dict(lid_l=1.0, lid_r=1.0, happy=1.0)
     scene('sniff-a', RA, act(2.4, [(0, STAND), (0.14, dict(look, **perk)), (0.5, but(S['near'], **perk)), (1.5, {}), (1.76, but(S['pleased'], **glad)), (2.05, {}), (2.4, STAND)],
                              S['creep'], lag=lag, over=sniffs((0.58, 0.74), (0.88, 1.04), (1.18, 1.34))), 2.4, 'stand', 'stand', fast=[(0.55, 1.45)])
-    scene('sniff-b', RB, act(2.4, [(0, SIT), (0.12, dict(look=(4.0, 0.0))), (0.4, rooted(but(SIT, yaw=10.0, hyaw=36.0, look=(3.0, 0.0), **perk), SIT)), (0.7, but(S['unsure'], **back_)), (1.05, {}),
+    scene('sniff-b', RB, waits(2.4, [(0, SIT), (0.12, dict(look=(4.0, 0.0))), (0.4, rooted(but(SIT, yaw=10.0, hyaw=36.0, look=(3.0, 0.0), **perk), SIT)), (0.7, but(S['unsure'], **back_)), (1.05, {}),
                                    (1.5, but(S['meet'], **perk)), (1.8, {}), (2.05, but(SIT, hyaw=14.0, hroll=4.0, **glad)), (2.4, SIT)], lag=lag, over=both(blink(0.95), sniffs((1.50, 1.74)))), 2.4, 'sit', 'sit', fast=[(1.45, 1.8)])
     # --- stare --------------------------------------------------------------------------------------------------------------------
     A, B = S['stare']
@@ -79,10 +91,10 @@ def pairs(scene, S):
         return both(lambda t: dict(head=(0, 0, 2 - 2 * math.cos(2 * math.pi * t))), lambda t: S['twitch'](t, d))
     for h, P0, P, d, R in (('a', STAND, A, 0.10, RA), ('b', SIT, B, 0.45, RB)):
         n0 = 'stand' if h == 'a' else 'sit'
-        scene(f'stare_contest-{h}-in', R, act(0.6, [(0, P0), (0.12, dict(look, wide=1.06)), (0.6, P)], lag=lag), 0.6, n0, f'stare-{h}', pose_=P)
+        scene(f'stare_contest-{h}-in', R, waits(0.6, [(0, P0), (0.12, dict(look, wide=1.06)), (0.6, P)], lag=lag), 0.6, n0, f'stare-{h}', pose_=P)
         scene(f'stare_contest-{h}-loop', R, lambda t, P=P, d=d: add(dict(P), creeping(d)(t)), 1.0, f'stare-{h}', f'stare-{h}', loop=True)
     scene('stare_contest-a-out', RA, act(1.4, [(0, A), (0.5, {}), (0.78, but(S['proud'], **glad)), (1.12, {}), (1.4, STAND)], lag=lag), 1.4, 'stare-a', 'stand')
-    scene('stare_contest-b-out', RB, act(1.4, [(0, B), (0.14, dict(lid_l=1.0, lid_r=1.0, wide=1.0)), (0.36, rooted(but(SIT, yaw=6.0, hyaw=6.0, lid_l=1.0, lid_r=1.0), SIT)), (0.48, but(SIT, hyaw=-24.0, hpitch=-3.0, look=(-3.0, -2.0))), (0.76, {}), (1.4, SIT)],
+    scene('stare_contest-b-out', RB, waits(1.4, [(0, B), (0.14, dict(lid_l=1.0, lid_r=1.0, wide=1.0)), (0.36, rooted(but(SIT, yaw=6.0, hyaw=6.0, lid_l=1.0, lid_r=1.0), SIT)), (0.48, but(SIT, hyaw=-24.0, hpitch=-3.0, look=(-3.0, -2.0))), (0.76, {}), (1.4, SIT)],
                                          lag=lag, over=S['shake'](0.80, 1.20, 0.6)), 1.4, 'stare-b', 'sit', fast=[(0.10, 0.50), (0.78, 1.2)])
     # --- play bow -----------------------------------------------------------------------------------------------------------------
     RP, BOW, UP, JOY = S['reach']['play_bow'], S['bow'], S['up'], dict(happy=1.0, lid_l=0.12, lid_r=0.12, mouth=0.4)
@@ -95,7 +107,7 @@ def pairs(scene, S):
                                 join(reach_out(0.12, 0), reach_out(0.90, 0), off(1.36, 1.64, STAND)), path=ga, lag=lag, over=S['wag'](0.44, 0.96)), 2.2, 'stand', 'stand', fast=[(0.42, 0.96), (1.28, 1.75)], path=ga)
     turn_up, turn_down = S['turn_up'], S['turn_down']
     gb = lambda t: tuple(p + q for p, q in zip(hop(1.57, 1.83, high * 0.8)(t), S['turn_hop'](t)))
-    scene('play_bow-b', RP, act(2.4, [(0, SIT), (0.16, dict(look=(4.0, 0.0), hyaw=20.0, wide=1.08)), (0.54, UP), (0.9, but(BOW, yaw=UP['yaw'])), (1.28, {}), (1.44, but(UP, **JOY)), (1.54, but(gather, yaw=UP['yaw'], **JOY)),
+    scene('play_bow-b', RP, waits(2.4, [(0, SIT), (0.16, dict(look=(4.0, 0.0), hyaw=20.0, wide=1.08)), (0.54, UP), (0.9, but(BOW, yaw=UP['yaw'])), (1.28, {}), (1.44, but(UP, **JOY)), (1.54, but(gather, yaw=UP['yaw'], **JOY)),
                                       (1.70, but(spring, yaw=UP['yaw'], **{**JOY, 'mouth': 0.6})), (1.88, but(gather, yaw=UP['yaw'] - 8, **JOY)), (2.14, S['down']), (2.4, SIT)],
                                 join(turn_up, reach_out(0.62, 0), reach_out(1.26, 0), off(1.57, 1.83, STAND), turn_down), path=gb, lag=lag, over=S['wag'](0.86, 1.32)), 2.4, 'sit', 'sit', fast=[(0.2, 0.56), (0.84, 1.32), (1.5, 2.2)], path=gb)
     # --- one washes the other --------------------------------------------------------------------------------------------------------
@@ -113,9 +125,9 @@ def pairs(scene, S):
     scene('mutual_groom-a-in', RG, act(0.6, [(0, STAND), (0.12, look), (0.6, GA)], lag=lag), 0.6, 'stand', 'groom-a', pose_=GA)
     scene('mutual_groom-a-loop', RG, lambda t: add(dict(GA), washing(t)), 1.6, 'groom-a', 'groom-a', loop=True, fast=[(0.0, 1.0)])
     scene('mutual_groom-a-out', RG, act(0.6, [(0, GA), (0.2, dict(lid_l=0.2, lid_r=0.2)), (0.6, STAND)], lag=lag), 0.6, 'groom-a', 'stand')
-    scene('mutual_groom-b-in', RGB, act(0.6, [(0, SIT), (0.16, dict(look=(4.0, 0.0))), (0.6, GB)], lag=lag), 0.6, 'sit', 'groom-b', pose_=GB)
+    scene('mutual_groom-b-in', RGB, waits(0.6, [(0, SIT), (0.16, dict(look=(4.0, 0.0))), (0.6, GB)], lag=lag), 0.6, 'sit', 'groom-b', pose_=GB)
     scene('mutual_groom-b-loop', RGB, lambda t: add(dict(GB), pressed(t)), 1.6, 'groom-b', 'groom-b', loop=True, fast=[(0.0, 1.07)])
-    scene('mutual_groom-b-out', RGB, act(0.6, [(0, GB), (0.25, dict(hroll=-4.0)), (0.6, SIT)], lag=lag), 0.6, 'groom-b', 'sit')
+    scene('mutual_groom-b-out', RGB, waits(0.6, [(0, GB), (0.25, dict(hroll=-4.0)), (0.6, SIT)], lag=lag), 0.6, 'groom-b', 'sit')
     # --- side by side, leaning ----------------------------------------------------------------------------------------------------------
     T_, (RT, CLOSER) = S['lean'], S['reach']['together']
 
@@ -132,11 +144,11 @@ def pairs(scene, S):
     scene('sit_together-a-out', RT - CLOSER, act(1.0, [(0, T_), (0.26, but(SIT, lid_l=0.1, lid_r=0.1)), *keys, (1.0, STAND)], feet, path=away, lag=lag), 1.0, 'together', 'stand', fps=30, path=away)
     nearer = lambda t: (5 * ease((t - 0.78) / 0.24), 0.0)
     shuffle = lambda a, order: {f: [(a + i * 0.05, a + 0.16 + i * 0.05, 3)] for i, f in enumerate(order) if SIT[f][1] < 6}
-    scene('sit_together-b-in', RT - CLOSER + 5, act(1.6, [(0, SIT), (0.2, dict(hyaw=26.0, look=(4.0, 0.0))), (0.7, dict(hyaw=18.0)), (0.9, but(SIT, hyaw=6.0)), (1.10, {}), (1.30, past), (1.6, T_)], shuffle(0.76, ('fl', 'bl', 'fr', 'br')), path=nearer, lag=lag),
+    scene('sit_together-b-in', RT - CLOSER + 5, waits(1.6, [(0, SIT), (0.2, dict(hyaw=26.0, look=(4.0, 0.0))), (0.7, dict(hyaw=18.0)), (0.9, but(SIT, hyaw=6.0)), (1.10, {}), (1.30, past), (1.6, T_)], shuffle(0.76, ('fl', 'bl', 'fr', 'br')), path=nearer, lag=lag),
           1.6, 'sit', 'together', path=nearer, fast=[(0.76, 1.4)])
     scene('sit_together-b-loop', RT - CLOSER, dozing(0.85, S['small'][1]), 3.0, 'together', 'together', loop=True, fps=10)
     apart = lambda t: (-5 * ease((t - 0.5) / 0.24), 0.0)
-    scene('sit_together-b-out', RT - CLOSER, act(1.0, [(0, T_), (0.36, dict(lid_l=0.1, lid_r=0.1, hroll=4.0)), (0.6, SIT), (1.0, SIT)], shuffle(0.46, ('fr', 'br', 'fl', 'bl')), path=apart, lag=lag), 1.0, 'together', 'sit', path=apart)
+    scene('sit_together-b-out', RT - CLOSER, waits(1.0, [(0, T_), (0.36, dict(lid_l=0.1, lid_r=0.1, hroll=4.0)), (0.6, SIT), (1.0, SIT)], shuffle(0.46, ('fr', 'br', 'fl', 'bl')), path=apart, lag=lag), 1.0, 'together', 'sit', path=apart)
     # --- bump! --------------------------------------------------------------------------------------------------------------------------
     HIT, PART = 0.07, 0.21                                               # heads touch; heads part
     for h, up, rise, late, side in (('a', 0.40, 1.0, 0.0, 1), ('b', 0.32, 0.62, 0.14, -1)):
