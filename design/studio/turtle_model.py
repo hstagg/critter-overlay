@@ -132,6 +132,8 @@ def model(pose, kind='common'):
                     lid=(max(0.0, 1 - p['eyel']), max(0.0, 1 - p['eyer'])) if p['happy'] < 0.5 else (1.0, 1.0), shut='up' if p['happy'] > 0.5 else 'down',
                     wide=1 + 0.35 * max(0.0, max(p['eyel'], p['eyer']) - 1), look=(-p['lx'], p['ly']), mouth_open=p['mouth'], mouth_at=(0.0, -21.0 * HK), shine=0.74 * HK)
     up = lambda v: b.at(v)
+    if nk < 0.97:                                                    # drawn in at all, the front of the shell is in front of what it wears
+        s.over, s.over_front = ('shell', 'rim'), float((K.camera() @ H)[2])
     s.record = dict(head=(H, rh, R), body=up(W(0, 50, 0)), feet={k: (up(v), p[k + 'y'] < 0.5 and p[k + 'e'] > 0.985 and p[k + 'd'] < 0.05) for k, v in feet.items()},
                     bones=dict(tail=[up(v) for v in tail]),
                     anchors=dict(mouth=up(head + Rh @ np.array([0, -20, rh[2]])), paw=up(feet['fl']), scruff=up(W(0, RIM_TOP + 98, 0)), tail=up(tail[-1]),
