@@ -243,7 +243,7 @@ def model(p, version=''):
         curls[2] = curls[0] + hang * min(1.0, 37.0 / float(np.linalg.norm(hang)))      # evenly down the lock, however it stretches
         curls[1] = (curls[0] + curls[2]) / 2
         behind = K.camera().T @ v3(0, 0, 7)                               # the lock ends behind its last curl, and never cuts across it
-        pts[4], pts[5] = curls[1] - behind, curls[2] - behind
+        pts[2], pts[3], pts[4], pts[5] = pts[2] - behind * 0.5, pts[3] - behind, curls[1] - behind, curls[2] - behind
         rope(s, 'curtain-' + nm, pts, [11, 15, 15, 13, 9, 6], 1, 6, by=R @ v3(sd * 0.3, 0.2, 1.0))
         for i, r in enumerate((12.5, 11.5, 10.5)):
             ringlet(s, f'curl-{nm}{i}', curls[i], r, i + 3, 40 * i)

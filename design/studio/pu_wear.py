@@ -2,13 +2,14 @@
 
     python design/studio/pu_wear.py panda clip:every ...        # out/panda/wear.png; the clips' frames must be drawn
     python design/studio/pu_wear.py unicorn clip:every ...
+    python design/studio/pu_wear.py panda clip@number ...       # out/panda/wear-sheet.png: one moment of each
 """
 import importlib
 import math
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops
 
 import kit as K
 import kit_out as O
@@ -63,7 +64,7 @@ def flowers(R):
     at = lambda v: R @ v3(v)
     s.group('head', k=8)
     s.egg('head', v3(0, 0, 0), MODEL.SKULL, R, part='skull')
-    MODEL.rope(s, 'crest', [at(MODEL.skull(180, e, q)) for e, q in ((84, 0.99), (55, 1.03), (22, 1.05), (-12, 1.02))], [11, 16, 17, 16], 2, 7)
+    MODEL.rope(s, 'crest', [at(MODEL.skull(180, e, q)) for e, q in ((84, 0.99), (55, 1.03), (22, 1.05), (-12, 1.02))], [11, 16, 17, 16], 2, 7, side=R[:, 0])
     MODEL.ears_and_horn(s, at, R, MODEL.STAND)
     keep = []
     for i, a in enumerate(RING(12)[:-1]):
@@ -143,6 +144,32 @@ def load(species):
     return Wardrobe(ITEMS[species])
 
 
+def sheet(species, *asked):
+    """One dressed moment of each `clip@number`, close in, all standing on one line: out/<species>/wear-sheet.png."""
+    wd, ims = load(species), []
+    mods = [importlib.import_module(f'{species}_{m}') for m in ('clips', 'play')]
+    for a in asked:
+        clip, k = a.split('@')
+        M = next(m for m in mods if clip in m.CLIPS)
+        rs = O.recs(M, clip)
+        b = O.view(rs, 3)
+        with O.gate(quiet=True):
+            im = dressed(wd, clip, int(k), rs, (b[0] - 8, b[1], b[2] + 8, b[3] + 34), wear=WEAR, mod=M).convert('RGB')
+        box = ImageChops.difference(im, Image.new('RGB', im.size, O.NIGHT)).getbbox()
+        ims.append(im.crop(box))
+    half = (len(ims) + 1) // 2
+    w, h = max(sum(i.width + 30 for i in q) for q in (ims[:half], ims[half:])) + 30, max(i.height for i in ims) + 30
+    sh = Image.new('RGB', (w, 2 * h + 20), O.NIGHT)
+    for j, q in enumerate((ims[:half], ims[half:])):
+        x = 30
+        for i in q:
+            sh.paste(i, (x, (j + 1) * h - i.height))
+            x += i.width + 30
+    out = O.out_dir(mods[0]) + '/wear-sheet.png'
+    sh.save(out)
+    print(out, sh.size)
+
+
 def main(species, *asked):
     wd, rows = load(species), []
     mods = [importlib.import_module(f'{species}_{m}') for m in ('clips', 'play')]
@@ -171,4 +198,4 @@ def main(species, *asked):
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:])
+    (sheet if any('@' in a for a in sys.argv[2:]) else main)(*sys.argv[1:])
