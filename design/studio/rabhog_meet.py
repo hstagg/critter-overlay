@@ -149,6 +149,17 @@ def pairs(scene, S):
     scene('sit_together-b-loop', RT - CLOSER, dozing(0.85, S['small'][1]), 3.0, 'together', 'together', loop=True, fps=10)
     apart = lambda t: (-5 * ease((t - 0.5) / 0.24), 0.0)
     scene('sit_together-b-out', RT - CLOSER, waits(1.0, [(0, T_), (0.36, dict(lid_l=0.1, lid_r=0.1, hroll=4.0)), (0.6, SIT), (1.0, SIT)], shuffle(0.46, ('fr', 'br', 'fl', 'bl')), path=apart, lag=lag), 1.0, 'together', 'sit', path=apart)
+    # --- the panda leans on it: panda-snuggle-beats.md has the panda's times ----------------------------------------------------------------
+    SNUG = but(T_, head=tuple(v + d for v, d in zip(T_['head'], (-2, -4, 0))), hroll=T_['hroll'] - 4, lean=T_['lean'] + 4, happy=1.0)
+    give = but(SNUG, lid_l=0.0, lid_r=0.0, wide=1.2, happy=0.0, lean=T_['lean'] + 11, hroll=-4.0, head=tuple(v + d for v, d in zip(SNUG['head'], (-6, -5, 0))), **back_)
+    scene('panda_snuggle-b-in', RT - CLOSER, waits(3.4, [(0, SIT), (0.12, dict(look=(4.0, 0.0))), (0.3, dict(hyaw=24.0, **perk)), (0.72, {}), (0.96, dict(look=(-2.0, 1.0), hyaw=-10.0)), (1.40, {}), (1.52, dict(look=(4.0, 1.0))), (1.90, dict(hyaw=6.0)),
+                                                         (2.03, {}), (2.13, give), (2.32, {}), (2.80, but(SNUG, lid_l=0.2, lid_r=0.2, happy=1.0)), (2.92, dict(lid_l=1.0, lid_r=1.0)), (3.4, SNUG)], lag=lag, over=blink(0.86)), 3.4, 'sit', 'snug', fast=[(1.98, 2.4)], pose_=SNUG)
+
+    def together(t):
+        v = ease(t / 1.7) if t < 1.7 else 1 - ease((t - 1.7) / 2.3)
+        return dict(breath=v, head=(0, 3.0 * v, 0), hroll=2.0 * bump(t, 1.95, 2.75))
+    scene('panda_snuggle-b-loop', RT - CLOSER, lambda t: add(dict(SNUG), together(t)), 4.0, 'snug', 'snug', loop=True, fps=10)
+    scene('panda_snuggle-b-out', RT - CLOSER, waits(1.6, [(0, SNUG), (0.34, {}), (0.42, dict(lid_l=0.0, lid_r=0.0, happy=0.0)), (0.62, but(SIT, hroll=3.0)), (0.84, but(SIT, hyaw=22.0, hpitch=6.0, look=(3.0, 1.0))), (1.24, {}), (1.6, SIT)], lag=lag, over=blink(1.40)), 1.6, 'snug', 'sit')
     # --- bump! --------------------------------------------------------------------------------------------------------------------------
     HIT, PART = 0.07, 0.21                                               # heads touch; heads part
     for h, up, rise, late, side in (('a', 0.40, 1.0, 0.0, 1), ('b', 0.32, 0.62, 0.14, -1)):
