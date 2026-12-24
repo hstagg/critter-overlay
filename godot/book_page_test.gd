@@ -208,6 +208,27 @@ func _initialize() -> void:
 	book.id = ""
 	w.rebuild()
 
+	# No page is taller than the book, or the window gets a second scroll bar.
+	var kept: Dictionary = eco.book
+	for got in [false, true]:
+		eco.book = {}
+		var tall := []
+		for p in Book.pages():
+			if got:
+				eco.record_page(p.id, Book.default_cast(p), p.points)
+			book.turn_to(p.id)
+			w.rebuild()
+			await process_frame
+			var spread: Control = book.stage
+			while spread.custom_minimum_size.y != book.HIGH:
+				spread = spread.get_parent()
+			if spread.get_combined_minimum_size().y > book.HIGH:
+				tall.append("%s %d" % [p.id, spread.get_combined_minimum_size().y])
+		check(tall.is_empty(), "every page fits, %s: %s" % ["seen" if got else "unseen", tall])
+	eco.book = kept
+	book.id = ""
+	w.rebuild()
+
 	# The free edition: a page that needs a full-only kind.
 	press("Contents")
 	Species.marked["unicorn"] = true

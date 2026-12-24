@@ -147,9 +147,9 @@ func show_pages(pages: Array, seen: Dictionary) -> void:
 static func pages_text(pages: Array, seen: Dictionary) -> Array:
 	# [heading, title, line] for show_pages().
 	if pages.size() > 1:
-		var names := pages.slice(0, 2).map(func(id): return Book.page(id).name)
-		var rest := pages.size() - names.size()
-		return ["Behaviour Book", "%d new stamps" % pages.size(), "%s%s." % [", ".join(names), " and %d more" % rest if rest > 0 else ""]]
+		var names := pages.map(func(id): return Book.page(id).name)
+		var last: String = names[-1] if names.size() < 4 else "%d more" % (names.size() - 2)
+		return ["Behaviour Book", "%d new stamps" % pages.size(), "%s and %s." % [", ".join(names.slice(0, mini(2, names.size() - 1))), last]]
 	var id: String = pages[0]
 	if int(seen[id].count) > 1:
 		return ["Better stamp", Book.page(id).name, "Its page in the Behaviour Book is now %s." % Book.tier_of(int(seen[id].best)).capitalize()]

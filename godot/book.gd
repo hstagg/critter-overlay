@@ -140,7 +140,7 @@ const WORDS := {
 # the moment that says most about it. Half way where nothing is said.
 const POSES := {
 	"move:hunt": 0.85, "move:chase_tail": 0.65, "move:panda_roll": 0.35, "move:celebrate": 0.3,
-	"move:tail_swish": 0.15, "move:sneeze": 0.85, "move:prance": 0.15, "pair:near_miss": 0.85,
+	"move:tail_swish": 0.15, "move:sneeze": 0.85, "move:prance": 0.02, "pair:near_miss": 0.85,
 }
 
 static var _pages: Array = []

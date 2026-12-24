@@ -57,4 +57,7 @@ func _draw() -> void:
 func _words(s: String, f: Font, px: float, base: float, ink: Color) -> void:
 	var n := maxi(6, roundi(px))
 	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x
+	while w > size.x * 0.68 and n > 6:   # "Legendary", clear of the ring
+		n -= 1
+		w = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x
 	draw_string(f, Vector2(-w * 0.5, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, n, ink)

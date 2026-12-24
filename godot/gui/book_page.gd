@@ -27,8 +27,8 @@ const Book := preload("res://book.gd")
 const Species := preload("res://species.gd")
 
 const LIST_W := 255
-const STAGE := Vector2(478, 256)
-const STAGE_UNSEEN := Vector2(478, 316)
+const STAGE := Vector2(478, 238)
+const STAGE_UNSEEN := Vector2(478, 288)
 const NONE := "none"               # `id` when a list is open and holds nothing
 const SHORT := 8                   # a list no longer than this needs no filters
 const HIGH := 600                  # px, the two facing pages
@@ -748,7 +748,7 @@ func _shut(v: VBoxContainer, p: Dictionary) -> void:
 	v.add_child(h)
 	var kinds: Array = p.who.filter(func(side): return side.all(func(sp): return Species.full_only(sp)))
 	var kind := Collection.species_name(kinds[0][0]).to_lower() if not kinds.is_empty() else "critter"
-	v.add_child(UI.wrap("The %s only visits in the full edition. %s" % [kind, p.hint], 14, c.ink_body, 440))
+	v.add_child(UI.wrap("The %s only visits in the full edition. %s" % [kind, str(p.hint).trim_prefix("A %s. " % kind)], 14, c.ink_body, 440))
 	var b := K.button("Get the full edition", "bp", "", false, func(): w.go("codes"))
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(b)
