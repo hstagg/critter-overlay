@@ -3288,7 +3288,9 @@ func _crash_on_purpose_deeper(n: int) -> int:
 func _notification(what: int) -> void:
 	# The main window asked to close (an installer, or another program
 	# posting a close request): save and go, as Quit does. taskkill without
-	# /f does not get here: it reaches none of the app's windows.
+	# /f makes the app save and quit too, critters out or not (10 of 10 on
+	# the built app, 2026-12-24). With the welcome or the report window up,
+	# that window gets the request instead, and closes only itself.
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_quit(0)
 
