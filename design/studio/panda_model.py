@@ -114,8 +114,6 @@ def model(p, version=''):
             if face > 0:
                 bones = [(W(top), W(j), ra, rb), (W(j), W(ank), rb, rc), (W(hip + Lh @ v3(sd * (29 + 26 * (wd - 1)), -10, 4)),) * 2 + (24, 24)]
                 c = c - Rp @ v3(0, face * _through(W(c), B @ Rp, bones), 0)
-        if (K.camera() @ B @ Rp)[2, 1] > -0.82:                          # its sole is turned from us: seen edge on, the pads are only splinters
-            part = 'leg'
         s.egg(n, W(c), r, B @ Rp, part=part, rest=((0, 0, 0), r))
         soles[n] = (W(c), B @ Rp, max(r))
         feet[n] = (W(foot), W(foot)[1] < 0.4 and abs(p[n + '_p']) < 12)
@@ -168,8 +166,33 @@ def model(p, version=''):
         return any(np.hypot(*(m - C @ c)[:2]) < 15 and (C @ c)[2] > m[2] - 14 for n, (c, _, _) in soles.items() if n[0] == 'f')
     s.face = K.Face(H, R, sk, EYES, nose=() if gone or under(-12.0) else NOSE, mouth=() if gone or under(-25.0) or (version == 'bamboo' and p['mouth'] < 0.04) else MOUTH, mouth_at=(0.0, -25.0), muzzle=5.0,
                     lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
-                    brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']))
+                    brow=p['brow'], eye=lambda *a: (_pads(a[0], soles), _eye(*a, dizzy=p['dizzy'], spin=p['spin'])))
     return s
+
+
+PADS = {'b': (9.8, 9.6, 8.3, 3.4, 12.4, 10.0), 'f': (7.6, 6.8, 6.3, 2.7, 8.8, 9.0)}
+
+
+def _pads(cv, soles):
+    """The pink pads, each one whole shape laid on its sole, on any foot turned to face us. As markings on the round foot they came out in splinters."""
+    C, names = K.camera(), list(cv.g.scene.groups)
+    for n, (c, R, _) in soles.items():
+        M = C @ R
+        if M[2, 1] > -0.60:
+            continue
+        w, h, cx, toe, z0, deep = PADS[n[0]]
+        q = C @ (c - R @ v3(0, deep, 0))
+        win = cv.window(q[0] - 24, q[1] - 24, q[0] + 24, q[1] + 24)
+        if win is None:
+            continue
+        at, X, Y = win
+        x, y, (a, b, d, e) = X - q[0], Y - q[1], (M[0, 0], M[0, 2], M[1, 0], M[1, 2])
+        k = a * e - b * d
+        u, v = (e * x - b * y) / k, (a * y - d * x) / k                  # where on the sole that dot of the picture is
+        m = (u / w) ** 2 + ((v + 3) / h) ** 2 < 1
+        for i in (-1, 0, 1):
+            m |= (u - i * cx) ** 2 + (v - z0 + abs(i) * 1.5) ** 2 < toe * toe
+        cv.put(at, m, '#F4A9A8', only=names.index(n))
 
 
 def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
@@ -233,16 +256,6 @@ def muzzle(q):
     return (q[:, 2] > 0) & ((q[:, 0] / 21) ** 2 + ((q[:, 1] + 20.0) / 14) ** 2 < 1)
 
 
-def pads(w, h, c, toe, z0):
-    def f(q):
-        u, v = q[:, 0], q[:, 2]
-        m = (u / w) ** 2 + ((v + 3) / h) ** 2 < 1
-        for i in (-1, 0, 1):
-            m |= (u - i * c) ** 2 + (v - z0 + abs(i) * 1.5) ** 2 < toe * toe
-        return m & (q[:, 1] < np.where(v < 0, 2.0, -3.5))               # the heel is fuller where the leg joins it
-    return f
-
-
 def mix(a, b, t):
     v = K.rgb(a) * (1 - t) + K.rgb(b) * t
     return '#%02X%02X%02X' % tuple(int(round(float(c))) for c in v)
@@ -252,7 +265,6 @@ def look(white, black, muz, nose):
     b = dict.fromkeys(('leg', 'paw-front', 'paw-back', 'ear'), black)
     L = K.Look(white, {**b, 'stem': '#9CCB6B', 'leaf': '#A9D873'}, [
         (black, ('hip', 'belly', 'chest'), band), (muz, ('skull',), muzzle),
-        ('#F4A9A8', ('paw-back',), pads(9.8, 9.6, 8.3, 3.4, 12.4)), ('#F4A9A8', ('paw-front',), pads(7.6, 6.8, 6.3, 2.7, 8.8)),
         ('#6E9F45', ('stem',), lambda q: np.abs(q[:, 1] - 30) < 1.6)], nose=nose)
     L.black, L.ring = black, '#FBF7F2'
     return L
