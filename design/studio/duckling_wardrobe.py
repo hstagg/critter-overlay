@@ -396,23 +396,12 @@ NECKS = ('bell_collar', 'heart_tag', 'lucky_charm', 'lei', 'pearl_necklace', 'be
 FOR = lambda sp: HEADS + NECKS + (('swim_ring',) if sp == 'duckling' else ('bubble_scarf',))
 
 
-def upright(r):
-    """A head's or a neck's lean as the viewer sees it. The record's is about the way it faces: seen from behind it is the other way about,
-    and side on a lean is towards us and does not show."""
-    x, y, z, size, yaw, pitch, tilt = r
-    a, b = rot(yaw, pitch, tilt)[:, 1], rot(yaw, pitch)[:, 1]
-    lean = math.degrees(math.atan2(a[0], a[1]) - math.atan2(b[0], b[1]))
-    return [x, y, z, size, yaw, pitch, (lean + 180) % 360 - 180]
-
-
 class Clothes(Wardrobe):
     def lay(self, name, sh, r, box, zoom, at=(0, 0)):
         it = self.items[name]
         if it['kind'] == 'neck':
             if not r.get('neck'):
                 return None                                                      # drawn in, there is no neck to see
-            it['tall'] = self.tall if r['head'][2] > r['neck'][2] else -3.5 / r['head'][3]      # from behind, the head is further off and hides nothing of it
-            r = dict(r, neck=upright(r['neck']))
             if r.get('floor', True):                                        # what hangs too low lies on the floor under the front of the neck, it does not go through it
                 layer = Image.new('RGBA', sh.size)
                 super().lay(name, layer, r, box, zoom, at)
@@ -430,11 +419,11 @@ class Clothes(Wardrobe):
             if abs((r['head'][4] + 180) % 360 - 180) > 80:
                 return None
             layer = Image.new('RGBA', sh.size)
-            super().lay(name, layer, dict(r, head=upright(r['head'])), box, zoom, at)
+            super().lay(name, layer, r, box, zoom, at)
             layer.putalpha(ImageChops.multiply(layer.getchannel('A'), sh.getchannel('A')))
             sh.alpha_composite(layer)
             return None
-        return super().lay(name, sh, dict(r, head=upright(r['head'])) if it['kind'] == 'head' else r, box, zoom, at)
+        return super().lay(name, sh, r, box, zoom, at)
 
 
 def wardrobe(sp, names=None):
@@ -442,7 +431,7 @@ def wardrobe(sp, names=None):
     items = {n: {**W.ITEMS, **W2.ITEMS, **ITEMS}[n](f) for n in names or ITEMS}      # the otter chat's fit ours by the same numbers
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
     w = Clothes({**items, 'glasses': dict(kind='face', draw=spectacles(dict(skull=f['dome'][1], lens=f['lens'])))})
-    w.floor, w.tall, w.lows = f['floor'], f['tall'], {}
+    w.floor, w.lows = f['floor'], {}
     w.tuft, w.reach, w.inside = f['tuft'], f['neck'][1] + 4, 0.86 * f['dome'][1][0]
     return w
 
