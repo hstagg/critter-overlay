@@ -35,7 +35,7 @@ SIT = dict(                                                              # facin
     head=(0, 70, 9), hyaw=0.0, hpitch=3.0, hroll=0.0, brow=0.0, Q=0.35, ball=0.0, hood=1.0, hem=0.0,
     fl=(17, 27, 25), fr=(-17, 27, 25), bl=(15, 0, 17), br=(-15, 0, 17), fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=20.0, br_w=20.0,
     ear_l=0.0, ear_r=0.0, lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, frown=0.0, nose=0.0,
-    elbow=0.0, spin=0.0, squash=1.0,                                      # an arm busy at the face; a shut ball rolling, and landing
+    grin=0.0, light=1, elbow=0.0, spin=0.0, squash=1.0,                                      # an arm busy at the face; a shut ball rolling, and landing
 )
 STAND = dict(                                                            # on four short legs, facing right, the same face to the player
     SIT, yaw=90.0, hip=(0, 42, -26), trunk=-2.0, round=14.0, head=(0, 45, 34), hyaw=34.0, hpitch=1.0, hood=0.45,
@@ -53,6 +53,7 @@ def mirror(p):
     for k in ('hip', 'head'):
         q[k] = (-p[k][0], *p[k][1:])
     q['look'] = (-p['look'][0], p['look'][1])
+    q['light'] = -p['light']
     for a, b in (('fl', 'fr'), ('fr', 'fl'), ('bl', 'br'), ('br', 'bl')):
         q[a] = (-p[b][0], *p[b][1:])
         q[a + '_p'], q[a + '_w'] = p[b + '_p'], p[b + '_w']
@@ -186,6 +187,12 @@ def model(p):
     face_at, face_to = C @ H, (C @ R[:, 2])[2]
 
     ears = {n_: H + R @ v3(sd * lerp(40, 44, hood), lerp(26, 21.5, hood) + 0.05 * p['ear_' + n_], lerp(9, -5, hood)) * small for n_, sd in (('l', 1), ('r', -1))}
+    for n_, e in ears.items():                                           # when the head goes down the back comes up round the ears: they ride up out of it
+        for _ in range(2):
+            for c, r_ in zip(cen, rad):
+                d = e - W(c)
+                e = e + unit(d) * min(16.0, 3.0 * math.log1p(math.exp((r_ * 1.02 + 2.5 - np.linalg.norm(d)) / 3.0))) * (1 - ball)
+        ears[n_] = e
 
     seam = None
     if ball > 0.97:                                                      # where it closed: a short dark curve, low at the front. It shows which way a ball is turned
@@ -265,7 +272,7 @@ def model(p):
             down = 1 if y < -0.3 else -1                                 # the lowest row hangs over the edge, a fringe
             quill(c + Rb @ (rb * n), Rb @ unit(n / rb), R @ v3(x * 0.6, -1.0 * down, 0.0), u1, u2, u3 + (0.35 if up < 0.7 else 0), lerp(3, 17 if down < 0 else 11, min(1.0, up * 1.6)), lerp(5, 11.5, wide), over=True, odd=num % 2 > 0)
     # --- ears: folded away as it rolls up
-    if ball < 0.22:
+    if ball < 0.16:
         for n_, sd in (('l', 1), ('r', -1)):
             g = 'ear' + n_
             s.group(g, k=1)
@@ -299,8 +306,8 @@ def model(p):
         if ball < 0.6:
             s.group(n_, k=3)
             top = pts[3] + Rs[3] @ v3(sd * 17, -11, 2)
-            far = max(14.0, min(19.0, np.linalg.norm(foot + Rp @ v3(0, 5, -3) - top) * 0.53))
-            j, ank = K.reach_joint(top, foot + Rp @ v3(0, 5, -3), far, far, (sd * (0.5 + 0.5 * p['elbow']), -0.4, -0.6 + 1.2 * p['elbow']))
+            far = max(14.0, min(19.0 + 7 * p['elbow'], np.linalg.norm(foot + Rp @ v3(0, 5, -3) - top) * (0.53 + 0.10 * p['elbow'])))
+            j, ank = K.reach_joint(top, foot + Rp @ v3(0, 5, -3), far, far, (sd * (0.5 + 0.5 * p['elbow']), -0.4 - 0.5 * p['elbow'], -0.6 + 1.6 * p['elbow']))
             slide = 60 * (1 - held)                                       # the dark of a walking foot runs up the arm and down it again, and never changes at a stroke
             s.limb(n_, W(lerp(j, ank, 0.35 * (1 - p['elbow']))), W(ank), 4.6 + 0.8 * p['elbow'], 4.6, part='arm', rest=((0, slide, 0), 14))
             s.egg(n_, W(foot + Rp @ v3(0, 4.2, 1.5)), (6.2, 4.2 + 0.8 * held, 7.6 - 2.0 * held), B @ Rp, part='arm', rest=((0, 20 + slide, 0), (6, 4, 6)))
@@ -312,7 +319,7 @@ def model(p):
                     neck=(H + R @ v3(0, -24, -4), B @ K.aim(neck), 27), chest=(W(pts[2] - Rs[2][:, 1] * 24), B @ Rs[2], 18))
     if ball < 0.925:
         s.face = K.Face(H, R, FACE_R, EYES, nose=(), mouth=(), blush=(26.5, -12.2, 6.9, 3.7), lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'],
-                        look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'], brow=p['frown'], muzzle=12.0, mouth_at=(0.0, -16.0), shine=0.38, fine=0.60)
+                        look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'], brow=p['frown'], muzzle=12.0, mouth_at=(0.0, -16.0), shine=0.38, fine=0.60, grin=min(1.0, max(p['grin'], p['happy'])), light=p['light'])
         if p['mouth'] < 0.3 and ball < 0.3:
             s.marks.append(([H + R @ v3(x, y, z) for x, y, z in ((-6.2, -15.6, 27.5), (-3.4, -17.6, 30.0), (0, -18.3, 31.0), (3.4, -17.6, 30.0), (6.2, -15.6, 27.5))], 1.6, None, 1.0))
     return s

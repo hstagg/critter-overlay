@@ -40,7 +40,7 @@ LOAF = but(STAND, hem=1.0, hip=(0, 31, -24), round=16.0, trunk=0.0, head=(0, 36,
 NAP = but(LOAF, hip=(0, 30, -20), round=28.0, trunk=-2.0, head=(0, 31, 35), hyaw=24.0, hpitch=-9.0, hroll=5.0, Q=0.06, ear_l=-20.0, ear_r=-20.0, lid_l=1.0, lid_r=1.0, fat=1.05)
 HELD = go(SIT, y=0.0, yaw=16.0, hyaw=6.0, hip=(0, 48, -4), trunk=84.0, round=8.0, nod=(0, 4, 0), fl=(17, 58, 26), fr=(-17, 56, 26), bl=(12, 6, 16), br=(-12, 3, 13), bl_p=-40.0, br_p=-52.0, elbow=0.5, Q=0.45, ear_l=-10.0, ear_r=-10.0, wide=1.10)
 AIR = but(STAND, y=16.0, yaw=70.0, hyaw=26.0, hip=(0, 44, -24), trunk=6.0, head=(0, 54, 32), hpitch=4.0, Q=0.15, ear_l=12.0, ear_r=12.0, wide=1.14, fl=(19, 8, 34), fr=(-19, 5, 38), bl=(18, 8, -44), br=(-18, 5, -40), fl_p=10.0, fr_p=10.0, bl_p=-60.0, br_p=-60.0)
-WALL = but(STAND, yaw=90.0, hyaw=32.0, hip=(0, 34, 22), trunk=97.0, round=8.0, head=(0, 85, 7), hpitch=20.0, hood=0.9, hem=0.75, Q=0.25, fl=(17, 72, 57), fr=(-17, 64, 57), bl=(14, 34, 56), br=(-14, 18, 56), fl_p=90.0, fr_p=90.0, bl_p=90.0, br_p=90.0,
+WALL = but(STAND, yaw=90.0, hyaw=32.0, hip=(0, 34, 22), trunk=97.0, round=8.0, head=(0, 85, 7), hpitch=20.0, hood=0.9, hem=0.75, Q=0.25, elbow=0.7, fl=(19, 72, 57), fr=(-27, 64, 57), bl=(16, 34, 56), br=(-23, 18, 56), fl_p=90.0, fr_p=90.0, bl_p=90.0, br_p=90.0,
            ear_l=-10.0, ear_r=-10.0)                                       # the wall is at Z 57
 FROWN = go(SIT, brow=0.54, frown=0.7, Q=0.75, hpitch=-10.0, round=34.0, trunk=74.0, nod=(0, -5, 4), ear_l=-62.0, ear_r=-62.0)
 TUCKED = but(FROWN, lid_l=1.0, lid_r=1.0, frown=0.0, brow=1.0, Q=0.85, hip=(0, 28, -8), trunk=62.0, round=80.0, head=(0, 46, 20), hpitch=-58.0, ball=0.25, fl=(12, 18, 24), fr=(-12, 18, 24), bl=(13, 5, 18), br=(-13, 5, 18))
@@ -133,6 +133,9 @@ clip('turn', act(0.8, [
     dict(fr=[(0.03, 0.17, 6), (0.33, 0.47, 6), (0.62, 0.74, 5)], fl=[(0.15, 0.29, 6), (0.45, 0.59, 6), (0.68, 0.79, 4)], br=[(0.10, 0.24, 6), (0.40, 0.54, 6)], bl=[(0.24, 0.38, 6), (0.54, 0.68, 6)]),
     lag=dict(Q=0.05), over=blink(0.40)), 0.8, 'stand', None, note='ends as stand in a mirror')
 
+_turn = CLIPS['turn'].pose
+CLIPS['turn'].pose = lambda t: but(_turn(t), light=1 if t < 0.40 else -1)                 # the light changes sides while its eyes are shut
+
 # --- up onto its bottom, and down again ---------------------------------------------------------------------------------------------
 clip('sit-down', act(0.7, [
     (0, STAND), (0.12, go(STAND, yaw=86.0, hip=(0, 33, -26), trunk=-4.0, round=24.0, hyaw=24.0, hpitch=-6.0, Q=0.25)), (0.27, go(STAND, yaw=64.0, hip=(0, 27, -20), trunk=24.0, round=34.0, hyaw=10.0, hpitch=0.0, hood=0.65, fl=(14, 0, 20), fr=(-14, 0, 24))),
@@ -219,7 +222,7 @@ GROOM = go(SIT, trunk=77.0, hpitch=-6.0, elbow=1.0, lid_l=0.6, lid_r=0.6, tongue
 
 def wiping(s, a, n):
     """One paw, from behind the ear, past the eye, to the nose: n times from a."""
-    return [q for i in range(n) for q in ((a + 0.36 * i, (s * 40, 80, 27), 20), (a + 0.36 * i + 0.12, (s * 36, 66, 40), 34), (a + 0.36 * i + 0.24, (s * 13, 52, 50), 52))]
+    return [q for i in range(n) for q in ((a + 0.36 * i, (s * 41, 80, 34), 20), (a + 0.36 * i + 0.12, (s * 37, 66, 47), 34), (a + 0.36 * i + 0.24, (s * 14, 52, 55), 52))]
 
 
 def wiped(t):

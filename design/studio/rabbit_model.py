@@ -41,7 +41,7 @@ SIT = dict(                                                              # facin
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=9.0, br_w=9.0, knee=1.0,
     tail=34.0, tail_w=0.0,
     ear_l=-7.0, ear_r=-9.0, ear_wl=6.0, ear_wr=6.0, ear_tl=0.0, ear_tr=0.0, ear_bl=-6.0, ear_br=-6.0, ear_dl=0.0, ear_dr=0.0,     # tipped forward, spread, turned to open outwards, the tip's own bend, drawn down by a paw
-    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, nose=0.0, puff=0.0, worry=0.0, elbow=0.0,
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, nose=0.0, puff=0.0, worry=0.0, elbow=0.0, grin=0.0, light=1,
 )
 
 
@@ -53,6 +53,7 @@ def mirror(p):
     for k in ('hip', 'chest', 'head'):
         q[k] = (-p[k][0], *p[k][1:])
     q['look'] = (-p['look'][0], p['look'][1])
+    q['light'] = -p['light']
     for a, b in (('fl', 'fr'), ('fr', 'fl'), ('bl', 'br'), ('br', 'bl')):
         q[a] = (-p[b][0], *p[b][1:])
         q[a + '_p'], q[a + '_w'] = p[b + '_p'], p[b + '_w']
@@ -217,7 +218,7 @@ def model(p, lop=False):
     nose = [(x * f, (y + 14) * (1 - 0.22 * nz) - 14 + 2.4 * nz) for x, y in NOSE]
     s.face = K.Face(H, R, SKULL, EYES, nose=nose, mouth=[[(x * (1 + 0.1 * nz) * (1 - 0.35 * p['worry']), (y + 23) * (1 - 1.7 * p['worry']) - 23 + 1.9 * nz) for x, y in m] for m in MOUTH], blush=(39, -19.6 + 1.2 * nz, 10.6, 5.7),
                     lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
-                    mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], muzzle=7.0, mouth_at=(0.0, -22.0), shine=0.72)
+                    mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], muzzle=7.0, mouth_at=(0.0, -22.0), shine=0.72, grin=min(1.0, max(p['grin'], p['happy'])), light=p['light'])
     return s
 
 

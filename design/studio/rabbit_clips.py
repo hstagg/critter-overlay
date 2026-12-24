@@ -517,3 +517,5 @@ clip('bound-stop', act(0.9, [
     (0.42, but(STAND, hip=(0, 33, -20), chest=(0, 40, 14), head=(0, 104, 28), ear_l=6.0, ear_r=4.0, wide=1.08, worry=0.4)), (0.56, dict(ear_l=-4.0, ear_r=-4.0, hyaw=4.0, look=(-3.0, 0.0), head=(0, 107, 34), worry=0.0)), (0.72, {}), (0.9, STAND)],
     dict(fl=[(0, 0.16, [(0.08, (10, 12, 52), 14)]), (0.40, 0.54, 6)], fr=[(0, 0.14, [(0.07, (-10, 12, 54), 14)]), (0.36, 0.50, 6)], bl=[(0, 0.12, [(0.06, (25, 9, 8), -10)]), (0.44, 0.58, 5)], br=[(0, 0.13, [(0.06, (-25, 9, 10), -10)]), (0.47, 0.61, 5)]),
     path=SKID, over=nosing((0.5, 0.85))), 0.9, 'bound', 'stand', path=SKID)
+_turn = CLIPS['turn'].pose
+CLIPS['turn'].pose = lambda t: but(_turn(t), light=1 if t < 0.30 else -1)                 # the light changes sides while its eyes are shut
