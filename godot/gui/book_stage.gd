@@ -285,7 +285,7 @@ func _stand(c: Array, z: float) -> Stand:
 	st.world = g
 	st.add_child(g)
 	add_child(st)
-	var cr = Species.row(st.species)["script"].new()
+	var cr = Species.DATA[st.species]["script"].new()   # today's drawings, whatever the Admin page has put in their place
 	# A move's page: that move and nothing else (no stretch after its nap).
 	# A pair picks each one's part by what its kind can do (pairs.gd _act).
 	cr.idles = [] if solo else Species.row(st.species)["idles"]

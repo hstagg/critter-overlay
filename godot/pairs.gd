@@ -122,6 +122,8 @@ func tick(delta: float, hosts: Array, zoom: float, enabled: bool) -> void:
 			_finish(p)
 		return
 	_acc += delta
+	# Two drawn critters are watched every frame: their bump starts where they touch.
+	_bumps(hosts.filter(func(h): return h.critter.has_method("pair_act")), zoom)
 	if _acc < 1.0:
 		return
 	_acc = 0.0
@@ -220,6 +222,9 @@ func _start(name: String, a, b, zoom: float) -> void:
 	b.critter.want_facing = p.side if not DragonPairs.has(name) else b.critter.facing
 	a.critter._go_walk()
 	a.critter.mode_left = INF
+	for h in [a, b]:
+		if h.critter.has_method("pair_setup"):
+			h.critter.pair_setup(p)   # a drawn critter's half says how far apart and how long (drawn.gd)
 	active.append(p)
 	if logs:
 		print("PAIR start ", name, " ", a.species, " to ", b.species)
@@ -246,18 +251,26 @@ func _step(p: Pair, delta: float, zoom: float) -> void:
 			p.limit = clampf(absf(dx) / maxf(ka.cruise, 10.0) + 3.0, APPROACH_LIMIT, 25.0)
 			if DragonPairs.has(p.name):
 				p.limit += 6.0   # the dragon lands first
+			if ka.has_method("head_for"):
+				p.limit += 6.0   # a drawn critter gets up, turns and stops in its own time
 			if p.name == "dragon_ring":
 				p.limit += 14.0  # and one walking over rises, stops only between hops, turns to face, and lands
 		a.y = move_toward(a.y, to_y, Y_SPEED * zoom * delta)
 		ka.mode_left = INF
-		if absf(dx) > DragonPairs.reach(p, zoom):
+		if ka.has_method("head_for") and not ka.head_for(target, -p.side):
+			pass   # a drawn critter walks there and stops by itself
+		elif absf(dx) > DragonPairs.reach(p, zoom) and not ka.has_method("head_for"):
 			if ka.mode != "walk":
 				ka._go_walk()
 				ka.mode_left = INF
 			ka.want_facing = 1 if dx > 0.0 else -1
-		elif absf(a.y - to_y) < 4.0 * zoom and absf(ka.vx) < 6.0 and (not DragonPairs.has(p.name) or DragonPairs.ready(p)):
+		elif absf(a.y - to_y) < 4.0 * zoom and absf(ka.vx) < 6.0 and (not DragonPairs.has(p.name) or DragonPairs.ready(p)) \
+				and [ka, kb].all(func(k): return not k.has_method("pair_ready") or k.pair_ready(p)):
 			_act(p)
-		else:
+			for k in [ka, kb]:
+				if k.has_method("pair_act"):
+					k.pair_act(p)   # a drawn critter plays its own half, in place of those moves
+		elif not ka.has_method("head_for"):
 			ka.want_facing = -p.side   # arrived: face the partner, stop
 			if ka.mode == "walk":
 				ka._go_sit()
@@ -278,7 +291,7 @@ func _step(p: Pair, delta: float, zoom: float) -> void:
 	match p.name:
 		"near_miss":
 			# The rabbit bolts just before the pounce lands.
-			if not p.get_meta("bolted", false) and p.t > p.length * 0.6:
+			if not p.get_meta("bolted", false) and p.t > p.get_meta("bolt", p.length * 0.6):
 				p.set_meta("bolted", true)
 				kb.act = ""
 				kb.poke()
@@ -399,7 +412,8 @@ func _bumps(hosts: Array, zoom: float) -> void:
 			var x = walkers[i]
 			var y = walkers[j]
 			var dx: float = y.critter.position.x - x.critter.position.x
-			if absf(dx) > 64.0 * zoom or absf(x.y - y.y) > 24.0 * zoom:
+			var near := 94.0 if x.critter.has_method("pair_act") and y.critter.has_method("pair_act") else 64.0   # drawn ones touch noses there
+			if absf(dx) > near * zoom or absf(x.y - y.y) > 24.0 * zoom:
 				continue
 			if x.critter.facing != signi(int(dx)) or y.critter.facing != -signi(int(dx)):
 				continue

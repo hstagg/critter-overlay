@@ -105,7 +105,8 @@ jobs:
             & $godot --headless --path godot --export-pack $preset $pck
             if (-not (Test-Path $pck)) { throw "The $preset pack was not exported" }
             $t = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($pck))
-            foreach ($n in "admin.gdc", "admin_page.gdc") { if ($t.Contains($n)) { throw "The $preset pack carries $n" } }
+            # "critters/drawn" on: the new drawings, in the Admin build alone until they are approved.
+            foreach ($n in "admin.gdc", "admin_page.gdc", "critters/drawn", "critters/kitten_drawn", "art/drawn/") { if ($t.Contains($n)) { throw "The $preset pack carries $n" } }
             if ($t.Contains("test_data/")) { throw "The $preset pack carries test fixtures (test_data/)" }
             foreach ($n in "main.gdc", "fonts/Fredoka-OFL.txt", "licenses/godot-cpp.txt") { if (-not $t.Contains($n)) { throw "The $preset pack is missing $n" } }
           }
