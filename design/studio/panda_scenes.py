@@ -197,6 +197,22 @@ scene('panda_snuggle-a-fire', SNUG_REACH, lambda t: add(asleep(FIRE, 1.0, False)
 scene('panda_snuggle-a-fire-out', SNUG_REACH, seat([(0, FIRE), (0.4, dict(lid_l=0.8, lid_r=0.8, hyaw=10.0)), (0.8, SNUG)]), 0.8, 'snug-fire', 'snug', fps=15)
 scene('panda_snuggle-a-out', SNUG_REACH, seat([(0, SNUG), (0.25, dict(happy=0.0, lid_l=1.0, lid_r=0.4)), (0.52, dict(hroll=7.0, lean=4.0, head=(10, 135, 17), chest=(4, 93, 0), hpitch=4.0, lid_l=0.2)), (0.82, but(SIT, hyaw=34.0, look=(3.0, 0.0), fr=(-26, 56, 44), fr_p=-68.0)),
                                             (1.02, dict(hpitch=-5.0, head=(3, 134, 22))), (1.22, dict(hpitch=9.0, head=(0, 139, 16), lid_l=1.0, lid_r=1.0, happy=1.0)), (1.6, SIT)]), 1.6, 'snug', 'sit', fps=15)
+
+
+def between(a, b, k):
+    """Part of the way from one pose to another."""
+    return {n: tuple(p + (q - p) * k for p, q in zip(v, b[n])) if isinstance(v, tuple) else v + (b[n] - v) * k if isinstance(v, float) else v for n, v in a.items()}
+
+
+# the same for a friend not much higher than its elbow (a hedgehog, a duckling): it folds right over
+LOW = but(SNUG, lean=21.0, hip=(-3, 43, -13), chest=(15, 78, 2), chest_p=80.0, head=(37, 101, 22), hroll=33.0, hpitch=-3.0, broad=1.50, fr=(-14, 48, 46), fl=(44, 26, 48), fl_p=-60.0)
+POSES['snug-low'] = LOW
+_near = CLIPS['panda_snuggle-a-in'].pose
+scene('panda_snuggle-a-low-in', SNUG_REACH + 2 * SHUF, lambda t, late=seat([(1.72, _near(1.72)), (2.08, but(between(SIT, LOW, 0.62), lid_l=0.0, lid_r=0.0, happy=0.0, hyaw=10.0, cheek=0.0)), (2.44, but(LOW, lid_l=0.2, lid_r=0.2, happy=0.0, chest=(14, 77, 2), head=(35, 98, 22), cheek=0.7)),
+                                                                                    (2.95, but(LOW, head=(37, 104, 22), chest=(15, 80, 2), breath=1.0)), (3.4, LOW)]): _near(t) if t < 1.72 else late(t), 3.4, 'sit', 'snug-low', fps=15, fast=[(0.6, 1.4)], path=shuffles)
+scene('panda_snuggle-a-low-loop', SNUG_REACH, asleep(LOW), 4.0, 'snug-low', 'snug-low', loop=True, fps=7.5)
+scene('panda_snuggle-a-low-out', SNUG_REACH, seat([(0, LOW), (0.25, dict(happy=0.0, lid_l=1.0, lid_r=0.2)), (0.58, but(between(SIT, LOW, 0.45), happy=0.0, lid_l=0.2, lid_r=0.0, hpitch=4.0)), (0.88, but(SIT, hyaw=34.0, hpitch=-3.0, look=(3.0, 0.0))),
+                                                  (1.08, dict(hpitch=-7.0, head=(3, 133, 23))), (1.26, dict(hpitch=9.0, head=(0, 139, 16), lid_l=1.0, lid_r=1.0, happy=1.0)), (1.6, SIT)]), 1.6, 'snug-low', 'sit', fps=15)
 scene('panda_snuggle-b-in', SNUG_REACH, seat([
     (0, SIT), (0.3, dict(hyaw=30.0, look=(4.0, 0.0))), (0.8, dict(wide=1.06)), (1.2, dict(hyaw=6.0, look=(1.0, 0.0), wide=1.0)), (1.85, dict(hyaw=2.0, look=(3.0, 0.0))), (2.05, dict(lean=-4.0, hip=(0, 45, -14), chest=(-3, 92, 0), head=(-5, 134, 17), hroll=-4.0, wide=1.08)),
     (2.6, dict(B_SNUG, lid_l=0.3, lid_r=0.3, happy=0.0)), (3.0, dict(lid_l=0.5, lid_r=0.5)), (3.4, B_SNUG)]), 3.4, 'sit', 'snug-b', fps=15)

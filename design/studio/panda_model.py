@@ -142,7 +142,7 @@ def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     """A tilted black patch and in it a round eye ringed with white. The patch slides with the eye as the head turns, so
     the face keeps its spacing, and only the eye inside follows a look."""
     n = K.camera() @ f.R @ unit([sd * 0.40, 0.08, 0.92])
-    if wd < 0.24 or (f.R[1, 1] < 0.75 and n[2] < 0.36):                   # nearly edge on: gone, not a row of dashes
+    if wd < 0.24 or (f.R[1, 1] < 0.75 and (n[2] < 0.36 or wd < 0.45)):                   # nearly edge on: gone, not a row of dashes
         return
     lx, ly = f.look
     w = cv.window(q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46)

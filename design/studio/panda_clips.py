@@ -363,7 +363,7 @@ def rolling():
     keys = [(0, S), (0.22, dict(P=71.0, hyaw=30.0, look=(3.0, 0.0), ear=8.0)),                                      # over there?
             (0.52, dict(P=88.0, hyaw=30.0, hp=15.0, curl=10.0, ear=-8.0, look=(2.0, 0.0), arm=(47, 6, -34), arm_p=-70.0, broad=1.46, lid=0.2)), (0.62, dict(P=89.0)),      # rocks back
             (0.92, dict(yaw=62.0, hyaw=70.0, face=30.0, P=34.0, d=50.0, curl=16.0, hp=2.0, ha=40.0, hu=14.0, broad=1.22, arm=(27, 50, -50), arm_p=-30.0, look=(0.0, 0.0), lid=0.0, ear=10.0, leg=(38, -18, -46), leg_p=-20.0, kn=knees, el=(0.6, -0.2, -0.8))),      # both paws down ahead
-            (1.10, dict(yaw=80.0, hyaw=86.0, face=36.0, P=2.0, d=44.0, curl=40.0, hp=-44.0, ha=30.0, hu=-10.0, broad=1.14, arm=(34, 44, -52), arm_p=6.0, leg=(30, -26, -56), leg_p=8.0, lid=1.0, happy=1.0, ear=-30.0)),      # its head goes in between them
+            (1.10, dict(yaw=80.0, hyaw=86.0, face=36.0, P=2.0, d=44.0, curl=40.0, hp=-44.0, ha=30.0, hu=-10.0, broad=1.14, arm=(34, 44, -52), arm_p=6.0, leg=(30, -28, -49), leg_p=14.0, lid=1.0, happy=1.0, ear=-30.0)),      # its head goes in between them
             (1.30, dict(ball, yaw=90.0, hyaw=90.0, face=38.0, P=-42.0, hp=-92.0, arm=(40, 34, -46), ear=-100.0)),
             (1.52, dict(ball, P=-104.0, hp=-150.0)), (1.76, dict(P=-186.0, hp=-226.0)),
             (1.98, dict(P=-236.0, hp=-268.0, d=36.0, curl=44.0, ha=30.0, hu=-14.0, leg=(38, -22, -56), leg_p=10.0)),
