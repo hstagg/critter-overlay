@@ -70,8 +70,8 @@ def blink(*at):
     def add(t, p):
         for a in at:
             k = abs(t - a)
-            if k < 0.085:
-                p['eyes'] = min(p['eyes'], 0.0 if k < 0.045 else 0.45)
+            if k < 0.069:                                        # one drawing half shut on the way down and one on the way up
+                p['eyes'] = min(p['eyes'], 0.0 if k < 0.034 else 0.45)
     return add
 
 
@@ -239,7 +239,7 @@ for _n, _r in LOOKS.items():
     clip(_n, 1.5, SIT, None, R(0.05, lx=-3 if 'ahead' in _n else 3 if 'behind' in _n else 0), R(0.20, **_r), R(1.25, **_r), add=blink(1.36), story='follows the pointer with its head')
 clip('tuft_flick', 0.75, SIT, None,
      R(0.08, head=(14, 0, 17), n=0.35, f=-14, u=-8, l=5, eyes=0.0), R(0.18, head=(14, 0, -13), n=0.35, f=-14, u=-8, l=-4), R(0.27, head=(14, 0, 8), n=0.4, f=-14, u=-7, l=2, eyes=0.0),
-     R(0.36, head=(14, 0, -3), n=0.4, f=-14, u=-7), R(0.42, eyes=1), add=lambda t, p: p.update(ts=p['ts'] + 34 * math.sin(TAU * t / 0.17) * env(t, 0.02, 0.6, 0.05, 0.35)), story='a fly on its head')
+     R(0.36, head=(14, 0, -3), n=0.4, f=-14, u=-7), R(0.42, eyes=1), add=lambda t, p: p.update(ts=p['ts'] + 24 * math.sin(TAU * t / 0.27) * env(t, 0.02, 0.7, 0.05, 0.35)), story='a fly on its head')
 clip('yawn', 1.9, SIT, None,
      R(0.24, body=(30, -10, 0), h=-7, head=(20, 12, 0), n=0.05, f=-10, u=-12, eyes=0.45),
      R(0.62, body=(30, -20, 0), h=-5.8, head=(26, -22, 3), n=0.85, f=-18, u=-4, w=(0.2, 20, -15), eyes=0.0, beak=0.7, fluff=0.15),
@@ -324,7 +324,7 @@ def flaps(a, b, hz=6.0, top=(1, 118, -10), bottom=(0.95, 38, 8), up=5.0, far=0.0
                 p[w + q] = p[w + q] * (1 - k) + v * k
         d = up * (1 - c) * k
         p['y'] += d
-        p['hu'] += 0.6 * d
+        p['hu'] += (0.6 if up < 8 else 0.85) * d
     return add
 
 
@@ -370,7 +370,7 @@ def rub(a, b, hz=6.0):
         p['la'] += 5 * s
         p['hroll'] += -4 * s
         p['hu'] += 2.5 * s
-        p['ts'] += 14 * math.sin(TAU * hz * (t - a) - 1.2) * env(t, a, b, 0.08, 0.1)
+        p['ts'] += 6 * math.sin(TAU * hz * (t - a) - 1.2) * env(t, a, b, 0.08, 0.1)
         p['wrr'] += 6 * s
     return add
 
@@ -378,7 +378,7 @@ def rub(a, b, hz=6.0):
 SCR = dict(lo=66, la=34, lu=82, lp=-80, lt=-90)
 clip('scratch', 2.1, STAND, None,
      R(0.18, 0.02, body=(68, 0, -10), h=0, head=(28, 2, -4), n=0.4, bl=-9, wr=(0.1, 10, 0), lp=10, ro=14, lt=0),
-     K(0.25, lo=80, la=10, lu=36, lp=0, lt=-90), R(0.44, 0.02, body=(66, -6, -14), h=-1, head=(24, 8, 22), n=0.15, f=14, u=-14, l=6, bl=-13, wl=(0.05, 0, -15), wr=(0.5, 48, 0), tail=(0, -20), eyes=0.45, **SCR), K(1.54, lo=80, la=10, lu=36, lp=0, lt=-90),
+     K(0.23, lo=50, la=42, lu=20, lp=-20, lt=-40), K(0.29, lo=56, la=54, lu=48, lp=-60, lt=-65), K(0.35, lo=64, la=50, lu=72, lp=-78, lt=-88), R(0.44, 0.02, body=(66, -6, -14), h=-1, head=(24, 8, 22), n=0.15, f=14, u=-14, l=6, bl=-13, wl=(0.05, 0, -15), wr=(0.5, 48, 0), tail=(0, -20), eyes=0.45, **SCR), K(1.61, lo=50, la=42, lu=20, lp=-20, lt=-40), K(1.55, lo=56, la=54, lu=48, lp=-60, lt=-65), K(1.49, lo=64, la=50, lu=72, lp=-78, lt=-88),
      R(0.56, 0.02, body=(66, -8, -14), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, eyes=0.0, beak=0.2, **SCR), R(0.98, body=(66, -8, -14), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
      R(1.08, body=(66, -6, -3), h=-1.5, head=(22, 4, 20), n=0.2, f=14, u=-14, l=5, bl=-6, wr=(0.85, 86, 0), eyes=1.25, beak=0.35, lo=60, la=24, lu=56, lp=-60, lt=-70), R(1.24, body=(66, -8, -15), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
      R(1.44, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, **SCR),
@@ -610,6 +610,7 @@ def climbing(t, p):
             q = (a - 0.6) / 0.4
             p[k + 'a'] = -4 + REACH * 0.6 * (smooth(q) - 0.5)
             p[k + 'u'] = 15 * math.sin(math.pi * q)
+            p[k + 'o'] += 12 * math.sin(math.pi * q)             # out round the belly on its way up
             p[k + 'p'] = 14 * (1 - q) ** 2 + 16 * math.sin(math.pi * q)
     s, beat = math.sin(TAU * f), math.cos(TAU * 2 * f)
     for w in ('wl', 'wr'):
@@ -650,7 +651,7 @@ def bop(t, p):
     up = env(beat, 2.55, 3.45, 0.3, 0.3)                            # both wings up on the fourth beat
     for q in ('wl', 'wr'):
         p[q + 's'] += (1 - p[q + 's']) * up
-        p[q + 'r'] += (128 - p[q + 'r']) * up
+        p[q + 'r'] += (98 - p[q + 'r']) * up                       # and no higher, or the head hides them
     p['ru'] += 17 * max(0, sw) * quiet
     p['rp'] -= 10 * max(0, sw) * quiet
     p['lu'] += 17 * max(0, -sw) * quiet
@@ -676,13 +677,17 @@ clip('dance_out', 0.6, GROOVE, STAND, home(0.56), R(0.16, h=-2, head=(12, 4, 0),
 HOVER = dict(REST, **P(body=(40, -20, 0), h=20, head=(20, -2, 0), n=0.6, f=4, u=52, w=(1, 80, 0), tail=(6, 0), feet=(17, 0), lu=34, ru=34, lp=34, rp=34, eyes=1.2, beak=0.2))
 
 
+FAR = 46.0                                                            # so much lower the far wing stops than the near one, clear of the head
+
+
 def hover(t, p):
-    flaps(-9, 99, 6.0, (1, 108, 4), (1, 26, 14), 6.0, 26)(t, p)
-    late = 0.5 - 0.5 * math.cos(TAU * 6 * (t - 0.05))
+    flaps(-9, 99, 5.0, (1, 108, 4), (1, 20, 14), 11.0, FAR)(t, p)       # every stroke throws the whole of it up
+    late = 0.5 - 0.5 * math.cos(TAU * 5 * (t - 0.06))
     p['lu'], p['ru'] = p['lu'] + 7 * late, p['ru'] + 7 * late         # the legs trail it
     s = math.sin(TAU * t / 1.0)
     p['roll'] += 6 * s
-    p['y'] += 11 * math.sin(TAU * t / 1.0 - 1.2)                     # and it drifts up and down, slower than it beats
+    for q in ('y', 'hu'):
+        p[q] += 7 * math.sin(TAU * t / 1.0 - 1.2)                    # and it drifts up and down, slower than it beats
     p['la'], p['ra'] = p['la'] - 13, p['ra'] - 13
     p['hroll'] -= 3 * s
     p['la'] += 9 * s
@@ -826,35 +831,34 @@ def drop(p, x, y, vx, vy, z, r):
     return (p['x'] - x, y, p['z'] + z, r, vx * n, -vy * n)
 
 
-def crown(t0, many=6, high=150.0, wide=74.0):
-    """What two feet knock out of a puddle: up and out to both sides, and never across its face."""
+def crown(t0, many=6, high=150.0, wide=80.0):
+    """What two feet knock out of a puddle behind it; what goes the other way goes to the friend (thrown_at)."""
     def fx(t, p):
         out = []
-        for s in (1, -1):
-            for i in range(many):
-                k = ((i * 5 + (s > 0) * 2) % many) / (many - 1)              # 0 goes up, 1 goes out
-                T = 0.52 - 0.16 * k
-                a = (t - t0 - 0.03 * i) / T
-                if 0 < a < 1:
-                    vx, up = wide * (0.35 + 1.0 * k), high * (1 - 0.55 * k)
-                    out.append(drop(p, s * (56 + 16 * k + vx * a), 6 + up * 4 * a * (1 - a), s * vx / T, up * 4 * (1 - 2 * a) / T, 20 - 8 * (i % 3), (8.5 if i % 2 else 6.0)))
+        for i in range(many):
+            k = ((i * 5) % many) / (many - 1)                            # 0 goes up, 1 goes out
+            T = 0.52 - 0.16 * k
+            a = (t - t0 - 0.03 * i) / T
+            if 0 < a < 1:
+                vx, up = wide * (0.35 + 1.0 * k), high * (1 - 0.55 * k)
+                out.append(drop(p, -(56 + 16 * k + vx * a), 6 + up * 4 * a * (1 - a), -vx / T, up * 4 * (1 - 2 * a) / T, 20 - 8 * (i % 3), 8.5 if i % 2 else 6.0))
         return tuple(out)
     return fx
 
 
-def thrown_at(times, far=178.0, face=78.0, many=5):
-    """Water beaten off the puddle at a friend's face: each shower goes over in an arc, and ends there."""
+def thrown_at(shots, far=186.0, face=84.0):
+    """Water sent at a friend's face, each shot (when, how many drops, how high over): one arc, close together, that ends there."""
     def fx(t, p):
         out = []
-        for n, t0 in enumerate(times):
+        for t0, many, over in shots:
             for i in range(many):
-                k = ((i * 2 + n) % many) / (many - 1)
-                T = 0.34 + 0.06 * k
-                a = (t - t0 - 0.028 * i) / T
+                k, side = i / (many - 1), (i * 2) % 3 - 1
+                T = 0.32
+                a = (t - t0 - 0.17 * k) / T
                 if 0 < a < 1:
-                    x0 = 72 + 9 * (i % 3)
-                    go, end, high = far - x0 - 16 * k, face - 26 + 44 * k, 12 + 40 * k
-                    out.append(drop(p, x0 + go * a, 8 + (end - 8) * a + high * 4 * a * (1 - a), go / T, (end - 8 + high * 4 * (1 - 2 * a)) / T, 24, 7.5 if i % 2 else 5.5))
+                    x0 = 84 + 8 * side
+                    go, end, high = far - x0 - 8 * abs(side), face + 20 * side, over - 14 * k
+                    out.append(drop(p, x0 + go * a, 4 + (end - 4) * a + high * 4 * a * (1 - a) + 14 * side * math.sin(math.pi * a), go / T, (end - 4 + high * 4 * (1 - 2 * a)) / T, 26, (9.0, 6.5, 8.0)[i % 3]))
         return tuple(out)
     return fx
 
@@ -874,13 +878,15 @@ def shed(times):
     return fx
 
 
-# With the otter: it waits by the puddle, jumps in with both feet, beats up a shower at its friend, dips, and shakes it all off.
+# With the otter: it waits by the puddle, jumps in with both feet and wets its friend with it, scoops up two more
+# with its wings, and shakes it all off.
 _r, _a, _b = hop(0.22, 0.30, 46, yaw=56, head=44, happy=(0.42, 1.98), hold=0.04)
 clip('splash_play-b', 2.8, SIT, None, R(0.14, 0.02, body=(40, -6, 0), h=-5, head=(42, -6, 0), n=0.8, eyes=1.2), _r,
-     R(1.10, 0.02, body=(62, 6, 0), h=-3.6, head=(60, -2, 0), n=0.6, f=4, u=-8, eyes=1, feet=(26, 12)), R(1.72, 0.02, body=(62, 10, 0), h=-3.6, head=(60, -4, 0), n=0.6, f=6, u=-8, feet=(26, 12)),
+     R(1.14, 0.02, body=(60, -8, 0), h=-1, head=(58, -8, 0), n=0.7, f=0, u=0, feet=(26, 12), eyes=1, w=(1, 86, -30)), R(1.27, 0.0, body=(62, 20, 0), h=-5.5, head=(60, -2, 0), n=0.5, f=20, u=-16, w=(1, 14, 42)), R(1.40, 0.0, body=(60, -8, 0), h=-1, head=(58, -8, 0), n=0.7, f=0, u=0, w=(1, 92, -26)),
+     R(1.53, 0.0, body=(62, 20, 0), h=-5.5, head=(60, -2, 0), n=0.5, f=20, u=-16, w=(1, 14, 42)), R(1.68, 0.02, body=(60, -8, 0), h=-1, head=(58, -8, 0), n=0.7, f=0, u=0, w=(0.7, 60, 0)),
      R(1.86, w=FOLD), R(2.0, 0.02, body=(46, -8, 0), h=-3, head=(24, 2, 0), n=0.3, f=-4, u=-8, fluff=0.5, eyes=0.0), R(2.36, body=(38, -10, 0), h=-5, head=(18, 2, 0), n=0.3, f=-8, u=-10, fluff=0.5, eyes=0.0), R(2.6, fluff=0.0, eyes=1),
-     add=adds(flaps(1.12, 1.78, 5.0, (1, 96, 16), (1, 8, 20), 4.0), shake_head(1.98, 2.45, 22, 13), wag(1.95, 2.7, 26)),
-fx=lambda t, p, fs=(crown(_b), thrown_at((1.18, 1.38, 1.56)), shed((1.98, 2.07, 2.16, 2.25))): tuple(d for f in fs for d in f(t, p)), story='SPLASH')
+     add=adds(shake_head(1.98, 2.45, 22, 13), wag(1.95, 2.7, 26)),
+fx=lambda t, p, fs=(crown(_b), thrown_at(((_b, 9, 46), (1.25, 7, 26), (1.51, 7, 26))), shed((1.98, 2.07, 2.16, 2.25))): tuple(d for f in fs for d in f(t, p)), story='SPLASH')
 SNUG = dict(LOAF, **P(body=(30, -4, -9), h=-7.6, head=(26, 6, -14), n=0.0, f=-10, u=-24, l=-11, bl=-7, eyes=0.0))
 clip('snuggle_in', 1.6, SIT, SNUG, R(0.25, body=(30, -12, -8), h=-6.6, bl=-6, head=(16, 0, -4), n=0.4, f=-14, u=-7), step(0.12, 'l', 5), R(0.45, body=(30, -12, 3), bl=-3), step(0.52, 'l', 5), R(0.70, body=(30, -12, -9), bl=-9, head=(22, 2, -16), n=0.3, f=-12, u=-10, l=-8, eyes=0.5),
      R(1.05, bl=-4, body=(30, -10, -5)), R(1.25, bl=-8, body=(30, -6, -10)), add=wag(0.6, 1.3, 14), story='shuffles up and leans on a friend')
@@ -931,7 +937,7 @@ _off = clip('wall_off', 0.44, C['climb'].raw(0.0), FALLING, K(0.08, y=46, sq=0.9
      way=shoved, story='pushes off, and there is nothing there')
 clip('fly_down', 0.8, HOVER, STAND, K(0.14, hpitch=12, lu=26, ru=26), R(0.34, 0.0, body=(46, -26, 0), h=6, head=(24, 14, 0), n=0.6, u=16, lu=3, ru=3, lp=-22, rp=-22, la=22, ra=22, lo=25, ro=25, eyes=1.1), K(0.40, lu=0, ru=0, lp=0, rp=0, y=66, hu=146),
      R(0.49, 0.0, body=(54, 10, 0), h=-9, head=(28, 12, 0), n=0.0, u=-22, sq=0.86, eyes=0.0, **wings(0.8, 56)), R(0.64, 0.02, body=(72, -5, 0), h=2, head=(35, -5, 0), n=0.5, u=4, sq=1.04, eyes=1.0, w=(0.15, 12, 0)), K(0.66, la=12, ra=12, lo=20, ro=20), R(0.72, w=FOLD),
-     add=flaps(-9, 0.42, 7.0, (1, 116, 4), (1, 30, 12), 4.0), story='legs out in front, two brakes, and a thump')
+     add=flaps(-9, 0.42, 5.0, (1, 112, 4), (1, 24, 14), 9.0, FAR), story='legs out in front, two brakes, and a thump')
 clip('let_go', 0.2, HELD, FALLING, K(0.07, eyes=1.4, **wings(1, 120)), story='oh no')
 clip('flung', 0.14, HELD, THROWN, K(0.06, eyes=1.4), story='and it is off')
 clip('tumble', 0.2, THROWN, FALLING, K(0.08, roll=14, hroll=-8), story='runs out of go')

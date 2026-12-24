@@ -12,7 +12,7 @@ from kit_out import Clip
 
 SPECIES = 'puddle'
 USES = ('duckling_puddle',)
-HITS = (0.17, 0.37, 0.80, 1.24, 1.31, 1.44, 1.61, 1.64)               # the otter's pats and slaps, the duckling's jump and wings
+HITS = (0.17, 0.37, 0.80, 1.24, 1.27, 1.44, 1.53, 1.64)               # the otter's pats and slaps, the duckling's jump and wings
 WET, SHINE = '#9ED4EE', '#D3EEF9'
 
 

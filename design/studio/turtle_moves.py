@@ -533,7 +533,7 @@ def stroke(t, p):
         back = smooth((u - 0.08) / 0.40) * (1 - smooth((u - 0.52) / 0.46))    # forward and up, then down and back: it pushes the air behind it
         free(p, k, (56 if k == 'fl' else 80) - (88 if k == 'fl' else 74) * back, 30 + 4 * back, p['y'] - 30 + (0.30 if k == 'fl' else 0.5) * ang, 24 - 40 * back)      # the near one a little lower, so the two never run together
     for k, o in (('bl', 0), ('br', 0.5)):
-        free(p, k, -34 + 11 * math.sin(TAU * (u - 0.25)), 4, p['y'] - 16, 55)      # they trail the stroke, a quarter of a beat late
+        free(p, k, -34 + 11 * math.sin(TAU * (u - 0.25)), 4, p['y'] - 16, 55 + 9 * math.sin(TAU * (u - 0.45)))      # they trail the stroke, a quarter of a beat late
         if k == 'br':
             p['bre'] = 0.0                                               # the far one is behind the house: a speck of it came and went
     p['y'] += 6 * math.sin(TAU * (u - 0.18))
@@ -549,17 +549,23 @@ clip('take_off', 1.0, STAND, FLY, [K(0.22, y=24, neck=0.75, hpitch=8), K(0.32, y
      + [K(q, **{k + 'y': 0.0, k + 'p': a, k + 'x': STAND[k + 'x'], k + 'z': STAND[k + 'z']}) for k in ('fl', 'fr', 'bl', 'br') for q, a in ((0.32, 0.0), (0.42, 22.0))], story='sinks, shoves off with all four, and swims')
 
 
+LEAP = 0.37, 0.60, 18.7, 58.74                                          # the push: from when to when, from how high to how high
+
+
 def star(t, p):
-    a, b = 0.62, 1.18
+    a, b = LEAP[1], 1.18
+    if LEAP[0] < t <= a:                                                 # faster and faster until its paws leave the floor
+        p['y'] = LEAP[2] + (LEAP[3] - LEAP[2]) * ((t - LEAP[0]) / (a - LEAP[0])) ** 2
     if a < t < b:
         u = (t - a) / (b - a)
         z = 62 * 4 * u * (1 - u)
-        p['y'] = DOWN + 31 * UNIT * (1 - u) + 0 * u + z
+        v = 2 * (LEAP[3] - LEAP[2]) / (a - LEAP[0])                      # and from there only its own weight
+        p['y'] = LEAP[3] + v * (t - a) - (LEAP[3] - DOWN + v * (b - a)) * u * u
         k, reach = smooth((t - 0.86) / 0.13), smooth((t - 1.00) / 0.16)      # out by its neck, and down for the floor before the shell gets there
         for n, f, o, y, q in (('fl', 14, 34, 46, -30), ('fr', 14, 34, 46, -30), ('bl', 0, 26, -20, 40), ('br', 0, 26, -20, 40)):
             x0 = {c: p[n + c] for c in 'xzype'}
             free(p, n, f, o, p['y'] + y, q)
-            g = smooth((t - a + 0.03) / 0.14)                                       # they fold as it leaves the ground, not all at once
+            g = smooth((t - a) / 0.14)                                       # they fold as it leaves the ground, not all at once
             for c in 'xzyp':
                 p[n + c] = x0[c] * (1 - k) + p[n + c] * k if c != 'y' else x0['y'] * (1 - g) + ((p['y'] - 12) * (1 - k) + p[n + c] * k) * g
                 p[n + c] = p[n + c] * (1 - reach) + (x0[c] + (0.6 * z if c == 'y' else 0)) * reach
@@ -567,7 +573,7 @@ def star(t, p):
 
 
 _cb = [(t, dict(v, neck=0.0) if t == 0.7 else v, *r) for t, v, *r in T('3.16') if t != 0.84]
-_cb = sorted(_cb + [(0.86, dict(_cb[3][1], neck=0.0), *_cb[3][2:]), (0.98, dict(_cb[3][1], neck=1.4), *_cb[3][2:])], key=lambda r: r[0])      # shut over the top of the hop, long enough to be seen
+_cb = sorted(_cb + [(0.86, dict(_cb[3][1], neck=0.0), *_cb[3][2:]), (1.02, dict(_cb[3][1], neck=1.4), *_cb[3][2:])], key=lambda r: r[0])      # shut over the top of the hop, long enough to be seen
 clip('celebrate', 2.2, SIT, None, keys(_cb) , add=adds(star, rock(1.18, side=5.0, hop=18.0)), fx=puffs((1.18, 6, 110)), story='goes up as a shut shell and opens like a star')
 
 
@@ -896,7 +902,7 @@ def heaving(t, p):
                 u = q
             else:
                 at += (min(WALL - 22, under((b + steps[k + 1][0]) / 2)) - at) * q
-            up = 13 * math.sin(math.pi * min(1.0, (t - a) / (b - a)))
+            up = 20 * math.sin(math.pi * min(1.0, (t - a) / (b - a)))
         dx, dy = at - UP_X(t), up * (1 - u) - UP_Y(t)
         along, off = dx * math.cos(w) + dy * math.sin(w), -dx * math.sin(w) + dy * math.cos(w)
         p[c + 'x'] = -along * (1 - u) + (C['climb'].raw(0.0)[c + 'x'] - HEAVE(9.0) + HEAVE(t)) * u
@@ -925,8 +931,15 @@ clip('wall_on', 1.6, STAND, C['climb'].raw(0.0), [K(0.22, neck=1.0, pitch=-3, hp
      way=lambda t: (UP_X(t), UP_Y(t)), story='front claws first, then the house, one shove at a time')
 clip('wall_off', 0.54, C['climb'].raw(0.0), FALLING, [K(0.03, **both(('fl', 'fr', 'bl', 'br'), y=1.0)), K(0.12, eyel=1.3, eyer=1.3, neck=0.6, y=48, wall=90, **both(('fl', 'fr', 'bl', 'br'), y=4.0)), K(0.46, wall=0)],
      way=lambda t: (-158 * smooth((t - 0.10) / 0.40), -750 * max(0.0, t - 0.14) ** 2), story='every claw at once')
+def sinks(t, p):
+    """It is still coming down as its feet touch, and its legs take that up without a stop."""
+    u, top = (t - 0.66) / 0.20, STAND['y'] + 3
+    if 0 < u < 1:
+        p['y'] = top - (top - DOWN - 8 * UNIT) * (1 - (1 - u) ** 2)
+
+
 clip('fly_down', 1.2, C['fly'].raw(0.0), STAND, [K(0.45, eyel=1, eyer=1, neck=1.15, hpitch=14), K(0.55, y=STAND['y'] + 5, pitch=-4), K(0.66, y=STAND['y'] + 3, pitch=0)] + [K(0.55 + 0.05 * j, **both((k,), y=0.0, p=0.0, e=1.0, x=STAND[k + 'x'], z=STAND[k + 'z'])) for j, k in enumerate(('bl', 'br', 'fl', 'fr'))]
-     + [K(0.79, y=DOWN + 8 * UNIT, neck=0.75, eyel=0, eyer=0, hpitch=6), K(0.86, y=DOWN + 8 * UNIT, eyel=0, eyer=0), K(0.94, eyel=1, eyer=1)], story='glides in, legs down, and settles on them')
+     + [K(0.79, neck=0.75, eyel=0, eyer=0, hpitch=6), K(0.86, y=DOWN + 8 * UNIT, eyel=0, eyer=0), K(0.90, y=DOWN + 8 * UNIT), K(0.94, eyel=1, eyer=1)], add=sinks, story='glides in, legs down, and settles on them')
 clip('let_go', 0.26, HELD, FALLING, [K(0.1, eyel=1.35, eyer=1.35, neck=0.8)], story='oh')
 clip('flung', 0.3, HELD, C['thrown'].raw(0.0), [K(0.1, eyel=1.3, eyer=1.3), K(0.18, eyel=0, eyer=0, neck=0.3)], story='shuts the door on the way')
 # When its feet leave the floor and when they find it again: whatever carries it up or down does so between these times

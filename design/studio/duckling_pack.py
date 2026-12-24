@@ -156,7 +156,7 @@ def staged(m, rows):
         a, b = m.V.AIR.get(clip, (0.0, c.T * times))                 # it is carried only while its feet are off the floor
         b = min(b, c.T * times)
         u = lambda t, a=a, b=b: min(1.0, max(0.0, (t - a) / (b - a)))
-        go = (lambda t, u=u, up=up: up * (1 - (1 - u(t)) ** 2)) if clip == 'take_off' else (lambda t, u=u, up=up: up * u(t) ** 2) if clip == 'thrown' else (lambda t, u=u, up=up: up * u(t) ** 1.2 * (2.2 - 1.2 * u(t))) if clip in ('set_down', 'fly_down') else \
+        go = (lambda t, u=u, up=up: up * (1 - (1 - u(t)) ** 2)) if clip == 'take_off' else (lambda t, u=u, up=up: up * u(t) ** 2) if clip == 'thrown' else (lambda t, u=u, up=up: up * (1.55 * u(t) ** 2 - 0.55 * u(t) ** 3)) if clip == 'fly_down' and m.SPECIES == 'turtle' else (lambda t, u=u, up=up: up * u(t) ** 1.6 * (2.6 - 1.6 * u(t))) if clip in ('set_down', 'fly_down') else \
             (lambda t, u=u, up=up: up * (0.5 * u(t) ** 2 + 0.5 * u(t) * u(t) * (3 - 2 * u(t))))
         out.append((clip, times, go if up else 0.0))
     return out

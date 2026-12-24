@@ -13,6 +13,9 @@ def one(a):
         up = [k for k in legs if c.pose(t)[k] > 6]
         if hi > lo and (t < lo - 0.001 or t > hi + 0.001) and len(up) == len(legs):
             bad.append(f'{i}: {up} off the floor at {t:.2f}, when nothing carries it ({lo:.2f} to {hi:.2f})')
+    if m.SPECIES == 'duckling':                                      # its tuft swings, it does not snap
+        P = [c.pose(t) for t in c.times()]
+        bad += [f'{i}>{i + 1}: the tuft snaps {d:.0f} degrees' for i, (p, q) in enumerate(zip(P, P[1:])) if (d := max(abs(q[k] - p[k]) for k in ('ts', 'tf'))) > 18.5]
     return a[1], c.n, c.fps, bad
 if __name__ == '__main__':
     mod = sys.argv[1] + '_clips'; m = importlib.import_module(mod)

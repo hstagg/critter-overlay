@@ -144,7 +144,7 @@ def model(pose):
     for side, k in ((1, 'l'), (-1, 'r')):
         f = np.array([p['x'], 0, p['z']]) + F @ np.array([side * p[k + 'o'], p[k + 'u'], p[k + 'a']])
         up = min(1.0, max(0.0, (p[k + 'u'] - 30) / 30))              # brought up to scratch, the leg comes round the outside of the body
-        hip = np.array([side * 0.36, -0.62, 0.05]) * (1 - up) + np.array([side * 0.86, -0.72, 0.02]) * up
+        hip = np.array([side * 0.36, -0.62, 0.05]) * (1 - up) + np.array([side * 0.66, -0.52, 0.02]) * up
         _foot(b, 'foot-' + k, f, p['fyaw'] - side * 12 + (p['lt'] if k == 'l' else 0), p[k + 'p'], c + Rb @ (hip * r))
         feet[k] = f
 

@@ -165,7 +165,7 @@ class Clip:
         h = self.T / k
         pos = vel = None
         out = np.zeros((k + 1, 2))
-        w, z = (23.0, 0.26) if self.species == 'duckling' else (17.0, 0.22)
+        w, z = (15.0, 0.30) if self.species == 'duckling' else (17.0, 0.22)
         for r in range(turns):
             for i in range(k + 1):
                 if self.loop and i == k:
@@ -179,6 +179,13 @@ class Clip:
                 vel = vel + acc * h
                 pos = pos + vel * h
                 out[i] = (R.T @ (pos - a))[[0, 2]]
+        if self.species == 'duckling':                               # its tuft, in degrees, no faster than the eye can follow
+            out, most = 27 * np.tanh(out * (1.6, -1.6) / 27), 330 * h
+            for r in range(turns):
+                now = out[-1].copy() if self.loop and r else out[0].copy()
+                for i in range(k + 1):
+                    now += np.clip(out[i] - now, -most, most)
+                    out[i] = now
         self._lag = out
         return out
 
@@ -283,8 +290,10 @@ class Clip:
                 x, y = np.array([x, y]) * k + (1 - k) * self.prev.after()[0]
         lim = lambda v: 42 * math.tanh(float(v) / 42)
         if self.species == 'duckling':
-            p['ts'] += lim(x * 3.4)
-            p['tf'] += lim(-y * 3.4)
+            p['ts'] += float(x)
+            p['tf'] += float(y)
+            if p.get('happy', 0) < 0.5 and any(0 <= t + d <= self.T and self.raw(t + d).get('happy', 0) > 0.5 for d in (-1 / 30, 1 / 30)):
+                p['eyes'] = min(p['eyes'], 0.45)                      # into a smile and out of it through one half-shut drawing
         else:
             p['spr'] = p.get('spr', 0.0) + lim(-x * 4.0)
         return p

@@ -61,8 +61,9 @@ def model(pose, kind='common'):
     b.egg('rim', W(0, 9.5, 0), np.array([112.0, 60.0, 110.0]) * Z, Rb, part='rim', cut=[((0, 1, 0), 9.5 * Z, 12.0 * Z), ((0, -1, 0), 9.5 * Z, 12.0 * Z)])
     b.group('plastron', k=2)
     b.egg('plastron', W(0, 2, 0), np.array([92.0, 40.0, 92.0]) * Z, Rb, part='plastron', cut=[((0, 1, 0), 0.0), ((0, -1, 0), 13.0 * Z)])
-    if p['neck'] > 0.3 or (K.camera() @ b.turn(Rb) @ np.array([0, 0, 1.0]))[2] > 0.12:      # shut and side on, its far doorpost would stick out past the edge
-        b.hollow(('shell', 'rim', 'plastron'), W(0, 6, 52), np.array([60.0, 46.0, 88.0]) * Z, Rb, cut=[((0, -1, 0), 5.0 * Z)])
+    door = 1.0 if p['neck'] > 0.3 else float(ramp((K.camera() @ b.turn(Rb) @ np.array([0, 0, 1.0]))[2], 0.45, 0.80))      # shut, it narrows as it turns away: side on, its far doorpost would stick out past the edge
+    if door > 0.3:
+        b.hollow(('shell', 'rim', 'plastron'), W(0, 6, 140 - 88 * door), np.array([60.0, 46.0, 88.0]) * door * Z, Rb, cut=[((0, -1, 0), 5.0 * Z)])
     b.group('back-wall', k=2, into='shell')                          # with its front raised one could see right through the house
     b.egg('back-wall', W(0, 10, -8), np.array([88.0, 34.0, 60.0]) * Z, Rb, part='inside', cut=[((0, -1, 0), 14.0 * Z)])
 
@@ -140,6 +141,8 @@ def model(pose, kind='common'):
     b.group('head', k=10)
     b.curve('head', neck, np.array([24, 24, 25]) * (0.5 + 0.5 * HK), n=2, part='neck')
     b.egg('head', head, rh, Rh, part='skull')
+    if nk > 0.2:                                                     # its chin goes over the front of the belly plate, never through it
+        b.hollow(('plastron',), head, rh * 1.03, Rh)
     s.gloom = [(('head',), b.at(W(0, 20, 104 + 22 * (1 - ramp(nk, 0.25, 0.7)))), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.66 - 0.36 * ramp(nk, 0.5, 0.75)),          # it comes out of the dark,
                *((('leg-' + k,), b.at(W(0, 4, 0)), b.at(Rb @ np.array([0, -1.0, 0])), 30.0, DARK,                                    # and they hang from it,
                   0.62 * (1 - ramp((Rb.T @ (feet[k] - o))[1] / Z, -28, -10))) for k in ('fl', 'fr'))]                                    # unless they are held up
