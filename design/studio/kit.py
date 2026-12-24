@@ -129,8 +129,8 @@ def reach_joint(a, c, la, lb, pole):
 
 # --- the scene -----------------------------------------------------------------------------------------------------
 class Group:
-    def __init__(self, name, k, into, kin, root, reach, ink):
-        self.name, self.k, self.into, self.kin, self.reach, self.ink = name, k, into, kin, reach, ink
+    def __init__(self, name, k, into, kin, root, reach, ink, plain):
+        self.name, self.k, self.into, self.kin, self.reach, self.ink, self.plain = name, k, into, kin, reach, ink, plain
         self.root = None if root is None else v3(root)
         self.forms, self.bites = [], []
 
@@ -145,11 +145,13 @@ class Scene:
         self.gloom = []
         self.face, self.marks, self.record, self.over = None, [], {}, ()     # over: groups also saved on a sheet of their own
         self.over_front = None                                         # and only what of them is nearer than this depth
+        self.spikes, self.line = [], LINE                                    # line: a finer pen, for an animal drawn much smaller than the rest
 
-    def group(self, name, k=10.0, into=None, kin=0.0, root=None, reach=30.0, ink=True):
+    def group(self, name, k=10.0, into=None, kin=0.0, root=None, reach=30.0, ink=True, plain=False):
         """Forms in one group melt together by k. With `into`, the group also melts into that (earlier) group by kin,
-        fading to nothing `reach` from root: so a thigh is part of the belly and its paw is not."""
-        self.groups[name] = Group(name, k, into, kin, root, reach, ink)
+        fading to nothing `reach` from root: so a thigh is part of the belly and its paw is not. plain: no lines inside it,
+        only round it (a coat of quills)."""
+        self.groups[name] = Group(name, k, into, kin, root, reach, ink, plain)
 
     def _add(self, g, f, part):
         if part not in self.parts:
@@ -192,6 +194,21 @@ class Scene:
         f.tan = s / math.sqrt(1 - s * s)
         f.c0, f.L0 = (v3(rest[0]), float(rest[1])) if rest else (v3(0, 0, 0), f.L)
         self._add(g, f, part or g)
+
+
+    def spike(self, g, root, tip, width, n, bend=0.0, part='spike'):
+        """A flat pointed leaf from root to tip, `width` across at its root, on a surface that faces n there: a quill, a tuft, a
+        feather. It hides what is behind it and is outlined with its group. Places at rest are (across, up its length 0..1, 0)."""
+        self._spike(g, root, tip, width, n, bend, part, False)
+
+    def fleck(self, g, root, tip, width, n, part='fleck'):
+        """The same shape, rounded at both ends, painted on the group's surface: a pale quill lying among the others."""
+        self._spike(g, root, tip, width, n, 0.0, part, True)
+
+    def _spike(self, g, root, tip, width, n, bend, part, flat):
+        if part not in self.parts:
+            self.parts.append(part)
+        self.spikes.append((list(self.groups).index(g), v3(root), v3(tip), float(width) / 2, unit(n), float(bend), self.parts.index(part), flat))
 
 
 def camera():
@@ -415,7 +432,8 @@ def solve(s, box=None):
     C = _prepare(s)
     forms = [f for g in s.groups.values() for f in g.forms]
     gl = list(s.groups.values())
-    lo, hi = np.min([f.lo for f in forms], 0), np.max([f.hi for f in forms], 0)
+    ends = [C @ q for k in s.spikes if not k[7] for q in (k[1], k[2])]
+    lo, hi = np.min([f.lo for f in forms] + ends, 0), np.max([f.hi for f in forms] + ends, 0)
     if box is None:
         pad = LINE + 5
         box = (lo[0] - pad, lo[1] - pad, hi[0] + pad, hi[1] + pad)
@@ -465,6 +483,7 @@ def solve(s, box=None):
         fill(a, v)
     nor = _normals(depth, 1 / MASTER).astype(F)
     fill(nor, nc.astype(F))
+    _spikes(s, C, px[:w], py[:h], depth, gid, pid, rest, nor)
     g = Solved()
     g.scene, g.C, g.x0, g.y1, g.w, g.h = s, C, x0, y1, w, h
     g.depth, g.gid, g.pid, g.rest, g.hit = depth, gid, pid, rest, depth > -1e8
@@ -472,6 +491,34 @@ def solve(s, box=None):
     _light(g)
     _pen(g)
     return g
+
+
+def _spikes(s, C, px, py, depth, gid, pid, rest, nor):
+    for i, a, b, half, n, bend, part, flat in s.spikes:
+        a, b, n = C @ a, C @ b, C @ n
+        d = b[:2] - a[:2]
+        L = math.hypot(*d)
+        if L < 0.5 or (flat and n[2] < 0.12):
+            continue
+        r = half + abs(bend) + 1
+        x0, x1 = np.searchsorted(px, (min(a[0], b[0]) - r, max(a[0], b[0]) + r))
+        y0, y1 = np.searchsorted(-py, (-max(a[1], b[1]) - r, -min(a[1], b[1]) + r))
+        if x0 >= x1 or y0 >= y1:
+            continue
+        at = slice(y0, y1), slice(x0, x1)
+        X, Y = px[None, x0:x1] - F(a[0]), py[y0:y1, None] - F(a[1])
+        u = (X * F(d[0]) + Y * F(d[1])) / F(L * L)
+        v = (Y * F(d[0]) - X * F(d[1])) / F(L)
+        q = np.clip(u, 0, 1)
+        v = v - F(bend * 4) * q * (1 - q)
+        z = F(a[2]) + F(b[2] - a[2]) * u
+        if flat:
+            m = (((u - 0.5) * 2) ** 2 + (v / F(half)) ** 2 < 1) & (gid[at] == i) & (np.abs(depth[at] - z) < 9)
+        else:
+            m = (u > -0.12) & (u < 1) & (np.abs(v) < F(half) * (1 - q) ** F(0.8)) & (z > depth[at])
+            depth[at][m], gid[at][m], nor[at][m] = z[m], i, n.astype(F)
+        pid[at][m] = part
+        rest[at][m] = np.stack([v[m], q[m], np.zeros(int(m.sum()), F)], 1)
 
 
 def _normals(d, u):
@@ -510,10 +557,11 @@ def _pen(g):
     ok = np.array([[a is not b and a.ink and b.ink for b in names] for a in names])
     holed = [i for i, a in enumerate(names) if a.bites]
     inner = list({f.part for a in names for f in a.bites})
+    plain = np.array([a.plain for a in names] + [False])                 # the last is for -1, no group
     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         q, qi, back = _shift(d, dx, dy, NONE), _shift(ids, dx, dy, -1), _shift(d, -dx, -dy, NONE)
         jump = q - d
-        yy, xx = np.nonzero((q > -1e8) & ((jump > 3.0) | ((qi != ids) & (jump > -0.4))))
+        yy, xx = np.nonzero((q > -1e8) & ((jump > 3.0) | ((qi != ids) & (jump > -0.4))) & ~((qi == ids) & plain[ids]))
         c, z, b, k = d[yy, xx], q[yy, xx], back[yy, xx], hit[yy, xx]
         j = np.where(k, z - c - np.maximum(np.where(b > -1e8, c - b, 0), 0), 99)     # less what this surface is doing already
         i0, i1 = ids[yy, xx], qi[yy, xx]
@@ -546,7 +594,7 @@ def _pen(g):
         m = lev == l
         if not m.any():
             continue
-        r = LINE * MASTER * l / 5 - 0.4                                 # a dot covers its whole pixel, so ask for a little less
+        r = g.scene.line * MASTER * l / 5 - 0.4                                 # a dot covers its whole pixel, so ask for a little less
         n = int(r) + 1
         oy, ox = np.mgrid[-n:n + 1, -n:n + 1]
         k = ox * ox + oy * oy <= r * r
@@ -572,11 +620,12 @@ class Face:
     shape, `mouth` a list of polylines, `marks` [(colour, [(across, up)...], width)].
     State: lid 0 open..1 shut (l and r, screen-left first when facing us); shut 'down' (asleep) or 'up' (happy); wide 1.0;
     look (dx, dy) units; mouth_open 0..1, a round mouth, or a wide smile with its corners up as grin goes to 1; tongue 0..1;
-    light 1 (the big shine is upper left) or -1: a clip that ends as its own mirror image changes it while the eyes are shut."""
+    light 1 (the big shine is upper left) or -1: a clip that ends as its own mirror image changes it while the eyes are shut.
+    fine: the weight of its strokes, for a face drawn smaller."""
 
     def __init__(self, c, R, r, eyes, nose=(), mouth=(), blush=None, whiskers=(), marks=(), lid=(0.0, 0.0), shut='down', wide=1.0,
                  look=(0.0, 0.0), mouth_open=0.0, tongue=0.0, mouth_at=(0.0, -39.0), muzzle=0.0, brow=0.0, group='head', shine=1.0,
-                 pale=1.0, grin=0.0, light=1):
+                 pale=1.0, grin=0.0, light=1, fine=1.0):
         self.__dict__.update(locals())
         self.whisk = max([max(abs(p[0]) for p in q) for q in whiskers], default=0) if whiskers else 0
         f = R[:, 2]
@@ -752,8 +801,8 @@ def _face(cv, f, look, g):
             s = -1 if f.shut == 'down' else 1
             t = np.linspace(-1, 1, 13)
             wv = rx * 0.95
-            lx, ly = t * wv, (1 - t * t) * 5.5 * s - (0 if s < 0 else 2.5) + 1.0
-            cv.stroke(np.stack([q[0] + lx * across[0] + ly * upv[0], q[1] + lx * across[1] + ly * upv[1]], 1), 4.6, look.lash, only=head)
+            lx, ly = t * wv, ((1 - t * t) * 5.5 * s - (0 if s < 0 else 2.5) + 1.0) * f.fine
+            cv.stroke(np.stack([q[0] + lx * across[0] + ly * upv[0], q[1] + lx * across[1] + ly * upv[1]], 1), 4.6 * f.fine, look.lash, only=head)
     if front > -0.25:
         for col, pts, wd in f.marks:
             p, z, n = run(pts)
@@ -762,30 +811,29 @@ def _face(cv, f, look, g):
         if f.mouth_open > 0.04:
             o = f.mouth_open
             mu, mv = f.mouth_at
-            ring = [(mu + 11 * (0.55 + 0.45 * o) * math.cos(t), mv - 6 * o + (3 + 11 * o) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 25)[:-1]]
+            ring = [(11 * (0.55 + 0.45 * o) * math.cos(t), -6 * o + (3 + 11 * o) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 25)[:-1]]
+            tg = [(7 * (0.5 + 0.5 * o) * math.cos(t), -6 * o - 4 - 5 * o + (1 + 4 * o) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 19)[:-1]]
             if f.grin:                                                 # a D on its back: a top lip that sags a little, corners up
                 gw, gd = 9 + 6 * o, 5 + 12 * o
-                smile = [(mu + gw * math.cos(t), mv + 4.5 + ((-2.5 * (1 - math.cos(t) ** 2)) if t < math.pi else gd * math.sin(t))) for t in np.linspace(0, 2 * math.pi, 25)[:-1]]
-                ring = [tuple(a + (b - a) * f.grin for a, b in zip(p, q)) for p, q in zip(ring, smile)]
+                smile = [(gw * math.cos(t), 4.5 + ((-2.5 * (1 - math.cos(t) ** 2)) if t < math.pi else gd * math.sin(t))) for t in np.linspace(0, 2 * math.pi, 25)[:-1]]
+                low = [((gw - 5) * math.cos(t), 5.5 - 0.6 * gd + 0.40 * gd * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 19)[:-1]]
+                ring, tg = ([tuple(a + (b - a) * f.grin for a, b in zip(p, q)) for p, q in zip(*two)] for two in ((ring, smile), (tg, low)))
+            ring, tg = ([(mu + a * f.fine, mv + b * f.fine) for a, b in ps] for ps in (ring, tg))
             p, z, n = run(ring)
             cv.fill(p, '#8C3F45', z=z + 14)
-            tg = [(mu + 7 * (0.5 + 0.5 * o) * math.cos(t), mv - 6 * o - 4 - 5 * o + (1 + 4 * o) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 19)[:-1]]
-            if f.grin:
-                low = [(mu + (gw - 5) * math.cos(t), mv + 5.5 - 0.6 * gd + 0.40 * gd * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 19)[:-1]]
-                tg = [tuple(a + (b - a) * f.grin for a, b in zip(p, q)) for p, q in zip(tg, low)]
             cv.fill(run(tg)[0], '#F08C8C', z=z + 14)
-            cv.stroke(np.vstack([p, p[:1]]), 2.6, look.ink, z=z + 14)
+            cv.stroke(np.vstack([p, p[:1]]), 2.6 * f.fine, look.ink, z=z + 14)
         if f.tongue > 0.04:
             mu, mv = f.mouth_at
             t = f.tongue
             side = min(1.0, max(0.0, (y0 - 30) / 30))                  # seen from the side it comes straight out, from the middle
             ps = [(1, 4, 0), (2, 3 - 9 * t, 11 * t), (6, 1 - 12 * t, 15 * t), (11, 3 - 9 * t, 11 * t), (11, 4, 0)]
             top = [(0, 5, 0), (0, 6, 9 * t), (0, 1, 17 * t), (0, -6, 9 * t), (0, -6, 0)]
-            ps = [tuple(a + (b - a) * side for a, b in zip(p, q)) for p, q in zip(ps, top)]
+            ps = [tuple((a + (b - a) * side) * f.fine for a, b in zip(p, q)) for p, q in zip(ps, top)]
             got = [flat((mu + a, mv + b), out=c) for a, b, c in ps]
             p, z = curve([a[:2] for a, _ in got]), max(a[2] for a, _ in got)
             cv.fill(p, '#F08C8C', z=z + 14)
-            cv.stroke(p, 2.0, look.ink, z=z + 14)
+            cv.stroke(p, 2.0 * f.fine, look.ink, z=z + 14)
         for pts in f.mouth:
             if f.mouth_open < 0.35 - 0.30 * f.grin:
                 far = np.mean([a for a, _ in pts]) * f.yaw > 0
@@ -794,12 +842,12 @@ def _face(cv, f, look, g):
                     continue
                 p, z, n = run(curve([(f.mouth_at[0] + (a - f.mouth_at[0]) * k, b) for a, b in pts]))
                 if n > -0.35:
-                    cv.stroke(p, 3.0, look.ink, z=z + 14)
+                    cv.stroke(p, 3.0 * f.fine, look.ink, z=z + 14)
         if f.nose:
             p, z, n = run(curve(list(f.nose) + [f.nose[0]], 5), out=1.5)
             if (C @ f.R[:, 2])[2] > -0.12:
                 cv.fill(p, look.nose, z=z + 15)
-                cv.stroke(p, 2.0, look.ink, z=z + 15)
+                cv.stroke(p, 2.0 * f.fine, look.ink, z=z + 15)
     for pts in f.whiskers:                                             # rooted on the cheek, standing out in the air
         a, _, n = f.spot(*pts[0])
         b = f.c + f.R @ v3(pts[1][0], pts[1][1], f.r[2] * 0.30)

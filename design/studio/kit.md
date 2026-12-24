@@ -30,6 +30,13 @@ make it seamless:
 - A version whose markings differ from side to side (the calico) sets `handed=True` in its `Look`: the same solved frames
   are coloured twice, so it costs memory in the game but no new drawing.
 
+## Quills, tufts and feathers
+
+`s.spike(group, root, tip, width, n, bend)` draws one flat pointed leaf on the surface that faces `n`, and `s.fleck(...)` a
+rounded pale one lying on it. A quill keeps its place on the skin from frame to frame; only its angle changes. Give the
+group `plain=True` so that only the coat's outline gets a line. `s.line` and `Face(fine=...)` set a finer pen, for an animal
+the game draws much smaller than the rest (the hedgehog: 2.7 and 0.6).
+
 ## Named poses
 
 A clip starts and ends on one of these exactly (`check` measures it), and only here may the game change clips:
