@@ -3,11 +3,11 @@
     python design/studio/duckling_pack.py <species> before FOLDER      today's drawing beside the new one      -> out/<species>/before-after.png
     python design/studio/duckling_pack.py <species> turn               eight directions                        -> out/<species>/turnaround.png
     python design/studio/duckling_pack.py <species> versions           every version in the same poses         -> out/<species>/versions.png
-    python design/studio/duckling_pack.py <species> film [quick] [part ...]     every move with its joins      -> out/<species>/film/<part>.mp4
-    python design/studio/duckling_pack.py scene NAME A B [LOOK LOOK]   two of them in one scene (species a, species b)
+    python design/studio/duckling_pack.py <species> moves              every clip in a table, under what is known of the animal -> out/<species>/moves.md
+    python design/studio/duckling_pack.py <species> film [part ...]     every move with its joins      -> out/<species>/film/<part>.mp4
 
 FOLDER holds frames recorded from today's game at twice real size, <species>/<version>/<move>/f3.png. Films need their clips drawn first
-(kit_out.py), at zoom 1 and 3, or only 3 with `quick`.
+(kit_out.py), at zoom 1 and 3.
 """
 import importlib
 import sys
@@ -121,7 +121,7 @@ def ends(m, a, b):
     return max((abs(p[k] - q[k]) for k in p if isinstance(p[k], (int, float)) and k in q and k not in ('x', 'z')), default=0.0)
 
 
-def film(sp, parts, quick, look='common'):
+def film(sp, parts, look='common'):
     import kit_stage as S
     m = module(sp + '_clips')
     out = O.out_dir(m, 'film')
@@ -135,14 +135,47 @@ def film(sp, parts, quick, look='common'):
         print(S.film(name, [S.Actor(m, rows, look=look)], out))
 
 
+ANIMAL = dict(
+    duckling='''- **Walk.** Feet are down most of the time, about 0.7 of each stride ([mallards](https://www.nature.com/articles/s42003-024-06592-w)), point
+  inwards and step wide ([Biology Open](https://journals.biologists.com/bio/article/5/8/1077/1723/Gait-in-ducks-Anas-platyrhynchos-and-chickens)). So the
+  waddle is the body shifting and turning over each foot in turn while the head stays level. Ours rolls more than a real duck, to read when small.
+- **Preening.** Nibbles a feather from base to tip; the oil comes from a gland above the tail
+  ([Wikipedia](https://en.wikipedia.org/wiki/Preening)). Ours visits its tail first, then combs its wing.
+- **Scratching.** The foot comes up under a folded wing ([Frontiers in Ethology](https://www.frontiersin.org/journals/ethology/articles/10.3389/fetho.2025.1520935/full)).
+- **The tail wag.** Mallards wag after 83 in 100 landings ([Hailman and Baylis](https://sora.unm.edu/node/51647)). It ends every big move here.
+- **Sleep.** Head turned back, bill under the shoulder feathers ([gadwall study](https://sora.unm.edu/sites/default/files/journals/condor/v102n02/p0307-p0313.pdf)).''',
+    turtle='''- **Walk.** Hind foot, then the front one on its side; an opposite pair swings nearly together, the front first
+  ([Schmidt et al.](https://journals.biologists.com/jeb/article/219/17/2693/15373/Shoulder-girdle-rotation-forelimb-movement-and-the)). Each step is a fresh
+  heave, not a swing ([Zani et al.](https://pure.psu.edu/en/publications/giant-gal%C3%A1pagos-tortoises-walk-without-inverted-pendulum-mechanic/)), so ours lurches a little and pauses.
+- **Going in.** The neck folds and the head comes straight back between the shoulders ([Anquetin et al.](https://link.springer.com/10.1038/srep42376)); the
+  shell drops flat, and the front legs cover the opening ([San Diego Zoo](https://ielc.libguides.com/sdzg/factsheets/deserttortoise/characteristics)).
+- **Shell scratch.** The back end wiggles from side to side
+  ([Philadelphia Zoo](https://inquirer.com/news/turtle-tortoise-shell-scratcher-philadelphia-zoo-20200717.html)): that is its tickle.
+- **Who wins.** Giant tortoises settle rank by who stretches the neck higher
+  ([San Diego Zoo](https://ielc.libguides.com/sdzg/factsheets/galapagostortoises/behavior)): that is its staring match.
+- **Judgement, no source found:** the yawn, turning on the spot, paddling when lifted, climbing.''')
+
+
+def moves(sp):
+    m = module(sp + '_clips')
+    rows = [f'| {n} | {c.T:.1f}{" (loop)" if c.loop else ""} | {c.fps:g} | {c.a or "-"} | {c.b or "-"} | {c.note} |' for n, c in m.CLIPS.items()]
+    head = (f'# The {sp}, move by move\n\nWritten by `duckling_pack.py {sp} moves` from the clips themselves. The longer study is `{sp}_study.md`.\n\n## The animal\n\n{ANIMAL[sp]}\n\n'
+            f'## Everything it does\n\n{len(rows)} clips, {sum(c.n for c in m.CLIPS.values())} frames. "Reach" is how far it stands from the line where the two of a scene meet, in its own units.\n\n'
+            '| Clip | Seconds | Drawn a second | From | To | What it is doing |\n|---|---|---|---|---|---|\n')
+    with open(O.out_dir(m) + '/moves.md', 'w', encoding='utf8', newline='\n') as fh:
+        fh.write(head + '\n'.join(rows) + '\n')
+
+
 def main():
     a = sys.argv[1:]
-    if a[1] == 'before':
+    if a[1] == 'moves':
+        moves(a[0])
+    elif a[1] == 'before':
         before(a[0], a[2])
     elif a[1] in ('turn', 'versions'):
         sheet(a[0], a[1])
     elif a[1] == 'film':
-        film(a[0], [q for q in a[2:] if q != 'quick'], 'quick' in a)
+        film(a[0], a[2:])
 
 
 if __name__ == '__main__':

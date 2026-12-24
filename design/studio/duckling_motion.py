@@ -285,9 +285,10 @@ def anchor(species, p):
     return c + R @ np.array([0, 135.0, 0]), R
 
 
-def for_kit(clips, poses, fast, model):
+def for_kit(clips, poses, fast, model, reach):
     """These clips as the kit's (kit_out.Clip): each at 30, 15 or (resting) 7.5 a second, its ends named where they are named
-    poses, and its way along as the viewer sees it. fast: names, or beginnings ending in *, that need all 30."""
+    poses, and its way along as the viewer sees it. fast: names, or beginnings ending in *, that need all 30.
+    reach: {'sniff-a', or 'sniff' for both halves: how far its origin stands from the line where the two meet}."""
     from kit import CAM_PITCH
     from kit_out import Clip as Out
     down = math.sin(math.radians(CAM_PITCH))
@@ -305,5 +306,8 @@ def for_kit(clips, poses, fast, model):
             go = (0.0, 1.0) if c.start.get('wall') else (math.sin(a), -math.cos(a) * down)
             f = c.path if callable(c.path) else (lambda t, v=c.path: v * t)
             way = lambda t, f=f, k=c.T / T, go=go: (f(t * k) * go[0], f(t * k) * go[1])
-        out[n] = Out(lambda t, c=c, k=c.T / T: c.pose(t * k), T, name(c.start), name(c.end), loop=c.loop, fps=fps, path=way, note=c.story)
+        scene = n.split('-')
+        far = reach.get(f'{scene[0]}-{scene[-1]}', reach.get(scene[0]))
+        out[n] = Out(lambda t, c=c, k=c.T / T: c.pose(t * k), T, name(c.start), name(c.end), loop=c.loop, fps=fps, path=way,
+                     note=(f'reach {far}. ' if far else '') + c.story)
     return out

@@ -128,8 +128,14 @@ def model(pose, kind='common'):
 
     H, R = b.at(head), b.turn(Rh)
     lo = -0.8 * min(1, max(0, 1 - nk))
+    side = float((K.camera() @ R[:, 0])[2])                             # side on, the smile runs back along the cheek we see (today's does)
+    go = ramp(abs(side), 0.72, 0.95)
+    near = [(6.5, -22), (12, -18.5)] + [(12, -18.5)] * 3
+    near = [(math.copysign(x + (u - x) * go, side) * HK, (y + (w - y) * go) * HK) for (x, y), (u, w) in zip(near, ((6.5, -24), (13, -24.4), (19.5, -23.4), (25, -20.6), (28, -17)))]
+    away = [(-math.copysign(x, side) * HK, y * HK) for x, y in ((12, -18.5), (6.5, -22))]
+    smile = away + [(0, (-23.2 - 0.4 * go) * HK)] + (near if go > 0.02 else near[:2])
     s.face = K.Face(H, R, rh, (23.4 * HK, 3.2 * HK, 10.8 * HK, 13.4 * HK),
-                    mouth=[[(-12 * HK, -18.5 * HK), (-6.5 * HK, -22 * HK), (0, -23.2 * HK), (6.5 * HK, -22 * HK), (12 * HK, -18.5 * HK)]] if p['smile'] > 0.3 else
+                    mouth=[smile] if p['smile'] > 0.3 else
                     [[(-7 * HK, -21 * HK), (0, -21.5 * HK), (7 * HK, -21 * HK)]],
                     blush=(35.0 * HK, -17 * HK, 10.0 * HK, 5.8 * HK), marks=[(K.INK, [(sd * 4.4 * HK, -9.4 * HK), (sd * 4.4 * HK, -9.0 * HK)], 4.0) for sd in (-1, 1)],
                     lid=(max(0.0, 1 - p['eyel']), max(0.0, 1 - p['eyer'])) if p['happy'] < 0.5 else (1.0, 1.0), shut='up' if p['happy'] > 0.5 else 'down',

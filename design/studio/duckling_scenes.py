@@ -1,0 +1,36 @@
+"""Any two critters in a shared scene, on the kit's stage: python design/studio/duckling_scenes.py NAME <module of a> <module of b> [look a] [look b] [NAME ...]
+    -> design/studio/out/<species of a>/film/<NAME>-<species of b>.mp4
+Each half's reach is the start of its clips' notes. Their frames must be drawn already, at zoom 1 and 3 (kit_out.py)."""
+import importlib
+import re
+import sys
+
+import kit_out as O
+import kit_stage as S
+
+
+def half(mod, scene, side, loops):
+    """The clips of this half, in order: one clip, or in, loop and out."""
+    rows, C = [], mod.CLIPS
+    if f'{scene}-{side}' in C:
+        rows = [f'{scene}-{side}']
+    else:
+        rows = [f'{scene}-in-{side}', (f'{scene}-loop-{side}' if f'{scene}-loop-{side}' in C else f'{scene}-loop', loops), f'{scene}-out-{side}']
+    first = C[rows[0]]
+    return rows, float(re.match(r'reach ([\d.]+)', first.note).group(1))
+
+
+def main(args):
+    ma, mb = (importlib.import_module(q) for q in args[1:3])
+    looks = args[3:5] + [None, None]
+    for scene in [args[0]] + args[5:]:
+        loops = 2 if scene in ('stare_contest', 'mutual_groom') else 1
+        acts = []
+        for m, side, face, look in ((ma, 'a', 1, looks[0]), (mb, 'b', -1, looks[1])):
+            rows, far = half(m, scene, side, loops)
+            acts.append(S.Actor(m, rows, x=-face * far, face=face, look=look or list(m.LOOKS)[0]))
+        print(S.film(f'{scene}-{mb.SPECIES}', acts, O.out_dir(ma, 'film'), follow=False))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])
