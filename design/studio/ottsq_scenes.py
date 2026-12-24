@@ -11,9 +11,10 @@ from kit_act import blink, both, bump, hold, wave
 from ottsq_tools import HANDS, TAU, but, move
 
 
-def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, line=(95.0, 95.0), cheek=(104.0, -5.0)):
+def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, line=(95.0, 95.0), cheek=(104.0, -5.0), press=5.0):
     """turned: the pose of sitting half turned to the right (B's way of facing the other). low: how far down it can bow. line: how high
-    its nose meets the other's, as A and as B. cheek: how high it washes as A, and how far its head drops to offer a cheek as B."""
+    its nose meets the other's, as A and as B. cheek: how high it washes as A, and how far its head drops to offer a cheek as B. press: how far
+    inside the edge of its head the other's begins, in a bump."""
     H, C, P, SH, SC, SP = (q[n] for q in (STAND, SIT) for n in ('head', 'chest', 'hip'))
     st = lambda **k: _rel(STAND, k)
     si = lambda **k: _rel(SIT, k)
@@ -45,11 +46,11 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
                                (1.45, NOSE_B), (1.72, {}), (1.9, si(hyaw=24.0, head=(6, 2, 0), happy=1.0, hroll=6.0, chest_w=8.0, **lids(1.0))), (2.12, {}), (2.2, lids(0.0)), (2.4, SIT)], NOSE_B, own=HANDS)
 
     # --- the stare -------------------------------------------------------------------------------------------------------------
-    def glare(p, r):                                                    # noses about 20 short of the line
-        return but(p, wide=1.16, brow=-1.0, look=(3.0, 0.0)), r
+    def glare(p, r):                                                    # noses about 20 short of the line, eyes narrowed
+        return but(p, wide=1.05, brow=-1.0, look=(3.0, 0.0), **lids(0.2)), r
     dip = (line[0] - 95) * 0.5
-    ST_A, ra = glare(st(head=(0, -8 + dip, 14), chest=(0, -4, 5), hyaw=38.0, hpitch=2.0, **ears(8)), 0)
-    ST_B, rb = glare(si(head=(12, -8 + dip, 8), chest=(5, -3, 3), lean=4.0, hyaw=38.0, hpitch=0.0, chest_w=20.0, fl=(4, 2, 0), fr=(4, 2, 0), **ears(8)), 0)
+    ST_A, ra = glare(st(head=(0, -13 + dip, 16), chest=(0, -7, 6), hyaw=38.0, hpitch=2.0, **ears(8)), 0)
+    ST_B, rb = glare(si(head=(12, -13 + dip, 9), chest=(5, -6, 3), lean=4.0, hyaw=38.0, hpitch=0.0, chest_w=20.0, fl=(4, 2, 0), fr=(4, 2, 0), **ears(8)), 0)
     edge = lambda p: (K.camera() @ K.v3(model(p).record['head'][0]))[0] + SKULLX(model)          # face half turned: the cheek is in front of the nose
     ra, rb = edge(ST_A) + 9, edge(ST_B) + 9
     creep = lambda w: lambda t: {'head': (w[0] * (0.5 - 0.5 * math.cos(TAU * t)), 0, w[1] * (0.5 - 0.5 * math.cos(TAU * t))), 'ear_r': -10 * ear * bump(t, 0.55, 0.72), 'tail': (0, 0, 3 * bump(t, 0.2, 0.5), 9 * bump(t, 0.25, 0.6))}
@@ -60,7 +61,7 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
         one(f'stare_contest-{s}-loop', 1.0, [(0, G), (1.0, G)], reach=r, own=own, a='stare-' + s, b='stare-' + s, loop=True, over=creep(w))
     one('stare_contest-a-out', 1.4, [(0, ST_A), (0.5, {}), (0.74, st(head=(0, 9, -3), chest=(0, 5, 0), hpitch=14.0, happy=1.0, hyaw=30.0, **lids(1.0))), (1.1, {}), (1.2, lids(0.0)), (1.4, STAND)], reach=ra,
         over=wag(0.6, 1.3, 3), a='stare-a', b='stand')
-    one('stare_contest-b-out', 1.4, [(0, ST_B), (0.12, lids(0.5)), (0.2, lids(1.0)), (0.32, lids(0.0)), (0.52, si(hyaw=-26.0, head=(-6, 0, -1), look=(-3.0, -1.0), hpitch=0.0, wide=1.0, chest_w=-6.0, **ears(-12))), (0.8, {}),
+    one('stare_contest-b-out', 1.4, [(0, ST_B), (0.10, dict(wide=1.2, brow=0.0, **lids(0.0))), (0.2, lids(1.0)), (0.36, si(hyaw=4.0, head=(3, -5, 4), hpitch=0.0, chest_w=6.0, look=(0.0, 0.0), wide=1.0, **lids(1.0))), (0.50, lids(0.0)), (0.62, si(hyaw=-26.0, head=(-6, 0, -1), look=(-3.0, -1.0), hpitch=0.0, wide=1.0, chest_w=-6.0, **ears(-12))), (0.8, {}),
                                      (1.12, si(head=(0, 1, 0), hyaw=0.0, hpitch=4.0, **ears(0))), (1.4, SIT)], reach=rb, own=HANDS,
         over=both(lambda t: dict(ear_l=-22 * ear * bump(t, 0.42, 0.6), hyaw=10 * wave(t, 0.8, 1.16, 2), hroll=4 * wave(t, 0.82, 1.18, 2))), a='stare-b')
 
@@ -102,43 +103,52 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
     # --- side by side ------------------------------------------------------------------------------------------------------------------------
     LEAN = si(lean=6.0, chest=(6, -3, 0), head=(18, -7, 2), hroll=13.0, hyaw=4.0, hpitch=1.0, fl=(6, -3, 0), fr=(6, -3, 0), brow=0.0, happy=0.0, **lids(1.0))
     poses['lean'] = LEAN
+    PAST = but(LEAN, lean=LEAN['lean'] + 3, head=tuple(a + b for a, b in zip(LEAN['head'], (3, -3, 0))), hroll=LEAN['hroll'] + 4)           # it leans too far, and settles
     c = K.camera() @ K.v3(model(LEAN).record['head'][0])
     r_l = c[0] + SKULLX(model) * 0.985
-    sd = book['sit-down']
+    sd = book['sit-down-still' if 'sit-down-still' in book else 'sit-down']          # it is standing beside its friend, not walking
     T0 = sd.T
 
     def in_a(t):
         if t < T0:
             return sd.pose(t)
         return tail_in(t - T0)
-    tail_in = move(1.2 - T0 + 0.4, [(0, SIT), (0.4 + 1.2 - T0 - 0.1, but(LEAN, **lids(0.55))), (1.6 - T0, LEAN)], own=HANDS)
+    tail_in = move(1.2 - T0 + 0.4, [(0, SIT), (1.34 - T0, but(PAST, **lids(0.2))), (1.6 - T0, LEAN)], own=HANDS)
     book.clip('sit_together-a-in', in_a, 1.6, 'stand', 'lean', note=f'reach {r_l:.0f}')
-    one('sit_together-b-in', 1.6, [(0, SIT), (0.3, si(hyaw=30.0, look=(3.0, 0.0), head=(2, 1, 0))), (0.9, si(hyaw=12.0, head=(3, 3, 0), hip=(0, 3, 0), chest=(1, 3, 0))), (1.35, but(LEAN, **lids(0.45))), (1.6, LEAN)], reach=r_l, own=HANDS, b='lean')
+    one('sit_together-b-in', 1.6, [(0, SIT), (0.3, si(hyaw=30.0, look=(3.0, 0.0), head=(2, 1, 0))), (0.9, si(hyaw=12.0, head=(3, 3, 0), hip=(0, 3, 0), chest=(1, 3, 0))), (1.36, but(PAST, **lids(0.2))), (1.6, LEAN)], reach=r_l, own=HANDS, b='lean')
 
-    def slow(t):
-        v = 0.5 - 0.5 * math.cos(math.pi * t / 1.4) if t < 1.4 else 0.5 + 0.5 * math.cos(math.pi * (t - 1.4) / 1.6)
-        return dict(breath=v, chest=(0, v, 0), head=(0.4 * v, 1.6 * v, 0), hroll=-1.0 * v, fl=(0, v, 0), fr=(0, v, 0), tail=(0, 0, v, 4 * v))
-    one('sit_together-loop', 3.0, [(0, LEAN), (3.0, LEAN)], reach=r_l, own=HANDS, a='lean', b='lean', loop=True, over=slow)
-    one('sit_together-out', 1.0, [(0, LEAN), (0.3, dict(lid_l=0.35, lid_r=0.45)), (0.62, si(head=(0, 5, -2), chest=(0, 3, 0), hpitch=10.0, **lids(0.0))), (1.0, SIT)], reach=r_l, own=HANDS, a='lean', over=blink(0.78))
+    def slow(late, more):                                               # they breathe out of step, and each does one small thing of its own
+        def f(t):
+            u = (t + late) % 3.0
+            v = 0.5 - 0.5 * math.cos(math.pi * u / 1.4) if u < 1.4 else 0.5 + 0.5 * math.cos(math.pi * (u - 1.4) / 1.6)
+            v -= 0.5 - 0.5 * math.cos(math.pi * late / 1.4)
+            return dict(breath=v, chest=(0, v, 0), head=(0.4 * v, 1.6 * v, 0), hroll=-1.0 * v, fl=(0, v, 0), fr=(0, v, 0), tail=(0, 0, v, 4 * v))
+        return both(f, more)
+    snuggle = lambda t: dict(hroll=4 * bump(t, 1.2, 2.2), head=(2.5 * bump(t, 1.2, 2.2), -2.0 * bump(t, 1.2, 2.2), 0), happy=0.0)
+    peek = lambda t: dict(lid_l=-0.75 * hold(t, 1.75, 2.35, 0.1), look=(2.0 * hold(t, 1.75, 2.35, 0.1), 1.0 * hold(t, 1.75, 2.35, 0.1)), ear_l=-14 * ear * bump(t, 1.7, 1.95), tail=(0, 0, 4 * bump(t, 1.8, 2.5), 14 * bump(t, 1.85, 2.6)))
+    for s, off, more, open_ in (('a', 0.0, snuggle, 0.3), ('b', 0.9, peek, 0.22)):
+        one(f'sit_together-{s}-loop', 3.0, [(0, LEAN), (3.0, LEAN)], reach=r_l, own=HANDS, a='lean', b='lean', loop=True, over=slow(off, more))
+        one(f'sit_together-{s}-out', 1.0, [(0, LEAN), (open_, dict(lid_l=0.35, lid_r=0.45)), (open_ + 0.32, si(head=(0, 5, -2), chest=(0, 3, 0), hpitch=10.0, **lids(0.0))), (1.0, SIT)], reach=r_l, own=HANDS, a='lean', over=blink(0.78))
 
     # --- bonk ----------------------------------------------------------------------------------------------------------------------------------
-    BONK = meet(st(head=(0, 0, 8), hyaw=66.0, hpitch=0.0, chest=(0, -2, 2), fat=1.04, **lids(1.0)), 88)
+    BONK = meet(st(head=(0, 0, 8), hyaw=66.0, hpitch=-14.0, chest=(0, -2, 2), fat=1.04, **lids(1.0)), line[0] - 4)
     poses['bonk'] = BONK
-    r_k = mouth(BONK)[0] - 6
+    r_k = max(edge(BONK), mouth(BONK)[0]) - press
 
-    def back(a):
+    def back(a, far, high):
         def go(t):
-            u = float(K.ease(min(1.0, max(0.0, (t - 0.10) / 0.40))) * 0.4 + 0.6 * min(1.0, max(0.0, (t - 0.10) / 0.40)))
+            w = min(1.0, max(0.0, (t - a + 0.16) / 0.36))
             v = (t - a + 0.13) / 0.30
-            return (-40 * u, 20 * math.sin(math.pi * v) if 0 < v < 1 else 0.0)
+            return (-far * (1 - (1 - w) ** 1.6), high * math.sin(math.pi * v) if 0 < v < 1 else 0.0)
         return go
-    for nm, a in (('a', 0.30), ('b', 0.35)):
-        z0, z1 = a - 0.16, a + 0.20
-        one(f'bump-{nm}', 1.4, [(0, BONK), (0.10, but(BONK, fat=1.09, head=(0, BONK['head'][1] - 3, BONK['head'][2] - 9), hroll=4.0 if nm == 'a' else -4.0)),
+    for nm, a, far, high in (('a', 0.427, 46, 25), ('b', 0.46, 36, 17)):
+        z0, z1, r = a - 0.16, a + 0.20, 4.0 if nm == 'a' else -4.0
+        one(f'bump-{nm}', 1.6, [(0, BONK), (0.07, but(BONK, fat=1.07, head=(0, BONK['head'][1] - 2, BONK['head'][2] + 1), chest=(0, BONK['chest'][1], BONK['chest'][2] + 6), hroll=r)),
+                                (0.15, but(BONK, fat=1.10, head=(0, BONK['head'][1] - 5, BONK['head'][2]), chest=(0, BONK['chest'][1] + 2, BONK['chest'][2] + 8), hroll=r)), (0.21, {}),
                                 (a, st(hyaw=36.0, chest=(0, 9, -6), chest_p=16.0, head=(0, 13, -12), hpitch=14.0, fat=0.97, wide=1.2, **ears(-16))),
-                                (a + 0.24, st(hip=(0, -9, 0), chest=(0, -7, -4), head=(0, -10, -5), fat=1.05, wide=1.15, hyaw=36.0, **ears(8))), (0.9, st(head=(0, 1, -2), wide=1.15, hyaw=36.0)),
-                                (1.14, st(head=(0, 0, -1), look=(-3.0, 0.0), hyaw=20.0)), (1.4, STAND)], reach=r_k, a='bonk', b='stand', path=back(a),
-            steps={f: [(z0, z1, [(a, (STAND[f][0], 6, STAND[f][2] + 6), -20)])] for f in ('fl', 'fr', 'bl', 'br')}, over=both(blink(0.80, d=0.14), lambda t: dict(hyaw=8 * wave(t, 0.66, 0.96, 2), hroll=5 * wave(t, 0.68, 0.98, 2))))
+                                (a + 0.24, st(hip=(0, -9, 0), chest=(0, -7, -4), head=(0, -10, -5), fat=1.05, wide=1.15, hyaw=36.0, **ears(8))), (1.04, st(head=(0, 1, -2), wide=1.15, hyaw=36.0)),
+                                (1.30, st(head=(0, 0, -1), look=(-3.0, 0.0), hyaw=20.0)), (1.6, STAND)], reach=r_k, a='bonk', b='stand', path=back(a, far, high),
+            steps={f: [(z0, z1, [(a, (STAND[f][0], 6, STAND[f][2] + 6), -20)])] for f in ('fl', 'fr', 'bl', 'br')}, over=both(blink(0.94, d=0.14), lambda t: dict(hyaw=8 * wave(t, 0.78, 1.10, 2), hroll=5 * wave(t, 0.80, 1.12, 2))))
 
 
 def _rel(base, k):

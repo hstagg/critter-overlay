@@ -128,7 +128,7 @@ def going(speed, yaw=90.0):
 # Pictures a second, by the cast's rule (kit.md, "Time"). What isn't named here is 15; True is 30 all through; a list is where it is 30.
 QUICK = {**{n: True for n in ('sit-down-still', 'stand-up-still', 'turn-still', 'walk', 'dash', 'lope', 'slide', 'launch', 'stop', 'turn', 'climb', 'wall-on', 'wall-off', 'hop', 'pickup', 'let-go', 'air', 'land', 'bump-a', 'bump-b')},
          'sit-down': [(0.1, 0.6)], 'stand-up': [(0.1, 0.6)], 'sneeze': [(0.45, 0.85)], 'shake_off': [(0.1, 1.2)], 'ear_flick': [(0, 0.5)], 'hello': [(0.2, 0.8)], 'chitter': [(0.15, 1.8)],
-         'wake': [(0.15, 1.2)], 'settle': [(0.2, 1.4)], 'stand_tall': [(0.1, 0.8), (1.2, 1.7), (2.0, 2.3), (2.6, 3.1)], 'groom': [(0.1, 0.5), (2.7, 3.2)], 'freeze': [(0, 0.2)], 'stand_lookout': [(0, 0.5), (2.5, 3.0)], 'play_bow-a': [(1.3, 1.8)], 'play_bow-b': [(1.5, 2.0)], 'tickle': [(0.1, 1.7)], 'belly-roll-in': [(0.1, 0.8)], 'belly-roll-out': [(0.0, 0.6)]}
+         'wake': [(0.15, 1.2)], 'settle': [(0.2, 1.4)], 'stand_tall': [(0.1, 0.8), (1.2, 1.7), (2.0, 2.3), (2.6, 3.1)], 'groom': [(0.1, 0.5), (2.7, 3.2)], 'freeze': [(0, 0.2)], 'stand_lookout': [(0, 0.5), (2.5, 3.0)], 'play_bow-a': [(1.3, 1.8)], 'play_bow-b': [(1.5, 2.0)], 'tickle': [(0.1, 1.7)], 'stare_contest-b-out': [(0, 1.2)], 'belly-roll-in': [(0.1, 0.8)], 'belly-roll-out': [(0.0, 0.6)]}
 
 
 class Book(dict):
