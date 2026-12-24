@@ -6,12 +6,12 @@
 """
 import math
 
-from kit import ease, unit, v3
+import ottsq_idles
 from kit_act import blink, both, bump, hold, mirror
-from ottsq_tools import HANDS, SIN9, TAU, Book, breathe, but, move, rest, sway
+from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, move, rest, sway
 from squirrel_model import LOOKS, SIT, STAND, model
 
-SPECIES, USES = 'squirrel', ('squirrel_model', 'otter_model', 'squirrel_clips', 'ottsq_tools', 'kit_act')
+SPECIES, USES = 'squirrel', ('squirrel_model', 'otter_model', 'squirrel_clips', 'ottsq_tools', 'ottsq_idles', 'kit_act')
 CLIPS = Book()
 clip = CLIPS.clip
 BACK = mirror(STAND)
@@ -50,19 +50,7 @@ def dash(t, yaw=90.0, hyaw=34.0):
     p['belly'] = 4.0 - 9.0 * long
     p['head'] = (0, 104 + 2.2 * c(0.30) + air * 0.3, 58 + 5 * long)
     p['hpitch'] = 5 + 3 * c(0.62)
-    for n, (a, b, z0) in DOWN.items():
-        f, sd = n[0], (1 if n[1] == 'l' else -1)
-        x = sd * (20 if f == 'b' else 9)
-        k = (u - a) % 1.0
-        if k < b - a - 1e-9:
-            p[n], p[n + '_p'] = (x, 0.0, z0 - STRIDE * k), 0.0
-        else:
-            v = (k - (b - a)) / (1 - (b - a))
-            z1 = z0 - STRIDE * (b - a)
-            e = v * v * (3 - 2 * v)
-            y = (24 if f == 'b' else 20) * math.sin(math.pi * min(1, max(0, v))) ** 0.8
-            p[n] = (x * (1 + (0.35 if f == 'b' else 0.0) * math.sin(math.pi * v)), max(0.0, y), z1 + (z0 - z1) * e)
-            p[n + '_p'] = -62 * bump(v, -0.25, 0.62) + 16 * bump(v, 0.55, 1.02)
+    p.update(bound_feet(u, DOWN, STRIDE, dict(f=9, b=20), dict(f=20, b=24)))
     p['tail'] = tuple(b + a * c(d) for b, a, d in ((18, 8, 0.70), (50, 9, 0.80), (98, 9, 0.92), (166, 9, 1.04)))
     p['tail_w'] = tuple(a * math.sin(TAU * (u - 0.2)) for a in (0, 1, 2, 3))
     p['ear_l'] = p['ear_r'] = -16 + 9 * c(0.66)
@@ -127,7 +115,7 @@ clip('turn', move(0.6, [
     (0.48, but(BACK, yaw=-76.0, hyaw=-36.0, hip=(0, 48, -24), hip_w=6.0, chest=(0, 42, 27), chest_w=-4.0, head=(0, 97, 59), tail_w=(4, 14, 24, 30))),
     (0.6, BACK)],
     dict(bl=[(0.14, 0.28, 9)], br=[(0.29, 0.43, 9)], fr=[(0.08, 0.47, 9)], fl=[(0.10, 0.51, 9)]),
-    lag=dict(tail_w=0.07, ear_l=0.04, ear_r=0.04), over=blink(0.29, d=0.2), own=dict(fr=[(0.08, 0.40, 0.08)], fl=[(0.10, 0.44, 0.08)])), 0.6, 'stand', 'back')
+    lag=dict(tail_w=0.07, ear_l=0.04, ear_r=0.04), over=blink(0.30, d=0.15), own=dict(fr=[(0.08, 0.40, 0.08)], fl=[(0.10, 0.44, 0.08)])), 0.6, 'stand', 'back')
 
 # --- the nap: its tail is the blanket ---------------------------------------------------------------------------------------------------
 NAP = but(SIT, yaw=58.0, hip=(0, 31, -22), hip_p=-4.0, hip_w=-10.0, chest=(-5, 28, 18), chest_p=-8.0, chest_w=-12.0, belly=6.0, fat=1.05, head=(-10, 73, 40), hyaw=26.0, hpitch=-8.0, hroll=9.0,
@@ -143,15 +131,15 @@ def asleep(t):
 
 clip('nap', rest(NAP, asleep), 4.0, 'nap', 'nap', loop=True, fps=10)
 clip('settle', move(1.5, [
-    (0, SIT), (0.2, dict(chest=(0, 57, 5), chest_p=66.0, head=(0, 119, 15), hpitch=-4.0, lid_l=0.5, lid_r=0.5, brow=-2.2)),
+    (0, SIT), (0.2, dict(chest=(0, 57, 5), chest_p=66.0, head=(0, 119, 15), hpitch=-4.0, lid_l=0.5, lid_r=0.5, brow=-1.3)),
     (0.5, dict(yaw=32.0, hyaw=14.0, hip=(0, 34, -14), hip_p=26.0, chest=(0, 42, 18), chest_p=22.0, head=(-2, 90, 38), hpitch=0.0, lid_l=0.25, lid_r=0.25, tail=(16, 58, 104, 160), tail_w=(44, 74, 92, 100),
                fl=(11, 0, 42), fr=(-14, 0, 40), bl=(21, 0, 4), br=(-22, 0, 4), bl_w=18.0, br_w=18.0)),
-    (0.8, but(NAP, yaw=52.0, chest=(-4, 28, 17), head=(-9, 66, 43), hpitch=-4.0, hroll=3.0, fat=1.09, lid_l=0.5, lid_r=0.5, brow=-2.2, tail=(14, 40, 62, 90), tail_w=(48, 88, 126, 150), puff=0.95, ear_l=0.0, ear_r=0.0)),
-    (1.1, but(NAP, hroll=8.0, lid_l=0.8, lid_r=0.8, brow=-2.2, tail=(0, 8, 14, 30), tail_w=(60, 116, 176, 216), puff=0.80, ear_l=-4.0, ear_r=-4.0)), (1.5, NAP)],
+    (0.8, but(NAP, yaw=52.0, chest=(-4, 28, 17), head=(-9, 66, 43), hpitch=-4.0, hroll=3.0, fat=1.09, lid_l=0.5, lid_r=0.5, brow=-1.3, tail=(14, 40, 62, 90), tail_w=(48, 88, 126, 150), puff=0.95, ear_l=0.0, ear_r=0.0)),
+    (1.1, but(NAP, hroll=8.0, lid_l=0.8, lid_r=0.8, brow=-1.3, tail=(0, 8, 14, 30), tail_w=(60, 116, 176, 216), puff=0.80, ear_l=-4.0, ear_r=-4.0)), (1.5, NAP)],
     dict(fr=[(0.2, 0.44, 4), (0.62, 0.78, 3)], fl=[(0.26, 0.5, 4), (0.68, 0.84, 3)], bl=[(0.52, 0.68, 4)], br=[(0.60, 0.76, 4)]),
     lag=dict(tail=0.10, tail_w=0.12), own=dict(fr=[(-1, 0.32, 0.12)], fl=[(-1, 0.38, 0.12)])), 1.5, 'sit', 'nap')
 clip('wake', move(1.1, [
-    (0, NAP), (0.08, dict(ear_l=14.0)), (0.2, dict(ear_l=6.0, ear_r=8.0, lid_r=0.4, brow=-2.2, head=(-9, 76, 41), hpitch=-4.0)),
+    (0, NAP), (0.08, dict(ear_l=14.0)), (0.2, dict(ear_l=6.0, ear_r=8.0, lid_r=0.4, brow=-1.3, head=(-9, 76, 41), hpitch=-4.0)),
     (0.32, dict(lid_l=0.0, lid_r=0.0, wide=1.12, brow=0.0, head=(-7, 82, 41), hpitch=6.0, hroll=0.0, hyaw=10.0)),
     (0.52, dict(yaw=36.0, hyaw=2.0, hip=(0, 34, -14), hip_p=24.0, hip_w=0.0, chest=(0, 47, 16), chest_p=30.0, chest_w=0.0, belly=2.0, fat=1.0, head=(-2, 97, 34), tail=(8, 34, 70, 116), tail_w=(52, 90, 118, 134), puff=0.96,
                 fl=(11, 0, 38), fr=(-13, 0, 36), bl=(21, 0, 4), br=(-22, 0, 4))),
@@ -159,3 +147,76 @@ clip('wake', move(1.1, [
     (0.88, but(SIT, chest=(0, 59, 1), head=(0, 125, 9), wide=1.05)), (1.1, SIT)],
     dict(fr=[(0.34, 0.48, 4), (0.56, 0.76, 6)], fl=[(0.38, 0.52, 4), (0.60, 0.80, 6)], bl=[(0.42, 0.56, 4), (0.66, 0.78, 4)], br=[(0.46, 0.60, 4), (0.70, 0.82, 4)]),
     lag=dict(tail=0.08, tail_w=0.10), over=blink(0.62, 0.96, d=0.16), own=dict(fr=[(0.56, 9, 0.18)], fl=[(0.60, 9, 0.18)])), 1.1, 'nap', 'sit')
+
+# --- the lookout: up it shoots, and stands like a sentry. The stillness between the snaps is the move -----------------------------------
+LOOKOUT = but(SIT, hip=(0, 55, -4), hip_p=80.0, chest=(0, 97, 2), chest_p=86.0, belly=0.0, fat=0.90, head=(0, 157, 7), hpitch=6.0, fl=(9, 82, 30), fr=(-9, 82, 30), bl=(18, 0, 14), br=(-18, 0, 14), bl_w=24.0, br_w=24.0,
+              tail=(-6, 26, 84, 160), tail_w=(50, 72, 82, 84), wide=1.08, ear_l=4.0, ear_r=4.0, ear_wl=-6.0, ear_wr=-6.0)
+POSES['lookout'] = LOOKOUT
+
+
+def look(yaw, **k):
+    return dict(hyaw=float(yaw), look=(3.0 * yaw / 34, 0.0), head=(4.0 * yaw / 34, 157, 7), chest_w=5.0 * yaw / 34, hroll=2.0 * yaw / 34, ear_wl=-6.0 + yaw / 8, ear_wr=-6.0 - yaw / 8, **k)
+
+
+clip('stand_lookout', move(3.0, [
+    (0, SIT), (0.06, dict(hyaw=18.0, look=(4.0, 0.0), wide=1.10, ear_l=8.0, ear_r=8.0)),
+    (0.14, dict(hip=(0, 31, -7), chest=(0, 55, 2), head=(1, 119, 9), hpitch=2.0, tail=(14, 58, 110, 182))),
+    (0.28, but(LOOKOUT, hip=(0, 59, -4), chest=(0, 103, 2), head=(1, 164, 6), hyaw=22.0, hpitch=8.0, fat=0.88, tail=(8, 50, 104, 176), tail_w=(48, 70, 80, 84), ear_l=-10.0, ear_r=-10.0)),
+    (0.42, but(LOOKOUT, **look(26))), (0.80, {}),
+    (0.86, dict(look=(-5.0, 0.0))), (0.98, look(-33)), (1.62, {}),
+    (1.68, dict(look=(5.0, 0.0))), (1.82, look(33)), (2.16, {}),
+    (2.21, dict(look=(-2.0, 0.0))), (2.32, look(0)), (2.52, {}),
+    (2.66, but(SIT, hip=(0, 31, -6), chest=(0, 56, 2), head=(0, 120, 10), hpitch=1.0, fat=1.05, tail=(24, 66, 118, 188))), (2.80, but(SIT, chest=(0, 63, 1), head=(0, 131, 7))), (3.0, SIT)],
+    dict(bl=[(0.18, 0.28, 2), (2.55, 2.65, 2)], br=[(0.18, 0.28, 2), (2.55, 2.65, 2)]),
+    lag=dict(tail=0.10, tail_w=0.10), own=HANDS, over=both(lambda t: dict(tail=(0, 0, -5 * bump(t, 1.1, 1.5), -26 * bump(t, 1.15, 1.6))), lambda t: dict(hpitch=2.0 * (bump(t, 2.34, 2.42) + bump(t, 2.44, 2.52))),
+                                                               blink(2.68, d=0.16))), 3.0, 'sit', 'sit')
+
+# --- telling you off: every bark is one jerk of the body, and the tail cracks from it ---------------------------------------------------------
+BARKS = [0.22, 0.62, 1.02]
+
+
+def barking(t):
+    out = []
+    for i, a in enumerate(BARKS):
+        k = 1.0 - 0.15 * (i == 1)
+        j, j2 = bump(t, a, a + 0.15), bump(t, a + 0.19, a + 0.32)
+        out.append(lambda t, j=j, j2=j2, k=k, a=a: dict(
+            chest=(0, 7 * j * k + 3 * j2, 2 * j), head=(0, 10 * j * k + 4 * j2, 4 * j), hpitch=11 * j * k + 4 * j2, mouth=0.75 * j * k + 0.4 * j2, hip=(0, 2 * j, 0), ear_l=-10 * j, ear_r=-10 * j, fl=(0, 5 * j, 2 * j), fr=(0, 5 * j, 2 * j)))
+        out.append(lambda t, a=a: dict(tail=(24 * bump(t, a, a + 0.18), 18 * bump(t, a + 0.05, a + 0.24), -12 * bump(t, a + 0.10, a + 0.30), -46 * bump(t, a + 0.15, a + 0.36))))
+    return both(*out)(t)
+
+
+CROSS = but(SIT, chest=(0, 56, 9), chest_p=64.0, head=(0, 119, 24), hpitch=-3.0, brow=2.2, lid_l=0.12, lid_r=0.12, ear_l=-10.0, ear_r=-10.0, tail=(2, 50, 104, 178), fl=(12, 42, 40), fr=(-12, 42, 40))
+clip('chitter', move(1.8, [(0, SIT), (0.18, CROSS), (1.40, {}), (1.54, but(SIT, hpitch=13.0, head=(0, 132, 5), lid_l=1.0, lid_r=1.0, chest=(0, 62, 0))), (1.66, {}), (1.8, SIT)], over=barking, own=HANDS), 1.8, 'sit', 'sit')
+
+# --- caught: one paw up, and only the tail speaks ------------------------------------------------------------------------------------------------
+clip('freeze', move(1.0, [(0, STAND), (0.10, dict(hyaw=20.0, look=(-4.0, 0.0), wide=1.10, ear_l=12.0, ear_r=12.0)), (0.80, {}), (0.90, dict(hyaw=34.0, look=(2.0, 0.0), wide=1.0)), (1.0, STAND)],
+                       dict(fr=[(0.02, 0.98, [(0.14, (-12, 17, 46), -38), (0.82, (-12, 17, 46), -38)])]), over=both(lambda t: flick(t, 0.06), lambda t: flick(t, 0.44, 0.8))), 1.0, 'stand', 'stand')
+
+# --- a clean face: nose, both cheeks, then down over each ear ---------------------------------------------------------------------------------------
+
+
+def washing(t):
+    w = [0.0, 1.0, 0.0, -1.0][int(round(t * 20)) % 4] * hold(t, 0.34, 1.10, 0.08)
+    return dict(fl=(0, 7 * w, 0), fr=(0, 7 * w, 0), hpitch=-3.0 * w, head=(0, -1.6 * w, 0))
+
+
+SCRUB = but(SIT, chest=(0, 58, 6), head=(0, 119, 18), hpitch=-8.0, lid_l=1.0, lid_r=1.0, fl=(13, 88, 74), fr=(-13, 88, 74))
+OVER = lambda s, **k: dict(hroll=-15.0 * s, head=(3 * s, 118, 18), **k)
+clip('groom', move(3.0, [
+    (0, SIT), (0.12, dict(look=(0.0, -4.0))), (0.34, SCRUB), (1.12, {}),
+    (1.28, OVER(1, hpitch=-6.0, fl=(47, 142, 40), fr=(40, 108, 66), ear_l=24.0)), (1.44, OVER(1, hpitch=-13.0, fl=(30, 96, 72), fr=(16, 86, 74), ear_l=0.0)),
+    (1.58, OVER(1, hpitch=-6.0, fl=(47, 142, 40), fr=(40, 108, 66), ear_l=24.0)), (1.74, OVER(1, hpitch=-13.0, fl=(30, 96, 72), fr=(16, 86, 74), ear_l=0.0)),
+    (1.92, OVER(-1, hpitch=-6.0, fr=(-47, 142, 40), fl=(-40, 108, 66), ear_r=24.0)), (2.08, OVER(-1, hpitch=-13.0, fr=(-30, 96, 72), fl=(-16, 86, 74), ear_r=0.0)),
+    (2.22, OVER(-1, hpitch=-6.0, fr=(-47, 142, 40), fl=(-40, 108, 66), ear_r=24.0)), (2.38, OVER(-1, hpitch=-13.0, fr=(-30, 96, 72), fl=(-16, 86, 74), ear_r=0.0)),
+    (2.62, but(SIT, chest=(0, 63, 1), head=(0, 131, 7), hpitch=8.0)), (3.0, SIT)],
+    lag=dict(tail=0.06), own=HANDS, over=both(washing, blink(2.8))), 3.0, 'sit', 'sit')
+
+# --- the moves it shares with the rest of the cast ----------------------------------------------------------------------------------------------
+clip('tail_swish', move(1.1, [(0, SIT), (0.20, dict(tail=(16, 66, 120, 194), tail_w=(56, 90, 106, 112))), (0.52, dict(tail=(4, 46, 98, 168), tail_w=(38, 52, 54, 54))), (0.78, dict(tail=(10, 57, 112, 186), tail_w=(52, 76, 90, 96))), (1.1, SIT)],
+                          lag=dict(tail=0.05, tail_w=0.06), own=HANDS, over=lambda t: dict(hyaw=-7 * hold(t, 0.1, 0.9, 0.12), look=(-3 * hold(t, 0.05, 0.85, 0.1), 0.0))), 1.1, 'sit', 'sit')
+HELD = but(SIT, y=26.0, hip=(0, 30, -4), hip_p=82.0, chest=(0, 72, 2), chest_p=88.0, fat=0.92, head=(0, 133, 8), hpitch=4.0, fl=(17, 56, 36), fr=(-17, 56, 36), bl=(14, -18, 14), br=(-14, -18, 14), bl_p=-52.0, br_p=-52.0, bl_w=8.0,
+           br_w=8.0, tail=(-34, 6, 66, 128), tail_w=(48, 68, 78, 82), wide=1.12, ear_l=-8.0, ear_r=-8.0)
+BALL = but(SIT, y=30.0, yaw=20.0, hip=(0, 30, -8), hip_p=66.0, chest=(0, 52, 2), chest_p=56.0, head=(0, 100, 24), hyaw=14.0, hpitch=-6.0, fat=1.04, fl=(17, 34, 40), fr=(-17, 34, 40), bl=(18, 10, 36), br=(-18, 10, 36), bl_p=60.0, br_p=60.0,
+           tail=(4, 40, 84, 140), tail_w=(48, 70, 80, 84), wide=1.14, mouth=0.3, ear_l=-14.0, ear_r=-14.0)
+ottsq_idles.add(CLIPS, POSES, SIT, HELD, BALL, q=0.88, ear=1.0, whip=flick, tail_in=0.09)

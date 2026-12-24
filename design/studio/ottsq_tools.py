@@ -5,7 +5,7 @@ import numpy as np
 
 import kit as K
 from kit import ease
-from kit_act import act, add, both
+from kit_act import act, add, both, bump
 from kit_out import Clip, keyed
 
 TAU, SIN9 = 2 * math.pi, math.sin(math.radians(K.CAM_PITCH))
@@ -82,6 +82,29 @@ def feet_at(u, order, duty, travel, mids, lift, wide):
             p[n] = (x * (1 + 0.14 * math.sin(math.pi * v)), lift[f] * max(0.0, math.sin(math.pi * v)) ** 0.9, mids[f] + travel * (e - 0.5))
             p[n + '_p'] = -36 * math.sin(math.pi * min(1, v * 1.6)) + 14 * math.sin(math.pi * max(0, v - 0.45) / 0.55)
     return p
+
+
+def bound_feet(u, down, stride, wide, lift):
+    """The paws at phase u of a bound. down = {paw: (lands, lifts, where it lands)}, phases; hind paws swing outside the fore."""
+    p = {}
+    for n, (a, b, z0) in down.items():
+        f, x = n[0], wide[n[0]] * (1 if n[1] == 'l' else -1)
+        k, d = (u - a) % 1.0, b - a
+        if k < d - 1e-9:
+            p[n], p[n + '_p'] = (x, 0.0, z0 - stride * k), 0.0
+            continue
+        v = (k - d) / (1 - d)
+        z1, e = z0 - stride * d, v * v * (3 - 2 * v)
+        p[n] = (x * (1 + (0.35 if f == 'b' else 0.0) * math.sin(math.pi * v)), max(0.0, lift[f] * max(0.0, math.sin(math.pi * v)) ** 0.8), z1 + (z0 - z1) * e)
+        p[n + '_p'] = -62 * bump(v, -0.25, 0.62) + 16 * bump(v, 0.55, 1.02)
+    return p
+
+
+def round_keys(rows):
+    """{phase: {name: value}} -> f(phase), smooth all the way round."""
+    ks = sorted(rows.items())
+    f = keyed([(p + k, v) for k in (-1, 0, 1) for p, v in ks])
+    return lambda u: f(u % 1.0)
 
 
 def going(speed, yaw=90.0):

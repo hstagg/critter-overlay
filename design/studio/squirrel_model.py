@@ -100,7 +100,7 @@ def model(p):
     for i, (e, a) in enumerate(zip(along(p['tail'], N), along(p['tail_w'], N))):
         e, a = math.radians(e), math.radians(a + p['hip_w'])
         q2 = q + v3(-math.sin(a) * math.cos(e), math.sin(e), -math.cos(a) * math.cos(e)) * SEG
-        q2[1] = max(q2[1], TAIL_R[i + 1] * pf * 0.8 - p['y'])
+        q2[1] = max(q2[1], TAIL_R[i + 1] * pf * 0.8 - 3 * p['y'])
         s.limb('tail', W(q), W(q2), TAIL_R[i] * pf, TAIL_R[i + 1] * pf, part='tail', rest=((0, i * SEG, 0), SEG), fluff=(10.5 * pf, 23.0))
         q = q2
         bones.append(W(q))

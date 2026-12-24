@@ -7,11 +7,14 @@
 import math
 
 from kit_act import blink, both, bump, hold, mirror, wave
-from ottsq_tools import HANDS, SIN9, TAU, Book, breathe, but, feet_at, going, move, rest, sway
+import ottsq_idles
+from kit import rot, v3
+from kit_out import keyed
+from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, feet_at, going, move, rest, round_keys, sway
 from otter_model import LOOKS, SIT, model
 from otter_model import STAND as _STAND
 
-SPECIES, USES = 'otter', ('otter_model', 'otter_clips', 'ottsq_tools', 'kit_act')
+SPECIES, USES = 'otter', ('otter_model', 'otter_clips', 'ottsq_tools', 'ottsq_idles', 'kit_act')
 CLIPS = Book()
 clip = CLIPS.clip
 sin, cos = (lambda a: math.sin(TAU * a)), (lambda a: math.cos(TAU * a))
@@ -57,12 +60,14 @@ clip('sit-rest', rest(SIT, breathe(4.0), sway(4.0, 5, lift=5), blink(2.7), patti
 
 # --- from walking to sitting up, facing you: the face comes first, then it swings up over its near hind paw ----------------
 LAG = dict(tail=0.06, tail_w=0.10)
+clip('tail_swish', move(1.4, [(0, SIT), (0.28, dict(tail=(-16, 6, 24, 74), tail_w=(40, 58, 60, 52), look=(-3.0, 0.0), hyaw=-9.0)), (0.62, dict(tail=(-16, -4, 2, 30), tail_w=(50, 94, 118, 128), hyaw=-12.0)), (0.94, dict(tail=(-15, 2, 16, 66), tail_w=(44, 66, 76, 72), look=(0.0, 0.0), hyaw=-3.0)),
+                             (1.4, SIT)], lag=dict(tail=0.04, tail_w=0.05), own=HANDS, over=blink(1.05)), 1.4, 'sit', 'sit')
 clip('sit-down', move(0.8, [
     (0, STAND),
     (0.10, dict(yaw=87.0, hyaw=20.0, hip=(-2, 44, -39), chest=(0, 42, 34), head=(0, 88, 61), hpitch=2.0, belly=8.0)),
     (0.25, dict(yaw=68.0, hyaw=8.0, hip=(-2, 41, -36), hip_p=10.0, chest=(0, 51, 29), chest_p=22.0, head=(-2, 104, 48), chest_w=-12.0, hip_w=8.0, tail_w=(6, 14, 20, 20))),
-    (0.40, dict(yaw=36.0, hyaw=1.0, hip=(0, 38, -23), hip_p=34.0, chest=(0, 66, 14), chest_p=50.0, head=(0, 124, 27), hpitch=3.0, belly=5.0, chest_w=-10.0, hip_w=8.0, tail_w=(14, 38, 50, 54), fl=(14, 56, 44), fr=(-14, 56, 44))),
-    (0.54, dict(yaw=9.0, hyaw=0.0, hip=(0, 43, -9), hip_p=58.0, chest=(0, 79, 1), chest_p=76.0, head=(0, 143, 7), belly=1.0, chest_w=-3.0, hip_w=3.0, tail_w=(42, 64, 84, 90), tail=(-18, -6, 10, 62))),
+    (0.40, dict(yaw=36.0, hyaw=1.0, hip=(0, 43, -23), hip_p=34.0, chest=(0, 68, 14), chest_p=50.0, head=(0, 124, 27), hpitch=3.0, belly=5.0, chest_w=-10.0, hip_w=8.0, tail_w=(14, 38, 50, 54), fl=(14, 56, 44), fr=(-14, 56, 44))),
+    (0.54, dict(yaw=9.0, hyaw=0.0, hip=(0, 46, -9), hip_p=58.0, chest=(0, 80, 1), chest_p=76.0, head=(0, 143, 7), belly=1.0, chest_w=-3.0, hip_w=3.0, tail_w=(42, 64, 84, 90), tail=(-18, -6, 10, 62))),
     (0.64, but(SIT, chest=(0, 81, -1), head=(0, 147, 4), hpitch=8.0, fat=0.985, tail=(-14, 0, 14, 74))),
     (0.80, SIT)],
     dict(bl=[(0.06, 0.24, 9), (0.46, 0.62, 7)], br=[(0.34, 0.48, 6)], fr=[(0.18, 0.46, 10)], fl=[(0.28, 0.54, 10)]),
@@ -91,7 +96,7 @@ clip('turn', move(0.95, [
     (0.81, but(BACK, yaw=-76.0, hyaw=-36.0, chest_w=-6.0, hip_w=5.0, tail_w=(4, 14, 24, 30))),
     (0.95, BACK)],
     dict(fr=[(0.07, 0.25, 9), (0.47, 0.64, 9)], bl=[(0.15, 0.33, 8), (0.57, 0.74, 8)], fl=[(0.24, 0.42, 9), (0.64, 0.82, 8)], br=[(0.34, 0.51, 8), (0.73, 0.90, 7)]),
-    lag=dict(tail_w=0.08), over=blink(0.46, d=0.2)), 0.95, 'stand', 'back')
+    lag=dict(tail_w=0.08), over=blink(0.45, d=0.15)), 0.95, 'stand', 'back')
 
 # --- down to sleep and up again ---------------------------------------------------------------------------------------------------
 NAP = but(SIT, yaw=62.0, hip=(-3, 33, -36), hip_p=-6.0, hip_w=-14.0, chest=(-8, 30, 30), chest_p=-6.0, chest_w=-16.0, belly=5.0, fat=1.05, head=(-13, 52, 60), hyaw=26.0, hpitch=-8.0, hroll=9.0,
@@ -112,20 +117,20 @@ def asleep(t):
 clip('nap', rest(NAP, asleep, dreaming, sway(4.8, 1.5, lift=3)), 4.8, 'nap', 'nap', loop=True, fps=10)
 clip('settle', move(1.6, [
     (0, SIT),
-    (0.24, dict(chest=(0, 71, 3), chest_p=68.0, head=(0, 131, 12), hpitch=-5.0, lid_l=0.5, lid_r=0.5, brow=-2.2)),
+    (0.24, dict(chest=(0, 71, 3), chest_p=68.0, head=(0, 131, 12), hpitch=-5.0, lid_l=0.5, lid_r=0.5, brow=-1.3)),
     (0.56, dict(yaw=32.0, hyaw=16.0, hip=(0, 43, -18), hip_p=36.0, chest=(0, 56, 24), chest_p=34.0, head=(0, 105, 40), hpitch=0.0, lid_l=0.25, lid_r=0.25, belly=3.0, tail_w=(34, 78, 100, 110),
                 fl=(14, 0, 60), fr=(-18, 0, 56), bl=(27, 0, 6), br=(-27, 0, 6))),
     (0.82, dict(yaw=46.0, hyaw=22.0, hip=(-1, 40, -28), hip_p=8.0, chest=(-3, 38, 30), chest_p=4.0, head=(-5, 78, 56), hpitch=0.0, lid_l=0.45, lid_r=0.45, hip_w=-6.0, chest_w=-8.0, tail=(-26, -2, 4, 24),
                 tail_w=(36, 84, 118, 134))),
-    (1.05, but(NAP, yaw=56.0, hip=(-2, 32, -34), chest=(-6, 29, 31), head=(-10, 59, 60), hpitch=-3.0, hroll=2.0, fat=1.09, lid_l=0.6, lid_r=0.6, brow=-2.2, tail_w=(38, 90, 134, 156), ear_l=0.0, ear_r=0.0)),
-    (1.22, but(NAP, head=(-13, 50, 60), hroll=4.0, lid_l=0.75, lid_r=0.75, brow=-2.2, fat=1.06, ear_l=2.0, ear_r=2.0)),
+    (1.05, but(NAP, yaw=56.0, hip=(-2, 32, -34), chest=(-6, 29, 31), head=(-10, 59, 60), hpitch=-3.0, hroll=2.0, fat=1.09, lid_l=0.6, lid_r=0.6, brow=-1.3, tail_w=(38, 90, 134, 156), ear_l=0.0, ear_r=0.0)),
+    (1.22, but(NAP, head=(-13, 50, 60), hroll=4.0, lid_l=0.75, lid_r=0.75, brow=-1.3, fat=1.06, ear_l=2.0, ear_r=2.0)),
     (1.42, but(NAP, ear_l=6.0, ear_r=6.0)),
     (1.6, NAP)],
     dict(fr=[(0.22, 0.50, 5), (0.80, 1.0, 4)], fl=[(0.30, 0.58, 5), (0.88, 1.08, 4)], br=[(0.62, 0.78, 4), (0.98, 1.14, 3)], bl=[(0.70, 0.86, 4), (1.04, 1.20, 3)]),
     lag=dict(tail=0.08, tail_w=0.14), own=dict(fr=[(-1, 0.36, 0.14)], fl=[(-1, 0.44, 0.14)])), 1.6, 'sit', 'nap')
 clip('wake', move(1.3, [
     (0, NAP),
-    (0.18, dict(lid_l=1.0, lid_r=0.45, brow=-2.2, ear_l=-3.0, ear_r=-3.0, head=(-12, 58, 61), hpitch=-2.0)),
+    (0.18, dict(lid_l=1.0, lid_r=0.45, brow=-1.3, ear_l=-3.0, ear_r=-3.0, head=(-12, 58, 61), hpitch=-2.0)),
     (0.42, dict(lid_l=0.2, lid_r=0.15, brow=0.0, head=(-8, 70, 59), hyaw=8.0, hroll=2.0, hpitch=4.0, ear_l=0.0, ear_r=0.0)),
     (0.68, dict(yaw=42.0, hyaw=2.0, hip=(-1, 38, -26), hip_p=20.0, hip_w=-4.0, chest=(-2, 58, 24), chest_p=36.0, chest_w=-6.0, belly=3.0, fat=1.02, head=(-3, 107, 40), hroll=0.0, lid_l=0.0, lid_r=0.0,
                 tail_w=(46, 78, 112, 128), tail=(-22, -4, 5, 30), fl=(15, 0, 58), fr=(-18, 0, 54), bl=(27, 0, 6), br=(-27, 0, 6))),
@@ -134,3 +139,175 @@ clip('wake', move(1.3, [
     (1.3, SIT)],
     dict(fr=[(0.36, 0.54, 4), (0.74, 0.98, 6)], fl=[(0.44, 0.62, 4), (0.80, 1.04, 6)], br=[(0.56, 0.70, 4), (0.86, 1.0, 4)], bl=[(0.62, 0.78, 4), (0.92, 1.06, 4)]),
     lag=dict(tail_w=0.12), over=blink(0.30, 1.16, d=0.18), own=dict(fr=[(0.74, 9, 0.22)], fl=[(0.80, 9, 0.22)])), 1.3, 'nap', 'sit')
+
+# --- the lope: a wave from chest to rump. Some paw is always down, and it would read with the legs rubbed out --------------------
+LOPE_T, LOPE = 0.6, 144.0
+LOPE_SPEED = LOPE / LOPE_T
+LOPE_DOWN = dict(br=(0.96, 1.50, 2), bl=(0.04, 0.56, 10), fl=(0.48, 0.98, 84), fr=(0.56, 1.06, 88))
+_lope = round_keys({
+    0.00: dict(hip=(0, 51, -31), hip_p=-16.0, chest=(0, 44, 32), chest_p=2.0, belly=37.0, fat=1.04, head=(0, 88, 60), hpitch=4.0, tail=(-34, -20, 8, 50)),
+    0.17: dict(hip=(0, 43, -40), hip_p=0.0, chest=(0, 54, 35), chest_p=12.0, belly=23.0, fat=1.03, head=(0, 97, 65), hpitch=8.0, tail=(-24, -24, -4, 30)),
+    0.33: dict(hip=(0, 44, -52), hip_p=6.0, chest=(0, 60, 44), chest_p=14.0, belly=4.0, fat=0.98, head=(0, 103, 74), hpitch=9.0, tail=(-10, -14, -10, 14)),
+    0.50: dict(hip=(0, 49, -60), hip_p=0.0, chest=(0, 49, 48), chest_p=2.0, belly=-2.0, fat=0.95, head=(0, 95, 80), hpitch=5.0, tail=(-8, -4, 0, 12)),
+    0.67: dict(hip=(0, 58, -50), hip_p=-10.0, chest=(0, 38, 44), chest_p=-8.0, belly=8.0, fat=0.99, head=(0, 84, 73), hpitch=0.0, tail=(-22, -4, 14, 34)),
+    0.83: dict(hip=(0, 61, -38), hip_p=-22.0, chest=(0, 39, 37), chest_p=-6.0, belly=28.0, fat=1.03, head=(0, 85, 67), hpitch=1.0, tail=(-38, -10, 20, 56))})
+
+
+def lope(t, yaw=90.0, hyaw=34.0):
+    u = t / LOPE_T
+    p = but(_STAND, yaw=yaw, hyaw=hyaw, **_lope(u), **bound_feet(u % 1.0, LOPE_DOWN, LOPE, dict(f=14, b=20), dict(f=15, b=20)))
+    p['tail_w'] = tuple(a * sin(u - d) for a, d in ((2, 0.1), (5, 0.2), (8, 0.32), (11, 0.45)))
+    p['ear_l'] = p['ear_r'] = 6 + 6 * cos(u - 0.6)
+    return p
+
+
+for nm, yw, hy in (('lope', 90, 34), ('lope-threequarter', 45, 26)):
+    clip(nm, lambda t, yw=yw, hy=hy: lope(t, float(yw), float(hy)), LOPE_T, loop=True, path=going(LOPE_SPEED, yw))
+
+# --- the belly roll: over it goes, and floats there as if the desk were water ----------------------------------------------------------
+def held(p, **k):
+    """The hands on the chest, wherever the chest has got to."""
+    q, L = {**p, **k}, rot(0, 0, k.get('lean', p['lean']))
+    for n, sd in (('fl', 1), ('fr', -1)):
+        q[n] = tuple(float(v) for v in v3(q['chest']) + L @ v3(sd * 13, -14, 42))
+    return q
+
+
+def aside(p):
+    """The same lying-down pose, written with its length along Z in place of X: from here it can roll about its own length."""
+    q = {**p, 'yaw': 90.0, 'hip_p': p['hip_p'] - 90, 'chest_p': p['chest_p'] - 90, 'tail_w': tuple(v - 90 for v in p['tail_w'])}
+    for n in ('hip', 'chest', 'head', 'fl', 'fr', 'bl', 'br'):
+        x, y, z = p[n]
+        q[n] = (-z, y, x)
+    for n, sd in (('bl', 1), ('br', -1), ('fl', 1), ('fr', -1)):
+        q[n + '_w'] = p[n + '_w'] - sd * 90
+    return q
+
+
+def then(cut, f, g):
+    return lambda t: f(t) if t < cut - 1e-9 else g(t - cut)
+
+
+TIPPED = held(SIT, lean=46.0, hip=(-8, 46, -2), hip_p=76.0, chest=(24, 68, 0), chest_p=84.0, head=(70, 112, 8), hroll=38.0, hpitch=8.0, br=(-38, 24, 34), br_p=30.0, tail=(-10, 0, 10, 40), tail_w=(60, 82, 92, 96), happy=1.0,
+              lid_l=1.0, lid_r=1.0)
+LEVEL = held(SIT, lean=90.0, hip=(-40, 36, 0), hip_p=90.0, chest=(52, 34, 0), chest_p=90.0, head=(98, 50, 10), hroll=58.0, hpitch=8.0, fat=1.03, bl=(-46, 14, 44), br=(-56, 58, 40), bl_p=20.0, br_p=40.0,
+             tail=(-8, -2, 6, 24), tail_w=(84, 88, 90, 90), happy=1.0, lid_l=1.0, lid_r=1.0)
+FLOAT = but(aside(LEVEL), lean=162.0, hip=(0, 35, -40), chest=(0, 36, 52), head=(-6, 62, 93), hyaw=12.0, hpitch=14.0, hroll=26.0, fat=1.0, belly=0.0, fl=(4, 74, 30), fr=(-21, 70, 44),
+            bl=(16, 78, -84), br=(-24, 70, -50), bl_p=74.0, br_p=74.0, bl_w=10.0, br_w=10.0, tail=(-8, 4, 34, 70), tail_w=(0, 0, 0, 0))
+FLOAT['fl_w'] = FLOAT['fr_w'] = 0.0
+POSES['float'] = FLOAT
+_in1 = keyed([(0, SIT), (0.13, held(SIT, lean=-8.0, hip=(1, 45, -6), chest=(-7, 75, 0), head=(-12, 137, 6), hroll=-9.0, happy=0.0, tail=(-15, 0, 14, 72))), (0.30, TIPPED), (0.43, LEVEL)], hard=('happy',))
+_in2 = keyed([(0, aside(LEVEL)), (0.10, but(aside(LEVEL), lean=124.0, fat=1.05, head=(-10, 47, 96), hroll=50.0, fl=(6, 60, 46), fr=(-24, 48, 46), bl=(-20, 40, -58), br=(-30, 66, -62), bl_w=-30.0, br_w=60.0, bl_p=50.0, br_p=60.0)),
+              (0.24, but(FLOAT, lean=172.0, head=(-7, 60, 94), hroll=32.0, fl=(6, 75, 30), fr=(-19, 71, 44))), (0.37, FLOAT)], hard=('happy',))
+clip('belly-roll-in', then(0.43, _in1, _in2), 0.8, 'sit', 'float')
+
+
+def bobbing(t):
+    r, h = sin(t / 2.4), sin(t / 2.4 - 0.25) + 1
+    pat = bump(t, 0.9, 1.1) + bump(t, 1.1, 1.3)
+    q = lambda d: sin(t / 2.4 - d) + sin(d)
+    return dict(lean=6.0 * r, hip=(0, 1.8 * h, 0), chest=(0, 1.4 * r, 0), head=(0, 1.0 * r, 0), hroll=2.0 * q(0.1), tail_w=(5 * r, 12 * q(0.2), 20 * q(0.4), 26 * q(0.55)), tail=(0, 2 * r, 4 * q(0.3), 8 * q(0.4)),
+                bl=(2 * r, 1.5 * h + 4 * bump(t, 1.6, 1.85), 0), br=(2 * r, 1.5 * h + 4 * bump(t, 1.8, 2.05), 0), bl_p=14 * bump(t, 1.6, 1.85), br_p=14 * bump(t, 1.8, 2.05),
+                fl=(1 * r, 5 * pat, 0), fr=(1 * r, 2 * r, 0), breath=0.5 - 0.5 * cos(t / 2.4))
+
+
+clip('belly-roll', rest(FLOAT, bobbing), 2.4, 'float', 'float', loop=True, fps=12)
+_out1 = keyed([(0, FLOAT), (0.12, but(FLOAT, lean=174.0, bl=(20, 88, -40), br=(-24, 86, -20), hip=(0, 38, -36), head=(-6, 57, 94), hroll=34.0, bl_p=95.0, br_p=95.0, tail=(-8, 10, 50, 84), happy=0.0, lid_l=0.3, lid_r=0.3)),
+               (0.24, but(aside(LEVEL), lean=128.0, bl=(-26, 46, -66), br=(-34, 58, -70), fl=(4, 60, 46), fr=(-26, 48, 46), bl_w=-30.0, br_w=60.0, happy=0.0, lid_l=0.0, lid_r=0.0)),
+               (0.34, but(aside(LEVEL), happy=0.0, lid_l=0.0, lid_r=0.0))], hard=('happy',))
+_out2 = keyed([(0, but(LEVEL, happy=0.0, lid_l=0.0, lid_r=0.0)), (0.13, but(TIPPED, bl=(28, 0, 30), br=(-42, 14, 34), happy=0.0, lid_l=0.0, lid_r=0.0, hroll=26.0, tail_w=(64, 84, 92, 96))),
+               (0.27, held(SIT, lean=-5.0, chest=(-4, 81, 0), head=(-8, 147, 5), hroll=-7.0)), (0.36, held(SIT, lean=2.0, chest=(1, 75, 0), head=(2, 139, 7), hroll=2.0)), (0.46, SIT)])
+clip('belly-roll-out', then(0.34, _out1, _out2), 0.8, 'float', 'sit')
+
+# --- "what was that?": up like a periscope on its hind legs and its tail; one way, the other, then you ---------------------------------
+TALL = held(SIT, hip=(0, 62, -8), hip_p=82.0, chest=(0, 122, 3), chest_p=88.0, belly=1.0, fat=0.90, head=(0, 180, 9), hpitch=6.0, wide=1.06, bl=(24, 0, 12), br=(-24, 0, 12), tail=(-34, -10, 0, 20), tail_w=(30, 48, 60, 66))
+LIMP = dict(fl=(12, 100, 36), fr=(-12, 100, 36))
+TALL.update(LIMP)
+POSES['tall'] = TALL
+
+
+def turned(yaw, y=180, **k):
+    v = yaw / 34
+    return dict(hyaw=float(yaw), look=(2.5 * v, 0.0), head=(5.0 * v, y, 9), chest_w=9.0 * v, hroll=2.0 * v, **k)
+
+
+clip('stand_tall', move(3.2, [
+    (0, SIT), (0.07, dict(look=(4.0, 0.0), wide=1.08)), (0.16, dict(hyaw=22.0, head=(1, 142, 6))),
+    (0.28, dict(chest=(0, 70, 2), hip=(0, 43, -8), head=(1, 131, 9), hpitch=2.0, tail=(-24, -8, 0, 30), tail_w=(36, 60, 74, 80), fat=1.03)),
+    (0.42, dict(chest=(0, 104, 3), hip=(0, 55, -8), head=(1, 163, 7), fl=(13, 74, 42), fr=(-13, 74, 42), fat=0.95)),
+    (0.54, but(TALL, chest=(0, 127, 2), hip=(0, 64, -8), hyaw=28.0, head=(3, 187, 7), fat=0.88, look=(2.0, 0.0))), (0.70, but(TALL, **turned(33))), (1.20, {}),
+    (1.27, dict(look=(-5.0, 0.0))), (1.42, turned(-34)), (1.62, {}), (1.74, dict(hip=(0, 65, -8), chest=(0, 126, 3), head=(-5, 185, 9), hpitch=9.0, fr=(-8, 124, 42))), (1.98, {}),
+    (2.05, dict(look=(2.0, 0.0))), (2.18, but(TALL, **turned(0))), (2.30, {}), (2.48, dict(hroll=8.0, head=(3, 179, 9))), (2.66, {}),
+    (2.86, but(SIT, chest=(0, 70, 2), hip=(0, 43, -7), head=(0, 130, 10), hpitch=0.0, fat=1.05, fl=(15, 68, 44), fr=(-15, 68, 44))), (3.02, but(SIT, chest=(0, 79, 0), head=(0, 144, 5))), (3.2, SIT)],
+    None, lag=dict(tail=0.08, tail_w=0.10), own=HANDS,
+    over=both(lambda t: dict(hpitch=2.2 * (bump(t, 0.86, 0.94) + bump(t, 0.98, 1.06))), blink(2.34, 2.9, d=0.16))), 3.2, 'sit', 'sit')
+
+# --- washing its face: the head pushes into the paws, and they go round together ---------------------------------------------------------------
+RUB = but(SIT, chest=(0, 73, 5), head=(0, 133, 16), hpitch=-7.0, lid_l=1.0, lid_r=1.0, happy=0.0, fl=(15, 103, 70), fr=(-15, 103, 70))
+
+
+def rubbing(t):
+    k = hold(t, 0.36, 1.36, 0.12)
+    a = TAU * 3.33 * (t - 0.36)
+    x, y = 6.5 * k * math.cos(a), 6.5 * k * math.sin(a)
+    q = hold(t, 2.86, 3.42, 0.10)
+    b = math.sin(TAU * 3.33 * (t - 2.86)) * q
+    return dict(fl=(x, y + 7 * b, 0), fr=(x, y - 7 * b, 0), head=(-0.35 * x, -0.35 * y, 0), hroll=-0.5 * x)
+
+
+def cheek(s, up):
+    """One paw behind the ear, or drawn down to the nose; the head leans into it."""
+    a, b = ((44, 160, 34), (32, 122, 62)) if up else ((22, 104, 72), (15, 78, 48))
+    b = (13, 74, 46)
+    n, m = ('fl', 'fr') if s > 0 else ('fr', 'fl')
+    return dict(RUB, hroll=(17.0 if up else 11.0) * s, head=((3 if up else 1) * s, 136 if up else 132, 14), hpitch=-3.0 if up else -9.0, **{n: (s * a[0], *a[1:]), m: (-s * b[0], *b[1:])},
+                **{'ear_l' if s > 0 else 'ear_r': 22.0 if up else 4.0})
+
+
+clip('groom', move(3.8, [
+    (0, SIT), (0.12, dict(look=(0.0, -4.0))), (0.36, RUB), (1.36, {}),
+    (1.56, cheek(1, True)), (1.76, cheek(1, False)), (1.94, cheek(1, True)), (2.14, cheek(1, False)),
+    (2.34, cheek(-1, True)), (2.52, cheek(-1, False)), (2.68, cheek(-1, True)), (2.82, cheek(-1, False)),
+    (2.98, but(SIT, chest=(0, 78, -1), head=(0, 145, 2), hpitch=15.0, lid_l=1.0, lid_r=1.0, happy=1.0, fl=(13, 66, 45), fr=(-13, 66, 45))), (3.38, {}), (3.56, but(SIT, hpitch=3.0, happy=1.0, lid_l=0.0, lid_r=0.0)), (3.8, SIT)],
+    lag=dict(tail=0.08), own=HANDS, over=both(rubbing, lambda t: dict(hyaw=9 * wave(t, 3.40, 3.72, 2)))), 3.8, 'sit', 'sit')
+
+# --- the belly slide: a run at it, flop, a long glide with its eyes shut, and up ----------------------------------------------------------------
+GATHER = lope(0)
+POSES['gather'] = GATHER
+SLIDE = but(_STAND, hip=(0, 32, -62), hip_p=-2.0, chest=(0, 32, 52), chest_p=6.0, belly=0.0, fat=1.03, head=(0, 60, 86), hyaw=32.0, hpitch=8.0, fl=(31, 13, 8), fr=(-31, 13, 8), fl_p=-78.0, fr_p=-78.0, fl_w=20.0, fr_w=20.0,
+            bl=(20, 15, -112), br=(-20, 15, -112), bl_p=-160.0, br_p=-160.0, tail=(4, 10, 16, 34), tail_w=(0, 0, 0, 0), happy=1.0, lid_l=1.0, lid_r=1.0, ear_l=14.0, ear_r=14.0)
+POSES['slide'] = SLIDE
+
+
+def paddling(t):
+    a = t / 0.8
+    return dict(tail_w=(4 * sin(a), 9 * sin(a - 0.12) + 9 * sin(0.12), 15 * sin(a - 0.24) + 15 * sin(0.24), 20 * sin(a - 0.35) + 20 * sin(0.35)), hroll=3.5 * sin(a), lean=2.0 * sin(a), belly=1.5 * sin(2 * a),
+                bl=(0, 8 * max(0.0, sin(a)), 0), br=(0, 8 * max(0.0, -sin(a)), 0), head=(0, 1.2 * sin(2 * a), 0))
+
+
+FAST = lambda t: (330.0 * t, 0.0)
+clip('slide-in', keyed([(0, GATHER), (0.08, but(GATHER, hip=(0, 50, -48), hip_p=14.0, chest=(0, 66, 46), chest_p=18.0, belly=4.0, head=(0, 108, 76), hpitch=12.0, fl=(19, 34, 96), fr=(-19, 30, 100), fl_p=10.0, fr_p=10.0,
+                                                     bl=(24, 0, -16), br=(-20, 0, -31.5), bl_p=-20.0, br_p=-12.5, tail=(-20, -10, 0, 20), fat=0.96)),
+                        (0.18, but(SLIDE, hip=(0, 46, -62), hip_p=4.0, chest=(0, 46, 54), chest_p=2.0, head=(0, 78, 88), hpitch=6.0, fl=(27, 26, 72), fr=(-27, 26, 72), fl_p=-20.0, fr_p=-20.0, bl=(22, 14, -96), bl_p=-90.0, br_p=-90.0,
+                                   br=(-22, 14, -98), fat=0.97, lid_l=0.2, lid_r=0.2, happy=0.0, tail=(-6, 6, 20, 40))),
+                        (0.27, but(SLIDE, hip=(0, 38, -62), hip_p=-6.0, chest=(0, 29, 53), head=(0, 53, 88), hpitch=0.0, fat=1.08, fl=(33, 16, 34), fr=(-33, 16, 34), fl_p=-60.0, fr_p=-60.0, bl=(20, 34, -114), br=(-20, 30, -114),
+                                   tail=(12, 26, 40, 60))),
+                        (0.36, but(SLIDE, head=(0, 63, 86), hip=(0, 31, -62), chest=(0, 33, 52), hpitch=10.0)), (0.45, SLIDE)], hard=('happy',)), 0.45, 'gather', 'slide', path=FAST)
+clip('slide', rest(SLIDE, paddling), 0.8, 'slide', 'slide', loop=True, path=lambda t: (200.0 * t, 0.0))
+EASE = lambda t: (52 * (1 - (1 - min(1.0, t / 0.40)) ** 2), 0.0)
+clip('slide-out', move(0.75, [
+    (0, SLIDE), (0.12, dict(lid_l=0.0, lid_r=0.0, happy=0.0, head=(0, 74, 82), hpitch=10.0, ear_l=0.0, ear_r=0.0, chest=(0, 36, 51), fl=(24, 22, 44), fr=(-24, 14, 60), fl_p=-10.0, fr_p=0.0, fl_w=0.0, fr_w=0.0)),
+    (0.30, but(_STAND, hip=(0, 38, -50), hip_p=-10.0, chest=(0, 47, 36), chest_p=8.0, belly=10.0, head=(0, 92, 64), hpitch=8.0, fl=(19, 0, 62), fr=(-19, 0, 46), bl=(22, 0, -54), br=(-22, 0, -46), tail=(-6, 4, 14, 40))),
+    (0.44, but(_STAND, hip=(0, 52, -40), hip_p=-8.0, chest=(0, 42, 36), chest_p=0.0, belly=14.0, head=(0, 88, 65), hpitch=4.0, tail=(-34, -10, 16, 50))),
+    (0.58, but(STAND, head=(0, 97, 60))), (0.75, STAND)],
+    dict(fr=[(0.0, 0.20, [(0.10, (-26, 18, 48), -20)])], fl=[(0.02, 0.26, [(0.13, (26, 20, 42), -20)]), (0.52, 0.68, 6)], bl=[(0.14, 0.38, 16)], br=[(0.10, 0.34, 16), (0.44, 0.60, 6)]),
+    path=EASE, over=lambda t: dict(hyaw=7 * wave(t, 0.46, 0.74, 1.5))), 0.75, 'slide', 'stand', path=EASE)
+clip('lope-in', move(0.35, [(0, STAND), (0.14, dict(hip=(0, 45, -44), chest=(0, 38, 32), chest_p=0.0, head=(0, 85, 60), belly=8.0, hpitch=3.0)), (0.35, GATHER)],
+                      dict(br=[(0.08, 0.26, 12)], bl=[(0.12, 0.35, 14)], fl=[(0.04, 0.16, 6)], fr=[(0.02, 0.14, 7)]), path=lambda t: (LOPE_SPEED * t * t / 0.70, 0)), 0.35, 'stand', 'gather', path=lambda t: (LOPE_SPEED * t * t / 0.70, 0))
+
+# --- the moves it shares with the rest of the cast ----------------------------------------------------------------------------------------------
+HELD = but(SIT, y=34.0, hip=(0, 24, -4), hip_p=80.0, chest=(0, 82, 2), chest_p=88.0, belly=1.0, fat=0.90, head=(0, 142, 7), hpitch=4.0, fl=(21, 66, 44), fr=(-21, 66, 44), bl=(17, -28, 20), br=(-17, -28, 20), bl_p=-46.0, br_p=-46.0,
+           tail=(-62, -48, -30, 6), tail_w=(70, 84, 92, 96), wide=1.08)
+BALL = but(SIT, y=26.0, yaw=24.0, hip=(0, 34, -10), hip_p=66.0, chest=(0, 66, 4), chest_p=52.0, head=(0, 98, 34), hyaw=16.0, hpitch=-8.0, belly=0.0, fat=1.04, fl=(20, 44, 50), fr=(-20, 44, 50), bl=(20, 18, 48), br=(-20, 18, 48),
+           bl_p=58.0, br_p=58.0, tail=(-40, -30, -10, 30), tail_w=(76, 96, 120, 140), wide=1.1, mouth=0.4)
+ottsq_idles.add(CLIPS, POSES, SIT, HELD, BALL, q=1.1, ear=0.7)

@@ -108,13 +108,13 @@ def model(p):
             if (K.camera() @ (Rp @ v3(t * 0.3, 0, 1)))[2] > 0.12:
                 s.marks.append((a, 2.0, None, 0.6))
     # --- the tail: thick where it leaves the back, one line running into it
-    q = hip + lean @ rot(p['hip_w'], min(p['hip_p'], 40)) @ v3(0, 2 - 14 * (1 - let), -30 - 4 * let)
+    q = hip + lean @ rot(p['hip_w'], min(p['hip_p'], 40 + 50 * abs(math.sin(math.radians(p['lean']))))) @ v3(0, 2 - 14 * (1 - let), -30 - 4 * let)
     s.group('tail', k=1.5, into='torso', kin=14, root=W(q), reach=22)
     bones = [W(q)]
     for i, (e, a) in enumerate(zip(along(p['tail'], 8), along(p['tail_w'], 8))):
         e, a = math.radians(e), math.radians(a + p['hip_w'])
         q2 = q + v3(-math.sin(a) * math.cos(e), math.sin(e), -math.cos(a) * math.cos(e)) * TAIL_SEG
-        q2[1] = max(q2[1], TAIL_R[i + 1] + 1 - p['y'])
+        q2[1] = max(q2[1], TAIL_R[i + 1] + 1 - 3 * p['y'])
         s.limb('tail', W(q), W(q2), TAIL_R[i], TAIL_R[i + 1], part='tail', rest=((0, i * TAIL_SEG, 0), TAIL_SEG))
         q = q2
         bones.append(W(q))
