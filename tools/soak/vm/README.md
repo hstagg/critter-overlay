@@ -57,7 +57,8 @@ Results land in `C:\critter-overlay\tools\soak\out`; copy them back with
 installer: the previous release, with a player's settings and save, updates
 itself to the new one from a local release feed; the new version starts,
 refuses a second copy (and opens Settings in the first), quits when asked and keeps its saves; the settings
-tour finds every window on the screen as drawn; and a fresh install starts.
+tour finds every window on the screen as drawn; uninstalled while it runs, it
+saves first; and a fresh install starts.
 Each row is PASS or FAIL in `C:\soak\release-check\results.txt`.
 
 To run it by hand against an installer copied to `C:\soak\release-check`:
