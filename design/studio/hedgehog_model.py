@@ -212,8 +212,8 @@ def model(p):
             L = L * lerp(1.0, float(K.ease((at[1] - 3) / 13)), shut)         # it sits on its underside, not on a skirt of spines
         if at[1] < 2.5 or L < 2.0:
             return
-        if ball < 0.925 and ball > 0.05 and np.sum(((R.T @ (at - H)) / (FACE_R * small)) ** 2) < 1.15:
-            L = L * grown                                               # nor up through the face
+        if ball > 0.05 and np.sum(((R.T @ (at - H)) / (FACE_R * small)) ** 2) < 1.15:
+            L = L * lerp(1.0, grown, float(K.ease((1.0 - ball) / 0.08)))     # nor up through the face: as it opens they lie down first, over a few frames
         if seam is not None and np.linalg.norm(seam - at, axis=1).min() < 6.0:
             return
         n = unit(n)
@@ -343,7 +343,7 @@ def model(p):
     s.record = dict(head=(lerp(H, W(mid) + v3(0, core - 38, 0), ball), FACE_R, between(R, rot(p['hyaw']), away) if ball > 0 else R), body=W(mid), feet=feet, bones=dict(back=[W(q) for q in back({**p, 'round': p['round'] * (1 - ball)})[1]]),
                     anchors=dict(paw=W(v3(p['fr']) + v3(0, 4, 5)), mouth=H + R @ v3(0, -16, 38), scruff=W(pts[3]) + B @ Rs[3] @ v3(0, 34, 0), tail=W(pts[0] - Rs[0][:, 2] * 22)),
                     neck=(H + R @ (v3(0, -24, -4) + low * v3(-52 * math.sin(math.radians(p['hyaw'])) / 0.56, 19, 0)), between(B @ K.aim(neck), R, low), 27) if ball < 0.1 else None, chest=(W(pts[2] - Rs[2][:, 1] * 24), B @ Rs[2], 18))
-    if ball < 0.925 and not covered:
+    if ball < 0.925 and not covered and up < 0.876:                      # under the brow there are no eyes, so no glasses either
         s.face = K.Face(H, R, FACE_R, EYES, nose=(), mouth=(), blush=(26.5, -12.2, 6.9, 3.7), lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'],
                         look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'], brow=p['frown'], muzzle=12.0, mouth_at=(0.0, -16.0), shine=0.38, fine=0.60, grin=min(1.0, max(p['grin'], p['happy'])), light=p['light'])
         if p['mouth'] < 0.3 and ball < 0.3:
