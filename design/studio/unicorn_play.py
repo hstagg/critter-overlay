@@ -67,13 +67,13 @@ def paws(t):
     return dict(head=(5 * k * math.sin(TAU * u), 0, 0), hroll=11 * k * math.sin(TAU * u), lock=(16 * k * math.sin(TAU * (u - 0.12)), 5 * k))
 
 
-clip('hello', act(2.46, [(0, STAND), (0.10, dict(ear_l=18.0, ear_r=18.0, wide=1.1, hyaw=26.0, head=(0, 138, 59)))] + leaping(0.36, A2)[:-1] + [
-    (0.36 + A2 + 0.24, dict(REBOUND, hyaw=24.0)), (TOSS[0], dict(head=(0, 126, 62), hpitch=-12.0, **JOY)), (1.28, dict(head=(0, 146, 52), hpitch=22.0, mouth=0.5)), (TOSS[1], but(STAND, hyaw=26.0, head=(0, 136, 59), hpitch=6.0, mouth=0.2, **JOY)),
-    (2.08, dict(head=(0, 129, 63), hpitch=1.0)), (2.46, STAND)],
+clip('hello', act(2.8, [(0, STAND), (0.10, dict(ear_l=18.0, ear_r=18.0, wide=1.1, hyaw=26.0, head=(0, 138, 59)))] + leaping(0.36, A2)[:-1] + [
+    (0.36 + A2 + 0.24, dict(REBOUND, hyaw=24.0)), (TOSS[0], dict(head=(0, 126, 62), hpitch=-12.0, **JOY)), (1.28, dict(head=(0, 146, 52), hpitch=22.0, mouth=0.5)), (TOSS[1], but(STAND, hyaw=26.0, hip=(0, 60, -31), chest=(0, 64, 22), chest_p=4.0, head=(0, 139, 53), hpitch=7.0, mouth=0.2, **JOY)),
+    (1.72, dict(hroll=8.0)), (2.24, dict(hyaw=26.0)), (2.42, dict(hroll=0.0, head=(0, 131, 61), hpitch=1.0, hip=(0, 60, -28), chest=(0, 61, 26), chest_p=0.0)), (2.54, {}), (2.8, STAND)],
     {**{f: [(0.36, 0.36 + A2, [(0.36 + 0.45 * A2, (q[0], 26 if f[0] == 'f' else 17, q[2] + (0 if f[0] == 'f' else 16)), -52), (0.36 + 0.8 * A2, (q[0], 9, q[2] + (6 if f[0] == 'f' else -5)), -16)])] for f, q in ((f, STAND[f]) for f in ('fl', 'bl', 'br'))},
      'fr': [(0.36, 0.36 + A2, [(0.36 + 0.45 * A2, (-12, 23, 29), -52), (0.36 + 0.8 * A2, (-12, 8, 35), -16)]),
-            (1.56, 2.18, [(1.68, (-12, 17, 40), -62), (1.78, (-12, 12, 56), -10), (1.84, (-12, 2.5, 57), 0), (1.96, (-12, 1.2, 40), -8), (2.06, (-12, 5, 26), -30)])]},
-    path=p2, lag=EARS, over=both(paws, lambda t: dict(mouth=0.14 * hold(t, 1.16, 1.5, 0.08) * math.sin(TAU * 9 * t)))), 2.46, 'stand', 'stand', fps=30, path=p2)
+            (1.54, 2.48, [(1.68, (-13, 40, 50), -66), (1.80, (-15, 60, 63), -8), (1.93, (-15, 48, 55), -62), (2.06, (-15, 61, 63), -6), (2.18, (-14, 48, 54), -62), (2.32, (-12, 20, 40), -56)])]},      # one foreleg up, and two waves of it
+    path=p2, lag=EARS, over=both(paws, lambda t: dict(mouth=0.14 * hold(t, 1.16, 1.5, 0.08) * math.sin(TAU * 9 * t)))), 2.8, 'stand', 'stand', fps=30, path=p2)
 
 # --- the prance: its own move. It gathers itself, rises, strikes the air, and comes down as if it were nothing ----------------------------------------
 LEV = but(REAR, yaw=78.0)
@@ -95,14 +95,17 @@ clip('prance', act(2.8, [
     lag=EARS, over=both(blink(2.13, d=0.26), lambda t: dict(hip=(0, 1.2 * wave(t, 0.84, 1.36, 2), 0), mane=(9 * wave(t, 0.8, 1.5, 1.5), 0), lock=(0, 8 * bump(t, 1.98, 2.3))))), 2.8, 'stand', 'stand', fps=30)
 
 
-def rattled(t, T=1.4):
-    """Five times a second, from the nose back: head, then shoulders, then rump, then tail."""
-    s = lambda a, b, d: hold(t, a, b, 0.12) * math.sin(TAU * 5 * t - d)
-    return dict(hroll=23 * s(0.12, 0.86, 0), head=(5 * s(0.12, 0.86, 0), 0, 0), chest_w=6 * s(0.26, 0.98, 0.9), chest=(2.5 * s(0.26, 0.98, 0.9), 0, 0), hip_w=7 * s(0.44, 1.12, 1.8), hip=(2.5 * s(0.44, 1.12, 1.8), 0, 0),
-                lean=3 * s(0.26, 1.0, 1.2), ear_wl=20 * abs(s(0.12, 0.86, 0.7)), ear_wr=20 * abs(s(0.12, 0.86, 0.7)), tside=tuple(2.6 * i * s(0.5, 1.2, 2.4 + 0.3 * i) for i in range(9)))
+def rattled(t, T=1.7):
+    """Four times a second, from the nose back: head, then shoulders, then rump, then tail; and it dies away the same way."""
+    s = lambda a, b, d: hold(t, a, b, 0.10, 0.34) * math.sin(TAU * 4 * t - d)
+    h, c, r = s(0.18, 1.10, 0.0), s(0.26, 1.22, 1.6), s(0.36, 1.34, 3.0)
+    return dict(hroll=24 * h, head=(6 * h + 3 * c, 0, 0), chest_w=8 * c, chest=(5 * c, -1.2 * abs(c), 0), hip_w=8 * r, hip=(5.5 * r, -1.2 * abs(r), 0), lean=3.5 * c,
+                ear_wl=22 * abs(s(0.18, 1.10, 0.8)), ear_wr=22 * abs(s(0.18, 1.10, 0.8)), tside=tuple((3 + 2.2 * i) * s(0.44, 1.40, 4.4 + 0.3 * i) for i in range(9)))
 
 
-clip('shake_off', seat([(0, STAND), (0.14, dict(head=(0, 122, 60), hpitch=-4.0, hyaw=20.0, hip=(0, 58, -27), chest=(0, 58, 26), **JOY)), (0.92, {}), (1.10, dict(head=(0, 139, 58), hpitch=10.0, ear_l=14.0, ear_r=14.0, hyaw=34.0)), (1.4, STAND)], over=rattled), 1.4, 'stand', 'stand', fps=30)
+_BRACED = dict(yaw=66.0, hyaw=14.0, fl=(17, 0, 38), fr=(-17, 0, 30), bl=(19, 0, -40), br=(-19, 0, -31))
+clip('shake_off', act(1.9, [(0, STAND), (0.20, dict(_BRACED, head=(0, 118, 60), hpitch=-8.0, hip=(0, 56, -27), chest=(0, 55, 26), **JOY)), (1.24, {}), (1.46, dict(head=(0, 141, 57), hpitch=12.0, ear_l=14.0, ear_r=14.0, hip=(0, 62, -27), chest=(0, 63, 26))), (1.62, but(STAND, head=(0, 133, 60)))
+                            , (1.9, STAND)], dict(fl=[(0.04, 0.18, 6), (1.42, 1.56, 6)], fr=[(0.10, 0.22, 6), (1.54, 1.68, 6)], br=[(0.02, 0.16, 5), (1.36, 1.50, 5)], bl=[(0.08, 0.22, 5), (1.48, 1.62, 5)]), over=rattled, lag=EARS), 1.9, 'stand', 'stand', fps=30)
 
 # --- rubbed: it stretches its neck and wobbles its lip, the way a horse does when you find the spot --------------------------------------------------------
 T0 = but(SIT, chest=(0, 66, 16), head=(0, 124, 40), hpitch=10.0, mouth=0.5, ear_wl=14.0, ear_wr=14.0, ear_l=-10.0, ear_r=-10.0, **JOY)
@@ -112,7 +115,7 @@ def giggle(t, T=0.64):
     a = TAU * t / T
     s, c = math.sin(a), math.cos(a)
     d = 0.5 - 0.5 * math.cos(2 * a)
-    return dict(lean=5 * c - 5, hroll=-10 * c + 10, head=(4 * c - 4, -4 * d, 0), chest=(0, -3 * d, 0), hip=(0, -1.5 * d, 0), mouth=0.42 * d, tongue=0.5 * d, fl=(0, 10 * max(0.0, s) ** 1.5, 5 * max(0.0, s)), fr=(0, 10 * max(0.0, -s) ** 1.5, 5 * max(0.0, -s)),
+    return dict(lean=6 * c - 6, hroll=-10 * c + 10, head=(4 * c - 4, -4 * d, 0), chest=(-3 * s, -4 * d, 0), chest_w=8 * s, hip=(3 * s, -1.5 * d, 0), hip_w=-6 * s, tside=tuple(2.2 * i * s for i in range(9)), mouth=0.42 * d, tongue=0.5 * d, fl=(0, 10 * max(0.0, s) ** 1.5, 5 * max(0.0, s)), fr=(0, 10 * max(0.0, -s) ** 1.5, 5 * max(0.0, -s)),
                 fl_p=-38 * max(0.0, s), fr_p=-38 * max(0.0, -s), ear_wl=8 * c - 8, ear_wr=-8 * c + 8, tail=(8 * d, 0))
 
 
@@ -122,39 +125,46 @@ clip('tickle-in', seat([(0, SIT), (0.10, dict(ear_l=-16.0, ear_r=-16.0, head=(0,
                         , (0.4, START)]), 0.4, 'sit', 'tickled', fps=30)
 clip('tickle', lambda t: add(dict(START), giggle(t)), 0.64, 'tickled', 'tickled', loop=True, fps=30, still=True)
 clip('tickle-out', seat([(0, START), (0.16, dict(lean=0.0, hroll=0.0, head=(0, 126, 38), mouth=0.2)), (0.30, dict(chest=(0, 64, 16), head=(0, 121, 40), mouth=0.6)), (0.46, dict(chest=(0, 69, 14), head=(0, 132, 35), mouth=0.1)),
-                         (0.66, but(SIT, hpitch=12.0, ear_l=16.0, ear_r=16.0, look=(0.0, 3.0))), (0.95, SIT)]), 0.95, 'tickled', 'sit', fps=15)
+                         (0.66, but(SIT, hpitch=12.0, ear_l=16.0, ear_r=16.0, look=(0.0, 3.0))), (0.95, SIT)]), 0.95, 'tickled', 'sit', fps=15, fast=[(0, 0.66)])
 
 # --- picked up, held, let go ----------------------------------------------------------------------------------------------------------------------------------
-clip('pickup', seat([(0, SIT), (0.12, dict(hip=(0, 39, -24), chest=(0, 74, 13), head=(0, 142, 28), hpitch=0.0, wide=1.16, ear_l=-22.0, ear_r=-22.0)), (0.28, but(HELD, yaw=26.0, y=14.0, tail=(4.0, 30.0), wide=1.16, head=(0, 137, 50), **feet((26, 34), (12, -10), fp=-54.0, bp=-36.0))),
-                     (0.46, but(HELD, y=29.0, tail=(8.0, 10.0), **feet((4, 36), (-14, -30), fp=-22.0, bp=-30.0))), (0.66, HELD)]), 0.66, 'sit', 'held', fps=30)
+clip('pickup', seat([(0, SIT), (0.12, dict(hip=(0, 39, -24), chest=(0, 79, 12), chest_p=50.0, head=(0, 151, 28), hpitch=0.0, wide=1.18, ear_l=-22.0, ear_r=-22.0)),      # its head goes first
+                     (0.26, but(HELD, yaw=5.0, y=6.0, hip=(0, 47, -20), chest=(0, 91, 11), head=(0, 160, 31), wide=1.18, floor=0.65, tail=(-14.0, 16.0), ear_l=-24.0, ear_r=-24.0, fl=(13, 16, 32), fr=(-13, 12, 30), bl=(32, -5, 6), br=(-32, -5, 6), fl_p=-26.0, fr_p=-32.0, bl_p=-8.0, br_p=-8.0)),      # its forelegs leave the floor, and then its hind ones
+                     (0.42, but(HELD, yaw=30.0, y=38.0, hip=(0, 46, -17), chest=(0, 89, 12), head=(0, 155, 33), wide=1.14, ear_l=-20.0, ear_r=-20.0, bl=(14, -30, -8), br=(-14, -34, -14), bl_p=-44.0, br_p=-48.0)), (0.60, but(HELD, yaw=47.0, y=29.0)), (0.80, HELD)],
+                    lag=dict(EARS, tail=0.05)), 0.80, 'sit', 'held', fps=30)
 
 
-def paddling(t, T=1.6):
-    """Its legs go slowly in diagonal pairs, like something swimming; its body rocks a little."""
-    a = TAU * t / T
-    s, c = math.sin(a), math.cos(a) - 1
-    return dict(fl=(0, 3 * c, 6 * s), br=(0, 3 * c, 6 * s), fr=(0, -3 * c, -6 * s), bl=(0, -3 * c, -6 * s), fl_p=9 * s, br_p=9 * s, fr_p=-9 * s, bl_p=-9 * s, lean=2.5 * s, hroll=-2 * s, hyaw=7 * s, tside=tuple(1.6 * i * math.sin(a - 0.25 * i) + 1.6 * i * math.sin(0.25 * i) for i in range(9)))
+def dangling(t, T=1.6):
+    """It hangs from the scruff and swings: its rump, then its legs, each in its own time, then its tail."""
+    q = lambda late: math.sin(TAU * t / T - late) + math.sin(late)
+    a, rump, legs, toes = q(0.0), q(0.4), q(0.8), q(1.2)
+    k = q(2.4)
+    return dict(lean=3.5 * a, hip=(5 * rump, 0, 0), hip_w=5 * rump, fl=(4 * rump, 2 * k, 4 * legs), fr=(4 * rump, -2 * k, -4 * legs), bl=(9 * legs, 2 * k, 5 * toes), br=(9 * legs, -2 * k, -5 * toes),
+                fl_p=7 * toes, fr_p=-7 * toes, bl_p=8 * toes, br_p=-8 * toes, hroll=-2 * a, hyaw=4 * a, mane=(0.0, 5 * rump), tside=tuple(1.5 * i * q(1.0 + 0.2 * i) for i in range(9)))
 
 
-clip('held', rest(HELD, paddling, blink(1.0)), 1.6, 'held', 'held', loop=True, fps=15, still=True)
-clip('let-go', seat([(0, HELD), (0.12, dict(ear_l=-22.0, ear_r=-22.0, lid_l=0.6, lid_r=0.6)), (0.28, AIR)]), 0.28, 'held', 'air', fps=30)
-clip('put-down', seat([(0, HELD), (0.24, but(SIT, y=0.0, tail=(4.0, 24.0), hip=(0, 34, -26), hip_p=30.0, chest=(0, 60, 16), chest_p=32.0, head=(0, 118, 40), hpitch=-3.0, lid_l=1.0, lid_r=1.0, fat=1.05)), (0.40, but(SIT, chest=(0, 72, 13), head=(0, 139, 31), hpitch=11.0, ear_l=8.0, ear_r=8.0)), (0.72, SIT)]),
-     0.72, 'held', 'sit', fps=15, fast=[(0, 0.36)])
+clip('held', rest(HELD, dangling, blink(1.0)), 1.6, 'held', 'held', loop=True, fps=15, still=True)
+clip('let-go', seat([(0, HELD), (0.12, dict(ear_l=-22.0, ear_r=-22.0, tail=(-6.0, 0.0))), (0.26, but(AIR, tail=(34.0, 6.0), tlag=tuple(0.3 * v for v in AIR['tlag']), loft=0.55, floor=0.8)), (0.46, AIR)]), 0.46, 'held', 'air', fps=30)
+clip('put-down', seat([(0, HELD), (0.12, but(HELD, yaw=30.0, y=6.0, hip=(0, 48, -20), hip_p=40.0, chest=(0, 84, 13), chest_p=42.0, head=(0, 150, 34), look=(0.0, -2.5), floor=0.6, tail=(-10.0, 12.0), fl=(12, 5, 34), fr=(-12, 4, 33), bl=(24, -4, 0), br=(-24, -4, 2), fl_p=-12.0, fr_p=-16.0, bl_p=-6.0, br_p=-6.0)),      # its hooves find the floor
+                       (0.26, but(SIT, tail=(14.0, 34.0), hip=(0, 32, -26), hip_p=31.0, chest=(0, 60, 16), chest_p=32.0, head=(0, 122, 39), hpitch=1.0, lid_l=1.0, lid_r=1.0, fat=1.06)), (0.33, dict(head=(0, 114, 41), hpitch=-6.0, ear_l=-10.0, ear_r=-10.0, tail=(4.0, 44.0))),
+                       (0.54, but(SIT, chest=(0, 72, 13), head=(0, 139, 31), hpitch=11.0, ear_l=8.0, ear_r=8.0, tail=(-8.0, 50.0))), (0.86, SIT)]), 0.86, 'held', 'sit', fps=15, fast=[(0, 0.6)])
 
 
 def tumbling(t, T=0.8):
     a = TAU * t / T
     s, c = math.sin(a), 1 - math.cos(a)
-    return dict(fl=(0, 4 * s, 3 * c), fr=(0, -4 * s, 3 * c), bl=(0, -4 * s, -3 * c), br=(0, 4 * s, -3 * c), head=(0, 0.8 * c, 0), ear_l=4 * c, ear_r=5 * c, tail=(5 * s, 0), tside=tuple(1.4 * i * math.sin(a) for i in range(9)))
+    flut = lambda i: math.sin(2 * a - 0.5 * i) + math.sin(0.5 * i)
+    return dict(fl=(0, 9 * s, 5 * c), fr=(0, -9 * s, 5 * c), bl=(0, -8 * s, -5 * c), br=(0, 8 * s, -5 * c), fl_p=10 * s, fr_p=-10 * s, tlag=tuple(1.1 * i * flut(i) for i in range(9)), loft=0.05 * math.sin(2 * a), head=(0, 0.8 * c, 0), ear_l=4 * c, ear_r=5 * c, tail=(5 * s, 0), tside=tuple(1.4 * i * math.sin(a) for i in range(9)))
 
 
-clip('air', rest(AIR, tumbling), 0.8, 'air', 'air', loop=True, fps=15, still=True)
+clip('air', rest(AIR, tumbling), 0.8, 'air', 'air', loop=True, fps=30, still=True)
 WIDE = dict(fl=(19, 0, 41), fr=(-19, 0, 32), bl=(20, 0, -43), br=(-20, 0, -34))
-clip('land', act(1.05, [(0, AIR), (0.10, but(STAND, yaw=72.0, y=0.0, hip=(0, 58, -28), hip_p=-4.0, chest=(0, 60, 26), head=(0, 126, 60), wide=1.1, ear_l=-16.0, ear_r=-16.0, tail=(52.0, 0.0), **WIDE)),
-                        (0.20, dict(yaw=80.0, hip=(0, 41, -30), chest=(0, 41, 27), chest_p=-3.0, head=(0, 102, 60), hpitch=-6.0, fat=1.07, lid_l=1.0, lid_r=1.0)), (0.40, but(STAND, hip=(0, 65, -27), chest=(0, 67, 26), head=(0, 143, 57), hpitch=11.0, tail=(46.0, 0.0), **WIDE)),
-                        (0.62, but(STAND, hip=(0, 58.5, -27), chest=(0, 60, 26), head=(0, 130, 61))), (0.74, dict(hip=(0, 61, -27), hyaw=30.0)), (1.05, STAND)],
-                 dict(fr=[(0.0, 0.08, [(0.04, (-15, 12, 38), -30)]), (0.46, 0.62, 6)], fl=[(0.0, 0.10, [(0.05, (15, 14, 44), -30)]), (0.54, 0.70, 6)], br=[(0.0, 0.10, [(0.05, (-16, 9, -26), -20)]), (0.62, 0.78, 5)], bl=[(0.0, 0.11, [(0.05, (16, 10, -32), -20)]), (0.70, 0.86, 5)]),
-                 lag=EARS), 1.05, 'air', 'stand', fps=15, fast=[(0, 0.5)])
+clip('land', act(1.15, [(0, AIR), (0.067, but(AIR, yaw=62.0, y=0.0, hip=(0, 58, -28), hip_p=-4.0, chest=(0, 60, 26), chest_p=0.0, head=(0, 127, 58), **WIDE)),      # its legs reach down and find it; its hair is still in the air
+                        (0.17, dict(yaw=80.0, hip=(0, 41, -30), hip_p=0.0, chest=(0, 41, 27), chest_p=-3.0, head=(0, 102, 60), hyaw=30.0, hpitch=-6.0, fat=1.07, mouth=0.0, lid_l=1.0, lid_r=1.0, loft=0.5, tail=(74.0, 6.0), tlag=tuple(0.7 * v for v in AIR['tlag']))), (0.25, dict(loft=0.05, head=(0, 101, 60), tail=(60.0, 3.0), tlag=tuple(0.35 * v for v in AIR['tlag']))),
+                        (0.36, dict(loft=-0.12, bounce=(0.14,), tail=(36.0, 0.0), tlag=(0.0,) * 9, hip=(0, 50, -28), chest=(0, 51, 27), head=(0, 117, 59))), (0.48, but(STAND, hip=(0, 65, -27), chest=(0, 67, 26), head=(0, 143, 57), hpitch=11.0, tail=(46.0, 0.0), **WIDE)),
+                        (0.70, but(STAND, hip=(0, 58.5, -27), chest=(0, 60, 26), head=(0, 130, 61))), (0.82, dict(hip=(0, 61, -27), hyaw=30.0)), (1.15, STAND)],
+                 dict(fr=[(0.0, 0.067, 0), (0.54, 0.70, 6)], fl=[(0.0, 0.067, 0), (0.62, 0.78, 6)], br=[(0.0, 0.067, 0), (0.70, 0.86, 5)], bl=[(0.0, 0.067, 0), (0.78, 0.94, 5)]),
+                 lag=EARS), 1.15, 'air', 'stand', fps=30)
 
 # --- dizzy: the first steps of a foal ---------------------------------------------------------------------------------------------------------------------------
 SPLAY = but(STAND, yaw=62.0, hyaw=18.0, hip=(0, 53, -26), chest=(0, 53, 24), head=(0, 120, 56), hpitch=0.0, fl=(27, 0, 44), fr=(-27, 0, 32), bl=(26, 0, -40), br=(-28, 0, -28), fl_w=12.0, fr_w=12.0, bl_w=12.0, br_w=12.0, dizzy=1.0, ear_wl=26.0, ear_wr=-6.0, ear_l=-10.0, tail=(20.0, 0.0), mouth=0.2)
@@ -167,9 +177,9 @@ def reeling(t):
                 hip=(3 * k * e * math.sin(a - 1.2), -3 * k * e * max(0.0, -math.sin(a)), 0), spin=360 * min(t, 2.34) / 0.8 if 0.04 < t < 2.36 else 0.0, ear_wl=12 * e * math.sin(a - 0.8), ear_wr=-12 * e * math.sin(a - 0.8))
 
 
-clip('dizzy', act(3.3, [(0, STAND), (0.06, dict(dizzy=1.0)), (0.36, SPLAY), (2.30, {}), (2.40, dict(dizzy=0.0, lid_l=1.0, lid_r=1.0, ear_wl=0.0, ear_wr=0.0, ear_l=0.0, mouth=0.0, head=(0, 124, 58))), (2.78, but(STAND, head=(0, 128, 60), lid_l=0.9, lid_r=0.9)), (2.96, dict(wide=1.06, lid_l=0.0, lid_r=0.0, head=(0, 138, 58), hpitch=8.0, ear_l=12.0, ear_r=12.0)), (3.3, STAND)],
+clip('dizzy', act(3.3, [(0, STAND), (0.14, dict(head=(5, 131, 59), hroll=8.0, ear_l=-8.0, mouth=0.1)), (0.20, dict(lid_l=1.0, lid_r=1.0)), (0.23, dict(dizzy=1.0)), (0.27, {}), (0.36, SPLAY), (2.28, {}), (2.34, dict(lid_l=1.0, lid_r=1.0)), (2.38, dict(dizzy=0.0)), (2.44, dict(dizzy=0.0, lid_l=1.0, lid_r=1.0, ear_wl=0.0, ear_wr=0.0, ear_l=0.0, mouth=0.0, head=(0, 124, 58))), (2.78, but(STAND, head=(0, 128, 60), lid_l=0.9, lid_r=0.9)), (2.96, dict(wide=1.06, lid_l=0.0, lid_r=0.0, head=(0, 138, 58), hpitch=8.0, ear_l=12.0, ear_r=12.0)), (3.3, STAND)],
                   dict(fr=[(0.04, 0.18, 7), (2.34, 2.50, 6)], bl=[(0.10, 0.26, 6), (2.42, 2.58, 6)], fl=[(0.18, 0.34, 7), (2.50, 2.66, 6)], br=[(0.24, 0.38, 6), (2.58, 2.74, 6)]), lag=EARS,
-                  over=both(reeling, lambda t: dict(hroll=12 * wave(t, 2.40, 2.88, 2.4, 0.2), head=(3 * wave(t, 2.40, 2.88, 2.4, 0.2), 0, 0)))), 3.3, 'stand', 'stand', fps=15, fast=[(0, 0.4), (2.36, 2.9)])
+                  over=both(reeling, lambda t: dict(hroll=12 * wave(t, 2.40, 2.88, 2.4, 0.2), head=(3 * wave(t, 2.40, 2.88, 2.4, 0.2), 0, 0)))), 3.3, 'stand', 'stand', fps=15, fast=[(0, 0.5), (2.26, 3.0)])
 
 # --- up the wall, by diagonals, as if it were level ground --------------------------------------------------------------------------------------------------------
 CLIMB_T, GAIN = 1.0, 66.0
@@ -184,14 +194,16 @@ def climb(t, down=False):
     for n, a in (('fr', 0.0), ('bl', 0.04), ('fl', 0.50), ('br', 0.54)):
         x, y, z = WALL[n]
         o = _out(f, a, a + 0.26)
-        p[n] = (x, y + GAIN * _bt(f, a, a + 0.26) - Y, z - (17 if n[0] == 'f' else 13) * o)
+        p[n] = (x, y + GAIN * _bt(f, a, a + 0.26) - Y, z - (10 if n[0] == 'f' else 13) * o)
         p[n + '_p'] = 90 - 44 * o
     pull = _out(f, 0.14, 0.46) + _out(f, 0.64, 0.96)
-    r = math.sin(TAU * (f - 0.08))
-    p['chest'], p['hip'] = (1.5 * r, WALL['chest'][1] + 2.5 * pull, WALL['chest'][2] + 2 * pull), (-1.5 * r, WALL['hip'][1] - 2 * pull, WALL['hip'][2] + 1.5 * pull)
+    r, sag = math.sin(TAU * (f - 0.08)), _out(f, 0.06, 0.18) + _out(f, 0.56, 0.68)      # it sinks a little on to its hocks before each pull
+    look = _out(f, 0.0, 0.26) + _out(f, 0.50, 0.76)                       # and looks up at the hoof that is reaching
+    p['chest'], p['hip'] = (1.5 * r, WALL['chest'][1] + 3.5 * pull - 4 * sag, WALL['chest'][2] + 2 * pull), (-1.5 * r, WALL['hip'][1] - 2 * pull - 4 * sag, WALL['hip'][2] + 1.5 * pull)
     p['chest_w'], p['hip_w'], p['lean'] = 4 * r, -4 * r, 0.0
-    p['head'] = (2 * r, WALL['head'][1] + 1.5 * pull, WALL['head'][2])
-    p['hyaw'], p['hpitch'], p['hroll'] = WALL['hyaw'] - (6 if down else 0), WALL['hpitch'] + 3 * pull - (16 if down else 0), 3 * r
+    p['head'] = (2 * r, WALL['head'][1] + 2.5 * pull - 3 * sag, WALL['head'][2] - 3 * look)
+    p['hyaw'], p['hpitch'], p['hroll'] = WALL['hyaw'] - (6 if down else 0), WALL['hpitch'] + 2 * pull + (10 * look if not down else -16), 3 * r
+    p['look'], p['mane'] = (0.0, 2.5 * look * (-1 if down else 1)), (10.0 + 6 * pull, 0.0)
     p['tail'], p['twinkle'] = (14.0, 9 * math.sin(TAU * (f - 0.2))), f
     return p
 
@@ -248,15 +260,18 @@ clip('celebrate', seat(keys + [(land3 + 0.2, but(STAND, head=(0, 141, 57), hpitc
 
 def dance(t):
     f = (t + 0.0) % 1.0
-    p = but(STAND, yaw=56.0, hyaw=22.0, tail=(52.0, 14 * math.sin(TAU * (f - 0.25))), twinkle=f, mouth=0.18, ear_l=8.0, ear_r=8.0, **JOY)
+    p = but(STAND, yaw=56.0, hyaw=22.0, twinkle=f, mouth=0.18, ear_l=8.0, ear_r=8.0, **JOY)
     for n in ('fl', 'fr', 'bl', 'br'):
-        p[n], p[n + '_p'] = hoof('step', STEP, n, f)
-    s = math.cos(TAU * (f - 0.26))                                       # over the diagonal that is down
-    up = math.cos(TAU * 2 * (f - 0.01))
-    p['lean'], p['hip'], p['chest'] = 4 * s, (3 * s, 61 + 2.4 * up, -27), (-2 * s, 63 + 2.6 * up, 26)
-    p['hip_w'], p['chest_w'] = 6 * s, -4 * s
-    p['head'], p['hroll'], p['hpitch'] = (-3 * s, 137 + 2.0 * up, 58), -7 * s, 7 - 4 * up
-    p['ear_wl'], p['ear_wr'] = 8 * s, -8 * s
+        q, toe = hoof('step', STEP, n, f)
+        p[n], p[n + '_p'] = (q[0], q[1] * (1.75 if n[0] == 'f' else 1.35), q[2] + (0.28 * q[1] if n[0] == 'f' else 0)), toe * 1.25
+    s, late = math.cos(TAU * (f - 0.26)), math.cos(TAU * (f - 0.34))      # over the diagonal that is down; and a beat behind it
+    b = (2 * (f - 0.01)) % 1.0                                            # two bounces: down fast, up slow
+    up = lambda u: math.cos(TAU * (u if u < 0 else (0.5 * u / 0.38 if u < 0.38 else 0.5 + 0.5 * (u - 0.38) / 0.62)))
+    v, w = up(b), up((b - 0.12) % 1.0)
+    p['lean'], p['hip'], p['chest'] = 5 * s, (4 * s, 60 + 5.0 * v, -27), (-3 * s, 62 + 5.5 * v, 26)
+    p['hip_w'], p['chest_w'] = 8 * s, -7 * s
+    p['head'], p['hroll'], p['hpitch'] = (-4 * s, 136 + 5.5 * w, 58), -11 * late, 7 - 7 * w
+    p['tail'], p['ear_wl'], p['ear_wr'] = (52.0 + 7 * w, 18 * math.sin(TAU * (f - 0.25))), 10 * late, -10 * late
     return p
 
 
@@ -265,31 +280,31 @@ D0 = POSES['dance'] = CLIPS['dance'].pose(0)
 HAIR0 = {k: D0[k] for k in ('tlag', 'tside', 'mane', 'lock')}
 clip('dance-in', act(0.6, [(0, STAND), (0.16, dict(head=(0, 129, 61), hpitch=0.0, ear_l=8.0, ear_r=8.0)), (0.36, but(D0, **{k: STAND[k] for k in HAIR0}, yaw=70.0, hyaw=26.0, head=(0, 141, 57), fl=STAND['fl'], fr=STAND['fr'], bl=STAND['bl'], br=STAND['br'], **{f + '_p': 0.0 for f in ('fl', 'fr', 'bl', 'br')})), (0.6, D0)],
                      dict(fl=[(0.12, 0.30, 8), (0.34, 0.60, 14)], br=[(0.12, 0.30, 6), (0.34, 0.60, 9)], fr=[(0.24, 0.40, 9), (0.52, 0.60, 2)], bl=[(0.24, 0.40, 7), (0.52, 0.60, 2)]), lag=EARS), 0.6, 'stand', 'dance', fps=30, still=True)
-clip('dance-out', act(0.8, [(0, D0), (0.26, dict(head=(0, 143, 56), hpitch=15.0, mouth=0.4)), (0.5, but(STAND, head=(0, 128, 62), hpitch=0.0, lid_l=0.9, lid_r=0.9)), (0.8, STAND)],
-                      dict(fr=[(0.02, 0.26, 16)], bl=[(0.02, 0.26, 10)], fl=[(0.22, 0.44, 12)], br=[(0.22, 0.44, 8)]), lag=EARS), 0.8, 'dance', 'stand', fps=30, still=True)
+clip('dance-out', act(1.3, [(0, D0), (0.20, dict(yaw=62.0, head=(0, 128, 61), hpitch=-8.0, hip=(0, 57, -27), chest=(0, 57, 26))), (0.44, dict(yaw=72.0, head=(0, 152, 48), hpitch=25.0, hroll=-8.0, mouth=0.5, chest=(0, 67, 24), chest_p=5.0, hip=(0, 60, -27))), (0.60, dict(head=(0, 151, 49), hroll=7.0)),      # it ends on a toss of the head
+                              (0.84, but(STAND, head=(0, 126, 63), hpitch=-4.0, happy=1.0, lid_l=1.0, lid_r=1.0)), (1.02, dict(head=(0, 138, 58), hpitch=8.0)), (1.3, STAND)],
+                      dict(fr=[(0.02, 0.24, 16)], bl=[(0.02, 0.24, 10)], fl=[(0.24, 0.50, 22)], br=[(0.52, 0.70, 8)]), lag=EARS), 1.3, 'dance', 'stand', fps=30)
 
 # --- flying: a slow gallop on air ---------------------------------------------------------------------------------------------------------------------------------------------
 HIGH = 139.0                                                             # the game's 46 px
 
 
 def gallop(t, T=1.34):
-    """Gathered, opening, stretched, and the hind legs swinging under again."""
+    """Gathered; flung open; a long float, stretched; and the hind legs swinging under again. Its mane and tail stream behind."""
     f = t / T % 1.0
-    s = 0.5 - 0.5 * math.cos(TAU * f)                                     # 0 gathered, 1 stretched
-    w = lambda d: 0.5 - 0.5 * math.cos(TAU * (f - d))
-    d = math.sin(TAU * f)
-    p = but(STAND, yaw=84.0, hyaw=34.0, tail=(44.0, 0.0), mane=(24.0, 0.0), twinkle=f, ear_l=2.0, ear_r=2.0)
-    p['hip'], p['chest'], p['belly'] = (0, 62 + 2 * d, -23 - 8 * s), (0, 64 + 3 * d, 21 + 8 * s), 3 - 7 * s
-    p['hip_p'], p['chest_p'] = 8 - 16 * s, 2 + 6 * d
-    p['head'], p['hpitch'] = (0, 137 - 5 * s + 1.5 * d, 54 + 11 * s), 6 + 4 * d
-    for n, sd, dly in (('fl', 1, 0.0), ('fr', -1, 0.07)):
-        k = w(dly)
-        lift = max(0.0, math.sin(TAU * (f - dly)))
-        p[n], p[n + '_p'] = (sd * 11, 20 + 12 * k + 16 * lift, 12 + 52 * k), -58 + 44 * k - 30 * lift
-    for n, sd, dly in (('bl', 1, 0.05), ('br', -1, 0.12)):
-        k = w(dly)
-        lift = max(0.0, -math.sin(TAU * (f - dly)))
-        p[n], p[n + '_p'] = (sd * 12, 14 + 8 * k + 12 * lift, -10 - 54 * k), -10 - 66 * k - 20 * lift
+    open_ = lambda u: float(K.ease((u % 1.0 - 0.20) / 0.24) * (1 - K.ease((u % 1.0 - 0.72) / 0.28)))      # 0 gathered, 1 stretched
+    s, d = open_(f), math.cos(TAU * (f - 0.46))                           # it rises as it opens, and sinks as it floats
+    rows = (0, 13, 21, 22, 21, 14, 3, -7, -16)                            # takes the droop out of it
+    wave_ = [math.sin(TAU * (2 * f - 0.11 * i)) for i in range(9)]
+    p = but(STAND, yaw=84.0, hyaw=34.0, tail=(12.0 + 4 * d, 0.0), tlag=tuple(r + (1.5 + 1.3 * i) * w for i, (r, w) in enumerate(zip(rows, wave_))), mane=(44.0 + 8 * s, 5 * wave_[2]), twinkle=f, ear_l=-6.0 - 8 * s, ear_r=-6.0 - 8 * s, floor=0.5)
+    p['hip'], p['chest'], p['belly'] = (0, 62 + 5 * d, -23 - 8 * s), (0, 65 + 6.5 * d, 21 + 8 * s), 3 - 7 * s
+    p['hip_p'], p['chest_p'] = 9 - 15 * s + 3 * d, 2 + 8 * d
+    p['head'], p['hpitch'] = (0, 138 - 5 * s + 5 * d, 54 + 11 * s), 7 + 5 * d
+    for n, sd, dly in (('fl', 1, 0.0), ('fr', -1, 0.06)):
+        k, lift = open_(f - dly), max(0.0, math.sin(TAU * ((f - dly) % 1.0) / 0.9)) if (f - dly) % 1.0 < 0.45 else 0.0
+        p[n], p[n + '_p'] = (sd * 11, 20 + 14 * k + 16 * lift + 4 * d, 12 + 54 * k), -58 + 48 * k - 30 * lift
+    for n, sd, dly in (('bl', 1, 0.04), ('br', -1, 0.10)):
+        k, lift = open_(f - dly), max(0.0, math.sin(math.pi * (((f - dly) % 1.0) - 0.72) / 0.28)) if (f - dly) % 1.0 > 0.72 else 0.0
+        p[n], p[n + '_p'] = (sd * 12, 14 + 12 * k + 12 * lift + 4 * d, -10 - 56 * k), -10 - 68 * k - 20 * lift
     return p
 
 

@@ -5,7 +5,7 @@ same face, horn, ringlets, streaked mane and tail, fluffy ankles and little hoov
 two sizes; this is one, between them. It stands a little taller, so that a gait can be read.
 
 The names in a pose are the kitten's, so kit_act works on it (panda_model.py says what they mean). Its own:
-  tail (lift at the root, swing), tlag and tside (what the springs add at each of nine joints), mane (back, sideways), bounce (its curls longer or shorter),
+  tail (lift at the root, swing), tlag and tside (what the springs add at each of nine joints), mane (back, sideways), bounce (its curls longer or shorter), loft (its bunches blown up and out: it is falling),
   lock (the forelock, sideways and up), part (+1 or -1: which way the forelock falls; it swings across as it turns round),
   twinkle (the glint by the horn).
 Hair is ropes: smooth curves of short lengths whose streaks are places round the straight rope, so they bend with it.
@@ -37,7 +37,7 @@ STAND = dict(
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=0.0, br_w=0.0,
     ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # + pricked forward, - laid back; and tipped outwards
     lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, tight=0.0, brow=0.0, dizzy=0.0, spin=0.0, breath=0.0,
-    tail=(38.0, 0.0), tlag=(0.0,) * 9, tside=(0.0,) * 9, mane=(0.0, 0.0), bounce=(0.0,), lock=(0.0, 0.0), part=1.0, twinkle=0.0, floor=1.0,
+    tail=(38.0, 0.0), tlag=(0.0,) * 9, tside=(0.0,) * 9, mane=(0.0, 0.0), bounce=(0.0,), lock=(0.0, 0.0), part=1.0, twinkle=0.0, floor=1.0, loft=0.0,
 )
 SIT = dict(
     STAND, yaw=0.0, hip=(0, 37, -25), hip_p=36.0, chest=(0, 69, 14), chest_p=40.0, belly=0.0, head=(0, 133, 34), hyaw=0.0, hpitch=5.0,
@@ -220,7 +220,7 @@ def model(p, version=''):
         pts = [q]
         for i in range(5):
             w = (i + 1) / 5
-            q = q + unit(R @ v3(sd * (0.80 - 0.62 * w), 0, -0.22 + 0.22 * w) + v3(0, -1, 0) + (v3(1, 0, 0) * ms - Fb * mb) * w) * 17 * (1 + p['bounce'][0] * w)
+            q = q + unit(R @ v3(sd * (0.80 - 0.62 * w), 0, -0.22 + 0.22 * w) + R @ v3(sd * 0.45 * p['loft'] * (1 - w), 0, 0) + v3(0, -1 + 3.0 * p['loft'] * (0.30 + 0.70 * w), 0) + (v3(1, 0, 0) * ms - Fb * mb) * w) * 17 * (1 + p['bounce'][0] * w)
             c = W(hip) + (W(chest) - W(hip)) * min(1.1, max(0.0, float((q - W(hip)) @ (W(chest) - W(hip))) / float(d @ d)))
             e = q - c                                                    # it lies over the shoulder, not through it
             gap, need = float(np.linalg.norm(e)), 37.0
@@ -291,7 +291,7 @@ def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     on = lambda *P: [(q[0] + a * wd * ac[0] + b * up[0], q[1] + a * wd * ac[1] + b * up[1]) for a, b in P]
     cv.put(at, ((x * sd + f.look[0] * sd - 15.5) / 11.0) ** 2 + ((y + f.look[1] + 17.0) / 5.4) ** 2 < 1, look.blush, 0.55, only=head)
     ex, ey = 12.0 * f.wide, 14.0 * f.wide
-    if dizzy > 0.5:
+    if dizzy > 0.5 and lid <= 0.84:
         d = np.hypot(x, y * 0.86)
         cv.put(at, d < ex, '#FFFFFF', only=head)
         cv.put(at, (((d / 4.4 - (np.degrees(np.arctan2(y, x)) * sd + spin) / 360.0) % 1.0) < 0.42) & (d < ex), look.eye, only=head)

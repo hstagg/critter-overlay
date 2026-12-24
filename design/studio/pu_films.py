@@ -33,7 +33,7 @@ NAMES = {'stand-rest': 'Standing', 'sit-rest': 'Sitting', 'walk-start': 'Setting
          'turn': 'Turning round', 'sit-down': 'Sitting down', 'stand-up': 'Getting up', 'panda_roll': 'The roll', 'prance': 'The prance', 'loaf-rest': 'Lying down', 'fall-asleep': 'Falling asleep', 'nap': 'Asleep',
          'wake': 'Waking', 'look_at_cursor': 'Watching the pointer', 'pickup': 'Picked up', 'held': 'Held', 'let-go': 'Let go', 'air': 'Falling', 'land': 'Landing', 'wall-on': 'Onto a wall', 'climb': 'Climbing',
          'climb-down': 'Climbing down', 'wall-off': 'Letting go', 'put-down': 'Put down', 'hello': 'Hello', 'tickle-in': 'A tickle', 'tickle': 'A tickle', 'tickle-out': 'A tickle',
-         'lie-down': 'Lying down', 'loaf-up': 'Sitting up', 'wake_up': 'A stretch on waking', 'ear_flick': 'An ear flick', 'sit_and_look': 'Looking about', 'listen': 'Listening', 'yawn': 'A yawn', 'sneeze': 'A sneeze',
+         'lie-down': 'Lying down', 'loaf-up': 'Sitting up', 'wake_up': 'Just woken', 'ear_flick': 'An ear flick', 'sit_and_look': 'Looking about', 'listen': 'Listening', 'yawn': 'A yawn', 'sneeze': 'A sneeze',
          'shake_off': 'A shake', 'groom': 'Washing', 'stretch': 'A stretch', 'tail_swish': 'A swish of the tail', 'dizzy': 'Dizzy', 'hop': 'A hop', 'celebrate': 'Hooray', 'dance-in': 'Dancing', 'dance': 'Dancing',
          'dance-out': 'Dancing', 'fly-in': 'Flying', 'fly': 'Flying', 'fly-out': 'Flying', 'sniff-a': 'Nose to nose', 'play_bow-a': 'Come and play', 'bump-a': 'Bump',
          **{f'stare_contest-a-{p}': 'Who blinks first' for p in ('in', 'loop', 'out')}, **{f'mutual_groom-a-{p}': 'A wash for a friend' for p in ('in', 'loop', 'out')},
@@ -69,14 +69,14 @@ def lifted(species, rs):
     at, rs = book(species), [r if isinstance(r, tuple) else (r, 1) for r in rs]
     T = lambda c: at[c].CLIPS[c].T
     out, high, v = [], 0.0, 0.0
-    for c, n in rs:
+    for i, (c, n) in enumerate(rs):
         up = 0.0
         if c == 'pickup':
             high, up = 150.0, lambda t: 150.0 * float(K.ease(t / T('pickup')))
         elif c in ('climb', 'wall-on'):
             high += n * at[c].CLIPS[c].path(T(c))[1]
-        elif c == 'put-down':
-            high, up = 0.0, lambda t: -150.0 * float(K.ease(t / (T('put-down') * 0.6)))
+        elif c == 'held' and rs[i + 1][0] == 'put-down':                    # the hand brings it down; it is put down when it gets there
+            high, up = 0.0, (lambda end: lambda t: -150.0 * float(K.ease((t - end + 0.8) / 0.8)))(n * T('held'))
         elif c == 'let-go':
             high, v, up = high - 1100.0 * T(c) ** 2, 2200.0 * T(c), lambda t: -1100.0 * t * t
         elif c == 'air':

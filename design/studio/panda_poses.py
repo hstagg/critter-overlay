@@ -8,9 +8,9 @@ LOAF = dict(                                                            # down o
     fl=(25, 0, 72), fr=(-25, 0, 72), fl_w=-10.0, fr_w=-10.0, bl=(40, 0, -34), br=(-40, 0, -34), bl_w=24.0, br_w=24.0,
 )
 NAP = dict(LOAF, hip=(0, 44, -30), chest=(0, 41, 25), head=(0, 68, 70), hyaw=28.0, hpitch=0.0, hroll=5.0, lid_l=1.0, lid_r=1.0, cheek=0.35, ear_l=-6.0, ear_r=-6.0, fat=1.03)
-HELD = dict(                                                            # scooped under the arms
-    SIT, yaw=22.0, y=24.0, hip=(0, 48, 2), hip_p=84.0, chest=(0, 100, 0), chest_p=88.0, broad=1.14, fat=1.02, head=(0, 143, 14), hyaw=10.0, hpitch=3.0,
-    fl=(62, 104, 22), fr=(-62, 104, 22), fl_p=-18.0, fr_p=-18.0, fl_w=30.0, fr_w=30.0, elbow=(1.0, -0.6, 0.0),
+HELD = dict(                                                            # by the scruff: its head sunk in its shoulders, everything else hanging
+    SIT, yaw=22.0, y=24.0, hip=(0, 48, 2), hip_p=84.0, chest=(0, 100, 0), chest_p=88.0, broad=1.14, fat=1.02, head=(0, 140, 16), hyaw=10.0, hpitch=3.0,
+    fl=(62, 74, 24), fr=(-62, 74, 24), fl_p=-44.0, fr_p=-44.0, fl_w=16.0, fr_w=16.0, elbow=(1.0, -0.4, -0.1),
     bl=(24, -12, 14), br=(-24, -12, 14), bl_p=-26.0, br_p=-26.0, bl_w=6.0, br_w=6.0, knee=(0.4, 0.2, 1.0), ear_l=-8.0, ear_r=-8.0, wide=1.06,
 )
 AIR = dict(                                                             # a ball: chin in, four paws in. The game turns the picture

@@ -9,13 +9,14 @@ LOAF = dict(                                                            # down, 
     fl=(15, 3, 30), fr=(-15, 3, 26), fl_p=-78.0, fr_p=-78.0, bl=(24, 1, -4), br=(-24, 1, -8), bl_w=10.0, br_w=10.0, tail=(6.0, -18.0),
 )
 NAP = dict(LOAF, chest=(0, 27, 25), chest_p=-3.0, head=(0, 62, 76), fl=(30, 0, 103), fr=(-30, 0, 103), fl_p=0.0, fr_p=0.0, fl_w=8.0, fr_w=8.0, hyaw=26.0, hpitch=-3.0, hroll=5.0, lid_l=1.0, lid_r=1.0, ear_l=-8.0, ear_r=-8.0, ear_wl=22.0, ear_wr=22.0, tail=(2.0, -20.0))
-HELD = dict(
-    STAND, yaw=52.0, y=26.0, hip=(0, 56, -24), hip_p=14.0, chest=(0, 70, 24), chest_p=16.0, head=(0, 140, 50), hyaw=20.0, hpitch=2.0,
-    fl=(13, 14, 40), fr=(-13, 6, 34), fl_p=-28.0, fr_p=-34.0, bl=(14, -10, -24), br=(-14, -6, -34), bl_p=-30.0, br_p=-38.0, tail=(8.0, 0.0), ear_l=-10.0, ear_r=-10.0, wide=1.06,
+HELD = dict(                                                            # by the scruff: its back hangs, its legs hang
+    STAND, yaw=50.0, y=32.0, hip=(0, 48, -18), hip_p=48.0, chest=(0, 87, 12), chest_p=46.0, belly=-2.0, head=(0, 153, 34), hyaw=18.0, hpitch=1.0,
+    fl=(13, 27, 33), fr=(-13, 19, 28), fl_p=-34.0, fr_p=-42.0, bl=(14, -20, -6), br=(-14, -27, -13), bl_p=-30.0, br_p=-38.0, tail=(-22.0, 0.0), floor=0.5, ear_l=-10.0, ear_r=-10.0, wide=1.06,
 )
-AIR = dict(                                                             # tucked, chin in; the game turns the picture
-    STAND, yaw=40.0, y=34.0, hip=(0, 48, -20), hip_p=4.0, chest=(0, 58, 20), chest_p=14.0, belly=3.0, head=(0, 112, 42), hyaw=18.0, hpitch=-6.0,
-    fl=(13, 30, 40), fr=(-13, 24, 36), fl_p=-50.0, fr_p=-54.0, bl=(15, 10, -4), br=(-15, 12, -8), bl_p=-20.0, br_p=-20.0, tail=(30.0, 14.0), ear_l=-18.0, ear_r=-18.0, wide=1.12, mouth=0.25, grin=0.0,
+AIR = dict(                                                             # falling: its hair and tail stream up over it, its legs look for something
+    STAND, yaw=44.0, y=30.0, hip=(0, 50, -22), hip_p=6.0, chest=(0, 61, 20), chest_p=12.0, belly=1.0, head=(0, 119, 44), hyaw=18.0, hpitch=-5.0,
+    fl=(13, 26, 46), fr=(-13, 13, 34), fl_p=-44.0, fr_p=-46.0, bl=(15, 0, -20), br=(-15, 10, -8), bl_p=-34.0, br_p=-26.0,
+    tail=(84.0, 8.0), tlag=(0.0, 14.0, 20.0, 20.0, 18.0, 10.0, 2.0, -4.0, -8.0), loft=0.85, ear_l=-26.0, ear_r=-26.0, wide=1.12, mouth=0.25, grin=0.0,
 )
 WALL = dict(                                                            # up a wall to its right, a hoof's width off it
     STAND, yaw=90.0, hip=(0, 52, 4), hip_p=84.0, chest=(0, 104, 6), chest_p=84.0, head=(0, 170, -8), hyaw=30.0, hpitch=6.0,

@@ -39,6 +39,26 @@ SIT = dict(
 )
 
 
+def _apart(p):
+    """A forepaw going down past a hind foot, or up past it, goes round the inside of it: neither passes through the other."""
+    w = float(K.ease((p['hip_p'] - 6) / 12))
+    if w <= 0:
+        return p
+    p = dict(p)
+    for f, b, sd in (('fl', 'bl', 1), ('fr', 'br', -1)):
+        a = v3(p[f]) + rot(sd * p[f + '_w'], p[f + '_p']) @ v3(0, 10, 3)
+        c = v3(p[b]) + rot(sd * p[b + '_w'], p[b + '_p']) @ v3(0, 11, 2)
+        d, g = (a - c) / v3(30, 19, 31), sd * (c[0] - a[0])
+        q = 1 - d[1] ** 2 - d[2] ** 2
+        r = 30 * math.sqrt(q) if q > 0 else 0.0
+        need = (r - g) * float(K.ease((g + r) / r)) * float(K.ease((28 - p[b][1]) / 8)) if r > abs(g) else 0.0      # nought if it is well outside already, or the foot is up in the air
+        if need > 0:
+            k = 0.6 * float(K.ease(p[f][1] / 10))                        # a planted one stays where it is
+            p[f] = (p[f][0] - sd * k * need * w, *p[f][1:])
+            p[b] = (p[b][0] + sd * (1 - k) * need * w, *p[b][1:])
+    return p
+
+
 def _leg(top, ank, la, lb, pole):
     """The joint and ankle of a leg; a leg asked to reach too far stretches a little, as a cartoon's may."""
     k = min(1.4, max(1.0, np.linalg.norm(ank - top) / (la + lb - 0.5)))
@@ -83,7 +103,7 @@ def model(p, version=''):
     R = rot(p['hyaw'], p['hpitch'], p['hroll'])
     s.limb('torso', W(chest + Lc @ v3(0, 2, 6)), H - R @ v3(0, 6, 12), 33, 30, part='neck')
     # --- legs
-    feet, soles = {}, {}
+    p, feet, soles = _apart(p), {}, {}
     for n, front in (('fl', True), ('fr', True), ('bl', False), ('br', False)):
         sd = 1 if n[1] == 'l' else -1
         L = Lc if front else Lh
@@ -178,7 +198,8 @@ def _pads(cv, soles):
     C, names = K.camera(), list(cv.g.scene.groups)
     for n, (c, R, _) in soles.items():
         M = C @ R
-        if M[2, 1] > -0.60:
+        s = float(K.ease((-M[2, 1] - 0.30) / 0.36))                     # they close up as the sole turns away; none is there one frame and gone the next
+        if s < 0.25:
             continue
         w, h, cx, toe, z0, deep = PADS[n[0]]
         q = C @ (c - R @ v3(0, deep, 0))
@@ -188,7 +209,7 @@ def _pads(cv, soles):
         at, X, Y = win
         x, y, (a, b, d, e) = X - q[0], Y - q[1], (M[0, 0], M[0, 2], M[1, 0], M[1, 2])
         k = a * e - b * d
-        u, v = (e * x - b * y) / k, (a * y - d * x) / k                  # where on the sole that dot of the picture is
+        u, v = (e * x - b * y) / k / s, (a * y - d * x) / k / s                  # where on the sole that dot of the picture is
         m = (u / w) ** 2 + ((v + 3) / h) ** 2 < 1
         for i in (-1, 0, 1):
             m |= (u - i * cx) ** 2 + (v - z0 + abs(i) * 1.5) ** 2 < toe * toe
@@ -217,7 +238,7 @@ def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     cv.put(at, patch & cheek, look.blush, 0.30, only=head)
     r = 10.5 * f.wide
     d = np.hypot(x, y)
-    if dizzy > 0.5:
+    if dizzy > 0.5 and lid <= 0.84:
         cv.put(at, d < r + 2.2, look.ring, only=head)
         t = (d / 4.2 - (np.degrees(np.arctan2(y, x)) * sd + spin) / 360.0) % 1.0
         cv.put(at, (d < r + 0.6) & (t < 0.42), look.eye, only=head)
