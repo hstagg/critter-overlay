@@ -73,7 +73,7 @@
 
 | Page | What the book says | How to see it | Starts at | Can reach |
 |---|---|---|---|---|
-| **The prance** | Unicorns never show off. We have this from the unicorn. | A unicorn. They are Legendary visitors, so it may be a long wait. | Legendary | Legendary |
+| **The prance** | Unicorns never show off. We have this from the unicorn. | A unicorn. It is a Legendary visitor, so it may be a long wait. | Legendary | Legendary |
 
 ## Written and waiting for the dragon
 
@@ -81,7 +81,7 @@ These appear by themselves once the dragon's scenes are in the game.
 
 | Page | What the book says | How to see it |
 |---|---|---|
-| **A small fire** | Breathed fire, then looked round to see if we had seen. | A dragon. They are Legendary visitors, so it may be a long wait. |
+| **A small fire** | Breathed fire, then looked round to see if we had seen. | A dragon. It is a Legendary visitor, so it may be a long wait. |
 | **Smoke rings** | Blows them and watches them go, like somebody with an armchair. | A dragon, at its ease. |
 | **Campfire** | One dragon, one small fire, and one panda asleep before the story began. | A dragon and a panda out at once. |
 | **Lightly toasted** | The squirrel had been saving that acorn. It has no regrets. | A dragon and a squirrel out at once. |
