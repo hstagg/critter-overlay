@@ -166,6 +166,8 @@ func _front() -> Control:
 	for t in Book.TIERS if got > 0 else []:
 		var n := Book.find(seen(), {"stamp": t}).size()
 		var b := _way("%s  %d" % [t.capitalize(), n], _badge(t, n > 0), {"stamp": t})
+		b.tooltip_text = {"common": "Everyday critters", "rare": "A Rare critter in it", "epic": "An Epic critter in it, or two Rare ones",
+			"legendary": "A Legendary visitor in it, or an Epic critter and a Rare one", "mythic": "Two Legendary visitors in one scene"}[t]
 		if n == 0:
 			_off(b)
 			var none := K.box(c.surface, 16)
@@ -205,15 +207,14 @@ func _cover() -> Control:
 	art.board = board
 	art.set_anchors_preset(Control.PRESET_FULL_RECT)
 	b.add_child(art)
-	# Two little beasts at its foot, in the title's foil.
+	# Two of them at its foot, over the border: it is their book.
 	for i in 2:
-		var beast := CritterView.make(["kitten", "rabbit"][i], 46, 56, 0.42, "sit", false, 1 if i == 0 else -1, [], true)
-		beast.material = Light.shadow(Color("#CDB4FF") if w.dark else Color("#EFE4FF"))
+		var beast := CritterView.make(["kitten", "rabbit"][i], 88, 112, 0.92, "sit", false, 1 if i == 0 else -1, [], true)
 		# In a holder: a still swaps itself for its picture, and that keeps
 		# the holder's place, not its own.
 		var at := Control.new()
-		at.position = Vector2(76 + 46 * i, 186)
-		at.size = Vector2(46, 56)
+		at.position = Vector2(30 + 80 * i, 146)
+		at.size = Vector2(88, 112)
 		at.add_child(beast)
 		art.add_child(at)
 	b.mouse_entered.connect(func():
@@ -249,11 +250,11 @@ class Cover extends Control:
 		draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + 14, 0), Vector2(x + 14, 42), Vector2(x + 7, 34), Vector2(x, 42)]), Color("#F590B4"))
 		var mid := 34.0 + (front.size.x - 46.0) * 0.5
 		var f: Font = UI.font(600, true)
-		var y := 72.0
-		for l in [["The", 15, Color("#CDB4FF")], ["Little Beast", 25, Color.WHITE], ["Behaviour", 25, Color.WHITE], ["Book", 25, Color.WHITE]]:
+		var y := 50.0
+		for l in [["The", 14, Color("#DCC9FF")], ["Little Beast", 25, Color.WHITE], ["Behaviour", 25, Color.WHITE], ["Book", 25, Color.WHITE]]:
 			var tw := f.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1]).x
 			draw_string(f, Vector2(mid - tw * 0.5, y), l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1], l[2])
-			y += 28.0
+			y += 26.0
 
 
 func _row_button(on := false, high := 44) -> Button:
@@ -420,11 +421,14 @@ func _look_out() -> Control:
 	well.add_theme_stylebox_override("panel", K.box(c.ph_bg, 12))
 	well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var pair := K.hbox(0)
-	var cast: Array = found[1] if not found[1].is_empty() else Book.default_cast(p).map(func(k): return Book.unpack(str(k))[0])
+	var cast: Array = found[1]
+	if cast.is_empty():   # the first of its kinds, a kitten where any will do: the clearest shape
+		for side in p.who:
+			cast = cast + [side[0]]
 	for i in cast.size():
 		if Species.has(cast[i]):
 			var view := CritterView.make(cast[i], 42, 48, 0.42, "sit", false, 1 if i == 0 and cast.size() > 1 else -1, [], true)
-			view.material = Light.shadow(c.sil)
+			view.material = Light.shadow(_dusk())
 			pair.add_child(view)
 	well.add_child(K.margins(pair, 6, 0, 6, 0))
 	h.add_child(well)
@@ -537,7 +541,7 @@ func _list(found: Array) -> Control:
 		_field.free()
 		_field = null
 	_bar(sc)
-	sc.add_child(K.margins(rows, 0, 0, 6, 0))
+	sc.add_child(K.margins(rows, 0, 0, 10, 0))
 	sc.get_child(-1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(sc)
 	var here := _rows(rows, found)
@@ -559,7 +563,7 @@ func _rows(rows: VBoxContainer, found: Array) -> Control:
 	for p in found:
 		if not by.has("chapter") and p.chapter != chapter:
 			chapter = p.chapter
-			rows.add_child(K.margins(UI.label(Book.chapter_name(chapter), 12, c.ink2, 800), 8, 8, 0, 2))
+			rows.add_child(K.margins(UI.label(_heading(chapter), 12, c.ink2, 800), 8, 8, 0, 2))
 		var row := _list_row(p)
 		rows.add_child(row)
 		if p.id == id:
@@ -567,6 +571,12 @@ func _rows(rows: VBoxContainer, found: Array) -> Control:
 	if found.is_empty():
 		rows.add_child(K.margins(UI.wrap("No page like that. Try a critter, or what it does.", 13, c.ink2, LIST_W - 50), 8, 6, 0, 0))
 	return here
+
+
+func _heading(chapter: String) -> String:
+	# A chapter's name over its part of a list, with how far through it is.
+	var all := Book.find(seen(), {"chapter": chapter})
+	return "%s   %d of %d" % [Book.chapter_name(chapter), all.filter(func(p): return seen().has(p.id)).size(), all.size()]
 
 
 func _settle(sc: ScrollContainer, here: Control, y: int) -> void:
@@ -577,7 +587,12 @@ func _settle(sc: ScrollContainer, here: Control, y: int) -> void:
 		sc.scroll_vertical = y
 		var up := here.position.y - sc.scroll_vertical
 		if up < 0.0 or up + here.size.y > sc.size.y:
-			sc.scroll_vertical = int(here.position.y - sc.size.y * 0.4)   # with what is round it
+			# With what is round it, and a whole line at the top.
+			var top := here.position.y - sc.size.y * 0.4
+			for r in here.get_parent().get_children():
+				if r.position.y >= top:
+					sc.scroll_vertical = int(r.position.y)
+					break
 
 
 func _bar(sc: ScrollContainer) -> void:
@@ -646,7 +661,9 @@ func _scene(p: Dictionary, got: bool, room := STAGE) -> Control:
 	if got:
 		Light.put(well, w.dark, 14, false, "stage")
 	else:
-		well.add_theme_stylebox_override("panel", K.box(c.ph_bg, 14))
+		# The same stage with its lamp turned down.
+		Light.put(well, w.dark, 14, false, "stage")
+		well.get_child(0).modulate.a = 0.35
 	var cast: Array = seen()[p.id].get("cast", []) if got else []
 	if cast.size() != p.who.size() or not cast.all(func(k): return Species.has(Book.unpack(str(k))[0])):
 		cast = Book.default_cast(p)
@@ -659,9 +676,15 @@ func _scene(p: Dictionary, got: bool, room := STAGE) -> Control:
 	if got:
 		stage.ready.connect(stage.play)
 	else:
-		stage.material = Light.shadow(c.sil)
+		stage.shade(_dusk())
 		stage.ready.connect(stage.freeze.bind(float(Book.POSES.get(p.id, 0.5))))
 	return well
+
+
+static func _dusk() -> Color:
+	# A shadow on the page's stage: further from its ground than the
+	# Collection's (Palette `sil`), so what it is up to can be made out.
+	return K.c.sil.lerp(K.c.ink2, 0.38)
 
 
 func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:

@@ -119,8 +119,8 @@ const WORDS := {
 	"pair:hedgehog_defence": ["Not today, kitten", "The kitten made its case. The hedgehog answered on all sides at once.", "A hedgehog and a kitten out at once. Treats from the Shop call them."],
 	"pair:panda_snuggle": ["Is this seat taken", "There was plenty of room. The panda sat here anyway.", "A panda and any other critter out at once."],
 	# Legends
-	"move:prance": ["The prance", "Unicorns never show off. We have this from the unicorn.", "A unicorn. They are Legendary visitors, so it may be a long wait."],
-	"move:fire": ["A small fire", "Breathed fire, then looked round to see if we had seen.", "A dragon. They are Legendary visitors, so it may be a long wait."],
+	"move:prance": ["The prance", "Unicorns never show off. We have this from the unicorn.", "A unicorn. It is a Legendary visitor, so it may be a long wait."],
+	"move:fire": ["A small fire", "Breathed fire, then looked round to see if we had seen.", "A dragon. It is a Legendary visitor, so it may be a long wait."],
 	"move:smokerings": ["Smoke rings", "Blows them and watches them go, like somebody with an armchair.", "A dragon, at its ease."],
 	"pair:dragon_campfire": ["Campfire", "One dragon, one small fire, and one panda asleep before the story began.", "A dragon and a panda out at once."],
 	"pair:dragon_acorn": ["Lightly toasted", "The squirrel had been saving that acorn. It has no regrets.", "A dragon and a squirrel out at once."],
@@ -370,6 +370,11 @@ static func unpack(key: String) -> Array:
 	return [sp, Species.version_for(sp, tier), variant]
 
 
+# Whose shadow stands on a page any of several can fill, where the turn in the
+# book picks one whose shape says little.
+const FACES := {"move:tail_swish": "kitten", "move:look_at_cursor": "rabbit"}
+
+
 static func default_cast(p: Dictionary) -> Array:
 	# Who plays a page not yet seen (its shadow) and a page the Admin page
 	# ticks: for a side any kind can take, an everyday kind picked by the
@@ -387,6 +392,8 @@ static func default_cast(p: Dictionary) -> Array:
 		if free.is_empty() or p.kind == "move":
 			free = pool
 		var sp: String = str(free[(h + 7 * out.size()) % free.size()])
+		if FACES.get(p.id, "") in free:
+			sp = FACES[p.id]
 		out.append(cast_key(sp, "legendary" if Species.is_special(sp) else "common"))
 	return out
 

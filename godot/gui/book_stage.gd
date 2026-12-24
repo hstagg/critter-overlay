@@ -32,6 +32,7 @@ const Critter := preload("res://critters/critter.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Book := preload("res://book.gd")
 const Host := preload("res://host.gd")     # its confetti and its dizzy stars
+const Light := preload("res://gui/light.gd")
 const CritterView := preload("res://gui/critter_view.gd")   # measures what a critter draws
 
 const FPS := 24.0                  # as critter_view.gd: a preview redraws the whole window
@@ -54,6 +55,8 @@ var _vp: SubViewport
 var holder: Node2D
 var frozen := false                # stopped at one moment (freeze())
 var _step := 0.0
+var _blink := 2.0                  # s until the shadows blink (shade())
+var _shade := false
 var _bits := []                    # confetti in the air
 var _stars := []                   # round a dizzy one's head
 var _shower := -1.0                # the celebration already showered, by its length
@@ -339,6 +342,15 @@ func step(delta: float) -> void:
 	if not solo:
 		var bumping := scene == "bump" and playing
 		pairs.tick(delta, stands if bumping else [], Critter.zoom, true)
+	for bo in pairs.bolts.duplicate():
+		# One running off has got away once it reaches the side; on the desk
+		# it would run on.
+		var x: float = bo[0].critter.position.x
+		if x <= bo[0].world.left_x + 1.0 or x >= bo[0].world.right_x - 1.0:
+			bo[0].critter.cruise = bo[2]
+			bo[0].critter._go_sit()
+			bo[0].critter.mode_left = INF
+			pairs.bolts.erase(bo)
 	for st in stands:
 		st.critter.tick(delta)
 		st.place()
@@ -474,8 +486,45 @@ func _over() -> bool:
 	return pairs.active.is_empty()
 
 
+func shade(colour: Color) -> void:
+	# Its critters as shadows, but for their eyes: somebody is in there.
+	var m := Light.shadow(colour)
+	_shade = true
+	for st in stands:
+		var cr = st.critter
+		var open := [cr.eyes, cr.get("eye_side")]
+		cr.material = m
+		var left: Array = cr.get_children()
+		while not left.is_empty():
+			var n = left.pop_back()
+			if n in open or not n is CanvasItem:
+				continue
+			n.use_parent_material = true
+			left.append_array(n.get_children())
+
+
+func _wink(delta: float) -> void:
+	# A shadow blinks now and then: two or three frames drawn, then none for
+	# seconds.
+	_blink -= delta
+	if _blink > 0.0:
+		return
+	var shut := _blink > -0.14
+	if not shut:
+		_blink = randf_range(2.5, 5.0)
+	for st in stands:
+		for e in [st.critter.eyes, st.critter.get("eye_side")]:
+			if e != null:
+				e.scale.y = 0.1 if shut else 1.0
+	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 func _process(delta: float) -> void:
-	if stands.is_empty() or frozen or not is_visible_in_tree():
+	if stands.is_empty() or not is_visible_in_tree():
+		return
+	if frozen:
+		if _shade:
+			_wink(delta)
 		return
 	_step += delta
 	if _step < 1.0 / FPS:

@@ -142,7 +142,7 @@ func _initialize() -> void:
 	check(press("Open the Shop") and w.page == "shop", "a hint that needs the Shop goes there")
 	w.go("book")
 	await process_frame
-	check(book.stage.frozen and book.stage.material != null, "its scene is a still shadow")
+	check(book.stage.frozen and book.stage._shade and book.stage.stands[0].critter.material != null and not book.stage.stands[0].critter.eyes.use_parent_material, "its scene is a still shadow, but for the eyes")
 	check(press("Previous") and book.id != "pair:hedgehog_defence", "Previous turns back")
 
 	# Lists: by critter, by stamp, seen and not, by words.
