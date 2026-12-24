@@ -172,6 +172,12 @@ func _initialize() -> void:
 	v._process(0.1)
 	check(b.toasts.said.size() == 4 and v.waiting.is_empty(), "with notes off nothing is told")
 
+	b.settings.notes = "rare"
+	v.waiting = ["move:nap"]
+	b.economy.book.clear()
+	v._process(Watch.GAP * 2.0)
+	check(b.toasts.said.size() == 4 and v.waiting.is_empty(), "started over: nothing is told of a page it no longer has")
+
 	# The words.
 	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 1, "best": 0}})[0] == "New in the Behaviour Book", "a new page's note")
 	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 4, "best": 2}})[2].contains("Epic"), "a better stamp's note names its tier")

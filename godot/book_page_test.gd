@@ -162,6 +162,45 @@ func _initialize() -> void:
 	field.text_changed.emit("")
 	check(list_rows() == all, "and back")
 
+	# What the review found (2026-12-24): the place is kept while things change.
+	eco.record_page("move:yawn", ["rabbit:common"], 0)
+	press("Contents")
+	press("Not seen  %d" % (all - 2))
+	press(Book.page("move:dance").name)
+	eco.record_page("move:dance", ["kitten:common"], 0)
+	w.rebuild()
+	check(book.id == "move:dance" and says("Watch again"), "seen while its page is open, it stays open and fills in (%s)" % book.id)
+	check(press("Next") and int(Book.page(book.id).n) > int(Book.page("move:dance").n), "and Next goes on from there")
+	press("Contents")
+	press("Open the book")
+	press(Book.page("move:hunt").name)
+	field = _walk(w).filter(func(n): return n is LineEdit)[0]
+	field.text = "sniff"
+	field.text_changed.emit("sniff")
+	w.rebuild()
+	check(book.id == "move:hunt", "words typed do not turn the page")
+	field = _walk(w).filter(func(n): return n is LineEdit)[0]
+	check(field.text == "sniff", "and are still there")
+	check(press("Next") and book.id in Book.find(eco.book, {"words": "sniff"}).map(func(p): return p.id), "Next goes to one that matches")
+	press("Contents")
+	eco.book["move:yawn"].new = true
+	eco.book["move:dance"].new = true
+	w.rebuild()
+	check(press("New  2") and list_rows() == 2 and press("Next") and list_rows() == 2, "the new ones stay listed while each is looked at")
+	check(book.stage.size_flags_horizontal == Control.SIZE_SHRINK_CENTER, "a wider page does not stretch the scene")
+	for bad in [{}, {"best": null, "count": "x", "cast": "x"}, {"first": [], "cast": [1, null]}]:
+		var e2 = Economy.new()
+		e2.from_dict({"version": 1, "book": {"pair:sniff": bad.merged({"later": 7}), "move:nap": 3}})
+		check(e2.book.size() == 1 and e2.book["pair:sniff"].later == 7, "a broken entry loads as an empty one, its unknown keys kept")
+		var was = eco.book
+		eco.book = e2.book
+		book.turn_to("pair:sniff")
+		w.rebuild()
+		check(says("Watch again") and list_rows() > 1, "and its page builds: %s" % bad)
+		eco.book = was
+	book.id = ""
+	w.rebuild()
+
 	# The free edition: a page that needs a full-only kind.
 	press("Contents")
 	Species.marked["unicorn"] = true
@@ -194,12 +233,15 @@ func _initialize() -> void:
 			book.turn_to(p.id)
 			w.rebuild(false)
 			check(says(p.name) and says("best stamp it can have") and w.overflow() == 0, "%s: builds, seen (%s)" % [p.id, cast])
-	# Nothing drawn for a page is kept once it closes.
+	# Nothing drawn for a page is kept once it closes, a page turned to twice
+	# and one sharing a critter with the last included.
+	for k in ["pair:sniff", "move:groom", "move:nap"]:
+		eco.book[k].cast = ["kitten:epic", "rabbit:common"].slice(0, Book.page(k).who.size())
 	w.go("home")
 	await process_frame
 	await process_frame
 	var before: int = Critter._textures.size()
-	for id in ["pair:panda_snuggle", "move:head_tuck", "pair:splash_play"]:
+	for id in ["pair:sniff", "pair:sniff", "move:groom", "move:nap", "pair:panda_snuggle", "move:head_tuck", "pair:splash_play"]:
 		book.turn_to(id)
 		w.go("book")
 		await process_frame

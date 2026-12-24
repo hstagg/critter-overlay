@@ -68,8 +68,10 @@ func _process(delta: float) -> void:
 	_since += delta
 	if waiting.is_empty() or _since < GAP or main._quiet():
 		return
-	_since = 0.0
-	var pages := waiting
+	var pages := waiting.filter(func(id): return main.economy.book.has(id))   # the book may have been started over
 	waiting = []
+	if pages.is_empty():
+		return
+	_since = 0.0
 	if main.settings.value("world.notes") != "off":
 		main.toasts.show_pages(pages, main.economy.book)

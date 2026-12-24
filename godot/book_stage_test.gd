@@ -108,6 +108,28 @@ func _initialize() -> void:
 		fs.queue_free()
 		await process_frame
 
+	# Watch again, pressed whenever: the scene starts as it did the first time.
+	var again = Stage.make("near_miss", [["kitten", "", ""], ["rabbit", "", ""]], 482, 256)
+	root.add_child(again)
+	var pace: float = again.stands[1].critter.cruise
+	for i in 3:
+		run(again, 20.0)
+	again.play()
+	check(again.stands[1].critter.cruise == pace, "the rabbit runs off no faster each time (%.0f, was %.0f)" % [again.stands[1].critter.cruise, pace])
+	again.queue_free()
+	var nap = Stage.make("nap", [["kitten", "", ""]], 482, 256, false)
+	root.add_child(nap)
+	for pause in [0.0, 0.3, 1.0]:
+		var rn := run(nap, 20.0)
+		for i in int(pause / DT):
+			nap.step(DT)
+		nap.play()
+		check(nap.stands[0].critter.mode == "loaf" and nap.playing, "a nap again %.1f s after waking is a nap (%.1f s)" % [pause, rn.t])
+		nap.step(DT)
+		check(nap.playing, "and goes on")
+	nap.queue_free()
+	await process_frame
+
 	# What the desk draws round a critter is drawn here: confetti, stars.
 	for f in [["celebrate", "_bits"], ["dizzy", "_stars"]]:
 		var xs = Stage.make(f[0], [["kitten", "", ""]], 482, 256, false)

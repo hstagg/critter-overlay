@@ -54,7 +54,7 @@ var _step := 0.0
 var _bits := []                    # confetti in the air
 var _stars := []                   # round a dizzy one's head
 var _shower := -1.0                # the celebration already showered, by its length
-var _keys := []                    # art this stage loaded that was not loaded before it
+static var _loaded := {}           # art the stages loaded, that nothing had drawn before: theirs to let go
 
 
 class Ground extends Node:
@@ -136,7 +136,7 @@ func _build(name: String, cast: Array, w: int, h: int, for_two: bool) -> void:
 		stands.append(_stand(cast[i], z))
 	for key in Critter._textures:
 		if not before.has(key):
-			_keys.append(key)
+			_loaded[key] = true
 	_place_cast()
 
 
@@ -245,7 +245,18 @@ func play() -> void:
 		return
 	pairs.active.clear()
 	pairs.cool.clear()
+	for bo in pairs.bolts:
+		if is_instance_valid(bo[0]):
+			bo[0].critter.cruise = bo[2]   # running off no longer
 	pairs.bolts.clear()
+	for st in stands:
+		# Whatever it was in the middle of, a waking stretch included.
+		st.critter.dozing = false
+		st.critter.wake_up()
+		st.critter.act = ""
+		st.critter.act_pending = ""
+		st.critter.act_after = ""
+		st.critter.paired = false
 	_place_cast()
 	_clear_extras()
 	frozen = false
@@ -409,8 +420,14 @@ func _exit_tree() -> void:
 		if is_instance_valid(st.critter):
 			st.critter.queue_free()
 	stands.clear()
-	if not _keys.is_empty():
-		var keys := _keys
-		_keys = []
-		# After the frame, when the sprites have gone.
-		get_tree().process_frame.connect(func(): Critter.trim_art(keys), CONNECT_ONE_SHOT)
+	if not _loaded.is_empty():
+		# After the frame, when the sprites have gone. What the next page's
+		# stage draws too stays, and stays on the list, until that one goes.
+		get_tree().process_frame.connect(let_go_art, CONNECT_ONE_SHOT)
+
+
+static func let_go_art() -> void:
+	Critter.trim_art(_loaded.keys())
+	for key in _loaded.keys():
+		if not Critter._textures.has(key):
+			_loaded.erase(key)

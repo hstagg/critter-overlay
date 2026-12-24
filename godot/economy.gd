@@ -809,6 +809,10 @@ func from_dict(d: Dictionary) -> void:
 	for k in _typed(d, "book", {}):
 		var e = d["book"][k]
 		if typeof(e) == TYPE_DICTIONARY:   # a page this version has no table for is kept as it is
+			for n in ["first", "count", "best"]:
+				e[n] = maxi(0, int(_num(e, n, 0.0)))
+			e["count"] = maxi(1, e["count"])
+			e["cast"] = _typed(e, "cast", []).map(func(x): return str(x))
 			book[str(k)] = e
 	_unknown = {}
 	var known := to_dict()

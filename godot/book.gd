@@ -447,6 +447,8 @@ static func find(seen: Dictionary, by := {}) -> Array:
 			return false
 		if by.get("stamp", "") != "" and (not got or tier_of(int(seen[p.id].best)) != by.stamp):
 			return false
+		if by.has("ids") and not p.id in by.ids:
+			return false
 		if not _says(p, by.get("words", "")):
 			return false
 		match by.get("seen", ""):

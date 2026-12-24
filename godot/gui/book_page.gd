@@ -29,6 +29,7 @@ const Species := preload("res://species.gd")
 const LIST_W := 262
 const STAGE := Vector2(482, 256)
 const STAGE_UNSEEN := Vector2(482, 316)
+const NONE := "none"               # `id` when a list is open and holds nothing
 const HIGH := 600                  # px, the two facing pages
 
 var w: Window                      # settings_window.gd
@@ -36,14 +37,20 @@ var by := {}                       # what the open list is of (book.gd find); ""
 var id := ""                       # the page it is open at, "" for the front
 var stage = null                   # the scene on show
 var _list_y := 0                   # where the list was scrolled to
+var _shut_away := false            # the window closed since the page was built
 var _heard := false
+var _field: LineEdit = null        # "Find a page", and the page's foot, which follows it
+var _foot: Control = null
 
 
 func _init(window: Window) -> void:
 	w = window
 	w.visibility_changed.connect(func():
 		if not w.visible:
-			let_go())
+			let_go()
+			_shut_away = true
+		elif _shut_away and w.page == "book":
+			w.rebuild.call_deferred())   # shown again as it was: its scene again
 
 
 func seen() -> Dictionary:
@@ -58,9 +65,11 @@ func turn_to(page: String) -> void:
 
 
 func open_list(what: Dictionary) -> void:
-	by = what
+	by = what.duplicate()
 	_list_y = 0
 	var found := Book.find(seen(), by)
+	if by.get("seen", "") == "new":
+		by = {"ids": found.map(func(p): return p.id)}   # the list stands while each is looked at
 	var fresh := found.filter(func(p): return seen().get(p.id, {}).get("new", false) == true)
 	id = "" if found.is_empty() else (found[0] if fresh.is_empty() else fresh[0]).id
 	w.rebuild(false)
@@ -78,10 +87,19 @@ func build(body: VBoxContainer) -> void:
 		_heard = true
 		w.main.book_watch.kept.connect(_on_kept)
 	body.add_child(tabs(w, 1))
+	_shut_away = false
+	# Typing goes on where it was (a sighting, Pause and the theme draw the
+	# page again).
+	var caret := _field.caret_column if is_instance_valid(_field) and _field.has_focus() else -1
+	_field = null
+	_foot = null
 	if id == "":
 		body.add_child(_front())
 	else:
 		body.add_child(_spread())
+	if caret >= 0 and _field != null:
+		_field.grab_focus.call_deferred()
+		_field.set_deferred("caret_column", caret)
 
 
 func _on_kept(page: String, _how: String) -> void:
@@ -400,7 +418,7 @@ func list_name() -> String:
 		return Collection.species_name(by.critter)
 	if by.has("stamp"):
 		return "%s stamps" % str(by.stamp).capitalize()
-	return "New" if by.get("seen", "") == "new" and not by.has("whole") else "Every page"
+	return "New" if by.has("ids") else "Every page"
 
 
 func _spread() -> Control:
@@ -408,10 +426,6 @@ func _spread() -> Control:
 	var both := K.hbox(0)
 	both.custom_minimum_size.y = HIGH
 	var found := Book.find(seen(), by)
-	if by.get("seen", "") == "new" and not found.any(func(p): return p.id == id):
-		found.append(Book.page(id))   # looked at just now, so no longer new
-	if not found.is_empty() and not found.any(func(p): return p.id == id):
-		id = found[0].id
 
 	var l := PanelContainer.new()
 	l.custom_minimum_size.x = LIST_W
@@ -428,7 +442,7 @@ func _spread() -> Control:
 	rs.corner_radius_top_left = 0
 	rs.corner_radius_bottom_left = 0
 	r.add_theme_stylebox_override("panel", rs)
-	var inner: Control = _none() if found.is_empty() else _page(Book.page(id), found)
+	var inner: Control = _page(Book.page(id)) if Book.has(id) else _none()
 	r.add_child(K.margins(inner, 22, 18, 22, 14))
 	both.add_child(r)
 	return both
@@ -450,7 +464,7 @@ func _list(found: Array) -> Control:
 	var of := by.duplicate()
 	of.erase("seen")
 	of.erase("words")
-	if not by.has("stamp") and by.get("seen", "") != "new":
+	if not by.has("stamp") and not by.has("ids"):
 		var all := Book.find(seen(), of)
 		var got := all.filter(func(p): return seen().has(p.id)).size()
 		v.add_child(K.margins(UI.label("%d of %d seen" % [got, all.size()], 13, c.ink2, 700), 6, 0, 0, 0))
@@ -458,6 +472,9 @@ func _list(found: Array) -> Control:
 		var pick := K.seg(["All", "Seen", "Not yet"], kinds.find(by.get("seen", "")), func(i):
 			by["seen"] = kinds[i]
 			_list_y = 0
+			var now := Book.find(seen(), by)
+			if not now.any(func(p): return p.id == id):
+				id = NONE if now.is_empty() else now[0].id
 			w.rebuild(false))
 		pick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		v.add_child(pick)
@@ -467,10 +484,12 @@ func _list(found: Array) -> Control:
 	var rows := K.vbox(1)
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Typed words narrow the list as they are typed; the page stays put.
-	v.add_child(K.text_field(by.get("words", ""), "Find a page", 40, func(t: String):
+	_field = K.text_field(by.get("words", ""), "Find a page", 40, func(t: String):
 		by["words"] = t
 		_rows(rows, Book.find(seen(), by))
-		sc.scroll_vertical = 0))
+		_turner()
+		sc.scroll_vertical = 0)
+	v.add_child(_field)
 	sc.add_child(rows)
 	v.add_child(sc)
 	var here := _rows(rows, found)
@@ -536,7 +555,7 @@ func _badge(tier: String, got: bool) -> Texture2D:
 	return Icons.badge(tier, 15, Palette.tier(tier, w.dark).fill, c.badge_line) if got else Icons.badge(tier, 15, c.surface, c.dash, true)
 
 
-func _page(p: Dictionary, found: Array) -> Control:
+func _page(p: Dictionary) -> Control:
 	var c := K.c
 	var got: bool = seen().has(p.id)
 	var shut: bool = Book.locked(p, w.pages._full())
@@ -552,7 +571,9 @@ func _page(p: Dictionary, found: Array) -> Control:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(gap)
-	v.add_child(_turner(found))
+	_foot = K.hbox(8)
+	_turner()
+	v.add_child(_foot)
 	return v
 
 
@@ -570,6 +591,8 @@ func _scene(p: Dictionary, got: bool, room := STAGE) -> Control:
 	if not cast.all(func(k): return Species.has(Book.unpack(str(k))[0])):
 		return well   # a kind this version does not have
 	stage = Stage.make(p.act, cast.map(func(k): return Book.unpack(str(k))), int(room.x), int(room.y), p.who.size() > 1)
+	stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER   # never stretched: a wider page is more stage around it
+	stage.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	well.add_child(stage)
 	if got:
 		stage.ready.connect(stage.play)
@@ -662,26 +685,35 @@ func _next_line(tier: String, says: String) -> Control:
 	return card
 
 
-func _turner(found: Array) -> Control:
-	var c := K.c
-	var at := 0
+func _turner() -> void:
+	# Previous and Next through the list as it stands, typed words and all.
+	# The open page need not be in it: a sighting can move it to another list
+	# while it is being read, and the page stays.
+	if not is_instance_valid(_foot):
+		return
+	for ch in _foot.get_children():
+		_foot.remove_child(ch)
+		ch.queue_free()
+	var found := Book.find(seen(), by)
+	var here := int(Book.page(id).n)
+	var at := -1
 	for i in found.size():
 		if found[i].id == id:
 			at = i
-	var h := K.hbox(8)
 	for d in [-1, 1]:
+		var side := found.filter(func(p): return (int(p.n) - here) * d > 0)
+		var to: String = "" if side.is_empty() else side[0 if d > 0 else -1].id
 		var b := K.button("Previous" if d < 0 else "Next", "bq", "left" if d < 0 else "right", true, func():
-			id = found[at + d].id
+			id = to
 			w.rebuild(false))
-		b.disabled = at + d < 0 or at + d >= found.size()
+		b.disabled = to == ""
 		if d > 0:
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			var n := UI.label("Page %d of %d" % [at + 1, found.size()], 13, c.ink2, 700)
+			var n := UI.label("Page %d of %d" % [at + 1, found.size()] if at >= 0 else "", 13, K.c.ink2, 700)
 			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			h.add_child(n)
-		h.add_child(b)
-	return h
+			_foot.add_child(n)
+		_foot.add_child(b)
 
 
 static var _slant: FontVariation
