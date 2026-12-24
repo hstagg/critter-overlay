@@ -350,14 +350,14 @@ def rub(a, b, hz=6.0):
     return add
 
 
-SCR = dict(lo=54, la=26, lu=80, lp=-38)
+SCR = dict(lo=62, la=30, lu=80, lp=-46)
 clip('scratch', 2.1, STAND, None,
-     R(0.18, 0.02, body=(40, 0, -10), h=0, head=(18, 2, -4), n=0.4, bl=-9, wr=(0.1, 10, 0), lp=10, ro=14),
-     R(0.44, 0.02, body=(38, -6, -14), h=-1, head=(14, 8, 22), n=0.15, f=-4, u=-14, l=12, bl=-13, wl=(0.05, 0, -15), wr=(0.5, 48, 0), tail=(0, -20), eyes=0.45, **SCR),
-     R(0.56, 0.02, body=(38, -8, -14), h=-1, head=(12, 10, 33), n=0.05, f=-4, u=-20, l=17, bl=-13, eyes=0.0, beak=0.2, **SCR), R(0.98, body=(38, -8, -14), h=-1, head=(12, 10, 33), n=0.05, f=-4, u=-20, l=17, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
-     R(1.08, body=(38, -6, -3), h=-1.5, head=(14, 4, 20), n=0.2, f=-4, u=-14, l=10, bl=-6, wr=(0.85, 86, 0), eyes=1.25, beak=0.35, lo=52, la=28, lu=66, lp=-30), R(1.24, body=(38, -8, -15), h=-1, head=(12, 10, 33), n=0.05, f=-4, u=-20, l=17, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
-     R(1.44, head=(12, 10, 33), n=0.05, f=-4, u=-20, l=17, bl=-13, **SCR),
-     R(1.66, 0.02, body=(40, 0, -3), h=0, head=(18, 0, 0), n=0.4, bl=-2, wl=FOLD, wr=(0.2, 15, 0), tail=(15, 0), eyes=0.0, beak=0, lo=20, la=12, lu=0, lp=0), R(1.86, wr=FOLD, ro=20, eyes=0.0), R(1.93, eyes=1),
+     R(0.18, 0.02, body=(68, 0, -10), h=0, head=(28, 2, -4), n=0.4, bl=-9, wr=(0.1, 10, 0), lp=10, ro=14),
+     R(0.44, 0.02, body=(66, -6, -14), h=-1, head=(24, 8, 22), n=0.15, f=14, u=-14, l=6, bl=-13, wl=(0.05, 0, -15), wr=(0.5, 48, 0), tail=(0, -20), eyes=0.45, **SCR),
+     R(0.56, 0.02, body=(66, -8, -14), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, eyes=0.0, beak=0.2, **SCR), R(0.98, body=(66, -8, -14), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
+     R(1.08, body=(66, -6, -3), h=-1.5, head=(22, 4, 20), n=0.2, f=14, u=-14, l=5, bl=-6, wr=(0.85, 86, 0), eyes=1.25, beak=0.35, lo=58, la=26, lu=58, lp=-34), R(1.24, body=(66, -8, -15), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
+     R(1.44, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, **SCR),
+     R(1.66, 0.02, body=(68, 0, -3), h=0, head=(28, 0, 0), n=0.4, bl=-2, wl=FOLD, wr=(0.2, 15, 0), tail=(15, 0), eyes=0.0, beak=0, lo=20, la=12, lu=0, lp=0), R(1.86, wr=FOLD, ro=20, eyes=0.0), R(1.93, eyes=1),
      add=adds(rub(0.54, 1.02), rub(1.22, 1.48), shake_head(1.62, 1.92, 16, 9), wag(1.75, 2.1, 18)), story='an itch behind the cheek; one-legged and slightly unsafe')
 
 
@@ -428,11 +428,18 @@ def home(t):
 
 _r, _a, _b = hop(0.0, 0.42, 56)
 clip('hop', _b + 0.62, STAND, None, _r, home(_b + 0.62), story='a hop on the spot, wings going')
+def waving(t, p):
+    """Its left wing up and waving, through both cheeps."""
+    k = env(t, 1.06, 2.0, 0.16, 0.2)
+    for c, v in (('wls', 1.0), ('wlr', 132 + 26 * math.sin(TAU * 3.2 * (t - 1.06))), ('wlw', 6.0)):
+        p[c] = p[c] * (1 - k) + v * k
+
+
 _r, _a, _b = hop(0.22, 0.36, 44, yaw=12, head=4, happy=(0.36, 2.15))
 clip('hello', 2.3, STAND, None, R(0.10, body=(30, -5, 0), h=1.5, head=(8, -5, 0), n=1.0, eyes=1.3), R(0.20, body=(24, -5, 0), h=1.5, head=(6, -5, 0), n=1.0, eyes=1.3), _r,
      R(1.34, body=(14, 14, 0), h=-2, head=(6, 20, 0), n=0.2, f=8, u=-14, w=(0.3, 25, 0), beak=0), R(1.46, body=(14, -8, 0), h=1, head=(6, -10, 0), n=0.7, u=2, beak=0.65),
      R(1.60, body=(14, 14, 0), h=-2, head=(6, 20, 0), n=0.2, f=8, u=-14, w=(0.3, 25, 0), beak=0), R(1.74, body=(16, -8, 0), h=1, head=(8, -10, 0), n=0.7, u=2, beak=0.65), R(1.95, w=FOLD, beak=0), home(2.25),
-     add=wag(1.05, 2.3, 22), story="it's you!")
+     add=adds(wag(1.05, 2.3, 22), waving), story="it's you!")
 _r, _a, _b = hop(0.08, 0.58, 74, yaw=6, head=2, happy=(0.30, 1.95), wide=28, hold=0.14, star=True, eyes=0.0)
 clip('celebrate', 2.1, STAND, None, _r, R((_a + _b) / 2, beak=1.0), R(_a, beak=0.1), R(_b, beak=0.3), R(_b + 0.2, beak=0.0),
      R(_b + 0.36, body=(10, 0, 8), head=(6, 0, -3), n=0.4, bl=6), K(_b + 0.30, ru=0), K(_b + 0.36, ru=14), K(_b + 0.42, ru=0), R(_b + 0.52, body=(12, 0, -8), head=(8, 0, 3), n=0.4, bl=-6), K(_b + 0.46, lu=0), K(_b + 0.52, lu=14), K(_b + 0.58, lu=0),
