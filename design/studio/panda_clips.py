@@ -275,7 +275,7 @@ clip('groom', seat([
 
 # --- the long bow, and the rest of the big ones that need the floor ----------------------------------------------------------------------------
 clip('stretch', act(2.9, [
-    (0, SIT), (0.42, dict(yaw=34.0, hyaw=12.0, hip=(0, 45, -22), hip_p=40.0, chest=(0, 74, 15), chest_p=26.0, head=(0, 112, 46), hpitch=0.0, broad=1.28, lid_l=0.3, lid_r=0.3, fl=(27, 0, 46), fr=(-27, 0, 48), bl=(38, 6, 6), br=(-38, 6, 6), bl_p=16.0, br_p=16.0)),
+    (0, SIT), (0.42, dict(yaw=34.0, hyaw=12.0, hip=(0, 45, -22), hip_p=40.0, chest=(0, 74, 15), chest_p=26.0, head=(0, 112, 46), hpitch=0.0, broad=1.28, lid_l=0.2, lid_r=0.2, fl=(27, 0, 46), fr=(-27, 0, 48), bl=(38, 6, 6), br=(-38, 6, 6), bl_p=16.0, br_p=16.0)),
     (0.82, dict(yaw=72.0, hyaw=26.0, hip=(0, 62, -32), hip_p=-6.0, chest=(0, 56, 24), chest_p=-8.0, head=(0, 100, 60), hpitch=2.0, broad=1.04, bl=(27, 0, -30), br=(-27, 0, -26), knee=STAND['knee'], elbow=STAND['elbow'])),
     (1.30, dict(hip=(0, 72, -36), hip_p=-20.0, chest=(0, 40, 22), chest_p=-10.0, belly=-5.0, head=(0, 88, 58), hpitch=20.0, hyaw=30.0, lid_l=1.0, lid_r=1.0, fl=(27, 0, 80), fr=(-27, 0, 88), ear_l=-14.0, ear_r=-14.0)),
     (1.58, dict(mouth=0.9, head=(0, 90, 56), hpitch=25.0)), (1.88, dict(hip=(0, 74, -36), mouth=0.4)), (2.02, dict(mouth=0.0)),
