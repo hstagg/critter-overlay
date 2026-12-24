@@ -215,9 +215,10 @@ def model(p, lop=False):
     neck = unit(v3(p['head']) - chest)
     C = K.camera()                                                       # a paw or a foot that crosses the face is saved again, to lay over glasses
     s.over = [g for n in ('fl', 'fr', 'bl', 'br') for q in [C @ (feet[n][0] - H)] if q[2] > 20 and math.hypot(q[0], q[1]) < 90 and p[n][1] > 40 for g in ((n,) if n[0] == 'f' else (n, 'foot' + n))]
+    nk = W(chest * 0.42 + v3(p['head']) * 0.58) - v3(0, 20, 0)             # lying down it rides up, or a scarf's end is under the ground
     s.record = dict(head=(H, SKULL, R), body=W(mid), feet=feet, bones={k: v[1:] for k, v in ears.items()},
                     anchors=dict(paw=W(v3(p['fr']) + v3(0, 7, 6)), mouth=H + R @ v3(0, -22, 54), scruff=W(chest + neck * 26) - R @ v3(0, 0, 24), tail=tail),
-                    neck=(W(chest * 0.42 + v3(p['head']) * 0.58) - v3(0, 20, 0), B @ K.aim(neck), 28), chest=(W(chest) + B @ Lc @ v3(0, -18, 20), B @ Lc, 22))
+                    neck=(nk + v3(0, 6 * math.log1p(math.exp((36 - nk[1]) / 6)), 0), B @ K.aim(neck), 28), chest=(W(chest) + B @ Lc @ v3(0, -18, 20), B @ Lc, 22))
     nz = p['nose']
     f = 1 + 0.18 * nz
     nose = [(x * f, (y + 14) * (1 - 0.22 * nz) - 14 + 2.4 * nz) for x, y in NOSE]
