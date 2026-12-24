@@ -35,6 +35,8 @@ def model(p):
         s.group('cap', k=3)
         s.egg('cap', at(0, 9, 0), (17.5, 9.5, 17.5), R, part='cap', rest=((0, 0, 0), (17, 9, 17)))
         s.limb('cap', at(0, 17, 0), at(2, 24, 0), 3.2, 2.8, part='cap', rest=((0, 0, 0), 7))
+        if y > 50 and z > 20:                                               # held up in front: over a scarf too, and the paws over it
+            s.over = ['nut', 'cap', 'fl', 'fr'] + [n for n in s.over if n not in ('fl', 'fr')]
     return s
 
 
