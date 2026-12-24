@@ -132,23 +132,23 @@ def asleep(t):
 
 
 clip('nap', rest(NAP, asleep), 4.0, 'nap', 'nap', loop=True, fps=10)
-clip('settle', move(1.5, [
+clip('settle', move(1.6, [
     (0, SIT), (0.2, dict(chest=(0, 57, 5), chest_p=66.0, head=(0, 119, 15), hpitch=-4.0, lid_l=0.5, lid_r=0.5, brow=0.0)),
     (0.5, dict(yaw=32.0, hyaw=14.0, hip=(0, 34, -14), hip_p=26.0, chest=(0, 42, 18), chest_p=22.0, head=(-2, 90, 38), hpitch=0.0, lid_l=0.25, lid_r=0.25, tail=(16, 58, 104, 160), tail_w=(44, 74, 92, 100),
                fl=(11, 0, 42), fr=(-14, 0, 40), bl=(21, 0, 4), br=(-22, 0, 4), bl_w=18.0, br_w=18.0)),
     (0.8, but(NAP, yaw=52.0, chest=(-4, 28, 17), head=(-9, 66, 43), hpitch=-4.0, hroll=3.0, fat=1.09, lid_l=0.5, lid_r=0.5, brow=0.0, tail=(14, 40, 62, 90), tail_w=(48, 88, 126, 150), puff=0.95, ear_l=0.0, ear_r=0.0)),
-    (1.1, but(NAP, hroll=8.0, lid_l=0.8, lid_r=0.8, brow=0.0, tail=(0, 8, 14, 30), tail_w=(60, 116, 176, 216), puff=0.80, ear_l=-4.0, ear_r=-4.0)), (1.5, NAP)],
+    (1.22, but(NAP, hroll=8.0, lid_l=0.8, lid_r=0.8, brow=0.0, tail=(0, 8, 14, 30), tail_w=(60, 116, 176, 216), puff=0.80, ear_l=-4.0, ear_r=-4.0)), (1.6, NAP)],
     dict(fr=[(0.2, 0.44, 4), (0.62, 0.78, 3)], fl=[(0.26, 0.5, 4), (0.68, 0.84, 3)], bl=[(0.52, 0.68, 4)], br=[(0.60, 0.76, 4)]),
-    lag=dict(tail=0.10, tail_w=0.12), own=dict(fr=[(-1, 0.32, 0.12)], fl=[(-1, 0.38, 0.12)])), 1.5, 'sit', 'nap')
-clip('wake', move(1.1, [
-    (0, NAP), (0.08, dict(ear_l=14.0)), (0.2, dict(ear_l=6.0, ear_r=8.0, lid_r=0.4, brow=0.0, head=(-9, 76, 41), hpitch=-4.0)),
-    (0.32, dict(lid_l=0.0, lid_r=0.0, wide=1.12, brow=0.0, head=(-7, 82, 41), hpitch=6.0, hroll=0.0, hyaw=10.0)),
-    (0.52, dict(yaw=36.0, hyaw=2.0, hip=(0, 34, -14), hip_p=24.0, hip_w=0.0, chest=(0, 47, 16), chest_p=30.0, chest_w=0.0, belly=2.0, fat=1.0, head=(-2, 97, 34), tail=(8, 34, 70, 116), tail_w=(52, 90, 118, 134), puff=0.96,
+    lag=dict(tail=0.10, tail_w=0.12), own=dict(fr=[(-1, 0.32, 0.12)], fl=[(-1, 0.38, 0.12)])), 1.6, 'sit', 'nap')
+clip('wake', move(1.3, [
+    (0, NAP), (0.08, dict(ear_l=14.0)), (0.2, dict(ear_l=6.0, ear_r=8.0, lid_r=0.4, head=(-9, 76, 41), hpitch=-4.0)),
+    (0.34, dict(lid_l=0.0, lid_r=0.0, wide=1.12, head=(-7, 82, 41), hpitch=6.0, hroll=0.0, hyaw=10.0, tail=(2, 14, 18, 34), tail_w=(60, 114, 172, 210), puff=0.82)),
+    (0.60, dict(yaw=36.0, hyaw=2.0, hip=(0, 34, -14), hip_p=24.0, hip_w=0.0, chest=(0, 47, 16), chest_p=30.0, chest_w=0.0, belly=2.0, fat=1.0, head=(-2, 97, 34), tail=(9, 32, 56, 88), tail_w=(54, 94, 128, 148), puff=0.94,
                 fl=(11, 0, 38), fr=(-13, 0, 36), bl=(21, 0, 4), br=(-22, 0, 4))),
-    (0.74, dict(yaw=6.0, hyaw=0.0, hip=(0, 35, -6), hip_p=54.0, chest=(0, 65, 1), chest_p=76.0, head=(0, 133, 7), tail=(14, 60, 112, 184), tail_w=(44, 64, 74, 78), belly=0.0)),
-    (0.88, but(SIT, chest=(0, 59, 1), head=(0, 125, 9), wide=1.05)), (1.1, SIT)],
-    dict(fr=[(0.34, 0.48, 4), (0.56, 0.76, 6)], fl=[(0.38, 0.52, 4), (0.60, 0.80, 6)], bl=[(0.42, 0.56, 4), (0.66, 0.78, 4)], br=[(0.46, 0.60, 4), (0.70, 0.82, 4)]),
-    lag=dict(tail=0.08, tail_w=0.10), over=blink(0.62, 0.96, d=0.16), own=dict(fr=[(0.56, 9, 0.18)], fl=[(0.60, 9, 0.18)])), 1.1, 'nap', 'sit')
+    (0.86, dict(yaw=6.0, hyaw=0.0, hip=(0, 35, -6), hip_p=54.0, chest=(0, 65, 1), chest_p=76.0, head=(0, 133, 7), tail=(14, 54, 98, 156), tail_w=(46, 70, 86, 94), belly=0.0)),
+    (1.02, but(SIT, chest=(0, 59, 1), head=(0, 125, 9), wide=1.05, tail=(12, 59, 113, 186), tail_w=(48, 68, 78, 82))), (1.3, SIT)],
+    dict(fr=[(0.38, 0.54, 4), (0.68, 0.88, 6)], fl=[(0.42, 0.58, 4), (0.72, 0.92, 6)], bl=[(0.48, 0.64, 4), (0.78, 0.90, 4)], br=[(0.52, 0.68, 4), (0.82, 0.94, 4)]),
+    lag=dict(tail=0.05, tail_w=0.06), over=blink(0.74, 1.12, d=0.16), own=dict(fr=[(0.68, 9, 0.18)], fl=[(0.72, 9, 0.18)])), 1.3, 'nap', 'sit')
 
 # --- the lookout: up it shoots, and stands like a sentry. The stillness between the snaps is the move -----------------------------------
 LOOKOUT = but(SIT, hip=(0, 55, -4), hip_p=80.0, chest=(0, 97, 2), chest_p=86.0, belly=0.0, fat=0.90, head=(0, 157, 7), hpitch=6.0, fl=(9, 82, 30), fr=(-9, 82, 30), bl=(18, 0, 14), br=(-18, 0, 14), bl_w=24.0, br_w=24.0,
