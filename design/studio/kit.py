@@ -649,20 +649,18 @@ def _face(cv, f, look, g):
             continue
         at, X, Y = w
         x, y = (X - q[0]) * across[0] + (Y - q[1]) * across[1], (X - q[0]) * upv[0] + (Y - q[1]) * upv[1]
-        if lid < 0.82:
-            inside = (x / rx) ** 2 + (y / ry) ** 2 < 1
-            top = ry * (1 - 1.72 * lid)                                # the lid comes down, a little curved
-            bow = -0.16 * ry * (x / rx) ** 2 * (1 if lid > 0.02 else 0) + f.brow * x * sd / max(rx, 1) * 3
-            seen = inside & (y < top + bow if lid > 0.02 or f.brow else True)
+        if lid < 0.82:                                                 # a soft squash, never a flat lid: that looks cross
+            h = 1 - 0.93 * lid
+            y = y + (0.30 if f.shut == 'down' else -0.30) * ry * (1 - h) + 0.10 * lid * sd * x + f.brow * x * sd / max(rx, 1) * 3
+            ey_ = ry * h
+            seen = (x / rx) ** 2 + (y / ey_) ** 2 < 1
             cv.put(at, seen, look.eye, only=head)
             if look.iris:
-                cv.put(at, seen & ((x / rx) ** 2 + (y / ry) ** 2 < 0.80) & (((x / (rx * 0.62)) ** 2 + (y / (ry * 0.70)) ** 2) > 1), look.iris, only=head)
-            if lid > 0.02:
-                cv.put(at, inside & (np.abs(y - top - bow) < 1.7), look.eye, only=head)
-            sx, sy = X - q[0], Y - q[1]                                # the shines stay up and to the left of the light
-            w1, w2 = max(0.62, wd), f.shine
-            cv.put(at, seen & (((sx + 0.40 * rx) / w1) ** 2 + (sy - 0.44 * ry) ** 2 < (6.0 * f.wide * w2) ** 2), '#FFFFFF', only=head)
-            cv.put(at, seen & (((sx - 0.40 * rx) / w1) ** 2 + (sy + 0.39 * ry) ** 2 < (2.8 * f.wide * w2) ** 2), '#FFFFFF', only=head)
+                cv.put(at, seen & ((x / rx) ** 2 + (y / ey_) ** 2 < 0.80) & (((x / (rx * 0.62)) ** 2 + (y / (ey_ * 0.70)) ** 2) > 1), look.iris, only=head)
+            sx, k = X - q[0], min(1.0, 0.25 + h)                       # the shines stay up and to the left of the light
+            w1, w2 = max(0.62, wd), f.shine * k
+            cv.put(at, seen & (((sx + 0.40 * rx) / w1) ** 2 + (y - 0.44 * ey_) ** 2 < (6.0 * f.wide * w2) ** 2), '#FFFFFF', only=head)
+            cv.put(at, seen & (((sx - 0.40 * rx) / w1) ** 2 + (y + 0.39 * ey_) ** 2 < (2.8 * f.wide * w2) ** 2), '#FFFFFF', only=head)
         else:
             s = -1 if f.shut == 'down' else 1
             t = np.linspace(-1, 1, 13)

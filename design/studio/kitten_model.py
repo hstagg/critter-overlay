@@ -81,7 +81,8 @@ def model(p):
         Rp = rot(sd * p[n + '_w'], p[n + '_p'])
         if front:
             top = chest + Lc @ v3(sd * 19, -8, 4)
-            j, ank, k = _leg(top, foot, Rp, 25, 23, (sd * 0.2, 0.0, -1))
+            low = min(1.0, max(0.0, (62 - chest[1]) / 22))             # chest down: the elbows stand up beside it
+            j, ank, k = _leg(top, foot, Rp, 25, 23, (sd * (0.2 + 0.5 * low), 1.1 * low, -1))
             s.group(n, k=8, into='torso', kin=15, root=W(top), reach=36)
             s.limb(n, W(top), W(j), 15, 11.5, part='leg-front', rest=((0, 0, 0), 25))
             s.limb(n, W(j), W(ank), 11.5, 10.5, part='leg-front', rest=((0, 25, 0), 23))
