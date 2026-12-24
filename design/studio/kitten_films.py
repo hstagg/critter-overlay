@@ -41,7 +41,7 @@ def slipping(t):
 
 NAMES = {'stand-rest': 'Standing', 'sit-rest': 'Sitting', 'walk-start': 'Setting off', 'walk': 'Walking', 'walk-stop': 'Stopping', 'turn': 'Turning round', 'hunt': 'The hunt',
          'ear_flick': 'An ear flick', 'loaf-rest': 'A loaf', 'fall-asleep': 'Falling asleep', 'nap': 'Asleep', 'wake': 'Waking', 'look_at_cursor': 'Watching the pointer', 'pickup': 'Picked up',
-         'air': 'Falling', 'land': 'Landing', 'wall-on': 'Onto a wall', 'climb': 'Climbing', 'wall-off': 'Letting go', 'hello': 'Hello', 'tickle': 'A tickle', 'let-go': 'Let go', 'held': 'Held'}
+         'air': 'Falling', 'land': 'Landing', 'wall-on': 'Onto a wall', 'climb': 'Climbing', 'wall-off': 'Letting go', 'hello': 'Hello', 'tickle': 'A tickle', 'let-go': 'Let go', 'held': 'Held', 'dance': 'Dancing', 'celebrate': 'Celebrating', 'fly': 'Flying', 'lucky_wave': 'The lucky wave'}
 ALL = {
     'moves-1-walk': ['stand-rest', 'walk-start', ('walk', 4), 'walk-stop', 'turn', 'walk-start', ('walk', 2), 'walk-stop', 'turn', 'sit-down', 'sit-rest', 'stand-up'],
     'moves-3-sitting': ['sit-rest', 'sit_and_look', 'ear_flick', 'tail_swish', 'listen', 'yawn', 'sneeze', 'shake_off', 'wake_up', 'sit-rest'],
@@ -49,6 +49,7 @@ ALL = {
     'moves-5-sleep': ['sit-rest', 'lie-down', 'loaf-rest', 'fall-asleep', ('nap', 2), 'wake', 'loaf-up', 'stand-up', 'stretch', 'stand-rest'],
     'moves-6-play': ['stand-rest', 'chase_tail', 'stand-rest', 'sit-down', 'hello', 'tickle', 'sit-rest'],
     'moves-7-hand': ['sit-rest', ('pickup', 1, lambda t: 150 * float(K.ease(t / 0.5))), ('held', 2), ('let-go', 1, slipping), ('air', 1, dropping(150 + slipping(C.CLIPS['let-go'].T), C.G * (C.CLIPS['let-go'].T - 0.1))), 'land', 'sit-down', 'dizzy'],
+    'moves-9-hats': ['sit-rest', 'dance-in', ('dance', 2), 'dance-out', 'sit-rest', 'celebrate', 'sit-rest', 'stand-up', 'fly-in', ('fly', 2), 'fly-out', 'stand-rest'],
     'moves-8-wall': ['stand-rest', 'wall-on', ('climb', 4), 'wall-off', ('air', 1, dropping(CLIMBED, 420.0)), 'land'],
 }
 FILMS = {
@@ -64,7 +65,8 @@ FILMS.update({n: (lambda n=n, rows=rows: [S.Actor(C, rows, x=-C.IN if n == 'move
 
 for v in ('glitter', 'lynx', 'royal'):                                       # the golden kitten: the same clips, in gold
     mod = importlib.import_module('golden_' + v)
-    FILMS[f'golden-{v}'] = lambda mod=mod: [S.Actor(mod, ['stand-rest', 'hunt', 'walk-start', ('walk', 3), 'walk-stop', 'turn', 'sit-down', 'sit-rest', 'groom', 'yawn', 'sit-rest'])]
+    FILMS[f'golden-{v}'] = lambda mod=mod: [S.Actor(mod, ['stand-rest', 'hunt', 'walk-start', ('walk', 3), 'walk-stop', 'turn', 'sit-down', 'sit-rest', 'groom', 'yawn', 'lucky_wave-in', ('lucky_wave', 3),
+                                                       'lucky_wave-out', 'sit-rest'])]
 
 
 def views(out=OUT):
