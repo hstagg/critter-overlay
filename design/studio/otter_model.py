@@ -90,7 +90,7 @@ def model(p):
         top = base + turn @ (v3(sd * (29 if hand else 23), -4 if hand else -10, 4) if front else v3(sd * 24, -14, 4))
         ank = foot + (v3(0, 0, -5) if hand else Lf @ v3(0, 9, -3))
         pole = (sd * 1.0, -0.45, 0.35) if hand else (sd * 0.15, 0.1, -1) if front else (sd * 0.4, 0.2, 1)
-        up = float(np.clip((foot[1] - p['head'][1] + 58) / 22, 0, 1)) if hand and foot[2] > 40 else 0.0      # a paw at the face: its arm comes up in front of the chin
+        up = float(np.clip((foot[1] - p['head'][1] + 58) / 22, 0, 1)) * float(np.clip(2 - abs(p['lean']) / 20, 0, 1)) if hand and foot[2] > 40 else 0.0      # a paw at the face: its arm comes up in front of the chin
         j, ank = leg(top, ank, *bones, pole, 1 + 0.2 * up)
         if up:
             j = j * (1 - up) + v3(ank[0] * 0.8 + sd * 8, ank[1] - 27, max(ank[2] + 1, p['head'][2] + 58)) * up
@@ -112,7 +112,7 @@ def model(p):
                 s.marks.append((a, 2.0, None, 0.6))
     # --- the tail: thick where it leaves the back, one line running into it
     q = hip + lean @ rot(p['hip_w'], min(p['hip_p'], 40 + 50 * abs(math.sin(math.radians(p['lean']))))) @ v3(0, 2 - 14 * (1 - let), -30 - 4 * let)
-    s.group('tail', k=1.5, into='torso', kin=14, root=W(q), reach=22)
+    s.group('tail', k=1.5, into='torso', kin=30, root=W(q), reach=46)
     bones = [W(q)]
     for i, (e, a) in enumerate(zip(along(p['tail'], 8), along(p['tail_w'], 8))):
         e, a = math.radians(e), math.radians(a + p['hip_w'])

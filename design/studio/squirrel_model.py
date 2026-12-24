@@ -32,7 +32,7 @@ STAND = dict(
     head=(0, 104, 58), hyaw=34.0, hpitch=4.0, hroll=0.0,
     fl=(12, 0, 30), fr=(-12, 0, 42), bl=(20, 0, -14.58), br=(-20, 0, -5.86),
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=4.0, br_w=4.0,
-    tail=(36, 76, 126, 196), tail_w=(0, 0, 0, 0), puff=1.0,               # its rise at root, a third, two thirds, tip; and turn
+    tail=(33, 70, 118, 190), tail_w=(0, 0, 0, 0), puff=1.0,               # its rise at root, a third, two thirds, tip; and turn
     ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # tipped forward (-: back), and turned outwards
     lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, breath=0.0, off=0.0,
 )
@@ -71,7 +71,7 @@ def model(p):
         foot[1] = max(foot[1], (12 if front else 23) * math.sin(math.radians(max(0.0, -p[f + '_p']))))     # up on its toes, not through the floor
         if front:
             top = chest + Lc @ v3(sd * 15, -7, 3)
-            up = float(np.clip((foot[1] - p['head'][1] + 56) / 20, 0, 1)) if hand and foot[2] > 40 else 0.0  # a paw at the face: its arm comes up in front of the chin
+            up = float(np.clip((foot[1] - p['head'][1] + 56) / 20, 0, 1)) * float(np.clip(2 - abs(p['lean']) / 20, 0, 1)) if hand and foot[2] > 40 else 0.0  # a paw at the face: its arm comes up in front of the chin
             j, ank = leg(top, foot if hand else foot + Rp @ v3(0, 8, -2), 21, 20, (sd * 0.6, -0.5, -0.6) if hand else (sd * 0.2, 0, -1), 1 + 0.2 * up)
             if up:
                 j = j * (1 - up) + v3(ank[0] * 0.8 + sd * 7, ank[1] - 25, max(ank[2] + 1, p['head'][2] + 57)) * up
@@ -98,7 +98,7 @@ def model(p):
                 s.marks.append((a, 1.9, None, 0.8))
     # --- the tail: one deep coat over a chain of limbs, rooted at the middle of the rump
     q = hip + Lh @ v3(0, 2 + 6 * let, -25 - 3 * let)
-    s.group('tail', k=5, into='torso', kin=6, root=W(q), reach=14, inner=20.0)
+    s.group('tail', k=5, into='torso', kin=20, root=W(q), reach=44, inner=20.0)
     bones, pf = [W(q)], p['puff']
     for i, (e, a) in enumerate(zip(along(p['tail'], N), along(p['tail_w'], N))):
         e, a = math.radians(e), math.radians(a + p['hip_w'])
