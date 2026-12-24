@@ -63,6 +63,12 @@ ears and tails a `lag`, and by adding a key past the pose. The frames' JSON says
 down. Give `steps` for each foot that moves; everything else about feet follows. `over` lays breathing, a wiggle or a
 blink on top. `kitten_clips.py` is 43 examples; the hunt uses all of it.
 
+## Deep fur
+
+`s.limb(..., rest=(start, length), fluff=(depth, period))` gives a chain of limbs one coat of rounded tufts, `period` apart
+and counted from `start`, so they do not crawl as the tail bends. Put the chain in a group with `inner=` about twice the
+depth, or every tuft gets a line of its own. The squirrel's tail is `fluff=(10.5, 23)` and `inner=20`.
+
 ## The record
 
 `record()` writes, for every frame: `head` (x, y, z, size, yaw, pitch, tilt), `crown`, `eyes`, `body`, `feet` (x, y, z,
