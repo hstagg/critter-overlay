@@ -358,7 +358,12 @@ def render(mod, clips, looks=('common',), zooms=(3,), workers=None):
 
 
 def recs(mod, clip):
-    return json.load(open(out_dir(mod, 'frames') + f'/{clip}.json'))['frames']
+    """The clip's records. It stops if its pictures have been drawn again since: they would be put in the old pictures' places."""
+    rs = json.load(open(out_dir(mod, 'frames') + f'/{clip}.json'))['frames']
+    late = [k for k, r in enumerate(rs) if (_old(mod, clip, k) or r)['key'] != r['key']]
+    if late:
+        raise SystemExit(f'{clip}: frames {late[:6]} were drawn again after {clip}.json was written; let the drawing finish')
+    return rs
 
 
 # --- the checks ----------------------------------------------------------------------------------------------------------
@@ -406,10 +411,11 @@ def check(mod, clip, rs=None):
             if held > 4:
                 bad.append(f'{i}: an eye is left half shut')
                 break
-    slot = [i for i, r in enumerate(rs) if 47 < abs(r['head'][4]) < 54]
-    for i in slot:
-        if i + 2 in slot and i + 1 in slot:
-            bad.append(f'{i}: head held at {rs[i]["head"][4]:.0f} deg, where the far eye is going')
+    held = 0
+    for i, r in enumerate(rs):                                           # passing through in a tenth of a second is a turn of the head
+        held = held + c.ticks[i] if 47 < abs(r['head'][4]) < 54 else 0
+        if held > 4:
+            bad.append(f'{i}: head held at {r["head"][4]:.0f} deg, where the far eye is going')
             break
     P = getattr(mod, 'POSES', {})
     ends = [(c.pose(0), c.pose(c.T), 'loop')] if c.loop else [(c.pose(0), P.get(c.a), f'start, {c.a}')] * (c.a in P) + [(c.pose(c.T), P.get(c.b), f'end, {c.b}')] * (c.b in P)
