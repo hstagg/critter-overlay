@@ -81,7 +81,7 @@ NAP = dict(                                                             # today'
     ear_l=-22.0, ear_r=-26.0, ear_wl=78.0, ear_wr=82.0, ear_bl=-6.0, ear_br=-6.0,
 )
 LOOKOUT = dict(                                                         # up on its haunches like a skittle, paws hanging
-    SIT, hip=(0, 34, 0), chest=(0, 78, 5), hunch=6.0, head=(0, 140, 9), hpitch=5.0, fl=(9, 66, 30), fr=(-9, 64, 30), fl_p=-12.0, fr_p=-12.0,
+    SIT, hip=(0, 34, 0), chest=(0, 78, 5), hunch=6.0, head=(0, 140, 9), hpitch=5.0, fl=(13, 70, 40), fr=(-13, 68, 40), fl_p=10.0, fr_p=10.0,
     tail=-6.0, ear_l=0.0, ear_r=-2.0, ear_wl=6.0, ear_wr=8.0, ear_bl=0.0, ear_br=0.0,
 )
 CROUCH = dict(                                                          # a stone: flat, ears down its back, eyes wide
@@ -102,8 +102,8 @@ AIR = dict(                                                             # ears u
     fl_p=12.0, fr_p=12.0, bl=(22, 22, -62), br=(-22, 18, -56), bl_p=-130.0, br_p=-130.0, tail=60.0, ear_l=4.0, ear_r=2.0, ear_wl=12.0, ear_wr=14.0,
     ear_bl=4.0, ear_br=4.0, wide=1.14,
 )
-WALL = dict(                                                            # the wall is at Z 42, its whole foot on it
-    STAND, yaw=90.0, hyaw=36.0, hip=(0, 42, 8), chest=(0, 80, 12), hunch=48.0, head=(0, 138, 6), hpitch=9.0, fl=(12, 104, 42), fr=(-12, 98, 42), fl_p=90.0, fr_p=90.0,
-    bl=(22, 44, 42), br=(-22, 40, 42), bl_p=90.0, br_p=90.0, tail=-30.0, ear_l=-20.0, ear_r=-24.0, ear_bl=-10.0, ear_br=-10.0,
+WALL = dict(                                                            # the wall is at Z 84, its whole foot on it, leaning back to see where it is going
+    STAND, yaw=90.0, hyaw=30.0, hip=(0, 48, 30), chest=(0, 84, 34), hunch=30.0, head=(0, 138, 4), hpitch=16.0, hroll=-4.0, fl=(12, 116, 84), fr=(-14, 108, 84), fl_p=90.0, fr_p=90.0,
+    bl=(22, 44, 82), br=(-22, 40, 82), bl_p=90.0, br_p=90.0, tail=-30.0, ear_l=-20.0, ear_r=-24.0, ear_bl=-10.0, ear_br=-10.0,
 )
 POSES = dict(stand=STAND, sit=SIT, loaf=LOAF, nap=NAP, held=HELD, air=AIR, wall=WALL, lookout=LOOKOUT, crouch=CROUCH, bow=BOW, back=BACK)

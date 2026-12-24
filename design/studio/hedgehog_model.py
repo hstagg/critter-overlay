@@ -1,317 +1,262 @@
-"""The hedgehog as a solid thing: a pose in, soft forms and quills out (rabhog_draw.py draws them).
+"""The hedgehog as soft solids and quills: a pose (a flat dict of numbers) in, a kit.Scene out.
 
-It is the approved hedgehog (studio round 1, option G): a heart-shaped cream face with a widow's peak, round ears at its
-edge, a halo of quills, paws on its tummy. The same body goes down on four legs, and rolls up: a spine that bends, a
-coat of quills fixed to places on it, a hem that draws shut. Nothing is swapped for another drawing.
+It is the approved hedgehog (studio round 1, option G; godot/art/hedgehog/*.svg): a heart-shaped cream face with a widow's
+peak, round ears at its edge, a halo of quills, paws on its tummy. The same body goes down on four legs with the same face,
+and rolls up: a back that bends, a coat of quills fixed to places on it, a brow that comes down over the face. Nothing is
+swapped for another drawing. The game draws it smaller than the kitten's units (0.32 against 0.45), so its pen is finer.
 
-Pose terms are hedgehog_study.md's (3.0): trunk is the slope of the spine, round how far it is bent forward, B the brow
-drawn down over the face, Q the quills from flat to raised, S the hem of the coat from loose to shut.
-
-    python design/studio/hedgehog_model.py        -> out/hedgehog-3d/turnaround.png
+A pose's places are in its own frame: X its own left, Y up, Z ahead, turned by yaw. The back runs from hip, climbing at
+`trunk` degrees and bent forward by `round` in all. brow 0..1 draws the coat down over the face; Q 0..1 raises the quills
+(0.35 at rest); ball 0..1 closes it up.
 """
-import copy
 import math
 import os
 import random
 import sys
 
 import numpy as np
-from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import rabhog_draw as D
-from rabhog_draw import Group, put, rgb
-from rabhog_rig import Face, blush, cd, eye, heading, knee, lerp, mark, sd, shape, smooth, turn
+import kit as K
+from kit import v3, unit, rot
 
-HW = 156.0
-OL = '#6B4A3A'
-LOOKS = {
-    'common': dict(coat='#7B5640', dark='#5E4030', light='#A98468', skin='#F9DDBF', skin_sh='#E8BF9C', feet='#7A5440', feet_sh='#5E4030', inner='#F4B3AA', nose='#3B2A2C'),
-    'blonde': dict(coat='#C9A27A', dark='#A98060', light='#E6CBA8', skin='#F9DDBF', skin_sh='#E8BF9C', feet='#B08A64', feet_sh='#94704E', inner='#F4B3AA', nose='#3B2A2C'),
-    'albino': dict(coat='#ECE5E0', dark='#CFC4BC', light='#FFFFFF', skin='#FBEEE6', skin_sh='#EBD3C8', feet='#E2D8D0', feet_sh='#C8BBB2', inner='#F4B3AA', nose='#3B2A2C', iris='#E06F8B'),
-}
-FACE = dict(open=1.0, happy=0.0, squeeze=0.0, look=[0.0, 0.0], jaw=0.0, nose=0.0)
-POSE = dict(
-    x=0.0, y=0.0, z=0.0, heading=0.0, tip=0.0, roll=0.0, spin_at=[0.0, 75.0],
-    pelvis=[-8.0, 48.0, 0.0], trunk=78.0, round=25.0, sway=0.0,
-    head=[30.0, 14.0, 0.0], yaw=0.0, pitch=0.0, tilt=0.0,              # the head's middle from the chest, level with the world
-    B=0.0, Q=0.35, S=0.0, hood=1.0,
-    hl=[34.0, 0.0, -29.0, 0.0], hr=[34.0, 0.0, 29.0, 0.0],
-    fl=[50.0, 56.0, -31.0, 0.0], fr=[50.0, 56.0, 31.0, 0.0],
-    ears=[0.0, 0.0], tuck=0.0, ball=0.0, face=dict(FACE))
+HW = 84.0                                                                # a head's width: what hedgehog_study.md counts in
+FACE_R = v3(40, 28, 27)
+EYES = (15, 0.4, 5.3, 6.4)
+NOSE_Y = -9.6
+CREAM, COAT, FLECK, PINK, FOOT = '#F9DDBF', '#7B5640', '#A98468', '#F4B3AA', '#7A5440'
+SPINE = 36.0
+FAT = (23.0, 28.0, 30.0, 28.5, 26.0)                                      # the coat's half-width at five places up the back
 
-
-def change(p, **kw):
-    p = copy.deepcopy(p)
-    for k, v in kw.items():
-        if isinstance(v, dict):
-            p[k].update(v)
-        else:
-            p[k] = v
-    return p
+SIT = dict(                                                              # facing the player, paws on its tummy: today's sitting drawing
+    yaw=0.0, x=0.0, y=0.0, z=0.0, hip=(0, 26, -7), trunk=80.0, round=22.0, lean=0.0, twist=0.0, fat=1.0, breath=0.0,
+    head=(0, 70, 9), hyaw=0.0, hpitch=3.0, hroll=0.0, brow=0.0, Q=0.35, ball=0.0, hood=1.0,
+    fl=(17, 27, 25), fr=(-17, 27, 25), bl=(15, 0, 17), br=(-15, 0, 17), fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=20.0, br_w=20.0,
+    ear_l=0.0, ear_r=0.0, lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, frown=0.0, nose=0.0,
+)
+STAND = dict(                                                            # on four short legs, facing right, the same face to the player
+    SIT, yaw=90.0, hip=(0, 39, -26), trunk=-2.0, round=14.0, head=(0, 42, 34), hyaw=34.0, hpitch=1.0, hood=0.45,
+    fl=(13, 0, 13), fr=(-13, 0, 17), bl=(14, 0, -30), br=(-14, 0, -26), bl_w=4.0, br_w=4.0,
+)
+BALL = dict(SIT, yaw=45.0, hyaw=45.0, hip=(0, 36, -8), trunk=60.0, round=190.0, head=(0, 38, 6), brow=1.0, Q=1.0, ball=1.0, hood=1.0,
+            fl=(9, 24, 12), fr=(-9, 24, 12), bl=(9, 14, 8), br=(-9, 14, 8))
 
 
-SIT = change(POSE)
-STAND = change(POSE, heading=90.0, pelvis=[-52.0, 76.0, 0.0], trunk=0.0, round=15.0, head=[44.0, -4.0, 0.0], pitch=-8.0, Q=0.30, hood=0.0,
-               hl=[-52.0, 0.0, -30.0, 0.0], hr=[-52.0, 0.0, 30.0, 0.0], fl=[22.0, 0.0, -27.0, 0.0], fr=[22.0, 0.0, 27.0, 0.0])
-
-BALL = change(POSE, heading=45.0, pelvis=[-6.0, 72.0, 0.0], trunk=60.0, round=200.0, head=[0.0, 0.0, 0.0], B=1.0, Q=1.0, S=1.0, hood=0.0, ball=1.0, tuck=1.0)
-
-SPINE_L = 66.0
-RADII = [46.0, 56.0, 60.0, 58.0, 54.0]
-HEAD = np.array([50.0, 52.0, 77.0])
-
-
-def spine(p):
-    """Five places along the back, from pelvis to neck, and the way it runs at each, in its own axes."""
-    a0 = p['trunk'] + p['round'] / 2
-    pts, ang = [np.asarray(p['pelvis'], float)], []
-    for i in range(5):
-        ang.append(a0 - p['round'] * i / 4)
-    for i in range(4):
-        a = (ang[i] + ang[i + 1]) / 2
-        pts.append(pts[-1] + SPINE_L / 4 * np.array([cd(a) * cd(p['sway']), sd(a), -sd(p['sway']) * cd(a)]))
-    return np.array(pts), ang
+def mirror(p):
+    """The same pose facing the other way."""
+    q = dict(p)
+    for k in ('yaw', 'hyaw', 'hroll', 'lean', 'twist', 'x'):
+        q[k] = -p[k]
+    for k in ('hip', 'head'):
+        q[k] = (-p[k][0], *p[k][1:])
+    q['look'] = (-p['look'][0], p['look'][1])
+    for a, b in (('fl', 'fr'), ('fr', 'fl'), ('bl', 'br'), ('br', 'bl')):
+        q[a] = (-p[b][0], *p[b][1:])
+        q[a + '_p'], q[a + '_w'] = p[b + '_p'], p[b + '_w']
+    for a in ('ear_%s', 'lid_%s'):
+        q[a % 'l'], q[a % 'r'] = p[a % 'r'], p[a % 'l']
+    return q
 
 
-def heart(x, y, B):
-    """Inside the cream of the face, seen from the front: x across in half-widths, y up in half-heights."""
-    x = np.abs(x)
-    top = 0.60 + 0.36 * np.sin(np.clip(x / 0.92, 0, 1) * math.pi) ** 0.75 - 0.5 * np.clip((x - 0.55) / 0.45, 0, 1) ** 2
-    brow = 0.72 - 0.30 * x * x                           # what the edge flattens to as it frowns
-    k = min(1.0, B / 0.3)
-    top = top + (brow - top) * k - 1.45 * max(0.0, B - 0.1)
-    return (y < top) & (x < 0.97)
-
-
-def _quills(n_rows, seed):
-    """Fixed places on the coat of the body: (along the spine 0 rump to 1 neck, round it -1 to 1, a few random numbers)."""
+def _places(seed=5):
+    """Fixed places for the quills. On the back: (how far up it, how far round it -1..1). On the hood: (angle round the face
+    from the crown, how far back from the face's edge 0..1). Each with a few numbers of its own."""
     rnd = random.Random(seed)
-    out = []
-    for i in range(n_rows):
-        t = -0.42 + 1.42 * i / (n_rows - 1)
-        n = 11 if t > -0.2 else 8
+    back, hood = [], []
+    for i in range(8):
+        for j in range(9):
+            back.append((-0.30 + 1.25 * i / 7, (j + 0.5 * (i % 2) + 0.25) / 9 * 2 - 1, rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.random()))
+    for i, (bk, n) in enumerate(((0.0, 21), (0.24, 20), (0.5, 17), (0.78, 11))):
         for j in range(n):
-            v = (j + 0.5 * (i % 2) + 0.25) / n * 2 - 1
-            out.append((t + rnd.uniform(-0.02, 0.02), v, rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.random()))
-    return out
+            hood.append((((j + 0.5 * (i % 2)) / n * 2 - 1) * 180, bk, rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.random()))
+    brow = [(((j + 0.5 * (i % 2)) / 6 * 2 - 0.92) * 1.35, y, rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.random()) for i, y in enumerate((-0.62, -0.12, 0.38, 0.9)) for j in range(6)]
+    return back, hood, brow
 
 
-BODY_Q = _quills(10, 5)
+BACK_Q, HOOD_Q, BROW_Q = _places()
 
 
-def _head_quills(seed=8):
-    """Places on the head's hood: angle round the face (0 the crown, + its right) and how far back from the face's edge."""
-    rnd = random.Random(seed)
-    out = []
-    for i, (back, n) in enumerate([(-0.42, 11), (-0.18, 14), (0.06, 16), (0.3, 17), (0.55, 16), (0.82, 12)]):
-        for j in range(n):
-            a = ((j + 0.5 * (i % 2)) / (n - 1 + 0.5 * (i % 2)) * 2 - 1) * (128 if back > 0 else 92)
-            out.append((a, back, rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.random()))
-    return out
+def lerp(a, b, t):
+    return a + (b - a) * t
 
 
-HEAD_Q = _head_quills()
-
-
-def turn_between(A, B, t):
-    """Part way from one set of axes to another, by the shortest turn."""
+def between(A, B, t):
+    """Part way from one rotation to another, the short way round."""
     M = A.T @ B
     a = math.acos(max(-1.0, min(1.0, (np.trace(M) - 1) / 2)))
-    if a < 1e-4:
+    if a < 1e-4 or t <= 0:
         return A
     v = np.array([M[2, 1] - M[1, 2], M[0, 2] - M[2, 0], M[1, 0] - M[0, 1]]) / (2 * math.sin(a) + 1e-9)
-    K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
-    a *= t
-    return A @ (np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K)
+    k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return A @ (np.eye(3) + math.sin(a * t) * k + (1 - math.cos(a * t)) * k @ k)
 
 
-def build(p, look='common'):
-    look = LOOKS[look]
-    B_ = heading(p['heading'])
-    T = B_ @ turn(0, p['tip'], p['roll'])
-    root = np.array([p['x'], p['y'], p['z']])
-    piv = np.array([p['spin_at'][0], p['spin_at'][1], 0.0])
-
-    def W(v):
-        return root + B_ @ piv + T @ (np.asarray(v, float) - piv)
-    pts, ang = spine(p)
-    coat_c, dark, light = rgb(look['coat']), rgb(look['dark']), rgb(look['light'])
-    skin_c, skin_s = rgb(look['skin']), rgb(look['skin_sh'])
-    S_, Q, B = p['S'], p['Q'], p['B']
-    vmax = lerp(lerp(112.0, 104.0, p['hood']), 172.0, S_)          # how far round the body the coat comes, degrees from the back
-
-    radii = [lerp(r, 50.0, p['ball']) for r in RADII]
-    body = Group('coat', look['coat'], 10.0, look['dark'])
-    for q, a, r in zip(pts, ang, radii):
-        body.add(W(q), (r, r * 0.97, r * 1.04), T @ turn(0, a, 0))
-    P5 = np.array([W(q) for q in pts], np.float32)
-    along = np.array([T @ np.array([cd(a), sd(a), 0]) for a in ang], np.float32)
-    backs = np.array([T @ np.array([-sd(a), cd(a), 0]) for a in ang], np.float32)
-    side = (T @ np.array([0, 0, 1.0])).astype(np.float32)
-
-    # the head
-    H = T @ turn(p['yaw'], p['pitch'], p['tilt'])
-    hw = W(pts[-1] + np.asarray(p['head'], float))
-    hood_r = np.array([lerp(50, 60, p['hood']), lerp(58, 82, p['hood']), lerp(80, 90, p['hood'])])
-    hood_c = hw + H @ np.array([lerp(-20, -26, p['hood']), lerp(4, 0, p['hood']), 0])
-    HA = H
-    if p['ball'] > 0:                                    # rolled up, the hood is only the front end of the skin
-        k = p['ball']
-        hood_c = lerp(hood_c, W(pts[-1]), k)
-        hood_r = lerp(hood_r, np.array([50.0, 50, 54]) , k)
-        HA = turn_between(H, T @ turn(0, ang[-1], 0), k)
-    body.add(hood_c, hood_r, HA)
-
-    def paint_body(P, N, who, col, sh, lam):
-        w = np.minimum(who, 4)
-        d = P - P5[w]
-        a = np.degrees(np.arctan2(np.abs(d @ side), (d * backs[w]).sum(1)))
-        bare = (a > vmax) & (who < 5)
-        put(col, sh, bare, skin_c, shade=skin_s)
-    body.paint = paint_body
-
-    # quills: root, the way it lies, how far it stands off the skin
-    stand = np.interp(Q, [0, 0.35, 0.6, 1.0], [18, 36, 56, 78])
-    cross = np.interp(Q, [0, 0.35, 0.6, 1.0], [3, 7, 13, 24])
-    blades = []
-
-    def quill(root, n, sweep, u1, u2, u3, L=43.0, half=9.5):
-        s2 = sweep - (sweep @ n) * n
-        s2 /= max(np.linalg.norm(s2), 1e-6)
-        o = np.cross(n, s2)
-        a = stand + u1 * cross * 0.6
-        d = s2 * cd(a) + n * sd(a) + o * sd(cross * (u2 if Q < 0.8 else math.copysign(1, u2)))
-        d /= np.linalg.norm(d)
-        if d[2] > 0.72:                                  # pointing at us: it leans over a little, or it is only a dot
-            d = d + (s2 - s2[2] * np.array([0, 0, 1.0])) * 1.1 * (d[2] - 0.72) / 0.28
-            d /= np.linalg.norm(d)
-        base = root - n * 5.0
-        tip = base + d * L * (1 + 0.12 * u1)
-        lit = float(n @ D.LIGHT)
-        c = coat_c if lit > -0.15 else lerp(coat_c, dark, 0.55)
-        tipc = light if u3 < 0.34 else c
-        blades.append(np.concatenate([base, tip, [half, 1.5 * u2], c, tipc, lerp(c, dark, 0.8), [1.5]]))
-    for t, v, u1, u2, u3 in BODY_Q:
-        f = min(4.0, max(0.0, t * 4))
-        i = min(3, int(f))
-        k = f - i
-        q = pts[i] * (1 - k) + pts[i + 1] * k
-        a = ang[i] * (1 - k) + ang[i + 1] * k
-        r = radii[i] * (1 - k) + radii[i + 1] * k
-        A = turn(0, a, 0)
-        th = v * (vmax - 4)
-        if t < 0:                                        # over the rump: round the end of the body
-            e = -t / 0.42 * 84
-            n = -A[:, 0] * sd(e) + (A[:, 1] * cd(th) + A[:, 2] * sd(th)) * cd(e)
-        else:
-            n = A[:, 1] * cd(th) + A[:, 2] * sd(th)
-        n = n / np.linalg.norm(n)
-        sweep = -A[:, 0] + 0.25 * n + 0.35 * A[:, 2] * sd(th) - 0.25 * A[:, 1] * (1 - cd(th))
-        quill(W(q + n * r), T @ n, T @ sweep, u1, u2, u3)
-    for a, bk, u1, u2, u3 in HEAD_Q:
-        # round the hood, from the face's edge to the nape
-        lat = lerp(8, 88, bk) - 62 * B * min(1.0, 1 - bk) * max(0.0, cd(a)) ** 0.5
-        n = np.array([sd(90 - lat) * 0 + -sd(lat), cd(lat) * cd(a), cd(lat) * sd(a)])
-        at = hood_c + HA @ (hood_r * n)
-        nn = n / hood_r
-        nn = HA @ (nn / np.linalg.norm(nn))
-        out = np.array([-0.75 - bk, cd(a), sd(a)])
-        quill(at, nn, HA @ out, u1, u2, u3, L=45.0, half=10.5)
-    body.blades = blades
-    groups = [body]
-
-    # the face
-    fc = p['face']
-    if p['tuck'] < 0.98:
-        hd = Group('head', look['skin'], 7.0, look['skin_sh'])
-        hd.add(hw, HEAD, H)
-        hd.limb(hw + H @ np.array([26.0, -14.0, 0]), hw + H @ np.array([62.0, -12.0, 0]), 27, 11, up=H[:, 1], wide=(0.95, 1.1))   # the snout, a little turned up
-        for sg in (-1, 1):
-            hd.add(hw + H @ np.array([18.0, -20.0, sg * 34.0]), (32, 27, 36), H)
-        F = Face(hw, H, HEAD + np.array([1.0, 0, 0]))
-        away = math.degrees(math.atan2(math.hypot(H[0, 0], H[1, 0]), H[2, 0]))
-        slide = smooth((away - 25) / 60)
-        snout = Face(hw + H @ np.array([62.0, -12.0, 0]), H, (12, 11, 12))
-
-        def paint(P, N, who, col, sh, lam):
-            F.N = snout.N = N
-            for sg in (-1, 1):
-                far = (H @ np.array([0, 0, sg]))[2] < 0
-                lon = 22.0 + (-4.0 if far else 20.0) * slide
-                blush(P, col, sh, F, sg * 42, -20, 13, 7.5)
-                eye(P, col, sh, F, sg * lon, 7.0, 10.5, 12.5, fc['open'], fc['happy'], fc['squeeze'], fc['look'], side=sg,
-                    iris=rgb(look['iris']) if 'iris' in look else None)
-            q = D.local(P, hw, H)
-            mark(P, col, sh, snout, 0, -42, [(-9, 2.5), (-5, -1.5), (0, -3), (5, -1.5), (9, 2.5)], 2.8, OL)
-            out = ~heart(q[:, 2] / HEAD[2], q[:, 1] / HEAD[1], B) & (q[:, 1] > -30) | (q[:, 0] < -24)
-            put(col, sh, out, coat_c, shade=dark)
-        hd.paint = paint
-        groups.append(hd)
-        ns = Group('nose', look['nose'], 1.0, look['nose'], ink=0.7)
-        nz = hw + H @ np.array([71.0, -8.0 + 1.2 * fc['nose'], 0])
-        ns.add(nz, (7.0, 6.2, 8.2 - 1.2 * fc['nose']), H)
-        shine = (nz + np.array([-2.6, 3.4, 5.0])).astype(np.float32)
-        ns.paint = lambda P, N, who, col, sh, lam: put(col, sh, ((P - shine) ** 2).sum(1) < 7.5, '#FFFFFF', 0.85, shade='#FFFFFF')
-        groups.append(ns)
-        for k, sg in ((0, -1), (1, 1)):
-            e = Group('ear%d' % k, look['skin'], 1.0, look['skin_sh'])
-            c = hw + H @ np.array([lerp(2, 0, p['hood']), 42.0, sg * lerp(60, 76, p['hood'])])
-            A = H @ turn(-sg * 24, p['ears'][k] * 0.5, 0)
-            e.add(c, (7, 19, 19), A)
-            in_c, in_s = rgb(look['inner']), rgb(look['inner']) * 0.86
-
-            def ep(P, N, who, col, sh, lam, c=c.astype(np.float32), A=A):
-                q = D.local(P, c, A)
-                put(col, sh, (q[:, 1] ** 2 + q[:, 2] ** 2 < 11.5 ** 2) & (N @ A[:, 0].astype(np.float32) > 0.2), in_c, shade=in_s)
-            e.paint = ep
-            groups.append(e)
-
-    # legs: long ones, mostly up inside the coat
-    if p['tuck'] < 0.6:
-        for k, sg in (('hl', -1), ('hr', 1)):
-            f = np.asarray(p[k][:3], float)
-            g = Group('foot' + k, look['feet'], 2.0, look['feet_sh'])
-            hip = pts[0] + np.array([4.0, -18.0, sg * 28.0])
-            an = f + np.array([-8.0, 9.0, 0])
-            kn, an2 = knee(hip, an, 34, 34, np.array([1.0, 0.2, sg * 0.4]))
-            f = f + an2 - an
-            FA = T @ turn(-sg * 14 * p['hood'], p[k][3], 0)
-            g.limb(W(kn), W(an2), 11, 9)
-            g.add(W(f + np.array([3.0, 8.0, 0])), (17, 8.0, 13), FA)
-            groups.append(g)
-        for k, sg in (('fl', -1), ('fr', 1)):
-            f = np.asarray(p[k][:3], float)
-            up = smooth((f[1] - 20) / 25)                 # a paw held up is cream, a foot on the ground dark
-            c = np.array([int(v) for v in lerp(rgb(look['feet']), skin_c, up)])
-            cs = np.array([int(v) for v in lerp(rgb(look['feet_sh']), skin_s, up)])
-            g = Group('paw' + k, '#%02X%02X%02X' % tuple(c), 2.0, '#%02X%02X%02X' % tuple(cs))
-            sh_ = pts[3] + np.array([10.0, -16.0, sg * 34.0])
-            an = f + np.array([-5.0, 8.0, 0])
-            el, an2 = knee(sh_, an, 32, 32, np.array([-0.4, -1.0, sg * 0.5]))
-            f = f + an2 - an
-            g.limb(W(lerp(el, an2, 0.45)), W(an2), 9.5, 9)
-            g.add(W(f + np.array([2.0, 8.0, 0])), (12, 9.5, 12.5), T @ turn(0, p[k][3], 0))
-            groups.append(g)
-    return groups, dict(head=hw, axes=H, body=W(pts[2]))
+def back(p):
+    """The slope at five places up its back, and the places, in its own frame."""
+    ang, pts = [p['trunk'] + p['round'] * (0.5 - i / 4) for i in range(5)], [v3(p['hip'])]
+    for i in range(4):
+        a, tw = math.radians((ang[i] + ang[i + 1]) / 2), math.radians(p['twist'] * i / 3)
+        pts.append(pts[-1] + SPINE / 4 * v3(math.sin(tw) * math.cos(a), math.sin(a), math.cos(tw) * math.cos(a)))
+    return ang, pts
 
 
-BOX = (-150.0, 262.0, 150.0, -30.0)
+def neck(p):
+    """Where the middle of its back and its neck are, in its own frame: what paws and head are carried by."""
+    pts = back(p)[1]
+    return pts[2], pts[4]
 
 
-def still(p, look='common', px=1.0, ss=2, box=BOX):
-    return Image.fromarray(D.picture(build(p, look)[0], box, px, ss))
+def model(p):
+    s = K.Scene()
+    s.line = 2.7
+    B = rot(p['yaw']) @ rot(0, 0, p['lean'])
+    o = v3(p['x'], p['y'], p['z'])
+    W = lambda q: o + B @ v3(q)
+    ball, fat = p['ball'], p['fat'] * (1 + 0.02 * p['breath'])
+    # --- the back: five places from the hips to the neck
+    ang, pts = back(p)
+    Rs = [rot(p['twist'] * i / 4, a) for i, a in enumerate(ang)]          # Z up the back, Y out of it
+    mid = sum(pts) / 5
+    if ball > 0:                                                         # a ball rests on its own underside
+        mid = mid + v3(0, (35.0 - mid[1]) * ball, 0)
+    rad = [lerp(r * fat, 33.0, ball) for r in FAT]
+    cen = [lerp(q + R[:, 1] * 3.0, mid + (q - mid) * 0.35, ball) for q, R in zip(pts, Rs)]
+    # --- the coat, and under it the tummy
+    s.group('coat', k=9, plain=True)
+    for i, (c, r, R) in enumerate(zip(cen, rad, Rs)):
+        s.egg('coat', W(c), (r, r * 0.95, r * 1.02), B @ R, part='coat')
+    s.group('belly', k=9)
+    if ball < 0.7:
+        for i, (q, r, R) in enumerate(zip(pts, rad, Rs)):
+            if i < 4:
+                rr = (r - 2.5) * (1 - 0.6 * ball)
+                s.egg('belly', W(q - R[:, 1] * 6.5), (rr * 0.92, rr, rr), B @ R, part='belly')
+    # --- the head: two lobes and a chin make the heart, a snout, and the hood of the coat round it
+    H, R = W(p['head']), rot(p['hyaw'], p['hpitch'], p['hroll'])
+    up = p['brow']
+    small = 1 - 0.25 * ball
+    s.group('head', k=5)
+    if ball < 0.95:
+        for sd in (-1, 1):
+            s.egg('head', H + R @ v3(sd * 19, 3, 0) * small, v3(21, 24.8, 24) * small, R, part='face')
+        s.egg('head', H + R @ v3(0, -5, 1) * small, v3(37, 23, 25) * small, R, part='face')
+        s.limb('head', H + R @ v3(0, -7, 12) * small, H + R @ v3(0, -9.0, 32) * small, 15 * small, 6.5 * small, part='face')
+        s.group('nose', k=1)
+        nz = H + R @ v3(0, NOSE_Y + 1.2 * p['nose'], 38.5) * small
+        s.egg('nose', nz, (4.4 - 0.5 * p['nose'], 3.6, 3.6), R, part='nose')
+        s.egg('nose', nz + v3(-1.5, 1.4, 2.6), (1.4, 1.0, 1.2), part='glint')
+    hood = p['hood']
+    h_r = v3(lerp(39, 47, hood), lerp(36, 42.5, hood), lerp(33, 34, hood))
+    h_c = H + R @ v3(0, lerp(2, 1, hood) , lerp(-17, -15, hood))
+    Rh = R
+    if ball > 0:
+        h_c, h_r, Rh = lerp(h_c, W(cen[4]), ball), lerp(h_r, v3(33, 33, 33), ball), between(R, B @ Rs[4], ball)
+    s.egg('coat', h_c, h_r, Rh, part='coat')
+    if up > 0:                                                           # the brow: the hood's front edge comes down over the face, all across
+        edge = lerp(30, -17, up)
+        c, Rb = H + R @ v3(0, (34 + edge) / 2, -1) * small, R
+        rb = v3(lerp(41, 45, min(1, up * 3)), (34 - edge) / 2 + 3, lerp(26, 33.5, min(1, up * 3))) * small
+        if ball > 0:
+            c, rb = lerp(c, h_c, ball), lerp(rb, v3(33, 33, 33), ball)
+        s.egg('coat', c, rb, Rb, part='coat')
+    # --- quills
+    Q = p['Q']
+    off = np.interp(Q, (0, 0.35, 0.6, 1.0), (22, 44, 62, 80))
+    long, slim = 1 + 0.30 * max(0.0, Q - 0.5), 1 - 0.45 * max(0.0, Q - 0.4)
+    wild = np.interp(Q, (0, 0.35, 0.6, 1.0), (4, 8, 13, 22))
+
+    ears = {n_: H + R @ v3(sd * lerp(40, 44, hood), lerp(26, 21.5, hood) + 0.05 * p['ear_' + n_], lerp(9, -5, hood)) * small for n_, sd in (('l', 1), ('r', -1))}
+
+    def quill(at, n, sweep, u1, u2, u3, L, w):
+        if ball < 0.6 and min(np.linalg.norm(at - e) for e in ears.values()) < 14:
+            return                                                      # none in front of an ear
+        n = unit(n)
+        t = unit(sweep - n * (sweep @ n))
+        side = np.cross(n, t)
+        a, b = math.radians(off + u1 * wild * 0.5), math.radians(u2 * wild)
+        way = unit((t * math.cos(b) + side * math.sin(b)) * math.cos(a) + n * math.sin(a))
+        tip = at + way * L * long * (1 + 0.10 * u1)
+        if tip[1] < 0 < at[1]:                                           # it lies along the floor, not through it
+            tip = tip * (1, 0, 1)
+        s.spike('coat', at - n * 3.0, tip, w * slim, n, 1.2 * u2, part='quill')
+        if u3 < 0.55:
+            f = at + side * w * 0.6 + n * 0.3
+            t2 = unit(t * math.cos(b) + side * math.sin(b))
+            s.fleck('coat', f, f + t2 * 10.0, 4.0, n)
+    for t, v, u1, u2, u3 in BACK_Q:
+        f = min(3.999, max(0.0, t * 4))
+        i = int(f)
+        q, r, A = lerp(cen[i], cen[i + 1], f - i), lerp(rad[i], rad[i + 1], f - i), Rs[i] if f - i < 0.5 else Rs[i + 1]
+        th = math.radians(v * lerp(100, 176, ball))
+        n = A[:, 1] * math.cos(th) + A[:, 0] * math.sin(th)
+        if t < 0:
+            e = -t / 0.30 * math.radians(74)
+            n = n * math.cos(e) - A[:, 2] * math.sin(e)
+        sweep = -A[:, 2] + 0.35 * A[:, 0] * math.sin(th) - 0.3 * A[:, 1] * (1 - math.cos(th))
+        quill(W(q + n * r), B @ n, B @ sweep, u1, u2, u3, 18.0, 12.0)
+    for a, bk, u1, u2, u3 in HOOD_Q:
+        a, la = math.radians(a), math.radians(lerp(4, 80, bk))
+        n = v3(math.cos(la) * math.sin(a), math.cos(la) * math.cos(a), -math.sin(la))
+        if n[1] < -0.45 and hood > 0.7 and bk < 0.3 and ball < 0.5:
+            continue                                                    # none under the chin
+        quill(h_c + Rh @ (h_r * n), Rh @ unit(n / h_r), Rh @ v3(math.sin(a) * 0.5, math.cos(a) * 0.5, -1.0 - bk), u1, u2, u3, 18.5, 12.0)
+    if up > 0:
+        for x, y, u1, u2, u3 in BROW_Q:
+            n = v3(math.sin(x) * math.cos(y), math.sin(y), math.cos(x) * math.cos(y))
+            down = 1 if y < -0.3 else -1                                 # the lowest row hangs over the edge, a fringe
+            quill(c + Rb @ (rb * n), Rb @ unit(n / rb), R @ v3(x * 0.6, -1.0 * down, 0.0), u1, u2, u3, lerp(6, 17, min(1.0, up * 2)), 11.5)
+    # --- ears
+    if ball < 0.6:
+        for n_, sd in (('l', 1), ('r', -1)):
+            g = 'ear' + n_
+            s.group(g, k=1)
+            Re = R @ rot(sd * 26, -p['ear_' + n_])
+            s.egg(g, ears[n_], (8.9, 8.9, 4.0), Re, part='ear', rest=((0, 0, 0), (8.9, 8.9, 4.0)))
+    # --- legs
+    feet = {}
+    for n_, sd in (('bl', 1), ('br', -1)):
+        foot = v3(p[n_])
+        Rp = rot(sd * p[n_ + '_w'], p[n_ + '_p'])
+        if ball < 0.6:
+            s.group(n_, k=4)
+            top = pts[0] + Rs[0] @ v3(sd * 13, -8, 2)
+            j, ank = K.reach_joint(top, foot + Rp @ v3(0, 6, -4), 15, 15, (sd * 0.3, 0.2, 1))
+            s.limb(n_, W(j), W(foot + Rp @ v3(0, 5.4, -4)), 6.0, 4.6, part='foot')
+            s.egg(n_, W(foot + Rp @ v3(0, 3.9, 2)), (6.8, 3.9, 9.0), B @ Rp, part='foot')
+        feet[n_] = (W(foot), foot[1] + p['y'] < 0.4)
+    for n_, sd in (('fl', 1), ('fr', -1)):
+        foot = v3(p[n_])
+        Rp = rot(sd * p[n_ + '_w'], p[n_ + '_p'])
+        held = float(K.ease((foot[1] - 6) / 12))                          # a paw held up is cream, a foot on the ground dark
+        if ball < 0.6:
+            s.group(n_, k=3)
+            top = pts[3] + Rs[3] @ v3(sd * 17, -11, 2)
+            j, ank = K.reach_joint(top, foot + Rp @ v3(0, 5, -3), 14, 14, (sd * 0.5, -0.4, -0.6))
+            part = 'paw' if held > 0.5 else 'foot'
+            s.limb(n_, W(lerp(j, ank, 0.35)), W(ank), 4.6, 4.6, part=part)
+            s.egg(n_, W(foot + Rp @ v3(0, 4.2, 1.5)), (6.2, 4.2 + 0.8 * held, 7.6 - 2.0 * held), B @ Rp, part=part)
+        feet[n_] = (W(foot), foot[1] + p['y'] < 0.4)
+    # --- what clothes and scenes hang off
+    neck = unit(v3(p['head']) - pts[2])
+    s.record = dict(head=(H, FACE_R, R), body=W(mid), feet=feet, bones=dict(back=[W(q) for q in pts]) if ball < 0.3 else {},
+                    anchors=dict(paw=W(v3(p['fr']) + v3(0, 4, 5)), mouth=H + R @ v3(0, -16, 38), scruff=W(pts[3]) + B @ Rs[3] @ v3(0, 34, 0), tail=W(pts[0] - Rs[0][:, 2] * 22)),
+                    neck=(H + R @ v3(0, -24, -4), B @ K.aim(neck), 27), chest=(W(pts[2] - Rs[2][:, 1] * 24), B @ Rs[2], 18))
+    if ball < 0.95:
+        s.face = K.Face(H, R, FACE_R, EYES, nose=(), mouth=(), blush=(26.5, -12.2, 6.9, 3.7), lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'],
+                        look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'], brow=p['frown'], muzzle=12.0, mouth_at=(0.0, -16.0), shine=0.38, fine=0.60)
+        if p['mouth'] < 0.3 and ball < 0.3:
+            s.marks.append(([H + R @ v3(x, y, z) for x, y, z in ((-6.2, -15.6, 27.5), (-3.4, -17.6, 30.0), (0, -18.3, 31.0), (3.4, -17.6, 30.0), (6.2, -15.6, 27.5))], 1.6, None, 1.0))
+    return s
 
 
-def row(ps, path, cols=4, **kw):
-    ims = [still(q, **kw) for q in ps]
-    w, h = ims[0].size
-    s = Image.new('RGB', (cols * w, math.ceil(len(ims) / cols) * h), (243, 230, 214))
-    for i, im in enumerate(ims):
-        s.paste(im, (i % cols * w, i // cols * h), im)
-    s.save(path)
+def ear_in(q):
+    return (q[:, 2] > 0) & (q[:, 0] ** 2 + (q[:, 1] + 0.4) ** 2 < 5.5 ** 2)
 
 
-if __name__ == '__main__':
-    out = os.path.join(D.HERE, 'out', 'hedgehog-3d')
-    row([change(SIT, heading=h) for h in (0, 45, 90, 180)] + [change(STAND, heading=h) for h in (0, 45, 90, 180)] + [change(BALL, heading=h) for h in (0, 45, 90, 180)], os.path.join(out, 'turnaround.png'))
+def _look(coat, fleck, skin, foot, **k):
+    return K.Look(coat, dict(quill=coat, fleck=fleck, belly=skin, face=skin, ear=skin, paw=skin, foot=foot, nose='#3B2A2C', glint='#FFFFFF'), [(PINK, ('ear',), ear_in)], **k)
+
+
+LOOKS = dict(common=_look(COAT, FLECK, CREAM, FOOT), blonde=_look('#C9A27A', '#E6CBA8', CREAM, '#B08A64'),
+             albino=_look('#ECE5E0', '#FFFFFF', '#FBEEE6', '#E2D8D0', iris='#E06F8B'))
+POSES = dict(stand=STAND, sit=SIT, ball=BALL)
