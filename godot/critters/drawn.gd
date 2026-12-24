@@ -989,10 +989,10 @@ func _dress(c: Dictionary, f: int) -> void:
 	if _wear.has("neck"):
 		var n: PackedFloat32Array = c.neck.slice(f * 7, f * 7 + 7)
 		if _hang(pic.neck, _wear.neck, Vector2(n[0], -n[1]) * u, n[4], n[5], n[6]):
-			# The head hangs over it: its outline is an oval, a little bigger than the head for the line round it.
+			# The head hangs over it, unless it is the further one: its outline is an oval, a little bigger than the head for the line round it.
 			var oval := Transform2D(deg_to_rad(h[6]), Vector2(h[3] + 3.5, h[3] * float(info.wear[_wear.neck].tall) + 3.5) * u, 0.0, Vector2(h[0], -h[1]) * u)
 			var into: Transform2D = oval.affine_inverse() * pic.neck.transform
-			pic.neck.material.set_shader_parameter("cut", true)
+			pic.neck.material.set_shader_parameter("cut", h[2] > n[2])
 			pic.neck.material.set_shader_parameter("into", Basis(Vector3(into.x.x, into.x.y, 0), Vector3(into.y.x, into.y.y, 0), Vector3(into.origin.x, into.origin.y, 1)))
 	if _wear.has("face"):
 		var e: PackedFloat32Array = c.eyes.slice(f * 6, f * 6 + 6)
@@ -1005,8 +1005,8 @@ func _dress(c: Dictionary, f: int) -> void:
 		pic.face.queue_redraw()
 
 
-func _hang(s: Sprite2D, id: String, at: Vector2, yaw: float, pitch: float, tilt: float) -> bool:
-	# A thing worn, as it looks from the side the head shows, hung at a place and tilted with it.
+func _hang(s: Sprite2D, id: String, at: Vector2, yaw: float, pitch: float, lean: float) -> bool:
+	# A thing worn, as it looks from the side the head shows, hung at a place and leaning with it.
 	var d := file(shape, "wear-" + id)
 	var step: float = info.wear[id].step
 	var side := "%d,%d" % [roundi(yaw / step) * int(step), roundi(pitch / step) * int(step)]
@@ -1015,7 +1015,7 @@ func _hang(s: Sprite2D, id: String, at: Vector2, yaw: float, pitch: float, tilt:
 		return false
 	var q: Array = d.at[side]
 	s.position = at
-	s.rotation = deg_to_rad(tilt)
+	s.rotation = deg_to_rad(lean)
 	s.offset = Vector2(q[4], q[5])
 	s.material.set_shader_parameter("taps", 2 if zoom / float(size) < 0.74 else 1)
 	return _put(s, d, PackedInt32Array(q.slice(0, 4)), 0)

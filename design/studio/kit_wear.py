@@ -4,9 +4,9 @@ Three ways, one for each kind of thing. None needs a clip drawn again, and none 
 
   HEAD (hats, clips, headphones)   The thing is modelled in the head's own frame and solved together with the skull and the
       ears, but only its own pixels are kept: so an ear that should be in front of a brim is, from every side, in one layer.
-      One picture for every STEP degrees of yaw and of pitch; the frame's own tilt turns the picture; it is hung by the crown.
+      One picture for every STEP degrees of yaw and of pitch, which the frame then turns by its lean (`seen`); it is hung by the crown.
   NECK (scarves, collars, ties)    The same with a stand-in for the chest, hung by the record's `neck`, and cut away where the
-      head's outline (an ellipse, from the record) passes in front of it.
+      head's outline (an ellipse, from the record) passes in front of it, if the head is the nearer.
   FACE (glasses, a monocle)        Not views at all: each lens is put on its own eye, as narrow as the record says that eye is,
       and left out when the eye has gone. It can never drift off the eyes, whatever the face does.
 
@@ -26,6 +26,17 @@ from kit import rot, v3
 STEP = 10
 
 
+def seen(r, part):
+    """A record's head or neck as the viewer has it: [x, y, z, size, yaw, pitch, lean]. The record's tilt is about the way the part faces,
+    which is a turn of the picture only when it faces us: from behind it goes the other way, side on it is towards us. So the same
+    turn is split again, into a view (yaw, then pitch) and a lean of the picture. A record marked `leans` has the picture's lean already."""
+    *at, yaw, pitch, tilt = r[part]
+    R = rot(0, 0, tilt) @ rot(yaw, pitch) if r.get('leans') else rot(yaw, pitch, tilt)
+    lean = math.atan2(R[0, 1], R[1, 1])                                 # its top, on the screen
+    R = rot(0, 0, -math.degrees(lean)) @ R
+    return [*at, *(math.degrees(a) for a in (math.atan2(R[0, 2], R[0, 0]), math.atan2(-R[2, 1], R[1, 1]), lean))]
+
+
 class Wardrobe:
     def __init__(self, items):
         self.items, self.views = items, {}
@@ -35,7 +46,7 @@ class Wardrobe:
         k = (name, yaw, pitch, zoom)
         if k not in self.views:
             it = self.items[name]
-            R = K.camera().T @ rot(yaw, pitch)                         # the record's angles are the viewer's; the scene's are the room's
+            R = K.camera().T @ rot(0, pitch) @ rot(yaw)                   # the record's angles are the viewer's; the scene's are the room's
             s, keep = it['scene'](R)
             g = K.solve(s)
             _, a = K.master(g, it['look'])
@@ -47,18 +58,19 @@ class Wardrobe:
         """Put it on sheet `sh`, where a frame with record r and view box `box` was pasted at `at`."""
         it, s = self.items[name], K.PX * zoom
         px = lambda x, y: (at[0] + (x - box[0]) * s, at[1] + (box[3] - y) * s)
+        head = seen(r, 'head')
         if it['kind'] == 'face':
-            return it['draw'](ImageDraw, sh, r, px, s)
-        x, y, z, size, yaw, pitch, tilt = r['head'] if it['kind'] == 'head' else r['neck']
+            return it['draw'](ImageDraw, sh, dict(r, head=head), px, s)
+        x, y, z, size, yaw, pitch, lean = head if it['kind'] == 'head' else seen(r, 'neck')
         im, dx, dy = self.view(name, round(yaw / STEP) * STEP, round(pitch / STEP) * STEP, zoom)
         if it['kind'] == 'head':
             x, y = r['crown'][:2]
         big = Image.new('RGBA', sh.size)
         X, Y = px(x + dx, y + dy)
         big.alpha_composite(im, (max(0, round(X)), max(0, round(Y))), (max(0, -round(X)), max(0, -round(Y))))
-        big = big.rotate(-tilt, Image.BICUBIC, center=px(x, y))
-        if it['kind'] == 'neck':                                        # the head hangs over the collar
-            hx, hy, _, w, *_, t = r['head']
+        big = big.rotate(-lean, Image.BICUBIC, center=px(x, y))
+        if it['kind'] == 'neck' and head[2] > z:                        # the head hangs over the collar
+            hx, hy, _, w, *_, t = head
             m = Image.new('L', sh.size)
             a, b = math.cos(math.radians(t)), math.sin(math.radians(t))
             W, H = w + 3.5, w * it['tall'] + 3.5

@@ -119,6 +119,10 @@ shines) and `finish`, a last pass over the colours that knows which way each poi
 `kit_wear.py`, and `kitten_wear.py` as the example. Hats and neck things are solids drawn once for every 10 degrees of turn
 and hung by the record; glasses are put on each eye by the record. No clip is drawn again for them.
 
+The record's `tilt` is about the way the head faces, so it is not an angle on the screen once the head has turned. `lay` and the
+exporter put it right (`kit_wear.seen`): give them the record as it is. If you have turned its angles into the screen's yourself, mark
+the record `leans=True`. A neck thing is cut by the head's outline only where the head is the nearer of the two.
+
 ## Flat, hollow and dark
 
 Off unless asked for (`out/kit/hollow.png` is the turtle using all three):
