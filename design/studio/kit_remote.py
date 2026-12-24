@@ -29,6 +29,14 @@ def _ssh(cmd, **k):
     return subprocess.run(['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', host, cmd], check=True, **k)
 
 
+def no_stale_over(names):
+    """A frame brought back without an -over.png no longer has one: the old one here goes, as kit_out.py does with its own."""
+    for f in names:
+        over = f[:-4] + '-over.png'
+        if f.endswith('.png') and not f.endswith('-over.png') and over not in names and os.path.exists(os.path.join(HERE, 'out', over)):
+            os.remove(os.path.join(HERE, 'out', over))
+
+
 def run(argv, bring):
     """Run one of the studio's scripts there, then bring back what it wrote under out/: bring = a folder or file in out/."""
     mem, disk = (int(v) for v in _ssh(ROOM, capture_output=True, text=True).stdout.split())
@@ -46,6 +54,7 @@ def run(argv, bring):
         got = _ssh(f'tar cf - -C {work}/out {bring}', capture_output=True).stdout
         with tarfile.open(fileobj=io.BytesIO(got)) as t:
             t.extractall(os.path.join(HERE, 'out'), filter='data')
+            no_stale_over(t.getnames())
     finally:
         _ssh(f'rm -rf {work}')
 
