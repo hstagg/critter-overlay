@@ -5,7 +5,7 @@ same face, horn, ringlets, streaked mane and tail, fluffy ankles and little hoov
 two sizes; this is one, between them. It stands a little taller, so that a gait can be read.
 
 The names in a pose are the kitten's, so kit_act works on it (panda_model.py says what they mean). Its own:
-  tail (lift at the root, swing), tlag and tside (what the springs add at each of nine joints), mane (back, sideways),
+  tail (lift at the root, swing), tlag and tside (what the springs add at each of nine joints), mane (back, sideways), bounce (its curls longer or shorter),
   lock (the forelock, sideways and up), part (+1 or -1: which way the forelock falls; it swings across as it turns round),
   twinkle (the glint by the horn).
 Hair is ropes: smooth curves of short lengths whose streaks are places round the straight rope, so they bend with it.
@@ -33,11 +33,11 @@ STAND = dict(
     yaw=90.0, x=0.0, y=0.0, z=0.0,                                       # facing right
     hip=(0, 61, -27), hip_p=0.0, hip_w=0.0, chest=(0, 62, 26), chest_p=0.0, chest_w=0.0, belly=-2.0, fat=1.0, lean=0.0,
     head=(0, 135, 60), hyaw=34.0, hpitch=4.0, hroll=0.0,
-    fl=(12, 0, 38), fr=(-12, 0, 29), bl=(13, 0, -40), br=(-13, 0, -31),    # own left, own right: facing right, l is the far side
+    fl=(12, 0, 40), fr=(-12, 0, 27), bl=(13, 0, -42), br=(-13, 0, -29),    # own left, own right: facing right, l is the far side
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=0.0, br_w=0.0,
     ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # + pricked forward, - laid back; and tipped outwards
     lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, brow=0.0, dizzy=0.0, spin=0.0, breath=0.0,
-    tail=(38.0, 0.0), tlag=(0.0,) * 9, tside=(0.0,) * 9, mane=(0.0, 0.0), lock=(0.0, 0.0), part=1.0, twinkle=0.0, floor=1.0,
+    tail=(38.0, 0.0), tlag=(0.0,) * 9, tside=(0.0,) * 9, mane=(0.0, 0.0), bounce=(0.0,), lock=(0.0, 0.0), part=1.0, twinkle=0.0, floor=1.0,
 )
 SIT = dict(
     STAND, yaw=0.0, hip=(0, 37, -25), hip_p=36.0, chest=(0, 69, 14), chest_p=40.0, belly=0.0, head=(0, 133, 34), hyaw=0.0, hpitch=5.0,
@@ -65,7 +65,9 @@ def finer(P, radii, step=7.0):
     return out + [P[-1]], rad + [radii[-1]]
 
 
-def rope(s, name, pts, radii, shift=0, k=6.0):
+def rope(s, name, pts, radii, shift=0, k=6.0, side=None, by=None):
+    """side: the critter's own sideways, for a rope down its middle; by: a way that is mirrored for the other of a pair. The streaks are the same
+    on both sides of the rope, so that a critter that has turned round is its own mirror image."""
     P, rad = finer(pts, [r - 1.4 for r in radii])
     s.group(name, k=k)
     ref, y = None, shift * BAND
@@ -75,7 +77,7 @@ def rope(s, name, pts, radii, shift=0, k=6.0):
         if n < 0.3:
             continue
         u = d / n
-        ref = unit(np.cross(u, [0.3, 0.2, 1.0])) if ref is None else unit(ref - u * (ref @ u))      # the same side of it all the way down
+        ref = unit(np.cross(u, by) if side is None else side - u * (side @ u)) if ref is None else unit(ref - u * (ref @ u))      # the same side of it all the way down
         s.limb(name, P[i], P[i + 1], rad[i], rad[i + 1], near=ref, part='hair', rest=((0, y, 0), n))
         y += n
 
@@ -102,12 +104,15 @@ def ears_and_horn(s, at, R, p):
     s.group('ring', k=1)
     s.egg('ring', hb + hd * 4.5, (10, 2.6, 10), K.aim(hd, R[:, 2]), part='ring')
     lx, ly = p['lock']
-    for g, sh, way, r in (('fore1', 1, [(10, 72), (-14, 66), (-36, 52), (-50, 36), (-55, 21)], [8, 13, 13, 10, 7]), ('fore2', 2, [(14, 70), (36, 61), (54, 47), (62, 30)], [9, 12.5, 11, 7.5])):
+    long, short = [(10, 72), (-14, 66), (-36, 52), (-50, 36), (-55, 21)], [(-14, 70), (-28, 65), (-42, 56), (-54, 44), (-62, 30)]      # the big lock and the small one, both to its right
+    for g, sd in (('fore1', -1), ('fore2', 1)):                          # which is the big one passes over as it turns round; they never slide
+        u = 0.5 - 0.5 * sd * p['part']
+        way = [(-sd * (a * u + c * (1 - u)), b * u + d * (1 - u)) for (a, b), (c, d) in zip(long, short)]
+        rad = [a * u + c * (1 - u) for a, c in zip([8, 13, 13, 10, 7], [9, 12, 12.5, 10.5, 7.5])]
         k = len(way) - 1
-        rope(s, g, [at(skull(az * p['part'] + lx * i / k, el + ly * i / k, 1.0 + 0.02 * i / k)) for i, (az, el) in enumerate(way)], r, sh, 5)
+        rope(s, g, [at(skull(az + lx * i / k, el + ly * i / k, 1.0 + 0.02 * i / k)) for i, (az, el) in enumerate(way)], rad, 1, 5, by=R @ v3(sd * 0.3, 0.2, 1.0))
         az, el = way[-1]
-        t = (1 if az > 0 else -1) * p['part']
-        ringlet(s, 'curl-' + g, at(skull(az * p['part'] + lx - t * 5, el + ly - 5, 1.05)), 7.6 if az < 0 else 6.6, sh + 1, 90 if t > 0 else 0)
+        ringlet(s, 'curl-' + g, at(skull(az + lx - sd * 5, el + ly - 5, 1.05)), 6.6 + u, 2, 90 if sd > 0 else 0)
     return hb, hd, tip
 
 
@@ -198,7 +203,7 @@ def model(p, version=''):
         q = q + ((fwd * math.cos(w) + across * math.sin(w)) * math.cos(e) + v3(0, math.sin(e), 0)) * 11.8
         pts.append(q)
     bones = [W(q) for q in pts]
-    rope(s, 'tail', bones, [7, 11, 14, 15, 14.5, 13, 11, 9, 7, 6])
+    rope(s, 'tail', bones, [7, 11, 14, 15, 14.5, 13, 11, 9, 7, 6], side=B @ across)
     end = bones[-1] - bones[-2]
     ringlet(s, 'curl-t', bones[-1] + end * 0.35 - B @ fwd * 6 + v3(0, 3, 0) + B @ across * 1.5, 10.5, 3, 30)
     # --- mane: a crest down the neck, a curtain each side of it, three ringlets at the end of each
@@ -206,15 +211,15 @@ def model(p, version=''):
     at = lambda v: H + R @ v3(v)
     withers = W(chest + Lc @ v3(0, 19, 2))
     rope(s, 'crest', [at(skull(180, 84, 0.99)), at(skull(180, 55, 1.03)), at(skull(180, 22, 1.05)), at(skull(180, -12, 1.02)),
-                      (at(skull(180, -30, 0.95)) + withers) / 2 + B @ v3(0, 4, -9), withers + B @ Lc @ v3(0, 2, -4)], [11, 16, 17, 16, 13, 8], 2, 7)
+                      (at(skull(180, -30, 0.95)) + withers) / 2 + B @ v3(0, 4, -9), withers + B @ Lc @ v3(0, 2, -4)], [11, 16, 17, 16, 13, 8], 2, 7, side=R[:, 0])
     Fb = B @ v3(0, 0, 1)
     for sd in (1, -1):
-        rope(s, 'nape' + ('l' if sd > 0 else 'r'), [at(skull(180 - sd * a, e, f)) for a, e, f in ((40, 66, 0.97), (38, 40, 0.99), (34, 12, 1.0), (27, -16, 0.97), (16, -34, 0.92))], [9, 14, 15, 13, 8], 3 if sd > 0 else 4, 7)
+        rope(s, 'nape' + ('l' if sd > 0 else 'r'), [at(skull(180 - sd * a, e, f)) for a, e, f in ((40, 66, 0.97), (38, 40, 0.99), (34, 12, 1.0), (27, -16, 0.97), (16, -34, 0.92))], [9, 14, 15, 13, 8], 3, 7, by=R @ v3(sd * 0.3, 0.2, 1.0))
         q = at((sd * SKULL[0] * 0.70, SKULL[1] * 0.58, -SKULL[2] * 0.36))
         pts = [q]
         for i in range(5):
             w = (i + 1) / 5
-            q = q + unit(R @ v3(sd * (0.80 - 0.62 * w), 0, -0.22 + 0.22 * w) + v3(0, -1, 0) + (v3(1, 0, 0) * ms - Fb * mb) * w) * 17
+            q = q + unit(R @ v3(sd * (0.80 - 0.62 * w), 0, -0.22 + 0.22 * w) + v3(0, -1, 0) + (v3(1, 0, 0) * ms - Fb * mb) * w) * 17 * (1 + p['bounce'][0] * w)
             c = W(hip) + (W(chest) - W(hip)) * min(1.1, max(0.0, float((q - W(hip)) @ (W(chest) - W(hip))) / float(d @ d)))
             e = q - c                                                    # it lies over the shoulder, not through it
             gap, need = float(np.linalg.norm(e)), 37.0
@@ -224,10 +229,10 @@ def model(p, version=''):
             q = v3(q[0], max(q[1], 10.0 - 60 * (p['y'] > 1)), q[2])
             pts.append(q)
         nm = 'l' if sd > 0 else 'r'
-        rope(s, 'curtain-' + nm, pts, [11, 15, 15, 13, 11, 8], 5 if sd > 0 else 1, 6)
+        rope(s, 'curtain-' + nm, pts, [11, 15, 15, 13, 11, 8], 1, 6, by=R @ v3(sd * 0.3, 0.2, 1.0))
         out = R @ v3(sd * 9.5, 0, 6)
         for i, (k, r) in enumerate(((3, 12.5), (4, 11.5), (5, 10.5))):
-            ringlet(s, f'curl-{nm}{i}', pts[k] + out * (1 - 0.15 * i) + v3(0, -3, 0), r, i + (1 if sd > 0 else 3), 40 * i)
+            ringlet(s, f'curl-{nm}{i}', pts[k] + out * (1 - 0.15 * i) + v3(0, -3, 0), r, i + 3, 40 * i)
     # --- head, ears, horn, forelock
     s.group('head', k=8)
     s.egg('head', H, SKULL, R, part='skull', rest=((0, 0, 0), SKULL))
@@ -236,7 +241,7 @@ def model(p, version=''):
     hb, hd, tip = ears_and_horn(s, at, R, p)
     # a glint by the horn, facing us
     C = K.camera()
-    g = tip + C.T @ v3(12, -3, 0)
+    g = tip + C.T @ v3(12 * p['part'], -3, 0)
     for a, wd, c in ((5.6, 4.8, None), (1.6, 7.4, None), (5.2, 1.7, '#FFFFFF'), (1.4, 4.4, '#FFFFFF')):
         a *= 0.80 + 0.20 * math.cos(2 * math.pi * p['twinkle'])
         for v in (v3(a, 0, 0), v3(0, a, 0)):
@@ -310,9 +315,8 @@ def mix(a, b, t):
 
 
 def stripe(i, n):
-    """Streaks that run along the lock, as today's do, turning slowly round it."""
-    k = n * max(1, round(5 / n))
-    return lambda q: np.floor((np.arctan2(q[:, 2], q[:, 0]) / (2 * math.pi) + q[:, 1] / TWIST) * k).astype(int) % n == i
+    """Streaks that run along the lock, as today's do, drifting slowly across it."""
+    return lambda q: np.floor((np.arctan2(np.abs(q[:, 2]), q[:, 0]) / math.pi + q[:, 1] / TWIST) * 3.4).astype(int) % n == i
 
 
 def curl(i, n):
@@ -331,7 +335,7 @@ def spiral(i, n):
 
 def _strand(col, rest, parts, nrm):
     """One lighter strand down each lock."""
-    m = (parts == 'hair') & (np.abs(np.arctan2(rest[:, 2], rest[:, 0]) + 0.5) * np.hypot(rest[:, 0], rest[:, 2]) < 1.3)
+    m = (parts == 'hair') & (np.abs(np.arctan2(np.abs(rest[:, 2]), rest[:, 0]) - 1.1) * np.hypot(rest[:, 0], rest[:, 2]) < 1.3)
     col[m] += (255 - col[m]) * 0.5
     return col
 

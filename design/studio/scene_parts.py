@@ -14,7 +14,7 @@ def faced(name, f):
 
     def g(t):
         p = f(t)
-        return {**p, 'lid_l': snap(p['lid_l']), 'lid_r': snap(p['lid_r'])}
+        return {**p, 'lid_l': snap(p['lid_l']), 'lid_r': snap(p['lid_r']), 'happy': 1.0 if p['happy'] > 0.03 else 0.0, 'mouth': p['mouth'] if p['mouth'] > 0.07 else 0.0}      # a smile stays one till the eyes open
     return (lambda t: (lambda p: {**p, 'grin': 0.0} if p['mouth'] > 0.0 else p)(g(t))) if name in ROUND else g
 
 

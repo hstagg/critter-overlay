@@ -76,17 +76,20 @@ clip('hello', act(2.46, [(0, STAND), (0.10, dict(ear_l=18.0, ear_r=18.0, wide=1.
 
 # --- the prance: its own move. It gathers itself, rises, strikes the air, and comes down as if it were nothing ----------------------------------------
 LEV = but(REAR, yaw=78.0)
-strokes = [(0.62, (13, 62, 46), -66), (0.78, (13, 86, 56), -34), (0.94, (13, 74, 42), -78), (1.10, (13, 88, 58), -30), (1.26, (13, 72, 42), -74), (1.42, (13, 40, 52), -30)]
-clip('prance', act(2.2, [
+strokes = [(0.66, (13, 62, 46), -66), (0.80, (13, 88, 57), -30), (0.96, (13, 74, 42), -78), (1.12, (13, 90, 59), -26), (1.28, (13, 72, 42), -74), (1.42, (13, 40, 50), -34)]
+far = [(0.78, (13, 64, 42), -72), (0.93, (13, 86, 56), -34), (1.08, (13, 74, 42), -78), (1.23, (13, 84, 55), -34), (1.36, (13, 58, 38), -72), (1.46, (13, 34, 38), -56), (1.53, (13, 12, 40), -26)]      # under its chest on the way down, not out from its chin
+clip('prance', act(2.3, [
     (0, STAND), (0.20, dict(hip=(0, 60, -27), chest=(0, 57, 27), chest_p=-3.0, head=(0, 119, 64), hpitch=-5.0, tail=(24.0, 0.0), ear_l=10.0, ear_r=10.0)),
-    (0.42, dict(yaw=84.0, hip=(0, 47, -26), hip_p=12.0, chest=(0, 66, 21), chest_p=14.0, head=(0, 139, 50), hpitch=6.0, tail=(38.0, 0.0), bl=(15, 0, -24), br=(-15, 0, -15))),
-    (0.62, dict(yaw=80.0, hip=(0, 48, -26), hip_p=27.0, chest=(0, 78, 15), chest_p=32.0, head=(0, 153, 29), hpitch=11.0)), (0.80, dict(LEV, hip_p=42.0, chest_p=48.0, chest=(0, 86, 10), head=(0, 161, 10), hpitch=11.0)), (1.0, dict(LEV, **JOY)), (1.26, dict(LEV, **JOY)),
-    (1.46, but(STAND, yaw=86.0, hip=(0, 53, -26), hip_p=14.0, chest=(0, 68, 22), chest_p=16.0, head=(0, 138, 48), hpitch=2.0, bl=LEV['bl'], br=LEV['br'])),
-    (1.60, but(STAND, hip=(0, 57, -28), hip_p=-6.0, chest=(0, 50, 27), chest_p=-8.0, head=(0, 114, 64), hpitch=-7.0, tail=(58.0, 0.0), fat=1.03)),
-    (1.74, but(STAND, hip=(0, 68, -28), hip_p=-7.0, chest=(0, 60, 27), chest_p=-5.0, head=(0, 131, 62), hpitch=2.0, tail=(52.0, 0.0))), (1.90, but(STAND, hip=(0, 59, -27), head=(0, 142, 56), hpitch=15.0, mouth=0.15)), (2.2, STAND)],
-    dict(br=[(0.16, 0.34, 7), (1.60, 1.80, 6)], bl=[(0.26, 0.42, 7), (1.60, 1.80, 6)],
-         fr=[(0.44, 1.52, [(t - 0.0, (-13, y, z), p) for t, (x, y, z), p in strokes])], fl=[(0.47, 1.56, [(t + 0.12, (13, y, z), p) for t, (x, y, z), p in strokes[:-1]] + [(1.48, (13, 34, 50), -26)])]),
-    lag=EARS, over=both(blink(1.86), lambda t: dict(hip=(0, 1.2 * wave(t, 0.8, 1.3, 2), 0), lock=(0, 8 * bump(t, 1.78, 2.05))))), 2.2, 'stand', 'stand', fps=30)
+    (0.42, dict(yaw=84.0, hip=(0, 46, -26), hip_p=10.0, chest=(0, 58, 21), chest_p=12.0, head=(0, 126, 52), hpitch=-2.0, tail=(30.0, 0.0), bl=(15, 0, -24), br=(-15, 0, -15))),
+    (0.50, dict(yaw=83.0, hip=(0, 44, -26), hip_p=13.0, chest=(0, 58, 20), chest_p=16.0, head=(0, 130, 47), hpitch=3.0)),               # wound up, down on its hocks
+    (0.64, dict(yaw=80.0, hip=(0, 50, -26), hip_p=33.0, chest=(0, 82, 13), chest_p=39.0, head=(0, 158, 20), hpitch=16.0, tail=(40.0, 0.0))), (0.84, dict(LEV, hip_p=44.0, chest_p=50.0, chest=(0, 88, 9), head=(0, 164, 8), hpitch=8.0, **JOY)),
+    (1.00, dict(LEV, chest=(0, 87, 10), head=(0, 164, 4), hpitch=24.0, hyaw=30.0, **JOY)), (1.18, dict(LEV, hip_p=39.0, chest_p=44.0, chest=(0, 84, 13), head=(0, 157, 16), hpitch=4.0, **JOY)), (1.30, dict(LEV, head=(0, 159, 13), hpitch=8.0, **JOY)),      # the head tossed up, and down again
+    (1.52, but(STAND, yaw=86.0, hip=(0, 53, -26), hip_p=14.0, chest=(0, 68, 22), chest_p=16.0, head=(0, 138, 48), hpitch=2.0, bl=LEV['bl'], br=LEV['br'])),
+    (1.66, but(STAND, hip=(0, 57, -28), hip_p=-6.0, chest=(0, 50, 27), chest_p=-8.0, head=(0, 114, 64), hpitch=-7.0, tail=(58.0, 0.0), fat=1.03)),
+    (1.80, but(STAND, hip=(0, 68, -28), hip_p=-7.0, chest=(0, 60, 27), chest_p=-5.0, head=(0, 131, 62), hpitch=2.0, tail=(52.0, 0.0))), (1.96, but(STAND, hip=(0, 59, -27), head=(0, 142, 56), hpitch=15.0, mouth=0.22)), (2.12, dict(mouth=0.0)), (2.3, STAND)],
+    dict(br=[(0.16, 0.34, 7), (1.66, 1.86, 6)], bl=[(0.26, 0.42, 7), (1.66, 1.86, 6)],
+         fr=[(0.48, 1.58, [(t - 0.0, (-13, y, z), p) for t, (x, y, z), p in strokes])], fl=[(0.51, 1.62, far)]),
+    lag=EARS, over=both(blink(1.99), lambda t: dict(hip=(0, 1.2 * wave(t, 0.84, 1.36, 2), 0), mane=(9 * wave(t, 0.8, 1.5, 1.5), 0), lock=(0, 8 * bump(t, 1.84, 2.11))))), 2.3, 'stand', 'stand', fps=30)
 
 
 def rattled(t, T=1.4):

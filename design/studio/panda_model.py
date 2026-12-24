@@ -18,9 +18,9 @@ from kit import v3, unit, rot
 
 K.size(0.66)                                                             # critter_scale in godot/critters/panda.gd
 SKULL = v3(70.5, 58.5, 58.5)
-EYES = (28.8, -2.6, 10.5, 10.5)
-NOSE = [(-8.6, -15.6), (0, -12.8), (8.6, -15.6), (5.2, -22.4), (0, -25.6), (-5.2, -22.4)]
-MOUTH = [[(-8, -31), (-4, -34.8), (0, -31)], [(0, -31), (4, -34.8), (8, -31)]]
+EYES = (28.8, 4.0, 10.5, 10.5)
+NOSE = [(-8.6, -11.6), (0, -8.8), (8.6, -11.6), (5.2, -18.4), (0, -21.6), (-5.2, -18.4)]
+MOUTH = [[(-8, -28), (-4, -31.8), (0, -28)], [(0, -28), (4, -31.8), (8, -28)]]
 
 STAND = dict(
     yaw=90.0, x=0.0, y=0.0, z=0.0,                                       # facing right
@@ -77,18 +77,18 @@ def model(p, version=''):
         pole = v3(p['elbow'] if front else p['knee']) * v3(sd, 1, 1)
         if front:
             top = chest + Lc @ v3(sd * (26 + 18 * (wd - 1)), -4, 6)
-            j, ank = _leg(top, foot + Rp @ v3(0, 10, -4), 27, 26, pole)
-            ra, rb, rc, part, r = 18.5, 15, 13.5, 'paw-front', (15.8, 10, 17)
+            j, ank = _leg(top, foot + Rp @ v3(0, 12, -4), 27, 26, pole)
+            ra, rb, rc, part, r = 18.5, 15, 10.5, 'paw-front', (15.8, 10, 17)
         else:
             top = hip + Lh @ v3(sd * (25 + 26 * (wd - 1)), -9, 4)
-            j, ank = _leg(top, foot + Rp @ v3(0, 13, -7), 25, 24, pole)
-            ra, rb, rc, part, r = 21, 16.5, 12.5, 'paw-back', (20, 11, 20)
+            j, ank = _leg(top, foot + Rp @ v3(0, 14.5, -7), 25, 24, pole)
+            ra, rb, rc, part, r = 21, 16.5, 10.5, 'paw-back', (20, 11, 20)
         s.group(n, k=9, into='torso', kin=12, root=W(top), reach=34)
         if not front:
             s.egg(n, W(hip + Lh @ v3(sd * (29 + 26 * (wd - 1)), -10, 4)), v3(19, 27, 25), B @ Lh, part='leg')
         s.limb(n, W(top), W(j), ra, rb, part='leg')
         s.limb(n, W(j), W(ank), rb, rc, part='leg')
-        foot = ank - Rp @ (v3(0, 10, -4) if front else v3(0, 13, -7))
+        foot = ank - Rp @ (v3(0, 12, -4) if front else v3(0, 14.5, -7))
         c = foot + Rp @ v3(0, 10 if front else 11, 3 if front else 2)
         s.egg(n, W(c), r, B @ Rp, part=part, rest=((0, 0, 0), r))
         soles[n] = (W(c), B @ Rp, max(r))
@@ -98,9 +98,9 @@ def model(p, version=''):
     # --- head
     q = 1 + 0.10 * p['cheek']
     sk = SKULL * v3(q ** 0.5, 1 / q, q ** 0.5)
-    s.group('head', k=11)
+    s.group('head', k=11, inner=24)                                         # its muzzle is part of its face: no line where it stands out from the cheek
     s.egg('head', H, sk, R, part='skull', rest=((0, 0, 0), SKULL))
-    s.egg('head', H + R @ v3(0, -24, 42), (22.5, 15.5 + 2 * p['mouth'], 22), R, part='skull', rest=((0, -24, 42), (22.5, 15.5, 22)))
+    s.egg('head', H + R @ v3(0, -21, 41), (22.5, 15.5 + 2 * p['mouth'], 22), R, part='skull', rest=((0, -21, 41), (22.5, 15.5, 22)))
     for sd, k in ((1, 'ear_l'), (-1, 'ear_r')):
         g = 'ear' + ('l' if sd > 0 else 'r')
         s.group(g, k=4)
@@ -130,7 +130,9 @@ def model(p, version=''):
                                  tail=W(hip + Lh @ v3(0, 13, -46))),
                     neck=(throat, B @ K.aim(up2), 42),
                     chest=(W(chest) + B @ Lc @ v3(0, -28, 26), B @ Lc, 34), grip=(soles[grip][0], soles[grip][1], 16))
-    s.face = K.Face(H, R, sk, EYES, nose=NOSE, mouth=() if version == 'bamboo' and p['mouth'] < 0.04 else MOUTH, mouth_at=(0.0, -28.0), muzzle=5.0,
+    ahead = C @ R @ unit([0, -0.35, 1.0])
+    gone = (R[1, 1] < 0.75 and ahead[2] < 0.34) or ahead[2] < -0.05      # head over heels, a nose at the very edge is a scrap of line
+    s.face = K.Face(H, R, sk, EYES, nose=() if gone else NOSE, mouth=() if gone or (version == 'bamboo' and p['mouth'] < 0.04) else MOUTH, mouth_at=(0.0, -25.0), muzzle=5.0,
                     lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
                     brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']))
     return s
@@ -139,7 +141,8 @@ def model(p, version=''):
 def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     """A tilted black patch and in it a round eye ringed with white. The patch slides with the eye as the head turns, so
     the face keeps its spacing, and only the eye inside follows a look."""
-    if wd < 0.24:                                                        # nearly edge on: gone, not a row of dashes
+    n = K.camera() @ f.R @ unit([sd * 0.40, 0.08, 0.92])
+    if wd < 0.24 or (f.R[1, 1] < 0.75 and n[2] < 0.36):                   # nearly edge on: gone, not a row of dashes
         return
     lx, ly = f.look
     w = cv.window(q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46)
@@ -188,7 +191,7 @@ def band(q):
 
 
 def muzzle(q):
-    return (q[:, 2] > 0) & ((q[:, 0] / 21) ** 2 + ((q[:, 1] + 23.5) / 14) ** 2 < 1)
+    return (q[:, 2] > 0) & ((q[:, 0] / 21) ** 2 + ((q[:, 1] + 20.0) / 14) ** 2 < 1)
 
 
 def pads(w, h, c, toe, z0):
@@ -201,11 +204,6 @@ def pads(w, h, c, toe, z0):
     return f
 
 
-def claws(q):
-    u = np.abs(q[:, 0])
-    return (q[:, 1] > -3) & (q[:, 1] < 3) & (q[:, 2] > 10) & (np.abs(u - 5.2) < 0.9)
-
-
 def mix(a, b, t):
     v = K.rgb(a) * (1 - t) + K.rgb(b) * t
     return '#%02X%02X%02X' % tuple(int(round(float(c))) for c in v)
@@ -214,7 +212,7 @@ def mix(a, b, t):
 def look(white, black, muz, nose):
     b = dict.fromkeys(('leg', 'paw-front', 'paw-back', 'ear'), black)
     L = K.Look(white, {**b, 'stem': '#9CCB6B', 'leaf': '#A9D873'}, [
-        (black, ('hip', 'belly', 'chest'), band), (muz, ('skull',), muzzle), (mix(black, '#FFFFFF', 0.34), ('paw-front', 'paw-back'), claws),
+        (black, ('hip', 'belly', 'chest'), band), (muz, ('skull',), muzzle),
         ('#F4A9A8', ('paw-back',), pads(9.8, 9.6, 8.3, 3.4, 12.4)), ('#F4A9A8', ('paw-front',), pads(7.6, 6.8, 6.3, 2.7, 8.8)),
         ('#6E9F45', ('stem',), lambda q: np.abs(q[:, 1] - 30) < 1.6)], nose=nose)
     L.black, L.ring = black, '#FBF7F2'
