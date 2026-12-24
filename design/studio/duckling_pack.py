@@ -167,7 +167,7 @@ def film(sp, parts, look='common'):
         for a, b in zip(names, names[1:]):
             if (a, b) not in JUMPS and name != 'directions' and a != 'turn' and ends(m, a, b) > 1.0:
                 print(f'   {name}: {a} and {b} do not meet by {ends(m, a, b):.1f}')
-        print(S.film(name, [S.Actor(m, staged(m, rows), look=look)], out, wall={'duckling': 100, 'turtle': 150}[sp] if name == 'climbing' else None))
+        print(S.film(name, [S.Actor(m, staged(m, rows), look=look)], out, wall={'duckling': 110, 'turtle': 150}[sp] if name == 'climbing' else None))
 
 
 ANIMAL = dict(

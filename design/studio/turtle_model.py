@@ -29,7 +29,7 @@ REST = dict(
     pitch=0.0, roll=0.0,
     neck=1.0, ny=0.0,                         # 0 out of sight in the shell, 1 as today, 1.5 a long stretch
     hyaw=0.0, hpitch=0.0, hroll=0.0,
-    eyel=1.0, eyer=1.0, lx=0.0, ly=0.0, happy=0.0, mouth=0.0, smile=1.0, fear=0.0,
+    eyel=1.0, eyer=1.0, lx=0.0, ly=0.0, happy=0.0, mouth=0.0, smile=1.0, fear=0.0, sill=0.0,             # sill: 1 while it goes in or out by the door
     light=1.0,                                # 1 the shine is at the upper left of the page, -1 the upper right
     tl=1.0, tp=0.0, tw=0.0,                   # tail: out, up, wag
     spr=0.0, wall=0.0,                        # seedling's sway; wall: 90 is climbing one at the left of the page
@@ -112,17 +112,18 @@ def model(pose, kind='common'):
     off = turned(p['hyaw'] - p['yaw'])
     z = 22 + 92.0 * nk - 10 * (1 - math.cos(math.radians(off))) * min(nk, 1)
     y = 29 + 25.0 * min(nk, 1.0) ** 2.0 + p['ny'] + 14 * max(nk - 1, 0) - 6.5 * (1 - ramp(nk, 0.45, 0.9)) - 0.30 * p['hpitch'] * min(nk, 1)
-    y += 7 * ramp(nk, 0.40, 0.55) * (1 - ramp(nk, 0.72, 0.95))       # over the sill, not through it
+    low = p['sill'] * ramp(nk, 0.28, 0.40) * (1 - ramp(nk, 0.62, 0.92))           # forward under the arch first, small enough to pass; then up and out. The house never gives
+    y += (19.5 - y) * low
     nx = -20 * math.sin(math.radians(off)) * min(nk, 1.2)
     head = W(nx, y, z)
     Rh = ry(p['hyaw']) @ rx(p['hpitch'] - 7) @ rz(-p['hroll'])
-    HK *= 1 - (1 - min(1.0, 0.80 * Z / HK)) * (1 - ramp(nk, 0.28, 0.6))      # drawn right in, it has to fit: only in the dark
+    HK *= 1 - (1 - min(1.0, (0.80 - 0.09 * p['sill'] * ramp(nk, 0.30, 0.42)) * Z / HK)) * (1 - ramp(nk, 0.28 + 0.32 * p['sill'], 0.6 + 0.35 * p['sill']))      # drawn right in, it has to fit: only in the dark
     rh = HEAD * HK
     neck = [W(0, 22, 6), W(nx * 0.45, 22 + (y - 22) * 0.42, 6 + (z - 6) * 0.55), head + Rh @ np.array([0, -6, -8.0])]
     b.group('head', k=10)
     b.curve('head', neck, np.array([24, 24, 25]) * (0.5 + 0.5 * HK), n=2, part='neck')
     b.egg('head', head, rh, Rh, part='skull')
-    s.gloom = [(('head',), b.at(W(0, 20, 104 + 22 * (1 - ramp(nk, 0.25, 0.7)))), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.66 - 0.36 * ramp(nk, 0.6, 1.0)),          # it comes out of the dark,
+    s.gloom = [(('head',), b.at(W(0, 20, 104 + 22 * (1 - ramp(nk, 0.25, 0.7)))), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.66 - 0.36 * ramp(nk, 0.5, 0.75)),          # it comes out of the dark,
                *((('leg-' + k,), b.at(W(0, 4, 0)), b.at(Rb @ np.array([0, -1.0, 0])), 30.0, DARK,                                    # and they hang from it,
                   0.62 * (1 - ramp((Rb.T @ (feet[k] - o))[1] / Z, -28, -10))) for k in ('fl', 'fr'))]                                    # unless they are held up
     s.gloom += [(('leg-' + k,), b.at(W(0, 20, 104 + 26 * p[k + 'd'])), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.94 * (1 - ramp(p[k + 'e'], 0.3, 0.9))) for k in ('fl', 'fr')]

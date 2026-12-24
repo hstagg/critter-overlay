@@ -9,7 +9,7 @@ import re
 
 import numpy as np
 
-from duckling_forms import pose_puffs
+from duckling_forms import pose_puffs, ramp
 from duckling_motion import meet, Clip, K, TAU, curve, env, go_from, hauled, smooth, stop_in
 from turtle_model import DOWN, LEGS, REST
 
@@ -125,6 +125,7 @@ def pose(name):
 
 
 STAND, SIT, NAP, TUCK, LOW, PERCH = (pose(n) for n in ('STAND', 'SIT', 'NAP', 'TUCK', 'DOWN', 'PERCH'))
+TUCK['smile'] = 0.0
 LEGCH = 'exzypd'
 
 
@@ -294,7 +295,7 @@ WALK0 = dict(STAND, **walk_pose(0, 90, 34))
 _w = lambda *n: {k: WALK0[k + 'x'] - STAND[k + 'x'] for k in n}
 clip('stand_to_walk', 0.5, STAND, WALK0, [K(0.16, neck=1.15, hpitch=-4), K(0.28, roll=4, neck=1.1)] + [q for j, k in enumerate(('fr', 'bl', 'fl', 'br')) for q in
      (K(0.10 + 0.07 * j, **{k + 'y': 0, k + 'x': STAND[k + 'x'], k + 'z': STAND[k + 'z']}), K(0.18 + 0.07 * j, **{k + 'y': 9}), K(0.26 + 0.07 * j, **{k + 'y': 0, k + 'x': WALK0[k + 'x'], k + 'z': WALK0[k + 'z']}))], path=go_from(0.5, 72 / CYCLE), story='decides, leans, goes')
-clip('walk_to_stand', 0.5, WALK0, STAND, [K(0.14, pitch=3, hpitch=3), K(0.28, pitch=-1.5)] + [q for j, k in enumerate(('bl', 'fr', 'br', 'fl')) for q in
+clip('walk_to_stand', 0.5, WALK0, STAND, [K(0.14, pitch=1.6, hpitch=1.5), K(0.32, pitch=0.3)] + [q for j, k in enumerate(('bl', 'fr', 'br', 'fl')) for q in
      (K(0.04 + 0.08 * j, **{k + 'y': 0, k + 'x': WALK0[k + 'x'], k + 'z': WALK0[k + 'z']}), K(0.12 + 0.08 * j, **{k + 'y': 8}), K(0.20 + 0.08 * j, **{k + 'y': 0, k + 'x': STAND[k + 'x'], k + 'z': STAND[k + 'z']}))], path=stop_in(0.5, 72 / CYCLE), story='steps up level and rocks to a stop')
 
 def fright(a, b):
@@ -307,8 +308,17 @@ def fright(a, b):
     return add
 
 
+def door(t, p):
+    p['sill'] = 1.0
+
+
+def sober(until):
+    """It has had a fright: no smile until it is out and has looked about."""
+    return lambda t, p: p.update(smile=ramp(t, until, until + 0.15) if t < until + 0.15 else p['smile'])
+
+
 # --- the signature ---------------------------------------------------------------------------------------------------------
-table('tuck_in', '3.4', 0, SIT, TUCK, story='freezes; then the house slams shut', add=adds(rock(0.58), fright(0.05, 9), lambda t, p: p.update({k: smooth((t - 0.53) / 0.17) for k in ('fld', 'frd')})), fx=puffs((0.58, 14, 90)))
+table('tuck_in', '3.4', 0, SIT, TUCK, story='freezes; then the house slams shut', add=adds(rock(0.58), fright(0.05, 0.9), lambda t, p: p.update({k: smooth((t - 0.53) / 0.17) for k in ('fld', 'frd')})), fx=puffs((0.58, 14, 90)))
 clip('tucked', 1.0, TUCK, loop=True, still=2, story='shut, holding its breath')
 
 
@@ -329,7 +339,7 @@ def sniffs(a, b, amp=0.04, hz=4.0):
 
 
 _A = T('3.4', 1)
-table('peek_slow', '3.4', 1, TUCK, SIT, add=adds(look((0.42, 0.66, -4, 0), (0.70, 0.96, 4, 0), (2.22, 2.5, -4, 0)), sniffs(1.45, 1.8), blink(1.85)), story='the lid lifts, two eyes in the dark, and bit by bit it comes out')
+table('peek_slow', '3.4', 1, TUCK, SIT, add=adds(door, look((0.42, 0.66, -4, 0), (0.70, 0.96, 4, 0), (2.22, 2.5, -4, 0)), sniffs(1.45, 1.8), blink(3.06), sober(3.2)), story='the lid lifts, two eyes in the dark, and bit by bit it comes out')
 
 
 def one_eye(t, p):
@@ -339,15 +349,15 @@ def one_eye(t, p):
     p['fld'], p['frd'] = p['fld'] * (1 - k), p['frd'] * (1 - k)
 
 
-_B = T('3.4', 2)[:-1] + [(r[0] + 0.90, *r[1:]) for r in _A if r[0] >= 2.1]
-clip('peek_eye', _B[-1][0], TUCK, SIT, keys(_B), add=adds(one_eye, look((0.45, 0.6, -4, 0), (0.62, 0.76, 0, 4)), blink(2.68), rock(1.08, 2)), fx=puffs((1.08, 14, 80)), story='one big eye at the gap; shut again; a second look')
+_B = [r for r in T('3.4', 2) if r[0] < 1.9] + [(t, *_A[i][1:]) for t, i in ((2.05, 1), (2.13, 2), (2.55, 3), (2.92, 4))] + [(r[0] + 1.12, *r[1:]) for r in _A if r[0] >= 1.8]
+clip('peek_eye', _B[-1][0], TUCK, SIT, keys(_B), add=adds(door, one_eye, look((0.45, 0.6, -4, 0), (0.62, 0.76, 0, 4)), blink(4.18), sober(4.3), rock(1.08, 2)), fx=puffs((1.08, 14, 80)), story='one big eye at the gap; shut again; a second look')
 _in = T('3.4', 0)
 _bold = dict(_A[8][1], hyaw=10.0, neck=0.9)
 _seen = dict(_bold, eyel=1.45, eyer=1.45, neck=0.98, hpitch=-8.0, smile=0.0, fear=1.0, mouth=0.15)
 _C = [(0.0, *_A[0][1:]), (0.22, *_A[1][1:]), (0.29, *_A[2][1:]), (0.62, *_A[3][1:]), (0.88, *_A[4][1:]), (1.0, *_A[4][1:]), (1.22, _bold, _A[8][2]), (1.55, _bold, _A[8][2]),      # out it comes, far too bold
       (1.64, _seen, _A[8][2]), (1.93, _seen, _A[8][2]), (2.05, _in[4][1], _in[4][2]), (2.20, *_A[0][1:]), (2.7, *_A[0][1:]), (2.95, *_A[1][1:]), (3.02, *_A[2][1:]), (3.4, *_A[3][1:]), (3.75, *_A[4][1:])] + [(r[0] + 2.12, *r[1:]) for r in _A if r[0] >= 1.8]
-_C = [(q, dict(v, smile=0.0 if 1.6 < q < 2.7 else 1.0, fear=1.0 if 1.6 < q < 2.7 else 0.0), f) for q, v, f in _C]
-clip('peek_false', _C[-1][0], TUCK, SIT, keys(_C), add=adds(rock(2.05, 3), fright(1.9, 2.75), sniffs(3.7, 3.95), blink(3.97)), fx=puffs((2.05, 14, 90)), story='comes out too bold, sees you, slams shut, tries again')
+_C = [(q, dict(v, smile=1.0 if 1.1 < q < 1.6 or q > 5.0 else 0.0, fear=1.0 if 1.6 < q < 2.7 else 0.0), f) for q, v, f in _C]
+clip('peek_false', _C[-1][0], TUCK, SIT, keys(_C), add=adds(door, rock(2.05, 3), fright(1.9, 2.75), sniffs(3.7, 3.95), blink(5.18)), fx=puffs((2.05, 14, 90)), story='comes out too bold, sees you, slams shut, tries again')
 
 # --- the rest, straight from their tables ---------------------------------------------------------------------------------------
 table('sit_to_nap', '3.5', 0, SIT, NAP, fx=puffs((1.1, 6, 95)), story='nods, catches itself, lets itself down, and its chin finds the floor')

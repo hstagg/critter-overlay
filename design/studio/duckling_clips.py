@@ -16,3 +16,4 @@ CLIPS = for_kit(V.CLIPS, POSES, FAST, V.CLIPS['sit'].model, REACH)
 POSES = {k: REST | v for k, v in POSES.items()} | {k: CLIPS[c].pose(0.0) for k, c in (('held', 'held'), ('wall', 'climb'), ('air', 'falling')) if k in POSES}   # met as they are drawn, trailing parts and all
 _light = lambda t: 1 if t < 0.3 else -1      # it ends as its own mirror image, so the light changes sides on the way round
 CLIPS['turn'].pose = (lambda f: lambda t: dict(f(t), light=_light(t)))(CLIPS['turn'].pose)
+CLIPS['turn'].b = 'back'
