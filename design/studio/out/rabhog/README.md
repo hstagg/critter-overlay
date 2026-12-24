@@ -49,10 +49,10 @@ That is one version of each. A version is the same frames in other colours, exce
 
 | washer or left one, then the other | sniff | mutual_groom | sit_together | bump |
 |---|---|---|---|---|
-| rabbit, rabbit | -2.0 | 2.8 | 0 | 0.5 |
-| rabbit, hedgehog | 1.7 | -5.4 | 3.0 | 4.2 |
-| hedgehog, rabbit | 2.6 | 12.7 | 3.0 | 4.2 |
-| hedgehog, hedgehog | -1.7 | 2.5 | 4.8 | 0 |
+| rabbit, rabbit | -2.4 | 2.8 | -0.1 | -1.0 |
+| rabbit, hedgehog | 1.3 | -5.4 | 3.0 | 2.1 |
+| hedgehog, rabbit | 2.6 | 12.7 | 3.0 | 2.1 |
+| hedgehog, hedgehog | -2.0 | 1.8 | 4.8 | -2.9 |
 
 ## Drawing it again
 
