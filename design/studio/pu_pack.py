@@ -22,7 +22,7 @@ PACK = {
                          ('film', 'other-moves', 'A hop, a cheer, a dance, a flight')]),
             ('With friends', [('film', 'panda_snuggle-panda-unicorn', 'Its snuggle, with the unicorn'), ('film', 'panda_snuggle-panda-rabbit', 'Its snuggle, with the rabbit'), ('film', 'panda_snuggle-panda-hedgehog', 'Its snuggle, with the hedgehog')]
              + [('film', f'{s}-panda-unicorn', t) for s, t in SCENES]),
-            ('Clothes and versions', [('sheet', 'wear-sheet.png', 'In a hat, glasses and a scarf'), ('sheet', 'versions.png', 'Its versions')])],
+            ('Clothes and versions', [('sheet', 'wear-sheet.png', 'In a hat, glasses and a scarf'), ('sheet', 'versions.png', 'The common and the brown panda'), ('sheet', 'bamboo.png', 'The bamboo panda, which chews as it goes')])],
         choices=['It keeps its face turned a little towards you as it walks. The other way: a true side view, with one eye.',
                  'When a friend bows to it, it rocks back and shows its feet. The other way: it bows like the others.',
                  'It takes a bump sitting down. The other way: it hops back, like the others.',
