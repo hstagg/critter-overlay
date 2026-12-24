@@ -144,7 +144,8 @@ def dangling(t, T=1.6):
 
 
 clip('held', rest(HELD, dangling, blink(1.0)), 1.6, 'held', 'held', loop=True, fps=15, still=True)
-clip('let-go', seat([(0, HELD), (0.10, dict(ear_l=-22.0, ear_r=-22.0, wide=1.18, mouth=0.2)), (0.24, but(AIR, tail=(24.0, 6.0), tlag=tuple(0.2 * v for v in AIR['tlag']), loft=0.4, floor=0.9)), (0.40, AIR)]), 0.40, 'held', 'air', fps=30)
+mix = lambda a, b, w: {k: tuple(x + (y - x) * w for x, y in zip(a[k], b[k])) if isinstance(a[k], tuple) else a[k] + (b[k] - a[k]) * w for k in b if isinstance(b[k], (int, float, tuple)) and k in a}
+clip('let-go', seat([(0, HELD), (0.10, dict(ear_l=-22.0, ear_r=-22.0, wide=1.18, mouth=0.2)), (0.20, dict(mix(HELD, AIR, 0.32), wide=1.14, tail=(8.0, 4.0), loft=0.2, floor=0.8)), (0.30, dict(mix(HELD, AIR, 0.66), tail=(36.0, 6.0), loft=0.5, floor=0.9)), (0.40, AIR)]), 0.40, 'held', 'air', fps=30)      # it gathers itself evenly: folded up at a stroke, it would seem to hang in the air
 clip('put-down', seat([(0, HELD), (0.16, but(HELD, yaw=30.0, y=6.0, hip=(0, 48, -20), hip_p=40.0, chest=(0, 84, 13), chest_p=42.0, head=(0, 150, 34), look=(0.0, -2.5), floor=0.88, tail=(-14.0, 6.0), fl=(12, 5, 34), fr=(-12, 4, 33), bl=(32, -4, 4), br=(-32, -4, 4), fl_p=-12.0, fr_p=-16.0, bl_p=-6.0, br_p=-6.0)),      # its hooves find the floor
                        (0.28, but(SIT, tail=(2.0, 20.0), hip=(0, 32, -26), hip_p=31.0, chest=(0, 60, 16), chest_p=32.0, head=(0, 122, 39), hpitch=1.0, lid_l=1.0, lid_r=1.0, fat=1.06)), (0.36, dict(head=(0, 114, 41), hpitch=-6.0, ear_l=-10.0, ear_r=-10.0, tail=(6.0, 32.0))),
                        (0.54, but(SIT, chest=(0, 72, 13), head=(0, 139, 31), hpitch=11.0, ear_l=8.0, ear_r=8.0, tail=(-4.0, 50.0))), (0.86, SIT)]), 0.86, 'held', 'sit', fps=30)
@@ -154,14 +155,14 @@ def tumbling(t, T=0.8):
     a = TAU * t / T
     s, c = math.sin(a), 1 - math.cos(a)
     flut = lambda i: math.sin(2 * a - 0.5 * i) + math.sin(0.5 * i)
-    return dict(fl=(0, 14 * s, 9 * c), fr=(0, -14 * s, 9 * c), bl=(0, -13 * s, -9 * c), br=(0, 13 * s, -9 * c), fl_p=24 * s, fr_p=-24 * s, bl_p=-18 * s, br_p=18 * s, tlag=tuple(1.1 * i * flut(i) for i in range(9)), loft=0.05 * math.sin(2 * a), head=(0, 0.8 * c, 0), ear_l=4 * c, ear_r=5 * c, tail=(5 * s, 0), tside=tuple(1.4 * i * math.sin(a) for i in range(9)))
+    return dict(fl=(0, 9 * s, 4 * c), fr=(0, -9 * s, 4 * c), bl=(0, -9 * s, -4 * c), br=(0, 9 * s, -4 * c), fl_p=16 * s, fr_p=-16 * s, bl_p=-14 * s, br_p=14 * s, tlag=tuple(1.1 * i * flut(i) for i in range(9)), loft=0.05 * math.sin(2 * a), head=(0, 0.8 * c, 0), ear_l=4 * c, ear_r=5 * c, tail=(5 * s, 0), tside=tuple(1.4 * i * math.sin(a) for i in range(9)))
 
 
 clip('air', rest(AIR, tumbling), 0.8, 'air', 'air', loop=True, fps=30, still=True)
 WIDE = dict(fl=(19, 0, 41), fr=(-19, 0, 32), bl=(20, 0, -43), br=(-20, 0, -34))
 clip('land', act(1.15, [(0, AIR), (0.033, but(AIR, yaw=62.0, y=0.0, hip=(0, 58, -28), hip_p=-4.0, chest=(0, 60, 26), chest_p=0.0, head=(0, 127, 58), **WIDE)),      # its legs reach down and find it; its hair is still in the air
-                        (0.075, dict(yaw=70.0, hip=(0, 50, -29), chest=(0, 50, 26), head=(0, 113, 59))),      # and it goes on down into them
-                        (0.17, dict(yaw=80.0, hip=(0, 41, -30), hip_p=0.0, chest=(0, 41, 27), chest_p=-3.0, head=(0, 102, 60), hyaw=30.0, hpitch=-6.0, fat=1.07, mouth=0.0, lid_l=1.0, lid_r=1.0, loft=0.5, tail=(74.0, 6.0), tlag=tuple(0.7 * v for v in AIR['tlag']))), (0.25, dict(loft=0.05, head=(0, 101, 60), tail=(60.0, 3.0), tlag=tuple(0.35 * v for v in AIR['tlag']))),
+                        (0.067, dict(yaw=68.0, hip=(0, 49, -29), chest=(0, 50, 26), head=(0, 112, 59))), (0.10, dict(yaw=74.0, hip=(0, 42, -30), chest=(0, 42, 27), head=(0, 103, 60))),      # and it goes on down into them
+                        (0.17, dict(yaw=80.0, hip=(0, 38, -30), hip_p=0.0, chest=(0, 38, 27), chest_p=-3.0, head=(0, 97, 60), hyaw=30.0, hpitch=-6.0, fat=1.07, mouth=0.0, lid_l=1.0, lid_r=1.0, loft=0.5, tail=(74.0, 6.0), tlag=tuple(0.7 * v for v in AIR['tlag']))), (0.25, dict(loft=0.05, head=(0, 97, 60), tail=(60.0, 3.0), tlag=tuple(0.35 * v for v in AIR['tlag']))),
                         (0.36, dict(loft=-0.12, bounce=(0.14,), tail=(36.0, 0.0), tlag=(0.0,) * 9, hip=(0, 50, -28), chest=(0, 51, 27), head=(0, 117, 59))), (0.48, but(STAND, hip=(0, 65, -27), chest=(0, 67, 26), head=(0, 143, 57), hpitch=11.0, tail=(46.0, 0.0), **WIDE)),
                         (0.70, but(STAND, hip=(0, 58.5, -27), chest=(0, 60, 26), head=(0, 130, 61))), (0.82, dict(hip=(0, 61, -27), hyaw=30.0)), (1.15, STAND)],
                  dict(fr=[(0.0, 0.033, 0), (0.54, 0.70, 6)], fl=[(0.0, 0.033, 0), (0.62, 0.78, 6)], br=[(0.0, 0.033, 0), (0.70, 0.86, 5)], bl=[(0.0, 0.033, 0), (0.78, 0.94, 5)]),
@@ -272,7 +273,7 @@ def dance(t):
     p['lean'], p['hip'], p['chest'] = 5 * s, (4 * s, 59 + 7.5 * v, -27), (-3 * s, 61 + 8.5 * v, 26)
     p['hip_w'], p['chest_w'] = 8 * s, -7 * s
     p['head'], p['hroll'], p['hpitch'] = (-4 * s, 135 + 9.0 * w, 58), -11 * late, 7 - 3 * w
-    p['tail'], p['ear_wl'], p['ear_wr'] = (52.0 + 7 * w, 18 * math.sin(TAU * (f - 0.25))), 10 * late, -10 * late
+    p['tail'], p['ear_wl'], p['ear_wr'] = (50.0 + 7 * w, 9 * math.sin(TAU * (f - 0.25))), 10 * late, -10 * late
     return p
 
 

@@ -14,8 +14,8 @@ HELD = dict(                                                            # by the
     fl=(13, 27, 33), fr=(-13, 19, 28), fl_p=-34.0, fr_p=-42.0, bl=(14, -20, -6), br=(-14, -27, -13), bl_p=-30.0, br_p=-38.0, tail=(-22.0, 0.0), floor=0.75, ear_l=-10.0, ear_r=-10.0, wide=1.06,
 )
 AIR = dict(                                                             # falling: its hair and tail stream up over it, its legs look for something
-    STAND, yaw=44.0, y=30.0, hip=(0, 50, -22), hip_p=6.0, chest=(0, 61, 20), chest_p=12.0, belly=1.0, head=(0, 119, 44), hyaw=18.0, hpitch=-5.0,
-    fl=(13, 26, 46), fr=(-13, 13, 34), fl_p=-44.0, fr_p=-46.0, bl=(15, 0, -20), br=(-15, 10, -8), bl_p=-34.0, br_p=-26.0,
+    STAND, yaw=52.0, y=30.0, hip=(0, 55, -24), hip_p=3.0, chest=(0, 62, 22), chest_p=6.0, belly=1.0, head=(0, 122, 49), hyaw=18.0, hpitch=-5.0,
+    fl=(15, 9, 45), fr=(-15, 1, 33), fl_p=-30.0, fr_p=-26.0, bl=(17, -5, -34), br=(-17, 3, -23), bl_p=-22.0, br_p=-20.0,
     tail=(84.0, 8.0), tlag=(0.0, 14.0, 20.0, 20.0, 18.0, 10.0, 2.0, -4.0, -8.0), loft=0.85, ear_l=-26.0, ear_r=-26.0, wide=1.12, mouth=0.25, grin=0.0,
 )
 WALL = dict(                                                            # up a wall to its right, a hoof's width off it

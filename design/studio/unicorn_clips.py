@@ -357,7 +357,7 @@ clip('yawn', seat([
     over=lambda t: dict(mouth=0.18 * bump(t, 1.56, 1.74), fr=(0, 4 * bump(t, 0.40, 0.62) + 4 * bump(t, 1.62, 1.84), 0))), 2.0, 'sit', 'sit', fps=30)
 clip('sit_and_look', seat([
     (0, SIT), (0.12, dict(ear_l=14.0, ear_r=14.0, ear_wr=12.0, look=(-3.0, 0.0))), (0.44, dict(hyaw=-34.0, hpitch=7.0, head=(-6, 134, 33), look=(-1.0, 0.0))), (0.62, dict(chest_w=-16.0, chest=(-5, 69.5, 14), hip_w=-5.0, lean=-4.0)), (0.95, dict(ear_l=0.0, ear_wl=14.0)), (1.10, dict(ear_l=14.0, ear_wl=0.0)), (1.25, {}), (1.36, dict(look=(3.0, 0.0), ear_wr=0.0, ear_wl=12.0)),
-    (1.58, dict(hyaw=0.0, hpitch=-1.0, head=(0, 129, 36))), (1.92, dict(hyaw=34.0, hpitch=7.0, head=(6, 134, 33), look=(1.0, 0.0))), (2.10, dict(chest_w=16.0, chest=(5, 69.5, 14), hip_w=5.0, lean=4.0)), (2.35, dict(ear_r=0.0, ear_wr=14.0)), (2.5, dict(ear_r=14.0, ear_wr=0.0)), (2.7, {}), (3.3, SIT)], over=both(blink(1.56, 2.96), breathe(1.65, 1.8, 1.0))), 3.3, 'sit', 'sit', fps=15)
+    (1.58, dict(hyaw=0.0, hpitch=-1.0, head=(0, 129, 36))), (1.92, dict(hyaw=34.0, hpitch=7.0, head=(6, 134, 33), look=(1.0, 0.0))), (2.10, dict(chest_w=16.0, chest=(5, 69.5, 14), hip_w=5.0, lean=4.0)), (2.35, dict(ear_r=0.0, ear_wr=14.0)), (2.5, dict(ear_r=14.0, ear_wr=0.0)), (2.7, {}), (3.3, SIT)], over=both(blink(1.56, 2.96), breathe(1.65, 1.8, 1.0))), 3.3, 'sit', 'sit', fps=30)
 
 
 def look_at(hy, hp):
@@ -368,13 +368,13 @@ LOOKS_AT = [(x, y) for y in (16, 0, -16) for x in (-42, -28, -14, 0, 14, 28, 42)
 clip('look_at_cursor', lambda t: look_at(*LOOKS_AT[min(20, round(t * 10))]), 2.0, still=True, fps=10, note='a grid, 7 across and 3 up, not a move')
 clip('listen', seat([
     (0, SIT), (0.08, dict(ear_l=2.0)), (0.18, dict(ear_l=24.0, ear_wl=10.0)), (0.34, dict(head=(0, 139, 30), hpitch=9.0, hyaw=12.0, wide=1.07, look=(3.0, 1.0))), (0.46, dict(ear_r=20.0)), (0.62, dict(hroll=9.0)), (1.08, {}),
-    (1.24, dict(ear_r=-10.0, ear_wr=14.0, look=(0.0, 0.0))), (1.6, SIT)], over=both(blink(1.26), lambda t: dict(ear_l=9 * wave(t, 0.62, 1.06, 2, 0.2)))), 1.6, 'sit', 'sit', fps=15)
+    (1.24, dict(ear_r=-10.0, ear_wr=14.0, look=(0.0, 0.0))), (1.6, SIT)], over=both(blink(1.26), lambda t: dict(ear_l=9 * wave(t, 0.62, 1.06, 2, 0.2)))), 1.6, 'sit', 'sit', fps=30)
 
 
 def swish(t):
     """Up off the floor and over, and down with a slap; then a smaller one. The tip comes a tenth of a second behind the root."""
     def at(u):
-        ks = ((0.0, 0), (0.10, -5), (0.34, 52), (0.48, 54), (0.64, -4), (0.72, 5), (0.78, 0), (0.98, 36), (1.06, 37), (1.20, -3), (1.27, 2), (1.34, 0))
+        ks = ((0.0, 0), (0.10, -5), (0.34, 46), (0.48, 48), (0.64, -4), (0.72, 5), (0.78, 0), (0.98, 36), (1.06, 37), (1.20, -3), (1.27, 2), (1.34, 0))
         if u <= 0 or u >= 1.34:
             return 0.0
         i = next(j for j in range(len(ks) - 1) if ks[j + 1][0] >= u)
