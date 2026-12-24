@@ -122,6 +122,19 @@ func _stays() -> void:
 	tray.open()
 	await process_frame
 	check(tray.panel.position != opened, "and opened again, it goes to where the icon is now (%s)" % tray.panel.position)
+	# The paused panel is taller. Opened next after resuming, it was placed by
+	# the old build's height, 28 px too high, and dropped at the next berry.
+	tray.close()
+	tray.open()
+	var plain := Rect2i(tray.panel.position, tray.panel.size)
+	tray.close()
+	tray.update({"mode": "paused"})
+	tray.open()
+	var paused := Rect2i(tray.panel.position, tray.panel.size)
+	tray.close()
+	tray.update({"mode": "running"})
+	tray.open()
+	check(paused.size.y != plain.size.y and Rect2i(tray.panel.position, tray.panel.size) == plain, "opened after resuming, it stands where it always does (%s, not %s)" % [plain, Rect2i(tray.panel.position, tray.panel.size)])
 	tray.panel.focus_exited.disconnect(tray.close)
 	tray.free()
 

@@ -51,6 +51,7 @@ var indicator: StatusIndicator
 var panel: Window
 var _last_click := -10.0
 var _dark := false
+var _card: PanelContainer      # the panel's one child; the build before it may be on its way out beside it
 var _drawn_from := {}          # what the open panel was built from (_drawn)
 var _gift_bar: ProgressBar     # its gift bar, moved where it stands
 var _icon := Rect2i()          # where the icon was when the panel opened: it stays by that
@@ -189,7 +190,7 @@ func close() -> void:
 func _place() -> void:
 	var f := UI.scale()   # the display scale
 	panel.content_scale_factor = f
-	var size := Vector2i(Vector2(PANEL_W + 8, int(panel.get_contents_minimum_size().y) + 10) * f)
+	var size := Vector2i(Vector2(PANEL_W + 8, int(_card.position.y + _card.get_combined_minimum_size().y) + 10) * f)
 	panel.size = size
 	panel.position = place(_icon, _usable(_icon), size)
 
@@ -245,6 +246,7 @@ func _build() -> void:
 	card.custom_minimum_size.x = PANEL_W
 	card.add_theme_stylebox_override("panel", _box(c.surface, 22, c.outline, 2, 12, Color(0.17, 0.13, 0.11, 0.35)))
 	panel.add_child(card)
+	_card = card
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
