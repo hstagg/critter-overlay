@@ -13,9 +13,25 @@ extends SceneTree
 ## Quit came up under the pointer, and a double click on the icon quit the
 ## app (3.5.0 on the test VM, 2026-12-23).
 ##
+## And it stays where it opened. When the arrow's flyout closes, Windows moves
+## its answer for where the icon is, and the panel, built again for a new
+## berry, jumped 57 px down: a click meant for Quit opened Settings (test VM,
+## 2026-12-24).
+##
 ## Run: godot --headless --path godot --script res://tray_test.gd
 
 const Tray := preload("res://gui/tray.gd")
+
+class Moved extends Tray:
+	# A tray whose icon is where the test says.
+	var at := Rect2i()
+
+	func _icon_rect() -> Rect2i:
+		return at
+
+	func _usable(_icon: Rect2i) -> Rect2i:
+		return Rect2i(0, 0, 1280, 752)
+
 
 var fails := 0
 var checks := 0
@@ -77,6 +93,29 @@ func _places() -> void:
 	check(not at.intersects(behind) and second.encloses(at), "the same on a second screen (%s)" % at)
 
 
+func _stays() -> void:
+	# Open behind the arrow, the flyout closes, a berry comes in.
+	var tray := Moved.new()
+	root.add_child(tray)
+	await process_frame
+	tray.at = Rect2i(1030, 698, 32, 32)
+	tray.update({"mode": "running", "berries": 57})
+	tray.open()
+	await process_frame
+	var opened: Vector2i = tray.panel.position
+	tray.at = Rect2i(1070, 760, 32, 32)
+	tray.update({"berries": 58})
+	await process_frame
+	await process_frame
+	check(says(tray, "58 berries") and tray.panel.position == opened, "the open panel stays where it is when Windows moves the icon (%s, then %s)" % [opened, tray.panel.position])
+	tray.close()
+	tray.open()
+	await process_frame
+	check(tray.panel.position != opened, "and opened again, it goes to where the icon is now (%s)" % tray.panel.position)
+	tray.panel.focus_exited.disconnect(tray.close)
+	tray.free()
+
+
 func _initialize() -> void:
 	var tray: Node = Tray.new()
 	root.add_child(tray)
@@ -118,6 +157,7 @@ func _initialize() -> void:
 	check(button(tray, "Resume critters") == resume, "and stays as built while nothing it shows changes")
 
 	_places()
+	await _stays()
 	tray.panel.focus_exited.disconnect(tray.close)
 	tray.free()
 	print("TRAY TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
