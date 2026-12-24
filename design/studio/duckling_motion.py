@@ -8,6 +8,8 @@ or end takes the rest's value there. On top of the keys a clip may add a functio
 What trails is not keyed: the duckling's tuft and the turtle's seedling hang on springs from the head or shell, stepped
 finely, so they lag, overshoot and settle by themselves (after()).
 """
+import bisect
+import functools
 import math
 
 import numpy as np
@@ -34,21 +36,29 @@ def env(t, a, b, up=0.2, down=0.2):
     return smooth((t - a) / max(up, 1e-6)) * smooth((b - t) / max(down, 1e-6))
 
 
-def curve(ts, vs, t):
-    """A monotone cubic through (ts, vs): no overshoot, flat at peaks and holds, flat at both ends."""
+@functools.lru_cache(maxsize=None)
+def _slopes(ts, vs):
+    """The two rows of bytes, as plain numbers, with the slope at each."""
+    ts, vs = np.frombuffer(ts).tolist(), np.frombuffer(vs).tolist()
     n = len(ts)
-    if t <= ts[0]:
-        return vs[0]
-    if t >= ts[-1]:
-        return vs[-1]
-    h = np.diff(ts)
-    d = np.diff(vs) / h
-    m = np.zeros(n)
+    h = [b - a for a, b in zip(ts, ts[1:])]
+    d = [(b - a) / q if q else 0.0 for a, b, q in zip(vs, vs[1:], h)]
+    m = [0.0] * n
     for i in range(1, n - 1):
         if d[i - 1] * d[i] > 0:
             w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
             m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i])
-    i = int(np.searchsorted(ts, t, side='right')) - 1
+    return ts, vs, h, m
+
+
+def curve(ts, vs, t):
+    """A monotone cubic through (ts, vs): no overshoot, flat at peaks and holds, flat at both ends."""
+    ts, vs, h, m = _slopes(np.asarray(ts, float).tobytes(), np.asarray(vs, float).tobytes())
+    if t <= ts[0]:
+        return vs[0]
+    if t >= ts[-1]:
+        return vs[-1]
+    i = bisect.bisect_right(ts, t) - 1
     u = (t - ts[i]) / h[i]
     return ((1 + 2 * u) * (1 - u) ** 2 * vs[i] + u * (1 - u) ** 2 * h[i] * m[i]
             + u * u * (3 - 2 * u) * vs[i + 1] + u * u * (u - 1) * h[i] * m[i + 1])

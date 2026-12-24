@@ -45,7 +45,7 @@ FILM = dict(
         glad=['sit', 'hello', 'tickle_in', ('tickle', 4), 'tickle_out', 'celebrate', 'dance_in', ('dance', 4), 'dance_out', 'sit_to_stand', 'take_off', ('fly', 3)],
         handled=['sit', 'pick_up', ('held', 2), ('thrown', 2), 'slide_stop', ('dizzy', 3), 'dizzy_out', 'pick_up', 'held', 'set_down', ('falling', 4), 'landing', 'sit'],
         climbing=[('climb', 3), 'climb_slip', ('climb', 2)],
-        riding=['perch', 'perch_enjoy', ('perch_grip', 3), 'perch_duck', 'perch']))
+        riding=['perch', 'perch_enjoy', 'perch_grip_in', ('perch_grip', 3), 'perch_grip_out', 'perch', 'perch_duck', 'perch']))
 JUMPS = {('fly', 'landing'), ('held', 'thrown'), ('thrown', 'falling'), ('thrown', 'slide_stop'), ('falling', 'landing'), ('set_down', 'falling')}      # the game moves or drops it here
 
 

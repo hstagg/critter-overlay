@@ -5,6 +5,8 @@
 """
 import math
 
+import numpy as np
+
 import kit as K
 from kit_out import Clip
 
@@ -23,7 +25,7 @@ def model(p):
     for i, (x, z, r) in enumerate(((-34, 8, 20), (30, 12, 15))):
         q = r * w * (1 + 0.45 * p['wave'] * (-1) ** i)
         s.egg('shine', (x * w, 3.2, z * w), (q, 1.4, 3.6 * w), part='shine')
-    s.record = dict(head=((0, 0, 0), (60, 4, 24), K.turn(0)), body=(0, 0, 0), feet={}, anchors={}, bones={})
+    s.record = dict(head=((0, 0, 0), (60, 4, 24), np.eye(3)), body=(0, 0, 0), feet={}, anchors={}, bones={})
     return s
 
 

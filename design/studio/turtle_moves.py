@@ -2,6 +2,7 @@
 animation: T('3.7') is the first table under heading 3.7, T('3.4', 1) the second. What a table cannot say (a wobble, an arc
 through the air, what the pupils do) is added here on top.
 """
+import functools
 import math
 import os
 import re
@@ -62,11 +63,13 @@ def sections():
 STUDY = sections()
 
 
+@functools.lru_cache(maxsize=None)
 def num(s, d=0.0):
     m = re.search(r'-?\d+(\.\d+)?', s)
     return float(m.group()) if m else d
 
 
+@functools.lru_cache(maxsize=None)
 def leg(cell):
     """(kind, out, forward, outward, lifted, door)"""
     g = lambda k: (lambda m: float(m.group(1)) if m else 0.0)(re.search(r'\b' + k + r'(\d+)', cell))
@@ -665,6 +668,8 @@ clip('leave_beside', 1.6, LEANT, STAND, [K(0.4, eyel=0.5, eyer=0.5, neck=1.2), K
 clip('perch_duck', 0.8, PERCH, None, [K(0.16, neck=0.3, eyel=0, eyer=0), K(0.45, neck=0.3, eyel=0, eyer=0)], story='ducks')
 HOLD = dict(PERCH, neck=0.38, pitch=4.0, eyel=0.6, eyer=0.6)
 clip('perch_grip', 0.6667, HOLD, loop=True, add=lambda t, p: p.update(roll=p['roll'] + 1.5 * math.sin(TAU * t / 0.6667), neck=p['neck'] + 0.02 * math.cos(TAU * t / 0.6667)), story='holds on tight')
+clip('perch_grip_in', 0.2, PERCH, C['perch_grip'].raw(0.0), [K(0.1, pitch=-9, neck=0.7)], story='whoa')
+clip('perch_grip_out', 0.4, C['perch_grip'].raw(0.0), PERCH, [K(0.25, neck=1.15)], story='lets go, a claw at a time')
 clip('perch_enjoy', 2.0, PERCH, None, [K(0.4, neck=1.5, hpitch=-14, mouth=0.4), K(0.42, happy=0), K(0.44, happy=1), K(1.5, happy=1), K(1.52, happy=0), K(1.6, neck=1.5, hpitch=-14, mouth=0.4)], add=wag(0.5, 1.5), story='neck out into the wind')
 for _q in (('pick_up', 'held', 'set_down'), ('tickle_in', 'tickle', 'tickle_out'), ('slide_stop', 'dizzy', 'dizzy_out'), ('take_off', 'fly', None), ('look_down', 'held', 'look_down')):
     meet(*(C.get(n) for n in _q))
