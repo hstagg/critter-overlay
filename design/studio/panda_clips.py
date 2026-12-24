@@ -410,7 +410,7 @@ def rolling():
         return (go[i] + (go[i + 1] - go[i]) * (u - i), 0.0)
 
     on = raw(1.12)
-    mid = path(1.12)[0] + float((K.rot(on['yaw']) @ np.array(on['head'], float))[0]) + 16.0
+    mid = path(1.12)[0] + float((K.rot(on['yaw']) @ np.array(on['head'], float))[0]) - 14.0         # by its collar: further on, the arm would lie across its face
 
     def pose(t):
         if t <= 0:
@@ -422,7 +422,7 @@ def rolling():
         if k > 0:                                                        # the palms stay flat where they were put, a head's width apart
             B = K.rot(p['yaw'])
             for f, sd in (('fl', 1), ('fr', -1)):
-                there = B.T @ np.array([mid - path(t)[0], 16 * 4 * k * (1 - k), -sd * 54.0])
+                there = B.T @ np.array([mid - path(t)[0], 16 * 4 * k * (1 - k), -sd * 58.0])
                 p[f] = p[f] + (there - p[f]) * k
                 p[f + '_p'], p[f + '_w'] = p[f + '_p'] * (1 - k), p[f + '_w'] * (1 - k)
         return {k: tuple(float(v) for v in q) if isinstance(q, np.ndarray) else q for k, q in p.items()}

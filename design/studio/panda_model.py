@@ -74,6 +74,11 @@ def model(p, version=''):
         sd = 1 if n[1] == 'l' else -1
         L = Lc if front else Lh
         Rp, foot = rot(sd * p[n + '_w'], p[n + '_p']), v3(p[n])
+        if front:                                                        # a paw brought to its face rests on it, never in it
+            q = R.T @ (W(foot + Rp @ v3(0, 10, 3)) - H)
+            k = float(np.linalg.norm(q / SKULL))
+            if k < 1.10:
+                foot = foot + B.T @ (R @ (q * (1.10 / max(k, 0.05) - 1)))
         pole = v3(p['elbow'] if front else p['knee']) * v3(sd, 1, 1)
         if front:
             top = chest + Lc @ v3(sd * (26 + 18 * (wd - 1)), -4, 6)
@@ -90,6 +95,8 @@ def model(p, version=''):
         s.limb(n, W(j), W(ank), rb, rc, part='leg')
         foot = ank - Rp @ (v3(0, 12, -4) if front else v3(0, 14.5, -7))
         c = foot + Rp @ v3(0, 10 if front else 11, 3 if front else 2)
+        if (K.camera() @ B @ Rp)[2, 1] > -0.82:                          # its sole is turned from us: seen edge on, the pads are only splinters
+            part = 'leg'
         s.egg(n, W(c), r, B @ Rp, part=part, rest=((0, 0, 0), r))
         soles[n] = (W(c), B @ Rp, max(r))
         feet[n] = (W(foot), W(foot)[1] < 0.4 and abs(p[n + '_p']) < 12)
@@ -134,7 +141,13 @@ def model(p, version=''):
                     chest=(W(chest) + B @ Lc @ v3(0, -28, 26), B @ Lc, 34), grip=(soles[grip][0], soles[grip][1], 16))
     ahead = C @ R @ unit([0, -0.35, 1.0])
     gone = (R[1, 1] < 0.75 and ahead[2] < 0.34) or ahead[2] < -0.05      # head over heels, a nose at the very edge is a scrap of line
-    s.face = K.Face(H, R, sk, EYES, nose=() if gone else NOSE, mouth=() if gone or (version == 'bamboo' and p['mouth'] < 0.04) else MOUTH, mouth_at=(0.0, -25.0), muzzle=5.0,
+    C = K.camera()
+
+    def under(v):
+        """Is that place on its face behind a paw? Its lines would show through, as a paw lies right on them."""
+        m = C @ (H + R @ v3(0, v, 60))
+        return any(np.hypot(*(m - C @ c)[:2]) < 15 and (C @ c)[2] > m[2] - 14 for n, (c, _, _) in soles.items() if n[0] == 'f')
+    s.face = K.Face(H, R, sk, EYES, nose=() if gone or under(-12.0) else NOSE, mouth=() if gone or under(-25.0) or (version == 'bamboo' and p['mouth'] < 0.04) else MOUTH, mouth_at=(0.0, -25.0), muzzle=5.0,
                     lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
                     brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']))
     return s
@@ -144,7 +157,7 @@ def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     """A tilted black patch and in it a round eye ringed with white. The patch slides with the eye as the head turns, so
     the face keeps its spacing, and only the eye inside follows a look."""
     n = K.camera() @ f.R @ unit([sd * 0.40, 0.08, 0.92])
-    if wd < 0.24 or (f.R[1, 1] < 0.75 and (n[2] < 0.36 or wd < 0.45)):                   # nearly edge on: gone, not a row of dashes
+    if wd < 0.24 or (f.R[1, 1] < 0.93 and n[2] < (0.55 if f.R[1, 1] < 0.6 else 0.44)):                   # nearly edge on: gone, not a row of dashes
         return
     lx, ly = f.look
     w = cv.window(q[0] - 46, q[1] - 46, q[0] + 46, q[1] + 46)

@@ -12,7 +12,7 @@ import kit_out as O
 # name: caption, today's (frame, turned), the new (module, clip, second)
 ROWS = {
     'panda': {
-        'sit': ('sitting', (3, 0), ('clips', 'sit-rest', 0.0)), 'walk': ('walking', (5, 1), ('clips', 'walk', 0.3)), 'panda_roll': ('the roll: over it goes', (1, 0), ('clips', 'panda_roll', 1.24)),
+        'sit': ('sitting', (3, 0), ('clips', 'sit-rest', 0.0)), 'walk': ('walking', (5, 1), ('clips', 'walk', 0.3)), 'panda_roll': ('the roll: over it goes', (1, 0), ('clips', 'panda_roll', 1.56)),
         'panda_roll+': ('the roll: up again', (4, 1), ('clips', 'panda_roll', 1.9)), 'nap': ('asleep', (16, 1), ('clips', 'nap', 0.0)), 'stretch': ('stretching', (6, 0), ('clips', 'stretch', 1.3)),
         'groom': ('washing', (6, 0), ('clips', 'groom', 1.2)), 'yawn': ('yawning', (10, 0), ('clips', 'yawn', 1.0)), 'climb': ('climbing', (3, 0), ('play', 'climb', 0.2)), 'dance': ('dancing', (6, 0), ('play', 'dance', 0.6)),
     },

@@ -33,7 +33,7 @@ NAMES = {'stand-rest': 'Standing', 'sit-rest': 'Sitting', 'walk-start': 'Setting
 
 GAITS = {
     'panda': {'gaits': ('panda_clips', ['stand-rest', 'walk-start', ('walk', 4), 'walk-stop', 'turn', 'walk-start', ('walk', 2), 'walk-stop', 'turn', 'sit-down', 'sit-rest', 'panda_roll', 'sit-rest'])},
-    'unicorn': {'gaits': ('unicorn_clips', ['stand-rest', 'trot-start', ('trot', 8), 'trot-stop', 'turn', 'walk-start', ('walk', 4), 'walk-stop', 'turn', ('unicorn_play', 'prance'), 'stand-rest'])},
+    'unicorn': {'gaits': ('unicorn_clips', ['stand-rest', 'trot-start', ('trot', 6), 'trot-stop', 'turn', 'trot-start', ('trot', 6), 'trot-stop', 'turn', 'walk-start', ('walk', 4), 'walk-stop', ('unicorn_play', 'prance'), 'stand-rest'])},
 }
 
 

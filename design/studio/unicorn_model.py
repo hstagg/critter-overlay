@@ -232,15 +232,21 @@ def model(p, version=''):
         nm = 'l' if sd > 0 else 'r'
         rope(s, 'curtain-' + nm, pts, [11, 15, 15, 13, 11, 8], 1, 6, by=R @ v3(sd * 0.3, 0.2, 1.0))
         out = R @ v3(sd * 9.5, 0, 6)
+        curls = []
         for i, (k, r) in enumerate(((3, 12.5), (4, 11.5), (5, 10.5))):
             q = pts[k] + out * (1 - 0.15 * i) + v3(0, -3, 0)
             c = W(hip) + (W(chest) - W(hip)) * min(1.1, max(0.0, float((q - W(hip)) @ (W(chest) - W(hip))) / float(d @ d)))
             gap, need = float(np.linalg.norm(q - c)), 27.0 + r              # all three rest on its back, none sinks into it
             if gap < need and version != 'bare':
                 q = c + unit(q - c + (B @ v3(sd * 9, 0, 0) + ours) * (1 - gap / need)) * need
-            ringlet(s, f'curl-{nm}{i}', q, r, i + 3, 40 * i)
+            curls.append(q)
+        hang = curls[2] - curls[0]
+        curls[2] = curls[0] + hang * min(1.0, 37.0 / float(np.linalg.norm(hang)))      # evenly down the lock, however it stretches
+        curls[1] = (curls[0] + curls[2]) / 2
+        for i, r in enumerate((12.5, 11.5, 10.5)):
+            ringlet(s, f'curl-{nm}{i}', curls[i], r, i + 3, 40 * i)
     # --- head, ears, horn, forelock
-    s.group('head', k=8, inner=24)                                          # its muzzle is part of its face: no line where it stands out from the cheek
+    s.group('head', k=24, inner=70)                                         # its muzzle is part of its face, softly: a sharper join draws a stray line at its edge
     s.egg('head', H, SKULL, R, part='skull', rest=((0, 0, 0), SKULL))
     m = ((0, -SKULL[1] * 0.45, SKULL[2] * 0.80), (22.5, 14.6 + 2.5 * p['mouth'], 21.5))
     s.egg('head', H + R @ v3(m[0]), m[1], R, part='muzzle', rest=m)
