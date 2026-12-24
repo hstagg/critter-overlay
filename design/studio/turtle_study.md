@@ -208,12 +208,13 @@ in 0.9 s. There is no fright, no thud, no looking.
 
 | Pose | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| STAND | 90 | 0 | 0 | 0 | 1.0 | 72/-2/0 | P | P | P | P | loose, tip down | open |
+| STAND | 90 | 0 | 0 | 0 | 1.0 | 34/-2/0 | P | P | P | P | loose, tip down | open |
 | SIT | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open |
 | DOWN | 15 | 0 | 0 | -22 | 0.95 | 5/0/0 | E0.6 f16 o12 | E0.6 f16 o12 | E0.5 o10 | E0.5 o10 | out | open |
 | NAP | 40 | 0 | 0 | -22 | 1.15 | 30/6/10 | E0.9 f24 o10 | E0.7 f10 o14 | E1 b30 o8 | E0.5 o12 | limp | shut |
 | TUCK | 15 | 0 | 0 | -22 | 0 | 15/0/0 | E0 door | E0 door | E0 | E0 | in | shut |
 
+- Changed on 24 Dec for the whole cast's rule (kit.md): standing and walking keep the face to the player, head yaw 34, not 72.
 - **STAND** turns the face 18 degrees towards the viewer so the far eye just
   shows. The body stays at 90 while walking, or the feet would crab.
 - **SIT** is the one change of pose. Today's is standing seen from the front.
@@ -280,8 +281,8 @@ and standing.
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 90 | 0 | 0 | 0 | 1.0 | 72/-2/0 | P | P | P | P | loose | open | 0 | STAND |
-| 0.20 | 88 | 0 | 2 | 0 | 1.05 | 35/-2/0 | P | P | P | P | loose | open | 0 | head goes first |
+| 0.00 | 90 | 0 | 0 | 0 | 1.0 | 34/-2/0 | P | P | P | P | loose | open | 0 | STAND |
+| 0.20 | 88 | 0 | 2 | 0 | 1.05 | 24/-2/0 | P | P | P | P | loose | open | 0 | head goes first |
 | 0.35 | 68 | 0 | 4 | 0 | 1.0 | 18/0/0 | P | L10 o14 | L8 | P | loose | open | 0 | first shuffle, RF and LH |
 | 0.55 | 42 | 0 | -4 | 0 | 1.0 | 8/0/0 | L10 | P | P | L8 o10 | swings | open | 0 | second, LF and RH |
 | 0.83 | 15 | 0 | 0 | 0 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | P | P | swings | open | 0 | square. End of T-IN |
@@ -404,7 +405,7 @@ toe.* Yaw 90, STAND to STAND, 3.2 s, 44 drawings. Any waking may lead into it.
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 90 | 0 | 0 | 0 | 1.0 | 72/-2/0 | P | P | P | P | loose | open | 0 | STAND |
+| 0.00 | 90 | 0 | 0 | 0 | 1.0 | 34/-2/0 | P | P | P | P | loose | open | 0 | STAND |
 | 0.35 | 90 | -3 | 0 | -5 | 0.75 | 74/6/0 | P | P | P | P | down | half | 0 | draws in and back (shift b12) |
 | 0.60 | 90 | -1 | 3 | -5 | 0.85 | 74/2/0 | P | L8 f22 | P | P | down | half | 0 | one front foot walks out |
 | 0.85 | 90 | 4 | -3 | -7 | 1.0 | 74/0/0 | L8 f22 | P f28 | P | P | mid | shut | 0 | and the other |
@@ -413,7 +414,7 @@ toe.* Yaw 90, STAND to STAND, 3.2 s, 44 drawings. Any waking may lead into it.
 | 2.25 | 90 | 1 | 4 | -5 | 1.5 | 76/-12/0 | P f28 | P f28 | P | L16 b40 | quivers | shut | 0 | hold, with a tremble: 2 drawings swapped, +/-1.5 units |
 | 2.55 | 90 | 2 | 0 | -6 | 1.1 | 74/2/0 | P f28 | P f28 | P | P | drops | half | 0 | lets go all at once |
 | 2.85 | 90 | 0 | 3 | -3 | 1.0 | 72/2/0 | P f28 | L8 | P | P | loose | half | 0 | front feet step home |
-| 3.20 | 90 | 0 | 0 | 0 | 1.0 | 72/-2/0 | P | P | P | P | flick | open | 0 | LF home at 3.0; STAND |
+| 3.20 | 90 | 0 | 0 | 0 | 1.0 | 34/-2/0 | P | P | P | P | flick | open | 0 | LF home at 3.0; STAND |
 
 Use the **near** hind leg instead (LH) if the far one hides behind the shell in
 the model; it must be seen.
@@ -713,12 +714,12 @@ polite sniff.*
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 90 | 0 | 0 | 0 | 1.0 | 72/-2/0 | P | P | P | P | loose | open | 0 | STAND |
+| 0.00 | 90 | 0 | 0 | 0 | 1.0 | 34/-2/0 | P | P | P | P | loose | open | 0 | STAND |
 | 0.25 | 75 | 0 | 0 | -1 | 0.85 | 78/0/0 | P | P | P | P | up | open | 0 | draws back a little |
 | 0.85 | 75 | 3 | 0 | -3 | 1.45 | 85/4/0 | P | L6 f8 | P | P | up | open | 0 | neck comes out, slowing; one foot off the ground, forgotten |
 | 1.35 | 75 | 3 | 0 | -3 | 1.4 | 85/2/0 | P | L6 f8 | P | P | up | half | 0 | three nods, 6 degrees, 4 drawings each |
 | 1.60 | 75 | 0 | 0 | 0 | 1.1 | 78/-4/0 | P | P | P | P | wags | arcs | 0 | approves |
-| 2.00 | 90 | 0 | 0 | 0 | 1.0 | 72/-2/0 | P | P | P | P | loose | open | 0 | STAND |
+| 2.00 | 90 | 0 | 0 | 0 | 1.0 | 34/-2/0 | P | P | P | P | loose | open | 0 | STAND |
 
 **sniff, being sniffed** (18 drawings): N 1 to 0.4 in 4 drawings as the nose
 arrives, eyes wide, hold 0.4 s; then N 1.2 over 0.6 s to touch noses; arcs; back.
@@ -739,13 +740,13 @@ then!*
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 90 | 0 | 0 | 0 | 1.0 | 72/-2/0 | P | P | P | P | loose | open | 0 | STAND |
+| 0.00 | 90 | 0 | 0 | 0 | 1.0 | 34/-2/0 | P | P | P | P | loose | open | 0 | STAND |
 | 0.20 | 70 | -4 | 0 | 2 | 1.1 | 72/-8/0 | P | P | P | P | up | open | 0 | rears up a little first |
 | 0.40 | 65 | 13 | 0 | -7 | 1.2 | 74/-12/0 | P f26 o10 | P f26 o10 | P | P | up | wide | 0.3 | **slaps** both front feet down, chin near the floor |
 | 1.30 | 65 | 13 | 5 | -6 | 1.2 | 74/-12/6 | P f26 o10 | P f26 o10 | P | P | wags | arcs | 0.5 | rump wiggles, R +/-5, tail twice as fast, 8 drawing loop |
 | 1.55 | 65 | 13 | 0 | -7 | 0.8 | 74/-4/0 | P f26 o10 | P f26 o10 | P | P | up | open | 0.2 | a feint: head in... |
 | 1.63 | 65 | 11 | 0 | -7 | 1.4 | 74/-14/0 | P f26 o10 | P f26 o10 | P | P | up | arcs | 0.7 | ...and out: boo! In place of the hop |
-| 2.20 | 90 | 0 | 0 | 0 | 1.0 | 72/-2/0 | P | P | P | P | loose | open | 0 | STAND |
+| 2.20 | 90 | 0 | 0 | 0 | 1.0 | 34/-2/0 | P | P | P | P | loose | open | 0 | STAND |
 
 **mutual_groom: the cleaning pose** (4.0 s, 40 drawings, yaw 55). *It stands up
 tall, sticks its neck out and shuts its eyes: do me, please.* Giants do exactly
@@ -755,14 +756,14 @@ its cheek or neck (ask the kitten's chat for a head turn towards it).
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.00 | 90 | 0 | 0 | 0 | 1.0 | 72/-2/0 | P | P | P | P | loose | open | 0 | STAND |
+| 0.00 | 90 | 0 | 0 | 0 | 1.0 | 34/-2/0 | P | P | P | P | loose | open | 0 | STAND |
 | 0.40 | 60 | 0 | 0 | -5 | 0.85 | 80/4/0 | P | P | P | P | loose | open | 0 | looks at the other; sinks |
 | 1.20 | 55 | -3 | 0 | 9 | 1.5 | 62/-20/0 | P | P | P | P | up | shut | 0 | rises like a car on a jack, neck up and out |
 | 1.60 | 55 | -3 | 0 | 9 | 1.5 | 50/-20/18 | P | P | P | P | up | arcs | 0.1 | offers a cheek. Hold |
 | 2.30 | 55 | -3 | 0 | 9 | 1.5 | 74/-20/-18 | P | P | P | P | up | arcs | 0.1 | the other cheek. Hold |
 | 2.80 | 55 | 0 | 5 | 5 | 1.4 | 62/-16/6 | P | P | P o6 | P o6 | wags | arcs | 0.4 | hips start to wiggle, R +/-5, from 3.12 |
 | 3.30 | 55 | 0 | 0 | -8 | 1.0 | 68/4/0 | P | P | P | P | droops | half | 0 | melts: knees go, a long sigh |
-| 4.00 | 90 | 0 | 0 | 0 | 1.0 | 72/-2/0 | P | P | P | P | flick | open | 0 | STAND |
+| 4.00 | 90 | 0 | 0 | 0 | 1.0 | 34/-2/0 | P | P | P | P | flick | open | 0 | STAND |
 
 **sit_together** (5 to 8 s, 30 drawings, then the nap's breathing). *It settles
 beside a friend and lays its chin on them.* Yaw 60. Lowers as in 3.5 from 0.85;
@@ -782,7 +783,7 @@ withdrawing the neck *very* carefully (0.8 s), then waking from 1.15.
 | 1.05 | 90 | -5 | 0 | -17 | 0.4 | 70/0/0 | P f4 | P f4 | E0 | E0 | in | open | 0 | lid up, eyes out, looks at the other, then at you |
 | 1.45 | 90 | -5 | 0 | -17 | 0.4 | 70/0/0 | P f4 | P f4 | E0 | E0 | in | half | 0 | hold, blink |
 | 1.90 | 90 | 0 | 0 | -5 | 0.9 | 72/6/0 | P | P | P | P | out | open | 0 | up; a small nod: sorry |
-| 2.40 | 90 | 0 | 0 | 0 | 1.0 | 72/-2/0 | P | P | P | P | loose | open | 0 | STAND, then turns round (3.3) |
+| 2.40 | 90 | 0 | 0 | 0 | 1.0 | 34/-2/0 | P | P | P | P | loose | open | 0 | STAND, then turns round (3.3) |
 
 The other critter's half should wait for it, up to 1 s, looking down at the
 shell. That look sells it.

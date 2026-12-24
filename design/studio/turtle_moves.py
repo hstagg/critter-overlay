@@ -8,7 +8,8 @@ import re
 
 import numpy as np
 
-from duckling_motion import Clip, K, TAU, curve, env, smooth
+from duckling_forms import pose_puffs
+from duckling_motion import Clip, K, TAU, curve, env, go_from, smooth, stop_in
 from turtle_model import DOWN, LEGS, REST
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -180,18 +181,7 @@ def wag(a, b, amp=30, hz=3.0):
 
 def puffs(*at):
     """Breath out of the doorway, or dust: (time, across, up) and two little clouds go off to the sides."""
-    def fx(s, rec, t):
-        sp = rec['space']
-        for j, (t0, y, wide) in enumerate(at):
-            a = (t - t0) / 0.45
-            if not 0 < a < 1:
-                continue
-            k = 1 - (1 - a) ** 2
-            for i, (sx, dy, r) in enumerate(((-1, 0, 9), (-1, 9, 6), (1, 0, 9), (1, 9, 6))):
-                q = np.asarray(sp['body']) * np.array([1, 0, 1]) + np.array([sx * (wide + 34 * k + 8 * (i % 2)), y + dy * k, 70.0])
-                g = s.group('puff%d%d' % (j, i), bias=60, lw=2.6, line='#A79C98')
-                g.ball(q, max(0.8, r * math.sin(math.pi * min(1, a * 0.85 + 0.12))), '#F6F2EC', lit=False)
-    return fx
+    return lambda t, p: pose_puffs(at, t, (p['x'], p['z']))
 
 
 # --- rests ----------------------------------------------------------------------------------------------------------
@@ -216,7 +206,7 @@ _up[0] = (0.0,) + _up[0][1:]
 _up[1] = (0.20, dict(_up[1][1], pitch=6.0, y=DOWN + 10 * UNIT, eyel=0.0, eyer=0.0, hpitch=6.0), _up[1][2])
 _up[2] = (0.44, dict(_up[2][1], y=DOWN + 24 * UNIT), _up[2][2])
 _up = _up[:3] + [r for r in _up[3:] if r[0] > 0.45]
-for _i, _y in ((3, 40), (4, 62), (5, 72)):
+for _i, _y in ((3, 24), (4, 31), (5, 34)):
     if _i < len(_up):
         _up[_i][1]['hyaw'] = float(_y)
 clip('sit_to_stand', _up[-1][0], SIT, STAND, keys(_up), story='heaves up, then shuffles round after its head')
@@ -225,7 +215,7 @@ _t = T('3.3')[:5]
 _mir = lambda v: {**v, 'yaw': -v['yaw'], 'roll': -v['roll'], 'hyaw': -v['hyaw'], 'hroll': -v['hroll'], 'tw': -v['tw']}
 _sw = lambda g: {'fl': g['fr'], 'fr': g['fl'], 'bl': g['br'], 'br': g['bl']}
 _back = [(2.0 - r[0], _mir(r[1]), _sw(r[2])) for r in reversed(_t)]
-for _r, _y in zip(_back, (-20, -45, -66, -72, -72)):
+for _r, _y in zip(_back, (-12, -24, -31, -34, -34)):
     _r[1]['hyaw'] = float(_y)
 _mid = (1.0, dict(_t[4][1], yaw=0.0, hyaw=-14.0, eyel=0.0, eyer=0.0), {**_t[4][2], 'fl': ('L', 1, 10, 8, 9, 0), 'br': ('L', 1, 0, 0, 7, 0)})
 STANDR = dict(REST, **feet(dict(_back[-1][1]), _back[-1][2]))
@@ -276,14 +266,14 @@ def walker(yaw, head, sway=1.0):
     return lambda t, p: p.update(walk_pose(t / CYCLE, yaw, head, sway))
 
 
-for _n, _v in {'walk': (90, 66), 'walk_towards': (0, 0, 1.4), 'walk_away': (180, 180, 1.4), 'walk_34': (45, 32), 'walk_34_away': (135, 105)}.items():
-    clip(_n, CYCLE, STAND, loop=True, add=walker(*_v), path=72 / CYCLE, story='hauls itself along, one foot at a time')
-WALK0 = dict(STAND, **walk_pose(0, 90, 66))
+for _n, _v in {'walk': (90, 34), 'walk_towards': (0, 0, 1.4), 'walk_away': (180, 180, 1.4), 'walk_34': (45, 32), 'walk_34_away': (135, 105)}.items():
+    clip(_n, CYCLE, STAND, loop=True, add=walker(*_v), course=_v[0], path=72 / CYCLE, story='hauls itself along, one foot at a time')
+WALK0 = dict(STAND, **walk_pose(0, 90, 34))
 _w = lambda *n: {k: WALK0[k + 'x'] - STAND[k + 'x'] for k in n}
 clip('stand_to_walk', 0.5, STAND, WALK0, [K(0.16, neck=1.15, hpitch=-4), K(0.28, roll=4, neck=1.1)] + [q for j, k in enumerate(('fr', 'bl', 'fl', 'br')) for q in
-     (K(0.10 + 0.07 * j, **{k + 'y': 0, k + 'x': STAND[k + 'x'], k + 'z': STAND[k + 'z']}), K(0.18 + 0.07 * j, **{k + 'y': 9}), K(0.26 + 0.07 * j, **{k + 'y': 0, k + 'x': WALK0[k + 'x'], k + 'z': WALK0[k + 'z']}))], story='decides, leans, goes')
+     (K(0.10 + 0.07 * j, **{k + 'y': 0, k + 'x': STAND[k + 'x'], k + 'z': STAND[k + 'z']}), K(0.18 + 0.07 * j, **{k + 'y': 9}), K(0.26 + 0.07 * j, **{k + 'y': 0, k + 'x': WALK0[k + 'x'], k + 'z': WALK0[k + 'z']}))], path=go_from(0.5, 72 / CYCLE), story='decides, leans, goes')
 clip('walk_to_stand', 0.5, WALK0, STAND, [K(0.14, pitch=3, hpitch=3), K(0.28, pitch=-1.5)] + [q for j, k in enumerate(('bl', 'fr', 'br', 'fl')) for q in
-     (K(0.04 + 0.08 * j, **{k + 'y': 0, k + 'x': WALK0[k + 'x'], k + 'z': WALK0[k + 'z']}), K(0.12 + 0.08 * j, **{k + 'y': 8}), K(0.20 + 0.08 * j, **{k + 'y': 0, k + 'x': STAND[k + 'x'], k + 'z': STAND[k + 'z']}))], story='steps up level and rocks to a stop')
+     (K(0.04 + 0.08 * j, **{k + 'y': 0, k + 'x': WALK0[k + 'x'], k + 'z': WALK0[k + 'z']}), K(0.12 + 0.08 * j, **{k + 'y': 8}), K(0.20 + 0.08 * j, **{k + 'y': 0, k + 'x': STAND[k + 'x'], k + 'z': STAND[k + 'z']}))], path=stop_in(0.5, 72 / CYCLE), story='steps up level and rocks to a stop')
 
 # --- the signature ---------------------------------------------------------------------------------------------------------
 table('tuck_in', '3.4', 0, SIT, TUCK, story='freezes; then the house slams shut', add=rock(0.58), fx=puffs((0.58, 14, 90)))
@@ -528,7 +518,7 @@ HOME = {k: ('P', 1.0, 0.0, 0.0, 0.0, 0.0) for k in ('fl', 'fr', 'bl', 'br')}
 SEAT = T('3.3')[-1][2]
 
 
-def at(t, yaw=90, H=0.0, P=0.0, R=0.0, N=1.0, head=(72, -2, 0), eyes=1.0, mouth=0.0, happy=0.0, tail='', legs=None, **more):
+def at(t, yaw=90, H=0.0, P=0.0, R=0.0, N=1.0, head=(34, -2, 0), eyes=1.0, mouth=0.0, happy=0.0, tail='', legs=None, **more):
     tl, tp, tw = TAIL.get(tail, (1, 0, 0))
     v = dict(yaw=yaw, pitch=P, roll=R, neck=N, y=DOWN + (22 + H) * UNIT, hyaw=head[0], hpitch=head[1], hroll=head[2], eyel=eyes, eyer=eyes, happy=happy, mouth=mouth, tl=tl, tp=tp, tw=tw)
     v.update(more)

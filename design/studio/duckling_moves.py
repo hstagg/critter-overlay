@@ -6,7 +6,7 @@ neck 0..1, f/u/l the head's move off its STAND place, wings as (spread, raise, s
 import math
 
 from duckling_model import REST
-from duckling_motion import Clip, K, TAU, env, smooth
+from duckling_motion import Clip, K, TAU, env, go_from, smooth, stop_in
 
 STAND = dict(REST)
 UNIT = 2.46                                  # units of height in one per cent
@@ -91,7 +91,7 @@ clip('stand_to_sit', 0.67, STAND, SIT,
 clip('sit_to_stand', 0.54, SIT, STAND,
      R(0.12, body=(33, 6, 0), h=-7.2, head=(16, 14, 0), n=0.2, f=8, u=-18, w=(0.1, 10, 0), tail=(0, 0), feet=(20, 20)),
      R(0.26, 0.03, body=(40, 22, 0), h=-2, head=(20, 14, 0), n=0.4, f=22, u=-14, w=(0.3, 35, -10), tail=(35, 0), feet=(20, 12)),
-     R(0.40, 0.03, body=(45, -6, 0), h=1.5, head=(22, -6, 0), n=0.6, f=-4, u=2, w=(0.1, 10, 0), tail=(10, 0)),
+     R(0.40, 0.03, body=(74, -6, 0), h=1.5, head=(35, -6, 0), n=0.6, f=-4, u=2, w=(0.1, 10, 0), tail=(10, 0)),
      story='rump up first, then the head swings up')
 clip('sit_to_loaf', 0.8, SIT, LOAF,
      R(0.25, body=(30, -12, 0), h=-7, n=0.2, f=-12, u=-14, eyes=0.5, w=(0.05, 4, 0)), R(0.42, n=0.2, f=-12, u=-15),
@@ -179,21 +179,21 @@ def walker(yaw, head, wide=1.0, wagk=1.0):
     return add
 
 
-VIEWS = {'walk': (78, 48, 1.0, 1.0), 'walk_towards': (0, 0, 1.4, 1.0), 'walk_away': (180, 180, 1.4, 1.5), 'walk_34': (40, 25, 1.2, 1.0), 'walk_34_away': (140, 110, 1.2, 1.3)}
+VIEWS = {'walk': (78, 35, 1.0, 1.0), 'walk_towards': (0, 0, 1.4, 1.0), 'walk_away': (180, 180, 1.4, 1.5), 'walk_34': (40, 25, 1.2, 1.0), 'walk_34_away': (140, 110, 1.2, 1.3)}
 for _n, _v in VIEWS.items():
-    clip(_n, CYCLE, STAND, loop=True, add=walker(*_v), story='waddles along', path=STRIDE / CYCLE)
+    clip(_n, CYCLE, STAND, loop=True, add=walker(*_v), course=_v[0], story='waddles along', path=STRIDE / CYCLE)
 WALK0, WALK6 = dict(STAND, **walk_pose(0, 78, 48)), dict(STAND, **walk_pose(0.5, 78, 48))
 clip('stand_to_walk', 0.29, STAND, WALK0,
-     R(0.10, body=(58, 5, -7), bl=-7, h=-0.8, head=(34, 4, 0), n=0.4, f=6, tail=(22, 8)),
-     K(0.10, lu=0, la=12), K(0.20, lu=14, la=16, lp=10, yaw=70, fyaw=66, roll=-6), story='tips onto one foot and sets off')
+     R(0.10, body=(76, 5, -7), bl=-7, h=-0.8, head=(36, 4, 0), n=0.4, f=6, tail=(22, 8)),
+     K(0.10, lu=0, la=12), K(0.20, lu=14, la=16, lp=10, yaw=77, fyaw=77, roll=-6), path=go_from(0.29, STRIDE / CYCLE), story='tips onto one foot and sets off')
 clip('walk_to_stand', 0.42, WALK0, STAND,
-     R(0.12, body=(68, 0, 4), h=-1.0, head=(40, 6, 0), n=0.4, f=14, bl=3, tail=(27, -8)),
+     R(0.12, body=(77, 0, 4), h=-1.0, head=(37, 6, 0), n=0.4, f=14, bl=3, tail=(27, -8)),
      K(0.0, ru=0, rp=0), K(0.10, ru=10, ra=-4), K(0.20, ru=0, ra=12, rp=0, la=14, lp=0),
-     R(0.27, body=(48, -3, -2), h=0.4, head=(24, -3, 0), n=0.45, f=-3, bl=-1, tail=(10, 14)), story='pulls up; the head carries on a moment')
-STANDR = dict(STAND, yaw=-45.0, fyaw=-45.0, hyaw=-22.0)
+     R(0.27, body=(75, -3, -2), h=0.4, head=(36, -3, 0), n=0.45, f=-3, bl=-1, tail=(10, 14)), path=stop_in(0.42, STRIDE / CYCLE), story='pulls up; the head carries on a moment')
+STANDR = dict(STAND, yaw=-74.0, fyaw=-74.0, hyaw=-35.0)
 clip('turn', 0.5, STAND, STANDR,
-     R(0.10, body=(40, 3, 0), h=-1.6, head=(6, 6, 0), n=0.3, u=-4, eyes=0.5),
-     R(0.25, body=(0, 0, 0), h=0.6, head=(-12, 0, 0), n=0.45, eyes=0.0, tail=(15, 0)), R(0.36, body=(-34, 0, 0), head=(-25, 2, 0), eyes=1.0),
+     R(0.10, body=(62, 3, 0), h=-1.6, head=(12, 6, 0), n=0.3, u=-4, eyes=0.5),
+     R(0.25, body=(0, 0, 0), h=0.6, head=(-12, 0, 0), n=0.45, eyes=0.0, tail=(15, 0)), R(0.36, body=(-56, 0, 0), head=(-34, 2, 0), eyes=1.0),
      K(0.06, lu=0), K(0.13, lu=9), K(0.20, lu=0, ru=0), K(0.27, ru=9), K(0.34, ru=0, lu=0), K(0.40, lu=7), K(0.46, lu=0),
      add=lambda t, p: p.update(roll=p['roll'] + 6 * math.sin(TAU * t / 0.28) * env(t, 0.05, 0.46, 0.08, 0.1)), story='the head looks first and the body patters after it')
 
@@ -238,17 +238,16 @@ clip('yawn', 1.9, SIT, None,
 
 def puff(t0, x=78, y=-10):
     """A sneeze's little cloud, off the beak and away to the left of the page."""
-    def fx(s, rec, t):
-        import duckling_solids as S
-        import numpy as np
+    def fx(t, p):
         a = (t - t0) / 0.42
         if a <= 0 or a >= 1:
-            return
-        b = np.asarray(rec['space']['head']) + np.array([-x, y - 14, 30.0])
-        for i, (dx, dy, r) in enumerate(((-26, 4, 9), (-40, -8, 7), (-18, -12, 6), (-50, 6, 5))):
-            k = 1 - (1 - a) ** 2
-            g = s.group('puff%d' % i, bias=60, lw=2.6, line='#A79C98')
-            g.ball(b + np.array([dx * k, dy * k + 5 * a, 0]), max(0.8, r * math.sin(math.pi * min(1, a * 0.85 + 0.12))), '#F6F2EC', lit=False)
+            return ()
+        k, out = 1 - (1 - a) ** 2, []
+        h = math.radians(p['yaw'])
+        cx, cz = p['x'] - math.sin(h) * p['hf'], p['z'] + math.cos(h) * p['hf']
+        for dx, dy, r in ((-26, 4, 9), (-40, -8, 7), (-18, -12, 6), (-50, 6, 5)):
+            out.append((cx - x + dx * k, p['hu'] + y - 14 + dy * k + 5 * a, cz + 30.0, max(0.8, r * math.sin(math.pi * min(1, a * 0.85 + 0.12)))))
+        return tuple(out)
     return fx
 
 
@@ -257,7 +256,7 @@ clip('sneeze', 1.2, SIT, None,
      R(0.48, body=(30, -24, 0), h=-5, head=(30, -23, 0), n=0.9, f=-32, u=-6, w=(0.2, 20, -20), eyes=0.0, beak=0.55), R(0.59, body=(30, -25, 0), h=-5, head=(30, -25, 0), n=0.9, f=-34, u=-6, eyes=0.0, beak=0.6),
      R(0.68, body=(30, 14, 0), h=-5.6, head=(34, 34, 0), n=0.3, f=22, u=-30, w=(0.6, 50, -35), tail=(42, 0), eyes=0.0, beak=1.0, fluff=0.5), R(0.73, body=(30, 14, 0), h=-5.6, head=(34, 34, 0), n=0.3, f=23, u=-31, beak=0.9),
      R(0.88, body=(30, -9, 0), h=-6.2, head=(26, -4, 0), n=0.45, f=-14, u=-6, w=(0.1, 10, 0), tail=(6, 14), eyes=1.25, beak=0.0, fluff=0.1), R(1.06, eyes=1.25, w=FOLD, fluff=0),
-     add=blink(1.12), fx=puff(0.66), story='ah... ah... CHOO, and it surprises itself')
+     add=blink(1.08), fx=puff(0.66), story='ah... ah... CHOO, and it surprises itself')
 
 
 # --- care moves, from STAND ----------------------------------------------------------------------------------------
@@ -276,7 +275,7 @@ def step(t0, foot, high=8.0, dur=0.13):
 
 NIB = dict(body=(47, 0, 6), h=0, n=0.35, l=16)
 clip('preen', 3.7, STAND, None,
-     R(0.18, body=(45, -4, 0), h=1, head=(22, -8, 0), n=0.8),
+     R(0.18, body=(74, -4, 0), h=1, head=(35, -8, 0), n=0.8),
      step(0.28, 'r'), step(0.42, 'l'),
      R(0.50, 0.02, body=(75, 6, -5), h=0, head=(-30, 0, 0), n=0.8, f=-20, u=-2, tail=(30, 0), eyes=0.5, fluff=0.3),
      R(0.78, 0.02, body=(100, 14, -6), h=1, head=(-42, 15, -8), n=0.5, f=-38, u=-12, tail=(45, -25), eyes=0.0, fluff=0.4),
@@ -286,8 +285,8 @@ clip('preen', 3.7, STAND, None,
      R(1.80, 0.02, head=(-40, 11, -6), f=-8, u=-19, wl=(0.55, 52, 10), eyes=0.0, tail=(15, 0), fluff=0.4, **NIB),
      R(2.02, head=(-40, 15, -9), f=-12, u=-26, wl=(0.55, 52, 10), **NIB), R(2.16, head=(-34, 3, 2), f=-14, u=-8, wl=(0.6, 60, 5), **NIB),
      R(2.30, head=(-41, 15, -9), f=-14, u=-27, wl=(0.55, 52, 10), **NIB), R(2.48, head=(-42, 17, -11), f=-18, u=-31, wl=(0.55, 52, 6), **NIB), R(2.62, head=(-34, 2, 2), f=-18, u=-8, wl=(0.62, 62, 0), eyes=0.0, **NIB),
-     R(2.90, 0.02, body=(45, -6, -3), h=1, head=(4, -6, 0), n=0.7, wl=(0.7, 62, 0), eyes=1.0, fluff=0.1), R(3.04, wl=(0.3, 25, 0)), R(3.10, wl=(0.42, 35, 0)), R(3.20, wl=FOLD, fluff=0),
-     R(3.12, happy=0), R(3.121, happy=1), R(3.52, happy=1), R(3.521, happy=0), R(3.2, body=(45, 0, 0), h=0, head=(22, 0, 0), n=0.4),
+     R(2.90, 0.02, body=(60, -6, -3), h=1, head=(14, -6, 0), n=0.7, wl=(0.7, 62, 0), eyes=1.0, fluff=0.1), R(3.04, wl=(0.3, 25, 0)), R(3.10, wl=(0.42, 35, 0)), R(3.20, wl=FOLD, fluff=0),
+     R(3.12, happy=0), R(3.121, happy=1), R(3.52, happy=1), R(3.521, happy=0), R(3.2, body=(74, 0, 0), h=0, head=(35, 0, 0), n=0.4),
      add=adds(nibble(1.84, 2.10), nibble(2.24, 2.56), wag(3.15, 3.7, 22)), story='oils its beak at its tail, then combs its wing')
 
 

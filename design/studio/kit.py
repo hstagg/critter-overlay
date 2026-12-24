@@ -146,8 +146,9 @@ class Scene:
         self.groups[g].forms.append(f)
 
     def egg(self, g, c, r, R=None, rest=None, part=None, cut=()):
-        """rest = (centre, radii) of the same form on the resting animal, for the markings. cut = [(direction, how far)]: sliced
-        flat across the egg's own `direction`, that far from its centre; what lies beyond is gone."""
+        """rest = (centre, radii) of the same form on the resting animal, for the markings. cut = [(direction, how far, round)]:
+        sliced flat across the egg's own `direction`, that far from its centre; what lies beyond is gone. `round` softens the
+        edge it leaves by about that many units (none if left out)."""
         self._add(g, self._egg(c, r, R, rest, cut), part or g)
 
     def hollow(self, groups, c, r, R=None, rest=None, part='inside', cut=()):
@@ -165,7 +166,7 @@ class Scene:
         f = Form()
         f.kind, f.c, f.r, f.R = 'egg', v3(c), v3(r), np.eye(3) if R is None else R
         f.c0, f.r0 = (v3(rest[0]), v3(rest[1])) if rest else (v3(0, 0, 0), f.r)
-        f.cut = [(unit(n), float(d)) for n, d in cut]
+        f.cut = [(unit(c[0]), float(c[1]), float(c[2]) if len(c) > 2 else 0.0) for c in cut]
         return f
 
     def limb(self, g, a, b, ra, rb, flat=1.0, near=(0, 0, 1), rest=None, part=None):
@@ -202,7 +203,7 @@ class Rays:
                     fs.append((f, (sum(a * a for a in q), 2 * sum(a * b for a, b in zip(q, B)), F(sum(b * b for b in B)),
                                    sum((a * i) ** 2 for a, i in zip(q, i2)), 2 * sum(a * b * i * i for a, b, i in zip(q, B, i2)),
                                    F(sum((b * i) ** 2 for b, i in zip(B, i2))),
-                                   [(sum(F(m) * a for m, a in zip(n * f.r, q)) - F(d), F((n * f.r) @ B)) for n, d in f.cut])))
+                                   [(sum(F(m) * a for m, a in zip(n * f.r, q)) - F(d), F((n * f.r) @ B), F(k)) for n, d, k in f.cut])))
                 else:
                     B = f.W[:, 2]
                     fs.append((f, (q[1], B[1], q[0] * q[0] + q[2] * q[2], 2 * (q[0] * B[0] + q[2] * B[2]), F(B[0] ** 2 + B[2] ** 2))))
@@ -218,8 +219,8 @@ class Rays:
             k0 = np.sqrt(np.maximum(c[0] + z * (c[1] + z * c[2]), 1e-9))
             k1 = np.sqrt(np.maximum(c[3] + z * (c[4] + z * c[5]), 1e-12))
             d = k0 * (k0 - 1) / k1
-            for a, b in c[6]:
-                d = np.maximum(d, a + z * b)
+            for a, b, k in c[6]:
+                d = -smin(-d, -(a + z * b), k)
             return d
         y = c[0] + z * c[1]
         rad = np.sqrt(np.maximum(c[2] + z * (c[3] + z * c[4]), 0))
@@ -488,6 +489,7 @@ def _pen(g):
     ids, names = g.gid, list(g.scene.groups.values())
     kin = np.array([[a.into == b.name or b.into == a.name for b in names] for a in names])
     ok = np.array([[a is not b and a.ink and b.ink for b in names] for a in names])
+    holed = [i for i, a in enumerate(names) if a.bites]
     inner = list({f.part for a in names for f in a.bites})
     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         q, qi, back = _shift(d, dx, dy, NONE), _shift(ids, dx, dy, -1), _shift(d, -dx, -dy, NONE)
@@ -505,8 +507,10 @@ def _pen(g):
         wt = np.where(j > 3.0, np.clip(0.28 + j / 12, 0, 1), 0)
         wt = np.where(touch, np.maximum(wt, 0.62), wt)
         m = wt > 0
-        seeds.append((yy[m], xx[m], z[m], wt[m], i1[m]))
-    yy, xx, zz, ww, gg = (np.concatenate([a[i] for a in seeds]) for i in range(5))
+        level = touch & (np.isin(i0, holed) != np.isin(i1, holed))      # what fills an opening level with its edge: a whole line all the same
+        wt = np.where(level, 1.0, wt)
+        seeds.append((yy[m], xx[m], z[m], wt[m], i1[m], level[m]))
+    yy, xx, zz, ww, gg, ll = (np.concatenate([a[i] for a in seeds]) for i in range(6))
     ink, own = np.zeros(h * w, bool), np.full(h * w, -1, np.int8)
     flat = d.ravel()
     lev = np.clip((ww * 5).round().astype(int), 2, 5)
@@ -522,6 +526,9 @@ def _pen(g):
         ok = (X >= 0) & (X < w) & (Y >= 0) & (Y < h)
         i = (Y * w + X)[ok]
         near = flat[i] < np.broadcast_to(zz[m][:, None], Y.shape)[ok] - 0.6
+        if holed:
+            on = lambda v: np.broadcast_to(v[m][:, None], Y.shape)[ok]
+            near |= on(ll) & (ids.ravel()[i] != on(gg)) & np.isin(on(gg), holed) & (flat[i] < on(zz) + 6)
         ink[i[near]] = True
         own[i[near]] = np.broadcast_to(gg[m][:, None], Y.shape)[ok][near]
     g.ink, g.inkof = ink.reshape(h, w), own.reshape(h, w)                # and whose line it is

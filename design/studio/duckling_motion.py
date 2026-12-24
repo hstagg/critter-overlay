@@ -14,9 +14,9 @@ import numpy as np
 
 import duckling_model
 import turtle_model
-from duckling_solids import rx, ry, rz
+from duckling_forms import pose_puffs, rx, ry, rz
 
-FPS = 24
+FPS = 30                                     # the game's clock; for_kit() says which clips are drawn at half of it or less
 TAU = 2 * math.pi
 
 
@@ -54,13 +54,44 @@ def curve(ts, vs, t):
             + u * u * (3 - 2 * u) * vs[i + 1] + u * u * (u - 1) * h[i] * m[i + 1])
 
 
+def go_from(T, v):
+    """The way gone while setting off: from rest to v units a second at T."""
+    return lambda t: v * t * t / (2 * T)
+
+
+def stop_in(T, v):
+    """And while pulling up: from v to rest at T."""
+    return lambda t: v * (t - t * t / (2 * T))
+
+
+FEET = {'duckling': ('l', 'r'), 'turtle': ('fr', 'bl', 'fl', 'br')}
+
+
+def _get(sp, p, f):
+    """A foot on the page's floor: (x, z, how high)."""
+    if sp == 'turtle':
+        return p[f + 'x'], p[f + 'z'], p[f + 'y']
+    sd = 1 if f == 'l' else -1
+    q = ry(p['fyaw']) @ np.array([sd * p[f + 'o'], 0, p[f + 'a']])
+    return p['x'] + q[0], p['z'] + q[2], p[f + 'u']
+
+
+def _put(sp, p, f, x, z, up):
+    if sp == 'turtle':
+        p[f + 'x'], p[f + 'z'], p[f + 'y'] = x, z, up
+        return
+    q = ry(p['fyaw']).T @ np.array([x - p['x'], 0, z - p['z']])
+    p[f + 'o'], p[f + 'a'], p[f + 'u'] = float(q[0]) * (1 if f == 'l' else -1), float(q[2]), up
+
+
 class Clip:
-    def __init__(self, species, name, T, start, end=None, keys=(), add=None, loop=False, story='', fx=None, path=None, still=0):
+    def __init__(self, species, name, T, start, end=None, keys=(), add=None, loop=False, story='', fx=None, path=None, still=0, course=None):
         self.species, self.name, self.T, self.loop = species, name, float(T), loop
         self.model = {'duckling': duckling_model, 'turtle': turtle_model}[species]
         self.start = dict(self.model.REST, **start)
         self.end = dict(self.model.REST, **(end if end is not None else start))
         self.add, self.story, self.fx, self.path = add, story, fx, path
+        self.course = course                    # which way a walk goes, if not the way its rest faces
         self.still = still                      # a rest: this many drawings, played there and back, nothing trailing
         self.ch = {}
         used = {c for _, v in keys for c in v} | {c for c in self.start if self.start[c] != self.end[c]}
@@ -72,7 +103,7 @@ class Clip:
                 ks = ks + [(self.T, self.end[c])]
             ks = [k for i, k in enumerate(ks) if i + 1 == len(ks) or ks[i + 1][0] - k[0] > 1e-4]     # two keys at once: the later one
             self.ch[c] = (np.array([k[0] for k in ks]), np.array([k[1] for k in ks]))
-        self._lag = None
+        self._lag = self._feet = None
 
     def raw(self, t):
         if self.loop:
@@ -118,11 +149,96 @@ class Clip:
         self._lag = out
         return out
 
+    # Keys say where the feet belong under the body; on the ground a foot can only stay or step. So over a clip that is not a
+    # loop: a foot that is down stays exactly where it is on the floor until it belongs somewhere else by more than NEAR units,
+    # and then goes there in one short step, one foot at a time. (Feet in the air are left to the keys.)
+    NEAR, STEP, HZ = 3.5, 0.13, 120
+
+    def planted(self):
+        if self._feet is not None:
+            return self._feet
+        n = int(round(self.T * self.HZ)) + 1
+        way = self.path if callable(self.path) else (lambda t: 0.0)
+        a = math.radians(self.end['yaw'] if self.course is None else self.course)
+        P = [self.raw(i * self.T / (n - 1)) for i in range(n)]
+        gone = np.array([way(i * self.T / (n - 1)) for i in range(n)])[:, None] * np.array([[-math.sin(a), math.cos(a)]])
+        L = max(3, int(self.STEP * self.HZ))
+        busy, out = np.zeros(n, bool), {}
+        for f in FEET[self.species]:
+            G = np.array([_get(self.species, p, f) for p in P])
+            q, up = G[:, :2] + gone, G[:, 2].copy()
+            down, w = up < 0.5, q.copy()
+            runs, i = [], 0
+            while i < n:
+                j = i
+                while j + 1 < n and down[j + 1] == down[i]:
+                    j += 1
+                if down[i]:
+                    runs.append((i, j))
+                i = j + 1
+            for r, (i0, i1) in enumerate(runs):
+                last = i1 == n - 1
+                here = q[i0] if i0 == 0 else q[i1 if last and i1 - i0 < self.HZ * 0.35 else min(i1, i0 + int(0.12 * self.HZ))]
+                land, i = here.copy(), i0
+                while i <= i1:
+                    off = np.linalg.norm(q[i:i1 + 1] - here, axis=1)
+                    k = np.nonzero(off > self.NEAR)[0]
+                    if not len(k):
+                        w[i:i1 + 1] = here
+                        break
+                    s = i + int(k[0])
+                    e = min(s + int(0.30 * self.HZ), i1)                # where it is going: as far as it gets while it steps and a little on
+                    to = q[i1] if last and i1 - e < int(0.10 * self.HZ) else q[e]
+                    s = max(i, min(s, i1 - L))
+                    while s + L < i1 and busy[s:s + L].any():
+                        s += 1
+                    m = min(L, i1 - s)
+                    w[i:s] = here
+                    if m < 2:
+                        w[s:i1 + 1] = q[s:i1 + 1]
+                        break
+                    u = np.arange(m + 1) / m
+                    w[s:s + m + 1] = here + (to - here) * (u * u * (3 - 2 * u))[:, None]
+                    up[s:s + m + 1] = np.sin(np.pi * u) * min(9.0, 3.5 + 0.25 * np.linalg.norm(to - here))
+                    busy[s:s + m + 1] = True
+                    here, i = to, s + m + 1
+                if last:                                                # the last few units, too few for a step: over the whole of the rest of it
+                    m = min(i1 - i0, int(0.4 * self.HZ))
+                    if m > 0 and np.linalg.norm(q[i1] - w[i1]) > 1e-6:
+                        u = np.arange(m + 1) / m
+                        w[i1 - m:i1 + 1] += (q[i1] - w[i1]) * (u * u * (3 - 2 * u))[:, None]
+                if r and runs[r - 1][1] < i0:                            # the flight before it joins the two places
+                    j0 = runs[r - 1][1]
+                    u = (np.arange(j0 + 1, i0) - j0) / (i0 - j0)
+                    s = (u * u * (3 - 2 * u))[:, None]
+                    w[j0 + 1:i0] = q[j0 + 1:i0] + (w[j0] - q[j0]) * (1 - s) + (land - q[i0]) * s
+                elif not r and i0 > 0:
+                    u = np.arange(i0) / i0
+                    w[:i0] = q[:i0] + (land - q[i0]) * (u * u * (3 - 2 * u))[:, None]
+            if runs and runs[-1][1] < n - 1:                            # and one that ends in the air comes back to its keys
+                j0 = runs[-1][1]
+                u = (np.arange(j0 + 1, n) - j0) / (n - 1 - j0)
+                w[j0 + 1:] = q[j0 + 1:] + (w[j0] - q[j0]) * (1 - u * u * (3 - 2 * u))[:, None]
+            out[f] = np.column_stack([w - gone, up])
+        self._feet = out
+        return out
+
+    def stand(self, p, t):
+        if self.loop:
+            return p
+        for f, w in self.planted().items():
+            i = min(max(t, 0) / self.T, 1) * (len(w) - 1)
+            k = min(int(i), len(w) - 2)
+            _put(self.species, p, f, *(float(v) for v in w[k] + (w[k + 1] - w[k]) * (i - k)))
+        return p
+
     def pose(self, t):
         if self.still:
             u = 1 - abs((t % self.T) / self.T * 2 - 1)
             return self.raw(round(u * (self.still - 1)) / (self.still - 1) * self.T / 2)
-        p = self.raw(t)
+        p = self.stand(self.raw(t), t)
+        if self.fx and t < self.T - 1e-6:
+            p['puff'] = self.fx(t, p)
         L = self.after()
         x, y = L[min(len(L) - 1, int(round((t % self.T if self.loop else min(t, self.T)) / self.T * (len(L) - 1))))]
         k = 1.0
@@ -145,3 +261,27 @@ def anchor(species, p):
     c = np.array([p['x'], p['y'], p['z']])
     R = ry(p['yaw']) @ rx(p['pitch']) @ rz(-p['roll'])
     return c + R @ np.array([0, 135.0, 0]), R
+
+
+def for_kit(clips, poses, fast, model):
+    """These clips as the kit's (kit_out.Clip): each at 30, 15 or (resting) 7.5 a second, its ends named where they are named
+    poses, and its way along as the viewer sees it. fast: names, or beginnings ending in *, that need all 30."""
+    from kit import CAM_PITCH
+    from kit_out import Clip as Out
+    down = math.sin(math.radians(CAM_PITCH))
+    known = {k: dict(model.REST, **v) for k, v in poses.items()}
+
+    def name(p):
+        return next((k for k, v in known.items() if all(abs(p[c] - v[c]) < 1e-6 for c in v if c != 'puff')), None)
+    out = {}
+    for n, c in clips.items():
+        fps = 7.5 if c.still else 30 if c.path or any(n == f or (f[-1] == '*' and n.startswith(f[:-1])) for f in fast) else 15
+        T = max(2, round(c.T * fps)) / fps                           # whole frames; the clip is stretched the hair it takes
+        way = None
+        if c.path:
+            a = math.radians(c.start['yaw'] if c.course is None else c.course)
+            go = (0.0, 1.0) if c.start.get('wall') else (math.sin(a), -math.cos(a) * down)
+            f = c.path if callable(c.path) else (lambda t, v=c.path: v * t)
+            way = lambda t, f=f, k=c.T / T, go=go: (f(t * k) * go[0], f(t * k) * go[1])
+        out[n] = Out(lambda t, c=c, k=c.T / T: c.pose(t * k), T, name(c.start), name(c.end), loop=c.loop, fps=fps, path=way, note=c.story)
+    return out
