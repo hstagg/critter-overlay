@@ -175,7 +175,7 @@ clip('groom', act(3.4, [
 COMB = but(WASH, chest=(8, 61, 14), chest_w=18.0, head=(4, 104, 6), hroll=17.0, hpitch=-3.0, hyaw=-6.0, ear_dl=1.0, ear_l=10.0, ear_wl=60.0, ear_r=-6.0, ear_wr=2.0, lean=4.0, lid_l=0.0, lid_r=0.0)
 _long = lambda s, z: [q for i in range(3) for q in ((0.62 + 0.46 * i, (s, 92, z), 62), (0.62 + 0.46 * i + 0.32, (s - 5, 74, z + 2), 50))]       # down the length of the ear, slowly, and quickly back up: three times
 clip('groom-ear', act(2.6, [
-    (0, SIT), (0.12, dict(look=(3.0, 2.0), hroll=5.0)), (0.30, but(WASH, hroll=9.0, ear_wl=52.0, ear_l=4.0, look=(3.0, 1.0))), (0.52, but(COMB, look=(3.0, -1.0))), (0.72, {}), (0.94, dict(hroll=20.0, tongue=0.6, lid_l=0.7, lid_r=0.7)), (1.08, dict(hroll=16.0, tongue=0.0)),
+    (0, SIT), (0.12, dict(look=(3.0, 2.0), hroll=5.0)), (0.30, but(WASH, hroll=9.0, ear_wl=52.0, ear_l=4.0, look=(3.0, 1.0))), (0.52, but(COMB, look=(3.0, -1.0))), (0.72, {}), (0.94, dict(hroll=20.0, tongue=0.6, lid_l=1.0, lid_r=1.0)), (1.08, dict(hroll=16.0, tongue=0.0)),
     (1.40, dict(hroll=20.0, tongue=0.6)), (1.54, dict(hroll=16.0, tongue=0.0)), (1.86, dict(hroll=20.0, tongue=0.0)), (1.94, dict(hroll=17.0, lid_l=0.0, lid_r=0.0)), (2.04, but(WASH, ear_dl=0.0, ear_wl=-10.0, ear_l=4.0, ear_bl=14.0, wide=1.08, head=(0, 109, 9), hpitch=4.0)),
     (2.14, dict(ear_wl=14.0, ear_l=-10.0, ear_bl=-12.0)), (2.24, dict(ear_wl=2.0, ear_l=-6.0, ear_bl=-4.0)), (2.42, but(SIT, head=(0, 105, 20))), (2.6, SIT)],
     dict(fl=[(0.10, 2.42, [(0.30, (34, 112, 30), 70), (0.52, (74, 92, 34), 62)] + _long(74, 34) + [(1.98, (60, 74, 40), 40), (2.16, (16, 66, 50), 20)])],
