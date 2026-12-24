@@ -5,7 +5,7 @@ from duckling_motion import for_kit
 from turtle_model import LOOKS as ALL, REST, model
 
 SPECIES = 'turtle'
-USES = ('turtle_clips', 'turtle_model', 'turtle_moves', 'duckling_motion', 'duckling_forms')
+USES = ('turtle_clips', 'turtle_model', 'turtle_moves', 'turtle_tables', 'duckling_motion', 'duckling_forms')
 POSES = dict(stand=V.STAND, sit=V.SIT, nap=V.NAP, held=V.HELD, tuck=V.TUCK, wall=V.CLIMB, perch=V.PERCH)
 FAST = ('stand_to_walk', 'walk_to_stand', 'tuck_in', 'sneeze', 'shake_off', 'tickle', 'tickle_in', 'thrown', 'celebrate', 'falling', 'landing', 'pick_up',
         'take_off', 'climb_slip', 'bump*', 'perch_duck', 'play_bow*', 'stare_contest-out*')

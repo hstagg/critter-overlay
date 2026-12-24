@@ -21,9 +21,25 @@ TAIL = {'in': (0, 0, 0), 'up': (1, 38, 0), 'straight up': (1, 62, 0), 'quivers':
 EYES = {'open': 1.0, 'half': 0.5, 'shut': 0.0, 'wide': 1.25, 'arcs': 0.0}
 
 
+def tables():
+    """The study's tables as text. The drawing host is sent only .py files, so they are kept in turtle_tables.py too, rewritten
+    here whenever the study has changed."""
+    study, copy = (os.path.join(HERE, f) for f in ('turtle_study.md', 'turtle_tables.py'))
+    if os.path.exists(study):
+        rows = [ln.rstrip() for ln in open(study, encoding='utf8') if ln.startswith(('#', '|')) or not ln.strip()]
+        text = '"""Written by turtle_moves.py from turtle_study.md: change it there."""\nTEXT = """\\\n' + '\n'.join(rows).replace('\\', '\\\\') + '\n"""\n'
+        if not os.path.exists(copy) or open(copy, encoding='utf8').read() != text:
+            open(copy, 'w', encoding='utf8').write(text)
+    from turtle_tables import TEXT
+    return TEXT
+
+
+TEXT = tables()
+
+
 def sections():
     out, name = {}, None
-    for ln in open(os.path.join(HERE, 'turtle_study.md'), encoding='utf8'):
+    for ln in TEXT.splitlines():
         m = re.match(r'### (3\.\d+)', ln)
         if m:
             name = m.group(1)

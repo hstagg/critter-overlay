@@ -39,7 +39,7 @@ REST = dict(
     ro=20.0, ra=12.0, ru=0.0, rp=0.0,
     puff=(), drops=(),                        # clouds of breath; drops of water
 )
-FIB = [(math.asin(1 - 2 * (i + 0.5) / 46), (i * 2.399963) % (2 * math.pi)) for i in range(46)]
+FIB = [(math.asin(1 - 2 * (i + 0.5) / 72), (i * 2.399963) % (2 * math.pi)) for i in range(72)]
 
 
 def _down(b, g, c, R, r, part, fluff, seed=0, skip=None):
@@ -49,9 +49,9 @@ def _down(b, g, c, R, r, part, fluff, seed=0, skip=None):
         if skip(u):
             continue
         p, n = u * r, unit(u / r)
-        h = 6.5 * fluff * (0.8 + 0.4 * (((i * 7 + seed) % 10) / 10))
+        h = 9.5 * fluff * (0.8 + 0.4 * (((i * 7 + seed) % 10) / 10))
         t = unit(n + np.array([0, -0.45, -0.1]))
-        b.chain(g, [c + R @ (p - n * 15), c + R @ (p + t * h)], [16.5, 4.5], part=part)
+        b.chain(g, [c + R @ (p - n * 15), c + R @ (p + t * h)], [13.5, 3.2], part=part)
 
 
 def _wing(b, name, side, c, shoulder, Rb, spread, raise_, sweep, front):
@@ -119,9 +119,9 @@ def model(pose):
     tail = [t0 + ta @ np.array(v, float) for v in ((0, -4, 14), (0, 6, -10), (0, 18, -23), (0, 33, -29))]
     b.group('tail', k=5, into='body', kin=12, root=tail[0], reach=40)
     b.curve('tail', tail, [15, 13, 8, 1.8], n=2, part='tail', flat=0.68, near=ta @ np.array([0, 1, 0]))
-    if fl > 0.2:                              # under this it is only rounder
+    if fl > 0.3:                              # under this it is only rounder
         b.group('down', k=5, into='body', kin=8, root=c, reach=400)
-        _down(b, 'down', c, Rb, r, 'down', (fl - 0.2) * 1.25, 3, skip=lambda u: u[2] > 0.45 and u[1] < 0.35)
+        _down(b, 'down', c, Rb, r, 'down', (fl - 0.3) * 1.43, 3, skip=lambda u: u[2] > 0.35 and u[1] < 0.35 or abs(u[0]) > 0.62 and u[2] > -0.6)
 
     # --- wings and legs
     tips = {}

@@ -179,7 +179,7 @@ def walker(yaw, head, wide=1.0, wagk=1.0):
     return add
 
 
-VIEWS = {'walk': (78, 35, 1.0, 1.0), 'walk_towards': (0, 0, 1.4, 1.0), 'walk_away': (180, 180, 1.4, 1.5), 'walk_34': (40, 25, 1.2, 1.0), 'walk_34_away': (140, 110, 1.2, 1.3)}
+VIEWS = {'walk': (78, 35, 1.0, 1.0), 'walk_towards': (0, 0, 1.4, 1.0), 'walk_away': (180, 180, 1.4, 1.5), 'walk_34': (40, 25, 1.2, 1.0), 'walk_34_away': (140, 94, 1.2, 1.3)}
 for _n, _v in VIEWS.items():
     clip(_n, CYCLE, STAND, loop=True, add=walker(*_v), course=_v[0], story='waddles along', path=STRIDE / CYCLE)
 WALK0, WALK6 = dict(STAND, **walk_pose(0, 78, 35)), dict(STAND, **walk_pose(0.5, 78, 48))
@@ -460,7 +460,7 @@ HELD = dict(REST, **P(body=(15, -5, 0), h=19, head=(8, 5, 0), n=0.6, u=44, w=(0.
 clip('pick_up', 0.34, STAND, HELD, R(0.10, 0.0, body=(20, -10, 0), h=10, head=(10, -10, 0), n=0.95, u=26, w=(1, 86, 0), tail=(-30, 0), eyes=1.35, beak=0.7, lu=6, ru=6, lp=40, rp=40, sq=1.10),
      R(0.22, w=(0.8, 60, 0), eyes=1.3, beak=0.3), story='oh!')
 clip('held', 0.67, HELD, loop=True, add=paddle(0.67), story='dangles, paddling the air')
-THROWN = dict(REST, **P(body=(10, 0, 0), h=0, head=(4, -4, 0), n=0.2, u=-8, f=-8, w=(1, 90, 0), tail=(20, 0), feet=(31, 14), lp=-28, rp=-28, eyes=1.3, beak=0.75, fluff=0.4, y=66))
+THROWN = dict(REST, **P(body=(10, 0, 0), h=0, head=(4, -4, 0), n=0.2, u=-8, f=-8, w=(1, 90, 0), tail=(20, 0), feet=(31, 14), lp=-28, rp=-28, eyes=1.3, beak=0.75, y=66))
 clip('thrown', 0.25, THROWN, loop=True, add=lambda t, p: p.update(wlr=90 + 24 * math.sin(TAU * t / 0.125), wrr=90 - 24 * math.sin(TAU * t / 0.125), lu=6 * math.sin(TAU * t / 0.25), ru=-6 * math.sin(TAU * t / 0.25), ts=9 * math.sin(TAU * t / 0.125), tf=26),
      story='a fluffy cannonball that has regretted this')
 FALL = dict(REST, **P(body=(20, -8, 0), h=20, head=(10, 8, 0), n=0.5, u=49, w=(1, 100, -10), tail=(25, 0), feet=(31, 20), lu=30, ru=30, lp=-14, rp=-14, eyes=1.3, beak=0.35))
@@ -523,33 +523,39 @@ clip('tickle', 2.5, STAND, SIT,
      add=adds(giggling, wag(1.9, 2.5, 18)), story='helpless giggling')
 
 
+CLIMB_T, REACH = 0.5, 46.0                    # a stride of 46 up the wall
+
+
 def climbing(t, p):
-    """Up a wall at the left of the page: its back to us, belly to the wall. Two hauls a cycle."""
-    f = t / 0.75
+    """Real ducklings do this: they run up a slope too steep for them by flapping. The wall is its floor (`wall`), its feet
+    patter up it, both wings beat once a step, and the head keeps itself nearly upright."""
+    f = t / CLIMB_T
     for k, o in (('l', 0.0), ('r', 0.5)):
         a = (f + o) % 1.0
-        if a < 0.58:
-            p[k + 'u'] = 40 - 34 * smooth(a / 0.58)
-            p[k + 'p'] = -62
+        if a < 0.6:
+            p[k + 'a'], p[k + 'u'] = 16 + REACH * (0.3 - a), 0.0
+            p[k + 'p'] = 14 * smooth((a - 0.48) / 0.12)
         else:
-            q = (a - 0.58) / 0.42
-            p[k + 'u'] = 6 + 34 * smooth(q)
-            p[k + 'p'] = -62 + 50 * math.sin(math.pi * q)
-        p[k + 'a'] = 40 - (10 * math.sin(math.pi * (a - 0.58) / 0.42) if a >= 0.58 else 0)
-    s = math.sin(TAU * f)
-    haul = math.sin(TAU * 2 * f)
-    p['roll'] += 8 * s
-    p['y'] += 5 * haul
-    p['bf'] += 3 * haul
-    p['hu'] += 5 * math.sin(TAU * 2 * f - 0.7)
-    p['hpitch'] += 6 * math.sin(TAU * 2 * f - 0.5)
-    p['wlr'] += 26 * s
-    p['wrr'] -= 26 * s
-    p['tw'] += 12 * math.sin(TAU * f - 1)
+            q = (a - 0.6) / 0.4
+            p[k + 'a'] = 16 + REACH * 0.6 * (smooth(q) - 0.5)
+            p[k + 'u'] = 15 * math.sin(math.pi * q)
+            p[k + 'p'] = 14 * (1 - q) ** 2 + 16 * math.sin(math.pi * q)
+    s, beat = math.sin(TAU * f), math.cos(TAU * 2 * f)
+    for w in ('wl', 'wr'):
+        p[w + 'r'] = 74 + 46 * beat
+    p['roll'] += 6 * s
+    p['y'] += 3 * math.sin(TAU * 2 * f)
+    p['bf'] += 3.5 * math.sin(TAU * 2 * f + 0.6)
+    p['hf'] += 2 * math.sin(TAU * 2 * f)
+    p['hroll'] += 5 * math.sin(TAU * f - 0.8)
+    p['tp'] += 8 * math.sin(TAU * 2 * f - 1)
 
 
-CLIMB = dict(REST, **P(body=(118, -58, 0), h=14, head=(96, -24, 0), n=0.7, f=-6, u=40, w=(0.75, 62, 40), tail=(-32, 0), feet=(22, 40), eyes=1.05))
-clip('climb', 0.75, CLIMB, loop=True, add=climbing, story='scrambles up a wall by its toenails')
+CLIMB = dict(REST, wall=90.0, yaw=90.0, fyaw=90.0, y=55.0, hu=98.0, hf=82.0, hyaw=30.0, hpitch=0.0, hroll=-66.0, pitch=-24.0, tp=26.0, wls=1.0, wrs=1.0, wlr=74.0, wrr=74.0,
+             wlw=14.0, wrw=14.0, eyes=1.1, beak=0.15, lo=15.0, ro=15.0)
+CLIMB0 = dict(CLIMB)
+climbing(0.0, CLIMB)
+clip('climb', CLIMB_T, CLIMB, loop=True, add=lambda t, p: (p.update({c: CLIMB0[c] for c in CLIMB0}), climbing(t, p)), path=REACH / CLIMB_T, story='runs up the wall, flapping for all it is worth')
 
 # --- perks ------------------------------------------------------------------------------------------------------------
 def bop(t, p):
