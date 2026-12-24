@@ -1,0 +1,212 @@
+extends SceneTree
+## Headless checks for gui/book_page.gd, the Collection's Behaviour Book tab:
+## its front, its lists and its pages (seen, unseen, locked), built in the
+## real Settings window with a stand-in game behind it (ui_kept_test.gd's).
+## Run: godot --headless --path godot --script res://book_page_test.gd
+
+const Kept := preload("res://ui_kept_test.gd")
+const Pages := preload("res://gui/settings_pages.gd")
+const Toasts := preload("res://gui/toast.gd")
+const Settings := preload("res://settings.gd")
+const Economy := preload("res://economy.gd")
+const Codes := preload("res://codes.gd")
+const Customs := preload("res://customs.gd")
+const Species := preload("res://species.gd")
+const Palette := preload("res://gui/palette.gd")
+const Critter := preload("res://critters/critter.gd")
+const K := preload("res://gui/controls.gd")
+const Book := preload("res://book.gd")
+
+const ROOT := "user://book_page_test"
+
+var fails := 0
+var checks := 0
+var w
+var book                          # gui/book_page.gd
+var game
+
+
+class Game extends "res://ui_kept_test.gd".StubGame:
+	var hosts := []
+	var all := true
+	func full() -> bool:
+		return all
+
+
+class Out:
+	var kind := "roam"
+	var state := "live"
+	var species := ""
+	func _init(sp: String) -> void:
+		species = sp
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		print("FAIL: ", what)
+
+
+func words() -> Array:
+	return _walk(w).filter(func(n): return (n is Label or n is Button) and n.text != "" and not n.is_queued_for_deletion()).map(func(n): return n.text)
+
+
+func _walk(n: Node) -> Array:
+	var out := []
+	for ch in n.get_children():
+		if ch.is_queued_for_deletion():
+			continue
+		out.append(ch)
+		out.append_array(_walk(ch))
+	return out
+
+
+func says(t: String) -> bool:
+	return words().any(func(x): return t in x)
+
+
+func press(t: String) -> bool:
+	# The button of these words, or the row whose label they are.
+	for n in _walk(w):
+		if n is Button and not n.disabled and (n.text == t or _walk(n).any(func(l): return l is Label and l.text == t)):
+			n.pressed.emit()
+			return true
+	return false
+
+
+func list_rows() -> int:
+	return _walk(w).filter(func(n): return n is Button and n.custom_minimum_size.y == 34 and n.text == "").size()
+
+
+func _initialize() -> void:
+	await process_frame
+	DirAccess.make_dir_recursive_absolute(ROOT)
+	Customs.dir = ROOT.path_join("custom")
+	K.c = Palette.colours(true)
+	game = Game.new()
+	game.settings = Settings.new()
+	game.settings.path = ROOT.path_join("settings.json")
+	game.codes = Codes.new()
+	game.codes.path = ROOT.path_join("codes.json")
+	game.economy = Economy.new()
+	game.economy.save_path = ROOT.path_join("economy.json")
+	var eco = game.economy
+	w = Kept.Win.new()
+	w.main = game
+	w.pages = Pages.new(w)
+	book = w.pages.book
+	root.add_child(w)
+
+	# The way in: a tab of the Collection, both ways.
+	w.go("collection")
+	check(says("Behaviour Book"), "the Collection has the tab")
+	check(press("Behaviour Book") and w.page == "book", "and it opens the book")
+
+	# An empty book.
+	var all := Book.pages().size()
+	check(says("Nothing seen yet"), "an empty book says so")
+	check(says("Not seen  %d" % all), "every page is still to see")
+	check(book.id == "", "it opens at its front")
+	check(says("Look out for"), "with nobody out, something to look out for")
+	check(w.overflow() == 0, "the front fits its page (%d over)" % w.overflow())
+
+	# What could be seen now, by who is out.
+	game.hosts = [Out.new("kitten"), Out.new("rabbit")]
+	w.rebuild()
+	var now: Array = book.look_out_for()
+	check(now[0].who.size() == 2 and now[1].size() == 2 and says("You could see this now"), "two are out: a scene for two (%s)" % now[0].id)
+	check(book.out_text(["kitten", "rabbit"]) == "The kitten and the rabbit are both out." and book.out_text(["otter", "otter"]) == "Two otters are out.", "said in words")
+	check(Book.could(Book.page("pair:hedgehog_defence"), ["kitten", "rabbit"]).is_empty(), "no hedgehog, no hedgehog scene")
+	check(Book.could(Book.page("pair:kitten_tussle"), ["kitten"]).is_empty(), "one kitten is not two")
+	check(Book.could(Book.page("pair:kitten_tussle"), ["kitten", "kitten"]).size() == 2, "two are")
+
+	# A sighting fills its page in.
+	eco.record_page("pair:near_miss", ["kitten:rare", "rabbit:common"], 1)
+	w.rebuild()
+	check(says("1 of %d pages seen" % all) and says("New  1"), "the front counts it, and has it as new")
+	check(press("Friends and rivals"), "its chapter opens")
+	check(book.id == "pair:near_miss", "at the new page: %s" % book.id)
+	check(says("Calico kitten, Rabbit") and says("Watch again") and says("For an Epic stamp"), "a seen page: who, watch again, what next")
+	check(not eco.book["pair:near_miss"].new, "looked at, it is new no more")
+	check(is_instance_valid(book.stage) and book.stage.playing, "and its scene plays")
+	check(w.overflow() == 0, "a page fits (%d over)" % w.overflow())
+
+	# An unseen page.
+	check(press("Not today, kitten") and book.id == "pair:hedgehog_defence", "another page of the list")
+	await process_frame
+	check(says("Not seen yet") and says("How to see it") and not says("Watch again"), "an unseen page has its hint and no replay")
+	check(not says(Book.page("pair:hedgehog_defence").line), "and keeps its line to itself")
+	check(book.stage.frozen and book.stage.material != null, "its scene is a still shadow")
+	check(press("Previous") and book.id != "pair:hedgehog_defence", "Previous turns back")
+
+	# Lists: by critter, by stamp, seen and not, by words.
+	check(press("Contents") and book.id == "", "back to the front")
+	check(press("Rabbit") and says("How do you do"), "what a rabbit does")
+	check(list_rows() == Book.find(eco.book, {"critter": "rabbit"}).size(), "every page it can be in, a line each")
+	press("Seen")
+	check(list_rows() == 1 and book.id == "pair:near_miss", "of those, the one seen")
+	press("Not yet")
+	check(book.id != "pair:near_miss" and list_rows() == Book.find(eco.book, {"critter": "rabbit", "seen": "not"}).size(), "and the rest")
+	press("Contents")
+	check(press("Rare  1") and list_rows() == 1, "by its stamp")
+	press("Contents")
+	press("Open the book")
+	check(list_rows() == all, "the whole book")
+	var field: LineEdit = _walk(w).filter(func(n): return n is LineEdit)[0]
+	field.text_changed.emit("hedgehog kitten defence")
+	check(list_rows() == 1, "words narrow it: %d" % list_rows())
+	field.text_changed.emit("zzz")
+	check(list_rows() == 0 and says("No page like that"), "none like that is said")
+	check(Book.find({}, {"words": Book.page("pair:near_miss").line.split(" ")[0] + " " + Book.page("pair:near_miss").line}).is_empty(), "a line is not given away by a search")
+	field.text_changed.emit("")
+	check(list_rows() == all, "and back")
+
+	# The free edition: a page that needs a full-only kind.
+	press("Contents")
+	Species.marked["unicorn"] = true
+	Book.rebuild()
+	game.all = false
+	w.rebuild()
+	check(says("in the full edition"), "Legends says how many")
+	book.turn_to("move:prance")
+	w.rebuild()
+	check(says("Get the full edition") and not says("How to see it"), "its page is locked")
+	check(press("Get the full edition") and w.page == "codes", "and its button goes to the codes tab")
+	for x in 24:
+		check(not Book.locked(book.look_out_for()[0], false), "nothing locked is asked for")
+		eco.book[book.look_out_for()[0].id] = {"first": 1, "count": 1, "best": 0, "cast": []}
+	game.all = true
+	Species.marked.clear()
+	Book.rebuild()
+
+	# A pop-up's click opens its page; a page that is not there, the front.
+	w.pages.book.turn_to("pair:sniff")
+	w.go("book")
+	check(says(Book.page("pair:sniff").name) and says("Friends and rivals") == false, "a pop-up opens its page in its own chapter")
+	book.turn_to("pair:gone")
+	check(book.id == "", "a page this version has not opens the front")
+
+	# Every page builds, seen at its best and with a cast it cannot read.
+	for p in Book.pages():
+		for cast in [Book.default_cast(p), ["newcomer:epic", "x"]]:
+			eco.book[p.id] = {"first": 1766000000, "count": 2, "best": Book.best_points(p), "cast": cast, "new": false}
+			book.turn_to(p.id)
+			w.rebuild(false)
+			check(says(p.name) and says("best stamp it can have") and w.overflow() == 0, "%s: builds, seen (%s)" % [p.id, cast])
+	# Nothing drawn for a page is kept once it closes.
+	w.go("home")
+	await process_frame
+	await process_frame
+	var before: int = Critter._textures.size()
+	for id in ["pair:panda_snuggle", "move:head_tuck", "pair:splash_play"]:
+		book.turn_to(id)
+		w.go("book")
+		await process_frame
+	w.go("home")
+	await process_frame
+	await process_frame
+	check(not is_instance_valid(book.stage), "the scene goes with its page")
+	check(Critter._textures.size() <= before, "and so does its art (%d, was %d)" % [Critter._textures.size(), before])
+	print("book_page_test: %d checks, %d failed" % [checks, fails])
+	quit(1 if fails > 0 else 0)

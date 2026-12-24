@@ -94,6 +94,73 @@ func _initialize() -> void:
 		st.queue_free()
 		await process_frame
 
+	# A page not seen: a scene stood still part-way, alone and for two.
+	for f in [["hunt", [["kitten", "", ""]], false], ["near_miss", [["kitten", "", ""], ["rabbit", "", ""]], true]]:
+		var fs = Stage.make(f[0], f[1], 482, 316, f[2])
+		root.add_child(fs)
+		fs.freeze(0.85)
+		check(fs.frozen and not fs.playing and absf(fs._progress() - 0.85) < 0.06, "%s: stands still at 0.85 (%.2f)" % [f[0], fs._progress()])
+		var x: float = fs.stands[0].critter.position.x
+		fs._process(0.5)
+		check(fs.stands[0].critter.position.x == x, "%s: and goes on standing" % f[0])
+		fs.play()
+		check(fs.playing, "%s: until it is played" % f[0])
+		fs.queue_free()
+		await process_frame
+
+	# What the desk draws round a critter is drawn here: confetti, stars.
+	for f in [["celebrate", "_bits"], ["dizzy", "_stars"]]:
+		var xs = Stage.make(f[0], [["kitten", "", ""]], 482, 256, false)
+		root.add_child(xs)
+		xs.play()
+		var most := 0
+		for i in 60:
+			xs.step(DT)
+			most = maxi(most, xs.get(f[1]).size())
+		check(most >= 3, "%s: has its %s (%d)" % [f[0], f[1], most])
+		xs.play()
+		check(xs.get(f[1]).size() < 3 or f[0] == "celebrate", "%s: cleared when played again" % f[0])
+		xs.queue_free()
+		await process_frame
+
+	# A tickle after a pair is the player's doing, not the pair's: it ticks
+	# its page.
+	var ts = Stage.make("ear_flick", [["kitten", "", ""]], 482, 256, false)
+	root.add_child(ts)
+	var tk = ts.stands[0].critter
+	tk.paired = true
+	tk._begin("ear_flick", 1.0)
+	check(tk.act_paired, "a move begun by a pair is the pair's")
+	tk.paired = false
+	tk._begin("tickle", 1.0)
+	check(not tk.act_paired, "a tickle after it is not")
+	ts.queue_free()
+	await process_frame
+
+	# A scene with its own end (two dragons' ring) is whole once it says so.
+	for how in ["", "ended"]:
+		var ps := Pairs.new()
+		ps.logs = false
+		var told := []
+		ps.seen.connect(func(n, _a, _b, _p): told.append(n))
+		var es = Stage.make("sniff", [["kitten", "", ""], ["rabbit", "", ""]], 482, 256)
+		root.add_child(es)
+		var ep := Pairs.Pair.new()
+		ep.name = "sniff"
+		ep.a = es.stands[0]
+		ep.b = es.stands[1]
+		ep.stage = "act"
+		ep.length = 600.0
+		ep.t = 12.0
+		ep.set_meta("over", 0.4)
+		if how != "":
+			ep.set_meta(how, true)
+		ps.active.append(ep)
+		ps._finish(ep)
+		check(told.size() == (1 if how == "ended" else 0), "a long scene %s" % ("that has ended is seen" if how != "" else "cut short is not"))
+		es.queue_free()
+		await process_frame
+
 	# A version nobody else is drawing: its pictures go with the stage.
 	Critter._textures.erase("kitten/snow")
 	var vs = Stage.make("groom", [["kitten", "snow", ""]], 300, 220, false)

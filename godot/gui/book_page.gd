@@ -325,6 +325,8 @@ func _face(sp: String) -> Control:
 
 func out_now() -> Array:
 	# The kinds on the desk at this moment, one entry each.
+	if not "hosts" in w.main:
+		return []
 	return w.main.hosts.filter(func(h): return h.kind == "roam" and h.state == "live" and Species.has(h.species) and not h.species.begins_with("custom:")).map(func(h): return h.species)
 
 

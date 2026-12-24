@@ -122,5 +122,26 @@ func _init() -> void:
 	Book.rebuild()
 	check(not Book.locked(Book.page("move:prance"), false), "with no kind marked, nothing is locked")
 
+	# The stamps a page can carry, and what would better it.
+	var miss := Book.page("pair:near_miss")
+	check(Book.rungs(miss) == ["common", "rare", "epic", "legendary"], "two everyday kinds: Common to Legendary (%s)" % [Book.rungs(miss)])
+	check(Book.rungs(Book.page("move:nose_twitch")) == ["common", "rare", "epic"], "one everyday kind stops at Epic")
+	check("mythic" in Book.rungs(Book.page("pair:sniff")), "any two can be two visitors: Mythic")
+	check(Book.next_stamp(miss, 0) == "For a Rare stamp, see it with a Rare critter.", Book.next_stamp(miss, 0))
+	check(Book.next_stamp(miss, 1) == "For an Epic stamp, see it with an Epic critter or two Rare ones.", Book.next_stamp(miss, 1))
+	check(Book.next_stamp(miss, 4) == "", "nothing better than its best")
+	for p in Book.pages():
+		check(not Book.rungs(p).is_empty() and Book.rungs(p)[0] == p.tier, "%s: its stamps start at its own tier" % p.id)
+		check(Book.next_stamp(p, Book.best_points(p)) == "", "%s: nothing past its best" % p.id)
+
+	# Finding pages: every filter alone and together, in the book's order.
+	var got := {"pair:near_miss": {"best": 1, "new": true}, "move:nap": {"best": 0, "new": false}}
+	check(Book.find(got).size() == Book.pages().size(), "no filter: the whole book")
+	check(Book.find(got, {"seen": "seen"}).size() == 2 and Book.find(got, {"seen": "not"}).size() == Book.pages().size() - 2, "seen, and not")
+	check(Book.find(got, {"seen": "new"}).map(func(p): return p.id) == ["pair:near_miss"], "new")
+	check(Book.find(got, {"stamp": "rare"}).map(func(p): return p.id) == ["pair:near_miss"], "by stamp")
+	check(Book.find(got, {"critter": "rabbit", "chapter": "friends", "seen": "seen"}).size() == 1, "together")
+	check(Book.find(got, {"words": " KITTEN tussle"}).size() == 1, "by words, any case")
+
 	print("book_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)

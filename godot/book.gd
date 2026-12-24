@@ -138,7 +138,10 @@ const WORDS := {
 
 # How far into its scene a page's shadow stands still, as a part of the whole:
 # the moment that says most about it. Half way where nothing is said.
-const POSES := {}
+const POSES := {
+	"move:hunt": 0.85, "move:chase_tail": 0.65, "move:panda_roll": 0.35, "move:celebrate": 0.3,
+	"move:tail_swish": 0.15, "move:sneeze": 0.85, "move:prance": 0.15, "pair:near_miss": 0.85,
+}
 
 static var _pages: Array = []
 static var _by_id := {}

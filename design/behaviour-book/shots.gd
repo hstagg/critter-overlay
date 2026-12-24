@@ -1,0 +1,163 @@
+extends SceneTree
+## Pictures and a short film of the built Behaviour Book, in the real Settings
+## window with a stand-in game behind it (godot/book_page_test.gd's), part-way
+## through being filled. It opens a window, so it runs on the test VM:
+##   godot --path godot --script <repo>/design/behaviour-book/shots.gd -- OUT [film]
+## Writes OUT/<theme>-<view>.png, and with film OUT/film/NNNN.jpg at 30 a second.
+
+const Tested := preload("res://book_page_test.gd")
+const Kept := preload("res://ui_kept_test.gd")
+const Pages := preload("res://gui/settings_pages.gd")
+const Toasts := preload("res://gui/toast.gd")
+const Settings := preload("res://settings.gd")
+const Economy := preload("res://economy.gd")
+const Codes := preload("res://codes.gd")
+const Customs := preload("res://customs.gd")
+const Critter := preload("res://critters/critter.gd")
+const Species := preload("res://species.gd")
+const Palette := preload("res://gui/palette.gd")
+const Book := preload("res://book.gd")
+
+const DAY := 86400
+const SEEN := [   # page, cast, times, days ago
+	["move:stretch", ["kitten:rare"], 31, 21], ["move:yawn", ["rabbit:common"], 12, 21], ["move:sit_and_look", ["otter:rare"], 44, 21],
+	["move:nap", ["kitten:common"], 9, 20], ["move:groom", ["kitten:epic"], 17, 21], ["move:look_at_cursor", ["otter:common"], 26, 21],
+	["move:sneeze", ["panda:common"], 5, 14], ["move:listen", ["rabbit:common"], 14, 19], ["move:hunt", ["kitten:rare"], 8, 20],
+	["move:nose_twitch", ["rabbit:common"], 19, 19], ["move:belly_roll", ["otter:rare"], 2, 3], ["move:tickle", ["kitten:common"], 6, 21],
+	["move:dizzy", ["panda:common"], 1, 5], ["pair:sniff", ["kitten:epic", "rabbit:common"], 11, 20],
+	["pair:sit_together", ["otter:common", "panda:common"], 3, 12], ["pair:near_miss", ["kitten:rare", "rabbit:common"], 1, 0]]
+
+var out := ""
+var w
+var game
+var shot := 0
+
+
+func _initialize() -> void:
+	await process_frame
+	out = OS.get_cmdline_user_args()[0]
+	DirAccess.make_dir_recursive_absolute(out.path_join("film"))
+	var tmp := out.path_join("data")
+	DirAccess.make_dir_recursive_absolute(tmp)
+	Customs.dir = tmp.path_join("custom")
+	game = Tested.Game.new()
+	game.native = null
+	game.settings = Settings.new()
+	game.settings.path = tmp.path_join("settings.json")
+	game.codes = Codes.new()
+	game.codes.path = tmp.path_join("codes.json")
+	game.economy = Economy.new()
+	game.economy.save_path = tmp.path_join("economy.json")
+	game.economy.berries = 4371
+	root.add_child(game)
+	for t in ["dark", "light"]:
+		Palette.theme = t
+		await _theme(t)
+	if OS.get_cmdline_user_args().size() > 1:
+		Palette.theme = "dark"
+		await _film()
+	game.economy.save()   # for the real app: --save=OUT/data/economy.json
+	print("SHOTS done, %d" % shot)
+	quit()
+
+
+func _fill() -> void:
+	var eco = game.economy
+	eco.book.clear()
+	for s in SEEN:
+		var pts := Book.cast_points(s[1])
+		eco.record_page(s[0], s[1], pts)
+		eco.book[s[0]].count = s[2]
+		eco.book[s[0]].first = int(Time.get_unix_time_from_system()) - s[3] * DAY
+		eco.book[s[0]].new = s[0] == "pair:near_miss"
+	for sp in ["kitten", "rabbit", "otter", "panda"]:
+		eco.collection[sp + ":common"] = {"first": 1, "count": 3}
+	game.hosts = [Tested.Out.new("kitten"), Tested.Out.new("otter")]
+
+
+func _window() -> void:
+	if w != null:
+		w.queue_free()
+		await process_frame
+	w = Kept.Win.new()
+	w.main = game
+	w.pages = Pages.new(w)
+	root.add_child(w)
+	w.size = Vector2i(1100, 760)
+	w.position = Vector2i(60, 30)
+
+
+func _theme(name: String) -> void:
+	game.economy.book.clear()
+	game.economy.collection.clear()
+	game.hosts = []
+	await _window()
+	w.page = "book"
+	w.rebuild(false)
+	w.show()
+	await _snap(name + "-0-empty", 0.8)
+	_fill()
+	var b = w.pages.book
+	b.id = ""
+	w.rebuild(false)
+	await _snap(name + "-1-front", 0.8)
+	b.open_list({"chapter": "friends"})
+	await _snap(name + "-2-seen", 2.6)
+	b.turn_to("pair:hedgehog_defence")
+	w.rebuild(false)
+	await _snap(name + "-3-not-seen", 0.8)
+	b.open_list({"critter": "rabbit"})
+	b.id = "move:nose_twitch"
+	w.rebuild(false)
+	await _snap(name + "-5-rabbit", 1.4)
+	b.open_list({"seen": "not"})
+	b.id = "move:tail_swish"
+	w.rebuild(false)
+	await _snap(name + "-6-all-not-seen", 0.8)
+	b.open_list({"words": "kitten"})
+	await _snap(name + "-7-find", 1.0)
+	Species.marked["unicorn"] = true
+	Book.rebuild()
+	game.all = false
+	b.turn_to("move:prance")
+	w.rebuild(false)
+	await _snap(name + "-4-locked", 0.8)
+	b.id = ""
+	w.rebuild(false)
+	await _snap(name + "-8-front-free", 0.8)
+	Species.marked.clear()
+	Book.rebuild()
+	game.all = true
+	w.go("collection")
+	await _snap(name + "-9-critters", 1.2)
+
+
+func _snap(name: String, after: float) -> void:
+	await create_timer(after).timeout
+	w.get_texture().get_image().save_png(out.path_join(name + ".png"))
+	shot += 1
+	if w.overflow() > 0:
+		print("SHOTS %s: %d px too wide" % [name, w.overflow()])
+
+
+func _film() -> void:
+	# The front, the new page opened (its stamp comes down), three more.
+	_fill()
+	await _window()
+	var b = w.pages.book
+	w.page = "book"
+	w.rebuild(false)
+	w.show()
+	var n := 0
+	for part in [[func(): pass, 1.6], [func(): b.open_list({"chapter": "friends"}), 7.0], [func(): _turn("pair:hedgehog_defence"), 2.4],
+			[func(): _turn("move:belly_roll"), 4.0], [func(): _turn("pair:sniff"), 6.0]]:
+		part[0].call()
+		for i in int(part[1] * 30.0):
+			await process_frame
+			w.get_texture().get_image().save_jpg(out.path_join("film/%04d.jpg" % n), 0.92)
+			n += 1
+
+
+func _turn(page: String) -> void:
+	w.pages.book.turn_to(page)
+	w.rebuild(false)
