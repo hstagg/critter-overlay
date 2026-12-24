@@ -34,7 +34,7 @@ STAND = dict(
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=4.0, br_w=4.0,
     tail=(36, 76, 126, 196), tail_w=(0, 0, 0, 0), puff=1.0,               # its rise at root, a third, two thirds, tip; and turn
     ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # tipped forward (-: back), and turned outwards
-    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, breath=0.0,
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, breath=0.0, off=0.0,
 )
 SIT = dict(
     STAND, yaw=0.0, hip=(0, 34, -6), hip_p=56.0, chest=(0, 61, 1), chest_p=76.0, belly=0.0, head=(0, 128, 8), hyaw=0.0, hpitch=5.0,
@@ -100,7 +100,7 @@ def model(p):
     for i, (e, a) in enumerate(zip(along(p['tail'], N), along(p['tail_w'], N))):
         e, a = math.radians(e), math.radians(a + p['hip_w'])
         q2 = q + v3(-math.sin(a) * math.cos(e), math.sin(e), -math.cos(a) * math.cos(e)) * SEG
-        q2[1] = max(q2[1], TAIL_R[i + 1] * pf * 0.8 - 3 * p['y'])
+        q2[1] = max(q2[1], TAIL_R[i + 1] * pf * 0.8 - (3 * p['y'] + p['off']))
         s.limb('tail', W(q), W(q2), TAIL_R[i] * pf, TAIL_R[i + 1] * pf, part='tail', rest=((0, i * SEG, 0), SEG), fluff=(10.5 * pf, 23.0))
         q = q2
         bones.append(W(q))

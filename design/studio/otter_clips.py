@@ -7,6 +7,7 @@
 import math
 
 from kit_act import blink, both, bump, hold, mirror, wave
+import ottsq_floor
 import ottsq_idles
 import ottsq_scenes
 from kit import rot, v3
@@ -15,7 +16,7 @@ from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, feet_a
 from otter_model import LOOKS, SIT, model
 from otter_model import STAND as _STAND
 
-SPECIES, USES = 'otter', ('otter_model', 'otter_clips', 'ottsq_tools', 'ottsq_idles', 'ottsq_scenes', 'kit_act')
+SPECIES, USES = 'otter', ('otter_model', 'otter_clips', 'ottsq_tools', 'ottsq_floor', 'ottsq_idles', 'ottsq_scenes', 'kit_act')
 CLIPS = Book()
 clip = CLIPS.clip
 sin, cos = (lambda a: math.sin(TAU * a)), (lambda a: math.cos(TAU * a))
@@ -314,3 +315,10 @@ BALL = but(SIT, y=26.0, yaw=24.0, hip=(0, 34, -10), hip_p=66.0, chest=(0, 66, 4)
 ottsq_idles.add(CLIPS, POSES, SIT, HELD, BALL, q=1.1, ear=0.7)
 HALFWAY = but(SIT, yaw=40.0, hyaw=30.0, hip=(0, 48, -18), hip_p=40.0, chest=(0, 74, 14), chest_p=52.0, head=(2, 134, 24))
 ottsq_scenes.add(CLIPS, POSES, model, STAND, SIT, HALFWAY, ear=0.7, low=6.0, tail=dict(tail=(22, 30, 26, 14)))
+clip('lope-out', move(0.35, [(0, GATHER), (0.16, dict(hip=(0, 44, -44), hip_p=0.0, chest=(0, 50, 34), chest_p=8.0, head=(0, 97, 62), belly=11.0, fat=1.02)), (0.35, STAND)],
+                      dict(fl=[(0.0, 0.18, 6)], fr=[(0.06, 0.27, 6)], bl=[(0.0, 0.20, 7)], br=[(0.12, 0.33, 6)]), lag=dict(tail=0.05)), 0.35, 'gather', 'stand')
+BOW = but(STAND, hip=(2, 55, -43), hip_p=-14.0, hip_w=0.0, chest=(0, 30, 42), chest_p=-8.0, chest_w=0.0, head=(0, 62, 74), hpitch=10.0, fl=(17, 0, 84), fr=(-17, 0, 76), tail=(16, 26, 26, 14), tail_w=(0, 0, 0, 0))
+REACH = but(STAND, hip=(0, 44, -28), hip_p=8.0, hip_w=0.0, chest=(0, 58, 48), chest_p=18.0, chest_w=0.0, head=(0, 106, 78), hpitch=17.0, fl=(17, 0, 46), fr=(-17, 0, 62), tail=(-22, -10, 6, 30), tail_w=(0, 0, 0, 0))
+WALL = but(STAND, off=200.0, hip=(0, 48, 12), hip_p=84.0, hip_w=0.0, chest=(0, 114, 8), chest_p=80.0, chest_w=0.0, belly=0.0, fat=0.97, lean=0.0, head=(0, 168, 2), hyaw=36.0, hpitch=10.0, hroll=0.0,
+           fl=(17, 146, 58), fr=(-17, 128, 58), fl_p=90.0, fr_p=90.0, bl=(19, 16, 56), br=(-19, 32, 56), bl_p=90.0, br_p=90.0, tail=(-72, -80, -64, -16), tail_w=(0, 0, 0, 0))
+ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.5, hop=0.95)
