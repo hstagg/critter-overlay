@@ -32,6 +32,7 @@ const LEGENDARY_EDGE := "#E3A72F"
 
 var toasts := []               # Toast, oldest first
 var pool := WinPool.new()      # their windows, used again (win_pool.gd)
+var beside := Callable()       # the open tray panel's place, or no size (tray.gd covers)
 
 
 func _ready() -> void:
@@ -61,6 +62,8 @@ class Toast extends RefCounted:
 	var age := 0.0
 	var y := 0.0               # where it is heading
 	var y_now := -1.0
+	var right := 0             # its right edge on the screen (0: not placed yet)
+	var aside := false         # beside the tray panel, not in the corner
 
 
 func show_sighting(species: String, tier: String, kicker: String, title: String, sub: String, version := "", variant := "") -> void:
@@ -153,11 +156,15 @@ func show_update(kicker: String, title: String, sub: String, click: Callable, on
 	_push(t)
 
 
-func show_note(icon: Texture2D, kicker: String, title: String, sub: String, accent := "") -> void:
+func show_note(icon: Texture2D, kicker: String, title: String, sub: String, accent := "", click := Callable(), life := LIFE) -> void:
 	# A plain note: gifts, welcome-backs, a completed Collection row.
+	# Clicking does click (a gift opens the Shop), if there is one.
 	var dark := Palette.is_dark()
 	var c := Palette.colours(dark)
 	var t := Toast.new()
+	t.click = click
+	t.life = life
+	t.left = life
 	var edge: Color = Color(accent) if accent != "" else c.accent
 	var well := _well(c.surface, c.outline)
 	var ic := UI.icon(icon)
@@ -270,9 +277,14 @@ func _push(t: Toast) -> void:
 	_place(t, 1.0)   # where it goes once drawn (win_pool.gd: no white flash)
 
 
+func _usable() -> Rect2i:
+	# On its own for first_minutes_test.gd, which has no screen.
+	return DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
+
+
 func _restack() -> void:
 	# Newest nearest the corner; older ones above it.
-	var usable := DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
+	var usable := _usable()
 	var y := float(usable.end.y - EDGE)
 	for i in range(toasts.size() - 1, -1, -1):
 		var t: Toast = toasts[i]
@@ -282,9 +294,19 @@ func _restack() -> void:
 
 
 func _place(t: Toast, slide: float) -> void:
-	var usable := DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
+	var usable := _usable()
 	var w := t.win.size.x
-	var x := usable.end.x - EDGE - w + int((1.0 - slide) * (w + EDGE))
+	# Beside the tray panel when that is open, not over it: a gift covered
+	# Quit and Settings, and took the click meant for them. It stays there
+	# for its time, so it never moves back under the pointer.
+	if t.right == 0:
+		t.right = usable.end.x - EDGE
+	if beside.is_valid():
+		var panel: Rect2i = beside.call()
+		if panel.size.x > 0 and Rect2i(t.right - w, int(t.y), w, t.win.size.y).intersects(panel) and panel.position.x - GAP - w > usable.position.x:
+			t.right = panel.position.x - GAP
+			t.aside = true
+	var x := t.right - w + (0 if t.aside else int((1.0 - slide) * (w + EDGE)))
 	pool.move(t.win, Vector2i(x, int(round(t.y_now))))
 
 

@@ -763,7 +763,7 @@ func pop() -> void:
 		p.r = randf_range(3.0, 6.0)
 		win.add_child(p)
 		particles.append(p)
-	main.note_pop()
+	main.note_pop(self)
 	main.note_play(species)
 	main.play_sound(Species.row(species)["sound"], species)
 

@@ -18,7 +18,7 @@ const SAVE_DELAY := 0.6
 const SPEEDS := [0.10, 0.30, 1.0, 2.5, 5.0, 12.0]
 const SPEED_NAMES := ["snail", "slow", "average", "fast", "rapid", "supersonic"]
 const ACTIVITY := [0.17, 0.44, 1.0, 2.5, 5.6, 13.9]      # v2.0 idle rates over "normal"
-const ACTIVITY_NAMES := ["wired", "active", "normal", "lazy", "sleepy", "narcoleptic"]
+const ACTIVITY_NAMES := ["wired", "active", "normal", "lazy", "sleepy", "dormouse"]
 const VISITS := [0.1, 1.0, 3.0, 5.0]
 const VISIT_NAMES := ["Seldom", "Normal", "Often", "Constant"]
 const TRAILS := ["none", "dots", "stars", "sparkles", "bubbles", "glitter", "hearts"]
@@ -50,7 +50,7 @@ const DEFAULTS := {
 		"notes": "rare",           # off | rare | epic | legendary
 		"rare_hour": true,
 		"rare_hour_start": 15,     # an hour; Rare Hour lasts an hour at 2x (economy.gd)
-		"on_desktop": false,       # Stay on the desktop: behind every app window (native layer; main.gd)
+		"on_desktop": false,       # Stay behind windows: behind every app window (native layer; main.gd)
 		"screen": -1,              # the screen critters live on: -1 the main one, else its number (screen_choice)
 	},
 	"sound": {"pops": true, "volume": 50, "device": "Default"},   # device: an output by name, or Windows' default

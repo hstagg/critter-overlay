@@ -59,6 +59,14 @@ const ROOT := "user://ui_kept_test"
 const OLD_PAGES := ["home", "critters", "my_critters", "focus", "world", "sound", "collection", "shop", "system"]
 # Controls of 3.4.0 that were meant to go, by name, each with the change that
 # took it.
+# Still there under a plainer name (3.7, the first ten minutes): first-time
+# players did not know that Pause hides, took "Stay on the desktop" for the way
+# to bring critters back, and feared "Reset kitten" would lose the kitten.
+const RENAMED := {
+	"button: Pause": "button: Pause and hide",
+	"button: Pause critters": "button: Pause and hide",
+	"switch: Stay on the desktop": "switch: Stay behind windows",
+}
 const GONE := [
 	# Sound's second list of critters (step 2). Each one's switch stays on its
 	# own card ("Kitten pop sound"), writing the same setting.
@@ -82,6 +90,14 @@ var checks := 0
 var found := {}                    # a control's name -> the most of it on one view
 var wrote := {}                    # a control's name -> what working it writes
 var seen_views := []
+
+
+func now_called(name: String) -> String:
+	# The name a control of 3.4.0 has now: each critter's own Reset says what
+	# it resets instead of naming the critter.
+	if name.begins_with("button: Reset ") and name != "button: Reset all critters":
+		return "button: Reset these settings"
+	return RENAMED.get(name, name)
 
 
 func check(ok: bool, what: String) -> void:
@@ -671,13 +687,13 @@ func _initialize() -> void:
 			if name in GONE:
 				continue
 			var had := int(kept.controls[name])
-			var have := int(found.get(name, 0))
+			var have := int(found.get(now_called(name), 0))
 			check(have >= had, "still there: %s (%d on a page in 3.4.0, %d now)" % [name, had, have])
 		for name in kept.get("writes", {}):
 			if name in GONE:
 				continue
 			for key in kept.writes[name]:
-				check(key in wrote.get(name, []), "%s still writes %s (now: %s)" % [name, key, wrote.get(name, [])])
+				check(key in wrote.get(now_called(name), []), "%s still writes %s (now: %s)" % [name, key, wrote.get(now_called(name), [])])
 		var written := []
 		for name in wrote:
 			written += wrote[name]
@@ -789,7 +805,7 @@ func _initialize() -> void:
 			"the page shows its versions, the one met by name and the rest unseen: %s" % [labels])
 		var names_here: Array = controls(w._body, []).map(func(b): return name_of(b, w._body))
 		for needs in ["switch: Kitten visits your desk", "choice: How often it visits = Often", "slider: Speed", "slider: Activity",
-				"button: Hearts", "switch: Kitten pop sound", "button: Play kitten sound", "button: Reset kitten", "button: Dress up", "button: Call a kitten"]:
+				"button: Hearts", "switch: Kitten pop sound", "button: Play kitten sound", "button: Reset these settings", "button: Dress up", "button: Call a kitten"]:
 			check(needs in names_here, "the kitten's page has " + needs)
 		check(not "slider: Size" in names_here and not "slider: Opacity" in names_here, "and nothing that is every critter's")
 		await process_frame
