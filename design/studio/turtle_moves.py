@@ -319,8 +319,17 @@ def sniffs(a, b, amp=0.04, hz=4.0):
 
 _A = T('3.4', 1)
 table('peek_slow', '3.4', 1, TUCK, SIT, add=adds(look((0.5, 0.66, -4, 0), (0.68, 0.84, 4, 0)), sniffs(1.0, 1.34), blink(1.36)), story='the lid lifts, two eyes in the dark, and bit by bit it comes out')
+
+
+def one_eye(t, p):
+    """It draws its arms aside and puts an eye to the gap."""
+    k = env(t, 0.06, 1.08, 0.22, 0.08)
+    p['neck'] += 0.05 * k
+    p['fld'], p['frd'] = p['fld'] * (1 - k), p['frd'] * (1 - k)
+
+
 _B = T('3.4', 2)[:-1] + [(r[0] + 1.35, *r[1:]) for r in _A if r[0] >= 1.7]
-clip('peek_eye', _B[-1][0], TUCK, SIT, keys(_B), add=adds(look((0.45, 0.6, -4, 0), (0.62, 0.76, 0, 4)), blink(2.9), rock(1.08, 2)), fx=puffs((1.08, 14, 80)), story='one big eye at the gap; shut again; a second look')
+clip('peek_eye', _B[-1][0], TUCK, SIT, keys(_B), add=adds(one_eye, look((0.45, 0.6, -4, 0), (0.62, 0.76, 0, 4)), blink(2.9), rock(1.08, 2)), fx=puffs((1.08, 14, 80)), story='one big eye at the gap; shut again; a second look')
 _c = [r for r in _A if r[0] <= 1.75]
 _in = T('3.4', 0)
 _C = [(r[0] / 1.25, *r[1:]) for r in _c]

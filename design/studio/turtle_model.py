@@ -108,20 +108,20 @@ def model(pose, kind='common'):
     nk = p['neck']
     off = turned(p['hyaw'] - p['yaw'])
     z = 22 + 92.0 * nk - 10 * (1 - math.cos(math.radians(off))) * min(nk, 1)
-    y = 29 + 25.0 * min(nk, 1.0) ** 2.0 + p['ny'] + 14 * max(nk - 1, 0) - 0.30 * p['hpitch'] * min(nk, 1)
+    y = 29 + 25.0 * min(nk, 1.0) ** 2.0 + p['ny'] + 14 * max(nk - 1, 0) - 6.5 * (1 - ramp(nk, 0.45, 0.9)) - 0.30 * p['hpitch'] * min(nk, 1)
     nx = -20 * math.sin(math.radians(off)) * min(nk, 1.2)
     head = W(nx, y, z)
     Rh = ry(p['hyaw']) @ rx(p['hpitch'] - 7) @ rz(-p['hroll'])
-    HK *= 1 - (1 - min(1.0, 0.80 * Z / HK)) * (1 - ramp(nk, 0.0, 0.45))      # drawn right in, it has to fit: only in the dark
+    HK *= 1 - (1 - min(1.0, 0.80 * Z / HK)) * (1 - ramp(nk, 0.28, 0.6))      # drawn right in, it has to fit: only in the dark
     rh = HEAD * HK
     neck = [W(0, 22, 6), W(nx * 0.45, 22 + (y - 22) * 0.42, 6 + (z - 6) * 0.55), head + Rh @ np.array([0, -6, -8.0])]
     b.group('head', k=10)
     b.curve('head', neck, np.array([24, 24, 25]) * (0.5 + 0.5 * HK), n=2, part='neck')
     b.egg('head', head, rh, Rh, part='skull')
-    s.gloom = [(('head',), b.at(W(0, 20, 104)), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.66 - 0.36 * ramp(nk, 0.6, 1.0)),          # it comes out of the dark,
+    s.gloom = [(('head',), b.at(W(0, 20, 104 + 22 * (1 - ramp(nk, 0.25, 0.7)))), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.66 - 0.36 * ramp(nk, 0.6, 1.0)),          # it comes out of the dark,
                *((('leg-' + k,), b.at(W(0, 4, 0)), b.at(Rb @ np.array([0, -1.0, 0])), 30.0, DARK,                                    # and they hang from it,
                   0.62 * (1 - ramp((Rb.T @ (feet[k] - o))[1] / Z, -28, -10))) for k in ('fl', 'fr'))]                                    # unless they are held up
-    s.gloom += [(('leg-' + k,), b.at(W(0, 20, 104)), b.at(Rb @ np.array([0, 0, 1.0])), 30.0, DARK, 0.70 * (1 - ramp(p[k + 'e'], 0.3, 0.9))) for k in ('fl', 'fr')]
+    s.gloom += [(('leg-' + k,), b.at(W(0, 20, 104 + 26 * p[k + 'd'])), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.86 * (1 - ramp(p[k + 'e'], 0.3, 0.9))) for k in ('fl', 'fr')]
 
     if plant:
         sprout(b, W, Rb, plant, p['spr'], p['yaw'])
