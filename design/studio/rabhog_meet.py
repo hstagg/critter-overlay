@@ -161,13 +161,13 @@ def pairs(scene, S):
     scene('panda_snuggle-b-loop', RT - CLOSER, lambda t: add(dict(SNUG), together(t)), 4.0, 'snug', 'snug', loop=True, fps=10)
     scene('panda_snuggle-b-out', RT - CLOSER, waits(1.6, [(0, SNUG), (0.34, {}), (0.42, dict(lid_l=0.0, lid_r=0.0, happy=0.0)), (0.62, but(SIT, hroll=3.0)), (0.84, but(SIT, hyaw=22.0, hpitch=6.0, look=(3.0, 1.0))), (1.24, {}), (1.6, SIT)], lag=lag, over=blink(1.40)), 1.6, 'snug', 'sit')
     # --- bump! --------------------------------------------------------------------------------------------------------------------------
-    HIT, PART = 0.07, 0.21                                               # heads touch; heads part
+    HIT, PART = 0.10, 0.24                                               # heads touch; heads part. They start a little further off, or they are already touching
     for h, up, rise, late, side in (('a', 0.40, 1.0, 0.0, 1), ('b', 0.32, 0.62, 0.14, -1)):
         land, high = PART + up, S['knock'] * rise
 
         def flung(t, up=up, high=high, land=land):
             if t < PART:
-                return (4 * min(1.0, t / HIT) + 5 * ease((t - HIT) / (PART - HIT)), 0.0)
+                return (-16 + 20 * min(1.0, t / HIT) + 5 * ease((t - HIT) / (PART - HIT)), 0.0)
             return (9 - 36 * ease((t - PART + 0.06) / (up + 0.10)), high * math.sin(math.pi * (t - PART) / up) if t < land else 0.0)
         mid = PART + up / 2
         feet = {f: [(PART, land, [(mid, (STAND[f][0] * 1.2, 7, STAND[f][2] + (10 if f[0] == 'f' else 5)), 20)])] for f in ALL4}

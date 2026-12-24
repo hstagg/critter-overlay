@@ -14,7 +14,7 @@ import kit_out as O
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 N, S = 8, 0.45 * 2                                                      # both at twice real size
-CELL = dict(rabbit=(200, 262), hedgehog=(170, 176))
+CELL = dict(rabbit=(200, 276), hedgehog=(170, 176))
 SETS = dict(
     rabbit=[('walking', 'walk', 'walk'), ('washing', 'groom', 'groom'), ('scratching', 'scratch', 'scratch'), ('stretching', 'stretch', 'stretch'), ('wagging its tail', 'tail_swish', 'tail_swish'),
             ('up for a look', 'stand_lookout', 'stand_lookout'), ('climbing', 'climb', 'climb')],

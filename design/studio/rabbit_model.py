@@ -41,7 +41,7 @@ SIT = dict(                                                              # facin
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=9.0, br_w=9.0, knee=1.0,
     tail=34.0, tail_w=0.0,
     ear_l=-7.0, ear_r=-9.0, ear_wl=6.0, ear_wr=6.0, ear_tl=0.0, ear_tr=0.0, ear_bl=-6.0, ear_br=-6.0, ear_dl=0.0, ear_dr=0.0,     # tipped forward, spread, turned to open outwards, the tip's own bend, drawn down by a paw
-    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, nose=0.0, puff=0.0, worry=0.0, elbow=0.0, grin=0.0, light=1,
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, nose=0.0, puff=0.0, worry=0.0, tight=0.0, elbow=0.0, grin=0.0, light=1,
 )
 
 
@@ -164,10 +164,11 @@ def model(p, lop=False):
         out = float(K.ease((top[2] - heel[2] - 8) / 26)) * float(K.ease((heel[1] - 8) / 14))       # stretched out behind: haunch, hock and foot in one tapering line
         hang = float(K.ease((hip[1] - foot[1] - 38) / 10))
         j, heel = _leg(top, heel, 25, 27, (sd * 0.35, 0.45 - 1.25 * tucked, p['knee']))
-        s.group(n_, k=8, into='torso', kin=12 - 9 * max(tall, 0.6 * hang), root=W(top + Lh @ v3(-sd * 2, 15, -9)), reach=27 + 22 * out)
+        raised = float(K.ease((foot[1] - 50) / 25))                        # up at its ear: a round haunch must still be seen under it, or it is an arm
+        s.group(n_, k=8, into='torso', kin=12 - 9 * max(tall, 0.6 * hang, raised), root=W(top + Lh @ v3(-sd * 2, 15, -9)), reach=27 + 22 * out)
         th = unit(j - top)
         lost = 1.5 * tucked + 4.0 * out                     # carried high behind it, the thigh sinks into the flank
-        s.egg(n_, W(top * 0.5 + j * 0.5 + Lh @ v3(sd * (5.5 - lost - 15 * (p['broad'] - 1) ), 3.0, 1.0) + v3(-sd * 0.5, -3, 11) * tall + v3(-sd * 4, -5, 13) * hang * (1 - out)), v3(11.5 + 1.5 * tall, 20, 17.5) * fat, B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 22, 0, -22), (11.5, 20, 17.5)))
+        s.egg(n_, W(top * 0.5 + j * 0.5 + Lh @ v3(sd * (5.5 - lost - 15 * (p['broad'] - 1) ), 3.0, 1.0) + v3(-sd * 0.5, -3, 11) * tall + v3(-sd * 4, -5, 13) * hang * (1 - out) + v3(sd * 9, -4, 7) * raised), v3(11.5 + 1.5 * tall, 20, 17.5) * fat, B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 22, 0, -22), (11.5, 20, 17.5)))
         if out > 0.05:
             s.limb(n_, W(top + Lh @ v3(0, 2, -4)), W(j), 9 + 9 * out, 10.5 + 4.5 * out, part='thigh', rest=((sd * 22, 0, -22), 25))
         s.limb(n_, W(j), W(heel), 10.5 + 4.0 * max(out, hang), 6.0 * (1 + 0.35 * out), part='shin', rest=((0, 0, 0), 27))
@@ -221,7 +222,7 @@ def model(p, lop=False):
     f = 1 + 0.18 * nz
     nose = [(x * f, (y + 14) * (1 - 0.22 * nz) - 14 + 2.4 * nz) for x, y in NOSE]
     s.face = K.Face(H, R, SKULL, EYES, nose=nose, mouth=[[(x * (1 + 0.1 * nz) * (1 - 0.35 * p['worry']), (y + 23) * (1 - 1.7 * p['worry']) - 23 + 1.9 * nz) for x, y in m] for m in MOUTH], blush=(39, -19.6 + 1.2 * nz, 10.6, 5.7),
-                    lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
+                    lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
                     mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], muzzle=7.0, mouth_at=(0.0, -22.0), shine=0.72, grin=min(1.0, max(p['grin'], p['happy'])), light=p['light'])
     return s
 

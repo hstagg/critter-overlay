@@ -5,6 +5,7 @@ import math
 import kit as K
 from kit_act import act, add, blink, both, bump, hold, wave
 from kit_out import Clip, keyed
+from rabhog_eyes import falling, settle
 from hedgehog_model import BALL, HW, LOOKS, SIT, STAND, mirror, model, neck
 
 SPECIES, USES = 'hedgehog', ('hedgehog_model',)
@@ -187,9 +188,10 @@ def huff(t):
 
 
 clip('ball-rest', rest(BALL, 3.2, huff), 3.2, 'ball', 'ball', loop=True, fps=10, fast=[(0.8, 1.1)])
-NOSE = but(PEEK, ball=0.86, brow=0.86, head=(0, 27, 16), hpitch=-8.0)
-clip('ball-peek', act(1.6, [(0, BALL), (0.06, but(NOSE, ball=0.92, brow=1.0, head=(0, 27, 6))), (0.26, NOSE), (0.62, {}), (0.80, PEEK), (0.96, dict(look=(-3.0, 0.0))), (1.20, dict(look=(3.0, 0.5))), (1.6, but(PEEK, look=(0.0, 0.0)))],
-                       {f: [(0.0, 1.6, 0.1)] for f in ALL4}, over=both(sniff((0.24, 0.66), up=3.0), blink(1.40), lambda t: dict(hpitch=0.0))), 1.6, 'ball', 'peek')
+NOSE = but(PEEK, ball=0.90, brow=0.88, head=(0, 27, 3.5), hpitch=-8.0)
+EYE = but(PEEK, ball=0.86, brow=0.86, head=(0, 27, 16), hpitch=-8.0)
+clip('ball-peek', act(1.6, [(0, BALL), (0.09, but(NOSE, ball=0.92, brow=0.94, head=(0, 27, 2))), (0.16, NOSE), (0.52, {}), (0.68, EYE), (0.80, {}), (0.90, PEEK), (1.00, dict(look=(-3.0, 0.0))), (1.20, dict(look=(3.0, 0.5))), (1.6, but(PEEK, look=(0.0, 0.0)))],
+                       {f: [(0.0, 1.6, 0.1)] for f in ALL4}, over=both(sniff((0.18, 0.54), up=3.0), blink(1.40), lambda t: dict(hpitch=0.0))), 1.6, 'ball', 'peek')
 
 
 def rattle(a, b=0.5):
@@ -384,17 +386,29 @@ def fluttering(t):
 
 
 clip('air', rest(AIR, 0.6, fluttering), 0.6, 'air', 'air', loop=True)
-clip('land', act(0.6, [
+clip('land', falling(16.0, 0.06, act(0.6, [
     (0, AIR), (0.07, go(STAND, hip=(0, 42, -25), yaw=78.0, hyaw=30.0, wide=1.1, Q=0.2)), (0.17, go(STAND, hip=(0, 32, -25), fat=1.05, hem=0.7, Q=0.45, hpitch=-3.0, lid_l=0.7, lid_r=0.7, nod=(0, -3, 0))), (0.25, dict(Q=0.62)), (0.38, go(STAND, hip=(0, 41, -26), Q=0.45)), (0.6, STAND)],
-    dict(br=[(0, 0.06, 0.1)], bl=[(0, 0.08, 0.1)], fr=[(0, 0.09, 0.1)], fl=[(0, 0.11, 0.1)])), 0.6, 'air', 'stand')
-# over and over the way it is going; on the ground it turns by just as much as it travels (its radius is 29), rocks back a little and is still
-_roll = keyed([(t, dict(q=(v,))) for t, v in ((0, 0.0), (0.63, 0.0), (0.76, 0.42), (0.92, 0.82), (1.10, 1.05), (1.26, 0.97), (1.40, 1.005), (1.48, 1.0), (1.5, 1.0))])
-_air = keyed([(t, dict(q=(v,))) for t, v in ((0, 0.0), (0.06, 30.0), (0.25, 260.0), (0.40, 420.0), (0.53, 550.0), (0.63, 620.0), (1.5, 620.0))])
-_spun = lambda t: -(_air(t)['q'][0] + 100 * _roll(t)['q'][0])
+    dict(br=[(0, 0.06, 0.1)], bl=[(0, 0.08, 0.1)], fr=[(0, 0.09, 0.1)], fl=[(0, 0.11, 0.1)]))), 0.6, 'air', 'stand')
+# over and over the way it is going. From the second time it touches down it turns by just as much as it travels (its radius
+# is 29): that kicks it on a little, and it rolls out, rocks back and is still
+HIT, V, STILL = 0.40, 240.0, 134.0                                       # degrees a second, and degrees in all, once it rolls
+
+
+def _rolled(t):
+    s, bounce = max(0.0, t - HIT), 0.23
+    if s < bounce:
+        return V * s
+    far = STILL + 4.0 - V * bounce                                       # a little past where it stops
+    T = 2 * far / V
+    u = min(1.0, (s - bounce) / T)
+    return V * bounce + far * (2 * u - u * u) - 4.0 * float(K.ease((s - bounce - T) / 0.16))
+
+
+_spun = lambda t: -((360 - STILL) * min(1.0, t / HIT) + _rolled(t))
 _flat = keyed([(t, dict(q=(v,))) for t, v in ((0, 0.0), (0.05, 0.03), (0.075, -0.16), (0.11, -0.10), (0.15, 0.06), (0.25, 0.0), (0.39, 0.03), (0.42, -0.09), (0.47, 0.03), (0.53, 0.0), (0.62, 0.0), (0.645, -0.05), (0.70, 0.0), (1.5, 0.0))])
-ROLL = lambda t: (24 * min(1.0, t / 0.63) + math.radians(100) * 29 * _roll(t)['q'][0], 0.0)
-clip('land-ball', act(1.5, [(0, but(BALL, y=20.0)), (0.06, but(BALL, y=0.0)), (0.09, {}), (0.25, but(BALL, y=30.0)), (0.40, but(BALL, y=0.0)), (0.43, {}), (0.53, but(BALL, y=11.0)), (0.63, BALL), (1.5, {})],
-                      {f: [(0.0, 1.5, 0.1)] for f in ALL4}, path=ROLL, over=lambda t: dict(spin=_spun(t) % 360 if t < 1.499 else 0.0, squash=_flat(t)['q'][0])), 1.5, None, 'ball', path=ROLL, note='then ball-peek and ball-out')
+ROLL = lambda t: (32 * min(1.0, t / HIT) + math.radians(_rolled(t)) * 29, 0.0)
+clip('land-ball', falling(20.0, 0.05, act(1.5, [(0, but(BALL, y=20.0)), (0.06, but(BALL, y=0.0)), (0.09, {}), (0.25, but(BALL, y=30.0)), (0.40, but(BALL, y=0.0)), (0.43, {}), (0.53, but(BALL, y=11.0)), (0.63, BALL), (1.5, {})],
+                      {f: [(0.0, 1.5, 0.1)] for f in ALL4}, path=ROLL, over=lambda t: dict(spin=_spun(t) % 360 if t < 1.499 else 0.0, squash=_flat(t)['q'][0]))), 1.5, None, 'ball', path=ROLL, note='then ball-peek and ball-out')
 CLIMB_T, REACH = 16 / 30, 46.0
 RISE, PULL = REACH / CLIMB_T, 2.6
 
@@ -425,8 +439,7 @@ def climb(t):
 clip('climb', climb, CLIMB_T, 'wall', 'wall', loop=True, path=lambda t: (0.0, RISE * t + PULL * math.sin(2 * TAU * t / CLIMB_T)))
 clip('wall-on', act(0.6, [(0, STAND), (0.14, go(STAND, hip=(0, 36, -24), trunk=10.0, hpitch=8.0)), (0.36, go(WALL, hip=(0, 34, 4), trunk=72.0)), (0.6, WALL)],
                     dict(fr=[(0.12, 0.40, [(0.28, (-17, 50, 48), 50)])], fl=[(0.15, 0.44, [(0.31, (17, 56, 48), 50)])], br=[(0.32, 0.54, [(0.44, (-14, 14, 34), 40)])], bl=[(0.36, 0.60, [(0.48, (14, 20, 34), 40)])])), 0.6, 'stand', 'wall')
-clip('wall-off', act(0.5, [(0, WALL), (0.10, go(WALL, hip=(0, 32, 26), round=24.0)), (0.24, go(WALL, yaw=88.0, y=6.0, hip=(0, 38, 8), trunk=64.0, round=4.0, hyaw=50.0, hood=0.7, hpitch=8.0)), (0.36, go(AIR, yaw=78.0, y=13.0, hip=(0, 42, -14), trunk=28.0, hyaw=38.0)), (0.5, AIR)],
+clip('wall-off', act(0.5, [(0, WALL), (0.10, go(WALL, hip=(0, 32, 26), round=24.0)), (0.24, go(WALL, yaw=88.0, y=6.0, hip=(0, 38, 8), trunk=64.0, round=4.0, hyaw=36.0, hood=0.7, hpitch=8.0)), (0.36, go(AIR, yaw=78.0, y=13.0, hip=(0, 42, -14), trunk=28.0, hyaw=31.0)), (0.5, AIR)],
                     dict(fr=[(0.10, 0.48, [(0.24, (-19, 62, 40), 40), (0.36, (-19, 24, 42), 10)])], fl=[(0.12, 0.48, [(0.26, (19, 64, 38), 40), (0.38, (19, 24, 40), 10)])], br=[(0.14, 0.5, [(0.25, (-18, 10, 34), 10), (0.36, (-18, 4, -10), -40)])], bl=[(0.16, 0.5, [(0.27, (18, 14, 32), 10), (0.38, (18, 6, -12), -40)])])), 0.5, 'wall', 'air')
 
-from rabhog_eyes import settle  # noqa: E402
 settle(CLIPS)

@@ -25,7 +25,7 @@ def scene(name, reach, pose, T, a=None, b=None, pose_=None, **k):
 
 # --- the kitten stalks it; it hears, turns to stone, warns the world, and is gone before the kitten lands ---------------------------
 # Two critters are laid out in pixels, reach x each one's own (kitten 122 x 0.3375, this 253 x 0.45): 155 apart, the kitten's leap ends where the rabbit was.
-OFF = 2.54                                                               # the kitten leaves the ground at 2.52
+OFF = 74 / 30                                                            # the kitten leaves the ground at 2.52: this one is in the air by 2.6
 _wait = act(OFF, [
     (0, SIT), (0.62, {}), (0.72, dict(ear_r=4.0, ear_tr=62.0, ear_wr=20.0)), (0.86, dict(look=(4.0, 0.0), hyaw=20.0, wide=1.10, head=(0, 114, 16), ear_l=4.0, ear_tl=0.0)), (1.04, {}),
     (1.22, but(CROUCH, yaw=56.0, look=(3.0, 0.0), hip=(0, 34, -19), chest=(0, 38, 17), head=(0, 88, 32), ear_l=-40.0, ear_r=-44.0)), (1.40, STONE), (1.54, {}), (1.71, _up), (1.78, _hit), (1.90, STONE), (2.30, {}), (OFF, CROUCH)],

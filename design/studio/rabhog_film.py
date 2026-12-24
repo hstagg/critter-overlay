@@ -23,7 +23,7 @@ REEL = dict(
         ('ear flick', ['ear_flick']), ('nose', ['nose_twitch']), ('sneezes', ['sneeze']), ('yawns', ['yawn']), ('stretches', ['stand-up', 'stretch', 'tail_swish', 'sit-down']),
         ('lies down, falls asleep, wakes', ['lie-down', 'loaf-rest', 'fall-asleep', 'nap*2', 'wake', 'loaf-up']), ('wakes with a start', ['wake_up']),
         ('hello', ['hello']), ('tickled', ['tickle']), ('eep', ['eep']), ('hooray', ['celebrate']), ('dances', ['dance-in', 'dance*3', 'dance-out']), ('dizzy', ['dizzy']),
-        ('picked up, kicks, dropped', ['pickup', 'held*2', 'held-kick', 'let-go', 'air*2', 'land']), ('up the wall, and off', ['wall-on', 'climb*3', 'wall-off', 'air', 'land-hard']),
+        ('picked up, kicks, dropped', ['pickup', 'held*2', 'held-kick', 'let-go', 'air', 'land']), ('up the wall, and off', ['wall-on', 'climb*3', 'wall-off', 'air', 'land-hard']),
         ('frightened: stone still, a thump, and gone', ['stand-rest', 'freeze', 'bolt', 'bound*4', 'bound-stop'])]),
     hedgehog=(H, [
         ('sits, and sniffs', ['sit-rest']), ('frightened: frowns, tucks, shuts', ['ball-in', 'ball-rest']), ('nose, one eye, then out', ['ball-peek', 'ball-out']), ('down on all fours, and patters off', ['stand-up', 'walk-start', 'walk*5', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*3', 'walk-stop', 'turn']), ('snuffles about', ['snuffle']), ('sits up', ['sit-down']),
@@ -31,7 +31,7 @@ REEL = dict(
         ('washes its face', ['groom']), ('hears something', ['listen']), ('looks about', ['sit_and_look']), ('scratches', ['scratch']), ('shakes', ['shake_off']), ('ear flick', ['ear_flick']), ('nose', ['nose_twitch']), ('sneezes', ['sneeze']), ('yawns', ['yawn']),
         ('stretches out flat', ['stand-up', 'stretch']), ('lies down, falls asleep, wakes', ['lie-down', 'loaf-rest', 'fall-asleep', 'nap*2', 'wake', 'sit-down']), ('wakes with a start', ['wake_up']),
         ('hello', ['hello']), ('tickled', ['tickle']), ('eep', ['eep']), ('hooray', ['celebrate']), ('dances', ['dance-in', 'dance*3', 'dance-out']), ('dizzy', ['dizzy']),
-        ('picked up, dropped', ['pickup', 'held*2', 'let-go', 'air*2', 'land']), ('up the wall, and off', ['wall-on', 'climb*4', 'wall-off', 'air', 'land', 'sit-down']),
+        ('picked up, dropped', ['pickup', 'held*2', 'let-go', 'air', 'land']), ('up the wall, and off', ['wall-on', 'climb*4', 'wall-off', 'air', 'land', 'sit-down']),
         ('thrown: a ball lands', ['pickup', 'held', 'held-ball', 'land-ball', 'ball-peek', 'ball-out'])]),
 )
 SCENES = dict(
@@ -49,7 +49,7 @@ def high(name, u, y):
     if name == 'pickup':
         return 60 * float(K.ease(u))
     if name in ('air', 'held-ball'):
-        u = u if name == 'air' else max(0.0, 2 * u - 1)
+        u = u if name == 'air' else max(0.0, (u - 0.25) / 0.75)
         return y * (1 - u * u)
     return y
 
