@@ -68,7 +68,7 @@ clip('land', seat([
     (0, AIR), (0.12, but(SIT, yaw=12.0, y=6.0, hip=(0, 48, -14), hip_p=60.0, chest=(0, 94, -2), chest_p=82.0, head=(0, 136, 18), hpitch=2.0, wide=1.1, broad=1.34, ear_l=-16.0, ear_r=-16.0, **ARMS(58, 80, 30, -20, 10), **SOLES(46, 16, 46, 60, 16))),
     (0.20, but(SIT, yaw=6.0, hip=(0, 37, -14), hip_p=54.0, chest=(0, 74, 4), chest_p=72.0, head=(0, 112, 28), hpitch=-6.0, broad=1.62, fat=1.06, cheek=0.5, lid_l=1.0, lid_r=1.0, ear_l=12.0, ear_r=12.0, **ARMS(56, 48, 40, -30), **SOLES(50, 20, 48, 92, 16))),
     (0.38, but(SIT, hip=(0, 50, -14), chest=(0, 104, -3), chest_p=88.0, head=(0, 149, 11), hpitch=13.0, broad=1.32, fat=1.02, wide=1.1, **ARMS(66, 112, 26, 10, 10), **UP)),
-    (0.60, but(SIT, hip=(0, 45, -14), chest=(0, 93, -4), chest_p=88.0, lean=5.0, head=(4, 135, 12), hroll=7.0, fr=(-60, 30, -4), fr_p=-20.0, fr_w=30.0, wide=1.06)), (0.9, SIT)]), 0.9, 'air', 'sit', fps=15, fast=[(0, 0.45)])
+    (0.60, but(SIT, hip=(0, 45, -14), chest=(0, 93, -4), chest_p=88.0, lean=5.0, head=(4, 135, 12), hroll=7.0, fr=(-66, 48, 26), fr_p=-40.0, fr_w=10.0, wide=1.06)), (0.74, dict(fr=(-58, 46, 40), fr_p=-56.0)), (0.9, SIT)]), 0.9, 'air', 'sit', fps=15, fast=[(0, 0.45)])
 
 
 def reeling(t):
@@ -146,9 +146,9 @@ BOUNCE = dict(hip=(0, 48, -14), hip_p=68.0, chest=(0, 99, -1), chest_p=85.0, bro
 
 _p, _l = jump(0.26, 48)
 clip('hop', seat([
-    (0, SIT), (0.08, dict(wide=1.14, ear_l=16.0, ear_r=16.0)), (0.20, dict(LOW, ear_l=-6.0, ear_r=-6.0, **ARMS(48, 44, 24, -60))), (0.28, dict(OFF, **ARMS(62, 96, 28, -20, 10), **SOLES(44, 6, 38, 60))),
+    (0, SIT), (0.08, dict(wide=1.14, ear_l=16.0, ear_r=16.0)), (0.20, dict(LOW, ear_l=-6.0, ear_r=-6.0, **ARMS(48, 44, 24, -60))), (0.28, dict(OFF, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.4, **ARMS(62, 96, 28, -20, 10), **SOLES(44, 6, 38, 60))),
     (0.44, dict(head=(0, 146, 10), hpitch=8.0, ear_l=10.0, ear_r=10.0, **SOLES(46, 12, 46, 76))), (_l, dict(BOUNCE, hpitch=0.0, **ARMS(66, 104, 26))),
-    (_l + 0.07, dict(HIT, lid_l=1.0, lid_r=1.0, wide=1.0, ear_l=-14.0, ear_r=-14.0, **ARMS(52, 46, 40, -40))), (_l + 0.24, dict(BOUNCE, lid_l=0.0, lid_r=0.0, ear_l=6.0, ear_r=6.0, **SOLES(45, 14, 42))), (1.05, SIT)]), 1.05, 'sit', 'sit', fps=15, fast=[(0.18, 0.86)], path=_p)
+    (_l + 0.07, dict(HIT, wide=1.0, ear_l=-14.0, ear_r=-14.0, **ARMS(52, 46, 40, -40))), (_l + 0.20, dict(mouth=0.3)), (_l + 0.26, dict(BOUNCE, lid_l=0.0, lid_r=0.0, happy=0.0, mouth=0.0, ear_l=6.0, ear_r=6.0, **SOLES(45, 14, 42))), (1.05, SIT)]), 1.05, 'sit', 'sit', fps=15, fast=[(0.18, 0.86)], path=_p)
 
 _p2, _l2 = jump(0.50, 36)
 

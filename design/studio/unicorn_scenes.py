@@ -158,7 +158,7 @@ def bumped(late, side):
 
 for h, late, side in (('a', 0.0, 1), ('b', 0.06, -1)):
     f, g = bumped(late, side)
-    scene('bump-' + h, 112.0, f, 1.6, None, 'stand', fps=30, path=g)
+    scene('bump-' + h, 117.0, f, 1.6, None, 'stand', fps=30, path=g)
 
 # --- panda_snuggle: the panda (`-a` in panda_scenes.py) lets its whole weight over; it props it up, and is pleased about it --------------------------------
 SNUG_REACH = 78.0

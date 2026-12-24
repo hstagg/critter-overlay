@@ -52,7 +52,8 @@ def leaping(t0, A, up=TUCK, top=None):
 
 
 p1, A1 = leap(0.28, 90)
-clip('hop', seat([(0, STAND), (0.05, dict(ear_l=14.0, ear_r=14.0, wide=1.08))] + leaping(0.28, A1) + [(1.12, STAND)]), 1.12, 'stand', 'stand', fps=30, path=p1)
+clip('hop', seat([(0, STAND), (0.05, dict(ear_l=14.0, ear_r=14.0, wide=1.08))] + leaping(0.28, A1, top=dict(TUCK, mouth=0.5, **JOY, **feet((34, 34), (22, -12), fp=-62.0, bp=-44.0)))[:-1] + [
+    (0.28 + A1 + 0.18, dict(mouth=0.4)), (0.28 + A1 + 0.28, dict(REBOUND, lid_l=0.0, lid_r=0.0, happy=0.0, mouth=0.0)), (1.12, STAND)]), 1.12, 'stand', 'stand', fps=30, path=p1)
 
 p2, A2 = leap(0.36, 60)
 TOSS = (1.04, 1.52)

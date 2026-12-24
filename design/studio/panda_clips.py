@@ -205,13 +205,22 @@ clip('fall-asleep', act(2.4, [
 clip('wake', act(1.6, [
     (0, NAP), (0.30, dict(ear_l=4.0, ear_r=-6.0, lid_l=0.75, lid_r=1.0)), (0.62, dict(head=(0, 75, 70), hpitch=2.0, hroll=3.0, cheek=0.0, lid_l=0.5, lid_r=0.6)), (0.82, dict(lid_l=1.0, lid_r=1.0)),
     (1.14, dict(head=(0, 87, 67), hpitch=11.0, hroll=0.0, lid_l=0.3, lid_r=0.3, ear_l=6.0, ear_r=6.0)), (1.6, LOAF)], lag=EARS, over=blink(1.36, d=0.2)), 1.6, 'nap', 'loaf', fps=15)
+def rubbing(t):
+    """One fist goes round on its eye, two and a half times; its head leans into it."""
+    e = hold(t, 0.44, 1.34, 0.1)
+    a = TAU * (t - 0.44) / 0.36
+    return dict(fr=(4.5 * e * math.cos(a), 4.0 * e * math.sin(a), 0), hroll=-2.5 * e * math.sin(a), head=(-1.2 * e * math.cos(a), 0, 0))
+
+
 clip('wake_up', seat([
-    (0, SIT), (0.22, dict(head=(0, 133, 21), hpitch=0.0, hroll=4.0, lid_l=1.0, lid_r=1.0, ear_l=-9.0)), (0.5, dict(lid_l=0.5, lid_r=0.6)), (0.68, dict(lid_l=1.0, lid_r=1.0, hroll=0.0)),
-    (1.02, dict(chest=(0, 97, -1), head=(0, 142, 13), hpitch=11.0, lid_l=0.0, lid_r=0.0, ear_l=9.0, ear_r=9.0, wide=1.08)), (1.4, SIT)],
-    over=lambda t: dict(hyaw=13 * wave(t, 0.62, 1.02, 1.5, 0.3))), 1.4, 'sit', 'sit', fps=15, fast=[(0.6, 1.02)])
+    (0, SIT), (0.20, dict(head=(0, 133, 21), hpitch=0.0, hroll=4.0, lid_l=1.0, lid_r=1.0, ear_l=-9.0, ear_r=-9.0)),
+    (0.42, dict(chest=(0, 92, 6), chest_p=77.0, head=(-3, 128, 27), hpitch=-3.0, hroll=-7.0, fr=(-41, 112, 72), fr_p=62.0, fr_w=-48.0, elbow=(0.9, -0.6, 0.1))), (1.34, {}),      # rubs the sleep out of one eye
+    (1.58, dict(chest=(0, 97, -1), chest_p=84.0, head=(0, 142, 13), hpitch=11.0, hroll=0.0, lid_l=0.0, lid_r=0.0, ear_l=9.0, ear_r=9.0, wide=1.08, fr=(-48, 66, 46), fr_p=-40.0, fr_w=-12.0)), (2.0, SIT)],
+    over=rubbing), 2.0, 'sit', 'sit', fps=15, fast=[(0.2, 0.42), (1.34, 1.6)])
 
 # --- small moves, sitting ----------------------------------------------------------------------------------------------------------------
-clip('ear_flick', seat([(0, SIT), (0.12, dict(hroll=-3.0)), (0.55, SIT)], over=both(blink(0.18, d=0.2), lambda t: dict(ear_r=-30 * bump(t, 0.0, 0.2) + 12 * bump(t, 0.14, 0.3) - 16 * bump(t, 0.24, 0.42)))), 0.55, 'sit', 'sit', fps=30)
+clip('ear_flick', seat([(0, SIT), (0.14, dict(hroll=5.0, hyaw=-9.0, look=(-3.0, 2.5))), (0.72, {}), (0.95, SIT)],      # something at its ear: it twitches it twice, and looks up that way
+    over=lambda t: dict(ear_r=-44 * bump(t, 0.04, 0.24) + 14 * bump(t, 0.18, 0.34) - 40 * bump(t, 0.34, 0.54) + 12 * bump(t, 0.48, 0.66))), 0.95, 'sit', 'sit', fps=30)
 clip('sit_and_look', seat([
     (0, SIT), (0.12, dict(look=(-3.5, 0.0))), (0.48, dict(hyaw=-32.0, hpitch=9.0, chest_w=-5.0, head=(-5, 138, 17), look=(-1.0, 0.0), ear_l=6.0, ear_r=6.0)), (1.20, {}), (1.30, dict(look=(3.5, -1.0))),
     (1.56, dict(hyaw=0.0, hpitch=1.0, head=(0, 135, 19))), (1.92, dict(hyaw=32.0, hpitch=9.0, hroll=0.0, chest_w=5.0, head=(5, 138, 17), look=(1.0, 0.0))), (2.2, dict(hroll=7.0)), (2.75, {}), (3.4, SIT)],
@@ -275,8 +284,8 @@ def washing(t0, T):
 
 clip('groom', seat([
     (0, SIT), (0.22, dict(chest=(0, 93, 5), head=(0, 133, 24), hpitch=1.0, fr=(-40, 84, 62), fr_p=20.0, fr_w=-30.0, elbow=(0.9, -0.6, 0.1))), (0.34, dict(fl=(40, 80, 60), fl_p=16.0, fl_w=-30.0, lid_l=0.6, lid_r=0.6)), (0.58, _W), (2.6, _W),
-    (2.92, dict(head=(-4, 131, 26), hpitch=-6.0, hroll=-6.0, lid_l=0.2, lid_r=0.2, fl=SIT['fl'], fl_p=-62.0, fl_w=-12.0, fr=(-20, 84, 72), fr_p=66.0, fr_w=-10.0, look=(-1.0, -3.0))),   # looks at its paw
-    (3.16, dict(tongue=0.9, fr=(-14, 88, 74))), (3.38, dict(tongue=0.0, hroll=0.0)), (3.52, dict(lid_l=0.0, lid_r=0.0, head=(0, 137, 19), look=(0.0, 0.0))), (3.9, SIT)],
+    (2.92, dict(head=(-4, 131, 26), hpitch=-6.0, hroll=-6.0, lid_l=0.2, lid_r=0.2, fl=SIT['fl'], fl_p=-62.0, fl_w=-12.0, fr=(-10, 84, 74), fr_p=66.0, fr_w=-10.0, look=(0.0, -3.0))),   # looks at its paw
+    (3.16, dict(tongue=0.9, fr=(2, 88, 76))), (3.38, dict(tongue=0.0, hroll=0.0)), (3.52, dict(lid_l=0.0, lid_r=0.0, head=(0, 137, 19), look=(0.0, 0.0))), (3.9, SIT)],
     over=washing(0.58, 2.0)), 3.9, 'sit', 'sit', fps=15)
 
 # --- the long bow, and the rest of the big ones that need the floor ----------------------------------------------------------------------------

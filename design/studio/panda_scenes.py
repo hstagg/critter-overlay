@@ -76,7 +76,7 @@ scene('play_bow-b', RP, seat([(0, SIT), (0.16, dict(look=(4.0, 0.0), hyaw=22.0, 
                              over=lambda t: (lambda k: dict(bl=(0, 7 * k, 0), br=(0, -7 * k, 0), hroll=4 * k))(wave(t, 0.8, 1.34, 2, 0.15))), 2.2, 'sit', 'sit', fps=15, fast=[(1.3, 1.9)], path=hop_b)
 
 # --- one washes the other --------------------------------------------------------------------------------------------------------------------
-RGA, RGB = 118.0, 104.0
+RGA, RGB = 118.0, 94.0
 GA = put(but(A_IN, hyaw=58.0, hpitch=2.0, lid_l=1.0, lid_r=1.0), RGA + 6, 98)
 GB = root(but(SIT, yaw=12.0, chest=(4, 95, 4), head=(9, 138, 20), hyaw=8.0, hroll=-13.0, ear_l=-6.0, ear_r=-10.0, **JOY))
 POSES.update({'groom-a': GA, 'groom-b': GB})
@@ -152,7 +152,7 @@ def bumped(late, side):
 
 for h, late, side in (('a', 0.0, 1), ('b', 0.06, -1)):
     f, g = bumped(late, side)
-    scene('bump-' + h, 122.0, f, 1.6, None, 'stand', fps=30, path=g)
+    scene('bump-' + h, 127.0, f, 1.6, None, 'stand', fps=30, path=g)
 
 # --- panda_snuggle: a big slow friend shuffles up, leans on you, and falls asleep on you ---------------------------------------------------------------------
 # It starts sat, 28 units short. Two shuffles close the gap; then the whole weight comes over. The friend (`-b`) sits still, takes the
