@@ -464,8 +464,9 @@ def lidded(mod, look, clip, k, r):
     if not os.path.exists(f):
         return False
     im, s = Image.open(f).convert('RGBA'), K.PX * 3
-    x, y = round((r['crown'][0] - r['box'][0]) * s), round((r['box'][3] - r['crown'][1]) * s)
-    return 0 <= x < im.width and 0 <= y < im.height and im.getpixel((x, y))[3] > 128
+    x = round((r['crown'][0] - r['box'][0]) * s)
+    ys = [round((r['box'][3] - r['crown'][1] - up * r['head'][3]) * s) for up in (0, 0.12, 0.24)]                    # or just above it, where the hat is
+    return any(0 <= x < im.width and 0 <= y < im.height and im.getpixel((x, y))[3] > 128 for y in ys)
 
 
 def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look=None, mod=None):

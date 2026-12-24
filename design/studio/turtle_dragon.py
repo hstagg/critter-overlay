@@ -25,7 +25,7 @@ UP, ON, OFF, DOWN_AGAIN = 1.38, 2.52, 6.62, 7.95                       # sets of
 T = 9.45
 STAND_OFF = 145.0
 IN = ((0.0, 1.38, 1.60, 1.84, 2.08, 2.30), (-STAND_OFF, -STAND_OFF, -112.0, -56.0, 0.0, 39.0))        # along the ground, 0 where the dragon has it wait
-OUT = ((6.90, 7.05, 7.30, 7.60, 7.95, T), (42.0, 18.0, -26.0, -70.0, -96.0, -96.0))
+OUT = ((6.90, 7.05, 7.27, 7.52, 7.95, T), (42.0, 14.0, -32.0, -72.0, -96.0, -96.0))           # briskly at first: until it is past, it hides the dragon's face
 
 
 def WAY(t):
