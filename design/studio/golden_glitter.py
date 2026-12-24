@@ -3,7 +3,7 @@ from golden_model import look
 from kitten_clips import CLIPS, POSES  # noqa: F401  (kit_out reads them here)
 from kitten_model import model as _model
 
-SPECIES, USES = 'golden-glitter', ('kitten_model', 'kitten_poses', 'kitten_clips', 'kit_act', 'golden_model', 'golden_glitter')
+SPECIES, USES = 'golden-glitter', ('kitten_model', 'golden_model', 'golden_glitter')
 LOOKS = {'common': look()}
 
 
