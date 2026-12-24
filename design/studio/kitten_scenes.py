@@ -124,8 +124,8 @@ scene('play_bow-b', RP, act(2.2, [(0, SIT), (0.16, dict(look=(4.0, 0.0), hyaw=20
                             bow_b, path=bounce(1.7, 0.26, 22), lag=TAIL, over=wagging(0.86, 1.3)), 2.2, 'sit', 'sit', fast=[(0.86, 1.3), (1.5, 1.9)], path=bounce(1.7, 0.26, 22))
 
 # --- one washes the other -----------------------------------------------------------------------------------------------------
-RG = 104.0
-GA = put(but(A_IN, hyaw=60.0, hpitch=4.0, lid_l=0.75, lid_r=0.75), 118, 104)
+RG, RGB = 104.0, 122.0
+GA = put(but(A_IN, hyaw=60.0, hpitch=4.0, lid_l=0.75, lid_r=0.75), RG + 25, 104)
 GB = rooted(but(SIT, yaw=12.0, chest=(3, 72, 8), head=(4, 137, 26), hyaw=6.0, hroll=-13.0, lid_l=1.0, lid_r=1.0, happy=1.0, ear_l=-6.0, ear_r=-10.0))
 POSES.update({'groom-a': GA, 'groom-b': GB})
 
@@ -145,9 +145,9 @@ def leaning(t):
 scene('mutual_groom-a-in', RG, act(0.6, [(0, STAND), (0.12, dict(hyaw=40.0)), (0.6, GA)], lag=TAIL), 0.6, 'stand', 'groom-a')
 scene('mutual_groom-a-loop', RG, lambda t: add(dict(GA), washing(t)), 1.6, 'groom-a', 'groom-a', loop=True)
 scene('mutual_groom-a-out', RG, act(0.6, [(0, GA), (0.2, dict(lid_l=0.2, lid_r=0.2)), (0.6, STAND)], lag=TAIL), 0.6, 'groom-a', 'stand')
-scene('mutual_groom-b-in', RG, act(0.6, [(0, SIT), (0.16, dict(look=(4.0, 0.0))), (0.6, GB)], lag=TAIL), 0.6, 'sit', 'groom-b')
-scene('mutual_groom-b-loop', RG, lambda t: add(dict(GB), leaning(t)), 1.6, 'groom-b', 'groom-b', loop=True)
-scene('mutual_groom-b-out', RG, act(0.6, [(0, GB), (0.25, dict(hroll=-4.0)), (0.6, SIT)], lag=TAIL), 0.6, 'groom-b', 'sit')
+scene('mutual_groom-b-in', RGB, act(0.6, [(0, SIT), (0.16, dict(look=(4.0, 0.0))), (0.6, GB)], lag=TAIL), 0.6, 'sit', 'groom-b')
+scene('mutual_groom-b-loop', RGB, lambda t: add(dict(GB), leaning(t)), 1.6, 'groom-b', 'groom-b', loop=True)
+scene('mutual_groom-b-out', RGB, act(0.6, [(0, GB), (0.25, dict(hroll=-4.0)), (0.6, SIT)], lag=TAIL), 0.6, 'groom-b', 'sit')
 
 # --- side by side, leaning ------------------------------------------------------------------------------------------------------
 RT, CLOSER = 180.0, 78.0                                                 # A comes this much nearer as it sits; B shuffles 6

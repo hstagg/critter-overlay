@@ -157,15 +157,15 @@ def model(p, kind=None):
         s.group('ruff', k=5, into='head', kin=9, root=H, reach=200)
         locks(s, 'ruff', H, R, ring(), 'ruff')
     if kind in ('lynx', 'royal'):
-        s.group('cheeks', k=4, into='head', kin=7, root=H, reach=200)
-        locks(s, 'cheeks', H, R, [((sd * 74, y, 2), (sd * (108 + w), y - 8, -6), 12) for sd in (-1, 1) for y, w in ((-4, 0), (-21, 5), (-37, -4))], 'cheeks')
+        s.group('cheeks', k=3)
+        locks(s, 'cheeks', H, R, [((sd * x, y, -24), (sd * (x + w), y - 5, -27), 11) for sd in (-1, 1) for x, y, w in ((74, -9, 30), (71, -24, 36), (64, -38, 34))], 'cheeks')
     if kind == 'royal':
         s.group('gem', k=1.2)
         up = R @ rot(0, 40)
-        G = H + up @ v3(0, 0, 75)
-        for dx in (-7.2, 7.2):
-            s.egg('gem', G + up @ v3(dx, 5, 0), (8.2, 8, 5), up, part='gem', rest=((dx, 5, 0), (8.2, 8, 5)))
-        s.limb('gem', G + up @ v3(0, 0, 0), G + up @ v3(0, -15, 0), 9.5, 1.5, part='gem', rest=((0, -10, 0), 11))
+        G = H + up @ v3(0, 3, 75)
+        for dx in (-3.6, 3.6):
+            s.egg('gem', G + up @ v3(dx, 3, 0), (4.6, 4.4, 4), up, part='gem', rest=((dx, 3, 0), (4.6, 4.4, 4)))
+        s.limb('gem', G + up @ v3(0, 1, 0), G + up @ v3(0, -11, 0), 5.8, 1.2, part='gem', rest=((0, -5, 0), 6))
     near = lambda q: (K.camera() @ (q - H))[2]                          # what crosses the face is saved again, to lay over a hat
     s.over = [n for n in ('fl', 'fr', 'bl', 'br') if near(feet[n][0]) > 20 and np.hypot(*(K.camera() @ (feet[n][0] - H))[:2]) < 92 and p[n][1] > 24]
     if any(near(q) > 60 and np.hypot(*(K.camera() @ (q - H))[:2]) < 88 for q in bones[4:]):
@@ -203,7 +203,8 @@ def bars(q):
     for cx, a, b in ((-12, 40, 61), (0, 40, 65), (12, 40, 61)):
         bend = 2.4 * (1 - ((2 * y - a - b) / (b - a)) ** 2)                          # as today's: a little bowed, round at the ends
         m |= ((x - cx - np.maximum(bend, 0)) ** 2 + np.maximum(np.maximum(a - y, y - b), 0) ** 2 < 2.6 ** 2) & (z > 0)
-    m |= ((np.abs(x) < 2.7) | (np.abs(np.abs(x) - 13) < 2.7)) & (z < 0) & (y > 14 + 0.5 * np.abs(x)) & (y < 48)      # down the nape
+    for cx, a in ((-13, 23), (0, 17), (13, 23)):                                          # down the nape
+        m |= ((x - cx) ** 2 + np.maximum(np.maximum(a - y, y - 45), 0) ** 2 < 2.7 ** 2) & (z < 0)
     for v, sl, u in ((3, -0.18, 72), (-6, 0, 74)):
         m |= ((y - v - sl * (np.abs(x) - 80)) ** 2 + np.maximum(u - np.abs(x), 0) ** 2 < 2.3 ** 2) & (z > -14)
     return m
