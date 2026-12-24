@@ -6,7 +6,9 @@ import glob
 import io
 import json
 import os
+import subprocess
 import sys
+import tempfile
 
 from PIL import Image
 
@@ -39,7 +41,7 @@ CHOICES = [                                                             # what w
     'When a friend is taller, the squirrel stands up on its back legs to reach. The other way: the taller one bends down.',
     'The squirrel waves with the paw away from its tail, so that you can see it. The otter waves with the other one.',
 ]
-JUDGE = 'A fresh judge last saw the hello, the wash, the splash and the acorn. It passed the first three. It turned the acorn down because it popped out of the tail; the acorn now sinks into the fur, and the bump now shows them walking up. Neither has been back to the judge, and nor have the films of the wall, the other moves and the other ways of walking.'
+JUDGE = 'Three fresh judges looked this morning. They passed the hello, the wash, the splash, the bump, the acorn and the other moves. They turned down the wall, because both tails went through the floor. Both now leap up as they grab the wall, and the last judge has not seen that. The walk to the sit, the run and slide, the dash and the pair sitting together passed before.'
 
 
 def facts(root):
@@ -47,8 +49,8 @@ def facts(root):
     rows = []
     for s in ('otter', 'squirrel'):
         ticks = [json.load(open(p))['ticks'] for p in glob.glob(f'{root}/{s}/frames/*.json')]
-        size = sum(os.path.getsize(p) for p in glob.glob(f'{root}/{s}/frames/common/**/*.png', recursive=True)) / 1e6
-        rows.append(f'<p><b>The {s}.</b> {len(ticks)} moves, {sum(map(len, ticks))} pictures, {sum(map(sum, ticks)) / 30:.0f} seconds in all; {size:.1f} MB for one version at real size.</p>')
+        size = sum(os.path.getsize(p) for p in glob.glob(f'{root}/{s}/frames/common/*/x1/*.png')) / 1e6
+        rows.append(f'<p><b>The {s}.</b> {len(ticks)} moves, {sum(map(len, ticks))} pictures, {sum(map(sum, ticks)) / 30:.0f} seconds in all; {size:.1f} MB for one version at real size, as loose pictures.</p>')
     return ''.join(rows)
 
 
@@ -64,6 +66,11 @@ document.querySelectorAll('video').forEach(v=>{v.muted=true;seen.observe(v)})"""
 def main(out, root='out', only=None):
     data = lambda p, kind: f'data:{kind};base64,' + base64.b64encode(open(p, 'rb').read()).decode()
 
+    def film(p):                                                        # packed tighter than the film on disk: some viewers stop at 20 MB
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', p, '-c:v', 'libx264', '-preset', 'medium', '-threads', '2', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', d + '/f.mp4'], check=True)
+            return data(d + '/f.mp4', 'video/mp4')
+
     def sheet(p):                                                       # a sheet weighs a tenth as much this way, and looks the same
         im, f = Image.open(p).convert('RGB'), io.BytesIO()
         im.thumbnail((1800, 4000))
@@ -77,7 +84,7 @@ def main(out, root='out', only=None):
             if not os.path.exists(p):
                 missing.append(name)
                 continue
-            media = f'<video controls loop muted playsinline preload="metadata" src="{data(p, "video/mp4")}"></video>' if kind == 'film' else f'<img alt="{html.escape(text)}" src="{sheet(p)}">'
+            media = f'<video controls loop muted playsinline preload="metadata" src="{film(p)}"></video>' if kind == 'film' else f'<img alt="{html.escape(text)}" src="{sheet(p)}">'
             got.append(f'<figure><figcaption>{html.escape(text)}</figcaption>{media}</figure>')
         if got:
             body.append(f'<h2>{title}</h2>' + ''.join(got))

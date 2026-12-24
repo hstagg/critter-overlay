@@ -14,8 +14,8 @@ import kitten_clips as C
 
 # caption, today's (folder, frame, turned), the new (clip, seconds or None for a pose)
 ROWS = [
-    ('sitting', ('kitten-sit', 3, 0), ('sit-rest', 0.0)), ('walking', ('kitten-walk', 5, 0), ('walk', 0.1)), ('the hunt: crouched', ('kitten-hunt', 8, 0), ('hunt', 1.9)),
-    ('the hunt: the spring', ('kitten-hunt', 18, 0), ('hunt', 2.72)), ('stretching', ('kitten-stretch', 1, 0), ('stretch', 0.8)), ('washing', ('kitten-groom', 1, 0), ('groom', 0.9)),
+    ('sitting', ('kitten-sit', 3, 0), ('sit-rest', 0.0)), ('walking', ('kitten-walk', 5, 0), ('walk', 0.1)), ('the hunt: crouched', ('kitten-hunt', 8, 0), ('hunt', 2.76)),
+    ('the hunt: the spring', ('kitten-hunt', 18, 0), ('hunt', 4.05)), ('stretching', ('kitten-stretch', 1, 0), ('stretch', 0.8)), ('washing', ('kitten-groom', 1, 0), ('groom', 0.9)),
     ('scratching', ('kitten-scratch', 0, 0), ('scratch', 0.9)), ('in a loaf', ('kitten-nap', 11, 0), ('loaf-rest', 0.0)), ('chasing its tail', ('kitten-chase_tail', 1, 0), ('chase_tail', 1.2)),
     ('climbing', ('kitten-climb', 3, 0), ('climb', 0.2)),
 ]
