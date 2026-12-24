@@ -203,7 +203,7 @@ class Clip:
                 land, i = here.copy(), i0
                 while i <= i1:
                     off = np.linalg.norm(q[i:i1 + 1] - here, axis=1)
-                    k = np.nonzero(off > (14.0 if self.loop else self.NEAR))[0]
+                    k = np.nonzero(off > (40.0 if self.loop else self.NEAR))[0]
                     if not len(k):
                         w[i:i1 + 1] = here
                         break
@@ -260,7 +260,7 @@ class Clip:
             return self.raw(round(u * (self.still - 1)) / (self.still - 1) * self.T / 2)
         p = self.stand(self.raw(t), t)
         if self.fx and t < self.T - 1e-6:
-            p['puff'] = self.fx(t, p)
+            p['drops' if self.name.startswith('splash') else 'puff'] = self.fx(t, p)
         L = self.after()
         x, y = L[min(len(L) - 1, int(round((t % self.T if self.loop else min(t, self.T)) / self.T * (len(L) - 1))))]
         k = 1.0
@@ -294,7 +294,7 @@ def for_kit(clips, poses, fast, model):
     known = {k: dict(model.REST, **v) for k, v in poses.items()}
 
     def name(p):
-        return next((k for k, v in known.items() if all(abs(p[c] - v[c]) < 1e-6 for c in v if c != 'puff')), None)
+        return next((k for k, v in known.items() if all(abs(p[c] - v[c]) < 1e-6 for c in v if not isinstance(v[c], tuple))), None)
     out = {}
     for n, c in clips.items():
         fps = 7.5 if c.still else 30 if c.path or any(n == f or (f[-1] == '*' and n.startswith(f[:-1])) for f in fast) else 15

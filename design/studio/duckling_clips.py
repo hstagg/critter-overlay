@@ -8,6 +8,6 @@ SPECIES = 'duckling'
 USES = ('duckling_clips', 'duckling_model', 'duckling_moves', 'duckling_motion', 'duckling_forms')
 POSES = dict(stand=V.STAND, sit=V.SIT, loaf=V.LOAF, nap=V.NAP, held=V.HELD, wall=V.CLIMB)
 FAST = ('stand_to_walk', 'walk_to_stand', 'stand_to_sit', 'sit_to_stand', 'turn', 'tuft_flick', 'sneeze', 'scratch', 'shake_off', 'peck_ground', 'hop', 'hello',
-        'celebrate', 'pick_up', 'held', 'thrown', 'falling', 'landing', 'tickle', 'fly', 'take_off', 'bump*', 'play_bow*')
+        'celebrate', 'pick_up', 'held', 'thrown', 'falling', 'landing', 'tickle', 'fly', 'take_off', 'bump*', 'play_bow*', 'dance_in', 'dance_out', 'sniff*', 'stare_contest-out*', 'splash_play*', 'set_down', 'preen', 'groom')
 CLIPS = for_kit(V.CLIPS, POSES, FAST, V.CLIPS['sit'].model)
 POSES = {k: REST | v for k, v in POSES.items()}

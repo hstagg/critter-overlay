@@ -83,12 +83,12 @@ class Build:
     def mark(self, pts, width, colour=None, alpha=1.0):
         self.s.marks.append(([self.at(p) for p in pts], width, colour, alpha))
 
-    def puffs(self, puffs):
+    def puffs(self, puffs, part='puff'):
         """Breath and dust: [(x, y, z, r)], each drawn where the pose says."""
         if puffs:
-            self.group('puff', k=5)
+            self.group(part, k=5 if part == 'puff' else 1)
             for x, y, z, r in puffs:
-                self.egg('puff', (x, y, z), max(r, 0.8), part='puff')
+                self.egg(part, (x, y, z), max(r, 0.8), part=part)
 
 
 def pose_puffs(at, t, body):

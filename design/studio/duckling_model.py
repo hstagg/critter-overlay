@@ -37,7 +37,7 @@ REST = dict(
     fluff=0.0, wall=0.0,                      # wall: 90 is climbing one at the left of the page
     lo=20.0, la=12.0, lu=0.0, lp=0.0,         # a foot: out, along, up; toes down
     ro=20.0, ra=12.0, ru=0.0, rp=0.0,
-    puff=(),                                  # clouds of breath, drops of water (duckling_forms.pose_puffs)
+    puff=(), drops=(),                        # clouds of breath; drops of water
 )
 FIB = [(math.asin(1 - 2 * (i + 0.5) / 46), (i * 2.399963) % (2 * math.pi)) for i in range(46)]
 
@@ -165,6 +165,7 @@ def model(pose):
     b.chain('beak-top', [bk(np.array([0, hy0, zf - 4]) + up @ np.array(v, float)) for v in ((0, 1, 0), (0, 0, 11), (0, -1.5, 20))], [12.5, 10.5, 7.0],
             part='beak', flat=0.52, near=Rh @ up @ np.array([0, 1, 0]))
     b.puffs(p['puff'])
+    b.puffs(p['drops'], 'drop')
 
     H, R, at = b.at(head), b.turn(Rh), b.at
     hap = p['happy'] > 0.5
@@ -185,7 +186,7 @@ def belly(q):
 
 
 def _look(coat, wing, pale, beak, low, mouth='#D9776F'):
-    return K.Look(coat, {'wing': wing, 'foot': beak, 'beak': beak, 'beak-low': low, 'mouth': mouth, 'puff': '#F6F2EC'}, [(pale, ('body',), belly)])
+    return K.Look(coat, {'wing': wing, 'foot': beak, 'beak': beak, 'beak-low': low, 'mouth': mouth, 'puff': '#F6F2EC', 'drop': '#9ED4EE'}, [(pale, ('body',), belly)])
 
 
 LOOKS = dict(common=_look('#FFE07A', '#F9C94E', '#FFF4CC', '#F7A04A', '#EE9140'), brown=_look('#C49A63', '#A87E4C', '#F3E2B8', '#F7A04A', '#EE9140'),
