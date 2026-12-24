@@ -49,7 +49,7 @@ FIT = dict(
     duckling=dict(head=skull(DUCK), dome=((0, 0, 0), DUCK), side=72.0, ear=-4.0, brow=33.0, perch=66.0, across=33.0, crown=72.0, neck=(41, 38, 4), chest=(38, 34, 34), trunk=[((0, -26, 0), (37, 34, 34)), ((0, -52, -20), (47, 40, 47))], tuft=20, tall=1.0, floor=31, face=(58, 50), hood=(86, 84, 82), lens=24.5),
     turtle=dict(head=skull(TURTLE), dome=((0, 0, 0), TURTLE), side=52.0, ear=-2.0, brow=23.0, perch=43.0, across=27.0, crown=47.8, neck=(31, 28, 4), chest=(26, 26, 25), trunk=[((0, -22, -6), (25, 26, 23))], tuft=0, tall=0.92, floor=14, face=(46, 36), hood=(63, 58, 60), lens=17.5))
 FIT['turtle_sprout'] = FIT['turtle']
-FIT['turtle_hatchling'] = dict(scaled(FIT['turtle'], 1.2), head=skull(tuple(1.2 * v for v in TURTLE)), neck=(33, 30, 3), chest=(26, 26, 25), trunk=[((0, -22, -6), (25, 26, 23))], floor=4)
+FIT['turtle_hatchling'] = dict(scaled(FIT['turtle'], 1.2), head=skull(tuple(1.2 * v for v in TURTLE)), neck=(33, 30, 3), chest=(26, 26, 25), trunk=[((0, -22, -6), (25, 26, 23))], floor=9)
 
 
 # --- hats ----------------------------------------------------------------------------------------------------------------------------------
@@ -444,6 +444,7 @@ WALL = ('climb', 'climb_slip', 'wall_on', 'wall_off')                           
 AIR = ('held', 'pick_up', 'set_down', 'look_down', 'falling', 'flung', 'let_go', 'thrown', 'tumble', 'fly', 'take_off', 'fly_down', 'dragon_surf-a', 'dragon_ride-a')      # nor here: the game carries it
 
 
+STANDS = ('devil_horns', 'bee_antennae')
 THIN = ('bell_collar', 'heart_tag', 'lucky_charm', 'pearl_necklace', 'bead_necklace')
 
 
@@ -458,22 +459,38 @@ def lidded(mod, look, clip, k, r):
     return any(0 <= x < im.width and 0 <= y < im.height and im.getpixel((x, y))[3] > 128 for y in ys)
 
 
+def under(rs, y, loop):
+    """Frame by frame, is the neck so low that nothing may hang from it? It hangs again only a little higher up, so it never flickers;
+    and a clip starts as the rest before it ended (W.under gives a dip of a few drawings to its whole beginning)."""
+    if loop:
+        return W.under(rs, y, True)
+    out, low = [], rs[0]['neck'][1] < y
+    for r in rs:
+        low = r['neck'][1] < y + (4 if low else 0)
+        out.append(low)
+    return out
+
+
 def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look=None, mod=None):
     if clip not in wd.lows:
         ys = [dict(r, neck=r.get('neck') or [0, 999]) for r in rs]
-        wd.lows[clip] = [False] * len(rs) if clip in WALL else W.under(ys, wd.floor, mod.CLIPS[clip].loop)
+        wd.lows[clip] = [False] * len(rs) if clip in WALL else under(ys, wd.floor, mod.CLIPS[clip].loop)
     if clip in WALL + AIR:
         rs = [dict(r, floor=False) for r in rs]
     r, low, look = rs[k], wd.lows[clip][k], look or list(mod.LOOKS)[0]
-    under = r['head'][3] < wd.inside or lidded(mod, look, clip, k, r)
+    hid = r['head'][3] < wd.inside or lidded(mod, look, clip, k, r)
     away = abs((r['head'][4] + 180) % 360 - 180) > 80
-    names = []
+    names, last = [], []
     for n in wear:
         head = wd.items[n]['kind'] == 'head'
-        if head and under and away or not head and low and wd.tuft and n in THIN:                    # the shell hides it; or it is lost under a duckling asleep
+        if head and hid and away or not head and low and wd.tuft and n in THIN:                    # the shell hides it; or it is lost under a duckling asleep
             continue
-        names.append(n + '-low' if n + '-low' in wd.items and (under if head else low) else n)
-    return kitten_wear.dressed(wd, clip, k, rs, box, zoom, names, look, mod)
+        up = n in STANDS and r['head'][3] >= wd.inside and abs(r['head'][4]) < 60                                  # thin things that stand up: with the head in front of the shell, all of them is in front of it
+        (last if up else names).append(n + '-low' if n + '-low' in wd.items and (hid if head else low) else n)
+    sh = kitten_wear.dressed(wd, clip, k, rs, box, zoom, names, look, mod)
+    for n in last:
+        wd.lay(n, sh, r, box, zoom)
+    return sh
 
 
 BOX = lambda b, up=52: (b[0] - 34, b[1] - 6, b[2] + 34, b[3] + up)

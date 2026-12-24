@@ -16,6 +16,7 @@ matter of taste only if I agree; nothing that goes against what is approved.
 | 9 | Last look by the same judges | All shown; 4 small ones left | A comb of tiny teeth on the edge of its belly plate, right under the face while it is held: the edge is rounded. Not seen again by a judge. Left: a short stub where the far flipper meets the neck, seen only enlarged |
 | 10 | The dragon scene, the sprout, the hatchling and the clothes, read cold and by a critic | 11 (both critters) | Ten taken. It slid up the snout: it now puts its paws on the brow and climbs. Its wave of thanks looked like a slap: now three nods. Hanging parts of clothes went through the floor: cut at the floor |
 | 11 | The same, judged afresh | The sprout shown; 8 against the turtle's clothes, the ride and the hatchling | Hats and scarves flicked in front of and behind the shell with each step: that was a switch on the length of the neck, now it is a depth that changes smoothly. It shrank in half a second on the way up: now over the whole walk in, and out. It hid the dragon's face as it got off: it now walks off faster. The hatchling's chin went through the floor as it landed: its head is now held above it. Collars were cut off flat in a nap: now they are pushed up under the chin first. A bobble and two antennae floated over the shell: gone when the shell covers the hat |
+| 12 | The same judge, second look | 10 of 13 files shown; 3 held back | In the big jump the head was there in one drawing and gone in the next: four steps in and four out now. An antenna lost its stalk as the head dipped: antennae and horns now go over the shell while the head faces us. A medal was cut to a crumb: what hangs comes off while the neck is that low, and no longer for the whole start of the clip |
 
 ## Left as they are, and why
 
@@ -25,3 +26,4 @@ matter of taste only if I agree; nothing that goes against what is approved.
 - In `mutual_groom` only one of the two washes. That is the beat the whole cast is drawn to; taking turns would mean new halves for every critter, so it is
   proposed to the lead and not done here.
 - The bump is quick. In the game they walk into it, and the film now shows that; the press of the heads is the length the whole cast shares.
+- A flower collar goes under the chin when the chin is on the floor, as in the crouch before the big jump. There is no room for it there.

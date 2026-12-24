@@ -34,6 +34,9 @@ Then `versions.png` (common, sprout, hatchling), `wear.png` (a hat, glasses and 
 - How far each stands from the middle in a scene is the first number of the clip's note. The hatchling's are its own: read them from its clips.
 - `dragon_ride`: its feet are the point the dragon's script carries, its size changes about its feet, and the script's `turn` is ignored. On the ground
   it goes its own way (`WAY` in `turtle_dragon.py`), 145 units further out, or its head hides the dragon's. It ends facing away.
+- The shell is drawn a second time over its clothes (`-over.png`), whenever any of it is in front of its head. The game must lay it over them in every drawing that has one. Antennae
+  and horns go on after it while the head is out and faces us. What hangs from a neck comes off while the neck is near the floor (`under` in
+  `duckling_wardrobe.py`).
 - `perch`, and the moves that start with it, are for sitting on something: its belly is the point that rests there.
 
 ## Numbers
@@ -56,9 +59,9 @@ number, all drawn.
 - In `mutual_groom` only one of the two washes the other, as in the whole cast's shared beats. Taking turns is proposed to the lead chat.
 - **The hatchling's head shrinks more:** to a little over half its size inside its shell, because its head is so big. The same open question.
 - Sixteen of the shop's hats and neck things are modelled so far (`wardrobe.png`). The rest are shared out among the chats.
-- With its head in its shell it wears nothing round its neck. While its head is half way in, a hat's bobble can show past the lip of the shell for a few
-  drawings: about two pixels at real size.
-- On the dragon it is drawn at 64 in a hundred of its size. That is the dragon's own script, as in the game today.
+- With its head in its shell it wears nothing round its neck, and what stands up from a hat goes as soon as the shell covers the top of its head.
+- On the dragon it is drawn at 64 in a hundred of its size. That is the dragon's own script, as in the game today. It gets there over its whole walk in and
+  back over its whole walk out.
 
 ## The last judge's words
 
