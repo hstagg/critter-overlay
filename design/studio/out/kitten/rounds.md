@@ -196,3 +196,13 @@ All three "show", "nothing major". It checked the three small points from round 
 | Shut eyes flip from asleep to smiling in one frame after the scratch | defect, minor | they go through a slit, here and in nine other places |
 | Stripes on the rump break up at one end of the wiggle; hind feet hidden for two frames under the belly | defect, tiny | left: a pixel or two at real size |
 | The next bout starts at once | taste | left: kittens do |
+
+## The golden kitten, round 4 (24 Dec, a fresh judge, all three kinds)
+
+All three "show"; every line passed.
+
+| What was seen | Ruled | What changed |
+|---|---|---|
+| The near ruff still tapers the head for six frames of the turn | minor | left: it is the ruff, seen end-on |
+| The lynx's tufts read as long ears before tufts; today's have three prongs | taste | asked of the developer |
+| Dashes under a pixel wide where the ruff meets the cheek, two frames | tiny | left: not seen at real size |
