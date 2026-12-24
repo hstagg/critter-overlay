@@ -45,6 +45,20 @@ def _leg(top, ank, la, lb, pole):
     return K.reach_joint(top, ank, la * k, lb * k, pole)
 
 
+def _through(c, R, bones):
+    """How far the leg stands out through a sole that faces us."""
+    C, most = K.camera(), 0.0
+    for u, v in ((0, -3), (0, 5), (0, -11), (8, -3), (-8, -3), (0, 12), (8, 11), (-8, 11)):
+        p = C @ (c + R @ v3(u, -9, v))
+        for a, b, r0, r1 in bones:
+            for t in np.linspace(0, 1, 9):
+                q, r = C @ (a + (b - a) * t), r0 + (r1 - r0) * t
+                d = r * r - (p[0] - q[0]) ** 2 - (p[1] - q[1]) ** 2
+                if d > 0:
+                    most = max(most, float(q[2] + d ** 0.5 - p[2]))
+    return min(9.0, most + 3.0) if most > 0 else 0.0
+
+
 def model(p, version=''):
     s = K.Scene()
     B = rot(p['yaw'])
@@ -95,6 +109,11 @@ def model(p, version=''):
         s.limb(n, W(j), W(ank), rb, rc, part='leg')
         foot = ank - Rp @ (v3(0, 12, -4) if front else v3(0, 14.5, -7))
         c = foot + Rp @ v3(0, 10 if front else 11, 3 if front else 2)
+        if not front:                                                    # its own bent knee never comes through its sole: the foot stands clear of it
+            face = float(np.clip((-(K.camera() @ B @ Rp)[2, 1] - 0.55) / 0.25, 0, 1))
+            if face > 0:
+                bones = [(W(top), W(j), ra, rb), (W(j), W(ank), rb, rc), (W(hip + Lh @ v3(sd * (29 + 26 * (wd - 1)), -10, 4)),) * 2 + (24, 24)]
+                c = c - Rp @ v3(0, face * _through(W(c), B @ Rp, bones), 0)
         if (K.camera() @ B @ Rp)[2, 1] > -0.82:                          # its sole is turned from us: seen edge on, the pads are only splinters
             part = 'leg'
         s.egg(n, W(c), r, B @ Rp, part=part, rest=((0, 0, 0), r))
