@@ -484,11 +484,12 @@ THROWN = dict(REST, **P(body=(10, 0, 0), h=0, head=(4, -4, 0), n=0.2, u=-8, f=-8
 clip('thrown', 0.25, THROWN, loop=True, add=lambda t, p: p.update(wlr=90 + 24 * math.sin(TAU * t / 0.125), wrr=90 - 24 * math.sin(TAU * t / 0.125), lu=6 * math.sin(TAU * t / 0.25), ru=-6 * math.sin(TAU * t / 0.25), ts=9 * math.sin(TAU * t / 0.125)),
      story='a fluffy cannonball that has regretted this')
 FALL = dict(REST, **P(body=(20, -8, 0), h=20, head=(10, 8, 0), n=0.5, u=49, w=(1, 100, -10), tail=(25, 0), feet=(31, 20), lu=54, ru=54, lp=-10, rp=-10, eyes=1.3, beak=0.35))
-clip('falling', 0.25, FALL, loop=True, add=lambda t, p: (flaps(-9, 99, 8.0, (1, 128, -8), (1, 70, 5), 3.0)(t, p), p.update(la=p['la'] + 16 * math.sin(TAU * t / 0.25), ra=p['ra'] - 16 * math.sin(TAU * t / 0.25), lu=p['lu'] + 5 * math.sin(TAU * t / 0.25), ru=p['ru'] - 5 * math.sin(TAU * t / 0.25))),
+clip('falling', 0.25, FALL, loop=True, add=lambda t, p: (flaps(-9, 99, 8.0, (1, 128, -8), (1, 70, 5), 3.0)(t, p), p.update(la=p['la'] + 16 * math.sin(TAU * t / 0.25), ra=p['ra'] - 16 * math.sin(TAU * t / 0.25), lu=p['lu'] + 12 * math.sin(TAU * t / 0.25), ru=p['ru'] - 12 * math.sin(TAU * t / 0.25),
+                                                                              lp=p['lp'] + 26 * math.sin(TAU * t / 0.25), rp=p['rp'] - 26 * math.sin(TAU * t / 0.25))),
      story='coming down on stubby wings that nearly work')
 FALLING = C['falling'].raw(0.0)
 clip('landing', 1.0, FALLING, STAND, K(1 / 30, y=FALLING['y'] - 25, hu=FALLING['hu'] - 24, lu=FALLING['lu'] - 25, ru=FALLING['ru'] - 25),      # it is still falling when it gets there
-     R(0.08, 0.0, body=(20, -4, 0), h=4, head=(10, 8, 0), n=0.5, u=8, w=(1, 118, 0), lu=0, ru=0, lp=-8, rp=-8, eyes=1.3),
+     K(2 / 30, y=66, hu=147, lu=5, ru=5, lp=-8, rp=-8, wls=1, wrs=1, wlr=118, wrr=118), K(3 / 30, y=53, hu=130, lu=0, ru=0), K(4 / 30, y=45, hu=117),
      R(0.16, 0.02, body=(24, 14, 0), h=-8.5, head=(14, 15, 0), n=0.0, u=-24, w=(0.9, 62, 0), feet=(33, 34), tail=(-5, 0), eyes=0.0, beak=0.5, sq=0.84, lp=0, rp=0),
      R(0.30, 0.02, body=(30, 0, 0), h=4, head=(18, -6, 0), n=0.6, u=8, w=(0.8, 82, 0), tail=(15, 0), eyes=1.25, beak=0.2, sq=1.07, lu=6, ru=6, lp=18, rp=18, feet=(28, 16)),
      R(0.43, 0.02, body=(36, 5, 3), h=-2.4, head=(20, 5, -2), n=0.3, u=-6, w=(0.4, 30, 0), feet=(27, 12), lu=0, ru=0, lp=0, rp=0, tail=(4, 0), eyes=1.0, beak=0.0, sq=0.98),
@@ -559,11 +560,11 @@ def climbing(t, p):
     for k, o in (('l', 0.0), ('r', 0.5)):
         a = (f + o) % 1.0
         if a < 0.6:
-            p[k + 'a'], p[k + 'u'] = 16 + REACH * (0.3 - a), 0.0
+            p[k + 'a'], p[k + 'u'] = -4 + REACH * (0.3 - a), 0.0
             p[k + 'p'] = 14 * smooth((a - 0.48) / 0.12)
         else:
             q = (a - 0.6) / 0.4
-            p[k + 'a'] = 16 + REACH * 0.6 * (smooth(q) - 0.5)
+            p[k + 'a'] = -4 + REACH * 0.6 * (smooth(q) - 0.5)
             p[k + 'u'] = 15 * math.sin(math.pi * q)
             p[k + 'p'] = 14 * (1 - q) ** 2 + 16 * math.sin(math.pi * q)
     s, beat = math.sin(TAU * f), math.cos(TAU * 2 * f)
@@ -577,7 +578,7 @@ def climbing(t, p):
     p['tp'] += 8 * math.sin(TAU * 2 * f - 1)
 
 
-CLIMB = dict(REST, wall=90.0, yaw=60.0, fyaw=80.0, y=59.0, hu=92.0, hf=92.0, hyaw=38.0, hpitch=0.0, hroll=-66.0, pitch=22.0, tp=90.0, wls=1.0, wrs=1.0, wlr=74.0, wrr=74.0,
+CLIMB = dict(REST, wall=90.0, yaw=60.0, fyaw=80.0, y=54.0, hu=80.0, hf=92.0, hyaw=38.0, hpitch=0.0, hroll=-80.0, pitch=26.0, tp=90.0, wls=1.0, wrs=1.0, wlr=74.0, wrr=74.0,
              wlw=14.0, wrw=14.0, eyes=1.1, beak=0.15, lo=15.0, ro=15.0)
 CLIMB0 = dict(CLIMB)
 climbing(0.0, CLIMB)
@@ -795,12 +796,23 @@ bumped('bump-b', 0.07)
 
 # --- between one thing and the next: nothing is cut to ----------------------------------------------------------------
 wings = lambda s, r: dict(wls=s, wrs=s, wlr=r, wrr=r)
-clip('wall_on', 0.64, STAND, C['climb'].raw(0.0),                                   # a run-up's last hop: the wall comes up to meet its feet
+clip('wall_on', 0.54, STAND, C['climb'].raw(0.0),                                   # a run-up's last hop: the wall comes up to meet its feet
      K(0.12, y=50, pitch=12, hu=112, hf=36, sq=0.92, **wings(0.2, 20)), K(0.20, y=72, pitch=-16, hu=152, hf=30, sq=1.06, eyes=1.25, wall=0, hroll=0, lu=0, ru=0, lp=30, rp=30, **wings(1, 100)),
-     K(0.32, y=72, hu=126, hf=56, wall=50, hroll=-34, lu=16, ru=16, lp=-20, rp=-20, **wings(1, 40)), K(0.41, eyes=1.25), K(0.43, y=50, hu=86, hf=80, sq=0.88, wall=90, hroll=-72, lu=0, ru=0, lp=0, rp=0, **wings(1, 120)), K(0.45, eyes=0), K(0.48, eyes=0),
-     K(0.54, y=68, sq=1.03, eyes=1.2), way=lambda t: (110 * smooth((t - 0.17) / 0.26), 128 * math.sin(math.pi / 2 * min(1.0, max(0.0, t - 0.15) / 0.28)) ** 1.3), story='one hop, and the wall is the floor')
-clip('wall_off', 0.44, C['climb'].raw(0.0), FALLING, K(0.10, y=52, sq=0.93, eyes=1.35, **wings(0.9, 60)), K(0.17, y=74, sq=1.05, wall=90, hroll=-66, lu=0, ru=0, lp=26, rp=26, **wings(1, 130)), K(0.40, wall=0),
-     way=lambda t: (-150 * (1 - (1 - min(1.0, max(0.0, t - 0.12) / 0.32)) ** 2), -750 * max(0.0, t - 0.12) ** 2), story='pushes off, and there is nothing there')
+     K(0.32, y=72, hu=126, hf=56, wall=50, hroll=-34, lu=16, ru=16, lp=-20, rp=-20, **wings(1, 40)), K(0.41, eyes=1.25), K(0.43, y=50, hu=86, hf=80, sq=0.88, wall=90, hroll=-72, lu=0, ru=0, lp=0, rp=0, **wings(1, 120)), K(0.45, eyes=1.0),
+     K(0.49, y=60, sq=1.02, eyes=1.2), way=lambda t: (110 * smooth((t - 0.17) / 0.26), 128 * math.sin(math.pi / 2 * min(1.0, max(0.0, t - 0.15) / 0.28)) ** 1.3), story='one hop, and the wall is the floor')
+
+
+def shoved(t):
+    """Off the wall in one arc, about the middle of it: the feet are where the body's turning leaves them."""
+    mid = lambda q: (lambda p: (-p['y'] * math.sin(math.radians(p['wall'])), p['y'] * math.cos(math.radians(p['wall']))))(_off.raw(q))
+    if t <= 0.13:
+        return 0.0, 0.0
+    (x0, y0), (x1, y1), q = mid(0.13), mid(t), t - 0.13
+    return x0 - x1 - 90 * (1 - (1 - min(1.0, q / 0.31)) ** 2), y0 - y1 + 270 * q - 750 * q * q
+
+
+_off = clip('wall_off', 0.44, C['climb'].raw(0.0), FALLING, K(0.08, y=46, sq=0.9, eyes=1.35, **wings(0.9, 60)), K(0.13, y=66, sq=1.05, wall=90, hroll=-74, lu=0, ru=0, lp=26, rp=26, **wings(1, 130)), K(0.40, wall=0),
+     way=shoved, story='pushes off, and there is nothing there')
 clip('fly_down', 0.66, HOVER, STAND, K(0.22, lp=-24, rp=-24), K(0.34, y=70, hu=146, lu=0, ru=0, lp=0, rp=0), K(0.42, y=50, hu=114, hf=36, pitch=8, sq=0.92, eyes=0, **wings(0.7, 60)), K(0.52, y=66, hu=147, sq=1.02, eyes=0), K(0.57, eyes=1),
      add=flaps(-9, 0.30, 8.0, (1, 128, -10), (1, 44, 10), 3.0), story='down it comes, faster than it meant to')
 clip('let_go', 0.2, HELD, FALLING, K(0.07, eyes=1.4, **wings(1, 120)), story='oh no')

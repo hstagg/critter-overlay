@@ -124,8 +124,8 @@ def model(pose):
     if math.cos(math.radians(p['yaw'])) < -0.5:                       # from behind it points at us: a nub with a line all round it, and its paler underside
         b.group('tail', k=3)
         for a in (-30, 30, 0):                                        # three short feathers, fanned
-            fan = [t0 + ta @ ry(a) @ np.array(v, float) for v in ((0, -6, 8), (0, 4, -12), (0, 20 - abs(a) * 0.12, -24 + abs(a) * 0.1), (0, 36 - abs(a) * 0.35, -28 + abs(a) * 0.2))]
-            b.curve('tail', fan, [13, 12, 9, 2.5], n=2, part='tail', flat=0.75, near=ta @ ry(a) @ np.array([0, 1, 0]))
+            fan = [t0 + ta @ ry(a) @ np.array(v, float) for v in ((0, -4, 8), (0, 6, -12), (0, 21 - abs(a) * 0.10, -26 + abs(a) * 0.1), (0, 40 - abs(a) * 0.40, -34 + abs(a) * 0.2))]
+            b.curve('tail', fan, [9, 9.5, 8.5, 2.5], n=2, part='tail', flat=0.75, near=ta @ ry(a) @ np.array([0, 1, 0]))
     else:
         b.group('tail', k=5, into='body', kin=12, root=tail[0], reach=40)
         b.curve('tail', tail, [15, 13, 8, 1.8], n=2, part='tail', flat=0.68, near=ta @ np.array([0, 1, 0]))
@@ -156,7 +156,7 @@ def model(pose):
     top = head + Rh @ np.array([0, 0.965 * rh[1], 0])               # three feathers, blown by whatever the head has just done
     e1, e2 = Rh @ rz(-p['ts'] * 0.5) @ rx(-p['tf'] * 0.5), Rh @ rz(-p['ts']) @ rx(-p['tf'])
     for i, (mid, tip) in enumerate((((-16, 9, 7), (-17, 27, 13)), ((16, 9, -7), (17, 27, -13)), ((-5, 15, -1), (3, 37, -2)))):    # as they are drawn today, and one behind another so that they are three from the side too
-        mid, tip = np.array(mid, float), np.array(tip, float)
+        mid, tip = np.array(mid, float) * (1, 1, p['light']), np.array(tip, float) * (1, 1, p['light'])      # turned about, it is its own mirror image
         q1 = top + e1 @ mid
         g = 'tuft%d' % i
         b.group(g, k=2)

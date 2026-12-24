@@ -239,7 +239,23 @@ for _r, _y in zip(_back, (-12, -24, -31, -34, -34)):
     _r[1]['hyaw'] = float(_y)
 _mid = (1.0, dict(_t[4][1], yaw=0.0, hyaw=-14.0, eyel=0.0, eyer=0.0), {**_t[4][2], 'fl': ('L', 1, 10, 8, 9, 0), 'br': ('L', 1, 0, 0, 7, 0)})
 STANDR = dict(REST, **feet(dict(_back[-1][1]), _back[-1][2]))
-clip('turn', 2.0, STAND, STANDR, keys(_t + [_mid] + _back), story='turns its house round after its head')
+
+
+def shuffled(t, p):
+    """Its feet, in the turn: one crossed pair and then the other, four short steps each, and dead still in between."""
+    yaw = lambda q: _way.raw(q)['yaw']
+    for k, t0 in (('fr', 0.20), ('bl', 0.22), ('fl', 0.40), ('br', 0.42)):
+        lifts = [t0 + 0.40 * i for i in range(4)]
+        spot = lambda i: place(k, 90 if i < 0 else -90 if i == 3 else yaw(lifts[i] + 0.30), 0, 0)      # each lands where it will be under the house half way through its stand
+        i = sum(t >= q for q in lifts) - 1
+        u = 1.0 if i < 0 else min(1.0, (t - lifts[i]) / 0.19)
+        (x0, z0), (x1, z1), e = spot(i - 1), spot(i), smooth(u)
+        up = math.sin(math.pi * u)
+        p.update({k + 'x': x0 + (x1 - x0) * e, k + 'z': z0 + (z1 - z0) * e, k + 'y': 13 * up, k + 'p': 14 * up})
+
+
+_way = clip('turn', 2.0, STAND, STANDR, keys(_t + [_mid] + _back))
+clip('turn', 2.0, STAND, STANDR, keys(_t + [_mid] + _back) + [K(q, eyel=e, eyer=e) for q, e in ((0.92, 1.0), (0.97, 0.0), (1.03, 0.0), (1.08, 1.0))], add=shuffled, story='turns its house round after its head')
 
 # --- the walk ------------------------------------------------------------------------------------------------------------
 GO = np.full(12, 3.0)                          # as steady as the ground under it: a surge in the stance is a skate
@@ -350,7 +366,7 @@ def one_eye(t, p):
 
 
 _B = [r for r in T('3.4', 2) if r[0] < 1.9] + [(t, *_A[i][1:]) for t, i in ((2.05, 1), (2.13, 2), (2.55, 3), (2.92, 4))] + [(r[0] + 1.12, *r[1:]) for r in _A if r[0] >= 1.8]
-clip('peek_eye', _B[-1][0], TUCK, SIT, keys(_B), add=adds(door, one_eye, look((0.45, 0.6, -4, 0), (0.62, 0.76, 0, 4)), blink(4.18), sober(4.3), rock(1.08, 2)), fx=puffs((1.08, 14, 80)), story='one big eye at the gap; shut again; a second look')
+clip('peek_eye', _B[-1][0], TUCK, SIT, keys(_B), add=adds(door, one_eye, look((0.45, 0.6, -4, 0), (0.62, 0.76, 0, 4)), blink(4.18), sober(4.3), rock(1.08, 2)), fx=puffs((1.08, 6, 70)), story='one big eye at the gap; shut again; a second look')
 _in = T('3.4', 0)
 _bold = dict(_A[8][1], hyaw=10.0, neck=0.9)
 _seen = dict(_bold, eyel=1.45, eyer=1.45, neck=0.98, hpitch=-8.0, smile=0.0, fear=1.0, mouth=0.15)
