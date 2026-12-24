@@ -19,7 +19,7 @@ SETS = dict(
     hedgehog=dict(mod='hedgehog_clips', scale=0.533, twist=1, poses=(('sit', 'sit', 'sitting'), ('walk', 'stand', 'walking'), ('ball', 'peek', 'the ball'), ('loaf', 'nap', 'asleep')),
                   looks=(('common', 'hedgehog_clips', 'common'), ('blonde', 'hedgehog_clips', 'blonde'), ('albino', 'hedgehog_clips', 'albino'))))
 Z = 3
-S = K.PX * Z
+S = 0.45 * Z                                                             # both models are 0.45 px a unit
 INK, SOFT = (235, 226, 240, 255), (150, 140, 165, 255)
 
 

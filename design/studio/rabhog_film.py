@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageOps
 import kit as K
 import kit_out as O
 
-FLIPS = ('turn', 'bolt')                                                 # these end facing the other way
+FLIPS = ('turn', 'bolt', 'near_miss-b')                                                 # these end facing the other way
 R, H = 'rabbit_clips', 'hedgehog_clips'
 REEL = dict(
     rabbit=(R, [
@@ -35,7 +35,7 @@ REEL = dict(
         ('thrown: a ball lands', ['pickup', 'held', 'held-ball', 'land-ball', 'ball-peek', 'ball-out'])]),
 )
 SCENES = dict(
-    near_miss=[('kitten_scenes', 1, 122.0, ['near_miss-a']), ('rabbit_scenes', -1, 124.0, ['near_miss-b', 'rabbit_clips:bound*4'])],
+    near_miss=[('kitten_scenes', 1, 122.0, ['near_miss-a']), ('rabbit_scenes', -1, 253.0, ['near_miss-b', 'rabbit_clips:bound*4'])],
     hedgehog_defence=[('kitten_scenes', 1, 142.0, ['hedgehog_defence-b', 'kitten_clips:sit-down', 'kitten_clips:sit-rest']), ('hedgehog_scenes', -1, 62.0, ['hedgehog_defence-a', 'hedgehog_clips:ball-out', 'hedgehog_clips:sit-rest'])],
 )
 FPS, SIZE, ZOOM = 30, (960, 600), 3
@@ -81,7 +81,7 @@ def track(modname, face, x, clips):
 def film(name, tracks, titles, follow=True):
     path = os.path.join(O.out_dir(tracks[0][0][0], 'film'), name + '.mp4')
     w, h = SIZE
-    s, ground = K.PX * ZOOM, h - 80
+    s, ground = 0.45 * ZOOM, h - 80                                      # the rabbit's and the hedgehog's unit; a partner has its own
     cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-threads', '1', '-crf', '17', '-pix_fmt', 'yuv420p', path]
     cache = {}
 
@@ -115,7 +115,8 @@ def film(name, tracks, titles, follow=True):
                         p = pic(mod, clip, k, face, z)
                     except OSError:
                         continue
-                    q = K.PX * z
+                    q = r.get('px', 0.45) * z
+                    assert abs(p.width - (r['box'][2] - r['box'][0]) * q) < 2, f'{clip} {k}: the picture and its record are from different drawings'
                     X, Y = round(ox + (px + left) * q), round(oy - (y - (cy if z == 1 else 0) + r['box'][3]) * q)
                     if z == 1 and not (w - 230 < X and X + p.width < w):
                         continue

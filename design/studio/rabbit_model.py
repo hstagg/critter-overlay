@@ -21,14 +21,17 @@ from kit import v3, unit, rot
 S = 0.49 / 0.45
 S = S * 0.75                                                             # an SVG unit of the rabbit's, in the kit's units
 HW = 130.0                                                               # a head's width: what rabbit_study.md counts in
+K.size(0.6)                                                              # these units are head-widths: 0.45 px each on the desktop, today's size exactly
 SKULL = v3(61.5, 48.5, 50)
 EYES = (23, 0, 10.6, 13.1)
 NOSE = [(-4.6, -12.6), (0, -10.6), (4.6, -12.6), (2.8, -15.8), (0, -17.6), (-2.8, -15.8)]
 MOUTH = [[(-6.8, -21.4), (-3.4, -24.6), (0, -21.4)], [(0, -21.4), (3.4, -24.6), (6.8, -21.4)]]
 FUR, PINK, DARK = '#FBF4EC', '#F7B8C0', '#4E4650'
-EAR = [(0.0, 6.8), (0.16, 9.4), (0.36, 11.7), (0.56, 12.2), (0.76, 10.8), (0.90, 8.2), (1.0, 5.6)]      # half its width, up its length
+EAR = [(0.0, 6.8), (0.16, 9.4), (0.36, 11.7), (0.56, 12.4), (0.72, 11.8), (0.86, 10.0), (1.0, 7.2)]      # half its width, up its length
 EAR_L = 63.0
 LOP = [(13, 41, 12), (30, 47, 17), (46, 40, 22), (57, 24, 26), (61, 6, 27), (60, -11, 26), (55, -26, 25)]     # where a hanging ear lies, from the crown to its tip
+DRAPE = [(20.5, 40, -3), (38, 46, 14), (54, 35, 30), (63, 16, 37), (62, -8, 36)]      # an ear pulled down beside the cheek to be washed
+SHORTEST = 0.74                                                          # an ear laid back while we see the face would vanish: it spreads instead, never drawn shorter than this
 
 SIT = dict(                                                              # facing the player: today's sitting drawing
     yaw=0.0, x=0.0, y=0.0, z=0.0,
@@ -37,9 +40,11 @@ SIT = dict(                                                              # facin
     fl=(12, 0, 29), fr=(-12, 0, 29), bl=(31, 0, 18), br=(-31, 0, 18),
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=9.0, br_w=9.0, knee=1.0,
     tail=34.0, tail_w=0.0,
-    ear_l=-7.0, ear_r=-9.0, ear_wl=6.0, ear_wr=6.0, ear_tl=0.0, ear_tr=0.0, ear_bl=-6.0, ear_br=-6.0,     # tipped forward, spread, turned to open outwards, and the tip's own bend
-    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, nose=0.0, puff=0.0,
+    ear_l=-7.0, ear_r=-9.0, ear_wl=6.0, ear_wr=6.0, ear_tl=0.0, ear_tr=0.0, ear_bl=-6.0, ear_br=-6.0, ear_dl=0.0, ear_dr=0.0,     # tipped forward, spread, turned to open outwards, the tip's own bend, drawn down by a paw
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, nose=0.0, puff=0.0, worry=0.0, elbow=0.0,
 )
+
+
 def mirror(p):
     """The same pose facing the other way."""
     q = dict(p)
@@ -51,7 +56,7 @@ def mirror(p):
     for a, b in (('fl', 'fr'), ('fr', 'fl'), ('bl', 'br'), ('br', 'bl')):
         q[a] = (-p[b][0], *p[b][1:])
         q[a + '_p'], q[a + '_w'] = p[b + '_p'], p[b + '_w']
-    for a in ('ear_%s', 'ear_w%s', 'ear_t%s', 'ear_b%s', 'lid_%s'):
+    for a in ('ear_%s', 'ear_w%s', 'ear_t%s', 'ear_b%s', 'ear_d%s', 'lid_%s'):
         q[a % 'l'], q[a % 'r'] = p[a % 'r'], p[a % 'l']
     return q
 
@@ -59,6 +64,15 @@ def mirror(p):
 def _leg(top, ank, la, lb, pole):                                          # asked to reach too far it stretches, as a cartoon's may
     k = min(2.0, max(1.0, np.linalg.norm(ank - top) / (la + lb - 0.5)))
     return K.reach_joint(top, ank, la * k, lb * k, pole)
+
+
+def _swing(a, b):
+    """The shortest turn from direction a to direction b."""
+    v, c = np.cross(a, b), float(a @ b)
+    if c < -0.999:
+        return np.eye(3)
+    X = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + X + X @ X / (1 + c)
 
 
 def _ear(s, p, H, R, sd, lop):
@@ -73,6 +87,19 @@ def _ear(s, p, H, R, sd, lop):
         a = H + R @ v3(sd * LOP[0][0], LOP[0][1], LOP[0][2])
         lift, swing = max(-6.0, min(38.0, 0.42 * (wide - 6))), -(lean + 7) * 0.30 - bend * 0.5
         steps = np.diff(np.stack([np.polyval(np.polyfit(np.linspace(0, 1, len(LOP)), c, 4), ts) for c in np.array(LOP, float).T], 1), axis=0) * (sd, 1, 1)
+    spread, drape = np.eye(3), p['ear_d' + n]
+    if not lop:
+        C = K.camera()
+        d = C @ (R @ rot(0, 0, sd * wide) @ rot(sd * (8 + turn), 0) @ rot(0, -(lean + bend * 0.8)))[:, 1]
+        short = SHORTEST - math.hypot(d[0], d[1])
+        if short > 0:
+            side = C @ R @ v3(sd, 0, 0)
+            side = unit(v3(side[0] if abs(side[0]) > 0.2 else sd * 0.2, side[1] + 0.35, 0))
+            xy = d[:2] + side[:2] * short * 1.15
+            e = unit(v3(xy[0], xy[1], math.copysign(math.sqrt(max(0.0, 1 - min(1.0, xy @ xy))), d[2])))
+            spread = _swing(C.T @ d, C.T @ e)
+        along = R @ np.stack([np.interp(ts * 4, range(5), c) for c in np.array(DRAPE, float).T], 0) if drape > 0 else None
+    root = a
     bones = [a]
     for i in range(N):
         t = (i + 0.5) / N
@@ -83,9 +110,13 @@ def _ear(s, p, H, R, sd, lop):
             E, seg = np.stack([near, step / np.linalg.norm(step), near], 1), np.linalg.norm(step)
             near = near - (near @ E[:, 1]) * E[:, 1]
         else:
-            E = R @ rot(0, 0, sd * wide) @ rot(sd * (8 + turn), 0) @ rot(0, -(lean + bend * 1.6 * t))
+            E = spread @ R @ rot(0, 0, sd * wide) @ rot(sd * (8 + turn), 0) @ rot(0, -(lean + bend * 1.6 * t))
             near, seg = E[:, 2], EAR_L / N
-        b = a + E[:, 1] * seg
+        root = root + E[:, 1] * seg
+        b = root
+        if drape > 0:
+            b = root * (1 - drape) + (H + along[:, i + 1] * (1, 1, 1)) * drape if not lop else root
+            near = unit(near * (1 - drape) + R @ v3(sd * 0.25, 0.1, 1) * drape)
         s.limb(g, a, b, rad[i] * (1.18 if lop else 1), rad[i + 1] * (1.18 if lop else 1), flat=0.42, near=near, part='ear', rest=((0, i * EAR_L / N, 0), EAR_L / N))
         a = b
         bones.append(a)
@@ -94,6 +125,7 @@ def _ear(s, p, H, R, sd, lop):
 
 def model(p, lop=False):
     s = K.Scene()
+    s.line = 2.8                                                         # today's pen, in these units
     B = rot(p['yaw'])
     o = v3(p['x'], p['y'], p['z'])
     W = lambda q: o + B @ v3(q)
@@ -126,12 +158,16 @@ def model(p, lop=False):
         heel = ball + Rp @ v3(0, 1.8, -31)
         top = hip + Lh @ v3(sd * 19, -3, 3)
         tucked = float(K.ease((foot[1] - 4) / 18))                         # off the ground the knee comes under the belly, not up over the back
+        out = float(K.ease((top[2] - heel[2] - 8) / 26)) * float(K.ease((heel[1] - 8) / 14))       # stretched out behind: haunch, hock and foot in one tapering line
+        hang = float(K.ease((hip[1] - foot[1] - 38) / 10))
         j, heel = _leg(top, heel, 25, 27, (sd * 0.35, 0.45 - 1.25 * tucked, p['knee']))
-        s.group(n_, k=8, into='torso', kin=12, root=W(top + Lh @ v3(-sd * 2, 15, -9)), reach=27)
+        s.group(n_, k=8, into='torso', kin=12, root=W(top + Lh @ v3(-sd * 2, 15, -9)), reach=27 + 22 * max(out, hang))
         th = unit(j - top)
-        lost = 3.0 * tucked                    # carried high behind it, the thigh sinks into the flank
+        lost = 1.5 * tucked + 4.0 * out                    # carried high behind it, the thigh sinks into the flank
         s.egg(n_, W(top * 0.5 + j * 0.5 + Lh @ v3(sd * (5.5 - lost - 15 * (p['broad'] - 1)), 3.0, 1.0)), v3(11.5, 20, 17.5) * fat, B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 22, 0, -22), (11.5, 20, 17.5)))
-        s.limb(n_, W(j), W(heel), 10.5, 6.0, part='shin', rest=((0, 0, 0), 27))
+        if out > 0.05:
+            s.limb(n_, W(top + Lh @ v3(0, 2, -4)), W(j), 9 + 9 * out, 10.5 + 2.5 * out, part='thigh', rest=((sd * 22, 0, -22), 25))
+        s.limb(n_, W(j), W(heel), 10.5 + 2.0 * out, 6.0, part='shin', rest=((0, 0, 0), 27))
         f = 'foot' + n_
         s.group(f, k=4)
         s.limb(f, W(heel), W(ball), 6.0, 6.6, flat=1.0, part='foot', rest=((0, 0, 0), 31))
@@ -145,13 +181,15 @@ def model(p, lop=False):
         foot = v3(p[n_])
         Rp = rot(sd * p[n_ + '_w'], p[n_ + '_p'])
         top = chest + Lc @ v3(sd * 13, -7, 3)
-        j, ank = _leg(top, foot + Rp @ v3(0, 9.5, -2), 18, 18, (sd * 0.25, 0.0, -1))
+        e = p['elbow']                                                     # busy at the face: elbows out and in front, or the arm goes through the chin
+        j, ank = _leg(top, foot + Rp @ v3(0, 9.5, -2), 18, 18, (sd * (0.25 + 0.75 * e), -0.55 * e, -1 + 1.9 * e))
         s.group(n_, k=6, into='torso', kin=11, root=W(top), reach=26)
         s.limb(n_, W(top), W(j), 10.5, 7.6, part='arm', rest=((0, 0, 0), 18))
         s.limb(n_, W(j), W(ank), 7.6, 6.8, part='arm', rest=((0, 18, 0), 18))
         c, Rw = W(foot + Rp @ v3(0, 6.6, 3)), B @ Rp
         s.egg(n_, c, (8.6, 6.6, 10.5), Rw, part='paw', rest=((0, 0, 0), (8.6, 6.6, 10.5)))
-        _toes(s, c, Rw, (8.6, 6.6, 10.5), 2.7)
+        if p['broad'] < 1.2:                                               # tucked in for a rest: two plain ovals, as today's
+            _toes(s, c, Rw, (8.6, 6.6, 10.5), 2.7)
         feet[n_] = (W(foot), foot[1] + p['y'] < 0.4)
     # --- the scut
     a = math.radians(p['tail'])
@@ -176,7 +214,7 @@ def model(p, lop=False):
     nz = p['nose']
     f = 1 + 0.18 * nz
     nose = [(x * f, (y + 14) * (1 - 0.22 * nz) - 14 + 2.4 * nz) for x, y in NOSE]
-    s.face = K.Face(H, R, SKULL, EYES, nose=nose, mouth=[[(x * (1 + 0.1 * nz), y + 1.9 * nz) for x, y in m] for m in MOUTH], blush=(39, -19.6 + 1.2 * nz, 10.6, 5.7),
+    s.face = K.Face(H, R, SKULL, EYES, nose=nose, mouth=[[(x * (1 + 0.1 * nz) * (1 - 0.35 * p['worry']), (y + 23) * (1 - 1.7 * p['worry']) - 23 + 1.9 * nz) for x, y in m] for m in MOUTH], blush=(39, -19.6 + 1.2 * nz, 10.6, 5.7),
                     lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
                     mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], muzzle=7.0, mouth_at=(0.0, -22.0), shine=0.72)
     return s
@@ -191,7 +229,7 @@ def _toes(s, c, Rw, r, gap):
 # --- markings: tests on places on the resting rabbit -------------------------------------------------------------------------
 def ear_in(q):
     t = q[:, 1] / EAR_L
-    return (q[:, 2] > 0) & (t > 0.10) & (np.abs(q[:, 0]) < np.interp(t, *zip(*EAR)) - 4.8 - 4.0 * np.clip((t - 0.8) * 5, 0, 2))
+    return (q[:, 2] > 0) & (t > 0.10) & (np.abs(q[:, 0]) < np.interp(t, *zip(*EAR)) - 4.8 - 7.0 * np.clip((t - 0.80) * 6, 0, 2) ** 2)
 
 
 def eye_patches(q):

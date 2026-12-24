@@ -1,6 +1,6 @@
 """Stills on one sheet, for the rabbit and the hedgehog:
 
-    python design/studio/rabhog_stills.py MODULE OUT.png POSE[/LOOK][@TURN] ...      a pose by name, turned round by TURN degrees
+    python design/studio/rabhog_stills.py MODULE OUT.png POSE[/LOOK][@TURN] ...      a pose by name, or CLIP:SECONDS, turned round by TURN degrees
 
     --quick  a quarter of the pixels    --zoom 1|2|3    --cols N    --paper  a light ground"""
 import importlib
@@ -18,7 +18,7 @@ from PIL import Image, ImageDraw
 def one(mod, spec, zoom):
     name, _, turn = spec.partition('@')
     name, _, look = name.partition('/')
-    p = dict(mod.POSES[name])
+    p = dict(mod.CLIPS[name.split(':')[0]].pose(float(name.split(':')[1])) if ':' in name else mod.POSES[name])
     if turn:
         p.update(yaw=p['yaw'] + float(turn), hyaw=p['hyaw'] + float(turn))
     g = K.solve(mod.model(p))
