@@ -218,7 +218,7 @@ func _who_art() -> Control:
 
 func _who_body(body: VBoxContainer) -> void:
 	var c := K.c
-	body.add_child(_para("Everyone is invited. Click any you would rather leave out. You can change this any time, on their page in the Collection."))
+	body.add_child(_para("They are all coming already. Click one only to leave it out, and again to invite it back. You can change this any time in the Collection."))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 6)
@@ -246,7 +246,9 @@ func _who_body(body: VBoxContainer) -> void:
 		if not on:
 			well.modulate.a = 0.45
 		v.add_child(well)
-		var name := UI.label(Collection.species_name(sp), 12, c.ink, 800)
+		# Left out says so: with only the tick gone, readers who clicked their
+		# favourite to pick it never saw that it was now off.
+		var name := UI.label(Collection.species_name(sp) if on else "No %s" % Collection.species_name(sp).to_lower(), 12, c.ink if on else c.ink2, 800)
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(name)
 		b.add_child(v)
@@ -402,7 +404,7 @@ func _tray_art() -> Control:
 func _tray_body(body: VBoxContainer) -> void:
 	var c := K.c
 	body.add_child(_para("Critter Overlay lives down by the clock. Windows tucks new icons behind the little arrow: click that, then the kitten, for the menu."))
-	body.add_child(_para("On a call? This hides everyone, and brings them back:"))
+	body.add_child(_para("On a call? This hides everyone until you press it again:"))
 	body.add_child(K.keys(Settings.key_text(main.settings.value("system.pause_key"))))
 	var row := PanelContainer.new()
 	var rs := K.box(c.ground, 14)

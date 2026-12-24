@@ -2635,7 +2635,7 @@ func spawn_now() -> bool:
 		return false
 	if not economy.pay_spawn():
 		toasts.show_note(Icons.berry(40), "Spawn now", "Not enough berries",
-			"A critter costs %d berries, and you have %d. Focus time earns more." % [Economy.SPAWN_PRICE, economy.berries])
+			"A critter costs %d berries, and you have %d. You earn about one a minute at your computer." % [Economy.SPAWN_PRICE, economy.berries])
 		return false
 	if paused:
 		_set_paused(false)

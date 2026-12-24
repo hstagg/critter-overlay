@@ -76,7 +76,7 @@ const TAB_SAYS := {
 	"world": "How the living world behaves, and how rare things get.",
 	"sound": "Little squeaks, peeps and bloops when you pop a critter.",
 	"system": "Startup, shortcuts, updates and the small print.",
-	"codes": "Which edition you have, and where to get the full one. You get a code when you buy the full edition or a pack; type it in below.",
+	"codes": "Which edition you have, and where to get the full one. You get a code when you buy the full edition or a pack; paste it in below.",
 }
 
 
@@ -259,7 +259,7 @@ func _home(body: VBoxContainer) -> void:
 
 	var recent := K.vbox(0)
 	var rhd := K.hbox(8)
-	var rl := UI.label("Recent sightings", 16, c.ink, 800)
+	var rl := UI.label("Recent rare visitors", 16, c.ink, 800)
 	rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rhd.add_child(rl)
 	var open := LinkButton.new()

@@ -280,7 +280,7 @@ func _build() -> void:
 				rh.add_child(_label("Rare Hour until %s" % info.rare_hour_until, 13, c.rh_ink, 800))
 				bc.add_child(rh)
 		"paused":
-			bc.add_child(_wrap(("Your time still counts towards the next gift." if info.gift_min >= 0.0 else "Your time still counts.") + " Resume to bring everyone back.", 13, c.ink2))
+			bc.add_child(_wrap("Everyone stays hidden until you resume. " + ("Your time still counts towards the next gift." if info.gift_min >= 0.0 else "Your time still counts."), 13, c.ink2))
 		_:
 			bc.add_child(_wrap("Away for %s. %s curled up asleep." % [_mins(info.away_min), _sleepers()], 13, c.ink2))
 	# The berries, whatever else the box says: they used to show only when no
@@ -305,7 +305,7 @@ func _build() -> void:
 	var count := _chip("%d/%d" % [info.found, info.found_total], Palette.tier("legendary", _dark).ink, Palette.tier("legendary", _dark).tint, Color.TRANSPARENT)
 	if info.mode == "paused":
 		items.add_child(_item("play", "Resume critters", c, pause_pressed, hint, true))
-		items.add_child(_item("sparkle", "Spawn a critter", c, spawn_pressed, price))
+		items.add_child(_item("sparkle", "Spawn and resume", c, spawn_pressed, price))   # main.gd spawn_now: it brings everyone back
 	else:
 		items.add_child(_item("sparkle", "Spawn a critter", c, spawn_pressed, price))
 		items.add_child(_item("pause", "Pause and hide", c, pause_pressed, hint))

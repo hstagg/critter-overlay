@@ -839,8 +839,8 @@ func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 		["PNG, JPG or WebP", "Slides along"], "Pick a picture", func():
 			view = "list"   # once kept, the new critter shows in the grid
 			importer.pick(), ""])
-	# In the free edition the way that is open is the one to start with: "Start
-	# here" stood on the first card, which is locked there.
+	# In the free edition the way that is open says so: "Start here" stood on
+	# the first card, which is locked there.
 	if not full:
 		ways[-1][2].insert(0, "Free")
 	for x in ways:
@@ -848,7 +848,7 @@ func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 			var way: String = x[5]
 			body.add_child(_way_card(x[0], x[1], x[2], "See what it does", func(): _go("lock", way), "", true))
 		else:
-			body.add_child(_way_card(x[0], x[1], x[2], x[3], x[4], "" if full else "Start here"))
+			body.add_child(_way_card(x[0], x[1], x[2], x[3], x[4], "" if full else "Ready to use now"))
 	if Customs.way_on("share"):
 		var code := [""]
 		var row := K.hbox(10)

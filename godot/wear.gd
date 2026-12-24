@@ -42,9 +42,9 @@ const PRICES := {"small": 50, "medium": 250, "large": 1500, "showpiece": 8000, "
 # visitors roll with.
 const PERKS := {
 	"disco_headphones": {"behaviour": "dance", "text": "Dances now and then"},
-	"aviator_cap": {"behaviour": "fly", "text": "Takes off and floats about"},
-	"confetti_crown": {"behaviour": "celebrate", "text": "Celebrates with confetti"},
-	"lucky_charm": {"luck": 1.5, "text": "Its kind arrive luckier"},
+	"aviator_cap": {"behaviour": "fly", "text": "Flies now and then"},
+	"confetti_crown": {"behaviour": "celebrate", "text": "Throws confetti"},
+	"lucky_charm": {"luck": 1.5, "text": "Luckier for its kind"},
 }
 
 # Visitors bringing a present (design decision, 2026-10-06): the chance an arrival
