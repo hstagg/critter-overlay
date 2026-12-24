@@ -10,7 +10,7 @@ import math
 import kit as K
 from kit_act import act, add, blink, both, bump, hold, wave
 from scene_parts import all_feet, bounce, dozing, knock, putter, rooted, RUN
-from unicorn_clips import EARS, POSES as P0, SPECIES, TAU, W0, but, clip as _clip, seat
+from unicorn_clips import EARS, POSES as P0, SPECIES, TAU, T0, but, clip as _clip, seat
 from unicorn_model import LOOKS, SIT, STAND, model  # noqa: F401  (kit_out reads LOOKS and model here)
 
 USES = ('unicorn_model', 'unicorn_poses', 'unicorn_clips', 'unicorn_scenes', 'scene_parts', 'kit_act', 'unicorn_r3')
@@ -149,7 +149,7 @@ def bumped(late, side):
     feet = {f: [(a, b, [((a + b) / 2, (STAND[f][0], 14 if f[0] == 'f' else 9, STAND[f][2] + (6 if f[0] == 'f' else 14)), -20)])] for f in ('fl', 'fr', 'bl', 'br')}
     for f, (p, q) in dict(fr=(1.52, 2.08), bl=(1.56, 2.12), fl=(1.66, 2.22), br=(1.70, 2.26)).items():      # a step up to its friend, and back
         feet[f] += [(p + late, p + 0.16 + late, 8), (q + late, q + 0.15 + late, 7)]
-    f = act(2.5, [(0, W0), (0.10, but(STAND, hyaw=46.0, head=(0, 134, 58))), (0.12, dict(lid_l=1.0, lid_r=1.0, tight=1.0)),      # it does not see it coming
+    f = act(2.5, [(0, T0), (0.10, but(STAND, hyaw=46.0, head=(0, 134, 58))), (0.12, dict(lid_l=1.0, lid_r=1.0, tight=1.0)),      # it does not see it coming
                   (OFF - 0.01, but(STAND, hyaw=44.0, head=(0, 130, 49), chest=(0, 60, 15), hip=(0, 60, -31), fat=1.05, lid_l=1.0, lid_r=1.0, tight=1.0, ear_l=-22.0, ear_r=-22.0)),
                   (0.32 + late, dict(lid_l=0.0, lid_r=0.0, tight=0.0, wide=1.16)), (0.41 + late, but(STAND, hyaw=34.0, hip=(0, 57, -26), hip_p=10.0, chest=(0, 67, 23), chest_p=12.0, head=(0, 146, 48), hpitch=11.0, wide=1.16, ear_l=-14.0, ear_r=-14.0)),
                   (0.65 + late, but(STAND, hyaw=32.0, hip=(0, 50, -30), chest=(0, 51, 24), head=(0, 119, 56), hpitch=-1.0, fat=1.05, wide=1.14)), (0.83 + late, but(STAND, hyaw=32.0, head=(0, 139, 57), hpitch=8.0)),

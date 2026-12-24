@@ -58,4 +58,7 @@ The same judge again: 13 of 15 SHOW. What it still saw, and what was done:
 | The bump: they smile across a gap when they make up | defect | six units closer each, and they stay touching a quarter of a second |
 | The greeting: the unicorn's muzzle covers half the panda's nose | defect | seven units back: outline to outline |
 | A brown chip of the panda's mouth on its far cheek in the bump | defect | its face turned a little further to the front |
+| The unicorn dips in one frame as the bump begins | defect | it starts from its trot, which is how it arrives |
 | The panda licks the temple, not the cheek | taste, taken | nine units lower |
+
+All 15 ended at SHOW.
