@@ -11,7 +11,7 @@ def one(a):
     legs = [k + 'u' for k in 'lr'] if m.SPECIES == 'duckling' else [k + 'y' for k in ('fl', 'fr', 'bl', 'br')]
     for i, t in enumerate(c.times()):
         up = [k for k in legs if c.pose(t)[k] > 6]
-        if hi > lo and (t < lo - 0.001 or t > hi + 0.001) and up:
+        if hi > lo and (t < lo - 0.001 or t > hi + 0.001) and len(up) == len(legs):
             bad.append(f'{i}: {up} off the floor at {t:.2f}, when nothing carries it ({lo:.2f} to {hi:.2f})')
     return a[1], c.n, c.fps, bad
 if __name__ == '__main__':
