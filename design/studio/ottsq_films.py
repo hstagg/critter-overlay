@@ -1,7 +1,10 @@
 """The otter's and squirrel's films for the review pack: `python ottsq_films.py [name ...]`, into out/<species>/film/ and, for the
 two together, out/otter/film/pair-*.mp4 (not committed). Frames must be drawn first, and ottsq_small.py run."""
+import os
+import subprocess
 import sys
 
+import kit as K
 import kit_out as KO
 import kit_stage as S
 import otter_clips as O
@@ -27,8 +30,9 @@ MOVES = {
         '5-run-and-slide': [('walk', 2), 'lope-in', ('lope', 4), 'slide-in', ('slide', 2), 'slide-out', ('walk', 2)],
         '6-nap': ['sit-rest', 'settle', ('nap', 3), 'wake', 'sit-rest'],
         '7-little-things': ['sit-rest', 'yawn', 'sneeze', 'shake_off', 'listen', 'ear_flick', 'tail_swish', 'sit_and_look', 'wake_up', 'sit-rest'],
-        '8-with-you': ['sit-rest', 'hello', 'tickle', 'sit-rest', 'pickup', ('held', 2), 'let-go', ('air', 1), 'land', 'dizzy', 'sit-rest'],
-        '9-splash': ['stand-rest', 'splash_play-a', 'stand-rest']},
+        '8-with-you': ['sit-rest', 'hello', 'tickle', 'sit-rest', 'pickup', ('held', 2), 'let-go', 'air', 'land', 'dizzy', 'sit-rest'],
+        '9-wall': ['wall-on', ('climb', 4), 'wall-off', 'air', 'land', 'sit-rest'],
+        '10-other-moves': ['stretch', 'sit-down-still', 'hop', 'stand-up', 'lope-in', ('lope', 2), 'lope-out', 'turn-still', 'sit-down', 'stand-up-still', 'stand-rest']},
     Q: {'1-dash-to-sit': ['launch', ('dash', 5), 'stop', 'sit-down', 'sit-rest'],
         '2-stop-start-turn': ['stand-rest', 'launch', ('dash', 3), 'stop', 'freeze', 'launch', ('dash', 2), 'stop', 'turn', 'launch', ('dash', 4), 'stop', 'stand-rest'],
         '3-chitter-and-lookout': ['sit-rest', 'chitter', 'sit-rest', 'stand_lookout', 'sit-rest'],
@@ -36,7 +40,9 @@ MOVES = {
         '5-acorn': ['sit-rest', 'nut-fetch', 'nut-turn', ('nut-nibble', 2), 'nut-tuck', 'sit-rest'],
         '6-nap': ['sit-rest', 'settle', ('nap', 3), 'wake', 'sit-rest'],
         '7-little-things': ['sit-rest', 'yawn', 'sneeze', 'shake_off', 'listen', 'ear_flick', 'tail_swish', 'sit_and_look', 'wake_up', 'sit-rest'],
-        '8-with-you': ['sit-rest', 'hello', 'tickle', 'sit-rest', 'pickup', ('held', 2), 'let-go', ('air', 1), 'land', 'dizzy', 'sit-rest']},
+        '8-with-you': ['sit-rest', 'hello', 'tickle', 'sit-rest', 'pickup', ('held', 2), 'let-go', 'air', 'land', 'dizzy', 'sit-rest'],
+        '9-wall': ['wall-on', ('climb', 4), 'wall-off', 'air', 'land', 'sit-rest'],
+        '10-other-moves': ['stretch', 'sit-down', 'hop', 'nut-take', 'nut-nibble', 'nut-tuck', 'stand-up', 'stand-rest']},
 }
 PARTS = dict(sniff=('',), stare_contest=('-in', ('-loop', 3), '-out'), play_bow=('',), mutual_groom=('-in', ('-loop', 2), '-out'), sit_together=('-in', ('-loop', 2), '-out'), bump=('',))
 
@@ -54,10 +60,39 @@ def pair(base, a, b):
     return [S.Actor(a, ra, x=-xa), S.Actor(b, rb, x=xb, face=-1)]
 
 
+
+def lifted(m, rows):
+    """The same clips with the hand and the fall put in: the game moves the window, so the clips do not."""
+    top = 4 * m.CLIPS['climb'].path(m.CLIPS['climb'].T)[1] if 'climb' in dict(r if isinstance(r, tuple) else (r, 1) for r in rows) else 150.0
+    T, fast = m.CLIPS['let-go'].T, 2200.0
+    v = 0.0 if 'climb' in str(rows) else fast * T
+    gone = 0.0 if 'climb' in str(rows) else 0.5 * fast * T * T
+
+    def fall(t):
+        return -(v * t + 0.5 * fast * t * t)
+    left = top - gone
+    fall.T = (-v + (v * v + 2 * fast * left) ** 0.5) / fast
+    ups = {'pickup': lambda t: 150.0 * float(K.ease(t / m.CLIPS['pickup'].T)), 'let-go': lambda t: -0.5 * fast * t * t, 'air': fall}
+    return [(r, 1, ups[r]) if r in ups else r for r in rows]
+
+
+def views(m):
+    """The walks that are not side-on, all at once, each kept in the middle of its own quarter."""
+    w, out = 'walk' if m is O else 'dash', f'out/{m.SPECIES}/film'
+    parts = [S.film('part-' + d, [S.Actor(m, [(f'{w}-{d}', 6 if m is O else 12)])], out, {f'{w}-{d}': d.replace('-', ', ').replace('threequarter', 'three-quarter').capitalize()}, size=(480, 330), tail=0, keep=True)
+             for d in ('threequarter', 'towards', 'away-threequarter', 'away')]
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *[a for p in parts for a in ('-i', p)], '-filter_complex', '[0][1]hstack[a];[2][3]hstack[b];[a][b]vstack', '-c:v', 'libx264',
+                    '-threads', '2', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', f'{out}/11-other-ways.mp4'], check=True)
+    for p in parts:
+        os.remove(p)
+    return f'{out}/11-other-ways.mp4'
+
+
 FILMS = {}
 for m, sets in MOVES.items():
     for n, rows in sets.items():
-        FILMS[f'{m.SPECIES}-{n}'] = (lambda m=m, n=n, rows=rows: S.film(n, [S.Actor(m, rows)], f'out/{m.SPECIES}/film', NAMES))
+        FILMS[f'{m.SPECIES}-{n}'] = (lambda m=m, n=n, rows=rows: S.film(n, [S.Actor(m, lifted(m, rows), x=-(45.0 if m is O else 56.0) if 'wall' in n else 0.0)], f'out/{m.SPECIES}/film', NAMES, wall=68.0 if 'wall' in n else None))
+    FILMS[f'{m.SPECIES}-11-other-ways'] = lambda m=m: views(m)
 for base in PARTS:
     for w, a, b in (('otter-first', O, Q), ('squirrel-first', Q, O)):
         FILMS[f'pair-{base}-{w}'] = lambda base=base, w=w, a=a, b=b: S.film(f'pair-{base}-{w}', pair(base, a, b), 'out/otter/film', NAMES, follow=False)

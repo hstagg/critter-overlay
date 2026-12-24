@@ -2,7 +2,9 @@
 a phone or a PC. Films that are not made yet are left out and listed on the console."""
 import base64
 import html
+import glob
 import io
+import json
 import os
 import sys
 
@@ -20,15 +22,36 @@ PAGE = [
         ('film', 'otter/film/2-walk-and-turn', 'Setting off, turning round, stopping'), ('film', 'otter/film/5-run-and-slide', 'The rolling run and the belly slide'),
         ('film', 'otter/film/3-belly-roll', 'Rolling about on its back'), ('film', 'otter/film/4-wash-and-look', 'Washing its face, and standing up to look'), ('film', 'otter/film/6-nap', 'A nap'),
         ('film', 'otter/film/7-little-things', 'The little things it does while it sits'), ('film', 'otter/film/8-with-you', 'With you: hello, a tickle, picked up, dropped'),
+        ('film', 'otter/film/9-wall', 'Up a wall, and off it'), ('film', 'otter/film/10-other-moves', 'A stretch, a hop, getting up, and the plainer ways of sitting and turning'), ('film', 'otter/film/11-other-ways', 'Walking the other ways'),
         ('sheet', 'otter/otter-versions.png', 'The common, sea and snow otters'), ('sheet', 'otter/otter-wear.png', 'In a hat, glasses and a scarf')]),
     ('The squirrel', [
         ('film', 'squirrel/film/1-dash-to-sit', 'A dash, a dead stop, and up to face you'), ('sheet', 'squirrel/squirrel-eight-sides.png', 'From eight sides, beside today\'s drawings'),
         ('film', 'squirrel/film/2-stop-start-turn', 'Stop and start, freezing, turning round'), ('film', 'squirrel/film/3-chitter-and-lookout', 'Telling you off, and the lookout'),
         ('film', 'squirrel/film/5-acorn', 'Finding its acorn, nibbling it, hiding the rest'), ('film', 'squirrel/film/4-wash', 'A wash'), ('film', 'squirrel/film/6-nap', 'A nap, under its own tail'),
         ('film', 'squirrel/film/7-little-things', 'The little things it does while it sits'), ('film', 'squirrel/film/8-with-you', 'With you: hello, a tickle, picked up, dropped'),
+        ('film', 'squirrel/film/9-wall', 'Up a wall, and off it'), ('film', 'squirrel/film/10-other-moves', 'A stretch, a hop, being given an acorn, getting up'), ('film', 'squirrel/film/11-other-ways', 'Dashing the other ways'),
         ('sheet', 'squirrel/squirrel-versions.png', 'The common, cinnamon and snowy squirrels'), ('sheet', 'squirrel/squirrel-wear.png', 'In a hat, glasses and a scarf')]),
     ('Together', [('film', 'otter/film/splash', 'The otter and the duckling in a puddle')] + [('film', f'otter/film/pair-{b}-{"squirrel" if b == "mutual_groom" else "otter"}-first', t) for b, t in PAIRS]),
 ]
+CHOICES = [                                                             # what was picked, and the other way it could go
+    'The squirrel keeps its acorn in its tail, and hides what is left there again. The other way: the acorn is simply in its paws, as today.',
+    'The otter ends its run in a slide on its belly. The other way: it only runs.',
+    'When a friend is taller, the squirrel stands up on its back legs to reach. The other way: the taller one bends down.',
+    'The squirrel waves with the paw away from its tail, so that you can see it. The otter waves with the other one.',
+]
+JUDGE = 'A fresh judge last saw the hello, the wash, the splash and the acorn. It passed the first three. It turned the acorn down because it popped out of the tail; the acorn now sinks into the fur, and the bump now shows them walking up. Neither has been back to the judge, and nor have the films of the wall, the other moves and the other ways of walking.'
+
+
+def facts(root):
+    """How many pictures each has drawn, for how long, and how heavy they are at real size."""
+    rows = []
+    for s in ('otter', 'squirrel'):
+        ticks = [json.load(open(p))['ticks'] for p in glob.glob(f'{root}/{s}/frames/*.json')]
+        size = sum(os.path.getsize(p) for p in glob.glob(f'{root}/{s}/frames/common/**/*.png', recursive=True)) / 1e6
+        rows.append(f'<p><b>The {s}.</b> {len(ticks)} moves, {sum(map(len, ticks))} pictures, {sum(map(sum, ticks)) / 30:.0f} seconds in all; {size:.1f} MB for one version at real size.</p>')
+    return ''.join(rows)
+
+
 CSS = """body{margin:0;background:#1c1823;color:#efe9f5;font:17px/1.5 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:24px 16px 60px}
 h1{font-size:28px;margin:0 0 16px}h2{font-size:23px;margin:44px 0 4px}p{margin:0 0 10px;color:#cfc5da}p b{color:#efe9f5}
 figure{margin:18px 0 0}figcaption{margin:0 0 6px;font-weight:600}video,img{width:100%;display:block;border-radius:12px;background:#272130}"""
@@ -60,7 +83,7 @@ def main(out, root='out', only=None):
             body.append(f'<h2>{title}</h2>' + ''.join(got))
     top = ''.join(f'<p><b>{a}.</b> {html.escape(b)}</p>' for a, b in LINES)
     open(out, 'w', encoding='utf-8').write(f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>The otter and the squirrel</title><style>{CSS}</style>'
-                                            f'<main><h1>The otter and the squirrel</h1>{top}{"".join(body)}</main><script>{PLAY}</script></html>')
+                                            f'<main><h1>The otter and the squirrel</h1>{top}{"".join(body)}<h2>What I chose, and the other way</h2>{"".join(f"<p>{html.escape(c)}</p>" for c in CHOICES)}<h2>What the judge last said</h2><p>{html.escape(JUDGE)}</p><h2>How big they are</h2>{facts(root)}</main><script>{PLAY}</script></html>')
     print(out, f'{os.path.getsize(out) / 1e6:.1f} MB', '| not made yet:', ', '.join(missing) or 'nothing')
 
 

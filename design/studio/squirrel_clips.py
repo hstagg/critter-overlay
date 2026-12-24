@@ -267,7 +267,7 @@ BOW = but(STAND, hip=(0, 53, -26), hip_p=-14.0, chest=(0, 30, 28), chest_p=-8.0,
 REACH = but(STAND, hip=(0, 43, -14), hip_p=8.0, chest=(0, 58, 36), chest_p=18.0, head=(0, 116, 68), hpitch=16.0, fl=(13, 0, 30), fr=(-13, 0, 44), tail=(16, 44, 88, 150))
 WALL = but(STAND, off=200.0, hip=(0, 42, 20), hip_p=84.0, chest=(0, 92, 18), chest_p=80.0, belly=0.0, fat=0.97, head=(0, 150, 0), hyaw=36.0, hpitch=10.0, fl=(15, 116, 58), fr=(-15, 100, 58), fl_p=90.0, fr_p=90.0,
            bl=(20, 20, 58), br=(-20, 34, 58), bl_p=90.0, br_p=90.0, bl_w=16.0, br_w=16.0, tail=(-66, -40, 10, 84), tail_w=(0, 0, 0, 0))
-ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.0, hop=0.8, climb_t=0.55, grab=44.0, lag=dict(tail=0.10, tail_w=0.12, ear_l=0.05, ear_r=0.05), tall=38.0)
+ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.0, hop=0.8, climb_t=0.55, grab=44.0, lag=dict(tail=0.10, tail_w=0.12, ear_l=0.05, ear_r=0.05), tall=38.0, wall_in=56.0)
 
 
 # --- something in its paws: the acorn is a picture of its own, laid at the record's `grip` with the paws (scene.over) on top ------------------------
