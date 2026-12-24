@@ -321,7 +321,7 @@ def _work(job):
                     if l2 == lk:
                         K.shrink(im, a, K.over(z)).save(f, compress_level=3)
                         if s.over:                                     # what goes over a thing held or worn, as its own picture
-                            K.shrink(im, K.layer(g, a, s.over), K.over(z)).save(f[:-4] + '-over.png', compress_level=3)
+                            K.shrink(im, K.layer(g, a, s.over, s.over_front), K.over(z)).save(f[:-4] + '-over.png', compress_level=3)
             json.dump(rec, open(out_dir(mod, 'frames', '_rec', clip) + f'/{k:03d}.json', 'w'))
             done.append((k, rec))
     return clip, done

@@ -133,6 +133,7 @@ class Scene:
         self.groups, self.parts = {}, []
         self.gloom = []
         self.face, self.marks, self.record, self.over = None, [], {}, ()     # over: groups also saved on a sheet of their own
+        self.over_front = None                                         # and only what of them is nearer than this depth
 
     def group(self, name, k=10.0, into=None, kin=0.0, root=None, reach=30.0, ink=True):
         """Forms in one group melt together by k. With `into`, the group also melts into that (earlier) group by kin,
