@@ -16,21 +16,27 @@ import kit_out as O
 
 class Actor:
     def __init__(self, mod, rows, x=0.0, face=1, look='common', wait=0.0):
-        """rows: [clip or (clip, times) or (module, clip, times)]. wait: seconds before it starts (it stands on its first frame)."""
+        """rows: [clip or (clip, times) or (clip, times, up) or the same with the module first]. up: how far a hand lifts it, or it falls,
+        over the clip, in units. wait: seconds before it starts (it stands on its first frame)."""
         self.look, self.ticks = look, []
         y, recs = 0.0, {}
         for r in rows:
             r = (r,) if isinstance(r, str) else r
             m, r = (mod, r) if isinstance(r[0], str) else (r[0], r[1:])
-            clip, times = r[0], (r[1:] or (1,))[0]
+            clip, times, up = r[0], (r[1:] or (1,))[0], (r[2:] or (0.0,))[0]
             c = m.CLIPS[clip]
             rs = recs.setdefault((m.__name__, clip), O.recs(m, clip))
             end = c.path(c.T) if c.path else (0, 0)
-            for _ in range(times):
+            for turn in range(times):
+                tk = 0
                 for k, q in enumerate(rs):
                     hold = c.ticks[k] - (1 if not c.loop and k == len(rs) - 1 else 0)      # the next clip's first frame is this one's last
-                    self.ticks += [(m, clip, k, q, x + face * q['path'][0], y + q['path'][1], face)] * hold
+                    for _ in range(hold):
+                        u = (turn + tk / sum(c.ticks)) / times
+                        self.ticks.append((m, clip, k, q, x + face * q['path'][0], y + q['path'][1] + up * (u * u if up < 0 else u * u * (3 - 2 * u)), face))
+                        tk += 1
                 x, y = x + face * end[0], y + end[1]
+            y += up
             if c.b == 'back':
                 face = -face
         self.ticks = [self.ticks[0]] * round(wait * O.TICK) + self.ticks
@@ -53,8 +59,9 @@ def lay(sh, im, X, Y):
         sh.alpha_composite(im, (max(0, X), max(0, Y)), (max(0, -X), max(0, -Y)))
 
 
-def film(name, actors, out, captions=None, zoom=3, size=(960, 540), bg=O.NIGHT, tail=0.4, follow=True, dress=None):
-    """out: a folder. dress(actor number, picture, clip, k, zoom) may change a frame's picture before it is laid."""
+def film(name, actors, out, captions=None, zoom=3, size=(960, 540), bg=O.NIGHT, tail=0.4, follow=True, dress=None, wall=None):
+    """out: a folder. dress(actor number, picture, clip, k, zoom) may change a frame's picture before it is laid.
+    wall: where a wall stands, in units along the ground."""
     captions, cache = captions or {}, {}
     n = max(len(a.ticks) for a in actors) + round(tail * O.TICK)
     ground, small = size[1] - 60, (size[0] - 150, 150)
@@ -86,6 +93,9 @@ def film(name, actors, out, captions=None, zoom=3, size=(960, 540), bg=O.NIGHT, 
             for m in range(-12, 13):                                    # posts along the ground, so its travel shows
                 gx = size[0] / 2 + (m * 100 - cam % 100) * s
                 d.line((gx, ground, gx, ground + 6), fill=(96, 86, 112, 255))
+            if wall is not None:
+                gx = size[0] / 2 + (wall - cam) * s
+                d.rectangle((gx, 0, gx + 10, ground), fill=(62, 54, 76, 255))
             for j, (a, (mod, clip, k, r, x, y, face)) in reversed(list(enumerate(zip(actors, now)))):        # the first is in front
                 for z, ox, gy in ((zoom, size[0] / 2, ground), (1, small[0], small[1])):
                     p, X, Y = picture(load(j, a, mod, clip, k, z), r, x - cam, y, face, z, r['px'] * z)

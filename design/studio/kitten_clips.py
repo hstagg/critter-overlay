@@ -386,12 +386,16 @@ def climb(t):
 C0 = climb(0)
 POSES['wall'] = C0
 clip('climb', climb, CLIMB_T, 'wall', 'wall', loop=True, fps=30, path=lambda t: (0, REACH / 0.7 * t / CLIMB_T))
+# it stands with its nose to the wall, so it steps in as it rears, and pushes off again
+IN = 48.0
+UP_TO = lambda t: (IN * float(K.ease((t - 0.14) / 0.40)), 0)
 clip('wall-on', act(0.6, [(0, STAND), (0.16, dict(hip=(0, 52, -36), chest=(0, 52, 24), head=(0, 114, 46), hpitch=12.0)),
                           (0.38, dict(hip=(0, 54, -2), hip_p=46.0, chest=(0, 98, 26), chest_p=60.0, head=(0, 160, 18), hyaw=34.0, tail=(-20, -20, 0, 20))), (0.6, C0)],
                     dict(fr=[(0.18, 0.46, [(0.34, (-18, 100, 84), 50)])], fl=[(0.2, 0.5, [(0.36, (18, 116, 82), 50)])],
-                         br=[(0.34, 0.58, 0.1)], bl=[(0.36, 0.6, 0.1)]), lag=TAIL), 0.6, 'stand', 'wall', fps=30)
-clip('wall-off', act(0.55, [(0, C0), (0.14, dict(hip=(0, 46, 40), head=(0, 158, -4))), (0.55, but(AIR))], {f: [(0.10, 0.5, 0.1)] for f in ('fl', 'fr', 'bl', 'br')}, lag=dict(tail=0.05)),
-     0.55, 'wall', 'air', fps=30)
+                         br=[(0.26, 0.54, 8)], bl=[(0.32, 0.6, 8)]), path=UP_TO, lag=TAIL), 0.6, 'stand', 'wall', fps=30, path=UP_TO)
+OFF = lambda t: (-56 * float(K.ease((t - 0.08) / 0.38)), 0)
+clip('wall-off', act(0.55, [(0, C0), (0.14, dict(hip=(0, 46, 40), head=(0, 158, -4))), (0.55, but(AIR))], {f: [(0.10, 0.5, 0.1)] for f in ('fl', 'fr', 'bl', 'br')}, path=OFF, lag=dict(tail=0.05)),
+     0.55, 'wall', 'air', fps=30, path=OFF)
 
 
 # --- glad to see you ----------------------------------------------------------------------------------------------------------------------------------

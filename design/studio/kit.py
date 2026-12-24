@@ -485,8 +485,8 @@ def _pen(g):
         wt = np.where(touch, np.maximum(wt, 0.8), wt)
         room = np.where(touch & (j <= 3.0), 2.5, -0.6)                    # a crease is drawn on both its sides, or it comes out dashed
         m = wt > 0
-        seeds.append((yy[m], xx[m], z[m], wt[m], i1[m], room[m]))
-    yy, xx, zz, ww, gg, rr = (np.concatenate([a[i] for a in seeds]) for i in range(6))
+        seeds.append((yy[m], xx[m], z[m], wt[m], i1[m], room[m], np.where(room > 0, i0, i1)[m]))
+    yy, xx, zz, ww, gg, rr, g2 = (np.concatenate([a[i] for a in seeds]) for i in range(7))
     # A crease that comes and goes would be dots and dashes: where less than half of it is there it fades out instead.
     here = np.zeros((h, w), np.float32)
     here[yy, xx] = 1
@@ -494,8 +494,8 @@ def _pen(g):
     full = np.minimum(_box(here, b) / (2 * b + 1), 1)[yy, xx]
     ww = np.where(rr > 0, ww * np.clip((full - 0.3) / 0.4, 0, 1), ww)
     m = ww > 0.25
-    yy, xx, zz, ww, gg, rr = (q[m] for q in (yy, xx, zz, ww, gg, rr))
-    ink, own = np.zeros(h * w, bool), np.full(h * w, -1, np.int8)
+    yy, xx, zz, ww, gg, rr, g2 = (q[m] for q in (yy, xx, zz, ww, gg, rr, g2))
+    ink, own, own2 = np.zeros(h * w, bool), np.full(h * w, -1, np.int8), np.full(h * w, -1, np.int8)
     flat = d.ravel()
     lev = np.clip((ww * 5).round().astype(int), 2, 5)
     for l in range(2, 6):
@@ -512,7 +512,8 @@ def _pen(g):
         near = flat[i] < np.broadcast_to((zz + rr)[m][:, None], Y.shape)[ok]
         ink[i[near]] = True
         own[i[near]] = np.broadcast_to(gg[m][:, None], Y.shape)[ok][near]
-    g.ink, g.inkof = ink.reshape(h, w), own.reshape(h, w)                # and whose line it is
+        own2[i[near]] = np.broadcast_to(g2[m][:, None], Y.shape)[ok][near]
+    g.ink, g.inkof, g.inkby = (q.reshape(h, w) for q in (ink, own, own2))      # and whose line it is: a crease is both forms'
 
 
 # --- the face ----------------------------------------------------------------------------------------------------------
@@ -809,7 +810,9 @@ def layer(g, a, keep, front=None):
     k = [names.index(q) for q in keep]
     face = names.index(g.scene.face.group) if g.scene.face else -1
     who = np.where(g.ink, g.inkof, np.where(g.hit, g.gid, face))
-    m = np.isin(who, k)
+    m = np.isin(who, k) | (g.ink & np.isin(g.inkby, k))
+    b = round(LINE * MASTER)                                             # and any line on another form that touches these
+    m |= g.ink & g.hit & (_box((g.hit & np.isin(g.gid, k) & ~g.ink).astype(np.float32), b) > 0.5)
     if front is not None:
         m &= g.depth > front
     return np.where(m, a, 0)
