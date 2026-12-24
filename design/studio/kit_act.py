@@ -114,7 +114,7 @@ def act(T, keys, steps=None, path=None, lag=None, over=None):
         for i, (lift, land, how) in enumerate(mine):                   # it lands where the next key needs it; the last, where it ends
             tk, bl = full[-1] if i == len(mine) - 1 else next((k for k in full if k[0] >= land - 1e-6), full[-1])
             goal, gturn = place(tk, bl[n], bl), bl['yaw'] + sd * bl[n + '_w']
-            tr.append((lift, land, goal, gturn, bl[n + '_p'] if bl[n][1] > 1 else 0.0, how, tr[-1]))      # flat on the floor
+            tr.append((lift, land, goal, gturn, bl[n + '_p'] if abs(bl[n][1]) > 1 else 0.0, how, tr[-1]))      # flat on the floor
         tracks[n] = tr
 
     def pose(t):

@@ -45,8 +45,6 @@ const WALK_LEGS := [
 	["leg-back", BACK_HIP, 1, false],
 ]
 
-static var _variant_textures := {}   # variant -> part -> texture
-
 var variant := "lavender"
 var tail_side: Node2D
 
@@ -103,25 +101,9 @@ func set_variant(v: String) -> void:
 	set_meta("variant_set", true)
 
 
-func _load_textures() -> void:
-	if _variant_textures.has(variant):
-		return
-	var tex := {}
-	for part in pivots.keys():
-		var img := Image.new()
-		img.load_svg_from_string(FileAccess.get_file_as_string("res://art/unicorn/%s/%s.svg" % [variant, part]), PART_SCALE)
-		tex[part] = part_texture(img)
-	_variant_textures[variant] = tex
-
-
-func _sprite(part: String) -> Sprite2D:
-	var s := Sprite2D.new()
-	s.texture = _variant_textures[variant][part]
-	s.centered = false
-	s.position = -pivots[part] * PART_SCALE
-	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_sprites.append(s)
-	return s
+func art_key() -> String:
+	# Each colour is a set of its own, in art/unicorn/<variant>/.
+	return "unicorn/" + variant
 
 
 func _build_rig() -> void:
