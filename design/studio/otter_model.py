@@ -26,6 +26,7 @@ MOUTH = [[(-6.5, -31.5), (-3.4, -34.6), (0, -35.6), (3.4, -34.6), (6.5, -31.5)]]
 WHISKERS = [[(s * 22, v), (s * 43, w)] for s in (-1, 1) for v, w in ((-21, -17.5), (-25, -25), (-29, -33))]
 FUR, FUR_DK, CREAM, EAR = '#A8744E', '#8F6141', '#F3E1C8', '#F4B3AA'
 
+K.size(0.66)                                                              # critter_scale in its script in the game
 STAND = dict(
     yaw=90.0, x=0.0, y=0.0, z=0.0,                                        # facing right
     hip=(0, 47, -42), hip_p=0.0, hip_w=0.0, chest=(0, 47, 34), chest_p=6.0, chest_w=0.0, belly=5.0, fat=1.0, lean=0.0,

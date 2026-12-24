@@ -26,6 +26,7 @@ CREAM, EAR_IN = '#FFF0DD', '#F4B3AA'
 SEG, N = 24.5, 10
 TAIL_R = (15, 23, 29.5, 34, 37, 37.5, 35.5, 32, 27.5, 23, 18)
 
+K.size(0.43)                                                              # critter_scale in its script in the game
 STAND = dict(
     yaw=90.0, x=0.0, y=0.0, z=0.0,                                        # facing right
     hip=(0, 44, -24), hip_p=0.0, hip_w=0.0, chest=(0, 48, 26), chest_p=4.0, chest_w=0.0, belly=2.0, fat=1.0, lean=0.0,
@@ -39,7 +40,7 @@ STAND = dict(
 SIT = dict(
     STAND, yaw=0.0, hip=(0, 34, -6), hip_p=56.0, chest=(0, 61, 1), chest_p=76.0, belly=0.0, head=(0, 128, 8), hyaw=0.0, hpitch=5.0,
     fl=(10, 47, 33), fr=(-10, 47, 33), bl=(22, 0, 17), br=(-22, 0, 17), bl_w=38.0, br_w=38.0,
-    tail=(8, 54, 108, 180), tail_w=(48, 70, 80, 84),
+    tail=(8, 51, 86, 160), tail_w=(75, 84, 90, 92), puff=1.1,                # out to one side, as today's: all of the plume shows
 )
 
 
