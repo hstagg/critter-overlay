@@ -53,16 +53,27 @@ def beanie(head, at, size, brim):
     return scene
 
 
-def scarf(rx, rz, drop, chest):
-    """A ring round the neck, rx by rz, with one end hanging. chest: the stand-in it lies on."""
+def torso(s, R, chest, bare=False):
+    """The stand-in for what a neck thing lies on. It goes on down the body, or an end that hangs in front shows through from behind."""
+    s.group('chest', k=6)
+    s.egg('chest', R @ v3(0, -26, 0), v3(chest), R, part='chest', rest=((0, 0, 0), chest))
+    s.limb('chest', R @ v3(0, -34, -4), R @ v3(0, -92, -26), chest[2] - 2, chest[2] + 4, part='chest')
+    if bare:                                                                # for what lies on the back
+        return
+    s.limb('chest', R @ v3(0, -38, -18), R @ v3(0, -72, -74), chest[2] + 9, chest[2] + 12, part='chest')      # and back along it, on all fours
+
+
+def scarf(rx, rz, drop, chest, end=True):
+    """A ring round the neck, rx by rz, with one end hanging, or without it for when the neck is near the floor."""
     def scene(R):
         s = K.Scene()
-        s.group('chest', k=6)
-        s.egg('chest', R @ v3(0, -26, 0), v3(chest), R, part='chest', rest=((0, 0, 0), chest))
+        torso(s, R, chest)
         s.group('scarf', k=4)
         ring = [R @ v3(rx * math.cos(a), -drop - 5 * math.sin(a), rz * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 15)]
         for i, (a, b) in enumerate(zip(ring, ring[1:])):
             s.limb('scarf', a, b, 10.5, 10.5, part='scarf', rest=((i * 15.0, 0, 0), 15))
+        if not end:
+            return s, ['scarf']
         s.group('end', k=3)
         s.limb('end', R @ v3(-rx * 0.45, -drop - 6, rz + 5), R @ v3(-rx * 0.58, -drop - 30, rz + 2), 8.5, 10.5, flat=0.55, near=R @ v3(0, 0, 1), part='end', rest=((0, 0, 0), 32))
         return s, ['scarf', 'end']

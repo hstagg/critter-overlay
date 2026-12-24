@@ -197,7 +197,11 @@ static func has(id: String) -> bool:
 	return DATA.has(id)
 
 
+# Rows used in place of the table's while the app runs: the Admin page tries a critter's new drawings with it (admin.gd).
+static var swapped := {}
+
+
 static func row(id: String) -> Dictionary:
 	if DATA.has(id):
-		return DATA[id]
+		return swapped.get(id, DATA[id])
 	return custom[id] if custom.has(id) else DATA[DEFAULT]

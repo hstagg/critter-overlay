@@ -167,6 +167,14 @@ func stop_moves() -> void:
 
 
 func _process(delta: float) -> void:
+	for h in abreast:
+		if is_instance_valid(h):
+			h.vy = 0.0
+	if timing:                    # after main.gd has set this frame's pace: as fast as it goes
+		Engine.max_fps = 0
+		for w in [get_tree().root] + main.hosts.map(func(h): return h.win):
+			if w != null and DisplayServer.window_get_vsync_mode(w.get_window_id()) != DisplayServer.VSYNC_DISABLED:
+				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, w.get_window_id())
 	if seq.is_empty():
 		return
 	if seq_host == null or not is_instance_valid(seq_host) or seq_host.state == "popping":
@@ -208,7 +216,7 @@ func _process(delta: float) -> void:
 				seq_i -= 1
 				_left = 0.3
 				return
-			k.start_behaviour(b, main.evaluator.duration_of(b, k))
+			k.start_behaviour(b, 0.0 if k.has_method("pair_act") else main.evaluator.duration_of(b, k))   # a drawn critter's lasts as long as it is drawn
 			_left = GAP_S
 
 
@@ -219,6 +227,8 @@ func run(action: String, chosen := "kitten") -> void:
 	var kind := action.get_slice(":", 0)
 	var arg := action.substr(kind.length() + 1)
 	match kind:
+		"drawn":
+			run_drawn(arg)
 		"moves":
 			play_moves(arg)
 		"book":
@@ -1571,3 +1581,224 @@ func studio_tips_again() -> void:
 	st.tip_i = -1
 	st.build()
 	main.toasts.show_note(Icons.berry(40), "Admin", "Studio tips again", "The eight-tip tour shows once more: Next tip through to Got it, or Skip all. Close and reopen the Studio: they don't come back.")
+
+
+# --- The new drawings (critters/drawn.gd; docs/movement-in-game-plan.md, step 1) ---------------------
+# In this build only, until they are approved. A species drawn anew is put in place of today's for the session, or for every
+# start if that is ticked on the page; nothing of it reaches a player's build.
+
+const DRAWN := {"kitten": "res://critters/kitten_drawn.gd"}
+const DRAWN_SAVE := "user://admin_drawn.json"
+const DRAWN_WEAR := ["beanie", "scarf", "glasses"]
+# Who plays each scene drawn so far: [walks over, waits].
+const DRAWN_SCENES := {"sniff": ["kitten", "kitten"], "stare_contest": ["kitten", "kitten"], "play_bow": ["kitten", "kitten"],
+	"mutual_groom": ["kitten", "kitten"], "sit_together": ["kitten", "kitten"], "kitten_tussle": ["kitten", "kitten"],
+	"near_miss": ["kitten", "rabbit"], "hedgehog_defence": ["hedgehog", "kitten"]}
+
+var drawn_on := false             # every kitten that comes is a new one
+var timing := false               # time_drawn
+var abreast := []                 # today's critter and the new one, walking side by side (beside)
+var drawn_said := ""              # what the last timing found
+
+
+func drawn_ready() -> bool:
+	return FileAccess.file_exists("res://art/drawn/kitten/clips.json")
+
+
+func _drawn():
+	return load("res://critters/drawn.gd")
+
+
+func _enter_tree() -> void:
+	if not drawn_ready():
+		return
+	var d = JSON.parse_string(FileAccess.get_file_as_string(DRAWN_SAVE)) if FileAccess.file_exists(DRAWN_SAVE) else null
+	if d is Dictionary:
+		_drawn().size = str(d.get("size", "2"))
+		set_drawn(bool(d.get("on", false)))
+
+
+func _drawn_swap(on: bool) -> void:
+	for sp in DRAWN:
+		Species.swapped.erase(sp)
+		if on:
+			var row: Dictionary = Species.DATA[sp].duplicate()
+			row.script = load(DRAWN[sp])
+			Species.swapped[sp] = row
+
+
+func set_drawn(on: bool) -> void:
+	drawn_on = on
+	_drawn_swap(on)
+	_save_drawn()
+
+
+func set_drawn_size(size: String) -> void:
+	_drawn().size = size
+	_save_drawn()
+
+
+func _save_drawn() -> void:
+	var f := FileAccess.open(DRAWN_SAVE, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"on": drawn_on, "size": _drawn().size}))
+
+
+func new_one(at: Vector2, mode := "sit", is_new := true, sp := "kitten", tier := "common"):
+	# One critter at a place, drawn anew or as today, whichever is ticked.
+	_drawn_swap(is_new)
+	var h = main._spawn("roam", mode, at, sp, tier)
+	_drawn_swap(drawn_on)
+	return h
+
+
+func drawn_moves() -> Array:
+	# Every clip but the ways between them and the scenes' halves, which play by themselves.
+	var d = _drawn()
+	var all: Dictionary = d.about("kitten").clips
+	return ["walk", "nap"] + all.keys().filter(func(c): return not (c in d.JOINS or c in d.RESTS.values() or all[c].has("reach") \
+		or c in ["turn", "pickup", "wall-on", "wall-off", "nap"]))
+
+
+func play_drawn(moves: Array) -> void:
+	stop_moves()
+	seq_host = new_one(main.area.get_center() + Vector2(0, 120))
+	if seq_host == null:
+		return
+	seq_host.critter.mode_left = INF
+	seq_host.critter.activity = 0.0
+	seq = moves
+	_left = 1.0
+	_started = true
+	now_playing = "getting ready"
+
+
+func beside(move := "") -> void:
+	# The new one and today's, side by side, doing the same thing.
+	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
+	abreast = []
+	var hs := [new_one(c - Vector2(90, 0), "sit", false), new_one(c + Vector2(90, 0))]
+	if null in hs:
+		return
+	for h in hs:
+		h.critter.facing = 1
+		h.critter.want_facing = 1
+		if "face_shown" in h.critter:
+			h.critter.face_shown = 1
+		h.critter.mode_left = INF
+	get_tree().create_timer(2.0).timeout.connect(func():
+		for h in hs:
+			if not is_instance_valid(h) or h.state != "live":
+				continue
+			if move == "walk" or move == "":
+				h.critter._go_walk()
+				h.critter.cruise = 46.0
+				abreast.append(h)           # level too, to compare them
+			elif move == "nap":
+				h.critter.go_to_sleep()
+			elif h.critter.can_do(move) or "face_shown" in h.critter:
+				h.critter.start_behaviour(move, main.evaluator.duration_of(move) if main.evaluator.entry(move).has("dur") else 2.0))
+
+
+func drawn_scene(name: String) -> void:
+	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
+	var who: Array = DRAWN_SCENES[name]
+	var a = new_one(c - Vector2(110, 0), "sit", true, who[0])
+	var b = new_one(c + Vector2(110, 0), "sit", true, who[1])
+	if a == null or b == null:
+		return
+	a.critter.paired = true          # no chance meeting first
+	b.critter.paired = true
+	get_tree().create_timer(1.0).timeout.connect(func():
+		if is_instance_valid(a) and is_instance_valid(b):
+			a.critter.paired = false
+			b.critter.paired = false
+			main.pairs.cool.clear()
+			main.pairs._start(name, a, b, Critter.zoom))
+
+
+func run_drawn(what: String) -> void:
+	if not drawn_ready():
+		main.toasts.show_message("The new drawings are not in this build.", "")
+		return
+	var arg := what.substr(what.get_slice(":", 0).length() + 1)
+	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
+	match what.get_slice(":", 0):
+		"moves":
+			play_drawn(drawn_moves() if arg == "" else [arg])
+		"beside":
+			beside(arg)
+		"scene":
+			drawn_scene(arg)
+		"scenes":
+			var i := 0
+			for n in DRAWN_SCENES:
+				get_tree().create_timer(20.0 * i + 0.1).timeout.connect(func():
+					clear_all()
+					drawn_scene(n))
+				i += 1
+		"looks":
+			for i in 3:
+				new_one(c + Vector2(140 * (i - 1), 0), "sit", true, "kitten", ["common", "rare", "epic"][i])
+		"wear":
+			for i in 3:
+				var h = new_one(c + Vector2(140 * (i - 1), 0), ["sit", "walk", "loaf"][i], true, "kitten", ["common", "rare", "epic"][i])
+				if h != null:
+					h.critter.wear(DRAWN_WEAR)
+		"climb":
+			_drawn_swap(true)
+			climb("kitten")
+			climb("kitten", true)
+			_drawn_swap(drawn_on)
+		"time":
+			if arg != "":
+				_drawn().size = arg          # "1.5" or "2", for this run
+			time_drawn(10)
+
+
+func time_drawn(n: int) -> void:
+	# Ten of today's kittens, then ten new ones, twice over, each drawn as fast as this PC can: how long a frame takes, and what the pictures hold. The
+	# screen's own pace is turned off meanwhile, so the numbers are the work, not the wait.
+	hold = true
+	timing = true
+	var got := {false: [], true: []}
+	var card := {false: [], true: []}
+	var held := []                # MB of textures as each round ends
+	drawn_said = "timing ..."
+	for round in 4:
+		var is_new := round % 2 == 1
+		for h in main.hosts.duplicate():
+			h._close()
+		await get_tree().create_timer(0.5).timeout
+		var r: Rect2 = main.area
+		for i in n:
+			var h = new_one(Vector2(r.position.x + r.size.x * (0.1 + 0.8 * i / n), r.end.y - 60.0 - 160.0 * (i % 3)), "walk", is_new)
+			if h != null:
+				h.stay_left = INF
+				RenderingServer.viewport_set_measure_render_time(h.win.get_viewport_rid(), true)
+		var t0 := Time.get_ticks_msec()
+		var last := 0
+		while Time.get_ticks_msec() - t0 < 9000:
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			if Time.get_ticks_msec() - t0 > 2000 and last > 0:
+				got[is_new].append((now - last) / 1000.0)
+				var g := 0.0
+				for h in main.hosts:
+					if h.win != null:
+						g += RenderingServer.viewport_get_measured_render_time_gpu(h.win.get_viewport_rid())
+				card[is_new].append(g)
+			last = now
+		held.append(snappedf(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, 0.1))
+	for h in main.hosts:
+		if h.win != null:
+			RenderingServer.viewport_set_measure_render_time(h.win.get_viewport_rid(), false)
+	var a: Dictionary = main._stats(got[false])
+	var b: Dictionary = main._stats(got[true])
+	drawn_said = "%d kittens, ms a frame, usual and slowest twentieth: today's %.1f and %.1f, new %.1f and %.1f. On the graphics card: %.2f and %.2f, new %.2f and %.2f." % [
+		n, a.median, a.p95, b.median, b.p95, main._stats(card[false]).median, main._stats(card[false]).p95, main._stats(card[true]).median, main._stats(card[true]).p95]
+	drawn_said += " Textures, MB, old and new in turn: %s." % str(held)
+	print("DRAWN ", drawn_said, " ", RenderingServer.get_video_adapter_name(), " ", _drawn().times(), " size ", _drawn().size)
+	hold = false
+	timing = false
+	main._hand_on_vsync()
