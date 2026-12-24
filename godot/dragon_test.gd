@@ -330,6 +330,15 @@ func _init() -> void:
 		var pic: Image = Dragon._read(key)
 		check(pic != null and Vector2(pic.get_size()) == far + Vector2.ONE, "%s: its frames are where its list says (%s, listed %s)" % [key, pic.get_size() if pic != null else "no picture", far + Vector2.ONE])
 
+	# A partner goes back to its own window, behind the dragon's, only when the dragon's head is clear of it: else the
+	# head jumps in front of its face.
+	for c in info.clips:
+		for n in info.clips[c].get("scripts", {}):
+			var guest: Dictionary = info.clips[c].scripts[n].get("guest", {})
+			if guest.has("to"):
+				var head_x := float(info.clips[c].head[int(float(guest.to) * float(info.clips[c].fps))][0])
+				check(absf(head_x - float(guest.at[-1][0])) > 100.0, "%s: the dragon's head is clear of its partner when it is put back (%.0f)" % [n, absf(head_x - float(guest.at[-1][0]))])
+
 	# Nothing it draws is cut off by its window (host.gd: its feet stand 50 px below the middle).
 	var half: float = float(row.window) * 0.5
 	for c in info.clips:

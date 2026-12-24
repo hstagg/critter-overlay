@@ -564,9 +564,9 @@ def scripts(feet):
             'do': [[1.0, ['ball_up'], BUMP - 0.3], [BUMP + 0.75, ['dizzy'], 3.4], [BUMP + 4.3, ['shake_off', 'hello'], 0.9]]}}),
         'surf': (surf, SURF_T, False, {'dragon_surf': {
             'partner': 'duckling', 'side': -1, 'stand': fu(STAND_SURF, FLOOR_Y), 'after': 0.4, 'lent': True,
-            'guest': {'from': S_ON - 0.55, 'to': S_OFF + 1.2, 'at': way(duck_path())},
+            'guest': {'from': S_ON - 0.55, 'to': S_OFF + 1.95, 'at': way(duck_path())},
             'do': [[0.6, ['hello'], 0.5], [S_ON - 0.5, ['face'], 1], [S_ON, ['sit_and_look'], S_OFF - S_ON], [S_OFF, ['hello'], 0.6],
-                   [S_OFF + 1.3, ['shake_off', 'preen', 'hello'], 1.0]]}}),
+                   [S_OFF + 2.0, ['shake_off', 'preen', 'hello'], 1.0]]}}),
         'hoard': (hoard, HOARD_T, True, {'dragon_hoard': {
             'partner': 'golden_kitten', 'side': 1, 'stand': fu(HOARD_AT[0], HOARD_AT[1] + 22), 'after': 0.5, 'lent': True,
             'guest': {'from': 0.8, 'at': way(kitten_path())},
