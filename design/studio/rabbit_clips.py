@@ -414,13 +414,14 @@ def reeling(t):
 clip('dizzy', act(2.6, [(0, SIT), (0.25, dict(hip=(0, 27, -18), bl_w=30.0, br_w=30.0, bl_p=22.0, br_p=22.0)), (1.95, {}), (2.05, dict(lid_l=1.0, lid_r=1.0)), (2.36, but(SIT)), (2.6, SIT)], over=both(reeling, shaking(1.95, 2.42, 0.6))), 2.6, 'sit', 'sit')
 
 # --- on the wall: grab, grab, bunch, shove ----------------------------------------------------------------------------------------------------------------
-CLIMB_T, REACH = 0.8, 0.84 * HW
-RISE = keyed([(t, dict(q=(v,))) for t, v in ((0, 0.0), (0.38, 0.10), (0.46, 0.16), (0.62, 0.62), (0.74, 0.80), (0.8, 0.84))])
+CLIMB_T, UP_BY = 0.6, 0.52                                              # a stride up the wall, in head-widths
+REACH = UP_BY * HW
+RISE = keyed([(u * CLIMB_T, dict(q=(v * UP_BY,))) for u, v in ((0, 0.0), (0.475, 0.12), (0.575, 0.19), (0.775, 0.74), (0.925, 0.95), (1.0, 1.0))])
 
 
 def risen(t):
     n, r = divmod(t, CLIMB_T)
-    return HW * (0.84 * n + (RISE(r)['q'][0] if r > 1e-9 else 0.0))
+    return HW * (UP_BY * n + (RISE(r)['q'][0] if r > 1e-9 else 0.0))
 
 
 def climb(t):

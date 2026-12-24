@@ -136,11 +136,12 @@ def model(p):
     H, R = W(p['head']), rot(p['hyaw'], p['hpitch'], p['hroll'])
     up = p['brow']
     small = 1 - 0.25 * ball
+    drawn = float(K.ease((ball - 0.12) / 0.26) * K.ease((up - 0.62) / 0.34))            # the cheeks are pulled in under the brow, all but the nose
     s.group('head', k=5)
-    if ball < 0.95:
+    if ball < 0.925:
         for sd in (-1, 1):
-            s.egg('head', H + R @ v3(sd * 19, 3, 0) * small, v3(21, 24.8, 24) * small, R, part='face')
-        s.egg('head', H + R @ v3(0, -5, 1) * small, v3(37, 23, 25) * small, R, part='face')
+            s.egg('head', H + R @ v3(sd * (19 - 11 * drawn), 3, 0) * small, v3(21 - 8 * drawn, 24.8 - 5 * drawn, 24) * small, R, part='face')
+        s.egg('head', H + R @ v3(0, -5, 1) * small, v3(37 - 17 * drawn, 23 - 5 * drawn, 25) * small, R, part='face')
         s.limb('head', H + R @ v3(0, -7, 12) * small, H + R @ v3(0, -9.0, 32) * small, 15 * small, 6.5 * small, part='face')
         s.group('nose', k=1)
         nz = H + R @ v3(0, NOSE_Y + 1.2 * p['nose'], 38.5) * small
@@ -180,7 +181,7 @@ def model(p):
             return                                                      # nor under its own bottom
         if ball < 0.6 and min(np.linalg.norm(at - e) for e in ears.values()) < 14:
             return                                                      # none in front of an ear
-        if ball < 0.95 and ball > 0.05 and np.sum(((R.T @ (at - H)) / (FACE_R * small)) ** 2) < 1.15:
+        if ball < 0.925 and ball > 0.05 and np.sum(((R.T @ (at - H)) / (FACE_R * small)) ** 2) < 1.15:
             return                                                      # nor up through the face
         if seam is not None and np.linalg.norm(seam - at, axis=1).min() < 6.0:
             return
@@ -225,13 +226,14 @@ def model(p):
             n = v3(math.sin(x) * math.cos(y), math.sin(y), math.cos(x) * math.cos(y))
             down = 1 if y < -0.3 else -1                                 # the lowest row hangs over the edge, a fringe
             quill(c + Rb @ (rb * n), Rb @ unit(n / rb), R @ v3(x * 0.6, -1.0 * down, 0.0), u1, u2, u3 + (0.35 if up < 0.7 else 0), lerp(3, 17 if down < 0 else 11, min(1.0, up * 1.6)), lerp(5, 11.5, wide), over=True)
-    # --- ears
-    if ball < 0.6:
+    # --- ears: folded away as it rolls up
+    if ball < 0.42:
         for n_, sd in (('l', 1), ('r', -1)):
             g = 'ear' + n_
             s.group(g, k=1)
             Re = R @ rot(sd * 26, -p['ear_' + n_])
-            s.egg(g, ears[n_], (8.9, 8.9, 4.0), Re, part='ear', rest=((0, 0, 0), (8.9, 8.9, 4.0)))
+            e = 1 - 0.75 * float(K.ease((ball - 0.12) / 0.30))
+            s.egg(g, ears[n_], (8.9 * e, 8.9 * e, 4.0), Re, part='ear', rest=((0, 0, 0), (8.9, 8.9, 4.0)))
     # --- legs
     feet = {}
 
@@ -270,7 +272,7 @@ def model(p):
     s.record = dict(head=(H, FACE_R, R), body=W(mid), feet=feet, bones=dict(back=[W(q) for q in back({**p, 'round': p['round'] * (1 - ball)})[1]]),
                     anchors=dict(paw=W(v3(p['fr']) + v3(0, 4, 5)), mouth=H + R @ v3(0, -16, 38), scruff=W(pts[3]) + B @ Rs[3] @ v3(0, 34, 0), tail=W(pts[0] - Rs[0][:, 2] * 22)),
                     neck=(H + R @ v3(0, -24, -4), B @ K.aim(neck), 27), chest=(W(pts[2] - Rs[2][:, 1] * 24), B @ Rs[2], 18))
-    if ball < 0.95:
+    if ball < 0.925:
         s.face = K.Face(H, R, FACE_R, EYES, nose=(), mouth=(), blush=(26.5, -12.2, 6.9, 3.7), lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'],
                         look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'], brow=p['frown'], muzzle=12.0, mouth_at=(0.0, -16.0), shine=0.38, fine=0.60)
         if p['mouth'] < 0.3 and ball < 0.3:

@@ -37,7 +37,7 @@ def go(base, nod=(0, 0, 0), **k):
 
 # --- the poses its moves start and end on ------------------------------------------------------------------------------------------
 LOAF = but(STAND, hem=1.0, hip=(0, 31, -24), round=16.0, trunk=0.0, head=(0, 36, 34), hpitch=2.0, fl=(12, 0, 24), fr=(-12, 0, 27), bl=(17, 0, -20), br=(-17, 0, -17), fat=1.05, Q=0.25)
-NAP = but(LOAF, hip=(0, 30, -20), round=28.0, trunk=-2.0, head=(0, 31, 35), hyaw=33.0, hpitch=-9.0, hroll=5.0, Q=0.06, ear_l=-20.0, ear_r=-20.0, lid_l=1.0, lid_r=1.0, fat=1.05)
+NAP = but(LOAF, hip=(0, 30, -20), round=28.0, trunk=-2.0, head=(0, 31, 35), hyaw=24.0, hpitch=-9.0, hroll=5.0, Q=0.06, ear_l=-20.0, ear_r=-20.0, lid_l=1.0, lid_r=1.0, fat=1.05)
 HELD = go(SIT, y=0.0, yaw=16.0, hyaw=6.0, hip=(0, 48, -4), trunk=84.0, round=8.0, nod=(0, 4, 0), fl=(17, 58, 26), fr=(-17, 56, 26), bl=(12, 4, 12), br=(-12, 3, 12), bl_p=-58.0, br_p=-58.0, Q=0.45, ear_l=-10.0, ear_r=-10.0, wide=1.10)
 AIR = but(STAND, y=16.0, yaw=70.0, hyaw=26.0, hip=(0, 44, -24), trunk=6.0, head=(0, 54, 32), hpitch=4.0, Q=0.15, ear_l=12.0, ear_r=12.0, wide=1.14, fl=(19, 8, 34), fr=(-19, 5, 38), bl=(18, 8, -44), br=(-18, 5, -40), fl_p=10.0, fr_p=10.0, bl_p=-60.0, br_p=-60.0)
 WALL = but(STAND, yaw=90.0, hyaw=32.0, hip=(0, 34, 22), trunk=97.0, round=8.0, head=(0, 84, 5), hpitch=14.0, hood=0.9, Q=0.25, fl=(17, 72, 57), fr=(-17, 64, 57), bl=(14, 34, 56), br=(-14, 18, 56), fl_p=90.0, fr_p=90.0, bl_p=90.0, br_p=90.0,
@@ -183,7 +183,7 @@ def huff(t):
 
 clip('ball-rest', rest(BALL, 3.2, huff), 3.2, 'ball', 'ball', loop=True, fps=10)
 NOSE = but(PEEK, ball=0.86, brow=0.86, head=(0, 27, 16), hpitch=-8.0)
-clip('ball-peek', act(1.6, [(0, BALL), (0.06, but(NOSE, ball=0.94, brow=1.0, head=(0, 27, 6))), (0.26, NOSE), (0.62, {}), (0.80, PEEK), (0.96, dict(look=(-3.0, 0.0))), (1.20, dict(look=(3.0, 0.5))), (1.6, but(PEEK, look=(0.0, 0.0)))],
+clip('ball-peek', act(1.6, [(0, BALL), (0.06, but(NOSE, ball=0.92, brow=1.0, head=(0, 27, 6))), (0.26, NOSE), (0.62, {}), (0.80, PEEK), (0.96, dict(look=(-3.0, 0.0))), (1.20, dict(look=(3.0, 0.5))), (1.6, but(PEEK, look=(0.0, 0.0)))],
                        {f: [(0.0, 1.6, 0.1)] for f in ALL4}, over=both(sniff((0.24, 0.66), up=3.0), blink(1.40), lambda t: dict(hpitch=0.0))), 1.6, 'ball', 'peek')
 
 
@@ -201,8 +201,8 @@ clip('ball-out', act(1.8, [(0, PEEK), (0.20, but(PEEK, ball=0.62, brow=0.42, hea
 
 # --- everyday moves -----------------------------------------------------------------------------------------------------------------
 clip('stretch', act(1.9, [
-    (0, STAND), (0.27, go(STAND, hip=(0, 43, -26), trunk=-18.0, round=4.0, hpitch=4.0, Q=0.15, ear_l=-10.0, ear_r=-10.0, fl=(13, 0, 32), fr=(-13, 0, 36))), (0.56, go(STAND, hip=(0, 45, -27), trunk=-24.0, round=-12.0, hpitch=12.0, Q=0.05, lid_l=1.0, lid_r=1.0, mouth=0.0, ear_l=-18.0, ear_r=-18.0, fl=(14, 0, 36), fr=(-14, 0, 40), nod=(0, 2, 3))),
-    (0.80, go(STAND, hip=(0, 38, -18), trunk=-8.0, round=-4.0, hpitch=9.0, Q=0.05, lid_l=1.0, lid_r=1.0, hem=0.5)), (1.06, go(STAND, hip=(0, 30, -18), trunk=0.0, round=0.0, hpitch=9.0, Q=0.0, fat=1.02, lid_l=1.0, lid_r=1.0, hem=0.9, bl=(17, 0, -64), br=(-17, 0, -60), bl_p=-20.0, br_p=-20.0)), (1.36, {}),
+    (0, STAND), (0.27, go(STAND, hip=(0, 43, -26), trunk=-18.0, round=4.0, hpitch=4.0, Q=0.15, ear_l=-10.0, ear_r=-10.0, fl=(13, 0, 32), fr=(-13, 0, 36))), (0.56, go(STAND, hip=(0, 45, -27), trunk=-24.0, round=-12.0, hpitch=12.0, Q=0.05, hyaw=24.0, lid_l=1.0, lid_r=1.0, mouth=0.0, ear_l=-18.0, ear_r=-18.0, fl=(14, 0, 36), fr=(-14, 0, 40), nod=(0, 2, 3))),
+    (0.80, go(STAND, hip=(0, 38, -18), trunk=-8.0, round=-4.0, hpitch=9.0, Q=0.05, hyaw=24.0, lid_l=1.0, lid_r=1.0, hem=0.5)), (1.06, go(STAND, hip=(0, 30, -18), trunk=0.0, round=0.0, hpitch=9.0, Q=0.0, fat=1.02, hyaw=24.0, lid_l=1.0, lid_r=1.0, hem=0.9, bl=(17, 0, -64), br=(-17, 0, -60), bl_p=-20.0, br_p=-20.0)), (1.36, {}),
     (1.60, go(STAND, hip=(0, 35, -24), trunk=-6.0, round=24.0, hpitch=-5.0, Q=0.45, lid_l=0.0, lid_r=0.0)), (1.9, STAND)],
     dict(fr=[(0.03, 0.18, 4), (1.40, 1.56, 4)], fl=[(0.08, 0.23, 4), (1.46, 1.62, 4)], br=[(0.82, 0.98, 4), (1.44, 1.60, 5)], bl=[(0.90, 1.06, 4), (1.54, 1.70, 5)]), over=lambda t: dict(br=(0, 1.2 * hold(t, 1.04, 1.40, 0.06), 1.8 * wave(t, 1.06, 1.38, 2.5)), lean=0.8 * wave(t, 1.06, 1.38, 2.5))),
      1.9, 'stand', 'stand')
