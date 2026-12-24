@@ -547,7 +547,7 @@ func book(which: String, arg := "") -> void:
 	# "best" (its rarest), "all", "clear", "back" (as it was before Admin
 	# touched it), "note" (its pop-ups), or "open" at a page.
 	var eco = main.economy
-	if which in ["tick", "best", "all", "clear"] and not FileAccess.file_exists(BOOK_KEPT):
+	if which in ["tick", "best", "all", "clear", "note", "check"] and not FileAccess.file_exists(BOOK_KEPT):
 		var f := FileAccess.open(BOOK_KEPT, FileAccess.WRITE)   # a file, so it outlives a quit
 		f.store_string(JSON.stringify(eco.book))
 		f.close()
@@ -567,16 +567,16 @@ func book(which: String, arg := "") -> void:
 				eco.book = was
 				DirAccess.remove_absolute(BOOK_KEPT)
 		"note":
-			book("tick", "pair:near_miss")
-			book("best", "pair:sniff")
-			book("tick", "move:nap")
+			_book_tick("pair:near_miss", false)
+			_book_tick("pair:sniff", true)
+			_book_tick("move:nap", false)
 			main.toasts.show_pages(["pair:near_miss"], eco.book)
 			main.toasts.show_pages(["pair:near_miss", "pair:sniff", "move:nap"], eco.book)
 			return
 		"check":
-			book("clear")
-			book("tick", "pair:near_miss")
-			book("best", "pair:sniff")
+			eco.book.clear()
+			_book_tick("pair:near_miss", false)
+			_book_tick("pair:sniff", true)
 			arg = "pair:near_miss"
 	main.open_settings("book", arg)
 

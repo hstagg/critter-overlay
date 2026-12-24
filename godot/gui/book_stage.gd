@@ -37,6 +37,7 @@ const CritterView := preload("res://gui/critter_view.gd")   # measures what a cr
 const FPS := 24.0                  # as critter_view.gd: a preview redraws the whole window
 const MAX_STEP := 0.1              # s: a stall is not played as a jump
 const WALK_IN := 70.0              # px at zoom 1 the one coming over walks, before the act
+const RUN_OFF := 60.0              # and what the one that gets away needs to get away in
 const MARGIN := 10.0               # px kept clear at the stage's edges
 const UNDER := 16.0                # and under the feet: a roll or a kick dips below them
 
@@ -163,7 +164,7 @@ func _make_room(w: int, h: int) -> void:
 	for far in reach:
 		need += far * (2.0 if solo else 1.0)
 	if not solo:
-		need += (_gap() + WALK_IN) * Critter.zoom
+		need += (_gap() + WALK_IN + (RUN_OFF if scene == "near_miss" else 0.0)) * Critter.zoom
 	var k := minf(holder.scale.x, w / need)
 	holder.scale = Vector2(k, k)
 	area = Rect2(Vector2.ZERO, Vector2(w, h) / k)
@@ -247,7 +248,7 @@ func _place_cast() -> void:
 	var b: Stand = stands[1]
 	var gap := _gap() * z
 	var mid := area.get_center().x
-	a.critter.position.x = maxf(a.world.left_x, mid - gap * 0.5 - WALK_IN * z)
+	a.critter.position.x = maxf(a.world.left_x, mid - gap * 0.5 - WALK_IN * z) if scene != "near_miss" else a.world.left_x
 	b.critter.position.x = minf(b.world.right_x, a.critter.position.x + gap + WALK_IN * z)
 	for st in stands:
 		st.critter.act = ""
@@ -361,9 +362,24 @@ func _keep_on(st: Stand) -> void:
 func _rest() -> void:
 	# The scene is over: they stay where they are, sitting, so the page ends
 	# on them. One running off gets to finish.
+	var goes: Stand = null
+	if not solo and pairs.bolts.is_empty():
+		# One must not end up in front of the other: whoever has the more room
+		# behind it steps back.
+		var l: Stand = stands[0] if stands[0].critter.position.x <= stands[1].critter.position.x else stands[1]
+		var r: Stand = stands[1] if l == stands[0] else stands[0]
+		if r.critter.position.x - l.critter.position.x < _gap() * Critter.zoom * 0.9:
+			goes = l if l.critter.position.x - l.world.left_x > r.world.right_x - r.critter.position.x else r
+			var away := -1 if goes == l else 1
+			var cr = goes.critter
+			if cr.act == "" and (cr.mode != "walk" or cr.facing != away):
+				cr._go_walk()
+				cr.mode_left = INF
+				cr.facing = away
+				cr.want_facing = away
 	for st in stands:
 		var cr = st.critter
-		if cr.act != "" or pairs.bolts.any(func(bo): return bo[0] == st):
+		if st == goes or cr.act != "" or pairs.bolts.any(func(bo): return bo[0] == st):
 			continue
 		if cr.mode == "walk":
 			cr._go_sit()

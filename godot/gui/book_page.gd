@@ -30,6 +30,7 @@ const LIST_W := 255
 const STAGE := Vector2(478, 256)
 const STAGE_UNSEEN := Vector2(478, 316)
 const NONE := "none"               # `id` when a list is open and holds nothing
+const SHORT := 8                   # a list no longer than this needs no filters
 const HIGH := 600                  # px, the two facing pages
 
 var w: Window                      # settings_window.gd
@@ -41,6 +42,8 @@ var _shut_away := false            # the window closed since the page was built
 var _heard := false
 var _field: LineEdit = null        # "Find a page", and the page's foot, which follows it
 var _foot: Control = null
+var _count: Label = null           # how many the list holds, and how many are seen
+var _counts := ""
 
 
 func _init(window: Window) -> void:
@@ -139,11 +142,15 @@ func _front() -> Control:
 	card.add_child(K.margins(rows, 10, 14, 10, 8))
 	top.add_child(card)
 	var says := K.vbox(1)
-	says.add_child(UI.label("%d of %d pages seen" % [got, all.size()] if got > 0 else "Nothing seen yet", 17, c.ink, 600, true))
-	says.add_child(UI.label("Each fills in once you watch it happen." if got > 0 else "Leave a few critters out. Each page fills in once you watch it happen.", 13, c.ink2, 600))
+	says.add_child(UI.label("%d of %d pages seen" % [got, all.size()] if got > 0 else "No pages seen yet", 17, c.ink, 600, true))
+	says.add_child(UI.label("Pages fill in while you are at your PC. Rarer critters leave better stamps." if got > 0 else "Leave a few critters out. Pages fill in while you are at your PC.", 13, c.ink2, 600))
 	rows.add_child(K.margins(says, 12, 0, 12, 6))
 	for ch in Book.CHAPTERS:
 		rows.add_child(_chapter(ch[0], ch[1]))
+
+	var look := _look_out()
+	if look != null:
+		out.add_child(look)
 
 	# The other ways in: what is new or missing, and the stamps.
 	var ways := K.hbox(7)
@@ -154,8 +161,9 @@ func _front() -> Control:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ways.add_child(gap)
-	ways.add_child(UI.label("Stamps", 13, c.ink2, 800))
-	for t in Book.TIERS:
+	if got > 0:   # five empty stamps say nothing on the first day
+		ways.add_child(UI.label("Stamps", 13, c.ink2, 800))
+	for t in Book.TIERS if got > 0 else []:
 		var n := Book.find(seen(), {"stamp": t}).size()
 		var b := _way("%s  %d" % [t.capitalize(), n], _badge(t, n > 0), {"stamp": t})
 		if n == 0:
@@ -181,9 +189,6 @@ func _front() -> Control:
 	who_v.add_child(faces)
 	who.add_child(K.margins(who_v, 12, 12, 12, 8))
 	out.add_child(who)
-	var look := _look_out()
-	if look != null:
-		out.add_child(look)
 	return out
 
 
@@ -383,6 +388,9 @@ func look_out_for() -> Array:
 		if not better.is_empty():
 			of = better
 			break
+	if seen().is_empty():
+		var easy := of.filter(func(p): return p.chapter == "habits")   # something any critter does, to begin with
+		of = of if easy.is_empty() else easy
 	var least: int = of.map(func(p): return int(p.points)).min()
 	of = of.filter(func(p): return p.points == least)
 	var p: Dictionary = of[int(w.main.economy.now() / 3600.0) % of.size()]
@@ -496,7 +504,9 @@ func _list(found: Array) -> Control:
 	if not by.has("stamp") and not by.has("ids"):
 		var all := Book.find(seen(), of)
 		var got := all.filter(func(p): return seen().has(p.id)).size()
-		v.add_child(K.margins(UI.label("%d of %d seen" % [got, all.size()], 13, c.ink2, 700), 12, 0, 0, 0))
+		_count = UI.label("", 13, c.ink2, 700)
+		_counts = "%d of %d seen" % [got, all.size()] if not by.has("critter") else "Can be in %d pages, %d seen" % [all.size(), got]
+		v.add_child(K.margins(_count, 12, 0, 0, 0))
 		var kinds := ["", "seen", "not"]
 		var pick := K.seg(["All", "Seen", "Not yet"], kinds.find(by.get("seen", "")), func(i):
 			by["seen"] = kinds[i]
@@ -506,7 +516,10 @@ func _list(found: Array) -> Control:
 				id = NONE if now.is_empty() else now[0].id
 			w.rebuild(false))
 		pick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		v.add_child(pick)
+		if all.size() > SHORT or by.get("seen", "") != "":
+			v.add_child(pick)
+		else:
+			pick.free()
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -518,8 +531,14 @@ func _list(found: Array) -> Control:
 		_rows(rows, Book.find(seen(), by))
 		_turner()
 		sc.scroll_vertical = 0)
-	v.add_child(_field)
-	sc.add_child(rows)
+	if of.is_empty() or Book.find(seen(), of).size() > SHORT or by.get("words", "") != "":
+		v.add_child(_field)
+	else:
+		_field.free()
+		_field = null
+	_bar(sc)
+	sc.add_child(K.margins(rows, 0, 0, 6, 0))
+	sc.get_child(-1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(sc)
 	var here := _rows(rows, found)
 	sc.get_v_scroll_bar().value_changed.connect(func(y): _list_y = int(y))
@@ -533,6 +552,8 @@ func _rows(rows: VBoxContainer, found: Array) -> Control:
 	for r in rows.get_children():
 		rows.remove_child(r)
 		r.queue_free()
+	if is_instance_valid(_count):
+		_count.text = _counts if by.get("words", "") == "" else "%d page%s found" % [found.size(), "" if found.size() == 1 else "s"]
 	var chapter := ""
 	var here: Control = null
 	for p in found:
@@ -554,7 +575,19 @@ func _settle(sc: ScrollContainer, here: Control, y: int) -> void:
 	await w.get_tree().process_frame
 	if is_instance_valid(sc) and is_instance_valid(here):
 		sc.scroll_vertical = y
-		sc.ensure_control_visible(here)
+		var up := here.position.y - sc.scroll_vertical
+		if up < 0.0 or up + here.size.y > sc.size.y:
+			sc.scroll_vertical = int(here.position.y - sc.size.y * 0.4)   # with what is round it
+
+
+func _bar(sc: ScrollContainer) -> void:
+	# The list's scroll bar in the page's own colours.
+	var bar := sc.get_v_scroll_bar()
+	var c := K.c
+	bar.custom_minimum_size.x = 6
+	bar.add_theme_stylebox_override("scroll", K.box(Color.TRANSPARENT, 3))
+	for k in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		bar.add_theme_stylebox_override(k, K.box(c.track if k == "grabber" else c.sec_line, 3))
 
 
 func _list_row(p: Dictionary) -> Control:
@@ -581,7 +614,7 @@ func _list_row(p: Dictionary) -> Control:
 
 func _badge(tier: String, got: bool, on := false) -> Texture2D:
 	var c := K.c
-	return Icons.badge(tier, 15, Palette.tier(tier, w.dark).fill, c.badge_line) if got else Icons.badge(tier, 15, c.nav_sel if on else c.surface, c.ink2 if on else c.dash, true)
+	return Icons.badge(tier, 15, Palette.tier(tier, w.dark).fill, c.badge_line) if got else Icons.badge(tier, 15, c.nav_sel if on else c.surface, c.ink2 if on else c.ink3, true)
 
 
 func _page(p: Dictionary) -> Control:
@@ -666,7 +699,20 @@ func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:
 	v.add_child(facts)
 	var ladder := Book.rungs(p)
 	var next := Book.next_stamp(p, int(e.get("best", 0)))
-	v.add_child(_next_line(ladder[ladder.find(tier) + 1], next) if next != "" else _next_line(tier, "This is the best stamp it can have."))
+	v.add_child(_next_line(ladder[ladder.find(tier) + 1], next + _such_as(p, ladder[ladder.find(tier) + 1])) if next != "" else _next_line(tier, "This is the best stamp it can have."))
+
+
+func _such_as(p: Dictionary, tier: String) -> String:
+	# A critter by name that would earn it: " The Snow kitten is Epic."
+	for side in p.who:
+		for sp in side:
+			if Species.full_only(sp) and not w.pages._full():
+				continue
+			if tier == "legendary" and str(Species.row(sp).get("rarity_max", "")) == "legendary":
+				return " The %s is Legendary." % Collection.species_name(sp).to_lower()
+			if tier in ["rare", "epic"] and Species.version_for(sp, tier) != "":
+				return " The %s is %s." % [Collection.critter_name(sp, tier), tier.capitalize()]
+	return ""
 
 
 func _unfound(v: VBoxContainer, p: Dictionary) -> void:
@@ -677,8 +723,16 @@ func _unfound(v: VBoxContainer, p: Dictionary) -> void:
 	card.add_theme_stylebox_override("panel", K.box(c.surface, 12))
 	var how := K.vbox(3)
 	how.add_child(UI.label("How to see it", 14, c.ink, 800))
-	how.add_child(UI.wrap(p.hint, 14, c.ink_body, 440))
-	card.add_child(K.margins(how, 14, 11, 14, 12))
+	var shop: bool = "Shop" in p.hint
+	how.add_child(UI.wrap(p.hint, 14, c.ink_body, 310 if shop else 440))
+	var row := K.hbox(12)
+	how.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(how)
+	if shop:
+		var go := K.button("Open the Shop", "bs", "", true, func(): w.go("shop"))
+		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(go)
+	card.add_child(K.margins(row, 14, 11, 14, 12))
 	v.add_child(card)
 	var top: String = Book.rungs(p)[-1]
 	v.add_child(_next_line(top, "The rarer the critters in it, the better its stamp: up to %s." % top.capitalize() if Book.rungs(p).size() > 1 else "Its stamp is %s." % top.capitalize()))
@@ -694,7 +748,7 @@ func _shut(v: VBoxContainer, p: Dictionary) -> void:
 	v.add_child(h)
 	var kinds: Array = p.who.filter(func(side): return side.all(func(sp): return Species.full_only(sp)))
 	var kind := Collection.species_name(kinds[0][0]).to_lower() if not kinds.is_empty() else "critter"
-	v.add_child(UI.wrap("%s The %s only visits in the full edition." % [p.hint, kind], 14, c.ink_body, 440))
+	v.add_child(UI.wrap("The %s only visits in the full edition. %s" % [kind, p.hint], 14, c.ink_body, 440))
 	var b := K.button("Get the full edition", "bp", "", false, func(): w.go("codes"))
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(b)

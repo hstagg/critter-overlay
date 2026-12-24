@@ -126,6 +126,9 @@ func _initialize() -> void:
 				out = maxf(out, maxf(-r.position.x, r.end.x - 478.0))
 		check(out < 1.0, "%s stays on the stage (%.0f px over)" % [q[0], out])
 		check(t.stands.all(func(st): return st.critter.mode != "walk"), "%s: they stay when it is over" % q[0])
+		if t.stands.size() > 1:
+			var apart: float = absf(t.stands[0].critter.position.x - t.stands[1].critter.position.x) / Critter.zoom
+			check(apart > 0.8 * t._gap(), "%s: neither hides the other (%.0f apart)" % [q[0], apart])
 		t.queue_free()
 
 	# Watch again, pressed whenever: the scene starts as it did the first time.

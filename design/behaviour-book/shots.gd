@@ -106,7 +106,9 @@ func _theme(name: String) -> void:
 	w.rebuild(false)
 	await _snap(name + "-1-front", 1.2)
 	b.open_list({"chapter": "friends"})
-	await _snap(name + "-2-seen", 2.6)
+	while b.stage._progress() < 0.62:   # the chase itself
+		await process_frame
+	await _snap(name + "-2-seen", 0.0)
 	b.turn_to("pair:hedgehog_defence")
 	w.rebuild(false)
 	await _snap(name + "-3-not-seen", 0.8)

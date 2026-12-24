@@ -105,7 +105,7 @@ func _initialize() -> void:
 
 	# An empty book.
 	var all := Book.pages().size()
-	check(says("Nothing seen yet"), "an empty book says so")
+	check(says("No pages seen yet") and not says("Stamps"), "an empty book says so")
 	check(says("Not seen  %d" % all), "every page is still to see")
 	check(book.id == "", "it opens at its front")
 	check(says("Look out for"), "with nobody out, something to look out for")
@@ -127,16 +127,21 @@ func _initialize() -> void:
 	check(says("1 of %d pages seen" % all) and says("New  1"), "the front counts it, and has it as new")
 	check(press("Friends and rivals"), "its chapter opens")
 	check(book.id == "pair:near_miss", "at the new page: %s" % book.id)
-	check(says("Calico kitten, Rabbit") and says("Watch again") and says("For an Epic stamp"), "a seen page: who, watch again, what next")
+	check(says("Calico kitten, Rabbit") and says("Watch again") and says("For an Epic stamp") and says("kitten is Epic."), "a seen page: who, watch again, what next")
 	check(not eco.book["pair:near_miss"].new, "looked at, it is new no more")
 	check(is_instance_valid(book.stage) and book.stage.playing, "and its scene plays")
 	check(w.overflow() == 0, "a page fits (%d over)" % w.overflow())
+
+	check(not says("Not yet") and not _walk(w).any(func(n): return n is LineEdit), "five pages need no filters")
 
 	# An unseen page.
 	check(press("Not today, kitten") and book.id == "pair:hedgehog_defence", "another page of the list")
 	await process_frame
 	check(says("Not seen yet") and says("How to see it") and not says("Watch again"), "an unseen page has its hint and no replay")
 	check(not says(Book.page("pair:hedgehog_defence").line), "and keeps its line to itself")
+	check(press("Open the Shop") and w.page == "shop", "a hint that needs the Shop goes there")
+	w.go("book")
+	await process_frame
 	check(book.stage.frozen and book.stage.material != null, "its scene is a still shadow")
 	check(press("Previous") and book.id != "pair:hedgehog_defence", "Previous turns back")
 
@@ -144,6 +149,7 @@ func _initialize() -> void:
 	check(press("Contents") and book.id == "", "back to the front")
 	check(press("Rabbit") and says("How do you do"), "what a rabbit does")
 	check(list_rows() == Book.find(eco.book, {"critter": "rabbit"}).size(), "every page it can be in, a line each")
+	check(says("Can be in %d pages, 1 seen" % list_rows()), "and how many of them are seen")
 	press("Seen")
 	check(list_rows() == 1 and book.id == "pair:near_miss", "of those, the one seen")
 	press("Not yet")
@@ -156,6 +162,7 @@ func _initialize() -> void:
 	var field: LineEdit = _walk(w).filter(func(n): return n is LineEdit)[0]
 	field.text_changed.emit("hedgehog kitten defence")
 	check(list_rows() == 1, "words narrow it: %d" % list_rows())
+	check(says("1 page found"), "and it says how many")
 	field.text_changed.emit("zzz")
 	check(list_rows() == 0 and says("No page like that"), "none like that is said")
 	check(Book.find({}, {"words": Book.page("pair:near_miss").line.split(" ")[0] + " " + Book.page("pair:near_miss").line}).is_empty(), "a line is not given away by a search")
