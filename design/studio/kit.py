@@ -495,6 +495,13 @@ def solve(s, box=None):
     nc = _normals(dc, st / MASTER)
     for a, v in ((depth, dc), (rest, co[3]), (gid, gc), (pid, co[2])):
         fill(a, v)
+    by = [_shift(depth, *v, NONE) for v in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    pin = depth < np.minimum.reduce(by) - 3                            # one pixel the search missed would get a blob of line round it: it is as the ones beside it
+    pin[:, 0] = pin[:, -1] = False
+    yy, xx = np.nonzero(pin)
+    gid[yy, xx], pid[yy, xx] = gid[yy, xx - 1], pid[yy, xx - 1]
+    for a in (depth, rest):
+        a[yy, xx] = (a[yy, xx - 1] + a[yy, xx + 1]) / 2
     nor = _normals(depth, 1 / MASTER).astype(F)
     fill(nor, nc.astype(F))
     _spikes(s, C, px[:w], py[:h], depth, gid, pid, rest, nor)
@@ -623,6 +630,8 @@ def _pen(g):
         ink[i[near]] = True
         own[i[near]] = np.broadcast_to(gg[m][:, None], Y.shape)[ok][near]
         own2[i[near]] = np.broadcast_to(g2[m][:, None], Y.shape)[ok][near]
+    near_, about = (_box(ink.reshape(h, w).astype(np.float32), round(u * MASTER)) for u in (6, 8))
+    ink &= ~((near_ < 14 * MASTER ** 2) & (about - near_ < 0.5)).ravel()       # a speck with nothing round it is no line
     g.ink, g.inkof, g.inkby = (q.reshape(h, w) for q in (ink, own, own2))      # and whose line it is: a crease is both forms'
 
 
@@ -876,10 +885,11 @@ def _face(cv, f, look, g):
     for pts in f.whiskers:                                             # rooted on the cheek, standing out in the air
         a, _, n = f.spot(*pts[0])
         b = f.c + f.R @ v3(pts[1][0], pts[1][1], f.r[2] * 0.30)
-        if (C @ n)[2] < -0.15:
+        there = min(1.0, max(0.0, ((C @ n)[2] + 0.02) / 0.2))              # the far ones fade as the cheek turns away, or a bit of one is left
+        if there < 0.05:
             continue
         qa, qb = C @ a, C @ b
-        cv.stroke([qa[:2], (qa[:2] + qb[:2]) / 2, qb[:2]], 2.0, look.ink, 0.55, z=max(qa[2], qb[2]) + 6)
+        cv.stroke([qa[:2], (qa[:2] + qb[:2]) / 2, qb[:2]], 2.0, look.ink, 0.55 * there, z=max(qa[2], qb[2]) + 6)
 
 
 # --- colour ------------------------------------------------------------------------------------------------------------
