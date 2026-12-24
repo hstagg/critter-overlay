@@ -11,21 +11,22 @@ NAP = dict(
     LOAF, yaw=58.0, hip=(-12, 42, -26), hip_p=0.0, hip_w=-14.0, chest=(2, 34, 22), chest_p=-4.0, chest_w=16.0, head=(18, 80, 40), hyaw=16.0,
     hpitch=-7.0, hroll=9.0, lid_l=1.0, lid_r=1.0, tail=(-62, -34, 2, 4), tail_w=(64, 100, 156, 200), ear_l=-8.0, ear_r=-6.0,
 )
-CROUCH = dict(                                                          # chest on the floor, elbows up, rump a little high, pupils wide
-    STAND, yaw=72.0, hip=(0, 76, -54), hip_p=-24.0, chest=(0, 40, 14), chest_p=-8.0, belly=2.0, head=(0, 82, 76), hyaw=40.0, hpitch=2.0,
-    fl=(34, 0, 76), fr=(-42, 0, 86), bl=(24, 0, -64), br=(-24, 0, -48), tail=(34, 26, 24, 44), wide=1.14, ear_l=10.0, ear_r=10.0,
+CROUCH = dict(                                                          # a hunter's: low behind as well, knees folded, shoulder blades up, chin just clear
+    STAND, yaw=64.0, hip=(0, 57, -44), hip_p=-6.0, chest=(0, 42, 4), chest_p=-4.0, belly=0.0, head=(0, 91, 76), hyaw=40.0, hpitch=1.0,
+    fl=(26, 0, 74), fr=(-34, 0, 86), bl=(24, 0, -52), br=(-24, 0, -38), tail=(4, -6, -2, 10), wide=1.12, ear_l=12.0, ear_r=12.0, ear_wl=12.0, ear_wr=12.0,
+    lid_l=0.17, lid_r=0.17,
 )
 LAUNCH = dict(                                                          # full stretch in the air
-    STAND, y=0.0, hip=(0, 58, -52), hip_p=26.0, chest=(0, 88, 20), chest_p=32.0, head=(0, 146, 44), hyaw=42.0, hpitch=8.0,
-    fl=(20, 72, 82), fr=(-20, 66, 98), fl_p=24.0, fr_p=24.0, bl=(18, 0, -112), br=(-18, 6, -100), bl_p=-64.0, br_p=-64.0,
-    tail=(-30, -16, 4, 20), wide=1.12, ear_l=-14.0, ear_r=-14.0,
+    STAND, y=0.0, hip=(0, 66, -46), hip_p=16.0, chest=(0, 86, 32), chest_p=20.0, head=(-12, 146, 34), hyaw=42.0, hpitch=6.0,
+    fl=(20, 84, 116), fr=(-20, 74, 130), fl_p=16.0, fr_p=16.0, bl=(18, 48, -112), br=(-18, 38, -120), bl_p=-122.0, br_p=-122.0,
+    tail=(8, 0, 4, 20), wide=1.14, ear_l=-28.0, ear_r=-28.0,
 )
 BOW = dict(
     STAND, hip=(0, 76, -30), hip_p=-24.0, chest=(0, 36, 28), chest_p=-18.0, belly=-6.0, head=(0, 84, 58), hyaw=30.0, hpitch=14.0,
     fl=(18, 0, 74), fr=(-18, 0, 86), tail=(70, 80, 84, 50), lid_l=1.0, lid_r=1.0, mouth=0.9, ear_l=-10.0, ear_r=-10.0,
 )
 GROOM = dict(                                                           # head bent down to a raised paw
-    SIT, chest=(3, 71, 8), head=(6, 128, 22), hyaw=-8.0, hpitch=-8.0, hroll=-7.0, fr=(-14, 66, 88), fr_p=62.0, fr_w=-14.0, lid_l=1.0, lid_r=1.0,
+    SIT, chest=(3, 71, 8), head=(6, 128, 22), hyaw=-8.0, hpitch=-8.0, hroll=-7.0, fr=(-22, 64, 88), fr_p=62.0, fr_w=-14.0, fr_e=1.0, lid_l=1.0, lid_r=1.0,
     tongue=0.8,
 )
 SCRATCH = dict(

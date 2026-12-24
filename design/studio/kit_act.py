@@ -75,6 +75,8 @@ def mirror(p):
         q[k] = (-p[k][0], *p[k][1:])
     q['tail_w'] = tuple(-v for v in p['tail_w'])
     q['look'] = (-p['look'][0], p['look'][1])
+    if 'light' in p:
+        q['light'] = -p['light']
     for a, b in (('fl', 'fr'), ('bl', 'br')):
         for m, n in ((a, b), (b, a)):
             q[m] = (-p[n][0], *p[n][1:])
