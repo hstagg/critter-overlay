@@ -19,9 +19,13 @@ CALM = ('sit-down', 'stand-up', 'lie-down', 'loaf-up', 'fall-asleep', 'wake', 's
         'stand_lookout', 'wake_up', 'freeze', 'dizzy')
 
 
+QUICK = {'hello': (0.2, 0.8), 'celebrate': (0.2, 1.1), 'sneeze': (0.5, 0.9), 'eep': (0.0, 0.7), 'scratch': (0.3, 1.75), 'groom-ear': (1.7, 2.1), 'tail_swish': (0.1, 0.8), 'shake_off': (0.08, 1.35), 'land-hard': (0.0, 0.3),
+         'bound-stop': (0.0, 0.5), 'freeze': (0.4, 0.62), 'nose_twitch': (0.1, 0.9), 'groom': (0.0, 0.0)}      # the part of a calm move that is not
+
+
 def clip(name, pose, T, a=None, b=None, fps=None, **k):
     """The game's clock is 30 a second: whole ticks only. 30 for what travels or is quick, 15 for what is calm, less for rests."""
-    CLIPS[name] = Clip(pose, T, a, b, fps=fps or (15 if name in CALM else 30), **k)
+    CLIPS[name] = Clip(pose, T, a, b, fps=15 if name in QUICK else fps or (15 if name in CALM else 30), fast=[QUICK[name]] if name in QUICK else (), **k)
 
 
 def but(p, **k):

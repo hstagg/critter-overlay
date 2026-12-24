@@ -30,12 +30,12 @@ FAT = (23.0, 28.0, 30.0, 28.5, 26.0)                                      # the 
 
 SIT = dict(                                                              # facing the player, paws on its tummy: today's sitting drawing
     yaw=0.0, x=0.0, y=0.0, z=0.0, hip=(0, 26, -7), trunk=80.0, round=22.0, lean=0.0, twist=0.0, fat=1.0, breath=0.0,
-    head=(0, 70, 9), hyaw=0.0, hpitch=3.0, hroll=0.0, brow=0.0, Q=0.35, ball=0.0, hood=1.0,
+    head=(0, 70, 9), hyaw=0.0, hpitch=3.0, hroll=0.0, brow=0.0, Q=0.35, ball=0.0, hood=1.0, hem=0.0,
     fl=(17, 27, 25), fr=(-17, 27, 25), bl=(15, 0, 17), br=(-15, 0, 17), fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=20.0, br_w=20.0,
     ear_l=0.0, ear_r=0.0, lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, frown=0.0, nose=0.0,
 )
 STAND = dict(                                                            # on four short legs, facing right, the same face to the player
-    SIT, yaw=90.0, hip=(0, 39, -26), trunk=-2.0, round=14.0, head=(0, 42, 34), hyaw=34.0, hpitch=1.0, hood=0.45,
+    SIT, yaw=90.0, hip=(0, 42, -26), trunk=-2.0, round=14.0, head=(0, 45, 34), hyaw=34.0, hpitch=1.0, hood=0.45,
     fl=(13, 0, 13), fr=(-13, 0, 17), bl=(14, 0, -30), br=(-14, 0, -26), bl_w=4.0, br_w=4.0,
 )
 BALL = dict(SIT, yaw=45.0, hyaw=45.0, hip=(0, 36, -8), trunk=60.0, round=190.0, head=(0, 38, 6), brow=1.0, Q=1.0, ball=1.0, hood=1.0,
@@ -130,7 +130,8 @@ def model(p):
         for i, (q, r, R) in enumerate(zip(pts, rad, Rs)):
             if i < 4:
                 rr = (r - 2.5) * (1 - 0.6 * ball)
-                s.egg('belly', W(q - R[:, 1] * 6.5), (rr * 0.92, rr, rr), B @ R, part='belly')
+                rr *= 1 - 0.10 * p['hem'] - (0.12 if i == 0 else 0)
+                s.egg('belly', W(q - R[:, 1] * 6.5 * (1 - 0.95 * p['hem']) + R[:, 2] * (7 if i == 0 else 0)), (rr * 0.92, rr, rr), B @ R, part='belly')
     # --- the head: two lobes and a chin make the heart, a snout, and the hood of the coat round it
     H, R = W(p['head']), rot(p['hyaw'], p['hpitch'], p['hroll'])
     up = p['brow']
@@ -167,9 +168,19 @@ def model(p):
 
     ears = {n_: H + R @ v3(sd * lerp(40, 44, hood), lerp(26, 21.5, hood) + 0.05 * p['ear_' + n_], lerp(9, -5, hood)) * small for n_, sd in (('l', 1), ('r', -1))}
 
-    def quill(at, n, sweep, u1, u2, u3, L, w):
+    seam = None
+    if ball > 0.9:                                                       # where it closed: a short dark curve, low at the front. It shows which way a ball is turned
+        F = B @ rot(0, 60.0 - p['trunk'])
+        seam = np.array([W(mid) + F @ (v3(math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e)) * rad[2] * 1.02) for a in np.radians(np.linspace(-38, 38, 13)) for e in [math.radians(-13 - 9 * (a / 0.7) ** 2)]])
+        s.marks.append((list(seam), 4.2, '#46302A', 1.0))
+
+    def quill(at, n, sweep, u1, u2, u3, L, w, bare=False):
         if ball < 0.6 and min(np.linalg.norm(at - e) for e in ears.values()) < 14:
             return                                                      # none in front of an ear
+        if ball < 0.95 and ball > 0.05 and np.sum(((R.T @ (at - H)) / (FACE_R * small)) ** 2) < 1.15:
+            return                                                      # nor up through the face
+        if seam is not None and np.linalg.norm(seam - at, axis=1).min() < 6.0:
+            return
         n = unit(n)
         t = unit(sweep - n * (sweep @ n))
         side = np.cross(n, t)
@@ -179,7 +190,7 @@ def model(p):
         if tip[1] < 0 < at[1]:                                           # it lies along the floor, not through it
             tip = tip * (1, 0, 1)
         s.spike('coat', at - n * 3.0, tip, w * slim, n, 1.2 * u2, part='quill')
-        if u3 < 0.55:
+        if u3 < 0.55 and not bare:
             f = at + side * w * 0.6 + n * 0.3
             t2 = unit(t * math.cos(b) + side * math.sin(b))
             s.fleck('coat', f, f + t2 * 10.0, 4.0, n)
@@ -193,7 +204,7 @@ def model(p):
             e = -t / 0.30 * math.radians(74)
             n = n * math.cos(e) - A[:, 2] * math.sin(e)
         sweep = -A[:, 2] + 0.35 * A[:, 0] * math.sin(th) - 0.3 * A[:, 1] * (1 - math.cos(th))
-        quill(W(q + n * r), B @ n, B @ sweep, u1, u2, u3, 18.0, 12.0)
+        quill(W(q + n * r), B @ n, B @ sweep, u1, u2, u3, 18.0, 12.0, t < -0.05)
     for a, bk, u1, u2, u3 in HOOD_Q:
         a, la = math.radians(a), math.radians(lerp(4, 80, bk))
         n = v3(math.cos(la) * math.sin(a), math.cos(la) * math.cos(a), -math.sin(la))
@@ -214,31 +225,40 @@ def model(p):
             s.egg(g, ears[n_], (8.9, 8.9, 4.0), Re, part='ear', rest=((0, 0, 0), (8.9, 8.9, 4.0)))
     # --- legs
     feet = {}
+
+    def down(foot, Rp):
+        g = 1 - float(K.ease(foot[1] / 10))
+        L = rot(0, 0, -p['lean'] * g)
+        return L @ foot, L @ Rp
     for n_, sd in (('bl', 1), ('br', -1)):
         foot = v3(p[n_])
-        Rp = rot(sd * p[n_ + '_w'], p[n_ + '_p'])
+        foot, Rp = down(foot, rot(sd * p[n_ + '_w'], p[n_ + '_p']))
         if ball < 0.6:
             s.group(n_, k=4)
             top = pts[0] + Rs[0] @ v3(sd * 13, -8, 2)
-            j, ank = K.reach_joint(top, foot + Rp @ v3(0, 6, -4), 15, 15, (sd * 0.3, 0.2, 1))
+            far = max(15.0, min(25.0, np.linalg.norm(foot + Rp @ v3(0, 6, -4) - top) * 0.53))       # longer than anyone thought
+            j, ank = K.reach_joint(top, foot + Rp @ v3(0, 6, -4), far, far, (sd * 0.3, 0.2, 1))
             s.limb(n_, W(j), W(foot + Rp @ v3(0, 5.4, -4)), 6.0, 4.6, part='foot')
             s.egg(n_, W(foot + Rp @ v3(0, 3.9, 2)), (6.8, 3.9, 9.0), B @ Rp, part='foot')
-        feet[n_] = (W(foot), foot[1] + p['y'] < 0.4)
+            if p[n_][1] > 2:
+                s.egg(n_, W(foot + Rp @ v3(0, 1.6, 2)), (4.6, 2.4, 6.4), B @ Rp, part='sole')
+        feet[n_] = (W(foot), p[n_][1] + p['y'] < 0.4)
     for n_, sd in (('fl', 1), ('fr', -1)):
         foot = v3(p[n_])
-        Rp = rot(sd * p[n_ + '_w'], p[n_ + '_p'])
+        foot, Rp = down(foot, rot(sd * p[n_ + '_w'], p[n_ + '_p']))
         held = float(K.ease((foot[1] - 6) / 12))                          # a paw held up is cream, a foot on the ground dark
         if ball < 0.6:
             s.group(n_, k=3)
             top = pts[3] + Rs[3] @ v3(sd * 17, -11, 2)
-            j, ank = K.reach_joint(top, foot + Rp @ v3(0, 5, -3), 14, 14, (sd * 0.5, -0.4, -0.6))
+            far = max(14.0, min(19.0, np.linalg.norm(foot + Rp @ v3(0, 5, -3) - top) * 0.53))
+            j, ank = K.reach_joint(top, foot + Rp @ v3(0, 5, -3), far, far, (sd * 0.5, -0.4, -0.6))
             part = 'paw' if held > 0.5 else 'foot'
             s.limb(n_, W(lerp(j, ank, 0.35)), W(ank), 4.6, 4.6, part=part)
             s.egg(n_, W(foot + Rp @ v3(0, 4.2, 1.5)), (6.2, 4.2 + 0.8 * held, 7.6 - 2.0 * held), B @ Rp, part=part)
-        feet[n_] = (W(foot), foot[1] + p['y'] < 0.4)
+        feet[n_] = (W(foot), p[n_][1] + p['y'] < 0.4)
     # --- what clothes and scenes hang off
     neck = unit(v3(p['head']) - pts[2])
-    s.record = dict(head=(H, FACE_R, R), body=W(mid), feet=feet, bones=dict(back=[W(q) for q in pts]) if ball < 0.3 else {},
+    s.record = dict(head=(H, FACE_R, R), body=W(mid), feet=feet, bones=dict(back=[W(q) for q in back({**p, 'round': p['round'] * (1 - ball)})[1]]),
                     anchors=dict(paw=W(v3(p['fr']) + v3(0, 4, 5)), mouth=H + R @ v3(0, -16, 38), scruff=W(pts[3]) + B @ Rs[3] @ v3(0, 34, 0), tail=W(pts[0] - Rs[0][:, 2] * 22)),
                     neck=(H + R @ v3(0, -24, -4), B @ K.aim(neck), 27), chest=(W(pts[2] - Rs[2][:, 1] * 24), B @ Rs[2], 18))
     if ball < 0.95:
@@ -254,7 +274,7 @@ def ear_in(q):
 
 
 def _look(coat, fleck, skin, foot, **k):
-    return K.Look(coat, dict(quill=coat, fleck=fleck, belly=skin, face=skin, ear=skin, paw=skin, foot=foot, nose='#3B2A2C', glint='#FFFFFF'), [(PINK, ('ear',), ear_in)], **k)
+    return K.Look(coat, dict(quill=coat, fleck=fleck, belly=skin, face=skin, ear=skin, paw=skin, foot=foot, sole=skin, nose='#3B2A2C', glint='#FFFFFF'), [(PINK, ('ear',), ear_in)], **k)
 
 
 LOOKS = dict(common=_look(COAT, FLECK, CREAM, FOOT), blonde=_look('#C9A27A', '#E6CBA8', CREAM, '#B08A64'),
