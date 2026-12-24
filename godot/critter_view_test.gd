@@ -159,9 +159,16 @@ func _stills(homemade: String) -> void:
 		check(v is SubViewportContainer, "another critter, size or hat is another picture: %s" % [other])
 		v.free()
 	var mine = CritterView.picture(homemade, 120, 84)
-	check(mine is SubViewportContainer and mine._key == "", "a homemade critter's picture is not kept: its art can change")
 	CritterView._keep(mine._key, ink)
-	check(CritterView._stills.size() == 1, "(and nothing was)")
+	var same = CritterView.picture(homemade, 120, 84)
+	check(mine is SubViewportContainer and same is TextureRect, "a homemade critter's picture is kept too")
+	same.free()
+	for change in ["rev", "size"]:   # what new art bumps (bump_rev()), and its size on My critters
+		Customs.all[homemade][change] = Customs.all[homemade].get(change, 0) + 1
+		var changed = CritterView.picture(homemade, 120, 84)
+		check(changed is SubViewportContainer, "until it changes under the same name: its " + change)
+		CritterView._keep(changed._key, ink)
+		changed.free()
 	for i in CritterView.STILLS_MAX:
 		CritterView._keep("k%d" % i, ink)
 	check(CritterView._stills.size() <= CritterView.STILLS_MAX, "kept pictures do not pile up without end: %d" % CritterView._stills.size())

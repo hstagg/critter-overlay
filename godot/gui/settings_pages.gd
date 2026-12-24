@@ -1144,7 +1144,10 @@ func _shop(body: VBoxContainer) -> void:
 	right.add_child(bp)
 	header(body, "Shop", "Pick something to try it on. Berries come from working; nothing here costs money.", right)
 
-	var sp: String = w.selected_species if Species.has(w.selected_species) else _built(false)[0]
+	# Your own critters come after the game's: clothes are drawn for their
+	# heads (wear.gd fits()), and one that can't wear any is told why (_rail).
+	var who := _built(false) + _built(true) + Customs.ids()
+	var sp: String = w.selected_species if w.selected_species in who else who[0]
 	var worn: Array = eco.outfit(sp)
 	if shop_try != "" and not shop_try.begins_with("prop:") and not Wear.fits(shop_try, sp):
 		shop_try = ""
@@ -1166,9 +1169,9 @@ func _shop(body: VBoxContainer) -> void:
 	var chips := HFlowContainer.new()
 	chips.add_theme_constant_override("h_separation", 6)
 	chips.add_theme_constant_override("v_separation", 6)
-	for s in _built(false) + _built(true):
+	for s in who:
 		var spc: String = s
-		chips.add_child(K.chip(Collection.species_name(s), s == sp, func():
+		chips.add_child(K.chip(Species.row(s).name if Customs.is_custom(s) else Collection.species_name(s), s == sp, func():
 			w.selected_species = spc
 			w.rebuild()))
 	body.add_child(chips)

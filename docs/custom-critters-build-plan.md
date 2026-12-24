@@ -2417,3 +2417,11 @@ its own PR:
 - 2026-11-30: H3's 8 h soak, on main with tickling (#99): every row passes
   but errors, 29 triangulation errors from Legendary heart trails, fixed in
   #101. Written up in `docs/v3-soak-report.md` section 4.
+- 2026-12-24: **the Shop never offered homemade critters** (F2, F3). It
+  picked who to dress from the game's own species only, so *Open the Shop*
+  on a homemade critter's page showed the kitten, *Wear it* dressed the
+  kitten, and the words for a critter nothing fits could not be reached.
+  Clothes reached homemade critters only as presents and from the Admin
+  page. Now every homemade critter has its name after the game's own, and
+  its tiles are kept like theirs until its art or size changes.
+  `ui_kept_test.gd` presses the button.
