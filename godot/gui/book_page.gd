@@ -684,7 +684,7 @@ func _scene(p: Dictionary, got: bool, room := STAGE) -> Control:
 static func _dusk() -> Color:
 	# A shadow on the page's stage: further from its ground than the
 	# Collection's (Palette `sil`), so what it is up to can be made out.
-	return K.c.sil.lerp(K.c.ink2, 0.38)
+	return K.c.sil.lerp(K.c.accent, 0.5)
 
 
 func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:

@@ -106,7 +106,20 @@ pages, 14 seen", and typed words say how many pages they found. Hints name the
 critters and open the Shop when they need it. A locked page says "full edition"
 first. The list's scroll bar and dashed marks are in the page's own colours.
 
-**Heard and left.** Faces on every line of the list: each is another picture to
-draw and keep. Folding chapters: a chapter already opens by itself from the
-front. A price on the locked page: the page its button opens has it, and it can
+**Heard and left.** A price on the locked page: the page its button opens has it, and it can
 change.
+
+**Round 5, a fresh judge, scoring out of ten.** Glance 7, way round 8 now and 5
+at 300 pages, beauty 6, fits the app 9, reads well 7, writing 8, finish 6, makes
+you want to hunt 6. "Fix first": the cover had no critters on it, only two
+smudges; the unseen pages, all a new player has, were flat dark shapes; the list
+needs more by about 100 pages.
+
+**Changed after it.** The kitten and the rabbit are on the cover, in colour. An
+unseen page is the same stage with its lamp turned down: the shadows are lighter,
+and their eyes are open in the dark and blink. The strip on the front shows a
+kitten where any critter will do. A list starts on a whole line, and each chapter
+in it says how far through it is. Whoever runs off stops at the picture's side.
+
+**For when the book passes about 100 pages:** a small face on each line, chapters
+that fold, and names that match typed words above critters that do.
