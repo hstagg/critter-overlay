@@ -19,11 +19,13 @@ the neck is lower than it is long, so it gets shorter in about four steps as the
 more on the way to lying down, with a shorter hem and its collar tucked under the chin. The poses a clip starts and
 ends in say which (`level()` in `ottsq_wardrobe.py`), and a clip that goes between them passes through the other two. With only two shapes it snapped.
 A cape or a sword goes with the body and not with the neck, which bows lower and leans more (`lie` in `FIT`). Its hem or tip still goes a few pixels
-under the otter's floor (measured on every clip: a cape 4 to 6 in slide and its way in, 5 in play_bow-a, 3 in play_bow-b and
-stare_contest-a; a sword 2 or 3 in slide-in and play_bow; the end of a scarf up to 4 in turn and play_bow-b). On the squirrel only the
+under the otter's floor (measured on every clip: a cape 5 on the way into slide and 3 in it, 4 in play_bow-a, 3 in play_bow-b and
+stare_contest-a; a sword 3 in play_bow-b; the end of a scarf up to 4 in turn and play_bow-b). On the squirrel only the
 pendant (4 in play_bow-b, 2 in settle, wake and the turned dash) and the sword (2 in play_bow-b) do. On its back (belly-roll) the otter cannot wear a cape or a sword at all: they would be under it. They should come off for that clip; the game has to do that.
 
 **How it leans:** `kit_wear.seen` turns the kit's tilt, which is about the head's own nose, into a lean of the picture. A cape or a sword takes 0.4 of the neck's tilt.
+
+**No hops:** a cape or a sword keeps its picture until it is 8 degrees out, and is moved by what the rounding leaves out (`steady` in `ottsq_wardrobe.py`). The game needs the same.
 
 **Paws over clothes:** the model's `s.over` picks the paws that are saved again and laid over what is worn. It must not tip at rest: read it for every frame of every clip.
 
