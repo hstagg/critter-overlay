@@ -316,7 +316,8 @@ def mix(a, b, t):
 
 def stripe(i, n):
     """Streaks that run along the lock, as today's do, drifting slowly across it."""
-    return lambda q: np.floor((np.arctan2(np.abs(q[:, 2]), q[:, 0]) / math.pi + q[:, 1] / TWIST) * 3.4).astype(int) % n == i
+    many = 3.4 if n < 5 else 5.4                                         # a rainbow needs narrower ones, or half of it never shows
+    return lambda q: np.floor((np.arctan2(np.abs(q[:, 2]), q[:, 0]) / math.pi + q[:, 1] / TWIST) * many).astype(int) % n == i
 
 
 def curl(i, n):
