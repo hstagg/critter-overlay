@@ -19,7 +19,7 @@ WET, SHINE = '#9ED4EE', '#D3EEF9'
 def model(p):
     s, w = K.Scene(), max(0.02, p['w'])
     s.group('water', k=6)
-    for x, r in ((0, 98), (-70, 66), (72, 62)):
+    for x, r in ((0, 104), (-76, 70), (80, 74)):
         s.egg('water', (x * w, 0, 4), (r * w, 3.4, (20 if x else 27) * min(1, w * 1.1)), part='water')
     s.group('shine', k=2)
     for i, (x, z, r) in enumerate(((-62, 8, 26), (54, 12, 20))):

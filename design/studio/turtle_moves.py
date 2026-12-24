@@ -679,9 +679,14 @@ scene('sniff-a', STAND, STAND, [at(0.5, 88, 0, 1, 0, 1.4, (80, 6, 0), ny=17), at
       T=2.4, add=adds(*[nods(a - 0.07, a + 0.17, -9, 4) for a in (0.6, 0.9, 1.2)], wag(1.5, 2.1)), story='a long slow neck, and three polite sniffs')
 scene('sniff-b', SIT, SIT, [at(0.4, 22, -12, -4, 0, 0.9, (66, 0, 0), eyes=1.15), at(0.7, 34, -13, -2, 0, 0.45, (60, 0, 0), eyes=1.25), at(1.1, 40, -13, -2, 0, 0.45, (64, 0, 0), eyes=1.25), at(1.5, BYAW, -8, 0, 0, 1.4, (80, 2, 0), ny=30), at(1.62, BYAW, -8, 0, 0, 1.42, (80, 2, 0), ny=30, happy=0), at(1.64, BYAW, -8, 0, 0, 1.42, (80, 2, 0), ny=30, happy=1), at(1.8, BYAW, -8, 0, 0, 1.4, (80, 2, 0), ny=30, happy=1), at(1.82, BYAW, -8, 0, 0, 1.4, (80, 2, 0), ny=30)],
       T=2.4, story='ducks half in; decides it is fine; touches noses')
-STA = at(0.6, 80, 3, -5, 0, 1.35, (76, 4, 0), eyes=1.2)
-STB = at(0.6, BYAW, -4, -4, 0, 1.3, (80, 4, 0), eyes=1.2, ny=20)
-PSTA, PSTB = posed(STA), posed(STB)
+def side_on(p):
+    """Standing where it already stands, to the last foot."""
+    return dict(p, **{k + q: STAND[k + q] for k in ('fl', 'fr', 'bl', 'br') for q in 'xz'})
+
+
+STA = at(0.6, 88, 3, -5, 0, 1.35, (76, 4, 0), eyes=1.15, smile=0.0)
+STB = at(0.6, BYAW, -4, -4, 0, 1.3, (80, 4, 0), eyes=1.15, smile=0.0, ny=20)
+PSTA, PSTB = side_on(posed(STA)), posed(STB)
 
 
 def creep(t, p):
@@ -690,15 +695,15 @@ def creep(t, p):
     p['tw'] += 22 * env(t, 0.55, 0.85, 0.08, 0.12)
 
 
-scene('stare_contest-in-a', STAND, PSTA, [at(0.25, 86, -4, 4, 0, 1.1, (76, 8, 0), eyes=0.6)], T=0.6, story='whoever has the longer neck wins')
-scene('stare_contest-in-b', SIT, PSTB, [at(0.25, 28, -11, -4, 0, 0.9, (76, 8, 0), eyes=0.6)], T=0.6, story='all right then')
+scene('stare_contest-in-a', STAND, PSTA, [at(0.25, 88, -4, 4, 0, 1.1, (76, 8, 0), eyes=1.0, smile=0.4)], T=0.6, story='whoever has the longer neck wins')
+scene('stare_contest-in-b', SIT, PSTB, [at(0.12, 26, -11, -4, 0, 0.9, (50, 4, 0), eyes=1.0, smile=0.8, legs=SEAT), at(0.30, BYAW, -8, -4, 0, 1.05, (76, 8, 0), eyes=1.0, smile=0.3, legs=SEAT)], T=0.6, story='all right then')
 clip('stare_contest-loop-a', 1.0, PSTA, loop=True, add=creep, story='one more millimetre of neck')
 clip('stare_contest-loop-b', 1.0, PSTB, loop=True, add=creep, story='one more millimetre of neck')
-scene('stare_contest-out-a', PSTA, STAND, [at(0.5, 80, 3, -5, 0, 1.35, (76, 4, 0), eyes=1.2), at(0.8, 80, 6, -7, 0, 1.5, (76, -18, 0), eyes=0.0), at(1.05, 80, 6, -7, 0, 1.45, (76, -10, 0), eyes=0.0)], T=1.4, add=wag(0.7, 1.3), story='chin up, one slow nod: won')
-scene('stare_contest-out-b', PSTB, SIT, [at(0.14, BYAW, -4, -4, 0, 1.3, (80, 4, 0), ny=20, eyes=0.0), at(0.24, BYAW, -4, -4, 0, 1.25, (80, 4, 0), ny=20, eyes=1.0), at(0.42, BYAW, -19, 0, 0, 0.55, (20, 10, 0), eyes=0.5), at(0.8, 40, -19, 0, 0, 0.6, (14, 6, 0), eyes=0.5)], T=1.4, add=lambda t, p: p.update(hyaw=p['hyaw'] + 16 * math.sin(TAU * 3.2 * (t - 0.75)) * env(t, 0.75, 1.15, 0.08, 0.1)), fx=puffs((0.42, 14, 90)), story='it deflates')
+scene('stare_contest-out-a', PSTA, STAND, [at(0.5, 88, 3, -5, 0, 1.35, (76, 4, 0), eyes=1.15, smile=0.0), at(0.8, 88, 6, -7, 0, 1.5, (76, -18, 0), eyes=0.0, smile=1.0), at(1.05, 88, 6, -7, 0, 1.45, (76, -10, 0), eyes=0.0, smile=1.0)], T=1.4, add=wag(0.7, 1.3), story='chin up, one slow nod: won')
+scene('stare_contest-out-b', PSTB, SIT, [at(0.14, BYAW, -4, -4, 0, 1.3, (80, 4, 0), ny=20, eyes=0.0, smile=0.0, legs=SEAT), at(0.24, BYAW, -4, -4, 0, 1.25, (80, 4, 0), ny=20, eyes=1.0, smile=0.0, legs=SEAT), at(0.42, BYAW, -19, 0, 0, 0.6, (20, 16, 0), eyes=1.0, smile=0.0, legs=SEAT), at(0.8, 40, -19, 0, 0, 0.64, (14, 14, 0), eyes=1.0, smile=0.0, legs=SEAT)], T=1.4, add=lambda t, p: p.update(hyaw=p['hyaw'] + 16 * math.sin(TAU * 3.2 * (t - 0.75)) * env(t, 0.75, 1.15, 0.08, 0.1)), fx=puffs((0.42, 14, 90)), story='it deflates')
 BOWP = dict(H=-6, P=15, N=1.2)
 scene('play_bow-a', STAND, STAND, [at(0.16, 88, 3, -4, 0, 0.9, (80, -4, 0)), at(0.5, 86, head=(76, -14, 0), mouth=0.4, happy=1, **BOWP), at(0.9, 86, head=(76, -14, 0), mouth=0.4, happy=1, **BOWP), at(1.1, 88, 1, 0, 0, 1.0, (76, 0, 0), happy=1), at(1.3, 88, -7, 0, 0, 0.8, (76, 4, 0), happy=1), at(1.8, 88, -7, 0, 0, 0.8, (76, 4, 0), happy=1), at(1.82, 88, -7, 0, 0, 0.8, (76, 4, 0))], T=2.2, add=lambda t, p: (rump(0.35, 1.0)(t, p), bounce(t, p, 1.32, 1.68)), fx=puffs((1.68, 4, 95)), story='bottom up, tail going: come on then. and one very small jump')
-scene('play_bow-b', SIT, SIT, [at(0.4, 30, -10, -4, 0, 1.1, (74, -4, 0)), at(0.62, 60, 0, 0, 0, 1.0, (76, 0, 0), happy=0), at(0.64, 62, 0, 0, 0, 1.0, (76, 0, 0), happy=1), at(0.9, 64, head=(74, -14, 0), mouth=0.4, happy=1, **BOWP), at(1.3, 64, head=(74, -14, 0), mouth=0.4, happy=1, **BOWP), at(1.5, 60, -7, 0, 0, 0.8, (70, 4, 0), happy=1), at(1.92, 46, -8, 0, 0, 0.8, (40, 4, 0), happy=1), at(1.94, 44, -8, 0, 0, 0.8, (38, 4, 0))], T=2.2, add=lambda t, p: (rump(0.8, 1.35)(t, p), bounce(t, p, 1.52, 1.88)), fx=puffs((1.88, 4, 95)), story='copies it, half a second late')
+scene('play_bow-b', SIT, SIT, [at(0.34, 30, -10, -4, 0, 1.1, (74, -4, 0)), at(0.52, 60, 0, 0, 0, 1.0, (76, 0, 0), happy=0), at(0.54, 62, 0, 0, 0, 1.0, (76, 0, 0), happy=1), at(0.76, 64, head=(74, -14, 0), mouth=0.4, happy=1, **BOWP), at(1.12, 64, head=(74, -14, 0), mouth=0.4, happy=1, **BOWP), at(1.3, 60, -7, 0, 0, 0.8, (70, 4, 0), happy=1), at(1.76, 48, -8, 0, 0, 0.8, (44, 4, 0), happy=1), at(1.78, 47, -8, 0, 0, 0.8, (42, 4, 0))], T=2.2, add=lambda t, p: (rump(0.66, 1.16)(t, p), bounce(t, p, 1.32, 1.68)), fx=puffs((1.68, 4, 95)), story='copies it, half a second late')
 
 
 def bounce(t, p, a, b, high=26):
@@ -710,12 +715,13 @@ def bounce(t, p, a, b, high=26):
             p[k + 'y'] += z * 0.8
 
 
-GRA = at(0.6, 86, 0, 3, 0, 1.45, (78, 8, 0), eyes=1.0)
-GRB = at(0.6, BYAW, -3, -4, 0, 1.38, (62, 0, 15), happy=1)
+GRA = at(0.6, 88, 0, 3, 0, 1.45, (78, 8, 0), eyes=1.0)
+GRB = at(0.6, BYAW, -3, -4, 0, 1.38, (30, 0, 12), happy=1)              # a cheek, not a nose
+PGRA = side_on(posed(GRA))
 
 
 def washing(t, p):
-    k = max(env(t, 0.1, 0.7, 0.12, 0.12), env(t, 0.9, 1.5, 0.12, 0.12))
+    k = max(env(t, 0.06, 0.74, 0.1, 0.1), env(t, 0.86, 1.54, 0.1, 0.1))
     s = (t % 0.8) / 0.8
     p['hpitch'] += (12 - 34 * smooth((s - 0.2) / 0.5)) * k
     p['ny'] += (-6 + 14 * smooth((s - 0.2) / 0.5)) * k
@@ -725,25 +731,32 @@ def washing(t, p):
 
 def washed(t, p):
     k = max(env(t, 0.15, 0.7, 0.1, 0.15), env(t, 0.95, 1.5, 0.1, 0.15))
+    s = (t % 0.8) / 0.8
     p['hroll'] += 6 * k
     p['ny'] += 5 * k
+    p['neck'] -= 0.05 * smooth((s - 0.2) / 0.3) * (1 - smooth((s - 0.6) / 0.3)) * k      # pushed a little by each stroke
     p['tw'] += 14 * math.sin(TAU * t / 0.8)
 
 
-scene('mutual_groom-in-a', STAND, posed(GRA), [at(0.3, 88, 0, 1, 0, 1.2, (80, 0, 0))], T=0.6, story='leans over')
-scene('mutual_groom-in-b', SIT, posed(GRB), [at(0.3, 34, -9, -5, 0, 1.15, (50, 0, 6), eyes=0.5), at(0.42, 40, -6, -4, 0, 1.25, (56, 0, 10), eyes=0.0, happy=0)], T=0.6, story='stands up tall and sticks its neck out')
-clip('mutual_groom-loop-a', 1.6, posed(GRA), loop=True, add=washing, story='rubs its nose up a cheek, slowly, twice')
+scene('mutual_groom-in-a', STAND, PGRA, [at(0.3, 88, 0, 1, 0, 1.2, (80, 0, 0))], T=0.6, story='leans over')
+scene('mutual_groom-in-b', SIT, posed(GRB), [at(0.16, 30, -10, -5, 0, 1.05, (40, 0, 4), eyes=1, legs=SEAT), at(0.32, BYAW, -6, -4, 0, 1.25, (34, 0, 8), eyes=1, happy=0, legs=SEAT), at(0.42, BYAW, -4, -4, 0, 1.3, (32, 0, 10), eyes=0.0, happy=0, legs=SEAT)], T=0.6, story='stands up tall and sticks its neck out')
+clip('mutual_groom-loop-a', 1.6, PGRA, loop=True, add=washing, story='rubs its nose up a cheek, slowly, twice')
 clip('mutual_groom-loop-b', 1.6, posed(GRB), loop=True, add=washed, story='eyes shut: do me, please')
-scene('mutual_groom-out-a', posed(GRA), STAND, [at(0.3, 88, 0, 0, 0, 1.15, (78, -4, 0))], T=0.6, story='there')
-scene('mutual_groom-out-b', posed(GRB), SIT, [at(0.1, BYAW, -4, -4, 0, 1.3, (58, 0, 10), eyes=0.3), at(0.35, 32, -10, -6, 0, 1.1, (34, 0, 2), eyes=0.5)], T=0.6, story='opens its eyes')
+scene('mutual_groom-out-a', PGRA, STAND, [at(0.3, 88, 0, 0, 0, 1.15, (78, -4, 0))], T=0.6, story='there')
+scene('mutual_groom-out-b', posed(GRB), SIT, [at(0.1, BYAW, -4, -4, 0, 1.3, (30, 0, 10), eyes=0.0, legs=SEAT), at(0.2, 42, -7, -5, 0, 1.2, (30, 0, 6), eyes=1.0, legs=SEAT), at(0.35, 32, -10, -6, 0, 1.1, (24, 0, 2), eyes=1.0, legs=SEAT)], T=0.6, story='opens its eyes')
 # facing us, leaning towards the left of the page, where the other one is
 LEANP = at(1.2, 24, -20, 0, -5, 1.2, (24, 4, -15), eyes=0.0, legs=SEAT)
 PLEAN = posed(LEANP)
 for _k in ('fl', 'fr', 'bl', 'br'):
     PLEAN[_k + 'x'], PLEAN[_k + 'z'] = SIT[_k + 'x'], SIT[_k + 'z']
+def nods_off(t0):
+    """Its eyes go at this moment, and not when its friend's do."""
+    return lambda t, p: p.update(eyel=1 - smooth((t - t0) / 0.1), eyer=1 - smooth((t - t0) / 0.1))
+
+
 def over(w):
     """The lean, this much of it: it goes past, comes back, and settles."""
-    return dict(yaw=24, H=-20, P=0, R=-5 * w, N=1.0 + 0.2 * w, head=(24, 4, -15 * w), eyes=0.0, legs=SEAT)
+    return dict(yaw=24, H=-20, P=0, R=-5 * w, N=1.0 + 0.2 * w, head=(24, 4, -15 * w), eyes=1.0, legs=SEAT)
 
 
 SHUFFLE = 104.0
@@ -759,8 +772,8 @@ def nearing(t, p):
         p[k + 'y'] += 15 * math.sin(math.pi * u)
 
 
-scene('sit_together-in-a', STAND, PLEAN, [at(0.3, 66, -3, 0, 0, 1.0, (30, 0, 0)), at(0.6, 30, -5, 0, 0, 1.0, (16, 0, 0), legs=SEAT), at(0.95, 22, -20, -2, 2, 1.0, (14, 4, 0), eyes=0.78, legs=SEAT), at(1.0, 22, -20, -2, 2, 1.0, (14, 4, 0), eyes=0.78, legs=SEAT), at(1.24, **over(1.35)), at(1.44, **over(0.85))], T=1.6, add=nearing, way=lambda t: (NEARER(t), 0.0), fx=puffs((0.95, 4, 95)), story='a step nearer with each leg, turns round, sits, leans too far, settles')
-scene('sit_together-in-b', SIT, PLEAN, [at(0.4, 18, -13, -6, 0, 1.05, (34, 0, 0), legs=SEAT), at(0.92, 20, -14, -4, 3, 1.0, (24, 0, 0), eyes=0.78, legs=SEAT), at(1.26, **over(1.3)), at(1.46, **over(0.88))], T=1.6, story='shuffles up, settles')
+scene('sit_together-in-a', STAND, PLEAN, [at(0.3, 66, -3, 0, 0, 1.0, (30, 0, 0)), at(0.6, 30, -5, 0, 0, 1.0, (16, 0, 0), legs=SEAT), at(0.95, 22, -20, -2, 2, 1.0, (14, 4, 0), legs=SEAT), at(1.0, 22, -20, -2, 2, 1.0, (14, 4, 0), legs=SEAT), at(1.24, **over(1.35)), at(1.44, **over(0.85))], T=1.6, add=adds(nearing, nods_off(1.34)), way=lambda t: (NEARER(t), 0.0), story='a step nearer with each leg, turns round, sits, leans too far, settles')
+scene('sit_together-in-b', SIT, PLEAN, [at(0.4, 18, -13, -6, 0, 1.05, (34, 0, 0), legs=SEAT), at(0.92, 20, -14, -4, 3, 1.0, (24, 0, 0), legs=SEAT), at(1.26, **over(1.3)), at(1.46, **over(0.88))], T=1.6, add=nods_off(1.0), story='shuffles up, settles')
 
 
 def dozing(late, more):
@@ -775,8 +788,8 @@ def dozing(late, more):
 
 clip('sit_together-loop-a', 3.0, PLEAN, loop=True, add=dozing(0.0, lambda t, p: p.update(mouth=p['mouth'] + 0.22 * env(t, 2.2, 2.5, 0.12, 0.12))), story='dozes against a friend, and chews on nothing')
 clip('sit_together-loop-b', 3.0, PLEAN, loop=True, add=dozing(0.8, wag(0.9, 1.5)), story='dozes against a friend; its tail is still awake')
-scene('sit_together-out-a', PLEAN, SIT, [at(0.34, 24, -19, 0, -3, 1.15, (10, -4, -6), eyes=1.0, legs=SEAT)], T=1.0, add=blink(0.8), story='wakes, sits up')
-scene('sit_together-out-b', PLEAN, SIT, [at(0.3, 24, -19, 0, -3, 1.1, (22, 0, -8), eyes=1.0, legs=SEAT)], T=1.0, story='wakes, sits up')
+scene('sit_together-out-a', PLEAN, SIT, [at(0.14, **dict(over(1.0), eyes=0.0)), at(0.24, **dict(over(0.9), eyes=1.0)), at(0.38, 24, -19, 0, -3, 1.15, (10, -4, -6), eyes=1.0, legs=SEAT)], T=1.0, add=blink(0.8), story='wakes, sits up')
+scene('sit_together-out-b', PLEAN, SIT, [at(0.44, **dict(over(0.9), eyes=0.0)), at(0.54, **dict(over(0.8), eyes=1.0)), at(0.66, 24, -19, 0, -3, 1.1, (22, 0, -8), eyes=1.0, legs=SEAT)], T=1.0, story='wakes, sits up')
 # With the panda: it leans its whole weight on the house at 2.05, and falls asleep there. What else is a roof for?
 UND = dict(yaw=20, H=-21, P=0, R=-3, N=0.92, head=(18, 6, -8), eyes=0.0, legs=SEAT)
 PUND = posed(at(0, **UND))
@@ -793,17 +806,14 @@ AWAY = 40.0
 def bumped(late):
     """The last half step; noses meet at 0.10 and press until 0.24; the head goes in and the whole house hops back. The second is later, and goes higher."""
     q, far = 0.14 + late, AWAY - 90 * late
-    rows = [at(0.10, 88, -1, -2, 0, 0.95, (78, 4, 0), eyes=0.0), at(0.24 + late, 88, -2, -3, 0, 0.80, (78, 4, 0), eyes=0.0), at(0.30 + q, 87, -10, -2, 0, 0.3, (76, 0, 0), eyes=0.0), at(0.5 + q, 86, -21, 0, 0, 0.2, (76, 0, 0), eyes=0.0, x=0.0), at(0.62 + q, 86, -21, 0, 0, 0.34, (76, 0, 0), eyes=1.25), at(0.95 + q, 86, -21, 0, 0, 0.36, (76, 0, 0), eyes=1.25), at(1.17 + q, 88, -8, 0, 0, 0.9, (60, 0, 0))]
-    c = scene('bump-' + ('b' if late else 'a'), dict(WALK0), STAND, rows, T=1.6, add=None, fx=puffs((0.5 + q, 6, 100)), story='bonk. hops back shut. is it safe?')
+    rows = [at(0.10, 88, -1, -2, 0, 0.95, (78, 4, 0), eyes=1.15), at(0.14, 88, -1, -2, 0, 0.88, (78, 4, 0), eyes=0.0), at(0.24 + late, 88, -2, -3, 0, 0.80, (78, 4, 0), eyes=0.0), at(0.30 + q, 87, -10, -2, 0, 0.3, (76, 0, 0), eyes=0.0), at(0.5 + q, 86, -21, 0, 0, 0.2, (76, 0, 0), eyes=0.0, x=0.0), at(0.62 + q, 86, -21, 0, 0, 0.34, (76, 0, 0), eyes=1.25), at(0.95 + q, 86, -21, 0, 0, 0.36, (76, 0, 0), eyes=1.25), at(1.17 + q, 88, -8, 0, 0, 0.9, (60, 0, 0))]
+    c = scene('bump-' + ('b' if late else 'a'), dict(WALK0), STAND, rows, T=1.6, add=None, path=lambda t: 16 * min(1.0, t / 0.10) - far * min(1.0, max(0.0, (t - 0.10 - q) / 0.4)), fx=puffs((0.5 + q, 6, 100)), story='bonk. hops back shut. is it safe?')
 
     def add(t, p, a=0.10 + q, b=0.5 + q):
         u = min(1.0, max(0.0, (t - a) / (b - a)))
-        d = 16 * (1 - min(1.0, t / 0.10)) + far * u
         z = (70 + 400 * late) * u * (1 - u)
-        p['x'] += d
         p['y'] += z
         for k in ('fl', 'fr', 'bl', 'br'):
-            p[k + 'x'] += d
             p[k + 'y'] += z
     c.add = adds(add, rock(0.5 + q, 5))
     c.raw(0)
