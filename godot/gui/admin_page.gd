@@ -75,6 +75,7 @@ func checks() -> Array:
 	out.append(["Clothes", "wardrobe", "The launch wardrobe, all 84", "On the clothes canvas: mark any to redo.", "url:" + CANVAS])
 	for p in Pairs.PAIRS:
 		out.append(["Together", "pair:" + p, "Pair: %s" % p.replace("_", " "), "Two critters, the interaction forced once.", "pair:" + p])
+	out.append(["Together", "tail_nip", "Two dragons: a tail nip", "Two dragons; one walks over and turns to face the other. They bow, take off with no jump, wind up round each other with a pearl rising between them, and circle it nose to tail; one nips the other's tail: a note says 20 berries, and the berries go up by 20. Then they draw back, breathe on the pearl, it bursts into fireworks in their two colours, and they go home to the clouds where they stood. In play the nip comes about one time in eight.", "tail_nip"])
 	out += [
 		["The cast", "pop_sounds", "Pop sounds are soft and vary", "Every critter's pop sound three times, a beat apart, at the set volume. Each is soft and rounded (no beep, no hiss), the three differ a little in pitch and loudness, and none cuts off the one before. Pop two critters quickly: both sounds finish.", "pop_sounds"],
 		["Rarity", "auras", "Auras and trails, one of each tier", "A Common, Rare and Epic kitten and a Legendary unicorn. Subtle enough? Still special?", "auras"],

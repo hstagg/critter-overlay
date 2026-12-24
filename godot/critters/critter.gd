@@ -38,6 +38,7 @@ static var _wear_textures := {}   # "wear:item:species:dye" (a kit's: "wear:item
 var species := ""
 var _counted := false          # a homemade critter counted in customs.gd's textures in use
 var critter_scale := 0.45      # node scale: SVG texture -> screen
+var tumbles := true            # host.gd turns it over as it flies; the dragon flies upright, its body waving
 var base_pt := Vector2(150, 262)   # the origin: between the feet, on the ground
 var ground_y := 262.0
 var head_pivot := Vector2(150, 190)

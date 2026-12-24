@@ -606,6 +606,14 @@ func early_next() -> Array:
 	return best
 
 
+const TAIL_NIP := 20               # berries when one dragon nips the other's tail (dragon_pairs.gd): very rare
+
+
+func tail_nip() -> int:
+	_earn(TAIL_NIP)
+	return TAIL_NIP
+
+
 func _earn(n: int) -> void:
 	berries += n
 	lifetime_berries += n
