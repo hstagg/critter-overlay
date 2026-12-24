@@ -790,7 +790,7 @@ def _face(cv, f, look, g):
         rx, ry = rx * f.wide * wd, ry * f.wide
         R = max(rx, ry) + 4
         w = cv.window(q[0] - R, q[1] - R, q[0] + R, q[1] + R)
-        if w is None or rx < 1.2:
+        if w is None or rx < 2.0:
             continue
         at, X, Y = w
         if least >= 0.5 or y0 < 54:                                    # all of an eye, or none: never cut by the edge of the face
@@ -808,14 +808,16 @@ def _face(cv, f, look, g):
             cv.put(at, seen, look.eye, only=head)
             if look.iris:
                 cv.put(at, seen & ((x / rx) ** 2 + (y / ey_) ** 2 < 0.80) & (((x / (rx * 0.62)) ** 2 + (y / (ey_ * 0.70)) ** 2) > 1), look.iris, only=head)
-            sx, k = X - q[0], min(1.0, max(0.0, h - 0.25) / 0.6)                       # the shines stay up and to the left of the light
-            w1, w2 = max(0.62, wd), f.shine * k * min(1.0, max(0.0, (wd - 0.34) / 0.12))     # a sliver of an eye has none
-            sx = sx * f.light
-            big = ((sx + 0.40 * rx) / w1) ** 2 + (y - 0.44 * ey_) ** 2 < (6.0 * f.wide * w2) ** 2
+            k = min(1.0, max(0.0, h - 0.25) / 0.6)
+            w1, w2 = max(0.62, wd) * min(1.0, wd / 0.5), f.shine * k * min(1.0, max(0.0, (wd - 0.30) / 0.14))      # a far eye that narrows away takes its shines with it
+            ca, sa = across                                                           # the shines stay up and to the left on the page, however the head is tipped
+            lit = lambda px, py: ((px * f.light * ca + py * sa) * rx, (py * ca - px * f.light * sa) * ey_)
+            (bx, by), (cx, cy), (tx, ty) = lit(-0.40, 0.44), lit(0.40, -0.39), lit(-0.30, 0.34)
+            big = ((x - bx) / w1) ** 2 + (y - by) ** 2 < (6.0 * f.wide * w2) ** 2
             if look.star:
-                big = np.sqrt(np.abs(sx + 0.30 * rx) / w1) + np.sqrt(np.abs(y - 0.34 * ey_)) < math.sqrt(max(0.0, 11.5 * f.wide * w2))
+                big = np.sqrt(np.abs(x - tx) / w1) + np.sqrt(np.abs(y - ty)) < math.sqrt(max(0.0, 11.5 * f.wide * w2))
             cv.put(at, seen & big, '#FFFFFF', only=head)
-            cv.put(at, seen & (((sx - 0.40 * rx) / w1) ** 2 + (y + 0.39 * ey_) ** 2 < (2.8 * f.wide * w2) ** 2), '#FFFFFF', only=head)
+            cv.put(at, seen & (((x - cx) / w1) ** 2 + (y - cy) ** 2 < (2.8 * f.wide * w2) ** 2), '#FFFFFF', only=head)
         else:
             s = -1 if f.shut == 'down' else 1
             t = np.linspace(-1, 1, 13)
