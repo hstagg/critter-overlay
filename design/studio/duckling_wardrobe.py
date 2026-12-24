@@ -19,6 +19,7 @@ import kit as K
 import kit_out as O
 import kitten_wear
 import ottsq_wardrobe as W
+import ottsq_wardrobe2 as W2
 from kit import rot, unit, v3
 from kit_wear import Wardrobe
 from kitten_wear import HAT, SCARF
@@ -418,7 +419,7 @@ class Clothes(Wardrobe):
 
 def wardrobe(sp, names=None):
     f = FIT[sp]
-    items = {n: ITEMS[n](f) for n in names or ITEMS}
+    items = {n: {**W.ITEMS, **W2.ITEMS, **ITEMS}[n](f) for n in names or ITEMS}      # the otter chat's fit ours by the same numbers
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
     w = Clothes({**items, 'glasses': dict(kind='face', draw=spectacles(dict(skull=f['dome'][1], lens=f['lens'])))})
     w.floor, w.tall, w.lows = f['floor'], f['tall'], {}
