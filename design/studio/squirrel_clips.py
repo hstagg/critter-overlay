@@ -221,7 +221,7 @@ clip('groom', move(3.0, [
 clip('tail_swish', move(1.1, [(0, SIT), (0.20, dict(tail=(16, 66, 120, 194), tail_w=(56, 90, 106, 112))), (0.52, dict(tail=(4, 46, 98, 168), tail_w=(38, 52, 54, 54))), (0.78, dict(tail=(10, 57, 112, 186), tail_w=(52, 76, 90, 96))), (1.1, SIT)],
                           lag=dict(tail=0.05, tail_w=0.06), own=HANDS, over=lambda t: dict(hyaw=-7 * hold(t, 0.1, 0.9, 0.12), look=(-3 * hold(t, 0.05, 0.85, 0.1), 0.0))), 1.1, 'sit', 'sit')
 HELD = but(SIT, y=26.0, hip=(0, 30, -4), hip_p=82.0, chest=(0, 72, 2), chest_p=88.0, fat=0.92, head=(0, 133, 8), hpitch=4.0, fl=(17, 56, 36), fr=(-17, 56, 36), bl=(14, -18, 14), br=(-14, -18, 14), bl_p=-52.0, br_p=-52.0, bl_w=8.0,
-           br_w=8.0, tail=(-34, 6, 66, 128), tail_w=(48, 68, 78, 82), wide=1.12, ear_l=-8.0, ear_r=-8.0)
+           br_w=8.0, tail=(-22, 14, 70, 130), tail_w=(48, 68, 78, 82), wide=1.12, ear_l=-8.0, ear_r=-8.0)
 BALL = but(SIT, y=30.0, yaw=20.0, hip=(0, 30, -8), hip_p=66.0, chest=(0, 52, 2), chest_p=56.0, head=(0, 100, 24), hyaw=14.0, hpitch=-6.0, fat=1.04, fl=(17, 34, 40), fr=(-17, 34, 40), bl=(18, 10, 36), br=(-18, 10, 36), bl_p=60.0, br_p=60.0,
            tail=(4, 40, 84, 140), tail_w=(48, 70, 80, 84), wide=1.14, mouth=0.3, ear_l=-14.0, ear_r=-14.0)
 ottsq_idles.add(CLIPS, POSES, SIT, HELD, BALL, q=0.88, ear=1.0, whip=flick, tail_in=0.09)

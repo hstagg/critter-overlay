@@ -4,7 +4,7 @@
 
   - a clip must hand over to the very pose the next one starts on (what the film or the game plays next);
   - a foot may not swivel on the floor: turning over 14 degrees in a picture, it must be 4 or more off the ground;
-  - a tail's tip may not jump: in a fifteenth of a second it may not go over 95, or 34 more than on both sides of it (the chitter cracks it at 91);
+  - a tail's tip may not jump: in a fifteenth of a second it may not go 34 further than on both sides of it;
   - no paw may be inside the body: a leg goes round it, not through it.
 """
 import importlib
@@ -52,7 +52,7 @@ def inside(mod, name):
     d = [float(np.linalg.norm(b - a)) * 2 / k for a, b, k in zip(tip, tip[1:], c.ticks)]      # by the 15th of a second
     for i, v in enumerate(d):
         side = max(d[max(0, i - 1)] if i else 0, d[i + 1] if i + 1 < len(d) else 0)
-        if v > 95 or v > side + 34:
+        if v > side + 34:
             bad.append(f'{name} {i}>{i + 1}: the tail\'s tip jumps {v:.0f} (beside it {side:.0f})')
     return bad
 

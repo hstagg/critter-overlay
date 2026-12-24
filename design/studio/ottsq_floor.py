@@ -68,6 +68,6 @@ def add(book, poses, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.3, hop=0.85, 
     book.clip('wall-on', move(0.6, [
         (0, STAND), (0.15, dict(hip=at(STAND, 'hip', -7, 3), chest=at(STAND, 'chest', -8, -4), head=at(STAND, 'head', -9, -6), hpitch=12.0)),
         (0.38, but(C0, hip=mid('hip', 0.55), hip_p=44.0, chest=mid('chest', 0.80), chest_p=60.0, head=mid('head', 0.86))), (0.6, C0)],
-        dict(fr=[(0.17, 0.46, [(0.33, out('fr', -14), 50)])], fl=[(0.19, 0.50, [(0.36, out('fl', -14), 50)])], br=[(0.32, 0.55, [(0.43, out('br', -12), 40)])], bl=[(0.345, 0.6, [(0.41, (STAND['bl'][0], 9, STAND['bl'][2] * 0.5), -30), (0.50, out('bl', -4), 40)])]), None, late), 0.6, 'stand', 'wall')
+        dict(fr=[(0.17, 0.46, [(0.25, (1.6 * STAND['fr'][0], 0.42 * C0['fr'][1], STAND['fr'][2] + 30), 0), (0.34, out('fr', -14), 50)])], fl=[(0.19, 0.50, [(0.36, out('fl', -14), 50)])], br=[(0.32, 0.55, [(0.43, out('br', -12), 40)])], bl=[(0.345, 0.6, [(0.41, (STAND['bl'][0], 9, STAND['bl'][2] * 0.5), -30), (0.50, out('bl', -4), 40)])]), None, late), 0.6, 'stand', 'wall')
     book.clip('wall-off', move(0.55, [(0, C0), (0.14, dict(hip=at(C0, 'hip', -2, -5), head=at(C0, 'head', -5, -3), **lids(0.0), wide=1.1)), (0.55, BALL)],
                                {n: [(0.10, 0.5, 0.1)] for n in ALL4}, None, dict(tail=0.05), None, {n: [(0.10, 99, 0.2)] for n in ALL4}), 0.55, 'wall', 'ball')

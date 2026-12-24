@@ -68,7 +68,7 @@ def model(p):
         sd = 1 if f[1] == 'l' else -1
         foot, Rp = v3(p[f]), rot(sd * p[f + '_w'], p[f + '_p'])
         hand = front and foot[1] > 18
-        foot[1] = max(foot[1], (12 if front else 23) * math.sin(math.radians(max(0.0, -p[f + '_p']))))     # up on its toes, not through the floor
+        foot[1] = max(foot[1], (12 if front else 23) * math.sin(math.radians(max(0.0, -p[f + '_p']))) - (3 * p['y'] + p['off']))     # up on its toes, not through the floor
         if front:
             top = chest + Lc @ v3(sd * 15, -7, 3)
             up = float(np.clip((foot[1] - p['head'][1] + 56) / 20, 0, 1)) * float(np.clip(2 - abs(p['lean']) / 20, 0, 1)) if hand and foot[2] > 40 else 0.0  # a paw at the face: its arm comes up in front of the chin

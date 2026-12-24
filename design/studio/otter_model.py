@@ -83,7 +83,7 @@ def model(p):
         sd = 1 if f[1] == 'l' else -1
         foot, lift = v3(p[f]), p[f + '_p']
         if lift < 0:                                                       # up on its toes, not through the floor
-            foot[1] = max(foot[1], 15 * math.sin(math.radians(-lift)))
+            foot[1] = max(foot[1], 15 * math.sin(math.radians(-lift)) - (3 * p['y'] + p['off']))
         base, turn, bones = (chest, Lc, (27, 27)) if front else (hip, Lh, (24, 22))
         Lf = rot(sd * p[f + '_w'], lift)
         hand = front and up_(foot)
