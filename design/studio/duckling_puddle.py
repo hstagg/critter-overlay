@@ -19,10 +19,10 @@ WET, SHINE = '#9ED4EE', '#D3EEF9'
 def model(p):
     s, w = K.Scene(), max(0.02, p['w'])
     s.group('water', k=6)
-    for x, r in ((0, 62), (-40, 45), (42, 43)):
+    for x, r in ((0, 98), (-70, 66), (72, 62)):
         s.egg('water', (x * w, 0, 4), (r * w, 3.4, (20 if x else 27) * min(1, w * 1.1)), part='water')
     s.group('shine', k=2)
-    for i, (x, z, r) in enumerate(((-34, 8, 20), (30, 12, 15))):
+    for i, (x, z, r) in enumerate(((-62, 8, 26), (54, 12, 20))):
         q = r * w * (1 + 0.45 * p['wave'] * (-1) ** i)
         s.egg('shine', (x * w, 3.2, z * w), (q, 1.4, 3.6 * w), part='shine')
     s.record = dict(head=((0, 0, 0), (60, 4, 24), np.eye(3)), body=(0, 0, 0), feet={}, anchors={}, bones={})

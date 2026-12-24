@@ -297,7 +297,7 @@ clip('walk_to_stand', 0.5, WALK0, STAND, [K(0.14, pitch=3, hpitch=3), K(0.28, pi
      (K(0.04 + 0.08 * j, **{k + 'y': 0, k + 'x': WALK0[k + 'x'], k + 'z': WALK0[k + 'z']}), K(0.12 + 0.08 * j, **{k + 'y': 8}), K(0.20 + 0.08 * j, **{k + 'y': 0, k + 'x': STAND[k + 'x'], k + 'z': STAND[k + 'z']}))], path=stop_in(0.5, 72 / CYCLE), story='steps up level and rocks to a stop')
 
 # --- the signature ---------------------------------------------------------------------------------------------------------
-table('tuck_in', '3.4', 0, SIT, TUCK, story='freezes; then the house slams shut', add=rock(0.58), fx=puffs((0.58, 14, 90)))
+table('tuck_in', '3.4', 0, SIT, TUCK, story='freezes; then the house slams shut', add=adds(rock(0.58), lambda t, p: p.update({k: smooth((t - 0.53) / 0.17) for k in ('fld', 'frd')})), fx=puffs((0.58, 14, 90)))
 clip('tucked', 1.0, TUCK, loop=True, still=2, story='shut, holding its breath')
 
 
@@ -323,7 +323,7 @@ table('peek_slow', '3.4', 1, TUCK, SIT, add=adds(look((0.5, 0.66, -4, 0), (0.68,
 
 def one_eye(t, p):
     """It draws its arms aside and puts an eye to the gap."""
-    k = env(t, 0.06, 1.08, 0.22, 0.08)
+    k = env(t, 0.06, 1.12, 0.22, 0.16)
     p['neck'] += 0.05 * k
     p['fld'], p['frd'] = p['fld'] * (1 - k), p['frd'] * (1 - k)
 
@@ -466,13 +466,14 @@ def star(t, p):
         u = (t - a) / (b - a)
         z = 62 * 4 * u * (1 - u)
         p['y'] = DOWN + 31 * UNIT * (1 - u) + 0 * u + z
-        k = env(t, 0.74, 1.14, 0.08, 0.05)
+        k = env(t, 0.74, 1.15, 0.12, 0.08)
         for n, f, o, y, q in (('fl', 14, 34, 46, -30), ('fr', 14, 34, 46, -30), ('bl', 0, 26, -20, 40), ('br', 0, 26, -20, 40)):
             x0 = {c: p[n + c] for c in 'xzype'}
             free(p, n, f, o, p['y'] + y, q)
+            g = smooth((t - a) / 0.15)                                       # they fold as it leaves the ground, not all at once
             for c in 'xzyp':
-                p[n + c] = x0[c] * (1 - k) + p[n + c] * k if c != 'y' else (p['y'] - 6) * (1 - k) + p[n + c] * k
-            p[n + 'e'] = max(0.12, k)
+                p[n + c] = x0[c] * (1 - k) + p[n + c] * k if c != 'y' else x0['y'] * (1 - g) + ((p['y'] - 6) * (1 - k) + p[n + c] * k) * g
+            p[n + 'e'] = x0['e'] * (1 - g) + max(0.12, k) * g
 
 
 _cb = T('3.16')
@@ -609,7 +610,7 @@ def bounce(t, p, a, b, high=26):
             p[k + 'y'] += z * 0.8
 
 
-GRA = at(0.6, 86, 0, 3, 0, 1.45, (78, 8, 0), eyes=0.5)
+GRA = at(0.6, 86, 0, 3, 0, 1.45, (78, 8, 0), eyes=1.0)
 GRB = at(0.6, BYAW, -3, -4, 0, 1.38, (62, 0, 15), happy=1)
 
 
@@ -619,6 +620,7 @@ def washing(t, p):
     p['hpitch'] += (12 - 34 * smooth((s - 0.2) / 0.5)) * k
     p['ny'] += (-6 + 14 * smooth((s - 0.2) / 0.5)) * k
     p['neck'] += 0.05 * k
+    p['eyel'] = p['eyer'] = 1 - smooth(1.6 * k)                      # shut while it rubs; a look between
 
 
 def washed(t, p):
@@ -639,34 +641,53 @@ LEANP = at(1.2, 24, -20, 0, -5, 1.2, (24, 4, -15), eyes=0.0, legs=SEAT)
 PLEAN = posed(LEANP)
 for _k in ('fl', 'fr', 'bl', 'br'):
     PLEAN[_k + 'x'], PLEAN[_k + 'z'] = SIT[_k + 'x'], SIT[_k + 'z']
-scene('sit_together-in-a', STAND, PLEAN, [at(0.3, 66, -3, 0, 0, 1.0, (30, 0, 0)), at(0.6, 36, -8, 0, 0, 1.0, (16, 0, 0)), at(0.95, 22, -20, -2, 2, 1.0, (14, 4, 0), eyes=0.5, legs=SEAT), at(1.0, 22, -20, -2, 2, 1.0, (14, 4, 0), eyes=0.5, legs=SEAT)], T=1.2, fx=puffs((0.95, 4, 95)), story='turns round, sits, leans')
-scene('sit_together-in-b', SIT, PLEAN, [at(0.4, 18, -13, -6, 0, 1.05, (34, 0, 0), legs=SEAT), at(0.9, 20, -14, -4, 3, 1.0, (24, 0, 0), eyes=0.5, legs=SEAT)], T=1.2, story='shuffles up')
-clip('sit_together-loop', 3.0, PLEAN, loop=True, add=lambda t, p: p.update(neck=p['neck'] + 0.03 * (0.5 - 0.5 * math.cos(math.pi * (t / 1.4 if t < 1.4 else 1 + (t - 1.4) / 1.6))), ny=p['ny'] + 5 * (0.5 - 0.5 * math.cos(math.pi * (t / 1.4 if t < 1.4 else 1 + (t - 1.4) / 1.6)))), story='breathes with its friend')
+def over(w):
+    """The lean, this much of it: it goes past, comes back, and settles."""
+    return dict(yaw=24, H=-20, P=0, R=-5 * w, N=1.0 + 0.2 * w, head=(24, 4, -15 * w), eyes=0.0, legs=SEAT)
+
+
+scene('sit_together-in-a', STAND, PLEAN, [at(0.3, 66, -3, 0, 0, 1.0, (30, 0, 0)), at(0.6, 36, -8, 0, 0, 1.0, (16, 0, 0)), at(0.95, 22, -20, -2, 2, 1.0, (14, 4, 0), eyes=0.78, legs=SEAT), at(1.0, 22, -20, -2, 2, 1.0, (14, 4, 0), eyes=0.78, legs=SEAT), at(1.24, **over(1.35)), at(1.44, **over(0.85))], T=1.6, fx=puffs((0.95, 4, 95)), story='turns round, sits, leans too far, settles')
+scene('sit_together-in-b', SIT, PLEAN, [at(0.4, 18, -13, -6, 0, 1.05, (34, 0, 0), legs=SEAT), at(0.92, 20, -14, -4, 3, 1.0, (24, 0, 0), eyes=0.78, legs=SEAT), at(1.26, **over(1.3)), at(1.46, **over(0.88))], T=1.6, story='shuffles up, settles')
+
+
+def dozing(late, more):
+    """Each breathes in its own time, and does one small thing of its own."""
+    def f(t, p):
+        b = math.sin(math.pi * min(1.0, max(0.0, t - late) / (3.0 - late))) ** 2
+        p['neck'] += 0.04 * b
+        p['ny'] += 6 * b
+        more(t, p)
+    return f
+
+
+clip('sit_together-loop-a', 3.0, PLEAN, loop=True, add=dozing(0.0, lambda t, p: p.update(mouth=p['mouth'] + 0.22 * env(t, 2.2, 2.5, 0.12, 0.12))), story='dozes against a friend, and chews on nothing')
+clip('sit_together-loop-b', 3.0, PLEAN, loop=True, add=dozing(0.8, wag(0.9, 1.5)), story='dozes against a friend; its tail is still awake')
 scene('sit_together-out-a', PLEAN, STAND, [at(0.3, 24, -19, 0, -3, 1.1, (22, 0, -8), eyes=1.0, legs=SEAT), at(0.6, 48, -4, 0, 0, 1.0, (56, 0, 0))], T=1.0, story='wakes, stands')
 scene('sit_together-out-b', PLEAN, SIT, [at(0.3, 24, -19, 0, -3, 1.1, (22, 0, -8), eyes=1.0, legs=SEAT)], T=1.0, story='wakes, sits up')
 AWAY = 40.0
 
 
 def bumped(late):
-    legs = lambda: {}
-    rows = [at(0.08, 88, -2, -3, 0, 0.35, (78, 4, 0), eyes=0.0), at(0.5, 86, -21, 0, 0, 0.2, (76, 0, 0), eyes=0.0, x=0.0), at(0.62, 86, -21, 0, 0, 0.34, (76, 0, 0), eyes=1.25), at(0.95 + late, 86, -21, 0, 0, 0.36, (76, 0, 0), eyes=1.25), at(1.15 + late, 88, -8, 0, 0, 0.9, (60, 0, 0))]
-    c = scene('bump-' + ('b' if late else 'a'), WALK0, STAND, rows, T=1.4, add=None, fx=puffs((0.5 + late, 6, 100)), story='bonk. hops back shut. is it safe?')
+    """The last half step; noses meet at 0.10 and press until 0.24; the head goes in and the whole house hops back. The second is later, and goes higher."""
+    q, far = 0.14 + late, AWAY - 90 * late
+    rows = [at(0.10, 88, -1, -2, 0, 0.95, (78, 4, 0), eyes=0.0), at(0.24 + late, 88, -2, -3, 0, 0.80, (78, 4, 0), eyes=0.0), at(0.30 + q, 87, -10, -2, 0, 0.3, (76, 0, 0), eyes=0.0), at(0.5 + q, 86, -21, 0, 0, 0.2, (76, 0, 0), eyes=0.0, x=0.0), at(0.62 + q, 86, -21, 0, 0, 0.34, (76, 0, 0), eyes=1.25), at(0.95 + q, 86, -21, 0, 0, 0.36, (76, 0, 0), eyes=1.25), at(1.17 + q, 88, -8, 0, 0, 0.9, (60, 0, 0))]
+    c = scene('bump-' + ('b' if late else 'a'), dict(WALK0), STAND, rows, T=1.6, add=None, fx=puffs((0.5 + q, 6, 100)), story='bonk. hops back shut. is it safe?')
 
-    def add(t, p, a=0.1, b=0.5 + late):
+    def add(t, p, a=0.10 + q, b=0.5 + q):
         u = min(1.0, max(0.0, (t - a) / (b - a)))
-        d = AWAY * u
-        z = 70 * u * (1 - u)
+        d = 16 * (1 - min(1.0, t / 0.10)) + far * u
+        z = (70 + 400 * late) * u * (1 - u)
         p['x'] += d
         p['y'] += z
         for k in ('fl', 'fr', 'bl', 'br'):
             p[k + 'x'] += d
             p[k + 'y'] += z
-    c.add = adds(add, rock(0.5 + late, 5))
+    c.add = adds(add, rock(0.5 + q, 5))
     c.raw(0)
 
 
 bumped(0.0)
-bumped(0.05)
+bumped(0.07)
 LEANT = dict(NAP, yaw=60.0, hyaw=74.0, hroll=14.0, neck=1.35, ny=14.0)
 for _k, _, _ in LEGS:
     LEANT[_k + 'x'], LEANT[_k + 'z'] = place(_k, 60, {'fl': 24, 'fr': 10, 'bl': -30, 'br': 0}[_k], 10)
@@ -676,7 +697,7 @@ clip('leave_beside', 1.6, LEANT, STAND, [K(0.4, eyel=0.5, eyer=0.5, neck=1.2), K
 
 # --- riding on something (the dragon's head, later) --------------------------------------------------------------------------------
 clip('perch_duck', 0.8, PERCH, None, [K(0.16, neck=0.3, eyel=0, eyer=0), K(0.45, neck=0.3, eyel=0, eyer=0)], story='ducks')
-HOLD = dict(PERCH, neck=0.38, pitch=4.0, eyel=0.6, eyer=0.6)
+HOLD = dict(PERCH, neck=0.38, pitch=4.0, eyel=0.78, eyer=0.78)
 clip('perch_grip', 0.6667, HOLD, loop=True, add=lambda t, p: p.update(roll=p['roll'] + 1.5 * math.sin(TAU * t / 0.6667), neck=p['neck'] + 0.02 * math.cos(TAU * t / 0.6667)), story='holds on tight')
 clip('perch_grip_in', 0.2, PERCH, C['perch_grip'].raw(0.0), [K(0.1, pitch=-9, neck=0.7)], story='whoa')
 clip('perch_grip_out', 0.4, C['perch_grip'].raw(0.0), PERCH, [K(0.25, neck=1.15)], story='lets go, a claw at a time')
@@ -690,7 +711,8 @@ UP = lambda t: 90 * smooth((t - 0.25) / 1.0)
 
 
 UP_X = lambda t: 150 * smooth((t - 0.35) / 0.95)
-UP_Y = lambda t: 60 * math.sin(math.radians(UP(t))) + 50 * smooth((t - 1.15) / 0.35)
+HEAVE = lambda t: 38 * smooth((t - 1.17) / 0.35)                          # it hauls itself up to where its front claws hold
+UP_Y = lambda t: 60 * math.sin(math.radians(UP(t))) + HEAVE(t)
 HIND = dict(bl=((0.40, 0.56), (0.78, 0.94), (1.18, 1.36)), br=((0.59, 0.75), (0.97, 1.13), (1.32, 1.50)))      # its hind steps: when each leaves the floor and lands; the last lands on the wall
 
 
@@ -713,9 +735,11 @@ def heaving(t, p):
             up = 13 * math.sin(math.pi * min(1.0, (t - a) / (b - a)))
         dx, dy = at - UP_X(t), up * (1 - u) - UP_Y(t)
         along, off = dx * math.cos(w) + dy * math.sin(w), -dx * math.sin(w) + dy * math.cos(w)
-        p[c + 'x'] = -along * (1 - u) + C['climb'].raw(0.0)[c + 'x'] * u
+        p[c + 'x'] = -along * (1 - u) + (C['climb'].raw(0.0)[c + 'x'] - HEAVE(9.0) + HEAVE(t)) * u
         p[c + 'y'] = off * (1 - u) + up * u
         p[c + 'p'] = FLAT * math.degrees(w) * (1 - u)
+    for c in ('fl', 'fr'):
+        p[c + 'x'] -= (HEAVE(9.0) - HEAVE(t)) * smooth((t - 0.42) / 0.4)     # they hold further up, and the body comes up to them
 
 
 FLAT = -0.8
@@ -723,7 +747,7 @@ both = lambda ks, **v: {k + c: x for k in ks for c, x in v.items()}
 clip('wall_on', 1.6, STAND, C['climb'].raw(0.0), [K(0.22, neck=1.25, pitch=-3, **both(('fl', 'fr'), y=0.0)), K(0.42, y=48, **both(('fl', 'fr'), y=26.0, p=-20.0)), K(0.85, neck=1.3, eyel=1, eyer=1, **both(('fl',), y=22.0, p=-20.0)),
      K(0.95, eyel=0, eyer=0, neck=1.05), K(1.0, **both(('fl',), y=0.0, p=0.0)), K(1.02, **both(('fr',), y=22.0, p=-20.0)), K(1.16, eyel=0, eyer=0, **both(('fr',), y=0.0, p=0.0)), K(1.24, eyel=1.1, eyer=1.1, y=44)], add=heaving,
      way=lambda t: (UP_X(t), UP_Y(t)), story='front claws first, then the house, one shove at a time')
-clip('wall_off', 0.5, C['climb'].raw(0.0), FALLING, [K(0.12, eyel=1.3, eyer=1.3, neck=0.6, y=48, wall=90, **both(('fl', 'fr', 'bl', 'br'), y=4.0)), K(0.46, wall=0)],
+clip('wall_off', 0.5, C['climb'].raw(0.0), FALLING, [K(0.03, **both(('fl', 'fr', 'bl', 'br'), y=1.0)), K(0.12, eyel=1.3, eyer=1.3, neck=0.6, y=48, wall=90, **both(('fl', 'fr', 'bl', 'br'), y=4.0)), K(0.46, wall=0)],
      way=lambda t: (-90 * smooth((t - 0.10) / 0.36), -750 * max(0.0, t - 0.14) ** 2), story='every claw at once')
 clip('fly_down', 1.0, C['fly'].raw(0.0), STAND, [K(0.45, eyel=1, eyer=1, neck=1.15, hpitch=14)] + [K(0.55 + 0.05 * j, **both((k,), y=0.0, p=0.0, e=1.0, x=STAND[k + 'x'], z=STAND[k + 'z'])) for j, k in enumerate(('bl', 'br', 'fl', 'fr'))]
      + [K(0.70, y=DOWN + 8 * UNIT, neck=0.75, eyel=0, eyer=0, hpitch=6), K(0.84, y=DOWN + 14 * UNIT, eyel=0, eyer=0), K(0.9, eyel=1, eyer=1)], story='glides in, legs down, and settles on them')

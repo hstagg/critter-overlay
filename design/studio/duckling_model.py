@@ -13,7 +13,7 @@ import math
 import numpy as np
 
 import kit as K
-from duckling_forms import Build, ramp, rx, ry, rz
+from duckling_forms import Build, shut, ramp, rx, ry, rz
 from kit import unit
 
 HEAD = 72.0
@@ -148,14 +148,12 @@ def model(pose):
         _down(b, 'down-head', head, Rh, rh, 'down', (fl - 0.55) * 1.5, 1, skip=lambda u: u[2] > 0.35)
     top = head + Rh @ np.array([0, 0.965 * rh[1], 0])               # three feathers, blown by whatever the head has just done
     e1, e2 = Rh @ rz(-p['ts'] * 0.5) @ rx(-p['tf'] * 0.5), Rh @ rz(-p['ts']) @ rx(-p['tf'])
-    for i, (lean, back, h) in enumerate(((-30, 4, 25), (30, 4, 25), (0, -3, 36))):
-        a = math.radians(lean)
-        d = np.array([math.sin(a), math.cos(a), back / 40])
-        q1 = top + Rh @ np.array([math.sin(a) * 9, 0, 0]) + e1 @ (d * h * 0.45) - Rh @ np.array([0, 5, 0])
-        q2 = q1 + e2 @ (d * h * 0.62 + np.array([-math.copysign(3, lean) if lean else 4, 0, 0]))
+    for i, (mid, tip) in enumerate((((-16, 9, 1), (-17, 27, 2)), ((16, 9, 1), (17, 27, 2)), ((-5, 15, -1), (3, 37, -2)))):    # as they are drawn today
+        mid, tip = np.array(mid, float), np.array(tip, float)
+        q1 = top + e1 @ mid
         g = 'tuft%d' % i
         b.group(g, k=2)
-        b.curve(g, [top - Rh @ np.array([-math.sin(a) * 9, 8, 0]), q1, q2], [2.6, 4.6, 1.0], n=3, part='tuft', flat=0.75, near=Rh @ np.array([0, 0, 1]))
+        b.curve(g, [top + Rh @ np.array([mid[0] * 0.25, -7, 0]), q1, q1 + e2 @ (tip - mid)], [2.2, 3.9, 0.7], n=3, part='tuft', flat=0.75, near=Rh @ np.array([0, 0, 1]))
     o = p['beak']
     hy0, zf = -22.0, 65.0 * hq ** -0.5
     bk = lambda v: head + Rh @ np.asarray(v, float)
@@ -176,7 +174,7 @@ def model(pose):
 
     H, R, at = b.at(head), b.turn(Rh), b.at
     hap = p['happy'] > 0.5
-    lid = 1.0 if hap else max(0.0, 1 - p['eyes'])
+    lid = 1.0 if hap else shut(p['eyes'])
     s.face = K.Face(H, R, rh, (30.4, -1.3, 14.0, 17.0), blush=(48.0, -28.0, 14.0, 8.2), lid=(lid, lid), shut='up' if hap else 'down',
                     wide=1 + 0.35 * max(0.0, p['eyes'] - 1), look=(-p['lx'], p['ly']))
     s.record = dict(head=(H, rh, R), body=at(c), feet={k: (at(v), p['wall'] % 90 == 0 and p[k + 'u'] < 0.5 and abs(p[k + 'p']) < 12) for k, v in feet.items()}, bones=dict(tail=[at(v) for v in tail]),

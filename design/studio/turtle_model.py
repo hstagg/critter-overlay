@@ -12,7 +12,7 @@ import math
 import numpy as np
 
 import kit as K
-from duckling_forms import Build, ramp, rx, ry, rz, turned
+from duckling_forms import Build, shut, ramp, rx, ry, rz, turned
 
 KINDS = dict(common=(1.0, 1.0, 0), sprout=(1.0, 1.0, 1), hatchling=(0.84, 1.20, 2))      # the shell's size, the head's, what grows on it
 DARK = '#3F3A33'
@@ -140,8 +140,8 @@ def model(pose, kind='common'):
                     mouth=[smile] if p['smile'] > 0.3 else
                     [[(-7 * HK, -21 * HK), (0, -21.5 * HK), (7 * HK, -21 * HK)]],
                     blush=(35.0 * HK, -17 * HK, 10.0 * HK, 5.8 * HK), marks=[(K.INK, [(sd * 4.4 * HK, -9.4 * HK), (sd * 4.4 * HK, -9.0 * HK)], 4.0) for sd in (-1, 1)],
-                    lid=(max(0.0, 1 - p['eyel']), max(0.0, 1 - p['eyer'])) if p['happy'] < 0.5 else (1.0, 1.0), shut='up' if p['happy'] > 0.5 else 'down',
-                    wide=1 + 0.35 * max(0.0, max(p['eyel'], p['eyer']) - 1), look=(-p['lx'], p['ly']), mouth_open=p['mouth'], mouth_at=(0.0, -21.0 * HK), shine=0.74 * HK)
+                    lid=(shut(p['eyel']), shut(p['eyer'])) if p['happy'] < 0.5 else (1.0, 1.0), shut='up' if p['happy'] > 0.5 else 'down',
+                    wide=1 + 0.35 * max(0.0, max(p['eyel'], p['eyer']) - 1), look=(-p['lx'], p['ly']), mouth_open=p['mouth'], grin=1.0 if p['happy'] > 0.5 else 0.0, mouth_at=(0.0, -21.0 * HK), shine=0.74 * HK)
     up = lambda v: b.at(v)
     if nk < 0.97:                                                    # drawn in at all, the front of the shell is in front of what it wears
         s.over, s.over_front = ('shell', 'rim'), float((K.camera() @ H)[2])

@@ -28,6 +28,12 @@ def rz(d):
     return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
 
 
+def shut(eye):
+    """How far down the lids are for an eye this open: open, narrowed or shut, with hardly a frame between (a half-shut eye looks unwell)."""
+    v = max(0.0, 1 - eye)
+    return v if v <= 0.24 else 0.24 + (v - 0.24) * 3.6 if v <= 0.42 else 0.888 + (v - 0.42) * 0.112 / 0.58
+
+
 def ramp(x, a, b):
     return float(K.ease((x - a) / (b - a)))
 
