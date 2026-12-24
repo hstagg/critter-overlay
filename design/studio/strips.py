@@ -1,6 +1,6 @@
 """Look at drawn clips: python strips.py duckling OUT.png [w=1900] [n=14] [look=common] clip[:every] ...  One row a clip, on the floor line, true to where the window goes."""
 import importlib, sys, os
-import kit_out as O
+import kit as K, kit_out as O
 from PIL import Image, ImageDraw
 sp, out = sys.argv[1:3]; W, N, look, k, rows = 1900, 14, None, 0.62, []
 m = importlib.import_module(sp if '_' in sp else sp + '_clips')
@@ -19,7 +19,7 @@ for c, ev in rows:
     rs = [O._old(m, c, i) for i in ks]; ks, rs = [i for i, r in zip(ks, rs) if r], [r for r in rs if r]
     if not rs: print('not drawn:', c); continue
     b = [min(r['box'][0] for r in rs), min(r['box'][1] for r in rs), max(r['box'][2] for r in rs), max(r['box'][3] for r in rs)]
-    s = 0.45 * 3
+    s = K.PX * 3
     cell = (int((b[2] - b[0]) * s) + 2, int((b[3] - b[1]) * s) + 2)
     per = max(1, int(W / (cell[0] * k)))
     S = Image.new('RGB', (cell[0] * min(per, len(ks)), (cell[1] + 14) * -(-len(ks) // per)), '#7f8794'); D = ImageDraw.Draw(S)

@@ -1,13 +1,13 @@
 """Rough strips, a dozen frames a clip, without drawing every frame of it. The first thing to look at after changing a move.
 
-    python design/studio/rough.py <module> <name> [n=11] [w=2000] [k=0.62] [look=common] clip ...        -> out/<species>/frames/rough/<name>.png
+    python design/studio/rough.py <module> <name> [n=11] [w=2000] [k=0.56] [look=common] clip ...        -> out/<species>/frames/rough/<name>.png
     python design/studio/kit_remote.py out/<species>/frames/rough design/studio/rough.py ...             the same, on the spare host
 """
 import importlib
 import os
 import sys
 
-os.environ['KIT_MASTER'] = '0.9'                                     # small and quick: these are for looking, not for showing
+os.environ['KIT_QUICK'] = '1'
 import kit as K
 import kit_out as O
 from PIL import Image, ImageDraw
@@ -21,7 +21,7 @@ def draw(job):
     with O.gate(quiet=True):
         for k in ks:
             g = K.solve(m.model(c.pose(c.times()[k])))
-            im = K.colour(g, m.LOOKS[look], 2)
+            im = K.colour(g, m.LOOKS[look], 3)
             dx, dy = c.path(c.times()[k]) if c.path else (0, 0)
             out.append((clip, k, im, g.x0, g.y1, dx, dy))
     return out
@@ -29,7 +29,7 @@ def draw(job):
 
 def main():
     from concurrent.futures import ProcessPoolExecutor
-    mod, name, n, w, z, look, clips = sys.argv[1], sys.argv[2], 11, 2000, 0.62, None, []
+    mod, name, n, w, z, look, clips = sys.argv[1], sys.argv[2], 11, 2000, 0.56, None, []
     for a in sys.argv[3:]:
         q, _, v = a.partition('=')
         if v and q in ('n', 'w', 'k', 'look'):
@@ -48,7 +48,7 @@ def main():
         for rows in ex.map(draw, jobs):
             for r in rows:
                 got[r[0]].append(r[1:])
-    s, strips = K.PX * 2, []
+    s, strips = K.PX * 3, []
     for c in clips:
         fr = got[c]
         x0, y1 = min(f[2] for f in fr), max(f[3] + f[5] for f in fr)

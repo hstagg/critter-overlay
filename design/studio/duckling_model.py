@@ -93,6 +93,8 @@ def _foot(b, name, p, yaw, pitch, hip):
         for x in (-5.4, 5.4):
             b.mark([p + R @ np.array([x * f, y, z]) for f, y, z in ((0.72, 10.4, -1), (0.95, 10.0, 4), (1.15, 8.2, 9))], 2.2, None, 0.75)
 
+K.size(0.45)                                  # critter_scale in godot/critters/duckling.gd
+
 
 def model(pose):
     p = dict(REST, **pose)

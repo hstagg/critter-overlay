@@ -388,8 +388,8 @@ clip('peck_ground', 1.9, STAND, None,
      R(0.17, body=(52, -2, 0), h=0, head=(44, 9, 21), n=0.6, l=5, ly=-3), R(0.34, body=(52, -2, 0), h=0, head=(44, 9, 21), n=0.6, l=5, ly=-3),
      R(0.50, 0.01, body=(58, 20, 0), h=-1, head=(56, 24, 0), n=0.8, f=34, u=-52, bf=-10, w=(0.1, 10, -20), tail=(38, 0), beak=0.4, ly=0, **PK),
      R(0.58, 0.0, body=(58, 29, 0), h=-2, head=(60, 33, 0), n=1.0, f=36, u=-86, bf=-14, tail=(48, 0), eyes=0.0, beak=0.0), R(0.62, head=(60, 33, 0), n=1.0, f=36, u=-86),
-     R(0.71, 0.0, body=(58, 25, 0), h=-1.6, head=(59, 26, 0), n=1.0, f=38, u=-68, bf=-13, tail=(42, 9), eyes=1.0, beak=0.4), R(0.79, 0.0, body=(58, 29, 0), h=-2, head=(56, 33, 0), n=1.0, f=39, u=-86, l=6, bf=-14, tail=(48, -8), eyes=0.0, beak=0.0),
-     R(0.88, 0.0, body=(58, 25, 0), h=-1.6, head=(60, 26, 0), n=1.0, f=36, u=-68, bf=-13, tail=(42, 9), eyes=1.0, beak=0.4), R(0.96, 0.0, body=(58, 29, 0), h=-2, head=(61, 33, 6), n=1.0, f=34, u=-86, bf=-14, tail=(48, 0), eyes=0.45, beak=0.15), R(1.10, body=(58, 29, 0), h=-2, head=(61, 33, 6), n=1.0, f=34, u=-86, bf=-14, tail=(48, 0), beak=0.15),
+     R(0.71, 0.0, body=(58, 26, 0), h=-1.6, head=(59, 27, 0), n=1.0, f=38, u=-71, bf=-13, tail=(42, 9), eyes=1.0, beak=0.4), R(0.79, 0.0, body=(58, 29, 0), h=-2, head=(56, 33, 0), n=1.0, f=39, u=-86, l=6, bf=-14, tail=(48, -8), eyes=0.0, beak=0.0),
+     R(0.88, 0.0, body=(58, 26, 0), h=-1.6, head=(60, 27, 0), n=1.0, f=36, u=-71, bf=-13, tail=(42, 9), eyes=1.0, beak=0.4), R(0.96, 0.0, body=(58, 29, 0), h=-2, head=(61, 33, 6), n=1.0, f=34, u=-86, bf=-14, tail=(48, 0), eyes=0.45, beak=0.15), R(1.10, body=(58, 29, 0), h=-2, head=(61, 33, 6), n=1.0, f=34, u=-86, bf=-14, tail=(48, 0), beak=0.15),
      R(1.34, 0.03, body=(50, -8, 0), h=1, head=(36, -24, 0), n=0.9, f=-4, u=2, bf=0, w=FOLD, tail=(5, 0), eyes=0.0, beak=0.5), R(1.43, beak=0.08), R(1.50, beak=0.35), R(1.57, beak=0.0, head=(30, -14, 0), n=0.5, sq=1.0), R(1.63, sq=1.05), R(1.75, sq=1.0, feet=(20, 12)),
      K(1.36, happy=0), K(1.361, happy=1), K(1.78, happy=1), K(1.781, happy=0), add=wag(1.45, 1.9, 20), story='spots a crumb, tips over, dab dab dab, swallows')
 
@@ -631,15 +631,15 @@ def posed(base, **row):
 
 
 clip('sniff-a', 2.4, STAND, None,
-     R(0.22, 0.02, body=(80, 6, 0), h=0, head=(74, 4, 0), n=0.6, f=10, u=-6), R(0.5, 0.02, head=(80, 10, 0), n=0.8, f=30, u=-34, tail=(30, 0), bf=-4, **TOA), R(1.42, 0.02, head=(80, 10, 0), n=0.8, f=31, u=-34, tail=(30, 0), bf=-4, **TOA),
+     R(0.22, 0.02, body=(80, 6, 0), h=0, head=(74, 4, 0), n=0.6, f=10, u=-6), R(0.5, 0.02, head=(80, 10, 0), n=0.8, f=30, u=-19, tail=(30, 0), bf=-4, **TOA), R(1.42, 0.02, head=(80, 10, 0), n=0.8, f=31, u=-19, tail=(30, 0), bf=-4, **TOA),
      R(1.58, 0.02, body=(82, -8, 0), h=1, head=(76, -10, 4), n=0.8, f=2, u=4, bf=0, tail=(24, 0), happy=0), K(1.59, happy=1), K(1.86, happy=1), K(1.861, happy=0), R(1.86, 0.02, body=(80, -6, 0), h=0.6, head=(74, -8, 4), n=0.7, f=0, u=2),
      add=adds(nibble(0.56, 0.68, 8), nibble(0.86, 0.98, 8), nibble(1.16, 1.28, 8), lambda t, p: p.update(hf=p['hf'] + 4 * sum(env(t, a, a + 0.14, 0.06, 0.08) for a in (0.55, 0.85, 1.15))), wag(1.5, 2.1, 24)), story='three little sniffs with the end of its bill, and a wag')
 clip('sniff-b', 2.4, SIT, None,
      R(0.30, 0.02, body=(34, -14, 0), head=(70, -4, 0), n=0.6, f=-12, u=0, eyes=1.2), R(0.7, 0.02, body=(38, -20, 0), h=-6.4, head=(74, 6, 0), n=0.2, f=-26, u=-10, bf=-5, eyes=1.3), R(1.1, body=(38, -20, 0), h=-6.4, head=(74, 6, 0), n=0.2, f=-26, u=-10, bf=-5, eyes=1.3),
-     R(1.5, 0.02, head=(78, 6, 0), n=0.7, f=30, u=-28, bf=2, eyes=1.0, **TOB), K(1.6, happy=0), K(1.601, happy=1), R(1.84, head=(78, 4, 0), n=0.7, f=30, u=-27, bf=2, **TOB), K(1.86, happy=1), K(1.861, happy=0),
+     R(1.5, 0.02, head=(78, 6, 0), n=0.7, f=30, u=-21, bf=2, eyes=1.0, **TOB), K(1.6, happy=0), K(1.601, happy=1), R(1.84, head=(78, 4, 0), n=0.7, f=30, u=-20, bf=2, **TOB), K(1.86, happy=1), K(1.861, happy=0),
      add=adds(blink(0.9), wag(1.6, 2.2, 18)), story='leans away from a nose, thinks, and gives it a touch back')
-SA = dict(body=(82, 10, 0), h=-1, head=(78, 6, 0), n=0.7, f=16, u=-30, w=(0.18, 16, 0), eyes=1.25)
-SB = dict(body=(50, 6, 0), h=-5, head=(76, 6, 0), n=0.7, f=14, u=-26, w=(0.18, 16, 0), eyes=1.25)
+SA = dict(body=(82, 10, 0), h=-1, head=(78, 6, 0), n=0.7, f=16, u=-25, w=(0.18, 16, 0), eyes=1.25)
+SB = dict(body=(50, 6, 0), h=-5, head=(76, 6, 0), n=0.7, f=14, u=-21, w=(0.18, 16, 0), eyes=1.25)
 PSA, PSB = posed(STAND, **SA), posed(SIT, **SB)
 
 
@@ -722,8 +722,8 @@ def splashes(*at):
 
 
 # With the otter: it waits by the puddle, jumps in with both feet, beats up a shower at its friend, dips, and shakes it all off.
-_r, _a, _b = hop(0.22, 0.30, 46, yaw=56, head=50, happy=(0.42, 1.98), hold=0.04)
-clip('splash_play-b', 2.8, SIT, None, R(0.14, 0.02, body=(40, -6, 0), h=-5, head=(58, -6, 0), n=0.8, eyes=1.2), _r,
+_r, _a, _b = hop(0.22, 0.30, 46, yaw=56, head=44, happy=(0.42, 1.98), hold=0.04)
+clip('splash_play-b', 2.8, SIT, None, R(0.14, 0.02, body=(40, -6, 0), h=-5, head=(42, -6, 0), n=0.8, eyes=1.2), _r,
      R(1.10, 0.02, body=(62, 6, 0), h=-3.6, head=(60, -2, 0), n=0.6, f=4, u=-8, eyes=1, feet=(26, 12)), R(1.72, 0.02, body=(62, 10, 0), h=-3.6, head=(60, -4, 0), n=0.6, f=6, u=-8, feet=(26, 12)),
      R(1.86, w=FOLD), R(2.0, 0.02, body=(46, -8, 0), h=-3, head=(24, 2, 0), n=0.3, f=-4, u=-8, fluff=0.5, eyes=0.0), R(2.36, body=(38, -10, 0), h=-5, head=(18, 2, 0), n=0.3, f=-8, u=-10, fluff=0.5, eyes=0.0), R(2.6, fluff=0.0, eyes=1),
      add=adds(flaps(1.12, 1.78, 5.0, (1, 96, 16), (1, 8, 20), 4.0), shake_head(1.98, 2.45, 22, 13), wag(1.95, 2.7, 26)),

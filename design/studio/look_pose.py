@@ -1,6 +1,6 @@
 """Poses of one critter side by side, for a look: python look_pose.py turtle OUT.png pose[:key=value,...] ..."""
 import os, sys, importlib, time
-os.environ.setdefault('KIT_MASTER', '1.35')
+os.environ.setdefault('KIT_QUICK', '1')
 import kit as K
 from PIL import Image
 sp, out, kind = sys.argv[1], sys.argv[2], 'common'

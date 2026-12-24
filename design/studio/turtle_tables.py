@@ -379,7 +379,7 @@ TEXT = """\
 | 6 | 90 | -4 | 3 | -2 | 1.25 | 65/-24/0 | P f6 | L12 f20 | P b20 | P f16 | hangs | open | 0 | looks up, **reaches** |
 | 9 | 90 | -4 | 3 | -2 | 1.25 | 65/-24/0 | P f6 | L6 f38 | P b20 | P f16 | hangs | open | 0 | pats the wall: no; a bit higher |
 | 11 | 90 | 0 | 0 | -4 | 1.1 | 65/-10/0 | P f4 | P f40 | P b22 | P f14 | hangs | open | 0 | hooks on |
-| 15 | 90 | 5 | -3 | -6 | 0.85 | 65/2/0 | P b26 | P f10 | P f20 | P b16 | swings | shut | 0 | **haul**: the whole move happens in these 4 drawings, 30 units; LH hops up during it (L8 at f 13) |
+| 14 | 90 | 4.5 | -3 | -5.5 | 0.88 | 65/0/0 | P b26 | P f10 | P f20 | P b16 | swings | shut | 0 | **haul**: the whole move happens in these 3 drawings, 30 units; LH hops up during it (L8 at f 13) |
 | 16 | 90 | 3 | 0 | -4 | 1.0 | 65/-6/0 | P b28 | P f8 | P f18 | P b18 | swings | open | 0 | half way: mirror of 0 |
 
 
