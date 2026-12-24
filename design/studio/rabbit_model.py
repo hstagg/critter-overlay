@@ -1,292 +1,202 @@
-"""The rabbit as a solid thing: a pose in, soft forms out (rabhog_draw.py draws them).
+"""The rabbit as soft solids: a pose (a flat dict of numbers) in, a kit.Scene out.
 
-It is today's rabbit: the same wide round head on a small body, tall pink-lined ears, dot eyes, a tiny W of a mouth and
-a white scut. What is new is that it is one body seen from anywhere: a spine from rump to chest, thighs that fold over
-long flat hind feet, forelegs that reach for the ground, a head that carries its own face.
+It is today's rabbit (godot/art/rabbit/*.svg): a wide round head on a small body, tall pink-lined ears, dot eyes, a tiny W
+of a mouth, a white scut. What is new is that it is one animal from anywhere: a back that rounds and stretches, big thighs
+folded over long flat hind feet, forelegs that reach. The game draws the rabbit larger than the kitten's units (0.49
+against 0.45), so the SVGs' measurements are times S here, less the line.
 
-A pose is a dict (POSE holds every key, at rest sitting). Places are the critter's own axes (f, u, r), from the
-point on the ground between its feet. Angles are degrees.
-
-    python design/studio/rabbit_model.py          -> out/rabbit-3d/turnaround.png (eight directions)
+A pose reads like the kitten's (kitten_model.py): places in its own frame, X its own left, Y up, Z ahead, turned by yaw. A
+hind foot's place is the ball of the foot, which it pivots on: _p lifts the heel (negative) or the toes. ear_ is + forward.
 """
-import copy
 import math
 import os
 import sys
 
 import numpy as np
-from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import rabhog_draw as D
-from rabhog_draw import Group, rgb, put
-from rabhog_rig import (BLUSH, NOSE, Face, blush, cd, eye, heading, keys, knee, lerp, mark, sd, shape, smooth, turn)
+import kit as K
+from kit import v3, unit, rot
 
-HEAD = np.array([62.0, 62.0, 78.0])          # half its length, height and width
-OL = '#6B4A3A'
-LOOKS = {
-    'common': dict(fur='#FBF4EC', shade='#E8D8CC', inner='#F7B8C0', inner_sh='#E89CA8', tail='#FFFFFF', tail_sh='#E9DFD8', nose='#E7837F'),
-    'dutch': dict(fur='#FBF4EC', shade='#E8D8CC', inner='#F7B8C0', inner_sh='#E89CA8', tail='#FFFFFF', tail_sh='#E9DFD8', nose='#E7837F',
-                  patch='#4E4650', patch_sh='#3B3440'),
-    'lop': dict(fur='#FBF4EC', shade='#E8D8CC', inner='#F7B8C0', inner_sh='#E89CA8', tail='#FFFFFF', tail_sh='#E9DFD8', nose='#E7837F', lop=1),
-}
+S = 0.49 / 0.45
+S = S * 0.75                                                             # an SVG unit of the rabbit's, in the kit's units
+HW = 130.0                                                               # a head's width: what rabbit_study.md counts in
+SKULL = v3(61.5, 48.5, 50)
+EYES = (23, 0, 10.6, 13.1)
+NOSE = [(-4.6, -12.6), (0, -10.6), (4.6, -12.6), (2.8, -15.8), (0, -17.6), (-2.8, -15.8)]
+MOUTH = [[(-6.8, -21.4), (-3.4, -24.6), (0, -21.4)], [(0, -21.4), (3.4, -24.6), (6.8, -21.4)]]
+FUR, PINK, DARK = '#FBF4EC', '#F7B8C0', '#4E4650'
+EAR = [(0.0, 6.8), (0.16, 9.4), (0.36, 11.7), (0.56, 12.2), (0.76, 10.8), (0.90, 8.2), (1.0, 5.6)]      # half its width, up its length
+EAR_L = 63.0
 
-EAR_W = [(0, 11), (0.2, 15.2), (0.4, 18.0), (0.58, 19.0), (0.76, 17.6), (0.9, 14.2), (1.0, 10.5)]     # half its width, up its length
-EAR = dict(back=6.0, out=9.0, bend=8.0, twist=0.0, curl=0.0)       # lean back, lean out, curve back along it, open outwards
-FACE = dict(open=1.0, happy=0.0, squeeze=0.0, look=[0.0, 0.0], jaw=0.0, nose=0.0, tongue=0.0, puff=0.0)
-POSE = dict(
-    x=0.0, y=0.0, z=0.0, heading=90.0, tip=0.0, roll=0.0, spin_at=[0.0, 50.0],   # the whole of it: place, turn, and tumbling about spin_at
-    pelvis=[-16.0, 42.0, 0.0], spine=38.0, len=36.0, sway=0.0, fat=1.0, hunch=50.0,
-    head=[14.0, 58.0, 0.0], yaw=0.0, pitch=0.0, tilt=0.0,           # the head from the chest; its turn is its own, not the body's
-    hl=[14.0, 0.0, -37.0, 0.0], hr=[14.0, 0.0, 37.0, 0.0],            # hind feet: the middle of the sole, and its tilt (+ toes up)
-    fl=[34.0, 0.0, -15.0, 0.0], fr=[34.0, 0.0, 15.0, 0.0],          # fore paws
-    ear_l=dict(EAR), ear_r=dict(EAR), face=dict(FACE),
-    tail=[0.0, 0.0],                                                # lift, wag
+SIT = dict(                                                              # facing the player: today's sitting drawing
+    yaw=0.0, x=0.0, y=0.0, z=0.0,
+    hip=(0, 33, -15), hip_w=0.0, chest=(0, 50, 9), chest_w=0.0, hunch=50.0, fat=1.0, broad=1.0, lean=0.0, breath=0.0,
+    head=(0, 107, 19), hyaw=0.0, hpitch=5.0, hroll=0.0,
+    fl=(12, 0, 29), fr=(-12, 0, 29), bl=(31, 0, 18), br=(-31, 0, 18),
+    fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=9.0, br_w=9.0, knee=1.0,
+    tail=34.0, tail_w=0.0,
+    ear_l=-7.0, ear_r=-9.0, ear_wl=6.0, ear_wr=6.0, ear_tl=0.0, ear_tr=0.0, ear_bl=-6.0, ear_br=-6.0,     # tipped forward, spread, turned to open outwards, and the tip's own bend
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, nose=0.0, puff=0.0,
 )
+def mirror(p):
+    """The same pose facing the other way."""
+    q = dict(p)
+    for k in ('yaw', 'hyaw', 'hroll', 'lean', 'x', 'hip_w', 'chest_w', 'tail_w'):
+        q[k] = -p[k]
+    for k in ('hip', 'chest', 'head'):
+        q[k] = (-p[k][0], *p[k][1:])
+    q['look'] = (-p['look'][0], p['look'][1])
+    for a, b in (('fl', 'fr'), ('fr', 'fl'), ('bl', 'br'), ('br', 'bl')):
+        q[a] = (-p[b][0], *p[b][1:])
+        q[a + '_p'], q[a + '_w'] = p[b + '_p'], p[b + '_w']
+    for a in ('ear_%s', 'ear_w%s', 'ear_t%s', 'ear_b%s', 'lid_%s'):
+        q[a % 'l'], q[a % 'r'] = p[a % 'r'], p[a % 'l']
+    return q
 
 
-def pose(**kw):
-    p = copy.deepcopy(POSE)
-    return change(p, **kw)
+def _leg(top, ank, la, lb, pole):                                          # asked to reach too far it stretches, as a cartoon's may
+    k = min(2.0, max(1.0, np.linalg.norm(ank - top) / (la + lb - 0.5)))
+    return K.reach_joint(top, ank, la * k, lb * k, pole)
 
 
-def change(p, **kw):
-    p = copy.deepcopy(p)
-    for k, v in kw.items():
-        if k == 'ears':
-            for e in ('ear_l', 'ear_r'):
-                p[e].update(v)
-        elif isinstance(v, dict):
-            p[k].update(v)
+def _ear(s, p, H, R, sd, lop):
+    n = 'l' if sd > 0 else 'r'
+    g, lean, wide, turn, bend = 'ear' + n, p['ear_' + n], p['ear_w' + n], p['ear_t' + n], p['ear_b' + n]
+    N = 7
+    ts = np.linspace(0, 1, N + 1)
+    rad = np.interp(ts, *zip(*EAR))
+    s.group(g, k=1.2)
+    a = H + R @ v3(sd * 20.5, 40, -3)
+    bones = [a]
+    for i in range(N):
+        t = (i + 0.5) / N
+        if lop:                                                          # up out of the crown, over the edge and down past the cheek
+            fall = 62 + 118 * min(1, t * 2.0) ** 0.8 - 0.55 * max(0, wide - 6) * t
+            E = R @ rot(0, 0, sd * fall) @ rot(0, -(lean + 7) * 0.4 * min(1, t * 1.6) - bend * t) @ rot(sd * 0)
+            near = R @ unit(v3(sd * 0.75, 0.25, 0.75))
+            seg = EAR_L * 1.12 / N
+            near = near - (near @ E[:, 1]) * E[:, 1]
         else:
-            p[k] = v
-    return p
+            E = R @ rot(0, 0, sd * wide) @ rot(sd * (8 + turn), 0) @ rot(0, -(lean + bend * 1.6 * t))
+            near, seg = E[:, 2], EAR_L / N
+        b = a + E[:, 1] * seg
+        s.limb(g, a, b, rad[i], rad[i + 1], flat=0.42, near=near, part='ear', rest=((0, i * EAR_L / N, 0), EAR_L / N))
+        a = b
+        bones.append(a)
+    return bones
 
 
-# --- the poses everything starts from and comes back to ----------------------------------------------
-SIT = pose()
-
-
-def body_axes(p):
-    B = heading(p['heading'])
-    return B @ turn(0, p['tip'], p['roll'])
-
-
-def skeleton(p):
-    """Every joint in the world."""
-    B = heading(p['heading'])
-    T = B @ turn(0, p['tip'], p['roll'])
-    root = np.array([p['x'], p['y'], p['z']])
-    piv = np.array([p['spin_at'][0], p['spin_at'][1], 0.0])
-
-    def W(v):
-        return root + B @ piv + T @ (np.asarray(v, float) - piv)
-    sp, L = p['spine'], p['len']
-    along = np.array([cd(sp) * cd(p['sway']), sd(sp), -sd(p['sway']) * cd(sp)])
-    pel = np.asarray(p['pelvis'], float)
-    chest = pel + along * L
-    head = chest + np.asarray(p['head'], float)
-    return dict(W=W, T=T, B=B, pel=pel, chest=chest, head=head, along=along)
-
-
-def ear(g, look, S, H, e, side, lop):
-    """One ear, a leaf curved along its length: forms down it, pink on the face that opens forward."""
-    root = np.array([-4.0, 50.0, side * 27.0])
-    n, L = 15, 80.0
-    P = S['W'](S['head'] + 0) * 0 + S['hw'] + H @ root
-    back, out = e['back'], e['out']
-    tw = e['twist'] * side
-    pts, w = [P], []
-    axes = []
-    for i in range(n):
-        t = i / (n - 1)
-        a = back + e['bend'] * t * 1.6 + e['curl'] * t * t * 2
-        o = (out + (e.get('flop', 0.0)) * smooth(t * 2.2)) * side
-        # up the ear, in the head's axes: leaning back by a, out by o
-        d = np.array([-sd(a) * cd(o), cd(a) * cd(o), sd(o)])
-        fwd = np.array([cd(a), sd(a), 0.0])
-        fwd = fwd * cd(tw) + np.cross(d, fwd) * -sd(tw) * -1
-        fwd = fwd - (fwd @ d) * d
-        fwd /= np.linalg.norm(fwd)
-        ax = H @ np.stack([d, fwd, np.cross(d, fwd)], 1)
-        axes.append(ax)
-        if i:
-            pts.append(pts[-1] + H @ d * (L / (n - 1)))
-        w.append(keys(t, EAR_W))
-    for i in range(n - 1):                         # a chain of flat tapering pieces: each axis 2 is across the ear
-        g.limb(pts[i], pts[i + 1], w[i], w[i + 1], up=axes[i][:, 1], wide=(0.32, 1.0))
-    pts, axes = np.array(pts, np.float32), np.array(axes, np.float32)
-    in_c, in_s = rgb(look['inner']), rgb(look['inner_sh'])
-    pt = look.get('patch')
-
-    def paint(P, N, who, col, sh, lam):
-        if pt:
-            put(col, sh, np.ones(len(P), bool), pt, shade=look['patch_sh'])
-        d = P - pts[who]
-        A = axes[who]
-        up = (d * A[:, :, 0]).sum(1) / (L / (n - 1)) + who
-        across = (d * A[:, :, 2]).sum(1)
-        front = (N * A[:, :, 1]).sum(1)
-        half = np.interp(up, np.arange(n), np.array(w)) - 6.6
-        m = (front > 0.1) & (np.abs(across) < half * np.clip((n - 1.6 - up) / 4.5, 0, 1) ** 0.5) & (up > 1.2)
-        put(col, sh, m, in_c, shade=in_s)
-    g.paint = paint
-    return pts
-
-
-def build(p, look='common', wear=None):
-    """(groups, record): the forms, and where the head, body and feet are."""
-    look = LOOKS[look]
-    S = skeleton(p)
-    W, T = S['W'], S['T']
-    fur, shd = look['fur'], look['shade']
-    pel, chest = W(S['pel']), W(S['chest'])
-    st = math.sqrt(36.0 / max(p['len'], 12.0)) ** 0.6 * p['fat']
-    al = T @ S['along']
-    ax = D.frame_of(al, T @ np.array([0, 1.0, 0]) if abs(S['along'][1]) < 0.95 else T @ np.array([-1.0, 0, 0]))
-    body = Group('body', fur, 9.0, shd, soft=True)
-    body.add(pel, np.array([43, 41, 46]) * st, ax)
-    body.add((pel + chest) / 2 + al * 2 + ax[:, 1] * (p['hunch'] * 0.2 - 8), np.array([38, 37, 41]) * st, ax)
-    body.add(chest, np.array([33, 34, 37]) * st, ax)
-    groups = [body]
-    pt = look.get('patch')
-    if pt:                                         # the Dutch saddle: from the waist back, but not the feet
-        mid = (pel * 0.75 + chest * 0.25).astype(np.float32)
-
-        def paint(P, N, who, col, sh, lam):
-            put(col, sh, (P - mid) @ al.astype(np.float32) < 0, pt, shade=look['patch_sh'])
-        body.paint = paint
+def model(p, lop=False):
+    s = K.Scene()
+    B = rot(p['yaw'])
+    o = v3(p['x'], p['y'], p['z'])
+    W = lambda q: o + B @ v3(q)
+    hip, chest = v3(p['hip']), v3(p['chest'])
+    fat, br = p['fat'], 1 + 0.03 * p['breath']
+    d = chest - hip
+    n = max(np.linalg.norm(d), 1e-3)
+    up_way = math.degrees(math.atan2(d[1], d[2]))                        # how steeply the back climbs
+    lean = rot(0, 0, p['lean'])
+    Lh = lean @ rot(p['hip_w'], up_way + p['hunch'] / 2)
+    Lc = lean @ rot(p['chest_w'], up_way - p['hunch'] / 2)
+    u = unit(d)
+    up = unit(Lh[:, 1] + Lc[:, 1])
+    Rm = np.stack([unit(np.cross(up, u)), unit(np.cross(u, np.cross(up, u))), u], 1)
+    thin = min(1.08, (30.0 / max(n, 14.0)) ** 0.16)                      # a long back is a thinner one
+    # --- body
+    wd = v3(p['broad'], 1, 1)
+    s.group('torso', k=17)
+    s.egg('torso', W(hip), v3(33.5, 31, 33) * fat * thin * wd, B @ Lh, rest=((0, 0, -22), (33.5, 31, 33)), part='hip')
+    mid = (hip + chest) / 2 + Rm[:, 1] * (p['hunch'] * 0.16 - 6)
+    s.egg('torso', W(mid), v3(31 * br, 28.5 * br, max(25, n * 0.62)) * fat * thin * wd, B @ Rm, rest=((0, 0, 0), (31, 28.5, 25)), part='belly')
+    s.egg('torso', W(chest), v3(26.5 * br, 25.5 * br, 25) * fat * thin * wd, B @ Lc, rest=((0, 0, 22), (26.5, 25.5, 25)), part='chest')
     feet = {}
-    # hind legs: a big thigh lying on the flank, and a long flat foot under it
-    for k, sg in (('hl', -1), ('hr', 1)):
-        f = np.asarray(p[k][:3], float)
-        tilt = p[k][3]
-        hip = S['pel'] + S['along'] * 2 + np.array([0, -1.0, sg * 26.0])
-        fa = turn(0, tilt, 0)                       # the foot's own axes
-        heel = f + fa @ np.array([-17.0, 9.0, 0])
-        kn, heel2 = knee(hip, heel, 30, 34, np.array([1.0, 0.45, sg * 0.35]))
-        shift = heel2 - heel
-        f = f + shift
-        th = Group('thigh' + k, fur, 8.0, shd, soft=True)
-        c = hip * 0.55 + kn * 0.45
-        d = kn - hip
-        th.add(W(c + np.array([0, 0, sg * 3.0])), np.array([28, 24, 12.5]) * p['fat'], T @ D.frame_of(d + np.array([0.01, 0, 0]), (0, 1, 0)))
-        th.limb(W(kn + np.array([0, 0, -sg * 2.0])), W(heel2 + np.array([0, 1.0, -sg * 5.0])), 12.5, 7.5, up=T @ np.array([0, 0, 1.0]))
-        if pt:
-            q = W(kn * 0.4 + heel2 * 0.6).astype(np.float32)
-            up = (T @ (kn - heel2)).astype(np.float32)
-            th.paint = lambda P, N, who, col, sh, lam, q=q, up=up: put(col, sh, (P - q) @ up > 0, pt, shade=look['patch_sh'])
-        groups.append(th)
-        ft = Group('foot' + k, fur, 3.0, shd, cls='foot' + k)
-        FA = T @ fa
-        ft.add(W(f + fa @ np.array([-10.0, 8.0, 0])), (15, 7.0, 9), FA)
-        ft.add(W(f + fa @ np.array([9.0, 7.6, 0])), (19, 7.0, 11.5), FA)
-        toe = W(f + fa @ np.array([28.0, 8, 0]))
-        ft.paint = _toes(toe, FA, 12)
-        groups.append(ft)
-        feet[k] = W(f)
-    # fore legs
-    for k, sg in (('fl', -1), ('fr', 1)):
-        f = np.asarray(p[k][:3], float)
-        sh_ = S['chest'] + S['along'] * 4 + np.array([-2.0, -12.0, sg * 17.0])
-        wr = f + turn(0, p[k][3], 0) @ np.array([-3.0, 10.0, 0])
-        el, wr2 = knee(sh_, wr, 24, 24, np.array([-1.0, -0.2, sg * 0.3]))
-        f = f + wr2 - wr
-        g = Group('arm' + k, fur, 3.0, shd, soft=True, cls='arm' + k)
-        g.limb(W(sh_), W(el), 11, 9.5)
-        g.limb(W(el), W(wr2), 9.5, 8.0)
-        FA = T @ turn(0, p[k][3], 0)
-        g.add(W(f + turn(0, p[k][3], 0) @ np.array([3.0, 7.8, 0])), (13, 7.8, 11), FA)
-        g.paint = _toes(W(f + turn(0, p[k][3], 0) @ np.array([15.0, 8, 0])), FA, 11)
-        groups.append(g)
-        feet[k] = W(f)
-    # the scut
-    lift, wag = p['tail']
-    rear = -S['along'] * 37 + np.array([0, 9.0 + 0.35 * lift, 0.5 * wag])
-    tl = Group('tail', look['tail'], 5.0, look['tail_sh'])
-    TA = T @ turn(wag, lift, 0)
-    tl.add(W(S['pel'] + rear), (15, 15, 15), TA).add(W(S['pel'] + rear + np.array([-3.0, 6, 0])), (11, 11, 11), TA)
-    groups.append(tl)
-    # the head
-    H = T @ turn(p['yaw'], p['pitch'], p['tilt'])
-    hw = W(S['head'])
-    S['hw'] = hw
-    fc = p['face']
-    hd = Group('head', fur, 7.0, shd)
-    hd.add(hw, HEAD, H)
-    hd.add(hw + H @ np.array([49.0, -20.0, 0]), (22, 17 + 1.5 * fc['jaw'], 27), H)                  # the muzzle
-    for sg in (-1, 1):
-        hd.add(hw + H @ np.array([24.0, -24.0, sg * 34.0]), (32, 27, 34 + 4 * fc['puff']), H)        # cheeks
-    F = Face(hw, H, HEAD + np.array([1.0, 0, 0]))
-    away = math.degrees(math.atan2(math.hypot(H[0, 0], H[1, 0]), H[2, 0]))                          # how far the face is turned from us
-    slide = smooth((away - 25) / 60)
-    n = (1.0 + 0.16 * fc['nose'], 1.0 - 0.22 * fc['nose'])
-
-    F2 = Face(hw + H @ np.array([49.0, -20.0, 0]), H, (22.5, 17.5, 27.5))
-
-    def paint(P, N, who, col, sh, lam):
-        F.N = F2.N = N
-        if pt:                                     # the two dark patches, one over each eye, a white blaze between
-            for sg in (-1, 1):
-                q = D.local(P, hw, H)
-                m = (((q[:, 1] - 8) / 56) ** 2 + ((q[:, 2] * sg - 52) / 35) ** 2 < 1)
-                back = (q[:, 0] < 6) & (q[:, 2] * sg > 4) & (q[:, 1] > -34)
-                put(col, sh, m | back, pt, shade=look['patch_sh'])
-        for sg in (-1, 1):
-            far = (H @ np.array([0, 0, sg]))[2] < 0
-            lon = 21.5 + (-3.0 if far else 25.0) * slide
-            shape(P, col, sh, F, sg * 44, -23, lambda a, b: (a / 14) ** 2 + (b / 7.5) ** 2 < 1, tint(col, look), shade='#EBB0AA')
-            eye(P, col, sh, F, sg * lon, 1.0, 13.0, 16.0, fc['open'], fc['happy'], fc['squeeze'], fc['look'], side=sg)
-        j = fc['jaw']
-        if j > 0.03:
-            shape(P, col, sh, F2, 0, -18, lambda a, b: (a / (6 + 2.5 * j)) ** 2 + ((b + 3 + 5 * j) / (1 + 9.5 * j)) ** 2 < 1, '#8E4A4C', shade='#7A3E42')
-            shape(P, col, sh, F2, 0, -18, lambda a, b: (a / (4.5 + 1.5 * j)) ** 2 + ((b + 5 + 10 * j) / (0.5 + 4.5 * j)) ** 2 < 1, '#F08F93', shade='#E07C82')
-        mark(P, col, sh, F2, 0, -18, [(-8, -1.5), (-6, -4), (-3.5, -4.4), (0, -0.5), (3.5, -4.4), (6, -4), (8, -1.5)], 3.0, OL)
-    hd.paint = paint
-    ns = Group('nose', look['nose'], 1.2, look['nose'], ink=0.5)
-    nz = hw + H @ np.array([69.0, -11.5 + 0.9 * fc['nose'], 0])
-    for sg in (-1, 1):
-        ns.add(nz + H @ np.array([-1.0, 1.0, sg * 3.6 * n[0]]), np.array([4.0, 3.4 * n[1], 4.4 * n[0]]), H)
-    ns.add(nz + H @ np.array([-0.5, -2.2 * n[1], 0]), (3.8, 3.8 * n[1], 3.6), H)
-    groups.append(ns)
-    ears = []
-    for k, sg in (('ear_l', -1), ('ear_r', 1)):
-        g = Group(k, fur, 0.35, shd)
-        ears.append(ear(g, look, S, H, p[k], sg, look.get('lop')))
-        groups.append(g)
-    groups.append(hd)
-    rec = dict(head=hw, axes=H, radii=HEAD, body=(pel + chest) / 2, feet=feet, ears=ears)
-    return groups, rec
+    # --- hind legs: a big thigh on the flank, a long flat foot under it
+    for n_, sd in (('bl', 1), ('br', -1)):
+        foot, pitch = v3(p[n_]), p[n_ + '_p']
+        Rp = rot(sd * p[n_ + '_w'], pitch)
+        Rt = rot(sd * p[n_ + '_w'], pitch if pitch > 0 else max(-24.0, pitch * 0.3) if foot[1] < 0.5 else pitch * 0.75)      # the toes stay down as the heel lifts
+        ball = foot + v3(0, 5.6, 0)
+        heel = ball + Rp @ v3(0, 1.8, -31)
+        top = hip + Lh @ v3(sd * 19, -3, 3)
+        j, heel = _leg(top, heel, 25, 27, (sd * 0.35, 0.45, p['knee']))
+        s.group(n_, k=8, into='torso', kin=12, root=W(top + Lh @ v3(-sd * 2, 15, -9)), reach=27)
+        th = unit(j - top)
+        s.egg(n_, W(top * 0.5 + j * 0.5 + Lh @ v3(sd * 5.5, 3.0, 1.0)), v3(11.5, 20, 17.5) * fat, B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 22, 0, -22), (11.5, 20, 17.5)))
+        s.limb(n_, W(j), W(heel), 10.5, 6.0, part='shin', rest=((0, 0, 0), 27))
+        f = 'foot' + n_
+        s.group(f, k=4)
+        s.limb(f, W(heel), W(ball), 6.0, 6.6, flat=1.0, part='foot', rest=((0, 0, 0), 31))
+        c, Rw = W(ball + Rt @ v3(0, 0.4, 3.5)), B @ Rt
+        s.egg(f, c, (9.5, 6.0, 11.5), Rw, part='foot', rest=((0, 0, 0), (9.5, 6.0, 11.5)))
+        s.egg(f, W((heel + ball) / 2 + Rp @ v3(0, 0, 2)), (8.4, 6.0, 17), B @ Rp, part='foot', rest=((0, 0, 0), (8.4, 6.0, 17)))
+        _toes(s, c, Rw, (9.5, 6.0, 11.5), 3.0)
+        feet[n_] = (W(foot), foot[1] + p['y'] < 0.4)
+    # --- forelegs
+    for n_, sd in (('fl', 1), ('fr', -1)):
+        foot = v3(p[n_])
+        Rp = rot(sd * p[n_ + '_w'], p[n_ + '_p'])
+        top = chest + Lc @ v3(sd * 13, -7, 3)
+        j, ank = _leg(top, foot + Rp @ v3(0, 9.5, -2), 18, 18, (sd * 0.25, 0.0, -1))
+        s.group(n_, k=6, into='torso', kin=11, root=W(top), reach=26)
+        s.limb(n_, W(top), W(j), 10.5, 7.6, part='arm', rest=((0, 0, 0), 18))
+        s.limb(n_, W(j), W(ank), 7.6, 6.8, part='arm', rest=((0, 18, 0), 18))
+        c, Rw = W(foot + Rp @ v3(0, 6.6, 3)), B @ Rp
+        s.egg(n_, c, (8.6, 6.6, 10.5), Rw, part='paw', rest=((0, 0, 0), (8.6, 6.6, 10.5)))
+        _toes(s, c, Rw, (8.6, 6.6, 10.5), 2.7)
+        feet[n_] = (W(foot), foot[1] + p['y'] < 0.4)
+    # --- the scut
+    a = math.radians(p['tail'])
+    Lt = lean @ rot(p['hip_w'], min(up_way + p['hunch'] / 2, 48.0))        # sat upright, it is still behind and not underneath
+    way = Lt @ rot(p['tail_w'], 0) @ v3(0, math.sin(a), -math.cos(a))
+    t0 = hip + Lt @ v3(0, 9, -27) * (0.5 + 0.5 * fat)
+    s.group('tail', k=5)
+    tail = W(t0 + way * 7)
+    s.egg('tail', tail, (11, 11, 11.5), B @ K.aim(way), part='tail', rest=((0, 0, 0), (11, 11, 11.5)))
+    s.egg('tail', W(t0 + way * 12), (7.5, 7.5, 8), B @ K.aim(way), part='tail', rest=((0, 0, 0), (7.5, 7.5, 8)))
+    # --- head
+    H, R = W(p['head']), rot(p['hyaw'], p['hpitch'], p['hroll'])
+    s.group('head', k=10)
+    pf = p['puff']
+    s.egg('head', H, SKULL, R, part='skull', rest=((0, 0, 0), SKULL))
+    s.egg('head', H + R @ v3(0, -17, 34 + pf), (21, 14, 19.5), R, part='skull', rest=((0, -17, 34), (21, 14, 19.5)))
+    ears = {k: _ear(s, p, H, R, sd, lop) for k, sd in (('ear left', 1), ('ear right', -1))}
+    neck = unit(v3(p['head']) - chest)
+    s.record = dict(head=(H, SKULL, R), body=W(mid), feet=feet, bones={k: v[1:] for k, v in ears.items()},
+                    anchors=dict(paw=W(v3(p['fr']) + v3(0, 7, 6)), mouth=H + R @ v3(0, -22, 54), scruff=W(chest + neck * 26) - R @ v3(0, 0, 24), tail=tail),
+                    neck=(W(chest * 0.42 + v3(p['head']) * 0.58) - v3(0, 20, 0), B @ K.aim(neck), 28), chest=(W(chest) + B @ Lc @ v3(0, -18, 20), B @ Lc, 22))
+    nz = p['nose']
+    f = 1 + 0.18 * nz
+    nose = [(x * f, (y + 14) * (1 - 0.22 * nz) - 14 + 2.4 * nz) for x, y in NOSE]
+    s.face = K.Face(H, R, SKULL, EYES, nose=nose, mouth=[[(x * (1 + 0.1 * nz), y + 1.9 * nz) for x, y in m] for m in MOUTH], blush=(39, -19.6 + 1.2 * nz, 10.6, 5.7),
+                    lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
+                    mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], muzzle=7.0, mouth_at=(0.0, -22.0), shine=0.72)
+    return s
 
 
-def tint(col, look):
-    return '#F8C8C4' if not look.get('patch') else '#C98E90'
+def _toes(s, c, Rw, r, gap):
+    if (K.camera() @ (Rw @ v3(0, 0.1, 1)))[2] > 0.25:
+        for t in (-gap, gap):
+            s.marks.append(([c + Rw @ v3(t, y, math.sqrt(max(0, 1 - (t / r[0]) ** 2 - (y / r[1]) ** 2)) * r[2]) for y in (-0.72 * r[1], -0.4 * r[1], -0.08 * r[1])], 2.1, None, 1.0))
 
 
-def _toes(at, ax, wide):
-    at, ax = np.asarray(at, np.float32), np.asarray(ax, np.float32)
-    dark = rgb(OL)
-
-    def paint(P, N, who, col, sh, lam):
-        q = (P - at) @ ax
-        for r in (-0.3, 0.3):
-            m = (np.abs(q[:, 2] - r * wide) < 1.2) & (q[:, 0] > -9) & (q[:, 1] < 1.0) & (N @ ax[:, 0] > 0.2)
-            put(col, sh, m, dark, 0.8, shade=dark)
-    return paint
+# --- markings: tests on places on the resting rabbit -------------------------------------------------------------------------
+def ear_in(q):
+    t = q[:, 1] / EAR_L
+    return (q[:, 2] > 0) & (t > 0.10) & (np.abs(q[:, 0]) < np.interp(t, *zip(*EAR)) - 4.8 - 4.0 * np.clip((t - 0.8) * 5, 0, 2))
 
 
-BOX = (-130.0, 280.0, 130.0, -20.0)
+def eye_patches(q):
+    return (((np.abs(q[:, 0]) - 41) / 26) ** 2 + ((q[:, 1] - 5) / 31) ** 2 < 1) & (q[:, 2] > -26)
 
 
-def still(p, look='common', px=1.2, ss=2, box=BOX):
-    return Image.fromarray(D.picture(build(p, look)[0], box, px, ss))
+def saddle(q):
+    return (q[:, 2] < -3) & (q[:, 1] > -9 + 0.20 * (-3 - q[:, 2]))
 
 
-if __name__ == '__main__':
-    out = os.path.join(D.HERE, 'out', 'rabbit-3d')
-    ims = [still(change(SIT, heading=h)) for h in (0, 45, 90, 135, 180, 225, 270, 315)]
-    w, h = ims[0].size
-    s = Image.new('RGB', (4 * w, 2 * h), (243, 230, 214))
-    for i, im in enumerate(ims):
-        s.paste(im, (i % 4 * w, i // 4 * h), im)
-    s.save(os.path.join(out, 'turnaround.png'))
+PINKS = [(PINK, ('ear',), ear_in)]
+LOOKS = dict(
+    common=K.Look(FUR, dict(tail='#FFFFFF'), PINKS),
+    dutch=K.Look(FUR, dict(tail='#FFFFFF'), PINKS + [(DARK, ('skull',), eye_patches), (DARK, ('hip', 'belly'), saddle)]),
+)
