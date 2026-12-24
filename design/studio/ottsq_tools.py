@@ -107,13 +107,26 @@ def round_keys(rows):
     return lambda u: f(u % 1.0)
 
 
+def speeds(*keys):
+    """A path from speeds: ((time, units a second), ...), changing evenly between them. A clip that begins or ends in a walk or
+    a run has its speed there, so that nothing stops or starts dead."""
+    def path(t):
+        x = 0.0
+        for (a, v), (b, w) in zip(keys, keys[1:]):
+            d = min(t, b) - a
+            if d > 0:
+                x += d * (v + (w - v) * d / (2 * (b - a)))
+        return x, 0.0
+    return path
+
+
 def going(speed, yaw=90.0):
     a = math.radians(yaw)
     return lambda t: (speed * t * math.sin(a), -speed * t * math.cos(a) * SIN9)
 
 
 # Pictures a second, by the cast's rule (kit.md, "Time"). What isn't named here is 15; True is 30 all through; a list is where it is 30.
-QUICK = {**{n: True for n in ('walk', 'dash', 'lope', 'slide', 'launch', 'stop', 'turn', 'climb', 'wall-on', 'wall-off', 'hop', 'pickup', 'let-go', 'air', 'land', 'bump-a', 'bump-b')},
+QUICK = {**{n: True for n in ('sit-down-still', 'stand-up-still', 'turn-still', 'walk', 'dash', 'lope', 'slide', 'launch', 'stop', 'turn', 'climb', 'wall-on', 'wall-off', 'hop', 'pickup', 'let-go', 'air', 'land', 'bump-a', 'bump-b')},
          'sit-down': [(0.1, 0.6)], 'stand-up': [(0.1, 0.6)], 'sneeze': [(0.45, 0.85)], 'shake_off': [(0.1, 1.2)], 'ear_flick': [(0, 0.5)], 'hello': [(0.2, 0.8)], 'chitter': [(0.15, 1.8)],
          'wake': [(0.15, 1.2)], 'settle': [(0.2, 1.4)], 'stand_tall': [(0.1, 0.8), (1.2, 1.7), (2.0, 2.3), (2.6, 3.1)], 'groom': [(0.1, 0.5), (2.7, 3.2)], 'freeze': [(0, 0.2)], 'stand_lookout': [(0, 0.5), (2.5, 3.0)], 'play_bow-a': [(1.3, 1.8)], 'play_bow-b': [(1.5, 2.0)], 'tickle': [(0.1, 1.7)], 'belly-roll-in': [(0.1, 0.8)], 'belly-roll-out': [(0.0, 0.6)]}
 
@@ -137,6 +150,11 @@ def faces(clips, poses):
         if n in clips:
             f = clips[n].pose
             clips[n].pose = lambda t, f=f: (lambda p: dict(p, grin=0.0) if p['mouth'] > 0.001 else p)(f(t))
-    f, T = clips['turn'].pose, clips['turn'].T
+    for n in [n for n in ('turn', 'turn-still') if n in clips]:
+        shine(clips[n])
+
+
+def shine(c):
+    f, T = c.pose, c.T
     shut = max((i * T / 200 for i in range(201)), key=lambda t: f(t)['lid_l'])
-    clips['turn'].pose = lambda t: dict(f(t), light=1 if t < shut - 1e-6 else -1)
+    c.pose = lambda t: dict(f(t), light=1 if t < shut - 1e-6 else -1)

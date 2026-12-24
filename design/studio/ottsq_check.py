@@ -3,6 +3,7 @@
     python design/studio/ottsq_check.py otter|squirrel "walk*3 sit-down ..." ["another film's script"]
 
   - a clip must hand over to the very pose the next one starts on (what the film or the game plays next);
+  - and at the same speed, give or take 45 units a second, or the whole picture jolts;
   - a foot may not swivel on the floor: turning over 14 degrees in a picture, it must be 4 or more off the ground;
   - a tail's tip may not jump: in a fifteenth of a second it may not go 34 further than on both sides of it;
   - no paw may be inside the body: a leg goes round it, not through it.
@@ -28,6 +29,11 @@ def hand_overs(mod, script):
                 far = max(float(np.max(np.abs(np.subtract(a[k], b[k])))) for k in a if k not in ('x', 'y', 'z', 'breath'))
                 if far > 0.6:
                     bad.append(f'{last[0]} > {w}: {far:.0f} out')
+            if last[2] == back:
+                go = lambda q, t, u: (q.path(u)[0] - q.path(t)[0]) / (u - t) if q.path else 0.0
+                v, u = go(last[1], last[1].T - 0.03, last[1].T), go(c, 0.0, 0.03)
+                if abs(v - u) > 45 and not (last[1].loop and c.loop):
+                    bad.append(f'{last[0]} > {w}: from {v:.0f} to {u:.0f} units a second')
         last = (w, c, back)
     return bad
 
