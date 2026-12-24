@@ -218,7 +218,7 @@ func _who_art() -> Control:
 
 func _who_body(body: VBoxContainer) -> void:
 	var c := K.c
-	body.add_child(_para("They are all coming already. Click one only to leave it out, and again to invite it back. You can change this any time in the Collection."))
+	body.add_child(_para("All of them are coming. Click one to leave it out, and again to invite it back. You can change this in the Collection."))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 6)
