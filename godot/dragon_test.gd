@@ -256,7 +256,7 @@ func _init() -> void:
 	seen = until(d, "sit")
 	check(seen.slice(-2) == ["dizzy", "sit"], "it comes round dizzy, crawls onto its cloud and rests: %s" % [seen])
 	var on: Array = info.clips.dizzy.path[-1]
-	check(absf((d.position.x - xd) + float(on[0]) * d.px() * d.zoom) < 1.0, "on the cloud that came up ahead of it (%.0f px)" % (d.position.x - xd))
+	check(absf((d.position.x - xd) - float(on[0]) * d.face_shown * d.px() * d.zoom) < 1.0, "on the cloud that came up ahead of it (%.0f px)" % (d.position.x - xd))
 	d.held = true
 	d.tick(0.05)
 	d.held = false
