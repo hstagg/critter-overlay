@@ -46,7 +46,7 @@ def _chin(c):
         if not p.get('wall'):
             h, r, R = model(p).record['head']
             under = float(h[1] - np.sqrt(((R[1] * r) ** 2).sum()))
-            p = dict(p, ny=p.get('ny', 0.0) + (math.sqrt(under * under + 9) - under) / 2 / SIZE * float(ramp(p['neck'], 0.45, 0.65)))
+            p = dict(p, ny=p.get('ny', 0.0) + max(0.0, (math.sqrt(under * under + 9) - under) / 2 - 0.3) / SIZE * float(ramp(p['neck'], 0.45, 0.65)))
         return p
     c.pose = pose
     return c
