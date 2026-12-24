@@ -24,6 +24,12 @@ extends RefCounted
 ##
 ## Settings > World > Pair interactions turns it all off; nothing starts while you are
 ## away or the critters are paused.
+##
+## `seen` tells the Behaviour Book (book.gd) of a scene played to its end, and
+## of a bump; one cut short (a critter picked up, leaving, the pairs turned
+## off) is not a sighting.
+
+signal seen(name: String, a: Node, b: Node, p: RefCounted)
 
 # name: [weight, seconds, cooldown, species a, species b, gap (px at zoom 1)]
 # Empty species means any. The first critter is the one that walks over.
@@ -77,6 +83,7 @@ var bolts := []                   # [host, seconds left, cruise before]: a rabbi
 var rng := RandomNumberGenerator.new()
 var _acc := 0.0
 var frequency := 1.0
+var logs := true                  # false in the book (gui/book_stage.gd): a replay is not a meeting
 
 
 class Pair:
@@ -214,7 +221,8 @@ func _start(name: String, a, b, zoom: float) -> void:
 	a.critter._go_walk()
 	a.critter.mode_left = INF
 	active.append(p)
-	print("PAIR start ", name, " ", a.species, " to ", b.species)
+	if logs:
+		print("PAIR start ", name, " ", a.species, " to ", b.species)
 
 
 func _step(p: Pair, delta: float, zoom: float) -> void:
@@ -291,7 +299,8 @@ func _step(p: Pair, delta: float, zoom: float) -> void:
 
 
 func _act(p: Pair) -> void:
-	print("PAIR act ", p.name)
+	if logs:
+		print("PAIR act ", p.name)
 	p.stage = "act"
 	p.t = 0.0
 	var ka = p.a.critter
@@ -349,7 +358,9 @@ func _finish(p: Pair) -> void:
 		return
 	p.done = true
 	active.erase(p)
-	print("PAIR end ", p.name, " (", p.stage, ")")
+	if logs:
+		print("PAIR end ", p.name, " (", p.stage, ")")
+	var whole: bool = p.stage == "act" and (p.t >= p.length or p.has_meta("ended") or p.get_meta("over", false) is bool and p.get_meta("over", false))
 	if DragonPairs.has(p.name):
 		DragonPairs.finish(p)
 		props_left.append_array(p.get_meta("props", []))
@@ -366,6 +377,7 @@ func _finish(p: Pair) -> void:
 		if p.stage == "act" and p.name == "stare_contest" and h == p.b and k.can_do("ear_flick"):
 			k.act = ""
 			k.start_behaviour("ear_flick", 0.4)   # the one that gives in
+			k.act_paired = true                   # still the contest, not a page of its own
 		var away: int = p.side if h == p.a else -p.side
 		if p.has_meta("same_way"):
 			away = p.get_meta("same_way")   # the duckling follows the dragon off
@@ -375,6 +387,8 @@ func _finish(p: Pair) -> void:
 			# Go separate ways.
 			k._go_walk()
 		k.want_facing = away
+	if whole and is_instance_valid(p.a) and is_instance_valid(p.b):
+		seen.emit(p.name, p.a, p.b, p)
 
 
 func _bumps(hosts: Array, zoom: float) -> void:
@@ -389,11 +403,13 @@ func _bumps(hosts: Array, zoom: float) -> void:
 				continue
 			if x.critter.facing != signi(int(dx)) or y.critter.facing != -signi(int(dx)):
 				continue
-			print("PAIR bump ", x.species, " ", y.species)
+			if logs:
+				print("PAIR bump ", x.species, " ", y.species)
 			for h in [x, y]:
 				var k = h.critter
 				k._kick_squash(-1.5)
 				k.poke()
 				k.want_facing = -k.facing
 				cool[h.get_instance_id()] = 10.0
+			seen.emit("bump", x, y, null)
 			return

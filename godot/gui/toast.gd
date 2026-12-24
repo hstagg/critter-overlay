@@ -14,12 +14,15 @@ extends Node
 ## full-screen app has the screen); this file only draws and stacks them.
 
 signal open_collection(species: String)
+signal open_page(id: String)      # a page of the Behaviour Book, "" for its cover
 
 const Palette := preload("res://gui/palette.gd")
 const Icons := preload("res://gui/icons.gd")
 const UI := preload("res://gui/ui.gd")
 const Species := preload("res://species.gd")
 const WinPool := preload("res://win_pool.gd")
+const Book := preload("res://book.gd")
+const Stamp := preload("res://gui/stamp.gd")
 
 const W := 360
 const EDGE := 16
@@ -118,6 +121,49 @@ func show_sighting(species: String, tier: String, kicker: String, title: String,
 			star.position = s[0]
 			t.win.add_child(star)
 	_push(t)
+
+
+func show_pages(pages: Array, seen: Dictionary, better := []) -> void:
+	# New in the Behaviour Book, or a better stamp in it (book_watch.gd).
+	# Several at once are one note, about the best of them; the rest wait in
+	# the book, marked New.
+	var dark := Palette.is_dark()
+	var c := Palette.colours(dark)
+	var id := best_of(pages, seen)   # settled now: the book goes on filling in while the note is up
+	var tier := Book.tier_of(int(seen[id].best))
+	var tc := Palette.tier(tier, dark)
+	var well := Control.new()
+	well.custom_minimum_size = Vector2(60, 60)
+	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	well.add_child(Stamp.make(tier, "", 60))
+	var words := pages_text(pages, seen, better)
+	var t := Toast.new()
+	t.click = func(): open_page.emit(id)
+	_build(t, c, c.surface, tc.fill, 2, well, UI.label(words[0], 13, tc.ink, 600, true), words[1], words[2], c.ink2, tc.tint)
+	_push(t)
+
+
+static func best_of(pages: Array, seen: Dictionary) -> String:
+	# The one with the best stamp, the first of them if several have it.
+	var id: String = pages[0]
+	for p in pages:
+		if int(seen[p].best) > int(seen[id].best):
+			id = p
+	return id
+
+
+static func pages_text(pages: Array, seen: Dictionary, better := []) -> Array:
+	# [heading, title, line] for show_pages(). `better`: those of them seen
+	# before, that have a better stamp now.
+	var id := best_of(pages, seen)
+	if pages.size() > 1:
+		var best := int(seen[id].best)
+		var more := pages.size() - 1
+		return ["%s stamp" % Book.tier_of(best).capitalize() if best >= Book.POINTS.epic else "New in the Behaviour Book", Book.page(id).name,
+			"And %d more page%s in the book." % [more, "" if more == 1 else "s"]]
+	if id in better:
+		return ["Better stamp", Book.page(id).name, "Its page in the Behaviour Book is now %s." % Book.tier_of(int(seen[id].best)).capitalize()]
+	return ["New in the Behaviour Book", Book.page(id).name, "Click to turn to its page."]
 
 
 func show_rare_hour(until: String, boost: float) -> void:

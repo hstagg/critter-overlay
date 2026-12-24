@@ -18,6 +18,7 @@ const Wear := preload("res://wear.gd")
 const Pairs := preload("res://pairs.gd")
 const Collection := preload("res://gui/collection.gd")
 const Admin := preload("res://admin.gd")
+const Book := preload("res://book.gd")
 
 const SAVE := "user://audit.json"
 const NOTES := "user://audit.md"
@@ -34,6 +35,7 @@ var pose := "walk"
 var move := 0
 var pair_i := 0
 var item_i := 0
+var book_i := 0
 var audit := {"round": 1, "items": {}, "ideas": ""}
 var _loaded := false
 
@@ -199,6 +201,12 @@ func checks() -> Array:
 		["Homemade critters", "imp_sheet", "A sprite sheet is cut into moves", "Run: a 4 x 2 sheet with seven frames on Bring an animation, cut into the walk (Columns 4, Rows 2, Frames 7), and the same sheet again as Wave: the critter walks with seven frames and Its moves lists Walk and Wave. By hand: Cut a sprite sheet on the Choose step, change Columns to 7 (it says the sheet doesn't split evenly and keeps the sheets), Add another sheet, Remove, and Keep; Change frames opens the sheets again.", "imp_sheet"],
 		["Homemade critters", "studio_help", "Studio: every tool has a tooltip, ? lists the shortcuts, the tips show once", "Run: the first-time tour comes back, eight tips, each by what it's about: Welcome over the canvas, Its parts by the layers, Pick a part, then a shape by the tool rail (putting a shape down moves on), Move, resize, turn, Colour it by the colour panel, Watch it as you go by the preview, Joints are done for you by Pins, Save puts it on your desk by Save; Next tip each time, Skip all on all but the last, Got it. Close the Studio and open it again: no tips. Hover every tool, button and chip: each says what it does, the tools and commands with their key. ? (or the ? button, or F1) opens Shortcuts with every key; ? or Esc closes it. The keys work whatever was clicked last: pick a shape, click a colour swatch, Ctrl+Z puts the colour back; click Pins, P goes back to Shapes; they stand aside only while a name or a colour code is being typed (Esc, Enter or a click elsewhere ends that). Esc lets go of the shape and never leaves the Studio, however often it is pressed. Ctrl and plus or minus zoom, Ctrl+0 fits, Ctrl+] and Ctrl+[ bring forward and send back; Ctrl+S on a critter saved before saves at once (the Save button still opens the box, where Enter keeps it). Pick an empty part (the tail): a card offers two or three shapes and puts one where the part goes; Skip hides it. On a blank start, Save looks off, says which parts are missing, and a click lists them, each opening its part. studio_test.gd checks the tooltips, the keys against the panel and the tips against studio.tips_seen.", "studio_tips"],
 	]
+	out.append_array([
+		["Behaviour Book", "book_front", "The book's cover and contents", "Run clears the book, ticks two pages and opens one. Contents: the cover, six chapters with how many are seen, the New chip, ways in by stamp and critter. Every one opens a list that holds what it says. Put my own book back undoes it.", "book:check"],
+		["Behaviour Book", "book_pages", "A page seen, one not, one locked", "A page seen plays its scene by itself and again on Watch again, with its stamp. One not seen is a shadow with how to see it. As the free edition, a page that needs a dragon says so, with Get the full edition.", "book:check"],
+		["Behaviour Book", "book_notes", "The book's notes", "Run shows a new page's note and one for three stamps. A click on the first opens its page, on the second the book's front. On the desk they come at most every ten minutes, but for the first page ever and Legendary ones.", "book:note"],
+		["Behaviour Book", "book_seen", "What is seen on the desk is ticked", "Clear the book, then Play pair: when the scene ends, its page is seen. Pause half-way through one, and it is not.", ""],
+	])
 	return out
 
 
@@ -216,6 +224,7 @@ func build(body: VBoxContainer) -> void:
 	body.add_child(K.section("Spawn", _spawn_card()))
 	body.add_child(K.section("Moves", _moves_card()))
 	body.add_child(K.section("Pairs, clothes, events", _events_card()))
+	body.add_child(K.section("Behaviour Book", _book_card()))
 	_audit(body)
 
 
@@ -395,6 +404,18 @@ func _events_card() -> Control:
 		w.rebuild()))
 	v.add_child(r5)
 	return _panel(v)
+
+
+func _book_card() -> Control:
+	var r := HFlowContainer.new()
+	r.add_theme_constant_override("h_separation", 10)
+	r.add_theme_constant_override("v_separation", 10)
+	var pages := Book.pages()
+	r.add_child(K.dropdown(pages.map(func(p): return p.name), book_i, func(i): book_i = i))
+	for e in [["Tick it", "tick"], ["Tick it at its best", "best"], ["Tick every page", "all"],
+			["Clear the book", "clear"], ["Put my own book back", "back"], ["Its notes", "note"]]:
+		r.add_child(K.button(e[0], "bs", "", true, func(): A().book(e[1], Book.pages()[book_i].id if e[1] in ["tick", "best"] else "")))
+	return _panel(r)
 
 
 func _infinite() -> void:
