@@ -8,13 +8,14 @@ import math
 
 from kit_act import blink, both, bump, hold, mirror, wave
 import ottsq_idles
+import ottsq_scenes
 from kit import rot, v3
 from kit_out import keyed
 from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, feet_at, going, move, rest, round_keys, sway
 from otter_model import LOOKS, SIT, model
 from otter_model import STAND as _STAND
 
-SPECIES, USES = 'otter', ('otter_model', 'otter_clips', 'ottsq_tools', 'ottsq_idles', 'kit_act')
+SPECIES, USES = 'otter', ('otter_model', 'otter_clips', 'ottsq_tools', 'ottsq_idles', 'ottsq_scenes', 'kit_act')
 CLIPS = Book()
 clip = CLIPS.clip
 sin, cos = (lambda a: math.sin(TAU * a)), (lambda a: math.cos(TAU * a))
@@ -311,3 +312,5 @@ HELD = but(SIT, y=34.0, hip=(0, 24, -4), hip_p=80.0, chest=(0, 82, 2), chest_p=8
 BALL = but(SIT, y=26.0, yaw=24.0, hip=(0, 34, -10), hip_p=66.0, chest=(0, 66, 4), chest_p=52.0, head=(0, 98, 34), hyaw=16.0, hpitch=-8.0, belly=0.0, fat=1.04, fl=(20, 44, 50), fr=(-20, 44, 50), bl=(20, 18, 48), br=(-20, 18, 48),
            bl_p=58.0, br_p=58.0, tail=(-40, -30, -10, 30), tail_w=(76, 96, 120, 140), wide=1.1, mouth=0.4)
 ottsq_idles.add(CLIPS, POSES, SIT, HELD, BALL, q=1.1, ear=0.7)
+HALFWAY = but(SIT, yaw=40.0, hyaw=30.0, hip=(0, 48, -18), hip_p=40.0, chest=(0, 74, 14), chest_p=52.0, head=(2, 134, 24))
+ottsq_scenes.add(CLIPS, POSES, model, STAND, SIT, HALFWAY, ear=0.7, low=6.0, tail=dict(tail=(22, 30, 26, 14)))
