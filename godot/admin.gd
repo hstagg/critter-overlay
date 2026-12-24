@@ -1657,7 +1657,7 @@ func drawn_moves() -> Array:
 	var d = _drawn()
 	var all: Dictionary = d.about("kitten").clips
 	return ["walk", "nap"] + all.keys().filter(func(c): return not (c in d.JOINS or c in d.RESTS.values() or all[c].has("reach") \
-		or c in ["turn", "pickup", "wall-on", "wall-off", "nap"]))
+		or c.ends_with("-in") or c.ends_with("-out") or c in ["turn", "pickup", "wall-on", "wall-off", "nap"]))
 
 
 func play_drawn(moves: Array) -> void:
@@ -1726,6 +1726,8 @@ func run_drawn(what: String) -> void:
 	match what.get_slice(":", 0):
 		"moves":
 			play_drawn(drawn_moves() if arg == "" else [arg])
+		"perks":
+			play_drawn(["dance", "fly", "celebrate"])
 		"beside":
 			beside(arg)
 		"scene":

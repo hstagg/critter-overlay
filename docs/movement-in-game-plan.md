@@ -19,7 +19,8 @@ says how, and what has not been measured.
 - One picture serves every colour of a critter. The ginger, calico and snow kittens are one drawing with three sets of
   colours, picked as it is drawn.
 - What is left is the size of the installer. It is about 49 MB with the dragon. With every critter, version and piece of clothing
-  it becomes **about 150 MB or about 240 MB**, depending on how sharp the critters are when shown large.
+  it becomes **about 180 MB or about 320 MB**, depending on how sharp the critters are when shown large. (Corrected on the evening of
+  24 December from the first finished critter; the first estimate said 150 and 240. Section 2 says why.)
 
 **What you decide,** the most important first:
 
@@ -27,8 +28,8 @@ says how, and what has not been measured.
 
    | Choice | Installer | What a player sees |
    |---|---|---|
-   | A. Drawn at one and a half times real size | about 150 MB | Sharp on the desktop at the normal size, also on a laptop screen set to 150%. A little soft with Size turned well up, and in the big preview in the Shop and on a critter's page |
-   | B. Drawn at twice real size | about 240 MB | Sharp in all of those, up to double size |
+   | A. Drawn at one and a half times real size | about 180 MB | Sharp on the desktop at the normal size, also on a laptop screen set to 150%. A little soft with Size turned well up, and in the big preview in the Shop and on a critter's page |
+   | B. Drawn at twice real size | about 320 MB | Sharp in all of those, up to double size |
 
    I lean to A for the download, but it should be settled by eye: step 1 shows you both on your own screen. Changing it later costs computer
    time, not drawing.
@@ -40,7 +41,7 @@ says how, and what has not been measured.
 4. **The three golden kittens and the four versions with a shape of their own** (lop rabbit, sprout and hatchling turtles,
    bamboo panda) are nearly half of what the critters add, since they cannot share the common one's pictures. Keep them all
    (recommended), or leave some as they are for now?
-5. **May the pictures live in the public repository?** It would grow by 100 to 190 MB for good, and again whenever a critter is
+5. **May the pictures live in the public repository?** It would grow by 130 to 270 MB for good, and again whenever a critter is
    redrawn. I recommend yes, with each critter put in once, after you have approved it.
 6. **Some moves got longer.** The kitten's hunt is 6.3 seconds, and 2.4 to 3.4 today. This is the question already in your
    review pack. It also touches the dragon's scene with the kitten, which is timed to the short hunt.
@@ -69,16 +70,24 @@ Size setting, on a screen at 100%.
 
 The duckling, turtle, panda and unicorn were still being finished on the day, so their rows may move by a few per cent.
 
-**Not drawn yet,** and needed before anything ships, since players have paid for the first three (`PERKS` in `wear.gd`) or can see the last:
+**These sizes are too low.** They were estimates. The kitten as the exporter packed it, with these same 71 clips, its other looks and
+its second pictures, is 13.9 MB at 2x and 7.2 at 1.5x, where the rows here and below add up to 9.5 and 5.2: about 1.45 and
+1.4 times as much. Its other looks cost nothing; it is the one look that weighs more. Fewer colours a clip would save a sixth to a third, but the
+edges suffer (128 colours) or plainly show it (64). With `dance`, `fly` and `celebrate` it is 78 clips, 3,043 frames, 15.6 and
+8.0 MB. The totals below are corrected by the same amount, and are still sums for eight critters that have not been exported.
+
+**Not drawn yet,** and needed before anything ships, since players have paid for them (`PERKS` in `wear.gd`):
 
 | Move | Comes from | Missing for |
 |---|---|---|
-| `dance` | Disco headphones | kitten, golden kitten, otter, squirrel |
-| `fly` | Aviator cap | kitten, golden kitten, rabbit, hedgehog, otter, squirrel |
-| `celebrate` | Confetti crown | kitten, golden kitten, otter, squirrel |
-| `lucky_wave` | The dragon's hoard | golden kitten |
+| `dance` | Disco headphones | otter, squirrel |
+| `fly` | Aviator cap | rabbit, hedgehog, otter, squirrel |
+| `celebrate` | Confetti crown | otter, squirrel |
 
-The golden kittens are drawn in ten clips so far, and the lop rabbit in 14 of its 56 own clips and none of its scenes; the rest is drawing time, not new work.
+The kitten has all three (24 Dec), and the golden kittens all of the kitten's own moves and `lucky_wave`, the one the dragon's
+hoard asks for. A move that goes round and round is three clips, `dance-in`, `dance` and `dance-out`; `ROUNDS` in `drawn.gd`
+names them, and a flight's way in and out carry its height. The lop rabbit is drawn in 14 of its 56 own clips and none of its
+scenes; the rest is drawing time, not new work.
 
 ### Versions and colours
 
@@ -110,8 +119,9 @@ picture laid over the common panda's by the frame record, as a hat is.
 | Seven more sets (gold is half as big again a frame) | 39 MB | 75 MB |
 | Second pictures, for a paw or tail in front of a hat | 2 MB | 5 MB |
 | Clothes seen from every side (section 4) | 13 MB | 25 MB |
-| **Added** | **about 100 MB** | **about 190 MB** |
-| **Installer, from about 49 MB with the dragon** | **about 150 MB** | **about 240 MB** |
+| **Added, by the first estimate** | about 100 MB | about 190 MB |
+| **Added, corrected by what the kitten came to** | **about 130 MB** | **about 270 MB** |
+| **Installer, from about 49 MB with the dragon** | **about 180 MB** | **about 320 MB** |
 
 Today's nine puppets are 1.2 MB of SVG, so removing them saves nothing worth having.
 
@@ -384,7 +394,7 @@ downloads three to five times what 3.6 does.
 ## 8. Risks
 
 - **The repository grows by the size of the art, and again each time it is redrawn.** Its history is 174 MB today, and every look at
-  2x would add about 190. So art is committed once, when the developer has approved that critter, in one commit a critter.
+  2x would add about 270. So art is committed once, when the developer has approved that critter, in one commit a critter.
   Earlier builds take it from the drawing machine. If that is still too much, the art could be kept outside git; that is a new
   tool, so it would be asked first.
 - **The update is a bigger download.** The updater resumes a broken download, so it is a wait, not a fault. itch and Steam send
@@ -397,7 +407,7 @@ downloads three to five times what 3.6 does.
 ## 9. How it was measured, and what was not
 
 - **Sizes:** the frames as they lay in the five chats' folders on 24 December, made smaller from the 3x drawings, repeated pictures
-  once, 255 colours a clip. The final exporter should come out the same or a little smaller.
+  once, 255 colours a clip. The exporter came out 1.4 to 1.45 times as big for the kitten (section 2).
 - **The hour on a desk** is a simulation of the game's rules with those sizes, not a run of the game. It leaves out pairs, throws
   and visitors, which would add to ways 1 to 3 and nothing to way 4.
 - **Unpacking:** Godot 4.7.2 with no window, on the developer's PC while it was busy with other work: about 0.2 ms a picture. Critters show
