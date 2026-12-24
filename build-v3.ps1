@@ -3,9 +3,11 @@
 #   .\build-v3.ps1                  # version 3.0.0
 #   .\build-v3.ps1 -Version 3.0.1
 #   .\build-v3.ps1 -Admin           # the developer's build, with the Admin page
+#   .\build-v3.ps1 -Steam           # the Steam build: a folder, no installer
 #
 # Steps: native DLL (release) -> Godot export -> exe icon and version
-# (rcedit) -> Inno Setup installer in installer\output\.
+# (rcedit) -> Inno Setup installer in installer\output\ (or, with -Steam,
+# the finished folder build-steam\).
 #
 # Needs, found on PATH or given by environment variable:
 #   godot or godot_console        GODOT    (Godot 4.7 with its export templates)
@@ -18,11 +20,18 @@
 # admin.gd and gui/admin_page.gd) to build-admin\ and names the installer
 # CritterOverlaySetup-<version>-admin.exe. Never ship it: the player preset
 # ("Windows Desktop") leaves the Admin page out entirely.
+# -Steam exports the "Windows Steam" preset (feature tag "steam": the full
+# edition, and no self-updater, since Steam updates it) to build-steam\ and
+# stops there: that folder is what a Steam depot uploads (exe, native DLL,
+# THIRD-PARTY-NOTICES.txt). No installer, so nothing of installer-v3.iss
+# runs; docs\steam-build-plan.md says what each of its jobs became. It
+# refuses a folder that carries the Admin page or anything else.
 
 param(
     [string]$Version = "3.0.0",
     [switch]$SkipNative,
-    [switch]$Admin
+    [switch]$Admin,
+    [switch]$Steam
 )
 
 $ErrorActionPreference = "Stop"
@@ -38,10 +47,11 @@ function Find([string]$envName, [string[]]$names, [string[]]$paths) {
 }
 
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version must look like 3.0.0" }
+if ($Admin -and $Steam) { throw "-Admin and -Steam are two different builds: pick one." }
 
 $godot = Find "GODOT" @("godot_console", "godot") @()
 $rcedit = Find "RCEDIT" @("rcedit-x64.exe", "rcedit") @("$Root\..\tools\rcedit-x64.exe")
-$iscc = Find "ISCC" @("ISCC.exe") @("C:\Program Files (x86)\Inno Setup 6\ISCC.exe", "C:\Program Files\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe")
+$iscc = if ($Steam) { "" } else { Find "ISCC" @("ISCC.exe") @("C:\Program Files (x86)\Inno Setup 6\ISCC.exe", "C:\Program Files\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") }
 
 # The version shown in the app (main.gd VERSION) must match.
 $main = Get-Content "$Root\godot\main.gd" -Raw
@@ -71,8 +81,8 @@ Get-ChildItem "$Root\godot\art" -Recurse -Filter *.svg | ForEach-Object {
 }
 & $godot --headless --path "$Root\godot" --import
 
-$preset = if ($Admin) { "Windows Admin" } else { "Windows Desktop" }
-$out = if ($Admin) { "$Root\build-admin" } else { "$Root\build" }
+$preset = if ($Admin) { "Windows Admin" } elseif ($Steam) { "Windows Steam" } else { "Windows Desktop" }
+$out = if ($Admin) { "$Root\build-admin" } elseif ($Steam) { "$Root\build-steam" } else { "$Root\build" }
 if (Test-Path $out) { Remove-Item "$out\*" -Recurse -Force }
 New-Item -ItemType Directory -Force $out | Out-Null
 & $godot --headless --path "$Root\godot" --export-release $preset "$out\CritterOverlay.exe"
@@ -85,6 +95,26 @@ Step "[3/4] Icon and version"
     --set-version-string "FileDescription" "Critter Overlay" `
     --set-version-string "CompanyName" "Critter Overlay" --set-version-string "LegalCopyright" "Copyright (c) 2026 Critter Overlay"
 if ($LASTEXITCODE -ne 0) { throw "rcedit failed" }
+
+if ($Steam) {
+    Step "[4/4] Steam folder"
+    # What the installer added beside the export, the Steam folder gets too.
+    Copy-Item "$Root\THIRD-PARTY-NOTICES.txt" $out
+    # Exactly these files: a debug DLL, a .pdb or a stray file never goes to Steam.
+    $want = @("CritterOverlay.exe", "critter_native.windows.template_release.x86_64.dll", "THIRD-PARTY-NOTICES.txt")
+    $have = @(Get-ChildItem $out -Recurse -File | ForEach-Object { $_.FullName.Substring($out.Length + 1) })
+    $odd = @($have | Where-Object { $_ -notin $want }) + @($want | Where-Object { $_ -notin $have } | ForEach-Object { "missing $_" })
+    if ($odd) { throw "build-steam holds the wrong files: $($odd -join ', ')" }
+    # The Admin page's two scripts, as the export names them (as release.ps1 checks the player exe).
+    $exe = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$out\CritterOverlay.exe"))
+    $found = @("admin.gdc", "admin_page.gdc", "res://admin.gd", "res://gui/admin_page.gd") | Where-Object { $exe.Contains($_) }
+    if ($found) { throw "The Steam exe carries the Admin page ($($found -join ', ')). Check the 'Windows Steam' export preset's exclude filter." }
+    $stamped = (Get-Item "$out\CritterOverlay.exe").VersionInfo.ProductVersion
+    if ($stamped -ne "$Version.0") { throw "The Steam exe is stamped '$stamped', not $Version.0." }
+    Write-Host ""
+    Write-Host "Built build-steam\ (Steam $Version, no Admin page): the folder a Steam depot uploads." -ForegroundColor Green
+    return
+}
 
 Step "[4/4] Installer"
 Push-Location "$Root\installer"

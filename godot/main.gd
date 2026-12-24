@@ -3339,7 +3339,7 @@ func start_line() -> String:
 		var z := DisplayServer.screen_get_size(i)
 		screens.append("%dx%d %d dpi%s" % [z.x, z.y, DisplayServer.screen_get_dpi(i), " (primary)" if i == DisplayServer.get_primary_screen() else ""])
 	return "START Critter Overlay %s%s | %s %s | %s | screens: %s | native layer %s | save %s" % [
-		VERSION, " admin build" if OS.has_feature("admin") else "", OS.get_name(), OS.get_version(),
+		VERSION, " admin build" if OS.has_feature("admin") else (" Steam build" if OS.has_feature("steam") else ""), OS.get_name(), OS.get_version(),
 		RenderingServer.get_video_adapter_name(), ", ".join(screens), "loaded" if native != null else "MISSING", save_note]
 
 

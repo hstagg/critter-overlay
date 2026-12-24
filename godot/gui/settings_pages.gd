@@ -420,6 +420,9 @@ func _update_rows() -> Array:
 	# be done about it. main.gd rebuilds the page when the state changes;
 	# the download's progress is refreshed once a second (refresh()).
 	var u = w.main.updater
+	if u.get("steam") == true:
+		# The Steam build: Steam updates it, so there is nothing to check or press.
+		return [K.row("Version %s" % u.version_name(w.main.VERSION), "Steam keeps Critter Overlay up to date.", null)]
 	var mode: String = S().value("system.updates")
 	var v := str(u.release.get("version", ""))
 	var newer: bool = v != "" and u.newer(v, w.main.VERSION)
@@ -1791,7 +1794,7 @@ func _system(body: VBoxContainer) -> void:
 	about.add_child(at)
 	for l in [["Help", func(): OS.shell_open(HOME)],
 			["Credits and licences", func(): w.notice("Credits and licences", _credits())],
-			["Privacy", func(): w.notice("Privacy", PRIVACY)]]:
+			["Privacy", func(): w.notice("Privacy", privacy(w.main.updater.get("steam") == true))]]:
 		about.add_child(_link(l[0], l[1]))
 	body.add_child(K.section("About", K.margins(about, 4, 6, 4, 6)))
 
@@ -1978,17 +1981,25 @@ func _redeem() -> void:
 	w.rebuild()
 
 
+# What the updater does online: true of every build but the Steam one.
+const PRIVACY_UPDATES := "It goes online once a day to ask GitHub for the newest version number and, when one is out, to download it. Under Updates you can have it only tell you, or not check at all."
+
 const PRIVACY := """Critter Overlay keeps everything on this computer.
 
 To know when you are working, it checks how long it has been since your last key press or mouse movement. It never records which keys you press, what you type or where you click.
 
 Your Collection, berries and settings are saved in this computer's app data folder and nowhere else.
 
-It goes online once a day to ask GitHub for the newest version number and, when one is out, to download it. Under Updates you can have it only tell you, or not check at all.
+""" + PRIVACY_UPDATES + """
 
 A report is sent only when you press Send: when the app offers one after closing unexpectedly, or from Report a problem in Help. It holds your version, your screens, your settings, the end of the app's log and anything you type, with your Windows user name taken out, and you can read all of it first.
 
 Nothing else about you or your critters is sent."""
+
+
+static func privacy(steam: bool) -> String:
+	# The Steam build asks GitHub nothing (updater.gd steam).
+	return PRIVACY.replace(PRIVACY_UPDATES, "Steam keeps it up to date, so it never looks for a new version itself.") if steam else PRIVACY
 
 
 func _credits() -> String:

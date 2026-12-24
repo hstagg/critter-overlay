@@ -136,48 +136,76 @@ write them under `frames/` or `film/` inside that folder, which are ignored.
 ## 6. Marking your own work
 
 No clip, still or screen goes to the developer until it has been through this
-loop. It costs tokens; that is accepted.
+loop. It costs tokens; that is accepted. It is the routine the dragon was
+improved with, written up by the dragon's session in
+`docs/animation-critique.md` (on the 3.6 line until it is merged forward:
+`git show origin/dragon/in-game:docs/animation-critique.md`). Read that page
+whole: its critic's prompt, its rubric and its list of what did not work are
+the standard here. This section says how it applies to the pass.
 
-1. **Render for the eye.** A numbered contact sheet of every frame at two or
-   three times real size, one at real size (a critter is about 88 px tall on
-   screen), and for movement a film or onion-skin strip.
-2. **Measure.** Where a script can check it, check it: planted feet don't
-   slide, areas don't swell or shrink between frames, no joint bends more than
-   about 30 degrees between frames, a loop's last frame meets its first, a
-   join's ends match the clips it joins.
-3. **Critic.** A fresh helper agent that has seen none of your reasoning. Give
-   it only the pictures, today's drawing for comparison, and nothing about
-   what the clip is meant to be. Ask first what it sees happening: if it cannot
-   tell, the clip does not make sense on sight and has failed. Then ask for
-   faults by frame number, worst first.
-4. **Fix and repeat** until the critic finds nothing above minor.
-5. **Judge.** A different fresh agent. Give it the rubric below, the animal
-   notes from your study, the developer's standing notes (the project memory's
-   feedback notes), and the final pictures. It marks each line pass or fail
-   with a reason and must name the three weakest things even when all pass. It
-   never sees the critic's history.
-6. **Log it.** Rounds taken and what changed, a few lines per clip.
+1. **Write down what was asked**, in the developer's words, one line a note.
+   Everything later is checked against it.
+2. **Rough strips first.** Ten to thirty small frames side by side on the dark
+   board, looked at by you. Seconds, not minutes; most bad ideas die here.
+3. **Measure what a number can settle** before any opinion: planted feet don't
+   slide, areas don't swell or shrink, no joint bends more than about 30
+   degrees between frames, a loop's last frame meets its first, both ends of a
+   join are the same picture as the clips it joins, and nothing leaves the
+   window it will be drawn in.
+4. **Make the film**, not only sheets: every frame, at 20 frames a second or
+   more for a one-shot move (ten reads as jank), with the critter's window
+   drawn in so cropping shows, and its partner drawn in for a scene.
+5. **Look at it yourself frame by frame**: consecutive frames at the key
+   moments, 0.05 to 0.1 s apart. One frame in thirty misses every one-frame
+   fault.
+6. **A cold read.** A fresh helper agent given only the frames and nothing
+   about what the move is: what is happening here? If it cannot say, the move
+   does not make sense on sight and has failed, however well it moves.
+7. **The critic.** A fresh helper agent with the prompt from
+   `docs/animation-critique.md`, filled in: what the critter is, its style and
+   its size on the screen, the developer's notes word for word, the hard
+   rules, and what you already know is wrong. Not the code, not how it was
+   made, not what you think of it. It returns a ranked list, worst first, with
+   where, why it hurts, and a fix in animator's terms with numbers.
+8. **Rule on every item**: a defect, a matter of taste, or against something
+   the developer has approved. Fix the first always, the second if you agree,
+   and leave the third with the reason written down. Don't do everything the
+   critic says.
+9. **A fresh judge, on trial.** The dragon's session did step 8 itself and
+   names that as the weak spot: you go easy on your own work. Its page ends
+   with a prompt for a fresh judge who rules on the critic's list and says
+   SHOW or NOT YET for each move. Use it before anything goes to the
+   developer, and tell the overseeing session whether it earned its cost.
+10. **Turn each real defect into a check** in your script and see it fail
+    before the fix, or it comes back.
+11. **Render again and look at the same moments.** Redraw only the clips that
+    changed.
+12. **Log it**: rounds taken and what changed, a few lines per clip, and the
+    judge's last ruling for the review pack.
 
-The rubric:
+The rubric is that page's eight lines (it is what was asked; it makes sense at
+a glance; no defects; it has weight; the thought is visible; cause, then
+effect; it starts soon; the rarer it is, the bigger it is), and four more for
+this pass:
 
-- Reads at a glance at real size, with no caption.
 - Still the same critter: face first (eyes, blush, proportions), then outline
   and colours.
-- Weight and balance: the body sits over its support; nothing floats or slides.
-- Anticipation before a move and follow-through after it; ears and tails lag.
-- Arcs, eased timing, holds where the animal would hold. Not floaty, not robotic.
 - Three dimensions: volumes keep their size turning, features wrap the form,
   near and far limbs overlap correctly.
 - The animal: someone who knows the animal recognises how it moves.
 - Charm: it is still small, soft and funny.
-- No pops: loops and joins are seamless.
+
+Two limits of a film made outside the game, from the same page. Faults of
+cropping, layering and timing against other critters only show in the real
+game, on the test VM, so a review pack from this phase says plainly what has
+not been seen in the game yet. And two of its lessons bear on the shared kit: a
+flat drawing squeezed to look turned never convinced, where parts turned in
+space did; and blending from one pose to another cuts corners and folds, where
+sending the whole body along one path cannot jump.
 
 For screens (stream A), the critic is a first-time player: given only
 screenshots, in dark mode, it says what it thinks each thing does and what it
 would click. Anything it gets wrong is a fault, because players skip tips.
-
-The dragon's session runs a loop like this; its own write-up will be merged
-into this section when it arrives.
 
 ## 7. Who owns what
 
