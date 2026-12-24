@@ -34,7 +34,10 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
         far = np.linalg.norm(h - c)
         if far > NECK:                                                  # the shoulders come up after it: a head stays on its body
             c = h - (h - c) * NECK / far
-        return but(p, head=tuple(h), chest=tuple(c))
+        up = {}
+        if c[1] > 88:                                                   # too high for its paws to reach the floor: up on its hind legs, paws on its friend
+            up = {f: (s * 15, float(c[1]) - 12, float(c[2]) + 39) for f, s in (('fl', 1), ('fr', -1))}
+        return but(p, head=tuple(h), chest=tuple(c), **up)
 
     def one(name, T, keys, touch=None, steps=None, over=None, own=None, a='sit', b='sit', path=None, loop=False, reach=None):
         r = reach if reach is not None else mouth(touch)[0] + 2 if touch else 0
@@ -96,12 +99,13 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
     rw_a, rw_b = mouth(LEAN_A)[0] - 2, mouth(CHEEK_B)[0] + 0
     head_b = K.camera() @ K.v3(model(CHEEK_B).record['head'][0])
     rw_b = head_b[0] + SKULLX(model) * 0.92
-    one('mutual_groom-a-in', 0.6, [(0, STAND), (0.12, dict(hyaw=36.0, look=(3.0, 0.0))), (0.6, LEAN_A)], reach=rw_a, a='stand', b='wash-a')
+    lift = lambda a, b: {f: [(a + d, b + d, 6)] for f, d in (('fl', 0.0), ('fr', 0.04))} if LEAN_A['fl'][1] > 18 else None        # its paws up onto its friend
+    one('mutual_groom-a-in', 0.6, [(0, STAND), (0.12, dict(hyaw=36.0, look=(3.0, 0.0))), (0.6, LEAN_A)], steps=lift(0.14, 0.54), reach=rw_a, a='stand', b='wash-a')
     lick = lambda t: sum(math.sin(math.pi * (t - a) / 0.4) ** 1.5 if a < t < a + 0.4 else 0.0 for a in (0.2, 1.0))
     rise = lambda t: sum((K.ease((t - a) / 0.4) - K.ease((t - a - 0.4) / 0.2)) if a < t < a + 0.6 else 0.0 for a in (0.2, 1.0))
     one('mutual_groom-a-loop', 1.6, [(0, LEAN_A), (1.6, LEAN_A)], reach=rw_a, a='wash-a', b='wash-a', loop=True,
         over=lambda t: dict(tongue=0.9 * lick(t), head=(0, 9 * float(rise(t)) - 3 * float(rise(t) > 0) * 0, 1.5 * lick(t)), hpitch=9 * float(rise(t)), chest=(0, 7 * float(rise(t)), 0), tail_w=(0, 2 * math.sin(TAU * t / 1.6), 4 * math.sin(TAU * t / 1.6), 7 * math.sin(TAU * t / 1.6))))
-    one('mutual_groom-a-out', 0.6, [(0, LEAN_A), (0.24, st(hyaw=34.0, head=(0, 3, 6), happy=1.0, **lids(1.0))), (0.42, lids(0.0)), (0.6, STAND)], reach=rw_a, a='wash-a', b='stand')
+    one('mutual_groom-a-out', 0.6, [(0, LEAN_A), (0.24, st(hyaw=34.0, head=(0, 3, 6), happy=1.0, **lids(1.0))), (0.42, lids(0.0)), (0.6, STAND)], steps=lift(0.04, 0.40), reach=rw_a, a='wash-a', b='stand')
     one('mutual_groom-b-in', 0.6, [(0, SIT), (0.16, si(hyaw=26.0, look=(3.0, 0.0), head=(2, 1, 0))), (0.6, CHEEK_B)], reach=rw_b, own=HANDS, b='wash-b')
     one('mutual_groom-b-loop', 1.6, [(0, CHEEK_B), (1.6, CHEEK_B)], reach=rw_b, own=HANDS, a='wash-b', b='wash-b', loop=True,
         over=lambda t: dict(head=(-2 * lick(t) + 2.5 * float(rise(t)), 4 * float(rise(t)), 0), hroll=-5 * float(rise(t)), chest=(1.5 * float(rise(t)), 0, 0)))
@@ -133,7 +137,7 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
             t = max(0.0, t - c.T)
         return (x + scoot(t)[0], 0.0)
     tail_in = move(1.2 - T0 + 0.4, [(0, SIT), (1.34 - T0, but(PAST, **lids(0.2))), (1.6 - T0, LEAN)],
-                   dict(bl=[(0.02, 0.18, 7)], br=[(0.12, 0.30, 7)]) if SCOOT else None, scoot if SCOOT else None, own=HANDS)
+                   dict(bl=[(0.02, 0.17, 12)], br=[(0.13, 0.30, 12)]) if SCOOT else None, scoot if SCOOT else None, own=HANDS)
     book.clip('sit_together-a-in', in_a, 1.6, 'stand', 'lean', path=nearer, note=f'reach {r_l + nearer(9)[0]:.0f}')
     one('sit_together-b-in', 1.6, [(0, SIT), (0.3, si(hyaw=30.0, look=(3.0, 0.0), head=(2, 1, 0))), (0.9, si(hyaw=12.0, head=(3, 3, 0), hip=(0, 3, 0), chest=(1, 3, 0))), (1.36, but(PAST, **lids(0.2))), (1.6, LEAN)], reach=r_l, own=HANDS, b='lean')
 

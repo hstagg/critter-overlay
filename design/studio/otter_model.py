@@ -52,7 +52,7 @@ def along(ctrl, n):
 
 def leg(top, end, la, lb, pole, least=1.0):
     """A leg's joint and its end; asked to reach too far it stretches a little, as a cartoon's may."""
-    k = min(1.6, max(least, np.linalg.norm(end - top) / (la + lb - 0.5)))
+    k = min(1.75, max(least, np.linalg.norm(end - top) / (la + lb - 0.5)))
     return K.reach_joint(top, end, la * k, lb * k, pole)
 
 

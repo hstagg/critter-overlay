@@ -379,12 +379,15 @@ def thrown(shots):
         out = []
         for at, (x, y), many in shots:
             u = t - at
+            dry = min(1.0, max(0.0, (2.68 - t - 0.012 * len(out)) / 0.22))       # gone one by one before it stands still
+            if dry <= 0:
+                continue
             if u <= 0:
                 continue
             for i, (vx, vy, r) in enumerate(many):
                 q = (x + 1.35 * vx * u, y + vy * u - 520 * u * u, 30 + 7 * (i % 3))
                 if q[1] > 2 and u > 0.012 * i:
-                    out.append((q, 0.8 * r * (1 - 0.35 * min(1, u)) * (1.0 if i % 2 else 0.75), (1.35 * vx, vy - 1040 * u)))
+                    out.append((q, 0.8 * r * (1 - 0.35 * min(1, u)) * dry * (1.0 if i % 2 else 0.75), (1.35 * vx, vy - 1040 * u)))
         return out
     return drops
 
@@ -413,7 +416,7 @@ _splash = move(2.8, [
     (0, STAND), (0.12, dict(chest=(0, 46, 38), head=(0, 86, 70), hpitch=-6.0, hyaw=38.0, look=(2.0, -3.0))), (0.42, dict(chest=(0, 45, 38), head=(0, 88, 70), look=(3.0, 0.0), mouth=0.25)),
     (0.66, but(STAND, head=(0, 101, 56), hyaw=38.0, wide=1.14, look=(3.0, 1.0))), (0.84, DUCK), (1.04, {}), (1.20, REAR), (1.31, SMACK), (1.38, {}), (1.50, but(REAR, happy=1.0)), (1.61, SMACK),
     (1.70, but(SMACK, happy=0.0, lid_l=0.0, lid_r=0.0, wide=1.15, mouth=0.3)), (1.82, FACEFUL), (1.94, {}), (2.10, but(STAND, hip=(0, 43, -42), chest=(0, 40, 32), head=(0, 88, 58), lid_l=1.0, lid_r=1.0)), (2.44, {}),
-    (2.60, but(STAND, head=(0, 97, 59), happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.4)), (2.74, dict(lid_l=0.0, lid_r=0.0, happy=0.0)), (2.8, STAND)],
+    (2.60, but(STAND, head=(0, 97, 59), happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.4)), (2.70, dict(lid_l=0.0, lid_r=0.0, happy=0.0, mouth=0.12)), (2.8, STAND)],
     dict(fr=[(0.02, 0.17, [(0.10, (-17, 15, 66), 20)]), (0.24, 0.37, [(0.30, (-17, 17, 68), 20)]), (0.70, 0.84, 5), (1.08, 1.31, [(1.20, (-17, 56, 62), 25), (1.26, (-17, 40, 76), 0)]),
              (1.40, 1.61, [(1.50, (-17, 54, 62), 25), (1.56, (-17, 38, 76), 0)]), (1.72, 1.86, 7), (2.52, 2.70, 6)],
          fl=[(1.09, 1.31, [(1.20, (17, 60, 62), 25), (1.26, (17, 42, 78), 0)]), (1.41, 1.61, [(1.50, (17, 58, 62), 25), (1.56, (17, 40, 78), 0)]), (1.74, 1.90, 7), (2.58, 2.76, 6)]),

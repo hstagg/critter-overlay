@@ -92,14 +92,15 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08, f
     # --- glad to see you: a jump on the spot, then a wave
     hop = lambda t: (0, 34 * max(0.0, math.sin(math.pi * (t / q - 0.29) / 0.24)) if 0.29 * q < t < 0.53 * q else 0.0)
     air = {f: [(0.26, 0.56, [(0.41, (SIT[f][0], 5, SIT[f][2]), -24)])] for f in ('bl', 'br')}
-    waving = lambda t: dict(fr=(-14 * math.sin(TAU * 3.2 * (t - 0.80)) * hold(t, 0.80, 1.45, 0.08), -5 * abs(math.sin(TAU * 3.2 * (t - 0.80))) * hold(t, 0.80, 1.45, 0.08), 0), hroll=-3 * math.sin(TAU * 1.6 * (t - 0.80)) * hold(t, 0.80, 1.45, 0.1),
+    arm, out = ('fl', 1) if face > 65 else ('fr', -1)                    # the squirrel waves on the side away from its tail, where it shows
+    waving = lambda t: dict(**{arm: (out * 14 * math.sin(TAU * 3.2 * (t - 0.80)) * hold(t, 0.80, 1.45, 0.08), -5 * abs(math.sin(TAU * 3.2 * (t - 0.80))) * hold(t, 0.80, 1.45, 0.08), 0)}, hroll=out * 3 * math.sin(TAU * 1.6 * (t - 0.80)) * hold(t, 0.80, 1.45, 0.1),
                             tail_w=tuple(v * wave(t, 0.7, 1.55, 3) for v in (2, 6, 11, 17)))
-    up = (-min(face + 12, 74), H[1] - (14 if face < 65 else 40), 34)                                    # beside its face, clear of it
+    up = (out * min(face + 12, 74), H[1] - (14 if face < 65 else 40), 34)                                    # beside its face, clear of it
     one('hello', 1.8, [
         (0, SIT), (0.18, {**chest(-9, 3), **head(0, -15, 5), **hip(-3, 0), 'fat': 1.05, **ears(6), **tail(6, 6, 4, 4)}),
         (0.34, {**chest(7, 0), **head(0, 11, -1), **hip(3, 1), **paws(16, 0, 14), 'fat': 0.96, 'happy': 1.0, **lids(1.0), 'mouth': 0.5, **ears(-14), **tail(-10, -8, -6, -6)}),
         (0.56, {**chest(1, 0), **head(0, 1, 0), **hip(1, 0), **tail(10, 10, 6, 0)}), (0.66, {**chest(-9, 3), **head(0, -13, 4), **hip(-3, 0), **paws(-2, 0, 4), 'fat': 1.05, **ears(8)}),
-        (0.82, but(SIT, happy=1.0, mouth=0.4, hroll=8.0, **{**lids(1.0), **head(8, 3, -1), 'fr': up})), (1.36, {}), (1.62, {'mouth': 0.0, 'hroll': 3.0, 'fr': FR}), (1.66, lids(0.0)), (1.8, SIT)], air, over=waving, path=hop)
+        (0.82, but(SIT, happy=1.0, mouth=0.4, hroll=-8.0 * out, **{**lids(1.0), **head(-8 * out, 3, -1), arm: up})), (1.36, {}), (1.62, {'mouth': 0.0, 'hroll': -3.0 * out, arm: SIT[arm]}), (1.66, lids(0.0)), (1.8, SIT)], air, over=waving, path=hop)
 
     # --- in your hand, and let go
     free = {f: [(0.06, 0.4, 0.1)] for f in ('bl', 'br')}
@@ -119,7 +120,7 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08, f
         return dict(bl=(0, 4 * s(0), 3 * s(1)), br=(0, -4 * s(0), -3 * s(1)), fl=(0, 2 * s(0.5), 0), fr=(0, -2 * s(0.5), 0), tail=(0, 2 * s(0.4), 5 * s(0.9), 10 * s(1.4)), tail_w=(0, 3 * s(0.3), 6 * s(0.8), 9 * s(1.2)), hroll=3 * s(0.3))
     book.clip('air', rest(BALL, tumbling), 0.6, 'ball', 'ball', loop=True)
     one('land', 0.85, [
-        (0, BALL), (0.12, but(SIT, y=0.0, wide=1.1, **{**head(0, -2, 6), **chest(-4, 4), **hip(-4, 0), **paws(-14, 14, 14), **tail(20, 14, 8, 0), **ears(-12)})),
-        (0.22, but(SIT, fat=1.07, **{**head(0, -23, 14), **chest(-15, 8), **hip(-8, 0), **lids(1.0), **tail(26, 24, 18, 8), **ears(12), 'hpitch': -6.0, 'fl': (24, 0, 48), 'fr': (-24, 0, 48)})),
+        (0, BALL), (0.12, but(SIT, y=0.0, wide=1.1, **{**head(0, -2, 6), **chest(-4, 4), **hip(-4, 0), **paws(7, 5, 11), **tail(20, 14, 8, 0), **ears(-12)})),
+        (0.22, but(SIT, fat=1.07, **{**head(0, -23, 14), **chest(-15, 8), **hip(-8, 0), **lids(1.0), **tail(26, 24, 18, 8), **ears(12), 'hpitch': -6.0, **paws(-3, 6, 7)})),
         (0.32, head(0, -20, 12)), (0.54, but(SIT, wide=1.06, **{**head(0, 6, -2), **chest(3), **paws(3), **tail(-6, -6, 0, 6), **ears(-4)})), (0.85, SIT)],
-        {'bl': [(0, 0.10, 0.1)], 'br': [(0, 0.10, 0.1)]}, over=blink(0.68), own={'fl': [(-1, 0.16, 0.05), (0.32, 99, 0.12)], 'fr': [(-1, 0.16, 0.05), (0.32, 99, 0.12)]}, a='ball')
+        {'bl': [(0, 0.10, 0.1)], 'br': [(0, 0.10, 0.1)]}, over=blink(0.68), own=HANDS, a='ball')

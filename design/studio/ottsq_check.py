@@ -8,6 +8,7 @@
   - a tail's tip may not jump: in a fifteenth of a second it may not go 34 further than on both sides of it;
   - no paw may be inside the body: a leg goes round it, not through it;
   - no ear inside the tail;
+  - no paw off the end of its leg;
   - and a head stays on its body.
 """
 import importlib
@@ -70,6 +71,10 @@ def inside(mod, name):
             bad.append(f'{name} {i}: its head has left its body')
         bad += [f'{name} {i}: {e} is inside the tail' for e in ears_in_tail(s)]
         for f in FEET:
+            leg, paw = s.groups[f].forms[-2:]
+            off = float(np.linalg.norm((paw.R.T @ (leg.c + leg.R[:, 1] * leg.L - paw.c)) / paw.r)) - leg.rb / float(np.mean(paw.r))
+            if off > 0.3:
+                bad.append(f'{name} {i}: {f} has come off its leg ({off:.2f})')
             q = s.record['feet'][f][0]
             deep = min(float(np.linalg.norm((g.R.T @ (q - g.c)) / g.r)) for g in s.groups['torso'].forms)
             if deep < 0.86:
