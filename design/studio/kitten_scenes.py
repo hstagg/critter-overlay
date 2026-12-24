@@ -6,7 +6,7 @@ far its origin stands from the line half way between the two, so the game puts t
 import math
 
 import kit as K
-from kit_act import act, add, blink, both, bump, hold
+from kit_act import brisk, act, add, blink, both, bump, hold
 from kit_out import Clip
 from kitten_clips import TAIL, W0, but, planted, shaking, wiggling
 from kitten_model import LOOKS, SIT, STAND, model  # noqa: F401  (kit_out reads LOOKS here)
@@ -19,7 +19,7 @@ LINE_Y = 95.0
 
 
 def scene(name, reach, pose, T, a=None, b=None, **k):
-    CLIPS[name], REACH[name] = Clip(pose, T, a, b, note=f'reach {reach}', **k), reach
+    CLIPS[name], REACH[name] = Clip(brisk(pose), T, a, b, note=f'reach {reach}', **k), reach
 
 
 def nose(p):
