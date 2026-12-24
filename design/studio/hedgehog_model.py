@@ -328,9 +328,12 @@ def model(p):
         feet[n_] = (W(foot), p[n_][1] + p['y'] < 0.4)
     # --- what clothes and scenes hang off
     neck = unit(v3(p['head']) - pts[2])
-    s.record = dict(head=(H, FACE_R, R), body=W(mid), feet=feet, bones=dict(back=[W(q) for q in back({**p, 'round': p['round'] * (1 - ball)})[1]]),
+    C, away = K.camera(), float(K.ease(ball / 0.28))
+    s.over = [n for n in ('fl', 'fr', 'bl', 'br') if ball < 0.05 for q in [C @ (feet[n][0] - H)] if q[2] > 8 and math.hypot(q[0], q[1]) < 50 and p[n][1] > 34]      # it crosses the face: over glasses
+    # shut, a hat stays the right way up on top; no `neck` in the record means what is round the neck and on the face is tucked in with them
+    s.record = dict(head=(lerp(H, W(mid) + v3(0, core - 38, 0), ball), FACE_R, between(R, rot(p['hyaw']), away) if ball > 0 else R), body=W(mid), feet=feet, bones=dict(back=[W(q) for q in back({**p, 'round': p['round'] * (1 - ball)})[1]]),
                     anchors=dict(paw=W(v3(p['fr']) + v3(0, 4, 5)), mouth=H + R @ v3(0, -16, 38), scruff=W(pts[3]) + B @ Rs[3] @ v3(0, 34, 0), tail=W(pts[0] - Rs[0][:, 2] * 22)),
-                    neck=(H + R @ v3(0, -24, -4), B @ K.aim(neck), 27), chest=(W(pts[2] - Rs[2][:, 1] * 24), B @ Rs[2], 18))
+                    neck=(H + R @ v3(0, -24, -4), B @ K.aim(neck), 27) if ball < 0.1 else None, chest=(W(pts[2] - Rs[2][:, 1] * 24), B @ Rs[2], 18))
     if ball < 0.925:
         s.face = K.Face(H, R, FACE_R, EYES, nose=(), mouth=(), blush=(26.5, -12.2, 6.9, 3.7), lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'],
                         look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'], brow=p['frown'], muzzle=12.0, mouth_at=(0.0, -16.0), shine=0.38, fine=0.60, grin=min(1.0, max(p['grin'], p['happy'])), light=p['light'])

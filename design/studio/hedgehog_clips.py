@@ -280,6 +280,15 @@ clip('wake_up', act(1.9, [(0, SIT), (0.28, go(SIT, lid_l=0.6, lid_r=0.65, hpitch
                           (1.58, go(SIT, Q=0.5, hyaw=20.0, look=(2.5, 0.0))), (1.68, {}), (1.9, SIT)],
                     {f: [(0.86, 1.03 + 0.01 * (f[0] == 'b'), 0.5)] for f in ALL4}, path=UPS), 1.9, 'sit', 'sit', path=UPS, fps=15, fast=[(0.8, 1.35)])
 
+
+def look_at(yaw, pitch):
+    k = yaw / 36
+    return go(SIT, hyaw=float(yaw), hpitch=3.0 + pitch, look=(2.6 * k, pitch / 8), nod=(2 * k, pitch / 10, -abs(pitch) / 10), twist=5 * k, hroll=-2 * k, ear_l=6.0 * (k > 0), ear_r=6.0 * (k < 0))
+
+
+LOOKS_AT = [(y, q) for q in (18, 0, -14) for y in (-36, -24, -12, 0, 12, 24, 36)]
+clip('look_at_cursor', lambda t: look_at(*LOOKS_AT[min(20, round(t * 10))]), 2.0, fps=10, note='a grid, 7 across and 3 up, not a move')
+
 # --- when it is played with ---------------------------------------------------------------------------------------------------------------------------------
 GIG = go(SIT, trunk=97.0, hip=(0, 25, -3), round=30.0, lid_l=1.0, lid_r=1.0, happy=1.0, mouth=0.55, Q=0.30, hpitch=6.0, fl=(11, 32, 30), fr=(-11, 30, 31), bl=(18, 13, 30), br=(-18, 13, 30), bl_p=62.0, br_p=62.0)
 

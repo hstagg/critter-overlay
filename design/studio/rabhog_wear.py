@@ -112,7 +112,7 @@ def main():
         b = O.view(rs, 3)
         box = (b[0] - 6, b[1], b[2] + 6, b[3] + 24)
         with O.gate(quiet=True):
-            ims = [dressed(wd, clip, k, rs, box, mod=mod) for k in range(0, len(rs), int(every))]
+            ims = [dressed(wd, clip, k, rs, box, mod=mod, wear=('scarf', 'glasses', 'hat') if 'neck' in rs[k] else ('hat',)) for k in range(0, len(rs), int(every))]
         cols = max(1, 1900 // ims[0].width)
         for i in range(0, len(ims), cols):
             row = Image.new('RGBA', (cols * ims[0].width, ims[0].height), O.NIGHT + (255,))
