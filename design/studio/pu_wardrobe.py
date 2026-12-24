@@ -234,6 +234,15 @@ VIEWS = dict(panda=[('sit-rest', 0), ('sit_and_look', 8), ('sit_and_look', 36), 
 BACK = ('tickle-in', 'tickle', 'tickle-out')                              # the panda on its back: which of head and neck is nearer changes as it rocks
 
 
+def towards_us(build):
+    """What hangs in front comes round its neck a little towards the viewer as the panda turns away: exactly side on, a bow tie was one red oval."""
+    def turned(s, R, f, *end):
+        us = R.T @ K.camera()[2]
+        az = math.degrees(math.atan2(us[0], us[2]))
+        build(s, R @ rot(az * 0.45 * min(1.0, max(0.0, (150 - abs(az)) / 40))), f, *end)
+    return turned
+
+
 def brim(it, f):
     """The cowboy hat's brim for a head this wide: rolled up from many short links, not eight long ones, which showed as a chewed edge."""
     def scene(R, first=it['scene']):
@@ -267,7 +276,9 @@ def wardrobe(sp):
     items = {**{n: W.ITEMS[n](over if n.endswith('cap') else f) for n in THEIRS}, **{n: it(over) for n, it in W2.ITEMS.items()}, **{n + '+': it(over) for n, it in W2.WITH.items()}, **{n: it(dict(f, head=no_crest) if n == 'visor' and sp == 'unicorn' else f) for n, it in ITEMS.items()}}
     if sp == 'panda':
         snug = dict(f, neck=(45, 33, 9))                                       # what sits in front of its neck, back against the chest
-        items.update(bow_tie=W.ITEMS['bow_tie'](snug), necktie=ITEMS['necktie'](snug), **{n: it(dict(over, head=no_ears)) for n, it in (('cowboy_hat', W2.ITEMS['cowboy_hat']), ('disco_headphones', W.ITEMS['disco_headphones']))})
+        near = {n: towards_us(q) for n, q in (('bow_tie', W.bow_tie), ('necktie', necktie), ('bandana', bandana))}
+        items.update(bow_tie=necklace(near['bow_tie'], W.BOW, ['bow', 'knot'])(snug), necktie=necklace(near['necktie'], TIE, ['collar', 'blade', 'knot'], ('blade',), ends=ends(near['necktie']))(snug),
+                     bandana=necklace(near['bandana'], CLOTH, ['ring', 'point', 'ends'], ('point',), ends=ends(near['bandana']))(f), **{n: it(dict(over, head=no_ears)) for n, it in (('cowboy_hat', W2.ITEMS['cowboy_hat']), ('disco_headphones', W.ITEMS['disco_headphones']))})
     items['cowboy_hat'] = brim(items['cowboy_hat'], over)
     for n, gone in dict(bandana=('point',), necktie=('blade', 'knot'), bow_tie=('bow', 'knot')).items():
         items[n] = walking_away(items[n], gone)
@@ -290,6 +301,10 @@ def moment(sp, wd, clip, k, wear, up=62):
         lies = min(1.0, max(0.0, (r['neck'][5] + 30) / 30))
         d = (5.0 if set(wear) & {'scarf', 'neck0'} else -2.0) * lies
         rs = [dict(r, neck=[r['neck'][0], r['neck'][1] - d, r['head'][2] + (1 if lies > 0.5 else -1), *r['neck'][3:]]) if i == k else q for i, q in enumerate(rs)]
+    elif sp == 'panda' and clip != 'panda_roll' and set(wear) & {'scarf', 'neck0'}:      # asleep its chin is down over the lot: it shows beside its cheek
+        r = rs[k]
+        down = min(1.0, max(0.0, (28 - (r['head'][1] - r['neck'][1])) / 7)) * min(1.0, max(0.0, (54 - r['neck'][1]) / 8))
+        rs = [dict(r, neck=[r['neck'][0] - 31 * down, r['neck'][1] + 8 * down, *r['neck'][2:]]) if i == k else q for i, q in enumerate(rs)]
     if clip in ('climb', 'climb-down') and k is not None:                     # flat against the wall, an end would stick out past its paws
         wear = [n + '-low' if n + '-low' in wd.items else n for n in wear]
     return W.half(W.dressed(wd, clip, k, rs, W.BOX(O.view([rs[k]], 3), up), wear=wear, mod=mod))

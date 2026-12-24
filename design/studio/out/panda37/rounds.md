@@ -129,3 +129,12 @@ SHOW: the bamboo panda ("would anyone notice a difference at real size? No"), al
 | Panda: columns 2 and 3 look the same way | the sheet | the second looks the other way now |
 
 The lean from behind is the kit's own now (`kit_wear.seen`), and mine is gone. The ends of the scarf, the bandana and the tie shorten in steps as the neck comes down, as the otter's do.
+
+## The last judge, on what was drawn again
+
+SHOW: the bamboo panda, all five of the unicorn's, and on the panda the scarf, bandana, necktie, headphones and hat. Two faults, both the panda's:
+
+| What the judge saw | Ruling | What was done |
+|---|---|---|
+| The bow tie side on is one red oval, "like a strawberry or a sweet" | defect | what hangs in front comes a little round the neck towards us as it turns away (`towards_us`); the bandana and the tie gain by it too |
+| A thick scarf vanishes when it lies down to sleep | defect | it shows beside its cheek; a bandana, a tie and a bow stay hidden under the chin |
