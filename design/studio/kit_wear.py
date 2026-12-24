@@ -65,16 +65,18 @@ class Wardrobe:
         im, dx, dy = self.view(name, round(yaw / STEP) * STEP, round(pitch / STEP) * STEP, zoom)
         if it['kind'] == 'head':
             x, y = r['crown'][:2]
-        big = Image.new('RGBA', sh.size)
-        X, Y = px(x + dx, y + dy)
+        room = max(im.size)                                             # round the sheet, or what is off it is lost before it is turned in
+        big = Image.new('RGBA', (sh.width + 2 * room, sh.height + 2 * room))
+        on = lambda *p: tuple(v + room for v in px(*p))
+        X, Y = on(x + dx, y + dy)
         big.alpha_composite(im, (max(0, round(X)), max(0, round(Y))), (max(0, -round(X)), max(0, -round(Y))))
-        big = big.rotate(-lean, Image.BICUBIC, center=px(x, y))
+        big = big.rotate(-lean, Image.BICUBIC, center=on(x, y))
         if it['kind'] == 'neck' and head[2] > z:                        # the head hangs over the collar
             hx, hy, _, w, *_, t = head
-            m = Image.new('L', sh.size)
+            m = Image.new('L', big.size)
             a, b = math.cos(math.radians(t)), math.sin(math.radians(t))
             W, H = w + 3.5, w * it['tall'] + 3.5
-            pts = [px(hx + W * math.cos(q) * a + H * math.sin(q) * b, hy - W * math.cos(q) * b + H * math.sin(q) * a) for q in np.linspace(0, 2 * math.pi, 60)]
+            pts = [on(hx + W * math.cos(q) * a + H * math.sin(q) * b, hy - W * math.cos(q) * b + H * math.sin(q) * a) for q in np.linspace(0, 2 * math.pi, 60)]
             ImageDraw.Draw(m).polygon(pts, fill=255)
             big.paste((0, 0, 0, 0), (0, 0), m)
-        sh.alpha_composite(big)
+        sh.alpha_composite(big, source=(room, room, room + sh.width, room + sh.height))
