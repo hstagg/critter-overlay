@@ -350,6 +350,8 @@ def for_kit(clips, poses, fast, model, reach):
         if c.path:
             a = math.radians(c.start['yaw'] if c.course is None else c.course)
             go = (0.0, 1.0) if c.start.get('wall') else (math.sin(a), -math.cos(a) * down)
+            if abs(go[0]) > 0.97:                                    # as good as side on: along the floor, not off it
+                go = (go[0], 0.0)
             f = c.path if callable(c.path) else (lambda t, v=c.path: v * t)
             way = lambda t, f=f, k=c.T / T, go=go: (f(t * k) * go[0], f(t * k) * go[1])
         scene = n.split('-')

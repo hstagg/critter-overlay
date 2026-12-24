@@ -499,7 +499,7 @@ def climbing(t, p):
     at = np.array([num(r[0]) for r in tb])
     g = lambda j, k=None: float(curve(at, np.array([num(r[j]) if k is None else float(r[j].split('/')[k]) for r in tb]), f))
     sg = -1 if half else 1
-    p.update(pitch=g(2), roll=sg * g(3), y=DOWN + (22 + g(4)) * UNIT, neck=g(5), hyaw=g(6, 0) - 24, hpitch=g(6, 1), eyel=1.0, eyer=1.0)
+    p.update(pitch=g(2), roll=sg * g(3), y=DOWN + (22 + g(4)) * UNIT, neck=g(5), hyaw=g(6, 0) - 43, hpitch=g(6, 1), eyel=1.0, eyer=1.0)
     for j, c in ((7, 'fl'), (8, 'fr'), (9, 'bl'), (10, 'br')):
         k = c if not half else {'fl': 'fr', 'fr': 'fl', 'bl': 'br', 'br': 'bl'}[c]
         cells = [leg(r[j]) for r in tb]
@@ -525,7 +525,7 @@ def scrabble(t, p):
         p[c + 'y'] += 6 * max(0, math.cos(TAU * 6 * t + j * 1.7)) * k
 
 
-clip('climb_slip', 1.6, CLIMB, None, [K(0.1, neck=1.2, eyel=1.2, eyer=1.2, pitch=-6), K(0.6, neck=0.7, eyel=1.25, eyer=1.25, pitch=5, roll=4), K(1.0, neck=0.7, eyel=1.25, eyer=1.25, hyaw=65), K(1.12, hyaw=20, hpitch=0, neck=0.9), K(1.4, hyaw=20, hpitch=0, neck=0.9)], add=adds(scrabble, blink(1.26)), story='slips, scrabbles, holds; looks at you as if nothing had happened')
+clip('climb_slip', 1.6, CLIMB, None, [K(0.1, neck=1.2, eyel=1.2, eyer=1.2, pitch=-6), K(0.6, neck=0.7, eyel=1.25, eyer=1.25, pitch=5, roll=4), K(1.0, neck=0.7, eyel=1.25, eyer=1.25, hyaw=24), K(1.12, hyaw=4, hpitch=0, neck=0.9), K(1.4, hyaw=4, hpitch=0, neck=0.9)], add=adds(scrabble, blink(1.26)), story='slips, scrabbles, holds; looks at you as if nothing had happened')
 
 FALL = dict(REST, yaw=20.0, y=96.0, pitch=-6.0, neck=1.25, hyaw=10.0, hpitch=8.0, eyel=1.25, eyer=1.25, mouth=0.4, tp=50.0)
 for _k, _f, _o, _y in (('fl', 18, 26, 96), ('fr', 18, 26, 96), ('bl', -8, 20, 78), ('br', -8, 20, 78)):

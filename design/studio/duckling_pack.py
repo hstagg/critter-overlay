@@ -30,22 +30,22 @@ PAIRS = dict(
 # The one film, in parts. (clip, times) for a loop. Each clip starts where the one before it ended, or the part says why not.
 FILM = dict(
     duckling=dict(
-        walking=['stand', 'stand_to_walk', ('walk', 6), 'walk_to_stand', 'turn', 'stand_to_walk', ('walk', 4), 'walk_to_stand', 'stand'],
-        directions=[('walk_towards', 5), ('walk_34', 5), ('walk', 5), ('walk_34_away', 5), ('walk_away', 5)],
-        resting=['stand', 'stand_to_sit', 'sit', 'sit_and_look', 'listen', 'tuft_flick', 'yawn', 'sit_to_loaf', 'loaf', 'loaf_to_nap', 'nap', 'nap_to_sit', 'sneeze', 'sit_to_stand', 'stand'],
-        busy=['stand', 'preen', 'groom', 'stretch', 'scratch', 'shake_off', 'peck_ground', 'stand'],
-        glad=['stand', 'hello', 'hop', 'celebrate', 'dance_in', ('dance', 1), 'dance_out', 'tickle', 'sit', 'sit_to_stand', 'take_off', ('fly', 3), 'fly_down', 'stand'],
-        handled=['stand', 'pick_up', ('held', 3), 'let_go', ('falling', 3), 'landing', 'stand', 'pick_up', 'held', 'flung', ('thrown', 4), 'tumble', ('falling', 2), 'landing', 'dizzy', 'pick_up', ('held', 2), 'set_down', 'stand'],
-        climbing=['stand', 'wall_on', ('climb', 4), 'wall_off', ('falling', 2), 'landing', 'stand']),
+        walking=[('stand', 1, 0.8), 'stand_to_walk', ('walk', 7), 'walk_to_stand', 'turn', 'stand_to_walk', ('walk', 5), 'walk_to_stand', ('stand', 1, 0.8)],
+        directions=[('walk', 5), ('walk_34_away', 5), ('walk_away', 5), ('walk_towards', 5), ('walk_34', 5)],
+        resting=[('stand', 1, 0.8), 'stand_to_sit', 'sit', 'sit_and_look', 'listen', 'tuft_flick', 'yawn', 'sit_to_loaf', 'loaf', 'loaf_to_nap', 'nap', 'nap_to_sit', 'sneeze', 'sit_to_stand', 'stand'],
+        busy=[('stand', 1, 0.8), 'preen', 'groom', 'stretch', 'scratch', 'shake_off', 'peck_ground', 'stand'],
+        glad=[('stand', 1, 0.8), 'hello', 'hop', 'celebrate', 'dance_in', ('dance', 1), 'dance_out', 'tickle', 'sit', 'sit_to_stand', 'take_off', ('fly', 3), 'fly_down', 'stand'],
+        handled=[('stand', 1, 0.8), 'pick_up', ('held', 3), 'let_go', ('falling', 3), 'landing', 'stand', 'pick_up', 'held', 'flung', ('thrown', 4), 'tumble', ('falling', 2), 'landing', 'dizzy', 'pick_up', ('held', 2), 'set_down', 'stand'],
+        climbing=[('stand', 1, 0.8), 'wall_on', ('climb', 3), 'wall_off', ('falling', 3), 'landing', 'stand']),
     turtle=dict(
-        walking=['stand', 'stand_to_walk', ('walk', 4), 'walk_to_stand', 'turn', 'stand_to_walk', ('walk', 3), 'walk_to_stand', 'stand'],
-        directions=[('walk_towards', 3), ('walk_34', 3), ('walk', 3), ('walk_34_away', 3), ('walk_away', 3)],
-        shell=['sit', 'tuck_in', ('tucked', 2), 'peek_slow', 'tuck_in', 'tucked', 'peek_eye', 'tuck_in', 'tucked', 'peek_false', 'sit'],
-        resting=['stand', 'stretch', 'stand_to_sit', 'sit', 'sit_and_look', 'listen', 'yawn', 'sneeze', 'shake_off', 'sit_to_nap', 'nap', 'nap_to_sit', 'sit_to_stand', 'stand'],
-        glad=['sit', 'hello', 'tickle_in', ('tickle', 4), 'tickle_out', 'celebrate', 'dance_in', ('dance', 4), 'dance_out', 'sit_to_stand', 'take_off', ('fly', 3), 'fly_down', 'stand'],
-        handled=['sit', 'pick_up', ('held', 2), 'flung', ('thrown', 2), 'slide_stop', ('dizzy', 3), 'dizzy_out', 'pick_up', 'held', 'set_down', 'sit', 'pick_up', 'held', 'let_go', ('falling', 4), 'landing', 'sit'],
-        climbing=['stand', 'wall_on', 'climb', 'climb_slip', ('climb', 2), 'wall_off', ('falling', 3), 'landing', 'sit'],
-        riding=['perch', 'perch_enjoy', 'perch_grip_in', ('perch_grip', 3), 'perch_grip_out', 'perch', 'perch_duck', 'perch']))
+        walking=[('stand', 1, 0.8), 'stand_to_walk', ('walk', 4), 'walk_to_stand', 'turn', 'stand_to_walk', ('walk', 3), 'walk_to_stand', ('stand', 1, 0.8)],
+        directions=[('walk', 3), ('walk_34_away', 3), ('walk_away', 3), ('walk_towards', 3), ('walk_34', 3)],
+        shell=[('sit', 1, 0.8), 'tuck_in', ('tucked', 1), 'peek_slow', 'tuck_in', 'tucked', 'peek_eye', 'tuck_in', 'tucked', 'peek_false', 'sit'],
+        resting=[('stand', 1, 0.8), 'stretch', 'stand_to_sit', 'sit', 'sit_and_look', 'listen', 'yawn', 'sneeze', 'shake_off', 'sit_to_nap', 'nap', 'nap_to_sit', 'sit_to_stand', 'stand'],
+        glad=[('sit', 1, 0.8), 'hello', 'tickle_in', ('tickle', 4), 'tickle_out', 'celebrate', 'dance_in', ('dance', 4), 'dance_out', 'sit_to_stand', 'take_off', ('fly', 3), 'fly_down', 'stand'],
+        handled=[('sit', 1, 0.8), 'pick_up', ('held', 2), 'flung', ('thrown', 2), 'slide_stop', ('dizzy', 3), 'dizzy_out', 'pick_up', 'held', 'set_down', 'sit', 'pick_up', 'held', 'let_go', ('falling', 4), 'landing', 'sit'],
+        climbing=[('stand', 1, 0.8), 'wall_on', 'climb', 'climb_slip', ('climb', 2), 'wall_off', ('falling', 3), 'landing', 'sit'],
+        riding=[('perch', 1, 0.8), 'perch_enjoy', 'perch_grip_in', ('perch_grip', 3), 'perch_grip_out', 'perch', 'perch_duck', 'perch']))
 JUMPS = set()                                 # nothing is cut to
 
 
@@ -121,6 +121,30 @@ def ends(m, a, b):
     return max((abs(p[k] - q[k]) for k in p if isinstance(p[k], (int, float)) and k in q and k not in ('x', 'z')), default=0.0)
 
 
+LIFT = dict(pick_up=170.0, take_off=110.0)                       # what a hand or its own wings add, in units
+SOFTLY = ('set_down', 'fly_down')
+
+
+def staged(m, rows):
+    """The same rows with how high it goes: what is lifted or has climbed comes back down by falling, being set down or flying down."""
+    y, out = 0.0, []
+    for i, r in enumerate(rows):
+        clip, times, cut = (r, 1, None) if isinstance(r, str) else (*r, None)[:3]
+        c = m.CLIPS[clip]
+        rise = (c.path(c.T)[1] if c.path else 0.0) * times
+        up = LIFT.get(clip, 0.0)
+        if clip in SOFTLY or clip == 'falling' or (clip == 'thrown' and 'slide_stop' in rows[i + 1]):
+            up = -(y + rise)
+        y += rise + up
+        if cut:
+            flat = lambda t: 0.0
+            flat.T = cut
+            out.append((clip, times, flat))
+            continue
+        out.append((clip, times, (lambda t, T=c.T, up=up: up * (3 - 2 * min(1, t / T)) * min(1, t / T) ** 2) if clip in SOFTLY else up))
+    return out
+
+
 def film(sp, parts, look='common'):
     import duckling_scenes                                            # drafts drawn at one size will do
     import kit_stage as S
@@ -133,7 +157,7 @@ def film(sp, parts, look='common'):
         for a, b in zip(names, names[1:]):
             if (a, b) not in JUMPS and name != 'directions' and a != 'turn' and ends(m, a, b) > 1.0:
                 print(f'   {name}: {a} and {b} do not meet by {ends(m, a, b):.1f}')
-        print(S.film(name, [S.Actor(m, rows, look=look)], out, wall={'duckling': 100, 'turtle': 150}[sp] if name == 'climbing' else None))
+        print(S.film(name, [S.Actor(m, staged(m, rows), look=look)], out, wall={'duckling': 100, 'turtle': 150}[sp] if name == 'climbing' else None))
 
 
 ANIMAL = dict(

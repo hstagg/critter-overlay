@@ -60,6 +60,8 @@ def model(pose, kind='common'):
     b.group('plastron', k=2)
     b.egg('plastron', W(0, 2, 0), np.array([92.0, 40.0, 92.0]) * Z, Rb, part='plastron', cut=[((0, 1, 0), 0.0), ((0, -1, 0), 13.0 * Z)])
     b.hollow(('shell', 'rim', 'plastron'), W(0, 6, 52), np.array([60.0, 46.0, 88.0]) * Z, Rb, cut=[((0, -1, 0), 5.0 * Z)])
+    b.group('back-wall', k=2, into='shell')                          # with its front raised one could see right through the house
+    b.egg('back-wall', W(0, 10, -8), np.array([88.0, 34.0, 60.0]) * Z, Rb, part='inside', cut=[((0, -1, 0), 14.0 * Z)])
 
     if not p['wall']:                                               # a gleam that stays where the light is, whichever way it turns
         arc = []
