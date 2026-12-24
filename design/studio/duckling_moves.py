@@ -378,7 +378,7 @@ def rub(a, b, hz=6.0):
 SCR = dict(lo=66, la=34, lu=82, lp=-80, lt=-90)
 clip('scratch', 2.1, STAND, None,
      R(0.18, 0.02, body=(68, 0, -10), h=0, head=(28, 2, -4), n=0.4, bl=-9, wr=(0.1, 10, 0), lp=10, ro=14, lt=0),
-     K(0.25, lo=60, la=24, lu=36, lp=-45, lt=-60), R(0.44, 0.02, body=(66, -6, -14), h=-1, head=(24, 8, 22), n=0.15, f=14, u=-14, l=6, bl=-13, wl=(0.05, 0, -15), wr=(0.5, 48, 0), tail=(0, -20), eyes=0.45, **SCR), K(1.54, lo=60, la=24, lu=36, lp=-45, lt=-60),
+     K(0.25, lo=80, la=10, lu=36, lp=0, lt=-90), R(0.44, 0.02, body=(66, -6, -14), h=-1, head=(24, 8, 22), n=0.15, f=14, u=-14, l=6, bl=-13, wl=(0.05, 0, -15), wr=(0.5, 48, 0), tail=(0, -20), eyes=0.45, **SCR), K(1.54, lo=80, la=10, lu=36, lp=0, lt=-90),
      R(0.56, 0.02, body=(66, -8, -14), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, eyes=0.0, beak=0.2, **SCR), R(0.98, body=(66, -8, -14), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
      R(1.08, body=(66, -6, -3), h=-1.5, head=(22, 4, 20), n=0.2, f=14, u=-14, l=5, bl=-6, wr=(0.85, 86, 0), eyes=1.25, beak=0.35, lo=60, la=24, lu=56, lp=-60, lt=-70), R(1.24, body=(66, -8, -15), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
      R(1.44, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, **SCR),
@@ -820,39 +820,56 @@ clip('sit_together-out-a', 1.0, PLN, SIT, K(0.14, eyes=0), K(0.24, eyes=1), R(0.
 clip('sit_together-out-b', 1.0, PLN, SIT, K(0.44, eyes=0), K(0.54, eyes=1), R(0.36, body=(28, -12, -5), bl=-4, head=(24, 4, -10), n=0.2, f=-11, u=-14), R(0.62, body=(28, -12, 0), bl=0, head=(18, 0, 0), n=0.4, f=-12, u=-8), add=shake_head(0.55, 0.92, 12, 7), story='wakes, sits up')
 
 
-def splashes(*at):
-    """Water thrown up: at = [(time, x, z, how many, how wide, how high, how big)]. Each drop goes up and falls back under its own weight."""
+def drop(p, x, y, vx, vy, z, r):
+    """One drop, `x` ahead of the duckling, drawn out along the way it is going."""
+    n = 1.5 * r / max(60.0, math.hypot(vx, vy))
+    return (p['x'] - x, y, p['z'] + z, r, vx * n, -vy * n)
+
+
+def crown(t0, many=6, high=150.0, wide=74.0):
+    """What two feet knock out of a puddle: up and out to both sides, and never across its face."""
     def fx(t, p):
         out = []
-        for n, (t0, x, z, many, wide, high, big) in enumerate(at):
+        for s in (1, -1):
             for i in range(many):
-                u, k = (i + 0.5) / many * 2 - 1, 0.62 + 0.38 * ((i * 5 + n * 3) % 7) / 6
-                life = 0.30 + 0.30 * k                                  # the high ones are up longest
-                a = (t - t0 - 0.02 * (i % 3)) / life
+                k = ((i * 5 + (s > 0) * 2) % many) / (many - 1)              # 0 goes up, 1 goes out
+                T = 0.52 - 0.16 * k
+                a = (t - t0 - 0.03 * i) / T
                 if 0 < a < 1:
-                    r, up = big * (1.0 if i % 2 else 0.68) * (1 - 0.35 * a), high * k * 4 * (1 - 0.35 * abs(u))
-                    vx, vy = u * wide * k, up * (1 - 2 * a)
-                    n1 = 2.4 * r / max(60.0, math.hypot(vx, vy))
-                    out.append((p['x'] - x + 38 * u + vx * a, 4 + 0.35 * z + up * a * (1 - a), p['z'] + z + 5 * ((i % 3) - 1), r, -vx * n1, -vy * n1))      # as low as the floor looks, that far forward
+                    vx, up = wide * (0.35 + 1.0 * k), high * (1 - 0.55 * k)
+                    out.append(drop(p, s * (56 + 16 * k + vx * a), 6 + up * 4 * a * (1 - a), s * vx / T, up * 4 * (1 - 2 * a) / T, 20 - 8 * (i % 3), (8.5 if i % 2 else 6.0)))
         return tuple(out)
     return fx
 
 
-def thrown_at(times, far=190.0, face=74.0, many=8):
+def thrown_at(times, far=178.0, face=78.0, many=5):
     """Water beaten off the puddle at a friend's face: each shower goes over in an arc, and ends there."""
     def fx(t, p):
         out = []
         for n, t0 in enumerate(times):
             for i in range(many):
-                k = ((i * 5 + n * 3) % many) / (many - 1)
-                T = 0.30 + 0.10 * k
-                a = (t - t0 - 0.012 * i) / T
+                k = ((i * 2 + n) % many) / (many - 1)
+                T = 0.34 + 0.06 * k
+                a = (t - t0 - 0.028 * i) / T
                 if 0 < a < 1:
-                    go, high = far - 66 - 30 * (1 - k) + 14 * (i % 2), 34 + 40 * k
-                    vx, vy = go / T, (face - 14 + high * 4 * (1 - 2 * a)) / T
-                    r = 7.5 * (1.0 if i % 2 else 0.72)
-                    n1 = 2.4 * r / math.hypot(vx, vy)
-                    out.append((p['x'] - 66 - go * a, 14 + (face - 14 + 18 * ((i % 3) - 1)) * a + high * 4 * a * (1 - a), p['z'] + 24 + 5 * ((i % 3) - 1), r, vx * n1, -vy * n1))
+                    x0 = 72 + 9 * (i % 3)
+                    go, end, high = far - x0 - 16 * k, face - 26 + 44 * k, 12 + 40 * k
+                    out.append(drop(p, x0 + go * a, 8 + (end - 8) * a + high * 4 * a * (1 - a), go / T, (end - 8 + high * 4 * (1 - 2 * a)) / T, 24, 7.5 if i % 2 else 5.5))
+        return tuple(out)
+    return fx
+
+
+def shed(times):
+    """Shaken off: from its sides, outwards, and down."""
+    def fx(t, p):
+        out = []
+        for n, t0 in enumerate(times):
+            for i in range(3):
+                s, a = (1 if (n + i) % 2 else -1), (t - t0 - 0.02 * i) / 0.42
+                if 0 < a < 1:
+                    y0, vx = 58 + 38 * i, 46 + 14 * ((n + i) % 3)
+                    y = y0 + 26 * a - (y0 + 20) * a * a
+                    out.append(drop(p, s * (62 + (14 if i else 0) + vx * a), y, s * vx / 0.42, (26 - 2 * (y0 + 20) * a) / 0.42, 10, 5.5 if i % 2 else 4.5))
         return tuple(out)
     return fx
 
@@ -863,7 +880,7 @@ clip('splash_play-b', 2.8, SIT, None, R(0.14, 0.02, body=(40, -6, 0), h=-5, head
      R(1.10, 0.02, body=(62, 6, 0), h=-3.6, head=(60, -2, 0), n=0.6, f=4, u=-8, eyes=1, feet=(26, 12)), R(1.72, 0.02, body=(62, 10, 0), h=-3.6, head=(60, -4, 0), n=0.6, f=6, u=-8, feet=(26, 12)),
      R(1.86, w=FOLD), R(2.0, 0.02, body=(46, -8, 0), h=-3, head=(24, 2, 0), n=0.3, f=-4, u=-8, fluff=0.5, eyes=0.0), R(2.36, body=(38, -10, 0), h=-5, head=(18, 2, 0), n=0.3, f=-8, u=-10, fluff=0.5, eyes=0.0), R(2.6, fluff=0.0, eyes=1),
      add=adds(flaps(1.12, 1.78, 5.0, (1, 96, 16), (1, 8, 20), 4.0), shake_head(1.98, 2.45, 22, 13), wag(1.95, 2.7, 26)),
-fx=lambda t, p, a=splashes((_b, 0, 104, 15, 130, 130, 8.5), (_b + 0.03, 0, -84, 8, 150, 170, 9), (1.98, 0, 104, 10, 130, 60, 5.5), (2.16, 0, 104, 10, 130, 50, 5.5)), b=thrown_at((1.18, 1.36, 1.52)): a(t, p) + b(t, p), story='SPLASH')
+fx=lambda t, p, fs=(crown(_b), thrown_at((1.18, 1.38, 1.56)), shed((1.98, 2.07, 2.16, 2.25))): tuple(d for f in fs for d in f(t, p)), story='SPLASH')
 SNUG = dict(LOAF, **P(body=(30, -4, -9), h=-7.6, head=(26, 6, -14), n=0.0, f=-10, u=-24, l=-11, bl=-7, eyes=0.0))
 clip('snuggle_in', 1.6, SIT, SNUG, R(0.25, body=(30, -12, -8), h=-6.6, bl=-6, head=(16, 0, -4), n=0.4, f=-14, u=-7), step(0.12, 'l', 5), R(0.45, body=(30, -12, 3), bl=-3), step(0.52, 'l', 5), R(0.70, body=(30, -12, -9), bl=-9, head=(22, 2, -16), n=0.3, f=-12, u=-10, l=-8, eyes=0.5),
      R(1.05, bl=-4, body=(30, -10, -5)), R(1.25, bl=-8, body=(30, -6, -10)), add=wag(0.6, 1.3, 14), story='shuffles up and leans on a friend')
