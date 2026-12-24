@@ -663,6 +663,7 @@ def _pen(g):
         ink[i[near]] = True
         own[i[near]] = np.broadcast_to(gg[m][:, None], Y.shape)[ok][near]
         own2[i[near]] = np.broadcast_to(g2[m][:, None], Y.shape)[ok][near]
+    kin |= np.diag([any(getattr(f, 'fluff', None) for f in q.forms) for q in names])       # nor is a scrap inside deep fur: tufts that nearly close
     ink, melt = ink.reshape(h, w), np.pad(kin, (0, 1))[own, own2].reshape(h, w)      # the last row and column are for -1, no line
     for y0, y1, runs in _islands(ink, 14 * MASTER):                       # a scrap of a crease between two forms that melt is no line
         if all(melt[y, a:b].all() for y, a, b in runs):
@@ -682,11 +683,12 @@ class Face:
     look (dx, dy) units; mouth_open 0..1, a round mouth, or a wide smile with its corners up as grin goes to 1; tongue 0..1;
     light 1 (the big shine is upper left) or -1: a clip that ends as its own mirror image changes it while the eyes are shut.
     fine: the weight of its strokes, for a face drawn smaller.
-    eye: paints an eye in place of the kit's round one: eye(canvas, face, look, side, centre, across, up, width, lid, head groups)."""
+    eye: paints an eye in place of the kit's round one: eye(canvas, face, look, side, centre, across, up, width, lid, head groups).
+    gone: gone(side) says that such an eye is not drawn just now, so that the glass before it goes too."""
 
     def __init__(self, c, R, r, eyes, nose=(), mouth=(), blush=None, whiskers=(), marks=(), lid=(0.0, 0.0), shut='down', wide=1.0,
                  look=(0.0, 0.0), mouth_open=0.0, tongue=0.0, mouth_at=(0.0, -39.0), muzzle=0.0, brow=0.0, group='head', shine=1.0,
-                 pale=1.0, grin=0.0, light=1, fine=1.0, eye=None):
+                 pale=1.0, grin=0.0, light=1, fine=1.0, eye=None, gone=None):
         self.__dict__.update(locals())
         self.whisk = max([max(abs(p[0]) for p in q) for q in whiskers], default=0) if whiskers else 0
         f = R[:, 2]

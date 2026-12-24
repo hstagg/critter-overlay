@@ -248,7 +248,7 @@ def record(s):
         out['eyes'] = {}
         for sd, swing, least in K.eye_places(s.face):
             p, ac, n = s.face.spot(sd * s.face.eyes[0], s.face.eyes[1], swing)
-            if (C @ n)[2] > -0.1:
+            if (C @ n)[2] > -0.1 and not (s.face.gone and s.face.gone(sd)):
                 out['eyes']['l' if sd < 0 else 'r'] = at(p) + [round(max(float(np.hypot(*(C @ K.unit(ac))[:2])), least), 2)]
     return out
 
