@@ -9,10 +9,10 @@
 | **The long stretch** | Everything goes forward except the back half, which stays where it was. | Any critter. Often just after a nap. | Common | Legendary |
 | **A very big yawn** | Bigger than the beast it came out of. We have measured both. | Any critter. They yawn more late at night. | Common | Legendary |
 | **A good look round** | Looked left. Looked right. Has reached no conclusions. | Any critter, between walks. | Common | Legendary |
-| **The nap** | Asleep in a work area during working hours. No action taken. | Any critter. Let it sleep: the page counts when it wakes by itself. | Common | Legendary |
+| **The nap** | Asleep in a work area during working hours. No action taken. | Any critter. Let it sleep until it wakes by itself. | Common | Legendary |
 | **Wash day** | Washed its face, then washed it again. The rest can wait. | Any critter that can reach. Turtles and unicorns do not wash. | Common | Legendary |
 | **The ear flick** | A fly, possibly. Or a thought. | Keep an eye on the ears. It is over in a blink. | Common | Legendary |
-| **The tail swish** | The front half is calm. The back half has news. | Any critter with a tail to speak of. It is quick. | Common | Legendary |
+| **The tail swish** | The front half is calm. The back half has news. | Kittens, rabbits, squirrels and otters all do it. It is quick. | Common | Legendary |
 | **Pointer watching** | Watches the pointer the way we watch a kettle. | Any critter. Move your pointer about near one. | Common | Legendary |
 | **That one itch** | It has found the spot. Kindly come back later. | Kittens, rabbits, ducklings and hedgehogs all get itchy. | Common | Legendary |
 | **The sneeze** | Nobody was more surprised than the nose. | Any critter, without warning. | Common | Legendary |

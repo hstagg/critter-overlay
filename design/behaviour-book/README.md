@@ -82,3 +82,31 @@ doing" is now "Because of you", "Meetings" is "Chance meetings". Pages are count
 as "Page 9 of 23". The front no longer has a search field (every list has one).
 The daily prompt became "You could see this now", picked from who is out on the
 desk at that moment.
+
+## Rounds on the built pages
+
+**Round 3, the built pages on the test PC, before anybody else saw them.** Fixed:
+the page's line had lost its weight; the cover's two beasts jumped to its corner
+the second time it opened; empty stamps and the first page's Previous could not
+be read in light mode; critters wandered off the edge of the picture after a
+scene; an otter's tail was cut off.
+
+**Round 4, a fresh critic on the built pages.** Read the book right away ("a
+sticker book of things my critters do"), liked "You could see this now" best,
+and would come back for it. Stuck on: a first day that is all zeros with the one
+goal at the bottom; what the stamps mean, and which critter would earn a better
+one; whether you must be watching; filters on a list of five; two totals that
+look alike; coy hints; the full edition named last on a locked page.
+
+**Changed after it.** What to look out for comes straight after the cover, and
+the empty stamps wait until there is one. The front says when pages fill in and
+what makes a better stamp. A page names a critter that would earn the next stamp.
+Lists of eight or fewer have no filters. A critter's list says "Can be in 29
+pages, 14 seen", and typed words say how many pages they found. Hints name the
+critters and open the Shop when they need it. A locked page says "full edition"
+first. The list's scroll bar and dashed marks are in the page's own colours.
+
+**Heard and left.** Faces on every line of the list: each is another picture to
+draw and keep. Folding chapters: a chapter already opens by itself from the
+front. A price on the locked page: the page its button opens has it, and it can
+change.
