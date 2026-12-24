@@ -4,7 +4,8 @@
     film('sniff', [Actor(kitten_scenes, ['sniff-a'], x=-142), Actor(kitten_scenes, ['sniff-b'], x=112, face=-1)])
 
 An actor faces right (face=1) or left (-1), and after a clip that ends on `back` (the turn) it goes on facing the other way.
-Its place moves by each clip's path, so feet that slide will show. The same moment at real size is in the corner. Frames
+Its place moves by each clip's path, so feet that slide will show. x is in the critter's own units; on the stage it is kept
+in pixels at real size, as two species' units differ. The same moment at real size is in the corner. Frames
 must be drawn already (kit_out.py), at zoom 1 and at `zoom`.
 """
 import subprocess
@@ -35,7 +36,7 @@ class Actor:
                         if (turn * sum(c.ticks) + tk) / O.TICK >= getattr(up, 'T', 1e9) - 1e-6:
                             break
                         u = (turn + tk / sum(c.ticks)) / times
-                        self.ticks.append((m, clip, k, q, x + face * q['path'][0], y + q['path'][1] + (up((turn * sum(c.ticks) + tk) / O.TICK) if callable(up) else up * (u * u if up < 0 else u * u * (3 - 2 * u))), face))
+                        self.ticks.append((m, clip, k, q, (x + face * q['path'][0]) * q['px'], y + q['path'][1] + (up((turn * sum(c.ticks) + tk) / O.TICK) if callable(up) else up * (u * u if up < 0 else u * u * (3 - 2 * u))), face))
                         tk += 1
                 x, y = x + face * end[0], y + end[1]
             y += up(getattr(up, 'T', times * c.T)) if callable(up) else up
@@ -88,6 +89,7 @@ def film(name, actors, out, captions=None, zoom=3, size=(960, 540), bg=O.NIGHT, 
             now = [a.at(i) for a in actors]
             mid = sum(q[4] for q in now) / len(now)
             cam += (mid - cam) * (0.12 if follow else 0)
+            at = cam / now[0][3]['px']                                    # the camera in the first one's units, for the ground
             im = Image.new('RGBA', size, bg + (255,))
             d = ImageDraw.Draw(im)
             s = now[0][3]['px'] * zoom
@@ -95,19 +97,19 @@ def film(name, actors, out, captions=None, zoom=3, size=(960, 540), bg=O.NIGHT, 
             if keep:
                 for m in range(-6, 7):
                     for w in range(-6, 7):
-                        gx, gz = size[0] / 2 + (m * 60 - cam % 60) * s, ground + (w * 24 + low % 24) * s
+                        gx, gz = size[0] / 2 + (m * 60 - at % 60) * s, ground + (w * 24 + low % 24) * s
                         d.ellipse((gx - 1.5, gz - 1, gx + 1.5, gz + 1), fill=(86, 76, 102, 255))
             else:
                 d.line((0, ground, size[0], ground), fill=(96, 86, 112, 255))
                 for m in range(-12, 13):                                    # posts along the ground, so its travel shows
-                    gx = size[0] / 2 + (m * 100 - cam % 100) * s
+                    gx = size[0] / 2 + (m * 100 - at % 100) * s
                     d.line((gx, ground, gx, ground + 6), fill=(96, 86, 112, 255))
             if wall is not None:
-                gx = size[0] / 2 + (wall - cam) * s
+                gx = size[0] / 2 + (wall - at) * s
                 d.rectangle((gx, 0, gx + 10, ground), fill=(62, 54, 76, 255))
             for j, (a, (mod, clip, k, r, x, y, face)) in reversed(list(enumerate(zip(actors, now)))):        # the first is in front
                 for z, ox, gy in ((zoom, size[0] / 2, ground), (1, small[0], small[1])):
-                    p, X, Y = picture(load(j, a, mod, clip, k, z), r, x - cam, y - low, face, z, r['px'] * z)
+                    p, X, Y = picture(load(j, a, mod, clip, k, z), r, (x - cam) / r['px'], y - low, face, z, r['px'] * z)
                     lay(im, p, ox + X, gy - Y)
             t, clip = i, now[0][1]
             d.text((18, 14), captions.get(clip, clip.replace('_', ' ')), fill=(240, 232, 244, 255), font=f)
