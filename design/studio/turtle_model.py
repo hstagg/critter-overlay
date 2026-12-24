@@ -61,7 +61,8 @@ def model(pose, kind='common'):
     b.egg('rim', W(0, 9.5, 0), np.array([112.0, 60.0, 110.0]) * Z, Rb, part='rim', cut=[((0, 1, 0), 9.5 * Z, 12.0 * Z), ((0, -1, 0), 9.5 * Z, 12.0 * Z)])
     b.group('plastron', k=2)
     b.egg('plastron', W(0, 2, 0), np.array([92.0, 40.0, 92.0]) * Z, Rb, part='plastron', cut=[((0, 1, 0), 0.0), ((0, -1, 0), 13.0 * Z)])
-    b.hollow(('shell', 'rim', 'plastron'), W(0, 6, 52), np.array([60.0, 46.0, 88.0]) * Z, Rb, cut=[((0, -1, 0), 5.0 * Z)])
+    if p['neck'] > 0.3 or (K.camera() @ b.turn(Rb) @ np.array([0, 0, 1.0]))[2] > 0.12:      # shut and side on, its far doorpost would stick out past the edge
+        b.hollow(('shell', 'rim', 'plastron'), W(0, 6, 52), np.array([60.0, 46.0, 88.0]) * Z, Rb, cut=[((0, -1, 0), 5.0 * Z)])
     b.group('back-wall', k=2, into='shell')                          # with its front raised one could see right through the house
     b.egg('back-wall', W(0, 10, -8), np.array([88.0, 34.0, 60.0]) * Z, Rb, part='inside', cut=[((0, -1, 0), 14.0 * Z)])
 
@@ -85,7 +86,7 @@ def model(pose, kind='common'):
         f = np.array([p[k + 'x'] * Z, p[k + 'y'], p[k + 'z'] * Z])
         g = Rb.T @ (f - o) / Z                                      # where it is to the shell. The rim is hard: a leg goes under it, never through it
         far = max(math.hypot(g[0] / 112, g[2] / 110), 1e-3)
-        w = float(ramp(g[1], -21, -11))                             # high enough to meet the rim: then it stands clear of it
+        w = float(ramp(g[1], -21, -11)) * (0.3 if 0 < p['wall'] < 90 else 1.0)                             # high enough to meet the rim: then it stands clear of it
         g[[0, 2]] *= 1 + w * max(0.0, OUT / far - 1)
         flat = np.array([g[0], 0, g[2]]) / max(far, w * OUT)        # on the rim's edge, the way the foot is
         hid = np.array([sx * 44, 12, sz * 42])
@@ -165,12 +166,12 @@ def model(pose, kind='common'):
                     wide=1 + 0.35 * max(0.0, max(p['eyel'], p['eyer']) - 1), look=(-p['lx'], p['ly']), mouth_open=p['mouth'], grin=1.0 if p['happy'] > 0.5 else 0.0, mouth_at=(0.0, -21.0 * HK), shine=0.74 * HK)
     up = lambda v: b.at(v)
     if nk < 0.97:                                                    # drawn in at all, the front of the shell is in front of what it wears
-        s.over, s.over_front = ('shell', 'rim'), float((K.camera() @ H)[2])
+        s.over, s.over_front = ('shell', 'rim'), float((K.camera() @ H)[2]) - 30 + 44 * float(ramp(nk, 0.66, 0.86))
     s.record = dict(head=(H, rh, R), body=up(W(0, 50, 0)), feet={k: (up(v), p['wall'] % 90 == 0 and p[k + 'y'] < 0.5 and p[k + 'e'] > 0.985 and p[k + 'd'] < 0.05 and not pushed[k]) for k, v in feet.items()},
                     bones=dict(tail=[up(v) for v in tail]),
                     anchors=dict(mouth=up(head + Rh @ np.array([0, -20, rh[2]])), paw=up(feet['fl']), scruff=up(W(0, RIM_TOP + 98, 0)), tail=up(tail[-1]),
                                  seat=up(W(0, RIM_TOP + 98, 0)), door=up(W(0, 34, 104))),
-                    neck=(up(head + ry(p['hyaw']) @ np.array([0, -0.84 * rh[1], -4])), b.turn(ry(p['hyaw'])), 25.0) if nk > 0.35 else None, chest=(up(W(0, 30, 100)), b.turn(Rb), 30.0))
+                    neck=(up(head + ry(p['hyaw']) @ np.array([0, -0.84 * rh[1], -4])), b.turn(ry(p['hyaw'])), 25.0) if nk > 0.66 else None, chest=(up(W(0, 30, 100)), b.turn(Rb), 30.0))
     return s
 
 

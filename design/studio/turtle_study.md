@@ -394,7 +394,7 @@ the other, then the rest of it.*
 | 0.72 | 40 | 0 | 0 | -22 | 1.12 | 30/2/6 | E0.9 f24 o10 | E0.7 f10 o14 | E1 b30 o8 | E0.5 o12 | twitch | open | 0 | then the other |
 | 1.05 | 40 | 0 | 0 | -22 | 1.15 | 4/-12/-6 | E0.8 f20 o10 | E0.7 f12 o14 | E0.8 b16 o8 | E0.5 o12 | up | open | 0 | the head comes up and round to you |
 | 1.32 | 40 | 0 | 0 | -22 | 1.15 | 4/-12/-6 | E0.8 f20 o10 | E0.7 f12 o14 | E0.8 b16 o8 | E0.5 o12 | up | open | 0 | looks |
-| 1.50 | 34 | 1 | 0 | -21 | 0.9 | 18/6/0 | P f16 o8 | P f14 o10 | E0.6 o12 | E0.6 o12 | up | open | 0 | plants both front feet, gathers |
+| 1.50 | 34 | 0 | 0 | -21 | 0.9 | 18/6/0 | E0.85 f18 o9 | E0.7 f12 o14 | E0.6 o12 | E0.6 o12 | up | open | 0 | plants both front feet, gathers |
 | 1.80 | 25 | -10 | 0 | -11 | 1.05 | 10/-6/0 | P f12 o8 | P f12 o8 | E0.6 f12 o14 | E0.6 f12 o14 | behind | open | 0 | **push**: front end up, too far |
 | 2.10 | 15 | -8 | 2 | -13 | 1.0 | 5/2/0 | L5 f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | shuffles square |
 | 2.60 | 15 | -11 | 0 | -15 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | flick | open | 0 | two slow blinks. SIT |

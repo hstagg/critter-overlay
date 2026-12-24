@@ -511,8 +511,16 @@ def spun(t):
 
 _spin = {k: SPIN[k] for k in _in[7][1]}
 _out = [(0.0, dict(_spin, roll=4.0), _in[7][2]), (SLOWS - 0.3, dict(_spin, roll=3.0), _in[7][2]), (SLOWS, dict(_spin, eyel=0.0, eyer=0.0), _in[7][2]), (SLOWS + 0.1, dict(_spin, eyel=0.0, eyer=0.0), _in[7][2])] + [(q + SLOWS, *z) for q, *z in _out[1:]]
+def skips(t, p):
+    """It comes down hard: one bounce, a little one after it, and it goes on spinning through both."""
+    for a, w, h in ((0.0, 0.24, 30.0), (0.24, 0.13, 9.0)):
+        u = (t - a) / w
+        if 0 < u < 1:
+            p['y'] += h * 4 * u * (1 - u)
+
+
 clip('slide_stop', 1.2 + SLOWS, dict(SPIN, roll=4.0), DIZ, [(q, {k: v for k, v in kv.items() if k not in ('fld', 'frd')}) for q, kv in keys(_out)],
-     add=adds(rock(SLOWS - 0.03, side=4.0), lambda t, p: p.update(yaw=p['yaw'] + spun(t), hyaw=p['hyaw'] + spun(t), stars=smooth((t - 0.8 - SLOWS) / 0.35), starp=240 * (t - 1.2 - SLOWS))), story='rocks to a stop, puts its legs down one at a time like a table, then its head')
+     add=adds(rock(SLOWS - 0.03, side=4.0), skips, lambda t, p: p.update(yaw=p['yaw'] + spun(t), hyaw=p['hyaw'] + spun(t), stars=smooth((t - 0.8 - SLOWS) / 0.35), starp=240 * (t - 1.2 - SLOWS))), fx=puffs((0.02, 6, 110)), story='rocks to a stop, puts its legs down one at a time like a table, then its head')
 _r = [(r[0] + 1.0 * q, *r[1:]) for q in (0, 1) for r in (_dz if q == 0 else _dz[1:])]
 clip('dizzy', 1.0, DIZ, None, keys(_dz, lag=0.0), loop=True, add=lambda t, p: p.update(lx=3 * math.cos(TAU * t), ly=3 * math.sin(TAU * t), starp=240 * t), story='the world is still going round, and its head with it')
 clip('dizzy_out', 1.3, DIZ, SIT, keys([_dz[0], (0.3, dict(_dz[0][1], hpitch=0.0, eyel=1.0, eyer=1.0), _dz[0][2]), (0.55, dict(_dz[0][1], roll=9.0, hpitch=0.0, hroll=10.0, eyel=1.25, eyer=1.25), {**_dz[0][2], 'fl': ('L', 1, 14, 30, 10, 0)}), (0.8, *T('3.3')[6][1:]), (1.3, *T('3.3')[-1][1:])]), add=adds(blink(1.0, 1.15), lambda t, p: p.update(stars=1 - smooth((t - 0.2) / 0.3), starp=240 * t)), story='fine. takes one step sideways. sits')
@@ -523,7 +531,7 @@ def stroke(t, p):
     ang = float(curve(np.array([0, 0.09, 0.25, 0.42, 0.7, 1.0]), np.array([35, 35, 0, -40, 0, 35.0]), u))
     for k in ('fl', 'fr'):
         back = smooth((u - 0.08) / 0.40) * (1 - smooth((u - 0.52) / 0.46))    # forward and up, then down and back: it pushes the air behind it
-        free(p, k, 84 - 100 * back, 26 + 2 * back, p['y'] - 14 + 0.72 * ang, 16 - 34 * back)
+        free(p, k, (56 if k == 'fl' else 74) - (88 if k == 'fl' else 96) * back, 30 + 4 * back, p['y'] - 30 + (0.30 if k == 'fl' else 0.5) * ang, 24 - 40 * back)      # the near one a little lower, so the two never run together
     for k, o in (('bl', 0), ('br', 0.5)):
         free(p, k, -34 + 4 * math.sin(TAU * (u + o)), 4, p['y'] - 16, 55)
     p['y'] += 6 * math.sin(TAU * (u - 0.18))
@@ -545,11 +553,11 @@ def star(t, p):
         u = (t - a) / (b - a)
         z = 62 * 4 * u * (1 - u)
         p['y'] = DOWN + 31 * UNIT * (1 - u) + 0 * u + z
-        k, reach = smooth((t - 0.72) / 0.13), smooth((t - 1.0) / 0.16)      # out by its neck, and down for the floor before the shell gets there
+        k, reach = smooth((t - 0.70) / 0.20), smooth((t - 0.98) / 0.18)      # out by its neck, and down for the floor before the shell gets there
         for n, f, o, y, q in (('fl', 14, 34, 46, -30), ('fr', 14, 34, 46, -30), ('bl', 0, 26, -20, 40), ('br', 0, 26, -20, 40)):
             x0 = {c: p[n + c] for c in 'xzype'}
             free(p, n, f, o, p['y'] + y, q)
-            g = smooth((t - a) / 0.20)                                       # they fold as it leaves the ground, not all at once
+            g = smooth((t - a + 0.03) / 0.30)                                       # they fold as it leaves the ground, not all at once
             for c in 'xzyp':
                 p[n + c] = x0[c] * (1 - k) + p[n + c] * k if c != 'y' else x0['y'] * (1 - g) + ((p['y'] - 12) * (1 - k) + p[n + c] * k) * g
                 p[n + c] = p[n + c] * (1 - reach) + (x0[c] + (0.6 * z if c == 'y' else 0)) * reach
@@ -557,7 +565,7 @@ def star(t, p):
 
 
 _cb = T('3.16')
-clip('celebrate', 2.2, SIT, None, keys(_cb) , add=adds(star, rock(1.18, side=5.0, hop=8.0)), fx=puffs((1.18, 6, 110)), story='goes up as a shut shell and opens like a star')
+clip('celebrate', 2.2, SIT, None, keys(_cb) , add=adds(star, rock(1.18, side=5.0, hop=18.0)), fx=puffs((1.18, 6, 110)), story='goes up as a shut shell and opens like a star')
 
 
 def nods(a, b, amp=6, hz=2.0):
@@ -613,10 +621,10 @@ def losing(t, p):
     for j, c in enumerate(('fr', 'bl', 'br')):
         p[c + 'y'] += (2 + 4 * max(0, math.sin(TAU * 9 * t + j * 2.1))) * k
         p[c + 'x'] -= (9 - 3 * j) * k                                       # dragged out behind it
-    p['roll'] -= 7 * env(t, 0.14, 1.0, 0.16, 0.2)
+    p['roll'] -= 4 * env(t, 0.14, 1.0, 0.16, 0.2)
 
 
-clip('climb_slip', 1.7, CLIMB, None, [K(0.14, neck=1.2, eyel=1.25, eyer=1.25), K(0.34, neck=1.1, pitch=-6), K(0.52, neck=0.74, eyel=1.35, eyer=1.35, pitch=5), K(1.12, neck=0.74, eyel=1.35, eyer=1.35, hyaw=24), K(1.3, hyaw=4, hpitch=0, neck=0.9), K(1.5, hyaw=4, hpitch=0, neck=0.9)], add=adds(losing, blink(1.4)), story='a paw comes off, down it slides, holds; looks at you as if nothing had happened')
+clip('climb_slip', 1.7, CLIMB, None, [K(0.10, smile=1, mouth=0), K(0.14, neck=1.2, eyel=1.25, eyer=1.25, smile=0, mouth=0.4), K(0.34, neck=1.12, pitch=-4), K(0.52, neck=1.0, eyel=1.35, eyer=1.35, pitch=3), K(1.0, mouth=0.4), K(1.12, neck=1.0, eyel=1.35, eyer=1.35, hyaw=24, mouth=0), K(1.3, hyaw=4, hpitch=0, neck=1.0), K(1.40, smile=0), K(1.44, smile=1), K(1.5, hyaw=4, hpitch=0, neck=1.0)], add=adds(losing, blink(1.4)), story='a paw comes off, down it slides, holds; looks at you as if nothing had happened')
 C['climb_slip'].path = slipped
 
 FALL = dict(REST, yaw=20.0, y=96.0, pitch=-6.0, neck=1.25, hyaw=10.0, hpitch=8.0, eyel=1.25, eyer=1.25, mouth=0.4, tp=50.0)
@@ -799,9 +807,9 @@ clip('leave_beside', 1.6, LEANT, STAND, [K(0.4, eyel=0.5, eyer=0.5, neck=1.2), K
 
 # --- riding on something (the dragon's head, later) --------------------------------------------------------------------------------
 clip('perch_duck', 0.8, PERCH, None, [K(0.16, neck=0.3, eyel=0, eyer=0), K(0.45, neck=0.3, eyel=0, eyer=0)], story='ducks')
-HOLD = dict(PERCH, neck=0.40, ny=-7.0, pitch=3.0, eyel=1.2, eyer=1.2, smile=0.0, flx=PERCH['flx'] + 9, frx=PERCH['frx'] - 9)
+HOLD = dict(PERCH, neck=0.58, ny=-3.0, pitch=2.0, eyel=1.2, eyer=1.2, smile=0.0, flx=PERCH['flx'] + 9, frx=PERCH['frx'] - 9)
 clip('perch_grip', 0.6667, HOLD, loop=True, add=lambda t, p: p.update(roll=p['roll'] + 2.6 * math.sin(TAU * t / 0.6667), neck=p['neck'] + 0.02 * math.cos(TAU * t / 0.6667), flx=p['flx'] + 1.6 * math.sin(TAU * 6 * t), frx=p['frx'] - 1.6 * math.sin(TAU * 6 * t)), story='holds on tight')
-clip('perch_grip_in', 0.2, PERCH, C['perch_grip'].raw(0.0), [K(0.1, pitch=-9, neck=0.7)], story='whoa')
+clip('perch_grip_in', 0.3, PERCH, C['perch_grip'].raw(0.0), [K(0.12, neck=0.72, eyel=1.3, eyer=1.3)], story='whoa')
 clip('perch_grip_out', 0.4, C['perch_grip'].raw(0.0), PERCH, [K(0.25, neck=1.15)], story='lets go, a claw at a time')
 def swaying(t, p):
     """Its head goes with the ride, the neck a moment behind, and one paw pats."""
@@ -809,7 +817,9 @@ def swaying(t, p):
     p['ny'] += 6 * math.sin(TAU * 2 * (t - 0.42)) * k
     p['hroll'] += 6 * math.sin(TAU * (t - 0.42)) * k
     p['neck'] += 0.05 * math.sin(TAU * 2 * (t - 0.49)) * k
-    p['fly'] += 9 * max(0, math.sin(TAU * 2 * (t - 0.6))) * k
+    p['fly'] += 34 * max(0, math.sin(TAU * 2 * (t - 0.6))) * k
+    p['y'] += 7 * (0.5 - 0.5 * math.cos(TAU * 2 * (t - 0.42))) * k       # and the house with it
+    p['roll'] += 3 * math.sin(TAU * (t - 0.36)) * k
 
 
 clip('perch_enjoy', 2.0, PERCH, None, [K(0.4, neck=1.5, hpitch=-14, mouth=0.4), K(0.42, happy=0), K(0.44, happy=1), K(1.5, happy=1), K(1.52, happy=0), K(1.6, neck=1.5, hpitch=-14, mouth=0.4)], add=adds(wag(0.5, 1.5), swaying), story='neck out into the wind')
@@ -868,7 +878,7 @@ def heaving(t, p):
                 break
             q = smooth((t - a) / (b - a))
             arc = math.sin(math.pi * min(1.0, (t - a) / (b - a)))
-            X, Y, lean = X + (WALL - X) * q - (12 * arc if high is None else 0), Y + ((end if high is None else high) - Y) * q + (0 if high is None else 16 * arc), max(lean, q)
+            X, Y, lean = X + (WALL - 8 - X) * q - (12 * arc if high is None else 0), Y + ((end if high is None else high) - Y) * q + (0 if high is None else 16 * arc), max(lean, q)
         dx, dy = X - UP_X(t), Y - UP_Y(t)
         p[c + 'x'] = -(dx * math.cos(w) + dy * math.sin(w))
         p[c + 'y'] = -dx * math.sin(w) + dy * math.cos(w)
@@ -886,4 +896,6 @@ clip('fly_down', 1.0, C['fly'].raw(0.0), STAND, [K(0.45, eyel=1, eyer=1, neck=1.
      + [K(0.70, y=DOWN + 8 * UNIT, neck=0.75, eyel=0, eyer=0, hpitch=6), K(0.84, y=DOWN + 14 * UNIT, eyel=0, eyer=0), K(0.9, eyel=1, eyer=1)], story='glides in, legs down, and settles on them')
 clip('let_go', 0.26, HELD, FALLING, [K(0.1, eyel=1.35, eyer=1.35, neck=0.8)], story='oh')
 clip('flung', 0.3, HELD, C['thrown'].raw(0.0), [K(0.1, eyel=1.3, eyer=1.3), K(0.18, eyel=0, eyer=0, neck=0.3)], story='shuts the door on the way')
+# When its feet leave the floor and when they find it again: whatever carries it up or down does so between these times
+AIR = dict(pick_up=(0.05, 0.4), take_off=(0.40, 1.0), fly_down=(0.0, 0.66), set_down=(0.0, 0.30))
 CLIPS = C

@@ -56,7 +56,7 @@ def keys(*rows):
 FOLD = (0, 0, 0)
 SIT = dict(REST, **P(body=(30, -14, 0), h=-8.4, head=(14, 0, 0), n=0.4, f=-14, u=-14, tail=(8, 0), feet=(18, 38)))
 LOAF = dict(REST, **P(body=(30, -6, 0), h=-7.6, head=(16, 8, 0), n=0.0, f=-10, u=-24, tail=(0, 0), eyes=0.78, feet=(18, 14), fluff=0.25, w=(0.14, 10, 0)))
-NAP = dict(REST, **P(body=(66, 0, 0), h=-7.6, head=(-38, 13, -15), n=0.0, f=-16, u=-33, l=12, wl=(0.15, 14, 0), wr=FOLD, tail=(-5, 0), eyes=0.0, feet=(18, 14), fluff=0.5))
+NAP = dict(REST, **P(body=(66, 0, 0), h=-7.6, head=(-38, 24, -15), n=0.0, f=-16, u=-41, l=12, wl=(0.6, 68, 0), wr=FOLD, tail=(-5, 0), eyes=0.0, feet=(18, 14), fluff=0.5))
 C = {}
 
 
@@ -374,12 +374,12 @@ def rub(a, b, hz=6.0):
     return add
 
 
-SCR = dict(lo=74, la=14, lu=96, lp=-60, lt=-75)
+SCR = dict(lo=66, la=34, lu=82, lp=-80, lt=-90)
 clip('scratch', 2.1, STAND, None,
      R(0.18, 0.02, body=(68, 0, -10), h=0, head=(28, 2, -4), n=0.4, bl=-9, wr=(0.1, 10, 0), lp=10, ro=14, lt=0),
      R(0.44, 0.02, body=(66, -6, -14), h=-1, head=(24, 8, 22), n=0.15, f=14, u=-14, l=6, bl=-13, wl=(0.05, 0, -15), wr=(0.5, 48, 0), tail=(0, -20), eyes=0.45, **SCR),
      R(0.56, 0.02, body=(66, -8, -14), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, eyes=0.0, beak=0.2, **SCR), R(0.98, body=(66, -8, -14), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
-     R(1.08, body=(66, -6, -3), h=-1.5, head=(22, 4, 20), n=0.2, f=14, u=-14, l=5, bl=-6, wr=(0.85, 86, 0), eyes=1.25, beak=0.35, lo=66, la=20, lu=62, lp=-46, lt=-60), R(1.24, body=(66, -8, -15), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
+     R(1.08, body=(66, -6, -3), h=-1.5, head=(22, 4, 20), n=0.2, f=14, u=-14, l=5, bl=-6, wr=(0.85, 86, 0), eyes=1.25, beak=0.35, lo=60, la=24, lu=56, lp=-60, lt=-70), R(1.24, body=(66, -8, -15), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
      R(1.44, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, **SCR),
      R(1.66, 0.02, body=(68, 0, -3), h=0, head=(28, 0, 0), n=0.4, bl=-2, wl=FOLD, wr=(0.2, 15, 0), tail=(15, 0), eyes=0.0, beak=0, lo=20, la=12, lu=0, lp=0, lt=0), R(1.86, wr=FOLD, ro=20, eyes=0.0), R(1.93, eyes=1),
      add=adds(rub(0.54, 1.02), rub(1.22, 1.48), shake_head(1.62, 1.92, 16, 9), wag(1.75, 2.1, 18)), story='an itch behind the cheek; one-legged and slightly unsafe')
@@ -478,9 +478,19 @@ clip('celebrate', _b + 1.04, STAND, None, _q, [k for k in _r if k[0] > _c], R((_
      R(_b + 0.36, body=(10, 0, 8), head=(6, 0, -3), n=0.4, bl=6), K(_b + 0.30, ru=0), K(_b + 0.36, ru=14), K(_b + 0.42, ru=0), R(_b + 0.52, body=(12, 0, -8), head=(8, 0, 3), n=0.4, bl=-6), K(_b + 0.46, lu=0), K(_b + 0.52, lu=14), K(_b + 0.58, lu=0),
      home(_b + 1.02), add=adds(spun, wag(_b + 0.24, _b + 1.04, 30)), story='a hop, a great big one right round, and a wag')
 # On its own: the tail is the star, so it is turned to show it
-clip('tail_wag', 1.9, STAND, None, K(0.0, fyaw=74), step(0.10, 'l', 7), step(0.24, 'r', 7), K(0.12, fyaw=80), K(0.30, fyaw=136), R(0.32, 0.03, body=(138, 6, 0), twist=True, h=-1, head=(62, -6, 0), n=0.6, tail=(34, 0)), R(1.34, body=(138, 6, 0), twist=True, h=-1, head=(62, -6, 0), n=0.6, tail=(34, 0)),
-     K(0.50, happy=0), K(0.501, happy=1), K(1.30, happy=1), K(1.301, happy=0), step(1.36, 'l', 7), step(1.50, 'r', 7), K(1.38, fyaw=136), K(1.56, fyaw=74), R(1.62, 0.03, body=(74, 0, 0), twist=True, h=0, head=(35, 0, 0), n=0.4, tail=(15, 0)),
-     add=adds(wag(0.38, 1.36, 36, 4.5), lambda t, p: p.update(bl=p['bl'] - 5 * math.sin(TAU * 4.5 * (t - 0.38)) * env(t, 0.38, 1.36, 0.08, 0.25), roll=p['roll'] - 5 * math.sin(TAU * 4.5 * (t - 0.38)) * env(t, 0.38, 1.36, 0.08, 0.25))), story='turns its back end round, looks over its shoulder, and wags')
+BACK = dict(body=(166, 6, 0), twist=True, h=-1, head=(62, -6, 0), n=0.6, tail=(25, 0))
+
+
+def wagging(t, p):
+    s = math.sin(TAU * 3.3 * (t - 0.44)) * env(t, 0.44, 1.44, 0.08, 0.2)
+    p['tw'] += 50 * s
+    p['bl'] += 6 * s                                                     # the rump goes the other way
+    p['roll'] += 5 * s
+
+
+clip('tail_wag', 2.0, STAND, None, K(0.0, fyaw=74), step(0.08, 'l', 8), step(0.20, 'r', 8), step(0.32, 'l', 5), K(0.10, fyaw=80), K(0.42, fyaw=160), R(0.42, 0.03, **BACK), R(1.44, **BACK),
+     K(0.50, happy=0), K(0.501, happy=1), K(1.38, happy=1), K(1.381, happy=0), step(1.44, 'l', 8), step(1.56, 'r', 8), step(1.68, 'l', 5), K(1.46, fyaw=160), K(1.76, fyaw=74), R(1.80, 0.03, body=(74, 0, 0), twist=True, h=0, head=(35, 0, 0), n=0.4, tail=(15, 0)),
+     add=wagging, story='turns its back to you, looks over its shoulder, and wags')
 
 # --- handled by the player -------------------------------------------------------------------------------------------
 def paddle(period, reach=18, base=46):
@@ -610,7 +620,7 @@ def climbing(t, p):
     p['tp'] += 8 * math.sin(TAU * 2 * f - 1)
 
 
-CLIMB = dict(REST, wall=90.0, yaw=60.0, fyaw=80.0, y=54.0, hu=80.0, hf=92.0, hyaw=38.0, hpitch=0.0, hroll=-80.0, pitch=26.0, tp=90.0, wls=1.0, wrs=1.0, wlr=74.0, wrr=74.0,
+CLIMB = dict(REST, wall=90.0, yaw=60.0, fyaw=80.0, y=54.0, hu=74.0, hf=102.0, hyaw=38.0, hpitch=0.0, hroll=-80.0, pitch=26.0, tp=90.0, wls=1.0, wrs=1.0, wlr=74.0, wrr=74.0,
              wlw=14.0, wrw=14.0, eyes=1.1, beak=0.15, lo=15.0, ro=15.0)
 CLIMB0 = dict(CLIMB)
 climbing(0.0, CLIMB)
@@ -665,11 +675,13 @@ HOVER = dict(REST, **P(body=(40, -20, 0), h=20, head=(20, -2, 0), n=0.6, f=4, u=
 
 
 def hover(t, p):
-    flaps(-9, 99, 6.0, (1, 120, 4), (1, 26, 14), 13.0)(t, p)
+    flaps(-9, 99, 6.0, (1, 108, 4), (1, 26, 14), 6.0)(t, p)
     late = 0.5 - 0.5 * math.cos(TAU * 6 * (t - 0.05))
     p['lu'], p['ru'] = p['lu'] + 7 * late, p['ru'] + 7 * late         # the legs trail it
     s = math.sin(TAU * t / 1.0)
     p['roll'] += 6 * s
+    p['y'] += 11 * math.sin(TAU * t / 1.0 - 1.2)                     # and it drifts up and down, slower than it beats
+    p['la'], p['ra'] = p['la'] - 13, p['ra'] - 13
     p['hroll'] -= 3 * s
     p['la'] += 9 * s
     p['ra'] -= 9 * s
@@ -837,8 +849,8 @@ bumped('bump-b', 0.07)
 # --- between one thing and the next: nothing is cut to ----------------------------------------------------------------
 wings = lambda s, r: dict(wls=s, wrs=s, wlr=r, wrr=r)
 clip('wall_on', 0.54, STAND, C['climb'].raw(0.0),                                   # a run-up's last hop: the wall comes up to meet its feet
-     K(0.12, y=50, pitch=12, hu=112, hf=36, sq=0.92, **wings(0.2, 20)), K(0.20, y=72, pitch=-16, hu=152, hf=30, sq=1.06, eyes=1.25, wall=0, hroll=0, lu=0, ru=0, lp=30, rp=30, **wings(1, 100)),
-     K(0.32, y=72, hu=126, hf=56, wall=50, hroll=-34, lu=16, ru=16, lp=-20, rp=-20, **wings(1, 40)), K(0.41, eyes=1.25), K(0.43, y=50, hu=86, hf=80, sq=0.88, wall=90, hroll=-72, lu=0, ru=0, lp=0, rp=0, **wings(1, 120)), K(0.45, eyes=1.0),
+     K(0.12, y=50, pitch=12, hu=112, hf=36, sq=0.92, **wings(0.2, 20)), K(0.20, y=72, pitch=-16, hu=144, hf=30, sq=1.06, eyes=1.25, wall=0, hroll=0, lu=0, ru=0, lp=30, rp=30, **wings(1, 100)),
+     K(0.32, y=72, hu=126, hf=56, wall=50, hroll=-34, lu=16, ru=16, lp=-20, rp=-20, **wings(1, 40)), K(0.41, eyes=1.25), K(0.43, y=55, hu=90, hf=84, sq=0.88, wall=90, hroll=-72, lu=0, ru=0, lp=0, rp=0, **wings(1, 120)), K(0.45, eyes=1.0),
      K(0.49, y=60, sq=1.02, eyes=1.2), way=lambda t: (110 * smooth((t - 0.17) / 0.26), 128 * math.sin(math.pi / 2 * min(1.0, max(0.0, t - 0.15) / 0.28)) ** 1.3), story='one hop, and the wall is the floor')
 
 
@@ -861,4 +873,6 @@ clip('flung', 0.14, HELD, THROWN, K(0.06, eyes=1.4), story='and it is off')
 clip('tumble', 0.2, THROWN, FALLING, K(0.08, roll=14, hroll=-8), story='runs out of go')
 clip('set_down', 0.6, HELD, STAND, R(0.12, 0.0, body=(30, 2, 0), h=11, head=(20, 20, 0), n=0.4, u=24, w=(0.6, 60, 0), lu=9, ru=9, lp=12, rp=12, la=12, ra=12, eyes=1.0), K(0.20, lu=0, ru=0, lp=6, rp=6), R(0.20, 0.0, body=(44, 2, 0), h=3, head=(24, 16, 0), n=0.4, u=6),
      R(0.30, 0.0, body=(58, 8, 0), h=-7, head=(29, 9, 0), n=0.0, u=-19, w=(0.4, 34, 0), sq=0.90, lp=0, rp=0), R(0.44, 0.02, body=(74, -4, 0), h=1.4, head=(35, -4, 0), n=0.5, u=3, w=FOLD, sq=1.03), story='looks for the floor, finds it with its toes, sinks and stands')
+# When its feet leave the floor and when they find it again: whatever carries it up or down does so between these times
+AIR = dict(pick_up=(0.05, C['pick_up'].end), take_off=(0.58, 0.95), fly_down=(0.0, 0.40), set_down=(0.0, 0.20))
 CLIPS = C

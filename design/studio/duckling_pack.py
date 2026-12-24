@@ -138,8 +138,10 @@ def staged(m, rows):
             b = m.CLIPS[out[-1][0]]
             v = max(0.0, -(b.path(b.T)[1] - b.path(b.T - 0.02)[1]) / 0.02) if b.path else 0.0
             T = (-v + (v * v + 2 * G * y) ** 0.5) / G
-            drop = lambda t, v=v: -v * t - G * t * t / 2
-            drop.T = max(1, round(T * 30)) / 30
+            T = max(1, round(T * 30)) / 30
+            fall = lambda t, v=v: -v * t - G * t * t / 2
+            drop = lambda t, f=fall, k=-y / fall(T): k * f(t)            # to the floor exactly, on a whole frame
+            drop.T = T
             out.append((clip, 1 + int(drop.T / c.T), drop))
             y += drop(drop.T)
             continue
@@ -151,7 +153,11 @@ def staged(m, rows):
             flat.T = cut
             out.append((clip, times, flat))
             continue
-        out.append((clip, times, (lambda t, T=c.T, up=up: up * (3 - 2 * min(1, t / T)) * min(1, t / T) ** 2) if clip in SOFTLY else up))
+        a, b = m.V.AIR.get(clip, (0.0, c.T * times))                 # it is carried only while its feet are off the floor
+        u = lambda t, a=a, b=b: min(1.0, max(0.0, (t - a) / (b - a)))
+        go = (lambda t, u=u, up=up: up * (1 - (1 - u(t)) ** 2)) if clip == 'take_off' else (lambda t, u=u, up=up: up * u(t) ** 2) if clip == 'thrown' else \
+            (lambda t, u=u, up=up: up * (0.5 * u(t) ** 2 + 0.5 * u(t) * u(t) * (3 - 2 * u(t))))
+        out.append((clip, times, go if up else 0.0))
     return out
 
 
