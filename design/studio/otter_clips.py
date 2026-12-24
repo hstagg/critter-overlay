@@ -359,7 +359,7 @@ clip('lope-in', move(0.35, [(0, STAND), (0.14, dict(hip=(0, 45, -44), chest=(0, 
 HELD = but(SIT, y=34.0, hip=(0, 24, -4), hip_p=80.0, chest=(0, 82, 2), chest_p=88.0, belly=1.0, fat=0.90, head=(0, 142, 7), hpitch=4.0, fl=(21, 66, 44), fr=(-21, 66, 44), bl=(17, -28, 20), br=(-17, -28, 20), bl_p=-46.0, br_p=-46.0,
            tail=(-62, -48, -30, 6), tail_w=(70, 84, 92, 96), wide=1.08)
 BALL = but(SIT, y=26.0, yaw=24.0, hip=(0, 34, -10), hip_p=66.0, chest=(0, 66, 4), chest_p=52.0, head=(0, 98, 34), hyaw=16.0, hpitch=-8.0, belly=0.0, fat=1.04, fl=(20, 44, 50), fr=(-20, 44, 50), bl=(20, 18, 48), br=(-20, 18, 48),
-           bl_p=58.0, br_p=58.0, tail=(-40, -30, -10, 30), tail_w=(76, 96, 120, 140), wide=1.1, mouth=0.4)
+           bl_p=58.0, br_p=58.0, tail=(-40, -31, -17, 0), tail_w=(76, 90, 100, 105), wide=1.1, mouth=0.4)
 ottsq_idles.add(CLIPS, POSES, SIT, HELD, BALL, q=1.1, ear=0.7, face=SKULL[0])
 HALFWAY = but(SIT, yaw=40.0, hyaw=30.0, hip=(0, 48, -18), hip_p=40.0, chest=(0, 74, 14), chest_p=52.0, head=(2, 134, 24))
 ottsq_scenes.add(CLIPS, POSES, model, STAND, SIT, HALFWAY, ear=0.7, low=6.0, tail=dict(tail=(22, 30, 26, 14)), line=(74.0, 84.0), cheek=(90.0, -20.0))
