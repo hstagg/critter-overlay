@@ -109,6 +109,7 @@ func _initialize() -> void:
 		life(shape)
 		places(shape)
 		new_mind(shape)
+		book(shape)
 		hand(shape)
 		round_the_screen(shape)
 		scenes(shape)
@@ -332,6 +333,30 @@ func new_mind(shape: String) -> void:
 			h.free()
 
 
+func book(shape: String) -> void:
+	# The Behaviour Book hears of a move played to its end (book_watch.gd): once, and not one cut short or inside a scene.
+	for b in new_one(shape, 900.0).critter.idles:
+		for how in ["played", "picked up", "in a scene"]:
+			var h := new_one(shape, 900.0)
+			var k = h.critter
+			if not k.can_do(b):
+				h.free()
+				continue
+			var heard := []
+			k.behaviour_done.connect(func(m): heard.append(m))
+			k.paired = how == "in a scene"
+			k.start_behaviour(b, 6.0)
+			var t := 0.0
+			while (k.act != "" or k.mode == "loaf" or t < 1.0) and t < 40.0 and heard.is_empty():
+				k.tick(DT)
+				t += DT
+				if how == "picked up" and k.cur == b:
+					h.state = "held"
+					k.held = true
+			check(heard == ([b] if how == "played" else []), "%s: %s, %s: the book hears %s" % [shape, b, how, heard])
+			h.free()
+
+
 func hand(shape: String) -> void:
 	for from in ["sit", "walk", "loaf"]:
 		var h := new_one(shape, 900.0, 1, from)
@@ -428,6 +453,8 @@ func scenes(shape: String) -> void:
 			var b := new_one(shape, 1000.0) if both or n == "hedgehog_defence" else host(other, 1000.0)
 			for h in [a, b]:
 				h.critter.mode_left = INF
+			var pages := []
+			pairs.seen.connect(func(page, _a, _b, _p): pages.append(page))
 			pairs._start(n, a, b, 1.0)
 			var p = pairs.active[0]
 			var seen := {"cuts": {}, "jumps": {}, "joins": {}}
@@ -448,6 +475,7 @@ func scenes(shape: String) -> void:
 					acted += DT
 					if acted < DT * 1.5:
 						apart = absf(a.critter.position.x + (a.critter.slip if both or n == "near_miss" else 0.0) - b.critter.position.x)
+			check(pages == [n], "%s %s: the book hears of the scene once (%s)" % [shape, n, pages])
 			check(acted > 1.0, "%s %s, side %d: they get to it (%.1f s, %s)" % [shape, n, side, t, p.stage])
 			if both:
 				var u: float = a.critter.unit()
