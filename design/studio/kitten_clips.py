@@ -194,7 +194,7 @@ def wiggling(t0, beats=BEATS, amt=1.0):
 
     def f(t):
         w, w1, w2 = swing(t), swing(t - 0.05), swing(t - 0.10)
-        return dict(hip=(23 * w, 9 * w, 0), hip_w=24 * w, lean=4 * w, chest=(-2 * w, 0, 0), tail_w=(-14 * w, -19 * w1, -24 * w2, -30 * w2), tail=(0, 2 * w1, 10 * w1, 20 * w2))
+        return dict(hip=(23 * w, 9 * w, 0), hip_w=14 * w, lean=4 * w, chest=(-2 * w, 0, 0), tail_w=(-14 * w, -19 * w1, -24 * w2, -30 * w2), tail=(0, 2 * w1, 10 * w1, 20 * w2))
     feet = dict(bl=[], br=[])
     for i, (a, b) in enumerate(zip(at, at[1:])):
         feet['bl' if i % 2 == 0 else 'br'].append((a + 0.15 * (b - a), b - 0.15 * (b - a), 7))
@@ -271,15 +271,15 @@ CLIPS['hunt'].pose = springing(springing(CLIPS['hunt'].pose, T0, T1), T2, T3, la
 
 # --- after its own tail ---------------------------------------------------------------------------------------------------------------
 def round_and_round():
-    """Twice round towards us, bent into a C, with the tip of its tail always just ahead of its nose; a snap at it each lap."""
+    """Twice round towards us, looking back over its shoulder at a tail held up and out behind it; a snap at it each lap."""
     T, a, b = 2.6, 0.45, 2.05
     turn = lambda t: -720 * float(K.ease((t - a) / (b - a)) * 0.35 + 0.65 * min(max((t - a) / (b - a), 0), 1))
-    curl = dict(chest_w=-38.0, hip_w=45.0, hip=(-9, 58, -26), chest=(-10, 58, 24), head=(-20, 114, 30), hpitch=-4.0, tail=(-24, -20, -8, 6), tail_w=(0, 30, 65, 105), tail_k=0.95, belly=0.0, wide=1.1,
+    curl = dict(chest_w=-22.0, hip_w=24.0, hip=(-4, 58, -34), chest=(-6, 58, 24), head=(-10, 122, 46), hpitch=-2.0, tail=(24, 34, 44, 50), tail_w=(0, 20, 45, 75), belly=0.0, wide=1.1,
                 look=(-3.0, -3.0), ear_l=8.0, ear_r=8.0)
     keys = [(0, STAND), (0.22, dict(hyaw=2.0, head=(-12, 126, 38), tail=(30, 34, 40, 40), tail_w=(12, 24, 42, 66), hip_w=14.0, chest_w=-12.0, look=(-4.0, -1.0), wide=1.08))]
     for i in range(9):
         t = a + (b - a) * i / 8
-        keys.append((t, dict(curl, yaw=90 + turn(t), hyaw=90 + turn(t) - 104)))
+        keys.append((t, dict(curl, yaw=90 + turn(t), hyaw=90 + turn(t) - 68)))
     keys += [(2.24, but(STAND, yaw=-630.0, hyaw=-706.0, tail=(26, 40, 50, 40), tail_w=(16, 30, 42, 52), hip=(0, 58, -30), chest=(0, 58, 28), head=(0, 126, 48), hroll=-8.0, lid_l=0.4, lid_r=0.4)),
              (2.42, dict(tail=(36, 54, 68, 42), tail_w=(4, 8, 12, 16), hyaw=-690.0, hroll=6.0, head=(0, 130, 50))), (T, but(STAND, yaw=-630.0, hyaw=-688.0))]
     steps = {}

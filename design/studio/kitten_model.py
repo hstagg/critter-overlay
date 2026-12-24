@@ -170,8 +170,8 @@ def model(p, kind=None):
         locks(s, 'ruff', H, R, ring(), 'ruff')
     if kind in ('lynx', 'royal'):
         s.group('cheeks', k=3)
-        f = min(1.0, max(0.1, (p['head'][1] - p['chest'][1] - 49) / 13))       # head down on its chest: the whole ruff draws in, or it sinks lock by lock
-        locks(s, 'cheeks', H, R, [((sd * x, y, -24), (sd * (x + w * f), y - 5 * f, -27), 11) for sd in (-1, 1) for x, y, w in ((74, -9, 30), (71, -24, 36), (64, -38, 34))], 'cheeks')
+        f = min(1.0, max(0.1, (p['chest'][1] + p['y'] - 47) / 13, (p['head'][1] - p['chest'][1] - 56) / 7))       # chest to the floor and head down on it: the whole ruff draws in, or it sinks lock by lock
+        locks(s, 'cheeks', H, R, [((sd * x, y, -24), (sd * (x + w * f), y - 5 * f, -27), 2 + 9 * f) for sd in (-1, 1) for x, y, w in ((74, -9, 30), (71, -24, 36), (64, -38, 34))], 'cheeks')
     if kind == 'royal':
         s.group('gem', k=0.8)
         up = R @ rot(0, 40)
@@ -224,17 +224,17 @@ def bars(q):
 
 
 def saddle(q):
-    """Three stripes over the back, longest in the middle."""
+    """Three stripes over the haunches, longest in the middle: all on the part that swings as one, or they smear in the wiggle."""
     x, y, z = q[:, 0], q[:, 1], q[:, 2]
     m = np.zeros(len(q), bool)
-    for cz, dn in ((-2, 14), (-19, 12), (-36, 16)):
+    for cz, dn in ((-14, 14), (-27, 12), (-40, 16)):
         m |= (np.abs(z - cz - 0.12 * (40 - y)) < 2.7) & (y > dn)
     return m
 
 
 def tabby(coat, dark, **k):
     return K.Look(coat, {'paw-front': CREAM},
-                  [(dark, ('tail',), lambda q: q[:, 1] > 88), (CREAM, ('skull',), muzzle), (dark, ('skull',), bars), (dark, ('hip', 'belly', 'chest'), saddle),
+                  [(dark, ('tail',), lambda q: q[:, 1] > 88), (CREAM, ('skull',), muzzle), (dark, ('skull',), bars), (dark, ('hip', 'belly'), saddle),
                    (CREAM, ('hip', 'belly', 'chest'), bib), (PINK, ('ear',), ear_in)], **k)
 
 

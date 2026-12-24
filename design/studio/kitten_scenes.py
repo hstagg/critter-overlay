@@ -238,36 +238,36 @@ for h, a in (('a', (0.40, 24, 0.0, 1)), ('b', (0.32, 15, 0.14, -1))):
 RK = 168.0
 CROUCHED = planted(but(CROUCH, look=(3.0, 0.0)), STAND)
 BOX = but(STAND, yaw=78.0, hip=(0, 56, -4), hip_p=52.0, chest=(0, 98, 22), chest_p=64.0, belly=2.0, head=(-4, 163, 12), hyaw=42.0, hpitch=9.0, fl=(18, 100, 88), fr=(-30, 90, 90),
-          fl_p=10.0, fr_p=10.0, bl=(28, 0, -14), br=(-28, 0, 24), bl_w=14.0, br_w=14.0, tail=(-10, 6, 30, 60), tail_w=(0, 0, 0, 0), mouth=0.7, happy=1.0, lid_l=0.14, lid_r=0.14, ear_l=-16.0,
+          fl_p=10.0, fr_p=10.0, bl=(30, 0, 32), br=(-28, 0, -28), bl_w=14.0, br_w=14.0, tail=(-10, 6, 30, 60), tail_w=(0, 0, 0, 0), mouth=0.7, happy=1.0, lid_l=0.14, lid_r=0.14, ear_l=-16.0,
           ear_r=-16.0)
 
 
 def boxing(up, mine, theirs):
-    """Two quick pats and a big one, then the other's turn: it rocks back when it is hit. mine, theirs: when each turn starts."""
+    """Two quick pats and a big one, then the other's turn: hit, it sits down with a bump, and gets up again. mine, theirs: when each turn starts."""
     def tap(t, m, d=0.12):
         return bump(t, m - d / 2, m + d / 2)
 
     def f(t):
         u = t - up
         a, b, wind, big = tap(u, mine + 0.08), tap(u, mine + 0.23), bump(u, mine + 0.30, mine + 0.52), bump(u, mine + 0.44, mine + 0.70)
-        hit, small = hold(u, theirs + 0.56, theirs + 1.02, 0.08, 0.30), tap(u, theirs + 0.11) + tap(u, theirs + 0.27)
-        happy = 0.86 * max(hold(u, theirs + 0.48, theirs + 0.74, 0.06), hold(u, mine + 0.50, mine + 0.70, 0.06))
+        hit, small = hold(u, theirs + 0.56, theirs + 1.06, 0.13, 0.26), tap(u, theirs + 0.11) + tap(u, theirs + 0.27)
+        happy = 0.86 * max(hold(u, theirs + 0.52, theirs + 0.92, 0.06), hold(u, mine + 0.50, mine + 0.70, 0.06))
         lean, give = max(tap(u, mine + 0.10, 0.26), tap(u, mine + 0.25, 0.26)), max(tap(u, theirs + 0.15, 0.26), tap(u, theirs + 0.31, 0.26))
-        return dict(fr=(-10 * wind, 14 * a - 6 * wind - 2 * big + 10 * hit, 20 * a - 30 * wind + 26 * big - 14 * hit), fl=(0, 14 * b - 8 * wind + 12 * hit + 8 * small, 20 * b - 10 * wind + 6 * big - 8 * hit + 8 * small),
-                    head=(0, -2 * lean - 3 * big + 2 * hit, 11 * lean - 8 * wind + 13 * big - 20 * hit - 8 * give), chest=(0, 0, 6 * lean - 5 * wind + 11 * big - 13 * hit - 5 * give),
-                    hip=(0, 0, 2 * lean + 4 * big - 5 * hit - give), hpitch=5 * hit - 4 * big,
+        return dict(fr=(-14 * wind - 6 * hit, 14 * a + 30 * wind - 16 * big - 14 * hit, 20 * a - 38 * wind + 30 * big - 46 * hit), fl=(12 * hit, 14 * b - 8 * wind - 16 * hit + 8 * small, 20 * b - 14 * wind - 18 * big - 48 * hit + 8 * small),
+                    head=(0, -2 * lean - 5 * big - 27 * hit, 11 * lean - 20 * wind + 18 * big - 34 * hit - 8 * give), chest=(0, -24 * hit, 6 * lean - 15 * wind + 14 * big - 34 * hit - 5 * give),
+                    hip=(0, -24 * hit, 2 * lean - 5 * wind + 5 * big - 22 * hit - give), hip_p=-14 * hit, chest_p=6 * hit, hpitch=5 * hit - 4 * big,
                     hroll=4 * wind - 5 * big + 5 * hit, chest_w=-10 * wind + 12 * big, lid_l=happy, lid_r=happy, ear_l=-12 * hit, ear_r=-12 * hit,
                     tail_w=(8 * (big - hit), 14 * (big - hit), 20 * (wind - hit), 30 * (wind - hit)), tail=(0, 0, 12 * hit, 20 * hit))
     return f
 
 
-def tussle(first, start, T=4.2):
+def tussle(first, start, T=4.86):
     """first: how long after the start this one crouches."""
     d = first
-    crouch, spring, up, down = 0.50 + d, 1.40 + d / 2, 1.66 + d / 3, 3.20 + d / 3
+    crouch, spring, up, down = 0.50 + d, 1.40 + d / 2, 1.66 + d / 3, 3.86 + d / 3
     P0 = SIT if start == 'sit' else STAND
     wag, over_, tread = wiggling(crouch + 0.06, (0.22, 0.18, 0.14, 0.12), 0.9)
-    knock = 1.70 + (0.02 if P0 is STAND else 0.77) + 0.57                   # when the other's big one lands on this one: half a step back
+    knock = 1.70 + (1.05 if P0 is STAND else 0.02) + 0.57                   # when the other's big one lands on this one: half a step back
     way = lambda t: (62 * float(K.ease((t - spring) / (up - spring))) - 62 * float(K.ease((t - down) / 0.34)) - 12 * hold(t, knock, knock + 0.52, 0.12, 0.3), 0.0)
     keys = [(0, P0), (0.14 + d, dict(look=(4.0, 0.0), wide=1.12, hyaw=40.0 if P0 is STAND else 26.0)), (crouch, CROUCHED), (spring - 0.16, {}),
             (spring, but(CROUCHED, hip=(0, 48, -52), chest=(0, 38, -4), head=(0, 87, 58), fat=1.03, ear_l=-6.0, ear_r=-6.0, lid_l=0.0, lid_r=0.0)), (up, BOX), (down, {}),
@@ -275,19 +275,19 @@ def tussle(first, start, T=4.2):
     turning = [(0.06 + d, 0.26 + d, 7), (0.30 + d, crouch, 6)] if P0 is SIT else [(0.14 + d, crouch - 0.06, 6)]
     settle_ = [(down + 0.34, down + 0.48, 7)] if P0 is SIT else []
     late = lambda rows, k: [(a + k, b + k, h) for a, b, h in rows]
-    back = [(knock, knock + 0.12, 7)] + ([(knock + 0.28, knock + 0.46, 7)] if P0 is STAND else [])
-    shuffle = [(up + (0.40 if P0 is SIT else 1.06), up + (0.54 if P0 is SIT else 1.20), 6)]                   # a small step for balance while it bats
+    back = [(knock, knock + 0.12, 7), (knock + 0.30, knock + 0.46, 7)]
+    shuffle = [(up + (1.30 if P0 is SIT else 0.36), up + (1.44 if P0 is SIT else 0.50), 6)]                   # a small step for balance while it bats
     steps = dict(fr=turning + [(spring, down + 0.26, [(up, BOX['fr'], 30), (down, BOX['fr'], 30)])] + settle_,
                  fl=late(turning, 0.05) + [(spring + 0.02, down + 0.29, [(up, BOX['fl'], 30), (down, BOX['fl'], 30)])] + late(settle_, 0.14),
                  br=[(0.20 + d, crouch + 0.02, 6)] + tread['br'] + [(spring + 0.06, up, 9)] + sorted(back + shuffle) + [(down + 0.05, down + 0.26, 7)] + late(settle_, 0.05),
                  bl=[(0.24 + d, crouch + 0.05, 6)] + tread['bl'] + [(spring + 0.09, up + 0.03, 9)] + late(back, 0.06) + [(down + 0.09, down + 0.29, 7)] + late(settle_, 0.10))
-    f = act(T, keys, steps, path=way, lag=dict(tail=0.06, ear_l=0.04, ear_r=0.04), over=both(wag, boxing(1.70, *((0.02, 0.77) if P0 is STAND else (0.77, 0.02)))))
+    f = act(T, keys, steps, path=way, lag=dict(tail=0.06, ear_l=0.04, ear_r=0.04), over=both(wag, boxing(1.70, *((0.02, 1.05) if P0 is STAND else (1.05, 0.02)))))
     return f, way, [(crouch, down + 0.90)]
 
 
 for h, first, start in (('a', 0.0, 'stand'), ('b', 0.14, 'sit')):
     f, g, quick = tussle(first, start)
-    scene('kitten_tussle-' + h, RK, f, 4.2, start, start, fast=quick, path=g)
+    scene('kitten_tussle-' + h, RK, f, 4.86, start, start, fast=quick, path=g)
 
 # --- the near miss: it stalks a rabbit, which is gone before it lands ---------------------------------------------------------------------
 STALK = but(CROUCH, yaw=80.0, hip=(0, 62, -40), hip_p=-8.0, chest=(0, 44, 24), head=(0, 92, 70), tail=(6, 0, 6, 30), hyaw=40.0, wide=1.15, look=(3.0, 0.0), fr=(-30, 0, 64), fl=(28, 0, 46), bl=(24, 0, -58), br=(-24, 0, -34))

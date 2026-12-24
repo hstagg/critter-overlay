@@ -107,6 +107,21 @@ fright, the tail chase, the wiping arm.
 | Far forepaw hidden in one frame before landing; picked up still sitting | defect, tiny | left |
 | The hunt sinks but never creeps | taste, left | the near miss is where it creeps; here it hunts something close by |
 
+## Round 5 (24 Dec, a third fresh judge: the kitten)
+
+"Yes. It is the same kitten with better shapes, it turns as a solid, and the crouch now has real position and tension. Beside today's hunt the
+gain is plain at real size." The hunt passed all nine lines again. 17 of 19 films "show"; not yet: the tail chase and the tussle.
+
+| What was seen | Ruled | What changed |
+|---|---|---|
+| Tail chase: the tail reads as an arm, its root never seen | defect, major | rebuilt: the tail is held up and out behind, and it looks back over its shoulder at it |
+| Tussle: both stand on one merged stump, small pats, no pause | defect | hind feet well apart; one big swipe at a time; the one that is hit sits down with a bump and gets up again |
+| (found on the way) Tussle: each stepped back as it hit, not as it was hit | defect | the right way round |
+| Hunt: the rump's stripes smear into a wedge as it swings | defect | all three stripes sit on the haunches, which swing as one; a little less twist |
+| Whiskers drawn over the shoulder in the tail chase | defect, tiny | left |
+| The scratch is faint; the drop from the wall is one pose | taste | left |
+| The hunt has no creep; the pats after it are small | taste | left: the creep is the near miss's |
+
 ## The golden kitten, round 1 (24 Dec, a fresh critic)
 
 | What was seen | Ruled | What changed |
