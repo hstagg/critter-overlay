@@ -380,7 +380,7 @@ def thrown(shots):
         for at, (x, y), many in shots:
             u = t - at
             dry = min(1.0, max(0.0, (2.68 - t - 0.012 * len(out)) / 0.22))       # gone one by one before it stands still
-            if dry <= 0:
+            if dry <= 0.45:                                             # smaller than that it is all outline
                 continue
             if u <= 0:
                 continue
