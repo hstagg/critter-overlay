@@ -41,7 +41,8 @@ WIN = os.name == 'nt'
 SLOTS = [1.5, 2.5] if WIN else [0.7, 0.9, 1.1]                         # GB that must be free to take each slot
 LOCKS = os.path.join(os.path.expanduser('~'), '.critter-render')
 NIGHT, PAPER = (38, 32, 48), (243, 230, 214)
-FPS = 20
+TICK = 30                   # the game's clock. Every frame is held for a whole number of its ticks, or the timing limps
+FPS = 15
 
 
 # --- the gate ------------------------------------------------------------------------------------------------------
@@ -59,9 +60,13 @@ def free_gb():
         return next(int(q.split()[1]) for q in fh if q.startswith('MemAvailable')) / 2 ** 20
 
 
-def _lock(i):
+def _hold(path):
+    """The file, open and locked, or None if another process has it. The lock goes by itself if the process dies."""
     os.makedirs(LOCKS, exist_ok=True)
-    fh = open(os.path.join(LOCKS, f'slot{i}.lock'), 'a+')
+    try:
+        fh = open(path, 'a+')
+    except OSError:
+        return None
     try:
         if WIN:
             import msvcrt
@@ -75,22 +80,49 @@ def _lock(i):
         fh.close()
 
 
+def _drop(path):
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _ahead(mine):
+    """How many are waiting who came before us; a ticket nobody holds was left by a process that died."""
+    n = 0
+    for t in sorted(f for f in os.listdir(LOCKS) if f.startswith('ticket')):
+        if t >= mine:
+            break
+        fh = _hold(f'{LOCKS}/{t}')
+        if fh:
+            fh.close()
+            _drop(f'{LOCKS}/{t}')
+        else:
+            n += 1
+    return n
+
+
 @contextlib.contextmanager
 def gate(quiet=False):
-    """Wait for a slot and for memory, then hold the slot. The lock goes by itself if the process dies."""
-    said, fh = False, None
+    """Wait for a slot and for memory, then hold the slot. First come, first served, across every chat."""
+    said, fh, mine = False, None, f'ticket-{time.time_ns()}-{os.getpid()}'
+    ticket = _hold(f'{LOCKS}/{mine}')
     while fh is None:
         free = free_gb()
-        for i, need in enumerate(SLOTS):
-            if free >= need:
-                fh = _lock(i)
-                if fh:
-                    break
+        if _ahead(mine) == 0:
+            for i, need in enumerate(SLOTS):
+                if free >= need:
+                    fh = _hold(f'{LOCKS}/slot{i}.lock')
+                    if fh:
+                        break
         if fh is None:
             if not said and not quiet:
                 print(f'  gate: waiting ({free:.1f} GB free)', flush=True)
                 said = True
-            time.sleep(3)
+            time.sleep(0.25)
+    if ticket:
+        ticket.close()
+    _drop(f'{LOCKS}/{mine}')
     try:
         yield
     finally:
@@ -103,15 +135,27 @@ class Clip:
     starts on the named pose `a` and ends on `b`, both drawn. path(t): how far the whole critter has gone, (x, y) units, for
     the game to move it by; the pose itself stays about the origin."""
 
-    def __init__(self, pose, T, a=None, b=None, loop=False, fps=FPS, path=None, note=''):
+    def __init__(self, pose, T, a=None, b=None, loop=False, fps=FPS, fast=(), path=None, note=''):
         self.pose, self.T, self.a, self.b, self.loop, self.fps, self.path, self.note = pose, T, a, b, loop, fps, path, note
+        self.fast = [(*f, 30)[:3] for f in fast]                       # [(from, to)] or [(from, to, fps)]: parts drawn faster than the rest
+        for f in (fps, *(f[2] for f in self.fast)):
+            if TICK / f != int(TICK / f):
+                raise ValueError(f'{f} frames a second does not fit the game\'s {TICK}: use 30, 15, 10, 7.5, 6 or 5')
+        end, i, self.at = max(2, round(T * TICK)), 0, []
+        while i < end:
+            self.at.append(i)
+            i += min([int(TICK / fps)] + [int(TICK / f) for lo, hi, f in self.fast if lo - 1e-6 <= i / TICK < hi - 1e-6])
+        if not loop:
+            self.at.append(end)
+        self.ticks = [q - p for p, q in zip(self.at, self.at[1:] + ([end] if loop else [end + 1]))]     # how long each is shown
+        self.end = end
 
     @property
     def n(self):
-        return max(2, round(self.T * self.fps) + (0 if self.loop else 1))
+        return len(self.at)
 
     def times(self):
-        return [k * self.T / (self.n if self.loop else self.n - 1) for k in range(self.n)]
+        return [i * self.T / self.end for i in self.at]
 
 
 def mix(a, b, t):
@@ -209,6 +253,14 @@ def record(s):
     return out
 
 
+def along(rec, clip, t):
+    """How far the whole critter has gone by now; off the ground, no foot is planted."""
+    rec['path'] = [round(float(v), 2) for v in (clip.path(t) if clip.path else (0, 0))]
+    if not clip.loop and rec['path'][1] > 0.5:
+        for f in rec['feet'].values():
+            f[3] = False
+
+
 # --- drawing clips ------------------------------------------------------------------------------------------------------
 def _hash(*parts):
     h = hashlib.sha1()
@@ -252,7 +304,7 @@ def _work(job):
             s = mod.model(pose)
             rec = record(s)
             rec['key'] = _hash(json.dumps(_tidy(pose)), src, str(K.MASTER))
-            rec['path'] = [round(float(v), 2) for v in (c.path(ts[k]) if c.path else (0, 0))]
+            along(rec, c, ts[k])
             files = [(lk, z, out_dir(mod, 'frames', lk, clip, f'x{z}') + f'/{k:03d}.png') for lk in looks for z in zooms]
             old = _old(mod, clip, k)
             if old and old['key'] == rec['key'] and all(os.path.exists(f) for *_, f in files) and set(old.get('drawn', [])) >= {f'{lk}x{z}' for lk, z, _ in files}:
@@ -299,7 +351,7 @@ def render(mod, clips, looks=('common',), zooms=(3,), workers=None):
     for c in clips:
         cl = mod.CLIPS[c]
         out[c] = [got[c][k] for k in range(cl.n)]
-        json.dump(dict(fps=cl.fps, loop=cl.loop, start=cl.a, end=cl.b, frames=out[c]), open(out_dir(mod, 'frames') + f'/{c}.json', 'w'))
+        json.dump(dict(ticks=cl.ticks, loop=cl.loop, start=cl.a, end=cl.b, frames=out[c]), open(out_dir(mod, 'frames') + f'/{c}.json', 'w'))
     print(f'drew {sum(len(v) for v in out.values())} frames of {len(clips)} clips in {time.time() - t0:.0f} s', flush=True)
     return out
 
@@ -316,7 +368,7 @@ def check(mod, clip, rs=None):
     pairs = [(i, (i + 1) % n) for i in range(n if c.loop else n - 1)]
     end = c.path(c.T) if c.path else (0, 0)
     for i, j in pairs:
-        a, b = rs[i], rs[j]
+        a, b, k = rs[i], rs[j], max(1.0, c.ticks[i] / 1.5)           # a longer hold may move further
         wrap = end if j < i else (0, 0)
         go = [b['path'][q] + wrap[q] - a['path'][q] for q in (0, 1)]
         for f, p in a['feet'].items():
@@ -325,7 +377,7 @@ def check(mod, clip, rs=None):
                 d = math.hypot(q[0] + go[0] - p[0], q[1] + go[1] - p[1])
                 if d > 1.5:
                     bad.append(f'{i}>{j}: planted foot {f} slides {d:.1f}')
-        if 'area' in a and 'area' in b and abs(b['area'] / a['area'] - 1) > 0.10:
+        if 'area' in a and 'area' in b and abs(b['area'] / a['area'] - 1) > 0.10 * k:
             bad.append(f'{i}>{j}: size jumps {100 * (b["area"] / a["area"] - 1):+.0f}%')
         for nm, P in a['bones'].items():
             P, Q = np.array(P), np.array(b['bones'][nm])
@@ -335,11 +387,11 @@ def check(mod, clip, rs=None):
             if len(bend) and bend.max() > 32:
                 bad.append(f'{i}: {nm} bends {bend.max():.0f} deg at joint {int(bend.argmax()) + 1}')
             turn = np.degrees(np.arccos(np.clip((u * v).sum(1), -1, 1)))
-            if turn.max() > 40:
+            if turn.max() > 40 * k:
                 bad.append(f'{i}>{j}: {nm} swings {turn.max():.0f} deg in a frame at bone {int(turn.argmax())}')
     H = np.array([[r['head'][0] + r['path'][0], r['head'][1] + r['path'][1]] for r in rs])
     if n > 5:
-        v = np.linalg.norm(np.diff(H, axis=0), axis=1)
+        v = np.linalg.norm(np.diff(H, axis=0), axis=1) / np.array(c.ticks[:n - 1]) * 1.5
         for i in range(1, len(v) - 1):
             if v[i] > 6 and v[i] > 3.0 * max(v[i - 1], v[i + 1]):
                 bad.append(f'{i}>{i + 1}: the head pops {v[i]:.0f}')
@@ -363,7 +415,7 @@ def dry(mod, clips):
         cl, rs = mod.CLIPS[c], []
         for t in cl.times():
             r = record(mod.model(cl.pose(t)))
-            r['path'] = list(cl.path(t)) if cl.path else [0, 0]
+            along(r, cl, t)
             rs.append(r)
         n += cl.n
         bad = check(mod, c, rs)
@@ -464,7 +516,7 @@ def film(mod, rows, name, look='common', zoom=3, bg=NIGHT, size=(900, 560), fps=
         for _ in range(times):
             for k, r in enumerate(rs):
                 last = (not c.loop) and k == len(rs) - 1
-                shots.append((clip, k, r, x, y, cap, 0 if last else 1 / c.fps))
+                shots.append((clip, k, r, x, y, cap, 0 if last else c.ticks[k] / TICK))
             x, y = x + end[0], y + end[1]
     cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{size[0]}x{size[1]}', '-r', str(fps), '-i', '-',
            '-c:v', 'libx264', '-preset', 'veryfast', '-threads', '2', '-crf', '18', '-pix_fmt', 'yuv420p', path]

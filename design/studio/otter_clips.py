@@ -16,7 +16,7 @@ from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, feet_a
 from otter_model import LOOKS, SIT, model
 from otter_model import STAND as _STAND
 
-SPECIES, USES = 'otter', ('otter_model', 'otter_clips', 'ottsq_tools', 'ottsq_floor', 'ottsq_idles', 'ottsq_scenes', 'kit_act')
+SPECIES, USES = 'otter', ('otter_model',)      # the scripts a picture depends on besides its pose
 CLIPS = Book()
 clip = CLIPS.clip
 sin, cos = (lambda a: math.sin(TAU * a)), (lambda a: math.cos(TAU * a))
@@ -50,7 +50,7 @@ for nm, yw, hy in WAYS:
     clip(nm, lambda t, yw=yw, hy=hy: walk(t, float(yw), float(hy)), WALK_T, loop=True, path=going(SPEED, yw))
 
 # --- resting ----------------------------------------------------------------------------------------------------------------
-clip('stand-rest', rest(STAND, breathe(3.0, head=1.4, hands=0), sway(3.0, 7, lift=3), blink(1.7)), 3.0, 'stand', 'stand', loop=True, fps=12)
+clip('stand-rest', rest(STAND, breathe(3.0, head=1.4, hands=0), sway(3.0, 7, lift=3), blink(1.7)), 3.0, 'stand', 'stand', loop=True, fps=10)
 
 
 def patting(t):                                                         # one paw pats the other, twice
@@ -58,7 +58,7 @@ def patting(t):                                                         # one pa
     return dict(fr=(1.5 * v, 6.5 * v, 1.5 * v), hroll=2.5 * hold(t, 1.2, 2.3, 0.35))
 
 
-clip('sit-rest', rest(SIT, breathe(4.0), sway(4.0, 5, lift=5), blink(2.7), patting), 4.0, 'sit', 'sit', loop=True, fps=12)
+clip('sit-rest', rest(SIT, breathe(4.0), sway(4.0, 5, lift=5), blink(2.7), patting), 4.0, 'sit', 'sit', loop=True, fps=10)
 
 # --- from walking to sitting up, facing you: the face comes first, then it swings up over its near hind paw ----------------
 LAG = dict(tail=0.06, tail_w=0.10)
@@ -213,7 +213,7 @@ def bobbing(t):
                 fl=(1 * r, 5 * pat, 0), fr=(1 * r, 2 * r, 0), breath=0.5 - 0.5 * cos(t / 2.4))
 
 
-clip('belly-roll', rest(FLOAT, bobbing), 2.4, 'float', 'float', loop=True, fps=12)
+clip('belly-roll', rest(FLOAT, bobbing), 2.4, 'float', 'float', loop=True, fps=10)
 _out1 = keyed([(0, FLOAT), (0.12, but(FLOAT, lean=174.0, bl=(20, 88, -40), br=(-24, 86, -20), hip=(0, 38, -36), head=(-6, 57, 94), hroll=34.0, bl_p=95.0, br_p=95.0, tail=(-8, 10, 50, 84), happy=0.0, lid_l=0.3, lid_r=0.3)),
                (0.24, but(aside(LEVEL), lean=128.0, bl=(-26, 46, -66), br=(-34, 58, -70), fl=(4, 60, 46), fr=(-26, 48, 46), bl_w=-30.0, br_w=60.0, happy=0.0, lid_l=0.0, lid_r=0.0)),
                (0.34, but(aside(LEVEL), happy=0.0, lid_l=0.0, lid_r=0.0))], hard=('happy',))
@@ -288,13 +288,21 @@ def paddling(t):
 
 
 FAST = lambda t: (330.0 * t, 0.0)
-clip('slide-in', keyed([(0, GATHER), (0.08, but(GATHER, hip=(0, 50, -48), hip_p=14.0, chest=(0, 66, 46), chest_p=18.0, belly=4.0, head=(0, 108, 76), hpitch=12.0, fl=(19, 34, 96), fr=(-19, 30, 100), fl_p=10.0, fr_p=10.0,
-                                                     bl=(24, 0, -16), br=(-20, 0, -31.5), bl_p=-20.0, br_p=-12.5, tail=(-20, -10, 0, 20), fat=0.96)),
+
+
+def pushing(p, t):
+    """The last hind foot down stays where it is on the desk until it has pushed off."""
+    return {**p, 'br': (GATHER['br'][0], 0.0, GATHER['br'][2] - 330.0 * t), 'br_p': 0.0} if t < 0.075 else p
+
+
+_dive = keyed([(0, GATHER), (0.08, but(GATHER, hip=(0, 50, -48), hip_p=14.0, chest=(0, 66, 46), chest_p=18.0, belly=4.0, head=(0, 108, 76), hpitch=12.0, fl=(19, 34, 96), fr=(-19, 30, 100), fl_p=10.0, fr_p=10.0,
+                                                     bl=(24, 0, -16), br=(-20, 0, -30.2), bl_p=-20.0, br_p=-12.5, tail=(-20, -10, 0, 20), fat=0.96)),
                         (0.18, but(SLIDE, hip=(0, 46, -62), hip_p=4.0, chest=(0, 46, 54), chest_p=2.0, head=(0, 78, 88), hpitch=6.0, fl=(27, 26, 72), fr=(-27, 26, 72), fl_p=-20.0, fr_p=-20.0, bl=(22, 14, -96), bl_p=-90.0, br_p=-90.0,
                                    br=(-22, 14, -98), fat=0.97, lid_l=0.2, lid_r=0.2, happy=0.0, tail=(-6, 6, 20, 40))),
                         (0.27, but(SLIDE, hip=(0, 38, -62), hip_p=-6.0, chest=(0, 29, 53), head=(0, 53, 88), hpitch=0.0, fat=1.08, fl=(33, 16, 34), fr=(-33, 16, 34), fl_p=-60.0, fr_p=-60.0, bl=(20, 34, -114), br=(-20, 30, -114),
                                    tail=(12, 26, 40, 60))),
-                        (0.36, but(SLIDE, head=(0, 63, 86), hip=(0, 31, -62), chest=(0, 33, 52), hpitch=10.0)), (0.45, SLIDE)], hard=('happy',)), 0.45, 'gather', 'slide', path=FAST)
+                        (0.36, but(SLIDE, head=(0, 63, 86), hip=(0, 31, -62), chest=(0, 33, 52), hpitch=10.0)), (0.45, SLIDE)], hard=('happy',))
+clip('slide-in', lambda t: pushing(_dive(t), t), 0.45, 'gather', 'slide', path=FAST)
 clip('slide', rest(SLIDE, paddling), 0.8, 'slide', 'slide', loop=True, path=lambda t: (200.0 * t, 0.0))
 EASE = lambda t: (52 * (1 - (1 - min(1.0, t / 0.40)) ** 2), 0.0)
 clip('slide-out', move(0.75, [

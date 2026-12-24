@@ -25,7 +25,7 @@ def shots(mod, script):
         end, sg = (c.path(c.T) if c.path else (0, 0)), -1 if flip else 1
         for _ in range(int(times or 1)):
             for k, r in enumerate(rs):
-                yield clip, k, r, x + sg * r['path'][0], y + r['path'][1], flip, 0 if (not c.loop and k == len(rs) - 1) else 1 / c.fps
+                yield clip, k, r, x + sg * r['path'][0], y + r['path'][1], flip, 0 if (not c.loop and k == len(rs) - 1) else r['ticks'] / 30
             x, y = x + sg * end[0], y + end[1]
 
 

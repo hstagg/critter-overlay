@@ -112,8 +112,15 @@ def going(speed, yaw=90.0):
     return lambda t: (speed * t * math.sin(a), -speed * t * math.cos(a) * SIN9)
 
 
+# Pictures a second, by the cast's rule (kit.md, "Time"). What isn't named here is 15; True is 30 all through; a list is where it is 30.
+QUICK = {**{n: True for n in ('walk', 'dash', 'lope', 'slide', 'launch', 'stop', 'turn', 'climb', 'wall-on', 'wall-off', 'hop', 'pickup', 'let-go', 'air', 'land', 'bump-a', 'bump-b')},
+         'sit-down': [(0.1, 0.6)], 'stand-up': [(0.1, 0.6)], 'sneeze': [(0.45, 0.85)], 'shake_off': [(0.1, 1.2)], 'ear_flick': [(0, 0.5)], 'hello': [(0.2, 0.8)], 'chitter': [(0.15, 1.8)],
+         'freeze': [(0, 0.2)], 'stand_lookout': [(0, 0.5), (2.5, 3.0)], 'play_bow-a': [(1.3, 1.8)], 'play_bow-b': [(1.5, 2.0)], 'tickle': [(0.1, 1.7)], 'belly-roll-in': [(0.1, 0.8)], 'belly-roll-out': [(0.0, 0.6)]}
+
+
 class Book(dict):
     """CLIPS, with a short way to add one."""
 
-    def clip(self, name, pose, T, a=None, b=None, **k):
-        self[name] = Clip(pose, T, a, b, **k)
+    def clip(self, name, pose, T, a=None, b=None, fps=None, fast=None, **k):
+        q = QUICK.get(name, QUICK.get(name.split('-')[0]) if name.split('-')[0] in ('walk', 'dash', 'lope', 'slide') else None)
+        self[name] = Clip(pose, T, a, b, fps=fps or (30 if q is True else 15), fast=fast if fast is not None else (q if isinstance(q, list) else ()), **k)

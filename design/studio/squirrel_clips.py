@@ -13,7 +13,7 @@ from kit_act import blink, both, bump, hold, mirror
 from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, move, rest, sway
 from squirrel_model import LOOKS, SIT, STAND, model
 
-SPECIES, USES = 'squirrel', ('squirrel_model', 'otter_model', 'squirrel_clips', 'ottsq_tools', 'ottsq_floor', 'ottsq_idles', 'ottsq_scenes', 'kit_act')
+SPECIES, USES = 'squirrel', ('squirrel_model', 'otter_model')      # the scripts a picture depends on besides its pose
 CLIPS = Book()
 clip = CLIPS.clip
 BACK = mirror(STAND)
@@ -29,9 +29,9 @@ def flick(t, at, k=1.0):
 
 # --- resting: a statue, but for the tail --------------------------------------------------------------------------------------
 clip('stand-rest', rest(STAND, breathe(3.0, 2, head=0.8, hands=0), lambda t: flick(t, 0.5), lambda t: flick(t, 0.95, 0.7), blink(1.9),
-                        lambda t: dict(ear_r=16 * bump(t, 2.2, 2.4), ear_wr=14 * bump(t, 2.2, 2.4))), 3.0, 'stand', 'stand', loop=True, fps=20)
+                        lambda t: dict(ear_r=16 * bump(t, 2.2, 2.4), ear_wr=14 * bump(t, 2.2, 2.4))), 3.0, 'stand', 'stand', loop=True, fps=15)
 clip('sit-rest', rest(SIT, breathe(3.5, 2, head=1.2), sway(3.5, 4, lift=3), blink(1.35), lambda t: dict(ear_l=-20 * bump(t, 2.5, 2.7) - 12 * bump(t, 2.7, 2.85))),
-     3.5, 'sit', 'sit', loop=True, fps=12)
+     3.5, 'sit', 'sit', loop=True, fps=10)
 
 # --- the dash: a half-bound. Its fastest pictures are its longest and its shortest ------------------------------------------------
 DASH_T, STRIDE = 0.40, 118.0
