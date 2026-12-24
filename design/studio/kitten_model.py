@@ -69,6 +69,7 @@ def ring(n=22):
         x, y = math.cos(a), math.sin(a)
         lie = 0.16 * (1 if x > 0 else -1) * min(1.0, abs(x) * 3)
         far = 1.0 + (0.035 if i % 2 else 0.0) + 0.05 * max(0.0, -y) - 0.13 * max(0.0, y) ** 2      # lower on top, or it is a crown
+        far *= 0.84 if y < -0.9 else 1.0                                # and short under the chin, where they would come out through the chest
         out.append(((x * 84, y * 66 - 3, -16), (math.cos(a - lie) * 107 * far, math.sin(a - lie) * 90 * far - 2, -20), 17, 6.5))
     return out
 
