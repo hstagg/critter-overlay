@@ -31,6 +31,8 @@ def half(mod, scene, side, loops):
     rows, C = [], mod.CLIPS
     if f'{scene}-{side}' in C:
         rows = [f'{scene}-{side}']
+    elif f'{scene}-{side}-in' in C:
+        rows = [f'{scene}-{side}-in', (f'{scene}-{side}-loop', loops), f'{scene}-{side}-out']
     else:
         rows = [f'{scene}-in-{side}', (f'{scene}-loop-{side}' if f'{scene}-loop-{side}' in C else f'{scene}-loop', loops), f'{scene}-out-{side}']
     first = C[rows[0]]
