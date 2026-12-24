@@ -160,6 +160,7 @@ def tumbling(t, T=0.8):
 clip('air', rest(AIR, tumbling), 0.8, 'air', 'air', loop=True, fps=30, still=True)
 WIDE = dict(fl=(19, 0, 41), fr=(-19, 0, 32), bl=(20, 0, -43), br=(-20, 0, -34))
 clip('land', act(1.15, [(0, AIR), (0.033, but(AIR, yaw=62.0, y=0.0, hip=(0, 58, -28), hip_p=-4.0, chest=(0, 60, 26), chest_p=0.0, head=(0, 127, 58), **WIDE)),      # its legs reach down and find it; its hair is still in the air
+                        (0.075, dict(yaw=70.0, hip=(0, 50, -29), chest=(0, 50, 26), head=(0, 113, 59))),      # and it goes on down into them
                         (0.17, dict(yaw=80.0, hip=(0, 41, -30), hip_p=0.0, chest=(0, 41, 27), chest_p=-3.0, head=(0, 102, 60), hyaw=30.0, hpitch=-6.0, fat=1.07, mouth=0.0, lid_l=1.0, lid_r=1.0, loft=0.5, tail=(74.0, 6.0), tlag=tuple(0.7 * v for v in AIR['tlag']))), (0.25, dict(loft=0.05, head=(0, 101, 60), tail=(60.0, 3.0), tlag=tuple(0.35 * v for v in AIR['tlag']))),
                         (0.36, dict(loft=-0.12, bounce=(0.14,), tail=(36.0, 0.0), tlag=(0.0,) * 9, hip=(0, 50, -28), chest=(0, 51, 27), head=(0, 117, 59))), (0.48, but(STAND, hip=(0, 65, -27), chest=(0, 67, 26), head=(0, 143, 57), hpitch=11.0, tail=(46.0, 0.0), **WIDE)),
                         (0.70, but(STAND, hip=(0, 58.5, -27), chest=(0, 60, 26), head=(0, 130, 61))), (0.82, dict(hip=(0, 61, -27), hyaw=30.0)), (1.15, STAND)],

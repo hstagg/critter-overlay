@@ -87,9 +87,9 @@ def lifted(species, rs):
         elif c == 'air':
             up = (lambda v: lambda t: -(v * t + 1100.0 * t * t))(v)
             up.T = (-v + (v * v + 4400.0 * high) ** 0.5) / 2200.0
-            n = max(1, round(up.T * 30)) / 30                             # whole pictures, or the last step of the fall is a short one and it seems to catch
-            up = (lambda f, k: lambda t: k * f(t))(up, high / -up(n))
-            up.T = n
+            whole = max(1, round(up.T * 30)) / 30                             # whole pictures, or the last step of the fall is a short one and it seems to catch
+            up = (lambda f, k: lambda t: k * f(t))(up, high / -up(whole))
+            up.T = whole
             high = v = 0.0
         out.append((at[c], c, n, up))
     return out

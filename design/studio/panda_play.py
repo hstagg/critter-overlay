@@ -70,8 +70,8 @@ def wobbling(t, T=0.64):
 clip('air', rest(AIR, wobbling), 0.64, 'air', 'air', loop=True, fps=15)
 clip('land', seat([
     (0, AIR), (0.034, but(AIR, y=-2.0)),                                 # it meets the floor as fast as it fell, still a ball; then everything opens
-    (0.10, but(SIT, yaw=12.0, hip=(0, 39, -14), hip_p=56.0, chest=(0, 78, 0), chest_p=80.0, head=(0, 122, 22), hpitch=-3.0, wide=1.1, broad=1.52, fat=1.05, mouth=0.2, grin=0.0, ear_l=-6.0, ear_r=-6.0, **ARMS(60, 82, 32, -20, 10), **SOLES(48, 18, 46, 74, 16))),
-    (0.17, but(SIT, yaw=6.0, hip=(0, 36, -14), hip_p=53.0, chest=(0, 72, 4), chest_p=71.0, head=(0, 107, 29), hpitch=-8.0, broad=1.66, fat=1.07, cheek=0.5, lid_l=1.0, lid_r=1.0, ear_l=14.0, ear_r=14.0, **ARMS(58, 46, 40, -30), **SOLES(50, 20, 48, 92, 16))), (0.24, {}),
+    (0.10, but(SIT, yaw=12.0, hip=(0, 38, -14), hip_p=56.0, chest=(0, 74, 1), chest_p=80.0, head=(0, 107, 26), hpitch=-7.0, wide=1.1, broad=1.52, fat=1.05, mouth=0.2, grin=0.0, ear_l=-6.0, ear_r=-6.0, **ARMS(60, 82, 32, -20, 10), **SOLES(48, 18, 46, 74, 16))),
+    (0.17, but(SIT, yaw=6.0, hip=(0, 36, -14), hip_p=53.0, chest=(0, 72, 4), chest_p=71.0, head=(0, 102, 30), hpitch=-9.0, broad=1.66, fat=1.07, cheek=0.5, lid_l=1.0, lid_r=1.0, ear_l=14.0, ear_r=14.0, **ARMS(58, 46, 40, -30), **SOLES(50, 20, 48, 92, 16))), (0.24, {}),
     (0.50, but(SIT, hip=(0, 50, -14), chest=(0, 104, -3), chest_p=88.0, head=(0, 149, 11), hpitch=13.0, broad=1.32, fat=1.02, wide=1.1, **ARMS(66, 108, 26, 10, 10), **UP)),
     (0.72, but(SIT, hip=(0, 45, -14), chest=(0, 93, -4), chest_p=88.0, lean=5.0, head=(4, 135, 12), hroll=7.0, fr=(-66, 48, 26), fr_p=-40.0, fr_w=10.0, wide=1.06)), (0.86, dict(fr=(-58, 46, 40), fr_p=-56.0)), (1.04, SIT)]), 1.04, 'air', 'sit', fps=15, fast=[(0, 0.8)])
 
