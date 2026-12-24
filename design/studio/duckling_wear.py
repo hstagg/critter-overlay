@@ -19,8 +19,8 @@ import kitten_wear as KW
 from kit import v3
 from kit_wear import Wardrobe
 
-FIT = dict(duckling=dict(skull=(72, 72, 72), hat=0.98, seat=36, lens=24.5, neck=(39, 35), tall=1.0, chest=(41, 34, 40), drop=30),
-           turtle=dict(skull=(52, 47.8, 51), hat=0.74, seat=24, lens=17.5, neck=(29, 29), tall=0.92, chest=(24, 24, 24), drop=24))
+FIT = dict(duckling=dict(skull=(72, 72, 72), hat=0.98, seat=36, lens=24.5, neck=(45, 40), tall=1.0, chest=(31, 28, 27), drop=24, round=(0, 2)),
+           turtle=dict(skull=(52, 47.8, 51), hat=0.74, seat=24, lens=17.5, neck=(36, 30), tall=0.92, chest=(20, 20, 20), drop=20, round=(-0.06, 1.06)))
 
 
 def hat(f):
@@ -49,7 +49,7 @@ def scarf(f):
         s.group('chest', k=6)
         s.egg('chest', R @ v3(0, -20, 0), v3(f['chest']), R, part='chest')
         s.group('scarf', k=4)
-        ring = [R @ v3(nx * math.cos(a), -4 - 5 * math.sin(a), nz * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 15)]
+        ring = [R @ v3(nx * math.cos(a), -4 - 5 * math.sin(a), nz * math.sin(a)) for a in np.linspace(f['round'][0] * math.pi, f['round'][1] * math.pi, 15)]
         for i, (a, b) in enumerate(zip(ring, ring[1:])):
             s.limb('scarf', a, b, 11, 11, part='scarf', rest=((i * 15.0, 0, 0), 15))
         s.group('end', k=3)
@@ -85,11 +85,12 @@ def main():
     mod = importlib.import_module(sp + '_clips')
     wd, rows = Wardrobe(items(sp)), []
     for clip, every in clips:
-        rs = O.recs(mod, clip)
+        rs, c = O.recs(mod, clip), mod.CLIPS[clip]
+        rs = [dict(r, neck=O.record(mod.model(c.pose(t))).get('neck')) for r, t in zip(rs, c.times())]        # drafts may be older than the model
         b = O.view(rs, 3)
         box = (b[0] - 6, b[1], b[2] + 6, b[3] + 44)
         with O.gate(quiet=True):
-            ims = [KW.dressed(wd, clip, k, rs, box, wear=wear, look=look or list(mod.LOOKS)[0], mod=mod) for k in range(0, len(rs), int(every))]
+            ims = [KW.dressed(wd, clip, k, rs, box, wear=[w for w in wear if w != 'scarf' or rs[k]['neck']], look=look or list(mod.LOOKS)[0], mod=mod) for k in range(0, len(rs), int(every))]
         cols = max(1, 2400 // ims[0].width)
         for i in range(0, len(ims), cols):
             row = Image.new('RGBA', (cols * ims[0].width, ims[0].height), O.NIGHT + (255,))

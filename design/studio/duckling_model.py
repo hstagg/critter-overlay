@@ -177,7 +177,7 @@ def model(pose):
     s.record = dict(head=(H, rh, R), body=at(c), feet={k: (at(v), p[k + 'u'] < 0.5 and abs(p[k + 'p']) < 12) for k, v in feet.items()}, bones=dict(tail=[at(v) for v in tail]),
                     anchors=dict(mouth=at(bk((0, hy0 - 2, zf + 18))), paw=at(tips['l']), scruff=at(c + Rb @ np.array([0, r[1] * 0.8, -20])), tail=at(tail[-1]),
                                  seat=at(head + Rh @ np.array([0, rh[1], 0]))),
-                    neck=(at(chest + nk * 0.42), b.turn(Rb), 36.0), chest=(at(c + Rb @ np.array([0, 6, r[2] * 0.94])), b.turn(Rb), 30.0))
+                    neck=(at(head + (c - head) / np.linalg.norm(c - head) * (rh[1] - 5)), b.turn(ry(p['yaw']) @ rx(0.35 * p['pitch'])), 36.0), chest=(at(c + Rb @ np.array([0, 6, r[2] * 0.94])), b.turn(Rb), 30.0))
     return s
 
 

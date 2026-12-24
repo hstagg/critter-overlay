@@ -147,7 +147,7 @@ def model(pose, kind='common'):
                     bones=dict(tail=[up(v) for v in tail]),
                     anchors=dict(mouth=up(head + Rh @ np.array([0, -20, rh[2]])), paw=up(feet['fl']), scruff=up(W(0, RIM_TOP + 98, 0)), tail=up(tail[-1]),
                                  seat=up(W(0, RIM_TOP + 98, 0)), door=up(W(0, 34, 104))),
-                    neck=(up(neck[1] * 0.4 + neck[2] * 0.6), b.turn(Rb), 25.0), chest=(up(W(0, 30, 100)), b.turn(Rb), 30.0))
+                    neck=(up(head + ry(p['hyaw']) @ np.array([0, -0.84 * rh[1], -4])), b.turn(ry(p['hyaw'])), 25.0) if nk > 0.35 else None, chest=(up(W(0, 30, 100)), b.turn(Rb), 30.0))
     return s
 
 
