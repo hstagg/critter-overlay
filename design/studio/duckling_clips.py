@@ -5,7 +5,7 @@ from duckling_model import LOOKS, REST, model
 from duckling_motion import for_kit
 
 SPECIES = 'duckling'
-USES = ('duckling_clips', 'duckling_model', 'duckling_moves', 'duckling_motion', 'duckling_forms')
+USES = ('duckling_model', 'duckling_forms')      # the scripts a picture depends on besides its pose
 POSES = dict(stand=V.STAND, sit=V.SIT, loaf=V.LOAF, nap=V.NAP, held=V.HELD, air=V.FALLING, wall=V.CLIMB, back=dict(V.STANDR, light=-1.0))
 FAST = ('stand_to_walk', 'walk_to_stand', 'stand_to_sit', 'sit_to_stand', 'turn', 'tuft_flick', 'sneeze', 'scratch', 'shake_off', 'peck_ground', 'hop', 'hello',
         'celebrate', 'pick_up', 'held', 'thrown', 'falling', 'landing', 'tickle', 'fly', 'take_off', 'bump*', 'play_bow*', 'dance_in', 'dance_out', 'sniff*', 'stare_contest-out*', 'splash_play*', 'set_down', 'preen', 'groom', 'dance', 'fly_down', 'flung', 'tumble', 'let_go', 'tail_wag', 'crash', 'nap_to_sit', 'loaf_to_nap')

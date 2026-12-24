@@ -746,7 +746,20 @@ def over(w):
     return dict(yaw=24, H=-20, P=0, R=-5 * w, N=1.0 + 0.2 * w, head=(24, 4, -15 * w), eyes=0.0, legs=SEAT)
 
 
-scene('sit_together-in-a', STAND, PLEAN, [at(0.3, 66, -3, 0, 0, 1.0, (30, 0, 0)), at(0.6, 30, -5, 0, 0, 1.0, (16, 0, 0), legs=SEAT), at(0.95, 22, -20, -2, 2, 1.0, (14, 4, 0), eyes=0.78, legs=SEAT), at(1.0, 22, -20, -2, 2, 1.0, (14, 4, 0), eyes=0.78, legs=SEAT), at(1.24, **over(1.35)), at(1.44, **over(0.85))], T=1.6, fx=puffs((0.95, 4, 95)), story='turns round, sits, leans too far, settles')
+SHUFFLE = 104.0
+NEARER = lambda t: SHUFFLE * smooth((t - 0.10) / 0.62)
+STEPS = dict(fr=(0.08, 0.30), bl=(0.20, 0.42), fl=(0.36, 0.58), br=(0.30, 0.54))
+
+
+def nearing(t, p):
+    """One step with each leg while the shell slides nearer; a foot on the floor stays where it is on the floor."""
+    for k, (a, b) in STEPS.items():
+        u = min(1.0, max(0.0, (t - a) / (b - a)))
+        p[k + "x"] -= SHUFFLE * smooth(u) - NEARER(t)
+        p[k + 'y'] += 15 * math.sin(math.pi * u)
+
+
+scene('sit_together-in-a', STAND, PLEAN, [at(0.3, 66, -3, 0, 0, 1.0, (30, 0, 0)), at(0.6, 30, -5, 0, 0, 1.0, (16, 0, 0), legs=SEAT), at(0.95, 22, -20, -2, 2, 1.0, (14, 4, 0), eyes=0.78, legs=SEAT), at(1.0, 22, -20, -2, 2, 1.0, (14, 4, 0), eyes=0.78, legs=SEAT), at(1.24, **over(1.35)), at(1.44, **over(0.85))], T=1.6, add=nearing, way=lambda t: (NEARER(t), 0.0), fx=puffs((0.95, 4, 95)), story='a step nearer with each leg, turns round, sits, leans too far, settles')
 scene('sit_together-in-b', SIT, PLEAN, [at(0.4, 18, -13, -6, 0, 1.05, (34, 0, 0), legs=SEAT), at(0.92, 20, -14, -4, 3, 1.0, (24, 0, 0), eyes=0.78, legs=SEAT), at(1.26, **over(1.3)), at(1.46, **over(0.88))], T=1.6, story='shuffles up, settles')
 
 
@@ -762,7 +775,7 @@ def dozing(late, more):
 
 clip('sit_together-loop-a', 3.0, PLEAN, loop=True, add=dozing(0.0, lambda t, p: p.update(mouth=p['mouth'] + 0.22 * env(t, 2.2, 2.5, 0.12, 0.12))), story='dozes against a friend, and chews on nothing')
 clip('sit_together-loop-b', 3.0, PLEAN, loop=True, add=dozing(0.8, wag(0.9, 1.5)), story='dozes against a friend; its tail is still awake')
-scene('sit_together-out-a', PLEAN, STAND, [at(0.3, 24, -19, 0, -3, 1.1, (22, 0, -8), eyes=1.0, legs=SEAT), at(0.6, 48, -4, 0, 0, 1.0, (56, 0, 0))], T=1.0, story='wakes, stands')
+scene('sit_together-out-a', PLEAN, SIT, [at(0.34, 24, -19, 0, -3, 1.15, (10, -4, -6), eyes=1.0, legs=SEAT)], T=1.0, add=blink(0.8), story='wakes, sits up')
 scene('sit_together-out-b', PLEAN, SIT, [at(0.3, 24, -19, 0, -3, 1.1, (22, 0, -8), eyes=1.0, legs=SEAT)], T=1.0, story='wakes, sits up')
 # With the panda: it leans its whole weight on the house at 2.05, and falls asleep there. What else is a roof for?
 UND = dict(yaw=20, H=-21, P=0, R=-3, N=0.92, head=(18, 6, -8), eyes=0.0, legs=SEAT)

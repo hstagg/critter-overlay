@@ -770,7 +770,26 @@ clip('mutual_groom-out-a', 0.6, PGA, STAND, R(0.28, 0.02, body=(78, -4, 0), h=0.
 clip('mutual_groom-out-b', 0.6, PGB, SIT, K(0.1, happy=1), K(0.101, happy=0), R(0.1, eyes=0.0), R(0.2, eyes=0.5), R(0.4, eyes=1), story='opens its eyes')
 LN = dict(body=(28, -10, 9), h=-7.0, head=(26, 5, 17), n=0.1, f=-10, u=-18, l=11, bl=7, eyes=0.0)
 PLN = posed(SIT, **LN)
-clip('sit_together-in-a', 1.6, STAND, PLN, R(0.3, 0.02, body=(50, 0, 0), h=0, head=(20, 0, 0), n=0.5), R(0.66, 0.02, body=(32, 8, 0), h=-2.5, head=(16, 4, 0), n=0.4, f=0, u=-6), R(0.92, body=(29, -14, -4), h=-7.3, head=(16, 4, -3), n=0.1, f=-14, u=-16, bl=0, eyes=0.78), R(1.22, 0.02, body=(28, -10, 13), bl=9, h=-7.1, head=(26, 7, 23), n=0.1, f=-10, u=-19, l=13, eyes=0.0), R(1.42, 0.02, body=(28, -10, 7.5), bl=6, h=-6.9, head=(26, 5, 15), n=0.12, f=-10, u=-17.5, l=10), add=wag(0.86, 1.15, 16), story='turns round, sits, leans too far, settles')
+SHUFFLE = 84.0                                                          # how much nearer it comes on its way to sitting down
+HOPS = ((0.07, 0.27), (0.35, 0.55))
+
+
+def hopped(t):
+    return (SHUFFLE / 2 * sum(min(1.0, max(0.0, (t - a) / (b - a))) for a, b in HOPS), 0.0)
+
+
+def hopping(t, p):
+    for a, b in HOPS:
+        u = (t - a) / (b - a)
+        if 0 < u < 1:
+            up = 15 * 4 * u * (1 - u)
+            p['y'] += up
+            p['hu'] += up
+            for k in 'lr':
+                p[k + 'u'] += up
+
+
+clip('sit_together-in-a', 1.6, STAND, PLN, R(0.3, 0.02, body=(50, 0, 0), h=0, head=(20, 0, 0), n=0.5), R(0.66, 0.02, body=(32, 8, 0), h=-2.5, head=(16, 4, 0), n=0.4, f=0, u=-6), R(0.92, body=(29, -14, -4), h=-7.3, head=(16, 4, -3), n=0.1, f=-14, u=-16, bl=0, eyes=0.78), R(1.22, 0.02, body=(28, -10, 13), bl=9, h=-7.1, head=(26, 7, 23), n=0.1, f=-10, u=-19, l=13, eyes=0.0), R(1.42, 0.02, body=(28, -10, 7.5), bl=6, h=-6.9, head=(26, 5, 15), n=0.12, f=-10, u=-17.5, l=10), add=adds(hopping, wag(0.86, 1.15, 16)), way=hopped, story='two hops nearer, turns round, sits, leans too far, settles')
 clip('sit_together-in-b', 1.6, SIT, PLN, R(0.25, head=(40, -2, 0), n=0.5), R(0.62, body=(30, -12, -4), bl=0, h=-6.2, head=(28, 0, 0), n=0.4), R(0.9, body=(30, -12, 5), bl=5, h=-6.8, eyes=0.78), R(1.24, 0.02, body=(28, -10, 12), bl=9, h=-7.1, head=(26, 7, 22), n=0.1, f=-10, u=-19, l=13, eyes=0.0), R(1.44, 0.02, body=(28, -10, 8), bl=6, h=-6.9, head=(26, 5, 15), n=0.12, f=-10, u=-17.5, l=10), add=wag(0.5, 0.95, 16), story='shuffles up, settles')
 
 
@@ -788,7 +807,7 @@ def dozing(late, more):
 
 clip('sit_together-loop-a', 3.0, PLN, loop=True, add=dozing(0.0, lambda t, p: p.update(beak=p['beak'] + 0.2 * (env(t, 2.1, 2.3, 0.08, 0.08) + env(t, 2.36, 2.56, 0.08, 0.08)))), story='dozing against a friend; smacks its bill')
 clip('sit_together-loop-b', 3.0, PLN, loop=True, add=dozing(0.7, wag(1.0, 1.5, 14)), story='dozing against a friend; a wag, in its sleep')
-clip('sit_together-out-a', 1.0, PLN, STAND, R(0.3, eyes=0.9, body=(28, -12, 3), bl=3, head=(20, 0, 4), n=0.4, f=-12, u=-8), R(0.56, 0.02, body=(46, 14, 0), h=-3, head=(24, 8, 0), n=0.3, f=14, u=-14, bl=0), R(0.78, 0.02, body=(70, -6, 0), h=1.2, head=(34, -6, 0), n=0.6, f=-2, u=2), story='wakes, gets up')
+clip('sit_together-out-a', 1.0, PLN, SIT, R(0.3, eyes=0.9, body=(28, -12, 3), bl=3, head=(20, 0, 4), n=0.4, f=-12, u=-8), R(0.62, eyes=1.1, head=(6, -4, 0), n=0.7), add=adds(blink(0.78), wag(0.45, 0.9, 16)), story='wakes, sits up')
 clip('sit_together-out-b', 1.0, PLN, SIT, R(0.3, eyes=0.9, body=(28, -12, 3), bl=3, head=(20, 0, 4), n=0.4, f=-12, u=-8), add=shake_head(0.45, 0.85, 12, 7), story='wakes, sits up')
 
 

@@ -359,6 +359,8 @@ def for_kit(clips, poses, fast, model, reach):
             pose = lambda t, f=pose, a=round(0.72 * T * fps) / fps, e=[q for q in ('eyes', 'eyel', 'eyer') if q in c.start]: {**f(t), **({q: 0.0 for q in e} if abs(t - a) < 0.4 / 7.5 else {})}
         scene = n.split('-')
         far = reach.get(f'{scene[0]}-{scene[-1]}', reach.get(scene[0]))
+        if far and way and scene[0] == 'sit_together':                   # it starts further off and comes nearer itself
+            far += round(way(T)[0])
         out[n] = Out(pose, T, name(c.raw(0.0) if c.loop else c.start), name(c.raw(0.0) if c.loop else c.end), loop=c.loop, fps=fps, path=way,
                      note=(f'reach {far}. ' if far else '') + c.story)
     return out
