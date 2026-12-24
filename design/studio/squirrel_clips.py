@@ -11,12 +11,23 @@ import ottsq_idles
 import ottsq_scenes
 from kit_act import blink, both, bump, hold, mirror, wave
 from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, move, rest, sway
-from squirrel_model import LOOKS, SIT, STAND, model
+from squirrel_model import LOOKS, SIT, STAND
+from squirrel_model import model as _model
 
 SPECIES, USES = 'squirrel', ('squirrel_model', 'otter_model')      # the scripts a picture depends on besides its pose
 CLIPS = Book()
 clip = CLIPS.clip
 BACK = mirror(STAND)
+
+
+def model(p):
+    """With `holds` in the pose, its two paws are saved again, to lay over what they hold."""
+    s = _model(p)
+    if p.get('holds'):
+        s.over = ['fl', 'fr'] + [n for n in s.over if n not in ('fl', 'fr')]
+    return s
+
+
 POSES = dict(stand=STAND, sit=SIT, back=BACK)
 LAG = dict(tail=0.10, tail_w=0.12, ear_l=0.05, ear_r=0.05)
 
@@ -137,16 +148,16 @@ def asleep(t):
 clip('nap', rest(NAP, asleep), 3.0, 'nap', 'nap', loop=True, fps=10)
 clip('settle', move(1.6, [
     (0, SIT), (0.2, dict(chest=(0, 57, 5), chest_p=66.0, head=(0, 119, 15), hpitch=-4.0, lid_l=0.5, lid_r=0.5, brow=0.0)),
-    (0.5, dict(yaw=32.0, hyaw=14.0, hip=(0, 34, -14), hip_p=26.0, chest=(0, 42, 18), chest_p=22.0, head=(-2, 90, 38), hpitch=0.0, lid_l=0.25, lid_r=0.25, tail=(16, 58, 104, 160), tail_w=(44, 74, 92, 100),
+    (0.5, dict(yaw=32.0, hyaw=14.0, hip=(0, 34, -14), hip_p=26.0, chest=(0, 42, 18), chest_p=22.0, head=(-2, 90, 38), hpitch=0.0, lid_l=0.25, lid_r=0.25, tail=(6, 38, 60, 110), tail_w=(72, 94, 112, 124), puff=1.0,
                fl=(11, 0, 42), fr=(-14, 0, 40), bl=(21, 0, 4), br=(-22, 0, 4), bl_w=18.0, br_w=18.0)),
-    (0.8, but(NAP, yaw=52.0, chest=(-4, 28, 17), head=(-9, 66, 43), hpitch=-4.0, hroll=3.0, fat=1.09, lid_l=0.5, lid_r=0.5, brow=0.0, tail=(14, 40, 62, 90), tail_w=(48, 88, 126, 150), puff=0.95, ear_l=-6.0, ear_r=-6.0, ear_wl=0.0, ear_wr=0.0)),
-    (1.22, but(NAP, hroll=8.0, lid_l=0.8, lid_r=0.8, brow=0.0, tail=(0, 8, 14, 30), tail_w=(60, 116, 176, 216), puff=0.80, ear_l=-28.0, ear_r=-22.0, ear_wl=26.0, ear_wr=20.0)), (1.6, NAP)],
+    (0.8, but(NAP, yaw=52.0, chest=(-4, 28, 17), head=(-9, 66, 43), hpitch=-4.0, hroll=3.0, fat=1.09, lid_l=0.5, lid_r=0.5, brow=0.0, tail=(0, 18, 24, 44), tail_w=(68, 108, 146, 172), puff=0.88, ear_l=-6.0, ear_r=-6.0, ear_wl=0.0, ear_wr=0.0)),
+    (1.22, but(NAP, hroll=8.0, lid_l=0.8, lid_r=0.8, brow=0.0, tail=(-6, 4, 2, 14), tail_w=(63, 118, 178, 212), puff=0.74, ear_l=-28.0, ear_r=-22.0, ear_wl=26.0, ear_wr=20.0)), (1.6, NAP)],
     dict(fr=[(0.2, 0.44, 4), (0.62, 0.78, 3)], fl=[(0.26, 0.5, 4), (0.68, 0.84, 3)], bl=[(0.48, 0.70, 11)], br=[(0.56, 0.80, 11)]),
     lag=dict(tail=0.10, tail_w=0.12), own=dict(fr=[(-1, 0.32, 0.12)], fl=[(-1, 0.38, 0.12)])), 1.6, 'sit', 'nap')
 clip('wake', move(1.3, [
     (0, NAP), (0.12, dict(ear_l=8.0, ear_wl=0.0)), (0.22, dict(ear_l=2.0, ear_r=8.0, ear_wr=0.0, lid_r=0.4, head=(-9, 76, 41), hpitch=-4.0)),
-    (0.34, dict(lid_l=0.0, lid_r=0.0, wide=1.12, head=(-7, 82, 41), hpitch=6.0, hroll=0.0, hyaw=10.0, tail=(2, 14, 18, 34), tail_w=(60, 114, 172, 210), puff=0.82)),
-    (0.60, dict(yaw=36.0, hyaw=2.0, hip=(0, 34, -14), hip_p=24.0, hip_w=0.0, chest=(0, 47, 16), chest_p=30.0, chest_w=0.0, belly=2.0, fat=1.0, head=(-2, 97, 34), tail=(9, 32, 56, 88), tail_w=(54, 94, 128, 148), puff=0.94,
+    (0.34, dict(lid_l=0.0, lid_r=0.0, wide=1.12, head=(-7, 82, 41), hpitch=6.0, hroll=0.0, hyaw=10.0, tail=(-2, 10, 10, 26), tail_w=(64, 112, 160, 190), puff=0.76)),
+    (0.60, dict(yaw=36.0, hyaw=2.0, hip=(0, 34, -14), hip_p=24.0, hip_w=0.0, chest=(0, 47, 16), chest_p=30.0, chest_w=0.0, belly=2.0, fat=1.0, head=(-2, 97, 34), tail=(2, 28, 46, 84), tail_w=(70, 98, 124, 140), puff=0.94,
                 fl=(11, 0, 38), fr=(-13, 0, 36), bl=(21, 0, 4), br=(-22, 0, 4))),
     (0.86, dict(yaw=6.0, hyaw=0.0, hip=(0, 35, -6), hip_p=54.0, chest=(0, 65, 1), chest_p=76.0, head=(0, 133, 7), tail=(14, 52, 84, 150), tail_w=(62, 78, 92, 98), puff=1.04, belly=0.0)),
     (1.02, but(SIT, chest=(0, 59, 1), head=(0, 125, 9), wide=1.05, tail=(12, 58, 90, 178), tail_w=(72, 80, 86, 88))), (1.3, SIT)],
@@ -226,7 +237,7 @@ BALL = but(SIT, y=30.0, yaw=20.0, hip=(0, 30, -8), hip_p=66.0, chest=(0, 52, 2),
            tail=(2, 36, 74, 136), tail_w=(64, 78, 84, 86), wide=1.14, mouth=0.3, ear_l=-14.0, ear_r=-14.0)
 ottsq_idles.add(CLIPS, POSES, SIT, HELD, BALL, q=0.88, ear=1.0, whip=flick, tail_in=0.09)
 HALFWAY = but(SIT, yaw=40.0, hyaw=30.0, hip=(0, 42, -14), hip_p=36.0, chest=(0, 64, 14), chest_p=50.0, head=(2, 124, 28))
-ottsq_scenes.add(CLIPS, POSES, model, STAND, SIT, HALFWAY, low=0.0, line=(114.0, 108.0), cheek=(124.0, -3.0))
+ottsq_scenes.add(CLIPS, POSES, _model, STAND, SIT, HALFWAY, low=0.0, line=(114.0, 108.0), cheek=(124.0, -3.0))
 BOW = but(STAND, hip=(0, 53, -26), hip_p=-14.0, chest=(0, 30, 28), chest_p=-8.0, head=(0, 66, 62), hpitch=8.0, fl=(13, 0, 62), fr=(-13, 0, 54), tail=(66, 84, 104, 140))
 REACH = but(STAND, hip=(0, 43, -14), hip_p=8.0, chest=(0, 58, 36), chest_p=18.0, head=(0, 116, 68), hpitch=16.0, fl=(13, 0, 30), fr=(-13, 0, 44), tail=(16, 44, 88, 150))
 WALL = but(STAND, off=200.0, hip=(0, 42, 20), hip_p=84.0, chest=(0, 92, 18), chest_p=80.0, belly=0.0, fat=0.97, head=(0, 150, 0), hyaw=36.0, hpitch=10.0, fl=(15, 116, 58), fr=(-15, 100, 58), fl_p=90.0, fr_p=90.0,
@@ -235,9 +246,9 @@ ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.0, h
 
 
 # --- something in its paws: the acorn is a picture of its own, laid at the record's `grip` with the paws (scene.over) on top ------------------------
-NUT = but(SIT, chest=(0, 62, 2), head=(0, 127, 11), hpitch=-4.0, fl=(12, 70, 52), fr=(-12, 70, 52), look=(0.0, -3.0))
+NUT = but(SIT, holds=1.0, chest=(0, 62, 2), head=(0, 127, 11), hpitch=-4.0, fl=(12, 70, 52), fr=(-12, 70, 52), look=(0.0, -3.0))
 POSES['nut'] = NUT
-clip('nut-take', move(0.9, [(0, SIT), (0.10, dict(look=(4.0, -1.0), wide=1.14, ear_l=10.0, ear_r=10.0)), (0.24, but(SIT, chest=(3, 60, 6), head=(8, 122, 16), hyaw=20.0, hpitch=-3.0, wide=1.16, look=(3.0, -2.0), fl=(26, 56, 54), fr=(4, 54, 58))),
+clip('nut-take', move(0.9, [(0, but(SIT, holds=1.0)), (0.10, dict(look=(4.0, -1.0), wide=1.14, ear_l=10.0, ear_r=10.0)), (0.24, but(SIT, holds=1.0, chest=(3, 60, 6), head=(8, 122, 16), hyaw=20.0, hpitch=-3.0, wide=1.16, look=(3.0, -2.0), fl=(26, 56, 54), fr=(4, 54, 58))),
                             (0.42, {}), (0.58, but(NUT, chest=(0, 66, -1), head=(0, 135, 6), hpitch=5.0, happy=1.0, lid_l=1.0, lid_r=1.0, fl=(12, 58, 40), fr=(-12, 58, 40), ear_l=-8.0, ear_r=-8.0, tail=(0, 46, 78, 162))),
                             (0.72, dict(lid_l=0.0, lid_r=0.0, happy=0.0)), (0.9, NUT)], lag=dict(tail=0.10, tail_w=0.12, ear_l=0.05, ear_r=0.05), own=HANDS), 0.9, 'sit', 'nut', note='the giver lets go at 0.42')
 
@@ -262,6 +273,6 @@ def nibbling(t):
 
 clip('nut-nibble', rest(NUT, nibbling, blink(1.34)), 1.8, 'nut', 'nut', loop=True)
 clip('nut-tuck', move(1.4, [(0, NUT), (0.12, dict(look=(-5.0, 0.0), wide=1.08)), (0.26, dict(hyaw=-28.0, head=(-4, 129, 9))), (0.40, dict(look=(5.0, 0.0))), (0.54, dict(hyaw=28.0, head=(4, 129, 9))),
-                            (0.76, but(SIT, chest=(-6, 60, 2), chest_w=-24.0, head=(-9, 124, 9), hyaw=-24.0, hpitch=-6.0, look=(-3.0, -3.0), lean=-5.0, fl=(-22, 50, 32), fr=(-40, 46, 14), tail=(8, 58, 94, 180), tail_w=(66, 72, 76, 74))),
-                            (0.98, {}), (1.14, but(SIT, chest=(0, 63, 0), head=(0, 131, 6), hpitch=11.0, look=(0.0, 5.0), tail=(4, 47, 78, 162))), (1.28, {}), (1.4, SIT)],
+                            (0.76, but(SIT, holds=1.0, chest=(-6, 60, 2), chest_w=-24.0, head=(-9, 124, 9), hyaw=-24.0, hpitch=-6.0, look=(-3.0, -3.0), lean=-5.0, fl=(-22, 50, 32), fr=(-40, 46, 14), tail=(8, 58, 94, 180), tail_w=(66, 72, 76, 74))),
+                            (0.98, {}), (1.14, but(SIT, holds=1.0, chest=(0, 63, 0), head=(0, 131, 6), hpitch=11.0, look=(0.0, 5.0), tail=(4, 47, 78, 162))), (1.28, {}), (1.4, but(SIT, holds=1.0))],
                       lag=dict(tail=0.10, tail_w=0.12), own=HANDS, over=lambda t: dict(fl=(0, -5 * wave(t, 0.76, 1.0, 2), 0), fr=(0, -5 * wave(t, 0.76, 1.0, 2), 0))), 1.4, 'nut', 'sit', note='the nut is out of sight from 0.80')

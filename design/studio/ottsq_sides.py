@@ -17,8 +17,9 @@ import kit_out as KO
 INK, PAPER, WORDS = (39, 33, 48, 255), (52, 44, 66, 255), (190, 178, 208, 255)
 
 
-def sheet(name, before, zoom=2):
+def sheet(name, before):
     mod = importlib.import_module(name + '_clips')
+    zoom = round(1 / K.PX)                                               # about a pixel a unit
     rows = [('sitting', 'sit.png', 'sit'), ('standing', 'walk.png', 'stand')]
     s, f, got = K.PX * zoom, KO._font(15), []
     for word, old, pose in rows:
@@ -44,8 +45,9 @@ def sheet(name, before, zoom=2):
     return path
 
 
-def versions(name, moments, zoom=2):
+def versions(name, moments):
     mod, f = importlib.import_module(name + '_clips'), KO._font(15)
+    zoom = round(1 / K.PX)
     with KO.gate():
         gs = [K.solve(mod.model(mod.CLIPS[c].pose(float(t)))) for c, t in (m.split(':') for m in moments.split())]
         rows = [(look, [K.colour(g, mod.LOOKS[look], zoom) for g in gs]) for look in mod.LOOKS]
