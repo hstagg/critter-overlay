@@ -122,6 +122,34 @@ gain is plain at real size." The hunt passed all nine lines again. 17 of 19 film
 | The scratch is faint; the drop from the wall is one pose | taste | left |
 | The hunt has no creep; the pats after it are small | taste | left: the creep is the near miss's |
 
+## Round 6 (24 Dec, a fourth fresh judge: six films)
+
+Nothing above minor. Five films "show"; the tail chase not yet, for lying "across the back and cheek like an arm" seen from behind.
+
+| What was seen | Ruled | What changed |
+|---|---|---|
+| Tail chase: from behind the tail crosses its cheek; its eyes face us, not the tail | defect, minor | the tail lower, its eyes and head turned further back to it |
+| Hunt: it sinks but never creeps (the third judge in a row to say so) | taste, taken | two slow low steps before it settles |
+| Tussle: the big cuff is low and half hidden | taste, taken | paw up and back, then across at cheek height |
+| Hedgehog: eyes half shut as the paw touches: cross, not wary | defect | wide open |
+| Hedgehog: the nose goes a little into the quills | defect, tiny | stops short |
+| The scratch reaches the jaw, not the ear | taste, taken | higher |
+| Half-shut eyes for one frame of a blink | taste | left: a blink has a middle |
+
+## Round 7 (24 Dec, a fifth fresh judge: the six films changed since)
+
+"Yes: it notices, sinks, creeps, goes flat, wiggles its rump under a dead-still head, holds about 0.3 s, then springs in one push and lands
+paws first. The crouch has the position and tension the developer described, and beside today's it is plainly better; only the landing is a little
+bunched." Nothing major. All six films "show".
+
+| What was seen | Ruled |
+|---|---|
+| Scratch: the hind leg hides behind the head | defect, minor: next |
+| Tussle: the paw drawn back crosses its own muzzle | defect, minor: next |
+| Hunt: the hind legs tuck before the front paws touch | defect, minor: next |
+| Tail chase: the tail crosses the cheek for two frames | taste |
+| Hedgehog: the spines cover its muzzle for three frames; tussle: it sits in one frame; stripes bend a little in the wiggle | defects, tiny |
+
 ## The golden kitten, round 1 (24 Dec, a fresh critic)
 
 | What was seen | Ruled | What changed |
