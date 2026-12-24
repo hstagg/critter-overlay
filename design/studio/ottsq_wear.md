@@ -1,0 +1,33 @@
+# What the otter and the squirrel can wear, clip by clip
+
+Tried 24 December in every clip of both (83 of the otter's, 76 of the squirrel's): a bobble hat, round glasses and a scarf with an end that hangs.
+`python design/studio/ottsq_wardrobe.py all otter|squirrel FOLDER [clip ...] [--wear item,item]` draws it again. Seen as drawings, not in the game.
+
+**On the head and on the face: nothing has to come off, in any clip.** On its back, curled up, on its belly, on the wall and walking away, a hat stays on the
+crown and glasses stay on the eyes (and are not drawn when the face is turned away).
+
+**At the neck: only what hangs.** A collar, a bow tie or the ring of a scarf is right in every clip. An end, a tie or a pendant goes through the floor when
+the neck is lower than it is long, so it needs a second drawing without that part.
+
+| | Otter (neck under 42 units) | Squirrel (neck under 44 units) |
+|---|---|---|
+| All of the clip | nap, slide, belly-roll, stare_contest-a-loop | nap |
+| Part of it | settle, wake, belly-roll-in, belly-roll-out, slide-in, stare_contest-a-out, play_bow-a, play_bow-b, stretch, splash_play-a | settle, wake, play_bow-a, play_bow-b, stretch |
+
+**On the back (a cape, a sword): two shapes,** one for a body that is upright and one for a body that is level. The poses a clip starts and ends in say which
+(`level()` in `ottsq_wardrobe.py`), and a clip that goes between them changes once, where the neck is half way.
+
+**Worth knowing**
+
+| Clips | What happens | What to do |
+|---|---|---|
+| groom (both) | the paws go over the face, and so over glasses and the edge of a hood | right as it is: the paws are on the sheet laid last |
+| nut-take, nut-turn, nut-nibble, nut-tuck (squirrel) | paws and acorn in front of the chest hide a pendant or a tie | right as it is |
+| nap (squirrel) | the tail lies over the neck | right as it is |
+| climb (both) | nothing goes past the wall: measured with ten hats, the widest (the astronaut's globe) ends where the paws do | nothing |
+| sit_together, mutual_groom (both) | a wide hat meets the friend's head | the one in front covers the other's; see the film `15-together` |
+| walk-away, dash-away (both) | the head is further off than the neck, so its outline must not be cut out of a scarf or a cape | `kit_wear.lay` should cut only when the head is the nearer |
+| everything with a hood (squirrel) | its ears stand up behind the hood; today's game hides them | the ears are in the picture, so hiding them needs a second set of drawings; I would leave them out in the open |
+
+**How finely to draw the views.** Over every clip, for the head / the neck: every 5 degrees 90 / 141 pictures (otter) and 88 / 97 (squirrel); every 10 degrees 38 / 68 and
+34 / 52; every 15 degrees 21 / 42 and 21 / 33. The furthest a hat is then drawn from its true place at real size: 1.3, 2.6 and 3.9 pixels on the otter.
