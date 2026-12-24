@@ -139,7 +139,7 @@ def model(p, version=''):
         s.group('stem', k=1)
         s.limb('stem', a, b, 4.2, 4.2, part='stem', rest=((0, 0, 0), 68))
         s.group('leaf', k=1)
-        s.egg('leaf', H + R @ v3(-15.5 * t, -13, 72), (4.4, 11.5, 2.6), R @ rot(0, 0, 14 * t), part='leaf')
+        s.egg('leaf', b - R @ v3(3.0 * t, 11.5, -1), (4.6, 11.5, 2.6), R @ rot(0, 0, 22 * t), part='leaf')                # it hangs from the free end, clear of its nose
     # --- the record
     C = K.camera()
     hc = C @ H
