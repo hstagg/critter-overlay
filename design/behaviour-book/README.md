@@ -1,0 +1,83 @@
+# The Little Beast Behaviour Book
+
+The Collection's second tab. Everything the critters do has a page; a page fills
+in once the player has watched it happen on their own desk. "Behaviour Book" is
+its short name on tabs and pop-ups.
+
+Mood: a keeper's notebook. One dry line of observation per page, the critters
+playing the scene on a small lit stage, and an ink stamp with the tier and the
+day. It wears the app's own dark purple; the only new thing is the stamp.
+
+`mock.py` draws every screen at the app's real size from `gui/palette.gd`'s
+colours, `book.gd`'s words and stills of the real critters (`stills.gd`).
+Pictures are in `mock/`.
+
+## Three directions
+
+| | What it is | For | Against |
+|---|---|---|---|
+| **A, the open book** (picked) | A cover beside the contents. Anything clicked opens two facing pages: a list on the left, one page on the right. | The only one where a new player found "everything a rabbit does" unprompted. The front stays one screen at any number of pages. Reads as a book. | One picture at a time. |
+| B, the stamp album | Chapters as tabs over a wall of picture cards; a card opens a full page. | The prettiest first sight, and the largest picture. | About six cards a screen: 100 rows at 300 pages. Many scenes to draw at once, so the most memory. |
+| C, the spotting sheet | Every page as a line to tick, in three columns, with a card at the side. | Everything in one look, like a bird-spotting list. | Already full at 55 pages; a wall of names with no pictures to chase. |
+
+What A took from the others: B's ladder of stamps, C's idea of one list for the
+whole book.
+
+## Finding your way at 300 pages
+
+- The front has a fixed size: chapters, critters and stamps, never pages.
+- Every way in opens the same list, under chapter headings: a chapter, a
+  critter, a stamp, what is new, what is not seen yet, or typed words.
+- All / Seen / Not yet narrows any list; the list scrolls by itself, and the
+  page beside it stays put.
+- Pages come from the game's own tables (`book.gd`), so a new move or scene has
+  its page, chapter, tier and place in every list without any layout work.
+
+## The tier rule
+
+Each critter in a scene scores for its own rarity: Common 0, Rare 1, Epic 2,
+Legendary 3. Add them up.
+
+| Total | Stamp | For example |
+|---|---|---|
+| 0 | Common | two everyday critters |
+| 1 | Rare | one Rare critter |
+| 2 | Epic | an Epic critter, or two Rare ones |
+| 3 to 5 | Legendary | a Legendary visitor, or an Epic with a Rare |
+| 6 | Mythic | two Legendary visitors at once |
+
+A page keeps its best stamp, and says in a sentence what would better it. A page
+not seen yet shows the least stamp it could get. Mythic exists only in the book:
+no critter is Mythic, and no odds change.
+
+## Rounds with first-time players
+
+Each critic is a fresh reader given only the dark pictures.
+
+**Round 1, all three directions.** All three critics tripped on the same things:
+the counts in the tabs clashed with the sidebar's; no way to search or to list
+everything not seen; unnamed critter shadows; "best cast" is jargon; a long name
+was cut off; the stamp covered the picture or the text; "Seen 1 times"; the
+cover took a third of the front and did nothing.
+
+**Changed for round 2 (A only).** No counts in the tabs. "Find a page" on the
+front and on every list. A "Not seen" way in. Names under the critters. "Best
+cast" became "Stamped for". The list is wider and long names end in dots. The
+stamp stands beside the title. "Open the book" under the cover, and the cover
+itself opens it.
+
+**Round 2, a fresh critic on A.** Found the rabbit's pages and the unseen ones at
+once, and said the layout survives 312 pages. Stuck on: pills that mixed three
+ideas; a row of stamps that looked like buttons and showed Common filled in after
+one Rare sighting; "0 of 7" hiding that six are in the full edition; faint
+shadows; empty space low on short pages; "Your doing" and "Meetings" as vague
+names; two numbers that looked the same ("9 of 23"). Wanted a short goal: what
+can I see right now?
+
+**Changed for round 3.** The stamps stand apart under their own word. The row of
+stamps on a page became one sentence about the next one. Legends says how many of
+its pages are in the full edition. Unseen pages have a taller picture. "Your
+doing" is now "Because of you", "Meetings" is "Chance meetings". Pages are counted
+as "Page 9 of 23". The front no longer has a search field (every list has one).
+The daily prompt became "You could see this now", picked from who is out on the
+desk at that moment.

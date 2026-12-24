@@ -24,7 +24,7 @@ W, H = 1100, 760
 DATA = json.loads((STILLS / "pages.json").read_text(encoding="utf-8"))
 PAGES = {p["id"]: p for p in DATA["pages"]}
 ORDER = [p["id"] for p in DATA["pages"]]
-CHAPTERS = DATA["chapters"]
+CHAPTERS = [[c, {"yours": "Because of you", "meetings": "Chance meetings"}.get(c, n), a] for c, n, a in DATA["chapters"]]   # as book.gd has them since the stills
 LOOK = "dusklit" if THEME == "dark" else "light"
 TIERS = ["common", "rare", "epic", "legendary", "mythic"]
 FILL = dict(L.TIER, mythic="#FF8A5C")
@@ -144,11 +144,11 @@ def seg(names, on, cls=""):
 
 def header(right=""):
     return ('<div class="hrow"><h2>Collection</h2>%s<span style="flex:1"></span>%s</div>'
-            % (seg(['Critters <i class="cnt" style="font-style:normal">6/32</i>', 'Behaviour Book <i class="cnt" style="font-style:normal">%d/%d</i>' % (len(SEEN), total())], 1, "big"), right))
+            % (seg(["Critters", "Behaviour Book"], 1, "big"), right))
 
 
 def total():
-    return len(PAGES) + 12          # with the dragon's pages, which are not on this branch
+    return len(PAGES) + len(LOCKED)          # with the dragon's pages, which are not on this branch
 
 
 def chapter(cid):
@@ -159,7 +159,7 @@ def chapter(cid):
 
 
 def ch_total(cid):
-    return len(chapter(cid)) + (6 if cid == "legends" else 0)
+    return len(chapter(cid))
 
 
 def name(pid):
@@ -171,7 +171,7 @@ def ch_seen(cid):
 
 
 def window(body):
-    side = L.sidebar("Collection").replace("6/32", "22/%d" % (32 + total()))
+    side = L.sidebar("Collection")
     return ('<div class="w" style="%s">%s<div class="main"><div class="tb"><span>&minus;</span><span>&#9744;</span><span>&times;</span></div>%s</div></div>'
             % (L.var(LOOK), side, body))
 
@@ -209,8 +209,8 @@ def toasts():
                 % (edge, left, edge, kick, title, sub, edge))
     return ('<div style="%s;width:392px;height:330px;padding:16px;background:linear-gradient(160deg,#36506B,#1F2C40);color:var(--ink)">' % L.var(LOOK)
             + one("New in the Behaviour Book", name("pair:near_miss"), "Click to turn to its page.", '<div style="margin:-2px -4px">%s</div>' % stamp("rare", "23 Dec", 66, -9), FILL["rare"])
-            + one("Better stamp", name("pair:sniff"), "Now Epic: a Snow kitten was in it.", '<div style="margin:-2px -4px">%s</div>' % stamp("epic", "23 Dec", 66, -9), FILL["epic"])
-            + one("Behaviour Book", "3 new stamps", "Shall we play, The nap and 1 more.", '<div style="width:60px;display:flex;justify-content:center">%s</div>' % cover(44, 62), "var(--acc)")
+            + one("Better stamp", name("pair:sniff"), "Its page is now Epic: a Snow kitten was in it.", '<div style="margin:-2px -4px">%s</div>' % stamp("epic", "23 Dec", 66, -9), FILL["epic"])
+            + one("Behaviour Book", "3 new stamps", "Shall we play, The nap, The hunt.", '<div style="width:60px;display:flex;justify-content:center">%s</div>' % cover(44, 62), "var(--acc)")
             + "</div>")
 
 
