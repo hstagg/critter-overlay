@@ -744,7 +744,7 @@ _r = [k for k in _r if k[0] < _b + 0.25]                                # then i
 clip('play_bow-b', 2.2, SIT, None, R(0.30, 0.02, body=(34, -12, 0), h=-6, head=(62, -4, 0), n=0.6, eyes=1.2), R(0.5, 0.02, body=(56, 0, 0), h=-1, head=(68, 0, 0), n=0.6, f=4, u=-6, eyes=1.0), R(0.74, 0.02, **BOWB), R(1.06, **BOWB), _r,
      R(2.06, body=(34, -12, 0), h=-6.4, head=(18, 2, 0), n=0.3, f=-12, u=-10), add=wag(0.7, 1.1, 26, 5), story='copies it, half a second late')
 GA = dict(body=(82, 10, 0), h=0, head=(78, 8, 0), n=0.8, f=30, u=-26, eyes=1.0, tail=(26, 0))
-GB = dict(body=(52, 4, 0), h=-5.4, head=(16, -2, 14), n=0.7, f=14, u=-20, bf=2, eyes=0.0, tail=(16, 0))
+GB = dict(body=(52, 4, 0), h=-5.4, head=(-8, -2, 12), n=0.7, f=14, u=-20, bf=2, eyes=0.0, tail=(16, 0))
 PGA, PGB = posed(STAND, **GA), dict(posed(SIT, **GB), happy=1.0)
 
 
@@ -767,7 +767,7 @@ def billed(t, p):
 
 
 clip('mutual_groom-in-a', 0.6, STAND, PGA, R(0.3, 0.02, body=(80, 4, 0), h=0, head=(66, 0, 0), n=0.7, f=10, u=-8), story='leans over')
-clip('mutual_groom-in-b', 0.6, SIT, PGB, R(0.3, 0.02, body=(42, -4, 0), h=-6, head=(34, 0, 10), n=0.5, f=0, u=-12, eyes=0.4), R(0.44, eyes=0.0), K(0.5, happy=0), K(0.501, happy=1), story='tips its cheek up')
+clip('mutual_groom-in-b', 0.6, SIT, PGB, R(0.3, 0.02, body=(42, -4, 0), h=-6, head=(10, 0, 6), n=0.5, f=0, u=-12, eyes=1), R(0.42, eyes=0.0), K(0.5, happy=0), K(0.501, happy=1), story='tips its cheek up')
 clip('mutual_groom-loop-a', 1.6, PGA, loop=True, add=billing, story='nibbles a friend tidy')
 clip('mutual_groom-loop-b', 1.6, PGB, loop=True, add=billed, story='eyes shut, pushing into it')
 clip('mutual_groom-out-a', 0.6, PGA, STAND, R(0.28, 0.02, body=(78, -4, 0), h=0.6, head=(56, -6, 0), n=0.7, f=2, u=0, eyes=1), story='there')

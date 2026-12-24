@@ -719,7 +719,7 @@ def bounce(t, p, a, b, high=26):
 
 
 GRA = at(0.6, 88, 0, 3, 0, 1.45, (78, 8, 0), eyes=1.0)
-GRB = at(0.6, BYAW, -3, -4, 0, 1.38, (30, 0, 12), happy=1)              # a cheek, not a nose
+GRB = at(0.6, BYAW, -3, -4, 0, 1.38, (10, 0, 12), happy=1)              # a cheek, not a nose
 PGRA = side_on(posed(GRA))
 
 
@@ -742,11 +742,11 @@ def washed(t, p):
 
 
 scene('mutual_groom-in-a', STAND, PGRA, [at(0.3, 88, 0, 1, 0, 1.2, (80, 0, 0))], T=0.6, story='leans over')
-scene('mutual_groom-in-b', SIT, posed(GRB), [at(0.16, 30, -10, -5, 0, 1.05, (40, 0, 4), eyes=1, legs=SEAT), at(0.32, BYAW, -6, -4, 0, 1.25, (34, 0, 8), eyes=1, happy=0, legs=SEAT), at(0.42, BYAW, -4, -4, 0, 1.3, (32, 0, 10), eyes=0.0, happy=0, legs=SEAT)], T=0.6, story='stands up tall and sticks its neck out')
+scene('mutual_groom-in-b', SIT, posed(GRB), [at(0.16, 30, -10, -5, 0, 1.05, (30, 0, 4), eyes=1, legs=SEAT), at(0.32, BYAW, -6, -4, 0, 1.25, (16, 0, 8), eyes=1, happy=0, legs=SEAT), at(0.42, BYAW, -4, -4, 0, 1.3, (12, 0, 10), eyes=0.0, happy=0, legs=SEAT)], T=0.6, story='stands up tall and sticks its neck out')
 clip('mutual_groom-loop-a', 1.6, PGRA, loop=True, add=washing, story='rubs its nose up a cheek, slowly, twice')
 clip('mutual_groom-loop-b', 1.6, posed(GRB), loop=True, add=washed, story='eyes shut: do me, please')
 scene('mutual_groom-out-a', PGRA, STAND, [at(0.3, 88, 0, 0, 0, 1.15, (78, -4, 0))], T=0.6, story='there')
-scene('mutual_groom-out-b', posed(GRB), SIT, [at(0.1, BYAW, -4, -4, 0, 1.3, (30, 0, 10), eyes=0.0, legs=SEAT), at(0.2, 42, -7, -5, 0, 1.2, (30, 0, 6), eyes=1.0, legs=SEAT), at(0.35, 32, -10, -6, 0, 1.1, (24, 0, 2), eyes=1.0, legs=SEAT)], T=0.6, story='opens its eyes')
+scene('mutual_groom-out-b', posed(GRB), SIT, [at(0.1, BYAW, -4, -4, 0, 1.3, (10, 0, 10), eyes=0.0, legs=SEAT), at(0.2, 42, -7, -5, 0, 1.2, (16, 0, 6), eyes=1.0, legs=SEAT), at(0.35, 32, -10, -6, 0, 1.1, (24, 0, 2), eyes=1.0, legs=SEAT)], T=0.6, story='opens its eyes')
 # facing us, leaning towards the left of the page, where the other one is
 LEANP = at(1.2, 24, -20, 0, -5, 1.2, (24, 4, -15), eyes=0.0, legs=SEAT)
 PLEAN = posed(LEANP)
