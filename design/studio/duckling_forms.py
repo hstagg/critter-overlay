@@ -87,8 +87,11 @@ class Build:
         """Breath and dust: [(x, y, z, r)], each drawn where the pose says."""
         if puffs:
             self.group(part, k=5 if part == 'puff' else 1)
-            for x, y, z, r in puffs:
-                self.egg(part, (x, y, z), max(r, 0.8), part=part)
+            for x, y, z, r, *tail in puffs:
+                if tail:                                               # a drop on its way, its tail behind it: (x, y) of the tail's end from its middle
+                    self.chain(part, [(x, y, z), (x + tail[0], y + tail[1], z)], [max(r, 0.8), max(r * 0.3, 0.5)], part=part)
+                else:
+                    self.egg(part, (x, y, z), max(r, 0.8), part=part)
 
 
 def pose_puffs(at, t, body):

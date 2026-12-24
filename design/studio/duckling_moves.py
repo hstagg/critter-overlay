@@ -703,17 +703,20 @@ clip('sit_together-out-a', 1.0, PLN, STAND, R(0.3, eyes=0.9, body=(28, -12, 3), 
 clip('sit_together-out-b', 1.0, PLN, SIT, R(0.3, eyes=0.9, body=(28, -12, 3), bl=3, head=(20, 0, 4), n=0.4, f=-12, u=-8), add=shake_head(0.45, 0.85, 12, 7), story='wakes, sits up')
 
 
-def splashes(*at, colour_z=20.0):
-    """Drops thrown up: at = [(time, x, y, how many, how wide, how high)]."""
+def splashes(*at):
+    """Water thrown up: at = [(time, x, z, how many, how wide, how high, how big)]. Each drop goes up and falls back under its own weight."""
     def fx(t, p):
         out = []
-        for n, (t0, x, y, many, wide, high) in enumerate(at):
-            a = (t - t0) / 0.5
-            if 0 < a < 1:
-                for i in range(many):
-                    u = (i + 0.5) / many * 2 - 1
-                    k = 0.75 + 0.25 * ((i * 5 + n) % 4) / 3
-                    out.append((p['x'] - x + u * wide * a * k, y + high * k * 4 * a * (1 - a) * (1 - 0.45 * abs(u)) - 6 * a, p['z'] + colour_z + 14 * ((i % 3) - 1), (5.5 if i % 2 else 3.8) * (1 - 0.5 * a)))
+        for n, (t0, x, z, many, wide, high, big) in enumerate(at):
+            for i in range(many):
+                u, k = (i + 0.5) / many * 2 - 1, 0.62 + 0.38 * ((i * 5 + n * 3) % 7) / 6
+                life = 0.30 + 0.30 * k                                  # the high ones are up longest
+                a = (t - t0 - 0.02 * (i % 3)) / life
+                if 0 < a < 1:
+                    r, up = big * (1.0 if i % 2 else 0.68) * (1 - 0.35 * a), high * k * 4 * (1 - 0.35 * abs(u))
+                    vx, vy = u * wide * k, up * (1 - 2 * a)
+                    n1 = 2.4 * r / max(60.0, math.hypot(vx, vy))
+                    out.append((p['x'] - x + 38 * u + vx * a, 4 + up * a * (1 - a), p['z'] + z + 12 * ((i % 3) - 1), r, -vx * n1, -vy * n1))
         return tuple(out)
     return fx
 
@@ -724,7 +727,7 @@ clip('splash_play-b', 2.8, SIT, None, R(0.14, 0.02, body=(40, -6, 0), h=-5, head
      R(1.10, 0.02, body=(62, 6, 0), h=-3.6, head=(60, -2, 0), n=0.6, f=4, u=-8, eyes=1, feet=(26, 12)), R(1.72, 0.02, body=(62, 10, 0), h=-3.6, head=(60, -4, 0), n=0.6, f=6, u=-8, feet=(26, 12)),
      R(1.86, w=FOLD), R(2.0, 0.02, body=(46, -8, 0), h=-3, head=(24, 2, 0), n=0.3, f=-4, u=-8, fluff=0.5, eyes=0.0), R(2.36, body=(38, -10, 0), h=-5, head=(18, 2, 0), n=0.3, f=-8, u=-10, fluff=0.5, eyes=0.0), R(2.6, fluff=0.0, eyes=1),
      add=adds(flaps(1.12, 1.78, 5.0, (1, 96, 16), (1, 8, 20), 4.0), shake_head(1.98, 2.45, 22, 13), wag(1.95, 2.7, 26)),
-     fx=splashes((_b, 0, 6, 12, 95, 62), (1.24, 34, 8, 7, 60, 54), (1.44, 34, 8, 7, 66, 60), (1.64, 34, 8, 7, 60, 54), (2.02, 0, 120, 8, 120, 30), (2.2, 0, 120, 8, 120, 26)), story='SPLASH')
+fx=splashes((_b, 0, 78, 15, 130, 150, 8.5), (_b + 0.03, 0, -70, 8, 150, 170, 9), (1.18, 62, 70, 9, 70, 130, 8), (1.38, 62, 70, 9, 78, 140, 8), (1.58, 62, 70, 9, 70, 130, 8), (1.98, 0, 74, 10, 130, 80, 5.5), (2.16, 0, 74, 10, 130, 70, 5.5)), story='SPLASH')
 SNUG = dict(LOAF, **P(body=(30, -4, 9), h=-7.6, head=(26, 6, 14), n=0.0, f=-10, u=-24, l=11, bl=7, eyes=0.0))
 clip('snuggle_in', 1.6, SIT, SNUG, R(0.25, body=(30, -12, 8), h=-6.6, bl=6, head=(16, 0, 4), n=0.4, f=-14, u=-7), step(0.12, 'l', 5), R(0.45, body=(30, -12, -3), bl=3), step(0.52, 'l', 5), R(0.70, body=(30, -12, 9), bl=9, head=(22, 2, 16), n=0.3, f=-12, u=-10, l=8, eyes=0.5),
      R(1.05, bl=4, body=(30, -10, 5)), R(1.25, bl=8, body=(30, -6, 10)), add=wag(0.6, 1.3, 14), story='shuffles up and leans on a friend')
