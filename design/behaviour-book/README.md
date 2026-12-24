@@ -10,7 +10,8 @@ day. It wears the app's own dark purple; the only new thing is the stamp.
 
 `mock.py` draws every screen at the app's real size from `gui/palette.gd`'s
 colours, `book.gd`'s words and stills of the real critters (`stills.gd`).
-Pictures are in `mock/`.
+Pictures are in `mock/`. `shots.gd` photographs and films the built book in the real
+Settings window (on the test VM).
 
 ## Three directions
 

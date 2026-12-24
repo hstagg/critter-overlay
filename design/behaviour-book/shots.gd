@@ -53,6 +53,8 @@ func _initialize() -> void:
 	for t in ["dark", "light"]:
 		Palette.theme = t
 		await _theme(t)
+	Palette.theme = "dark"
+	await _memory()
 	if OS.get_cmdline_user_args().size() > 1:
 		Palette.theme = "dark"
 		await _film()
@@ -138,6 +140,39 @@ func _snap(name: String, after: float) -> void:
 	shot += 1
 	if w.overflow() > 0:
 		print("SHOTS %s: %d px too wide" % [name, w.overflow()])
+
+
+func _mem(where: String) -> void:
+	await create_timer(1.5).timeout
+	print("SHOTS MEM %-34s textures %6.1f MB  static %6.1f MB  nodes %d" % [where, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
+		OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+
+
+func _memory() -> void:
+	# What the book adds, and whether it gives it back.
+	_fill()
+	await _window()
+	w.page = "home"
+	w.rebuild(false)
+	w.show()
+	await _mem("Home")
+	w.go("collection")
+	await _mem("Collection, Critters")
+	w.go("home")
+	await _mem("Home again")
+	var b = w.pages.book
+	for i in 2:
+		b.id = ""
+		w.go("book")
+		await _mem("the book's front, time %d" % (i + 1))
+		for s in SEEN:
+			_turn(s[0])
+			await create_timer(0.4).timeout
+		await _mem("after turning %d pages" % SEEN.size())
+		w.go("home")
+		await _mem("Home after the book")
+	w.hide()
+	await _mem("closed")
 
 
 func _film() -> void:
