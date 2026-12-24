@@ -24,7 +24,8 @@ extends SceneTree
 ##      from its card in the Collection, holding everything the Critters page
 ##      held for it; Size and Opacity are on the Desk tab.
 ##   7. Start over, pressed and agreed to, closes the window, and the page it
-##      was pressed on can go, with no error.
+##      was pressed on can go, with no error. The Shop and My critters stay
+##      when Settings is closed, and the cast drawn before them goes.
 ## And, as the Shop needs the whole game stood in behind it, the Shop's Mine
 ## filter is checked here too.
 ##
@@ -48,6 +49,7 @@ const Fixtures := preload("res://critters/kit/fixtures.gd")
 const Palette := preload("res://gui/palette.gd")
 const K := preload("res://gui/controls.gd")
 const Collection := preload("res://gui/collection.gd")
+const Critter := preload("res://critters/critter.gd")
 
 const KEPT := "res://test_data/ui_kept.json"
 const ROOT := "user://ui_kept_test"
@@ -830,6 +832,8 @@ func _initialize() -> void:
 
 	# --- 7: Start over, by its own button and its question's.
 	game.settings_win = w
+	w.show()
+	await process_frame
 	var errors := Errors.new()
 	OS.add_logger(errors)
 	button("Start over").pressed.emit()
@@ -843,6 +847,18 @@ func _initialize() -> void:
 	await process_frame
 	OS.remove_logger(errors)
 	check(errors.seen.is_empty(), "with no error: %s" % [errors.seen])
+	for pg in ["shop", "my_critters"]:
+		w.go("collection")
+		w.show()
+		await process_frame
+		w.go(pg)
+		await process_frame
+		await process_frame
+		var cast := Critter._textures.size()
+		w.hide()
+		w._process(w.KEEP)
+		check(w._body.get_child_count() > 0 and Critter._textures.size() < 5 and cast >= Species.DATA.size(),
+			"%s stays when Settings is closed, and the cast the Collection drew goes: %d sets of art, then %d" % [pg, cast, Critter._textures.size()])
 
 	# --- 4: the Studio's two doors.
 	reset()
