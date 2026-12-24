@@ -58,7 +58,7 @@ Size setting, on a screen at 100%.
 |---|---|---|---|---|---|
 | Kitten | 71 | 2,722 | 2,534 | 8.1 MB | 4.5 MB |
 | Rabbit | 84 | 2,715 | 2,487 | 7.7 MB | 4.0 MB |
-| Hedgehog | 82 | 2,599 | 2,378 | 5.5 MB | 2.8 MB |
+| Hedgehog (quills to be redrawn; the counts should hold) | 82 | 2,599 | 2,378 | 5.5 MB | 2.8 MB |
 | Otter | 77 | 2,293 | 2,157 | 7.7 MB | 4.4 MB |
 | Squirrel | 70 | 1,997 | 1,824 | 6.5 MB | 3.3 MB |
 | Panda | 91 | 2,944 | 2,764 | 11.1 MB | 6.2 MB |
@@ -78,7 +78,7 @@ The duckling, turtle, panda and unicorn were still being finished on the day, so
 | `celebrate` | Confetti crown | kitten, golden kitten, otter, squirrel |
 | `lucky_wave` | The dragon's hoard | golden kitten |
 
-The golden kittens are drawn in ten clips so far; the rest is drawing time, not new work.
+The golden kittens are drawn in ten clips so far, and the lop rabbit in 14 of its 56 own clips and none of its scenes; the rest is drawing time, not new work.
 
 ### Versions and colours
 
@@ -163,8 +163,34 @@ those (numbers themselves cannot be blended). The next strip is unpacked ahead o
 reader, as the dragon's sheets are. That costs about six times the processor time and no more memory. It is the way out, not a
 second system to build now.
 
-**Not tried on a screen yet.** A small test project is ready for the test VM: it draws the same pictures both ways, compares them, and times ten and
-twenty-five critters with a new picture every frame. Its result goes here before step 1 starts.
+**Tried on the test VM** (24 December, Godot 4.7.2, a small test project). The VM has no graphics card, so its processor does the drawing: the slowest
+case a player can have.
+
+| | Colours as they are | Numbers and a table |
+|---|---|---|
+| 60 critters drawn at real size from 2x pictures | 18 ms a frame | 70 ms a frame |
+| 10 critters, each with a new picture every frame | | 12 ms |
+| 25 critters, the same | | 21 ms (kitten), 30 ms (panda) |
+
+- It draws correctly there. At the pictures' own size the two ways are the same to the last pixel. Shrunk to real size, 0.3% of the kitten's pixels
+  and 8% of the hedgehog's differ by more than 16 of 255: its quills come out a little crisper. By eye, enlarged, neither looks wrong.
+- Filling a new picture every frame added at most 2 ms a frame. Texture memory was 6 MB in all.
+- **The colouring costs four times as much where there is no graphics card.** A frame has 33 ms, so ten critters fit easily and twenty-five only just.
+  So step 1 also times a simpler shader (one look a pixel instead of four, which may be enough for 1.5x pictures), and the way above without a shader.
+  On such a PC the game takes whichever is quicker. A real graphics card is not measured, but I expect no trouble there.
+
+### What the critter chats say their drawings need
+
+- **The way along comes from the clip** for hops, bolts, slides, bumps, climbs and getting on and off a wall, not from a steady speed.
+- **Some moves end facing the other way** (`turn`, and the rabbit after a near miss), so the next clip starts mirrored.
+- **Chains:** the otter's belly roll and slide, the panda's roll and the squirrel's acorn (fetch, nibble, turn, tuck) are a way in, a loop and a way out. The acorn is
+  part of the squirrel's pictures.
+- **Let go in the air:** `let-go` plays while it is already falling and is cut short if the floor comes first. The hedgehog rolls about 98 units as it lands.
+- **Each critter has its own distance** from a wall, and its own `reach` to a partner, with a correction for some pairs.
+- **The panda has a second snuggle** for low friends, and one for the dragon's fire.
+- **Longer than today's times:** most small moves, by 0.3 to 0.9 s.
+- **Check first with clothes:** on the back, curled up, the belly slide, climbing, facing away, and heads tucked against another critter.
+- The exact numbers are in each critter's folder under `design/studio/out/`.
 
 ### What stays of `critter.gd` and `behaviours.gd`
 
@@ -381,4 +407,4 @@ downloads three to five times what 3.6 does.
 - **Video memory today,** 49 to 78 MB, is from the soak run of 65 minutes in `docs/v3-soak-report.md`.
 - **The seven extra sets, the clothes total and the installer total are sums from those numbers,** not files that exist. Gold was
   measured on ten clips.
-- **Not measured:** anything on a real graphics card, or the shader on any screen; the game with a drawn critter in it, since there is none; 1.5x against 2x by eye.
+- **Not measured:** anything on a real graphics card; the game with a drawn critter in it, since there is none; 1.5x against 2x by eye.
