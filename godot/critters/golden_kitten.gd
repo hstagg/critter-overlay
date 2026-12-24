@@ -40,3 +40,27 @@ func set_variant(v: String) -> void:
 func art_key() -> String:
 	# Each colour is a set of its own, in art/golden_kitten/<variant>/.
 	return "golden_kitten/" + variant
+
+
+# --- A lucky cat ----------------------------------------------------------------
+# lucky_wave: one paw up, beckoning, as a lucky cat's does. Only the dragon
+# gets it, for its hoard (dragon_pairs.gd): it isn't among its idles.
+
+func can_do(b: String) -> bool:
+	return b == "lucky_wave" or super(b)
+
+
+func _behaviour_params(p: Dictionary) -> void:
+	if act != "lucky_wave":
+		super(p)
+		return
+	var up := _env(act_t, act_len, 0.3)
+	var beckon := sin(act_t * TAU * 1.5)
+	p.arm = true
+	p.arm_dy = (1.0 - up) * 36.0 + 3.0 * beckon * up
+	p.arm_rot = (4.0 + 17.0 * beckon) * up
+	p.eyes_closed = up > 0.5
+	p.blink = false
+	p.head_rot += 3.0 * sin(act_t * TAU * 0.75) * up
+	p.ear_l += 4.0 * up
+	p.ear_r -= 4.0 * up

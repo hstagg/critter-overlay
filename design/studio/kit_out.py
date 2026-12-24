@@ -308,6 +308,10 @@ def _work(job):
             files = [(lk, z, out_dir(mod, 'frames', lk, clip, f'x{z}') + f'/{k:03d}.png') for lk in looks for z in zooms]
             old = _old(mod, clip, k)
             if old and old['key'] == rec['key'] and all(os.path.exists(f) for *_, f in files) and set(old.get('drawn', [])) >= {f'{lk}x{z}' for lk, z, _ in files}:
+                now = json.loads(json.dumps({q: rec[q] for q in ('path', 'feet')}))
+                if any(old.get(q) != v for q, v in now.items()):          # the same picture on another way along: its record goes with the clip
+                    old.update(now)
+                    json.dump(old, open(out_dir(mod, 'frames', '_rec', clip) + f'/{k:03d}.json', 'w'))
                 done.append((k, old))
                 continue
             g = K.solve(s)

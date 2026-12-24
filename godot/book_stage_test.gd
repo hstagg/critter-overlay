@@ -1,0 +1,391 @@
+extends SceneTree
+## Headless checks for gui/book_stage.gd: every scene and move the Behaviour
+## Book has a page for plays to its end inside a page, by the real critters,
+## driven by the game's own pairs.gd, and stays on its stage. The drawing
+## needs a graphics card; what the critters do does not.
+## Run: godot --headless --path godot --script res://book_stage_test.gd
+
+const Stage := preload("res://gui/book_stage.gd")
+const CritterView := preload("res://gui/critter_view.gd")
+const Pairs := preload("res://pairs.gd")
+const Behaviours := preload("res://behaviours.gd")
+const Species := preload("res://species.gd")
+const Critter := preload("res://critters/critter.gd")
+
+const DT := 1.0 / 24.0
+
+var fails := 0
+var checks := 0
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		print("FAIL: ", what)
+
+
+func cast_for(name: String) -> Array:
+	var d: Array = Pairs.PAIRS[name]
+	var a: String = d[3][0] if not d[3].is_empty() else "kitten"
+	var b: String = d[4][0] if not d[4].is_empty() else "rabbit"
+	return [[a, "", ""], [b, "", ""]]
+
+
+func run(st, limit: float) -> Dictionary:
+	# Plays the stage's scene; what happened.
+	var out := {"ended": false, "acted": false, "t": 0.0, "inside": true, "left": 0.0}
+	st.ended.connect(func(): out.ended = true, CONNECT_ONE_SHOT)
+	st.play()
+	var t := 0.0
+	while t < limit and not out.ended:
+		st.step(DT)
+		t += DT
+		if not st.pairs.active.is_empty() and st.pairs.active[0].stage == "act":
+			out.acted = true
+		for s in st.stands:
+			var x: float = s.critter.position.x
+			if x < st.area.position.x or x > st.area.end.x:
+				out.inside = false
+	out.t = t
+	return out
+
+
+func _initialize() -> void:
+	# Every pair the game has (pairs.gd PAIRS), with the first kinds it names.
+	for name in Pairs.PAIRS:
+		if str(name).begins_with("dragon"):
+			continue   # the dragon's are checked where its art is (dragon_pairs_test.gd)
+		var st = Stage.make(name, cast_for(name), 560, 240)
+		root.add_child(st)
+		var d: Array = Pairs.PAIRS[name]
+		var alone := []   # moves the scene ticks as pages of their own: none
+		for s in st.stands:
+			s.critter.behaviour_done.connect(func(done): alone.append(done))
+		var r := run(st, 8.0 + float(d[1][1]) + 4.0)
+		for s in st.stands:
+			if s.critter.act != "":   # the staring match's ear flick, still going
+				s.critter._end_behaviour()
+		check(alone.is_empty(), "%s: is one page, not two (%s)" % [name, alone])
+		check(r.acted, "%s: reaches its act on the stage" % name)
+		check(r.ended, "%s: plays to its end (%.1f s)" % [name, r.t])
+		check(r.inside, "%s: both stay on the stage" % name)
+		# And again: a page plays it each time it is asked.
+		var r2 := run(st, 8.0 + float(d[1][1]) + 4.0)
+		check(r2.ended and r2.acted, "%s: plays again" % name)
+		st.queue_free()
+		await process_frame
+
+	# The bump: two walking straight at each other.
+	var bump = Stage.make("bump", [["kitten", "", ""], ["panda", "", ""]], 560, 240)
+	root.add_child(bump)
+	var rb := run(bump, 10.0)
+	check(rb.ended, "bump: they meet and bump (%.1f s)" % rb.t)
+	check(rb.inside, "bump: both stay on the stage")
+	bump.queue_free()
+	await process_frame
+
+	# Every move, by the first kind that does it.
+	for b in Behaviours.REGISTRY:
+		var who := ""
+		for sp in Species.DATA:
+			if b in Species.row(sp)["idles"]:
+				who = sp
+				break
+		if who == "":
+			who = "kitten"   # clothes, bond, a throw, a rub: anyone
+		var st = Stage.make(b, [[who, "", ""]], 300, 220, false)
+		root.add_child(st)
+		var r := run(st, float(Behaviours.REGISTRY[b]["dur"][1]) + 10.0)
+		check(r.ended, "%s: a %s plays it to its end (%.1f s)" % [b, who, r.t])
+		check(r.inside, "%s: stays on the stage" % b)
+		st.queue_free()
+		await process_frame
+
+	if Species.has("dragon"):   # full of its own ways (critters/dragon.gd, dragon_pairs.gd)
+		await dragon_checks()
+
+	# A page not seen: a scene stood still part-way, alone and for two.
+	for f in [["hunt", [["kitten", "", ""]], false], ["near_miss", [["kitten", "", ""], ["rabbit", "", ""]], true]]:
+		var fs = Stage.make(f[0], f[1], 482, 316, f[2])
+		root.add_child(fs)
+		fs.freeze(0.85)
+		check(fs.frozen and not fs.playing and absf(fs._progress() - 0.85) < 0.06, "%s: stands still at 0.85 (%.2f)" % [f[0], fs._progress()])
+		var x: float = fs.stands[0].critter.position.x
+		fs._process(0.5)
+		check(fs.stands[0].critter.position.x == x, "%s: and goes on standing" % f[0])
+		fs.play()
+		check(fs.playing, "%s: until it is played" % f[0])
+		fs.queue_free()
+		await process_frame
+
+	# Nobody is cut off by the stage's sides, tails and leaps included, and
+	# once a scene is over they stay to be looked at.
+	for q in [["bump", ["otter", "rabbit"]], ["near_miss", ["golden_kitten", "rabbit"]], ["panda_snuggle", ["panda", "otter"]], ["stretch", ["otter"]], ["hunt", ["golden_kitten"]]]:
+		var t = Stage.make(q[0], q[1].map(func(sp): return [sp, "", ""]), 478, 256, q[1].size() > 1)
+		root.add_child(t)
+		t.set_process(false)
+		t.play()
+		var out := 0.0
+		var after := 0.0
+		while after < 8.0 and t.plays < 2:
+			t.step(DT)
+			after += DT if not t.playing else 0.0
+			for st in t.stands:
+				var r: Rect2 = CritterView.drawn_rect(st.critter)
+				out = maxf(out, maxf(-r.position.x, r.end.x - 478.0))
+		check(out < 1.0, "%s stays on the stage (%.0f px over)" % [q[0], out])
+		check(t.stands.all(func(st): return st.critter.mode != "walk"), "%s: they stay when it is over" % q[0])
+		if t.stands.size() > 1:
+			var apart: float = absf(t.stands[0].critter.position.x - t.stands[1].critter.position.x) / Critter.zoom
+			check(apart > 0.8 * t._gap(), "%s: neither hides the other (%.0f apart)" % [q[0], apart])
+		t.queue_free()
+
+	# Each plays its own part, as on the desk, and the scene always happens.
+	for q in [["play_bow", "rabbit", "kitten", "stretch", "stretch"], ["mutual_groom", "kitten", "rabbit", "groom", "groom"], ["splash_play", "otter", "duckling", "groom", "groom"],
+			["hedgehog_defence", "hedgehog", "kitten", "ball_up", "listen"], ["sniff", "rabbit", "otter", "nose_twitch", "look_at_cursor"], ["bump", "rabbit", "kitten", "", ""]]:
+		var t = Stage.make(q[0], [[q[1], "", ""], [q[2], "", ""]], 478, 238)
+		root.add_child(t)
+		t.set_process(false)
+		var met := 0
+		var longest := 0.0
+		for i in 12:
+			t.play()
+			var acts := {}
+			var took := 0.0
+			while t.playing and took < 30.0:
+				t.step(DT)
+				took += DT
+				if q[0] == "bump":
+					acts["" if t.stands[0].critter.airborne else "-"] = true
+				elif not t.pairs.active.is_empty() and t.pairs.active[0].stage == "act":
+					acts[t.stands[0].critter.act + "/" + t.stands[1].critter.act] = true
+			met += 1 if acts.has(q[3] + ("/" + q[4] if q[3] != "" else "")) else 0
+			longest = maxf(longest, took)
+		check(met == 12, "%s: its own acts, every time (%d of 12)" % [q[0], met])
+		check(longest < 13.0, "%s: over in good time (%.1f s)" % [q[0], longest])
+		var from := Time.get_ticks_msec()
+		t.freeze(0.5)
+		check(t._progress() > 0.0 or q[0] == "bump", "%s: its shadow is of the scene (%d ms)" % [q[0], Time.get_ticks_msec() - from])
+		print("  %s: longest %.1f s, frozen in %d ms" % [q[0], longest, Time.get_ticks_msec() - from])
+		t.queue_free()
+
+	# Watch again, pressed whenever: the scene starts as it did the first time.
+	var again = Stage.make("near_miss", [["kitten", "", ""], ["rabbit", "", ""]], 482, 256)
+	root.add_child(again)
+	var pace: float = again.stands[1].critter.cruise
+	for i in 3:
+		run(again, 20.0)
+	again.play()
+	check(again.stands[1].critter.cruise == pace, "the rabbit runs off no faster each time (%.0f, was %.0f)" % [again.stands[1].critter.cruise, pace])
+	again.queue_free()
+	var nap = Stage.make("nap", [["kitten", "", ""]], 482, 256, false)
+	root.add_child(nap)
+	for pause in [0.0, 0.3, 1.0]:
+		var rn := run(nap, 20.0)
+		for i in int(pause / DT):
+			nap.step(DT)
+		nap.play()
+		check(nap.stands[0].critter.mode == "loaf" and nap.playing, "a nap again %.1f s after waking is a nap (%.1f s)" % [pause, rn.t])
+		nap.step(DT)
+		check(nap.playing, "and goes on")
+	nap.queue_free()
+	await process_frame
+
+	# What the desk draws round a critter is drawn here: confetti, stars.
+	for f in [["celebrate", "_bits"], ["dizzy", "_stars"]]:
+		var xs = Stage.make(f[0], [["kitten", "", ""]], 482, 256, false)
+		root.add_child(xs)
+		xs.play()
+		var most := 0
+		for i in 60:
+			xs.step(DT)
+			most = maxi(most, xs.get(f[1]).size())
+		check(most >= 3, "%s: has its %s (%d)" % [f[0], f[1], most])
+		xs.play()
+		check(xs.get(f[1]).size() < 3 or f[0] == "celebrate", "%s: cleared when played again" % f[0])
+		xs.queue_free()
+		await process_frame
+
+	# A tickle after a pair is the player's doing, not the pair's: it ticks
+	# its page.
+	var ts = Stage.make("ear_flick", [["kitten", "", ""]], 482, 256, false)
+	root.add_child(ts)
+	var tk = ts.stands[0].critter
+	tk.paired = true
+	tk._begin("ear_flick", 1.0)
+	check(tk.act_paired, "a move begun by a pair is the pair's")
+	tk.paired = false
+	tk._begin("tickle", 1.0)
+	check(not tk.act_paired, "a tickle after it is not")
+	ts.queue_free()
+	await process_frame
+
+	# A scene with its own end (two dragons' ring) is whole once it says so.
+	for how in ["", "ended"]:
+		var ps := Pairs.new()
+		ps.logs = false
+		var told := []
+		ps.seen.connect(func(n, _a, _b, _p): told.append(n))
+		var es = Stage.make("sniff", [["kitten", "", ""], ["rabbit", "", ""]], 482, 256)
+		root.add_child(es)
+		var ep := Pairs.Pair.new()
+		ep.name = "sniff"
+		ep.a = es.stands[0]
+		ep.b = es.stands[1]
+		ep.stage = "act"
+		ep.length = 600.0
+		ep.t = 12.0
+		ep.set_meta("over", 0.4)
+		if how != "":
+			ep.set_meta(how, true)
+		ps.active.append(ep)
+		ps._finish(ep)
+		check(told.size() == (1 if how == "ended" else 0), "a long scene %s" % ("that has ended is seen" if how != "" else "cut short is not"))
+		es.queue_free()
+		await process_frame
+
+	# A version nobody else is drawing: its pictures go with the stage.
+	Critter._textures.erase("kitten/snow")
+	var vs = Stage.make("groom", [["kitten", "snow", ""]], 300, 220, false)
+	root.add_child(vs)
+	check(Critter._textures.has("kitten/snow"), "a snow kitten's art is loaded for its page")
+	vs.queue_free()
+	await process_frame
+	await process_frame
+	await process_frame
+	check(not Critter._textures.has("kitten/snow"), "and let go when the page closes")
+	# One that is still drawn elsewhere stays.
+	var keep = Stage.make("groom", [["rabbit", "lop", ""]], 300, 220, false)
+	root.add_child(keep)
+	var other = Stage.make("groom", [["rabbit", "lop", ""]], 300, 220, false)
+	root.add_child(other)
+	keep.queue_free()
+	await process_frame
+	await process_frame
+	await process_frame
+	check(Critter._textures.has("rabbit/lop"), "art another critter still draws stays")
+	other.queue_free()
+	await process_frame
+
+	print("%d checks, %d failed" % [checks, fails])
+	quit(1 if fails > 0 else 0)
+
+
+func drawn(n: Node, at: Transform2D) -> Rect2:
+	# What is drawn under n, props and all: each picture's opaque part.
+	var r := Rect2()
+	for c in n.get_children():
+		if not c is Node2D or not c.visible or c.modulate.a < 0.05:
+			continue
+		var here: Transform2D = at * c.transform
+		var mine := drawn(c, here)
+		if c is Sprite2D and c.texture != null:
+			var own: Rect2 = c.get_rect()
+			if c.texture.has_meta("ink"):
+				var ink: Rect2 = c.texture.get_meta("ink")
+				own = Rect2(own.position + ink.position, ink.size)
+			if own.size.x > 1.0:
+				mine = here * own if mine.size == Vector2.ZERO else mine.merge(here * own)
+		if mine.size != Vector2.ZERO:
+			r = mine if r.size == Vector2.ZERO else r.merge(mine)
+	return r
+
+
+func coloured(n: Node, in_shadow: bool, st, out: Array) -> void:
+	# The pictures under n that a shadow does not cover, but for the eyes.
+	for c in n.get_children():
+		if not c is CanvasItem or not c.visible or st.stands.any(func(s): return c in [s.critter.eyes, s.critter.get("eye_side")]):
+			continue
+		var dark: bool = c.material is ShaderMaterial or (in_shadow and c.use_parent_material)
+		if c is Sprite2D and c.texture != null and not dark:
+			out.append(str(c.get_path()).get_slice("/", c.get_path().get_name_count() - 1))
+		coloured(c, dark, st, out)
+
+
+func dragon_checks() -> void:
+	# The moves it shares with others it does by clips of its own.
+	var jade := ["dragon", "", "jade"]
+	for b in ["stretch", "chase_tail", "sneeze"]:
+		var st = Stage.make(b, [jade], 482, 240, false)
+		root.add_child(st)
+		st.play()
+		var did := false
+		var t := 0.0
+		while st.playing and t < 20.0:
+			st.step(DT)
+			t += DT
+			did = did or str(st.stands[0].critter.cur).begins_with("act-")
+		check(did and not st.playing, "%s: the dragon does it, and it ends (%.1f s)" % [b, t])
+		st.queue_free()
+		await process_frame
+	# Each of its scenes has a stage its own size (book_stage.gd ROOM): all of
+	# it is on the stage, and the stage is no larger than it needs to be.
+	var nip := false
+	for name in ["clip:fire", "clip:smokerings", "stretch", "chase_tail", "sneeze", "nap"] + Pairs.PAIRS.keys().filter(func(n): return str(n).begins_with("dragon")) + ["dragon_ring"]:
+		var two: bool = Pairs.PAIRS.has(name)
+		var st = Stage.make(name, [[Pairs.PAIRS[name][3][0], "", ""], jade] if two else [jade], 482, 240, two)
+		root.add_child(st)
+		st.promised = "nip" if name == "dragon_ring" and not nip else ""   # the ring with its nip, then as it may come
+		nip = nip or name == "dragon_ring"
+		st.play()
+		check(not two or st.area.has_point(st.stands[1].critter.position), "%s: the dragon is on the stage" % name)
+		var all := Rect2()
+		var t := 0.0
+		while st.playing and t < 90.0:
+			st.step(DT)
+			t += DT
+			if not two or (not st.pairs.active.is_empty() and st.pairs.active[0].stage == "act"):
+				var now := drawn(st.holder, st.holder.transform)
+				all = now if all.size == Vector2.ZERO else all.merge(now)
+		check(not st.playing, "%s: plays to its end (%.1f s)" % [name, t])
+		check(Rect2(0, 0, 482, 240).encloses(all), "%s: all of it is on the stage (%s)" % [name, all])
+		check(st.holder.scale.x >= Stage.ROOM_MAX or all.size.x > 482 * 0.85 or all.size.y > 240 * 0.85, "%s: it fills the stage (%s)" % [name, all])
+		st.queue_free()
+		await process_frame
+	# Unseen, all a scene brings is a shadow, and not only its critters.
+	for name in ["dragon_campfire", "dragon_ring"]:
+		var st = Stage.make(name, [[Pairs.PAIRS[name][3][0], "", ""], jade], 482, 240)
+		root.add_child(st)
+		st.shade(Color("#7B5FC0"))
+		st.freeze(0.5)
+		var bright := []
+		coloured(st.holder, false, st, bright)
+		check(bright.is_empty(), "%s: nothing shows its own colours unseen (%s)" % [name, bright])
+		st.queue_free()
+		await process_frame
+	# Two of them: stood still half-way they are up, and the nip's page has its nip.
+	var ring = Stage.make("dragon_ring", [jade, ["dragon", "", "azure"]], 482, 240)
+	root.add_child(ring)
+	ring.freeze(0.5)
+	check(str(ring.stands[0].critter.cur).begins_with("twin"), "dragon_ring: its shadow is of the ring (%s)" % ring.stands[0].critter.cur)
+	ring.promised = "nip"
+	for i in 3:
+		ring.play()
+		var bit := false
+		var t := 0.0
+		while ring.playing and t < 90.0:
+			ring.step(DT)
+			t += DT
+			bit = bit or ring.stands[0].critter.cur == "twin-bite"
+		check(bit and not ring.playing, "the nip: shown every time (%d, %.1f s)" % [i, t])
+	# Its sheets are big: page after page, they do not pile up.
+	var held: int = ring.stands[0].critter.loaded().size()
+	ring.queue_free()
+	await _by_the_clock(2.2)
+	for i in 2:
+		var st = Stage.make("stretch", [jade], 482, 240, false)
+		root.add_child(st)
+		await process_frame
+		if i == 1:
+			var now: int = st.stands[0].critter.loaded().size()
+			check(now < held and now <= 3, "its sheets go as the pages turn (%d, then %d)" % [held, now])
+		st.queue_free()
+		await _by_the_clock(2.2 if i == 0 else 0.1)
+
+
+func _by_the_clock(s: float) -> void:
+	# Real seconds: after a long frame a timer's come at once.
+	var from := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - from < s * 1000.0:
+		await process_frame

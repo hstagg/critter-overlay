@@ -12,6 +12,7 @@ const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Pairs := preload("res://pairs.gd")
+const Book := preload("res://book.gd")
 const Wear := preload("res://wear.gd")
 const Onboarding := preload("res://gui/onboarding.gd")
 const Critter := preload("res://critters/critter.gd")
@@ -220,6 +221,8 @@ func run(action: String, chosen := "kitten") -> void:
 	match kind:
 		"moves":
 			play_moves(arg)
+		"book":
+			book(arg)
 		"looks":
 			spawn_looks(arg)
 		"versions":
@@ -239,6 +242,9 @@ func run(action: String, chosen := "kitten") -> void:
 			dress("hedgehog", ["dino_hood"])
 		"pair":
 			pair(arg)
+		"tail_nip":
+			Pairs.DragonPairs.force_nip = true   # the next ring ends in a nip
+			pair("dragon_ring")
 		"auras":
 			for t in ["common", "rare", "epic"]:
 				spawn("kitten", t, "", "", 1, "sit")
@@ -436,8 +442,11 @@ func pair(name: String, sa := "", sb := "") -> void:
 	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
 	# 120 px apart: any further and the walk over outlasts the 8 s approach
 	# limit at the slower cruise speeds (pairs.gd APPROACH_LIMIT).
-	var a = main._spawn("roam", "sit", c - Vector2(60, 0), sa, "common")
-	var b = main._spawn("roam", "sit", c + Vector2(60, 0), sb, "common")
+	# The mythical visitors come only as Legendary; the dragon's pairs start 200 px apart, where it has room to land.
+	var tier_of := func(sp: String) -> String: return "legendary" if Species.is_special(sp) else "common"
+	var apart := 100.0 if name.begins_with("dragon_") else 60.0
+	var a = main._spawn("roam", "sit", c - Vector2(apart, 0), sa, tier_of.call(sa))
+	var b = main._spawn("roam", "sit", c + Vector2(apart, 0), sb, tier_of.call(sb))
 	if a == null or b == null:
 		return
 	get_tree().create_timer(1.0).timeout.connect(func():
@@ -534,6 +543,58 @@ func window_churn(rounds := 10) -> void:
 		main.toasts.show_note(Icons.berry(40), "Admin", "Windows used again",
 			"Critters: %d made, %d used again, %d spare. Notes: %d made, %d used again. Made during the run: %d." % [
 				p.made, p.reused, p.spare.size(), tp.made, tp.reused, p.made + tp.made - made_before]))
+
+
+const BOOK_KEPT := "user://book_before_admin.json"   # the player's own Behaviour Book, before Admin touched it
+
+
+func book(which: String, arg := "") -> void:
+	# The Behaviour Book: "tick" one page (its cast each at its least) or
+	# "best" (its rarest), "all", "clear", "back" (as it was before Admin
+	# touched it), "note" (its pop-ups), or "open" at a page.
+	var eco = main.economy
+	if which in ["tick", "best", "all", "clear", "note", "check"] and not FileAccess.file_exists(BOOK_KEPT):
+		var f := FileAccess.open(BOOK_KEPT, FileAccess.WRITE)   # a file, so it outlives a quit
+		f.store_string(JSON.stringify(eco.book))
+		f.close()
+	match which:
+		"tick":
+			_book_tick(arg, false)
+		"best":
+			_book_tick(arg, true)
+		"all":
+			for p in Book.pages():
+				_book_tick(p.id, false)
+		"clear":
+			eco.book.clear()
+		"back":
+			var was = JSON.parse_string(FileAccess.get_file_as_string(BOOK_KEPT)) if FileAccess.file_exists(BOOK_KEPT) else null
+			if was is Dictionary:
+				eco.book = was
+				DirAccess.remove_absolute(BOOK_KEPT)
+		"note":
+			_book_tick("pair:near_miss", false)
+			_book_tick("pair:sniff", true)
+			_book_tick("move:nap", false)
+			main.toasts.show_pages(["pair:near_miss"], eco.book)
+			main.toasts.show_pages(["pair:near_miss", "pair:sniff", "move:nap"], eco.book)
+			return
+		"check":
+			eco.book.clear()
+			_book_tick("pair:near_miss", false)
+			_book_tick("pair:sniff", true)
+			arg = "pair:near_miss"
+	main.open_settings("book", arg)
+
+
+func _book_tick(id: String, best: bool) -> void:
+	var p := Book.page(id)
+	var cast: Array = Book.default_cast(p)
+	if best:
+		cast = cast.map(func(k):
+			var sp := str(k).get_slice(":", 0)
+			return Book.cast_key(sp, str(Species.row(sp).get("rarity_max", "epic"))))
+	main.economy.record_page(id, cast, Book.cast_points(cast))
 
 
 func rare_hour_now() -> void:

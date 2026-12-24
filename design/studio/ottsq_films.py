@@ -15,7 +15,7 @@ NAMES = {
     'stand-rest': 'Standing', 'turn': 'Turning round', 'stand_tall': 'Standing up to look', 'groom': 'Washing its face', 'belly-roll-in': 'The belly roll', 'belly-roll': 'The belly roll', 'belly-roll-out': 'The belly roll',
     'settle': 'Lying down', 'nap': 'Asleep', 'wake': 'Waking', 'lope-in': 'The rolling run', 'lope': 'The rolling run', 'lope-out': 'The rolling run', 'slide-in': 'The belly slide', 'slide': 'The belly slide', 'slide-out': 'The belly slide',
     'yawn': 'A yawn', 'sneeze': 'A sneeze', 'shake_off': 'A shake', 'listen': 'Listening', 'wake_up': 'A stretch on waking', 'ear_flick': 'An ear flick', 'tail_swish': 'A swish of the tail', 'sit_and_look': 'Watching the pointer',
-    'tickle': 'A tickle', 'dizzy': 'Dizzy', 'hello': 'Hello', 'hop': 'A hop', 'stretch': 'A stretch', 'pickup': 'Picked up', 'held': 'Held', 'let-go': 'Let go', 'air': 'Falling', 'land': 'Landing', 'wall-on': 'Onto a wall',
+    'tickle': 'A tickle', 'dizzy': 'Dizzy (the game adds its stars)', 'hello': 'Hello', 'hop': 'A hop', 'stretch': 'A stretch', 'pickup': 'Picked up', 'held': 'Held', 'let-go': 'Let go', 'air': 'Falling', 'land': 'Landing', 'wall-on': 'Onto a wall',
     'climb': 'Climbing', 'wall-off': 'Letting go', 'stand_lookout': 'The lookout', 'launch': 'The dash', 'dash': 'The dash', 'stop': 'A dead stop', 'chitter': 'Telling you off', 'freeze': 'Freezing',
     'nut-take': 'An acorn from you', 'nut-fetch': 'Finding its acorn', 'nut-turn': 'An acorn', 'nut-nibble': 'An acorn', 'nut-tuck': 'Hiding it again',
     'sniff-a': 'Nose to nose', 'play_bow-a': 'Come and play', 'bump-a': 'Bump', 'splash_play-a': 'Splashing',
@@ -31,7 +31,7 @@ MOVES = {
         '6-nap': ['sit-rest', 'settle', ('nap', 3), 'wake', 'sit-rest'],
         '7-little-things': ['sit-rest', 'yawn', 'sneeze', 'shake_off', 'listen', 'ear_flick', 'tail_swish', 'sit_and_look', 'wake_up', 'sit-rest'],
         '8-with-you': ['sit-rest', 'hello', 'tickle', 'sit-rest', 'pickup', ('held', 2), 'let-go', 'air', 'land', 'dizzy', 'sit-rest'],
-        '9-wall': ['wall-on', ('climb', 2), 'wall-off', 'air', 'land', 'sit-rest'],
+        '9-wall': [('walk', 2), 'walk-stop', 'wall-on', ('climb', 2), 'wall-off', 'air', 'land', 'sit-rest'],
         '10-other-moves': ['stretch', 'sit-down-still', 'hop', 'stand-up', 'lope-in', ('lope', 2), 'lope-out', 'turn-still', 'sit-down', 'stand-up-still', 'stand-rest']},
     Q: {'1-dash-to-sit': ['launch', ('dash', 5), 'stop', 'sit-down', 'sit-rest'],
         '2-stop-start-turn': ['stand-rest', 'launch', ('dash', 3), 'stop', 'freeze', 'launch', ('dash', 2), 'stop', 'turn', 'launch', ('dash', 4), 'stop', 'stand-rest'],
@@ -41,7 +41,7 @@ MOVES = {
         '6-nap': ['sit-rest', 'settle', ('nap', 3), 'wake', 'sit-rest'],
         '7-little-things': ['sit-rest', 'yawn', 'sneeze', 'shake_off', 'listen', 'ear_flick', 'tail_swish', 'sit_and_look', 'wake_up', 'sit-rest'],
         '8-with-you': ['sit-rest', 'hello', 'tickle', 'sit-rest', 'pickup', ('held', 2), 'let-go', 'air', 'land', 'dizzy', 'sit-rest'],
-        '9-wall': ['wall-on', ('climb', 2), 'wall-off', 'air', 'land', 'sit-rest'],
+        '9-wall': ['launch', 'dash', 'stop', 'wall-on', ('climb', 2), 'wall-off', 'air', 'land', 'sit-rest'],
         '10-other-moves': ['stretch', 'sit-down', 'hop', 'nut-take', 'nut-nibble', 'nut-tuck', 'stand-up', 'stand-rest']},
 }
 PARTS = dict(sniff=('',), stare_contest=('-in', ('-loop', 3), '-out'), play_bow=('',), mutual_groom=('-in', ('-loop', 2), '-out'), sit_together=('-in', ('-loop', 2), '-out'), bump=('',))
@@ -77,6 +77,28 @@ def lifted(m, rows):
     return [(r, 1, ups[r]) if r in ups else r for r in rows]
 
 
+def to_wall(m, rows):
+    """Where it sets off from, to be at the wall when it leaps."""
+    way = 0.0
+    for r in rows:
+        c, n = r if isinstance(r, tuple) else (r, 1)
+        way += n * m.CLIPS[c].path(m.CLIPS[c].T)[0] if m.CLIPS[c].path else 0.0
+        if c == 'wall-on':
+            return 0.0 - way
+
+
+def wall(m, n, rows):
+    """Up a wall: the real-size one has a corner of its own with its own wall, or it would climb out of the top."""
+    out, who = f'out/{m.SPECIES}/film', lambda: [S.Actor(m, lifted(m, rows), x=to_wall(m, rows))]
+    big = S.film('part-big', who(), out, NAMES, wall=68.0, size=(960, 760))
+    one = S.film('part-small', who(), out, NAMES, zoom=1, wall=68.0, size=(960, 330))
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', big, '-i', one, '-filter_complex', '[1]crop=230:330:365:0,drawbox=color=0x60566f:t=2[s];[0][s]overlay=730:0', '-c:v', 'libx264', '-threads', '2', '-crf', '17',
+                    '-pix_fmt', 'yuv420p', '-movflags', '+faststart', f'{out}/{n}.mp4'], check=True)
+    os.remove(big)
+    os.remove(one)
+    return f'{out}/{n}.mp4'
+
+
 def views(m):
     """The walks that are not side-on, all at once, each kept in the middle of its own quarter. The small one is cut off, or it would sit on the large."""
     w, out = 'walk' if m is O else 'dash', f'out/{m.SPECIES}/film'
@@ -92,7 +114,7 @@ def views(m):
 FILMS = {}
 for m, sets in MOVES.items():
     for n, rows in sets.items():
-        FILMS[f'{m.SPECIES}-{n}'] = (lambda m=m, n=n, rows=rows: S.film(n, [S.Actor(m, lifted(m, rows), x=-(45.0 if m is O else 56.0) if 'wall' in n else 0.0)], f'out/{m.SPECIES}/film', NAMES, wall=68.0 if 'wall' in n else None))
+        FILMS[f'{m.SPECIES}-{n}'] = (lambda m=m, n=n, rows=rows: wall(m, n, rows) if 'wall' in n else S.film(n, [S.Actor(m, lifted(m, rows))], f'out/{m.SPECIES}/film', NAMES))
     FILMS[f'{m.SPECIES}-11-other-ways'] = lambda m=m: views(m)
 for base in PARTS:
     for w, a, b in (('otter-first', O, Q), ('squirrel-first', Q, O)):
