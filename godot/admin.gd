@@ -239,6 +239,9 @@ func run(action: String, chosen := "kitten") -> void:
 			dress("hedgehog", ["dino_hood"])
 		"pair":
 			pair(arg)
+		"tail_nip":
+			Pairs.DragonPairs.force_nip = true   # the next ring ends in a nip
+			pair("dragon_ring")
 		"auras":
 			for t in ["common", "rare", "epic"]:
 				spawn("kitten", t, "", "", 1, "sit")
@@ -436,8 +439,11 @@ func pair(name: String, sa := "", sb := "") -> void:
 	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
 	# 120 px apart: any further and the walk over outlasts the 8 s approach
 	# limit at the slower cruise speeds (pairs.gd APPROACH_LIMIT).
-	var a = main._spawn("roam", "sit", c - Vector2(60, 0), sa, "common")
-	var b = main._spawn("roam", "sit", c + Vector2(60, 0), sb, "common")
+	# The mythical visitors come only as Legendary; the dragon's pairs start 200 px apart, where it has room to land.
+	var tier_of := func(sp: String) -> String: return "legendary" if Species.is_special(sp) else "common"
+	var apart := 100.0 if name.begins_with("dragon_") else 60.0
+	var a = main._spawn("roam", "sit", c - Vector2(apart, 0), sa, tier_of.call(sa))
+	var b = main._spawn("roam", "sit", c + Vector2(apart, 0), sb, tier_of.call(sb))
 	if a == null or b == null:
 		return
 	get_tree().create_timer(1.0).timeout.connect(func():

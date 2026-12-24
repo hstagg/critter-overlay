@@ -62,7 +62,8 @@ func tumble(sp: String, wear: Array, about_feet := false) -> Dictionary:
 		c.tick(1.0 / 60.0)
 	var most := -INF
 	var at := 0
-	for deg in range(0, 360, STEP):
+	var degs: Array = range(0, 360, STEP) if c.tumbles else [0]   # the dragon flies upright (host.gd leaves it unturned)
+	for deg in degs:
 		c.rotation = deg_to_rad(deg)
 		track.position = Vector2(-c.position.x, Host.FOOT_DROP)
 		if not about_feet:
