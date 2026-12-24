@@ -3,3 +3,10 @@ __pycache__/
 _render_list.txt
 # The Studio design review keeps its screen pictures (review.md).
 !review/*.png
+# The dragon motion studies and game frames are drawn by their scripts
+# (dragon_motion.py, dragon_spiral.py, dragon_clips.py, dragon_export.py):
+# not kept in git, where every re-render would add hundreds of files.
+out/dragon-motion/
+out/dragon-export/
+out/kept/
+out/dragon3d/

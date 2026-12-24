@@ -14,9 +14,22 @@ extends RefCounted
 ##   hedgehog_defence  a kitten comes close and the hedgehog curls into a ball
 ##   panda_snuggle  a panda and anyone settle and wash
 ##   bump           two walking straight at each other bump, hop and turn away
+##   dragon_*       the dragon's, one with each kind (dragon_pairs.gd): it lights
+##                  the panda a campfire, toasts the squirrel an acorn, rains on
+##                  the otter, spins the rabbit candyfloss out of smoke, rolls
+##                  about with the hedgehog, flies the unicorn round the sky,
+##                  sends a smoke mouse for the kitten to hunt, is a river for
+##                  the duckling to surf, gives the turtle a ride on its head,
+##                  and hoards the golden kitten. The dragon does no other pairs.
 ##
 ## Settings > World > Pair interactions turns it all off; nothing starts while you are
 ## away or the critters are paused.
+##
+## `seen` tells the Behaviour Book (book.gd) of a scene played to its end, and
+## of a bump; one cut short (a critter picked up, leaving, the pairs turned
+## off) is not a sighting.
+
+signal seen(name: String, a: Node, b: Node, p: RefCounted)
 
 # name: [weight, seconds, cooldown, species a, species b, gap (px at zoom 1)]
 # Empty species means any. The first critter is the one that walks over.
@@ -31,7 +44,22 @@ const PAIRS := {
 	"splash_play": [1.0, [2.0, 3.0], 45.0, ["otter"], ["duckling"], 60.0],
 	"hedgehog_defence": [0.8, [2.0, 3.5], 60.0, ["hedgehog"], ["kitten"], 70.0],
 	"panda_snuggle": [0.8, [3.0, 5.0], 90.0, ["panda"], [], 52.0],
+	# The dragon's (dragon_pairs.gd sets how long and where the partner stands).
+	"dragon_campfire": [1.0, [8.0, 8.0], 120.0, ["panda"], ["dragon"], 0.0],
+	"dragon_acorn": [1.0, [8.0, 8.0], 120.0, ["squirrel"], ["dragon"], 0.0],
+	"dragon_rain": [1.0, [8.0, 8.0], 120.0, ["otter"], ["dragon"], 0.0],
+	"dragon_floss": [1.0, [8.0, 8.0], 120.0, ["rabbit"], ["dragon"], 0.0],
+	"dragon_roll": [1.0, [8.0, 8.0], 120.0, ["hedgehog"], ["dragon"], 0.0],
+	"dragon_aurora": [1.0, [8.0, 8.0], 120.0, ["unicorn"], ["dragon"], 0.0],
+	"dragon_mouse": [1.0, [8.0, 8.0], 120.0, ["kitten"], ["dragon"], 0.0],
+	"dragon_surf": [1.0, [8.0, 8.0], 120.0, ["duckling"], ["dragon"], 0.0],
+	"dragon_ride": [1.0, [8.0, 8.0], 120.0, ["turtle"], ["dragon"], 0.0],
+	"dragon_hoard": [1.0, [8.0, 8.0], 120.0, ["golden_kitten"], ["dragon"], 0.0],
+	"dragon_ring": [1.0, [20.0, 20.0], 180.0, ["dragon"], ["dragon"], 0.0],
 }
+const DragonPairs := preload("res://dragon_pairs.gd")
+
+signal nipped   # two dragons in their ring, and one nipped the other's tail: berries (main.gd)
 # The generic pairs a homemade critter may join, and what each side must be
 # able to do (any one of): docs/custom-critters-build-plan.md P16. Pairs
 # naming species stay theirs; bump (in _bumps) needs nothing.
@@ -49,11 +77,13 @@ const MAX_ACTIVE := 2
 const Y_SPEED := 70.0             # px/s the walker drifts to its partner's level
 
 var active := []                  # Pair
+var props_left := []              # the dragon's props of pairs that ended, fading
 var cool := {}                    # host instance id -> seconds until it may pair again
 var bolts := []                   # [host, seconds left, cruise before]: a rabbit running off
 var rng := RandomNumberGenerator.new()
 var _acc := 0.0
 var frequency := 1.0
+var logs := true                  # false in the book (gui/book_stage.gd): a replay is not a meeting
 
 
 class Pair:
@@ -80,6 +110,8 @@ func tick(delta: float, hosts: Array, zoom: float, enabled: bool) -> void:
 			cool.erase(k)
 	for p in active.duplicate():
 		_step(p, delta, zoom)
+	if not props_left.is_empty():
+		props_left = DragonPairs.tick_left(props_left, delta)
 	for bo in bolts:
 		bo[1] -= delta
 		if bo[1] <= 0.0 and is_instance_valid(bo[0]):
@@ -136,6 +168,7 @@ func _pick(sa: String, sb: String, ia := [], ib := []) -> Array:
 	var swaps := []
 	var total := 0.0
 	var homemade := sa.begins_with("custom:") or sb.begins_with("custom:")
+	var dragon := sa == "dragon" or sb == "dragon"
 	var can := func(idles: Array, any: Array) -> bool:
 		return any.any(func(b): return b in idles or b == "nap")
 	for n in PAIRS:
@@ -150,6 +183,8 @@ func _pick(sa: String, sb: String, ia := [], ib := []) -> Array:
 			fits_ba = fits_ba and can.call(ib, need[0]) and can.call(ia, need[1])
 		if not (fits_ab or fits_ba):
 			continue
+		if dragon and not ("dragon" in d[3] or "dragon" in d[4]):
+			continue   # the dragon does its own pairs only
 		names.append(n)
 		weights.append(d[0])
 		swaps.append(not fits_ab)
@@ -173,6 +208,8 @@ func _start(name: String, a, b, zoom: float) -> void:
 	p.length = rng.randf_range(d[1][0], d[1][1])
 	p.gap = d[5] * zoom
 	p.side = 1 if a.critter.position.x > b.critter.position.x else -1
+	if DragonPairs.has(name):
+		DragonPairs.setup(p)
 	for h in [a, b]:
 		h.critter.paired = true
 		h.critter.act = ""
@@ -180,11 +217,12 @@ func _start(name: String, a, b, zoom: float) -> void:
 	# The partner waits, facing the one coming over; that one walks.
 	b.critter._go_sit()
 	b.critter.mode_left = INF
-	b.critter.want_facing = p.side
+	b.critter.want_facing = p.side if not DragonPairs.has(name) else b.critter.facing
 	a.critter._go_walk()
 	a.critter.mode_left = INF
 	active.append(p)
-	print("PAIR start ", name, " ", a.species, " to ", b.species)
+	if logs:
+		print("PAIR start ", name, " ", a.species, " to ", b.species)
 
 
 func _step(p: Pair, delta: float, zoom: float) -> void:
@@ -200,19 +238,24 @@ func _step(p: Pair, delta: float, zoom: float) -> void:
 	var kb = b.critter
 	if p.stage == "approach":
 		var target: float = clampf(kb.position.x + p.side * p.gap, a.world.left_x, a.world.right_x)
+		var to_y: float = b.y + float(p.get_meta("dy", 0.0))
 		var dx: float = target - ka.position.x
 		if p.limit <= 0.0:
 			# Time to walk the gap at its own pace, and a little more: a slow
 			# critter far away used to give up halfway (soak finding 5).
 			p.limit = clampf(absf(dx) / maxf(ka.cruise, 10.0) + 3.0, APPROACH_LIMIT, 25.0)
-		a.y = move_toward(a.y, b.y, Y_SPEED * zoom * delta)
+			if DragonPairs.has(p.name):
+				p.limit += 6.0   # the dragon lands first
+			if p.name == "dragon_ring":
+				p.limit += 14.0  # and one walking over rises, stops only between hops, turns to face, and lands
+		a.y = move_toward(a.y, to_y, Y_SPEED * zoom * delta)
 		ka.mode_left = INF
-		if absf(dx) > 5.0 * zoom:
+		if absf(dx) > DragonPairs.reach(p, zoom):
 			if ka.mode != "walk":
 				ka._go_walk()
 				ka.mode_left = INF
 			ka.want_facing = 1 if dx > 0.0 else -1
-		elif absf(a.y - b.y) < 4.0 * zoom and absf(ka.vx) < 6.0:
+		elif absf(a.y - to_y) < 4.0 * zoom and absf(ka.vx) < 6.0 and (not DragonPairs.has(p.name) or DragonPairs.ready(p)):
 			_act(p)
 		else:
 			ka.want_facing = -p.side   # arrived: face the partner, stop
@@ -223,6 +266,15 @@ func _step(p: Pair, delta: float, zoom: float) -> void:
 			_finish(p)
 		return
 	# Acting.
+	if DragonPairs.has(p.name):
+		if not DragonPairs.step(p, delta):
+			p.t -= delta   # the dragon is still landing: its clip, and the pair's time, start after
+		if p.get_meta("nipped", false) and not p.has_meta("paid"):
+			p.set_meta("paid", true)
+			nipped.emit()
+		if p.has_meta("ended"):
+			_finish(p)
+			return
 	match p.name:
 		"near_miss":
 			# The rabbit bolts just before the pounce lands.
@@ -247,11 +299,15 @@ func _step(p: Pair, delta: float, zoom: float) -> void:
 
 
 func _act(p: Pair) -> void:
-	print("PAIR act ", p.name)
+	if logs:
+		print("PAIR act ", p.name)
 	p.stage = "act"
 	p.t = 0.0
 	var ka = p.a.critter
 	var kb = p.b.critter
+	if DragonPairs.has(p.name):
+		DragonPairs.act(p)   # the dragon keeps the way it faces
+		return
 	ka.facing = -p.side
 	ka.want_facing = -p.side
 	kb.facing = p.side
@@ -302,7 +358,12 @@ func _finish(p: Pair) -> void:
 		return
 	p.done = true
 	active.erase(p)
-	print("PAIR end ", p.name, " (", p.stage, ")")
+	if logs:
+		print("PAIR end ", p.name, " (", p.stage, ")")
+	var whole: bool = p.stage == "act" and (p.t >= p.length or p.has_meta("ended") or p.get_meta("over", false) is bool and p.get_meta("over", false))
+	if DragonPairs.has(p.name):
+		DragonPairs.finish(p)
+		props_left.append_array(p.get_meta("props", []))
 	var cd: float = PAIRS[p.name][2]
 	for h in [p.a, p.b]:
 		if not is_instance_valid(h):
@@ -316,13 +377,18 @@ func _finish(p: Pair) -> void:
 		if p.stage == "act" and p.name == "stare_contest" and h == p.b and k.can_do("ear_flick"):
 			k.act = ""
 			k.start_behaviour("ear_flick", 0.4)   # the one that gives in
+			k.act_paired = true                   # still the contest, not a page of its own
 		var away: int = p.side if h == p.a else -p.side
+		if p.has_meta("same_way"):
+			away = p.get_meta("same_way")   # the duckling follows the dragon off
 		if k.mode == "loaf":
 			k._wake()
 		elif k.act == "" and k.mode in ["sit", "walk", "act"]:
 			# Go separate ways.
 			k._go_walk()
 		k.want_facing = away
+	if whole and is_instance_valid(p.a) and is_instance_valid(p.b):
+		seen.emit(p.name, p.a, p.b, p)
 
 
 func _bumps(hosts: Array, zoom: float) -> void:
@@ -337,11 +403,13 @@ func _bumps(hosts: Array, zoom: float) -> void:
 				continue
 			if x.critter.facing != signi(int(dx)) or y.critter.facing != -signi(int(dx)):
 				continue
-			print("PAIR bump ", x.species, " ", y.species)
+			if logs:
+				print("PAIR bump ", x.species, " ", y.species)
 			for h in [x, y]:
 				var k = h.critter
 				k._kick_squash(-1.5)
 				k.poke()
 				k.want_facing = -k.facing
 				cool[h.get_instance_id()] = 10.0
+			seen.emit("bump", x, y, null)
 			return

@@ -307,7 +307,8 @@ func _init() -> void:
 		for id in Codes.PACKS[p].clothes:
 			check(Wear.has(id) and Wear.ITEMS[id][2] == "pack" and Wear.only(id) == "", "%s is in the catalogue, tier pack, for everyone" % id)
 			for sp in Species.DATA:
-				check(Wear.fits(id, sp), "%s is drawn for the %s" % [id, sp])
+				if Species.row(sp).get("wears", true):    # the dragon wears nothing yet
+					check(Wear.fits(id, sp), "%s is drawn for the %s" % [id, sp])
 		for pid in Codes.PACKS[p].showpieces:
 			check(Prop.PROPS.has(pid) and FileAccess.file_exists("res://art/props/%s.svg" % pid), "the showpiece %s is there" % pid)
 		for dye in Codes.PACKS[p].dyes:

@@ -149,9 +149,9 @@ end;
 
 // Closes a running copy, found by its single-instance mutex: asked to close
 // (taskkill without /F, which v3 answers by saving and quitting), then ended
-// if it still holds the mutex after GraceMs. With its welcome or its report
-// window up v3 does not quit, and is ended without a save: up to a minute of
-// progress goes with it (it saves every 60 s).
+// if it still holds the mutex after GraceMs. It is asked again each second:
+// a request reaches one window, and v3's welcome or report window, when up,
+// takes it and closes only itself, so that the next can reach the game.
 //
 // Installing closes v2.0 (the Python app). Its mutex is not v3's, so nothing
 // else waits for it, and it minimises when asked to close, so Restart Manager
@@ -168,10 +168,11 @@ begin
   if not CheckForMutexes(Mutex) then
     Exit;
   Log(What + ' is running: closing it.');
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM CritterOverlay.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Waited := 0;
   while CheckForMutexes(Mutex) and (Waited < GraceMs) do
   begin
+    if Waited mod 1000 = 0 then
+      Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM CritterOverlay.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
     Sleep(250);
     Waited := Waited + 250;
   end;
