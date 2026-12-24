@@ -411,12 +411,12 @@ clip('land-hard', act(1.2, [
 def reeling(t):
     k = float(K.ease(t / 0.3) * K.ease((1.95 - t) / 0.7))
     a = TAU * 1.15 * t
-    return dict(hroll=14 * math.sin(a) * k, head=(9 * math.sin(a) * k, -4 * k + 3 * math.cos(a) * k, 5 * math.cos(a) * k), hyaw=10 * math.sin(a + 0.8) * k, lean=5 * math.sin(a - 0.6) * k, chest=(4 * math.sin(a - 0.6) * k, 0, 0),
-                ear_l=20 * math.sin(a - 1.3) * k, ear_r=-20 * math.sin(a - 1.3) * k, ear_wl=(10 + 12 * math.sin(a - 1.3)) * k, ear_wr=(10 - 12 * math.sin(a - 1.3)) * k, lid_l=0.50 * k, lid_r=0.36 * k,
-                look=(3 * math.sin(a + 1.5) * k, 2.4 * math.cos(a + 1.5) * k))
+    return dict(hroll=17 * math.sin(a) * k, head=(13 * math.sin(a) * k, -4 * k + 3 * math.cos(a) * k, 5 * math.cos(a) * k), hyaw=10 * math.sin(a + 0.8) * k, lean=9 * math.sin(a - 0.6) * k, chest=(6 * math.sin(a - 0.6) * k, 0, 0),
+                ear_l=20 * math.sin(a - 1.3) * k, ear_r=-20 * math.sin(a - 1.3) * k, ear_wl=(10 + 12 * math.sin(a - 1.3)) * k, ear_wr=(10 - 12 * math.sin(a - 1.3)) * k, lid_l=0.20 * k, wide=0.06 * k,
+                look=(4.5 * math.sin(2 * a) * k, 4 * math.cos(2 * a) * k - 4 * k * (1 - k)))              # the eyes go round, twice as fast; half shut it only looked sleepy
 
 
-clip('dizzy', act(2.6, [(0, SIT), (0.25, dict(hip=(0, 27, -18), bl_w=30.0, br_w=30.0, bl_p=22.0, br_p=22.0)), (1.95, {}), (2.05, dict(lid_l=1.0, lid_r=1.0)), (2.36, but(SIT)), (2.6, SIT)], over=both(reeling, shaking(1.95, 2.42, 0.6))), 2.6, 'sit', 'sit')
+clip('dizzy', act(2.6, [(0, SIT), (0.25, dict(hip=(0, 27, -18), bl_w=30.0, br_w=30.0, bl_p=22.0, br_p=22.0)), (1.95, {}), (2.05, dict(lid_l=1.0, lid_r=1.0)), (2.36, but(SIT)), (2.6, SIT)], dict(fl=[(0.36, 0.52, 8), (1.18, 1.34, 8)], fr=[(0.78, 0.94, 8), (1.60, 1.76, 7)]), over=both(reeling, shaking(1.95, 2.42, 0.6))), 2.6, 'sit', 'sit')
 
 # --- on the wall: grab, grab, bunch, shove ----------------------------------------------------------------------------------------------------------------
 CLIMB_T, UP_BY = 0.6, 0.52                                              # a stride up the wall, in head-widths

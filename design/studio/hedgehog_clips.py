@@ -354,11 +354,14 @@ clip('dance-out', act(0.5, [(0, D0), (0.16, go(D0, nod=(0, 2, 0))), (0.34, go(SI
 def reeling(t):
     k = float(K.ease(t / 0.3) * K.ease((1.95 - t) / 0.7))
     a = TAU * 1.2 * t
-    return dict(hroll=13 * math.sin(a) * k, head=(6 * math.sin(a) * k, -3 * k + 2 * math.cos(a) * k, 4 * math.cos(a) * k), hyaw=11 * math.sin(a + 0.9) * k, lean=6 * math.sin(a - 0.6) * k, ear_l=15 * math.sin(a - 1.2) * k, ear_r=-15 * math.sin(a - 1.2) * k, lid_l=0.5 * k, lid_r=0.36 * k,
-                look=(2 * math.sin(a + 1.5) * k, 1.6 * math.cos(a + 1.5) * k), Q=0.12 * k)
+    s, late = math.sin(a), math.sin(a - 0.6)
+    return dict(hroll=17 * s * k, head=(9 * s * k, -3 * k + 2 * math.cos(a) * k, 4 * math.cos(a) * k), hyaw=11 * math.sin(a + 0.9) * k, lean=10 * late * k, hip=(3 * late * k, 0, 0), ear_l=15 * math.sin(a - 1.2) * k, ear_r=-15 * math.sin(a - 1.2) * k, lid_l=0.20 * k, wide=0.08 * k,
+                look=(3.4 * math.sin(2 * a) * k, 3 * math.cos(2 * a) * k), Q=0.14 * k, fl=(0, -9 * late * k, 0), fr=(0, 9 * late * k, 0))
 
 
-clip('dizzy', act(2.5, [(0, SIT), (0.25, but(SIT, bl_p=20.0, br_p=20.0, bl_w=30.0, br_w=30.0)), (1.90, {}), (2.2, SIT), (2.5, SIT)], over=both(reeling, shaking(1.95, 2.3, 0.7), blink(2.34))), 2.5, 'sit', 'sit')
+# the arms go out to keep it upright, the eyes go round
+clip('dizzy', act(2.5, [(0, SIT), (0.25, go(SIT, bl_p=20.0, br_p=20.0, bl_w=30.0, br_w=30.0, fl=(34, 38, 22), fr=(-34, 38, 22))), (1.70, {}), (2.05, SIT), (2.5, SIT)], {f: [(0.03, 2.05, [(0.25, (s * 34, 38, 22), 0), (1.70, (s * 34, 38, 22), 0)])] for f, s in (('fl', 1), ('fr', -1))},
+                  over=both(reeling, shaking(1.95, 2.3, 0.7), blink(2.34))), 2.5, 'sit', 'sit')
 
 # --- picked up, thrown, landing, the wall -------------------------------------------------------------------------------------------------------------------
 clip('pickup', act(0.4, [(0, SIT), (0.10, go(SIT, trunk=84.0, wide=1.16, Q=0.6, nod=(0, 2, 0))), (0.27, but(HELD, y=8.0, Q=0.7, ear_l=-16.0, ear_r=-16.0)), (0.4, HELD)], {f: [(0.03 + 0.02 * i, 0.4, 0.1)] for i, f in enumerate(ALL4)}), 0.4, 'sit', 'held')
