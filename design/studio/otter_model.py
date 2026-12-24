@@ -127,6 +127,10 @@ def model(p):
         g = 'ear' + ('l' if sd > 0 else 'r')
         s.group(g, k=4)
         s.egg(g, H + R @ v3(sd * (46 + p['ear_w' + g[3]] * 0.1), 31 + p[k] * 0.16, -6), (11.5, 10.5, 7), R @ rot(sd * 16, -p[k], 0), part='ear', rest=((0, 0, 0), (11.5, 10.5, 7)))
+    if p.get('drops'):                                                     # water it has thrown: (place from its origin, as the viewer sees it, size)
+        s.group('water', k=3, ink=False)
+        for q, r in p['drops']:
+            s.egg('water', K.camera() @ v3(q), (r * 1.35, r * 1.6, r * 1.35), rot(0, 0, 0), part='water', rest=((0, 0, 0), (r, r, r)))
     up = unit(v3(p['head']) - chest)
     f = lambda n: (W(p[n]), W(p[n])[1] < 0.4 and abs(p[n + '_p']) < 12)
     s.record = dict(head=(H, SKULL, R), body=W(mid), feet={n: f(n) for n in ('fl', 'fr', 'bl', 'br')}, bones={'tail': bones},
@@ -153,7 +157,7 @@ def ear_in(q):
 
 
 def coat(fur, cream, **k):
-    return K.Look(fur, {}, [(cream, ('skull',), muzzle), (cream, ('hip', 'belly', 'chest'), bib), (EAR, ('ear',), ear_in)], nose='#4A3632', **k)
+    return K.Look(fur, {'water': '#9ED4EE'}, [(cream, ('skull',), muzzle), (cream, ('hip', 'belly', 'chest'), bib), (EAR, ('ear',), ear_in)], nose='#4A3632', **k)
 
 
 LOOKS = {'common': coat(FUR, CREAM), 'sea': coat('#6F5243', '#EFE4D6'), 'snow': coat('#ECE8E4', '#FFFFFF', iris='#6FB7E8')}

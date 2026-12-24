@@ -6,6 +6,7 @@
 """
 import math
 
+import kit as K
 from kit_act import blink, both, bump, hold, mirror, wave
 import ottsq_floor
 import ottsq_idles
@@ -330,3 +331,52 @@ REACH = but(STAND, hip=(0, 44, -28), hip_p=8.0, hip_w=0.0, chest=(0, 58, 48), ch
 WALL = but(STAND, off=200.0, hip=(0, 48, 12), hip_p=84.0, hip_w=0.0, chest=(0, 114, 8), chest_p=80.0, chest_w=0.0, belly=0.0, fat=0.97, lean=0.0, head=(0, 168, 2), hyaw=36.0, hpitch=10.0, hroll=0.0,
            fl=(17, 146, 58), fr=(-17, 128, 58), fl_p=90.0, fr_p=90.0, bl=(19, 16, 56), br=(-19, 32, 56), bl_p=90.0, br_p=90.0, tail=(-72, -80, -64, -16), tail_w=(0, 0, 0, 0))
 ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.5, hop=0.95)
+
+
+# --- the water fight with the duckling (splash-play beats agreed with its chat): starts it, answers it, gets a faceful ---------------------
+def thrown(shots):
+    """Drops in the air at time t. shots: (when, from, [(speed sideways, speed up, size), ...]); they fall, and are gone at the ground."""
+    def drops(t):
+        out = []
+        for at, (x, y), many in shots:
+            u = t - at
+            if u <= 0:
+                continue
+            for i, (vx, vy, r) in enumerate(many):
+                q = (x + 1.35 * vx * u, y + vy * u - 520 * u * u, 30 + 7 * (i % 3))
+                if q[1] > 2 and u > 0.012 * i:
+                    out.append((q, r))
+        return out
+    return drops
+
+
+_pat = [(150, 150, 4.5), (200, 190, 5.5), (110, 220, 4), (245, 130, 4.5)]
+_slap = [(150, 230, 5), (210, 270, 6), (260, 200, 5.5), (110, 290, 4.5), (300, 250, 4.5), (180, 330, 4), (240, 310, 5)]
+_shed = [[(s * v * 1.0, u, r) for s, v, u, r in ((1, 170, 190, 4.5), (-1, 150, 210, 4.5), (1, 100, 270, 4), (-1, 110, 260, 5))] for _ in range(4)]
+SHOTS = thrown([(0.17, (78, 14), _pat), (0.37, (82, 14), _pat), (1.31, (80, 12), _slap), (1.61, (82, 12), _slap)] + [(2.02 + 0.11 * i, (56 + sd * 46, 100 + 6 * i), [q for q in s if q[0] * sd > 0]) for i, s in enumerate(_shed) for sd in (1, -1)])
+WATER = STAND['fr'][2]
+DUCK = but(STAND, hip=(0, 41, -44), hip_p=2.0, chest=(0, 36, 26), chest_p=0.0, head=(0, 74, 46), hpitch=-8.0, hyaw=30.0, ear_l=16.0, ear_r=16.0, happy=1.0, lid_l=1.0, lid_r=1.0, fat=1.04, mouth=0.3)
+REAR = but(STAND, hip=(0, 44, -40), hip_p=16.0, chest=(0, 64, 24), chest_p=26.0, head=(0, 116, 44), hyaw=36.0, hpitch=6.0, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.7)
+SMACK = but(STAND, hip=(0, 49, -40), hip_p=-6.0, chest=(0, 38, 36), chest_p=-6.0, head=(0, 80, 62), hyaw=38.0, hpitch=4.0, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.6, fat=1.03, fl=(17, 0, 74), fr=(-17, 0, 70))
+FACEFUL = but(STAND, hip=(0, 42, -46), hip_p=6.0, chest=(0, 50, 20), chest_p=14.0, head=(0, 100, 34), hyaw=26.0, hpitch=12.0, hroll=-8.0, lid_l=1.0, lid_r=1.0, happy=0.0, mouth=0.0, ear_l=18.0, ear_r=18.0, brow=-1.0)
+
+
+def wringing(t):
+    if not 1.95 < t < 2.52:
+        return {}
+    u = (t - 1.95) / 0.57
+    e = float(K.ease(u / 0.15)) * (1 - u) ** 0.6
+    w = lambda d: sin(TAU * 5.2 * (t - 1.95) - d) * e
+    return dict(hyaw=22 * w(0), hroll=11 * w(0.5), lean=7 * w(1.1), chest=(4 * w(0.9), 0, 0), hip=(-3 * w(1.8), 0, 0), tail_w=(5 * w(2.0), 12 * w(2.5), 19 * w(3.0), 26 * w(3.5)), ear_l=9 * w(1.2), ear_r=-9 * w(1.2))
+
+
+_splash = move(2.8, [
+    (0, STAND), (0.12, dict(chest=(0, 46, 38), head=(0, 86, 70), hpitch=-6.0, hyaw=38.0, look=(2.0, -3.0))), (0.42, dict(chest=(0, 45, 38), head=(0, 88, 70), look=(3.0, 0.0), mouth=0.25)),
+    (0.66, but(STAND, head=(0, 101, 56), hyaw=38.0, wide=1.14, look=(3.0, 1.0))), (0.84, DUCK), (1.04, {}), (1.20, REAR), (1.31, SMACK), (1.38, {}), (1.50, but(REAR, happy=1.0)), (1.61, SMACK),
+    (1.70, but(SMACK, happy=0.0, lid_l=0.0, lid_r=0.0, wide=1.15, mouth=0.3)), (1.82, FACEFUL), (1.94, {}), (2.10, but(STAND, hip=(0, 43, -42), chest=(0, 40, 32), head=(0, 88, 58), lid_l=1.0, lid_r=1.0)), (2.44, {}),
+    (2.60, but(STAND, head=(0, 97, 59), happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.4)), (2.74, dict(lid_l=0.0, lid_r=0.0, happy=0.0)), (2.8, STAND)],
+    dict(fr=[(0.05, 0.17, [(0.11, (-17, 15, 66), 20)]), (0.24, 0.37, [(0.30, (-17, 17, 68), 20)]), (0.70, 0.84, 5), (1.08, 1.31, [(1.20, (-17, 56, 62), 25), (1.26, (-17, 40, 76), 0)]),
+             (1.40, 1.61, [(1.50, (-17, 54, 62), 25), (1.56, (-17, 38, 76), 0)]), (1.72, 1.86, 7), (2.52, 2.70, 6)],
+         fl=[(1.09, 1.31, [(1.20, (17, 60, 62), 25), (1.26, (17, 42, 78), 0)]), (1.41, 1.61, [(1.50, (17, 58, 62), 25), (1.56, (17, 40, 78), 0)]), (1.74, 1.90, 7), (2.58, 2.76, 6)]),
+    lag=dict(tail=0.06, tail_w=0.09, ear_l=0.04, ear_r=0.04), over=wringing)
+clip('splash_play-a', lambda t: {**_splash(t), 'drops': SHOTS(t)}, 2.8, 'stand', 'stand', fps=30, note='reach 200')
