@@ -79,14 +79,14 @@
 
 | Page | What the book says | How to see it |
 |---|---|---|
-| **A small fire** | Breathed fire, then looked round to see if we had seen. | A dragon. It is a Legendary visitor, so it may be a long wait. |
+| **A small fire** | One breath of fire. Then it sat as though it had been somebody else. | A dragon. It is a Legendary visitor, so it may be a long wait. |
 | **Smoke rings** | Blows them with great care, and watches each one leave home. | A dragon with nothing much to do. Look for the first small puff. |
 | **Campfire** | There was going to be a story. The panda was asleep before it began. | A dragon and a panda out at once. One of them has brought the fire. |
 | **Lightly toasted** | The squirrel had been saving that acorn. Now it knows what for. | A dragon and a squirrel out at once. Watch what the squirrel has brought. |
 | **Rain, by request** | A small cloud, for one otter. It lay down underneath, to get the most of it. | A dragon and an otter out at once. Somebody is about to get wet. |
 | **Candyfloss** | Spun out of smoke and gone in a moment. The rabbit has formed a queue. | A dragon and a rabbit out at once. Watch what the smoke turns into. |
 | **On a roll** | They rolled off opposite ways round a circle. We could see it coming. | A dragon and a hedgehog out at once. Give them plenty of room. |
-| **The scenic route** | The dragon took the unicorn once round the sky, and left the lights on afterwards. | A dragon and a unicorn out at once. If it happens, look up. |
+| **The scenic route** | The dragon took the unicorn once round the sky, with all the lights on. | A dragon and a unicorn out at once. If it happens, look up. |
 | **A mouse of smoke** | The kitten stalked it, pounced on it, and caught a sneeze. | A dragon and a kitten out at once. The kitten has seen something move. |
 | **Good waves today** | Conditions were excellent. Conditions were a dragon. | A dragon and a duckling out at once. The sea is nowhere near. |
 | **Up in the world** | It has never been this high before. It would like to go again. | A dragon and a turtle out at once. The turtle has always wondered. |

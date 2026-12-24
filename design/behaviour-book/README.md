@@ -163,3 +163,9 @@ about a hundred pages: chapter headings that fold or stay in sight in long lists
 A full book says so; an empty list says why it is empty; the front offers nothing
 that a setting has switched off; a note waits for a player who is away, and few
 come to those who ask for few. The dragon's pages were played in a trial merge.
+
+**The dragon in it.** Its fourteen pages came by themselves (`built/dragon-page.png`).
+Seen playing, three things were wrong and are put right: its scenes are of very
+different sizes, so each has a stage its own size (`gui/book_stage.gd` ROOM, held by
+a test that measures them); a campfire, a pearl and the ring of two showed in full
+colour on unseen pages; and six notes told of a scene that had since changed.
