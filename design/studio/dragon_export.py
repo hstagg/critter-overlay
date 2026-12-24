@@ -333,6 +333,7 @@ def main():
             json.dump(info, fh, separators=(',', ':'))
     if not _ARGS or 'props' in _ARGS:
         props(info)
+        save()                                                          # with the pictures it belongs to
     if os.name == 'nt':                                                 # out of the way of whoever is using the PC
         import ctypes
         ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)

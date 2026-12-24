@@ -315,6 +315,21 @@ func _init() -> void:
 		d._snore(1.0 / 30.0)
 	check(not d.snore.visible, "and are gone when it wakes")
 
+	# Every picture is the one its list of frames was made with: from another run of the exporter, frames come out shifted.
+	var pictures := {}
+	for n in info.props:
+		pictures["props/" + n] = info.props[n].rects.all
+	for c in info.clips:
+		for layer in info.clips[c].rects:
+			pictures["jade/" + c + ("" if layer == "all" else "-" + layer)] = info.clips[c].rects[layer]
+	for key in pictures:
+		var spots: Array = pictures[key]
+		var far := Vector2.ZERO
+		for i in range(0, spots.size(), 6):
+			far = far.max(Vector2(spots[i] + spots[i + 2], spots[i + 1] + spots[i + 3]))
+		var pic: Image = Dragon._read(key)
+		check(pic != null and Vector2(pic.get_size()) == far + Vector2.ONE, "%s: its frames are where its list says (%s, listed %s)" % [key, pic.get_size() if pic != null else "no picture", far + Vector2.ONE])
+
 	# Nothing it draws is cut off by its window (host.gd: its feet stand 50 px below the middle).
 	var half: float = float(row.window) * 0.5
 	for c in info.clips:

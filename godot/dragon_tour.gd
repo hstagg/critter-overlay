@@ -62,7 +62,9 @@ func start(part := "all") -> void:
 	if part in ["all", "solo"]:
 		await _solo(mid)
 	if part in ["all", "pairs"]:
-		await _pairs(mid)
+		await _pairs(mid, DragonPairs.CLIPS)
+	if part in DragonPairs.CLIPS:        # or one pair by its name
+		await _pairs(mid, [part])
 	if part in ["all", "ring"]:
 		await _ring(mid)
 	_mark("done")
@@ -180,8 +182,8 @@ func _hold_up(h, secs: float) -> void:
 	Host.hand_down = false
 
 
-func _pairs(mid: Vector2) -> void:
-	for n in DragonPairs.CLIPS:
+func _pairs(mid: Vector2, names) -> void:
+	for n in names:
 		_mark(n)
 		var who := str(DragonPairs.script_of(n).partner)
 		var a = main._spawn("roam", "sit", mid - Vector2(220, 0), who, "legendary" if Species.is_special(who) else "common")
