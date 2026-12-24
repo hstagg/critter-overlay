@@ -49,7 +49,7 @@ TAU, LINE_A, LINE_B = 2 * math.pi, 38.0, 45.0
 SIDE = dict(hyaw=62.0, hpitch=4.0)
 CARRY = (('head', 1.0), ('hip', 0.75))
 A_IN = go(STAND, hip=(0, 41, -20), trunk=16.0, Q=0.25, **SIDE)
-B_IN = M.rooted(go(SIT, yaw=28.0, trunk=70.0, round=30.0, look=(2.0, 0.0), Q=0.25, **SIDE), SIT)
+B_IN = M.rooted(go(SIT, fl=(17, 28, 36), fr=(-15, 28, 38), yaw=28.0, trunk=70.0, round=30.0, look=(2.0, 0.0), Q=0.25, **SIDE), SIT)
 STARE = dict(lid_l=0.17, lid_r=0.17, wide=1.12, look=(3.0, 0.0), hpitch=-4.0, Q=0.50, frown=0.5)
 R_SNIFF, R_BOW, R_GROOM, R_SIT, R_BUMP = (76.0, 58.0), 92.0, (62.0, 68.0), (105.0, 46.0), 80.0
 UPB = go(STAND, yaw=74.0)
@@ -90,7 +90,7 @@ M.pairs(scene, dict(
     turn_up=dict(fr=[(0.14, 0.46, swing(-1, 0.14, 0.46, UPQ))], fl=[(0.16, 0.50, swing(1, 0.16, 0.50, UPQ))], br=[(0.22, 0.36, 5), (0.44, 0.56, 4)], bl=[(0.30, 0.44, 5), (0.50, 0.62, 4)]), turn_hop=lambda t: (0.0, 0.0),
     turn_down=dict(fr=[(1.94, 2.36, swing(-1, 1.94, 2.36, DOWNQ))], fl=[(1.96, 2.38, swing(1, 1.96, 2.38, DOWNQ))], br=[(1.98, 2.12, 4), (2.16, 2.30, 4)], bl=[(2.06, 2.20, 4), (2.24, 2.38, 4)]),
     down=go(SIT, yaw=30.0, hyaw=8.0, trunk=62.0, round=34.0, hip=(0, 25, -11), happy=1.0, lid_l=0.1, lid_r=0.1), wag=wag,
-    groom=(put(but(A_IN, hyaw=60.0, hpitch=1.0, lid_l=1.0, lid_r=1.0), R_GROOM[0] + 9, 44, CARRY), M.rooted(go(SIT, yaw=10.0, hyaw=6.0, hroll=7.0, lid_l=1.0, lid_r=1.0, happy=1.0, Q=0.06, nod=(3, -1, 2)), SIT)), lick=9.0,
+    groom=(put(but(A_IN, hyaw=60.0, hpitch=1.0, lid_l=1.0, lid_r=1.0), R_GROOM[0] + 9, 44, CARRY), M.rooted(go(SIT, yaw=10.0, hyaw=6.0, hroll=7.0, lid_l=1.0, lid_r=1.0, happy=1.0, Q=0.06, nod=(3, -1, 2)), SIT)), lick=9.0, tongue=1.9,
     lean=LEAN, small=(lambda t: dict(ear_r=-30 * bump(t, 2.35, 2.55)), lambda t: dict(nose=bump(t, 2.4, 2.6) + bump(t, 2.6, 2.8))), come=coming, go=leaving, knock=20.0,
     squash=go(STAND, hip=(0, 41, -21), round=26.0, hyaw=48.0, Q=0.9), flung=go(STAND, trunk=12.0, hip=(0, 42, -27), hyaw=44.0, hpitch=14.0, Q=1.0),
     reach=dict(sniff=R_SNIFF, play_bow=R_BOW, groom=R_GROOM, together=R_SIT, bump=R_BUMP)))

@@ -117,7 +117,7 @@ def pairs(scene, S):
     def washing(t):
         v, out = lick(t), sum(hold(t, a - 0.04, a + 0.32, 0.07) for a in (0.08, 0.52))
         see = hold(t, 1.06, 1.40, 0.10)                                       # two licks, then a look at how it is going
-        return dict(tongue=min(1.0, out), head=(0, S['lick'] * v, -2 * v - 3 * see), hpitch=11 * v, lid_l=-see, lid_r=-see, **{k: 0.5 * e * see for k, e in perk.items()})
+        return dict(tongue=min(1.0, out) * S.get('tongue', 1.0), head=(0, S['lick'] * v, -2 * v - 3 * see), hpitch=11 * v, lid_l=-see, lid_r=-see, **{k: 0.5 * e * see for k, e in perk.items()})
 
     def pressed(t):                                                      # it leans its cheek into the tongue, as they do: away from it reads as dislike
         v = lick(max(0.0, t - 0.07))

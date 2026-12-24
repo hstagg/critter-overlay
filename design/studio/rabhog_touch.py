@@ -35,7 +35,7 @@ def short(a, b, scene):
     """The least they are apart while they should touch, in real pixels."""
     part, t0, t1 = TOUCH[scene]
     best = 1e9
-    for t in np.arange(t0, t1, 1 / 15):
+    for t in np.arange(t0, t1, 1 / 30):
         ea, eb = (edge(m, scene + h + part, min(t, m.CLIPS[scene + h + part].T - 0.02)) for m, h in ((a, '-a'), (b, '-b')))
         best = min([best] + [-(ea[y] + eb[y]) / 3 for y in ea if y in eb])
     return best
