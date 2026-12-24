@@ -368,7 +368,7 @@ def thrown(shots):
             for i, (vx, vy, r) in enumerate(many):
                 q = (x + 1.35 * vx * u, y + vy * u - 520 * u * u, 30 + 7 * (i % 3))
                 if q[1] > 2 and u > 0.012 * i:
-                    out.append((q, r))
+                    out.append((q, 0.8 * r * (1 - 0.35 * min(1, u)) * (1.0 if i % 2 else 0.75), (1.35 * vx, vy - 1040 * u)))
         return out
     return drops
 
@@ -402,5 +402,5 @@ _splash = move(2.8, [
              (1.40, 1.61, [(1.50, (-17, 54, 62), 25), (1.56, (-17, 38, 76), 0)]), (1.72, 1.86, 7), (2.52, 2.70, 6)],
          fl=[(1.09, 1.31, [(1.20, (17, 60, 62), 25), (1.26, (17, 42, 78), 0)]), (1.41, 1.61, [(1.50, (17, 58, 62), 25), (1.56, (17, 40, 78), 0)]), (1.74, 1.90, 7), (2.58, 2.76, 6)]),
     lag=dict(tail=0.06, tail_w=0.09, ear_l=0.04, ear_r=0.04), over=wringing)
-clip('splash_play-a', lambda t: {**_splash(t), 'drops': SHOTS(t)}, 2.8, 'stand', 'stand', fps=30, note='reach 200')
+clip('splash_play-a', lambda t: {**_splash(t), 'drops': SHOTS(t)}, 2.8, 'stand', 'stand', fps=30, note='reach 150')
 ottsq_tools.faces(CLIPS, POSES)

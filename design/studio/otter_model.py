@@ -132,10 +132,11 @@ def model(p):
         g = 'ear' + ('l' if sd > 0 else 'r')
         s.group(g, k=4)
         s.egg(g, H + R @ v3(sd * (46 + p['ear_w' + g[3]] * 0.1), 31 + p[k] * 0.16, -6), (11.5, 10.5, 7), R @ rot(sd * 16, -p[k], 0), part='ear', rest=((0, 0, 0), (11.5, 10.5, 7)))
-    if p.get('drops'):                                                     # water it has thrown: (place from its origin, as the viewer sees it, size)
+    if p.get('drops'):                                                     # water it has thrown: (place from its origin, as the viewer sees it, size, speed)
         s.group('water', k=3, ink=False)
-        for q, r in p['drops']:
-            s.egg('water', K.camera() @ v3(q), (r * 1.35, r * 1.6, r * 1.35), rot(0, 0, 0), part='water', rest=((0, 0, 0), (r, r, r)))
+        for q, r, (vx, vy) in p['drops']:                                  # round in front, drawn out to a point behind
+            back = v3(vx, vy, 0) * -min(3.0 * r / max(1.0, float(np.hypot(vx, vy))), 0.03)
+            s.limb('water', K.camera() @ v3(q), K.camera() @ (v3(q) + back), r * 1.3, r * 0.3, part='water', rest=((0, 0, 0), r))
     up = unit(v3(p['head']) - chest)
     f = lambda n: (W(p[n]), W(p[n])[1] < 0.4 and abs(p[n + '_p']) < 12)
     s.record = dict(head=(H, SKULL, R), body=W(mid), feet={n: f(n) for n in ('fl', 'fr', 'bl', 'br')}, bones={'tail': bones},
