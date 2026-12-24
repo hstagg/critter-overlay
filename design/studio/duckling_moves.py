@@ -54,7 +54,7 @@ def keys(*rows):
 
 
 FOLD = (0, 0, 0)
-SIT = dict(REST, **P(body=(30, -14, 0), h=-6.6, head=(14, 0, 0), n=0.4, f=-14, u=-7, tail=(8, 0), feet=(18, 34)))
+SIT = dict(REST, **P(body=(30, -14, 0), h=-8.4, head=(14, 0, 0), n=0.4, f=-14, u=-14, tail=(8, 0), feet=(18, 38)))
 LOAF = dict(REST, **P(body=(30, -6, 0), h=-7.6, head=(16, 8, 0), n=0.0, f=-10, u=-24, tail=(0, 0), eyes=0.78, feet=(18, 14), fluff=0.25, w=(0.14, 10, 0)))
 NAP = dict(REST, **P(body=(66, 0, 0), h=-7.6, head=(-38, 13, -15), n=0.0, f=-16, u=-33, l=12, wl=(0.15, 14, 0), wr=FOLD, tail=(-5, 0), eyes=0.0, feet=(18, 14), fluff=0.5))
 C = {}
@@ -137,10 +137,10 @@ def wag(a, b, amp=20, hz=5.0):
 
 clip('nap_to_sit', 1.75, NAP, SIT,
      R(0.30, eyes=0.35), R(0.42, eyes=0.35, head=(-38, 13, -15), n=0.0, f=-16, u=-33, l=12),
-     R(0.68, body=(58, 0, 0), h=-7.4, head=(-36, -4, -4), n=0.6, u=0, wl=(0.2, 18, 0), eyes=0.55, fluff=0.6),
-     R(0.95, body=(38, -8, 0), h=-6.8, head=(14, -6, 0), n=0.7, f=-8, u=0, wl=FOLD, eyes=0.0, beak=0.1), R(1.25, eyes=0.0, fluff=0.1),
-     R(1.38, body=(30, -16, 0), h=-5.8, head=(14, -6, 0), n=0.75, f=-12, u=0, w=(0.1, 10, 0), eyes=1.2, beak=0, fluff=0),
-     R(1.52, eyes=1.15, w=FOLD), add=adds(shake_head(0.98, 1.36), wag(1.35, 1.75, 16)), story='up comes the head, all fluff, and it wakes')
+     R(0.68, body=(58, 0, 0), h=-7.4, head=(-36, -4, -4), n=0.6, u=0, wl=(0.2, 18, 0), eyes=0.55, fluff=0.7),
+     R(0.95, body=(38, -8, 0), h=-6.8, head=(14, -6, 0), n=0.7, f=-8, u=0, wl=FOLD, eyes=0.0, beak=0.1, fluff=0.9), R(1.25, eyes=0.0, fluff=0.6),
+     R(1.38, body=(30, -16, 0), h=-5.8, head=(14, -6, 0), n=0.75, f=-12, u=0, w=(0.1, 10, 0), eyes=1.2, beak=0, fluff=0.3),
+     R(1.52, eyes=1.15, w=FOLD, fluff=0), add=adds(shake_head(0.98, 1.36), wag(1.35, 1.75, 16)), story='up comes the head, all fluff, and it wakes')
 
 
 # --- the walk --------------------------------------------------------------------------------------------------------
@@ -263,12 +263,23 @@ def puff(t0, x=78, y=-10):
     return fx
 
 
+def choo(t0):
+    """One small cloud off the end of its beak, down and away along the way the beak points."""
+    def fx(t, p):
+        a = (t - t0) / 0.30
+        if not 0 < a < 1:
+            return ()
+        k = 1 - (1 - a) ** 2
+        return tuple((p['x'] - 62 - (40 * k) * f, 52 - 34 * k + d, p['z'] + 112.0, max(0.8, q * math.sin(math.pi * min(1, a * 0.85 + 0.15)))) for f, d, q in ((1.0, 0, 9), (0.7, 8, 6), (0.45, -4, 5)))
+    return fx
+
+
 clip('sneeze', 1.2, SIT, None,
      R(0.17, body=(30, -16, 0), h=-6.2, head=(28, -10, 0), n=0.5, f=-14, u=-7, eyes=0.45, beak=0.25), R(0.26, body=(30, -14, 0), head=(28, -5, 0), n=0.45, f=-13, u=-8, beak=0.1),
      R(0.48, body=(30, -24, 0), h=-5, head=(30, -23, 0), n=0.9, f=-32, u=-6, w=(0.2, 20, -20), eyes=0.0, beak=0.55), R(0.59, body=(30, -25, 0), h=-5, head=(30, -25, 0), n=0.9, f=-34, u=-6, eyes=0.0, beak=0.6),
      R(0.68, body=(30, 14, 0), h=-5.6, head=(34, 34, 0), n=0.3, f=22, u=-30, w=(0.6, 50, -35), tail=(42, 0), eyes=0.0, beak=1.5, fluff=0.5), R(0.76, body=(30, 14, 0), h=-5.6, head=(34, 32, 0), n=0.3, f=23, u=-31, eyes=0.0, beak=1.2),
      R(0.88, body=(30, -9, 0), h=-6.2, head=(26, -4, 0), n=0.45, f=-14, u=-6, w=(0.1, 10, 0), tail=(6, 14), eyes=1.25, beak=0.0, fluff=0.1), R(1.06, eyes=1.25, w=FOLD, fluff=0),
-     add=blink(1.08), fx=puff(0.66), story='ah... ah... CHOO, and it surprises itself')
+     add=blink(1.08), fx=choo(0.67), story='ah... ah... CHOO, and it surprises itself')
 
 
 # --- care moves, from STAND ----------------------------------------------------------------------------------------
@@ -327,25 +338,25 @@ def shiver(a, b, amp=1.4, hz=11.0):
 
 clip('groom', 3.1, STAND, None,
      R(0.14, body=(38, -3, 0), h=1, head=(18, -4, 0), n=0.6), step(0.16, 'l', 5), step(0.30, 'r', 5),
-     R(0.52, 0.03, body=(18, 4, 0), h=-3, head=(12, 8, 0), n=0.0, u=-10, w=(0.15, 12, 0), feet=(24, 12), tail=(10, 0), eyes=0.0, fluff=1.0),
+     R(0.52, 0.03, body=(18, 4, 0), h=-3, head=(12, 8, 0), n=0.0, u=-10, w=(0.15, 12, 0), feet=(24, 12), tail=(10, 0), eyes=0.0), K(0.22, fluff=0.0), K(0.46, fluff=1.0),
      R(0.88, body=(18, 5, 0), h=-3, head=(12, 8, 0), n=0.0, u=-10, w=(0.15, 12, 0), fluff=1.1),
-     R(1.04, 0.02, body=(18, 10, 0), h=-5, head=(10, 9, 0), n=0.0, u=-16, w=(0.4, 25, -20), tail=(30, 0), eyes=0.0, fluff=0.7),
-     R(1.24, 0.02, body=(18, -22, 0), h=5, head=(10, -10, 0), n=1.0, f=-8, u=6, w=(1, 100, -10), tail=(-15, 0), lp=14, rp=14, fluff=0.35, eyes=1.1),
-     R(2.05, body=(18, -20, 0), h=5, head=(10, -8, 0), n=1.0, f=-8, u=5, w=(1, 80, 0), lp=12, rp=12, fluff=0.3),
-     R(2.24, 0.02, body=(18, 6, 0), h=-4, head=(12, 8, 0), n=0.2, u=-12, w=(0.5, 40, 0), tail=(20, 0), lp=0, rp=0, eyes=0.0, fluff=0.15),
+     R(1.04, 0.02, body=(18, 10, 0), h=-5, head=(10, 9, 0), n=0.0, u=-16, w=(0.4, 25, -20), tail=(30, 0), eyes=0.0, fluff=0.8),
+     R(1.24, 0.02, body=(18, -22, 0), h=5, head=(10, -10, 0), n=1.0, f=-8, u=6, w=(1, 100, -10), tail=(-15, 0), lp=14, rp=14, fluff=0.45, eyes=1.1), K(1.36, fluff=0.2),
+     R(2.05, body=(18, -20, 0), h=5, head=(10, -8, 0), n=1.0, f=-8, u=5, w=(1, 80, 0), lp=12, rp=12, fluff=0.1),
+     R(2.24, 0.02, body=(18, 6, 0), h=-4, head=(12, 8, 0), n=0.2, u=-12, w=(0.5, 40, 0), tail=(20, 0), lp=0, rp=0, eyes=0.0, fluff=0.1),
      R(2.38, body=(22, 0, 8), h=-2, head=(16, 0, -2), n=0.4, wl=(0.3, 25, 0), wr=(0.1, 8, 0), eyes=0.3, fluff=0), R(2.50, body=(28, 0, -6), h=-1, head=(18, 0, 2), wl=(0.1, 8, 0), wr=(0.3, 25, 0), eyes=1),
      R(2.62, body=(36, 0, 3), h=0, w=FOLD, feet=(20, 12)), step(2.52, 'l', 5), step(2.64, 'r', 5),
      K(1.30, happy=0), K(1.301, happy=1), K(2.10, happy=1), K(2.101, happy=0), K(2.68, happy=0), K(2.681, happy=1), K(3.0, happy=1), K(3.001, happy=0),
-     add=adds(shiver(0.5, 0.95), flaps(1.24, 2.12), wag(2.6, 3.1, 24, 6)), story='puffs up like a dandelion, stands tall, flaps and settles')
+     add=adds(shiver(0.42, 1.0, 2.0), flaps(1.24, 2.12), wag(2.6, 3.1, 24, 6)), story='puffs up like a dandelion, stands tall, flaps and settles')
 clip('stretch', 3.5, STAND, None,
      R(0.25, 0.02, body=(56, 0, -8), h=-1, head=(30, 4, 0), n=0.3, bl=-8, eyes=0.5, lp=8), step(0.10, 'r', 5),
-     R(0.62, 0.03, body=(72, 6, -10), h=0, head=(44, -4, -4), n=0.6, f=8, u=0, bl=-9, wl=(0.65, 62, -50), tail=(10, -20), la=-26, lu=3, lp=30, eyes=0.4),
-     R(1.00, 0.03, body=(72, 10, -12), h=1, head=(48, -8, -6), n=0.8, f=16, u=0, bl=-10, wl=(1, 74, -78), tail=(0, -30), la=-48, lu=9, lp=52, eyes=0.0, beak=0.25),
-     R(1.42, 0.0, body=(72, 11, -12), h=1.2, head=(48, -9, -6), n=0.85, f=17, u=0, bl=-10, wl=(1, 78, -84), tail=(-2, -32), la=-51, lu=10, lp=55, eyes=0.0, beak=0.25),
-     R(1.68, 0.02, body=(62, 0, 0), h=-1, head=(34, 0, 0), n=0.4, bl=0, wl=(0.3, 20, -20), wr=FOLD, tail=(15, 0), la=12, lu=0, lp=0, eyes=1, beak=0.0),
-     R(1.92, 0.02, body=(58, 12, 0), h=-5, head=(34, 8, 0), n=0.2, f=4, u=-14, w=(0.3, 25, -30), tail=(25, 0), eyes=0.5),
-     R(2.28, 0.03, body=(58, 26, 0), h=2, head=(38, 14, 0), n=1.0, f=38, u=-32, bf=-8, w=(0.8, 132, -45), tail=(42, 0), lp=10, rp=10, eyes=0.0, beak=0.35),
-     R(2.68, 0.0, body=(58, 27, 0), h=2.4, head=(38, 15, 0), n=1.0, f=40, u=-33, bf=-8, w=(0.85, 142, -48), tail=(45, 0), lp=12, rp=12, eyes=0.0, beak=0.6),
+     R(0.62, 0.03, body=(50, 6, -10), h=0, head=(34, -4, -4), n=0.6, f=8, u=0, bl=-9, wl=(0.65, 74, -30), tail=(10, -20), la=-28, lo=30, lu=3, lp=30, eyes=0.4),
+     R(1.00, 0.03, body=(46, 10, -12), h=1, head=(34, -8, -6), n=0.8, f=16, u=0, bl=-10, wl=(1, 88, -20), tail=(0, -30), la=-54, lo=40, lu=9, lp=52, eyes=0.0, beak=0.25),
+     R(1.42, 0.0, body=(46, 11, -12), h=1.2, head=(34, -9, -6), n=0.85, f=19, u=0, bl=-10, wl=(1, 94, -20), tail=(-2, -32), la=-58, lo=42, lu=10, lp=55, eyes=0.0, beak=0.25),
+     R(1.68, 0.02, body=(50, 0, 0), h=-1, head=(32, 0, 0), n=0.4, bl=0, wl=(0.3, 20, -20), wr=FOLD, tail=(15, 0), la=12, lo=20, lu=0, lp=0, eyes=1, beak=0.0),
+     R(1.92, 0.02, body=(44, 12, 0), h=-5, head=(34, 8, 0), n=0.2, f=4, u=-14, w=(0.3, 25, -30), tail=(25, 0), eyes=0.5),
+     R(2.28, 0.03, body=(36, 26, 0), h=2, head=(38, 14, 0), n=1.0, f=38, u=-32, bf=-8, w=(0.8, 132, -12), tail=(42, 0), lp=10, rp=10, eyes=0.0, beak=0.35),
+     R(2.68, 0.0, body=(36, 27, 0), h=2.4, head=(38, 15, 0), n=1.0, f=40, u=-33, bf=-8, w=(0.9, 142, -10), tail=(45, 0), lp=12, rp=12, eyes=0.0, beak=0.6),
      R(2.95, 0.02, body=(46, -4, 0), h=-1, head=(22, -5, 0), n=0.4, bf=0, w=(0.3, 40, 0), tail=(10, 0), lp=0, rp=0, eyes=1, beak=0.0), R(3.10, w=(0.12, 10, 0)), R(3.16, w=(0.2, 18, 0)), R(3.24, w=FOLD),
      K(3.08, happy=0), K(3.081, happy=1), K(3.4, happy=1), K(3.401, happy=0),
      add=adds(shiver(1.05, 1.5, 0.9), shiver(2.32, 2.76, 0.9), wag(3.0, 3.5, 20)), story="oh that's good. and the other bit")
@@ -354,22 +365,23 @@ clip('stretch', 3.5, STAND, None,
 def rub(a, b, hz=6.0):
     def add(t, p):
         s = math.sin(TAU * hz * (t - a)) * env(t, a, b, 0.08, 0.1)
-        p['lu'] += 9 * s
-        p['la'] += 3 * s
+        p['lu'] += 15 * s
+        p['la'] += 5 * s
         p['hroll'] += -4 * s
+        p['hu'] += 2.5 * s
         p['ts'] += 14 * math.sin(TAU * hz * (t - a) - 1.2) * env(t, a, b, 0.08, 0.1)
         p['wrr'] += 6 * s
     return add
 
 
-SCR = dict(lo=62, la=30, lu=80, lp=-46)
+SCR = dict(lo=74, la=14, lu=96, lp=-60, lt=-75)
 clip('scratch', 2.1, STAND, None,
-     R(0.18, 0.02, body=(68, 0, -10), h=0, head=(28, 2, -4), n=0.4, bl=-9, wr=(0.1, 10, 0), lp=10, ro=14),
+     R(0.18, 0.02, body=(68, 0, -10), h=0, head=(28, 2, -4), n=0.4, bl=-9, wr=(0.1, 10, 0), lp=10, ro=14, lt=0),
      R(0.44, 0.02, body=(66, -6, -14), h=-1, head=(24, 8, 22), n=0.15, f=14, u=-14, l=6, bl=-13, wl=(0.05, 0, -15), wr=(0.5, 48, 0), tail=(0, -20), eyes=0.45, **SCR),
      R(0.56, 0.02, body=(66, -8, -14), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, eyes=0.0, beak=0.2, **SCR), R(0.98, body=(66, -8, -14), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
-     R(1.08, body=(66, -6, -3), h=-1.5, head=(22, 4, 20), n=0.2, f=14, u=-14, l=5, bl=-6, wr=(0.85, 86, 0), eyes=1.25, beak=0.35, lo=58, la=26, lu=58, lp=-34), R(1.24, body=(66, -8, -15), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
+     R(1.08, body=(66, -6, -3), h=-1.5, head=(22, 4, 20), n=0.2, f=14, u=-14, l=5, bl=-6, wr=(0.85, 86, 0), eyes=1.25, beak=0.35, lo=66, la=20, lu=62, lp=-46, lt=-60), R(1.24, body=(66, -8, -15), h=-1, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, wr=(0.5, 48, 0), eyes=0.0, beak=0.2, **SCR),
      R(1.44, head=(24, 10, 33), n=0.05, f=16, u=-20, l=8, bl=-13, **SCR),
-     R(1.66, 0.02, body=(68, 0, -3), h=0, head=(28, 0, 0), n=0.4, bl=-2, wl=FOLD, wr=(0.2, 15, 0), tail=(15, 0), eyes=0.0, beak=0, lo=20, la=12, lu=0, lp=0), R(1.86, wr=FOLD, ro=20, eyes=0.0), R(1.93, eyes=1),
+     R(1.66, 0.02, body=(68, 0, -3), h=0, head=(28, 0, 0), n=0.4, bl=-2, wl=FOLD, wr=(0.2, 15, 0), tail=(15, 0), eyes=0.0, beak=0, lo=20, la=12, lu=0, lp=0, lt=0), R(1.86, wr=FOLD, ro=20, eyes=0.0), R(1.93, eyes=1),
      add=adds(rub(0.54, 1.02), rub(1.22, 1.48), shake_head(1.62, 1.92, 16, 9), wag(1.75, 2.1, 18)), story='an itch behind the cheek; one-legged and slightly unsafe')
 
 
@@ -391,17 +403,17 @@ def shaking(t, p):
 
 
 clip('shake_off', 1.6, STAND, None,
-     R(0.22, 0.02, body=(20, 10, 0), h=-4, head=(10, 16, 0), n=0.0, u=-14, w=(0.2, 18, 0), feet=(25, 12), tail=(10, 0), eyes=0.0, fluff=0.6), step(0.06, 'l', 5),
+     R(0.22, 0.02, body=(20, 10, 0), h=-4, head=(10, 16, 0), n=0.0, u=-14, w=(0.2, 18, 0), feet=(25, 12), tail=(10, 0), eyes=0.0, fluff=0.7), step(0.06, 'l', 5),
      R(0.46, body=(20, 6, 0), twist=True, h=-3, head=(12, 6, 0), n=0.3, u=-4, w=(0.25, 20, 0), eyes=0.0, fluff=0.9), R(0.82, body=(20, 6, 0), twist=True, h=-2, head=(12, 4, 0), n=0.3, u=-3, w=(0.25, 20, 0), eyes=0.0, fluff=0.9),
-     R(1.06, body=(24, -6, 0), h=1, head=(14, -4, 0), n=0.6, w=(0.12, 10, 0), eyes=0.0, fluff=0.15), R(1.14, eyes=1.0, w=(0.2, 16, 0)), R(1.24, w=FOLD, fluff=0), step(1.24, 'l', 5), step(1.36, 'r', 5), R(1.40, feet=(20, 12)),
+     R(1.06, body=(24, -6, 0), h=1, head=(14, -4, 0), n=0.6, w=(0.12, 10, 0), eyes=0.0, fluff=0.45), R(1.14, eyes=1.0, w=(0.2, 16, 0)), R(1.24, w=FOLD), K(1.32, fluff=0), step(1.24, 'l', 5), step(1.36, 'r', 5), R(1.40, feet=(20, 12)),
      add=shaking, story='shakes from head to tail, then a wag to finish')
 PK = dict(feet=(23, 12))
 clip('peck_ground', 1.9, STAND, None,
      R(0.17, body=(52, -2, 0), h=0, head=(44, 9, 21), n=0.6, l=5, ly=-3), R(0.34, body=(52, -2, 0), h=0, head=(44, 9, 21), n=0.6, l=5, ly=-3),
      R(0.50, 0.01, body=(58, 20, 0), h=-1, head=(56, 24, 0), n=0.8, f=34, u=-52, bf=-10, w=(0.1, 10, -20), tail=(38, 0), beak=0.4, ly=0, **PK),
-     R(0.58, 0.0, body=(58, 29, 0), h=-2, head=(60, 33, 0), n=1.0, f=36, u=-86, bf=-14, tail=(48, 0), eyes=0.0, beak=0.0), R(0.62, head=(60, 33, 0), n=1.0, f=36, u=-86),
-     R(0.71, 0.0, body=(58, 26, 0), h=-1.6, head=(59, 27, 0), n=1.0, f=38, u=-71, bf=-13, tail=(42, 9), eyes=1.0, beak=0.4), R(0.79, 0.0, body=(58, 29, 0), h=-2, head=(56, 33, 0), n=1.0, f=39, u=-86, l=6, bf=-14, tail=(48, -8), eyes=0.0, beak=0.0),
-     R(0.88, 0.0, body=(58, 26, 0), h=-1.6, head=(60, 27, 0), n=1.0, f=36, u=-71, bf=-13, tail=(42, 9), eyes=1.0, beak=0.4), R(0.96, 0.0, body=(58, 29, 0), h=-2, head=(61, 33, 6), n=1.0, f=34, u=-86, bf=-14, tail=(48, 0), eyes=0.45, beak=0.15), R(1.10, body=(58, 29, 0), h=-2, head=(61, 33, 6), n=1.0, f=34, u=-86, bf=-14, tail=(48, 0), beak=0.15),
+     R(0.58, 0.0, body=(58, 29, 0), h=-2, head=(60, 54, 0), n=1.0, f=36, u=-73, bf=-14, tail=(48, 0), eyes=1.0, beak=0.0), R(0.61, head=(60, 54, 0), n=1.0, f=36, u=-73, eyes=0.0),
+     R(0.71, 0.0, body=(58, 26, 0), h=-1.6, head=(59, 30, 0), n=1.0, f=38, u=-46, bf=-13, tail=(42, 9), eyes=1.0, beak=0.4), R(0.79, 0.0, body=(58, 29, 0), h=-2, head=(56, 54, 0), n=1.0, f=39, u=-73, l=6, bf=-14, tail=(48, -8), eyes=0.0, beak=0.0),
+     R(0.88, 0.0, body=(58, 26, 0), h=-1.6, head=(60, 30, 0), n=1.0, f=36, u=-46, bf=-13, tail=(42, 9), eyes=1.0, beak=0.4), R(0.96, 0.0, body=(58, 29, 0), h=-2, head=(61, 54, 6), n=1.0, f=34, u=-73, bf=-14, tail=(48, 0), eyes=0.45, beak=0.15), R(1.10, body=(58, 29, 0), h=-2, head=(61, 54, 6), n=1.0, f=34, u=-73, bf=-14, tail=(48, 0), beak=0.15),
      R(1.34, 0.03, body=(50, -8, 0), h=1, head=(36, -24, 0), n=0.9, f=-4, u=2, bf=0, w=FOLD, tail=(5, 0), eyes=0.0, beak=0.5), R(1.43, beak=0.08), R(1.50, beak=0.35), R(1.57, beak=0.0, head=(30, -14, 0), n=0.5, sq=1.0), R(1.63, sq=1.05), R(1.75, sq=1.0, feet=(20, 12)),
      K(1.36, happy=0), K(1.361, happy=1), K(1.78, happy=1), K(1.781, happy=0), add=wag(1.45, 1.9, 20), story='spots a crumb, tips over, dab dab dab, swallows')
 
@@ -452,11 +464,23 @@ clip('hello', 2.3, STAND, None, R(0.10, body=(30, -5, 0), h=1.5, head=(8, -5, 0)
      R(1.34, body=(14, 14, 0), h=-2, head=(6, 20, 0), n=0.2, f=8, u=-14, w=(0.3, 25, 0), beak=0), R(1.46, body=(14, -8, 0), h=1, head=(6, -10, 0), n=0.7, u=2, beak=0.65),
      R(1.60, body=(14, 14, 0), h=-2, head=(6, 20, 0), n=0.2, f=8, u=-14, w=(0.3, 25, 0), beak=0), R(1.74, body=(16, -8, 0), h=1, head=(8, -10, 0), n=0.7, u=2, beak=0.65), R(1.95, w=FOLD, beak=0), home(2.25),
      add=adds(wag(1.05, 2.3, 22), waving), story="it's you!")
-_r, _a, _b = hop(0.08, 0.58, 74, yaw=6, head=2, happy=(0.30, 1.95), wide=28, hold=0.14, star=True, eyes=0.0)
-clip('celebrate', 2.1, STAND, None, _r, R((_a + _b) / 2, beak=1.0), R(_a, beak=0.1), R(_b, beak=0.3), R(_b + 0.2, beak=0.0),
-     R(_b + 0.36, body=(10, 0, 8), head=(6, 0, -3), n=0.4, bl=6), K(_b + 0.30, ru=0), K(_b + 0.36, ru=14), K(_b + 0.42, ru=0), R(_b + 0.52, body=(12, 0, -8), head=(8, 0, 3), n=0.4, bl=-6), K(_b + 0.46, lu=0), K(_b + 0.52, lu=14), K(_b + 0.58, lu=0),
-     home(2.08), add=adds(shiver(0.16, 0.34, 1.2), wag(_b + 0.3, 2.1, 22)), story='hooray!')
+_q, _, _c = hop(0.02, 0.30, 34, yaw=6, head=2, wide=28, hold=0.02, eyes=1.0)                 # one to warm up,
+_q = [k for k in _q if k[0] <= _c]
+_r, _a, _b = hop(_c - 0.04, 0.64, 108, yaw=6, head=2, happy=(_c + 0.24, _c + 2.0), wide=28, hold=0.10, star=True, eyes=0.0)      # and the big one, right round
 
+
+def spun(t, p):
+    for c in ('yaw', 'fyaw', 'hyaw'):
+        p[c] += 360 * smooth((t - _a - 0.05) / 0.44) if t < _a + 0.49 else 0
+
+
+clip('celebrate', _b + 1.04, STAND, None, _q, [k for k in _r if k[0] > _c], R((_a + _b) / 2, beak=1.0), R(_a, beak=0.1), R(_b, beak=0.3), R(_b + 0.2, beak=0.0),
+     R(_b + 0.36, body=(10, 0, 8), head=(6, 0, -3), n=0.4, bl=6), K(_b + 0.30, ru=0), K(_b + 0.36, ru=14), K(_b + 0.42, ru=0), R(_b + 0.52, body=(12, 0, -8), head=(8, 0, 3), n=0.4, bl=-6), K(_b + 0.46, lu=0), K(_b + 0.52, lu=14), K(_b + 0.58, lu=0),
+     home(_b + 1.02), add=adds(spun, wag(_b + 0.24, _b + 1.04, 30)), story='a hop, a great big one right round, and a wag')
+# On its own: the tail is the star, so it is turned to show it
+clip('tail_wag', 1.9, STAND, None, K(0.0, fyaw=74), step(0.10, 'l', 7), step(0.24, 'r', 7), K(0.12, fyaw=80), K(0.30, fyaw=136), R(0.32, 0.03, body=(138, 6, 0), twist=True, h=-1, head=(62, -6, 0), n=0.6, tail=(34, 0)), R(1.34, body=(138, 6, 0), twist=True, h=-1, head=(62, -6, 0), n=0.6, tail=(34, 0)),
+     K(0.50, happy=0), K(0.501, happy=1), K(1.30, happy=1), K(1.301, happy=0), step(1.36, 'l', 7), step(1.50, 'r', 7), K(1.38, fyaw=136), K(1.56, fyaw=74), R(1.62, 0.03, body=(74, 0, 0), twist=True, h=0, head=(35, 0, 0), n=0.4, tail=(15, 0)),
+     add=adds(wag(0.38, 1.36, 36, 4.5), lambda t, p: p.update(bl=p['bl'] - 5 * math.sin(TAU * 4.5 * (t - 0.38)) * env(t, 0.38, 1.36, 0.08, 0.25), roll=p['roll'] - 5 * math.sin(TAU * 4.5 * (t - 0.38)) * env(t, 0.38, 1.36, 0.08, 0.25))), story='turns its back end round, looks over its shoulder, and wags')
 
 # --- handled by the player -------------------------------------------------------------------------------------------
 def paddle(period, reach=18, base=46):
@@ -480,11 +504,11 @@ clip('held', 0.67, HELD, loop=True, add=paddle(0.67), story='dangles, paddling t
 HELD = C['held'].raw(0.0)                     # a loop is met on its first drawing, paddles and all, not on the pose it is built from
 clip('pick_up', 0.34, STAND, HELD, R(0.10, 0.0, body=(20, -10, 0), h=10, head=(10, -10, 0), n=0.95, u=26, w=(1, 86, 0), tail=(-30, 0), eyes=1.35, beak=0.7, lu=6, ru=6, lp=40, rp=40, sq=1.10),
      R(0.22, w=(0.8, 60, 0), eyes=1.3, beak=0.3), story='oh!')
-THROWN = dict(REST, **P(body=(10, 0, 0), h=0, head=(4, -4, 0), n=0.2, u=-8, f=-8, w=(1, 90, 0), tail=(20, 0), feet=(31, 14), lp=-28, rp=-28, eyes=1.3, beak=0.75, y=66, tf=26.0))
-clip('thrown', 0.25, THROWN, loop=True, add=lambda t, p: p.update(wlr=90 + 24 * math.sin(TAU * t / 0.125), wrr=90 - 24 * math.sin(TAU * t / 0.125), lu=6 * math.sin(TAU * t / 0.25), ru=-6 * math.sin(TAU * t / 0.25), ts=9 * math.sin(TAU * t / 0.125)),
+THROWN = dict(REST, **P(body=(10, 0, 0), head=(4, -4, 0), n=0.2, u=34, f=-8, lu=42, ru=42, w=(1, 90, 0), tail=(20, 0), feet=(31, 14), lp=-28, rp=-28, eyes=1.3, beak=0.75, y=108, tf=26.0))
+clip('thrown', 0.25, THROWN, loop=True, add=lambda t, p: p.update(wlr=90 + 24 * math.sin(TAU * t / 0.125), wrr=90 - 24 * math.sin(TAU * t / 0.125), lu=42 + 6 * math.sin(TAU * t / 0.25), ru=42 - 6 * math.sin(TAU * t / 0.25), ts=9 * math.sin(TAU * t / 0.125)),
      story='a fluffy cannonball that has regretted this')
 FALL = dict(REST, **P(body=(20, -8, 0), h=20, head=(10, 8, 0), n=0.5, u=49, w=(1, 100, -10), tail=(25, 0), feet=(31, 20), lu=54, ru=54, lp=-10, rp=-10, eyes=1.3, beak=0.35))
-clip('falling', 0.25, FALL, loop=True, add=lambda t, p: (flaps(-9, 99, 8.0, (1, 128, -8), (1, 70, 5), 3.0)(t, p), p.update(la=p['la'] + 16 * math.sin(TAU * t / 0.25), ra=p['ra'] - 16 * math.sin(TAU * t / 0.25), lu=p['lu'] + 12 * math.sin(TAU * t / 0.25), ru=p['ru'] - 12 * math.sin(TAU * t / 0.25),
+clip('falling', 0.25, FALL, loop=True, add=lambda t, p: (flaps(-9, 99, 8.0, (1, 106, 6), (1, 52, 10), 3.0)(t, p), p.update(la=p['la'] + 16 * math.sin(TAU * t / 0.25), ra=p['ra'] - 16 * math.sin(TAU * t / 0.25), lu=p['lu'] + 12 * math.sin(TAU * t / 0.25), ru=p['ru'] - 12 * math.sin(TAU * t / 0.25),
                                                                               lp=p['lp'] + 26 * math.sin(TAU * t / 0.25), rp=p['rp'] - 26 * math.sin(TAU * t / 0.25))),
      story='coming down on stubby wings that nearly work')
 FALLING = C['falling'].raw(0.0)
@@ -521,6 +545,14 @@ clip('dizzy', 3.0, STAND, None,
      R(2.30, body=(18, 0, 0), h=-2, head=(10, 2, 0), n=0.4, w=(0.45, 34, 0), eyes=0.55, beak=0.2), R(2.40, eyes=0.0, beak=0.0), R(2.72, eyes=0.0), R(2.78, eyes=1.25, w=FOLD), home(2.98),
      add=adds(swimming, seeing_stars(0.25, 2.5), shake_head(2.42, 2.74, 24, 12), wag(2.75, 3.0, 14)), story='the room is going round')
 
+# thrown, it does not get up first: down, flat, and round goes the room
+clip('crash', 3.0, FALLING, STAND, K(1 / 30, y=FALLING['y'] - 25, hu=FALLING['hu'] - 24, lu=FALLING['lu'] - 25, ru=FALLING['ru'] - 25),
+     K(2 / 30, y=66, hu=147, lu=5, ru=5, lp=-8, rp=-8, wls=1, wrs=1, wlr=118, wrr=118), K(3 / 30, y=53, hu=130, lu=0, ru=0), K(4 / 30, y=45, hu=117),
+     R(0.17, 0.0, body=(22, 12, 0), h=-9, head=(12, 15, 0), n=0.0, u=-25, w=(0.9, 58, 0), feet=(34, 26), tail=(-5, 0), eyes=0.0, beak=0.5, sq=0.80, lp=0, rp=0), R(0.24, body=(22, 12, 0), h=-9, head=(12, 15, 0), n=0.0, u=-25, eyes=0.0, sq=0.80),
+     R(0.40, 0.02, body=(18, 0, 0), h=-1, head=(10, 0, 0), n=0.6, w=(0.5, 42, 0), feet=(30, 12), eyes=0.62, beak=0.2, sq=1.03), K(0.50, sq=1.0),
+     *[step(0.50 + 0.48 * i, 'lr'[i % 2], 11, 0.2) for i in range(4)],
+     R(2.30, body=(18, 0, 0), h=-2, head=(10, 2, 0), n=0.4, w=(0.45, 34, 0), eyes=0.55, beak=0.2), R(2.40, eyes=0.0, beak=0.0), R(2.72, eyes=0.0), R(2.78, eyes=1.25, w=FOLD), home(2.98),
+     add=adds(lambda t, p: swimming(max(0.0, t - 0.06), p), seeing_stars(0.22, 2.5), shake_head(2.42, 2.74, 24, 12), wag(2.75, 3.0, 14)), story='thump. the room is going round')
 
 def giggling(t, p):
     k = env(t, 0.08, 1.75, 0.12, 0.25)
@@ -591,10 +623,10 @@ def bop(t, p):
     side = 1.0 if int(beat) % 2 == 0 else -1.0
     s = math.sin(math.pi * beat + math.pi / 2 * 0.0)
     sw = math.cos(math.pi * beat)                                    # + over L on even beats
-    turnk = env(beat, 5.6, 8.0, 0.7, 0.7) if beat < 8 else 0
+    turnk = env(beat, 5.4, 8.0, 0.8, 0.8) if beat < 8 else 0
     quiet = 1 - turnk
-    p['roll'] += 12 * sw * quiet
-    p['bl'] += 13 * sw * quiet
+    p['roll'] += 13 * sw * quiet
+    p['bl'] += 17 * sw * quiet
     p['hl'] += -4 * sw * quiet
     p['hroll'] += -10 * math.cos(math.pi * beat - 0.5) * quiet
     dip = abs(math.cos(math.pi * beat)) ** 2.2
@@ -603,11 +635,16 @@ def bop(t, p):
     p['hf'] += 11 * dip * quiet
     p['wls'], p['wrs'] = 0.45 + 0.2 * sw, 0.45 - 0.2 * sw
     p['wlr'], p['wrr'] = 42 + 30 * sw, 42 - 30 * sw
-    p['ru'] += 12 * max(0, sw) * quiet
+    up = env(beat, 2.55, 3.45, 0.3, 0.3)                            # both wings up on the fourth beat
+    for q in ('wl', 'wr'):
+        p[q + 's'] += (1 - p[q + 's']) * up
+        p[q + 'r'] += (128 - p[q + 'r']) * up
+    p['ru'] += 17 * max(0, sw) * quiet
     p['rp'] -= 10 * max(0, sw) * quiet
-    p['lu'] += 12 * max(0, -sw) * quiet
+    p['lu'] += 17 * max(0, -sw) * quiet
     p['lp'] -= 10 * max(0, -sw) * quiet
-    p['tw'] += -20 * sw * quiet + 22 * math.sin(TAU * 2 * t) * turnk
+    p['tw'] += -20 * sw * quiet + 38 * math.sin(TAU * 4 * t) * turnk
+    p['bl'] -= 5 * math.sin(TAU * 4 * t) * turnk
     p['yaw'] += -128 * turnk
     p['fyaw'] += -128 * turnk
     p['hyaw'] += -26 * turnk
@@ -616,19 +653,21 @@ def bop(t, p):
             q = (beat * 2 + o) % 1.0
             p[f_ + 'u'] += 8 * math.sin(math.pi * q) * (1 if 0.06 < turnk < 0.94 else 0)
     p['tp'] += 14 * turnk
-    p['happy'] = 0.0 if turnk > 0.35 else 1.0
+    p['happy'] = 1.0
 
 
 GROOVE = dict(REST, **P(body=(14, 0, 0), h=0, head=(8, 3, 0), n=0.4, feet=(25, 12)))
 clip('dance', 4.0, GROOVE, loop=True, add=bop, story='a proper little duck bop')
 GROOVE = C['dance'].raw(0.0)
 clip('dance_in', 0.4, STAND, GROOVE, step(0.06, 'l', 6), step(0.2, 'r', 6), R(0.14, body=(30, 0, 5), h=-2, head=(14, 4, 0), n=0.3, u=-4), story='finds the beat')
-clip('dance_out', 0.45, GROOVE, STAND, home(0.42), R(0.14, h=-2, head=(12, 4, 0), n=0.3, u=-4), add=wag(0.1, 0.45, 18), story='and stops')
+clip('dance_out', 0.6, GROOVE, STAND, home(0.56), R(0.16, h=-2, head=(12, 4, 0), n=0.3, u=-4), add=wag(0.1, 0.6, 20), story='and stops')
 HOVER = dict(REST, **P(body=(40, -20, 0), h=20, head=(20, -2, 0), n=0.6, f=4, u=52, w=(1, 80, 0), tail=(6, 0), feet=(17, 0), lu=34, ru=34, lp=34, rp=34, eyes=1.2, beak=0.2))
 
 
 def hover(t, p):
-    flaps(-9, 99, 6.0, (1, 138, -14), (1, 34, 14), 7.0)(t, p)
+    flaps(-9, 99, 6.0, (1, 120, 4), (1, 26, 14), 13.0)(t, p)
+    late = 0.5 - 0.5 * math.cos(TAU * 6 * (t - 0.05))
+    p['lu'], p['ru'] = p['lu'] + 7 * late, p['ru'] + 7 * late         # the legs trail it
     s = math.sin(TAU * t / 1.0)
     p['roll'] += 6 * s
     p['hroll'] -= 3 * s
@@ -639,8 +678,9 @@ def hover(t, p):
 clip('fly', 1.0, HOVER, loop=True, add=hover, story="a bumblebee: it shouldn't work, but it does")
 HOVER = C['fly'].raw(0.0)
 clip('take_off', 0.95, STAND, HOVER,
-     R(0.14, body=(44, -6, 0), h=0.6, head=(22, -18, 0), n=0.8, eyes=1.1), R(0.30, body=(40, 10, 0), h=-5, head=(20, 4, 0), n=0.05, u=-14, feet=(25, 12), tail=(30, 0)), R(0.56, body=(40, 10, 0), h=-5, head=(20, 0, 0), n=0.05, u=-14, feet=(25, 12)),
-     R(0.66, body=(40, -14, 0), h=4, head=(20, -10, 0), n=0.8, u=8, lu=0, ru=0, lp=34, rp=34), add=adds(flaps(0.26, 1.15, 6.0, (1, 138, -14), (1, 34, 14), 5.0)), story='three practice flaps, and up')
+     R(0.10, body=(44, -6, 0), h=0.6, head=(22, -18, 0), n=0.8, eyes=1.1), R(0.28, body=(40, 12, 0), h=-7.5, head=(20, 6, 0), n=0.0, u=-24, feet=(25, 12), tail=(30, 0), sq=0.90), R(0.52, body=(40, 12, 0), h=-7.5, head=(20, -4, 0), n=0.0, u=-24, feet=(25, 12), sq=0.90),
+     K(0.52, lu=0, ru=0, lp=0, rp=0), R(0.60, body=(40, -14, 0), h=5, head=(20, -10, 0), n=0.9, u=10, sq=1.08, lu=0, ru=0, lp=32, rp=32), R(0.72, body=(40, -18, 0), h=17, head=(20, -8, 0), n=0.8, u=44, sq=1.02, lu=22, ru=22, lp=44, rp=44), R(0.82, h=22, u=56, lu=36, ru=36),
+     add=flaps(0.20, 1.15, 5.0, (1, 124, -4), (1, 34, 14), 5.0), story='squats, two practice flaps, and shoves off on the third')
 
 # --- its half of the scenes with others (shared-scene-beats: -a walked over and starts and ends standing, -b waited and sits) ---------
 # Drawn facing the left of the page, as all its side views are; the game mirrors one of the two.
@@ -813,10 +853,12 @@ def shoved(t):
 
 _off = clip('wall_off', 0.44, C['climb'].raw(0.0), FALLING, K(0.08, y=46, sq=0.9, eyes=1.35, **wings(0.9, 60)), K(0.13, y=66, sq=1.05, wall=90, hroll=-74, lu=0, ru=0, lp=26, rp=26, **wings(1, 130)), K(0.40, wall=0),
      way=shoved, story='pushes off, and there is nothing there')
-clip('fly_down', 0.66, HOVER, STAND, K(0.22, lp=-24, rp=-24), K(0.34, y=70, hu=146, lu=0, ru=0, lp=0, rp=0), K(0.42, y=50, hu=114, hf=36, pitch=8, sq=0.92, eyes=0, **wings(0.7, 60)), K(0.52, y=66, hu=147, sq=1.02, eyes=0), K(0.57, eyes=1),
-     add=flaps(-9, 0.30, 8.0, (1, 128, -10), (1, 44, 10), 3.0), story='down it comes, faster than it meant to')
+clip('fly_down', 0.8, HOVER, STAND, K(0.14, hpitch=12, lu=26, ru=26), R(0.34, 0.0, body=(46, -26, 0), h=6, head=(24, 14, 0), n=0.6, u=16, lu=3, ru=3, lp=-22, rp=-22, la=22, ra=22, lo=25, ro=25, eyes=1.1), K(0.40, lu=0, ru=0, lp=0, rp=0, y=66, hu=146),
+     R(0.49, 0.0, body=(54, 10, 0), h=-9, head=(28, 12, 0), n=0.0, u=-22, sq=0.86, eyes=0.0, **wings(0.8, 56)), R(0.64, 0.02, body=(72, -5, 0), h=2, head=(35, -5, 0), n=0.5, u=4, sq=1.04, eyes=1.0, w=(0.15, 12, 0)), K(0.66, la=12, ra=12, lo=20, ro=20), R(0.72, w=FOLD),
+     add=flaps(-9, 0.42, 7.0, (1, 116, 4), (1, 30, 12), 4.0), story='legs out in front, two brakes, and a thump')
 clip('let_go', 0.2, HELD, FALLING, K(0.07, eyes=1.4, **wings(1, 120)), story='oh no')
 clip('flung', 0.14, HELD, THROWN, K(0.06, eyes=1.4), story='and it is off')
 clip('tumble', 0.2, THROWN, FALLING, K(0.08, roll=14, hroll=-8), story='runs out of go')
-clip('set_down', 0.45, HELD, STAND, R(0.14, 0.02, body=(40, 4, 0), h=8, head=(20, 6, 0), n=0.4, u=16, w=(0.6, 60, 0), lu=10, ru=10), K(0.22, lu=0, ru=0, lp=0, rp=0), R(0.27, 0.02, body=(66, 6, 0), h=-5.5, head=(30, 10, 0), n=0.1, u=-16, w=(0.4, 30, 0)), R(0.38, body=(74, -4, 0), h=1, head=(35, -4, 0), n=0.5, w=FOLD), story='put down gently')
+clip('set_down', 0.6, HELD, STAND, R(0.12, 0.0, body=(30, 2, 0), h=11, head=(20, 20, 0), n=0.4, u=24, w=(0.6, 60, 0), lu=9, ru=9, lp=12, rp=12, la=12, ra=12, eyes=1.0), K(0.20, lu=0, ru=0, lp=6, rp=6), R(0.20, 0.0, body=(44, 2, 0), h=3, head=(24, 16, 0), n=0.4, u=6),
+     R(0.30, 0.0, body=(58, 8, 0), h=-7, head=(29, 9, 0), n=0.0, u=-19, w=(0.4, 34, 0), sq=0.90, lp=0, rp=0), R(0.44, 0.02, body=(74, -4, 0), h=1.4, head=(35, -4, 0), n=0.5, u=3, w=FOLD, sq=1.03), story='looks for the floor, finds it with its toes, sinks and stands')
 CLIPS = C

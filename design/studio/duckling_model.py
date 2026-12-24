@@ -37,7 +37,7 @@ REST = dict(
     tf=0.0, ts=0.0,                           # tuft: blown back, blown to L
     fluff=0.0, wall=0.0,                      # wall: 90 is climbing one at the left of the page
     lo=20.0, la=12.0, lu=0.0, lp=0.0,         # a foot: out, along, up; toes down
-    ro=20.0, ra=12.0, ru=0.0, rp=0.0,
+    ro=20.0, ra=12.0, ru=0.0, rp=0.0, lt=0.0,   # lt: its left foot turned about, toes and all (the scratch)
     stars=0.0, starp=0.0,                    # seeing stars: how big, how far round
     puff=(), drops=(),                        # clouds of breath; drops of water
 )
@@ -51,9 +51,10 @@ def _down(b, g, c, R, r, part, fluff, seed=0, skip=None):
         if skip(u):
             continue
         p, n = u * r, unit(u / r)
-        h = 9.5 * fluff * (0.8 + 0.4 * (((i * 7 + seed) % 10) / 10))
-        t = unit(n + np.array([0, -0.45, -0.1]))
-        b.chain(g, [c + R @ (p - n * 15), c + R @ (p + t * h)], [13.5, 3.2], part=part)
+        k = min(1.0, fluff * 2.5)                                    # it grows out of the coat: to begin with it is all under it
+        h = 9.5 * fluff * (0.8 + 0.4 * (((i * 7 + seed) % 10) / 10)) - 4.5 * (1 - k)
+        t = unit(n + np.array([0, -0.45, -0.1]) * k)
+        b.chain(g, [c + R @ (p - n * 16), c + R @ (p + t * h)], [13.5, 3.2], part=part)
 
 
 def _wing(b, name, side, c, shoulder, Rb, spread, raise_, sweep, front):
@@ -106,11 +107,11 @@ def model(pose):
     c = np.array([p['x'], p['y'], p['z']], float) + Y @ np.array([p['bl'], 0, p['bf']])
     Rb = Y @ rx(p['pitch'] - 6) @ rz(-p['roll'])
     fl, q = p['fluff'], p['sq']
-    r = BODY * np.array([q ** -0.5, q, q ** -0.5]) * (1 + 0.07 * fl)
+    r = BODY * np.array([q ** -0.5, q, q ** -0.5]) * (1 + (0.26, 0.10, 0.10) * np.full(3, max(0.0, fl - 0.2)) + 0.05 * fl)
     head = np.array([c[0], p['hu'], c[2]]) + Y @ np.array([p['hl'], 0, p['hf']])
     Rh = ry(p['hyaw']) @ rx(p['hpitch'] - 6) @ rz(-p['hroll'])
     hq = p['hsq']
-    rh = HEAD * np.array([hq ** -0.5, hq, hq ** -0.5]) * (1 + 0.035 * fl)
+    rh = HEAD * np.array([hq ** -0.5, hq, hq ** -0.5]) * (1 + 0.045 * fl)
 
     # --- body, neck and tail
     b.group('body', k=16)
@@ -131,7 +132,7 @@ def model(pose):
         b.curve('tail', tail, [15, 13, 8, 1.8], n=2, part='tail', flat=0.68, near=ta @ np.array([0, 1, 0]))
     if fl > 0.3:                              # under this it is only rounder
         b.group('down', k=5, into='body', kin=8, root=c, reach=400)
-        _down(b, 'down', c, Rb, r, 'down', (fl - 0.3) * 1.43, 3, skip=lambda u: u[2] > 0.35 and u[1] < 0.35 or abs(u[0]) > 0.62 and u[2] > -0.6)
+        _down(b, 'down', c, Rb, r, 'down', (fl - 0.3) * 1.43, 3, skip=lambda u: u[2] > 0.6 and u[1] < 0.35 or abs(u[0]) > 0.8 and u[1] > -0.2 or u[1] < -0.7)
 
     # --- wings and legs
     tips = {}
@@ -144,7 +145,7 @@ def model(pose):
         f = np.array([p['x'], 0, p['z']]) + F @ np.array([side * p[k + 'o'], p[k + 'u'], p[k + 'a']])
         up = min(1.0, max(0.0, (p[k + 'u'] - 30) / 30))              # brought up to scratch, the leg comes round the outside of the body
         hip = np.array([side * 0.36, -0.62, 0.05]) * (1 - up) + np.array([side * 0.86, -0.72, 0.02]) * up
-        _foot(b, 'foot-' + k, f, p['fyaw'] - side * 12, p[k + 'p'], c + Rb @ (hip * r))
+        _foot(b, 'foot-' + k, f, p['fyaw'] - side * 12 + (p['lt'] if k == 'l' else 0), p[k + 'p'], c + Rb @ (hip * r))
         feet[k] = f
 
     # --- head, tuft and beak
@@ -152,7 +153,7 @@ def model(pose):
     b.egg('head', head, rh, Rh, part='skull')
     if fl > 0.55:                             # the head only puffs when all of it does
         b.group('down-head', k=5, into='head', kin=8, root=head, reach=400)
-        _down(b, 'down-head', head, Rh, rh, 'down', (fl - 0.55) * 1.5, 1, skip=lambda u: u[2] > 0.35)
+        _down(b, 'down-head', head, Rh, rh, 'down', (fl - 0.55) * 1.5, 1, skip=lambda u: u[2] > 0.5)
     top = head + Rh @ np.array([0, 0.965 * rh[1], 0])               # three feathers, blown by whatever the head has just done
     e1, e2 = Rh @ rz(-p['ts'] * 0.5) @ rx(-p['tf'] * 0.5), Rh @ rz(-p['ts']) @ rx(-p['tf'])
     for i, (mid, tip) in enumerate((((-16, 9, 7), (-17, 27, 13)), ((16, 9, -7), (17, 27, -13)), ((-5, 15, -1), (3, 37, -2)))):    # as they are drawn today, and one behind another so that they are three from the side too
