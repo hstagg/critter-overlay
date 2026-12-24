@@ -354,8 +354,11 @@ def for_kit(clips, poses, fast, model, reach):
                 go = (go[0], 0.0)
             f = c.path if callable(c.path) else (lambda t, v=c.path: v * t)
             way = lambda t, f=f, k=c.T / T, go=go: (f(t * k) * go[0], f(t * k) * go[1])
+        pose = lambda t, c=c, k=c.T / T: c.pose(t * k)
+        if c.still and c.start.get('eyes', c.start.get('eyel', 0)) > 0.9:        # awake and still: one blink a loop
+            pose = lambda t, f=pose, a=round(0.72 * T * fps) / fps, e=[q for q in ('eyes', 'eyel', 'eyer') if q in c.start]: {**f(t), **({q: 0.0 for q in e} if abs(t - a) < 0.4 / 7.5 else {})}
         scene = n.split('-')
         far = reach.get(f'{scene[0]}-{scene[-1]}', reach.get(scene[0]))
-        out[n] = Out(lambda t, c=c, k=c.T / T: c.pose(t * k), T, name(c.raw(0.0) if c.loop else c.start), name(c.raw(0.0) if c.loop else c.end), loop=c.loop, fps=fps, path=way,
+        out[n] = Out(pose, T, name(c.raw(0.0) if c.loop else c.start), name(c.raw(0.0) if c.loop else c.end), loop=c.loop, fps=fps, path=way,
                      note=(f'reach {far}. ' if far else '') + c.story)
     return out

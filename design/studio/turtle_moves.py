@@ -241,9 +241,9 @@ STANDR = dict(REST, **feet(dict(_back[-1][1]), _back[-1][2]))
 clip('turn', 2.0, STAND, STANDR, keys(_t + [_mid] + _back), story='turns its house round after its head')
 
 # --- the walk ------------------------------------------------------------------------------------------------------------
-GO = np.array([1.4, 1.6, 2.2, 2.8, 3.4, 4.0, 4.4, 4.6, 4.2, 3.4, 2.4, 1.6])
+GO = np.full(12, 3.0)                          # as steady as the ground under it: a surge in the stance is a skate
 GONE = np.concatenate([[0], np.cumsum(np.concatenate([GO, GO]))])
-CYCLE = 1.0
+CYCLE = 1.1
 AIRT = {'fr': (4.2, 10.0), 'bl': (6.2, 12.0), 'fl': (16.2, 22.0), 'br': (18.2, 24.0)}
 
 
@@ -263,7 +263,8 @@ def walk_pose(ph, yaw, head, sway=1.0):
     pts = [(p[0] - 24, *p[1:]) for p in pts[-2:]] + pts + [(p[0] + 24, *p[1:]) for p in pts[:2]]
     a = np.array(pts)
     g = [float(curve(a[:, 0], a[:, j], f)) for j in range(1, 7)]
-    v = dict(yaw=yaw + g[0], pitch=g[1], roll=g[2] * sway, y=DOWN + (22 + g[3]) * UNIT, neck=g[4], hyaw=head, hpitch=g[5], hroll=0.0, tw=-26 * math.sin(TAU * (f - 1.5) / 24), tp=4.0, tl=1.0)
+    dip = lambda q: math.cos(TAU * (q - 12.5) / 12)                 # the house is the steadiest thing on the page: one slow swell, lowest just after each front foot lands
+    v = dict(yaw=yaw + g[0] * 0.6, pitch=0.3 + 0.9 * dip(f), roll=2.0 * math.cos(TAU * (f - 6) / 24) * sway, y=DOWN + (21.5 - 0.9 * dip(f)) * UNIT, neck=g[4], hyaw=head, hpitch=-1.0 * dip(f - 3), hroll=0.0, tw=-26 * math.sin(TAU * (f - 1.5) / 24), tp=4.0, tl=1.0)
     if abs(head) > 150:                                              # from behind, a head that bobs over the dome is a flicker, so it goes low
         v['neck'], v['hpitch'] = v['neck'] - 0.25, v['hpitch'] + 8
     for k, (up, dn) in AIRT.items():
@@ -296,8 +297,18 @@ clip('stand_to_walk', 0.5, STAND, WALK0, [K(0.16, neck=1.15, hpitch=-4), K(0.28,
 clip('walk_to_stand', 0.5, WALK0, STAND, [K(0.14, pitch=3, hpitch=3), K(0.28, pitch=-1.5)] + [q for j, k in enumerate(('bl', 'fr', 'br', 'fl')) for q in
      (K(0.04 + 0.08 * j, **{k + 'y': 0, k + 'x': WALK0[k + 'x'], k + 'z': WALK0[k + 'z']}), K(0.12 + 0.08 * j, **{k + 'y': 8}), K(0.20 + 0.08 * j, **{k + 'y': 0, k + 'x': STAND[k + 'x'], k + 'z': STAND[k + 'z']}))], path=stop_in(0.5, 72 / CYCLE), story='steps up level and rocks to a stop')
 
+def fright(a, b):
+    """No smile, eyes as big as they go while they are open, screwed up when they are not."""
+    def add(t, p):
+        if a <= t < b:
+            p['smile'], p['fear'] = 0.0, 1.0
+            for e in ('eyel', 'eyer'):
+                p[e] = 1.45 if p[e] > 1.05 else p[e]
+    return add
+
+
 # --- the signature ---------------------------------------------------------------------------------------------------------
-table('tuck_in', '3.4', 0, SIT, TUCK, story='freezes; then the house slams shut', add=adds(rock(0.58), lambda t, p: p.update({k: smooth((t - 0.53) / 0.17) for k in ('fld', 'frd')})), fx=puffs((0.58, 14, 90)))
+table('tuck_in', '3.4', 0, SIT, TUCK, story='freezes; then the house slams shut', add=adds(rock(0.58), fright(0.05, 9), lambda t, p: p.update({k: smooth((t - 0.53) / 0.17) for k in ('fld', 'frd')})), fx=puffs((0.58, 14, 90)))
 clip('tucked', 1.0, TUCK, loop=True, still=2, story='shut, holding its breath')
 
 
@@ -318,7 +329,7 @@ def sniffs(a, b, amp=0.04, hz=4.0):
 
 
 _A = T('3.4', 1)
-table('peek_slow', '3.4', 1, TUCK, SIT, add=adds(look((0.5, 0.66, -4, 0), (0.68, 0.84, 4, 0)), sniffs(1.0, 1.34), blink(1.36)), story='the lid lifts, two eyes in the dark, and bit by bit it comes out')
+table('peek_slow', '3.4', 1, TUCK, SIT, add=adds(look((0.42, 0.66, -4, 0), (0.70, 0.96, 4, 0), (2.22, 2.5, -4, 0)), sniffs(1.45, 1.8), blink(1.85)), story='the lid lifts, two eyes in the dark, and bit by bit it comes out')
 
 
 def one_eye(t, p):
@@ -328,15 +339,15 @@ def one_eye(t, p):
     p['fld'], p['frd'] = p['fld'] * (1 - k), p['frd'] * (1 - k)
 
 
-_B = T('3.4', 2)[:-1] + [(r[0] + 1.35, *r[1:]) for r in _A if r[0] >= 1.7]
-clip('peek_eye', _B[-1][0], TUCK, SIT, keys(_B), add=adds(one_eye, look((0.45, 0.6, -4, 0), (0.62, 0.76, 0, 4)), blink(2.9), rock(1.08, 2)), fx=puffs((1.08, 14, 80)), story='one big eye at the gap; shut again; a second look')
-_c = [r for r in _A if r[0] <= 1.75]
+_B = T('3.4', 2)[:-1] + [(r[0] + 0.90, *r[1:]) for r in _A if r[0] >= 2.1]
+clip('peek_eye', _B[-1][0], TUCK, SIT, keys(_B), add=adds(one_eye, look((0.45, 0.6, -4, 0), (0.62, 0.76, 0, 4)), blink(2.68), rock(1.08, 2)), fx=puffs((1.08, 14, 80)), story='one big eye at the gap; shut again; a second look')
 _in = T('3.4', 0)
-_C = [(r[0] / 1.25, *r[1:]) for r in _c]
-_C[-1] = (1.40, dict(_C[-1][1], hyaw=10.0, neck=0.9), _C[-1][2])
-_C += [(1.50, dict(_C[-1][1], eyel=1.25, eyer=1.25), _C[-1][2]), (1.85, dict(_C[-1][1], eyel=1.25, eyer=1.25), _C[-1][2]), (1.97, _in[4][1], _in[4][2]), (2.12, _A[0][1], _A[0][2]), (2.6, _A[0][1], _A[0][2]),
-       (2.95, dict(_A[4][1], eyel=0.5, eyer=0.5), _A[4][2])] + [(r[0] + 1.75, *r[1:]) for r in _A if r[0] >= 1.4]
-clip('peek_false', _C[-1][0], TUCK, SIT, keys(_C), add=adds(rock(1.97, 3), sniffs(2.9, 3.15), blink(3.2)), fx=puffs((1.97, 14, 90)), story='comes out too bold, sees you, slams shut, tries again')
+_bold = dict(_A[8][1], hyaw=10.0, neck=0.9)
+_seen = dict(_bold, eyel=1.45, eyer=1.45, neck=0.98, hpitch=-8.0, smile=0.0, fear=1.0, mouth=0.15)
+_C = [(0.0, *_A[0][1:]), (0.22, *_A[1][1:]), (0.29, *_A[2][1:]), (0.62, *_A[3][1:]), (0.88, *_A[4][1:]), (1.0, *_A[4][1:]), (1.22, _bold, _A[8][2]), (1.55, _bold, _A[8][2]),      # out it comes, far too bold
+      (1.64, _seen, _A[8][2]), (1.93, _seen, _A[8][2]), (2.05, _in[4][1], _in[4][2]), (2.20, *_A[0][1:]), (2.7, *_A[0][1:]), (2.95, *_A[1][1:]), (3.02, *_A[2][1:]), (3.4, *_A[3][1:]), (3.75, *_A[4][1:])] + [(r[0] + 2.12, *r[1:]) for r in _A if r[0] >= 1.8]
+_C = [(q, dict(v, smile=0.0 if 1.6 < q < 2.7 else 1.0, fear=1.0 if 1.6 < q < 2.7 else 0.0), f) for q, v, f in _C]
+clip('peek_false', _C[-1][0], TUCK, SIT, keys(_C), add=adds(rock(2.05, 3), fright(1.9, 2.75), sniffs(3.7, 3.95), blink(3.97)), fx=puffs((2.05, 14, 90)), story='comes out too bold, sees you, slams shut, tries again')
 
 # --- the rest, straight from their tables ---------------------------------------------------------------------------------------
 table('sit_to_nap', '3.5', 0, SIT, NAP, fx=puffs((1.1, 6, 95)), story='nods, catches itself, lets itself down, and its chin finds the floor')

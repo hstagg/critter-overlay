@@ -22,6 +22,7 @@ BODY = np.array([54.0, 42.0, 60.0])          # half its width, height and length
 # STAND, the pose everything is measured from. Signs are the study's (duckling_study.md, 3.1): L is its own left (page right
 # as it faces us), roll and side shifts are + towards L, pitch + is nose down, yaw + turns it to the left of the page.
 REST = dict(
+    light=1.0,                                # 1 the shine is at the upper left of the page, -1 the upper right
     x=0.0, z=0.0,                             # where the feet stand
     yaw=74.0, fyaw=74.0,                      # the body's turn, and the feet's (a small twist leaves the feet planted)
     y=62.0, bf=0.0, bl=0.0,                   # the body's middle: up, and its shift off the feet, forward and to L
@@ -120,8 +121,12 @@ def model(pose):
     ta = Rb @ rx(-(p['tp'] - 15)) @ ry(p['tw'])
     t0 = c + Rb @ (np.array([0, 0.36, -0.84]) * r)
     tail = [t0 + ta @ np.array(v, float) for v in ((0, -4, 14), (0, 6, -10), (0, 18, -23), (0, 33, -29))]
-    b.group('tail', k=5, into='body', kin=12, root=tail[0], reach=40)
-    b.curve('tail', tail, [15, 13, 8, 1.8], n=2, part='tail', flat=0.68, near=ta @ np.array([0, 1, 0]))
+    if math.cos(math.radians(p['yaw'])) < -0.5:                       # from behind it points at us: a nub with a line all round it, and its paler underside
+        b.group('tail', k=3)
+        b.curve('tail', tail, [15, 15, 12, 5], n=2, part='tail', flat=0.75, near=ta @ np.array([0, 1, 0]))
+    else:
+        b.group('tail', k=5, into='body', kin=12, root=tail[0], reach=40)
+        b.curve('tail', tail, [15, 13, 8, 1.8], n=2, part='tail', flat=0.68, near=ta @ np.array([0, 1, 0]))
     if fl > 0.3:                              # under this it is only rounder
         b.group('down', k=5, into='body', kin=8, root=c, reach=400)
         _down(b, 'down', c, Rb, r, 'down', (fl - 0.3) * 1.43, 3, skip=lambda u: u[2] > 0.35 and u[1] < 0.35 or abs(u[0]) > 0.62 and u[2] > -0.6)
@@ -176,7 +181,7 @@ def model(pose):
     hap = p['happy'] > 0.5
     lid = 1.0 if hap else shut(p['eyes'])
     s.face = K.Face(H, R, rh, (30.4, -1.3, 14.0, 17.0), blush=(48.0, -28.0, 14.0, 8.2), lid=(lid, lid), shut='up' if hap else 'down',
-                    wide=1 + 0.35 * max(0.0, p['eyes'] - 1), look=(-p['lx'], p['ly']))
+                    wide=1 + 0.35 * max(0.0, p['eyes'] - 1), look=(-p['lx'], p['ly']), light=1 if p['light'] > 0 else -1)
     s.record = dict(head=(H, rh, R), body=at(c), feet={k: (at(v), p['wall'] % 90 == 0 and p[k + 'u'] < 0.5 and abs(p[k + 'p']) < 12) for k, v in feet.items()}, bones=dict(tail=[at(v) for v in tail]),
                     anchors=dict(mouth=at(bk((0, hy0 - 2, zf + 18))), paw=at(tips['l']), scruff=at(c + Rb @ np.array([0, r[1] * 0.8, -20])), tail=at(tail[-1]),
                                  seat=at(head + Rh @ np.array([0, rh[1], 0]))),

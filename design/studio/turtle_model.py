@@ -29,7 +29,8 @@ REST = dict(
     pitch=0.0, roll=0.0,
     neck=1.0, ny=0.0,                         # 0 out of sight in the shell, 1 as today, 1.5 a long stretch
     hyaw=0.0, hpitch=0.0, hroll=0.0,
-    eyel=1.0, eyer=1.0, lx=0.0, ly=0.0, happy=0.0, mouth=0.0, smile=1.0,
+    eyel=1.0, eyer=1.0, lx=0.0, ly=0.0, happy=0.0, mouth=0.0, smile=1.0, fear=0.0,
+    light=1.0,                                # 1 the shine is at the upper left of the page, -1 the upper right
     tl=1.0, tp=0.0, tw=0.0,                   # tail: out, up, wag
     spr=0.0, wall=0.0,                        # seedling's sway; wall: 90 is climbing one at the left of the page
     stars=0.0, starp=0.0,                     # seeing stars: how big, how far round
@@ -66,7 +67,7 @@ def model(pose, kind='common'):
     if not p['wall']:                                               # a gleam that stays where the light is, whichever way it turns
         arc = []
         for u in np.linspace(0, 1, 9):
-            az, el = math.radians(-66 + 46 * u), math.radians(40 + 26 * u)
+            az, el = math.radians(-43 * p['light'] + 46 * u - 23), math.radians(53 + 26 * p['light'] * (u - 0.5))
             v = np.array([-math.sin(az) * math.cos(el), math.sin(el), math.cos(az) * math.cos(el)])
             v = Rb.T @ (v / np.linalg.norm(v))
             v = v / np.linalg.norm(v / DOME)                         # out to the dome
@@ -111,6 +112,7 @@ def model(pose, kind='common'):
     off = turned(p['hyaw'] - p['yaw'])
     z = 22 + 92.0 * nk - 10 * (1 - math.cos(math.radians(off))) * min(nk, 1)
     y = 29 + 25.0 * min(nk, 1.0) ** 2.0 + p['ny'] + 14 * max(nk - 1, 0) - 6.5 * (1 - ramp(nk, 0.45, 0.9)) - 0.30 * p['hpitch'] * min(nk, 1)
+    y += 7 * ramp(nk, 0.40, 0.55) * (1 - ramp(nk, 0.72, 0.95))       # over the sill, not through it
     nx = -20 * math.sin(math.radians(off)) * min(nk, 1.2)
     head = W(nx, y, z)
     Rh = ry(p['hyaw']) @ rx(p['hpitch'] - 7) @ rz(-p['hroll'])
@@ -123,7 +125,7 @@ def model(pose, kind='common'):
     s.gloom = [(('head',), b.at(W(0, 20, 104 + 22 * (1 - ramp(nk, 0.25, 0.7)))), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.66 - 0.36 * ramp(nk, 0.6, 1.0)),          # it comes out of the dark,
                *((('leg-' + k,), b.at(W(0, 4, 0)), b.at(Rb @ np.array([0, -1.0, 0])), 30.0, DARK,                                    # and they hang from it,
                   0.62 * (1 - ramp((Rb.T @ (feet[k] - o))[1] / Z, -28, -10))) for k in ('fl', 'fr'))]                                    # unless they are held up
-    s.gloom += [(('leg-' + k,), b.at(W(0, 20, 104 + 26 * p[k + 'd'])), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.86 * (1 - ramp(p[k + 'e'], 0.3, 0.9))) for k in ('fl', 'fr')]
+    s.gloom += [(('leg-' + k,), b.at(W(0, 20, 104 + 26 * p[k + 'd'])), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.94 * (1 - ramp(p[k + 'e'], 0.3, 0.9))) for k in ('fl', 'fr')]
 
     if plant:
         sprout(b, W, Rb, plant, p['spr'], p['yaw'])
@@ -142,7 +144,7 @@ def model(pose, kind='common'):
                     mouth=[smile] if p['smile'] > 0.3 else
                     [[(-7 * HK, -21 * HK), (0, -21.5 * HK), (7 * HK, -21 * HK)]],
                     blush=(35.0 * HK, -17 * HK, 10.0 * HK, 5.8 * HK), marks=[(K.INK, [(sd * 4.4 * HK, -9.4 * HK), (sd * 4.4 * HK, -9.0 * HK)], 4.0) for sd in (-1, 1)],
-                    lid=(shut(p['eyel']), shut(p['eyer'])) if p['happy'] < 0.5 else (1.0, 1.0), shut='up' if p['happy'] > 0.5 else 'down',
+                    lid=(shut(p['eyel']), shut(p['eyer'])) if p['happy'] < 0.5 else (1.0, 1.0), shut='up' if p['happy'] > 0.5 else 'tight' if p['fear'] > 0.5 else 'down', light=1 if p['light'] > 0 else -1,
                     wide=1 + 0.35 * max(0.0, max(p['eyel'], p['eyer']) - 1), look=(-p['lx'], p['ly']), mouth_open=p['mouth'], grin=1.0 if p['happy'] > 0.5 else 0.0, mouth_at=(0.0, -21.0 * HK), shine=0.74 * HK)
     up = lambda v: b.at(v)
     if nk < 0.97:                                                    # drawn in at all, the front of the shell is in front of what it wears

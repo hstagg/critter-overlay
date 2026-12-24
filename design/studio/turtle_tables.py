@@ -138,15 +138,17 @@ TEXT = """\
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 0.00 | 15 | 0 | 0 | -22 | 0 | 15/0/0 | E0 door | E0 door | E0 | E0 | in | shut | 0 | TUCK |
-| 0.35 | 15 | -7 | 0 | -14 | 0.1 | 15/0/0 | P f4 | P f4 | E0 | E0 | in | shut | 0 | doors part; the front lifts **like a lid**. Dark inside |
-| 0.45 | 15 | -7 | 0 | -14 | 0.15 | 15/0/0 | P f4 | P f4 | E0 | E0 | in | open | 0 | two eyes come on in the dark |
-| 0.85 | 15 | -7 | 0 | -14 | 0.15 | 15/0/0 | P f4 | P f4 | E0 | E0 | in | open | 0 | hold; pupils left, 0.2 s, then right |
-| 1.10 | 15 | -7 | 0 | -14 | 0.38 | 15/-4/0 | P f4 | P f4 | E0 | E0 | in | open | 0 | nose comes to the rim, two sniffs (N +/-0.04) |
-| 1.40 | 15 | -7 | 0 | -14 | 0.38 | 15/-4/0 | P f4 | P f4 | E0 | E0 | in | half | 0 | hold. One blink |
-| 1.75 | 15 | -7 | 0 | -14 | 0.75 | -20/0/0 | P f4 | P f4 | E0.2 | E0.2 | in | open | 0 | head out sideways, looks one way |
-| 2.10 | 15 | -7 | 0 | -14 | 0.95 | 38/0/0 | P f4 | P f4 | E0.3 f10 | E0.3 f10 | out | open | 0 | and the other |
-| 2.45 | 15 | -9 | 0 | -12 | 1.08 | 5/-4/0 | L6 f12 o8 | P f10 o8 | E0.4 f16 o14 | E0.6 f20 o14 | flick | open | 0 | front feet step out one at a time |
-| 2.90 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | arcs | 0 | all clear: small sigh, smile. SIT |
+| 0.28 | 15 | 0 | 0 | -22 | 0.2 | 15/0/0 | E0 | E0 | E0 | E0 | in | shut | 0 | doors part. Dark inside |
+| 0.36 | 15 | 0 | 0 | -22 | 0.2 | 15/0/0 | E0 | E0 | E0 | E0 | in | open | 0 | two eyes come on in the dark |
+| 1.05 | 15 | 0 | 0 | -22 | 0.2 | 15/0/0 | E0 | E0 | E0 | E0 | in | open | 0 | hold; pupils left, 0.2 s, then right |
+| 1.45 | 15 | -7 | 0 | -14 | 0.38 | 15/-4/0 | P f4 | P f4 | E0 | E0 | in | open | 0 | the front lifts **like a lid**, nose to the rim, two sniffs (N +/-0.04) |
+| 1.88 | 15 | -7 | 0 | -14 | 0.38 | 15/-4/0 | P f4 | P f4 | E0 | E0 | in | open | 0 | hold. One blink |
+| 2.20 | 15 | -7 | 0 | -14 | 0.64 | 4/-2/0 | P f4 | P f4 | E0 | E0 | in | open | 0 | first push: nose and eyes past the rim |
+| 2.46 | 15 | -7 | 0 | -14 | 0.66 | -2/-2/0 | P f4 | P f4 | E0 | E0 | in | open | 0 | holds there, eyes one way |
+| 2.86 | 15 | -7 | 0 | -14 | 0.95 | -20/0/0 | P f4 | P f4 | E0.2 | E0.2 | in | open | 0 | second push: head out sideways, looks one way |
+| 3.22 | 15 | -7 | 0 | -14 | 0.98 | 38/0/0 | P f4 | P f4 | E0.3 f10 | E0.3 f10 | out | open | 0 | and the other |
+| 3.56 | 15 | -9 | 0 | -12 | 1.08 | 5/-4/0 | L6 f12 o8 | P f10 o8 | E0.4 f16 o14 | E0.6 f20 o14 | flick | open | 0 | front feet step out one at a time |
+| 4.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | arcs | 0 | all clear: small sigh, smile. SIT |
 
 
 | t | yaw | P | R | H | N | Head | LF | RF | LH | RH | Tail | Eyes | Mouth | Beat |
@@ -158,7 +160,7 @@ TEXT = """\
 | 1.08 | 15 | 2 | 0 | -21 | 0.05 | 20/0/0 | E0 door | E0 door | E0 | E0 | in | shut | 0 | clap: shut again, a rock and a tiny puff |
 | 1.80 | 15 | 0 | 0 | -22 | 0 | 15/0/0 | E0 door | E0 door | E0 | E0 | in | shut | 0 | hold, longer than is comfortable |
 | 2.40 | 15 | -7 | 0 | -14 | 0.38 | 15/-4/0 | P f4 | P f4 | E0 | E0 | in | half | 0 | the lid rises very slowly, both eyes narrowed |
-| 2.75 | 15 | -7 | 0 | -14 | 0.38 | 15/-4/0 | P f4 | P f4 | E0 | E0 | in | half | 0 | hold, then join A at 1.40 (blink) |
+| 2.75 | 15 | -7 | 0 | -14 | 0.38 | 15/-4/0 | P f4 | P f4 | E0 | E0 | in | open | 0 | hold, a blink, then join A at 2.20 |
 | 3.90 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
 
 

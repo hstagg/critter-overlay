@@ -66,6 +66,22 @@ def clip(name, T, start, end=None, *rows, **kw):
 
 
 # --- rests ---------------------------------------------------------------------------------------------------------
+def blink(*at):
+    def add(t, p):
+        for a in at:
+            k = abs(t - a)
+            if k < 0.085:
+                p['eyes'] = min(p['eyes'], 0.0 if k < 0.045 else 0.45)
+    return add
+
+
+def adds(*fs):
+    def add(t, p):
+        for f in fs:
+            f(t, p)
+    return add
+
+
 def breathing(period, amount, lift):
     def add(t, p):
         b = 0.5 - 0.5 * math.cos(TAU * t / period)
@@ -76,8 +92,8 @@ def breathing(period, amount, lift):
     return add
 
 
-clip('stand', 3.0, STAND, loop=True, still=9, add=breathing(3.0, 0.022, 3.0), story='stands, breathing')
-clip('sit', 3.0, SIT, loop=True, still=9, add=breathing(3.0, 0.03, 4.0), story='sits, breathing')
+clip('stand', 3.0, STAND, loop=True, still=9, add=breathing(3.0, 0.035, 4.5), story='stands, breathing')
+clip('sit', 3.0, SIT, loop=True, still=9, add=breathing(3.0, 0.035, 4.5), story='sits, breathing')
 clip('loaf', 4.0, LOAF, loop=True, still=9, add=breathing(4.0, 0.04, 4.0), story='settled on its breast, drowsy')
 clip('nap', 4.5, NAP, loop=True, still=9, add=breathing(4.5, 0.055, 5.0), story='asleep, beak in its back')
 
@@ -110,13 +126,6 @@ def shake_head(a, b, yaw=20, roll=12, hz=6.0):
         s = math.sin(TAU * hz * (t - a))
         p['hyaw'] += yaw * s * k
         p['hroll'] += roll * math.sin(TAU * hz * (t - a) - 0.9) * k
-    return add
-
-
-def adds(*fs):
-    def add(t, p):
-        for f in fs:
-            f(t, p)
     return add
 
 
@@ -156,6 +165,8 @@ def walk_pose(phase, yaw, head, wide=1.0, wagk=1.0):
     wn, wf = max(0, ro / 9) * 0.10, max(0, -ro / 9) * 0.10
     ro, sh = ro * (1.15 + 0.5 * abs(math.cos(math.radians(yaw)))), sh * (1.1 + 0.5 * abs(math.cos(math.radians(yaw))))   # the roll is what a waddle is, and it is seen end on:
     hr += 0.5 * ro * abs(math.cos(math.radians(yaw)))                                                                      # there the head goes with it a little
+    side = abs(math.sin(math.radians(yaw)))                            # side on, it is the dip on each foot and the rump that tell
+    h, wg = h * (1 + 0.7 * side), wg * (1 + 0.7 * side)
     v = P(body=(yaw + dy, pi, ro), h=h, head=(head, hp, hr), n=0.4, f=th, u=1.1 * h, l=-sh * 0.10, bl=sh * wide,
           wl=(wn, 60 * wn, 0), wr=(wf, 60 * wf, 0), tail=(18, wg * wagk))
     v['fyaw'] = yaw
@@ -193,23 +204,22 @@ clip('walk_to_stand', 0.42, WALK0, STAND,
      K(0.0, ru=0, rp=0), K(0.10, ru=10, ra=-4), K(0.20, ru=0, ra=12, rp=0, la=14, lp=0),
      R(0.27, body=(75, -3, -2), h=0.4, head=(36, -3, 0), n=0.45, f=-3, bl=-1, tail=(10, 14)), path=stop_in(0.42, STRIDE / CYCLE), story='pulls up; the head carries on a moment')
 STANDR = dict(STAND, yaw=-74.0, fyaw=-74.0, hyaw=-35.0)
-clip('turn', 0.5, STAND, STANDR,
-     R(0.10, body=(62, 3, 0), h=-1.6, head=(12, 6, 0), n=0.3, u=-4, eyes=0.5),
-     R(0.25, body=(0, 0, 0), h=0.6, head=(-12, 0, 0), n=0.45, eyes=0.0, tail=(15, 0)), R(0.36, body=(-56, 0, 0), head=(-34, 2, 0), eyes=1.0),
-     K(0.06, lu=0), K(0.13, lu=9), K(0.20, lu=0, ru=0), K(0.27, ru=9), K(0.34, ru=0, lu=0), K(0.40, lu=7), K(0.46, lu=0),
-     add=lambda t, p: p.update(roll=p['roll'] + 6 * math.sin(TAU * t / 0.28) * env(t, 0.05, 0.46, 0.08, 0.1)), story='the head looks first and the body patters after it')
+def dragged(t, p):
+    """The tuft and the tail come round after the rest, go past, and settle."""
+    late = 24 * math.sin(math.pi * min(1.0, max(0.0, t - 0.12) / 0.32)) - 9 * math.sin(math.pi * min(1.0, max(0.0, t - 0.44) / 0.18))
+    p['roll'] += 7 * math.sin(TAU * (t - 0.06) / 0.34) * env(t, 0.05, 0.58, 0.08, 0.1)
+    p['ts'] += late
+    p['tw'] += late
+
+
+clip('turn', 0.6, STAND, STANDR,
+     R(0.10, body=(70, 3, 0), h=-2.2, head=(12, 6, 0), n=0.3, u=-5, eyes=0.5), K(0.08, fyaw=76), K(0.21, fyaw=44), K(0.25, fyaw=40),
+     R(0.30, body=(4, 0, 0), h=-1.6, head=(-12, 0, 0), n=0.45, eyes=0.0, tail=(15, 0)), K(0.38, fyaw=-28), K(0.42, fyaw=-32), R(0.45, body=(-54, 0, 0), head=(-34, 2, 0), eyes=1.0), K(0.54, fyaw=-74),
+     K(0.08, lu=0), K(0.15, lu=15, lp=14), K(0.23, lu=0, lp=0, ru=0), K(0.31, ru=15, rp=14), K(0.40, ru=0, rp=0, lu=0), K(0.47, lu=12, lp=12), K(0.55, lu=0, lp=0),
+     add=dragged, story='the head looks first and the body patters after it')
 
 
 # --- looking and small moves, from SIT -------------------------------------------------------------------------------
-def blink(*at):
-    def add(t, p):
-        for a in at:
-            k = abs(t - a)
-            if k < 0.085:
-                p['eyes'] = min(p['eyes'], 0.0 if k < 0.045 else 0.45)
-    return add
-
-
 clip('sit_and_look', 2.9, SIT, None,
      R(0.09, head=(16, 6, 0), n=0.3, f=-12, u=-8),
      R(0.27, body=(34, -14, 0), twist=True, head=(62, -4, 0), n=0.7, f=-12, u=-6, lx=-3), R(0.66, head=(62, -4, 0), n=0.7, f=-12, u=-6),
@@ -473,16 +483,16 @@ clip('pick_up', 0.34, STAND, HELD, R(0.10, 0.0, body=(20, -10, 0), h=10, head=(1
 THROWN = dict(REST, **P(body=(10, 0, 0), h=0, head=(4, -4, 0), n=0.2, u=-8, f=-8, w=(1, 90, 0), tail=(20, 0), feet=(31, 14), lp=-28, rp=-28, eyes=1.3, beak=0.75, y=66, tf=26.0))
 clip('thrown', 0.25, THROWN, loop=True, add=lambda t, p: p.update(wlr=90 + 24 * math.sin(TAU * t / 0.125), wrr=90 - 24 * math.sin(TAU * t / 0.125), lu=6 * math.sin(TAU * t / 0.25), ru=-6 * math.sin(TAU * t / 0.25), ts=9 * math.sin(TAU * t / 0.125)),
      story='a fluffy cannonball that has regretted this')
-FALL = dict(REST, **P(body=(20, -8, 0), h=20, head=(10, 8, 0), n=0.5, u=49, w=(1, 100, -10), tail=(25, 0), feet=(31, 20), lu=30, ru=30, lp=-14, rp=-14, eyes=1.3, beak=0.35))
-clip('falling', 0.25, FALL, loop=True, add=lambda t, p: (flaps(-9, 99, 8.0, (1, 128, -8), (1, 70, 5), 3.0)(t, p), p.update(lu=p['lu'] + 5 * math.sin(TAU * t / 0.25), ru=p['ru'] - 5 * math.sin(TAU * t / 0.25))),
+FALL = dict(REST, **P(body=(20, -8, 0), h=20, head=(10, 8, 0), n=0.5, u=49, w=(1, 100, -10), tail=(25, 0), feet=(31, 20), lu=44, ru=44, lp=-10, rp=-10, eyes=1.3, beak=0.35))
+clip('falling', 0.25, FALL, loop=True, add=lambda t, p: (flaps(-9, 99, 8.0, (1, 128, -8), (1, 70, 5), 3.0)(t, p), p.update(la=p['la'] + 9 * math.sin(TAU * t / 0.25), ra=p['ra'] - 9 * math.sin(TAU * t / 0.25), lu=p['lu'] + 5 * math.sin(TAU * t / 0.25), ru=p['ru'] - 5 * math.sin(TAU * t / 0.25))),
      story='coming down on stubby wings that nearly work')
 FALLING = C['falling'].raw(0.0)
 clip('landing', 1.0, FALLING, STAND,
      R(0.08, 0.0, body=(20, -4, 0), h=4, head=(10, 8, 0), n=0.5, u=8, w=(1, 118, 0), lu=0, ru=0, lp=-8, rp=-8, eyes=1.3),
      R(0.16, 0.02, body=(24, 14, 0), h=-8.5, head=(14, 15, 0), n=0.0, u=-24, w=(0.9, 62, 0), feet=(33, 34), tail=(-5, 0), eyes=0.0, beak=0.5, sq=0.84, lp=0, rp=0),
      R(0.30, 0.02, body=(30, 0, 0), h=4, head=(18, -6, 0), n=0.6, u=8, w=(0.8, 82, 0), tail=(15, 0), eyes=1.25, beak=0.2, sq=1.07, lu=6, ru=6, lp=18, rp=18, feet=(28, 16)),
-     R(0.43, 0.02, body=(36, 7, 5), h=-6.4, head=(20, 8, -3), n=0.1, u=-16, w=(0.4, 30, 0), feet=(27, 12), lu=0, ru=0, lp=0, rp=0, tail=(0, 0), eyes=0.0, beak=0.0, sq=0.94),
-     R(0.62, 0.02, body=(42, -3, -4), h=0.8, head=(22, -4, 2), n=0.5, w=(0.1, 8, 0), tail=(20, 18), eyes=0.3, sq=1.02), R(0.74, eyes=1, w=FOLD, sq=1), home(0.98), story='bounces on its tummy, sits up, blinks')
+     R(0.43, 0.02, body=(36, 5, 3), h=-2.4, head=(20, 5, -2), n=0.3, u=-6, w=(0.4, 30, 0), feet=(27, 12), lu=0, ru=0, lp=0, rp=0, tail=(4, 0), eyes=1.0, beak=0.0, sq=0.98),
+     K(0.47, fyaw=30), step(0.47, 'r', 14), R(0.60, 0.02, body=(56, -1, 5), h=0.5, head=(28, -3, 2), n=0.5, w=(0.1, 8, 0), tail=(20, 18), sq=1.0), K(0.61, fyaw=54), step(0.63, 'l', 14), K(0.78, fyaw=STAND['fyaw']), R(0.80, w=FOLD), home(0.96), story='bounces on its tummy, and two steps to sort its feet out')
 
 
 def seeing_stars(a, b, turn=240):
@@ -539,7 +549,7 @@ clip('tickle', 2.5, STAND, SIT,
      add=adds(giggling, wag(1.9, 2.5, 18)), story='helpless giggling')
 
 
-CLIMB_T, REACH = 0.5, 46.0                    # a stride of 46 up the wall
+CLIMB_T, REACH = 0.4, 50.0                    # a stride of 46 up the wall
 
 
 def climbing(t, p):
@@ -558,7 +568,7 @@ def climbing(t, p):
             p[k + 'p'] = 14 * (1 - q) ** 2 + 16 * math.sin(math.pi * q)
     s, beat = math.sin(TAU * f), math.cos(TAU * 2 * f)
     for w in ('wl', 'wr'):
-        p[w + 'r'] = 104 + 44 * beat
+        p[w + 'r'] = 104 + 52 * beat
     p['roll'] += 6 * s
     p['y'] += 3 * math.sin(TAU * 2 * f)
     p['bf'] += 3.5 * math.sin(TAU * 2 * f + 0.6)
@@ -567,7 +577,7 @@ def climbing(t, p):
     p['tp'] += 8 * math.sin(TAU * 2 * f - 1)
 
 
-CLIMB = dict(REST, wall=90.0, yaw=60.0, fyaw=80.0, y=64.0, hu=98.0, hf=82.0, hyaw=20.0, hpitch=0.0, hroll=-66.0, pitch=4.0, tp=90.0, wls=1.0, wrs=1.0, wlr=74.0, wrr=74.0,
+CLIMB = dict(REST, wall=90.0, yaw=60.0, fyaw=80.0, y=59.0, hu=92.0, hf=84.0, hyaw=20.0, hpitch=0.0, hroll=-66.0, pitch=4.0, tp=90.0, wls=1.0, wrs=1.0, wlr=74.0, wrr=74.0,
              wlw=14.0, wrw=14.0, eyes=1.1, beak=0.15, lo=15.0, ro=15.0)
 CLIMB0 = dict(CLIMB)
 climbing(0.0, CLIMB)
@@ -787,10 +797,10 @@ bumped('bump-b', 0.07)
 wings = lambda s, r: dict(wls=s, wrs=s, wlr=r, wrr=r)
 clip('wall_on', 0.64, STAND, C['climb'].raw(0.0),                                   # a run-up's last hop: the wall comes up to meet its feet
      K(0.12, y=50, pitch=12, hu=112, hf=36, sq=0.92, **wings(0.2, 20)), K(0.20, y=72, pitch=-16, hu=152, hf=30, sq=1.06, eyes=1.25, wall=0, hroll=0, lu=0, ru=0, lp=30, rp=30, **wings(1, 100)),
-     K(0.32, y=72, hu=126, hf=56, wall=50, hroll=-34, lu=16, ru=16, lp=-20, rp=-20, **wings(1, 40)), K(0.43, y=52, hu=86, hf=80, sq=0.9, eyes=0, wall=90, hroll=-72, lu=0, ru=0, lp=0, rp=0, **wings(1, 120)), K(0.49, eyes=0),
-     K(0.54, y=68, sq=1.03, eyes=1.2), way=lambda t: (100 * smooth((t - 0.2) / 0.23), 70 * smooth((t - 0.2) / 0.23)), story='one hop, and the wall is the floor')
+     K(0.32, y=72, hu=126, hf=56, wall=50, hroll=-34, lu=16, ru=16, lp=-20, rp=-20, **wings(1, 40)), K(0.41, eyes=1.25), K(0.43, y=50, hu=86, hf=80, sq=0.88, wall=90, hroll=-72, lu=0, ru=0, lp=0, rp=0, **wings(1, 120)), K(0.45, eyes=0), K(0.48, eyes=0),
+     K(0.54, y=68, sq=1.03, eyes=1.2), way=lambda t: (100 * smooth((t - 0.17) / 0.26), 128 * math.sin(math.pi / 2 * min(1.0, max(0.0, t - 0.15) / 0.28)) ** 1.3), story='one hop, and the wall is the floor')
 clip('wall_off', 0.44, C['climb'].raw(0.0), FALLING, K(0.10, y=52, sq=0.93, eyes=1.35, **wings(0.9, 60)), K(0.17, y=74, sq=1.05, wall=90, hroll=-66, lu=0, ru=0, lp=26, rp=26, **wings(1, 130)), K(0.40, wall=0),
-     way=lambda t: (-62 * smooth((t - 0.10) / 0.30), -750 * max(0.0, t - 0.12) ** 2), story='pushes off, and there is nothing there')
+     way=lambda t: (-112 * (1 - (1 - min(1.0, max(0.0, t - 0.12) / 0.32)) ** 2), -750 * max(0.0, t - 0.12) ** 2), story='pushes off, and there is nothing there')
 clip('fly_down', 0.66, HOVER, STAND, K(0.22, lp=-24, rp=-24), K(0.34, y=70, hu=146, lu=0, ru=0, lp=0, rp=0), K(0.42, y=50, hu=114, hf=36, pitch=8, sq=0.92, eyes=0, **wings(0.7, 60)), K(0.52, y=66, hu=147, sq=1.02, eyes=0), K(0.57, eyes=1),
      add=flaps(-9, 0.30, 8.0, (1, 128, -10), (1, 44, 10), 3.0), story='down it comes, faster than it meant to')
 clip('let_go', 0.2, HELD, FALLING, K(0.07, eyes=1.4, **wings(1, 120)), story='oh no')

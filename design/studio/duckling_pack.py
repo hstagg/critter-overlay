@@ -122,6 +122,7 @@ def ends(m, a, b):
 
 
 LIFT = dict(pick_up=170.0, take_off=110.0)                       # what a hand or its own wings add, in units
+G = 1500.0                                                      # how fast it falls, units a second a second, as in wall_off
 SOFTLY = ('set_down', 'fly_down')
 
 
@@ -133,7 +134,16 @@ def staged(m, rows):
         c = m.CLIPS[clip]
         rise = (c.path(c.T)[1] if c.path else 0.0) * times
         up = LIFT.get(clip, 0.0)
-        if clip in SOFTLY or clip == 'falling' or (clip == 'thrown' and 'slide_stop' in rows[i + 1]):
+        if clip == 'falling':                                        # it goes on at the speed it was already falling, under the same weight
+            b = m.CLIPS[out[-1][0]]
+            v = max(0.0, -(b.path(b.T)[1] - b.path(b.T - 0.02)[1]) / 0.02) if b.path else 0.0
+            T = (-v + (v * v + 2 * G * y) ** 0.5) / G
+            drop = lambda t, v=v: -v * t - G * t * t / 2
+            drop.T = max(1, round(T * 30)) / 30
+            out.append((clip, 1 + int(drop.T / c.T), drop))
+            y += drop(drop.T)
+            continue
+        if clip in SOFTLY or (clip == 'thrown' and 'slide_stop' in rows[i + 1]):
             up = -(y + rise)
         y += rise + up
         if cut:
