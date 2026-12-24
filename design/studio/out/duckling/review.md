@@ -29,14 +29,16 @@ duckling: same round head, three-feather tuft, blush, colours and line.
   picking up, putting down, taking off and landing. If the game lifts it before that, it squats in mid-air.
 - In `sit_together` the one that arrives hops 84 units nearer by itself; after a `bump` it stays where its hop put it.
 - How far each stands from the middle in a scene is the first number of the clip's note.
+- `dragon_surf`: its feet are the point the dragon's script carries, its size changes about its feet, and the script's `turn` is ignored: every lean
+  and the somersault are drawn. It waits 42 units further back than the script has it (`WAY` in `duckling_dragon.py`).
 
 ## Numbers
 
 | | Moves | Drawings | At real size | At three times |
 |---|---|---|---|---|
 | Its own moves | 60 | 2,320 | 11 MB | 29 MB |
-| Its half of the scenes with others | 28 | 1,281 | 6 MB | 15 MB |
-| **All, one version** | **88** | **3,601** | **17 MB** | **44 MB** |
+| Its half of the scenes with others | 29 | 1,602 | 8 MB | 19 MB |
+| **All, one version** | **89** | **3,922** | **19 MB** | **48 MB** |
 
 These are loose pictures, one version (common). Each of the other two versions adds about as much again.
 
@@ -44,8 +46,9 @@ These are loose pictures, one version (common). Each of the other two versions a
 
 - **None of this has been seen in the game.** These are drawings and films only.
 - In `mutual_groom` only one of the two washes the other, as in the whole cast's shared beats. Taking turns is proposed to the lead chat.
-- The clothes were tried with one hat, one pair of glasses and one scarf, not with everything in the shop.
-- Following the dragon comes later, with the dragon.
+- Sixteen of the shop's hats and neck things are modelled so far (`wardrobe.png`), by this chat for all three turtles and the duckling. The rest are shared out among the chats.
+- What hangs from its neck is left off while it naps, or it would go through the floor.
+- On the dragon it is drawn at 72 in a hundred of its size. That is the dragon's own script, as in the game today.
 
 ## The last judge's words
 

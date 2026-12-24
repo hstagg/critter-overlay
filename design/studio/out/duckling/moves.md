@@ -15,7 +15,7 @@ Written by `duckling_pack.py duckling moves` from the clips themselves. The long
 
 ## Everything it does
 
-88 clips, 3601 frames. "Reach" is how far it stands from the line where the two of a scene meet, in its own units.
+89 clips, 3922 frames. "Reach" is how far it stands from the line where the two of a scene meet, in its own units.
 
 | Clip | Seconds | Drawn a second | From | To | What it is doing |
 |---|---|---|---|---|---|
@@ -107,3 +107,4 @@ Written by `duckling_pack.py duckling moves` from the clips themselves. The long
 | flung | 0.1 | 30 | held | - | and it is off |
 | tumble | 0.2 | 30 | - | air | runs out of go |
 | set_down | 0.6 | 30 | held | stand | looks for the floor, finds it with its toes, sinks and stands |
+| dragon_surf-a | 10.7 | 30 | stand | stand | reach 271. hops on at the tail, nearly comes off, has it; one wing in the water; up on one leg; and head over heels off the end. Ta-da |

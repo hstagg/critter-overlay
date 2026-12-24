@@ -574,7 +574,8 @@ def star(t, p):
 
 _cb = [(t, dict(v, neck=0.0) if t == 0.7 else v, *r) for t, v, *r in T('3.16') if t != 0.84]
 _cb = sorted(_cb + [(0.86, dict(_cb[3][1], neck=0.0), *_cb[3][2:]), (1.02, dict(_cb[3][1], neck=1.4), *_cb[3][2:])], key=lambda r: r[0])      # shut over the top of the hop, long enough to be seen
-clip('celebrate', 2.2, SIT, None, keys(_cb) , add=adds(star, rock(1.18, side=5.0, hop=18.0)), fx=puffs((1.18, 6, 110)), story='goes up as a shut shell and opens like a star')
+_NECK = [K(t, neck=n) for t, n in ((0.57, 1.2), (0.63, 0.86), (0.67, 0.58), (0.70, 0.42), (0.735, 0.2), (0.77, 0.0), (0.84, 0.0), (0.87, 0.2), (0.90, 0.42), (0.935, 0.58), (0.97, 0.84), (1.02, 1.36))]      # in and out by the same steps, each of them seen
+clip('celebrate', 2.2, SIT, None, [q for q in keys(_cb)] + _NECK, add=adds(star, rock(1.18, side=5.0, hop=18.0)), fx=puffs((1.18, 6, 110)), story='goes up as a shut shell and opens like a star')
 
 
 def nods(a, b, amp=6, hz=2.0):

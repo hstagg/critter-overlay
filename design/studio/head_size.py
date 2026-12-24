@@ -1,5 +1,5 @@
 """Does a head seem to swell or shrink as it turns? Both heads are eggs, so their outline is exact, in every drawing of every move:
-    python design/studio/head_size.py duckling|turtle [PICTURE.png]
+    python design/studio/head_size.py duckling|turtle|turtle_sprout|turtle_hatchling
 The size is the square root of the outline's area, 100 facing us. A step is how much it changes from one drawing to the next. Changes nothing."""
 import importlib
 import sys
@@ -9,17 +9,19 @@ import numpy as np
 import kit as K
 
 
-def main(sp, picture=None):
+def main(sp):
+    sp, _, kind = sp.partition('_')                                 # turtle_sprout, turtle_hatchling
     M = importlib.import_module(f'{sp}_model')
     C = importlib.import_module(f'{sp}_clips').CLIPS
+    model = (lambda p: M.model(p, kind)) if kind else M.model
     cam = K.camera()
     egg = lambda s: next(f for f in s.groups['head'].forms if f.kind == 'egg')
-    r0, rows, turns = np.ones(3) * M.HEAD, [], {}
-    print(sp, 'head, half sizes: wide %.1f high %.1f deep %.1f' % tuple(r0))
+    r0, rows, turns = np.ones(3) * M.HEAD * (M.KINDS[kind][1] if kind else 1), [], {}
+    print(sp, kind, 'head, half sizes: wide %.1f high %.1f deep %.1f' % tuple(r0))
     for n, c in C.items():
         sizes, yaws = [], []
         for i in range(int(round(c.T * 30)) + (0 if c.loop else 1)):
-            f = egg(M.model(c.pose(min(i / 30, c.T))))
+            f = egg(model(c.pose(min(i / 30, c.T))))
             F = cam @ np.asarray(f.R) @ np.diag(f.r)
             Q = (F @ F.T)[:2, :2]
             G = cam @ np.diag(r0)

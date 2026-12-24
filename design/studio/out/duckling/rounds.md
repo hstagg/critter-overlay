@@ -14,6 +14,8 @@ matter of taste only if I agree; nothing that goes against what is approved.
 | 7 | Full quality, judged afresh, looked at twice | 11 | Its three head feathers whipped about: heavier now, with a check on their speed. In flight the far wing still blinked and the head shook: 5 beats a second and a calmer bob. A sliver of foot showed through its belly as it climbed: the foot now goes round. Blinks snapped shut: one half-lid drawing each way |
 | 8 | Scenes with others at full quality, judged afresh | 9 | The noses met for a tenth of a second: now for almost half. Nobody trembled in the stare: the loser does now. The strokes of the wash pushed nobody: now they do. The panda's shove came before its touch, and its cheek hid the duckling's eye: both moved. It fell asleep like a switch: now its eyes go heavy, open again, and go |
 | 9 | Last look by the same judges | All shown; 8 small ones left | Eyes that still opened or shut in one drawing (turn, waking, dance, crash) and a one-drawing smile in the sniff: one rule now covers every blink. Not seen again by a judge |
+| 10 | The dragon scene and the clothes, read cold and by a critic | 11 (both critters) | Ten taken. It waited in the dragon's way: it now stands back. The launch jerked: its head now rises smoothly, with a check. In the somersault its face was away from us: now side on |
+| 11 | The same, judged afresh | Shown; its size on the dragon named | 72 in a hundred is the dragon's own script, as in the game: left. A thin collar on a sleeping duckling was a scrap of colour: it is left off there |
 
 ## Left as they are, and why
 

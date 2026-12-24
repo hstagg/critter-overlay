@@ -17,7 +17,7 @@ Written by `duckling_pack.py turtle moves` from the clips themselves. The longer
 
 ## Everything it does
 
-92 clips, 4219 frames. "Reach" is how far it stands from the line where the two of a scene meet, in its own units.
+93 clips, 4504 frames. "Reach" is how far it stands from the line where the two of a scene meet, in its own units.
 
 | Clip | Seconds | Drawn a second | From | To | What it is doing |
 |---|---|---|---|---|---|
@@ -113,3 +113,4 @@ Written by `duckling_pack.py turtle moves` from the clips themselves. The longer
 | fly_down | 1.2 | 30 | - | stand | glides in, legs down, and settles on them |
 | let_go | 0.3 | 30 | held | air | oh |
 | flung | 0.3 | 30 | held | - | shuts the door on the way |
+| dragon_ride-a | 9.5 | 30 | stand | back | reach 390. the head lies down in front of it; up the snout, holds on tight, then neck out into the wind; down again, and thank you |

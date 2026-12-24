@@ -24,10 +24,10 @@ def holes(a):
 
 
 if __name__ == '__main__':
-    m = importlib.import_module(sys.argv[1] + '_clips')
+    m = importlib.import_module(sys.argv[1] + ('' if '_' in sys.argv[1] else '_clips'))
     rows = [(a.split('@')[0], float(a.split('@')[1])) for a in sys.argv[2:]] or [(n, c.T * u) for n, c in m.CLIPS.items() for u in (0.2, 0.5, 0.8)]
     with O.gate(quiet=True):
         for c, t in rows:
-            h = holes(np.array(K.colour(K.solve(m.model(m.CLIPS[c].pose(t))), m.LOOKS['common'], 3))[..., 3])
+            h = holes(np.array(K.colour(K.solve(m.model(m.CLIPS[c].pose(t))), next(iter(m.LOOKS.values())), 3))[..., 3])
             if h:
                 print(f'{c}@{t:.2f}: {h} pixels of daylight')

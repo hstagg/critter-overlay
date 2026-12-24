@@ -169,8 +169,9 @@ def model(pose, kind='common'):
                     lid=(shut(p['eyel']), shut(p['eyer'])) if p['happy'] < 0.5 else (1.0, 1.0), shut='up' if p['happy'] > 0.5 else 'tight' if p['fear'] > 0.5 else 'down', light=1 if p['light'] > 0 else -1,
                     wide=1 + 0.35 * max(0.0, max(p['eyel'], p['eyer']) - 1), look=(-p['lx'], p['ly']), mouth_open=p['mouth'], grin=1.0 if p['happy'] > 0.5 else 0.0, mouth_at=(0.0, -21.0 * HK), shine=0.74 * HK)
     up = lambda v: b.at(v)
-    if nk < 0.97:                                                    # drawn in at all, the front of the shell is in front of what it wears
-        s.over, s.over_front = ('shell', 'rim'), float((K.camera() @ H)[2]) - 30 + 44 * float(ramp(nk, 0.66, 0.86))
+    front = float((K.camera() @ H)[2]) - 30 + 44 * float(ramp(nk, 0.66, 0.86)) + 26 * float(ramp(nk, 0.86, 1.0))        # what of the shell is in front of what it wears: a hat's brim goes in under the dome where
+    if front < float((K.camera() @ b.at(o))[2]) + 112 * Z:           # the dome is 40 nearer than the middle of the head, whichever way it faces. Never a switch: its neck goes in and out with each step
+        s.over, s.over_front = ('shell', 'rim'), front
     s.record = dict(head=(H, rh, R), body=up(W(0, 50, 0)), feet={k: (up(v), p['wall'] % 90 == 0 and p[k + 'y'] < 0.5 and p[k + 'e'] > 0.985 and p[k + 'd'] < 0.05 and not pushed[k]) for k, v in feet.items()},
                     bones=dict(tail=[up(v) for v in tail]),
                     anchors=dict(mouth=up(head + Rh @ np.array([0, -20, rh[2]])), paw=up(feet['fl']), scruff=up(W(0, RIM_TOP + 98, 0)), tail=up(tail[-1]),

@@ -31,18 +31,24 @@ Then `versions.png` (common, sprout, hatchling), `wear.png` (a hat, glasses and 
   picking up, putting down, taking off and landing. If the game lifts it before that, it squats in mid-air.
 - Landing from flight (`fly_down`) must still be moving down when its feet touch: the drawing takes up the weight in one movement.
 - In `sit_together` the one that arrives walks 104 units nearer by itself; after a `bump` it stays where its hop put it.
-- How far each stands from the middle in a scene is the first number of the clip's note.
+- How far each stands from the middle in a scene is the first number of the clip's note. The hatchling's are its own: read them from its clips.
+- `dragon_ride`: its feet are the point the dragon's script carries, its size changes about its feet, and the script's `turn` is ignored. On the ground
+  it goes its own way (`WAY` in `turtle_dragon.py`), 145 units further out, or its head hides the dragon's. It ends facing away.
+- The shell is drawn a second time over its clothes (`-over.png`), whenever any of it is in front of its head. The game must lay it over them in every drawing that has one. Antennae
+  and horns go on after it while the head is out and faces us. What hangs from a neck comes off while the neck is near the floor (`under` in
+  `duckling_wardrobe.py`).
 - `perch`, and the moves that start with it, are for sitting on something: its belly is the point that rests there.
 
 ## Numbers
 
 | | Moves | Drawings | At real size | At three times |
 |---|---|---|---|---|
-| Its own moves | 65 | 3,023 | 19 MB | 48 MB |
-| Its half of the scenes with others | 27 | 1,196 | 8 MB | 19 MB |
-| **All, one version** | **92** | **4,219** | **27 MB** | **67 MB** |
+| Its own moves | 62 | 2,873 | 18 MB | 46 MB |
+| Its half of the scenes with others | 31 | 1,631 | 11 MB | 26 MB |
+| **All, one version** | **93** | **4,504** | **29 MB** | **72 MB** |
 
-These are loose pictures, one version (common). Each of the other two versions adds about as much again.
+These are loose pictures, one version (common). The sprout and the hatchling have shapes of their own, so each has a full set of its own of the same
+number, all drawn.
 
 ## Not done, and known
 
@@ -51,8 +57,11 @@ These are loose pictures, one version (common). Each of the other two versions a
   over about 18 drawings of the slow peek, some of them already in the light. Turning its head changes the size by less than one in a hundred. Measured with
   `head_size.py`; left alone until the kitten's head is settled.
 - In `mutual_groom` only one of the two washes the other, as in the whole cast's shared beats. Taking turns is proposed to the lead chat.
-- The clothes were tried with one hat, one pair of glasses and one scarf, not with everything in the shop.
-- Riding on the dragon's head comes later, with the dragon.
+- **The hatchling's head shrinks more:** to a little over half its size inside its shell, because its head is so big. The same open question.
+- Sixteen of the shop's hats and neck things are modelled so far (`wardrobe.png`). The rest are shared out among the chats.
+- With its head in its shell it wears nothing round its neck, and what stands up from a hat goes as soon as the shell covers the top of its head.
+- On the dragon it is drawn at 64 in a hundred of its size. That is the dragon's own script, as in the game today. It gets there over its whole walk in and
+  back over its whole walk out.
 
 ## The last judge's words
 
