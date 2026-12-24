@@ -41,6 +41,7 @@ SIT = dict(                                                              # facin
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=9.0, br_w=9.0, knee=1.0,
     tail=34.0, tail_w=0.0,
     ear_l=-7.0, ear_r=-9.0, ear_wl=6.0, ear_wr=6.0, ear_tl=0.0, ear_tr=0.0, ear_bl=-6.0, ear_br=-6.0, ear_dl=0.0, ear_dr=0.0,     # tipped forward, spread, turned to open outwards, the tip's own bend, drawn down by a paw
+    ear_cl=0.0, ear_cr=0.0, wing=0.0, sunk=0.0,                                    # flying: the tip left behind by the beat; and 1 makes a hanging ear beat where an upright one would; sunk: the thighs melt into the belly, with no line round them
     lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, brow=0.0, nose=0.0, puff=0.0, worry=0.0, tight=0.0, elbow=0.0, grin=0.0, light=1,
 )
 
@@ -57,7 +58,7 @@ def mirror(p):
     for a, b in (('fl', 'fr'), ('fr', 'fl'), ('bl', 'br'), ('br', 'bl')):
         q[a] = (-p[b][0], *p[b][1:])
         q[a + '_p'], q[a + '_w'] = p[b + '_p'], p[b + '_w']
-    for a in ('ear_%s', 'ear_w%s', 'ear_t%s', 'ear_b%s', 'ear_d%s', 'lid_%s'):
+    for a in ('ear_%s', 'ear_w%s', 'ear_t%s', 'ear_b%s', 'ear_d%s', 'ear_c%s', 'lid_%s'):
         q[a % 'l'], q[a % 'r'] = p[a % 'r'], p[a % 'l']
     return q
 
@@ -79,6 +80,7 @@ def _swing(a, b):
 def _ear(s, p, H, R, sd, lop):
     n = 'l' if sd > 0 else 'r'
     g, lean, wide, turn, bend = 'ear' + n, p['ear_' + n], p['ear_w' + n], p['ear_t' + n], p['ear_b' + n]
+    curl, wing = p['ear_c' + n], p['wing']
     N = 14 if lop else 7
     ts = np.linspace(0, 1, N + 1)
     rad = np.interp(ts, *zip(*EAR))
@@ -87,6 +89,7 @@ def _ear(s, p, H, R, sd, lop):
     if lop:                                                              # up out of the crown, over its edge and down past the cheek; the same ear moves lift and swing it
         a = H + R @ v3(sd * LOP[0][0], LOP[0][1], LOP[0][2])
         lift, swing = max(-6.0, min(38.0, 0.42 * (wide - 6))), -(lean + 7) * 0.30 - bend * 0.5
+        lift += wing * (172 - wide - lift)
         steps = np.diff(np.stack([np.polyval(np.polyfit(np.linspace(0, 1, len(LOP)), c, 4), ts) for c in np.array(LOP, float).T], 1), axis=0) * (sd, 1, 1)
     spread, drape = np.eye(3), p['ear_d' + n]
     if not lop:
@@ -105,13 +108,13 @@ def _ear(s, p, H, R, sd, lop):
     for i in range(N):
         t = (i + 0.5) / N
         if lop:
-            F = R @ rot(0, 0, -sd * lift * min(1, t * 2)) @ rot(0, -swing * min(1, t * 1.6))
+            F = R @ rot(0, 0, -sd * (lift * min(1, t * 2) - curl * t)) @ rot(0, -swing * min(1, t * 1.6))
             step = F @ steps[i]
             near = F @ unit(v3(sd * 0.45, 0.25 + 0.5 * (1 - t), 0.85))
             E, seg = np.stack([near, step / np.linalg.norm(step), near], 1), np.linalg.norm(step)
             near = near - (near @ E[:, 1]) * E[:, 1]
         else:
-            E = spread @ R @ rot(0, 0, sd * wide) @ rot(sd * (8 + turn), 0) @ rot(0, -(lean + bend * 1.6 * t))
+            E = spread @ R @ rot(0, 0, sd * (wide + curl * t)) @ rot(sd * (8 + turn), 0) @ rot(0, -(lean + bend * 1.6 * t))
             near, seg = E[:, 2], EAR_L / N
         root = root + E[:, 1] * seg
         b = root
@@ -165,7 +168,7 @@ def model(p, lop=False):
         hang = float(K.ease((hip[1] - foot[1] - 38) / 10))
         j, heel = _leg(top, heel, 25, 27, (sd * 0.35, 0.45 - 1.25 * tucked, p['knee']))
         raised = float(K.ease((foot[1] - 50) / 25))                        # up at its ear: a round haunch must still be seen under it, or it is an arm
-        s.group(n_, k=8, into='torso', kin=12 - 9 * max(tall, 0.6 * hang, raised), root=W(top + Lh @ v3(-sd * 2, 15, -9)), reach=27 + 22 * out)
+        s.group(n_, k=8, into='torso', kin=12 - 9 * max(tall, 0.6 * hang, raised) + 14 * p['sunk'], root=W(top + Lh @ v3(-sd * 2, 15, -9)), reach=27 + 22 * out + 60 * p['sunk'])
         th = unit(j - top)
         lost = 1.5 * tucked + 4.0 * out                     # carried high behind it, the thigh sinks into the flank
         s.egg(n_, W(top * 0.5 + j * 0.5 + Lh @ v3(sd * (5.5 - lost - 15 * (p['broad'] - 1) ), 3.0, 1.0) + v3(-sd * 0.5, -3, 11) * tall + v3(-sd * 4, -5, 13) * hang * (1 - out) + v3(sd * 9, -4, 7) * raised), v3(11.5 + 1.5 * tall, 20, 17.5) * fat, B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 22, 0, -22), (11.5, 20, 17.5)))
@@ -251,5 +254,5 @@ def saddle(q):
 PINKS = [(PINK, ('ear',), ear_in)]
 LOOKS = dict(
     common=K.Look(FUR, dict(tail='#FFFFFF'), PINKS),
-    dutch=K.Look(FUR, dict(tail='#FFFFFF'), PINKS + [(DARK, ('skull',), eye_patches), (DARK, ('hip', 'belly'), saddle)]),
+    dutch=K.Look(FUR, dict(tail='#FFFFFF'), PINKS + [(DARK, ('skull',), eye_patches), (DARK, ('hip', 'belly'), saddle)], lash='#E3C6B3'),
 )

@@ -7,17 +7,57 @@ real animals are `rabbit_study.md` and `hedgehog_study.md`; the numbers live in 
 
 | | clips | frames | real-size pictures |
 |---|---|---|---|
-| rabbit, its own moves | 56 | 1,824 | 10.3 MB |
+| rabbit, its own moves | 59 | 2,000 | about 11 MB |
 | rabbit, its half of the scenes | 28 | 891 | 4.9 MB |
 | hedgehog, its own moves | 54 | 1,708 | 7.4 MB |
 | hedgehog, its half of the scenes | 28 | 891 | 3.9 MB |
 
-That is one version of each. A version is the same frames in other colours, except the lop, whose ears are its own.
+That is one version of each. A version is the same frames in other colours, except the lop, whose ears are its own: all 59 moves
+and all 28 halves of scenes are drawn for it too. **The hedgehog has no `fly` yet**: it waits for the choice of its quills.
 
 ## The sheets here
 
 `rabbit-turn`, `hedgehog-turn`: today's drawing beside the new one, then the new one from eight sides. `rabbit-moves`,
 `hedgehog-moves`: today's moves over the new ones. `rabbit-looks`, `hedgehog-looks`: every version, then clothes through a few moves.
+
+## Flying, for the aviator cap
+
+The rabbit flies by its ears; the lop's look like wings. It tries them twice on the ground, crouches, and is up; opens its eyes and is
+amazed. In the loop it sits on the air and paddles, and the fourth beat of the six is a poor one that it feels. It comes down under
+two braking beats and drops the last of it, and the ears settle one after the other.
+
+`fly-in` 1.87 s, `fly` 2.0 s and round again, `fly-out` 1.93 s; sit to sit. The clips carry their own way up (102 units, 46 pixels) in
+`path`, so the game adds no lift and no bob of its own. The feet leave the floor at 0.97 s of `fly-in` and find it at 1.16 s of `fly-out`.
+
+## What can be worn when
+
+Tried by laying a hat, glasses and a scarf on nine pictures of every clip (`rabhog_wardrobe.py every`), and by measuring in every frame what goes
+through the floor, the wall or the friend beside it (`rabhog_wardrobe.py fits`).
+
+| | hat | glasses | round the neck |
+|---|---|---|---|
+| rabbit, every move and scene | stays on | stay on; the far lens goes when the far eye does | stays on; the end is cut at the floor |
+| hedgehog, `ball-in`, `ball-in-walk`, `ball-rest`, `ball-peek`, `ball-out`, `held-ball`, `land-ball`, `hedgehog_defence-a` | stays on | off while either eye is hidden | off while it is shut: it is tucked in |
+| hedgehog, seen from behind | stays on | hidden | off: the quills hide the neck |
+| hedgehog, every other move and scene | stays on | stay on | stays on; the end is cut at the floor |
+
+- **What hangs, touches the floor** whenever the neck is low: for the rabbit `nap`, `loaf-rest`, `stretch`, `freeze`, `bolt`, `play_bow`, `land-hard` and
+  the ways in and out of them, by up to 30 units; for the hedgehog on all fours always. Cut level with the floor it looks as if it lies there.
+- **A wide hat reaches over the friend** in `mutual_groom-a` (by 25 to 45 units), `sit_together`, `sniff`, `stare_contest` and `panda_snuggle-b` (up to 25).
+  The one with the hat has to be drawn in front, or stand that much further off.
+- **On a wall**, a wide hat goes 20 to 40 units into it during `wall-on`, and the bonnet 8 while climbing: draw the critter over the wall's edge.
+- **A hood hides the hedgehog's nose** when it is side-on (`sniff`, `stare_contest`, `mutual_groom-a`). To be put right when it is drawn again.
+- **The aviator cap has no flaps on the lop**: they cut its hanging ears in two.
+- **A hat turns in steps of ten degrees**, and what sits at its front jumps by about 2.7 pixels at each. In `fly` the head is kept inside one step.
+
+Drawn as solids for this, and to be seen from any side: the frog, dino and bear hoods, the flower bonnet, the garden hat, the scarf, the carrot
+scarf, the daisy chain, the hedgehog's apple and its leaves (`rabhog_wardrobe.py`), and the otter and squirrel chat's aviator cap, headphones,
+crown, baseball cap and bow tie on these two heads (`ottsq_wardrobe.py`). `rabbit-clothes` and `hedgehog-clothes` show them.
+
+## What the lop does otherwise
+
+The rabbit's clips with ears that hang, and in eleven of them the ears have something of their own to do (`rabbit_lop.py`): they float up as it
+drops from a hop, lie down beside it asleep, swing out for the ear flick, are washed held further out, and swing clear of the foot that scratches.
 
 ## What was chosen, and what else it could have been
 
@@ -57,4 +97,5 @@ That is one version of each. A version is the same frames in other colours, exce
 ## Drawing it again
 
     python design/studio/kit_out.py rabbit_clips --zoom 1,3          (and rabbit_scenes, rabbit_lop, hedgehog_clips, hedgehog_scenes)
+    python design/studio/rabhog_wardrobe.py turn rabbit OUT.png      (clothes from nine sides)
     python design/studio/rabhog_film.py rabbit                       (or hedgehog, pals, rabbit-dressed, rabbit-lop, hedgehog-blonde ...)
