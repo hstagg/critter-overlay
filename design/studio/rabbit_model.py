@@ -166,14 +166,15 @@ def model(p, lop=False):
         lost = 1.5 * tucked + 4.0 * out                    # carried high behind it, the thigh sinks into the flank
         s.egg(n_, W(top * 0.5 + j * 0.5 + Lh @ v3(sd * (5.5 - lost - 15 * (p['broad'] - 1)), 3.0, 1.0)), v3(11.5, 20, 17.5) * fat, B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 22, 0, -22), (11.5, 20, 17.5)))
         if out > 0.05:
-            s.limb(n_, W(top + Lh @ v3(0, 2, -4)), W(j), 9 + 9 * out, 10.5 + 2.5 * out, part='thigh', rest=((sd * 22, 0, -22), 25))
-        s.limb(n_, W(j), W(heel), 10.5 + 2.0 * out, 6.0, part='shin', rest=((0, 0, 0), 27))
+            s.limb(n_, W(top + Lh @ v3(0, 2, -4)), W(j), 9 + 9 * out, 10.5 + 4.5 * out, part='thigh', rest=((sd * 22, 0, -22), 25))
+        s.limb(n_, W(j), W(heel), 10.5 + 4.0 * out, 6.0 * (1 + 0.35 * out), part='shin', rest=((0, 0, 0), 27))
         f = 'foot' + n_
-        s.group(f, k=4)
-        s.limb(f, W(heel), W(ball), 6.0, 6.6, flat=1.0, part='foot', rest=((0, 0, 0), 31))
+        s.group(f, k=4, **(dict(into=n_, kin=9 * out, root=W(heel), reach=20 * out) if out > 0.05 else {}))      # no seam at the hock then
+        full = 1 + 0.22 * out
+        s.limb(f, W(heel), W(ball), 6.0 * full, 6.6, flat=1.0, part='foot', rest=((0, 0, 0), 31))
         c, Rw = W(ball + Rt @ v3(0, 0.4, 3.5)), B @ Rt
         s.egg(f, c, (9.5, 6.0, 11.5), Rw, part='foot', rest=((0, 0, 0), (9.5, 6.0, 11.5)))
-        s.egg(f, W((heel + ball) / 2 + Rp @ v3(0, 0, 2)), (8.4, 6.0, 17), B @ Rp, part='foot', rest=((0, 0, 0), (8.4, 6.0, 17)))
+        s.egg(f, W((heel + ball) / 2 + Rp @ v3(0, 0, 2)), (8.4 * full, 6.0 * full, 17), B @ Rp, part='foot', rest=((0, 0, 0), (8.4, 6.0, 17)))
         _toes(s, c, Rw, (9.5, 6.0, 11.5), 3.0)
         feet[n_] = (W(foot), foot[1] + p['y'] < 0.4)
     # --- forelegs
