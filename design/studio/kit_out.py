@@ -21,6 +21,7 @@ through lock files in ~/.critter-render, and waits for free memory: two at once 
 2.5 GB free, nor any under 1.5. On Linux (the spare host) it is three, and 0.7 GB. Other scripts: `with kit_out.gate():`.
 """
 import contextlib
+import copy
 import hashlib
 import importlib
 import json
@@ -321,15 +322,27 @@ def _work(job):
             same = old and old['key'] == rec['key']
             rec['drawn'] = sorted({f'{lk}x{z}' for lk, z, _ in files} | set(old.get('drawn', []) if same else []))
             for lk in looks:
-                im, a = K.master(g, mod.LOOKS[lk])
+                im, a = K.master(g, look(mod, lk))
                 for l2, z, f in files:
                     if l2 == lk:
                         K.shrink(im, a, K.over(z)).save(f, compress_level=3)
                         if s.over:                                     # what goes over a thing held or worn, as its own picture
                             K.shrink(im, K.layer(g, a, s.over, s.over_front), K.over(z)).save(f[:-4] + '-over.png', compress_level=3)
+                        elif os.path.exists(f[:-4] + '-over.png'):    # it had one when it was last drawn
+                            os.remove(f[:-4] + '-over.png')
             json.dump(rec, open(out_dir(mod, 'frames', '_rec', clip) + f'/{k:03d}.json', 'w'))
             done.append((k, rec))
     return clip, done
+
+
+def look(mod, name):
+    """A version's colours. `calico-other` is the calico as seen from its other side: the game mirrors a picture to face left, and
+    a coat with a patch on one side (Look handed=True) must then be drawn with the patch on the other to stay where it is."""
+    if not name.endswith('-other'):
+        return mod.LOOKS[name]
+    lk = copy.copy(mod.LOOKS[name[:-6]])
+    lk.marks = [(c, parts, lambda q, test=test: test(q * np.array([-1, 1, 1], q.dtype))) for c, parts, test in lk.marks]
+    return lk
 
 
 def _old(mod, clip, k):

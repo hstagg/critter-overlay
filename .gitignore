@@ -44,3 +44,7 @@ site/press/critter-overlay-press-kit.zip
 # Movement pass (docs/release-3.7-plan.md): frame dumps and films are never stored
 design/studio/out/*/frames/
 design/studio/out/*/film/
+design/studio/out/*/wear/
+
+# The critters' new drawings, packed for the game by design/studio/kit_export.py: not stored until they are approved
+godot/art/drawn/

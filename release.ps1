@@ -215,7 +215,7 @@ if (-not (Test-Path $installerPath)) {
 }
 # The Admin page's two scripts, as the export names them (compiled to .gdc).
 $exe = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $ProjectRoot "build\CritterOverlay.exe")))
-$found = @("admin.gdc", "admin_page.gdc", "res://admin.gd", "res://gui/admin_page.gd") | Where-Object { $exe.Contains($_) }
+$found = @("admin.gdc", "admin_page.gdc", "res://admin.gd", "res://gui/admin_page.gd", "critters/drawn", "critters/kitten_drawn", "art/drawn/") | Where-Object { $exe.Contains($_) }
 if ($found) {
     Undo-Bump
     Fail "The built exe carries the Admin page ($($found -join ', ')). Check the 'Windows Desktop' export preset's exclude filter."

@@ -382,6 +382,8 @@ func tick(delta: float) -> void:
 		"held":
 			critter.tick(delta)
 			var m := _pointer()
+			if critter.has_method("held_from"):
+				grab_offset = grab_offset.lerp(critter.held_from(), 1.0 - exp(-12.0 * delta))   # a drawn critter hangs from its scruff
 			foot = m + grab_offset
 			moved = maxf(moved, m.distance_to(grab_from))
 			history.append([_clock(), m])
@@ -697,7 +699,9 @@ func _walk_to_nap(delta: float) -> void:
 	var gx: float = clampf(nap_goal.x, world.left_x, world.right_x)
 	var dx: float = gx - k.position.x
 	y = move_toward(y, nap_goal.y, 80.0 * zoom * delta)
-	if absf(dx) > 6.0 * zoom:
+	if k.has_method("head_for") and not k.head_for(gx, k.want_facing):
+		return   # a drawn critter walks there and stops by itself (drawn.gd)
+	if absf(dx) > 6.0 * zoom and not k.has_method("head_for"):
 		if k.mode != "walk":
 			k._go_walk()
 		k.mode_left = INF
