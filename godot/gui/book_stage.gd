@@ -528,7 +528,7 @@ func shade(colour: Color) -> void:
 	_shade = true
 	for i in stands.size():
 		var cr = stands[i].critter
-		var m := Light.shadow(colour.darkened(0.2 * i))   # two that touch are still two
+		var m := Light.shadow(colour if stands.size() == 1 else colour.lightened(0.08) if i == 0 else colour.darkened(0.12))   # two that touch are still two
 		var open := [cr.eyes, cr.get("eye_side")]
 		cr.material = m
 		var left: Array = cr.get_children()

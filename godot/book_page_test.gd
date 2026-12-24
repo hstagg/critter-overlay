@@ -287,7 +287,11 @@ func _initialize() -> void:
 	w.rebuild(false)
 	check(not press("Next") or book.id == Book.pages()[-1].id, "the book's last page is its last")
 	# The front does not make the window scroll either.
-	for got in [{}, eco.book.duplicate(true)]:
+	var few := {}
+	for k in ["pair:sniff", "move:nap"]:
+		few[k] = eco.book[k].duplicate()
+		few[k]["new"] = true
+	for got in [{}, few]:   # with some seen it has every row there is
 		var had: Dictionary = eco.book
 		eco.book = got
 		book.id = ""
@@ -296,6 +300,8 @@ func _initialize() -> void:
 		await process_frame
 		var tall: float = w._body.get_child(-1).get_combined_minimum_size().y
 		check(tall <= book.HIGH + book.EDGE, "the front fits: %d px" % tall)
+		var name_l = _walk(w).filter(func(n): return n is Label and n.text == "Turtle")
+		check(name_l.size() == 1 and name_l[0].horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER, "a critter's name is in the middle under it")
 		eco.book = had
 	# The fullest page is no taller than the rest, or the window grows a scroll
 	# bar on it and the book moves as it is turned.

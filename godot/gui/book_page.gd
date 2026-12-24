@@ -134,7 +134,7 @@ func _front() -> Control:
 	var out := K.vbox(12)
 	var top := K.hbox(24)
 	out.add_child(top)
-	var left := K.vbox(12)
+	var left := K.vbox(8)
 	left.add_child(_cover())
 	left.add_child(K.button("Open the book", "bs", "", false, func(): open_list({})))
 	top.add_child(left)
@@ -201,8 +201,13 @@ func _front() -> Control:
 	faces.add_theme_constant_override("h_separation", 0)
 	faces.add_theme_constant_override("v_separation", 4)
 	var kinds := Species.DATA.keys().filter(func(sp): return all.any(func(p): return Book.can_be_in(p, sp)))
+	var wide := clampi(745 / kinds.size(), 62, 90)   # one row to a dozen kinds, then two
 	for sp in kinds:
-		faces.add_child(_face(sp, clampi(745 / kinds.size(), 62, 90)))   # one row to a dozen kinds, then two
+		faces.add_child(_face(sp, wide))
+	# Its height from the start: a flow knows it only once it has been laid out,
+	# and the page would settle after it had opened.
+	var lines := ceili(float(kinds.size()) / (745 / wide))
+	faces.custom_minimum_size.y = lines * faces.get_child(0).custom_minimum_size.y + (lines - 1) * 4
 	who_v.add_child(faces)
 	who.add_child(K.margins(who_v, 16, 8, 16, 8))
 	out.add_child(who)
@@ -360,7 +365,7 @@ func _face(sp: String, wide: int) -> Control:
 	var c := K.c
 	var pages := Book.find(seen(), {"critter": sp})
 	var got := pages.filter(func(p): return seen().has(p.id)).size()
-	var b := _row_button(false, 100 if not seen().is_empty() else 88)
+	var b := _row_button(false, 94 if not seen().is_empty() else 88)
 	b.custom_minimum_size.x = wide
 	var v := K.vbox(3)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -380,6 +385,7 @@ func _face(sp: String, wide: int) -> Control:
 	under.custom_minimum_size.y = 17
 	n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	n.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	under.add_child(n)
 	v.add_child(under)
 	if not seen().is_empty():

@@ -53,7 +53,7 @@
 | Page | What the book says | How to see it | Starts at | Can reach |
 |---|---|---|---|---|
 | **How do you do** | Names were exchanged, by nose. | Any two critters. One walks over, the other waits to be introduced. | Common | Mythic |
-| **The staring match** | Neither would look away. In the end we had to. | Any two critters that have stopped and gone very still. Do not take sides. | Common | Mythic |
+| **The staring match** | Neither would look away. In the end we had to. | Any two critters gone very still. Do not take sides. | Common | Mythic |
 | **Shall we play** | Two very formal bows, followed by nothing formal at all. | Any two critters that bow to each other. Be ready for what comes next. | Common | Mythic |
 | **You missed a bit** | Washed side by side. Both noticed something, and neither liked to say. | Any two critters washing at once. Turtles and unicorns only look on. | Common | Mythic |
 | **Keeping company** | Sat together and said nothing. It went very well. | Any two critters that meet and settle down for a doze. Leave them to it. | Common | Mythic |
