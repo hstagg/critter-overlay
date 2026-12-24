@@ -260,7 +260,7 @@ def rubbing(t):
 
 def cheek(s, up):
     """One paw behind the ear, or drawn down to the nose; the head leans into it."""
-    a, b = ((44, 160, 34), (32, 122, 62)) if up else ((22, 104, 72), (15, 78, 48))
+    a, b = ((43, 146, 62), (32, 122, 62)) if up else ((22, 104, 72), (15, 78, 48))
     b = (13, 74, 46)
     n, m = ('fl', 'fr') if s > 0 else ('fr', 'fl')
     return dict(RUB, hroll=(17.0 if up else 11.0) * s, head=((3 if up else 1) * s, 136 if up else 132, 14), hpitch=-3.0 if up else -9.0, **{n: (s * a[0], *a[1:]), m: (-s * b[0], *b[1:])},

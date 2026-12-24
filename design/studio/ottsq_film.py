@@ -24,8 +24,8 @@ def shots(mod, script):
         c, rs = mod.CLIPS[clip], KO.recs(mod, clip)
         end, sg = (c.path(c.T) if c.path else (0, 0)), -1 if flip else 1
         for _ in range(int(times or 1)):
-            for k, r in enumerate(rs):
-                yield clip, k, r, x + sg * r['path'][0], y + r['path'][1], flip, 0 if (not c.loop and k == len(rs) - 1) else r['ticks'] / 30
+            for k, (r, tk) in enumerate(zip(rs, c.ticks)):
+                yield clip, k, r, x + sg * r['path'][0], y + r['path'][1], flip, 0 if (not c.loop and k == len(rs) - 1) else tk / 30
             x, y = x + sg * end[0], y + end[1]
 
 

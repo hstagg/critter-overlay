@@ -49,9 +49,9 @@ def along(ctrl, n):
     return K.curve(np.stack([np.linspace(0, 1, len(ctrl)), np.asarray(ctrl, float)], 1), 24)[:, 1][np.linspace(0, 24 * (len(ctrl) - 1), n).round().astype(int)]
 
 
-def leg(top, end, la, lb, pole):
+def leg(top, end, la, lb, pole, least=1.0):
     """A leg's joint and its end; asked to reach too far it stretches a little, as a cartoon's may."""
-    k = min(1.4, max(1.0, np.linalg.norm(end - top) / (la + lb - 0.5)))
+    k = min(1.6, max(least, np.linalg.norm(end - top) / (la + lb - 0.5)))
     return K.reach_joint(top, end, la * k, lb * k, pole)
 
 
@@ -90,7 +90,10 @@ def model(p):
         top = base + turn @ (v3(sd * (29 if hand else 23), -4 if hand else -10, 4) if front else v3(sd * 24, -14, 4))
         ank = foot + (v3(0, 0, -5) if hand else Lf @ v3(0, 9, -3))
         pole = (sd * 1.0, -0.45, 0.35) if hand else (sd * 0.15, 0.1, -1) if front else (sd * 0.4, 0.2, 1)
-        j, ank = leg(top, ank, *bones, pole)
+        up = float(np.clip((foot[1] - p['head'][1] + 58) / 22, 0, 1)) if hand and foot[2] > 40 else 0.0      # a paw at the face: its arm comes up in front of the chin
+        j, ank = leg(top, ank, *bones, pole, 1 + 0.2 * up)
+        if up:
+            j = j * (1 - up) + v3(ank[0] * 0.8 + sd * 8, ank[1] - 27, max(ank[2] + 1, p['head'][2] + 58)) * up
         s.group(f, k=9, into='torso', kin=8 if hand else 16, root=W(top), reach=18 if hand else 30)
         r = (11.5, 9.5, 8.0) if front else (17 + 3 * (1 - let), 13, 9.5)
         part = 'arm' if front else 'leg'

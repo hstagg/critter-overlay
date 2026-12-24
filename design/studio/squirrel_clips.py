@@ -207,10 +207,10 @@ SCRUB = but(SIT, chest=(0, 58, 6), head=(0, 119, 18), hpitch=-8.0, lid_l=1.0, li
 OVER = lambda s, **k: dict(hroll=-15.0 * s, head=(3 * s, 118, 18), **k)
 clip('groom', move(3.0, [
     (0, SIT), (0.12, dict(look=(0.0, -4.0))), (0.34, SCRUB), (1.12, {}),
-    (1.28, OVER(1, hpitch=-6.0, fl=(47, 142, 40), fr=(40, 108, 66), ear_l=24.0)), (1.44, OVER(1, hpitch=-13.0, fl=(30, 96, 72), fr=(16, 86, 74), ear_l=0.0)),
-    (1.58, OVER(1, hpitch=-6.0, fl=(47, 142, 40), fr=(40, 108, 66), ear_l=24.0)), (1.74, OVER(1, hpitch=-13.0, fl=(30, 96, 72), fr=(16, 86, 74), ear_l=0.0)),
-    (1.92, OVER(-1, hpitch=-6.0, fr=(-47, 142, 40), fl=(-40, 108, 66), ear_r=24.0)), (2.08, OVER(-1, hpitch=-13.0, fr=(-30, 96, 72), fl=(-16, 86, 74), ear_r=0.0)),
-    (2.22, OVER(-1, hpitch=-6.0, fr=(-47, 142, 40), fl=(-40, 108, 66), ear_r=24.0)), (2.38, OVER(-1, hpitch=-13.0, fr=(-30, 96, 72), fl=(-16, 86, 74), ear_r=0.0)),
+    (1.28, OVER(1, hpitch=-6.0, fl=(43, 119, 76), fr=(34, 96, 76), ear_l=24.0)), (1.44, OVER(1, hpitch=-13.0, fl=(30, 96, 76), fr=(12, 84, 78), ear_l=0.0)),
+    (1.58, OVER(1, hpitch=-6.0, fl=(43, 119, 76), fr=(34, 96, 76), ear_l=24.0)), (1.74, OVER(1, hpitch=-13.0, fl=(30, 96, 76), fr=(12, 84, 78), ear_l=0.0)),
+    (1.92, OVER(-1, hpitch=-6.0, fr=(-43, 119, 76), fl=(-34, 96, 76), ear_r=24.0)), (2.08, OVER(-1, hpitch=-13.0, fr=(-30, 96, 76), fl=(-12, 84, 78), ear_r=0.0)),
+    (2.22, OVER(-1, hpitch=-6.0, fr=(-43, 119, 76), fl=(-34, 96, 76), ear_r=24.0)), (2.38, OVER(-1, hpitch=-13.0, fr=(-30, 96, 76), fl=(-12, 84, 78), ear_r=0.0)),
     (2.62, but(SIT, chest=(0, 63, 1), head=(0, 131, 7), hpitch=8.0)), (3.0, SIT)],
     lag=dict(tail=0.06), own=HANDS, over=both(washing, blink(2.8))), 3.0, 'sit', 'sit')
 

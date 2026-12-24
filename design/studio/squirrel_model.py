@@ -71,7 +71,10 @@ def model(p):
         foot[1] = max(foot[1], (12 if front else 23) * math.sin(math.radians(max(0.0, -p[f + '_p']))))     # up on its toes, not through the floor
         if front:
             top = chest + Lc @ v3(sd * 15, -7, 3)
-            j, ank = leg(top, foot if hand else foot + Rp @ v3(0, 8, -2), 21, 20, (sd * 0.6, -0.5, -0.6) if hand else (sd * 0.2, 0, -1))
+            up = float(np.clip((foot[1] - p['head'][1] + 56) / 20, 0, 1)) if hand and foot[2] > 40 else 0.0  # a paw at the face: its arm comes up in front of the chin
+            j, ank = leg(top, foot if hand else foot + Rp @ v3(0, 8, -2), 21, 20, (sd * 0.6, -0.5, -0.6) if hand else (sd * 0.2, 0, -1), 1 + 0.2 * up)
+            if up:
+                j = j * (1 - up) + v3(ank[0] * 0.8 + sd * 7, ank[1] - 25, max(ank[2] + 1, p['head'][2] + 57)) * up
             s.group(f, k=7, into='torso', kin=7 if hand else 11, root=W(top), reach=16 if hand else 24)
             s.limb(f, W(top), W(j), 9.5, 8.4, part='arm', rest=((0, 0, 0), 21))
             s.limb(f, W(j), W(ank), 8.4, 7.2, part='arm', rest=((0, 21, 0), 20))
