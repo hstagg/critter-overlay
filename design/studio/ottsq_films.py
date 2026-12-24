@@ -92,7 +92,7 @@ def wall(m, n, rows):
     out, who = f'out/{m.SPECIES}/film', lambda: [S.Actor(m, lifted(m, rows), x=to_wall(m, rows))]
     big = S.film('part-big', who(), out, NAMES, wall=68.0, size=(960, 760))
     one = S.film('part-small', who(), out, NAMES, zoom=1, wall=68.0, size=(960, 330))
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', big, '-i', one, '-filter_complex', '[1]crop=230:330:365:0,drawbox=color=0x60566f:t=2[s];[0][s]overlay=722:8', '-c:v', 'libx264', '-threads', '2', '-crf', '17',
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', big, '-i', one, '-filter_complex', '[1]crop=230:330:365:0,drawbox=color=0x60566f:t=2[s];[0][s]overlay=730:0', '-c:v', 'libx264', '-threads', '2', '-crf', '17',
                     '-pix_fmt', 'yuv420p', '-movflags', '+faststart', f'{out}/{n}.mp4'], check=True)
     os.remove(big)
     os.remove(one)
