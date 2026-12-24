@@ -9,7 +9,7 @@ What the real animal does, and so what these do (the study: out/kitten/moves.md)
 import math
 
 import kit as K
-from kit_act import act, add, blink, both, bump, hold, mirror, wave
+from kit_act import brisk, act, add, blink, both, bump, hold, mirror, wave
 from kit_out import Clip
 from kitten_model import LOOKS, SIT, STAND, model
 from kitten_poses import ALL, AIR, BOW, CROUCH, GROOM, HELD, LAUNCH, LOAF, NAP, SCRATCH, WALL
@@ -67,7 +67,7 @@ def rest(pose, T, *more):
 clip('stand-rest', rest(STAND, 3.0, breathe(3.0, 1), sway(3.0, 9), blink(1.9)), 3.0, 'stand', 'stand', loop=True, fps=7.5, fast=[(1.8, 2.0)])
 clip('sit-rest', rest(SIT, 4.0, breathe(4.0, 1, head=2.0), sway(4.0, 5), blink(2.6),
                       lambda t: dict(ear_r=-16 * bump(t, 3.1, 3.4))), 4.0, 'sit', 'sit', loop=True, fps=7.5, fast=[(2.5, 2.7), (3.1, 3.4)])
-clip('loaf-rest', rest(LOAF, 4.0, breathe(4.0, 1, 1.3), lambda t: dict(lid_l=0.42 * hold(t, 0.4, 3.6, 0.5), lid_r=0.42 * hold(t, 0.4, 3.6, 0.5))), 4.0,
+clip('loaf-rest', rest(LOAF, 4.0, breathe(4.0, 1, 1.3), lambda t: dict(lid_l=0.24 * hold(t, 0.4, 3.6, 0.5), lid_r=0.24 * hold(t, 0.4, 3.6, 0.5))), 4.0,
      'loaf', 'loaf', loop=True, fps=7.5)
 clip('nap', rest(NAP, 3.6, breathe(3.6, 1, 2.6, 2.2), lambda t: dict(ear_r=-14 * bump(t, 2.2, 2.45))), 3.6, 'nap', 'nap', loop=True, fps=5, fast=[(2.2, 2.5, 15)])
 
@@ -481,3 +481,6 @@ clip('hello', act(1.4, [
 
 for n in ('sit_and_look', 'sneeze', 'shake_off', 'listen', 'wake_up'):              # after them all: the body goes with the head
     CLIPS[n].pose = along(CLIPS[n].pose, CLIPS[n].T)
+for n in CLIPS:
+    if n not in ('fall-asleep', 'wake'):
+        CLIPS[n].pose = brisk(CLIPS[n].pose)

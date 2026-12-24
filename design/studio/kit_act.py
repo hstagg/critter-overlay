@@ -86,6 +86,12 @@ def mirror(p):
     return q
 
 
+def brisk(f):
+    """The same eyes, but never seen half shut: narrowed, then shut, with hardly a frame between. Not for falling asleep."""
+    lid = lambda v: v if v <= 0.24 else 0.24 + (v - 0.24) * 3.6 if v <= 0.42 else 0.888 + (v - 0.42) * 0.112 / 0.58
+    return lambda t: (lambda p: {**p, 'lid_l': lid(p['lid_l']), 'lid_r': lid(p['lid_r'])})(f(t))
+
+
 def act(T, keys, steps=None, path=None, lag=None, over=None):
     full, cur = [], {}
     for t, d in keys:

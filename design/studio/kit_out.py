@@ -396,6 +396,13 @@ def check(mod, clip, rs=None):
         for i in range(1, len(v) - 1):
             if v[i] > 6 and v[i] > 3.0 * max(v[i - 1], v[i + 1]):
                 bad.append(f'{i}>{i + 1}: the head pops {v[i]:.0f}')
+    for e in ('lid_l', 'lid_r') if clip not in getattr(mod, 'DROWSY', ('fall-asleep', 'wake')) else ():
+        held = 0
+        for i, (t, k) in enumerate(zip(c.times(), c.ticks)):
+            held = held + k if 0.3 < c.pose(t).get(e, 0) < 0.8 else 0
+            if held > 4:
+                bad.append(f'{i}: an eye is left half shut')
+                break
     slot = [i for i, r in enumerate(rs) if 47 < abs(r['head'][4]) < 54]
     for i in slot:
         if i + 2 in slot and i + 1 in slot:

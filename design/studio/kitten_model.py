@@ -61,16 +61,15 @@ def locks(s, group, H, R, rows, part):
         s.limb(group, H + R @ v3(a), H + R @ v3(b), r, *(end or [1.6]), part=part, rest=((0, 0, 0), 25))
 
 
-def ring(n=17):
-    """The longhair's ruff: locks all round the face, longest under the chin, none where the ears stand."""
+def ring(n=22):
+    """The longhair's ruff, as today's: soft tufts all the way round behind the face, each combed downwards a little."""
     out = []
     for i in range(n):
         a = 2 * math.pi * (i + 0.5) / n
         x, y = math.cos(a), math.sin(a)
-        if y > 0.45 or y < -0.86:
-            continue
-        far = 16 + 3 * max(0.0, -y) + (5 if i % 2 else 0)
-        out.append(((x * 66, y * 50, -4), (x * (90 + far), y * (70 + far) - 7, -14), 21, 4.2))
+        lie = 0.16 * (1 if x > 0 else -1) * min(1.0, abs(x) * 3)
+        far = 1.0 + (0.035 if i % 2 else 0.0) + 0.05 * max(0.0, -y) - 0.13 * max(0.0, y) ** 2      # lower on top, or it is a crown
+        out.append(((x * 84, y * 66 - 3, -16), (math.cos(a - lie) * 107 * far, math.sin(a - lie) * 90 * far - 2, -20), 17, 6.5))
     return out
 
 
@@ -133,7 +132,7 @@ def model(p, kind=None):
                 s.marks.append((a, 2.3, None, 1.0))
     # --- tail
     N, seg = 11, 10.4 * p['tail_k']
-    puff = p['puff'] * (1.42 if kind == 'longhair' else 1.0)
+    puff = p['puff'] * (1.65 if kind == 'longhair' else 1.0)
     q = hip + Lh @ v3(0, 13, -35)
     s.group('tail', k=6, into='torso', kin=9, root=W(q), reach=16)
     bones = [W(q)]
@@ -141,7 +140,7 @@ def model(p, kind=None):
         e, a = math.radians(e), math.radians(a + p['hip_w'])
         q2 = q + v3(-math.sin(a) * math.cos(e), math.sin(e), -math.cos(a) * math.cos(e)) * seg
         r = lambda t: (9.6 + 1.6 * math.sin(math.pi * min(1, t * 1.15))) * (1 + (puff - 1) * min(1, 3 * t))
-        s.limb('tail', W(q), W(q2), r(i / N), r((i + 1) / N), part='tail', rest=((0, i * 10.4, 0), 10.4))
+        s.limb('tail', W(q), W(q2), r(i / N), r((i + 1) / N), part='tail', rest=((0, i * 10.4, 0), 10.4), fluff=(5.5, 19) if kind == 'longhair' and i else None)
         q = q2
         bones.append(W(q))
     # --- head
@@ -164,7 +163,8 @@ def model(p, kind=None):
             for dx, up, r in ((sd * 5, 80, 7.0), (sd * -7, 66, 5.5)):
                 s.limb('tuft' + g, a + E @ v3(dx * 0.2, 42, 0), a + E @ v3(dx, up, -2), r, 1.4, part='tuft', rest=((0, 0, 0), 25))
     if kind == 'longhair':
-        s.group('ruff', k=5, into='head', kin=9, root=H, reach=200)
+        s.group('ruff', k=4)
+        s.egg('ruff', H + R @ v3(0, -4, -16), (95, 74, 24), R, part='ruff')
         locks(s, 'ruff', H, R, ring(), 'ruff')
     if kind in ('lynx', 'royal'):
         s.group('cheeks', k=3)
