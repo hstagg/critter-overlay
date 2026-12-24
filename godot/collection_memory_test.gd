@@ -1,15 +1,17 @@
 extends SceneTree
-## Closing Settings gives back what its page drew (settings_window.gd close,
-## critter.gd trim_art).
+## Settings, closed for a minute, gives back what its page drew
+## (settings_window.gd _let_go, critter.gd trim_art).
 ##
 ## The Collection draws every critter at once, about 5 MB of art each, and a
 ## visitor not yet met in any of its colours. All of it was kept until the
 ## app quit, and the closed window kept its page too. On the test VM the
 ## game stood at 204 MB with Settings closed, 337 MB once the Collection had
 ## been opened and closed, and drew more at each opening (2026-12-23).
-##   - closed, by the cross, the title bar's Close or Esc, the page is let go
-##     and the art only it drew, and a critter on the desk keeps its own;
-##   - opened and closed again, it holds no more than the first time;
+##   - closed for a minute, the page is let go and the art only it drew, and a
+##     critter on the desk keeps its own;
+##   - closed for less, it is all still there, so opening it again is quick
+##     (drawing it all again takes over half a second there);
+##   - opened again and again, it never holds more than the first time;
 ##   - opened again, the page is scrolled where it stood.
 ## Headless, Godot's stand-in renderer keeps each texture's picture in
 ## ordinary memory, so the art is in the megabytes counted here.
@@ -93,37 +95,36 @@ func _initialize() -> void:
 
 	# Once round first: icons and fonts are drawn once and kept, a few MB.
 	await open(w)
+	var drew := Critter._textures.keys()
 	check(Critter._textures.size() >= Species.DATA.size(), "open, it draws every critter: %d sets of art for %d" % [Critter._textures.size(), Species.DATA.size()])
 	var held := mb()
 	w.close_requested.emit()
-	# Looked at in the same instant, here and below: a page left for the end
-	# of the frame still held its art when that was trimmed.
+	w._process(w.KEEP - 1.0)
+	check(not w.visible and Critter._textures.keys() == drew, "just closed, it keeps the art")
+	for i in 8:   # a visitor not yet met was drawn in another of its colours each time
+		await open(w)
+		w.close_requested.emit()
+		w._process(w.KEEP - 1.0)
+	check(Critter._textures.keys() == drew, "opened eight times more, it draws nothing new: %s" % [Critter._textures.keys().filter(func(k): return k not in drew)])
+	w._process(1.0)
+	# Looked at in the same instant: a page left for the end of the frame
+	# still held its art when that was trimmed.
 	var first := mb()
-	check(held - first > 40.0, "closed, it gives back the art: %.1f MB of %.1f" % [held - first, held])
+	check(held - first > 40.0, "closed for a minute, it gives back the art: %.1f MB of %.1f" % [held - first, held])
 	check(Critter._textures.keys() == ["kitten"], "only the desk's kitten keeps its art: %s" % [Critter._textures.keys()])
 	for i in 4:
 		await open(w)
-		w.close_requested.emit()
+		w.hide()
+		w._process(w.KEEP)
 	check(mb() - first < GROWN_MB, "opened and closed four times more, it holds no more: %+.1f MB" % (mb() - first))
-
-	# The title bar's Close and Esc let it go too.
-	await open(w)
-	for b in w.find_children("*", "Button", true, false).filter(func(x): return x.tooltip_text == "Close to tray"):
-		b.pressed.emit()
-	check(Critter._textures.keys() == ["kitten"], "so does the title bar's Close")
-	await open(w)
-	var esc := InputEventKey.new()
-	esc.keycode = KEY_ESCAPE
-	esc.pressed = true
-	w._input(esc)
-	check(Critter._textures.keys() == ["kitten"], "and Esc")
 
 	# Opened again, it is where it stood.
 	await open(w)
 	w._scroll.scroll_vertical = 300
 	check(w._scroll.scroll_vertical == 300, "the Collection scrolls")
-	w.close_requested.emit()
-	w.close_requested.emit()      # closed twice is closed once
+	w.hide()
+	w._process(w.KEEP)
+	w._process(w.KEEP)      # let go twice is let go once
 	await frames()
 	await open(w)
 	check(w._scroll.scroll_vertical == 300, "opened again, it is scrolled where it stood: %d" % w._scroll.scroll_vertical)

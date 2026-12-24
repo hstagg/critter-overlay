@@ -22,6 +22,7 @@ const H := 760
 const SIDE_W := 232
 const FACES := 4                   # critters pictured on the sidebar's card, at most
 const FACE := 20                   # px, each of those pictures
+const KEEP := 60.0                 # s closed before the page is let go (_let_go)
 const NAV := [["home", "Home", "home"], ["collection", "Collection", "star"],
 	["my_critters", "My critters", "plus"], ["shop", "Shop", "heart"]]
 const TABS := Pages.TABS            # Settings' tabs; "settings" itself opens the one last shown
@@ -47,6 +48,7 @@ var _maxed := false                # filling its screen's work area, drawn bigge
 var _windowed := Rect2i()          # where it stood before Maximise
 var _scale_was := 1.0              # and the scale it was drawn at
 var _framed := false               # Windows moves, snaps, minimises and maximises it (ui.gd frame)
+var _closed := 0.0                 # s since it was last on the screen
 
 
 func _init() -> void:
@@ -57,7 +59,7 @@ func _init() -> void:
 	wrap_controls = false
 	visible = false
 	initial_position = Window.WINDOW_INITIAL_POSITION_ABSOLUTE
-	close_requested.connect(close)
+	close_requested.connect(hide)
 	size_changed.connect(_fit)
 
 
@@ -94,22 +96,6 @@ func open(main_ref: Node, which := "", species := "") -> void:
 		_maxed = false
 		_show()
 	grab_focus()
-
-
-func close() -> void:
-	# To the tray: the critters keep running. What the page held is let go,
-	# with the art only it drew: hidden with its page, the window kept every
-	# critter the Collection had drawn, for as long as the app ran
-	# (collection_memory_test.gd). open() builds the page again. Freed here
-	# and now, not queued: a queued page still held its art when the next
-	# frame came to trim it. So nothing on the page itself may call this.
-	hide()
-	if _body == null:
-		return
-	for ch in _body.get_children():
-		ch.free()
-	load("res://critters/critter.gd").trim_art()
-	_trim_wear()
 
 
 func _show() -> void:
@@ -486,7 +472,7 @@ func _titlebar() -> Control:
 	grip.mouse_filter = Control.MOUSE_FILTER_STOP
 	_draggable(grip)
 	bar.add_child(grip)
-	for w in [["min", "Minimise", minimise], ["max", "Maximise", toggle_maximise], ["close", "Close to tray", close]]:
+	for w in [["min", "Minimise", minimise], ["max", "Maximise", toggle_maximise], ["close", "Close to tray", hide]]:
 		var b := Button.new()
 		b.icon = Icons.line(w[0], 18, c.ink2)
 		b.tooltip_text = w[1]
@@ -522,6 +508,20 @@ func _draggable(node: Control) -> void:
 			position = DisplayServer.mouse_get_position() - _drag_from)
 
 
+func _let_go() -> void:
+	# Closed for a while: the page goes, and the art only it drew. The hidden
+	# window kept every critter the Collection had drawn for as long as the
+	# app ran (collection_memory_test.gd). open() builds the page again, but
+	# has the art to draw again, about half a second, so not at once: closed
+	# and opened again soon, it is as quick as ever.
+	if _body == null or _body.get_child_count() == 0:
+		return
+	for ch in _body.get_children():
+		ch.free()   # now, not queued: queued, it still holds its art below
+	load("res://critters/critter.gd").trim_art()
+	_trim_wear()
+
+
 func _trim_wear() -> void:
 	load("res://critters/critter.gd").trim_wear()
 
@@ -541,6 +541,9 @@ func _on_berries(total: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_closed = 0.0 if visible else _closed + delta
+	if _closed >= KEEP:
+		_let_go()
 	if not visible or mode == Window.MODE_MINIMIZED:
 		return
 	if _shop_stale:
@@ -613,7 +616,7 @@ func capture(slot: int) -> void:
 func _input(e: InputEvent) -> void:
 	if capturing < 0 and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
-		close()   # Esc closes Settings, as the cross does (the critters keep running)
+		hide()   # Esc closes Settings, as the cross does (the critters keep running)
 		return
 	if capturing < 0 or not (e is InputEventKey) or not e.pressed or e.echo:
 		return
