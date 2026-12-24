@@ -1171,7 +1171,8 @@ func _shop(body: VBoxContainer) -> void:
 	chips.add_theme_constant_override("v_separation", 6)
 	for s in who:
 		var spc: String = s
-		chips.add_child(K.chip(Species.row(s).name if Customs.is_custom(s) else Collection.species_name(s), s == sp, func():
+		var name: String = Customs.all[s].get("name", "Homemade critter") if Customs.is_custom(s) else Collection.species_name(s)
+		chips.add_child(K.chip(name, s == sp, func():
 			w.selected_species = spc
 			w.rebuild()))
 	body.add_child(chips)
@@ -1418,14 +1419,15 @@ func _rail(sp: String, worn: Array) -> Control:
 		if shop_slot in ["head", "neck", "face"] and Wear.slot(id) != shop_slot:
 			continue
 		grid.add_child(_tile_item(id, sp, worn))
-	if shop_slot != "showpiece" and Customs.is_custom(sp) and not Wear.ITEMS.keys().any(func(i): return Wear.fits(i, sp)):
+	var bare := Customs.is_custom(sp) and not Wear.ITEMS.keys().any(func(i): return Wear.fits(i, sp))
+	if shop_slot != "showpiece" and bare:
 		# A homemade critter nothing fits (F3): say why, under the showpieces.
 		var why := "Pictures can't wear clothes." if Customs.kind(Customs.all.get(sp, {})) == "sticker" 			else "Its head isn't marked, so clothes are off. Mark its head when you bring in its frames."
 		var note := UI.label(why, 13, K.c.ink2, 700)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size.x = 280
 		col.add_child(note)
-	if mine and grid.get_child_count() == 0:
+	if mine and grid.get_child_count() == 0 and not bare:
 		var none := UI.label("Nothing of yours yet. What you buy, or find in a gift, shows here.", 13, K.c.ink2, 700)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none.custom_minimum_size.x = 280

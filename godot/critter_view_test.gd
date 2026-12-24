@@ -163,6 +163,10 @@ func _stills(homemade: String) -> void:
 	var same = CritterView.picture(homemade, 120, 84)
 	check(mine is SubViewportContainer and same is TextureRect, "a homemade critter's picture is kept too")
 	same.free()
+	Customs.record_visit(homemade)
+	same = CritterView.picture(homemade, 120, 84)
+	check(same is TextureRect, "and still after a visit, which its record counts")
+	same.free()
 	for change in ["rev", "size"]:   # what new art bumps (bump_rev()), and its size on My critters
 		Customs.all[homemade][change] = Customs.all[homemade].get(change, 0) + 1
 		var changed = CritterView.picture(homemade, 120, 84)

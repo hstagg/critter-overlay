@@ -39,13 +39,14 @@ static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array =
 	# picture only shows three frames later. Settings builds its page again
 	# on every change (the Shop for every berry too), so what was drawn is
 	# kept: asked for again, the picture is there in the same frame. A
-	# homemade critter can change under the same name (its art, its size), so
-	# its picture is kept for its record as it stands (customs.gd).
+	# homemade critter can change under the same name, so its picture is kept
+	# for its art (customs.gd tex_key()) and its size as they stand.
 	# They are drawn a few at a time (AT_ONCE), in the page's order: first
 	# those at the top, which a page opens on. The Shop asks for about 70.
 	# Built and drawn all at once they held every critter still, and the
 	# memory each needs while it is drawn was needed for them all together.
-	var key := str([species, load("res://customs.gd").all.get(species, {}).hash(), w, h, scale, wear])
+	var Customs = load("res://customs.gd")
+	var key := str([Customs.tex_key(species), Customs.all.get(species, {}).get("size", 1.0), w, h, scale, wear])
 	if _stills.has(key):
 		return _still_of(_stills[key], Vector2(w, h))
 	var v = load("res://gui/critter_view.gd").new()
