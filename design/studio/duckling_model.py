@@ -40,7 +40,7 @@ REST = dict(
     wrs=0.0, wrr=0.0, wrw=0.0, wfront=0.0,
     tp=15.0, tw=0.0,                          # tail: up, wag
     tf=0.0, ts=0.0,                           # tuft: blown back, blown to L
-    fluff=0.0,
+    fluff=0.0, wall=0.0,                      # wall: 90 is climbing one at the left of the page
     lo=20.0, la=12.0, lu=0.0, lp=0.0,         # a foot: out, along, up; toes down
     ro=20.0, ra=12.0, ru=0.0, rp=0.0,
 )
@@ -164,7 +164,7 @@ def draw(s, pose, colours='common', wear=None):
         k = np.tile(rgb(col['coat']), (len(v), 1))
         for sd in (1, -1):
             blob(k, v, rh, S.eye_az(43, sd, p['hyaw'], 22, 6), -23, 14.5, 8.5, S.BLUSH, 0.6)
-            eye(k, v, rh, S.eye_az(25.0, sd, p['hyaw']), -1.0, 14.0, 17.0, st, (p['lx'], p['ly']), coat=col['coat'], roll=-p['hroll'], side=sd)
+            eye(k, v, rh, S.eye_az(25.0, sd, p['hyaw']), -1.0, 14.0, 17.0, st, (p['lx'], p['ly']), coat=col['coat'], roll=-p['hroll'] - s.wall, side=sd)
         return k
     H.ell(head, Rh, rh, face)
     if fl > 0.55:                             # the head only puffs when all of it does

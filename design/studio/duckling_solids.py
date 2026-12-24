@@ -167,7 +167,7 @@ class Group:
             if hole is not None:
                 zz = zz - hole(p)
             nw = nl @ R.T.astype(np.float32)
-            sh = shade_of(nw) if lit else np.zeros(len(p), np.float32)
+            sh = shade_of(nw, s.light) if lit else np.zeros(len(p), np.float32)
             # a deep hole may now lie behind what the group already has
             keep = zz > self.z[w][m]
             ii = (ii[0][keep], ii[1][keep])
@@ -204,7 +204,7 @@ class Group:
         self.z[w][m] = zz[m]
         self.col[w][m] = rgb(paint)
         if lit:
-            L = s.cam @ LIGHT / q
+            L = s.cam @ s.light / q
             k = np.float32(L[0]) * X + np.float32(L[1]) * Y + np.float32(L[2]) * h
             self.shade[w][m] = np.clip((-0.30 - k[m]) / 0.06, 0, 1)
         else:
@@ -233,15 +233,16 @@ class Group:
         return P, rad
 
 
-def shade_of(n):
+def shade_of(n, light=LIGHT):
     """0 lit, 1 in the shade: a crisp cartoon edge, low on the form and away from the light."""
-    k = n @ LIGHT
+    k = n @ light
     return np.clip((-0.30 - k) / 0.06, 0, 1).astype(np.float32)
 
 
 class Scene:
-    def __init__(self, box, px, pitch=10.0, ss=SS):
-        """box: (left, bottom, right, top) in units on the page; px: finished pixels a unit."""
+    def __init__(self, box, px, pitch=10.0, ss=SS, wall=0.0):
+        """box: (left, bottom, right, top) in units on the page; px: finished pixels a unit.
+        wall: how far the floor has turned into a wall at the left of the page (90: straight up it). Light and camera stay."""
         self.box, self.px, self.ss = box, px, ss
         self.w, self.h = int(round((box[2] - box[0]) * px)), int(round((box[3] - box[1]) * px))
         self.shape = (self.h * ss, self.w * ss)
@@ -250,6 +251,9 @@ class Scene:
         self.Y = (box[3] - (np.arange(self.shape[0]) + 0.5) / self.k).astype(np.float32)
         a = math.radians(pitch)                       # the camera looks down this much: near things sit lower
         self.cam = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
+        self.cam = self.cam @ rz(-wall)
+        self.light = rz(wall) @ LIGHT
+        self.wall = wall
         self.groups = []
 
     def to_px(self, x, y):

@@ -24,6 +24,7 @@ import duckling_solids as S
 from duckling_motion import FPS
 
 BOX = {'duckling': (-160, -34, 160, 336), 'turtle': (-200, -34, 200, 250)}
+WALL = {'duckling': (-34, -150, 290, 200), 'turtle': (-34, -150, 230, 200)}      # on a wall: the wall is x = 0
 BG = '#7f8794'
 
 
@@ -57,7 +58,8 @@ def key(p):
 
 def draw(species, pose, colours='common', px=0.75, ss=3, box=None, fx=None, t=0.0, wear=None):
     M = __import__(species + '_model')
-    s = S.Scene(box or BOX[species], px, ss=ss)
+    wall = pose.get('wall', 0.0)
+    s = S.Scene(box or (WALL if wall else BOX)[species], px, ss=ss, wall=wall)
     rec = M.draw(s, pose, colours, wear)
     if fx:
         fx(s, rec, t)

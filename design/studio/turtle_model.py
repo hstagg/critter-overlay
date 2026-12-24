@@ -35,7 +35,7 @@ REST = dict(
     hyaw=0.0, hpitch=0.0, hroll=0.0,
     eyel=1.0, eyer=1.0, lx=0.0, ly=0.0, happy=0.0, mouth=0.0, smile=1.0,
     tl=1.0, tp=0.0, tw=0.0,                   # tail: out, up, wag
-    spr=0.0,
+    spr=0.0, wall=0.0,                        # wall: 90 is climbing one at the left of the page
     **{k + c: v for k, sx, sz in (('fl', 1, 1), ('fr', -1, 1), ('bl', 1, -1), ('br', -1, -1))
        for c, v in (('e', 1.0), ('x', sx * 66.0), ('z', sz * 60.0), ('y', 0.0), ('p', 0.0), ('d', 0.0))},
 )
@@ -171,7 +171,7 @@ def draw(s, pose, colours='common', wear=None):
     HK = col['head'] * 1.0
     off = S.turned(p['hyaw'] - p['yaw'])
     z = 22 + 92.0 * nk - 10 * (1 - math.cos(math.radians(off))) * min(nk, 1)
-    y = 34 + 20.0 * min(nk, 1.0) ** 1.2 + p['ny'] + 14 * max(nk - 1, 0) - 0.30 * p['hpitch'] * min(nk, 1)
+    y = 29 + 25.0 * min(nk, 1.0) ** 2.0 + p['ny'] + 14 * max(nk - 1, 0) - 0.30 * p['hpitch'] * min(nk, 1)
     nx = -20 * math.sin(math.radians(off)) * min(nk, 1.2)
     head = W(nx, y, z)
     Rh = ry(p['hyaw']) @ rx(p['hpitch'] - 7) @ rz(-p['hroll'])
@@ -181,17 +181,26 @@ def draw(s, pose, colours='common', wear=None):
     base = W(0, 22, 6)
     mid = W(nx * 0.45, 22 + (y - 22) * 0.42, 6 + (z - 6) * 0.55)
     H.chain([base, mid, head + Rh @ np.array([0, -6, -8.0])], np.array([24, 24, 25]) * (0.5 + 0.5 * HK), rgb(col['skin']) * (1 - gloom) + rgb(col['dark']) * gloom, n=16)
-    skin = rgb(col['skin']) * (1 - gloom) + rgb(col['dark']) * gloom
+    skin = rgb(col['skin'])
     mo = p['mouth']
+    lip = 118.0 - 30.0 * S.ramp(nk, 0.56, 0.78) - 63.0 * S.ramp(nk, 0.78, 0.93)                      # as far forward as the shell's front edge hides what is not in the doorway
+
+    def of_shell(v):
+        q = ((head - o) + v @ Rh.T) @ Rb / K
+        return q[:, 2], doorway(np.column_stack([q[:, 0], q[:, 1], np.full(len(q), 1.0)]), None)
+
+    def behind(v):
+        z, d = of_shell(v)
+        return np.where((z < lip) & (d < 0), -S.FAR / 3, 0.0)
 
     def face(v, n):
-        k = np.tile(skin.astype(np.float32), (len(v), 1))
-        blob(k, v, rh, 0, -30, 30 * HK, 17 * HK, col['belly'], 0.9 * (1 - gloom))
+        k = np.tile(skin, (len(v), 1))
+        blob(k, v, rh, 0, -30, 30 * HK, 17 * HK, col['belly'], 0.9)
         for sd in (1, -1):
-            blob(k, v, rh, S.eye_az(44, sd, p['hyaw'], 22, 6), -20, 10.6 * HK, 6.0 * HK, S.BLUSH, 0.58 * (1 - gloom))
+            blob(k, v, rh, S.eye_az(44, sd, p['hyaw'], 22, 6), -20, 10.6 * HK, 6.0 * HK, S.BLUSH, 0.58)
             blob(k, v, rh, sd * 4.6, -11.0, 2.2, 2.2, S.OL)
             eye(k, v, rh, S.eye_az(26.5, sd, p['hyaw']), 3.5, 10.8 * HK, 13.4 * HK, 'happy' if p['happy'] > 0.5 else p['eyel' if sd > 0 else 'eyer'],
-                (p['lx'], p['ly']), coat=skin, roll=-p['hroll'], side=sd)
+                (p['lx'], p['ly']), coat=skin, roll=-p['hroll'] - s.wall, side=sd)
         x, y_, on = on_ball(v, rh, 0, -24)
         x, y_ = x / HK, y_ / HK
         if mo > 0.04:
@@ -206,8 +215,15 @@ def draw(s, pose, colours='common', wear=None):
         else:
             yy = -4.8 * p['smile'] * (1 - (x / 12.0) ** 2) + 1.5
             mix(k, on & (np.abs(x) < 12.4) & (np.abs(y_ - yy) < 1.55), S.OL)
+        z, d = of_shell(v)
+        g = 0.62 * np.clip((min(lip, 100.0) + 4 - z) / 22.0, 0, 1) * (1 - S.ramp(nk, 0.62, 0.95))
+        g[k.min(1) > 250] = 0                                        # the shines show first
+        k += (rgb(col['dark']) - k) * g[:, None]
+        if lip > 80:
+            nz = np.clip(n @ (Rh.T @ Rb[:, 2]), 0.02, 0.98)
+            mix(k, (d < 0) & ((z - lip) * nz < 3.2 * np.sqrt(1 - nz * nz)) & (z - lip < 9), S.OL)
         return k
-    H.ell(head, Rh, rh, face)
+    H.ell(head, Rh, rh, face, hole=behind)
 
     if col.get('sprout'):
         sprout(s, W, Rb, dome, col['sprout'], p.get('spr', 0.0))

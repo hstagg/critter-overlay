@@ -538,9 +538,9 @@ the finch pose says it better. SIT, 2.0 s, 32 drawings.
 | 0.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | SIT |
 | 0.20 | 15 | -6 | 0 | -15 | 0.7 | 5/4/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | up | wide | 0 | sees you, sinks |
 | 0.50 | 15 | -4 | 0 | 5 | 1.4 | 0/-10/0 | P f10 | P f10 | P | P | up | arcs | 0.5 | **up** on all four toes |
-| 0.75 | 15 | -4 | -6 | 4 | 1.25 | 0/2/8 | L22 f24 o10 | P f10 | P | P | wags | arcs | 0.5 | one foot up, a nod |
-| 0.95 | 15 | -4 | -6 | 4 | 1.4 | 0/-10/8 | L30 f24 o18 | P f10 | P | P | wags | arcs | 0.6 | waves: toes up, down, up |
-| 1.35 | 15 | -4 | -6 | 4 | 1.25 | 0/2/8 | L22 f24 o10 | P f10 | P | P | wags | arcs | 0.5 | second nod and wave |
+| 0.75 | 15 | -4 | -6 | 4 | 1.25 | 0/2/8 | L46 f44 o26 | P f10 | P | P | wags | arcs | 0.5 | one foot up, a nod |
+| 0.95 | 15 | -4 | -6 | 4 | 1.4 | 0/-10/8 | L70 f44 o38 | P f10 | P | P | wags | arcs | 0.6 | waves: toes up, down, up |
+| 1.35 | 15 | -4 | -6 | 4 | 1.25 | 0/2/8 | L46 f44 o26 | P f10 | P | P | wags | arcs | 0.5 | second nod and wave |
 | 1.60 | 15 | 0 | 0 | -4 | 1.0 | 5/2/0 | P f10 o8 | P f10 o8 | P | P | wags | arcs | 0.2 | foot stamps down |
 | 2.00 | 15 | -8 | 0 | -13 | 1.0 | 5/0/0 | P f10 o8 | P f10 o8 | E0.6 f20 o14 | E0.6 f20 o14 | behind | open | 0 | sits. SIT |
 
