@@ -758,6 +758,14 @@ SNUG = dict(LOAF, **P(body=(30, -4, 9), h=-7.6, head=(26, 6, 14), n=0.0, f=-10, 
 clip('snuggle_in', 1.6, SIT, SNUG, R(0.25, body=(30, -12, 8), h=-6.6, bl=6, head=(16, 0, 4), n=0.4, f=-14, u=-7), step(0.12, 'l', 5), R(0.45, body=(30, -12, -3), bl=3), step(0.52, 'l', 5), R(0.70, body=(30, -12, 9), bl=9, head=(22, 2, 16), n=0.3, f=-12, u=-10, l=8, eyes=0.5),
      R(1.05, bl=4, body=(30, -10, 5)), R(1.25, bl=8, body=(30, -6, 10)), add=wag(0.6, 1.3, 14), story='shuffles up and leans on a friend')
 clip('snuggled', 4.0, SNUG, loop=True, still=9, add=breathing(4.0, 0.045, 4.0), story='dozing against a friend')
+# With the panda: a big slow friend shuffles up, leans its whole weight on you at 2.05, and falls asleep there.
+UNDER = dict(body=(28, -9, 7), bl=5, h=-7.6, head=(24, 7, 13), n=0.0, f=-10, u=-22, l=8, eyes=0.0)
+PUND = posed(SIT, **UNDER)
+clip('panda_snuggle-b-in', 3.4, SIT, PUND, R(0.32, 0.02, body=(32, -12, 0), h=-6, head=(43, -8, 0), n=0.5, f=-10, u=-6, eyes=1.15), R(0.8, head=(43, -8, 0), n=0.5, f=-10, u=-6, eyes=1.15), R(1.15, 0.02, body=(28, -12, 0), h=-6.2, head=(-8, 0, -3), n=0.4, f=-12, u=-8, eyes=1.0), R(1.9, head=(-8, 0, -3), n=0.4, f=-12, u=-8, eyes=1.0),
+     R(2.13, 0.02, body=(26, -10, -9), bl=-6, h=-9.4, head=(4, 8, -10), n=0.0, f=-12, u=-26, l=-8, sq=0.93, eyes=1.35, w=(0.4, 46, 0)), R(2.34, body=(26, -10, -8), bl=-5, h=-9.0, head=(8, 6, -8), n=0.0, f=-12, u=-25, l=-6, sq=0.95, eyes=1.3, w=(0.3, 36, 0)),
+     R(2.72, 0.02, body=(28, -9, 10), bl=7, h=-7.4, head=(24, 6, 17), n=0.05, f=-10, u=-21, l=11, sq=1.0, eyes=0.78, w=FOLD), R(3.0, 0.02, eyes=0.0, **{k: v for k, v in UNDER.items() if k != 'eyes'}), add=wag(2.7, 3.2, 14), story='nothing to do with me. oof. oh, all right, then')
+clip('panda_snuggle-b-loop', 4.0, PUND, loop=True, add=lambda t, p: (lambda b: p.update(sq=p['sq'] + 0.05 * b, y=p['y'] + 2.4 * b, hu=p['hu'] + 5 * b))(0.5 - 0.5 * math.cos(math.pi * (t / 1.7 if t < 1.7 else 1 + (t - 1.7) / 2.3))), story='asleep under a friend, breathing with it')
+clip('panda_snuggle-b-out', 1.6, PUND, SIT, R(0.36, eyes=0.0), R(0.42, eyes=1.0), R(0.8, 0.02, body=(32, -12, 0), bl=0, h=-6, head=(43, -10, 6), n=0.5, f=-10, u=-6, l=0), R(1.15, head=(43, -10, 6), n=0.5, f=-10, u=-6), add=wag(0.85, 1.4, 18), story='looks up at it')
 HIT = dict(STAND, **walk_pose(0, 78, 35))
 
 

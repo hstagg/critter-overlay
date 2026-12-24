@@ -664,6 +664,16 @@ clip('sit_together-loop-a', 3.0, PLEAN, loop=True, add=dozing(0.0, lambda t, p: 
 clip('sit_together-loop-b', 3.0, PLEAN, loop=True, add=dozing(0.8, wag(0.9, 1.5)), story='dozes against a friend; its tail is still awake')
 scene('sit_together-out-a', PLEAN, STAND, [at(0.3, 24, -19, 0, -3, 1.1, (22, 0, -8), eyes=1.0, legs=SEAT), at(0.6, 48, -4, 0, 0, 1.0, (56, 0, 0))], T=1.0, story='wakes, stands')
 scene('sit_together-out-b', PLEAN, SIT, [at(0.3, 24, -19, 0, -3, 1.1, (22, 0, -8), eyes=1.0, legs=SEAT)], T=1.0, story='wakes, sits up')
+# With the panda: it leans its whole weight on the house at 2.05, and falls asleep there. What else is a roof for?
+UND = dict(yaw=20, H=-21, P=0, R=-3, N=0.92, head=(18, 6, -8), eyes=0.0, legs=SEAT)
+PUND = posed(at(0, **UND))
+for _k in ('fl', 'fr', 'bl', 'br'):
+    PUND[_k + 'x'], PUND[_k + 'z'] = SIT[_k + 'x'], SIT[_k + 'z']
+scene('panda_snuggle-b-in', SIT, PUND, [at(0.32, 18, -13, -6, 0, 1.15, (48, -8, 0), eyes=1.1, legs=SEAT), at(0.85, 18, -13, -6, 0, 1.15, (48, -8, 0), eyes=1.1, legs=SEAT), at(1.2, 15, -13, -6, 0, 1.0, (-14, 0, 0), legs=SEAT), at(1.95, 15, -13, -6, 0, 1.0, (-14, 0, 0), legs=SEAT),
+      at(2.12, 16, -22, 2, 6, 0.34, (4, 4, 0), eyes=1.25, legs=SEAT), at(2.45, 16, -22, 2, 5, 0.34, (4, 4, 0), eyes=1.25, legs=SEAT), at(2.75, 20, -20, 0, -5, 1.0, (30, -4, -4), eyes=1.0, legs=SEAT), at(2.95, 20, -20, 0, -4, 1.0, (28, -2, -6), eyes=0.78, legs=SEAT), at(3.1, **UND)],
+      T=3.4, fx=puffs((2.1, 8, 95)), story='nothing to do with me. the roof creaks. oh, it is only you')
+clip('panda_snuggle-b-loop', 4.0, PUND, loop=True, add=lambda t, p: (lambda b: p.update(neck=p['neck'] + 0.04 * b, ny=p['ny'] + 5 * b))(0.5 - 0.5 * math.cos(math.pi * (t / 1.7 if t < 1.7 else 1 + (t - 1.7) / 2.3))), story='asleep under a friend, breathing with it')
+scene('panda_snuggle-b-out', PUND, SIT, [at(0.36, **UND), at(0.44, **dict(UND, eyes=1.0)), at(0.8, 18, -14, -5, 0, 1.2, (46, -12, 0), legs=SEAT), at(1.15, 18, -14, -5, 0, 1.2, (46, -12, 0), legs=SEAT)], T=1.6, add=wag(0.9, 1.4), story='looks up at it')
 AWAY = 40.0
 
 

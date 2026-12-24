@@ -12,6 +12,6 @@ FAST = ('stand_to_walk', 'walk_to_stand', 'tuck_in', 'sneeze', 'shake_off', 'tic
 LOOKS = dict(common=ALL['common'])
 # How far each stands from the line in a scene, so that what touches, touches.
 REACH = {'sniff-a': 205, 'sniff-b': 172, 'stare_contest-a': 199, 'stare_contest-b': 167, 'play_bow': 205, 'mutual_groom-a': 217, 'mutual_groom-b': 163,
-         'sit_together': 112, 'bump': 160}
+         'sit_together': 112, 'bump': 160, 'panda_snuggle': 100}
 CLIPS = for_kit(V.CLIPS, POSES, FAST, V.CLIPS['sit'].model, REACH)
 POSES = {k: REST | v for k, v in POSES.items()} | {k: CLIPS[c].pose(0.0) for k, c in (('held', 'held'), ('wall', 'climb'), ('air', 'falling')) if k in POSES}   # met as they are drawn, trailing parts and all
