@@ -51,7 +51,7 @@ CARRY = (('head', 1.0), ('hip', 0.75))
 A_IN = go(STAND, hip=(0, 41, -20), trunk=16.0, Q=0.25, **SIDE)
 B_IN = M.rooted(go(SIT, yaw=28.0, trunk=70.0, round=30.0, look=(2.0, 0.0), Q=0.25, **SIDE), SIT)
 STARE = dict(lid_l=0.17, lid_r=0.17, wide=1.12, look=(3.0, 0.0), hpitch=-4.0, Q=0.50, frown=0.5)
-R_SNIFF, R_BOW, R_GROOM, R_SIT, R_BUMP = (76.0, 58.0), 92.0, (62.0, 64.0), (105.0, 46.0), 82.0
+R_SNIFF, R_BOW, R_GROOM, R_SIT, R_BUMP = (76.0, 58.0), 92.0, (62.0, 68.0), (105.0, 46.0), 80.0
 UPB = go(STAND, yaw=74.0)
 LEAN = go(SIT, lean=-7.0, hroll=11.0, Q=0.04, lid_l=1.0, lid_r=1.0, nod=(6, -1, 0), ear_l=-14.0)                       # spines flat: it means it
 LOW = go(STAND, hip=(0, 46, -27), trunk=-24.0, round=-6.0, hyaw=42.0, hpitch=12.0, Q=0.12, happy=1.0, lid_l=0.12, lid_r=0.12, mouth=0.5, fl=(15, 0, 24), fr=(-15, 0, 29), nod=(0, 2, 3))

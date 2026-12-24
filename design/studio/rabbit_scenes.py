@@ -42,7 +42,7 @@ SIDE = dict(hyaw=62.0, hpitch=1.0)
 A_IN = but(STAND, chest=(0, 42, 32), hip=(0, 37, -13), hunch=20.0, head=(0, 98, 50), **SIDE)
 B_IN = M.rooted(but(SIT, yaw=26.0, chest=(0, 50, 13), head=(4, 105, 27), look=(2.0, 0.0), **SIDE), SIT)
 STARE = dict(lid_l=0.17, lid_r=0.17, wide=1.12, look=(3.0, 0.0), hpitch=-5.0, ear_l=6.0, ear_r=4.0)
-R_SNIFF, R_BOW, R_GROOM, R_SIT, R_BUMP = (105.0, 89.0), 122.0, (80.0, 88.0), (118.0, 44.0), 110.0
+R_SNIFF, R_BOW, R_GROOM, R_SIT, R_BUMP = (105.0, 89.0), 122.0, (80.0, 101.0), (128.0, 44.0), 108.0
 near = put(A_IN, R_SNIFF[0] - 4, LINE_Y)
 UPB = but(STAND, yaw=74.0)
 LEAN = but(SIT, head=(21, 104, 20), hroll=12.0, lid_l=1.0, lid_r=1.0, ear_l=-30.0, ear_wl=-6.0, ear_r=-14.0, ear_wr=12.0)

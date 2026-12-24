@@ -12,7 +12,7 @@ import numpy as np
 import kit_out as O
 
 TOUCH = dict(sniff=('', 1.40, 1.62), mutual_groom=('-loop', 0.0, 1.6), sit_together=('-loop', 0.0, 3.0), bump=('', 0.10, 0.23))      # the clip, and the part of it when they are touching
-OVERLAP = 1.0                                                            # real pixels: the pens cross
+OVERLAP = dict(mutual_groom=4.0)                                         # real pixels; else 1, so that the pens cross. A tongue is shorter than the brow and ear over it, and the washer is in front
 
 
 def edge(mod, clip, t):
@@ -43,7 +43,7 @@ def short(a, b, scene):
 
 def nearer(a, b, scene):
     """Real-size pixels to stand them nearer (or, under nought, further) than their reaches say."""
-    return round(float(short(a, b, scene)) + OVERLAP, 1) if scene in TOUCH else 0.0
+    return round(float(short(a, b, scene)) + OVERLAP.get(scene, 1.0), 1) if scene in TOUCH else 0.0
 
 
 if __name__ == '__main__':
