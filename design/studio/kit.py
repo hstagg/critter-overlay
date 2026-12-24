@@ -47,11 +47,22 @@ EYE = '#2B2330'
 F = np.float32
 
 CAM_PITCH = 9.0             # degrees the camera looks down: enough to set far feet a little higher than near ones
-MASTER = float(os.environ.get('KIT_MASTER', 2.7))   # pixels a unit while drawing; every output size is this over a whole number
-PX = 0.45                   # pixels a unit at real size (zoom 1)
-LINE = 4.0                  # the pen, in units, everywhere. All of it lies outside the form it goes round
+QUICK = bool(os.environ.get('KIT_QUICK')) or os.environ.get('KIT_MASTER') == '1.35'     # drafts: a quarter of the pixels
+
+
+def size(critter_scale):
+    """How big this species is on the desktop: `critter_scale` in its script in godot/critters/. A model calls this once.
+    PX: pixels a unit at real size; the game keeps its drawings at 0.75 of an SVG unit, then scales them. MASTER: pixels a
+    unit while drawing; every output size is this over a whole number."""
+    global PX, MASTER
+    PX = 0.75 * critter_scale
+    MASTER = PX * (3 if QUICK else 6)
+
+
+size(0.45)
+LINE = 3.2                  # the pen, in units, everywhere. All of it lies outside the form it goes round
 LIGHT = np.array([0.0, 0.80, 0.60], F)      # from above and in front, never from a side: a mirrored frame is still lit right
-SHADE = np.array([0.93, 0.855, 0.84], F)   # what the shaded side of any colour is multiplied by: warmer, not greyer
+SHADE = np.array([0.955, 0.905, 0.895], F)   # what the shaded side of any colour is multiplied by: warmer, not greyer
 
 
 # --- small sums ----------------------------------------------------------------------------------------------------
@@ -481,6 +492,13 @@ def _light(g):
     g.cast = np.clip((c - d - 9) / 9, 0, 1) * g.hit
 
 
+def _box(a, b):
+    """The sum over the square of b pixels each way round every pixel."""
+    c = np.pad(a, ((b + 1, b), (b + 1, b))).cumsum(0).cumsum(1)
+    n = 2 * b + 1
+    return c[n:, n:] - c[:-n, n:] - c[n:, :-n] + c[:-n, :-n]
+
+
 def _pen(g):
     """The line. Wherever a nearer thing passes in front of a farther one (or of nothing), the pen goes along the edge on
     the far side. A small step in depth gets a thin line and a tiny one none: so a line dies away as two forms join."""
@@ -506,13 +524,21 @@ def _pen(g):
         if inner:                                                      # and none on the one wall inside a hollow in several groups
             touch &= ~(np.isin(g.pid[yy, xx], inner) & np.isin(g.pid[yy - dy, xx - dx], inner))
         wt = np.where(j > 3.0, np.clip(0.28 + j / 12, 0, 1), 0)
-        wt = np.where(touch, np.maximum(wt, 0.62), wt)
+        wt = np.where(touch, np.maximum(wt, 0.8), wt)
         room = np.where(touch & (j <= 3.0), 2.5, -0.6)                    # a crease is drawn on both its sides, or it comes out dashed
         m = wt > 0
         level = touch & (np.isin(i0, holed) != np.isin(i1, holed))      # what fills an opening level with its edge: a whole line all the same
         wt = np.where(level, 1.0, wt)
         seeds.append((yy[m], xx[m], z[m], wt[m], i1[m], room[m], level[m]))
     yy, xx, zz, ww, gg, rr, ll = (np.concatenate([a[i] for a in seeds]) for i in range(7))
+    # A crease that comes and goes would be dots and dashes: where less than half of it is there it fades out instead.
+    here = np.zeros((h, w), np.float32)
+    here[yy, xx] = 1
+    b = round(4 * MASTER)
+    full = np.minimum(_box(here, b) / (2 * b + 1), 1)[yy, xx]
+    ww = np.where((rr > 0) & ~ll, ww * np.clip((full - 0.3) / 0.4, 0, 1), ww)
+    m = ww > 0.25
+    yy, xx, zz, ww, gg, rr, ll = (q[m] for q in (yy, xx, zz, ww, gg, rr, ll))
     ink, own = np.zeros(h * w, bool), np.full(h * w, -1, np.int8)
     flat = d.ravel()
     lev = np.clip((ww * 5).round().astype(int), 2, 5)
@@ -800,7 +826,7 @@ def master(g, look, shade=True):
             col[j[test(q[j])]] = rgb(c)
     if shade:
         lam = g.lam[hit]
-        dk = np.clip((-0.12 - lam) * 5, 0, 1)
+        dk = np.clip((-0.2 - lam) * 3, 0, 0.7)
         far = np.clip((-(g.depth[hit]) - 18) / 60, 0, 1) * 0.40        # the far side sits back a little
         dk = np.maximum(np.maximum(dk, g.cast[hit] * 0.9), far) * look.shade
         col = col * (1 - dk[:, None] * (1 - SHADE))
@@ -818,7 +844,7 @@ def master(g, look, shade=True):
     for m in s.marks:                                                  # strokes in space (toes): (points, width, colour or None, alpha)
         pts, wd, c, al = m
         P = np.array([g.C @ v3(p) for p in pts])
-        cv.stroke(P[:, :2], wd, c or look.ink, al, z=P[:, 2].max() + 4)
+        cv.stroke(P[:, :2], wd, c or look.ink, al, z=P[:, 2].max() + 1.2)
     return im, a
 
 

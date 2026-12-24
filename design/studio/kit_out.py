@@ -32,7 +32,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 if '--quick' in sys.argv:
-    os.environ['KIT_MASTER'] = '1.35'
+    os.environ['KIT_QUICK'] = '1'
 import kit as K
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -312,6 +312,7 @@ def _work(job):
                 continue
             g = K.solve(s)
             rec['box'] = [round(g.x0, 3), round(g.y1 - g.h / K.MASTER, 3), round(g.x0 + g.w / K.MASTER, 3), round(g.y1, 3)]
+            rec['px'] = round(K.PX, 5)
             rec['area'] = round(float(g.hit.sum()) / K.MASTER ** 2)
             same = old and old['key'] == rec['key']
             rec['drawn'] = sorted({f'{lk}x{z}' for lk, z, _ in files} | set(old.get('drawn', []) if same else []))
