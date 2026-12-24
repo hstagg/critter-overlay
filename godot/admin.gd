@@ -166,6 +166,14 @@ func stop_moves() -> void:
 
 
 func _process(delta: float) -> void:
+	for h in abreast:
+		if is_instance_valid(h):
+			h.vy = 0.0
+	if timing:                    # after main.gd has set this frame's pace: as fast as it goes
+		Engine.max_fps = 0
+		for w in [get_tree().root] + main.hosts.map(func(h): return h.win):
+			if w != null and DisplayServer.window_get_vsync_mode(w.get_window_id()) != DisplayServer.VSYNC_DISABLED:
+				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, w.get_window_id())
 	if seq.is_empty():
 		return
 	if seq_host == null or not is_instance_valid(seq_host) or seq_host.state == "popping":
@@ -1533,6 +1541,8 @@ const DRAWN_SCENES := {"sniff": ["kitten", "kitten"], "stare_contest": ["kitten"
 	"near_miss": ["kitten", "rabbit"], "hedgehog_defence": ["hedgehog", "kitten"]}
 
 var drawn_on := false             # every kitten that comes is a new one
+var timing := false               # time_drawn
+var abreast := []                 # today's critter and the new one, walking side by side (beside)
 var drawn_said := ""              # what the last timing found
 
 
@@ -1611,6 +1621,7 @@ func play_drawn(moves: Array) -> void:
 func beside(move := "") -> void:
 	# The new one and today's, side by side, doing the same thing.
 	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
+	abreast = []
 	var hs := [new_one(c - Vector2(90, 0), "sit", false), new_one(c + Vector2(90, 0))]
 	if null in hs:
 		return
@@ -1626,6 +1637,8 @@ func beside(move := "") -> void:
 				continue
 			if move == "walk" or move == "":
 				h.critter._go_walk()
+				h.critter.cruise = 46.0
+				abreast.append(h)           # level too, to compare them
 			elif move == "nap":
 				h.critter.go_to_sleep()
 			elif h.critter.can_do(move) or "face_shown" in h.critter:
@@ -1639,8 +1652,12 @@ func drawn_scene(name: String) -> void:
 	var b = new_one(c + Vector2(110, 0), "sit", true, who[1])
 	if a == null or b == null:
 		return
+	a.critter.paired = true          # no chance meeting first
+	b.critter.paired = true
 	get_tree().create_timer(1.0).timeout.connect(func():
 		if is_instance_valid(a) and is_instance_valid(b):
+			a.critter.paired = false
+			b.critter.paired = false
 			main.pairs.cool.clear()
 			main.pairs._start(name, a, b, Critter.zoom))
 
@@ -1679,6 +1696,8 @@ func run_drawn(what: String) -> void:
 			climb("kitten", true)
 			_drawn_swap(drawn_on)
 		"time":
+			if arg != "":
+				_drawn().size = arg          # "1.5" or "2", for this run
 			time_drawn(10)
 
 
@@ -1686,6 +1705,7 @@ func time_drawn(n: int) -> void:
 	# Ten of today's kittens, then ten new ones, twice over, each drawn as fast as this PC can: how long a frame takes. The
 	# screen's own pace is turned off meanwhile, so the numbers are the work, not the wait.
 	hold = true
+	timing = true
 	var got := {false: [], true: []}
 	var card := {false: [], true: []}
 	drawn_said = "timing ..."
@@ -1700,14 +1720,12 @@ func time_drawn(n: int) -> void:
 			if h != null:
 				h.stay_left = INF
 				RenderingServer.viewport_set_measure_render_time(h.win.get_viewport_rid(), true)
-				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, h.win.get_window_id())
 		var t0 := Time.get_ticks_msec()
 		var last := 0
 		while Time.get_ticks_msec() - t0 < 9000:
 			await get_tree().process_frame
-			Engine.max_fps = 0
 			var now := Time.get_ticks_usec()
-			if Time.get_ticks_msec() - t0 > 2000:
+			if Time.get_ticks_msec() - t0 > 2000 and last > 0:
 				got[is_new].append((now - last) / 1000.0)
 				var g := 0.0
 				for h in main.hosts:
@@ -1724,3 +1742,5 @@ func time_drawn(n: int) -> void:
 		n, a.median, a.p95, b.median, b.p95, main._stats(card[false]).median, main._stats(card[false]).p95, main._stats(card[true]).median, main._stats(card[true]).p95]
 	print("DRAWN ", drawn_said, " ", RenderingServer.get_video_adapter_name(), " ", _drawn().times(), " size ", _drawn().size)
 	hold = false
+	timing = false
+	main._hand_on_vsync()

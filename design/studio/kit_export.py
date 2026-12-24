@@ -245,7 +245,7 @@ def main():
             total[size] += n
             bad.append((round(err[1], 1), round(err[0], 1), clip, size))
         wear = worn(ex, mods[0], opt('--wear', ''), clips, folder) if '--wear' in a else old(f'{folder}/clips.json').get('wear', {})
-    paws = max(f[0] for f in O.recs(next(m for m, c in todo if c == 'climb'), 'climb')[0]['feet'].values()) if any(c == 'climb' for _, c in todo) else old(f'{folder}/clips.json').get('paws', 0)
+    paws = clips['climb']['box'][2] - 2 if 'climb' in clips else 0                  # from its middle to the wall it climbs: the outside of its paws
     head = dict(px=round(K.PX, 5), looks=looks, paws=paws, clips=clips, wear={n: {q: v for q, v in w.items() if q not in SIZES} for n, w in wear.items()})
     text = lambda d: re.sub(r'(\d)\.0(?=[,\]])', r'\1', json.dumps(d, separators=(',', ':')))
     if '--wear' not in a and only:
