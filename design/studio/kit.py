@@ -152,6 +152,7 @@ class Scene:
         self.face, self.marks, self.record, self.over = None, [], {}, ()     # over: groups also saved on a sheet of their own
         self.over_front = None                                         # and only what of them is nearer than this depth
         self.spikes, self.line = [], LINE                                    # line: a finer pen, for an animal drawn much smaller than the rest
+        self.whole = 4                                                  # inner lines shorter than about this fade out; more than 4 holds small steps to it too
 
     def group(self, name, k=10.0, into=None, kin=0.0, root=None, reach=30.0, ink=True, plain=False, inner=3.0):
         """Forms in one group melt together by k. With `into`, the group also melts into that (earlier) group by kin,
@@ -635,9 +636,10 @@ def _pen(g):
     # A crease that comes and goes would be dots and dashes: where less than half of it is there it fades out instead.
     here = np.zeros((h, w), np.float32)
     here[yy, xx] = 1
-    b = round(4 * MASTER)
+    b = round(g.scene.whole * MASTER)
     full = np.minimum(_box(here, b) / (2 * b + 1), 1)[yy, xx]
-    ww = np.where((rr > 0) & ~ll, ww * np.clip((full - 0.3) / 0.4, 0, 1), ww)
+    faint = (rr > 0) | ((g.scene.whole > 4) & (zz > -1e8) & (ww < 0.9))     # a scene that asks for whole lines asks it of small steps too
+    ww = np.where(faint & ~ll, ww * np.clip((full - (0.3 if g.scene.whole <= 4 else 0.42)) / 0.4, 0, 1), ww)
     m = ww > 0.25
     yy, xx, zz, ww, gg, rr, g2, ll = (q[m] for q in (yy, xx, zz, ww, gg, rr, g2, ll))
     ink, own, own2 = np.zeros(h * w, bool), np.full(h * w, -1, np.int8), np.full(h * w, -1, np.int8)
@@ -661,6 +663,7 @@ def _pen(g):
         ink[i[near]] = True
         own[i[near]] = np.broadcast_to(gg[m][:, None], Y.shape)[ok][near]
         own2[i[near]] = np.broadcast_to(g2[m][:, None], Y.shape)[ok][near]
+    kin |= np.diag([any(getattr(f, 'fluff', None) for f in q.forms) for q in names])       # nor is a scrap inside deep fur: tufts that nearly close
     ink, melt = ink.reshape(h, w), np.pad(kin, (0, 1))[own, own2].reshape(h, w)      # the last row and column are for -1, no line
     for y0, y1, runs in _islands(ink, 14 * MASTER):                       # a scrap of a crease between two forms that melt is no line
         if all(melt[y, a:b].all() for y, a, b in runs):
@@ -680,11 +683,12 @@ class Face:
     look (dx, dy) units; mouth_open 0..1, a round mouth, or a wide smile with its corners up as grin goes to 1; tongue 0..1;
     light 1 (the big shine is upper left) or -1: a clip that ends as its own mirror image changes it while the eyes are shut.
     fine: the weight of its strokes, for a face drawn smaller.
-    eye: paints an eye in place of the kit's round one: eye(canvas, face, look, side, centre, across, up, width, lid, head groups)."""
+    eye: paints an eye in place of the kit's round one: eye(canvas, face, look, side, centre, across, up, width, lid, head groups).
+    gone: gone(side) says that such an eye is not drawn just now, so that the glass before it goes too."""
 
     def __init__(self, c, R, r, eyes, nose=(), mouth=(), blush=None, whiskers=(), marks=(), lid=(0.0, 0.0), shut='down', wide=1.0,
                  look=(0.0, 0.0), mouth_open=0.0, tongue=0.0, mouth_at=(0.0, -39.0), muzzle=0.0, brow=0.0, group='head', shine=1.0,
-                 pale=1.0, grin=0.0, light=1, fine=1.0, eye=None):
+                 pale=1.0, grin=0.0, light=1, fine=1.0, eye=None, gone=None):
         self.__dict__.update(locals())
         self.whisk = max([max(abs(p[0]) for p in q) for q in whiskers], default=0) if whiskers else 0
         f = R[:, 2]
