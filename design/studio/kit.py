@@ -129,8 +129,8 @@ def reach_joint(a, c, la, lb, pole):
 
 # --- the scene -----------------------------------------------------------------------------------------------------
 class Group:
-    def __init__(self, name, k, into, kin, root, reach, ink, plain):
-        self.name, self.k, self.into, self.kin, self.reach, self.ink, self.plain = name, k, into, kin, reach, ink, plain
+    def __init__(self, name, k, into, kin, root, reach, ink, plain, inner=3.0):
+        self.name, self.k, self.into, self.kin, self.reach, self.ink, self.plain, self.inner = name, k, into, kin, reach, ink, plain, inner
         self.root = None if root is None else v3(root)
         self.forms, self.bites = [], []
 
@@ -147,11 +147,12 @@ class Scene:
         self.over_front = None                                         # and only what of them is nearer than this depth
         self.spikes, self.line = [], LINE                                    # line: a finer pen, for an animal drawn much smaller than the rest
 
-    def group(self, name, k=10.0, into=None, kin=0.0, root=None, reach=30.0, ink=True, plain=False):
+    def group(self, name, k=10.0, into=None, kin=0.0, root=None, reach=30.0, ink=True, plain=False, inner=3.0):
         """Forms in one group melt together by k. With `into`, the group also melts into that (earlier) group by kin,
         fading to nothing `reach` from root: so a thigh is part of the belly and its paw is not. plain: no lines inside it,
-        only round it (a coat of quills)."""
-        self.groups[name] = Group(name, k, into, kin, root, reach, ink, plain)
+        only round it (a coat of quills). inner: a step in depth within the group smaller than this gets no line (deep fur,
+        whose tufts would each have one)."""
+        self.groups[name] = Group(name, k, into, kin, root, reach, ink, plain, inner)
 
     def _add(self, g, f, part):
         if part not in self.parts:
@@ -183,13 +184,14 @@ class Scene:
         f.cut = [(unit(c[0]), float(c[1]), float(c[2]) if len(c) > 2 else 0.0) for c in cut]
         return f
 
-    def limb(self, g, a, b, ra, rb, flat=1.0, near=(0, 0, 1), rest=None, part=None):
+    def limb(self, g, a, b, ra, rb, flat=1.0, near=(0, 0, 1), rest=None, part=None, fluff=None):
         """A round limb from a to b. flat < 1 thins it along `near` (an ear). rest = (start, length): markings read its
-        length along rest y from `start`, and round it in x and z."""
+        length along rest y from `start`, and round it in x and z. fluff = (depth, period): deep fur, its edge in tufts
+        `period` apart along the whole tail (counted from rest's start, so a chain of limbs is one coat)."""
         f = Form()
         a, b = v3(a), v3(b)
         f.kind, f.c, f.L = 'limb', a, max(float(np.linalg.norm(b - a)), 0.01)
-        f.R, f.ra, f.rb, f.flat = aim(b - a, near), float(ra), float(rb), float(flat)
+        f.R, f.ra, f.rb, f.flat, f.fluff = aim(b - a, near), float(ra), float(rb), float(flat), fluff
         s = min(max((f.ra - f.rb) / f.L, -0.95), 0.95)
         f.tan = s / math.sqrt(1 - s * s)
         f.c0, f.L0 = (v3(rest[0]), float(rest[1])) if rest else (v3(0, 0, 0), f.L)
@@ -235,7 +237,8 @@ class Rays:
                                    [(sum(F(m) * a for m, a in zip(n * f.r, q)) - F(d), F((n * f.r) @ B), F(k)) for n, d, k in f.cut])))
                 else:
                     B = f.W[:, 2]
-                    fs.append((f, (q[1], B[1], q[0] * q[0] + q[2] * q[2], 2 * (q[0] * B[0] + q[2] * B[2]), F(B[0] ** 2 + B[2] ** 2))))
+                    fs.append((f, (q[1], B[1], q[0] * q[0] + q[2] * q[2], 2 * (q[0] * B[0] + q[2] * B[2]), F(B[0] ** 2 + B[2] ** 2),
+                                   q[0], F(B[0]), q[2], F(B[2]))))
             rt = None
             if g.into and g.kin > 0:
                 a, b = x - F(g.croot[0]), y - F(g.croot[1])
@@ -255,7 +258,12 @@ class Rays:
         rad = np.sqrt(np.maximum(c[2] + z * (c[3] + z * c[4]), 0))
         t = np.clip((y - rad * f.ftan) * f.iL, 0, 1)
         q = y - t * f.fL
-        return (np.sqrt(rad * rad + q * q) - (f.fra + f.fdr * t)) * f.fflat
+        d = np.sqrt(rad * rad + q * q) - (f.fra + f.fdr * t)
+        if f.fluff:                                                    # tufts: rounded lobes along it, half a step on at the front; none end-on, where they would be rings
+            u, v = c[5] + z * c[6], c[7] + z * c[8]
+            s = np.sin(((F(f.c0[1]) + y * F(f.L0 / f.L)) / F(f.fluff[1]) + F(0.5) * v * v / np.maximum(u * u + v * v, 1e-3)) * F(math.pi))
+            d = d - F(f.fluff[0] * (1 - f.RR[2, 1] ** 2)) * ((s * s + F(0.004)) ** F(0.30) - F(0.65))
+        return d * f.fflat
 
     def at(self, z, full=False):
         """The distance at depth z on every ray. full: also (group index, each form's own distance)."""
@@ -307,9 +315,9 @@ def _prepare(s):
                 f.lo, f.hi = f.cc - e, f.cc + e
             else:
                 f.W = (RR / np.array([1, 1, f.flat])).T.astype(F)
-                b = f.cc + RR[:, 1] * f.L
-                f.lo = np.minimum(f.cc - f.ra, b - f.rb)
-                f.hi = np.maximum(f.cc + f.ra, b + f.rb)
+                b, m = f.cc + RR[:, 1] * f.L, f.fluff[0] * 0.4 if f.fluff else 0.0
+                f.lo = np.minimum(f.cc - f.ra, b - f.rb) - m
+                f.hi = np.maximum(f.cc + f.ra, b + f.rb) + m
                 f.ftan, f.iL, f.fL, f.fra, f.fdr, f.fflat = (F(v) for v in (f.tan, 1 / f.L, f.L, f.ra, f.rb - f.ra, min(1.0, f.flat)))
             f.Wc = (f.W.astype(np.float64) @ f.cc).astype(F)
     return C
@@ -556,8 +564,9 @@ def _pen(g):
     kin = np.array([[a.into == b.name or b.into == a.name for b in names] for a in names])
     ok = np.array([[a is not b and a.ink and b.ink for b in names] for a in names])
     holed = [i for i, a in enumerate(names) if a.bites]
-    inner = list({f.part for a in names for f in a.bites})
+    caves = list({f.part for a in names for f in a.bites})
     plain = np.array([a.plain for a in names] + [False])                 # the last is for -1, no group
+    inner = np.array([a.inner for a in names], F)
     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         q, qi, back = _shift(d, dx, dy, NONE), _shift(ids, dx, dy, -1), _shift(d, -dx, -dy, NONE)
         jump = q - d
@@ -569,12 +578,12 @@ def _pen(g):
         touch = k & (i0 != i1) & ok[i0, i1]
         n1, n2 = g.n[yy, xx], g.n[yy + -dy, xx - dx]
         touch &= ~kin[i0, i1] | ((n1 * n2).sum(-1) < 0.62)
-        if inner:                                                      # and none on the one wall inside a hollow in several groups
-            touch &= ~(np.isin(g.pid[yy, xx], inner) & np.isin(g.pid[yy - dy, xx - dx], inner))
+        if caves:                                                      # and none on the one wall inside a hollow in several groups
+            touch &= ~(np.isin(g.pid[yy, xx], caves) & np.isin(g.pid[yy - dy, xx - dx], caves))
         wt = np.where(j > 3.0, np.clip(0.28 + j / 12, 0, 1), 0)
         wt = np.where(touch, np.maximum(wt, 0.8), wt)
         room = np.where(touch & (j <= 3.0), 2.5, -0.6)                    # a crease is drawn on both its sides, or it comes out dashed
-        m = wt > 0
+        m = (wt > 0) & ((i0 != i1) | (j > inner[i1]))
         level = touch & (np.isin(i0, holed) != np.isin(i1, holed))      # what fills an opening level with its edge: a whole line all the same
         wt = np.where(level, 1.0, wt)
         seeds.append((yy[m], xx[m], z[m], wt[m], i1[m], room[m], np.where(room > 0, i0, i1)[m], level[m]))
