@@ -531,9 +531,11 @@ def stroke(t, p):
     ang = float(curve(np.array([0, 0.09, 0.25, 0.42, 0.7, 1.0]), np.array([35, 35, 0, -40, 0, 35.0]), u))
     for k in ('fl', 'fr'):
         back = smooth((u - 0.08) / 0.40) * (1 - smooth((u - 0.52) / 0.46))    # forward and up, then down and back: it pushes the air behind it
-        free(p, k, (56 if k == 'fl' else 74) - (88 if k == 'fl' else 96) * back, 30 + 4 * back, p['y'] - 30 + (0.30 if k == 'fl' else 0.5) * ang, 24 - 40 * back)      # the near one a little lower, so the two never run together
+        free(p, k, (56 if k == 'fl' else 80) - (88 if k == 'fl' else 74) * back, 30 + 4 * back, p['y'] - 30 + (0.30 if k == 'fl' else 0.5) * ang, 24 - 40 * back)      # the near one a little lower, so the two never run together
     for k, o in (('bl', 0), ('br', 0.5)):
-        free(p, k, -34 + 4 * math.sin(TAU * (u + o)), 4, p['y'] - 16, 55)
+        free(p, k, -34 + 11 * math.sin(TAU * (u - 0.25)), 4, p['y'] - 16, 55)      # they trail the stroke, a quarter of a beat late
+        if k == 'br':
+            p['bre'] = 0.0                                               # the far one is behind the house: a speck of it came and went
     p['y'] += 6 * math.sin(TAU * (u - 0.18))
     p['pitch'] += -3 * math.sin(TAU * (u - 0.1))
     p['neck'] += 0.05 * math.cos(TAU * u)
@@ -553,18 +555,19 @@ def star(t, p):
         u = (t - a) / (b - a)
         z = 62 * 4 * u * (1 - u)
         p['y'] = DOWN + 31 * UNIT * (1 - u) + 0 * u + z
-        k, reach = smooth((t - 0.70) / 0.20), smooth((t - 0.98) / 0.18)      # out by its neck, and down for the floor before the shell gets there
+        k, reach = smooth((t - 0.86) / 0.13), smooth((t - 1.00) / 0.16)      # out by its neck, and down for the floor before the shell gets there
         for n, f, o, y, q in (('fl', 14, 34, 46, -30), ('fr', 14, 34, 46, -30), ('bl', 0, 26, -20, 40), ('br', 0, 26, -20, 40)):
             x0 = {c: p[n + c] for c in 'xzype'}
             free(p, n, f, o, p['y'] + y, q)
-            g = smooth((t - a + 0.03) / 0.30)                                       # they fold as it leaves the ground, not all at once
+            g = smooth((t - a + 0.03) / 0.14)                                       # they fold as it leaves the ground, not all at once
             for c in 'xzyp':
                 p[n + c] = x0[c] * (1 - k) + p[n + c] * k if c != 'y' else x0['y'] * (1 - g) + ((p['y'] - 12) * (1 - k) + p[n + c] * k) * g
                 p[n + c] = p[n + c] * (1 - reach) + (x0[c] + (0.6 * z if c == 'y' else 0)) * reach
             p[n + 'e'] = (x0['e'] * (1 - g) + max(0.12, k) * g) * (1 - reach) + x0['e'] * reach
 
 
-_cb = T('3.16')
+_cb = [(t, dict(v, neck=0.0) if t == 0.7 else v, *r) for t, v, *r in T('3.16') if t != 0.84]
+_cb = sorted(_cb + [(0.86, dict(_cb[3][1], neck=0.0), *_cb[3][2:]), (0.98, dict(_cb[3][1], neck=1.4), *_cb[3][2:])], key=lambda r: r[0])      # shut over the top of the hop, long enough to be seen
 clip('celebrate', 2.2, SIT, None, keys(_cb) , add=adds(star, rock(1.18, side=5.0, hop=18.0)), fx=puffs((1.18, 6, 110)), story='goes up as a shut shell and opens like a star')
 
 
@@ -640,7 +643,7 @@ def flail(t, p):
 
 clip('falling', 0.3333, FALL, loop=True, add=flail, story='all four feet looking for the floor')
 FALLING = C['falling'].raw(0.0)
-clip('landing', 1.9, FALLING, SIT, [K(0.09, neck=0.25, eyel=0, eyer=0, mouth=0, y=DOWN + 8, pitch=0, yaw=17), K(0.13, y=DOWN, pitch=0, neck=0.12), K(0.62, y=DOWN, neck=0.12, eyel=0, eyer=0), K(0.76, eyel=1.2, eyer=1.2, neck=0.3), K(1.05, eyel=1.2, eyer=1.2, neck=0.3, y=DOWN + 2), K(1.45, neck=0.95, eyel=1.0, eyer=1.0, y=DOWN + 10)]
+clip('landing', 1.9, FALLING, SIT, [K(0.033, y=FALLING['y'] - 23), K(0.067, y=FALLING['y'] - 49), K(0.10, neck=0.25, eyel=0, eyer=0, mouth=0, y=DOWN + 7, pitch=0, yaw=17), K(0.13, y=DOWN, pitch=0, neck=0.12), K(0.62, y=DOWN, neck=0.12, eyel=0, eyer=0), K(0.76, eyel=1.2, eyer=1.2, neck=0.3), K(1.05, eyel=1.2, eyer=1.2, neck=0.3, y=DOWN + 2), K(1.45, neck=0.95, eyel=1.0, eyer=1.0, y=DOWN + 10)]
      + [q for k in ('fl', 'fr', 'bl', 'br') for q in (K(0.12, **{k + 'e': 0.15, k + 'y': 2.0, k + 'x': SIT[k + 'x'], k + 'z': SIT[k + 'z']}), K(0.95, **{k + 'e': 0.15, k + 'y': 2.0, k + 'x': SIT[k + 'x'], k + 'z': SIT[k + 'z']}), K(1.3, **{k + 'e': SIT[k + 'e'], k + 'y': SIT[k + 'y']}))],
      add=adds(rock(0.13, 5, side=5.0, hop=9.0), blink(1.62)), fx=puffs((0.12, 6, 105)), story='shell first: thud, rocks, one look out, sits')
 clip('set_down', 0.6, HELD, SIT, [K(0.22, y=58, neck=0.9, hpitch=8)] + [q for j, k in enumerate(('fr', 'fl', 'br', 'bl')) for q in (K(0.2 + 0.05 * j, **{k + 'x': SIT[k + 'x'], k + 'z': SIT[k + 'z'], k + 'y': 0.0, k + 'e': 1.0}),)], add=rock(0.4, 2), story='put down gently, legs first')
@@ -840,7 +843,14 @@ def swaying(t, p):
     p['ny'] += 6 * math.sin(TAU * 2 * (t - 0.42)) * k
     p['hroll'] += 6 * math.sin(TAU * (t - 0.42)) * k
     p['neck'] += 0.05 * math.sin(TAU * 2 * (t - 0.49)) * k
-    p['fly'] += 34 * max(0, math.sin(TAU * 2 * (t - 0.6))) * k
+    u = ((t - 0.55) / 0.5) % 1.0                                         # up in four drawings, held for two, down in two
+    pat = smooth(u / 0.27) * (1 - smooth((u - 0.40) / 0.14)) * (1 if 0.55 < t < 1.55 else 0)
+    out = env(t, 0.40, 1.62, 0.12, 0.12)                                 # the paw comes out from under the rim first, and stays out
+    p['fle'] += (1 - p['fle']) * out
+    p['flx'] += 10 * out
+    p['flz'] += 16 * out
+    p['fly'] += 26 * pat
+    p['flp'] -= 16 * pat
     p['y'] += 7 * (0.5 - 0.5 * math.cos(TAU * 2 * (t - 0.42))) * k       # and the house with it
     p['roll'] += 3 * math.sin(TAU * (t - 0.36)) * k
 
@@ -885,7 +895,7 @@ def heaving(t, p):
             if k == len(steps) - 1:
                 u = q
             else:
-                at += (under((b + steps[k + 1][0]) / 2) - at) * q
+                at += (min(WALL - 22, under((b + steps[k + 1][0]) / 2)) - at) * q
             up = 13 * math.sin(math.pi * min(1.0, (t - a) / (b - a)))
         dx, dy = at - UP_X(t), up * (1 - u) - UP_Y(t)
         along, off = dx * math.cos(w) + dy * math.sin(w), -dx * math.sin(w) + dy * math.cos(w)
@@ -908,15 +918,15 @@ def heaving(t, p):
         p[c + 'p'] = FLAT * (math.degrees(w) - 90 * lean)
 
 
-FLAT = -0.8
+FLAT = 1.0                                                              # its soles stay level while the house tips
 both = lambda ks, **v: {k + c: x for k in ks for c, x in v.items()}
 clip('wall_on', 1.6, STAND, C['climb'].raw(0.0), [K(0.22, neck=1.0, pitch=-3, hpitch=-10), K(0.42, y=48), K(0.85, neck=1.1, eyel=1, eyer=1),
      K(0.92, eyel=0, eyer=0, neck=1.0), K(1.16, eyel=0, eyer=0), K(1.24, eyel=1.1, eyer=1.1, y=44)], add=heaving,
      way=lambda t: (UP_X(t), UP_Y(t)), story='front claws first, then the house, one shove at a time')
 clip('wall_off', 0.54, C['climb'].raw(0.0), FALLING, [K(0.03, **both(('fl', 'fr', 'bl', 'br'), y=1.0)), K(0.12, eyel=1.3, eyer=1.3, neck=0.6, y=48, wall=90, **both(('fl', 'fr', 'bl', 'br'), y=4.0)), K(0.46, wall=0)],
      way=lambda t: (-158 * smooth((t - 0.10) / 0.40), -750 * max(0.0, t - 0.14) ** 2), story='every claw at once')
-clip('fly_down', 1.0, C['fly'].raw(0.0), STAND, [K(0.45, eyel=1, eyer=1, neck=1.15, hpitch=14)] + [K(0.55 + 0.05 * j, **both((k,), y=0.0, p=0.0, e=1.0, x=STAND[k + 'x'], z=STAND[k + 'z'])) for j, k in enumerate(('bl', 'br', 'fl', 'fr'))]
-     + [K(0.70, y=DOWN + 8 * UNIT, neck=0.75, eyel=0, eyer=0, hpitch=6), K(0.84, y=DOWN + 14 * UNIT, eyel=0, eyer=0), K(0.9, eyel=1, eyer=1)], story='glides in, legs down, and settles on them')
+clip('fly_down', 1.2, C['fly'].raw(0.0), STAND, [K(0.45, eyel=1, eyer=1, neck=1.15, hpitch=14), K(0.55, y=STAND['y'] + 5, pitch=-4), K(0.66, y=STAND['y'] + 3, pitch=0)] + [K(0.55 + 0.05 * j, **both((k,), y=0.0, p=0.0, e=1.0, x=STAND[k + 'x'], z=STAND[k + 'z'])) for j, k in enumerate(('bl', 'br', 'fl', 'fr'))]
+     + [K(0.79, y=DOWN + 8 * UNIT, neck=0.75, eyel=0, eyer=0, hpitch=6), K(0.86, y=DOWN + 8 * UNIT, eyel=0, eyer=0), K(0.94, eyel=1, eyer=1)], story='glides in, legs down, and settles on them')
 clip('let_go', 0.26, HELD, FALLING, [K(0.1, eyel=1.35, eyer=1.35, neck=0.8)], story='oh')
 clip('flung', 0.3, HELD, C['thrown'].raw(0.0), [K(0.1, eyel=1.3, eyer=1.3), K(0.18, eyel=0, eyer=0, neck=0.3)], story='shuts the door on the way')
 # When its feet leave the floor and when they find it again: whatever carries it up or down does so between these times
