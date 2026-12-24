@@ -10,16 +10,16 @@ says how, and what has not been measured.
 
 ## 1. In short
 
-**It works, and it costs download size, not speed.**
+**The tests say it should work, and that the cost is download size, not speed.** Nothing has run in the game yet: step 1 proves it.
 
-- The nine critters come to 25,400 pictures. The dragon's method would need about 490 MB of video memory with ten critters
-  out, and over 600 at worst. The whole game uses 50 to 80 MB today.
-- So this plan does something else: each critter keeps its pictures packed, and unpacks only the few it is about to show.
-  Ten critters then need under 5 MB of video memory between them, less than today.
-- One picture serves every colour of a critter. The common, calico and snow kittens are one drawing with three sets of
+- The nine critters come to 25,400 pictures. Played the way the dragon is, ten critters would need about 490 MB of video memory,
+  and over 600 at worst. The whole game uses 50 to 80 MB today.
+- So this plan does something else: each critter keeps its pictures squeezed small, and opens only the few it is about to show.
+  Ten critters then need under 5 MB between them.
+- One picture serves every colour of a critter. The ginger, calico and snow kittens are one drawing with three sets of
   colours, picked as it is drawn.
-- What is left is the size of the installer. It is about 49 MB with the dragon. All the critters, in every version a player
-  can meet, make it **about 135 MB or about 215 MB**, depending on how sharp they are when made large.
+- What is left is the size of the installer. It is about 49 MB with the dragon. With every critter, version and piece of clothing
+  it becomes **about 150 MB or about 240 MB**, depending on how sharp the critters are when shown large.
 
 **What you decide,** the most important first:
 
@@ -27,21 +27,23 @@ says how, and what has not been measured.
 
    | Choice | Installer | What a player sees |
    |---|---|---|
-   | A. Drawn at one and a half times real size (recommended) | about 135 MB | Sharp at the normal size, also on a laptop screen set to 150%. A little soft when Size is turned up as well |
-   | B. Drawn at twice real size | about 215 MB | As sharp as today at every setting up to double |
+   | A. Drawn at one and a half times real size | about 150 MB | Sharp on the desktop at the normal size, also on a laptop screen set to 150%. A little soft with Size turned well up, and in the big preview in the Shop and on a critter's page |
+   | B. Drawn at twice real size | about 240 MB | Sharp in all of those, up to double size |
 
-   I recommend A, and showing you both on your own screen before the rest are packed. It is a setting in the exporter, so
-   changing your mind costs some hours of a computer's time and no drawing.
-2. **Do they arrive one at a time, or all together?** For some months a new kitten could stand beside an old rabbit. I
-   recommend all nine in one release: the set is what looks good, and scenes between two critters need both halves new.
+   I lean to A for the download, but it should be settled by eye: step 1 shows you both on your own screen. Changing it later costs computer
+   time, not drawing.
+2. **Do they arrive one at a time, or all together?** One at a time, a new kitten would stand beside an old rabbit. I
+   recommend all nine in one release: they look right as a set, and a scene between two critters needs both halves new.
 3. **Clothes.** Nobody should lose something they paid berries for, so I recommend that no release goes out until every item
    fits the new critters. About 37 of the 64 hats and clips can keep today's drawing. The other 27, and the 20 neck items,
-   have to be made again as solid shapes, because they look different from the side.
+   have to be made again so they can be seen from the side.
 4. **The three golden kittens and the four versions with a shape of their own** (lop rabbit, sprout and hatchling turtles,
-   bamboo panda) are nearly half of the size in question 1, since they cannot share the common one's pictures. Keep them all
+   bamboo panda) are nearly half of what the critters add, since they cannot share the common one's pictures. Keep them all
    (recommended), or leave some as they are for now?
-5. **Some moves got longer.** The kitten's hunt is 6.3 seconds, and 2.4 to 3.4 today. This is the question already in your
-   review pack.
+5. **May the pictures live in the public repository?** It would grow by 100 to 190 MB for good, and again whenever a critter is
+   redrawn. I recommend yes, with each critter put in once, after you have approved it.
+6. **Some moves got longer.** The kitten's hunt is 6.3 seconds, and 2.4 to 3.4 today. This is the question already in your
+   review pack. It also touches the dragon's scene with the kitten, which is timed to the short hunt.
 
 You will not have to judge any of it on paper: step 1 is a new kitten on your own desktop, in the Admin build, beside today's.
 
@@ -65,7 +67,18 @@ Size setting, on a screen at 100%.
 | Turtle | 93 | 3,615 | 3,105 | 9.7 MB | 4.5 MB |
 | **All** | 751 | 25,413 | 23,555 | **77.7 MB** | **40.3 MB** |
 
-@@COUNTS@@
+The duckling, turtle, panda and unicorn were still being finished on the day, so their rows may move by a few per cent.
+
+**Not drawn yet,** and needed before anything ships, since players have paid for the first three (`PERKS` in `wear.gd`) or can see the last:
+
+| Move | Comes from | Missing for |
+|---|---|---|
+| `dance` | Disco headphones | kitten, golden kitten, otter, squirrel |
+| `fly` | Aviator cap | kitten, golden kitten, rabbit, hedgehog, otter, squirrel |
+| `celebrate` | Confetti crown | kitten, golden kitten, otter, squirrel |
+| `lucky_wave` | The dragon's hoard | golden kitten |
+
+The golden kittens are drawn in ten clips so far; the rest is drawing time, not new work.
 
 ### Versions and colours
 
@@ -96,8 +109,9 @@ picture laid over the common panda's by the frame record, as a hat is.
 | Their other looks, in the same pictures (about a tenth more) | 4 MB | 8 MB |
 | Seven more sets (gold is half as big again a frame) | 39 MB | 75 MB |
 | Second pictures, for a paw or tail in front of a hat | 2 MB | 5 MB |
-| **Added** | **about 85 MB** | **about 165 MB** |
-| **Installer, from about 49 MB with the dragon** | **about 135 MB** | **about 215 MB** |
+| Clothes seen from every side (section 4) | 13 MB | 25 MB |
+| **Added** | **about 100 MB** | **about 190 MB** |
+| **Installer, from about 49 MB with the dragon** | **about 150 MB** | **about 240 MB** |
 
 Today's nine puppets are 1.2 MB of SVG, so removing them saves nothing worth having.
 
@@ -121,7 +135,8 @@ rests), four times over.
   puppets are about 5 MB each by the note in `critter.gd`. So the Collection and the Behaviour Book get lighter.
 
 **Why strips of four.** One picture at a time costs a third more on disk (104 MB against 78), since each starts its packing
-from nothing. Four side by side come to the same as whole sheets, eight save another 7%. Four also means the graphics card
+from nothing. Four side by side come to the same as whole sheets, eight save another 7%. Lossless WebP saved 6% on 117 strips, not
+enough for a second format. Four also means the graphics card
 is given a new texture once every four pictures instead of every one.
 
 ## 3. How a drawn critter runs
@@ -148,7 +163,8 @@ those (numbers themselves cannot be blended). The next strip is unpacked ahead o
 reader, as the dragon's sheets are. That costs about six times the processor time and no more memory. It is the way out, not a
 second system to build now.
 
-@@GPU@@
+**Not tried on a screen yet.** A small test project is ready for the test VM: it draws the same pictures both ways, compares them, and times ten and
+twenty-five critters with a new picture every frame. Its result goes here before step 1 starts.
 
 ### What stays of `critter.gd` and `behaviours.gd`
 
@@ -163,8 +179,9 @@ are built on it.
 | Which clip, and the joins between poses | New, taken from the dragon's way: a change of mode waits until the picture has got there |
 | `head_top_px`, `body_centre_px`, `hit_rect`, `region_rect`, `drawn_span` | The same names, answered from the record |
 
-`behaviours.gd` keeps its chances and rests. A drawn critter answers with its clip's own length, which `clip_length` already
-does for the dragon, so its `dur` numbers stop mattering for drawn critters.
+`behaviours.gd` keeps its chances and rests, but not its lengths: a drawn critter's move lasts as long as its clip. Today `duration_of`
+asks the critter (`clip_length`) only for names that begin `clip:`, so "hunt" would still get 2.4 to 3.4 s. Every place that picks a
+length has to ask instead: `duration_of`, `hello` in `main.gd`, `dizzy` in `host.gd`, `pairs.gd`, and the Behaviour Book's stage.
 
 Eight to twenty clips a critter travel by their own path (18 for the kitten: the hunt goes 348 units, about 117 px). The player moves the
 window by the path, stops at the screen's edges, and does not start such a clip without the room for it, as `dragon.gd` does.
@@ -197,9 +214,23 @@ between two is the sum of their reaches, at their sizes, instead of the one gap 
 - Halves that only face each other (sniff, stare, bow) stay in two windows, as now.
 - Halves that touch (tussle, washing, snuggle, sitting together, splash) are drawn in one window for that time. Two windows cannot have
   one critter's arm in front of the other and its body behind. `dragon_pairs.gd` already lends a partner to the dragon's window.
-- **A drawn critter beside a puppet** (a homemade one, or the dragon's partners) plays its half by the old calls: the dragon's scripts drive the
-  partner through `start_behaviour`, `_go_walk` and `_go_loaf`, which all still work.
-- The Behaviour Book replays the real critters, so it needs nothing of its own beyond the same calls.
+- **A drawn critter beside a puppet** (a homemade one) plays its half, and the puppet does today's move.
+- **The dragon's ten scenes need work.** `dragon_pairs.gd` drives the partner by the old calls and by fixed times: `dragon_mouse` has the
+  kitten hunt for 3.05 s and sneeze at 6.25 s, and the new hunt alone is 6.3 s. It also carries the partner into the dragon's own window.
+  Recommended: the drawn critter gets short versions of the few moves those scenes use, and the scenes stay as approved.
+- **The Behaviour Book** replays the real critters through the same calls, and picks its own lengths, so it needs the change above.
+
+### What the drawings ask of the game that today's critters do not
+
+From the chats that drew them, so that `drawn.gd` allows for it from the start:
+
+- **Uneven steps.** The rabbit's hop covers ground by the clip's own amounts, still for part of each hop, and not at one speed.
+- **A bolt with its own clip.** After `near_miss` the rabbit runs with `bound`, not a faster walk.
+- **Time to change pose.** Sitting, standing and turning are clips now, and `hello` and `celebrate` crouch for 0.3 s before
+  they leave the ground, so the jump in `critter.gd` starts later.
+- **Where the wall is.** Each critter's paws are a different way ahead of its middle: rabbit 84 units, hedgehog 57.
+- **Longer moves.** Hunt, ball_up, sneeze, listen, wake_up, sniff, hedgehog_defence, and the rabbit's freeze (2.3 s).
+- **A landing expects a fall of a certain speed,** about 270 to 400 units a second. A small drop needs its own landing, or none.
 
 ### Everything else that touches a critter's parts
 
@@ -208,10 +239,12 @@ between two is the sum of their reaches, at their sizes, instead of the one gap 
 | `gui/critter_view.gd` (Collection, Shop, critter pages, welcome) | Fits by the record's box, not by each sprite's drawn area |
 | `collection.gd` shadows of unmet critters | Their material sits on the whole view, so it should work as it is; check it |
 | `aura.gd`, the royal kitten's floating crown | Hangs from `critter.head`, which drawn critters do not have. Give them that node, moved by the record |
+| `head_height`, `_sprites`, `climbing` | Read from outside: dizzy stars and where pairs look; fitting a preview and the click-through; `host.gd` does not set `climbing` for a critter that uses `edge_place`, so the player must |
+| `_kick_squash`, called by bumps and pokes | Does nothing without springs. The player answers it with the `bump` or `poke` clip |
 | Opacity setting | The new shader must respect it; a test |
 | `golden_kitten.gd` extends `kitten.gd` | Change them together, or give the golden one the old file until its turn |
 | `gui/studio/canvas.gd`, `critters/kit/fixtures.gd` | Read today's kitten, otter and duckling SVGs. Those files stay when the puppets go |
-| Tests on parts or poses: `wear_side_test`, `wear_draw_test`, `real_critter_test`, `collection_memory_test` | Rewritten for drawn critters; the old ones stay for what is still a puppet |
+| Tests on parts or poses: `wear_side_test`, `wear_draw_test`, `real_critter_test`, `collection_memory_test`, `critter_view_test`, `kit_test`, `dragon_pairs_test`, `tickle_test`, `gaits_test` | Rewritten for drawn critters; the old ones stay for what is still a puppet |
 
 ## 4. Clothes
 
@@ -244,7 +277,7 @@ So there are three kinds of item. The counts are my own sorting by name, to be c
 
 **The five face items** are drawn onto each eye by the record, as the kit does now, so they cannot drift off it.
 
-If everything in kind 3 is drawn in every view for every critter that can wear it, that is about 25 MB more on disk (36 items for all, about 11
+If everything in kind 3 is drawn in every view for every critter that can wear it, that is about 25 MB more on disk at 2x (36 items for all, about 11
 for one kind only). Ten-degree steps may be finer than needed: measure 15 before drawing them all. Colours come from the same
 kind of table, so dyes need no extra pictures. The order is by what players own most.
 
@@ -258,8 +291,8 @@ now. Homemade critters made of frames (`kit/frames.gd`) are not moved to the new
 
 ## 6. Order of work
 
-**Step 0. Put 3.6 into `release-3.7`.** The drawn player builds on what the dragon added to `host.gd`, `pairs.gd` and
-`main.gd`. A trial merge today had no conflicts. After 3.6.0 is out, by the overseeing session.
+**Step 0. Put 3.6 into `release-3.7`.** Done on 24 December (451ae3e). The drawn player builds on what the dragon added to
+`host.gd`, `pairs.gd` and `main.gd`.
 
 **Step 1. The kitten, end to end, in the Admin build only.** One chat.
 
@@ -268,14 +301,15 @@ now. Homemade critters made of frames (`kit/frames.gd`) are not moved to the new
 3. The Admin page gets "New kitten" and "New beside old", every move and scene by name, and a line with the time its pictures take.
 4. Kitten and kitten scenes, three clothes (beanie, scarf, glasses), its three looks.
 
-The player build must not carry it: the art and script are left out in `export_presets.cfg`, as `admin.gd` is, and `release.ps1`'s check
-looks for them. `species.gd` keeps today's kitten; only the Admin page swaps the script in, loaded by path.
+Only the Admin build may carry it. In `export_presets.cfg` that preset takes in `*.bin` (no preset does today), and both others, "Windows Desktop"
+and "Windows Steam", leave the new art and scripts out, as they do `admin.gd`. The checks in `release.ps1` and `tests.yml` look for them by name.
+The presets and `release.ps1` belong to the Steam chat, so the change is agreed with it. `species.gd` keeps today's kitten; only the Admin page swaps the script in, loaded by path.
 
 *It is proved by:*
 
 | Check | Passes when |
 |---|---|
-| A new `drawn_test.gd`, for any drawn folder | Every clip's pictures unpack; every clip starts and ends on a named pose; every mode, idle and scene of the species has a clip; joins never cut; the box stays in the window |
+| A new `drawn_test.gd`, for any drawn folder | Every clip's pictures unpack; every clip starts and ends on a named pose; every mode, idle and scene of the species has a clip, and so do the perk moves, `hello`, `dizzy` and `tickle`; joins never cut; the box stays in the window |
 | Existing tests | All pass, for puppets and homemade critters too |
 | A critter's own work, ten kittens, same machine and moment | No more a tick than the puppet's (measured now: 133 microseconds a tick, the dragon 186) |
 | Unpacking | Worst strip under 2 ms |
@@ -286,6 +320,9 @@ looks for them. `species.gd` keeps today's kitten; only the Admin page swaps the
 | The settings tour | Every window on the screen as drawn |
 | **The developer, with it on the desktop** | It is still the kitten, and every move makes sense on sight |
 
+Before it starts, the Behaviour Book's pull request (hstagg/critter-overlay#232) is merged: it changes `pairs.gd`, `critter.gd` and the Admin page too.
+Until the art is approved it is not in git, so on GitHub `drawn_test.gd` finds no folder. It then says plainly that it checked nothing.
+
 **Step 2. Freeze what is shared.** The file format, `drawn.gd`'s calls and `drawn_test.gd`, merged and written up in
 `design/studio/kit.md`. Nothing else starts before this, or five chats build on something that moves.
 
@@ -295,13 +332,16 @@ looks for them. `species.gd` keeps today's kitten; only the Admin page swaps the
 
 **Step 5. The switch.** `species.gd` points at the drawn critters for everyone. The old scripts and most of the SVGs go in a later release, once nobody
 needs the way back. The full release check on the built installer, both editions, and an update from the last release: it now
-downloads two or three times as much.
+downloads three to five times what 3.6 does.
 
 ## 7. Five chats at once
 
 | Chat | Owns, and nobody else edits |
 |---|---|
-| Kitten (lead) | `critters/drawn.gd` and its shader, `kit_export.py`, `drawn_test.gd`, `host.gd`, `pairs.gd`, `species.gd`, `critter_view.gd`, the Admin page; both kittens |
+| Kitten (lead) | Everything shared: `critters/drawn.gd` and its shader, `critter.gd`, `behaviours.gd`, `host.gd`, `pairs.gd`, `main.gd`, `species.gd`, `aura.gd`, `critter_view.gd`, the Admin page, `kit_export.py`, `drawn_test.gd` |
+| Clothes (one chat, or the first to finish its critters) | `wear.gd`, `kit_wear.py`, and a folder of its own, `art/drawn/wear/<item>/`, for all ten heads |
+| The dragon's | `dragon_pairs.gd` and `dragon.gd`, if a scene has to change |
+| Steam | The export presets, `release.ps1`, `tests.yml` |
 | Rabbit and hedgehog | Their two species files, their folders in `art/drawn/`, their design scripts |
 | Otter and squirrel | The same for theirs |
 | Duckling and turtle | The same |
@@ -309,14 +349,16 @@ downloads two or three times as much.
 
 - A species chat's pull request touches only its own files. If it needs a change in a shared one, it asks the lead for it.
 - Species-only tests go in the species' own test file, never in a shared one.
-- Clothes are split by item, not by species: one chat models an item, and draws it on all ten heads. Three chats can do that at once.
+- Clothes are split by item, not by species, in their own folder. More than one chat can draw items at once; only one edits `wear.gd`.
+- **What breaks first is the lead,** with four chats waiting on it. So the lead has no critter to finish in step 3 but the golden kitten, and step 2 is
+  not over until a second critter (the hedgehog: smallest set, and unlike the kitten) has run in the Admin build without a change to a shared file.
 - A scene between two species belongs to the chat of the critter that walks over.
 - One local test run at a time on the developer's PC (`run-tests.ps1` waits its turn); windowed runs on the VM, one chat at a time.
 
 ## 8. Risks
 
 - **The repository grows by the size of the art, and again each time it is redrawn.** Its history is 174 MB today, and every look at
-  2x would add about 165. So art is committed once, when the developer has approved that critter, in one commit a critter.
+  2x would add about 190. So art is committed once, when the developer has approved that critter, in one commit a critter.
   Earlier builds take it from the drawing machine. If that is still too much, the art could be kept outside git; that is a new
   tool, so it would be asked first.
 - **The update is a bigger download.** The updater resumes a broken download, so it is a wait, not a fault. itch and Steam send
@@ -339,4 +381,4 @@ downloads two or three times as much.
 - **Video memory today,** 49 to 78 MB, is from the soak run of 65 minutes in `docs/v3-soak-report.md`.
 - **The seven extra sets, the clothes total and the installer total are sums from those numbers,** not files that exist. Gold was
   measured on ten clips.
-- **Not measured:** anything on a real graphics card; the game with a drawn critter in it, since there is none; 1.5x against 2x by eye.
+- **Not measured:** anything on a real graphics card, or the shader on any screen; the game with a drawn critter in it, since there is none; 1.5x against 2x by eye.
