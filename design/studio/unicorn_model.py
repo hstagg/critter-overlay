@@ -209,6 +209,7 @@ def model(p, version=''):
                       (at(skull(180, -30, 0.95)) + withers) / 2 + B @ v3(0, 4, -9), withers + B @ Lc @ v3(0, 2, -4)], [11, 16, 17, 16, 13, 8], 2, 7)
     Fb = B @ v3(0, 0, 1)
     for sd in (1, -1):
+        rope(s, 'nape' + ('l' if sd > 0 else 'r'), [at(skull(180 - sd * a, e, f)) for a, e, f in ((40, 66, 0.97), (38, 40, 0.99), (34, 12, 1.0), (27, -16, 0.97), (16, -34, 0.92))], [9, 14, 15, 13, 8], 3 if sd > 0 else 4, 7)
         q = at((sd * SKULL[0] * 0.70, SKULL[1] * 0.58, -SKULL[2] * 0.36))
         pts = [q]
         for i in range(5):
