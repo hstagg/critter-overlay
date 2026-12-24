@@ -12,7 +12,7 @@ from kit_act import act, add, blink, both, bump, hold, wave
 from kit_out import Clip
 from panda_clips import EARS, POSES as P0, SPECIES, TAU, W0, breathe, but, pair, seat, shaking
 from panda_model import LOOKS, SIT, STAND, model
-from scene_parts import all_feet, bounce, dozing, faced, knock, putter, rooted
+from scene_parts import all_feet, bounce, dozing, faced, knock, putter, rooted, RUN
 
 USES = ('panda_model', 'panda_poses', 'panda_clips', 'panda_scenes', 'scene_parts', 'kit_act')
 POSES, CLIPS, REACH = dict(P0), {}, {}
@@ -77,7 +77,7 @@ scene('play_bow-b', RP, seat([(0, SIT), (0.16, dict(look=(4.0, 0.0), hyaw=22.0, 
 
 # --- one washes the other --------------------------------------------------------------------------------------------------------------------
 RGA, RGB = 118.0, 94.0
-GA = put(but(A_IN, hyaw=58.0, hpitch=2.0, lid_l=1.0, lid_r=1.0), RGA + 6, 84)
+GA = put(but(A_IN, hyaw=58.0, hpitch=2.0, lid_l=1.0, lid_r=1.0), RGA + 6, 75)
 GB = root(but(SIT, yaw=12.0, chest=(4, 95, 4), head=(9, 138, 20), hyaw=8.0, hroll=-13.0, ear_l=-6.0, ear_r=-10.0, **JOY))
 POSES.update({'groom-a': GA, 'groom-b': GB})
 
@@ -137,18 +137,18 @@ OFF = 0.24                                                              # their 
 
 def bumped(late, side):
     a, b = OFF, OFF + 0.36 + late
-    go = lambda t: (knock(t) if t < OFF else 15.0 - 53 * float(K.ease((t - OFF) / (0.36 + late))) + 24 * float(K.ease((t - 1.58 - late) / 0.30)) - 14 * float(K.ease((t - 2.10 - late) / 0.26)), (9 - 60 * late) * max(0.0, math.sin(math.pi * (t - a) / (b - a))) if a < t < b else 0.0)
+    go = lambda t: (knock(t) if t < OFF else RUN + 15.0 - 53 * float(K.ease((t - OFF) / (0.36 + late))) + 31 * float(K.ease((t - 1.58 - late) / 0.28)) - 21 * float(K.ease((t - 2.14 - late) / 0.26)), (9 - 60 * late) * max(0.0, math.sin(math.pi * (t - a) / (b - a))) if a < t < b else 0.0)
     feet = {f: [(a, b, [((a + b) / 2, (STAND[f][0] * 1.1, 10 if f[0] == 'f' else 5, STAND[f][2] + (16 if f[0] == 'f' else 10)), 16)])] for f in ('fl', 'fr', 'bl', 'br')}
     feet['fr'] += [(1.22 + late, 1.38 + late, 5), (1.58 + late, 1.74 + late, 6), (2.12 + late, 2.26 + late, 5)]
     feet['fl'] += [(1.30 + late, 1.46 + late, 5), (1.68 + late, 1.86 + late, 6), (2.22 + late, 2.36 + late, 5)]
     feet['bl'] += [(1.62 + late, 1.80 + late, 5), (2.16 + late, 2.30 + late, 4)]
     feet['br'] += [(1.72 + late, 1.90 + late, 5), (2.26 + late, 2.40 + late, 4)]
-    f = act(2.5, [(0, but(W0, hyaw=46.0)), (0.10, but(STAND, hyaw=46.0, head=(0, 109, 58))), (0.12, dict(lid_l=1.0, lid_r=1.0, tight=1.0, cheek=0.5)),      # it does not see it coming
-                  (OFF - 0.01, but(STAND, hyaw=44.0, head=(0, 105, 49), cheek=0.8, chest=(0, 60, 14), hip=(0, 65, -30), broad=1.14, lid_l=1.0, lid_r=1.0, tight=1.0, ear_l=-22.0, ear_r=-22.0)),
+    f = act(2.5, [(0, W0), (0.10, but(STAND, hyaw=40.0, head=(0, 109, 58))), (0.12, dict(lid_l=1.0, lid_r=1.0, tight=1.0, cheek=0.5)),      # it does not see it coming
+                  (OFF - 0.01, but(STAND, hyaw=39.0, head=(0, 105, 49), cheek=0.8, chest=(0, 60, 14), hip=(0, 65, -30), broad=1.14, lid_l=1.0, lid_r=1.0, tight=1.0, ear_l=-22.0, ear_r=-22.0)),
                   (0.33 + late, dict(lid_l=0.0, lid_r=0.0, tight=0.0, wide=1.14)), (0.44 + late, but(STAND, hyaw=34.0, hip=(0, 54, -32), hip_p=24.0, chest=(0, 74, 16), chest_p=30.0, head=(0, 122, 34), hpitch=14.0, wide=1.14, ear_l=-14.0, ear_r=-14.0)),
                   (0.66 + late, but(STAND, hyaw=32.0, yaw=80.0, hip=(0, 41, -34), hip_p=36.0, chest=(0, 72, 10), chest_p=38.0, head=(0, 114, 34), hpitch=4.0, broad=1.30, wide=1.16, fl=(26, 0, 34), fr=(-26, 0, 30))),
                   (0.82 + late, dict(hip=(0, 46, -34), chest=(0, 77, 10), head=(0, 121, 32), broad=1.18)), (1.08 + late, dict(wide=1.0)), (1.30 + late, but(STAND, hip=(0, 63, -30), hip_p=-8.0, chest=(0, 58, 28), head=(0, 104, 62), hyaw=36.0)), (1.52 + late, but(STAND, look=(3.0, 0.0))),
-                  (1.84 + late, but(STAND, chest=(0, 62, 34), hip=(0, 61, -26), head=(0, 104, 70), hyaw=42.0, hpitch=1.0, look=(2.0, 0.0), ear_l=6.0, ear_r=6.0)), (1.94 + late, dict(JOY, head=(0, 100, 71), hpitch=-5.0)), (2.10 + late, dict(head=(0, 106, 69), hpitch=4.0)),      # sorry; no, my fault
+                  (1.84 + late, but(STAND, chest=(0, 62, 34), hip=(0, 61, -26), head=(0, 104, 70), hyaw=38.0, hpitch=1.0, look=(2.0, 0.0), ear_l=6.0, ear_r=6.0)), (1.94 + late, dict(JOY, head=(0, 100, 71), hpitch=-5.0)), (2.10 + late, dict(head=(0, 106, 69), hpitch=4.0)),      # sorry; no, my fault
                   (2.3, but(STAND, happy=1.0, lid_l=1.0, lid_r=1.0)), (2.5, STAND)],
             feet, path=go, lag=EARS, over=both(shaking(2.5, 0.82 + late, 1.18 + late, 0.5 * side), blink(1.42)))
     return f, go
@@ -156,7 +156,7 @@ def bumped(late, side):
 
 for h, late, side in (('a', 0.0, 1), ('b', 0.06, -1)):
     f, g = bumped(late, side)
-    scene('bump-' + h, 130.0, f, 2.5, None, 'stand', fps=30, path=g)
+    scene('bump-' + h, 130.0 + RUN, f, 2.5, None, 'stand', fps=30, path=g)
 
 # --- panda_snuggle: a big slow friend shuffles up, leans on you, and falls asleep on you ---------------------------------------------------------------------
 # It starts sat, 28 units short. Two shuffles close the gap; then the whole weight comes over. The friend (`-b`) sits still, takes the
