@@ -149,7 +149,9 @@ end;
 
 // Closes a running copy, found by its single-instance mutex: asked to close
 // (taskkill without /F, which v3 answers by saving and quitting), then ended
-// if it still holds the mutex after GraceMs.
+// if it still holds the mutex after GraceMs. With its welcome or its report
+// window up v3 does not quit, and is ended without a save: up to a minute of
+// progress goes with it (it saves every 60 s).
 //
 // Installing closes v2.0 (the Python app). Its mutex is not v3's, so nothing
 // else waits for it, and it minimises when asked to close, so Restart Manager

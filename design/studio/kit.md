@@ -30,6 +30,26 @@ make it seamless:
 - A version whose markings differ from side to side (the calico) sets `handed=True` in its `Look`: the same solved frames
   are coloured twice, so it costs memory in the game but no new drawing.
 
+## Quills, tufts and feathers
+
+`s.spike(group, root, tip, width, n, bend)` draws one flat pointed leaf on the surface that faces `n`, and `s.fleck(...)` a
+rounded pale one lying on it. A quill keeps its place on the skin from frame to frame; only its angle changes. Give the
+group `plain=True` so that only the coat's outline gets a line. `s.line` and `Face(fine=...)` set a finer pen, for an animal
+the game draws much smaller than the rest (the hedgehog: 2.7 and 0.6).
+
+## Faces: what the first critics caught
+
+- **The far eye** is drawn whole inside the face or not at all: the kit slides it in from the edge, and a sliver has no shine.
+- **`grin=1`** opens the mouth as a wide smile with its corners up. A round open mouth (`grin=0`) is a yawn, a sneeze or a
+  fright; used for play it looks alarmed. Raise the lower lids a little with it (`lid` about 0.1).
+- **`light`**: a turn ends as its own mirror image, so set `light=-1` once the eyes are shut in the middle of it, or the big
+  shine jumps across at the join. `kit_act.mirror` flips it for you.
+- **Never hold a half-shut eye.** Open, narrowed to about 0.2, or shut; pass the rest in one or two frames.
+- **`tongue`** comes straight out of the mouth when the head is side-on, so a lick can be seen.
+- **Nothing moves alone.** When a head turns on a sitting body, the chest follows by about a tenth, a little late, and the
+  tail answers (`along` in `kitten_clips.py`). A held pose breathes.
+- **Feet stay where they were put** through a crouch or a reach; if one has to move, it is lifted and set down (`planted`).
+
 ## Named poses
 
 A clip starts and ends on one of these exactly (`check` measures it), and only here may the game change clips:
@@ -66,6 +86,12 @@ ears and tails a `lag`, and by adding a key past the pose. The frames' JSON says
 `kit_act.act(T, keys, steps, path, lag, over)` writes a move as body poses at times while the feet stay where they are put
 down. Give `steps` for each foot that moves; everything else about feet follows. `over` lays breathing, a wiggle or a
 blink on top. `kitten_clips.py` is 43 examples; the hunt uses all of it.
+
+## Deep fur
+
+`s.limb(..., rest=(start, length), fluff=(depth, period))` gives a chain of limbs one coat of rounded tufts, `period` apart
+and counted from `start`, so they do not crawl as the tail bends. Put the chain in a group with `inner=` about twice the
+depth, or every tuft gets a line of its own. The squirrel's tail is `fluff=(10.5, 23)` and `inner=20`.
 
 ## The record
 

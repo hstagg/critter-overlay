@@ -13,7 +13,7 @@ import kit as K
 from kitten_model import SKULL, tabby
 
 GOLD, DEEP, GEM = '#FAD260', '#D69628', '#F07FA8'
-BODY = {'skull': ((0, 0, 0), tuple(SKULL), 46), 'hip': ((0, 0, -34), (42, 39, 42), 22), 'belly': ((0, 0, 0), (41, 35, 34), 10), 'chest': ((0, 0, 34), (38, 37, 36), 14)}
+BODY = {'skull': ((0, 0, 0), tuple(SKULL), 70), 'hip': ((0, 0, -34), (42, 39, 42), 26), 'belly': ((0, 0, 0), (41, 35, 34), 10), 'chest': ((0, 0, 34), (38, 37, 36), 14)}
 
 
 def _specks():
@@ -35,7 +35,7 @@ def polish(col, q, part, n):
     """Two soft bands of sheen, then the glitter."""
     s = 0.80 * n[:, 0] - 0.45 * n[:, 1]                                 # slanting, as on the approved drawing
     ends = np.clip((n[:, 2] - 0.15) * 4, 0, 1) * np.clip((n[:, 1] + 0.35) * 2.2, 0, 1)
-    band = (np.clip((0.090 - np.abs(s + 0.50)) / 0.03, 0, 1) * 0.40 + np.clip((0.028 - np.abs(s + 0.33)) / 0.015, 0, 1) * 0.32) * ends
+    band = (np.clip((0.125 - np.abs(s + 0.52)) / 0.03, 0, 1) * 0.42 + np.clip((0.030 - np.abs(s + 0.32)) / 0.015, 0, 1) * 0.32) * ends
     fur = np.isin(part, ('skull', 'hip', 'belly', 'chest', 'tail', 'ear', 'thigh', 'cheeks'))
     pale = col.min(-1) > 200                                            # not on the muzzle and paws
     col = col + (np.array([255, 252, 232], np.float32) - col) * (band * fur * ~pale)[:, None]
@@ -47,7 +47,7 @@ def polish(col, q, part, n):
             if len(k):
                 m = n[k].mean(0) + t
                 flare = max(0.0, float(m @ SUN) / max(1e-6, float(np.linalg.norm(m))))
-                r = 1.5 + 2.2 * max(0.0, flare - 0.80) / 0.20
+                r = 1.8 + 2.0 * max(0.0, flare - 0.80) / 0.20
                 e = q[k] - p
                 star = np.sqrt(np.abs(e[:, 0])) + np.sqrt(np.abs(e[:, 1]) + np.abs(e[:, 2]) * 0.5) if r > 2.2 else np.sqrt((e ** 2).sum(1)) / 1.0
                 hit = star < (math.sqrt(r * 1.9) if r > 2.2 else r)
@@ -58,4 +58,5 @@ def polish(col, q, part, n):
 def look(**k):
     lk = tabby(GOLD, DEEP, finish=polish, **k)
     lk.parts.update({'gem': GEM, 'tuft': GOLD})
+    lk.marks.append(('#FFD9E8', ('gem',), lambda q: (q[:, 0] + 3.4) ** 2 + (q[:, 1] - 4) ** 2 < 4.5))
     return lk
