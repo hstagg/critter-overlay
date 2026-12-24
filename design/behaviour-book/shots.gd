@@ -3,7 +3,9 @@ extends SceneTree
 ## window with a stand-in game behind it (godot/book_page_test.gd's), part-way
 ## through being filled. It opens a window, so it runs on the test VM:
 ##   godot --path godot --script <repo>/design/behaviour-book/shots.gd -- OUT [film]
-## Writes OUT/<theme>-<view>.png, and with film OUT/film/NNNN.jpg at 30 a second.
+## Writes OUT/<theme>-<view>.png, and with film OUT/film/NNNN.jpg at 24 a second:
+## for the film add --fixed-fps 48 to Godot's own flags, so it is at true speed
+## however slowly the machine draws.
 
 const Tested := preload("res://book_page_test.gd")
 const Kept := preload("res://ui_kept_test.gd")
@@ -184,10 +186,11 @@ func _film() -> void:
 	w.rebuild(false)
 	w.show()
 	var n := 0
-	for part in [[func(): pass, 1.6], [func(): b.open_list({"chapter": "friends"}), 7.0], [func(): _turn("pair:hedgehog_defence"), 2.4],
+	for part in [[func(): pass, 1.6], [func(): b.open_list({"chapter": "friends"}), 8.5], [func(): _turn("pair:hedgehog_defence"), 2.4],
 			[func(): _turn("move:belly_roll"), 4.0], [func(): _turn("pair:sniff"), 6.0]]:
 		part[0].call()
-		for i in int(part[1] * 30.0):
+		for i in int(part[1] * 24.0):
+			await process_frame
 			await process_frame
 			w.get_texture().get_image().save_jpg(out.path_join("film/%04d.jpg" % n), 0.92)
 			n += 1

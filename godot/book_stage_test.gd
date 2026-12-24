@@ -6,6 +6,7 @@ extends SceneTree
 ## Run: godot --headless --path godot --script res://book_stage_test.gd
 
 const Stage := preload("res://gui/book_stage.gd")
+const CritterView := preload("res://gui/critter_view.gd")
 const Pairs := preload("res://pairs.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Species := preload("res://species.gd")
@@ -107,6 +108,25 @@ func _initialize() -> void:
 		check(fs.playing, "%s: until it is played" % f[0])
 		fs.queue_free()
 		await process_frame
+
+	# Nobody is cut off by the stage's sides, tails and leaps included, and
+	# once a scene is over they stay to be looked at.
+	for q in [["bump", ["otter", "rabbit"]], ["near_miss", ["golden_kitten", "rabbit"]], ["panda_snuggle", ["panda", "otter"]], ["stretch", ["otter"]], ["hunt", ["golden_kitten"]]]:
+		var t = Stage.make(q[0], q[1].map(func(sp): return [sp, "", ""]), 478, 256, q[1].size() > 1)
+		root.add_child(t)
+		t.set_process(false)
+		t.play()
+		var out := 0.0
+		var after := 0.0
+		while after < 8.0 and t.plays < 2:
+			t.step(DT)
+			after += DT if not t.playing else 0.0
+			for st in t.stands:
+				var r: Rect2 = CritterView.drawn_rect(st.critter)
+				out = maxf(out, maxf(-r.position.x, r.end.x - 478.0))
+		check(out < 1.0, "%s stays on the stage (%.0f px over)" % [q[0], out])
+		check(t.stands.all(func(st): return st.critter.mode != "walk"), "%s: they stay when it is over" % q[0])
+		t.queue_free()
 
 	# Watch again, pressed whenever: the scene starts as it did the first time.
 	var again = Stage.make("near_miss", [["kitten", "", ""], ["rabbit", "", ""]], 482, 256)

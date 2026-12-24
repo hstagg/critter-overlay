@@ -32,11 +32,13 @@ const Critter := preload("res://critters/critter.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Book := preload("res://book.gd")
 const Host := preload("res://host.gd")     # its confetti and its dizzy stars
+const CritterView := preload("res://gui/critter_view.gd")   # measures what a critter draws
 
 const FPS := 24.0                  # as critter_view.gd: a preview redraws the whole window
 const MAX_STEP := 0.1              # s: a stall is not played as a jump
 const WALK_IN := 70.0              # px at zoom 1 the one coming over walks, before the act
 const MARGIN := 10.0               # px kept clear at the stage's edges
+const UNDER := 16.0                # and under the feet: a roll or a kick dips below them
 
 signal ended                       # the scene has played to its end
 
@@ -87,6 +89,7 @@ class Stand extends Node:
 	var foot_drop := 50.0
 	var spin: Node2D
 	var track: Node2D
+	var reach := 0.0                # how far it draws to either side of its middle
 	var centre_off := Vector2.ZERO  # the dragon's ring moves a window; here nothing needs to
 
 	func feet_on_screen() -> Vector2:
@@ -137,7 +140,41 @@ func _build(name: String, cast: Array, w: int, h: int, for_two: bool) -> void:
 	for key in Critter._textures:
 		if not before.has(key):
 			_loaded[key] = true
+	_make_room(w, h)
 	_place_cast()
+
+
+func _make_room(w: int, h: int) -> void:
+	# An otter's tail goes a long way behind it: the stage is as wide as this
+	# cast needs, and each one's walk stops while all of it is still on it.
+	var reach := []
+	for st in stands:
+		var far := 40.0
+		st.place()
+		for way in [-1, 1]:
+			st.critter.facing = way
+			st.critter.want_facing = way
+			st.critter.tick(1.0 / 30.0)
+			var r: Rect2 = CritterView.drawn_rect(st.critter)
+			var x: float = st.critter.position.x * holder.scale.x
+			far = maxf(far, maxf(x - r.position.x, r.end.x - x) / holder.scale.x)
+		reach.append(far + 8.0)   # a stride is a little longer than a sit
+	var need := MARGIN * 2.0
+	for far in reach:
+		need += far * (2.0 if solo else 1.0)
+	if not solo:
+		need += (_gap() + WALK_IN) * Critter.zoom
+	var k := minf(holder.scale.x, w / need)
+	holder.scale = Vector2(k, k)
+	area = Rect2(Vector2.ZERO, Vector2(w, h) / k)
+	for i in stands.size():
+		stands[i].reach = reach[i]
+		stands[i].world.left_x = area.position.x + MARGIN + reach[i]
+		stands[i].world.right_x = area.end.x - MARGIN - reach[i]
+
+
+func _gap() -> float:
+	return float(Pairs.PAIRS[scene][5]) if Pairs.PAIRS.has(scene) else 64.0
 
 
 static func room_for(name: String, for_two: bool, cast: Array) -> Vector2:
@@ -171,14 +208,11 @@ func _stand(c: Array, z: float) -> Stand:
 	st.spin.add_child(st.track)
 	var g := Ground.new()
 	g.host = st
-	g.left_x = area.position.x + MARGIN + 30.0 * z
-	g.right_x = area.end.x - MARGIN - 40.0 * z
 	st.world = g
 	st.add_child(g)
 	add_child(st)
-	st.y = area.end.y - MARGIN
 	var cr = Species.row(st.species)["script"].new()
-	cr.idles = Species.row(st.species)["idles"]
+	cr.idles = []   # it does the page's own scene and nothing else
 	cr.species = st.species
 	cr.version = st.version
 	if st.variant != "" and cr.has_method("set_variant"):
@@ -197,6 +231,8 @@ func _place_cast() -> void:
 	# Where each stands before the scene: the partner right of the middle,
 	# facing the one that comes over from the left, so they meet about it.
 	var z: float = Critter.zoom
+	for st in stands:
+		st.y = area.end.y - UNDER
 	if solo:
 		var a: Stand = stands[0]
 		a.critter.position.x = area.get_center().x
@@ -209,12 +245,11 @@ func _place_cast() -> void:
 		return
 	var a: Stand = stands[0]
 	var b: Stand = stands[1]
-	var gap: float = (float(Pairs.PAIRS[scene][5]) if Pairs.PAIRS.has(scene) else 64.0) * z
+	var gap := _gap() * z
 	var mid := area.get_center().x
-	b.critter.position.x = mid + gap * 0.5
-	a.critter.position.x = b.critter.position.x - gap - WALK_IN * z
+	a.critter.position.x = maxf(a.world.left_x, mid - gap * 0.5 - WALK_IN * z)
+	b.critter.position.x = minf(b.world.right_x, a.critter.position.x + gap + WALK_IN * z)
 	for st in stands:
-		st.y = area.end.y - MARGIN
 		st.critter.act = ""
 		st.critter.act_pending = ""
 		st.critter.paired = false
@@ -274,8 +309,8 @@ func play() -> void:
 		var a: Stand = stands[0]
 		var b: Stand = stands[1]
 		var z: float = Critter.zoom
-		a.critter.position.x = area.get_center().x - 90.0 * z
-		b.critter.position.x = area.get_center().x + 90.0 * z
+		a.critter.position.x = maxf(a.world.left_x, area.get_center().x - 90.0 * z)
+		b.critter.position.x = minf(b.world.right_x, area.get_center().x + 90.0 * z)
 		for st in stands:
 			st.critter._go_walk()
 			st.critter.mode_left = INF
@@ -306,11 +341,34 @@ func step(delta: float) -> void:
 	for st in stands:
 		st.critter.tick(delta)
 		st.place()
+		_keep_on(st)
 	if solo:
 		_extras(delta)
+	if not playing and not frozen:
+		_rest()
 	if playing and _over():
 		playing = false
 		ended.emit()
+
+
+func _keep_on(st: Stand) -> void:
+	# A leap or a tumble stretches further than its walk's end allows for.
+	var r: Rect2 = CritterView.drawn_rect(st.critter)
+	var over := maxf(0.0, -r.position.x) - maxf(0.0, r.end.x - area.end.x * holder.scale.x)
+	st.spin.position.x += over / holder.scale.x
+
+
+func _rest() -> void:
+	# The scene is over: they stay where they are, sitting, so the page ends
+	# on them. One running off gets to finish.
+	for st in stands:
+		var cr = st.critter
+		if cr.act != "" or pairs.bolts.any(func(bo): return bo[0] == st):
+			continue
+		if cr.mode == "walk":
+			cr._go_sit()
+		if cr.mode == "sit":
+			cr.mode_left = INF
 
 
 func freeze(part: float) -> void:
