@@ -28,8 +28,8 @@ LINE = '#6B4A3A'
 # dome: the top of the skull as one egg; side: half the width a thing on the ears hangs at; brow: where a hat's front edge sits, above the eyes;
 # floor: a neck lower than this is too near the floor for anything to hang from it; perch: the middle of a small thing sat on top; neck: a scarf's ring, how far it hangs, and the chest it lies on; tall: the head's height to its width
 FIT = dict(
-    otter=dict(head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=22.0, perch=44.0, across=30.0, crown=48.0, neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64)),
-    squirrel=dict(head=squirrel_head, dome=((0, 4, -4), (67, 50, 49)), side=74.0, ear=-6.0, brow=25.0, perch=49.0, across=33.0, crown=54.0, neck=(27, 25, 6), chest=(28, 26, 26), tall=0.68, blade=0.72, floor=44, face=(72, 47), hood=(89, 65, 62)),
+    otter=dict(head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=22.0, perch=44.0, across=30.0, crown=48.0, lie=(15, 32), neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64)),
+    squirrel=dict(head=squirrel_head, dome=((0, 4, -4), (67, 50, 49)), side=74.0, ear=-6.0, brow=25.0, perch=49.0, across=33.0, crown=54.0, lie=(10, 10), neck=(27, 25, 6), chest=(28, 26, 26), tall=0.68, blade=0.72, floor=44, face=(72, 47), hood=(89, 65, 62)),
 )
 
 
@@ -81,7 +81,7 @@ def hat(build, look, keep, over=False):
 
 # An end that hangs is shorter the nearer the neck is to the floor, in steps: (share of the height where it would touch, share of the end).
 # Taken away in one step, it was seen to vanish.
-ENDS = ((1.12, 0.75), (0.95, 0.5), (0.8, 0.25), (0.68, 0.0))
+ENDS = ((1.12, 0.75), (0.95, 0.5), (0.8, 0.25), (0.68, 0.1), (0.58, 0.0))
 
 
 def necklace(build, look, keep, hangs=(), lies=(), bare=False, ends=()):
@@ -189,7 +189,7 @@ def cap(s, R, f):
     s.egg('peak', R @ v3(0, f['brow'] + 7, cz + r[2] * 0.72), (38, 5, 46), R @ rot(0, 4), part='peak', rest=((0, 0, 0), (38, 5, 46)), cut=[((0, 0, -1), 14.0)])
 
 
-BADGE = lambda q: (q[:, 2] > 0) & star(np.stack([q[:, 0] * 0.8, (q[:, 1] - 47) * 0.8, q[:, 2]], 1))
+BADGE = lambda q: (q[:, 2] > 0) & star(np.stack([q[:, 0] * 0.8, (q[:, 1] - 54) * 0.8, q[:, 2]], 1))
 CAP = K.Look('#E4505C', {'peak': '#FFFFFF'}, [('#B83A45', ('cap',), lambda q: (np.abs(np.degrees(np.arctan2(q[:, 0], q[:, 2])) % 60 - 30) < 1.6) & (q[:, 1] > 0)), ('#FFFFFF', ('cap',), BADGE)])
 
 
@@ -257,9 +257,10 @@ def kelp(s, R, f, end=1.0):
     """end: how much of its long end there is."""
     rx, rz, drop = f['neck']
     s.group('kelp', k=3)
-    loop(s, 'kelp', ring(R, rx + 1, -drop, rz + 1, 0, 5), 9.0, 'kelp')
+    tuck = 0.5 * (1 - end) if end else 0.8                                                              # and up under the chin, as it lies down
+    loop(s, 'kelp', ring(R, rx + 1, -drop + 10 * tuck, rz + 1 - 9 * tuck, 0, 5 - 10 * tuck), 9.0, 'kelp')
     s.group('frond', k=6)                                                      # and one long wavy end
-    pts = [R @ v3(rx * 0.5 + 5.5 * math.sin(1.25 * i), -drop - 4 - 6.4 * i * end, rz + 4 - 0.1 * i * i) for i in range(6 if end else 0)]
+    pts = [R @ v3(rx * 0.5 + 5.5 * math.sin(1.25 * i), -drop - 4 + 10 * tuck - 6.4 * i * end, rz + 4 - 9 * tuck - 0.1 * i * i) for i in range(6 if end else 0)]
     for i, (a, b) in enumerate(zip(pts, pts[1:])):
         s.limb('frond', a, b, 6.8 - 0.4 * i, 6.4 - 0.4 * i, flat=0.75, near=R @ v3(0, 0, 1), part='frond')
 
@@ -282,7 +283,7 @@ BOW = K.Look('#E4505C', {'knot': '#C93C48'}, [('#FFFFFF', ('bow',), DOTS)])
 
 LENS = ['cap', 'lens1', 'lens-1']
 ITEMS = dict(
-    aviator_cap=hat(aviator, AVIATOR, LENS, True), disco_headphones=hat(headphones, PHONES, ['band', 'cup1', 'cup-1']), confetti_crown=hat(crown, CROWN, ['points', 'base'] + ['gem%d' % i for i in range(8)]),
+    aviator_cap=hat(aviator, AVIATOR, LENS, True), disco_headphones=hat(headphones, PHONES, ['band', 'cup1', 'cup-1'], True), confetti_crown=hat(crown, CROWN, ['points', 'base'] + ['gem%d' % i for i in range(8)]),
     baseball_cap=hat(cap, CAP, ['cap', 'button', 'peak'], True), frog_hood=hat(hood, HOOD, ['hood', 'eye1', 'eye-1'], True), bow_tie=necklace(bow_tie, BOW, ['bow', 'knot']),
     acorn_cap=hat(acorn_cap, ACORN, ['cap', 'stalk']), acorn_pendant=necklace(pendant, ACORN, ['cord', 'nut', 'nutcap'], ('nut', 'nutcap')), shell_clip=hat(shell, SHELL, ['shell', 'hinge']), kelp_scarf=necklace(kelp, KELP, ['kelp', 'frond'], ends=[lambda s, R, f, e=e: kelp(s, R, f, e) for _, e in ENDS]))
 OWN = dict(otter=('shell_clip', 'kelp_scarf'), squirrel=('acorn_cap', 'acorn_pendant'))
@@ -344,6 +345,33 @@ SIDED = ('shell_clip', 'kelp_scarf', 'scarf', 'tricorn', 'toy_sword', 'jester_ha
 FLIP = lambda im: im.transpose(Image.FLIP_LEFT_RIGHT)
 
 
+def seen(yaw, pitch, tilt):
+    """The kit rolls a head about its own nose; a worn picture turns on the screen. The same place as (yaw, pitch, turn on the screen), exactly."""
+    R, out = rot(yaw, pitch, tilt), []
+    for sg in (1, -1):                                                          # there are two answers: take the one that turns less
+        t = math.atan2(-sg * R[1, 0], sg * R[0, 0])
+        Q = np.array([[math.cos(t), -math.sin(t), 0], [math.sin(t), math.cos(t), 0], [0, 0, 1]]) @ R
+        out.append([math.degrees(a) for a in (math.atan2(-Q[2, 0], Q[0, 0]), math.atan2(Q[1, 2], Q[1, 1]), t)])
+    return min(out, key=lambda q: abs(q[2]))
+
+
+def leans(yaw, pitch, tilt):
+    """Which way its top leans on the screen, yaw and pitch left as they are. For the neck: side on, as in every walk, seen() swings
+    from 90 to -90 between two frames."""
+    flat, t = rot(yaw, pitch), math.radians(tilt)
+    up = flat[:, 0] * math.sin(t) + flat[:, 1] * math.cos(t)
+    return yaw, pitch, (math.degrees(math.atan2(up[0], up[1]) - math.atan2(flat[0, 1], flat[1, 1])) + 180) % 360 - 180
+
+
+def leaning(r):
+    """The record with its angles as a worn picture needs them: with the kit's own, a hat leans the wrong way as a critter walks away. Found
+    by the panda and unicorn chat; its lasting place is `kit_wear.lay`, and then this goes. A record that is right already says so
+    (`leans`), so that it is never done twice."""
+    if r.get('leans'):
+        return r
+    return dict(r, leans=True, head=[*r['head'][:4], *seen(*r['head'][4:7])], neck=[*r['neck'][:4], *leans(*r['neck'][4:7])])
+
+
 def mirrored(r):
     (x, y, z, w, yaw, pitch, tilt), (a, b, c, d, e, f, g) = r['head'], r['neck']
     return dict(r, head=(-x, y, z, w, -yaw, pitch, -tilt), neck=(-a, b, c, d, -e, f, -g), crown=(-r['crown'][0], *r['crown'][1:]))
@@ -363,7 +391,7 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look
                 return t
         return n
 
-    r, names = rs[k], []
+    r = leaning(rs[k])
     K.size(r['px'] / 0.75)                                                       # the kit keeps the size of the model loaded last
     for it in wd.items.values():                                                # walking away, the head is further off than the neck and hides nothing of it
         if it['kind'] == 'neck':
@@ -372,13 +400,16 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look
     sh = Image.new('RGBA', (int((box[2] - box[0]) * s), int((box[3] - box[1]) * s)))
     O.paste(sh, O.frame_png(mod, clip, k, look, zoom), r, box, zoom)
     for n in wear:
+        q = r
+        if wd.items[n].get('shapes'):                                            # it lies on the body, which leans less than the neck
+            q = dict(r, neck=[*r['neck'][:6], 0.4 * r['neck'][6]])
         for m in ([n + '+'] if n + '+' in wd.items else []) + [shape(n)]:
             if left and n in SIDED:
                 sh = FLIP(sh)
-                wd.lay(m, sh, mirrored(r), (box[0] - sh.width / s - 2 * box[0], box[1], -box[0], box[3]), zoom)
+                wd.lay(m, sh, mirrored(q), (box[0] - sh.width / s - 2 * box[0], box[1], -box[0], box[3]), zoom)
                 sh = FLIP(sh)
             else:
-                wd.lay(m, sh, r, box, zoom)
+                wd.lay(m, sh, q, box, zoom)
     over = O.out_dir(mod, 'frames', look, clip, f'x{zoom}') + f'/{k:03d}-over.png'
     if os.path.exists(over):
         O.paste(sh, Image.open(over).convert('RGBA'), r, box, zoom)

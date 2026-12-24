@@ -161,6 +161,7 @@ def sword(t):
     """Worn at its side on a strap, hilt at the shoulder: down beside it when it sits (t = 0), back along its flank on all fours (t = 1).
     Today's stands beside the body point up with nothing to hold it, and seen from the side would cross the face."""
     def build(s, R, f):
+        R = R @ rot(0, t * f.get('lie', (0, 0))[0])                                              # with the body, not the neck, which bows lower
         w, d = f['chest'][0], f['chest'][2]
         a = v3(-w - 15, -13, 2)
         u = unit(v3(-0.30, -0.86, -0.36) * (1 - t) + v3(-0.10, -0.38, -0.92) * t)
@@ -196,18 +197,22 @@ def cape(t, down=0.0):
     def build(s, R, f):
         rx, rz, drop = f['neck']
         w, d = f['chest'][0], f['chest'][2]
+        lie = f.get('lie', (0, 0))
+        B = R @ rot(0, t * t * (lie[0] * (1 - down) + lie[1] * down))          # the cloth goes with the body, the collar with the neck, which bows lower
+        if t > 0.5:                                                             # the back under it, enough to hide its far side
+            s.limb('chest', B @ v3(0, -10 - 0.72 * w, 0), B @ v3(0, -38 - 0.72 * w, -d - 41), 0.72 * w, 0.72 * w)
         s.group('cape', k=10)
         for x in np.linspace(-1, 1, 9):                                         # folds, spreading from the neck to the hem
             z = math.sqrt(1 - (0.92 * x) ** 2)
             up = [v3(x * rx * 0.95, -drop + 1, -rz * 0.9 * z), None, v3(x * (w + 22), -drop - 50 + 5 * abs(x), -d * 0.9 * z - 24)]
             up[1] = (up[0] + up[2]) / 2 + v3(x * 3, 0, -3)
-            lie = [v3(x * rx * 0.9, -4 - 10 * (1 - z), -rz * z - 2), v3(x * (w + 13), -6 - (38 - 14 * down) * (1 - z), -d - 26 + 14 * (1 - z)),
-                   v3(x * (w + 15), -38 + 14 * down - (22 - 12 * down) * (1 - z), -d - 54 + 14 * (1 - z))]      # down over the rump, or from behind it is only an arch
+            lie = [v3(x * rx * 0.9, -4 - 10 * (1 - z), -rz * z - 2), v3(x * (w + 13), -6 - (34 - 10 * down) * (1 - z), -d - 22 + 12 * (1 - z)),
+                   v3(x * (w + 15), -34 + 10 * down - (12 - 2 * down) * (1 - z), -d - 44 + 12 * (1 - z))]      # down over the rump, or from behind it is only an arch
             a, m, b = (p * (1 - t) + q * t for p, q in zip(up, lie))
             y = 0.0
             for p, q, r0, r1 in ((a, m, 6, 9), (m, b, 9, 11)):
                 far = float(np.linalg.norm(q - p))
-                s.limb('cape', R @ p, R @ q, r0, r1, part='cape', flat=0.6, near=R @ unit(v3(x, 0.5, -z)), rest=((x * (w + 8), y, 0), far))
+                s.limb('cape', B @ p, B @ q, r0, r1, part='cape', flat=0.6, near=B @ unit(v3(x, 0.5, -z)), rest=((x * (w + 8), y, 0), far))
                 y += far
         s.group('collar', k=1)
         loop(s, 'collar', ring(R, rx + 1, -drop + 13 * down, rz + 1 - 9 * down, 0, 5), 5.2 - 1.5 * down, 'collar')

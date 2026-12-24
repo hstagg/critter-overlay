@@ -18,8 +18,11 @@ the neck is lower than it is long, so it gets shorter in about four steps as the
 **On the back (a cape, a sword): four shapes,** from a body that is upright to one that is level, and for a cape three
 more on the way to lying down, with a shorter hem and its collar tucked under the chin. The poses a clip starts and
 ends in say which (`level()` in `ottsq_wardrobe.py`), and a clip that goes between them passes through the other two. With only two shapes it snapped.
-In play_bow-b a sword's tip goes 4 (squirrel) to 11 (otter) pixels under the floor; nothing is done about it yet.
-On its back (belly-roll) the otter cannot wear a cape or a sword at all: they would be under it. They should come off for that clip; the game has to do that.
+A cape or a sword goes with the body and not with the neck, which bows lower and leans more (`lie` in `FIT`). Its hem or tip still goes up to 4 pixels
+under the otter's floor in slide and play_bow. On its back (belly-roll) the otter cannot wear a cape or a sword at all: they would be under it. They should come off for that clip; the game has to do that.
+
+**How it leans:** the kit's `tilt` is about the head's own nose. Used as a turn of the picture it is wrong from behind (up to 14 degrees on the head) and side on
+(40 at the otter's neck as it lies down). `leaning()` puts it right.
 
 **Not the same from left and right (a feather, a sword, a hair clip, the end of a scarf):** the game mirrors a critter that faces left. Mirror the critter,
 not the thing, or it jumps across at the end of every turn (`SIDED` and `mirrored()`).
