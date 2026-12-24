@@ -9,7 +9,7 @@ import math
 import sys
 
 import numpy as np
-from PIL import Image, ImageChops
+from PIL import Image
 
 import kit as K
 import kit_out as O
@@ -154,16 +154,15 @@ def sheet(species, *asked):
         rs = O.recs(M, clip)
         b = O.view(rs, 3)
         with O.gate(quiet=True):
-            im = dressed(wd, clip, int(k), rs, (b[0] - 8, b[1], b[2] + 8, b[3] + 34), wear=WEAR, mod=M).convert('RGB')
-        box = ImageChops.difference(im, Image.new('RGB', im.size, O.NIGHT)).getbbox()
-        ims.append(im.crop(box))
+            im = dressed(wd, clip, int(k), rs, (b[0] - 8, b[1], b[2] + 8, b[3] + 34), wear=WEAR, mod=M)
+        ims.append(im.crop(im.getbbox()))
     half = (len(ims) + 1) // 2
     w, h = max(sum(i.width + 30 for i in q) for q in (ims[:half], ims[half:])) + 30, max(i.height for i in ims) + 30
     sh = Image.new('RGB', (w, 2 * h + 20), O.NIGHT)
     for j, q in enumerate((ims[:half], ims[half:])):
         x = 30
         for i in q:
-            sh.paste(i, (x, (j + 1) * h - i.height))
+            sh.paste(i, (x, (j + 1) * h - i.height), i)
             x += i.width + 30
     out = O.out_dir(mods[0]) + '/wear-sheet.png'
     sh.save(out)
