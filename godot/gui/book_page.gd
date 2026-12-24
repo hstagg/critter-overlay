@@ -31,7 +31,7 @@ const EDGE := 6                    # px of cover and leaves showing past the ope
 const STAGE := Vector2(478, 250)   # the same on every page: the name under it holds still as they turn
 const NONE := "none"               # `id` when a list is open and holds nothing
 const SHORT := 8                   # a list no longer than this needs no filters
-const HIGH := 600                  # px, the two facing pages
+const HIGH := 604                  # px, the two facing pages
 
 var w: Window                      # settings_window.gd
 var by := {}                       # what the open list is of (book.gd find); "" of everything
@@ -796,6 +796,8 @@ func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:
 		next = "%s would earn this page %s stamp." % [such.left(1).to_upper() + such.substr(1), UI.a(up.capitalize())]
 		if p.who.size() > 1:
 			next += {"epic": " So would two Rare critters.", "legendary": " So would an Epic critter with a Rare one."}.get(up, "")
+	elif next != "" and up == "legendary" and p.who.size() > 1 and not p.who.any(func(side): return side.any(Species.is_special)):
+		next = "An Epic critter with a Rare one would earn this page a Legendary stamp."   # no visitor has a part in it
 	v.add_child(_next_line(up, next if next != "" else "This is the best stamp it can have."))
 
 

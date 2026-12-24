@@ -72,7 +72,7 @@ const BUMP := "bump"
 # true thing to look for, and it stops before the joke.
 const WORDS := {
 	# Everyday habits
-	"move:stretch": ["The long stretch", "Everything goes forward except the back half, which stays where it was.", "Any critter, most often after a nap. The front goes first."],
+	"move:stretch": ["The long stretch", "Everything goes forward except the back half, which stays where it was.", "Any critter, most often just after a nap. It takes its time."],
 	"move:yawn": ["A very big yawn", "Bigger than the beast it came out of. We have measured both.", "Any critter, and more of them late at night."],
 	"move:sit_and_look": ["A good look round", "Looked left. Looked right. Has reached no conclusions.", "Any critter that has stopped walking. Watch where the eyes go."],
 	"move:nap": ["The nap", "Asleep in a work area during working hours. No action taken.", "Any critter. Let it sleep until it wakes by itself."],
@@ -108,7 +108,7 @@ const WORDS := {
 	# Chance meetings
 	"pair:sniff": ["How do you do", "Names were exchanged, by nose.", "Any two critters. One walks over, the other waits to be introduced."],
 	"pair:stare_contest": ["The staring match", "Nobody may blink. Sooner or later somebody moves an ear.", "Any two critters that have stopped and gone very still. Do not take sides."],
-	"pair:play_bow": ["Shall we play", "Two very formal bows, followed by nothing formal at all.", "Any two critters. Front ends down, back ends up, then be ready."],
+	"pair:play_bow": ["Shall we play", "Two very formal bows, followed by nothing formal at all.", "Any two critters that bow to each other. Be ready for what comes next."],
 	"pair:mutual_groom": ["You missed a bit", "Washed side by side, each keeping an eye on how the other does it.", "Any two critters washing at once. Turtles and unicorns only look on."],
 	"pair:sit_together": ["Keeping company", "Sat together and said nothing. It went very well.", "Any two critters that meet and settle down for a doze. Leave them to it."],
 	"pair:bump": ["Right of way", "One was going straight on. So was the other.", "Two critters walking straight at each other. Do not warn them."],
@@ -116,7 +116,7 @@ const WORDS := {
 	"pair:kitten_tussle": ["The kitten tussle", "Crouch, wiggle, pounce. Both have reported a win.", "Two kittens out at once, both low and wiggling. Each Shop treat calls one."],
 	"pair:near_miss": ["The one that got away", "It was close, says the kitten. It was not, says the rabbit.", "A kitten going low near a rabbit. Each Shop treat calls one critter."],
 	"pair:splash_play": ["Splashing about", "Everything a good splash needs except the water.", "An otter out with a duckling. The otter walks over. Each Shop treat calls one."],
-	"pair:hedgehog_defence": ["Not today, kitten", "The kitten made its case. The hedgehog answered on all sides at once.", "A kitten too close to a hedgehog. Each Shop treat calls one critter."],
+	"pair:hedgehog_defence": ["Not today, kitten", "The kitten made its case. The hedgehog answered on all sides at once.", "A hedgehog and a kitten, a little too close. Each Shop treat calls one critter."],
 	"pair:panda_snuggle": ["Is this seat taken", "There was plenty of room. The panda sat here anyway.", "A panda out with anybody at all. It comes over, and it is not asking."],
 	# Legends
 	"move:prance": ["The prance", "Unicorns never show off. We have this from the unicorn.", "A unicorn. It is a Legendary visitor: a long wait, then a small parade."],

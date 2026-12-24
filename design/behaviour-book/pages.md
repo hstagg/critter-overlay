@@ -6,7 +6,7 @@
 
 | Page | What the book says | How to see it | Starts at | Can reach |
 |---|---|---|---|---|
-| **The long stretch** | Everything goes forward except the back half, which stays where it was. | Any critter, most often after a nap. The front goes first. | Common | Legendary |
+| **The long stretch** | Everything goes forward except the back half, which stays where it was. | Any critter, most often just after a nap. It takes its time. | Common | Legendary |
 | **A very big yawn** | Bigger than the beast it came out of. We have measured both. | Any critter, and more of them late at night. | Common | Legendary |
 | **A good look round** | Looked left. Looked right. Has reached no conclusions. | Any critter that has stopped walking. Watch where the eyes go. | Common | Legendary |
 | **The nap** | Asleep in a work area during working hours. No action taken. | Any critter. Let it sleep until it wakes by itself. | Common | Legendary |
@@ -54,7 +54,7 @@
 |---|---|---|---|---|
 | **How do you do** | Names were exchanged, by nose. | Any two critters. One walks over, the other waits to be introduced. | Common | Mythic |
 | **The staring match** | Nobody may blink. Sooner or later somebody moves an ear. | Any two critters that have stopped and gone very still. Do not take sides. | Common | Mythic |
-| **Shall we play** | Two very formal bows, followed by nothing formal at all. | Any two critters. Front ends down, back ends up, then be ready. | Common | Mythic |
+| **Shall we play** | Two very formal bows, followed by nothing formal at all. | Any two critters that bow to each other. Be ready for what comes next. | Common | Mythic |
 | **You missed a bit** | Washed side by side, each keeping an eye on how the other does it. | Any two critters washing at once. Turtles and unicorns only look on. | Common | Mythic |
 | **Keeping company** | Sat together and said nothing. It went very well. | Any two critters that meet and settle down for a doze. Leave them to it. | Common | Mythic |
 | **Right of way** | One was going straight on. So was the other. | Two critters walking straight at each other. Do not warn them. | Common | Mythic |
@@ -66,7 +66,7 @@
 | **The kitten tussle** | Crouch, wiggle, pounce. Both have reported a win. | Two kittens out at once, both low and wiggling. Each Shop treat calls one. | Common | Legendary |
 | **The one that got away** | It was close, says the kitten. It was not, says the rabbit. | A kitten going low near a rabbit. Each Shop treat calls one critter. | Common | Legendary |
 | **Splashing about** | Everything a good splash needs except the water. | An otter out with a duckling. The otter walks over. Each Shop treat calls one. | Common | Legendary |
-| **Not today, kitten** | The kitten made its case. The hedgehog answered on all sides at once. | A kitten too close to a hedgehog. Each Shop treat calls one critter. | Common | Legendary |
+| **Not today, kitten** | The kitten made its case. The hedgehog answered on all sides at once. | A hedgehog and a kitten, a little too close. Each Shop treat calls one critter. | Common | Legendary |
 | **Is this seat taken** | There was plenty of room. The panda sat here anyway. | A panda out with anybody at all. It comes over, and it is not asking. | Common | Legendary |
 
 ## Legends

@@ -23,6 +23,7 @@ const GAP := 600.0
 
 var main: Node
 var waiting := []                 # pages to tell of
+var better := []                  # those of them that are not new, only better stamped
 var _since := GAP                 # s since the last pop-up
 
 
@@ -60,6 +61,8 @@ func keep(page: String, who: Array) -> void:
 		return
 	if not page in waiting:
 		waiting.append(page)
+		if how == "better":
+			better.append(page)
 	if first_ever or points >= Book.POINTS.legendary:
 		_since = GAP
 
@@ -69,9 +72,11 @@ func _process(delta: float) -> void:
 	if waiting.is_empty() or _since < GAP or main._quiet():
 		return
 	var pages := waiting.filter(func(id): return main.economy.book.has(id))   # the book may have been started over
+	var bettered := better
 	waiting = []
+	better = []
 	if pages.is_empty():
 		return
 	_since = 0.0
 	if main.settings.value("world.notes") != "off":
-		main.toasts.show_pages(pages, main.economy.book)
+		main.toasts.show_pages(pages, main.economy.book, bettered)

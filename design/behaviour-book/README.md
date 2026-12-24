@@ -130,3 +130,21 @@ hunt 8.5. Three small things, all changed: the line under "No pages seen yet"
 now says how a page is earned; a chapter's count over a critter's list is of
 that critter's pages, and a search shows none; the critters not met yet on the
 front are the lighter purple.
+
+**Round 7, three fresh readers on the built pages: a first-time player, a judge
+and an editor for the words.** The judge: glance 8, way round 7 now and 5 at 300
+pages, beauty 7, fits the app 9, reads well 8, writing 7, finish 7, makes you want
+to hunt 8; "ship it". The hints of unseen pages were the weak half of the writing:
+many said "A duckling, now and then", and three pages had the same one. Opened,
+the book was an ordinary list beside a page. The picture was taller on an unseen
+page, so the name under it jumped as pages turned.
+
+**Changed after it.** Every hint names who, gives one true thing to watch for and
+stops before the joke. Eleven notes are new, one of them because "put down" is
+also what a vet does. The open pages have the cover's leaves at their edge, a
+fold and the ribbon. The picture is one height. "Find a page" is back on the
+front, small. What would better a stamp is one sentence with a critter's name in
+it. A list of unseen pages counts what is to see. Whoever gets away stops short
+of the picture's side. A pop-up about several pages leads with the best of them,
+and its stamp is a mark without words. The shadow hedgehog is still open-eyed: it
+has not curled up yet.

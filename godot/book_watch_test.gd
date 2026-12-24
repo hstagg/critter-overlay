@@ -20,7 +20,7 @@ class Away:
 
 class Told:
 	var said := []
-	func show_pages(pages: Array, _seen: Dictionary) -> void:
+	func show_pages(pages: Array, _seen: Dictionary, _better := []) -> void:
 		said.append(pages)
 
 
@@ -180,7 +180,8 @@ func _initialize() -> void:
 
 	# The words.
 	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 1, "best": 0}})[0] == "New in the Behaviour Book", "a new page's note")
-	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 4, "best": 2}})[2].contains("Epic"), "a better stamp's note names its tier")
+	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 4, "best": 2}}, ["move:stretch"])[2].contains("Epic"), "a better stamp's note names its tier")
+	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 4, "best": 2}})[0] == "New in the Behaviour Book", "a new page done again before its note is still new")
 	var three := {"move:stretch": {"count": 1, "best": 0}, "move:nap": {"count": 1, "best": 3}, "move:yawn": {"count": 1, "best": 1}}
 	var told: Array = Toasts.pages_text(["move:stretch", "move:nap", "move:yawn"], three)
 	check(told == ["Legendary stamp", "The nap", "And 2 more pages in the Behaviour Book."], "three: the best of them leads (%s)" % [told])

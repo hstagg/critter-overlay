@@ -269,6 +269,12 @@ func _initialize() -> void:
 			book.turn_to(p.id)
 			w.rebuild(false)
 			check(says(p.name) and says("best stamp it can have") and w.overflow() == 0, "%s: builds, seen (%s)" % [p.id, cast])
+	# What would better a stamp is only ever somebody who can be in the scene.
+	for ask in [["pair:near_miss", 2, "An Epic critter with a Rare one would earn this page a Legendary stamp."], ["pair:sniff", 2, "A unicorn would earn this page a Legendary stamp. So would an Epic critter with a Rare one."], ["pair:sniff", 3, "two Legendary visitors"]]:
+		eco.book[ask[0]] = {"first": 1766000000, "count": 2, "best": ask[1], "cast": Book.default_cast(Book.page(ask[0])), "new": false}
+		book.turn_to(ask[0])
+		w.rebuild(false)
+		check(says(ask[2]), "%s at %d: %s" % ask)
 	# Nothing drawn for a page is kept once it closes, a page turned to twice
 	# and one sharing a critter with the last included.
 	for k in ["pair:sniff", "move:groom", "move:nap"]:
