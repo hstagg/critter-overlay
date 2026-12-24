@@ -329,18 +329,20 @@ def model(p):
             j, ank = K.reach_joint(top, foot + Rp @ v3(0, 5, -3), far, far, (sd * (0.5 + 0.5 * p['elbow']), -0.4 - 1.1 * p['elbow'], -0.6 + 1.2 * p['elbow']))
             slide = 60 * (1 - held)                                       # the dark of a walking foot runs up the arm and down it again, and never changes at a stroke
             s.limb(n_, W(lerp(j, ank, 0.35 * (1 - p['elbow']))), W(ank), 4.6 + 0.8 * p['elbow'], 4.6 + 0.6 * p['elbow'], part='arm', rest=((0, slide, 0), 14))
-            if p['elbow'] > 0.05:                                         # a busy arm has a shoulder: brown to the elbow, as its legs are
-                s.limb(n_, W(top), W(j), 3.0 + 3.4 * p['elbow'], 4.6 + 0.8 * p['elbow'], part='arm', rest=((0, 60, 0), 14))
+            sh = p['elbow'] * (1 - float(K.ease((abs(p['yaw']) - 40) / 30)))      # side on, up a wall, it would lie across the mouth
+            if sh > 0.05:                                                 # a busy arm has a shoulder: brown to the elbow, as its legs are
+                s.limb(n_, W(top), W(j), 3.0 + 3.4 * sh, 4.6 + 0.8 * sh, part='arm', rest=((0, 60, 0), 14))
             s.egg(n_, W(foot + Rp @ v3(0, 4.2, 1.5)), (6.2, 4.2 + 0.8 * held, 7.6 - 2.0 * held), B @ Rp, part='arm', rest=((0, 20 + slide, 0), (6, 4, 6)))
         feet[n_] = (W(foot), p[n_][1] + p['y'] < 0.4)
     # --- what clothes and scenes hang off
     neck = unit(v3(p['head']) - pts[2])
+    low = 1 - float(K.ease((p['trunk'] - 20) / 40))                      # on all fours there is no room under its chin: a bow sits at the cheek nearest us
     C, away = K.camera(), float(K.ease(ball / 0.28))
     s.over = [n for n in ('fl', 'fr', 'bl', 'br') if ball < 0.05 for q in [C @ (feet[n][0] - H)] if q[2] > 8 and math.hypot(q[0], q[1]) < 50 and p[n][1] > 34]      # it crosses the face: over glasses
     # shut, a hat stays the right way up on top; no `neck` in the record means what is round the neck and on the face is tucked in with them
     s.record = dict(head=(lerp(H, W(mid) + v3(0, core - 38, 0), ball), FACE_R, between(R, rot(p['hyaw']), away) if ball > 0 else R), body=W(mid), feet=feet, bones=dict(back=[W(q) for q in back({**p, 'round': p['round'] * (1 - ball)})[1]]),
                     anchors=dict(paw=W(v3(p['fr']) + v3(0, 4, 5)), mouth=H + R @ v3(0, -16, 38), scruff=W(pts[3]) + B @ Rs[3] @ v3(0, 34, 0), tail=W(pts[0] - Rs[0][:, 2] * 22)),
-                    neck=(H + R @ v3(0, -24, -4), B @ K.aim(neck), 27) if ball < 0.1 else None, chest=(W(pts[2] - Rs[2][:, 1] * 24), B @ Rs[2], 18))
+                    neck=(H + R @ (v3(0, -24, -4) + low * v3(-52 * math.sin(math.radians(p['hyaw'])) / 0.56, 19, 0)), between(B @ K.aim(neck), R, low), 27) if ball < 0.1 else None, chest=(W(pts[2] - Rs[2][:, 1] * 24), B @ Rs[2], 18))
     if ball < 0.925 and not covered:
         s.face = K.Face(H, R, FACE_R, EYES, nose=(), mouth=(), blush=(26.5, -12.2, 6.9, 3.7), lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'],
                         look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'], brow=p['frown'], muzzle=12.0, mouth_at=(0.0, -16.0), shine=0.38, fine=0.60, grin=min(1.0, max(p['grin'], p['happy'])), light=p['light'])

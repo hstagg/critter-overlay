@@ -5,6 +5,7 @@ real size in the corner. Nothing is cut: each move starts on the very pose the l
 
 Writes out/<name>/film/<name>.mp4, and beside it <name>.marks.txt: when each move begins, in seconds."""
 import importlib
+import math
 import os
 import subprocess
 import sys
@@ -68,7 +69,7 @@ def track(modname, face, x, clips):
             u = 0.0
             for k, r in enumerate(rs):
                 d = clip.ticks[k] / O.TICK
-                while len(out) < round((t + u + d) * FPS) and not (k == len(rs) - 1 and not clip.loop):
+                while len(out) < math.floor((t + u + d) * FPS + 0.501) and not (k == len(rs) - 1 and not clip.loop):
                     out.append((mod, name, k, face, x + face * r['path'][0], high(name, (i + min(1.0, (len(out) / FPS - t) / clip.T)) / n, y) + r['path'][1], r))
                 u += d
             t += clip.T

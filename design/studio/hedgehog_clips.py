@@ -41,7 +41,7 @@ LOAF = but(STAND, hem=1.0, hip=(0, 31, -24), round=16.0, trunk=0.0, head=(0, 36,
 NAP = but(LOAF, hip=(0, 30, -20), round=28.0, trunk=-2.0, head=(0, 31, 35), hyaw=24.0, hpitch=-9.0, hroll=5.0, Q=0.06, ear_l=-20.0, ear_r=-20.0, lid_l=1.0, lid_r=1.0, fat=1.05)
 HELD = go(SIT, y=0.0, yaw=16.0, hyaw=6.0, hip=(0, 48, -4), trunk=84.0, round=8.0, nod=(0, 4, 0), fl=(19, 58, 33), fr=(-19, 56, 33), bl=(12, 6, 16), br=(-12, 3, 13), bl_p=-40.0, br_p=-52.0, elbow=0.8, Q=0.45, ear_l=-10.0, ear_r=-10.0, wide=1.10)
 AIR = but(STAND, y=16.0, yaw=70.0, hyaw=26.0, hip=(0, 44, -24), trunk=6.0, head=(0, 54, 32), hpitch=4.0, Q=0.15, ear_l=12.0, ear_r=12.0, wide=1.14, fl=(19, 8, 34), fr=(-19, 5, 38), bl=(18, 8, -44), br=(-18, 5, -40), fl_p=10.0, fr_p=10.0, bl_p=-60.0, br_p=-60.0)
-WALL = but(STAND, yaw=90.0, hyaw=32.0, hip=(0, 34, 22), trunk=97.0, round=8.0, head=(0, 85, 7), hpitch=20.0, hood=0.9, hem=0.75, Q=0.25, elbow=0.7, fl=(19, 72, 57), fr=(-27, 64, 57), bl=(16, 34, 56), br=(-23, 18, 56), fl_p=90.0, fr_p=90.0, bl_p=90.0, br_p=90.0,
+WALL = but(STAND, yaw=90.0, hyaw=32.0, hip=(0, 34, 22), trunk=97.0, round=8.0, head=(-11, 91, 9), hpitch=16.0, hood=0.9, hem=0.75, Q=0.25, elbow=0.7, fl=(19, 72, 57), fr=(-27, 64, 57), bl=(16, 34, 56), br=(-23, 18, 56), fl_p=90.0, fr_p=90.0, bl_p=90.0, br_p=90.0,
            ear_l=-10.0, ear_r=-10.0)                                       # the wall is at Z 57
 FROWN = go(SIT, brow=0.54, frown=0.7, Q=0.75, hpitch=-10.0, round=34.0, trunk=74.0, nod=(0, -5, 4), ear_l=-62.0, ear_r=-62.0)
 TUCKED = but(FROWN, lid_l=1.0, lid_r=1.0, frown=0.0, brow=1.0, Q=0.85, hip=(0, 28, -8), trunk=62.0, round=80.0, head=(0, 46, 20), hpitch=-58.0, ball=0.25, fl=(12, 18, 24), fr=(-12, 18, 24), bl=(13, 5, 18), br=(-13, 5, 18))
