@@ -108,6 +108,7 @@ func _initialize() -> void:
 		moves(shape)
 		life(shape)
 		places(shape)
+		new_mind(shape)
 		hand(shape)
 		round_the_screen(shape)
 		scenes(shape)
@@ -295,6 +296,40 @@ func places(shape: String) -> void:
 		s.critter.face_shown = -1
 		check(a != s.critter.look_row(), "%s: the calico is drawn from its other side when it faces left" % shape)
 	s.free()
+
+
+func new_mind(shape: String) -> void:
+	# Told to do something else part-way through a move, it finishes that move and does the new one. It never sticks.
+	for b in new_one(shape, 900.0).critter.idles + ["tickle"]:
+		if b == "nap":
+			continue
+		for then in ["groom", "nap", "walk"]:
+			var h := new_one(shape, 900.0)
+			var k = h.critter
+			if not k.has_clip(b) or not k.can_do(b):
+				h.free()
+				continue
+			k.start_behaviour(b, 1.0)
+			var t := 0.0
+			while k.cur != b and t < 4.0:
+				k.tick(DT)
+				t += DT
+			for i in 10:
+				k.tick(DT)
+			k.act = ""
+			if then == "walk":
+				k._go_walk()
+				k.mode_left = INF
+			else:
+				k.start_behaviour(then, 8.0)
+			var want: String = "lie-down" if then == "nap" else then
+			var most: float = k.info.clips[b].len + 5.0
+			t = 0.0
+			while k.cur != want and t < most:
+				k.tick(DT)
+				t += DT
+			check(k.cur == want, "%s: %s in the middle of %s comes after it (%.1f s on: %s)" % [shape, then, b, t, k.cur])
+			h.free()
 
 
 func hand(shape: String) -> void:

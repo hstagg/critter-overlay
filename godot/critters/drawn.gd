@@ -524,7 +524,7 @@ func _wanted_elsewhere() -> bool:
 
 func _can_leave() -> bool:
 	if cur == LOOK:
-		return act_t >= look_len and look_at == Vector2i(3, 1)
+		return not _looking() and look_at == Vector2i(3, 1)
 	if cur_t >= _len():
 		return true
 	if cur in ["held", "air", "pickup"]:
@@ -603,6 +603,10 @@ func _frame() -> int:
 	return ends.size() - 1 - f if cur == "climb" and not wall.is_empty() and not wall.up else f      # down a wall is up it, backwards
 
 
+func _looking() -> bool:
+	return act == LOOK and act_t < look_len      # told to do something else: the head comes back at once
+
+
 func _look(dt: float) -> void:
 	# The head turns to the pointer a step at a time, and back to the front before the clip ends.
 	_look_wait -= dt
@@ -610,7 +614,7 @@ func _look(dt: float) -> void:
 		return
 	_look_wait = 2.0 * CLOCK
 	var to := Vector2i(3, 1)
-	if act_t < look_len:
+	if _looking():
 		var d: Vector2 = (world.mouse_local() - position + Vector2(0, head_height * zoom)) / (200.0 * zoom)
 		to = Vector2i(roundi(clampf(d.x * face_shown, -1.0, 1.0) * 3.0) + 3, roundi(clampf(d.y, -1.0, 1.0)) + 1)
 	look_at += (to - look_at).sign()
