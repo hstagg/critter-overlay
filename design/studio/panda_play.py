@@ -126,11 +126,13 @@ def _rise(t):
 POSES['wall-down'] = climb(0, True)
 clip('climb', climb, CLIMB_T, 'wall', 'wall', loop=True, fps=15, path=lambda t: (0, _rise(t)), note='both soles 66 units ahead of the origin: that is where the wall is')
 clip('climb-down', lambda t: climb(t, True), CLIMB_T, 'wall-down', 'wall-down', loop=True, fps=15, path=lambda t: (0, _rise(CLIMB_T - t) - GAIN))
-clip('wall-on', act(1.0, [
-    (0, STAND), (0.24, dict(hip=(0, 57, -30), hip_p=6.0, chest=(0, 64, 26), chest_p=10.0, head=(0, 116, 56), hpitch=16.0)),
-    (0.52, dict(hip=(0, 56, -22), hip_p=36.0, chest=(0, 88, 16), chest_p=44.0, head=(0, 137, 38), fr=(-26, 92, 62), fr_p=80.0, fl=(26, 60, 52), fl_p=50.0, elbow=WALL['elbow'], bl=(28, 0, -20), br=(-28, 0, -14))),
-    (0.76, dict(hip=(0, 52, -6), hip_p=62.0, chest=(0, 101, 8), chest_p=66.0, head=(0, 150, 10), hpitch=10.0, fr=(-26, 122, 66), fr_p=88.0, fl=(26, 128, 64), fl_p=80.0, br=(-28, 10, 34), br_p=40.0, bl=(28, 0, 0), knee=WALL['knee'])), (1.0, WALL)],
-    dict(fr=[(0.14, 0.50, 10), (0.58, 0.76, 5)], fl=[(0.24, 0.72, 10), (0.80, 0.96, 4)], br=[(0.44, 0.74, 6), (0.80, 0.98, 2)], bl=[(0.64, 1.0, 6)]), lag=EARS), 1.0, 'stand', 'wall', fps=15)
+TO_WALL = 68.0                                                          # it starts with its nose at the wall, so it rears up and walks its hind feet in
+_in = lambda t: (TO_WALL * float(K.ease(min(1.0, max(0.0, (t - 0.28) / 0.66)))), 0.0)
+clip('wall-on', act(1.36, [
+    (0, STAND), (0.28, dict(hip=(0, 55, -34), hip_p=8.0, chest=(0, 66, 20), chest_p=14.0, head=(0, 116, 46), hpitch=16.0)),
+    (0.62, dict(hip=(0, 55, -14), hip_p=52.0, chest=(0, 96, 6), chest_p=60.0, head=(0, 146, 14), hpitch=8.0, fr=(-28, 96, 44), fr_p=62.0, fl=(28, 84, 44), fl_p=50.0, elbow=WALL['elbow'], bl=(28, 0, -20), br=(-28, 0, 2))),
+    (0.94, dict(hip=(0, 52, 0), hip_p=70.0, chest=(0, 103, 6), chest_p=72.0, head=(0, 151, 0), hpitch=10.0, fr=(-26, 116, 66), fr_p=88.0, fl=(26, 128, 66), fl_p=88.0, br=(-28, 0, 14), br_p=0.0, bl=(28, 0, 10), knee=WALL['knee'])), (1.36, WALL)],
+    dict(fr=[(0.28, 0.62, 8), (0.72, 0.92, 4), (1.14, 1.30, 3)], fl=[(0.34, 0.62, 8), (0.76, 0.94, 4), (1.18, 1.34, 3)], br=[(0.34, 0.56, 9), (0.92, 1.14, 5)], bl=[(0.52, 0.76, 9), (1.10, 1.32, 5)]), path=_in, lag=EARS), 1.36, 'stand', 'wall', fps=30, path=_in)
 clip('wall-off', seat([
     (0, WALL), (0.16, dict(hip=(0, 46, 14), hip_p=70.0, chest=(0, 98, 8), head=(0, 148, -4), hyaw=20.0, hpitch=-6.0)), (0.34, dict(hip=(0, 48, 0), chest=(0, 100, -6), chest_p=94.0, head=(0, 148, -14), hyaw=14.0, wide=1.14, ear_l=-14.0, ear_r=-14.0, **ARMS(50, 104, 50, 60))),
     (0.56, but(AIR, y=22.0))]), 0.56, 'wall', 'air', fps=30)

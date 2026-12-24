@@ -205,9 +205,14 @@ def rise(t):
 POSES['wall-up'], POSES['wall-down'] = climb(0), climb(0, True)
 clip('climb', climb, CLIMB_T, 'wall-up', 'wall-up', loop=True, fps=30, still=True, path=lambda t: (0, rise(t)), note='hooves 62 units ahead of the origin: that is where the wall is')
 clip('climb-down', lambda t: climb(t, True), CLIMB_T, 'wall-down', 'wall-down', loop=True, fps=30, still=True, path=lambda t: (0, rise(CLIMB_T - t) - GAIN))
-clip('wall-on', act(0.9, [(0, STAND), (0.16, dict(hip=(0, 53, -24), hip_p=8.0, chest=(0, 60, 23), chest_p=8.0, head=(0, 132, 54), hpitch=8.0, tail=(30.0, 0.0))), (0.42, dict(hip=(0, 51, -20), hip_p=34.0, chest=(0, 86, 12), chest_p=40.0, head=(0, 157, 22), hpitch=10.0, bl=(13, 0, -22), br=(-13, 0, -12))),
-                          (0.66, dict(hip=(0, 50, -4), hip_p=64.0, chest=(0, 100, 8), chest_p=68.0, head=(0, 168, 2))), (0.9, POSES['wall-up'])],
-                    dict(fr=[(0.14, 0.44, [(0.28, (-12, 62, 44), -20)])], fl=[(0.20, 0.52, [(0.36, (12, 78, 46), -10)])], br=[(0.22, 0.38, 6), (0.52, 0.72, [(0.62, (-13, 14, 44), 50)])], bl=[(0.28, 0.44, 6), (0.63, 0.86, [(0.70, (13, 13, -12), -20), (0.78, (13, 11, 36), 40)])]), lag=EARS), 0.9, 'stand', 'wall-up', fps=30)
+TO_WALL, SPRING = 66.0, 60.0                                            # it starts with its nose at the wall, so it rears and steps in under itself; then it springs, or its tail would hang through the floor
+_on = lambda t: (TO_WALL * float(K.ease(min(1.0, max(0.0, (t - 0.20) / 0.60)))), SPRING * float(K.ease(min(1.0, max(0.0, (t - 0.90) / 0.24)))))
+clip('wall-on', act(1.40, [(0, STAND), (0.20, dict(hip=(0, 52, -26), hip_p=10.0, chest=(0, 63, 18), chest_p=12.0, head=(0, 133, 46), hpitch=8.0, tail=(30.0, 0.0))),
+                           (0.52, dict(hip=(0, 50, -14), hip_p=48.0, chest=(0, 92, 8), chest_p=54.0, head=(0, 163, 8), hpitch=10.0, fl=(12, 84, 46), fr=(-12, 72, 46), fl_p=-10.0, fr_p=-20.0, bl=(13, 0, -18), br=(-13, 0, 2))),
+                           (0.80, dict(hip=(0, 50, 0), hip_p=72.0, chest=(0, 102, 7), chest_p=74.0, head=(0, 169, -2), fl=(12, 118, 62), fr=(-12, 100, 62), fl_p=90.0, fr_p=90.0, br=(-13, 0, 12), bl=(13, 0, 8))),
+                           (0.92, dict(hip=(0, 43, 0), chest=(0, 94, 8), head=(0, 160, -1), hpitch=14.0, tail=(10.0, 0.0))), (1.06, but(POSES['wall-up'], hip=(0, 55, 2), chest=(0, 106, 6), head=(0, 173, -7), tail=(-14.0, 0.0), floor=0.8)), (1.20, dict(tail=(-30.0, 0.0), floor=0.45)), (1.40, POSES['wall-up'])],
+                     dict(fr=[(0.18, 0.50, [(0.34, (-12, 62, 44), -20)]), (0.62, 0.80, 4), (0.94, 1.10, 3)], fl=[(0.24, 0.52, [(0.40, (12, 72, 46), -10)]), (0.60, 0.78, 4), (0.92, 1.06, 3)],
+                          br=[(0.28, 0.48, 9), (0.96, 1.14, [(1.06, (-13, 12, 42), 60)])], bl=[(0.44, 0.66, 9), (0.98, 1.20, [(1.08, (13, 2, 36), 50)])]), path=_on, lag=EARS), 1.40, 'stand', 'wall-up', fps=30, path=_on)
 clip('wall-off', seat([(0, POSES['wall-up']), (0.14, dict(hip=(0, 47, 10), chest=(0, 98, 10), head=(0, 163, -4), hpitch=-4.0)), (0.30, dict(yaw=70.0, y=14.0, hip=(0, 50, -6), hip_p=50.0, chest=(0, 86, 8), chest_p=54.0, head=(0, 148, 10), wide=1.14, ear_l=-16.0, ear_r=-16.0, **feet((70, 44), (14, 24), fp=0.0, bp=20.0))), (0.56, AIR)]), 0.56, 'wall-up', 'air', fps=30)
 
 # --- celebrating: the capriole, a leap with the hind legs flung out behind at the top -------------------------------------------------------------------------------------

@@ -73,7 +73,7 @@ def lifted(species, rs):
         up = 0.0
         if c == 'pickup':
             high, up = 150.0, lambda t: 150.0 * float(K.ease(t / T('pickup')))
-        elif c == 'climb':
+        elif c in ('climb', 'wall-on'):
             high += n * at[c].CLIPS[c].path(T(c))[1]
         elif c == 'put-down':
             high, up = 0.0, lambda t: -150.0 * float(K.ease(t / (T('put-down') * 0.6)))
@@ -131,7 +131,7 @@ def one(species, name):
         return S.film(f'{scene}-{a}-{b}', pair(scene, a, b, bool(low)), out, NAMES, follow=False)
     rs = MOVES[species][name]
     wall = name == 'wall'
-    return S.film(name, [S.Actor(importlib.import_module(species + '_clips'), lifted(species, rs), x=68.0 - WALL[species] - _along(species, 'wall-on') if wall else 0.0)], out, NAMES, **(dict(wall=68.0) if wall else {}))
+    return S.film(name, [S.Actor(importlib.import_module(species + '_clips'), lifted(species, rs), x=68.0 - WALL[species] - _along(species, 'wall-on') if wall else 0.0)], out, NAMES, size=(960, 720 if name in ('with-you', 'wall') else 540), **(dict(wall=68.0) if wall else {}))      # taller for a lift
 
 
 WALL = {'panda': 66.0, 'unicorn': 62.0}                                 # how far ahead of itself the wall is once it is on it
