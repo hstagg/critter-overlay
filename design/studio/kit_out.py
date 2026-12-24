@@ -60,9 +60,13 @@ def free_gb():
         return next(int(q.split()[1]) for q in fh if q.startswith('MemAvailable')) / 2 ** 20
 
 
-def _lock(i):
+def _hold(path):
+    """The file, open and locked, or None if another process has it. The lock goes by itself if the process dies."""
     os.makedirs(LOCKS, exist_ok=True)
-    fh = open(os.path.join(LOCKS, f'slot{i}.lock'), 'a+')
+    try:
+        fh = open(path, 'a+')
+    except OSError:
+        return None
     try:
         if WIN:
             import msvcrt
@@ -76,22 +80,49 @@ def _lock(i):
         fh.close()
 
 
+def _drop(path):
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _ahead(mine):
+    """How many are waiting who came before us; a ticket nobody holds was left by a process that died."""
+    n = 0
+    for t in sorted(f for f in os.listdir(LOCKS) if f.startswith('ticket')):
+        if t >= mine:
+            break
+        fh = _hold(f'{LOCKS}/{t}')
+        if fh:
+            fh.close()
+            _drop(f'{LOCKS}/{t}')
+        else:
+            n += 1
+    return n
+
+
 @contextlib.contextmanager
 def gate(quiet=False):
-    """Wait for a slot and for memory, then hold the slot. The lock goes by itself if the process dies."""
-    said, fh = False, None
+    """Wait for a slot and for memory, then hold the slot. First come, first served, across every chat."""
+    said, fh, mine = False, None, f'ticket-{time.time_ns()}-{os.getpid()}'
+    ticket = _hold(f'{LOCKS}/{mine}')
     while fh is None:
         free = free_gb()
-        for i, need in enumerate(SLOTS):
-            if free >= need:
-                fh = _lock(i)
-                if fh:
-                    break
+        if _ahead(mine) == 0:
+            for i, need in enumerate(SLOTS):
+                if free >= need:
+                    fh = _hold(f'{LOCKS}/slot{i}.lock')
+                    if fh:
+                        break
         if fh is None:
             if not said and not quiet:
                 print(f'  gate: waiting ({free:.1f} GB free)', flush=True)
                 said = True
-            time.sleep(3)
+            time.sleep(0.25)
+    if ticket:
+        ticket.close()
+    _drop(f'{LOCKS}/{mine}')
     try:
         yield
     finally:
