@@ -10,6 +10,7 @@ Colours and places are today's drawings' (godot/art/wear).
 """
 import importlib
 import math
+import os
 import sys
 
 import numpy as np
@@ -46,9 +47,9 @@ def scaled(f, k):
 DUCK, TURTLE = (72.0, 72.0, 72.0), (52.0, 47.8, 51.0)
 FIT = dict(
     duckling=dict(head=skull(DUCK), dome=((0, 0, 0), DUCK), side=72.0, ear=-4.0, brow=33.0, perch=66.0, across=33.0, crown=72.0, neck=(41, 38, 4), chest=(38, 34, 34), trunk=[((0, -26, 0), (37, 34, 34)), ((0, -52, -20), (47, 40, 47))], tuft=20, tall=1.0, floor=31, face=(58, 50), hood=(86, 84, 82), lens=24.5),
-    turtle=dict(head=skull(TURTLE), dome=((0, 0, 0), TURTLE), side=52.0, ear=-2.0, brow=23.0, perch=43.0, across=27.0, crown=47.8, neck=(31, 28, 4), chest=(26, 26, 25), trunk=[((0, -22, -6), (25, 26, 23))], tuft=0, tall=0.92, floor=27, face=(46, 36), hood=(63, 58, 60), lens=17.5))
+    turtle=dict(head=skull(TURTLE), dome=((0, 0, 0), TURTLE), side=52.0, ear=-2.0, brow=23.0, perch=43.0, across=27.0, crown=47.8, neck=(31, 28, 4), chest=(26, 26, 25), trunk=[((0, -22, -6), (25, 26, 23))], tuft=0, tall=0.92, floor=14, face=(46, 36), hood=(63, 58, 60), lens=17.5))
 FIT['turtle_sprout'] = FIT['turtle']
-FIT['turtle_hatchling'] = dict(scaled(FIT['turtle'], 1.2), head=skull(tuple(1.2 * v for v in TURTLE)), neck=(33, 30, 3), chest=(26, 26, 25), trunk=[((0, -22, -6), (25, 26, 23))], floor=24)
+FIT['turtle_hatchling'] = dict(scaled(FIT['turtle'], 1.2), head=skull(tuple(1.2 * v for v in TURTLE)), neck=(33, 30, 3), chest=(26, 26, 25), trunk=[((0, -22, -6), (25, 26, 23))], floor=4)
 
 
 # --- hats ----------------------------------------------------------------------------------------------------------------------------------
@@ -219,8 +220,18 @@ def necklace(build, look, keep, hangs=()):
             build(s, R, f)
             return s, keep
         it = dict(kind='neck', scene=scene, look=look, anchor=(0, 0, 0), tall=f['tall'])
-        return dict(it, low=dict(it, scene=lambda R: scene(R, [g for g in keep if g not in hangs]))) if hangs else it
+        return dict(it, low=without(it, hangs)) if hangs else it
     return item
+
+
+def without(it, hangs):
+    """The same thing with nothing hanging from it, and no gap where that was in front."""
+    def scene(R):
+        s, keep = it['scene'](R)
+        for g in hangs:
+            del s.groups[g]
+        return s, [g for g in keep if g not in hangs]
+    return dict(it, scene=scene)
 
 
 def hung(f, a, out=2.0, low=7.0):
@@ -366,7 +377,10 @@ def beanie(s, R, f):
 # --- trying them on ---------------------------------------------------------------------------------------------------------------------------
 def loose(build, look, keep, hangs):
     """A hat with a part that hangs: that part is left off while the head is drawn into its shell."""
-    return lambda f: dict(hat(build, look, keep)(f), low=hat(build, look, [g for g in keep if g not in hangs])(f))
+    def item(f):
+        it = hat(build, look, keep)(f)
+        return dict(it, low=without(it, hangs))
+    return item
 
 
 ITEMS = dict(
@@ -402,8 +416,14 @@ class Clothes(Wardrobe):
             if r.get('floor', True):                                        # what hangs too low lies on the floor under the front of the neck, it does not go through it
                 layer = Image.new('RGBA', sh.size)
                 super().lay(name, layer, r, box, zoom, at)
-                low = 0.158 * (r['neck'][2] + self.reach) + 1.5
-                layer.paste((0, 0, 0, 0), (0, round(at[1] + (box[3] + low) * K.PX * zoom), sh.width, sh.height))
+                low, s = 0.158 * (r['neck'][2] + self.reach) + 1.5, K.PX * zoom
+                line = round(at[1] + (box[3] + low) * s)
+                deep = (layer.getbbox() or (0, 0, 0, 0))[3] - line
+                if deep > 0:                                                    # first it is pushed up under the chin, and only what is still too low is cut
+                    x, y, *q = r['neck']
+                    layer = Image.new('RGBA', sh.size)
+                    super().lay(name, layer, dict(r, neck=[x, y + min(deep / s, 18), *q]), box, zoom, at)
+                layer.paste((0, 0, 0, 0), (0, line, sh.width, sh.height))
                 sh.alpha_composite(layer)
                 return None
         elif it['kind'] == 'head' and r['head'][3] < self.inside:           # drawn into the shell: nothing of it can stick out of the shell
@@ -423,7 +443,7 @@ def wardrobe(sp, names=None):
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
     w = Clothes({**items, 'glasses': dict(kind='face', draw=spectacles(dict(skull=f['dome'][1], lens=f['lens'])))})
     w.floor, w.tall, w.lows = f['floor'], f['tall'], {}
-    w.reach, w.inside = f['neck'][1] + 4, 0.86 * f['dome'][1][0]
+    w.tuft, w.reach, w.inside = f['tuft'], f['neck'][1] + 4, 0.86 * f['dome'][1][0]
     return w
 
 
@@ -435,15 +455,35 @@ WALL = ('climb', 'climb_slip', 'wall_on', 'wall_off')                           
 AIR = ('held', 'pick_up', 'set_down', 'look_down', 'falling', 'flung', 'let_go', 'thrown', 'tumble', 'fly', 'take_off', 'fly_down', 'dragon_surf-a', 'dragon_ride-a')      # nor here: the game carries it
 
 
+THIN = ('bell_collar', 'heart_tag', 'lucky_charm', 'pearl_necklace', 'bead_necklace')
+
+
+def lidded(mod, look, clip, k, r):
+    """Is the top of its head under the edge of its shell? Then nothing that stands on it can show."""
+    f = O.out_dir(mod, 'frames', look, clip, 'x3') + f'/{k:03d}-over.png'
+    if not os.path.exists(f):
+        return False
+    im, s = Image.open(f).convert('RGBA'), K.PX * 3
+    x, y = round((r['crown'][0] - r['box'][0]) * s), round((r['box'][3] - r['crown'][1]) * s)
+    return 0 <= x < im.width and 0 <= y < im.height and im.getpixel((x, y))[3] > 128
+
+
 def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look=None, mod=None):
     if clip not in wd.lows:
         ys = [dict(r, neck=r.get('neck') or [0, 999]) for r in rs]
         wd.lows[clip] = [False] * len(rs) if clip in WALL else W.under(ys, wd.floor, mod.CLIPS[clip].loop)
     if clip in WALL + AIR:
         rs = [dict(r, floor=False) for r in rs]
-    short = lambda n: rs[k]['head'][3] < wd.inside if wd.items[n]['kind'] == 'head' else wd.lows[clip][k]
-    names = [n + '-low' if n + '-low' in wd.items and short(n) else n for n in wear]
-    return kitten_wear.dressed(wd, clip, k, rs, box, zoom, names, look or list(mod.LOOKS)[0], mod)
+    r, low, look = rs[k], wd.lows[clip][k], look or list(mod.LOOKS)[0]
+    under = r['head'][3] < wd.inside or lidded(mod, look, clip, k, r)
+    away = abs((r['head'][4] + 180) % 360 - 180) > 80
+    names = []
+    for n in wear:
+        head = wd.items[n]['kind'] == 'head'
+        if head and under and away or not head and low and wd.tuft and n in THIN:                    # the shell hides it; or it is lost under a duckling asleep
+            continue
+        names.append(n + '-low' if n + '-low' in wd.items and (under if head else low) else n)
+    return kitten_wear.dressed(wd, clip, k, rs, box, zoom, names, look, mod)
 
 
 BOX = lambda b, up=52: (b[0] - 34, b[1] - 6, b[2] + 34, b[3] + up)

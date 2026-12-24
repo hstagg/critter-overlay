@@ -1,8 +1,12 @@
 """The turtle's moves on the hatchling: the same clips, its own shape (turtle_clips.py). Its legs are 16% shorter, so it covers
 that much less ground, and it stands nearer in a scene (where its nose or its shell's side is, measured from the drawings)."""
 import copy
+import math
 from functools import partial
 
+import numpy as np
+
+from duckling_forms import ramp
 from turtle_clips import ALL, CLIPS as _CLIPS, POSES, V, model as _model
 from turtle_dragon import LIGHT, ride
 from turtle_model import KINDS
@@ -33,4 +37,19 @@ def _own(name, c):
     return c
 
 
-CLIPS = {n: _own(n, c) for n, c in _CLIPS.items()}
+def _chin(c):
+    """Its head is bigger, so where the turtle's chin comes down to the floor this one's would go through it: the head is held that much higher."""
+    was = c.pose
+
+    def pose(t):
+        p = was(t)
+        if not p.get('wall'):
+            h, r, R = model(p).record['head']
+            under = float(h[1] - np.sqrt(((R[1] * r) ** 2).sum()))
+            p = dict(p, ny=p.get('ny', 0.0) + (math.sqrt(under * under + 9) - under) / 2 / SIZE * float(ramp(p['neck'], 0.45, 0.65)))
+        return p
+    c.pose = pose
+    return c
+
+
+CLIPS = {n: _chin(_own(n, c)) for n, c in _CLIPS.items()}

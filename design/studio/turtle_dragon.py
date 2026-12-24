@@ -31,6 +31,8 @@ OUT = ((6.90, 7.05, 7.30, 7.60, 7.95, T), (42.0, 18.0, -26.0, -70.0, -96.0, -96.
 def WAY(t):
     """(along, up, size)"""
     x, y, z = GO(t)
+    far = GO((ON + OFF) / 2)[2]                                          # its size on the dragon: it gets there over the whole walk in, and back over the whole walk out,
+    z = 1 - (1 - far) * smooth((t - UP) / (ON + 0.10 - UP)) if t < 4 else far + (1 - far) * smooth((t - OFF) / (DOWN_AGAIN - OFF))        # not while it holds still
     if t < 2.40:
         k = smooth((t - 2.20) / 0.2)
         x = x * k + float(curve(*map(np.array, IN), min(t, 2.30))) * (1 - k)
