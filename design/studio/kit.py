@@ -44,11 +44,22 @@ EYE = '#2B2330'
 F = np.float32
 
 CAM_PITCH = 9.0             # degrees the camera looks down: enough to set far feet a little higher than near ones
-MASTER = float(os.environ.get('KIT_MASTER', 2.7))   # pixels a unit while drawing; every output size is this over a whole number
-PX = 0.45                   # pixels a unit at real size (zoom 1)
-LINE = 4.0                  # the pen, in units, everywhere. All of it lies outside the form it goes round
+QUICK = bool(os.environ.get('KIT_QUICK')) or os.environ.get('KIT_MASTER') == '1.35'     # drafts: a quarter of the pixels
+
+
+def size(critter_scale):
+    """How big this species is on the desktop: `critter_scale` in its script in godot/critters/. A model calls this once.
+    PX: pixels a unit at real size; the game keeps its drawings at 0.75 of an SVG unit, then scales them. MASTER: pixels a
+    unit while drawing; every output size is this over a whole number."""
+    global PX, MASTER
+    PX = 0.75 * critter_scale
+    MASTER = PX * (3 if QUICK else 6)
+
+
+size(0.45)
+LINE = 3.2                  # the pen, in units, everywhere. All of it lies outside the form it goes round
 LIGHT = np.array([0.0, 0.80, 0.60], F)      # from above and in front, never from a side: a mirrored frame is still lit right
-SHADE = np.array([0.93, 0.855, 0.84], F)   # what the shaded side of any colour is multiplied by: warmer, not greyer
+SHADE = np.array([0.955, 0.905, 0.895], F)   # what the shaded side of any colour is multiplied by: warmer, not greyer
 
 
 # --- small sums ----------------------------------------------------------------------------------------------------
@@ -443,6 +454,13 @@ def _light(g):
     g.cast = np.clip((c - d - 9) / 9, 0, 1) * g.hit
 
 
+def _box(a, b):
+    """The sum over the square of b pixels each way round every pixel."""
+    c = np.pad(a, ((b + 1, b), (b + 1, b))).cumsum(0).cumsum(1)
+    n = 2 * b + 1
+    return c[n:, n:] - c[:-n, n:] - c[n:, :-n] + c[:-n, :-n]
+
+
 def _pen(g):
     """The line. Wherever a nearer thing passes in front of a farther one (or of nothing), the pen goes along the edge on
     the far side. A small step in depth gets a thin line and a tiny one none: so a line dies away as two forms join."""
@@ -462,12 +480,21 @@ def _pen(g):
         # two parts that touch without a step still get a line in the crease between them, unless they are melting together
         touch = k & (i0 != i1) & ok[i0, i1]
         n1, n2 = g.n[yy, xx], g.n[yy + -dy, xx - dx]
-        touch &= ~kin[i0, i1] | ((n1 * n2).sum(-1) < 0.80)
+        touch &= ~kin[i0, i1] | ((n1 * n2).sum(-1) < 0.62)
         wt = np.where(j > 3.0, np.clip(0.28 + j / 12, 0, 1), 0)
-        wt = np.where(touch, np.maximum(wt, 0.62), wt)
+        wt = np.where(touch, np.maximum(wt, 0.8), wt)
+        room = np.where(touch & (j <= 3.0), 2.5, -0.6)                    # a crease is drawn on both its sides, or it comes out dashed
         m = wt > 0
-        seeds.append((yy[m], xx[m], z[m], wt[m], i1[m]))
-    yy, xx, zz, ww, gg = (np.concatenate([a[i] for a in seeds]) for i in range(5))
+        seeds.append((yy[m], xx[m], z[m], wt[m], i1[m], room[m]))
+    yy, xx, zz, ww, gg, rr = (np.concatenate([a[i] for a in seeds]) for i in range(6))
+    # A crease that comes and goes would be dots and dashes: where less than half of it is there it fades out instead.
+    here = np.zeros((h, w), np.float32)
+    here[yy, xx] = 1
+    b = round(4 * MASTER)
+    full = np.minimum(_box(here, b) / (2 * b + 1), 1)[yy, xx]
+    ww = np.where(rr > 0, ww * np.clip((full - 0.3) / 0.4, 0, 1), ww)
+    m = ww > 0.25
+    yy, xx, zz, ww, gg, rr = (q[m] for q in (yy, xx, zz, ww, gg, rr))
     ink, own = np.zeros(h * w, bool), np.full(h * w, -1, np.int8)
     flat = d.ravel()
     lev = np.clip((ww * 5).round().astype(int), 2, 5)
@@ -475,14 +502,14 @@ def _pen(g):
         m = lev == l
         if not m.any():
             continue
-        r = LINE * MASTER * l / 5
+        r = LINE * MASTER * l / 5 - 0.4                                 # a dot covers its whole pixel, so ask for a little less
         n = int(r) + 1
         oy, ox = np.mgrid[-n:n + 1, -n:n + 1]
         k = ox * ox + oy * oy <= r * r
         Y, X = yy[m][:, None] + oy[k][None], xx[m][:, None] + ox[k][None]
         ok = (X >= 0) & (X < w) & (Y >= 0) & (Y < h)
         i = (Y * w + X)[ok]
-        near = flat[i] < np.broadcast_to(zz[m][:, None], Y.shape)[ok] - 0.6
+        near = flat[i] < np.broadcast_to((zz + rr)[m][:, None], Y.shape)[ok]
         ink[i[near]] = True
         own[i[near]] = np.broadcast_to(gg[m][:, None], Y.shape)[ok][near]
     g.ink, g.inkof = ink.reshape(h, w), own.reshape(h, w)                # and whose line it is
@@ -649,26 +676,27 @@ def _face(cv, f, look, g):
             continue
         at, X, Y = w
         x, y = (X - q[0]) * across[0] + (Y - q[1]) * across[1], (X - q[0]) * upv[0] + (Y - q[1]) * upv[1]
-        if lid < 0.82:
-            inside = (x / rx) ** 2 + (y / ry) ** 2 < 1
-            top = ry * (1 - 1.72 * lid)                                # the lid comes down, a little curved
-            bow = -0.16 * ry * (x / rx) ** 2 * (1 if lid > 0.02 else 0) + f.brow * x * sd / max(rx, 1) * 3
-            seen = inside & (y < top + bow if lid > 0.02 or f.brow else True)
+        if lid < 0.82:                                                 # a soft squash, never a flat lid: that looks cross
+            h = 1 - 0.93 * lid
+            y = y + (0.30 if f.shut == 'down' else -0.30) * ry * (1 - h) + 0.10 * lid * sd * x + f.brow * x * sd / max(rx, 1) * 3
+            ey_ = ry * h
+            seen = (x / rx) ** 2 + (y / ey_) ** 2 < 1
             cv.put(at, seen, look.eye, only=head)
             if look.iris:
-                cv.put(at, seen & ((x / rx) ** 2 + (y / ry) ** 2 < 0.80) & (((x / (rx * 0.62)) ** 2 + (y / (ry * 0.70)) ** 2) > 1), look.iris, only=head)
-            if lid > 0.02:
-                cv.put(at, inside & (np.abs(y - top - bow) < 1.7), look.eye, only=head)
-            sx, sy = X - q[0], Y - q[1]                                # the shines stay up and to the left of the light
-            w1, w2 = max(0.62, wd), f.shine
-            cv.put(at, seen & (((sx + 0.40 * rx) / w1) ** 2 + (sy - 0.44 * ry) ** 2 < (6.0 * f.wide * w2) ** 2), '#FFFFFF', only=head)
-            cv.put(at, seen & (((sx - 0.40 * rx) / w1) ** 2 + (sy + 0.39 * ry) ** 2 < (2.8 * f.wide * w2) ** 2), '#FFFFFF', only=head)
+                cv.put(at, seen & ((x / rx) ** 2 + (y / ey_) ** 2 < 0.80) & (((x / (rx * 0.62)) ** 2 + (y / (ey_ * 0.70)) ** 2) > 1), look.iris, only=head)
+            sx, k = X - q[0], min(1.0, max(0.0, h - 0.25) / 0.6)                       # the shines stay up and to the left of the light
+            w1, w2 = max(0.62, wd), f.shine * k
+            big = ((sx + 0.40 * rx) / w1) ** 2 + (y - 0.44 * ey_) ** 2 < (6.0 * f.wide * w2) ** 2
+            if look.star:
+                big = np.sqrt(np.abs(sx + 0.30 * rx) / w1) + np.sqrt(np.abs(y - 0.34 * ey_)) < math.sqrt(max(0.0, 11.5 * f.wide * w2))
+            cv.put(at, seen & big, '#FFFFFF', only=head)
+            cv.put(at, seen & (((sx - 0.40 * rx) / w1) ** 2 + (y + 0.39 * ey_) ** 2 < (2.8 * f.wide * w2) ** 2), '#FFFFFF', only=head)
         else:
             s = -1 if f.shut == 'down' else 1
             t = np.linspace(-1, 1, 13)
             wv = rx * 0.95
             lx, ly = t * wv, (1 - t * t) * 5.5 * s - (0 if s < 0 else 2.5) + 1.0
-            cv.stroke(np.stack([q[0] + lx * across[0] + ly * upv[0], q[1] + lx * across[1] + ly * upv[1]], 1), 4.6, look.eye, only=head)
+            cv.stroke(np.stack([q[0] + lx * across[0] + ly * upv[0], q[1] + lx * across[1] + ly * upv[1]], 1), 4.6, look.lash, only=head)
     if front > -0.25:
         for col, pts, wd in f.marks:
             p, z, n = run(pts)
@@ -715,7 +743,9 @@ class Look:
     over earlier, where test(q) says which points are in the marking: q is (n, 3), places on the resting animal."""
 
     def __init__(self, coat, parts=None, marks=(), ink=INK, eye=EYE, iris=None, blush='#F59C9C', nose='#E7837F', shade=1.0, gloss=0.0,
-                 handed=False):
+                 handed=False, lash=None, star=False, finish=None):
+        self.star, self.finish = star, finish                          # shines like stars; finish(colours, rest, part names, normals) -> colours
+        self.lash = lash or eye                                        # a shut eye's line: lighter on a dark coat, or it is lost
         self.coat, self.parts, self.marks, self.ink, self.eye, self.iris = coat, parts or {}, marks, ink, eye, iris
         self.blush, self.nose, self.shade, self.gloss, self.handed = blush, nose, shade, gloss, handed
 
@@ -736,13 +766,15 @@ def master(g, look, shade=True):
             col[j[test(q[j])]] = rgb(c)
     if shade:
         lam = g.lam[hit]
-        dk = np.clip((-0.12 - lam) * 5, 0, 1)
+        dk = np.clip((-0.2 - lam) * 3, 0, 0.7)
         far = np.clip((-(g.depth[hit]) - 18) / 60, 0, 1) * 0.40        # the far side sits back a little
         dk = np.maximum(np.maximum(dk, g.cast[hit] * 0.9), far) * look.shade
         col = col * (1 - dk[:, None] * (1 - SHADE))
         if look.gloss:
             gl = np.clip((g.n[hit] @ np.array([0, 0.62, 0.785], F) - 0.965) * 60, 0, 1) * look.gloss
             col = col + (255 - col) * gl[:, None]
+    if look.finish:
+        col = look.finish(col, q, np.array(s.parts)[pid], g.n[hit])
     im[hit], a[hit] = col, 1
     im[g.ink], a[g.ink] = rgb(look.ink), 1
     cv = _Canvas(g, im, a)
@@ -751,7 +783,7 @@ def master(g, look, shade=True):
     for m in s.marks:                                                  # strokes in space (toes): (points, width, colour or None, alpha)
         pts, wd, c, al = m
         P = np.array([g.C @ v3(p) for p in pts])
-        cv.stroke(P[:, :2], wd, c or look.ink, al, z=P[:, 2].max() + 4)
+        cv.stroke(P[:, :2], wd, c or look.ink, al, z=P[:, 2].max() + 1.2)
     return im, a
 
 

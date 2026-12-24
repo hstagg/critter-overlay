@@ -16,6 +16,8 @@ import sys
 import tarfile
 import uuid
 
+import kit as K
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOM = 'awk \'/MemAvailable/{print int($2/1024)}\' /proc/meminfo; df -Pm ~ | awk \'NR==2{print $4}\''
 
@@ -27,21 +29,30 @@ def _ssh(cmd, **k):
     return subprocess.run(['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', host, cmd], check=True, **k)
 
 
-def render(modname, species, clips, looks, zooms, quick=False):
+def run(argv, bring):
+    """Run one of the studio's scripts there, then bring back what it wrote under out/: bring = a folder or file in out/."""
     mem, disk = (int(v) for v in _ssh(ROOM, capture_output=True, text=True).stdout.split())
     if mem < 1000 or disk < 1500:
         sys.exit(f'the host is short: {mem} MB of memory, {disk} MB of disk free. Draw here, or later')
-    work = f'critter-render/{species}-{uuid.uuid4().hex[:6]}'
+    work = f'critter-render/{os.path.basename(argv[0])[:-3]}-{uuid.uuid4().hex[:6]}'
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode='w:gz') as t:
         for f in glob.glob(os.path.join(HERE, '*.py')):
             t.add(f, os.path.basename(f))
-    args = ' '.join([modname, *clips, '--looks', ','.join(looks), '--zoom', ','.join(map(str, zooms)), '--draw'] + ['--quick'] * quick)
+    quick = 'KIT_QUICK=1 ' if '--quick' in argv or K.QUICK else ''
     try:
-        _ssh(f'mkdir -p {work} && tar xzf - -C {work}', input=buf.getvalue())
-        _ssh(f'cd {work} && nice -n 15 ../venv/bin/python kit_out.py {args}')
-        got = _ssh(f'tar cf - -C {work}/out {species}', capture_output=True).stdout
+        _ssh(f'mkdir -p {work}/out/{os.path.dirname(bring)} && tar xzf - -C {work}', input=buf.getvalue())
+        _ssh(f'cd {work} && {quick}nice -n 15 ../venv/bin/python ' + ' '.join(argv))
+        got = _ssh(f'tar cf - -C {work}/out {bring}', capture_output=True).stdout
         with tarfile.open(fileobj=io.BytesIO(got)) as t:
             t.extractall(os.path.join(HERE, 'out'), filter='data')
     finally:
         _ssh(f'rm -rf {work}')
+
+
+def render(modname, species, clips, looks, zooms, quick=False):
+    run(['kit_out.py', modname, *clips, '--looks', ','.join(looks), '--zoom', ','.join(map(str, zooms)), '--draw'] + ['--quick'] * quick, species)
+
+
+if __name__ == '__main__':                                             # python kit_remote.py out/<file or folder> <script.py> [arguments]
+    run(sys.argv[2:], sys.argv[1].replace('\\', '/').removeprefix('out/'))

@@ -6,10 +6,14 @@ its file. This page is the conventions, so that nine critters drawn in five chat
 
 ## The look
 
-- **Units** are the old rigs' SVG units: 0.45 screen pixels each at zoom 1, feet on y = 0, y up. Take your critter's
+- **Units** are the old rigs' SVG units, feet on y = 0, y up. On the desktop one unit is `0.75 x critter_scale` pixels
+  (`critter_scale` is in your script in `godot/critters/`): call `K.size(critter_scale)` once in your model. For the kitten
+  that is 0.34, not the 0.45 this page said until 24 Dec: older "real size" sheets are a third too big. Take your critter's
   measurements from today's SVGs, less 2 units all round, since the kit's line lies wholly outside the form.
+- **Put it beside today's, at the same size, before you go far** (`before_after.py` does the kitten). It showed the kitten's
+  line too heavy, its ears too small and its shading too strong, all at once.
 - **One camera**, 9 degrees down, never moved. A critter that looks at the player is pitched up a little to meet it.
-- **One pen**, 4 units, warm brown, drawn from steps in depth. Never add an outline by hand. Where two parts should run
+- **One pen**, 3.2 units, which measures the same as today's 4 (theirs is drawn over the edge, ours outside it), warm brown, drawn from steps in depth. Never add an outline by hand. Where two parts should run
   together, melt them (`k`, or `into` and `kin`); where they should be separate, don't.
 - **One light**, from above and in front, never from a side. Shade is subtle: these are flat, friendly drawings.
 - **The face is the approved face.** Give today's face-on numbers to `Face`; at yaw 0 it is today's drawing. When a critter
@@ -45,27 +49,54 @@ the lead if another critter needs them.
 
 ## Time
 
-20 frames a second unless a move needs otherwise (a nap is fine at 10). Ease with `keyed`, which never overshoots a key;
-make follow-through by giving ears and tails a `lag`, and by adding a key past the pose.
+The game draws 30 times a second, so a frame is held for a whole number of those ticks: anything else (20, 12) shows one
+frame for longer than the next, and limps. `Clip(fps=...)` takes 30, 15, 10, 7.5, 6 or 5 and refuses the rest.
+
+- **30** for whatever travels with its feet on the ground (at less, the feet slide with the window and snap back) and for
+  whatever is quick: a leap, a shake, a landing.
+- **15** for the rest of acting, and for a quick part inside it: `fast=[(from, to)]`, in seconds. The kitten's hunt is 85
+  frames that way instead of 112.
+- **10 to 5** for rests, with `fast` over a blink or an ear.
+
+Write every time in seconds, never in frames. Ease with `keyed`, which never overshoots a key; make follow-through by giving
+ears and tails a `lag`, and by adding a key past the pose. The frames' JSON says how long each is held (`ticks`).
+
+## Acting
+
+`kit_act.act(T, keys, steps, path, lag, over)` writes a move as body poses at times while the feet stay where they are put
+down. Give `steps` for each foot that moves; everything else about feet follows. `over` lays breathing, a wiggle or a
+blink on top. `kitten_clips.py` is 43 examples; the hunt uses all of it.
 
 ## The record
 
 `record()` writes, for every frame: `head` (x, y, z, size, yaw, pitch, tilt), `crown`, `eyes`, `body`, `feet` (x, y, z,
 planted), `anchors` (`paw` that holds things, `mouth`, `scruff` to be picked up by, `tail`), and if the model gives them
 `neck`, `chest` and `grip` (place, radius, yaw, pitch, tilt). All as the viewer sees it, from the critter's origin. A
-frame that holds something puts its near paws in `scene.over`, which saves them as a second picture to lay on top.
+frame that holds something puts its near paws in `scene.over`, which saves them as a second picture to lay on top. Do the
+same for a paw or a tail that crosses the face, so a hat or glasses can go under it (`kitten_model.py`, just before the record).
 
 ## Versions
 
 One solved frame, coloured once per `Look`. Markings are tests on places on the **resting** animal, so they stay on the fur.
-Nothing may depend on screen position. Only a version with a different shape (a lop's ears) needs its own solve.
+Nothing may depend on screen position. Only a version with a different shape (a lop's ears) needs its own solve: a small
+module with its own `SPECIES`, `model` and `LOOKS` that borrows the clips (`kitten_longhair.py`).
+
+A `Look` also takes `lash` (the line of a shut eye: give a dark coat a light one, or it is lost), `star=True` (stars for
+shines) and `finish`, a last pass over the colours that knows which way each point faces (`golden_model.py`: sheen, glitter).
+
+## Clothes
+
+`kit_wear.py`, and `kitten_wear.py` as the example. Hats and neck things are solids drawn once for every 10 degrees of turn
+and hung by the record; glasses are put on each eye by the record. No clip is drawn again for them.
 
 ## Before anyone sees it
 
-`python design/studio/kit_out.py <module> <clip>` must say `clean`, or you must know why not. Then the plan's section 6.
+`python design/studio/kit_out.py <module> <clip>` must say `clean`, or you must know why not. `--dry` makes the same checks
+from the poses alone, in seconds, before anything is drawn. `turnaround.py` draws the eight directions and the versions sheet. Then the plan's section 6.
 `--quick` while working (about a second a frame); without it for anything you show.
 
 ## Drawing somewhere else
 
 `--far` draws on a spare host (`kit_remote.py`): the same pixels, several times faster than a busy PC. The notes folder says
-which host and how it is set up. Everything heavy goes through `kit_out.gate()`, here and there.
+which host and how it is set up. 1,235 draft frames took 143 seconds there. For a script of your own:
+`python design/studio/kit_remote.py out/<what to bring back> <script.py> [arguments]`. Everything heavy goes through `kit_out.gate()`, here and there.

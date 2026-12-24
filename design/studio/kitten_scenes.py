@@ -1,0 +1,310 @@
+"""The kitten's halves of its scenes with others (the shared beats: shared-scene-beats.md in the notes; times are its).
+
+`<scene>-a` is the one that walked over and `-b` the one that waited; both are drawn facing right. A clip's `reach` is how
+far its origin stands from the line half way between the two, so the game puts two critters reach + reach apart.
+"""
+import math
+
+import kit as K
+from kit_act import act, add, blink, both, bump, hold
+from kit_out import Clip
+from kitten_clips import STRIDE, TAIL, W0, but, shaking
+from kitten_model import LOOKS, SIT, STAND, model  # noqa: F401  (kit_out reads LOOKS here)
+from kitten_poses import BOW, CROUCH, LAUNCH
+
+SPECIES, USES = 'kitten', ('kitten_model', 'kitten_poses', 'kitten_clips', 'kit_act', 'kitten_scenes')
+POSES, CLIPS, REACH = dict(stand=STAND, sit=SIT, walk=W0), {}, {}
+TAU = 2 * math.pi
+LINE_Y = 95.0
+
+
+def scene(name, reach, pose, T, a=None, b=None, **k):
+    CLIPS[name], REACH[name] = Clip(pose, T, a, b, note=f'reach {reach}', **k), reach
+
+
+def nose(p):
+    return K.camera() @ model(p).record['anchors']['mouth']
+
+
+def put(p, x, y=LINE_Y):
+    """The same pose with its nose at (x, y): the head goes most of the way and the chest and hips lean after it."""
+    p = dict(p)
+    for _ in range(4):
+        n = nose(p)
+        d = K.rot(p['yaw']).T @ K.v3(x - n[0], (y - n[1]) / math.cos(math.radians(K.CAM_PITCH)), 0)
+        for k, f in (('head', 1.0), ('chest', 0.30), ('hip', 0.10)):
+            p[k] = tuple(v + f * e for v, e in zip(p[k], d))
+    return p
+
+
+def rooted(p, base=SIT):
+    """The same pose with its feet left where `base` has them, though the body has turned."""
+    p, d = dict(p), p['yaw'] - base['yaw']
+    for f, sd in (('fl', 1), ('fr', -1), ('bl', 1), ('br', -1)):
+        p[f], p[f + '_w'] = tuple(float(v) for v in K.rot(d).T @ K.v3(base[f])), base[f + '_w'] - sd * d
+    return p
+
+
+FACE = dict(hyaw=64.0, hpitch=2.0)                                       # nose to nose: nearly side-on, for a moment
+A_IN = but(STAND, chest=(0, 60, 40), hip=(0, 61, -26), head=(0, 124, 66), tail=(30, 44, 56, 50), **FACE)
+B_IN = rooted(but(SIT, yaw=26.0, chest=(0, 72, 12), head=(6, 136, 34), chest_w=8.0, look=(2.0, 0.0), **FACE))
+
+# --- sniff: a hello by nose -------------------------------------------------------------------------------------------------
+RA, RB = 142.0, 112.0
+SNIFFS = lambda *ts: lambda t: dict(hpitch=4 * sum(bump(t, q, q + 0.18) for q in ts), head=(0, 1.6 * sum(bump(t, q, q + 0.18) for q in ts), 0),
+                                    breath=sum(bump(t, q, q + 0.18) for q in ts))
+near = put(A_IN, RA - 1)
+scene('sniff-a', RA, act(2.4, [(0, STAND), (0.14, dict(hyaw=40.0, look=(3.0, 0.0), ear_l=8.0, ear_r=8.0)), (0.5, but(near, ear_l=8.0, ear_r=8.0)), (1.5, {}),
+                               (1.8, but(STAND, head=(0, 138, 50), hyaw=30.0, hpitch=8.0, tail=(48, 72, 86, 50), lid_l=1.0, lid_r=1.0, happy=1.0)), (2.05, {}), (2.4, STAND)],
+                         lag=TAIL, over=SNIFFS(0.6, 0.9, 1.2)), 2.4, 'stand', 'stand', fast=[(0.55, 1.45)])
+scene('sniff-b', RB, act(2.4, [(0, SIT), (0.12, dict(look=(5.0, 0.0))), (0.4, dict(yaw=14.0, hyaw=38.0, look=(3.0, 0.0), ear_l=8.0, ear_r=8.0)),
+                               (0.7, dict(yaw=10.0, hyaw=40.0, head=(-7, 142, 18), chest=(-3, 73, 4), hroll=-5.0, wide=1.08, ear_l=-10.0, ear_r=-10.0)), (1.05, {}),
+                               (1.5, but(put(B_IN, RB - 1), ear_l=4.0, ear_r=4.0)), (1.8, {}), (2.05, but(SIT, yaw=6.0, hyaw=14.0, hroll=4.0, lid_l=1.0, lid_r=1.0, happy=1.0)), (2.4, SIT)],
+                         lag=TAIL, over=both(blink(0.95), SNIFFS(1.55))), 2.4, 'sit', 'sit')
+
+# --- stare: who blinks first -------------------------------------------------------------------------------------------------
+SA = put(but(STAND, hyaw=60.0, hpitch=0.0, chest=(0, 52, 36), hip=(0, 62, -28), head=(0, 112, 62), wide=1.18, ear_l=10.0, ear_r=10.0, look=(3.0, 0.0), tail=(10, 14, 20, 40)), RA - 22, 88)
+SB = put(rooted(but(SIT, yaw=26.0, chest=(0, 68, 14), head=(4, 128, 34), hyaw=60.0, hpitch=0.0, wide=1.18, ear_l=10.0, ear_r=10.0, look=(3.0, 0.0))), RB - 20, 92)
+POSES.update({'stare-a': SA, 'stare-b': SB})
+
+
+def creeping(d):
+    def f(t):
+        v = 0.5 - 0.5 * math.cos(TAU * t)
+        return dict(head=(0, 0, 5 * v), chest=(0, 0, 2 * v), tail=(0, 0, 6 * bump(t, d, d + 0.3), 26 * bump(t, d, d + 0.3)), ear_r=-14 * bump(t, d + 0.35, d + 0.52))
+    return f
+
+
+scene('stare_contest-a-in', RA, act(0.6, [(0, STAND), (0.12, dict(hyaw=40.0, wide=1.06)), (0.6, SA)], lag=TAIL), 0.6, 'stand', 'stare-a')
+scene('stare_contest-a-loop', RA, lambda t: add(dict(SA), creeping(0.10)(t)), 1.0, 'stare-a', 'stare-a', loop=True)
+scene('stare_contest-a-out', RA, act(1.4, [(0, SA), (0.5, {}), (0.8, but(STAND, chest=(0, 69, 30), chest_p=12.0, head=(0, 144, 46), hyaw=30.0, hpitch=12.0, lid_l=1.0, lid_r=1.0, happy=1.0,
+                                                                         tail=(56, 80, 88, 40))), (1.12, {}), (1.4, STAND)], lag=TAIL), 1.4, 'stare-a', 'stand')
+scene('stare_contest-b-in', RB, act(0.6, [(0, SIT), (0.12, dict(look=(4.0, 0.0), hyaw=20.0)), (0.6, SB)], lag=TAIL), 0.6, 'sit', 'stare-b')
+scene('stare_contest-b-loop', RB, lambda t: add(dict(SB), creeping(0.30)(t)), 1.0, 'stare-b', 'stare-b', loop=True)
+scene('stare_contest-b-out', RB, act(1.4, [(0, SB), (0.10, dict(wide=1.0)), (0.2, dict(lid_l=1.0, lid_r=1.0, head=(3, 134, 24))), (0.34, dict(lid_l=0.2, lid_r=0.2)),
+                                           (0.45, but(SIT, yaw=8.0, hyaw=-24.0, hpitch=0.0, look=(-3.0, -2.0))), (0.72, {}), (1.4, SIT)], lag=TAIL,
+                                     over=shaking(1.4, 0.78, 1.2, 0.6)), 1.4, 'stare-b', 'sit', fast=[(0.75, 1.2)])
+
+# --- play bow ----------------------------------------------------------------------------------------------------------------
+RP = 166.0
+HAPPY = dict(lid_l=0.0, lid_r=0.0, mouth=0.5, hpitch=8.0, hyaw=38.0, ear_l=8.0, ear_r=8.0)
+
+
+def wagging(a, b):
+    return lambda t: dict(tail_w=tuple(k * hold(t, a, b, 0.1) * math.sin(TAU * 3.4 * (t - a) - d) for k, d in ((8, 0), (18, 0.6), (28, 1.2), (36, 1.8))),
+                          hip_w=7 * hold(t, a, b, 0.1) * math.sin(TAU * 3.4 * (t - a) + 0.5))
+
+
+def bounce(m, w=0.30, h=26.0):
+    return lambda t: (0.0, h * max(0.0, math.sin(math.pi * (t - m + w / 2) / w)) if abs(t - m) < w / 2 else 0.0)
+
+
+def all_feet(P, m, w=0.30, tuck=5.0):
+    return {f: [(m - w / 2, m + w / 2, [(m, (P[f][0], tuck, P[f][2]), -18)])] for f in ('fl', 'fr', 'bl', 'br')}
+
+
+PB = but(BOW, **HAPPY)
+SQ = dict(hip=(0, 52, -33), chest=(0, 52, 30), head=(0, 114, 52), fat=1.05, mouth=0.3)
+bow_a = all_feet(STAND, 1.5)
+bow_a['fr'] = [(0.10, 0.34, 6), (0.92, 1.12, 6)] + bow_a['fr']
+bow_a['fl'] = [(0.18, 0.42, 6), (0.98, 1.18, 6)] + bow_a['fl']
+scene('play_bow-a', RP, act(2.2, [(0, STAND), (0.12, dict(hip=(0, 64, -34), chest=(0, 64, 28), head=(0, 136, 46), hyaw=38.0)), (0.5, PB), (0.88, {}), (1.12, but(STAND, mouth=0.4, hyaw=38.0)),
+                                  (1.32, SQ), (1.5, but(STAND, hip=(0, 64, -30), chest=(0, 68, 32), head=(0, 142, 52), hyaw=38.0, mouth=0.6, tail=(60, 78, 86, 60), ear_l=-8.0, ear_r=-8.0)),
+                                  (1.72, dict(SQ, ear_l=0.0, ear_r=0.0)), (1.95, but(STAND, head=(0, 137, 51), mouth=0.0)), (2.2, STAND)],
+                            bow_a, path=bounce(1.5), lag=TAIL, over=wagging(0.42, 0.95)), 2.2, 'stand', 'stand', fast=[(0.42, 0.95), (1.3, 1.75)], path=bounce(1.5))
+UP = but(STAND, yaw=74.0)
+bow_b = all_feet(STAND, 1.7)
+bow_b['fr'] = [(0.30, 0.48, 7), (0.56, 0.76, 6), (1.22, 1.38, 6)] + bow_b['fr'] + [(1.84, 2.02, 5)]
+bow_b['fl'] = [(0.38, 0.56, 7), (0.64, 0.84, 6), (1.28, 1.44, 6)] + bow_b['fl'] + [(1.92, 2.10, 5)]
+bow_b['br'] = [(0.34, 0.52, 7)] + bow_b['br'] + [(1.88, 2.06, 5)]
+bow_b['bl'] = [(0.42, 0.60, 7)] + bow_b['bl'] + [(1.84, 2.04, 5)]
+scene('play_bow-b', RP, act(2.2, [(0, SIT), (0.16, dict(look=(4.0, 0.0), hyaw=20.0, wide=1.08)), (0.56, but(UP, hyaw=34.0)), (0.9, but(PB, yaw=78.0)), (1.24, {}), (1.44, but(UP, mouth=0.4, hyaw=36.0)),
+                                  (1.55, dict(SQ, hyaw=36.0)), (1.7, but(UP, hip=(0, 64, -30), chest=(0, 68, 32), head=(0, 142, 52), hyaw=36.0, mouth=0.6, tail=(60, 78, 86, 60))),
+                                  (1.90, but(UP, hip=(0, 54, -28), hip_p=10.0, chest=(0, 60, 22), chest_p=20.0, head=(0, 124, 40), hyaw=22.0, mouth=0.2, yaw=50.0)), (2.2, SIT)],
+                            bow_b, path=bounce(1.7, 0.26, 22), lag=TAIL, over=wagging(0.86, 1.3)), 2.2, 'sit', 'sit', fast=[(0.86, 1.3), (1.5, 1.9)], path=bounce(1.7, 0.26, 22))
+
+# --- one washes the other -----------------------------------------------------------------------------------------------------
+RG = 104.0
+GA = put(but(A_IN, hyaw=60.0, hpitch=4.0, lid_l=0.75, lid_r=0.75), 118, 104)
+GB = rooted(but(SIT, yaw=12.0, chest=(3, 72, 8), head=(4, 137, 26), hyaw=6.0, hroll=-13.0, lid_l=1.0, lid_r=1.0, happy=1.0, ear_l=-6.0, ear_r=-10.0))
+POSES.update({'groom-a': GA, 'groom-b': GB})
+
+
+def washing(t):
+    v = bump(t, 0.1, 0.7) + bump(t, 0.9, 1.5)
+    s = sum(math.sin(math.pi * (t - a) / 0.6) if a < t < a + 0.6 else 0.0 for a in (0.1, 0.9))
+    c = sum(math.sin(TAU * (t - a) / 0.6) * bump(t, a, a + 0.6) for a in (0.1, 0.9))
+    return dict(tongue=min(1.0, 1.3 * v), head=(0, -6 * c, 2 * s), hpitch=-7 * c)
+
+
+def leaning(t):
+    v = bump(t, 0.16, 0.76) + bump(t, 0.96, 1.56)
+    return dict(head=(5 * v, 1.5 * v, 0), hroll=-4 * v, chest=(2 * v, 0, 0), lean=1.5 * v)
+
+
+scene('mutual_groom-a-in', RG, act(0.6, [(0, STAND), (0.12, dict(hyaw=40.0)), (0.6, GA)], lag=TAIL), 0.6, 'stand', 'groom-a')
+scene('mutual_groom-a-loop', RG, lambda t: add(dict(GA), washing(t)), 1.6, 'groom-a', 'groom-a', loop=True)
+scene('mutual_groom-a-out', RG, act(0.6, [(0, GA), (0.2, dict(lid_l=0.2, lid_r=0.2)), (0.6, STAND)], lag=TAIL), 0.6, 'groom-a', 'stand')
+scene('mutual_groom-b-in', RG, act(0.6, [(0, SIT), (0.16, dict(look=(4.0, 0.0))), (0.6, GB)], lag=TAIL), 0.6, 'sit', 'groom-b')
+scene('mutual_groom-b-loop', RG, lambda t: add(dict(GB), leaning(t)), 1.6, 'groom-b', 'groom-b', loop=True)
+scene('mutual_groom-b-out', RG, act(0.6, [(0, GB), (0.25, dict(hroll=-4.0)), (0.6, SIT)], lag=TAIL), 0.6, 'groom-b', 'sit')
+
+# --- side by side, leaning ------------------------------------------------------------------------------------------------------
+RT, CLOSER = 180.0, 78.0                                                 # A comes this much nearer as it sits; B shuffles 6
+DOZE = dict(lid_l=1.0, lid_r=1.0, hpitch=1.0)
+TA = but(SIT, lean=-7.0, chest=(6, 72, 7), head=(17, 135, 25), hroll=13.0, tail_w=(62, 78, 82, 70), **DOZE)       # leaning to its right on the screen
+TB = but(TA, tail_w=tuple(-v for v in TA['tail_w']), lid_l=0.0, lid_r=0.0)
+POSES.update({'together-a': TA, 'together-b': but(TA, tail_w=TB['tail_w'])})
+come = lambda t: (CLOSER * float(K.ease(t / 0.95)), 0.0)
+
+
+def two_breaths(P):
+    def f(t):
+        v = float(K.ease(t / 1.4)) if t < 1.4 else 1 - float(K.ease((t - 1.4) / 1.6))
+        return add(dict(P), dict(breath=v, chest=(0, 1.0 * v, 0), head=(0, 2.2 * v, 0), hroll=-0.8 * v))
+    return f
+
+
+scene('sit_together-a-in', RT, act(1.2, [(0, STAND), (0.35, dict(hyaw=22.0, hip=(0, 61, -32), chest=(0, 63, 31), head=(0, 133, 51))),
+                                         (0.75, dict(yaw=36.0, hyaw=8.0, hip=(0, 52, -24), hip_p=24.0, chest=(0, 70, 16), chest_p=36.0, head=(0, 137, 36), tail=(10, 34, 50, 50), tail_w=(20, 30, 36, 40),
+                                                     fl=(18, 0, 34), fr=(-18, 0, 36), bl=(36, 0, -12), br=(-38, 0, -6), bl_w=18.0, br_w=18.0)),
+                                         (1.0, but(SIT, hip=(0, 44, -16), head=(2, 136, 25), lid_l=0.4, lid_r=0.4)), (1.2, TA)],
+                                   dict(br=[(0.0, 0.18, 8), (0.36, 0.56, 8), (0.80, 0.96, 5)], fr=[(0.12, 0.30, 9), (0.48, 0.68, 8), (0.86, 1.02, 5)], bl=[(0.2, 0.38, 8), (0.56, 0.76, 8), (0.92, 1.08, 5)],
+                                        fl=[(0.30, 0.48, 9), (0.66, 0.84, 8), (0.96, 1.10, 5)]), path=come, lag=TAIL), 1.2, 'stand', 'together-a', fps=30, path=come)
+scene('sit_together-a-loop', RT - CLOSER, two_breaths(TA), 3.0, 'together-a', 'together-a', loop=True, fps=7.5)
+back = lambda t: (-CLOSER * float(K.ease((t - 0.3) / 0.6)), 0.0)
+scene('sit_together-a-out', RT - CLOSER, act(1.0, [(0, TA), (0.3, but(SIT, lid_l=0.2, lid_r=0.2)), (0.66, dict(yaw=52.0, hyaw=26.0, hip=(0, 58, -26), hip_p=12.0, chest=(0, 66, 24), chest_p=22.0,
+                                                   head=(0, 133, 46), tail=(20, 40, 56, 50), tail_w=(26, 34, 40, 40), fl=(18, 0, 32), fr=(-18, 0, 38), bl=(28, 0, -32), br=(-30, 0, -26))), (1.0, STAND)],
+                                             dict(bl=[(0.28, 0.46, 8), (0.62, 0.80, 7)], fl=[(0.36, 0.54, 8), (0.70, 0.88, 7)], br=[(0.44, 0.62, 8), (0.78, 0.94, 6)], fr=[(0.52, 0.70, 8), (0.84, 0.98, 6)]),
+                                             path=back, lag=TAIL), 1.0, 'together-a', 'stand', fps=30, path=back)
+nearer = lambda t: (6 * float(K.ease((t - 0.78) / 0.24)), 0.0)
+TB2 = POSES['together-b']
+scene('sit_together-b-in', RT - CLOSER + 6, act(1.2, [(0, SIT), (0.2, dict(hyaw=26.0, look=(4.0, 0.0))), (0.7, dict(hyaw=18.0)), (0.9, but(SIT, tail_w=(20, 20, 10, 0), hip=(0, 50, -16), chest=(2, 75, 6), hyaw=6.0)), (1.2, TB2)],
+                                                {f: [(0.76 + i * 0.05, 0.92 + i * 0.05, 4)] for i, f in enumerate(('fl', 'bl', 'fr', 'br'))}, path=nearer), 1.2, 'sit', 'together-b', path=nearer)
+scene('sit_together-b-loop', RT - CLOSER, two_breaths(TB2), 3.0, 'together-b', 'together-b', loop=True, fps=7.5)
+away = lambda t: (-6 * float(K.ease((t - 0.5) / 0.24)), 0.0)
+scene('sit_together-b-out', RT - CLOSER, act(1.0, [(0, TB2), (0.36, dict(lid_l=0.2, lid_r=0.2, hroll=4.0)), (0.6, but(SIT, tail_w=(20, 20, 10, 0))), (1.0, SIT)],
+                                             {f: [(0.46 + i * 0.05, 0.62 + i * 0.05, 4)] for i, f in enumerate(('fr', 'br', 'fl', 'bl'))}, path=away), 1.0, 'together-b', 'sit', path=away)
+
+
+# --- bump! ------------------------------------------------------------------------------------------------------------------------
+def bumped(late, side):
+    hop = 0.30 + late
+    back_ = lambda t: (-40 * float(K.ease((t - 0.10) / (2 * (hop - 0.10)))), 24 * max(0.0, math.sin(math.pi * (t - 0.10) / (2 * (hop - 0.10)))) if 0.10 < t < 2 * hop - 0.10 else 0.0)
+    land = 2 * hop - 0.10
+    feet = {f: [(0.10, land, [(hop, (STAND[f][0] * 1.2, 8, STAND[f][2] + (14 if f[0] == 'f' else 6)), 20)])] for f in ('fl', 'fr', 'bl', 'br')}
+    return act(1.4, [(0, but(W0, hyaw=46.0, wide=1.0)), (0.09, but(STAND, hyaw=44.0, head=(0, 128, 34), chest=(0, 62, 20), hip=(0, 64, -30), lid_l=1.0, lid_r=1.0, fat=1.06, ear_l=-22.0, ear_r=-22.0, tail=(60, 80, 90, 90))),
+                     (hop, but(STAND, hip=(0, 62, -28), chest=(0, 72, 24), chest_p=24.0, head=(0, 146, 32), hpitch=16.0, wide=1.15, ear_l=-14.0, ear_r=-14.0, tail=(20, 60, 90, 90))),
+                     (land + 0.06, but(STAND, hip=(0, 50, -34), chest=(0, 60, 24), chest_p=16.0, head=(0, 124, 38), wide=1.2, fat=1.04, ear_l=-10.0, ear_r=-10.0)),
+                     (0.82 + late, but(STAND, wide=1.12, hyaw=36.0)), (1.4, STAND)], feet, path=back_, lag=dict(tail=0.05, ear_l=0.03, ear_r=0.03),
+               over=both(shaking(1.4, 0.72 + late, 1.12 + late, 0.55 * side), blink(1.24))), back_
+
+
+for h, late, side in (('a', 0.0, 1), ('b', 0.05, -1)):
+    f, g = bumped(late, side)
+    scene('bump-' + h, 124.0, f, 1.4, None, 'stand', fps=30, path=g)
+
+# --- the tussle: two kittens crouch, wiggle, spring together and box, up on their hind legs ----------------------------------------------
+RK = 178.0
+CROUCHED = but(CROUCH, hyaw=40.0, wide=1.2, look=(3.0, 0.0))
+BOX = but(STAND, yaw=78.0, hip=(0, 56, -4), hip_p=52.0, chest=(0, 98, 24), chest_p=64.0, belly=2.0, head=(0, 158, 16), hyaw=42.0, hpitch=6.0, fl=(18, 118, 98), fr=(-30, 106, 102),
+          fl_p=10.0, fr_p=10.0, bl=(28, 0, 2), br=(-28, 0, 14), bl_w=14.0, br_w=14.0, tail=(-10, 6, 30, 60), tail_w=(0, 0, 0, 0), mouth=0.7, ear_l=-16.0, ear_r=-16.0)
+
+
+def rump(a, b, n):
+    def f(t):
+        if not a < t < b:
+            return {}
+        u = (t - a) / (b - a)
+        e = float(K.ease(u / 0.15) * K.ease((1 - u) / 0.12))
+        w = lambda d: math.sin(TAU * n * u - d) * e
+        return dict(hip=(14 * w(0), 7 * w(0), 0), hip_w=17 * w(0), lean=4 * w(0), chest=(-2 * w(0), 0, 0), tail_w=(-9 * w(0), -20 * w(0.9), -32 * w(0.9), -42 * w(1.8)), tail=(0, 4 * w(0.9), 9 * w(0.9), 14 * w(1.8)))
+    return f
+
+
+def bats(a, b, ph):
+    """Quick soft slaps, paw after paw, the head ducking away from the other's."""
+    def f(t):
+        k = hold(t, a, b, 0.10)
+        s = lambda d: math.sin(TAU * 3.0 * (t - a) + ph - d) * k
+        return dict(fr=(0, 15 * s(0), 15 * s(0.6)), fl=(0, -15 * s(0), -15 * s(0.6)), head=(0, 2.5 * s(1.2), 4 * s(1.6)), hroll=7 * s(0.8), lean=3 * s(0.4), chest_w=9 * s(0.2),
+                    tail_w=(6 * s(0.5), 12 * s(1.0), 18 * s(1.5), 24 * s(2)))
+    return f
+
+
+def tussle(first, start, T=3.5):
+    """first: how long after the start this one crouches."""
+    d = first
+    crouch, spring, up, down = 0.50 + d, 1.36 + d / 2, 1.62 + d / 3, 2.52 + d / 3
+    P0 = SIT if start == 'sit' else STAND
+    way = lambda t: (62 * float(K.ease((t - spring) / (up - spring))) - 62 * float(K.ease((t - down) / 0.34)), 0.0)
+    keys = [(0, P0), (0.14 + d, dict(look=(4.0, 0.0), wide=1.12, hyaw=40.0 if P0 is STAND else 26.0)), (crouch, CROUCHED), (spring - 0.16, {}),
+            (spring, but(CROUCHED, hip=(0, 50, -56), chest=(0, 40, -2), head=(0, 80, 52), fat=1.03, ear_l=-6.0, ear_r=-6.0)), (up, BOX), (down, but(BOX, head=(0, 156, 18))),
+            (down + 0.30, but(STAND, hip=(0, 54, -34), chest=(0, 52, 28), head=(0, 114, 48), mouth=0.3, fat=1.04)), (T - 0.34, but(P0, mouth=0.3, lid_l=1.0, lid_r=1.0, happy=1.0)), (T, P0)]
+    turning = [(0.06 + d, 0.26 + d, 7), (0.30 + d, crouch, 6)] if P0 is SIT else [(0.14 + d, crouch - 0.06, 6)]
+    settle_ = [(down + 0.34, down + 0.50, 6)] if P0 is SIT else []
+    steps = dict(fr=turning + [(spring, down + 0.28, [(up, BOX['fr'], 30), (down, BOX['fr'], 30)])] + settle_,
+                 fl=[(a + 0.05, b + 0.05, h) for a, b, h in turning] + [(spring + 0.02, down + 0.30, [(up, BOX['fl'], 30), (down, BOX['fl'], 30)])] + [(a + 0.06, b + 0.06, h) for a, b, h in settle_],
+                 br=[(0.20 + d, crouch + 0.02, 6), (crouch + 0.16, crouch + 0.30, 4), (spring + 0.06, up, 9), (down + 0.05, down + 0.28, 7)] + [(a + 0.03, b + 0.03, h) for a, b, h in settle_],
+                 bl=[(0.24 + d, crouch + 0.06, 6), (crouch + 0.34, crouch + 0.48, 4), (spring + 0.09, up + 0.03, 9), (down + 0.09, down + 0.31, 7)] + [(a + 0.09, b + 0.09, h) for a, b, h in settle_])
+    f = act(T, keys, steps, path=way, lag=dict(tail=0.06, ear_l=0.04, ear_r=0.04), over=both(rump(crouch + 0.06, spring - 0.14, 2), bats(up - 0.04, down, 0.0 if P0 is STAND else 2.2)))
+    return f, way, [(crouch, down + 0.35)]
+
+
+for h, first, start in (('a', 0.0, 'stand'), ('b', 0.14, 'sit')):
+    f, g, quick = tussle(first, start)
+    scene('kitten_tussle-' + h, RK, f, 3.5, start, start, fast=quick, path=g)
+
+# --- the near miss: it stalks a rabbit, which is gone before it lands ---------------------------------------------------------------------
+STALK = but(CROUCH, yaw=80.0, hip=(0, 62, -40), hip_p=-8.0, chest=(0, 44, 24), head=(0, 92, 70), tail=(6, 0, 6, 30), hyaw=40.0, wide=1.15, look=(3.0, 0.0), fr=(-30, 0, 64), fl=(28, 0, 46), bl=(24, 0, -58), br=(-24, 0, -34))
+CR, LEAP0, LEAP1, NEARLY, DOWN = 62.0, 2.52, 2.66, 3.04, 3.20
+END_X = CR + 190.0
+
+
+def stalking(t):
+    if t < LEAP0:
+        return (CR * min(1.0, max(0.0, (t - 0.55) / 0.95)), 0.0)
+    if t < LEAP1:
+        return (CR + 30 * float(K.ease((t - LEAP0) / (LEAP1 - LEAP0))), 0.0)
+    if t < NEARLY:
+        u = (t - LEAP1) / (NEARLY - LEAP1)
+        return (CR + 30 + 126 * u, 58 * 4 * u * (1 - u))
+    return (END_X - 34 * (1 - min(1.0, (t - NEARLY) / 0.24)) ** 2, 0.0)
+
+
+gone = lambda f, t: (STAND[f][0], 0, STAND[f][2] + END_X - stalking(t)[0])
+LOOKING = but(STAND, hip=(0, 63, -34), chest=(0, 56, 28), chest_p=-6.0, head=(0, 112, 60), hyaw=36.0, hpitch=-20.0, look=(2.0, -5.0), tail=(40, 60, 76, 60), ear_l=10.0, ear_r=10.0)
+stalk_steps = dict(
+    fr=[(0.20, 0.44, 6), (0.86, 1.10, 8), (1.34, 1.52, 7), (LEAP0, NEARLY, [(LEAP1, (-18, 62, 84), 20), (2.84, (-20, 72, 98), 16), (2.96, (-18, 26, 84), -8)]), (3.44, 3.62, [(3.53, (-18, 26, 62), 34)]), (3.94, 4.12, 5)],
+    fl=[(0.30, 0.54, 6), (0.62, 0.86, 8), (1.10, 1.34, 8), (LEAP0, NEARLY, [(LEAP1, (18, 66, 70), 20), (2.84, (20, 76, 84), 16), (2.96, (18, 30, 70), -8)]), (4.02, 4.2, 5)],
+    br=[(0.50, 0.74, 6), (0.98, 1.22, 6), (1.50, 1.64, 5), (LEAP1, DOWN, [(2.78, (-20, 20, -98), -66), (2.95, (-20, 42, -54), -50), (3.10, (-20, 30, -22), -12)])],
+    bl=[(0.40, 0.62, 6), (0.74, 0.98, 6), (1.22, 1.46, 6), (LEAP1, DOWN, [(2.78, (20, 14, -108), -66), (2.95, (20, 36, -66), -50), (3.10, (20, 26, -34), -12)])])
+scene('near_miss-a', 122.0, act(4.8, [
+    (0, STAND), (0.16, dict(wide=1.12, hyaw=40.0, look=(3.0, 0.0), ear_l=12.0, ear_r=12.0, tail=(20, 24, 28, 40))), (0.55, STALK), (1.5, dict(tail=(0, -6, 0, 22))),
+    (1.66, but(CROUCHED, tail=(0, -8, -4, 14))), (2.34, {}), (LEAP0, but(CROUCHED, hip=(0, 50, -58), hip_p=-6.0, chest=(0, 38, -2), head=(0, 78, 54), ear_l=-6.0, ear_r=-6.0, tail=(-24, -18, -10, 0), fat=1.03)),
+    (LEAP1, dict(LAUNCH, hip=(0, 60, -40), chest=(0, 92, 24), look=(3.0, 0.0), bl=(24, 0, -78), br=(-24, 0, -60))), (2.80, dict(LAUNCH, chest=(0, 84, 22), hip=(0, 64, -50), hip_p=14.0, chest_p=18.0, look=(3.0, 0.0))),
+    (2.92, dict(hip=(0, 82, -36), hip_p=-16.0, chest=(0, 70, 26), chest_p=-12.0, belly=6.0, head=(0, 128, 52), hpitch=-2.0, tail=(30, 46, 50, 30))),
+    (NEARLY, dict(hip=(0, 86, -26), hip_p=-26.0, chest=(0, 58, 32), chest_p=-16.0, belly=5.0, head=(0, 114, 58), hpitch=-6.0, fl=gone('fl', NEARLY), fr=gone('fr', NEARLY), tail=(50, 70, 70, 30))),
+    (DOWN, dict(hip=(0, 62, -34), hip_p=-6.0, chest=(0, 42, 30), chest_p=0.0, belly=-3.0, head=(0, 90, 62), hpitch=-10.0, fat=1.05, bl=gone('bl', DOWN), br=gone('br', DOWN), tail=(30, 50, 70, 70), ear_l=4.0, ear_r=4.0)),
+    (3.42, LOOKING), (3.74, dict(hyaw=22.0, look=(-3.0, -5.0))), (3.92, but(STAND, wide=1.12, head=(0, 138, 50), hyaw=30.0, hpitch=6.0, look=(5.0, 1.0))),
+    (4.12, dict(hyaw=6.0, look=(-5.0, 1.0), hroll=0.0)), (4.40, dict(hroll=9.0, look=(0.0, 0.0), wide=1.0)), (4.8, STAND)],
+    stalk_steps, path=stalking, lag=dict(tail=0.05, ear_l=0.04, ear_r=0.04), over=both(rump(1.72, 2.36, 2), blink(4.26))), 4.8, 'stand', 'stand', fast=[(0.5, 1.6), (1.72, 3.25)], path=stalking)
+
+# --- the hedgehog: a nose where it should not be, a leap, and a paw that thinks better of it -----------------------------------------------
+RH = 142.0
+SNIFF = put(but(A_IN, ear_l=8.0, ear_r=8.0), RH - 2, 84)
+ARCH = but(STAND, yaw=82.0, hip=(0, 92, -26), hip_p=30.0, chest=(0, 82, 22), chest_p=-30.0, belly=30.0, head=(0, 126, 50), hyaw=40.0, hpitch=-2.0, wide=1.25, puff=1.75, tail=(62, 82, 88, 84),
+           fl=(16, 0, 18), fr=(-16, 0, 28), bl=(18, 0, -30), br=(-18, 0, -18), ear_l=-34.0, ear_r=-34.0)
+off = lambda t: (-44 * float(K.ease((t - 0.80) / 0.30)) + 34 * float(K.ease((t - 1.62) / 0.5)) + 10 * float(K.ease((t - 2.95) / 0.4)), 26 * max(0.0, math.sin(math.pi * (t - 0.80) / 0.30)) if 0.80 < t < 1.10 else 0.0)
+PAT = but(STAND, hip=(0, 58, -34), hip_p=6.0, chest=(0, 62, 26), head=(0, 128, 40), hyaw=44.0, hpitch=-4.0, puff=1.2, ear_l=-10.0, ear_r=-10.0, wide=1.12, tail=(20, 34, 48, 60))
+jump = {f: [(0.80, 1.10, [(0.95, (ARCH[f][0] * 1.2, 9, ARCH[f][2]), 14)])] for f in ('fl', 'fr', 'bl', 'br')}
+jump['fr'] += [(1.60, 1.82, 7), (2.06, 2.74, [(2.24, (-16, 40, 78), 20), (2.36, (-22, 42, 100), 6), (2.44, (-18, 58, 70), 34), (2.52, (-22, 50, 64), 40), (2.58, (-10, 50, 64), 40), (2.64, (-20, 46, 62), 30)]), (3.02, 3.2, 5)]
+jump['fl'] += [(1.72, 1.96, 7), (3.10, 3.28, 5)]
+jump['bl'] += [(1.66, 1.90, 6), (2.98, 3.14, 5)]
+jump['br'] += [(1.80, 2.04, 6), (3.06, 3.24, 5)]
+scene('hedgehog_defence-b', RH, act(3.6, [
+    (0, STAND), (0.14, dict(hyaw=40.0, look=(3.0, 0.0), ear_l=8.0, ear_r=8.0)), (0.50, SNIFF), (0.76, {}),
+    (0.84, dict(lid_l=1.0, lid_r=1.0, head=(0, 128, 46), ear_l=-30.0, ear_r=-30.0)), (0.95, but(ARCH, lid_l=0.0, lid_r=0.0)), (1.12, dict(hip=(0, 82, -26), chest=(0, 72, 22), head=(0, 118, 50))), (1.24, ARCH), (1.55, {}),
+    (1.95, PAT), (2.22, dict(head=(0, 124, 42), hyaw=42.0, look=(3.0, -4.0))), (2.42, dict(head=(0, 134, 36), hyaw=40.0, ear_l=-24.0, ear_r=-24.0)), (2.70, but(STAND, hyaw=34.0, look=(2.0, -2.0))),
+    (3.0, dict(hroll=12.0, look=(0.0, 0.0), head=(0, 137, 50))), (3.28, {}), (3.6, STAND)],
+    jump, path=off, lag=dict(tail=0.04, puff=0.03), over=both(SNIFFS(0.52), blink(3.12))), 3.6, 'stand', 'stand', fast=[(0.74, 1.26), (2.06, 2.7)], path=off)

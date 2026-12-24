@@ -5,15 +5,15 @@ from kitten_model import SIT, STAND
 
 LOAF = dict(                                                            # paws folded under, a warm loaf of bread
     SIT, yaw=26.0, fat=1.14, hip=(0, 42, -24), hip_p=4.0, chest=(0, 42, 18), chest_p=6.0, belly=-1.0, head=(3, 108, 34), hyaw=4.0, hpitch=5.0,
-    fl=(13, 0, 38), fr=(-13, 0, 38), bl=(38, 0, -20), br=(-38, 0, -20), bl_w=8.0, br_w=8.0, tail=(-24, -4, 0, 2), tail_w=(46, 80, 112, 146),
+    fl=(13, 0, 38), fr=(-13, 0, 38), bl=(38, 0, -20), br=(-38, 0, -20), bl_w=8.0, br_w=8.0, tail=(-62, -34, 2, 4), tail_w=(60, 92, 140, 172),
 )
 NAP = dict(
-    LOAF, yaw=40.0, hip=(-12, 42, -26), hip_p=0.0, hip_w=-14.0, chest=(2, 34, 22), chest_p=-4.0, chest_w=16.0, head=(18, 80, 40), hyaw=16.0,
-    hpitch=-7.0, hroll=9.0, lid_l=1.0, lid_r=1.0, tail=(-24, -4, 0, 2), tail_w=(46, 86, 124, 162), ear_l=-8.0, ear_r=-6.0,
+    LOAF, yaw=58.0, hip=(-12, 42, -26), hip_p=0.0, hip_w=-14.0, chest=(2, 34, 22), chest_p=-4.0, chest_w=16.0, head=(18, 80, 40), hyaw=16.0,
+    hpitch=-7.0, hroll=9.0, lid_l=1.0, lid_r=1.0, tail=(-62, -34, 2, 4), tail_w=(64, 100, 156, 200), ear_l=-8.0, ear_r=-6.0,
 )
 CROUCH = dict(                                                          # chest on the floor, elbows up, rump a little high, pupils wide
-    STAND, hip=(0, 54, -34), hip_p=-14.0, chest=(0, 38, 26), chest_p=2.0, belly=-2.0, head=(0, 84, 56), hyaw=40.0, hpitch=4.0,
-    fl=(18, 0, 38), fr=(-18, 0, 56), bl=(24, 0, -40), br=(-24, 0, -22), tail=(-26, -16, -4, 12), wide=1.14, ear_l=10.0, ear_r=10.0,
+    STAND, yaw=72.0, hip=(0, 76, -54), hip_p=-24.0, chest=(0, 40, 14), chest_p=-8.0, belly=2.0, head=(0, 82, 76), hyaw=40.0, hpitch=2.0,
+    fl=(34, 0, 76), fr=(-42, 0, 86), bl=(24, 0, -64), br=(-24, 0, -48), tail=(34, 26, 24, 44), wide=1.14, ear_l=10.0, ear_r=10.0,
 )
 LAUNCH = dict(                                                          # full stretch in the air
     STAND, y=0.0, hip=(0, 58, -52), hip_p=26.0, chest=(0, 88, 20), chest_p=32.0, head=(0, 146, 44), hyaw=42.0, hpitch=8.0,
@@ -25,21 +25,21 @@ BOW = dict(
     fl=(18, 0, 74), fr=(-18, 0, 86), tail=(70, 80, 84, 50), lid_l=1.0, lid_r=1.0, mouth=0.9, ear_l=-10.0, ear_r=-10.0,
 )
 GROOM = dict(                                                           # head bent down to a raised paw
-    SIT, chest=(3, 71, 8), head=(6, 129, 22), hyaw=-8.0, hpitch=-10.0, hroll=-7.0, fr=(-8, 74, 88), fr_p=62.0, fr_w=-14.0, lid_l=1.0, lid_r=1.0,
+    SIT, chest=(3, 71, 8), head=(6, 128, 22), hyaw=-8.0, hpitch=-8.0, hroll=-7.0, fr=(-14, 66, 88), fr_p=62.0, fr_w=-14.0, lid_l=1.0, lid_r=1.0,
     tongue=0.8,
 )
 SCRATCH = dict(
-    SIT, yaw=12.0, lean=12.0, hip=(4, 44, -14), chest=(12, 70, 8), head=(20, 132, 24), hyaw=12.0, hroll=24.0, hpitch=2.0,
-    br=(-62, 84, 26), br_p=66.0, br_w=20.0, knee=0.4, lid_l=1.0, lid_r=1.0, happy=0.0, ear_r=-16.0,
+    SIT, yaw=12.0, lean=12.0, hip=(4, 44, -14), chest=(10, 70, 8), head=(14, 130, 22), hyaw=14.0, hroll=26.0, hpitch=2.0,
+    br=(-64, 92, 52), br_p=70.0, br_w=20.0, knee=0.4, lid_l=1.0, lid_r=1.0, happy=0.0, ear_r=-16.0,
 )
 HELD = dict(
     SIT, yaw=16.0, y=26.0, hip=(0, 34, 2), hip_p=66.0, chest=(0, 82, 0), chest_p=84.0, head=(0, 146, 16), hyaw=6.0, hpitch=2.0,
     fl=(24, 52, 30), fr=(-24, 52, 30), fl_p=-40.0, fr_p=-40.0, bl=(26, -10, 26), br=(-26, -10, 26), bl_p=-24.0, br_p=-24.0,
     tail=(-70, -50, -10, 40), tail_w=(30, 40, 50, 60), wide=1.08,
 )
-WALL = dict(
-    STAND, yaw=90.0, hip=(0, 48, 6), hip_p=84.0, chest=(0, 108, 8), chest_p=80.0, belly=0.0, head=(0, 170, 4), hyaw=36.0, hpitch=10.0,
-    fl=(18, 132, 50), fr=(-18, 112, 50), fl_p=90.0, fr_p=90.0, bl=(20, 14, 50), br=(-20, 34, 50), bl_p=90.0, br_p=90.0,
+WALL = dict(                                                            # hugging it: every sole on the wall, 92 ahead; the head leans back
+    STAND, yaw=90.0, hip=(0, 48, 38), hip_p=84.0, chest=(0, 104, 30), chest_p=84.0, belly=0.0, head=(0, 162, -6), hyaw=30.0, hpitch=14.0,
+    fl=(20, 146, 92), fr=(-20, 126, 92), fl_p=90.0, fr_p=90.0, bl=(22, 14, 92), br=(-22, 34, 92), bl_p=90.0, br_p=90.0,
     tail=(-80, -84, -70, -20), tail_w=(0, 0, 0, 0), ear_l=-8.0, ear_r=-8.0,
 )
 AIR = dict(                                                             # falling, right way up, legs spread, tail for balance
@@ -73,5 +73,5 @@ def sheet(poses, out, cols=4, zoom=3, look='common'):
 if __name__ == '__main__':
     import os
     import sys
-    os.environ.setdefault('KIT_MASTER', '1.35')
+    os.environ.setdefault('KIT_QUICK', '1')
     sheet({n: ALL[n] for n in (sys.argv[2:] or ALL)}, sys.argv[1])

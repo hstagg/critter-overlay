@@ -218,6 +218,24 @@ static func forget(id: String) -> void:
 			_wear_textures.erase(k)
 
 
+static func trim_art() -> void:
+	# Drops each set of art that nothing is drawing: a species', a version's
+	# or a visitor's colour's, about 5 MB. The Collection draws the whole
+	# cast at once, and all of it was kept until the app quit
+	# (collection_memory_test.gd). A set that any critter draws, on the desk
+	# or in a preview, stays whole; one dropped is drawn again from its SVGs
+	# when next needed.
+	for k in _textures.keys():
+		var drawn := false
+		for part in _textures[k]:
+			var tex: Texture2D = _textures[k][part]
+			if tex.get_reference_count() > 2:   # more than the set and `tex`: a sprite has it
+				drawn = true
+				break
+		if not drawn:
+			_textures.erase(k)
+
+
 static func trim_wear() -> int:
 	# Drops the clothes textures that nothing is drawing, and says how many.
 	# The Shop draws every item on the critter being dressed, about 70

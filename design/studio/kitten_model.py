@@ -53,7 +53,27 @@ def _leg(top, foot, Rp, la, lb, pole):
     return (*K.reach_joint(top, ank, la * k, lb * k, pole), k)
 
 
-def model(p):
+def locks(s, group, H, R, rows, part):
+    """Pointed locks of fur on the head: rows of (root, tip, thickness[, tip thickness]), in the head's own frame."""
+    for a, b, r, *end in rows:
+        s.limb(group, H + R @ v3(a), H + R @ v3(b), r, *(end or [1.6]), part=part, rest=((0, 0, 0), 25))
+
+
+def ring(n=17):
+    """The longhair's ruff: locks all round the face, longest under the chin, none where the ears stand."""
+    out = []
+    for i in range(n):
+        a = 2 * math.pi * (i + 0.5) / n
+        x, y = math.cos(a), math.sin(a)
+        if y > 0.45 or y < -0.86:
+            continue
+        far = 16 + 3 * max(0.0, -y) + (5 if i % 2 else 0)
+        out.append(((x * 66, y * 50, -4), (x * (90 + far), y * (70 + far) - 7, -14), 21, 4.2))
+    return out
+
+
+def model(p, kind=None):
+    """kind: None, 'longhair', 'lynx' or 'royal': the shapes that differ. Colours alone are a Look."""
     s = K.Scene()
     B = rot(p['yaw'])
     o = v3(p['x'], p['y'], p['z'])
@@ -81,7 +101,8 @@ def model(p):
         Rp = rot(sd * p[n + '_w'], p[n + '_p'])
         if front:
             top = chest + Lc @ v3(sd * 19, -8, 4)
-            j, ank, k = _leg(top, foot, Rp, 25, 23, (sd * 0.2, 0.0, -1))
+            low = min(1.0, max(0.0, (62 - chest[1]) / 22))             # chest down: the elbows stand up beside it
+            j, ank, k = _leg(top, foot, Rp, 25, 23, (sd * (0.2 + 0.5 * low), 1.1 * low, -1))
             s.group(n, k=8, into='torso', kin=15, root=W(top), reach=36)
             s.limb(n, W(top), W(j), 15, 11.5, part='leg-front', rest=((0, 0, 0), 25))
             s.limb(n, W(j), W(ank), 11.5, 10.5, part='leg-front', rest=((0, 25, 0), 23))
@@ -96,19 +117,21 @@ def model(p):
         c, Rw = W(foot + Rp @ v3(0, 9.5, 5)), B @ Rp
         s.egg(n, c, (13.5, 9.5, 16.5), Rw, part='paw-front' if front else 'paw-back', rest=((0, 0, 0), (13.5, 9.5, 16.5)))
         feet[n] = (W(foot), W(foot)[1] < 0.4 and abs(p[n + '_p']) < 12)
-        for t in (-4, 4):
+        tucked = front and chest[1] < 46 and foot[2] - chest[2] < 24    # under the chest: no toes to see
+        for t in () if tucked else (-4, 4):
             a = [c + Rw @ v3(t, y, math.sqrt(max(0, 1 - (t / 13.5) ** 2 - (y / 9.5) ** 2)) * 16.5) for y in (-7, -4.5, -1.5)]
             if (K.camera() @ (Rw @ v3(t * 0.06, 0.1, 1)))[2] > 0.30:
                 s.marks.append((a, 2.3, None, 1.0))
     # --- tail
     N, seg = 11, 10.4
+    puff = p['puff'] * (1.42 if kind == 'longhair' else 1.0)
     q = hip + Lh @ v3(0, 13, -35)
     s.group('tail', k=6, into='torso', kin=9, root=W(q), reach=16)
     bones = [W(q)]
     for i, (e, a) in enumerate(zip(_along(p['tail'], N), _along(p['tail_w'], N))):
         e, a = math.radians(e), math.radians(a + p['hip_w'])
         q2 = q + v3(-math.sin(a) * math.cos(e), math.sin(e), -math.cos(a) * math.cos(e)) * seg
-        r = lambda t: (9.6 + 1.6 * math.sin(math.pi * min(1, t * 1.15))) * p['puff']
+        r = lambda t: (9.6 + 1.6 * math.sin(math.pi * min(1, t * 1.15))) * (1 + (puff - 1) * min(1, 3 * t))
         s.limb('tail', W(q), W(q2), r(i / N), r((i + 1) / N), part='tail', rest=((0, i * seg, 0), seg))
         q = q2
         bones.append(W(q))
@@ -122,10 +145,31 @@ def model(p):
         g = 'ear' + ('l' if sd > 0 else 'r')
         s.group(g, k=5)
         E = R @ rot(0, 0, sd * 15) @ rot(sd * (16 + p[tw]), p[k] * -1.0)
-        a = H + R @ v3(sd * 50, 41, -6)
+        a = H + R @ v3(sd * 52, 41, -6)
         near = E @ v3(0, 0, 1)
-        s.limb(g, a, a + E @ v3(0, 25, 0), 28, 18.5, flat=0.55, near=near, part='ear', rest=((0, 0, 0), 25))
-        s.limb(g, a + E @ v3(0, 25, 0), a + E @ v3(sd * -1, 46, 0), 18.5, 6.5, flat=0.55, near=near, part='ear', rest=((0, 25, 0), 21))
+        s.limb(g, a, a + E @ v3(0, 25, 0), 28.5, 19.5, flat=0.55, near=near, part='ear', rest=((0, 0, 0), 25))
+        s.limb(g, a + E @ v3(0, 25, 0), a + E @ v3(sd * -1, 45.5, 0), 19.5, 8.8, flat=0.55, near=near, part='ear', rest=((0, 25, 0), 21))
+        if kind == 'lynx':
+            s.group('tuft' + g, k=3, into=g, kin=5, root=a + E @ v3(0, 46, 0), reach=60)
+            for dx, up, r in ((sd * 5, 80, 7.0), (sd * -7, 66, 5.5)):
+                s.limb('tuft' + g, a + E @ v3(dx * 0.2, 42, 0), a + E @ v3(dx, up, -2), r, 1.4, part='tuft', rest=((0, 0, 0), 25))
+    if kind == 'longhair':
+        s.group('ruff', k=5, into='head', kin=9, root=H, reach=200)
+        locks(s, 'ruff', H, R, ring(), 'ruff')
+    if kind in ('lynx', 'royal'):
+        s.group('cheeks', k=4, into='head', kin=7, root=H, reach=200)
+        locks(s, 'cheeks', H, R, [((sd * 74, y, 2), (sd * (108 + w), y - 8, -6), 12) for sd in (-1, 1) for y, w in ((-4, 0), (-21, 5), (-37, -4))], 'cheeks')
+    if kind == 'royal':
+        s.group('gem', k=1.2)
+        up = R @ rot(0, 40)
+        G = H + up @ v3(0, 0, 75)
+        for dx in (-7.2, 7.2):
+            s.egg('gem', G + up @ v3(dx, 5, 0), (8.2, 8, 5), up, part='gem', rest=((dx, 5, 0), (8.2, 8, 5)))
+        s.limb('gem', G + up @ v3(0, 0, 0), G + up @ v3(0, -15, 0), 9.5, 1.5, part='gem', rest=((0, -10, 0), 11))
+    near = lambda q: (K.camera() @ (q - H))[2]                          # what crosses the face is saved again, to lay over a hat
+    s.over = [n for n in ('fl', 'fr', 'bl', 'br') if near(feet[n][0]) > 20 and np.hypot(*(K.camera() @ (feet[n][0] - H))[:2]) < 92 and p[n][1] > 24]
+    if any(near(q) > 60 and np.hypot(*(K.camera() @ (q - H))[:2]) < 88 for q in bones[4:]):
+        s.over.append('tail')
     nose_way = unit(v3(p['head']) - chest)
     s.record = dict(head=(H, SKULL, R), body=W(mid), feet=feet, bones={'tail': bones},
                     anchors=dict(paw=W(v3(p['fr']) + v3(0, 8, 10)), mouth=H + R @ v3(0, -34, 80),
@@ -148,18 +192,20 @@ def bib(q):
 
 
 def ear_in(q):
-    t = (q[:, 1] + 16) / 56
-    return (q[:, 2] > 0) & (t > 0) & (np.abs(q[:, 0]) < 19 * np.maximum(1 - t, 0) ** 0.85)
+    t = (q[:, 1] + 16) / 57
+    return (q[:, 2] > 0) & (t > 0) & (np.abs(q[:, 0]) < 17.5 * np.maximum(1 - t, 0) ** 0.6)
 
 
 def bars(q):
     """The three stripes on the brow and two on each cheek."""
     x, y, z = q[:, 0], q[:, 1], q[:, 2]
     m = np.zeros(len(q), bool)
-    for cx, a, b, bow in ((-12, 40, 62, -4), (0, 40, 66, 0), (12, 40, 62, 4)):
-        m |= (np.abs(x - cx) < 2.7) & (y > a) & (y < b) & (z > 0)
+    for cx, a, b in ((-12, 40, 61), (0, 40, 65), (12, 40, 61)):
+        bend = 2.4 * (1 - ((2 * y - a - b) / (b - a)) ** 2)                          # as today's: a little bowed, round at the ends
+        m |= ((x - cx - np.maximum(bend, 0)) ** 2 + np.maximum(np.maximum(a - y, y - b), 0) ** 2 < 2.6 ** 2) & (z > 0)
+    m |= ((np.abs(x) < 2.7) | (np.abs(np.abs(x) - 13) < 2.7)) & (z < 0) & (y > 14 + 0.5 * np.abs(x)) & (y < 48)      # down the nape
     for v, sl, u in ((3, -0.18, 72), (-6, 0, 74)):
-        m |= (np.abs(y - v - sl * (np.abs(x) - 80)) < 2.2) & (np.abs(x) > u) & (z > -14)
+        m |= ((y - v - sl * (np.abs(x) - 80)) ** 2 + np.maximum(u - np.abs(x), 0) ** 2 < 2.3 ** 2) & (z > -14)
     return m
 
 
@@ -178,4 +224,26 @@ def tabby(coat, dark, **k):
                    (CREAM, ('hip', 'belly', 'chest'), bib), (PINK, ('ear',), ear_in)], **k)
 
 
-LOOKS = {'common': tabby('#F6C28F', '#E89A5B')}
+def blot(at, r, across=None):
+    """A soft-edged patch: an egg on the resting animal. across: only that side of it, -1 its right (screen left, facing us)."""
+    c, r = np.array(at, np.float32), np.array(r, np.float32)
+    return lambda q: ((((q - c) / r) ** 2).sum(-1) < 1) & (True if across is None else q[:, 0] * across > 0)
+
+
+def calico():
+    """White, with today's two patches on the head, and on the body one over the shoulders and one on a haunch."""
+    orange, dark = '#F2A65E', '#4A4048'
+    return K.Look('#FFF8F0', {'paw-front': CREAM}, [
+        (orange, ('skull',), blot((-51, 33, 20), (41, 31, 70))), (dark, ('skull',), blot((57, 15, 20), (34, 33, 72))),
+        (CREAM, ('skull',), muzzle), (orange, ('hip', 'belly', 'chest'), blot((0, 27, 4), (60, 24, 24))),
+        (dark, ('hip', 'belly'), blot((-22, 16, -50), (46, 24, 22))), (dark, ('tail',), lambda q: q[:, 1] > 92),
+        (CREAM, ('hip', 'belly', 'chest'), bib), (PINK, ('ear',), ear_in)], handed=True)
+
+
+LOOKS = {
+    'common': tabby('#F6C28F', '#E89A5B'),
+    'calico': calico(),
+    'grey_tabby': tabby('#BDB8BE', '#8E8992'),
+    'tuxedo': tabby('#4A4048', '#4A4048', lash='#C9ADA0'),
+    'snow': tabby('#FBF8F6', '#E4DDE2', iris='#6FB7E8'),
+}
