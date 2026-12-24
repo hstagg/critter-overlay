@@ -567,6 +567,37 @@ def _box(a, b):
     return c[n:, n:] - c[:-n, n:] - c[n:, :-n] + c[:-n, :-n]
 
 
+def _islands(ink, most):
+    """The pieces of the picture's line that touch no other piece and are under `most` pixels each way: (top, bottom, [(row, from, to)])."""
+    edge = np.diff(np.pad(ink, ((0, 0), (1, 1))).astype(np.int8), axis=1)
+    ys, a = np.nonzero(edge == 1)
+    b = np.nonzero(edge == -1)[1]
+    runs, up = list(zip(ys.tolist(), a.tolist(), b.tolist())), list(range(len(ys)))
+
+    def top(i):
+        while up[i] != i:
+            up[i] = up[up[i]]
+            i = up[i]
+        return i
+    first = np.searchsorted(ys, np.arange(ink.shape[0] + 1)).tolist()
+    for y in range(1, ink.shape[0]):
+        i, j = first[y - 1], first[y]
+        while i < first[y] and j < first[y + 1]:
+            if runs[i][1] <= runs[j][2] and runs[j][1] <= runs[i][2]:
+                up[top(i)] = top(j)
+            if runs[i][2] < runs[j][2]:
+                i += 1
+            else:
+                j += 1
+    pieces = {}
+    for i, r in enumerate(runs):
+        pieces.setdefault(top(i), []).append(r)
+    for rs in pieces.values():
+        y0, y1 = rs[0][0], rs[-1][0]
+        if y1 - y0 < most and max(r[2] for r in rs) - min(r[1] for r in rs) < most:
+            yield y0, y1, rs
+
+
 def _pen(g):
     """The line. Wherever a nearer thing passes in front of a farther one (or of nothing), the pen goes along the edge on
     the far side. A small step in depth gets a thin line and a tiny one none: so a line dies away as two forms join."""
@@ -630,8 +661,11 @@ def _pen(g):
         ink[i[near]] = True
         own[i[near]] = np.broadcast_to(gg[m][:, None], Y.shape)[ok][near]
         own2[i[near]] = np.broadcast_to(g2[m][:, None], Y.shape)[ok][near]
-    near_, about = (_box(ink.reshape(h, w).astype(np.float32), round(u * MASTER)) for u in (6, 8))
-    ink &= ~((near_ < 14 * MASTER ** 2) & (about - near_ < 0.5)).ravel()       # a speck with nothing round it is no line
+    ink, melt = ink.reshape(h, w), np.pad(kin, (0, 1))[own, own2].reshape(h, w)      # the last row and column are for -1, no line
+    for y0, y1, runs in _islands(ink, 14 * MASTER):                       # a scrap of a crease between two forms that melt is no line
+        if all(melt[y, a:b].all() for y, a, b in runs):
+            for y, a, b in runs:
+                ink[y, a:b] = False
     g.ink, g.inkof, g.inkby = (q.reshape(h, w) for q in (ink, own, own2))      # and whose line it is: a crease is both forms'
 
 
@@ -942,7 +976,7 @@ def master(g, look, shade=True):
             gl = np.clip((g.n[hit] @ np.array([0, 0.62, 0.785], F) - 0.965) * 60, 0, 1) * look.gloss
             col = col + (255 - col) * gl[:, None]
     if look.finish:
-        col = look.finish(col, q, np.array(s.parts)[pid], g.n[hit])
+        col = look.finish(col, q, np.array(s.parts)[pid], g.n[hit] * np.array([getattr(s, 'sun', 1.0), 1, 1], F))
     col = _gloom(g, col)
     im[hit], a[hit] = col, 1
     im[g.ink], a[g.ink] = rgb(look.ink), 1

@@ -77,6 +77,8 @@ def mirror(p):
     q['look'] = (-p['look'][0], p['look'][1])
     if 'light' in p:
         q['light'] = -p['light']
+    if 'sun' in p:
+        q['sun'] = -p['sun']
     for a, b in (('fl', 'fr'), ('bl', 'br')):
         for m, n in ((a, b), (b, a)):
             q[m] = (-p[n][0], *p[n][1:])
