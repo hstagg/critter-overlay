@@ -104,8 +104,10 @@ ITEMS = dict(
 
 
 def worn(r):
-    """What shows on this frame: shut in a ball it has no neck, and only the glasses of the eyes that look out."""
-    return (('scarf',) if 'neck' in r else ()) + (('glasses',) if r.get('eyes') else ()) + ('hat',)
+    """What shows on this frame: shut in a ball it has no neck, and the glasses wait until both eyes look out of it."""
+    eyes = r.get('eyes') or {}
+    out = eyes if 'neck' in r or r['head'][3] > 45 else min(eyes.values(), key=lambda e: e[0])[2] > 47 if eyes else False
+    return (('scarf',) if 'neck' in r else ()) + (('glasses',) if out else ()) + ('hat',)
 
 
 def main():

@@ -238,13 +238,13 @@ clip('groom', act(2.6, [(0, SIT), (0.14, go(SIT, hpitch=-4.0)), (0.32, GROOM), (
                           (2.14, go(SIT, hpitch=2.0, lid_l=0.5, lid_r=0.5)), (2.34, SIT), (2.6, SIT)],
                   dict(fl=[(0.05, 2.20, [(0.32, GROOM['fl'], 40), (0.50, GROOM['fl'], 40)] + wiping(1, 0.62, 2) + [(1.36, (13, 38, 40), 10), (1.96, (13, 38, 40), 10)])],
                        fr=[(0.08, 2.24, [(0.34, (-11, 38, 41), 10), (1.06, (-11, 38, 41), 10), (1.20, GROOM['fr'], 40), (1.34, GROOM['fr'], 40)] + wiping(-1, 1.44, 2) + [(2.10, (-13, 40, 40), 10)])]), over=both(wiped, sniff((2.26, 2.56)))), 2.6, 'sit', 'sit', fast=[(0.5, 2.1)])
-ITCH = go(SIT, yaw=46.0, hyaw=30.0, lean=-7.0, hip=(4, 26, -8), round=34.0, hroll=-19.0, hpitch=0.0, lid_l=1.0, lid_r=1.0, Q=0.42, ear_r=-26.0, br=(-40, 74, 2), br_p=64.0, br_w=0.0, nod=(2, -4, 0), fl=(18, 26, 27), fr=(-14, 26, 28))
+ITCH = go(SIT, yaw=46.0, hyaw=30.0, lean=-7.0, hip=(4, 26, -8), round=34.0, hroll=-19.0, hpitch=0.0, lid_l=1.0, lid_r=1.0, Q=0.42, ear_r=-26.0, br=(-46, 60, 19), br_p=56.0, br_w=0.0, nod=(2, -4, 0), fl=(18, 26, 27), fr=(-14, 26, 28))
 
 
 def scratching(t):
     k = hold(t, 0.34, 0.86, 0.07) + hold(t, 0.94, 1.30, 0.07)
     w = [1.0, 0.1, -1.0, 0.1][int(round(t * 30)) % 4]
-    return dict(br=(1.5 * w * k, 8 * w * k, 3 * w * k), br_p=9 * w * k, hroll=2.6 * w * k, lean=1.2 * w * k, ear_r=-20 * w * k, Q=0.08 * abs(w) * k)
+    return dict(br=(3 * w * k, 10 * w * k, -3 * w * k), br_p=12 * w * k, hroll=2.6 * w * k, lean=1.2 * w * k, ear_r=-20 * w * k, Q=0.08 * abs(w) * k)
 
 
 clip('scratch', act(1.9, [(0, SIT), (0.16, go(SIT, lean=6.0, hroll=-6.0, look=(-3.0, 0.0))), (0.34, ITCH), (1.30, ITCH), (1.42, but(ITCH, lean=-13.0, hroll=-6.0, lid_l=0.0, lid_r=0.0, wide=1.12, Q=0.6)), (1.60, go(SIT, yaw=12.0, hyaw=6.0, lean=4.0, hroll=3.0, hpitch=4.0, Q=0.55)), (1.9, SIT)],
