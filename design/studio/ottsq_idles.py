@@ -21,7 +21,7 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08, f
     ears = lambda v: dict(ear_l=v * ear, ear_r=v * ear)
     poses.update(held=HELD, ball=BALL)
     late = dict(tail=tail_in, tail_w=tail_in + 0.02, ear_l=0.05, ear_r=0.05)
-    whip = whip or (lambda t, at, k=1.0: {})
+    whip_, whip = whip is not None, whip or (lambda t, at, k=1.0: {})
 
     def one(name, T, keys, steps=None, over=None, own=HANDS, lag=None, a='sit', b='sit', path=None):
         """Times here are for a middling animal; q stretches them all."""
@@ -31,7 +31,7 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08, f
 
     one('yawn', 1.9, [
         (0, SIT), (0.26, {**head(0, -4, 2), **chest(-3), 'hpitch': 0.0, **lids(0.4), 'brow': 0.0}),
-        (0.72, {**head(0, 7, -6), **chest(4), **paws(5, 4, 5), 'hpitch': 22.0, 'mouth': 1.0, **lids(1.0), **ears(-16), 'breath': 1.0, 'brow': 0.0, **tail(4, 6, 8, 14)}),
+        (0.72, {**head(0, 7, -6), **chest(4), **paws(5, 4, 5), 'hpitch': 22.0, 'mouth': 1.0, **lids(1.0), **ears(-16), 'breath': 1.0, 'brow': 0.0, **(tail(0, -4, -12, -40) if whip_ else tail(4, 6, 8, 14))}),
         (1.08, dict(mouth=0.95, hpitch=24.0, hroll=4.0)), (1.34, {**head(0, -2, 1), **chest(-2), **paws(), 'hpitch': 2.0, 'hroll': 0.0, 'mouth': 0.0, **ears(0), 'breath': 0.0, **tail(0, 0, 0, 0)}),
         (1.9, SIT)], over=blink(1.74))
     one('sneeze', 1.35, [
