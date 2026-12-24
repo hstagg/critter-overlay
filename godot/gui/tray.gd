@@ -44,6 +44,7 @@ var _last_click := -10.0
 var _dark := false
 var _drawn_from := {}          # what the open panel was built from (_drawn)
 var _gift_bar: ProgressBar     # its gift bar, moved where it stands
+var _icon := Rect2i()          # where the icon was when the panel opened: it stays by that
 
 
 func _ready() -> void:
@@ -127,6 +128,7 @@ func open() -> void:
 		panel.close_requested.connect(close)
 		panel.focus_exited.connect(close)
 		add_child(panel)
+	_icon = _icon_rect()
 	_build()
 	panel.show()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, panel.get_window_id())   # one vsync'd window only
@@ -140,19 +142,50 @@ func close() -> void:
 
 
 func _place() -> void:
-	# Just above the icon, right-aligned to it, kept on its screen.
 	var f := UI.scale()   # the display scale
 	panel.content_scale_factor = f
 	var size := Vector2i(Vector2(PANEL_W + 8, int(panel.get_contents_minimum_size().y) + 10) * f)
 	panel.size = size
-	var icon_rect := Rect2i(indicator.get_rect())
-	var scr := DisplayServer.get_screen_from_rect(Rect2(icon_rect)) if icon_rect.size.x > 0 else DisplayServer.get_primary_screen()
-	var usable := DisplayServer.screen_get_usable_rect(scr)
-	var pos := Vector2i(icon_rect.end.x - size.x + 16, usable.end.y - size.y - MARGIN)
-	if icon_rect.size.x <= 0:
-		pos = Vector2i(usable.end.x - size.x - MARGIN, usable.end.y - size.y - MARGIN)
+	panel.position = place(_icon, _usable(_icon), size)
+
+
+func _icon_rect() -> Rect2i:
+	# Where Windows has the icon now. This and _usable are on their own so
+	# that tray_test.gd, with no taskbar, can say where things are.
+	return Rect2i(indicator.get_rect())
+
+
+func _usable(icon: Rect2i) -> Rect2i:
+	var scr := DisplayServer.get_screen_from_rect(Rect2(icon)) if icon.size.x > 0 else DisplayServer.get_primary_screen()
+	return DisplayServer.screen_get_usable_rect(scr)
+
+
+static func place(icon: Rect2i, usable: Rect2i, size: Vector2i) -> Vector2i:
+	# Where the panel goes: just above the taskbar, right-aligned to the
+	# icon, kept on its screen. No size to the icon: Windows did not say
+	# where it is, and the panel goes in the corner.
+	#
+	# Never over the icon. Behind the taskbar's arrow, where Windows 11 keeps
+	# a new one, the icon is above the taskbar: the panel came up on top of
+	# it with Quit under the pointer, and the second click of a double click
+	# quit the app. There it stands above the icon instead, or to its left
+	# when the screen is too short.
+	#
+	# The icon is where it was when the panel opened (_icon). Behind the arrow
+	# its place is only true while the arrow's flyout is open: asked again for
+	# each new berry, the panel jumped down when the flyout closed, and a
+	# click meant for Quit landed on Settings.
+	var pos := Vector2i(icon.end.x - size.x + 16, usable.end.y - size.y - MARGIN)
+	if icon.size.x <= 0:
+		pos.x = usable.end.x - size.x - MARGIN
 	pos.x = clampi(pos.x, usable.position.x + MARGIN, usable.end.x - size.x - MARGIN)
-	panel.position = pos
+	if Rect2i(pos, size).intersects(icon):
+		var above := icon.position.y - size.y - MARGIN
+		if above >= usable.position.y:
+			pos.y = above
+		else:
+			pos.x = icon.position.x - size.x - MARGIN
+	return pos
 
 
 func _build() -> void:

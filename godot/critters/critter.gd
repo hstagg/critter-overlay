@@ -38,6 +38,7 @@ static var _wear_textures := {}   # "wear:item:species:dye" (a kit's: "wear:item
 var species := ""
 var _counted := false          # a homemade critter counted in customs.gd's textures in use
 var critter_scale := 0.45      # node scale: SVG texture -> screen
+var tumbles := true            # host.gd turns it over as it flies; the dragon flies upright, its body waving
 var base_pt := Vector2(150, 262)   # the origin: between the feet, on the ground
 var ground_y := 262.0
 var head_pivot := Vector2(150, 190)
@@ -210,6 +211,24 @@ static func forget(id: String) -> void:
 	for k in _wear_textures.keys():
 		if k.contains(":%s:" % id):
 			_wear_textures.erase(k)
+
+
+static func trim_art() -> void:
+	# Drops each set of art that nothing is drawing: a species', a version's
+	# or a visitor's colour's, about 5 MB. The Collection draws the whole
+	# cast at once, and all of it was kept until the app quit
+	# (collection_memory_test.gd). A set that any critter draws, on the desk
+	# or in a preview, stays whole; one dropped is drawn again from its SVGs
+	# when next needed.
+	for k in _textures.keys():
+		var drawn := false
+		for part in _textures[k]:
+			var tex: Texture2D = _textures[k][part]
+			if tex.get_reference_count() > 2:   # more than the set and `tex`: a sprite has it
+				drawn = true
+				break
+		if not drawn:
+			_textures.erase(k)
 
 
 static func trim_wear() -> int:
