@@ -95,6 +95,7 @@ class StubUpdater extends RefCounted:
 	var release := {}
 	var fetch = null
 	var click := true
+	var steam := false
 	func version_name(v: String) -> String:
 		return v
 	func newer(_a: String, _b: String) -> bool:
@@ -395,6 +396,7 @@ func reset() -> void:
 	game.updater.state = "idle"
 	game.updater.release = {}
 	game.updater.click = true
+	game.updater.steam = false
 	game.codes.session = {}
 	game.codes.refresh()
 	game.paused = false
@@ -539,6 +541,15 @@ func _initialize() -> void:
 		game.updater.state = "available"
 		game.updater.release = {"version": "9.9.10"}
 		game.updater.click = false)
+	# The Steam build (updater.gd steam): one line, and nothing to press.
+	await show_view("system, the Steam build", "system", true, func():
+		game.updater.steam = true
+		game.updater.state = "available"
+		game.updater.release = {"version": "9.9.10"})
+	check(w._body.find_children("*", "Label", true, false).any(func(l): return l.text == "Steam keeps Critter Overlay up to date."),
+		"the Steam build's Updates row says Steam updates it")
+	for b in ["What is new", "Check now", "Download", "Get it", "Off", "Tell me", "Download for me"]:
+		check(button(b) == null, "the Steam build's Updates row has no %s button" % b)
 	await show_view("system, creator mode", "system", true, func():
 		game.codes.set_session("creator", true)
 		S.set_value("system.creator_mode", true))

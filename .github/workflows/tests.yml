@@ -3,7 +3,7 @@
 # checking that no tracked
 # file holds a private key. native_test.gd is left out: it
 # needs the native DLL, which is built with godot-cpp and SCons. Then exports
-# the player build's pack and checks the Admin page is not in it, and compiles
+# the player and Steam builds' packs and checks the Admin page is in neither, and compiles
 # the installer (against stand-in files) so a broken script shows here, not at
 # release time. It also runs the posting tool's Python tests (tools/post),
 # which replace the network, so nothing is ever sent, and the landing site's
@@ -95,17 +95,20 @@ jobs:
           $env:GODOT = "$env:RUNNER_TEMP\godot\Godot_v$env:GODOT_VERSION-stable_win64_console.exe"
           .\run-tests.ps1
 
-      - name: The player pack has no Admin page or test fixtures
+      - name: The player and Steam packs have no Admin page or test fixtures
         shell: pwsh
         run: |
           $godot = "$env:RUNNER_TEMP\godot\Godot_v$env:GODOT_VERSION-stable_win64_console.exe"
-          $pck = "$env:RUNNER_TEMP\player.pck"
-          & $godot --headless --path godot --export-pack "Windows Desktop" $pck
-          if (-not (Test-Path $pck)) { throw "The player pack was not exported" }
-          $t = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($pck))
-          foreach ($n in "admin.gdc", "admin_page.gdc") { if ($t.Contains($n)) { throw "The player pack carries $n" } }
-          if ($t.Contains("test_data/")) { throw "The player pack carries test fixtures (test_data/)" }
-          foreach ($n in "main.gdc", "fonts/Fredoka-OFL.txt", "licenses/godot-cpp.txt") { if (-not $t.Contains($n)) { throw "The player pack is missing $n" } }
+          # The Steam build (build-v3.ps1 -Steam) ships to players as well.
+          foreach ($preset in "Windows Desktop", "Windows Steam") {
+            $pck = "$env:RUNNER_TEMP\$($preset -replace ' ', '-').pck"
+            & $godot --headless --path godot --export-pack $preset $pck
+            if (-not (Test-Path $pck)) { throw "The $preset pack was not exported" }
+            $t = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($pck))
+            foreach ($n in "admin.gdc", "admin_page.gdc") { if ($t.Contains($n)) { throw "The $preset pack carries $n" } }
+            if ($t.Contains("test_data/")) { throw "The $preset pack carries test fixtures (test_data/)" }
+            foreach ($n in "main.gdc", "fonts/Fredoka-OFL.txt", "licenses/godot-cpp.txt") { if (-not $t.Contains($n)) { throw "The $preset pack is missing $n" } }
+          }
 
       - name: Compile the installer
         shell: pwsh

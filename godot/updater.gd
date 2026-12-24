@@ -24,6 +24,11 @@ extends Node
 ## The hash catches a corrupt or cut-short download. It does not protect
 ## against someone who can publish releases on the repo; a code-signing
 ## check belongs here once releases are signed.
+##
+## The Steam build (the `steam` feature tag, docs/steam-build-plan.md) is
+## updated by Steam, so there this never asks GitHub, downloads or installs
+## anything, and never reads or writes update.json: that file belongs to an
+## itch or GitHub copy on the same PC, which shares the save folder.
 
 signal changed   # state or release; download progress is polled
 
@@ -41,6 +46,7 @@ var version := ""                       # the running build's
 var auto_download := true               # Settings > Updates: Download for me
 var installed := false                  # an installed copy (not the editor, not a bare export)
 var allow_http := false                 # tests serve the release from 127.0.0.1
+var steam := OS.has_feature("steam")    # the Steam build: Steam updates it, so this does nothing
 var now_fn := func() -> int: return int(Time.get_unix_time_from_system())
 
 ## idle | checking | current | offline | busy | available | downloading
@@ -59,6 +65,8 @@ var _verify_hash := ""
 
 func _ready() -> void:
 	installed = installed or _installed_copy()
+	if steam:
+		return
 	var f := FileAccess.get_file_as_string(_path("update.json"))
 	var d = JSON.parse_string(f) if f != "" else null
 	_store = d if typeof(d) == TYPE_DICTIONARY else {}
@@ -148,6 +156,8 @@ static func rate_limit_until(code: int, h: Dictionary, now: int) -> int:
 func on_launch() -> Dictionary:
 	# After an install: {"result": "updated" | "failed", "version": ...}, or
 	# {} when none was under way. Old installers are tidied away either way.
+	if steam:
+		return {}
 	var p = _store.get("pending", {})
 	_store.erase("pending")
 	var out := {}
@@ -178,7 +188,7 @@ func _tidy() -> void:
 
 func check(manual: bool, done := Callable()) -> void:
 	# done(ok): ok when GitHub answered (a new release or not).
-	if state in ["checking", "installing"]:
+	if steam or state in ["checking", "installing"]:
 		if done.is_valid():
 			done.call(false)
 		return
@@ -239,7 +249,7 @@ func _on_checked(result: int, code: int, hs: PackedStringArray, body: PackedByte
 
 
 func _after_check() -> void:
-	if fetch != null or _verify_task >= 0:
+	if steam or fetch != null or _verify_task >= 0:
 		return   # already on its way
 	if release.is_empty() or not newer(str(release.version), version):
 		_to("current", "Checked at %s." % _clock(int(_store.get("last_net", now_fn.call()))))
@@ -270,7 +280,7 @@ func retry() -> void:
 
 func one_click() -> bool:
 	# The newest release can be downloaded, checked and installed from here.
-	if release.is_empty() or str(release.get("url", "")) == "" or not installed:
+	if steam or release.is_empty() or str(release.get("url", "")) == "" or not installed:
 		return false
 	var v := str(release.version)
 	return int(_store.bad.get(v, 0)) < MAX_BAD and int(_store.tries.get(v, 0)) < MAX_TRIES
@@ -373,6 +383,8 @@ func per_user() -> bool:
 func install(relaunch: bool) -> String:
 	# Starts the installer and returns "", or why it could not. The caller
 	# saves everything and quits straight after.
+	if steam:
+		return "Steam keeps Critter Overlay up to date."
 	if state != "ready":
 		return "No update is ready."
 	var v := str(release.version)
@@ -428,6 +440,8 @@ func _part() -> String:
 
 
 func _save() -> void:
+	if steam:
+		return
 	DirAccess.make_dir_recursive_absolute(dir)
 	var f := FileAccess.open(_path("update.json"), FileAccess.WRITE)
 	if f != null:
