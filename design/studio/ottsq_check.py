@@ -6,7 +6,8 @@
   - and at the same speed, give or take 45 units a second, or the whole picture jolts;
   - a foot may not swivel on the floor: turning over 14 degrees in a picture, it must be 4 or more off the ground;
   - a tail's tip may not jump: in a fifteenth of a second it may not go 34 further than on both sides of it;
-  - no paw may be inside the body: a leg goes round it, not through it.
+  - no paw may be inside the body: a leg goes round it, not through it;
+  - and no ear inside the tail.
 """
 import importlib
 import math
@@ -38,6 +39,21 @@ def hand_overs(mod, script):
     return bad
 
 
+def ears_in_tail(s):
+    bad = []
+    for g in (g for n, g in s.groups.items() if n.startswith('ear')):
+        for f in g.forms:
+            if f.kind != 'limb':
+                continue
+            q = f.c + f.R[:, 1] * f.L
+            for t in s.groups['tail'].forms:
+                u = float(np.clip((q - t.c) @ t.R[:, 1] / t.L, 0, 1))
+                if np.linalg.norm(q - t.c - t.R[:, 1] * t.L * u) < 0.85 * (t.ra + (t.rb - t.ra) * u):
+                    bad.append(g.name)
+                    break
+    return sorted(set(bad))
+
+
 def inside(mod, name):
     c, bad = mod.CLIPS[name], []
     ps = [c.pose(t) for t in c.times()]
@@ -49,6 +65,7 @@ def inside(mod, name):
                     bad.append(f'{name} {i}>{i + 1}: {f} swivels {turn:.0f} at height {max(a[f][1], b[f][1]):.0f}')
     for i, p in enumerate(ps):
         s = mod.model(p)
+        bad += [f'{name} {i}: {e} is inside the tail' for e in ears_in_tail(s)]
         for f in FEET:
             q = s.record['feet'][f][0]
             deep = min(float(np.linalg.norm((g.R.T @ (q - g.c)) / g.r)) for g in s.groups['torso'].forms)
