@@ -44,6 +44,10 @@ the game draws much smaller than the rest (the hedgehog: 2.7 and 0.6).
   fright; used for play it looks alarmed. Raise the lower lids a little with it (`lid` about 0.1).
 - **`light`**: a turn ends as its own mirror image, so set `light=-1` once the eyes are shut in the middle of it, or the big
   shine jumps across at the join. `kit_act.mirror` flips it for you.
+- **Four feet, in order**: near hind, near fore, far hind, far fore, each a quarter of a stride after the last. A phase says how
+  far on a foot is, so the *next* to land has the *larger* one: check the landings, not the numbers.
+- **A coat that shines** (`Look(finish=...)`) gets its normals turned by `scene.sun`: ease `sun` from 1 to -1 through a turn, or
+  the sheen jumps to the other side at the join.
 - **Never hold a half-shut eye.** Open, narrowed to about 0.2, or shut; pass the rest in one or two frames.
 - **`tongue`** comes straight out of the mouth when the head is side-on, so a lick can be seen.
 - **Nothing moves alone.** When a head turns on a sitting body, the chest follows by about a tenth, a little late, and the
@@ -138,3 +142,12 @@ from the poses alone, in seconds, before anything is drawn. `turnaround.py` draw
 `--far` draws on a spare host (`kit_remote.py`): the same pixels, several times faster than a busy PC. The notes folder says
 which host and how it is set up. 1,235 draft frames took 143 seconds there. For a script of your own:
 `python design/studio/kit_remote.py out/<what to bring back> <script.py> [arguments]`. Everything heavy goes through `kit_out.gate()`, here and there.
+
+## Motion: what the second critics caught
+
+- **A step lands before the key it is meant for.** `act()` sends a foot to the first key at or after its landing time. A step that lands even 0.01 s late aims at
+  the key after, and the foot jumps. The check now says `foot fl jumps N`.
+- **A spring is one push.** Two eased keys, "coil" and "stretched", with a path that starts at the second make it stop in mid-push. Take the body from coil to
+  stretch on one curve that gathers speed (`springing` in `kitten_clips.py`), and start the path with it.
+- **A landing only ever slows down.** The first frame of a landing is the falling pose, still at full speed (`landing` in `kitten_clips.py`).
+- `tight` over 0.5 shuts the eyes as > < for a knock (`kitten_model.py` shows how to pass it).
