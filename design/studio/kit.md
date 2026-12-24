@@ -71,6 +71,11 @@ A clip starts and ends on one of these exactly (`check` measures it), and only h
 A pose loops in place (breathing) as a clip of its own, whose frame 0 is the pose. Add your own names if you must; tell
 the lead if another critter needs them.
 
+A move that goes round and round in a pose of its own (a dance, a flight) is three clips: `dance-in`, `dance`, `dance-out`. The game
+goes round until it has done three seconds; `ROUNDS` in `drawn.gd` lists them. A flight's paths are each from where the last one
+ended: `fly-in` ends at its height, `fly` has the path (0, 0), `fly-out` ends at minus that height. The height is the game's, 46 px
+at real size: in the critter's units, 46 over its `PX`.
+
 ## Time
 
 The game draws 30 times a second, so a frame is held for a whole number of those ticks: anything else (20, 12) shows one
@@ -118,6 +123,10 @@ shines) and `finish`, a last pass over the colours that knows which way each poi
 
 `kit_wear.py`, and `kitten_wear.py` as the example. Hats and neck things are solids drawn once for every 10 degrees of turn
 and hung by the record; glasses are put on each eye by the record. No clip is drawn again for them.
+
+The record's `tilt` is about the way the head faces, so it is not an angle on the screen once the head has turned. `lay` and the
+exporter put it right (`kit_wear.seen`): give them the record as it is. If you have turned its angles into the screen's yourself, mark
+the record `leans=True`. A neck thing is cut by the head's outline only where the head is the nearer of the two.
 
 ## Flat, hollow and dark
 

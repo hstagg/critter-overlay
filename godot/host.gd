@@ -81,7 +81,7 @@ var centre_off := Vector2.ZERO   # px its window is set off its feet: two dragon
 
 # Walking to a showpiece for a nap (main.gd sends it when you step away).
 var nap_goal := Vector2.INF        # screen px for its feet
-var _confetti_for := ""            # the celebration already showered
+var _showered := false             # this celebration has had its confetti
 var nap_prop: Node = null
 var nap_spot := -1
 var trail: Node2D              # its trail, if it leaves one
@@ -430,9 +430,10 @@ func tick(delta: float) -> void:
 				_close()
 				return
 	_place()
-	if state == "live" and critter.act == "celebrate" and critter.act_t < 0.2 and _confetti_for != str(critter.act_len):
-		_confetti_for = str(critter.act_len)
+	var party: bool = state == "live" and critter.act == "celebrate" and critter.act_t > 0.0
+	if party and not _showered:
 		_confetti()
+	_showered = party
 	if state != "popping" and not particles.is_empty():
 		particles = particles.filter(func(p):
 			if p.step(delta):

@@ -16,7 +16,8 @@ const SCRIPTS := {"kitten": "res://critters/kitten_drawn.gd"}
 const SCENES := {"kitten": ["sniff-a", "sniff-b", "stare_contest-a", "stare_contest-b", "play_bow-a", "play_bow-b", "mutual_groom-a",
 	"mutual_groom-b", "sit_together-a", "sit_together-b", "kitten_tussle-a", "kitten_tussle-b", "near_miss-a", "hedgehog_defence-b", "bump-a", "bump-b"]}
 # Moves its perk clothes promise that have still to be drawn. They must be before it goes to players.
-const TO_DRAW := {"kitten": ["dance", "fly", "celebrate"]}
+const TO_DRAW := {"kitten": []}
+const PERKS := ["dance", "fly", "celebrate"]
 const DT := 1.0 / 30.0
 
 var fails := 0
@@ -109,6 +110,7 @@ func _initialize() -> void:
 		life(shape)
 		places(shape)
 		new_mind(shape)
+		perks(shape)
 		book(shape)
 		hand(shape)
 		round_the_screen(shape)
@@ -187,9 +189,12 @@ func moves(shape: String) -> void:
 		check(d.clips.has(s) or ["-in", "-loop", "-out"].all(func(e): return d.clips.has(s + e)), "%s: its half of a scene, %s" % [shape, s])
 	for b in TO_DRAW[shape]:
 		check(not d.clips.has(b), "%s: %s is drawn now, so take it off TO_DRAW" % [shape, b])
-	print("  %s STILL TO DRAW before players get it: %s" % [shape, ", ".join(TO_DRAW[shape])])
-	k.perk_moves = TO_DRAW[shape]
-	check(not k.can_do("dance"), "%s: does not try a move that is not drawn" % shape)
+	k.perk_moves = PERKS + ["juggle"]
+	for b in PERKS:
+		check(k.can_do(b) == not (b in TO_DRAW[shape]), "%s: its hat brings %s, if it is drawn" % [shape, b])
+	check(not k.can_do("juggle"), "%s: does not try a move that is not drawn" % shape)
+	if not TO_DRAW[shape].is_empty():
+		print("  %s STILL TO DRAW before players get it: %s" % [shape, ", ".join(TO_DRAW[shape])])
 	k.get_parent().free()
 
 
@@ -237,6 +242,7 @@ func life(shape: String) -> void:
 	for rate in [30.0, 60.0, 10.0]:
 		var h := new_one(shape, 900.0, 1, "walk")
 		var k = h.critter
+		k.perk_moves = PERKS
 		k.rng.seed = 7
 		seed(7)
 		var was := {}
@@ -250,7 +256,7 @@ func life(shape: String) -> void:
 			idle += 1.0 / rate
 			if idle > 6.0 and k.can_start_behaviour():
 				idle = 0.0
-				var can: Array = (k.idles + ["hello", "dizzy", "tickle"]).filter(func(b): return k.can_do(b))
+				var can: Array = (k.idles + PERKS + ["hello", "dizzy", "tickle"]).filter(func(b): return k.can_do(b))
 				var b: String = can.pick_random()
 				k.start_behaviour(b, 5.0)
 				acts[b] = true
@@ -259,7 +265,7 @@ func life(shape: String) -> void:
 		check(low > 40.0 and high < 1860.0, "%s at %d a second: keeps to its track (%.0f to %.0f)" % [shape, rate, low, high])
 		h.free()
 	say(shape, seen, "living")
-	for b in Species.row(shape).idles:
+	for b in Species.row(shape).idles + PERKS.filter(func(q): return not (q in TO_DRAW[shape])):
 		check(acts.has(b), "%s: did %s in that time" % [shape, b])
 	for j in ["turn", "walk-start", "walk-stop", "sit-down", "stand-up", "lie-down", "loaf-up", "fall-asleep", "wake"]:
 		check(seen.joins.has(j), "%s: played %s on the way" % [shape, j])
@@ -301,12 +307,13 @@ func places(shape: String) -> void:
 
 func new_mind(shape: String) -> void:
 	# Told to do something else part-way through a move, it finishes that move and does the new one. It never sticks.
-	for b in new_one(shape, 900.0).critter.idles + ["tickle"]:
+	for b in new_one(shape, 900.0).critter.idles + PERKS + ["tickle"]:
 		if b == "nap":
 			continue
 		for then in ["groom", "nap", "walk"]:
 			var h := new_one(shape, 900.0)
 			var k = h.critter
+			k.perk_moves = PERKS
 			if not k.has_clip(b) or not k.can_do(b):
 				h.free()
 				continue
@@ -331,6 +338,54 @@ func new_mind(shape: String) -> void:
 				t += DT
 			check(k.cur == want, "%s: %s in the middle of %s comes after it (%.1f s on: %s)" % [shape, then, b, t, k.cur])
 			h.free()
+
+
+func perks(shape: String) -> void:
+	# What its hat brings. It takes off, stays up as long as it flies, and comes down to where it stood; a dance is a few rounds.
+	for b in PERKS.filter(func(q): return not (q in TO_DRAW[shape])):
+		for size in [1.0, 0.6]:
+			var h := new_one(shape, 900.0)
+			var k = h.critter
+			k.zoom = size
+			k.start_behaviour(b, 4.0)
+			var t := 0.0
+			var on := 0.0
+			var top := 0.0
+			var low := INF
+			while (k.act != "" or k.cur != "sit-rest" and k.cur != "stand-rest" and k.cur != "walk") and t < 20.0:
+				k.tick(DT)
+				t += DT
+				top = maxf(top, k.lift)
+				if k.cur == b:
+					on += DT
+					low = minf(low, k.lift)
+			check(t < 20.0 and absf(k.lift) < 0.01, "%s: %s ends on the ground (%.1f px up after %.1f s)" % [shape, b, k.lift, t])
+			if b in Drawn.ROUNDS:
+				check(on >= 3.0 and on <= 6.0, "%s: %s goes on for %.1f s" % [shape, b, on])
+			if b == "fly":
+				check(low >= 40.0 * size and top <= 52.0 * size, "%s: flies %.0f to %.0f px up at %.1f size" % [shape, low, top, size])
+			if b == "celebrate":
+				check(top >= 50.0 * size, "%s: its biggest jump, %.0f px at %.1f size" % [shape, top, size])
+			k.zoom = 1.0          # every critter's: put it back
+			h.free()
+	if "fly" in TO_DRAW[shape]:
+		return
+	# Caught out of the air, it is back on the ground when it is put down.
+	var c := new_one(shape, 900.0)
+	c.critter.start_behaviour("fly", 4.0)
+	for i in 300:
+		c.critter.tick(DT)
+		if c.critter.cur == "fly":
+			break
+	var up: float = c.critter.lift
+	c.critter.held = true
+	for i in 30:
+		c.critter.tick(DT)
+	c.critter.held = false
+	for i in 90:
+		c.critter.tick(DT)
+	check(up > 40.0 and absf(c.critter.lift) < 0.01, "%s: caught at %.0f px up and put down, it is at %.1f" % [shape, up, c.critter.lift])
+	c.free()
 
 
 func book(shape: String) -> void:

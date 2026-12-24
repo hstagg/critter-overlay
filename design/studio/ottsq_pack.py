@@ -58,7 +58,7 @@ SECOND = dict(
         ('A day in costume', [('film', 'otter/film/14-day-2', 'The otter as a pirate'), ('film', 'otter/film/14-day-3', 'The otter as a viking, in a star cape'), ('film', 'otter/film/14-day-4', 'The otter in the frog hood'), ('film', 'otter/film/14-day-1', 'The otter in its own shell clip and kelp scarf'),
                               ('film', 'squirrel/film/14-day-2', 'The squirrel as a pirate'), ('film', 'squirrel/film/14-day-3', 'The squirrel as a viking, in a star cape'), ('film', 'squirrel/film/14-day-4', 'The squirrel in the frog hood'), ('film', 'squirrel/film/14-day-1', 'The squirrel in its own acorn cap and pendant')]),
         ('Together, dressed', [('film', 'otter/film/15-together-sit_together', 'Side by side, heads touching in their hats'), ('film', 'otter/film/15-together-mutual_groom', 'A wash for a friend')]),
-        ('Every one of the eighteen, turned round', [('sheet', 'otter/otter-wardrobe.png', 'The otter, first ten'), ('sheet', 'otter/otter-wardrobe-2.png', 'The otter, eight more'), ('sheet', 'squirrel/squirrel-wardrobe.png', 'The squirrel, first ten'), ('sheet', 'squirrel/squirrel-wardrobe-2.png', 'The squirrel, eight more')]),
+        ('Every one, turned round', [('sheet', 'otter/otter-wardrobe.png', 'The otter, eight of them (the last two are its own)'), ('sheet', 'otter/otter-wardrobe-2.png', 'The otter, eight more'), ('sheet', 'squirrel/squirrel-wardrobe.png', 'The squirrel, eight of them (the last two are its own)'), ('sheet', 'squirrel/squirrel-wardrobe-2.png', 'The squirrel, eight more')]),
         ('The puddle', [('film', 'otter/film/splash', 'The otter and the duckling')]),
     ],
     choices=[
@@ -66,7 +66,7 @@ SECOND = dict(
         'The squirrel\'s ears stand up behind the frog hood. Today\'s game hides them; that would need the squirrel drawn a second time without ears.',
         'When they face left, a feather or a sword stays on its own side, so a sword worn on the right is hidden behind the body. Today everything is mirrored and changes sides.',
     ],
-    judge='')
+    judge='One helper was shown the clothes without being told what they were: it named sixteen of the eighteen at once, and was unsure of the knight\'s helmet and the acorn pendant. Both were redrawn, and nobody new has looked since. A judge then watched the twelve films. Five were changed on what it said, mostly because things jumped sides after a turn or vanished as the critter lay down, and it passes all twelve now. The scarf\'s end was shortened a little after that. Still there: the squirrel\'s sword goes out of sight in one step as it sits, and in a deep bow the sword\'s tip goes just under the floor.')
 
 
 def facts(root):
