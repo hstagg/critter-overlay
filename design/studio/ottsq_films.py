@@ -77,11 +77,11 @@ def lifted(m, rows):
 
 
 def views(m):
-    """The walks that are not side-on, all at once, each kept in the middle of its own quarter."""
+    """The walks that are not side-on, all at once, each kept in the middle of its own quarter. The small one is cut off, or it would sit on the large."""
     w, out = 'walk' if m is O else 'dash', f'out/{m.SPECIES}/film'
-    parts = [S.film('part-' + d, [S.Actor(m, [(f'{w}-{d}', 6 if m is O else 12)])], out, {f'{w}-{d}': d.replace('-', ', ').replace('threequarter', 'three-quarter').capitalize()}, size=(480, 330), tail=0, keep=True)
+    parts = [S.film('part-' + d, [S.Actor(m, [(f'{w}-{d}', 6 if m is O else 12)])], out, {f'{w}-{d}': d.replace('-', ', ').replace('threequarter', 'three-quarter').capitalize()}, size=(960, 330), tail=0, keep=True)
              for d in ('threequarter', 'towards', 'away-threequarter', 'away')]
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *[a for p in parts for a in ('-i', p)], '-filter_complex', '[0][1]hstack[a];[2][3]hstack[b];[a][b]vstack', '-c:v', 'libx264',
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *[a for p in parts for a in ('-i', p)], '-filter_complex', ';'.join(f'[{i}]split[a{i}][b{i}];[a{i}]crop=480:330:240:0[c{i}];[b{i}]crop=230:36:10:8[t{i}];[c{i}][t{i}]overlay=10:8[q{i}]' for i in range(4)) + ';[q0][q1]hstack[a];[q2][q3]hstack[b];[a][b]vstack', '-c:v', 'libx264',
                     '-threads', '2', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', f'{out}/11-other-ways.mp4'], check=True)
     for p in parts:
         os.remove(p)
