@@ -56,7 +56,7 @@ def film(scene, alone=False):
     rest = INFO['clips']['sit']
     sit = sheet('sit')
     T = info['frames'] / info['fps']
-    long = T + sc['after'] + 1.2                                          # and a little after the pair ends
+    long = max(T + sc['after'], 14.4 if scene == 'campfire' else 16.6)      # and a little after the pair ends: it wakes
     rows, flips = [], []
     if not alone:
         from pu_films import book
