@@ -26,8 +26,8 @@ REEL = dict(
         ('picked up, kicks, dropped', ['pickup', 'held*2', 'held-kick', 'let-go', 'air*2', 'land']), ('up the wall, and off', ['wall-on', 'climb*3', 'wall-off', 'air', 'land-hard']),
         ('frightened: stone still, a thump, and gone', ['stand-rest', 'freeze', 'bolt', 'bound*4', 'bound-stop'])]),
     hedgehog=(H, [
-        ('sits, and sniffs', ['sit-rest']), ('down on all fours, and patters off', ['stand-up', 'walk-start', 'walk*5', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*3', 'walk-stop', 'turn']), ('snuffles about', ['snuffle']), ('sits up', ['sit-down']),
-        ('frightened: frowns, tucks, shuts', ['ball-in', 'ball-rest']), ('nose, one eye, then out', ['ball-peek', 'ball-out']), ('the same from a walk', ['stand-up', 'walk-start', 'walk*2', 'walk-stop', 'ball-in-walk', 'ball-rest', 'ball-peek', 'ball-out']),
+        ('sits, and sniffs', ['sit-rest']), ('frightened: frowns, tucks, shuts', ['ball-in', 'ball-rest']), ('nose, one eye, then out', ['ball-peek', 'ball-out']), ('down on all fours, and patters off', ['stand-up', 'walk-start', 'walk*5', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*3', 'walk-stop', 'turn']), ('snuffles about', ['snuffle']), ('sits up', ['sit-down']),
+        ('the same from a walk', ['stand-up', 'walk-start', 'walk*2', 'walk-stop', 'ball-in-walk', 'ball-rest', 'ball-peek', 'ball-out']),
         ('washes its face', ['groom']), ('hears something', ['listen']), ('looks about', ['sit_and_look']), ('scratches', ['scratch']), ('shakes', ['shake_off']), ('ear flick', ['ear_flick']), ('nose', ['nose_twitch']), ('sneezes', ['sneeze']), ('yawns', ['yawn']),
         ('stretches out flat', ['stand-up', 'stretch']), ('lies down, falls asleep, wakes', ['lie-down', 'loaf-rest', 'fall-asleep', 'nap*2', 'wake', 'sit-down']), ('wakes with a start', ['wake_up']),
         ('hello', ['hello']), ('tickled', ['tickle']), ('eep', ['eep']), ('hooray', ['celebrate']), ('dances', ['dance-in', 'dance*3', 'dance-out']), ('dizzy', ['dizzy']),
