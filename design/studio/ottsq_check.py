@@ -22,6 +22,9 @@ import kit_out as KO
 FEET = ('fl', 'fr', 'bl', 'br')
 
 
+ALOFT = ('pickup', 'held', 'let-go', 'climb', 'wall-off')                   # these are played well above the floor
+
+
 def hand_overs(mod, script):
     bad, last = [], None
     for w in script.split():
@@ -70,6 +73,9 @@ def inside(mod, name):
         if math.dist(p['head'], p['chest']) > 1.22 * max(math.dist(mod.POSES[k]['head'], mod.POSES[k]['chest']) for k in ('stand', 'sit')):
             bad.append(f'{name} {i}: its head has left its body')
         bad += [f'{name} {i}: {e} is inside the tail' for e in ears_in_tail(s)]
+        low = min(float(q[1]) for q in s.record['bones']['tail']) + (c.path(c.times()[i])[1] if c.path else 0.0)
+        if low < 0 and name not in ALOFT:
+            bad.append(f'{name} {i}: the middle of its tail is {-low:.0f} under the floor')
         for f in FEET:
             leg, paw = s.groups[f].forms[-2:]
             off = float(np.linalg.norm((paw.R.T @ (leg.c + leg.R[:, 1] * leg.L - paw.c)) / paw.r)) - leg.rb / float(np.mean(paw.r))

@@ -39,7 +39,7 @@ CHOICES = [                                                             # what w
     'When a friend is taller, the squirrel stands up on its back legs to reach. The other way: the taller one bends down.',
     'The squirrel waves with the paw away from its tail, so that you can see it. The otter waves with the other one.',
 ]
-JUDGE = 'A fresh judge last saw the hello, the wash, the splash and the acorn. It passed the first three. It turned the acorn down because it popped out of the tail; the acorn now sinks into the fur, and the bump now shows them walking up. Neither has been back to the judge, and nor have the films of the wall, the other moves and the other ways of walking.'
+JUDGE = 'Three fresh judges looked this morning. They passed the hello, the wash, the splash, the bump, the acorn and the other moves. They turned down the wall, because both tails went through the floor. Both now leap up as they grab the wall, and the last judge has not seen that. The walk to the sit, the run and slide, the dash and the pair sitting together passed before.'
 
 
 def facts(root):
@@ -47,8 +47,8 @@ def facts(root):
     rows = []
     for s in ('otter', 'squirrel'):
         ticks = [json.load(open(p))['ticks'] for p in glob.glob(f'{root}/{s}/frames/*.json')]
-        size = sum(os.path.getsize(p) for p in glob.glob(f'{root}/{s}/frames/common/**/*.png', recursive=True)) / 1e6
-        rows.append(f'<p><b>The {s}.</b> {len(ticks)} moves, {sum(map(len, ticks))} pictures, {sum(map(sum, ticks)) / 30:.0f} seconds in all; {size:.1f} MB for one version at real size.</p>')
+        size = sum(os.path.getsize(p) for p in glob.glob(f'{root}/{s}/frames/common/*/x1/*.png')) / 1e6
+        rows.append(f'<p><b>The {s}.</b> {len(ticks)} moves, {sum(map(len, ticks))} pictures, {sum(map(sum, ticks)) / 30:.0f} seconds in all; {size:.1f} MB for one version at real size, as loose pictures.</p>')
     return ''.join(rows)
 
 
