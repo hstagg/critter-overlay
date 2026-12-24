@@ -800,7 +800,7 @@ clip('wall_on', 0.64, STAND, C['climb'].raw(0.0),                               
      K(0.32, y=72, hu=126, hf=56, wall=50, hroll=-34, lu=16, ru=16, lp=-20, rp=-20, **wings(1, 40)), K(0.41, eyes=1.25), K(0.43, y=50, hu=86, hf=80, sq=0.88, wall=90, hroll=-72, lu=0, ru=0, lp=0, rp=0, **wings(1, 120)), K(0.45, eyes=0), K(0.48, eyes=0),
      K(0.54, y=68, sq=1.03, eyes=1.2), way=lambda t: (100 * smooth((t - 0.17) / 0.26), 128 * math.sin(math.pi / 2 * min(1.0, max(0.0, t - 0.15) / 0.28)) ** 1.3), story='one hop, and the wall is the floor')
 clip('wall_off', 0.44, C['climb'].raw(0.0), FALLING, K(0.10, y=52, sq=0.93, eyes=1.35, **wings(0.9, 60)), K(0.17, y=74, sq=1.05, wall=90, hroll=-66, lu=0, ru=0, lp=26, rp=26, **wings(1, 130)), K(0.40, wall=0),
-     way=lambda t: (-112 * (1 - (1 - min(1.0, max(0.0, t - 0.12) / 0.32)) ** 2), -750 * max(0.0, t - 0.12) ** 2), story='pushes off, and there is nothing there')
+     way=lambda t: (-150 * (1 - (1 - min(1.0, max(0.0, t - 0.12) / 0.32)) ** 2), -750 * max(0.0, t - 0.12) ** 2), story='pushes off, and there is nothing there')
 clip('fly_down', 0.66, HOVER, STAND, K(0.22, lp=-24, rp=-24), K(0.34, y=70, hu=146, lu=0, ru=0, lp=0, rp=0), K(0.42, y=50, hu=114, hf=36, pitch=8, sq=0.92, eyes=0, **wings(0.7, 60)), K(0.52, y=66, hu=147, sq=1.02, eyes=0), K(0.57, eyes=1),
      add=flaps(-9, 0.30, 8.0, (1, 128, -10), (1, 44, 10), 3.0), story='down it comes, faster than it meant to')
 clip('let_go', 0.2, HELD, FALLING, K(0.07, eyes=1.4, **wings(1, 120)), story='oh no')
