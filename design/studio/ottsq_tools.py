@@ -1,0 +1,96 @@
+"""What the otter's and the squirrel's clips share: breath at rest, a walk, and paws carried with the body."""
+import math
+
+import numpy as np
+
+import kit as K
+from kit import ease
+from kit_act import act, add, both
+from kit_out import Clip, keyed
+
+TAU, SIN9 = 2 * math.pi, math.sin(math.radians(K.CAM_PITCH))
+
+
+def but(p, **k):
+    return {**p, **k}
+
+
+def breathe(T, n=1, head=1.8, hands=1.0):
+    """n breaths in T: in quicker than out; the head and any paws held to the chest ride on it, a little late."""
+    def one(t):
+        u = (t * n / T) % 1.0
+        return 0.5 - 0.5 * math.cos(math.pi * u / 0.42) if u < 0.42 else 0.5 + 0.5 * math.cos(math.pi * (u - 0.42) / 0.58)
+
+    def f(t):
+        v, w = one(t), one(t - 0.03 * T / n)
+        w0 = w - one(-0.03 * T / n)
+        return dict(breath=v, chest=(0, 1.0 * v, 0), head=(0, head * w0, 0), fl=(0, hands * v, 0.5 * hands * v), fr=(0, hands * v, 0.5 * hands * v))
+    return f
+
+
+def sway(T, a=6.0, n=1, lift=0.0):
+    """The tail's slow swing, from the root out; still at both ends of the loop."""
+    def f(t):
+        w = lambda d: math.sin(TAU * n * t / T - d) + math.sin(d)
+        return dict(tail_w=tuple(a * k * w(d) for k, d in ((0.15, 0), (0.4, 0.4), (0.8, 0.9), (1.3, 1.5))),
+                    tail=tuple(lift * k * w(d) for k, d in ((0.1, 0.3), (0.4, 0.8), (0.8, 1.3), (1.4, 1.9))))
+    return f
+
+
+def rest(pose, *more):
+    return lambda t: add(dict(pose), both(*more)(t))
+
+
+def move(T, keys, steps=None, path=None, lag=None, over=None, own=None):
+    """act(), and own = {paw: [(from, to, seconds to blend)]}: while a paw is off the ground it goes with the body, where the
+    keys put it, and is not left hanging where it was in the world."""
+    f = act(T, keys, steps, path, lag)
+    full, cur = [], {}
+    for t, d in keys:
+        cur = {**cur, **d}
+        full.append((t, cur))
+    body = keyed(full if full[-1][0] >= T else full + [(T, cur)], lag)
+
+    def pose(t):
+        b = f(t)
+        for n, spans in (own or {}).items():
+            q = body(t)
+            for a, z, r in spans:
+                if a <= t <= z:
+                    w = (1.0 if a <= 0 else float(ease((t - a) / r))) * (1.0 if z >= T else float(ease((z - t) / r)))
+                    b[n] = tuple(v + (u - v) * w for v, u in zip(b[n], q[n]))
+                    for k in ('_p', '_w'):
+                        b[n + k] += (q[n + k] - b[n + k]) * w
+        return add(b, over(t)) if over else b
+    return pose
+
+
+HANDS = {'fl': [(-1, 99, 0.1)], 'fr': [(-1, 99, 0.1)]}                     # held to the chest all through
+
+
+def feet_at(u, order, duty, travel, mids, lift, wide):
+    """The four paws at phase u of a walk: {fl: place, fl_p: pitch, ...}. On the ground each goes straight back at one speed."""
+    p = {}
+    for n, ph in order.items():
+        q, f = (u + ph) % 1.0, n[0]
+        x = wide[f] * (1 if n[1] == 'l' else -1)
+        if q < duty - 1e-9:
+            p[n], p[n + '_p'] = (x, 0.0, mids[f] + travel * (0.5 - q / duty)), 0.0
+        else:
+            v = min(1.0, max(0.0, (q - duty) / (1 - duty)))
+            e = v * v * (3 - 2 * v)
+            p[n] = (x * (1 + 0.14 * math.sin(math.pi * v)), lift[f] * max(0.0, math.sin(math.pi * v)) ** 0.9, mids[f] + travel * (e - 0.5))
+            p[n + '_p'] = -36 * math.sin(math.pi * min(1, v * 1.6)) + 14 * math.sin(math.pi * max(0, v - 0.45) / 0.55)
+    return p
+
+
+def going(speed, yaw=90.0):
+    a = math.radians(yaw)
+    return lambda t: (speed * t * math.sin(a), -speed * t * math.cos(a) * SIN9)
+
+
+class Book(dict):
+    """CLIPS, with a short way to add one."""
+
+    def clip(self, name, pose, T, a=None, b=None, **k):
+        self[name] = Clip(pose, T, a, b, **k)
