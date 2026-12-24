@@ -118,14 +118,14 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08, f
         return dict(hip=(6 * s(0), 0, 0), lean=4 * s(0), bl=(10 * s(0.4), 0, 4 * s(0.9, 2)), br=(10 * s(0.6), 0, -4 * s(0.9, 2)), fl=(1.5 * s(0.2), 2 * s(0.5, 2), 0), fr=(1.5 * s(0.2), -2 * s(0.5, 2), 0),
                     tail_w=(5 * s(0.3), 10 * s(0.7), 16 * s(1.1), 24 * s(1.5)), hroll=-2 * s(0.2))
     book.clip('held', rest(HELD, dangling, blink(1.2)), 1.8, 'held', 'held', loop=True, fps=15)
-    one('let-go', 0.25, [(0, HELD), (0.25, BALL)], own=everything, a='held', b='ball')
+    one('let-go', 0.25, [(0, HELD), (0.10, {'tail': tuple(a + 0.45 * (b - a) for a, b in zip(HELD['tail'], BALL['tail']))}), (0.25, BALL)], own=everything, a='held', b='ball')
 
     def tumbling(t):
         s = lambda d: math.sin(TAU * t / 0.6 - d) + math.sin(d)
         return dict(bl=(0, 4 * s(0), 3 * s(1)), br=(0, -4 * s(0), -3 * s(1)), fl=(0, 2 * s(0.5), 0), fr=(0, -2 * s(0.5), 0), tail=(0, 2 * s(0.4), 5 * s(0.9), 10 * s(1.4)), tail_w=(0, 3 * s(0.3), 6 * s(0.8), 9 * s(1.2)), hroll=3 * s(0.3))
     book.clip('air', rest(BALL, tumbling), 0.6, 'ball', 'ball', loop=True)
     one('land', 0.85, [
-        (0, BALL), (0.12, but(SIT, y=0.0, wide=1.1, **{**head(0, -2, 6), **chest(-4, 4), **hip(-4, 0), **paws(7, 5, 11), **tail(20, 14, 8, 0), **ears(-12)})),
-        (0.22, but(SIT, fat=1.07, **{**head(0, -23, 14), **chest(-15, 8), **hip(-8, 0), **lids(1.0), **tail(26, 24, 18, 8), **ears(12), 'hpitch': -6.0, **paws(-3, 6, 7)})),
-        (0.32, head(0, -20, 12)), (0.54, but(SIT, wide=1.06, **{**head(0, 6, -2), **chest(3), **paws(3), **tail(-6, -6, 0, 6), **ears(-4)})), (0.85, SIT)],
-        {'bl': [(0, 0.10, 0.1)], 'br': [(0, 0.10, 0.1)]}, over=blink(0.68), own=HANDS, a='ball')
+        (0, BALL), (0.07, but(SIT, y=0.0, wide=1.1, **{**head(0, -2, 6), **chest(-4, 4), **paws(7, 5, 11), **tail(20, 14, 8, 0), **ears(-12)})),
+        (0.16, but(SIT, fat=1.07, **{**head(0, -23, 14), **chest(-15, 8), **lids(1.0), **tail(26, 24, 18, 8), **ears(12), 'hpitch': -6.0, **paws(-3, 6, 7)})),
+        (0.28, head(0, -20, 12)), (0.50, but(SIT, wide=1.06, **{**head(0, 6, -2), **chest(3), **paws(3), **tail(-6, -6, 0, 6), **ears(-4)})), (0.85, SIT)],
+        {'bl': [(0, 0.07, 0.1)], 'br': [(0, 0.07, 0.1)]}, over=blink(0.68), own=HANDS, a='ball')

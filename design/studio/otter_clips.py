@@ -51,8 +51,16 @@ STAND = walk(0)
 BACK = mirror(STAND)
 POSES = dict(stand=STAND, sit=SIT, back=BACK)
 WAYS = (('walk', 90, 34), ('walk-threequarter', 45, 28), ('walk-towards', 0, 0), ('walk-away', 180, 180), ('walk-away-threequarter', 135, 148))
+
+
+def going_away(t, yaw, hyaw):
+    """From straight behind, a tail in line with the body is a hook drawn on its back: it hangs out to one side instead."""
+    p = walk(t, yaw, hyaw)
+    return dict(p, tail=tuple(a + b for a, b in zip(p['tail'], (0, 0, 0, -30))), tail_w=tuple(a + b for a, b in zip(p['tail_w'], (30, 55, 75, 85))))
+
+
 for nm, yw, hy in WAYS:
-    clip(nm, lambda t, yw=yw, hy=hy: walk(t, float(yw), float(hy)), WALK_T, loop=True, path=going(SPEED, yw))
+    clip(nm, lambda t, yw=yw, hy=hy: (going_away if yw == 180 else walk)(t, float(yw), float(hy)), WALK_T, loop=True, path=going(SPEED, yw))
 
 SHUFFLE = dict(bl=[(0.04, 0.20, 8)], fl=[(0.12, 0.27, 9)], br=[(0.20, 0.35, 8)], fr=[(0.27, 0.40, 9)])
 for nm, way, dip in (('walk-start', speeds((0, 0), (0.4, SPEED)), dict(hip=(0, 50, -39), chest=(0, 41, 37), head=(0, 85, 65), hpitch=2.0)),

@@ -66,7 +66,7 @@ def inside(mod, name):
         for f in FEET:
             if min(a[f][1], b[f][1]) < 4 and max(a[f][1], b[f][1]) < 10:
                 turn = abs((b['yaw'] + b[f + '_w'] * (1 if f[1] == 'l' else -1)) - (a['yaw'] + a[f + '_w'] * (1 if f[1] == 'l' else -1)))
-                if turn > 14:
+                if turn > 14 and name not in ALOFT:
                     bad.append(f'{name} {i}>{i + 1}: {f} swivels {turn:.0f} at height {max(a[f][1], b[f][1]):.0f}')
     for i, p in enumerate(ps):
         s = mod.model(p)
@@ -76,6 +76,8 @@ def inside(mod, name):
         low = min(float(q[1]) for q in s.record['bones']['tail']) + (c.path(c.times()[i])[1] if c.path else 0.0)
         if low < 0 and name not in ALOFT:
             bad.append(f'{name} {i}: the middle of its tail is {-low:.0f} under the floor')
+        if name not in ALOFT + ('air', 'wake', 'belly-roll-in', 'belly-roll-out') and p['belly'] < 6 and p['hip_p'] > 45 and p['hip'][1] + p['y'] < mod.POSES['sit']['hip'][1] - 4:
+            bad.append(f"{name} {i}: its bottom is {mod.POSES['sit']['hip'][1] - p['hip'][1] - p['y']:.0f} lower than it sits")
         for f in FEET:
             leg, paw = s.groups[f].forms[-2:]
             off = float(np.linalg.norm((paw.R.T @ (leg.c + leg.R[:, 1] * leg.L - paw.c)) / paw.r)) - leg.rb / float(np.mean(paw.r))

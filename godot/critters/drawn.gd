@@ -320,6 +320,7 @@ func start_behaviour(b: String, duration: float) -> void:
 func _begin(b: String, _duration: float) -> void:
 	# It lasts as long as it is drawn, counted from when the picture gets to it.
 	act = b
+	act_paired = paired
 	act_t = 0.0
 	act_len = _length(b)
 	mode = "act"
@@ -329,7 +330,11 @@ func _begin(b: String, _duration: float) -> void:
 
 func _end_behaviour() -> void:
 	var on_feet: bool = info.clips[act].end != "sit"
+	var finished := act
 	act = ""
+	if not act_paired:
+		behaviour_done.emit(finished)      # a page of the Behaviour Book (book.gd)
+	act_paired = false
 	if on_feet and rng.randf() < 0.6:
 		_go_walk()
 	else:

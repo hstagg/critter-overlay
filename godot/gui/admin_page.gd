@@ -18,6 +18,7 @@ const Wear := preload("res://wear.gd")
 const Pairs := preload("res://pairs.gd")
 const Collection := preload("res://gui/collection.gd")
 const Admin := preload("res://admin.gd")
+const Book := preload("res://book.gd")
 
 const SAVE := "user://audit.json"
 const NOTES := "user://audit.md"
@@ -36,6 +37,7 @@ var pair_i := 0
 var item_i := 0
 var drawn_move := 0
 var drawn_scene := 0
+var book_i := 0
 var audit := {"round": 1, "items": {}, "ideas": ""}
 var _loaded := false
 
@@ -211,6 +213,12 @@ func checks() -> Array:
 		["New drawings", "drawn_hand", "Picked up and thrown", "Pick a new kitten up: it hangs from its scruff. Let go: it lands on its feet. Throw it: legs out, then dizzy if it spun. Rub it: it laughs.", "drawn:beside:walk"],
 		["New drawings", "drawn_time", "Ten new against ten of today's", "Run: about 40 seconds; what a frame costs with ten of each shows under the card above. The new ones should be no dearer.", "drawn:time"],
 	]
+	out.append_array([
+		["Behaviour Book", "book_front", "The book's cover and contents", "Run clears the book, ticks two pages and opens one. Contents: the cover, six chapters with how many are seen, the New chip, ways in by stamp and critter. Every one opens a list that holds what it says. Put my own book back undoes it.", "book:check"],
+		["Behaviour Book", "book_pages", "A page seen, one not, one locked", "A page seen plays its scene by itself and again on Watch again, with its stamp. One not seen is a shadow with how to see it. As the free edition, a page that needs a dragon says so, with Get the full edition.", "book:check"],
+		["Behaviour Book", "book_notes", "The book's notes", "Run shows a new page's note and one for three stamps. A click on the first opens its page, on the second the book's front. On the desk they come at most every ten minutes, but for the first page ever and Legendary ones.", "book:note"],
+		["Behaviour Book", "book_seen", "What is seen on the desk is ticked", "Clear the book, then Play pair: when the scene ends, its page is seen. Pause half-way through one, and it is not.", ""],
+	])
 	return out
 
 
@@ -230,6 +238,7 @@ func build(body: VBoxContainer) -> void:
 	if A().drawn_ready():
 		body.add_child(K.section("New drawings", _drawn_card()))
 	body.add_child(K.section("Pairs, clothes, events", _events_card()))
+	body.add_child(K.section("Behaviour Book", _book_card()))
 	_audit(body)
 
 
@@ -446,6 +455,18 @@ func _events_card() -> Control:
 		w.rebuild()))
 	v.add_child(r5)
 	return _panel(v)
+
+
+func _book_card() -> Control:
+	var r := HFlowContainer.new()
+	r.add_theme_constant_override("h_separation", 10)
+	r.add_theme_constant_override("v_separation", 10)
+	var pages := Book.pages()
+	r.add_child(K.dropdown(pages.map(func(p): return p.name), book_i, func(i): book_i = i))
+	for e in [["Tick it", "tick"], ["Tick it at its best", "best"], ["Tick every page", "all"],
+			["Clear the book", "clear"], ["Put my own book back", "back"], ["Its notes", "note"]]:
+		r.add_child(K.button(e[0], "bs", "", true, func(): A().book(e[1], Book.pages()[book_i].id if e[1] in ["tick", "best"] else "")))
+	return _panel(r)
 
 
 func _infinite() -> void:

@@ -60,6 +60,12 @@ var back_hip := Vector2(205, 224)   # the stretch tips forward about this
 var scratch_hides := ""        # sitting part hidden while scratch-foot is up
 var activity := 1.0            # how often it stops for a behaviour (Settings > Activity)
 var paired := false            # in a pair interaction (pairs.gd): the evaluator leaves it be
+var act_paired := false        # the move now playing was started as part of a pair scene
+
+## A move played to its end, not cut short and not as part of a pair scene
+## (those are pairs.gd's): the Behaviour Book's pages (book.gd). A nap ends
+## when the critter wakes by itself.
+signal behaviour_done(b: String)
 var climbing := false          # on a side wall (host.gd): reach-and-pull, tail hanging
 var climb_turn := 0.0          # degrees the host turned it onto the wall
 var worn: Array = []            # clothes on the head (wear.gd ids)
@@ -213,18 +219,22 @@ static func forget(id: String) -> void:
 			_wear_textures.erase(k)
 
 
-static func trim_art() -> void:
+static func trim_art(only = null) -> void:
 	# Drops each set of art that nothing is drawing: a species', a version's
 	# or a visitor's colour's, about 5 MB. The Collection draws the whole
 	# cast at once, and all of it was kept until the app quit
 	# (collection_memory_test.gd). A set that any critter draws, on the desk
 	# or in a preview, stays whole; one dropped is drawn again from its SVGs
-	# when next needed.
+	# when next needed. `only`: just these art keys (art_key()), for the
+	# Behaviour Book, whose scenes are often played by a version that is not
+	# on the desk (gui/book_stage.gd).
 	for k in _textures.keys():
+		if only != null and not k in only:
+			continue
 		var drawn := false
 		for part in _textures[k]:
 			var tex: Texture2D = _textures[k][part]
-			if tex.get_reference_count() > 2:   # more than the set and `tex`: a sprite has it
+			if tex != null and tex.get_reference_count() > 2:   # more than the set and `tex`: a sprite has it
 				drawn = true
 				break
 		if not drawn:
@@ -672,6 +682,8 @@ func _next_mode() -> void:
 			else:
 				_go_loaf(rng.randf_range(8.0, 16.0))
 		"loaf":
+			if not paired and not hold_nap:
+				behaviour_done.emit("nap")
 			_wake()
 
 
@@ -719,6 +731,7 @@ func start_behaviour(b: String, duration: float) -> void:
 
 func _begin(b: String, duration: float) -> void:
 	act = b
+	act_paired = paired   # here, not in start_behaviour: a tickle begins without it
 	act_t = 0.0
 	act_len = duration
 	mode = "act"
@@ -755,6 +768,9 @@ func _on_begin(b: String) -> void:
 func _end_behaviour() -> void:
 	var finished := act
 	act = ""
+	if not act_paired:
+		behaviour_done.emit(finished)
+	act_paired = false
 	if act_after != "":
 		var next := act_after
 		act_after = ""

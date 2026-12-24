@@ -11,7 +11,8 @@ Both are on the shared kit (`kit.md`). Nothing here touches the game yet, and no
 | `ottsq_film.py` | films of one (two together: the kit's `kit_stage.py`) |
 | `ottsq_wear.py` | hat, glasses and scarf laid on by the record |
 | `ottsq_films.py`, `ottsq_splash.py`, `ottsq_pack.py` | the captioned films, the splash with the duckling, and the review page |
-| `ottsq_check.py` | stricter checks: speed at the joins, planted feet that swivel, paws in the body, an ear in the tail, a tail under the floor |
+| `ottsq_check.py` | stricter checks: speed at the joins, planted feet that swivel, paws in the body, an ear in the tail, a tail or a bottom under the floor |
+| `ottsq_heads.py` | how big the head is drawn as it turns, and the pictures where it is out of step |
 | `otter_moves.md`, `squirrel_moves.md` | the study and every move's timing (written facing left, at 15 a second: the clips use the kit's clock) |
 
 How to work: change a clip, `python kit_out.py otter_clips NAME --dry` (seconds), then `--far --quick` for a draft and

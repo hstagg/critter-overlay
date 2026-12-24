@@ -3,6 +3,9 @@ extends RefCounted
 ## as the design canvas, design/gui/parts.py and pages3.py).
 
 const LINE := {
+	"left": '<path d="M14.5 6 8.5 12l6 6"/>',
+	"right": '<path d="M9.5 6l6 6-6 6"/>',
+	"search": '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
 	"heart": '<path d="M12 19s-7-4.4-7-9.5A3.8 3.8 0 0 1 12 7.5a3.8 3.8 0 0 1 7 2C19 14.6 12 19 12 19z"/>',
 	"monitor": '<rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M9 20h6M12 16.5V20"/>',
 	"home": '<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>',
@@ -41,6 +44,7 @@ const TIER_SHAPE := {
 	"rare": '<path d="M10 2.5 16.8 10 10 17.5 3.2 10z"/>',
 	"epic": '<path d="M10 2.4l2.3 4.8 5.2.6-3.9 3.6 1.1 5.2L10 14l-4.7 2.6 1.1-5.2-3.9-3.6 5.2-.6z"/>',
 	"legendary": '<path d="M3 15.5h14l1.2-9.2-4.6 3.6L10 3.8 6.4 9.9 1.8 6.3z"/>',
+	"mythic": '<path d="M10 1.8c.5 3.4 5.9 4.8 5.9 10a5.9 5.9 0 0 1-11.8 0c0-2.2 1-3.8 2.3-5 .2 1.4.8 2.2 1.6 2.6-.2-3.2.4-6 2-7.6z"/>',   # the Behaviour Book's only (book.gd)
 }
 
 static var _cache := {}

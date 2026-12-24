@@ -12,6 +12,7 @@ const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Pairs := preload("res://pairs.gd")
+const Book := preload("res://book.gd")
 const Wear := preload("res://wear.gd")
 const Onboarding := preload("res://gui/onboarding.gd")
 const Critter := preload("res://critters/critter.gd")
@@ -230,6 +231,8 @@ func run(action: String, chosen := "kitten") -> void:
 			run_drawn(arg)
 		"moves":
 			play_moves(arg)
+		"book":
+			book(arg)
 		"looks":
 			spawn_looks(arg)
 		"versions":
@@ -550,6 +553,58 @@ func window_churn(rounds := 10) -> void:
 		main.toasts.show_note(Icons.berry(40), "Admin", "Windows used again",
 			"Critters: %d made, %d used again, %d spare. Notes: %d made, %d used again. Made during the run: %d." % [
 				p.made, p.reused, p.spare.size(), tp.made, tp.reused, p.made + tp.made - made_before]))
+
+
+const BOOK_KEPT := "user://book_before_admin.json"   # the player's own Behaviour Book, before Admin touched it
+
+
+func book(which: String, arg := "") -> void:
+	# The Behaviour Book: "tick" one page (its cast each at its least) or
+	# "best" (its rarest), "all", "clear", "back" (as it was before Admin
+	# touched it), "note" (its pop-ups), or "open" at a page.
+	var eco = main.economy
+	if which in ["tick", "best", "all", "clear", "note", "check"] and not FileAccess.file_exists(BOOK_KEPT):
+		var f := FileAccess.open(BOOK_KEPT, FileAccess.WRITE)   # a file, so it outlives a quit
+		f.store_string(JSON.stringify(eco.book))
+		f.close()
+	match which:
+		"tick":
+			_book_tick(arg, false)
+		"best":
+			_book_tick(arg, true)
+		"all":
+			for p in Book.pages():
+				_book_tick(p.id, false)
+		"clear":
+			eco.book.clear()
+		"back":
+			var was = JSON.parse_string(FileAccess.get_file_as_string(BOOK_KEPT)) if FileAccess.file_exists(BOOK_KEPT) else null
+			if was is Dictionary:
+				eco.book = was
+				DirAccess.remove_absolute(BOOK_KEPT)
+		"note":
+			_book_tick("pair:near_miss", false)
+			_book_tick("pair:sniff", true)
+			_book_tick("move:nap", false)
+			main.toasts.show_pages(["pair:near_miss"], eco.book)
+			main.toasts.show_pages(["pair:near_miss", "pair:sniff", "move:nap"], eco.book)
+			return
+		"check":
+			eco.book.clear()
+			_book_tick("pair:near_miss", false)
+			_book_tick("pair:sniff", true)
+			arg = "pair:near_miss"
+	main.open_settings("book", arg)
+
+
+func _book_tick(id: String, best: bool) -> void:
+	var p := Book.page(id)
+	var cast: Array = Book.default_cast(p)
+	if best:
+		cast = cast.map(func(k):
+			var sp := str(k).get_slice(":", 0)
+			return Book.cast_key(sp, str(Species.row(sp).get("rarity_max", "epic"))))
+	main.economy.record_page(id, cast, Book.cast_points(cast))
 
 
 func rare_hour_now() -> void:
@@ -1702,12 +1757,13 @@ func run_drawn(what: String) -> void:
 
 
 func time_drawn(n: int) -> void:
-	# Ten of today's kittens, then ten new ones, twice over, each drawn as fast as this PC can: how long a frame takes. The
+	# Ten of today's kittens, then ten new ones, twice over, each drawn as fast as this PC can: how long a frame takes, and what the pictures hold. The
 	# screen's own pace is turned off meanwhile, so the numbers are the work, not the wait.
 	hold = true
 	timing = true
 	var got := {false: [], true: []}
 	var card := {false: [], true: []}
+	var held := []                # MB of textures as each round ends
 	drawn_said = "timing ..."
 	for round in 4:
 		var is_new := round % 2 == 1
@@ -1733,6 +1789,7 @@ func time_drawn(n: int) -> void:
 						g += RenderingServer.viewport_get_measured_render_time_gpu(h.win.get_viewport_rid())
 				card[is_new].append(g)
 			last = now
+		held.append(snappedf(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, 0.1))
 	for h in main.hosts:
 		if h.win != null:
 			RenderingServer.viewport_set_measure_render_time(h.win.get_viewport_rid(), false)
@@ -1740,6 +1797,7 @@ func time_drawn(n: int) -> void:
 	var b: Dictionary = main._stats(got[true])
 	drawn_said = "%d kittens, ms a frame, usual and slowest twentieth: today's %.1f and %.1f, new %.1f and %.1f. On the graphics card: %.2f and %.2f, new %.2f and %.2f." % [
 		n, a.median, a.p95, b.median, b.p95, main._stats(card[false]).median, main._stats(card[false]).p95, main._stats(card[true]).median, main._stats(card[true]).p95]
+	drawn_said += " Textures, MB, old and new in turn: %s." % str(held)
 	print("DRAWN ", drawn_said, " ", RenderingServer.get_video_adapter_name(), " ", _drawn().times(), " size ", _drawn().size)
 	hold = false
 	timing = false
