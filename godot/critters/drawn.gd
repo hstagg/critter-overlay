@@ -28,6 +28,8 @@ const CLOCK := 1.0 / 30.0         # s a tick lasts: every picture is held for a 
 const RESTS := {"stand": "stand-rest", "sit": "sit-rest", "loaf": "loaf-rest", "nap": "nap", "walk": "walk", "wall": "climb", "held": "held", "air": "air"}
 # The ways from one pose to another.
 const JOINS := ["walk-start", "walk-stop", "sit-down", "stand-up", "lie-down", "loaf-up", "fall-asleep", "wake", "let-go", "land"]
+# Moves that go round and round in a pose of their own, each with a way in and a way out: "dance-in", "dance", "dance-out".
+const ROUNDS := ["dance", "fly", "lucky_wave"]
 const CLOSE := 14.0               # px at zoom 1: near enough to where it was going; the rest is made up in the next clip
 const LOOK := "look_at_cursor"    # not a film: the head turned 7 ways across and 3 up, to pick from
 const CLIMB_RATE := 1.5           # it goes up a wall this much quicker than it was drawn, or a tall screen takes most of a minute
@@ -46,6 +48,7 @@ var cur := "sit-rest"             # the clip on the screen
 var cur_t := 0.0                  # s into it
 var face_shown := 1               # the way its picture faces: the turn clip brings it round to facing
 var from_x := 0.0                 # where it was when the clip began
+var from_lift := 0.0              # and how high
 var stretch := 1.0                # how much of its clip's way along it takes, to stop just where it is going
 var slip := 0.0                   # px made up over this clip
 var standing := false             # resting on its feet, not sitting
@@ -90,12 +93,14 @@ static func about(shape_id: String) -> Dictionary:
 			q.near = PackedInt32Array(q.near)
 	# From every pose to every other: the first join of the shortest way.
 	d.steps = {}
-	for from in RESTS:
+	var rounds: Array = ROUNDS.filter(func(b): return d.clips.has(b))
+	var joins: Array = JOINS + rounds.map(func(b): return b + "-in") + rounds.map(func(b): return b + "-out")
+	for from in RESTS.keys() + rounds.map(func(b): return d.clips[b].start):
 		var first := {from: ""}
 		var line := [from]
 		while not line.is_empty():
 			var p: String = line.pop_front()
-			for j in JOINS:
+			for j in joins:
 				if d.clips.has(j) and d.clips[j].start == p and not first.has(d.clips[j].end):
 					first[d.clips[j].end] = first[p] if first[p] != "" else j
 					line.append(d.clips[j].end)
@@ -329,7 +334,7 @@ func _begin(b: String, _duration: float) -> void:
 
 
 func _end_behaviour() -> void:
-	var on_feet: bool = info.clips[act].end != "sit"
+	var on_feet: bool = info.clips[act + "-out" if act in ROUNDS else act].end != "sit"
 	var finished := act
 	act = ""
 	if not act_paired:
@@ -563,7 +568,9 @@ func _finish() -> void:
 	if cur_t < _len() and cur != LOOK:
 		return
 	slip = 0.0
-	lift = 0.0
+	if wall.is_empty() and not info.clips[cur].loop:
+		from_lift += info.clips[cur].way.y * unit()      # it may end up in the air: a take-off, before a flight
+	lift = from_lift
 	if info.clips[cur].end == "back":
 		face_shown = -face_shown
 	if cur == act:
@@ -592,7 +599,7 @@ func _along(to_end: float) -> void:
 	if c.loop and cur == act:
 		return                # a walk shown as a move, on the Admin page: on the spot
 	position.x = from_x + (at.x * unit() * stretch) * face_shown + slip * clampf(cur_t / c.len, 0.0, 1.0)
-	lift = at.y * unit()
+	lift = from_lift + at.y * unit()
 
 
 func _frame() -> int:
@@ -679,6 +686,7 @@ func _in_hand(dt: float) -> void:
 	var to := "air" if flung() else "held"
 	var way: Array = ["pickup", "held"] if to == "held" else ["let-go", "air"]
 	vx = 0.0
+	from_lift = 0.0
 	lift = 0.0
 	if not cur in way:
 		if mirrored:

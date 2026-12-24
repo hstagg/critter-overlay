@@ -71,6 +71,11 @@ A clip starts and ends on one of these exactly (`check` measures it), and only h
 A pose loops in place (breathing) as a clip of its own, whose frame 0 is the pose. Add your own names if you must; tell
 the lead if another critter needs them.
 
+A move that goes round and round in a pose of its own (a dance, a flight) is three clips: `dance-in`, `dance`, `dance-out`. The game
+goes round until it has done three seconds; `ROUNDS` in `drawn.gd` lists them. A flight's paths are each from where the last one
+ended: `fly-in` ends at its height, `fly` has the path (0, 0), `fly-out` ends at minus that height. The height is the game's, 46 px
+at real size: in the critter's units, 46 over its `PX`.
+
 ## Time
 
 The game draws 30 times a second, so a frame is held for a whole number of those ticks: anything else (20, 12) shows one

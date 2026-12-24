@@ -69,16 +69,18 @@ Size setting, on a screen at 100%.
 
 The duckling, turtle, panda and unicorn were still being finished on the day, so their rows may move by a few per cent.
 
-**Not drawn yet,** and needed before anything ships, since players have paid for the first three (`PERKS` in `wear.gd`) or can see the last:
+**Not drawn yet,** and needed before anything ships, since players have paid for them (`PERKS` in `wear.gd`):
 
 | Move | Comes from | Missing for |
 |---|---|---|
-| `dance` | Disco headphones | kitten, golden kitten, otter, squirrel |
-| `fly` | Aviator cap | kitten, golden kitten, rabbit, hedgehog, otter, squirrel |
-| `celebrate` | Confetti crown | kitten, golden kitten, otter, squirrel |
-| `lucky_wave` | The dragon's hoard | golden kitten |
+| `dance` | Disco headphones | otter, squirrel |
+| `fly` | Aviator cap | rabbit, hedgehog, otter, squirrel |
+| `celebrate` | Confetti crown | otter, squirrel |
 
-The golden kittens are drawn in ten clips so far, and the lop rabbit in 14 of its 56 own clips and none of its scenes; the rest is drawing time, not new work.
+The kitten has all three (24 Dec), and the golden kittens all of the kitten's own moves and `lucky_wave`, the one the dragon's
+hoard asks for. A move that goes round and round is three clips, `dance-in`, `dance` and `dance-out`; `ROUNDS` in `drawn.gd`
+names them, and a flight's way in and out carry its height. The lop rabbit is drawn in 14 of its 56 own clips and none of its
+scenes; the rest is drawing time, not new work.
 
 ### Versions and colours
 

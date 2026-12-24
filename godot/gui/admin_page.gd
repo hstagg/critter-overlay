@@ -206,6 +206,7 @@ func checks() -> Array:
 	out += [
 		["New drawings", "drawn_beside", "The new kitten beside today's", "Run: today's kitten on the left, the new one on the right, both walk. Still the same kitten? The card above plays any move on both.", "drawn:beside"],
 		["New drawings", "drawn_moves", "Every new move", "Run: one new kitten does every move, one after another. Each makes sense on sight; no picture jumps to another; its head does not seem to swell or shrink as it turns.", "drawn:moves"],
+		["New drawings", "drawn_perks", "Dances, flies and celebrates", "Run: one new kitten does what three of the hats bring. It kneads to the beat; it takes off, stays up with its tail for a propeller, and comes down where it stood; it jumps into the confetti, which starts as it looks up, and swats at a piece.", "drawn:perks"],
 		["New drawings", "drawn_scenes", "Every new scene", "Run: two at a time, the eight scenes, 20 seconds each (near miss with a rabbit and the hedgehog's ball with a hedgehog, still today's). Noses meet, paws land, the one that walked over is in front.", "drawn:scenes"],
 		["New drawings", "drawn_looks", "Ginger, calico and snow", "Run: the three looks. The calico's patches stay on the same side of it when it turns round.", "drawn:looks"],
 		["New drawings", "drawn_wear", "Beanie, scarf and glasses", "Run: one sits, one walks, one lies down, all in the three. They turn with the head, the scarf goes under the chin, and a washing paw passes in front of the hat.", "drawn:wear"],
