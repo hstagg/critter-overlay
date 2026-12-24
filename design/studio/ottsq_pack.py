@@ -47,8 +47,8 @@ def facts(root):
     rows = []
     for s in ('otter', 'squirrel'):
         ticks = [json.load(open(p))['ticks'] for p in glob.glob(f'{root}/{s}/frames/*.json')]
-        size = sum(os.path.getsize(p) for p in glob.glob(f'{root}/{s}/frames/common/**/*.png', recursive=True)) / 1e6
-        rows.append(f'<p><b>The {s}.</b> {len(ticks)} moves, {sum(map(len, ticks))} pictures, {sum(map(sum, ticks)) / 30:.0f} seconds in all; {size:.1f} MB for one version at real size.</p>')
+        size = sum(os.path.getsize(p) for p in glob.glob(f'{root}/{s}/frames/common/*/x1/*.png')) / 1e6
+        rows.append(f'<p><b>The {s}.</b> {len(ticks)} moves, {sum(map(len, ticks))} pictures, {sum(map(sum, ticks)) / 30:.0f} seconds in all; {size:.1f} MB for one version at real size, as loose pictures.</p>')
     return ''.join(rows)
 
 
