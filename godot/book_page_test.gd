@@ -283,6 +283,11 @@ func _initialize() -> void:
 	w.rebuild(false)
 	check(press("Party tricks") and Book.page(book.id).chapter == "tricks" and book.by == {"chapter": "tricks"}, "the last page of a chapter turns into the next one")
 	check(press("Everyday habits") and book.id == last.id, "and back again")
+	check(press("Not seen") or press("Seen"), "a chapter can be filtered")
+	check(press("All"), "and shown whole again")
+	book.id = last.id
+	w.rebuild(false)
+	check(press("Party tricks") and Book.page(book.id).chapter == "tricks", "it still turns into the next one after that")
 	book.turn_to(Book.pages()[-1].id)
 	w.rebuild(false)
 	check(not press("Next") or book.id == Book.pages()[-1].id, "the book's last page is its last")

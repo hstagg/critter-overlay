@@ -911,7 +911,7 @@ func _turner() -> void:
 		var to: String = "" if side.is_empty() else side[0 if d > 0 else -1].id
 		var says := "Previous" if d < 0 else "Next"
 		var into := ""
-		if to == "" and by.keys() == ["chapter"]:
+		if to == "" and by.has("chapter") and by.get("seen", "") == "" and by.get("words", "") == "":
 			var on := Book.pages().filter(func(p): return (int(p.n) - here) * d > 0)
 			if not on.is_empty():
 				var p: Dictionary = on[0 if d > 0 else -1]
