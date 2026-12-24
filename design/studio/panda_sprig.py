@@ -18,15 +18,16 @@ import kit_out as O
 import panda_bamboo
 import panda_model as M
 from kit import rot, v3
+from pu_wardrobe import seen
 
 STEP, SLIDES = 5, tuple(i / 4 for i in range(4, -5, -1))
 MOUTH = v3(0, -30, 64)                                                    # the record's `mouth`, from the middle of the head
 LOOK, VIEWS = M.LOOKS['common'], {}
 
 
-def view(slide, yaw, pitch, zoom):
+def view(slide, yaw, pitch, zoom, lips):
     """The sprig from one side, behind whatever of the head is before it: (picture, its left and top in units from the mouth)."""
-    k = (slide, yaw, pitch, zoom)
+    k = (slide, yaw, pitch, zoom, lips)
     if k not in VIEWS:
         R = K.camera().T @ rot(yaw, pitch)                                # the record's angles are the viewer's
         s = K.Scene()
@@ -39,21 +40,31 @@ def view(slide, yaw, pitch, zoom):
         s.group('leaf', k=1, ink=False)
         s.egg('leaf', b - R @ v3(3.0 * slide, 11.5, -1), (4.6, 11.5, 2.6), R @ rot(0, 0, 22 * slide), part='leaf')      # it hangs from the free end, clear of its nose
         g = K.solve(s)
-        K.master(g, LOOK)
-        at = K.camera() @ (R @ MOUTH)
-        VIEWS[k] = K.colour(g, LOOK, zoom, keep=['stem', 'leaf']), g.x0 - at[0], g.y1 - at[1]
+        im, a = K.master(g, LOOK)
+        at, a = K.camera() @ (R @ MOUTH), K.layer(g, a, ['stem', 'leaf'])
+        if lips:                                                         # a scrap of its own cheek over the closed mouth, whose line would stick out from under the stem
+            n, m = K.MASTER, K.camera() @ (R @ v3(0, -29.5, 61))
+            Y, X = np.mgrid[:a.shape[0], :a.shape[1]]
+            C = K.camera() @ R                                            # foreshortened as its face is
+            u, v = (X + 0.5) / n + g.x0 - m[0], g.y1 - (Y + 0.5) / n - m[1]
+            k2 = C[0, 0] * C[1, 1] - C[0, 1] * C[1, 0]
+            if k2 > 0.2:
+                e = ((C[1, 1] * u - C[0, 1] * v) / k2 / 14) ** 2 + ((C[0, 0] * v - C[1, 0] * u) / k2 / 7.5) ** 2 < 1
+                a = np.maximum(a, (e & g.hit & (g.gid == 0) & ~g.ink).astype(a.dtype))
+        VIEWS[k] = K.shrink(im, a, K.over(zoom)), g.x0 - at[0], g.y1 - at[1]
     return VIEWS[k]
 
 
-def lay(sh, r, slide, box, zoom):
+def lay(sh, r, slide, box, zoom, shut):
     """Put it on sheet `sh`, on which a frame with record r stands in view box `box`."""
     s, (x, y, _) = K.PX * zoom, r['anchors']['mouth']
+    *_, yaw, pitch, lean = seen(r['head'])
     near = lambda v: int(round(v / STEP)) * STEP
-    im, dx, dy = view(min(SLIDES, key=lambda q: abs(q - slide)), near(r['head'][4]), near(r['head'][5]), zoom)
+    im, dx, dy = view(min(SLIDES, key=lambda q: abs(q - slide)), near(yaw), near(pitch), zoom, shut)
     X, Y = (x + dx - box[0]) * s, (box[3] - y - dy) * s
     big = Image.new('RGBA', sh.size)
     big.alpha_composite(im, (max(0, round(X)), max(0, round(Y))), (max(0, -round(X)), max(0, -round(Y))))
-    sh.alpha_composite(big.rotate(-r['head'][6], Image.BICUBIC, center=((x - box[0]) * s, (box[3] - y) * s)))
+    sh.alpha_composite(big.rotate(-lean, Image.BICUBIC, center=((x - box[0]) * s, (box[3] - y) * s)))
 
 
 def moment(mod, clip, k):
@@ -75,7 +86,7 @@ def moment(mod, clip, k):
                 O.paste(sh, Image.open(O.out_dir(mod, 'frames', 'common', clip, 'x3') + f'/{k:03d}-over.png').convert('RGBA'), r, b, 3)
             except OSError:
                 pass
-            lay(sh, r, p['sprig'], b, 3)
+            lay(sh, r, p['sprig'], b, 3, p['mouth'] < 0.04 and bool(r.get('eyes')))
         out.append(sh)
     return out
 

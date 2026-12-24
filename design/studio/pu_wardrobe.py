@@ -44,6 +44,27 @@ def unicorn_head(s, R):
     M.ears_and_horn(s, at, R, M.STAND)
 
 
+def under_a_hat(s, R):
+    """The unicorn with a hat on: the hat covers its ears and its mane, and its whole horn comes out through the front. Seen from the front its horn is
+    therefore moved towards us, which changes nothing in the picture but what is in front of what."""
+    unicorn_head(s, R)
+    for g in ('crest', 'earl', 'earr'):
+        del s.groups[g]
+    us = K.camera().T[:, 2]
+    near = float(K.ease((us @ R[:, 2] + 0.05) / 0.3)) * 60
+    del s.groups['ring']
+    horn, = s.groups['horn'].forms
+    a, b = horn.c, horn.c + horn.R[:, 1] * horn.L
+    a = a + (b - a) * 0.30                                                 # its foot is under the forelock, and that stays under the hat
+    s.group('horn', k=1)
+    s.limb('horn', a + us * near, b + us * near, 5.5, 0.9, near=R[:, 2], part='horn')
+
+
+def no_crest(s, R):
+    unicorn_head(s, R)
+    del s.groups['crest']
+
+
 FIT = dict(
     panda=dict(head=panda_head, dome=((0, 0, 0), (70.5, 58.5, 58.5)), side=71.0, ear=2.0, brow=30.0, perch=54.0, across=34.0, crown=58.5, neck=(45, 41, 9), chest=(42, 32, 38), tall=0.83, floor=54, hair=0.0, face=(66, 53), hood=(95, 81, 76)),
     unicorn=dict(head=unicorn_head, dome=((0, 0, 0), (56.5, 49.5, 50.5)), side=58.0, ear=-2.0, brow=27.0, perch=44.0, across=30.0, crown=49.5, neck=(21, 21, 6), chest=(20, 24, 20), tall=0.87, floor=48, hair=9.0, face=(53, 45), hood=(73, 67, 76)),
@@ -127,9 +148,12 @@ def bandana(s, R, f, low=False):
     rx, rz, drop = f['neck']
     s.group('ring', k=1)
     loop(s, 'ring', ring(R, rx + 1, -drop, rz + 1, 1, 5), 8.0, 'cloth')
-    wide = max(22.0, rx * 0.62)
-    s.group('point', k=2)
-    s.limb('point', R @ v3(0, -drop - 6, rz + 2), R @ v3(0, -drop - 21 - wide * 0.55, rz + 1), wide, 2.5, flat=8.0 / wide, near=R @ v3(0, 0.12, 1), part='cloth', rest=((0, 0, 0), 30))
+    wide, n = max(23.0, rx * 0.72), 13
+    s.group('point', k=1)
+    for x in np.linspace(-wide, wide, n):                                      # a triangle: folds from its long edge down to one tip
+        q = min(0.98, abs(x) / (rx + 1))
+        a, b = v3(x, -drop - 4, rz * math.sqrt(1 - q * q) + 3), v3(0.12 * x, -drop - 14 - wide, rz + 2)
+        s.limb('point', R @ a, R @ b, 4.4, 3.2, part='cloth', rest=((x, 0, 0), float(np.linalg.norm(b - a))))
     s.group('ends', k=1)
     a = v3((rx + 7) * 0.86, -drop - 1, (rz + 7) * 0.5)
     for up in (9, -9):
@@ -147,13 +171,13 @@ def necktie(s, R, f):
     loop(s, 'collar', ring(R, rx + 1, -drop, rz + 1, 0, 5), 6.5, 'collar')
     a, F = v3(0, -drop - 9, rz + 6), R @ v3(0, 0, 1)
     s.group('blade', k=1)
-    s.limb('blade', R @ (a + v3(0, -6, 0)), R @ (a + v3(0, -34, -1)), 5, 10.5, flat=0.42, near=F, part='blade', rest=((0, 0, 0), 28))
-    s.limb('blade', R @ (a + v3(0, -36, -1)), R @ (a + v3(0, -47, -2)), 10.5, 1.5, flat=0.42, near=F, part='blade', rest=((0, -30, 0), 11))
+    s.limb('blade', R @ (a + v3(0, -6, 0)), R @ (a + v3(0, -27, -3)), 5, 10, flat=0.42, near=F, part='blade', rest=((0, 0, 0), 21))
+    s.limb('blade', R @ (a + v3(0, -29, -3)), R @ (a + v3(0, -39, -5)), 10, 1.5, flat=0.42, near=F, part='blade', rest=((0, -30, 0), 11))
     s.group('knot', k=1)
     s.limb('knot', R @ (a + v3(-3.5, 0, 1)), R @ (a + v3(3.5, 0, 1)), 7, 7, flat=0.7, near=F, part='knot')
 
 
-STRIPE = lambda q: ((q[:, 1] + 0.4 * q[:, 0]) % 12) < 3.6
+STRIPE = lambda q: ((q[:, 1] + 0.4 * q[:, 0]) % 9) < 3.4
 TIE = K.Look('#5B8FD6', {'collar': '#FFFFFF', 'knot': '#4F82C8'}, [('#FFCF5C', ('blade',), STRIPE)])
 
 
@@ -161,23 +185,26 @@ TIE = K.Look('#5B8FD6', {'collar': '#FFFFFF', 'knot': '#4F82C8'}, [('#FFCF5C', (
 def cloud(s, R, f):
     rx, rz, drop = f['neck']
     n = max(9, round(2 * math.pi * (rx + rz) / 2 / 17))
+    drop += 9 if rx < 30 else 7
     s.group('cloud', k=2)
     for i in range(n):
         a = 2 * math.pi * (i + 0.25) / n
-        r = (13.5, 11, 14.5)[i % 3]
+        r = (16, 11.5, 17)[i % 3]
         s.egg('cloud', R @ v3((rx + 2) * math.cos(a), -drop - 4 * math.sin(a) + (1.5, -2, 0)[i % 3], (rz + 2) * math.sin(a)), (r, r, r), R, part='cloud')
 
 
 def scarf(s, R, f):
     """Today's first scarf, as pu_wear.py has it."""
     rx, rz, drop = f['neck']
-    fat = rx / 45
+    fat = max(1.0, rx / 45)
+    if rx < 30:                                                            # a thin neck under a round chin: lower, or its chin hides the lot
+        rx, rz, drop = rx + 2, rz + 2, drop + 4
     s.group('scarf', k=4)
     ring = [R @ v3(rx * math.cos(a), -drop - 5 * math.sin(a), rz * math.sin(a) + 4) for a in np.linspace(0, 2 * math.pi, 17)]
     for i, (a, b) in enumerate(zip(ring, ring[1:])):
         s.limb('scarf', a, b, 5 + 7 * fat, 5 + 7 * fat, part='scarf', rest=((i * 15.0, 0, 0), 15))
     s.group('end', k=3)
-    s.limb('end', R @ v3(-0.42 * rx, -drop - 7, rz + 4), R @ v3(-0.55 * rx, -drop - 7 - 26 * fat, rz), 4 + 5.5 * fat, 5 + 6.5 * fat, flat=0.55, near=R @ v3(0, 0, 1), part='end', rest=((0, 0, 0), 32))
+    s.limb('end', R @ v3(-0.42 * rx, -drop - 7, rz + 4), R @ v3(-0.55 * rx, -drop - 7 - 30 * fat, rz), 4 + 5.5 * fat, 5 + 6.5 * fat, flat=0.55, near=R @ v3(0, 0, 1), part='end', rest=((0, 0, 0), 32))
 
 
 ITEMS = dict(
@@ -192,14 +219,16 @@ VIEWS = dict(panda=[('sit-rest', 0), ('sit_and_look', 8), ('sit_and_look', 20), 
              unicorn=[('sit-rest', 0), ('sit_and_look', 8), ('sit_and_look', 20), ('stand-rest', 0), ('walk-threequarter', 4), ('turn', 9), ('walk-away-threequarter', 6), ('walk-away', 4)])
 
 
-BACK = ('tickle-in', 'tickle', 'tickle-out')                              # the panda on its back: what is round its neck lies on top, and its chin never hides it
+BACK = ('tickle-in', 'tickle', 'tickle-out')                              # the panda on its back: which of head and neck is nearer changes as it rocks
 
 
 def wardrobe(sp):
     f = FIT[sp]
     c, r = f['dome']
     over = dict(f, dome=(c, (r[0] + 1.4 * f['hair'], r[1] + 1.4 * f['hair'], r[2] + 2.3 * f['hair'])))      # a cap goes on over the forelock and the crest, not under them
-    items = {**{n: W.ITEMS[n](over if n.endswith('cap') else f) for n in THEIRS}, **{n: it(over) for n, it in W2.ITEMS.items()}, **{n + '+': it(over) for n, it in W2.WITH.items()}, **{n: it(f) for n, it in ITEMS.items()}}
+    if sp == 'unicorn':
+        over['head'] = under_a_hat
+    items = {**{n: W.ITEMS[n](over if n.endswith('cap') else f) for n in THEIRS}, **{n: it(over) for n, it in W2.ITEMS.items()}, **{n + '+': it(over) for n, it in W2.WITH.items()}, **{n: it(dict(f, head=no_crest) if n == 'visor' and sp == 'unicorn' else f) for n, it in ITEMS.items()}}
     items.update({f'{n}-{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('shapes', ()))})
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
     import pu_wear
@@ -211,21 +240,29 @@ def wardrobe(sp):
 
 
 def seen(v):
-    """A record's (x, y, z, size, yaw, pitch, tilt) with the tilt the viewer sees. The kit gives it about the head's own nose, so walking away it has
-    the wrong sign, and side on it leans what should not lean at all: a hat sat crooked from behind."""
+    """A record's (x, y, z, size, yaw, pitch, tilt), with the turn split the way a worn picture needs it: seen from (yaw, pitch), then the picture
+    itself turned by the tilt. The kit tilts about the head's own nose, and then it is not the picture that turns: walking away a hat leant
+    the wrong way, by up to 21 degrees, and in a roll it sat beside its place."""
     *at, yaw, pitch, tilt = v
-    flat, t = rot(yaw, pitch), math.radians(tilt)
-    up = flat[:, 0] * math.sin(t) + flat[:, 1] * math.cos(t)
-    lean = math.degrees(math.atan2(up[0], up[1]) - math.atan2(flat[0, 1], flat[1, 1]))
-    return [*at, yaw, pitch, (lean + 180) % 360 - 180]
+    c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+    R = rot(yaw, pitch) @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1.0]])
+    lean = -math.degrees(math.atan2(R[1, 0], R[0, 0]))                     # with this undone its ears are level
+    if R[2, 2] < 0:                                                        # facing away, its left is on our left
+        lean -= math.copysign(180, lean)
+    c, s = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+    f = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]]) @ R[:, 2]
+    return [*at, math.degrees(math.atan2(f[0], f[2])), math.degrees(math.asin(max(-1, min(1, f[1])))), lean]
 
 
 def moment(sp, wd, clip, k, wear, up=62):
     mod = next(m for m in (importlib.import_module(f'{sp}_{q}') for q in ('clips', 'play', 'scenes', 'dragon')) if clip in m.CLIPS)
     rs = [dict(r, head=seen(r['head']), neck=seen(r['neck'])) for r in O.recs(mod, clip)]
-    if sp == 'panda' and clip in BACK and k not in (0, len(rs) - 1)[clip == 'tickle-out':][:clip != 'tickle']:      # by depth it would be hidden and shown again as it rocks
+    if sp == 'panda' and clip in BACK:                                      # so on its back the neck thing always lies over it, and slips down clear of the mouth
         r = rs[k]
-        rs = [dict(r, head=(*r['head'][:2], r['neck'][2] - 1, *r['head'][3:])) if i == k else q for i, q in enumerate(rs)]
+        d = 13.0 * min(1.0, max(0.0, (r['neck'][5] + 30) / 30))
+        rs = [dict(r, neck=[r['neck'][0], r['neck'][1] - d, r['head'][2] + (1 if d > 6 else -1), *r['neck'][3:]]) if i == k else q for i, q in enumerate(rs)]
+    if clip in ('climb', 'climb-down') and k is not None:                     # flat against the wall, an end would stick out past its paws
+        wear = [n + '-low' if n + '-low' in wd.items else n for n in wear]
     return W.half(W.dressed(wd, clip, k, rs, W.BOX(O.view([rs[k]], 3), up), wear=wear, mod=mod))
 
 

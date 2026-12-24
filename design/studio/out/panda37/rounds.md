@@ -62,3 +62,50 @@ The same judge again: 13 of 15 SHOW. What it still saw, and what was done:
 | The panda licks the temple, not the cheek | taste, taken | nine units lower |
 
 All 15 ended at SHOW.
+
+## The dragon's two scenes (24 Dec, evening): a critic
+
+| What it saw | Ruling | What was done |
+|---|---|---|
+| Unicorn: rears for joy sideways, then upside down | defect | rears at 4.4 to 5.8 s, while the back is level; low, four hooves planted, all the way round the loop (`aurora-over`) |
+| Unicorn: leaps backwards on to the dragon | the dragon's own path | its place in the air is the script's, not mine; legs tucked at the top, then reaching. Told the overseeing chat |
+| Unicorn: one happy face for six seconds | defect | wide eyes up on the climb, shut tight over the top, open and laughing on the way down |
+| Unicorn: waits with its back to the dragon | defect | a look back over its shoulder, ears up |
+| Unicorn: hooves off the back where it curves | defect | four units lower on the back, seven in the loop |
+| Unicorn: lands on the tuft of the dragon's tail; the mane goes by its face | left | both places are the script's |
+| Panda: hands to the fire reads as hugging itself | defect | both arms out in front of it, side on to the fire, palms up |
+| Panda: does not look cold | defect | all of it shivers, three bursts till the logs catch, rubbing its paws |
+| Panda: the shuffles are slides | defect | up on its paws, one hip then the other, thirteen units high |
+| Panda: no surprise before the smile; the smile drops for four frames; arms too low and too short | defect | leans back wide eyed, then paws above its ears for half a second |
+| Panda: never wakes; asleep it looks paused | defect | the film ran out before it woke; half as much breath again, an ear twitches |
+| Panda: white flashes under the chin | defect | the new pose has the arm there |
+
+A fresh judge on both films: SHOW, SHOW. Two things it still named, both done: the panda's far eye opened a third of a second after the near one as it woke (now one drawing after, then a peep before it sits up); in the leap the unicorn drifts tail first (the dragon's path: it now looks back and down at the back it is to land on).
+Left: a thin white sliver at the panda's shoulder as it breathes, frame by frame only.
+
+## Clothes on the two of them, every clip (my own look)
+
+| What | Ruling | What was done |
+|---|---|---|
+| Panda, the roll: a hat, a crown or headphones go through the floor and are seen from inside | cannot be worn | off for the clip, or hidden while it is upside down, 1.27 to 2.27 s; glasses and neck things are right |
+| Panda: a scarf's end under the ground in the nap, lying, the stretch, the play bow | defect | a drawing without the end when the neck is under 54 units (unicorn 48) |
+| Panda, laughing on its back: neck things cut off along the chin, on and off as it rocks | defect | the chin never cuts them in those three clips |
+| Unicorn: forelock hides the front of caps, visor, tiara | defect | `hair` in its FIT |
+| Headphones, alice band: broken at the ears from behind | defect | no ears in the stand-in for what goes over them |
+
+## The bamboo panda, the seven colours and the clothes: a fresh judge
+
+Seven colours: SHOW. It could not tell the shared pictures from the ones drawn for their own colour, at real size or doubled.
+Bamboo panda, one set: NOT YET. Clothes: NOT YET.
+
+| What the judge saw | Ruling | What was done |
+|---|---|---|
+| Panda from behind: visor, headphones, alice band, aviator cap and hood sit too far to one side | defect, in every critter's clothes | the record leans the head about its own nose, not as we see it: `seen()` puts it right in every frame; the kit's owner has it |
+| Bamboo: in the somersault the stem lies across the nose and mouth | defect, the same cause | `seen()` |
+| Bamboo: its own closed mouth shows under the stem | defect | a scrap of cheek goes over the mouth, under the stem, while it is shut |
+| Panda bandana: a square bib with a brown dot; covers the laughing mouth | defect | folded as one triangle; slips down the belly in the laugh |
+| Panda scarf over the mouth in the laugh | defect | the same |
+| Panda necktie: below its feet, past its paws on the wall, scribbles at the collar | defect | a quarter shorter; without its end on the wall |
+| Unicorn scarf too thin, cloud scarf flat in front | defect | thicker, lower, a longer end; bigger puffs, uneven |
+| Unicorn: caps and the cowboy hat swallow the horn; mane and ears break through; visor broken from behind | defect | `under_a_hat()`: the whole horn through the front, nothing else through |
+| Baseball cap: its star is cut by the peak | not mine | told the chat that drew it |
