@@ -13,8 +13,7 @@
   {"on": "mark:visit1", "dur": 30, "text": "1", "pos": {label_y}, "x": {x1}, "size": 120, "plate": true},
   {"on": "mark:visit2", "dur": 30, "text": "2", "pos": {label_y}, "x": {x2}, "size": 120, "plate": true},
   {"on": "mark:visit3", "dur": 30, "text": "3", "pos": {label_y}, "x": {x3}, "size": 120, "plate": true},
-  {"on": "mark:visit3", "delay": 1.5, "dur": 30, "text": "{ask}", "pos": "top", "size": 84, "plate": true},
-  {"t": {end}, "dur": 2.4, "text": "Critter Overlay\nfree on itch.io · link in bio", "pos": 1300, "size": 62, "plate": true}
+  {"on": "mark:visit3", "delay": 1.5, "dur": 30, "text": "{ask}", "pos": "top", "size": 84, "plate": true}
  ],
  "sfx": [
   {"on": "mark:visit1", "sound": "bloop", "gain": 0.4},
