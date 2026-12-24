@@ -90,9 +90,10 @@ def lifted(species, rs):
 def views(species, gait):
     """A gait from the four sides that are not the side, all at once, each kept in its own quarter."""
     m, out = importlib.import_module(f'{species}_clips'), f'out/{species}/film'
-    parts = [S.film('part-' + d, [S.Actor(m, [(f'{gait}-{d}', 6 if gait == 'walk' else 9)])], out, {f'{gait}-{d}': d.replace('-', ', ').replace('threequarter', 'three-quarter').capitalize()}, size=(480, 330), tail=0, keep=True)
+    parts = [S.film('part-' + d, [S.Actor(m, [(f'{gait}-{d}', 6 if gait == 'walk' else 9)])], out, {f'{gait}-{d}': d.replace('-', ', ').replace('threequarter', 'three-quarter').capitalize()}, size=(960, 480), tail=0, keep=True)
              for d in ('threequarter', 'towards', 'away-threequarter', 'away')]
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *[a for p in parts for a in ('-i', p)], '-filter_complex', '[0][1]hstack[a];[2][3]hstack[b];[a][b]vstack', '-c:v', 'libx264',
+    cut = ''.join(f'[{i}]split[c{i}][d{i}];[c{i}]crop=480:44:0:0[e{i}];[d{i}]crop=480:410:240:60[f{i}];[e{i}][f{i}]vstack[v{i}];' for i in range(4))      # its name, and the middle: the small one in the corner would lie over it
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *[a for p in parts for a in ('-i', p)], '-filter_complex', cut + '[v0][v1]hstack[a];[v2][v3]hstack[b];[a][b]vstack', '-c:v', 'libx264',
                     '-threads', '2', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', f'{out}/{gait}-other-ways.mp4'], check=True)
     for p in parts:
         os.remove(p)
