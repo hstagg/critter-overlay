@@ -51,11 +51,11 @@ def scarf(R):
     s.group('chest', k=6)
     s.egg('chest', R @ v3(0, -26, 4), v3(35, 30, 32), R, part='chest', rest=((0, 0, 0), (35, 30, 32)))
     s.group('scarf', k=4)
-    ring = [R @ v3(34 * math.cos(a), -2 - 3 * math.sin(a), 33 * math.sin(a) + 4) for a in np.linspace(0, 2 * math.pi, 15)]
+    ring = [R @ v3(38 * math.cos(a), -11 - 5 * math.sin(a), 36 * math.sin(a) + 5) for a in np.linspace(0, 2 * math.pi, 15)]
     for i, (a, b) in enumerate(zip(ring, ring[1:])):
-        s.limb('scarf', a, b, 11, 11, part='scarf', rest=((i * 15.0, 0, 0), 15))
+        s.limb('scarf', a, b, 12.5, 12.5, part='scarf', rest=((i * 15.0, 0, 0), 15))
     s.group('end', k=3)
-    s.limb('end', R @ v3(-12, -8, 41), R @ v3(-17, -40, 45), 9.5, 11, flat=0.55, near=R @ v3(0, 0, 1), part='end', rest=((0, 0, 0), 32))
+    s.limb('end', R @ v3(-17, -18, 42), R @ v3(-22, -44, 38), 9.5, 11.5, flat=0.55, near=R @ v3(0, 0, 1), part='end', rest=((0, 0, 0), 32))
     return s, ['scarf', 'end']
 
 
