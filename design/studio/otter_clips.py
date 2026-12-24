@@ -278,16 +278,16 @@ def turned(yaw, y=180, **k):
     return dict(hyaw=float(yaw), look=(2.5 * v, 0.0), head=(5.0 * v, y, 9), chest_w=15.0 * v, chest=(4.0 * v, 122, 3), hip=(3.0 * v, 62, -8), hroll=2.0 * v, tail_w=(30 - 6 * v, 48 - 9 * v, 60 - 12 * v, 66 - 14 * v), **k)
 
 
-clip('stand_tall', move(3.2, [
+clip('stand_tall', move(3.66, [
     (0, SIT), (0.07, dict(look=(4.0, 0.0), wide=1.08)), (0.16, dict(hyaw=22.0, head=(1, 142, 6))),
     (0.28, dict(chest=(0, 70, 2), hip=(0, 43, -8), head=(1, 131, 9), hpitch=2.0, tail=(-24, -8, 0, 30), tail_w=(36, 60, 74, 80), fat=1.03)),
     (0.42, dict(chest=(0, 104, 3), hip=(0, 55, -8), head=(1, 163, 7), fl=(13, 74, 42), fr=(-13, 74, 42), fat=0.95)),
     (0.54, but(TALL, chest=(0, 127, 2), hip=(0, 64, -8), hyaw=28.0, head=(3, 187, 7), fat=0.88, look=(2.0, 0.0))), (0.70, but(TALL, **turned(33))), (1.20, {}),
-    (1.27, dict(look=(-5.0, 0.0))), (1.41, dict(hyaw=0.0, head=(0, 174, 11), hpitch=0.0)), (1.58, dict(turned(-34), hpitch=6.0)), (1.72, {}), (1.82, dict(hip=(-3, 65, -8), chest=(-4, 126, 3), head=(-5, 186, 8), hpitch=13.0)), (1.98, dict(turned(-34), hpitch=6.0)),
-    (2.05, dict(look=(2.0, 0.0))), (2.26, but(TALL, **turned(0))), (2.36, {}), (2.50, dict(hroll=8.0, head=(3, 179, 9))), (2.66, {}),
-    (2.86, but(SIT, chest=(0, 70, 2), hip=(0, 43, -7), head=(0, 130, 10), hpitch=0.0, fat=1.05, fl=(15, 68, 44), fr=(-15, 68, 44))), (3.02, but(SIT, chest=(0, 79, 0), head=(0, 144, 5))), (3.2, SIT)],
+    (1.27, dict(look=(-5.0, 0.0))), (1.41, dict(hyaw=0.0, head=(0, 174, 11), hpitch=0.0)), (1.58, dict(turned(-34), hpitch=6.0)), (1.72, {}), (2.00, dict(hip=(-3, 65, -8), chest=(-4, 126, 3), head=(-5, 186, 8), hpitch=13.0)), (2.18, {}), (2.44, dict(turned(-34), hpitch=6.0)),
+    (2.51, dict(look=(2.0, 0.0))), (2.72, but(TALL, **turned(0))), (2.82, {}), (2.96, dict(hroll=8.0, head=(3, 179, 9))), (3.12, {}),
+    (3.32, but(SIT, chest=(0, 70, 2), hip=(0, 43, -7), head=(0, 130, 10), hpitch=0.0, fat=1.05, fl=(15, 68, 44), fr=(-15, 68, 44))), (3.48, but(SIT, chest=(0, 79, 0), head=(0, 144, 5))), (3.66, SIT)],
     None, lag=dict(tail=0.08, tail_w=0.10), own=HANDS,
-    over=both(lambda t: dict(hpitch=2.2 * (bump(t, 0.86, 0.94) + bump(t, 0.98, 1.06))), blink(2.34, 2.9, d=0.16))), 3.2, 'sit', 'sit')
+    over=both(lambda t: dict(hpitch=2.2 * (bump(t, 0.86, 0.94) + bump(t, 0.98, 1.06))), blink(2.80, 3.36, d=0.16))), 3.66, 'sit', 'sit')
 
 # --- washing its face: the head pushes into the paws, and they go round together ---------------------------------------------------------------
 RUB = but(SIT, chest=(0, 73, 5), head=(0, 133, 16), hpitch=-7.0, lid_l=1.0, lid_r=1.0, happy=1.0, fl=(15, 103, 70), fr=(-15, 103, 70))

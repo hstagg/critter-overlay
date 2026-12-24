@@ -354,7 +354,9 @@ def steady(wd, m, rs, k, zoom, loop):
     """Record k for a thing that hangs well away from the neck, such as a sword. It has one picture for every STEP degrees, so each change of picture
     would show as a hop. Here a picture stays until it is well out of date, and is moved by what the rounding leaves out. Not in a fast turn, which needs neither."""
     on = lambda a, was, slow: was if slow and abs(a - was) <= 0.8 * STEP else round(a / STEP) * STEP
-    turns, was, last = [seen(r, 'neck') for r in rs], (0, 0), (999, 999)
+    turns = [seen(r, 'neck') for r in rs]
+    last = turns[0][4:6]
+    was = tuple(round(a / STEP) * STEP for a in last)
     for i in [*range(len(rs) * loop), *range(k + 1)]:                           # a loop starts with the picture that it ends with
         now = turns[i][4:6]
         slow = max(abs(a - b) for a, b in zip(now, last)) < 0.4 * STEP
