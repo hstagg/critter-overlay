@@ -218,7 +218,7 @@ func _who_art() -> Control:
 
 func _who_body(body: VBoxContainer) -> void:
 	var c := K.c
-	body.add_child(_para("All of them are coming. Click one to leave it out, and again to invite it back. You can change this in the Collection."))
+	body.add_child(_para("Everyone with a tick is coming. Click one to leave it out, or to invite it back. You can change this in the Collection."))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 6)
@@ -230,7 +230,7 @@ func _who_body(body: VBoxContainer) -> void:
 		b.custom_minimum_size = Vector2(100, 94)
 		b.focus_mode = Control.FOCUS_ALL
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		b.tooltip_text = "%s, %s" % [Collection.species_name(sp), "included" if on else "left out"]
+		b.accessibility_name = "%s, %s" % [Collection.species_name(sp), "included" if on else "left out"]   # not a tooltip: that covered the name, which says it
 		for k in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
 		b.add_theme_stylebox_override("focus", K.box(Color.TRANSPARENT, 12, c.acc_ink, 2))
