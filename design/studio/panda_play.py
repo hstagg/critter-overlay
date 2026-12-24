@@ -133,9 +133,10 @@ clip('wall-on', act(1.36, [
     (0.62, dict(hip=(0, 55, -14), hip_p=52.0, chest=(0, 96, 6), chest_p=60.0, head=(0, 146, 14), hpitch=8.0, fr=(-28, 96, 44), fr_p=62.0, fl=(28, 84, 44), fl_p=50.0, elbow=WALL['elbow'], bl=(28, 0, -20), br=(-28, 0, 2))),
     (0.94, dict(hip=(0, 52, 0), hip_p=70.0, chest=(0, 103, 6), chest_p=72.0, head=(0, 151, 0), hpitch=10.0, fr=(-26, 116, 66), fr_p=88.0, fl=(26, 128, 66), fl_p=88.0, br=(-28, 0, 14), br_p=0.0, bl=(28, 0, 10), knee=WALL['knee'])), (1.36, WALL)],
     dict(fr=[(0.28, 0.62, 8), (0.72, 0.92, 4), (1.14, 1.30, 3)], fl=[(0.34, 0.62, 8), (0.76, 0.94, 4), (1.18, 1.34, 3)], br=[(0.34, 0.56, 9), (0.92, 1.14, 5)], bl=[(0.52, 0.76, 9), (1.10, 1.32, 5)]), path=_in, lag=EARS), 1.36, 'stand', 'wall', fps=30, path=_in)
+_off = lambda t: (-TO_WALL * float(K.ease(min(1.0, max(0.0, (t - 0.12) / 0.40)))), 0.0)      # it pushes off, so it falls clear of the wall and lands clear of it
 clip('wall-off', seat([
     (0, WALL), (0.16, dict(hip=(0, 46, 14), hip_p=70.0, chest=(0, 98, 8), head=(0, 148, -4), hyaw=20.0, hpitch=-6.0)), (0.34, dict(hip=(0, 48, 0), chest=(0, 100, -6), chest_p=94.0, head=(0, 148, -14), hyaw=14.0, wide=1.14, ear_l=-14.0, ear_r=-14.0, **ARMS(50, 104, 50, 60))),
-    (0.56, but(AIR, y=22.0))]), 0.56, 'wall', 'air', fps=30)
+    (0.56, but(AIR, y=22.0))]), 0.56, 'wall', 'air', fps=30, path=_off)
 
 # --- up in the air on its own account ------------------------------------------------------------------------------------------------------------------------
 LOW = dict(hip=(0, 40, -14), hip_p=58.0, chest=(0, 78, 6), chest_p=68.0, broad=1.54, head=(0, 116, 30), hpitch=-4.0)
