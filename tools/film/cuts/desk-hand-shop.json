@@ -13,8 +13,7 @@
   {"t": 0.0, "dur": 2.6, "text": "{hook}", "pos": "top", "size": 76, "plate": true},
   {"on": "mark:buy1", "delay": 0.2, "dur": 2.0, "text": "{line1}", "pos": "top", "size": 72, "plate": true},
   {"on": "mark:try2", "delay": 0.1, "dur": 2.2, "text": "{line2}", "pos": "top", "size": 72, "plate": true},
-  {"on": "mark:buy2", "delay": 1.6, "dur": {ask_dur}, "text": "{ask}", "pos": "top", "size": 74, "plate": true},
-  {"t": {end}, "dur": 2.4, "text": "Critter Overlay\nfree on itch.io\nlink in bio", "pos": "top", "size": 70}
+  {"on": "mark:buy2", "delay": 1.6, "dur": {ask_dur}, "text": "{ask}", "pos": "top", "size": 74, "plate": true}
  ],
  "sfx": [
   {"on": "mark:try1", "sound": "bloop", "gain": 0.45},
