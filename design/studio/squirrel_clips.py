@@ -303,7 +303,7 @@ clip('nut-take', nutted(move(0.9, [(0, SIT), (0.10, dict(look=(4.0, -1.0), wide=
 _ease = lambda t, a, b: float(K.ease((t - a) / (b - a)))
 clip('nut-fetch', nutted(move(1.3, [(0, SIT), (0.12, dict(look=(-4.0, 0.0), wide=1.08, hyaw=-10.0)), (0.32, ROOT), (0.62, {}), (0.86, but(NUT, chest=(0, 66, -1), head=(0, 137, 6), hpitch=6.0, happy=1.0, lid_l=1.0, lid_r=1.0, fl=(17, 66, 44), fr=(-17, 66, 44), ear_l=-8.0, ear_r=-8.0, tail=(2, 46, 78, 150))),
                              (1.08, dict(lid_l=0.0, lid_r=0.0, happy=0.0)), (1.3, NUT)], lag=LAG, own=HANDS, over=lambda t: dict(tail=(0, 0, 4 * wave(t, 0.30, 0.60, 2), 9 * wave(t, 0.32, 0.64, 2)))),
-                         lambda t: t > 0.52, tail=lambda t: (_ease(t, 0.14, 0.36) * (1 - _ease(t, 0.58, 0.86)), 1 - _ease(t, 0.56, 0.84))), 1.3, 'sit', 'nut')
+                         lambda t: t > 0.40, tail=lambda t: (_ease(t, 0.14, 0.36) * (1 - _ease(t, 0.62, 0.88)), 1 - 0.42 * min(1, max(0, (t - 0.40) / 0.27)) - 0.58 * _ease(t, 0.63, 0.88))), 1.3, 'sit', 'nut')
 
 
 def turning(t):
@@ -328,5 +328,5 @@ clip('nut-nibble', nutted(rest(NUT, nibbling, blink(1.34))), 1.8, 'nut', 'nut', 
 clip('nut-tuck', nutted(move(1.6, [(0, NUT), (0.12, dict(look=(-5.0, 0.0), wide=1.08)), (0.26, dict(hyaw=-28.0, head=(-4, 131, 9))), (0.40, dict(look=(5.0, 0.0))), (0.54, dict(hyaw=28.0, head=(4, 131, 9))),
                             (0.80, ROOT), (1.10, {}), (1.30, but(SIT, chest=(0, 63, 0), head=(0, 131, 6), hpitch=11.0, look=(0.0, 5.0), tail=(4, 47, 78, 162))), (1.44, {}), (1.6, SIT)],
                       lag=LAG, own=HANDS, over=lambda t: dict(tail=(0, 0, 4 * wave(t, 0.86, 1.16, 2), 9 * wave(t, 0.88, 1.2, 2)))),
-                        lambda t: t < 0.94, tail=lambda t: (_ease(t, 0.62, 0.92) * (1 - _ease(t, 1.10, 1.34)), _ease(t, 0.60, 0.90))), 1.6, 'nut', 'sit', note='the acorn is deep in its tail from 0.90')
+                        lambda t: t < 1.08, tail=lambda t: (_ease(t, 0.62, 0.88) * (1 - _ease(t, 1.12, 1.36)), 0.58 * _ease(t, 0.60, 0.84) + 0.42 * min(1, max(0, (t - 0.80) / 0.28)))), 1.6, 'nut', 'sit', note='the acorn is deep in its tail from 1.0')
 ottsq_tools.faces(CLIPS, POSES)
