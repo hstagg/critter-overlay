@@ -23,6 +23,9 @@ extends SceneTree
 ##      changed in place, and the next gift. Each critter has a page, opened
 ##      from its card in the Collection, holding everything the Critters page
 ##      held for it; Size and Opacity are on the Desk tab.
+##   7. Start over, pressed and agreed to, closes the window, and the page it
+##      was pressed on can go, with no error. The Shop and My critters stay
+##      when Settings is closed, and the cast drawn before them goes.
 ## And, as the Shop needs the whole game stood in behind it, the Shop's Mine
 ## filter is checked here too.
 ##
@@ -46,6 +49,7 @@ const Fixtures := preload("res://critters/kit/fixtures.gd")
 const Palette := preload("res://gui/palette.gd")
 const K := preload("res://gui/controls.gd")
 const Collection := preload("res://gui/collection.gd")
+const Critter := preload("res://critters/critter.gd")
 
 const KEPT := "res://test_data/ui_kept.json"
 const ROOT := "user://ui_kept_test"
@@ -126,6 +130,7 @@ class StubGame extends Node:
 	var gift := "Next gift in 5 min"
 	var said := []
 	var studio := []
+	var settings_win: Window
 	func admin_on() -> bool:
 		return with_admin
 	func collection_counts() -> Array:
@@ -186,6 +191,7 @@ class StubGame extends Node:
 		said.append("open_report")
 	func start_over() -> void:
 		said.append("start_over")
+		settings_win.hide()   # as main.gd does
 	func quit_app() -> void:
 		said.append("quit_app")
 
@@ -210,6 +216,13 @@ class Watched extends "res://gui/settings_pages.gd":
 			keys.append(key)
 		else:
 			super(key, v, rebuild)
+
+
+class Errors extends Logger:
+	# Whatever Godot itself reports while it is listening.
+	var seen := []
+	func _log_error(_function: String, file: String, line: int, code: String, why: String, _notify: bool, _type: int, _traces: Array[ScriptBacktrace]) -> void:
+		seen.append("%s:%d %s %s" % [file, line, code, why])
 
 
 var game: StubGame
@@ -816,6 +829,36 @@ func _initialize() -> void:
 	w.go("system")
 	check("Reset all critters" in texts.call(), "Reset all critters is a row of the App tab")
 	await process_frame
+
+	# --- 7: Start over, by its own button and its question's.
+	game.settings_win = w
+	w.show()
+	await process_frame
+	var errors := Errors.new()
+	OS.add_logger(errors)
+	button("Start over").pressed.emit()
+	var asked: Array = w.get_children().filter(func(ch): return ch is ConfirmationDialog and not ch.is_queued_for_deletion())
+	check(asked.size() == 1 and not "start_over" in game.said, "Start over asks first, in a window that is no part of the page")
+	asked[0].get_ok_button().pressed.emit()
+	check("start_over" in game.said and not w.visible, "agreed to, it starts over and Settings closes")
+	w._process(w.KEEP)   # and the page goes, at the soonest it ever could
+	check(w._body.get_child_count() == 0, "the page it was pressed on is let go")
+	await process_frame
+	await process_frame
+	OS.remove_logger(errors)
+	check(errors.seen.is_empty(), "with no error: %s" % [errors.seen])
+	for pg in ["shop", "my_critters"]:
+		w.go("collection")
+		w.show()
+		await process_frame
+		w.go(pg)
+		await process_frame
+		await process_frame
+		var cast := Critter._textures.size()
+		w.hide()
+		w._process(w.KEEP)
+		check(w._body.get_child_count() > 0 and Critter._textures.size() < 5 and cast >= Species.DATA.size(),
+			"%s stays when Settings is closed, and the cast the Collection drew goes: %d sets of art, then %d" % [pg, cast, Critter._textures.size()])
 
 	# --- 4: the Studio's two doors.
 	reset()

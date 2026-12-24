@@ -22,6 +22,7 @@ const H := 760
 const SIDE_W := 232
 const FACES := 4                   # critters pictured on the sidebar's card, at most
 const FACE := 20                   # px, each of those pictures
+const KEEP := 60.0                 # s closed before the page is let go (_let_go)
 const NAV := [["home", "Home", "home"], ["collection", "Collection", "star"],
 	["my_critters", "My critters", "plus"], ["shop", "Shop", "heart"]]
 const TABS := Pages.TABS            # Settings' tabs; "settings" itself opens the one last shown
@@ -47,6 +48,7 @@ var _maxed := false                # filling its screen's work area, drawn bigge
 var _windowed := Rect2i()          # where it stood before Maximise
 var _scale_was := 1.0              # and the scale it was drawn at
 var _framed := false               # Windows moves, snaps, minimises and maximises it (ui.gd frame)
+var _closed := 0.0                 # s since it was closed (minimised is not closed)
 
 
 func _init() -> void:
@@ -506,6 +508,21 @@ func _draggable(node: Control) -> void:
 			position = DisplayServer.mouse_get_position() - _drag_from)
 
 
+func _let_go() -> void:
+	# Closed for a while: the page goes, and the art nothing draws. The hidden
+	# window kept every critter the Collection had drawn for as long as the
+	# app ran (collection_memory_test.gd). open() builds the page again, but
+	# has the art to draw again, about half a second, so not at once: closed
+	# and opened again soon, it is as quick as ever. The Shop's page and My
+	# critters' stay: they draw few, and would lose the place in the Shop's
+	# list and the preview of a critter half made.
+	if _body != null and not page in ["shop", "my_critters"]:
+		for ch in _body.get_children():
+			ch.free()   # now, not queued: queued, it still holds its art below
+	load("res://critters/critter.gd").trim_art()
+	_trim_wear()
+
+
 func _trim_wear() -> void:
 	load("res://critters/critter.gd").trim_wear()
 
@@ -525,6 +542,10 @@ func _on_berries(total: int) -> void:
 
 
 func _process(delta: float) -> void:
+	var was := _closed
+	_closed = 0.0 if visible else _closed + delta
+	if was < KEEP and _closed >= KEEP:
+		_let_go()
 	if not visible or mode == Window.MODE_MINIMIZED:
 		return
 	if _shop_stale:
