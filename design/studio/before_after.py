@@ -14,16 +14,16 @@ import kitten_clips as C
 
 # caption, today's (folder, frame, turned), the new (clip, seconds or None for a pose)
 ROWS = [
-    ('sitting', ('kitten-sit', 3, 0), ('sit-rest', 0.0)), ('walking', ('kitten-walk', 5, 0), ('walk', 0.1)), ('the hunt: crouched', ('kitten-hunt', 8, 0), ('hunt', 1.9)),
-    ('the hunt: the spring', ('kitten-hunt', 18, 0), ('hunt', 2.72)), ('stretching', ('kitten-stretch', 1, 0), ('stretch', 0.8)), ('washing', ('kitten-groom', 1, 0), ('groom', 0.9)),
-    ('scratching', ('kitten-scratch', 0, 0), ('scratch', 0.9)), ('asleep', ('kitten-nap', 11, 0), ('nap', 0.0)), ('chasing its tail', ('kitten-chase_tail', 1, 0), ('chase_tail', 1.0)),
+    ('sitting', ('kitten-sit', 3, 0), ('sit-rest', 0.0)), ('walking', ('kitten-walk', 5, 0), ('walk', 0.1)), ('the hunt: crouched', ('kitten-hunt', 8, 0), ('hunt', 2.76)),
+    ('the hunt: the spring', ('kitten-hunt', 18, 0), ('hunt', 4.05)), ('stretching', ('kitten-stretch', 1, 0), ('stretch', 0.8)), ('washing', ('kitten-groom', 1, 0), ('groom', 0.9)),
+    ('scratching', ('kitten-scratch', 0, 0), ('scratch', 0.9)), ('in a loaf', ('kitten-nap', 11, 0), ('loaf-rest', 0.0)), ('chasing its tail', ('kitten-chase_tail', 1, 0), ('chase_tail', 1.2)),
     ('climbing', ('kitten-climb', 3, 0), ('climb', 0.2)),
 ]
 
 
 def main(out, folder, real=False, cols=5):
     z = 3
-    cw, chh, top = 360, 290, 56
+    cw, chh, top = 360, 312, 56
     n = -(-len(ROWS) // cols)
     sh = Image.new('RGBA', (cols * cw, n * (2 * chh + top)), O.NIGHT + (255,))
     d, f, small = ImageDraw.Draw(sh), O._font(22), O._font(15)
@@ -39,7 +39,7 @@ def main(out, folder, real=False, cols=5):
             im = im.crop(im.getbbox())
             Y = y + top + j * chh
             d.rounded_rectangle((x + 6, Y, x + cw - 6, Y + chh - 10), 12, fill=(48, 41, 60, 255) if j else (43, 36, 54, 255))
-            sh.alpha_composite(im, (x + (cw - im.width) // 2, Y + chh - 30 - im.height if clip != 'climb' else Y + (chh - im.height) // 2))
+            sh.alpha_composite(im, (x + (cw - im.width) // 2, Y + chh - 30 - im.height if clip != 'climb' else Y + 2))
             d.text((x + 16, Y + 6), lab, fill=(150, 140, 166, 255), font=small)
     if real:
         sh = sh.resize((sh.width // z, sh.height // z), Image.LANCZOS)
