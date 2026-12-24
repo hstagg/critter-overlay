@@ -270,11 +270,12 @@ def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
 
 # --- markings: tests on places on the resting panda --------------------------------------------------------------------------
 def band(q):
-    """The black over its shoulders, down round the root of each arm. Its front edge draws back as it comes down, or from the front it was a dark tooth on the chest;
+    """The black over its shoulders, down round the root of each arm. Its front edge draws back as it comes down, or from the front it was a dark tooth on the chest,
+    and it ends round, not cut off flat, or its corner shows as a thorn inside the elbow when it leans;
     and it leaves out the middle of the chest's front, which shows as a dark tick between the arm and the chin when the head is up."""
     z, a = q[:, 2] - 29, np.degrees(np.arctan2(np.abs(q[:, 0]), q[:, 1]))
-    over = ((z < 8) | (np.hypot(q[:, 0], q[:, 1]) > 35)) & (z > -20 + 5 * np.cos(np.radians(a))) & (z < 20 - 9 * np.clip((a - 40) / 58, 0, 1) ** 2) & (a < 98)
-    return over | (a >= 98) & (z < 3) & (((a - 98) / 40) ** 2 + ((z - 3) / 24) ** 2 < 1)
+    over = ((z < 8) | (np.hypot(q[:, 0], q[:, 1]) > 35)) & (z > -20 + 5 * np.cos(np.radians(a))) & (z < 20 - 14 * np.clip((a - 40) / 58, 0, 1) ** 2) & (a < 98)
+    return over | (a >= 98) & (((a - 98) / 34) ** 2 + ((z + 7.5) / 13.5) ** 2 < 1)
 
 
 def muzzle(q):
