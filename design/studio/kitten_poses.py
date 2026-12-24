@@ -73,5 +73,5 @@ def sheet(poses, out, cols=4, zoom=3, look='common'):
 if __name__ == '__main__':
     import os
     import sys
-    os.environ.setdefault('KIT_MASTER', '1.35')
+    os.environ.setdefault('KIT_QUICK', '1')
     sheet({n: ALL[n] for n in (sys.argv[2:] or ALL)}, sys.argv[1])

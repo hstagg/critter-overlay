@@ -16,6 +16,8 @@ import sys
 import tarfile
 import uuid
 
+import kit as K
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOM = 'awk \'/MemAvailable/{print int($2/1024)}\' /proc/meminfo; df -Pm ~ | awk \'NR==2{print $4}\''
 
@@ -37,7 +39,7 @@ def run(argv, bring):
     with tarfile.open(fileobj=buf, mode='w:gz') as t:
         for f in glob.glob(os.path.join(HERE, '*.py')):
             t.add(f, os.path.basename(f))
-    quick = 'KIT_MASTER=1.35 ' if '--quick' in argv or os.environ.get('KIT_MASTER') == '1.35' else ''
+    quick = 'KIT_QUICK=1 ' if '--quick' in argv or K.QUICK else ''
     try:
         _ssh(f'mkdir -p {work}/out/{os.path.dirname(bring)} && tar xzf - -C {work}', input=buf.getvalue())
         _ssh(f'cd {work} && {quick}nice -n 15 ../venv/bin/python ' + ' '.join(argv))

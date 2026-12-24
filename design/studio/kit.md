@@ -6,10 +6,14 @@ its file. This page is the conventions, so that nine critters drawn in five chat
 
 ## The look
 
-- **Units** are the old rigs' SVG units: 0.45 screen pixels each at zoom 1, feet on y = 0, y up. Take your critter's
+- **Units** are the old rigs' SVG units, feet on y = 0, y up. On the desktop one unit is `0.75 x critter_scale` pixels
+  (`critter_scale` is in your script in `godot/critters/`): call `K.size(critter_scale)` once in your model. For the kitten
+  that is 0.34, not the 0.45 this page said until 24 Dec: older "real size" sheets are a third too big. Take your critter's
   measurements from today's SVGs, less 2 units all round, since the kit's line lies wholly outside the form.
+- **Put it beside today's, at the same size, before you go far** (`before_after.py` does the kitten). It showed the kitten's
+  line too heavy, its ears too small and its shading too strong, all at once.
 - **One camera**, 9 degrees down, never moved. A critter that looks at the player is pitched up a little to meet it.
-- **One pen**, 4 units (what today's art has), warm brown, drawn from steps in depth. Never add an outline by hand. Where two parts should run
+- **One pen**, 3.2 units, which measures the same as today's 4 (theirs is drawn over the edge, ours outside it), warm brown, drawn from steps in depth. Never add an outline by hand. Where two parts should run
   together, melt them (`k`, or `into` and `kin`); where they should be separate, don't.
 - **One light**, from above and in front, never from a side. Shade is subtle: these are flat, friendly drawings.
 - **The face is the approved face.** Give today's face-on numbers to `Face`; at yaw 0 it is today's drawing. When a critter
