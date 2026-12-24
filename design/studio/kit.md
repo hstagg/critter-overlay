@@ -60,6 +60,16 @@ frame that holds something puts its near paws in `scene.over`, which saves them 
 One solved frame, coloured once per `Look`. Markings are tests on places on the **resting** animal, so they stay on the fur.
 Nothing may depend on screen position. Only a version with a different shape (a lop's ears) needs its own solve.
 
+## Flat, hollow and dark
+
+Off unless asked for (`out/kit/hollow.png` is the turtle using all three):
+
+- `egg(..., cut=[(direction, how far, round)])` slices an egg flat: a sole, a rim. Give `round` a few units for a soft edge.
+- `s.hollow(groups, centre, radii, R)` takes an egg out of whole groups. Where it comes through there is an opening with the
+  pen round it; the walls are the part `inside`, for the `Look` to colour. A head pulled into it is hidden by it, face and all.
+- `s.gloom = [(groups, place, way out, depth, colour, most)]` darkens those groups the further they are behind `place`. Eyes
+  are drawn afterwards, so their shines still show in the dark.
+
 ## Before anyone sees it
 
 `python design/studio/kit_out.py <module> <clip>` must say `clean`, or you must know why not. Then the plan's section 6.
