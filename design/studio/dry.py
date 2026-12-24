@@ -6,7 +6,14 @@ def one(a):
     m = importlib.import_module(a[0]); c = m.CLIPS[a[1]]; rs = []
     for t in c.times():
         r = kit_out.record(m.model(c.pose(t))); r['path'] = list(c.path(t)) if c.path else [0, 0]; rs.append(r)
-    return a[1], c.n, c.fps, kit_out.check(m, a[1], rs)
+    bad = kit_out.check(m, a[1], rs)
+    lo, hi = m.V.AIR.get(a[1], (0, -1))                              # carried while its feet are still on the floor, or not yet down
+    legs = [k + 'u' for k in 'lr'] if m.SPECIES == 'duckling' else [k + 'y' for k in ('fl', 'fr', 'bl', 'br')]
+    for i, t in enumerate(c.times()):
+        up = [k for k in legs if c.pose(t)[k] > 6]
+        if hi > lo and (t < lo - 0.001 or t > hi + 0.001) and up:
+            bad.append(f'{i}: {up} off the floor at {t:.2f}, when nothing carries it ({lo:.2f} to {hi:.2f})')
+    return a[1], c.n, c.fps, bad
 if __name__ == '__main__':
     mod = sys.argv[1] + '_clips'; m = importlib.import_module(mod)
     with ProcessPoolExecutor(2) as ex:

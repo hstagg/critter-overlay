@@ -893,5 +893,5 @@ clip('tumble', 0.2, THROWN, FALLING, K(0.08, roll=14, hroll=-8), story='runs out
 clip('set_down', 0.6, HELD, STAND, R(0.12, 0.0, body=(30, 2, 0), h=11, head=(20, 20, 0), n=0.4, u=24, w=(0.6, 60, 0), lu=9, ru=9, lp=12, rp=12, la=12, ra=12, eyes=1.0), K(0.20, lu=0, ru=0, lp=6, rp=6), R(0.20, 0.0, body=(44, 2, 0), h=3, head=(24, 16, 0), n=0.4, u=6),
      R(0.30, 0.0, body=(58, 8, 0), h=-7, head=(29, 9, 0), n=0.0, u=-19, w=(0.4, 34, 0), sq=0.90, lp=0, rp=0), R(0.44, 0.02, body=(74, -4, 0), h=1.4, head=(35, -4, 0), n=0.5, u=3, w=FOLD, sq=1.03), story='looks for the floor, finds it with its toes, sinks and stands')
 # When its feet leave the floor and when they find it again: whatever carries it up or down does so between these times
-AIR = dict(pick_up=(0.05, C['pick_up'].end), take_off=(0.58, 0.95), fly_down=(0.0, 0.40), set_down=(0.0, 0.20))
+AIR = dict(pick_up=(0.05, C['pick_up'].T), take_off=(0.58, 0.95), fly_down=(0.0, 0.40), set_down=(0.0, 0.20))
 CLIPS = C
