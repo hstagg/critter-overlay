@@ -11,6 +11,7 @@ A species module has
     python design/studio/kit_out.py kitten_clips walk pounce         frames, records, checks and a contact sheet of each
         --looks common,snow   --zoom 2,3   --quick (a quarter of the pixels, zoom 1 or 3 only)   --film NAME (all of them, one film)
         --far (draw on the spare host: kit_remote.py)   --draw (frames only, no sheets)
+        --dry (draw nothing: the checks a pose alone can answer, for every clip in seconds. Do this first)
     -> design/studio/out/<species>/frames/<look>/<clip>/x<zoom>/000.png, .../frames/<clip>.json, .../film/, and sheets
 
 A frame is drawn again only if its pose, its model or the kit has changed.
@@ -348,12 +349,26 @@ def check(mod, clip, rs=None):
             bad.append(f'{i}: head held at {rs[i]["head"][4]:.0f} deg, where the far eye is going')
             break
     P = getattr(mod, 'POSES', {})
-    ends = [(c.pose(0), c.pose(c.T), 'loop')] if c.loop else [(c.pose(0), P[c.a], f'start, {c.a}')] * (c.a in P) + [(c.pose(c.T), P[c.b], f'end, {c.b}')] * (c.b in P)
+    ends = [(c.pose(0), c.pose(c.T), 'loop')] if c.loop else [(c.pose(0), P.get(c.a), f'start, {c.a}')] * (c.a in P) + [(c.pose(c.T), P.get(c.b), f'end, {c.b}')] * (c.b in P)
     for x, y, w in ends:
         g = gap(x, y)
         if g[0] > 0.02:
             bad.append(f'{w}: does not meet ({g[1]} is {g[0]:.2f} out)')
     return bad
+
+
+def dry(mod, clips):
+    n = 0
+    for c in clips:
+        cl, rs = mod.CLIPS[c], []
+        for t in cl.times():
+            r = record(mod.model(cl.pose(t)))
+            r['path'] = list(cl.path(t)) if cl.path else [0, 0]
+            rs.append(r)
+        n += cl.n
+        bad = check(mod, c, rs)
+        print(f'{c:26s}{cl.n:4d}  ' + ('clean' if not bad else f'{len(bad)}: ' + ' | '.join(bad[:3])))
+    print(f'{len(clips)} clips, {n} frames')
 
 
 def gap(x, y):
@@ -495,6 +510,8 @@ def main():
     args = [a for a in args if not a.startswith('--')]
     mod = importlib.import_module(args[0])
     clips = args[1:] or list(mod.CLIPS)
+    if '--dry' in sys.argv:
+        return dry(mod, clips)
     if '--far' in sys.argv:
         import kit_remote
         kit_remote.render(args[0], species_of(mod), clips, looks, zooms, '--quick' in sys.argv)

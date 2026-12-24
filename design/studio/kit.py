@@ -455,7 +455,7 @@ def _pen(g):
     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         q, qi, back = _shift(d, dx, dy, NONE), _shift(ids, dx, dy, -1), _shift(d, -dx, -dy, NONE)
         jump = q - d
-        yy, xx = np.nonzero((q > -1e8) & ((jump > 2.2) | ((qi != ids) & (jump > -0.4))))
+        yy, xx = np.nonzero((q > -1e8) & ((jump > 3.0) | ((qi != ids) & (jump > -0.4))))
         c, z, b, k = d[yy, xx], q[yy, xx], back[yy, xx], hit[yy, xx]
         j = np.where(k, z - c - np.maximum(np.where(b > -1e8, c - b, 0), 0), 99)     # less what this surface is doing already
         i0, i1 = ids[yy, xx], qi[yy, xx]
@@ -463,7 +463,7 @@ def _pen(g):
         touch = k & (i0 != i1) & ok[i0, i1]
         n1, n2 = g.n[yy, xx], g.n[yy + -dy, xx - dx]
         touch &= ~kin[i0, i1] | ((n1 * n2).sum(-1) < 0.80)
-        wt = np.where(j > 2.2, np.clip(0.42 + j / 13, 0, 1), 0)
+        wt = np.where(j > 3.0, np.clip(0.28 + j / 12, 0, 1), 0)
         wt = np.where(touch, np.maximum(wt, 0.62), wt)
         m = wt > 0
         seeds.append((yy[m], xx[m], z[m], wt[m], i1[m]))

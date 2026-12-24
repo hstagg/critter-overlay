@@ -1,0 +1,77 @@
+"""The kitten's key poses, and a sheet of them:  python design/studio/kitten_poses.py OUT.png [name ...]
+
+Places are in its own frame: X its own left, Y up, Z ahead. See kitten_model.py."""
+from kitten_model import SIT, STAND
+
+LOAF = dict(                                                            # paws folded under, a warm loaf of bread
+    SIT, yaw=26.0, fat=1.14, hip=(0, 42, -24), hip_p=4.0, chest=(0, 42, 18), chest_p=6.0, belly=-1.0, head=(3, 108, 34), hyaw=4.0, hpitch=5.0,
+    fl=(13, 0, 38), fr=(-13, 0, 38), bl=(38, 0, -20), br=(-38, 0, -20), bl_w=8.0, br_w=8.0, tail=(-24, -4, 0, 2), tail_w=(46, 80, 112, 146),
+)
+NAP = dict(
+    LOAF, yaw=40.0, hip=(-12, 42, -26), hip_p=0.0, hip_w=-14.0, chest=(2, 34, 22), chest_p=-4.0, chest_w=16.0, head=(18, 80, 40), hyaw=16.0,
+    hpitch=-7.0, hroll=9.0, lid_l=1.0, lid_r=1.0, tail=(-24, -4, 0, 2), tail_w=(46, 86, 124, 162), ear_l=-8.0, ear_r=-6.0,
+)
+CROUCH = dict(                                                          # chest on the floor, elbows up, rump a little high, pupils wide
+    STAND, hip=(0, 54, -34), hip_p=-14.0, chest=(0, 38, 26), chest_p=2.0, belly=-2.0, head=(0, 84, 56), hyaw=40.0, hpitch=4.0,
+    fl=(18, 0, 38), fr=(-18, 0, 56), bl=(24, 0, -40), br=(-24, 0, -22), tail=(-26, -16, -4, 12), wide=1.14, ear_l=10.0, ear_r=10.0,
+)
+LAUNCH = dict(                                                          # full stretch in the air
+    STAND, y=0.0, hip=(0, 58, -52), hip_p=26.0, chest=(0, 88, 20), chest_p=32.0, head=(0, 146, 44), hyaw=42.0, hpitch=8.0,
+    fl=(20, 72, 82), fr=(-20, 66, 98), fl_p=24.0, fr_p=24.0, bl=(18, 0, -112), br=(-18, 6, -100), bl_p=-64.0, br_p=-64.0,
+    tail=(-30, -16, 4, 20), wide=1.12, ear_l=-14.0, ear_r=-14.0,
+)
+BOW = dict(
+    STAND, hip=(0, 76, -30), hip_p=-24.0, chest=(0, 36, 28), chest_p=-18.0, belly=-6.0, head=(0, 84, 58), hyaw=30.0, hpitch=14.0,
+    fl=(18, 0, 74), fr=(-18, 0, 86), tail=(70, 80, 84, 50), lid_l=1.0, lid_r=1.0, mouth=0.9, ear_l=-10.0, ear_r=-10.0,
+)
+GROOM = dict(                                                           # head bent down to a raised paw
+    SIT, chest=(3, 71, 8), head=(6, 129, 22), hyaw=-8.0, hpitch=-10.0, hroll=-7.0, fr=(-8, 74, 88), fr_p=62.0, fr_w=-14.0, lid_l=1.0, lid_r=1.0,
+    tongue=0.8,
+)
+SCRATCH = dict(
+    SIT, yaw=12.0, lean=12.0, hip=(4, 44, -14), chest=(12, 70, 8), head=(20, 132, 24), hyaw=12.0, hroll=24.0, hpitch=2.0,
+    br=(-62, 84, 26), br_p=66.0, br_w=20.0, knee=0.4, lid_l=1.0, lid_r=1.0, happy=0.0, ear_r=-16.0,
+)
+HELD = dict(
+    SIT, yaw=16.0, y=26.0, hip=(0, 34, 2), hip_p=66.0, chest=(0, 82, 0), chest_p=84.0, head=(0, 146, 16), hyaw=6.0, hpitch=2.0,
+    fl=(24, 52, 30), fr=(-24, 52, 30), fl_p=-40.0, fr_p=-40.0, bl=(26, -10, 26), br=(-26, -10, 26), bl_p=-24.0, br_p=-24.0,
+    tail=(-70, -50, -10, 40), tail_w=(30, 40, 50, 60), wide=1.08,
+)
+WALL = dict(
+    STAND, yaw=90.0, hip=(0, 48, 6), hip_p=84.0, chest=(0, 108, 8), chest_p=80.0, belly=0.0, head=(0, 170, 4), hyaw=36.0, hpitch=10.0,
+    fl=(18, 132, 50), fr=(-18, 112, 50), fl_p=90.0, fr_p=90.0, bl=(20, 14, 50), br=(-20, 34, 50), bl_p=90.0, br_p=90.0,
+    tail=(-80, -84, -70, -20), tail_w=(0, 0, 0, 0), ear_l=-8.0, ear_r=-8.0,
+)
+AIR = dict(                                                             # falling, right way up, legs spread, tail for balance
+    STAND, yaw=78.0, y=20.0, hip=(0, 66, -34), hip_p=4.0, chest=(0, 70, 26), chest_p=10.0, belly=4.0, head=(0, 138, 44), hyaw=26.0, hpitch=2.0,
+    fl=(34, 28, 58), fr=(-34, 24, 66), fl_p=-20.0, fr_p=-20.0, bl=(34, 18, -66), br=(-34, 14, -56), bl_p=-34.0, br_p=-34.0,
+    tail=(50, 74, 86, 70), wide=1.14, ear_l=-16.0, ear_r=-16.0,
+)
+ALL = dict(stand=STAND, sit=SIT, loaf=LOAF, nap=NAP, crouch=CROUCH, launch=LAUNCH, bow=BOW, groom=GROOM, scratch=SCRATCH, held=HELD, wall=WALL, air=AIR)
+
+
+def sheet(poses, out, cols=4, zoom=3, look='common'):
+    import kit as K
+    import kitten_model as M
+    from kit_out import _font
+    from PIL import Image, ImageDraw
+    k, w, h = K.PX * zoom, 440, 380
+    names = list(poses)
+    sh = Image.new('RGBA', (w * cols, h * -(-len(names) // cols)), (38, 32, 48, 255))
+    d = ImageDraw.Draw(sh)
+    for i, n in enumerate(names):
+        g = K.solve(M.model(poses[n]))
+        im = K.colour(g, M.LOOKS[look], zoom)
+        gx, gy = w * (i % cols) + w // 2, h * (i // cols) + h - 34
+        d.line((gx - 200, gy, gx + 200, gy), fill=(96, 86, 112, 255))
+        x, y = round(gx + g.x0 * k), round(gy - g.y1 * k)
+        sh.alpha_composite(im, (max(0, x), max(0, y)), (max(0, -x), max(0, -y)))
+        d.text((gx - 210, gy - 340), n, fill=(230, 220, 235, 255), font=_font(18))
+    sh.convert('RGB').save(out)
+
+
+if __name__ == '__main__':
+    import os
+    import sys
+    os.environ.setdefault('KIT_MASTER', '1.35')
+    sheet({n: ALL[n] for n in (sys.argv[2:] or ALL)}, sys.argv[1])
