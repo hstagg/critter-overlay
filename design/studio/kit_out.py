@@ -222,6 +222,14 @@ def record(s):
     return out
 
 
+def along(rec, clip, t):
+    """How far the whole critter has gone by now; off the ground, no foot is planted."""
+    rec['path'] = [round(float(v), 2) for v in (clip.path(t) if clip.path else (0, 0))]
+    if not clip.loop and rec['path'][1] > 0.5:
+        for f in rec['feet'].values():
+            f[3] = False
+
+
 # --- drawing clips ------------------------------------------------------------------------------------------------------
 def _hash(*parts):
     h = hashlib.sha1()
@@ -265,7 +273,7 @@ def _work(job):
             s = mod.model(pose)
             rec = record(s)
             rec['key'] = _hash(json.dumps(_tidy(pose)), src, str(K.MASTER))
-            rec['path'] = [round(float(v), 2) for v in (c.path(ts[k]) if c.path else (0, 0))]
+            along(rec, c, ts[k])
             files = [(lk, z, out_dir(mod, 'frames', lk, clip, f'x{z}') + f'/{k:03d}.png') for lk in looks for z in zooms]
             old = _old(mod, clip, k)
             if old and old['key'] == rec['key'] and all(os.path.exists(f) for *_, f in files) and set(old.get('drawn', [])) >= {f'{lk}x{z}' for lk, z, _ in files}:
@@ -376,7 +384,7 @@ def dry(mod, clips):
         cl, rs = mod.CLIPS[c], []
         for t in cl.times():
             r = record(mod.model(cl.pose(t)))
-            r['path'] = list(cl.path(t)) if cl.path else [0, 0]
+            along(r, cl, t)
             rs.append(r)
         n += cl.n
         bad = check(mod, c, rs)
