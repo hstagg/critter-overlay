@@ -1,0 +1,25 @@
+# The turtle: rounds of critique, and what was done
+
+Every round is a critic who has never seen it, my ruling on each point, then a judge who has never seen it either. A fault is always mended; a
+matter of taste only if I agree; nothing that goes against what is approved.
+
+| Round | On | Found | Done |
+|---|---|---|---|
+| 1 | Walk, the slam shut, three ways of peeking out | 21 points between both critters | All faults mended: the shell nodded with each step; the doorway bent like rubber as the head came through; it looked sleepy, not frightened |
+| 2 | The same, judged | 12 more | Mended |
+| 3 | Every other move | 16 | Fifteen taken; the last, a lump beside the doorway side on, mended after round 4 |
+| 4 | The same, judged | 10 "not yet" | Mended: a flipper stroke with two flippers, a slide that skips to a stop, a slip on the wall with an alarmed face |
+| 5 | Judged afresh | 5 moves "not yet", all measured | A foot went 24 units through the floor as it reared up the wall: the soles turned the wrong way. It landed from flight already folded: now on long legs, then the weight. In its big jump it hid for three drawings: now six. Its pat grew instead of lifting: now the whole paw |
+| 6 | Scenes with others | 12 | Shared with the duckling. For the turtle: after a bump it glided home on stiff legs: it now stays where the hop put it. Its feet twitched as the stare and the wash began: they now stay planted |
+| 7 | Full quality, judged afresh, looked at twice | 10 | The big jump hung before it left the floor, and landing from flight had a stop in it: both are one movement now. A lump grew beside the doorway as the shut shell spun: the doorway now narrows as it turns away. Brown prongs across the chin as it peeked out and under it in flight: the doorway is now cut right through the rim |
+| 8 | Scenes with others at full quality, judged afresh | 9 | Shared with the duckling. For the turtle: its front paw flipped in and out from under the rim as it bowed: it bows a little less deep. Lumpy marks at the shut doorway after a bump: the same cut through the rim |
+| 9 | Last look by the same judges | All shown; 4 small ones left | A comb of tiny teeth on the edge of its belly plate, right under the face while it is held: the edge is rounded. Not seen again by a judge. Left: a short stub where the far flipper meets the neck, seen only enlarged |
+
+## Left as they are, and why
+
+- Its raised paw passes in front of the rim in `hello`. It is in front.
+- The back rim shows when it sits. That was in the approved stills.
+- The sneeze's puff is a little like a bone at three times the size. At real size it is a puff.
+- In `mutual_groom` only one of the two washes. That is the beat the whole cast is drawn to; taking turns would mean new halves for every critter, so it is
+  proposed to the lead and not done here.
+- The bump is quick. In the game they walk into it, and the film now shows that; the press of the heads is the length the whole cast shares.
