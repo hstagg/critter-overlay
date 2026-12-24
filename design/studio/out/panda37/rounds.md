@@ -138,3 +138,5 @@ SHOW: the bamboo panda, all five of the unicorn's, and on the panda the scarf, b
 |---|---|---|
 | The bow tie side on is one red oval, "like a strawberry or a sweet" | defect | what hangs in front comes a little round the neck towards us as it turns away (`towards_us`); the bandana and the tie gain by it too |
 | A thick scarf vanishes when it lies down to sleep | defect | it shows beside its cheek; a bandana, a tie and a bow stay hidden under the chin |
+
+The same judge again: all four of the panda's neck things SHOW. A red fleck of the bow tie on the wall: hidden there now.

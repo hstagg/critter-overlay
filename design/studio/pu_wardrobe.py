@@ -307,6 +307,8 @@ def moment(sp, wd, clip, k, wear, up=62):
         rs = [dict(r, neck=[r['neck'][0] - 31 * down, r['neck'][1] + 8 * down, *r['neck'][2:]]) if i == k else q for i, q in enumerate(rs)]
     if clip in ('climb', 'climb-down') and k is not None:                     # flat against the wall, an end would stick out past its paws
         wear = [n + '-low' if n + '-low' in wd.items else n for n in wear]
+        if sp == 'panda':                                                  # only a red fleck of it shows past the arm
+            wear = [n for n in wear if n != 'bow_tie']
     return W.half(W.dressed(wd, clip, k, rs, W.BOX(O.view([rs[k]], 3), up), wear=wear, mod=mod))
 
 
