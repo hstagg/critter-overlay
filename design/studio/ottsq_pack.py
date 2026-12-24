@@ -6,7 +6,9 @@ import glob
 import io
 import json
 import os
+import subprocess
 import sys
+import tempfile
 
 from PIL import Image
 
@@ -64,6 +66,11 @@ document.querySelectorAll('video').forEach(v=>{v.muted=true;seen.observe(v)})"""
 def main(out, root='out', only=None):
     data = lambda p, kind: f'data:{kind};base64,' + base64.b64encode(open(p, 'rb').read()).decode()
 
+    def film(p):                                                        # packed tighter than the film on disk: some viewers stop at 20 MB
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', p, '-c:v', 'libx264', '-preset', 'medium', '-threads', '2', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', d + '/f.mp4'], check=True)
+            return data(d + '/f.mp4', 'video/mp4')
+
     def sheet(p):                                                       # a sheet weighs a tenth as much this way, and looks the same
         im, f = Image.open(p).convert('RGB'), io.BytesIO()
         im.thumbnail((1800, 4000))
@@ -77,7 +84,7 @@ def main(out, root='out', only=None):
             if not os.path.exists(p):
                 missing.append(name)
                 continue
-            media = f'<video controls loop muted playsinline preload="metadata" src="{data(p, "video/mp4")}"></video>' if kind == 'film' else f'<img alt="{html.escape(text)}" src="{sheet(p)}">'
+            media = f'<video controls loop muted playsinline preload="metadata" src="{film(p)}"></video>' if kind == 'film' else f'<img alt="{html.escape(text)}" src="{sheet(p)}">'
             got.append(f'<figure><figcaption>{html.escape(text)}</figcaption>{media}</figure>')
         if got:
             body.append(f'<h2>{title}</h2>' + ''.join(got))
