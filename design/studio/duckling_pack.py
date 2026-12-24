@@ -4,7 +4,7 @@
     python design/studio/duckling_pack.py <species> turn               eight directions                        -> out/<species>/turnaround.png
     python design/studio/duckling_pack.py <species> versions           every version in the same poses         -> out/<species>/versions.png
     python design/studio/duckling_pack.py <species> moves              every clip in a table, under what is known of the animal -> out/<species>/moves.md
-    python design/studio/duckling_pack.py <species> film [part ...]     every move with its joins      -> out/<species>/film/<part>.mp4
+    python design/studio/duckling_pack.py <species> film [part ...]     every move with its joins      -> out/<species>/film/<part>.mp4   (turtle_sprout and turtle_hatchling too)
 
 FOLDER holds frames recorded from today's game at twice real size, <species>/<version>/<move>/f3.png. Films need their clips drawn first
 (kit_out.py), at zoom 1 and 3.
@@ -51,6 +51,11 @@ JUMPS = set()                                 # nothing is cut to
 
 def module(name):
     return importlib.import_module(name)
+
+
+def own(sp):
+    """A species' clips; turtle_sprout and turtle_hatchling have a set each."""
+    return module(sp if sp in ('turtle_sprout', 'turtle_hatchling') else sp + '_clips')
 
 
 def before(sp, folder, cols=5):
@@ -156,25 +161,25 @@ def staged(m, rows):
         a, b = m.V.AIR.get(clip, (0.0, c.T * times))                 # it is carried only while its feet are off the floor
         b = min(b, c.T * times)
         u = lambda t, a=a, b=b: min(1.0, max(0.0, (t - a) / (b - a)))
-        go = (lambda t, u=u, up=up: up * (1 - (1 - u(t)) ** 2)) if clip == 'take_off' else (lambda t, u=u, up=up: up * u(t) ** 2) if clip == 'thrown' else (lambda t, u=u, up=up: up * (1.55 * u(t) ** 2 - 0.55 * u(t) ** 3)) if clip == 'fly_down' and m.SPECIES == 'turtle' else (lambda t, u=u, up=up: up * u(t) ** 1.6 * (2.6 - 1.6 * u(t))) if clip in ('set_down', 'fly_down') else \
+        go = (lambda t, u=u, up=up: up * (1 - (1 - u(t)) ** 2)) if clip == 'take_off' else (lambda t, u=u, up=up: up * u(t) ** 2) if clip == 'thrown' else (lambda t, u=u, up=up: up * (1.55 * u(t) ** 2 - 0.55 * u(t) ** 3)) if clip == 'fly_down' and m.SPECIES != 'duckling' else (lambda t, u=u, up=up: up * u(t) ** 1.6 * (2.6 - 1.6 * u(t))) if clip in ('set_down', 'fly_down') else \
             (lambda t, u=u, up=up: up * (0.5 * u(t) ** 2 + 0.5 * u(t) * u(t) * (3 - 2 * u(t))))
         out.append((clip, times, go if up else 0.0))
     return out
 
 
-def film(sp, parts, look='common'):
+def film(sp, parts):
     import duckling_scenes                                            # drafts drawn at one size will do
     import kit_stage as S
-    m = module(sp + '_clips')
-    out = O.out_dir(m, 'film')
-    for name, rows in FILM[sp].items():
+    m, kind = own(sp), sp.split('_')[0]
+    out, look = O.out_dir(m, 'film'), list(m.LOOKS)[0]
+    for name, rows in FILM[kind].items():
         if parts and name not in parts:
             continue
         names = [r if isinstance(r, str) else r[0] for r in rows]
         for a, b in zip(names, names[1:]):
             if (a, b) not in JUMPS and name != 'directions' and a != 'turn' and ends(m, a, b) > 1.0:
                 print(f'   {name}: {a} and {b} do not meet by {ends(m, a, b):.1f}')
-        print(S.film(name, [S.Actor(m, staged(m, rows), look=look)], out, wall={'duckling': 110, 'turtle': 180}[sp] if name == 'climbing' else None))
+        print(S.film(name, [S.Actor(m, staged(m, rows), look=look)], out, wall={'duckling': 110, 'turtle': 180, 'turtle_sprout': 180, 'turtle_hatchling': 151}[sp] if name == 'climbing' else None))
 
 
 ANIMAL = dict(

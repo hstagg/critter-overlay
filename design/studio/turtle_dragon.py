@@ -56,7 +56,7 @@ def ground(t):
     x, y, z = WAY(t)
     if t < ON:
         k = smooth((t - 1.94) / 0.2)
-        fits = math.degrees(math.asin(min(0.72, max(0.0, (y / z + 12) / 112))))
+        fits = math.degrees(math.asin(min(0.72, max(0.0, y / z / 96))))
         u = smooth((t - 2.34) / 0.2)
         return min(SNOUT, fits) * k * (1 - u) + tip(t) * u
     if t < OFF:
@@ -111,13 +111,18 @@ def stepping(t, k, a, b):
         at, i = to, i + 1
 
 
+def rear(t):
+    """Up on its hind legs with its front paws on the dragon's brow, before the rest of it follows."""
+    return 27.0 * smooth((t - 1.76) / 0.30) * (1 - smooth((t - 2.14) / 0.24))
+
+
 def legs(size):
     """size: the hatchling's legs are shorter, so the same ground is more of them."""
     return lambda t, p: _legs(t, p, size)
 
 
 def _legs(t, p, size):
-    on = smooth((t - ON + 0.02) / 0.2) * (1 - smooth((t - OFF + 0.22) / 0.2))          # down on its belly, holding on
+    on = smooth((t - ON + 0.12) / 0.2) * (1 - smooth((t - OFF + 0.22) / 0.2))          # down on its belly, holding on
     was = p['yaw']
     p['yaw'] = 90.0 * (1 - smooth((t - ON) / 0.2)) + was * smooth((t - ON) / 0.2) if t < 4 else -90.0 * smooth((t - OFF + 0.2) / 0.2) + was * (1 - smooth((t - OFF + 0.2) / 0.2))
     stands(p, ((1 - on, UPRIGHT), (on, GRIP)))
@@ -132,6 +137,13 @@ def _legs(t, p, size):
             p['roll'] += 2.4 * math.cos(d) * k
             p['tw'] += 24 * math.sin(d - 1) * k
             p['y'] += 1.6 * math.cos(2 * d) * k
+    up = rear(t)
+    p['pitch'] -= up
+    p['y'] += 0.30 * up
+    for c in ('fl', 'fr'):
+        p[c + 'y'] += 1.25 * up
+        p[c + 'x'] -= 0.5 * up
+        p[c + 'p'] -= 0.8 * up
     p['yaw'] = was
     for c, o in (('fl', 0.0), ('br', 0.12), ('fr', 0.5), ('bl', 0.62)):                 # shuffling round on the crown, a paw at a time
         q = ((t - 2.66) / 0.46 + o) % 1.0
@@ -157,17 +169,32 @@ def swaying(t, p):
     p['ny'] += 4 * math.sin(TAU * 1.5 * t) * env(t, 4.4, 5.8, 0.2, 0.2)
 
 
-def paws(t, p):
-    """A paw up in the wind on the way round, and one to the dragon when it is down again."""
-    for a, b, c, out, high, hz in ((4.55, 5.75, 'fl', 50, 40, 2.2), (8.20, 9.10, 'fr', 34, 44, 2.6)):
-        k = env(t, a, b, 0.2, 0.2)
+def paws(size):
+    """A paw up in the wind on the way round. The hatchling's head is bigger, so its paw has further to go to clear it."""
+    out, high = (50, 40) if size == 1.0 else (84, 62)
+
+    def add(t, p):
+        k, c = env(t, 4.55, 5.75, 0.2, 0.2), 'fl'
         if k:
             was = {q: p[c + q] for q in 'exzyp'}
-            s = math.sin(TAU * hz * (t - a - 0.16)) * env(t, a + 0.16, b - 0.12, 0.08, 0.1)
+            s = math.sin(TAU * 2.2 * (t - 4.71)) * env(t, 4.71, 5.63, 0.08, 0.1)
             p[c + 'e'] = 1.0
-            free(p, c, 12 if c == 'fl' else 16, out + 13 * s, p['y'] + high - 6 * abs(s), -34)
+            free(p, c, 12, out + 13 * s, p['y'] + high - 6 * abs(s), -34)
             for q in 'exzyp':
                 p[c + q] = was[q] * (1 - k) + p[c + q] * k
+    return add
+
+
+def thanks(t, p):
+    """Three big nods up at the dragon's friend out there, a front paw patting the floor with each."""
+    k = env(t, 8.22, 9.15, 0.10, 0.12)
+    s = 0.5 - 0.5 * math.cos(TAU * (t - 8.22) / 0.31)
+    p['ny'] += 11 * s * k
+    p['hpitch'] -= 9 * s * k
+    p['y'] += 3 * s * k
+    c = 'fr' if int((t - 8.22) / 0.31) % 2 == 0 else 'fl'
+    p[c + 'y'] += 15 * s * k
+    p[c + 'p'] += 14 * s * k
 
 
 H = lambda v: DOWN + (22 + v) * V.UNIT                                # how high the shell is, in the study's figures
@@ -177,12 +204,12 @@ ks = [
     K(0.95, neck=0.72, hyaw=68, hpitch=2, pitch=2, y=H(-3), eyel=1.3, eyer=1.3), K(1.14, neck=0.70, hyaw=70, hpitch=6, y=H(-3), eyel=1.3, eyer=1.3),
     # it is only the dragon, and it wants something. Up we go
     K(1.44, neck=1.15, hyaw=74, hpitch=8, pitch=0, y=H(0), eyel=1.0, eyer=1.0), K(1.80, neck=1.25, hyaw=84, hpitch=-8, pitch=-4),
-    K(1.98, neck=1.2, hyaw=86, hpitch=-16, pitch=-9, y=H(0), mouth=0), K(2.26, neck=1.28, hyaw=84, hpitch=-10, pitch=-4, y=H(-3), eyel=0.55, eyer=0.55, mouth=0.12),
+    K(1.98, neck=1.2, hyaw=86, hpitch=-16, pitch=-9, y=H(0), mouth=0), K(2.26, neck=1.28, hyaw=84, hpitch=-10, pitch=-4, y=H(-3), eyel=1.1, eyer=1.1, mouth=0.12),
     K(2.50, neck=1.0, hyaw=78, hpitch=2, pitch=4, yaw=86, y=H(-6), eyel=1, eyer=1, mouth=0.1),
     # flops down on the crown, and it is moving
-    K(2.64, y=12.5, pitch=2, neck=0.72, hyaw=66, hpitch=6, yaw=80, eyel=0.4, eyer=0.4, mouth=0.0, tl=0.6),
-    K(2.80, y=12.5, pitch=-1, neck=0.58, hyaw=30, hpitch=2, yaw=66, eyel=1.3, eyer=1.3),
-    K(3.10, yaw=26, hyaw=-14, neck=0.62, hpitch=6, eyel=1.35, eyer=1.35), K(3.35, yaw=-4, hyaw=-36, neck=0.66, hpitch=10, eyel=1.3, eyer=1.3),
+    K(2.64, y=12.5, pitch=2, neck=0.86, hyaw=66, hpitch=6, yaw=80, eyel=0.4, eyer=0.4, mouth=0.0, tl=0.6),
+    K(2.80, y=12.5, pitch=-1, neck=0.78, hyaw=30, hpitch=2, yaw=66, eyel=1.3, eyer=1.3),
+    K(3.10, yaw=26, hyaw=-14, neck=0.78, hpitch=6, eyel=1.35, eyer=1.35), K(3.35, yaw=-4, hyaw=-36, neck=0.80, hpitch=10, eyel=1.3, eyer=1.3),
     K(3.62, yaw=-26, hyaw=-44, neck=0.9, hpitch=8, y=12.5, eyel=1.2, eyer=1.2),
     # so high up! it looks one way and the other
     K(3.95, neck=1.22, hyaw=-46, hpitch=10, eyel=1.2, eyer=1.2, mouth=0.25), K(4.30, neck=1.25, hyaw=14, hpitch=4, eyel=1.15, eyer=1.15, mouth=0.25),
@@ -190,8 +217,8 @@ ks = [
     K(4.62, neck=1.4, hyaw=-28, hpitch=-12, yaw=-24, mouth=0.5), K(5.70, neck=1.4, hyaw=-22, hpitch=-12, yaw=-24, mouth=0.5),
     K(4.46, happy=0), K(4.461, happy=1), K(5.74, happy=1), K(5.741, happy=0),
     # down they go
-    K(5.95, neck=1.0, hyaw=-34, hpitch=2, yaw=-30, eyel=1.35, eyer=1.35, mouth=0.4, tl=0.6), K(6.18, neck=0.55, hyaw=-36, hpitch=6, mouth=0.1, eyel=1.35, eyer=1.35),
-    K(6.36, neck=0.50, yaw=-44, eyel=0.0, eyer=0.0, y=12.5, mouth=0.0), K(6.50, neck=0.62, yaw=-62, hyaw=-50, y=22, eyel=1.1, eyer=0.0),
+    K(5.95, neck=1.0, hyaw=-34, hpitch=2, yaw=-30, eyel=1.35, eyer=1.35, mouth=0.4, tl=0.6), K(6.18, neck=0.80, hyaw=-36, hpitch=6, mouth=0.1, eyel=1.35, eyer=1.35),
+    K(6.36, neck=0.80, yaw=-44, hpitch=12, eyel=1.3, eyer=1.3, y=12.5, mouth=0.0), K(6.50, neck=0.92, yaw=-62, hyaw=-50, hpitch=16, y=22, eyel=1.2, eyer=1.2),
     # and off, down the snout, on its own feet
     K(6.68, neck=1.05, yaw=-88, hyaw=-70, hpitch=14, pitch=0, y=H(-3), eyel=1.0, eyer=1.0, tl=1), K(6.95, neck=1.15, yaw=-90, hyaw=-72, hpitch=12, pitch=4, y=H(-3)),
     K(7.24, neck=1.1, hyaw=-64, hpitch=4, pitch=2, y=H(-3)), K(7.62, neck=1.05, hyaw=-52, hpitch=0, pitch=0, y=H(0)),
@@ -204,8 +231,8 @@ LIGHT = lambda t: 1 - 2 * V.smooth((t - 3.0) / 0.5)                       # it c
 
 def ride(size=1.0):
     return Clip('turtle', 'dragon_ride-a', T, STAND, STANDR, ks, way=lambda t: (WAY(t)[0] + STAND_OFF, WAY(t)[1]),
-                add=adds(legs(size), floor, swaying, wag(4.5, 5.8, 26), wag(7.9, 9.2, 30), blink(1.24, 8.02, slow=1.2), paws, look((3.7, 4.2, -5, 0), (4.2, 4.5, 5, 0))),
-                story='reach %d. the head lies down in front of it; up the snout, holds on tight, then neck out into the wind; down again, and one more look back' % round(245 + STAND_OFF))
+                add=adds(legs(size), floor, swaying, wag(4.5, 5.8, 26), wag(7.9, 9.2, 30), blink(1.24, 7.06, 8.02, slow=1.2), paws(size), thanks, look((3.7, 4.2, -5, 0), (4.2, 4.5, 5, 0))),
+                story='reach %d. the head lies down in front of it; up the snout, holds on tight, then neck out into the wind; down again, and thank you' % round(245 + STAND_OFF))
 
 
 V.C['dragon_ride-a'] = ride()

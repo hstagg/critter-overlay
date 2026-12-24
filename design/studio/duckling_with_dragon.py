@@ -22,6 +22,7 @@ from PIL import Image, ImageDraw
 import kit as K
 import kit_out as O
 from duckling_dragon_way import FU, way
+from duckling_dragon import WAY as SURF
 from turtle_dragon import WAY as RIDE
 
 ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'godot', 'art', 'dragon')
@@ -57,7 +58,7 @@ def main(args):
     draft, look = '--draft' in args, opt('--look', list(m.LOOKS)[0])
     D, sc = Dragon(clip, opt('--colour', 'jade')), INFO['clips'][clip]['scripts'][name]
     c = m.CLIPS[name + '-a']
-    go, face = RIDE if scene == 'ride' else way(scene), -int(sc['side'])
+    go, face = RIDE if scene == 'ride' else SURF, -int(sc['side'])
     Z, W, H = 3, 980, 600
     left = min(D.c['box'][0], sc['stand'][0] - 60, min(q[0] for q in sc['guest']['at']) - 60)
     right = max(D.c['box'][0] + D.c['box'][2], sc['stand'][0] + 60, max(q[0] for q in sc['guest']['at']) + 60)
