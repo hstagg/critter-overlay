@@ -272,6 +272,37 @@ func _initialize() -> void:
 	quit(1 if fails > 0 else 0)
 
 
+func drawn(n: Node, at: Transform2D) -> Rect2:
+	# What is drawn under n, props and all: each picture's opaque part.
+	var r := Rect2()
+	for c in n.get_children():
+		if not c is Node2D or not c.visible or c.modulate.a < 0.05:
+			continue
+		var here: Transform2D = at * c.transform
+		var mine := drawn(c, here)
+		if c is Sprite2D and c.texture != null:
+			var own: Rect2 = c.get_rect()
+			if c.texture.has_meta("ink"):
+				var ink: Rect2 = c.texture.get_meta("ink")
+				own = Rect2(own.position + ink.position, ink.size)
+			if own.size.x > 1.0:
+				mine = here * own if mine.size == Vector2.ZERO else mine.merge(here * own)
+		if mine.size != Vector2.ZERO:
+			r = mine if r.size == Vector2.ZERO else r.merge(mine)
+	return r
+
+
+func coloured(n: Node, in_shadow: bool, st, out: Array) -> void:
+	# The pictures under n that a shadow does not cover, but for the eyes.
+	for c in n.get_children():
+		if not c is CanvasItem or not c.visible or st.stands.any(func(s): return c in [s.critter.eyes, s.critter.get("eye_side")]):
+			continue
+		var dark: bool = c.material is ShaderMaterial or (in_shadow and c.use_parent_material)
+		if c is Sprite2D and c.texture != null and not dark:
+			out.append(str(c.get_path()).get_slice("/", c.get_path().get_name_count() - 1))
+		coloured(c, dark, st, out)
+
+
 func dragon_checks() -> void:
 	# The moves it shares with others it does by clips of its own.
 	var jade := ["dragon", "", "jade"]
@@ -286,6 +317,41 @@ func dragon_checks() -> void:
 			t += DT
 			did = did or str(st.stands[0].critter.cur).begins_with("act-")
 		check(did and not st.playing, "%s: the dragon does it, and it ends (%.1f s)" % [b, t])
+		st.queue_free()
+		await process_frame
+	# Each of its scenes has a stage its own size (book_stage.gd ROOM): all of
+	# it is on the stage, and the stage is no larger than it needs to be.
+	var nip := false
+	for name in ["clip:fire", "clip:smokerings", "stretch", "chase_tail", "sneeze", "nap"] + Pairs.PAIRS.keys().filter(func(n): return str(n).begins_with("dragon")) + ["dragon_ring"]:
+		var two: bool = Pairs.PAIRS.has(name)
+		var st = Stage.make(name, [[Pairs.PAIRS[name][3][0], "", ""], jade] if two else [jade], 482, 240, two)
+		root.add_child(st)
+		st.promised = "nip" if name == "dragon_ring" and not nip else ""   # the ring with its nip, then as it may come
+		nip = nip or name == "dragon_ring"
+		st.play()
+		check(not two or st.area.has_point(st.stands[1].critter.position), "%s: the dragon is on the stage" % name)
+		var all := Rect2()
+		var t := 0.0
+		while st.playing and t < 90.0:
+			st.step(DT)
+			t += DT
+			if not two or (not st.pairs.active.is_empty() and st.pairs.active[0].stage == "act"):
+				var now := drawn(st.holder, st.holder.transform)
+				all = now if all.size == Vector2.ZERO else all.merge(now)
+		check(not st.playing, "%s: plays to its end (%.1f s)" % [name, t])
+		check(Rect2(0, 0, 482, 240).encloses(all), "%s: all of it is on the stage (%s)" % [name, all])
+		check(st.holder.scale.x >= Stage.ROOM_MAX or all.size.x > 482 * 0.85 or all.size.y > 240 * 0.85, "%s: it fills the stage (%s)" % [name, all])
+		st.queue_free()
+		await process_frame
+	# Unseen, all a scene brings is a shadow, and not only its critters.
+	for name in ["dragon_campfire", "dragon_ring"]:
+		var st = Stage.make(name, [[Pairs.PAIRS[name][3][0], "", ""], jade], 482, 240)
+		root.add_child(st)
+		st.shade(Color("#7B5FC0"))
+		st.freeze(0.5)
+		var bright := []
+		coloured(st.holder, false, st, bright)
+		check(bright.is_empty(), "%s: nothing shows its own colours unseen (%s)" % [name, bright])
 		st.queue_free()
 		await process_frame
 	# Two of them: stood still half-way they are up, and the nip's page has its nip.

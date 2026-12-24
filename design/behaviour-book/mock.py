@@ -46,7 +46,7 @@ SEEN = {
 }
 NEW = {"pair:near_miss"}
 LOCKED = [("pair:dragon_campfire", "Campfire"), ("pair:dragon_acorn", "Lightly toasted"), ("pair:dragon_surf", "Good waves today"),
-          ("pair:dragon_ride", "A turtle, at speed"), ("pair:dragon_hoard", "Finders keepers"), ("pair:dragon_ring", "Two dragons")]
+          ("pair:dragon_ride", "Up in the world"), ("pair:dragon_hoard", "Finders keepers"), ("pair:dragon_ring", "Two dragons")]
 AT = {"pair:sniff": 50, "pair:near_miss": 50, "move:groom": 50, "move:hunt": 65}
 CSS = L.CSS + """
 body{padding:0;background:#15101F}

@@ -42,14 +42,43 @@ const RUN_OFF := 100.0             # what the one that gets away needs to get aw
 const CREEP := 30.0                # the shorter walk of the one after it, who has a pounce to come,
 const CLEAR := 34.0                # and how far short of the side it stops: away, not up against the wall
 const LIDS := Color("#2B2330")     # a shadow's shut eyes: the darkest any species draws its own
+const SWEEP := 2.0                 # s since a big sheet was drawn, when it is let go of
 const MARGIN := 10.0               # px kept clear at the stage's edges
 const UNDER := 16.0                # and under the feet: a roll or a kick dips below them
+# What each of the dragon's scenes covers, act to end: left, top, right and
+# bottom of the dragon's feet, px at zoom 1. Its scenes are nothing like each
+# other (a small fire, a flight round the sky), so each has a stage of its own
+# size, and the dragon stays where that puts it. "" is a move not named here.
+# book_stage_test.gd measures them all again and says so if one no longer fits.
+const ROOM := {
+	"": [-90, -97, 36, 46],
+	"nap": [-84, -96, 25, 33],
+	"clip:fire": [-138, -72, 24, 33],
+	"clip:smokerings": [-101, -96, 24, 33],
+	"clip:stretch": [-85, -72, 79, 43],
+	"clip:tailchase": [-89, -115, 35, 45],
+	"clip:sneeze": [-107, -72, 23, 33],
+	"dragon_campfire": [-258, -103, 24, 43],
+	"dragon_acorn": [-167, -72, 24, 41],
+	"dragon_rain": [-181, -94, 23, 38],
+	"dragon_floss": [-169, -93, 24, 34],
+	"dragon_roll": [-135, -72, 130, 58],
+	"dragon_aurora": [-315, -283, 93, 66],
+	"dragon_mouse": [-287, -87, 24, 39],
+	"dragon_surf": [-153, -132, 108, 49],
+	"dragon_ride": [-132, -112, 24, 33],
+	"dragon_hoard": [-169, -134, 37, 68],
+	"dragon_ring": [-183, -193, 41, 44],
+}
+const ROOM_MAX := 2.0              # drawn no larger than this: its sheets would blur
 
 signal ended                       # the scene has played to its end
 
 var pairs = Pairs.new()
 var stands := []                   # Stand: [a, b] for a pair, [a] for a move
-var area := Rect2()                # the stage in its own units (holder space): main.area to dragon_pairs.gd
+var area := Rect2()                # the stage in its own units (holder space)
+var desk := Desk.new()             # what a Stand has for main.gd
+var spot := Vector2.INF            # where the dragon's feet are, if the scene has a ROOM
 var scene := ""                    # the pair's name or the move's
 var solo := false
 var promised := ""                 # a flag to set on its pair: the moment this page is of (book.gd MOMENTS)
@@ -61,11 +90,21 @@ var frozen := false                # stopped at one moment (freeze())
 var _step := 0.0
 var _blink := 2.0                  # s until the shadows blink (shade())
 var _shade := false
+var _dusk := Color.BLACK           # and their colour
 var _quick := false                # freeze(): on the way to its moment
 var _bits := []                    # confetti in the air
 var _stars := []                   # round a dizzy one's head
 var _shower := -1.0                # the celebration already showered, by its length
 static var _loaded := {}           # art the stages loaded, that nothing had drawn before: theirs to let go
+
+
+class Desk extends RefCounted:
+	## The bits of main.gd that a dragon asks its host for. The screen is far
+	## larger than the stage: it flies as far as it would on a desk.
+	var area := Rect2(-3000, -3000, 6000, 6000)
+	var stage: Node
+	func pointer() -> Vector2:
+		return stage.pointer() if is_instance_valid(stage) else Vector2(-9999, -9999)
 
 
 class Ground extends Node:
@@ -91,7 +130,7 @@ class Stand extends Node:
 	var variant := ""
 	var critter: Node2D
 	var world: Node
-	var main: Node                  # the stage
+	var main: Desk
 	var y := 0.0                    # its feet, in the stage's units
 	var zoom := 1.0
 	var size := 240
@@ -147,14 +186,32 @@ func _build(name: String, cast: Array, w: int, h: int, for_two: bool) -> void:
 	var k := minf(float(w) / room.x, float(h) / room.y)
 	holder.scale = Vector2(k, k)
 	area = Rect2(Vector2.ZERO, Vector2(w, h) / k)
+	desk.stage = self
 	var before: Dictionary = Critter._textures.duplicate()
 	for i in cast.size():
 		stands.append(_stand(cast[i], z))
 	for key in Critter._textures:
 		if not before.has(key):
 			_loaded[key] = true
-	_make_room(w, h)
+	if cast.any(func(c): return Species.row(str(c[0])).has("window")) and (solo or ROOM.has(scene)):
+		_give_room(w, h, ROOM.get(scene, ROOM[""]))
+	else:
+		_make_room(w, h)
 	_place_cast()
+
+
+func _give_room(w: int, h: int, room: Array) -> void:
+	# The scene in the middle of the stage, on its floor, as large as fits.
+	var z: float = Critter.zoom
+	var r := Rect2(room[0], room[1], room[2] - room[0], room[3] - room[1])
+	r = Rect2(r.position * z, r.size * z)
+	var k := minf(ROOM_MAX, minf((w - MARGIN * 2.0) / r.size.x, (h - MARGIN * 2.0) / r.size.y))
+	holder.scale = Vector2(k, k)
+	area = Rect2(Vector2.ZERO, Vector2(w, h) / k)
+	spot = Vector2((area.size.x - r.size.x) * 0.5 - r.position.x, area.end.y - MARGIN / k - r.end.y)
+	for st in stands:   # they come and go past the stage's sides
+		st.world.left_x = desk.area.position.x
+		st.world.right_x = desk.area.end.x
 
 
 func _make_room(w: int, h: int) -> void:
@@ -216,7 +273,7 @@ func _stand(c: Array, z: float) -> Stand:
 	st.version = str(c[1]) if c.size() > 1 else ""
 	st.variant = str(c[2]) if c.size() > 2 else ""
 	st.zoom = z
-	st.main = self
+	st.main = desk
 	st.size = int(float(Species.row(st.species).get("window", 240.0)) * z)
 	st.foot_drop = 50.0 * z
 	st.spin = Node2D.new()
@@ -255,6 +312,9 @@ func _place_cast() -> void:
 	if solo:
 		var a: Stand = stands[0]
 		a.critter.position.x = area.get_center().x
+		if spot != Vector2.INF:
+			a.critter.position.x = spot.x
+			a.y = spot.y
 		a.critter.facing = -1
 		a.critter.want_facing = -1
 		a.critter._go_sit()
@@ -268,6 +328,11 @@ func _place_cast() -> void:
 	var mid := area.get_center().x
 	a.critter.position.x = maxf(a.world.left_x, mid - gap * 0.5 - WALK_IN * z) if scene != "near_miss" else a.world.left_x
 	b.critter.position.x = minf(b.world.right_x, a.critter.position.x + gap + _walk_in() * z)
+	if spot != Vector2.INF:
+		b.critter.position.x = spot.x   # the one that waits is the dragon
+		a.critter.position.x = spot.x - WALK_IN * z
+		a.y = spot.y
+		b.y = spot.y
 	for st in stands:
 		st.critter.act = ""
 		st.critter.act_pending = ""
@@ -340,6 +405,9 @@ func play() -> void:
 		b.critter.want_facing = -1
 		return
 	pairs._start(scene, stands[0], stands[1], Critter.zoom)
+	if spot != Vector2.INF:   # it comes from the side it is to stand on
+		var p = pairs.active[0]
+		stands[0].critter.position.x = spot.x + p.side * (p.gap + WALK_IN * Critter.zoom)
 
 
 func _length(cr) -> float:
@@ -407,6 +475,8 @@ func _arrive() -> void:
 
 func _keep_on(st: Stand) -> void:
 	# A leap or a tumble stretches further than its walk's end allows for.
+	if spot != Vector2.INF:
+		return
 	var r: Rect2 = CritterView.drawn_rect(st.critter)
 	var over := maxf(0.0, -r.position.x) - maxf(0.0, r.end.x - area.end.x * holder.scale.x)
 	st.spin.position.x += over / holder.scale.x
@@ -454,6 +524,8 @@ func freeze(part: float) -> void:
 		_keep_on(st)
 	playing = false
 	frozen = true
+	if _shade:
+		shade(_dusk)
 	if _vp != null:
 		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
@@ -534,8 +606,11 @@ func _over() -> bool:
 
 
 func shade(colour: Color) -> void:
-	# Its critters as shadows, but for their eyes: somebody is in there.
+	# Its critters as shadows, but for their eyes: somebody is in there. Once
+	# more when it stands still (freeze()): a scene brings things of its own
+	# (a campfire, a pearl, the dragon's other sheets), which would give it away.
 	_shade = true
+	_dusk = colour
 	for i in stands.size():
 		var cr = stands[i].critter
 		var m := Light.shadow(colour if stands.size() == 1 else colour.lightened(0.08) if i == 0 else colour.darkened(0.12))   # two that touch are still two
@@ -550,6 +625,15 @@ func shade(colour: Color) -> void:
 			left.append_array(n.get_children())
 		if cr.eyes_shut != null:
 			cr.eyes_shut.material = Light.shadow(LIDS)   # its own may be a brown that is lost on the shadow
+		var second = cr.get("pair_draw")   # two dragons in their ring are both drawn by one of them
+		for k in second if second is Dictionary else {}:
+			second[k].use_parent_material = false
+			second[k].material = Light.shadow(colour.darkened(0.12) if k != "pearl" else colour.lightened(0.3))
+	for p in pairs.active:
+		for pr in p.get_meta("props", []):
+			pr.node.material = Light.shadow(colour.lightened(0.16))
+			for n in pr.node.get_children():
+				n.use_parent_material = true
 
 
 func _wink(delta: float) -> void:
@@ -593,14 +677,19 @@ func _exit_tree() -> void:
 			if st.critter.has_method("sweep"):
 				# A kind with big sheets keeps each for a minute after it was
 				# last drawn: turning its pages, they would pile up. All but
-				# the last moments' go now.
-				st.critter.sweep(Time.get_ticks_msec() / 1000.0 + float(st.critter.RELEASE_AFTER) - 2.0)
+				# the last moments' go now, and those in a moment.
+				_sweep(st.critter.get_script())
+				get_tree().create_timer(SWEEP + 0.5).timeout.connect(_sweep.bind(st.critter.get_script()))
 			st.critter.queue_free()
 	stands.clear()
 	if not _loaded.is_empty() and not get_tree().process_frame.is_connected(let_go_art):
 		# After the frame, when the sprites have gone. What the next page's
 		# stage draws too stays, and stays on the list, until that one goes.
 		get_tree().process_frame.connect(let_go_art, CONNECT_ONE_SHOT)
+
+
+static func _sweep(kind: Script) -> void:
+	kind.sweep(Time.get_ticks_msec() / 1000.0 + float(kind.RELEASE_AFTER) - SWEEP)
 
 
 static func let_go_art() -> void:

@@ -1,6 +1,6 @@
 # Every page of the Little Beast Behaviour Book
 
-43 pages today. The tier is the least a page can be stamped; rarer critters raise it.
+57 pages today. The tier is the least a page can be stamped; rarer critters raise it.
 
 ## Everyday habits
 
@@ -75,9 +75,7 @@
 |---|---|---|---|---|
 | **The prance** | Unicorns never show off. We have this from the unicorn. | A unicorn. It is a Legendary visitor: a long wait, then a small parade. | Legendary | Legendary |
 
-## Written and waiting for the dragon
-
-These appear by themselves once the dragon's scenes are in the game.
+## Legends: the dragon
 
 | Page | What the book says | How to see it |
 |---|---|---|
@@ -85,13 +83,13 @@ These appear by themselves once the dragon's scenes are in the game.
 | **Smoke rings** | Blows them with great care, and watches each one leave home. | A dragon with nothing much to do. Look for the first small puff. |
 | **Campfire** | There was going to be a story. The panda was asleep before it began. | A dragon and a panda out at once. One of them has brought the fire. |
 | **Lightly toasted** | The squirrel had been saving that acorn. Now it knows what for. | A dragon and a squirrel out at once. Watch what the squirrel has brought. |
-| **Rain, by request** | A small cloud, for one otter. It stood underneath until the cloud ran out. | A dragon and an otter out at once. Somebody is about to get wet. |
+| **Rain, by request** | A small cloud, for one otter. It lay down underneath, to get the most of it. | A dragon and an otter out at once. Somebody is about to get wet. |
 | **Candyfloss** | Spun out of smoke and gone in a moment. The rabbit has formed a queue. | A dragon and a rabbit out at once. Watch what the smoke turns into. |
-| **On a roll** | The two of them rolled past. We lifted our feet. | A dragon and a hedgehog out at once. Give them plenty of room. |
+| **On a roll** | They rolled off opposite ways round a circle. We could see it coming. | A dragon and a hedgehog out at once. Give them plenty of room. |
 | **The scenic route** | The dragon took the unicorn once round the sky, and left the lights on afterwards. | A dragon and a unicorn out at once. If it happens, look up. |
-| **A mouse of smoke** | The kitten caught it, and opened its paws to look. Smoke. | A dragon and a kitten out at once. The kitten has seen something move. |
+| **A mouse of smoke** | The kitten stalked it, pounced on it, and caught a sneeze. | A dragon and a kitten out at once. The kitten has seen something move. |
 | **Good waves today** | Conditions were excellent. Conditions were a dragon. | A dragon and a duckling out at once. The sea is nowhere near. |
-| **A turtle, at speed** | It has never been this fast before. It would like to go again. | A dragon and a turtle out at once. The turtle has always wondered. |
+| **Up in the world** | It has never been this high before. It would like to go again. | A dragon and a turtle out at once. The turtle has always wondered. |
 | **Finders keepers** | Dragons collect gold. Nobody had told the golden kitten. | A dragon and a golden kitten out at once. Gold has been noticed. |
 | **Two dragons** | There are no notes for this one. We put down the pencil and watched. | Two dragons out at once. Hardly anybody has seen it. |
 | **The nip** | At the loveliest moment of all, one of them bit the other on the tail. | Two dragons, and a little luck. They do not always do it. |
