@@ -107,12 +107,13 @@ def _put(sp, p, f, x, z, up):
 
 
 class Clip:
-    def __init__(self, species, name, T, start, end=None, keys=(), add=None, loop=False, story='', fx=None, path=None, still=0, course=None):
+    def __init__(self, species, name, T, start, end=None, keys=(), add=None, loop=False, story='', fx=None, path=None, still=0, course=None, way=None):
         self.species, self.name, self.T, self.loop = species, name, float(T), loop
         self.model = {'duckling': duckling_model, 'turtle': turtle_model}[species]
         self.start = dict(self.model.REST, **start)
         self.end = dict(self.model.REST, **(end if end is not None else start))
         self.add, self.story, self.fx, self.path = add, story, fx, path
+        self.way = way                          # its way along and up, (x, y) at a moment, for a clip that leaves the floor: its feet are left to its keys
         self.course = course                    # which way a walk goes, if not the way its rest faces
         self.still = still                      # a rest: this many drawings, played there and back, nothing trailing
         self.ch = {}
@@ -257,7 +258,7 @@ class Clip:
         return out
 
     def stand(self, p, t):
-        if self.path and self.loop or self.still:
+        if self.path and self.loop or self.still or self.way:
             return p
         for f, w in self.planted().items():
             i = min(max(t, 0) / self.T, 1) * (len(w) - 1)
@@ -343,9 +344,9 @@ def for_kit(clips, poses, fast, model, reach):
         return next((k for k, v in known.items() if all(abs(p[c] - v[c]) < 1e-6 for c in v if not isinstance(v[c], tuple))), None)
     out = {}
     for n, c in clips.items():
-        fps = 7.5 if c.still else 30 if c.path or any(n == f or (f[-1] == '*' and n.startswith(f[:-1])) for f in fast) else 15
+        fps = 7.5 if c.still else 30 if c.path or c.way or any(n == f or (f[-1] == '*' and n.startswith(f[:-1])) for f in fast) else 15
         T = max(2, round(c.T * fps)) / fps                           # whole frames; the clip is stretched the hair it takes
-        way = None
+        way = (lambda t, f=c.way, k=c.T / T: f(t * k)) if c.way else None
         if c.path:
             a = math.radians(c.start['yaw'] if c.course is None else c.course)
             go = (0.0, 1.0) if c.start.get('wall') else (math.sin(a), -math.cos(a) * down)

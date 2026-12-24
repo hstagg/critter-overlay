@@ -145,7 +145,7 @@ def model(pose, kind='common'):
     up = lambda v: b.at(v)
     if nk < 0.97:                                                    # drawn in at all, the front of the shell is in front of what it wears
         s.over, s.over_front = ('shell', 'rim'), float((K.camera() @ H)[2])
-    s.record = dict(head=(H, rh, R), body=up(W(0, 50, 0)), feet={k: (up(v), p[k + 'y'] < 0.5 and p[k + 'e'] > 0.985 and p[k + 'd'] < 0.05) for k, v in feet.items()},
+    s.record = dict(head=(H, rh, R), body=up(W(0, 50, 0)), feet={k: (up(v), p['wall'] % 90 == 0 and p[k + 'y'] < 0.5 and p[k + 'e'] > 0.985 and p[k + 'd'] < 0.05) for k, v in feet.items()},
                     bones=dict(tail=[up(v) for v in tail]),
                     anchors=dict(mouth=up(head + Rh @ np.array([0, -20, rh[2]])), paw=up(feet['fl']), scruff=up(W(0, RIM_TOP + 98, 0)), tail=up(tail[-1]),
                                  seat=up(W(0, RIM_TOP + 98, 0)), door=up(W(0, 34, 104))),

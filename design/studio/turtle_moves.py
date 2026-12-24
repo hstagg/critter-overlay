@@ -435,7 +435,7 @@ _dz = T('3.20')
 DIZ = dict(REST, **feet(dict(_dz[0][1]), _dz[0][2]), stars=1.0)
 _out = [(0.0, *_in[7][1:]), (0.35, dict(_in[7][1], y=DOWN + 6 * UNIT), {**_in[7][2], 'fl': ('E', 0.9, 14, 16, 0, 0)}), (0.5, dict(_in[7][1], roll=-4.0, y=DOWN + 9 * UNIT), {**_in[7][2], 'fl': ('P', 1, 14, 16, 0, 0), 'br': ('P', 1, 0, 14, 0, 0)}),
         (0.75, dict(_in[7][1], y=DOWN + 15 * UNIT), {'fl': ('P', 1, 14, 16, 0, 0), 'br': ('P', 1, 0, 14, 0, 0), 'fr': ('P', 1, 14, 16, 0, 0), 'bl': ('P', 1, 0, 14, 0, 0)}), (1.2, _dz[0][1], _dz[0][2])]
-clip('slide_stop', 1.2, TUCK, DIZ, keys(_out), add=adds(rock(0.02), lambda t, p: p.update(stars=smooth((t - 0.8) / 0.35), starp=240 * (t - 1.2))), story='rocks to a stop, puts its legs down one at a time like a table, then its head')
+clip('slide_stop', 1.2, dict(TUCK, roll=4.0), DIZ, keys(_out), add=adds(rock(0.02), lambda t, p: p.update(stars=smooth((t - 0.8) / 0.35), starp=240 * (t - 1.2))), story='rocks to a stop, puts its legs down one at a time like a table, then its head')
 _r = [(r[0] + 1.0 * q, *r[1:]) for q in (0, 1) for r in (_dz if q == 0 else _dz[1:])]
 clip('dizzy', 1.0, DIZ, None, keys(_dz, lag=0.0), loop=True, add=lambda t, p: p.update(lx=3 * math.cos(TAU * t), ly=3 * math.sin(TAU * t), starp=240 * t), story='the world is still going round, and its head with it')
 clip('dizzy_out', 1.3, DIZ, SIT, keys([_dz[0], (0.3, dict(_dz[0][1], hpitch=0.0, eyel=1.0, eyer=1.0), _dz[0][2]), (0.55, dict(_dz[0][1], roll=9.0, hpitch=0.0, hroll=10.0, eyel=1.25, eyer=1.25), {**_dz[0][2], 'fl': ('L', 1, 14, 30, 10, 0)}), (0.8, *T('3.3')[6][1:]), (1.3, *T('3.3')[-1][1:])]), add=adds(blink(1.0, 1.15), lambda t, p: p.update(stars=1 - smooth((t - 0.2) / 0.3), starp=240 * t)), story='fine. takes one step sideways. sits')
@@ -498,7 +498,7 @@ def climbing(t, p):
     at = np.array([num(r[0]) for r in tb])
     g = lambda j, k=None: float(curve(at, np.array([num(r[j]) if k is None else float(r[j].split('/')[k]) for r in tb]), f))
     sg = -1 if half else 1
-    p.update(pitch=g(2), roll=sg * g(3), y=DOWN + (22 + g(4)) * UNIT, neck=g(5), hyaw=g(6, 0), hpitch=g(6, 1), eyel=1.0, eyer=1.0)
+    p.update(pitch=g(2), roll=sg * g(3), y=DOWN + (22 + g(4)) * UNIT, neck=g(5), hyaw=g(6, 0) - 24, hpitch=g(6, 1), eyel=1.0, eyer=1.0)
     for j, c in ((7, 'fl'), (8, 'fr'), (9, 'bl'), (10, 'br')):
         k = c if not half else {'fl': 'fr', 'fr': 'fl', 'bl': 'br', 'br': 'bl'}[c]
         cells = [leg(r[j]) for r in tb]
@@ -538,7 +538,8 @@ def flail(t, p):
 
 
 clip('falling', 0.3333, FALL, loop=True, add=flail, story='all four feet looking for the floor')
-clip('landing', 1.9, FALL, SIT, [K(0.09, neck=0.25, eyel=0, eyer=0, mouth=0, y=DOWN + 8, pitch=0, yaw=17), K(0.13, y=DOWN, pitch=0, neck=0.12), K(0.62, y=DOWN, neck=0.12, eyel=0, eyer=0), K(0.76, eyel=1.2, eyer=1.2, neck=0.3), K(1.05, eyel=1.2, eyer=1.2, neck=0.3, y=DOWN + 2), K(1.45, neck=0.95, eyel=1.0, eyer=1.0, y=DOWN + 10)]
+FALLING = C['falling'].raw(0.0)
+clip('landing', 1.9, FALLING, SIT, [K(0.09, neck=0.25, eyel=0, eyer=0, mouth=0, y=DOWN + 8, pitch=0, yaw=17), K(0.13, y=DOWN, pitch=0, neck=0.12), K(0.62, y=DOWN, neck=0.12, eyel=0, eyer=0), K(0.76, eyel=1.2, eyer=1.2, neck=0.3), K(1.05, eyel=1.2, eyer=1.2, neck=0.3, y=DOWN + 2), K(1.45, neck=0.95, eyel=1.0, eyer=1.0, y=DOWN + 10)]
      + [q for k in ('fl', 'fr', 'bl', 'br') for q in (K(0.12, **{k + 'e': 0.15, k + 'y': 2.0, k + 'x': SIT[k + 'x'], k + 'z': SIT[k + 'z']}), K(0.95, **{k + 'e': 0.15, k + 'y': 2.0, k + 'x': SIT[k + 'x'], k + 'z': SIT[k + 'z']}), K(1.3, **{k + 'e': SIT[k + 'e'], k + 'y': SIT[k + 'y']}))],
      add=adds(rock(0.13, 5), blink(1.62)), fx=puffs((0.12, 6, 105)), story='shell first: thud, rocks, one look out, sits')
 clip('set_down', 0.6, HELD, SIT, [K(0.22, y=58, neck=0.9, hpitch=8)] + [q for j, k in enumerate(('fr', 'fl', 'br', 'bl')) for q in (K(0.2 + 0.05 * j, **{k + 'x': SIT[k + 'x'], k + 'z': SIT[k + 'z'], k + 'y': 0.0, k + 'e': 1.0}),)], add=rock(0.4, 2), story='put down gently, legs first')
@@ -683,4 +684,49 @@ clip('perch_enjoy', 2.0, PERCH, None, [K(0.4, neck=1.5, hpitch=-14, mouth=0.4), 
 for _q in (('pick_up', 'held', 'set_down'), ('tickle_in', 'tickle', 'tickle_out'), ('slide_stop', 'dizzy', 'dizzy_out'), ('take_off', 'fly', None), ('look_down', 'held', 'look_down')):
     meet(*(C.get(n) for n in _q))
 HELD = C['held'].raw(0.0)
+
+# --- between one thing and the next: nothing is cut to ----------------------------------------------------------------
+UP = lambda t: 90 * smooth((t - 0.25) / 1.0)
+
+
+UP_X = lambda t: 150 * smooth((t - 0.35) / 0.95)
+UP_Y = lambda t: 60 * math.sin(math.radians(UP(t))) + 50 * smooth((t - 1.15) / 0.35)
+HIND = dict(bl=((0.40, 0.56), (0.78, 0.94), (1.18, 1.36)), br=((0.59, 0.75), (0.97, 1.13), (1.32, 1.50)))      # its hind steps: when each leaves the floor and lands; the last lands on the wall
+
+
+def heaving(t, p):
+    """Up on its hind legs with its front claws on the wall, then it walks the rest of itself up after them. Its hind feet
+    stay where they step on the real floor, whatever its own floor is doing."""
+    p['wall'] = UP(t)
+    w = math.radians(p['wall'])
+    under = lambda q: UP_X(q) - 60 * math.cos(math.radians(UP(q)))
+    for c, steps in HIND.items():
+        at, up, u = -60.0, 0.0, 0.0                                      # along the floor, off it, how far onto the wall
+        for k, (a, b) in enumerate(steps):
+            if t < a:
+                break
+            q = smooth((t - a) / (b - a))
+            if k == 2:
+                u = q
+            else:
+                at += (under((b + steps[k + 1][0]) / 2) - at) * q
+            up = 13 * math.sin(math.pi * min(1.0, (t - a) / (b - a)))
+        dx, dy = at - UP_X(t), up * (1 - u) - UP_Y(t)
+        along, off = dx * math.cos(w) + dy * math.sin(w), -dx * math.sin(w) + dy * math.cos(w)
+        p[c + 'x'] = -along * (1 - u) + C['climb'].raw(0.0)[c + 'x'] * u
+        p[c + 'y'] = off * (1 - u) + up * u
+        p[c + 'p'] = FLAT * math.degrees(w) * (1 - u)
+
+
+FLAT = -0.8
+both = lambda ks, **v: {k + c: x for k in ks for c, x in v.items()}
+clip('wall_on', 1.6, STAND, C['climb'].raw(0.0), [K(0.22, neck=1.25, pitch=-3, **both(('fl', 'fr'), y=0.0)), K(0.42, y=48, **both(('fl', 'fr'), y=26.0, p=-20.0)), K(0.85, neck=1.3, eyel=1, eyer=1, **both(('fl',), y=22.0, p=-20.0)),
+     K(0.95, eyel=0, eyer=0, neck=1.05), K(1.0, **both(('fl',), y=0.0, p=0.0)), K(1.02, **both(('fr',), y=22.0, p=-20.0)), K(1.16, eyel=0, eyer=0, **both(('fr',), y=0.0, p=0.0)), K(1.24, eyel=1.1, eyer=1.1, y=44)], add=heaving,
+     way=lambda t: (UP_X(t), UP_Y(t)), story='front claws first, then the house, one shove at a time')
+clip('wall_off', 0.5, C['climb'].raw(0.0), FALLING, [K(0.12, eyel=1.3, eyer=1.3, neck=0.6, y=48, wall=90, **both(('fl', 'fr', 'bl', 'br'), y=4.0)), K(0.46, wall=0)],
+     way=lambda t: (-90 * smooth((t - 0.10) / 0.36), -750 * max(0.0, t - 0.14) ** 2), story='every claw at once')
+clip('fly_down', 1.0, C['fly'].raw(0.0), STAND, [K(0.45, eyel=1, eyer=1, neck=1.15, hpitch=14)] + [K(0.55 + 0.05 * j, **both((k,), y=0.0, p=0.0, e=1.0, x=STAND[k + 'x'], z=STAND[k + 'z'])) for j, k in enumerate(('bl', 'br', 'fl', 'fr'))]
+     + [K(0.70, y=DOWN + 8 * UNIT, neck=0.75, eyel=0, eyer=0, hpitch=6), K(0.84, y=DOWN + 14 * UNIT, eyel=0, eyer=0), K(0.9, eyel=1, eyer=1)], story='glides in, legs down, and settles on them')
+clip('let_go', 0.26, HELD, FALLING, [K(0.1, eyel=1.35, eyer=1.35, neck=0.8)], story='oh')
+clip('flung', 0.3, HELD, C['thrown'].raw(0.0), [K(0.1, eyel=1.3, eyer=1.3), K(0.18, eyel=0, eyer=0, neck=0.3)], story='shuts the door on the way')
 CLIPS = C

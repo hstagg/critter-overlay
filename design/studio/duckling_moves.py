@@ -470,13 +470,14 @@ clip('held', 0.67, HELD, loop=True, add=paddle(0.67), story='dangles, paddling t
 HELD = C['held'].raw(0.0)                     # a loop is met on its first drawing, paddles and all, not on the pose it is built from
 clip('pick_up', 0.34, STAND, HELD, R(0.10, 0.0, body=(20, -10, 0), h=10, head=(10, -10, 0), n=0.95, u=26, w=(1, 86, 0), tail=(-30, 0), eyes=1.35, beak=0.7, lu=6, ru=6, lp=40, rp=40, sq=1.10),
      R(0.22, w=(0.8, 60, 0), eyes=1.3, beak=0.3), story='oh!')
-THROWN = dict(REST, **P(body=(10, 0, 0), h=0, head=(4, -4, 0), n=0.2, u=-8, f=-8, w=(1, 90, 0), tail=(20, 0), feet=(31, 14), lp=-28, rp=-28, eyes=1.3, beak=0.75, y=66))
-clip('thrown', 0.25, THROWN, loop=True, add=lambda t, p: p.update(wlr=90 + 24 * math.sin(TAU * t / 0.125), wrr=90 - 24 * math.sin(TAU * t / 0.125), lu=6 * math.sin(TAU * t / 0.25), ru=-6 * math.sin(TAU * t / 0.25), ts=9 * math.sin(TAU * t / 0.125), tf=26),
+THROWN = dict(REST, **P(body=(10, 0, 0), h=0, head=(4, -4, 0), n=0.2, u=-8, f=-8, w=(1, 90, 0), tail=(20, 0), feet=(31, 14), lp=-28, rp=-28, eyes=1.3, beak=0.75, y=66, tf=26.0))
+clip('thrown', 0.25, THROWN, loop=True, add=lambda t, p: p.update(wlr=90 + 24 * math.sin(TAU * t / 0.125), wrr=90 - 24 * math.sin(TAU * t / 0.125), lu=6 * math.sin(TAU * t / 0.25), ru=-6 * math.sin(TAU * t / 0.25), ts=9 * math.sin(TAU * t / 0.125)),
      story='a fluffy cannonball that has regretted this')
 FALL = dict(REST, **P(body=(20, -8, 0), h=20, head=(10, 8, 0), n=0.5, u=49, w=(1, 100, -10), tail=(25, 0), feet=(31, 20), lu=30, ru=30, lp=-14, rp=-14, eyes=1.3, beak=0.35))
 clip('falling', 0.25, FALL, loop=True, add=lambda t, p: (flaps(-9, 99, 8.0, (1, 128, -8), (1, 70, 5), 3.0)(t, p), p.update(lu=p['lu'] + 5 * math.sin(TAU * t / 0.25), ru=p['ru'] - 5 * math.sin(TAU * t / 0.25))),
      story='coming down on stubby wings that nearly work')
-clip('landing', 1.0, FALL, STAND,
+FALLING = C['falling'].raw(0.0)
+clip('landing', 1.0, FALLING, STAND,
      R(0.08, 0.0, body=(20, -4, 0), h=4, head=(10, 8, 0), n=0.5, u=8, w=(1, 118, 0), lu=0, ru=0, lp=-8, rp=-8, eyes=1.3),
      R(0.16, 0.02, body=(24, 14, 0), h=-8.5, head=(14, 15, 0), n=0.0, u=-24, w=(0.9, 62, 0), feet=(33, 34), tail=(-5, 0), eyes=0.0, beak=0.5, sq=0.84, lp=0, rp=0),
      R(0.30, 0.02, body=(30, 0, 0), h=4, head=(18, -6, 0), n=0.6, u=8, w=(0.8, 82, 0), tail=(15, 0), eyes=1.25, beak=0.2, sq=1.07, lu=6, ru=6, lp=18, rp=18, feet=(28, 16)),
@@ -761,5 +762,19 @@ def bumped(name, late):
 
 bumped('bump-a', 0.0)
 bumped('bump-b', 0.05)
+
+# --- between one thing and the next: nothing is cut to ----------------------------------------------------------------
+wings = lambda s, r: dict(wls=s, wrs=s, wlr=r, wrr=r)
+clip('wall_on', 0.64, STAND, C['climb'].raw(0.0),                                   # a run-up's last hop: the wall comes up to meet its feet
+     K(0.12, y=50, pitch=12, hu=112, hf=36, sq=0.92, **wings(0.2, 20)), K(0.20, y=72, pitch=-16, hu=152, hf=30, sq=1.06, eyes=1.25, wall=0, hroll=0, lu=0, ru=0, lp=30, rp=30, **wings(1, 100)),
+     K(0.32, y=72, hu=126, hf=56, wall=50, hroll=-34, lu=16, ru=16, lp=-20, rp=-20, **wings(1, 40)), K(0.43, y=52, hu=86, hf=80, sq=0.9, eyes=0, wall=90, hroll=-72, lu=0, ru=0, lp=0, rp=0, **wings(1, 120)), K(0.49, eyes=0),
+     K(0.54, y=68, sq=1.03, eyes=1.2), way=lambda t: (100 * smooth((t - 0.2) / 0.23), 70 * smooth((t - 0.2) / 0.23)), story='one hop, and the wall is the floor')
+clip('wall_off', 0.44, C['climb'].raw(0.0), FALLING, K(0.10, y=52, sq=0.93, eyes=1.35, **wings(0.9, 60)), K(0.17, y=74, sq=1.05, wall=90, hroll=-66, lu=0, ru=0, lp=26, rp=26, **wings(1, 130)), K(0.40, wall=0),
+     way=lambda t: (-62 * smooth((t - 0.10) / 0.30), -750 * max(0.0, t - 0.12) ** 2), story='pushes off, and there is nothing there')
+clip('fly_down', 0.66, HOVER, STAND, K(0.22, lp=-24, rp=-24), K(0.34, y=70, hu=146, lu=0, ru=0, lp=0, rp=0), K(0.42, y=50, hu=114, hf=36, pitch=8, sq=0.92, eyes=0, **wings(0.7, 60)), K(0.52, y=66, hu=147, sq=1.02, eyes=0), K(0.57, eyes=1),
+     add=flaps(-9, 0.30, 8.0, (1, 128, -10), (1, 44, 10), 3.0), story='down it comes, faster than it meant to')
+clip('let_go', 0.2, HELD, FALLING, K(0.07, eyes=1.4, **wings(1, 120)), story='oh no')
+clip('flung', 0.14, HELD, THROWN, K(0.06, eyes=1.4), story='and it is off')
+clip('tumble', 0.2, THROWN, FALLING, K(0.08, roll=14, hroll=-8), story='runs out of go')
 clip('set_down', 0.45, HELD, STAND, R(0.14, 0.02, body=(40, 4, 0), h=8, head=(20, 6, 0), n=0.4, u=16, w=(0.6, 60, 0), lu=10, ru=10), K(0.22, lu=0, ru=0, lp=0, rp=0), R(0.27, 0.02, body=(66, 6, 0), h=-5.5, head=(30, 10, 0), n=0.1, u=-16, w=(0.4, 30, 0)), R(0.38, body=(74, -4, 0), h=1, head=(35, -4, 0), n=0.5, w=FOLD), story='put down gently')
 CLIPS = C

@@ -34,19 +34,19 @@ FILM = dict(
         directions=[('walk_towards', 5), ('walk_34', 5), ('walk', 5), ('walk_34_away', 5), ('walk_away', 5)],
         resting=['stand', 'stand_to_sit', 'sit', 'sit_and_look', 'listen', 'tuft_flick', 'yawn', 'sit_to_loaf', 'loaf', 'loaf_to_nap', 'nap', 'nap_to_sit', 'sneeze', 'sit_to_stand', 'stand'],
         busy=['stand', 'preen', 'groom', 'stretch', 'scratch', 'shake_off', 'peck_ground', 'stand'],
-        glad=['stand', 'hello', 'hop', 'celebrate', 'dance_in', ('dance', 1), 'dance_out', 'tickle', 'sit', 'sit_to_stand', 'take_off', ('fly', 3), 'landing', 'stand'],
-        handled=['stand', 'pick_up', ('held', 3), ('thrown', 4), ('falling', 3), 'landing', 'dizzy', 'pick_up', ('held', 2), 'set_down', 'stand'],
-        climbing=[('climb', 5)]),
+        glad=['stand', 'hello', 'hop', 'celebrate', 'dance_in', ('dance', 1), 'dance_out', 'tickle', 'sit', 'sit_to_stand', 'take_off', ('fly', 3), 'fly_down', 'stand'],
+        handled=['stand', 'pick_up', ('held', 3), 'let_go', ('falling', 3), 'landing', 'stand', 'pick_up', 'held', 'flung', ('thrown', 4), 'tumble', ('falling', 2), 'landing', 'dizzy', 'pick_up', ('held', 2), 'set_down', 'stand'],
+        climbing=['stand', 'wall_on', ('climb', 4), 'wall_off', ('falling', 2), 'landing', 'stand']),
     turtle=dict(
         walking=['stand', 'stand_to_walk', ('walk', 4), 'walk_to_stand', 'turn', 'stand_to_walk', ('walk', 3), 'walk_to_stand', 'stand'],
         directions=[('walk_towards', 3), ('walk_34', 3), ('walk', 3), ('walk_34_away', 3), ('walk_away', 3)],
         shell=['sit', 'tuck_in', ('tucked', 2), 'peek_slow', 'tuck_in', 'tucked', 'peek_eye', 'tuck_in', 'tucked', 'peek_false', 'sit'],
         resting=['stand', 'stretch', 'stand_to_sit', 'sit', 'sit_and_look', 'listen', 'yawn', 'sneeze', 'shake_off', 'sit_to_nap', 'nap', 'nap_to_sit', 'sit_to_stand', 'stand'],
-        glad=['sit', 'hello', 'tickle_in', ('tickle', 4), 'tickle_out', 'celebrate', 'dance_in', ('dance', 4), 'dance_out', 'sit_to_stand', 'take_off', ('fly', 3)],
-        handled=['sit', 'pick_up', ('held', 2), ('thrown', 2), 'slide_stop', ('dizzy', 3), 'dizzy_out', 'pick_up', 'held', 'set_down', ('falling', 4), 'landing', 'sit'],
-        climbing=['climb', 'climb_slip', ('climb', 2)],
+        glad=['sit', 'hello', 'tickle_in', ('tickle', 4), 'tickle_out', 'celebrate', 'dance_in', ('dance', 4), 'dance_out', 'sit_to_stand', 'take_off', ('fly', 3), 'fly_down', 'stand'],
+        handled=['sit', 'pick_up', ('held', 2), 'flung', ('thrown', 2), 'slide_stop', ('dizzy', 3), 'dizzy_out', 'pick_up', 'held', 'set_down', 'sit', 'pick_up', 'held', 'let_go', ('falling', 4), 'landing', 'sit'],
+        climbing=['stand', 'wall_on', 'climb', 'climb_slip', ('climb', 2), 'wall_off', ('falling', 3), 'landing', 'sit'],
         riding=['perch', 'perch_enjoy', 'perch_grip_in', ('perch_grip', 3), 'perch_grip_out', 'perch', 'perch_duck', 'perch']))
-JUMPS = {('fly', 'landing'), ('held', 'thrown'), ('thrown', 'falling'), ('thrown', 'slide_stop'), ('falling', 'landing'), ('set_down', 'falling')}      # the game moves or drops it here
+JUMPS = set()                                 # nothing is cut to
 
 
 def module(name):
@@ -133,7 +133,7 @@ def film(sp, parts, look='common'):
         for a, b in zip(names, names[1:]):
             if (a, b) not in JUMPS and name != 'directions' and a != 'turn' and ends(m, a, b) > 1.0:
                 print(f'   {name}: {a} and {b} do not meet by {ends(m, a, b):.1f}')
-        print(S.film(name, [S.Actor(m, rows, look=look)], out))
+        print(S.film(name, [S.Actor(m, rows, look=look)], out, wall={'duckling': 100, 'turtle': 150}[sp] if name == 'climbing' else None))
 
 
 ANIMAL = dict(
