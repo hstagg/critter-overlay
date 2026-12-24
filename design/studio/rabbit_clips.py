@@ -524,10 +524,82 @@ clip('bolt', act(0.40, [
     path=lambda t: _goes(t)['q']), 0.40, 'crouch', None, fps=30, path=lambda t: _goes(t)['q'], note='ends as bound 0 in a mirror')
 SKID = lambda t: (0.30 * HW * (1 - (1 - min(1.0, t / 0.4)) ** 2), 0)
 clip('bound-stop', act(0.9, [
-    (0, bound(0)), (0.10, dict(hip=(0, 38, -14), chest=(0, 46, 6), hunch=66.0, head=(0, 104, 14), hpitch=6.0, ear_l=-6.0, ear_r=-10.0, worry=0.6, fl=(10, 0, 50), fr=(-10, 0, 54), fl_p=0.0, fr_p=0.0)), (0.26, dict(hip=(0, 30, -20), chest=(0, 48, 2), hunch=60.0, head=(0, 102, 12), ear_l=20.0, ear_r=16.0, fat=1.03)),
+    (0, bound(0)), (0.13, dict(hip=(0, 38, -14), chest=(0, 46, 6), hunch=66.0, head=(0, 104, 14), hpitch=6.0, ear_l=-6.0, ear_r=-10.0, worry=0.6, fl=(10, 0, 50), fr=(-10, 0, 54), fl_p=0.0, fr_p=0.0)), (0.26, dict(hip=(0, 30, -20), chest=(0, 48, 2), hunch=60.0, head=(0, 102, 12), ear_l=20.0, ear_r=16.0, fat=1.03)),
     (0.42, but(STAND, hip=(0, 33, -20), chest=(0, 40, 14), head=(0, 104, 28), ear_l=6.0, ear_r=4.0, wide=1.08, worry=0.4)), (0.56, dict(ear_l=-4.0, ear_r=-4.0, hyaw=4.0, look=(-3.0, 0.0), head=(0, 107, 34), worry=0.0)), (0.72, {}), (0.9, STAND)],
     dict(fl=[(0, 0.16, [(0.08, (10, 12, 52), 14)]), (0.40, 0.54, 6)], fr=[(0, 0.14, [(0.07, (-10, 12, 54), 14)]), (0.36, 0.50, 6)], bl=[(0, 0.12, [(0.06, (25, 9, 8), -10)]), (0.44, 0.58, 5)], br=[(0, 0.13, [(0.06, (-25, 9, 10), -10)]), (0.47, 0.61, 5)]),
     path=SKID, over=nosing((0.5, 0.85))), 0.9, 'bound', 'stand', path=SKID)
+# --- flying, for the aviator cap: by its ears. Two tries, a jump, and it hangs from them, paddling; down again under them, held out like a parachute ----------
+HIGH, BEAT = 102.0, 1 / 3                                                # the game's 46 px; three beats a second
+ALOFT = but(SIT, yaw=16.0, hyaw=2.0, hip=(0, 42, -4), chest=(0, 83, 3), hunch=16.0, head=(0, 131, 14), hpitch=6.0, fl=(24, 66, 32), fr=(-24, 66, 32), fl_p=-6.0, fr_p=-6.0, bl=(20, 9, 20), br=(-20, 9, 20), bl_p=-40.0, br_p=-40.0,
+            tail=6.0, ear_l=0.0, ear_r=0.0, ear_bl=0.0, ear_br=0.0, wing=1.0, wide=1.05, mouth=0.4, grin=1.0)
+WINGS = keyed([(0, dict(q=(34.0,))), (0.13, dict(q=(108.0,))), (BEAT, dict(q=(34.0,)))])      # quick down, slower up
+
+
+def beating(t):
+    """How far down the ears are, how far their tips are left behind, and the body's rise on each beat."""
+    r = t % BEAT
+    a, was = WINGS(r)['q'][0], WINGS((t - 0.045) % BEAT)['q'][0]
+    return a, 1.1 * (was - a), -4.5 * math.cos(TAU * (r / BEAT - 0.12))
+
+
+def wings(t, k=1.0):
+    """over() for ears that beat; they are written as 0 in the keys while this is at full strength."""
+    a, c, y = beating(t)
+    return dict(ear_wl=a * k, ear_wr=a * k, ear_cl=c * k, ear_cr=c * k, y=(y + 4.5) * k, head=(0, -0.25 * y * k, 0))
+
+
+def paddling(t, k=1.0):
+    s, c = math.sin(TAU * 1.5 * t), math.cos(TAU * 1.5 * t)
+    w = math.sin(TAU * t / 2.0)
+    return dict(bl=(0, 8 * s * k, 9 * c * k), br=(0, -8 * s * k, -9 * c * k), bl_p=16 * s * k, br_p=-16 * s * k, fl=(0, -4 * s * k, 0), fr=(0, 4 * s * k, 0), lean=6 * w * k, hip=(-5 * w * k, 0, 0), hroll=-3 * w * k, hyaw=12 * w * k, look=(2.0 * w * k, -1.5 * k))
+
+
+FLOAT = but(ALOFT, ear_wl=0.0, ear_wr=0.0)
+clip('fly', lambda t: add(dict(FLOAT), both(wings, paddling, blink(1.3))(t)), 2.0, None, None, loop=True, path=lambda t: (0.0, 0.0))
+A0 = POSES['aloft'] = CLIPS['fly'].pose(0.0)
+CLIPS['fly'].a = CLIPS['fly'].b = 'aloft'
+OFFS, IN_T = 0.97, 28 / 15                                               # it leaves the ground here; a beat ends at 1.0 and every third of a second after
+
+
+def _rise(t):
+    if 0.60 < t < 0.83:
+        return 0.0, 15 * 4 * (u := (t - 0.60) / 0.23) * (1 - u)
+    u = min(1.0, max(0.0, (t - OFFS) / (IN_T - OFFS)))
+    return 0.0, HIGH * (1 - (1 - u) ** 2.1)
+
+
+UPE, LOW = dict(ear_wl=36.0, ear_wr=36.0, ear_l=0.0, ear_r=0.0, ear_bl=0.0, ear_br=0.0), dict(hip=(0, 28, -15), chest=(0, 42, 11), head=(0, 96, 21), fat=1.05)
+DOWNE = dict(ear_wl=108.0, ear_wr=108.0)
+_live = lambda t: float(K.ease((t - 1.0) / 0.12)) if t < 1.12 else 1.0
+clip('fly-in', act(IN_T, [
+    (0, SIT), (0.12, dict(look=(0.0, 4.0), hpitch=11.0, head=(0, 110, 17), wide=1.10, wing=0.5)), (0.30, but(SIT, **LOW, **UPE, wing=1.0, hpitch=8.0, look=(0.0, 3.0))),
+    (0.41, dict(DOWNE, hip=(0, 36, -13), chest=(0, 57, 7), head=(0, 116, 17), fat=0.98, bl_p=-14.0, br_p=-14.0)), (0.55, but(SIT, **LOW, **UPE, wing=1.0, lid_l=0.2, lid_r=0.2)),
+    (0.66, dict(DOWNE, hip=(0, 37, -13), chest=(0, 60, 6), head=(0, 119, 16), fat=0.97)), (0.80, but(SIT, **LOW, **UPE, wing=1.0)), (0.88, dict(hip=(0, 25, -15), chest=(0, 35, 13), head=(0, 86, 23), fat=1.08, ear_wl=26.0, ear_wr=26.0, lid_l=1.0, lid_r=1.0, tight=1.0)),
+    (1.00, but(ALOFT, **DOWNE, tight=1.0, lid_l=1.0, lid_r=1.0, mouth=0.0, grin=0.0, yaw=6.0, hip=(0, 40, -8), chest=(0, 76, 3), head=(0, 131, 14), bl=(28, 2, 8), br=(-28, 2, 8), bl_p=-62.0, br_p=-62.0, fat=0.97)),
+    (1.13, but(FLOAT, tight=1.0, lid_l=1.0, lid_r=1.0, mouth=0.0, grin=0.0, yaw=9.0, bl=(22, 0, 2), br=(-22, 0, 2), bl_p=-70.0, br_p=-70.0)), (1.34, {}), (1.44, dict(lid_l=0.0, lid_r=0.0, tight=0.0, wide=1.18, look=(0.0, -4.0), hpitch=-2.0)),
+    (1.62, but(FLOAT, wide=1.12, look=(0.0, -3.0), hpitch=0.0, mouth=0.2, grin=0.5)), (IN_T, FLOAT)],
+    {**{f: [(0.595, 0.835, 0.1), (OFFS, IN_T, [(1.02, (s * 26, 50, 26), -10), (1.30, (s * 27, 64, 28), -6)])] for f, s in (('fl', 1), ('fr', -1))},
+     **{f: [(0.605, 0.83, 0.1), (OFFS, IN_T, [(1.04, (s * 26, 1, 2), -66), (1.30, (s * 22, 1, 4), -66)])] for f, s in (('bl', 1), ('br', -1))}}, path=_rise,
+    over=lambda t: both(lambda t: wings(t - 1.0 + 2 / 15, _live(t)), lambda t: paddling(t - IN_T, float(K.ease((t - 1.35) / 0.5))))(t) if t > 1.0 else {}), IN_T, 'sit', 'aloft', path=_rise)
+OUT_T, DOWN_AT = 1.8, 1.10
+_sink = lambda t: (0.0, -HIGH * float(K.ease((t - 0.10) / 0.5) * 0.18 + 0.82 * min(1.0, max(0.0, (t - 0.22) / (DOWN_AT - 0.22))) ** 1.15) if t < DOWN_AT else -HIGH)
+CHUTE = dict(ear_wl=60.0, ear_wr=60.0, ear_cl=26.0, ear_cr=26.0)
+
+
+def _under(t):
+    """The ears' edges shiver as the air goes by, and it swings a little beneath them."""
+    k = hold(t, 0.24, 1.08, 0.2, 0.06)
+    s, w = math.sin(TAU * 7.5 * t), math.sin(TAU * (t - 0.24) / 0.84)
+    return dict(ear_cl=5 * s * k, ear_cr=-5 * s * k, lean=7 * w * k, hip=(-6 * w * k, 0, 0))
+
+
+clip('fly-out', act(OUT_T, [
+    (0, A0), (0.13, dict(ear_wl=112.0, ear_wr=112.0, ear_cl=-14.0, ear_cr=-14.0, y=6.0, look=(0.0, -4.0), hpitch=-3.0, bl=(20, 9, 22), br=(-20, 9, 22), bl_p=-36.0, br_p=-36.0)), (0.30, but(ALOFT, **CHUTE, y=2.0, look=(0.0, -4.0), hpitch=-4.0, mouth=0.2, grin=0.6, wide=1.10, yaw=10.0)),
+    (0.80, dict(yaw=4.0, mouth=0.0, grin=0.0, look=(0.0, -3.0), hip=(0, 40, -10), chest=(0, 72, 5), head=(0, 122, 17), bl=(30, 2, 16), br=(-30, 2, 16), bl_p=8.0, br_p=8.0, fl=(14, 40, 34), fr=(-14, 40, 34))), (1.06, but(SIT, **CHUTE, y=0.0, wing=1.0, hip=(0, 38, -13), chest=(0, 60, 7), head=(0, 115, 18), wide=1.08, look=(0.0, -2.0))),
+    (1.20, but(SIT, **LOW, wing=1.0, ear_wl=30.0, ear_wr=30.0, ear_cl=30.0, ear_cr=30.0, lid_l=1.0, lid_r=1.0)), (1.36, but(SIT, wing=0.3, chest=(0, 53, 8), head=(0, 112, 17), happy=1.0, lid_l=1.0, lid_r=1.0, ear_l=6.0, ear_r=-4.0, ear_wl=4.0, ear_wr=70.0, hroll=5.0)),
+    (1.52, dict(ear_wr=58.0, wing=0.0)), (1.66, dict(ear_wr=0.0, ear_r=-14.0, hroll=0.0, head=(0, 107, 19))), (OUT_T - 0.001, but(SIT, happy=1.0)), (OUT_T, SIT)],
+    {**{f: [(0.0, 1.16, [(0.30, (s * 24, 66, 32), -6), (0.80, (s * 14, 38, 34), -14)])] for f, s in (('fl', 1), ('fr', -1))}, **{f: [(0.0, DOWN_AT, [(0.30, (s * 20, 8, 22), -34), (0.80, (s * 30, 4, 18), 6), (1.05, (s * 31, 4, 18), 4)])] for f, s in (('bl', 1), ('br', -1))}},
+    path=_sink, over=_under, lag=dict(ear_l=0.05, ear_r=0.05)), OUT_T, 'aloft', 'sit', path=_sink)
 _turn = CLIPS['turn'].pose
 CLIPS['turn'].pose = lambda t: but(_turn(t), light=1 if t < 0.30 else -1)                 # the light changes sides while its eyes are shut
 
