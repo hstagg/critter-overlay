@@ -109,10 +109,12 @@ Findings along the way:
   those logs useful.
 - Runs from source and the tests write to the same log folder as the
   installed app, so they rotate its real logs out. Known issue.
-- A close request reaches the app only through a visible window. With
-  every critter hidden (paused, asleep in the cottage, none out),
-  `taskkill` without `/f` does not reach it, and logoff is untested. The
-  60 s autosave is the backstop; S4 checks both.
+- A close request (`taskkill` without `/f`) makes the app save and quit,
+  critters out or not: 10 of 10 on the built app, 24 Dec 2026. (This said it
+  did not arrive with nobody out.) With the welcome or the report window up,
+  that window gets it and closes only itself, and the app runs on: 5 of 5.
+  Not measured: paused, asleep in the cottage, and signing out of Windows,
+  where the 60 s autosave is the backstop.
 - No test compiled `main.gd`, so a type error there passed CI.
   `compile_test.gd` now loads every script.
 - T4 (Start over) must keep `system.v2_seen_done`, or the v2.0 Seen Log
