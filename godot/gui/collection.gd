@@ -486,6 +486,8 @@ func _card(sp: String, c: Dictionary) -> Control:
 	critter.idles = Species.row(sp)["idles"]
 	if met_variant(sp) != "":
 		critter.set_variant(met_variant(sp))   # a colour met, never one still secret
+	elif critter.has_method("set_variant"):
+		critter.set_variant(Species.variants(sp)[0])   # always the same shadow, not another colour's art each time
 	var holder := Node2D.new()   # scaled down if the critter would not fit the well
 	vp.add_child(holder)
 	holder.add_child(critter)
