@@ -158,3 +158,8 @@ of two shadows one is darker, so two that touch are still two, and shut eyes are
 one colour; about twenty notes and hints that spoiled their joke, needed a second
 read or could sound unkind ("Belly up" is "Sunny side up"). Left for later, past
 about a hundred pages: chapter headings that fold or stay in sight in long lists.
+
+**After the rounds, a code review and a hostile tester.** The look is as it was.
+A full book says so; an empty list says why it is empty; the front offers nothing
+that a setting has switched off; a note waits for a player who is away, and few
+come to those who ask for few. The dragon's pages were played in a trial merge.
