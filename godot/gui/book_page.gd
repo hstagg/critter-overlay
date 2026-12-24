@@ -514,6 +514,7 @@ func _spread() -> Control:
 	open.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var under := Under.new()
 	under.board = _board()
+	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	open.add_child(under)
 	open.add_child(K.margins(both, 0, 0, EDGE, EDGE))
 	var fold := Fold.new()
