@@ -30,7 +30,7 @@ That is one version of each. A version is the same frames in other colours, exce
 - **The ball shuts completely.** Today's leaves one eye showing. Shut, the peek has something to give: the nose, then one eye,
   then the face. Leaving the eye out would be friendlier and duller.
 - **A thrown hedgehog lands as a ball and rolls**; one that falls lands on its feet.
-- **Glasses come off in the shut ball**, and are back with the first eye. The hat stays on.
+- **Glasses come off in the shut ball**, and are back when both eyes are out (`worn` in `rabhog_wear.py` has the rule). The hat stays on.
 - **The rabbit washes one ear at a time**, both paws on it, apart from its face-wash.
 - **The one being washed leans into it.** Leaning away, as it did at first, read as dislike.
 
