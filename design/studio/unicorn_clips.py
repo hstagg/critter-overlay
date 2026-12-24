@@ -334,10 +334,11 @@ clip('loaf-up', act(1.4, [
     dict(fr=[(0.14, 0.44, 12), (0.82, 1.0, 5)], fl=[(0.46, 0.74, 12), (0.94, 1.12, 5)], br=[(0.52, 0.76, 4), (0.86, 1.04, 4)], bl=[(0.60, 0.78, 4), (0.98, 1.14, 4)]), lag=EARS), 1.4, 'loaf', 'sit', fps=15)
 clip('fall-asleep', seat([
     (0, LOAF), (0.5, dict(head=(0, 84, 65), hpitch=-4.0, lid_l=0.5, lid_r=0.5, ear_wl=14.0, ear_wr=14.0)), (0.78, dict(head=(0, 72, 70), hpitch=-9.0, lid_l=0.85, lid_r=0.85)),
-    (0.96, dict(head=(0, 90, 62), hpitch=5.0, lid_l=0.1, lid_r=0.1, ear_l=8.0, ear_r=8.0)), (1.25, dict(head=(0, 87, 63), hpitch=2.0, lid_l=0.5, lid_r=0.5, ear_l=0.0, ear_r=0.0)), (1.95, but(NAP, head=(0, 47.5, 79))), (2.4, NAP)]), 2.4, 'loaf', 'nap', fps=15)
+    (0.96, dict(head=(0, 90, 62), hpitch=5.0, lid_l=0.1, lid_r=0.1, ear_l=8.0, ear_r=8.0)), (1.25, dict(head=(0, 87, 63), hpitch=2.0, lid_l=0.5, lid_r=0.5, ear_l=0.0, ear_r=0.0)), (1.40, dict(fl=(22, 8, 64), fl_p=-34.0)), (1.56, dict(fl=NAP['fl'], fl_p=0.0, fl_w=8.0, fr=(-22, 8, 62), fr_p=-34.0, head=(0, 83, 68))), (1.74, dict(fr=NAP['fr'], fr_p=0.0, fr_w=8.0)),
+    (2.06, but(NAP, head=(0, 61.5, 76))), (2.5, NAP)]), 2.5, 'loaf', 'nap', fps=15)      # it puts its front legs out, one and then the other, and its chin down on them
 clip('wake', seat([
-    (0, NAP), (0.28, dict(ear_r=8.0, ear_wr=4.0)), (0.55, dict(head=(0, 64, 73), hpitch=3.0, hroll=3.0, lid_l=0.55, lid_r=0.65)), (0.75, dict(lid_l=1.0, lid_r=1.0, ear_l=6.0, ear_wl=4.0)),
-    (1.10, dict(head=(0, 106, 55), hpitch=12.0, hroll=0.0, lid_l=0.25, lid_r=0.25, ear_l=10.0, ear_r=10.0, ear_wl=0.0, ear_wr=0.0)), (1.6, LOAF)], over=blink(1.34, d=0.2)), 1.6, 'nap', 'loaf', fps=15)
+    (0, NAP), (0.28, dict(ear_r=8.0, ear_wr=4.0)), (0.55, dict(head=(0, 74, 72), hpitch=3.0, hroll=3.0, lid_l=0.55, lid_r=0.65)), (0.75, dict(lid_l=1.0, lid_r=1.0, ear_l=6.0, ear_wl=4.0)),
+    (0.86, dict(fr=(-22, 9, 62), fr_p=-36.0, head=(0, 90, 64))), (1.02, dict(fr=LOAF['fr'], fr_p=LOAF['fr_p'], fr_w=LOAF['fr_w'], fl=(22, 9, 64), fl_p=-36.0)), (1.18, dict(fl=LOAF['fl'], fl_p=LOAF['fl_p'], fl_w=LOAF['fl_w'], head=(0, 106, 55), hpitch=12.0, hroll=0.0, lid_l=0.25, lid_r=0.25, ear_l=10.0, ear_r=10.0, ear_wl=0.0, ear_wr=0.0)), (1.6, LOAF)], over=blink(1.34, d=0.2)), 1.6, 'nap', 'loaf', fps=15)
 
 # --- small moves, sitting ------------------------------------------------------------------------------------------------------------------------------------
 clip('wake_up', seat([

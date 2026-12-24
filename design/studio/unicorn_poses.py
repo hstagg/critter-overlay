@@ -8,7 +8,7 @@ LOAF = dict(                                                            # down, 
     STAND, yaw=66.0, hip=(0, 28, -28), hip_p=0.0, chest=(0, 29, 25), chest_p=2.0, belly=-1.0, head=(0, 102, 58), hyaw=24.0, hpitch=4.0, fat=1.03,
     fl=(15, 3, 30), fr=(-15, 3, 26), fl_p=-78.0, fr_p=-78.0, bl=(24, 1, -4), br=(-24, 1, -8), bl_w=10.0, br_w=10.0, tail=(6.0, -18.0),
 )
-NAP = dict(LOAF, chest=(0, 27, 25), chest_p=-3.0, head=(0, 50, 78), hyaw=26.0, hpitch=-3.0, hroll=5.0, lid_l=1.0, lid_r=1.0, ear_l=-8.0, ear_r=-8.0, ear_wl=22.0, ear_wr=22.0, tail=(2.0, -20.0))
+NAP = dict(LOAF, chest=(0, 27, 25), chest_p=-3.0, head=(0, 62, 76), fl=(30, 0, 103), fr=(-30, 0, 103), fl_p=0.0, fr_p=0.0, fl_w=8.0, fr_w=8.0, hyaw=26.0, hpitch=-3.0, hroll=5.0, lid_l=1.0, lid_r=1.0, ear_l=-8.0, ear_r=-8.0, ear_wl=22.0, ear_wr=22.0, tail=(2.0, -20.0))
 HELD = dict(
     STAND, yaw=52.0, y=26.0, hip=(0, 56, -24), hip_p=14.0, chest=(0, 70, 24), chest_p=16.0, head=(0, 140, 50), hyaw=20.0, hpitch=2.0,
     fl=(13, 14, 40), fr=(-13, 6, 34), fl_p=-28.0, fr_p=-34.0, bl=(14, -10, -24), br=(-14, -6, -34), bl_p=-30.0, br_p=-38.0, tail=(8.0, 0.0), ear_l=-10.0, ear_r=-10.0, wide=1.06,
