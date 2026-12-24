@@ -4,6 +4,7 @@
 CritterOverlay_v*.zip
 build/
 build-admin/
+build-steam/
 dist/
 installer/output/
 _README.md

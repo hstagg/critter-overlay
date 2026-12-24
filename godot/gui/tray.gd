@@ -140,19 +140,36 @@ func close() -> void:
 
 
 func _place() -> void:
-	# Just above the icon, right-aligned to it, kept on its screen.
 	var f := UI.scale()   # the display scale
 	panel.content_scale_factor = f
 	var size := Vector2i(Vector2(PANEL_W + 8, int(panel.get_contents_minimum_size().y) + 10) * f)
 	panel.size = size
 	var icon_rect := Rect2i(indicator.get_rect())
 	var scr := DisplayServer.get_screen_from_rect(Rect2(icon_rect)) if icon_rect.size.x > 0 else DisplayServer.get_primary_screen()
-	var usable := DisplayServer.screen_get_usable_rect(scr)
-	var pos := Vector2i(icon_rect.end.x - size.x + 16, usable.end.y - size.y - MARGIN)
-	if icon_rect.size.x <= 0:
-		pos = Vector2i(usable.end.x - size.x - MARGIN, usable.end.y - size.y - MARGIN)
+	panel.position = place(icon_rect, DisplayServer.screen_get_usable_rect(scr), size)
+
+
+static func place(icon: Rect2i, usable: Rect2i, size: Vector2i) -> Vector2i:
+	# Where the panel goes: just above the taskbar, right-aligned to the
+	# icon, kept on its screen. No size to the icon: Windows did not say
+	# where it is, and the panel goes in the corner.
+	#
+	# Never over the icon. Behind the taskbar's arrow, where Windows 11 keeps
+	# a new one, the icon is above the taskbar: the panel came up on top of
+	# it with Quit under the pointer, and the second click of a double click
+	# quit the app. There it stands above the icon instead, or to its left
+	# when the screen is too short.
+	var pos := Vector2i(icon.end.x - size.x + 16, usable.end.y - size.y - MARGIN)
+	if icon.size.x <= 0:
+		pos.x = usable.end.x - size.x - MARGIN
 	pos.x = clampi(pos.x, usable.position.x + MARGIN, usable.end.x - size.x - MARGIN)
-	panel.position = pos
+	if Rect2i(pos, size).intersects(icon):
+		var above := icon.position.y - size.y - MARGIN
+		if above >= usable.position.y:
+			pos.y = above
+		else:
+			pos.x = icon.position.x - size.x - MARGIN
+	return pos
 
 
 func _build() -> void:
