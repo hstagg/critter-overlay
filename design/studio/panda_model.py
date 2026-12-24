@@ -137,9 +137,12 @@ def model(p, version=''):
         s.egg(n, W(c), r, B @ Rp, part=part, rest=((0, 0, 0), r))
         soles[n] = (W(c), B @ Rp, max(r))
         feet[n] = (W(foot), W(foot)[1] < 0.4 and abs(p[n + '_p']) < 12)
-    s.group('tail', k=6, into='torso', kin=9, root=W(hip + Lh @ v3(0, 24, -32)), reach=15)              # a flat tuft that hangs, joined along its top
-    up = lambda q: v3(q[0], max(q[1], 14.0 + max(0.0, p['y'])), q[2])   # sat on, it is squashed up behind, never under the floor; lifted, it stays as high on its body
-    s.limb('tail', up(W(hip + Lh @ v3(0, 22, -31))), up(W(hip + Lh @ v3(0, 8, -41))), 9, 11.5, flat=0.7, near=B @ Lh @ v3(0, 0, -1), part='tail')
+    faces = -(K.camera() @ B @ Lh)[2, 2]
+    on = 'tail' if faces > 0.80 or abs(faces) < 0.24 else 'torso'        # at a slant its curl would break into a hook and a tick: then it is only part of the outline
+    if on == 'tail':
+        s.group('tail', k=6, into='torso', kin=9, root=W(hip + Lh @ v3(0, 24, -32)), reach=15)          # a flat tuft that hangs, joined along its top
+    up = lambda q: v3(q[0], max(q[1], 14.0 + max(0.0, p['y'])), q[2])    # sat on, it is squashed up behind, never under the floor; lifted, it stays as high on its body
+    s.limb(on, up(W(hip + Lh @ v3(0, 22, -31))), up(W(hip + Lh @ v3(0, 8, -41))), 9, 11.5, flat=0.7, near=B @ Lh @ v3(0, 0, -1), part='tail')
     # --- head
     q = 1 + 0.10 * p['cheek']
     sk = SKULL * v3(q ** 0.5, 1 / q, q ** 0.5)
