@@ -24,14 +24,14 @@ PAGE = [
         ('film', 'otter/film/2-walk-and-turn', 'Setting off, turning round, stopping'), ('film', 'otter/film/5-run-and-slide', 'The rolling run and the belly slide'),
         ('film', 'otter/film/3-belly-roll', 'Rolling about on its back'), ('film', 'otter/film/4-wash-and-look', 'Washing its face, and standing up to look'), ('film', 'otter/film/6-nap', 'A nap'),
         ('film', 'otter/film/7-little-things', 'The little things it does while it sits'), ('film', 'otter/film/8-with-you', 'With you: hello, a tickle, picked up, dropped'),
-        ('film', 'otter/film/9-wall', 'Up a wall, and off it (real size in the corner)'), ('film', 'otter/film/10-other-moves', 'A stretch, a hop, getting up, and the plainer ways of sitting and turning'), ('film', 'otter/film/11-other-ways', 'Walking the other ways'),
+        ('film', 'otter/film/9-wall', 'Up a wall, and off it (real size in the corner)'), ('film', 'otter/film/10-other-moves', 'A stretch, a hop, getting up, and the plainer ways of sitting and turning'), ('film', 'otter/film/11-other-ways', 'Walking the other ways'), ('film', 'otter/film/12-bought', 'Dancing, flying and jumping for joy: the moves that come with the headphones, the aviator cap and the confetti crown'),
         ('sheet', 'otter/otter-versions.png', 'The common, sea and snow otters'), ('sheet', 'otter/otter-wear.png', 'In a hat, glasses and a scarf')]),
     ('The squirrel', [
         ('film', 'squirrel/film/1-dash-to-sit', 'A dash, a dead stop, and up to face you'), ('sheet', 'squirrel/squirrel-eight-sides.png', 'From eight sides, beside today\'s drawings'),
         ('film', 'squirrel/film/2-stop-start-turn', 'Stop and start, freezing, turning round'), ('film', 'squirrel/film/3-chitter-and-lookout', 'Telling you off, and the lookout'),
         ('film', 'squirrel/film/5-acorn', 'Finding its acorn, nibbling it, hiding the rest'), ('film', 'squirrel/film/4-wash', 'A wash'), ('film', 'squirrel/film/6-nap', 'A nap, under its own tail'),
         ('film', 'squirrel/film/7-little-things', 'The little things it does while it sits'), ('film', 'squirrel/film/8-with-you', 'With you: hello, a tickle, picked up, dropped'),
-        ('film', 'squirrel/film/9-wall', 'Up a wall, and off it (real size in the corner)'), ('film', 'squirrel/film/10-other-moves', 'A stretch, a hop, being given an acorn, getting up'), ('film', 'squirrel/film/11-other-ways', 'Dashing the other ways'),
+        ('film', 'squirrel/film/9-wall', 'Up a wall, and off it (real size in the corner)'), ('film', 'squirrel/film/10-other-moves', 'A stretch, a hop, being given an acorn, getting up'), ('film', 'squirrel/film/11-other-ways', 'Dashing the other ways'), ('film', 'squirrel/film/12-bought', 'Dancing, flying and jumping for joy: the moves that come with the headphones, the aviator cap and the confetti crown'),
         ('sheet', 'squirrel/squirrel-versions.png', 'The common, cinnamon and snowy squirrels'), ('sheet', 'squirrel/squirrel-wear.png', 'In a hat, glasses and a scarf')]),
     ('Together', [('film', 'otter/film/splash', 'The otter and the duckling in a puddle')] + [('film', f'otter/film/pair-{b}-{"squirrel" if b == "mutual_groom" else "otter"}-first', t) for b, t in PAIRS]),
 ]

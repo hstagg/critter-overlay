@@ -73,7 +73,7 @@ def inside(mod, name):
         if math.dist(p['head'], p['chest']) > 1.22 * max(math.dist(mod.POSES[k]['head'], mod.POSES[k]['chest']) for k in ('stand', 'sit')):
             bad.append(f'{name} {i}: its head has left its body')
         bad += [f'{name} {i}: {e} is inside the tail' for e in ears_in_tail(s)]
-        low = min(float(q[1]) for q in s.record['bones']['tail']) + (c.path(c.times()[i])[1] if c.path else 0.0)
+        low = min(float(q[1]) for q in s.record['bones']['tail']) + max(p['off'], c.path(c.times()[i])[1] if c.path else 0.0)
         if low < 0 and name not in ALOFT:
             bad.append(f'{name} {i}: the middle of its tail is {-low:.0f} under the floor')
         if name not in ALOFT + ('air', 'wake', 'belly-roll-in', 'belly-roll-out') and p['belly'] < 6 and p['hip_p'] > 45 and p['hip'][1] + p['y'] < mod.POSES['sit']['hip'][1] - 4:

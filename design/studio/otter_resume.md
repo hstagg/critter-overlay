@@ -5,7 +5,7 @@ Both are on the shared kit (`kit.md`). Nothing here touches the game yet, and no
 | File | What it is |
 |---|---|
 | `otter_model.py`, `squirrel_model.py` | the two critters as solids, with every version's colours |
-| `otter_clips.py`, `squirrel_clips.py` | poses and clips; `ottsq_idles.py`, `ottsq_floor.py`, `ottsq_scenes.py` hold the moves both make |
+| `otter_clips.py`, `squirrel_clips.py` | poses and clips; `ottsq_idles.py`, `ottsq_floor.py`, `ottsq_scenes.py` hold the moves both make, `ottsq_treats.py` the three that come with something bought (`dance`, `fly`, `celebrate`) |
 | `ottsq_tools.py` | breath, paws carried with the body, walks and bounds, which clips run at 30 |
 | `ottsq_sides.py` | the eight-side sheet beside today's drawing, and the versions sheet |
 | `ottsq_film.py` | films of one (two together: the kit's `kit_stage.py`) |

@@ -11,6 +11,7 @@ import ottsq_floor
 import ottsq_idles
 import ottsq_scenes
 import ottsq_tools
+import ottsq_treats
 from kit_act import blink, both, bump, hold, mirror, wave
 from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, move, rest, sway
 from squirrel_model import LOOKS, SIT, SKULL, STAND
@@ -268,6 +269,30 @@ REACH = but(STAND, hip=(0, 43, -14), hip_p=8.0, chest=(0, 58, 36), chest_p=18.0,
 WALL = but(STAND, off=200.0, hip=(0, 42, 20), hip_p=84.0, chest=(0, 92, 18), chest_p=80.0, belly=0.0, fat=0.97, head=(0, 150, 0), hyaw=36.0, hpitch=10.0, fl=(15, 116, 58), fr=(-15, 100, 58), fl_p=90.0, fr_p=90.0,
            bl=(20, 20, 58), br=(-20, 34, 58), bl_p=90.0, br_p=90.0, bl_w=16.0, br_w=16.0, tail=(-66, -40, 10, 84), tail_w=(0, 0, 0, 0))
 ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.0, hop=0.8, climb_t=0.55, grab=44.0, lag=dict(tail=0.10, tail_w=0.12, ear_l=0.05, ear_r=0.05), tall=38.0, wall_in=56.0, wall_up=112.0)
+
+
+# --- bought moves: it dances with its tail, it glides like its flying cousins, it jumps for joy ---------------------------------------------
+def pumping(t, p):
+    """One paw up beside its face on each beat, the other down, and the eyes open on every other one."""
+    s = ottsq_treats.snap(math.cos(TAU * (t - 0.01)))
+    k = 0.5 + 0.5 * s
+    x, y = p['chest'][0], p['chest'][1]
+    arm = lambda sd, u: (x + sd * (14 + 42 * u), y - 13 + 50 * u, 38 - 4 * u + 10 * math.sin(math.pi * u))
+    v = ottsq_treats.between(t, 0.5, 1.0, 0.13, 1.0)
+    return dict(fl=arm(1, k), fr=arm(-1, 1 - k), lid_l=v, lid_r=v, hyaw=9 * s, look=(3.0 * s, 2.0))
+
+
+def gliding(t):
+    """Flat out on the air, tipping a little one way and the other as it steers; the tail follows, last."""
+    w = lambda d, n=1: math.sin(TAU * n * t / 1.8 - d)
+    return dict(lean=8 * w(0), hroll=-4 * w(0.2), hip=(0, 2 * w(0.6, 2), 0), chest=(0, 2 * w(0.2, 2), 0), head=(3 * w(0.1), 1.5 * w(0, 2), 0), fl=(0, 5 * w(0.3), 0), fr=(0, -5 * w(0.3), 0), bl=(0, 4 * w(0.7), 0), br=(0, -4 * w(0.7), 0),
+                tail=(1 * w(0.9, 2), 3 * w(1.3, 2), 6 * w(1.8, 2), 10 * w(2.4, 2)), tail_w=(4 * w(0.9), 8 * w(1.3), 13 * w(1.8), 18 * w(2.3)), ear_l=3 * w(0.4, 2), ear_r=3 * w(0.7, 2))
+
+
+SPREAD = but(SIT, yaw=60.0, hip=(0, 46, -26), hip_p=22.0, chest=(0, 72, 18), chest_p=30.0, fat=0.96, head=(0, 132, 46), hyaw=34.0, hpitch=12.0, fl=(21, 76, 74), fr=(-23, 64, 68), bl=(24, 18, -66), br=(-24, 14, -58), bl_p=-72.0, br_p=-72.0, bl_w=6.0, br_w=6.0,
+             tail=(30, 28, 30, 48), tail_w=(0, 0, 0, 0), ear_l=-16.0, ear_r=-16.0, mouth=0.4)
+ottsq_treats.add(CLIPS, POSES, SIT, SPREAD, gliding, dict(up=7.0, sway=7.0, dip=4.5, lean=-5.0, roll=6.0, tail_w=(-10, -16, -21, -26), tail=(3, 5, 0, -14), swing=(-9, -11, -8, 10)), pumping, bar=1.0, high=120.0, leap=140.0,
+                 up=dict(fl=(58, 108, 32), fr=(-58, 108, 32)), clap=dict(fl=(8, 58, 44), fr=(-8, 58, 44)), lag=LAG, fly_t=1.8, tail_up=(-10, -8, -6, -20), tail_down=(18, 12, 8, 0))
 
 
 # --- something in its paws: the acorn is a picture of its own, laid at the record's `grip` with the paws (scene.over) on top ------------------------

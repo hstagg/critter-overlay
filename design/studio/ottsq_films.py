@@ -18,6 +18,7 @@ NAMES = {
     'tickle': 'A tickle', 'dizzy': 'Dizzy (the game adds its stars)', 'hello': 'Hello', 'hop': 'A hop', 'stretch': 'A stretch', 'pickup': 'Picked up', 'held': 'Held', 'let-go': 'Let go', 'air': 'Falling', 'land': 'Landing', 'wall-on': 'Onto a wall',
     'climb': 'Climbing', 'wall-off': 'Letting go', 'stand_lookout': 'The lookout', 'launch': 'The dash', 'dash': 'The dash', 'stop': 'A dead stop', 'chitter': 'Telling you off', 'freeze': 'Freezing',
     'nut-take': 'An acorn from you', 'nut-fetch': 'Finding its acorn', 'nut-turn': 'An acorn', 'nut-nibble': 'An acorn', 'nut-tuck': 'Hiding it again',
+    'dance-in': 'Dancing', 'dance': 'Dancing', 'dance-out': 'Dancing', 'fly-in': 'Flying', 'fly': 'Flying', 'fly-out': 'Flying', 'celebrate': 'Hooray (the game adds the confetti)',
     'sniff-a': 'Nose to nose', 'play_bow-a': 'Come and play', 'bump-a': 'Bump', 'splash_play-a': 'Splashing',
     **{f'stare_contest-a-{p}': 'Who blinks first' for p in ('in', 'loop', 'out')}, **{f'mutual_groom-a-{p}': 'A wash for a friend' for p in ('in', 'loop', 'out')},
     **{f'sit_together-a-{p}': 'Side by side' for p in ('in', 'loop', 'out')},
@@ -32,7 +33,8 @@ MOVES = {
         '7-little-things': ['sit-rest', 'yawn', 'sneeze', 'shake_off', 'listen', 'ear_flick', 'tail_swish', 'sit_and_look', 'wake_up', 'sit-rest'],
         '8-with-you': ['sit-rest', 'hello', 'tickle', 'sit-rest', 'pickup', ('held', 2), 'let-go', 'air', 'land', 'dizzy', 'sit-rest'],
         '9-wall': [('walk', 2), 'walk-stop', 'wall-on', ('climb', 2), 'wall-off', 'air', 'land', 'sit-rest'],
-        '10-other-moves': ['stretch', 'sit-down-still', 'hop', 'stand-up', 'lope-in', ('lope', 2), 'lope-out', 'turn-still', 'sit-down', 'stand-up-still', 'stand-rest']},
+        '10-other-moves': ['stretch', 'sit-down-still', 'hop', 'stand-up', 'lope-in', ('lope', 2), 'lope-out', 'turn-still', 'sit-down', 'stand-up-still', 'stand-rest'],
+        '12-bought': ['sit-rest', 'dance-in', ('dance', 2), 'dance-out', 'sit-rest', 'fly-in', ('fly', 2), 'fly-out', 'sit-rest', 'celebrate', 'sit-rest']},
     Q: {'1-dash-to-sit': ['launch', ('dash', 5), 'stop', 'sit-down', 'sit-rest'],
         '2-stop-start-turn': ['stand-rest', 'launch', ('dash', 3), 'stop', 'freeze', 'launch', ('dash', 2), 'stop', 'turn', 'launch', ('dash', 4), 'stop', 'stand-rest'],
         '3-chitter-and-lookout': ['sit-rest', 'chitter', 'sit-rest', 'stand_lookout', 'sit-rest'],
@@ -42,7 +44,8 @@ MOVES = {
         '7-little-things': ['sit-rest', 'yawn', 'sneeze', 'shake_off', 'listen', 'ear_flick', 'tail_swish', 'sit_and_look', 'wake_up', 'sit-rest'],
         '8-with-you': ['sit-rest', 'hello', 'tickle', 'sit-rest', 'pickup', ('held', 2), 'let-go', 'air', 'land', 'dizzy', 'sit-rest'],
         '9-wall': ['launch', 'dash', 'stop', 'wall-on', ('climb', 2), 'wall-off', 'air', 'land', 'sit-rest'],
-        '10-other-moves': ['stretch', 'sit-down', 'hop', 'nut-take', 'nut-nibble', 'nut-tuck', 'stand-up', 'stand-rest']},
+        '10-other-moves': ['stretch', 'sit-down', 'hop', 'nut-take', 'nut-nibble', 'nut-tuck', 'stand-up', 'stand-rest'],
+        '12-bought': ['sit-rest', 'dance-in', ('dance', 4), 'dance-out', 'sit-rest', 'fly-in', ('fly', 2), 'fly-out', 'sit-rest', 'celebrate', 'sit-rest']},
 }
 PARTS = dict(sniff=('',), stare_contest=('-in', ('-loop', 3), '-out'), play_bow=('',), mutual_groom=('-in', ('-loop', 2), '-out'), sit_together=('-in', ('-loop', 2), '-out'), bump=('',))
 
@@ -114,7 +117,7 @@ def views(m):
 FILMS = {}
 for m, sets in MOVES.items():
     for n, rows in sets.items():
-        FILMS[f'{m.SPECIES}-{n}'] = (lambda m=m, n=n, rows=rows: wall(m, n, rows) if 'wall' in n else S.film(n, [S.Actor(m, lifted(m, rows))], f'out/{m.SPECIES}/film', NAMES))
+        FILMS[f'{m.SPECIES}-{n}'] = (lambda m=m, n=n, rows=rows: wall(m, n, rows) if 'wall' in n else S.film(n, [S.Actor(m, lifted(m, rows))], f'out/{m.SPECIES}/film', NAMES, size=(960, 720 if 'bought' in n else 540)))
     FILMS[f'{m.SPECIES}-11-other-ways'] = lambda m=m: views(m)
 for base in PARTS:
     for w, a, b in (('otter-first', O, Q), ('squirrel-first', Q, O)):

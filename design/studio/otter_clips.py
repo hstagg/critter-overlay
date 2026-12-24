@@ -14,9 +14,11 @@ import ottsq_floor
 import ottsq_idles
 import ottsq_scenes
 import ottsq_tools
+import ottsq_treats
 from kit import rot, v3
 from kit_out import keyed
 from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, feet_at, going, move, rest, round_keys, sway, speeds
+from ottsq_treats import between
 from otter_model import LOOKS, SIT, SKULL, model
 from otter_model import STAND as _STAND
 
@@ -378,6 +380,32 @@ REACH = but(STAND, hip=(0, 44, -28), hip_p=8.0, hip_w=0.0, chest=(0, 58, 48), ch
 WALL = but(STAND, off=200.0, hip=(0, 48, 12), hip_p=84.0, hip_w=0.0, chest=(0, 114, 8), chest_p=80.0, chest_w=0.0, belly=0.0, fat=0.97, lean=0.0, head=(0, 168, 2), hyaw=36.0, hpitch=10.0, hroll=0.0,
            fl=(17, 146, 58), fr=(-17, 128, 58), fl_p=90.0, fr_p=90.0, bl=(19, 16, 56), br=(-19, 32, 56), bl_p=90.0, br_p=90.0, tail=(-72, -80, -64, -16), tail_w=(0, 0, 0, 0))
 ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.5, hop=0.95)
+
+
+# --- bought moves: it rolls its paws and points, it swims through the air, it jumps for joy ------------------------------------------------
+def disco(t, p):
+    """Two beats of paws rolling round each other, then one arm out to one side, then the other: what headphones like these are for."""
+    left, right = between(t, 1.0, 1.5, 0.17, 2.0), between(t, 1.5, 2.0, 0.17, 2.0)
+    r, a = 1 - left - right, TAU * 2 * t
+    x, y = p['chest'][0], p['chest'][1]
+    roll = lambda s: (x + s * 6, y - 19 + 9 * s * math.sin(a), 50 + 7 * s * math.cos(a))
+    out, near = (lambda s: (x + s * 72, y + 16, 34)), (lambda s: (x + s * 10, y - 16, 48))
+    mix = lambda *q: tuple(sum(w * v[i] for w, v in q) for i in range(3))
+    return dict(fl=mix((r, roll(1)), (left, out(1)), (right, near(1))), fr=mix((r, roll(-1)), (right, out(-1)), (left, near(-1))),
+                lid_l=r, lid_r=r, look=(4.0 * (left - right), 1.0 * (left + right)), hyaw=15.0 * (left - right), mouth=0.3 + 0.3 * (left + right))
+
+
+def swimming(t):
+    """A wave that starts at the chest and runs out through the tail; the hind feet kick with it."""
+    w = lambda d: sin(t / 0.8 - d / TAU)
+    return dict(chest=(0, 3.5 * w(0), 0), head=(0, 1.5 * w(0.3), 0), hip=(0, 6 * w(0.9), 0), hip_p=-6 * w(0.4), chest_p=5 * w(-0.6), hpitch=2 * w(0.2), bl=(0, 12 * w(1.5), 0), br=(0, 12 * w(1.7), 0), bl_p=-14 * w(1.0), br_p=-14 * w(1.2),
+                fl=(0, 4 * w(-0.2), 2 * w(0.8)), fr=(0, 4 * w(0.2), 2 * w(1.2)), tail=(5 * w(1.3), 11 * w(1.8), 19 * w(2.4), 28 * w(3.1)))
+
+
+AFLOAT = but(SIT, yaw=60.0, hip=(0, 46, -44), hip_p=20.0, chest=(0, 80, 24), chest_p=30.0, belly=4.0, fat=0.96, head=(0, 138, 52), hyaw=34.0, hpitch=12.0, fl=(19, 84, 100), fr=(-19, 72, 94), bl=(20, 16, -92), br=(-20, 14, -84), bl_p=-70.0, br_p=-70.0,
+             tail=(4, 10, 16, 30), tail_w=(0, 0, 0, 0), ear_l=8.0, ear_r=8.0, mouth=0.4)
+ottsq_treats.add(CLIPS, POSES, SIT, AFLOAT, swimming, dict(up=9.0, sway=9.0, dip=5.0, lean=-5.0, roll=6.0, tail_w=(-4, -8, -13, -19), tail=(0, 4, 12, 26), swing=(0, 0, 0, 0)), disco,
+                 up=dict(fl=(68, 112, 30), fr=(-68, 112, 30)), clap=dict(fl=(9, 66, 50), fr=(-9, 66, 50)))
 
 
 # --- the water fight with the duckling (splash-play beats agreed with its chat): starts it, answers it, gets a faceful ---------------------
