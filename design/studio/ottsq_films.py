@@ -63,8 +63,9 @@ def pair(base, a, b):
 
 def lifted(m, rows):
     """The same clips with the hand and the fall put in: the game moves the window, so the clips do not."""
-    top = 2 * m.CLIPS['climb'].path(m.CLIPS['climb'].T)[1] + m.CLIPS['wall-on'].path(m.CLIPS['wall-on'].T)[1] if 'climb' in dict(r if isinstance(r, tuple) else (r, 1) for r in rows) else 150.0
-    T, fast = m.CLIPS['let-go'].T, 2200.0
+    hand = 75.0 if m is O else 130.0                                       # as high as leaves its head in the picture
+    top = 2 * m.CLIPS['climb'].path(m.CLIPS['climb'].T)[1] + m.CLIPS['wall-on'].path(m.CLIPS['wall-on'].T)[1] if 'climb' in dict(r if isinstance(r, tuple) else (r, 1) for r in rows) else hand
+    T, fast = m.CLIPS['let-go'].T, 1400.0
     v = 0.0 if 'climb' in str(rows) else fast * T
     gone = 0.0 if 'climb' in str(rows) else 0.5 * fast * T * T
 
@@ -72,7 +73,7 @@ def lifted(m, rows):
         return -(v * t + 0.5 * fast * t * t)
     left = top - gone
     fall.T = (-v + (v * v + 2 * fast * left) ** 0.5) / fast
-    ups = {'pickup': lambda t: 150.0 * float(K.ease(t / m.CLIPS['pickup'].T)), 'let-go': lambda t: -0.5 * fast * t * t, 'air': fall}
+    ups = {'pickup': lambda t: hand * float(K.ease(t / m.CLIPS['pickup'].T)), 'let-go': lambda t: -0.5 * fast * t * t, 'air': fall}
     return [(r, 1, ups[r]) if r in ups else r for r in rows]
 
 
