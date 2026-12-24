@@ -44,6 +44,7 @@ var _last_click := -10.0
 var _dark := false
 var _drawn_from := {}          # what the open panel was built from (_drawn)
 var _gift_bar: ProgressBar     # its gift bar, moved where it stands
+var _icon := Rect2i()          # where the icon was when the panel opened: it stays by that
 
 
 func _ready() -> void:
@@ -127,6 +128,7 @@ func open() -> void:
 		panel.close_requested.connect(close)
 		panel.focus_exited.connect(close)
 		add_child(panel)
+	_icon = _icon_rect()
 	_build()
 	panel.show()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, panel.get_window_id())   # one vsync'd window only
@@ -144,9 +146,18 @@ func _place() -> void:
 	panel.content_scale_factor = f
 	var size := Vector2i(Vector2(PANEL_W + 8, int(panel.get_contents_minimum_size().y) + 10) * f)
 	panel.size = size
-	var icon_rect := Rect2i(indicator.get_rect())
-	var scr := DisplayServer.get_screen_from_rect(Rect2(icon_rect)) if icon_rect.size.x > 0 else DisplayServer.get_primary_screen()
-	panel.position = place(icon_rect, DisplayServer.screen_get_usable_rect(scr), size)
+	panel.position = place(_icon, _usable(_icon), size)
+
+
+func _icon_rect() -> Rect2i:
+	# Where Windows has the icon now. This and _usable are on their own so
+	# that tray_test.gd, with no taskbar, can say where things are.
+	return Rect2i(indicator.get_rect())
+
+
+func _usable(icon: Rect2i) -> Rect2i:
+	var scr := DisplayServer.get_screen_from_rect(Rect2(icon)) if icon.size.x > 0 else DisplayServer.get_primary_screen()
+	return DisplayServer.screen_get_usable_rect(scr)
 
 
 static func place(icon: Rect2i, usable: Rect2i, size: Vector2i) -> Vector2i:
@@ -159,6 +170,11 @@ static func place(icon: Rect2i, usable: Rect2i, size: Vector2i) -> Vector2i:
 	# it with Quit under the pointer, and the second click of a double click
 	# quit the app. There it stands above the icon instead, or to its left
 	# when the screen is too short.
+	#
+	# The icon is where it was when the panel opened (_icon). Behind the arrow
+	# its place is only true while the arrow's flyout is open: asked again for
+	# each new berry, the panel jumped down when the flyout closed, and a
+	# click meant for Quit landed on Settings.
 	var pos := Vector2i(icon.end.x - size.x + 16, usable.end.y - size.y - MARGIN)
 	if icon.size.x <= 0:
 		pos.x = usable.end.x - size.x - MARGIN

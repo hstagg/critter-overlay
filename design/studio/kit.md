@@ -30,6 +30,30 @@ make it seamless:
 - A version whose markings differ from side to side (the calico) sets `handed=True` in its `Look`: the same solved frames
   are coloured twice, so it costs memory in the game but no new drawing.
 
+## Quills, tufts and feathers
+
+`s.spike(group, root, tip, width, n, bend)` draws one flat pointed leaf on the surface that faces `n`, and `s.fleck(...)` a
+rounded pale one lying on it. A quill keeps its place on the skin from frame to frame; only its angle changes. Give the
+group `plain=True` so that only the coat's outline gets a line. `s.line` and `Face(fine=...)` set a finer pen, for an animal
+the game draws much smaller than the rest (the hedgehog: 2.7 and 0.6).
+
+## Faces: what the first critics caught
+
+- **The far eye** is drawn whole inside the face or not at all: the kit slides it in from the edge, and a sliver has no shine.
+- **`grin=1`** opens the mouth as a wide smile with its corners up. A round open mouth (`grin=0`) is a yawn, a sneeze or a
+  fright; used for play it looks alarmed. Raise the lower lids a little with it (`lid` about 0.1).
+- **`light`**: a turn ends as its own mirror image, so set `light=-1` once the eyes are shut in the middle of it, or the big
+  shine jumps across at the join. `kit_act.mirror` flips it for you.
+- **Four feet, in order**: near hind, near fore, far hind, far fore, each a quarter of a stride after the last. A phase says how
+  far on a foot is, so the *next* to land has the *larger* one: check the landings, not the numbers.
+- **A coat that shines** (`Look(finish=...)`) gets its normals turned by `scene.sun`: ease `sun` from 1 to -1 through a turn, or
+  the sheen jumps to the other side at the join.
+- **Never hold a half-shut eye.** Open, narrowed to about 0.2, or shut; pass the rest in one or two frames.
+- **`tongue`** comes straight out of the mouth when the head is side-on, so a lick can be seen.
+- **Nothing moves alone.** When a head turns on a sitting body, the chest follows by about a tenth, a little late, and the
+  tail answers (`along` in `kitten_clips.py`). A held pose breathes.
+- **Feet stay where they were put** through a crouch or a reach; if one has to move, it is lifted and set down (`planted`).
+
 ## Named poses
 
 A clip starts and ends on one of these exactly (`check` measures it), and only here may the game change clips:
@@ -67,6 +91,12 @@ ears and tails a `lag`, and by adding a key past the pose. The frames' JSON says
 down. Give `steps` for each foot that moves; everything else about feet follows. `over` lays breathing, a wiggle or a
 blink on top. `kitten_clips.py` is 43 examples; the hunt uses all of it.
 
+## Deep fur
+
+`s.limb(..., rest=(start, length), fluff=(depth, period))` gives a chain of limbs one coat of rounded tufts, `period` apart
+and counted from `start`, so they do not crawl as the tail bends. Put the chain in a group with `inner=` about twice the
+depth, or every tuft gets a line of its own. The squirrel's tail is `fluff=(10.5, 23)` and `inner=20`.
+
 ## The record
 
 `record()` writes, for every frame: `head` (x, y, z, size, yaw, pitch, tilt), `crown`, `eyes`, `body`, `feet` (x, y, z,
@@ -89,6 +119,18 @@ shines) and `finish`, a last pass over the colours that knows which way each poi
 `kit_wear.py`, and `kitten_wear.py` as the example. Hats and neck things are solids drawn once for every 10 degrees of turn
 and hung by the record; glasses are put on each eye by the record. No clip is drawn again for them.
 
+## Flat, hollow and dark
+
+Off unless asked for (`out/kit/hollow.png` is the turtle using all three):
+
+- `egg(..., cut=[(direction, how far, round)])` slices an egg flat: a sole, a rim. Give `round` a few units for a soft edge.
+- `s.hollow(groups, centre, radii, R)` takes an egg out of whole groups. Where it comes through there is an opening with the
+  pen round it; the walls are the part `inside`, for the `Look` to colour. A head pulled into it is hidden by it, face and all.
+- `s.over_front = depth`, with `s.over`, saves only what is nearer than that depth: the front of the shell goes over a hat on a
+  head that is drawn in, and the back of the dome does not.
+- `s.gloom = [(groups, place, way out, depth, colour, most)]` darkens those groups the further they are behind `place`. Eyes
+  are drawn afterwards, so their shines still show in the dark.
+
 ## Before anyone sees it
 
 `python design/studio/kit_out.py <module> <clip>` must say `clean`, or you must know why not. `--dry` makes the same checks
@@ -100,3 +142,12 @@ from the poses alone, in seconds, before anything is drawn. `turnaround.py` draw
 `--far` draws on a spare host (`kit_remote.py`): the same pixels, several times faster than a busy PC. The notes folder says
 which host and how it is set up. 1,235 draft frames took 143 seconds there. For a script of your own:
 `python design/studio/kit_remote.py out/<what to bring back> <script.py> [arguments]`. Everything heavy goes through `kit_out.gate()`, here and there.
+
+## Motion: what the second critics caught
+
+- **A step lands before the key it is meant for.** `act()` sends a foot to the first key at or after its landing time. A step that lands even 0.01 s late aims at
+  the key after, and the foot jumps. The check now says `foot fl jumps N`.
+- **A spring is one push.** Two eased keys, "coil" and "stretched", with a path that starts at the second make it stop in mid-push. Take the body from coil to
+  stretch on one curve that gathers speed (`springing` in `kitten_clips.py`), and start the path with it.
+- **A landing only ever slows down.** The first frame of a landing is the falling pose, still at full speed (`landing` in `kitten_clips.py`).
+- `tight` over 0.5 shuts the eyes as > < for a knock (`kitten_model.py` shows how to pass it).
