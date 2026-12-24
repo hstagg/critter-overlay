@@ -9,7 +9,7 @@ USES = ('duckling_model', 'duckling_forms')      # the scripts a picture depends
 POSES = dict(stand=V.STAND, sit=V.SIT, loaf=V.LOAF, nap=V.NAP, held=V.HELD, air=V.FALLING, wall=V.CLIMB, back=dict(V.STANDR, light=-1.0))
 # How far each stands from the line in a scene, so that what touches, touches (splash_play: agreed with the otter's chat).
 REACH = {'sniff-a': 141, 'sniff-b': 131, 'stare_contest-a': 147, 'stare_contest-b': 133, 'play_bow': 150, 'mutual_groom-a': 140, 'mutual_groom-b': 100,
-         'sit_together': 84, 'bump': 149, 'splash_play': 100, 'panda_snuggle': 74}
+         'sit_together': 84, 'bump': 149, 'splash_play': 100, 'panda_snuggle': 86}
 SLOW = ('sit_together-loop-a', 'sit_together-loop-b', 'panda_snuggle-b-loop')                 # fifteen a second is enough for breathing; everything else runs at 30
 CLIPS = for_kit(V.CLIPS, POSES, [n for n in V.CLIPS if n not in SLOW], V.CLIPS['sit'].model, REACH)
 POSES = {k: REST | v for k, v in POSES.items()} | {k: CLIPS[c].pose(0.0) for k, c in (('held', 'held'), ('wall', 'climb'), ('air', 'falling')) if k in POSES}   # met as they are drawn, trailing parts and all

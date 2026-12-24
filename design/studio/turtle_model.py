@@ -62,8 +62,9 @@ def model(pose, kind='common'):
     b.group('plastron', k=2)
     b.egg('plastron', W(0, 2, 0), np.array([92.0, 40.0, 92.0]) * Z, Rb, part='plastron', cut=[((0, 1, 0), 0.0), ((0, -1, 0), 13.0 * Z)])
     door = 1.0 if p['neck'] > 0.3 else float(ramp((K.camera() @ b.turn(Rb) @ np.array([0, 0, 1.0]))[2], 0.45, 0.80))      # shut, it narrows as it turns away: side on, its far doorpost would stick out past the edge
-    if door > 0.3:
-        b.hollow(('shell', 'rim', 'plastron'), W(0, 6, 140 - 88 * door), np.array([60.0, 46.0, 88.0]) * door * Z, Rb, cut=[((0, -1, 0), 5.0 * Z)])
+    if door > 0.12:
+        for g, low in ((('shell', 'rim'), 8.0), (('plastron',), 5.0)):     # right through the bottom of the rim: a hair of it left across the doorway is all ink
+            b.hollow(g, W(0, 6, 140 - 88 * door), np.array([60.0, 46.0, 88.0]) * door * Z, Rb, cut=[((0, -1, 0), low * Z)])
     b.group('back-wall', k=2, into='shell')                          # with its front raised one could see right through the house
     b.egg('back-wall', W(0, 10, -8), np.array([88.0, 34.0, 60.0]) * Z, Rb, part='inside', cut=[((0, -1, 0), 14.0 * Z)])
 

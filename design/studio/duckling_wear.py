@@ -19,12 +19,13 @@ import kitten_wear as KW
 from kit import v3
 from kit_wear import Wardrobe
 
-FIT = dict(duckling=dict(skull=(72, 72, 72), hat=0.98, seat=36, lens=24.5, neck=(45, 40), tall=1.0, chest=(31, 28, 27), drop=24, round=(0, 2)),
-           turtle=dict(skull=(52, 47.8, 51), hat=0.74, seat=24, lens=17.5, neck=(36, 30), tall=0.92, chest=(20, 20, 20), drop=20, round=(-0.06, 1.06)))
+FIT = dict(duckling=dict(skull=(72, 72, 72), hat=0.98, crown=11, seat=36, lens=24.5, neck=(45, 40), tall=1.0, chest=(31, 28, 27), drop=24, round=(0, 2)),
+           turtle=dict(skull=(52, 47.8, 51), hat=0.74, crown=0, seat=24, lens=17.5, neck=(36, 30), tall=0.92, chest=(20, 20, 20), drop=20, round=(-0.06, 1.06)))
 
 
 def hat(f):
-    """A bobble hat over a round skull: `hat` is its size, `seat` how high its brim sits."""
+    """A bobble hat over a round skull: `hat` is its size, `seat` how high its brim sits,
+    `crown` how much taller it is, to hold a tuft."""
     def scene(R):
         s, z, r = K.Scene(), f['hat'], v3(f['skull'])
         s.group('head', k=4)
@@ -32,9 +33,9 @@ def hat(f):
         y0 = f['seat']
         rad = r[0] * math.sqrt(1 - (y0 / r[1]) ** 2)                 # as wide as the head is there
         s.group('hat', k=3)
-        s.egg('hat', R @ v3(0, y0 + 2, -2), v3(rad + 3, 54 * z, rad + 3), R, part='hat', rest=((0, 0, 0), (50, 46, 50)))
+        s.egg('hat', R @ v3(0, y0 + 2, -2), v3(rad + 3, 54 * z + f['crown'], rad + 3), R, part='hat', rest=((0, 0, 0), (50, 46, 50)))
         s.group('bob', k=2)
-        s.egg('bob', R @ v3(0, y0 + 60 * z, -2), v3(14, 14, 14) * z, R, part='bob', rest=((0, 0, 0), (13, 13, 13)))
+        s.egg('bob', R @ v3(0, y0 + 60 * z + f['crown'], -2), v3(14, 14, 14) * z, R, part='bob', rest=((0, 0, 0), (13, 13, 13)))
         s.group('brim', k=4)
         ring = [R @ v3((rad + 2) * math.cos(a), y0 + 2 - 4 * math.sin(a), (rad + 2) * math.sin(a) - 1) for a in np.linspace(0, 2 * math.pi, 19)]
         for i, (a, b) in enumerate(zip(ring, ring[1:])):

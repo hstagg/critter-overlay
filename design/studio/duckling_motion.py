@@ -293,7 +293,7 @@ class Clip:
             p['ts'] += float(x)
             p['tf'] += float(y)
             if p.get('happy', 0) < 0.5 and any(0 <= t + d <= self.T and self.raw(t + d).get('happy', 0) > 0.5 for d in (-1 / 30, 1 / 30)):
-                p['eyes'] = min(p['eyes'], 0.45)                      # into a smile and out of it through one half-shut drawing
+                p['eyes'] = min(p['eyes'], 0.62)                      # into a smile and out of it through one half-shut drawing
         else:
             p['spr'] = p.get('spr', 0.0) + lim(-x * 4.0)
         return p

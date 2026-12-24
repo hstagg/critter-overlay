@@ -47,7 +47,12 @@ def main(args):
         acts = []
         for m, side, face, look in ((ma, 'a', 1, looks[0]), (mb, 'b', -1, looks[1])):
             rows, far = half(m, scene, side, loops)
-            acts.append(S.Actor(m, rows, x=-face * far, face=face, look=look or list(m.LOOKS)[0]))
+            C = m.CLIPS
+            lead = scene == 'bump' and 'walk' in C                       # they are walking when they meet: show them coming
+            run = 2 * C['walk'].path(C['walk'].T)[0] if lead else 0.0
+            acts.append(S.Actor(m, [('walk', 2)] * lead + rows, x=-face * (far + run), face=face, look=look or list(m.LOOKS)[0]))
+            if lead:                                                     # the last second of it, so both arrive together
+                acts[-1].ticks = acts[-1].ticks[max(0, 2 * sum(C['walk'].ticks) - 30):]
         print(S.film(f'{scene}-{mb.SPECIES}', acts, O.out_dir(ma, 'film'), {c: scene.replace('_', ' ') for c in ma.CLIPS}, follow=False))
 
 
