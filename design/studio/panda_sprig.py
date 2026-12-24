@@ -18,7 +18,7 @@ import kit_out as O
 import panda_bamboo
 import panda_model as M
 from kit import rot, v3
-from pu_wardrobe import seen
+from kit_wear import seen
 
 STEP, SLIDES = 5, tuple(i / 4 for i in range(4, -5, -1))
 MOUTH = v3(0, -30, 64)                                                    # the record's `mouth`, from the middle of the head
@@ -29,12 +29,12 @@ def view(slide, yaw, pitch, zoom, lips):
     """The sprig from one side, behind whatever of the head is before it: (picture, its left and top in units from the mouth)."""
     k = (slide, yaw, pitch, zoom, lips)
     if k not in VIEWS:
-        R = K.camera().T @ rot(yaw, pitch)                                # the record's angles are the viewer's
+        R = K.camera().T @ rot(0, pitch) @ rot(yaw)                                # the record's angles are the viewer's
         s = K.Scene()
         s.group('head', k=11)
         s.egg('head', v3(0, 0, 0), M.SKULL, R, part='skull')
         s.egg('head', R @ v3(0, -21, 41), (22.5, 15.5, 22), R, part='skull')
-        a, b = (R @ v3(sd * slide, y + q * (1 - abs(slide)), z) for sd, y, q, z in ((-36, -19, -6, 83), (28, -41, 6, 85)))
+        a, b = (R @ v3(sd * slide, y + q * (1 - abs(slide)), z) for sd, y, q, z in ((-36, -20.5, -6, 83), (28, -42.5, 6, 85)))
         s.group('stem', k=1, ink=False)
         s.limb('stem', a, b, 4.6, 4.6, part='stem', rest=((0, 0, 0), 68))
         s.group('leaf', k=1, ink=False)
@@ -58,7 +58,7 @@ def view(slide, yaw, pitch, zoom, lips):
 def lay(sh, r, slide, box, zoom, shut):
     """Put it on sheet `sh`, on which a frame with record r stands in view box `box`."""
     s, (x, y, _) = K.PX * zoom, r['anchors']['mouth']
-    *_, yaw, pitch, lean = seen(r['head'])
+    *_, yaw, pitch, lean = seen(r, 'head')
     near = lambda v: int(round(v / STEP)) * STEP
     im, dx, dy = view(min(SLIDES, key=lambda q: abs(q - slide)), near(yaw), near(pitch), zoom, shut)
     X, Y = (x + dx - box[0]) * s, (box[3] - y - dy) * s

@@ -109,3 +109,23 @@ Bamboo panda, one set: NOT YET. Clothes: NOT YET.
 | Unicorn scarf too thin, cloud scarf flat in front | defect | thicker, lower, a longer end; bigger puffs, uneven |
 | Unicorn: caps and the cowboy hat swallow the horn; mane and ears break through; visor broken from behind | defect | `under_a_hat()`: the whole horn through the front, nothing else through |
 | Baseball cap: its star is cut by the peak | not mine | told the chat that drew it |
+
+## A second fresh judge, on the clothes and the bamboo panda
+
+SHOW: the bamboo panda ("would anyone notice a difference at real size? No"), all fifteen of the unicorn's things, nine of the panda's ten hats. NOT YET: the panda's scarf, bandana, necktie, bow tie, cowboy hat.
+
+| What the judge saw | Ruling | What was done |
+|---|---|---|
+| Panda laughing on its back: the bandana reads as underpants, the scarf as a belt | defect | up under its chin; only the scarf slips down a little, or it covers the mouth |
+| Panda walking: the bow tie floats off the chest, the necktie juts out sideways | defect | both sit further back; the tie hangs straight down whichever way the neck leans |
+| Panda: the white collar cannot be seen on white fur | defect | a very pale blue |
+| Panda from behind: a thin blue line on its leg, a loose knot, a blob on its foot, scribbles | defect | what hangs in front is not drawn from behind; the bandana is tied at the back |
+| Panda: the cowboy hat's brim looks chewed, ears show through it | defect | the brim made from short links, and the ears stay behind it |
+| Disco headphones: the ears cut the band | defect | as the plain headphones |
+| Bamboo: the sprig touches the nose | defect | a unit and a half lower |
+| Bamboo: paw, open mouth and sprig in a smudge as it washes | left | the same when it is drawn whole; small at real size |
+| Bamboo: the leaf sliced off in the roll | the test sheet's edge | told the kit's owner that the window must leave room for it |
+| Unicorn: the horn covers a badge or a star | left | that is where a horn is |
+| Panda: columns 2 and 3 look the same way | the sheet | the second looks the other way now |
+
+The lean from behind is the kit's own now (`kit_wear.seen`), and mine is gone. The ends of the scarf, the bandana and the tie shorten in steps as the neck comes down, as the otter's do.
