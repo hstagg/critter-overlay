@@ -16,6 +16,7 @@ the neck is lower than it is long, so it needs a second drawing without that par
 
 **On the back (a cape, a sword): four shapes,** from a body that is upright to one that is level, and a shorter one for lying down. The poses a clip starts and
 ends in say which (`level()` in `ottsq_wardrobe.py`), and a clip that goes between them passes through the other two. With only two shapes it snapped.
+In play_bow-b a sword's tip goes 4 (squirrel) to 11 (otter) pixels under the floor; nothing is done about it yet.
 On its back (belly-roll) the otter cannot wear a cape or a sword at all: they would be under it. They should come off for that clip; the game has to do that.
 
 **Not the same from left and right (a feather, a sword, a hair clip, the end of a scarf):** the game mirrors a critter that faces left. Mirror the critter,

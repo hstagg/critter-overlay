@@ -162,7 +162,7 @@ def sword(t):
     Today's stands beside the body point up with nothing to hold it, and seen from the side would cross the face."""
     def build(s, R, f):
         w, d = f['chest'][0], f['chest'][2]
-        a = v3(-w - 11, -13, 2)
+        a = v3(-w - 15, -13, 2)
         u = unit(v3(-0.30, -0.86, -0.36) * (1 - t) + v3(-0.10, -0.38, -0.92) * t)
         n = unit(np.cross(u, v3(1, 0, 0)))
         flat = unit(np.cross(np.cross(u, v3(-0.35, 0, 1)), u))                      # flat to you as it sits: edge on it reads as a knife
@@ -231,8 +231,9 @@ FOLDS = ['cape', 'collar', 'pin']
 
 
 def lying(build, look, keep, low=None, hangs=()):
-    """The shapes between upright and level. low: another for one lying down, without `hangs`, which would show as a scrap under its chin."""
-    *some, last = [necklace(build(i / (STEPS - 1)), look, keep, bare=2 * i > STEPS - 1) for i in range(1, STEPS)]
+    """The shapes between upright and level. low: another for one lying down, without `hangs`, which would show as a scrap under its chin.
+    A cape lies over the back, so the stand-in body is taken away from under it; a sword keeps it, or it would be seen through the body."""
+    *some, last = [necklace(build(i / (STEPS - 1)), look, keep, bare=low and 2 * i > STEPS - 1) for i in range(1, STEPS)]
     return some + [(lambda fit: dict(last(fit), low=necklace(low, look, [k for k in keep if k not in hangs], bare=True)(fit))) if low else last]
 
 
