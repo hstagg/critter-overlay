@@ -14,7 +14,7 @@ from PIL import Image
 
 LINES = [
     ('What this is', 'The otter and the squirrel, moving in the round. Each film shows the critter large, and small in the corner, about the size it is on the desktop. Films play as you scroll to them. Start with the otter walking up and sitting down to face you.'),
-    ('Not done yet', 'None of this has been seen in the game: these are films only. The duckling in the puddle is still being finished. Clothes are tried with a hat, glasses and a scarf only. The squirrel\'s head looks a little smaller as it turns side-on, which is what you noticed on the kitten: it is measured, and waits for the kitten\'s fix.'),
+    ('Not done yet', 'None of this has been seen in the game: these are films only. Clothes have a page of their own. The squirrel\'s head looks a little smaller as it turns side-on, which is what you noticed on the kitten: it is measured, and waits for the kitten\'s fix.'),
     ('For you to decide', 'The squirrel dashes about half as fast again as it does today, so that it reads as a squirrel. Keep that, or slow it down?'),
 ]
 PAIRS = (('sniff', 'Nose to nose'), ('stare_contest', 'Who blinks first'), ('play_bow', 'Come and play'), ('mutual_groom', 'A wash for a friend'), ('sit_together', 'Side by side'), ('bump', 'Bump'))
@@ -24,14 +24,14 @@ PAGE = [
         ('film', 'otter/film/2-walk-and-turn', 'Setting off, turning round, stopping'), ('film', 'otter/film/5-run-and-slide', 'The rolling run and the belly slide'),
         ('film', 'otter/film/3-belly-roll', 'Rolling about on its back'), ('film', 'otter/film/4-wash-and-look', 'Washing its face, and standing up to look'), ('film', 'otter/film/6-nap', 'A nap'),
         ('film', 'otter/film/7-little-things', 'The little things it does while it sits'), ('film', 'otter/film/8-with-you', 'With you: hello, a tickle, picked up, dropped'),
-        ('film', 'otter/film/9-wall', 'Up a wall, and off it (real size in the corner)'), ('film', 'otter/film/10-other-moves', 'A stretch, a hop, getting up, and the plainer ways of sitting and turning'), ('film', 'otter/film/11-other-ways', 'Walking the other ways'),
+        ('film', 'otter/film/9-wall', 'Up a wall, and off it (real size in the corner)'), ('film', 'otter/film/10-other-moves', 'A stretch, a hop, getting up, and the plainer ways of sitting and turning'), ('film', 'otter/film/11-other-ways', 'Walking the other ways'), ('film', 'otter/film/12-bought', 'Dancing, flying and jumping for joy: the moves that come with the headphones, the aviator cap and the confetti crown'),
         ('sheet', 'otter/otter-versions.png', 'The common, sea and snow otters'), ('sheet', 'otter/otter-wear.png', 'In a hat, glasses and a scarf')]),
     ('The squirrel', [
         ('film', 'squirrel/film/1-dash-to-sit', 'A dash, a dead stop, and up to face you'), ('sheet', 'squirrel/squirrel-eight-sides.png', 'From eight sides, beside today\'s drawings'),
         ('film', 'squirrel/film/2-stop-start-turn', 'Stop and start, freezing, turning round'), ('film', 'squirrel/film/3-chitter-and-lookout', 'Telling you off, and the lookout'),
         ('film', 'squirrel/film/5-acorn', 'Finding its acorn, nibbling it, hiding the rest'), ('film', 'squirrel/film/4-wash', 'A wash'), ('film', 'squirrel/film/6-nap', 'A nap, under its own tail'),
         ('film', 'squirrel/film/7-little-things', 'The little things it does while it sits'), ('film', 'squirrel/film/8-with-you', 'With you: hello, a tickle, picked up, dropped'),
-        ('film', 'squirrel/film/9-wall', 'Up a wall, and off it (real size in the corner)'), ('film', 'squirrel/film/10-other-moves', 'A stretch, a hop, being given an acorn, getting up'), ('film', 'squirrel/film/11-other-ways', 'Dashing the other ways'),
+        ('film', 'squirrel/film/9-wall', 'Up a wall, and off it (real size in the corner)'), ('film', 'squirrel/film/10-other-moves', 'A stretch, a hop, being given an acorn, getting up'), ('film', 'squirrel/film/11-other-ways', 'Dashing the other ways'), ('film', 'squirrel/film/12-bought', 'Dancing, flying and jumping for joy: the moves that come with the headphones, the aviator cap and the confetti crown'),
         ('sheet', 'squirrel/squirrel-versions.png', 'The common, cinnamon and snowy squirrels'), ('sheet', 'squirrel/squirrel-wear.png', 'In a hat, glasses and a scarf')]),
     ('Together', [('film', 'otter/film/splash', 'The otter and the duckling in a puddle')] + [('film', f'otter/film/pair-{b}-{"squirrel" if b == "mutual_groom" else "otter"}-first', t) for b, t in PAIRS]),
 ]
@@ -39,9 +39,34 @@ CHOICES = [                                                             # what w
     'The squirrel keeps its acorn in its tail, and hides what is left there again. The other way: the acorn is simply in its paws, as today.',
     'The otter ends its run in a slide on its belly. The other way: it only runs.',
     'When a friend is taller, the squirrel stands up on its back legs to reach. The other way: the taller one bends down.',
+    'With the aviator cap on, both fly like a superhero, arms out in front. The other way: they only float up and down, as today.',
+    'The otter dances with its paws rolling, then points to one side and the other. The squirrel dances with its tail and one arm at a time.',
     'The squirrel waves with the paw away from its tail, so that you can see it. The otter waves with the other one.',
 ]
-JUDGE = 'Four fresh judges looked this morning. They passed the hello, the wash, the splash, the bump, the acorn, the other moves, both "with you" films, and the squirrel on the wall and dashing the other ways. The last one turned down two otter films: its head left the picture on the wall, and its tail looked like a stray hook from behind. It also found both landings soft. All three are changed since, and no judge has seen the changes. The walk to the sit, the run and slide, the dash and the pair sitting together passed before.'
+JUDGE = 'Five fresh judges have looked today. The last one, this afternoon, passed the puddle and both walls, and said both critters read as flying straight away. It turned down four films. All four were changed, and on a second look it passed them too: the otter\'s arms no longer sink into its belly as it dances, the squirrel\'s raised arms stand clear of its cheeks, its wash ends softly, and nothing blinks between the otter\'s legs as it walks away. The squirrel\'s claps are still small at real size.'
+
+
+# The second page: what was added on 24 December. `python ottsq_pack.py OUT.html second`
+SECOND = dict(
+    lines=[
+        ('What is new', 'The three moves that come with clothes you can buy, for both of them, and eighteen clothes drawn in the round, so that they turn with the head and the body.'),
+        ('Not done yet', 'None of this has been seen in the game: these are films only. The other chats are drawing the rest of the clothes.'),
+        ('For you to decide', 'Today the toy sword stands beside them, point up. Here they wear it at their side on a strap, because nothing held it and from the side it would cross the face. Keep it this way?'),
+    ],
+    page=[
+        ('Moves that come with clothes', [('film', 'otter/film/13-wardrobe', 'The otter: disco headphones, aviator cap, confetti crown'), ('film', 'squirrel/film/13-wardrobe', 'The squirrel: the same three')]),
+        ('A day in costume', [('film', 'otter/film/14-day-2', 'The otter as a pirate'), ('film', 'otter/film/14-day-3', 'The otter as a viking, in a star cape'), ('film', 'otter/film/14-day-4', 'The otter in the frog hood'), ('film', 'otter/film/14-day-1', 'The otter in its own shell clip and kelp scarf'),
+                              ('film', 'squirrel/film/14-day-2', 'The squirrel as a pirate'), ('film', 'squirrel/film/14-day-3', 'The squirrel as a viking, in a star cape'), ('film', 'squirrel/film/14-day-4', 'The squirrel in the frog hood'), ('film', 'squirrel/film/14-day-1', 'The squirrel in its own acorn cap and pendant')]),
+        ('Together, dressed', [('film', 'otter/film/15-together-sit_together', 'Side by side, heads touching in their hats'), ('film', 'otter/film/15-together-mutual_groom', 'A wash for a friend')]),
+        ('Every one of the eighteen, turned round', [('sheet', 'otter/otter-wardrobe.png', 'The otter, first ten'), ('sheet', 'otter/otter-wardrobe-2.png', 'The otter, eight more'), ('sheet', 'squirrel/squirrel-wardrobe.png', 'The squirrel, first ten'), ('sheet', 'squirrel/squirrel-wardrobe-2.png', 'The squirrel, eight more')]),
+        ('The puddle', [('film', 'otter/film/splash', 'The otter and the duckling')]),
+    ],
+    choices=[
+        'A cape, a sword or a scarf with a long end changes its shape as they get up or lie down, in a few steps. In the game the otter would have to take a cape or a sword off to roll on its back; that is not built.',
+        'The squirrel\'s ears stand up behind the frog hood. Today\'s game hides them; that would need the squirrel drawn a second time without ears.',
+        'When they face left, a feather or a sword stays on its own side, so a sword worn on the right is hidden behind the body. Today everything is mirrored and changes sides.',
+    ],
+    judge='')
 
 
 def facts(root):
@@ -63,7 +88,7 @@ PLAY = """const seen=new IntersectionObserver(a=>a.forEach(e=>e.isIntersecting?e
 document.querySelectorAll('video').forEach(v=>{v.muted=true;seen.observe(v)})"""
 
 
-def main(out, root='out', only=None):
+def main(out, root='out', page=PAGE, lines=LINES, choices=CHOICES, judge=JUDGE):
     data = lambda p, kind: f'data:{kind};base64,' + base64.b64encode(open(p, 'rb').read()).decode()
 
     def film(p):                                                        # packed tighter than the film on disk: some viewers stop at 20 MB
@@ -77,7 +102,7 @@ def main(out, root='out', only=None):
         im.save(f, 'WEBP', quality=88)
         return 'data:image/webp;base64,' + base64.b64encode(f.getvalue()).decode()
     body, missing = [], []
-    for title, rows in PAGE:
+    for title, rows in page:
         got = []
         for kind, name, text in rows:
             p = f'{root}/{name}' + ('.mp4' if kind == 'film' else '')
@@ -88,11 +113,11 @@ def main(out, root='out', only=None):
             got.append(f'<figure><figcaption>{html.escape(text)}</figcaption>{media}</figure>')
         if got:
             body.append(f'<h2>{title}</h2>' + ''.join(got))
-    top = ''.join(f'<p><b>{a}.</b> {html.escape(b)}</p>' for a, b in LINES)
+    top = ''.join(f'<p><b>{a}.</b> {html.escape(b)}</p>' for a, b in lines)
     open(out, 'w', encoding='utf-8').write(f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>The otter and the squirrel</title><style>{CSS}</style>'
-                                            f'<main><h1>The otter and the squirrel</h1>{top}{"".join(body)}<h2>What I chose, and the other way</h2>{"".join(f"<p>{html.escape(c)}</p>" for c in CHOICES)}<h2>What the judge last said</h2><p>{html.escape(JUDGE)}</p><h2>How big they are</h2>{facts(root)}</main><script>{PLAY}</script></html>')
+                                            f'<main><h1>The otter and the squirrel</h1>{top}{"".join(body)}<h2>What I chose, and the other way</h2>{"".join(f"<p>{html.escape(c)}</p>" for c in choices)}<h2>What the judge last said</h2><p>{html.escape(judge)}</p><h2>How big they are</h2>{facts(root)}</main><script>{PLAY}</script></html>')
     print(out, f'{os.path.getsize(out) / 1e6:.1f} MB', '| not made yet:', ', '.join(missing) or 'nothing')
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(sys.argv[1], **(SECOND if 'second' in sys.argv[2:] else {}))
