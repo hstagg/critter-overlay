@@ -31,7 +31,7 @@ GROOM = dict(                                                           # head b
 )
 SCRATCH = dict(
     SIT, yaw=12.0, lean=12.0, hip=(4, 44, -14), chest=(10, 70, 8), head=(14, 130, 22), hyaw=14.0, hroll=26.0, hpitch=2.0,
-    br=(-70, 108, 44), br_p=70.0, br_w=20.0, knee=0.4, lid_l=1.0, lid_r=1.0, happy=0.0, ear_r=-16.0,
+    br=(-80, 100, 34), br_p=70.0, br_w=20.0, knee=0.9, lid_l=1.0, lid_r=1.0, happy=0.0, ear_r=-16.0,
 )
 HELD = dict(
     SIT, yaw=16.0, y=26.0, hip=(0, 34, 2), hip_p=66.0, chest=(0, 82, 0), chest_p=84.0, head=(0, 146, 16), hyaw=6.0, hpitch=2.0,
