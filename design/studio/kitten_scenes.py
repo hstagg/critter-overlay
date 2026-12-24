@@ -253,7 +253,7 @@ def boxing(up, mine, theirs):
         hit, small = hold(u, theirs + 0.56, theirs + 1.06, 0.13, 0.26), tap(u, theirs + 0.11) + tap(u, theirs + 0.27)
         happy = 0.86 * max(hold(u, theirs + 0.52, theirs + 0.92, 0.06), hold(u, mine + 0.50, mine + 0.70, 0.06))
         lean, give = max(tap(u, mine + 0.10, 0.26), tap(u, mine + 0.25, 0.26)), max(tap(u, theirs + 0.15, 0.26), tap(u, theirs + 0.31, 0.26))
-        return dict(fr=(-14 * wind - 6 * hit, 14 * a + 30 * wind - 16 * big - 14 * hit, 20 * a - 38 * wind + 30 * big - 46 * hit), fl=(12 * hit, 14 * b - 8 * wind - 16 * hit + 8 * small, 20 * b - 14 * wind - 18 * big - 48 * hit + 8 * small),
+        return dict(fr=(-14 * wind - 6 * hit, 14 * a + 48 * wind + 20 * big - 14 * hit, 20 * a - 34 * wind + 36 * big - 46 * hit), fl=(12 * hit, 14 * b - 8 * wind - 16 * hit + 8 * small - 14 * big, 20 * b - 14 * wind - 26 * big - 48 * hit + 8 * small),
                     head=(0, -2 * lean - 5 * big - 27 * hit, 11 * lean - 20 * wind + 18 * big - 34 * hit - 8 * give), chest=(0, -24 * hit, 6 * lean - 15 * wind + 14 * big - 34 * hit - 5 * give),
                     hip=(0, -24 * hit, 2 * lean - 5 * wind + 5 * big - 22 * hit - give), hip_p=-14 * hit, chest_p=6 * hit, hpitch=5 * hit - 4 * big,
                     hroll=4 * wind - 5 * big + 5 * hit, chest_w=-10 * wind + 12 * big, lid_l=happy, lid_r=happy, ear_l=-12 * hit, ear_r=-12 * hit,
@@ -329,7 +329,7 @@ CLIPS['near_miss-a'].pose = springing(springing(CLIPS['near_miss-a'].pose, LEAP0
 
 # --- the hedgehog: a nose where it should not be, a leap, and a paw that thinks better of it -----------------------------------------------
 RH = 142.0
-SNIFF = put(but(A_IN, ear_l=8.0, ear_r=8.0), RH - 15, 84)
+SNIFF = put(but(A_IN, ear_l=8.0, ear_r=8.0), RH - 24, 84)
 ARCH = but(STAND, yaw=88.0, hip=(0, 94, -34), hip_p=30.0, chest=(0, 74, 28), chest_p=-30.0, belly=48.0, head=(0, 104, 84), hyaw=34.0, hpitch=-2.0, grin=0.0, mouth=0.5, wide=1.36, puff=1.75, tail=(62, 82, 88, 84),
            fl=(16, 0, 18), fr=(-16, 0, 28), bl=(18, 0, -30), br=(-18, 0, -18), ear_l=-60.0, ear_r=-60.0)
 off = lambda t: (-58 * float(K.ease((t - 0.80) / 0.30)) + 70 * float(K.ease((t - 1.62) / 0.5)) - 12 * float(K.ease((t - 2.95) / 0.4)), 34 * max(0.0, math.sin(math.pi * (t - 0.80) / 0.30)) if 0.80 < t < 1.10 else 0.0)
@@ -342,7 +342,7 @@ jump['br'] += [(1.80, 2.04, 6), (3.06, 3.24, 5)]
 scene('hedgehog_defence-b', RH, act(3.6, [
     (0, STAND), (0.14, dict(hyaw=40.0, look=(3.0, 0.0), ear_l=8.0, ear_r=8.0)), (0.50, SNIFF), (0.76, {}),
     (0.82, dict(lid_l=1.0, lid_r=1.0, ear_l=-20.0, ear_r=-20.0)), (0.88, mix(SNIFF, ARCH, 0.30)), (0.94, mix(SNIFF, ARCH, 0.72)), (1.01, ARCH), (1.12, dict(hip=(0, 84, -34), chest=(0, 64, 28), head=(0, 94, 82), belly=40.0)), (1.24, ARCH), (1.55, {}),
-    (1.95, PAT), (2.26, dict(chest=(0, 64, 32))), (2.50, dict(head=(-6, 135, 2), lid_l=0.35, lid_r=0.35)), (2.64, dict(head=(-4, 140, 14), chest=(0, 68, 24), hroll=0.0, lid_l=0.0, lid_r=0.0, ear_l=-26.0, ear_r=-26.0, wide=1.2)),
+    (1.95, PAT), (2.26, dict(chest=(0, 64, 32))), (2.50, dict(head=(-6, 135, 2), wide=1.2, ear_l=-20.0, ear_r=-20.0)), (2.64, dict(head=(-4, 140, 14), chest=(0, 68, 24), hroll=0.0, lid_l=0.0, lid_r=0.0, ear_l=-26.0, ear_r=-26.0, wide=1.2)),
     (2.88, but(STAND, hyaw=34.0, look=(2.0, -2.0))),
     (3.0, dict(hroll=12.0, look=(0.0, 0.0), head=(0, 137, 50))), (3.28, {}), (3.6, STAND)],
     jump, path=off, lag=dict(tail=0.04, puff=0.03), over=both(SNIFFS(0.52), blink(3.12))), 3.6, 'stand', 'stand', fast=[(0.74, 1.26), (2.02, 2.9)], path=off)

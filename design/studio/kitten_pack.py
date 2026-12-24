@@ -53,7 +53,7 @@ def turn():
 
 
 def versions():
-    poses = [SIT, STAND, C.CLIPS['hunt'].pose(3.16), NAP, dict(STAND, yaw=150.0, hyaw=165.0)]
+    poses = [SIT, STAND, C.CLIPS['hunt'].pose(4.02), NAP, dict(STAND, yaw=150.0, hyaw=165.0)]
     rows = [(n.replace('_', ' ').replace('common', 'ginger').capitalize(), [still(M, p, n) for p in poses]) for n in M.LOOKS]
     rows.append(('Longhair', [still(L, p) for p in poses]))
     grid(rows, 'versions.png', (330, 292))
@@ -64,7 +64,7 @@ def golden():
     for v in ('glitter', 'lynx', 'royal'):
         m = importlib.import_module('golden_' + v)
         old = [Image.open(f'{THEN}/golden_kitten{v}-{a}/f{k}.png').convert('RGBA') for a, k in (('sit', 2), ('walk', 3))]
-        new = [still(m, p) for p in (SIT, C.CLIPS['walk'].pose(0.13), C.CLIPS['hunt'].pose(1.9), C.CLIPS['hunt'].pose(3.16))]
+        new = [still(m, p) for p in (SIT, C.CLIPS['walk'].pose(0.13), C.CLIPS['hunt'].pose(2.76), C.CLIPS['hunt'].pose(4.02))]
         rows.append((v.capitalize(), [(im.crop(im.getbbox()), None) for im in old] + new))
     grid(rows, 'golden.png', (372, 292), ['today', 'today', 'new', 'new', 'new: the crouch', 'new: the spring'])
 

@@ -201,7 +201,9 @@ def wiggling(t0, beats=BEATS, amt=1.0):
     return f, at[-1], feet
 
 
-WIG, WIG_END, TREADS = wiggling(1.12)
+STALK = but(CROUCH, yaw=80.0, hip=(0, 60, -40), hip_p=-8.0, chest=(0, 45, 24), head=(0, 93, 70), tail=(4, -2, 2, 22), hyaw=40.0, wide=1.12, look=(3.0, 0.0), fr=(-28, 0, 70), fl=(26, 0, 54), bl=(24, 0, -54), br=(-24, 0, -34))
+CREEP, SETS, STOPS = 58.0, 0.62, 1.74                                      # how far it creeps before it settles, and when
+WIG, WIG_END, TREADS = wiggling(1.98)
 T0 = WIG_END + 0.60                                                      # it goes dead still, coils down and back, holds, and the front feet leave
 AIRTIME, HIGH = 0.50, 84.0
 T1, T2 = T0 + 0.14, T0 + 0.14 + AIRTIME
@@ -212,6 +214,11 @@ FLY = (FAR - 40) / (AIRTIME + 0.07)                                       # unit
 
 
 def leap(t):
+    x, y = _leap(t)
+    return x + CREEP * float(K.ease((t - SETS) / (STOPS - SETS)) * 0.4 + 0.6 * min(max((t - SETS) / (STOPS - SETS), 0), 1)), y
+
+
+def _leap(t):
     if t < T1:
         return (FLY * 0.07 * max(0.0, (t - T0) / 0.14) ** 2, 0.0)           # one push, quicker and quicker, with no stop where the feet leave
     u = (t - T1) / AIRTIME
@@ -239,16 +246,15 @@ PIN = but(STAND, hip=(0, 71, -36), hip_p=-14.0, chest=(0, 47, 30), chest_p=-4.0,
 
 def _down(foot, t):                                                      # where a landing foot must be to end up in its place on the ground
     x, y, z = (PIN if foot[0] == 'f' else STAND)[foot]
-    return (x, 0, z + FAR - leap(t)[0])
+    return (x, 0, z + FAR - _leap(t)[0])
 
 
 clip('hunt', act(END, [
     (0, STAND),
     (0.20, dict(head=(0, 142, 53), hyaw=41.0, hpitch=9.0, wide=1.12, ear_l=16.0, ear_r=16.0, look=(3.0, 0.0), tail=(30, 40, 50, 60))),
     (0.42, dict(tail=(12, 10, 14, 30))),                                              # it has seen something: a beat, quite still
-    (0.72, dict(yaw=78.0, chest=(0, 50, 20), chest_p=0.0, hip=(0, 58, -40), hip_p=-6.0, belly=0.0, head=(0, 102, 66), hpitch=3.0, fl=(22, 0, 66), fr=(-22, 0, 80),
-                tail=(4, -4, 0, 16), wide=1.08, lid_l=0.1, lid_r=0.1)),
-    (1.02, LOW), (WIG_END, {}), (WIG_END + 0.12, dict(wide=1.12)), (WIG_END + 0.32, but(LOW, **COIL)), (T0, TIGHT),
+    (0.80, STALK), (1.24, dict(chest=(0, 43, 25), hip=(0, 62, -39))), (1.62, STALK),                # two slow steps, belly to the floor, its head never leaving its line
+    (1.90, LOW), (WIG_END, {}), (WIG_END + 0.12, dict(wide=1.12)), (WIG_END + 0.32, but(LOW, **COIL)), (T0, TIGHT),
     (T1, dict(LAUNCH, hip=(0, 60, -40), chest=(0, 88, 26), head=(-10, 142, 52), look=(3.0, 0.0), bl=(24, 0, -78), br=(-24, 0, -60))),
     (T1 + 0.12, dict(LAUNCH, look=(3.0, 0.0))),
     (T1 + 0.22, dict(hip=(0, 78, -42), hip_p=2.0, chest=(0, 80, 28), chest_p=2.0, belly=5.0, head=(-14, 134, 42), hpitch=0.0, tail=(24, 32, 34, 26))),
@@ -259,11 +265,11 @@ clip('hunt', act(END, [
     (T3 + 0.42, dict(head=(-4, 116, 22), hroll=13.0, hpitch=-17.0, look=(4.0, -7.0), chest=(3, 54, 18))), (T3 + 1.08, {}),      # and it lifts a paw to look, and pats about under it
     (T3 + 1.22, but(PIN, wide=1.14, look=(0.0, -2.0), hroll=0.0)), (T3 + 1.44, but(STAND, hip=(0, 63, -32), head=(0, 139, 51), hpitch=7.0, wide=1.04, tail=(48, 72, 86, 52))),
     (END, STAND)],
-    dict(fr=[(0.42, 0.58, 11), (0.76, 0.92, 8), (T0, T2, [(T1, (-18, 66, 98), 20), (T1 + 0.12, LAUNCH['fr'], 16), (T1 + 0.24, (-19, 44, 112), 0)]),
+    dict(fr=[(0.44, 0.64, 9), (1.02, 1.28, 9), (1.70, 1.86, 6), (T0, T2, [(T1, (-18, 66, 98), 20), (T1 + 0.12, LAUNCH['fr'], 16), (T1 + 0.24, (-19, 44, 112), 0)]),
              (T3 + 0.32, T3 + 1.20, [(T3 + 0.46, (-30, 34, 104), 26), (T3 + 0.66, (-30, 37, 104), 32), (T3 + 0.74, (-28, 9, 114), -6), (T3 + 0.83, (-28, 28, 104), 20), (T3 + 0.91, (-24, 9, 98), -6), (T3 + 1.02, (-26, 30, 98), 22)]), (T3 + 1.26, T3 + 1.42, 9)],
-         fl=[(0.54, 0.70, 11), (0.84, 1.00, 8), (T0, T2, [(T1, (18, 72, 84), 20), (T1 + 0.12, LAUNCH['fl'], 16), (T1 + 0.24, (19, 48, 98), 0)]), (T3 + 1.36, T3 + 1.52, 9)],
-         bl=TREADS['bl'] + [(T1, T3, [(T1 + 0.09, LAUNCH['bl'], -118), (T1 + 0.20, (18, 50, -106), -116), (T1 + 0.36, (20, 40, -58), -36), (T2 + 0.06, (20, 26, -34), -12)])],
-         br=TREADS['br'] + [(T1, T3, [(T1 + 0.09, LAUNCH['br'], -118), (T1 + 0.20, (-18, 42, -112), -116), (T1 + 0.36, (-20, 44, -48), -36), (T2 + 0.06, (-20, 30, -22), -12)])]),
+         fl=[(0.66, 0.86, 7), (1.30, 1.56, 9), (1.80, 1.96, 5), (T0, T2, [(T1, (18, 72, 84), 20), (T1 + 0.12, LAUNCH['fl'], 16), (T1 + 0.24, (19, 48, 98), 0)]), (T3 + 1.36, T3 + 1.52, 9)],
+         bl=[(0.56, 0.76, 6), (1.16, 1.40, 7), (1.76, 1.92, 5)] + TREADS['bl'] + [(T1, T3, [(T1 + 0.09, LAUNCH['bl'], -118), (T1 + 0.20, (18, 50, -106), -116), (T1 + 0.36, (20, 40, -58), -36), (T2 + 0.06, (20, 26, -34), -12)])],
+         br=[(0.86, 1.10, 7), (1.46, 1.70, 7)] + TREADS['br'] + [(T1, T3, [(T1 + 0.09, LAUNCH['br'], -118), (T1 + 0.20, (-18, 42, -112), -116), (T1 + 0.36, (-20, 44, -48), -36), (T2 + 0.06, (-20, 30, -22), -12)])]),
     path=leap, lag=dict(tail=0.05, ear_l=0.03, ear_r=0.03), over=both(WIG, blink(T3 + 1.26))), END, 'stand', 'stand', fast=[(0.0, T3 + 0.2), (T3 + 0.26, T3 + 1.54)], path=leap)
 
 CLIPS['hunt'].pose = springing(springing(CLIPS['hunt'].pose, T0, T1), T2, T3, lambda u: 1 - (1 - u) ** 2)      # and the landing only ever slows down
@@ -274,12 +280,12 @@ def round_and_round():
     """Twice round towards us, looking back over its shoulder at a tail held up and out behind it; a snap at it each lap."""
     T, a, b = 2.6, 0.45, 2.05
     turn = lambda t: -720 * float(K.ease((t - a) / (b - a)) * 0.35 + 0.65 * min(max((t - a) / (b - a), 0), 1))
-    curl = dict(chest_w=-22.0, hip_w=24.0, hip=(-4, 58, -34), chest=(-6, 58, 24), head=(-10, 122, 46), hpitch=-2.0, tail=(24, 34, 44, 50), tail_w=(0, 20, 45, 75), belly=0.0, wide=1.1,
-                look=(-3.0, -3.0), ear_l=8.0, ear_r=8.0)
+    curl = dict(chest_w=-22.0, hip_w=24.0, hip=(-4, 58, -34), chest=(-6, 58, 24), head=(-10, 122, 46), hpitch=-2.0, tail=(12, 20, 28, 34), tail_w=(0, 20, 45, 75), belly=0.0, wide=1.1,
+                look=(-6.0, -1.0), ear_l=8.0, ear_r=8.0)
     keys = [(0, STAND), (0.22, dict(hyaw=2.0, head=(-12, 126, 38), tail=(30, 34, 40, 40), tail_w=(12, 24, 42, 66), hip_w=14.0, chest_w=-12.0, look=(-4.0, -1.0), wide=1.08))]
     for i in range(9):
         t = a + (b - a) * i / 8
-        keys.append((t, dict(curl, yaw=90 + turn(t), hyaw=90 + turn(t) - 68)))
+        keys.append((t, dict(curl, yaw=90 + turn(t), hyaw=90 + turn(t) - 78)))
     keys += [(2.24, but(STAND, yaw=-630.0, hyaw=-706.0, tail=(26, 40, 50, 40), tail_w=(16, 30, 42, 52), hip=(0, 58, -30), chest=(0, 58, 28), head=(0, 126, 48), hroll=-8.0, lid_l=0.4, lid_r=0.4)),
              (2.42, dict(tail=(36, 54, 68, 42), tail_w=(4, 8, 12, 16), hyaw=-690.0, hroll=6.0, head=(0, 130, 50))), (T, but(STAND, yaw=-630.0, hyaw=-688.0))]
     steps = {}
