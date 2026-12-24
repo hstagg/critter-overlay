@@ -143,7 +143,7 @@ func _front() -> Control:
 	top.add_child(card)
 	var says := K.vbox(1)
 	says.add_child(UI.label("%d of %d pages seen" % [got, all.size()] if got > 0 else "No pages seen yet", 17, c.ink, 600, true))
-	says.add_child(UI.label("Pages fill in while you are at your PC. Rarer critters leave better stamps." if got > 0 else "Leave a few critters out. Pages fill in while you are at your PC.", 13, c.ink2, 600))
+	says.add_child(UI.label("Pages fill in while you are at your PC. Rarer critters leave better stamps." if got > 0 else "Watch the critters on your desktop. Each new thing they do fills in a page.", 13, c.ink2, 600))
 	rows.add_child(K.margins(says, 12, 0, 12, 6))
 	for ch in Book.CHAPTERS:
 		rows.add_child(_chapter(ch[0], ch[1]))
@@ -356,7 +356,7 @@ func _face(sp: String) -> Control:
 		well.add_theme_stylebox_override("panel", K.box(c.ph_bg, 12))
 	var view := CritterView.make(sp, 58, 54, 0.5, "sit", false, -1, [], true)
 	if not _met(sp):
-		view.material = Light.shadow(c.sil)
+		view.material = Light.shadow(_dusk())
 	well.add_child(view)
 	v.add_child(well)
 	var n := UI.label(Collection.species_name(sp), 12, c.ink if _met(sp) else c.ink2, 700)
@@ -537,7 +537,7 @@ func _list(found: Array) -> Control:
 		_turner()
 		sc.scroll_vertical = 0)
 	if of.is_empty() or Book.find(seen(), of).size() > SHORT or by.get("words", "") != "":
-		v.add_child(_field)
+		v.add_child(K.margins(_field, 0, 0, 10, 0))
 	else:
 		_field.free()
 		_field = null
@@ -564,7 +564,7 @@ func _rows(rows: VBoxContainer, found: Array) -> Control:
 	for p in found:
 		if not by.has("chapter") and p.chapter != chapter:
 			chapter = p.chapter
-			rows.add_child(K.margins(UI.label(_heading(chapter), 12, c.ink2, 800), 8, 8, 0, 2))
+			rows.add_child(K.margins(UI.label(_heading(chapter), 12, c.ink2, 800), 12, 8, 0, 2))
 		var row := _list_row(p)
 		rows.add_child(row)
 		if p.id == id:
@@ -575,8 +575,14 @@ func _rows(rows: VBoxContainer, found: Array) -> Control:
 
 
 func _heading(chapter: String) -> String:
-	# A chapter's name over its part of a list, with how far through it is.
-	var all := Book.find(seen(), {"chapter": chapter})
+	# A chapter's name over its part of a list, with how far through that part
+	# is. Not over a search or a stamp's pages, which are only some of it.
+	if by.get("words", "") != "" or by.has("stamp") or by.has("ids"):
+		return Book.chapter_name(chapter)
+	var here := by.duplicate()
+	here.erase("seen")
+	here["chapter"] = chapter
+	var all := Book.find(seen(), here)
 	return "%s   %d of %d" % [Book.chapter_name(chapter), all.filter(func(p): return seen().has(p.id)).size(), all.size()]
 
 
@@ -772,7 +778,8 @@ func _shut(v: VBoxContainer, p: Dictionary) -> void:
 	v.add_child(h)
 	var kinds: Array = p.who.filter(func(side): return side.all(func(sp): return Species.full_only(sp)))
 	var kind := Collection.species_name(kinds[0][0]).to_lower() if not kinds.is_empty() else "critter"
-	v.add_child(UI.wrap("The %s only visits in the full edition. %s" % [kind, str(p.hint).trim_prefix("A %s. " % kind)], 14, c.ink_body, 440))
+	var who := UI.a(kind)
+	v.add_child(UI.wrap("The %s only visits in the full edition. %s" % [kind, str(p.hint).trim_prefix(who.left(1).to_upper() + who.substr(1) + ". ")], 14, c.ink_body, 440))
 	var b := K.button("Get the full edition", "bp", "", false, func(): w.go("codes"))
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(b)

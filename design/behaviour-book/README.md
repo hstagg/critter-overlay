@@ -123,3 +123,10 @@ in it says how far through it is. Whoever runs off stops at the picture's side.
 
 **For when the book passes about 100 pages:** a small face on each line, chapters
 that fold, and names that match typed words above critters that do.
+
+**Round 6, another fresh judge, on the changed pages.** Glance 8, way round 8,
+beauty 8.5, fits the app 9, reads well 8, writing 9, finish 8, makes you want to
+hunt 8.5. Three small things, all changed: the line under "No pages seen yet"
+now says how a page is earned; a chapter's count over a critter's list is of
+that critter's pages, and a search shows none; the critters not met yet on the
+front are the lighter purple.

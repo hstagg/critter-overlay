@@ -149,6 +149,8 @@ func _initialize() -> void:
 	check(press("Contents") and book.id == "", "back to the front")
 	check(press("Rabbit") and says("How do you do"), "what a rabbit does")
 	check(list_rows() == Book.find(eco.book, {"critter": "rabbit"}).size(), "every page it can be in, a line each")
+	var part := Book.find(eco.book, {"critter": "rabbit", "chapter": "tricks"})
+	check(part.size() < Book.find(eco.book, {"chapter": "tricks"}).size() and book._heading("tricks").ends_with("%d of %d" % [part.filter(func(p): return eco.book.has(p.id)).size(), part.size()]), "a chapter's count over its list is of the rabbit's pages: " + book._heading("tricks"))
 	check(says("Can be in %d pages, 1 seen" % list_rows()), "and how many of them are seen")
 	press("Seen")
 	check(list_rows() == 1 and book.id == "pair:near_miss", "of those, the one seen")
