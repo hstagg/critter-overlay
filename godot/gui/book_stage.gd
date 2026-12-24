@@ -57,6 +57,7 @@ var frozen := false                # stopped at one moment (freeze())
 var _step := 0.0
 var _blink := 2.0                  # s until the shadows blink (shade())
 var _shade := false
+var _quick := false                # freeze(): on the way to its moment
 var _bits := []                    # confetti in the air
 var _stars := []                   # round a dizzy one's head
 var _shower := -1.0                # the celebration already showered, by its length
@@ -216,7 +217,9 @@ func _stand(c: Array, z: float) -> Stand:
 	st.add_child(g)
 	add_child(st)
 	var cr = Species.row(st.species)["script"].new()
-	cr.idles = []   # it does the page's own scene and nothing else
+	# A move's page: that move and nothing else (no stretch after its nap).
+	# A pair picks each one's part by what its kind can do (pairs.gd _act).
+	cr.idles = [] if solo else Species.row(st.species)["idles"]
 	cr.species = st.species
 	cr.version = st.version
 	if st.variant != "" and cr.has_method("set_variant"):
@@ -341,6 +344,9 @@ func step(delta: float) -> void:
 	delta = minf(delta, MAX_STEP)
 	if not solo:
 		var bumping := scene == "bump" and playing
+		if bumping:
+			pairs._acc = 1.0   # looks every step: at once a second two can walk through each other
+		_arrive()
 		pairs.tick(delta, stands if bumping else [], Critter.zoom, true)
 	for bo in pairs.bolts.duplicate():
 		# One running off has got away once it reaches the side; on the desk
@@ -354,7 +360,8 @@ func step(delta: float) -> void:
 	for st in stands:
 		st.critter.tick(delta)
 		st.place()
-		_keep_on(st)
+		if not _quick:
+			_keep_on(st)
 	if solo:
 		_extras(delta)
 	if not playing and not frozen:
@@ -362,6 +369,24 @@ func step(delta: float) -> void:
 	if playing and _over():
 		playing = false
 		ended.emit()
+
+
+func _arrive() -> void:
+	# The walk over always ends in the scene. A rabbit hops past its place and
+	# back again until its time to walk is up, and on the desk the two then
+	# just part; here it lands on it.
+	if pairs.active.is_empty() or pairs.active[0].stage != "approach":
+		return
+	var p = pairs.active[0]
+	var ka = p.a.critter
+	var to: float = clampf(p.b.critter.position.x + p.side * p.gap, p.a.world.left_x, p.a.world.right_x)
+	var past: bool = (to - ka.position.x) * p.side > 0.0 and not ka.airborne
+	if _quick or past or p.t > 4.0:
+		ka.position.x = to
+		ka.vx = 0.0
+		if ka.mode == "walk":
+			ka._go_sit()
+			ka.mode_left = INF
 
 
 func _keep_on(st: Stand) -> void:
@@ -403,10 +428,14 @@ func freeze(part: float) -> void:
 	# The scene stopped `part` of the way through (0 to 1): what an unseen
 	# page shows. Walking over does not count: the act is the scene.
 	play()
+	_quick = true   # nobody sees the way there, and all of it is this one frame
 	for i in 1200:
 		if not playing or _progress() >= part:
 			break
 		step(1.0 / 30.0)
+	_quick = false
+	for st in stands:
+		_keep_on(st)
 	playing = false
 	frozen = true
 	if _vp != null:

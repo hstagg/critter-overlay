@@ -157,7 +157,8 @@ func _front() -> Control:
 	var fresh := Book.find(seen(), {"seen": "new"}).size()
 	if fresh > 0:
 		ways.add_child(_way("New  %d" % fresh, null, {"seen": "new"}))
-	ways.add_child(_way("Not seen  %d" % (all.size() - got), null, {"seen": "not"}))
+	if got < all.size():
+		ways.add_child(_way("Not seen  %d" % (all.size() - got), null, {"seen": "not"}))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ways.add_child(gap)

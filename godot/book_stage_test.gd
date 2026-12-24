@@ -131,6 +131,35 @@ func _initialize() -> void:
 			check(apart > 0.8 * t._gap(), "%s: neither hides the other (%.0f apart)" % [q[0], apart])
 		t.queue_free()
 
+	# Each plays its own part, as on the desk, and the scene always happens.
+	for q in [["play_bow", "rabbit", "kitten", "stretch", "stretch"], ["mutual_groom", "kitten", "rabbit", "groom", "groom"], ["splash_play", "otter", "duckling", "groom", "groom"],
+			["hedgehog_defence", "hedgehog", "kitten", "ball_up", "listen"], ["sniff", "rabbit", "otter", "nose_twitch", "look_at_cursor"], ["bump", "rabbit", "kitten", "", ""]]:
+		var t = Stage.make(q[0], [[q[1], "", ""], [q[2], "", ""]], 478, 238)
+		root.add_child(t)
+		t.set_process(false)
+		var met := 0
+		var longest := 0.0
+		for i in 12:
+			t.play()
+			var acts := {}
+			var took := 0.0
+			while t.playing and took < 30.0:
+				t.step(DT)
+				took += DT
+				if q[0] == "bump":
+					acts["" if t.stands[0].critter.airborne else "-"] = true
+				elif not t.pairs.active.is_empty() and t.pairs.active[0].stage == "act":
+					acts[t.stands[0].critter.act + "/" + t.stands[1].critter.act] = true
+			met += 1 if acts.has(q[3] + ("/" + q[4] if q[3] != "" else "")) else 0
+			longest = maxf(longest, took)
+		check(met == 12, "%s: its own acts, every time (%d of 12)" % [q[0], met])
+		check(longest < 13.0, "%s: over in good time (%.1f s)" % [q[0], longest])
+		var from := Time.get_ticks_msec()
+		t.freeze(0.5)
+		check(t._progress() > 0.0 or q[0] == "bump", "%s: its shadow is of the scene (%d ms)" % [q[0], Time.get_ticks_msec() - from])
+		print("  %s: longest %.1f s, frozen in %d ms" % [q[0], longest, Time.get_ticks_msec() - from])
+		t.queue_free()
+
 	# Watch again, pressed whenever: the scene starts as it did the first time.
 	var again = Stage.make("near_miss", [["kitten", "", ""], ["rabbit", "", ""]], 482, 256)
 	root.add_child(again)
