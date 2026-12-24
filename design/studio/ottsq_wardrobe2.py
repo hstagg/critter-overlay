@@ -161,6 +161,7 @@ def sword(t):
     """Worn at its side on a strap, hilt at the shoulder: down beside it when it sits (t = 0), back along its flank on all fours (t = 1).
     Today's stands beside the body point up with nothing to hold it, and seen from the side would cross the face."""
     def build(s, R, f):
+        R = R @ rot(0, t * f.get('lie', (0, 0))[0])                                              # with the body, not the neck, which bows lower
         w, d = f['chest'][0], f['chest'][2]
         a = v3(-w - 15, -13, 2)
         u = unit(v3(-0.30, -0.86, -0.36) * (1 - t) + v3(-0.10, -0.38, -0.92) * t)
@@ -180,8 +181,8 @@ def sword(t):
         s.limb('guard', R @ (a + u * 19 * m - n * 18 * m), R @ (a + u * 19 * m + n * 18 * m), 5.8 * m, 5.8 * m, part='guard')
         s.group('strap', k=1)                                                       # over the other shoulder, so that something holds it
         drop = f['neck'][2]
-        round_ = np.linspace(0.95, 2.05, 15) * math.pi if t > 0.5 else np.linspace(0, 2 * math.pi, 25)      # level: over the back only, or it bunches up under the chin
-        loop(s, 'strap', [R @ v3((w + 1) * math.cos(q), -drop - 14 + 13 * math.cos(q), (d + 2) * math.sin(q)) for q in round_], 2.6, 'strap')
+        up = lambda q: t * t * max(0.0, math.sin(q))                                 # its front goes up under the chin as it comes level, or it hangs loose there
+        loop(s, 'strap', [R @ v3((w + 1) * math.cos(q), -drop - 14 + 13 * math.cos(q) + 14 * up(q), (d + 2) * math.sin(q) - 6 * up(q)) for q in np.linspace(0, 2 * math.pi, 25)], 2.6, 'strap')
     return build
 
 
@@ -196,18 +197,22 @@ def cape(t, down=0.0):
     def build(s, R, f):
         rx, rz, drop = f['neck']
         w, d = f['chest'][0], f['chest'][2]
+        lie, hump = f.get('lie', (0, 0)), f.get('hump', 0) * (1 - down)             # how far its back stands up behind the neck
+        B = R @ rot(0, t * t * (lie[0] * (1 - down) + lie[1] * down))          # the cloth goes with the body, the collar with the neck, which bows lower
+        if t > 0.5:                                                             # the back under it, enough to hide its far side
+            s.limb('chest', B @ v3(0, 0.8 * hump - 10 - 0.72 * w, 0), B @ v3(0, 1.4 * hump - 38 - 0.72 * w, -d - 41), 0.72 * w, 0.72 * w)
         s.group('cape', k=10)
         for x in np.linspace(-1, 1, 9):                                         # folds, spreading from the neck to the hem
             z = math.sqrt(1 - (0.92 * x) ** 2)
             up = [v3(x * rx * 0.95, -drop + 1, -rz * 0.9 * z), None, v3(x * (w + 22), -drop - 50 + 5 * abs(x), -d * 0.9 * z - 24)]
             up[1] = (up[0] + up[2]) / 2 + v3(x * 3, 0, -3)
-            lie = [v3(x * rx * 0.9, -4 - 10 * (1 - z), -rz * z - 2), v3(x * (w + 13), -6 - (38 - 14 * down) * (1 - z), -d - 26 + 14 * (1 - z)),
-                   v3(x * (w + 15), -38 + 14 * down - (22 - 12 * down) * (1 - z), -d - 54 + 14 * (1 - z))]      # down over the rump, or from behind it is only an arch
+            lie = [v3(x * rx * 0.9, -4 - 10 * (1 - z), -rz * z - 2), v3(x * (w + 13), -6 + hump * z - (34 - 10 * down) * (1 - z), -d - 22 + 12 * (1 - z)),
+                   v3(x * (w + 15), -34 + 10 * down + 1.4 * hump * z - (12 - 2 * down) * (1 - z), -d - 44 + 12 * (1 - z))]      # down over the rump, or from behind it is only an arch
             a, m, b = (p * (1 - t) + q * t for p, q in zip(up, lie))
             y = 0.0
             for p, q, r0, r1 in ((a, m, 6, 9), (m, b, 9, 11)):
                 far = float(np.linalg.norm(q - p))
-                s.limb('cape', R @ p, R @ q, r0, r1, part='cape', flat=0.6, near=R @ unit(v3(x, 0.5, -z)), rest=((x * (w + 8), y, 0), far))
+                s.limb('cape', B @ p, B @ q, r0, r1, part='cape', flat=0.6, near=B @ unit(v3(x, 0.5, -z)), rest=((x * (w + 8), y, 0), far))
                 y += far
         s.group('collar', k=1)
         loop(s, 'collar', ring(R, rx + 1, -drop + 13 * down, rz + 1 - 9 * down, 0, 5), 5.2 - 1.5 * down, 'collar')
@@ -219,7 +224,7 @@ def cape(t, down=0.0):
 def stars(q):
     """Little stars over the outside of the folds: q's x says which fold."""
     out = np.zeros(len(q), bool)
-    for x, y in ((-37, 36), (-21, 18), (-6, 50), (9, 24), (24, 48), (38, 22)):
+    for x, y in ((-37, 44), (-20, 34), (-4, 54), (12, 36), (27, 54), (40, 36)):
         out |= star(np.stack([(q[:, 0] - x) * 1.35, (q[:, 1] - y) * 1.35, np.ones(len(q))], 1))
     return out
 

@@ -395,7 +395,7 @@ pointer is high. It may track the pointer for as long as the game likes.
 | 1.20-1.93 | head tilts to roll 18; its left paw wipes from behind the ear down the cheek to the nose, twice | 7 |
 | 1.93-2.67 | the same with roll -18 and its right paw | 7 |
 | 2.67-3.10 | chin up, pitch +12; both paws rub the chest up and down .10 in turn, eyes open | 4, repeated |
-| 3.10-3.50 | small head shake ±8, twice; paws rest; blink | 4 |
+| 3.30-4.10 | head shake ±12, twice, eyes still shut, five or six pictures to a swing (faster, it was a jitter); then the eyes open | 11 |
 
 - The head pushes into the paw. Paw and cheek move together, the head going the other way by a third as much.
 - Paws travel **on** the surface of the face: they squash fur, they never float in front of it.
