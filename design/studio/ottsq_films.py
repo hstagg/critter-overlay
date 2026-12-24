@@ -34,7 +34,7 @@ MOVES = {
         '8-with-you': ['sit-rest', 'hello', 'tickle', 'sit-rest', 'pickup', ('held', 2), 'let-go', 'air', 'land', 'dizzy', 'sit-rest'],
         '9-wall': [('walk', 2), 'walk-stop', 'wall-on', ('climb', 2), 'wall-off', 'air', 'land', 'sit-rest'],
         '10-other-moves': ['stretch', 'sit-down-still', 'hop', 'stand-up', 'lope-in', ('lope', 2), 'lope-out', 'turn-still', 'sit-down', 'stand-up-still', 'stand-rest'],
-        '12-bought': ['sit-rest', 'dance-in', ('dance', 2), 'dance-out', 'sit-rest', 'fly-in', ('fly', 2), 'fly-out', 'sit-rest', 'celebrate', 'sit-rest']},
+        '12-bought': ['sit-rest', 'dance-in', ('dance', 2), 'dance-out', 'fly-in', ('fly', 2), 'fly-out', 'celebrate', 'sit-rest']},
     Q: {'1-dash-to-sit': ['launch', ('dash', 5), 'stop', 'sit-down', 'sit-rest'],
         '2-stop-start-turn': ['stand-rest', 'launch', ('dash', 3), 'stop', 'freeze', 'launch', ('dash', 2), 'stop', 'turn', 'launch', ('dash', 4), 'stop', 'stand-rest'],
         '3-chitter-and-lookout': ['sit-rest', 'chitter', 'sit-rest', 'stand_lookout', 'sit-rest'],
@@ -45,7 +45,7 @@ MOVES = {
         '8-with-you': ['sit-rest', 'hello', 'tickle', 'sit-rest', 'pickup', ('held', 2), 'let-go', 'air', 'land', 'dizzy', 'sit-rest'],
         '9-wall': ['launch', 'dash', 'stop', 'wall-on', ('climb', 2), 'wall-off', 'air', 'land', 'sit-rest'],
         '10-other-moves': ['stretch', 'sit-down', 'hop', 'nut-take', 'nut-nibble', 'nut-tuck', 'stand-up', 'stand-rest'],
-        '12-bought': ['sit-rest', 'dance-in', ('dance', 4), 'dance-out', 'sit-rest', 'fly-in', ('fly', 2), 'fly-out', 'sit-rest', 'celebrate', 'sit-rest']},
+        '12-bought': ['sit-rest', 'dance-in', ('dance', 4), 'dance-out', 'fly-in', ('fly', 2), 'fly-out', 'celebrate', 'sit-rest']},
 }
 PARTS = dict(sniff=('',), stare_contest=('-in', ('-loop', 3), '-out'), play_bow=('',), mutual_groom=('-in', ('-loop', 2), '-out'), sit_together=('-in', ('-loop', 2), '-out'), bump=('',))
 

@@ -17,7 +17,7 @@ def snap(v, k=0.5):
     return v * (1 + k - k * v * v)
 
 
-def add(book, poses, SIT, FLY, stroke, groove, arms, bar=2.0, high=93.0, leap=100.0, up=None, clap=None, lag=None, fly_t=1.6, tail_up=(-12, -10, -8, -4), tail_down=(16, 18, 14, 8)):
+def add(book, poses, SIT, FLY, stroke, groove, arms, bar=2.0, high=93.0, leap=100.0, up=None, clap=None, wide=22.0, lag=None, fly_t=1.6, tail_up=(-12, -10, -8, -4), tail_down=(16, 18, 14, 8)):
     H, C, P = SIT['head'], SIT['chest'], SIT['hip']
     head = lambda x=0, y=0, z=0: dict(head=(H[0] + x, H[1] + y, H[2] + z))
     chest = lambda y=0, z=0: dict(chest=(C[0], C[1] + y, C[2] + z))
@@ -44,7 +44,7 @@ def add(book, poses, SIT, FLY, stroke, groove, arms, bar=2.0, high=93.0, leap=10
             p[f] = (SIT[f][0], 7.0 * q, SIT[f][2])
             p[f + '_p'] = -20.0 * q
         p['tail_w'] = tuple(v + a * s(d) for v, a, d in zip(SIT['tail_w'], groove['tail_w'], (0.02, 0.07, 0.12, 0.18)))
-        p['tail'] = tuple(v + a * (dip(d) - 0.5) + b * s(d + 0.04) for v, a, b, d in zip(SIT['tail'], groove['tail'], groove['swing'], (0.0, 0.06, 0.12, 0.18)))
+        p['tail'] = tuple(v + a * (dip(d) - 0.5) + b * (0.5 + 0.5 * s(d + 0.04)) for v, a, b, d in zip(SIT['tail'], groove['tail'], groove['swing'], (0.0, 0.06, 0.12, 0.18)))
         p['ear_l'] = p['ear_r'] = 5.0 * dip(0.10)
         p.update(arms(t % bar, p))
         return p
@@ -86,7 +86,7 @@ def add(book, poses, SIT, FLY, stroke, groove, arms, bar=2.0, high=93.0, leap=10
     jump = lambda t: (0.0, arc(t, a, z, leap) + arc(t, b, y2, 0.16 * leap))
     cheer = lambda k=1.0, **more: but(SIT, **{'happy': 1.0, 'mouth': 0.7, **lids(1.0), **{n: tuple(u + k * (v - u) for u, v in zip(SIT[n], up[n])) for n in up}, **more})
     small = {n: (SIT[n][0], 4, SIT[n][2]) for n in ('bl', 'br')}
-    book.clip('celebrate', move(1.9, [
+    book.clip('celebrate', move(2.05, [
         (0, SIT), (0.07, {'wide': 1.14, 'look': (0.0, 5.0), **head(0, 2, -1), 'hpitch': 12.0}),
         (0.24, {**hip(-3), **chest(-12, 4), **head(0, -20, 6), 'hpitch': 6.0, 'fat': 1.07, 'wide': 1.0, 'look': (0.0, 2.0), **lids(1.0), 'happy': 1.0, **tail(*tail_down)}),
         (0.34, cheer(0.75, fat=0.94, **{**hip(5, 1), **chest(9), **head(0, 13, -1), **tail(*tail_up)})),
@@ -94,16 +94,16 @@ def add(book, poses, SIT, FLY, stroke, groove, arms, bar=2.0, high=93.0, leap=10
         (0.78, cheer(0.85, bl_p=0.0, br_p=0.0, bl=SIT['bl'], br=SIT['br'], **{**chest(2), **head(0, 3), **tail(*tail_down)})),
         (0.89, cheer(0.45, fat=1.06, mouth=0.4, **{**hip(-3), **chest(-11, 3), **head(0, -17, 5), **tail(*tail_down)})),
         (0.98, cheer(0.8, hroll=-6.0, **{**chest(4), **head(-3, 6)})), (1.10, cheer(0.9, hroll=-7.0, **{**chest(3), **head(-4, 5)})),
-        (1.28, cheer(0.0, fat=1.04, mouth=0.5, hroll=0.0, **{**hip(-2), **chest(-6, 2), **head(0, -9, 3), **clap})), (1.40, cheer(0.0, mouth=0.5, **clap)), (1.62, {}), (1.80, but(SIT, happy=1.0, **lids(1.0))), (1.9, SIT)],
-        {n: [(a - 0.02, z, 0.1), (b, y2, [(0.5 * (b + y2), small[n], -14)])] for n in ('bl', 'br')}, jump, late, lambda t: clapping(t, clap),
-        {**HANDS, 'bl': [(a - 0.02, z, 0.06)], 'br': [(a - 0.02, z, 0.06)]}), 1.9, 'sit', 'sit', fps=30, path=jump)
+        (1.28, cheer(0.0, fat=1.04, mouth=0.5, hroll=0.0, **{**hip(-2), **chest(-6, 2), **head(0, -9, 3), **clap})), (1.40, cheer(0.0, mouth=0.5, **clap)), (1.76, {}), (1.92, but(SIT, happy=1.0, **lids(1.0))), (2.05, SIT)],
+        {n: [(a - 0.02, z, 0.1), (b, y2, [(0.5 * (b + y2), small[n], -14)])] for n in ('bl', 'br')}, jump, late, lambda t: clapping(t, wide),
+        {**HANDS, 'bl': [(a - 0.02, z, 0.06)], 'br': [(a - 0.02, z, 0.06)]}), 2.05, 'sit', 'sit', fps=30, path=jump)
 
 
-def clapping(t, clap):
+def clapping(t, wide):
     """Three small claps, once it is back on its feet: apart, and together with a bump."""
-    k = hold(t, 1.28, 1.70, 0.05)
-    q = 0.5 - 0.5 * math.cos(TAU * (t - 1.28) / 0.14)
-    return dict(fl=(13 * q * k, 1.5 * q * k, 0), fr=(-13 * q * k, 1.5 * q * k, 0), head=(0, 1.8 * q * k, 0))
+    k = hold(t, 1.28, 1.84, 0.05)
+    q = 0.5 - 0.5 * math.cos(TAU * (t - 1.26) / 0.19)
+    return dict(fl=(wide * q * k, 5 * q * k, -6 * q * k), fr=(-wide * q * k, 5 * q * k, -6 * q * k), head=(0, 1.8 * q * k, 0))
 
 
 def between(t, a, b, soft, bar):

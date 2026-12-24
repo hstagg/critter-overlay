@@ -14,7 +14,7 @@ from PIL import Image
 
 LINES = [
     ('What this is', 'The otter and the squirrel, moving in the round. Each film shows the critter large, and small in the corner, about the size it is on the desktop. Films play as you scroll to them. Start with the otter walking up and sitting down to face you.'),
-    ('Not done yet', 'None of this has been seen in the game: these are films only. The duckling in the puddle is still being finished. Clothes are tried with a hat, glasses and a scarf only. The squirrel\'s head looks a little smaller as it turns side-on, which is what you noticed on the kitten: it is measured, and waits for the kitten\'s fix.'),
+    ('Not done yet', 'None of this has been seen in the game: these are films only. No judge has seen the last changes, listed at the end. Clothes are tried with a hat, glasses and a scarf only. The squirrel\'s head looks a little smaller as it turns side-on, which is what you noticed on the kitten: it is measured, and waits for the kitten\'s fix.'),
     ('For you to decide', 'The squirrel dashes about half as fast again as it does today, so that it reads as a squirrel. Keep that, or slow it down?'),
 ]
 PAIRS = (('sniff', 'Nose to nose'), ('stare_contest', 'Who blinks first'), ('play_bow', 'Come and play'), ('mutual_groom', 'A wash for a friend'), ('sit_together', 'Side by side'), ('bump', 'Bump'))
@@ -39,9 +39,11 @@ CHOICES = [                                                             # what w
     'The squirrel keeps its acorn in its tail, and hides what is left there again. The other way: the acorn is simply in its paws, as today.',
     'The otter ends its run in a slide on its belly. The other way: it only runs.',
     'When a friend is taller, the squirrel stands up on its back legs to reach. The other way: the taller one bends down.',
+    'With the aviator cap on, both fly like a superhero, arms out in front. The other way: they only float up and down, as today.',
+    'The otter dances with its paws rolling, then points to one side and the other. The squirrel dances with its tail and one arm at a time.',
     'The squirrel waves with the paw away from its tail, so that you can see it. The otter waves with the other one.',
 ]
-JUDGE = 'Four fresh judges looked this morning. They passed the hello, the wash, the splash, the bump, the acorn, the other moves, both "with you" films, and the squirrel on the wall and dashing the other ways. The last one turned down two otter films: its head left the picture on the wall, and its tail looked like a stray hook from behind. It also found both landings soft. All three are changed since, and no judge has seen the changes. The walk to the sit, the run and slide, the dash and the pair sitting together passed before.'
+JUDGE = 'Five fresh judges have looked today. The last one, this afternoon, passed the puddle and both walls, and said both critters read as flying straight away. It turned down four things. The otter\'s arms sank into its belly as it danced. The squirrel\'s raised arms were lost against its cheeks. Its wash ended in a snap. A chip of the otter\'s cream belly blinked between its legs as it walked away. All four are changed since, and no judge has seen the changes. The other films passed earlier today.'
 
 
 def facts(root):

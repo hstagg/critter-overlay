@@ -245,14 +245,14 @@ def washing(t):
 
 SCRUB = but(SIT, chest=(0, 58, 6), head=(0, 119, 18), hpitch=-8.0, lid_l=1.0, lid_r=1.0, fl=(13, 88, 74), fr=(-13, 88, 74))
 OVER = lambda s, **k: dict(hroll=-18.0 * s, head=(4 * s, 113, 18), **k)
-clip('groom', move(3.0, [
+clip('groom', move(3.3, [
     (0, SIT), (0.12, dict(look=(0.0, -4.0))), (0.34, SCRUB), (1.12, {}),
     (1.28, OVER(1, hpitch=-6.0, fl=(40, 106, 74), fr=(25, 89, 75), ear_l=24.0)), (1.44, OVER(1, hpitch=-13.0, fl=(30, 96, 76), fr=(12, 84, 78), ear_l=0.0)),
     (1.58, OVER(1, hpitch=-6.0, fl=(40, 106, 74), fr=(25, 89, 75), ear_l=24.0)), (1.74, OVER(1, hpitch=-13.0, fl=(30, 96, 76), fr=(12, 84, 78), ear_l=0.0)),
     (1.92, OVER(-1, hpitch=-6.0, fr=(-40, 106, 74), fl=(-25, 89, 75), ear_r=24.0)), (2.08, OVER(-1, hpitch=-13.0, fr=(-30, 96, 76), fl=(-12, 84, 78), ear_r=0.0)),
     (2.22, OVER(-1, hpitch=-6.0, fr=(-40, 106, 74), fl=(-25, 89, 75), ear_r=24.0)), (2.38, OVER(-1, hpitch=-13.0, fr=(-30, 96, 76), fl=(-12, 84, 78), ear_r=0.0)),
-    (2.62, but(SIT, chest=(0, 63, 1), head=(0, 131, 7), hpitch=8.0)), (3.0, SIT)],
-    lag=dict(tail=0.06), own=HANDS, over=both(washing, blink(2.8))), 3.0, 'sit', 'sit')
+    (2.66, but(SIT, chest=(0, 60, 3), head=(0, 123, 13), hpitch=-1.0, lid_l=1.0, lid_r=1.0, fl=(13, 66, 58), fr=(-13, 66, 58))), (2.92, but(SIT, chest=(0, 63, 1), head=(0, 131, 7), hpitch=8.0)), (3.3, SIT)],
+    lag=dict(tail=0.06), own=HANDS, over=washing), 3.3, 'sit', 'sit')
 
 # --- the moves it shares with the rest of the cast ----------------------------------------------------------------------------------------------
 clip('tail_swish', move(1.1, [(0, SIT), (0.20, dict(tail=(16, 66, 120, 194), tail_w=(56, 90, 106, 112))), (0.52, dict(tail=(4, 46, 98, 168), tail_w=(38, 52, 54, 54))), (0.78, dict(tail=(10, 57, 112, 186), tail_w=(52, 76, 90, 96))), (1.1, SIT)],
@@ -273,11 +273,11 @@ ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.0, h
 
 # --- bought moves: it dances with its tail, it glides like its flying cousins, it jumps for joy ---------------------------------------------
 def pumping(t, p):
-    """One paw up beside its face on each beat, the other down, and the eyes open on every other one."""
+    """One arm flung out on each beat, the other down, and the eyes open on every other one."""
     s = ottsq_treats.snap(math.cos(TAU * (t - 0.01)))
     k = 0.5 + 0.5 * s
     x, y = p['chest'][0], p['chest'][1]
-    arm = lambda sd, u: (x + sd * (14 + 42 * u), y - 13 + 50 * u, 38 - 4 * u + 10 * math.sin(math.pi * u))
+    arm = lambda sd, u: (x + sd * (14 + 51 * u), y - 13 + 33 * u, 38 - 6 * u + 10 * math.sin(math.pi * u))       # out past the cheek: on it, a paw is lost
     v = ottsq_treats.between(t, 0.5, 1.0, 0.13, 1.0)
     return dict(fl=arm(1, k), fr=arm(-1, 1 - k), lid_l=v, lid_r=v, hyaw=9 * s, look=(3.0 * s, 2.0))
 
@@ -291,8 +291,8 @@ def gliding(t):
 
 SPREAD = but(SIT, yaw=60.0, hip=(0, 46, -26), hip_p=22.0, chest=(0, 72, 18), chest_p=30.0, fat=0.96, head=(0, 132, 46), hyaw=34.0, hpitch=12.0, fl=(21, 76, 74), fr=(-23, 64, 68), bl=(24, 18, -66), br=(-24, 14, -58), bl_p=-72.0, br_p=-72.0, bl_w=6.0, br_w=6.0,
              tail=(30, 28, 30, 48), tail_w=(0, 0, 0, 0), ear_l=-16.0, ear_r=-16.0, mouth=0.4)
-ottsq_treats.add(CLIPS, POSES, SIT, SPREAD, gliding, dict(up=7.0, sway=7.0, dip=4.5, lean=-5.0, roll=6.0, tail_w=(-10, -16, -21, -26), tail=(3, 5, 0, -14), swing=(-9, -11, -8, 10)), pumping, bar=1.0, high=120.0, leap=140.0,
-                 up=dict(fl=(58, 108, 32), fr=(-58, 108, 32)), clap=dict(fl=(8, 58, 44), fr=(-8, 58, 44)), lag=LAG, fly_t=1.8, tail_up=(-10, -8, -6, -20), tail_down=(18, 12, 8, 0))
+ottsq_treats.add(CLIPS, POSES, SIT, SPREAD, gliding, dict(up=7.0, sway=7.0, dip=4.5, lean=-5.0, roll=6.0, tail_w=(-10, -16, -21, -26), tail=(3, 5, 0, -14), swing=(-14, -17, -16, -12)), pumping, bar=1.0, high=120.0, leap=140.0,
+                 up=dict(fl=(67, 97, 30), fr=(-67, 97, 30)), clap=dict(fl=(8, 58, 44), fr=(-8, 58, 44)), wide=22.0, lag=LAG, fly_t=1.8, tail_up=(-10, -8, -6, -20), tail_down=(18, 12, 8, 0))
 
 
 # --- something in its paws: the acorn is a picture of its own, laid at the record's `grip` with the paws (scene.over) on top ------------------------
