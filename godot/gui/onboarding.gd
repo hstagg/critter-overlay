@@ -388,6 +388,7 @@ func _tray_art() -> Control:
 	for ic in ["sound", "monitor"]:
 		icons.add_child(UI.icon(Icons.line(ic, 16, Color("#D7DCE3"))))
 	var clock := K.vbox(0)
+	clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var now := Time.get_datetime_dict_from_system()
 	clock.add_child(UI.label("%02d:%02d" % [now.hour, now.minute], 11, Color("#E6EAF0"), 600))
 	# Only the time: a date would need the player's own date format.

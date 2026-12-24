@@ -1211,8 +1211,7 @@ func _on_gone(h) -> void:
 		_hand_on_vsync()
 	if hosts.is_empty() and empties_told < 2 and not presence.away and _tell_newcomer():
 		empties_told += 1
-		var says := empty_note(next_visit()[0])
-		toasts.show_note(Icons.tray("running", 40), says[0], says[1], says[2], "", Callable(), Toasts.LIFE * 2.0)
+		tell_empty()
 
 
 func _hand_on_vsync() -> void:
@@ -2138,7 +2137,7 @@ func _run_toast_demo() -> void:
 		func(): sight.call("duckling", "epic", false),
 		func(): toasts.show_sighting("kitten", "legendary", "Legendary", "A Legendary kitten", "Your first Legendary. Take a moment."),
 		func(): toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost),
-		func(): toasts.show_note(Icons.berry(40), "A gift", "50 minutes of focus", "30 berries, and a bobble beanie."),
+		func(): toasts.show_note(Icons.berry(40), "A gift", "50 minutes at your desk", "30 berries, and a bobble beanie.", "", _to_shop),
 		func(): toasts.show_note(Icons.berry(40), "Welcome back", "The critters found something", "5 berries while you were away."),
 		func(): toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Collection", "Every kitten met", "500 berries, and a gold frame for its card.", "#E3A72F"),
 	]
@@ -3283,8 +3282,7 @@ func _update_tray() -> void:
 func note_pop(h) -> void:
 	pops += 1
 	if pops == 1 and _tell_newcomer():
-		var says := pop_note("critter" if Customs.is_custom(h.species) else Collection.species_name(h.species).to_lower())
-		toasts.show_note(Icons.line("heart", 32, Color(Trail.TIER_COLOURS.epic[0])), says[0], says[1], says[2])
+		tell_pop(h.species)
 
 
 # --- What a new player is told -----------------------------------------------------
@@ -3297,6 +3295,16 @@ func note_pop(h) -> void:
 func _tell_newcomer() -> bool:
 	return economy != null and toasts != null and demo == "" and not 1 in economy.early_paid \
 		and settings.value("world.notes") != "off" and not _quiet()
+
+
+func tell_pop(sp: String) -> void:
+	var says := pop_note("critter" if Customs.is_custom(sp) else Collection.species_name(sp).to_lower())
+	toasts.show_note(Icons.line("heart", 32, Color(Trail.TIER_COLOURS.epic[0])), says[0], says[1], says[2])
+
+
+func tell_empty() -> void:
+	var says := empty_note(next_visit()[0])
+	toasts.show_note(Icons.tray("running", 40), says[0], says[1], says[2], "", Callable(), Toasts.LIFE * 2.0)
 
 
 static func pop_note(who: String) -> Array:

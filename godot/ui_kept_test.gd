@@ -814,7 +814,7 @@ func _initialize() -> void:
 		await process_frame
 		w.go("critter")
 		await process_frame
-		button("Collection").pressed.emit()
+		button("Back to the Collection").pressed.emit()
 		check(w.page == "collection", "Collection, at the top of the page, goes back: " + w.page)
 		await process_frame
 	# A Legendary visitor's colours stand four to a row beside its picture.
