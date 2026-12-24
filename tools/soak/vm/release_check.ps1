@@ -58,6 +58,11 @@
 #           version marks the PC a Founder (edition.json) and holds nothing
 #           back: started with --edition-probe, the Studio opens and a 4th
 #           homemade critter is kept (and removed again)
+#   remove  uninstalled, keeping the data, while the app runs with its crash
+#           report up: it saves and quits before it goes. The report takes
+#           the uninstaller's first request to close (installer-v3.iss
+#           CloseRunning); ended without a save, the app also leaves its
+#           running mark, and would be offered as a crash once reinstalled
 #   fresh   uninstalled, the data wiped, installed new: it starts, on a new
 #           save, with no script error
 #   free    that fresh install is the free edition: edition.json says not a
@@ -668,6 +673,18 @@ try {
     $named = $body -match [regex]::Escape($env:USERNAME)
     $ok = $died -and $r -and $r.kind -eq "crash" -and $r.version -eq $Version -and ($r.log -match "CRASH TEST: crashing on purpose") -and -not $named -and $told
     Say "crash" $ok "crashed on purpose: $died; report: kind '$($r.kind)', version '$($r.version)', $($body.Length) characters, the crashed run's log in it: $([bool]($r.log -match 'CRASH TEST: crashing on purpose')), user name in it: $named; the app says sent: $told"
+
+    # --- remove -------------------------------------------------------------
+    Stop-App                                       # ended, not quit: its mark stays
+    Start-Process (AppExe)
+    $up = Wait-Until { $a = Running | Select-Object -First 1; $a -and [CritterWin]::Find([uint32]$a.Id, "Critter Overlay report", 100) -ne [IntPtr]::Zero } 60
+    $asked = Get-Date
+    foreach ($e in Entries) { Start-Process $e.UninstallString.Trim('"') -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait }
+    $gone = Wait-Until { @(Entries).Count -eq 0 -and (Running).Count -eq 0 } 60
+    $save = Get-Item "$data\economy.json" -ErrorAction SilentlyContinue
+    $saved = $save -and $save.LastWriteTime -gt $asked
+    $quit = -not (Test-Path "$data\running.json")
+    Say "remove" ($up -and $gone -and $saved -and $quit) "crash report up: $up; uninstalled: $gone; the app saved as it closed: $([bool]$saved), and quit rather than being ended: $quit"
 
     # --- fresh --------------------------------------------------------------
     Wipe
