@@ -418,6 +418,7 @@ def duck_path():
 HOARD_T = 12.4
 HOARD_AT = V3(205.0, 92.0, 0.0)                   # the middle of the ring, on the floor
 H_G, KIT_K = 1.38, 0.74                           # it comes this much nearer; the kitten's size inside
+KIT_OFF = 80.0                                    # it stands this much further off before and after, clear of the dragon's snout
 H_IN, H_OUT = 3.4, 9.3                            # it is round the kitten, till here
 
 
@@ -528,7 +529,7 @@ def kitten_path():
     for i in range(int((HOARD_T - 0.8) * 20) + 1):
         u = i / 20
         g = float(np.clip(sm(u / 1.8) - sm((u + 0.4 - H_OUT) / 1.8), 0, 1))
-        out.append([HOARD_AT[0], HOARD_AT[1] + 22 - 16 * g, 0.0, 1 + (KIT_K - 1) * g])      # and up on the heap
+        out.append([HOARD_AT[0] + KIT_OFF * (1 - g), HOARD_AT[1] + 22 - 16 * g, 0.0, 1 + (KIT_K - 1) * g])      # and up on the heap
     return out
 
 
@@ -568,7 +569,7 @@ def scripts(feet):
             'do': [[0.6, ['hello'], 0.5], [S_ON - 0.5, ['face'], 1], [S_ON, ['sit_and_look'], S_OFF - S_ON], [S_OFF, ['hello'], 0.6],
                    [S_OFF + 2.0, ['shake_off', 'preen', 'hello'], 1.0]]}}),
         'hoard': (hoard, HOARD_T, True, {'dragon_hoard': {
-            'partner': 'golden_kitten', 'side': 1, 'stand': fu(HOARD_AT[0], HOARD_AT[1] + 22), 'after': 0.5, 'lent': True,
+            'partner': 'golden_kitten', 'side': 1, 'stand': fu(HOARD_AT[0] + KIT_OFF, HOARD_AT[1] + 22), 'after': 0.5, 'lent': True,
             'guest': {'from': 0.8, 'at': way(kitten_path())},
             'do': [[0.2, ['sit_and_look'], 3.0], [3.5, ['lucky_wave', 'hello'], 2.6], [6.4, ['nap', 'doze'], 2.7], [H_OUT + 0.2, ['stretch', 'hello'], 1.4]]}}),
     }

@@ -97,8 +97,6 @@ static func act(p) -> void:
 	p.b.world.look_at = Vector2.INF
 	p.a.world.look_at = head(p.b)
 	ka.start_behaviour("look_at_cursor", clip_seconds(p.name) * 0.5)
-	if script_of(p.name).get("lent", false):
-		lend(p)
 
 
 static func _room(p) -> Vector2:
@@ -155,6 +153,12 @@ static func step(p, delta: float) -> bool:
 		ka.mode_left = INF
 	if not playing and not p.has_meta("t"):
 		return false
+	# Lent for just as long as the clip plays: before and after, the dragon's window is over its own, and a kitten that
+	# stands close would jump in front of the dragon's face.
+	if not playing:
+		give_back(p)
+	elif sc.get("lent", false) and _once(p, "lent"):
+		lend(p)
 	_glow(p.b, DIM)
 	kd.mode_left = INF   # nor the dragon, till the pair ends (the panda dozes by its fire); pairs.gd sends both off
 	var t: float = kd.cur_t if playing else maxf(float(p.get_meta("t")), clip_seconds(p.name)) + delta

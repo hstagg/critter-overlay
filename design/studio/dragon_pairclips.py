@@ -420,7 +420,7 @@ def kindle_pose(f):
 
 # --- puff: a little cloud for the otter's rain ----------------------------------------------------
 PUFF_N = 48
-P_AIM = (250.0, -175.0)
+P_AIM = (250.0, -222.0)        # over the otter's head, where the rain cloud grows out of it (dragon_props.RAIN_DROP over the floor)
 PUFF_K = 1.0
 
 
@@ -455,7 +455,7 @@ def pulse_(T, at, width):
     return v * v * (3 - 2 * v)
 
 
-P_REL, P_ARR = 0.32, 0.68
+P_REL, P_ARR = 0.32, 0.88
 
 
 def _puff_at(T):

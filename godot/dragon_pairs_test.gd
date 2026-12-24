@@ -108,6 +108,8 @@ func play(pairs: Pairs, hosts: Array, p, limit: float, nip := false) -> Dictiona
 				seen[k].append(c)
 		if p.has_meta("holder"):
 			seen.lent = true
+			if p.b.critter.cur != DragonPairs.CLIPS.get(p.name, "") and p in pairs.active:
+				seen.lent_early = "%s at %.2f s" % [p.b.critter.cur, t]
 			if sc.get("hinge", "") == "feet":
 				# A rider is turned about its feet: they are where the clip has them, however far over it is.
 				var feet: Vector2 = p.get_meta("holder").transform * Vector2(0, p.a.foot_drop)
@@ -226,6 +228,7 @@ func _init() -> void:
 			if sc.get("lent", false):
 				check(seen.lent, "%s: the %s is lent to the dragon's window" % [n, who])
 				check(a.track.get_parent() == a.spin, "%s: and given back" % n)
+				check(not seen.has("lent_early"), "%s: only while the clip plays, or it jumps in front of the dragon (%s)" % [n, seen.get("lent_early", "")])
 			if sc.get("hinge", "") == "feet":
 				check(seen.get("off_seat", 99.0) < 1.5 and seen.get("over", 0.0) > 150.0, "%s: the %s stays on the dragon's back right over the top (%.1f px off, %.0f degrees)" % [n, who, seen.get("off_seat", 99.0), seen.get("over", 0.0)])
 			check(seen.props == sc.get("props", []).size(), "%s: its props come (%d of %d)" % [n, seen.props, sc.get("props", []).size()])

@@ -165,6 +165,7 @@ def _puff():
     at = _spot(inf)
     at = [at[0] + 24 * PX, at[1]]                                        # clear of its snout
     sky = round(FLOOR_FU - PR.RAIN_DROP * SCALE, 1)
+    assert abs(fu(P.P_AIM)[1] - sky) < 2.0, 'the puff stops where the rain cloud starts: move P_AIM with RAIN_DROP'
     # one cloud all the way: the dragon's puff swells where it stops, going grey, drifts over the otter and rains
     way = []
     for i in range(int(8.0 * FPS)):
