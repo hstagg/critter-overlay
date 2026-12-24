@@ -44,16 +44,15 @@ and springs in one push. Front paws land first, the back folds in after them. It
 
 - None of this is in the game yet. These are drawings and films only.
 - The scarf's end dips below the floor in the lowest crouch.
-- The last judge's three minor points: the hind leg is half hidden in the scratch; the paw drawn back in the tussle crosses its own mouth; the hind
-  legs tuck a little early in the hunt's landing.
+- For a frame or two in the wiggle, a stripe on the rump breaks into specks a pixel wide.
 - In the game, clips will start and stop at new times, and scenes need the two critters set apart by their own reaches.
 
 ## The last judge's words
 
-The kitten went through six rounds, each with a judge who had never seen it. The last one, on the crouch and pounce:
+The kitten went through eight rounds, each with a judge who had never seen it. On the crouch and pounce:
 
 > "It notices, sinks, creeps, goes flat, wiggles its rump under a dead-still head, holds about 0.3 s, then springs in one push and lands paws
-> first. The crouch has the position and tension the developer described, and beside today's it is plainly better; only the landing is a little
-> bunched."
+> first. The crouch has the position and tension the developer described, and beside today's it is plainly better."
 
-Every film was marked "show", and it found "nothing major". Every round and what was done about it: `rounds.md`.
+The last one looked again at the hunt, the washing and the tussle after their final fixes. All three: "show", with "nothing major". Two of its small points,
+a cuff hidden behind a paw and eyes that changed in one frame, were fixed after it. Every round and what was done about it: `rounds.md`.

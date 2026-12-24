@@ -144,9 +144,9 @@ bunched." Nothing major. All six films "show".
 
 | What was seen | Ruled |
 |---|---|
-| Scratch: the hind leg hides behind the head | defect, minor: next |
-| Tussle: the paw drawn back crosses its own muzzle | defect, minor: next |
-| Hunt: the hind legs tuck before the front paws touch | defect, minor: next |
+| Scratch: the hind leg hides behind the head | defect, minor: fixed, redrawn after |
+| Tussle: the paw drawn back crosses its own muzzle | defect, minor: fixed, redrawn after |
+| Hunt: the hind legs tuck before the front paws touch | defect, minor: fixed, redrawn after |
 | Tail chase: the tail crosses the cheek for two frames | taste |
 | Hedgehog: the spines cover its muzzle for three frames; tussle: it sits in one frame; stripes bend a little in the wiggle | defects, tiny |
 
@@ -161,3 +161,38 @@ bunched." Nothing major. All six films "show".
 | Glitter does not flare | taste, taken | one speck in three opens wide as it faces the light |
 | Ear tufts fill in when the head tips back | defect, minor | left: it lasts for the yawn |
 | Crumbs at the far cheek | defect | goes with the ruff's new length |
+
+## The golden kitten, round 2 (24 Dec, a fresh judge)
+
+Glitter "show"; lynx and royal not yet, for the ruff. "The eye stars are the most precious touch." "The gem rolls convincingly over the crown
+in the yawn."
+
+| What was seen | Ruled | What changed |
+|---|---|---|
+| The ruff shrinks into the head in the crouch and pops back in the leap | defect, major | it melts into the cheek at its root and lies over the shoulder, the same size in every pose |
+| Scraps of ruff on the far cheek in the turn; a scribble where it crosses the back | defect, minor | the far side goes in behind the face; the near side is clean over the stripes |
+| Glitter hardly looks rare at real size | taste, taken | bolder specks, longer flares |
+| The light changes sides in the turn | not a fault, noted | the game draws a kitten facing left as a mirror image, so the light must end on the other side; it slides there instead of jumping |
+| The brow stripes show behind the gem | taste | left, as today's |
+
+## The golden kitten, round 3 (24 Dec, a fresh judge, lynx and royal)
+
+Both "show"; every line of the rubric passed but one, for scraps in the turn.
+
+| What was seen | Ruled | What changed |
+|---|---|---|
+| The ruff draws the round cheek out into a cone when it washes | taste, taken | shorter towards you, and it starts further out |
+| Scraps of ruff as the far side goes behind the head in the turn | defect, minor | the far side goes in sooner |
+| Brow stripes round the heart make it look like a beetle | taste, taken | no stripes behind the gem |
+| The heart is cut by the crown for half a second in the yawn | defect, minor | left: that is a solid gem going over the top of a head |
+
+## The kitten, round 8 (24 Dec, a fresh judge: hunt, washing, tussle)
+
+All three "show", "nothing major". It checked the three small points from round 7 and found them sound.
+
+| What was seen | Ruled | What changed |
+|---|---|---|
+| The second cuff lands behind the other's raised paws | defect, minor | the one about to be hit lets its paw drop, so the blow is seen |
+| Shut eyes flip from asleep to smiling in one frame after the scratch | defect, minor | they go through a slit, here and in nine other places |
+| Stripes on the rump break up at one end of the wiggle; hind feet hidden for two frames under the belly | defect, tiny | left: a pixel or two at real size |
+| The next bout starts at once | taste | left: kittens do |

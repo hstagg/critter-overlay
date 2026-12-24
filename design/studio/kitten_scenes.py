@@ -8,7 +8,7 @@ import math
 import kit as K
 from kit_act import brisk, act, add, blink, both, bump, hold
 from kit_out import Clip, mix
-from kitten_clips import COIL, TAIL, W0, but, planted, shaking, springing, wiggling
+from kitten_clips import COIL, TAIL, W0, but, planted, shaking, slit, springing, wiggling
 from kitten_model import LOOKS, SIT, STAND, model  # noqa: F401  (kit_out reads LOOKS here)
 from kitten_poses import BOW, CROUCH, LAUNCH
 
@@ -19,7 +19,7 @@ LINE_Y = 95.0
 
 
 def scene(name, reach, pose, T, a=None, b=None, **k):
-    CLIPS[name], REACH[name] = Clip(brisk(pose), T, a, b, note=f'reach {reach}', **k), reach
+    CLIPS[name], REACH[name] = Clip(slit(brisk(pose), T), T, a, b, note=f'reach {reach}', **k), reach
 
 
 def nose(p):
@@ -251,9 +251,10 @@ def boxing(up, mine, theirs):
         u = t - up
         a, b, wind, big = tap(u, mine + 0.08), tap(u, mine + 0.23), bump(u, mine + 0.30, mine + 0.52), bump(u, mine + 0.44, mine + 0.70)
         hit, small = hold(u, theirs + 0.56, theirs + 1.06, 0.13, 0.26), tap(u, theirs + 0.11) + tap(u, theirs + 0.27)
+        guard = hold(u, theirs + 0.34, theirs + 0.72, 0.12, 0.12)               # its paw drops as the big one comes, so that the blow is seen
         happy = 0.86 * max(hold(u, theirs + 0.52, theirs + 0.92, 0.06), hold(u, mine + 0.50, mine + 0.70, 0.06))
         lean, give = max(tap(u, mine + 0.10, 0.26), tap(u, mine + 0.25, 0.26)), max(tap(u, theirs + 0.15, 0.26), tap(u, theirs + 0.31, 0.26))
-        return dict(fr=(-20 * wind - 6 * hit, 14 * a - 24 * wind + 22 * big - 14 * hit, 20 * a - 68 * wind + 36 * big - 46 * hit), fl=(12 * hit, 14 * b - 8 * wind - 16 * hit + 8 * small - 14 * big, 20 * b - 14 * wind - 26 * big - 48 * hit + 8 * small),
+        return dict(fr=(-20 * wind - 6 * hit, 14 * a - 24 * wind + 22 * big - 14 * hit - 30 * guard, 20 * a - 68 * wind + 36 * big - 46 * hit - 30 * guard), fl=(12 * hit, 14 * b - 8 * wind - 16 * hit + 8 * small - 14 * big, 20 * b - 14 * wind - 26 * big - 48 * hit + 8 * small),
                     head=(0, -2 * lean - 5 * big - 27 * hit, 11 * lean - 20 * wind + 18 * big - 34 * hit - 8 * give), chest=(0, -24 * hit, 6 * lean - 15 * wind + 14 * big - 34 * hit - 5 * give),
                     hip=(0, -24 * hit, 2 * lean - 5 * wind + 5 * big - 22 * hit - give), hip_p=-14 * hit, chest_p=6 * hit, hpitch=5 * hit - 4 * big,
                     hroll=4 * wind - 5 * big + 5 * hit, chest_w=-10 * wind + 12 * big, lid_l=happy, lid_r=happy, ear_l=-12 * hit, ear_r=-12 * hit,

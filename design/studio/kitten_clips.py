@@ -22,6 +22,16 @@ CLIPS = {}
 TAIL = dict(tail=0.10, tail_w=0.12, ear_l=0.05, ear_r=0.05)
 
 
+def slit(pose, T):
+    """Shut eyes that change their curve (asleep to happy, or back) go through a slit, not over in one frame."""
+    def f(t):
+        p = pose(t)
+        if max(p['lid_l'], p['lid_r']) > 0.78 and (pose(max(0.0, t - 0.04))['happy'] > 0.5) != (pose(min(T, t + 0.04))['happy'] > 0.5):
+            p = {**p, 'lid_l': min(p['lid_l'], 0.78), 'lid_r': min(p['lid_r'], 0.78)}
+        return p
+    return f
+
+
 def clip(name, pose, T, a=None, b=None, **k):
     CLIPS[name] = Clip(pose, T, a, b, **k)
 
@@ -525,4 +535,4 @@ clip('hello', act(1.4, [
 for n in ('sit_and_look', 'sneeze', 'shake_off', 'listen', 'wake_up'):              # after them all: the body goes with the head
     CLIPS[n].pose = along(CLIPS[n].pose, CLIPS[n].T)
 for c in CLIPS.values():
-    c.pose = brisk(c.pose)
+    c.pose = slit(brisk(c.pose), c.T)
