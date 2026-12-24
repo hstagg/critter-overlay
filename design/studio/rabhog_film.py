@@ -41,7 +41,7 @@ REEL = dict(
         ('thrown: a ball lands', ['pickup', 'held', 'held-ball', 'land-ball', 'ball-peek', 'ball-out'])]),
 )
 SHORT = dict(
-    rabbit=[('sits', ['sit-rest']), ('gets up, and hops', ['stand-up', 'stand-rest', 'walk*3']), ('turns round', ['turn', 'walk*2', 'turn']), ('sits down', ['sit-down']), ('washes its face', ['groom']),
+    rabbit=[('sits', ['sit-rest']), ('gets up, and hops', ['stand-up', 'stand-rest', 'walk*3']), ('turns round', ['turn', 'walk*2', 'turn']), ('sits down', ['sit-down']), ('washes its face', ['groom']), ('washes an ear', ['groom-ear']), ('scratches', ['scratch']),
             ('up for a proper look', ['stand_lookout']), ('hello', ['hello']), ('hooray', ['celebrate']), ('lies down, falls asleep', ['lie-down', 'loaf-rest', 'fall-asleep', 'nap'])],
     hedgehog=[('sits', ['sit-rest']), ('frightened', ['ball-in', 'ball-rest', 'ball-peek', 'ball-out']), ('patters off', ['stand-up', 'walk-start', 'walk*4', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*2', 'walk-stop', 'turn']), ('sits up', ['sit-down']),
               ('washes its face', ['groom']), ('hello', ['hello']), ('hooray', ['celebrate']), ('lies down, falls asleep', ['stand-up', 'lie-down', 'loaf-rest', 'fall-asleep', 'nap'])])

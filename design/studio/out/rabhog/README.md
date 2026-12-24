@@ -54,6 +54,11 @@ Drawn as solids for this, and to be seen from any side: the frog, dino and bear 
 scarf, the daisy chain, the hedgehog's apple and its leaves (`rabhog_wardrobe.py`), and the otter and squirrel chat's aviator cap, headphones,
 crown, baseball cap and bow tie on these two heads (`ottsq_wardrobe.py`). `rabbit-clothes` and `hedgehog-clothes` show them.
 
+## What the lop does otherwise
+
+The rabbit's clips with ears that hang, and in eleven of them the ears have something of their own to do (`rabbit_lop.py`): they float up as it
+drops from a hop, lie down beside it asleep, swing out for the ear flick, are washed held further out, and swing clear of the foot that scratches.
+
 ## What was chosen, and what else it could have been
 
 - **The hop is one bound, both hind feet together**, with a real rest between hops. Today's rocks on the spot. A run of short

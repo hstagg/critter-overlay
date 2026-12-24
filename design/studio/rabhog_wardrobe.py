@@ -286,7 +286,18 @@ def smaller(item, k):
 def spectacles(D, sh, r, px, s):
     """The kitten's glasses; a far lens goes when the eye behind it does, or it hangs in the air past the cheek."""
     e = r.get('eyes', {})
-    return glasses(D, sh, {**r, 'eyes': {k: v for k, v in e.items() if v[3] > 0.52 or len(e) == 1}}, px, s)
+    e = {k: v for k, v in e.items() if v[3] > 0.52 or len(e) == 1}
+    glasses(D, sh, {**r, 'eyes': e}, px, s)
+    if len(e) == 1:                                                      # side on: the arm that goes back to the ear, and the start of the bridge, or it is a monocle
+        (k, q), = e.items()
+        way, size, a = (1 if k == 'l' else -1), r['head'][3] / 90, math.radians(r['head'][6])
+        big = Image.new('RGBA', (sh.width * 3, sh.height * 3))
+        lens = 25 * size * (0.25 + 0.75 * min(1, q[3]))
+        at = lambda u, v: tuple(3 * c for c in px(q[0] + u * math.cos(a) + v * math.sin(a), q[1] - u * math.sin(a) + v * math.cos(a)))
+        ink = dict(fill=(0x5B, 0x3A, 0x8C, 255), width=max(2, round(4.2 * s * 3)))
+        D.Draw(big).line([at(-way * lens, 3), at(-way * (lens + 34 * size), 9)], **ink)
+        D.Draw(big).line([at(way * lens, 1), at(way * (lens + 7 * size), 4)], **ink)
+        sh.alpha_composite(big.resize(sh.size, Image.LANCZOS))
 
 
 class Clothes(Wardrobe):
@@ -300,7 +311,12 @@ class Clothes(Wardrobe):
             return super().lay(name, sh, r, box, zoom, at)
         layer = Image.new('RGBA', sh.size)
         super().lay(name, layer, r, box, zoom, at)
-        layer.paste((0, 0, 0, 0), (0, round(at[1] + (box[3] + 5) * K.PX * zoom), sh.width, sh.height))
+        low = round(at[1] + (box[3] + 5) * K.PX * zoom)
+        layer.paste((0, 0, 0, 0), (0, low, sh.width, sh.height))
+        edge = (0, max(0, low - max(1, round(K.LINE * K.PX * zoom))), sh.width, low)      # and it has an edge there like any other
+        if edge[3] > edge[1]:
+            q = layer.crop(edge)
+            layer.paste(Image.merge('RGBA', (*Image.new('RGB', q.size, K.INK).split(), q.getchannel('A'))), edge[:2])
         sh.alpha_composite(layer)
 
 
