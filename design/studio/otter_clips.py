@@ -224,12 +224,12 @@ def wriggle(t):
     k = hold(t, 0.1, 2.2, 0.25)
     kick = lambda d: math.sin(TAU * t / 0.375 + d) * k
     pat = bump(t, 0.95, 1.13) + bump(t, 1.13, 1.31)
-    d = dict(lean=15.0 * r, hip=(-5 * r, 1.5 * k, 0), chest=(-4 * r1, 1.0 * k, 0), head=(3 * r1, 1.5 * k, 0), hroll=-9.0 * r1, hip_w=5.0 * r, chest_w=-5.0 * r1,
+    d = dict(lean=25.0 * r, hip=(-8 * r, 1.5 * k + 2.0 * abs(r), 0), chest=(-6 * r1, 1.0 * k + 2.0 * abs(r1), 0), head=(6 * r1, 1.5 * k + 3.0 * abs(r1), 0), hroll=-15.0 * r1, hip_w=5.0 * r, chest_w=-5.0 * r1,
              tail_w=(8 * r, 17 * r1, 28 * r2, 40 * big(t - 0.24)), tail=(0, 3 * k, 6 * k + 5 * r1, 12 * k + 8 * r2), breath=0.6 * bump(t, 2.2, 2.6))
-    c, s = math.cos(math.radians(15.0 * r)), math.sin(math.radians(15.0 * r))
+    c, s = math.cos(math.radians(25.0 * r)), math.sin(math.radians(25.0 * r))
     for n in ('fl', 'fr', 'bl', 'br'):                                   # its paws go over with it
         x, y = FLOAT[n][0], FLOAT[n][1] - 35
-        d[n] = (x * c - y * s - x - 4 * r, x * s + y * c - y + (6 * pat if n == 'fl' else -3 * pat if n == 'fr' else 6 * kick(0 if n == 'bl' else math.pi)), 0)
+        d[n] = (x * c - y * s - x - 4 * r, x * s + y * c - y + (6 * pat if n == 'fl' else -3 * pat if n == 'fr' else 6 * 1.4 * kick(0 if n == 'bl' else math.pi)), 0)
     d['bl_p'], d['br_p'] = 20 * kick(-0.8), 20 * kick(math.pi - 0.8)
     return d
 
