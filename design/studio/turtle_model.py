@@ -96,7 +96,8 @@ def model(pose, kind='common'):
 
     # --- tail
     tl, tw, tu = p['tl'], math.radians(p['tw']), math.radians(p['tp'])
-    t0 = np.array([0, 4, -92.0])
+    t0 = np.array([0, 4, -92.0 + 34 * (1 - min(tl, 1))])            # drawn in, it slides under the rim rather than shrinking to nothing
+    tl = max(tl, 0.35)
     td = np.array([math.sin(tw) * math.cos(tu), math.sin(tu) - 0.20, -math.cos(tw) * math.cos(tu)])
     tail = [W(*(t0 * np.array([1, 1, 0.8]))), W(*(t0 + td * 16 * tl)), W(*(t0 + td * 34 * tl + np.array([0, -3 * tl, 0])))]
     b.group('tail', k=4)
@@ -131,7 +132,7 @@ def model(pose, kind='common'):
                     lid=(max(0.0, 1 - p['eyel']), max(0.0, 1 - p['eyer'])) if p['happy'] < 0.5 else (1.0, 1.0), shut='up' if p['happy'] > 0.5 else 'down',
                     wide=1 + 0.35 * max(0.0, max(p['eyel'], p['eyer']) - 1), look=(-p['lx'], p['ly']), mouth_open=p['mouth'], mouth_at=(0.0, -21.0 * HK), shine=0.74 * HK)
     up = lambda v: b.at(v)
-    s.record = dict(head=(H, rh, R), body=up(W(0, 50, 0)), feet={k: (up(v), p[k + 'y'] < 0.5 and p[k + 'e'] > 0.9 and p[k + 'd'] < 0.05) for k, v in feet.items()},
+    s.record = dict(head=(H, rh, R), body=up(W(0, 50, 0)), feet={k: (up(v), p[k + 'y'] < 0.5 and p[k + 'e'] > 0.985 and p[k + 'd'] < 0.05) for k, v in feet.items()},
                     bones=dict(tail=[up(v) for v in tail]),
                     anchors=dict(mouth=up(head + Rh @ np.array([0, -20, rh[2]])), paw=up(feet['fl']), scruff=up(W(0, RIM_TOP + 98, 0)), tail=up(tail[-1]),
                                  seat=up(W(0, RIM_TOP + 98, 0)), door=up(W(0, 34, 104))),

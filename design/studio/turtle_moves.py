@@ -9,7 +9,7 @@ import re
 import numpy as np
 
 from duckling_forms import pose_puffs
-from duckling_motion import Clip, K, TAU, curve, env, go_from, smooth, stop_in
+from duckling_motion import Clip, K, TAU, curve, env, go_from, hauled, smooth, stop_in
 from turtle_model import DOWN, LEGS, REST
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -326,9 +326,9 @@ table('yawn', '3.7', add=tremble(1.0, 1.5, 0.008), story='a yawn far too big for
 table('listen', '3.9', story='did you hear that?')
 table('sneeze', '3.10', fx=puffs((0.9, 44, 60)), add=blink(1.25), story='a tiny sneeze that shoots its own head into its shell')
 table('shake_off', '3.11', add=look((1.35, 1.6, 0, 4)), story='shakes like a dog, and the house wobbles on after it')
-_L = [(0.0, SIT, 5, 0, 1.0, 0), (0.25, SIT, 5, 0, 1.0, 0), (0.95, SIT, -42, -4, 1.12, -3), (1.6, SIT, -42, -4, 1.12, -3), (2.5, SIT, 54, -4, 1.12, 3), (3.2, SIT, 54, -4, 1.12, 3), (3.85, SIT, 3, -3, 1.05, 0), (4.1, SIT, 5, 0, 1.0, 0)]
+_L = [(0.0, SIT, 5, 0, 1.0, 0), (0.25, SIT, 5, 0, 1.0, 0), (0.95, SIT, -42, -4, 1.12, -3), (1.6, SIT, -42, -4, 1.12, -3), (2.5, SIT, 42, -4, 1.12, 3), (3.2, SIT, 42, -4, 1.12, 3), (3.85, SIT, 3, -3, 1.05, 0), (4.1, SIT, 5, 0, 1.0, 0)]
 clip('sit_and_look', 4.1, SIT, None, [K(t, hyaw=y, hpitch=p, neck=n, roll=r) for t, _, y, p, n, r in _L], add=adds(look((0.05, 0.9, 5, 0), (1.5, 2.4, -5, 0)), blink(1.55, 3.3)), story='looks one way, thinks, looks the other')
-for _n, _y, _p in (('look_ahead', 58, -4), ('look_behind', -48, -4), ('look_up', 20, -26), ('look_down', 12, 20)):
+for _n, _y, _p in (('look_ahead', 44, -4), ('look_behind', -42, -4), ('look_up', 20, -26), ('look_down', 12, 20)):
     clip(_n, 2.4, SIT, None, [K(0.25, hyaw=5), K(0.95, hyaw=_y, hpitch=_p, neck=1.12, roll=3 if _y > 0 else -3), K(1.8, hyaw=_y, hpitch=_p, neck=1.12, roll=3 if _y > 0 else -3)],
          add=adds(look((0.02, 0.9, -5 if _y > 0 else 5, 0)), blink(1.6, slow=1.8)), story='its head comes round after you, slowly')
 _tk = T('3.12')
@@ -423,7 +423,7 @@ def stroke(t, p):
     p['neck'] += 0.05 * math.cos(TAU * u)
 
 
-FLY = dict(REST, yaw=62.0, y=92.0, pitch=-10.0, neck=1.28, hyaw=48.0, hpitch=-4.0, mouth=0.25, tp=20.0)
+FLY = dict(REST, yaw=62.0, y=92.0, pitch=-10.0, neck=1.28, hyaw=38.0, hpitch=-4.0, mouth=0.25, tp=20.0)
 stroke(0.0, FLY)
 FLY['y'], FLY['pitch'], FLY['neck'] = 92.0, -10.0, 1.28
 clip('fly', 1.3333, FLY, loop=True, add=stroke, story='swims through the air like a sea turtle')
@@ -484,6 +484,7 @@ def climbing(t, p):
 CLIMB = dict(STAND, wall=90.0)
 climbing(0.0, CLIMB)
 clip('climb', CL, CLIMB, loop=True, add=climbing, path=72 / CL, story='not built for this, does it anyway, one claw at a time')
+C['climb'].path = hauled(C['climb'])
 
 
 def scrabble(t, p):

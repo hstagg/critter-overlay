@@ -64,6 +64,18 @@ def stop_in(T, v):
     return lambda t: v * (t - t * t / (2 * T))
 
 
+def hauled(clip, n=240):
+    """How far a climber that goes in heaves has got at each moment: as far as its planted feet have gone back under it."""
+    P = [[_get(clip.species, clip.raw(i * clip.T / n), f) for f in FEET[clip.species]] for i in range(n)]
+    P.append(P[0])
+    d = [0.0]
+    for a, b in zip(P[:-1], P[1:]):
+        g = [q[0] - p[0] for p, q in zip(a, b) if p[2] < 0.5 and q[2] < 0.5]
+        d.append(d[-1] + (float(np.median(g)) if g else 0.0))
+    d = np.array(d)
+    return lambda t: d[-1] * math.floor(t / clip.T) + float(np.interp(t % clip.T, np.linspace(0, clip.T, n + 1), d))
+
+
 FEET = {'duckling': ('l', 'r'), 'turtle': ('fr', 'bl', 'fl', 'br')}
 
 
@@ -101,6 +113,10 @@ class Clip:
                 ks = [(0.0, self.start[c])] + ks
             if ks[-1][0] < self.T:
                 ks = ks + [(self.T, self.end[c])]
+            if not loop:                                             # it starts and ends on its rests exactly, whatever a key there says
+                ks = [(t, self.start[c] if t < 1e-6 else self.end[c] if t > self.T - 1e-6 else v) for t, v in ks]
+            else:
+                ks = [(t, ks[0][1] if t > self.T - 1e-6 else v) for t, v in ks]
             ks = [k for i, k in enumerate(ks) if i + 1 == len(ks) or ks[i + 1][0] - k[0] > 1e-4]     # two keys at once: the later one
             self.ch[c] = (np.array([k[0] for k in ks]), np.array([k[1] for k in ks]))
         self._lag = self._feet = None
@@ -112,7 +128,12 @@ class Clip:
         for c, (ts, vs) in self.ch.items():
             p[c] = float(curve(ts, vs, t))
         if self.add:
+            was = dict(p)
             self.add(t, p)
+            if not self.loop:                                        # what is added is let go of at both ends, for the same reason
+                k = smooth(t / 0.06) * smooth((self.T - t) / 0.12)
+                if k < 1:
+                    p = {c: was[c] + (v - was[c]) * k if isinstance(v, float) and c in was else v for c, v in p.items()}
         return p
 
     def n(self):
@@ -182,24 +203,25 @@ class Clip:
                 land, i = here.copy(), i0
                 while i <= i1:
                     off = np.linalg.norm(q[i:i1 + 1] - here, axis=1)
-                    k = np.nonzero(off > self.NEAR)[0]
+                    k = np.nonzero(off > (14.0 if self.loop else self.NEAR))[0]
                     if not len(k):
                         w[i:i1 + 1] = here
                         break
                     s = i + int(k[0])
-                    e = min(s + int(0.30 * self.HZ), i1)                # where it is going: as far as it gets while it steps and a little on
-                    to = q[i1] if last and i1 - e < int(0.10 * self.HZ) else q[e]
+                    e = s + int(0.30 * self.HZ)                         # where it is going: as far as it gets while it steps and a little on
                     s = max(i, min(s, i1 - L))
                     while s + L < i1 and busy[s:s + L].any():
                         s += 1
                     m = min(L, i1 - s)
+                    e = max(e, s + m)
+                    to = q[i1] if i1 - e < int(0.2 * self.HZ) else q[e]
                     w[i:s] = here
                     if m < 2:
                         w[s:i1 + 1] = q[s:i1 + 1]
                         break
                     u = np.arange(m + 1) / m
-                    w[s:s + m + 1] = here + (to - here) * (u * u * (3 - 2 * u))[:, None]
-                    up[s:s + m + 1] = np.sin(np.pi * u) * min(9.0, 3.5 + 0.25 * np.linalg.norm(to - here))
+                    w[s:s + m + 1] = here + (to - here) * (u ** 3 * (10 - 15 * u + 6 * u * u))[:, None]
+                    up[s:s + m + 1] = np.sin(np.pi * u) ** 0.55 * min(9.0, 3.5 + 0.25 * np.linalg.norm(to - here))
                     busy[s:s + m + 1] = True
                     here, i = to, s + m + 1
                 if last:                                                # the last few units, too few for a step: over the whole of the rest of it
@@ -224,7 +246,7 @@ class Clip:
         return out
 
     def stand(self, p, t):
-        if self.loop:
+        if self.path and self.loop or self.still:
             return p
         for f, w in self.planted().items():
             i = min(max(t, 0) / self.T, 1) * (len(w) - 1)
