@@ -27,7 +27,8 @@ const Book := preload("res://book.gd")
 const Species := preload("res://species.gd")
 
 const LIST_W := 262
-const STAGE := Vector2(482, 236)
+const STAGE := Vector2(482, 256)
+const STAGE_UNSEEN := Vector2(482, 316)
 const HIGH := 600                  # px, the two facing pages
 
 var w: Window                      # settings_window.gd
@@ -105,101 +106,120 @@ func _front() -> Control:
 	var c := K.c
 	var all := Book.pages()
 	var got := Book.find(seen(), {"seen": "seen"}).size()
-	var out := K.vbox(20)
+	var out := K.vbox(14)
 	var top := K.hbox(24)
 	out.add_child(top)
-	var left := K.vbox(14)
+	var left := K.vbox(12)
 	left.add_child(_cover())
+	left.add_child(K.button("Open the book", "bs", "", false, func(): open_list({})))
 	top.add_child(left)
 
-	var right := K.vbox(10)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(right)
 	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_theme_stylebox_override("panel", K.box(c.surface, 16))
-	var rows := K.vbox(2)
-	card.add_child(K.margins(rows, 10, 14, 10, 10))
-	right.add_child(card)
-	var says := "Nothing seen yet. Leave a few critters out: each page fills in once you have watched it happen on your desk."
-	if got > 0:
-		says = "%d of %d pages seen. Each fills in once you have watched it happen on your desk." % [got, all.size()]
-	rows.add_child(K.margins(UI.wrap(says, 13, c.ink2, 440), 12, 0, 12, 6))
+	var rows := K.vbox(1)
+	card.add_child(K.margins(rows, 10, 14, 10, 8))
+	top.add_child(card)
+	var says := K.vbox(1)
+	says.add_child(UI.label("%d of %d pages seen" % [got, all.size()] if got > 0 else "Nothing seen yet", 17, c.ink, 600, true))
+	says.add_child(UI.label("Each fills in once you watch it happen." if got > 0 else "Leave a few critters out. Each page fills in once you watch it happen.", 13, c.ink2, 600))
+	rows.add_child(K.margins(says, 12, 0, 12, 6))
 	for ch in Book.CHAPTERS:
 		rows.add_child(_chapter(ch[0], ch[1]))
-	left.add_child(_look_out())
 
-	# The other ways in: by what is new or missing, by stamp, by critter.
-	var ways := HFlowContainer.new()
-	ways.add_theme_constant_override("h_separation", 8)
-	ways.add_theme_constant_override("v_separation", 8)
+	# The other ways in: what is new or missing, and the stamps.
+	var ways := K.hbox(7)
 	var fresh := Book.find(seen(), {"seen": "new"}).size()
 	if fresh > 0:
 		ways.add_child(_way("New  %d" % fresh, null, {"seen": "new"}))
-	ways.add_child(_way("Not seen yet  %d" % (all.size() - got), null, {"seen": "not"}))
+	ways.add_child(_way("Not seen  %d" % (all.size() - got), null, {"seen": "not"}))
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ways.add_child(gap)
+	ways.add_child(UI.label("Stamps", 13, c.ink2, 800))
 	for t in Book.TIERS:
 		var n := Book.find(seen(), {"stamp": t}).size()
-		if n > 0:
-			ways.add_child(_way("%s stamps  %d" % [t.capitalize(), n], Icons.badge(t, 14, Palette.tier(t, w.dark).fill, c.badge_line), {"stamp": t}))
-	right.add_child(K.margins(ways, 0, 6, 0, 0))
+		var b := _way("%s  %d" % [t.capitalize(), n], _badge(t, n > 0), {"stamp": t})
+		b.disabled = n == 0
+		ways.add_child(b)
+	out.add_child(ways)
 
-	var who := K.vbox(10)
-	who.add_child(UI.label("What each critter does", 19, c.ink, 600, true))
+	var who := PanelContainer.new()
+	who.add_theme_stylebox_override("panel", K.box(c.surface, 16))
+	var who_v := K.vbox(6)
+	who_v.add_child(K.margins(UI.label("What each critter does", 17, c.ink, 600, true), 6, 0, 0, 0))
 	var faces := HFlowContainer.new()
-	faces.add_theme_constant_override("h_separation", 8)
-	faces.add_theme_constant_override("v_separation", 8)
+	faces.add_theme_constant_override("h_separation", 4)
+	faces.add_theme_constant_override("v_separation", 4)
 	for sp in Species.DATA:
-		if Book.pages().any(func(p): return Book.can_be_in(p, sp)):
+		if all.any(func(p): return Book.can_be_in(p, sp)):
 			faces.add_child(_face(sp))
-	who.add_child(faces)
+	who_v.add_child(faces)
+	who.add_child(K.margins(who_v, 12, 12, 12, 8))
 	out.add_child(who)
+	var look := _look_out()
+	if look != null:
+		out.add_child(look)
 	return out
 
 
 func _cover() -> Control:
-	# The book itself. A click opens it at its first page, or its newest.
+	# The book itself. A click opens it at its newest page, or its first.
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(252, 300)
-	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size = Vector2(216, 272)
+	b.focus_mode = Control.FOCUS_NONE   # the button under it does the same
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var board := Color("#5A3EA0") if w.dark else Color("#7A5BC8")
+	var board := Color("#5A3FA0") if w.dark else Color("#7C5BC4")
 	for st in ["normal", "hover", "pressed"]:
-		var s := UI.box(board.lightened(0.05) if st == "hover" else board, 12)
-		b.add_theme_stylebox_override(st, s)
-	b.add_theme_stylebox_override("focus", K.box(Color.TRANSPARENT, 12, K.c.acc_ink, 2))
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	var art := Cover.new()
 	art.board = board
 	art.set_anchors_preset(Control.PRESET_FULL_RECT)
 	b.add_child(art)
+	# Two little beasts at its foot, in the title's foil.
+	for i in 2:
+		var beast := CritterView.make(["kitten", "rabbit"][i], 46, 56, 0.42, "sit", false, 1 if i == 0 else -1, [], true)
+		beast.material = Light.shadow(Color("#CDB4FF") if w.dark else Color("#EFE4FF"))
+		beast.position = Vector2(76 + 46 * i, 186)
+		art.add_child(beast)
+	b.mouse_entered.connect(func():
+		art.lift = 0.06
+		art.queue_redraw())
+	b.mouse_exited.connect(func():
+		art.lift = 0.0
+		art.queue_redraw())
+	_through(art)
 	b.pressed.connect(func(): open_list({}))
 	return b
 
 
 class Cover extends Control:
-	# The boards' spine, ruled border, ribbon and title, drawn.
+	# The boards, the leaves between them, spine, ruled border, ribbon and
+	# title, drawn.
 	var board := Color.BLACK
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lift := 0.0
 
 	func _draw() -> void:
-		var paper := Color("#EFE7FF")
-		draw_style_box(UI.box(board.darkened(0.28), 12), Rect2(0, 0, 26, size.y))
-		draw_rect(Rect2(14, 0, 12, size.y), board.darkened(0.28))
-		draw_style_box(_rule(paper), Rect2(40, 16, size.x - 56, size.y - 32))
-		var x := size.x - 52.0
-		draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + 18, 0), Vector2(x + 18, 54), Vector2(x + 9, 44), Vector2(x, 54)]), Color("#F590B4"))
-		var mid := 40.0 + (size.x - 56.0) * 0.5
+		var up := board.lightened(lift)
+		var spine := up.darkened(0.26)
+		var front := Rect2(0, 0, size.x - 6, size.y - 8)
+		draw_style_box(UI.box(spine, 8), Rect2(6, 6, size.x - 6, size.y - 6))
+		draw_style_box(UI.box(Color("#EADFF7"), 4), Rect2(8, 4, size.x - 11, size.y - 7))
+		draw_style_box(UI.box(up, 8), front)
+		var back := UI.box(spine, 8)
+		back.corner_radius_top_right = 0
+		back.corner_radius_bottom_right = 0
+		draw_style_box(back, Rect2(0, 0, 24, front.size.y))
+		draw_style_box(UI.box(Color.TRANSPARENT, 6, Color("#CDB4FF", 0.5), 1), Rect2(34, 12, front.size.x - 46, front.size.y - 24))
+		var x := front.size.x - 42.0
+		draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + 14, 0), Vector2(x + 14, 42), Vector2(x + 7, 34), Vector2(x, 42)]), Color("#F590B4"))
+		var mid := 34.0 + (front.size.x - 46.0) * 0.5
 		var f: Font = UI.font(600, true)
-		var y := 104.0
-		for l in [["The", 17], ["Little Beast", 29], ["Behaviour", 29], ["Book", 29]]:
+		var y := 72.0
+		for l in [["The", 15, Color("#CDB4FF")], ["Little Beast", 25, Color.WHITE], ["Behaviour", 25, Color.WHITE], ["Book", 25, Color.WHITE]]:
 			var tw := f.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1]).x
-			draw_string(f, Vector2(mid - tw * 0.5, y), l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1], paper)
-			y += 34.0
-		var star := Icons.badge("epic", 30, Color("#C9B6F5"), Color("#C9B6F5"))
-		draw_texture_rect(star, Rect2(mid - 15, size.y - 74, 30, 30), false)
-
-	func _rule(ink: Color) -> StyleBoxFlat:
-		return UI.box(Color.TRANSPARENT, 8, Color(ink, 0.35), 1)
+			draw_string(f, Vector2(mid - tw * 0.5, y), l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1], l[2])
+			y += 28.0
 
 
 func _row_button(on := false, high := 44) -> Button:
@@ -235,11 +255,14 @@ func _chapter(key: String, name: String) -> Control:
 	var c := K.c
 	var of := Book.find(seen(), {"chapter": key})
 	var got := of.filter(func(p): return seen().has(p.id)).size()
-	var b := _row_button()
-	var h := K.hbox(12)
+	var shut := of.filter(func(p): return Book.locked(p, w.pages._full())).size()
+	var b := _row_button(false, 39)
+	var h := K.hbox(10)
 	h.add_child(UI.label(name, 17, c.ink, 600, true))
 	if of.any(func(p): return seen().get(p.id, {}).get("new", false) == true):
 		h.add_child(_new_chip())
+	if shut > 0:
+		h.add_child(UI.chip("%d in the full edition" % shut, c.acc_ink, c.chip_sel))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(gap)
@@ -248,7 +271,7 @@ func _chapter(key: String, name: String) -> Control:
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(bar)
 	var n := UI.label("%d of %d" % [got, of.size()], 13, c.ink2, 700)
-	n.custom_minimum_size.x = 60
+	n.custom_minimum_size.x = 64
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(n)
 	h.add_child(UI.icon(Icons.line("right", 16, c.ink2)))
@@ -300,38 +323,68 @@ func _face(sp: String) -> Control:
 	return b
 
 
-func look_out_for() -> String:
-	# The day's prompt: an unseen page of the lowest tier left, of kinds the
-	# player has met if there is one; another each day.
+func out_now() -> Array:
+	# The kinds on the desk at this moment, one entry each.
+	return w.main.hosts.filter(func(h): return h.kind == "roam" and h.state == "live" and Species.has(h.species) and not h.species.begins_with("custom:")).map(func(h): return h.species)
+
+
+func look_out_for() -> Array:
+	# [page, who is out for it]: an unseen page the critters on the desk could
+	# do now, else one of kinds the player has met, else any; the easiest tier
+	# first, and another each hour.
 	var left := Book.find(seen(), {"seen": "not"}).filter(func(p): return not Book.locked(p, w.pages._full()))
 	if left.is_empty():
-		return ""
+		return []
+	var out := out_now()
+	var now := left.filter(func(p): return p.chapter != "yours" and not Book.could(p, out).is_empty())
+	var two := now.filter(func(p): return p.who.size() > 1)
 	var known := left.filter(func(p): return p.who.all(func(side): return side.any(_met)))
-	var of: Array = left if known.is_empty() else known
+	var of: Array = left
+	for better in [two, now, known]:
+		if not better.is_empty():
+			of = better
+			break
 	var least: int = of.map(func(p): return int(p.points)).min()
 	of = of.filter(func(p): return p.points == least)
-	return of[int(w.main.economy.now() / 86400.0) % of.size()].id
+	var p: Dictionary = of[int(w.main.economy.now() / 3600.0) % of.size()]
+	return [p, Book.could(p, out) if p in now else []]
+
+
+static func out_text(who: Array) -> String:
+	# "The kitten and the otter are both out."
+	var names := who.map(func(sp): return Collection.species_name(sp).to_lower())
+	if names.size() < 2:
+		return "The %s is out." % names[0]
+	return "Two %ss are out." % names[0] if names[0] == names[1] else "The %s and the %s are both out." % names
 
 
 func _look_out() -> Control:
 	var c := K.c
-	var of := look_out_for()
-	var b := _row_button(false, 92)
-	b.custom_minimum_size.x = 252
+	var found := look_out_for()
+	if found.is_empty():
+		return null
+	var p: Dictionary = found[0]
+	var b := _row_button(false, 66)
 	b.add_theme_stylebox_override("normal", K.box(c.surface, 16))
 	b.add_theme_stylebox_override("hover", K.box(c.nav_h, 16))
-	if of == "":
-		b.visible = false
-		return b
-	var p := Book.page(of)
-	var v := K.vbox(2)
+	var h := K.hbox(14)
+	var well := _scene(p, false, Vector2(84, 48))
+	well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(well)
+	var v := K.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(UI.label("Look out for", 12, c.ink2, 700))
-	v.add_child(UI.label(p.name, 16, c.ink, 600, true))
-	v.add_child(UI.wrap(p.hint, 13, c.ink2, 224))
-	_lay(b, v, 14)
+	v.add_child(UI.label("You could see this now" if not found[1].is_empty() else "Look out for", 12, c.ink2, 700))
+	v.add_child(UI.label(p.name, 17, c.ink, 600, true))
+	h.add_child(v)
+	var says := UI.label(out_text(found[1]) if not found[1].is_empty() else p.hint, 14, c.ink2, 600)
+	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	says.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	h.add_child(says)
+	h.add_child(UI.icon(Icons.line("right", 16, c.ink2)))
+	_lay(b, h, 10)
 	b.pressed.connect(func():
-		turn_to(of)
+		turn_to(p.id)
 		w.rebuild(false))
 	return b
 
@@ -394,36 +447,55 @@ func _list(found: Array) -> Control:
 	v.add_child(K.margins(UI.label(list_name(), 20, c.ink, 600, true), 6, 0, 0, 0))
 	var of := by.duplicate()
 	of.erase("seen")
+	of.erase("words")
 	if not by.has("stamp") and by.get("seen", "") != "new":
 		var all := Book.find(seen(), of)
 		var got := all.filter(func(p): return seen().has(p.id)).size()
 		v.add_child(K.margins(UI.label("%d of %d seen" % [got, all.size()], 13, c.ink2, 700), 6, 0, 0, 0))
 		var kinds := ["", "seen", "not"]
-		v.add_child(K.seg(["All", "Seen", "Not yet"], kinds.find(by.get("seen", "")), func(i):
-			of["seen"] = kinds[i]
-			by = of
+		var pick := K.seg(["All", "Seen", "Not yet"], kinds.find(by.get("seen", "")), func(i):
+			by["seen"] = kinds[i]
 			_list_y = 0
-			w.rebuild(false)))
+			w.rebuild(false))
+		pick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		v.add_child(pick)
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var rows := K.vbox(1)
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Typed words narrow the list as they are typed; the page stays put.
+	v.add_child(K.text_field(by.get("words", ""), "Find a page", 40, func(t: String):
+		by["words"] = t
+		_rows(rows, Book.find(seen(), by))
+		sc.scroll_vertical = 0))
 	sc.add_child(rows)
 	v.add_child(sc)
+	var here := _rows(rows, found)
+	sc.get_v_scroll_bar().value_changed.connect(func(y): _list_y = int(y))
+	_settle(sc, here, _list_y)
+	return v
+
+
+func _rows(rows: VBoxContainer, found: Array) -> Control:
+	# The list's lines; the open page's own is returned.
+	var c := K.c
+	for r in rows.get_children():
+		rows.remove_child(r)
+		r.queue_free()
 	var chapter := ""
 	var here: Control = null
 	for p in found:
 		if not by.has("chapter") and p.chapter != chapter:
 			chapter = p.chapter
-			rows.add_child(K.margins(UI.label(Book.chapter_name(chapter), 12, c.ink2, 800), 8, 10, 0, 2))
+			rows.add_child(K.margins(UI.label(Book.chapter_name(chapter), 12, c.ink2, 800), 8, 8, 0, 2))
 		var row := _list_row(p)
 		rows.add_child(row)
 		if p.id == id:
 			here = row
-	sc.get_v_scroll_bar().value_changed.connect(func(y): _list_y = int(y))
-	_settle(sc, here, _list_y)
-	return v
+	if found.is_empty():
+		rows.add_child(K.margins(UI.wrap("No page like that. Try a critter, or what it does.", 13, c.ink2, LIST_W - 50), 8, 6, 0, 0))
+	return here
 
 
 func _settle(sc: ScrollContainer, here: Control, y: int) -> void:
@@ -467,7 +539,7 @@ func _page(p: Dictionary, found: Array) -> Control:
 	var got: bool = seen().has(p.id)
 	var shut: bool = Book.locked(p, w.pages._full())
 	var v := K.vbox(10)
-	v.add_child(_scene(p, got and not shut))
+	v.add_child(_scene(p, got and not shut, STAGE if got and not shut else STAGE_UNSEEN))
 	if shut:
 		_shut(v, p)
 	elif got:
@@ -482,10 +554,10 @@ func _page(p: Dictionary, found: Array) -> Control:
 	return v
 
 
-func _scene(p: Dictionary, got: bool) -> Control:
+func _scene(p: Dictionary, got: bool, room := STAGE) -> Control:
 	var c := K.c
 	var well := PanelContainer.new()
-	well.custom_minimum_size = STAGE
+	well.custom_minimum_size = room
 	if got:
 		Light.put(well, w.dark, 14, false, "stage")
 	else:
@@ -495,7 +567,7 @@ func _scene(p: Dictionary, got: bool) -> Control:
 		cast = Book.default_cast(p)
 	if not cast.all(func(k): return Species.has(Book.unpack(str(k))[0])):
 		return well   # a kind this version does not have
-	stage = Stage.make(p.act, cast.map(func(k): return Book.unpack(str(k))), int(STAGE.x), int(STAGE.y), p.who.size() > 1)
+	stage = Stage.make(p.act, cast.map(func(k): return Book.unpack(str(k))), int(room.x), int(room.y), p.who.size() > 1)
 	well.add_child(stage)
 	if got:
 		stage.ready.connect(stage.play)
@@ -532,15 +604,15 @@ func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:
 	var who := ", ".join(cast.map(func(k):
 		var u := Book.unpack(str(k))
 		return Collection.critter_name(u[0], str(k).get_slice(":", 1), u[1])))
-	for f in [["First seen", day(int(e.get("first", 0)))], ["Times seen", str(int(e.get("count", 1)))], ["Stamped for", who]]:
+	for f in [["First seen", day(int(e.get("first", 0)))], ["Times seen", str(int(e.get("count", 1)))], ["Best sighting", who]]:
 		var f_v := K.vbox(1)
 		f_v.add_child(UI.label(f[0], 12, c.ink2, 700))
 		f_v.add_child(UI.label(f[1], 14, c.ink, 800))
 		facts.add_child(f_v)
 	v.add_child(facts)
-	v.add_child(_ladder(p, tier))
+	var ladder := Book.rungs(p)
 	var next := Book.next_stamp(p, int(e.get("best", 0)))
-	v.add_child(UI.wrap(next if next != "" else "This is the best stamp it can have.", 13, c.ink2, 470))
+	v.add_child(_next_line(ladder[ladder.find(tier) + 1], next) if next != "" else _next_line(tier, "This is the best stamp it can have."))
 
 
 func _unfound(v: VBoxContainer, p: Dictionary) -> void:
@@ -554,8 +626,8 @@ func _unfound(v: VBoxContainer, p: Dictionary) -> void:
 	how.add_child(UI.wrap(p.hint, 14, c.ink_body, 440))
 	card.add_child(K.margins(how, 14, 11, 14, 12))
 	v.add_child(card)
-	v.add_child(_ladder(p, ""))
-	v.add_child(UI.wrap("The rarer the critters in it, the better the stamp." if Book.rungs(p).size() > 1 else "It comes with one kind of stamp.", 13, c.ink2, 470))
+	var top: String = Book.rungs(p)[-1]
+	v.add_child(_next_line(top, "The rarer the critters in it, the better its stamp: up to %s." % top.capitalize() if Book.rungs(p).size() > 1 else "Its stamp is %s." % top.capitalize()))
 
 
 func _shut(v: VBoxContainer, p: Dictionary) -> void:
@@ -568,24 +640,24 @@ func _shut(v: VBoxContainer, p: Dictionary) -> void:
 	v.add_child(h)
 	var kinds: Array = p.who.filter(func(side): return side.all(func(sp): return Species.full_only(sp)))
 	var kind := Collection.species_name(kinds[0][0]).to_lower() if not kinds.is_empty() else "critter"
-	v.add_child(UI.wrap("A page for the %s, which only visits in the full edition." % kind, 14, c.ink_body, 440))
+	v.add_child(UI.wrap("%s The %s only visits in the full edition." % [p.hint, kind], 14, c.ink_body, 440))
 	var b := K.button("Get the full edition", "bp", "", false, func(): w.go("codes"))
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(b)
 
 
-func _ladder(p: Dictionary, now: String) -> Control:
-	# The stamps the page can carry, those it has reached filled in.
+func _next_line(tier: String, says: String) -> Control:
+	# The stamp there is still to get, in a sentence.
 	var c := K.c
-	var h := K.hbox(14)
-	h.add_child(UI.label("Stamps", 13, c.ink2, 700))
-	for t in Book.rungs(p):
-		var got: bool = now != "" and Book.TIERS.find(t) <= Book.TIERS.find(now)
-		var one := K.hbox(5)
-		one.add_child(UI.icon(_badge(t, got)))
-		one.add_child(UI.label(str(t).capitalize(), 13, Palette.tier(t, w.dark).ink if got else c.ink2, 800 if t == now else 600))
-		h.add_child(one)
-	return h
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", K.box(c.surface, 12))
+	var h := K.hbox(10)
+	h.add_child(UI.icon(Icons.badge(tier, 18, c.surface, Palette.tier(tier, w.dark).ink, true)))
+	var l := UI.wrap(says, 14, c.ink_body, 420)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	card.add_child(K.margins(h, 14, 9, 14, 9))
+	return card
 
 
 func _turner(found: Array) -> Control:
@@ -602,7 +674,7 @@ func _turner(found: Array) -> Control:
 		b.disabled = at + d < 0 or at + d >= found.size()
 		if d > 0:
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			var n := UI.label("%d of %d" % [at + 1, found.size()], 13, c.ink2, 700)
+			var n := UI.label("Page %d of %d" % [at + 1, found.size()], 13, c.ink2, 700)
 			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			h.add_child(n)

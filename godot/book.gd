@@ -31,8 +31,8 @@ extends RefCounted
 ##     to the count.
 ##
 ## Chapters, from the same tables (chapter_of): Everyday habits (moves three or
-## more everyday kinds share), Party tricks (the rest of the moves), Your doing
-## (moves the player sets off: clothes, bond, a throw, a rub), Meetings (scenes
+## more everyday kinds share), Party tricks (the rest of the moves), Because of
+## you (moves the player sets off: clothes, bond, a throw, a rub), Chance meetings (scenes
 ## any two can do), Friends and rivals (scenes for named kinds) and Legends
 ## (whatever needs a Legendary visitor).
 
@@ -47,8 +47,8 @@ const TIERS := ["common", "rare", "epic", "legendary", "mythic"]
 const CHAPTERS := [
 	["habits", "Everyday habits", "Things most critters do by themselves, most days."],
 	["tricks", "Party tricks", "Things only one kind of critter does."],
-	["yours", "Your doing", "Things they only do because of you."],
-	["meetings", "Meetings", "Any two critters out at once may do these."],
+	["yours", "Because of you", "Things they only do because of you."],
+	["meetings", "Chance meetings", "Any two critters out at once may do these."],
 	["friends", "Friends and rivals", "Scenes that need two particular kinds."],
 	["legends", "Legends", "Nothing here happens without a Legendary visitor."],
 ]
@@ -98,14 +98,14 @@ const WORDS := {
 	"move:chitter": ["A piece of its mind", "We wrote down every word and will not be repeating them.", "A squirrel, now and then."],
 	"move:belly_roll": ["Belly up", "Showed us its belly. This was a display and not an invitation.", "An otter, now and then."],
 	"move:panda_roll": ["Head over heels", "Set off as a panda and arrived as a panda. In between it was a wheel.", "A panda, now and then."],
-	# Your doing
+	# Because of you
 	"move:dance": ["The dance", "It knows one dance, and does it with feeling.", "Dress a critter in the disco headphones from the Shop, then wait."],
 	"move:fly": ["Take-off", "It flew. It has asked us not to make a fuss.", "Dress a critter in the aviator cap from the Shop, then wait."],
 	"move:celebrate": ["Hip hip hooray", "Cause of the party unknown. Guests: one.", "Dress a critter in the confetti crown from the Shop, then wait."],
 	"move:hello": ["It knows you", "It hopped for you. It does not hop for just anybody.", "Bond with a kind by playing, dressing and treats, then point near one."],
 	"move:dizzy": ["Seeing stars", "Put down some time ago. Still going round.", "Throw a critter with plenty of spin."],
 	"move:tickle": ["Ticklish", "Every one of them is ticklish. Not one of them will admit it.", "Rub your pointer back and forth over a critter, with no button held."],
-	# Meetings
+	# Chance meetings
 	"pair:sniff": ["How do you do", "Names were exchanged, by nose.", "Any two critters that stop to say hello."],
 	"pair:stare_contest": ["The staring match", "Nobody may blink. Sooner or later somebody moves an ear.", "Any two critters that meet."],
 	"pair:play_bow": ["Shall we play", "Two very formal bows, followed by nothing formal at all.", "Any two critters that meet."],
@@ -424,12 +424,12 @@ static func next_stamp(p: Dictionary, best: int) -> String:
 	var how := ""
 	match t:
 		"rare": how = "with a Rare critter"
-		"epic": how = "with an Epic critter, or two Rare ones" if two else "from an Epic critter"
+		"epic": how = "with an Epic critter or two Rare ones" if two else "from an Epic critter"
 		"legendary": how = "with a Legendary visitor, or an Epic critter and a Rare one" if two else "from a Legendary visitor"
 		"mythic": how = "with two Legendary visitors"
 	if not two and t == "rare":
 		how = "from a Rare critter"
-	return "See it %s for %s stamp." % [how, "an Epic" if t == "epic" else "a " + t.capitalize()]
+	return "For %s stamp, see it %s." % ["an Epic" if t == "epic" else "a " + t.capitalize(), how]
 
 
 static func find(seen: Dictionary, by := {}) -> Array:
@@ -444,8 +444,36 @@ static func find(seen: Dictionary, by := {}) -> Array:
 			return false
 		if by.get("stamp", "") != "" and (not got or tier_of(int(seen[p.id].best)) != by.stamp):
 			return false
+		if not _says(p, by.get("words", "")):
+			return false
 		match by.get("seen", ""):
 			"seen": return got
 			"not": return not got
 			"new": return got and seen[p.id].get("new", false) == true
 		return true)
+
+
+static func _says(p: Dictionary, words: String) -> bool:
+	# Whether a page answers to typed words: its name, how to see it, what
+	# the move is called in the game and who can be in it. Not its line,
+	# which is for whoever has seen it.
+	var ask := words.strip_edges().to_lower()
+	if ask == "":
+		return true
+	var on := " ".join([p.name, p.hint, p.act] + p.who.map(func(side): return " ".join(side))).to_lower().replace("_", " ")
+	return Array(ask.split(" ", false)).all(func(one): return one in on)
+
+
+static func could(p: Dictionary, out: Array) -> Array:
+	# Which of the critters out now could do this page, one for each side; []
+	# if they cannot.
+	var sides: Array = p.who
+	for i in out.size():
+		if not out[i] in sides[0]:
+			continue
+		if sides.size() == 1:
+			return [out[i]]
+		for j in out.size():
+			if j != i and out[j] in sides[1]:
+				return [out[i], out[j]]
+	return []

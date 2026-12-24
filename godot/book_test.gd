@@ -86,7 +86,7 @@ func _init() -> void:
 	check(Book.page("pair:kitten_tussle").chapter == "friends", "the kitten tussle is in Friends and rivals")
 	check(Book.page("move:prance").tier == "legendary", "the prance needs a unicorn: Legendary")
 	check(Book.page("move:prance").chapter == "legends", "the prance is in Legends")
-	check(Book.page("move:dance").chapter == "yours", "the dance is Your doing")
+	check(Book.page("move:dance").chapter == "yours", "the dance is because of you")
 	check(Book.page("move:hunt").chapter == "tricks", "the hunt is a Party trick")
 	check(Book.page("move:stretch").chapter == "habits", "the stretch is an Everyday habit")
 

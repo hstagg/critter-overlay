@@ -523,7 +523,7 @@ func window_churn(rounds := 10) -> void:
 				p.made, p.reused, p.spare.size(), tp.made, tp.reused, p.made + tp.made - made_before]))
 
 
-var book_kept = null                # the player's own Behaviour Book, before Admin touched it
+const BOOK_KEPT := "user://book_before_admin.json"   # the player's own Behaviour Book, before Admin touched it
 
 
 func book(which: String, arg := "") -> void:
@@ -531,8 +531,10 @@ func book(which: String, arg := "") -> void:
 	# "best" (its rarest), "all", "clear", "back" (as it was before Admin
 	# touched it), "note" (its pop-ups), or "open" at a page.
 	var eco = main.economy
-	if which in ["tick", "best", "all", "clear"] and book_kept == null:
-		book_kept = eco.book.duplicate(true)
+	if which in ["tick", "best", "all", "clear"] and not FileAccess.file_exists(BOOK_KEPT):
+		var f := FileAccess.open(BOOK_KEPT, FileAccess.WRITE)   # a file, so it outlives a quit
+		f.store_string(JSON.stringify(eco.book))
+		f.close()
 	match which:
 		"tick":
 			_book_tick(arg, false)
@@ -544,9 +546,10 @@ func book(which: String, arg := "") -> void:
 		"clear":
 			eco.book.clear()
 		"back":
-			if book_kept != null:
-				eco.book = book_kept
-				book_kept = null
+			var was = JSON.parse_string(FileAccess.get_file_as_string(BOOK_KEPT)) if FileAccess.file_exists(BOOK_KEPT) else null
+			if was is Dictionary:
+				eco.book = was
+				DirAccess.remove_absolute(BOOK_KEPT)
 		"note":
 			book("tick", "pair:near_miss")
 			book("best", "pair:sniff")
