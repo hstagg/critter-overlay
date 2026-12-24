@@ -70,6 +70,7 @@ class Clip:
                 ks = [(0.0, self.start[c])] + ks
             if ks[-1][0] < self.T:
                 ks = ks + [(self.T, self.end[c])]
+            ks = [k for i, k in enumerate(ks) if i + 1 == len(ks) or ks[i + 1][0] - k[0] > 1e-4]     # two keys at once: the later one
             self.ch[c] = (np.array([k[0] for k in ks]), np.array([k[1] for k in ks]))
         self._lag = None
 
