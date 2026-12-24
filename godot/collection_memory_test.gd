@@ -13,6 +13,9 @@ extends SceneTree
 ##     (drawing it all again takes over half a second there);
 ##   - opened again and again, it never holds more than the first time;
 ##   - opened again, the page is scrolled where it stood.
+## The dragon's art is not a set like the others' but sheets of frames, with a
+## clean-up of their own (dragon.gd sweep(), called by main.gd), so it is
+## looked at beside them.
 ## Headless, Godot's stand-in renderer keeps each texture's picture in
 ## ordinary memory, so the art is in the megabytes counted here.
 ## Run: godot --headless --path godot --script res://collection_memory_test.gd
@@ -23,6 +26,7 @@ const SettingsWindow := preload("res://gui/settings_window.gd")
 const Pages := preload("res://gui/settings_pages.gd")
 const Critter := preload("res://critters/critter.gd")
 const CritterView := preload("res://gui/critter_view.gd")
+const DragonArt := preload("res://critters/dragon.gd")
 const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
 
@@ -96,7 +100,9 @@ func _initialize() -> void:
 	# Once round first: icons and fonts are drawn once and kept, a few MB.
 	await open(w)
 	var drew := Critter._textures.keys()
-	check(Critter._textures.size() >= Species.DATA.size(), "open, it draws every critter: %d sets of art for %d" % [Critter._textures.size(), Species.DATA.size()])
+	check(Critter._textures.size() >= Species.DATA.size() - 1, "open, it draws every critter: %d sets of art for %d, the dragon's apart" % [Critter._textures.size(), Species.DATA.size()])
+	var sheets := DragonArt.loaded()
+	check(not sheets.is_empty(), "and the dragon")
 	var held := mb()
 	w.close_requested.emit()
 	w._process(w.KEEP - 1.0)
@@ -106,16 +112,21 @@ func _initialize() -> void:
 		w.close_requested.emit()
 		w._process(w.KEEP - 1.0)
 	check(Critter._textures.keys() == drew, "opened eight times more, it draws nothing new: %s" % [Critter._textures.keys().filter(func(k): return k not in drew)])
+	check(DragonArt.loaded() == sheets, "nor another of the dragon's sheets: %s, not %s" % [DragonArt.loaded(), sheets])
 	w._process(1.0)
 	# Looked at in the same instant: a page left for the end of the frame
 	# still held its art when that was trimmed.
 	var first := mb()
 	check(held - first > 40.0, "closed for a minute, it gives back the art: %.1f MB of %.1f" % [held - first, held])
 	check(Critter._textures.keys() == ["kitten"], "only the desk's kitten keeps its art: %s" % [Critter._textures.keys()])
+	DragonArt.sweep(DragonArt.now_s() + DragonArt.RELEASE_AFTER)
+	check(DragonArt.loaded().is_empty(), "the dragon's sheets go when none has drawn them for a while: %s" % [DragonArt.loaded()])
+	first = mb()
 	for i in 4:
 		await open(w)
 		w.hide()
 		w._process(w.KEEP)
+		DragonArt.sweep(DragonArt.now_s() + DragonArt.RELEASE_AFTER)
 	check(mb() - first < GROWN_MB, "opened and closed four times more, it holds no more: %+.1f MB" % (mb() - first))
 
 	# Opened again, it is where it stood.
