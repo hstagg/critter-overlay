@@ -125,10 +125,12 @@ def model(p, lop=False):
         ball = foot + v3(0, 5.6, 0)
         heel = ball + Rp @ v3(0, 1.8, -31)
         top = hip + Lh @ v3(sd * 19, -3, 3)
-        j, heel = _leg(top, heel, 25, 27, (sd * 0.35, 0.45, p['knee']))
+        tucked = float(K.ease((foot[1] - 4) / 18))                         # off the ground the knee comes under the belly, not up over the back
+        j, heel = _leg(top, heel, 25, 27, (sd * 0.35, 0.45 - 1.25 * tucked, p['knee']))
         s.group(n_, k=8, into='torso', kin=12, root=W(top + Lh @ v3(-sd * 2, 15, -9)), reach=27)
         th = unit(j - top)
-        s.egg(n_, W(top * 0.5 + j * 0.5 + Lh @ v3(sd * (5.5 - 15 * (p['broad'] - 1)), 3.0, 1.0)), v3(11.5, 20, 17.5) * fat, B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 22, 0, -22), (11.5, 20, 17.5)))
+        lost = 3.0 * tucked                    # carried high behind it, the thigh sinks into the flank
+        s.egg(n_, W(top * 0.5 + j * 0.5 + Lh @ v3(sd * (5.5 - lost - 15 * (p['broad'] - 1)), 3.0, 1.0)), v3(11.5, 20, 17.5) * fat, B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 22, 0, -22), (11.5, 20, 17.5)))
         s.limb(n_, W(j), W(heel), 10.5, 6.0, part='shin', rest=((0, 0, 0), 27))
         f = 'foot' + n_
         s.group(f, k=4)
@@ -176,7 +178,7 @@ def model(p, lop=False):
     nose = [(x * f, (y + 14) * (1 - 0.22 * nz) - 14 + 2.4 * nz) for x, y in NOSE]
     s.face = K.Face(H, R, SKULL, EYES, nose=nose, mouth=[[(x * (1 + 0.1 * nz), y + 1.9 * nz) for x, y in m] for m in MOUTH], blush=(39, -19.6 + 1.2 * nz, 10.6, 5.7),
                     lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
-                    mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'] - (1.3 if max(p['lid_l'], p['lid_r']) > 0.02 else 0), muzzle=7.0, mouth_at=(0.0, -22.0), shine=0.72)
+                    mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], muzzle=7.0, mouth_at=(0.0, -22.0), shine=0.72)
     return s
 
 
