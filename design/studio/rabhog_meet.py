@@ -172,9 +172,9 @@ def pairs(scene, S):
         mid = PART + up / 2
         feet = {f: [(PART, land, [(mid, (STAND[f][0] * 1.2, 7, STAND[f][2] + (10 if f[0] == 'f' else 5)), 20)])] for f in ALL4}
         if late:
-            feet['br'].append((land + 0.10, land + 0.28, step))
-            feet['fr'].append((land + 0.20, land + 0.38, step))
-        scene('bump-' + h, S['reach']['bump'], act(1.6, [(0, S['walking']), (HIT, dict(lid_l=1.0, lid_r=1.0)), (PART - 0.04, but(S['squash'], lid_l=1.0, lid_r=1.0, fat=1.05, **back_)),
+            feet['br'].append((land + 0.28, land + 0.44, 3))                # once it is up out of its crouch: any sooner and the heel meets the hip
+            feet['fr'].append((land + 0.38, land + 0.54, step))
+        scene('bump-' + h, S['reach']['bump'], act(1.6, [(0, S['walking']), (HIT, dict(lid_l=1.0, lid_r=1.0, tight=1.0)), (PART - 0.04, but(S['squash'], lid_l=1.0, lid_r=1.0, tight=1.0, fat=1.05, **back_)),
                                                          (mid, but(S['flung'], lid_l=0.0, lid_r=0.0, wide=1.18, **back_)), (land + 0.07, but(gather, wide=1.18, fat=1.04, hyaw=S['walking']['hyaw'], **back_)),
                                                          (0.92 + late, but(STAND, wide=1.12, hroll=4.0 * side)), (1.6, STAND)], feet, path=flung, lag=lag,
                                                    over=both(S['shake'](0.78 + late, 1.16 + late, 0.55), blink(1.24 + 1.4 * late))), 1.6, None, 'stand', fps=30, path=flung)

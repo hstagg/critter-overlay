@@ -35,7 +35,7 @@ SIT = dict(                                                              # facin
     head=(0, 70, 9), hyaw=0.0, hpitch=3.0, hroll=0.0, brow=0.0, Q=0.35, ball=0.0, hood=1.0, hem=0.0,
     fl=(17, 27, 25), fr=(-17, 27, 25), bl=(15, 0, 17), br=(-15, 0, 17), fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=20.0, br_w=20.0,
     ear_l=0.0, ear_r=0.0, lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, frown=0.0, nose=0.0,
-    grin=0.0, light=1, elbow=0.0, spin=0.0, squash=1.0,                                      # an arm busy at the face; a shut ball rolling, and landing
+    grin=0.0, light=1, tight=0.0, elbow=0.0, spin=0.0, squash=1.0,                                      # an arm busy at the face; a shut ball rolling, and landing
 )
 STAND = dict(                                                            # on four short legs, facing right, the same face to the player
     SIT, yaw=90.0, hip=(0, 42, -26), trunk=-2.0, round=14.0, head=(0, 45, 34), hyaw=34.0, hpitch=1.0, hood=0.45,
@@ -344,7 +344,7 @@ def model(p):
                     anchors=dict(paw=W(v3(p['fr']) + v3(0, 4, 5)), mouth=H + R @ v3(0, -16, 38), scruff=W(pts[3]) + B @ Rs[3] @ v3(0, 34, 0), tail=W(pts[0] - Rs[0][:, 2] * 22)),
                     neck=(H + R @ (v3(0, -24, -4) + low * v3(-52 * math.sin(math.radians(p['hyaw'])) / 0.56, 19, 0)), between(B @ K.aim(neck), R, low), 27) if ball < 0.1 else None, chest=(W(pts[2] - Rs[2][:, 1] * 24), B @ Rs[2], 18))
     if ball < 0.925 and not covered:
-        s.face = K.Face(H, R, FACE_R, EYES, nose=(), mouth=(), blush=(26.5, -12.2, 6.9, 3.7), lid=(p['lid_r'], p['lid_l']), shut='up' if p['happy'] > 0.5 else 'down', wide=p['wide'],
+        s.face = K.Face(H, R, FACE_R, EYES, nose=(), mouth=(), blush=(26.5, -12.2, 6.9, 3.7), lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'],
                         look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'], brow=p['frown'], muzzle=12.0, mouth_at=(0.0, -16.0), shine=0.38, fine=0.60, grin=min(1.0, max(p['grin'], p['happy'])), light=p['light'])
         if p['mouth'] < 0.3 and ball < 0.3:
             s.marks.append(([H + R @ v3(x, y, z) for x, y, z in ((-6.2, -15.6, 27.5), (-3.4, -17.6, 30.0), (0, -18.3, 31.0), (3.4, -17.6, 30.0), (6.2, -15.6, 27.5))], 1.6, None, 1.0))

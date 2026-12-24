@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw, ImageOps
 
 import kit as K
 import kit_out as O
+import rabhog_touch
 
 FLIPS = ('turn', 'bolt', 'near_miss-b')                                                 # these end facing the other way
 R, H = 'rabbit_clips', 'hedgehog_clips'
@@ -152,9 +153,10 @@ def main():
             two = {'pals-rabbit': 'rr', 'pals-hedgehog': 'hh'}.get(name, 'rh' if i % 2 == 0 else 'hr')
             mods = [dict(r='rabbit_scenes', h='hedgehog_scenes')[q] for q in two]
             segs, start = [], len(tracks[0]) / FPS
+            near = rabhog_touch.nearer(*map(importlib.import_module, mods), sc) / 0.45 / 2      # each half of what they stop short by
             for m, f, h in zip(mods, (1, -1), ('-a', '-b')):
                 first = cs(h)[0]
-                tr, b = track(m, f, -f * importlib.import_module(m).REACH[first], cs(h))
+                tr, b = track(m, f, -f * (importlib.import_module(m).REACH[first] - near), cs(h))
                 segs.append(tr)
                 begins += [(start + a, c) for a, c in b]
             n = max(len(q) for q in segs) + 12                           # and a moment to take it in
