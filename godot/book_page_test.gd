@@ -157,7 +157,7 @@ func _initialize() -> void:
 	press("Not seen")
 	check(book.id != "pair:near_miss" and list_rows() == Book.find(eco.book, {"critter": "rabbit", "seen": "not"}).size(), "and the rest")
 	check(book._heading("tricks").ends_with("%d to see" % part.size()), "its chapters count what is in the list: " + book._heading("tricks"))
-	check(says("Best possible: ") and says("How to see it"), "an unseen page says the best stamp it can have")
+	check(says("Rarer critters leave better stamps, up to ") and says("How to see it"), "an unseen page says the best stamp it can have")
 	press("Contents")
 	check(press("Rare  1") and list_rows() == 1, "by its stamp")
 	press("Contents")
@@ -275,6 +275,17 @@ func _initialize() -> void:
 		book.turn_to(ask[0])
 		w.rebuild(false)
 		check(says(ask[2]), "%s at %d: %s" % ask)
+	# The fullest page is no taller than the rest, or the window grows a scroll
+	# bar on it and the book moves as it is turned.
+	for p in Book.pages():
+		for best in [p.points, maxi(p.points, 2)]:
+			eco.book[p.id] = {"first": 1766000000, "count": 12, "best": best, "cast": Book.default_cast(p), "new": false}
+			book.turn_to(p.id)
+			w.rebuild(false)
+			await process_frame
+			await process_frame
+			var high: float = w._body.get_child(-1).get_combined_minimum_size().y
+			check(high == book.HIGH + book.EDGE, "%s at %d is as tall as the rest: %d px" % [p.id, best, high])
 	# Nothing drawn for a page is kept once it closes, a page turned to twice
 	# and one sharing a critter with the last included.
 	for k in ["pair:sniff", "move:groom", "move:nap"]:

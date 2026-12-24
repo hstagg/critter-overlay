@@ -78,7 +78,7 @@ const WORDS := {
 	"move:nap": ["The nap", "Asleep in a work area during working hours. No action taken.", "Any critter. Let it sleep until it wakes by itself."],
 	"move:groom": ["Wash day", "Washed its face, then washed it again. The rest can wait.", "Any critter that can reach. Turtles and unicorns do not wash."],
 	"move:ear_flick": ["The ear flick", "A fly, possibly. Or a thought.", "Keep an eye on the ears. It is over in a blink."],
-	"move:tail_swish": ["The tail swish", "The front half is calm. The back half has news.", "A kitten, rabbit, squirrel or otter. Watch the end that is not looking at you."],
+	"move:tail_swish": ["The tail swish", "The front half is calm. The back half has news.", "A kitten, rabbit, squirrel or otter. Watch the end facing away."],
 	"move:look_at_cursor": ["Pointer watching", "Eyes on the pointer. It suspects there is somebody behind it.", "Any critter. Move your pointer near one and see whose eyes follow."],
 	"move:scratch": ["That one itch", "It has found the spot. Kindly come back later.", "Kittens, rabbits, ducklings and hedgehogs all get itchy."],
 	"move:sneeze": ["The sneeze", "Nobody was more surprised than the nose.", "Any critter, without warning."],
@@ -141,7 +141,8 @@ const WORDS := {
 const POSES := {
 	"move:hunt": 0.85, "move:chase_tail": 0.65, "move:panda_roll": 0.35, "move:celebrate": 0.3,
 	"move:tail_swish": 0.15, "move:sneeze": 0.85, "move:prance": 0.02, "pair:near_miss": 0.85,
-	"pair:hedgehog_defence": 0.01,   # before it curls up: a ball has no eyes to see it by
+	# As they meet: a ball has no eyes to see it by, and two that have bumped are one shape.
+	"pair:hedgehog_defence": 0.0, "pair:bump": 0.0,
 }
 
 static var _pages: Array = []

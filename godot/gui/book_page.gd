@@ -28,10 +28,10 @@ const Species := preload("res://species.gd")
 
 const LIST_W := 251
 const EDGE := 6                    # px of cover and leaves showing past the open pages
-const STAGE := Vector2(478, 250)   # the same on every page: the name under it holds still as they turn
+const STAGE := Vector2(478, 240)   # the same on every page: the name under it holds still as they turn
 const NONE := "none"               # `id` when a list is open and holds nothing
 const SHORT := 8                   # a list no longer than this needs no filters
-const HIGH := 604                  # px, the two facing pages
+const HIGH := 598                  # px, the two facing pages: the fullest of them, in a window that does not scroll
 
 var w: Window                      # settings_window.gd
 var by := {}                       # what the open list is of (book.gd find); "" of everything
@@ -376,9 +376,8 @@ func _face(sp: String, wide: int) -> Control:
 	var n := UI.label(Collection.species_name(sp), 12, c.ink if _met(sp) else c.ink2, 700)
 	var under := Control.new()   # a long name hangs out over its neighbours' short ones
 	under.custom_minimum_size.y = 17
-	n.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	n.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	n.grow_vertical = Control.GROW_DIRECTION_BOTH
 	under.add_child(n)
 	v.add_child(under)
 	_lay(b, v, 0)
@@ -839,7 +838,7 @@ func _unfound(v: VBoxContainer, p: Dictionary) -> void:
 
 func _stamp_to_come(p: Dictionary) -> Control:
 	var top: String = Book.rungs(p)[-1]
-	var says := "The rarer the critters, the better the stamp. Best possible: %s." % top.capitalize()
+	var says := "Rarer critters leave better stamps, up to %s." % top.capitalize()
 	if Book.rungs(p).size() == 1:
 		says = "Its stamp is %s." % top.capitalize()
 		if p.points >= Book.POINTS.legendary:
