@@ -369,6 +369,8 @@ static func unpack(key: String) -> Array:
 	var sp := parts[0]
 	var tier := parts[1] if parts.size() > 1 else "common"
 	var variant := parts[2] if parts.size() > 2 else ""
+	if not Species.has(sp) or not variant in Species.variants(sp):
+		variant = ""   # a colour of another version's: its own first one
 	return [sp, Species.version_for(sp, tier), variant]
 
 
@@ -429,7 +431,7 @@ static func next_stamp(p: Dictionary, best: int) -> String:
 	# How to better a stamp of `best` points, in words; "" at its best.
 	var ladder := rungs(p)
 	var i := ladder.find(tier_of(best)) + 1
-	if i >= ladder.size():
+	if i >= ladder.size() or best > best_points(p):   # more than it can have: a save from another version
 		return ""
 	var t: String = ladder[i]
 	var two: bool = p.who.size() > 1

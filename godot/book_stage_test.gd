@@ -59,7 +59,14 @@ func _initialize() -> void:
 		var st = Stage.make(name, cast_for(name), 560, 240)
 		root.add_child(st)
 		var d: Array = Pairs.PAIRS[name]
+		var alone := []   # moves the scene ticks as pages of their own: none
+		for s in st.stands:
+			s.critter.behaviour_done.connect(func(done): alone.append(done))
 		var r := run(st, 8.0 + float(d[1][1]) + 4.0)
+		for s in st.stands:
+			if s.critter.act != "":   # the staring match's ear flick, still going
+				s.critter._end_behaviour()
+		check(alone.is_empty(), "%s: is one page, not two (%s)" % [name, alone])
 		check(r.acted, "%s: reaches its act on the stage" % name)
 		check(r.ended, "%s: plays to its end (%.1f s)" % [name, r.t])
 		check(r.inside, "%s: both stay on the stage" % name)

@@ -327,6 +327,7 @@ func _finish(p: Pair) -> void:
 		if p.stage == "act" and p.name == "stare_contest" and h == p.b and k.can_do("ear_flick"):
 			k.act = ""
 			k.start_behaviour("ear_flick", 0.4)   # the one that gives in
+			k.act_paired = true                   # still the contest, not a page of its own
 		var away: int = p.side if h == p.a else -p.side
 		if k.mode == "loaf":
 			k._wake()

@@ -172,6 +172,32 @@ func _initialize() -> void:
 	v._process(0.1)
 	check(b.toasts.said.size() == 4 and v.waiting.is_empty(), "with notes off nothing is told")
 
+	# Nobody there: the note waits for them. Few notes asked for: few come.
+	b.settings.notes = "rare"
+	v.waiting = ["move:nap"]
+	b.presence.away = true
+	v._process(Watch.GAP * 2.0)
+	check(b.toasts.said.size() == 4 and v.waiting.size() == 1, "no note to an empty chair, and it is not lost")
+	b.presence.away = false
+	b.economy.book["move:nap"].new = false
+	v._process(0.1)
+	check(b.toasts.said.size() == 4 and v.waiting.is_empty(), "nor of a page read in the book meanwhile")
+	b.settings.notes = "legendary"
+	v.keep("move:groom", [kit])
+	v._process(Watch.GAP * 2.0)
+	check(b.toasts.said.size() == 4 and b.economy.book.has("move:groom"), "Legendary notes only: a Common page is kept, not told of")
+	var few := Main.new()
+	var v2 := Watch.new()
+	v2.main = few
+	root.add_child(few)
+	few.settings.notes = "legendary"
+	v2.keep("move:groom", [kit])
+	v2._process(0.1)
+	check(few.toasts.said.size() == 1, "but the first ever is told of")
+	v2.keep("move:prance", [host("unicorn", "common", "sky")])   # Rarity tiers off calls everyone Common
+	v2._process(0.1)
+	check(few.toasts.said.size() == 2 and few.economy.book["move:prance"].cast == ["unicorn:legendary:sky"], "a visitor is Legendary with Rarity tiers off, and told of")
+
 	b.settings.notes = "rare"
 	v.waiting = ["move:nap"]
 	b.economy.book.clear()

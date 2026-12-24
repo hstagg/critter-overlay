@@ -1732,7 +1732,7 @@ func _system(body: VBoxContainer) -> void:
 	])))
 
 	body.add_child(K.section("Collection", K.card([
-		_toggle_row("Record what you meet", "Each critter and tier you meet goes in your Collection. Off: nothing new is added.", "system.seen_log"),
+		_toggle_row("Record what you meet", "Who you meet goes in your Collection, and what they do in its Behaviour Book. Off: nothing new is added.", "system.seen_log"),
 	])))
 
 	var creator: Control = _creator_section() if _full() else _creator_locked()

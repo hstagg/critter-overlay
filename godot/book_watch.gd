@@ -13,11 +13,14 @@ extends Node
 ## back: the first page ever and anything Legendary or Mythic is told of at
 ## once, the rest at most every GAP seconds, gathered into one note. A better
 ## stamp is told of from Epic up; a Rare one waits in the book, marked New.
-## Arrival notes switched off (world.notes) switches these off too.
+## Arrival notes switched off (world.notes) switches these off too, and with
+## them set to Epic or Legendary only a page with that stamp is told of, after
+## the first ever. None comes while the player is away.
 
 signal kept(page: String, how: String)   # "first" or "better": an open book page draws itself again
 
 const Book := preload("res://book.gd")
+const Species := preload("res://species.gd")
 
 const GAP := 600.0
 
@@ -50,7 +53,8 @@ func watched() -> bool:
 func keep(page: String, who: Array) -> void:
 	if not Book.has(page) or not watched() or who.any(func(h): return h.species.begins_with("custom:")):
 		return
-	var cast := who.map(func(h): return Book.cast_key(h.species, h.tier, main._variant_of(h)))
+	# A visitor is Legendary however it was rolled: with Rarity tiers off, everyone out is called Common.
+	var cast := who.map(func(h): return Book.cast_key(h.species, "legendary" if Species.is_special(h.species) else h.tier, main._variant_of(h)))
 	var first_ever: bool = main.economy.book.is_empty()
 	var points := Book.cast_points(cast)
 	var how: String = main.economy.record_page(page, cast, points)
@@ -58,6 +62,9 @@ func keep(page: String, who: Array) -> void:
 		return
 	kept.emit(page, how)
 	if how == "better" and points < Book.POINTS.epic:
+		return
+	var notes: String = main.settings.value("world.notes")
+	if not first_ever and (notes == "off" or notes != "rare" and points < int(Book.POINTS.get(notes, 0))):
 		return
 	if not page in waiting:
 		waiting.append(page)
@@ -69,9 +76,10 @@ func keep(page: String, who: Array) -> void:
 
 func _process(delta: float) -> void:
 	_since += delta
-	if waiting.is_empty() or _since < GAP or main._quiet():
+	if waiting.is_empty() or _since < GAP or main._quiet() or main.presence.away:   # nobody there: it waits for them
 		return
-	var pages := waiting.filter(func(id): return main.economy.book.has(id))   # the book may have been started over
+	# Not those read in the book meanwhile, nor any from before it was started over.
+	var pages := waiting.filter(func(id): return id in main.economy.book_new())
 	var bettered := better
 	waiting = []
 	better = []

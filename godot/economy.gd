@@ -812,7 +812,8 @@ func from_dict(d: Dictionary) -> void:
 			for n in ["first", "count", "best"]:
 				e[n] = maxi(0, int(_num(e, n, 0.0)))
 			e["count"] = maxi(1, e["count"])
-			e["cast"] = _typed(e, "cast", []).map(func(x): return str(x))
+			e["cast"] = _typed(e, "cast", []).map(func(x): return str(x)).filter(func(x): return x.get_slice(":", 0) != "")
+			e["new"] = _typed(e, "new", false)
 			book[str(k)] = e
 	_unknown = {}
 	var known := to_dict()

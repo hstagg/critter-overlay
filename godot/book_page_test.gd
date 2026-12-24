@@ -203,7 +203,53 @@ func _initialize() -> void:
 	w.rebuild()
 	check(press("New  2") and list_rows() == 2 and press("Next") and list_rows() == 2, "the new ones stay listed while each is looked at")
 	check(book.stage.size_flags_horizontal == Control.SIZE_SHRINK_CENTER, "a wider page does not stretch the scene")
-	for bad in [{}, {"best": null, "count": "x", "cast": "x"}, {"first": [], "cast": [1, null]}]:
+
+	# A list the words emptied says so, and says when it is no longer empty.
+	book.open_list({})
+	field = _walk(w).filter(func(n): return n is LineEdit)[0]
+	field.text = "zzz"
+	field.text_changed.emit("zzz")
+	press("Not seen")
+	check(says("No page here has those words") and not says("All of these seen"), "nothing found is not everything seen")
+	field = _walk(w).filter(func(n): return n is LineEdit)[0]
+	field.text = ""
+	field.text_changed.emit("")
+	check(says("Pick a page from the list") and list_rows() > 1, "the words taken out, the list is back and the page says to pick")
+
+	# The widest names, a stamp above what its page can have, a colour of
+	# another version's, and a book not being kept.
+	var before_odd: Dictionary = eco.book.duplicate(true)
+	eco.book["pair:sniff"] = {"first": 1, "count": 9999, "best": 6, "cast": ["golden_kitten:legendary", "golden_kitten:legendary"], "new": false}
+	book.open_list({})
+	book.turn_to("pair:sniff")
+	w.rebuild()
+	await process_frame
+	check(says("Two Legendary golden kittens") and w.overflow() == 0, "two of the longest name fit the page (%d over)" % w.overflow())
+	eco.book["move:yawn"] = {"first": 1, "count": 1, "best": 6, "cast": ["kitten:epic"], "new": false}
+	book.turn_to("move:yawn")
+	w.rebuild()
+	check(says("This is the best stamp it can have") and not says("see it ."), "a stamp above the page's best is its best")
+	eco.book["move:prance"] = {"first": 1, "count": 1, "best": 3, "cast": ["unicorn:legendary:no_such_colour"], "new": false}
+	book.turn_to("move:prance")
+	w.rebuild()
+	check(not Critter._textures.values().any(func(set_of): return set_of.values().has(null)), "a colour this version lacks is not looked for")
+	book.id = ""
+	eco.seen_log_enabled = false
+	w.rebuild()
+	check(says("Record what you meet is off") and book.look_out_for().is_empty(), "with the Collection not recording, the book says so and promises nothing")
+	eco.seen_log_enabled = true
+	eco.book.erase("pair:near_miss")
+	eco.book.erase("pair:sniff")
+	check(not book.look_out_for().is_empty(), "recording again, it does")
+	game.settings.set_value("world.pairs", false)
+	check(book.look_out_for().is_empty() or book.look_out_for()[0].kind == "move", "scenes for two switched off: none is looked out for")
+	game.settings.set_value("world.pairs", true)
+	game.paused = true
+	check(book.look_out_for().is_empty() or book.look_out_for()[1].is_empty(), "paused: nothing could be seen now")
+	game.paused = false
+	eco.book = before_odd
+	book.open_list({})
+	for bad in [{}, {"best": null, "count": "x", "cast": "x"}, {"first": [], "cast": [1, null]}, {"new": "yes"}, {"new": 1}, {"new": []}, {"cast": ["", ":rare"]}]:
 		var e2 = Economy.new()
 		e2.from_dict({"version": 1, "book": {"pair:sniff": bad.merged({"later": 7}), "move:nap": 3}})
 		check(e2.book.size() == 1 and e2.book["pair:sniff"].later == 7, "a broken entry loads as an empty one, its unknown keys kept")

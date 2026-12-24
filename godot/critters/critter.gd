@@ -233,7 +233,7 @@ static func trim_art(only = null) -> void:
 		var drawn := false
 		for part in _textures[k]:
 			var tex: Texture2D = _textures[k][part]
-			if tex.get_reference_count() > 2:   # more than the set and `tex`: a sprite has it
+			if tex != null and tex.get_reference_count() > 2:   # more than the set and `tex`: a sprite has it
 				drawn = true
 				break
 		if not drawn:

@@ -45,6 +45,7 @@ var _field: LineEdit = null        # "Find a page", and the page's foot, which f
 var _foot: Control = null
 var _count: Label = null           # how many the list holds, and how many are seen
 var _counts := ""
+var _nothing: Label = null         # said where a page would be, when the list is empty
 
 
 func _init(window: Window) -> void:
@@ -110,8 +111,9 @@ func build(body: VBoxContainer) -> void:
 
 
 func _on_kept(page: String, _how: String) -> void:
-	# Seen while the book is open: the front counts it, its own page fills in.
-	if w.visible and w.page == "book" and (id == "" or id == page):
+	# Seen while the book is open: the front counts it, an empty list may not
+	# be empty any more, its own page fills in.
+	if w.visible and w.page == "book" and id in ["", NONE, page]:
 		w.rebuild()
 
 
@@ -147,7 +149,12 @@ func _front() -> Control:
 	top.add_child(card)
 	var says := K.vbox(1)
 	says.add_child(UI.label("%d of %d pages seen" % [got, all.size()] if got > 0 else "No pages seen yet", 17, c.ink, 600, true))
-	says.add_child(UI.label("Pages fill in while you are at your PC. Rarer critters leave better stamps." if got > 0 else "Each new thing your critters do fills in a page, as long as you are at your PC.", 13, c.ink2, 600))
+	var how := "Pages fill in while you are at your PC. Rarer critters leave better stamps." if got > 0 else "Each new thing your critters do fills in a page, as long as you are at your PC."
+	if got == all.size():
+		how = "All of them, until the critters think of something new."
+	if not w.main.economy.seen_log_enabled:
+		how = "Nothing new goes in: Record what you meet is off, in Settings, App."
+	says.add_child(UI.label(how, 13, c.ink2, 600))
 	rows.add_child(K.margins(says, 12, 0, 12, 6))
 	for ch in Book.CHAPTERS:
 		rows.add_child(_chapter(ch[0], ch[1]))
@@ -409,11 +416,12 @@ func out_now() -> Array:
 func look_out_for() -> Array:
 	# [page, who is out for it]: an unseen page the critters on the desk could
 	# do now, else one of kinds the player has met, else any; the easiest tier
-	# first, and another each hour.
-	var left := Book.find(seen(), {"seen": "not"}).filter(func(p): return not Book.locked(p, w.pages._full()))
-	if left.is_empty():
+	# first, and another each hour. None that a setting keeps from happening.
+	var pairs: bool = w.main.settings.value("world.pairs")
+	var left := Book.find(seen(), {"seen": "not"}).filter(func(p): return not Book.locked(p, w.pages._full()) and (pairs or p.kind == "move"))
+	if left.is_empty() or not w.main.economy.seen_log_enabled:
 		return []
-	var out := out_now()
+	var out := [] if w.main.paused else out_now()
 	var now := left.filter(func(p): return p.chapter != "yours" and not Book.could(p, out).is_empty())
 	var two := now.filter(func(p): return p.who.size() > 1)
 	var known := left.filter(func(p): return p.who.all(func(side): return side.any(_met)))
@@ -562,7 +570,22 @@ func _board() -> Color:
 
 
 func _none() -> Control:
-	return UI.wrap({"seen": "None of these seen yet.", "not": "All of these seen. The rarer the critters in a scene, the better its stamp."}.get(by.get("seen", ""), "Nothing here yet."), 15, K.c.ink2, 460)
+	_nothing = UI.wrap("", 15, K.c.ink2, 460)
+	_say_nothing(Book.find(seen(), by))
+	return _nothing
+
+
+func _say_nothing(found: Array) -> void:
+	# Where a page would be, while none is open: why the list is empty, or
+	# that it no longer is (the words that emptied it were taken out).
+	if not is_instance_valid(_nothing):
+		return
+	if not found.is_empty():
+		_nothing.text = "Pick a page from the list."
+	elif by.get("words", "") != "":
+		_nothing.text = "No page here has those words in it."
+	else:
+		_nothing.text = {"seen": "None of these seen yet.", "not": "All of these seen. The rarer the critters in a scene, the better its stamp."}.get(by.get("seen", ""), "Nothing here yet.")
 
 
 func _list(found: Array) -> Control:
@@ -604,7 +627,9 @@ func _list(found: Array) -> Control:
 	# Typed words narrow the list as they are typed; the page stays put.
 	_field = K.text_field(by.get("words", ""), "Find a page", 40, func(t: String):
 		by["words"] = t
-		_rows(rows, Book.find(seen(), by))
+		var now := Book.find(seen(), by)
+		_rows(rows, now)
+		_say_nothing(now)
 		_turner()
 		sc.scroll_vertical = 0)
 	if of.is_empty() or Book.find(seen(), of).size() > SHORT or by.get("words", "") != "":
@@ -641,7 +666,8 @@ func _rows(rows: VBoxContainer, found: Array) -> Control:
 		if p.id == id:
 			here = row
 	if found.is_empty():
-		rows.add_child(K.margins(UI.wrap("No page like that. Try a critter, or what it does.", 13, c.ink2, LIST_W - 50), 8, 6, 0, 0))
+		var why := "No page like that. Try a critter, or what it does." if by.get("words", "") != "" else "None left." if by.get("seen", "") == "not" else "None yet."
+		rows.add_child(K.margins(UI.wrap(why, 13, c.ink2, LIST_W - 50), 8, 6, 0, 0))
 	return here
 
 
@@ -793,8 +819,13 @@ func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:
 	var who := ", ".join(cast.map(func(k):
 		var u := Book.unpack(str(k))
 		return Collection.critter_name(u[0], str(k).get_slice(":", 1), u[1])))
+	if cast.size() == 2 and who.get_slice(", ", 0) == who.get_slice(", ", 1):   # one long name twice is wider than the page
+		who = who.get_slice(", ", 0)
+		who = "Two %ss" % (who.to_lower() if str(cast[0]).ends_with(":common") else who)   # "Two kittens", "Two Calico kittens"
 	var times := int(e.get("count", 1))
 	for f in [["First seen", day(int(e.get("first", 0)))], ["Seen", "%d time%s" % [times, "" if times == 1 else "s"]], ["Stamp earned by", who]]:
+		if f[1] == "":
+			continue
 		var f_v := K.vbox(1)
 		f_v.add_child(UI.label(f[0], 12, c.ink2, 700))
 		f_v.add_child(UI.label(f[1], 14, c.ink, 800))
@@ -802,7 +833,7 @@ func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:
 	v.add_child(facts)
 	var ladder := Book.rungs(p)
 	var next := Book.next_stamp(p, int(e.get("best", 0)))
-	var up: String = ladder[mini(ladder.find(tier) + 1, ladder.size() - 1)]
+	var up: String = ladder[mini(ladder.find(tier) + 1, ladder.size() - 1)] if next != "" else ladder[-1]
 	var such := _such_as(p, up)
 	if next != "" and such != "":
 		such = UI.a(such)

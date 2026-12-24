@@ -559,7 +559,7 @@ func _wink(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if stands.is_empty() or not is_visible_in_tree():
+	if stands.is_empty() or not is_visible_in_tree() or get_window().mode == Window.MODE_MINIMIZED:
 		return
 	if frozen:
 		if _shade:

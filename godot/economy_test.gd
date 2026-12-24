@@ -598,12 +598,14 @@ func book_checks(path: String) -> void:
 	check(d.has("book") and d.book.has("pair:sniff"), "the book is saved")
 	d["book"]["pair:from_later"] = {"first": 5, "count": 1, "best": 9, "cast": ["griffin"], "new": false}
 	d["book"]["junk"] = 4
+	d["book"]["pair:from_later"]["new"] = "yes"
 	d["from_a_later_version"] = {"x": 1}
 	var back = fresh(path + ".book2")
 	back.from_dict(d)
 	check(back.book.has("pair:sniff") and int(back.book["pair:sniff"].best) == 2, "and loads")
 	check(back.book.has("pair:from_later"), "a page this version has no table for is kept")
 	check(not back.book.has("junk"), "a broken page is dropped")
+	check(back.book_new() == ["move:yawn"], "a broken \"new\" is not new: %s" % [back.book_new()])
 	check(back.to_dict().get("from_a_later_version", {}) == {"x": 1}, "unknown keys are not clobbered")
 	var old = fresh(path + ".book3")
 	old.from_dict({"version": Economy.SAVE_VERSION, "berries": 250})
