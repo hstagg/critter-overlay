@@ -313,7 +313,7 @@ func _finish(p: Pair) -> void:
 	active.erase(p)
 	if logs:
 		print("PAIR end ", p.name, " (", p.stage, ")")
-	var whole: bool = p.stage == "act" and (p.t >= p.length or p.get_meta("over", false))
+	var whole: bool = p.stage == "act" and (p.t >= p.length or p.has_meta("ended") or p.get_meta("over", false) is bool and p.get_meta("over", false))
 	var cd: float = PAIRS[p.name][2]
 	for h in [p.a, p.b]:
 		if not is_instance_valid(h):

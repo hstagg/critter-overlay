@@ -148,7 +148,8 @@ static func room_for(name: String, for_two: bool, cast: Array) -> Vector2:
 	if not for_two:
 		if big:
 			return Vector2(420, 330) * z
-		return Vector2(200, 200 if name in ["fly", "celebrate"] else 146) * z   # room to go up in
+		# Room to go up in, and to pounce along.
+		return Vector2(300 if name == "hunt" else 200, 200 if name in ["fly", "celebrate"] else 146) * z
 	if big:
 		return Vector2(720, 380) * z
 	var gap: float = float(Pairs.PAIRS[name][5]) if Pairs.PAIRS.has(name) else 64.0

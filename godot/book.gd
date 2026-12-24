@@ -407,3 +407,45 @@ static func can_be_in(p: Dictionary, sp: String) -> bool:
 static func locked(p: Dictionary, full: bool) -> bool:
 	# Free sees a page that needs a full-only kind as locked (split step 4).
 	return not full and bool(p.full)
+
+static func rungs(p: Dictionary) -> Array:
+	# The stamps this page can carry, least first.
+	return TIERS.slice(TIERS.find(p.tier), TIERS.find(tier_of(best_points(p))) + 1)
+
+
+static func next_stamp(p: Dictionary, best: int) -> String:
+	# How to better a stamp of `best` points, in words; "" at its best.
+	var ladder := rungs(p)
+	var i := ladder.find(tier_of(best)) + 1
+	if i >= ladder.size():
+		return ""
+	var t: String = ladder[i]
+	var two: bool = p.who.size() > 1
+	var how := ""
+	match t:
+		"rare": how = "with a Rare critter"
+		"epic": how = "with an Epic critter, or two Rare ones" if two else "from an Epic critter"
+		"legendary": how = "with a Legendary visitor, or an Epic critter and a Rare one" if two else "from a Legendary visitor"
+		"mythic": how = "with two Legendary visitors"
+	if not two and t == "rare":
+		how = "from a Rare critter"
+	return "See it %s for %s stamp." % [how, "an Epic" if t == "epic" else "a " + t.capitalize()]
+
+
+static func find(seen: Dictionary, by := {}) -> Array:
+	# The pages that answer every filter given, in the book's order:
+	# chapter, critter (who can be in it), stamp (the one it carries, or for
+	# a page not seen the least it would) and seen ("seen", "not", "new").
+	return pages().filter(func(p):
+		var got: bool = seen.has(p.id)
+		if by.get("chapter", "") != "" and p.chapter != by.chapter:
+			return false
+		if by.get("critter", "") != "" and not can_be_in(p, by.critter):
+			return false
+		if by.get("stamp", "") != "" and (not got or tier_of(int(seen[p.id].best)) != by.stamp):
+			return false
+		match by.get("seen", ""):
+			"seen": return got
+			"not": return not got
+			"new": return got and seen[p.id].get("new", false) == true
+		return true)
