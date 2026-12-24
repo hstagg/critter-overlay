@@ -66,3 +66,36 @@ Every item was accepted. One, "the bump starts in mid-stride", is how the game e
 
 Judged finished in round 2: walk and all its views, turn, sit and look, listen, ear flick, sneeze, face wipe, scratch, sleep, stretch, hello, tickle, pick-up,
 dizzy, climb, letting go; stare, sitting together, washing each other, the hedgehog.
+
+## Round 3 (24 Dec, a judge who had seen none of the above: the kitten)
+
+Asked for: yes, mostly. Passed the hunt, walking, sitting moves, washing, sleep, hello, the hand, the wall, stare, washing each other, sitting
+together, bump, tussle, near miss and hedgehog; not yet the scratch, loaf, tail chase, sniff and play bow. Its three weakest: play bow, sniff, tail chase.
+
+| What was seen | Ruled | What changed |
+|---|---|---|
+| Play bow: kittens sink through the floor and float | the film's fault | the pictures were new and the file that says where they go was old. The feet never moved. The kit now stops rather than film like that |
+| Sniff: one head goes into the other | the film's fault | the same: in a true film the noses touch |
+| Tail chase: the tail crosses the eye | defect | the tail goes round level, at the chin |
+| Loaf looks like a lower sit | defect | facing us, bread as wide as the head, bib and two paws out in front, as today's (`broad`) |
+| Hunt: the hold before the push is too short | defect | a third of a second, still winding down, ears going back |
+| Hunt: specks on the hind leg | defect | kit: a scrap of crease that joins nothing is no line |
+| Crouched forepaws below the floor line | as it is | the camera looks down 9 degrees, so a paw nearer us is lower on the picture; it is 2 pixels at real size |
+| Walk: near fore, near hind, far fore, far hind | defect | a cat goes near hind, near fore, far hind, far fore; so do starting and stopping |
+| Scratch, sniff, stare: head turns at half the rate | defect | every tick; the scratch strokes half as far again |
+| Hedgehog: the fright is mild, nose in the quills | defect | the arch stands clear of a lowered head, ears flat, a longer and higher leap back; the nose stops short |
+| Bump: they fly back stiff | defect | legs trail toward the knock, a deeper landing |
+| The paw held out over nothing | taste, taken | two pats and another look |
+| Washing goes one way only | taste, left | one washes, the other enjoys it: it reads at once |
+
+## The golden kitten, round 1 (24 Dec, a fresh critic)
+
+| What was seen | Ruled | What changed |
+|---|---|---|
+| The sheen jumps across the head where the turn hands over | defect | the light slides over the crown through the turn (`sun`); specks the same on both sides |
+| Lynx, royal: the ruff breaks into rings and dots on landing and sitting | defect | the whole ruff draws in when the head comes down on the chest |
+| The gem is not a heart | defect | bigger, a deep notch, one white facet, no stripe behind it |
+| Body sheen pools as the body swings | defect | half as strong on the body |
+| Glitter does not flare | taste, taken | one speck in three opens wide as it faces the light |
+| Ear tufts fill in when the head tips back | defect, minor | left: it lasts for the yawn |
+| Crumbs at the far cheek | defect | goes with the ruff's new length |

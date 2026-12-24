@@ -976,7 +976,7 @@ def master(g, look, shade=True):
             gl = np.clip((g.n[hit] @ np.array([0, 0.62, 0.785], F) - 0.965) * 60, 0, 1) * look.gloss
             col = col + (255 - col) * gl[:, None]
     if look.finish:
-        col = look.finish(col, q, np.array(s.parts)[pid], g.n[hit])
+        col = look.finish(col, q, np.array(s.parts)[pid], g.n[hit] * np.array([getattr(s, 'sun', 1.0), 1, 1], F))
     col = _gloom(g, col)
     im[hit], a[hit] = col, 1
     im[g.ink], a[g.ink] = rgb(look.ink), 1

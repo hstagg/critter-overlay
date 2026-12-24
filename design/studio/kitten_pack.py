@@ -1,8 +1,10 @@
-"""The kitten's sheets for review, drawn at full quality into out/kitten: `python kitten_pack.py [turn versions golden sizes]`.
+"""The kitten's sheets for review, drawn at full quality into out/kitten: `python kitten_pack.py [turn versions golden sizes reel]`.
 
-`golden` wants today's frames (GOLD_THEN, one folder a move); the others need nothing but the scripts. `sizes` counts the frames drawn."""
+`golden` wants today's frames (GOLD_THEN, one folder a move); the others need nothing but the scripts. `sizes` counts the frames drawn;
+`reel` joins the films (kitten_films.py) into one, the hunt first, with a card before each."""
 import importlib
 import os
+import subprocess
 import sys
 
 from PIL import Image, ImageDraw
@@ -77,6 +79,33 @@ def sizes():
             for z in by:
                 by[z] += sum(os.path.getsize(f'{OUT}frames/common/{c}/x{z}/{k:03d}.png') for k in range(m.CLIPS[c].n))
         print(f'{mod}: {len(m.CLIPS)} clips, {n} frames, {by[1] / 1e6:.1f} MB at real size, {by[3] / 1e6:.1f} MB at three times')
+
+
+
+REEL = (('hunt-then-and-now', 'The crouch and pounce', 'today above, new below'), ('hunt', 'The hunt', 'alone, both ways round'), ('near_miss', 'The near miss', 'it stalks the rabbit; the rabbit hears'),
+        ('hedgehog_defence', 'Curiosity', 'with the hedgehog'), ('tussle', 'The tussle', 'two kittens'), ('play_bow', 'Come and play', ''), ('bump', 'Bump!', ''), ('sniff', 'They meet', ''),
+        ('stare', 'Who blinks first', ''), ('groom_each_other', 'One washes the other', ''), ('sit_together', 'Side by side', ''), ('moves-1-walk', 'Walking, turning, sitting', ''),
+        ('moves-2-views', 'Walking, from four sides', ''), ('moves-3-sitting', 'Sitting still, more or less', ''), ('moves-4-washing', 'Washing and scratching', ''), ('moves-5-sleep', 'Falling asleep and waking', ''),
+        ('moves-6-play', 'Its tail, hello, a tickle', ''), ('moves-7-hand', 'In your hand', ''), ('moves-8-wall', 'Up the wall', ''))
+
+
+def reel(rows=REEL, name='kitten-every-move', size=(960, 800)):
+    film, parts = OUT + 'film/', []
+    for i, (f, title, under) in enumerate(rows):
+        card = Image.new('RGB', size, O.NIGHT)
+        d = ImageDraw.Draw(card)
+        for t, y, px, c in ((title, 350, 46, (244, 236, 248)), (under, 420, 24, (170, 158, 188))):
+            d.text((size[0] // 2, y), t, fill=c, font=O._font(px), anchor='mm')
+        card.save(f'{film}_card{i}.png')
+        parts += ['-loop', '1', '-t', '1.1', '-r', '30', '-i', f'{film}_card{i}.png', '-i', f'{film}{f}.mp4']
+    n = 2 * len(rows)
+    same = ';'.join(f'[{i}]scale={size[0]}:{size[1]}:force_original_aspect_ratio=decrease,pad={size[0]}:{size[1]}:-1:-1:color=#%02x%02x%02x,setsar=1,fps=30,format=yuv420p[v{i}]' % O.NIGHT[:3] for i in range(n))
+    with O.gate():
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *parts, '-filter_complex', same + ';' + ''.join(f'[v{i}]' for i in range(n)) + f'concat=n={n}:v=1[o]', '-map', '[o]', '-c:v', 'libx264', '-crf', '20',
+                        '-threads', '2', '-movflags', '+faststart', f'{film}{name}.mp4'], check=True)
+    for i in range(len(rows)):
+        os.remove(f'{film}_card{i}.png')
+    print(f'{film}{name}.mp4', round(os.path.getsize(f'{film}{name}.mp4') / 1e6, 1), 'MB')
 
 
 if __name__ == '__main__':

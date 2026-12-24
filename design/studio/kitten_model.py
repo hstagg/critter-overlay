@@ -26,13 +26,13 @@ PINK = '#F7A9A2'
 
 STAND = dict(
     yaw=90.0, x=0.0, y=0.0, z=0.0,                                       # facing right
-    hip=(0, 62, -32), hip_p=0.0, hip_w=0.0, chest=(0, 64, 30), chest_p=4.0, chest_w=0.0, belly=1.0, fat=1.0, lean=0.0,
+    hip=(0, 62, -32), hip_p=0.0, hip_w=0.0, chest=(0, 64, 30), chest_p=4.0, chest_w=0.0, belly=1.0, fat=1.0, broad=1.0, lean=0.0,
     head=(0, 134, 50), hyaw=32.0, hpitch=4.0, hroll=0.0,
     fl=(18, 0, 28), fr=(-18, 0, 44), bl=(20, 0, -50), br=(-20, 0, -33),    # own left, own right: facing right, l is the far side
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=6.0, br_w=6.0, knee=1.0,
     tail=(40, 62, 78, 40), tail_w=(0, 0, 0, 0), puff=1.0, tail_k=1.0,                  # its rise at root, a third, two thirds, tip; and turn
     ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # tipped forward (-: back), and turned outwards
-    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, tongue=0.0, happy=0.0, tight=0.0, press=0.0, light=1,
+    lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, tongue=0.0, happy=0.0, tight=0.0, press=0.0, light=1, sun=1.0,
     brow=0.0, breath=0.0,
     fl_e=0.0, fr_e=0.0,                                                   # 1: a front leg up before the face, its elbow out and forward
 )
@@ -77,12 +77,13 @@ def ring(n=22):
 def model(p, kind=None):
     """kind: None, 'longhair', 'lynx' or 'royal': the shapes that differ. Colours alone are a Look."""
     s = K.Scene()
+    s.sun = p['sun']                                                    # which way a coat that shines finds the light: its sheen slides over in a turn
     B = rot(p['yaw'])
     o = v3(p['x'], p['y'], p['z'])
     W = lambda q: o + B @ v3(q)
     hip, chest = v3(p['hip']), v3(p['chest'])
     lean = rot(0, 0, p['lean'])
-    fat = p['fat']
+    fat = p['fat'] * v3(p['broad'], 1, 1)                               # broad: across only, a loaf's bread
     br = 1 + 0.030 * p['breath']
     # --- torso: haunches, belly, chest, one soft surface
     s.group('torso', k=20)
@@ -121,7 +122,7 @@ def model(p, kind=None):
             s.group(n, k=10, into='torso', kin=15, root=W(top + Lh @ v3(0, 6, 0)), reach=36)
             m = top * 0.5 + j * 0.5 + Lh @ v3(sd * 3, 2, 0)
             th = unit(j - top)
-            s.egg(n, W(m), v3(17, 25, 23) * fat, B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 26, -8, -34), (17, 25, 23)))
+            s.egg(n, W(m), v3(17, 25, 23) * p['fat'], B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 26, -8, -34), (17, 25, 23)))
             s.limb(n, W(j), W(ank), 12.5, 10.5, part='leg-back', rest=((0, 25, 0), 25))
         c, Rw = W(foot + Rp @ v3(0, 9.5, 5)), B @ Rp
         s.egg(n, c, (13.5, 9.5, 16.5), Rw, part='paw-front' if front else 'paw-back', rest=((0, 0, 0), (13.5, 9.5, 16.5)))
@@ -169,14 +170,15 @@ def model(p, kind=None):
         locks(s, 'ruff', H, R, ring(), 'ruff')
     if kind in ('lynx', 'royal'):
         s.group('cheeks', k=3)
-        locks(s, 'cheeks', H, R, [((sd * x, y, -24), (sd * (x + w), y - 5, -27), 11) for sd in (-1, 1) for x, y, w in ((74, -9, 30), (71, -24, 36), (64, -38, 34))], 'cheeks')
+        f = min(1.0, max(0.42, (p['head'][1] - p['chest'][1] - 38) / 24))       # head down on its chest: the whole ruff draws in, or it sinks lock by lock
+        locks(s, 'cheeks', H, R, [((sd * x, y, -24), (sd * (x + w * f), y - 5 * f, -27), 11) for sd in (-1, 1) for x, y, w in ((74, -9, 30), (71, -24, 36), (64, -38, 34))], 'cheeks')
     if kind == 'royal':
-        s.group('gem', k=1.2)
+        s.group('gem', k=0.8)
         up = R @ rot(0, 40)
         G = H + up @ v3(0, 3, 75)
-        for dx in (-3.6, 3.6):
-            s.egg('gem', G + up @ v3(dx, 3, 0), (4.6, 4.4, 4), up, part='gem', rest=((dx, 3, 0), (4.6, 4.4, 4)))
-        s.limb('gem', G + up @ v3(0, 1, 0), G + up @ v3(0, -11, 0), 5.8, 1.2, part='gem', rest=((0, -5, 0), 6))
+        for dx in (-5.6, 5.6):
+            s.egg('gem', G + up @ v3(dx, 3, 0), (5.4, 5.6, 4.5), up, part='gem', rest=((dx, 3, 0), (5.4, 5.6, 4.5)))
+        s.limb('gem', G + up @ v3(0, -2, 0), G + up @ v3(0, -14, 0), 6.6, 1.0, part='gem', rest=((0, -5, 0), 6))
     near = lambda q: (K.camera() @ (q - H))[2]                          # what crosses the face is saved again, to lay over a hat
     s.over = [n for n in ('fl', 'fr', 'bl', 'br') if near(feet[n][0]) > 20 and np.hypot(*(K.camera() @ (feet[n][0] - H))[:2]) < 92 and p[n][1] > 24]
     if any(near(q) > 60 and np.hypot(*(K.camera() @ (q - H))[:2]) < 88 for q in bones[4:]):
@@ -188,7 +190,7 @@ def model(p, kind=None):
                     neck=(W(chest * 0.45 + v3(p['head']) * 0.55) - v3(0, 26, 0), B @ K.aim(nose_way), 38),
                     chest=(W(chest) + B @ Lc @ v3(0, -30, 26), B @ Lc, 30))
     s.face = K.Face(H, R, sk, EYES, nose=NOSE, mouth=MOUTH, blush=(62, -28, 15, 8), whiskers=WHISKERS,
-                    lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
+                    lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.2 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
                     mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], muzzle=6.0, light=p['light'], grin=p['grin'])
     return s
 
