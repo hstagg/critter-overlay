@@ -275,38 +275,35 @@ PAWS = dict(fl=(17, 63, 47), fr=(-17, 63, 47))
 NUT = but(SIT, chest=(0, 62, 2), head=(0, 129, 10), hpitch=-3.0, look=(0.0, -3.0), **PAWS)
 
 
-def nutted(f, shown=lambda t: True, turn=lambda t: 0.0, apart=None):
-    """The pose with an acorn between its paws while `shown`; apart(t) -> (how much, place): on its way to or from somewhere else."""
+def nutted(f, shown=lambda t: True, turn=lambda t: 0.0, tail=None):
+    """The pose with an acorn between its paws while `shown`. tail(t) -> how far its right paw and the acorn are on the way into its tail:
+    out past the hip, round it, and in; the acorn goes first and the paw after it."""
+    round_ = lambda k, a, b, c: tuple((1 - k) ** 2 * u + 2 * k * (1 - k) * v + k * k * w for u, v, w in zip(a, b, c))
+
     def pose(t):
         p = f(t)
-        if not shown(t):
-            return p
         a, b = p['fl'], p['fr']
         at = [(u + v) / 2 + w for u, v, w in zip(a, b, (0, 0, 7))]
-        k, q = apart(t, b) if apart else (0.0, at)
-        at = [u + (v - u) * k for u, v in zip(at, q)]
-        return dict(p, nut=[round(v, 3) for v in at] + [float(turn(t)), -0.35 * (a[1] - b[1])])
+        if tail:
+            hand, nut = tail(t)
+            at = round_(nut, at, (-72, 60, 40), (-66, 46, -52))
+            p = dict(p, fr=round_(hand, b, (-32, 66, 36), (-57, 57 - 5 * wave(t, *(DIG if shown(9) else HIDE), 2), -17)))
+        if not shown(t):
+            return p
+        return dict(p, nut=[round(float(v), 3) for v in at] + [float(turn(t)), -0.35 * (a[1] - b[1])])
     return pose
 
 
+DIG, HIDE = (0.36, 0.58), (0.90, 1.10)                                   # rummaging about in there
 POSES['nut'] = nutted(lambda t: NUT)(0)
-DEEP = (-46, 52, -34)                                                    # inside the thick of its tail
-ROOT = but(SIT, chest=(-7, 60, 0), chest_w=-28.0, head=(-10, 124, 7), hyaw=-30.0, hpitch=-7.0, look=(-3.0, -3.0), lean=-6.0, fl=(6, 60, 44), fr=(-46, 50, 4), tail=(7, 52, 88, 162), tail_w=(66, 72, 76, 76))
+ROOT = but(SIT, chest=(-7, 60, 0), chest_w=-28.0, head=(-10, 124, 7), hyaw=-30.0, hpitch=-7.0, look=(-3.0, -3.0), lean=-6.0, fl=(8, 60, 44), fr=(-14, 60, 44), tail=(7, 52, 88, 162), tail_w=(66, 72, 76, 76))
 clip('nut-take', nutted(move(0.9, [(0, SIT), (0.10, dict(look=(4.0, -1.0), wide=1.14, ear_l=10.0, ear_r=10.0)), (0.24, but(SIT, chest=(3, 60, 6), head=(8, 122, 16), hyaw=20.0, hpitch=-3.0, wide=1.16, look=(3.0, -2.0), fl=(32, 56, 50), fr=(0, 54, 54))),
                             (0.42, {}), (0.58, but(NUT, chest=(0, 66, -1), head=(0, 136, 6), hpitch=5.0, happy=1.0, lid_l=1.0, lid_r=1.0, fl=(17, 58, 42), fr=(-17, 58, 42), ear_l=-8.0, ear_r=-8.0, tail=(0, 46, 78, 162))),
                             (0.72, dict(lid_l=0.0, lid_r=0.0, happy=0.0)), (0.9, NUT)], lag=LAG, own=HANDS), lambda t: t > 0.41), 0.9, 'sit', 'nut', note='the giver lets go at 0.42')
-def _deep(a, m, b):
-    """Out of the tail in one paw between a and m, and into both by b."""
-    def at(t, paw):
-        k = float(K.ease((t - a) / (m - a)))
-        return 1 - float(K.ease((t - m) / (b - m))), [u + (v - u) * k for u, v in zip(DEEP, (paw[0], paw[1], paw[2] + 7))]
-    return at
-
-
-
+_ease = lambda t, a, b: float(K.ease((t - a) / (b - a)))
 clip('nut-fetch', nutted(move(1.3, [(0, SIT), (0.12, dict(look=(-4.0, 0.0), wide=1.08, hyaw=-10.0)), (0.32, ROOT), (0.62, {}), (0.86, but(NUT, chest=(0, 66, -1), head=(0, 137, 6), hpitch=6.0, happy=1.0, lid_l=1.0, lid_r=1.0, fl=(17, 66, 44), fr=(-17, 66, 44), ear_l=-8.0, ear_r=-8.0, tail=(2, 46, 78, 150))),
-                             (1.08, dict(lid_l=0.0, lid_r=0.0, happy=0.0)), (1.3, NUT)], lag=LAG, own=HANDS, over=lambda t: dict(fl=(0, -5 * wave(t, 0.30, 0.56, 2), 0), fr=(0, -5 * wave(t, 0.30, 0.56, 2), 0), tail=(0, 0, 4 * wave(t, 0.30, 0.60, 2), 9 * wave(t, 0.32, 0.64, 2)))),
-                         lambda t: t > 0.45, apart=_deep(0.48, 0.62, 0.84)), 1.3, 'sit', 'nut')
+                             (1.08, dict(lid_l=0.0, lid_r=0.0, happy=0.0)), (1.3, NUT)], lag=LAG, own=HANDS, over=lambda t: dict(tail=(0, 0, 4 * wave(t, 0.30, 0.60, 2), 9 * wave(t, 0.32, 0.64, 2)))),
+                         lambda t: t > 0.52, tail=lambda t: (_ease(t, 0.14, 0.36) * (1 - _ease(t, 0.58, 0.86)), 1 - _ease(t, 0.56, 0.84))), 1.3, 'sit', 'nut')
 
 
 def turning(t):
@@ -330,6 +327,6 @@ def nibbling(t):
 clip('nut-nibble', nutted(rest(NUT, nibbling, blink(1.34))), 1.8, 'nut', 'nut', loop=True)
 clip('nut-tuck', nutted(move(1.6, [(0, NUT), (0.12, dict(look=(-5.0, 0.0), wide=1.08)), (0.26, dict(hyaw=-28.0, head=(-4, 131, 9))), (0.40, dict(look=(5.0, 0.0))), (0.54, dict(hyaw=28.0, head=(4, 131, 9))),
                             (0.80, ROOT), (1.10, {}), (1.30, but(SIT, chest=(0, 63, 0), head=(0, 131, 6), hpitch=11.0, look=(0.0, 5.0), tail=(4, 47, 78, 162))), (1.44, {}), (1.6, SIT)],
-                      lag=LAG, own=HANDS, over=lambda t: dict(fl=(0, -5 * wave(t, 0.86, 1.14, 2), 0), fr=(0, -5 * wave(t, 0.86, 1.14, 2), 0), tail=(0, 0, 4 * wave(t, 0.86, 1.16, 2), 9 * wave(t, 0.88, 1.2, 2)))),
-                        lambda t: t < 1.02, apart=lambda t, paw: (float(K.ease((t - 0.74) / 0.18)), DEEP)), 1.6, 'nut', 'sit', note='the acorn is deep in its tail from 0.92')
+                      lag=LAG, own=HANDS, over=lambda t: dict(tail=(0, 0, 4 * wave(t, 0.86, 1.16, 2), 9 * wave(t, 0.88, 1.2, 2)))),
+                        lambda t: t < 0.94, tail=lambda t: (_ease(t, 0.62, 0.92) * (1 - _ease(t, 1.10, 1.34)), _ease(t, 0.60, 0.90))), 1.6, 'nut', 'sit', note='the acorn is deep in its tail from 0.90')
 ottsq_tools.faces(CLIPS, POSES)

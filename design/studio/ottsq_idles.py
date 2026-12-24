@@ -95,12 +95,17 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08, f
     arm, out = ('fl', 1) if face > 65 else ('fr', -1)                    # the squirrel waves on the side away from its tail, where it shows
     waving = lambda t: dict(**{arm: (out * 14 * math.sin(TAU * 3.2 * (t - 0.80)) * hold(t, 0.80, 1.45, 0.08), -5 * abs(math.sin(TAU * 3.2 * (t - 0.80))) * hold(t, 0.80, 1.45, 0.08), 0)}, hroll=out * 3 * math.sin(TAU * 1.6 * (t - 0.80)) * hold(t, 0.80, 1.45, 0.1),
                             tail_w=tuple(v * wave(t, 0.7, 1.55, 3) for v in (2, 6, 11, 17)))
-    up = (out * min(face + 12, 74), H[1] - (14 if face < 65 else 40), 34)                                    # beside its face, clear of it
+    up = (out * 70, H[1] - 14, 34) if face < 65 else (out * 69, C[1] + 18, 34)                                   # beside its face, clear of it
+    if face > 65:                                                         # too wide a face for its arm to clear: it leans away, and the whole arm swings from the shoulder
+        def waving(t):
+            k, a = hold(t, 0.80, 1.45, 0.08), 0.42 + 0.42 * math.sin(TAU * 3.0 * (t - 0.80))
+            return dict(**{arm: (out * 60 * (math.cos(a) - math.cos(0.42)) * k, 60 * (math.sin(a) - math.sin(0.42)) * k, 0)}, hroll=out * 3 * math.sin(TAU * 1.5 * (t - 0.80)) * k,
+                        tail_w=tuple(v * wave(t, 0.7, 1.55, 3) for v in (2, 6, 11, 17)))
     one('hello', 1.8, [
         (0, SIT), (0.18, {**chest(-9, 3), **head(0, -15, 5), **hip(-3, 0), 'fat': 1.05, **ears(6), **tail(6, 6, 4, 4)}),
         (0.34, {**chest(7, 0), **head(0, 11, -1), **hip(3, 1), **paws(16, 0, 14), 'fat': 0.96, 'happy': 1.0, **lids(1.0), 'mouth': 0.5, **ears(-14), **tail(-10, -8, -6, -6)}),
         (0.56, {**chest(1, 0), **head(0, 1, 0), **hip(1, 0), **tail(10, 10, 6, 0)}), (0.66, {**chest(-9, 3), **head(0, -13, 4), **hip(-3, 0), **paws(-2, 0, 4), 'fat': 1.05, **ears(8)}),
-        (0.82, but(SIT, happy=1.0, mouth=0.4, hroll=-8.0 * out, **{**lids(1.0), **head(-8 * out, 3, -1), arm: up})), (1.36, {}), (1.62, {'mouth': 0.0, 'hroll': -3.0 * out, arm: SIT[arm]}), (1.66, lids(0.0)), (1.8, SIT)], air, over=waving, path=hop)
+        (0.82, but(SIT, happy=1.0, mouth=0.4, hroll=(-8.0 if face < 65 else 11.0) * out, **{**lids(1.0), **head((-8 if face < 65 else -13) * out, 3, -1), arm: up})), (1.36, {}), (1.62, {'mouth': 0.0, 'hroll': -3.0 * out, arm: SIT[arm]}), (1.66, lids(0.0)), (1.8, SIT)], air, over=waving, path=hop)
 
     # --- in your hand, and let go
     free = {f: [(0.06, 0.4, 0.1)] for f in ('bl', 'br')}
