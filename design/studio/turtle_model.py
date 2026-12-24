@@ -117,7 +117,7 @@ def model(pose, kind='common'):
     b.group('head', k=10)
     b.curve('head', neck, np.array([24, 24, 25]) * (0.5 + 0.5 * HK), n=2, part='neck')
     b.egg('head', head, rh, Rh, part='skull')
-    s.gloom = [(('head',), b.at(W(0, 20, 104)), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.66),          # it comes out of the dark,
+    s.gloom = [(('head',), b.at(W(0, 20, 104)), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.66 - 0.36 * ramp(nk, 0.6, 1.0)),          # it comes out of the dark,
                *((('leg-' + k,), b.at(W(0, 4, 0)), b.at(Rb @ np.array([0, -1.0, 0])), 30.0, DARK,                                    # and they hang from it,
                   0.62 * (1 - ramp((Rb.T @ (feet[k] - o))[1] / Z, -28, -10))) for k in ('fl', 'fr'))]                                    # unless they are held up
     s.gloom += [(('leg-' + k,), b.at(W(0, 20, 104)), b.at(Rb @ np.array([0, 0, 1.0])), 30.0, DARK, 0.70 * (1 - ramp(p[k + 'e'], 0.3, 0.9))) for k in ('fl', 'fr')]
@@ -176,8 +176,7 @@ def _plates(Z):
     """(on a plate, on the line round one): each plate a hexagon in its own flat patch of the dome."""
     def edge(q):
         u = q / (DOME * Z)
-        far = np.full(len(q), 9.0)
-        near = np.full(len(q), 1.0)
+        on, line = np.zeros(len(q), bool), np.full(len(q), 99.0)
         for az, el, w, h in PLATES:                                    # (round from the front, out from the crown, half width, half height)
             az, e0 = math.radians(az), math.radians(el)
             f = np.array([math.sin(az) * math.sin(e0), math.cos(e0), math.cos(az) * math.sin(e0)])
@@ -185,10 +184,9 @@ def _plates(Z):
             up = np.cross(f, rt)
             a, c = np.abs(u @ rt) * 100 / w, np.abs(u @ up) * 100 / h
             d = np.where(u @ f > 0.55, np.maximum(a + c * 0.5, c), 9.0)
-            m = np.abs(d - 1) * min(w, h) < np.abs(far - 1) * near
-            far, near = np.where(m, d, far), np.where(m, min(w, h), near)
-        return far, near
-    return (lambda q: edge(q)[0] < 1), (lambda q: (lambda d, r: np.abs(d - 1) * r < 1.7)(*edge(q)))
+            on, line = on | (d < 1), np.minimum(line, np.abs(d - 1) * min(w, h))
+        return on, line
+    return (lambda q: edge(q)[0]), (lambda q: edge(q)[1] < 1.5)
 
 
 def _nicks(q):

@@ -145,14 +145,14 @@ def model(pose):
         _down(b, 'down-head', head, Rh, rh, 'down', (fl - 0.55) * 1.5, 1, skip=lambda u: u[2] > 0.35)
     top = head + Rh @ np.array([0, 0.965 * rh[1], 0])               # three feathers, blown by whatever the head has just done
     e1, e2 = Rh @ rz(-p['ts'] * 0.5) @ rx(-p['tf'] * 0.5), Rh @ rz(-p['ts']) @ rx(-p['tf'])
-    for i, (lean, back, h) in enumerate(((-26, 4, 28), (26, 4, 28), (0, -3, 38))):
+    for i, (lean, back, h) in enumerate(((-30, 4, 25), (30, 4, 25), (0, -3, 36))):
         a = math.radians(lean)
         d = np.array([math.sin(a), math.cos(a), back / 40])
-        q1 = top + e1 @ (d * h * 0.45) - Rh @ np.array([0, 5, 0])
+        q1 = top + Rh @ np.array([math.sin(a) * 9, 0, 0]) + e1 @ (d * h * 0.45) - Rh @ np.array([0, 5, 0])
         q2 = q1 + e2 @ (d * h * 0.62 + np.array([-math.copysign(3, lean) if lean else 4, 0, 0]))
         g = 'tuft%d' % i
         b.group(g, k=2)
-        b.curve(g, [top - Rh @ np.array([-math.sin(a) * 6, 10, 0]), q1, q2], [5.0, 6.8, 1.8], n=3, part='tuft', flat=0.75, near=Rh @ np.array([0, 0, 1]))
+        b.curve(g, [top - Rh @ np.array([-math.sin(a) * 9, 8, 0]), q1, q2], [2.6, 4.6, 1.0], n=3, part='tuft', flat=0.75, near=Rh @ np.array([0, 0, 1]))
     o = p['beak']
     hy0, zf = -22.0, 65.0 * hq ** -0.5
     bk = lambda v: head + Rh @ np.asarray(v, float)
@@ -161,11 +161,11 @@ def model(pose):
     if o > 0.03:
         b.group('mouth', k=2)
         b.chain('mouth', [bk((0, hy0 - 3, zf - 6)), bk((0, hy0 - 4 - 4 * o, zf + 8))], [10.5, 8.0], part='mouth', flat=0.25 + 0.5 * o, near=Rh @ np.array([0, 1, 0]))
-    b.chain('beak', [bk(np.array([0, hy0 - 4, zf - 4]) + low @ np.array(v, float)) for v in ((0, -1, 0), (0, -2, 9), (0, -1.5, 17))], [10.0, 8.5, 5.5],
-            part='beak-low', flat=0.5, near=Rh @ low @ np.array([0, 1, 0]))
+    b.chain('beak', [bk(np.array([0, hy0 - 6, zf - 4]) + low @ np.array(v, float)) for v in ((0, -1, 0), (0, -2, 9), (0, -1.5, 17))], [9.5, 7.5, 4.0],
+            part='beak-low', flat=0.62, near=Rh @ low @ np.array([0, 1, 0]))
     b.group('beak-top', k=2)
-    b.chain('beak-top', [bk(np.array([0, hy0, zf - 4]) + up @ np.array(v, float)) for v in ((0, 1, 0), (0, 0, 11), (0, -1.5, 20))], [12.5, 10.5, 7.0],
-            part='beak', flat=0.52, near=Rh @ up @ np.array([0, 1, 0]))
+    b.chain('beak-top', [bk(np.array([0, hy0, zf - 4]) + up @ np.array(v, float)) for v in ((0, 1, 0), (0, 0, 11), (0, -1.5, 20))], [12.5, 9.5, 5.0],
+            part='beak', flat=0.64, near=Rh @ up @ np.array([0, 1, 0]))
     b.puffs(p['puff'])
     b.puffs(p['drops'], 'drop')
 
