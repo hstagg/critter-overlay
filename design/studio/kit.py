@@ -501,16 +501,17 @@ def _pen(g):
         # two parts that touch without a step still get a line in the crease between them, unless they are melting together
         touch = k & (i0 != i1) & ok[i0, i1]
         n1, n2 = g.n[yy, xx], g.n[yy + -dy, xx - dx]
-        touch &= ~kin[i0, i1] | ((n1 * n2).sum(-1) < 0.80)
+        touch &= ~kin[i0, i1] | ((n1 * n2).sum(-1) < 0.62)
         if inner:                                                      # and none on the one wall inside a hollow in several groups
             touch &= ~(np.isin(g.pid[yy, xx], inner) & np.isin(g.pid[yy - dy, xx - dx], inner))
         wt = np.where(j > 3.0, np.clip(0.28 + j / 12, 0, 1), 0)
         wt = np.where(touch, np.maximum(wt, 0.62), wt)
+        room = np.where(touch & (j <= 3.0), 2.5, -0.6)                    # a crease is drawn on both its sides, or it comes out dashed
         m = wt > 0
         level = touch & (np.isin(i0, holed) != np.isin(i1, holed))      # what fills an opening level with its edge: a whole line all the same
         wt = np.where(level, 1.0, wt)
-        seeds.append((yy[m], xx[m], z[m], wt[m], i1[m], level[m]))
-    yy, xx, zz, ww, gg, ll = (np.concatenate([a[i] for a in seeds]) for i in range(6))
+        seeds.append((yy[m], xx[m], z[m], wt[m], i1[m], room[m], level[m]))
+    yy, xx, zz, ww, gg, rr, ll = (np.concatenate([a[i] for a in seeds]) for i in range(7))
     ink, own = np.zeros(h * w, bool), np.full(h * w, -1, np.int8)
     flat = d.ravel()
     lev = np.clip((ww * 5).round().astype(int), 2, 5)
@@ -518,14 +519,14 @@ def _pen(g):
         m = lev == l
         if not m.any():
             continue
-        r = LINE * MASTER * l / 5
+        r = LINE * MASTER * l / 5 - 0.4                                 # a dot covers its whole pixel, so ask for a little less
         n = int(r) + 1
         oy, ox = np.mgrid[-n:n + 1, -n:n + 1]
         k = ox * ox + oy * oy <= r * r
         Y, X = yy[m][:, None] + oy[k][None], xx[m][:, None] + ox[k][None]
         ok = (X >= 0) & (X < w) & (Y >= 0) & (Y < h)
         i = (Y * w + X)[ok]
-        near = flat[i] < np.broadcast_to(zz[m][:, None], Y.shape)[ok] - 0.6
+        near = flat[i] < np.broadcast_to((zz + rr)[m][:, None], Y.shape)[ok]
         if holed:
             on = lambda v: np.broadcast_to(v[m][:, None], Y.shape)[ok]
             near |= on(ll) & (ids.ravel()[i] != on(gg)) & np.isin(on(gg), holed) & (flat[i] < on(zz) + 6)
@@ -695,26 +696,27 @@ def _face(cv, f, look, g):
             continue
         at, X, Y = w
         x, y = (X - q[0]) * across[0] + (Y - q[1]) * across[1], (X - q[0]) * upv[0] + (Y - q[1]) * upv[1]
-        if lid < 0.82:
-            inside = (x / rx) ** 2 + (y / ry) ** 2 < 1
-            top = ry * (1 - 1.72 * lid)                                # the lid comes down, a little curved
-            bow = -0.16 * ry * (x / rx) ** 2 * (1 if lid > 0.02 else 0) + f.brow * x * sd / max(rx, 1) * 3
-            seen = inside & (y < top + bow if lid > 0.02 or f.brow else True)
+        if lid < 0.82:                                                 # a soft squash, never a flat lid: that looks cross
+            h = 1 - 0.93 * lid
+            y = y + (0.30 if f.shut == 'down' else -0.30) * ry * (1 - h) + 0.10 * lid * sd * x + f.brow * x * sd / max(rx, 1) * 3
+            ey_ = ry * h
+            seen = (x / rx) ** 2 + (y / ey_) ** 2 < 1
             cv.put(at, seen, look.eye, only=head)
             if look.iris:
-                cv.put(at, seen & ((x / rx) ** 2 + (y / ry) ** 2 < 0.80) & (((x / (rx * 0.62)) ** 2 + (y / (ry * 0.70)) ** 2) > 1), look.iris, only=head)
-            if lid > 0.02:
-                cv.put(at, inside & (np.abs(y - top - bow) < 1.7), look.eye, only=head)
-            sx, sy = X - q[0], Y - q[1]                                # the shines stay up and to the left of the light
-            w1, w2 = max(0.62, wd), f.shine
-            cv.put(at, seen & (((sx + 0.40 * rx) / w1) ** 2 + (sy - 0.44 * ry) ** 2 < (6.0 * f.wide * w2) ** 2), '#FFFFFF', only=head)
-            cv.put(at, seen & (((sx - 0.40 * rx) / w1) ** 2 + (sy + 0.39 * ry) ** 2 < (2.8 * f.wide * w2) ** 2), '#FFFFFF', only=head)
+                cv.put(at, seen & ((x / rx) ** 2 + (y / ey_) ** 2 < 0.80) & (((x / (rx * 0.62)) ** 2 + (y / (ey_ * 0.70)) ** 2) > 1), look.iris, only=head)
+            sx, k = X - q[0], min(1.0, max(0.0, h - 0.25) / 0.6)                       # the shines stay up and to the left of the light
+            w1, w2 = max(0.62, wd), f.shine * k
+            big = ((sx + 0.40 * rx) / w1) ** 2 + (y - 0.44 * ey_) ** 2 < (6.0 * f.wide * w2) ** 2
+            if look.star:
+                big = np.sqrt(np.abs(sx + 0.30 * rx) / w1) + np.sqrt(np.abs(y - 0.34 * ey_)) < math.sqrt(max(0.0, 11.5 * f.wide * w2))
+            cv.put(at, seen & big, '#FFFFFF', only=head)
+            cv.put(at, seen & (((sx - 0.40 * rx) / w1) ** 2 + (y + 0.39 * ey_) ** 2 < (2.8 * f.wide * w2) ** 2), '#FFFFFF', only=head)
         else:
             s = -1 if f.shut == 'down' else 1
             t = np.linspace(-1, 1, 13)
             wv = rx * 0.95
             lx, ly = t * wv, (1 - t * t) * 5.5 * s - (0 if s < 0 else 2.5) + 1.0
-            cv.stroke(np.stack([q[0] + lx * across[0] + ly * upv[0], q[1] + lx * across[1] + ly * upv[1]], 1), 4.6, look.eye, only=head)
+            cv.stroke(np.stack([q[0] + lx * across[0] + ly * upv[0], q[1] + lx * across[1] + ly * upv[1]], 1), 4.6, look.lash, only=head)
     if front > -0.25:
         for col, pts, wd in f.marks:
             p, z, n = run(pts)
@@ -761,7 +763,9 @@ class Look:
     over earlier, where test(q) says which points are in the marking: q is (n, 3), places on the resting animal."""
 
     def __init__(self, coat, parts=None, marks=(), ink=INK, eye=EYE, iris=None, blush='#F59C9C', nose='#E7837F', shade=1.0, gloss=0.0,
-                 handed=False):
+                 handed=False, lash=None, star=False, finish=None):
+        self.star, self.finish = star, finish                          # shines like stars; finish(colours, rest, part names, normals) -> colours
+        self.lash = lash or eye                                        # a shut eye's line: lighter on a dark coat, or it is lost
         self.coat, self.parts, self.marks, self.ink, self.eye, self.iris = coat, parts or {}, marks, ink, eye, iris
         self.blush, self.nose, self.shade, self.gloss, self.handed = blush, nose, shade, gloss, handed
 
@@ -802,6 +806,8 @@ def master(g, look, shade=True):
         if look.gloss:
             gl = np.clip((g.n[hit] @ np.array([0, 0.62, 0.785], F) - 0.965) * 60, 0, 1) * look.gloss
             col = col + (255 - col) * gl[:, None]
+    if look.finish:
+        col = look.finish(col, q, np.array(s.parts)[pid], g.n[hit])
     col = _gloom(g, col)
     im[hit], a[hit] = col, 1
     im[g.ink], a[g.ink] = rgb(look.ink), 1
