@@ -3040,7 +3040,7 @@ func call_critter(sp: String, tier: String) -> bool:
 	# the same path as the Admin page's spawns. It wears the player's outfit
 	# and stays for a normal visit, but takes no banked roll, records no
 	# sighting, pays no first-find berries and doesn't count in the
-	# Collection. The Legendary visitors can't be called: they stay a
+	# Collection or the Behaviour Book. The Legendary visitors can't be called: they stay a
 	# surprise. False when it can't come (the cap of 25 among them).
 	if not creator_on() or not Species.has(sp) or Species.is_special(sp) or hosts.size() >= HARD_MAX:
 		return false
@@ -3050,6 +3050,7 @@ func call_critter(sp: String, tier: String) -> bool:
 	var h = _spawn("roam", "walk", Vector2(-1, -1), sp, tier)
 	if h == null:
 		return false
+	h.called = true
 	h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
 	_update_tray()
 	return true

@@ -79,7 +79,7 @@ const WORDS := {
 	"move:nap": ["The nap", "Asleep in a work area during working hours. No action taken.", "Any critter. Let it sleep until it wakes by itself."],
 	"move:groom": ["Wash day", "Washed its face, then washed it again. The rest can wait.", "Any critter that can reach. Turtles and unicorns do not wash."],
 	"move:ear_flick": ["The ear flick", "A fly, possibly. Or a thought.", "Any critter except a turtle or a unicorn. It is over in a blink."],
-	"move:tail_swish": ["The tail swish", "The front half is calm. The back half has news.", "A kitten, rabbit, squirrel or otter. Watch the end facing away."],
+	"move:tail_swish": ["The tail swish", "The front half is calm. The back half has news.", "A kitten, rabbit, squirrel, otter or unicorn. Watch the end facing away."],
 	"move:look_at_cursor": ["Pointer watching", "Eyes on the pointer. It suspects there is somebody behind it.", "Any critter. Move your pointer near one and see whose eyes follow."],
 	"move:scratch": ["That one itch", "It has found the spot. Kindly come back later.", "A kitten, rabbit, duckling or hedgehog that has stopped to see to something."],
 	"move:sneeze": ["The sneeze", "Nobody was more surprised than the nose.", "Any critter. There is a moment just before it when you can tell."],
@@ -118,7 +118,7 @@ const WORDS := {
 	"pair:near_miss": ["The one that got away", "It was close, says the kitten. It was not, says the rabbit.", "A kitten going low near a rabbit. Missing one? A Shop treat calls it."],
 	"pair:splash_play": ["Splashing about", "Everything a good splash needs except the water.", "An otter with an idea, near a duckling. Missing one? A Shop treat calls it."],
 	"pair:hedgehog_defence": ["Not today, kitten", "The kitten made its case. The hedgehog answered on all sides at once.", "A hedgehog and a kitten, a little too close. Missing one? A Shop treat calls it."],
-	"pair:panda_snuggle": ["Is this seat taken", "There was plenty of room. The panda sat here anyway.", "A panda out with anybody at all. Watch it look for somewhere to sit."],
+	"pair:panda_snuggle": ["Is this seat taken", "There was plenty of room. The panda sat here anyway.", "A panda out with almost anybody. Watch it look for somewhere to sit."],
 	# Legends
 	"move:prance": ["The prance", "Unicorns never show off. We have this from the unicorn.", "A unicorn. It is a Legendary visitor: a long wait, then a small parade."],
 	"move:fire": ["A small fire", "One breath of fire. Then it sat as though it had been somebody else.", "A dragon. It is a Legendary visitor, so it may be a long wait."],
@@ -238,8 +238,8 @@ static func _who_moves(b: String) -> Array:
 				break
 	if who.is_empty() and (b in perk_moves() or Behaviours.entry(b).get("w", 1.0) == 0.0):
 		for sp in Species.DATA:
-			if b in perk_moves() and Species.row(sp).get("wears", true) == false:
-				continue   # a kind with no clothes drawn never wears a perk
+			if sp in OWN_SCENES_ONLY or b in perk_moves() and Species.row(sp).get("wears", true) == false:
+				continue   # a kind with no clothes drawn never wears a perk, and the dragon has none of these moves
 			who.append(sp)
 	return who
 

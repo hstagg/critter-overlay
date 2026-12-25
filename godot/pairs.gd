@@ -187,6 +187,8 @@ func _pick(sa: String, sb: String, ia := [], ib := []) -> Array:
 			continue
 		if dragon and not ("dragon" in d[3] or "dragon" in d[4]):
 			continue   # the dragon does its own pairs only
+		if n == "mutual_groom" and not ia.is_empty() and not ib.is_empty() and not ("groom" in ia or "groom" in ib):
+			continue   # a turtle and a unicorn: nobody would be washing
 		names.append(n)
 		weights.append(d[0])
 		swaps.append(not fits_ab)
