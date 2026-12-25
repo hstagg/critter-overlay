@@ -319,8 +319,6 @@ def fitted(sp, clip, r, n):
         lies = min(1.0, max(0.0, (r['neck'][5] + 30) / 30))
         d = (5.0 if n in ('scarf', 'neck0') else -2.0) * lies
         return dict(r, neck=[r['neck'][0], r['neck'][1] - d, r['head'][2] + (1 if lies > 0.5 else -1), *r['neck'][3:]])
-    if sp == 'panda' and clip != 'panda_roll' and n == 'necktie':                # it lies down on its tie, which slips away under it
-        return dict(r, neck=[r['neck'][0], r['neck'][1] - 85 * min(1.0, max(0.0, (62 - r['neck'][1]) / 14)), *r['neck'][2:]])
     if sp == 'panda' and clip not in ('panda_roll', 'lie-down') and n in ('scarf', 'neck0'):       # asleep its chin is down over the lot: it shows beside its cheek
         down = min(1.0, max(0.0, (28 - (r['head'][1] - r['neck'][1])) / 7)) * min(1.0, max(0.0, (54 - r['neck'][1]) / 8))
         return dict(r, neck=[r['neck'][0] - 31 * down, r['neck'][1] + 8 * down, *r['neck'][2:]])
@@ -384,11 +382,10 @@ class Game(Wardrobe):
             return (n, r, E.HAT, floor) if clip == 'panda_roll' else (n, r)
         if clip == 'climb':
             return None if self.sp == 'panda' and n == 'bow_tie' else (n + '-low' if n + '-low' in self.items else n, r)
-        if self.sp == 'panda' and n == 'necktie' and clip not in BACK + ('panda_roll',) and r['neck'][1] < 48.5:
-            return None                                                    # it lies on it (fitted)
         if clip not in self.lows:
             self.lows[clip] = [sum(q) for q in zip(*(W.under(rs, self.floor * h, c.loop, 2) for h, _ in W.ENDS))], W.under(rs, self.floor, c.loop)
         end, low = (q[k] for q in self.lows[clip])
+        low = low and not (self.sp == 'panda' and n == 'necktie')              # asleep, its tip still pokes out from under the chin
         if clip == 'fall-asleep' and n in ('scarf', 'neck0'):               # while it still nods the scarf stays put; then it slides round beside its cheek, once, in half a second
             up = max((i for i, q in enumerate(rs) if q['head'][1] - q['neck'][1] > 28), default=-1)
             w = min(1.0, max(0.0, (k - up + 6) / 9)) if up >= 0 else 1.0
@@ -398,6 +395,8 @@ class Game(Wardrobe):
             q = W.mirrored(r) if left else r
             q = dict(q, neck=[q['neck'][0] + dx * w, q['neck'][1] + dy * w, *q['neck'][2:]])
             return self.shape(n, end, low), W.mirrored(q) if left else q, E.ON, floor
+        if self.sp == 'panda' and n == 'necktie' and clip in ('lie-down', 'fall-asleep', 'nap', 'wake'):
+            return self.shape(n, end, low), r, E.TOP, floor                # its tip lies on its paw, and stays there as the paw comes up to its cheek
         return self.shape(n, end, low), W.mirrored(fitted(self.sp, clip, W.mirrored(r), n)) if left else fitted(self.sp, clip, r, n), E.ON, floor
 
 
