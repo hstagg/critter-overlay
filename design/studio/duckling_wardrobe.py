@@ -11,6 +11,7 @@ Colours and places are today's drawings' (godot/art/wear).
 import functools
 import importlib
 import math
+from functools import partial
 import os
 import sys
 
@@ -382,16 +383,29 @@ def loose(build, look, keep, hangs):
     """A hat with a part that hangs: that part is left off while the head is drawn into its shell."""
     def item(f):
         it = hat(build, look, keep)(f)
-        return dict(it, low=without(it, hangs))
+        return dict(it, low=without(it, hangs), small={q: hat(partial(build, size=v), look, keep)(f) for q, v in SMALL.items()})
     return item
 
 
+SMALL = {'-bud': 0.30, '-half': 0.66}                                           # just out of the shell, and on the way in: the horns come up, they are not there all at once
+
+
 # --- the otter and squirrel chat's three, cut for these two bodies ------------------------------------------------------------------------------
-def jester(s, R, f):
+def jester(s, R, f, size=1.0):
     """Theirs, on a head as round as a ball: as wide as the head is where its rim goes, so the rim lies on it and not in it."""
     c, r = f['dome']
     f = dict(f, dome=(c, (r[0] * f['jest'], r[1], r[2] * f['jest'] / 1.06)))
     W2.jester(s, R, f)
+    if size < 1:
+        t, z = c[1] + f['dome'][1][1], c[2]
+        for g, way in dict(left=((-10, -12), (-28, 7), (-48, 11), (-65, 1), (-74, -15)), right=((10, -12), (28, 7), (48, 11), (65, 1), (74, -15)), mid=((0, -14), (0, 8), (2, 24), (0, 40))).items():
+            pts = [v3(x, t + y, z + (2 if g == 'mid' else 0)) for x, y in way]
+            pts = [pts[0] + (p - pts[0]) * size for p in pts]
+            del s.groups[g], s.groups['bell' + g]
+            s.group(g, k=5)
+            W2.chain(s, g, R, [tuple(p) for p in pts], 19 * (0.55 + 0.45 * size), 5, g)
+            s.group('bell' + g, k=1)
+            s.egg('bell' + g, R @ (pts[-1] + v3(0, 7 if g == 'mid' else -5, 0)), (8.5 * (0.5 + 0.5 * size),) * 3, R, part='bell')
     del s.groups['cap']                                                         # its edge behind hung out below the rim
     W2.dome(s, R, f, grow=(0.80, 8, 0.86), tilt=-0.10, up=7, part='green')
 
@@ -415,6 +429,7 @@ def duck_cape(s, R, f):
     rx, rz, drop = f['neck']
     s.group('cape', k=16)
     front = lambda d: ((0, 0.12, 1), d)
+    s.egg('trunk', R @ v3(0, -90, 4), (42, 26, 34), R)                          # its legs: the hem behind them went across in front of them
     drape(s, R, (0, -42, -4), (46, 38, 44), front(6), ((0, -1, 0), 24))
     drape(s, R, (0, -56, -18), (58, 50, 57), front(20), ((0, -1, -0.30), 34))
     for x in np.linspace(-1, 1, 7):                                             # the folds stand out at the hem
@@ -604,6 +619,7 @@ def wardrobe(sp, names=None):
     f = FIT[sp]
     items = {n: {**W.ITEMS, **W2.ITEMS, **OURS, **({'star_cape': shell_cape(SHELLS[sp]), 'toy_sword': shell_sword(SHELLS[sp])} if sp in SHELLS else {}), **ITEMS}[n](f) for n in names or ITEMS}      # the otter chat's fit ours by the same numbers
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
+    items.update({n + q: v for n, it in list(items.items()) for q, v in it.get('small', {}).items()})
     if sp == 'duckling':
         items.update(PUDDLE)
     w = Clothes(Things({**items, 'glasses': dict(kind='face', draw=spectacles(dict(skull=f['dome'][1], lens=f['lens'])))}))
@@ -652,6 +668,11 @@ def under(rs, y, loop):
     return out
 
 
+def near(rs, k, shut):
+    """How many pictures off the nearest one is where the shell has it (9: none near)."""
+    return min((abs(i - k) for i in range(max(0, k - 6), min(len(rs), k + 7)) if shut(i)), default=9)
+
+
 def hung(wd, n, mod, clip, k, rs, left=False):
     """How a thing hangs on picture k of a clip (kit_export.py): (its name, the record to hang it by, its layer, the floor), or None."""
     r, it = rs[k], wd.items[n]
@@ -675,12 +696,17 @@ def hung(wd, n, mod, clip, k, rs, left=False):
         x, y, *q = r['neck']                                                     # what hangs too low lies on the floor under the front of the neck, it does not go through it
         line = -0.158 * (r['neck'][2] + wd.reach) - 1.5
         push = min(18.0, max(0.0, line - (y - wd.reaches(n))))                  # first it is pushed up under the chin, and only what is still too low is cut
+        if wd.dome:
+            push += 6.0 * max(0, 5 - near(rs, k, lambda i: not rs[i].get('neck')))   # just out of the shell it is still under the chin
         return n, dict(r, neck=[x, y + push, *q]), ON, line
     true = dict(r, crown=[-r['crown'][0], *r['crown'][1:]]) if left else r
     hid, away = bool(wd.dome) and (not r.get('neck') or lidded(mod, list(mod.LOOKS)[0], clip, k, true)), abs(r['head'][4]) > 80
     if hid and away:
         return None                                                              # the shell hides it
     n = n + '-low' if hid and n + '-low' in wd.items else n
+    if wd.dome and not hid and n + '-bud' in wd.items:
+        d = near(rs, k, lambda i: not rs[i].get('neck') or lidded(mod, list(mod.LOOKS)[0], clip, i, dict(rs[i], crown=[-rs[i]['crown'][0], *rs[i]['crown'][1:]]) if left else rs[i]))
+        n += '-bud' if d < 3 else '-half' if d < 6 else ''
     if hid:                                                                    # in the shell: it can be seen in the doorway and nowhere else
         mid, lean = turned(r['chest'], v3(0, RIM_TOP - 30, -100) * wd.dome), math.radians(seen(r, 'head')[6])
         x, y = mid[0] - r['crown'][0], mid[1] - r['crown'][1]
