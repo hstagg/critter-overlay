@@ -48,6 +48,7 @@ def run(argv, bring):
         for f in glob.glob(os.path.join(HERE, '*.py')):
             t.add(f, os.path.basename(f))
     quick = 'KIT_QUICK=1 ' if '--quick' in argv or K.QUICK else ''
+    quick += 'KIT_HEADS=old ' if K.OLD_HEADS else ''
     try:
         _ssh(f'mkdir -p {work}/out/{os.path.dirname(bring)} && tar xzf - -C {work}', input=buf.getvalue())
         _ssh(f'cd {work} && {quick}nice -n 15 ../venv/bin/python ' + ' '.join(argv))

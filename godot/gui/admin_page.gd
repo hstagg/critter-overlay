@@ -204,12 +204,13 @@ func checks() -> Array:
 		["Homemade critters", "studio_help", "Studio: every tool has a tooltip, ? lists the shortcuts, the tips show once", "Run: the first-time tour comes back, eight tips, each by what it's about: Welcome over the canvas, Its parts by the layers, Pick a part, then a shape by the tool rail (putting a shape down moves on), Move, resize, turn, Colour it by the colour panel, Watch it as you go by the preview, Joints are done for you by Pins, Save puts it on your desk by Save; Next tip each time, Skip all on all but the last, Got it. Close the Studio and open it again: no tips. Hover every tool, button and chip: each says what it does, the tools and commands with their key. ? (or the ? button, or F1) opens Shortcuts with every key; ? or Esc closes it. The keys work whatever was clicked last: pick a shape, click a colour swatch, Ctrl+Z puts the colour back; click Pins, P goes back to Shapes; they stand aside only while a name or a colour code is being typed (Esc, Enter or a click elsewhere ends that). Esc lets go of the shape and never leaves the Studio, however often it is pressed. Ctrl and plus or minus zoom, Ctrl+0 fits, Ctrl+] and Ctrl+[ bring forward and send back; Ctrl+S on a critter saved before saves at once (the Save button still opens the box, where Enter keeps it). Pick an empty part (the tail): a card offers two or three shapes and puts one where the part goes; Skip hides it. On a blank start, Save looks off, says which parts are missing, and a click lists them, each opening its part. studio_test.gd checks the tooltips, the keys against the panel and the tips against studio.tips_seen.", "studio_tips"],
 	]
 	out += [
-		["New drawings", "drawn_beside", "The new kitten beside today's", "Run: today's kitten on the left, the new one on the right, both walk. Still the same kitten? The card above plays any move on both.", "drawn:beside"],
-		["New drawings", "drawn_moves", "Every new move", "Run: one new kitten does every move, one after another. Each makes sense on sight; no picture jumps to another; its head does not seem to swell or shrink as it turns.", "drawn:moves"],
-		["New drawings", "drawn_perks", "Dances, flies and celebrates", "Run: one new kitten does what three of the hats bring. It kneads to the beat; it takes off, stays up with its tail for a propeller, and comes down where it stood; it jumps into the confetti, which starts as it looks up, and swats at a piece.", "drawn:perks"],
-		["New drawings", "drawn_scenes", "Every new scene", "Run: two at a time, the eight scenes, 20 seconds each (near miss with a rabbit and the hedgehog's ball with a hedgehog, still today's). Noses meet, paws land, the one that walked over is in front.", "drawn:scenes"],
-		["New drawings", "drawn_looks", "Ginger, calico and snow", "Run: the three looks. The calico's patches stay on the same side of it when it turns round.", "drawn:looks"],
-		["New drawings", "drawn_wear", "Beanie, scarf and glasses", "Run: one sits, one walks, one lies down, all in the three. They turn with the head, the scarf goes under the chin, and a washing paw passes in front of the hat.", "drawn:wear"],
+		["New drawings", "drawn_beside", "The new one beside today's", "Run: today's critter on the left, the new one on the right, both walk. Still the same critter? The card above plays any move on both, and its first list picks the kind.", "drawn:beside"],
+		["New drawings", "drawn_moves", "Every new move", "Run: the new critter does every move, one after another. Each makes sense on sight; no picture jumps to another; its head does not seem to swell or shrink as it turns.", "drawn:moves"],
+		["New drawings", "drawn_heads", "The head as it turns", "Run: the new kitten twice, its old head on the left and its new one on the right. They look about, wash and walk, half a minute in all. The right one's head should not seem to shrink when it looks aside, nor swell when it looks back. If the left one is better, say so: it is one switch.", "drawn:heads"],
+		["New drawings", "drawn_perks", "Dances, flies and celebrates", "Run: the new critter does what three of the hats bring. It kneads to the beat; it takes off, stays up with its tail for a propeller, and comes down where it stood; it jumps into the confetti, which starts as it looks up, and swats at a piece.", "drawn:perks"],
+		["New drawings", "drawn_scenes", "Every new scene", "Run: two at a time, every scene it has a half of, 20 seconds each, with another of its kind or the kind the scene is for. Noses meet, paws land, the one that walked over is in front.", "drawn:scenes"],
+		["New drawings", "drawn_looks", "Its three looks", "Run: Common, Rare and Epic. A patch on one side (the calico) stays on that side when it turns round.", "drawn:looks"],
+		["New drawings", "drawn_wear", "What it wears", "Run: one sits, one walks, one lies down, each in a hat, a neck thing and glasses, as far as they are drawn for it. They turn with the head, the scarf goes under the chin, and a washing paw passes in front of the hat.", "drawn:wear"],
 		["New drawings", "drawn_climb", "Climbing", "Run: one goes up the right wall and lands on the ledge near the top, one goes down tail first. Neither is turned on its side.", "drawn:climb"],
 		["New drawings", "drawn_hand", "Picked up and thrown", "Pick a new kitten up: it hangs from its scruff. Let go: it lands on its feet. Throw it: legs out, then dizzy if it spun. Rub it: it laughs.", "drawn:beside:walk"],
 		["New drawings", "drawn_time", "Ten new against ten of today's", "Run: about 40 seconds; what a frame costs with ten of each shows under the card above. The new ones should be no dearer.", "drawn:time"],
@@ -359,19 +360,29 @@ func _drawn_card() -> Control:
 		r.add_theme_constant_override("v_separation", 10)
 		v.add_child(r)
 		rows.append(r)
-	rows[0].add_child(_check("New kitten", "Every kitten that comes from now on is a new one, after a restart too", A().drawn_on, func(on): A().set_drawn(on)))
+	rows[0].add_child(_check("New critters", "Every critter that comes from now on is a new one, if its kind has been drawn anew, after a restart too", A().drawn_on, func(on): A().set_drawn(on)))
+	var kinds: Array = A().drawn_kinds()
+	if not A().drawn_sp in kinds:
+		A().drawn_sp = kinds[0]
+	rows[0].add_child(K.dropdown(kinds.map(func(k): return k.replace("_", " ").capitalize()), kinds.find(A().drawn_sp), func(i):
+		A().set_drawn_species(kinds[i])
+		drawn_move = 0
+		drawn_scene = 0
+		w.rebuild()))
 	var sizes := ["1.5", "2"]
 	rows[0].add_child(K.dropdown(["Drawn at 1.5 times", "Drawn at twice the size"], sizes.find(A()._drawn().size), func(i): A().set_drawn_size(sizes[i])))
 	rows[0].add_child(K.button("Three looks", "bs", "", true, func(): A().run("drawn:looks")))
-	rows[0].add_child(K.button("In beanie, scarf and glasses", "bs", "", true, func(): A().run("drawn:wear")))
+	rows[0].add_child(K.button("In what it wears", "bs", "", true, func(): A().run("drawn:wear")))
 	rows[0].add_child(K.button("Time ten of each", "bs", "", true, func(): A().run("drawn:time")))
 	var moves: Array = A().drawn_moves()
 	drawn_move = mini(drawn_move, moves.size() - 1)
 	rows[1].add_child(K.dropdown(moves.map(func(m): return m.replace("_", " ")), drawn_move, func(i): drawn_move = i))
 	rows[1].add_child(K.button("New beside old", "bp", "play", false, func(): A().beside(moves[drawn_move])))
+	if A().old_heads():
+		rows[1].add_child(K.button("Old head beside new", "bs", "play", false, func(): A().beside(moves[drawn_move], true)))
 	rows[1].add_child(K.button("New alone", "bs", "", false, func(): A().play_drawn([moves[drawn_move]])))
 	rows[1].add_child(K.button("Every move", "bs", "", false, func(): A().play_drawn(moves)))
-	var scenes: Array = A().DRAWN_SCENES.keys()
+	var scenes: Array = A().drawn_scenes(A().drawn_sp)
 	rows[2].add_child(K.dropdown(scenes.map(func(m): return m.replace("_", " ")), drawn_scene, func(i): drawn_scene = i))
 	rows[2].add_child(K.button("Play scene", "bs", "play", false, func(): A().drawn_scene(scenes[drawn_scene])))
 	var line := UI.label("", 13, c.ink2, 600)

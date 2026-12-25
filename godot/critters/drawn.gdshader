@@ -8,6 +8,10 @@ uniform int look = 0;
 uniform int taps = 2;
 uniform bool cut = false;
 uniform mat3 into = mat3(1.0);
+// ground: how far below the floor a place on the sprite is, in its pixels. Nothing is shown there, and the pen (pen wide) goes along the edge.
+uniform vec3 ground = vec3(0.0, 0.0, -999.0);
+uniform float pen = 2.0;
+const vec3 INK = vec3(0.4196, 0.2902, 0.2275);
 varying vec2 place;
 
 void vertex() {
@@ -35,5 +39,8 @@ void fragment() {
 		float r = length((into * vec3(place, 1.0)).xy);
 		c *= smoothstep(-0.5, 0.5, (r - 1.0) / max(fwidth(r), 0.0001));
 	}
+	float deep = dot(ground, vec3(place, 1.0));
+	c.rgb = mix(c.rgb, INK * c.a, clamp(deep + pen + 0.5, 0.0, 1.0));
+	c *= clamp(0.5 - deep, 0.0, 1.0);
 	COLOR = vec4(c.rgb / max(c.a, 0.001), c.a);
 }
