@@ -165,7 +165,7 @@ The Admin page and `drawn_test.gd` find it by those names. There is no list to a
     godot_console --headless --path godot --log-file <somewhere> --script res://drawn_test.gd -- <shape>
     .\build-v3.ps1 -Admin
 
-`--clips walk,hunt` exports only those again, and `--wear` only the things worn. On the Admin page, *New critters* turns the drawn ones on for
+`--clips walk,hunt` exports only those again (and what is worn, which hangs by every picture), and `--wear` only the things worn. On the Admin page, *New critters* turns the drawn ones on for
 everybody, the list beside it picks the kind, and the buttons under it play its moves, its scenes, its perks and its climb, or put it beside today's.
 The same from the command line: `-- --admin --admin-run=drawn:moves@hedgehog`.
 
@@ -179,11 +179,13 @@ The same from the command line: `-- --admin --admin-run=drawn:moves@hedgehog`.
   `walk-stop`, `turn`, `sit-down`, `stand-up`, `lie-down`, `loaf-up`, `fall-asleep`, `wake`, `pickup`, `held`, `let-go`, `air`, `land`, `wall-on`,
   `climb`, `climb-down`, `wall-off`, `look_at_cursor`, `tickle`, `dizzy`, `hello`, `celebrate`, `bump-a`, `bump-b`.
 - **Poses** are what stop a cut, so every clip must say the pose it starts and ends on (`ENDS`, if the `Clip` does not). The game finds the
-  way from any pose to any other through the joins. A critter with no loaf, or a walk that starts from `stand` with no `walk-start`, is fine: leave the clip out.
+  way from any pose to any other through the joins. A clip that ends facing the other way says `back` (standing) or `back:bound` (in that pose): only `turn` need not.
+  A clip with no pose at all is refused, but for `walk`, `look_at_cursor` and the bumps. A critter with no loaf, or a walk that starts from `stand` with no `walk-start`, is fine: leave the clip out.
 - **A move that goes round and round** is three clips, `dance-in`, `dance`, `dance-out`, the middle one a loop. The game sees it from the names and goes
   round for as long as the behaviour is given (`behaviours.gd`), at least once. A move of one clip lasts as long as it is drawn.
 - **A version with another shape** (a lop, a sprout) is a sheet and a folder of its own, and a row in the species file's `SHAPES`.
 - **A coat with a patch on one side** needs its `-other` look too (`kit_out.look`): the game mirrors the picture to face left.
+- **A half may start sitting or standing,** whichever it is drawn from: the one that walks over sits down first if its half does.
 - **`REACH`** in the scenes' module is how far each stands from the middle; the game puts them exactly there.
 
 ### What it wears
@@ -218,16 +220,16 @@ A thing in `SIDED` is asked for twice, the second time with the mirrored record,
         speed_range = Vector2(42.0, 52.0)      # px a second at real size, near the speed it was drawn at
         super()
 
-What else it may say (`ROW`, `ALWAYS`, `TO_DRAW`, `VARIANTS`) and which calls it may answer for itself (`look_name`, `choose_pace`, `half_name`, `way_out`,
+What else it may say (`ROW`, `SPEEDS`, `ALWAYS`, `TO_DRAW`, `VARIANTS`) and which calls it may answer for itself (`look_name`, `choose_pace`, `half_name`, `way_out`,
 `_go_walk`, `_next_mode`, `_begin`, `_end_behaviour`, `start_behaviour`, `_aim`) are at the top of `drawn.gd`, under *What a species file says*. Anything else in that file may
 change without a word. `todo` is the one variable worth knowing: a list of clips it plays before anything else, one after another, with the joins put in.
 
 ### What the test asks
 
 `drawn_test.gd` takes every folder there is. For each: every picture unpacks at both sizes; every move, perk, scene half and join of that species is there, or on
-`TO_DRAW`; there is a way from every pose to every other; no clip cuts to one that starts elsewhere; nothing slides while a foot is down; it stays inside its window; it climbs, is
-picked up, thrown, and comes down; two of them stand where the scene was drawn; what it wears hangs where the exporter said; ten of them cost no more
-than the limit; and it lives an hour, looking for a cut. It passes before a pull request. `TO_DRAW` is empty before it goes to players.
+`TO_DRAW`; there is a way from every pose to every other; no clip cuts to one that starts elsewhere; it stays inside its window, hat and all, at the top of its
+highest jump; it climbs, is picked up, thrown, and comes down; two of them stand where the scene was drawn; what it wears hangs where the exporter said; ten of them cost no more
+than the limit; and it lives half an hour, looking for a cut. It passes before a pull request. `TO_DRAW` is empty before it goes to players.
 
 ## Before anyone sees it
 

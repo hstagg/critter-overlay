@@ -28,6 +28,7 @@ const FORMAT := 1                 # of the files in art/drawn (kit_export.py). A
 const DIR := "res://art/drawn"
 const Shade := preload("res://critters/drawn.gdshader")
 const RELEASE_AFTER := 60.0
+const SPARES := 6                 # of each size, no more
 const STRIP_FOR := 5.0           # longer than any rest takes to come round
 const CLOCK := 1.0 / 30.0         # s a tick lasts: every picture is held for a whole number of them
 const RESTS := {"stand": "stand-rest", "sit": "sit-rest", "loaf": "loaf-rest", "nap": "nap", "walk": "walk", "wall": "climb", "held": "held", "air": "air"}
@@ -42,6 +43,9 @@ static var _about := {}           # shape -> clips.json, made ready
 static var _index := {}           # "shape/x2" -> index.json
 static var _files := {}           # "shape/x2/clip" -> {bytes, colours, strips, at, over, used}
 static var stand_in := {}         # shape -> another folder shown in its place (the Admin page: the old heads beside the new)
+static var _spare := {}           # size -> textures no strip is using
+static var reuse := true
+static var made := 0              # textures made: the Admin page's line
 static var _hangs := {}           # "shape/hang-beanie" -> where it hangs in every picture
 static var _swept := 0.0
 static var _strips_at := 0.0
@@ -50,11 +54,14 @@ static var unpacked := [0, 0, 0]  # strips, microseconds in all, the longest: th
 var shape := ""                   # its folder
 var info := {}
 var pace := "walk"                # the clip it walks by, with <pace>-start and <pace>-stop if it has them
+var quick := 1.0                   # how many times its walking speed that is
+var arrive := "stand-rest"        # the rest it waits in where it was sent (pair_setup: some halves start sitting)
 var act_for := 0.0                # s to go round and round in a move that does
 var cur := "sit-rest"             # the clip on the screen
 var cur_t := 0.0                  # s into it
 var face_shown := 1               # the way its picture faces: the turn clip brings it round to facing
 var from_x := 0.0                 # where it was when the clip began
+var left_at := 0.0                # and where this file last left it: moved since then, by hand or by the game, it starts from there
 var from_lift := 0.0              # and how high
 var stretch := 1.0                # how much of its clip's way along it takes, to stop just where it is going
 var slip := 0.0                   # px made up over this clip
@@ -62,6 +69,7 @@ var standing := false             # resting on its feet, not sitting
 var goal := INF                   # where it is walking to (head_for), or INF
 var todo := []                    # clips still to play, whatever it wants: a scene's, or a climb's
 var counted := false              # this clip came from there: played once through, though it could go round
+var asked := 0                    # ticks left before it takes it that nobody is sending it there any more (head_for)
 var scene := ""                   # the scene it is playing its half of (pairs.gd), or ""
 var partner: Node2D               # the drawn critter it plays it with
 var ghost: Pic                    # and that one's picture in this window
@@ -77,6 +85,7 @@ var pic: Pic
 #   (in _define: species, shape if it is not the species' name, speed_range; then super())
 #   SHAPES   {"lop": "rabbit_lop"}     versions with a folder of their own: any other version is a colouring in the common one
 #   ROW      {"window": 300.0}         what of its row in species.gd is different now
+#   SPEEDS   {"trot": 1.8}             a clip in choose_pace() that is not a walk: how many times its walking speed it goes
 #   ALWAYS   {"bamboo": ["sprig"]}     things in "wear" that a version is never without ("": every version)
 #   TO_DRAW  ["dance", "sniff-a"]      moves and halves of scenes still to be drawn, for drawn_test.gd. Empty before it goes to players
 # (a visitor has VARIANTS, set_variant and a kind() of its own, as today's has: golden_kitten_drawn.gd)
@@ -105,7 +114,14 @@ func choose_pace() -> String:
 	return "walk"
 
 
+func _set_off() -> void:
+	pace = choose_pace()
+	quick = own("SPEEDS", {}).get(pace, 1.0)
+
+
 func half_name(p) -> String:
+	if p.name.begins_with("dragon_"):
+		return ""             # the dragon has its own way with each (dragon_pairs.gd)
 	var n: String = "%s-%s" % [p.name, "a" if p.a.critter == self else "b"]
 	return n if has_clip(n) or has_clip(n + "-in") else ""
 
@@ -124,7 +140,8 @@ static func about(shape_id: String) -> Dictionary:
 	if _about.has(shape_id):
 		return _about[shape_id]
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s/clips.json" % [DIR, shape_id]))
-	assert(int(d.get("format", 0)) == FORMAT, "%s is in another format: export it again" % shape_id)
+	if int(d.get("format", 0)) != FORMAT:
+		push_error("%s is in another format: export it again" % shape_id)
 	for c in d.clips:
 		var q: Dictionary = d.clips[c]
 		var ends := PackedFloat32Array()
@@ -150,8 +167,8 @@ static func about(shape_id: String) -> Dictionary:
 	var poses: Array = d.rests.keys()
 	for c in d.clips.values():
 		for e in [c.start, c.end]:
-			if e != null and e != "back" and not poses.has(e):
-				poses.append(e)
+			if e != null and not poses.has(ends_on(e)):
+				poses.append(ends_on(e))
 	for from in poses:
 		var first := {from: ""}
 		var line := [from]
@@ -164,6 +181,11 @@ static func about(shape_id: String) -> Dictionary:
 		d.steps[from] = first
 	_about[shape_id] = d
 	return d
+
+
+static func ends_on(e: String) -> String:
+	# "back" is standing, but facing the other way; "back:bound" is bounding, the other way.
+	return "stand" if e == "back" else e.trim_prefix("back:")
 
 
 static func now_s() -> float:
@@ -212,7 +234,15 @@ static func strip(f: Dictionary, n: int) -> ImageTexture:
 	var w := s[n * 4 + 2]
 	var h := s[n * 4 + 3]
 	var raw: PackedByteArray = f.bytes.slice(s[n * 4], s[n * 4] + s[n * 4 + 1]).decompress(w * h, FileAccess.COMPRESSION_DEFLATE)
-	var t := ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_R8, raw))
+	var im := Image.create_from_data(w, h, false, Image.FORMAT_R8, raw)
+	var t: ImageTexture
+	var spare: Array = _spare.get(Vector2i(w, h), [])
+	if spare.is_empty():
+		t = ImageTexture.create_from_image(im)
+		made += 1
+	else:
+		t = spare.pop_back()
+		t.update(im)
 	f.up[n] = [t, now_s()]
 	var took := Time.get_ticks_usec() - t0
 	unpacked[0] += 1
@@ -221,15 +251,27 @@ static func strip(f: Dictionary, n: int) -> ImageTexture:
 	return t
 
 
+static func _put_by(t: ImageTexture) -> void:
+	# Kept for the next strip of its size: about ten new ones a second, made and let go, is memory the graphics driver never gives back.
+	var key := Vector2i(t.get_width(), t.get_height())
+	if not _spare.has(key):
+		_spare[key] = []
+	if _spare[key].size() < SPARES:
+		_spare[key].append(t)
+
+
 static func sweep(now: float) -> void:
 	# Lets go of what none has used for a while.
-	if now - _strips_at >= 1.0:
+	if absf(now - _strips_at) >= 1.0:
 		_strips_at = now
 		for f in _files.values():
 			for n in f.up.keys():
 				if now - f.up[n][1] >= STRIP_FOR:
+					var t: ImageTexture = f.up[n][0]
 					f.up.erase(n)
-	if now - _swept < 5.0:
+					if reuse and t.get_reference_count() == 1:      # nobody is still showing it
+						_put_by(t)
+	if absf(now - _swept) < 5.0:
 		return
 	_swept = now
 	for key in _files.keys():
@@ -309,7 +351,10 @@ class Glasses extends Node2D:
 # --- Set up ---------------------------------------------------------------------------
 
 func _define() -> void:
-	shape = own("SHAPES", {}).get(kind(), species if shape == "" else shape)
+	var usual: String = species if shape == "" else shape
+	shape = own("SHAPES", {}).get(kind(), usual)
+	if not have(shape):
+		shape = usual
 	shape = stand_in.get(shape, shape)
 	info = about(shape)
 
@@ -348,10 +393,11 @@ func setup(world_ref: Node, x: float, face: int, start_mode: String) -> void:
 	face_shown = facing
 	want_facing = facing
 	if mode == "walk":
-		pace = choose_pace()
+		_set_off()
 	_start(pace if mode == "walk" else "sit-rest" if mode != "loaf" else "loaf-rest" if has_clip("loaf-rest") else "nap", 0.0)
 	cur_t = rng.randf() * 0.9 * _len()      # a group that arrives together is not in step
 	from_x = position.x
+	left_at = position.x
 	var h = _ring()
 	if h != null and _corner(h, 1).is_empty():
 		_mind_the_wall(h)          # put on a wall: climbing it from the start
@@ -368,7 +414,7 @@ func wear(items: Array, _dyes: Dictionary = {}) -> void:
 			w.node.queue_free()
 	_things = []
 	var kept: Dictionary = own("ALWAYS", {})
-	for id in worn + kept.get(kind(), []) + kept.get("", []):
+	for id in worn + kept.get("", []) + (kept.get(kind(), []) if kind() != "" else []):
 		if not info.wear.has(id):
 			continue
 		var at := hang(shape, id)
@@ -429,7 +475,7 @@ func _begin(b: String, duration: float) -> void:
 	act = b
 	act_paired = paired
 	act_t = 0.0
-	act_len = _length(b)
+	act_len = maxf(_length(b), duration) if info.clips[b].loop else _length(b)
 	act_for = duration
 	mode = "act"
 	goal = INF
@@ -438,7 +484,7 @@ func _begin(b: String, duration: float) -> void:
 
 func _end_behaviour() -> void:
 	_out = way_out(act) if _goes_round(act) else ""
-	var on_feet: bool = info.clips[act if _out == "" else _out].end != "sit"
+	var on_feet: bool = act != LOOK and info.clips[act if _out == "" else _out].end != "sit"
 	var finished := act
 	act = ""
 	if not act_paired:
@@ -457,14 +503,16 @@ var _out := ""                # the way out of a move that has just gone round f
 func _go_walk() -> void:
 	super()
 	goal = INF
+	arrive = "stand-rest"
 	if cur != pace:
-		pace = choose_pace()
+		_set_off()
 
 
 func _go_sit() -> void:
 	super()
 	standing = false
 	goal = INF
+	arrive = "stand-rest"
 
 
 func _go_loaf(duration: float) -> void:
@@ -498,6 +546,7 @@ func poke() -> void:
 		_start("bump-a" if facing > 0 else "bump-b", 0.0)
 	elif act == "":
 		start_behaviour("hello", 0.0)
+		act_paired = true     # its own idea, not something you did: the Behaviour Book does not hear of it
 
 
 func flung() -> bool:
@@ -526,12 +575,18 @@ func tick(delta: float) -> void:
 	t += delta
 	for b in cooldowns.keys():
 		cooldowns[b] = maxf(0.0, cooldowns[b] - delta)
+	from_x += position.x - left_at
+	asked -= 1
+	if goal != INF and asked == 0:
+		goal = INF                # called back on its way there: it walks on, and lives as usual
+		mode_left = rng.randf_range(1.0, 3.0)
 	_update_mode(delta)
 	if held:
 		_in_hand(delta)
 	else:
 		_play(delta)
 	position.y = world.floor_y - lift
+	left_at = position.x
 	_show()
 	if partner != null or ghost != null:
 		_show_partner.call_deferred()        # once that one has moved as well
@@ -563,7 +618,7 @@ func _pose_now() -> String:
 	var e = info.clips[cur].end
 	if e == null:
 		return "sit" if cur == LOOK else "walk"
-	return "held" if cur == "pickup" else "stand" if e == "back" else e
+	return "held" if cur == "pickup" else ends_on(e)
 
 
 func _aim() -> String:
@@ -575,8 +630,8 @@ func _aim() -> String:
 			if goal == INF:
 				return pace
 			if cur in [pace, pace + "-start"]:
-				return pace if _strides_left() > 0 else "stand-rest"
-			return "stand-rest" if absf(goal - position.x) <= CLOSE * zoom else pace
+				return pace if _strides_left() > 0 else arrive
+			return arrive if absf(goal - position.x) <= CLOSE * zoom else pace
 		"loaf":
 			return "nap" if dozing or not has_clip("loaf-rest") else "loaf-rest"
 	return "stand-rest" if standing else "sit-rest"
@@ -584,7 +639,7 @@ func _aim() -> String:
 
 func _next() -> String:
 	_mind_the_ends()
-	if cur != pace:
+	if cur != pace or _pose_now() == "stand":
 		facing = want_facing
 	var to: String = todo[0] if not todo.is_empty() else _aim()
 	var from := _pose_now()
@@ -658,7 +713,7 @@ func _play(dt: float) -> void:
 	var c: Dictionary = info.clips[cur]
 	var rate := 1.0
 	if cur == pace:
-		rate = cruise * c.len / (c.way.x * unit() * stretch)
+		rate = cruise * quick * c.len / (c.way.x * unit() * stretch)
 	elif cur in ["climb", "climb-down"]:
 		rate = CLIMB_RATE
 	cur_t += dt * rate
@@ -675,7 +730,7 @@ func _play(dt: float) -> void:
 		var over := maxf(0.0, cur_t - _len()) if cur != LOOK else 0.0
 		_finish()
 		_start(_next(), over)
-	vx = face_shown * cruise * (1.0 if cur == pace else 0.5 if cur in [pace + "-start", pace + "-stop"] else 0.0)
+	vx = face_shown * cruise * quick * (1.0 if cur == pace else 0.5 if cur in [pace + "-start", pace + "-stop"] else 0.0)
 
 
 func _finish() -> void:
@@ -686,8 +741,12 @@ func _finish() -> void:
 	if wall.is_empty() and not info.clips[cur].loop:
 		from_lift += info.clips[cur].way.y * unit()      # it may end up in the air: a take-off, before a flight
 	lift = from_lift
-	if info.clips[cur].end == "back":
+	var e = info.clips[cur].end
+	if e != null and e.begins_with("back"):
 		face_shown = -face_shown
+		if cur != "turn":     # it went the other way of its own accord
+			facing = face_shown
+			want_facing = facing
 	if cur == act:
 		if (act == "tickle" and act_len > act_t + 0.3) or (info.clips[act].loop and act_t < act_for):
 			return            # still being rubbed: again
@@ -783,14 +842,15 @@ func _mind_the_ends() -> void:
 func head_for(x: float, face: int) -> bool:
 	# Walks to x and stops there, facing that way; true once it is there. Called every frame until then.
 	if mode != "walk" and cur != pace:
-		pace = choose_pace()
+		_set_off()
 	mode = "walk"
 	mode_left = INF
 	act = ""
 	goal = x
-	if cur == "stand-rest" and absf(x - position.x) <= CLOSE * zoom:
+	asked = 5
+	if cur in ["stand-rest", arrive] and absf(x - position.x) <= CLOSE * zoom:
 		want_facing = face
-		return face_shown == face
+		return cur == arrive and face_shown == face
 	if not cur in [pace, pace + "-start"] and absf(x - position.x) > CLOSE * zoom:
 		want_facing = 1 if x > position.x else -1
 	return false
@@ -858,7 +918,9 @@ func pair_setup(p) -> void:
 		p.length = maxf(p.length, _length(n))
 	if p.name == "near_miss" and p.a.critter == self:
 		p.set_meta("bolt", 2.45)       # s: it springs at 2.52, and lands where the rabbit was
-	if p.b.critter == self and _start_of(_first(n)) == "stand":
+	if p.a.critter == self:
+		arrive = info.rests[_start_of(_first(n))]
+	elif _start_of(_first(n)) == "stand":
 		stand_by()
 
 
@@ -948,7 +1010,7 @@ func _corner(h, way: int) -> Dictionary:
 
 
 func _mind_the_wall(h) -> void:
-	var c := _corner(h, facing)
+	var c := _corner(h, want_facing)
 	if c.is_empty():
 		# Set down on a wall: up or down it from there.
 		var e: PackedFloat32Array = h.edges
@@ -963,9 +1025,11 @@ func _mind_the_wall(h) -> void:
 		_plan_climb(h)
 		return
 	var stop: float = (float(info.paws) + info.clips["wall-on"].way.x) * unit()
+	if asked <= 0:
+		goal = INF                # it may have turned round since
 	if c.px - stop > 4.0 * _way(pace) * unit():
 		return
-	goal = position.x + facing * (c.px - stop)
+	goal = position.x + want_facing * (c.px - stop)
 	if _pose_now() != "stand" or absf(c.px - stop) > CLOSE * zoom or face_shown != facing or want_facing != facing:
 		return
 	wall = {"right": c.right, "up": c.up, "feet": h._edge_pose(position.x)[0], "scale": 1.0}
@@ -984,7 +1048,8 @@ func _plan_climb(h) -> void:
 	var r: Rect2 = h.main.area
 	var drop: float = -info.clips["wall-off"].way.y * unit()
 	var top: float = r.position.y + h.edges_ledge
-	var left: float = absf(wall.feet.y - ((top if wall.up else r.end.y) - drop))
+	var rise: float = info.clips["wall-on"].way.y * unit() if "wall-on" in todo else 0.0      # it may spring up it as it gets on
+	var left: float = absf(wall.feet.y - rise - ((top if wall.up else r.end.y) - drop))
 	var lap: float = absf(info.clips[_climb()].way.y) * unit()
 	var n := maxi(1, roundi(left / lap))
 	wall.scale = left / (n * lap)
@@ -1051,6 +1116,8 @@ func look_row() -> int:
 	# Its version's row in the table of colours. A coat with a patch on one side has a row for each side, since the picture is
 	# mirrored to face left.
 	var name := look_name()
+	if not name in info.looks:
+		name = "common"       # a version with a folder of its own is the common look in it
 	var i: int = info.looks.find(name + "-other") if _left() else -1
 	if i < 0:
 		i = info.looks.find(name)
@@ -1134,6 +1201,10 @@ func _dress(w: Dictionary, c: Dictionary, f: int) -> void:
 	var flags := int(w.at[i + 4])
 	if s.get_parent() != pic.layers[flags >> 1]:
 		s.reparent(pic.layers[flags >> 1], false)
+		var under := 0        # it keeps its place among the things on that layer: the piece behind stays behind
+		for q in _things.slice(0, _things.find(w)):
+			under += int(q.node != null and q.node.get_parent() == s.get_parent())
+		s.get_parent().move_child(s, under)
 	if not _put(s, d, PackedInt32Array([int(d.at[n * 6]), int(d.at[n * 6 + 1]), int(d.at[n * 6 + 2]), int(d.at[n * 6 + 3])]), 0):
 		return
 	s.material.set_shader_parameter("taps", 2 if zoom / float(size) < 0.74 else 1)
@@ -1191,5 +1262,5 @@ static func times() -> String:
 	for f in _files.values():
 		for s in f.up:
 			card += f.strips[s * 4 + 2] * f.strips[s * 4 + 3]
-	return "%d strips unpacked, %.2f ms each, the longest %.2f ms; %d clips in memory, %.1f MB, and %.1f MB in the graphics card" % [unpacked[0], unpacked[1] / 1000.0 / n,
+	return "%d strips unpacked into %d textures, %.2f ms each, the longest %.2f ms; %d clips in memory, %.1f MB, and %.1f MB in the graphics card" % [unpacked[0], made, unpacked[1] / 1000.0 / n,
 		unpacked[2] / 1000.0, _files.size(), _files.values().reduce(func(a, f): return a + f.bytes.size(), 0) / 1e6, card / 1e6]

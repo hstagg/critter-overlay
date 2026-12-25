@@ -38,6 +38,9 @@ import kit as K
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+with contextlib.suppress(ImportError, OSError):
+    import kit_fast  # noqa: F401  (the march in machine code, if it has been built here: the same pictures)
+
 WIN = os.name == 'nt'
 SLOTS = [1.5, 2.5] if WIN else [0.7, 0.9, 1.1]                         # GB that must be free to take each slot
 LOCKS = os.path.join(os.path.expanduser('~'), '.critter-render')
