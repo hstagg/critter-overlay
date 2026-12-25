@@ -206,6 +206,37 @@ clip('ball-out', act(1.8, [(0, PEEK), (0.20, but(PEEK, ball=0.62, brow=0.42, hea
                        dict(fl=[(0.0, 0.40, [(0.2, (13, 5, 38), -10)]), (0.64, 1.10, [(0.84, (19, 20, 33), -20)])], fr=[(0.0, 0.34, [(0.18, (-13, 5, 40), -10)]), (0.66, 1.12, [(0.86, (-19, 20, 33), -20)])], bl=[(0.0, 0.46, 0.1), (0.80, 0.94, 3)], br=[(0.0, 0.50, 0.1), (0.86, 1.00, 3)]),
                        over=both(rattle(1.18), blink(1.62))), 1.8, 'peek', 'sit')
 
+# B, to be chosen or not: it unfurls. Seen from the side, where a back that opens can be seen to open: the C straightens, the paws and feet unfold out of its mouth,
+# the coat slides back off the ears, it lies there soles up, and only then turns to sit. The spines are the ball's own, spreading. From three real ones: hedgehog_study.md 3.20, H.
+def curled(**k):
+    """SIT with its back bent: the head hangs on the neck and swings with it, a good half as far as the back does."""
+    q = {**SIT, 'unroll': 1.0, **k}
+    if 'head' not in k:
+        turn = 0.62 * ((q['trunk'] - q['round'] / 2) - (SIT['trunk'] - SIT['round'] / 2))
+        q['head'] = tuple(float(v) for v in neck(q)[1] + K.rot(0, turn) @ (K.v3(SIT['head']) - neck(SIT)[1]))
+    return q
+
+
+_OPEN = keyed([
+    (0, but(PEEK, unroll=0.0)),
+    (0.10, but(PEEK, unroll=0.0, ball=0.72, brow=0.50, fat=0.99, head=(0, 29, 22))),
+    (0.28, curled(unroll=0.14, ball=0.30, brow=0.22, yaw=50.0, hyaw=42.0, trunk=70.0, round=160.0, hip=(0, 31, -6), hpitch=-8.0, Q=0.85, fl=(14, 19, 31), fr=(-14, 19, 31), bl=(11, 9, 17), br=(-11, 9, 17), ear_l=-50.0, ear_r=-50.0, elbow=0.2)),
+    (0.46, curled(unroll=0.38, ball=0.06, brow=0.08, yaw=52.0, hyaw=40.0, trunk=84.0, round=118.0, hip=(0, 28, -4), hpitch=-2.0, Q=0.76, fl=(18, 29, 41), fr=(-18, 29, 41), bl=(14, 13, 32), br=(-14, 13, 32), bl_p=45.0, br_p=45.0, ear_l=-35.0, ear_r=-35.0, elbow=0.4)),
+    (0.64, curled(unroll=0.66, ball=0.0, yaw=42.0, hyaw=30.0, trunk=93.0, round=66.0, hip=(0, 26, -2), hpitch=6.0, Q=0.68, fl=(26, 39, 38), fr=(-26, 39, 38), bl=(15, 10, 36), br=(-15, 10, 36), bl_p=60.0, br_p=60.0, ear_l=-6.0, ear_r=-6.0, elbow=0.5)),
+    (0.86, curled(unroll=0.95, yaw=14.0, hyaw=8.0, trunk=86.0, round=26.0, hpitch=6.0, Q=0.63, fl=(24, 38, 30), fr=(-24, 38, 30), bl=(15, 1, 22), br=(-15, 1, 22), bl_p=10.0, br_p=10.0, ear_l=6.0, ear_r=6.0, elbow=0.2)),
+    (1.06, curled(Q=0.60)),
+    (1.20, curled(Q=0.60)), (1.46, curled(Q=0.55)), (1.8, curled())])
+
+
+def unfurl(t):
+    b = add(_OPEN(t), both(rattle(1.18), blink(1.62))(t))
+    if t > 1.15:
+        b.pop('unroll')
+    return b
+
+
+clip('ball-out-b', unfurl, 1.8, 'peek', 'sit')
+
 # --- a nap in a ball: `ball_up`, as the game calls it. Not shut: the nose tucked in on its tummy, and the face there to see ----------------
 DOZE = but(PEEK, lid_l=1.0, lid_r=1.0, ball=0.62, brow=0.25, head=(0, 27, 25), hpitch=-10.0, hroll=8.0, Q=0.36, yaw=40.0, hyaw=20.0)
 POSES['doze'] = DOZE

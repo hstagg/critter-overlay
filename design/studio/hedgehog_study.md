@@ -701,6 +701,16 @@ yaw 45 to 90, 8 more.
 then the quills lie down from crown to skirt to 0.28 and home to 0.35. A blink,
 and a look as though nothing had happened. *Draw:* 14 at 30 fps.
 
+**H. Opening, watched (25 December 2026).** Three real ones opening, frame by frame [24, 25, 26]. All three do the same, and F
+above has it wrong: the ball does not stay a ball with a face in it that grows.
+- The nose comes out, then the ball loosens and is bigger all at once.
+- The back uncurls from a C. The top half swings up and back; the rump stays where it is until last.
+- The rim of the coat slips back off the face, then the ears. They were there all the time, whole.
+- Paws first, reaching out of the mouth of the C, then the tummy, then the hind feet, soles up. It lies there like a baby.
+- Then it is upright, or over on its feet, in under a second.
+- The spines are the same ones throughout. Bunched on the ball, they spread as the skin stretches.
+- From the front this reads as something climbing out of a sack. It has to be seen from the side until the tummy is out.
+
 **Whole act:** A 0.8, C 0.8, D 0.8 to 2.8, E 0.9, F 1.2, G 0.5: 5 to
 7 s. The real wait is half a minute; about a second of stillness keeps the
 feeling. If only 2.5 s can be had: A at fright speed, D 0.4, E without the
@@ -1099,3 +1109,6 @@ three-quarter away walk, the second stance of the shake, the ball's blurred set.
 21. Climbs walls, fences, drainpipes: https://www.jw.org/en/library/magazines/g20030422/Prickly-Urchin-of-the-Countryside/ ; comes down badly: https://pangovet.com/pet-behavior/hedgehogs/can-hedgehogs-climb/ (search excerpt)
 22. Falls on purpose, rolls up, spines buckle and recover: https://www.inverse.com/article/25760-hedgehog-spine-quills-hedgemon-helmet-concussion
 23. Spines against impact foam: https://pubmed.ncbi.nlm.nih.gov/27082130/
+24. Opens on its back, then rolls over on to its feet: https://www.youtube.com/watch?v=0l-JI0tWp3M
+25. A young wild one, on its back in leaves: https://www.youtube.com/watch?v=sy1X1Apu2OY
+26. Opens and shuts on its back: https://www.youtube.com/watch?v=80lh_R3oXHA

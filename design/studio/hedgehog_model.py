@@ -134,7 +134,7 @@ def model(p):
     core = CORE * fat
     if ball > 0:                                                         # a ball rests on its own underside
         mid = mid + v3(0, (core + 2.0 - mid[1]) * ball, 0)
-    wall = float(K.ease((p['trunk'] - 87) / 8)) if STYLE and ball <= 0 else 0.0      # up a wall its shoulders come up to the hood, or it is a big head on a stump
+    wall = float(K.ease((p['trunk'] - 87) / 8)) if STYLE and ball <= 0 and p.get('unroll') is None else 0.0      # up a wall its shoulders come up to the hood, or it is a big head on a stump
     rad = [lerp(r * fat * (1 + wall * w), core, ball) for r, w in zip(FAT, WALLS)]
     # a shut ball may roll (spin, degrees) and be squashed: every place on it goes through T
     S, sq = rot(0, p['spin']), p['squash']
@@ -150,6 +150,7 @@ def model(p):
     s.group('coat', k=9, plain=True)
     for i, (c, r, R) in enumerate(zip(cen, rad, Rs)):
         s.egg('coat', T(W(c)), (r, r * lerp(0.95, 1.0, ball), r * lerp(1.02, 1.0, ball)) if not rolls else tuple(flat * r), B @ R if not rolls else B, part='coat')
+    un = p.get('unroll')                                                 # opening (unfurl): how far the ball's own spines have spread to their places on the coat
     s.group('belly', k=9)
     if ball < 0.7:
         for i, (q, r, R) in enumerate(zip(pts, rad, Rs)):
@@ -207,6 +208,10 @@ def model(p):
 
     ears = {n_: H + R @ v3(sd * lerp(40, 44, hood), lerp(26, 21.5, hood) + 0.05 * p['ear_' + n_], lerp(9, -5, hood)) * small for n_, sd in (('l', 1), ('r', -1))}
     for n_, e in ears.items():                                           # when the head goes down the back comes up round the ears: they ride up out of it
+        if un is not None:                                               # opening: the coat slides back off them, whole and folded, and they come up
+            out = float(K.ease((un - 0.10) / 0.45))
+            ears[n_] = lerp(H + (e - H) * 0.62 - R[:, 2] * 12, e, out)
+            continue
         for _ in range(2):
             for q, r_ in zip(cen, rad):
                 d = e - W(q)
@@ -223,8 +228,12 @@ def model(p):
 
     bare_ = 1 - float(K.ease((ball - 0.16) / 0.22))                      # one set's pale tips give way to the other's: never all of both, or they are crumbs, and never none, or the coat blinks
 
+    kept, qid = {}, [None]                                                # opening: every quill's place and point, by its own name
+
     def quill(at, n, sweep, u1, u2, u3, L, w, bare=False, over=False, odd=False, ring=None):
         at, n, sweep = T(at), Sw @ n, Sw @ sweep
+        if un is not None:
+            kept[qid[0]] = (at, unit(n), unit(n), 0.0, w * 0.4, 0.0, 0.0)
         if ring is not None:
             L = L * (came if ring > 1 else float(K.ease((ball - 0.30) / 0.40)))      # over the brow last, and there they go first
             beside = float(K.ease((np.linalg.norm(at - (H + R @ v3(0, NOSE_Y, 38.5) * small)) - 20) / 10))
@@ -276,6 +285,9 @@ def model(p):
                 k = np.linalg.norm(e)
                 if k < 1.16:
                     tip = H + R @ (e * (1.16 / k) * FACE_R * small)
+        if un is not None:
+            kept[qid[0]] = (at, n, unit(tip - at), float(np.linalg.norm(tip - at)), w * (slim if ring is None else keep), 1.2 * u2, pale(way, n, ring))
+            return
         s.spike('coat', at - n * (3.0 if not over else 1.0), tip, w * (slim if ring is None else keep), n, 1.2 * u2, part='quill' if not STYLE else 't%d' % round(4 * pale(way, n, ring)) if STYLE['tips'] else 'quill' if ring is None or ring % 2 else 'quill2')
         if STYLE:
             return
@@ -291,6 +303,9 @@ def model(p):
         k = float(K.ease((1.02 - abs((C @ way)[2])) / 0.30))
         return k * (float(K.ease((ball - 0.14) / 0.22)) if ring is not None else bare_ * lerp(1.0, 0.55, float(K.ease(((C @ n)[2] - 0.35) / 0.35))))
     down_row = False
+    real = ball
+    if un is not None:                                                   # the ball's own set, as the peek leaves it, wherever the skin is now
+        ball, came, shut, grown, bare_, open_ = 0.80, 1.0, 1.0, 0.0, 0.0, min(open_, 0.11)
     if STYLE and came > 0:
         def surface(d):
             """How far the coat goes from the middle of it that way, whatever shape it has just now."""
@@ -304,9 +319,12 @@ def model(p):
         for num, (th, ph, i) in enumerate(RINGS):
             n = v3(math.sin(th) * math.cos(ph), math.sin(th) * math.sin(ph), math.cos(th))
             away = v3(math.cos(th) * math.cos(ph), math.cos(th) * math.sin(ph), -math.sin(th))
-            u, L_ = BACK_Q[num], (28.0 if i > 4 else 26.0) if i > 0 else 22.0 * float(K.ease((ball - 0.40) / 0.25) * K.ease((p['brow'] - 0.90) / 0.09))      # the first few cross over the place itself, once it is shut
+            qid[0] = ('ring', num)
+            u, L_ = BACK_Q[num], (28.0 if i > 4 else 26.0) if i > 0 else 22.0 * float(K.ease((ball - 0.40) / 0.25) * K.ease(((p['brow'] - 0.90) / 0.09) if un is None else (0.70 - real) / 0.4))      # the first few cross over the place itself, once it is shut
             quill(W(mid) + F_ @ n * (surface(F_ @ n) - 1), F_ @ n, F_ @ away, u[2], u[3], u[4], L_ * (0.8 + 0.2 * min(1, math.sin(th) * 1.4)), 23.0 * (0.66 + 0.34 * min(1, math.sin(th) * 1.5)), ring=i)
-    full = float(K.ease((p['fat'] - 1.15) / 0.45)) if STYLE and ball <= 0 else 0.0
+    if un is not None:                                                   # and the coat's, as it is sitting
+        ball, came, shut, grown, bare_, open_ = 0.0, 0.0, 0.0, 0.0, 1.0, 1.0
+    full = float(K.ease((p['fat'] - 1.15) / 0.45)) if STYLE and ball <= 0 and un is None else 0.0
     thick = max(full, 0.85 * float(K.ease((p['hem'] - 0.35) / 0.40))) if STYLE and ball <= 0 else 0.0      # low on the ground, or up a wall, its whole side shows
     for num, (t, v, u1, u2, u3) in enumerate(BACK_Q):
         f = min(3.999, max(0.0, t * 4))
@@ -327,6 +345,7 @@ def model(p):
             big *= lerp(1.0, float(K.ease(((B @ n)[1] + 0.92) / 0.30)), full)
             if big < 0.25:
                 continue
+        qid[0] = ('back', num)
         quill(W(q + n * r), B @ n, B @ sweep, u1, u2, u3, (18.0 if t > -0.05 else 14.0) * big, 12.0 * big ** 2, t < -0.05, odd=num % 2 > 0)
     if full > 0:                                                         # and the shoulders of the balloon come up behind the hood, where there was no back before
         for num, (e, v) in enumerate((e, (j + 0.5 * (i % 2) + 0.25) / n * 2 - 1) for i, (e, n) in enumerate(((26, 9), (52, 7), (76, 4))) for j in range(n)):
@@ -338,8 +357,9 @@ def model(p):
         n = v3(math.cos(la) * math.sin(a), math.cos(la) * math.cos(a), -math.sin(la))
         if n[1] < -0.45 and bk < 0.3 and ball < 0.5:
             continue                                                    # none under the chin
+        qid[0] = ('hood', num)
         quill(h_c + Rh @ (h_r * n), Rh @ unit(n / h_r), Rh @ v3(math.sin(a) * 0.5, math.cos(a) * 0.5, -1.0 - bk), u1, u2, u3, 18.5, 12.0, odd=num % 2 > 0)
-    if up > 0:
+    if up > 0 and un is None:
         for num, (x, y, u1, u2, u3) in enumerate(BROW_Q):
             n = v3(math.sin(x) * math.cos(y), math.sin(y), math.cos(x) * math.cos(y))
             down_row = y < 0.2 or abs(x) > 0.8                           # nor, at the sides, a tuft down the cheek
@@ -357,7 +377,7 @@ def model(p):
             t_ = unit(t_ - n * (t_ @ n))
             if small_ > 0.3:
                 s.fleck('coat', at - t_ * 8.5 * small_, at + t_ * 8.5 * small_, 4.2 * small_, n)
-    if STYLE and up < 0.45 and ball < 0.55:                               # and some on its crown, small, or it is a bear with a spiky collar; till the ball's own have come
+    if STYLE and (up < 0.45 and ball < 0.55 or un is not None):                               # and some on its crown, small, or it is a bear with a spiky collar; till the ball's own have come
         small_ = 1 - float(K.ease(max((up - 0.15) / 0.3, (ball - 0.25) / 0.30)))
         for a, s_ in ((-38, 0.80), (-13, 0.78), (13, 0.78), (38, 0.80), (-26, 0.93), (0, 0.93), (26, 0.93)):
             f = math.radians(a)
@@ -365,15 +385,69 @@ def model(p):
             at, n = h_c + Rh @ (h_r * q), Rh @ unit(q / h_r)
             t_ = Rh @ way
             t_ = unit(t_ - n * (t_ @ n))
-            if small_ > 0.3:
+            if un is not None:
+                kept['crown', a] = (at, n, unit(t_ * 0.93 + n * 0.36), 14.0, 12.0, 0.0, 0.75)
+            elif small_ > 0.3:
                 s.spike('coat', at - n * 2, at + (t_ * 0.93 + n * 0.36) * 14.0 * small_, 12.0 * small_, n, 0.0, part='t3' if STYLE['tips'] else 'quill')
+    if un is not None:
+        ball = real
+        if p.get('pairs'):
+            return kept
+        cm, hold = W(mid), lerp(30, -17, up) + 4
+        homes = {}
+        for a, b, first in _pairs():                                     # one takes over the whole clump; the rest lie under it till the skin has stretched and they are uncovered
+            if a not in kept or b not in kept:
+                continue
+            A, Z = kept[a], kept[b]
+            high = float(K.ease((A[0][1] - 10) / 60))                     # from the top down, as the rim goes
+            k = float(K.ease(un * 1.4 - 0.4 * (1 - high)))
+            at, n, way, L, w, bend, tone = [lerp(x, y, k) for x, y in zip(A, Z)]
+            n, way = unit(n), unit(way)
+            d = at - cm
+            far, is_ = surface(unit(d)), np.linalg.norm(d)
+            if is_ < far - 1.5:                                          # on the skin, not through the middle of it
+                at = lerp(cm + unit(d) * (far - 1.0), at, k)
+            f = C @ at - face_at                                         # the coat slides back off the face, and takes with it what stands on its edge
+            far = math.hypot(f[0] / (FACE_R[0] * small), f[1] / (FACE_R[1] * small))
+            on = (1 - float(K.ease((real - 0.45) / 0.30))) * (1 - k)
+            if f[1] > 0 and on > 0:                                      # and it stands up from that edge, not down over the eyes
+                way = unit(lerp(way, C.T @ unit(v3(f[0] * 0.6, f[1], 0)), on * 0.8 * float(K.ease((1.45 - far) / 0.35) * K.ease((f[2] + 24) / 20))))
+            if f[2] > -4 and f[1] > 0 and far < 1.12:
+                m = (1.12 / max(far, 0.3) - 1) * on
+                at = at + C.T @ v3(f[0] * m, f[1] * m, 0)
+                d = at - cm
+                at = cm + unit(d) * (surface(unit(d)) - 1.0)
+            if first:
+                homes[a] = at
+            elif a in homes:
+                L = L * lerp(float(K.ease((np.linalg.norm(at - homes[a]) - 3) / 11)), 1.0, float(K.ease((k - 0.6) / 0.4)))
+            if at[1] < 2.5:
+                continue
+            L = L * lerp(float(K.ease((at[1] - 3) / (6 + 28 * max(0.0, (C @ n)[2])))), 1.0, max(k, float(K.ease((real - 0.60) / 0.20))))      # it sits on its underside
+            L = L * (1 - float(K.ease((-way[1] - 0.55) / 0.3) * K.ease((-n[1] - 0.3) / 0.25) * K.ease((0.80 - real) / 0.2)) * (1 - k))      # nor does one stand on the floor
+            clear = 1.0
+            for q in (at, at + way * L * 0.5, at + way * L):              # none in front of the face
+                f = C @ q - face_at
+                e = R.T @ (q - H) / small
+                if f[2] > -4 and (e[1] < hold or abs(e[0]) > 24):
+                    clear = min(clear, float(K.ease((math.hypot(f[0] / (FACE_R[0] * small), f[1] / (FACE_R[1] * small)) - 0.90) / 0.18)))
+                if real < 0.60:                                          # and room for an ear, before there is one
+                    clear = min(clear, *(1 - (1 - float(K.ease((np.linalg.norm(q - e) - 9.5) / 6.0))) * min(1.0, (0.60 - real) / 0.35) for e in ears.values()))
+            clear = 1 - (1 - clear) * (1 - float(K.ease((real - 0.60) / 0.25))) * (1 - k)      # as the peek has it; and one that is home has seen to it already
+            L, w = L * clear, w * (0.5 + 0.5 * clear)
+            if L < 3.0:
+                continue
+            tip = at + way * L
+            if tip[1] < 0:
+                tip = tip * (1, 0, 1)
+            s.spike('coat', at - n * 3.0, tip, w, n, bend, part='t%d' % round(4 * tone))
     # --- ears: folded away as it rolls up
-    if ball < 0.16:
+    if ball < (0.16 if un is None else 0.40):
         for n_, sd in (('l', 1), ('r', -1)):
             g = 'ear' + n_
             s.group(g, k=1)
             Re = R @ rot(sd * 26, -p['ear_' + n_])
-            e = 1 - 0.85 * float(K.ease((ball - 0.02) / 0.20))
+            e = 1 - 0.85 * float(K.ease((ball - 0.02) / 0.20)) if un is None else 1.0
             s.egg(g, ears[n_], (8.9 * e, 8.9 * e, 4.0), Re, part='ear', rest=((0, 0, 0), (8.9, 8.9, 4.0)))
     # --- legs
     feet = {}
@@ -398,7 +472,7 @@ def model(p):
     for n_, sd in (('fl', 1), ('fr', -1)):
         foot = v3(p[n_])
         foot, Rp = down(foot, rot(sd * p[n_ + '_w'], p[n_ + '_p']))
-        held = float(K.ease((foot[1] - 3) / 24))                          # a paw held up is cream, a foot on the ground dark
+        held = float(K.ease((foot[1] - 3) / 24)) if un is None else 1.0                          # a paw held up is cream, a foot on the ground dark
         if ball < 0.6:
             s.group(n_, k=3)
             top = pts[3] + Rs[3] @ v3(sd * 17, -11, 2)
@@ -426,6 +500,23 @@ def model(p):
         if p['mouth'] < 0.3 and ball < 0.3:
             s.marks.append(([H + R @ v3(x, y, z) for x, y, z in ((-6.2, -15.6, 27.5), (-3.4, -17.6, 30.0), (0, -18.3, 31.0), (3.4, -17.6, 30.0), (6.2, -15.6, 27.5))], 1.6, None, 1.0))
     return s
+
+
+HALF = dict(SIT, yaw=20.0, hyaw=20.0, trunk=74.0, round=110.0, head=(0, 48, 16), Q=0.7, ball=0.25, unroll=0.5, pairs=True)      # half open: where the two sets of quills are told apart
+_PAIRS = []
+
+
+def _pairs():
+    """Which clump of the ball each quill of the coat comes out of, and none left over on either side: as the skin stretches they fan out, and nothing grows."""
+    if not _PAIRS:
+        kept = model(HALF)
+        ring, coat = [k for k in kept if k[0] == 'ring'], [k for k in kept if k[0] != 'ring']
+        far = lambda a, b: np.linalg.norm(kept[a][0] - kept[b][0]) + 14 * (1 - kept[a][1] @ kept[b][1])
+        got = {(min(ring, key=lambda a: far(a, b)), b) for b in coat}
+        got |= {(a, min(coat, key=lambda b: far(a, b))) for a in ring if a not in {g[0] for g in got}}
+        heir = {a: min((b for r, b in got if r == a), key=lambda b: far(a, b)) for a in ring}
+        _PAIRS.extend(sorted(((a, b, heir[a] == b) for a, b in got), key=lambda g: (g[0], not g[2])))
+    return _PAIRS
 
 
 def ear_in(q):

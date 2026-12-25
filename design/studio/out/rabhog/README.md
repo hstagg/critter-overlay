@@ -21,7 +21,11 @@ and all 28 halves of scenes are drawn for it too.
 `rabbit-turn`, `hedgehog-turn`: today's drawing beside the new one, then the new one from eight sides. `rabbit-moves`,
 `hedgehog-moves`: today's moves over the new ones. `rabbit-looks`, `hedgehog-looks`: every version, then clothes through a few moves.
 
-## Provisional: three things about the hedgehog that the developer has not chosen yet (25 December 2026)
+## The hedgehog: what is decided, and what is not (25 December 2026)
+
+Decided: the new quills, and the two balls. Not yet asked on its own: the hood. Being chosen: how it opens. `ball-out` opens the first way, and its face seems to
+grow out of the spines; `ball-out-b` uncurls, as three real ones do (hedgehog_study.md 3.20, H). `rabhog_unfurl.py` puts the two side by side. If B is chosen it
+takes the name `ball-out`, and `ball_up-out`, waking from the sleeping ball, opens the same way.
 
 - **New quills in every move**: rows of quills with pale tips, fewer and thicker, that stay where they grow. `HOG=old` in the environment brings the old ones back,
   in every script.
