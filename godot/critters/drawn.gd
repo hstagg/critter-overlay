@@ -28,7 +28,6 @@ const FORMAT := 1                 # of the files in art/drawn (kit_export.py). A
 const DIR := "res://art/drawn"
 const Shade := preload("res://critters/drawn.gdshader")
 const RELEASE_AFTER := 60.0
-const SPARES := 6                 # of each size, no more
 static var strip_for := 5.0      # s an unpacked strip is kept after it was last shown: longer than any rest takes to come round
 const CLOCK := 1.0 / 30.0         # s a tick lasts: every picture is held for a whole number of them
 const RESTS := {"stand": "stand-rest", "sit": "sit-rest", "loaf": "loaf-rest", "nap": "nap", "walk": "walk", "wall": "climb", "held": "held", "air": "air"}
@@ -43,9 +42,6 @@ static var _about := {}           # shape -> clips.json, made ready
 static var _index := {}           # "shape/x2" -> index.json
 static var _files := {}           # "shape/x2/clip" -> {bytes, colours, strips, at, over, used}
 static var stand_in := {}         # shape -> another folder shown in its place (the Admin page: the old heads beside the new)
-static var _spare := {}           # size -> textures no strip is using
-static var reuse := true
-static var made := 0              # textures made: the Admin page's line
 static var _hangs := {}           # "shape/hang-beanie" -> where it hangs in every picture
 static var _swept := 0.0
 static var _strips_at := 0.0
@@ -235,29 +231,13 @@ static func strip(f: Dictionary, n: int) -> ImageTexture:
 	var h := s[n * 4 + 3]
 	var raw: PackedByteArray = f.bytes.slice(s[n * 4], s[n * 4] + s[n * 4 + 1]).decompress(w * h, FileAccess.COMPRESSION_DEFLATE)
 	var im := Image.create_from_data(w, h, false, Image.FORMAT_R8, raw)
-	var t: ImageTexture
-	var spare: Array = _spare.get(Vector2i(w, h), [])
-	if spare.is_empty():
-		t = ImageTexture.create_from_image(im)
-		made += 1
-	else:
-		t = spare.pop_back()
-		t.update(im)
+	var t := ImageTexture.create_from_image(im)
 	f.up[n] = [t, now_s()]
 	var took := Time.get_ticks_usec() - t0
 	unpacked[0] += 1
 	unpacked[1] += took
 	unpacked[2] = maxi(unpacked[2], took)
 	return t
-
-
-static func _put_by(t: ImageTexture) -> void:
-	# Kept for the next strip of its size: about ten new ones a second, made and let go, is memory the graphics driver never gives back.
-	var key := Vector2i(t.get_width(), t.get_height())
-	if not _spare.has(key):
-		_spare[key] = []
-	if _spare[key].size() < SPARES:
-		_spare[key].append(t)
 
 
 static func sweep(now: float) -> void:
@@ -267,18 +247,13 @@ static func sweep(now: float) -> void:
 		for f in _files.values():
 			for n in f.up.keys():
 				if now - f.up[n][1] >= strip_for:
-					var t: ImageTexture = f.up[n][0]
 					f.up.erase(n)
-					if reuse and t.get_reference_count() == 1:      # nobody is still showing it
-						_put_by(t)
 	if absf(now - _swept) < 5.0:
 		return
 	_swept = now
 	for key in _files.keys():
 		if now - _files[key].used >= RELEASE_AFTER:
 			_files.erase(key)
-	if _files.is_empty():
-		_spare.clear()
 
 
 class Pic extends Node2D:
@@ -670,6 +645,7 @@ func _start(c: String, t0: float) -> void:
 	cur = c
 	cur_t = t0
 	from_x = position.x
+	left_at = position.x
 	stretch = 1.0
 	if goal != INF and c in [pace + "-start", pace, pace + "-stop"]:
 		var left := (goal - position.x) * face_shown / unit()
@@ -881,6 +857,8 @@ func _in_hand(dt: float) -> void:
 		if mode == "act" or mode == "loaf":
 			_go_sit()
 		goal = INF
+		if mode == "walk" and mode_left == INF:
+			mode_left = rng.randf_range(1.0, 3.0)      # it was on its way somewhere
 		slip = 0.0
 		var sat := _pose_now() == _start_of("pickup")
 		_start(way[0] if to == "held" or cur in ["held", "pickup"] else way[1], 0.0 if sat or to == "air" else 0.2)
@@ -979,6 +957,7 @@ func _show_partner() -> void:
 			h.win.move_child(ghost, 0)
 	ghost.transform = Transform2D(0.0, Vector2(o.at - h.at)) * partner.pic.get_global_transform()
 	ghost.modulate = o.spin.modulate
+	ghost.visible = minf(h.spin.modulate.a, o.spin.modulate.a) > 0.99      # see-through ones drawn twice would be darker where the windows meet
 	ghost.copy(partner.pic)
 
 
@@ -1264,5 +1243,5 @@ static func times() -> String:
 	for f in _files.values():
 		for s in f.up:
 			card += f.strips[s * 4 + 2] * f.strips[s * 4 + 3]
-	return "%d strips unpacked into %d textures, %.2f ms each, the longest %.2f ms; %d clips in memory, %.1f MB, and %.1f MB in the graphics card" % [unpacked[0], made, unpacked[1] / 1000.0 / n,
+	return "%d strips unpacked, %.2f ms each, the longest %.2f ms; %d clips in memory, %.1f MB, and %.1f MB in the graphics card" % [unpacked[0], unpacked[1] / 1000.0 / n,
 		unpacked[2] / 1000.0, _files.size(), _files.values().reduce(func(a, f): return a + f.bytes.size(), 0) / 1e6, card / 1e6]

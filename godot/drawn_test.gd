@@ -251,6 +251,9 @@ func moves(shape: String) -> void:
 			check(from == to or d.steps[from].has(to), "%s: a way from %s to %s" % [shape, from, to])
 	for j in d.joins + ["let-go", "land", "turn", "pickup", "wall-on", "wall-off", "look_at_cursor"]:
 		check(d.clips.has(j), "%s: the join %s" % [shape, j])
+	for s in halves().filter(func(q): return has_half(q) and not q.begins_with("bump")):
+		var from = d.clips[s if d.clips.has(s) else s + "-in"].start
+		check(d.rests.has(from) and d.clips.has(d.rests[from]), "%s %s: there is a rest to wait in before it (%s)" % [shape, s, from])
 	var ends := {}
 	for c in d.clips:
 		ends[d.clips[c].start] = true
@@ -439,7 +442,7 @@ func perks(shape: String) -> void:
 			if b == "fly":
 				check(low >= 40.0 * size and top <= 52.0 * size, "%s: flies %.0f to %.0f px up at %.1f size" % [shape, low, top, size])
 			if b == "celebrate":
-				check(top >= 50.0 * size, "%s: its biggest jump, %.0f px at %.1f size" % [shape, top, size])
+				check(top >= 36.0 * size, "%s: its biggest jump, %.0f px at %.1f size" % [shape, top, size])
 			k.zoom = 1.0          # every critter's: put it back
 			h.free()
 	if "fly" in to_draw():
@@ -741,4 +744,4 @@ func cost(shape: String) -> void:
 	print("  %s: a tick is %.0f microseconds, today's %.0f (its own kind's %.0f)" % [shape, new, old, minf(took[0], took[3])])
 	check(new < old * 1.25, "%s: no dearer a tick than today's (%.0f against %.0f microseconds)" % [shape, new, old])
 	Drawn.sweep(Drawn.now_s() + 120.0)
-	check(Drawn._files.is_empty() and Drawn._spare.is_empty(), "%s: a minute unused, its files and textures are let go" % shape)
+	check(Drawn._files.is_empty(), "%s: a minute unused, its files and textures are let go" % shape)

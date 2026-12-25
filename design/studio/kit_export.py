@@ -133,11 +133,9 @@ def pack(pics):
         pal[i, 1:len(C) + 1, :3] = np.round(np.clip(q[:, :3] * 255 / np.maximum(q[:, 3:], 1), 0, 255))
     out, strips, at, i, seen, todo = pal.tobytes(), [], [], 0, {}, []
 
-    up = lambda n, step: -(-n // step) * step                             # a few sizes only, so that the game can use a texture again
-
     def close():
         nonlocal out
-        h, w = up(max(q.shape[0] for q in todo), 64), up(sum(q.shape[1] for q in todo), 128)
+        h, w = max(q.shape[0] for q in todo), sum(q.shape[1] for q in todo)
         sh, x = np.zeros((h, w), np.uint8), 0
         for q in todo:
             sh[:q.shape[0], x:x + q.shape[1]] = q
@@ -240,12 +238,12 @@ def views(job):
     """Some things worn, each from one side, at zoom 3: [(file, left and top in units from where it hangs)]. Twelve to a turn at the gate."""
     sheetname, px, sides, folder, new = job
     files = [f'{folder}/{key}-{yaw}-{pitch}' for key, yaw, pitch in sides]
-    late = [i for i, f in enumerate(files) if not os.path.exists(f + '.json') or os.path.getmtime(f + '.json') < new]
-    if late:
+    late = lambda: [i for i, f in enumerate(files) if not os.path.exists(f + '.json') or os.path.getmtime(f + '.json') < new]
+    if late():
         with O.gate(quiet=True):
             wd = importlib.import_module(sheetname).wardrobe()
             K.size(px / 0.75)
-            for i in late:
+            for i in late():
                 im, x, y = wd.view(*sides[i], 3)
                 im.save(files[i] + '.png')
                 json.dump([float(x), float(y)], open(files[i] + '.json', 'w'))
