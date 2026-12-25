@@ -129,7 +129,7 @@ static func load_all() -> void:
 # start, and it never opened.
 const RECORD := {"name": "", "kind": "", "from": "", "faces": "", "sound": "", "size": 1.0, "speed": 1.0, "waddle": 1.0,
 	"squash": 1.0, "visits": 1.0, "frames": 0.0, "rev": 0.0, "made": 0.0, "enabled": true, "pop": [""], "seen": {"": 0.0}}
-const KIT := {"plan": "", "gait": "", "faces": "", "pins": {}}
+const KIT := {"plan": "", "gait": "", "faces": "", "pins": {}, "moved": {"": [0.0]}, "head": {"": 0.0}}
 const CLIPS := {"faces": "", "ground": 0.0, "stride_px": 0.0, "clips": {}}
 const CLIP := {"fps": 0.0, "loop": true, "loops": 0.0, "head": {"": [0.0]}}
 
@@ -139,7 +139,8 @@ static func _read_extras(d: Dictionary) -> void:
 	var moving: bool = d.has("frames")
 	SaveFile.fit_record(d, RECORD)
 	if moving and not int(d.get("frames", -1)) in range(MAX_FRAMES + 1):
-		d["frames"] = mini(DirAccess.get_files_at(str(d["_dir"]).path_join("frames")).size(), MAX_FRAMES)
+		var strip := str(d["_dir"]).path_join("frames")
+		d["frames"] = mini(DirAccess.get_files_at(strip).size(), MAX_FRAMES) if DirAccess.dir_exists_absolute(strip) else 0
 	var files := {"kit": ["kit.json", "_kit"], "frames": ["clips.json", "_clips"]}
 	if files.has(kind(d)):
 		var f: Array = files[kind(d)]
@@ -147,8 +148,17 @@ static func _read_extras(d: Dictionary) -> void:
 		var j = JSON.parse_string(_read(path)) if FileAccess.file_exists(path) and FileAccess.open(path, FileAccess.READ).get_length() <= 256 * 1024 else null
 		d[f[1]] = j if typeof(j) == TYPE_DICTIONARY else {}
 	if d.has("_kit"):
-		SaveFile.fit_record(d["_kit"], KIT)
-		var pins: Dictionary = d["_kit"].get("pins", {})
+		var kit: Dictionary = d["_kit"]
+		var had: bool = kit.has("pins")
+		SaveFile.fit_record(kit, KIT)
+		if had and not kit.has("pins"):
+			kit["pins"] = {}
+			for p in KitData.plan(kit).get("pins", []):
+				kit.pins[p] = []
+		for p in kit.get("moved", {}).keys():
+			if kit.moved[p].size() < 2:
+				kit.moved.erase(p)
+		var pins: Dictionary = kit.get("pins", {})
 		for p in pins:   # (a damaged one is still named: it goes to its usual place)
 			pins[p] = SaveFile.fit(pins[p], [0.0], [])
 	if d.has("_clips"):
