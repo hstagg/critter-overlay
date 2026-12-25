@@ -237,7 +237,7 @@ def without(it, hangs):
     return dict(it, scene=scene)
 
 
-def hung(f, a, out=2.0, low=7.0):
+def on_string(f, a, out=2.0, low=7.0):
     """The place at angle a (90 in front) on a string round the neck, lying lower in front; up under the back of a head that has no neck."""
     rx, rz, drop = f['neck']
     return v3((rx + out) * math.cos(a), -drop - 4 - low * max(0.0, math.sin(a)) ** 2 + 0.5 * f['tuft'] * max(0.0, -math.sin(a)), (rz + out + 2) * math.sin(a))
@@ -248,9 +248,9 @@ small = lambda f: min(1.0, f['neck'][0] / 41)                                   
 
 def collar(s, R, f, part='band', thick=6.4):
     s.group('band', k=0.6)
-    pts = [R @ hung(f, a, 0, 5) for a in np.linspace(0, 2 * math.pi, 27)]
+    pts = [R @ on_string(f, a, 0, 5) for a in np.linspace(0, 2 * math.pi, 27)]
     loop(s, 'band', pts, thick, part)
-    return hung(f, math.pi / 2, 0, 5) + v3(0, 0, thick)
+    return on_string(f, math.pi / 2, 0, 5) + v3(0, 0, thick)
 
 
 def bell(s, R, f):
@@ -277,8 +277,8 @@ def charm(s, R, f):
     n, z = 26, small(f)
     for i in range(n):
         s.group('b%d' % i, k=0.5)
-        s.egg('b%d' % i, R @ hung(f, 2 * math.pi * (i + 0.5) / n, 3, 11 * z), (3.3, 3.3, 3.3), R, part='bead')
-    p = hung(f, math.pi / 2, 3, 11 * z)
+        s.egg('b%d' % i, R @ on_string(f, 2 * math.pi * (i + 0.5) / n, 3, 11 * z), (3.3, 3.3, 3.3), R, part='bead')
+    p = on_string(f, math.pi / 2, 3, 11 * z)
     s.group('coin', k=1)
     s.egg('coin', R @ (p + v3(0, -14, 3) * z), v3(14.5, 14.5, 5) * z, R @ rot(0, 4), part='coin', rest=((0, 0, 0), (14.5, 14.5, 5)))
 
@@ -308,7 +308,7 @@ def lei(s, R, f):
     """One thick ring of flowers, every other one a little higher."""
     for i in range(LEIS):
         a = 2 * math.pi * (i + 0.5) / LEIS
-        p = hung(f, a, 5, 7)
+        p = on_string(f, a, 5, 7)
         flower(s, 'f%d' % i, R @ p, R @ K.aim(v3(0, 1, 0), v3(math.cos(a), 0.10, math.sin(a))), 0.285 * f['neck'][0] + 1.3, 'p%d' % (i % 4))
 
 
@@ -319,7 +319,7 @@ def beads(n, size, parts):
     def build(s, R, f):
         for i in range(n):
             s.group('b%d' % i, k=0.5)
-            s.egg('b%d' % i, R @ hung(f, 2 * math.pi * (i + 0.5) / n, 3, 9), (size,) * 3, R, part=parts[i % len(parts)], rest=((0, 0, 0), (size,) * 3))
+            s.egg('b%d' % i, R @ on_string(f, 2 * math.pi * (i + 0.5) / n, 3, 9), (size,) * 3, R, part=parts[i % len(parts)], rest=((0, 0, 0), (size,) * 3))
     return build
 
 
@@ -344,7 +344,7 @@ SWIM = K.Look('#FFFFFF', {'red': '#E2554F'})
 def bubbles(s, R, f):
     s.group('scarf', k=0.6)
     a = np.linspace(0, 2 * math.pi, 31)
-    pts = [R @ (hung(f, t, 1, 4)) for t in a]
+    pts = [R @ (on_string(f, t, 1, 4)) for t in a]
     for i, (p, q) in enumerate(zip(pts, pts[1:])):
         s.limb('scarf', p, q, 9.5, 9.5, part='scarf', rest=((0, i * 7.2, 0), 7.2))
 
@@ -361,7 +361,7 @@ BUBBLE = K.Look('#5FB7D9', {}, [('#FFFFFF', ('scarf',), blobs)])
 def knitted(s, R, f):
     rx, rz, drop = f['neck']
     s.group('scarf', k=0.6)
-    loop(s, 'scarf', [R @ hung(f, t, 0, 4) for t in np.linspace(0, 2 * math.pi, 27)], 10, 'scarf')
+    loop(s, 'scarf', [R @ on_string(f, t, 0, 4) for t in np.linspace(0, 2 * math.pi, 27)], 10, 'scarf')
     s.group('end', k=2)
     s.limb('end', R @ v3(-rx * 0.45, -drop - 8, rz + 6), R @ v3(-rx * 0.56, -drop - 8 - 24 * small(f) ** 2, rz + 4), 8.5, 10.5, flat=0.55, near=R @ v3(0, 0, 1), part='end', rest=((0, 0, 0), 32))
 
@@ -482,6 +482,41 @@ def shell_cape(z):
     return item
 
 
+def shell_sword(z):
+    """The turtle's is slung on the side of its house, hilt forward, on a strap over the top: under its chin there was no room to see it."""
+    def item(f):
+        def scene(R):
+            s = K.Scene()
+            s.group('shell', k=2)
+            s.egg('shell', v3(0, 0, 0), DOME * z, R, part='shell', cut=[(v3(0, -1, 0), 0.0, 2.0)])
+            s.egg('shell', R @ (v3(0, -9, 0) * z), v3(113, 13, 111) * z, R, part='shell')
+            way = unit(v3(-0.80, 0.56, 0.04))
+            on_it = lambda w: w / np.linalg.norm(w / DOME)                       # the dome's skin that way
+            n = unit(on_it(way) / DOME ** 2)
+            u = unit(v3(0, -0.30, -0.95) - n * (n @ v3(0, -0.30, -0.95)))        # from the hilt to the point
+            m, across = 1.12, np.cross(n, u)
+            a = on_it(way) + n * 9 - u * 40 * m
+            at = lambda v: R @ (v * z)
+            side = R @ n
+            s.group('strap', k=1)
+            arc = [on_it(unit(v3(math.sin(q), math.cos(q), 0.02))) * 1.025 for q in np.linspace(-1.42, 1.42, 41)]
+            for p, q in zip(arc, arc[1:]):
+                s.limb('strap', at(p), at(q), 3.6 * z, 3.6 * z, part='strap')
+            r = 9.5 * m
+            s.group('blade', k=1)
+            s.limb('blade', at(a + u * 22 * m), at(a + u * 68 * m), r * z, r * z, flat=0.6, near=side, part='blade', rest=((0, 0, 0), 80))
+            s.limb('blade', at(a + u * 68 * m), at(a + u * 86 * m), r * z, 2 * z, flat=0.6, near=side, part='blade', rest=((0, 0, 0), 80))
+            s.group('grip', k=1)
+            s.limb('grip', at(a - u * 2 * m), at(a + u * 17 * m), 6 * m * z, 6 * m * z, part='grip', rest=((0, 0, 0), 19))
+            s.group('pommel', k=1)
+            s.egg('pommel', at(a - u * 7 * m), v3(7.5, 7.5, 7.5) * m * z, R, part='pommel')
+            s.group('guard', k=2)
+            s.limb('guard', at(a + u * 19 * m - across * 18 * m), at(a + u * 19 * m + across * 18 * m), 6 * m * z, 6 * m * z, part='guard')
+            return s, W2.BLADE
+        return dict(kind='neck', scene=scene, look=W2.SWORD, anchor=(0, 0, 0), tall=f['tall'], shell=v3(0, RIM_TOP - 30, -100) * z)
+    return item
+
+
 OURS = {'star_cape': necklace(duck_cape, CAPE, ['cape', 'collar', 'pin']), 'toy_sword': necklace(sword, W2.SWORD, W2.BLADE), 'jester_hat': hat(jester, W2.JESTER, ['cap', 'rim', 'left', 'right', 'mid', 'bellleft', 'bellright', 'bellmid'])}
 SHELLS = dict(turtle=1.0, turtle_sprout=1.0, turtle_hatchling=0.84)
 FINE = ('star_cape', 'toy_sword')                                               # far from where they hang, so each picture is only 5 degrees from the next
@@ -560,7 +595,7 @@ class Clothes(Wardrobe):
 
 def wardrobe(sp, names=None):
     f = FIT[sp]
-    items = {n: {**W.ITEMS, **W2.ITEMS, **OURS, **({'star_cape': shell_cape(SHELLS[sp])} if sp in SHELLS else {}), **ITEMS}[n](f) for n in names or ITEMS}      # the otter chat's fit ours by the same numbers
+    items = {n: {**W.ITEMS, **W2.ITEMS, **OURS, **({'star_cape': shell_cape(SHELLS[sp]), 'toy_sword': shell_sword(SHELLS[sp])} if sp in SHELLS else {}), **ITEMS}[n](f) for n in names or ITEMS}      # the otter chat's fit ours by the same numbers
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
     if sp == 'duckling':
         items.update(PUDDLE)

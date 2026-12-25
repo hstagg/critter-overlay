@@ -27,3 +27,4 @@ CLIPS['look_at_cursor'] = Clip(lambda t: turtle_desk.look_at(*turtle_desk.AT[min
 flying(CLIPS, (0.40, 1.0), 0.60)
 lofted(CLIPS['celebrate'], ('fly', 'fry', 'bly', 'bry'), ('y',), 1.72)
 
+

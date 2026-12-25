@@ -387,6 +387,12 @@ def flying(clips, up, down):
     clips['fly_down'].path = lambda t: (0.0, -FLIGHT * min(1.0, t / down) ** 2)
 
 
+def level(clip):
+    """It goes along the floor and nowhere else."""
+    along = clip.path
+    clip.path = lambda t: (along(t)[0], 0.0)
+
+
 def lofted(clip, feet, others, gain):
     """The same jump, but its height is the way the whole critter goes and not in its pose, and `gain` times as high."""
     pose = clip.pose
