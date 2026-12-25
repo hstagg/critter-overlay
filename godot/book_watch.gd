@@ -44,8 +44,15 @@ func moved(h, b: String) -> void:
 
 func met(scene: String, a, b, p) -> void:
 	keep("pair:" + scene, [a, b])
+	if p != null:
+		moments(p, a, b)
+
+
+func moments(p, a, b) -> void:
+	# Something rarer inside a scene, once each time it happens.
 	for m in Book.MOMENTS:
-		if p != null and Book.MOMENTS[m][0] == scene and p.get_meta(Book.MOMENTS[m][1], false):
+		if Book.MOMENTS[m][0] == p.name and p.get_meta(Book.MOMENTS[m][1], false) and not p.has_meta("kept_" + str(m)):
+			p.set_meta("kept_" + str(m), true)
 			keep("moment:" + str(m), [a, b])
 
 

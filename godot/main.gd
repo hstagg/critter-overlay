@@ -1067,7 +1067,8 @@ func _on_early_gift(index: int, berries: int) -> void:
 		"%s berries to spend in the Shop." % SettingsWindow._thousands(berries))
 
 
-func _on_tail_nip() -> void:
+func _on_tail_nip(p) -> void:
+	book_watch.moments(p, p.a, p.b)   # at the bite, as its berries are: the ring may yet be cut short
 	# Two dragons in their ring, and one nipped the other's tail (dragon_pairs.gd): very rare.
 	var berries: int = economy.tail_nip()
 	print("TAIL NIP +", berries)

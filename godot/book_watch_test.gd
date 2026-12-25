@@ -181,7 +181,11 @@ func _initialize() -> void:
 	w.met("dragon_ring", jade, azure, ring)
 	check(book.has("pair:dragon_ring") and not book.has("moment:tail_nip"), "a ring with no nip ticks the ring")
 	ring.set_meta("nipped", true)
+	var rings := int(book["pair:dragon_ring"].count)
+	w.moments(ring, jade, azure)
+	check(book.has("moment:tail_nip") and int(book["pair:dragon_ring"].count) == rings, "a nip ticks its page at the bite, though the ring may be cut short")
 	w.met("dragon_ring", jade, azure, ring)
+	check(int(book["moment:tail_nip"].count) == 1 and int(book["pair:dragon_ring"].count) == rings + 1, "and once only, when the ring ends whole")
 	check(book.has("moment:tail_nip") and int(book["moment:tail_nip"].best) == 6, "one with a nip ticks the nip too")
 
 	# main.gd, which cannot be run headless, joins all this to the game: every
