@@ -3,6 +3,7 @@ extends "res://critters/drawn.gd"
 ## Its walk is v2.0's slide: every so often it breaks into a run, throws itself down and glides on its belly, and is up and
 ## walking again without a stop.
 
+const ROW := {"window": 300.0}   # a tall hat, at the top of a jump for joy
 const SLIDE := ["lope-in", "slide-in", "slide", "slide", "slide-out"]
 
 var slide_in := 4.0               # s of walking before the next one

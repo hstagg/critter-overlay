@@ -37,7 +37,8 @@ _art, _base = {}, {}
 def art(species, item):
     """-> the drawing's cut-out, and where its left and top are, in its own units."""
     if species not in _art:
-        _art[species] = np.load(os.path.join(K.HERE, 'out', 'flat', species + '.npz'))
+        with np.load(os.path.join(K.HERE, 'out', 'flat', species + '.npz')) as z:       # all at once: workers would share the open file, and its place in it
+            _art[species] = dict(z)
     return Image.fromarray(_art[species][item]), *_art[species][item + '.at']
 
 
