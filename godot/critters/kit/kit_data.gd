@@ -21,8 +21,10 @@ extends RefCounted
 ##   ear-l, ear-r, eyes, mouth-open, nose, wing  pivots of those parts
 ## Only a plan's required pins must be there; the rest have defaults.
 ##
-## This file is pure: it preloads nothing of the game, so customs.gd can.
+## This file is pure: it preloads nothing of the game but svg_clean.gd, which
+## is too, so customs.gd can.
 
+const Clean := preload("res://svg_clean.gd")
 const PART_SCALE := 0.75       # critter.gd's: SVG units -> texture pixels
 const FRAME := Vector2(300, 280)
 const BASE := Vector2(150, 262)
@@ -140,14 +142,14 @@ static func image(folder: String, part: String) -> Image:
 		var c := Image.load_from_file(cached)
 		if c != null and not c.is_empty():
 			return c
-	var img := Image.new()
-	if src.ends_with(".svg"):
-		if img.load_svg_from_string(FileAccess.get_file_as_string(src), PART_SCALE) != OK:
-			return null
-	else:
-		img = Image.load_from_file(src)
+	var img := _read(src)
+	if img == null:
+		# Damaged: the picture made from it before may still be there.
+		printerr("CUSTOM can't read ", src)
+		img = Image.load_from_file(cached) if FileAccess.file_exists(cached) else null
 		if img == null or img.is_empty():
-			return null
+			img = Image.create(roundi(FRAME.x * PART_SCALE), roundi(FRAME.y * PART_SCALE), false, Image.FORMAT_RGBA8)
+		return img
 	img.convert(Image.FORMAT_RGBA8)
 	var want := Vector2i((FRAME * PART_SCALE).round())
 	if img.get_size() != want:
@@ -162,6 +164,19 @@ static func image(folder: String, part: String) -> Image:
 	if f != null:
 		f.store_string(stamp)
 	return img
+
+
+static func _read(src: String) -> Image:
+	# A part's drawing, or null if it is damaged. An SVG goes through
+	# svg_clean.gd, whose text is always well formed: Godot 4.7.2 crashes on
+	# one cut off inside a tag, as a power cut can leave it.
+	if not src.ends_with(".svg"):
+		var png := Image.load_from_file(src)
+		return png if png != null and not png.is_empty() else null
+	var text := FileAccess.get_file_as_string(src)
+	var svg: String = Clean.clean(text).svg if text.contains("</svg>") else ""
+	var img := Image.new()
+	return img if svg != "" and img.load_svg_from_string(svg, PART_SCALE) == OK and not img.is_empty() else null
 
 
 static func tinted(img: Image, k: float, shift_units := 0.0) -> Image:
