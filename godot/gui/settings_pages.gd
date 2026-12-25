@@ -1866,8 +1866,8 @@ func _edition_section() -> Control:
 	tl.add_child(UI.label({"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which], 17, c.ink, 600, true))
 	t.add_child(tl)
 	var d := UI.label({
-		"free": "Every critter, the Collection, the Shop and pictures of your own. The full edition adds the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment, yours for good.",
-		"full": "Everything is yours: the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. Thank you.",
+		"free": "Ten kinds of critter, the whole Shop and pictures of your own. The full edition adds the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment, yours for good.",
+		"full": "Everything is yours: the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. Thank you.",
 		"founder": "You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Thank you.",
 	}[which], 13, c.ink2, 400)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

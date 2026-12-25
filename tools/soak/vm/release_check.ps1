@@ -58,6 +58,8 @@
 #           version marks the PC a Founder (edition.json) and holds nothing
 #           back: started with --edition-probe, the Studio opens and a 4th
 #           homemade critter is kept (and removed again)
+#   dragon  that Founder is owed the dragon's one thank-you visit: with
+#           somebody at the PC it comes, and edition.json says it has
 #   remove  uninstalled, keeping the data, while the app runs with its crash
 #           report up: it saves and quits before it goes. The report takes
 #           the uninstaller's first request to close (installer-v3.iss
@@ -341,6 +343,9 @@ public class CritterScreen {
   [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
 
+  // The mouse moved a little and back, so the app sees somebody at the PC.
+  public static void Nudge() { mouse_event(1, 3, 0, 0, UIntPtr.Zero); mouse_event(1, unchecked((uint)-3), 0, 0, UIntPtr.Zero); }
+
   // A film's stand-in: a borderless window the size of the primary screen,
   // all one colour, in front for `seconds`. The screen is captured `after`
   // seconds in. It is clicked once, as a person clicks their film, which is
@@ -522,6 +527,13 @@ try {
     $ok = $start.StartsWith("START Critter Overlay $Version |") -and $start.Contains("native layer loaded") -and $err -eq "" -and (Running).Count -eq 1
     Say "start" $ok $(if ($ok) { $start } else { "running: $((Running).Count); log: '$start' $err" })
 
+    # --- dragon -------------------------------------------------------------
+    # It waits for somebody to be here: the mouse is moved, as a player's is.
+    $came = Wait-Until { [CritterScreen]::Nudge(); (Log-Line "THANK-YOU DRAGON") -ne "" } 60
+    Start-Sleep -Seconds 2
+    $ed = Read-Json "$data\edition.json"
+    Say "dragon" ($came -and $null -ne $ed -and $ed.dragon_sent -eq $true) "the thank-you dragon came: $came; edition.json dragon_sent: $(if ($ed) { $ed.dragon_sent } else { 'missing' })"
+
     # --- founder ------------------------------------------------------------
     $ed = Read-Json "$data\edition.json"
     $probe = Probe
@@ -701,7 +713,7 @@ try {
     # --- free ---------------------------------------------------------------
     $ed = Read-Json "$data\edition.json"
     $probe = Probe
-    $ok = $null -ne $ed -and $ed.founder -eq $false -and $probe.Contains("edition=free studio=refused fourth=refused locks=3")
+    $ok = $null -ne $ed -and $ed.founder -eq $false -and $ed.dragon_sent -ne $true -and $probe.Contains("edition=free studio=refused fourth=refused locks=3")
     Say "free" $ok "edition.json founder: $(if ($ed) { $ed.founder } else { 'missing' }); $(if ($probe) { $probe } else { 'no PROBE line in the log' })"
 
     # --- code ---------------------------------------------------------------
