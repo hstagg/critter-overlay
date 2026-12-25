@@ -368,7 +368,7 @@ def wardrobe(sp):
     items.update(borrowed(f))
     if sp == 'squirrel':
         from squirrel_model import HEAD_SHARE, SKULL
-        items = {n: longer(it, SKULL, HEAD_SHARE) if it['kind'] in ('head', 'globe') and n.rstrip('+') not in ROUNDED else it for n, it in items.items()}
+        items = {n: longer(it, SKULL, HEAD_SHARE) if it['kind'] == 'head' and n.rstrip('+') not in ROUNDED else it for n, it in items.items()}
     items.update(F.items(sp, f))
     items.update({f'{n}-{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('shapes', ()))})
     items.update({f'{n}-e{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('ends', ()))})
