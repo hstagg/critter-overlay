@@ -105,9 +105,9 @@ def model(pose, kind='common'):
         u = 0.06 + 0.94 * out
         f = o + Rb @ ((1 - u) ** 2 * hid + 2 * u * (1 - u) * way + u ** 2 * g) * Z
         f[1] = max(f[1], min(0.0, p[k + 'y']))
-        if door > 0:                                                # the forearm folded across the doorway, just inside it
-            f = f * (1 - door) + W(-sx * 6, 2 + (6 if sx > 0 else 0), 84 + (5 if sx > 0 else 0)) * door
-        Rf = ry(p['yaw'] - sx * 10 + sx * 55 * door) @ rx(p[k + 'p'])
+        if door > 0:                                                # the paws side by side on the sill. Crossed, they were a dark box with something curled up in it
+            f = f * (1 - door) + W(sx * 22, 1, 89) * door
+        Rf = ry(p['yaw'] - sx * 10 + sx * 14 * door) @ rx(p[k + 'p'])
         sole = f + Rf @ np.array([0, 9.0, 0])
         r0 = 16.0 * (0.8 + 0.2 * out)
         n = 'leg-' + k
@@ -118,7 +118,7 @@ def model(pose, kind='common'):
         under[1] = max(under[1], 14.0)
         b.curve(n, [hip, mid * (1 - w) + under * w, sole + Rf @ np.array([0, 5, 0])], [17, 15.5, 15], n=2, part='leg')
         b.egg(n, sole, (r0 + 0.5, 11.5, r0 + 2.5), Rf, part='leg', cut=[((0, -1, 0), 9.0)])
-        if (K.camera() @ b.at(Rf @ np.array([0, 0.1, 1])))[2] > 0.25 and out > 0.3:
+        if (K.camera() @ b.at(Rf @ np.array([0, 0.1, 1])))[2] > 0.25 and (out > 0.3 or door > 0.6):
             for x in (-7, 0, 7):
                 q = [Rf @ np.array([x, y, math.sqrt(max(0, 1 - (x / (r0 + 0.5)) ** 2 - (y / 11.5) ** 2)) * (r0 + 2.5)]) for y in (-7.5, -5, -2.5)]
                 b.mark([sole + v for v in q], 2.2, None, 0.7)

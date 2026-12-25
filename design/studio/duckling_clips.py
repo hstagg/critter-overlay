@@ -24,6 +24,7 @@ CLIPS['look_at_cursor'] = Clip(lambda t: duckling_desk.look_at(*duckling_desk.AT
 flying(CLIPS, (0.55, 0.9), 0.38)
 lofted(CLIPS['celebrate'], ('lu', 'ru'), ('y', 'hu'), 1.42)
 level(CLIPS['stand_to_walk'])
+CLIPS['wake'].pose = (lambda f: lambda t: dict(f(t), fluff=min(f(t)['fluff'], 0.55)))(CLIPS['wake'].pose)                # its down is half up: on the head that made corners, not down
 _off = CLIPS['wall_off']                                                        # over 0.6 s: then no step off the wall is longer than the game allows
 CLIPS['wall_off'] = Clip(lambda t: _off.pose(t * _off.T / 0.6), 0.6, _off.a, _off.b, fps=30, path=lambda t: _off.path(t * _off.T / 0.6), note=_off.note)
 
