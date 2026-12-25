@@ -28,7 +28,7 @@ from kit_wear import Wardrobe, seen
 from kitten_wear import HAT, SCARF
 from duckling_wear import glasses as spectacles
 from ottsq_wardrobe import disc, hat, loop, on, ring, star
-from turtle_model import DOME, RIM_TOP
+from turtle_model import DOME, RIM_TOP, TALL
 
 LINE, RED, GOLD = '#6B4A3A', '#E4505C', '#FFCF5C'
 
@@ -517,7 +517,7 @@ def shell_sword(z):
     return item
 
 
-OURS = {'star_cape': necklace(duck_cape, CAPE, ['cape', 'collar', 'pin']), 'toy_sword': necklace(sword, W2.SWORD, W2.BLADE), 'jester_hat': hat(jester, W2.JESTER, ['cap', 'rim', 'left', 'right', 'mid', 'bellleft', 'bellright', 'bellmid'])}
+OURS = {'star_cape': necklace(duck_cape, CAPE, ['cape', 'collar', 'pin']), 'toy_sword': necklace(sword, W2.SWORD, W2.BLADE), 'jester_hat': loose(jester, W2.JESTER, ['cap', 'rim', 'left', 'right', 'mid', 'bellleft', 'bellright', 'bellmid'], ('left', 'right', 'mid', 'bellleft', 'bellright', 'bellmid'))}
 SHELLS = dict(turtle=1.0, turtle_sprout=1.0, turtle_hatchling=0.84)
 FINE = ('star_cape', 'toy_sword')                                               # far from where they hang, so each picture is only 5 degrees from the next
 
@@ -539,6 +539,15 @@ def turned(r, v):
     """A place that goes round with a part of the record: v from its middle."""
     *at, size, yaw, pitch, tilt = r
     return v3(at) + (rot(yaw, pitch, tilt) @ v3(v))
+
+
+def doorway(yaw, pitch):
+    """The edge of the tall doorway as it looks from the middle of a dome turned that way, down to its sill."""
+    out, (mid, wide, high) = [], TALL
+    for x, y in [(wide, -RIM_TOP), *((wide * math.cos(q), mid + high * math.sin(q) - RIM_TOP) for q in np.linspace(0, math.pi, 25)), (-wide, -RIM_TOP)]:
+        z = DOME[2] * math.sqrt(max(0.0, 1 - (x / DOME[0]) ** 2 - (max(0.0, y) / DOME[1]) ** 2))
+        out.append((rot(yaw, pitch) @ v3(x, y, z))[:2])
+    return out
 
 
 class Things(dict):
@@ -569,17 +578,14 @@ class Clothes(Wardrobe):
         return here
 
     def view(self, name, yaw, pitch, zoom):
-        """`hat@x,y`: as much of it as is inside a shell whose middle is that far from where it hangs."""
+        """`hat@x,y,yaw,pitch`: as much of it as shows in the doorway of a shell turned that way, whose middle is that far from where it hangs."""
         base, _, at = name.partition('@')
         if not at or (name, yaw, pitch, zoom) in self.views:
             return super().view(base, yaw, pitch, zoom) if not at else self.views[name, yaw, pitch, zoom]
         im, dx, dy = super().view(base, yaw, pitch, zoom)
-        cx, cy = map(float, at.split(','))
-        s, R, m = K.PX * zoom, 100 * self.dome, Image.new('L', im.size)
-        px = lambda x, y: ((x - dx) * s, (dy - y) * s)
-        d = ImageDraw.Draw(m)
-        d.ellipse([*px(cx - R, cy + R), *px(cx + R, cy - R)], fill=255)
-        d.rectangle([*px(cx - 1.12 * R, cy), *px(cx + 1.12 * R, cy - 300)], fill=255)
+        cx, cy, a, b = map(float, at.split(','))
+        s, m = K.PX * zoom, Image.new('L', im.size)
+        ImageDraw.Draw(m).polygon([((cx + x * self.dome - dx) * s, (dy - cy - y * self.dome) * s) for x, y in doorway(a, b)], fill=255)
         out = Image.new('RGBA', im.size)
         out.paste(im, (0, 0), ImageChops.multiply(m, im.getchannel('A')))
         self.views[name, yaw, pitch, zoom] = out, dx, dy
@@ -674,11 +680,11 @@ def hung(wd, n, mod, clip, k, rs, left=False):
     if hid and away:
         return None                                                              # the shell hides it
     n = n + '-low' if hid and n + '-low' in wd.items else n
-    if wd.dome and not r.get('neck'):                                          # drawn into the shell: nothing of it can stick out of the shell
+    if hid:                                                                    # in the shell: it can be seen in the doorway and nowhere else
         mid, lean = turned(r['chest'], v3(0, RIM_TOP - 30, -100) * wd.dome), math.radians(seen(r, 'head')[6])
         x, y = mid[0] - r['crown'][0], mid[1] - r['crown'][1]
         x, y = x * math.cos(lean) - y * math.sin(lean), x * math.sin(lean) + y * math.cos(lean)          # as the hat has it, before it leans
-        return f'{n}@{round(x / 4) * 4},{round(y / 4) * 4}', r, HATS, None
+        return f"{n}@{round(x / 4) * 4},{round(y / 4) * 4},{round(r['chest'][4] / 5) * 5},{round(r['chest'][5] / 8) * 8}", r, HATS, None
     return n, r, TOP if n in STANDS and abs(r['head'][4]) < 60 else HATS, None          # thin things that stand up: with the head in front of the shell, all of them is in front of it
 
 
