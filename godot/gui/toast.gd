@@ -161,7 +161,7 @@ func show_note(icon: Texture2D, kicker: String, title: String, sub: String, acce
 	var edge: Color = Color(accent) if accent != "" else c.accent
 	var well := _well(c.surface, c.outline)
 	var ic := UI.icon(icon)
-	if icon != null and icon.get_width() > 60:
+	if icon != null and maxi(icon.get_width(), icon.get_height()) > 60:
 		# A critter's own picture (the Studio's Saved note) is far bigger than
 		# the ring, and covered the words: it fits inside.
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

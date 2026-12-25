@@ -77,7 +77,7 @@ static func stage(path: String) -> Dictionary:
 	if err != "":
 		return _fail(err)
 	var note := ""
-	if raw.size() == 1 and str(raw.keys()[0]).begins_with("act-"):
+	if raw.size() == 1 and not raw.has("walk"):   # also one called idle or sit: the page says any name will do
 		var only: String = raw.keys()[0]
 		if raw[only].size() == 1:
 			return _fail("That's one still picture: Use a picture makes a critter from it. If it's a sprite sheet, press Cut a sprite sheet.")
