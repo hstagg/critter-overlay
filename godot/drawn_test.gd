@@ -251,6 +251,9 @@ func moves(shape: String) -> void:
 			check(from == to or d.steps[from].has(to), "%s: a way from %s to %s" % [shape, from, to])
 	for j in d.joins + ["let-go", "land", "turn", "pickup", "wall-on", "wall-off", "look_at_cursor"]:
 		check(d.clips.has(j), "%s: the join %s" % [shape, j])
+	for s in halves().filter(func(q): return has_half(q) and not q.begins_with("bump")):
+		var from = d.clips[s if d.clips.has(s) else s + "-in"].start
+		check(d.rests.has(from) and d.clips.has(d.rests[from]), "%s %s: there is a rest to wait in before it (%s)" % [shape, s, from])
 	var ends := {}
 	for c in d.clips:
 		ends[d.clips[c].start] = true

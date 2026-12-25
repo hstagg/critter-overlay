@@ -268,6 +268,9 @@ static func sweep(now: float) -> void:
 			for n in f.up.keys():
 				if now - f.up[n][1] >= strip_for:
 					var t: ImageTexture = f.up[n][0]
+					if t.get_reference_count() > 2:                 # still on the screen: a hat on one that sleeps
+						f.up[n][1] = now
+						continue
 					f.up.erase(n)
 					if reuse and t.get_reference_count() == 1:      # nobody is still showing it
 						_put_by(t)
@@ -670,6 +673,7 @@ func _start(c: String, t0: float) -> void:
 	cur = c
 	cur_t = t0
 	from_x = position.x
+	left_at = position.x
 	stretch = 1.0
 	if goal != INF and c in [pace + "-start", pace, pace + "-stop"]:
 		var left := (goal - position.x) * face_shown / unit()
@@ -881,6 +885,8 @@ func _in_hand(dt: float) -> void:
 		if mode == "act" or mode == "loaf":
 			_go_sit()
 		goal = INF
+		if mode == "walk" and mode_left == INF:
+			mode_left = rng.randf_range(1.0, 3.0)      # it was on its way somewhere
 		slip = 0.0
 		var sat := _pose_now() == _start_of("pickup")
 		_start(way[0] if to == "held" or cur in ["held", "pickup"] else way[1], 0.0 if sat or to == "air" else 0.2)
@@ -979,6 +985,7 @@ func _show_partner() -> void:
 			h.win.move_child(ghost, 0)
 	ghost.transform = Transform2D(0.0, Vector2(o.at - h.at)) * partner.pic.get_global_transform()
 	ghost.modulate = o.spin.modulate
+	ghost.visible = minf(h.spin.modulate.a, o.spin.modulate.a) > 0.99      # see-through ones drawn twice would be darker where the windows meet
 	ghost.copy(partner.pic)
 
 
