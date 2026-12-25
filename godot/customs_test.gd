@@ -454,6 +454,13 @@ func own_sounds(root: String) -> void:
 		f.store_buffer(bad)
 		f.close()
 		check(Customs.check_sound(store.path_join("bad.wav")) == "" and Customs.wav(store.path_join("bad.wav")).data == whole, "one that says it is %d bytes is read to its end" % n)
+	# So can a tag's: Godot made room for all it said, here 1 GB.
+	var tag := "LIST".to_ascii_buffer() + PackedByteArray([16, 0, 0, 0]) + "INFOISFT".to_ascii_buffer() + PackedByteArray([0, 0, 0, 64, 65, 65, 65, 65])
+	var before := OS.get_static_memory_peak_usage()
+	f = FileAccess.open(store.path_join("bad.wav"), FileAccess.WRITE)
+	f.store_buffer(good.slice(0, says) + tag + good.slice(says))
+	f.close()
+	check(Customs.wav(store.path_join("bad.wav")).data == whole and OS.get_static_memory_peak_usage() - before < 100000000, "one with a tag that says it is 1 GB takes no more than it has")
 	for n in [0, 11, 12, 30, says + 4]:
 		f = FileAccess.open(store.path_join("bad.wav"), FileAccess.WRITE)
 		f.store_buffer(good.slice(0, n))
