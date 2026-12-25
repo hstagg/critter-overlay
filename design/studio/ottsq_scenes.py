@@ -13,10 +13,10 @@ from kit_act import blink, both, bump, hold, wave
 from ottsq_tools import HANDS, TAU, but, move
 
 
-def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, line=(95.0, 95.0), cheek=(104.0, -5.0), press=5.0):
+def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, line=(95.0, 95.0), cheek=(104.0, -5.0), press=5.0, quick=False):
     """turned: the pose of sitting half turned to the right (B's way of facing the other). low: how far down it can bow. line: how high
     its nose meets the other's, as A and as B. cheek: how high it washes as A, and how far its head drops to offer a cheek as B. press: how far
-    inside the edge of its head the other's begins, in a bump."""
+    inside the edge of its head the other's begins, in a bump. quick: it bumps out of a run, not a walk."""
     H, C, P, SH, SC, SP = (q[n] for q in (STAND, SIT) for n in ('head', 'chest', 'hip'))
     st = lambda **k: _rel(STAND, k)
     si = lambda **k: _rel(SIT, k)
@@ -117,7 +117,7 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
     PAST = but(LEAN, lean=LEAN['lean'] + 3, head=tuple(a + b for a, b in zip(LEAN['head'], (3, -3, 0))), hroll=LEAN['hroll'] + 4)           # it leans too far, and settles
     c = K.camera() @ K.v3(model(LEAN).record['head'][0])
     r_l = c[0] + SKULLX(model) * 0.985
-    parts = [book[n] for n in ('walk-start', 'sit-down') if n in book]           # a step nearer, and down: one with a long nose starts further off
+    parts = [book[n] for n in (('walk-start', 'sit-down-moving') if 'sit-down-moving' in book else ('sit-down',))]           # a step nearer, and down: one with a long nose starts further off
     T0 = sum(c.T for c in parts)
 
     def in_a(t):
@@ -159,8 +159,8 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
     poses['bonk'] = BONK
     r_k = max(edge(BONK), mouth(BONK)[0]) - press
 
-    go_in = 'run' if 'run' in poses else 'stand'                             # out of its own walk; heads touch at 0.10, as the whole cast's do
-    near = 29.5 if go_in == 'run' else 12.0
+    go_in = 'walk' if quick else 'stand'                            # out of its own walk; heads touch at 0.10, as the whole cast's do
+    near = 29.5 if quick else 12.0
 
     def back(a, far, high):
         def go(t):
@@ -174,7 +174,7 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
                                 (0.20, but(BONK, fat=1.10, head=(0, BONK['head'][1] - 5, BONK['head'][2]), chest=(0, BONK['chest'][1] + 2, BONK['chest'][2] + 8), hroll=r)), (0.24, {}),
                                 (a, st(hyaw=36.0, chest=(0, 9, -6), chest_p=16.0, head=(0, 13, -12), hpitch=14.0, fat=0.97, wide=1.2, **ears(-16))),
                                 (a + 0.24, st(hip=(0, -9, 0), chest=(0, -7, -4), head=(0, -10, -5), fat=1.05, wide=1.15, hyaw=36.0, **ears(8))), (1.04, st(head=(0, 1, -2), wide=1.15, hyaw=36.0)),
-                                (1.30, st(head=(0, 0, -1), look=(-3.0, 0.0), hyaw=20.0)), (1.6, STAND)], reach=r_k + near, a=go_in, b='stand', path=back(a, far, high),
+                                (1.30, st(head=(0, 0, -1), look=(-3.0, 0.0), hyaw=20.0)), (1.6, STAND)], reach=r_k + near, a=None, b='stand', path=back(a, far, high),
             steps={f: [(0.0, 0.17 if f[0] == 'f' and BONK[f][1] > 18 else 0.10, 4), (z0, z1, [(a, (STAND[f][0], 6, STAND[f][2] + 6), -20)])] for f in ('fl', 'fr', 'bl', 'br')}, over=both(blink(0.94, d=0.14), lambda t: dict(hyaw=8 * wave(t, 0.78, 1.10, 2), hroll=5 * wave(t, 0.80, 1.12, 2))))
 
 

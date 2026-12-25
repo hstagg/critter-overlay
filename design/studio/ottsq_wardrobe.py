@@ -319,7 +319,7 @@ def under(rs, y, loop, short=6):
     return [v for v, n in runs for _ in range(n)]
 
 
-LEVEL = (None, 'stand', 'back', 'gather', 'slide', 'nap', 'float', 'stare-a', 'run', 'fly', 'wash-a')      # a clip's two ends: on all fours in these
+LEVEL = (None, 'stand', 'back', 'gather', 'slide', 'loaf', 'nap', 'float', 'stare-a', 'walk', 'fly', 'wash-a')      # a clip's two ends: on all fours in these
 
 
 STEPS = 4                                                                       # shapes from upright to level, both ends counted
@@ -460,7 +460,7 @@ def turned(sp, names, wears=None):
 
 # the head at 0, 30 left and right, 34 walking, side on and from behind, from the clips there are
 VIEWS = dict(otter=[('sit-rest', 0), ('sit_and_look', 12), ('sit_and_look', 26), ('stand-rest', 0), ('walk-threequarter', 4), ('turn', 9), ('walk-away-threequarter', 6), ('walk-away', 4)],
-             squirrel=[('sit-rest', 0), ('sit_and_look', 12), ('sit_and_look', 26), ('stand-rest', 0), ('dash-threequarter', 3), ('turn', 5), ('dash-away-threequarter', 3), ('dash-away', 3)])
+             squirrel=[('sit-rest', 0), ('sit_and_look', 12), ('sit_and_look', 26), ('stand-rest', 0), ('walk-threequarter', 3), ('turn', 5), ('walk-away-threequarter', 3), ('walk-away', 3)])
 
 
 def staged(sp, rows, name, wears):
@@ -502,9 +502,9 @@ if __name__ == '__main__':
         n = 2 if sp == 'otter' else 4
         wears = {**{c: ('disco_headphones',) for c in ('dance-in', 'dance', 'dance-out')}, **{c: ('aviator_cap',) for c in ('fly-in', 'fly', 'fly-out')}, 'celebrate': ('confetti_crown',)}
         print(staged(sp, ['dance-in', ('dance', n), 'dance-out', 'fly-in', ('fly', 2), 'fly-out', 'celebrate'], '13-wardrobe', wears))
-        gait, day = ('walk', 2) if sp == 'otter' else ('dash', 4), ['sit_and_look', 'groom', 'stand-up']
-        day += ['walk-start', gait, 'walk-stop'] if sp == 'otter' else ['launch', gait, 'stop']
-        day += ['turn', 'sit-down', 'settle', ('nap', 1)]
+        gait, day = ('walk', 2 if sp == 'otter' else 4), ['sit_and_look', 'groom', 'stand-up']
+        day += ['walk-start', gait, 'walk-stop']
+        day += ['turn', 'sit-down', 'lie-down', 'loaf-rest', 'fall-asleep', ('nap', 1)]
         for i, w in enumerate((OWN[sp], ('tricorn', 'toy_sword'), ('viking_helmet', 'star_cape'), ('frog_hood',))):
             print(staged(sp, day, '14-day-%d' % (i + 1), {(c if isinstance(c, str) else c[0]): w for c in day}))
         if sp == 'otter':                                                       # heads together, in hats
