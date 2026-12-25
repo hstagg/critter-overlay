@@ -1171,7 +1171,7 @@ func _shop(body: VBoxContainer) -> void:
 	chips.add_theme_constant_override("v_separation", 6)
 	for s in who:
 		var spc: String = s
-		var name: String = Customs.all[s].get("name", "Homemade critter") if Customs.is_custom(s) else Collection.species_name(s)
+		var name: String = str(Customs.all[s].get("name", "Homemade critter")) if Customs.is_custom(s) else Collection.species_name(s)
 		chips.add_child(K.chip(name, s == sp, func():
 			w.selected_species = spc
 			w.rebuild()))

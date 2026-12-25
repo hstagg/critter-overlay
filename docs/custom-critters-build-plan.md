@@ -2428,4 +2428,5 @@ its own PR:
   twenty of them were four rows of names. With the rest dressed: a deleted
   one's outfit goes with it (a lucky charm worked on), the bond note uses
   its name, and a pack's clothes come and go on it at once.
-  `ui_kept_test.gd` presses the button; `own_dressed_test.gd` has the rest.
+  `ui_kept_test.gd` presses the button, `critter_view_test.gd` has the
+  kept pictures and `own_dressed_test.gd` the rest.

@@ -833,7 +833,7 @@ func _initialize() -> void:
 	var on_stage: Callable = func() -> Array:   # who is drawn on the page, the dressing room's first
 		return w._body.find_children("*", "SubViewportContainer", true, false).filter(func(v): return v is CritterView and v.critter != null and not v.is_queued_for_deletion()).map(func(v): return v.critter.species)
 	check(w.page == "shop" and on_stage.call()[0] == lilac, "a homemade critter's Open the Shop dresses it: %s" % [on_stage.call().slice(0, 1)])
-	check(on_stage.call().all(func(s): return s == lilac), "and every tile shows the thing on it: %s" % [on_stage.call()])
+	check(on_stage.call().all(func(s): return s == lilac), "and every tile drawn so far is of it: %s" % [on_stage.call()])
 	check(button("Lilac") != null and button("Kitten") != null, "its name stands with the others who can be dressed")
 	pages.shop_try = item
 	eco.owned = [item]

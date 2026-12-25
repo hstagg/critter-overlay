@@ -990,9 +990,11 @@ func _on_bond_grew(sp: String, level: int) -> void:
 	print("BOND ", sp, " ", level)
 	if _quiet() or toasts == null:
 		return
-	# One of your own goes by its name.
-	var who: String = "%s likes you" % Customs.all[sp].get("name", "It") if Customs.all.has(sp) else "Your %ss like you" % Collection.species_name(sp).to_lower()
+	var who := "Your %ss like you" % Collection.species_name(sp).to_lower()
 	var what := "They say hello when your pointer comes near." if level == 1 else "One curls up beside your pointer when it rests."
+	if Customs.is_custom(sp):   # one of your own goes by its name
+		who = "%s likes you" % Customs.all.get(sp, {}).get("name", "It")
+		what = "It says hello when your pointer comes near." if level == 1 else "It curls up beside your pointer when it rests."
 	toasts.show_note(Icons.line("heart", 40, Color("#E07BA0")), "Bond", who, what, "#F590B4")
 
 
