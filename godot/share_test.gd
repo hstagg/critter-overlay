@@ -58,6 +58,12 @@ func _init() -> void:
 	check(built != "", "a code becomes a kit folder")
 	var bid := Customs.add_folder(built)
 	check(bid != "" and Customs.all[bid]["from"] == "shapes", "and joins the store as a builder critter")
+	var odd: Dictionary = back.shapes.duplicate(true)
+	for n in ["what?", "legs/front", "doodle"]:
+		odd.layers[n] = back.shapes.layers["head"]
+	var kept := Share.write_builder_kit(odd, "Odd", root.path_join("odd"))
+	var wrote := Array(DirAccess.get_files_at(root.path_join("odd/parts"))) + Array(DirAccess.get_directories_at(root.path_join("odd/parts")))
+	check(kept != "" and wrote == Array(DirAccess.get_files_at(root.path_join("built/parts"))), "only the parts its body has are written (%s)" % [wrote])
 
 	# --- Every kind through a .critter file.
 	Fixtures.kitten_kit(root.path_join("src_kit"))

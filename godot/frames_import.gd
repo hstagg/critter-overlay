@@ -41,7 +41,8 @@ const NAMES := {
 
 
 static func clip_name(raw: String) -> String:
-	var n := raw.get_basename().to_lower().strip_edges().replace(" ", "-").replace("_", "-")
+	# (It names a folder: what a folder's name can't have, as in "idle/left", is a dash.)
+	var n := raw.get_basename().to_lower().strip_edges().validate_filename().replace(" ", "-").replace("_", "-")
 	if n.begins_with("act-"):
 		return n
 	return NAMES.get(n, "act-" + n)

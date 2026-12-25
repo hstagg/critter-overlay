@@ -81,15 +81,15 @@ static func write_builder_kit(shapes: Dictionary, name: String, dest: String, ga
 	# suggested). Returns dest, or "" if the plan's required parts are missing.
 	var doc: Dictionary = Writer.clean_doc(shapes).doc
 	var plan: String = doc.plan if KitData.PLANS.has(doc.plan) else "side"
+	var pl: Dictionary = KitData.PLANS[plan]
 	var parts := Writer.write(doc)
 	DirAccess.make_dir_recursive_absolute(dest.path_join("parts"))
-	for p in parts:
+	for p in parts.keys().filter(func(n): return n in pl.required or n in pl.optional):   # a layer's name is only a file's if its body has that part
 		var f := FileAccess.open(dest.path_join("parts/%s.svg" % p), FileAccess.WRITE)
 		f.store_string(parts[p])
 		f.close()
 	var pins := preload("res://studio/shapes.gd").suggest_pins(doc.layers, plan)
 	pins.merge(doc.pins, true)
-	var pl: Dictionary = KitData.PLANS[plan]
 	var kit := {"schema": 1, "plan": plan, "gait": gait if gait in pl.gaits else pl.gaits[0], "pins": pins, "made_with": "builder"}
 	if not KitData.missing(dest, kit).is_empty():
 		return ""
