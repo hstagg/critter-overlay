@@ -87,3 +87,14 @@ static func fit(v: Variant, like: Variant, fallback: Variant) -> Variant:
 				out[k] = x
 		return out
 	return v
+
+
+static func fit_record(d: Dictionary, like: Dictionary) -> void:
+	# A record's values by name ({key: what it is}): one of another kind is
+	# left out, so whatever reads it takes its usual value. Keys that aren't
+	# in `like` are kept as they are.
+	for k in like:
+		if d.has(k):
+			d[k] = fit(d[k], like[k], null)
+			if d[k] == null:
+				d.erase(k)

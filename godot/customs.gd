@@ -134,17 +134,9 @@ const CLIPS := {"faces": "", "ground": 0.0, "stride_px": 0.0, "clips": {"": {}}}
 const CLIP := {"fps": 0.0, "loop": true, "loops": 0.0, "head": {"": [0.0]}}
 
 
-static func _put_right(d: Dictionary, like: Dictionary) -> void:
-	for k in like:
-		if d.has(k):
-			d[k] = SaveFile.fit(d[k], like[k], null)
-			if d[k] == null:
-				d.erase(k)
-
-
 static func _read_extras(d: Dictionary) -> void:
 	# A kit's kit.json, a frame critter's clips.json (each its own file).
-	_put_right(d, RECORD)
+	SaveFile.fit_record(d, RECORD)
 	var files := {"kit": ["kit.json", "_kit"], "frames": ["clips.json", "_clips"]}
 	if files.has(kind(d)):
 		var f: Array = files[kind(d)]
@@ -152,12 +144,12 @@ static func _read_extras(d: Dictionary) -> void:
 		var j = JSON.parse_string(_read(path)) if FileAccess.file_exists(path) and FileAccess.open(path, FileAccess.READ).get_length() <= 256 * 1024 else null
 		d[f[1]] = j if typeof(j) == TYPE_DICTIONARY else {}
 	if d.has("_kit"):
-		_put_right(d["_kit"], KIT)
+		SaveFile.fit_record(d["_kit"], KIT)
 	if d.has("_clips"):
-		_put_right(d["_clips"], CLIPS)
+		SaveFile.fit_record(d["_clips"], CLIPS)
 		var clips: Dictionary = d["_clips"].get_or_add("clips", {})
 		for c in clips.values():
-			_put_right(c, CLIP)
+			SaveFile.fit_record(c, CLIP)
 		if not clips.has("walk"):   # its list is damaged; the drawings it lists are still there
 			for c in DirAccess.get_directories_at(str(d["_dir"]).path_join("clips")):
 				clips.get_or_add(c, {})
