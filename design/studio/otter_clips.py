@@ -467,9 +467,10 @@ def thrown(shots):
             if u <= 0:
                 continue
             for i, (vx, vy, r) in enumerate(many):
-                q = (x + 1.35 * vx * u, y + vy * u - 520 * u * u, 30 + 7 * (i % 3))
-                if q[1] > 2 and u > 0.012 * i:
-                    out.append((q, 0.8 * r * (1 - 0.35 * min(1, u)) * dry * (1.0 if i % 2 else 0.75), (1.35 * vx, vy - 1040 * u)))
+                q = (x + 1.15 * vx * u, y + vy * u - 520 * u * u, 30 + 7 * (i % 3))
+                near = min(1.0, (232 - q[0]) / 45)                          # the game's window ends just past the duckling
+                if q[1] > 2 and u > 0.012 * i and near > 0.3:
+                    out.append((q, 0.8 * r * (1 - 0.35 * min(1, u)) * dry * near * (1.0 if i % 2 else 0.75), (1.15 * vx, vy - 1040 * u)))
         return out
     return drops
 

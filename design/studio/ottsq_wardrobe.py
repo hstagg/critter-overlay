@@ -307,12 +307,68 @@ class Own(F.Flat):
         return self.views[name, zoom]
 
 
+PU = ('alice_band', 'bandana', 'headphones', 'necktie', 'tiara', 'visor')      # the other chats' things, built to the same measurements
+RABHOG = ('bear_hood', 'dino_hood', 'flower_bonnet')
+DUCK = ('bead_necklace', 'bee_antennae', 'bell_collar', 'devil_horns', 'heart_tag', 'lei', 'lucky_charm', 'moon_nightcap', 'pearl_necklace', 'pirate_bandana', 'santa_hat')
+
+
+def borrowed(f):
+    import duckling_wardrobe
+    import pu_wardrobe
+    import rabhog_wardrobe
+    f = dict(f, hair=0.0, tuft=0.0, flat=0.74 * f['hood'][2], trunk=[((0, -26, 0), f['chest'])])
+    out = {n: m.ITEMS[n](f) for m, names in ((pu_wardrobe, PU), (rabhog_wardrobe, RABHOG), (duckling_wardrobe, DUCK)) for n in names}
+    out.update({n: pu_wardrobe.walking_away(out[n], gone) for n, gone in dict(bandana=('point',), necktie=('blade', 'knot')).items()})
+    return out
+
+
+def longer(it, skull, share):
+    """What is on the head, for a head that goes further back as it turns side on (K.skull): what lies behind the middle of the skull is
+    drawn out by as much. The front, the ears and small things (a bobble) keep their shape."""
+    def scene(R, first=it['scene']):
+        s, keep = first(R)
+        back = float((K.skull(v3(0, 0, 0), R, skull, share)[1] - skull)[2])
+        k = 1 + 2 * back / skull[2]
+        far = lambda z: z * k if z < 0 else z
+
+        def to(p):
+            q = R.T @ np.asarray(p, float)
+            return R @ v3(q[0], q[1], far(q[2]))
+        for n, g in s.groups.items():
+            for f in [] if n.startswith('ear') or back < 0.5 else g.forms + g.bites:
+                if f.kind == 'egg':
+                    along = R[:, 2] @ f.R
+                    e, z, i = float(np.linalg.norm(along * f.r)), float(R[:, 2] @ f.c), int(np.argmax(abs(along)))
+                    if e < 20:
+                        f.c = to(f.c)
+                        continue
+                    a, b = far(z - e), far(z + e)
+                    move = R[:, 2] * ((a + b) / 2 - z)
+                    f.c, f.r = f.c + move, f.r * np.where(np.arange(3) == i, (b - a) / (2 * e), 1.0)
+                    f.cut = [(q, d - float(q @ (f.R.T @ move)), h) for q, d, h in f.cut]
+                else:
+                    a, b = to(f.c), to(f.c + f.R[:, 1] * f.L)
+                    f.c, f.R, f.L = a, K.aim(b - a, f.R[:, 2]), max(float(np.linalg.norm(b - a)), 0.01)
+                    t = min(max((f.ra - f.rb) / f.L, -0.95), 0.95)
+                    f.tan = t / math.sqrt(1 - t * t)
+        return s, keep
+    out = dict(it, scene=scene)
+    return dict(out, low=longer(it['low'], skull, share)) if 'low' in it else out
+
+
+ROUNDED = ('confetti_crown', 'tiara', 'alice_band', 'headphones', 'disco_headphones')      # these sit on top of the skull or over it: nothing goes round behind
+
+
 def wardrobe(sp):
     f, items = FIT[sp], {**WORN[sp], **{n: ITEMS[n](FIT[sp]) for n in FOR(sp)}}
     items['scarf'] = dict(items['scarf'], low=dict(items['scarf'], scene=scarf(*f['neck'], f['chest'], end=False)))
     import ottsq_wardrobe2 as two                                              # it uses this file's tools
     items.update({n: it(f) for n, it in two.ITEMS.items()})
     items.update({n + '+': it(f) for n, it in two.WITH.items()})
+    items.update(borrowed(f))
+    if sp == 'squirrel':
+        from squirrel_model import HEAD_SHARE, SKULL
+        items = {n: longer(it, SKULL, HEAD_SHARE) if it['kind'] in ('head', 'globe') and n.rstrip('+') not in ROUNDED else it for n, it in items.items()}
     items.update(F.items(sp, f))
     items.update({f'{n}-{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('shapes', ()))})
     items.update({f'{n}-e{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('ends', ()))})
@@ -359,7 +415,7 @@ def level(clip, rs):
 
 # These are not the same from left and right. The game mirrors a critter that faces left, so its picture is mirrored but these are drawn as
 # they really hang: or they jump across at the end of every turn.
-SIDED = ('shell_clip', 'kelp_scarf', 'scarf', 'tricorn', 'toy_sword', 'jester_hat', 'astronaut_helmet')
+SIDED = ('shell_clip', 'kelp_scarf', 'scarf', 'tricorn', 'toy_sword', 'jester_hat', 'astronaut_helmet', 'pirate_bandana', 'moon_nightcap', 'santa_hat')
 POINTED = ('tricorn', 'jester_hat', 'viking_helmet')                            # hats whose far points come and go as the picture changes: they change it less often
 FLIP = lambda im: im.transpose(Image.FLIP_LEFT_RIGHT)
 
@@ -406,7 +462,7 @@ def steady(wd, m, rs, k, zoom, loop, part='neck'):
     return dict(rs[k], **{part: [x, y, z, w, *(math.degrees(a) for a in (math.atan2(R[0, 2], R[2, 2]), math.asin(R[1, 2]), math.atan2(-R[1, 0], R[1, 1])))]})
 
 
-USES = ['ottsq_wardrobe2', 'flat_wardrobe', 'ottsq_wear', 'kitten_wear']                          # the modules a wardrobe is made with, for kit_export.py
+USES = ['ottsq_wardrobe2', 'flat_wardrobe', 'pu_wardrobe', 'rabhog_wardrobe', 'duckling_wardrobe', 'ottsq_wear', 'kitten_wear']                          # the modules a wardrobe is made with, for kit_export.py
 
 
 def names(wd, sp):

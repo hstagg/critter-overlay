@@ -1,5 +1,6 @@
 """The squirrel's game sheet: what kit_export.py puts into the game, and what the game calls it (the format is at the top of that file)."""
 import flat_wardrobe as F
+import kit as K
 import ottsq_wardrobe as W
 
 SPECIES = SHAPE = 'squirrel'
@@ -17,3 +18,4 @@ def wardrobe():
 
 
 WEAR = W.names(wardrobe(), 'squirrel')
+K.size(0.43)                                                              # the clothes' files may have loaded another critter, and the kit keeps the last one's size
