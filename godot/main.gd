@@ -2876,8 +2876,9 @@ func collection_counts() -> Array:
 	var total := 0
 	var found := 0
 	# The Collection's slots: Common, Rare and Epic of each everyday species,
-	# and each colour variant of a Legendary visitor.
-	for sp in Species.DATA:
+	# and each colour variant of a Legendary visitor. Only the kinds this
+	# edition can meet, so free's Collection can be completed.
+	for sp in Species.meetable(Species.DATA.keys(), full()):
 		var keys := []
 		if Species.is_special(sp):
 			keys = Species.variants(sp).map(func(v): return "%s:legendary:%s" % [sp, v])

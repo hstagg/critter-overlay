@@ -86,6 +86,11 @@ func _init() -> void:
 		Customs.remove(Customs.all.keys()[0])
 	check(Customs.add("Pic again", [picture()]) != "" and Customs.all.size() == 3, "down to 2, there is room for one more")
 
+	# --- Deleting never touches the folder the game runs in, which is what ""
+	# means: the importer's preview has no folder. Read, not run: a fault here
+	# would delete the project.
+	check(FileAccess.get_file_as_string("res://customs.gd").contains("if folder == \"\" or not DirAccess.dir_exists_absolute(folder):"), "_remove_tree refuses an empty path")
+
 	# --- With no edition to ask (tests, tools) nothing is limited.
 	Customs.full_fn = Callable()
 	check(Customs.room(), "no edition: no limit")
