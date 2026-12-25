@@ -15,7 +15,7 @@ extends "res://critters/critter.gd"
 ## picture, so planted feet stay where they are put. A walk is one clip, played faster or slower for the critter's own pace.
 ##
 ## Pictures are numbers with a table of colours (drawn.gdshader), four to a strip, unpacked just before they are wanted. A
-## strip stays in the graphics card for STRIP_FOR seconds after it was last shown, so a walk is unpacked once however long it
+## strip stays in the graphics card for strip_for seconds after it was last shown, so a walk is unpacked once however long it
 ## goes on and however many are walking. A clip's packed file is let go when none has used it for RELEASE_AFTER seconds.
 ##
 ## Only a hand cuts it short: picked up, thrown or knocked, it answers at once.
@@ -29,7 +29,7 @@ const DIR := "res://art/drawn"
 const Shade := preload("res://critters/drawn.gdshader")
 const RELEASE_AFTER := 60.0
 const SPARES := 6                 # of each size, no more
-const STRIP_FOR := 5.0           # longer than any rest takes to come round
+static var strip_for := 5.0      # s an unpacked strip is kept after it was last shown: longer than any rest takes to come round
 const CLOCK := 1.0 / 30.0         # s a tick lasts: every picture is held for a whole number of them
 const RESTS := {"stand": "stand-rest", "sit": "sit-rest", "loaf": "loaf-rest", "nap": "nap", "walk": "walk", "wall": "climb", "held": "held", "air": "air"}
 # The ways from one pose to another.
@@ -266,7 +266,7 @@ static func sweep(now: float) -> void:
 		_strips_at = now
 		for f in _files.values():
 			for n in f.up.keys():
-				if now - f.up[n][1] >= STRIP_FOR:
+				if now - f.up[n][1] >= strip_for:
 					var t: ImageTexture = f.up[n][0]
 					f.up.erase(n)
 					if reuse and t.get_reference_count() == 1:      # nobody is still showing it
