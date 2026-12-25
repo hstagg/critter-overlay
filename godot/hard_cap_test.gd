@@ -34,5 +34,12 @@ func _init() -> void:
 	var spawn_now := body_of(src, "func spawn_now() -> bool:")
 	check(spawn_now.find("if hosts.size() >= HARD_MAX:") >= 0 and spawn_now.find("if hosts.size() >= HARD_MAX:") < spawn_now.find("pay_spawn"),
 		"Spawn now is refused at the limit before it costs anything")
+	# A treat was paid for: only the critter it calls uses it up.
+	var spawn := body_of(src, "func _spawn(")
+	check(spawn.contains("next_treat(_can_call) if sp == \"\" and keep_tier == \"\" and kind == \"roam\"") and spawn.contains("if treat != \"\" and sp == treat:"),
+		"a treat calls its critter to the desk, and waits if another comes")
+	check(spawn.find("sp = treat") >= 0 and spawn.find("sp = treat") < spawn.find("var asked := sp") and spawn.contains("if asked == \"\" and tier == \"common\""),
+		"no homemade critter comes in its place")
+	check(not body_of(src, "func _pick_species(").contains("treat"), "nor is it spent on a walker along the edges")
 	print("HARD CAP TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(0 if fails == 0 else 1)
