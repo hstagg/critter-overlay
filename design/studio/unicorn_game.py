@@ -14,7 +14,7 @@ SKIP += ['panda_snuggle-b-fire-in', 'panda_snuggle-b-fire', 'panda_snuggle-b-fir
 WALL = 62
 WEAR = {'beanie': ['beanie'], 'scarf': ['scarf'], 'glasses': ['face0'], 'cowboy_hat': ['cowboy_hat'], 'flower_crown': ['head0'], 'pearl_necklace': ['neck0']}
 WEAR_USES = ['pu_wear', 'ottsq_wardrobe', 'ottsq_wardrobe2']
-SIDED = ['scarf']
+SIDED = ['scarf', 'flower_crown']
 LENS = (20 / 56.5, 0.0)
 
 

@@ -294,6 +294,8 @@ def wardrobe(sp):
         items.update(bow_tie=necklace(near['bow_tie'], W.BOW, ['bow', 'knot'])(snug), necktie=necklace(near['necktie'], TIE, ['collar', 'blade', 'knot'], ('blade',), ends=ends(near['necktie']))(snug),
                      bandana=necklace(near['bandana'], CLOTH, ['ring', 'point', 'ends'], ('point',), ends=ends(near['bandana']))(f), **{n: it(dict(over, head=no_ears)) for n, it in (('cowboy_hat', W2.ITEMS['cowboy_hat']), ('disco_headphones', W.ITEMS['disco_headphones']))})
     items['cowboy_hat'] = brim(items['cowboy_hat'], over)
+    if sp == 'unicorn':                                                    # its star sat half behind the horn, and looked like a chip off it
+        items['cowboy_hat'] = dict(items['cowboy_hat'], look=K.Look(W2.COWBOY.coat, W2.COWBOY.parts, W2.COWBOY.marks[:1]))
     for n, gone in dict(bandana=('point',), necktie=('blade', 'knot'), bow_tie=('bow', 'knot')).items():
         items[n] = walking_away(items[n], gone)
     items.update({f'{n}-{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('shapes', ()))})

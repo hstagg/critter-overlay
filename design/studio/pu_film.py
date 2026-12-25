@@ -5,6 +5,7 @@ the game has. No Godot, no frames needed, so it also shows looks and clothes who
 
 Actor('panda', 'common', x, face, 'sit-rest walk*3 ...', wear=('beanie', 'scarf', 'glasses', 'sprig')): the clips it plays one after another, `*3` three times
 round, `clip~2.5` round and round for 2.5 s. x in px from the middle at real size. The way along, the turning round and the height are the clips' own."""
+import functools
 import json
 import math
 import os
@@ -74,12 +75,13 @@ def glasses(sh, c, i, H, it, px, o):
     sh.alpha_composite(big)
 
 
+@functools.lru_cache(600)
 def picture(sp, clip, i, look='common', wear=(), left=False):
-    """One picture as the game has it, on a sheet 300 px wide: (sheet, its feet). left: it will be shown mirrored."""
+    """One picture as the game has it, on a sheet cut to what is on it: (sheet, where its feet are on it). left: it will be shown mirrored."""
     top, index, _ = pack(sp)
     c, q, px = top['clips'][clip], index['clips'][clip], top['px'] * Z
-    side, o = 300 * Z, (150 * Z, 210 * Z)
-    layers = [Image.new('RGBA', (side, side)) for _ in range(6)]                    # UNDER, the critter, ON, HAT, its own paw or tail, TOP
+    side, o = 256 * Z, (128 * Z, 190 * Z)
+    layers = [None] * 6                    # UNDER, the critter, ON, HAT, its own paw or tail, TOP
     row = top['looks'].index('common' if look == 'bamboo' else look)
 
     def put(im, x, y, lean=0.0, at=(0, 0)):
@@ -87,8 +89,10 @@ def picture(sp, clip, i, look='common', wear=(), left=False):
         if im is not None:
             big.alpha_composite(im, (round(o[0] + at[0] + x), round(o[1] + at[1] + y)))
         return big.rotate(-lean, Image.BICUBIC, center=(o[0] + at[0], o[1] + at[1])) if lean else big
+    def on(n, im):
+        layers[n] = Image.alpha_composite(layers[n], im) if layers[n] else im
     a = q['at'][i * 6:i * 6 + 6]
-    layers[1].alpha_composite(put(cut(sp, clip, a, row), a[4], a[5]))
+    on(1, put(cut(sp, clip, a, row), a[4], a[5]))
     H = c['head'][i * 7:i * 7 + 7]
     for id in (w for w in (*wear, *(('sprig',) if look == 'bamboo' else ())) if w in top['wear']):
         it = top['wear'][id]
@@ -98,6 +102,7 @@ def picture(sp, clip, i, look='common', wear=(), left=False):
             if n < 0:
                 continue
             if it['kind'] == 'face':
+                on(2, Image.new('RGBA', (side, side)))
                 glasses(layers[2], c, i, H, it, px, o)
                 continue
             g = index['wear'][id]['at'][int(n) * 6:int(n) * 6 + 6]
@@ -112,12 +117,14 @@ def picture(sp, clip, i, look='common', wear=(), left=False):
                 u, v, t = X + 0.5 - o[0] - H[0] * px, Y + 0.5 - o[1] + H[1] * px, math.radians(H[6])
                 rx, ry = (H[3] + 3.5) * px, (H[3] * it['tall'] + 3.5) * px
                 A[np.hypot((u * math.cos(t) + v * math.sin(t)) / rx, (v * math.cos(t) - u * math.sin(t)) / ry) < 1] = 0
-            layers[[0, 2, 3, 5][int(flags) >> 1]].alpha_composite(Image.fromarray(A, 'RGBA'))
+            on([0, 2, 3, 5][int(flags) >> 1], Image.fromarray(A, 'RGBA'))
     if wear and 'over' in q and (g := q['over'][i * 6:i * 6 + 6])[2]:
-        layers[4].alpha_composite(put(cut(sp, clip, g, row), g[4], g[5]))
-    for im in layers[1:]:
-        layers[0].alpha_composite(im)
-    return layers[0], o
+        on(4, put(cut(sp, clip, g, row), g[4], g[5]))
+    ims = [im for im in layers if im]
+    for im in ims[1:]:
+        ims[0].alpha_composite(im)
+    l, t, r, b = ims[0].getbbox()
+    return ims[0].crop((l, t, r, b)), (o[0] - l, o[1] - t)
 
 
 class Actor:
@@ -151,7 +158,7 @@ class Actor:
 
     def draw(self, sh, t, floor):
         name, i, x, up, face = self.at(t)
-        im, (ox, oy) = picture(self.sp, name, i, self.look, self.wear, face < 0)
+        im, (ox, oy) = picture(self.sp, name, i, self.look, tuple(self.wear), face < 0)
         if face < 0:
             im, ox = im.transpose(Image.FLIP_LEFT_RIGHT), im.width - ox
         X, Y = round(sh.width / 2 + x * Z - ox), round(floor - (up + self.y) * Z - oy)
