@@ -241,6 +241,18 @@ func tables_checks(root: String) -> void:
 				check(words(card).has("Not yet met") != free, "%s, %s: Not yet met only when it can be met" % [theme, which])
 				check(words(card).has("Unicorn"), "%s, %s: and says its name" % [theme, which])
 			check(chips(col.cards["kitten"]) == 0, "%s, %s: an everyday kind has no chip" % [theme, which])
+			# What there is to find counts only the kinds this edition can meet,
+			# on the page as in the tray panel and Settings' side.
+			var slots := 0
+			for s in Species.DATA:
+				if not free or not Species.full_only(s):
+					slots += Collection.slots_of(main.economy, s).size()
+			check(words(col).has("0 of %d found" % slots), "%s, %s: the page counts to %d" % [theme, which, slots])
+			var game = load("res://main.gd").new()   # never in the tree: its functions only
+			game.economy = main.economy
+			game.edition = main.edition
+			check(game.collection_counts() == [0, slots], "%s, %s: and so does the tray: %s" % [theme, which, game.collection_counts()])
+			game.free()
 			col.free()
 
 			# Its page: what it is, and the one button, to the codes tab.
