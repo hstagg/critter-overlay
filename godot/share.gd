@@ -331,7 +331,7 @@ static func _stage_sound(files: Dictionary, staging: String) -> String:
 			var why := Customs.check_sound(tmp)
 			if why == "":
 				if ext == "wav":
-					AudioStreamWAV.load_from_file(tmp).save_to_wav(staging.path_join("sound.wav"))
+					Customs.wav(tmp).save_to_wav(staging.path_join("sound.wav"))
 				else:
 					DirAccess.copy_absolute(tmp, staging.path_join("sound.ogg"))
 			DirAccess.remove_absolute(tmp)

@@ -440,6 +440,25 @@ func own_sounds(root: String) -> void:
 	check(Customs.check_sound(store.path_join("big.wav")).contains("500 KB"), "a sound over 500 KB is refused")
 	check(Customs.check_sound(store.path_join("song.mp3")) == "Use a WAV or OGG sound.", "an MP3 is refused")
 	check(Customs.check_sound(store.path_join("junk.wav")) != "", "a broken WAV is refused")
+	# Its data says how long it is, and that can be anything.
+	var good := FileAccess.get_file_as_bytes(store.path_join("good.wav"))
+	var whole := AudioStreamWAV.load_from_file(store.path_join("good.wav")).data
+	check(Customs.wav(store.path_join("good.wav")).data == whole, "a good WAV is read as it was")
+	var says := 12
+	while good.slice(says, says + 4).get_string_from_ascii() != "data":
+		says += 8 + good.decode_u32(says + 4)
+	for n in [0x7FFFFFFF, 0xFFFFFFE8, 0xFFFFFFF0, 0xFFFFFFF8, 0xFFFFFFFF]:
+		var bad := good.duplicate()
+		bad.encode_u32(says + 4, n)
+		f = FileAccess.open(store.path_join("bad.wav"), FileAccess.WRITE)
+		f.store_buffer(bad)
+		f.close()
+		check(Customs.check_sound(store.path_join("bad.wav")) == "" and Customs.wav(store.path_join("bad.wav")).data == whole, "one that says it is %d bytes is read to its end" % n)
+	for n in [0, 11, 12, 30, says + 4]:
+		f = FileAccess.open(store.path_join("bad.wav"), FileAccess.WRITE)
+		f.store_buffer(good.slice(0, n))
+		f.close()
+		Customs.check_sound(store.path_join("bad.wav"))   # (it ends, whatever it says)
 	check(Customs.set_sound(id, store.path_join("good.wav")) == "", "a short WAV is taken")
 	var d: Dictionary = Customs.all[id]
 	check(d["sound"] == "own" and Customs.own_sound_path(d).ends_with("sound.wav"), "it is kept with the critter")
