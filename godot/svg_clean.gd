@@ -20,6 +20,7 @@ extends RefCounted
 const MAX_BYTES := 2 * 1024 * 1024
 const MAX_ELEMENTS := 4000
 const MAX_SHOWN := 10000             # with every <use> counted for all it repeats
+const MAX_DEEP := 200                # groups in groups, and a <use> of a <use>
 
 const ELEMENTS := ["svg", "g", "path", "circle", "ellipse", "rect", "polygon", "polyline", "line",
 	"defs", "clipPath", "mask", "linearGradient", "radialGradient", "stop", "use", "style",
@@ -155,8 +156,8 @@ static func parse(text: String) -> Dictionary:
 				node["guide"] = tag == "g" and normalise(layer_name(node)) in ["guide", "guides"]
 				if node.guide and not empty:
 					quiet += 1
-				if node.attrs.has("id") and not ids.has(node.attrs.id):
-					ids[node.attrs.id] = node
+				if node.attrs.has("id"):
+					ids.get_or_add(node.attrs.id, []).append(node)
 				if stack.is_empty():
 					if tag != "svg":
 						out.error = "That file isn't an SVG drawing."
@@ -179,24 +180,26 @@ static func parse(text: String) -> Dictionary:
 					stack[-1].text += _safe_css(xml.get_node_data())
 	if out.root == null and out.error == "":
 		out.error = "That file isn't an SVG drawing."
-	if out.root != null and _shown(out.root, ids, {}) > MAX_SHOWN:
-		out.error = "That drawing repeats its shapes over %d times." % MAX_SHOWN
+	if out.root != null and _shown(out.root, ids, {}, 0) > MAX_SHOWN:
+		out.error = "That drawing repeats its shapes too often, or its groups are too deep."
 	return out
 
 
-static func _shown(n: Dictionary, ids: Dictionary, known: Dictionary) -> int:
+static func _shown(n: Dictionary, ids: Dictionary, known: Dictionary, deep: int) -> int:
 	# How many shapes are drawn, each <use> with all it brings in: a few lines
 	# that each use the line before twice came to millions, and drawing them
-	# took minutes and gigabytes.
+	# took minutes and gigabytes. Of two things with one name, the bigger.
+	if deep > MAX_DEEP:
+		return MAX_SHOWN + 1
 	var sum := 1
 	for k in n.kids:
-		sum += _shown(k, ids, known)
+		sum += _shown(k, ids, known, deep + 1)
 	if n.tag == "use":
 		var to := str(n.attrs.get("href", n.attrs.get("xlink:href", ""))).trim_prefix("#")
 		if ids.has(to):
 			if not known.has(to):
 				known[to] = MAX_SHOWN + 1   # (while it is counted: one that uses itself)
-				known[to] = _shown(ids[to], ids, known)
+				known[to] = ids[to].map(func(x): return _shown(x, ids, known, deep + 1)).max()
 			sum += known[to]
 	return mini(sum, MAX_SHOWN + 1)
 
@@ -216,8 +219,10 @@ static func _attrs(xml: XMLParser, dropped: Array, said: Dictionary) -> Dictiona
 		var v := xml.get_attribute_value(i)
 		if not k in ATTRS and not k.begins_with("data-"):
 			continue
-		if k in ["href", "xlink:href"] and not v.begins_with("#"):
-			continue
+		if k in ["href", "xlink:href"]:
+			if not v.begins_with("#") or (k == "xlink:href" and a.has("href")):
+				continue
+			a.erase("xlink:href")   # one of the two: Godot draws both
 		if k == "style":
 			v = _safe_css(v)
 		elif v.contains("url(") and not _urls_inside(v):

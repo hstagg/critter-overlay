@@ -97,6 +97,11 @@ func _init() -> void:
 		return d + '</defs><use href="#g%d"/></svg>' % levels
 	check(Clean.clean(doubled.call(40)).error.contains("repeats"), "a drawing that doubles itself 40 times is refused")
 	check(Clean.clean(HEAD + '<g id="a"><use href="#a"/></g></svg>').error.contains("repeats"), "and one that uses itself")
+	check(Clean.clean(doubled.call(40).replace("<use href=", '<use href="#g0" xlink:href=')).svg.count("xlink:href") == 0, "a repeat is of one thing")
+	check(Clean.clean(doubled.call(40).replace('xlink:href="', 'xlink:href="#g0" href="').replace("<use href=", '<use xlink:href="#g0" href=')).error.contains("repeats"), "whichever way it is written")
+	check(Clean.clean(doubled.call(40).replace("<defs>", '<g id="g39"/><defs>')).error.contains("repeats"), "and the bigger of two with one name")
+	check(Clean.clean(HEAD + '<g id="d">'.repeat(600) + DOT + "</g>".repeat(600) + "</svg>").error.contains("deep"), "600 groups in one another are refused")
+	check(draws(Clean.clean(HEAD + "<g>".repeat(100) + DOT + "</g>".repeat(100) + "</svg>").svg), "100 are not")
 	check(draws(Clean.clean(doubled.call(6)).svg), "64 repeats are not")
 	check(draws(Clean.clean(HEAD + '<g id="head"><g id="head">' + DOT + "</g></g></svg>").svg), "nor two things with one name")
 	var big := HEAD + "<!--" + "x".repeat(10 * 1024 * 1024) + "--></svg>"
