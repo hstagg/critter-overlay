@@ -11,6 +11,7 @@ import otter_clips as O
 import squirrel_clips as Q
 
 NAMES = {
+    'panda_snuggle-b-in': 'Leaning in for a cuddle', 'panda_snuggle-b-loop': 'Being cuddled', 'panda_snuggle-b-out': 'All done',
     'walk': 'Walking', 'walk-start': 'Setting off', 'walk-stop': 'Stopping', 'sit-down': 'Sitting down', 'sit-down-moving': 'Sitting down', 'sit-rest': 'Sitting', 'stand-up': 'Up again', 'stand-up-moving': 'Up again',
     'stand-rest': 'Standing', 'turn': 'Turning round', 'stand_tall': 'Standing up to look', 'groom': 'Washing its face', 'belly_roll-in': 'The belly roll', 'belly_roll': 'The belly roll', 'belly_roll-out': 'The belly roll',
     'settle': 'Lying down', 'nap': 'Asleep', 'wake': 'Waking', 'lope-in': 'The rolling run', 'lope': 'The rolling run', 'lope-out': 'The rolling run', 'slide-in': 'The belly slide', 'slide': 'The belly slide', 'slide-out': 'The belly slide',
@@ -32,6 +33,7 @@ MOVES = {
         '6-nap': ['sit-rest', 'lie-down', 'loaf-rest', 'fall-asleep', ('nap', 2), 'wake', 'sit-rest'],
         '7-little-things': ['sit-rest', 'yawn', 'sneeze', 'shake_off', 'listen', 'ear_flick', 'tail_swish', 'sit_and_look', 'wake_up', 'sit-rest'],
         '8-with-you': ['sit-rest', 'hello', 'tickle', 'sit-rest', 'pickup', ('held', 2), 'let-go', 'air', 'land', 'dizzy', 'sit-rest'],
+        '17-snuggle': ['sit-rest', 'panda_snuggle-b-in', 'panda_snuggle-b-loop', 'panda_snuggle-b-out', 'sit-rest'],
         '9-wall': [('walk', 2), 'walk-stop', 'wall-on', ('climb', 2), 'wall-off', 'air', 'land', 'sit-rest'],
         '10-other-moves': ['stretch', 'sit-down', 'hop', 'stand-up-moving', 'lope-in', ('lope', 2), 'lope-out', 'turn', 'sit-down-moving', 'stand-up', 'stand-rest'],
         '12-bought': ['sit-rest', 'dance-in', ('dance', 2), 'dance-out', 'fly-in', ('fly', 2), 'fly-out', 'celebrate', 'sit-rest']},
@@ -43,6 +45,7 @@ MOVES = {
         '6-nap': ['sit-rest', 'lie-down', 'loaf-rest', 'fall-asleep', ('nap', 2), 'wake', 'sit-rest'],
         '7-little-things': ['sit-rest', 'yawn', 'sneeze', 'shake_off', 'listen', 'ear_flick', 'tail_swish', 'sit_and_look', 'wake_up', 'sit-rest'],
         '8-with-you': ['sit-rest', 'hello', 'tickle', 'sit-rest', 'pickup', ('held', 2), 'let-go', 'air', 'land', 'dizzy', 'sit-rest'],
+        '17-snuggle': ['sit-rest', 'panda_snuggle-b-in', 'panda_snuggle-b-loop', 'panda_snuggle-b-out', 'sit-rest'],
         '9-wall': ['walk-start', 'walk', 'walk-stop', 'wall-on', ('climb', 2), 'wall-off', 'air', 'land', 'sit-rest'],
         '10-other-moves': ['stretch', 'sit-down', 'hop', 'acorn-take', 'acorn', 'acorn-out', 'stand-up', 'stand-rest'],
         '12-bought': ['sit-rest', 'dance-in', ('dance', 4), 'dance-out', 'fly-in', ('fly', 2), 'fly-out', 'celebrate', 'sit-rest']},

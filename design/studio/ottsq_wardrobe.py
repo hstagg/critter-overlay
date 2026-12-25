@@ -609,7 +609,7 @@ if __name__ == '__main__':
         gait, day = ('walk', 2 if sp == 'otter' else 4), ['sit_and_look', 'groom', 'stand-up']
         day += ['walk-start', gait, 'walk-stop']
         day += ['turn', 'sit-down', 'lie-down', 'loaf-rest', 'fall-asleep', ('nap', 1)]
-        for i, w in enumerate((OWN[sp], ('tricorn', 'toy_sword'), ('viking_helmet', 'star_cape'), ('frog_hood',))):
+        for i, w in enumerate((OWN[sp], ('tricorn', 'toy_sword'), ('viking_helmet', 'star_cape'), ('frog_hood',), ('wizard_hat', 'sunglasses', 'flower_clip'))):
             if sys.argv[3:] and str(i + 1) not in sys.argv[3:]:
                 continue
             print(staged(sp, day, '14-day-%d' % (i + 1), {(c if isinstance(c, str) else c[0]): w for c in day}))
