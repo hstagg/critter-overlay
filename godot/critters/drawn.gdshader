@@ -13,9 +13,11 @@ uniform vec3 ground = vec3(0.0, 0.0, -999.0);
 uniform float pen = 2.0;
 const vec3 INK = vec3(0.4196, 0.2902, 0.2275);
 varying vec2 place;
+varying vec4 tint;                // the node's modulate: Settings, Desk, Opacity, and a critter fading as it goes
 
 void vertex() {
 	place = VERTEX;
+	tint = COLOR;
 }
 
 void fragment() {
@@ -42,5 +44,5 @@ void fragment() {
 	float deep = dot(ground, vec3(place, 1.0));
 	c.rgb = mix(c.rgb, INK * c.a, clamp(deep + pen + 0.5, 0.0, 1.0));
 	c *= clamp(0.5 - deep, 0.0, 1.0);
-	COLOR = vec4(c.rgb / max(c.a, 0.001), c.a);
+	COLOR = vec4(c.rgb / max(c.a, 0.001), c.a) * tint;
 }

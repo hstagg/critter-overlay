@@ -1603,6 +1603,8 @@ func drawn_kinds() -> Array:
 	# The species that have a file for their new drawings, and the drawings.
 	if _kinds.is_empty() and DirAccess.dir_exists_absolute("res://art/drawn"):
 		for shape in DirAccess.get_directories_at("res://art/drawn"):
+			if not _drawn().have(shape):
+				continue
 			var sp: String = _drawn().about(shape).species
 			if not sp in _kinds and ResourceLoader.exists("res://critters/%s_drawn.gd" % sp):
 				_kinds.append(sp)
@@ -1685,7 +1687,7 @@ func drawn_moves() -> Array:
 	var d = _drawn()
 	var info: Dictionary = d.about(drawn_shape(drawn_sp))
 	var scene := RegEx.create_from_string("-[ab](-|$)")
-	return ["walk", "nap"] + info.clips.keys().filter(func(c): return not (c in d.JOINS + info.joins or c in info.rests.values() or scene.search(c) != null \
+	return ["walk", "nap", "wake_up"] + info.clips.keys().filter(func(c): return not (c in d.JOINS + info.joins or c in info.rests.values() or scene.search(c) != null \
 		or c.ends_with("-in") or c.ends_with("-out") or c in ["turn", "pickup", "wall-on", "wall-off", "climb-down", "nap"]))
 
 
@@ -1775,7 +1777,7 @@ func drawn_scene(name: String) -> void:
 
 func run_drawn(what: String) -> void:
 	if not drawn_ready():
-		main.toasts.show_message("The new drawings are not in this build.", "")
+		main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "The new drawings are not in this build.")
 		return
 	if what.contains("@"):
 		drawn_sp = what.get_slice("@", 1)      # "perks@rabbit": the same, of another kind
@@ -1793,9 +1795,9 @@ func run_drawn(what: String) -> void:
 			drawn_scene(arg)
 		"heads":
 			if not old_heads():
-				main.toasts.show_message("The old heads are not in this build.", "")
+				main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "The old heads are not in this build.")
 				return
-			main.toasts.show_message("Left: the old head. Right: the new one.", "")
+			main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "Left: the old head. Right: the new one.")
 			var j := 0
 			for m in ["sit_and_look", "groom", "walk"]:
 				get_tree().create_timer(9.0 * j + 0.1).timeout.connect(func():

@@ -1294,6 +1294,8 @@ func _arrive() -> void:
 	var k = h.critter
 	k.facing = 1 if from_left else -1
 	k.want_facing = k.facing
+	if "face_shown" in k:
+		k.face_shown = k.facing       # a drawn critter (drawn.gd): the picture too
 	k.vx = k.facing * k.cruise
 	k.entering = true
 	k.mode_left = 6.0 + randf() * 4.0

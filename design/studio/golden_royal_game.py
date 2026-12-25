@@ -5,3 +5,4 @@ SPECIES, SHAPE = 'golden_kitten', 'golden_royal'
 CLIPS = ['golden_royal']
 LOOKS = ['common']
 WEAR_USES = ['kitten_wear']
+WEAR_FROM = 'kitten'
