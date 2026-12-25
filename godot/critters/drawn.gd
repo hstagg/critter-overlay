@@ -277,6 +277,8 @@ static func sweep(now: float) -> void:
 	for key in _files.keys():
 		if now - _files[key].used >= RELEASE_AFTER:
 			_files.erase(key)
+	if _files.is_empty():
+		_spare.clear()
 
 
 class Pic extends Node2D:

@@ -1469,6 +1469,8 @@ func _process(delta: float) -> void:
 			custom_sweep = 10.0
 			Customs.sweep(Time.get_ticks_msec() / 1000.0)   # homemade textures none has drawn for a minute
 			DragonArt.sweep(Time.get_ticks_msec() / 1000.0)   # and the dragon's clips
+			if ResourceLoader.has_cached("res://critters/drawn.gd"):      # and the drawn critters', once there has been one
+				load("res://critters/drawn.gd").sweep(Time.get_ticks_msec() / 1000.0)
 		var acting: bool = not presence.away and not paused and not busy_hidden
 		if acting:
 			evaluator.tick(delta, kittens(), maxf(presence.sleep_bias(), night_sleep))

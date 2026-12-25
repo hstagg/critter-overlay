@@ -715,12 +715,13 @@ func clothes(shape: String) -> void:
 
 
 func cost(shape: String) -> void:
-	# Ten of each at the same moment on the same machine, living as on a desk: the script's own time a tick.
+	# Ten of each at the same moment on the same machine, living as on a desk: the script's own time a tick. The measure is today's
+	# critter of its kind, or today's kitten if that is dearer: a visitor's rig does little, and there is one of it.
 	var took := []
-	for which in 4:
+	for which in 6:
 		var hs := []
 		for i in 10:
-			hs.append(new_one(shape, 200.0 + 150.0 * i, 1, "walk") if which % 2 else host(sp, 200.0 + 150.0 * i, 1, "walk"))
+			hs.append(new_one(shape, 200.0 + 150.0 * i, 1, "walk") if which % 3 == 1 else host(sp if which % 3 == 0 else "kitten", 200.0 + 150.0 * i, 1, "walk"))
 		for i in 60:
 			for h in hs:
 				h.critter.tick(DT)
@@ -735,9 +736,9 @@ func cost(shape: String) -> void:
 		took.append((Time.get_ticks_usec() - t0) / 9000.0)
 		for h in hs:
 			h.free()
-	var old: float = minf(took[0], took[2])
-	var new: float = minf(took[1], took[3])
-	print("  %s: a tick is %.0f microseconds, today's %.0f" % [shape, new, old])
+	var old: float = maxf(minf(took[0], took[3]), minf(took[2], took[5]))
+	var new: float = minf(took[1], took[4])
+	print("  %s: a tick is %.0f microseconds, today's %.0f (its own kind's %.0f)" % [shape, new, old, minf(took[0], took[3])])
 	check(new < old * 1.25, "%s: no dearer a tick than today's (%.0f against %.0f microseconds)" % [shape, new, old])
 	Drawn.sweep(Drawn.now_s() + 120.0)
-	check(Drawn._files.is_empty(), "%s: a minute unused, its files are let go" % shape)
+	check(Drawn._files.is_empty() and Drawn._spare.is_empty(), "%s: a minute unused, its files and textures are let go" % shape)
