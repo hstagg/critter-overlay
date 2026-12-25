@@ -855,7 +855,7 @@ static func carry_over(from_dir: String, v2_seen: Dictionary) -> int:
 		if typeof(meta) != TYPE_DICTIONARY:
 			continue
 		SaveFile.fit_record(meta, {"name": "", "size_multiplier": 0.0, "speed_multiplier": 0.0, "frame_count": 0.0,
-			"procedural_animation": true, "trail_palette": [[0.0]]})
+			"procedural_animation": true, "trail_palette": []})
 		var pics := _v2_pictures(folder, meta)
 		if pics.is_empty():
 			printerr("CUSTOM v2.0 critter without a picture: ", folder)
@@ -878,7 +878,8 @@ static func carry_over(from_dir: String, v2_seen: Dictionary) -> int:
 			extra["sound"] = sound
 		var pal := []
 		for c in meta.get("trail_palette", []):
-			if typeof(c) == TYPE_ARRAY and c.size() >= 3:
+			c = SaveFile.fit(c, [0.0], [])
+			if c.size() >= 3:
 				pal.append(Color8(int(c[0]), int(c[1]), int(c[2])).to_html(false).insert(0, "#"))
 		if not pal.is_empty():
 			extra["pop"] = pal
@@ -897,12 +898,14 @@ static func _v2_pictures(folder: String, meta: Dictionary) -> Array:
 	# and their bob crops the top; without the original, the second of those
 	# frames (no lean or sway). An animated one (a GIF or a frame strip)
 	# keeps all its frames.
-	var count := clampi(int(meta.get("frame_count", 1)), 1, MAX_FRAMES)
+	# (Without how many, or which kind it is, its folder and the way it came
+	# in say so.)
+	var method := str(meta.get("import_method", ""))
+	var count := clampi(int(meta.get("frame_count", DirAccess.get_files_at(folder.path_join("frames")).size())), 1, MAX_FRAMES)
 	var frame := func(i): return Image.load_from_file(folder.path_join("frames/frame_%d.png" % i)) \
 		if FileAccess.file_exists(folder.path_join("frames/frame_%d.png" % i)) else null
-	if not bool(meta.get("procedural_animation", true)) and count > 1:
+	if not bool(meta.get("procedural_animation", not method in ["animated_gif", "frame_strip"])) and count > 1:
 		return range(count).map(frame).filter(func(i): return i != null)
-	var method := str(meta.get("import_method", ""))
 	if method in ["static_png", "static_jpg"] and FileAccess.file_exists(folder.path_join("source.png")):
 		var src := Image.load_from_file(folder.path_join("source.png"))
 		if src != null and not src.is_empty() and src.get_width() <= MAX_SOURCE_SIDE and src.get_height() <= MAX_SOURCE_SIDE:

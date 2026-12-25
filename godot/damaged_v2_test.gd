@@ -19,8 +19,8 @@ const V2 := {"visual": {"animal_size": 100, "opacity": 90, "animation_detail": "
 	"rarity": {"enabled": true, "distribution": {"common": 0.9, "rare": 0.1}, "rare_hour": {"enabled": true, "start_hour": 4}, "seen_log_enabled": true,
 		"seen_log": {"duck": {"common": 15}, "kitten": {"rare": 2}, "custom:x": {"rare": 5}}},
 	"animals": {"duck": {"enabled": true, "weight": 1.5, "speed_multiplier": 1.2, "idle_rate": 0.1, "trail_style": "none", "rarity_min": "common", "rarity_max": "epic", "sound": false}}}
-const META := {"name": "Blob", "size_multiplier": 1.5, "speed_multiplier": 1.2, "frame_count": 2, "procedural_animation": true,
-	"import_method": "gif", "sound_profile": "kitten", "trail_palette": [[250, 10, 20], [1, 2, 3]]}
+const META := {"name": "Blob", "size_multiplier": 1.5, "speed_multiplier": 1.2, "frame_count": 2, "procedural_animation": false,
+	"import_method": "animated_gif", "sound_profile": "kitten", "trail_palette": ["#fa0a14", "#010203"]}
 
 var fails := 0
 var checks := 0
@@ -74,13 +74,15 @@ func _init() -> void:
 			img.save_png(old.path_join(n).path_join("frames/frame_%d.png" % i))
 	put(old.path_join("b/meta.json"), META)
 	damage = Damage.new()
-	damage.each(JSON.parse_string(JSON.stringify(META)), func(d: Dictionary, _top: String, case: String):
+	damage.each(JSON.parse_string(JSON.stringify(META)), func(d: Dictionary, top: String, case: String):
 		put(old.path_join("a/meta.json"), d)
 		Customs.dir = ROOT.path_join("store")
 		Customs._remove_tree(Customs.dir)
 		Customs.all.clear()
 		if Customs.carry_over(old, {"custom:a": 4}) != 2:
-			damage.fault("not both came over", case))
+			damage.fault("not both came over", case)
+		elif not Customs.all.values().all(func(c): return c.frames == 2) and not case in ["frame_count is minus", "procedural_animation is true"]:
+			damage.fault("it lost its animation", case))
 	check(damage.faults.is_empty(), "v2.0's critters: " + damage.summary())
 
 	Customs._remove_tree(ROOT)
