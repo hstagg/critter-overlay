@@ -37,9 +37,9 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08, f
     one('sneeze', 1.35, [
         (0, SIT), (0.16, {'hpitch': 13.0, **lids(0.5), **head(0, 5, -3), 'mouth': 0.25}), (0.27, {'hpitch': 8.0, **head(0, 2, -1), 'mouth': 0.15}),
         (0.5, {'hpitch': 26.0, **head(0, 12, -10), **lids(1.0), 'mouth': 0.6, **ears(-14), **chest(5, -2), **paws(12, 4), 'breath': 1.0, **tail(-4, -4, -4, -4)}),
-        (0.60, {'hpitch': -25.0, **head(0, -25, 20), 'mouth': 0.4, **chest(-14, 10), **hip(-4, -3), **ears(18), **paws(-12, 9, 6), 'breath': 0.0, 'fat': 1.08, **tail(20, 24, 22, 16)}),
+        (0.60, {'hpitch': -25.0, **head(0, -25, 20), 'mouth': 0.4, **chest(-14, 10), **hip(-4, -3), **ears(18), **paws(-12, 9, 6), 'breath': 0.0, 'fat': 1.08, **(tail(9, 11, 10, 8) if whip_ else tail(20, 24, 22, 16))}),
         (0.68, {'mouth': 0.0, 'hpitch': -21.0, **head(0, -22, 18)}),
-        (0.82, {'hpitch': 14.0, **head(0, 8, -5), **chest(5, -2), **hip(1, 0), 'fat': 0.97, **ears(-8), **tail(-4, -4, 0, 4)}),       # and it throws the head back up
+        (0.82, {'hpitch': 14.0, **head(0, 8, -5), **chest(5, -2), **hip(1, 0), 'fat': 0.97, **ears(-8), **(tail(2, 2, 0, 0) if whip_ else tail(-4, -4, 0, 4))}),       # and it throws the head back up; a squirrel's tail must not swing over its ear
         (0.96, {'hpitch': 5.0, **head(0, -1, 0), **chest(-1), **hip(), **paws(), 'fat': 1.0, **lids(0.0), **ears(-4), 'wide': 1.08, **tail(-2, -2, 0, 4)}), (1.35, SIT)], over=blink(1.08))
 
     def shaking(a, b, k=1.0):

@@ -113,7 +113,10 @@ def tricorn(s, R, f):
     L = R @ rot(0, 9)
     s.egg('badge', R @ v3(0, y + 9, c[2] + a * 0.80 + 5), (9.5, 9.5, 4), L, part='badge', rest=((0, 0, 0), (9.5, 9.5, 4)))
     s.group('feather', k=3)
-    chain(s, 'feather', R, [(a * 0.52, y + 12, c[2] + a * 0.45), (a * 0.62, y + 26, c[2] + a * 0.36), (a * 0.78, y + 38, c[2] + a * 0.25), (a * 0.99, y + 45, c[2] + a * 0.1), (a * 1.22, y + 46, c[2] - a * 0.05)], 8, 2.5, 'feather')
+    pts = [(a * 0.52, y + 12, c[2] + a * 0.45), (a * 0.62, y + 26, c[2] + a * 0.36), (a * 0.78, y + 38, c[2] + a * 0.25), (a * 0.99, y + 45, c[2] + a * 0.1), (a * 1.22, y + 46, c[2] - a * 0.05)]
+    if f.get('plume'):                                                          # tall ears: it stands up between them, or it is lost in one
+        pts = [(a * x, y + h, c[2] + a * z) for x, h, z in ((0.10, 14, 0.62), (0.20, 32, 0.52), (0.18, 48, 0.42), (0.02, 61, 0.32), (-0.24, 66, 0.22))]
+    chain(s, 'feather', R, pts, 8, 2.5, 'feather')
 
 
 SKULLY = lambda q: (q[:, 2] > 0) & ((((np.abs(q[:, 0]) - 3) / 1.9) ** 2 + ((q[:, 1] - 0.5) / 2.2) ** 2 < 1) | ((np.abs(q[:, 0]) < 2.4) & (np.abs(q[:, 1] + 5) < 0.9)))
