@@ -152,6 +152,8 @@ class Flat(Wardrobe):
         x, y = r['crown'][:2]
         way = base(it)[3]
         there = rot(0, pitch) @ rot(yaw) @ (base(it)[2] - v3(it['fit']['dome'][0]))
+        if it['flat'] == 'plaster' and there[2] < 0:                                 # it lies flat on the skull: nothing of it stands out past the edge
+            return None
         return yaw, pitch, x, y, lean, way is not None and there[2] < -0.2 * it['fit']['dome'][1][2]      # behind the head: its outline is cut out
 
     def size(self, it):
