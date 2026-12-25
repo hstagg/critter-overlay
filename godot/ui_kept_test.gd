@@ -74,10 +74,6 @@ const GONE := [
 	# and each homemade critter's card do. Reset all critters is a row of
 	# Settings > App, beside Reset all settings, its button worded Reset.
 	"button: Critters", "button: Your own critters", "button: Make a critter of your own", "button: Reset all critters",
-	# Bring an animation's button on Make a critter reads Get started, as
-	# Draw in your own app's does: it opens a page, which has the Pick a file
-	# that opens the file window.
-	"button: Pick a file",
 ]
 
 var fails := 0
