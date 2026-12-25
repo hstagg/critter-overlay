@@ -139,6 +139,14 @@ func run() -> void:
 	use("custom:kitten")
 	check(errors.seen.is_empty(), "a cut drawing and no picture from before: %s" % [errors.seen.slice(0, 3)])
 
+	Customs._forget("custom:kitten")
+	Customs._remove_tree(STORE.path_join("kitten/cache"))
+	for path in files(STORE.path_join("kitten/parts")):
+		put(path, PackedByteArray())
+	Customs.load_all()
+	errors.seen.clear()
+	use("custom:kitten")
+	check(errors.seen.is_empty(), "every drawing empty and no picture from before: %s" % [errors.seen.slice(0, 3)])
 	for path in files(STORE.path_join("cat/clips/walk")):
 		put(path, PackedByteArray())
 	Customs.load_all()

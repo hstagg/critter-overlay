@@ -643,6 +643,8 @@ static func hit_bounds(r: Dictionary) -> Dictionary:
 			u = b if u.size.x <= 0 else u.merge(b)
 		if u.size.x > 0:
 			out[pose] = u.grow(HIT_PAD)
+	if not out.has("walk"):   # nothing of it can be read (image()): a speck where it stands
+		out["walk"] = Rect2(BASE, Vector2.ZERO).grow(HIT_PAD)
 	if not out.has("sit"):
 		out["sit"] = out["walk"]
 	if not out.has("stand"):
