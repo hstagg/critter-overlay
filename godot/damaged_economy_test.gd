@@ -60,6 +60,8 @@ func _init() -> void:
 		for k in want:
 			if k != top and got.get(k) != want[k] and not (k == "lifetime_berries" and top == "berries"):
 				damage.fault("%s is lost" % k, case)
+		if x.berries < 0 or x.session_min < 0.0 or x.day_focus_min < 0.0 or x.gifts_since_item < 0 or x.next_gift < 0:
+			damage.fault("a count below 0", case)
 		x.read_only = true   # nothing written while it is used
 		use(x)
 		x.free())
@@ -68,10 +70,10 @@ func _init() -> void:
 	# What is wrong inside a list or a table is all that goes.
 	e = loaded({"owned": ["scarf", null, 7], "worn": {"kitten": ["scarf", []], "rabbit": "scarf"}, "bond": {"kitten": 14, "rabbit": "lots"},
 		"collection": {"kitten:rare": null, "kitten:common": {"count": "x", "first": 5}}, "shop_gift_given": "yes",
-		"sightings": [null, {"t": 1, "species": "kitten", "tier": "rare"}, {"t": 1, "species": "kitten", "tier": "abc"}]})
+		"sightings": [null, {"t": "x", "species": "kitten", "tier": "rare", "variant": 5}, {"t": 1, "species": "kitten", "tier": "abc"}]})
 	check(e.owned == ["scarf"] and e.worn == {"kitten": ["scarf"]} and e.bond == {"kitten": 14.0}, "the rest of a list or a table is kept")
 	check(e.collection == {"kitten:rare": {"first": 0, "count": 1}, "kitten:common": {"first": 5, "count": 1}}, "a find with a damaged count is still a find")
-	check(e.sightings.size() == 1, "and a sighting that can't be shown isn't kept")
+	check(e.sightings == [{"t": NOW, "species": "kitten", "tier": "rare", "variant": ""}], "and so is a sighting, unless it can't be shown")
 	e.free()
 	check(Prop.place_of({"x": null, "y": 9e9}) == {"x": 0.5, "y": 1.0} and Prop.place_of(0.2) == {"x": 0.2, "y": 1.0}, "a showpiece is never put off the screen")
 

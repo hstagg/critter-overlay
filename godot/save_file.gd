@@ -67,3 +67,23 @@ static func _set_aside(p: String) -> void:
 		push_warning("%s could not be read; kept as %s" % [p.get_file(), to.get_file()])
 	else:
 		push_warning("%s could not be read or kept aside" % p.get_file())
+
+
+static func fit(v: Variant, like: Variant, fallback: Variant) -> Variant:
+	# v if it is of the same kind as `like`, else the fallback. A list ([what
+	# each is]) or a table ({"": what each is}) loses only what is wrong in
+	# it. A number is one that an int can hold.
+	if like is float:
+		return clampf(v, -9e15, 9e15) if (v is float or v is int) and not is_nan(v) else fallback
+	if typeof(v) != typeof(like):
+		return fallback
+	if like is Array:
+		return v.map(func(x): return fit(x, like[0], null)).filter(func(x): return x != null)
+	if like is Dictionary and not like.is_empty():
+		var out := {}
+		for k in v:
+			var x = fit(v[k], like[""], null)
+			if x != null:
+				out[k] = x
+		return out
+	return v

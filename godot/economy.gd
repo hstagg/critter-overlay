@@ -737,25 +737,27 @@ func from_dict(d: Dictionary) -> void:
 	day = str(d.get("day", ""))
 	day_focus_min = maxf(0.0, _num(d, "day_focus_min", 0.0))
 	paid_first_session = _typed(d, "paid_first_session", false)
-	gifts_since_item = int(_num(d, "gifts_since_item", 0))
-	gift_items = _fit(d.get("gift_items"), [""], [])
-	owned = _fit(d.get("owned"), [""], [])
+	gifts_since_item = clampi(int(_num(d, "gifts_since_item", 0)), 0, GIFT_PITY)
+	gift_items = SaveFile.fit(d.get("gift_items"), [""], [])
+	owned = SaveFile.fit(d.get("owned"), [""], [])
 	collection = {}
 	for k in _typed(d, "collection", {}):
 		# A find whose count or date is damaged is still a find.
 		var find: Dictionary = _typed(d["collection"], k, {})
 		collection[k] = find.merged({"first": int(_num(find, "first", 0)), "count": maxi(1, int(_num(find, "count", 1)))}, true)
-	sightings = _fit(d.get("sightings"), [{}], []).filter(func(s):
-		return s.get("species") is String and s.species != "" and str(s.get("tier")) in TIERS and s.get("variant", "") is String and _fit(s.get("t"), 0.0, null) != null)
+	sightings = SaveFile.fit(d.get("sightings"), [{}], []).filter(func(x): return str(x.get("tier")) in TIERS and _typed(x, "species", "") != "")
+	for x in sightings:
+		x["variant"] = _typed(x, "variant", "")
+		x["t"] = _num(x, "t", _num(d, "saved_at", now()))
 	first_bonus_day = str(d.get("first_bonus_day", ""))
-	worn = _fit(d.get("worn"), {"": [""]}, {})
-	dyes_owned = _fit(d.get("dyes_owned"), {"": [""]}, {})
-	dyed = _fit(d.get("dyed"), {"": {"": ""}}, {})
-	treats = _fit(d.get("treats"), [""], [])
+	worn = SaveFile.fit(d.get("worn"), {"": [""]}, {})
+	dyes_owned = SaveFile.fit(d.get("dyes_owned"), {"": [""]}, {})
+	dyed = SaveFile.fit(d.get("dyed"), {"": {"": ""}}, {})
+	treats = SaveFile.fit(d.get("treats"), [""], [])
 	props_out = _typed(d, "props_out", {})   # (prop.gd place_of reads any place)
-	bond = _fit(d.get("bond"), {"": 0.0}, {})
+	bond = SaveFile.fit(d.get("bond"), {"": 0.0}, {})
 	v2_custom_seen = _typed(d, "v2_custom_seen", {})
-	early_paid = _fit(d.get("early_paid"), [0.0], []).map(func(x): return int(x))
+	early_paid = SaveFile.fit(d.get("early_paid"), [0.0], []).map(func(x): return int(x))
 	early_min = maxf(0.0, _num(d, "early_min", 0.0))
 	early_days = maxi(0, int(_num(d, "early_days", 0.0)))
 	early_day = str(d.get("early_day", ""))
@@ -779,30 +781,10 @@ func from_dict(d: Dictionary) -> void:
 
 static func _num(d: Dictionary, key: String, fallback: float) -> float:
 	# A number from the save, or the fallback if it is missing or not a number.
-	return float(_fit(d.get(key), 0.0, fallback))
+	return float(SaveFile.fit(d.get(key), 0.0, fallback))
 
 
 static func _typed(d: Dictionary, key: String, fallback: Variant) -> Variant:
 	# A list or table from the save, or the fallback if it is the wrong kind.
 	var v = d.get(key)
 	return v if typeof(v) == typeof(fallback) else fallback
-
-
-static func _fit(v: Variant, like: Variant, fallback: Variant) -> Variant:
-	# v if it is of the same kind as `like`, else the fallback. A list ([what
-	# each is]) or a table ({"": what each is}) loses only what is wrong in
-	# it. A number is one that an int can hold.
-	if like is float:
-		return clampf(v, -9e15, 9e15) if (v is float or v is int) and not is_nan(v) else fallback
-	if typeof(v) != typeof(like):
-		return fallback
-	if like is Array:
-		return v.map(func(x): return _fit(x, like[0], null)).filter(func(x): return x != null)
-	if like is Dictionary and not like.is_empty():
-		var out := {}
-		for k in v:
-			var x = _fit(v[k], like[""], null)
-			if x != null:
-				out[k] = x
-		return out
-	return v
