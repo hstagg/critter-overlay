@@ -297,7 +297,11 @@ class Own(F.Flat):
     def place(self, name, r):
         if self.items[name]['kind'] == 'globe':
             return 0, 0, *seen(r, 'head')[:2], 0, False
-        return super().place(name, r)
+        got = super().place(name, r)
+        if got and 'spot' in self.items[name]:
+            yaw, pitch, x, y, lean, cut = got
+            got = yaw, pitch, *F.exact(r, self.items[name]['spot'] - v3(self.items[name]['anchor']), yaw, pitch, x, y, lean), lean, cut
+        return got
 
     def view(self, name, yaw, pitch, zoom):
         if self.items[name]['kind'] != 'globe':
@@ -383,6 +387,8 @@ def wardrobe(sp):
     items.update({n: it(f) for n, it in two.ITEMS.items()})
     items.update({n + '+': it(f) for n, it in two.WITH.items()})
     items.update(borrowed(f))
+    if 'shell_clip' in items:
+        items['shell_clip'] = dict(items['shell_clip'], spot=on(f, -31, 33, 2)[0])
     if sp == 'squirrel':
         from squirrel_model import HEAD_SHARE, SKULL
         items = {n: longer(it, SKULL, HEAD_SHARE) if it['kind'] == 'head' and n.rstrip('+') not in ROUNDED else it for n, it in items.items()}

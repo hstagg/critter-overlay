@@ -137,6 +137,14 @@ def scaled(im, wide, high):
     return im.convert('RGBa').resize((max(1, round(im.width * wide)), max(1, round(im.height * high))), Image.LANCZOS).convert('RGBA')
 
 
+def exact(r, on, yaw, pitch, x, y, lean):
+    """Where to hang a small thing that sits `on` the skull, away from the crown it hangs by. There is a picture for every STEP degrees, but its
+    place is the head's own: with that rounded too, a daisy hopped on its hat at each step."""
+    head, a = seen(r, 'head'), math.radians(lean)
+    dx, dy, _ = rot(0, head[5]) @ rot(head[4]) @ on - rot(0, pitch) @ rot(yaw) @ on
+    return x + dx * math.cos(a) + dy * math.sin(a), y - dx * math.sin(a) + dy * math.cos(a)
+
+
 class Flat(Wardrobe):
     """The kit's, with these in it."""
     def place(self, name, r):
@@ -160,10 +168,7 @@ class Flat(Wardrobe):
         x, y = r['crown'][:2]
         spot, way = base(it)[2:]
         there = rot(0, pitch) @ rot(yaw) @ (spot - v3(it['fit']['dome'][0]))
-        head, on = seen(r, 'head'), spot - v3(it['anchor'])
-        dx, dy, _ = rot(0, head[5]) @ rot(head[4]) @ on - rot(0, pitch) @ rot(yaw) @ on         # there is a picture for every STEP degrees, but its place is the head's own:
-        a = math.radians(lean)                                                  # rounded as well, a daisy hopped on the hat at each step
-        x, y = x + dx * math.cos(a) + dy * math.sin(a), y - dx * math.sin(a) + dy * math.cos(a)
+        x, y = exact(r, spot - v3(it['anchor']), yaw, pitch, x, y, lean)
         if it['flat'] == 'plaster' and there[2] < 0:                                 # it lies flat on the skull: nothing of it stands out past the edge
             return None
         return yaw, pitch, x, y, lean, way is not None and there[2] < -0.2 * it['fit']['dome'][1][2]      # behind the head: its outline is cut out
