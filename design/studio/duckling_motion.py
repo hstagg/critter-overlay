@@ -374,3 +374,28 @@ def for_kit(clips, poses, fast, model, reach):
         out[n] = Out(pose, T, name(c.raw(0.0) if c.loop else c.start), name(c.raw(0.0) if c.loop else c.end), loop=c.loop, fps=fps, path=way,
                      note=(f'reach {far}. ' if far else '') + c.story)
     return out
+
+
+# --- how high it is, for the game ---------------------------------------------------------------------------------------------------------
+FLIGHT = 137.0                              # units it flies over the floor: 46 px at real size
+
+
+def flying(clips, up, down):
+    """Its height in take_off and fly_down is the way the whole critter goes, which the game keeps count of. up: (from, to) in take_off; down: touching
+    the floor again in fly_down, faster and faster."""
+    clips['take_off'].path = lambda t: (0.0, FLIGHT * smooth((t - up[0]) / (up[1] - up[0])))
+    clips['fly_down'].path = lambda t: (0.0, -FLIGHT * min(1.0, t / down) ** 2)
+
+
+def lofted(clip, feet, others, gain):
+    """The same jump, but its height is the way the whole critter goes and not in its pose, and `gain` times as high."""
+    pose = clip.pose
+
+    def high(t):
+        p = pose(t)
+        return max(0.0, min(p[f] for f in feet))
+
+    def low(t):
+        p, a = dict(pose(t)), high(t)
+        return dict(p, **{k: p[k] - a for k in (*feet, *others)}) if a else p
+    clip.pose, clip.path = low, lambda t: (0.0, gain * high(t))

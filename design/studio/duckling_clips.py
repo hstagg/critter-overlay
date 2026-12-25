@@ -4,7 +4,7 @@ import duckling_desk                          # what the game asks for besides
 import duckling_moves as V
 from duckling_dragon import model             # duckling_model's, and it can turn head over heels; and its half with the dragon goes in among the moves
 from duckling_model import LOOKS, REST
-from duckling_motion import for_kit
+from duckling_motion import flying, for_kit, lofted
 from kit_out import Clip
 
 SPECIES = 'duckling'
@@ -21,3 +21,6 @@ _light = lambda t: 1 if t < 0.3 else -1      # it ends as its own mirror image, 
 CLIPS['turn'].pose = (lambda f: lambda t: dict(f(t), light=_light(t)))(CLIPS['turn'].pose)
 CLIPS['turn'].b = 'back'
 CLIPS['look_at_cursor'] = Clip(lambda t: duckling_desk.look_at(*duckling_desk.AT[min(20, round(t * 10))]), 2.0, fps=10, note='a grid, 7 across and 3 down, not a move')
+flying(CLIPS, (0.55, 0.9), 0.38)
+lofted(CLIPS['celebrate'], ('lu', 'ru'), ('y', 'hu'), 1.42)
+

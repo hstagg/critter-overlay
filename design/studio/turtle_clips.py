@@ -3,7 +3,7 @@
 import turtle_desk                            # what the game asks for besides
 import turtle_dragon                          # its half with the dragon, in among the moves
 import turtle_moves as V
-from duckling_motion import for_kit
+from duckling_motion import flying, for_kit, lofted
 from kit_out import Clip
 from turtle_model import LOOKS as ALL, REST, model
 
@@ -24,3 +24,6 @@ CLIPS['turn'].b = 'back'
 CLIPS['dragon_ride-a'].pose = (lambda f: lambda t: dict(f(t), light=turtle_dragon.LIGHT(t)))(CLIPS['dragon_ride-a'].pose)
 CLIPS['dragon_ride-a'].b = 'back'
 CLIPS['look_at_cursor'] = Clip(lambda t: turtle_desk.look_at(*turtle_desk.AT[min(20, round(t * 10))]), 2.0, fps=10, note='a grid, 7 across and 3 down, not a move')
+flying(CLIPS, (0.40, 1.0), 0.60)
+lofted(CLIPS['celebrate'], ('fly', 'fry', 'bly', 'bry'), ('y',), 1.72)
+

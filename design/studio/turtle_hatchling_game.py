@@ -1,0 +1,10 @@
+"""The hatchling's game sheet: the turtle's (turtle_game.py), on its own shape."""
+from turtle_game import ENDS, JOINS, LENS, NAMES, SIDED, SKIP, W, WALL, WEAR, WEAR_USES, hung  # noqa: F401
+
+SPECIES, SHAPE = 'turtle', 'turtle_hatchling'
+CLIPS = ['turtle_hatchling']
+LOOKS = ['hatchling']
+
+
+def wardrobe():
+    return W.wardrobe('turtle_hatchling', W.NAMES)
