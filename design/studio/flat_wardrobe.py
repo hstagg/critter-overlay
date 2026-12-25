@@ -67,14 +67,19 @@ def names(species):
 
 def sided(species):
     """Those that are not the same from left and right: a clip, a hat worn at an angle, a monocle."""
-    cx, rx = TODAY[species][0], TODAY[species][2]
-    return tuple(n for n in names(species) if n in SPOT or n == 'monocle' or n in ROUND and abs(_middle(species, n) - cx) > 0.06 * rx)
+    return tuple(n for n in names(species) if n in SPOT or n == 'monocle' or n in ROUND and _uneven(species, n))
 
 
-def _middle(species, n):
+def _uneven(species, n):
+    """Does a mirror show? By its outline, or by what is drawn on it: a tip that bends, a tassel, stripes, a cap of many colours."""
     im, x0, _ = art(species, n)
-    a = np.asarray(im)[:, :, 3].astype(float).sum(0)
-    return x0 + (a @ np.arange(len(a))) / a.sum() / FINE
+    a, mid = np.asarray(im).astype(float), round((TODAY[species][0] - x0) * FINE)
+    b = np.zeros((a.shape[0], 2 * max(mid, a.shape[1] - mid), 4))
+    at = b.shape[1] // 2 - mid
+    b[:, at:at + a.shape[1]] = a
+    on, m = b[..., 3] > 128, b[:, ::-1]
+    both = on & on[:, ::-1]
+    return (on ^ on[:, ::-1]).sum() > 0.1 * on.sum() or (np.abs(b - m)[..., :3].sum(-1) > 90)[both].sum() > 0.2 * on.sum()
 
 
 def _monocle(species):

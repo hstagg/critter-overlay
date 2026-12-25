@@ -426,7 +426,7 @@ def level(clip, rs):
     gone, out = 0.0, []
     for v in y:
         gone = max(gone, min(1, (y[0] - v) / ((y[0] - y[-1]) or 1)))
-        out.append(round((gone if b else 1 - gone) * top))
+        out.append(int((gone if b else 1 - gone) * top + 0.6))                 # a little early: a blade lies back by the time the paw before it has gone down
     return out
 
 
@@ -616,9 +616,9 @@ def played(cast, name, out, size=(960, 620), **kw):
         for q in a.ticks:
             rs.setdefault(q[1], O.recs(mod, q[1]))
         turned = types.SimpleNamespace(**{**vars(mod), '__name__': mod.__name__ + ' mirrored'})      # another name, so that the film keeps the two apart
-        a.ticks = [(q[0] if q[6] > 0 else turned, q[1] if q[6] > 0 else Left(q[1]), q[2], dict(q[3], box=BOX(q[3]['box'])), *q[4:]) for q in a.ticks]
+        a.ticks = [(q[0] if q[6] > 0 else turned, q[1] if q[6] > 0 else Left(q[1]), q[2], dict(q[3], box=BOX(q[3]['box'], 110)), *q[4:]) for q in a.ticks]
         acts.append(a)
-        dress.append(lambda clip, k, z, mod=mod, wd=wd, rs=rs, wears=wears: dressed(wd, clip, k, rs[clip], BOX(rs[clip][k]['box']), z, wears.get(clip, ()) if isinstance(wears, dict) else wears, mod=mod, left=isinstance(clip, Left)))
+        dress.append(lambda clip, k, z, mod=mod, wd=wd, rs=rs, wears=wears: dressed(wd, clip, k, rs[clip], BOX(rs[clip][k]['box'], 110), z, wears.get(clip, ()) if isinstance(wears, dict) else wears, mod=mod, left=isinstance(clip, Left)))
     return S.film(name, acts, out, ottsq_films.NAMES, size=size, dress=lambda i, im, clip, k, z: dress[i](clip, k, z), **kw)
 
 
