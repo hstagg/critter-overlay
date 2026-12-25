@@ -140,3 +140,18 @@ SHOW: the bamboo panda, all five of the unicorn's, and on the panda the scarf, b
 | A thick scarf vanishes when it lies down to sleep | defect | it shows beside its cheek; a bandana, a tie and a bow stay hidden under the chin |
 
 The same judge again: all four of the panda's neck things SHOW. A red fleck of the bow tie on the wall: hidden there now.
+
+## 25 Dec, morning: four films made from the game's own drawings (cold read, critic, fresh judge)
+
+Judge: the two heads side by side SHOW; the panda and the unicorn together SHOW; the dressed panda NOT YET; the seven unicorns NOT YET.
+
+| What was seen | Who | Ruling | What was done |
+|---|---|---|---|
+| Both hats vanish in the somersault and pop back | judge, cold read | defect | a hat stays on, and goes under the floor's line and up again |
+| The scarf jumps from chest to neck as it nods off | judge, cold read | defect | it slides round in half a second, under the chin |
+| The seventh unicorn is cut off by the frame's edge | judge, cold read | the film | all seven stand closer |
+| "Come and play" is too short to follow | judge, cold read | the film | a rest before and after it |
+| Side on, today's unicorn has a nose that sticks out and a fringe swept to one side; the new one has neither | judge | his to decide | decision sheet `unicorn-2-side-face.png` |
+| One eye open, one shut, as the snuggle ends | cold read | meant | it wakes one eye first |
+| The sprig lies across the cheek and hides the lick | cold read, judge | left | it lies there on today's too; its leaf points the other way now, so he is asked (`panda-2-bamboo.png`) |
+| The far eye goes in one step as it leans in to wash | judge | to look at | |
