@@ -172,7 +172,7 @@ clip('hello', seat([
     (1.02, dict(BOUNCE, lean=-4.0, hroll=9.0, head=(-4, 141, 15), mouth=0.35, ear_l=0.0, ear_r=0.0, fr=(-82, 134, 46), fr_p=80.0, fr_w=0.0, fl=SIT['fl'], fl_p=-62.0, fl_w=-12.0, **UP, **SOLES(45, 14, 42))), (2.04, {}), (2.2, dict(happy=0.0, lid_l=0.0, lid_r=0.0, mouth=0.0)), (2.4, SIT)],
     over=waving), 2.4, 'sit', 'sit', fps=15, fast=[(0.30, 0.95)], path=_p2)
 
-_p3, _l3 = jump(0.42, 80)
+_p3, _l3 = jump(0.42, 104)
 clip('celebrate', seat([
     (0, SIT), (0.14, dict(wide=1.14, hpitch=14.0, ear_l=14.0, ear_r=14.0)), (0.36, dict(LOW, hip=(0, 37, -14), chest=(0, 72, 8), head=(0, 108, 32), lid_l=1.0, lid_r=1.0, happy=0.0, ear_l=-10.0, ear_r=-10.0, **ARMS(40, 72, 54, -30))),
     (0.45, dict(OFF, happy=1.0, mouth=0.7, **ARMS(74, 128, 40, 30, 10), **UP, **SOLES(44, 2, 34, 50))), (0.62, dict(head=(0, 145, 8), hpitch=14.0, **ARMS(84, 140, 40, 70, 10), **SOLES(56, 16, 48, 76, 24))), (_l3, dict(BOUNCE, hpitch=6.0, **ARMS(84, 136, 40, 70, 10))),
