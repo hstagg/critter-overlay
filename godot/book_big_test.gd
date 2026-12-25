@@ -185,7 +185,10 @@ func _initialize() -> void:
 	var ids := listed()
 	var names := ids.map(func(id): return "nap" in Book.page(id).name.to_lower())
 	check(names[0] and not names[-1] and names.find(false) == names.count(true), "typed words put the pages of that name first")
-	check(heads() == ["In the name", "Everything else that fits"], "and say which are which: %s" % [heads()])
+	check(heads() == ["In the name", "In its hint or its cast"], "and say which are which: %s" % [heads()])
+	typed("kit")
+	check(heads()[0] == "In the name" and heads().size() > 3 and "friends" in heads(), "hundreds of others keep their chapters: %s" % [heads()])
+	typed("nap")
 	book.id = ids[0]
 	w.rebuild(false)
 	for b in book._foot.get_children():

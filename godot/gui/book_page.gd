@@ -61,7 +61,7 @@ var _coming_who := []
 var _coming_kinds := {}            # kind -> whether the settings let it visit, looked up afresh by build() and look_out_for()
 var _stale := {}                   # pages seen since it was drawn (tend)
 var _behind := false               # drawn again while the player works in another window: nobody has looked at it
-var _strip: Control = null         # "You could see this now"
+var _strip: Control = null         # "A page you could see now"
 var _strip_says := ""              # and what it says
 var _strip_in := 0.0               # s until it is looked at again
 
@@ -413,6 +413,12 @@ func _lay(b: Button, row: Control, side := 12, right := -1) -> void:
 	_through(m)
 
 
+static func _colour(sp: String) -> String:
+	# A visitor is always drawn in the same one of its colours: a random one
+	# each time loaded another set of art at every visit, about 30 MB.
+	return "" if Species.variants(sp).is_empty() else Species.variants(sp)[0]
+
+
 func _through(n: Node) -> void:
 	# Clicks go to the button beneath.
 	if n is Control:
@@ -500,26 +506,27 @@ func _may_come(sp: String) -> bool:
 		and (s.value("world.rarity") or not Species.is_special(sp))
 
 
-func _held_up(p: Dictionary) -> String:
-	# The setting that keeps a page from happening, in words, or "".
+func _held_up(p: Dictionary) -> Array:
+	# The setting that keeps a page from happening, in words, with the button
+	# that goes there; [] if none does.
 	if not Book.could(p, out_now()).is_empty() and (p.kind == "move" or w.main.settings.value("world.pairs")):
-		return ""
+		return []
 	var s = w.main.settings
 	if p.who.size() > 1:
 		if not s.value("world.pairs"):
-			return "Not while Pair interactions is off, in Settings, World."
+			return ["Pair interactions is off, so it can't happen now.", "Open Settings", "world"]
 		if s.value("focus.mode") != "timer" and int(s.value("focus.max_out")) < 2:
-			return "Not while only one critter at a time may be out, in Settings, Desk."
+			return ["Only one critter at a time may be out, so it can't happen now.", "Open Settings", "focus"]
 	for side in p.who:
 		var can: Array = Species.meetable(side, w.pages._full())
 		if can.is_empty() or side.any(_comes):
 			continue
 		if not s.value("world.rarity") and can.any(func(sp): return s.sp(sp, "enabled")):
-			return "Not while Rarity tiers is off, in Settings, World: no Legendary visitor comes."
+			return ["Rarity tiers is off, so no Legendary visitor comes.", "Open Settings", "world"]
 		if can.size() == 1:
-			return "Not while the %s is switched off, in the Collection." % Collection.species_name(can[0]).to_lower()
-		return "Not while everyone who does it is switched off, in the Collection."
-	return ""
+			return ["The %s is switched off, so it can't happen now." % Collection.species_name(can[0]).to_lower(), "Open Critters", "collection"]
+		return ["Everyone who does it is switched off.", "Open Critters", "collection"]
+	return []
 
 
 func _met(sp: String) -> bool:
@@ -540,7 +547,7 @@ func _face(sp: String, wide: int) -> Control:
 		Light.put(well, w.dark, 12)
 	else:
 		well.add_theme_stylebox_override("panel", K.box(c.ph_bg, 12))
-	var view := CritterView.make(sp, 58, 54, 0.5, "sit", false, -1, [], true)
+	var view := CritterView.make(sp, 58, 54, 0.5, "sit", false, -1, [], true, {}, _colour(sp))
 	if not _met(sp):
 		view.material = Light.shadow(_dusk())
 	well.add_child(view)
@@ -576,7 +583,7 @@ func look_out_for() -> Array:
 	# do now, else one of kinds the player has met, else any; the easiest tier
 	# first, and another each hour. None that a setting keeps from happening.
 	_coming_kinds = {}
-	var left := Book.find(seen(), {"seen": "not"}).filter(func(p): return not _beyond(p) and _held_up(p) == "")
+	var left := Book.find(seen(), {"seen": "not"}).filter(func(p): return not _beyond(p) and _held_up(p).is_empty())
 	if left.is_empty() or not w.main.economy.seen_log_enabled:
 		return []
 	var out := [] if w.main.paused else out_now()
@@ -627,14 +634,14 @@ func _look_out() -> Control:
 			cast = cast + [side[0]]
 	for i in cast.size():
 		if Species.has(cast[i]):
-			var view := CritterView.make(cast[i], 42, 48, 0.42, "sit", false, 1 if i == 0 and cast.size() > 1 else -1, [], true)
+			var view := CritterView.make(cast[i], 42, 48, 0.42, "sit", false, 1 if i == 0 and cast.size() > 1 else -1, [], true, {}, _colour(cast[i]))
 			view.material = Light.shadow(_dusk())
 			pair.add_child(view)
 	well.add_child(K.margins(pair, 6, 0, 6, 0))
 	h.add_child(well)
 	var v := K.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(UI.label("You could see this now" if not found[1].is_empty() else "Look out for", 12, c.ink2, 700))
+	v.add_child(UI.label("A page you could see now" if not found[1].is_empty() else "A page to look out for", 12, c.ink2, 700))
 	v.add_child(UI.label(p.name, 17, c.ink, 600, true))
 	h.add_child(v)
 	var says := UI.label(out_text(found[1]) if not found[1].is_empty() else p.hint, 14, c.ink2, 600)
@@ -855,7 +862,11 @@ func _lay_lines(found: Array) -> void:
 	var y := 0
 	for i in found.size():
 		var p: Dictionary = found[i]
-		var of: String = ("In the name" if i < named else "Everything else that fits") if apart else "" if by.has("chapter") else str(p.chapter)
+		var of: String = "" if by.has("chapter") else str(p.chapter)
+		if apart and i < named:
+			of = "In the name"
+		elif apart and (of == "" or found.size() - named <= LONG):   # more than that keep their chapters
+			of = "In its hint or its cast"
 		if of != group:
 			group = of
 			_lines.append({"y": y, "high": HEAD, "head": group})
@@ -942,7 +953,7 @@ func _heading(chapter: String) -> String:
 	var here := by.duplicate()
 	here.erase("seen")
 	here["chapter"] = chapter
-	var all := Book.find(seen(), here)
+	var all := Book.find(seen(), here).filter(func(p): return not _beyond(p))
 	if by.has("stamp") or by.has("ids"):   # only some of the chapter: no "of"
 		return "%s   %d" % [Book.chapter_name(chapter), all.size()]
 	var got := all.filter(func(p): return seen().has(p.id)).size()
@@ -1143,7 +1154,7 @@ func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:
 		next = "An Epic critter with a Rare one would earn this page a Legendary stamp."   # no visitor has a part in it
 	if next != "" and not w.main.settings.value("world.rarity"):
 		next = NO_TIERS
-	v.add_child(_next_line(up, next if next != "" else "This is the best stamp it can have."))
+	v.add_child(_next_line(up, next if next != "" else "This is the best stamp it can have.", next == ""))
 
 
 const NO_TIERS := "Rarer critters leave better stamps. None come while Rarity tiers is off, in Settings, World."
@@ -1172,13 +1183,15 @@ func _unfound(v: VBoxContainer, p: Dictionary) -> void:
 	var how := K.vbox(3)
 	how.add_child(UI.label("How to see it", 14, c.ink, 800))
 	var held := _held_up(p)
-	var shop: bool = "Shop" in p.hint and held == ""   # what is in the Shop is no help while a setting is in the way
-	how.add_child(UI.wrap(p.hint if held == "" else held, 14, c.ink_body, 310 if shop else 440))
+	var to: Array = held if not held.is_empty() else ["", "Open the Shop", "shop"] if "Shop" in p.hint else []   # what is in the Shop is no help while a setting is in the way
+	how.add_child(UI.wrap(p.hint, 14, c.ink_body, 440 if to.is_empty() else 310))
+	if not held.is_empty():
+		how.add_child(UI.wrap(held[0], 14, c.acc_ink, 310))
 	var row := K.hbox(12)
 	how.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(how)
-	if shop:
-		var go := K.button("Open the Shop", "bs", "", true, func(): w.go("shop"))
+	if not to.is_empty():
+		var go := K.button(to[1], "bs", "", true, func(): w.go(to[2]))
 		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(go)
 	card.add_child(K.margins(row, 14, 11, 14, 12))
@@ -1191,6 +1204,10 @@ func _stamp_to_come(p: Dictionary) -> Control:
 	var says := "Rarer critters leave better stamps, up to %s." % top.capitalize()
 	if Book.rungs(p).size() == 1:
 		says = "Always %s stamp." % UI.a(top.capitalize())
+		for side in p.who:
+			if side.all(Species.is_special) and Species.meetable(side, w.pages._full()).size() > 0:
+				says += " %s can't be called: it turns up on its own." % ("The " + Collection.species_name(side[0]).to_lower() if side.size() == 1 else "A Legendary visitor")
+				break
 	elif not w.main.settings.value("world.rarity"):
 		says = NO_TIERS
 	return _next_line(top, says)
@@ -1214,13 +1231,13 @@ func _shut(v: VBoxContainer, p: Dictionary) -> void:
 	v.add_child(_stamp_to_come(p))
 
 
-func _next_line(tier: String, says: String) -> Control:
+func _next_line(tier: String, says: String, got := false) -> Control:
 	# The stamp there is still to get, in a sentence.
 	var c := K.c
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", K.box(c.surface, 12))
 	var h := K.hbox(10)
-	h.add_child(UI.icon(Icons.badge(tier, 18, c.surface, Palette.tier(tier, w.dark).ink, true)))
+	h.add_child(UI.icon(Icons.badge(tier, 18, Palette.tier(tier, w.dark).fill, c.badge_line) if got else Icons.badge(tier, 18, c.surface, Palette.tier(tier, w.dark).ink, true)))   # dotted: still to get
 	var l := UI.wrap(says, 14, c.ink_body, 420)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)

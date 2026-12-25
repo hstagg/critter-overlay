@@ -117,8 +117,8 @@ func _allowed(eco) -> void:
 	game.hosts = []
 	var every: int = asked.call().size()
 	check(every == Book.pages().size() - 1, "with nothing off, every page is asked for in the end (%d)" % every)
-	for f in [["species.panda.enabled", false, "pair:panda_snuggle", "the panda is switched off"], ["world.rarity", false, "move:prance", "Rarity tiers is off"],
-			["world.pairs", false, "pair:sniff", "Pair interactions is off"], ["focus.max_out", 1, "pair:sniff", "one critter at a time"]]:
+	for f in [["species.panda.enabled", false, "pair:panda_snuggle", "The panda is switched off"], ["world.rarity", false, "move:prance", "Rarity tiers is off"],
+			["world.pairs", false, "pair:sniff", "Pair interactions is off"], ["focus.max_out", 1, "pair:sniff", "Only one critter at a time"]]:
 		var was = s.value(f[0]) if not str(f[0]).begins_with("species") else true
 		s.set_value(f[0], f[1])
 		var left: Array = asked.call()
@@ -262,14 +262,14 @@ func _initialize() -> void:
 	check(says("No pages seen yet") and not says("Stamps"), "an empty book says so")
 	check(not says("Not seen  %d" % all) and says("as long as you are at your PC"), "and how a page is earned, with no second count of nothing")
 	check(book.id == "", "it opens at its front")
-	check(says("Look out for"), "with nobody out, something to look out for")
+	check(says("A page to look out for"), "with nobody out, something to look out for")
 	check(w.overflow() == 0, "the front fits its page (%d over)" % w.overflow())
 
 	# What could be seen now, by who is out.
 	game.hosts = [Out.new("kitten"), Out.new("rabbit")]
 	w.rebuild()
 	var now: Array = book.look_out_for()
-	check(now[0].who.size() == 2 and now[1].size() == 2 and says("You could see this now"), "two are out: a scene for two (%s)" % now[0].id)
+	check(now[0].who.size() == 2 and now[1].size() == 2 and says("A page you could see now"), "two are out: a scene for two (%s)" % now[0].id)
 	check(book.out_text(["kitten", "rabbit"]) == "The kitten and the rabbit are both out." and book.out_text(["otter", "otter"]) == "Two otters are out.", "said in words")
 	check(Book.could(Book.page("pair:hedgehog_defence"), ["kitten", "rabbit"]).is_empty(), "no hedgehog, no hedgehog scene")
 	check(Book.could(Book.page("pair:kitten_tussle"), ["kitten"]).is_empty(), "one kitten is not two")
@@ -523,6 +523,13 @@ func _initialize() -> void:
 			await process_frame
 			var high: float = w._body.get_child(-1).get_combined_minimum_size().y
 			check(high == book.HIGH + book.EDGE, "%s at %d is as tall as the rest: %d px" % [p.id, best, high])
+	# The front draws the visitors in one colour, whoever comes back to it.
+	book.id = ""
+	w.rebuild(false)
+	var sets: Array = Critter._textures.keys()
+	for i in 12:
+		w.rebuild(false)
+	check(Critter._textures.keys() == sets, "the front loads no more art each time: %d sets, was %d" % [Critter._textures.size(), sets.size()])
 	await _steady(eco)
 	_allowed(eco)
 	# Nothing drawn for a page is kept once it closes, a page turned to twice

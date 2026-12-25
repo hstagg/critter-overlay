@@ -10,7 +10,7 @@
 | **A very big yawn** | Bigger than the beast it came out of. We have measured both. | Nearly any critter, and more of them late at night. | Common | Legendary |
 | **A good look round** | Looked left. Looked right. Has reached no conclusions. | Nearly any critter that has stopped walking. Watch where the eyes go. | Common | Legendary |
 | **The nap** | Asleep in a work area during working hours. No action taken. | Any critter. Let it sleep until it wakes by itself. | Common | Legendary |
-| **Wash day** | Washed its face, then washed it again. The rest can wait. | Any critter that can reach. Turtles, unicorns and dragons do not wash. | Common | Legendary |
+| **Wash day** | Washed its face, then washed it again. The rest can wait. | Nearly any critter, paw by paw. Turtles, unicorns and dragons do not wash. | Common | Legendary |
 | **The ear flick** | A fly, possibly. Or a thought. | Any critter except a turtle, a unicorn or a dragon. It is over in a blink. | Common | Legendary |
 | **The tail swish** | The front half is calm. The back half has news. | A kitten, rabbit, squirrel, otter or unicorn. Watch the end facing away. | Common | Legendary |
 | **Pointer watching** | Eyes on the pointer. It suspects there is somebody behind it. | Nearly any critter. Move your pointer near one and see whose eyes follow. | Common | Legendary |
