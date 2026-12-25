@@ -8,6 +8,7 @@ stand in the same space as it and are hidden by it wherever they are inside, so 
 themselves. Poses face the left of the page and are put in a mirror as they are built (duckling_forms.py).
 """
 import math
+import os
 
 import numpy as np
 
@@ -21,6 +22,11 @@ HEAD = np.array([52.0, 47.8, 51.0])
 RIM_LOW, RIM_TOP = 0.0, 19.0                 # the rim band, up from the shell's own zero
 OUT = 1.17                                   # a paw beside the rim stands this far out, in rims
 PLASTRON = -11.0                             # the flat underneath
+
+# Its head keeps one size, in the shell or out of it (25 Dec 2026, provisional: the developer has not chosen yet). False, or TURTLE_HEAD=old
+# for a look at it, is the way of 24 December: a low doorway, and a head that is 71 to 80% as big inside and grows as it comes out.
+ONE_SIZE = os.environ.get('TURTLE_HEAD') != 'old'
+DOOR = (24.0, 64.0, 68.0) if ONE_SIZE else (6.0, 60.0, 46.0)      # the doorway: how high its middle is, half its width, its height over that
 
 DOWN = 11.0                                  # the shell's zero when it lies on its plastron
 # Signs are the study's (turtle_study.md, 0): roll + is its own left side down, yaw + turns it to the left of the page.
@@ -64,7 +70,7 @@ def model(pose, kind='common'):
     door = 1.0 if p['neck'] > 0.3 else float(ramp((K.camera() @ b.turn(Rb) @ np.array([0, 0, 1.0]))[2], 0.45, 0.80))      # shut, it narrows as it turns away: side on, its far doorpost would stick out past the edge
     if door > 0.12:
         for g, low in ((('shell', 'rim'), 8.0), (('plastron',), 5.0)):     # right through the bottom of the rim: a hair of it left across the doorway is all ink
-            b.hollow(g, W(0, 6, 140 - 88 * door), np.array([60.0, 46.0, 88.0]) * door * Z, Rb, cut=[((0, -1, 0), low * Z)])
+            b.hollow(g, W(0, DOOR[0], 140 - 88 * door), np.array([DOOR[1], DOOR[2], 88.0]) * door * Z, Rb, cut=[((0, -1, 0), (low + DOOR[0] - 6) * Z)])
     b.group('back-wall', k=2, into='shell')                          # with its front raised one could see right through the house
     b.egg('back-wall', W(0, 10, -8), np.array([88.0, 34.0, 60.0]) * Z, Rb, part='inside', cut=[((0, -1, 0), 14.0 * Z)])
 
@@ -128,23 +134,34 @@ def model(pose, kind='common'):
 
     # --- neck and head
     nk = p['neck']
+    if ONE_SIZE and nk < 0.46:                                      # it waits inside, or it is well out: between the two its brow is in the arch, and that goes by quickly
+        nk = 0.46 * (nk / 0.46) ** 1.9
     off = turned(p['hyaw'] - p['yaw'])
     z = 22 + 92.0 * nk - 10 * (1 - math.cos(math.radians(off))) * min(nk, 1)
     y = 29 + 25.0 * min(nk, 1.0) ** 2.0 + p['ny'] + 14 * max(nk - 1, 0) - 6.5 * (1 - ramp(nk, 0.45, 0.9)) - 0.30 * p['hpitch'] * min(nk, 1)
-    low = p['sill'] * ramp(nk, 0.28, 0.40) * (1 - ramp(nk, 0.62, 0.92))           # forward under the arch first, small enough to pass; then up and out. The house never gives
+    low = 0 if ONE_SIZE else p['sill'] * ramp(nk, 0.28, 0.40) * (1 - ramp(nk, 0.62, 0.92))           # forward under the arch first, small enough to pass; then up and out. The house never gives
     y += (19.5 - y) * low
     nx = -20 * math.sin(math.radians(off)) * min(nk, 1.2)
+    if ONE_SIZE:                                                    # its forehead no further forward than 68 when it is right in, and its crown under the dome
+        z0, y0 = 68 - HEAD[2] * HK / Z, 40.0 - 10 * (HK / Z - 1)
+        z += (z0 - 22) * (1 - min(nk, 1.0))
+        y += (y0 - 22.5) * (1 - ramp(nk, 0.2, 1.0))
     head = W(nx, y, z)
     Rh = ry(p['hyaw']) @ rx(p['hpitch'] - 7) @ rz(-p['hroll'])
-    HK *= 1 - (1 - min(1.0, (0.80 - 0.09 * p['sill'] * ramp(nk, 0.30, 0.42)) * Z / HK)) * (1 - ramp(nk, 0.28 + 0.28 * p['sill'], 0.6 + 0.28 * p['sill']))      # drawn right in, it has to fit: only in the dark
+    HK *= 1 if ONE_SIZE else 1 - (1 - min(1.0, (0.80 - 0.09 * p['sill'] * ramp(nk, 0.30, 0.42)) * Z / HK)) * (1 - ramp(nk, 0.28 + 0.28 * p['sill'], 0.6 + 0.28 * p['sill']))      # drawn right in, it has to fit: only in the dark
     rh = HEAD * HK
     neck = [W(0, 22, 6), W(nx * 0.45, 22 + (y - 22) * 0.42, 6 + (z - 6) * 0.55), head + Rh @ np.array([0, -6, -8.0])]
     b.group('head', k=10)
     b.curve('head', neck, np.array([24, 24, 25]) * (0.5 + 0.5 * HK), n=2, part='neck')
-    b.egg('head', head, rh, Rh, part='skull')
+    floor = rh[1]
+    if ONE_SIZE and nk < 0.5 and not p['wall']:
+        inside = min((y + 7) * Z, floor)
+        floor = inside + (max(inside, min(floor, float(head[1]) - 1)) - inside) * float(ramp(nk, 0.20, 0.34))       # a hatchling's is taller than its house: inside, in the dark, the chin is on the floor of it
+    b.egg('head', head, rh, Rh, part='skull', cut=[((0, -1, 0), floor)] if floor < rh[1] else ())
     if nk > 0.2:                                                     # its chin goes over the front of the belly plate, never through it
         b.hollow(('plastron',), head, rh * 1.03, Rh)
-    s.gloom = [(('head',), b.at(W(0, 20, 104 + 22 * (1 - ramp(nk, 0.25, 0.7)))), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.66 - 0.36 * ramp(nk, 0.5, 0.75)),          # it comes out of the dark,
+    shade = (W(0, 96, 62), [0, 0.7, 0.714]) if ONE_SIZE else (W(0, 20, 104 + 22 * (1 - ramp(nk, 0.25, 0.7))), [0, 0, 1.0])         # the dark begins where the dome does: a crown already out in the open is in the light
+    s.gloom = [(('head',), b.at(shade[0]), b.at(Rb @ np.array(shade[1])), 44.0, DARK, 0.66 - 0.36 * ramp(nk, 0.5, 0.75)),          # it comes out of the dark,
                *((('leg-' + k,), b.at(W(0, 4, 0)), b.at(Rb @ np.array([0, -1.0, 0])), 30.0, DARK,                                    # and they hang from it,
                   0.62 * (1 - ramp((Rb.T @ (feet[k] - o))[1] / Z, -28, -10))) for k in ('fl', 'fr'))]                                    # unless they are held up
     s.gloom += [(('leg-' + k,), b.at(W(0, 20, 104 + 26 * p[k + 'd'])), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.94 * (1 - ramp(p[k + 'e'], 0.3, 0.9))) for k in ('fl', 'fr')]
