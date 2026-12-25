@@ -81,7 +81,7 @@ def _ear(s, p, H, R, sd, lop):
     n = 'l' if sd > 0 else 'r'
     g, lean, wide, turn, bend = 'ear' + n, p['ear_' + n], p['ear_w' + n], p['ear_t' + n], p['ear_b' + n]
     curl, wing = p['ear_c' + n], p['wing']
-    N = 14 if lop else 7
+    N = 14 if lop or p['ear_d' + n] > 0 else 7                          # a bent ear in seven pieces has a scalloped edge
     ts = np.linspace(0, 1, N + 1)
     rad = np.interp(ts, *zip(*EAR))
     s.group(g, k=1.2)
@@ -102,7 +102,7 @@ def _ear(s, p, H, R, sd, lop):
             xy = d[:2] + side[:2] * short * 1.15
             e = unit(v3(xy[0], xy[1], math.copysign(math.sqrt(max(0.0, 1 - min(1.0, xy @ xy))), d[2])))
             spread = _swing(C.T @ d, C.T @ e)
-        along = R @ np.stack([np.interp(ts * 4, range(5), c) for c in np.array(DRAPE, float).T], 0) if drape > 0 else None
+        along = R @ np.stack([np.polyval(np.polyfit(range(5), c, 3), ts * 4) for c in np.array(DRAPE, float).T], 0) if drape > 0 else None
     root = a
     bones = [a]
     for i in range(N):
@@ -121,10 +121,10 @@ def _ear(s, p, H, R, sd, lop):
         if drape > 0:
             b = root * (1 - drape) + (H + along[:, i + 1] * (1, 1, 1)) * drape if not lop else root
             near = unit(near * (1 - drape) + R @ v3(sd * 0.25, 0.1, 1) * drape)
-        s.limb(g, a, b, rad[i] * (1.18 if lop else 1), rad[i + 1] * (1.18 if lop else 1), flat=0.42, near=near, part='ear', rest=((0, i * EAR_L / N, 0), EAR_L / N))
+        s.limb(g, a, b, rad[i] * (1.18 if lop else 1 - 0.15 * drape), rad[i + 1] * (1.18 if lop else 1 - 0.15 * drape), flat=0.42, near=near, part='ear', rest=((0, i * EAR_L / N, 0), EAR_L / N))
         a = b
         bones.append(a)
-    return bones
+    return bones if lop else bones[::N // 7]
 
 
 def model(p, lop=False):

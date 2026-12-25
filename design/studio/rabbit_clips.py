@@ -16,7 +16,7 @@ CLIPS = {}
 EARS = dict(ear_l=0.10, ear_r=0.07, ear_bl=0.14, ear_br=0.11, ear_wl=0.08, ear_wr=0.06, tail=0.05)     # what arrives late
 
 
-CALM = ('sit-down', 'stand-up', 'lie-down', 'loaf-up', 'fall-asleep', 'wake', 'yawn', 'sit_and_look', 'listen', 'nose_twitch',
+CALM = ('sit-down', 'stand-up', 'yawn', 'sit_and_look', 'listen', 'nose_twitch',
         'stand_lookout', 'freeze')
 
 
@@ -61,8 +61,8 @@ def rest(pose, T, *more):
     return lambda t: add(dict(pose), both(*more)(t))
 
 
-def turned(ear, a, b, by=70.0, back=8.0):
-    """One ear swivels to listen, by itself."""
+def turned(ear, a, b, by=42.0, back=8.0):
+    """One ear swivels to listen, by itself. Never edge-on: with no pink in it, it looks like another animal's ear."""
     return lambda t: {'ear_t' + ear: by * hold(t, a, b, 0.10, 0.22), 'ear_' + ear: -back * hold(t, a, b, 0.10, 0.22)}
 
 
@@ -144,7 +144,7 @@ clip('yawn', act(1.5, [
     (0.86, dict(hpitch=22.0, hroll=3.0)), (1.02, dict(head=(0, 105, 19), hpitch=1.0, hroll=0.0, mouth=0.0, chest=(0, 50, 9), ear_l=2.0, ear_r=0.0, ear_wl=8.0, ear_wr=8.0, puff=0.0)),
     (1.5, SIT)], lag=EARS, over=both(blink(1.28), nosing((1.0, 1.35)))), 1.5, 'sit', 'sit')
 clip('sit_and_look', act(2.8, [
-    (0, SIT), (0.10, dict(look=(-4.0, 0.0), ear_tr=60.0)), (0.32, dict(hyaw=-34.0, head=(-3, 107, 18), look=(-2.0, 0.0), chest_w=-7.0, ear_tr=0.0)), (0.98, {}), (1.08, dict(look=(4.0, 0.0), ear_tl=60.0)),
+    (0, SIT), (0.10, dict(look=(-4.0, 0.0), ear_tr=40.0)), (0.32, dict(hyaw=-34.0, head=(-3, 107, 18), look=(-2.0, 0.0), chest_w=-7.0, ear_tr=0.0)), (0.98, {}), (1.08, dict(look=(4.0, 0.0), ear_tl=40.0)),
     (1.36, dict(hyaw=34.0, hpitch=8.0, head=(3, 108, 18), look=(2.0, 0.0), chest_w=7.0, ear_tl=0.0)), (1.7, dict(hroll=6.0)), (2.2, {}), (2.3, dict(look=(0.0, 0.0))), (2.55, but(SIT, head=(0, 106, 19))),
     (2.8, SIT)], lag=EARS, over=both(blink(1.22, 2.42), nosing((0.45, 0.95), (1.5, 2.1)))), 2.8, 'sit', 'sit')
 
@@ -176,23 +176,23 @@ clip('groom', act(3.4, [
     lag=dict(ear_wl=0.08, ear_wr=0.08), over=washing), 3.4, 'sit', 'sit')
 
 COMB = but(WASH, chest=(8, 61, 14), chest_w=18.0, head=(4, 104, 6), hroll=17.0, hpitch=-3.0, hyaw=-6.0, ear_dl=1.0, ear_l=10.0, ear_wl=60.0, ear_r=-6.0, ear_wr=2.0, lean=4.0, lid_l=0.0, lid_r=0.0)
-_long = lambda s, z: [q for i in range(3) for q in ((0.62 + 0.46 * i, (s, 92, z), 62), (0.62 + 0.46 * i + 0.32, (s - 5, 74, z + 2), 50))]       # down the length of the ear, slowly, and quickly back up: three times
+_long = lambda s, z: [q for i in range(3) for q in ((0.62 + 0.46 * i, (s, 100, z), 62), (0.62 + 0.46 * i + 0.32, (s - 7, 66, z + 2), 50))]       # down the length of the ear, slowly, and quickly back up: three times
 clip('groom-ear', act(2.6, [
     (0, SIT), (0.12, dict(look=(3.0, 2.0), hroll=5.0)), (0.30, but(WASH, hroll=9.0, ear_wl=52.0, ear_l=4.0, look=(3.0, 1.0))), (0.52, but(COMB, look=(3.0, -1.0))), (0.72, {}), (0.94, dict(hroll=20.0, tongue=0.6, lid_l=1.0, lid_r=1.0)), (1.08, dict(hroll=16.0, tongue=0.0)),
-    (1.40, dict(hroll=20.0, tongue=0.6)), (1.54, dict(hroll=16.0, tongue=0.0)), (1.86, dict(hroll=20.0, tongue=0.0)), (1.94, dict(hroll=17.0, lid_l=0.0, lid_r=0.0)), (2.04, but(WASH, ear_dl=0.0, ear_wl=-10.0, ear_l=4.0, ear_bl=14.0, wide=1.08, head=(0, 109, 9), hpitch=4.0)),
-    (2.14, dict(ear_wl=14.0, ear_l=-10.0, ear_bl=-12.0)), (2.24, dict(ear_wl=2.0, ear_l=-6.0, ear_bl=-4.0)), (2.42, but(SIT, head=(0, 105, 20))), (2.6, SIT)],
-    dict(fl=[(0.10, 2.42, [(0.22, (58, 42, 46), 30), (0.36, (80, 88, 38), 62), (0.52, (74, 92, 34), 62)] + _long(74, 34) + [(1.98, (60, 74, 40), 40), (2.16, (16, 66, 50), 20)])],
-         fr=[(0.14, 2.46, [(0.30, (20, 56, 58), 40), (0.41, (45, 74, 62), 60), (0.52, (47, 92, 56), 62)] + _long(47, 56) + [(1.98, (30, 72, 58), 40), (2.16, (-4, 64, 50), 20)])]), lag=dict(ear_bl=0.05)),
+    (1.40, dict(hroll=20.0, tongue=0.6)), (1.54, dict(hroll=16.0, tongue=0.0)), (1.84, dict(hroll=20.0, tongue=0.0)), (1.92, dict(hroll=17.0, lid_l=0.0, lid_r=0.0)), (2.03, dict(hroll=9.0, ear_dl=0.42, ear_wl=30.0, ear_l=6.0)), (2.14, but(WASH, ear_dl=0.0, ear_wl=-12.0, ear_l=4.0, ear_bl=14.0, wide=1.08, head=(0, 109, 9), hpitch=4.0)),
+    (2.24, dict(ear_wl=16.0, ear_l=-10.0, ear_bl=-12.0)), (2.34, dict(ear_wl=2.0, ear_l=-6.0, ear_bl=-4.0)), (2.46, but(SIT, head=(0, 105, 20))), (2.6, SIT)],
+    dict(fl=[(0.10, 2.42, [(0.22, (58, 42, 46), 30), (0.36, (80, 88, 38), 62), (0.52, (74, 92, 34), 62)] + _long(74, 34) + [(2.02, (66, 98, 34), 58), (2.10, (60, 92, 38), 50), (2.24, (18, 66, 50), 20)])],
+         fr=[(0.14, 2.46, [(0.30, (20, 56, 58), 40), (0.41, (45, 74, 62), 60), (0.52, (47, 92, 56), 62)] + _long(47, 56) + [(2.00, (40, 80, 58), 46), (2.20, (0, 64, 52), 20)])]), lag=dict(ear_bl=0.05)),
     2.6, 'sit', 'sit', fps=30)
 
-ITCH = but(SIT, yaw=48.0, hyaw=30.0, lean=-8.0, hip=(4, 32, -14), chest=(6, 48, 12), head=(2, 97, 20), hroll=-20.0, hpitch=0.0, br=(-50, 92, -4), br_p=62.0, br_w=-6.0, knee=1.0, lid_l=1.0, lid_r=1.0,
+ITCH = but(SIT, yaw=48.0, hyaw=30.0, lean=-8.0, hip=(4, 32, -14), chest=(6, 48, 12), head=(2, 97, 20), hroll=-20.0, hpitch=0.0, br=(-62, 82, 18), br_p=62.0, br_w=-6.0, knee=1.0, lid_l=1.0, lid_r=1.0,
            ear_r=-30.0, ear_wr=30.0, ear_l=-14.0, ear_wl=10.0, tail=10.0)
 
 
 def scratching(t):
     k = hold(t, 0.34, 1.06, 0.08) + hold(t, 1.26, 1.72, 0.08)              # a burst, a beat, and a shorter one
     w = math.cos(TAU * 5.0 * (t - 0.34))
-    return dict(br=(1.0 * w * k, 9 * w * k, 2 * w * k), br_p=7 * w * k, hroll=2.4 * w * k, ear_r=-14 * w * k, ear_wr=10 * w * k, ear_br=18 * w * k, hip=(0, 0.8 * w * k, 0))
+    return dict(br=(1.0 * w * k, 11 * w * k, 2 * w * k), br_p=8 * w * k, hroll=3.0 * w * k, ear_r=-14 * w * k, ear_wr=10 * w * k, ear_br=18 * w * k, hip=(0, 0.8 * w * k, 0))
 
 
 clip('scratch', act(2.2, [(0, SIT), (0.12, dict(hroll=-6.0, look=(-3.0, 0.0), lean=-3.0)), (0.34, ITCH), (1.72, ITCH), (1.94, but(SIT, yaw=14.0, hyaw=6.0, hroll=2.0, head=(0, 103, 20), lid_l=0.6, lid_r=0.6)), (2.2, SIT)],
@@ -225,14 +225,14 @@ def wagging(t):
     """Five wags, the rump going with them."""
     k = hold(t, 0.18, 1.12, 0.10)
     s = math.sin(TAU * 5.0 * (t - 0.18)) * k
-    return dict(tail_w=62 * s, hip_w=9 * s, hip=(4.5 * s, 0, 0), tail=10 * abs(s))
+    return dict(tail_w=62 * s, hip_w=15 * s, hip=(8 * s, 0, 0), tail=30 * math.sin(TAU * 5.0 * (t - 0.18) + 1.2) * k)          # up and down as well: from the side a wag goes in and out of the picture
 
 
-clip('tail_swish', act(1.4, [(0, STAND), (0.2, dict(chest=(0, 33, 25), hip=(0, 38, -15), head=(0, 99, 38), hpitch=1.0, happy=0.0)), (1.10, dict(hyaw=36.0)), (1.4, STAND)], over=both(wagging, blink(1.22)), lag=EARS), 1.4, 'stand', 'stand')
+clip('tail_swish', act(1.4, [(0, STAND), (0.2, dict(chest=(0, 29, 25), hip=(0, 45, -15), head=(0, 94, 39), hpitch=1.0, happy=0.0)), (1.10, dict(hyaw=36.0)), (1.4, STAND)], over=both(wagging, blink(1.22)), lag=EARS), 1.4, 'stand', 'stand')
 clip('sneeze', act(1.3, [
     (0, SIT), (0.16, dict(hpitch=11.0, head=(0, 110, 17), lid_l=0.55, lid_r=0.2, ear_l=2.0, ear_r=0.0)), (0.24, {}), (0.40, dict(hpitch=22.0, head=(0, 115, 12), lid_l=1.0, lid_r=0.8, mouth=0.35, chest=(0, 54, 7), breath=1.0, ear_l=5.0, ear_r=4.0)),
-    (0.54, dict(hpitch=23.0, lid_r=1.0)), (0.64, dict(hpitch=-26.0, head=(0, 90, 32), chest=(0, 45, 14), hip=(0, 39, -14), mouth=0.3, breath=0.0, ear_l=30.0, ear_r=26.0, ear_bl=20.0, ear_br=20.0)),
-    (0.72, dict(hpitch=-22.0, head=(0, 93, 29), mouth=0.0, hip=(0, 33, -15))), (0.94, dict(hpitch=8.0, head=(0, 109, 18), chest=(0, 51, 9), lid_l=0.0, lid_r=0.9, wide=1.06, ear_l=-22.0, ear_r=-24.0, ear_bl=-14.0, ear_br=-14.0)),
+    (0.54, dict(hpitch=23.0, lid_r=1.0, tight=1.0)), (0.64, dict(hpitch=-20.0, head=(0, 90, 32), chest=(0, 45, 14), hip=(0, 39, -14), mouth=0.3, breath=0.0, ear_l=30.0, ear_r=26.0, ear_bl=20.0, ear_br=20.0)),
+    (0.74, dict(hpitch=-15.0, head=(0, 94, 29), mouth=0.0, hip=(0, 33, -15))), (0.94, dict(tight=0.0, hpitch=8.0, head=(0, 109, 18), chest=(0, 51, 9), lid_l=0.0, lid_r=0.9, wide=1.06, ear_l=-22.0, ear_r=-24.0, ear_bl=-14.0, ear_br=-14.0)),
     (1.04, dict(lid_r=0.0)), (1.3, SIT)], dict(bl=[(0.58, 0.70, 6)], br=[(0.58, 0.70, 6)]), lag=dict(ear_l=0.05, ear_r=0.06, ear_bl=0.09, ear_br=0.09)), 1.3, 'sit', 'sit')
 
 
@@ -251,12 +251,12 @@ def shaking(a, b, k=1.0, rate=4.6):
 clip('shake_off', act(1.5, [(0, SIT), (0.12, dict(head=(0, 102, 21), hpitch=-2.0, lid_l=1.0, lid_r=1.0)), (0.86, {}), (1.0, dict(head=(0, 110, 18), hpitch=8.0, lid_l=0.0, lid_r=0.0, ear_wr=74.0, ear_r=10.0)),
                             (1.14, dict(ear_wr=70.0, look=(-3.0, 4.0))), (1.30, dict(ear_wr=-4.0, ear_r=-12.0, look=(0.0, 0.0))), (1.5, SIT)], over=shaking(0.10, 0.90)), 1.5, 'sit', 'sit', fps=30)
 clip('listen', act(1.7, [
-    (0, SIT), (0.10, dict(ear_l=4.0, ear_tl=80.0, ear_bl=0.0)), (0.30, {}), (0.40, dict(ear_r=4.0, ear_tr=-50.0, ear_br=0.0)), (0.55, dict(hroll=10.0, hyaw=16.0, head=(2, 112, 18), chest=(0, 53, 9), look=(3.0, 2.0), wide=1.07,
+    (0, SIT), (0.10, dict(ear_l=4.0, ear_tl=30.0, ear_bl=0.0)), (0.30, {}), (0.40, dict(ear_r=4.0, ear_tr=-34.0, ear_br=0.0)), (0.55, dict(hroll=10.0, hyaw=16.0, head=(2, 112, 18), chest=(0, 53, 9), look=(3.0, 2.0), wide=1.07,
                                                                                                             fr=(-12, 9, 31), fr_p=-24.0)),
-    (0.72, dict(ear_tl=55.0)), (1.20, {}), (1.36, dict(ear_tr=0.0, ear_r=-9.0, ear_br=-6.0, fr=(-12, 0, 29), fr_p=0.0)), (1.7, SIT)], dict(fr=[(0.40, 1.38, [(0.58, (-12, 9, 32), -24), (1.18, (-12, 9, 32), -24)])]),
+    (0.72, dict(ear_tl=22.0)), (1.20, {}), (1.36, dict(ear_tr=0.0, ear_r=-9.0, ear_br=-6.0, fr=(-12, 0, 29), fr_p=0.0)), (1.7, SIT)], dict(fr=[(0.40, 1.38, [(0.58, (-12, 9, 32), -24), (1.18, (-12, 9, 32), -24)])]),
     over=both(nosing((1.34, 1.66)), blink(1.44))), 1.7, 'sit', 'sit')
 clip('nose_twitch', act(1.1, [(0, SIT), (0.14, dict(head=(0, 109, 25), hpitch=12.0, ear_l=3.0, ear_r=1.0, look=(0.0, 2.0))), (0.84, {}), (1.1, SIT)],
-                        over=lambda t: (lambda v: dict(nose=1.4 * v, puff=2.4 * v, hpitch=3.5 * v, head=(0, 1.6 * v, 0), lid_l=0.25 * v, lid_r=0.25 * v))(sum(bump(t, a, a + 0.18) for a in (0.16, 0.36, 0.62)))), 1.1, 'sit', 'sit')
+                        over=lambda t: (lambda v: dict(nose=2.0 * v, puff=3.4 * v, hpitch=5.0 * v, head=(0, 3.4 * v, 0), ear_l=9 * v, ear_r=9 * v, lid_l=0.25 * v, lid_r=0.25 * v))(sum(bump(t, a, a + 0.18) for a in (0.16, 0.36, 0.62)))), 1.1, 'sit', 'sit')
 
 
 def scanning(t):
@@ -268,8 +268,8 @@ UP = LOOKOUT
 clip('stand_lookout', act(3.4, [
     (0, SIT), (0.12, dict(hip=(0, 29, -13), chest=(0, 43, 12), head=(0, 98, 22), hpitch=0.0, ear_l=-26.0, ear_r=-29.0)),
     (0.28, dict(hip=(0, 34, -5), chest=(0, 68, 5), hunch=20.0, head=(0, 128, 12), hpitch=8.0)), (0.42, but(UP, chest=(0, 83, 4), head=(0, 147, 7), ear_l=-14.0, ear_r=-16.0)), (0.56, UP), (0.80, {}),
-    (0.88, dict(ear_tr=60.0, look=(-4.0, 0.0))), (1.06, dict(hyaw=-34.0, chest_w=-8.0, look=(-2.0, 0.0), head=(-3, 140, 8))), (1.62, {}), (1.72, dict(ear_tr=0.0, ear_tl=60.0, look=(4.0, 0.0))),
-    (1.96, dict(hyaw=34.0, chest_w=8.0, look=(2.0, 0.0), head=(3, 141, 8))), (2.62, dict(ear_tl=30.0)), (2.80, but(UP, look=(0.0, 0.0), ear_tl=0.0)), (2.94, dict(hip=(0, 30, -13), chest=(0, 70, 2), head=(0, 131, 8), hunch=24.0)),
+    (0.88, dict(ear_tr=40.0, look=(-4.0, 0.0))), (1.06, dict(hyaw=-34.0, chest_w=-8.0, look=(-2.0, 0.0), head=(-3, 140, 8))), (1.62, {}), (1.72, dict(ear_tr=0.0, ear_tl=40.0, look=(4.0, 0.0))),
+    (1.96, dict(hyaw=34.0, chest_w=8.0, look=(2.0, 0.0), head=(3, 141, 8))), (2.62, dict(ear_tl=20.0)), (2.80, but(UP, look=(0.0, 0.0), ear_tl=0.0)), (2.94, dict(hip=(0, 30, -13), chest=(0, 70, 2), head=(0, 131, 8), hunch=24.0)),
     (3.14, but(SIT, chest=(0, 47, 11), head=(0, 101, 22), ear_l=8.0, ear_r=6.0)), (3.4, SIT)],
     dict(fl=[(0.16, 3.14, [(0.30, (10, 34, 34), -40), (0.44, UP['fl'], -14), (2.86, UP['fl'], -14), (3.02, (12, 26, 36), -20)])], fr=[(0.13, 3.10, [(0.28, (-10, 36, 34), -40), (0.42, UP['fr'], -14), (2.84, UP['fr'], -14),
                                                                                                                                                        (2.98, (-12, 26, 36), -20)])]),
@@ -314,8 +314,8 @@ clip('hello', act(1.5, [
     (0, SIT), (0.12, dict(wide=1.12, head=(0, 112, 18), ear_l=3.0, ear_r=1.0)), (0.27, dict(hip=(0, 29, -14), chest=(0, 42, 11), head=(0, 96, 21), fat=1.05, ear_l=-26.0, ear_r=-29.0)),
     (0.38, dict(hip=(0, 35, -14), chest=(0, 57, 7), head=(0, 118, 17), fat=0.97, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.45, wide=1.0)), (0.50, dict(ear_l=10.0, ear_r=8.0, ear_wl=16.0, ear_wr=16.0)),
     (0.62, dict(chest=(0, 51, 9), head=(0, 109, 19))), (0.74, dict(hip=(0, 28, -15), chest=(0, 42, 11), head=(0, 95, 22), fat=1.05, ear_l=22.0, ear_r=18.0)),
-    (0.92, but(SIT, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.35, hroll=9.0, head=(1, 110, 18))), (1.08, dict(mouth=0.0)), (1.20, dict(hroll=7.0)), (1.499, but(SIT, happy=1.0, lid_l=0.0, lid_r=0.0)), (1.5, SIT)],
-    tucked(SIT, 0.30, 0.62, dict(f=((10, 26, 32), -30), b=((28, 5, 16), -30))), path=HOP2, over=lambda t: bobs(t, 0.86), lag=dict(ear_bl=0.05, ear_br=0.05)), 1.5, 'sit', 'sit', path=HOP2)
+    (0.90, but(SIT, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.40, hroll=9.0, head=(3, 110, 18), lean=3.0)), (1.30, {}), (1.40, dict(hroll=3.0, mouth=0.0)), (1.499, but(SIT, happy=1.0, lid_l=0.0, lid_r=0.0)), (1.5, SIT)],
+    dict((q := tucked(SIT, 0.30, 0.62, dict(f=((10, 26, 32), -30), b=((28, 5, 16), -30)))), fr=q['fr'] + [(0.72, 1.46, [(0.88, (-50, 92, 40), 62)] + [(0.98 + 0.10 * i, (-50 - 14 * (i % 2 == 0), 94 - 4 * (i % 2 == 0), 40), 62) for i in range(4)])]), path=HOP2, over=lambda t: bobs(t, 0.86), lag=dict(ear_bl=0.05, ear_br=0.05)), 1.5, 'sit', 'sit', path=HOP2)
 
 BIG = leap(0.30, 0.88, 118)
 clip('celebrate', act(1.75, [
@@ -373,8 +373,8 @@ clip('pickup', act(0.4, [(0, SIT), (0.10, dict(chest=(0, 60, 6), head=(0, 116, 1
 
 def dangling(t):
     s = lambda d, n=1: math.sin(TAU * n * t / 1.6 - d) + math.sin(d)
-    return dict(hip=(5 * s(0), 0, 0), lean=4.0 * s(0), bl=(6 * s(0.3), 0, 1.5 * s(0.9, 2)), br=(6 * s(0.4), 0, -1.5 * s(0.9, 2)), fl=(1.2 * s(0.2), 1.2 * s(0.5, 2), 0), fr=(1.2 * s(0.2), -1.2 * s(0.5, 2), 0), hroll=-1.5 * s(0.2),
-                ear_wl=3 * s(0.8), ear_wr=-3 * s(0.8), tail_w=6 * s(0.5))
+    return dict(hip=(6 * s(0), 0, 0), lean=5.0 * s(0), bl=(9 * s(0.4), 2 * s(0.2, 2), 5 * s(0.9)), br=(9 * s(0.6), -2 * s(0.2, 2), -5 * s(0.9)), fl=(1.2 * s(0.2), 1.2 * s(0.5, 2), 0), fr=(1.2 * s(0.2), -1.2 * s(0.5, 2), 0), hroll=-4.0 * s(0.3), look=(3.0 * s(0.5), -2.0),
+                ear_wl=6 * s(0.9), ear_wr=-6 * s(0.9), tail_w=6 * s(0.5))
 
 
 clip('held', rest(HELD, 1.6, dangling, blink(1.1)), 1.6, 'held', 'held', loop=True)
@@ -401,7 +401,7 @@ clip('tuck-out', act(0.35, [(0, TUCK), (0.12, dict(hunch=50.0, head=(0, 94, 28))
 
 def fluttering(t):
     s = lambda d, n=1: math.sin(TAU * n * t / 0.6 - d) + math.sin(d)
-    return dict(fl=(0, 4 * s(0), 4 * s(1.2)), fr=(0, -4 * s(0), -4 * s(1.2)), bl=(0, -4 * s(0.3), -5 * s(1.5)), br=(0, 4 * s(0.3), 5 * s(1.5)), ear_bl=7 * s(0.6, 2), ear_br=7 * s(1.2, 2), ear_wl=4 * s(0.5), ear_wr=-4 * s(0.5), lean=2 * s(0), tail_w=6 * s(0.9))
+    return dict(fl=(0, 8 * s(0), 6 * s(1.2)), fr=(0, -8 * s(0), -6 * s(1.2)), bl=(0, -7 * s(0.3), -8 * s(1.5)), br=(0, 7 * s(0.3), 8 * s(1.5)), ear_bl=14 * s(0.6, 2), ear_br=14 * s(1.2, 2), ear_wl=8 * s(0.5), ear_wr=-8 * s(0.5), lean=2 * s(0), tail_w=6 * s(0.9))
 
 
 clip('air', rest(AIR, 0.6, fluttering), 0.6, 'air', 'air', loop=True)
@@ -422,9 +422,9 @@ def reeling(t):
     k = float(K.ease(t / 0.3) * K.ease((1.95 - t) / 0.7))
     a = TAU * 1.15 * t
     return dict(hroll=17 * math.sin(a) * k, head=(15 * math.sin(a) * k, -4 * k + 3 * math.cos(a) * k, 5 * math.cos(a) * k), hyaw=10 * math.sin(a + 0.8) * k, lean=13 * math.sin(a - 0.9) * k, chest=(11 * math.sin(a - 0.9) * k, 0, 0), hip=(5 * math.sin(a - 1.3) * k, 0, 0),
-                worry=0.55 * k, mouth=0.16 * float(K.ease((k - 0.5) / 0.3)),
-                ear_l=20 * math.sin(a - 1.3) * k, ear_r=-20 * math.sin(a - 1.3) * k, ear_wl=(10 + 12 * math.sin(a - 1.3)) * k, ear_wr=(10 - 12 * math.sin(a - 1.3)) * k, lid_l=0.20 * k, wide=0.06 * k,
-                look=(4.5 * math.sin(2 * a) * k, 4 * math.cos(2 * a) * k - 4 * k * (1 - k)))              # the eyes go round, twice as fast; half shut it only looked sleepy
+                mouth=(0.30 + 0.10 * math.sin(2 * a + 1.0)) * k, grin=0.0, hpitch=5 * math.cos(a) * k,
+                ear_l=20 * math.sin(a - 1.3) * k, ear_r=-20 * math.sin(a - 1.3) * k, ear_wl=(10 + 12 * math.sin(a - 1.3)) * k, ear_wr=(10 - 12 * math.sin(a - 1.3)) * k, lid_l=(0.42 + 0.24 * math.sin(2 * a)) * k, lid_r=(0.42 - 0.24 * math.sin(2 * a)) * k,       # half shut and out of step: wide open it looked puzzled, or singing
+                look=(4.5 * math.sin(2 * a) * k, 4 * math.cos(2 * a) * k - 4 * k * (1 - k)))              # and the eyes go round, twice as fast
 
 
 clip('dizzy', act(2.6, [(0, SIT), (0.25, dict(hip=(0, 27, -18), bl_w=30.0, br_w=30.0, bl_p=22.0, br_p=22.0)), (1.95, {}), (2.05, dict(lid_l=1.0, lid_r=1.0)), (2.36, but(SIT)), (2.6, SIT)], dict(fl=[(0.36, 0.52, 8), (1.18, 1.34, 8)], fr=[(0.78, 0.94, 8), (1.60, 1.76, 7)]), over=both(reeling, shaking(1.95, 2.42, 0.6))), 2.6, 'sit', 'sit')
@@ -478,12 +478,12 @@ clip('wall-off', act(0.5, [(0, WALL), (0.12, dict(hip=(0, 42, 36), chest=(0, 74,
      'bl': [(0.17, 0.5, [(0.26, (24, 14, 66), 20), (0.34, (24, 0, 30), -30), (0.42, (23, 4, -22), -84)])], 'br': [(0.15, 0.5, [(0.24, (-24, 12, 64), 20), (0.32, (-24, 0, 28), -30), (0.40, (-23, 2, -20), -80)])]}, lag=dict(ear_l=0.06, ear_r=0.06)), 0.5, 'wall', 'air')
 
 # --- the bolt: notice, turn to stone, thump, gone -----------------------------------------------------------------------------------------------------------
-_up, _hit = dict(hip=(0, 62, -18), chest=(0, 29, 25), hunch=10.0, head=(0, 68, 42), ear_l=-62.0, ear_r=-66.0, tail=52.0), but(CROUCH, look=(3.0, 0.0), hip=(0, 25, -21), chest=(0, 24, 22), head=(0, 60, 41), fat=1.04, ear_l=-60.0, ear_r=-62.0)
+_up, _hit = dict(hip=(0, 47, -20), chest=(0, 28, 25), hunch=8.0, head=(0, 72, 44), ear_l=-62.0, ear_r=-66.0, tail=52.0), but(CROUCH, look=(3.0, 0.0), hip=(0, 25, -21), chest=(0, 24, 22), head=(0, 60, 41), fat=1.04, ear_l=-60.0, ear_r=-62.0)
 STONE = but(CROUCH, look=(3.0, 0.0))
 clip('freeze', act(2.3, [
     (0, STAND), (0.10, dict(ear_r=5.0, ear_tr=30.0, ear_br=0.0)), (0.25, dict(ear_l=5.0, ear_bl=0.0, head=(0, 107, 36), look=(3.0, 0.0), wide=1.06, worry=0.4)), (0.40, {}), (0.56, STONE), (1.00, {}),
     (1.20, _up), (1.27, _hit), (1.36, STONE), (1.42, {}), (1.60, _up), (1.67, _hit), (1.78, STONE), (2.3, CROUCH)],
-    dict(bl=[(1.02, 1.265, [(1.20, (26, 30, -16), -46)]), (1.44, 1.665, [(1.60, (26, 30, -16), -46)])], br=[(1.02, 1.265, [(1.20, (-26, 30, -16), -46)]), (1.44, 1.665, [(1.60, (-26, 30, -16), -46)])]),
+    dict(bl=[(1.02, 1.265, [(1.20, (26, 36, -46), -52)]), (1.44, 1.665, [(1.60, (26, 36, -46), -52)])], br=[(1.02, 1.265, [(1.20, (-28, 36, -46), -52)]), (1.44, 1.665, [(1.60, (-28, 36, -46), -52)])]),
     over=nosing((0.05, 0.40)), lag=dict(ear_l=0.04, ear_r=0.05)), 2.3, 'stand', 'crouch', note='thumps at 1.27 and 1.67')
 B = [  # rabbit_study.md 3.35: hips, chest, roundness, pitch of feet ... at 30 a second
     (-.10, .29, .18, .38, 75, 12, .00, .00, .52, .24, .44, .24),
