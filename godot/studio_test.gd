@@ -631,6 +631,23 @@ func _whole(w: Window) -> void:
 		check(not w.whole and w.canvas.painted_parts().size() == w.canvas.shown_parts().size(), "once a %s is picked the others fade, as they did" % how)
 		check(not words.call().contains("Click any part"), "and the picked part is named (%s)" % words.call())
 		w.set_tool("move")
+	# The first click picks what is on top, not the layer that happens to be
+	# first in the file: the body where it covers the tail.
+	w.load_doc(fox.doc, "", fox.gait)
+	w.build()
+	var marked := func(): return w._layers_box.get_children().filter(func(n): return not n.is_queued_for_deletion())[0].find_children("*", "PanelContainer", true, false).filter(
+		func(r): return r.get_theme_stylebox("panel") is StyleBoxFlat and r.get_theme_stylebox("panel").bg_color == preload("res://gui/controls.gd").c.chip_sel).size()
+	check(w.part == "tail" and marked.call() == 0, "no part is marked in the list yet (%d)" % marked.call())
+	var over := Vector2.INF
+	for x in range(0, 300, 4):
+		for y in range(60, 280, 4):
+			var u := Vector2(x, y)
+			if Tools.hit(w.doc, "tail", u) >= 0 and Tools.hit(w.doc, "walk-body", u) >= 0:
+				over = u
+	check(over != Vector2.INF, "the fox's body covers some of its tail")
+	w.canvas._press(over, false)
+	check(w.part == "walk-body" and not w.whole and w.sel.size() == 1, "a click there picks the body (%s)" % w.part)
+	check(marked.call() == 1, "and the list marks it (%d)" % marked.call())
 	w.load_doc(StartPage.starter("round-cat").doc)
 	check(w.canvas.painted_parts().size() == w.canvas.shown_parts().size(), "a side-on critter's far ear is darker, not mirrored: it isn't drawn")
 

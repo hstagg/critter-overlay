@@ -930,7 +930,7 @@ func changed_parts(parts: Array, final := true) -> void:
 
 func selection_changed(final := true) -> void:
 	if not sel.is_empty():
-		whole = false
+		_picked()
 	canvas.queue_redraw()
 	if final:
 		refresh_ctx()
@@ -945,6 +945,15 @@ func editable(p: String) -> bool:
 
 func sym_here() -> bool:
 	return sym_on and Tools.symmetric(doc.plan, part)
+
+
+func _picked() -> void:
+	# Something is: the list marks its layer, and the others fade.
+	if whole:
+		whole = false
+		refresh_layers()
+		refresh_ctx()
+		canvas.queue_redraw()
 
 
 func pick_part(p: String) -> void:
@@ -965,10 +974,8 @@ func set_tool(t: String) -> void:
 	if view_mode == "pins" and t in Shapes.TYPES:
 		set_view_mode("shapes")
 	tool = t
-	if whole and t in Shapes.TYPES:   # about to draw on the picked layer: show which one it is
-		whole = false
-		refresh_ctx()
-		canvas.queue_redraw()
+	if t in Shapes.TYPES:   # about to draw on the picked layer: show which one it is
+		_picked()
 	refresh_rail()
 	canvas.mouse_default_cursor_shape = Control.CURSOR_CROSS if t in Shapes.TYPES else Control.CURSOR_ARROW
 

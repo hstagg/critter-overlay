@@ -417,13 +417,14 @@ func _press(u: Vector2, shift: bool) -> void:
 			drag_i = st.sel[0]
 			drag_handle = h
 			return
-	var i := Tools.hit(st.doc, part, u) if st.editable(part) else -1
+	var whole: bool = st.whole   # all in full colour: what is on top is what was clicked
+	var i := Tools.hit(st.doc, part, u) if st.editable(part) and not whole else -1
 	if i < 0 and not shift:
 		# A click on another layer's shape picks that layer.
 		var others := shown_parts()
 		others.reverse()
 		for p in others:
-			if p != part and st.editable(p):
+			if (p != part or whole) and st.editable(p):
 				var j := Tools.hit(st.doc, p, u)
 				if j >= 0:
 					st.pick_part(p)
