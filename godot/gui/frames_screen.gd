@@ -130,7 +130,7 @@ func _choose_page(body: VBoxContainer, header: Callable) -> void:
 	var back := K.button("Make a critter", "bq", "", true, close)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	body.add_child(back)
-	header.call(body, "Bring an animation", "Your frames play exactly as you drew them. Give each move its own file or tag, and name it after what it shows.")
+	header.call(body, "Bring an animation", "Your frames play exactly as you drew them. One animation is enough to start with.")
 	if error != "":
 		var l := UI.label(error, 14, c.dng_ink, 800)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -141,7 +141,7 @@ func _choose_page(body: VBoxContainer, header: Callable) -> void:
 		["*.gif, *.png, *.apng, *.json, *.zip ; Animations"], "Pick your animation", open_file)))
 	pick.add_child(K.button("Pick a folder", "bs", "box", true, func(): _dialog(FileDialog.FILE_MODE_OPEN_DIR, [], "Pick the folder of frames", open_file)))
 	body.add_child(K.card([
-		K.row("Only walk is needed", "Add sit, nap, blink, held, thrown, land and climb if you like, and up to 8 extra moves such as wave or dance. Anything missing borrows from the others.", null),
+		K.row("Only walk is needed", "An animation by itself is its walk, whatever it's called. Add sit, nap, blink, held, thrown, land and climb if you like, each named after its move, and up to 8 extra moves such as wave or dance. Anything missing borrows from the others.", null),
 		K.row("Your animation", "A GIF or animated PNG for each move, Aseprite's JSON with its sheet, a zip, or a folder with a folder of numbered frames per move.", pick),
 		K.row("A sprite sheet", "One PNG with the frames in a grid. Say how many columns and rows it has, and which move it is; add another sheet for each other move.",
 			K.button("Cut a sprite sheet", "bs", "plus", true, _pick_sheet)),
