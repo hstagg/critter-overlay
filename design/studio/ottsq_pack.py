@@ -75,10 +75,10 @@ THIRD = dict(
     lines=[
         ('The squirrel\'s head', 'It no longer shrinks as it turns side on.'),
         ('Clothes', 'Both can wear all 67 things that they can wear today. Most hats, clips and glasses keep today\'s drawing, and turn with the head.'),
-        ('Moves', 'They lie awake for a while before a nap, let go of a wall and drop, and lean back into the panda\'s cuddle.'),
+        ('Moves', 'They lie awake for a while before a nap, drop from a wall and land softly, and lean back into the panda\'s cuddle.'),
     ],
     page=[
-        ('The squirrel\'s head', [('film', 'squirrel/film/16-head-before-and-now', 'Before on the left, now on the right'), ('sheet', 'squirrel/squirrel-head-fix.png', 'Before in the top row, now in the bottom row')]),
+        ('The squirrel\'s head', [('film', 'squirrel/film/16-head-before-and-now', 'Before on the left, now on the right')]),
         ('Moves', [('film', 'otter/film/6-nap', 'The otter: lying down, awake for a while, then asleep'), ('film', 'squirrel/film/6-nap', 'The squirrel: the same, under its own tail'),
                    ('film', 'otter/film/9-wall', 'The otter: up a wall, letting go, and down'), ('film', 'squirrel/film/9-wall', 'The squirrel: the same'),
                    ('film', 'otter/film/17-snuggle', 'The otter\'s half of the panda\'s cuddle (the panda is not drawn here)'), ('film', 'squirrel/film/17-snuggle', 'The squirrel\'s half')]),
