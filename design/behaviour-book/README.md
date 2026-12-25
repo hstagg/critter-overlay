@@ -193,3 +193,11 @@ list the pages are played by that critter; a page not seen yet says it comes by
 itself; a note shows who did it, by picture and name, and what a click does; the
 stamp counts say they are of pages. Left to the developer: that the Book is only in
 the small switch beside "Collection".
+
+**A fresh judge after round 10:** understood 8, finding your way 7, beauty 7, fits 9,
+easy to read 7, writing 8, finish 7, makes you hunt 7; would not ship it as it was, "but
+it is close". Changed: a setting in the way is said first, and no treat advised until it
+is gone; a chapter counts its locked pages; the list's headings are larger than its rows;
+"Other matches"; "Best stamps" on one line; the dragon's shadows stand at chosen moments.
+Not changed: the empty stamps on the front stay, as they show what there is to hunt for,
+and "The busy nose" is a still of a scene that moves.

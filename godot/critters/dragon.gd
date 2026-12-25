@@ -156,6 +156,7 @@ static func ask(colour: String, clip_name: String) -> void:
 		if _tex.has(key) or _asked.has(key):
 			_drawn[key] = now_s()
 			continue
+		_wait_at_the_end()
 		var box := [null]
 		_drawn[key] = now_s()
 		_asked[key] = [WorkerThreadPool.add_task(func(): box[0] = _read(key)), box]
@@ -201,6 +202,16 @@ static func sweep(now: float) -> Array:
 	return gone
 
 
+static func _wait_at_the_end() -> void:
+	# A dragon may have left before the app does, with a sheet still on its way.
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:   # not up yet: the last dragon to go asks again
+		return
+	var root := tree.root
+	if not root.tree_exiting.is_connected(finish_reading):
+		root.tree_exiting.connect(finish_reading)
+
+
 static func finish_reading() -> void:
 	# Waits for every sheet still being read: a reader left running as the
 	# app closes crashes it (the scripts it runs in are gone).
@@ -216,8 +227,12 @@ func _init() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_about -= 1
-		if _about <= 0 and not is_queued_for_deletion():
-			finish_reading()     # the last one, as the app closes. Let go of while it runs, the reads end by themselves (sweep)
+		if _about > 0 or _asked.is_empty():
+			return
+		if is_queued_for_deletion():   # let go of while the app runs: the reads end by themselves (sweep)
+			_wait_at_the_end()
+		else:
+			finish_reading()           # the last one, as the app closes
 
 
 static func loaded() -> Array:
