@@ -302,6 +302,7 @@ def _work(job):
     mod = importlib.import_module(modname)
     c, done, todo = mod.CLIPS[clip], [], []
     ts = c.times()
+    ready = lambda old, rec, files: old and old['key'] == rec['key'] and all(os.path.exists(f) for *_, f in files) and set(old.get('drawn', [])) >= {f'{lk}x{z}' for lk, z, _ in files}
     for k in ks:                                                        # what is drawn already waits for nobody
         pose = c.pose(ts[k])
         s = mod.model(pose)
@@ -310,7 +311,7 @@ def _work(job):
         along(rec, c, ts[k])
         files = [(lk, z, out_dir(mod, 'frames', lk, clip, f'x{z}') + f'/{k:03d}.png') for lk in looks for z in zooms]
         old = _old(mod, clip, k)
-        if not (old and old['key'] == rec['key'] and all(os.path.exists(f) for *_, f in files) and set(old.get('drawn', [])) >= {f'{lk}x{z}' for lk, z, _ in files}):
+        if not ready(old, rec, files):
             todo.append((k, s, rec, files, old))
             continue
         now = json.loads(json.dumps({q: rec[q] for q in ('path', 'feet')}))
@@ -321,7 +322,11 @@ def _work(job):
     if not todo:
         return clip, done
     with gate(quiet=True):
-        for k, s, rec, files, old in todo:
+        for k, s, rec, files, _ in todo:
+            old = _old(mod, clip, k)                                    # another run may have drawn it since
+            if ready(old, rec, files):
+                done.append((k, old))
+                continue
             g = K.solve(s)
             rec['box'] = [round(g.x0, 3), round(g.y1 - g.h / K.MASTER, 3), round(g.x0 + g.w / K.MASTER, 3), round(g.y1, 3)]
             rec['px'] = round(K.PX, 5)
