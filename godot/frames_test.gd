@@ -169,6 +169,12 @@ func _init() -> void:
 	check(not dc.wear_pivot.visible, "on an unmarked clip it is hidden")
 	dc.free()
 
+	# Nothing of it is left behind when it goes: three empty parts once were.
+	var loose := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	for i in 5:
+		spawn(id, "walk").free()
+	check(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) == loose, "five come and go and leave no part of them: %d left" % (int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) - loose))
+
 	# Frames are freed a minute after the last one goes.
 	var key := Customs.tex_key(id)
 	check(FrameData._atlases.has(key), "the atlas is kept while it is out")
