@@ -185,9 +185,21 @@ func _steady(eco) -> void:
 	book.tend(0.1)
 	await process_frame
 	check(book.stage != stage and says("First seen"), "its own page fills in")
-	check(eco.book["pair:near_miss"].new == (not w.has_focus()), "read only if the player is in this window")
+	check(eco.book["pair:near_miss"].new == true, "read only if the player is in this window")
 	w.focus_entered.emit()
 	check(eco.book["pair:near_miss"].new == false, "or once they come back to it")
+	var was_here: Callable = book.here
+	book.here = func(): return true
+	eco.book.erase("pair:near_miss")
+	eco.record_page("pair:near_miss", ["kitten:common", "rabbit:common"], 0)
+	book._on_kept("pair:near_miss", "first")
+	check(not "pair:near_miss" in eco.book_new(), "looked at as it fills in, it is read at once: no note comes of it")
+	eco.book["move:nap"].new = true
+	book._on_kept("move:nap", "first")
+	check("move:nap" in eco.book_new(), "and another page is not")
+	book.tend(0.1)
+	await process_frame
+	book.here = was_here
 
 	# Dates: a better stamp has its own day; one not in the save has none.
 	eco.record_page("pair:near_miss", ["kitten:epic", "rabbit:common"], 2)

@@ -62,6 +62,7 @@ var _coming_who := []
 var _coming_kinds := {}            # kind -> whether the settings let it visit, looked up afresh by build() and look_out_for()
 var _stale := {}                   # pages seen since it was drawn (tend)
 var _behind := false               # drawn again while the player works in another window: nobody has looked at it
+var here := func() -> bool: return w.has_focus()   # whether the player is in this window (a test says so for them)
 var _strip: Control = null         # "A page you could see now"
 var _strip_says := ""              # and what it says
 var _strip_for := []               # who was out, and the hour, when it was last thought about
@@ -177,6 +178,8 @@ func _focus_again(body: Control, key: String, ring: bool) -> void:
 
 func _on_kept(page: String, _how: String) -> void:
 	_stale[page] = true
+	if page == id and w.page == "book" and here.call():   # they are looking at it: no note of it (book_watch.gd asks before tend() comes round)
+		seen()[page]["new"] = false
 
 
 func tend(delta: float) -> void:
@@ -186,7 +189,7 @@ func tend(delta: float) -> void:
 	# list. Once, however many came, and not in the middle of the scene that did it.
 	if not _stale.is_empty():
 		if id in ["", NONE] or _stale.has(id):
-			_behind = not w.has_focus()
+			_behind = not here.call()
 			w.rebuild()
 			_behind = false
 		else:

@@ -517,6 +517,14 @@ func dragon_checks() -> void:
 	await process_frame
 	await process_frame
 	check(Dragon._about == 0 and not Dragon._asked.is_empty(), "leaving the last dragon's page waits for no sheet")
+	# Nor does one that goes with what it stands in, as on the book's front.
+	var box := Node2D.new()
+	root.add_child(box)
+	box.add_child(Dragon.new())
+	box.queue_free()
+	await process_frame
+	await process_frame
+	check(Dragon._about == 0 and not Dragon._asked.is_empty(), "nor does leaving the front with a dragon on it")
 
 
 func _by_the_clock(s: float) -> void:
