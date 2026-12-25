@@ -22,7 +22,7 @@ def bare_head(s, R):
     """The skull and ears, only to be in the way."""
     H = v3(0, 0, 0)
     s.group('head', k=12)
-    s.egg('head', H, SKULL, R, part='skull', rest=((0, 0, 0), SKULL))
+    s.egg('head', *K.skull(H, R, SKULL), R, part='skull', rest=((0, 0, 0), SKULL))
     for sd in (1, -1):
         g = 'ear%d' % sd
         s.group(g, k=5)
