@@ -320,6 +320,8 @@ func _guide_and_room() -> void:
 	check(not w.guide_on, "a starter opens without the kitten under it")
 	w.load_doc(Tools.blank("front"))
 	check(w.guide_on, "and a blank one after it has the kitten again")
+	check(not w.whole, "and nothing to show whole")
+	_whole(w)
 	# Maximise: the canvas fits its new room, so the drawing gets bigger.
 	w.build()
 	w.canvas.set_anchors_preset(Control.PRESET_TOP_LEFT)   # sized by the test, not by a window
@@ -605,6 +607,32 @@ func _help() -> void:
 	check(unlisted.is_empty(), "every key the Studio answers to is in the ? panel (not listed: %s)" % [unlisted])
 	w.load_doc(cat.doc)
 	w.build()
+
+
+func _whole(w: Window) -> void:
+	# A starter opens as the animal that was picked: every part in full, both
+	# ears, until something is picked. The fox was a shadow with a bright tail.
+	var fox: Dictionary = StartPage.starter("fox")
+	var words := func(): return " ".join(w._ctx.get_children().filter(func(n): return not n.is_queued_for_deletion()).map(_texts))
+	for how in ["part", "shape", "tool", "ear"]:
+		w.load_doc(fox.doc, "", fox.gait)
+		w.build()
+		var ears: Array = w.canvas.painted_parts().filter(func(q): return q[0] == "ear-l")
+		check(w.whole and ears == [["ear-l", false], ["ear-l", true]] or w.whole and ears == [["ear-l", true], ["ear-l", false]], "the fox opens whole, with both its ears (%s)" % [ears])
+		check(words.call().contains("Click any part to change it") and not words.call().contains("nothing picked"), "and says what to do (%s)" % words.call())
+		match how:
+			"part", "ear":
+				w.pick_part("head" if how == "part" else "ear-l")
+			"shape":
+				w.sel = [0]
+				w.selection_changed()
+			"tool":
+				w.set_tool("ellipse")
+		check(not w.whole and w.canvas.painted_parts().size() == w.canvas.shown_parts().size(), "once a %s is picked the others fade, as they did" % how)
+		check(not words.call().contains("Click any part"), "and the picked part is named (%s)" % words.call())
+		w.set_tool("move")
+	w.load_doc(StartPage.starter("round-cat").doc)
+	check(w.canvas.painted_parts().size() == w.canvas.shown_parts().size(), "a side-on critter's far ear is darker, not mirrored: it isn't drawn")
 
 
 func _keys_open() -> void:
