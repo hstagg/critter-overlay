@@ -185,3 +185,11 @@ in both, typing 0.12 s and 0.15 s, picture memory with the whole list open 128 M
 and 137 MB. The first opening of the front, with no critter drawn yet, took 4 s.
 Two visits to it added 30 MB each: the visitors were drawn in a random colour, so
 in new art each time. They now keep to one.
+
+**Round 10, four first-time players of a built 3.7,** real mouse, none told about the
+Book. All four said what it is without help. Changed after it: a squirrel clicked on
+the front opened on the white hedgehog that had earned the stamp, so in one critter's
+list the pages are played by that critter; a page not seen yet says it comes by
+itself; a note shows who did it, by picture and name, and what a click does; the
+stamp counts say they are of pages. Left to the developer: that the Book is only in
+the small switch beside "Collection".
