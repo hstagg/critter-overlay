@@ -41,6 +41,16 @@ const NEARER := {
 	"mutual_groom panda otter": -5.0, "play_bow otter panda": 45.0, "play_bow panda panda": 30.0, "play_bow kitten panda": 25.0,
 	"play_bow hedgehog panda": 25.0, "play_bow rabbit panda": 25.0, "sit_together hedgehog otter": 14.0, "sit_together otter hedgehog": 14.0,
 	"sit_together hedgehog panda": 12.0, "sit_together panda hedgehog": 12.0, "sit_together hedgehog hedgehog": 8.0, "panda_snuggle panda otter": -6.0,
+	"sit_together turtle otter": 15.0, "sit_together turtle panda": 15.0, "sit_together turtle rabbit": 12.0, "sit_together turtle kitten": 10.0,
+	"sit_together turtle squirrel": 8.0, "sit_together turtle hedgehog": 7.0, "sit_together turtle unicorn": 5.0, "sit_together unicorn duckling": -8.0,
+	"sit_together unicorn kitten": -5.0, "sit_together unicorn squirrel": -6.0, "sit_together unicorn turtle": -8.0,
+	"sit_together unicorn unicorn": -9.0, "sit_together kitten duckling": -5.0, "sit_together hedgehog turtle": 5.0, "sit_together otter turtle": 8.0,
+	"sit_together panda turtle": 5.0, "sit_together hedgehog squirrel": 7.0, "sit_together squirrel hedgehog": 5.0, "panda_snuggle panda duckling": 6.0,
+	"mutual_groom duckling kitten": 8.0, "mutual_groom duckling rabbit": 14.0, "mutual_groom duckling panda": 7.0, "mutual_groom squirrel kitten": 6.0,
+	"mutual_groom squirrel rabbit": 12.0, "mutual_groom squirrel panda": 7.0, "mutual_groom turtle kitten": 11.0, "mutual_groom turtle rabbit": 15.0,
+	"mutual_groom turtle panda": 6.0, "mutual_groom unicorn rabbit": 8.0, "mutual_groom otter turtle": 7.0, "mutual_groom kitten duckling": -5.0,
+	"mutual_groom kitten squirrel": -7.0, "mutual_groom kitten unicorn": -7.0, "mutual_groom rabbit squirrel": -7.0,
+	"mutual_groom rabbit unicorn": -6.0, "stare_contest unicorn hedgehog": -5.0,
 }
 const CLOSE := 14.0               # px at zoom 1: near enough to where it was going; the rest is made up in the next clip
 const LOOK := "look_at_cursor"    # not a film: the head turned 7 ways across and 3 up, to pick from
@@ -735,7 +745,7 @@ func _finish() -> void:
 			facing = face_shown
 			want_facing = facing
 	if cur == act:
-		if (act == "tickle" and act_len > act_t + 0.3) or (info.clips[act].loop and act_t < act_for):
+		if (act == "tickle" and act_len > act_t + 0.3) or (info.clips[act].loop and act_t < act_for - 0.1):
 			return            # still being rubbed: again
 		_end_behaviour()
 	if counted and todo.is_empty():

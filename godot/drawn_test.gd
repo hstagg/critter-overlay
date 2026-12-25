@@ -167,11 +167,22 @@ func _initialize() -> void:
 		broken_off(shape)
 		clothes(shape)
 		cost(shape)
+	undrawn()
 	print("drawn_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails else 0)
 
 
 # --- The files -----------------------------------------------------------------------
+
+func undrawn() -> void:
+	# A version with no new drawings yet comes as it is today, not looking like the common one.
+	var was = Species.swapped.duplicate()
+	var new_script = script_of("kitten")
+	Species.swapped["kitten"] = Species.DATA.kitten.merged({"script": new_script, "undrawn": ["snow"]}, true)
+	check(Species.script_for("kitten", "snow") == Species.DATA.kitten.script, "a version that is not drawn yet is today's")
+	check(Species.script_for("kitten", "calico") == new_script and Species.script_for("kitten", "") == new_script, "a version that is drawn is the new one")
+	Species.swapped = was
+
 
 func room() -> Rect2:
 	# host.gd: the window is 240 px, or what its row says, the feet 50 below its middle.

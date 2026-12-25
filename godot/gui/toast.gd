@@ -95,7 +95,7 @@ func show_sighting(species: String, tier: String, kicker: String, title: String,
 	floor.floor_y = 60.0 / 0.6 - 4.0
 	vp.add_child(floor)
 	if Species.has(species):
-		var k = Species.row(species)["script"].new()
+		var k = Species.script_for(species, version).new()
 		k.idles = Species.row(species)["idles"]
 		k.version = version
 		if variant != "" and k.has_method("set_variant"):
