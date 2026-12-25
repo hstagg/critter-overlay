@@ -13,6 +13,7 @@ apart, so the halves always meet. Where this is made, a species' drawings must b
 """
 import math
 import os
+import re
 import sys
 
 import numpy as np
@@ -190,7 +191,9 @@ def make(species):
         f = f'{folder}/{n}/{species}.svg'
         if not os.path.exists(f):
             continue
-        page = fitz.open(f)[0]
+        with open(f, encoding='utf-8') as t:                                    # MuPDF leaves a polygon's last corner open: say its first two again
+            art = re.sub(r'points="(\S+) (\S+) ([^"]*)"', r'points="\1 \2 \3 \1 \2"', t.read())
+        page = fitz.open('svg', art.encode())[0]
         p = page.get_pixmap(matrix=fitz.Matrix(FINE, FINE), alpha=True)
         a = np.frombuffer(p.samples, 'u1').reshape(p.height, p.width, 4).astype(float)
         a[:, :, :3] = np.where(a[:, :, 3:] > 0, a[:, :, :3] * 255 / np.maximum(1, a[:, :, 3:]), 0)      # it comes with the alpha multiplied in

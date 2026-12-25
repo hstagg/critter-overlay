@@ -318,8 +318,25 @@ def borrowed(f):
     import rabhog_wardrobe
     f = dict(f, hair=0.0, tuft=0.0, flat=0.74 * f['hood'][2], trunk=[((0, -26, 0), f['chest'])])
     out = {n: m.ITEMS[n](f) for m, names in ((pu_wardrobe, PU), (rabhog_wardrobe, RABHOG), (duckling_wardrobe, DUCK)) for n in names}
+    out.update({n: standing(out[n], f) for n in ('santa_hat', 'moon_nightcap')})
     out.update({n: pu_wardrobe.walking_away(out[n], gone) for n, gone in dict(bandana=('point',), necktie=('blade', 'knot')).items()})
     return out
+
+
+def standing(it, f):
+    """A cap with a long end, for a skull that is not as deep as it is wide: as deep as its own band (or it bursts out over it), and higher, so
+    that the end is seen to come over and down to what hangs from it."""
+    def scene(R, first=it['scene']):
+        s, keep = first(R)
+        lift = R[:, 1] * 0.24 * f['dome'][1][1]
+        for n in ('cone', 'bob', 'star'):
+            for q in s.groups[n].forms if n in s.groups else ():
+                if n == 'cone' and q.kind == 'egg':
+                    q.r = q.r * v3(1, 1.2, f['dome'][1][2] / f['dome'][1][0])
+                else:
+                    q.c = q.c + lift * (1.0 if n == 'cone' else 0.6)
+        return s, keep
+    return dict(it, scene=scene)
 
 
 def longer(it, skull, share):
@@ -426,17 +443,31 @@ def mirrored(r):
     return dict(r, head=(-x, y, z, w, -yaw, pitch, -tilt), neck=(-a, b, c, d, -e, f, -g), crown=(-r['crown'][0], *r['crown'][1:]), eyes=eyes)
 
 
+def pictures(turns, loop):
+    """[(yaw and pitch of the picture, whether the head turns slowly there)] for a clip. It begins and ends on the picture nearest to the pose it begins
+    and ends in, as the clips before and after it do, or a hat hops where two clips meet (in a loop it may stay longer: a stride nods the head there and back): so one run is made from each end, and they change over
+    where they agree, or where the head turns fastest."""
+    near = lambda t: tuple(round(a / STEP) * STEP for a in t)
+
+    def run(ts):
+        was, last, out = near(ts[0]), ts[0], []
+        for now in ts:
+            slow = max(abs(a - b) for a, b in zip(now, last)) < 0.4 * STEP
+            was, last = tuple(w if slow and abs(a - w) <= (1.1 if loop else 0.8) * STEP else round(a / STEP) * STEP for a, w in zip(now, was)), now
+            out.append((was, slow))
+        return out
+    n, ts = len(turns), list(turns) + [turns[0]] * bool(loop)
+    there, back = run(ts), run(ts[::-1])[::-1]
+    fast = lambda i: max(abs(a - b) for a, b in zip(ts[i], ts[i - 1]))
+    at = max(range(1, len(ts)), key=lambda i: (there[i - 1][0] == back[i][0], fast(i)), default=1)
+    return [there[i] if i < at else back[i] for i in range(n)]
+
+
 def steady(wd, m, rs, k, zoom, loop, part='neck'):
     """Record k for a thing that hangs well away from the neck, such as a sword. It has one picture for every STEP degrees, so each change of picture
     would show as a hop. Here a picture stays until it is well out of date, and is moved by what the rounding leaves out. Not in a fast turn, which needs neither."""
-    on = lambda a, was, slow: was if slow and abs(a - was) <= 0.8 * STEP else round(a / STEP) * STEP
     turns = [seen(r, part) for r in rs]
-    last = turns[0][4:6]
-    was = tuple(round(a / STEP) * STEP for a in last)
-    for i in [*range(len(rs) * loop), *range(k + 1)]:                           # a loop starts with the picture that it ends with
-        now = turns[i][4:6]
-        slow = max(abs(a - b) for a, b in zip(now, last)) < 0.4 * STEP
-        was, last = tuple(on(a, b, slow) for a, b in zip(now, was)), now
+    was, slow = pictures([t[4:6] for t in turns], loop)[k]
 
     def middle(*at):
         if (m, *at, zoom) not in wd.middles:

@@ -31,6 +31,7 @@ def there(name, bare):
         draw(sheet)
         subprocess.run([sys.executable, *before, 'pack'], check=True)
         return
+    draw(sheet)                                                           # what has changed since
     kit_export.GAME = os.path.join(K.HERE, 'out', 'game')
     sys.argv = ['kit_export.py', name + '_game']
     kit_export.main()

@@ -50,9 +50,9 @@ VIKING = K.Look('#A9B4C2', {'gold': GOLD, 'horn': '#FFF4CC'}, [(GOLD, ('cap',), 
 
 def knight(s, R, f):
     """Steel over the skull and down the cheeks, a visor with its slits pushed up, and a crest from the front to the nape."""
-    c, r = dome(s, R, f, grow=(0.99, 16, 1.02))
-    for sd in (1, -1):
-        s.egg('cap', R @ v3(sd * (f['side'] - 3), f['ear'] - 2, -6), (8, 27, 21), R, part='cheek', rest=((0, 0, 0), (8, 27, 21)))
+    c, r = dome(s, R, f, grow=(0.99, 16, 1.02), k=9)
+    for sd in (1, -1):                                                          # close in, and one piece with the cap: standing off, they read as headphones or long ears
+        s.egg('cap', R @ v3(sd * (f['side'] - 13), f['ear'] + 7, -9), (15, 31, 26), R, part='cheek', rest=((0, 0, 0), (15, 31, 26)))
     s.group('visor', k=1)
     q = r + v3(5, 4, 6)
     up, lo, hi = unit(v3(0, 1, 0.12)), f['brow'] + 6 - c[1], f['brow'] + 31 - c[1]
@@ -140,8 +140,8 @@ COWBOY = K.Look('#D99A5B', {'brim': '#C88A4E', 'dent': '#B87C44'}, [('#7A4A2A', 
 
 
 def jester(s, R, f):
-    c, r = dome(s, R, f, grow=(0.80, 8, 0.86), part='green')
-    rim(s, R, f, c, r, f['brow'] + 7, 7.2, 'cream', wide=1.03)
+    c, r = dome(s, R, f, grow=(0.96, 9, 0.98), part='green')                              # as wide as the skull, or the head shows over the band
+    rim(s, R, f, c, r, f['brow'] + 7, 7.2, 'cream')
     t, z = c[1] + r[1] - 8, c[2]
     arms = dict(left=((-10, t - 12), (-28, t + 7), (-48, t + 11), (-65, t + 1), (-74, t - 15)), right=((10, t - 12), (28, t + 7), (48, t + 11), (65, t + 1), (74, t - 15)), mid=((0, t - 14), (0, t + 8), (2, t + 24), (0, t + 40)))
     for g, pts in arms.items():
@@ -182,7 +182,8 @@ def sword(t):
         # where this stand-in body ends, not where the critter's does: a loose stub, the judge said.)
         rx, rz, drop = f['neck']
         s.group('strap', k=2)
-        ring = [R @ v3((rx + 1) * math.cos(q), -drop - 3 - 4 * math.sin(q) + 7 * math.cos(q), (rz + 1) * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 25)]
+        back = lambda q: max(0.0, -math.sin(q))                                         # higher at the nape, or the back hides it
+        ring = [R @ v3((rx + 1) * math.cos(q), -drop - 3 - 4 * math.sin(q) + 11 * back(q) + 7 * math.cos(q), (rz + 1 + 7 * back(q)) * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 25)]
         loop(s, 'strap', ring, 4.4, 'strap')
         s.limb('strap', ring[12], R @ (a + u * 19 * m), 4.4, 4.4, part='strap')
     return build

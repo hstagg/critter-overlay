@@ -169,14 +169,14 @@ clip('settle', move(1.6, [
 clip('wake', move(1.3, [
     (0, NAP),
     (0.18, dict(lid_l=1.0, lid_r=0.45, brow=0.0, ear_l=-3.0, ear_r=-3.0, head=(-12, 58, 61), hpitch=-2.0)),
-    (0.42, dict(lid_l=0.2, lid_r=0.15, brow=0.0, head=(-8, 70, 59), hyaw=8.0, hroll=2.0, hpitch=4.0, ear_l=0.0, ear_r=0.0)),
+    (0.42, dict(lid_l=0.2, lid_r=0.15, brow=0.0, head=(-8, 70, 59), hyaw=8.0, hroll=2.0, hpitch=4.0, ear_l=0.0, ear_r=0.0, fr=(-17, 7, 60))),
     (0.68, dict(yaw=42.0, hyaw=2.0, hip=(-1, 38, -26), hip_p=20.0, hip_w=-4.0, chest=(-2, 58, 24), chest_p=36.0, chest_w=-6.0, belly=3.0, fat=1.02, head=(-3, 107, 40), hroll=0.0, lid_l=0.0, lid_r=0.0,
                 tail_w=(42, 64, 80, 94), tail=(-22, -4, 5, 30), fl=(15, 0, 58), fr=(-18, 0, 54), bl=(27, 0, 6), br=(-27, 0, 6))),
     (0.94, dict(yaw=8.0, hyaw=0.0, hip=(0, 43, -9), hip_p=56.0, hip_w=0.0, chest=(0, 76, 2), chest_p=74.0, chest_w=0.0, belly=1.0, fat=1.0, head=(0, 141, 8), hpitch=5.0, tail_w=(48, 76, 96, 102), tail=(-17, -3, 7, 50))),
     (1.08, but(SIT, chest=(0, 81, -1), head=(0, 147, 4), hpitch=9.0)),
     (1.3, SIT)],
-    dict(fr=[(0.36, 0.54, 4), (0.64, 0.96, 6)], fl=[(0.44, 0.62, 4), (0.70, 1.02, 6)], br=[(0.46, 0.68, 11), (0.80, 1.0, 9)], bl=[(0.52, 0.74, 11), (0.86, 1.08, 9)]),
-    lag=dict(tail_w=0.12), over=blink(0.30, 1.16, d=0.18), own=dict(fr=[(0.64, 9, 0.32)], fl=[(0.70, 9, 0.32)])), 1.3, 'nap', 'sit')
+    dict(fr=[(0.34, 0.96, 4)], fl=[(0.44, 0.62, 4), (0.70, 1.02, 6)], br=[(0.46, 0.68, 11), (0.80, 1.0, 9)], bl=[(0.52, 0.74, 11), (0.86, 1.08, 9)]),
+    lag=dict(tail_w=0.12), over=blink(0.30, 1.16, d=0.18), own=dict(fr=[(0.30, 9, 0.16)], fl=[(0.70, 9, 0.32)])), 1.3, 'nap', 'sit')
 
 # --- lying down to rest, awake: its chin comes up to see who is there ---------------------------------------------------------------
 LOAF = but(NAP, hip=(-3, 35, -36), chest=(-6, 38, 31), chest_p=8.0, chest_w=-12.0, fat=1.02, head=(-9, 81, 58), hyaw=6.0, hpitch=6.0, hroll=0.0, lid_l=0.0, lid_r=0.0, ear_l=0.0, ear_r=0.0, tail=(-20, -6, 4, 30))
