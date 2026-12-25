@@ -147,9 +147,7 @@ static func image(folder: String, part: String) -> Image:
 		# Damaged: the picture made from it before may still be there.
 		printerr("CUSTOM can't read ", src)
 		img = Image.load_from_file(cached) if FileAccess.file_exists(cached) else null
-		if img == null or img.is_empty():
-			img = Image.create(roundi(FRAME.x * PART_SCALE), roundi(FRAME.y * PART_SCALE), false, Image.FORMAT_RGBA8)
-		return img
+		return img if img != null and not img.is_empty() else null
 	img.convert(Image.FORMAT_RGBA8)
 	var want := Vector2i((FRAME * PART_SCALE).round())
 	if img.get_size() != want:
@@ -339,6 +337,8 @@ static func build(folder: String, kit: Dictionary, size := 1.0, speed := 1.0) ->
 	var imgs := {}
 	for part in drawn(folder, kit):
 		var img := image(folder, part)
+		if img == null and part in pl.required:   # the rig can't do without it: nothing is drawn there
+			img = Image.create(roundi(FRAME.x * PART_SCALE), roundi(FRAME.y * PART_SCALE), false, Image.FORMAT_RGBA8)
 		if img != null:
 			imgs[part] = img
 	var auto := {}
@@ -647,8 +647,9 @@ static func hit_bounds(r: Dictionary) -> Dictionary:
 		out["walk"] = Rect2(BASE, Vector2.ZERO).grow(HIT_PAD)
 	if not out.has("sit"):
 		out["sit"] = out["walk"]
-	if not out.has("stand"):
-		out["stand"] = out["sit"]
+	for pose in ["loaf", "stand"]:
+		if not out.has(pose):
+			out[pose] = out["sit"]
 	return out
 
 

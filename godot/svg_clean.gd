@@ -149,7 +149,7 @@ static func parse(text: String) -> Dictionary:
 				if count > MAX_ELEMENTS:
 					out.error = "That drawing has over %d shapes." % MAX_ELEMENTS
 					return out
-				var node := {"tag": tag, "attrs": _attrs(xml, out.dropped, said), "kids": [], "text": ""}
+				var node := {"tag": tag, "attrs": _attrs(xml, out.dropped, said), "kids": [], "text": "", "pair": not empty}
 				node["guide"] = tag == "g" and normalise(layer_name(node)) in ["guide", "guides"]
 				if node.guide and not empty:
 					quiet += 1
@@ -172,7 +172,8 @@ static func parse(text: String) -> Dictionary:
 					stack.pop_back()
 			XMLParser.NODE_TEXT, XMLParser.NODE_CDATA:
 				if skip == 0 and not stack.is_empty() and stack[-1].tag == "style":
-					stack[-1].text += _safe_css(xml.get_node_data())
+					# (Godot gives a CDATA block's text as its name.)
+					stack[-1].text += _safe_css(xml.get_node_data() if xml.get_node_type() == XMLParser.NODE_TEXT else xml.get_node_name())
 	if out.root == null and out.error == "":
 		out.error = "That file isn't an SVG drawing."
 	return out
@@ -238,8 +239,8 @@ static func write(n: Dictionary) -> String:
 	var s: String = "<" + n.tag
 	for k in n.attrs:
 		s += ' %s="%s"' % [k, str(n.attrs[k]).xml_escape(true)]
-	if n.kids.is_empty() and n.text == "":
-		return s + "/>"
+	if n.kids.is_empty() and n.text == "" and not n.get("pair", false):
+		return s + "/>"   # as it was written: Godot clips to an empty <clipPath></clipPath>, and not to a <clipPath/>
 	s += ">" + str(n.text).xml_escape()
 	for k in n.kids:
 		s += write(k)

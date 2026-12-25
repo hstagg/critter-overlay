@@ -13,6 +13,7 @@ const Customs := preload("res://customs.gd")
 const Species := preload("res://species.gd")
 const KitData := preload("res://critters/kit/kit_data.gd")
 const Fixtures := preload("res://critters/kit/fixtures.gd")
+const Writer := preload("res://studio/shape_svg.gd")
 const STORE := "user://damaged_drawings_test"
 
 var fails := 0
@@ -96,7 +97,10 @@ func run() -> void:
 	Customs.load_all()
 	OS.add_logger(errors)
 
-	for part in ["body", "eyes"]:   # svg_clean.gd takes nothing from a good drawing
+	# A layer of the Studio's with a marking and only strokes: nothing to clip it to.
+	put(STORE.path_join("kitten/parts/tail.svg"), Writer.write({"plan": "side", "layers": {"tail": [
+		{"t": "stroke", "pts": [[226, 196], [262, 150]], "width": 12}, {"t": "ellipse", "x": 262, "y": 150, "w": 30, "h": 30, "inside": true}]}}).tail.to_utf8_buffer())
+	for part in ["body", "eyes", "tail"]:   # svg_clean.gd takes nothing from a good drawing
 		var text := FileAccess.get_file_as_string(STORE.path_join("kitten/parts/%s.svg" % part))
 		var plain := Image.new()
 		plain.load_svg_from_string(text, KitData.PART_SCALE)
@@ -134,10 +138,13 @@ func run() -> void:
 	# With no picture from before either, that part is left out.
 	Customs._remove_tree(STORE.path_join("kitten/cache"))
 	put(STORE.path_join("kitten/parts/body.svg"), "<svg viewBox=\"0 0 300 280\"><path d=\"M70 2".to_utf8_buffer())
+	put(STORE.path_join("kitten/parts/ear-r.svg"), PackedByteArray())
 	Customs.load_all()
 	errors.seen.clear()
 	use("custom:kitten")
 	check(errors.seen.is_empty(), "a cut drawing and no picture from before: %s" % [errors.seen.slice(0, 3)])
+	var rig: Dictionary = KitData.build(STORE.path_join("kitten"), Customs.all["custom:kitten"]["_kit"])
+	check(rig.auto.has("ear-r"), "a part that can be made from another is, if its own drawing can't be read (%s)" % [rig.auto.keys()])
 
 	Customs._forget("custom:kitten")
 	Customs._remove_tree(STORE.path_join("kitten/cache"))
@@ -147,6 +154,8 @@ func run() -> void:
 	errors.seen.clear()
 	use("custom:kitten")
 	check(errors.seen.is_empty(), "every drawing empty and no picture from before: %s" % [errors.seen.slice(0, 3)])
+	rig = KitData.build(STORE.path_join("kitten"), Customs.all["custom:kitten"]["_kit"])
+	check(rig.hit_bounds.has_all(["walk", "sit", "loaf", "stand"]), "and it can still be pointed at in every pose (%s)" % [rig.hit_bounds.keys()])
 	for path in files(STORE.path_join("cat/clips/walk")):
 		put(path, PackedByteArray())
 	Customs.load_all()
