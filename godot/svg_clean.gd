@@ -188,20 +188,44 @@ static func parse(text: String) -> Dictionary:
 static func _shown(n: Dictionary, ids: Dictionary, known: Dictionary, deep: int) -> int:
 	# How many shapes are drawn, each <use> with all it brings in: a few lines
 	# that each use the line before twice came to millions, and drawing them
-	# took minutes and gigabytes. Of two things with one name, the bigger.
+	# took minutes and gigabytes. A mask or a clip path is drawn for each shape
+	# that has it, and a long outline counts for more than one. Of two things
+	# with one name, the bigger.
 	if deep > MAX_DEEP:
 		return MAX_SHOWN + 1
-	var sum := 1
+	var sum := 1 + (str(n.attrs.get("d", "")).length() + str(n.attrs.get("points", "")).length()) / 1000
 	for k in n.kids:
 		sum += _shown(k, ids, known, deep + 1)
-	if n.tag == "use":
-		var to := str(n.attrs.get("href", n.attrs.get("xlink:href", ""))).trim_prefix("#")
+		if sum > MAX_SHOWN:
+			return MAX_SHOWN + 1
+	for to in _brings(n):
 		if ids.has(to):
 			if not known.has(to):
 				known[to] = MAX_SHOWN + 1   # (while it is counted: one that uses itself)
 				known[to] = ids[to].map(func(x): return _shown(x, ids, known, deep + 1)).max()
 			sum += known[to]
 	return mini(sum, MAX_SHOWN + 1)
+
+
+static func _brings(n: Dictionary) -> Array:
+	# The names of what is drawn along with it.
+	var out := []
+	if n.tag == "use":
+		out.append(str(n.attrs.get("href", n.attrs.get("xlink:href", ""))).trim_prefix("#"))
+	var says: Array = Array(str(n.attrs.get("style", "")).split(";"))
+	for k in ["mask", "clip-path"]:
+		says.append(k + ":" + str(n.attrs.get(k, "")))
+	for s in says:
+		if s.contains("#") and s.strip_edges().to_lower().split(":")[0].strip_edges() in ["mask", "clip-path"]:
+			out.append(_name(s.get_slice("#", 1).get_slice(")", 0)))
+	return out
+
+
+static func _name(v: String) -> String:
+	# A name as Godot reads it: without these, anywhere in it.
+	for c in ["&", "\"", "'", "<", ">"]:
+		v = v.replace(c, "")
+	return v.strip_edges()
 
 
 static func _inside(xml: XMLParser) -> bool:
@@ -223,6 +247,8 @@ static func _attrs(xml: XMLParser, dropped: Array, said: Dictionary) -> Dictiona
 			if not v.begins_with("#") or (k == "xlink:href" and a.has("href")):
 				continue
 			a.erase("xlink:href")   # one of the two: Godot draws both
+		if k in ["id", "href", "xlink:href"]:
+			v = _name(v)
 		if k == "style":
 			v = _safe_css(v)
 		elif v.contains("url(") and not _urls_inside(v):

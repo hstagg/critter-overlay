@@ -100,6 +100,18 @@ func _init() -> void:
 	check(Clean.clean(doubled.call(40).replace("<use href=", '<use href="#g0" xlink:href=')).svg.count("xlink:href") == 0, "a repeat is of one thing")
 	check(Clean.clean(doubled.call(40).replace('xlink:href="', 'xlink:href="#g0" href="').replace("<use href=", '<use xlink:href="#g0" href=')).error.contains("repeats"), "whichever way it is written")
 	check(Clean.clean(doubled.call(40).replace("<defs>", '<g id="g39"/><defs>')).error.contains("repeats"), "and the bigger of two with one name")
+	for odd in ["&amp;", " ", "&apos;", "&#10;"]:
+		check(Clean.clean(doubled.call(40).replace('"/>', odd + '"/>')).error.contains("repeats"), "or named with %s after it" % odd)
+	for k in ["mask", "clip-path"]:
+		var t: String = {"mask": "mask", "clip-path": "clipPath"}[k]
+		for how in ['%s="url(#m)"', 'style="fill:red; %s : url(\'#m\')"']:
+			var many_of := func(n: int) -> String:
+				return HEAD + '<defs><%s id="m">' % t + DOT.repeat(n) + "</%s></defs>" % t + ("<g " + how % k + ">" + DOT + "</g>").repeat(n) + "</svg>"
+			check(Clean.clean(many_of.call(200)).error.contains("repeats"), "200 shapes each with a %s of 200 are refused" % k)
+			check(draws(Clean.clean(many_of.call(20)).svg), "20 with one of 20 are not")
+	var line := '<path id="p" d="M0 0%s"/>' % "h1v1".repeat(20000)
+	check(Clean.clean(HEAD + line + '<use href="#p"/>'.repeat(300) + "</svg>").error.contains("repeats"), "an outline of 40,000 points drawn 300 times is refused")
+	check(draws(Clean.clean(HEAD + line + '<use href="#p"/></svg>').svg), "drawn twice it is not")
 	check(Clean.clean(HEAD + '<g id="d">'.repeat(600) + DOT + "</g>".repeat(600) + "</svg>").error.contains("deep"), "600 groups in one another are refused")
 	check(draws(Clean.clean(HEAD + "<g>".repeat(100) + DOT + "</g>".repeat(100) + "</svg>").svg), "100 are not")
 	check(draws(Clean.clean(doubled.call(6)).svg), "64 repeats are not")
