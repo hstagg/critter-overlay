@@ -133,7 +133,7 @@ def pack(pics):
         pal[i, 1:len(C) + 1, :3] = np.round(np.clip(q[:, :3] * 255 / np.maximum(q[:, 3:], 1), 0, 255))
     out, strips, at, i, seen, todo = pal.tobytes(), [], [], 0, {}, []
 
-    up = lambda n, step: -(-n // step) * step                             # a few sizes only, so that the game can use a texture again
+    up = lambda n, step: -(-n // step) * step                             # a few sizes only: a new one ten times a second in 500 sizes is memory the driver does not give back
 
     def close():
         nonlocal out
