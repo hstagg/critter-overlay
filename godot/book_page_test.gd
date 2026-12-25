@@ -83,6 +83,79 @@ func list_rows() -> int:
 	return book._lines.filter(func(l): return l.has("page")).size()
 
 
+func on_key() -> String:
+	var f = w.gui_get_focus_owner()
+	return f.get_meta("book", "") if f != null else ""
+
+
+func _steady(eco) -> void:
+	# What is seen on the desk while the book lies open, and the keyboard in it.
+	var had: Dictionary = eco.book
+	eco.book = {"pair:sniff": {"first": 1766000000, "count": 1, "best": 0, "cast": ["kitten:common", "rabbit:common"], "new": false}}
+	book.turn_to("pair:near_miss")
+	w.rebuild(false)
+	await process_frame
+	var stage = book.stage
+	eco.record_page("move:nap", ["kitten:common"], 0)
+	book._on_kept("move:nap", "first")
+	book.tend(0.1)
+	check(book.stage == stage and is_instance_valid(stage) and not stage.is_queued_for_deletion(), "another page's sighting leaves the open one alone")
+	check(eco.book["move:nap"].new == true, "and it stays New")
+	eco.record_page("pair:near_miss", ["kitten:common", "rabbit:common"], 0)
+	book._on_kept("pair:near_miss", "first")
+	book._on_kept("pair:near_miss", "")
+	check(book.stage == stage, "nothing is drawn in the middle of the scene that did it")
+	book.tend(0.1)
+	await process_frame
+	check(book.stage != stage and says("First seen"), "its own page fills in")
+	check(eco.book["pair:near_miss"].new == (not w.has_focus()), "read only if the player is in this window")
+	w.focus_entered.emit()
+	check(eco.book["pair:near_miss"].new == false, "or once they come back to it")
+
+	# Dates: a better stamp has its own day; one not in the save has none.
+	eco.record_page("pair:near_miss", ["kitten:epic", "rabbit:common"], 2)
+	check(eco.book["pair:near_miss"].has("best_at") and not eco.book["move:nap"].has("best_at"), "the day a stamp was bettered is kept")
+	check(book.day(0) == "" and book.day(-5) == "" and book.day(1766000000).ends_with("2025") and not book.day(int(Time.get_unix_time_from_system())).contains(" 20"), "a day of another year says which, and no day says nothing")
+	eco.book["move:nap"] = {"first": 0, "count": 1, "best": 0, "cast": [], "new": false}   # as economy.gd loads an empty one
+	book.turn_to("move:nap")
+	w.rebuild(false)
+	check(not says("First seen") and says("Seen"), "a page with no day in the save")
+
+	# Casts it cannot play: their own scene's default instead.
+	check(not Book.fits(Book.page("pair:dragon_acorn"), ["turtle:common", "kitten:common"]) and Book.fits(Book.page("pair:sniff"), ["kitten:epic", "rabbit:common"]), "a cast is known by the sides it can take")
+	for cast in [["turtle:common", "kitten:common"], range(300).map(func(_i): return "golden_kitten:legendary"), ["dragon:legendary:jade", "kitten:common"]]:
+		for page in ["pair:dragon_acorn", "pair:bump"]:
+			eco.book[page] = {"first": 1766000000, "count": 2, "best": Book.page(page).points, "cast": cast, "new": false}
+			book.turn_to(page)
+			w.rebuild(false)
+			check(w.overflow() == 0 and Book.fits(Book.page(page), book.stage.stands.map(func(s): return s.species)), "%s with %d of the wrong ones: played by its own" % [page, cast.size()])
+	eco.book["pair:sniff"].cast = ["griffin:epic", "kitten:common"]
+	book.turn_to("pair:sniff")
+	w.rebuild(false)
+	check(not words().any(func(t): return "Snow griffin" in t), "a kind this version has not is not given a kitten's name")
+
+	# The keyboard: it stays where it was, and Esc and Enter do what they say.
+	for l in _walk(w).filter(func(n): return n.get_meta("book", "") == "turn:1"):
+		l.grab_focus()
+		l.pressed.emit()
+	await process_frame
+	await process_frame
+	check(on_key() == "turn:1", "Next keeps the keyboard, page after page (%s)" % on_key())
+	book.open_list({})
+	await process_frame
+	book._field.grab_focus()
+	book._field.text = "nap"
+	book._field.text_changed.emit("nap")
+	check(book.escape() and book._field.text == "" and book.by.words == "", "Esc empties the search")
+	check(not book.escape(), "and with nothing in it closes the window as ever")
+	book._field.text = "seat"
+	book._field.text_changed.emit("seat")
+	book._field.text_submitted.emit("seat")
+	await process_frame
+	check(book.id == "pair:panda_snuggle", "Enter opens the first one found (%s)" % book.id)
+	eco.book = had
+
+
 func _initialize() -> void:
 	await process_frame
 	DirAccess.make_dir_recursive_absolute(ROOT)
@@ -369,6 +442,7 @@ func _initialize() -> void:
 			await process_frame
 			var high: float = w._body.get_child(-1).get_combined_minimum_size().y
 			check(high == book.HIGH + book.EDGE, "%s at %d is as tall as the rest: %d px" % [p.id, best, high])
+	await _steady(eco)
 	# Nothing drawn for a page is kept once it closes, a page turned to twice
 	# and one sharing a critter with the last included.
 	for k in ["pair:sniff", "move:groom", "move:nap"]:

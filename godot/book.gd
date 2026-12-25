@@ -374,9 +374,17 @@ static func unpack(key: String) -> Array:
 	var sp := parts[0]
 	var tier := parts[1] if parts.size() > 1 else "common"
 	var variant := parts[2] if parts.size() > 2 else ""
-	if not Species.has(sp) or not variant in Species.variants(sp):
+	if not Species.has(sp):
+		return [sp, "", ""]   # another version's: no name or colour of ours
+	if not variant in Species.variants(sp):
 		variant = ""   # a colour of another version's: its own first one
 	return [sp, Species.version_for(sp, tier), variant]
+
+
+static func fits(p: Dictionary, cast: Array) -> bool:
+	# Whether these are the ones it takes, each on its side: a save by hand, or
+	# from a version whose scene took others, may name any.
+	return cast.size() == p.who.size() and range(cast.size()).all(func(i): return unpack(str(cast[i]))[0] in p.who[i])
 
 
 # Whose shadow stands on a page any of several can fill, where the turn in the

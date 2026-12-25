@@ -55,6 +55,11 @@ var _foot: Control = null
 var _count: Label = null           # how many the list holds, and how many are seen
 var _counts := ""
 var _nothing: Label = null         # said where a page would be, when the list is empty
+var _stale := {}                   # pages seen since it was drawn (tend)
+var _behind := false               # drawn again while the player works in another window: nobody has looked at it
+var _strip: Control = null         # "You could see this now"
+var _strip_says := ""              # and what it says
+var _strip_in := 0.0               # s until it is looked at again
 
 
 func _init(window: Window) -> void:
@@ -65,6 +70,9 @@ func _init(window: Window) -> void:
 			_shut_away = true
 		elif _shut_away and w.page == "book":
 			w.rebuild.call_deferred())   # shown again as it was: its scene again
+	w.focus_entered.connect(func():
+		if w.page == "book" and is_instance_valid(stage) and seen().has(id):   # filled in while they were elsewhere: they see it now
+			seen()[id]["new"] = false)
 
 
 func seen() -> Dictionary:
@@ -113,6 +121,12 @@ func build(body: VBoxContainer) -> void:
 		w.main.book_watch.kept.connect(_on_kept)
 	body.add_child(tabs(w, 1))
 	_shut_away = false
+	_stale = {}
+	_strip = null
+	# The keyboard stays on what was pressed, or goes to the open page's line.
+	var on := w.gui_get_focus_owner()
+	var key: String = on.get_meta("book", "") if on != null else ""
+	var ring := on != null and on.has_focus(true)
 	# Typing goes on where it was (a sighting, Pause and the theme draw the
 	# page again).
 	var caret := _field.caret_column if is_instance_valid(_field) and _field.has_focus() else -1
@@ -128,13 +142,68 @@ func build(body: VBoxContainer) -> void:
 	if caret >= 0 and _field != null:
 		_field.grab_focus.call_deferred()
 		_field.set_deferred("caret_column", caret)
+	elif key != "":
+		_focus_again.call_deferred(body, key, ring)
+
+
+func _focus_again(body: Control, key: String, ring: bool) -> void:
+	if not is_instance_valid(body) or not body.is_inside_tree():
+		return
+	var to: Control = null
+	var left: Array = body.get_children()
+	while not left.is_empty():
+		var n: Node = left.pop_back()
+		var k: String = n.get_meta("book", "")
+		if k == key and not (n is Button and n.disabled):
+			to = n
+			break
+		if k == "page:" + id or k == "open":   # next best: the open page's line, or the front's button
+			to = n
+		left.append_array(n.get_children())
+	if to != null:
+		to.grab_focus(not ring)
 
 
 func _on_kept(page: String, _how: String) -> void:
-	# Seen while the book is open: the front counts it, an empty list may not
-	# be empty any more, its own page fills in.
-	if w.visible and w.page == "book" and id in ["", NONE, page]:
-		w.rebuild()
+	_stale[page] = true
+
+
+func tend(delta: float) -> void:
+	# Once a frame while the book is on show, not minimised (settings_window.gd).
+	# What was seen on the desk meanwhile: the front counts it, an empty list may
+	# not be empty any more, its own page fills in; any other only changes the
+	# list. Once, however many came, and not in the middle of the scene that did it.
+	if not _stale.is_empty():
+		if id in ["", NONE] or _stale.has(id):
+			_behind = not w.has_focus()
+			w.rebuild()
+			_behind = false
+		else:
+			_stale = {}
+			_recount()
+			_lay_lines(Book.find(seen(), by))
+			_show_lines(_list_y)
+			_turner()
+	_strip_in -= delta
+	if id == "" and _strip_in <= 0.0:
+		_strip_in = 3.0
+		if is_instance_valid(_strip) and _strip_text(look_out_for()) != _strip_says and not _strip.has_focus():
+			var was := _strip
+			_strip = null
+			var now := _look_out()
+			if now != null:
+				was.add_sibling(now)
+			was.queue_free()
+
+
+func escape() -> bool:
+	# Esc in "Find a page" empties it first; with nothing in it, it closes the
+	# window like anywhere else (settings_window.gd).
+	if not is_instance_valid(_field) or not _field.has_focus() or _field.text == "":
+		return false
+	_field.text = ""
+	_field.text_changed.emit("")
+	return true
 
 
 static func tabs(win: Window, on: int) -> Control:
@@ -158,7 +227,9 @@ func _front() -> Control:
 	out.add_child(top)
 	var left := K.vbox(8)
 	left.add_child(_cover())
-	left.add_child(K.button("Open the book", "bs", "", false, func(): open_list({})))
+	var open := K.button("Open the book", "bs", "", false, func(): open_list({}))
+	open.set_meta("book", "open")
+	left.add_child(open)
 	top.add_child(left)
 
 	var card := PanelContainer.new()
@@ -476,6 +547,7 @@ func _look_out() -> Control:
 	var found := look_out_for()
 	if found.is_empty():
 		return null
+	_strip_says = _strip_text(found)
 	var p: Dictionary = found[0]
 	var b := _row_button(false, 66)
 	b.add_theme_stylebox_override("normal", K.box(c.surface, 16))
@@ -514,7 +586,13 @@ func _look_out() -> Control:
 	b.pressed.connect(func():
 		turn_to(p.id)
 		w.rebuild(false))
+	b.set_meta("book", "strip")
+	_strip = b
 	return b
+
+
+static func _strip_text(found: Array) -> String:
+	return "" if found.is_empty() else "%s %s" % [found[0].id, found[1]]
 
 
 # ------------------------------------------------------------ two facing pages
@@ -626,9 +704,8 @@ func _list(found: Array) -> Control:
 	of.erase("words")
 	if not by.has("stamp") and not by.has("ids"):
 		var all := Book.find(seen(), of)
-		var got := all.filter(func(p): return seen().has(p.id)).size()
 		_count = UI.label("", 13, c.ink2, 700)
-		_counts = "%d of %d%s seen" % [got, all.size(), " pages" if by.has("critter") else ""]
+		_recount()
 		v.add_child(K.margins(_count, 12, 0, 0, 0))
 		var kinds := ["", "seen", "not"]
 		var pick := K.seg(["All", "Seen", "Not seen"], kinds.find(by.get("seen", "")), func(i):
@@ -640,6 +717,8 @@ func _list(found: Array) -> Control:
 				_unfold()
 			w.rebuild(false))
 		pick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		for i in 3:
+			pick.get_child(0).get_child(i).set_meta("book", "pick:%d" % i)
 		if all.size() > SHORT or by.get("seen", "") != "":
 			v.add_child(pick)
 		else:
@@ -659,6 +738,12 @@ func _list(found: Array) -> Control:
 		_turner()
 		sc.scroll_vertical = 0
 		_show_lines(0))
+	_field.text_submitted.connect(func(_t):   # Enter opens the first of them
+		var now := Book.find(seen(), by)
+		if not now.is_empty() and by.get("words", "") != "":
+			id = now[0].id
+			_unfold()
+			w.rebuild(false))
 	if of.is_empty() or Book.find(seen(), of).size() > SHORT or by.get("words", "") != "":
 		v.add_child(K.margins(_field, 0, 0, 10, 0))
 	else:
@@ -678,6 +763,14 @@ func _list(found: Array) -> Control:
 			_view = sc.size.y
 			_settle(sc, _list_y))
 	return v
+
+
+func _recount() -> void:
+	var of := by.duplicate()
+	of.erase("seen")
+	of.erase("words")
+	var all := Book.find(seen(), of)
+	_counts = "%d of %d%s seen" % [all.filter(func(p): return seen().has(p.id)).size(), all.size(), " pages" if by.has("critter") else ""]
 
 
 func _lay_lines(found: Array) -> void:
@@ -840,6 +933,7 @@ func _list_row(p: Dictionary) -> Control:
 	if got and seen()[p.id].get("new", false) == true and p.id != id:
 		h.add_child(_new_chip())
 	_lay(b, h, 8)
+	b.set_meta("book", "page:" + str(p.id))
 	b.pressed.connect(func():
 		id = p.id
 		_unfold()   # found by its name in a folded chapter
@@ -864,7 +958,7 @@ func _page(p: Dictionary) -> Control:
 		_found(v, p, seen()[p.id])
 	else:
 		_unfound(v, p)
-	if got:
+	if got and not _behind:
 		seen()[p.id]["new"] = false
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -885,7 +979,7 @@ func _scene(p: Dictionary, got: bool) -> Control:
 		Light.put(well, w.dark, 14, false, "stage")
 		well.get_child(0).modulate.a = 0.35
 	var cast: Array = seen()[p.id].get("cast", []) if got else []
-	if cast.size() != p.who.size() or not cast.all(func(k): return Species.has(Book.unpack(str(k))[0])):
+	if not Book.fits(p, cast):
 		cast = Book.default_cast(p)
 	if not cast.all(func(k): return Species.has(Book.unpack(str(k))[0])):
 		return well   # a kind this version does not have
@@ -924,7 +1018,8 @@ func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:
 	again.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	words.add_child(K.margins(again, 0, 8, 0, 4))
 	h.add_child(words)
-	var s := Stamp.make(tier, day(int(e.get("first", 0))))
+	var on = e.get("best_at")   # a better stamp has the day it was bettered
+	var s := Stamp.make(tier, day(int(on if on is int or on is float else e.get("first", 0))))
 	s.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	h.add_child(s)
 	if e.get("new", false) == true:
@@ -932,6 +1027,8 @@ func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:
 	v.add_child(h)
 	var facts := K.hbox(34)
 	var cast: Array = e.get("cast", [])
+	if cast.size() > p.who.size():
+		cast = []
 	var who := ", ".join(cast.map(func(k):
 		var u := Book.unpack(str(k))
 		return Collection.critter_name(u[0], str(k).get_slice(":", 1), u[1])))
@@ -944,7 +1041,11 @@ func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:
 			continue
 		var f_v := K.vbox(1)
 		f_v.add_child(UI.label(f[0], 12, c.ink2, 700))
-		f_v.add_child(UI.label(f[1], 14, c.ink, 800))
+		var says := UI.label(f[1], 14, c.ink, 800)
+		if says.get_combined_minimum_size().x > 230.0:   # a kind of another version's may be called anything
+			says.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			says.custom_minimum_size.x = 230
+		f_v.add_child(says)
 		facts.add_child(f_v)
 	v.add_child(facts)
 	var ladder := Book.rungs(p)
@@ -1077,6 +1178,7 @@ func _turner() -> void:
 			id = to
 			_unfold()
 			w.rebuild(false))
+		b.set_meta("book", "turn:%d" % d)
 		if to == "":
 			_off(b)
 			b.modulate.a = 0.45
@@ -1105,5 +1207,8 @@ static func slanted() -> Font:
 
 
 static func day(unix: int) -> String:
+	if unix <= 0:   # not in the save
+		return ""
 	var d := Time.get_datetime_dict_from_unix_time(unix + int(Time.get_time_zone_from_system().get("bias", 0)) * 60)
-	return "%d %s" % [d.day, ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.month - 1]]
+	var says := "%d %s" % [d.day, ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.month - 1]]
+	return says if d.year == Time.get_date_dict_from_system().year else "%s %d" % [says, d.year]

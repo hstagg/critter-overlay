@@ -411,6 +411,7 @@ func record_page(page: String, cast: Array, points: int) -> String:
 	e["count"] = int(e.get("count", 0)) + 1
 	if how == "" and points > int(e.get("best", 0)):
 		e["best"] = points
+		e["best_at"] = int(now())   # the day on its stamp; not there while the first sighting is the best
 		e["cast"] = cast.duplicate()
 		e["new"] = true
 		how = "better"
