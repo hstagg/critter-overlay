@@ -88,6 +88,7 @@ var trail: Node2D              # its trail, if it leaves one
 var zoom := 1.0
 var stay_left := INF
 var leaving := false
+var called := false            # by creator mode (main.gd call_critter): nothing it does goes in the Behaviour Book
 var fade := 1.0
 var fade_away := false
 var grab_from := Vector2.ZERO  # screen px where the button went down

@@ -4,9 +4,12 @@ extends Node
 ## while somebody is there to see it.
 ##
 ## main.gd hands it every critter that arrives (watch()) and the pairs' own
-## signal (pairs.gd seen). A move cut short, one done while the player is
-## away or the app is paused or hidden behind a film, and anything a homemade
-## critter does (they are outside the tiers) is not a sighting. Replays in the
+## signal (pairs.gd seen). A walker along the screen's edges counts like any
+## other. A move cut short, one done while the player is away or the app is
+## paused or hidden behind a film, and anything a homemade critter does (they
+## are outside the tiers) or one called in creator mode (it could fill the book
+## to order) is not a sighting. Nor is a page by a kind that has no part in it:
+## a dragon somebody rubs only sits there. Replays in the
 ## book are played by other critters on another stage and never come here.
 ##
 ## Pop-ups. On a first day nearly everything is a new page, so they are held
@@ -35,7 +38,7 @@ func watch(h) -> void:
 
 
 func moved(h, b: String) -> void:
-	if is_instance_valid(h) and h.kind == "roam" and h.state == "live":
+	if is_instance_valid(h) and h.state == "live" and (b != "wake_up" or h.critter.woken):   # with no nap before it, it is not back from one
 		keep(Book.page_for_move(b), [h])
 
 
@@ -47,11 +50,11 @@ func met(scene: String, a, b, p) -> void:
 
 
 func watched() -> bool:
-	return not (main.presence.away or main.paused or main.busy_hidden or main.screen_busy)
+	return not (main.presence.away or main.paused or main.busy_hidden)
 
 
 func keep(page: String, who: Array) -> void:
-	if not Book.has(page) or not watched() or who.any(func(h): return h.species.begins_with("custom:")):
+	if not Book.has(page) or not watched() or who.any(func(h): return h.called or not Book.can_be_in(Book.page(page), h.species)):
 		return
 	# A visitor is Legendary however it was rolled: with Rarity tiers off, everyone out is called Common.
 	var cast := who.map(func(h): return Book.cast_key(h.species, "legendary" if Species.is_special(h.species) else h.tier, main._variant_of(h)))
