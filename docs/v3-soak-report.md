@@ -51,7 +51,7 @@ replaced by this one.
 | 1 | An export made outside `build-v3.ps1` (by hand, from the editor, in CI) from a fresh clone has no critter art. The art SVGs need `importer="keep"`, but the `.import` files were gitignored, so a clone imports them as textures and the `.pck` has no raw SVG for `critter.gd` to read. `build-v3.ps1` rewrites them to `keep` before exporting, so installers built with it were never affected. | Low (corrected from High on 8 Oct: the build script already covered the installer) | Direct export from a clean worktree: 453 errors in 2 min (`load_svg_from_buffer: buffer_size == 0`, `Invalid image: image is empty`), 69 per kitten = 23 parts × 3. With the `keep` files: 0 errors for every species. | **Fixed**: `.import` files committed for every art SVG; `import_test.gd` guards them |
 | 2 | `main.gd` appends to `process_ms` and `fps` every frame in every run, not only report runs: unbounded growth. | Medium (slow leak in the shipped app) | Soak: 129,421 entries per array after 65 min; static memory 43.2 → 49.8 MB, about 2 × 129k Variants. Projects to about 100 MB per 24 h at 40 fps. | **Fixed**: only collected with `--report` |
 | 3 | A second launch while the app is running can crash on exit (0xC0000005). The "already running" branch calls `get_tree().quit()`, which runs the GL teardown that `_quit()` exists to skip. | Medium (a double-clicked shortcut gives a crash report) | 1 of 10 second-instance launches of the release export exited with an access violation (bash exit 139); the other 9 printed the known teardown warnings. | **Fixed** and confirmed: that branch now calls `_quit(0)`; 10 of 10 second launches clean |
-| 4 | GDI objects leak about 1.75 per window created (critter windows and toasts). Godot bug: `display_server_windows.cpp:1905` creates an `HRGN` for `DwmEnableBlurBehindWindow` on every transparent window and never deletes it. | Low to medium (10,000 per-process limit) | Soak: 53 → 108 over 65 min, rising only while present (arrivals, pops, toasts), flat while away. Churn (564 pops, about 570 windows): 62 → 1,061 in 8 min. Normal play: about 55 per hour, so the limit is about 180 h of continuous presence away. Found since (Godot 4.7.2 source, 2026-10-20): hiding a `Window` destroys its native window and showing it makes a new one, so every pause, full-screen hide and cottage nap leaked one per critter too. | **Fixed in code, not yet measured**: windows are made once, parked off screen instead of hidden, and reused (`win_pool.gd`). The churn and soak re-run wait on the VM |
+| 4 | GDI objects leak about 1.75 per window created (critter windows and toasts). Godot bug: `display_server_windows.cpp:1905` creates an `HRGN` for `DwmEnableBlurBehindWindow` on every transparent window and never deletes it. | Low to medium (10,000 per-process limit) | Soak: 53 → 108 over 65 min, rising only while present (arrivals, pops, toasts), flat while away. Churn (564 pops, about 570 windows): 62 → 1,061 in 8 min. Normal play: about 55 per hour, so the limit is about 180 h of continuous presence away. Found since (Godot 4.7.2 source, 2026-10-20): hiding a `Window` destroys its native window and showing it makes a new one, so every pause, full-screen hide and cottage nap leaked one per critter too. | **Fixed for critters and notes, measured 24 Dec 2026** (section 5): windows are made once, parked off screen instead of hidden, and reused (`win_pool.gd`). Tips, menus, the tray panel and Settings still cost one an opening; no danger |
 | 5 | 36% of natural pair interactions give up during the approach. `APPROACH_LIMIT` is 8 s, but pairs start up to `NEAR` = 420 px apart and cruise speeds are 12 to 35 px/s (12 to 35 s to close 420 px). | Medium (visible: two critters head for each other, then turn away) | Soak: 77 pairs started, 49 ended in `act`, 28 in `approach`. `--pair-demo` and the Admin page's pair checks failed for all 10 pairs (critters placed 340 px apart): 0 acts in 20 runs. | Admin and demo spacing **fixed** (10 of 10 act); natural pairs proposed |
 | 6 | CPU and frame rate. 10 to 12 critters keep about 0.7 to 0.8 of a CPU core busy and run below 60 fps; 20 Legendaries reach 15 fps. Game logic is a small part of it: the cost is drawing and presenting one GL window per critter. | Medium (battery and fan on laptops) | Release, 10 critters, 10 min: fps median 49 (p95 62), main `_process` 3.7 ms median, 426 CPU-s in 600 s. Debug soak: about 33 fps, p50 27 ms, p95 50 ms, 5.4% of frames over 50 ms (7,052 of 129,421). Debug, 20 Legendaries awake: about 15 fps, p50 57 to 67 ms. Everyone napping: about 39 fps, p95 38 ms. | Proposed |
 | 7 | Nothing handles `WM_CLOSE` on the main window (logoff, `taskkill` without `/f`): Godot quits with the full teardown and without `economy.save()`. Saves happen every 60 s, so at most a minute of focus is lost. | Low | Code reading: no `NOTIFICATION_WM_CLOSE_REQUEST` handler, `auto_accept_quit` left on. Exit test: 10 of 10 `WM_CLOSE` exits clean, so the teardown did not crash here; only the skipped save remains. | Proposed: route it through `_quit()` |
@@ -153,6 +153,59 @@ fades to a few pixels. Nothing showed on screen. Fixed in #101
 these on main and none with the fix. Frame-time targets (H3's 1 ms against
 12 built-ins, VRAM under 150 MB) need real hardware: the VM renders in
 software.
+
+## 5. Drawing handles: what still adds them, and the limit (2026-12-24)
+
+Finding 4 again, after a run with the mouse kept busy climbed by 160 an hour.
+Windows allows a process 10,000 GDI objects. On the VM, built Admin installs
+of `release-3.7`, counted from outside the process.
+
+**What adds one that never comes back.** Each done 100 times (the
+Studio 29):
+
+| Action | Handles each time |
+|---|---|
+| A tip shown | 1 |
+| A dropdown opened | 1 |
+| The tray panel opened | 1 |
+| A showpiece put out and away; its menu opened | 1 each |
+| Settings opened and closed | 1 (ours, below) |
+| The Studio opened and closed | 2 (one ours, one a tip) |
+| A critter arrives and is popped; a note | 0.04 |
+| Pause; hidden for a full-screen app; a question box; the tray icon; a new click-through shape | 0 |
+
+**An ordinary desk, 200 minutes** (a visit every minute or so, a note every
+five, the tray panel every ten, Settings every fifteen, sometimes a dropdown
+or a tip): 44 at 10 minutes, 60 at one hour, 72 at two, 88 at three. That is
+about 14 an hour, one for each thing opened, and it does not level off while
+things are opened. The visits and notes used the same 10 windows 141 times
+over. At that rate the limit is about a month of running without a restart.
+
+**At the limit** (twice, the probe using up 10,000 first): the count stops
+there and the game goes on. Critters, notes and the tray panel are drawn as
+before. In three rounds of opening everything, six to eight windows did not
+open (Settings, a tip, a dropdown: "Failed to create sub window") and the
+others did. It did not end, and quit cleanly. Windows logs a `GDIObjectLeak`
+report. Not measured: a critter's click-through shape is made from the same
+handles, so clicks beside one might stop passing through.
+
+**Whose it is.**
+
+- **Godot's, nearly all.** Still in 4.7: a see-through window is given an
+  `HRGN` for `DwmEnableBlurBehindWindow` (`display_server_windows.cpp`) that
+  is never deleted. Tips, dropdowns, menus and the tray panel are see-through
+  windows made new each time.
+- **Ours, one for each opening of Settings or the Studio.** The brush that
+  paints the window's first frame (`paint_window` in
+  `native/src/critter_native.cpp`) is to be deleted at `WM_NCDESTROY`, and is
+  not: 50 windows, 49 brushes left. Probably Godot puts its own window
+  procedure back at `WM_DESTROY`, so ours never hears of it (from reading; not
+  tested). Deleting it at `WM_DESTROY` as well should cure it. It is in the
+  native layer and gains one handle an opening, so it can wait for the next
+  change there.
+
+Nothing here is worth a change by itself. A tray panel that is kept and
+parked, as notes are, would save the one an ordinary player opens most.
 
 ## Proposed fixes (not made)
 
