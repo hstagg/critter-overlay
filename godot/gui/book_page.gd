@@ -1225,7 +1225,7 @@ func _unfound(v: VBoxContainer, p: Dictionary) -> void:
 	if not held.is_empty():
 		how.add_child(UI.wrap(held[0], 14, c.acc_ink, 310))
 	elif p.chapter != "yours":   # the rest need nothing from the player
-		how.add_child(UI.wrap("It comes by itself, and the page fills in even if you miss it.", 13, c.ink2, 440 if to.is_empty() else 310))
+		how.add_child(UI.wrap("It comes by itself, and fills in even if you miss it.", 13, c.ink2, 440 if to.is_empty() else 310))
 	var row := K.hbox(12)
 	how.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(how)
