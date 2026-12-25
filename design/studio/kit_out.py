@@ -283,7 +283,7 @@ def species_of(mod):
 
 
 def out_dir(mod, *more):
-    d = '/'.join([K.HERE, 'out', species_of(mod), *more])
+    d = '/'.join([K.HERE, 'out', species_of(mod) + ('-old-heads' if K.OLD_HEADS else ''), *more])
     os.makedirs(d, exist_ok=True)
     return d
 
