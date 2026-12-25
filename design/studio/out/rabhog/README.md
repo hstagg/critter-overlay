@@ -83,9 +83,10 @@ crown, baseball cap and bow tie on these two heads (`ottsq_wardrobe.py`). `rabbi
 
 ### Left from the last judges
 
-Both would show the films. Small things still there: the hedgehog's crown is bald for about four frames as it curls; `ball-in-walk` has a few lumpy
-frames; a tuft of quills comes and goes between its feet in flight; the last head shake of `dizzy` flips in single frames. The rabbit's thump
-reads as its rump lifting (the game shows it only in `near_miss`), and its fall holds one pose for about 0.6 s.
+All would show the films. Put right after they spoke: the lop's wave and its washing paws go in front of its ear, both rabbits' heads turn at full
+speed, the hedgehog keeps quills on its crown as it curls, none hang under it in flight, its nose stays off the floor in `ball-in-walk`, and the
+shake that ends `dizzy` is slower. Small things still there: two lumpy frames in `ball-in-walk`; the rabbit's thump reads as its rump lifting (the
+game shows it only in `near_miss`), and its fall holds one pose for about 0.6 s; the lop's ears snap a little as `walk-away` begins (a study, not in the game).
 
 ## What the lop does otherwise
 
