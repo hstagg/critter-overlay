@@ -7,10 +7,10 @@ real animals are `rabbit_study.md` and `hedgehog_study.md`; the numbers live in 
 
 | | clips | frames | real-size pictures |
 |---|---|---|---|
-| rabbit, its own moves | 59 | 2,000 | about 11 MB |
+| rabbit, its own moves | 59 | 2,088 | about 11 MB |
 | rabbit, its half of the scenes | 28 | 891 | 4.9 MB |
-| hedgehog, its own moves | 60 | 2,075 | not measured since the new quills |
-| hedgehog, its half of the scenes | 28 | 891 | the same |
+| hedgehog, its own moves | 60 | 2,182 | about 12 MB, both halves and its clothes |
+| hedgehog, its half of the scenes | 28 | 891 | in the figure above |
 
 That is one version of each. A version is the same frames in other colours, except the lop, whose ears are its own: all 59 moves
 and all 28 halves of scenes are drawn for it too.
@@ -28,6 +28,16 @@ and all 28 halves of scenes are drawn for it too.
   it shuts tight. Before, it shut tight for both.
 - **Its hood keeps one size.** The coat round its face stood further out on all fours than sitting, so its head was 21% bigger as it got up. `HOOD` in
   `hedgehog_model.py` is now one number.
+
+## What the critic and the cold reader changed (25 December 2026)
+
+Each film was read cold by one fresh pair of eyes and picked apart by another. What they stumbled on, and what was done:
+
+- **Hedgehog:** a bald shoulder in flight (rows of quills that only come up when it is full of air); paws that vanished as it swelled; a dizzy taken for a dance
+  (one eye half shut, then the other, and a stagger); picked up without a flicker (now it is surprised); a climb like a mushroom (its shoulders come up to the hood).
+- **Rabbit:** a hello that greeted nobody (it waves); a dizzy taken for singing; a held body that hung like a doll (legs hang, sway, trail); a washed ear like a pink
+  slab (smooth, and let go of by stages); a scratching foot that slipped behind the head; a thump with no foot in it; ears that turned edge-on and lost their pink.
+- **Calm moves at 15 drawings a second** looked steppy beside the rest: `wake_up`, `listen`, `sit_and_look` (hedgehog), `lie-down`, `loaf-up`, `fall-asleep`, `wake` (rabbit) are at 30.
 
 Both critters' heads also hold their size as they turn (the kit's `skull`, `KIT_HEADS=old` for before). From the front to side on the rabbit's lost 16% of its area and
 now loses 7%; the hedgehog's lost 12% and now stays within 2%.
