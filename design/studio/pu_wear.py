@@ -24,7 +24,7 @@ RING = lambda n, turn=0.0: np.linspace(0, 2 * math.pi, n) + turn
 
 def panda_head(s, R):
     s.group('head', k=11)
-    s.egg('head', v3(0, 0, 0), MODEL.SKULL, R, part='skull')
+    s.egg('head', *K.skull(v3(0, 0, 0), R, MODEL.SKULL), R, part='skull')
     for sd in (1, -1):
         s.group('ear%d' % sd, k=4)
         s.egg('ear%d' % sd, R @ v3(sd * 57.5, 47, -6), (17.5, 17.5, 11.5), R @ rot(sd * 14, 0, sd * 38), part='ear')

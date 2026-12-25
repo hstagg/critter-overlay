@@ -149,7 +149,8 @@ def model(p, version=''):
     q = 1 + 0.10 * p['cheek']
     sk = SKULL * v3(q ** 0.5, 1 / q, q ** 0.5)
     s.group('head', k=11, inner=24)                                         # its muzzle is part of its face: no line where it stands out from the cheek
-    s.egg('head', H, sk, R, part='skull', rest=((0, 0, 0), SKULL))
+    Hs, sk = K.skull(H, R, sk)                                              # it keeps its size as it turns
+    s.egg('head', Hs, sk, R, part='skull', rest=((0, 0, 0), SKULL))
     s.egg('head', H + R @ v3(0, -21, 41), (22.5, 15.5 + 2 * p['mouth'], 22), R, part='skull', rest=((0, -21, 41), (22.5, 15.5, 22)))
     for sd, k in ((1, 'ear_l'), (-1, 'ear_r')):
         g = 'ear' + ('l' if sd > 0 else 'r')
@@ -190,7 +191,7 @@ def model(p, version=''):
         """Is that place on its face behind a paw? Its lines would show through, as a paw lies right on them."""
         m = C @ (H + R @ v3(0, v, 60))
         return any(np.hypot(*(m - C @ c)[:2]) < 15 and (C @ c)[2] > m[2] - 14 for n, (c, _, _) in soles.items() if n[0] == 'f')
-    s.face = K.Face(H, R, sk, EYES, nose=() if gone or under(-12.0) else NOSE, mouth=() if gone or under(-25.0) or (version == 'bamboo' and p['mouth'] < 0.04) else MOUTH, mouth_at=(0.0, -25.0), muzzle=5.0,
+    s.face = K.Face(Hs, R, sk, EYES, nose=() if gone or under(-12.0) else NOSE, mouth=() if gone or under(-25.0) or (version == 'bamboo' and p['mouth'] < 0.04) else MOUTH, mouth_at=(0.0, -25.0), muzzle=5.0,
                     lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
                     brow=p['brow'], eye=lambda *a: (_pads(a[0], soles), _eye(*a, dizzy=p['dizzy'], spin=p['spin'])), gone=lambda sd: _turned(R, sd))
     return s

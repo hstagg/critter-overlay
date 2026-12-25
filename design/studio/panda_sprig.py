@@ -32,7 +32,7 @@ def view(slide, yaw, pitch, zoom, lips):
         R = K.camera().T @ rot(0, pitch) @ rot(yaw)                                # the record's angles are the viewer's
         s = K.Scene()
         s.group('head', k=11)
-        s.egg('head', v3(0, 0, 0), M.SKULL, R, part='skull')
+        s.egg('head', *K.skull(v3(0, 0, 0), R, M.SKULL), R, part='skull')
         s.egg('head', R @ v3(0, -21, 41), (22.5, 15.5, 22), R, part='skull')
         a, b = (R @ v3(sd * slide, y + q * (1 - abs(slide)), z) for sd, y, q, z in ((-36, -20.5, -6, 83), (28, -42.5, 6, 85)))
         s.group('stem', k=1, ink=False)

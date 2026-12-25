@@ -16,6 +16,7 @@ import sys
 import numpy as np
 
 import kit as K
+import kit_export as E
 import kit_out as O
 import ottsq_wardrobe as W
 import ottsq_wardrobe2 as W2
@@ -29,7 +30,7 @@ LINE = W.LINE
 
 def panda_head(s, R):
     s.group('head', k=11)
-    s.egg('head', v3(0, 0, 0), (70.5, 58.5, 58.5), R, part='skull', rest=((0, 0, 0), (70.5, 58.5, 58.5)))
+    s.egg('head', *K.skull(v3(0, 0, 0), R, (70.5, 58.5, 58.5)), R, part='skull', rest=((0, 0, 0), (70.5, 58.5, 58.5)))
     for sd in (1, -1):
         s.group('ear%d' % sd, k=4)
         s.egg('ear%d' % sd, R @ v3(sd * 57.5, 47, -6), (17.5, 17.5, 11.5), R @ rot(sd * 14, 0, sd * 38), part='ear')
@@ -307,23 +308,72 @@ def wardrobe(sp):
     return w
 
 
+def fitted(sp, clip, r, n):
+    """The record a neck thing hangs by."""
+    if sp == 'panda' and clip in BACK:                                      # so on its back the neck thing always lies over it, and slips down clear of the mouth
+        lies = min(1.0, max(0.0, (r['neck'][5] + 30) / 30))
+        d = (5.0 if n in ('scarf', 'neck0') else -2.0) * lies
+        return dict(r, neck=[r['neck'][0], r['neck'][1] - d, r['head'][2] + (1 if lies > 0.5 else -1), *r['neck'][3:]])
+    if sp == 'panda' and clip != 'panda_roll' and n in ('scarf', 'neck0'):       # asleep its chin is down over the lot: it shows beside its cheek
+        down = min(1.0, max(0.0, (28 - (r['head'][1] - r['neck'][1])) / 7)) * min(1.0, max(0.0, (54 - r['neck'][1]) / 8))
+        return dict(r, neck=[r['neck'][0] - 31 * down, r['neck'][1] + 8 * down, *r['neck'][2:]])
+    return r
+
+
 def moment(sp, wd, clip, k, wear, up=62):
     mod = next(m for m in (importlib.import_module(f'{sp}_{q}') for q in ('clips', 'play', 'scenes', 'dragon')) if clip in m.CLIPS)
     rs = O.recs(mod, clip)
-    if sp == 'panda' and clip in BACK:                                      # so on its back the neck thing always lies over it, and slips down clear of the mouth
-        r = rs[k]
-        lies = min(1.0, max(0.0, (r['neck'][5] + 30) / 30))
-        d = (5.0 if set(wear) & {'scarf', 'neck0'} else -2.0) * lies
-        rs = [dict(r, neck=[r['neck'][0], r['neck'][1] - d, r['head'][2] + (1 if lies > 0.5 else -1), *r['neck'][3:]]) if i == k else q for i, q in enumerate(rs)]
-    elif sp == 'panda' and clip != 'panda_roll' and set(wear) & {'scarf', 'neck0'}:      # asleep its chin is down over the lot: it shows beside its cheek
-        r = rs[k]
-        down = min(1.0, max(0.0, (28 - (r['head'][1] - r['neck'][1])) / 7)) * min(1.0, max(0.0, (54 - r['neck'][1]) / 8))
-        rs = [dict(r, neck=[r['neck'][0] - 31 * down, r['neck'][1] + 8 * down, *r['neck'][2:]]) if i == k else q for i, q in enumerate(rs)]
+    for n in wear:
+        if wd.items[n]['kind'] == 'neck':
+            rs = [fitted(sp, clip, r, n) if i == k else r for i, r in enumerate(rs)]
     if clip in ('climb', 'climb-down') and k is not None:                     # flat against the wall, an end would stick out past its paws
         wear = [n + '-low' if n + '-low' in wd.items else n for n in wear]
         if sp == 'panda':                                                  # only a red fleck of it shows past the arm
             wear = [n for n in wear if n != 'bow_tie']
     return W.half(W.dressed(wd, clip, k, rs, W.BOX(O.view([rs[k]], 3), up), wear=wear, mod=mod))
+
+
+class Game(Wardrobe):
+    """The wardrobe as kit_export.py asks for it (panda_game.py, unicorn_game.py): the same rules as moment() and ottsq_wardrobe.dressed(), and the panda's sprig."""
+    def __init__(self, sp):
+        w = wardrobe(sp)
+        super().__init__(w.items)
+        self.sp, self.floor, self.lows = sp, w.floor, {}
+        if sp == 'panda':
+            self.items['sprig'] = dict(kind='sprig')
+
+    def view(self, name, yaw, pitch, zoom):
+        if name.startswith('sprig'):
+            import panda_sprig as S
+            return S.view(S.SLIDES[int(name[5])], yaw, pitch, zoom, name.endswith('s'))
+        return super().view(name, yaw, pitch, zoom)
+
+    def place(self, name, r):
+        if name.startswith('sprig'):
+            import panda_sprig as S
+            *_, yaw, pitch, lean = seen(r, 'head')
+            x, y, _ = r['anchors']['mouth']
+            return round(yaw / S.STEP) * S.STEP, round(pitch / S.STEP) * S.STEP, x, y, lean, False
+        return super().place(name, r)
+
+    def hung(self, n, mod, clip, k, rs):
+        r, c, kind = rs[k], mod.CLIPS[clip], self.items[n]['kind']
+        if kind == 'sprig':
+            import panda_sprig as S
+            p = c.pose(c.times()[k])
+            slide = min(range(len(S.SLIDES)), key=lambda i: abs(S.SLIDES[i] - p['sprig']))
+            return f'sprig{slide}' + ('s' if p['mouth'] < 0.04 and r.get('eyes') else ''), r, E.TOP
+        if kind == 'face':
+            return n, r
+        if kind == 'head':                                                 # upside down in its roll it would go through the floor
+            return None if clip == 'panda_roll' and r['crown'][1] < r['head'][1] else (n, r)
+        if clip == 'climb':
+            return None if self.sp == 'panda' and n == 'bow_tie' else (n + '-low' if n + '-low' in self.items else n, r)
+        if clip not in self.lows:
+            self.lows[clip] = [sum(q) for q in zip(*(W.under(rs, self.floor * h, c.loop, 2) for h, _ in W.ENDS))], W.under(rs, self.floor, c.loop)
+        end, low = (q[k] for q in self.lows[clip])
+        name = f'{n}-e{end}' if end and f'{n}-e{end}' in self.items else n + '-low' if low and n + '-low' in self.items else n
+        return name, fitted(self.sp, clip, r, n)
 
 
 def turn(sp, out, *names):
