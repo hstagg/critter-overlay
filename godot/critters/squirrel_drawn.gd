@@ -9,7 +9,7 @@ var acorn_in := 40.0              # s before it thinks of its acorn
 
 func _define() -> void:
 	species = "squirrel"
-	speed_range = Vector2(86.0, 104.0)     # it was drawn at 95 px a second
+	speed_range = Vector2(101.0, 122.0)    # it was drawn at 111 px a second
 	super()
 
 
