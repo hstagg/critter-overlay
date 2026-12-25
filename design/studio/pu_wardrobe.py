@@ -21,7 +21,7 @@ import kit_out as O
 import ottsq_wardrobe as W
 import ottsq_wardrobe2 as W2
 from kit import rot, unit, v3
-from kit_wear import Wardrobe
+from kit_wear import Wardrobe, seen
 from kitten_wear import HAT, SCARF
 from ottsq_wardrobe import hat, loop, necklace, on, ring
 
@@ -313,7 +313,7 @@ def fitted(sp, clip, r, n):
     if sp == 'panda' and clip in BACK:                                      # so on its back the neck thing always lies over it, and slips down clear of the mouth
         lies = min(1.0, max(0.0, (r['neck'][5] + 30) / 30))
         d = (5.0 if n in ('scarf', 'neck0') else -2.0) * lies
-        return dict(r, neck=[r['neck'][0], r['neck'][1] - d, r['head'][2] + (1 if lies > 0.5 else -1), *r['neck'][3:]])
+        return dict(r, neck=[r['neck'][0], r['neck'][1] - d, r['head'][2] + (1 if lies > 0.9 else -1), *r['neck'][3:]])
     if sp == 'panda' and clip != 'panda_roll' and n in ('scarf', 'neck0'):       # asleep its chin is down over the lot: it shows beside its cheek
         down = min(1.0, max(0.0, (28 - (r['head'][1] - r['neck'][1])) / 7)) * min(1.0, max(0.0, (54 - r['neck'][1]) / 8))
         return dict(r, neck=[r['neck'][0] - 31 * down, r['neck'][1] + 8 * down, *r['neck'][2:]])
@@ -354,15 +354,22 @@ class Game(Wardrobe):
             *_, yaw, pitch, lean = seen(r, 'head')
             x, y, _ = r['anchors']['mouth']
             return round(yaw / S.STEP) * S.STEP, round(pitch / S.STEP) * S.STEP, x, y, lean, False
-        return super().place(name, r)
+        here = super().place(name, r)
+        if self.items[name]['kind'] == 'head':                                # a nod is seen in a brim before anything else: at ten degrees a picture it snapped from thin to deep
+            here = here[0], round(seen(r, 'head')[5] / 4) * 4, *here[2:]
+        return here
+
+    def shape(self, n, end, low):
+        return f'{n}-e{end}' if end and f'{n}-e{end}' in self.items else n + '-low' if low and n + '-low' in self.items else n
 
     def hung(self, n, mod, clip, k, rs, left):
         r, c, kind = rs[k], mod.CLIPS[clip], self.items[n]['kind']
+        floor = r['box'][1] + 1                                             # an end, or the sprig in a somersault, lies on the floor and does not go through it
         if kind == 'sprig':
             import panda_sprig as S
             p = c.pose(c.times()[k])
             slide = min(range(len(S.SLIDES)), key=lambda i: abs(S.SLIDES[i] - p['sprig']))
-            return f'sprig{slide}' + ('s' if p['mouth'] < 0.04 and r.get('eyes') else ''), r, E.TOP
+            return f'sprig{slide}' + ('s' if p['mouth'] < 0.04 and r.get('eyes') else ''), r, E.TOP, floor
         if kind == 'face':
             return n, r
         if kind == 'head':                                                 # upside down in its roll it would go through the floor
@@ -372,8 +379,9 @@ class Game(Wardrobe):
         if clip not in self.lows:
             self.lows[clip] = [sum(q) for q in zip(*(W.under(rs, self.floor * h, c.loop, 2) for h, _ in W.ENDS))], W.under(rs, self.floor, c.loop)
         end, low = (q[k] for q in self.lows[clip])
-        name = f'{n}-e{end}' if end and f'{n}-e{end}' in self.items else n + '-low' if low and n + '-low' in self.items else n
-        return name, W.mirrored(fitted(self.sp, clip, W.mirrored(r), n)) if left else fitted(self.sp, clip, r, n)
+        if clip == 'fall-asleep' and any(q['head'][1] - q['neck'][1] > 28 for q in rs[k:]):      # its first nod: the scarf goes back beside its cheek once, for the sleep
+            return self.shape(n, end, low), r, E.ON, floor
+        return self.shape(n, end, low), W.mirrored(fitted(self.sp, clip, W.mirrored(r), n)) if left else fitted(self.sp, clip, r, n), E.ON, floor
 
 
 def turn(sp, out, *names):
