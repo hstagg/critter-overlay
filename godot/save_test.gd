@@ -81,10 +81,12 @@ func _init() -> void:
 	put(p + ".bak", "{\"n\": 8}")
 	var held := p + ".held"
 	OS.create_process("powershell", ["-NoProfile", "-Command", "$f = [IO.File]::Open('%s', 'Open', 'Read', 'None'); Set-Content '%s' x; Start-Sleep -Milliseconds 700; $f.Close()" % [p, held]])
-	while not FileAccess.file_exists(held):
-		OS.delay_msec(20)
+	for i in 1000:   # (PowerShell can be slow to start)
+		if not FileAccess.file_exists(held):
+			OS.delay_msec(20)
 	check(FileAccess.open(p, FileAccess.READ) == null, "(it can't be opened now)")
 	check(SaveFile.read(p).n == 9.0 and corrupt_copies(p).is_empty(), "a file another program holds is waited for")
+	check(SaveFile.patience_ms < 3000, "out of one allowance for every file")
 
 	# --- Nothing readable at all.
 	clean()
