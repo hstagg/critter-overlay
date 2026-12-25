@@ -28,9 +28,9 @@ matter of taste only if I agree; nothing that goes against what is approved.
 - The bump is quick. In the game they walk into it, and the film now shows that; the press of the heads is the length the whole cast shares.
 - A flower collar goes under the chin when the chin is on the floor, as in the crouch before the big jump. There is no room for it there.
 
-## The night of 25 December: one size of head, clothes, the game's test
+## The night of 25 December: a head of one size (taken back since), clothes, the game's test
 
-What changed: the head keeps its size as it goes in and comes out (the doorway is taller while it does; `TURTLE_HEAD=old` draws it the old way), new drawings for
+What changed: the head keeps its size as it goes in and comes out (the doorway is taller while it does; undone the same day, see the end), new drawings for
 falling asleep, getting up and going dizzy, clothes cut to fit, and the three turtles packed for the game.
 
 A cold reader (told nothing) and a critic (every picture round the shell's edge) looked at it. What they found, and what was done:
@@ -60,4 +60,16 @@ in the dance (53.9 s). Not checked: whether feet slide on the ground, because th
 Two faults the kitten's lead found, mended: `sit_together-a-in` gave the distance at its end where the game wants the one it starts from (now 168 for the duckling, 216 turtle and
 sprout, 181 hatchling), so they sat on their friend's face; and the play bow was done with both pairs of eyes shut. They look at each other now and beam in the jump.
 
-The choice of head is shown again, for the turtle and the hatchling, as he asked: `turtle_choice.py` makes the sheets and the films. A is one size, B grows.
+The choice of head is shown again, for the turtle and the hatchling, as he asked. A is one size, B grows (`head-choice.png`, here and in `out/turtle-hatchling`).
+
+## The developer chose B: the head grows as it comes out (25 December, afternoon)
+
+All three turtles have the small doorway again, and a head drawn smaller inside it. The one-size head is out of the scripts; its last version is in `turtle_model.py` at
+a045d8a7. A hat is made as small and as dark as the head it is on, and shows in the doorway or against the head and nowhere else. Kept from the night: the paws side by side on the sill, and in `sniff-b` a head that draws back only as far
+as it stays in front of the shell (any deeper and, side on, the shell cuts across its face and the head swells in a fifth of a second).
+
+A fresh judge saw twelve films of it (in and out of the shell, on something that moves, nose to nose, the bump, the stare, the dragon, dressed). The bare turtles and every scene
+passed but one: the bare baby, whose head grows 1.7 times in a fifth of a second and looks a little like a balloon in the slow peeks. That is the picture the developer was shown
+and chose, so it stays. The clothes failed: a hat kept its full size on a head 0.6 as big and hid the baby's eyes, and the jester's horns came in jumps. Mended (above, and the
+horns rise in four steps instead of two); the same judge passed both. Then the helmet lost its cheeks while in the shell, where they lay over the paws; not judged again.
+Left, one to four pictures each: a paw outside the rim as it dives in, the chin a point in the doorway, thin brown lines over a hat as it clears the shell.

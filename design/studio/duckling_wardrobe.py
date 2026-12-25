@@ -21,6 +21,7 @@ from PIL import Image, ImageChops, ImageDraw
 import kit as K
 import duckling_puddle
 import kit_out as O
+from duckling_forms import ramp
 import ottsq_wardrobe as W
 import ottsq_wardrobe2 as W2
 from kit import rot, unit, v3
@@ -29,7 +30,7 @@ from kit_wear import Wardrobe, seen
 from kitten_wear import HAT, SCARF
 from duckling_wear import glasses as spectacles
 from ottsq_wardrobe import disc, hat, loop, on, ring, star
-from turtle_model import DOME, RIM_TOP, TALL
+from turtle_model import DARK, DOME, DOOR, RIM_TOP
 
 LINE, RED, GOLD = '#6B4A3A', '#E4505C', '#FFCF5C'
 
@@ -387,7 +388,7 @@ def loose(build, look, keep, hangs):
     return item
 
 
-SMALL = {'-bud': 0.30, '-half': 0.66}                                           # just out of the shell, and on the way in: the horns come up, they are not there all at once
+SMALL = {'-1': 0.20, '-2': 0.40, '-3': 0.60, '-4': 0.80}                        # just out of the shell, and on the way in: the horns come up, they are not there all at once
 
 
 # --- the otter and squirrel chat's three, cut for these two bodies ------------------------------------------------------------------------------
@@ -534,7 +535,6 @@ def shell_sword(z):
 
 OURS = {'star_cape': necklace(duck_cape, CAPE, ['cape', 'collar', 'pin']), 'toy_sword': necklace(sword, W2.SWORD, W2.BLADE), 'jester_hat': loose(jester, W2.JESTER, ['cap', 'rim', 'left', 'right', 'mid', 'bellleft', 'bellright', 'bellmid'], ('left', 'right', 'mid', 'bellleft', 'bellright', 'bellmid'))}
 SHELLS = dict(turtle=1.0, turtle_sprout=1.0, turtle_hatchling=0.84)
-DOORS = dict(turtle_hatchling=(22.0, 77.0, 80.0))                              # as in turtle_hatchling.py
 FINE = ('star_cape', 'toy_sword')                                               # far from where they hang, so each picture is only 5 degrees from the next
 
 
@@ -558,12 +558,21 @@ def turned(r, v):
 
 
 def doorway(yaw, pitch, door):
-    """The edge of the tall doorway as it looks from the middle of a dome turned that way, down to its sill."""
+    """The edge of the doorway as it looks from the middle of a dome turned that way, down to its sill."""
     out, (mid, wide, high) = [], door
     for x, y in [(wide, -RIM_TOP), *((wide * math.cos(q), mid + high * math.sin(q) - RIM_TOP) for q in np.linspace(0, math.pi, 25)), (-wide, -RIM_TOP)]:
         z = DOME[2] * math.sqrt(max(0.0, 1 - (x / DOME[0]) ** 2 - (max(0.0, y) / DOME[1]) ** 2))
         out.append((rot(yaw, pitch) @ v3(x, y, z))[:2])
     return out
+
+
+def barefaced(it):
+    """A helmet without its cheeks: in the shell they came down over the paws."""
+    def scene(R):
+        s, keep = it['scene'](R)
+        s.groups['cap'].forms = [f for f in s.groups['cap'].forms if s.parts[f.part] != 'cheek']
+        return s, keep
+    return dict(it, scene=scene)
 
 
 class Things(dict):
@@ -594,17 +603,28 @@ class Clothes(Wardrobe):
         return here
 
     def view(self, name, yaw, pitch, zoom):
-        """`hat@x,y,yaw,pitch`: as much of it as shows in the doorway of a shell turned that way, whose middle is that far from where it hangs."""
+        """`hat@size,shade`: made as small as the head is while it grows, and as dark as it is in there. `hat@size,shade,x,y,yaw,pitch`: and only as much of
+        it as shows in the doorway of a shell turned that way, whose middle is that far from where it hangs, or against the head."""
         base, _, at = name.partition('@')
         if not at or (name, yaw, pitch, zoom) in self.views:
             return super().view(base, yaw, pitch, zoom) if not at else self.views[name, yaw, pitch, zoom]
         im, dx, dy = super().view(base, yaw, pitch, zoom)
-        cx, cy, a, b = map(float, at.split(','))
-        s, m = K.PX * zoom, Image.new('L', im.size)
-        ImageDraw.Draw(m).polygon([((cx + x * self.dome - dx) * s, (dy - cy - y * self.dome) * s) for x, y in doorway(a, b, self.door)], fill=255)
-        out = Image.new('RGBA', im.size)
-        out.paste(im, (0, 0), ImageChops.multiply(m, im.getchannel('A')))
-        self.views[name, yaw, pitch, zoom] = out, dx, dy
+        w, shade, *door = map(float, at.split(','))
+        s, k = K.PX * zoom, w / self.skull[0]
+        im = im.convert('RGBa').resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS).convert('RGBA')
+        dx, dy, whole = dx * k, dy * k, im.getchannel('A')
+        if shade:
+            im = Image.blend(im, Image.new('RGBA', im.size, DARK), shade)
+        if door:
+            cx, cy, a, b = door
+            m = Image.new('L', im.size)
+            put = lambda pts: ImageDraw.Draw(m).polygon([((x - dx) * s, (dy - y) * s) for x, y in pts], fill=255)
+            put([(cx + x * self.dome, cy + y * self.dome) for x, y in doorway(a, b, self.door)])
+            q = (rot(0, pitch) @ rot(yaw) * (np.array(self.skull) * k))[:2]                                  # the head's egg on the screen, hanging from its crown
+            put([q @ (q.T @ d / np.linalg.norm(q.T @ d)) - q[:, 1] for d in (v3(math.cos(t), math.sin(t), 0)[:2] for t in np.linspace(0, 2 * math.pi, 60))])
+            whole = ImageChops.multiply(m, whole)
+        im.putalpha(whole)
+        self.views[name, yaw, pitch, zoom] = im, dx, dy
         return self.views[name, yaw, pitch, zoom]
 
     def reaches(self, name):
@@ -618,6 +638,8 @@ class Clothes(Wardrobe):
 def wardrobe(sp, names=None):
     f = FIT[sp]
     items = {n: {**W.ITEMS, **W2.ITEMS, **OURS, **({'star_cape': shell_cape(SHELLS[sp]), 'toy_sword': shell_sword(SHELLS[sp])} if sp in SHELLS else {}), **ITEMS}[n](f) for n in names or ITEMS}      # the otter chat's fit ours by the same numbers
+    if sp in SHELLS and 'knight_helmet' in items:
+        items['knight_helmet']['low'] = barefaced(items['knight_helmet'])
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
     items.update({n + q: v for n, it in list(items.items()) for q, v in it.get('small', {}).items()})
     if sp == 'duckling':
@@ -625,7 +647,7 @@ def wardrobe(sp, names=None):
     w = Clothes(Things({**items, 'glasses': dict(kind='face', draw=spectacles(dict(skull=f['dome'][1], lens=f['lens'])))}))
     w.floor, w.lows = f['floor'], {}
     w.tuft, w.reach, w.low_ = f['tuft'], f['neck'][1] + 4, {}
-    w.dome, w.door = SHELLS.get(sp), DOORS.get(sp, TALL)
+    w.dome, w.door, w.skull = SHELLS.get(sp), DOOR, f['dome'][1]
     return w
 
 
@@ -668,9 +690,15 @@ def under(rs, y, loop):
     return out
 
 
+@functools.lru_cache(None)
+def neck(mod, clip):
+    """How far out its neck is, picture by picture."""
+    return [mod.CLIPS[clip].pose(t)['neck'] for t in mod.CLIPS[clip].times()]
+
+
 def near(rs, k, shut):
     """How many pictures off the nearest one is where the shell has it (9: none near)."""
-    return min((abs(i - k) for i in range(max(0, k - 6), min(len(rs), k + 7)) if shut(i)), default=9)
+    return min((abs(i - k) for i in range(max(0, k - 8), min(len(rs), k + 9)) if shut(i)), default=9)
 
 
 def hung(wd, n, mod, clip, k, rs, left=False):
@@ -704,14 +732,17 @@ def hung(wd, n, mod, clip, k, rs, left=False):
     if hid and away:
         return None                                                              # the shell hides it
     n = n + '-low' if hid and n + '-low' in wd.items else n
-    if wd.dome and not hid and n + '-bud' in wd.items:
+    if wd.dome and not hid and n + '-1' in wd.items:
         d = near(rs, k, lambda i: not rs[i].get('neck') or lidded(mod, list(mod.LOOKS)[0], clip, i, dict(rs[i], crown=[-rs[i]['crown'][0], *rs[i]['crown'][1:]]) if left else rs[i]))
-        n += '-bud' if d < 3 else '-half' if d < 6 else ''
-    if hid:                                                                    # in the shell: it can be seen in the doorway and nowhere else
+        n += f'-{(d + 1) // 2}' if d < 9 else ''
+    w, full = r['head'][3], wd.skull[0]
+    if wd.dome and (hid or w < 0.96 * full):                                   # in the shell, or still growing on its way out: as small and as dark as the head
+        n += f"@{min(full, round(w / 3) * 3)},{round(0.6 * (1 - float(ramp(neck(mod, clip)[k], 0.40, 0.64))), 1)}"
+    if hid:
         mid, lean = turned(r['chest'], v3(0, RIM_TOP - 30, -100) * wd.dome), math.radians(seen(r, 'head')[6])
         x, y = mid[0] - r['crown'][0], mid[1] - r['crown'][1]
         x, y = x * math.cos(lean) - y * math.sin(lean), x * math.sin(lean) + y * math.cos(lean)          # as the hat has it, before it leans
-        return f"{n}@{round(x / 4) * 4},{round(y / 4) * 4},{round(r['chest'][4] / 5) * 5},{round(r['chest'][5] / 8) * 8}", r, HATS, None
+        return f"{n},{round(x / 4) * 4},{round(y / 4) * 4},{round(r['chest'][4] / 5) * 5},{round(r['chest'][5] / 8) * 8}", r, HATS, None       # it can be seen in the doorway and against the head, and nowhere else
     return n, r, TOP if n in STANDS and abs(r['head'][4]) < 60 else HATS, None          # thin things that stand up: with the head in front of the shell, all of them is in front of it
 
 

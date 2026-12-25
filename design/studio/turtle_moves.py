@@ -843,8 +843,8 @@ def bumped(late):
         p['y'] += z
         for k in ('fl', 'fr', 'bl', 'br'):
             p[k + 'y'] += z
-        if 0.18 < p['neck'] < 0.48:                                      # side on, a head just inside leaves scraps in the doorway: it is in or it is out
-            p['neck'] = 0.18 if p['neck'] < 0.33 else 0.48
+        if 0.29 < p['neck'] < 0.48:                                      # side on, a head just inside leaves scraps in the doorway: it is in or it is out
+            p['neck'] = 0.29 if p['neck'] < 0.38 else 0.48
     c.add = adds(add, rock(0.5 + q, 5))
     c.raw(0)
 
