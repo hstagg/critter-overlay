@@ -52,7 +52,7 @@ const STAGING := "user://custom_staging"
 # lock chip, and "See what it does" opens a page that says so.
 const LOCKED := {
 	"shapes": ["Build from shapes", "Put a critter together from circles, ovals, hearts and other shapes, right here in the app. Pick its colours, its eyes and how it walks.",
-		["Ten starters to change, or start blank", "It walks, sits and naps like the others", "Nothing to install"]],
+		["Seventeen starters to change, or start blank", "It walks, sits and naps like the others", "Nothing to install"]],
 	"kit": ["Draw in your own app", "Get a template, draw each body part on its own layer in Procreate, Krita, Photoshop or any app, then bring the file back.",
 		["A template with every part named", "Your drawing walks, sits and naps", "Bring in a new version any time"]],
 	"frames": ["Bring an animation", "A GIF, an animated PNG or a folder of frames. It plays exactly as you drew it, frame by frame.",

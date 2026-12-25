@@ -280,6 +280,12 @@ func settings_checks(root: String) -> void:
 	var src := FileAccess.get_file_as_string("res://gui/settings_pages.gd")
 	check(src.contains("_creator_section() if _full() else _creator_locked()"), "App shows Creator to all: the switch for full, the lock for free")
 	check(src.contains('["codes", "Edition and codes"]'), "the codes tab is called Edition and codes")
+	# What the words count is still so: free's kinds, and the Studio's starters.
+	var kinds: int = Species.DATA.keys().filter(func(s): return not bool(Species.DATA[s].get("full", false))).size()
+	check(kinds == 10 and src.contains("\"Ten kinds of critter, the whole Shop"), "Free edition says how many kinds it has: %d" % kinds)
+	check(src.contains("The full edition adds the dragon") and src.contains("Everything is yours: the dragon"), "and both name the dragon")
+	var starters: int = load("res://gui/studio/start_page.gd").STARTERS.size()
+	check(starters == 17 and str(load("res://gui/my_critters.gd").LOCKED.shapes[2][0]).begins_with("Seventeen starters"), "Build from shapes' lock says how many starters: %d" % starters)
 	for dark in [true, false]:
 		K.c = Palette.colours(dark)
 		K.dark = dark

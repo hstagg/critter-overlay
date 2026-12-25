@@ -238,6 +238,7 @@ var prop_dragging := false         # a showpiece is being dragged: full frame ra
 var economy: Node
 var codes: RefCounted             # codes.gd: what this PC's codes unlock
 var edition: RefCounted           # edition.gd: free, full or a Founder
+var dragon_wait := 10.0            # seconds you have been here, owed the dragon's thank-you visit
 var tray: Node
 var toasts: Node
 var force_tier := ""
@@ -809,7 +810,39 @@ func founder_thanks() -> void:
 	# is written on that start and read on every one after.
 	toasts.show_note(Icons.line("heart", 40, Color("#C0548A")), "Founder",
 		"Thank you for being here early",
-		"You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Everything you had stays.")
+		"You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Everything you had stays, and somebody new is on the way to say hello.")
+
+
+func _thank_you_dragon() -> void:
+	# Once a second while you are here. The first time this PC has the full
+	# edition (a code, or a Founder's first start) the dragon visits, once
+	# (edition.gd; docs/split-build-plan.md, step 7); after that it comes by
+	# luck like any Legendary. It waits until it can be seen: not while the
+	# welcome is up, critters are hidden or the desktop is full. Kept as come
+	# only once it is here, so a quit before that loses nothing.
+	if edition == null or not edition.owes_dragon() or not settings.sp("dragon", "enabled"):
+		return
+	if edition.path != "user://edition.json" or seconds > 0.0 or fixed_count > 0 or fixed_perimeter > 0:
+		return    # a testing or filming run, with saves or critters of its own
+	if waiting_welcome or busy_hidden or _quiet() or hosts.size() >= HARD_MAX:
+		return
+	dragon_wait -= 1.0
+	if dragon_wait > 0.0:
+		return
+	if send_dragon():
+		edition.dragon_came()
+
+
+func send_dragon() -> bool:
+	# The dragon flies in from a side, for a normal visit. It is a sighting
+	# like any other, but takes no banked roll.
+	var h = _walk_in("dragon", "legendary")
+	if h == null:
+		return false
+	h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
+	_announce("dragon", "legendary", false, _variant_of(h))
+	print("THANK-YOU DRAGON ", _variant_of(h))
+	return true
 
 
 func _customs_note() -> void:
@@ -1276,18 +1309,23 @@ func _arrive() -> void:
 		# the welcome-back arrivals then went over it.
 		return
 	arrivals += 1
-	# A newcomer: a roamer walks in from a side.
+	_walk_in()
+
+
+func _walk_in(sp := "", tier := ""):
+	# A newcomer: a roamer walks in from a side. Any visitor, or this one.
 	var from_left := randf() < 0.5
 	var x := area.position.x - 80.0 if from_left else area.end.x + 80.0
-	var h = _spawn("roam", "walk", Vector2(x, randf_range(area.position.y + 260.0, area.end.y)))
+	var h = _spawn("roam", "walk", Vector2(x, randf_range(area.position.y + 260.0, area.end.y)), sp, tier)
 	if h == null:
-		return
+		return null
 	var k = h.critter
 	k.facing = 1 if from_left else -1
 	k.want_facing = k.facing
 	k.vx = k.facing * k.cruise
 	k.entering = true
 	k.mode_left = 6.0 + randf() * 4.0
+	return h
 
 
 func kittens() -> Array:
@@ -1483,6 +1521,7 @@ func _process(delta: float) -> void:
 			_check_busy()
 			if not presence.away and not paused:
 				_bond_tick()
+				_thank_you_dragon()
 		tray_in -= delta
 		if tray_in <= 0.0:
 			tray_in = TRAY_EVERY
