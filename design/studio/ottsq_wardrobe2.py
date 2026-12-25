@@ -166,7 +166,7 @@ def sword(t):
         R = R @ rot(0, t * f.get('lie', (0, 0))[0])                                              # with the body, not the neck, which bows lower
         w, d = f['chest'][0], f['chest'][2]
         a = v3(-w - 15, -13, 2)
-        u = unit(v3(-0.30, -0.86, -0.36) * (1 - t) + v3(-0.10, -0.38, -0.92) * t)
+        u = unit(v3(-0.30, -0.86, -0.36) * (1 - t) + v3(-0.10, -0.38, -0.92) * t + v3(-0.55, 0, 0) * math.sin(math.pi * t))      # outwards on its way back, or it shows between the arm and the belly
         n = unit(np.cross(u, v3(1, 0, 0)))
         flat = unit(np.cross(np.cross(u, v3(-0.35, 0, 1)), u))                      # flat to you as it sits: edge on it reads as a knife
         side = unit(flat * (1 - t) + unit(np.cross(n, u)) * t)

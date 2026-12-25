@@ -75,7 +75,7 @@ THIRD = dict(
     lines=[
         ('They are in the game', 'Both now run in the game itself, in the version with the Admin page. The first films below are what it drew.'),
         ('Clothes', 'Both can wear all 67 things that they can wear today. Most hats, clips and glasses keep today\'s drawing, and turn with the head.'),
-        ('Movement', 'The squirrel\'s head no longer shrinks as it turns side on. Both drop from a wall and land in one soft squash.'),
+        ('Movement', 'The squirrel\'s head no longer shrinks as it turns side on. Both land softly from a wall, lie down without sitting up first, and sneeze like they mean it.'),
     ],
     page=[
         ('In the game', [('film', f'{a}/film/20-game-{k}', t) for a, k, t in (('otter', 'moves', 'The otter, one move after another (the word is the move)'), ('squirrel', 'moves', 'The squirrel, the same'),
@@ -95,7 +95,9 @@ THIRD = dict(
         'The toy sword hangs at their side. The other way: it stands beside them, as today.',
         'In the game the squirrel runs in bursts, stops dead to look, and now and then finds its acorn. The otter now and then throws itself into a slide on its walk.',
     ],
-    judge='',
+    judge='Fresh judges watched all night, and what they turned down was mended and shown to a new one. They pass the otter in the running game, the naps, the cuddles, '
+          'both landings from the wall, lying down and sneezing, the pirate squirrel, and both in the wizard hat. One film still fails, narrowly: as the pirate otter lies down, its blade glints past its paw for one picture. '
+          'The films from the game were made on the test machine, which has no graphics card. The bigger sneeze and shake, the new way of lying down, and the last changes to hats came after them, so those have not been seen in the game yet.',
 )
 
 
