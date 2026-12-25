@@ -285,7 +285,7 @@ func _film() -> void:
 func _found() -> void:
 	# The page a note about the kitten and the rabbit opens: OUT/found/NNNN.jpg.
 	_fill()
-	game.economy.book["pair:near_miss"] = {"first": int(Time.get_unix_time_from_system()), "count": 1, "best": 0, "cast": ["kitten:common", "rabbit:common"], "new": true}
+	game.economy.book["pair:near_miss"] = {"first": int(Time.get_unix_time_from_system()), "count": 1, "best": 1, "cast": ["kitten:rare", "rabbit:common"], "new": true}
 	await _window()
 	w.page = "book"
 	w.pages.book.turn_to("pair:near_miss")
