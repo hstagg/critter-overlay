@@ -146,7 +146,7 @@ func _theme(name: String) -> void:
 	game.all = false
 	b.turn_to("move:fire")
 	w.rebuild(false)
-	await _snap(name + "-4-locked", 0.8)
+	await _snap(name + "-4-locked", 3.0)
 	b.id = ""
 	w.rebuild(false)
 	await _snap(name + "-8-front-free", 0.8)
