@@ -897,6 +897,39 @@ func _initialize() -> void:
 			nav[0].pressed.emit()
 			check(w.page == "my_critters" and pages.my.view == "list" and not pages.my.sharing, "and it leaves the %s page for the grid" % inner)
 		await process_frame
+	# Draw in your own app and Bring an animation, with nothing brought in.
+	for way in ["kit_screen", "frames_screen"]:
+		reset()
+		pages.my.view = "make"
+		w.go("my_critters")
+		pages.my.get(way).start()
+		check(pages.my.get(way).active, "%s is open" % way)
+		w._side.find_children("*", "Button", true, false).filter(func(b): return b.text == "My critters")[0].pressed.emit()
+		check(pages.my.view == "list" and not pages.my.get(way).active, "and the sidebar leaves it for the grid too")
+		# With something brought in, it stays, and so does the page under it.
+		pages.my.view = "make"
+		pages.my.get(way).active = true
+		pages.my.get(way).staged = {"name": "half made"}
+		var on: Array = [w.page, pages.my.get(way).active]
+		pages.my._home_view()
+		check(pages.my.view == "make" and pages.my.get(way).active == on[1], "one with something brought in to it stays")
+		pages.my.get(way).staged = {}
+		pages.my.get(way).active = false
+		await process_frame
+	# Share opens its card under the actions: the page moves to show it.
+	reset()
+	pages.my.view = "detail"
+	pages.my.selected = lilac
+	w.go("my_critters")
+	w.show()                  # laid out only while it shows
+	for i in 3:
+		await process_frame
+	w._body.find_children("*", "Button", true, false).filter(func(b): return b.text == "Share")[0].pressed.emit()
+	for i in 4:
+		await process_frame
+	var card: Control = pages.my._share_at
+	check(is_instance_valid(card) and card.get_global_rect().end.y <= w._scroll.get_global_rect().end.y + 1.0, "pressing Share shows its card whole: %s in %s" % [card.get_global_rect(), w._scroll.get_global_rect()])
+	w.hide()
 
 	w.pages = null
 	w.free()
