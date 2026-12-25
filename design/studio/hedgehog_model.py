@@ -32,6 +32,7 @@ STYLE = None if OLD else dict(tips=True, calm=0.25)
 HOOD = 0.62                                                              # how far the coat stands out round the face, 0 to 1: the same sitting and on all fours, or the head swells as it sits
 RINGS = [(math.radians(th), 2 * math.pi * (j + 0.5 * (i % 2)) / n, i) for i, (th, n) in enumerate(((14, 4), (38, 8), (66, 10), (94, 11), (122, 9), (148, 6), (168, 3))) for j in range(n)]
 CORE = 31.0 if STYLE else 29.0                                                              # the shut ball, under its spines
+WALLS = (0.06, 0.12, 0.20, 0.26, 0.26)                                     # how much more of it there is up a wall, all of it behind
 FAT = (23.0, 28.0, 30.0, 28.5, 26.0)                                      # the coat's half-width at five places up the back
 
 SIT = dict(                                                              # facing the player, paws on its tummy: today's sitting drawing
@@ -133,14 +134,15 @@ def model(p):
     core = CORE * fat
     if ball > 0:                                                         # a ball rests on its own underside
         mid = mid + v3(0, (core + 2.0 - mid[1]) * ball, 0)
-    rad = [lerp(r * fat, core, ball) for r in FAT]
+    wall = float(K.ease((p['trunk'] - 87) / 8)) if STYLE and ball <= 0 else 0.0      # up a wall its shoulders come up to the hood, or it is a big head on a stump
+    rad = [lerp(r * fat * (1 + wall * w), core, ball) for r, w in zip(FAT, WALLS)]
     # a shut ball may roll (spin, degrees) and be squashed: every place on it goes through T
     S, sq = rot(0, p['spin']), p['squash']
     rolls = ball > 0.9 and (abs(p['spin']) > 0.01 or abs(sq - 1) > 1e-3)
     flat = v3(sq ** -0.5, sq, sq ** -0.5)
     T = (lambda q: o + B @ (flat * (mid + S @ (B.T @ (v3(q) - o) - mid)))) if rolls else (lambda q: v3(q))
     Sw = B @ S @ B.T if rolls else np.eye(3)
-    cen = [lerp(q + R[:, 1] * 3.0, mid + (q - mid) * 0.18, ball) for q, R in zip(pts, Rs)]
+    cen = [lerp(q + R[:, 1] * (3.0 + r * fat * wall * w), mid + (q - mid) * 0.18, ball) for q, R, r, w in zip(pts, Rs, FAT, WALLS)]
     if rolls:                                                            # turning, it is not quite round: whatever is lowest stays on the ground
         low = lambda f: min(f(W(c))[1] - r * (flat[1] if f is T else 1) for c, r in zip(cen, rad))
         o = o + v3(0, low(lambda q: q) - low(T), 0)
@@ -304,6 +306,8 @@ def model(p):
             away = v3(math.cos(th) * math.cos(ph), math.cos(th) * math.sin(ph), -math.sin(th))
             u, L_ = BACK_Q[num], (28.0 if i > 4 else 26.0) if i > 0 else 22.0 * float(K.ease((ball - 0.40) / 0.25) * K.ease((p['brow'] - 0.90) / 0.09))      # the first few cross over the place itself, once it is shut
             quill(W(mid) + F_ @ n * (surface(F_ @ n) - 1), F_ @ n, F_ @ away, u[2], u[3], u[4], L_ * (0.8 + 0.2 * min(1, math.sin(th) * 1.4)), 23.0 * (0.66 + 0.34 * min(1, math.sin(th) * 1.5)), ring=i)
+    full = float(K.ease((p['fat'] - 1.15) / 0.45)) if STYLE and ball <= 0 else 0.0
+    thick = max(full, 0.85 * float(K.ease((p['hem'] - 0.35) / 0.40))) if STYLE and ball <= 0 else 0.0      # low on the ground, or up a wall, its whole side shows
     for num, (t, v, u1, u2, u3) in enumerate(BACK_Q):
         f = min(3.999, max(0.0, t * 4))
         i = int(f)
@@ -314,10 +318,17 @@ def model(p):
             e = -t / 0.30 * math.radians(74)
             n = n * math.cos(e) - A[:, 2] * math.sin(e)
         sweep = -A[:, 2] + 0.35 * A[:, 0] * math.sin(th) - 0.3 * A[:, 1] * (1 - math.cos(th))
-        if STYLE and num % 9 % 2 and ball < 1:                           # half as many, and bigger: rows that can be counted
-            continue
         big = 1.0 if not STYLE else 1.18
+        if STYLE and num % 9 % 2 and ball < 1:                           # half as many, and bigger: rows that can be counted
+            if thick <= 0:
+                continue
+            big *= thick                                                 # full of air there is room for them all
         quill(W(q + n * r), B @ n, B @ sweep, u1, u2, u3, (18.0 if t > -0.05 else 14.0) * big, 12.0 * big ** 2, t < -0.05, odd=num % 2 > 0)
+    if full > 0:                                                         # and the shoulders of the balloon come up behind the hood, where there was no back before
+        for num, (e, v) in enumerate((e, (j + 0.5 * (i % 2) + 0.25) / n * 2 - 1) for i, (e, n) in enumerate(((26, 9), (52, 7), (76, 4))) for j in range(n)):
+            th, e, u = math.radians(v * 112), math.radians(e), BACK_Q[num + 9]
+            n = (Rs[4][:, 1] * math.cos(th) + Rs[4][:, 0] * math.sin(th)) * math.cos(e) + Rs[4][:, 2] * math.sin(e)
+            quill(W(cen[4] + n * rad[4]), B @ n, B @ (Rs[4][:, 1] * 0.8 + 0.5 * Rs[4][:, 0] * math.sin(th) - Rs[4][:, 2] * 0.5), u[2], u[3], u[4], 17.5 * full, 14.5 * full)
     for num, (a, bk, u1, u2, u3) in enumerate(HOOD_Q):
         a, la = math.radians(a), math.radians(lerp(4, 80, bk))
         n = v3(math.cos(la) * math.sin(a), math.cos(la) * math.cos(a), -math.sin(la))
