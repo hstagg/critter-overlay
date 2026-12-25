@@ -989,8 +989,8 @@ func _scene(p: Dictionary, got: bool) -> Control:
 		return well   # a kind this version does not have
 	var who := cast.map(func(k): return Book.unpack(str(k)))
 	for u in who:
-		if u[2] == "" and Species.row(u[0]).has("window"):
-			u[2] = Species.variants(u[0])[0]   # any colour will do for a shadow, and its sheets are read once
+		if u[2] == "" and not Species.variants(u[0]).is_empty():
+			u[2] = Species.variants(u[0])[0]   # any colour will do for a shadow, and its art is read once
 	_coming = _put_stage.bind(well, p, got, who)
 	_coming_who = who
 	_come()
