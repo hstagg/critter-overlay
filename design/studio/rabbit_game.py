@@ -2,7 +2,7 @@
 import kit_export as E
 import rabhog_wardrobe
 
-SPECIES = SHAPE = 'rabbit'
+SPECIES = SHAPE = KIND = 'rabbit'
 CLIPS = ['rabbit_clips', 'rabbit_scenes']
 LOOKS = ['common', 'dutch']
 SKIP = ['walk-threequarter', 'walk-towards', 'walk-away', 'walk-away-threequarter',          # studies: the game walks side on
@@ -10,9 +10,9 @@ SKIP = ['walk-threequarter', 'walk-towards', 'walk-away', 'walk-away-threequarte
 ENDS = {'bump-a': ('stand', 'stand'), 'bump-b': ('stand', 'stand'), 'near_miss-b': ('sit', 'back:bound')}      # it bolts the other way, and goes on bounding
 JOINS = ['bound-stop']
 WALL = 84
-WEAR = {'beanie': ['hat'], 'scarf': ['scarf'], 'glasses': ['glasses']}
+WEAR = {'beanie': ['hat'], 'glasses': ['glasses'], **{n: [n] for n in rabhog_wardrobe.FOR[KIND]}}
+SIDED = ['garden_hat', 'scarf', 'carrot_scarf', 'flower_bonnet']
 WEAR_USES = ['kitten_wear', 'ottsq_wardrobe']
-KIND = 'rabbit'
 
 
 def wardrobe():

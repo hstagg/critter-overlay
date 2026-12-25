@@ -28,22 +28,23 @@ REEL = dict(
         ('washes its face', ['groom']), ('washes an ear', ['groom-ear']), ('hears something', ['listen']), ('looks about', ['sit_and_look']), ('up for a proper look', ['stand_lookout']), ('scratches', ['scratch']), ('shakes', ['shake_off']),
         ('ear flick', ['ear_flick']), ('nose', ['nose_twitch']), ('sneezes', ['sneeze']), ('yawns', ['yawn']), ('stretches', ['stand-up', 'stretch', 'tail_swish', 'sit-down']),
         ('lies down, falls asleep, wakes', ['lie-down', 'loaf-rest', 'fall-asleep', 'nap*2', 'wake', 'loaf-up']), ('wakes with a start', ['wake_up']),
-        ('hello', ['hello']), ('tickled', ['tickle']), ('eep', ['eep']), ('hooray', ['celebrate']), ('dances', ['dance-in', 'dance*3', 'dance-out']), ('dizzy', ['dizzy']),
+        ('hello', ['hello']), ('tickled', ['tickle']), ('eep', ['eep']), ('hooray', ['celebrate']), ('dances', ['dance-in', 'dance*3', 'dance-out']), ('flies by its ears', ['fly-in', 'fly*2', 'fly-out']), ('dizzy', ['dizzy']),
         ('picked up, kicks, dropped', ['pickup', 'held*2', 'held-kick', 'let-go', 'air', 'land']), ('up the wall, and off', ['wall-on', 'climb*3', 'wall-off', 'air', 'land-hard']),
         ('frightened: stone still, a thump, and gone', ['stand-rest', 'freeze', 'bolt', 'bound*4', 'bound-stop'])]),
     hedgehog=(H, [
-        ('sits, and sniffs', ['sit-rest']), ('frightened: frowns, tucks, shuts', ['ball-in', 'ball-rest']), ('nose, one eye, then out', ['ball-peek', 'ball-out']), ('down on all fours, and patters off', ['stand-up', 'walk-start', 'walk*5', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*3', 'walk-stop', 'turn']), ('snuffles about', ['snuffle']), ('sits up', ['sit-down']),
+        ('sits, and sniffs', ['sit-rest']), ('sleepy: curls up, its face out', ['ball_up-in', 'ball_up*2']), ('one eye, then the other', ['ball_up-out']),
+        ('frightened: frowns, tucks, shuts', ['ball-in', 'ball-rest']), ('nose, one eye, then out', ['ball-peek', 'ball-out']), ('down on all fours, and patters off', ['stand-up', 'walk-start', 'walk*5', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*3', 'walk-stop', 'turn']), ('snuffles about', ['snuffle']), ('sits up', ['sit-down']),
         ('the same from a walk', ['stand-up', 'walk-start', 'walk*2', 'walk-stop', 'ball-in-walk', 'ball-rest', 'ball-peek', 'ball-out']),
         ('washes its face', ['groom']), ('hears something', ['listen']), ('looks about', ['sit_and_look']), ('scratches', ['scratch']), ('shakes', ['shake_off']), ('ear flick', ['ear_flick']), ('nose', ['nose_twitch']), ('sneezes', ['sneeze']), ('yawns', ['yawn']),
         ('stretches out flat', ['stand-up', 'stretch']), ('lies down, falls asleep, wakes', ['lie-down', 'loaf-rest', 'fall-asleep', 'nap*2', 'wake', 'sit-down']), ('wakes with a start', ['wake_up']),
-        ('hello', ['hello']), ('tickled', ['tickle']), ('eep', ['eep']), ('hooray', ['celebrate']), ('dances', ['dance-in', 'dance*3', 'dance-out']), ('dizzy', ['dizzy']),
+        ('hello', ['hello']), ('tickled', ['tickle']), ('eep', ['eep']), ('hooray', ['celebrate']), ('dances', ['dance-in', 'dance*3', 'dance-out']), ('fills up with air, and floats', ['fly-in', 'fly*2', 'fly-out']), ('dizzy', ['dizzy']),
         ('picked up, dropped', ['pickup', 'held*2', 'let-go', 'air', 'land']), ('up the wall, and off', ['wall-on', 'climb*4', 'wall-off', 'air', 'land', 'sit-down']),
         ('thrown: a ball lands', ['pickup', 'held', 'held-ball', 'land-ball', 'ball-peek', 'ball-out'])]),
 )
 SHORT = dict(
     rabbit=[('sits', ['sit-rest']), ('gets up, and hops', ['stand-up', 'stand-rest', 'walk*3']), ('turns round', ['turn', 'walk*2', 'turn']), ('sits down', ['sit-down']), ('washes its face', ['groom']), ('washes an ear', ['groom-ear']), ('scratches', ['scratch']),
             ('up for a proper look', ['stand_lookout']), ('hello', ['hello']), ('hooray', ['celebrate']), ('lies down, falls asleep', ['lie-down', 'loaf-rest', 'fall-asleep', 'nap'])],
-    hedgehog=[('sits', ['sit-rest']), ('frightened', ['ball-in', 'ball-rest', 'ball-peek', 'ball-out']), ('patters off', ['stand-up', 'walk-start', 'walk*4', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*2', 'walk-stop', 'turn']), ('sits up', ['sit-down']),
+    hedgehog=[('sits', ['sit-rest']), ('curls up asleep', ['ball_up-in', 'ball_up', 'ball_up-out']), ('fills up with air', ['fly-in', 'fly', 'fly-out']), ('frightened', ['ball-in', 'ball-rest', 'ball-peek', 'ball-out']), ('patters off', ['stand-up', 'walk-start', 'walk*4', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*2', 'walk-stop', 'turn']), ('sits up', ['sit-down']),
               ('washes its face', ['groom']), ('hello', ['hello']), ('hooray', ['celebrate']), ('lies down, falls asleep', ['stand-up', 'lie-down', 'loaf-rest', 'fall-asleep', 'nap'])])
 SCENES = dict(
     near_miss=[('kitten_scenes', 1, 122.0, ['near_miss-a']), ('rabbit_scenes', -1, 253.0, ['near_miss-b', 'rabbit_clips:bound*4'])],

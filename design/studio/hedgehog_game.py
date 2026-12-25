@@ -11,7 +11,8 @@ ENDS = {'turn': ('stand', 'back'), 'bump-a': ('walking', 'stand'), 'bump-b': ('w
 RESTS = {'ball': 'ball-rest', 'walk': 'walk'}
 JOINS = ['ball-peek', 'ball-out']                                        # the way out of the fright that hedgehog_defence leaves it in
 WALL = 57
-WEAR = {'beanie': ['hat'], 'scarf': ['scarf'], 'glasses': ['glasses']}
+WEAR = {'beanie': ['hat'], 'glasses': ['glasses'], **{n: [n] for n in rabhog_wardrobe.FOR['hedgehog']}}
+SIDED = ['scarf', 'quill_apple', 'autumn_leaves', 'flower_bonnet']
 WEAR_USES = ['kitten_wear', 'ottsq_wardrobe']
 LENS = (25 / 90, 0.52)
 
