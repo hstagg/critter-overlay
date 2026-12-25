@@ -34,11 +34,3 @@ func _next() -> String:
 func strolling() -> bool:
 	# Between two strides of a walk to nowhere in particular.
 	return cur == "walk" and mode == "walk" and act == "" and scene == "" and todo.is_empty() and goal == INF and wall.is_empty() and not entering and want_facing == facing
-
-
-func _plan_climb(h) -> void:
-	# Getting onto the wall takes it some of the way up, so that much less is left to climb.
-	var rise: float = info.clips["wall-on"].way.y * unit() if "wall-on" in todo else 0.0
-	wall.feet.y -= rise
-	super(h)
-	wall.feet.y += rise
