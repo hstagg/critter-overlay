@@ -232,7 +232,10 @@ VIEWS = dict(panda=[('sit-rest', 0), ('sit_and_look', 8), ('sit_and_look', 36), 
              unicorn=[('sit-rest', 0), ('sit_and_look', 8), ('sit_and_look', 36), ('stand-rest', 0), ('walk-threequarter', 4), ('turn', 9), ('walk-away-threequarter', 6), ('walk-away', 4)])
 
 
-BACK = ('tickle-in', 'tickle', 'tickle-out')                              # the panda on its back: which of head and neck is nearer changes as it rocks
+BACK = ('tickle-in', 'tickle', 'tickle-out', 'play_bow-b')                              # the panda on its back: which of head and neck is nearer changes as it rocks
+
+
+OFF_THE_FLOOR = ('fly-in', 'fly', 'fly-out', 'air', 'held', 'pickup', 'let-go', 'put-down', 'wall-on', 'climb', 'wall-off')
 
 
 def towards_us(build):
@@ -366,7 +369,7 @@ class Game(Wardrobe):
 
     def hung(self, n, mod, clip, k, rs, left):
         r, c, kind = rs[k], mod.CLIPS[clip], self.items[n]['kind']
-        floor = r['box'][1] + 1                                             # an end, or the sprig in a somersault, lies on the floor and does not go through it
+        floor = None if clip in OFF_THE_FLOOR else r['box'][1] + 1                        # an end, or the sprig in a somersault, lies on the floor and does not go through it
         if kind == 'sprig':
             import panda_sprig as S
             p = c.pose(c.times()[k])
