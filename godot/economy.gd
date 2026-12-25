@@ -724,35 +724,42 @@ func load_save() -> void:
 
 
 func from_dict(d: Dictionary) -> void:
-	# The saved state; anything missing or of the wrong kind starts as new.
+	# The saved state. Anything missing or of the wrong kind starts as new, and
+	# costs nothing beside it: an error here ends the function, and the next
+	# save would write all it had not come to yet as empty, over the player's.
 	if int(_num(d, "version", SAVE_VERSION)) > SAVE_VERSION:
 		read_only = true
 		push_warning("economy: the save is from a newer version; playing without saving")
-	berries = int(_num(d, "berries", 0))
+	berries = maxi(0, int(_num(d, "berries", 0)))
 	lifetime_berries = int(_num(d, "lifetime_berries", berries))
-	session_min = _num(d, "session_min", 0.0)
-	next_gift = int(_num(d, "next_gift", 0))
+	session_min = maxf(0.0, _num(d, "session_min", 0.0))
+	next_gift = clampi(int(_num(d, "next_gift", 0)), 0, GIFTS.size())
 	day = str(d.get("day", ""))
-	day_focus_min = _num(d, "day_focus_min", 0.0)
-	paid_first_session = d.get("paid_first_session", false) == true
+	day_focus_min = maxf(0.0, _num(d, "day_focus_min", 0.0))
+	paid_first_session = _typed(d, "paid_first_session", false)
 	gifts_since_item = int(_num(d, "gifts_since_item", 0))
-	gift_items = _typed(d, "gift_items", [])
-	owned = _typed(d, "owned", [])
-	collection = _typed(d, "collection", {})
-	sightings = _typed(d, "sightings", [])
+	gift_items = _fit(d.get("gift_items"), [""], [])
+	owned = _fit(d.get("owned"), [""], [])
+	collection = {}
+	for k in _typed(d, "collection", {}):
+		# A find whose count or date is damaged is still a find.
+		var find: Dictionary = _typed(d["collection"], k, {})
+		collection[k] = find.merged({"first": int(_num(find, "first", 0)), "count": maxi(1, int(_num(find, "count", 1)))}, true)
+	sightings = _fit(d.get("sightings"), [{}], []).filter(func(s):
+		return s.get("species") is String and s.species != "" and str(s.get("tier")) in TIERS and s.get("variant", "") is String and _fit(s.get("t"), 0.0, null) != null)
 	first_bonus_day = str(d.get("first_bonus_day", ""))
-	worn = _typed(d, "worn", {})
-	dyes_owned = _typed(d, "dyes_owned", {})
-	dyed = _typed(d, "dyed", {})
-	treats = _typed(d, "treats", [])
-	props_out = _typed(d, "props_out", {})
-	bond = _typed(d, "bond", {})
+	worn = _fit(d.get("worn"), {"": [""]}, {})
+	dyes_owned = _fit(d.get("dyes_owned"), {"": [""]}, {})
+	dyed = _fit(d.get("dyed"), {"": {"": ""}}, {})
+	treats = _fit(d.get("treats"), [""], [])
+	props_out = _typed(d, "props_out", {})   # (prop.gd place_of reads any place)
+	bond = _fit(d.get("bond"), {"": 0.0}, {})
 	v2_custom_seen = _typed(d, "v2_custom_seen", {})
-	early_paid = _typed(d, "early_paid", []).map(func(x): return int(x))
+	early_paid = _fit(d.get("early_paid"), [0.0], []).map(func(x): return int(x))
 	early_min = maxf(0.0, _num(d, "early_min", 0.0))
 	early_days = maxi(0, int(_num(d, "early_days", 0.0)))
 	early_day = str(d.get("early_day", ""))
-	if bool(d.get("shop_gift_given", false)) and not d.has("early_paid"):
+	if _typed(d, "shop_gift_given", false) and not d.has("early_paid"):
 		# 3.1.0's one-off Shop gift was the whole ladder's worth: none again.
 		early_paid = range(EARLY_GIFTS.size())
 	rolls_banked = clampf(_num(d, "rolls_banked", 1.0), 0.0, ROLL_BANK_MAX)
@@ -772,11 +779,30 @@ func from_dict(d: Dictionary) -> void:
 
 static func _num(d: Dictionary, key: String, fallback: float) -> float:
 	# A number from the save, or the fallback if it is missing or not a number.
-	var v = d.get(key)
-	return float(v) if typeof(v) in [TYPE_INT, TYPE_FLOAT] else fallback
+	return float(_fit(d.get(key), 0.0, fallback))
 
 
 static func _typed(d: Dictionary, key: String, fallback: Variant) -> Variant:
 	# A list or table from the save, or the fallback if it is the wrong kind.
 	var v = d.get(key)
 	return v if typeof(v) == typeof(fallback) else fallback
+
+
+static func _fit(v: Variant, like: Variant, fallback: Variant) -> Variant:
+	# v if it is of the same kind as `like`, else the fallback. A list ([what
+	# each is]) or a table ({"": what each is}) loses only what is wrong in
+	# it. A number is one that an int can hold.
+	if like is float:
+		return clampf(v, -9e15, 9e15) if (v is float or v is int) and not is_nan(v) else fallback
+	if typeof(v) != typeof(like):
+		return fallback
+	if like is Array:
+		return v.map(func(x): return _fit(x, like[0], null)).filter(func(x): return x != null)
+	if like is Dictionary and not like.is_empty():
+		var out := {}
+		for k in v:
+			var x = _fit(v[k], like[""], null)
+			if x != null:
+				out[k] = x
+		return out
+	return v
