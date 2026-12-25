@@ -11,7 +11,7 @@ from hedgehog_model import BALL, CORE, HW, LOOKS, SIT, STAND, mirror, model, nec
 SPECIES, USES = 'hedgehog', ('hedgehog_model',)
 TAU, SIN9 = 2 * math.pi, math.sin(math.radians(K.CAM_PITCH))
 CLIPS = {}
-CALM = ('lie-down', 'loaf-up', 'fall-asleep', 'wake', 'yawn', 'groom', 'nose_twitch', 'stand_lookout')
+CALM = ('groom', 'stand_lookout')
 ALL4 = ('fl', 'fr', 'bl', 'br')
 
 
@@ -190,8 +190,8 @@ def huff(t):
 clip('ball-rest', rest(BALL, 3.2, huff), 3.2, 'ball', 'ball', loop=True, fps=10, fast=[(0.8, 1.1)])
 NOSE = but(PEEK, ball=0.90, brow=0.88, head=(0, 27, 3.5), hpitch=-8.0)
 EYE = but(PEEK, ball=0.86, brow=0.86, head=(0, 27, 16), hpitch=-8.0)
-clip('ball-peek', act(1.6, [(0, BALL), (0.09, but(NOSE, ball=0.92, brow=0.94, head=(0, 27, 2))), (0.16, NOSE), (0.52, {}), (0.68, EYE), (0.80, {}), (0.90, PEEK), (1.00, dict(look=(-3.0, 0.0))), (1.20, dict(look=(3.0, 0.5))), (1.6, but(PEEK, look=(0.0, 0.0)))],
-                       {f: [(0.0, 1.6, 0.1)] for f in ALL4}, over=both(sniff((0.18, 0.54), up=3.0), blink(1.40), lambda t: dict(hpitch=0.0))), 1.6, 'ball', 'peek')
+clip('ball-peek', act(1.6, [(0, BALL), (0.10, but(NOSE, ball=0.95, brow=0.97, head=(0, 27, 1))), (0.32, NOSE), (0.56, {}), (0.70, EYE), (0.78, {}), (0.98, PEEK), (1.06, dict(look=(-3.0, 0.0))), (1.20, dict(look=(3.0, 0.5))), (1.6, but(PEEK, look=(0.0, 0.0)))],
+                       {f: [(0.0, 1.6, 0.1)] for f in ALL4}, over=both(sniff((0.30, 0.58), up=3.0), blink(1.40), lambda t: dict(hpitch=0.0))), 1.6, 'ball', 'peek')
 
 
 def rattle(a, b=0.5):
@@ -319,7 +319,7 @@ LOOKS_AT = [(y, q) for q in (18, 0, -14) for y in (-36, -24, -12, 0, 12, 24, 36)
 clip('look_at_cursor', lambda t: look_at(*LOOKS_AT[min(20, round(t * 10))]), 2.0, fps=10, note='a grid, 7 across and 3 up, not a move')
 
 # --- when it is played with ---------------------------------------------------------------------------------------------------------------------------------
-GIG = go(SIT, trunk=97.0, hip=(0, 25, -3), round=30.0, lid_l=1.0, lid_r=1.0, happy=1.0, mouth=0.55, Q=0.30, hpitch=6.0, fl=(11, 32, 30), fr=(-11, 30, 31), bl=(18, 13, 30), br=(-18, 13, 30), bl_p=62.0, br_p=62.0)
+GIG = go(SIT, trunk=86.0, hip=(0, 25, -5), round=22.0, nod=(0, 5, 7), elbow=0.8, lid_l=1.0, lid_r=1.0, happy=1.0, mouth=0.55, Q=0.30, hpitch=4.0, fl=(17, 40, 37), fr=(-17, 38, 38), bl=(18, 13, 30), br=(-18, 13, 30), bl_p=62.0, br_p=62.0)
 
 
 def giggling(t):
