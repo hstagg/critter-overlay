@@ -169,6 +169,7 @@ func _dialog(mode: int, filters: Array, title: String, done: Callable) -> void:
 	fd.file_mode = mode
 	fd.filters = PackedStringArray(filters)
 	fd.title = title
+	UI.start_in(fd, OS.SYSTEM_DIR_PICTURES)
 	var pick := func(p):
 		fd.queue_free()
 		done.call(p)
