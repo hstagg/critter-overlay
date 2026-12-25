@@ -1,4 +1,5 @@
 """The otter's game sheet: what kit_export.py puts into the game, and what the game calls it (the format is at the top of that file)."""
+import flat_wardrobe as F
 import ottsq_wardrobe as W
 
 SPECIES = SHAPE = 'otter'
@@ -8,7 +9,7 @@ LOOKS = ['common', 'sea', 'snow']
 SKIP = ['walk-threequarter', 'walk-towards', 'walk-away', 'walk-away-threequarter', 'lope', 'lope-out', 'lope-threequarter', 'settle', 'hop', 'stand_tall', 'sit-down-moving',
         'stand-up-moving', 'turn-moving']
 JOINS = ['lope-in', 'slide-in', 'slide-out']
-SIDED, WEAR_USES = W.SIDED, W.USES
+SIDED, WEAR_USES = W.SIDED + F.sided('otter'), W.USES
 hung = W.hung
 
 
@@ -16,4 +17,4 @@ def wardrobe():
     return W.wardrobe('otter')
 
 
-WEAR = W.names(wardrobe())
+WEAR = W.names(wardrobe(), 'otter')

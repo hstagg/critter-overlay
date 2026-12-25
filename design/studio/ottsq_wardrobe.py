@@ -1,7 +1,7 @@
 """Clothes with a front, as solids, so that they can be seen from every side (docs/movement-in-game-plan.md, section 4, the third kind).
 
     python design/studio/ottsq_wardrobe.py turn otter|squirrel [item ...]    every item at eight turns of the head -> out/<species>/<species>-wardrobe.png
-    python design/studio/ottsq_wardrobe.py film otter|squirrel               the three bought items in their own moves -> out/<species>/film/13-wardrobe.mp4
+    python design/studio/ottsq_wardrobe.py film otter|squirrel [2 ...]       (only these days) the three bought items in their own moves -> out/<species>/film/13-wardrobe.mp4
     python design/studio/ottsq_wardrobe.py all otter|squirrel OUT_FOLDER     every clip in a hat, glasses and scarf, a few pictures of each: which cannot wear them
 
 Each builder takes a FIT, a head's measurements, and gives what kit_wear.Wardrobe wants; another animal needs only its own FIT. Sizes are today's
@@ -18,6 +18,7 @@ import types
 import numpy as np
 from PIL import Image, ImageDraw
 
+import flat_wardrobe as F
 import kit as K
 import kit_out as O
 import kit_stage as S
@@ -291,7 +292,7 @@ OWN = dict(otter=('shell_clip', 'kelp_scarf'), squirrel=('acorn_cap', 'acorn_pen
 FOR = lambda sp: ('aviator_cap', 'disco_headphones', 'confetti_crown', 'baseball_cap', 'frog_hood', 'bow_tie') + OWN[sp]
 
 
-class Own(Wardrobe):
+class Own(F.Flat):
     """The kit's, and one more kind of thing: a globe round the head, the same from every side."""
     def place(self, name, r):
         if self.items[name]['kind'] == 'globe':
@@ -312,6 +313,7 @@ def wardrobe(sp):
     import ottsq_wardrobe2 as two                                              # it uses this file's tools
     items.update({n: it(f) for n, it in two.ITEMS.items()})
     items.update({n + '+': it(f) for n, it in two.WITH.items()})
+    items.update(F.items(sp, f))
     items.update({f'{n}-{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('shapes', ()))})
     items.update({f'{n}-e{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('ends', ()))})
     items.update({f'{n}-{i + 1}n': q for n, it in items.items() for i, q in enumerate(it.get('down', ()))})
@@ -364,7 +366,8 @@ FLIP = lambda im: im.transpose(Image.FLIP_LEFT_RIGHT)
 
 def mirrored(r):
     (x, y, z, w, yaw, pitch, tilt), (a, b, c, d, e, f, g) = r['head'], r['neck']
-    return dict(r, head=(-x, y, z, w, -yaw, pitch, -tilt), neck=(-a, b, c, d, -e, f, -g), crown=(-r['crown'][0], *r['crown'][1:]))
+    eyes = {'r' if k == 'l' else 'l': [-e[0], *e[1:]] for k, e in r.get('eyes', {}).items()}
+    return dict(r, head=(-x, y, z, w, -yaw, pitch, -tilt), neck=(-a, b, c, d, -e, f, -g), crown=(-r['crown'][0], *r['crown'][1:]), eyes=eyes)
 
 
 def steady(wd, m, rs, k, zoom, loop, part='neck'):
@@ -403,13 +406,13 @@ def steady(wd, m, rs, k, zoom, loop, part='neck'):
     return dict(rs[k], **{part: [x, y, z, w, *(math.degrees(a) for a in (math.atan2(R[0, 2], R[2, 2]), math.asin(R[1, 2]), math.atan2(-R[1, 0], R[1, 1])))]})
 
 
-USES = ['ottsq_wardrobe2', 'ottsq_wear', 'kitten_wear']                          # the modules a wardrobe is made with, for kit_export.py
+USES = ['ottsq_wardrobe2', 'flat_wardrobe', 'ottsq_wear', 'kitten_wear']                          # the modules a wardrobe is made with, for kit_export.py
 
 
-def names(wd):
+def names(wd, sp):
     """Everything there is to wear, for kit_export.py: the game's name, and the pieces of it here, the one behind first."""
-    base = [n for n in wd.items if not n.endswith(('+', '-low')) and not re.search(r'-(e?\d+n?)$', n)]
-    return {'beanie' if n == 'hat' else n: [n + '+'] * (n + '+' in wd.items) + [n] for n in base}
+    base = [n for n, it in wd.items.items() if not n.endswith(('+', '-low')) and not re.search(r'-(e?\d+n?)$', n) and 'flat' not in it]
+    return {**{'beanie' if n == 'hat' else n: [n + '+'] * (n + '+' in wd.items) + [n] for n in base}, **F.names(sp)}
 
 
 def shape(wd, n, mod, clip, k, rs):
@@ -447,9 +450,9 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look
     sh = Image.new('RGBA', (int((box[2] - box[0]) * s), int((box[3] - box[1]) * s)))
     O.paste(sh, O.frame_png(mod, clip, k, look, zoom), r, box, zoom)
     for n in wear:
-        turned = left and n in SIDED
+        turned = left and n in SIDED + F.sided(mod.SPECIES)
         use = [mirrored(e) for e in rs] if turned else rs
-        for q in ([n + '+'] if n + '+' in wd.items else []) + [n]:
+        for q in names(wd, mod.SPECIES).get(n, [n]):
             m, q = hung(wd, q, mod, clip, k, use, turned, zoom)
             if turned:
                 sh = FLIP(sh)
@@ -545,13 +548,16 @@ if __name__ == '__main__':
     if what == 'film':
         n = 2 if sp == 'otter' else 4
         wears = {**{c: ('disco_headphones',) for c in ('dance-in', 'dance', 'dance-out')}, **{c: ('aviator_cap',) for c in ('fly-in', 'fly', 'fly-out')}, 'celebrate': ('confetti_crown',)}
-        print(staged(sp, ['dance-in', ('dance', n), 'dance-out', 'fly-in', ('fly', 2), 'fly-out', 'celebrate'], '13-wardrobe', wears))
+        if not sys.argv[3:]:
+            print(staged(sp, ['dance-in', ('dance', n), 'dance-out', 'fly-in', ('fly', 2), 'fly-out', 'celebrate'], '13-wardrobe', wears))
         gait, day = ('walk', 2 if sp == 'otter' else 4), ['sit_and_look', 'groom', 'stand-up']
         day += ['walk-start', gait, 'walk-stop']
         day += ['turn', 'sit-down', 'lie-down', 'loaf-rest', 'fall-asleep', ('nap', 1)]
         for i, w in enumerate((OWN[sp], ('tricorn', 'toy_sword'), ('viking_helmet', 'star_cape'), ('frog_hood',))):
+            if sys.argv[3:] and str(i + 1) not in sys.argv[3:]:
+                continue
             print(staged(sp, day, '14-day-%d' % (i + 1), {(c if isinstance(c, str) else c[0]): w for c in day}))
-        if sp == 'otter':                                                       # heads together, in hats
+        if sp == 'otter' and not sys.argv[3:]:                                                       # heads together, in hats
             import otter_clips
             import ottsq_films
             import squirrel_clips

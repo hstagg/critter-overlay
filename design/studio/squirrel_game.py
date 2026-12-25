@@ -1,4 +1,5 @@
 """The squirrel's game sheet: what kit_export.py puts into the game, and what the game calls it (the format is at the top of that file)."""
+import flat_wardrobe as F
 import ottsq_wardrobe as W
 
 SPECIES = SHAPE = 'squirrel'
@@ -7,7 +8,7 @@ LOOKS = ['common', 'cinnamon', 'snowy']
 # studies of the run from other sides, and clips that only the films use
 SKIP = ['walk-threequarter', 'walk-towards', 'walk-away', 'walk-away-threequarter', 'settle', 'hop', 'stand_lookout', 'acorn-take']
 JOINS = ['acorn-in', 'acorn-out']
-SIDED, WEAR_USES = W.SIDED, W.USES
+SIDED, WEAR_USES = W.SIDED + F.sided('squirrel'), W.USES
 hung = W.hung
 
 
@@ -15,4 +16,4 @@ def wardrobe():
     return W.wardrobe('squirrel')
 
 
-WEAR = W.names(wardrobe())
+WEAR = W.names(wardrobe(), 'squirrel')
