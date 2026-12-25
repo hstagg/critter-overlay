@@ -235,6 +235,11 @@ func _init() -> void:
 	ks.start()
 	t = page(my)
 	check(ks.active and "Draw in your own app" in t and "Get the template" in t and "How do templates work?" in t and "Pick a file" in t, "Draw in your own app opens the choose page")
+	var on_page := VBoxContainer.new()
+	my.build(on_page, func(_b: VBoxContainer, _title: String, _sub: String, _right: Control = null): pass)
+	var slime: Texture2D = preload("res://gui/studio/start_page.gd").picture("slime")
+	check(slime != null and on_page.find_children("*", "TextureRect", true, false).any(func(r): return r.texture == slime), "and Blob has a picture there too, as the other bodies do")
+	on_page.free()
 	ks.name = ""
 	ks.open_file("res://templates/side-1.svg")
 	check(ks.step == "kit" and ks.preview == Customs.staged_id(ks.SLOT), "a template comes in and walks before it is kept")

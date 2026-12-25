@@ -743,7 +743,7 @@ func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 			["Procreate, Krita, Photoshop and more", "Walks, sits and naps"], "Get started", func(): kit_screen.start()])
 	if Customs.way_on("frames"):
 		ways.append(["Bring an animation", "A GIF, an animated PNG or a folder of frames. It plays exactly as you drew it.",
-			["Plays your frames", "Pixel art welcome"], "Pick a file", func(): frames_screen.start()])
+			["Plays your frames", "Pixel art welcome"], "Get started", func(): frames_screen.start()])
 	ways.append(["Use a picture", "One picture of a critter, with the background taken out. It slides along as it is. The quickest way.",
 		["PNG, JPG or WebP", "Slides along"], "Pick a picture", func():
 			view = "list"   # once kept, the new critter shows in the grid
