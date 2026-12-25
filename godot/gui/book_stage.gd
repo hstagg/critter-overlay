@@ -764,7 +764,7 @@ static func _sweep(kind: Script) -> void:
 
 
 static func let_go_art() -> void:
-	Critter.trim_art(_loaded.keys().slice(0, -KEEP) if _up > 0 else _loaded.keys())
+	Critter.trim_art(_loaded.keys().slice(0, maxi(0, _loaded.size() - KEEP) if _up > 0 else _loaded.size()))
 	for key in _loaded.keys():
 		if not Critter._textures.has(key):
 			_loaded.erase(key)
