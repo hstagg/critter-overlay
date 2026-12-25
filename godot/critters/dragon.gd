@@ -194,7 +194,7 @@ static func sweep(now: float) -> Array:
 			_drawn.erase(key)
 			gone.append(key)
 	for key in _asked.keys():        # asked for and never drawn
-		if now - float(_drawn.get(key, 0.0)) >= RELEASE_AFTER:
+		if now - float(_drawn.get(key, 0.0)) >= RELEASE_AFTER and WorkerThreadPool.is_task_completed(_asked[key][0]):   # one still being read goes next time: to wait for it would hold up the app
 			WorkerThreadPool.wait_for_task_completion(_asked[key][0])
 			_asked.erase(key)
 			_drawn.erase(key)
