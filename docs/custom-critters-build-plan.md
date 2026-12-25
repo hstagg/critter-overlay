@@ -2422,9 +2422,10 @@ its own PR:
   on a homemade critter's page showed the kitten, *Wear it* dressed the
   kitten, and the words for a critter nothing fits could not be reached.
   Nothing else dresses them (they bring no presents, whatever F2's entry
-  above says), so only the Admin page ever had. Now every homemade
-  critter has its name after the game's own, and its tiles are kept like
-  theirs until its art or size changes. With them dressed: a deleted one's
-  outfit goes with it (a lucky charm worked on), the bond note uses its
-  name, and a pack's clothes come and go on it at once. `ui_kept_test.gd`
-  presses the button; `own_dressed_test.gd` has the rest.
+  above says), so only the Admin page ever had. Now each has its name
+  after the game's own, and its tiles are kept like theirs until its art
+  or size changes. Pictures are left out: nothing can ever fit them, and
+  twenty of them were four rows of names. With the rest dressed: a deleted
+  one's outfit goes with it (a lucky charm worked on), the bond note uses
+  its name, and a pack's clothes come and go on it at once.
+  `ui_kept_test.gd` presses the button; `own_dressed_test.gd` has the rest.

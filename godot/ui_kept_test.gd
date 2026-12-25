@@ -845,13 +845,17 @@ func _initialize() -> void:
 	button("Kitten").pressed.emit()
 	check(on_stage.call()[0] == "kitten" and button("Lilac") != null, "the kitten can be picked, and Lilac is still there to go back to")
 	await process_frame
-	button(str(Customs.all[sticker].name)).pressed.emit()
-	check(on_stage.call()[0] == sticker and "Pictures can't wear clothes." in texts.call(), "a picture is told why there is nothing for it")
-	await process_frame
-	w.selected_species = "custom:deleted"
+	var cat := Customs.add_folder(Fixtures.pixel_cat(ROOT.path_join("src/cat")))
 	w.rebuild()
-	check(on_stage.call()[0] == "kitten", "one deleted since: the kitten")
+	button(str(Customs.all[cat].name)).pressed.emit()
+	check(on_stage.call() == [cat] and texts.call().any(func(t): return t.begins_with("Its head isn't marked")), "one drawn frame by frame with no head marked is told why there is nothing for it")
 	await process_frame
+	check(button(str(Customs.all[sticker].name)) == null, "a picture, which can never wear anything, is not listed")
+	for gone in [sticker, "custom:deleted"]:
+		w.selected_species = gone
+		w.rebuild()
+		check(on_stage.call()[0] == "kitten", "come to with one it can't dress (%s), it is the kitten" % gone)
+		await process_frame
 	# What was every critter's is in Settings.
 	reset()
 	w.go("focus")
