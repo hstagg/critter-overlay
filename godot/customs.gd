@@ -129,14 +129,17 @@ static func load_all() -> void:
 # start, and it never opened.
 const RECORD := {"name": "", "kind": "", "from": "", "faces": "", "sound": "", "size": 1.0, "speed": 1.0, "waddle": 1.0,
 	"squash": 1.0, "visits": 1.0, "frames": 0.0, "rev": 0.0, "made": 0.0, "enabled": true, "pop": [""], "seen": {"": 0.0}}
-const KIT := {"plan": "", "gait": "", "faces": "", "pins": {"": [0.0]}}
-const CLIPS := {"faces": "", "ground": 0.0, "stride_px": 0.0, "clips": {"": {}}}
+const KIT := {"plan": "", "gait": "", "faces": "", "pins": {}}
+const CLIPS := {"faces": "", "ground": 0.0, "stride_px": 0.0, "clips": {}}
 const CLIP := {"fps": 0.0, "loop": true, "loops": 0.0, "head": {"": [0.0]}}
 
 
 static func _read_extras(d: Dictionary) -> void:
 	# A kit's kit.json, a frame critter's clips.json (each its own file).
+	var moving: bool = d.has("frames")
 	SaveFile.fit_record(d, RECORD)
+	if moving and not int(d.get("frames", -1)) in range(MAX_FRAMES + 1):
+		d["frames"] = mini(DirAccess.get_files_at(str(d["_dir"]).path_join("frames")).size(), MAX_FRAMES)
 	var files := {"kit": ["kit.json", "_kit"], "frames": ["clips.json", "_clips"]}
 	if files.has(kind(d)):
 		var f: Array = files[kind(d)]
@@ -145,11 +148,15 @@ static func _read_extras(d: Dictionary) -> void:
 		d[f[1]] = j if typeof(j) == TYPE_DICTIONARY else {}
 	if d.has("_kit"):
 		SaveFile.fit_record(d["_kit"], KIT)
+		var pins: Dictionary = d["_kit"].get("pins", {})
+		for p in pins:   # (a damaged one is still named: it goes to its usual place)
+			pins[p] = SaveFile.fit(pins[p], [0.0], [])
 	if d.has("_clips"):
 		SaveFile.fit_record(d["_clips"], CLIPS)
 		var clips: Dictionary = d["_clips"].get_or_add("clips", {})
-		for c in clips.values():
-			SaveFile.fit_record(c, CLIP)
+		for c in clips:
+			clips[c] = SaveFile.fit(clips[c], {}, {})
+			SaveFile.fit_record(clips[c], CLIP)
 		if not clips.has("walk"):   # its list is damaged; the drawings it lists are still there
 			for c in DirAccess.get_directories_at(str(d["_dir"]).path_join("clips")):
 				clips.get_or_add(c, {})

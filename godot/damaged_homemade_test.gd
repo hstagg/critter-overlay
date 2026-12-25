@@ -58,7 +58,9 @@ func run() -> void:
 	var img := Image.create(60, 50, false, Image.FORMAT_RGBA8)
 	img.fill_rect(Rect2i(10, 10, 40, 40), Color.CORAL)
 	var beside := Customs.add("Beside it", [img])
-	var pic := Customs.add("Picture", [img], {"size": 1.2, "speed": 1.1, "waddle": 1.0, "squash": 1.0, "faces": "right", "visits": 2,
+	var moved: Image = img.duplicate()
+	moved.fill_rect(Rect2i(12, 12, 9, 9), Color.BLUE)
+	var pic := Customs.add("Picture", [img, moved], {"size": 1.2, "speed": 1.1, "waddle": 1.0, "squash": 1.0, "faces": "right", "visits": 2,
 		"enabled": true, "sound": "otter", "made": 1700000000, "from": "x", "seen": {"first": 1700000000, "count": 3}})
 	Fixtures.blob_kit(STORE.path_join("slime"), "slime")
 	Fixtures.pixel_cat(STORE.path_join("cat"), true, true)
@@ -77,7 +79,7 @@ func run() -> void:
 				damage.fault("the one beside it is gone", case)
 			if Species.custom.has(id):
 				use(id, damage, case)
-			elif not top in ["kind", "plan", "pins"]:   # without these it can't be drawn: left on the disk, and said in the log
+			elif not (top in ["kind", "plan"] or (top == "pins" and (not case.begins_with("pins.") or case.ends_with("missing")))):   # without these it can't be drawn: left on the disk, and said in the log
 				damage.fault("it did not load", case)
 			Customs._forget(id))
 		check(damage.faults.is_empty(), "%s of %s: %s" % [job[1], id, damage.summary()])
@@ -108,6 +110,10 @@ func use(id: String, damage: RefCounted, case: String) -> void:
 	c.wear(["wizard_hat"])
 	for i in 3:
 		c.tick(0.1)
+	if id == "custom:cat" and not "clip:wave" in row["idles"] and case != "clips.act-wave is missing":
+		damage.fault("it lost a clip", case)
+	if Customs.kind(Customs.all[id]) == "sticker" and Customs.frames(id).size() != 2 and case != "frames is missing":
+		damage.fault("it lost its animation", case)
 	if not c.position.is_finite() or c.critter_scale < 0.1 or c.critter_scale > 2.0:
 		damage.fault("drawn at no size, or nowhere", case)
 	c.free()
