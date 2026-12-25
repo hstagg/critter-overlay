@@ -217,7 +217,7 @@ func setup(main_ref: Node, species_id: String, zoom: float, how: String, start_m
 		world.left_x = r.position.x + size * 0.3
 		world.right_x = r.end.x - size * 0.3
 
-	critter = Species.row(species)["script"].new()
+	critter = Species.script_for(species, version).new()
 	critter.idles = Species.row(species)["idles"]
 	critter.species = species   # the cast set their own in _define(); a homemade critter needs its id
 	critter.version = version

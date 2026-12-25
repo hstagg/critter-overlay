@@ -205,3 +205,8 @@ static func row(id: String) -> Dictionary:
 	if DATA.has(id):
 		return swapped.get(id, DATA[id])
 	return custom[id] if custom.has(id) else DATA[DEFAULT]
+
+
+static func script_for(id: String, version: String):
+	# What draws it: today's for a version that has no new drawings yet, so that it never comes looking like the common one.
+	return DATA[id]["script"] if version in row(id).get("undrawn", []) else row(id)["script"]
