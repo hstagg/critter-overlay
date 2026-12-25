@@ -539,6 +539,17 @@ func _initialize() -> void:
 		var name_l = _walk(w).filter(func(n): return n is Label and n.text == "Turtle")
 		check(name_l.size() == 1 and name_l[0].horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER, "a critter's name is in the middle under it")
 		eco.book = had
+	# The widest its row of ways in comes: some new, some not seen, and two figures on every stamp.
+	var before_wide: Dictionary = eco.book
+	eco.book = {}
+	var ps := Book.pages()
+	for i in 46:
+		eco.book[ps[i].id] = {"first": 1766000000, "count": 1, "best": [0, 1, 2, 3, 6][i / 10] if i < 50 else 0, "cast": [], "new": i < 12}
+	w.rebuild(false)
+	await process_frame
+	await process_frame
+	check(w.overflow() == 0, "and its widest row does (%d over)" % w.overflow())
+	eco.book = before_wide
 	# The fullest page is no taller than the rest, or the window grows a scroll
 	# bar on it and the book moves as it is turned.
 	for p in Book.pages():

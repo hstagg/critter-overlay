@@ -276,7 +276,7 @@ func _front() -> Control:
 		out.add_child(look)
 
 	# The other ways in: what is new or missing, and the stamps.
-	var ways := K.hbox(7)
+	var ways := K.hbox(5)
 	var fresh := Book.find(seen(), {"seen": "new"}).size()
 	if fresh > 0:
 		ways.add_child(_way("New  %d" % fresh, null, {"seen": "new"}))
@@ -294,14 +294,14 @@ func _front() -> Control:
 		over.free()
 	for t in Book.TIERS if got > 0 else []:
 		var n := Book.find(seen(), {"stamp": t}).size()
-		var b := _way("%s  %d" % [t.capitalize(), n], _badge(t, n > 0), {"stamp": t})
+		var b := _way("%s  %d" % [t.capitalize(), n] if n > 0 else t.capitalize(), _badge(t, n > 0), {"stamp": t})
 		b.tooltip_text = {"common": "Everyday critters", "rare": "A Rare critter in it", "epic": "An Epic critter in it, or two Rare ones",
 			"legendary": "A Legendary visitor in it, or an Epic critter and a Rare one", "mythic": "Two Legendary visitors in one scene"}[t]
 		if n == 0:
 			_off(b)
 			var none := K.box(c.surface, 16)
-			none.content_margin_left = 12
-			none.content_margin_right = 12
+			none.content_margin_left = 9
+			none.content_margin_right = 9
 			b.add_theme_stylebox_override("disabled", none)
 			b.icon = Icons.badge(t, 15, c.surface, Palette.tier(t, w.dark).ink, true)
 		ways.add_child(b)
@@ -484,6 +484,11 @@ func _way(text: String, icon: Texture2D, what: Dictionary) -> Button:
 	var b := K.chip(text, false, func(): open_list(what))
 	if icon != null:
 		b.icon = icon
+	for k in ["normal", "hover", "pressed"]:   # seven in a row, with two figures each, fit the page
+		var snug: StyleBox = b.get_theme_stylebox(k).duplicate()
+		snug.content_margin_left = 9
+		snug.content_margin_right = 9
+		b.add_theme_stylebox_override(k, snug)
 	return b
 
 
