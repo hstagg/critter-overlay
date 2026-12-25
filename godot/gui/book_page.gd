@@ -32,12 +32,21 @@ const STAGE := Vector2(478, 240)   # the same on every page: the name under it h
 const NONE := "none"               # `id` when a list is open and holds nothing
 const SHORT := 8                   # a list no longer than this needs no filters
 const HIGH := 598                  # px, the two facing pages: the fullest of them, in a window that does not scroll
+const ROW := 35                    # px a line of the list takes, the px between it and the next included
+const HEAD := 28                   # and a chapter's name over its part of the list
+const SPARE := 6                   # lines built past each end of what shows, so Tab and the wheel find them there
+const LONG := 100                  # a list longer than this opens with its chapters folded, but the open page's
 
 var w: Window                      # settings_window.gd
 var by := {}                       # what the open list is of (book.gd find); "" of everything
 var id := ""                       # the page it is open at, "" for the front
 var stage = null                   # the scene on show
 var _list_y := 0                   # where the list was scrolled to
+var _view := 400.0                 # px of it that show, as last laid out
+var _lines := []                   # what the list holds: {y, high} and a "page" or a "head" (_lay_lines)
+var _up := {}                      # those of them built, by their number: only what shows is
+var _rows: Control = null          # they stand on it
+var _folded := {}                    # the chapters folded away
 var _shut_away := false            # the window closed since the page was built
 var _heard := false
 var _to_field := false             # open the list with the caret in its field
@@ -67,6 +76,7 @@ func turn_to(page: String) -> void:
 	id = page if Book.has(page) else ""
 	by = {"chapter": Book.page(id).chapter} if id != "" else {}
 	_list_y = 0
+	_folded = {}
 
 
 func open_list(what: Dictionary) -> void:
@@ -77,7 +87,17 @@ func open_list(what: Dictionary) -> void:
 		by = {"ids": found.map(func(p): return p.id)}   # the list stands while each is looked at
 	var fresh := found.filter(func(p): return seen().get(p.id, {}).get("new", false) == true)
 	id = "" if found.is_empty() else (found[0] if fresh.is_empty() else fresh[0]).id
+	_folded = {}
+	if found.size() > LONG:
+		for ch in Book.CHAPTERS:
+			_folded[ch[0]] = true
+		_unfold()
 	w.rebuild(false)
+
+
+func _unfold() -> void:
+	# The open page's own line is never folded away as it is turned to.
+	_folded.erase(Book.page(id).get("chapter", ""))
 
 
 func let_go() -> void:
@@ -173,8 +193,11 @@ func _front() -> Control:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ways.add_child(gap)
+	var over := UI.label("Stamps", 13, c.ink2, 800)
 	if got > 0:   # five empty stamps say nothing on the first day
-		ways.add_child(UI.label("Stamps", 13, c.ink2, 800))
+		ways.add_child(over)
+	else:
+		over.free()
 	for t in Book.TIERS if got > 0 else []:
 		var n := Book.find(seen(), {"stamp": t}).size()
 		var b := _way("%s  %d" % [t.capitalize(), n], _badge(t, n > 0), {"stamp": t})
@@ -190,6 +213,7 @@ func _front() -> Control:
 		ways.add_child(b)
 	if got > 0:
 		out.add_child(ways)
+		over.visible = all.size() < 200   # counts in the hundreds need its place: the badges say it
 	else:
 		ways.free()
 
@@ -613,6 +637,7 @@ func _list(found: Array) -> Control:
 			var now := Book.find(seen(), by)
 			if not now.any(func(p): return p.id == id):
 				id = NONE if now.is_empty() else now[0].id
+				_unfold()
 			w.rebuild(false))
 		pick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		if all.size() > SHORT or by.get("seen", "") != "":
@@ -622,83 +647,171 @@ func _list(found: Array) -> Control:
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var rows := K.vbox(1)
-	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.follow_focus = true
+	_rows = Control.new()
+	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Typed words narrow the list as they are typed; the page stays put.
 	_field = K.text_field(by.get("words", ""), "Find a page", 40, func(t: String):
 		by["words"] = t
 		var now := Book.find(seen(), by)
-		_rows(rows, now)
+		_lay_lines(now)
 		_say_nothing(now)
 		_turner()
-		sc.scroll_vertical = 0)
+		sc.scroll_vertical = 0
+		_show_lines(0))
 	if of.is_empty() or Book.find(seen(), of).size() > SHORT or by.get("words", "") != "":
 		v.add_child(K.margins(_field, 0, 0, 10, 0))
 	else:
 		_field.free()
 		_field = null
 	_bar(sc)
-	sc.add_child(K.margins(rows, 0, 0, 10, 0))
+	sc.add_child(K.margins(_rows, 0, 0, 10, 0))
 	sc.get_child(-1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(sc)
-	var here := _rows(rows, found)
-	sc.get_v_scroll_bar().value_changed.connect(func(y): _list_y = int(y))
-	_settle(sc, here, _list_y)
+	_lay_lines(found)
+	_settle(sc, _list_y)
+	sc.get_v_scroll_bar().value_changed.connect(func(y):
+		_list_y = int(y)
+		_show_lines(_list_y))
+	sc.resized.connect(func():   # its height is known only now: the open page's line may be under the edge of it
+		if sc.size.y > 0.0 and sc.size.y != _view:
+			_view = sc.size.y
+			_settle(sc, _list_y))
 	return v
 
 
-func _rows(rows: VBoxContainer, found: Array) -> Control:
-	# The list's lines; the open page's own is returned.
-	var c := K.c
-	for r in rows.get_children():
-		rows.remove_child(r)
+func _lay_lines(found: Array) -> void:
+	# What stands where in the list, folded chapters left out. No more than
+	# what shows is ever built (_show_lines), so a list of hundreds opens as
+	# fast as one of ten.
+	_lines = []
+	_up = {}
+	for r in _rows.get_children():
+		_rows.remove_child(r)
 		r.queue_free()
+	var words: String = by.get("words", "")
 	if is_instance_valid(_count):
-		_count.text = _counts if by.get("words", "") == "" else "%d page%s found" % [found.size(), "" if found.size() == 1 else "s"]
-	var chapter := ""
-	var here: Control = null
-	for p in found:
-		if not by.has("chapter") and p.chapter != chapter:
-			chapter = p.chapter
-			rows.add_child(K.margins(UI.label(_heading(chapter), 12, c.ink2, 800), 12, 8, 0, 2))
-		var row := _list_row(p)
-		rows.add_child(row)
-		if p.id == id:
-			here = row
+		_count.text = _counts if words == "" else "%d page%s found" % [found.size(), "" if found.size() == 1 else "s"]
+	# Typed words: the pages with them in their names stand first (book.gd find).
+	var named := found.filter(func(p): return Book.named(p, words)).size() if words != "" else 0
+	var apart := named > 0 and named < found.size()
+	var group := ""
+	var y := 0
+	for i in found.size():
+		var p: Dictionary = found[i]
+		var of: String = ("In the name" if i < named else "Everything else that fits") if apart else "" if by.has("chapter") else str(p.chapter)
+		if of != group:
+			group = of
+			_lines.append({"y": y, "high": HEAD, "head": group})
+			y += HEAD
+		if words == "" and _folded.has(group):
+			continue
+		_lines.append({"y": y, "high": ROW, "page": p})
+		y += ROW
 	if found.is_empty():
-		var why := "No page like that. Try a critter, or what it does." if by.get("words", "") != "" else "None left." if by.get("seen", "") == "not" else "None yet."
-		rows.add_child(K.margins(UI.wrap(why, 13, c.ink2, LIST_W - 50), 8, 6, 0, 0))
-	return here
+		var why := "No page like that. Try a critter, or what it does." if words != "" else "None left." if by.get("seen", "") == "not" else "None yet."
+		_rows.add_child(K.margins(UI.wrap(why, 13, K.c.ink2, LIST_W - 50), 8, 6, 0, 0))
+		y = 80
+	_rows.custom_minimum_size.y = y
+
+
+func _show_lines(top: float) -> void:
+	# The lines that show from `top` down are built, those far out of sight let
+	# go, but for one the keyboard is on.
+	if not is_instance_valid(_rows):
+		return
+	var from := top - SPARE * ROW
+	var to := top + maxf(_view, HIGH) + SPARE * ROW
+	var changed := false
+	for i in _up.keys():
+		var l: Dictionary = _lines[i]
+		if (l.y + l.high < from or l.y > to) and not _up[i].has_focus():
+			_up[i].queue_free()
+			_up.erase(i)
+	for i in _lines.size():
+		var l: Dictionary = _lines[i]
+		if _up.has(i) or l.y + l.high < from or l.y > to:
+			continue
+		var n: Control = _list_row(l.page) if l.has("page") else _head(l.head)
+		n.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		n.offset_top = l.y
+		n.offset_bottom = l.y + l.high - (1 if l.has("page") else 0)
+		_rows.add_child(n)
+		_up[i] = n
+		changed = true
+	if changed:   # Tab goes down the list, whichever were built first
+		var order := _up.keys()
+		order.sort()
+		for i in order:
+			_up[i].move_to_front()
+
+
+func _head(group: String) -> Control:
+	# The name over a chapter's part of the list. A click folds it away, or out.
+	var c := K.c
+	var chapters: bool = by.get("words", "") == "" and Book.CHAPTERS.any(func(ch): return ch[0] == group)
+	var l := UI.label(_heading(group), 12, c.ink2, 800)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if not chapters:
+		return K.margins(l, 12, 4, 0, 4)
+	var b := _row_button(false, HEAD)
+	var h := K.hbox(6)
+	h.add_child(K.margins(l, 0, 0, 0, 4))
+	h.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var way := UI.icon(Icons.line("right" if _folded.has(group) else "down", 14, c.ink2))
+	way.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(way)
+	b.tooltip_text = "Show this chapter" if _folded.has(group) else "Fold this chapter away"
+	_lay(b, h, 12, 8)
+	b.pressed.connect(func():
+		if not _folded.erase(group):
+			_folded[group] = true
+		_lay_lines(Book.find(seen(), by))
+		_show_lines(_list_y)
+		for i in _up:
+			if _lines[i].get("head", "") == group:
+				_up[i].grab_focus())
+	return b
 
 
 func _heading(chapter: String) -> String:
 	# A chapter's name over its part of a list, with how far through that part
-	# is, or how many the list has of it. Not over a search or a stamp's pages, which are only some of it.
-	if by.get("words", "") != "" or by.has("stamp") or by.has("ids"):
+	# is, or how many the list has of it.
+	if not Book.CHAPTERS.any(func(ch): return ch[0] == chapter):
+		return chapter
+	if by.get("words", "") != "":
 		return Book.chapter_name(chapter)
 	var here := by.duplicate()
 	here.erase("seen")
 	here["chapter"] = chapter
 	var all := Book.find(seen(), here)
+	if by.has("stamp") or by.has("ids"):   # only some of the chapter: no "of"
+		return "%s   %d" % [Book.chapter_name(chapter), all.size()]
 	var got := all.filter(func(p): return seen().has(p.id)).size()
 	var says: String = {"seen": "%d seen" % got, "not": "%d to see" % (all.size() - got)}.get(by.get("seen", ""), "%d of %d" % [got, all.size()])
 	return "%s   %s" % [Book.chapter_name(chapter), says]
 
 
-func _settle(sc: ScrollContainer, here: Control, y: int) -> void:
-	# The list where it was, and the open page's row in sight.
-	await w.get_tree().process_frame
-	await w.get_tree().process_frame
-	if is_instance_valid(sc) and is_instance_valid(here):
-		sc.scroll_vertical = y
-		var up := here.position.y - sc.scroll_vertical
-		if up < 0.0 or up + here.size.y > sc.size.y:
+func _settle(sc: ScrollContainer, y: int) -> void:
+	# The list where it was, and the open page's line in sight.
+	var high := 0
+	for l in _lines:
+		high = l.y + l.high
+		if l.has("page") and l.page.id == id and (l.y < y or high > y + _view):
 			# With what is round it, and a whole line at the top.
-			var top := here.position.y - sc.size.y * 0.4
-			for r in here.get_parent().get_children():
-				if r.position.y >= top:
-					sc.scroll_vertical = int(r.position.y)
+			var top: float = l.y - _view * 0.4
+			for o in _lines:
+				if o.y >= top:
+					y = o.y
 					break
+	var bar := sc.get_v_scroll_bar()
+	bar.max_value = maxf(bar.max_value, high)   # it learns how long the list is only when it is laid out
+	bar.page = _view
+	sc.scroll_vertical = y
+	_list_y = clampi(y, 0, maxi(0, high - int(_view)))
+	_show_lines(_list_y)
 
 
 func _bar(sc: ScrollContainer) -> void:
@@ -729,6 +842,7 @@ func _list_row(p: Dictionary) -> Control:
 	_lay(b, h, 8)
 	b.pressed.connect(func():
 		id = p.id
+		_unfold()   # found by its name in a folded chapter
 		w.rebuild(false))
 	return b
 
@@ -940,8 +1054,13 @@ func _turner() -> void:
 		if found[i].id == id:
 			at = i
 	for d in [-1, 1]:
-		var side := found.filter(func(p): return (int(p.n) - here) * d > 0)
-		var to: String = "" if side.is_empty() else side[0 if d > 0 else -1].id
+		var to := ""
+		if at >= 0:   # as the list stands: typed words put names first
+			to = found[at + d].id if at + d >= 0 and at + d < found.size() else ""
+		else:
+			var side := found.filter(func(p): return (int(p.n) - here) * d > 0)
+			side.sort_custom(func(a, b): return (int(a.n) - int(b.n)) * d < 0)
+			to = "" if side.is_empty() else side[0].id
 		var says := "Previous" if d < 0 else "Next"
 		var into := ""
 		if to == "" and by.has("chapter") and by.get("seen", "") == "" and by.get("words", "") == "":
@@ -956,6 +1075,7 @@ func _turner() -> void:
 				by = {"chapter": into}
 				_list_y = 0
 			id = to
+			_unfold()
 			w.rebuild(false))
 		if to == "":
 			_off(b)

@@ -218,6 +218,7 @@ func checks() -> Array:
 		["Behaviour Book", "book_front", "The book's cover and contents", "Run clears the book, ticks two pages and opens one. Contents: the cover, six chapters with how many are seen, the New chip, ways in by stamp and critter. Every one opens a list that holds what it says. Put my own book back undoes it.", "book:check"],
 		["Behaviour Book", "book_pages", "A page seen, one not, one locked", "A page seen plays its scene by itself and again on Watch again, with its stamp. One not seen is a shadow with how to see it. As the free edition, a page that needs a dragon says so, with Get the full edition.", "book:check"],
 		["Behaviour Book", "book_notes", "The book's notes", "Run shows a new page's note and one for three stamps. A click on the first opens its page, on the second the book's front. On the desk they come at most every ten minutes, but for the first page ever and Legendary ones.", "book:note"],
+		["Behaviour Book", "book_big", "The book grown to 400 pages", "Run copies its pages under made-up names until there are 400, most of them seen. Open the book: the chapters are folded but the one it is open at, and a click on a name folds or unfolds it. It opens, scrolls and turns as fast as today's. Typing part of a name puts the pages of that name first. Put my own book back undoes it.", "book:big"],
 		["Behaviour Book", "book_seen", "What is seen on the desk is ticked", "Clear the book, then Play pair: when the scene ends, its page is seen. Pause half-way through one, and it is not.", ""],
 	])
 	return out
@@ -465,7 +466,7 @@ func _book_card() -> Control:
 	var pages := Book.pages()
 	r.add_child(K.dropdown(pages.map(func(p): return p.name), book_i, func(i): book_i = i))
 	for e in [["Tick it", "tick"], ["Tick it at its best", "best"], ["Tick every page", "all"],
-			["Clear the book", "clear"], ["Put my own book back", "back"], ["Its notes", "note"]]:
+			["Clear the book", "clear"], ["Put my own book back", "back"], ["Its notes", "note"], ["Make it 400 pages", "big"]]:
 		r.add_child(K.button(e[0], "bs", "", true, func(): A().book(e[1], Book.pages()[book_i].id if e[1] in ["tick", "best"] else "")))
 	return _panel(r)
 

@@ -206,6 +206,10 @@ static func _build() -> void:
 				mp["flag"] = MOMENTS[m][1]
 				out.append(mp)
 				break
+	lay_out(out)
+
+
+static func lay_out(out: Array) -> void:
 	# In chapter order, keeping the tables' order within each.
 	var sorted := []
 	for ch in CHAPTERS:
@@ -451,6 +455,15 @@ static func find(seen: Dictionary, by := {}) -> Array:
 	# The pages that answer every filter given, in the book's order:
 	# chapter, critter (who can be in it), stamp (the one it carries, or for
 	# a page not seen the least it would) and seen ("seen", "not", "new").
+	# Typed words put the pages with them in their names before the rest.
+	var ask: String = by.get("words", "")
+	var out := _found(seen, by)
+	if ask.strip_edges() == "":
+		return out
+	return out.filter(func(p): return named(p, ask)) + out.filter(func(p): return not named(p, ask))
+
+
+static func _found(seen: Dictionary, by: Dictionary) -> Array:
 	return pages().filter(func(p):
 		var got: bool = seen.has(p.id)
 		if by.get("chapter", "") != "" and p.chapter != by.chapter:
@@ -474,11 +487,17 @@ static func _says(p: Dictionary, words: String) -> bool:
 	# Whether a page answers to typed words: its name, how to see it, what
 	# the move is called in the game and who can be in it. Not its line,
 	# which is for whoever has seen it.
-	var ask := words.strip_edges().to_lower()
-	if ask == "":
-		return true
-	var on := " ".join([p.name, p.hint, p.act] + p.who.map(func(side): return " ".join(side))).to_lower().replace("_", " ")
-	return Array(ask.split(" ", false)).all(func(one): return one in on)
+	if not p.has("on"):
+		p["on"] = " ".join([p.name, p.hint, p.act] + p.who.map(func(side): return " ".join(side))).to_lower().replace("_", " ")
+	return _all_in(words, p.on)
+
+
+static func named(p: Dictionary, words: String) -> bool:
+	return _all_in(words, str(p.name).to_lower())
+
+
+static func _all_in(words: String, text: String) -> bool:
+	return Array(words.to_lower().split(" ", false)).all(func(one): return one in text)
 
 
 static func could(p: Dictionary, out: Array) -> Array:

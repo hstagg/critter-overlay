@@ -67,7 +67,11 @@ func says(t: String) -> bool:
 
 
 func press(t: String) -> bool:
-	# The button of these words, or the row whose label they are.
+	# The button of these words, or the row whose label they are, scrolled to if
+	# it is a line of the list that does not show (only those that do are built).
+	for l in book._lines if book.id != "" else []:
+		if l.has("page") and l.page.name == t:
+			book._show_lines(l.y)
 	for n in _walk(w):
 		if n is Button and not n.disabled and (n.text == t or _walk(n).any(func(l): return l is Label and l.text == t)):
 			n.pressed.emit()
@@ -76,7 +80,7 @@ func press(t: String) -> bool:
 
 
 func list_rows() -> int:
-	return _walk(w).filter(func(n): return n is Button and n.custom_minimum_size.y == 34 and n.text == "").size()
+	return book._lines.filter(func(l): return l.has("page")).size()
 
 
 func _initialize() -> void:
@@ -147,7 +151,7 @@ func _initialize() -> void:
 
 	# Lists: by critter, by stamp, seen and not, by words.
 	check(press("Contents") and book.id == "", "back to the front")
-	check(press("Rabbit") and says("How do you do"), "what a rabbit does")
+	check(press("Rabbit") and book._lines.any(func(l): return l.has("page") and l.page.name == "How do you do"), "what a rabbit does")
 	check(list_rows() == Book.find(eco.book, {"critter": "rabbit"}).size(), "every page it can be in, a line each")
 	var part := Book.find(eco.book, {"critter": "rabbit", "chapter": "tricks"})
 	check(part.size() < Book.find(eco.book, {"chapter": "tricks"}).size() and book._heading("tricks").ends_with("%d of %d" % [part.filter(func(p): return eco.book.has(p.id)).size(), part.size()]), "a chapter's count over its list is of the rabbit's pages: " + book._heading("tricks"))
