@@ -56,3 +56,8 @@ errors, nothing jumps. One fault: the game hangs its own stars over anyone dizzy
 A fresh judge passed both game films. Small things, seen enlarged only: turtle, the mouth shuts for one picture in the sneeze (37.0 s) and two pairs of paws show for one picture
 as it dives into the shell (18.8 s); duckling, loose specks round the outline while fluffed up (30 s), a nibbled wing tip side on, and the raised foot half sinking into the belly
 in the dance (53.9 s). Not checked: whether feet slide on the ground, because the film follows the animal.
+
+Two faults the kitten's lead found, mended: `sit_together-a-in` gave the distance at its end where the game wants the one it starts from (now 168 for the duckling, 216 turtle and
+sprout, 181 hatchling), so they sat on their friend's face; and the play bow was done with both pairs of eyes shut. They look at each other now and beam in the jump.
+
+The choice of head is shown again, for the turtle and the hatchling, as he asked: `turtle_choice.py` makes the sheets and the films. A is one size, B grows.

@@ -32,3 +32,4 @@ def wardrobe():
 
 
 hung = W.hung
+REACH = {'sit_together-a-in': 216}                                               # where it STARTS: it hops nearer by itself
