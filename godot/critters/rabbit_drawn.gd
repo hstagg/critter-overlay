@@ -20,5 +20,5 @@ func choose_pace() -> String:
 
 func _aim() -> String:
 	if pace == "bound" and _pose_now() != "bound":
-		pace = "walk"
+		_set_off()
 	return super()
