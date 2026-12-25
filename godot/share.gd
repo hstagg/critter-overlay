@@ -22,6 +22,7 @@ const Raster := preload("res://raster_kit.gd")
 const KitData := preload("res://critters/kit/kit_data.gd")
 const FrameData := preload("res://critters/kit/frame_data.gd")
 const Updater := preload("res://updater.gd")
+const SaveFile := preload("res://save_file.gd")
 
 const PREFIX := "CRIT1-"
 const MAX_CODE := 16 * 1024          # characters
@@ -178,6 +179,9 @@ static func stage_install(path: String, app_version: String, staging: String) ->
 	if typeof(meta) != TYPE_DICTIONARY:
 		out.error = "That isn't a critter file."
 		return out
+	SaveFile.fit_record(meta, {"ai_made": true, "schema_version": 0.0})   # (what is of the wrong kind is left out)
+	if typeof(manifest) == TYPE_DICTIONARY:
+		SaveFile.fit_record(manifest, {"schema": 0.0, "app_min": ""})
 	out.meta = {"author": str(meta.get("author", "")).left(40), "licence": str(meta.get("licence", meta.get("license", ""))).left(40),
 		"ai_made": bool(meta.get("ai_made", false))}
 	out.name = str(meta.get("name", "Shared critter")).strip_edges().left(40)
@@ -241,6 +245,7 @@ static func _stage_kit(files: Dictionary, staging: String, out: Dictionary) -> S
 	var kit = _small_json(files.get("kit.json", PackedByteArray()))
 	if typeof(kit) != TYPE_DICTIONARY or not KitData.PLANS.has(str(kit.get("plan", ""))):
 		return "That critter file's kit is damaged."
+	SaveFile.fit_record(kit, Customs.KIT)
 	if files.has("shapes.json"):
 		var shapes = _small_json(files["shapes.json"])
 		if typeof(shapes) != TYPE_DICTIONARY:
@@ -273,8 +278,8 @@ static func _stage_kit(files: Dictionary, staging: String, out: Dictionary) -> S
 					return e
 	var pins := {}
 	for k in kit.get("pins", {}):
-		var v = kit.pins[k]
-		if typeof(v) == TYPE_ARRAY and v.size() >= 2:
+		var v: Array = SaveFile.fit(kit.pins[k], [0.0], [])
+		if v.size() >= 2:
 			pins[str(k).left(24)] = [clampf(float(v[0]), -60.0, 360.0), clampf(float(v[1]), -60.0, 360.0)]
 	var clean_kit := {"schema": 1, "plan": kit.plan, "gait": str(kit.get("gait", pl.gaits[0])) if str(kit.get("gait", "")) in pl.gaits else pl.gaits[0],
 		"pins": pins, "made_with": str(kit.get("made_with", "svg")).left(12)}
@@ -288,12 +293,13 @@ static func _stage_frames(files: Dictionary, staging: String) -> String:
 	var clips = _small_json(files.get("clips.json", PackedByteArray()))
 	if typeof(clips) != TYPE_DICTIONARY:
 		return "That critter file's clips are damaged."
+	SaveFile.fit_record(clips, Customs.CLIPS)
 	var info := {}
 	for c in FrameData.clip_names(clips.get("clips", {})):
-		var ci = clips.clips[c]
-		info[c] = {"fps": clampf(float(ci.get("fps", 8.0)) if typeof(ci) == TYPE_DICTIONARY else 8.0, 1.0, 30.0),
-			"loop": bool(ci.get("loop", true)) if typeof(ci) == TYPE_DICTIONARY else true,
-			"loops": clampi(int(ci.get("loops", 1)) if typeof(ci) == TYPE_DICTIONARY else 1, 1, 8)}
+		var ci: Dictionary = SaveFile.fit(clips.clips[c], {}, {})
+		SaveFile.fit_record(ci, Customs.CLIP)
+		info[c] = {"fps": clampf(float(ci.get("fps", 8.0)), 1.0, 30.0), "loop": bool(ci.get("loop", true)),
+			"loops": clampi(int(ci.get("loops", 1)), 1, 8)}
 		var i := 0
 		while files.has("clips/%s/%d.png" % [c, i]) and i < FrameData.MAX_FRAMES:
 			DirAccess.make_dir_recursive_absolute(staging.path_join("clips").path_join(c))
