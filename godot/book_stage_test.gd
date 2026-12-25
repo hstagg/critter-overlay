@@ -383,6 +383,30 @@ func dragon_checks() -> void:
 		check(st.holder.scale.x >= Stage.ROOM_MAX or all.size.x > 482 * 0.85 or all.size.y > 240 * 0.85, "%s: it fills the stage (%s)" % [name, all])
 		st.queue_free()
 		await process_frame
+	# Pressed again part way through, it is played from its start: the dragon's picture goes back to its rest too.
+	for name in ["clip:fire", "dragon_roll"]:
+		var two: bool = Pairs.PAIRS.has(name)
+		var st = Stage.make(name, [["hedgehog", "", ""], jade] if two else [jade], 482, 240, two)
+		root.add_child(st)
+		var d = st.stands[-1].critter
+		st.play()
+		var t := 0.0
+		while not (str(d.cur).begins_with("act-") and d.cur_t > 1.0) and t < 30.0:
+			st.step(DT)
+			t += DT
+		check(d.cur_t > 1.0, "%s: the dragon is in the middle of it" % name)
+		st.play()
+		st.step(DT)
+		check(not str(d.cur).begins_with("act-") or d.cur_t < 0.2, "%s: played again, it starts again (%s, %.1f s in)" % [name, d.cur, d.cur_t])
+		t = 0.0
+		var did := false
+		while st.playing and t < 60.0:
+			st.step(DT)
+			t += DT
+			did = did or str(d.cur).begins_with("act-")
+		check(did and not st.playing, "%s: and plays to its end (%.1f s)" % [name, t])
+		st.queue_free()
+		await process_frame
 	# Unseen, all a scene brings is a shadow, and not only its critters.
 	for name in ["dragon_campfire", "dragon_ring"]:
 		var st = Stage.make(name, [[Pairs.PAIRS[name][3][0], "", ""], jade], 482, 240)

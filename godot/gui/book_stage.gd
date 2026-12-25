@@ -403,6 +403,15 @@ func play() -> void:
 		st.critter.act_pending = ""
 		st.critter.act_after = ""
 		st.critter.paired = false
+		if "route" in st.critter:
+			# The dragon plays each clip to its end before the next: its
+			# picture goes back to its rest as well, facing as it was made.
+			st.critter.cur = "sit"
+			st.critter.cur_t = 0.0
+			st.critter.route.clear()
+			st.critter.twin = ""
+			st.critter.path_scale = Vector2.ONE
+			st.critter.face_shown = -1
 	_place_cast()
 	_clear_extras()
 	frozen = false
