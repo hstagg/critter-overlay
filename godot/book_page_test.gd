@@ -97,6 +97,73 @@ func on_key() -> String:
 	return f.get_meta("book", "") if f != null else ""
 
 
+func _allowed(eco) -> void:
+	# What the settings and the edition keep from happening is not asked for,
+	# counted or advised.
+	var had: Dictionary = eco.book
+	var s = game.settings
+	var asked := func() -> Array:
+		# Everything the front would ask for, hour by hour.
+		var out := []
+		eco.book = {"move:nap": {"first": 1, "count": 1, "best": 0, "cast": ["kitten:common"], "new": false}}
+		while true:
+			var next: Array = book.look_out_for()
+			if next.is_empty():
+				eco.book = {"move:nap": eco.book["move:nap"]}
+				return out
+			out.append(next[0].id)
+			eco.book[next[0].id] = {"first": 1, "count": 1, "best": 0, "cast": [], "new": false}
+		return out
+	game.hosts = []
+	var every: int = asked.call().size()
+	check(every == Book.pages().size() - 1, "with nothing off, every page is asked for in the end (%d)" % every)
+	for f in [["species.panda.enabled", false, "pair:panda_snuggle", "the panda is switched off"], ["world.rarity", false, "move:prance", "Rarity tiers is off"],
+			["world.pairs", false, "pair:sniff", "Pair interactions is off"], ["focus.max_out", 1, "pair:sniff", "one critter at a time"]]:
+		var was = s.value(f[0]) if not str(f[0]).begins_with("species") else true
+		s.set_value(f[0], f[1])
+		var left: Array = asked.call()
+		check(not f[2] in left and left.size() < every and "move:stretch" in left, "%s = %s: %s is not asked for" % [f[0], f[1], f[2]])
+		book.turn_to(f[2])
+		w.rebuild(false)
+		check(says(f[3]) and not says("Open the Shop") and w.overflow() == 0, "and its page says why not (%s)" % f[3])
+		if f[0] == "world.rarity":
+			book.turn_to("move:nap")
+			w.rebuild(false)
+			check(says("None come while Rarity tiers is off"), "no better stamp is promised")
+		s.set_value(f[0], was)
+	var tuned: bool = s.tuning   # tier ranges are the admin build's
+	s.tuning = true
+	s.set_value("species.kitten.tier_max", "common")
+	s.set_value("species.unicorn.enabled", false)
+	book.turn_to("move:nap")
+	w.rebuild(false)
+	check(not says("Calico kitten would") and says("would earn this page"), "nor by a critter that never comes as one (%s)" % [words().filter(func(t): return "would earn" in t)])
+	s.set_value("species.kitten.tier_max", "epic")
+	s.tuning = tuned
+	s.set_value("species.unicorn.enabled", true)
+
+	# Free: a count that can be finished, and what the full edition brought stays.
+	game.all = false
+	var open := Book.pages().filter(func(p): return not Book.locked(p, false))
+	var more: int = Book.pages().size() - open.size()
+	eco.book = {}
+	for p in open:
+		eco.book[p.id] = {"first": 1766000000, "count": 1, "best": p.points, "cast": Book.default_cast(p), "new": false}
+	book.id = ""
+	w.rebuild(false)
+	check(more > 0 and says("%d of %d pages seen" % [open.size(), open.size()]) and says("The full edition has %d more." % more), "free can finish its count")
+	check(not says("Not seen"), "and has nothing left it can't see")
+	eco.book.erase("move:nap")
+	w.rebuild(false)
+	check(press("Not seen  1") and list_rows() == 1, "Not seen lists what free can still see")
+	eco.book["move:fire"] = {"first": 1766000000, "count": 3, "best": 3, "cast": ["dragon:legendary:jade"], "new": false}
+	book.turn_to("move:fire")
+	w.rebuild(false)
+	check(says("First seen") and not says("Get the full edition"), "a dragon met before is still the player's own")
+	game.all = true
+	eco.book = had
+
+
 func _steady(eco) -> void:
 	# What is seen on the desk while the book lies open, and the keyboard in it.
 	var had: Dictionary = eco.book
@@ -457,6 +524,7 @@ func _initialize() -> void:
 			var high: float = w._body.get_child(-1).get_combined_minimum_size().y
 			check(high == book.HIGH + book.EDGE, "%s at %d is as tall as the rest: %d px" % [p.id, best, high])
 	await _steady(eco)
+	_allowed(eco)
 	# Nothing drawn for a page is kept once it closes, a page turned to twice
 	# and one sharing a critter with the last included.
 	for k in ["pair:sniff", "move:groom", "move:nap"]:

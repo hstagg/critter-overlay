@@ -48,7 +48,7 @@ const CHAPTERS := [
 	["habits", "Everyday habits", "Things most critters do by themselves, most days."],
 	["tricks", "Party tricks", "Things only one kind of critter does."],
 	["yours", "Because of you", "Things they only do because of you."],
-	["meetings", "Chance meetings", "Any two critters out at once may do these."],
+	["meetings", "Chance meetings", "Nearly any two critters out at once may do these."],
 	["friends", "Friends and rivals", "Scenes that need two particular kinds."],
 	["legends", "Legends", "Nothing here happens without a Legendary visitor."],
 ]
@@ -74,17 +74,17 @@ const BUMP := "bump"
 const WORDS := {
 	# Everyday habits
 	"move:stretch": ["The long stretch", "Everything goes forward except the back half, which stays where it was.", "Any critter, most often just after a nap. It takes its time."],
-	"move:yawn": ["A very big yawn", "Bigger than the beast it came out of. We have measured both.", "Any critter, and more of them late at night."],
-	"move:sit_and_look": ["A good look round", "Looked left. Looked right. Has reached no conclusions.", "Any critter that has stopped walking. Watch where the eyes go."],
+	"move:yawn": ["A very big yawn", "Bigger than the beast it came out of. We have measured both.", "Nearly any critter, and more of them late at night."],
+	"move:sit_and_look": ["A good look round", "Looked left. Looked right. Has reached no conclusions.", "Nearly any critter that has stopped walking. Watch where the eyes go."],
 	"move:nap": ["The nap", "Asleep in a work area during working hours. No action taken.", "Any critter. Let it sleep until it wakes by itself."],
-	"move:groom": ["Wash day", "Washed its face, then washed it again. The rest can wait.", "Any critter that can reach. Turtles and unicorns do not wash."],
-	"move:ear_flick": ["The ear flick", "A fly, possibly. Or a thought.", "Any critter except a turtle or a unicorn. It is over in a blink."],
+	"move:groom": ["Wash day", "Washed its face, then washed it again. The rest can wait.", "Any critter that can reach. Turtles, unicorns and dragons do not wash."],
+	"move:ear_flick": ["The ear flick", "A fly, possibly. Or a thought.", "Any critter except a turtle, a unicorn or a dragon. It is over in a blink."],
 	"move:tail_swish": ["The tail swish", "The front half is calm. The back half has news.", "A kitten, rabbit, squirrel, otter or unicorn. Watch the end facing away."],
-	"move:look_at_cursor": ["Pointer watching", "Eyes on the pointer. It suspects there is somebody behind it.", "Any critter. Move your pointer near one and see whose eyes follow."],
+	"move:look_at_cursor": ["Pointer watching", "Eyes on the pointer. It suspects there is somebody behind it.", "Nearly any critter. Move your pointer near one and see whose eyes follow."],
 	"move:scratch": ["That one itch", "It has found the spot. Kindly come back later.", "A kitten, rabbit, duckling or hedgehog that has stopped to see to something."],
 	"move:sneeze": ["The sneeze", "Nobody was more surprised than the nose.", "Any critter. There is a moment just before it when you can tell."],
-	"move:shake_off": ["The full shake", "Starts at the ears, leaves by the tail. We do not know where it goes after that.", "Any critter. The eyes shut first. Then stand clear."],
-	"move:listen": ["Something out there", "It heard a noise. We have agreed not to look into it.", "Any critter with its head on one side. Whatever it heard, you did not."],
+	"move:shake_off": ["The full shake", "Starts at the ears, leaves by the tail. We do not know where it goes after that.", "Nearly any critter. The eyes shut first. Then stand clear."],
+	"move:listen": ["Something out there", "It heard a noise. We have agreed not to look into it.", "Nearly any critter with its head on one side. Whatever it heard, you did not."],
 	"move:wake_up": ["Back from a nap", "Awake, in the sense that the eyes are open.", "Be there as a critter's nap ends. If it stretches, that is another page."],
 	# Party tricks
 	"move:hunt": ["The hunt", "Stalked the pointer for some time. The pointer is still at large.", "A kitten that goes low and wiggles. What comes next is quick."],
