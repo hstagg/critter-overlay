@@ -253,9 +253,9 @@ static func _stage_kit(files: Dictionary, staging: String, out: Dictionary) -> S
 	DirAccess.make_dir_recursive_absolute(staging.path_join("parts"))
 	var pl: Dictionary = KitData.PLANS[kit.plan]
 	for n in files:
-		if not n.begins_with("parts/"):
-			continue
 		var part: String = n.get_file().get_basename()
+		if n != "parts/" + n.get_file():
+			continue
 		if not (part in pl.required or part in pl.optional):
 			continue
 		match n.get_extension():
@@ -352,7 +352,7 @@ static func _stage_v2(files: Dictionary, meta: Dictionary, staging: String, out:
 			clean_meta[k] = meta[k]
 	_json(folder.path_join("meta.json"), clean_meta)
 	for n in files:
-		if n.begins_with("frames/frame_") and n.ends_with(".png"):
+		if n in range(Customs.MAX_FRAMES).map(func(i): return "frames/frame_%d.png" % i):
 			var e := _stage_png(files[n], folder.path_join("frames/" + n.get_file()), 4096)
 			if e != "":
 				out.error = e

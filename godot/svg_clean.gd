@@ -19,6 +19,7 @@ extends RefCounted
 
 const MAX_BYTES := 2 * 1024 * 1024
 const MAX_ELEMENTS := 4000
+const MAX_SHOWN := 10000             # with every <use> counted for all it repeats
 
 const ELEMENTS := ["svg", "g", "path", "circle", "ellipse", "rect", "polygon", "polyline", "line",
 	"defs", "clipPath", "mask", "linearGradient", "radialGradient", "stop", "use", "style",
@@ -125,6 +126,7 @@ static func parse(text: String) -> Dictionary:
 	var skip := 0                      # depth inside a left-out element
 	var count := 0
 	var said := {}
+	var ids := {}
 	while xml.read() == OK:
 		match xml.get_node_type():
 			XMLParser.NODE_ELEMENT:
@@ -153,6 +155,8 @@ static func parse(text: String) -> Dictionary:
 				node["guide"] = tag == "g" and normalise(layer_name(node)) in ["guide", "guides"]
 				if node.guide and not empty:
 					quiet += 1
+				if node.attrs.has("id") and not ids.has(node.attrs.id):
+					ids[node.attrs.id] = node
 				if stack.is_empty():
 					if tag != "svg":
 						out.error = "That file isn't an SVG drawing."
@@ -175,7 +179,26 @@ static func parse(text: String) -> Dictionary:
 					stack[-1].text += _safe_css(xml.get_node_data())
 	if out.root == null and out.error == "":
 		out.error = "That file isn't an SVG drawing."
+	if out.root != null and _shown(out.root, ids, {}) > MAX_SHOWN:
+		out.error = "That drawing repeats its shapes over %d times." % MAX_SHOWN
 	return out
+
+
+static func _shown(n: Dictionary, ids: Dictionary, known: Dictionary) -> int:
+	# How many shapes are drawn, each <use> with all it brings in: a few lines
+	# that each use the line before twice came to millions, and drawing them
+	# took minutes and gigabytes.
+	var sum := 1
+	for k in n.kids:
+		sum += _shown(k, ids, known)
+	if n.tag == "use":
+		var to := str(n.attrs.get("href", n.attrs.get("xlink:href", ""))).trim_prefix("#")
+		if ids.has(to):
+			if not known.has(to):
+				known[to] = MAX_SHOWN + 1   # (while it is counted: one that uses itself)
+				known[to] = _shown(ids[to], ids, known)
+			sum += known[to]
+	return mini(sum, MAX_SHOWN + 1)
 
 
 static func _inside(xml: XMLParser) -> bool:

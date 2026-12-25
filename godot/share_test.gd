@@ -99,10 +99,13 @@ func _init() -> void:
 	var pic := Image.create(120, 120, false, Image.FORMAT_RGBA8)
 	pic.fill_rect(Rect2i(20, 20, 80, 90), Color(0.5, 0.6, 0.9))
 	v2["frames/frame_0.png"] = pic.save_png_to_buffer()
+	v2["frames/frame_%d.png" % Customs.MAX_FRAMES] = v2["frames/frame_0.png"]
 	var v2file := ProjectSettings.globalize_path(root.path_join("old.critter"))
 	zip_of(v2file, v2)
 	var sv := Share.stage_install(v2file, "3.1.1", root.path_join("staging"))
 	check(sv.error == "" and sv.v2, "a v2.0 file is recognised (%s)" % sv.error)
+	var sent := Array(DirAccess.get_directories_at(sv.folder)).map(func(d): return Array(DirAccess.get_files_at(sv.folder.path_join(d).path_join("frames"))))
+	check(sent == [["frame_0.png"]], "only the pictures it can use are read (%s)" % [sent])
 	var vid := Share.install(sv)
 	check(vid != "" and Customs.kind(Customs.all[vid]) == "sticker" and Customs.all[vid]["name"] == "Old friend", "and installs as a sticker")
 

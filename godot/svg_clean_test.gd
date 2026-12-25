@@ -90,6 +90,15 @@ func _init() -> void:
 		many += '<path d="M0 0h1v1z"/>'
 	many += "</svg>"
 	check(Clean.clean(many).error != "", "50,000 paths are refused")
+	var doubled := func(levels: int) -> String:
+		var d := HEAD + '<defs><g id="g0">' + DOT + "</g>"
+		for i in levels:
+			d += '<g id="g%d"><use href="#g%d"/><use href="#g%d"/></g>' % [i + 1, i, i]
+		return d + '</defs><use href="#g%d"/></svg>' % levels
+	check(Clean.clean(doubled.call(40)).error.contains("repeats"), "a drawing that doubles itself 40 times is refused")
+	check(Clean.clean(HEAD + '<g id="a"><use href="#a"/></g></svg>').error.contains("repeats"), "and one that uses itself")
+	check(draws(Clean.clean(doubled.call(6)).svg), "64 repeats are not")
+	check(draws(Clean.clean(HEAD + '<g id="head"><g id="head">' + DOT + "</g></g></svg>").svg), "nor two things with one name")
 	var big := HEAD + "<!--" + "x".repeat(10 * 1024 * 1024) + "--></svg>"
 	check(Clean.clean(big).error.contains("2 MB"), "10 MB is refused")
 	check(Clean.clean("<html><body>hi</body></html>").error != "", "not an SVG is refused")
