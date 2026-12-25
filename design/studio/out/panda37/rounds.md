@@ -156,9 +156,25 @@ Judge: the two heads side by side SHOW; the panda and the unicorn together SHOW;
 | The sprig lies across the cheek and hides the lick | cold read, judge | left | it lies there on today's too; its leaf points the other way now, so he is asked (`panda-2-bamboo.png`) |
 | The far eye goes in one step as it leans in to wash | judge | to look at | |
 | A red strap flashes behind the scarf panda's neck for three frames as it lies down | critic | defect | the scarf goes beside its cheek only once it sleeps |
-| The bib and the tie vanish in one frame as it falls asleep | critic | defect | the scarf slides earlier; the tie slips away under it as it lies down, and comes back as it gets up |
+| The bib and the tie vanish in one frame as it falls asleep | critic | defect | the scarf slides earlier; the tie slipped away under it, which was worse (below) |
 | A cheek patch wipes out the paw the bamboo panda licks | critic | defect | no patch during the lick |
 | The scarf's top is cut off as the tickle starts and ends | critic | defect | one frame less of it; a thin white band is left for a frame |
 | The sprig is cut flat at the floor in the somersault | critic | left | half a second, small at real size |
-| The tail's root jumps for five frames in the unicorn's swish | critic | to look at | |
+| The tail's root jumps for five frames in the unicorn's swish | critic | defect | the first swing is lower: at its height the tail stood out sideways like an arm |
 | The new head: 3% wider front on than side on, the old one 6% | critic, measured | good | |
+
+A new judge, on the mended films: the unicorns SHOW; the two together SHOW; the pandas NOT YET, for the tie.
+
+| What was seen | Ruling | What was done |
+|---|---|---|
+| The tie slides off as it lies down: the collar opens into a loop, sinks through the floor and is gone | defect, and my own cure's fault | no trick at all: it stays tucked under the chin, and its tip lies on the paw while it sleeps |
+| Upside down in the somersault the hats are cut flat at the floor | left | three tenths of a second |
+| The scarf and the tie are out of sight in the somersault | left | they are between its chin and its belly |
+| The scarf slides round as it falls asleep, as if by itself | left | under the chin it would be hidden; better than gone |
+| One eye opens first as the snuggle ends | meant | |
+| Sitting moves are held for two pictures, walking for one | the kit's way | |
+| The unicorn's glasses look thin and broken; what the neon one wears is hardly seen | to look at | |
+
+The mended tie was checked on sheets and in the film, not by a judge again.
+
+**The unicorn's nose.** Two noses, a swept fringe and two softer joins tried on it. The fringe hardly showed. A nose 20 units further out, joined softly (`k=40`), reads as a pony from the side and leaves the front as it was: offered as B (`unicorn-3-nose.png` and `.mp4`). Drawn for five clips in one colour only.
