@@ -13,7 +13,10 @@ const Species := preload("res://species.gd")
 const Settings := preload("res://settings.gd")
 const Fixtures := preload("res://critters/kit/fixtures.gd")
 const Damage := preload("res://test_data/damage.gd")
+const KitImport := preload("res://kit_import.gd")
+const KitScreen := preload("res://gui/kit_screen.gd")
 const STORE := "user://damaged_homemade_test"
+const HEAD := {"cx": 150.0, "cy": 190.0, "rx": 60.0, "ry": 50.0, "top": 140.0, "chin": 240.0, "side": 0.8}
 
 var fails := 0
 var checks := 0
@@ -27,6 +30,12 @@ class World extends Node:
 	var right_x := 2000.0
 	func mouse_local() -> Vector2:
 		return Vector2(400, 200)
+
+
+class Win extends Window:
+	# What kit_screen.gd asks of the Settings window.
+	func rebuild(_anim := true) -> void:
+		pass
 
 
 func check(ok: bool, what: String) -> void:
@@ -64,6 +73,10 @@ func run() -> void:
 		"enabled": true, "sound": "otter", "made": 1700000000, "from": "x", "seen": {"first": 1700000000, "count": 3}})
 	Fixtures.blob_kit(STORE.path_join("slime"), "slime")
 	Fixtures.pixel_cat(STORE.path_join("cat"), true, true)
+	# Its joints were dragged and its head measured, as a drawing brought in has it.
+	var slime: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(STORE.path_join("slime/kit.json")))
+	slime.merge({"moved": {"tail": [206, 248], "head": [150, 190]}, "head": HEAD})
+	put(STORE.path_join("slime/kit.json"), JSON.stringify(slime))
 	Customs.load_all()
 	check(Customs.all.size() == 4, "four homemade critters to start with (%s)" % [Customs.all.keys()])
 
@@ -79,11 +92,23 @@ func run() -> void:
 				damage.fault("the one beside it is gone", case)
 			if Species.custom.has(id):
 				use(id, damage, case)
-			elif not (top in ["kind", "plan"] or (top == "pins" and (not case.begins_with("pins.") or case.ends_with("missing")))):   # without these it can't be drawn: left on the disk, and said in the log
+			elif not (top in ["kind", "plan"] or (top == "pins" and (case.contains("is a table") or case.ends_with("is table") or case.ends_with("missing")))):   # without these it can't be drawn: left on the disk, and said in the log
 				damage.fault("it did not load", case)
 			Customs._forget(id))
 		check(damage.faults.is_empty(), "%s of %s: %s" % [job[1], id, damage.summary()])
 		put(path, good)
+
+	# A still has no folder of frames to count.
+	var still := STORE.path_join(beside.trim_prefix("custom:")).path_join("custom.json")
+	var kept := FileAccess.get_file_as_string(still)
+	var counting := Damage.new()
+	counting.each({"frames": 0}, func(d: Dictionary, _top: String, case: String):
+		put(still, JSON.stringify(JSON.parse_string(kept).merged(d, true)).replace(":inf", ":1e999"))
+		Customs.load_all()
+		if Customs.frames(beside).size() != 1:
+			counting.fault("a still lost its picture", case))
+	check(counting.faults.is_empty(), "a still: %s" % counting.summary())
+	put(still, kept)
 
 	# The list of its clips can't be read at all: its drawings still can.
 	put(STORE.path_join("cat/clips.json"), "{\"clips\":")
@@ -114,6 +139,13 @@ func use(id: String, damage: RefCounted, case: String) -> void:
 		damage.fault("it lost a clip", case)
 	if Customs.kind(Customs.all[id]) == "sticker" and Customs.frames(id).size() != 2 and case != "frames is missing":
 		damage.fault("it lost its animation", case)
+	if Customs.kind(Customs.all[id]) == "kit":
+		var win := Win.new()
+		var screen := KitScreen.new(win, null)
+		screen.start(id)   # Bring in a new version
+		KitImport.with_moved({"plan": "blob", "pins": {"eyes": [148, 198], "tail": [210, 250]}}, screen.moved)
+		KitImport.adjusted_head(HEAD, KitImport.head_adj_between(HEAD, screen.keep_head))
+		win.free()
 	if not c.position.is_finite() or c.critter_scale < 0.1 or c.critter_scale > 2.0:
 		damage.fault("drawn at no size, or nowhere", case)
 	c.free()

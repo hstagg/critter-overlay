@@ -77,7 +77,7 @@ static func fit(v: Variant, like: Variant, fallback: Variant) -> Variant:
 		return clampf(v, -9e15, 9e15) if (v is float or v is int) and not is_nan(v) else fallback
 	if typeof(v) != typeof(like):
 		return fallback
-	if like is Array:
+	if like is Array and not like.is_empty():
 		return v.map(func(x): return fit(x, like[0], null)).filter(func(x): return x != null)
 	if like is Dictionary and not like.is_empty():
 		var out := {}

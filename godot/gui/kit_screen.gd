@@ -110,7 +110,7 @@ func start(id := "") -> void:
 		var km = d.get("_kit", {}).get("moved", {})
 		moved = km.duplicate(true) if typeof(km) == TYPE_DICTIONARY else {}
 		var kh = d.get("_kit", {}).get("head", {})
-		keep_head = kh if typeof(kh) == TYPE_DICTIONARY else {}
+		keep_head = kh if typeof(kh) == TYPE_DICTIONARY and kh.has_all(["cx", "cy", "rx", "ry"]) else {}
 		var src = JSON.parse_string(FileAccess.get_file_as_string(str(d["_dir"]).path_join("source.json"))) \
 			if FileAccess.file_exists(str(d["_dir"]).path_join("source.json")) else null
 		if typeof(src) == TYPE_DICTIONARY and FileAccess.file_exists(str(src.get("path", ""))):
