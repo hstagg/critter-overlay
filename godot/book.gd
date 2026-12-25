@@ -144,6 +144,8 @@ const POSES := {
 	"move:tail_swish": 0.15, "move:sneeze": 0.85, "move:prance": 0.02, "pair:near_miss": 0.85,
 	# As they meet: a ball has no eyes to see it by, and two that have bumped are one shape.
 	"pair:hedgehog_defence": 0.0, "pair:bump": 0.0,
+	# The dragon has no eyes to know it by: its head clear of its own flame, and of whoever it is with.
+	"move:fire": 0.8, "pair:dragon_acorn": 0.35, "pair:dragon_floss": 0.2, "pair:dragon_aurora": 0.35, "pair:dragon_ring": 0.05,
 }
 
 static var _pages: Array = []

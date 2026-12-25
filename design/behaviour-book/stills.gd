@@ -27,6 +27,7 @@ const CASTS := {
 func _initialize() -> void:
 	var out: String = OS.get_cmdline_user_args()[0]
 	DirAccess.make_dir_recursive_absolute(out)
+	preload("res://gui/controls.gd").c = preload("res://gui/palette.gd").colours(true)
 	var kind: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
 	var rows := []
 	for p in Book.pages():
