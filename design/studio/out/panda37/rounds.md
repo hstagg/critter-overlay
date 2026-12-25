@@ -155,3 +155,10 @@ Judge: the two heads side by side SHOW; the panda and the unicorn together SHOW;
 | One eye open, one shut, as the snuggle ends | cold read | meant | it wakes one eye first |
 | The sprig lies across the cheek and hides the lick | cold read, judge | left | it lies there on today's too; its leaf points the other way now, so he is asked (`panda-2-bamboo.png`) |
 | The far eye goes in one step as it leans in to wash | judge | to look at | |
+| A red strap flashes behind the scarf panda's neck for three frames as it lies down | critic | defect | the scarf goes beside its cheek only once it sleeps |
+| The bib and the tie vanish in one frame as it falls asleep | critic | defect | the scarf slides earlier; the tie slips away under it as it lies down, and comes back as it gets up |
+| A cheek patch wipes out the paw the bamboo panda licks | critic | defect | no patch during the lick |
+| The scarf's top is cut off as the tickle starts and ends | critic | defect | one frame less of it; a thin white band is left for a frame |
+| The sprig is cut flat at the floor in the somersault | critic | left | half a second, small at real size |
+| The tail's root jumps for five frames in the unicorn's swish | critic | to look at | |
+| The new head: 3% wider front on than side on, the old one 6% | critic, measured | good | |
