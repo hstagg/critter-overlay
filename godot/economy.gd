@@ -456,13 +456,14 @@ func import_v2_seen(seen: Dictionary) -> void:
 			v2_custom_seen[name] = seen[name]   # for when custom critters come back
 			continue
 		var id: String = "duckling" if name == "duck" else str(name)
-		for tier in seen[name]:
+		var met: Dictionary = SaveFile.fit(seen[name], {"": 0.0}, {})
+		for tier in met:
 			if not tier in TIERS and tier != "uncommon":
 				continue   # (an Uncommon is folded into Common by fold_old_tiers)
 			var key := "%s:%s" % [id, tier]
 			if not collection.has(key):
 				collection[key] = {"first": int(now()), "count": 0}
-			collection[key]["count"] += int(seen[name][tier])
+			collection[key]["count"] += int(met[tier])
 	save()
 
 

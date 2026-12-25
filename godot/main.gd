@@ -809,11 +809,7 @@ func put_out(pid: String, out: bool) -> void:
 
 static func _v2_settings() -> Dictionary:
 	# v2.0 kept its settings in %APPDATA%\CritterOverlay\settings.json.
-	var path := OS.get_environment("APPDATA").path_join("CritterOverlay").path_join("settings.json")
-	if not FileAccess.file_exists(path):
-		return {}
-	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return d if typeof(d) == TYPE_DICTIONARY and d.has("animals") else {}
+	return Settings.read_v2(OS.get_environment("APPDATA").path_join("CritterOverlay").path_join("settings.json"))
 
 
 func _first_critters() -> void:

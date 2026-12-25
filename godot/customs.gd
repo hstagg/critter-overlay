@@ -847,6 +847,8 @@ static func carry_over(from_dir: String, v2_seen: Dictionary) -> int:
 		var meta = JSON.parse_string(_read(folder.path_join("meta.json")))
 		if typeof(meta) != TYPE_DICTIONARY:
 			continue
+		SaveFile.fit_record(meta, {"name": "", "size_multiplier": 0.0, "speed_multiplier": 0.0, "frame_count": 0.0,
+			"procedural_animation": true, "trail_palette": [[0.0]]})
 		var pics := _v2_pictures(folder, meta)
 		if pics.is_empty():
 			printerr("CUSTOM v2.0 critter without a picture: ", folder)
