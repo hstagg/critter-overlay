@@ -255,6 +255,46 @@ func _initialize() -> void:
 	await process_frame
 	await process_frame
 	check(not Critter._textures.has("kitten/snow"), "and let go when the page closes")
+	# While the pages turn the last few sets stay, so a page turned back to
+	# does not draw its critters again; all go with the book.
+	var turned := []
+	var was = null
+	for v in [["kitten", "snow"], ["rabbit", "lop"], ["kitten", "calico"], ["panda", ""], ["otter", ""], ["squirrel", ""], ["hedgehog", ""], ["turtle", ""], ["duckling", ""]]:
+		if not Critter._textures.has(v[0] if v[1] == "" else "/".join(v)):
+			turned.append(v[0] if v[1] == "" else "/".join(v))
+		var next = Stage.make("groom", [[v[0], v[1], ""]], 300, 220, false)
+		root.add_child(next)
+		if was != null:
+			was.queue_free()
+		was = next
+		for i in 3:
+			await process_frame
+	var left := turned.filter(func(k): return Critter._textures.has(k))
+	check(turned.size() > Stage.KEEP and left == turned.slice(-Stage.KEEP), "the last %d sets stay while the pages turn: %s of %s" % [Stage.KEEP, left, turned])
+	was.queue_free()
+	for i in 3:
+		await process_frame
+	check(not turned.any(func(k): return Critter._textures.has(k)), "and go when the book is left")
+
+	# An unseen page's shadow: gone to a little each frame, the same moment.
+	var soon = Stage.make("near_miss", [["kitten", "", ""], ["rabbit", "", ""]], 482, 256)
+	root.add_child(soon)
+	soon.freeze_soon(0.5)
+	check(not soon.frozen and not soon.holder.visible, "nothing shows on the way to a shadow's moment")
+	var longest := 0
+	for i in 600:
+		if soon.frozen:
+			break
+		var from := Time.get_ticks_usec()
+		soon._go_on(1199)
+		longest = maxi(longest, Time.get_ticks_usec() - from)
+	check(soon.frozen and soon.holder.visible and soon._progress() >= 0.5, "it gets there (%.2f)" % soon._progress())
+	check(longest < 200000, "no frame waits long for it (%d ms)" % (longest / 1000))
+	soon.play()
+	check(soon.playing and not soon.frozen, "and it can still be played")
+	soon.queue_free()
+	await process_frame
+
 	# One that is still drawn elsewhere stays.
 	var keep = Stage.make("groom", [["rabbit", "lop", ""]], 300, 220, false)
 	root.add_child(keep)
@@ -369,6 +409,18 @@ func dragon_checks() -> void:
 			t += DT
 			bit = bit or ring.stands[0].critter.cur == "twin-bite"
 		check(bit and not ring.playing, "the nip: shown every time (%d, %.1f s)" % [i, t])
+	# A shadow of a flight: no frame does it all, or waits for a sheet.
+	var sky = Stage.make("dragon_aurora", [[Pairs.PAIRS["dragon_aurora"][3][0], "", ""], jade], 482, 240)
+	root.add_child(sky)
+	sky.shade(Color.PURPLE)
+	sky.freeze_soon(0.5)
+	var frames := 0
+	while not sky.frozen and frames < 4000:
+		frames += 1
+		sky._go_on(1199)
+		await process_frame
+	check(sky.frozen and frames > 3, "the aurora's shadow comes in %d frames" % frames)
+	sky.queue_free()
 	# Its sheets are big: page after page, they do not pile up.
 	var held: int = ring.stands[0].critter.loaded().size()
 	ring.queue_free()

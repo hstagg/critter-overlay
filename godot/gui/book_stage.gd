@@ -21,10 +21,13 @@ extends SubViewportContainer
 ## (confetti, a dizzy one's stars).
 ##
 ## freeze() stops the scene at one moment instead: an unseen page's shadow.
+## The way there is the scene itself, up to 40 s of it, so on a page it is
+## gone through a little each frame (freeze_soon()) and shown when it stands.
 ##
-## The art it alone loaded is let go when it
-## is freed (critter.gd trim_art): a page left open on a Rare kitten does not
-## keep the Rare kitten's pictures for the rest of the session.
+## The art it alone loaded is let go when the book is left (critter.gd
+## trim_art): a Rare kitten's page does not keep its pictures for the rest of
+## the session. While the pages turn the last KEEP sets stay, about 5 MB each,
+## so turning to and fro does not draw the same critters again every time.
 
 const Species := preload("res://species.gd")
 const Pairs := preload("res://pairs.gd")
@@ -42,6 +45,8 @@ const RUN_OFF := 100.0             # what the one that gets away needs to get aw
 const CREEP := 30.0                # the shorter walk of the one after it, who has a pounce to come,
 const CLEAR := 34.0                # and how far short of the side it stops: away, not up against the wall
 const LIDS := Color("#2B2330")     # a shadow's shut eyes: the darkest any species draws its own
+const KEEP := 6                    # art sets kept while the pages turn
+const SLICE := 8000                # us a frame for the way to a shadow's moment
 const SWEEP := 2.0                 # s since a big sheet was drawn, when it is let go of
 const MARGIN := 10.0               # px kept clear at the stage's edges
 const UNDER := 16.0                # and under the feet: a roll or a kick dips below them
@@ -92,10 +97,14 @@ var _blink := 2.0                  # s until the shadows blink (shade())
 var _shade := false
 var _dusk := Color.BLACK           # and their colour
 var _quick := false                # freeze(): on the way to its moment
+var _aim := -1.0                   # that moment, while freeze_soon() is still going there
+var _steps := 0                    # and how far it has gone
 var _bits := []                    # confetti in the air
 var _stars := []                   # round a dizzy one's head
 var _shower := -1.0                # the celebration already showered, by its length
-static var _loaded := {}           # art the stages loaded, that nothing had drawn before: theirs to let go
+static var _loaded := {}           # art the stages loaded, that nothing had drawn before: theirs to let go; the last used is last
+static var _up := 0                # stages on show
+static var _big := {}              # the instance ids of their dragons
 
 
 class Desk extends RefCounted:
@@ -193,6 +202,9 @@ func _build(name: String, cast: Array, w: int, h: int, for_two: bool) -> void:
 	for key in Critter._textures:
 		if not before.has(key):
 			_loaded[key] = true
+	for st in stands:
+		if _loaded.erase(st.critter.art_key()):
+			_loaded[st.critter.art_key()] = true
 	if cast.any(func(c): return Species.row(str(c[0])).has("window")) and (solo or ROOM.has(scene)):
 		_give_room(w, h, ROOM.get(scene, ROOM[""]))
 	else:
@@ -251,6 +263,18 @@ func _gap() -> float:
 	return float(Pairs.PAIRS[scene][5]) if Pairs.PAIRS.has(scene) else 64.0
 
 
+static func ready_for(cast: Array) -> bool:
+	# Whether it can be built at once. The dragon's first sheet takes a quarter
+	# of a second to read: asked for here, off the main thread.
+	var there := true
+	for c in cast:
+		var kind = Species.DATA[str(c[0])]["script"]
+		if Species.row(str(c[0])).has("window"):
+			kind.ask(str(c[2]), "sit")
+			there = there and not kind.reading()
+	return there
+
+
 static func room_for(name: String, for_two: bool, cast: Array) -> Vector2:
 	# How much of the desk the scene needs, px at zoom 1: the critters, the
 	# gap between them, a little walk and the room over their heads.
@@ -300,6 +324,8 @@ func _stand(c: Array, z: float) -> Stand:
 	if item != "":
 		cr.wear([item])
 	st.critter = cr
+	if cr.has_method("sweep"):
+		_big[cr.get_instance_id()] = true
 	return st
 
 
@@ -380,6 +406,8 @@ func play() -> void:
 	_place_cast()
 	_clear_extras()
 	frozen = false
+	_aim = -1.0
+	holder.visible = true
 	plays += 1
 	playing = true
 	if solo:
@@ -444,7 +472,7 @@ func step(delta: float) -> void:
 	for st in stands:
 		st.critter.tick(delta)
 		st.place()
-		if not _quick:
+		if not _quick:   # at rest too: a tail goes on swaying
 			_keep_on(st)
 	if solo:
 		_extras(delta)
@@ -513,13 +541,41 @@ func _rest() -> void:
 func freeze(part: float) -> void:
 	# The scene stopped `part` of the way through (0 to 1): what an unseen
 	# page shows. Walking over does not count: the act is the scene.
+	freeze_soon(part)
+	while _aim >= 0.0:
+		_go_on(1200)
+
+
+func freeze_soon(part: float) -> void:
+	# The same, over as many frames as it takes: nothing shows until it stands.
 	play()
-	_quick = true   # nobody sees the way there, and all of it is this one frame
-	for i in 1200:
-		if not playing or _progress() >= part:
+	_aim = part
+	_steps = 0
+	holder.visible = false
+
+
+func _go_on(most: int) -> void:
+	_quick = true   # nobody sees the way there
+	var from := Time.get_ticks_usec()
+	for i in most:
+		if not playing or _progress() >= _aim or _steps >= 1200:
+			_stand_still()
+			break
+		if most < 1200 and (Time.get_ticks_usec() - from > SLICE or _reading()):
 			break
 		step(1.0 / 30.0)
+		_steps += 1
 	_quick = false
+
+
+func _reading() -> bool:
+	return stands.any(func(st): return st.critter.has_method("reading") and st.critter.reading())
+
+
+func _stand_still() -> void:
+	_quick = false
+	_aim = -1.0
+	holder.visible = true
 	for st in stands:
 		_keep_on(st)
 	playing = false
@@ -655,10 +711,15 @@ func _wink(delta: float) -> void:
 func _process(delta: float) -> void:
 	if stands.is_empty() or not is_visible_in_tree() or get_window().mode == Window.MODE_MINIMIZED:
 		return
+	if _aim >= 0.0:
+		_go_on(1199)
+		return
 	if frozen:
 		if _shade:
 			_wink(delta)
 		return
+	if _reading():
+		return   # a sheet on its way: the scene waits for it, not the app
 	_step += delta
 	if _step < 1.0 / FPS:
 		return
@@ -667,7 +728,12 @@ func _process(delta: float) -> void:
 	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
+func _enter_tree() -> void:
+	_up += 1
+
+
 func _exit_tree() -> void:
+	_up -= 1
 	# The page closed: the pair ends (its props fade with it) and the art only
 	# this stage drew is let go.
 	for p in pairs.active.duplicate():
@@ -689,11 +755,16 @@ func _exit_tree() -> void:
 
 
 static func _sweep(kind: Script) -> void:
+	for i in _big.keys():
+		if not is_instance_id_valid(i):
+			_big.erase(i)
+	if kind._about > _big.size():
+		return   # one is out on the desk, and what it is about to draw is among them: main.gd lets go of the rest within a minute
 	kind.sweep(Time.get_ticks_msec() / 1000.0 + float(kind.RELEASE_AFTER) - SWEEP)
 
 
 static func let_go_art() -> void:
-	Critter.trim_art(_loaded.keys())
+	Critter.trim_art(_loaded.keys().slice(0, -KEEP) if _up > 0 else _loaded.keys())
 	for key in _loaded.keys():
 		if not Critter._textures.has(key):
 			_loaded.erase(key)

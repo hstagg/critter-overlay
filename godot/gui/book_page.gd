@@ -55,6 +55,8 @@ var _foot: Control = null
 var _count: Label = null           # how many the list holds, and how many are seen
 var _counts := ""
 var _nothing: Label = null         # said where a page would be, when the list is empty
+var _coming := Callable()          # its scene, while the dragon's first sheet is still being read
+var _coming_who := []
 var _stale := {}                   # pages seen since it was drawn (tend)
 var _behind := false               # drawn again while the player works in another window: nobody has looked at it
 var _strip: Control = null         # "You could see this now"
@@ -122,6 +124,7 @@ func build(body: VBoxContainer) -> void:
 	body.add_child(tabs(w, 1))
 	_shut_away = false
 	_stale = {}
+	_coming = Callable()
 	_strip = null
 	# The keyboard stays on what was pressed, or goes to the open page's line.
 	var on := w.gui_get_focus_owner()
@@ -184,6 +187,7 @@ func tend(delta: float) -> void:
 			_lay_lines(Book.find(seen(), by))
 			_show_lines(_list_y)
 			_turner()
+	_come()
 	_strip_in -= delta
 	if id == "" and _strip_in <= 0.0:
 		_strip_in = 3.0
@@ -983,17 +987,36 @@ func _scene(p: Dictionary, got: bool) -> Control:
 		cast = Book.default_cast(p)
 	if not cast.all(func(k): return Species.has(Book.unpack(str(k))[0])):
 		return well   # a kind this version does not have
-	stage = Stage.make(p.act, cast.map(func(k): return Book.unpack(str(k))), int(STAGE.x), int(STAGE.y), p.who.size() > 1)
+	var who := cast.map(func(k): return Book.unpack(str(k)))
+	for u in who:
+		if u[2] == "" and Species.row(u[0]).has("window"):
+			u[2] = Species.variants(u[0])[0]   # any colour will do for a shadow, and its sheets are read once
+	_coming = _put_stage.bind(well, p, got, who)
+	_coming_who = who
+	_come()
+	return well
+
+
+func _come() -> void:
+	if _coming.is_valid() and Stage.ready_for(_coming_who):
+		var put := _coming
+		_coming = Callable()
+		put.call()
+
+
+func _put_stage(well: Control, p: Dictionary, got: bool, who: Array) -> void:
+	if not is_instance_valid(well):
+		return
+	stage = Stage.make(p.act, who, int(STAGE.x), int(STAGE.y), p.who.size() > 1)
 	stage.promised = Book.MOMENTS[p.id.trim_prefix("moment:")][2] if p.kind == "moment" else ""
 	stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER   # never stretched: a wider page is more stage around it
 	stage.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	well.add_child(stage)
 	if got:
 		stage.ready.connect(stage.play)
 	else:
 		stage.shade(_dusk())
-		stage.ready.connect(stage.freeze.bind(float(Book.POSES.get(p.id, 0.5))))
-	return well
+		stage.ready.connect(stage.freeze_soon.bind(float(Book.POSES.get(p.id, 0.5))))
+	well.add_child(stage)
 
 
 static func _dusk() -> Color:

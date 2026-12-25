@@ -83,6 +83,15 @@ func list_rows() -> int:
 	return book._lines.filter(func(l): return l.has("page")).size()
 
 
+func come() -> void:
+	# A dragon's page: its scene comes when its first sheet has been read.
+	for i in 2000:
+		if is_instance_valid(book.stage) and not book.stage.is_queued_for_deletion():
+			return
+		book.tend(0.01)
+		await process_frame
+
+
 func on_key() -> String:
 	var f = w.gui_get_focus_owner()
 	return f.get_meta("book", "") if f != null else ""
@@ -128,6 +137,7 @@ func _steady(eco) -> void:
 			eco.book[page] = {"first": 1766000000, "count": 2, "best": Book.page(page).points, "cast": cast, "new": false}
 			book.turn_to(page)
 			w.rebuild(false)
+			await come()
 			check(w.overflow() == 0 and Book.fits(Book.page(page), book.stage.stands.map(func(s): return s.species)), "%s with %d of the wrong ones: played by its own" % [page, cast.size()])
 	eco.book["pair:sniff"].cast = ["griffin:epic", "kitten:common"]
 	book.turn_to("pair:sniff")
@@ -219,6 +229,9 @@ func _initialize() -> void:
 	check(press("Open the Shop") and w.page == "shop", "a hint that needs the Shop goes there")
 	w.go("book")
 	await process_frame
+	for i in 600:
+		if not book.stage.frozen:
+			book.stage._go_on(1199)
 	check(book.stage.frozen and book.stage._shade and book.stage.stands[0].critter.material != null and not book.stage.stands[0].critter.eyes.use_parent_material, "its scene is a still shadow, but for the eyes")
 	check(press("Previous") and book.id != "pair:hedgehog_defence", "Previous turns back")
 
@@ -350,6 +363,7 @@ func _initialize() -> void:
 			book.turn_to(p.id)
 			w.rebuild()
 			await process_frame
+			await come()
 			var spread: Control = book.stage
 			while spread.custom_minimum_size.y != book.HIGH:
 				spread = spread.get_parent()

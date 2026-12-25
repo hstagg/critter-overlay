@@ -161,6 +161,11 @@ static func ask(colour: String, clip_name: String) -> void:
 		_asked[key] = [WorkerThreadPool.add_task(func(): box[0] = _read(key)), box]
 
 
+static func reading() -> bool:
+	# Whether a sheet asked for is still on its way: to draw it now would wait for it.
+	return _asked.values().any(func(a): return not WorkerThreadPool.is_task_completed(a[0]))
+
+
 static func tex(colour: String, sheet_name: String) -> Texture2D:
 	# A clip's sheet in a colour: ready if it was asked for, else read now.
 	var key := colour + "/" + sheet_name
