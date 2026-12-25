@@ -2,7 +2,7 @@ extends SceneTree
 ## Pictures and a short film of the built Behaviour Book, in the real Settings
 ## window with a stand-in game behind it (godot/book_page_test.gd's), part-way
 ## through being filled. It opens a window, so it runs on the test VM:
-##   godot --path godot --script <repo>/design/behaviour-book/shots.gd -- OUT [film|big]
+##   godot --path godot --script <repo>/design/behaviour-book/shots.gd -- OUT [film|big|found]
 ## Writes OUT/<theme>-<view>.png, and with film OUT/film/NNNN.jpg at 24 a second:
 ## for the film add --fixed-fps 48 to Godot's own flags, so it is at true speed
 ## however slowly the machine draws. With big: only the times and memory of
@@ -54,9 +54,9 @@ func _initialize() -> void:
 	game.economy.save_path = tmp.path_join("economy.json")
 	game.economy.berries = 4371
 	root.add_child(game)
-	if "big" in OS.get_cmdline_user_args():
+	if "big" in OS.get_cmdline_user_args() or "found" in OS.get_cmdline_user_args():
 		Palette.theme = "dark"
-		await _big()
+		await (_big() if "big" in OS.get_cmdline_user_args() else _found())
 		print("SHOTS done, %d" % shot)
 		quit()
 		return
@@ -277,6 +277,22 @@ func _film() -> void:
 			await process_frame
 			w.get_texture().get_image().save_jpg(out.path_join("film/%04d.jpg" % n), 0.92)
 			n += 1
+
+
+func _found() -> void:
+	# The page a note about the kitten and the rabbit opens: OUT/found/NNNN.jpg.
+	_fill()
+	game.economy.book["pair:near_miss"] = {"first": int(Time.get_unix_time_from_system()), "count": 1, "best": 0, "cast": ["kitten:common", "rabbit:common"], "new": true}
+	await _window()
+	w.page = "book"
+	w.pages.book.turn_to("pair:near_miss")
+	w.rebuild(false)
+	w.show()
+	DirAccess.make_dir_recursive_absolute(out.path_join("found"))
+	for n in 9 * 24:
+		await process_frame
+		await process_frame
+		w.get_texture().get_image().save_jpg(out.path_join("found/%04d.jpg" % n), 0.94)
 
 
 func _turn(page: String) -> void:

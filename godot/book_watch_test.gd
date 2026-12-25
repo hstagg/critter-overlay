@@ -296,8 +296,12 @@ func _initialize() -> void:
 	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 4, "best": 2}})[0] == "New in the Behaviour Book", "a new page done again before its note is still new")
 	var three := {"move:stretch": {"count": 1, "best": 0}, "move:nap": {"count": 1, "best": 3}, "move:yawn": {"count": 1, "best": 1}}
 	var told: Array = Toasts.pages_text(["move:stretch", "move:nap", "move:yawn"], three)
-	check(told == ["Legendary stamp", "The nap", "And 2 more pages in the book."], "three: the best of them leads (%s)" % [told])
+	check(told == ["New in the Behaviour Book", "The nap", "And 2 more pages are new. Click to see this one."], "three: the best of them leads (%s)" % [told])
 	told = Toasts.pages_text(["move:stretch", "move:yawn"], three)
-	check(told == ["New in the Behaviour Book", "A very big yawn", "And 1 more page in the book."], "two: %s" % [told])
+	check(told == ["New in the Behaviour Book", "A very big yawn", "And 1 more page is new. Click to see this one."], "two: %s" % [told])
+	var chase := {"pair:near_miss": {"count": 1, "best": 1, "cast": ["kitten:rare", "rabbit:common"]}}
+	check(Toasts.pages_text(["pair:near_miss"], chase)[2] == "It was a Calico kitten and a rabbit. Click to see its page.", "who did it, by name")
+	check(Toasts.pages_text(["pair:near_miss"], chase, ["pair:near_miss"])[2] == "Now Rare, thanks to a Calico kitten and a rabbit. Click to see its page.", "and who bettered a stamp")
+	check(Toasts.who_text(["griffin:epic"]) == "a griffin" or Toasts.who_text(["griffin:epic"]).contains("riffin"), "a kind this version has not does no harm")
 	print("book_watch_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)

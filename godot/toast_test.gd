@@ -74,6 +74,10 @@ func _initialize() -> void:
 		toasts.toasts[0].click.call()
 	check(opened == ["pair:near_miss"], "a click opens the better of them (%s)" % [opened])
 	toasts.clear()
+	seen["move:nap"].cast = ["panda:rare"]
+	toasts.show_pages(["move:nap"], seen)
+	check(toasts.toasts[0].critter != null and toasts.toasts[0].critter.version == Toasts.Species.version_for("panda", "rare"), "the note shows who did it")
+	toasts.clear()
 
 	# A full-screen app takes the screen: every note goes at once.
 	toasts.show_note(null, "Gift", "A gift", "Five berries.")

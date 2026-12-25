@@ -285,7 +285,9 @@ func _front() -> Control:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ways.add_child(gap)
-	var over := UI.label("Stamps", 13, c.ink2, 800)
+	var over := UI.label("Best stamp\non each page", 11, c.ink2, 800)   # "Epic 17" is pages, not critters
+	over.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	over.add_theme_constant_override("line_spacing", -3)
 	if got > 0:   # five empty stamps say nothing on the first day
 		ways.add_child(over)
 	else:
@@ -854,7 +856,8 @@ func _recount() -> void:
 	of.erase("seen")
 	of.erase("words")
 	var all := Book.find(seen(), of).filter(func(p): return not _beyond(p))
-	_counts = "%d of %d%s seen" % [all.filter(func(p): return seen().has(p.id)).size(), all.size(), " pages" if by.has("critter") else ""]
+	var got := all.filter(func(p): return seen().has(p.id)).size()
+	_counts = "It can fill %d pages: %d seen" % [all.size(), got] if by.has("critter") else "%d of %d seen" % [got, all.size()]
 
 
 func _lay_lines(found: Array) -> void:
@@ -1069,6 +1072,8 @@ func _scene(p: Dictionary, got: bool) -> Control:
 	var cast: Array = seen()[p.id].get("cast", []) if got else []
 	if not Book.fits(p, cast):
 		cast = Book.default_cast(p)
+	if by.has("critter"):
+		cast = _with(p, cast, str(by.critter))
 	if not cast.all(func(k): return Species.has(Book.unpack(str(k))[0])):
 		return well   # a kind this version does not have
 	var who := cast.map(func(k): return Book.unpack(str(k)))
@@ -1079,6 +1084,19 @@ func _scene(p: Dictionary, got: bool) -> Control:
 	_coming_who = who
 	_come()
 	return well
+
+
+static func _with(p: Dictionary, cast: Array, sp: String) -> Array:
+	# In one critter's own list its pages are played by that critter, though
+	# another earned the stamp: a squirrel clicked is a squirrel shown.
+	if cast.any(func(k): return str(k).get_slice(":", 0) == sp):
+		return cast
+	for i in p.who.size():
+		if sp in p.who[i]:
+			cast = cast.duplicate()
+			cast[i] = Book.cast_key(sp, "legendary" if Species.is_special(sp) else "common")
+			break
+	return cast
 
 
 func _come() -> void:
@@ -1201,6 +1219,8 @@ func _unfound(v: VBoxContainer, p: Dictionary) -> void:
 	how.add_child(UI.wrap(p.hint, 14, c.ink_body, 440 if to.is_empty() else 310))
 	if not held.is_empty():
 		how.add_child(UI.wrap(held[0], 14, c.acc_ink, 310))
+	elif p.chapter != "yours":   # the rest need nothing from the player
+		how.add_child(UI.wrap("It comes by itself, and the page fills in even if you miss it.", 13, c.ink2, 440 if to.is_empty() else 310))
 	var row := K.hbox(12)
 	how.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(how)

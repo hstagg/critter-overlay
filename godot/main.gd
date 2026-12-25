@@ -1571,7 +1571,7 @@ func _film() -> void:
 	for h in hosts:
 		wins.append([h.win, {"id": h.get_instance_id(), "sp": h.species, "tier": h.tier,
 			"mode": h.critter.mode, "act": h.critter.act, "state": h.state}])
-	if build_film != "" or toast_demo:
+	if build_film != "" or toast_demo or pair_demo != "":   # and the Behaviour Book's note about the scene
 		for o in toasts.toasts:
 			wins.append([o.win, {"ui": "toast"}])
 	var shots := []

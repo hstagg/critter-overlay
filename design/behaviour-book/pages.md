@@ -14,7 +14,7 @@
 | **The ear flick** | A fly, possibly. Or a thought. | Any critter except a turtle, a unicorn or a dragon. It is over in a blink. | Common | Legendary |
 | **The tail swish** | The front half is calm. The back half has news. | A kitten, rabbit, squirrel, otter or unicorn. Watch the end facing away. | Common | Legendary |
 | **Pointer watching** | Eyes on the pointer. It suspects there is somebody behind it. | Nearly any critter. Move your pointer near one and see whose eyes follow. | Common | Legendary |
-| **That one itch** | It has found the spot. Kindly come back later. | A kitten, rabbit, duckling or hedgehog that has stopped to see to something. | Common | Legendary |
+| **That one itch** | It has found the spot. Kindly come back later. | A kitten, rabbit, duckling or hedgehog, when it stops for a good scratch. | Common | Legendary |
 | **The sneeze** | Nobody was more surprised than the nose. | Any critter. There is a moment just before it when you can tell. | Common | Legendary |
 | **The full shake** | Starts at the ears, leaves by the tail. We do not know where it goes after that. | Nearly any critter. The eyes shut first. Then stand clear. | Common | Legendary |
 | **Something out there** | It heard a noise. We have agreed not to look into it. | Nearly any critter with its head on one side. Whatever it heard, you did not. | Common | Legendary |

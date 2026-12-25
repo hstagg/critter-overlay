@@ -267,7 +267,7 @@ func _initialize() -> void:
 
 	# An empty book.
 	var all := Book.pages().size()
-	check(says("No pages seen yet") and not says("Stamps"), "an empty book says so")
+	check(says("No pages seen yet") and not says("Best stamp\non each page"), "an empty book says so")
 	check(not says("Not seen  %d" % all) and says("as long as you are at your PC"), "and how a page is earned, with no second count of nothing")
 	check(book.id == "", "it opens at its front")
 	check(says("A page to look out for"), "with nobody out, something to look out for")
@@ -320,9 +320,24 @@ func _initialize() -> void:
 	check(list_rows() == Book.find(eco.book, {"critter": "rabbit"}).size(), "every page it can be in, a line each")
 	var part := Book.find(eco.book, {"critter": "rabbit", "chapter": "tricks"})
 	check(part.size() < Book.find(eco.book, {"chapter": "tricks"}).size() and book._heading("tricks").ends_with("%d of %d" % [part.filter(func(p): return eco.book.has(p.id)).size(), part.size()]), "a chapter's count over its list is of the rabbit's pages: " + book._heading("tricks"))
-	check(says("1 of %d pages seen" % list_rows()), "and how many of them are seen")
+	check(says("It can fill %d pages: 1 seen" % list_rows()), "and how many of them are seen")
 	press("Seen")
 	check(list_rows() == 1 and book.id == "pair:near_miss", "of those, the one seen")
+	# A page another critter earned is played by the one whose list it is in.
+	eco.book["move:nap"] = {"first": 1766000000, "count": 2, "best": 2, "cast": ["hedgehog:epic"], "new": false}
+	book.open_list({"critter": "squirrel"})
+	book.turn_to("move:nap")
+	w.rebuild(false)
+	await come()
+	var where: Dictionary = book.by.duplicate()
+	book.by = {"critter": "squirrel"}
+	w.rebuild(false)
+	await come()
+	check(book.stage.stands[0].species == "squirrel" and says("Albino hedgehog"), "a squirrel clicked is a squirrel shown, and the stamp says who earned it")
+	check(book._with(Book.page("pair:sniff"), ["kitten:rare", "rabbit:common"], "otter")[1] == "rabbit:common" and book._with(Book.page("pair:sniff"), ["kitten:rare", "rabbit:common"], "rabbit")[0] == "kitten:rare", "in a scene for two it takes one place, or the one it has")
+	eco.book.erase("move:nap")
+	book.by = where
+	book.open_list({"critter": "rabbit"})
 	press("Not seen")
 	check(book.id != "pair:near_miss" and list_rows() == Book.find(eco.book, {"critter": "rabbit", "seen": "not"}).size(), "and the rest")
 	check(book._heading("tricks").ends_with("%d to see" % part.size()), "its chapters count what is in the list: " + book._heading("tricks"))
