@@ -34,8 +34,14 @@ class World extends Node:
 
 class Win extends Window:
 	# What kit_screen.gd asks of the Settings window.
+	var main = null
 	func rebuild(_anim := true) -> void:
 		pass
+
+
+class Page extends RefCounted:
+	# And of the My critters page it is opened from.
+	var w: Win
 
 
 func check(ok: bool, what: String) -> void:
@@ -141,7 +147,9 @@ func use(id: String, damage: RefCounted, case: String) -> void:
 		damage.fault("it lost its animation", case)
 	if Customs.kind(Customs.all[id]) == "kit":
 		var win := Win.new()
-		var screen := KitScreen.new(win, null)
+		var page := Page.new()
+		page.w = win
+		var screen := KitScreen.new(win, page)
 		screen.start(id)   # Bring in a new version
 		KitImport.with_moved({"plan": "blob", "pins": {"eyes": [148, 198], "tail": [210, 250]}}, screen.moved)
 		KitImport.adjusted_head(HEAD, KitImport.head_adj_between(HEAD, screen.keep_head))
