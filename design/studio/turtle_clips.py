@@ -26,5 +26,5 @@ CLIPS['dragon_ride-a'].b = 'back'
 CLIPS['look_at_cursor'] = Clip(lambda t: turtle_desk.look_at(*turtle_desk.AT[min(20, round(t * 10))]), 2.0, fps=10, note='a grid, 7 across and 3 down, not a move')
 flying(CLIPS, (0.40, 1.0), 0.60)
 lofted(CLIPS['celebrate'], ('fly', 'fry', 'bly', 'bry'), ('y',), 1.72)
-
-
+for _n in ('dizzy-in', 'dizzy', 'dizzy_out'):                                                     # the game hangs its own stars on anyone who is dizzy
+    CLIPS[_n].pose = (lambda f: lambda t: dict(f(t), stars=0.0, starp=0.0))(CLIPS[_n].pose)

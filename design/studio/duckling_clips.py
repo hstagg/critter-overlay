@@ -27,4 +27,5 @@ level(CLIPS['stand_to_walk'])
 CLIPS['wake'].pose = (lambda f: lambda t: dict(f(t), fluff=min(f(t)['fluff'], 0.55)))(CLIPS['wake'].pose)                # its down is half up: on the head that made corners, not down
 _off = CLIPS['wall_off']                                                        # over 0.6 s: then no step off the wall is longer than the game allows
 CLIPS['wall_off'] = Clip(lambda t: _off.pose(t * _off.T / 0.6), 0.6, _off.a, _off.b, fps=30, path=lambda t: _off.path(t * _off.T / 0.6), note=_off.note)
-
+for _n in ('dizzy',):                                                     # the game hangs its own stars on anyone who is dizzy
+    CLIPS[_n].pose = (lambda f: lambda t: dict(f(t), stars=0.0, starp=0.0))(CLIPS[_n].pose)

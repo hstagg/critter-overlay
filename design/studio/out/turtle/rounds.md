@@ -49,3 +49,6 @@ look a little like bones when enlarged; the bow tie comes out from behind the ri
 The clothes had a judge of their own, who failed both films: the jester's hat and the bow tie were there all at once as the head came out, and the duckling's cape hung across
 the front of its legs. Now the horns come up in three steps, the bow tie slides out from under the chin, and the cape hangs either side of the feet. The same judge passed both.
 Left: the hem of a cape is cut flat where it meets the floor when the duckling sits (the cut is made in the shared drawing code), and seen from the side its front corner is square.
+
+In the running game (test machine, 25 December, before breakfast): moves, winter clothes and the three looks for the turtle, moves and a climb for the duckling. No script
+errors, nothing jumps. One fault: the game hangs its own stars over anyone dizzy, so there were two sets; the drawn ones are gone from both animals.
