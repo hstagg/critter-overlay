@@ -41,6 +41,7 @@ static var size := "2"            # which folder: "1.5" or "2" times real size
 static var _about := {}           # shape -> clips.json, made ready
 static var _index := {}           # "shape/x2" -> index.json
 static var _files := {}           # "shape/x2/clip" -> {bytes, colours, strips, at, over, used}
+static var stand_in := {}         # shape -> another folder shown in its place (the Admin page: the old heads beside the new)
 static var _hangs := {}           # "shape/hang-beanie" -> where it hangs in every picture
 static var _swept := 0.0
 static var _strips_at := 0.0
@@ -309,6 +310,7 @@ class Glasses extends Node2D:
 
 func _define() -> void:
 	shape = own("SHAPES", {}).get(kind(), species if shape == "" else shape)
+	shape = stand_in.get(shape, shape)
 	info = about(shape)
 
 

@@ -206,6 +206,7 @@ func checks() -> Array:
 	out += [
 		["New drawings", "drawn_beside", "The new one beside today's", "Run: today's critter on the left, the new one on the right, both walk. Still the same critter? The card above plays any move on both, and its first list picks the kind.", "drawn:beside"],
 		["New drawings", "drawn_moves", "Every new move", "Run: the new critter does every move, one after another. Each makes sense on sight; no picture jumps to another; its head does not seem to swell or shrink as it turns.", "drawn:moves"],
+		["New drawings", "drawn_heads", "The head as it turns", "Run: the new kitten twice, its old head on the left and its new one on the right. They look about, wash and walk, half a minute in all. The right one's head should not seem to shrink when it looks aside, nor swell when it looks back. If the left one is better, say so: it is one switch.", "drawn:heads"],
 		["New drawings", "drawn_perks", "Dances, flies and celebrates", "Run: the new critter does what three of the hats bring. It kneads to the beat; it takes off, stays up with its tail for a propeller, and comes down where it stood; it jumps into the confetti, which starts as it looks up, and swats at a piece.", "drawn:perks"],
 		["New drawings", "drawn_scenes", "Every new scene", "Run: two at a time, every scene it has a half of, 20 seconds each, with another of its kind or the kind the scene is for. Noses meet, paws land, the one that walked over is in front.", "drawn:scenes"],
 		["New drawings", "drawn_looks", "Its three looks", "Run: Common, Rare and Epic. A patch on one side (the calico) stays on that side when it turns round.", "drawn:looks"],
@@ -371,12 +372,14 @@ func _drawn_card() -> Control:
 	var sizes := ["1.5", "2"]
 	rows[0].add_child(K.dropdown(["Drawn at 1.5 times", "Drawn at twice the size"], sizes.find(A()._drawn().size), func(i): A().set_drawn_size(sizes[i])))
 	rows[0].add_child(K.button("Three looks", "bs", "", true, func(): A().run("drawn:looks")))
-	rows[0].add_child(K.button("In beanie, scarf and glasses", "bs", "", true, func(): A().run("drawn:wear")))
+	rows[0].add_child(K.button("In what it wears", "bs", "", true, func(): A().run("drawn:wear")))
 	rows[0].add_child(K.button("Time ten of each", "bs", "", true, func(): A().run("drawn:time")))
 	var moves: Array = A().drawn_moves()
 	drawn_move = mini(drawn_move, moves.size() - 1)
 	rows[1].add_child(K.dropdown(moves.map(func(m): return m.replace("_", " ")), drawn_move, func(i): drawn_move = i))
 	rows[1].add_child(K.button("New beside old", "bp", "play", false, func(): A().beside(moves[drawn_move])))
+	if A().old_heads():
+		rows[1].add_child(K.button("Old head beside new", "bs", "play", false, func(): A().beside(moves[drawn_move], true)))
 	rows[1].add_child(K.button("New alone", "bs", "", false, func(): A().play_drawn([moves[drawn_move]])))
 	rows[1].add_child(K.button("Every move", "bs", "", false, func(): A().play_drawn(moves)))
 	var scenes: Array = A().drawn_scenes(A().drawn_sp)

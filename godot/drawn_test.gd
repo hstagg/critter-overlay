@@ -141,7 +141,7 @@ func _initialize() -> void:
 		return
 	Drawn = load("res://critters/drawn.gd")
 	for shape in DirAccess.get_directories_at("res://art/drawn"):
-		if not only.is_empty() and not shape in only:
+		if shape.ends_with("_old_heads") or (not only.is_empty() and not shape in only):      # the first is a copy to compare with (admin.gd)
 			continue
 		clips = Drawn.about(shape).clips
 		sp = Drawn.about(shape).species
