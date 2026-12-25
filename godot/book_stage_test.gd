@@ -11,6 +11,7 @@ const Pairs := preload("res://pairs.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Species := preload("res://species.gd")
 const Critter := preload("res://critters/critter.gd")
+const Book := preload("res://book.gd")
 
 const DT := 1.0 / 24.0
 
@@ -34,8 +35,10 @@ func cast_for(name: String) -> Array:
 
 func run(st, limit: float) -> Dictionary:
 	# Plays the stage's scene; what happened.
-	var out := {"ended": false, "acted": false, "t": 0.0, "inside": true, "left": 0.0}
+	var out := {"ended": false, "acted": false, "t": 0.0, "inside": true, "left": 0.0, "told": []}   # told: the scenes pairs.gd said were seen
 	st.ended.connect(func(): out.ended = true, CONNECT_ONE_SHOT)
+	var told := func(n, _a, _b, _p): out.told.append(n)
+	st.pairs.seen.connect(told)
 	st.play()
 	var t := 0.0
 	while t < limit and not out.ended:
@@ -47,6 +50,7 @@ func run(st, limit: float) -> Dictionary:
 			var x: float = s.critter.position.x
 			if x < st.area.position.x or x > st.area.end.x:
 				out.inside = false
+	st.pairs.seen.disconnect(told)
 	out.t = t
 	return out
 
@@ -70,6 +74,7 @@ func _initialize() -> void:
 		check(r.acted, "%s: reaches its act on the stage" % name)
 		check(r.ended, "%s: plays to its end (%.1f s)" % [name, r.t])
 		check(r.inside, "%s: both stay on the stage" % name)
+		check(r.told == [name], "%s: pairs.gd says it was seen, once: it is how its page is ticked (%s)" % [name, r.told])
 		# And again: a page plays it each time it is asked.
 		var r2 := run(st, 8.0 + float(d[1][1]) + 4.0)
 		check(r2.ended and r2.acted, "%s: plays again" % name)
@@ -82,6 +87,7 @@ func _initialize() -> void:
 	var rb := run(bump, 10.0)
 	check(rb.ended, "bump: they meet and bump (%.1f s)" % rb.t)
 	check(rb.inside, "bump: both stay on the stage")
+	check(rb.told == ["bump"], "bump: pairs.gd says it was seen, once (%s)" % [rb.told])
 	bump.queue_free()
 	await process_frame
 
@@ -96,11 +102,37 @@ func _initialize() -> void:
 			who = "kitten"   # clothes, bond, a throw, a rub: anyone
 		var st = Stage.make(b, [[who, "", ""]], 300, 220, false)
 		root.add_child(st)
+		var done := []
+		st.stands[0].critter.behaviour_done.connect(func(x): done.append(x))
 		var r := run(st, float(Behaviours.REGISTRY[b]["dur"][1]) + 10.0)
+		check(done.any(func(x): return Book.page_for_move(x) == "move:" + b), "%s: the critter says it has done it: it is how its page is ticked (%s)" % [b, done])
 		check(r.ended, "%s: a %s plays it to its end (%.1f s)" % [b, who, r.t])
 		check(r.inside, "%s: stays on the stage" % b)
 		st.queue_free()
 		await process_frame
+
+	# Cut short, or put to sleep because nobody is there, it says nothing.
+	var quiet = Stage.make("groom", [["kitten", "", ""]], 300, 220, false)
+	root.add_child(quiet)
+	var cut := []
+	var kit = quiet.stands[0].critter
+	kit.behaviour_done.connect(func(x): cut.append(x))
+	quiet.play()
+	for i in 12:
+		quiet.step(DT)
+	check(kit.act == "groom", "it is washing")
+	kit.held = true          # picked up: host.gd leaves what it was doing, and a throw ends it
+	kit.act = ""
+	kit.held = false
+	kit.go_to_sleep()
+	for i in 24:
+		quiet.step(DT)
+	kit.hold_nap = true
+	kit.mode_left = 0.0
+	quiet.step(DT)
+	check(cut.is_empty(), "a move cut short and a sleep it was put to are not told of (%s)" % [cut])
+	quiet.queue_free()
+	await process_frame
 
 	if Species.has("dragon"):   # full of its own ways (critters/dragon.gd, dragon_pairs.gd)
 		await dragon_checks()
@@ -368,6 +400,8 @@ func dragon_checks() -> void:
 		root.add_child(st)
 		st.promised = "nip" if name == "dragon_ring" and not nip else ""   # the ring with its nip, then as it may come
 		nip = nip or name == "dragon_ring"
+		var told := []
+		st.pairs.seen.connect(func(n, _a, _b, _p): told.append(n))
 		st.play()
 		check(not two or st.area.has_point(st.stands[1].critter.position), "%s: the dragon is on the stage" % name)
 		var all := Rect2()
@@ -379,6 +413,7 @@ func dragon_checks() -> void:
 				var now := drawn(st.holder, st.holder.transform)
 				all = now if all.size == Vector2.ZERO else all.merge(now)
 		check(not st.playing, "%s: plays to its end (%.1f s)" % [name, t])
+		check(told == ([name] if two else []), "%s: and is told of as seen (%s)" % [name, told])
 		check(Rect2(0, 0, 482, 240).encloses(all), "%s: all of it is on the stage (%s)" % [name, all])
 		check(st.holder.scale.x >= Stage.ROOM_MAX or all.size.x > 482 * 0.85 or all.size.y > 240 * 0.85, "%s: it fills the stage (%s)" % [name, all])
 		st.queue_free()
