@@ -52,3 +52,7 @@ Left: the hem of a cape is cut flat where it meets the floor when the duckling s
 
 In the running game (test machine, 25 December, before breakfast): moves, winter clothes and the three looks for the turtle, moves and a climb for the duckling. No script
 errors, nothing jumps. One fault: the game hangs its own stars over anyone dizzy, so there were two sets; the drawn ones are gone from both animals.
+
+A fresh judge passed both game films. Small things, seen enlarged only: turtle, the mouth shuts for one picture in the sneeze (37.0 s) and two pairs of paws show for one picture
+as it dives into the shell (18.8 s); duckling, loose specks round the outline while fluffed up (30 s), a nibbled wing tip side on, and the raised foot half sinking into the belly
+in the dance (53.9 s). Not checked: whether feet slide on the ground, because the film follows the animal.
