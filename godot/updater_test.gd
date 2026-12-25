@@ -318,11 +318,11 @@ func _launch() -> void:
 	u.queue_free()
 
 	# update.json with one value damaged: the updater still works.
-	var release := {"version": "3.0.1", "page": "https://x", "url": "https://x", "size": 1, "sha256": "ab"}
+	var release := {"version": "3.0.1", "page": "https://x", "url": "https://x", "size": 1, "sha256": "ab".repeat(32)}
 	var good := {"release": release, "bad": {"3.0.1": 1}, "tries": {"3.0.1": 1}, "rate_until": 5, "last_net": 5}
-	for wrong in [null, true, "abc", [], {}, 1e18]:
-		for path in [["bad", "3.0.1"], ["tries", "3.0.1"], ["release", "version"], ["release", "sha256"], ["release", "size"], ["rate_until"], ["last_net"]]:
-			if wrong is float and path[-1] in ["3.0.1", "size"]:
+	for wrong in [null, true, "abc", [], {}, 1e18, -7]:
+		for path in [["bad", "3.0.1"], ["tries", "3.0.1"], ["release", "version"], ["release", "sha256"], ["release", "size"], ["release", "url"], ["rate_until"], ["last_net"]]:
+			if (wrong is float or wrong is int) and (path[-1] == "3.0.1" or (path[-1] == "size" and wrong > 0)):
 				continue   # a number, as it should be
 			var x := good.duplicate(true)
 			if path.size() == 2:
@@ -337,7 +337,7 @@ func _launch() -> void:
 			u.api_url = "http://127.0.0.1:%d/release" % server.port
 			u.installed = true
 			root.add_child(u)
-			if path[0] == "release" and (path[1] == "size" or not wrong is String):
+			if path[0] == "release":
 				check(u.release.is_empty(), "%s: the release is asked for again" % case)
 			else:
 				check(u.one_click(), "%s: the update can still be had" % case)
