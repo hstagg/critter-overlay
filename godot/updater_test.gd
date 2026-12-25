@@ -316,6 +316,35 @@ func _launch() -> void:
 	u._store.tries["3.0.1"] = Updater.MAX_TRIES
 	check(not u.one_click(), "two: only the link")
 	u.queue_free()
+
+	# update.json with one value damaged: the updater still works.
+	var release := {"version": "3.0.1", "page": "https://x", "url": "https://x", "size": 1, "sha256": "ab"}
+	var good := {"release": release, "bad": {"3.0.1": 1}, "tries": {"3.0.1": 1}, "rate_until": 5, "last_net": 5}
+	for wrong in [null, true, "abc", [], {}, 1e18]:
+		for path in [["bad", "3.0.1"], ["tries", "3.0.1"], ["release", "version"], ["release", "sha256"], ["release", "size"], ["rate_until"], ["last_net"]]:
+			if wrong is float and path[-1] in ["3.0.1", "size"]:
+				continue   # a number, as it should be
+			var x := good.duplicate(true)
+			if path.size() == 2:
+				x[path[0]][path[1]] = wrong
+			else:
+				x[path[0]] = wrong
+			var case := "%s is %s" % [".".join(path), JSON.stringify(wrong)]
+			_write(d.path_join("update.json"), JSON.stringify(x).to_utf8_buffer())
+			u = Updater.new()
+			u.dir = d
+			u.version = "3.0.0"
+			u.api_url = "http://127.0.0.1:%d/release" % server.port
+			u.installed = true
+			root.add_child(u)
+			if path[0] == "release" and (path[1] == "size" or not wrong is String):
+				check(u.release.is_empty(), "%s: the release is asked for again" % case)
+			else:
+				check(u.one_click(), "%s: the update can still be had" % case)
+			u.auto_download = false
+			u.check(true)
+			check(u.state == "checking", "%s: and GitHub is still asked (%s)" % [case, u.state])
+			u.queue_free()
 	await process_frame
 
 

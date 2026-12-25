@@ -62,10 +62,20 @@ func _ready() -> void:
 	var f := FileAccess.get_file_as_string(_path("update.json"))
 	var d = JSON.parse_string(f) if f != "" else null
 	_store = d if typeof(d) == TYPE_DICTIONARY else {}
+	# A damaged value in it counts as not there: a release with a part of the
+	# wrong kind is asked for again.
 	for k in ["bad", "tries"]:
 		if typeof(_store.get(k)) != TYPE_DICTIONARY:
 			_store[k] = {}
-	release = _store.get("release", {}) if typeof(_store.get("release")) == TYPE_DICTIONARY else {}
+		for v in _store[k].keys():
+			if not _store[k][v] is float:
+				_store[k].erase(v)
+	for k in ["rate_until", "last_net"]:   # (GitHub's limits last an hour at most)
+		if not _store.get(k) is float or _store[k] > now_fn.call() + 86400.0:
+			_store.erase(k)
+	var r = _store.get("release")
+	if r is Dictionary and ["version", "page", "url", "sha256"].all(func(k): return r.get(k) is String) and r.get("size") is float:
+		release = r
 
 
 # --- Pure parts (tested in updater_test.gd) ---------------------------------------
