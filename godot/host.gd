@@ -712,7 +712,7 @@ func _walk_to_nap(delta: float) -> void:
 		if is_instance_valid(nap_prop):
 			nap_prop.take(nap_spot, self)
 		nap_goal = Vector2.INF
-	else:
+	elif not k.has_method("head_for"):       # a drawn one stands there until it is level with it
 		k.want_facing = k.facing
 		if k.mode == "walk":
 			k._go_sit()

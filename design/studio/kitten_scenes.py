@@ -195,6 +195,21 @@ scene('sit_together-b-out', RT - CLOSER, act(1.0, [(0, TB2), (0.36, dict(lid_l=0
                                              {f: [(0.46 + i * 0.05, 0.62 + i * 0.05, 4)] for i, f in enumerate(('fr', 'br', 'fl', 'bl'))}, path=away), 1.0, 'together-b', 'sit', path=away)
 
 
+# --- the panda's snuggle: it shuffles up, leans, and falls asleep on you ---------------------------------------------------------------
+# panda_snuggle-a (panda_scenes.py) shuffles at 0.62 and 1.12 and its weight comes over from 2.05 to 2.40. The kitten is the small one:
+# it watches it come, is tipped over by it, thinks about that, and leans back in.
+RS = 104.0
+SNUG = but(TB2, lean=-6.0, head=(15, 131, 25), hroll=11.0, hpitch=2.0, chest=(5, 70, 7), happy=1.0, lid_l=1.0, lid_r=1.0, ear_l=-6.0, ear_r=-4.0, tail_w=(34, 40, 30, 12))
+POSES['snug'] = SNUG
+SQUASHED = but(SIT, lean=6.0, head=(-13, 129, 24), hroll=-9.0, press=0.05, chest=(-6, 70, 6), hyaw=8.0, ear_l=12.0, ear_r=6.0, lid_l=0.0, lid_r=0.0, wide=1.12, look=(3.0, 2.0), tail_w=(-10, -6, 6, 16))
+scene('panda_snuggle-b-in', RS, act(3.4, [(0, SIT), (0.30, dict(look=(4.0, 0.0), ear_l=6.0)), (0.52, dict(hyaw=30.0, look=(2.0, 1.0), ear_l=8.0, ear_r=8.0)), (0.90, dict(head=(-2, 139, 23), hpitch=-4.0, look=(2.0, 3.0))), (1.30, dict(head=(-4, 140, 21), wide=1.08)),
+                                          (1.62, dict(hyaw=24.0, hpitch=-7.0, look=(1.0, 4.0))), (2.12, {}), (2.42, SQUASHED), (2.62, but(SQUASHED, head=(-9, 132, 24), hroll=-5.0, press=0.02)), (2.84, dict(hyaw=0.0, look=(0.0, 0.0), wide=1.0)),
+                                          (3.16, but(SNUG, head=(17, 129, 25), hroll=13.0, press=0.03, lid_l=0.6, lid_r=0.6)), (3.4, SNUG)], lag=TAIL, over=blink(1.46)), 3.4, 'sit', 'snug', fast=[(2.0, 2.7)])
+scene('panda_snuggle-b-loop', RS, dozing(SNUG, 0.5, lambda t: dict(head=(3 * bump(t, 1.95, 2.95), -2 * bump(t, 1.95, 2.95), 0), hroll=4 * bump(t, 1.95, 2.95), tail_w=(0, 4 * bump(t, 3.0, 3.8), 14 * bump(t, 3.0, 3.8), 26 * bump(t, 3.0, 3.8)))),
+      4.0, 'snug', 'snug', loop=True, fps=10)
+scene('panda_snuggle-b-out', RS, act(1.6, [(0, SNUG), (0.40, dict(happy=0.0, lid_l=0.3, lid_r=0.3, hroll=7.0)), (0.80, but(SIT, hyaw=28.0, look=(3.0, 1.0), head=(3, 137, 25))), (1.15, dict(happy=0.0, look=(1.0, 0.0))), (1.6, SIT)], lag=TAIL, over=blink(1.0)), 1.6, 'snug', 'sit')
+
+
 # --- bump! ------------------------------------------------------------------------------------------------------------------------
 HIT, OFF_ = 0.10, 0.24                                                   # heads touch; heads part
 
