@@ -85,6 +85,8 @@ func use(s: Node, damage: RefCounted, case: String) -> void:
 	for key in Settings.ALLOWED:
 		if not Settings._allowed(s.value(key), Settings.ALLOWED[key]):
 			damage.fault("%s is out of its range" % key, case)
+	if int(Time.get_unix_time_from_system()) - int(s.value("system.update_checked")) < 0:   # main.gd _auto_update_check()
+		damage.fault("it would never look for an update again", case)
 	s.zoom()
 	s.odds()
 	Settings.key_text(s.value("system.pause_key"))

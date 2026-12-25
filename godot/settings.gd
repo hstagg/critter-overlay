@@ -137,7 +137,7 @@ func _put_right() -> void:
 	for key in ALLOWED:
 		if not _allowed(value(key), ALLOWED[key]):
 			_at(key)[key.get_slice(".", key.get_slice_count(".") - 1)] = _default(key, null)
-	if int(value("system.update_checked")) > Time.get_unix_time_from_system():
+	if not _allowed(value("system.update_checked"), [0, Time.get_unix_time_from_system()]):
 		data.system.update_checked = 0   # the clock was wrong: it would never look again
 	for id in data.species.keys():
 		var block = data.species[id]
