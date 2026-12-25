@@ -2,18 +2,29 @@
 that much less ground, and it stands nearer in a scene (where its nose or its shell's side is, measured from the drawings)."""
 import copy
 import math
-from functools import partial
 
 import numpy as np
 
+import turtle_model
 from duckling_forms import ramp
 from turtle_clips import ALL, CLIPS as _CLIPS, POSES, V, model as _model
 from turtle_dragon import LIGHT, ride
-from turtle_model import KINDS
+from turtle_model import KINDS, ONE_SIZE, OUTSIDE
 
 SPECIES = 'turtle-hatchling'
 USES = ('turtle_model', 'duckling_forms')      # the scripts a picture depends on besides its pose
-model = partial(_model, kind='hatchling')
+DOOR = (22.0, 77.0, 80.0)                       # its head is bigger and its shell smaller, so its doorway is wider: through the turtle's its head was squashed
+
+
+def model(pose):
+    """`tall` in a pose: how big the doorway is while its head goes in and out."""
+    was, turtle_model.TALL = turtle_model.TALL, np.array(pose.get('tall', turtle_model.TALL))
+    try:
+        return _model(pose, kind='hatchling')
+    finally:
+        turtle_model.TALL = was
+
+
 LOOKS = {'hatchling': ALL['hatchling']}
 SIZE = KINDS['hatchling'][0]
 REACH = {'sniff-a': 190, 'sniff-b': 163, 'stare_contest-a': 197, 'stare_contest-b': 171, 'play_bow': 193, 'mutual_groom-a': 197, 'mutual_groom-b': 135,
@@ -47,7 +58,7 @@ def _chin(c):
             h, r, R = model(p).record['head']
             under = float(h[1] - np.sqrt(((R[1] * r) ** 2).sum()))
             p = dict(p, ny=p.get('ny', 0.0) + max(0.0, (math.sqrt(under * under + 9) - under) / 2 - 0.3) / SIZE * float(ramp(p['neck'], 0.45, 0.65)))
-        return p
+        return dict(p, tall=DOOR) if ONE_SIZE and p.get('neck', 1.0) < OUTSIDE else p
     c.pose = pose
     return c
 

@@ -687,7 +687,7 @@ BYAW = 48                                                              # the one
 OFFER = {'fl': ('P', 1.0, 10, 8, 0, 0), 'fr': ('P', 1.0, 10, 8, 0, 0)}
 scene('sniff-a', STAND, STAND, [at(0.5, 88, 0, 1, 0, 1.4, (80, 6, 0), ny=17), at(1.76, 88, 0, 1, 0, 1.4, (80, 6, 0), ny=17), at(1.90, 88, 1, -2, 0, 1.32, (80, -8, 0), happy=0.0, tail='wags'), at(1.92, 88, 1, -2, 0, 1.32, (80, -8, 0), happy=1.0, tail='wags'), at(2.12, 88, 1, -3, 0, 1.2, (78, -8, 0), happy=1.0), at(2.14, 88, 1, -3, 0, 1.2, (78, -8, 0))],
       T=2.4, add=adds(*[nods(a - 0.07, a + 0.17, -9, 4) for a in (0.6, 0.9, 1.2, 1.5)], wag(1.6, 2.3)), story='a long slow neck, and three polite sniffs')
-scene('sniff-b', SIT, SIT, [at(0.4, 22, -12, -4, 0, 0.9, (66, 0, 0), eyes=1.15), at(0.7, 34, -13, -2, 0, 0.45, (60, 0, 0), eyes=1.25), at(1.0, 40, -13, -2, 0, 0.45, (64, 0, 0), eyes=1.25), at(1.36, BYAW, -8, 0, 0, 1.4, (80, 2, 0), ny=30), at(1.62, BYAW, -8, 0, 0, 1.42, (80, 2, 0), ny=30, happy=0), at(1.64, BYAW, -8, 0, 0, 1.42, (80, 2, 0), ny=30, happy=1), at(1.8, BYAW, -8, 0, 0, 1.4, (80, 2, 0), ny=30, happy=1), at(1.82, BYAW, -8, 0, 0, 1.4, (80, 2, 0), ny=30)],
+scene('sniff-b', SIT, SIT, [at(0.4, 22, -12, -4, 0, 0.9, (66, 0, 0), eyes=1.15), at(0.7, 34, -13, -2, 0, 0.88, (60, 0, 0), eyes=1.25), at(1.0, 40, -13, -2, 0, 0.88, (64, 0, 0), eyes=1.25), at(1.36, BYAW, -8, 0, 0, 1.4, (80, 2, 0), ny=30), at(1.62, BYAW, -8, 0, 0, 1.42, (80, 2, 0), ny=30, happy=0), at(1.64, BYAW, -8, 0, 0, 1.42, (80, 2, 0), ny=30, happy=1), at(1.8, BYAW, -8, 0, 0, 1.4, (80, 2, 0), ny=30, happy=1), at(1.82, BYAW, -8, 0, 0, 1.4, (80, 2, 0), ny=30)],
       T=2.4, story='ducks half in; decides it is fine; touches noses')
 def side_on(p):
     """Standing where it already stands, to the last foot."""
