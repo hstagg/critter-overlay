@@ -216,8 +216,8 @@ func _init() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_about -= 1
-		if _about <= 0:
-			finish_reading()     # the last one: nothing is left to want them
+		if _about <= 0 and not is_queued_for_deletion():
+			finish_reading()     # the last one, as the app closes. Let go of while it runs, the reads end by themselves (sweep)
 
 
 static func loaded() -> Array:

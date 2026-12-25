@@ -231,4 +231,5 @@ func _initialize() -> void:
 
 	Book.rebuild()
 	print("book_big_test: %d checks, %d failed" % [checks, fails])
+	preload("res://critters/dragon.gd").finish_reading()   # none may outlive the scripts
 	quit(1 if fails > 0 else 0)

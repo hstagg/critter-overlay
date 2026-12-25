@@ -104,7 +104,7 @@ var _stars := []                   # round a dizzy one's head
 var _shower := -1.0                # the celebration already showered, by its length
 static var _loaded := {}           # art the stages loaded, that nothing had drawn before: theirs to let go; the last used is last
 static var _up := 0                # stages on show
-static var _big := {}              # the instance ids of their dragons
+static var _big := {}              # their dragons: instance id -> when it was made, s
 
 
 class Desk extends RefCounted:
@@ -325,7 +325,7 @@ func _stand(c: Array, z: float) -> Stand:
 		cr.wear([item])
 	st.critter = cr
 	if cr.has_method("sweep"):
-		_big[cr.get_instance_id()] = true
+		_big[cr.get_instance_id()] = Time.get_ticks_msec() / 1000.0
 	return st
 
 
@@ -753,6 +753,7 @@ func _exit_tree() -> void:
 				# A kind with big sheets keeps each for a minute after it was
 				# last drawn: turning its pages, they would pile up. All but
 				# the last moments' go now, and those in a moment.
+				st.critter.queue_free()
 				_sweep(st.critter.get_script())
 				get_tree().create_timer(SWEEP + 0.5).timeout.connect(_sweep.bind(st.critter.get_script()))
 			st.critter.queue_free()
@@ -764,12 +765,15 @@ func _exit_tree() -> void:
 
 
 static func _sweep(kind: Script) -> void:
+	var before := Time.get_ticks_msec() / 1000.0 - SWEEP
 	for i in _big.keys():
 		if not is_instance_id_valid(i):
 			_big.erase(i)
+		elif not instance_from_id(i).is_queued_for_deletion():
+			before = minf(before, _big[i] - 0.1)   # what the page now open has asked for stays, though its scene has not come to it yet
 	if kind._about > _big.size():
 		return   # one is out on the desk, and what it is about to draw is among them: main.gd lets go of the rest within a minute
-	kind.sweep(Time.get_ticks_msec() / 1000.0 + float(kind.RELEASE_AFTER) - SWEEP)
+	kind.sweep(before + float(kind.RELEASE_AFTER))
 
 
 static func let_go_art() -> void:

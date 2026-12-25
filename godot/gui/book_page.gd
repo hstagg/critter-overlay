@@ -63,6 +63,8 @@ var _stale := {}                   # pages seen since it was drawn (tend)
 var _behind := false               # drawn again while the player works in another window: nobody has looked at it
 var _strip: Control = null         # "A page you could see now"
 var _strip_says := ""              # and what it says
+var _strip_for := []               # who was out, and the hour, when it was last thought about
+var _body: VBoxContainer = null
 var _strip_in := 0.0               # s until it is looked at again
 
 
@@ -129,6 +131,8 @@ func build(body: VBoxContainer) -> void:
 	_coming = Callable()
 	_coming_kinds = {}
 	_strip = null
+	_strip_for = []
+	_body = body
 	# The keyboard stays on what was pressed, or goes to the open page's line.
 	var on := w.gui_get_focus_owner()
 	var key: String = on.get_meta("book", "") if on != null else ""
@@ -186,15 +190,23 @@ func tend(delta: float) -> void:
 			_behind = false
 		else:
 			_stale = {}
+			var on := w.gui_get_focus_owner()
+			var ring := on != null and on.has_focus(true)
 			_recount()
 			_lay_lines(_in_list())
 			_show_lines(_list_y)
 			_turner()
+			if on != null and not on.is_inside_tree():   # it was on a line, or on Next: made again
+				_focus_again(_body, on.get_meta("book", ""), ring)
 	_come()
 	_strip_in -= delta
 	if id == "" and _strip_in <= 0.0:
 		_strip_in = 3.0
-		if is_instance_valid(_strip) and _strip_text(look_out_for()) != _strip_says and not _strip.has_focus():
+		var now_out := [out_now(), w.main.paused, int(Time.get_unix_time_from_system() / 3600.0)]
+		if now_out != _strip_for and is_instance_valid(_strip) and not _strip.has_focus():
+			_strip_for = now_out
+			if _strip_text(look_out_for()) == _strip_says:
+				return
 			var was := _strip
 			_strip = null
 			var now := _look_out()
@@ -434,6 +446,7 @@ func _chapter(key: String, name: String) -> Control:
 	var shut := of.filter(_beyond).size()
 	var to_see := of.size() - shut
 	var b := _row_button(false, 38)
+	b.set_meta("book", "chapter:" + key)
 	var h := K.hbox(10)
 	h.add_child(UI.label(name, 17, c.ink, 600, true))
 	if of.any(func(p): return seen().get(p.id, {}).get("new", false) == true):
@@ -572,10 +585,10 @@ func _face(sp: String, wide: int) -> Control:
 
 
 func out_now() -> Array:
-	# The kinds on the desk at this moment, one entry each.
+	# The kinds on the desk at this moment, one entry each. Not those creator mode called: they fill in nothing.
 	if not "hosts" in w.main:
 		return []
-	return w.main.hosts.filter(func(h): return h.kind == "roam" and h.state == "live" and Species.has(h.species) and not h.species.begins_with("custom:")).map(func(h): return h.species)
+	return w.main.hosts.filter(func(h): return h.kind == "roam" and h.state == "live" and not h.called and Species.has(h.species) and not h.species.begins_with("custom:")).map(func(h): return h.species)
 
 
 func look_out_for() -> Array:
@@ -766,6 +779,7 @@ func _list(found: Array) -> Control:
 	var back := K.button("Contents", "bq", "left", true, func():
 		id = ""
 		w.rebuild(false))
+	back.set_meta("book", "contents")
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(back)
 	v.add_child(K.margins(UI.label(list_name(), 20, c.ink, 600, true), 12, 0, 0, 0))

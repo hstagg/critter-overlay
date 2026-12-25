@@ -341,6 +341,7 @@ func _initialize() -> void:
 	await process_frame
 
 	print("%d checks, %d failed" % [checks, fails])
+	preload("res://critters/dragon.gd").finish_reading()   # none may outlive the scripts
 	quit(1 if fails > 0 else 0)
 
 
@@ -480,6 +481,17 @@ func dragon_checks() -> void:
 		await process_frame
 	check(sky.frozen and frames > 3, "the aurora's shadow comes in %d frames" % frames)
 	sky.queue_free()
+	# Another page's leaving takes nothing the open one has asked for and not come to yet.
+	var Dragon = preload("res://critters/dragon.gd")
+	var next = Stage.make("stretch", [jade], 482, 240, false)
+	root.add_child(next)
+	await process_frame
+	Dragon.ask("jade", "twin-upb")
+	await _by_the_clock(2.7)
+	Stage._sweep(Dragon)
+	check(Dragon._asked.has("jade/twin-upb-far") or Dragon._tex.has("jade/twin-upb-far"), "what the open page will come to stays")
+	next.queue_free()
+	await process_frame
 	# Its sheets are big: page after page, they do not pile up.
 	var held: int = ring.stands[0].critter.loaded().size()
 	ring.queue_free()
@@ -493,6 +505,18 @@ func dragon_checks() -> void:
 			check(now < held and now <= 3, "its sheets go as the pages turn (%d, then %d)" % [held, now])
 		st.queue_free()
 		await _by_the_clock(2.2 if i == 0 else 0.1)
+	# The last one leaving with sheets still being read does not wait for them.
+	var last = Stage.make("stretch", [jade], 482, 240, false)
+	root.add_child(last)
+	await process_frame
+	Dragon.finish_reading()
+	for v in ["jade", "azure"]:
+		for c in ["twin-ring", "twin-bite", "twin-upb"]:
+			Dragon.ask(v, c)
+	last.queue_free()
+	await process_frame
+	await process_frame
+	check(Dragon._about == 0 and not Dragon._asked.is_empty(), "leaving the last dragon's page waits for no sheet")
 
 
 func _by_the_clock(s: float) -> void:

@@ -37,6 +37,7 @@ class Out:
 	var kind := "roam"
 	var state := "live"
 	var species := ""
+	var called := false
 	func _init(sp: String) -> void:
 		species = sp
 
@@ -218,6 +219,13 @@ func _steady(eco) -> void:
 	await process_frame
 	await process_frame
 	check(on_key() == "turn:1", "Next keeps the keyboard, page after page (%s)" % on_key())
+	var elsewhere: String = Book.find(eco.book, {"seen": "not"}).filter(func(p): return p.id != book.id)[0].id
+	var kept_book: Dictionary = eco.book.duplicate(true)
+	eco.record_page(elsewhere, Book.default_cast(Book.page(elsewhere)), 0)
+	book._on_kept(elsewhere, "new")
+	book.tend(0.0)
+	check(on_key() == "turn:1", "and when a critter earns another page meanwhile (%s)" % on_key())
+	eco.book = kept_book
 	book.open_list({})
 	await process_frame
 	book._field.grab_focus()
@@ -274,6 +282,10 @@ func _initialize() -> void:
 	check(Book.could(Book.page("pair:hedgehog_defence"), ["kitten", "rabbit"]).is_empty(), "no hedgehog, no hedgehog scene")
 	check(Book.could(Book.page("pair:kitten_tussle"), ["kitten"]).is_empty(), "one kitten is not two")
 	check(Book.could(Book.page("pair:kitten_tussle"), ["kitten", "kitten"]).size() == 2, "two are")
+
+	game.hosts[0].called = true
+	check(book.out_now() == ["rabbit"], "one creator mode called fills in nothing, so it is not counted as out")
+	game.hosts[0].called = false
 
 	# A sighting fills its page in.
 	eco.record_page("pair:near_miss", ["kitten:rare", "rabbit:common"], 1)
@@ -550,4 +562,5 @@ func _initialize() -> void:
 	check(not is_instance_valid(book.stage), "the scene goes with its page")
 	check(Critter._textures.size() <= before, "and so does its art (%d, was %d)" % [Critter._textures.size(), before])
 	print("book_page_test: %d checks, %d failed" % [checks, fails])
+	preload("res://critters/dragon.gd").finish_reading()   # none may outlive the scripts
 	quit(1 if fails > 0 else 0)

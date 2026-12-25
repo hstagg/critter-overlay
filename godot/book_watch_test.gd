@@ -196,6 +196,8 @@ func _initialize() -> void:
 	for line in ["book_watch.main = self", "add_child(book_watch)", "pairs.seen.connect(book_watch.met)", "toasts.open_page.connect("]:
 		check(src.get_slice("\nfunc _ready(", 1).get_slice("\nfunc ", 0).contains("\n\t" + line), "main.gd: " + line)
 
+	check(src.get_slice("\nfunc _redraw_all(", 1).get_slice("\nfunc ", 0).contains("n.called = h.called"), "one called in creator mode is still that when it is drawn again at another size")
+
 	# A whole scene by pairs.gd says so; one cut short does not.
 	var said := []
 	var pairs := Pairs.new()

@@ -3266,6 +3266,7 @@ func _redraw_all(from := Rect2()) -> void:
 		var n = _spawn(h.kind, mode, feet, h.species, h.tier, h.version, variant)
 		if n != null:
 			n.stay_left = h.stay_left
+			n.called = h.called
 			n.critter.wear(worn, economy.dyed.get(h.species, {}))
 			if napping:
 				n.critter.go_to_sleep()

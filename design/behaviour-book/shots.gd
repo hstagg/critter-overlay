@@ -70,6 +70,7 @@ func _initialize() -> void:
 		await _film()
 	game.economy.save()   # for the real app: --save=OUT/data/economy.json
 	print("SHOTS done, %d" % shot)
+	preload("res://critters/dragon.gd").finish_reading()
 	quit()
 
 
