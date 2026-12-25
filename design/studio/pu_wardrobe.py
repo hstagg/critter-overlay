@@ -377,15 +377,22 @@ class Game(Wardrobe):
             return f'sprig{slide}' + ('s' if p['mouth'] < 0.04 and r.get('eyes') else ''), r, E.TOP, floor
         if kind == 'face':
             return n, r
-        if kind == 'head':                                                 # upside down in its roll it would go through the floor
-            return None if clip == 'panda_roll' and r['crown'][1] < r['head'][1] else (n, r)
+        if kind == 'head':                                                 # as it tips over on its head in the roll, the hat goes under the floor's line and comes up again
+            return (n, r, E.HAT, floor) if clip == 'panda_roll' else (n, r)
         if clip == 'climb':
             return None if self.sp == 'panda' and n == 'bow_tie' else (n + '-low' if n + '-low' in self.items else n, r)
         if clip not in self.lows:
             self.lows[clip] = [sum(q) for q in zip(*(W.under(rs, self.floor * h, c.loop, 2) for h, _ in W.ENDS))], W.under(rs, self.floor, c.loop)
         end, low = (q[k] for q in self.lows[clip])
-        if clip == 'fall-asleep' and any(q['head'][1] - q['neck'][1] > 28 for q in rs[k:]):      # its first nod: the scarf goes back beside its cheek once, for the sleep
-            return self.shape(n, end, low), r, E.ON, floor
+        if clip == 'fall-asleep' and n in ('scarf', 'neck0'):               # while it still nods the scarf stays put; then it slides round beside its cheek, once, in half a second
+            up = max((i for i, q in enumerate(rs) if q['head'][1] - q['neck'][1] > 28), default=-1)
+            w = min(1.0, max(0.0, (k - up) / 9)) if up >= 0 else 1.0
+            w, last = w * w * (3 - 2 * w), rs[-1]['neck']
+            there = fitted(self.sp, clip, W.mirrored(rs[-1]) if left else rs[-1], n)['neck']
+            dx, dy = there[0] + last[0] if left else there[0] - last[0], there[1] - last[1]
+            q = W.mirrored(r) if left else r
+            q = dict(q, neck=[q['neck'][0] + dx * w, q['neck'][1] + dy * w, *q['neck'][2:]])
+            return self.shape(n, end, low), W.mirrored(q) if left else q, E.ON, floor
         return self.shape(n, end, low), W.mirrored(fitted(self.sp, clip, W.mirrored(r), n)) if left else fitted(self.sp, clip, r, n), E.ON, floor
 
 
