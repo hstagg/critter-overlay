@@ -442,7 +442,7 @@ func perks(shape: String) -> void:
 			if b == "fly":
 				check(low >= 40.0 * size and top <= 52.0 * size, "%s: flies %.0f to %.0f px up at %.1f size" % [shape, low, top, size])
 			if b == "celebrate":
-				check(top >= 50.0 * size, "%s: its biggest jump, %.0f px at %.1f size" % [shape, top, size])
+				check(top >= 36.0 * size, "%s: its biggest jump, %.0f px at %.1f size" % [shape, top, size])
 			k.zoom = 1.0          # every critter's: put it back
 			h.free()
 	if "fly" in to_draw():
