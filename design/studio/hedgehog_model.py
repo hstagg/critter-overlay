@@ -27,24 +27,25 @@ EYES = (15, 0.4, 5.3, 6.4)
 NOSE_Y = -9.6
 CREAM, COAT, FLECK, PINK, FOOT = '#F9DDBF', '#7B5640', '#A98468', '#F4B3AA', '#7A5440'
 SPINE = 36.0
-TRY = os.environ.get('HOG', '')                                          # a look for the quills on trial: a, b or c. Without one, today's
-STYLE = dict(a=dict(tips=True, calm=0.25), b=dict(tips=True, calm=0.8), c=dict(tips=False, calm=0.5)).get(TRY)
+OLD = os.environ.get('HOG') == 'old'                                     # the quills of the first drawing, thin and all over it, to compare with
+STYLE = None if OLD else dict(tips=True, calm=0.25)
+HOOD = 0.62                                                              # how far the coat stands out round the face, 0 to 1: the same sitting and on all fours, or the head swells as it sits
 RINGS = [(math.radians(th), 2 * math.pi * (j + 0.5 * (i % 2)) / n, i) for i, (th, n) in enumerate(((14, 4), (38, 8), (66, 10), (94, 11), (122, 9), (148, 6), (168, 3))) for j in range(n)]
 CORE = 31.0 if STYLE else 29.0                                                              # the shut ball, under its spines
 FAT = (23.0, 28.0, 30.0, 28.5, 26.0)                                      # the coat's half-width at five places up the back
 
 SIT = dict(                                                              # facing the player, paws on its tummy: today's sitting drawing
     yaw=0.0, x=0.0, y=0.0, z=0.0, hip=(0, 26, -7), trunk=80.0, round=22.0, lean=0.0, twist=0.0, fat=1.0, breath=0.0,
-    head=(0, 70, 9), hyaw=0.0, hpitch=3.0, hroll=0.0, brow=0.0, Q=0.35, ball=0.0, hood=1.0, hem=0.0,
+    head=(0, 70, 9), hyaw=0.0, hpitch=3.0, hroll=0.0, brow=0.0, Q=0.35, ball=0.0, hem=0.0,
     fl=(17, 27, 25), fr=(-17, 27, 25), bl=(15, 0, 17), br=(-15, 0, 17), fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=20.0, br_w=20.0,
     ear_l=0.0, ear_r=0.0, lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, frown=0.0, nose=0.0,
     grin=0.0, light=1, tight=0.0, elbow=0.0, spin=0.0, squash=1.0,                                      # an arm busy at the face; a shut ball rolling, and landing
 )
 STAND = dict(                                                            # on four short legs, facing right, the same face to the player
-    SIT, yaw=90.0, hip=(0, 42, -26), trunk=-2.0, round=14.0, head=(0, 45, 34), hyaw=34.0, hpitch=1.0, hood=0.45,
+    SIT, yaw=90.0, hip=(0, 42, -26), trunk=-2.0, round=14.0, head=(0, 45, 34), hyaw=34.0, hpitch=1.0,
     fl=(13, 0, 13), fr=(-13, 0, 17), bl=(14, 0, -30), br=(-14, 0, -26), bl_w=4.0, br_w=4.0,
 )
-BALL = dict(SIT, yaw=45.0, hyaw=45.0, hip=(0, 36, -8), trunk=60.0, round=190.0, head=(0, 38, 6), brow=1.0, Q=1.0, ball=1.0, hood=1.0,
+BALL = dict(SIT, yaw=45.0, hyaw=45.0, hip=(0, 36, -8), trunk=60.0, round=190.0, head=(0, 38, 6), brow=1.0, Q=1.0, ball=1.0,
             fl=(9, 24, 12), fr=(-9, 24, 12), bl=(9, 14, 8), br=(-9, 14, 8))
 
 
@@ -170,7 +171,7 @@ def model(p):
         nz = H + R @ v3(0, NOSE_Y + 1.2 * p['nose'], 38.5) * small
         s.egg('nose', nz, (4.4 - 0.5 * p['nose'], 3.6, 3.6), R, part='nose')
         s.egg('nose', nz + v3(-1.5, 1.4, 2.6), (1.4, 1.0, 1.2), part='glint')
-    hood = p['hood']
+    hood = HOOD
     h_r = v3(lerp(39, 47, hood), lerp(36, 42.5, hood), lerp(33, 34, hood))
     h_c = H + R @ v3(0, lerp(2, 1, hood) , lerp(-17, -15, hood))
     Rh = R
@@ -319,7 +320,7 @@ def model(p):
     for num, (a, bk, u1, u2, u3) in enumerate(HOOD_Q):
         a, la = math.radians(a), math.radians(lerp(4, 80, bk))
         n = v3(math.cos(la) * math.sin(a), math.cos(la) * math.cos(a), -math.sin(la))
-        if n[1] < -0.45 and hood > 0.7 and bk < 0.3 and ball < 0.5:
+        if n[1] < -0.45 and bk < 0.3 and ball < 0.5:
             continue                                                    # none under the chin
         quill(h_c + Rh @ (h_r * n), Rh @ unit(n / h_r), Rh @ v3(math.sin(a) * 0.5, math.cos(a) * 0.5, -1.0 - bk), u1, u2, u3, 18.5, 12.0, odd=num % 2 > 0)
     if up > 0:
@@ -404,7 +405,7 @@ def model(p):
                     anchors=dict(paw=W(v3(p['fr']) + v3(0, 4, 5)), mouth=H + R @ v3(0, -16, 38), scruff=W(pts[3]) + B @ Rs[3] @ v3(0, 34, 0), tail=W(pts[0] - Rs[0][:, 2] * 22)),
                     neck=(lerp(H + R @ v3(0, -24, -4), floor(H + v3(-31 * R[0, 2], -23, 30), 12.0), low), between(B @ K.aim(neck), rot(20 * R[0, 2], 0, 8 * R[0, 2]), low), 27) if ball < 0.1 else None, chest=(W(pts[2] - Rs[2][:, 1] * 24), B @ Rs[2], 18))
     if ball < 0.925 and not covered and up < 0.876:                      # under the brow there are no eyes, so no glasses either
-        s.face = K.Face(H, R, FACE_R, EYES, nose=(), mouth=(), blush=(26.5, -12.2, 6.9, 3.7), lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'],
+        s.face = K.Face(H, R, FACE_R, EYES, nose=(), mouth=(), blush=(26.5 - 8.0 * ball, -12.2 + 3.0 * ball, 6.9 - 1.5 * ball, 3.7), lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'],
                         look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'], brow=p['frown'], muzzle=12.0, mouth_at=(0.0, -16.0), shine=0.38, fine=0.60, grin=min(1.0, max(p['grin'], p['happy'])), light=p['light'])
         if p['mouth'] < 0.3 and ball < 0.3:
             s.marks.append(([H + R @ v3(x, y, z) for x, y, z in ((-6.2, -15.6, 27.5), (-3.4, -17.6, 30.0), (0, -18.3, 31.0), (3.4, -17.6, 30.0), (6.2, -15.6, 27.5))], 1.6, None, 1.0))
