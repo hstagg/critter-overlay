@@ -564,7 +564,9 @@ func book(which: String, arg := "") -> void:
 	# touched it), "note" (its pop-ups), "big" (400 pages, most of them seen, as
 	# it may be one day), or "open" at a page.
 	var eco = main.economy
-	if which in ["tick", "best", "all", "clear", "note", "check", "big"] and not FileAccess.file_exists(BOOK_KEPT):
+	# A copy cut short by a crash is no copy: the book as it is now is taken again.
+	var kept = JSON.parse_string(FileAccess.get_file_as_string(BOOK_KEPT)) if FileAccess.file_exists(BOOK_KEPT) else null
+	if which in ["tick", "best", "all", "clear", "note", "check", "big"] and not kept is Dictionary:
 		var f := FileAccess.open(BOOK_KEPT, FileAccess.WRITE)   # a file, so it outlives a quit
 		f.store_string(JSON.stringify(eco.book))
 		f.close()
@@ -587,9 +589,8 @@ func book(which: String, arg := "") -> void:
 					eco.book[p.id].new = int(p.n) % 40 == 1
 		"back":
 			Book.rebuild()
-			var was = JSON.parse_string(FileAccess.get_file_as_string(BOOK_KEPT)) if FileAccess.file_exists(BOOK_KEPT) else null
-			if was is Dictionary:
-				eco.book = was
+			if kept is Dictionary:
+				eco.book = kept
 				DirAccess.remove_absolute(BOOK_KEPT)
 		"note":
 			_book_tick("pair:near_miss", false)
