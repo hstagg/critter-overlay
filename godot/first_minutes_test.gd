@@ -26,12 +26,6 @@ class Stub extends Node:
 		return true
 
 
-class Notes extends Toasts:
-	# The notes on the test VM's screen.
-	func _usable() -> Rect2i:
-		return Rect2i(0, 0, 1280, 752)
-
-
 func check(ok: bool, what: String) -> void:
 	checks += 1
 	if not ok:
@@ -89,7 +83,8 @@ func _tray() -> void:
 
 
 func _gift() -> void:
-	var toasts := Notes.new()
+	var toasts := Toasts.new()
+	toasts.screen = Rect2i(0, 0, 1280, 752)   # the test VM's
 	root.add_child(toasts)
 	await process_frame
 	var panel := [Rect2i()]

@@ -36,6 +36,7 @@ const LEGENDARY_EDGE := "#E3A72F"
 var toasts := []               # Toast, oldest first
 var pool := WinPool.new()      # their windows, used again (win_pool.gd)
 var beside := Callable()       # the open tray panel's place, or no size (tray.gd covers)
+var screen := Rect2i()         # stands in for the screen's usable part (first_minutes_test.gd has none)
 
 
 func _ready() -> void:
@@ -322,8 +323,7 @@ func _push(t: Toast) -> void:
 
 
 func _usable() -> Rect2i:
-	# On its own for first_minutes_test.gd, which has no screen.
-	return DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
+	return screen if screen.has_area() else DisplayServer.screen_get_usable_rect(DisplayServer.get_primary_screen())
 
 
 func _restack() -> void:
