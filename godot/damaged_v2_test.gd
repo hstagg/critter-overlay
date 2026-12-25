@@ -81,7 +81,7 @@ func _init() -> void:
 		Customs.all.clear()
 		if Customs.carry_over(old, {"custom:a": 4}) != 2:
 			damage.fault("not both came over", case)
-		elif not Customs.all.values().all(func(c): return c.frames == 2) and not case in ["frame_count is minus", "procedural_animation is true"]:
+		elif not Customs.all.values().all(func(c): return c.frames == 2) and case != "procedural_animation is true":
 			damage.fault("it lost its animation", case))
 	check(damage.faults.is_empty(), "v2.0's critters: " + damage.summary())
 

@@ -911,7 +911,8 @@ static func _v2_pictures(folder: String, meta: Dictionary) -> Array:
 	# (Without how many, or which kind it is, its folder and the way it came
 	# in say so.)
 	var method := str(meta.get("import_method", ""))
-	var count := clampi(int(meta.get("frame_count", DirAccess.get_files_at(folder.path_join("frames")).size())), 1, MAX_FRAMES)
+	var said := int(meta.get("frame_count", 0))
+	var count := clampi(said if said > 0 else DirAccess.get_files_at(folder.path_join("frames")).size(), 1, MAX_FRAMES)
 	var frame := func(i): return Image.load_from_file(folder.path_join("frames/frame_%d.png" % i)) \
 		if FileAccess.file_exists(folder.path_join("frames/frame_%d.png" % i)) else null
 	if not bool(meta.get("procedural_animation", not method in ["animated_gif", "frame_strip"])) and count > 1:
