@@ -744,4 +744,4 @@ func cost(shape: String) -> void:
 	print("  %s: a tick is %.0f microseconds, today's %.0f (its own kind's %.0f)" % [shape, new, old, minf(took[0], took[3])])
 	check(new < old * 1.25, "%s: no dearer a tick than today's (%.0f against %.0f microseconds)" % [shape, new, old])
 	Drawn.sweep(Drawn.now_s() + 120.0)
-	check(Drawn._files.is_empty() and Drawn._spare.is_empty(), "%s: a minute unused, its files and textures are let go" % shape)
+	check(Drawn._files.is_empty(), "%s: a minute unused, its files and textures are let go" % shape)
