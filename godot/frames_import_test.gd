@@ -252,7 +252,8 @@ func _init() -> void:
 	cat(0).save_png(root.path_join("still.png"))
 	check(Import.stage(root.path_join("still.png")).error.contains("Use a picture"), "one still picture is sent to Use a picture")
 	save_bytes(root.path_join("sit.gif"), gif(40, 40, wave))
-	check(Import.stage(root.path_join("sit.gif")).error.contains("walk"), "one named as another move still needs a walk")
+	var lone := Import.stage(root.path_join("sit.gif"))
+	check(lone.error == "" and lone.clips.keys() == ["walk"] and lone.fps.walk == 10, "one named after another move is the walk too, at its own speed (%s)" % lone.error)
 
 	# --- Aseprite: tags become clips.
 	var ase := root.path_join("ase")
@@ -310,7 +311,10 @@ func _init() -> void:
 	var nowalk := root.path_join("nowalk/sit")
 	DirAccess.make_dir_recursive_absolute(nowalk)
 	cat(0).save_png(nowalk.path_join("0.png"))
-	check(Import.stage(root.path_join("nowalk")).error.contains("walk"), "no walk clip is refused")
+	check(Import.stage(root.path_join("nowalk")).error.contains("Use a picture"), "one still, in a move's folder, is sent to Use a picture too")
+	DirAccess.make_dir_recursive_absolute(root.path_join("nowalk/nap"))
+	cat(1).save_png(root.path_join("nowalk/nap/0.png"))
+	check(Import.stage(root.path_join("nowalk")).error.contains("called walk"), "two moves and neither a walk are refused")
 
 	clear_dir(root)
 	# --- A move drawn far bigger than the walk (a sheet left uncut) is flagged.
