@@ -735,7 +735,7 @@ func _finish() -> void:
 			facing = face_shown
 			want_facing = facing
 	if cur == act:
-		if (act == "tickle" and act_len > act_t + 0.3) or (info.clips[act].loop and act_t < act_for):
+		if (act == "tickle" and act_len > act_t + 0.3) or (info.clips[act].loop and act_t < act_for - 0.1):
 			return            # still being rubbed: again
 		_end_behaviour()
 	if counted and todo.is_empty():
