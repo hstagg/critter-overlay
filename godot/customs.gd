@@ -559,7 +559,9 @@ static func remove(id: String) -> void:
 
 static func _remove_tree(folder: String) -> void:
 	# A critter's folder and everything in it (frames/, parts/, cache/, clips/).
-	if not DirAccess.dir_exists_absolute(folder):
+	# Never "": the importer's preview has no folder, and "" is the folder the
+	# game runs in.
+	if folder == "" or not DirAccess.dir_exists_absolute(folder):
 		return
 	for sub in DirAccess.get_directories_at(folder):
 		_remove_tree(folder.path_join(sub))
@@ -692,10 +694,11 @@ static func palette(img: Image) -> Array:
 
 
 static func room() -> bool:
-	# True when another homemade critter may be added.
+	# True when another homemade critter may be added. Kept ones only: `all`
+	# also holds the importer's preview, which took the third one's place.
 	if not full_fn.is_valid() or full_fn.call():
 		return true
-	return all.size() < FREE_KEEPS
+	return ids().size() < FREE_KEEPS
 
 
 static func _no_room() -> bool:

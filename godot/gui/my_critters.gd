@@ -122,9 +122,9 @@ func build(body: VBoxContainer, header: Callable) -> void:
 		_install(body)
 	elif view == "detail" and Customs.all.has(selected):
 		_detail(body)
-	elif view == "lock" and LOCKED.has(selected):
+	elif view == "lock" and LOCKED.has(selected) and not full():
 		_lock_page(body, header, selected)
-	elif view == "make" or count() == 0:
+	elif view in ["make", "lock"] or count() == 0:   # a lock page, once the full edition is yours: the way itself
 		_make(body, header, count() == 0)
 	else:
 		_grid(body, header)
@@ -427,7 +427,9 @@ func _detail(body: VBoxContainer) -> void:
 	actions.add_child(K.button("Make a copy", "bs", "", true, func():
 		var nid := Customs.make_copy(id)
 		if nid != "":
-			_go("detail", nid)))
+			_go("detail", nid)
+		elif not Customs.room():
+			_go("list")))   # its note says why
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(gap)
@@ -600,7 +602,12 @@ static func route(path: String) -> String:
 func drop(path: String) -> String:
 	# Opens the importer for a dropped file; returns where it went.
 	var to := route(path)
+	if to in ["kit", "frames"] and not full():   # the full edition's: its page says what it is
+		_go("lock", to)
+		return to
 	match to:
+		"picture" when not Customs.room():
+			_go("list")   # its note says why, before any work goes into it
 		"picture":
 			importer.open_file(path)
 		"kit":
@@ -750,8 +757,6 @@ func _install(body: VBoxContainer) -> void:
 		card.add_child(_note("Made from a picture", "It's someone's own picture, so only pass it on if they're happy for others to have it."))
 	card.add_child(UI.label("Only add critters from people you trust.", 13, c.ink2, 700))
 	var buttons := K.hbox(10)
-	if st.code and Customs.way_on("shapes"):
-		buttons.add_child(K.button("Edit in the Studio first", "bq", "", true, func(): _later("Edit in the Studio")))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(gap)
@@ -836,7 +841,10 @@ func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 	ways.append(["Use a picture", "One picture of a critter, with the background taken out. It slides along as it is. The quickest way.",
 		["PNG, JPG or WebP", "Slides along"], "Pick a picture", func():
 			view = "list"   # once kept, the new critter shows in the grid
-			importer.pick(), ""])
+			if Customs.room():
+				importer.pick()
+			else:
+				w.rebuild(false), ""])   # the list's note says why
 	for x in ways:
 		if x[5] != "" and not full:
 			var way: String = x[5]

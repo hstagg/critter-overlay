@@ -52,6 +52,7 @@ class StubWin extends Window:
 	var selected_species := ""
 	var dark := true
 	var went := []
+	var live := {}
 	func rebuild(_keep := true) -> void:
 		pass
 	func go(page: String) -> void:
@@ -159,6 +160,28 @@ func _init() -> void:
 		for i in 3:
 			Customs.add("Pic %d" % i, [picture()])
 		main.edition.session = "free"
+		var src := root.path_join("kitten.png")
+		picture().save_png(src)
+		Customs.remove(Customs.ids()[0])
+		my.importer.open_file(src)     # the page's own way in, its preview showing
+		my.importer.keep()
+		check(Customs.ids().size() == 3 and my.importer.editing == "", "%s, free: the third picture is kept, preview and all (%d)" % [theme, Customs.ids().size()])
+		check(my.drop(src) == "picture" and my.importer.editing == "" and my.view == "list", "%s, free with 3: a dropped picture goes to the list and its note, not into an editor that can't keep it" % theme)
+		my.importer.cancel()
+		my.view = "detail"
+		my.selected = Customs.ids()[0]
+		b = built(my)
+		check(press(b, "Make a copy") and my.view == "list" and Customs.ids().size() == 3, "%s, free with 3: so does Make a copy" % theme)
+		b.free()
+		for f in [["walk.gif", "frames"], ["drawing.svg", "kit"]]:
+			my.view = "list"
+			check(my.drop(f[0]) == f[1] and my.view == "lock" and my.selected == f[1] and not my.kit_screen.active and not my.frames_screen.active,
+				"%s, free: a dropped %s opens that way's lock page, not the way" % [theme, f[0]])
+		main.edition.session = "full"  # and the full edition bought from there
+		b = built(my)
+		check(b.find_children("LockPage", "", true, false).is_empty() and words(b).has("Get started"), "%s: bought, the lock page is gone and the ways are there" % theme)
+		b.free()
+		main.edition.session = "free"
 		my.view = "list"
 		b = built(my)
 		check(b.find_children("RoomNote", "", true, false).size() == 1, "%s, free with 3: the grid says free keeps 3" % theme)
@@ -254,6 +277,17 @@ func tables_checks(root: String) -> void:
 			check(game.collection_counts() == [0, slots], "%s, %s: and so does the tray: %s" % [theme, which, game.collection_counts()])
 			game.free()
 			col.free()
+
+			# The dragon has no clothes drawn: neither its page nor the Shop offers any.
+			w.selected_species = "dragon"
+			var dp := VBoxContainer.new()
+			pages._critter(dp)
+			check(not words(dp).has("Dress up") and not words(dp).has("Clothes"), "%s, %s: nothing offers to dress the dragon" % [theme, which])
+			dp.free()
+			var shop := VBoxContainer.new()
+			pages._shop(shop)
+			check(words(shop).has("Kitten") and words(shop).has("Unicorn") and not words(shop).has("Dragon"), "%s, %s: nor does the Shop's row of who to dress" % [theme, which])
+			shop.free()
 
 			# Its page: what it is, and the one button, to the codes tab.
 			w.selected_species = kind
