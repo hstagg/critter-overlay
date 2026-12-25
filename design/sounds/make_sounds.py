@@ -2,6 +2,7 @@
 
     python design/sounds/make_sounds.py --game     # the game's takes  -> godot/sounds/
     python design/sounds/make_sounds.py            # listening samples from them -> design/sounds/samples/
+    python design/sounds/make_sounds.py --dragon   # the ideas for the dragon    -> design/sounds/samples/
 
 Everything is made here from sine waves and noise: no recorded or third-party audio.
 
@@ -196,6 +197,90 @@ VOICES = {"kitten": kitten, "rabbit": rabbit, "duck": duck, "hedgehog": hedgehog
           "unicorn": unicorn, "golden_kitten": golden_kitten}
 
 
+# --- Ideas for the dragon --------------------------------------------------------------
+# Candidates to choose from by ear (25 Dec 2026). None is in the game: the dragon borrows
+# the unicorn's chime until one is picked, and --game does not make these.
+
+def voiced(f, flutter, formants, partials=14, tilt=1.25):
+    """A small throat: partials of the pitch f (an array), each as loud as the mouth lets it
+    through. formants: (centre Hz (an array), width Hz, gain) each; tilt: how fast the upper
+    partials fall away; flutter (an array) opens and shuts it."""
+    ph = 2 * math.pi * np.cumsum(f) / SR
+    out = np.zeros_like(f)
+    for k in range(1, partials + 1):
+        g = sum(a / (1 + ((k * f - c) / w) ** 2) for c, w, a in formants)
+        out += np.sin(k * ph) * (0.12 + g) / k ** tilt
+    return out * flutter
+
+
+def puff(rng, dur, c0, c1, attack, decay):
+    """A breath: noise through a low-pass that closes from c0 to c1 as it goes."""
+    t = t_of(dur)
+    n = noise(len(t), rng)
+    a, b = lowpass(n, c0), lowpass(n, c1)
+    x = (t / t[-1]) ** 0.6
+    x = a / a.std() * (1 - x) + b / b.std() * x
+    return x * env(t, attack, decay)
+
+
+def dragon_rumble(rng):
+    """"Rrrow?": a purr of a roar. The mouth opens and shuts once and the purr smooths out."""
+    d = rng.uniform(0.42, 0.48)
+    t = t_of(d)
+    x = t / t[-1]
+    f = rng.uniform(176, 188) * (1 + 0.34 * np.sin(math.pi * x ** 1.4)) * (1 - 0.10 * x)
+    rate = glide(t, rng.uniform(25, 27), rng.uniform(31, 34))
+    beat = 0.5 + 0.5 * np.cos(2 * math.pi * np.cumsum(rate) / SR + math.pi)
+    flutter = 1 - 0.72 * (1 - x) ** 0.8 * (1 - beat)
+    mouth = np.sin(math.pi * x ** 0.7) ** 1.3
+    y = voiced(f, flutter, [(330 + 380 * mouth, 130, 1.0), (850 + 420 * mouth, 190, 0.5)])
+    breath = lowpass(noise(len(t), rng), 1000) * flutter * 0.5
+    return lowpass((y + breath) * hump(t, 0.16), 1900)
+
+
+def dragon_smoke(rng):
+    """"Hff... ting": a puff of smoke, and a low bell in it. The unicorn's bells, an octave down."""
+    p = puff(rng, rng.uniform(0.26, 0.30), 1150, 450, 0.035, 0.10)
+    t = t_of(0.46)
+    base = rng.choice([392.0, 440.0, 494.0])
+    bell = np.zeros_like(t)
+    for ratio, a, dec in ((1.0, 1.0, 0.13), (1.5, 0.5, 0.10), (2.0, 0.28, 0.07)):
+        bell += a * np.sin(2 * math.pi * base * ratio * rng.uniform(0.997, 1.003) * t) * env(t, 0.014, dec)
+    return lowpass(mix(p * 0.42, pad(bell * 0.62, 0.08)), 2000)
+
+
+def dragon_flute(rng):
+    """"Hoo-hee": two notes on a bamboo flute, a breath at the front of each."""
+    lo = rng.choice([392.0, 440.0])
+    d1, d2 = rng.uniform(0.13, 0.15), rng.uniform(0.26, 0.30)
+    t = t_of(d1 + d2)
+    up = 1 / (1 + np.exp(-(t - d1) / 0.007))
+    f = lo * (4 / 3) ** up * (1 + 0.006 * np.sin(2 * math.pi * 5.5 * t) * up)
+    f = f * (1 - 0.05 * np.exp(-t / 0.018))                       # the breath catching the note
+    amp = env(t, 0.022, 0.16) * (1 - up) + up * (0.5 - 0.5 * np.cos(math.pi * np.clip((t - d1 + 0.02) / 0.05, 0, 1))) \
+        * np.exp(-np.maximum(t - d1 - 0.03, 0) / 0.10)
+    air = noise(len(t), rng)
+    ph = 2 * math.pi * np.cumsum(f) / SR
+    air = lowpass(air, 90) / 0.09 * np.sin(ph) + lowpass(air, 900) * 0.7      # air on the note itself, and round it
+    chiff = np.exp(-t / 0.03) + 0.7 * np.exp(-np.maximum(t - d1, 0) / 0.03) * (t > d1)
+    y = tone(f, 0.10, 0.16) + air * (0.40 + 0.5 * chiff)
+    amp[-int(0.02 * SR):] *= np.linspace(1, 0, int(0.02 * SR))
+    return lowpass(y * amp, 2200)
+
+
+DRAGON_IDEAS = {"rumble": dragon_rumble, "smoke": dragon_smoke, "flute": dragon_flute}
+DRAGON_SEEDS = {"rumble": 1225, "smoke": 1294, "flute": 1238}     # picked so the takes differ in pitch
+
+
+def dragon_takes(takes=3):
+    """Each idea's takes, the same ones every time: the ones listened to are the ones the game would get."""
+    out = {}
+    for name, fn in DRAGON_IDEAS.items():
+        rng = random.Random(DRAGON_SEEDS[name])
+        out[name] = [level(fn(rng)) for _ in range(takes)]
+    return out
+
+
 # --- Output ------------------------------------------------------------------------
 
 def write(path, x):
@@ -257,5 +342,16 @@ def game(takes=3):
     print("game sounds in godot/sounds")
 
 
+def dragon():
+    """Each idea's three takes, one after another, as the game would play them."""
+    for name, clips in dragon_takes().items():
+        rng = random.Random(8)
+        write(os.path.join(HERE, "samples", "dragon_%s.wav" % name), sequence([jitter(c, rng) for c in clips], 0.9))
+    print("the dragon's ideas in", os.path.join(HERE, "samples"))
+
+
 if __name__ == "__main__":
-    game() if "--game" in sys.argv else samples()
+    if "--dragon" in sys.argv:
+        dragon()
+    else:
+        game() if "--game" in sys.argv else samples()
