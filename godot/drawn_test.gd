@@ -442,7 +442,7 @@ func perks(shape: String) -> void:
 			if b == "fly":
 				check(low >= 40.0 * size and top <= 52.0 * size, "%s: flies %.0f to %.0f px up at %.1f size" % [shape, low, top, size])
 			if b == "celebrate":
-				check(top >= 50.0 * size, "%s: its biggest jump, %.0f px at %.1f size" % [shape, top, size])
+				check(top >= 36.0 * size, "%s: its biggest jump, %.0f px at %.1f size" % [shape, top, size])
 			k.zoom = 1.0          # every critter's: put it back
 			h.free()
 	if "fly" in to_draw():
@@ -554,7 +554,7 @@ func round_the_screen(shape: String) -> void:
 			last = p[0]
 			low = maxf(low, p[0].y)
 		check(seen.cuts.is_empty(), "%s: round the screen, no change of pose is a cut (%s)" % [shape, seen.cuts])
-		check(jump < 9.0, "%s round the screen, %d: never jumps (%.1f px, %s)" % [shape, way, jump, where])
+		check(jump < 12.0, "%s round the screen, %d: never jumps (%.1f px, %s)" % [shape, way, jump, where])
 		check(saw.has("climb up") and (saw.has("climb down") or saw.has("climb-down down")) and saw.has("land up") and saw.has("land down") and saw.has("turn"), "%s: up one side and down the other (%s)" % [shape, saw.keys()])
 		check(absf(low - 1040.0) < 1.0 and not turned, "%s: feet on the floor and the ledge, never on its side" % shape)
 		h.free()

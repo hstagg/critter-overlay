@@ -133,11 +133,9 @@ def pack(pics):
         pal[i, 1:len(C) + 1, :3] = np.round(np.clip(q[:, :3] * 255 / np.maximum(q[:, 3:], 1), 0, 255))
     out, strips, at, i, seen, todo = pal.tobytes(), [], [], 0, {}, []
 
-    up = lambda n, step: -(-n // step) * step                             # a few sizes only: a new one ten times a second in 500 sizes is memory the driver does not give back
-
     def close():
         nonlocal out
-        h, w = up(max(q.shape[0] for q in todo), 64), up(sum(q.shape[1] for q in todo), 128)
+        h, w = max(q.shape[0] for q in todo), sum(q.shape[1] for q in todo)
         sh, x = np.zeros((h, w), np.uint8), 0
         for q in todo:
             sh[:q.shape[0], x:x + q.shape[1]] = q
