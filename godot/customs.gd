@@ -123,14 +123,44 @@ static func load_all() -> void:
 		Species.custom[id] = _row(d)
 
 
+# What each value in a critter's files is (SaveFile.fit). One of another kind
+# is left out, and everything that reads it then takes its usual value. A
+# "pop" (its colours) that was a number kept the game counting to it at the
+# start, and it never opened.
+const RECORD := {"name": "", "kind": "", "from": "", "faces": "", "sound": "", "size": 1.0, "speed": 1.0, "waddle": 1.0,
+	"squash": 1.0, "visits": 1.0, "frames": 0.0, "rev": 0.0, "made": 0.0, "enabled": true, "pop": [""], "seen": {"": 0.0}}
+const KIT := {"plan": "", "gait": "", "faces": "", "pins": {"": [0.0]}}
+const CLIPS := {"faces": "", "ground": 0.0, "stride_px": 0.0, "clips": {"": {}}}
+const CLIP := {"fps": 0.0, "loop": true, "loops": 0.0, "head": {"": [0.0]}}
+
+
+static func _put_right(d: Dictionary, like: Dictionary) -> void:
+	for k in like:
+		if d.has(k):
+			d[k] = SaveFile.fit(d[k], like[k], null)
+			if d[k] == null:
+				d.erase(k)
+
+
 static func _read_extras(d: Dictionary) -> void:
 	# A kit's kit.json, a frame critter's clips.json (each its own file).
+	_put_right(d, RECORD)
 	var files := {"kit": ["kit.json", "_kit"], "frames": ["clips.json", "_clips"]}
 	if files.has(kind(d)):
 		var f: Array = files[kind(d)]
 		var path := str(d["_dir"]).path_join(f[0])
 		var j = JSON.parse_string(_read(path)) if FileAccess.file_exists(path) and FileAccess.open(path, FileAccess.READ).get_length() <= 256 * 1024 else null
 		d[f[1]] = j if typeof(j) == TYPE_DICTIONARY else {}
+	if d.has("_kit"):
+		_put_right(d["_kit"], KIT)
+	if d.has("_clips"):
+		_put_right(d["_clips"], CLIPS)
+		var clips: Dictionary = d["_clips"].get_or_add("clips", {})
+		for c in clips.values():
+			_put_right(c, CLIP)
+		if not clips.has("walk"):   # its list is damaged; the drawings it lists are still there
+			for c in DirAccess.get_directories_at(str(d["_dir"]).path_join("clips")):
+				clips.get_or_add(c, {})
 
 
 static func kind(d: Dictionary) -> String:
@@ -204,7 +234,8 @@ static func _row(d: Dictionary) -> Dictionary:
 	# What species.gd answers for this critter.
 	var pop := []
 	for c in d.get("pop", []):
-		pop.append(Color(str(c)))
+		if Color.html_is_valid(c):
+			pop.append(Color(c))
 	if pop.is_empty():
 		pop = [Color8(240, 190, 140), Color8(255, 220, 180), Color8(250, 160, 170)]
 	var sound: String = d.get("sound", "kitten")
@@ -475,8 +506,10 @@ static func frames(id: String) -> Array:
 		return _frames[key]
 	var out := []
 	var folder: String = all[id]["_dir"]
-	var n := int(all[id].get("frames", 0))
-	var paths := [folder.path_join("image.png")] if n == 0 else range(n).map(func(i): return folder.path_join("frames/%d.png" % i))
+	var n := clampi(int(all[id].get("frames", 0)), 0, MAX_FRAMES)
+	var paths := range(n).map(func(i): return folder.path_join("frames/%d.png" % i)).filter(func(p): return FileAccess.file_exists(p))
+	if paths.is_empty():
+		paths = [folder.path_join("image.png")]
 	for p in paths:
 		var img := Image.load_from_file(p)
 		if img == null or img.is_empty():
@@ -519,7 +552,7 @@ static func record_visit(id: String) -> void:
 	var seen: Dictionary = all[id].get("seen", {})
 	if not seen.has("first"):
 		seen["first"] = int(Time.get_unix_time_from_system())
-	seen["count"] = int(seen.get("count", 0)) + 1
+	seen["count"] = maxi(0, int(seen.get("count", 0))) + 1
 	all[id]["seen"] = seen
 	save(id)
 
