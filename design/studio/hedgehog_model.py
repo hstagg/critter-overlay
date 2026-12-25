@@ -323,6 +323,10 @@ def model(p):
             if thick <= 0:
                 continue
             big *= thick                                                 # full of air there is room for them all
+        if full > 0:                                                     # but none under it, a tuft between its feet
+            big *= lerp(1.0, float(K.ease(((B @ n)[1] + 0.92) / 0.30)), full)
+            if big < 0.25:
+                continue
         quill(W(q + n * r), B @ n, B @ sweep, u1, u2, u3, (18.0 if t > -0.05 else 14.0) * big, 12.0 * big ** 2, t < -0.05, odd=num % 2 > 0)
     if full > 0:                                                         # and the shoulders of the balloon come up behind the hood, where there was no back before
         for num, (e, v) in enumerate((e, (j + 0.5 * (i % 2) + 0.25) / n * 2 - 1) for i, (e, n) in enumerate(((26, 9), (52, 7), (76, 4))) for j in range(n)):
@@ -353,8 +357,8 @@ def model(p):
             t_ = unit(t_ - n * (t_ @ n))
             if small_ > 0.3:
                 s.fleck('coat', at - t_ * 8.5 * small_, at + t_ * 8.5 * small_, 4.2 * small_, n)
-    if STYLE and up < 0.45 and ball < 0.1:                                # and some on its crown, small, or it is a bear with a spiky collar
-        small_ = 1 - float(K.ease(max((up - 0.15) / 0.3, ball / 0.1)))
+    if STYLE and up < 0.45 and ball < 0.55:                               # and some on its crown, small, or it is a bear with a spiky collar; till the ball's own have come
+        small_ = 1 - float(K.ease(max((up - 0.15) / 0.3, (ball - 0.25) / 0.30)))
         for a, s_ in ((-38, 0.80), (-13, 0.78), (13, 0.78), (38, 0.80), (-26, 0.93), (0, 0.93), (26, 0.93)):
             f = math.radians(a)
             q, way = v3(math.sin(f) * s_, math.cos(f) * s_, math.sqrt(1 - s_ * s_)), v3(math.sin(f), math.cos(f), 0)
