@@ -1,11 +1,14 @@
 """The duckling's clips, ready for the kit: python design/studio/kit_out.py duckling_clips walk preen --far --quick
 (The moves themselves are in duckling_moves.py.)"""
+import duckling_desk                          # what the game asks for besides
 import duckling_moves as V
 from duckling_dragon import model             # duckling_model's, and it can turn head over heels; and its half with the dragon goes in among the moves
 from duckling_model import LOOKS, REST
 from duckling_motion import for_kit
+from kit_out import Clip
 
 SPECIES = 'duckling'
+V.CLIPS.update(duckling_desk.C)
 USES = ('duckling_model', 'duckling_forms')      # the scripts a picture depends on besides its pose
 POSES = dict(stand=V.STAND, sit=V.SIT, loaf=V.LOAF, nap=V.NAP, held=V.HELD, air=V.FALLING, wall=V.CLIMB, back=dict(V.STANDR, light=-1.0))
 # How far each stands from the line in a scene, so that what touches, touches (splash_play: agreed with the otter's chat).
@@ -17,3 +20,4 @@ POSES = {k: REST | v for k, v in POSES.items()} | {k: CLIPS[c].pose(0.0) for k, 
 _light = lambda t: 1 if t < 0.3 else -1      # it ends as its own mirror image, so the light changes sides on the way round
 CLIPS['turn'].pose = (lambda f: lambda t: dict(f(t), light=_light(t)))(CLIPS['turn'].pose)
 CLIPS['turn'].b = 'back'
+CLIPS['look_at_cursor'] = Clip(lambda t: duckling_desk.look_at(*duckling_desk.AT[min(20, round(t * 10))]), 2.0, fps=10, note='a grid, 7 across and 3 down, not a move')
