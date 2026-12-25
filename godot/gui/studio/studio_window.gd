@@ -353,6 +353,7 @@ func load_doc(shapes_doc: Dictionary, id := "", starter_gait := "") -> void:
 	locked.clear()
 	changed = false
 	view_mode = "shapes"
+	tool = "move"   # not the shape tool the last critter was left with: a click would draw on this one
 	pin_sel = ""
 	_colour_key = ""
 	# The faint kitten is something to draw over on an empty canvas. Under a

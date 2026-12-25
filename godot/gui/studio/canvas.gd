@@ -419,13 +419,19 @@ func _press(u: Vector2, shift: bool) -> void:
 			return
 	var whole: bool = st.whole   # all in full colour: what is on top is what was clicked
 	var i := Tools.hit(st.doc, part, u) if st.editable(part) and not whole else -1
-	if i < 0 and not shift:
+	if i < 0 and (whole or not shift):
 		# A click on another layer's shape picks that layer.
-		var others := shown_parts()
+		var others := painted_parts()
 		others.reverse()
-		for p in others:
+		for q in others:
+			var p: String = q[0]
 			if (p != part or whole) and st.editable(p):
-				var j := Tools.hit(st.doc, p, u)
+				var j := Tools.hit(st.doc, p, Vector2(2.0 * Tools.MIDDLE - u.x, u.y) if q[1] else u)
+				if j >= 0 and q[1]:   # the other ear: picks the one it copies, which is across the head, so no drag
+					st.pick_part(p)
+					st.sel = [j]
+					st.selection_changed()
+					return
 				if j >= 0:
 					st.pick_part(p)
 					part = p

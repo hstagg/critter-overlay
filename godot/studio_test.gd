@@ -648,6 +648,24 @@ func _whole(w: Window) -> void:
 	w.canvas._press(over, false)
 	check(w.part == "walk-body" and not w.whole and w.sel.size() == 1, "a click there picks the body (%s)" % w.part)
 	check(marked.call() == 1, "and the list marks it (%d)" % marked.call())
+	# "Any part" is every part you can see: the other ear picks the one it copies.
+	w.load_doc(fox.doc, "", fox.gait)
+	w.build()
+	var far := Vector2.INF
+	for x in range(150, 300, 4):
+		for y in range(0, 120, 4):
+			var u := Vector2(x, y)
+			if Tools.hit(w.doc, "ear-l", Vector2(300 - x, y)) >= 0 and Tools.hit(w.doc, "head", u) < 0:
+				far = u
+	check(far != Vector2.INF, "the fox's other ear is there to click")
+	w.canvas._press(far, false)
+	check(w.part == "ear-l" and not w.whole and w.sel.size() == 1 and w.canvas.drag == "", "a click on it picks the ear (%s), and drags nothing" % w.part)
+	# A shape tool left in hand is put down for the next critter: it said
+	# "Click any part", and the click drew on it.
+	w.set_tool("ellipse")
+	w.load_doc(fox.doc, "", fox.gait)
+	w.build()
+	check(w.tool == "move" and w.whole, "a critter just opened has no shape tool in hand (%s)" % w.tool)
 	w.load_doc(StartPage.starter("round-cat").doc)
 	check(w.canvas.painted_parts().size() == w.canvas.shown_parts().size(), "a side-on critter's far ear is darker, not mirrored: it isn't drawn")
 
