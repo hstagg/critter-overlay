@@ -212,7 +212,8 @@ def model(p, lop=False):
     H, R = W(p['head']), rot(p['hyaw'], p['hpitch'], p['hroll'])
     s.group('head', k=10)
     pf = p['puff']
-    s.egg('head', H, SKULL, R, part='skull', rest=((0, 0, 0), SKULL))
+    Hs, sk = K.skull(H, R, SKULL)                                        # it keeps its size as it turns
+    s.egg('head', Hs, sk, R, part='skull', rest=((0, 0, 0), SKULL))
     s.egg('head', H + R @ v3(0, -17, 34 + pf), (21, 14, 19.5), R, part='skull', rest=((0, -17, 34), (21, 14, 19.5)))
     ears = {k: _ear(s, p, H, R, sd, lop) for k, sd in (('ear left', 1), ('ear right', -1))}
     neck = unit(v3(p['head']) - chest)
@@ -225,7 +226,7 @@ def model(p, lop=False):
     nz = p['nose']
     f = 1 + 0.18 * nz
     nose = [(x * f, (y + 14) * (1 - 0.22 * nz) - 14 + 2.4 * nz) for x, y in NOSE]
-    s.face = K.Face(H, R, SKULL, EYES, nose=nose, mouth=[[(x * (1 + 0.1 * nz) * (1 - 0.35 * p['worry']), (y + 23) * (1 - 1.7 * p['worry']) - 23 + 1.9 * nz) for x, y in m] for m in MOUTH], blush=(39, -19.6 + 1.2 * nz, 10.6, 5.7),
+    s.face = K.Face(Hs, R, sk, EYES, nose=nose, mouth=[[(x * (1 + 0.1 * nz) * (1 - 0.35 * p['worry']), (y + 23) * (1 - 1.7 * p['worry']) - 23 + 1.9 * nz) for x, y in m] for m in MOUTH], blush=(39, -19.6 + 1.2 * nz, 10.6, 5.7),
                     lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
                     mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], muzzle=7.0, mouth_at=(0.0, -22.0), shine=0.72, grin=min(1.0, max(p['grin'], p['happy'])), light=p['light'])
     return s

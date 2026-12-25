@@ -175,6 +175,7 @@ def model(p):
     h_r = v3(lerp(39, 47, hood), lerp(36, 42.5, hood), lerp(33, 34, hood))
     h_c = H + R @ v3(0, lerp(2, 1, hood) , lerp(-17, -15, hood))
     Rh = R
+    h_c, h_r = K.skull(h_c, R, h_r)                                       # the head keeps its size as it turns
     if ball > 0:
         h_c, h_r, Rh = lerp(h_c, W(cen[4]), ball), lerp(h_r, v3(core, core, core), ball), between(R, B @ Rs[4], ball)
     if not rolls:
