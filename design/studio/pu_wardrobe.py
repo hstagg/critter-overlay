@@ -21,7 +21,7 @@ import ottsq_wardrobe as W
 import ottsq_wardrobe2 as W2
 from kit import rot, unit, v3
 from kit_wear import Wardrobe
-from kitten_wear import SCARF
+from kitten_wear import HAT, SCARF
 from ottsq_wardrobe import hat, loop, necklace, on, ring
 
 LINE = W.LINE
@@ -267,6 +267,19 @@ def walking_away(it, gone):
     return dict(it, scene=scene)
 
 
+# --- a beanie for the unicorn, its horn out through the front (the panda's is in pu_wear.py) ------------------------------------------------------
+def beanie(s, R, f):
+    (cx, cy, cz), (a, b, c) = f['dome']
+    s.group('hat', k=3)
+    s.egg('hat', R @ v3(0, cy + 0.67 * b, cz - 1), v3(0.83 * a, 0.55 * b, 0.86 * c), R, part='hat', rest=((0, 0, 0), (56, 45, 51)))
+    s.group('bob', k=2)
+    s.egg('bob', R @ v3(0, cy + 1.27 * b, cz - 3), v3(10.5, 10.5, 10.5), R, part='bob', rest=((0, 0, 0), (12, 12, 12)))
+    s.group('brim', k=4)
+    ring = [R @ v3(0.82 * a * math.cos(q), cy + 0.56 * b - 3.5 * math.sin(q), cz + 0.86 * c * math.sin(q) - 1) for q in np.linspace(0, 2 * math.pi, 37)]
+    for i, (p, q) in enumerate(zip(ring, ring[1:])):
+        s.limb('brim', p, q, 7.5, 7.5, part='brim', rest=((i * 9.0, 0, 0), 9))
+
+
 def wardrobe(sp):
     f = FIT[sp]
     c, r = f['dome']
@@ -288,6 +301,7 @@ def wardrobe(sp):
     import pu_wear
     pu_wear.MODEL = importlib.import_module(sp + '_model')
     items.update({k + '0': it for k, it in pu_wear.ITEMS[sp].items()})                # the first three, which every clip is tried in
+    items['beanie'] = items['head0'] if sp == 'panda' else hat(beanie, HAT, ['hat', 'bob', 'brim'])(dict(f, head=under_a_hat, dome=((0, 1, 0), (65.0, 57.0, 66.0))))
     w = Wardrobe(items)
     w.floor, w.tall, w.lows = f['floor'], f['tall'], {}
     return w

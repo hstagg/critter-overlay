@@ -170,7 +170,8 @@ def model(p, version=''):
     hc = C @ H
     for n, (c, Rw, r) in soles.items():                                  # a paw in front of its face goes over a hat or glasses
         a = C @ c
-        if a[2] > hc[2] and abs(a[0] - hc[0]) < SKULL[0] + r and abs(a[1] - hc[1]) < SKULL[1] + r * 0.4:
+        low = r * 0.4 if n[0] == 'f' else -SKULL[1] * 0.5                # a back paw only up at its face, in the roll: just under its chin it blinked on and off over a scarf
+        if a[2] > hc[2] and abs(a[0] - hc[0]) < SKULL[0] + r and -SKULL[1] - low < a[1] - hc[1] < SKULL[1] + r * 0.4:
             s.over = (*s.over, n)
     up2 = unit(v3(p['head']) - chest)
     grip = 'fr'
