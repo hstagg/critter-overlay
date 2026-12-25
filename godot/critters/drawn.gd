@@ -33,6 +33,15 @@ const CLOCK := 1.0 / 30.0         # s a tick lasts: every picture is held for a 
 const RESTS := {"stand": "stand-rest", "sit": "sit-rest", "loaf": "loaf-rest", "nap": "nap", "walk": "walk", "wall": "climb", "held": "held", "air": "air"}
 # The ways from one pose to another.
 const JOINS := ["walk-start", "walk-stop", "sit-down", "stand-up", "lie-down", "loaf-up", "fall-asleep", "wake", "let-go", "put-down", "land"]
+# px at zoom 1 nearer (or further, below 0) than their two halves were drawn for, where a short one and a tall one would miss each other:
+# scene, the one that walks over, the one that waits.
+const NEARER := {
+	"mutual_groom hedgehog rabbit": 14.0, "mutual_groom hedgehog kitten": 10.0, "mutual_groom hedgehog panda": 8.0, "mutual_groom otter rabbit": 12.0,
+	"mutual_groom otter hedgehog": 12.0, "mutual_groom panda rabbit": 8.0, "mutual_groom rabbit otter": -7.0, "mutual_groom kitten otter": -5.0,
+	"mutual_groom panda otter": -5.0, "play_bow otter panda": 45.0, "play_bow panda panda": 30.0, "play_bow kitten panda": 25.0,
+	"play_bow hedgehog panda": 25.0, "play_bow rabbit panda": 25.0, "sit_together hedgehog otter": 14.0, "sit_together otter hedgehog": 14.0,
+	"sit_together hedgehog panda": 12.0, "sit_together panda hedgehog": 12.0, "sit_together hedgehog hedgehog": 8.0, "panda_snuggle panda otter": -6.0,
+}
 const CLOSE := 14.0               # px at zoom 1: near enough to where it was going; the rest is made up in the next clip
 const LOOK := "look_at_cursor"    # not a film: the head turned 7 ways across and 3 up, to pick from
 const CLIMB_RATE := 1.5           # it goes up a wall this much quicker than it was drawn, or a tall screen takes most of a minute
@@ -726,7 +735,7 @@ func _finish() -> void:
 			facing = face_shown
 			want_facing = facing
 	if cur == act:
-		if (act == "tickle" and act_len > act_t + 0.3) or (info.clips[act].loop and act_t < act_for):
+		if (act == "tickle" and act_len > act_t + 0.3) or (info.clips[act].loop and act_t < act_for - 0.1):
 			return            # still being rubbed: again
 		_end_behaviour()
 	if counted and todo.is_empty():
@@ -899,6 +908,8 @@ func pair_setup(p) -> void:
 	if p.name == "near_miss" and p.a.critter == self:
 		p.set_meta("bolt", 2.45)       # s: it springs at 2.52, and lands where the rabbit was
 	if p.a.critter == self:
+		if p.b.critter.has_method("pair_act"):
+			p.gap -= NEARER.get("%s %s %s" % [p.name, species, p.b.critter.species], 0.0) * zoom
 		arrive = info.rests[_start_of(_first(n))]
 	elif _start_of(_first(n)) == "stand":
 		stand_by()

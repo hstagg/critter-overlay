@@ -1649,7 +1649,15 @@ func _drawn_swap(on: bool) -> void:
 	for sp in drawn_kinds():
 		Species.swapped.erase(sp)
 		if on:
-			Species.swapped[sp] = Species.DATA[sp].merged({"script": drawn_script(sp)}, true).merged(drawn_script(sp).get_script_constant_map().get("ROW", {}), true)
+			Species.swapped[sp] = Species.DATA[sp].merged({"script": drawn_script(sp), "undrawn": _undrawn(sp)}, true).merged(drawn_script(sp).get_script_constant_map().get("ROW", {}), true)
+
+
+func _undrawn(sp: String) -> Array:
+	# Its versions with no new drawings yet: neither a folder of their own, nor a colouring, nor a thing it is never without.
+	var own: Dictionary = drawn_script(sp).get_script_constant_map()
+	return Species.DATA[sp].get("versions", {}).values().filter(func(v):
+		var folder: String = own.get("SHAPES", {}).get(v, "")
+		return not _drawn().have(folder) if folder != "" else not (own.get("ALWAYS", {}).has(v) or v in _drawn().about(drawn_shape(sp)).looks))
 
 
 func set_drawn(on: bool) -> void:
