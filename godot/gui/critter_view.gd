@@ -110,7 +110,7 @@ func _build(species: String, w: int, h: int, scale: float, mode: String, asleep:
 	var floor := Floor.new()
 	floor.floor_y = h / scale - 6.0
 	_vp.add_child(floor)
-	critter = Species.row(species)["script"].new()
+	critter = Species.script_for(species, version).new()
 	critter.idles = Species.row(species)["idles"]
 	critter.species = species   # a homemade critter needs its id; the cast set their own
 	critter.version = version
