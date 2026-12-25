@@ -167,11 +167,22 @@ func _initialize() -> void:
 		broken_off(shape)
 		clothes(shape)
 		cost(shape)
+	undrawn()
 	print("drawn_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails else 0)
 
 
 # --- The files -----------------------------------------------------------------------
+
+func undrawn() -> void:
+	# A version with no new drawings yet comes as it is today, not looking like the common one.
+	var was = Species.swapped.duplicate()
+	var new_script = script_of("kitten")
+	Species.swapped["kitten"] = Species.DATA.kitten.merged({"script": new_script, "undrawn": ["snow"]}, true)
+	check(Species.script_for("kitten", "snow") == Species.DATA.kitten.script, "a version that is not drawn yet is today's")
+	check(Species.script_for("kitten", "calico") == new_script and Species.script_for("kitten", "") == new_script, "a version that is drawn is the new one")
+	Species.swapped = was
+
 
 func room() -> Rect2:
 	# host.gd: the window is 240 px, or what its row says, the feet 50 below its middle.
@@ -652,7 +663,7 @@ func scenes(shape: String) -> void:
 			if both:
 				var u: float = a.critter.unit()
 				var d: Dictionary = a.critter.info.clips
-				var ought: float = (d[a.critter._first(a.critter.half_name(p))].reach + d[b.critter._first(b.critter.half_name(p))].reach) * u
+				var ought: float = (d[a.critter._first(a.critter.half_name(p))].reach + d[b.critter._first(b.critter.half_name(p))].reach) * u - Drawn.NEARER.get("%s %s %s" % [n, sp, sp], 0.0)
 				check(absf(apart - ought) < 0.6, "%s %s: %.1f px apart, drawn for %.1f" % [shape, n, apart, ought])
 			for i in 90:
 				for j in 2:
@@ -720,6 +731,7 @@ func clothes(shape: String) -> void:
 func cost(shape: String) -> void:
 	# Ten of each at the same moment on the same machine, living as on a desk: the script's own time a tick. The measure is today's
 	# critter of its kind, or today's kitten if that is dearer: a visitor's rig does little, and there is one of it.
+	# 30 more is a thousandth of a second a second: a panda's pictures are half as big again to unpack.
 	var took := []
 	for which in 6:
 		var hs := []
@@ -742,6 +754,6 @@ func cost(shape: String) -> void:
 	var old: float = maxf(minf(took[0], took[3]), minf(took[2], took[5]))
 	var new: float = minf(took[1], took[4])
 	print("  %s: a tick is %.0f microseconds, today's %.0f (its own kind's %.0f)" % [shape, new, old, minf(took[0], took[3])])
-	check(new < old * 1.25, "%s: no dearer a tick than today's (%.0f against %.0f microseconds)" % [shape, new, old])
+	check(new < old * 1.25 + 30.0, "%s: no dearer a tick than today's (%.0f against %.0f microseconds)" % [shape, new, old])
 	Drawn.sweep(Drawn.now_s() + 120.0)
 	check(Drawn._files.is_empty(), "%s: a minute unused, its files and textures are let go" % shape)
