@@ -240,12 +240,12 @@ def views(job):
     """Some things worn, each from one side, at zoom 3: [(file, left and top in units from where it hangs)]. Twelve to a turn at the gate."""
     sheetname, px, sides, folder, new = job
     files = [f'{folder}/{key}-{yaw}-{pitch}' for key, yaw, pitch in sides]
-    late = [i for i, f in enumerate(files) if not os.path.exists(f + '.json') or os.path.getmtime(f + '.json') < new]
-    if late:
+    late = lambda: [i for i, f in enumerate(files) if not os.path.exists(f + '.json') or os.path.getmtime(f + '.json') < new]
+    if late():
         with O.gate(quiet=True):
             wd = importlib.import_module(sheetname).wardrobe()
             K.size(px / 0.75)
-            for i in late:
+            for i in late():
                 im, x, y = wd.view(*sides[i], 3)
                 im.save(files[i] + '.png')
                 json.dump([float(x), float(y)], open(files[i] + '.json', 'w'))
