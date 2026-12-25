@@ -82,6 +82,8 @@ def lifted(m, rows):
         return -(v * t + 0.5 * fast * t * t)
     left = top - gone
     fall.T = (-v + (v * v + 2 * fast * left) ** 0.5) / fast
+    fall.T = max(1, round(fall.T * 30)) / 30                               # whole pictures, or the last bit of it is a slow one
+    fast = 2 * (left - v * fall.T) / fall.T ** 2
     ups = {'pickup': lambda t: hand * float(K.ease(t / m.CLIPS['pickup'].T)), 'let-go': lambda t: -0.5 * fast * t * t, 'air': fall}
     return [(r, 1, ups[r]) if r in ups else r for r in rows]
 
