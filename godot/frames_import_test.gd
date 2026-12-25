@@ -262,6 +262,8 @@ func _init() -> void:
 	var named := Import.stage(ase.path_join("cat.json"))
 	check(named.clips.get("act-wave-left--big", []).size() == 2, "a tag's name is made one a folder can have (%s)" % [named.clips.keys()])
 
+	check(Import.clip_name("Wave...") == "act-wave" and Import.clip_name("walk.png") == "walk", "nor one that ends in a dot")
+
 	# --- A sprite sheet on a grid, and a zip.
 	var ss := Import.stage_sheet(ase.path_join("cat.png"), "walk", 6, 1, 4)
 	check(ss.error == "" and ss.clips.get("walk", []).size() == 4, "a sheet cuts on its grid (%s)" % ss.error)
