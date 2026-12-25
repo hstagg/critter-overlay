@@ -62,6 +62,30 @@ func _init() -> void:
 	put(p + ".tmp", "{\"n\": 5}")
 	check(SaveFile.read(p).n == 5.0, "with no file, a complete .tmp is the newest copy")
 
+	# --- The renames failed (both files read-only): the last save is the .tmp.
+	clean()
+	put(p, "{\"n\": 6}")
+	put(p + ".bak", "{\"n\": 5}")
+	for f in [p, p + ".bak"]:
+		FileAccess.set_read_only_attribute(f, true)
+	SaveFile.write(p, {"n": 7})
+	check(SaveFile.read(p).n == 7.0, "a save beside a read-only file is the one read")
+	put(p + ".tmp", "{\"n\": 8")
+	check(SaveFile.read(p).n == 6.0 and corrupt_copies(p + ".tmp").is_empty(), "but not one cut short")
+	for f in [p, p + ".bak"]:
+		FileAccess.set_read_only_attribute(f, false)
+
+	# --- Another program holds the file open as the game starts: not damage.
+	clean()
+	put(p, "{\"n\": 9}")
+	put(p + ".bak", "{\"n\": 8}")
+	var held := p + ".held"
+	OS.create_process("powershell", ["-NoProfile", "-Command", "$f = [IO.File]::Open('%s', 'Open', 'Read', 'None'); Set-Content '%s' x; Start-Sleep -Milliseconds 700; $f.Close()" % [p, held]])
+	while not FileAccess.file_exists(held):
+		OS.delay_msec(20)
+	check(FileAccess.open(p, FileAccess.READ) == null, "(it can't be opened now)")
+	check(SaveFile.read(p).n == 9.0 and corrupt_copies(p).is_empty(), "a file another program holds is waited for")
+
 	# --- Nothing readable at all.
 	clean()
 	put(p, "not json")
