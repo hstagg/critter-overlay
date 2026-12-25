@@ -1712,11 +1712,21 @@ func play_drawn(moves: Array) -> void:
 	now_playing = "getting ready"
 
 
-func beside(move := "") -> void:
-	# The new one and today's, side by side, doing the same thing.
+func old_heads() -> bool:
+	# A copy of its drawings from before the head kept its size as it turns, to compare (kit.py, KIT_HEADS).
+	return DirAccess.dir_exists_absolute("res://art/drawn/%s_old_heads" % drawn_shape(drawn_sp))
+
+
+func beside(move := "", old := false) -> void:
+	# Today's critter and the new one, side by side, doing the same thing. old: the new one twice, on the left with its old head.
 	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
 	abreast = []
-	var hs := [new_one(c - Vector2(90, 0), "sit", false), new_one(c + Vector2(90, 0))]
+	var shape := drawn_shape(drawn_sp)
+	if old:
+		_drawn().stand_in = {shape: shape + "_old_heads"}
+	var left = new_one(c - Vector2(90, 0), "sit", old)
+	_drawn().stand_in = {}
+	var hs := [left, new_one(c + Vector2(90, 0))]
 	if null in hs:
 		return
 	for h in hs:
@@ -1781,6 +1791,17 @@ func run_drawn(what: String) -> void:
 			beside(arg)
 		"scene":
 			drawn_scene(arg)
+		"heads":
+			if not old_heads():
+				main.toasts.show_message("The old heads are not in this build.", "")
+				return
+			main.toasts.show_message("Left: the old head. Right: the new one.", "")
+			var j := 0
+			for m in ["sit_and_look", "groom", "walk"]:
+				get_tree().create_timer(9.0 * j + 0.1).timeout.connect(func():
+					clear_all()
+					beside(m, true))
+				j += 1
 		"scenes":
 			var i := 0
 			for n in drawn_scenes(drawn_sp):
