@@ -118,19 +118,19 @@ func _allowed(eco) -> void:
 	game.hosts = []
 	var every: int = asked.call().size()
 	check(every == Book.pages().size() - 1, "with nothing off, every page is asked for in the end (%d)" % every)
-	for f in [["species.panda.enabled", false, "pair:panda_snuggle", "The panda is switched off"], ["world.rarity", false, "move:prance", "Rarity tiers is off"],
-			["world.pairs", false, "pair:sniff", "Pair interactions is off"], ["focus.max_out", 1, "pair:sniff", "Only one critter at a time"]]:
+	for f in [["species.panda.enabled", false, "pair:panda_snuggle", "The panda is switched off"], ["world.rarity", false, "move:prance", "Rarity tiers are off"],
+			["world.pairs", false, "pair:near_miss", "Pair interactions are off"], ["focus.max_out", 1, "pair:sniff", "Only one critter at a time"]]:
 		var was = s.value(f[0]) if not str(f[0]).begins_with("species") else true
 		s.set_value(f[0], f[1])
 		var left: Array = asked.call()
 		check(not f[2] in left and left.size() < every and "move:stretch" in left, "%s = %s: %s is not asked for" % [f[0], f[1], f[2]])
 		book.turn_to(f[2])
 		w.rebuild(false)
-		check(says(f[3]) and not says("Open the Shop") and w.overflow() == 0, "and its page says why not (%s)" % f[3])
+		check(says(f[3]) and not says("Open the Shop") and not says("A Shop treat") and w.overflow() == 0, "and its page says why not (%s)" % f[3])
 		if f[0] == "world.rarity":
 			book.turn_to("move:nap")
 			w.rebuild(false)
-			check(says("None come while Rarity tiers is off"), "no better stamp is promised")
+			check(says("None come while Rarity tiers are off"), "no better stamp is promised")
 		s.set_value(f[0], was)
 	var tuned: bool = s.tuning   # tier ranges are the admin build's
 	s.tuning = true
@@ -267,7 +267,7 @@ func _initialize() -> void:
 
 	# An empty book.
 	var all := Book.pages().size()
-	check(says("No pages seen yet") and not says("Best stamp\non each page"), "an empty book says so")
+	check(says("No pages seen yet") and not says("Best stamps"), "an empty book says so")
 	check(not says("Not seen  %d" % all) and says("as long as you are at your PC"), "and how a page is earned, with no second count of nothing")
 	check(book.id == "", "it opens at its front")
 	check(says("A page to look out for"), "with nobody out, something to look out for")
@@ -478,6 +478,7 @@ func _initialize() -> void:
 	book.turn_to("move:prance")
 	w.rebuild()
 	check(says("Get the full edition") and not says("How to see it"), "its page is locked")
+	check(says(" locked"), "and its chapter counts the pages that are")
 	check(press("Get the full edition") and w.page == "codes", "and its button goes to the codes tab")
 	for x in 24:
 		check(not Book.locked(book.look_out_for()[0], false), "nothing locked is asked for")

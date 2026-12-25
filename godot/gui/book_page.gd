@@ -34,7 +34,8 @@ const NONE := "none"               # `id` when a list is open and holds nothing
 const SHORT := 8                   # a list no longer than this needs no filters
 const HIGH := 598                  # px, the two facing pages: the fullest of them, in a window that does not scroll
 const ROW := 35                    # px a line of the list takes, the px between it and the next included
-const HEAD := 28                   # and a chapter's name over its part of the list
+const TREAT := " Missing one? A Shop treat calls it."   # the end of a hint (book.gd)
+const HEAD := 34                   # and a chapter's name over its part of the list
 const SPARE := 6                   # lines built past each end of what shows, so Tab and the wheel find them there
 const LONG := 100                  # a list longer than this opens with its chapters folded, but the open page's
 
@@ -285,9 +286,8 @@ func _front() -> Control:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ways.add_child(gap)
-	var over := UI.label("Best stamp\non each page", 11, c.ink2, 800)   # "Epic 17" is pages, not critters
-	over.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	over.add_theme_constant_override("line_spacing", -3)
+	var over := UI.label("Best stamps", 13, c.ink2, 800)   # "Epic 17" is pages, not critters
+	over.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if got > 0:   # five empty stamps say nothing on the first day
 		ways.add_child(over)
 	else:
@@ -534,17 +534,17 @@ func _held_up(p: Dictionary) -> Array:
 	var s = w.main.settings
 	if p.who.size() > 1:
 		if not s.value("world.pairs"):
-			return ["Pair interactions is off, so it can't happen now.", "Open Settings", "world"]
+			return ["Pair interactions are off, so this can't happen yet.", "Open Settings", "world"]
 		if s.value("focus.mode") != "timer" and int(s.value("focus.max_out")) < 2:
-			return ["Only one critter at a time may be out, so it can't happen now.", "Open Settings", "focus"]
+			return ["Only one critter at a time may be out, so this can't happen yet.", "Open Settings", "focus"]
 	for side in p.who:
 		var can: Array = Species.meetable(side, w.pages._full())
 		if can.is_empty() or side.any(_comes):
 			continue
 		if not s.value("world.rarity") and can.any(func(sp): return s.sp(sp, "enabled")):
-			return ["Rarity tiers is off, so no Legendary visitor comes.", "Open Settings", "world"]
+			return ["Rarity tiers are off, so no Legendary visitor comes.", "Open Settings", "world"]
 		if can.size() == 1:
-			return ["The %s is switched off, so it can't happen now." % Collection.species_name(can[0]).to_lower(), "Open Critters", "collection"]
+			return ["The %s is switched off, so this can't happen yet." % Collection.species_name(can[0]).to_lower(), "Open Critters", "collection"]
 		return ["Everyone who does it is switched off.", "Open Critters", "collection"]
 	return []
 
@@ -863,6 +863,9 @@ func _recount() -> void:
 	var all := Book.find(seen(), of).filter(func(p): return not _beyond(p))
 	var got := all.filter(func(p): return seen().has(p.id)).size()
 	_counts = "It can fill %d pages: %d seen" % [all.size(), got] if by.has("critter") else "%d of %d seen" % [got, all.size()]
+	var shut := Book.find(seen(), of).size() - all.size()
+	if shut > 0:   # or "0 of 1" stands over a list of fifteen
+		_counts += ", %d locked" % shut
 
 
 func _lay_lines(found: Array) -> void:
@@ -888,7 +891,7 @@ func _lay_lines(found: Array) -> void:
 		if apart and i < named:
 			of = "In the name"
 		elif apart and (of == "" or found.size() - named <= LONG):   # more than that keep their chapters
-			of = "In its hint or its cast"
+			of = "Other matches"
 		if of != group:
 			group = of
 			_lines.append({"y": y, "high": HEAD, "head": group})
@@ -939,7 +942,7 @@ func _head(group: String) -> Control:
 	# The name over a chapter's part of the list. A click folds it away, or out.
 	var c := K.c
 	var chapters: bool = by.get("words", "") == "" and Book.CHAPTERS.any(func(ch): return ch[0] == group)
-	var l := UI.label(_heading(group), 12, c.ink2, 800)
+	var l := UI.label(_heading(group), 15, c.ink, 600, true)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1194,7 +1197,7 @@ func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:
 	v.add_child(_next_line(up, next if next != "" else "This is the best stamp it can have.", next == ""))
 
 
-const NO_TIERS := "Rarer critters leave better stamps. None come while Rarity tiers is off, in Settings, World."
+const NO_TIERS := "Rarer critters leave better stamps. None come while Rarity tiers are off, in Settings, World."
 
 
 func _such_as(p: Dictionary, tier: String) -> String:
@@ -1221,10 +1224,10 @@ func _unfound(v: VBoxContainer, p: Dictionary) -> void:
 	how.add_child(UI.label("How to see it", 14, c.ink, 800))
 	var held := _held_up(p)
 	var to: Array = held if not held.is_empty() else ["", "Open the Shop", "shop"] if "Shop" in p.hint else []   # what is in the Shop is no help while a setting is in the way
-	how.add_child(UI.wrap(p.hint, 14, c.ink_body, 440 if to.is_empty() else 310))
-	if not held.is_empty():
+	if not held.is_empty():   # what is in the way first: a treat is no help until it is gone
 		how.add_child(UI.wrap(held[0], 14, c.acc_ink, 310))
-	elif p.chapter != "yours":   # the rest need nothing from the player
+	how.add_child(UI.wrap(p.hint if held.is_empty() else str(p.hint).trim_suffix(TREAT), 14, c.ink_body, 440 if to.is_empty() else 310))
+	if held.is_empty() and p.chapter != "yours":   # the rest need nothing from the player
 		how.add_child(UI.wrap("It comes by itself, and fills in even if you miss it.", 13, c.ink2, 440 if to.is_empty() else 310))
 	var row := K.hbox(12)
 	how.size_flags_horizontal = Control.SIZE_EXPAND_FILL
