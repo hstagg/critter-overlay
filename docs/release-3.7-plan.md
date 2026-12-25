@@ -43,6 +43,12 @@ time" than give notes, though he will always give notes when asked.
 - **Questions go to the overseeing session first.** It answers what it can and
   takes the rest to the developer.
 - **Mark your own work** before anyone else sees it (section 6).
+- **A choice for the developer is one decision sheet.** He decides by eye and
+  fast, so show him the choice itself: the two options side by side, labelled
+  A and B in plain words, same pose, same moment, same size, at real size and
+  enlarged, and a short film of the same when it is about movement. No
+  overlays or numbers on the pictures. A picture that measures a fault is not
+  a comparison. The overseeing session shows him the sheet and asks.
 
 ## 4. Stream A: the Behaviour Book
 
