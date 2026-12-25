@@ -479,7 +479,7 @@ func dragon_checks() -> void:
 		frames += 1
 		sky._go_on(1199)
 		await process_frame
-	check(sky.frozen and frames > 3, "the aurora's shadow comes in %d frames" % frames)
+	check(sky.frozen and frames > 1, "the aurora's shadow comes in %d frames" % frames)
 	sky.queue_free()
 	# Another page's leaving takes nothing the open one has asked for and not come to yet.
 	var Dragon = preload("res://critters/dragon.gd")

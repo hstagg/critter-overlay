@@ -56,7 +56,10 @@ func _initialize() -> void:
 	root.add_child(game)
 	if "big" in OS.get_cmdline_user_args() or "found" in OS.get_cmdline_user_args():
 		Palette.theme = "dark"
-		await (_big() if "big" in OS.get_cmdline_user_args() else _found())
+		if "big" in OS.get_cmdline_user_args():
+			await _big()
+		else:
+			await _found()
 		print("SHOTS done, %d" % shot)
 		quit()
 		return
