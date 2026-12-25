@@ -50,68 +50,74 @@ def cut(sp, name, at, look):
     return Image.fromarray(pal[look % len(pal)][s[:h, x:x + w]], 'RGBA')
 
 
-def near(v, step):
-    return int(int(abs(v) / step + 0.5) * step * (1 if v > 0 else -1))
+def hang(sp, id):
+    seen = pack(sp)[2]
+    if ('hang', id) not in seen:
+        it = pack(sp)[0]['wear'][id]
+        seen['hang', id] = np.frombuffer(zlib.decompress(open(f'{E.GAME}/{sp}/hang-{id}.bin', 'rb').read()), '<f4').reshape(it['pieces'], -1, 6)
+    return seen['hang', id]
 
 
-def picture(sp, clip, i, look='common', wear=()):
-    """One picture as the game has it, on a sheet 240 px wide whose middle is the critter's window: (sheet, its feet)."""
+def glasses(sh, c, i, H, it, px, o):
+    e, d, big = c['eyes'][i * 6:i * 6 + 6], None, Image.new('RGBA', sh.size)
+    d, r, t, inner = ImageDraw.Draw(big), it['lens'] * H[3] * px, math.radians(H[6]), []
+    for q, other in ((e[:3], e[5]), (e[3:], e[2])):
+        if q[2] > (it['least'] if other > 0 else 0):
+            m, w = (o[0] + q[0] * px, o[1] - q[1] * px), r * (0.25 + 0.75 * min(1, q[2]))
+            pts = [(m[0] + w * math.cos(k) * math.cos(t) - r * math.sin(k) * math.sin(t), m[1] + w * math.cos(k) * math.sin(t) + r * math.sin(k) * math.cos(t)) for k in np.linspace(0, 2 * math.pi, 33)]
+            d.polygon(pts, fill=(255, 255, 255, 46))
+            d.line(pts, fill='#5B3A8C', width=max(1, round(r * 0.168)))
+            s = -1 if inner else 1
+            inner.append((m[0] + s * w * math.cos(t), m[1] + s * w * math.sin(t)))
+    if len(inner) == 2 and inner[1][0] > inner[0][0]:
+        d.line(inner, fill='#5B3A8C', width=max(1, round(r * 0.168)))
+    sh.alpha_composite(big)
+
+
+def picture(sp, clip, i, look='common', wear=(), left=False):
+    """One picture as the game has it, on a sheet 300 px wide: (sheet, its feet). left: it will be shown mirrored."""
     top, index, _ = pack(sp)
     c, q, px = top['clips'][clip], index['clips'][clip], top['px'] * Z
-    side, O_ = 300 * Z, (150 * Z, 210 * Z)
-    sh = Image.new('RGBA', (side, side))
+    side, o = 300 * Z, (150 * Z, 210 * Z)
+    layers = [Image.new('RGBA', (side, side)) for _ in range(6)]                    # UNDER, the critter, ON, HAT, its own paw or tail, TOP
     row = top['looks'].index('common' if look == 'bamboo' else look)
 
     def put(im, x, y, lean=0.0, at=(0, 0)):
-        if im is None:
-            return None
-        big = Image.new('RGBA', sh.size)
-        big.alpha_composite(im, (round(O_[0] + at[0] + x), round(O_[1] + at[1] + y)))
-        return big.rotate(-lean, Image.BICUBIC, center=(O_[0] + at[0], O_[1] + at[1])) if lean else big
+        big = Image.new('RGBA', (side, side))
+        if im is not None:
+            big.alpha_composite(im, (round(o[0] + at[0] + x), round(o[1] + at[1] + y)))
+        return big.rotate(-lean, Image.BICUBIC, center=(o[0] + at[0], o[1] + at[1])) if lean else big
     a = q['at'][i * 6:i * 6 + 6]
-    sh.alpha_composite(put(cut(sp, clip, a, row), a[4], a[5]))
+    layers[1].alpha_composite(put(cut(sp, clip, a, row), a[4], a[5]))
     H = c['head'][i * 7:i * 7 + 7]
-    for id in sorted((w for w in wear if w in top['wear']), key=lambda w: ('neck', 'face', 'head').index(top['wear'][w]['kind'])):
-        kind = top['wear'][id]['kind']
-        if kind == 'face':
-            E_, d, big = c['eyes'][i * 6:i * 6 + 6], None, Image.new('RGBA', sh.size)
-            d, r, t, inner = ImageDraw.Draw(big), 25 * H[3] / 90 * px, math.radians(H[6]), []
-            for e in (E_[:3], E_[3:]):
-                if e[2] > 0:
-                    m, w = (O_[0] + e[0] * px, O_[1] - e[1] * px), r * (0.25 + 0.75 * min(1, e[2]))
-                    pts = [(m[0] + w * math.cos(k) * math.cos(t) - r * math.sin(k) * math.sin(t), m[1] + w * math.cos(k) * math.sin(t) + r * math.sin(k) * math.cos(t)) for k in np.linspace(0, 2 * math.pi, 33)]
-                    d.polygon(pts, fill=(255, 255, 255, 46))
-                    d.line(pts, fill='#5B3A8C', width=max(1, round(r * 0.168)))
-                    s = 1 if not inner else -1
-                    inner.append((m[0] + s * w * math.cos(t), m[1] + s * w * math.sin(t)))
-            if len(inner) == 2 and inner[1][0] > inner[0][0]:
-                d.line(inner, fill='#5B3A8C', width=max(1, round(r * 0.168)))
-            sh.alpha_composite(big)
-            continue
-        T = H if kind == 'head' else c['neck'][i * 7:i * 7 + 7]
-        at = (c['crown'][i * 2] * px, -c['crown'][i * 2 + 1] * px) if kind == 'head' else (T[0] * px, -T[1] * px)
-        step = top['wear'][id]['step']
-        g = index['wear'][id]['at'].get(f'{near(T[4], step)},{near(T[5], step)}')
-        if g is None:
-            print('no side', sp, clip, i, id, T[4:6])
-            continue
-        big = put(cut(sp, 'wear-' + id, g, 0), g[4], g[5], T[6], at)
-        if kind == 'neck' and H[2] > T[2]:                                  # the head hangs over it
-            Y, X = np.mgrid[:side, :side]
-            u, v, t = X + 0.5 - O_[0] - H[0] * px, Y + 0.5 - O_[1] + H[1] * px, math.radians(H[6])
-            rx, ry = (H[3] + 3.5) * px, (H[3] * top['wear'][id]['tall'] + 3.5) * px
-            inside = np.hypot((u * math.cos(t) + v * math.sin(t)) / rx, (v * math.cos(t) - u * math.sin(t)) / ry) < 1
+    for id in (w for w in (*wear, *(('sprig',) if look == 'bamboo' else ())) if w in top['wear']):
+        it = top['wear'][id]
+        flip = left and 'left' in it
+        for piece in hang(sp, id):
+            n, x, y, lean, flags, floor = piece[(it['left'] if flip else it['at'])[clip] + i]
+            if n < 0:
+                continue
+            if it['kind'] == 'face':
+                glasses(layers[2], c, i, H, it, px, o)
+                continue
+            g = index['wear'][id]['at'][int(n) * 6:int(n) * 6 + 6]
+            big = put(cut(sp, 'wear-' + id, g, 0), g[4], g[5], lean, (x * px, -y * px))
+            if flip:
+                big = big.transpose(Image.FLIP_LEFT_RIGHT)
             A = np.array(big)
-            A[inside] = 0
-            big = Image.fromarray(A, 'RGBA')
-        sh.alpha_composite(big)
-    if wear and 'over' in q and (o := q['over'][i * 6:i * 6 + 6])[2]:
-        sh.alpha_composite(put(cut(sp, clip, o, row), o[4], o[5]))
-    if look == 'bamboo':
-        x, y, lean, v = c['sprig'][i * 4:i * 4 + 4]
-        g = index['wear']['sprig']['at'][str(int(v))]
-        sh.alpha_composite(put(cut(sp, 'wear-sprig', g, 0), g[4], g[5], lean, (x * px, -y * px)))
-    return sh, O_
+            if floor > -9999:
+                A[max(0, round(o[1] - floor * px)):] = 0
+            if int(flags) & 1:                                          # the head hangs over it
+                Y, X = np.mgrid[:side, :side]
+                u, v, t = X + 0.5 - o[0] - H[0] * px, Y + 0.5 - o[1] + H[1] * px, math.radians(H[6])
+                rx, ry = (H[3] + 3.5) * px, (H[3] * it['tall'] + 3.5) * px
+                A[np.hypot((u * math.cos(t) + v * math.sin(t)) / rx, (v * math.cos(t) - u * math.sin(t)) / ry) < 1] = 0
+            layers[[0, 2, 3, 5][int(flags) >> 1]].alpha_composite(Image.fromarray(A, 'RGBA'))
+    if wear and 'over' in q and (g := q['over'][i * 6:i * 6 + 6])[2]:
+        layers[4].alpha_composite(put(cut(sp, clip, g, row), g[4], g[5]))
+    for im in layers[1:]:
+        layers[0].alpha_composite(im)
+    return layers[0], o
 
 
 class Actor:
@@ -139,13 +145,13 @@ class Actor:
         a, b, name, x, face, lift = next((s for s in self.steps if t < s[1] - 1e-6), self.steps[-1])
         c = pack(self.sp)[0]['clips'][name]
         i = min(int(np.searchsorted(np.cumsum(c['ticks']) / 30, t - a + 1e-4, 'right')), len(c['ticks']) - 1)
-        p = c['path'][i * 2:i * 2 + 2] if 'path' in c else (0, 0)
+        p = c['path'][i * 2:i * 2 + 2] if c.get('path') else (0, 0)
         px = pack(self.sp)[0]['px']
         return name, i, x + p[0] * px * face, lift + p[1] * px, face
 
     def draw(self, sh, t, floor):
         name, i, x, up, face = self.at(t)
-        im, (ox, oy) = picture(self.sp, name, i, self.look, self.wear)
+        im, (ox, oy) = picture(self.sp, name, i, self.look, self.wear, face < 0)
         if face < 0:
             im, ox = im.transpose(Image.FLIP_LEFT_RIGHT), im.width - ox
         X, Y = round(sh.width / 2 + x * Z - ox), round(floor - (up + self.y) * Z - oy)

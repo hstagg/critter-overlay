@@ -19,4 +19,4 @@ def wardrobe():
 
 
 def hung(wd, name, mod, clip, k, rs, left):
-    return wd.hung(name, mod, clip, k, rs)
+    return wd.hung(name, mod, clip, k, rs, left)

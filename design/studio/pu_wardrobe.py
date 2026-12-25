@@ -356,7 +356,7 @@ class Game(Wardrobe):
             return round(yaw / S.STEP) * S.STEP, round(pitch / S.STEP) * S.STEP, x, y, lean, False
         return super().place(name, r)
 
-    def hung(self, n, mod, clip, k, rs):
+    def hung(self, n, mod, clip, k, rs, left):
         r, c, kind = rs[k], mod.CLIPS[clip], self.items[n]['kind']
         if kind == 'sprig':
             import panda_sprig as S
@@ -373,7 +373,7 @@ class Game(Wardrobe):
             self.lows[clip] = [sum(q) for q in zip(*(W.under(rs, self.floor * h, c.loop, 2) for h, _ in W.ENDS))], W.under(rs, self.floor, c.loop)
         end, low = (q[k] for q in self.lows[clip])
         name = f'{n}-e{end}' if end and f'{n}-e{end}' in self.items else n + '-low' if low and n + '-low' in self.items else n
-        return name, fitted(self.sp, clip, r, n)
+        return name, W.mirrored(fitted(self.sp, clip, W.mirrored(r), n)) if left else fitted(self.sp, clip, r, n)
 
 
 def turn(sp, out, *names):
