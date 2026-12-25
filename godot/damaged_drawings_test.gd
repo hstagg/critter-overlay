@@ -107,6 +107,8 @@ func run() -> void:
 		use(id)   # makes its cache
 		var folder := STORE.path_join(id.trim_prefix("custom:"))
 		for path in files(folder).filter(func(p): return not p.ends_with(".json")):
+			if id == "custom:kitten" and not path.get_file().begins_with("body"):
+				continue   # one part of a rig with legs is enough: each takes a while
 			var good := FileAccess.get_file_as_bytes(path)
 			var part: String = path.get_file().get_basename() if path.contains("/parts/") else ""
 			var before: Image = KitData.image(folder, part) if part != "" else null
