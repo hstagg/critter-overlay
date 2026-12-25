@@ -1,0 +1,171 @@
+# The Little Beast Behaviour Book
+
+The Collection's second tab. Everything the critters do has a page; a page fills
+in once the player has watched it happen on their own desk. "Behaviour Book" is
+its short name on tabs and pop-ups.
+
+Mood: a keeper's notebook. One dry line of observation per page, the critters
+playing the scene on a small lit stage, and an ink stamp with the tier and the
+day. It wears the app's own dark purple; the only new thing is the stamp.
+
+`mock.py` draws every screen at the app's real size from `gui/palette.gd`'s
+colours, `book.gd`'s words and stills of the real critters (`stills.gd`).
+Pictures are in `mock/`. `shots.gd` photographs and films the built book in the real
+Settings window (on the test VM).
+
+## Three directions
+
+| | What it is | For | Against |
+|---|---|---|---|
+| **A, the open book** (picked) | A cover beside the contents. Anything clicked opens two facing pages: a list on the left, one page on the right. | The only one where a new player found "everything a rabbit does" unprompted. The front stays one screen at any number of pages. Reads as a book. | One picture at a time. |
+| B, the stamp album | Chapters as tabs over a wall of picture cards; a card opens a full page. | The prettiest first sight, and the largest picture. | About six cards a screen: 100 rows at 300 pages. Many scenes to draw at once, so the most memory. |
+| C, the spotting sheet | Every page as a line to tick, in three columns, with a card at the side. | Everything in one look, like a bird-spotting list. | Already full at 55 pages; a wall of names with no pictures to chase. |
+
+What A took from the others: B's ladder of stamps, C's idea of one list for the
+whole book.
+
+## Finding your way at 300 pages
+
+- The front has a fixed size: chapters, critters and stamps, never pages.
+- Every way in opens the same list, under chapter headings: a chapter, a
+  critter, a stamp, what is new, what is not seen yet, or typed words.
+- All / Seen / Not yet narrows any list; the list scrolls by itself, and the
+  page beside it stays put.
+- Pages come from the game's own tables (`book.gd`), so a new move or scene has
+  its page, chapter, tier and place in every list without any layout work.
+
+## The tier rule
+
+Each critter in a scene scores for its own rarity: Common 0, Rare 1, Epic 2,
+Legendary 3. Add them up.
+
+| Total | Stamp | For example |
+|---|---|---|
+| 0 | Common | two everyday critters |
+| 1 | Rare | one Rare critter |
+| 2 | Epic | an Epic critter, or two Rare ones |
+| 3 to 5 | Legendary | a Legendary visitor, or an Epic with a Rare |
+| 6 | Mythic | two Legendary visitors at once |
+
+A page keeps its best stamp, and says in a sentence what would better it. A page
+not seen yet shows the least stamp it could get. Mythic exists only in the book:
+no critter is Mythic, and no odds change.
+
+## Rounds with first-time players
+
+Each critic is a fresh reader given only the dark pictures.
+
+**Round 1, all three directions.** All three critics tripped on the same things:
+the counts in the tabs clashed with the sidebar's; no way to search or to list
+everything not seen; unnamed critter shadows; "best cast" is jargon; a long name
+was cut off; the stamp covered the picture or the text; "Seen 1 times"; the
+cover took a third of the front and did nothing.
+
+**Changed for round 2 (A only).** No counts in the tabs. "Find a page" on the
+front and on every list. A "Not seen" way in. Names under the critters. "Best
+cast" became "Stamped for". The list is wider and long names end in dots. The
+stamp stands beside the title. "Open the book" under the cover, and the cover
+itself opens it.
+
+**Round 2, a fresh critic on A.** Found the rabbit's pages and the unseen ones at
+once, and said the layout survives 312 pages. Stuck on: pills that mixed three
+ideas; a row of stamps that looked like buttons and showed Common filled in after
+one Rare sighting; "0 of 7" hiding that six are in the full edition; faint
+shadows; empty space low on short pages; "Your doing" and "Meetings" as vague
+names; two numbers that looked the same ("9 of 23"). Wanted a short goal: what
+can I see right now?
+
+**Changed for round 3.** The stamps stand apart under their own word. The row of
+stamps on a page became one sentence about the next one. Legends says how many of
+its pages are in the full edition. Unseen pages have a taller picture. "Your
+doing" is now "Because of you", "Meetings" is "Chance meetings". Pages are counted
+as "Page 9 of 23". The front no longer has a search field (every list has one).
+The daily prompt became "You could see this now", picked from who is out on the
+desk at that moment.
+
+## Rounds on the built pages
+
+**Round 3, the built pages on the test PC, before anybody else saw them.** Fixed:
+the page's line had lost its weight; the cover's two beasts jumped to its corner
+the second time it opened; empty stamps and the first page's Previous could not
+be read in light mode; critters wandered off the edge of the picture after a
+scene; an otter's tail was cut off.
+
+**Round 4, a fresh critic on the built pages.** Read the book right away ("a
+sticker book of things my critters do"), liked "You could see this now" best,
+and would come back for it. Stuck on: a first day that is all zeros with the one
+goal at the bottom; what the stamps mean, and which critter would earn a better
+one; whether you must be watching; filters on a list of five; two totals that
+look alike; coy hints; the full edition named last on a locked page.
+
+**Changed after it.** What to look out for comes straight after the cover, and
+the empty stamps wait until there is one. The front says when pages fill in and
+what makes a better stamp. A page names a critter that would earn the next stamp.
+Lists of eight or fewer have no filters. A critter's list says "Can be in 29
+pages, 14 seen", and typed words say how many pages they found. Hints name the
+critters and open the Shop when they need it. A locked page says "full edition"
+first. The list's scroll bar and dashed marks are in the page's own colours.
+
+**Heard and left.** A price on the locked page: the page its button opens has it, and it can
+change.
+
+**Round 5, a fresh judge, scoring out of ten.** Glance 7, way round 8 now and 5
+at 300 pages, beauty 6, fits the app 9, reads well 7, writing 8, finish 6, makes
+you want to hunt 6. "Fix first": the cover had no critters on it, only two
+smudges; the unseen pages, all a new player has, were flat dark shapes; the list
+needs more by about 100 pages.
+
+**Changed after it.** The kitten and the rabbit are on the cover, in colour. An
+unseen page is the same stage with its lamp turned down: the shadows are lighter,
+and their eyes are open in the dark and blink. The strip on the front shows a
+kitten where any critter will do. A list starts on a whole line, and each chapter
+in it says how far through it is. Whoever runs off stops at the picture's side.
+
+**For when the book passes about 100 pages:** a small face on each line, chapters
+that fold, and names that match typed words above critters that do.
+
+**Round 6, another fresh judge, on the changed pages.** Glance 8, way round 8,
+beauty 8.5, fits the app 9, reads well 8, writing 9, finish 8, makes you want to
+hunt 8.5. Three small things, all changed: the line under "No pages seen yet"
+now says how a page is earned; a chapter's count over a critter's list is of
+that critter's pages, and a search shows none; the critters not met yet on the
+front are the lighter purple.
+
+**Round 7, three fresh readers on the built pages: a first-time player, a judge
+and an editor for the words.** The judge: glance 8, way round 7 now and 5 at 300
+pages, beauty 7, fits the app 9, reads well 8, writing 7, finish 7, makes you want
+to hunt 8; "ship it". The hints of unseen pages were the weak half of the writing:
+many said "A duckling, now and then", and three pages had the same one. Opened,
+the book was an ordinary list beside a page. The picture was taller on an unseen
+page, so the name under it jumped as pages turned.
+
+**Changed after it.** Every hint names who, gives one true thing to watch for and
+stops before the joke. Eleven notes are new, one of them because "put down" is
+also what a vet does. The open pages have the cover's leaves at their edge, a
+fold and the ribbon. The picture is one height. "Find a page" is back on the
+front, small. What would better a stamp is one sentence with a critter's name in
+it. A list of unseen pages counts what is to see. Whoever gets away stops short
+of the picture's side. A pop-up about several pages leads with the best of them,
+and its stamp is a mark without words. The shadow hedgehog is still open-eyed: it
+has not curled up yet.
+
+**Round 8, a judge and a reader who had seen none of it.** Glance 8, way round 7,
+beauty 7.5, fits the app 9, reads well 8, writing 8, finish 7.5, makes you want to
+hunt 8; "ship it". Changed after it: a chapter's last page turns to the next
+chapter's first, with its name on the button; each critter met has its count on
+the front; every page is the same height, so the window never grows a scroll bar;
+of two shadows one is darker, so two that touch are still two, and shut eyes are
+one colour; about twenty notes and hints that spoiled their joke, needed a second
+read or could sound unkind ("Belly up" is "Sunny side up"). Left for later, past
+about a hundred pages: chapter headings that fold or stay in sight in long lists.
+
+**After the rounds, a code review and a hostile tester.** The look is as it was.
+A full book says so; an empty list says why it is empty; the front offers nothing
+that a setting has switched off; a note waits for a player who is away, and few
+come to those who ask for few. The dragon's pages were played in a trial merge.
+
+**The dragon in it.** Its fourteen pages came by themselves (`built/dragon-page.png`).
+Seen playing, three things were wrong and are put right: its scenes are of very
+different sizes, so each has a stage its own size (`gui/book_stage.gd` ROOM, held by
+a test that measures them); a campfire, a pearl and the ring of two showed in full
+colour on unseen pages; and six notes told of a scene that had since changed.

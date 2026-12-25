@@ -11,6 +11,7 @@ import ottsq_floor
 import ottsq_idles
 import ottsq_scenes
 import ottsq_tools
+import ottsq_treats
 from kit_act import blink, both, bump, hold, mirror, wave
 from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, move, rest, sway
 from squirrel_model import LOOKS, SIT, SKULL, STAND
@@ -243,15 +244,15 @@ def washing(t):
 
 
 SCRUB = but(SIT, chest=(0, 58, 6), head=(0, 119, 18), hpitch=-8.0, lid_l=1.0, lid_r=1.0, fl=(13, 88, 74), fr=(-13, 88, 74))
-OVER = lambda s, **k: dict(hroll=-15.0 * s, head=(3 * s, 118, 18), **k)
-clip('groom', move(3.0, [
+OVER = lambda s, **k: dict(hroll=-18.0 * s, head=(4 * s, 113, 18), **k)
+clip('groom', move(3.3, [
     (0, SIT), (0.12, dict(look=(0.0, -4.0))), (0.34, SCRUB), (1.12, {}),
-    (1.28, OVER(1, hpitch=-6.0, fl=(43, 119, 76), fr=(34, 96, 76), ear_l=24.0)), (1.44, OVER(1, hpitch=-13.0, fl=(30, 96, 76), fr=(12, 84, 78), ear_l=0.0)),
-    (1.58, OVER(1, hpitch=-6.0, fl=(43, 119, 76), fr=(34, 96, 76), ear_l=24.0)), (1.74, OVER(1, hpitch=-13.0, fl=(30, 96, 76), fr=(12, 84, 78), ear_l=0.0)),
-    (1.92, OVER(-1, hpitch=-6.0, fr=(-43, 119, 76), fl=(-34, 96, 76), ear_r=24.0)), (2.08, OVER(-1, hpitch=-13.0, fr=(-30, 96, 76), fl=(-12, 84, 78), ear_r=0.0)),
-    (2.22, OVER(-1, hpitch=-6.0, fr=(-43, 119, 76), fl=(-34, 96, 76), ear_r=24.0)), (2.38, OVER(-1, hpitch=-13.0, fr=(-30, 96, 76), fl=(-12, 84, 78), ear_r=0.0)),
-    (2.62, but(SIT, chest=(0, 63, 1), head=(0, 131, 7), hpitch=8.0)), (3.0, SIT)],
-    lag=dict(tail=0.06), own=HANDS, over=both(washing, blink(2.8))), 3.0, 'sit', 'sit')
+    (1.28, OVER(1, hpitch=-6.0, fl=(40, 106, 74), fr=(25, 89, 75), ear_l=24.0)), (1.44, OVER(1, hpitch=-13.0, fl=(30, 96, 76), fr=(12, 84, 78), ear_l=0.0)),
+    (1.58, OVER(1, hpitch=-6.0, fl=(40, 106, 74), fr=(25, 89, 75), ear_l=24.0)), (1.74, OVER(1, hpitch=-13.0, fl=(30, 96, 76), fr=(12, 84, 78), ear_l=0.0)),
+    (1.92, OVER(-1, hpitch=-6.0, fr=(-40, 106, 74), fl=(-25, 89, 75), ear_r=24.0)), (2.08, OVER(-1, hpitch=-13.0, fr=(-30, 96, 76), fl=(-12, 84, 78), ear_r=0.0)),
+    (2.22, OVER(-1, hpitch=-6.0, fr=(-40, 106, 74), fl=(-25, 89, 75), ear_r=24.0)), (2.38, OVER(-1, hpitch=-13.0, fr=(-30, 96, 76), fl=(-12, 84, 78), ear_r=0.0)),
+    (2.66, but(SIT, chest=(0, 60, 3), head=(0, 123, 13), hpitch=-1.0, lid_l=1.0, lid_r=1.0, fl=(13, 66, 58), fr=(-13, 66, 58))), (2.92, but(SIT, chest=(0, 63, 1), head=(0, 131, 7), hpitch=8.0)), (3.3, SIT)],
+    lag=dict(tail=0.06), own=HANDS, over=washing), 3.3, 'sit', 'sit')
 
 # --- the moves it shares with the rest of the cast ----------------------------------------------------------------------------------------------
 clip('tail_swish', move(1.1, [(0, SIT), (0.20, dict(tail=(16, 66, 120, 194), tail_w=(56, 90, 106, 112))), (0.52, dict(tail=(4, 46, 98, 168), tail_w=(38, 52, 54, 54))), (0.78, dict(tail=(10, 57, 112, 186), tail_w=(52, 76, 90, 96))), (1.1, SIT)],
@@ -267,7 +268,31 @@ BOW = but(STAND, hip=(0, 53, -26), hip_p=-14.0, chest=(0, 30, 28), chest_p=-8.0,
 REACH = but(STAND, hip=(0, 43, -14), hip_p=8.0, chest=(0, 58, 36), chest_p=18.0, head=(0, 116, 68), hpitch=16.0, fl=(13, 0, 30), fr=(-13, 0, 44), tail=(16, 44, 88, 150))
 WALL = but(STAND, off=200.0, hip=(0, 42, 20), hip_p=84.0, chest=(0, 92, 18), chest_p=80.0, belly=0.0, fat=0.97, head=(0, 150, 0), hyaw=36.0, hpitch=10.0, fl=(15, 116, 58), fr=(-15, 100, 58), fl_p=90.0, fr_p=90.0,
            bl=(20, 20, 58), br=(-20, 34, 58), bl_p=90.0, br_p=90.0, bl_w=16.0, br_w=16.0, tail=(-66, -40, 10, 84), tail_w=(0, 0, 0, 0))
-ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.0, hop=0.8, climb_t=0.55, grab=44.0, lag=dict(tail=0.10, tail_w=0.12, ear_l=0.05, ear_r=0.05), tall=38.0, wall_in=56.0)
+ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.0, hop=0.8, climb_t=0.55, grab=44.0, lag=dict(tail=0.10, tail_w=0.12, ear_l=0.05, ear_r=0.05), tall=38.0, wall_in=56.0, wall_up=112.0)
+
+
+# --- bought moves: it dances with its tail, it glides like its flying cousins, it jumps for joy ---------------------------------------------
+def pumping(t, p):
+    """One arm flung out on each beat, the other down, and the eyes open on every other one."""
+    s = ottsq_treats.snap(math.cos(TAU * (t - 0.01)))
+    k = 0.5 + 0.5 * s
+    x, y = p['chest'][0], p['chest'][1]
+    arm = lambda sd, u: (x + sd * (14 + 51 * u), y - 13 + 33 * u, 38 - 6 * u + 10 * math.sin(math.pi * u))       # out past the cheek: on it, a paw is lost
+    v = ottsq_treats.between(t, 0.5, 1.0, 0.13, 1.0)
+    return dict(fl=arm(1, k), fr=arm(-1, 1 - k), lid_l=v, lid_r=v, hyaw=9 * s, look=(3.0 * s, 2.0))
+
+
+def gliding(t):
+    """Flat out on the air, tipping a little one way and the other as it steers; the tail follows, last."""
+    w = lambda d, n=1: math.sin(TAU * n * t / 1.8 - d)
+    return dict(lean=8 * w(0), hroll=-4 * w(0.2), hip=(0, 2 * w(0.6, 2), 0), chest=(0, 2 * w(0.2, 2), 0), head=(3 * w(0.1), 1.5 * w(0, 2), 0), fl=(0, 5 * w(0.3), 0), fr=(0, -5 * w(0.3), 0), bl=(0, 4 * w(0.7), 0), br=(0, -4 * w(0.7), 0),
+                tail=(1 * w(0.9, 2), 3 * w(1.3, 2), 6 * w(1.8, 2), 10 * w(2.4, 2)), tail_w=(4 * w(0.9), 8 * w(1.3), 13 * w(1.8), 18 * w(2.3)), ear_l=3 * w(0.4, 2), ear_r=3 * w(0.7, 2))
+
+
+SPREAD = but(SIT, yaw=60.0, hip=(0, 46, -26), hip_p=22.0, chest=(0, 72, 18), chest_p=30.0, fat=0.96, head=(0, 132, 46), hyaw=34.0, hpitch=12.0, fl=(21, 76, 74), fr=(-23, 64, 68), bl=(24, 18, -66), br=(-24, 14, -58), bl_p=-72.0, br_p=-72.0, bl_w=6.0, br_w=6.0,
+             tail=(30, 28, 30, 48), tail_w=(0, 0, 0, 0), ear_l=-16.0, ear_r=-16.0, mouth=0.4)
+ottsq_treats.add(CLIPS, POSES, SIT, SPREAD, gliding, dict(up=7.0, sway=7.0, dip=4.5, lean=-5.0, roll=6.0, tail_w=(-10, -16, -21, -26), tail=(3, 5, 0, -14), swing=(-14, -17, -16, -12)), pumping, bar=1.0, high=120.0, leap=140.0,
+                 up=dict(fl=(67, 97, 30), fr=(-67, 97, 30)), clap=dict(fl=(8, 58, 44), fr=(-8, 58, 44)), wide=22.0, lag=LAG, fly_t=1.8, tail_up=(-10, -8, -6, -20), tail_down=(18, 12, 8, 0))
 
 
 # --- something in its paws: the acorn is a picture of its own, laid at the record's `grip` with the paws (scene.over) on top ------------------------

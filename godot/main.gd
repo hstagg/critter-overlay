@@ -46,6 +46,9 @@ extends Node2D
 ##                      for the builder speed-run clip (build_film.gd); with
 ##                      --film the Studio, toasts and the pointer are filmed too
 ##   --pair-species=A,B with --pair-demo: which two species pair up
+##   --dragon-tour[=PART]  everything the dragon does, one after another, then
+##                      quit (dragon_tour.gd; film it with --film); PART is
+##                      solo, pairs or ring for one part of it
 ##   --variant=NAME     a Legendary visitor arrives in this colour (testing)
 ##   --no-passthrough   leave the critter windows wholly clickable
 ##   --stay=S           visits last up to S seconds of focus (testing)
@@ -53,7 +56,8 @@ extends Node2D
 ##   --open=PAGE        open the window on PAGE at start (home, collection,
 ##                      my_critters, shop, or a Settings tab: focus, world,
 ##                      sound, system, codes), or on one critter's page
-##                      (critter:SPECIES)
+##                      (critter:SPECIES), or in the Behaviour Book (book, or
+##                      book:PAGE, a page's id in book.gd)
 ##   --settings=PATH    the settings file (timed runs use a throwaway one)
 ##   --set=KEY:JSON     change a setting three seconds in, as Settings would
 ##                      (repeatable; testing live changes)
@@ -128,6 +132,7 @@ extends Node2D
 const Critter := preload("res://critters/critter.gd")
 const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
+const DragonArt := preload("res://critters/dragon.gd")
 const EditionProbe := preload("res://edition_probe.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Presence := preload("res://presence.gd")
@@ -153,6 +158,7 @@ const Aura := preload("res://aura.gd")
 const Trail := preload("res://trail.gd")
 const TimeOfDay := preload("res://time_of_day.gd")
 const Pairs := preload("res://pairs.gd")
+const BookWatch := preload("res://book_watch.gd")
 # The Admin page (admin.gd, gui/admin_page.gd) is only in the admin build:
 # the player export leaves both files out (export_presets.cfg), so they are
 # loaded by path, never preloaded.
@@ -194,6 +200,7 @@ var kit_dir := ""                 # --kit-dir
 var custom_sweep := 10.0          # s to the next check for homemade textures to free
 var admin_run := ""               # --admin-run=ACTION: an audit Run button, for testing
 var pairs := Pairs.new()
+var book_watch := BookWatch.new()   # what they do, kept in the Behaviour Book
 var presence: Node
 var gather_flag := -1.0       # --gather-every, over the setting
 var away_flag := -1.0         # --away-after, over the setting
@@ -309,6 +316,7 @@ var film_every := 1           # save each window's picture every Nth frame (buil
 var film_extra := {}          # merged into each frame's line: the pointer, marks
 var _film_last := {}          # window id -> [png, size] last saved
 var build_film := ""          # --build-film
+var dragon_tour := ""         # --dragon-tour: "all", or one part
 var pair_species := []        # --pair-species
 var variant_flag := ""        # --variant
 
@@ -364,6 +372,8 @@ func _ready() -> void:
 			film_dir = v
 		elif arg.begins_with("--build-film="):
 			build_film = v
+		elif arg == "--dragon-tour" or arg.begins_with("--dragon-tour="):
+			dragon_tour = v if arg.contains("=") else "all"
 		elif arg.begins_with("--variant="):
 			variant_flag = v
 		elif arg.begins_with("--pair-species="):
@@ -612,6 +622,7 @@ func _ready() -> void:
 		species_fixed = false
 	economy.sighting.connect(func(sp, tier, first): print("SIGHTING ", sp, " ", tier, " first" if first else ""))
 	economy.gift_opened.connect(_on_gift)
+	pairs.nipped.connect(_on_tail_nip)
 	economy.berries_changed.connect(func(_total): _update_tray())   # every change shows at once
 	economy.welcome_back.connect(_on_welcome_back)
 	economy.early_gift.connect(_on_early_gift)
@@ -630,6 +641,10 @@ func _ready() -> void:
 	toasts = Toasts.new()
 	add_child(toasts)
 	toasts.open_collection.connect(func(sp): open_settings("collection", sp))
+	toasts.open_page.connect(func(id): open_settings("book", id))
+	book_watch.main = self
+	add_child(book_watch)
+	pairs.seen.connect(book_watch.met)
 	updater = Updater.new()
 	updater.version = VERSION
 	if update_url != "":
@@ -682,7 +697,8 @@ func _ready() -> void:
 	if open_on_start != "":
 		# --open=PAGE, or PAGE:SPECIES (the Collection scrolled to a critter,
 		# a critter's own page, the Shop dressing it)
-		open_settings.call_deferred(open_on_start.get_slice(":", 0), open_on_start.get_slice(":", 1) if ":" in open_on_start else "")
+		# or the Behaviour Book open at a page (book:pair:sniff)
+		open_settings.call_deferred(open_on_start.get_slice(":", 0), open_on_start.trim_prefix(open_on_start.get_slice(":", 0)).trim_prefix(":"))
 	if import_on_start != "":
 		_start_import.call_deferred()
 	if tour_dir != "":
@@ -731,6 +747,12 @@ func _ready() -> void:
 		bf.main = self
 		add_child(bf)
 		bf.start.call_deferred(build_film)
+		return
+	if dragon_tour != "":
+		var tour: Node = load("res://dragon_tour.gd").new()
+		tour.main = self
+		add_child(tour)
+		tour.start.call_deferred(dragon_tour)
 		return
 	if pair_demo != "":
 		_run_pair_demo()
@@ -957,6 +979,7 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 	add_child(h)
 	h.setup(self, sp, Critter.zoom, kind, start_mode, at)
 	h.gone.connect(_on_gone)
+	book_watch.watch(h)
 	hosts.append(h)
 	_personalise(h)
 	h.critter.wear(dress_flag.get(sp, wear_flag) if not wear_flag.is_empty() or dress_flag.has(sp) else economy.outfit(sp), economy.dyed.get(sp, {}))
@@ -1050,6 +1073,16 @@ func _on_early_gift(index: int, berries: int) -> void:
 
 func _to_shop() -> void:
 	open_settings("shop")
+
+
+func _on_tail_nip() -> void:
+	# Two dragons in their ring, and one nipped the other's tail (dragon_pairs.gd): very rare.
+	var berries: int = economy.tail_nip()
+	print("TAIL NIP +", berries)
+	if _quiet() or toasts == null:
+		return
+	toasts.show_note(Icons.berry(40), "A tail nip!", "One dragon nipped the other's tail",
+		"%d berries for seeing it." % berries)
 
 
 func _on_welcome_back(berries: int) -> void:
@@ -1434,7 +1467,7 @@ func _process(delta: float) -> void:
 	else:
 		_run_queue(delta)
 		economy.tick(delta, not presence.away)
-		if fixed_count <= 0 and fixed_perimeter <= 0 and build_film == "":
+		if fixed_count <= 0 and fixed_perimeter <= 0 and build_film == "" and dragon_tour == "":
 			_arrivals(delta)
 		tod_in -= delta
 		if tod_in <= 0.0:
@@ -1444,6 +1477,7 @@ func _process(delta: float) -> void:
 		if custom_sweep <= 0.0:
 			custom_sweep = 10.0
 			Customs.sweep(Time.get_ticks_msec() / 1000.0)   # homemade textures none has drawn for a minute
+			DragonArt.sweep(Time.get_ticks_msec() / 1000.0)   # and the dragon's clips
 		var acting: bool = not presence.away and not paused and not busy_hidden
 		if acting:
 			evaluator.tick(delta, kittens(), maxf(presence.sleep_bias(), night_sleep))
@@ -2161,6 +2195,9 @@ func _tour() -> void:
 	var after := tour_pages.find(SettingsWindow.NAV.filter(func(x): return x[0] == "collection")[0]) + 1
 	for special in [true, false]:
 		tour_pages.insert(after, ["critter:" + Species.DATA.keys().filter(func(s): return Species.is_special(s) == special)[0]])
+	# The Behaviour Book: its front, a page any kitten fills and a full one's.
+	for x in ["book:move:prance", "book:pair:near_miss", "book"]:
+		tour_pages.insert(after, [x])
 	# My critters' other views (A2): Make a critter, then one critter of each kind.
 	var at := tour_pages.find(SettingsWindow.NAV.filter(func(x): return x[0] == "my_critters")[0]) + 1
 	var mine := ["my_critters:make"]
@@ -2184,6 +2221,9 @@ func _tour() -> void:
 			page_key = page_key.replace(":", "-").replace("custom-", "")
 		if page_key.begins_with("critter:"):
 			open_settings("critter", page_key.get_slice(":", 1))
+			page_key = page_key.replace(":", "-")
+		elif page_key.begins_with("book:"):
+			open_settings("book", page_key.trim_prefix("book:"))
 			page_key = page_key.replace(":", "-")
 		else:
 			open_settings(n[0].get_slice(":", 0))
@@ -3430,7 +3470,9 @@ func _crash_on_purpose_deeper(n: int) -> int:
 func _notification(what: int) -> void:
 	# The main window asked to close (an installer, or another program
 	# posting a close request): save and go, as Quit does. taskkill without
-	# /f does not get here: it reaches none of the app's windows.
+	# /f makes the app save and quit too, critters out or not (10 of 10 on
+	# the built app, 2026-12-24). With the welcome or the report window up,
+	# that window gets the request instead, and closes only itself.
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_quit(0)
 

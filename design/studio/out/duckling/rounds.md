@@ -1,0 +1,25 @@
+# The duckling: rounds of critique, and what was done
+
+Every round is a critic who has never seen it, my ruling on each point, then a judge who has never seen it either. A fault is always mended; a
+matter of taste only if I agree; nothing that goes against what is approved.
+
+| Round | On | Found | Done |
+|---|---|---|---|
+| 1 | Walk, stop, turn, wall | 21 points between both critters | All faults mended: the fall stopped in mid-air; the feet slid as it stopped |
+| 2 | The same, judged | 12 more | Mended |
+| 3 | Every other move | 16 | All 16 taken: crouch before the leap, fluff that grows over five drawings, a sneeze from the end of the bill, a dance with a big fourth beat |
+| 4 | The same, judged | 9 "not yet" | The worst: my film lifted it off the floor while it was still crouching. Turned into a check (`dry.py`), with the times in `AIR` |
+| 5 | Judged afresh | 6 moves "not yet" | The far wing blinked out at the top of each beat: it now stops lower. The wagging tail looked like a fist from every angle behind: it now wags side on. The calm moves ran at half speed: now 30 a second. It now looks up the wall it climbs |
+| 6 | Scenes with others | 12 | It leaned *away* from its friend while they dozed: the sign was wrong, here and in its own snuggle. The stare had no stare: they now keep apart, unsmiling, and the loser trembles and looks away. One washed the other's nose: now a cheek is turned. The splash threw a row of drops across its own face: now a crown to both sides, and showers at the friend |
+| 7 | Full quality, judged afresh, looked at twice | 11 | Its three head feathers whipped about: heavier now, with a check on their speed. In flight the far wing still blinked and the head shook: 5 beats a second and a calmer bob. A sliver of foot showed through its belly as it climbed: the foot now goes round. Blinks snapped shut: one half-lid drawing each way |
+| 8 | Scenes with others at full quality, judged afresh | 9 | The noses met for a tenth of a second: now for almost half. Nobody trembled in the stare: the loser does now. The strokes of the wash pushed nobody: now they do. The panda's shove came before its touch, and its cheek hid the duckling's eye: both moved. It fell asleep like a switch: now its eyes go heavy, open again, and go |
+| 9 | Last look by the same judges | All shown; 8 small ones left | Eyes that still opened or shut in one drawing (turn, waking, dance, crash) and a one-drawing smile in the sniff: one rule now covers every blink. Not seen again by a judge |
+| 10 | The dragon scene and the clothes, read cold and by a critic | 11 (both critters) | Ten taken. It waited in the dragon's way: it now stands back. The launch jerked: its head now rises smoothly, with a check. In the somersault its face was away from us: now side on |
+| 11 | The same, judged afresh | Shown; its size on the dragon named | 72 in a hundred is the dragon's own script, as in the game: left. A thin collar on a sleeping duckling was a scrap of colour: it is left off there |
+
+## Left as they are, and why
+
+- The peck moves the head 24 units in one drawing. It is a peck.
+- In `mutual_groom` only one of the two washes. That is the beat the whole cast is drawn to; taking turns would mean new halves for every critter, so it is
+  proposed to the lead and not done here.
+- The bump is quick. In the game they walk into it, and the film now shows that; the press of the heads is the length the whole cast shares.

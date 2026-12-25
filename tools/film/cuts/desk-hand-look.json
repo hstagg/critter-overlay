@@ -13,8 +13,7 @@
   {"on": "mark:nav", "delay": 0.1, "dur": 1.9, "text": "{line1}", "pos": "top", "size": 72, "plate": true},
   {"on": "mark:card", "delay": 0.1, "dur": 2.3, "text": "{line2}", "pos": "top", "size": 72, "plate": true},
   {"on": "mark:dress", "delay": 0.1, "dur": 1.8, "text": "{line3}", "pos": "top", "size": 72, "plate": true},
-  {"on": "mark:try", "delay": 0.3, "dur": {ask_dur}, "text": "{ask}", "pos": "top", "size": 74, "plate": true},
-  {"t": {end}, "dur": 2.4, "text": "Critter Overlay\nfree on itch.io\nlink in bio", "pos": "top", "size": 70}
+  {"on": "mark:try", "delay": 0.3, "dur": {ask_dur}, "text": "{ask}", "pos": "top", "size": 74, "plate": true}
  ],
  "sfx": [
   {"on": "mark:nav", "sound": "bloop", "gain": 0.4},

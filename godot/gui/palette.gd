@@ -55,6 +55,7 @@ const TIERS := {
 	"rare": ["#7FBCF5", "#E1EFFD", "#2363A8", "#182D47", "#9CCBFA"],
 	"epic": ["#F590B4", "#FDE7EF", "#A62A5C", "#45192C", "#FFA6C6"],
 	"legendary": ["#FFCF5C", "#FFF2CC", "#8C5A00", "#3D2E0C", "#FFD77A"],
+	"mythic": ["#FF8A5C", "#FFE6DB", "#A83A12", "#4A1E12", "#FFB08F"],   # two Legendary visitors in one scene (book.gd)
 }
 const STATUS := {"running": "#4FB286", "paused": "#C9A13B", "napping": "#6C8DB0"}
 

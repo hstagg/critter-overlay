@@ -7,6 +7,7 @@
   - a foot may not swivel on the floor: turning over 14 degrees in a picture, it must be 4 or more off the ground;
   - a tail's tip may not jump: in a fifteenth of a second it may not go 34 further than on both sides of it;
   - no paw may be inside the body: a leg goes round it, not through it;
+  - no forearm sunk in the body, leaving its paw adrift on the belly;
   - no ear inside the tail;
   - no paw off the end of its leg;
   - and a head stays on its body.
@@ -22,6 +23,9 @@ import kit_out as KO
 FEET = ('fl', 'fr', 'bl', 'br')
 
 
+ALOFT = ('pickup', 'held', 'let-go', 'climb', 'wall-off')                   # these are played well above the floor
+
+
 def hand_overs(mod, script):
     bad, last = [], None
     for w in script.split():
@@ -29,7 +33,7 @@ def hand_overs(mod, script):
         if last:
             a, b = last[1].pose(last[1].T), c.pose(0.0)
             if last[2] == back:                                             # turned about, the game mirrors it: `turn` ends on the mirror's own check
-                far = max(float(np.max(np.abs(np.subtract(a[k], b[k])))) for k in a if k not in ('x', 'y', 'z', 'breath'))
+                far = max(float(np.max(np.abs(np.subtract(a[k], b[k])))) for k in a if k not in ('x', 'y', 'z', 'breath', 'drops'))
                 if far > 0.6:
                     bad.append(f'{last[0]} > {w}: {far:.0f} out')
             if last[2] == back:
@@ -63,18 +67,27 @@ def inside(mod, name):
         for f in FEET:
             if min(a[f][1], b[f][1]) < 4 and max(a[f][1], b[f][1]) < 10:
                 turn = abs((b['yaw'] + b[f + '_w'] * (1 if f[1] == 'l' else -1)) - (a['yaw'] + a[f + '_w'] * (1 if f[1] == 'l' else -1)))
-                if turn > 14:
+                if turn > 14 and name not in ALOFT:
                     bad.append(f'{name} {i}>{i + 1}: {f} swivels {turn:.0f} at height {max(a[f][1], b[f][1]):.0f}')
     for i, p in enumerate(ps):
         s = mod.model(p)
         if math.dist(p['head'], p['chest']) > 1.22 * max(math.dist(mod.POSES[k]['head'], mod.POSES[k]['chest']) for k in ('stand', 'sit')):
             bad.append(f'{name} {i}: its head has left its body')
         bad += [f'{name} {i}: {e} is inside the tail' for e in ears_in_tail(s)]
+        low = min(float(q[1]) for q in s.record['bones']['tail']) + max(p['off'], c.path(c.times()[i])[1] if c.path else 0.0)
+        if low < 0 and name not in ALOFT:
+            bad.append(f'{name} {i}: the middle of its tail is {-low:.0f} under the floor')
+        if name not in ALOFT + ('air', 'wake', 'belly-roll-in', 'belly-roll-out') and p['belly'] < 6 and p['hip_p'] > 45 and p['hip'][1] + p['y'] < mod.POSES['sit']['hip'][1] - 4:
+            bad.append(f"{name} {i}: its bottom is {mod.POSES['sit']['hip'][1] - p['hip'][1] - p['y']:.0f} lower than it sits")
         for f in FEET:
             leg, paw = s.groups[f].forms[-2:]
             off = float(np.linalg.norm((paw.R.T @ (leg.c + leg.R[:, 1] * leg.L - paw.c)) / paw.r)) - leg.rb / float(np.mean(paw.r))
             if off > 0.3:
                 bad.append(f'{name} {i}: {f} has come off its leg ({off:.2f})')
+            if f[0] == 'f' and p[f][1] > 22 and not name.startswith('belly-roll'):
+                deep = min(float(np.linalg.norm((g.R.T @ (leg.c + leg.R[:, 1] * leg.L * u - g.c)) / g.r)) for u in (0.35, 0.6, 0.85) for g in s.groups['torso'].forms)
+                if deep < 0.85 and p['hip_p'] > 50:
+                    bad.append(f'{name} {i}: the arm of {f} is sunk in the body ({deep:.2f})')
             q = s.record['feet'][f][0]
             deep = min(float(np.linalg.norm((g.R.T @ (q - g.c)) / g.r)) for g in s.groups['torso'].forms)
             if deep < 0.86:

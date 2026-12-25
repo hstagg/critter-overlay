@@ -71,6 +71,11 @@ A clip starts and ends on one of these exactly (`check` measures it), and only h
 A pose loops in place (breathing) as a clip of its own, whose frame 0 is the pose. Add your own names if you must; tell
 the lead if another critter needs them.
 
+A move that goes round and round in a pose of its own (a dance, a flight) is three clips: `dance-in`, `dance`, `dance-out`. The game
+goes round until it has done three seconds; `ROUNDS` in `drawn.gd` lists them. A flight's paths are each from where the last one
+ended: `fly-in` ends at its height, `fly` has the path (0, 0), `fly-out` ends at minus that height. The height is the game's, 46 px
+at real size: in the critter's units, 46 over its `PX`.
+
 ## Time
 
 The game draws 30 times a second, so a frame is held for a whole number of those ticks: anything else (20, 12) shows one
@@ -119,6 +124,10 @@ shines) and `finish`, a last pass over the colours that knows which way each poi
 `kit_wear.py`, and `kitten_wear.py` as the example. Hats and neck things are solids drawn once for every 10 degrees of turn
 and hung by the record; glasses are put on each eye by the record. No clip is drawn again for them.
 
+The record's `tilt` is about the way the head faces, so it is not an angle on the screen once the head has turned. `lay` and the
+exporter put it right (`kit_wear.seen`): give them the record as it is. If you have turned its angles into the screen's yourself, mark
+the record `leans=True`. A neck thing is cut by the head's outline only where the head is the nearer of the two.
+
 ## Flat, hollow and dark
 
 Off unless asked for (`out/kit/hollow.png` is the turtle using all three):
@@ -130,6 +139,21 @@ Off unless asked for (`out/kit/hollow.png` is the turtle using all three):
   head that is drawn in, and the back of the dome does not.
 - `s.gloom = [(groups, place, way out, depth, colour, most)]` darkens those groups the further they are behind `place`. Eyes
   are drawn afterwards, so their shines still show in the dark.
+
+## Into the game
+
+`kit_export.py` packs the clips for `godot/critters/drawn.gd`. The files go to `godot/art/drawn/`, which is **not in git until
+the drawings are approved** and which only the Admin build carries. Draw every look at zoom 3 first:
+
+    python design/studio/kit_out.py kitten_clips <every clip> --looks common,calico,calico-other,snow --zoom 3 --draw
+    python design/studio/kit_export.py kitten_clips kitten_scenes --looks common,calico,calico-other,snow --wear kitten_wear:beanie=hat,scarf=scarf,glasses=glasses
+    godot --headless --path godot --log-file <somewhere> --script res://drawn_test.gd
+
+- A coat with a patch on one side needs its `-other` look too (`kit_out.look`): the game mirrors the picture to face left.
+- The clip names are the game's: a move has its behaviour's name, a scene's halves are `<pair>-a` and `-b`, and the joins are
+  the ones `JOINS` in `drawn.gd` lists. What a clip starts and ends on is what stops a cut, and the test plays an hour of
+  life to look for one.
+- `REACH` in the scenes' module is how far each stands from the middle; the game puts them exactly there.
 
 ## Before anyone sees it
 

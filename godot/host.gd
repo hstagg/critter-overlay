@@ -77,10 +77,11 @@ var tier := "common":
 var aura: Node2D               # rare and up: the aura, behind and in front
 var opacity := 1.0             # Settings > Desk > Opacity
 var foot_drop := FOOT_DROP
+var centre_off := Vector2.ZERO   # px its window is set off its feet: two dragons in their ring are drawn from one window, about the ring (dragon_pairs.gd)
 
 # Walking to a showpiece for a nap (main.gd sends it when you step away).
 var nap_goal := Vector2.INF        # screen px for its feet
-var _confetti_for := ""            # the celebration already showered
+var _showered := false             # this celebration has had its confetti
 var nap_prop: Node = null
 var nap_spot := -1
 var trail: Node2D              # its trail, if it leaves one
@@ -184,7 +185,7 @@ func setup(main_ref: Node, species_id: String, zoom: float, how: String, start_m
 	species = species_id
 	kind = how
 	self.zoom = zoom
-	size = int(WINDOW * zoom)
+	size = int(float(Species.row(species).get("window", WINDOW)) * zoom)   # the dragon is longer than the others
 	foot_drop = FOOT_DROP * zoom
 
 	# A spare window or a new one (win_pool.gd), put on the screen once the
@@ -302,10 +303,14 @@ func _place() -> void:
 		_:
 			if kind == "perimeter":
 				var p := _edge_pose(critter.position.x)
+				var own: bool = critter.has_method("edge_place")   # the dragon: never turned on its side (dragon.gd)
+				if own:
+					p = critter.edge_place(p)
 				feet = p[0]
 				rot = p[1]
 				mirror = p[2]
-				critter.climbing = absf(rot) > 1.0   # the side walls
+				if not own:
+					critter.climbing = absf(rot) > 1.0   # the side walls
 				if critter.climbing and critter.facing * sin(rot) > 0.0:
 					# Its head would point down the wall: mirror it along the
 					# wall instead, so it backs down tail-first like a cat.
@@ -316,8 +321,8 @@ func _place() -> void:
 	spin.rotation = rot
 	spin.scale = Vector2(-1.0 if mirror else 1.0, 1.0)
 	# The critter's track slides under the window so it stays in the middle.
-	track.position = Vector2(-critter.position.x, foot_drop) + tumble_shift(foot_drop, critter.rotation)
-	var centre := feet - Vector2(0, foot_drop).rotated(rot)
+	track.position = Vector2(-critter.position.x, foot_drop) + tumble_shift(foot_drop, critter.rotation) - centre_off
+	var centre := feet - Vector2(0, foot_drop).rotated(rot) + centre_off
 	at = Vector2i((centre - Vector2(size, size) * 0.5).round())
 	if not parked:
 		main.win_pool.move(win, at)
@@ -377,6 +382,8 @@ func tick(delta: float) -> void:
 		"held":
 			critter.tick(delta)
 			var m := _pointer()
+			if critter.has_method("held_from"):
+				grab_offset = grab_offset.lerp(critter.held_from(), 1.0 - exp(-12.0 * delta))   # a drawn critter hangs from its scruff
 			foot = m + grab_offset
 			moved = maxf(moved, m.distance_to(grab_from))
 			history.append([_clock(), m])
@@ -401,7 +408,8 @@ func tick(delta: float) -> void:
 			if nsp < 260.0:
 				spin_v *= exp(-6.0 * delta)
 				critter.rotation = lerp_angle(critter.rotation, 0.0, 1.0 - exp(-7.0 * delta))
-			critter.rotation += spin_v * delta
+			if critter.tumbles:
+				critter.rotation += spin_v * delta
 			spun += absf(spin_v * delta)
 			if nsp < STOP_SPEED:
 				_settle()
@@ -409,7 +417,8 @@ func tick(delta: float) -> void:
 			# Off the screen in a straight line, tumbling.
 			critter.tick(delta)
 			foot += throw_v * delta
-			critter.rotation += spin_v * delta
+			if critter.tumbles:
+				critter.rotation += spin_v * delta
 			var bounds := Rect2(main.screen_rect).grow(size)
 			if not bounds.has_point(foot):
 				_close()
@@ -421,9 +430,10 @@ func tick(delta: float) -> void:
 				_close()
 				return
 	_place()
-	if state == "live" and critter.act == "celebrate" and critter.act_t < 0.2 and _confetti_for != str(critter.act_len):
-		_confetti_for = str(critter.act_len)
+	var party: bool = state == "live" and critter.act == "celebrate" and critter.act_t > 0.0
+	if party and not _showered:
 		_confetti()
+	_showered = party
 	if state != "popping" and not particles.is_empty():
 		particles = particles.filter(func(p):
 			if p.step(delta):
@@ -690,7 +700,9 @@ func _walk_to_nap(delta: float) -> void:
 	var gx: float = clampf(nap_goal.x, world.left_x, world.right_x)
 	var dx: float = gx - k.position.x
 	y = move_toward(y, nap_goal.y, 80.0 * zoom * delta)
-	if absf(dx) > 6.0 * zoom:
+	if k.has_method("head_for") and not k.head_for(gx, k.want_facing):
+		return   # a drawn critter walks there and stops by itself (drawn.gd)
+	if absf(dx) > 6.0 * zoom and not k.has_method("head_for"):
 		if k.mode != "walk":
 			k._go_walk()
 		k.mode_left = INF

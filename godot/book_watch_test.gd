@@ -1,0 +1,217 @@
+extends SceneTree
+## Headless checks for book_watch.gd: what counts as seen, what a sighting
+## keeps, and how often the player is told.
+## Run: godot --headless --path godot --script res://book_watch_test.gd
+
+const Watch := preload("res://book_watch.gd")
+const Economy := preload("res://economy.gd")
+const Critter := preload("res://critters/critter.gd")
+const Pairs := preload("res://pairs.gd")
+const Toasts := preload("res://gui/toast.gd")
+const Species := preload("res://species.gd")
+
+var fails := 0
+var checks := 0
+
+
+class Away:
+	var away := false
+
+
+class Told:
+	var said := []
+	func show_pages(pages: Array, _seen: Dictionary, _better := []) -> void:
+		said.append(pages)
+
+
+class Prefs:
+	var notes := "rare"
+	func value(_k: String) -> String:
+		return notes
+
+
+class Main extends Node:
+	var presence := Away.new()
+	var paused := false
+	var busy_hidden := false
+	var screen_busy := false
+	var economy = Economy.new()
+	var toasts := Told.new()
+	var settings := Prefs.new()
+	func _quiet() -> bool:
+		return paused or screen_busy
+	func _variant_of(h) -> String:
+		return h.variant
+
+
+class Host extends Node:
+	var kind := "roam"
+	var state := "live"
+	var species := "kitten"
+	var tier := "common"
+	var variant := ""
+	var critter
+	var world := Ground.new()
+
+
+class Ground:
+	var look_at := Vector2.INF
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		print("FAIL: ", what)
+
+
+func host(sp: String, tier := "common", variant := "") -> Host:
+	var h := Host.new()
+	h.species = sp
+	h.tier = tier
+	h.variant = variant
+	h.critter = Species.row(sp if Species.has(sp) else "kitten")["script"].new()
+	root.add_child(h)
+	h.add_child(h.critter)
+	return h
+
+
+func _initialize() -> void:
+	var m := Main.new()
+	var w := Watch.new()
+	w.main = m
+	root.add_child(m)
+	var book: Dictionary = m.economy.book
+	var kept := []
+	w.kept.connect(func(id, how): kept.append([id, how]))
+
+	var kit := host("kitten")
+	w.watch(kit)
+	kit.critter.behaviour_done.emit("stretch")
+	check(book.has("move:stretch") and book["move:stretch"].cast == ["kitten:common"], "a finished stretch is kept: %s" % [book])
+	check(kept == [["move:stretch", "first"]], "and said to be the first")
+	kit.critter.behaviour_done.emit("clip:nothing_known")
+	check(book.size() == 1, "an unknown move ticks nothing")
+
+	# Nobody there, or nothing on show.
+	for how in ["away", "paused", "busy_hidden", "screen_busy"]:
+		(m.presence if how == "away" else m).set(how, true)
+		kit.critter.behaviour_done.emit("yawn")
+		check(not book.has("move:yawn"), "not a sighting while %s" % how)
+		(m.presence if how == "away" else m).set(how, false)
+	kit.state = "thrown"
+	kit.critter.behaviour_done.emit("yawn")
+	check(not book.has("move:yawn"), "nor from one that is leaving")
+	kit.state = "live"
+
+	# Scenes, rarer casts, homemade ones, moments.
+	var rab := host("rabbit")
+	var snow := host("kitten", "epic")
+	w.met("sniff", kit, rab, null)
+	check(int(book["pair:sniff"].best) == 0, "a sniff between Commons")
+	w.met("sniff", snow, rab, null)
+	check(int(book["pair:sniff"].best) == 2 and kept[-1] == ["pair:sniff", "better"], "an Epic one betters it")
+	w.met("sniff", kit, rab, null)
+	check(int(book["pair:sniff"].best) == 2 and int(book["pair:sniff"].count) == 3, "a Common one after only counts")
+	var mine := host("custom:mine")
+	w.met("bump", mine, rab, null)
+	check(not book.has("pair:bump"), "a homemade critter's meeting is outside the book")
+	var uni := host("unicorn", "legendary", "sky")
+	w.watch(uni)
+	uni.critter.behaviour_done.emit("prance")
+	check(book["move:prance"].cast == ["unicorn:legendary:sky"] and int(book["move:prance"].best) == 3, "a visitor is kept with its colour")
+
+	# A whole scene by pairs.gd says so; one cut short does not.
+	var said := []
+	var pairs := Pairs.new()
+	pairs.logs = false
+	pairs.seen.connect(func(n, _a, _b, _p): said.append(n))
+	for whole in [false, true]:
+		var p := Pairs.Pair.new()
+		p.name = "sniff"
+		p.a = kit
+		p.b = rab
+		p.stage = "act"
+		p.length = 1.0
+		p.t = 1.0 if whole else 0.5
+		pairs.active.append(p)
+		pairs._finish(p)
+	check(said == ["sniff"], "only a scene played to its end is told of: %s" % [said])
+
+	# Telling the player: the first page at once, then gathered.
+	var b := Main.new()
+	var v := Watch.new()
+	v.main = b
+	root.add_child(b)
+	v._process(0.1)
+	check(b.toasts.said.is_empty(), "nothing to tell")
+	v.keep("move:stretch", [kit])
+	v._process(0.1)
+	check(b.toasts.said == [["move:stretch"]], "the first page ever is told of at once")
+	v.keep("move:yawn", [kit])
+	v.keep("move:nap", [kit])
+	v._process(60.0)
+	check(b.toasts.said.size() == 1, "the next ones wait")
+	v._process(Watch.GAP)
+	check(b.toasts.said.size() == 2 and b.toasts.said[1] == ["move:yawn", "move:nap"], "and come as one note")
+	v.keep("move:prance", [uni])
+	v._process(0.1)
+	check(b.toasts.said.size() == 3, "a Legendary page is told of at once")
+	v.keep("move:yawn", [host("kitten", "rare")])
+	v._process(Watch.GAP * 2.0)
+	check(b.toasts.said.size() == 3, "a Rare stamp over a Common one waits in the book")
+	v.keep("move:yawn", [snow])
+	v._process(Watch.GAP * 2.0)
+	check(b.toasts.said.size() == 4, "an Epic one is told of")
+	b.paused = true
+	v.waiting = ["move:nap"]
+	v._process(Watch.GAP * 2.0)
+	check(b.toasts.said.size() == 4 and v.waiting.size() == 1, "nothing is told while paused, and nothing is lost")
+	b.paused = false
+	b.settings.notes = "off"
+	v._process(0.1)
+	check(b.toasts.said.size() == 4 and v.waiting.is_empty(), "with notes off nothing is told")
+
+	# Nobody there: the note waits for them. Few notes asked for: few come.
+	b.settings.notes = "rare"
+	v.waiting = ["move:nap"]
+	b.presence.away = true
+	v._process(Watch.GAP * 2.0)
+	check(b.toasts.said.size() == 4 and v.waiting.size() == 1, "no note to an empty chair, and it is not lost")
+	b.presence.away = false
+	b.economy.book["move:nap"].new = false
+	v._process(0.1)
+	check(b.toasts.said.size() == 4 and v.waiting.is_empty(), "nor of a page read in the book meanwhile")
+	b.settings.notes = "legendary"
+	v.keep("move:groom", [kit])
+	v._process(Watch.GAP * 2.0)
+	check(b.toasts.said.size() == 4 and b.economy.book.has("move:groom"), "Legendary notes only: a Common page is kept, not told of")
+	var few := Main.new()
+	var v2 := Watch.new()
+	v2.main = few
+	root.add_child(few)
+	few.settings.notes = "legendary"
+	v2.keep("move:groom", [kit])
+	v2._process(0.1)
+	check(few.toasts.said.size() == 1, "but the first ever is told of")
+	v2.keep("move:prance", [host("unicorn", "common", "sky")])   # Rarity tiers off calls everyone Common
+	v2._process(0.1)
+	check(few.toasts.said.size() == 2 and few.economy.book["move:prance"].cast == ["unicorn:legendary:sky"], "a visitor is Legendary with Rarity tiers off, and told of")
+
+	b.settings.notes = "rare"
+	v.waiting = ["move:nap"]
+	b.economy.book.clear()
+	v._process(Watch.GAP * 2.0)
+	check(b.toasts.said.size() == 4 and v.waiting.is_empty(), "started over: nothing is told of a page it no longer has")
+
+	# The words.
+	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 1, "best": 0}})[0] == "New in the Behaviour Book", "a new page's note")
+	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 4, "best": 2}}, ["move:stretch"])[2].contains("Epic"), "a better stamp's note names its tier")
+	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 4, "best": 2}})[0] == "New in the Behaviour Book", "a new page done again before its note is still new")
+	var three := {"move:stretch": {"count": 1, "best": 0}, "move:nap": {"count": 1, "best": 3}, "move:yawn": {"count": 1, "best": 1}}
+	var told: Array = Toasts.pages_text(["move:stretch", "move:nap", "move:yawn"], three)
+	check(told == ["Legendary stamp", "The nap", "And 2 more pages in the book."], "three: the best of them leads (%s)" % [told])
+	told = Toasts.pages_text(["move:stretch", "move:yawn"], three)
+	check(told == ["New in the Behaviour Book", "A very big yawn", "And 1 more page in the book."], "two: %s" % [told])
+	print("book_watch_test: %d checks, %d failed" % [checks, fails])
+	quit(1 if fails > 0 else 0)

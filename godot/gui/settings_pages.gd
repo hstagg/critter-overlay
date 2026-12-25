@@ -16,6 +16,7 @@ const Collection := preload("res://gui/collection.gd")
 const Wear := preload("res://wear.gd")
 const Prop := preload("res://prop.gd")
 const MyCritters := preload("res://gui/my_critters.gd")
+const BookPage := preload("res://gui/book_page.gd")
 const Customs := preload("res://customs.gd")
 const Codes := preload("res://codes.gd")
 
@@ -31,12 +32,14 @@ var w: Window                      # settings_window.gd
 var desk_shown := ""               # Home: who its pictures were built for (desk_key)
 var shortcut_note := ""
 var admin_page: RefCounted
+var book: RefCounted               # book_page.gd, kept for the page it is open at
 var my: RefCounted                 # my_critters.gd, kept so its view and a half-made critter survive a rebuild
 
 
 func _init(win: Window) -> void:
 	w = win
 	my = MyCritters.new(win)
+	book = BookPage.new(win)
 
 
 func S():
@@ -55,6 +58,7 @@ func build(page: String, body: VBoxContainer) -> void:
 		"critter": _critter(body)
 		"my_critters": my.build(body, header)
 		"collection": _collection(body)
+		"book": book.build(body)
 		"shop": _shop(body)
 		"focus", "world", "sound", "system", "codes": _settings(page, body)
 		"admin":
@@ -1148,6 +1152,7 @@ func _collection(body: VBoxContainer) -> void:
 		w.selected_species = sp
 		w.go("critter")
 	page.open_homemade = func(id): my.open("detail", id)
+	page.tabs = func(): return BookPage.tabs(w, 0)
 	page.off = (_built(false) + _built(true)).filter(func(sp): return not S().sp(sp, "enabled"))
 	page.full = _full()
 	body.add_child(page)
@@ -1747,7 +1752,7 @@ func _system(body: VBoxContainer) -> void:
 	])))
 
 	body.add_child(K.section("Collection", K.card([
-		_toggle_row("Record what you meet", "Each critter and tier you meet goes in your Collection. Off: nothing new is added.", "system.seen_log"),
+		_toggle_row("Record what you meet", "Who you meet goes in your Collection, and what they do in its Behaviour Book. Off: nothing new is added.", "system.seen_log"),
 	])))
 
 	var creator: Control = _creator_section() if _full() else _creator_locked()

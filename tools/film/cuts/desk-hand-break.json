@@ -13,8 +13,7 @@
  "titles": [
   {"t": 0.0, "dur": 2.0, "text": "{hook}", "pos": "top", "size": 78, "plate": true},
   {"t": 2.1, "dur": {mid_dur}, "text": "{mid}", "pos": "top", "size": 78, "plate": true},
-  {"t": {ask_at}, "dur": 30, "text": "{ask}", "pos": "top", "size": 78, "plate": true},
-  {"t": {end}, "dur": 2.4, "text": "Critter Overlay\nfree on itch.io · link in bio", "pos": "centre", "size": 62, "plate": true}
+  {"t": {ask_at}, "dur": 30, "text": "{ask}", "pos": "top", "size": 78, "plate": true}
  ],
  "sfx": [
   {"on": "t:{hit}", "offset": -0.35, "sound": "whoosh", "gain": 0.35},

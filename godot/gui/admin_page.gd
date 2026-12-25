@@ -18,6 +18,7 @@ const Wear := preload("res://wear.gd")
 const Pairs := preload("res://pairs.gd")
 const Collection := preload("res://gui/collection.gd")
 const Admin := preload("res://admin.gd")
+const Book := preload("res://book.gd")
 
 const SAVE := "user://audit.json"
 const NOTES := "user://audit.md"
@@ -34,6 +35,9 @@ var pose := "walk"
 var move := 0
 var pair_i := 0
 var item_i := 0
+var drawn_move := 0
+var drawn_scene := 0
+var book_i := 0
 var audit := {"round": 1, "items": {}, "ideas": ""}
 var _loaded := false
 
@@ -73,6 +77,7 @@ func checks() -> Array:
 	out.append(["Clothes", "wardrobe", "The launch wardrobe, all 84", "On the clothes canvas: mark any to redo.", "url:" + CANVAS])
 	for p in Pairs.PAIRS:
 		out.append(["Together", "pair:" + p, "Pair: %s" % p.replace("_", " "), "Two critters, the interaction forced once.", "pair:" + p])
+	out.append(["Together", "tail_nip", "Two dragons: a tail nip", "Two dragons; one walks over and turns to face the other. They bow, take off with no jump, wind up round each other with a pearl rising between them, and circle it nose to tail; one nips the other's tail: a note says 20 berries, and the berries go up by 20. Then they draw back, breathe on the pearl, it bursts into fireworks in their two colours, and they go home to the clouds where they stood. In play the nip comes about one time in eight.", "tail_nip"])
 	out += [
 		["The cast", "pop_sounds", "Pop sounds are soft and vary", "Every critter's pop sound three times, a beat apart, at the set volume. Each is soft and rounded (no beep, no hiss), the three differ a little in pitch and loudness, and none cuts off the one before. Pop two critters quickly: both sounds finish.", "pop_sounds"],
 		["Rarity", "auras", "Auras and trails, one of each tier", "A Common, Rare and Epic kitten and a Legendary unicorn. Subtle enough? Still special?", "auras"],
@@ -200,6 +205,23 @@ func checks() -> Array:
 		["Homemade critters", "imp_sheet", "A sprite sheet is cut into moves", "Run: a 4 x 2 sheet with seven frames on Bring an animation, cut into the walk (Columns 4, Rows 2, Frames 7), and the same sheet again as Wave: the critter walks with seven frames and Its moves lists Walk and Wave. By hand: Cut a sprite sheet on the Choose step, change Columns to 7 (it says the sheet doesn't split evenly and keeps the sheets), Add another sheet, Remove, and Keep; Change frames opens the sheets again.", "imp_sheet"],
 		["Homemade critters", "studio_help", "Studio: every tool has a tooltip, ? lists the shortcuts, the tips show once", "Run: the first-time tour comes back, eight tips, each by what it's about: Welcome over the canvas, Its parts by the layers, Pick a part, then a shape by the tool rail (putting a shape down moves on), Move, resize, turn, Colour it by the colour panel, Watch it as you go by the preview, Joints are done for you by Pins, Save puts it on your desk by Save; Next tip each time, Skip all on all but the last, Got it. Close the Studio and open it again: no tips. Hover every tool, button and chip: each says what it does, the tools and commands with their key. ? (or the ? button, or F1) opens Shortcuts with every key; ? or Esc closes it. The keys work whatever was clicked last: pick a shape, click a colour swatch, Ctrl+Z puts the colour back; click Pins, P goes back to Shapes; they stand aside only while a name or a colour code is being typed (Esc, Enter or a click elsewhere ends that). Esc lets go of the shape and never leaves the Studio, however often it is pressed. Ctrl and plus or minus zoom, Ctrl+0 fits, Ctrl+] and Ctrl+[ bring forward and send back; Ctrl+S on a critter saved before saves at once (the Save button still opens the box, where Enter keeps it). Pick an empty part (the tail): a card offers two or three shapes and puts one where the part goes; Skip hides it. On a blank start, Save looks off, says which parts are missing, and a click lists them, each opening its part. studio_test.gd checks the tooltips, the keys against the panel and the tips against studio.tips_seen.", "studio_tips"],
 	]
+	out += [
+		["New drawings", "drawn_beside", "The new kitten beside today's", "Run: today's kitten on the left, the new one on the right, both walk. Still the same kitten? The card above plays any move on both.", "drawn:beside"],
+		["New drawings", "drawn_moves", "Every new move", "Run: one new kitten does every move, one after another. Each makes sense on sight; no picture jumps to another; its head does not seem to swell or shrink as it turns.", "drawn:moves"],
+		["New drawings", "drawn_perks", "Dances, flies and celebrates", "Run: one new kitten does what three of the hats bring. It kneads to the beat; it takes off, stays up with its tail for a propeller, and comes down where it stood; it jumps into the confetti, which starts as it looks up, and swats at a piece.", "drawn:perks"],
+		["New drawings", "drawn_scenes", "Every new scene", "Run: two at a time, the eight scenes, 20 seconds each (near miss with a rabbit and the hedgehog's ball with a hedgehog, still today's). Noses meet, paws land, the one that walked over is in front.", "drawn:scenes"],
+		["New drawings", "drawn_looks", "Ginger, calico and snow", "Run: the three looks. The calico's patches stay on the same side of it when it turns round.", "drawn:looks"],
+		["New drawings", "drawn_wear", "Beanie, scarf and glasses", "Run: one sits, one walks, one lies down, all in the three. They turn with the head, the scarf goes under the chin, and a washing paw passes in front of the hat.", "drawn:wear"],
+		["New drawings", "drawn_climb", "Climbing", "Run: one goes up the right wall and lands on the ledge near the top, one goes down tail first. Neither is turned on its side.", "drawn:climb"],
+		["New drawings", "drawn_hand", "Picked up and thrown", "Pick a new kitten up: it hangs from its scruff. Let go: it lands on its feet. Throw it: legs out, then dizzy if it spun. Rub it: it laughs.", "drawn:beside:walk"],
+		["New drawings", "drawn_time", "Ten new against ten of today's", "Run: about 40 seconds; what a frame costs with ten of each shows under the card above. The new ones should be no dearer.", "drawn:time"],
+	]
+	out.append_array([
+		["Behaviour Book", "book_front", "The book's cover and contents", "Run clears the book, ticks two pages and opens one. Contents: the cover, six chapters with how many are seen, the New chip, ways in by stamp and critter. Every one opens a list that holds what it says. Put my own book back undoes it.", "book:check"],
+		["Behaviour Book", "book_pages", "A page seen, one not, one locked", "A page seen plays its scene by itself and again on Watch again, with its stamp. One not seen is a shadow with how to see it. As the free edition, a page that needs a dragon says so, with Get the full edition.", "book:check"],
+		["Behaviour Book", "book_notes", "The book's notes", "Run shows a new page's note and one for three stamps. A click on the first opens its page, on the second the book's front. On the desk they come at most every ten minutes, but for the first page ever and Legendary ones.", "book:note"],
+		["Behaviour Book", "book_seen", "What is seen on the desk is ticked", "Clear the book, then Play pair: when the scene ends, its page is seen. Pause half-way through one, and it is not.", ""],
+	])
 	return out
 
 
@@ -216,7 +238,10 @@ func build(body: VBoxContainer) -> void:
 	body.add_child(h)
 	body.add_child(K.section("Spawn", _spawn_card()))
 	body.add_child(K.section("Moves", _moves_card()))
+	if A().drawn_ready():
+		body.add_child(K.section("New drawings", _drawn_card()))
 	body.add_child(K.section("Pairs, clothes, events", _events_card()))
+	body.add_child(K.section("Behaviour Book", _book_card()))
 	_audit(body)
 
 
@@ -325,6 +350,43 @@ func _moves_card() -> Control:
 	return _panel(v)
 
 
+func _drawn_card() -> Control:
+	# The critters drawn anew (admin.gd, the end): in this build only until they are approved.
+	var c := K.c
+	var v := K.vbox(12)
+	var rows := []
+	for i in 3:
+		var r := HFlowContainer.new()
+		r.add_theme_constant_override("h_separation", 10)
+		r.add_theme_constant_override("v_separation", 10)
+		v.add_child(r)
+		rows.append(r)
+	rows[0].add_child(_check("New kitten", "Every kitten that comes from now on is a new one, after a restart too", A().drawn_on, func(on): A().set_drawn(on)))
+	var sizes := ["1.5", "2"]
+	rows[0].add_child(K.dropdown(["Drawn at 1.5 times", "Drawn at twice the size"], sizes.find(A()._drawn().size), func(i): A().set_drawn_size(sizes[i])))
+	rows[0].add_child(K.button("Three looks", "bs", "", true, func(): A().run("drawn:looks")))
+	rows[0].add_child(K.button("In beanie, scarf and glasses", "bs", "", true, func(): A().run("drawn:wear")))
+	rows[0].add_child(K.button("Time ten of each", "bs", "", true, func(): A().run("drawn:time")))
+	var moves: Array = A().drawn_moves()
+	drawn_move = mini(drawn_move, moves.size() - 1)
+	rows[1].add_child(K.dropdown(moves.map(func(m): return m.replace("_", " ")), drawn_move, func(i): drawn_move = i))
+	rows[1].add_child(K.button("New beside old", "bp", "play", false, func(): A().beside(moves[drawn_move])))
+	rows[1].add_child(K.button("New alone", "bs", "", false, func(): A().play_drawn([moves[drawn_move]])))
+	rows[1].add_child(K.button("Every move", "bs", "", false, func(): A().play_drawn(moves)))
+	var scenes: Array = A().DRAWN_SCENES.keys()
+	rows[2].add_child(K.dropdown(scenes.map(func(m): return m.replace("_", " ")), drawn_scene, func(i): drawn_scene = i))
+	rows[2].add_child(K.button("Play scene", "bs", "play", false, func(): A().drawn_scene(scenes[drawn_scene])))
+	var line := UI.label("", 13, c.ink2, 600)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(line)
+	var tick := Timer.new()
+	tick.wait_time = 1.0
+	tick.autostart = true
+	tick.timeout.connect(func(): line.text = "%s. %s" % [A()._drawn().times(), A().drawn_said])
+	v.add_child(tick)
+	return _panel(v)
+
+
 func _events_card() -> Control:
 	var v := K.vbox(14)
 	var r := HFlowContainer.new()
@@ -396,6 +458,18 @@ func _events_card() -> Control:
 		w.rebuild()))
 	v.add_child(r5)
 	return _panel(v)
+
+
+func _book_card() -> Control:
+	var r := HFlowContainer.new()
+	r.add_theme_constant_override("h_separation", 10)
+	r.add_theme_constant_override("v_separation", 10)
+	var pages := Book.pages()
+	r.add_child(K.dropdown(pages.map(func(p): return p.name), book_i, func(i): book_i = i))
+	for e in [["Tick it", "tick"], ["Tick it at its best", "best"], ["Tick every page", "all"],
+			["Clear the book", "clear"], ["Put my own book back", "back"], ["Its notes", "note"]]:
+		r.add_child(K.button(e[0], "bs", "", true, func(): A().book(e[1], Book.pages()[book_i].id if e[1] in ["tick", "best"] else "")))
+	return _panel(r)
 
 
 func _infinite() -> void:
