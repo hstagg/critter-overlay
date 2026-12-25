@@ -16,15 +16,14 @@ CLIPS = {}
 EARS = dict(ear_l=0.10, ear_r=0.07, ear_bl=0.14, ear_br=0.11, ear_wl=0.08, ear_wr=0.06, tail=0.05)     # what arrives late
 
 
-CALM = ('sit-down', 'stand-up', 'yawn', 'sit_and_look', 'listen', 'nose_twitch',
-        'stand_lookout', 'freeze')
+CALM = ('sit-down', 'stand-up', 'yawn', 'listen', 'nose_twitch', 'freeze')
 
 
 QUICK = {'hello': (0.2, 0.8), 'celebrate': (0.2, 1.1), 'sneeze': (0.5, 0.9), 'eep': (0.0, 0.7), 'scratch': (0.3, 1.75), 'groom-ear': (1.7, 2.1), 'tail_swish': (0.1, 0.8), 'shake_off': (0.08, 1.35), 'land-hard': (0.0, 0.8),
          'bound-stop': (0.0, 0.5), 'freeze': (0.4, 0.62), 'nose_twitch': (0.1, 0.9), 'groom': (0.0, 0.0)}      # the part of a calm move that is not
 
 
-for _n, _s in {'stand-up': (0.0, 0.6), 'sit-down': (0.0, 0.7), 'stretch': ((0.2, 0.7), (1.1, 1.8)), 'stand_lookout': ((0.0, 0.6), (2.8, 3.3)), 'wake_up': (0.8, 1.3), 'held-kick': (0.0, 0.8)}.items():
+for _n, _s in {'stand-up': (0.0, 0.6), 'sit-down': (0.0, 0.7), 'stretch': ((0.2, 0.7), (1.1, 1.8)), 'wake_up': (0.8, 1.3), 'held-kick': (0.0, 0.8)}.items():
     QUICK[_n] = _s
 QUICK['groom'] = ((0.76, 1.74), (2.06, 2.96))
 QUICK['freeze'] = ((0.4, 0.62), (1.0, 2.0))

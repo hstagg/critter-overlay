@@ -175,8 +175,8 @@ _shut = [(0.60, but(BALL, ball=0.93, fat=0.96, yaw=32.0, hyaw=32.0, trunk=76.0))
 clip('ball-in', act(1.4, [(0, SIT), (0.09, go(SIT, hip=(0, 24, -8), brow=0.25, Q=0.60, ear_l=-25.0, ear_r=-25.0, wide=1.12, round=28.0, nod=(0, -2, 0))), (0.19, FROWN), (0.29, but(FROWN, hpitch=-13.0)), (0.34, but(FROWN, hpitch=-26.0, brow=0.60, lid_l=1.0, lid_r=1.0, frown=0.3)), (0.42, TUCKED), (0.51, ROUND), *_shut, (1.4, {})],
                       IN(0.24, 0.52), over=rocking(0.80, 1.4)), 1.4, 'sit', 'ball')
 CREEP = go(STAND, hip=(0, 30, -25), round=30.0, brow=0.54, frown=0.7, Q=0.75, hpitch=-11.0, nod=(0, -4, 0), ear_l=-62.0, ear_r=-62.0)
-clip('ball-in-walk', act(1.3, [(0, STAND), (0.09, go(STAND, brow=0.30, Q=0.58, hip=(0, 38, -24), wide=1.12, ear_l=-20.0, ear_r=-20.0)), (0.19, CREEP), (0.29, but(CREEP, hpitch=-14.0)), (0.34, but(CREEP, hpitch=-26.0, brow=0.60, lid_l=1.0, lid_r=1.0, frown=0.3)),
-                               (0.42, but(CREEP, lid_l=1.0, lid_r=1.0, frown=0.0, yaw=80.0, hyaw=44.0, trunk=20.0, round=84.0, brow=1.0, ball=0.28, hpitch=-50.0, head=(0, 34, 20), Q=0.9)), (0.51, but(ROUND, yaw=66.0, hyaw=56.0, trunk=44.0)),
+clip('ball-in-walk', act(1.3, [(0, STAND), (0.09, go(STAND, brow=0.30, Q=0.58, hip=(0, 38, -24), wide=1.12, ear_l=-20.0, ear_r=-20.0)), (0.19, CREEP), (0.29, but(CREEP, hpitch=-12.0)), (0.34, but(CREEP, hpitch=-20.0, head=tuple(float(a + b) for a, b in zip(CREEP['head'], (0, 6, -1))), brow=0.60, lid_l=1.0, lid_r=1.0, frown=0.3)),
+                               (0.42, but(CREEP, lid_l=1.0, lid_r=1.0, frown=0.0, yaw=80.0, hyaw=44.0, trunk=20.0, round=84.0, brow=1.0, ball=0.28, hpitch=-50.0, head=(0, 42, 20), ear_l=-70.0, ear_r=-70.0, Q=0.9)), (0.51, but(ROUND, yaw=66.0, hyaw=56.0, trunk=44.0)),
                                (0.60, but(BALL, ball=0.93, fat=0.96, yaw=58.0, hyaw=56.0, trunk=56.0)), (0.67, but(BALL, fat=0.93, yaw=52.0, hyaw=52.0, trunk=66.0)), (0.79, but(BALL, fat=1.04, yaw=47.0, hyaw=47.0)), (0.94, BALL), (1.3, {})],
                            IN(0.24, 0.52), over=rocking(0.72, 1.3)), 1.3, 'stand', 'ball')
 
@@ -392,7 +392,7 @@ def reeling(t):
 _WIDE = go(SIT, bl_w=30.0, br_w=30.0, fl=(34, 38, 22), fr=(-34, 38, 22))
 clip('dizzy', act(2.5, [(0, SIT), (0.25, _WIDE), (0.56, {}), (0.74, but(_WIDE, br=(-25, 0, 21))), (1.22, {}), (1.42, _WIDE), (1.70, {}), (2.05, SIT), (2.5, SIT)],
                   {**{f: [(0.03, 2.05, [(0.25, (s * 34, 38, 22), 0), (1.70, (s * 34, 38, 22), 0)])] for f, s in (('fl', 1), ('fr', -1))}, 'br': [(0.58, 0.72, 6), (1.24, 1.40, 6)]},
-                  over=both(reeling, shaking(1.95, 2.3, 0.7), blink(2.34))), 2.5, 'sit', 'sit')
+                  over=both(reeling, shaking(1.80, 2.36, 0.6, 3.6), blink(2.36))), 2.5, 'sit', 'sit')
 
 # --- picked up, thrown, landing, the wall -------------------------------------------------------------------------------------------------------------------
 STARTLED = dict(wide=1.24, mouth=0.5, Q=0.85, look=(0.0, -4.0), ear_l=-18.0, ear_r=-18.0, elbow=0.55, fl=(36, 63, 26), fr=(-36, 62, 26))      # paws out, quills up: taken by surprise
