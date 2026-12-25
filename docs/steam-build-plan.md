@@ -89,6 +89,11 @@ The dates come from `docs/editions-plan.md`:
 - Its locked cards point to the game's Steam page ("wishlist"), not to itch.
 - It has no code box.
 - The full Steam copy also loses the itch buy link.
+- In both, Settings' **Help** opens the game's Steam page instead of its itch
+  page, which is a shop too.
+- The critter guide's link (**Open the guide**) can stay for launch. It goes
+  to GitHub, which isn't a shop, though the free edition can be downloaded
+  there. A guide on Steam could replace it later.
 - The full Steam copy hides the code box until Valve says whether a Steam
   player may redeem a code bought on itch.
 - Codes already redeemed on itch keep working in the Steam copy, because they
@@ -349,8 +354,20 @@ On a PC with both copies:
 - **The Steam copy runs without Steam.** Until GodotSteam's ownership check
   (2.4), a copy of the folder works anywhere. **The Steam folder must never
   be posted on GitHub or itch.**
-- **The Steam copy still shows itch** in the Edition and codes tab: the
-  Supporter Pack link and the code box. That waits on 2.1.
+- **The Steam copy still links outside Steam:** the Supporter Pack link and
+  the code box in the Edition and codes tab, Help (the itch page), and the
+  critter guide (GitHub). That waits on 2.1.
+- **A Steam buyer with the free itch copy still running gets the free one.**
+  Only one copy runs at a time, so pressing Play on Steam opens Settings in
+  the copy that is already there. If that is the free itch copy, the buyer
+  sees the locked version of a game they have just paid for, until they quit
+  it. If their itch copy starts with Windows, that is what their first Play
+  shows them.
+
+  **Proposed, not built:** when the Steam copy finds an itch copy running, it
+  asks it to close, waits for it, then starts. Today's copies already save
+  and quit when asked (the itch installer does the same before an update). It
+  changes how the game keeps to one copy, so it needs the developer's go.
 - **Start with Windows starts the game directly** (2.5). The last copy run
   takes over the entry, so after the Steam copy runs once, Windows starts the
   Steam copy.
@@ -360,8 +377,11 @@ On a PC with both copies:
   - It removes the start-with-Windows entry even when that is now the Steam
     copy's. The Steam copy then no longer starts with Windows, and says
     nothing. The VM check saw both. The saves were kept.
-  - It asks whether to delete the player's data, and the Steam copy uses the
-    same data. The answer is No unless they change it.
+  - **It can delete the Steam copy's progress.** It asks whether to delete the
+    Collection, berries, clothes and settings, and doesn't say that the Steam
+    copy uses the same ones. Yes deletes them for both. The answer is No
+    unless they change it. Of everything in this list, only this loses
+    progress.
 
   **Proposed, not built:** the uninstaller closes the game and removes the
   entry only when they are its own, and its question says the Steam copy uses
@@ -403,6 +423,14 @@ On a PC with both copies:
 | `back` | The itch copy again, on the same saves | Pass |
 | `left` | The itch copy is uninstalled while the Steam copy runs; the Steam copy starts again on the same saves | Pass; see 3.4 for what the uninstaller took with it |
 | `tour` | The settings tour on the Steam copy, with pictures | Pass: 21 windows on the screen as drawn |
+
+**What the VM check can't see: a script error.** The check looks for "SCRIPT
+ERROR" in the game's log, but a build made for players never writes it. We
+exported a small project with three deliberate mistakes on 25 December: the
+test kind of build reported all three, and the players' kind reported none
+and carried on. So a pass here means the windows, the saves and the updates
+behaved, not that no script failed. Script errors are caught by the test
+suite, which uses the test kind. `release_check.ps1` has the same blind spot.
 
 ### 3.6 How a release would carry the Steam copy (a proposal, not built)
 
@@ -643,7 +671,7 @@ says how to try it before the app exists.
 | Who | What |
 |---|---|
 | Valve | The app exists; the reviews. |
-| The developer | Section 2: 2.1 now, 2.3 to 2.5 by mid-January. Sending the game's page to Valve and checking the fest's opt-in. Creating the demo, the DLC and the builder account in Steamworks. The overlay test on a real PC (4.6). Sending the codes question to Valve (2.1). |
+| The developer | Section 2: 2.1 now, 2.3 to 2.5 by mid-January. Sending the game's page to Valve and checking the fest's opt-in. Creating the demo, the DLC and the builder account in Steamworks. The overlay test on a real PC (4.6). Sending the codes question to Valve (2.1). A yes or no to the two proposals in 3.4: the itch uninstaller, and the Steam copy taking over from a running itch copy. |
 | Claude, now | Keep stage 1 merged up with 3.6 as it moves. The demo build, once 2.1 is decided. A draft of the codes question and the Steamworks settings checklist. The upload scripts (`tools/steam/`), without any login. |
 | Claude, after 2.3 | GodotSteam in the Steam copies: fetched and fixed to one release, the ownership check, the packs as DLC, and later the book's milestones. |
 
