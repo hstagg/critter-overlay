@@ -71,6 +71,25 @@ const DEFAULTS := {
 
 const SaveFile := preload("res://save_file.gd")
 
+# What a saved value may be: one of these words, or from the first number to
+# the second. Wider than the controls, so a file changed by hand still counts;
+# outside them the game breaks (no critters at all, a sound at any volume).
+const ALLOWED := {
+	"critters.size": [20, 600], "critters.opacity": [5, 100],
+	"focus.mode": ["gather", "timer"], "focus.start_with": [0, 100], "focus.gather_every_min": [0.1, 1440],
+	"focus.max_out": [1, 100], "focus.nap_after_min": [0.1, 1440], "focus.tidy_after_min": [0, 1440],
+	"focus.timer_every_min": [0.1, 1440], "focus.timer_min": [0, 100], "focus.timer_max": [0, 100],
+	"focus.solo_every_min": [0.1, 1440],
+	"world.behaviour_freq": [0.1, 10], "world.notes": ["off", "rare", "epic", "legendary"],
+	"world.rare_hour_start": [0, 23], "world.screen": [-1, 99],
+	"sound.volume": [0, 100],
+	"system.pause_key.mods": [0, 15], "system.pause_key.vk": [0, 255],
+	"system.spawn_key.mods": [0, 15], "system.spawn_key.vk": [0, 255],
+	"system.theme": ["system", "light", "dark"], "system.detail": ["detailed", "simple"],
+	"system.updates": ["off", "tell", "download"],
+}
+const SPECIES_ALLOWED := {"visits": [0, 3], "speed": [0, 5], "activity": [0, 5], "trail": TRAILS}
+
 const SPECIES_DEFAULTS := {"enabled": true, "visits": 1, "speed": 2, "activity": 2, "trail": "none",
 	"tier_min": "common", "tier_max": "epic", "sound": true}
 
@@ -96,6 +115,7 @@ func load_file() -> void:
 	var d = SaveFile.read(path)
 	if d != null:
 		_merge(data, d)
+		_put_right()
 
 
 static func _merge(into: Dictionary, from: Dictionary) -> void:
@@ -110,6 +130,39 @@ static func _merge(into: Dictionary, from: Dictionary) -> void:
 				_merge(into[k], from[k])
 		elif typeof(into[k]) == typeof(from[k]) or (_is_num(into[k]) and _is_num(from[k])):
 			into[k] = from[k]
+
+
+func _put_right() -> void:
+	# A value nothing in the game can use goes back to its default.
+	for key in ALLOWED:
+		if not _allowed(value(key), ALLOWED[key]):
+			_at(key)[key.get_slice(".", key.get_slice_count(".") - 1)] = _default(key, null)
+	if int(value("system.update_checked")) > Time.get_unix_time_from_system():
+		data.system.update_checked = 0   # the clock was wrong: it would never look again
+	for id in data.species.keys():
+		var block = data.species[id]
+		if typeof(block) != TYPE_DICTIONARY:
+			data.species.erase(id)
+			continue
+		for k in SPECIES_DEFAULTS:
+			var like = SPECIES_DEFAULTS[k]
+			if block.has(k) and not ((typeof(block[k]) == typeof(like) or (_is_num(block[k]) and _is_num(like)))
+					and _allowed(block[k], SPECIES_ALLOWED.get(k, []))):
+				block.erase(k)   # species() answers with its default
+
+
+static func _allowed(v, those: Array) -> bool:
+	if those.is_empty():
+		return true
+	return v in those if v is String else v >= those[0] and v <= those[1]
+
+
+func _at(key: String) -> Dictionary:
+	# The table a dotted key's value is in.
+	var node: Dictionary = data
+	for part in key.split(".").slice(0, -1):
+		node = node[part]
+	return node
 
 
 static func _is_num(v) -> bool:
