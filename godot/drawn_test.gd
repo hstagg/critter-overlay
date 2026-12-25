@@ -652,7 +652,7 @@ func scenes(shape: String) -> void:
 			if both:
 				var u: float = a.critter.unit()
 				var d: Dictionary = a.critter.info.clips
-				var ought: float = (d[a.critter._first(a.critter.half_name(p))].reach + d[b.critter._first(b.critter.half_name(p))].reach) * u
+				var ought: float = (d[a.critter._first(a.critter.half_name(p))].reach + d[b.critter._first(b.critter.half_name(p))].reach) * u - Drawn.NEARER.get("%s %s %s" % [n, sp, sp], 0.0)
 				check(absf(apart - ought) < 0.6, "%s %s: %.1f px apart, drawn for %.1f" % [shape, n, apart, ought])
 			for i in 90:
 				for j in 2:
