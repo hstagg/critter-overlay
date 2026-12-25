@@ -1,7 +1,7 @@
 """Clips to the game: what kit_out.py has drawn, packed the way godot/critters/drawn.gd reads it. FORMAT 1 (kit.md, "Into the game").
 
     python design/studio/kit_export.py kitten_game           everything its game sheet names (kitten_game.py is the example)
-        --clips walk,hunt   only these, by the game's names (the others stay as they were exported)
+        --clips walk,hunt   only these, by the game's names (the others stay as they were exported), and what is worn
         --wear              only the things worn
     -> godot/art/drawn/<shape>/clips.json        what every size shares: times, poses, the way along, where the head and eyes are
        godot/art/drawn/<shape>/x<size>/index.json     where each picture is
@@ -17,12 +17,15 @@ THE GAME SHEET, a module <shape>_game.py. Nothing that is drawn depends on it, s
   and only if it needs them:
     SKIP     ['walk-towards', ...]          clips the game has no use for
     NAMES    {'tucked': 'head_tuck', ...}   the drawn clip's name: what the game calls it
-    ENDS     {'dance': ('dancing', 'dancing')}   the poses a clip starts and ends on, by the game's names, where the Clip does not say or says otherwise
+    ENDS     {'dance': ('dancing', 'dancing')}   the poses a clip starts and ends on, by the game's names, where the Clip does not say or says otherwise.
+                                            'back' is standing, facing the other way; 'back:bound' is bounding, the other way
     RESTS    {'ball': 'ball-rest'}          the clip for staying in a pose of its own
     JOINS    ['ball-in', 'trot-start']      its own ways from one pose to another
     REACH    {'sniff-a': 105, ...}          how far each stands from the middle in a scene, where the modules' REACH does not say
     WALL     84                             from its middle to the wall it climbs (else the outside of its climb's box)
     WEAR     {'beanie': ['hat'], ...}       the game's name of a thing worn: its names in the wardrobe, one or more, the one behind first
+    WEAR_USES ['kitten_wear']                the modules those things are modelled in: when one changes, their pictures are made again
+    WEAR_FROM 'kitten'                      the folder in out/ to share pictures of things worn with, for a shape that wears the very same ones
     LENS     (25 / 90, 0.0)                 glasses: how big a lens is, of the head's size; how open an eye must be to be given one
     wardrobe()                              -> its kit_wear.Wardrobe, or one of its own that keeps `view` and `place`
     hung(wd, name, mod, clip, k, rs, left)  -> how a thing hangs on picture k of a clip: (name to draw, record to hang it by, layer, floor), or None where it is
@@ -197,9 +200,14 @@ def pictures(job):
 
 
 # --- what every size shares ------------------------------------------------------------------------------------------
+def ends(mod, clip, name, sheet):
+    c = mod.CLIPS[clip]
+    return getattr(sheet, 'ENDS', {}).get(name, (c.a, c.b or ('back' if name == 'turn' else None)))
+
+
 def shared(mod, clip, name, sheet):
     c, rs = mod.CLIPS[clip], O.recs(mod, clip)
-    a, b = getattr(sheet, 'ENDS', {}).get(name, (c.a, c.b or ('back' if name == 'turn' else None)))      # 'back': standing, but facing the other way
+    a, b = ends(mod, clip, name, sheet)
     d = dict(ticks=c.ticks, loop=c.loop, start=a, end=b, box=numbers([f([r['box'][i] for r in rs]) for i, f in enumerate((min, min, max, max))]),
              head=sum((numbers(seen(r, 'head')) for r in rs), []), crown=sum((numbers(r['crown'][:2]) for r in rs), []), scruff=sum((numbers(r['anchors']['scruff'][:2]) for r in rs), []),
              eyes=sum((sum(([round(v, 2) for v in (*e[:2], e[3])] for e in (r.get('eyes', {}).get(q, (0, 0, 0, 0)) for q in 'lr')), []) for r in rs), []))
@@ -226,18 +234,20 @@ def mirrored(r):
     return out
 
 
-def view(job):
-    """One thing worn, from one side, at zoom 3: (file, left and top in units from where it hangs)."""
-    sheetname, px, key, yaw, pitch, folder, new = job
-    f = f'{folder}/{key}-{yaw}-{pitch}'
-    if not os.path.exists(f + '.json') or os.path.getmtime(f + '.json') < new:
+def views(job):
+    """Some things worn, each from one side, at zoom 3: [(file, left and top in units from where it hangs)]. Twelve to a turn at the gate."""
+    sheetname, px, sides, folder, new = job
+    files = [f'{folder}/{key}-{yaw}-{pitch}' for key, yaw, pitch in sides]
+    late = lambda: [i for i, f in enumerate(files) if not os.path.exists(f + '.json') or os.path.getmtime(f + '.json') < new]
+    if late():
         with O.gate(quiet=True):
             wd = importlib.import_module(sheetname).wardrobe()
             K.size(px / 0.75)
-            im, x, y = wd.view(key, yaw, pitch, 3)
-        im.save(f + '.png')
-        json.dump([float(x), float(y)], open(f + '.json', 'w'))
-    return f + '.png', *json.load(open(f + '.json'))
+            for i in late():
+                im, x, y = wd.view(*sides[i], 3)
+                im.save(files[i] + '.png')
+                json.dump([float(x), float(y)], open(files[i] + '.json', 'w'))
+    return [(f + '.png', *json.load(open(f + '.json'))) for f in files]
 
 
 def worn(ex, sheet, todo, folder):
@@ -248,7 +258,8 @@ def worn(ex, sheet, todo, folder):
     ask = getattr(sheet, 'hung', lambda wd, name, mod, clip, k, rs, left: (name, rs[k]))
     clips = [(m, c, n, O.recs(m, c)) for m, c, n in todo]
     other = [[mirrored(r) for r in rs] for *_, rs in clips]
-    new = max(os.path.getmtime(m.__file__) for m in (importlib.import_module(n) for n in (type(wd).__module__, 'kit_wear', *getattr(sheet, 'WEAR_USES', ()))))
+    made = {type(wd).__module__, 'kit_wear', *getattr(sheet, 'WEAR_USES', ()), *(getattr(it.get('scene'), '__module__', None) or 'kit_wear' for it in wd.items.values())}
+    new = max(os.path.getmtime(importlib.import_module(n).__file__) for n in made)
     for item, keys in sheet.WEAR.items():
         kind = wd.items[keys[0]]['kind']
         sides, rows = {}, [[] for _ in keys]
@@ -278,8 +289,10 @@ def worn(ex, sheet, todo, folder):
         open(f'{folder}/hang-{item}.bin', 'wb').write(zlib.compress(np.array(rows, '<f4').tobytes(), 9))
         if kind == 'face':
             continue
-        os.makedirs(tmp := O.out_dir(clips[0][0], 'wear', 'views'), exist_ok=True)
-        got = list(ex.map(view, [(sheet.__name__, K.PX, *q, tmp, new) for q in sides]))
+        tmp = f"{K.HERE}/out/{sheet.WEAR_FROM}/wear/views" if hasattr(sheet, 'WEAR_FROM') else O.out_dir(clips[0][0], 'wear', 'views')
+        os.makedirs(tmp, exist_ok=True)
+        q = list(sides)
+        got = sum(ex.map(views, [(sheet.__name__, K.PX, q[i:i + 12], tmp, new) for i in range(0, len(q), 12)]), [])
         print(f'{item}: {len(sides)} sides', flush=True)
         for size in SIZES:
             k, pics, at = K.PX * float(size), [], []
@@ -298,7 +311,6 @@ def main():
     a = sys.argv[1:]
     sheet = importlib.import_module(a[0])
     only = a[a.index('--clips') + 1].split(',') if '--clips' in a else []
-    dress = '--wear' in a or not only
     folder, names = f'{GAME}/{sheet.SHAPE}', getattr(sheet, 'NAMES', {})
     for size in SIZES:
         os.makedirs(f'{folder}/x{size}', exist_ok=True)
@@ -309,6 +321,8 @@ def main():
 
     def old(f):
         return json.load(open(f)) if (only or '--wear' in a) and os.path.exists(f) else {}
+    poseless = [n for m, c, n in every if None in ends(m, c, n, sheet) and n not in ('walk', 'look_at_cursor', 'bump-a', 'bump-b')]
+    assert not poseless, f'say in ENDS which pose these start and end on (only a walk may do without): {poseless}'
     was = old(f'{folder}/clips.json')
     assert not was or was.get('format') == FORMAT, 'what is there is in another format: export the whole critter'
     clips = was.get('clips', {})
@@ -322,7 +336,7 @@ def main():
             index[size]['clips'][clip] = d
             total[size] += n
             bad.append((round(err[1], 1), round(err[0], 1), clip, size))
-        if dress and getattr(sheet, 'WEAR', None):
+        if getattr(sheet, 'WEAR', None):
             wear = worn(ex, sheet, every, folder)
             for s in SIZES:
                 index[s]['wear'] = {n: w[s] for n, w in wear.items() if s in w}
