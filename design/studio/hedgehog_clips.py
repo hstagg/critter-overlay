@@ -200,13 +200,7 @@ def rattle(a, b=0.5):
 
 
 OPEN4 = go(SIT, yaw=30.0, hyaw=22.0, hip=(0, 25, -14), trunk=34.0, round=70.0, brow=0.15, Q=0.68, hpitch=-4.0, fl=(14, 0, 34), fr=(-14, 0, 38), nod=(0, 2, 2), ear_l=-6.0, ear_r=-6.0, fat=1.02)
-clip('ball-out', act(1.8, [(0, PEEK), (0.20, but(PEEK, ball=0.62, brow=0.42, head=(0, 34, 26), yaw=40.0, hyaw=36.0, round=150.0, Q=0.9, fl=(13, 6, 36), fr=(-13, 6, 38))),
-                           (0.42, but(OPEN4, ball=0.25, round=100.0, trunk=44.0, brow=0.30, head=(0, 40, 30), Q=0.78, yaw=36.0, hyaw=30.0)), (0.62, OPEN4), (0.84, go(SIT, yaw=14.0, hyaw=8.0, trunk=66.0, round=42.0, hip=(0, 25, -9), Q=0.64, hpitch=5.0, fl=(19, 20, 32), fr=(-19, 20, 32))), (1.02, go(SIT, trunk=84.0, Q=0.60, hpitch=5.0)),
-                           (1.20, but(SIT, Q=0.60)), (1.46, but(SIT, Q=0.55)), (1.8, SIT)],
-                       dict(fl=[(0.0, 0.40, [(0.2, (13, 5, 38), -10)]), (0.64, 1.10, [(0.84, (19, 20, 33), -20)])], fr=[(0.0, 0.34, [(0.18, (-13, 5, 40), -10)]), (0.66, 1.12, [(0.86, (-19, 20, 33), -20)])], bl=[(0.0, 0.46, 0.1), (0.80, 0.94, 3)], br=[(0.0, 0.50, 0.1), (0.86, 1.00, 3)]),
-                       over=both(rattle(1.18), blink(1.62))), 1.8, 'peek', 'sit')
-
-# B, to be chosen or not: it unfurls. Seen from the side, where a back that opens can be seen to open: the C straightens, the paws and feet unfold out of its mouth,
+# It unfurls. Seen from the side, where a back that opens can be seen to open: the C straightens, the paws and feet unfold out of its mouth,
 # the coat slides back off the ears, it lies there soles up, and only then turns to sit. The spines are the ball's own, spreading. From three real ones: hedgehog_study.md 3.20, H.
 def curled(**k):
     """SIT with its back bent: the head hangs on the neck and swings with it, a good half as far as the back does."""
@@ -217,13 +211,15 @@ def curled(**k):
     return q
 
 
-_OPEN = keyed([
-    (0, but(PEEK, unroll=0.0)),
-    (0.10, but(PEEK, unroll=0.0, ball=0.72, brow=0.50, fat=0.99, head=(0, 29, 22))),
+_UNCURL = [
     (0.28, curled(unroll=0.14, ball=0.30, brow=0.22, yaw=50.0, hyaw=42.0, trunk=70.0, round=160.0, hip=(0, 31, -6), hpitch=-8.0, Q=0.85, fl=(14, 19, 31), fr=(-14, 19, 31), bl=(11, 9, 17), br=(-11, 9, 17), ear_l=-50.0, ear_r=-50.0, elbow=0.2)),
     (0.46, curled(unroll=0.38, ball=0.06, brow=0.08, yaw=52.0, hyaw=40.0, trunk=84.0, round=118.0, hip=(0, 28, -4), hpitch=-2.0, Q=0.76, fl=(18, 29, 41), fr=(-18, 29, 41), bl=(14, 13, 32), br=(-14, 13, 32), bl_p=45.0, br_p=45.0, ear_l=-35.0, ear_r=-35.0, elbow=0.4)),
     (0.64, curled(unroll=0.66, ball=0.0, yaw=42.0, hyaw=30.0, trunk=93.0, round=66.0, hip=(0, 26, -2), hpitch=6.0, Q=0.68, fl=(26, 39, 38), fr=(-26, 39, 38), bl=(15, 10, 36), br=(-15, 10, 36), bl_p=60.0, br_p=60.0, ear_l=-6.0, ear_r=-6.0, elbow=0.5)),
-    (0.86, curled(unroll=0.95, yaw=14.0, hyaw=8.0, trunk=86.0, round=26.0, hpitch=6.0, Q=0.63, fl=(24, 38, 30), fr=(-24, 38, 30), bl=(15, 1, 22), br=(-15, 1, 22), bl_p=10.0, br_p=10.0, ear_l=6.0, ear_r=6.0, elbow=0.2)),
+    (0.86, curled(unroll=0.95, yaw=14.0, hyaw=8.0, trunk=86.0, round=26.0, hpitch=6.0, Q=0.63, fl=(24, 38, 30), fr=(-24, 38, 30), bl=(15, 1, 22), br=(-15, 1, 22), bl_p=10.0, br_p=10.0, ear_l=6.0, ear_r=6.0, elbow=0.2))]
+_OPEN = keyed([
+    (0, but(PEEK, unroll=0.0)),
+    (0.10, but(PEEK, unroll=0.0, ball=0.72, brow=0.50, fat=0.99, head=(0, 29, 22))),
+    *_UNCURL,
     (1.06, curled(Q=0.60)),
     (1.20, curled(Q=0.60)), (1.46, curled(Q=0.55)), (1.8, curled())])
 
@@ -235,7 +231,7 @@ def unfurl(t):
     return b
 
 
-clip('ball-out-b', unfurl, 1.8, 'peek', 'sit')
+clip('ball-out', unfurl, 1.8, 'peek', 'sit')
 
 # --- a nap in a ball: `ball_up`, as the game calls it. Not shut: the nose tucked in on its tummy, and the face there to see ----------------
 DOZE = but(PEEK, lid_l=1.0, lid_r=1.0, ball=0.62, brow=0.25, head=(0, 27, 25), hpitch=-10.0, hroll=8.0, Q=0.36, yaw=40.0, hyaw=20.0)
@@ -257,12 +253,22 @@ def dozing(t):
 
 
 clip('ball_up', rest(DOZE, 4.8, dozing), 4.8, 'doze', 'doze', loop=True, fps=10)
-clip('ball_up-out', act(2.0, [
-    (0, DOZE), (0.16, but(DOZE, lid_l=0.2)), (0.40, dict(look=(-2.0, 1.0))), (0.52, but(DOZE, lid_l=0.0, lid_r=0.0, hroll=2.0, hpitch=-2.0, ball=0.58, head=(0, 30, 26), look=(0.0, 1.0))), (0.70, but(OPEN4, ball=0.22, brow=0.08, round=96.0, trunk=44.0, head=(0, 40, 30), Q=0.6, yaw=30.0, hyaw=22.0)),
-    (0.88, but(OPEN4, brow=0.0, Q=0.55)), (1.08, go(SIT, yaw=14.0, hyaw=8.0, trunk=66.0, round=42.0, hip=(0, 25, -9), Q=0.45, hpitch=3.0, fl=(19, 20, 32), fr=(-19, 20, 32))),
-    (1.28, go(SIT, trunk=86.0, hpitch=15.0, mouth=0.8, **_CLOSED, Q=0.15, ear_l=-18.0, ear_r=-18.0, nod=(0, 2, -2))), (1.50, dict(mouth=0.9)), (1.64, go(SIT, hpitch=-1.0, lid_l=0.5, lid_r=0.5, Q=0.5)), (2.0, SIT)],
-    dict(fl=[(0.55, 0.78, 3), (0.90, 1.24, [(1.08, (19, 20, 33), -20)])], fr=[(0.52, 0.74, 3), (0.92, 1.26, [(1.10, (-19, 20, 33), -20)])], bl=[(0.55, 0.74, 2), (1.06, 1.20, 3)], br=[(0.58, 0.78, 2), (1.12, 1.26, 3)]),
-    over=both(rattle(1.46), blink(1.86))), 2.0, 'doze', 'sit', fps=30)
+_WAKING = act(0.52, [(0, DOZE), (0.16, but(DOZE, lid_l=0.2)), (0.40, dict(look=(-2.0, 1.0))), (0.52, but(DOZE, lid_l=0.0, lid_r=0.0, hroll=2.0, hpitch=-2.0, ball=0.58, head=(0, 30, 26), look=(0.0, 1.0)))], {})
+_WOKEN = keyed([
+    (0.52, but(_WAKING(0.52), unroll=0.0)), *[(round(t + 0.44, 2), but(k, Q=k['Q'] - 0.12)) for t, k in _UNCURL],
+    (1.52, curled(trunk=86.0, hpitch=15.0, mouth=0.8, **_CLOSED, Q=0.15, ear_l=-18.0, ear_r=-18.0)), (1.72, curled(trunk=86.0, hpitch=15.0, mouth=0.9, **_CLOSED, Q=0.15, ear_l=-18.0, ear_r=-18.0)),
+    (1.88, curled(hpitch=-1.0, lid_l=0.5, lid_r=0.5, Q=0.5)), (2.2, curled())])
+
+
+def waking(t):
+    """One eye, the other, and it uncurls as it does from the fright; then a yawn, and its eyes come open slowly."""
+    b = add(_WOKEN(t) if t > 0.52 else _WAKING(t), rattle(1.68)(t))
+    if t > 1.56:
+        b.pop('unroll')
+    return b
+
+
+clip('ball_up-out', waking, 2.2, 'doze', 'sit', fps=30)
 
 # --- everyday moves -----------------------------------------------------------------------------------------------------------------
 clip('stretch', act(1.9, [

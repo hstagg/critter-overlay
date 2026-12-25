@@ -490,6 +490,8 @@ def model(p):
     low = 1 - float(K.ease((p['trunk'] - 20) / 40))                      # on all fours there is no room under its chin: a bow sits at the near side of it, and faces us
     C, away = K.camera(), float(K.ease(ball / 0.28))
     s.over = [n for n in ('fl', 'fr', 'bl', 'br') if ball < 0.05 for q in [C @ (feet[n][0] - H)] if q[2] > 8 and math.hypot(q[0], q[1]) < 50 and p[n][1] > 34]      # it crosses the face: over glasses
+    if un is not None and ball < 0.1:                                    # opening, both paws reach out in front of whatever it has round its neck
+        s.over = [n for n in ('fl', 'fr') if p[n][1] > 24]
     # shut, a hat stays the right way up on top; no `neck` in the record means what is round the neck and on the face is tucked in with them
     s.record = dict(head=(lerp(H, W(mid) + v3(0, core - 38, 0), ball), FACE_R, between(R, rot(p['hyaw']), away) if ball > 0 else R), body=W(mid), feet=feet, bones=dict(back=[W(q) for q in back({**p, 'round': p['round'] * (1 - ball)})[1]]),
                     anchors=dict(paw=W(v3(p['fr']) + v3(0, 4, 5)), mouth=H + R @ v3(0, -16, 38), scruff=W(pts[3]) + B @ Rs[3] @ v3(0, 34, 0), tail=W(pts[0] - Rs[0][:, 2] * 22)),

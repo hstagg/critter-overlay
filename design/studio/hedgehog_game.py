@@ -5,8 +5,7 @@ import rabhog_wardrobe
 SPECIES = SHAPE = 'hedgehog'
 CLIPS = ['hedgehog_clips', 'hedgehog_scenes']
 LOOKS = ['common', 'blonde', 'albino']
-SKIP = ['ball-out-b',          # another way out of the ball, being chosen
-        'walk-threequarter', 'walk-towards', 'walk-away', 'walk-away-threequarter',          # studies: the game walks side on
+SKIP = ['walk-threequarter', 'walk-towards', 'walk-away', 'walk-away-threequarter',          # studies: the game walks side on
         'held-ball', 'land-ball', 'ball-in', 'ball-in-walk']                                 # thrown, it lands on its feet until the game can roll it
 ENDS = {'turn': ('stand', 'back'), 'bump-a': ('walking', 'stand'), 'bump-b': ('walking', 'stand')}
 RESTS = {'ball': 'ball-rest', 'walk': 'walk'}
