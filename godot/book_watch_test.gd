@@ -121,6 +121,26 @@ func _initialize() -> void:
 	uni.critter.behaviour_done.emit("prance")
 	check(book["move:prance"].cast == ["unicorn:legendary:sky"] and int(book["move:prance"].best) == 3, "a visitor is kept with its colour")
 
+	# The nip in two dragons' ring has a page of its own, for a ring that had one.
+	var jade := host("dragon", "legendary", "jade")
+	var azure := host("dragon", "legendary", "azure")
+	var ring := Pairs.Pair.new()
+	ring.name = "dragon_ring"
+	ring.set_meta("nip", true)      # it was going to: not yet a nip
+	w.met("dragon_ring", jade, azure, ring)
+	check(book.has("pair:dragon_ring") and not book.has("moment:tail_nip"), "a ring with no nip ticks the ring")
+	ring.set_meta("nipped", true)
+	w.met("dragon_ring", jade, azure, ring)
+	check(book.has("moment:tail_nip") and int(book["moment:tail_nip"].best) == 6, "one with a nip ticks the nip too")
+
+	# main.gd, which cannot be run headless, joins all this to the game: every
+	# critter that comes is watched, once it is made, and every scene heard.
+	var src := FileAccess.get_file_as_string("res://main.gd").replace("\r\n", "\n")
+	var spawn := src.get_slice("\nfunc _spawn(", 1).get_slice("\nfunc ", 0)
+	check(spawn.find("\n\tbook_watch.watch(h)") > spawn.find("\n\th.setup("), "every critter that comes is watched, once it has been made")
+	for line in ["book_watch.main = self", "add_child(book_watch)", "pairs.seen.connect(book_watch.met)", "toasts.open_page.connect("]:
+		check(src.get_slice("\nfunc _ready(", 1).get_slice("\nfunc ", 0).contains("\n\t" + line), "main.gd: " + line)
+
 	# A whole scene by pairs.gd says so; one cut short does not.
 	var said := []
 	var pairs := Pairs.new()
