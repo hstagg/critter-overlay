@@ -1294,6 +1294,8 @@ func _arrive() -> void:
 	var k = h.critter
 	k.facing = 1 if from_left else -1
 	k.want_facing = k.facing
+	if "face_shown" in k:
+		k.face_shown = k.facing       # a drawn critter (drawn.gd): the picture too
 	k.vx = k.facing * k.cruise
 	k.entering = true
 	k.mode_left = 6.0 + randf() * 4.0
@@ -1467,6 +1469,8 @@ func _process(delta: float) -> void:
 			custom_sweep = 10.0
 			Customs.sweep(Time.get_ticks_msec() / 1000.0)   # homemade textures none has drawn for a minute
 			DragonArt.sweep(Time.get_ticks_msec() / 1000.0)   # and the dragon's clips
+			if ResourceLoader.has_cached("res://critters/drawn.gd"):      # and the drawn critters', once there has been one
+				load("res://critters/drawn.gd").sweep(Time.get_ticks_msec() / 1000.0)
 		var acting: bool = not presence.away and not paused and not busy_hidden
 		if acting:
 			evaluator.tick(delta, kittens(), maxf(presence.sleep_bias(), night_sleep))
