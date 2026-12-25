@@ -206,6 +206,38 @@ func _init() -> void:
 	put("economy.json")
 	check(edition().which() == "founder", "and the next start decides again")
 
+	# --- The dragon's one thank-you visit, when the full edition unlocks.
+	clean()
+	e = edition()
+	check(not e.owes_dragon(), "free is owed no dragon")
+	e.session = "full"
+	check(not e.owes_dragon(), "nor is the Admin page's session switch")
+	e.session = ""
+	e.codes = c   # the creator code redeemed above
+	check(e.owes_dragon(), "a code that opens the full edition: the dragon is owed")
+	e.dragon_came()
+	check(not e.owes_dragon() and saved().get("dragon_sent") == true, "it came, and edition.json says so")
+	e = edition()
+	e.codes = c
+	check(e.which() == "full" and not e.owes_dragon(), "and never again, after a restart")
+	clean()
+	put("economy.json")
+	e = edition()
+	check(e.owes_dragon(), "a Founder's first start: owed")
+	check(edition().owes_dragon(), "still owed after a quit before it came")
+	e.dragon_came()
+	check(not edition().owes_dragon(), "once here, not again")
+	clean()
+	put("edition.json", JSON.stringify({"version": 1, "founder": true, "decided": 5, "by": "3.6.0"}))
+	check(edition().owes_dragon(), "a file without the key: owed")
+	clean()
+	put("edition.json", future)
+	check(not edition().owes_dragon(), "a newer version's file, never written, could not say it came: not sent each start")
+	var visit := body_of(main_src, "func _thank_you_dragon() -> void:")
+	for want in ["owes_dragon()", "edition.path != \"user://edition.json\"", "waiting_welcome", "busy_hidden", "_quiet()", "HARD_MAX"]:
+		check(want in visit, "main.gd's visit minds " + want)
+	check(visit.find("if send_dragon():") > 0 and visit.find("if send_dragon():") < visit.find("edition.dragon_came()"), "and is kept as come only once it is here")
+
 	# --- main.gd decides it first, before anything can write a save.
 	var ready := body_of(main_src, "func _ready() -> void:")
 	var at := ready.find("_decide_edition()")

@@ -17,6 +17,8 @@ extends RefCounted
 ## data the app would import) makes this PC a Founder; free otherwise. It is
 ## written either way, so the question is never asked again: a free install
 ## never becomes a Founder by updating, and a Founder never stops being one.
+## dragon_sent: whether the dragon has made its one thank-you visit for the
+## full edition (step 7; main.gd _thank_you_dragon).
 ## Known gap, accepted: deleting edition.json while keeping the saves, or
 ## copying an old save folder in, makes a Founder.
 
@@ -70,6 +72,18 @@ func which() -> String:
 
 func is_full() -> bool:
 	return which() != "free"
+
+
+func owes_dragon() -> bool:
+	# The full edition's thank-you: the dragon visits once, when it unlocks (a
+	# code, or a Founder's first start). Not for the Admin page's session
+	# switch, nor from a newer version's file, which could not say it had come.
+	return session == "" and not read_only and not data.is_empty() and data.get("dragon_sent") != true and is_full()
+
+
+func dragon_came() -> void:
+	data["dragon_sent"] = true
+	save()
 
 
 func save() -> void:
