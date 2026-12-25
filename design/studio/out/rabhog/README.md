@@ -81,6 +81,12 @@ Drawn as solids for this, and to be seen from any side: the frog, dino and bear 
 scarf, the daisy chain, the hedgehog's apple and its leaves (`rabhog_wardrobe.py`), and the otter and squirrel chat's aviator cap, headphones,
 crown, baseball cap and bow tie on these two heads (`ottsq_wardrobe.py`). `rabbit-clothes` and `hedgehog-clothes` show them.
 
+### Left from the last judges
+
+Both would show the films. Small things still there: the hedgehog's crown is bald for about four frames as it curls; `ball-in-walk` has a few lumpy
+frames; a tuft of quills comes and goes between its feet in flight; the last head shake of `dizzy` flips in single frames. The rabbit's thump
+reads as its rump lifting (the game shows it only in `near_miss`), and its fall holds one pose for about 0.6 s.
+
 ## What the lop does otherwise
 
 The rabbit's clips with ears that hang, and in eleven of them the ears have something of their own to do (`rabbit_lop.py`): they float up as it
