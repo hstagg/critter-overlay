@@ -213,6 +213,22 @@ clip('loaf-up', move(1.0, [
     dict(fr=[(0.06, 0.24, 4), (0.34, 0.66, 6)], fl=[(0.14, 0.32, 4), (0.40, 0.72, 6)], br=[(0.16, 0.38, 11), (0.50, 0.70, 9)], bl=[(0.22, 0.44, 11), (0.56, 0.78, 9)]),
     lag=dict(tail_w=0.12), over=blink(0.30, d=0.15), own=dict(fr=[(0.34, 9, 0.32)], fl=[(0.40, 9, 0.32)])), 1.0, 'loaf', 'sit')
 
+# From all fours it lies down where it is, and gets up again, without sitting up on the way.
+clip('flop', move(1.05, [
+    (0, STAND), (0.12, dict(head=(0, 92, 58), hpitch=6.0, chest=(1, 45, 33), look=(2.0, -2.0))),
+    (0.40, dict(yaw=80.0, hyaw=24.0, hpitch=1.0, chest=(-2, 35, 34), chest_p=2.0, chest_w=-8.0, head=(-4, 76, 61), look=(0.0, 0.0), hip=(1, 44, -41), hip_w=0.0, tail=(-32, -12, 17, 50), tail_w=(12, 20, 18, 8),
+                fl=(8, 0, 66), fr=(-17, 0, 58))),
+    (0.68, but(LOAF, yaw=67.0, hyaw=10.0, hpitch=2.0, hip=(-2, 31, -36), chest=(-5, 33, 32), head=(-8, 73, 60), fat=1.07, tail=(-25, -8, 8, 36), tail_w=(28, 40, 46, 54))),
+    (0.86, but(LOAF, head=(-9, 83, 58), chest=(-6, 39, 31), hpitch=8.0)), (1.05, LOAF)],
+    dict(fr=[(0.10, 0.30, 6)], fl=[(0.24, 0.42, 5)], br=[(0.38, 0.56, 7)], bl=[(0.48, 0.68, 8)]),
+    lag=dict(tail=0.06, tail_w=0.10), over=blink(0.52, d=0.16)), 1.05, 'stand', 'loaf')
+clip('get-up', move(0.9, [
+    (0, LOAF), (0.12, dict(hip=(-3, 33, -36), chest=(-6, 34, 32), head=(-9, 75, 60), hpitch=3.0, look=(2.0, 1.0))),
+    (0.36, dict(yaw=74.0, hyaw=16.0, hpitch=8.0, chest=(-2, 45, 32), chest_p=9.0, head=(-4, 94, 58), look=(0.0, 0.0), hip=(0, 37, -38), hip_w=-2.0, tail=(-25, -8, 10, 40), tail_w=(22, 32, 36, 40))),
+    (0.62, but(STAND, yaw=87.0, chest=(1, 45, 33), head=(0, 93, 59), hip=(2, 47, -42), tail_w=(8, 14, 10, -4))), (0.9, STAND)],
+    dict(fr=[(0.12, 0.30, 7)], fl=[(0.24, 0.42, 6)], bl=[(0.30, 0.50, 9)], br=[(0.42, 0.62, 9)]),
+    lag=dict(tail=0.05, tail_w=0.09), over=blink(0.22, d=0.15)), 0.9, 'loaf', 'stand')
+
 # --- the lope: a wave from chest to rump. Some paw is always down, and it would read with the legs rubbed out --------------------
 LOPE_T, LOPE = 0.6, 144.0
 LOPE_SPEED = LOPE / LOPE_T

@@ -443,17 +443,18 @@ def mirrored(r):
     return dict(r, head=(-x, y, z, w, -yaw, pitch, -tilt), neck=(-a, b, c, d, -e, f, -g), crown=(-r['crown'][0], *r['crown'][1:]), eyes=eyes)
 
 
-def pictures(turns, loop):
+def pictures(turns, loop, hat=False):
     """[(yaw and pitch of the picture, whether the head turns slowly there)] for a clip. It begins and ends on the picture nearest to the pose it begins
     and ends in, as the clips before and after it do, or a hat hops where two clips meet (in a loop it may stay longer: a stride nods the head there and back): so one run is made from each end, and they change over
-    where they agree, or where the head turns fastest."""
-    near = lambda t: tuple(round(a / STEP) * STEP for a in t)
+    where they agree, or where the head turns fastest. A hat keeps its picture through a nod of any speed, and the poses (4 to 7 degrees down) have one
+    picture between them: its far brim came and went over the crown with each stroke of a wash."""
+    near = lambda t: (round(t[0] / STEP) * STEP, round((t[1] + 2.5 * hat) / STEP) * STEP)
 
     def run(ts):
         was, last, out = near(ts[0]), ts[0], []
         for now in ts:
             slow = max(abs(a - b) for a, b in zip(now, last)) < 0.4 * STEP
-            was, last = tuple(w if slow and abs(a - w) <= (1.1 if loop else 0.8) * STEP else round(a / STEP) * STEP for a, w in zip(now, was)), now
+            was, last = tuple(w if (slow or hat and i) and abs(a - w) <= (1.1 if loop or hat and i else 0.8) * STEP else n for i, (a, w, n) in enumerate(zip(now, was, near(now)))), now
             out.append((was, slow))
         return out
     n, ts = len(turns), list(turns) + [turns[0]] * bool(loop)
@@ -467,7 +468,7 @@ def steady(wd, m, rs, k, zoom, loop, part='neck'):
     """Record k for a thing that hangs well away from the neck, such as a sword. It has one picture for every STEP degrees, so each change of picture
     would show as a hop. Here a picture stays until it is well out of date, and is moved by what the rounding leaves out. Not in a fast turn, which needs neither."""
     turns = [seen(r, part) for r in rs]
-    was, slow = pictures([t[4:6] for t in turns], loop)[k]
+    was, slow = pictures([t[4:6] for t in turns], loop, part == 'head')[k]
 
     def middle(*at):
         if (m, *at, zoom) not in wd.middles:

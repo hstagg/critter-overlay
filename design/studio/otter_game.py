@@ -9,7 +9,7 @@ LOOKS = ['common', 'sea', 'snow']
 # studies of the walk and the run from other sides, and clips that only the films use
 SKIP = ['walk-threequarter', 'walk-towards', 'walk-away', 'walk-away-threequarter', 'lope', 'lope-out', 'lope-threequarter', 'settle', 'hop', 'stand_tall', 'sit-down-moving',
         'stand-up-moving', 'turn-moving']
-JOINS = ['lope-in', 'slide-in', 'slide-out']
+JOINS = ['flop', 'get-up', 'lope-in', 'slide-in', 'slide-out']
 SIDED, WEAR_USES = W.SIDED + F.sided('otter'), W.USES
 hung = W.hung
 

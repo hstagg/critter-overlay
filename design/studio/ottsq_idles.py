@@ -35,11 +35,12 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08, f
         (1.08, dict(mouth=0.95, hpitch=24.0, hroll=4.0)), (1.34, {**head(0, -2, 1), **chest(-2), **paws(), 'hpitch': 2.0, 'hroll': 0.0, 'mouth': 0.0, **ears(0), 'breath': 0.0, **tail(0, 0, 0, 0)}),
         (1.9, SIT)], over=blink(1.74))
     one('sneeze', 1.35, [
-        (0, SIT), (0.18, {'hpitch': 11.0, **lids(0.5), **head(0, 3, -2)}), (0.30, dict(hpitch=14.0)),
-        (0.5, {'hpitch': 24.0, **head(0, 9, -8), **lids(1.0), 'mouth': 0.35, **ears(-14), **chest(5, -2), **paws(12, 4), 'breath': 1.0, **tail(-4, -4, -4, -4)}),
-        (0.60, {'hpitch': -19.0, **head(0, -18, 16), 'mouth': 0.25, **chest(-9, 7), **hip(-2, 0), **ears(16), **paws(-8, 6, 5), 'breath': 0.0, 'fat': 1.04, **tail(14, 16, 14, 10)}),
-        (0.70, {'mouth': 0.0, 'hpitch': -15.0, **head(0, -15, 14)}),
-        (0.92, {'hpitch': 9.0, **head(0, 4, -1), **chest(2), **hip(), **paws(), 'fat': 1.0, **lids(0.0), **ears(-4), 'wide': 1.08, **tail(-2, -2, 0, 4)}), (1.35, SIT)], over=blink(1.08))
+        (0, SIT), (0.16, {'hpitch': 13.0, **lids(0.5), **head(0, 5, -3), 'mouth': 0.25}), (0.27, {'hpitch': 8.0, **head(0, 2, -1), 'mouth': 0.15}),
+        (0.5, {'hpitch': 26.0, **head(0, 12, -10), **lids(1.0), 'mouth': 0.6, **ears(-14), **chest(5, -2), **paws(12, 4), 'breath': 1.0, **tail(-4, -4, -4, -4)}),
+        (0.60, {'hpitch': -25.0, **head(0, -25, 20), 'mouth': 0.4, **chest(-14, 10), **hip(-4, -3), **ears(18), **paws(-12, 9, 6), 'breath': 0.0, 'fat': 1.08, **tail(20, 24, 22, 16)}),
+        (0.68, {'mouth': 0.0, 'hpitch': -21.0, **head(0, -22, 18)}),
+        (0.82, {'hpitch': 14.0, **head(0, 8, -5), **chest(5, -2), **hip(1, 0), 'fat': 0.97, **ears(-8), **tail(-4, -4, 0, 4)}),       # and it throws the head back up
+        (0.96, {'hpitch': 5.0, **head(0, -1, 0), **chest(-1), **hip(), **paws(), 'fat': 1.0, **lids(0.0), **ears(-4), 'wide': 1.08, **tail(-2, -2, 0, 4)}), (1.35, SIT)], over=blink(1.08))
 
     def shaking(a, b, k=1.0):
         def f(t):
@@ -48,8 +49,8 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08, f
             u = (t - a) / (b - a)
             e = float(K.ease(u / 0.15)) * (1 - u) ** 0.7 * k
             w = lambda d: math.sin(TAU * 4.6 * q * (t - a) - d) * e
-            return dict(hyaw=24 * w(0), hroll=10 * w(0.5), ear_l=18 * ear * w(1.3), ear_r=-18 * ear * w(1.3), ear_wl=14 * w(1.3), ear_wr=-14 * w(1.3), lean=9 * w(1.2), chest=(7 * w(1.0), 0, 0), fl=(4 * w(1.1), 0, 0),
-                        fr=(4 * w(1.1), 0, 0), hip=(-5 * w(1.8), 0, 0), tail_w=(3 * w(2.0), 10 * w(2.4), 17 * w(2.8), 25 * w(3.3)))
+            return dict(hyaw=24 * w(0), hroll=14 * w(0.5), ear_l=18 * ear * w(1.3), ear_r=-18 * ear * w(1.3), ear_wl=14 * w(1.3), ear_wr=-14 * w(1.3), lean=13 * w(1.2), chest=(11 * w(1.0), 0, 0), fl=(7 * w(1.1), 0, 0),
+                        fr=(7 * w(1.1), 0, 0), hip=(-8 * w(1.8), 0, 0), tail_w=(5 * w(2.0), 15 * w(2.4), 25 * w(2.8), 36 * w(3.3)))
         return f
 
     one('shake_off', 1.35, [(0, SIT), (0.16, {**head(0, -8, 5), **chest(-3, 2), 'hpitch': -3.0, **lids(1.0), **paws(4, 0)}), (0.98, {}), (1.14, {**head(0, 3, -1), **chest(), **paws(), 'hpitch': 9.0, **lids(0.0)}), (1.35, SIT)],

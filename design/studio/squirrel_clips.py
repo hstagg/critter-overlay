@@ -224,6 +224,22 @@ clip('loaf-up', move(0.85, [
     dict(fr=[(0.12, 0.28, 4), (0.38, 0.56, 6)], fl=[(0.16, 0.32, 4), (0.42, 0.60, 6)], bl=[(0.14, 0.36, 11), (0.44, 0.60, 8)], br=[(0.20, 0.44, 11), (0.48, 0.66, 8)]),
     lag=dict(tail=0.05, tail_w=0.06), over=blink(0.26, d=0.14), own=dict(fr=[(0.38, 9, 0.18)], fl=[(0.42, 9, 0.18)])), 0.85, 'loaf', 'sit')
 
+# From all fours it lies down where it is, and gets up again, without sitting up on the way.
+clip('flop', move(0.9, [
+    (0, STAND), (0.10, dict(head=(0, 107, 56), hpitch=6.0, chest=(0, 50, 25), look=(2.0, -2.0))),
+    (0.34, dict(yaw=78.0, hyaw=22.0, hpitch=1.0, chest=(-2, 38, 23), chest_p=5.0, chest_w=-4.0, head=(-3, 90, 48), look=(0.0, 0.0), hip=(0, 42, -23), hip_w=-3.0, tail=(24, 58, 92, 150), tail_w=(22, 34, 44, 52),
+                fl=(10, 0, 44), fr=(-14, 0, 42))),
+    (0.58, but(LOAF, yaw=63.0, hyaw=8.0, hpitch=2.0, hip=(0, 30, -22), chest=(-3, 31, 18), head=(-5, 86, 40), fat=1.07, tail=(8, 34, 50, 86), tail_w=(58, 88, 114, 132))),
+    (0.72, but(LOAF, chest=(-4, 37, 18), head=(-6, 97, 38), hpitch=7.0, ear_l=5.0, ear_r=5.0)), (0.9, LOAF)],
+    dict(fr=[(0.08, 0.24, 5)], fl=[(0.20, 0.36, 5)], br=[(0.32, 0.48, 7)], bl=[(0.40, 0.56, 7)]),
+    lag=dict(tail=0.06, tail_w=0.08), over=blink(0.44, d=0.15)), 0.9, 'stand', 'loaf')
+clip('get-up', move(0.75, [
+    (0, LOAF), (0.10, dict(hip=(0, 30, -22), chest=(-4, 32, 18), head=(-6, 88, 39), hpitch=3.0, look=(2.0, 1.0))),
+    (0.30, dict(yaw=72.0, hyaw=16.0, hpitch=7.0, chest=(-2, 46, 22), chest_p=8.0, chest_w=-3.0, head=(-3, 102, 48), look=(0.0, 0.0), hip=(0, 38, -23), hip_w=-4.0, tail=(16, 46, 74, 122), tail_w=(40, 62, 80, 92), puff=1.02)),
+    (0.52, but(STAND, yaw=87.0, chest=(0, 50, 26), head=(0, 107, 57), hip=(0, 46, -24), tail=(36, 74, 120, 188), tail_w=(8, 14, 18, 22))), (0.75, STAND)],
+    dict(fr=[(0.10, 0.26, 6)], fl=[(0.20, 0.36, 6)], bl=[(0.26, 0.42, 8)], br=[(0.34, 0.52, 8)]),
+    lag=dict(tail=0.05, tail_w=0.07), over=blink(0.18, d=0.14)), 0.75, 'loaf', 'stand')
+
 # --- the lookout: up it shoots, and stands like a sentry. The stillness between the snaps is the move -----------------------------------
 LOOKOUT = but(SIT, hip=(0, 55, -4), hip_p=80.0, chest=(0, 97, 2), chest_p=86.0, belly=0.0, fat=0.90, head=(0, 157, 7), hpitch=6.0, fl=(9, 82, 30), fr=(-9, 82, 30), bl=(18, 0, 14), br=(-18, 0, 14), bl_w=24.0, br_w=24.0,
               tail=(-6, 30, 74, 156), tail_w=(68, 80, 86, 88), wide=1.08, ear_l=4.0, ear_r=4.0, ear_wl=-6.0, ear_wr=-6.0)
