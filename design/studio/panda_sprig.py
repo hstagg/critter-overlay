@@ -17,7 +17,7 @@ import kit as K
 import kit_out as O
 import panda_bamboo
 import panda_model as M
-from kit import rot, v3
+from kit import rot, unit, v3
 from kit_wear import seen
 
 STEP, SLIDES = 5, tuple(i / 4 for i in range(4, -5, -1))
@@ -38,7 +38,8 @@ def view(slide, yaw, pitch, zoom, lips):
         s.group('stem', k=1, ink=False)
         s.limb('stem', a, b, 4.6, 4.6, part='stem', rest=((0, 0, 0), 68))
         s.group('leaf', k=1, ink=False)
-        s.egg('leaf', b - R @ v3(3.0 * slide, 11.5, -1), (4.6, 11.5, 2.6), R @ rot(0, 0, 22 * slide), part='leaf')      # it hangs from the free end, clear of its nose
+        up = R @ unit((-0.10 * slide, 1.0, 0.0))                               # it stands up beside its nose, from near the stem's upper end, as the leaf players know does
+        s.egg('leaf', a + (b - a) * 0.24 + up * 13.0, (4.4, 11.5, 2.6), R @ rot(0, 0, 6 * slide), part='leaf')
         g = K.solve(s)
         im, a = K.master(g, LOOK)
         at, a = K.camera() @ (R @ MOUTH), K.layer(g, a, ['stem', 'leaf'])
