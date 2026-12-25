@@ -73,11 +73,14 @@ SECOND = dict(
 # The third page: the night before 25 December. `python ottsq_pack.py OUT.html third`
 THIRD = dict(
     lines=[
-        ('The squirrel\'s head', 'It no longer shrinks as it turns side on.'),
+        ('They are in the game', 'Both now run in the game itself, in the version with the Admin page. The first films below are what it drew.'),
         ('Clothes', 'Both can wear all 67 things that they can wear today. Most hats, clips and glasses keep today\'s drawing, and turn with the head.'),
-        ('Moves', 'They lie awake for a while before a nap, drop from a wall and land softly, and lean back into the panda\'s cuddle.'),
+        ('Movement', 'The squirrel\'s head no longer shrinks as it turns side on. Both drop from a wall and land in one soft squash.'),
     ],
     page=[
+        ('In the game', [('film', f'{a}/film/20-game-{k}', t) for a, k, t in (('otter', 'moves', 'The otter, one move after another (the word is the move)'), ('squirrel', 'moves', 'The squirrel, the same'),
+                                                                              ('otter', 'climb', 'The otter climbs the edge of the screen, and slides on its belly'), ('squirrel', 'climb', 'The squirrel climbs, and runs in bursts'),
+                                                                              ('otter', 'wear', 'Three otters, dressed'), ('squirrel', 'wear', 'Three squirrels, dressed'))]),
         ('The squirrel\'s head', [('film', 'squirrel/film/16-head-before-and-now', 'Before on the left, now on the right')]),
         ('Moves', [('film', 'otter/film/6-nap', 'The otter: lying down, awake for a while, then asleep'), ('film', 'squirrel/film/6-nap', 'The squirrel: the same, under its own tail'),
                    ('film', 'otter/film/9-wall', 'The otter: up a wall, letting go, and down'), ('film', 'squirrel/film/9-wall', 'The squirrel: the same'),
