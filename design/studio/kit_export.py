@@ -50,6 +50,7 @@ degrees clockwise; -1 for "which" where it is not shown; cut 1 where the head's 
 shown below floor (-9999: no floor). clips.json says where each clip starts: "wear": {item: {"kind", "tall",
 "at": {clip: picture}, "left": {clip: picture} for one that is SIDED}}.
 """
+import glob
 import importlib
 import json
 import os
@@ -198,7 +199,7 @@ def pictures(job):
 # --- what every size shares ------------------------------------------------------------------------------------------
 def shared(mod, clip, name, sheet):
     c, rs = mod.CLIPS[clip], O.recs(mod, clip)
-    a, b = getattr(sheet, 'ENDS', {}).get(name, (c.a, c.b))
+    a, b = getattr(sheet, 'ENDS', {}).get(name, (c.a, c.b or ('back' if name == 'turn' else None)))      # 'back': standing, but facing the other way
     d = dict(ticks=c.ticks, loop=c.loop, start=a, end=b, box=numbers([f([r['box'][i] for r in rs]) for i, f in enumerate((min, min, max, max))]),
              head=sum((numbers(seen(r, 'head')) for r in rs), []), crown=sum((numbers(r['crown'][:2]) for r in rs), []), scruff=sum((numbers(r['anchors']['scruff'][:2]) for r in rs), []),
              eyes=sum((sum(([round(v, 2) for v in (*e[:2], e[3])] for e in (r.get('eyes', {}).get(q, (0, 0, 0, 0)) for q in 'lr')), []) for r in rs), []))
@@ -332,6 +333,10 @@ def main():
                 wear=wear, clips={n: clips[n] for *_, n in every if n in clips})
     text = lambda d: re.sub(r'(\d)\.0(?=[,\]])', r'\1', json.dumps(d, separators=(',', ':')))
     open(f'{folder}/clips.json', 'w', newline='\n').write(text(head))
+    keep = {*head['clips'], *(f'wear-{n}' for n in wear)}
+    for f in glob.glob(f'{folder}/x*/*.bin'):                            # what the sheet no longer names
+        if os.path.basename(f)[:-4] not in keep:
+            os.remove(f)
     for s in SIZES:
         open(f'{folder}/x{s}/index.json', 'w', newline='\n').write(text(index[s]))
         print(f'x{s}: {total[s] / 1e6:.2f} MB in {len(todo)} clips')

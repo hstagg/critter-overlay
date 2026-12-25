@@ -78,9 +78,10 @@ var pic: Pic
 #   ROW      {"window": 300.0}         what of its row in species.gd is different now
 #   ALWAYS   {"bamboo": ["sprig"]}     things in "wear" that a version is never without ("": every version)
 #   TO_DRAW  ["dance", "sniff-a"]      moves and halves of scenes still to be drawn, for drawn_test.gd. Empty before it goes to players
-#   VARIANTS for a visitor, as today's script has it: its colours, and how common each is
+# (a visitor has VARIANTS, set_variant and a kind() of its own, as today's has: golden_kitten_drawn.gd)
 # Calls it may answer for itself, with super() for the rest of the time:
-#   look_name()          the version or colour it is in: a row of clips.json "looks"
+#   kind()               its version, or a visitor's colour: what SHAPES and ALWAYS are asked for
+#   look_name()          its row of clips.json "looks", if that is not its kind ("common" if it has none)
 #   choose_pace()        the clip it sets off by ("walk", "trot", "bound"), asked each time it starts to walk
 #   half_name(p)         its half of a pair (pairs.gd), such as "panda_snuggle-a-low", or "" if it has none
 #   way_out(b)           the clip that ends a move that goes round and round, if there is a choice of them
@@ -91,8 +92,12 @@ func own(name: String, otherwise):
 	return get_script().get_script_constant_map().get(name, otherwise)
 
 
+func kind() -> String:
+	return version
+
+
 func look_name() -> String:
-	return "common" if version == "" else version
+	return "common" if kind() == "" else kind()
 
 
 func choose_pace() -> String:
@@ -303,7 +308,7 @@ class Glasses extends Node2D:
 # --- Set up ---------------------------------------------------------------------------
 
 func _define() -> void:
-	shape = own("SHAPES", {}).get(version, species if shape == "" else shape)
+	shape = own("SHAPES", {}).get(kind(), species if shape == "" else shape)
 	info = about(shape)
 
 
@@ -361,7 +366,7 @@ func wear(items: Array, _dyes: Dictionary = {}) -> void:
 			w.node.queue_free()
 	_things = []
 	var kept: Dictionary = own("ALWAYS", {})
-	for id in worn + kept.get(version, []) + kept.get("", []):
+	for id in worn + kept.get(kind(), []) + kept.get("", []):
 		if not info.wear.has(id):
 			continue
 		var at := hang(shape, id)
@@ -374,7 +379,7 @@ func wear(items: Array, _dyes: Dictionary = {}) -> void:
 				w.node.material.shader = Shade
 				pic.layers[Pic.ON].add_child(w.node)
 			_things.append(w)
-	_sprites = [pic.body] + _things.filter(func(w): return w.node != null).map(func(w): return w.node)
+	_sprites.assign([pic.body] + _things.filter(func(w): return w.node != null).map(func(w): return w.node))
 	_strips = {}
 	_shown = []
 
@@ -1095,9 +1100,9 @@ func _show() -> void:
 	head.position = Vector2(c.head[f * 7], -c.head[f * 7 + 1]) * unit()
 	head_height = c.head[f * 7 + 1] * float(info.px)
 	pic.over.visible = false
+	pic.face.visible = false
 	if _things.is_empty():
 		return
-	pic.face.visible = false
 	for w in _things:
 		_dress(w, c, f)
 	if not d.over.is_empty() and _put(pic.over, d, d.over, f * 6):
@@ -1127,7 +1132,7 @@ func _dress(w: Dictionary, c: Dictionary, f: int) -> void:
 	var flags := int(w.at[i + 4])
 	if s.get_parent() != pic.layers[flags >> 1]:
 		s.reparent(pic.layers[flags >> 1], false)
-	if not _put(s, d, PackedInt32Array(d.at.slice(n * 6, n * 6 + 4)), 0):
+	if not _put(s, d, PackedInt32Array([int(d.at[n * 6]), int(d.at[n * 6 + 1]), int(d.at[n * 6 + 2]), int(d.at[n * 6 + 3])]), 0):
 		return
 	s.material.set_shader_parameter("taps", 2 if zoom / float(size) < 0.74 else 1)
 	s.material.set_shader_parameter("cut", flags & 1 == 1)
