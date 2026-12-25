@@ -84,6 +84,18 @@ func open(which := "list", id := "") -> void:
 	w.go("my_critters")
 
 
+func home() -> void:
+	# The sidebar's My critters: every critter, from any page inside this one
+	# (it did nothing on them). A critter from someone, not yet installed or
+	# turned down, stays; so do a half-made picture, drawing and animation,
+	# which show before any view (build).
+	if view != "install":
+		view = "list"
+		sharing = false
+		share_note = ""
+	w.go("my_critters")
+
+
 func _go(which: String, id := "") -> void:
 	view = which
 	selected = id
@@ -379,6 +391,7 @@ func _pick_sound(id: String) -> void:
 	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	fd.filters = PackedStringArray(["*.wav, *.ogg ; Sounds"])
 	fd.title = "Pick a sound"
+	UI.start_in(fd, OS.SYSTEM_DIR_MUSIC)
 	fd.file_selected.connect(func(path):
 		var why := Customs.set_sound(id, path)
 		fd.queue_free()
@@ -453,6 +466,7 @@ func _save_file(id: String) -> void:
 	fd.filters = PackedStringArray(["*.critter ; Critter files"])
 	fd.current_file = str(Customs.all[id].get("name", "critter")).strip_edges().replace("/", "-").replace("\\", "-") + ".critter"
 	fd.title = "Save as a file"
+	UI.start_in(fd, OS.SYSTEM_DIR_DOWNLOADS)
 	fd.file_selected.connect(func(path):
 		fd.queue_free()
 		var why := Share.export_critter(id, path, str(w.main.VERSION))
@@ -540,6 +554,7 @@ func _pick_critter_file() -> void:
 	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	fd.filters = PackedStringArray(["*.critter ; Critter files"])
 	fd.title = "Open a .critter file"
+	UI.start_in(fd, OS.SYSTEM_DIR_DOWNLOADS)
 	fd.file_selected.connect(func(path):
 		fd.queue_free()
 		install_file(path))

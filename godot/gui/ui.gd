@@ -106,6 +106,23 @@ const MAXIMISE := 1
 const RESTORE := 2
 
 
+static var _left := {}   # the folder each kind of file window was last used in, by the place it starts from
+
+
+static func start_in(fd: FileDialog, place: OS.SystemDir) -> void:
+	# Where a file window opens: the player's own folder for that kind of file
+	# (Pictures, Downloads), then wherever they last picked. Left alone it is
+	# the app's own folder: nothing to pick there, and whatever was saved into
+	# it would go when the app is uninstalled.
+	var dir: String = _left.get(place, "")
+	if dir == "" or not DirAccess.dir_exists_absolute(dir):
+		dir = OS.get_system_dir(place)
+	if dir != "":
+		fd.current_dir = dir
+	fd.file_selected.connect(func(p: String): _left[place] = p.get_base_dir())
+	fd.dir_selected.connect(func(p: String): _left[place] = p)
+
+
 static func handle(win: Window) -> int:
 	return DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id())
 

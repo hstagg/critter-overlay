@@ -883,6 +883,21 @@ func _initialize() -> void:
 			"and it asks for the Studio with that critter's shapes")
 	await process_frame
 
+	# --- The sidebar's My critters opens the grid from every page inside My
+	# critters: it did nothing on them, and the way back is small and above.
+	for inner in ["make", "detail"]:
+		reset()
+		pages.my.view = inner
+		pages.my.selected = lilac
+		pages.my.sharing = inner == "detail"
+		w.go("my_critters")
+		var nav: Array = w._side.find_children("*", "Button", true, false).filter(func(b): return b.text == "My critters")
+		check(nav.size() == 1, "the sidebar has one My critters (%s)" % inner)
+		if nav.size() == 1:
+			nav[0].pressed.emit()
+			check(w.page == "my_critters" and pages.my.view == "list" and not pages.my.sharing, "and it leaves the %s page for the grid" % inner)
+		await process_frame
+
 	w.pages = null
 	w.free()
 	game.economy.free()
