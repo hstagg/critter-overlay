@@ -126,9 +126,10 @@ def add(book, poses, SIT, HELD, BALL, q=1.0, ear=1.0, whip=None, tail_in=0.08, f
     book.clip('air', rest(BALL, tumbling), 0.6, 'air', 'air', loop=True)
     half = lambda k: {n: tuple(a + (b - a) * k for a, b in zip(v, SIT[n])) if isinstance(v, tuple) else v + (SIT[n] - v) * k if isinstance(v, (int, float)) else v for n, v in BALL.items()}
     feet = {**{f: SIT[f] for f in ('bl', 'br')}, 'y': 0.0}                                                     # it opens out onto them, and is round to the front as it gives
+    low = lambda k, up, back: {n: (BALL[n][0] + (SIT[n][0] - BALL[n][0]) * k, BALL[n][1] + (SIT[n][1] - BALL[n][1]) * up, BALL[n][2] + (SIT[n][2] - BALL[n][2]) * k + back) for n in ('head', 'chest')}      # still going down: up a little and down again is a wobble
     one('land', 0.85, [
-        (0, BALL), (0.07, but(half(0.4), **feet, bl_p=16.0, br_p=16.0, wide=1.1, mouth=0.4, **ears(-12))),
-        (0.12, but(half(0.8), **{**feet, **head(0, -9, 9), **chest(-9, 6), **paws(4, 5, 9), **tail(9, 8, 6, 2)}, bl_p=0.0, br_p=0.0, wide=1.08, mouth=0.15)),
-        (0.19, but(SIT, fat=1.07, **{**head(0, -23, 14), **chest(-15, 8), **lids(1.0), **tail(18, 18, 14, 6), **ears(12), 'hpitch': -6.0, **paws(-3, 6, 7)})),
-        (0.30, head(0, -20, 12)), (0.51, but(SIT, wide=1.06, **{**head(0, 6, -2), **chest(3), **paws(3), **tail(-6, -6, 0, 6), **ears(-4)})), (0.85, SIT)],
+        (0, BALL), (0.07, but(half(0.4), **{**feet, **low(0.4, 0.06, 0)}, bl_p=16.0, br_p=16.0, wide=1.1, mouth=0.4, **ears(-12))),
+        (0.12, but(half(0.8), **{**feet, **low(0.7, 0.10, 6), **paws(4, 5, 9), **tail(9, 8, 6, 2)}, bl_p=0.0, br_p=0.0, wide=1.08, mouth=0.15)),
+        (0.19, but(SIT, fat=1.07, **{**low(1.0, 0.22, 12), **lids(1.0), **tail(18, 18, 14, 6), **ears(12), 'hpitch': -6.0, **paws(-3, 6, 7)})),
+        (0.30, low(1.0, 0.30, 11)), (0.51, but(SIT, wide=1.06, **{**head(0, 6, -2), **chest(3), **paws(3), **tail(-6, -6, 0, 6), **ears(-4)})), (0.85, SIT)],
         {'bl': [(0, 0.15, 0.1)], 'br': [(0, 0.15, 0.1)]}, over=blink(0.68), own={**HANDS, 'bl': [(-1, 0.15, 0.06)], 'br': [(-1, 0.15, 0.06)]}, a='air')
