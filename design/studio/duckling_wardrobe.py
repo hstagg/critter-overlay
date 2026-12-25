@@ -519,6 +519,7 @@ def shell_sword(z):
 
 OURS = {'star_cape': necklace(duck_cape, CAPE, ['cape', 'collar', 'pin']), 'toy_sword': necklace(sword, W2.SWORD, W2.BLADE), 'jester_hat': loose(jester, W2.JESTER, ['cap', 'rim', 'left', 'right', 'mid', 'bellleft', 'bellright', 'bellmid'], ('left', 'right', 'mid', 'bellleft', 'bellright', 'bellmid'))}
 SHELLS = dict(turtle=1.0, turtle_sprout=1.0, turtle_hatchling=0.84)
+DOORS = dict(turtle_hatchling=(22.0, 77.0, 80.0))                              # as in turtle_hatchling.py
 FINE = ('star_cape', 'toy_sword')                                               # far from where they hang, so each picture is only 5 degrees from the next
 
 
@@ -541,9 +542,9 @@ def turned(r, v):
     return v3(at) + (rot(yaw, pitch, tilt) @ v3(v))
 
 
-def doorway(yaw, pitch):
+def doorway(yaw, pitch, door):
     """The edge of the tall doorway as it looks from the middle of a dome turned that way, down to its sill."""
-    out, (mid, wide, high) = [], TALL
+    out, (mid, wide, high) = [], door
     for x, y in [(wide, -RIM_TOP), *((wide * math.cos(q), mid + high * math.sin(q) - RIM_TOP) for q in np.linspace(0, math.pi, 25)), (-wide, -RIM_TOP)]:
         z = DOME[2] * math.sqrt(max(0.0, 1 - (x / DOME[0]) ** 2 - (max(0.0, y) / DOME[1]) ** 2))
         out.append((rot(yaw, pitch) @ v3(x, y, z))[:2])
@@ -585,7 +586,7 @@ class Clothes(Wardrobe):
         im, dx, dy = super().view(base, yaw, pitch, zoom)
         cx, cy, a, b = map(float, at.split(','))
         s, m = K.PX * zoom, Image.new('L', im.size)
-        ImageDraw.Draw(m).polygon([((cx + x * self.dome - dx) * s, (dy - cy - y * self.dome) * s) for x, y in doorway(a, b)], fill=255)
+        ImageDraw.Draw(m).polygon([((cx + x * self.dome - dx) * s, (dy - cy - y * self.dome) * s) for x, y in doorway(a, b, self.door)], fill=255)
         out = Image.new('RGBA', im.size)
         out.paste(im, (0, 0), ImageChops.multiply(m, im.getchannel('A')))
         self.views[name, yaw, pitch, zoom] = out, dx, dy
@@ -608,7 +609,7 @@ def wardrobe(sp, names=None):
     w = Clothes(Things({**items, 'glasses': dict(kind='face', draw=spectacles(dict(skull=f['dome'][1], lens=f['lens'])))}))
     w.floor, w.lows = f['floor'], {}
     w.tuft, w.reach, w.low_ = f['tuft'], f['neck'][1] + 4, {}
-    w.dome = SHELLS.get(sp)
+    w.dome, w.door = SHELLS.get(sp), DOORS.get(sp, TALL)
     return w
 
 

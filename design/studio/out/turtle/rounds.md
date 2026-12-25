@@ -27,3 +27,21 @@ matter of taste only if I agree; nothing that goes against what is approved.
   proposed to the lead and not done here.
 - The bump is quick. In the game they walk into it, and the film now shows that; the press of the heads is the length the whole cast shares.
 - A flower collar goes under the chin when the chin is on the floor, as in the crouch before the big jump. There is no room for it there.
+
+## The night of 25 December: one size of head, clothes, the game's test
+
+What changed: the head keeps its size as it goes in and comes out (the doorway is taller while it does; `TURTLE_HEAD=old` draws it the old way), new drawings for
+falling asleep, getting up and going dizzy, clothes cut to fit, and the three turtles packed for the game.
+
+A cold reader (told nothing) and a critic (every picture round the shell's edge) looked at it. What they found, and what was done:
+
+| Found | By | Done |
+|---|---|---|
+| The hatchling's head is squashed flat as it comes through its doorway, then jumps to a bigger circle | both, worst | Its head is 1.2 times the turtle's and its shell 0.84, so it has a doorway of its own (77 by 80 units, not 64 by 68). The head is round all the way |
+| In `sniff-b` the shell cuts across the head for half a second | critic | It draws back only as far as the head stays in front of the shell |
+| In the shell the folded arms read as a dark box with a trunk in it | cold reader | The paws lie side by side on the sill, with their toes showing |
+| Scraps of the jester's hat and the helmet's plume on the outside of the shell | both | A hat shows in the doorway and nowhere else while the head is in; the jester's horns fold down |
+| The hatchling flew 16% lower than the game expects | the game's test | It flies as high as the rest |
+
+Left: a dotted line along the belly plate under the chin in `loaf-up` 19 and `wake_up` 46-48 (two or three pictures, not to be seen at real size); landing puffs that
+look a little like bones when enlarged; the bow tie comes out from behind the rim in one picture.
