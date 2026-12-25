@@ -3,13 +3,14 @@
 The new movement for both: what was made, what was chosen and what the game needs before it can play it. The studies of the
 real animals are `rabbit_study.md` and `hedgehog_study.md`; the numbers live in `*_model.py`, `*_clips.py` and `*_scenes.py`.
 
-**Not seen in the game.** Everything here was judged in films made from the frames, never in the game itself, and has no sound.
+**Seen in the game** on 25 December 2026, in an Admin build on the test VM: every move of the rabbit and the hedgehog, all their versions, clothes, climbs and
+scenes. Never heard: the VM has no sound.
 
 | | clips | frames | real-size pictures |
 |---|---|---|---|
-| rabbit, its own moves | 59 | 2,088 | about 11 MB |
+| rabbit, its own moves | 59 | 2,164 | about 11 MB |
 | rabbit, its half of the scenes | 28 | 891 | 4.9 MB |
-| hedgehog, its own moves | 60 | 2,182 | about 12 MB, both halves and its clothes |
+| hedgehog, its own moves | 60 | 2,301 | about 12 MB, both halves and its clothes |
 | hedgehog, its half of the scenes | 28 | 891 | in the figure above |
 
 That is one version of each. A version is the same frames in other colours, except the lop, whose ears are its own: all 59 moves
