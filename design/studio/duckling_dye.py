@@ -2,7 +2,7 @@
 colour in one is always the same colour in another. The table from one to the other is learned from pictures drawn in both, and tried on pictures it has not seen.
 
     python design/studio/duckling_dye.py try            how far a dyed picture is from a drawn one
-    python design/studio/duckling_dye.py dye clip ...   the clips not drawn in a colour yet (none named: all of the game's)
+    python design/studio/duckling_dye.py dye clip ...   these again; none named: all of the game's that are not there yet
 """
 import glob
 import os
@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 import duckling_clips as D
 import kit_out as O
 
-LEARN, TRY = ('wake', 'loaf-up', 'look_at_cursor', 'fly_down', 'take_off', 'nap', 'sit'), ('celebrate', 'wake_up')
+LEARN, TRY = ('loaf-up', 'look_at_cursor', 'fly_down', 'take_off', 'nap', 'sit'), ('celebrate', 'wake_up')
 FINE = 2                                                                       # bits dropped of a colour in the table
 OUT = O.out_dir(D, 'frames')
 
@@ -77,7 +77,7 @@ def main():
             d = f'{OUT}/{look}/{c}/x3'
             have = set(os.listdir(d)) if os.path.isdir(d) else set()
             want = [f for f in os.listdir(f'{OUT}/common/{c}/x3') if f.endswith('.png')]
-            if sum(not f.endswith('-over.png') for f in have) >= D.CLIPS[c].n:
+            if sum(not f.endswith('-over.png') for f in have) >= D.CLIPS[c].n and not sys.argv[2:]:
                 continue
             os.makedirs(d, exist_ok=True)
             jobs += [(f'{OUT}/common/{c}/x3/{f}', f'{d}/{f}') for f in want]

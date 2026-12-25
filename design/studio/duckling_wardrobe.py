@@ -383,7 +383,7 @@ def loose(build, look, keep, hangs):
     """A hat with a part that hangs: that part is left off while the head is drawn into its shell."""
     def item(f):
         it = hat(build, look, keep)(f)
-        return dict(it, low=without(it, hangs), small={q: hat(partial(build, size=v), look, keep)(f) for q, v in SMALL.items()})
+        return dict(it, low=without(it, hangs), small={q: hat(partial(build, size=v), look, keep)(f) for q, v in SMALL.items() if build is jester})
     return item
 
 

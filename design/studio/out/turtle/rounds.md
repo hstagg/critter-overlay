@@ -45,3 +45,7 @@ A cold reader (told nothing) and a critic (every picture round the shell's edge)
 
 Left: a dotted line along the belly plate under the chin in `loaf-up` 19 and `wake_up` 46-48 (two or three pictures, not to be seen at real size); landing puffs that
 look a little like bones when enlarged; the bow tie comes out from behind the rim in one picture.
+
+The clothes had a judge of their own, who failed both films: the jester's hat and the bow tie were there all at once as the head came out, and the duckling's cape hung across
+the front of its legs. Now the horns come up in three steps, the bow tie slides out from under the chin, and the cape hangs either side of the feet. The same judge passed both.
+Left: the hem of a cape is cut flat where it meets the floor when the duckling sits (the cut is made in the shared drawing code), and seen from the side its front corner is square.
