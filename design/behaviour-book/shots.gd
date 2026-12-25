@@ -2,7 +2,7 @@ extends SceneTree
 ## Pictures and a short film of the built Behaviour Book, in the real Settings
 ## window with a stand-in game behind it (godot/book_page_test.gd's), part-way
 ## through being filled. It opens a window, so it runs on the test VM:
-##   godot --path godot --script <repo>/design/behaviour-book/shots.gd -- OUT [film|big|found]
+##   godot --path godot --script <repo>/design/behaviour-book/shots.gd -- OUT [film|big|found|quick]
 ## Writes OUT/<theme>-<view>.png, and with film OUT/film/NNNN.jpg at 24 a second:
 ## for the film add --fixed-fps 48 to Godot's own flags, so it is at true speed
 ## however slowly the machine draws. With big: only the times and memory of
@@ -61,6 +61,12 @@ func _initialize() -> void:
 		else:
 			await _found()
 		print("SHOTS done, %d" % shot)
+		quit()
+		return
+	if "quick" in OS.get_cmdline_user_args():   # the dark pictures alone
+		Palette.theme = "dark"
+		await _theme("dark")
+		preload("res://critters/dragon.gd").finish_reading()
 		quit()
 		return
 	for t in ["dark", "light"]:
