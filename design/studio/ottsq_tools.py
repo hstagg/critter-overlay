@@ -142,7 +142,7 @@ class Book(dict):
 ROUND = ('yawn', 'sneeze', 'wake_up', 'stretch', 'chitter', 'acorn', 'pickup', 'held', 'let-go', 'air', 'land', 'wall-off')
 
 
-DROWSY = ('settle', 'fall-asleep', 'sit_together-a-in', 'sit_together-b-in', 'sit_together-a-loop', 'sit_together-b-loop')      # falling asleep: the only half-shut eyes that may linger
+DROWSY = ('settle', 'panda_snuggle-b-in', 'fall-asleep', 'sit_together-a-in', 'sit_together-b-in', 'sit_together-a-loop', 'sit_together-b-loop')      # falling asleep: the only half-shut eyes that may linger
 
 
 def faces(clips, poses):

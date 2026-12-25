@@ -10,6 +10,7 @@ drawings' (godot/art/wear), whose units are the kit's. Y is up from the skull's 
 import importlib
 import itertools
 import math
+import re
 import os
 import sys
 import types
@@ -290,6 +291,21 @@ OWN = dict(otter=('shell_clip', 'kelp_scarf'), squirrel=('acorn_cap', 'acorn_pen
 FOR = lambda sp: ('aviator_cap', 'disco_headphones', 'confetti_crown', 'baseball_cap', 'frog_hood', 'bow_tie') + OWN[sp]
 
 
+class Own(Wardrobe):
+    """The kit's, and one more kind of thing: a globe round the head, the same from every side."""
+    def place(self, name, r):
+        if self.items[name]['kind'] == 'globe':
+            return 0, 0, *seen(r, 'head')[:2], 0, False
+        return super().place(name, r)
+
+    def view(self, name, yaw, pitch, zoom):
+        if self.items[name]['kind'] != 'globe':
+            return super().view(name, yaw, pitch, zoom)
+        if (name, zoom) not in self.views:
+            self.views[name, zoom] = self.items[name]['picture'](zoom)
+        return self.views[name, zoom]
+
+
 def wardrobe(sp):
     f, items = FIT[sp], {**WORN[sp], **{n: ITEMS[n](FIT[sp]) for n in FOR(sp)}}
     items['scarf'] = dict(items['scarf'], low=dict(items['scarf'], scene=scarf(*f['neck'], f['chest'], end=False)))
@@ -300,8 +316,8 @@ def wardrobe(sp):
     items.update({f'{n}-e{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('ends', ()))})
     items.update({f'{n}-{i + 1}n': q for n, it in items.items() for i, q in enumerate(it.get('down', ()))})
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
-    w = Wardrobe(items)
-    w.floor, w.lows = f['floor'], {}
+    w = Own(items)
+    w.floor, w.lows, w.middles = f['floor'], {}, {}
     return w
 
 
@@ -342,6 +358,7 @@ def level(clip, rs):
 # These are not the same from left and right. The game mirrors a critter that faces left, so its picture is mirrored but these are drawn as
 # they really hang: or they jump across at the end of every turn.
 SIDED = ('shell_clip', 'kelp_scarf', 'scarf', 'tricorn', 'toy_sword', 'jester_hat', 'astronaut_helmet')
+POINTED = ('tricorn', 'jester_hat', 'viking_helmet')                            # hats whose far points come and go as the picture changes: they change it less often
 FLIP = lambda im: im.transpose(Image.FLIP_LEFT_RIGHT)
 
 
@@ -350,11 +367,11 @@ def mirrored(r):
     return dict(r, head=(-x, y, z, w, -yaw, pitch, -tilt), neck=(-a, b, c, d, -e, f, -g), crown=(-r['crown'][0], *r['crown'][1:]))
 
 
-def steady(wd, m, rs, k, zoom, loop):
+def steady(wd, m, rs, k, zoom, loop, part='neck'):
     """Record k for a thing that hangs well away from the neck, such as a sword. It has one picture for every STEP degrees, so each change of picture
     would show as a hop. Here a picture stays until it is well out of date, and is moved by what the rounding leaves out. Not in a fast turn, which needs neither."""
     on = lambda a, was, slow: was if slow and abs(a - was) <= 0.8 * STEP else round(a / STEP) * STEP
-    turns = [seen(r, 'neck') for r in rs]
+    turns = [seen(r, part) for r in rs]
     last = turns[0][4:6]
     was = tuple(round(a / STEP) * STEP for a in last)
     for i in [*range(len(rs) * loop), *range(k + 1)]:                           # a loop starts with the picture that it ends with
@@ -362,7 +379,12 @@ def steady(wd, m, rs, k, zoom, loop):
         slow = max(abs(a - b) for a, b in zip(now, last)) < 0.4 * STEP
         was, last = tuple(on(a, b, slow) for a, b in zip(now, was)), now
 
-    def middle(yaw, pitch):
+    def middle(*at):
+        if (m, *at, zoom) not in wd.middles:
+            wd.middles[m, *at, zoom] = _middle(*at)
+        return wd.middles[m, *at, zoom]
+
+    def _middle(yaw, pitch):
         im, x, y = wd.view(m, yaw, pitch, zoom)
         a = np.asarray(im)[:, :, 3] / 255.0
         if a.sum() < 1:
@@ -373,28 +395,52 @@ def steady(wd, m, rs, k, zoom, loop):
     round_it = [(middle((a + i) * STEP, (b + j) * STEP), (u if i else 1 - u) * (v if j else 1 - v)) for i in (0, 1) for j in (0, 1)]
     here, q = middle(*was), math.radians(lean)
     sizes = [here[0], *(c[0] for c, _ in round_it)]
-    if slow and max(sizes):
+    if slow and max(sizes) and part == 'neck':                                    # a hat is on the crown, not away from it
         alike = min(1.0, max(0.0, 4 * min(sizes) / max(sizes) - 2))             # a sword half behind the body has its middle elsewhere
         dx, dy = alike * (sum(c * f for c, f in round_it) - here)[1:]
         x, y = x + dx * math.cos(q) + dy * math.sin(q), y - dx * math.sin(q) + dy * math.cos(q)
     R = rot(0, 0, lean) @ rot(0, was[1]) @ rot(was[0])                           # as the record has it: its tilt is about its own nose
-    return dict(rs[k], neck=[x, y, z, w, *(math.degrees(a) for a in (math.atan2(R[0, 2], R[2, 2]), math.asin(R[1, 2]), math.atan2(-R[1, 0], R[1, 1])))])
+    return dict(rs[k], **{part: [x, y, z, w, *(math.degrees(a) for a in (math.atan2(R[0, 2], R[2, 2]), math.asin(R[1, 2]), math.atan2(-R[1, 0], R[1, 1])))]})
+
+
+USES = ['ottsq_wardrobe2', 'ottsq_wear', 'kitten_wear']                          # the modules a wardrobe is made with, for kit_export.py
+
+
+def names(wd):
+    """Everything there is to wear, for kit_export.py: the game's name, and the pieces of it here, the one behind first."""
+    base = [n for n in wd.items if not n.endswith(('+', '-low')) and not re.search(r'-(e?\d+n?)$', n)]
+    return {'beanie' if n == 'hat' else n: [n + '+'] * (n + '+' in wd.items) + [n] for n in base}
+
+
+def shape(wd, n, mod, clip, k, rs):
+    """The name of the drawing of n for picture k of a clip."""
+    c = mod.CLIPS[clip]
+    if clip not in wd.lows:
+        wd.lows[clip] = dict(level=level(c, rs), floor=under(rs, wd.floor, c.loop), ends=[sum(q) for q in zip(*(under(rs, wd.floor * h, c.loop, 2) for h, _ in ENDS))])
+    q = {a: v[k] for a, v in wd.lows[clip].items()}
+    for v, tag in ((q['level'], '-%dn' if 'nap' in (c.a, c.b) else '-%d'), (q['level'], '-%d'), (q['ends'], '-e%d'), (q['floor'], '-low')):
+        t = n + (tag % v if '%' in tag else tag)
+        if v and t in wd.items:
+            return t
+    return n
+
+
+def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
+    """How n hangs on picture k of a clip, here and in the game (kit_export.py): (the drawing's name, the record to hang it by). rs: the
+    clip's records, mirrored if `left`."""
+    if 'neck' not in rs[k] or n.endswith('+'):
+        return n, rs[k]
+    m = shape(wd, n, mod, clip, k, rs)
+    if n in POINTED:
+        return m, steady(wd, m, rs, k, zoom, bool(mod.CLIPS[clip].loop), 'head')
+    if not wd.items[n].get('shapes'):
+        return m, rs[k]
+    body = [dict(e, neck=[*e['neck'][:6], 0.4 * e['neck'][6]]) for e in rs]      # it lies on the body, which leans less than the neck
+    return m, steady(wd, m, body, k, zoom, bool(mod.CLIPS[clip].loop))
 
 
 def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look='common', mod=None, left=False):
     """left: the picture will be shown mirrored."""
-    def shape(n):
-        """The name of the drawing of n for this frame."""
-        c = mod.CLIPS[clip]
-        if clip not in wd.lows:
-            wd.lows[clip] = dict(level=level(c, rs), floor=under(rs, wd.floor, c.loop), ends=[sum(q) for q in zip(*(under(rs, wd.floor * h, c.loop, 2) for h, _ in ENDS))])
-        q = {a: v[k] for a, v in wd.lows[clip].items()}
-        for v, tag in ((q['level'], '-%dn' if 'nap' in (c.a, c.b) else '-%d'), (q['level'], '-%d'), (q['ends'], '-e%d'), (q['floor'], '-low')):
-            t = n + (tag % v if '%' in tag else tag)
-            if v and t in wd.items:
-                return t
-        return n
-
     r = rs[k]
     K.size(r['px'] / 0.75)                                                       # the kit keeps the size of the model loaded last
     s = K.PX * zoom
@@ -402,11 +448,9 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look
     O.paste(sh, O.frame_png(mod, clip, k, look, zoom), r, box, zoom)
     for n in wear:
         turned = left and n in SIDED
-        for m in ([n + '+'] if n + '+' in wd.items else []) + [shape(n)]:
-            q = mirrored(r) if turned else r
-            if wd.items[n].get('shapes'):                                        # it lies on the body, which leans less than the neck
-                body = [dict(e, neck=[*e['neck'][:6], 0.4 * e['neck'][6]]) for e in rs]
-                q = steady(wd, m, [mirrored(e) for e in body] if turned else body, k, zoom, bool(mod.CLIPS[clip].loop))
+        use = [mirrored(e) for e in rs] if turned else rs
+        for q in ([n + '+'] if n + '+' in wd.items else []) + [n]:
+            m, q = hung(wd, q, mod, clip, k, use, turned, zoom)
             if turned:
                 sh = FLIP(sh)
                 wd.lay(m, sh, q, (box[0] - sh.width / s - 2 * box[0], box[1], -box[0], box[3]), zoom)

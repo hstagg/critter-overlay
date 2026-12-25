@@ -10,7 +10,6 @@ var slide_in := 4.0               # s of walking before the next one
 
 func _define() -> void:
 	species = "otter"
-	shape = "otter"
 	speed_range = Vector2(46.0, 56.0)      # it was drawn at 50 px a second
 	super()
 

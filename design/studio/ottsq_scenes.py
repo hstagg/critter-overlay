@@ -154,6 +154,20 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
         one(f'sit_together-{s}-loop', 3.0, [(0, LEAN), (3.0, LEAN)], reach=r_l, own=HANDS, a='lean', b='lean', loop=True, over=slow(off, more))
         one(f'sit_together-{s}-out', 1.0, [(0, LEAN), (open_, dict(lid_l=0.35, lid_r=0.45)), (open_ + 0.32, si(head=(0, 5, -2), chest=(0, 3, 0), hpitch=10.0, **lids(0.0))), (1.0, SIT)], reach=r_l, own=HANDS, a='lean', over=blink(0.78))
 
+    # --- a panda comes to lean on you (panda_scenes.py, panda_snuggle-a: its weight arrives at 2.05, and it is asleep by 3.0) ----------------
+    HELD = but(LEAN, happy=0.85)
+    poses['snug-b'] = HELD
+    rock = si(lean=-5.0, chest=(-4, -3, 0), head=(-9, -4, 0), hroll=-7.0, hyaw=12.0, look=(2.0, 0.0), wide=1.12, **ears(-8))
+    one('panda_snuggle-b-in', 3.4, [(0, SIT), (0.28, si(hyaw=30.0, look=(4.0, 0.0), wide=1.08, head=(1, 2, 0))), (0.85, {}), (1.15, si(hyaw=10.0, look=(1.0, 0.0), head=(0, 1, 0))), (1.55, si(hyaw=26.0, look=(4.0, 1.0), head=(1, 1, 0), hpitch=-3.0)),
+                                    (2.0, {}), (2.2, rock), (2.42, {}), (2.85, but(PAST, happy=0.0, **lids(0.35))), (3.4, HELD)], reach=r_l, own=HANDS, b='snug-b', over=blink(0.95))
+
+    def dozing(t):                                                      # the panda nuzzles in at 1.7: it answers a fifth of a second behind
+        v = float(K.ease(t / 1.9)) if t < 1.9 else 1 - float(K.ease((t - 1.9) / 2.1))
+        n = bump(t, 1.95, 2.95)
+        return dict(breath=v, chest=(1.0 * n, v, 0), head=(0.4 * v + 2.5 * n, 1.6 * v - 2.0 * n, 0), hroll=4.0 * n - v, fl=(0, v, 0), fr=(0, v, 0), tail=(0, 0, 3 * bump(t, 2.1, 3.0), 10 * bump(t, 2.2, 3.2)))
+    one('panda_snuggle-b-loop', 4.0, [(0, HELD), (4.0, HELD)], reach=r_l, own=HANDS, a='snug-b', b='snug-b', loop=True, over=dozing)
+    one('panda_snuggle-b-out', 1.6, [(0, HELD), (0.4, dict(happy=0.2, lid_l=0.4, lid_r=0.5)), (0.8, si(hyaw=30.0, look=(3.0, 0.0), head=(1, 3, 0), hpitch=5.0, **lids(0.0))), (1.15, {}), (1.6, SIT)], reach=r_l, own=HANDS, a='snug-b', over=blink(1.0))
+
     # --- bonk ----------------------------------------------------------------------------------------------------------------------------------
     BONK = meet(st(head=(0, 0, 8), hyaw=66.0, hpitch=-14.0, chest=(0, -2, 2), fat=1.04, tight=1.0, **lids(1.0)), line[0] - 4)
     poses['bonk'] = BONK
