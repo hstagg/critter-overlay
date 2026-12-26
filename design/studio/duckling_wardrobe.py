@@ -427,6 +427,13 @@ def low_bow(s, R, f):
     W.bow_tie(s, R, dict(f, neck=(rx, rz + 2, drop + 11)))
 
 
+def short_tie(s, R, f):
+    """The baby turtle's: its knot out in front of its chin, and short, or all that showed was the tip."""
+    import pu_wardrobe as P
+    rx, rz, drop = f['neck']
+    P.necktie(s, R, dict(f, neck=(rx, rz + 12, drop + 8)), end=0.5)
+
+
 def drape(s, R, centre, r, front, hem, at=(0, 0, 0), k=6):
     """Cloth over a round thing: an egg round it, open in front of `front` and below `hem`, each a (way, how far) from its middle."""
     s.egg('cape', R @ (v3(centre) + v3(at)), r, R, part='cape', rest=((0, 0, 0), r), cut=[(unit(v3(w)), d, 3.0) for w, d in (front, hem)])
@@ -701,6 +708,9 @@ def wardrobe(sp, names=None):
         items.update({n: it for n, it in borrowed(f).items() if names is None or n in names})
     if f['tuft'] and 'bow_tie' in items:
         items['bow_tie'] = necklace(low_bow, W.BOW, ['bow', 'knot'])(f)
+    if SHELLS.get(sp, 1) < 1 and 'necktie' in items:
+        import pu_wardrobe as P
+        items['necktie'] = necklace(short_tie, P.TIE, ['collar', 'blade', 'knot'], ('blade',))(f)
     if 'astronaut_helmet' in items:
         c, r = f['dome']
         items['astronaut_helmet+'] = W2.WITH['astronaut_helmet'](dict(f, dome=(c, tuple(v + 0.8 * f['tuft'] for v in r))))                 # room in it for the tuft
@@ -728,9 +738,10 @@ AIR = ('held', 'pick_up', 'set_down', 'look_down', 'falling', 'flung', 'let_go',
 
 ROOMY = {'mushroom_hat': (1.06, 1.25), 'propeller_cap': (1.12, 1.35), 'mortarboard': (1.08, 1.35), 'party_hat': (1.35, 1.15), 'halo': (1.1, 1.0)}         # on a duckling: how much wider, how much higher
 RAISE = {'cherry_clip': 9.0, 'plaster': 8.0, 'flower_clip': 6.0}                    # units
-LONG = ('necktie', 'bandana')
+LONG = ('bandana',)
 HOODS = ('frog_hood', 'dino_hood', 'bear_hood')
 BULKY = HOODS + ('disco_headphones', 'headphones', 'flower_bonnet', 'monocle-l', 'monocle-r')      # not worn in the shell: their edges lay across its lip and its paws
+OVER = HOODS + ('disco_headphones', 'headphones', 'flower_bonnet')                               # over the edge of the shell: their near side was cut away by it
 STANDS = ('devil_horns', 'bee_antennae')
 THIN = ('bell_collar', 'heart_tag', 'lucky_charm', 'pearl_necklace', 'bead_necklace')
 
@@ -829,7 +840,7 @@ def hung(wd, n, mod, clip, k, rs, left=False):
         x, y = mid[0] - r['crown'][0], mid[1] - r['crown'][1]
         x, y = x * math.cos(lean) - y * math.sin(lean), x * math.sin(lean) + y * math.cos(lean)          # as the hat has it, before it leans
         return f"{n},{round(x / 4) * 4},{round(y / 4) * 4},{round(r['chest'][4] / 5) * 5},{round(r['chest'][5] / 8) * 8}", r, HATS, None       # it can be seen in the doorway and against the head, and nowhere else
-    return n, r, TOP if n in STANDS and abs(r['head'][4]) < 60 or wd.dome and n in HOODS else HATS, None          # thin things that stand up: with the head in front of the shell, all of them is in front of it
+    return n, r, TOP if n in STANDS and abs(r['head'][4]) < 60 or wd.dome and n in OVER else HATS, None          # thin things that stand up: with the head in front of the shell, all of them is in front of it
 
 
 def cut_off(layer, floor, r, box, zoom):
