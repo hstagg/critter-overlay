@@ -104,7 +104,8 @@ ready. You can also check from Settings › App.
 
 Settings › Apps › Installed apps › Critter Overlay › Uninstall. It asks
 whether to delete your Collection, berries and settings too; the default
-keeps them, so a reinstall picks up where you left off.
+keeps them, so a reinstall picks up where you left off. The full edition and
+any codes are kept whichever you choose.
 
 ## Something wrong?
 
