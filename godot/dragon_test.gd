@@ -418,6 +418,16 @@ func _init() -> void:
 	d.tick(0.01)
 	check(Dragon.loaded().has("midnight/" + d.cur) and d.sheet.texture != null, "and loaded again when it is next drawn")
 
+	# A clip that goes round something has a near layer, and it lets go of its sheet when it is over: a hidden layer that
+	# kept it held up to 32 MB for the rest of the visit, where loaded() could not see it.
+	d._show("act-hoard", 0)
+	var hoard: WeakRef = weakref(d.near.texture)
+	check(hoard.get_ref() != null, "the hoard has a near layer")
+	d._show("sit", 0)
+	Dragon.sweep(Dragon.now_s() + 61.0)
+	check(hoard.get_ref() == null, "and its sheet goes a minute after the hoard is over")
+	d._show("sit", 0)
+
 	# A preview draws the colour it is asked for.
 	var v = CritterView.make("dragon", 104, 96, 0.9, "sit", false, -1, [], false, {}, "imperial")
 	get_root().add_child(v)

@@ -353,8 +353,15 @@ func to_critter(screen_pt: Vector2) -> Vector2:
 func _critter_box() -> Rect2:
 	# The critter's hit box in window pixels: where it stands, which is also
 	# the middle a sliding critter tumbles about (so less its feet's shift).
+	if not critter.clickable():
+		return Rect2(Vector2(-1e6, -1e6), Vector2.ZERO)
 	var box: Rect2 = track.get_global_transform() * critter.hit_rect()
 	box.position -= tumble_shift(foot_drop, critter.rotation)
+	# Lent to the dragon's window for a scene (dragon_pairs.gd): the pointer is
+	# still told in this one.
+	var drawn_in := track.get_window() if win != null and track.is_inside_tree() else win
+	if drawn_in != win:
+		box.position += Vector2(drawn_in.position - win.position)
 	return box
 
 

@@ -1488,6 +1488,11 @@ func hit_rect() -> Rect2:
 	return Rect2(position + Vector2(x0, (b.position.y - base_pt.y) * k), Vector2(w, b.size.y * k + 4.0))
 
 
+func clickable() -> bool:
+	# Whether it is drawn where it stands (hit_rect), so a click there is its own.
+	return true
+
+
 func region_rect() -> Rect2:
 	# Everything drawn this frame, in window pixels, wherever springs, squash
 	# and stretches have put the parts. host.gd keeps the click-through hole
