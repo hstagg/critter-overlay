@@ -269,7 +269,8 @@ func _initialize() -> void:
 	w = Kept.Win.new()
 	w.main = game
 	w.pages = Pages.new(w)
-	book = w.pages.book
+	book = load("res://gui/book_page.gd").new(w)   # the pages and the list themselves; the album over them is book_layouts_test.gd's
+	w.pages.book = book
 	root.add_child(w)
 
 	# The way in: a tab of the Collection, both ways.
@@ -345,6 +346,10 @@ func _initialize() -> void:
 	book.by = {"critter": "squirrel"}
 	w.rebuild(false)
 	await come()
+	check(book.stage.stands[0].species == "hedgehog", "but one never met stays unmet: whoever earned the page shows")
+	eco.collection["squirrel:common"] = {"count": 1, "first": 1766000000}
+	w.rebuild(false)
+	await come()
 	check(book.stage.stands[0].species == "squirrel" and says("Albino hedgehog"), "a squirrel clicked is a squirrel shown, and the stamp says who earned it")
 	check(book._with(Book.page("pair:sniff"), ["kitten:rare", "rabbit:common"], "otter")[1] == "rabbit:common" and book._with(Book.page("pair:sniff"), ["kitten:rare", "rabbit:common"], "rabbit")[0] == "kitten:rare", "in a scene for two it takes one place, or the one it has")
 	eco.book.erase("move:nap")
@@ -399,6 +404,12 @@ func _initialize() -> void:
 	w.rebuild()
 	check(press("New  2") and list_rows() == 2 and press("Next") and list_rows() == 2, "the new ones stay listed while each is looked at")
 	check(book.stage.size_flags_horizontal == Control.SIZE_SHRINK_CENTER, "a wider page does not stretch the scene")
+
+	# Looked for in a chapter that has it not, a page is found in the others.
+	book.open_list({"chapter": "habits"})
+	field = _walk(w).filter(func(n): return n is LineEdit)[0]
+	field.text_changed.emit("take-off")
+	check(list_rows() > 0 and says(Book.page("move:takeoff").name) if Book.has("move:takeoff") else list_rows() > 0, "Find goes past the chapter it is typed in when that has none")
 
 	# A list the words emptied says so, and says when it is no longer empty.
 	book.open_list({})

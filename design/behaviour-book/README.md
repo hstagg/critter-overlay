@@ -17,12 +17,74 @@ Settings window (on the test VM).
 
 | | What it is | For | Against |
 |---|---|---|---|
-| **A, the open book** (picked) | A cover beside the contents. Anything clicked opens two facing pages: a list on the left, one page on the right. | The only one where a new player found "everything a rabbit does" unprompted. The front stays one screen at any number of pages. Reads as a book. | One picture at a time. |
+| **A, the open book** (picked from the drawings) | A cover beside the contents. Anything clicked opens two facing pages: a list on the left, one page on the right. | The only one where a new player found "everything a rabbit does" unprompted. The front stays one screen at any number of pages. Reads as a book. | One picture at a time. |
 | B, the stamp album | Chapters as tabs over a wall of picture cards; a card opens a full page. | The prettiest first sight, and the largest picture. | About six cards a screen: 100 rows at 300 pages. Many scenes to draw at once, so the most memory. |
 | C, the spotting sheet | Every page as a line to tick, in three columns, with a card at the side. | Everything in one look, like a bird-spotting list. | Already full at 55 pages; a wall of names with no pictures to chase. |
 
 What A took from the others: B's ladder of stamps, C's idea of one list for the
 whole book.
+
+## Three layouts, played
+
+The drawings above chose A. Later all three were built, each as well as A, and
+played: the real window, worked by clicks and typing from outside (`play.gd`,
+`play.py`), its picture sent back after each. The players are fresh AI readers,
+each told who it is (a child of 7, somebody of 68, a completionist, a programmer,
+a bird-watcher, somebody colour-blind...) and nothing about the page. They are not
+people. Read the numbers as which way things lean, not as a poll.
+
+Everybody did the same in each layout: say what the page is for; find the page a
+missed pop-up was about; the rarest thing seen; two things one critter has not
+done; who is out and what they could do now; a page by its name. Half had
+today's 43 pages, half 400, and the order they met them in was mixed.
+
+**First round, twelve players: A open book, B picture cards, C tick list.** Every
+answer was right in all three, so what counts is how far they had to go and what
+they wanted.
+
+| | presses for five tasks | ease | liking | wanted most | wanted least |
+|---|---|---|---|---|---|
+| A, open book | 11.6 | 8.1 | 8.3 | 5 | 0 |
+| B, picture cards | 8.8 | 8.8 | 8.2 | 5 | 2 |
+| C, tick list | 11.7 | 7.6 | 6.3 | 2 | 10 |
+
+A judge who saw only the results called it for B, weakly, and said what a joined
+one must keep: the list beside the open page (10 of the 12 asked for it), the
+look of a real book (10), a critter or a stamp in one press (9), shadows for what
+is not seen (8), several pages you could see now (7), how far through each
+chapter, critter and stamp (7), and names under the faces (6).
+
+**The album is that join** (`gui/book_album.gd`): A's cover, contents and open
+pages; B's cards, on the first page, over both pages, and small beside an open
+one; C's search that is always there and looks through everything.
+
+**Second round, eight new players: the album against A and B.**
+
+| | presses for five tasks | ease | liking | wanted most | wanted least |
+|---|---|---|---|---|---|
+| **Album** (picked) | 9.1 | 8.5 | 8.6 | 5 | 0 |
+| B, picture cards | 9.2 | 8.6 | 7.8 | 2 | 3 |
+| A, open book | 10.6 | 8.6 | 7.2 | 1 | 5 |
+
+One against one the album was put before A by 7 of 8, and before B by 6 of 8. A
+second judge, again seeing only results: clearly over A, moderately over B, ship
+it. Doubts worth keeping: 6 of 8 can be chance; B's fans like having no first
+page to get past; its fold ran behind the words, which hurt B a little.
+
+**Changed after it.** The fold lies between the cards, not behind them. Typing
+puts the cards found in the open page's place (several had taken the old page
+for the answer). A critter never met says so, not "22 seen". The critters' row has
+its name back, and All, Seen and Not seen stand beside an open page. Cards could
+stay blank: mostly the test bench's doing (one player's frozen window kept the
+next one's pictures waiting), but a picture taken while no window was being drawn
+would have been kept empty, and no longer is.
+
+**Heard and left.** A critter's count is of pages it can be in that anybody has
+filled in: the save has who earned a page's stamp, not everybody who did it.
+
+The other three are on the Admin page (Behaviour Book, Layout). The cards and the
+ticks are left out of a player's build; the open book is what the album is built
+on.
 
 ## Finding your way at 300 pages
 
