@@ -70,10 +70,21 @@ func _ready() -> void:
 	var f := FileAccess.get_file_as_string(_path("update.json"))
 	var d = JSON.parse_string(f) if f != "" else null
 	_store = d if typeof(d) == TYPE_DICTIONARY else {}
+	# A damaged value in it counts as not there: a release that read_release()
+	# would not have made is asked for again.
 	for k in ["bad", "tries"]:
 		if typeof(_store.get(k)) != TYPE_DICTIONARY:
 			_store[k] = {}
-	release = _store.get("release", {}) if typeof(_store.get("release")) == TYPE_DICTIONARY else {}
+		for v in _store[k].keys():
+			if not _store[k][v] is float:
+				_store[k].erase(v)
+	for k in ["rate_until", "last_net"]:   # (GitHub's limits last an hour at most)
+		if not _store.get(k) is float or _store[k] > now_fn.call() + 86400.0:
+			_store.erase(k)
+	var r = _store.get("release")
+	if r is Dictionary and ["version", "page", "url", "sha256"].all(func(k): return r.get(k) is String) and r.get("size") is float \
+			and _is_version(r.version) and (r.url == "" or (r.url.begins_with("http") and _is_sha(r.sha256) and r.size > 0.0)):
+		release = r
 
 
 # --- Pure parts (tested in updater_test.gd) ---------------------------------------
@@ -99,6 +110,14 @@ static func newer(a: String, b: String) -> bool:
 	return false
 
 
+static func _is_version(v: String) -> bool:
+	return RegEx.create_from_string("^\\d+\\.\\d+\\.\\d+$").search(v) != null
+
+
+static func _is_sha(sha: String) -> bool:
+	return sha.length() == 64 and sha.is_valid_hex_number()
+
+
 static func read_release(d, allow_http := false) -> Dictionary:
 	# The newest release as this file uses it, or {} if it is not one to
 	# offer. url is "" when there is no installer to fetch and check (no
@@ -107,7 +126,7 @@ static func read_release(d, allow_http := false) -> Dictionary:
 	if typeof(d) != TYPE_DICTIONARY or d.get("draft", false) or d.get("prerelease", false):
 		return {}
 	var v := str(d.get("tag_name", "")).trim_prefix("v")
-	if RegEx.create_from_string("^\\d+\\.\\d+\\.\\d+$").search(v) == null:
+	if not _is_version(v):
 		return {}
 	var page := str(d.get("html_url", ""))
 	var out := {"version": v, "page": page if page.begins_with("https://") else RELEASES_URL,
@@ -123,7 +142,7 @@ static func read_release(d, allow_http := false) -> Dictionary:
 		var size := int(a.get("size", 0))
 		var sha := digest.trim_prefix("sha256:")
 		var ok_url := url.begins_with("https://") or (allow_http and url.begins_with("http://127.0.0.1"))
-		if ok_url and digest.begins_with("sha256:") and sha.length() == 64 and sha.is_valid_hex_number() and size > 0:
+		if ok_url and digest.begins_with("sha256:") and _is_sha(sha) and size > 0:
 			out.url = url
 			out.size = size
 			out.sha256 = sha
