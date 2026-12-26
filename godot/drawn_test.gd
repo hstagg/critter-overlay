@@ -55,6 +55,7 @@ class Host extends Node:
 	var spin: Node2D
 	var track: Node2D
 	var foot_drop := 50.0
+	var size := 240
 	var win = null
 	var y := 900.0
 	var zoom := 1.0
@@ -95,6 +96,7 @@ func host(id: String, x: float, face := 1, mode := "sit", script = null) -> Host
 	get_root().add_child(h)
 	h.add_child(h.world)
 	var row: Dictionary = Species.row(id)
+	h.size = int(float(row.get("window", 240.0)) * h.zoom)
 	var k = (script if script != null else row.script).new()
 	k.species = id
 	if script != null:
