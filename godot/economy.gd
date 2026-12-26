@@ -704,6 +704,20 @@ func set_dye(species: String, item: String, dye: String) -> void:
 	save()
 
 
+func next_treat(can_come: Callable) -> String:
+	# The critter the next visit was bought for, "" if none can come now. It
+	# stays bought until it has come (treat_came): one switched off since waits.
+	for sp in treats:
+		if can_come.call(sp):
+			return sp
+	return ""
+
+
+func treat_came(species: String) -> void:
+	treats.erase(species)   # the first of them
+	save()
+
+
 func buy_treat(species: String) -> bool:
 	# Calls that species on the next visit. Repeatable. Not a full-only kind's
 	# for free (step 5).

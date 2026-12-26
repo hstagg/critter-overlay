@@ -991,6 +991,11 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 	var tier := keep_tier
 	var bonus := false
 	var rolled := false
+	# A treat calls its critter to the desk (Shop > Treats): not one walking the
+	# edges, and no homemade one comes in its place.
+	var treat: String = economy.next_treat(_can_call) if sp == "" and keep_tier == "" and kind == "roam" and economy != null and demo == "" and not species_fixed else ""
+	if treat != "":
+		sp = treat
 	var asked := sp
 	var custom := Customs.is_custom(sp)
 	if custom and tier == "":
@@ -1002,6 +1007,8 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 		bonus = r[2]
 		rolled = true
 		custom = Customs.is_custom(sp)   # --species=custom:<id>
+		if treat != "" and sp == treat:   # a Legendary visitor may come instead: the treat is for the next one
+			economy.treat_came(treat)
 		# A Common may be a homemade critter instead; a rarer roll never is.
 		if asked == "" and tier == "common" and not species_fixed and sp != "":
 			var c := Customs.pick(_species_weight(), Settings.VISITS, economy.rng)
@@ -1262,13 +1269,11 @@ func _pick_species(tier := "common") -> String:
 	# is any of them, evenly (economy.pick_species). "" when none are on.
 	if species_fixed and not Species.meetable([species], full()).is_empty():
 		return species
-	# A treat calls its species next (Shop > Treats).
-	while economy != null and not economy.treats.is_empty():
-		var called: String = economy.treats.pop_front()
-		economy.save()
-		if Species.has(called) and settings.sp(called, "enabled") and not Species.meetable([called], full()).is_empty():
-			return called
 	return economy.pick_species(tier, _species_weights())
+
+
+func _can_call(sp: String) -> bool:
+	return Species.has(sp) and settings.sp(sp, "enabled") and not Species.meetable([sp], full()).is_empty()
 
 
 func _species_weights() -> Dictionary:
@@ -2715,11 +2720,15 @@ func _group() -> void:
 	# v2.0's timed spawn: a group of one species at random spots.
 	var lo := int(settings.value("focus.timer_min"))
 	var hi := maxi(lo, int(settings.value("focus.timer_max")))
-	var sp := _pick_species()
+	var treat: String = economy.next_treat(_can_call) if not species_fixed else ""
+	var sp := treat if treat != "" else _pick_species()
 	if sp == "":
 		return
 	for i in mini(randi_range(lo, hi), HARD_MAX - hosts.size()):
 		var h = _spawn("roam", ["sit", "walk", "walk"].pick_random(), Vector2(-1, -1), sp)
+		if h != null and treat != "" and h.species == treat:
+			economy.treat_came(treat)
+			treat = ""
 		if h != null and presence.away:
 			h.critter.go_to_sleep()
 

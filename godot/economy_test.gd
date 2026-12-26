@@ -200,6 +200,14 @@ func _init() -> void:
 	var t0: int = e.berries
 	check(e.buy_treat("rabbit") and e.buy_treat("rabbit") and e.berries == t0 - 2 * Wear.TREAT_PRICE, "treats are repeatable, TREAT_PRICE each")
 	check(e.treats == ["rabbit", "rabbit"], "treats queue in order")
+	var queue: Array = e.treats.duplicate()
+	e.treats = ["panda", "rabbit", "panda"]
+	check(e.next_treat(func(_s): return true) == "panda" and e.treats.size() == 3, "a treat is not used up by asking who is next")
+	check(e.next_treat(func(s): return s != "panda") == "rabbit", "one that can't come now does not hold up the rest")
+	check(e.next_treat(func(_s): return false) == "", "none can: nobody is called")
+	e.treat_came("panda")
+	check(e.treats == ["rabbit", "panda"], "one that came is used up, and only once")
+	e.treats = queue
 
 	# --- Visitors bringing presents, and the lucky charm.
 	var g = fresh(path + ".g")
