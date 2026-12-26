@@ -54,6 +54,29 @@ static func floor_fu() -> float:
 	return float(Dragon.info().get("rest_floor", 0.0))
 
 
+static func _side(name: String, b) -> int:
+	# Which side of the dragon (b) the partner stands: -1 left, 1 right.
+	return b.critter.face_shown * int(script_of(name).get("side", 1))   # the ring's walker: in front of it, where it looks
+
+
+static func _gap(name: String, b) -> float:
+	# How far from the dragon it stands, px.
+	var kd = b.critter
+	return (_ring_sep(kd) if name == "dragon_ring" else absf(float(script_of(name).stand[0]))) * kd.px() * kd.zoom
+
+
+static func fits(name: String, b) -> bool:
+	# Whether there is room for the partner on its side of the dragon (b), which may go on for a hop before it lands. At
+	# an edge of the screen the partner had to stand in the dragon, and what they play with was past the edge.
+	var kd = b.critter
+	var on: float = kd.cycle_px / 3.0 * kd.face_shown if kd.cur == "walk" else 0.0
+	for x in [kd.position.x, kd.position.x + on]:
+		var to: float = x + _side(name, b) * _gap(name, b)
+		if to < b.world.left_x or to > b.world.right_x:
+			return false
+	return true
+
+
 static func setup(p) -> void:
 	# pairs.gd's _start: the partner (p.a) walks to the dragon (p.b).
 	if p.name == "dragon_ring":
@@ -62,8 +85,8 @@ static func setup(p) -> void:
 	var sc := script_of(p.name)
 	var kd = p.b.critter
 	var k: float = kd.px() * kd.zoom
-	p.side = kd.face_shown * int(sc.side)
-	p.gap = absf(float(sc.stand[0])) * k
+	p.side = _side(p.name, p.b)
+	p.gap = _gap(p.name, p.b)
 	p.set_meta("dy", float(sc.stand[1]) * k)
 	p.length = clip_seconds(p.name) + float(sc.after)
 	p.set_meta("props", [])
@@ -248,8 +271,8 @@ static func finish(p) -> void:
 		if is_instance_valid(p.b):
 			p.b.critter.set_unseen(false)
 		return
-	if is_instance_valid(p.b):
-		p.b.critter.path_scale = Vector2.ONE
+	# Cut short up in the air, the dragon flies the rest of its way as it was: its path_scale is its own to put back,
+	# when that clip is over (dragon.gd _start).
 	for pr in p.get_meta("props", []):
 		pr.gone = true
 
@@ -277,7 +300,7 @@ static func reach(p, zoom: float) -> float:
 	# How near the walker has to get. The dragon stops only between hops, so it comes within half of one.
 	if p.name == "dragon_ring":
 		var k = p.a.critter
-		return k.cycle_px / 3.0 * 0.55
+		return k.stops_within()
 	if has(p.name):
 		return 14.0 * zoom   # near enough: a rabbit's hop overshoots a nearer mark back and forth
 	return 5.0 * zoom
@@ -290,8 +313,8 @@ static func _ring_sep(kd) -> float:
 
 static func _ring_setup(p) -> void:
 	var kb = p.b.critter
-	p.side = kb.face_shown                 # in front of it, where it looks
-	p.gap = _ring_sep(kb) * kb.px() * kb.zoom
+	p.side = _side(p.name, p.b)
+	p.gap = _gap(p.name, p.b)
 	p.length = 600.0                       # it ends itself (_ring)
 	p.set_meta("dy", 0.0)
 	p.set_meta("done", {})
