@@ -1292,6 +1292,8 @@ func _arrive() -> void:
 	if h == null:
 		return
 	var k = h.critter
+	if k.has_method("make_entrance") and k.make_entrance():
+		return   # the unicorn comes its own way (arrival.gd)
 	k.facing = 1 if from_left else -1
 	k.want_facing = k.facing
 	if "face_shown" in k:

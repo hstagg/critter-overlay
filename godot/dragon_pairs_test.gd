@@ -70,7 +70,7 @@ class Host extends Node:
 		return Vector2(critter.position.x, y)
 
 
-func host(sp: String, x: float, face: int) -> Host:
+func host(sp: String, x: float, face: int, script = null) -> Host:
 	var h := Host.new()
 	h.species = sp
 	h.world = World.new()
@@ -80,7 +80,7 @@ func host(sp: String, x: float, face: int) -> Host:
 	h.add_child(h.spin)
 	h.spin.add_child(h.track)
 	var row: Dictionary = Species.row(sp)
-	var k = row.script.new()
+	var k = (script if script != null else row.script).new()
 	k.species = sp
 	k.idles = row.get("idles", [])
 	if sp == "dragon":
@@ -163,6 +163,41 @@ func play(pairs: Pairs, hosts: Array, p, limit: float, nip := false) -> Dictiona
 	return seen
 
 
+func drawn_halves(pairs: Pairs) -> void:
+	# The critters drawn anew with a half of their own (DragonPairs.DRAWN): it waits in its pose, plays every clip in order and by the dragon's
+	# clock, never leaves its place, turns as often as the half says, and the dragon does all it does with today's. Their drawings are not in git.
+	for n in DragonPairs.DRAWN:
+		var d: Array = DragonPairs.DRAWN[n]
+		var folder := "res://art/drawn/%s/clips.json" % d[0]
+		var there: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder)).clips if FileAccess.file_exists(folder) else {}
+		if not d[2].all(func(c): return there.has(c)):
+			print("  %s: the %s's own half is not checked, its drawings are not here" % [n, d[0]])
+			continue
+		var sc := DragonPairs.script_of(n)
+		for face in [1, -1]:
+			for from in [-220.0, 220.0]:
+				var a := host(d[0], 1300.0 + from, 1, load("res://critters/%s_drawn.gd" % d[0]))
+				var b := host("dragon", 1300.0, face)
+				for i in 30:
+					a.critter.tick(dt)
+					b.critter.tick(dt)
+				pairs.cool.clear()
+				pairs._start(n, a, b, 1.0)
+				var p = pairs.active[-1]
+				var seen := play(pairs, [a, b], p, 90.0)
+				var how := "%s (drawn, facing %d, from %d)" % [n, face, from]
+				check(not p in pairs.active and p.stage == "act", "%s: they get together and it ends (%s, %.1f s)" % [how, p.stage, seen.t])
+				var own: Array = seen.a.filter(func(c): return c in d[2])
+				check(own == d[2], "%s: it plays its half in order (%s)" % [how, own])
+				check(d[1] + "-rest" == seen.a[seen.a.find(d[2][0]) - 1], "%s: from the pose it waits in (%s)" % [how, seen.a.slice(0, seen.a.find(d[2][0]) + 1)])
+				check(DragonPairs.CLIPS[n] in seen.b and seen.faces.size() == 1, "%s: the dragon does its own" % how)
+				check(seen.drift <= 12.0 and seen.jump <= 45.0, "%s: it keeps its place (%.0f px) and never jumps (%.0f px)" % [how, seen.drift, seen.jump])
+				check(seen.props == sc.get("props", []).size(), "%s: the props come (%d)" % [how, seen.props])
+				check(not a.critter.paired and not b.critter.paired and a.critter.scene == "" and a.track.get_parent() == a.spin, "%s: both let go (%s)" % [how, a.critter.scene])
+				a.queue_free()
+				b.queue_free()
+
+
 func _init() -> void:
 	var pairs := Pairs.new()
 
@@ -240,6 +275,7 @@ func _init() -> void:
 			check(not a.critter.paired and not kd.paired, "%s: both let go" % n)
 			a.queue_free()
 			b.queue_free()
+	drawn_halves(pairs)
 	# The props fade after the pair.
 	for i in 60:
 		pairs.props_left = DragonPairs.tick_left(pairs.props_left, dt)

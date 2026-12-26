@@ -12,6 +12,7 @@ const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Pairs := preload("res://pairs.gd")
+const DragonPairs := preload("res://dragon_pairs.gd")
 const Book := preload("res://book.gd")
 const Wear := preload("res://wear.gd")
 const Onboarding := preload("res://gui/onboarding.gd")
@@ -1642,6 +1643,7 @@ func drawn_kinds() -> Array:
 
 
 var _kinds := []
+var _colour := 0                  # the unicorn's next arrival's
 
 
 func drawn_script(sp: String):
@@ -1657,7 +1659,8 @@ func drawn_shape(sp: String, version := "") -> String:
 func drawn_scenes(sp: String) -> Array:
 	# The scenes it has a half of.
 	var clips: Dictionary = _drawn().about(drawn_shape(sp)).clips
-	return Pairs.PAIRS.keys().filter(func(n): return ["-a", "-b", "-a-in", "-b-in"].any(func(e): return clips.has(n + e)))
+	return Pairs.PAIRS.keys().filter(func(n): return ["-a", "-b", "-a-in", "-b-in"].any(func(e): return clips.has(n + e)) \
+		or (DragonPairs.DRAWN.has(n) and DragonPairs.DRAWN[n][0] == sp and DragonPairs.DRAWN[n][2].all(func(c): return clips.has(c))))
 
 
 func _drawn():
@@ -1849,6 +1852,14 @@ func run_drawn(what: String) -> void:
 					clear_all()
 					drawn_scene(n))
 				i += 1
+		"arrival":
+			var colours := Species.variants("unicorn")
+			_drawn_swap(true)
+			var u = main._spawn("roam", "sit", c, "unicorn", "legendary", "", colours[_colour % colours.size()])
+			_drawn_swap(drawn_on)
+			_colour += 1                     # the next colour each time
+			if u != null and not (u.critter.has_method("make_entrance") and u.critter.make_entrance()):
+				main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "There is no room for its arrival on this screen, or its drawings are not in this build.")
 		"looks":
 			for i in 3:
 				new_one(c + Vector2(140 * (i - 1), 0), "sit", true, drawn_sp, ["common", "rare", "epic"][i])

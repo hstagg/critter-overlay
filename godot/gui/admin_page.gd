@@ -210,6 +210,9 @@ func checks() -> Array:
 		["New drawings", "drawn_heads", "The head as it turns", "Run: the new kitten twice, its old head on the left and its new one on the right. They look about, wash and walk, half a minute in all. The right one's head should not seem to shrink when it looks aside, nor swell when it looks back. If the left one is better, say so: it is one switch.", "drawn:heads"],
 		["New drawings", "drawn_perks", "Dances, flies and celebrates", "Run: the new critter does what three of the hats bring. It kneads to the beat; it takes off, stays up with its tail for a propeller, and comes down where it stood; it jumps into the confetti, which starts as it looks up, and swats at a piece.", "drawn:perks"],
 		["New drawings", "drawn_scenes", "Every new scene", "Run: two at a time, every scene it has a half of, 20 seconds each, with another of its kind or the kind the scene is for. Noses meet, paws land, the one that walked over is in front.", "drawn:scenes"],
+		["New drawings", "drawn_arrival", "The unicorn's arrival", "Run: a glint high up; it gallops out of it down a road of rainbow, small at first, lands in a ring of stars, stands up with its horn alight and says hello. Its light comes up as it lands. Click through the rainbow: what is behind it gets the click. Catch the unicorn on its way: it is in your hand, the right size, and the rainbow is gone. Each Run is the next colour.", "drawn:arrival"],
+		["New drawings", "drawn_campfire", "The panda at the dragon's fire", "Run: the panda sits down by the dragon, shivers, jumps as the fire takes, shuffles up to it, warms its paws and nods off. Its paws stay on the ground and it is clear of the flames.", "drawn:scene:dragon_campfire@panda"],
+		["New drawings", "drawn_aurora", "The unicorn rides the rainbow", "Run: it hops on to the dragon's back, rides the loop with its hooves on it, hops off where it got on, turns round and thanks it.", "drawn:scene:dragon_aurora@unicorn"],
 		["New drawings", "drawn_looks", "Its three looks", "Run: Common, Rare and Epic. A patch on one side (the calico) stays on that side when it turns round.", "drawn:looks"],
 		["New drawings", "drawn_wear", "What it wears", "Run: one sits, one walks, one lies down, each in a hat, a neck thing and glasses, as far as they are drawn for it. They turn with the head, the scarf goes under the chin, and a washing paw passes in front of the hat.", "drawn:wear"],
 		["New drawings", "drawn_climb", "Climbing", "Run: one goes up the right wall and lands on the ledge near the top, one goes down tail first. Neither is turned on its side.", "drawn:climb"],
@@ -389,6 +392,8 @@ func _drawn_card() -> Control:
 	var scenes: Array = A().drawn_scenes(A().drawn_sp)
 	rows[2].add_child(K.dropdown(scenes.map(func(m): return m.replace("_", " ")), drawn_scene, func(i): drawn_scene = i))
 	rows[2].add_child(K.button("Play scene", "bs", "play", false, func(): A().drawn_scene(scenes[drawn_scene])))
+	if A().drawn_sp == "unicorn":
+		rows[2].add_child(K.button("Its arrival", "bp", "sparkle", false, func(): A().run("drawn:arrival")))
 	var line := UI.label("", 13, c.ink2, 600)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(line)
