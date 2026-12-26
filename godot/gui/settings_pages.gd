@@ -1177,7 +1177,7 @@ func _shop(body: VBoxContainer) -> void:
 
 	# Your own critters come after the game's: clothes are drawn for their
 	# heads (wear.gd fits()). Not the pictures, which can never wear any, nor
-	# the dragon, until clothes are drawn for it (species.gd "wears").
+	# the dragon, until some are drawn for it.
 	var who := (_built(false) + _built(true)).filter(func(s): return Species.row(s).get("wears", true)) + Customs.ids().filter(func(i): return Customs.kind(Customs.all[i]) != "sticker")
 	var sp: String = w.selected_species if w.selected_species in who else who[0]
 	var worn: Array = eco.outfit(sp)

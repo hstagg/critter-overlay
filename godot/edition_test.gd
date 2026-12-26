@@ -154,6 +154,12 @@ func _init() -> void:
 	check(e.which() == "founder" and saved().get("founder") == true, "with no copy that reads, it is decided again")
 	check(Array(DirAccess.get_files_at(dir)).any(func(n): return n.begins_with("edition.json.corrupt-")), "and the damaged one is set aside")
 
+	for odd in ["yes", 1, [true], {}, null]:
+		clean()
+		put("edition.json", JSON.stringify({"version": odd, "founder": odd, "decided": odd, "by": odd, "dragon_sent": odd, "later": "x"}))
+		e = edition()
+		check(e.which() == "free" and e.data.get("later") == "x" and not e.owes_dragon(), "a founder mark that is %s is not one, and the rest is kept" % [odd])
+
 	# --- Keys it doesn't know are kept; a newer file is read and never written.
 	clean()
 	put("edition.json", JSON.stringify({"version": 1, "founder": true, "decided": 5, "by": "3.6.0", "dragon_sent": true, "later": "x"}))

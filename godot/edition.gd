@@ -43,6 +43,7 @@ func decide(saves: Array, dirs: Array, v2: bool, version: String) -> void:
 	# settings are there to import.
 	var d = SaveFile.read(path)
 	if d != null:
+		SaveFile.fit_record(d, {"founder": false, "dragon_sent": false})   # damaged: neither is taken as true
 		data = d
 		var v = d.get("version", FILE_VERSION)
 		read_only = typeof(v) in [TYPE_INT, TYPE_FLOAT] and int(v) > FILE_VERSION
