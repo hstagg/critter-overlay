@@ -1,11 +1,11 @@
-extends "res://critters/drawn.gd"
+extends "res://critters/sword_drawn.gd"
 ## The golden kitten, drawn: design/studio/golden_*.py. Each of its colours has a shape of its own (ear tufts, a ruff, a gem), so
 ## each has a folder: art/drawn/golden_glitter, golden_lynx and golden_royal.
 
 const Today := preload("res://critters/golden_kitten.gd")
 const VARIANTS := Today.VARIANTS
 const SHAPES := {"glitter": "golden_glitter", "lynx": "golden_lynx", "royal": "golden_royal"}
-const TO_DRAW := ["panda_snuggle-b"]
+const SPEEDS := {"march": 0.97}       # upright, with the toy sword
 
 var variant := ""
 
