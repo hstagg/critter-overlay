@@ -3355,9 +3355,9 @@ func tell_empty() -> void:
 # kitten trotting back in can't. It is the same critter on the same visit, so
 # nothing is rolled or counted again, and it stays only as long as it would have.
 
-const BACK_AFTER := 3.0      # s from the pop until it is at the edge of the screen
-const BACK_IN := 240.0       # px in from that edge, at zoom 1, where it stops to say hello
-const BACK_PACE := 1.8       # times its own walking speed: it is in a hurry
+const BACK_AFTER := 2.0      # s from the pop until it is at the edge of the screen
+const BACK_IN := 170.0       # px in from that edge, at zoom 1, where it stops to say hello
+const BACK_PACE := 3.2       # times its own walking speed: it is in a hurry
 
 func come_back(h) -> void:
 	var was := {"sp": h.species, "tier": h.tier, "version": h.version if h.version != "" else "-", "variant": h.variant, "stay": h.stay_left, "at": h.feet_on_screen()}
