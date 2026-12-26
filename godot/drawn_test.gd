@@ -215,6 +215,19 @@ func pictures(shape: String, size: String) -> void:
 	Drawn.size = size
 	var d: Dictionary = Drawn.about(shape)
 	var k := float(d.px) * float(size)
+	# Each pack is as long as its index says. A folder mixed from two exports is not, and it draws scraps.
+	var folder := "%s/%s/x%s" % [Drawn.DIR, shape, size]
+	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "/index.json"))
+	var mixed := []
+	for part in [["", index.clips], ["wear-", index.wear]]:
+		for n in part[1]:
+			var ends := 0
+			for i in range(0, part[1][n].strips.size(), 4):
+				ends = maxi(ends, int(part[1][n].strips[i] + part[1][n].strips[i + 1]))
+			var pack := FileAccess.open("%s/%s%s.bin" % [folder, part[0], n], FileAccess.READ)
+			if pack == null or pack.get_length() != ends:
+				mixed.append(part[0] + n)
+	check(mixed.is_empty(), "%s x%s: every pack is the one its index was written for (not %s)" % [shape, size, ", ".join(mixed)])
 	Drawn.unpacked = [0, 0, 0]
 	var slow := 0
 	for c in d.clips:

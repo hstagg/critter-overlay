@@ -27,3 +27,17 @@ func kind() -> String:
 
 func look_name() -> String:
 	return "common" if variant == "lavender" else variant
+
+
+# --- Its arrival (arrival.gd) ----------------------------------------------------------------
+
+func make_entrance() -> bool:
+	# Out of the sky on a road of rainbow, in place of trotting in from the side. False if there is no room for it.
+	var h = _host()
+	var show = load("res://arrival.gd")
+	if h == null or h.kind != "roam" or h.parked or not show.fits(h.main.area, h.zoom) or not show.CLIPS.all(has_clip):
+		return false
+	var e = show.new()
+	h.add_child(e)
+	e.start(h)
+	return true
