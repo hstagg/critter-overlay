@@ -10,7 +10,7 @@ extends SceneTree
 ## JSON in, {"who", "layout", "pages", "story", "do": [...]}; one line of JSON
 ## out, with "png" the length of the picture that follows it. PAGES is 0 for the
 ## book as it is, as a free player has it, or how many to make it (admin.gd
-## fill_book). One player's action at a time: the rest stand still, undrawn.
+## fill_book). An "n" already answered gets that answer again. One player's action at a time: the rest stand still, undrawn.
 ## LOG gets a line for each. play.py is the other end.
 
 const Tested := preload("res://book_page_test.gd")
@@ -96,7 +96,14 @@ func _serve(s: StreamPeerTCP) -> void:
 	while busy:
 		await process_frame
 	busy = true
-	var out: Dictionary = await _do(ask)
+	var last: Dictionary = players.get(str(ask.who), {}).get("last", {})
+	var out: Dictionary
+	if ask.has("n") and last.get("n") == ask.n:   # asked again, its answer lost on the way: not done twice
+		out = last.out.duplicate()
+	else:
+		out = await _do(ask)
+		if players.has(str(ask.who)):
+			players[str(ask.who)]["last"] = {"n": ask.get("n"), "out": out.duplicate()}
 	busy = false
 	var png: PackedByteArray = out.get("png", PackedByteArray())
 	out["png"] = png.size()
@@ -262,7 +269,7 @@ func _do(ask: Dictionary) -> Dictionary:
 	w.position = AWAY
 	RenderingServer.viewport_set_update_mode(w.get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_DISABLED)
 	w.process_mode = Node.PROCESS_MODE_DISABLED
-	return {"state": state, "png": img.save_png_to_buffer() if img != null else PackedByteArray()}
+	return {"state": state, "png": img.save_webp_to_buffer(true, 0.86) if img != null else PackedByteArray()}
 
 
 func _any_waiting(n: Node, kind) -> bool:
