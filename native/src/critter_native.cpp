@@ -371,7 +371,13 @@ bool CritterNative::is_launch_at_startup() const {
 
 int64_t CritterNative::taskbar() const {
 #ifdef _WIN32
-	return (int64_t)(intptr_t)FindWindowW(L"Shell_TrayWnd", nullptr);
+	// The one known stays the answer while it exists: a taskbar replacement
+	// adds another of the same class, and the two take turns at the top.
+	static HWND bar = nullptr;
+	if (!IsWindow(bar)) {
+		bar = FindWindowW(L"Shell_TrayWnd", nullptr);
+	}
+	return (int64_t)(intptr_t)bar;
 #else
 	return 0;
 #endif
