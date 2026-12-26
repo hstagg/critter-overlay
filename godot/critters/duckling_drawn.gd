@@ -29,3 +29,8 @@ func _dress(w: Dictionary, c: Dictionary, f: int) -> void:
 		w.node.visible = false
 		return
 	super(w, c, f)
+
+
+func made_up(clip: String, t_: float, length: float) -> float:
+	# It has to be exactly there when it lands on the dragon's tail (duckling_dragon.py): made up in the hop.
+	return smoothstep(2.14, 2.62, t_) if clip == "dragon_surf-a" else super(clip, t_, length)
