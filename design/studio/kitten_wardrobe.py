@@ -33,11 +33,34 @@ def plain_head(s, R):
     """The skull and ears, only to be in the way. As the skull is from the front: `longer` draws it out as it turns, with the hat."""
     s.group('head', k=12 / BIG)
     s.egg('head', v3(0, 0, 0), SKULL / BIG, R, part='skull')
+    ears(s, R, 1 / BIG)
+
+
+def ears(s, R, m=1.0):
+    """What an ear hides of a hat. Side on, the near one stood in the middle of every hat and cut it in two: as it comes round to us the hat
+    goes over it, from its root up."""
     for sd in (1, -1):
-        s.group('ear%d' % sd, k=5 / BIG)
-        E, a = R @ rot(0, 0, sd * 15) @ rot(sd * 16, 0), R @ v3(sd * 52, 41, -6) / BIG
-        s.limb('ear%d' % sd, a, a + E @ v3(0, 25, 0) / BIG, 28.5 / BIG, 19.5 / BIG, flat=0.55, near=E[:, 2], part='ear')
-        s.limb('ear%d' % sd, a + E @ v3(0, 25, 0) / BIG, a + E @ v3(sd * -1, 45.5, 0) / BIG, 19.5 / BIG, 8.8 / BIG, flat=0.55, near=E[:, 2], part='ear')
+        g = 'ear%d' % sd
+        s.groups.pop(g, None)
+        w = float(np.clip((sd * (K.camera() @ R[:, 0])[2] - 0.5) / 0.26, 0, 1))
+        if w > 0.95:
+            continue
+        s.group(g, k=5 * m)
+        E = R @ rot(0, 0, sd * 15) @ rot(sd * 16, 0)
+        a, up = R @ v3(sd * 52, 41, -6) * m, lambda y: E @ v3(-sd * y / 45.5, y, 0) * m
+        if w < 0.5:
+            s.limb(g, a + up(50 * w), a + up(25), (28.5 - 18 * w) * m, 19.5 * m, flat=0.55, near=E[:, 2], part='ear')
+        s.limb(g, a + up(max(25, 50 * w)), a + up(45.5), (19.5 - 21 * max(0.0, w - 0.5)) * m, 8.8 * m, flat=0.55, near=E[:, 2], part='ear')
+
+
+def beanie(it):
+    def scene(R, first=it['scene']):
+        s, keep = first(R)
+        ears(s, R)
+        us, b = K.camera()[2], s.groups['brim']                              # the far side of its rim showed in scraps behind an ear
+        b.forms[:] = [q for q in b.forms if us @ (q.c - R @ v3(0, 56, -4)) > -14]
+        return s, keep
+    return dict(it, scene=scene)
 
 
 # Things are made for a head the panda's size and then made bigger whole, or a bow, a bell or a hem of a fixed size would be a small one on it.
@@ -123,12 +146,13 @@ def wardrobe():
     items['lion_mane'] = W.hat(mane, MANE, ['mane'])(f)
     items['fish_bowtie'] = W.necklace(fishes, FISH, ['fish1', 'fish-1', 'eyes', 'knot'])(f)
     items['cowboy_hat'] = P.brim(items['cowboy_hat'], f)
+    items['sweatband'] = P.ITEMS['sweatband'](dict(f, hair=0.0))                # round the head; today's flat strip had two ends
     items['astronaut_helmet'] = P.ITEMS['astronaut_helmet'](f)                  # its ring nearer the neck, as on the panda
     items = {n: bigger(it) for n, it in items.items()}
     items = {n: W.longer(it, SKULL, 0.5) if it['kind'] == 'head' and n not in W.ROUNDED else it for n, it in items.items()}      # a hat goes back with the skull as it turns side on
     items.update({n + '+': it(real(f)) for n, it in W2.WITH.items()})
-    items.update({**kitten_wear.ITEMS, **F.items(SP, real(f))})
-    items['beanie'] = items.pop('hat')
+    items.update({**kitten_wear.ITEMS, **{n: it for n, it in F.items(SP, real(f)).items() if n != 'sweatband'}})
+    items['beanie'] = beanie(items.pop('hat'))
     import kitten_sword                                                    # noqa: F401  how big the sword is for it
     items['toy_sword'] = kitten_swordworn.item(SP, FIT['tall'])
     items.update({f'{n}-{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('shapes', ()))})
@@ -140,10 +164,36 @@ def wardrobe():
     return w
 
 
+def names(wd):
+    """What the game sells it, and the pieces of each here."""
+    return dict(W.names(wd, SP), sweatband=['sweatband'])
+
+
 MODS = ('kitten_clips', 'kitten_scenes', 'kitten_dragon', 'kitten_sword')
 SIDED = tuple(sorted({*W.SIDED, *P.W.SIDED, *F.sided(SP), 'flower_crown'} - {'shell_clip', 'kelp_scarf', 'toy_sword'}))      # drawn as they really hang whichever way it faces, not mirrored with it
 CRUMBS = ('heart_clip', 'star_clip', 'cherry_clip', 'fish_clip', 'rose_clip', 'clover_clip')
 FLAT = (None, 'stand', 'back', 'walk', 'loaf', 'nap', 'air', 'flying', 'wall', 'stare-a', 'groom-a')      # its back is level in these poses: a cape lies along it
+
+
+def settled(r):
+    """With its chin down on the floor the whole of a scarf was under its head, or crumbs of it showed. Facing along the floor it is worn as in
+    the hunter's crouch, where it is good: back round the neck, behind the cheek. Facing us it only comes up a little."""
+    x, y, z, size, yaw, pitch, *more = r['neck']
+    w = float(np.clip((62 - y) / 18, 0, 1))
+    if not w:
+        return r
+    side = float(np.clip((abs(yaw) - 25) / 25, 0, 1)) * math.copysign(1, yaw)
+    head, to = r['head'], lambda a, b: a + (b - a) * w * abs(side)
+    return dict(r, neck=[to(x, head[0] - 48 * math.copysign(1, yaw)), to(y + 6 * w, head[1] - 34), z, size, to(yaw, math.copysign(78, yaw)), to(pitch, -58), *more])
+
+
+BUBBLE = 112
+
+
+def lifted(r):
+    """The astronaut's bubble is much bigger than its head: near the floor it stands on the floor, where it was sliced off level."""
+    up = float(np.clip(BUBBLE - 5 - r['head'][1], 0, 44))
+    return dict(r, **{p: [r[p][0], r[p][1] + up, *r[p][2:]] for p in ('head', 'crown')})
 
 
 def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
@@ -151,15 +201,17 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
     r, c = rs[k], mod.CLIPS[clip]
     if n == kitten_swordworn.ITEM:
         return (*kitten_swordworn.hung(mod, clip, k, rs), None)
-    lies = lambda pose: 'sit' if clip == 'look_at_cursor' else 'nap' if pose in ('nap', 'loaf') else 'stand' if pose in FLAT else 'sit'      # awake and lying down as asleep, or its collar went as it dropped off
+    lies = lambda pose: 'sit' if clip == 'look_at_cursor' or pose == 'loaf' else 'nap' if pose == 'nap' else 'stand' if pose in FLAT else 'sit'      # awake and lying down as asleep, or its collar went as it dropped off
     c = types.SimpleNamespace(a=lies(c.a), b=lies(c.b), loop=c.loop)
     mod = types.SimpleNamespace(CLIPS={clip: c}, SPECIES=mod.SPECIES)
     if n in CRUMBS and abs(seen(r, 'head')[4]) > 125:                     # from behind only a crumb of it showed over the ear
         return None
     low = -5 if any(f[3] for f in r['feet'].values()) else None
+    if n.startswith('astronaut'):
+        rs = [lifted(q) for q in rs]
     if wd.items[n]['kind'] != 'neck':
         return (*W.hung(wd, n, mod, clip, k, rs, left, zoom), None, low if n.startswith(('astronaut', 'monocle')) else None)
-    return (*W.hung(wd, n, mod, clip, k, rs, left, zoom), None, low)
+    return (*W.hung(wd, n, mod, clip, k, rs if n == 'star_cape' and c.b == 'nap' else [settled(q) for q in rs], left, zoom), None, low)
 
 
 VIEWS = [('sit-rest', 0), ('sit_and_look', 12), ('sit_and_look', 26), ('stand-rest', 0), ('walk-threequarter', 4), ('turn', 9), ('walk-away-threequarter', 6), ('walk-away', 4)]
@@ -175,7 +227,7 @@ def moment(wd, clip, k, wear, up=40, zoom=3):
     sh = Image.new('RGBA', (int((box[2] - box[0]) * s), int((box[3] - box[1]) * s)))
     O.paste(sh, O.frame_png(mod, clip, k, 'common', zoom), r, box, zoom)
     for n in wear:
-        for q in W.names(wd, SP)[n]:
+        for q in names(wd)[n]:
             got = hung(wd, q, mod, clip, k, rs)
             if got is None:
                 continue
@@ -194,7 +246,7 @@ def main():
     what, out, *asked = sys.argv[1:]
     wd, rows = wardrobe(), []
     if what == 'turned':
-        for n in asked or W.names(wd, SP):
+        for n in asked or names(wd):
             rows.append((n.replace('_', ' '), [moment(wd, c, k, (n,)) for c, k in VIEWS]))
     else:
         for a in asked:
