@@ -38,6 +38,7 @@ static var _wear_textures := {}   # "wear:item:species:dye" (a kit's: "wear:item
 var species := ""
 var _counted := false          # a homemade critter counted in customs.gd's textures in use
 var critter_scale := 0.45      # node scale: SVG texture -> screen
+var beds := true                # goes to a showpiece to sleep (main.gd); the dragon has its cloud
 var tumbles := true            # host.gd turns it over as it flies; the dragon flies upright, its body waving
 var base_pt := Vector2(150, 262)   # the origin: between the feet, on the ground
 var ground_y := 262.0
@@ -1491,6 +1492,11 @@ func hit_rect() -> Rect2:
 func clickable() -> bool:
 	# Whether it is drawn where it stands (hit_rect), so a click there is its own.
 	return true
+
+
+func stops_within() -> float:
+	# How near a mark it can be sure to stop, px.
+	return 6.0 * zoom
 
 
 func region_rect() -> Rect2:

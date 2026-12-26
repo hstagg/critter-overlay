@@ -240,6 +240,64 @@ func _init() -> void:
 			check(not a.critter.paired and not kd.paired, "%s: both let go" % n)
 			a.queue_free()
 			b.queue_free()
+	# Beside an edge of the screen there is no room for a partner, so the scene waits: it had to stand in the dragon.
+	for n in DragonPairs.CLIPS.keys() + ["dragon_ring"]:
+		for face in [1, -1]:
+			var side: int = face * int(DragonPairs.script_of(n).get("side", 1))
+			var d := host("dragon", 1500.0, face)
+			check(DragonPairs.fits(n, d), "%s (facing %d): room in the middle of the screen" % [n, face])
+			d.critter.position.x = 2990.0 if side > 0 else 10.0
+			check(not DragonPairs.fits(n, d), "%s (facing %d): none at the edge its partner stands by" % [n, face])
+			d.critter.position.x = 10.0 if side > 0 else 2990.0
+			check(DragonPairs.fits(n, d), "%s (facing %d): room at the other" % [n, face])
+			d.queue_free()
+	var by_edge := [host("dragon", 2990.0, 1), host("kitten", 2800.0, 1)]
+	pairs.frequency = 1000.0
+	for i in 50:
+		pairs._look_for_pairs(by_edge, 1.0)
+	check(pairs.active.is_empty(), "a kitten near a dragon that looks off the screen: they don't start")
+	by_edge[0].critter.position.x = 1500.0
+	by_edge[1].critter.position.x = 1400.0
+	pairs._look_for_pairs(by_edge, 1.0)
+	check(pairs.active.size() == 1, "and in the middle they do")
+	pairs.active.clear()
+	pairs.frequency = 1.0
+	for h in by_edge:
+		h.queue_free()
+
+	# The flight with the unicorn, cut short up in the air beside a wall, where it takes only a part of its way: the
+	# dragon flies on without a jump.
+	for cut in [2.0, 4.0, 6.0]:
+		var ua := host("unicorn", 2600.0, 1)
+		var ub := host("dragon", 2750.0, 1)
+		pairs.cool.clear()
+		pairs._start("dragon_aurora", ua, ub, 1.0)
+		var up = pairs.active[-1]
+		var flown := 0.0
+		var most := 0.0
+		var scaled := false
+		var was := Vector2(ub.critter.position.x, ub.y)
+		for i in 1800:
+			ua.critter.tick(dt)
+			ub.critter.tick(dt)
+			pairs._step(up, dt, 1.0)
+			var now := Vector2(ub.critter.position.x, ub.y)
+			if ub.critter.cur == "act-aurora":
+				scaled = scaled or ub.critter.path_scale != Vector2.ONE
+				flown += dt
+				most = maxf(most, now.distance_to(was))
+				if flown >= cut:
+					ua.state = "held"     # picked up
+			elif flown > 0.0:
+				break
+			was = now
+		check(flown > cut and scaled, "the unicorn is picked up %.0f s into a flight with part of its room" % cut)
+		check(most <= 12.0, "and the dragon flies on without a jump (%.0f px in a frame)" % most)
+		check(ub.critter.path_scale == Vector2.ONE, "and flies its own way again after")
+		pairs.active.clear()
+		ua.queue_free()
+		ub.queue_free()
+
 	# The props fade after the pair.
 	for i in 60:
 		pairs.props_left = DragonPairs.tick_left(pairs.props_left, dt)

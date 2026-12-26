@@ -711,7 +711,7 @@ func _walk_to_nap(delta: float) -> void:
 	var gx: float = clampf(nap_goal.x, world.left_x, world.right_x)
 	var dx: float = gx - k.position.x
 	y = move_toward(y, nap_goal.y, 80.0 * zoom * delta)
-	if absf(dx) > 6.0 * zoom:
+	if absf(dx) > k.stops_within():
 		if k.mode != "walk":
 			k._go_walk()
 		k.mode_left = INF
