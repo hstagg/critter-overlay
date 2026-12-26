@@ -219,6 +219,9 @@ var fullscreen := Fullscreen.new()
 var busy_check := 0.0
 var settings: Node
 var settings_win: Window
+const WARM_PAGES := ["home", "shop", "collection", "my_critters"]   # built hidden after start (_warm_pages)
+const WARM_AFTER := 8.0
+const WARM_GAP := 3.0
 var studio_win: Window             # the Critter Studio (gui/studio/studio_window.gd), once opened
 var pace := 1.0               # Settings > World > Day and night pacing: how lively now
 var spawn_rate := 1.0         # and how often they arrive
@@ -701,6 +704,8 @@ func _ready() -> void:
 		open_settings.call_deferred(open_on_start.get_slice(":", 0), open_on_start.get_slice(":", 1) if ":" in open_on_start else "")
 	if import_on_start != "":
 		_start_import.call_deferred()
+	if tour_dir == "" and film_dir == "" and report_path == "":
+		_warm_pages()   # not in runs that time or film the windows
 	if tour_dir != "":
 		_tour.call_deferred()
 	# The release check's flags (edition_probe.gd says what each promises).
@@ -2426,6 +2431,24 @@ func drop_files(files: PackedStringArray) -> void:
 		return
 	open_settings("my_critters")
 	settings_win.pages.my.drop(files[0])
+
+
+func _warm_pages() -> void:
+	# The first opening of a page is slow: its scripts, art and fonts load
+	# then, and the Shop took three seconds and the Collection two on the
+	# developer's laptop (2026-12-21; on the test VM about a second more than
+	# a second opening). So each page is built once soon after start, in the
+	# hidden window, one every few seconds, and a click finds them ready.
+	await get_tree().create_timer(WARM_AFTER).timeout
+	for pg in WARM_PAGES + (["admin"] if admin_on() else []):
+		if settings_win == null:
+			settings_win = SettingsWindow.new()
+			settings_win.files_dropped.connect(drop_files)
+			add_child(settings_win)
+		if settings_win.visible:
+			return   # opened already: the pages load as they are shown
+		settings_win.warm(self, pg)
+		await get_tree().create_timer(WARM_GAP).timeout
 
 
 func open_settings(page := "", sp := "") -> void:

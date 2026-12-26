@@ -98,6 +98,20 @@ func open(main_ref: Node, which := "", species := "") -> void:
 	grab_focus()
 
 
+func warm(main_ref: Node, which: String) -> void:
+	# Builds a page while the window is hidden, so its first opening is quick
+	# (main.gd _warm_pages). Nothing is shown: open() builds the page again.
+	if visible:
+		return
+	main = main_ref
+	if pages == null:
+		pages = Pages.new(self)
+	var was := page
+	page = _named(which)
+	rebuild(false)
+	page = was
+
+
 func _show() -> void:
 	# Windows paints the new window in the page's colour until its first
 	# frame, not black (ui.gd painted). _shown() is inside: the first time,
