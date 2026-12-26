@@ -71,6 +71,7 @@ func _initialize() -> void:
 		var n := 0
 		for line in FileAccess.get_file_as_string(a[0]).split("\n", false):
 			n += 1
+			Palette.theme = JSON.parse_string(line).get("theme", "dark")
 			var out: Dictionary = await _do(JSON.parse_string(line))
 			var f := FileAccess.open(a[1].get_base_dir().path_join("%03d.webp" % n), FileAccess.WRITE)
 			f.store_buffer(out.get("png", PackedByteArray()))
@@ -147,7 +148,7 @@ func _new(ask: Dictionary) -> Dictionary:
 	eco.save_path = dir.path_join("economy.json")
 	eco.berries = 4371
 	root.add_child(game)
-	var story: Dictionary = STORIES[int(ask.story)]
+	var story: Dictionary = STORIES[maxi(0, int(ask.story))]
 	var now := int(Time.get_unix_time_from_system())
 	eco.book.clear()
 	if many > 0:
@@ -163,6 +164,9 @@ func _new(ask: Dictionary) -> Dictionary:
 	for sp in Species.DATA:
 		if eco.book.values().any(func(e): return e.cast.any(func(k): return str(k).begins_with(sp + ":"))):
 			eco.collection[sp + (":legendary" if Species.is_special(sp) else ":common")] = {"first": 1, "count": 3}
+	if int(ask.story) < 0:   # the first day: nothing seen or met
+		eco.book.clear()
+		eco.collection.clear()
 	game.hosts = story.out.map(func(sp): return Tested.Out.new(sp))
 	var w = Kept.Win.new()
 	w.main = game

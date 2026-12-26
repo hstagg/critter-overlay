@@ -25,6 +25,7 @@ var _p := {}
 var _who := []
 var _got := false
 var _dusk := Color.BLACK
+var _near := 1.0                   # how much closer it is looked at, when shown small
 var _px := Vector2i.ZERO           # what it is drawn at: its size at the display's scale
 var _stage: Node = null
 var _shown := 0                    # frames since its scene stood still
@@ -36,6 +37,8 @@ static func make(p: Dictionary, who: Array, got: bool, dusk: Color, size: Vector
 	s.custom_minimum_size = size if shown == Vector2.ZERO else shown
 	s.clip_contents = true
 	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if shown != Vector2.ZERO:
+		s._near = 1.2 if who.size() > 1 else 1.55
 	s._p = p
 	s._who = who
 	s._got = got
@@ -53,6 +56,12 @@ static func make(p: Dictionary, who: Array, got: bool, dusk: Color, size: Vector
 func _put(tex: Texture2D) -> void:
 	var pic := TextureRect.new()
 	pic.texture = tex
+	if _near > 1.0:
+		var part := AtlasTexture.new()
+		part.atlas = tex
+		var all := tex.get_size()
+		part.region = Rect2((all - all / _near) * Vector2(0.5, 0.85), all / _near)
+		pic.texture = part
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_SCALE
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

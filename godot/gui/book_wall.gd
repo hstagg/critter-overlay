@@ -21,7 +21,7 @@ const Picture := preload("res://gui/book_picture.gd")
 const GAP := 12
 const TITLE := 34                  # px a group's name takes
 const AFTER := 10                  # and what is left clear under a group
-const FACE := 72
+const FACE := 80
 const HEAD_HIGH := 44               # px, the strip that says what the cards are cut down to
 const NOW := "You could see now"
 const SMALL := Vector2(84, 46)     # a card's picture beside an open page
@@ -194,7 +194,9 @@ class Dip extends Control:
 		for s in [-26.0, 26.0]:
 			draw_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + s, 0), Vector2(x + s, size.y), Vector2(x, size.y)]),
 				PackedColorArray([dark, none, none, dark]))
-		draw_colored_polygon(PackedVector2Array([Vector2(x - 7, 0), Vector2(x + 7, 0), Vector2(x + 7, 32), Vector2(x, 25), Vector2(x - 7, 32)]), Color("#F590B4"))
+		# The ribbon hangs out at the foot, clear of the words.
+		var y := size.y + EDGE
+		draw_colored_polygon(PackedVector2Array([Vector2(x + 40, y), Vector2(x + 54, y), Vector2(x + 54, y + 18), Vector2(x + 47, y + 12), Vector2(x + 40, y + 18)]), Color("#F590B4"))
 
 
 func _top_strip() -> Control:
@@ -229,14 +231,14 @@ func _say(found: Array) -> void:
 	if _beside():
 		_says.get_child(0).text = _asked_for() if _asked() else "Every page"
 		_says.get_child(0).tooltip_text = _says.get_child(0).text
-		_says.get_child(1).text = _of_n(found.size())
+		_says.get_child(1).text = _how_many(found.size()).trim_suffix(" seen")
 		return
 	for ch in _says.get_children():
 		_says.remove_child(ch)
 		ch.queue_free()
 	var c := K.c
 	if _asked():
-		var told := _told(found.size())
+		var told := _told(found.size(), _how_many(found.size()))
 		told.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_says.add_child(told)
 		return
@@ -562,6 +564,9 @@ func _lay_lines(found: Array) -> void:
 		y = _lay_group(of[0][2] + of[1][2].slice(0, _across - n), y + TITLE, true) + AFTER
 		of = of.slice(2)
 	for g in of:
+		if fronted and of.size() == 1 and by.get("chapter", "") != "":   # its name is over it already
+			y = _lay_group(g[2], y + 4)
+			break
 		_lines.append({"y": y, "high": TITLE, "head": g[0], "note": g[1], "ask": g[3]})
 		y = _lay_group(g[2], y + TITLE, g[0] == NOW) + AFTER
 	if found.is_empty():
@@ -576,9 +581,10 @@ func _lay_lines(found: Array) -> void:
 
 func _lay_group(pages: Array, y: int, now := false) -> int:
 	var wide := floorf((_room - GAP * (_across - 1)) / _across)
+	var step := _tall + (2 if _beside() else GAP)
 	for i in pages.size():
-		_lines.append({"y": y + (i / _across) * (_tall + GAP), "high": _tall, "x": (i % _across) * (wide + GAP), "wide": wide, "page": pages[i], "now": now})
-	return y + ceili(float(pages.size()) / _across) * (_tall + GAP)
+		_lines.append({"y": y + (i / _across) * step, "high": _tall, "x": (i % _across) * (wide + GAP), "wide": wide, "page": pages[i], "now": now})
+	return y + ceili(float(pages.size()) / _across) * step
 
 
 func _line(l: Dictionary) -> Control:
@@ -617,7 +623,16 @@ func _asked_for() -> String:
 	return ", ".join(says)
 
 
-func _told(n: int) -> Control:
+func _how_many(n: int) -> String:
+	# How far through them the player is, or how many there are of what is
+	# only part of a chapter's or a critter's.
+	if ["seen", "stamp", "ids", "words"].any(func(k): return not by.get(k, "") in ["", []]):
+		return _of_n(n)
+	var mine := Book.find(seen(), by).filter(func(p): return not _beyond(p))
+	return "%d of %d seen" % [mine.filter(func(p): return seen().has(p.id)).size(), mine.size()] if not mine.is_empty() else _of_n(n)
+
+
+func _told(n: int, many := "") -> Control:
 	# That, how many there are, and the way back to all of them.
 	var c := K.c
 	var h := K.hbox(10)
@@ -625,7 +640,7 @@ func _told(n: int) -> Control:
 	what.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	what.custom_minimum_size.x = minf(what.get_theme_font("font").get_string_size(what.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 2, 210)
 	h.add_child(what)
-	h.add_child(UI.label(_of_n(n), 13, c.ink2, 700))
+	h.add_child(UI.label(many if many != "" else _of_n(n), 13, c.ink2, 700))
 	var all := K.button("Show every page", "bq", "close", true, func(): _ask("chapter", ""))
 	all.set_meta("book", "every")
 	h.add_child(all)
