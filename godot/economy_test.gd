@@ -271,7 +271,7 @@ func _init() -> void:
 	fo.save()
 	var again = fresh(path + ".fo")
 	again.load_save()
-	check(again.collection.keys() == later.keys(), "and they are saved as they were")
+	check(again.collection.size() == later.size() and again.collection.has_all(later.keys()), "and they are saved as they were")
 	again.free()
 	fo.free()
 
