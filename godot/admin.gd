@@ -1869,7 +1869,7 @@ func run_drawn(what: String) -> void:
 		"flop":
 			for i in 2:
 				var h = new_one(c + Vector2(180 * i - 90, 0), "sit", true, drawn_sp)
-				if h != null and "flopping" in h.critter:
+				if h != null and "flopping" in h.critter and h.critter.has_clip("flop-rest"):
 					get_tree().create_timer(1.0).timeout.connect(func():
 						if is_instance_valid(h):
 							h.critter.start_behaviour("nap", 10.0)
