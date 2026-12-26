@@ -201,6 +201,7 @@ def jester(s, R, f):
         chain(s, g, R, [(x, y, z + (2 if g == 'mid' else 0)) for x, y in pts], 19, 5, g)
         s.group('bell' + g, k=1)
         x, y = pts[-1]
+        y += 0 if g == 'mid' else f.get('clear', 0)                             # units: up off an eye that looks up
         s.egg('bell' + g, R @ v3(x * 1.04, y + (7 if g == 'mid' else -5), z), (8.5, 8.5, 8.5), R, part='bell')
 
 
@@ -270,20 +271,20 @@ def cape(t, down=0.0, laid=0.0):
                 s.limb('cape', B @ p, B @ q, r0, r1, part='cape', flat=0.6, near=B @ unit(v3(x, 0.5, -z)), rest=((x * (w + 8), y, 0), far))
                 y += far
         s.group('collar', k=1)
-        C, up = R, v3(0, 0, 0)
+        C, up, thick, pin = R, v3(0, 0, 0), 5.2, v3(0, -6, 7)
         if 'down' not in f:                                                     # tucked up under the chin
-            drop, rz = drop - 13 * down, rz - 9 * down
+            drop, rz, thick, pin = drop - 13 * down, rz - 9 * down, 5.2 - 1.5 * down, v3(0, -6 + 9 * down, 7 - 3 * down)
         elif laid:
             rx, rz, drop = (a + (b - a) * laid for a, b in zip(f['neck'], f['down'][0]))
             C, up = R @ rot(slid(R, laid)), R @ v3(0, 0, -UP * laid)
             r = rz - 1.5
             s.limb('chest', up, up + R @ v3(0, -60, 0), r, r, part='chest')
         band = [p + up for p in ring(C, rx + 1, -drop, rz + 1, 0, 5)]
-        if laid and down:                                                       # lying down, only its front: a scrap of it stood up at the nape
+        if laid and down and 'down' in f:                                       # lying down, only its front: a scrap of it stood up at the nape
             band = band[3:len(band) // 2 - 2]
-        loop(s, 'collar', band, 5.2, 'collar')
+        loop(s, 'collar', band, thick, 'collar')
         s.group('pin', k=1)
-        s.egg('pin', up + C @ v3(0, -drop - 6, rz + 7), (12, 12, 4), C, part='pin', rest=((0, 0, 0), (12, 12, 4)))
+        s.egg('pin', up + C @ (v3(0, -drop, rz) + pin), (12, 12, 4), C, part='pin', rest=((0, 0, 0), (12, 12, 4)))
     return build
 
 
