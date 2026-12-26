@@ -397,13 +397,16 @@ func _small_face(sp: String) -> Button:
 			b.add_theme_stylebox_override(k, K.box(c.chip_sel, 11, c.acc_ink, 2))
 	b.tooltip_text = "Every critter" if on else "What the %s does" % Collection.species_name(sp).to_lower()
 	b.set_meta("book", "face:" + sp)
-	var view := CritterView.make(sp, 44, 40, 0.34, "sit", false, -1, [], true, {}, _colour(sp))
+	var view := CritterView.make(sp, 50, 42, 0.37, "sit", false, -1, [], true, {}, _colour(sp))
 	if not _met(sp):
 		view.material = Light.shadow(_dusk())
+	var at := Control.new()   # a still swaps itself for its picture, which keeps this place
+	at.custom_minimum_size = Vector2(50, 42)
+	at.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	at.add_child(view)
 	var v := K.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(view)
+	v.add_child(at)
 	var name := UI.label(Collection.species_name(sp), 11, c.ink if on or _met(sp) else c.ink2, 700)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(name)

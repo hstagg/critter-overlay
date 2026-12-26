@@ -12,6 +12,9 @@ extends SceneTree
 ## book as it is, as a free player has it, or how many to make it (admin.gd
 ## fill_book). An "n" already answered gets that answer again. One player's action at a time: the rest stand still, undrawn.
 ## LOG gets a line for each. play.py is the other end.
+##
+## With a file of such lines in PORT's place it plays those by itself and quits,
+## a picture of each beside LOG (001.webp, 002.webp...).
 
 const Tested := preload("res://book_page_test.gd")
 const Admin := preload("res://admin.gd")
@@ -64,6 +67,18 @@ func _initialize() -> void:
 	root.position = Vector2i(6000, 200)
 	root.size = Vector2i(1100, 760)
 	root.title = "Behaviour Book: being played"
+	if FileAccess.file_exists(a[0]):
+		var n := 0
+		for line in FileAccess.get_file_as_string(a[0]).split("\n", false):
+			n += 1
+			var out: Dictionary = await _do(JSON.parse_string(line))
+			var f := FileAccess.open(a[1].get_base_dir().path_join("%03d.webp" % n), FileAccess.WRITE)
+			f.store_buffer(out.get("png", PackedByteArray()))
+			f.close()
+			print("PLAY %03d %s" % [n, line])
+		preload("res://critters/dragon.gd").finish_reading()
+		quit()
+		return
 	if server.listen(int(a[0]), "127.0.0.1") != OK:
 		print("PLAY no port")
 		quit(1)
