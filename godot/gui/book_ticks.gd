@@ -6,7 +6,7 @@ extends "res://gui/book_wall.gd"
 ## The ways to cut it down, the groups and the building of only what shows are
 ## book_wall.gd's.
 
-const SIDE := 264.0                # px the open page has
+const SIDE := 256.0                # px the open page has
 const LINE := 27
 
 
@@ -117,17 +117,24 @@ func _card(p: Dictionary, wide: float) -> Button:
 	var b := _row_button(p.id == id, _tall)
 	var h := K.hbox(7)
 	h.add_child(UI.icon(Icons.line("lock", 15, c.ink2) if _beyond(p) else _badge(Book.tier_of(int(seen()[p.id].best)), true, p.id == id) if got else _box(p.id == id)))
+	var fresh: bool = got and seen()[p.id].get("new", false) == true and p.id != id
 	var n := UI.label(p.name, 13, c.ink if got or p.id == id else c.ink2, 800 if got else 600)
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	h.add_child(n)
-	if got and seen()[p.id].get("new", false) == true and p.id != id:
+	if fresh and _wide(p.name) < wide - 72.0:
 		h.add_child(_new_chip())
-	_lay(b, h, 7, 4)
-	b.tooltip_text = p.name if n.get_theme_font("font").get_string_size(p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > wide - 33.0 else ""
+	elif fresh:   # a long name keeps its room, in the chip's green
+		n.add_theme_color_override("font_color", Palette.tier("fresh", w.dark).ink)
+	_lay(b, h, 6, 2)
+	b.tooltip_text = p.name if _wide(p.name) > wide - 30.0 else ""
 	b.set_meta("book", "page:" + str(p.id))
 	b.pressed.connect(func(): _open(p.id))
 	return b
+
+
+static func _wide(words: String) -> float:
+	return UI.font(800).get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 
 
 func _box(on: bool) -> Texture2D:

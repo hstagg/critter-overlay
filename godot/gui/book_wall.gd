@@ -105,11 +105,16 @@ func _ask(what: String, of: String) -> void:
 
 func _chapters() -> Control:
 	var h := HFlowContainer.new()
-	h.add_theme_constant_override("h_separation", 6)
+	h.add_theme_constant_override("h_separation", 5)
 	h.add_theme_constant_override("v_separation", 6)
 	for ch in [["", "Every page"]] + Book.CHAPTERS:
 		var b := K.chip(ch[1], by.get("chapter", "") == ch[0], func(): _ask("chapter", ch[0]))
 		b.set_meta("book", "chapter:" + ch[0])
+		for k in ["normal", "hover", "pressed"]:   # all seven on one line
+			var snug: StyleBox = b.get_theme_stylebox(k).duplicate()
+			snug.content_margin_left = 10
+			snug.content_margin_right = 10
+			b.add_theme_stylebox_override(k, snug)
 		h.add_child(b)
 	return h
 
@@ -249,7 +254,7 @@ func _could_now() -> Array:
 	if not w.main.economy.seen_log_enabled:
 		return ["", [], ""]
 	var left := Book.find(seen(), {"seen": "not"}).filter(func(p): return p.chapter != "yours" and not _beyond(p) and _held_up(p).is_empty())
-	var out: Array = [] if w.main.paused else out_now()
+	var out := _now_out()
 	_now_for = [out, w.main.paused]
 	var now := left.filter(func(p): return not Book.could(p, out).is_empty())
 	if not now.is_empty():
@@ -260,6 +265,10 @@ func _could_now() -> Array:
 		known = left
 	known = known.filter(func(p): return p.points == 0)
 	return ["To look out for", known.slice(0, _few()), ""]
+
+
+func _now_out() -> Array:
+	return [] if w.main.paused else out_now()
 
 
 static func _who_is_out(out: Array) -> String:
@@ -281,7 +290,16 @@ func _lay_lines(found: Array) -> void:
 	if not _asked():
 		_lines.append({"y": 0, "high": _sum_high(), "sum": true})
 		y = _sum_high() + AFTER
-	for g in _groups(found):
+	var of := _groups(found)
+	if _across == 4 and of.size() > 1 and of[0][0] == "New" and of[1][2].any(func(p): return not seen().has(p.id)) and of[0][2].size() <= 2:
+		# One or two new pages leave room beside them for those to see next.
+		var n: int = of[0][2].size()
+		var step := (_room + GAP) / _across
+		_lines.append({"y": y, "high": TITLE, "head": of[0][0], "note": "", "ask": {}, "x": 0, "wide": step * n - GAP})
+		_lines.append({"y": y, "high": TITLE, "head": of[1][0], "note": of[1][1], "ask": {}, "x": step * n, "wide": step * (_across - n) - GAP})
+		y = _lay_group(of[0][2] + of[1][2].slice(0, _across - n), y + TITLE) + AFTER
+		of = of.slice(2)
+	for g in of:
 		_lines.append({"y": y, "high": TITLE, "head": g[0], "note": g[1], "ask": g[3]})
 		y = _lay_group(g[2], y + TITLE) + AFTER
 	if found.is_empty():
@@ -306,6 +324,10 @@ func _line(l: Dictionary) -> Control:
 		n.size = Vector2(l.wide, l.high)
 		return n
 	n = _sum() if l.has("sum") else _title(l)
+	if l.has("x"):
+		n.position = Vector2(l.x, l.y)
+		n.size = Vector2(l.wide, l.high)
+		return n
 	n.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	n.offset_top = l.y
 	n.offset_bottom = l.y + l.high
@@ -408,6 +430,8 @@ func _card(p: Dictionary, wide: float) -> Button:
 	if not got:
 		well.get_child(0).modulate.a = 0.35
 	var who := _players(p, got)
+	if not got and not Book.could(p, _now_out()).is_empty():   # the ones on the desk, where they could do it
+		who = Book.could(p, _now_out()).map(func(sp): return [sp, "", _colour(sp)])
 	if not who.is_empty():
 		well.add_child(Picture.make(p, who, got, _dusk(), pic, w.content_scale_factor))
 	well.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -419,7 +443,7 @@ func _card(p: Dictionary, wide: float) -> Button:
 	v.offset_top = pic.y + 4
 	var name := UI.label(p.name, 14, c.ink if got else c.ink2, 800)
 	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name.custom_minimum_size.x = wide - 19 - (34 if got else 0)
+	name.custom_minimum_size.x = wide - 19
 	name.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(name)
 	var under := K.hbox(6)
@@ -434,7 +458,7 @@ func _card(p: Dictionary, wide: float) -> Button:
 	b.add_child(v)
 	if got:
 		var s := Stamp.make(Book.tier_of(int(seen()[p.id].best)), "", 40.0)
-		s.position = Vector2(wide - 48, pic.y - 18)
+		s.position = Vector2(wide - 46, pic.y - 34)
 		b.add_child(s)
 	_through(well)
 	_through(v)
@@ -503,6 +527,6 @@ func tend(delta: float) -> void:
 	super(delta)
 	if (id != "" and _opens()) or _asked() or not is_instance_valid(_rows):
 		return
-	if _now_for != [[] if w.main.paused else out_now(), w.main.paused] and _hot == null:
+	if _now_for != [_now_out(), w.main.paused] and _hot == null:
 		_lay_lines(_in_list())
 		_show_lines(_list_y)
