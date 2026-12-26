@@ -141,6 +141,16 @@ func half_name(p) -> String:
 	return n if has_clip(n) or has_clip(n + "-in") else ""
 
 
+func made_up(_clip: String, t_: float, length: float) -> float:
+	# How much of `slip` it has made up by now: evenly over the clip, unless it has to be exactly there before (a dragon to climb on).
+	return clampf(t_ / length, 0.0, 1.0)
+
+
+func carried_size(_t: float, z: float) -> float:
+	# How big it is up on a dragon: as the dragon's script has it, unless its own way is drawn otherwise.
+	return z
+
+
 func way_out(b: String) -> String:
 	return b + "-out"
 
@@ -769,7 +779,7 @@ func _along(to_end: float) -> void:
 		return
 	if c.loop and cur == act:
 		return                # a walk shown as a move, on the Admin page: on the spot
-	position.x = from_x + (at.x * unit() * stretch) * face_shown + slip * clampf(cur_t / c.len, 0.0, 1.0)
+	position.x = from_x + (at.x * unit() * stretch) * face_shown + slip * made_up(cur, cur_t, c.len)
 	lift = from_lift + at.y * unit()
 
 
@@ -903,7 +913,12 @@ func _first(n: String) -> String:
 func pair_setup(p) -> void:
 	# How far apart they stand, and how long it takes, come from its clips.
 	var n := half_name(p)
-	if n == "" or p.name.begins_with("dragon_"):
+	if n == "":
+		return
+	if p.name.begins_with("dragon_"):
+		arrive = info.rests[_start_of(n)]
+		if carries_itself(p):
+			p.gap = float(info.clips[n].reach) * unit()      # it is drawn from there
 		return
 	if not p.has_meta("gap"):
 		p.set_meta("gap", p.gap)
@@ -935,9 +950,13 @@ func pair_act(p) -> void:
 	if n == "":
 		return
 	if p.name.begins_with("dragon_") and not p.has_meta("t"):
+		# It watches till the dragon has settled and starts (pairs.gd _step): the two parts are drawn to one clock. The script's moves for today's critter are not played.
 		act = ""
 		todo = []
-		stand_by()          # it watches till the dragon has settled and starts (pairs.gd _step): the two parts are drawn to one clock
+		stand_by()
+		standing = _start_of(n) == "stand"
+		for i in p.get_meta("script").get("do", []).size():
+			p.get_meta("done")["do%d" % i] = true
 		return
 	scene = p.name
 	act = ""
@@ -955,6 +974,26 @@ func pair_act(p) -> void:
 	_start(_next(), 0.0)
 	if p.a.critter == self:
 		slip = p.b.critter.position.x + p.side * p.gap - position.x
+
+
+func carries_itself(p) -> bool:
+	# Up on a dragon (dragon_pairs.gd _take): is its way over it in its pictures, tilts and somersaults and all (the duckling's surf, the
+	# turtle's ride)? Where the dragon's script turns its rider about its feet, the script has it (the unicorn on the northern lights).
+	var s: Dictionary = p.get_meta("script", {})
+	return s.has("guest") and s.get("hinge", "") != "feet"
+
+
+func carry(p, was: Vector2) -> void:
+	# After the dragon's script has put it somewhere: back to where its own pictures have it. Only its size is still the script's.
+	if half_name(p) == "" or not carries_itself(p):
+		return
+	position.x = was.x
+	p.a.y = lerpf(was.y, p.b.y + float(p.get_meta("dy")), 0.1)      # it came to within a few px of the floor there
+	if not p.has_meta("holder"):
+		return
+	var z := carried_size(p.get_meta("t"), p.get_meta("size", 1.0))
+	var feet := Vector2(0, p.a.foot_drop - lift)                    # however high they are in its pictures
+	p.get_meta("holder").transform = Transform2D(0.0, Vector2(position.x - p.b.critter.position.x, p.a.y - p.b.y) + feet) * Transform2D.IDENTITY.scaled(Vector2(z, z)) * Transform2D(0.0, -feet)
 
 
 func afterwards(b: String, way: int) -> bool:
