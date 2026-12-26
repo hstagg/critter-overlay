@@ -185,6 +185,15 @@ p { margin: 0; }
 .tier.legendary { background: var(--t-legendary-tint); --tc-ink: var(--t-legendary-ink); border-color: var(--t-legendary-fill); }
 .rarity .note { margin-top: 20px; font-size: 0.95rem; color: var(--ink2); max-width: 70ch; }
 
+/* The blue Windows box: the two clicks past it */
+.help { flex-basis: 100%; width: fit-content; font-weight: 700; font-size: 0.98rem; }
+.blue { padding-bottom: 72px; }
+.blue p { margin-top: 14px; max-width: 62ch; }
+.blue strong { color: var(--ink); }
+.clicks { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 360px)); }
+.clicks img { border-radius: 14px; }
+.blue .note { font-size: 0.95rem; color: var(--ink2); }
+
 /* Tip */
 .tip { padding-block: 24px 88px; }
 .tip .wrap {
@@ -259,6 +268,8 @@ code, .path { font: 600 0.92em/1.4 Consolas, "Cascadia Mono", monospace; backgro
   .cell.art img { width: auto; height: 130px; right: 50%; transform: translateX(50%); }
   .cell.b img { left: auto; }
   .tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .blue { padding-bottom: 48px; }
+  .clicks { grid-template-columns: minmax(0, 1fr); }
   .tier { padding: 18px 12px; }
   .tier img { width: 96px; height: 96px; }
   .tier .odds { font-size: 1.6rem; }
