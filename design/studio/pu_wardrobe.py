@@ -138,7 +138,8 @@ def collar(s, R, f):
     y, w = cy - G * 0.76, G * 0.65 - fat * 0.5
     us = R.T @ K.camera()[2]
     flat = math.hypot(us[0], us[2])
-    bow = lambda q: v3(0, -G * 0.15 * max(0.0, (math.cos(q) * us[0] + math.sin(q) * us[2]) / max(flat, 0.2)) * min(1.0, flat * 1.6), 0)      # its near side hangs lower
+    deep = G * 0.15 + w * max(0.0, -us[1])                                   # upside down we see it from its other side, and that took the bow out of it
+    bow = lambda q: v3(0, -deep * max(0.0, (math.cos(q) * us[0] + math.sin(q) * us[2]) / max(flat, 0.2)) * min(1.0, flat * 1.6), 0)      # its near side hangs lower
     pts = [R @ (v3(cx + w * math.cos(q), y + G * 0.07, cz + w * math.sin(q)) + bow(q)) for q in np.linspace(0, 2 * math.pi, 73)]
     s.group('collar', k=0.6)
     cam = K.camera()[2]
@@ -749,7 +750,7 @@ class Game(W.Own):
             slide = min(range(len(S.SLIDES)), key=lambda i: abs(S.SLIDES[i] - p['sprig']))
             licks = clip == 'groom' and 41 <= k <= 55                      # its paw is over its mouth then: the scrap of cheek that hides the smile would hide the paw
             return f'sprig{slide}' + ('s' if p['mouth'] < 0.04 and r.get('eyes') and not licks else ''), r, E.TOP, floor
-        if n.startswith('astronaut_helmet') and {c.a, c.b} & {'loaf', 'nap'}:       # its chin down, the globe rests on the floor, and its hoop is not in it
+        if n.startswith('astronaut_helmet') and ({c.a, c.b} & {'loaf', 'nap'} or clip == 'panda_roll'):       # its chin down, the globe rests on the floor, and its hoop is not in it
             up = 11.0 * (c.a == c.b) if self.sp == 'unicorn' else max(0.0, 96.0 - r['head'][1])
             return n, dict(r, head=[r['head'][0], r['head'][1] + up, *r['head'][2:]], crown=[r['crown'][0], r['crown'][1] + up, *r['crown'][2:]]), None, floor
         if kind in ('face', 'lens') or n.endswith('+'):

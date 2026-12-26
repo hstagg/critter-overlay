@@ -147,8 +147,8 @@ def unicorn(mod, clip, k, rs):
     if clip in ('nap', 'loaf-rest', 'lie-down', 'loaf-up', 'fall-asleep', 'wake'):
         C = K.camera()
         there = C @ LAID[0] - v3(*r['path'], 0), C @ unit(LAID[1])
-        w = 1.0 if c.a in SLEEP and c.b in SLEEP else float(ease((t / c.T - 0.35) / 0.45)) if c.b in SLEEP else float(ease((0.65 - t / c.T) / 0.45))
-        at, up = _between(here, there, w)
+        w = 1.0 if c.a in SLEEP and c.b in SLEEP else float(ease((t / c.T - 0.08) / 0.40)) if c.b in SLEEP else float(ease((0.92 - t / c.T) / 0.40))      # down before its head is, and up after it: else the blade crossed its chin
+        at, up = _between(here, there, w, 26)
         return _hang(r, at, up, TOP if w > 0.4 else ON, OFF if w > 0.92 else ITEM)
     if clip.startswith(SCENE):
         over = _floats(r, ABOVE, bob)
