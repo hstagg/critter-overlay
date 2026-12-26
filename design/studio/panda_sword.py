@@ -101,7 +101,7 @@ _F = but(G, yaw=0.0, hyaw=-8.0, chest_w=-8.0, hip_w=6.0, bl=(28, 0, 12), br=(-28
 _B = dict(P.mirror(G), sw_at=(-G['sw_at'][0], *G['sw_at'][1:]), sw_up=(-G['sw_up'][0], *G['sw_up'][1:]), hl=G['hr'], hr=G['hl'], sw_s=-G['sw_s'])
 clip('guard-turn', move(1.0, [
     (0, G), (0.16, dict(hyaw=6.0, chest_w=-8.0, look=(-3.0, 0.0), hip=hy(G['hip'], (0, -3, 0)), chest=hy(G['chest'], (0, -4, 0)), head=hy(G['head'], (-2, -5, 0)), lean=2.0)),
-    (0.50, _F), (0.63, dict(sw_at=(-6, 80, 69), sw_up=tuple(unit(v3(-0.75, -0.34, 0.50))))), (0.78, but(_B, yaw=-50.0, hyaw=-34.0, hip=hy(_B['hip'], (0, -3, 0)), chest=hy(_B['chest'], (0, -3, 0)), chest_w=-4.0, lean=-2.0)), (1.0, _B)],
+    (0.34, dict(yaw=30.0, hyaw=0.0, sw_at=(6, 80, 69), sw_up=tuple(unit(v3(0.75, -0.34, 0.50))))), (0.50, _F), (0.63, dict(yaw=-26.0, hyaw=-20.0, sw_at=(-6, 80, 69), sw_up=tuple(unit(v3(-0.75, -0.34, 0.50))))), (0.78, but(_B, yaw=-50.0, hyaw=-34.0, hip=hy(_B['hip'], (0, -3, 0)), chest=hy(_B['chest'], (0, -3, 0)), chest_w=-4.0, lean=-2.0)), (1.0, _B)],
     dict(br=[(0.10, 0.34, 9), (0.52, 0.74, 9)], bl=[(0.30, 0.50, 9), (0.72, 0.92, 7)]), own=HANDS, lag=EARS, over=blink(0.44, d=0.24)), 1.0, 'guard', 'back:guard', fps=30)
 CLIPS['guard-turn'].pose = (lambda f: lambda t: but(f(t), light=1 if t < 0.44 else -1))(CLIPS['guard-turn'].pose)      # the light changes sides while the eyes are shut
 
