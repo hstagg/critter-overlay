@@ -213,9 +213,12 @@ func checks() -> Array:
 		["New drawings", "drawn_scenes", "Every new scene", "Run: two at a time, every scene it has a half of, 26 seconds each, with another of its kind or the kind the scene is for, and the dragon's with it last. Noses meet, paws land, the one that walked over is in front.", "drawn:scenes"],
 		["New drawings", "drawn_after", "What they do afterwards", "Run: the kitten and the rabbit's near miss. The kitten misses and washes as if it had meant to; the rabbit, safe, stands up tall and looks back. After a play bow (pick it above) one often chases the other, and they touch noses.", "drawn:scene:near_miss@kitten"],
 		["New drawings", "drawn_mouse", "The dragon's smoke mouse", "Run: the new kitten and the dragon. It watches till the dragon breathes out the mouse, backs off when it runs at it, creeps, keeps still with a paw up while the mouse looks round, and lands on it just as it goes up in smoke. Then it sneezes and looks under its paw.", "drawn:scene:dragon_mouse@kitten"],
+		["New drawings", "drawn_arrival", "The unicorn's arrival", "Run: a glint high up; it gallops out of it down a road of rainbow, small at first, lands in a ring of stars, stands up with its horn alight and says hello. Its light comes up as it lands. Click through the rainbow: what is behind it gets the click. Catch the unicorn on its way: it is in your hand, the right size, and the rainbow is gone. Each Run is the next colour.", "drawn:arrival"],
+		["New drawings", "drawn_campfire", "The panda at the dragon's fire", "Run: the panda sits down by the dragon, shivers, jumps as the fire takes, shuffles up to it, warms its paws and nods off. Its paws stay on the ground and it is clear of the flames.", "drawn:scene:dragon_campfire@panda"],
+		["New drawings", "drawn_aurora", "The unicorn rides the rainbow", "Run: it hops on to the dragon's back, rides the loop with its hooves on it, hops off where it got on, turns round and thanks it.", "drawn:scene:dragon_aurora@unicorn"],
 		["New drawings", "drawn_looks", "Its three looks", "Run: Common, Rare and Epic. A patch on one side (the calico) stays on that side when it turns round.", "drawn:looks"],
 		["New drawings", "drawn_wear", "What it wears", "Run: one sits, one walks, one lies down, each in a hat, a neck thing and glasses, as far as they are drawn for it. They turn with the head, the scarf goes under the chin, and a washing paw passes in front of the hat.", "drawn:wear"],
-		["New drawings", "drawn_sword", "The toy sword held", "Run: three wear the toy sword. One sits with it, one walks with it, and the right one puts it down to do something with its paws, then picks it up. Both paws are on the handle and the blade never crosses the face.", "drawn:sword"],
+		["New drawings", "drawn_sword", "The toy sword held", "Run: three wear the toy sword. One sits with it, one walks with it, and the right one puts it down to do something with its paws, then picks it up. Both paws are on the handle and the blade never crosses the face. The unicorn, which has no paws, has it floating in front in the light of its horn.", "drawn:sword"],
 		["New drawings", "drawn_climb", "Climbing", "Run: one goes up the right wall and lands on the ledge near the top, one goes down tail first. Neither is turned on its side.", "drawn:climb"],
 		["New drawings", "drawn_hand", "Picked up and thrown", "Pick a new kitten up: it hangs from its scruff. Let go: it lands on its feet. Throw it: legs out, then dizzy if it spun. Rub it: it laughs.", "drawn:beside:walk"],
 		["New drawings", "drawn_time", "Ten new against ten of today's", "Run: about 40 seconds; what a frame costs with ten of each shows under the card above. The new ones should be no dearer.", "drawn:time"],
@@ -395,6 +398,8 @@ func _drawn_card() -> Control:
 	var scenes: Array = A().drawn_scenes(A().drawn_sp)
 	rows[2].add_child(K.dropdown(scenes.map(func(m): return m.replace("_", " ")), drawn_scene, func(i): drawn_scene = i))
 	rows[2].add_child(K.button("Play scene", "bs", "play", false, func(): A().drawn_scene(scenes[drawn_scene])))
+	if A().drawn_sp == "unicorn":
+		rows[2].add_child(K.button("Its arrival", "bp", "sparkle", false, func(): A().run("drawn:arrival")))
 	var line := UI.label("", 13, c.ink2, 600)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(line)
