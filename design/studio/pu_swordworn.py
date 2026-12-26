@@ -56,10 +56,11 @@ def _nearer(r, at):
 # --- the panda -----------------------------------------------------------------------------------------------------------
 def _back(r):
     import panda_sword  # noqa: F401
-    from ottsq_sword import BIG, ON_BACK
+    from ottsq_sword import BIG, slung
     *at, _, yaw, pitch, tilt = r['chest']
-    R, (a, u) = rot(yaw, pitch, tilt), ON_BACK['panda']
-    p, w = v3(at) + R @ (v3(a) - v3(0, -28, 26)), R @ unit(v3(u))
+    R = rot(yaw, pitch, tilt)
+    a, u = slung('panda', R)                                               # the same place its own sword clips start and end with
+    p, w = v3(at) + R @ (a - v3(0, -28, 26)), R @ u
     lean = rot(0, 0, 48 * float(np.clip(-R[2, 1], 0, 1)))                  # facing us it is slung across, as the otter's is (ottsq_swordworn.py)
     c = p + w * 42 * BIG['panda']
     return c + lean @ (p - c), lean @ w
