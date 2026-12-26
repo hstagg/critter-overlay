@@ -12,9 +12,11 @@ const LINE := 27
 
 func _init(window: Window) -> void:
 	super(window)
+	fronted = false
 	_across = 3
 	_tall = LINE
 	_room = 788.0 - SIDE - 12.0 - 26.0
+	spare = 230.0
 	stage_size = Vector2(SIDE - 28.0, 138)
 
 

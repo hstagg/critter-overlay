@@ -555,9 +555,9 @@ func window_churn(rounds := 10) -> void:
 				p.made, p.reused, p.spare.size(), tp.made, tp.reused, p.made + tp.made - made_before]))
 
 
-# The Behaviour Book's three layouts, to try one beside another. The player
+# The Behaviour Book's layouts, to try one beside another. The player
 # build carries only the one settings_pages.gd starts with.
-const BOOK_LAYOUTS := [["Open book", "res://gui/book_page.gd"], ["Picture cards", "res://gui/book_wall.gd"], ["Tick list", "res://gui/book_ticks.gd"]]
+const BOOK_LAYOUTS := [["Open book", "res://gui/book_page.gd"], ["Album", "res://gui/book_wall.gd"], ["Picture cards", "res://gui/book_cards.gd"], ["Tick list", "res://gui/book_ticks.gd"]]
 
 
 func book_layout() -> int:

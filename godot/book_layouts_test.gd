@@ -128,6 +128,8 @@ func _layout(called: String, script: String) -> void:
 		check(w.overflow() == 0, "%s, %s: no wider than its room, %d over" % [called, ["empty", "full", "begun"][much], w.overflow()])
 		check(w._body.get_combined_minimum_size().y <= book.HIGH + 120, "%s: nor taller, %d" % [called, w._body.get_combined_minimum_size().y])
 	var got: Dictionary = game.economy.book
+	if book.fronted:   # past its first page, to its cards
+		await press("open", called)
 	check(book._up.size() < 90, "%s: only what shows of it is built: %d of %d" % [called, book._up.size(), book._lines.size()])
 	# Every line is met on the way down, where it belongs.
 	var met := {}
@@ -176,6 +178,18 @@ func _layout(called: String, script: String) -> void:
 	check(not fresh.is_empty(), "there are new pages")
 	await press("page:" + fresh[0].id, called)
 	check(book.id == fresh[0].id and not got[fresh[0].id].new, "%s: a click on a new page opens it, and it is new no more" % called)
+	if book.fronted:
+		check(listed().size() == Book.pages().size() and w.overflow() == 0, "%s: every page is beside the open one, and it fits: %d, %d over" % [called, listed().size(), w.overflow()])
+		book._field.text = "nap"
+		book._field.text_changed.emit("nap")
+		await process_frame
+		check(book.id == fresh[0].id and same(listed(), ids(Book.find(got, {"words": "nap"}))), "%s: typed words narrow the cards beside it, and the page stays" % called)
+		book._field.grab_focus()
+		check(book.escape() and book.id == fresh[0].id and listed().size() == Book.pages().size(), "%s: Esc empties Find first" % called)
+		check(book.escape() and book.id == "", "%s: Esc goes back to the cards" % called)
+		check(book.escape() and book._at_front() and not book.escape(), "%s: then to the first page, and only then shuts the window" % called)
+	elif book._opens():
+		check(book.escape() and book.id == "" and not book.escape(), "%s: Esc goes back to the cards, and only then shuts the window" % called)
 	# A note's click lands on its page.
 	var last: Dictionary = Book.pages()[-1]
 	book.turn_to(last.id)

@@ -30,9 +30,11 @@ var _stage: Node = null
 var _shown := 0                    # frames since its scene stood still
 
 
-static func make(p: Dictionary, who: Array, got: bool, dusk: Color, size: Vector2, scale := 1.0) -> Control:
+static func make(p: Dictionary, who: Array, got: bool, dusk: Color, size: Vector2, scale := 1.0, shown := Vector2.ZERO) -> Control:
+	# `shown`: smaller than it is drawn, so the big card's picture does for both.
 	var s = load("res://gui/book_picture.gd").new()
-	s.custom_minimum_size = size
+	s.custom_minimum_size = size if shown == Vector2.ZERO else shown
+	s.clip_contents = true
 	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	s._p = p
 	s._who = who
@@ -53,6 +55,7 @@ func _put(tex: Texture2D) -> void:
 	pic.texture = tex
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_SCALE
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(pic)
@@ -91,6 +94,7 @@ func _process(_delta: float) -> void:
 		_let_go()
 		set_process(false)
 		return
+	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
 	while _kept.size() >= KEPT:
 		_kept.erase(_kept.keys()[0])

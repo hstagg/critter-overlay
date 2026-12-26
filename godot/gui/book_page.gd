@@ -68,6 +68,7 @@ var _strip_says := ""              # and what it says
 var _strip_for := []               # who was out, and the hour, when it was last thought about
 var _body: VBoxContainer = null
 var stage_size := STAGE            # what a page's scene is drawn at (another layout's may be another size)
+var row_high := 38                 # px a chapter's line on the front takes
 var spare := 0.0                   # px its words may run on past the open book's
 var _strip_in := 0.0               # s until it is looked at again
 
@@ -263,62 +264,16 @@ func _front() -> Control:
 	left.add_child(open)
 	top.add_child(left)
 
-	var card := PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", K.box(c.surface, 16))
-	var rows := K.vbox(1)
-	card.add_child(K.margins(rows, 10, 14, 10, 8))
-	top.add_child(card)
-	var says := K.vbox(1)
-	says.add_child(UI.label("%d of %d pages seen" % [got, to_see] if got > 0 else "No pages seen yet", 17, c.ink, 600, true))
-	var how := "Pages fill in while you are at your PC. Rarer critters leave better stamps." if got > 0 else "Each new thing your critters do fills in a page, as long as you are at your PC."
-	if got == to_see:
-		how = "All of them, until the critters think of something new." if shut == 0 else "All of them. The full edition has %d more." % shut
-	if not w.main.economy.seen_log_enabled:
-		how = "Nothing new goes in: Record what you meet is off, in Settings, App."
-	says.add_child(UI.label(how, 13, c.ink2, 600))
-	rows.add_child(K.margins(says, 12, 0, 12, 6))
-	for ch in Book.CHAPTERS:
-		rows.add_child(_chapter(ch[0], ch[1]))
+	top.add_child(_contents(got, to_see, shut))
 
 	var look := _look_out()
 	if look != null:
 		out.add_child(look)
 
 	# The other ways in: what is new or missing, and the stamps.
-	var ways := K.hbox(5)
-	var fresh := Book.find(seen(), {"seen": "new"}).size()
-	if fresh > 0:
-		ways.add_child(_way("New  %d" % fresh, null, {"seen": "new"}))
-	if got > 0 and got < to_see:   # on the first day that is the whole book
-		ways.add_child(_way("Not seen  %d" % (to_see - got), null, {"seen": "not"}))
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ways.add_child(gap)
-	var over := UI.label("Best stamps", 13, c.ink2, 800)   # "Epic 17" is pages, not critters
-	over.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if got > 0:   # five empty stamps say nothing on the first day
-		ways.add_child(over)
-	else:
-		over.free()
-	for t in Book.TIERS if got > 0 else []:
-		var n := Book.find(seen(), {"stamp": t}).size()
-		var b := _way("%s  %d" % [t.capitalize(), n] if n > 0 else t.capitalize(), _badge(t, n > 0), {"stamp": t})
-		b.tooltip_text = {"common": "Everyday critters", "rare": "A Rare critter in it", "epic": "An Epic critter in it, or two Rare ones",
-			"legendary": "A Legendary visitor in it, or an Epic critter and a Rare one", "mythic": "Two Legendary visitors in one scene"}[t]
-		if n == 0:
-			_off(b)
-			var none := K.box(c.surface, 16)
-			none.content_margin_left = 9
-			none.content_margin_right = 9
-			b.add_theme_stylebox_override("disabled", none)
-			b.icon = Icons.badge(t, 15, c.surface, Palette.tier(t, w.dark).ink, true)
-		ways.add_child(b)
-	if got > 0:
+	var ways := _ways(got, to_see)
+	if ways != null:
 		out.add_child(ways)
-		over.visible = all.size() < 200   # counts in the hundreds need its place: the badges say it
-	else:
-		ways.free()
 
 	var who := PanelContainer.new()
 	who.add_theme_stylebox_override("panel", K.box(c.surface, 16))
@@ -350,6 +305,74 @@ func _front() -> Control:
 	who.add_child(K.margins(who_v, 16, 8, 16, 8))
 	out.add_child(who)
 	return out
+
+
+func _contents(got: int, to_see: int, shut: int) -> Control:
+	# How far through the book they are, and through each chapter.
+	var c := K.c
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", K.box(c.surface, 16))
+	var rows := K.vbox(1)
+	card.add_child(K.margins(rows, 10, 14, 10, 8))
+	var says := K.vbox(1)
+	says.add_child(UI.label("%d of %d pages seen" % [got, to_see] if got > 0 else "No pages seen yet", 17, c.ink, 600, true))
+	says.add_child(UI.label(_how(got, to_see, shut), 13, c.ink2, 600))
+	rows.add_child(K.margins(says, 12, 0, 12, 6))
+	for ch in Book.CHAPTERS:
+		rows.add_child(_chapter(ch[0], ch[1]))
+	return card
+
+
+func _how(got: int, to_see: int, shut: int) -> String:
+	if not w.main.economy.seen_log_enabled:
+		return "Nothing new goes in: Record what you meet is off, in Settings, App."
+	if got == to_see:
+		return "All of them, until the critters think of something new." if shut == 0 else "All of them. The full edition has %d more." % shut
+	if got == 0:
+		return "Each new thing your critters do fills in a page, as long as you are at your PC."
+	return "Pages fill in while you are at your PC. Rarer critters leave better stamps."
+
+
+func _ways(got: int, to_see: int) -> Control:
+	var c := K.c
+	var ways := K.hbox(5)
+	_first_ways(ways)
+	if got > 0 and got < to_see:   # on the first day that is the whole book
+		ways.add_child(_way("Not seen  %d" % (to_see - got), null, {"seen": "not"}))
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ways.add_child(gap)
+	var over := UI.label("Best stamps", 13, c.ink2, 800)   # "Epic 17" is pages, not critters
+	over.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if got > 0:   # five empty stamps say nothing on the first day
+		ways.add_child(over)
+	else:
+		over.free()
+	for t in Book.TIERS if got > 0 else []:
+		var n := Book.find(seen(), {"stamp": t}).size()
+		var b := _way("%s  %d" % [t.capitalize(), n] if n > 0 else t.capitalize(), _badge(t, n > 0), {"stamp": t})
+		b.tooltip_text = {"common": "Everyday critters", "rare": "A Rare critter in it", "epic": "An Epic critter in it, or two Rare ones",
+			"legendary": "A Legendary visitor in it, or an Epic critter and a Rare one", "mythic": "Two Legendary visitors in one scene"}[t]
+		if n == 0:
+			_off(b)
+			var none := K.box(c.surface, 16)
+			none.content_margin_left = 9
+			none.content_margin_right = 9
+			b.add_theme_stylebox_override("disabled", none)
+			b.icon = Icons.badge(t, 15, c.surface, Palette.tier(t, w.dark).ink, true)
+		ways.add_child(b)
+	if got == 0:
+		ways.free()
+		return null
+	over.visible = Book.pages().size() < 200   # counts in the hundreds need its place: the badges say it
+	return ways
+
+
+func _first_ways(ways: Control) -> void:
+	var fresh := Book.find(seen(), {"seen": "new"}).size()
+	if fresh > 0:
+		ways.add_child(_way("New  %d" % fresh, null, {"seen": "new"}))
 
 
 func _cover() -> Control:
@@ -456,7 +479,7 @@ func _chapter(key: String, name: String) -> Control:
 	var got := of.filter(func(p): return seen().has(p.id)).size()
 	var shut := of.filter(_beyond).size()
 	var to_see := of.size() - shut
-	var b := _row_button(false, 38)
+	var b := _row_button(false, row_high)
 	b.set_meta("book", "chapter:" + key)
 	var h := K.hbox(10)
 	h.add_child(UI.label(name, 17, c.ink, 600, true))
@@ -1113,7 +1136,7 @@ func _players(p: Dictionary, got: bool) -> Array:
 	var cast: Array = seen()[p.id].get("cast", []) if got else []
 	if not Book.fits(p, cast):
 		cast = Book.default_cast(p)
-	if by.has("critter"):
+	if by.has("critter") and (not got or _met(by.critter)):   # one never met stays a shadow, whoever earned the page
 		cast = _with(p, cast, str(by.critter))
 	if not cast.all(func(k): return Species.has(Book.unpack(str(k))[0])):
 		return []

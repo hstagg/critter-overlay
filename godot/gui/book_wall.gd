@@ -1,13 +1,17 @@
 extends "res://gui/book_page.gd"
-## The Behaviour Book as picture cards on its open pages, one to a page, every
-## one a still of its scene (book_picture.gd) that plays while the pointer is on
-## it: a sticker album, with a shadow in the place of each not seen yet. A click
-## opens the page itself, over both pages of the book.
+## The Behaviour Book as a sticker album. Its first page is the book's cover
+## and contents, what is new and what the critters on the desk could do now;
+## every way in opens on picture cards laid over its two pages, one to a page of
+## the book, each a still of its scene (book_picture.gd) that plays while the
+## pointer is on it, with a shadow in the place of each not seen yet. A click on
+## one opens the page itself on the right, the cards beside it on the left, small.
 ##
 ## Over the cards are the ways to cut them down: a chapter, a critter, seen or
-## not, a stamp, typed words; the head of the pages says which. With none of
-## them it opens on what is new, then what the critters now on the desk could
-## do, then every chapter in turn.
+## not, a stamp, typed words; the head of the pages says which.
+##
+## How it came about (three layouts, twelve players): design/behaviour-book.
+## Two that lost live on it for the Admin page, and have no first page of their
+## own (`fronted`): book_cards.gd and book_ticks.gd.
 ##
 ## The pages, their words, stamps and replays are book_page.gd's. Like its
 ## list, only the cards that show are ever built, so 400 open as fast as 40.
@@ -17,13 +21,18 @@ const Picture := preload("res://gui/book_picture.gd")
 const GAP := 12
 const TITLE := 34                  # px a group's name takes
 const AFTER := 10                  # and what is left clear under a group
-const FACE := 60
+const FACE := 72
 const HEAD_HIGH := 44               # px, the strip that says what the cards are cut down to
 const NOW := "You could see now"
+const SMALL := Vector2(84, 46)     # a card's picture beside an open page
 
+var fronted := true                # a first page of its own, before the cards
+var _whole := false                # every card, asked for by name: not the first page
+var _next: Control = null          # the first page's row of cards: new, and to see now
 var _across := 4                   # cards to a row
 var _tall := 146                   # px a card is high
 var _room := 752.0                 # px they have across, the scroll bar left out
+var _wall_y := 0                   # where the cards were when a page was opened from them
 var _says: HBoxContainer = null    # what the cards are cut down to, over them
 var _sc: ScrollContainer = null
 var _now_for := []                 # who was out when "You could see now" was last laid out
@@ -32,17 +41,33 @@ var _hot: Control = null           # the card the pointer is on, whose scene pla
 
 func _init(window: Window) -> void:
 	super(window)
-	stage_size = Vector2(734, 250)
-	spare = 230.0
+	row_high = 34
+
+
+func _beside() -> bool:
+	# A page is open, with the cards small beside it.
+	return fronted and id != ""
+
+
+func build(body: VBoxContainer) -> void:
+	_says = null
+	if fronted:
+		_across = 1 if _beside() else 4
+		_tall = 56 if _beside() else 146
+		_room = 217.0 if _beside() else 752.0
+	super(body)
 
 
 func turn_to(page: String) -> void:
 	super(page)
 	by = {}
+	_whole = false
+	_wall_y = 0
 
 
 func open_list(what: Dictionary) -> void:
 	by = what.duplicate()
+	_whole = true
 	if by.get("seen", "") == "new":
 		by = {"ids": _in_list().map(func(p): return p.id)}   # the list stands while each is looked at
 	id = ""
@@ -57,7 +82,79 @@ func let_go() -> void:
 
 # ------------------------------------------------------------ the wall
 
+func _at_front() -> bool:
+	return fronted and not _whole and not _asked()
+
+
 func _front() -> Control:
+	return _first_page() if _at_front() else _cards()
+
+
+func _first_page() -> Control:
+	var all := Book.pages()
+	var got := Book.find(seen(), {"seen": "seen"}).size()
+	var shut := all.filter(_beyond).size()
+	var out := K.vbox(10)
+	out.custom_minimum_size.y = HIGH + EDGE
+	var top := K.hbox(20)
+	top.add_child(_cover())
+	top.add_child(_contents(got, all.size() - shut, shut))
+	out.add_child(top)
+	_next = _new_and_now()
+	out.add_child(_next)
+	var ways := _ways(got, all.size() - shut)
+	if ways != null:
+		out.add_child(ways)
+	out.add_child(_filters())
+	return out
+
+
+func _first_ways(ways: Control) -> void:
+	var all := _way("Every page", null, {})
+	all.set_meta("book", "open")
+	ways.add_child(all)
+
+
+func _how(got: int, to_see: int, shut: int) -> String:
+	var says := super(got, to_see, shut)
+	if Customs.ids().is_empty() or got == to_see or not w.main.economy.seen_log_enabled:
+		return says
+	return "Pages fill in while you are at your PC. Critters of your own don't fill them in."
+
+
+func _new_and_now() -> Control:
+	# What was filled in since they last looked, and beside it what the critters
+	# on the desk could do at this moment.
+	var row := K.hbox(GAP)
+	row.custom_minimum_size.y = TITLE + _tall
+	var fresh := Book.find(seen(), {"seen": "new"})
+	var now := _could_now()
+	var n: int = _across if now[1].is_empty() else 2
+	var wide := floorf((788.0 - GAP * (_across - 1)) / _across)
+	var parts := []
+	if not fresh.is_empty():
+		n = mini(n, fresh.size())
+		parts.append(["New", "", fresh.slice(0, n), {"seen": "new"} if fresh.size() > n else {}])
+	else:
+		n = 0
+	if not now[1].is_empty():
+		parts.append([now[0], now[2], now[1].slice(0, _across - n), {}])
+	for g in parts:
+		var v := K.vbox(0)
+		var head := _title({"head": g[0], "note": g[1], "ask": g[3]})
+		head.custom_minimum_size.y = TITLE
+		v.add_child(head)
+		var cards := K.hbox(GAP)
+		for p in g[2]:
+			var b := _card(p, wide, g[0] == NOW)
+			b.custom_minimum_size = Vector2(wide, _tall)
+			cards.add_child(b)
+		v.add_child(cards)
+		row.add_child(v)
+	return row
+
+
+func _cards() -> Control:
 	var v := K.vbox(10)
 	v.custom_minimum_size.y = HIGH + EDGE
 	v.add_child(_chapters())
@@ -104,17 +201,35 @@ func _top_strip() -> Control:
 	# Never scrolled away: what the cards are, and all, seen or not.
 	var h := K.hbox(12)
 	h.custom_minimum_size.y = HEAD_HIGH
+	if fronted:
+		var back := K.button("Contents", "bq", "left", true, home)
+		back.set_meta("book", "contents")
+		back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(back)
 	_says = K.hbox(10)
 	_says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(_says)
 	var pick := _seen_or_not()
 	pick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(pick)
-	return K.margins(h, 4, 4, 8, 0)
+	return K.margins(h, -4 if fronted else 4, 4, 8, 0)
+
+
+func home() -> void:
+	by = {}
+	id = ""
+	_whole = false
+	_list_y = 0
+	w.rebuild(false)
 
 
 func _say(found: Array) -> void:
 	if not is_instance_valid(_says):
+		return
+	if _beside():
+		_says.get_child(0).text = _asked_for() if _asked() else "Every page"
+		_says.get_child(0).tooltip_text = _says.get_child(0).text
+		_says.get_child(1).text = _of_n(found.size())
 		return
 	for ch in _says.get_children():
 		_says.remove_child(ch)
@@ -140,13 +255,26 @@ func _bar_of(got: int, of: int) -> Control:
 
 func _top() -> Control:
 	var h: Control = super()
-	if id == "" or not _opens():
+	if fronted or id == "" or not _opens():
 		var gap := Control.new()
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(gap)
 		_field = K.text_field(by.get("words", ""), "Find a page", 40, func(t: String):
-			if by.keys() != ["words"] and _asked():   # Find looks in the whole book, whatever was picked
+			var front := _at_front()
+			_whole = true
+			_wall_y = 0
+			if _beside():   # the page stays, and the cards beside it are those found
+				by = {"words": t} if t != "" else {}
+				_list_y = 0
+				_lay_lines(_in_list())
+				_sc.scroll_vertical = 0
+				_show_lines(0)
+				_say_nothing(_in_list())
+				_turner()
+				return
+			if front or (by.keys() != ["words"] and _asked()):   # Find looks in the whole book, whatever was picked
 				by = {"words": t}
+				_list_y = 0
 				w.rebuild.call_deferred(false)
 				return
 			by = {"words": t} if t != "" else {}
@@ -164,12 +292,36 @@ func _top() -> Control:
 	return h
 
 
+func escape() -> bool:
+	# Esc empties Find; on an open page it goes back to the cards, and from
+	# them to the first page.
+	if super():
+		return true
+	if not _opens() or (id == "" and (_at_front() or not fronted)):
+		return false
+	if id == "":
+		home()
+	else:
+		_back()
+	return true
+
+
+func _back() -> void:
+	# To the cards as they were left.
+	id = ""
+	_list_y = _wall_y
+	w.rebuild(false)
+
+
 func _opens() -> bool:
 	# Whether a page takes the wall's place.
 	return true
 
 
 func _open(page: String) -> void:
+	if id == "":
+		_wall_y = _list_y
+		_list_y = 0
 	id = page
 	w.rebuild(false)
 
@@ -178,6 +330,7 @@ func _ask(what: String, of: String) -> void:
 	# One of the ways to cut the wall down, put on or taken off. "Every page"
 	# takes all of them off; what was typed, or picked where it no longer
 	# shows, never stays behind unseen.
+	_whole = true
 	by.erase("words")
 	by.erase("ids")
 	if not _stamps_show() and what != "stamp":
@@ -254,6 +407,10 @@ func _small_face(sp: String) -> Button:
 	var name := UI.label(Collection.species_name(sp), 11, c.ink if on or _met(sp) else c.ink2, 700)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(name)
+	var of := Book.find(seen(), {"critter": sp}).filter(func(p): return not _beyond(p))
+	var count := UI.label("%d of %d" % [of.filter(func(p): return seen().has(p.id)).size(), of.size()] if _met(sp) else "", 10, c.ink2, 600)
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(count)
 	_lay(b, v, 0)
 	b.pressed.connect(func(): _ask("critter", "" if on else sp))
 	return b
@@ -302,7 +459,7 @@ func _groups(found: Array) -> Array:
 		if not rest.is_empty():
 			out.append(["Other matches" if not named.is_empty() else "Found", _of_n(rest.size()), rest, {}])
 		return out
-	if not _asked():
+	if not _asked() and not fronted:
 		var fresh := found.filter(func(p): return seen().get(p.id, {}).get("new", false) == true)
 		if not fresh.is_empty():
 			out.append(["New", "" if fresh.size() <= _few() else "%d of them" % fresh.size(), fresh.slice(0, _few()), {"seen": "new"} if fresh.size() > _few() else {}])
@@ -324,7 +481,7 @@ func _few() -> int:
 
 func _most() -> int:
 	# Pages of a chapter shown on the whole wall, once the book is a long one.
-	return _across * 2
+	return 1000000 if _beside() else _across * 2   # a list shows all of it
 
 
 static func _of_n(n: int) -> String:
@@ -386,10 +543,10 @@ func _lay_lines(found: Array) -> void:
 		r.queue_free()
 	_say(found)
 	var y := 0
-	if not _asked():
+	if not _asked() and not fronted:
 		_lines.append({"y": 0, "high": _sum_high(), "sum": true})
 		y = _sum_high() + AFTER
-	elif by.get("words", "") == "" and not is_instance_valid(_says):
+	elif not fronted and by.get("words", "") == "" and not is_instance_valid(_says):
 		_lines.append({"y": 0, "high": TITLE + 6, "told": found.size()})
 		y = TITLE + 6 + AFTER
 	var of := _groups(found)
@@ -407,7 +564,7 @@ func _lay_lines(found: Array) -> void:
 	if found.is_empty():
 		var top := y
 		var why := "No page like that. Try a critter, or what it does." if by.get("words", "") != "" else "None left here." if by.get("seen", "") == "not" else "None yet."
-		var say := K.margins(UI.wrap(why, 15, K.c.ink2, 460), 4, 12, 0, 0)
+		var say := K.margins(UI.wrap(why, 15, K.c.ink2, minf(460, _room - 8)), 4, 12, 0, 0)
 		say.position.y = top
 		_rows.add_child(say)
 		y += 80
@@ -439,9 +596,8 @@ func _line(l: Dictionary) -> Control:
 	return n
 
 
-func _told(n: int) -> Control:
-	# What the wall was cut down to, in words, and the way back to all of it.
-	var c := K.c
+func _asked_for() -> String:
+	# What the cards were cut down to, in words.
 	var says := []
 	if by.has("ids"):
 		says.append("New pages")
@@ -455,8 +611,14 @@ func _told(n: int) -> Control:
 		says.append("seen" if by.seen == "seen" else "not seen yet")
 	if by.get("words", "") != "":
 		says.append("\u201c%s\u201d" % by.words)
+	return ", ".join(says)
+
+
+func _told(n: int) -> Control:
+	# That, how many there are, and the way back to all of them.
+	var c := K.c
 	var h := K.hbox(10)
-	var what := UI.label(", ".join(says), 17, c.ink, 600, true)
+	var what := UI.label(_asked_for(), 17, c.ink, 600, true)
 	what.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	what.custom_minimum_size.x = minf(what.get_theme_font("font").get_string_size(what.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 2, 210)
 	h.add_child(what)
@@ -469,6 +631,8 @@ func _told(n: int) -> Control:
 
 func _title(l: Dictionary) -> Control:
 	var c := K.c
+	if _beside():
+		return K.margins(UI.label(_heading(_key_of(l.head)), 14, c.ink, 600, true), 6, 6, 0, 0)
 	var h := K.hbox(10)
 	h.add_child(UI.label(l.head, 17, c.ink, 600, true))
 	var note := UI.label(l.note, 13, c.ink2, 700)
@@ -486,6 +650,13 @@ func _title(l: Dictionary) -> Control:
 		all.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		h.add_child(all)
 	return K.margins(h, 2, 0, 0, 4)
+
+
+static func _key_of(name: String) -> String:
+	for ch in Book.CHAPTERS:
+		if ch[1] == name:
+			return ch[0]
+	return name
 
 
 func _sum_high() -> int:
@@ -548,6 +719,8 @@ func _card(p: Dictionary, wide: float, now := false) -> Button:
 	var c := K.c
 	var got: bool = seen().has(p.id)
 	var shut := _beyond(p)
+	if _beside():
+		return _small_card(p, got, shut)
 	var b := _row_button(false, _tall)
 	b.clip_contents = false
 	for s in [["normal", c.thing], ["hover", c.nav_sel], ["pressed", c.nav_sel]]:
@@ -600,6 +773,49 @@ func _card(p: Dictionary, wide: float, now := false) -> Button:
 	return b
 
 
+func _small_card(p: Dictionary, got: bool, shut: bool) -> Button:
+	# Beside an open page: the same picture, small, and the page's name.
+	var c := K.c
+	var on: bool = p.id == id
+	var b := _row_button(on, _tall)
+	b.set_meta("book", "page:" + str(p.id))
+	var well := PanelContainer.new()
+	well.custom_minimum_size = SMALL
+	well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Light.put(well, w.dark, 10, true, "stage")
+	if not got:
+		well.get_child(0).modulate.a = 0.35
+	var who := _players(p, got)
+	if not who.is_empty():
+		var full := Vector2(floorf((752.0 - GAP * 3) / 4), 98)   # as the big card has it: drawn once for both
+		well.add_child(Picture.make(p, who, got, _dusk(), full, w.content_scale_factor, SMALL))
+	var h := K.hbox(9)
+	h.add_child(well)
+	var v := K.vbox(1)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var name := UI.wrap(p.name, 13, c.ink if got or on else c.ink2, _room - SMALL.x - 25)
+	name.add_theme_font_override("font", UI.font(800 if got else 600))
+	name.max_lines_visible = 2
+	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(name)
+	h.add_child(v)
+	_lay(b, h, 5)
+	if got or shut:   # on the picture's corner
+		var mark := UI.icon(Icons.line("lock", 14, c.acc_ink) if shut else _badge(Book.tier_of(int(seen()[p.id].best)), true))
+		mark.position = Vector2(SMALL.x - 12, _tall - 22)
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(mark)
+	if got and not on and seen()[p.id].get("new", false) == true:
+		name.max_lines_visible = 1
+		var chip := _new_chip()
+		chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		v.add_child(chip)
+		_through(chip)
+	b.pressed.connect(func(): _open(p.id))
+	return b
+
+
 func _warm(b: Control, well: Control, p: Dictionary, who: Array, pic: Vector2) -> void:
 	# The pointer rests on a card: its scene plays in it.
 	_hot = b
@@ -633,10 +849,10 @@ func _cool(b: Control) -> void:
 # ------------------------------------------------------------ one page
 
 func _spread() -> Control:
+	if fronted:
+		return super()
 	var v := K.vbox(6)
-	var back := K.button("All pages" if not _asked() else "Back to the pages", "bq", "left", true, func():
-		id = ""
-		w.rebuild(false))
+	var back := K.button("Back to the cards" if _asked() else "All pages", "bq", "left", true, _back)
 	back.set_meta("book", "contents")
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(K.margins(back, -14, 0, 0, 0))
@@ -648,14 +864,42 @@ func _spread() -> Control:
 	return open
 
 
+func _list(_found: Array) -> Control:
+	# The left page while one is open: the cards it was among.
+	var c := K.c
+	var v := K.vbox(4)
+	var back := K.button("Contents" if _at_front() else "Back to the cards", "bq", "left", true, _back)
+	back.set_meta("book", "contents")
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(back)
+	var says := K.hbox(8)
+	var what := UI.label("", 17, c.ink, 600, true)
+	what.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	what.mouse_filter = Control.MOUSE_FILTER_PASS
+	says.add_child(what)
+	says.add_child(UI.label("", 12, c.ink2, 700))
+	_says = says
+	v.add_child(K.margins(says, 6, 0, 14, 4))
+	v.add_child(_wall())
+	return v
+
+
 func _recount() -> void:
 	pass   # each group says its own
 
 
 func tend(delta: float) -> void:
 	super(delta)
-	if (id != "" and _opens()) or _asked() or not is_instance_valid(_rows):
+	if (id != "" and _opens()) or _asked() or _hot != null or _now_for == [_now_out(), w.main.paused]:
 		return
-	if _now_for != [_now_out(), w.main.paused] and _hot == null:
+	if _at_front():
+		var on := w.gui_get_focus_owner()
+		if is_instance_valid(_next) and not (on != null and _next.is_ancestor_of(on)):
+			var was := _next
+			_next = _new_and_now()
+			was.add_sibling(_next)
+			was.queue_free()
+	elif not fronted and is_instance_valid(_rows):
 		_lay_lines(_in_list())
 		_show_lines(_list_y)

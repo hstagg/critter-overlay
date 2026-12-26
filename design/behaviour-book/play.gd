@@ -27,7 +27,7 @@ const Species := preload("res://species.gd")
 
 const DAY := 86400
 const AWAY := Vector2i(20000, 0)   # where a player's window waits while another's is worked
-const LAYOUTS := {"open": "res://gui/book_page.gd", "cards": "res://gui/book_wall.gd", "ticks": "res://gui/book_ticks.gd"}
+const LAYOUTS := {"open": "res://gui/book_page.gd", "album": "res://gui/book_wall.gd", "cards": "res://gui/book_cards.gd", "ticks": "res://gui/book_ticks.gd"}
 const COMMON := [   # what every player has seen: page, cast, times, days ago
 	["move:stretch", ["kitten:rare"], 31, 21], ["move:yawn", ["rabbit:common"], 12, 21], ["move:sit_and_look", ["otter:rare"], 44, 21],
 	["move:nap", ["kitten:common"], 9, 20], ["move:groom", ["kitten:epic"], 17, 21], ["move:look_at_cursor", ["otter:common"], 26, 21],
@@ -255,7 +255,7 @@ func _do(ask: Dictionary) -> Dictionary:
 		await create_timer(0.4).timeout
 	var Picture = load("res://gui/book_picture.gd")
 	var late := Time.get_ticks_msec() + 9000
-	while pl.layout == "cards" and Time.get_ticks_msec() < late and _any_waiting(w, Picture):
+	while pl.layout in ["cards", "album"] and Time.get_ticks_msec() < late and _any_waiting(w, Picture):
 		await process_frame
 	if str(act[0] if not act.is_empty() else "") in ["click", "hover"]:
 		await create_timer(float(ask.get("wait", 0.5))).timeout   # so a scene is under way
