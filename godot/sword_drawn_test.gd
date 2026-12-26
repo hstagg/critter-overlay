@@ -5,7 +5,7 @@ extends SceneTree
 ## Run: godot --headless --path godot --script res://sword_drawn_test.gd
 
 const DT := 1.0 / 30.0
-const WHO := ["otter", "squirrel", "panda", "rabbit", "rabbit_lop", "hedgehog"]
+const WHO := ["otter", "squirrel", "panda", "rabbit", "rabbit_lop", "hedgehog", "kitten"]
 const HELD := ["guard-rest", "guard-sit-rest", "march"]
 
 var fails := 0
@@ -116,7 +116,10 @@ func _initialize() -> void:
 		b._go_walk()
 		b.mode_left = INF
 		var bump := {"order": [], "cuts": {}}
-		live(b, 8.0, bump, func(i): if i == 150: b.poke())
+		var poked := [0]
+		live(b, 20.0, bump, func(_i):
+			poked[0] += int(b.cur == "march" or poked[0] > 0)
+			if poked[0] == 30: b.poke())
 		check(bump.cuts.is_empty() and bump.has("march-stop") and not bump.has("bump-a") and not bump.has("bump-b"), "%s: walked into, it stops with its sword up (%s)" % [id, bump.order])
 		b.held = true
 		live(b, 2.0, bump)
@@ -124,6 +127,17 @@ func _initialize() -> void:
 		var n0: int = bump.order.size()
 		live(b, 10.0, bump)
 		check(bump.order.slice(n0).any(func(c): return c in HELD), "%s: put down, it takes its sword up again (%s)" % [id, bump.order.slice(n0)])
+		# No floor ahead for a thing that needs some (the kitten's hunt): it does not put the sword away for it.
+		for c in k.idles.filter(func(q): return k.can_do(q) and k.info.clips[q].way.x > 0.0):
+			var e = one(id, ["toy_sword"])
+			live(e, 6.0, {"order": [], "cuts": {}})
+			e.world.right_x = e.position.x + 10.0
+			e.world.left_x = e.position.x - 10.0
+			e.start_behaviour(c, 3.0)
+			var cramped := {"order": [], "cuts": {}}
+			live(e, 8.0, cramped)
+			check(not cramped.has("sword-away") and not cramped.has(c), "%s: no room for %s, and the sword stays up (%s)" % [id, c, cramped.order])
+			e.get_parent().free()
 		# To meet somebody it goes as ever, and its paws are free when it gets there.
 		var p = one(id, ["toy_sword"])
 		p.paired = true

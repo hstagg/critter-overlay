@@ -17,7 +17,7 @@ from ottsq_wardrobe2 import SWORD
 
 ITEM, OFF = 'toy_sword', 'toy_sword-off'                                   # the unicorn's, with its light on and off
 UNDER, ON, TOP = E.UNDER, E.ON, E.TOP
-GROUND = ('sit', 'loaf', 'nap', 'tickled', 'groove', 'soar', 'snug', 'snug-low', 'snug-b', 'warm', 'doze', 'together', 'stare-b', 'groom-b')      # the panda's poses it is on the ground for
+GROUND = ('sit', 'loaf', 'nap', 'tickled', 'groove', 'soar', 'snug', 'snug-low', 'snug-b', 'warm', 'doze', 'together', 'stare-b', 'stare-b-low', 'groom-b')      # the panda's poses it is on the ground for
 SCENE = ('sniff', 'stare_contest', 'play_bow', 'mutual_groom', 'sit_together', 'bump', 'panda_snuggle', 'aurora')
 SLEEP = ('loaf', 'nap')
 
@@ -90,6 +90,14 @@ def panda(mod, clip, k, rs):
         *at, _, yaw, pitch, tilt = r['grip']
         return _hang(r, at, rot(yaw, pitch, tilt)[:, 1], ON if _nearer(r, at) else UNDER)
     c = mod.CLIPS[clip]
+    if clip == 'panda_roll':                                                # it does not leave it behind: up on to its back before it goes, and down beside it when it has sat up again
+        t = c.times()[k] / c.T
+        w = max(1 - float(ease((t - 0.03) / 0.13)), float(ease((t - 0.70) / 0.13)))
+        (at, up), (g, gu) = _back(r), _ground(dict(r, path=(0.0, 0.0)))
+        layer = TOP if w > 0.5 else ON if _nearer(r, at) else UNDER
+        at = at + v3(0, max(0.0, 2.0 - min(at[1], (at + unit(up) * 96)[1])), 0)      # up its back a little, where the floor is in the way of the point
+        at, up = at * (1 - w) + g * w + v3(0, 10 * math.sin(math.pi * w), 0), unit(up) * (1 - w) + unit(gu) * w
+        return *_hang(r, at, up, layer), r['box'][1] + 1
     a, b = (q in GROUND or clip == 'look_at_cursor' or clip.startswith('sit_together-b') for q in (c.a, c.b))
     if a and b:
         return _hang(r, *_ground(r, _aside(clip, c.times()[k] / c.T)), TOP)
@@ -107,7 +115,7 @@ def panda(mod, clip, k, rs):
 # --- the unicorn ---------------------------------------------------------------------------------------------------------
 FRONT, BESIDE = (v3(0, 46, 126), v3(0, 0.80, 0.60)), (v3(64, 72, 44), v3(0.30, 0.95, 0.0))      # side on, and facing us: from its middle on the ground
 ABOVE = v3(0, 176, -58), v3(0, 0.30, -1.0)                                # over its back
-LAID = v3(20, 27, 96), v3(1.0, 0.06, 0.1)
+LAID = v3(20, 17, 106), v3(1.0, 0.06, 0.1)
 
 
 def _floats(r, spot, bob):
@@ -139,8 +147,8 @@ def unicorn(mod, clip, k, rs):
     if clip in ('nap', 'loaf-rest', 'lie-down', 'loaf-up', 'fall-asleep', 'wake'):
         C = K.camera()
         there = C @ LAID[0] - v3(*r['path'], 0), C @ unit(LAID[1])
-        w = 1.0 if c.a in SLEEP and c.b in SLEEP else float(ease((t / c.T - 0.35) / 0.45)) if c.b in SLEEP else float(ease((0.65 - t / c.T) / 0.45))
-        at, up = _between(here, there, w)
+        w = 1.0 if c.a in SLEEP and c.b in SLEEP else float(ease((t / c.T - 0.08) / 0.40)) if c.b in SLEEP else float(ease((0.92 - t / c.T) / 0.40))      # down before its head is, and up after it: else the blade crossed its chin
+        at, up = _between(here, there, w, 26)
         return _hang(r, at, up, TOP if w > 0.4 else ON, OFF if w > 0.92 else ITEM)
     if clip.startswith(SCENE):
         over = _floats(r, ABOVE, bob)
@@ -158,7 +166,8 @@ def unicorn(mod, clip, k, rs):
         side = v3(r['body']) + v3(-78, 4 + bob, 20), v3(-0.18, 1.0, 0.0)
         at, up = _between(here, side, w)
         return _hang(r, at, up, ON)
-    return _hang(r, *here, ON if _nearer(r, here[0]) else UNDER)
+    over = -72 < r['chest'][4] < -24 and c.a != c.b or clip.startswith('dragon') and -72 < r['chest'][4] < -24       # turning to its right it goes from one side of it to the other: behind it, not across its face
+    return _hang(r, *here, ON if _nearer(r, here[0]) and not over else UNDER)
 
 
 def hung(sp, mod, clip, k, rs):

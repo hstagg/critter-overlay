@@ -25,6 +25,15 @@ func _aim() -> String:
 	return HOLDING.get(a, a) if armed() and not paired and scene == "" and goal == INF and wall.is_empty() else a
 
 
+func _mind_the_ends() -> void:
+	# No floor ahead for what it wants to do (the kitten's hunt): it sees that before it puts its sword away for it, not after.
+	if armed() and act != "" and cur != act and wall.is_empty() and _pose_now() == "guard" and info.clips[act].way.x > 0.0 and not _room_for(act):
+		act = ""
+		_go_sit()
+		standing = true
+	super()
+
+
 func _next() -> String:
 	var n := super()
 	if not armed():

@@ -170,7 +170,7 @@ class Book(dict):
     """CLIPS, with a short way to add one."""
 
     def clip(self, name, pose, T, a=None, b=None, fps=None, fast=None, **k):
-        q = QUICK.get(name, QUICK.get(name.split('-')[0]) if name.split('-')[0] in ('walk', 'lope', 'slide') else None)
+        q = QUICK.get(name.replace('-low', ''), QUICK.get(name.split('-')[0]) if name.split('-')[0] in ('walk', 'lope', 'slide') else None)
         self[name] = Clip(pose, T, a, b, fps=fps or (30 if q is True else 15), fast=fast if fast is not None else (q if isinstance(q, list) else ()), **k)
 
 

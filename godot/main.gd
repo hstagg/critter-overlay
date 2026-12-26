@@ -512,8 +512,8 @@ func _ready() -> void:
 	main_win.size = Vector2i(1, 1)
 	main_win.position = screen_rect.position + Vector2i(0, screen_rect.size.y - 1)
 
-	# A close request from Windows (shutdown, taskkill) goes through _quit,
-	# which saves first; see _notification.
+	# A close request (an installer, taskkill) goes through _quit, which saves
+	# first; see _notification. Windows shutting down sends none (_announce).
 	get_tree().set_auto_accept_quit(false)
 
 	# Settings first: everything below reads them. A timed test run never
@@ -650,6 +650,7 @@ func _ready() -> void:
 	print(start_line())
 
 	toasts = Toasts.new()
+	toasts.pool.close_request = close_requested_by_windows   # a note's window lies on top, so Windows asks it, not a critter's
 	add_child(toasts)
 	toasts.open_collection.connect(func(sp): open_settings("collection", sp))
 	toasts.open_page.connect(func(id): open_settings("book", id))
@@ -991,6 +992,11 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 	var tier := keep_tier
 	var bonus := false
 	var rolled := false
+	# A treat calls its critter to the desk (Shop > Treats): not one walking the
+	# edges, and no homemade one comes in its place.
+	var treat: String = economy.next_treat(_can_call) if sp == "" and keep_tier == "" and kind == "roam" and economy != null and demo == "" and not species_fixed else ""
+	if treat != "":
+		sp = treat
 	var asked := sp
 	var custom := Customs.is_custom(sp)
 	if custom and tier == "":
@@ -1002,6 +1008,8 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 		bonus = r[2]
 		rolled = true
 		custom = Customs.is_custom(sp)   # --species=custom:<id>
+		if treat != "" and sp == treat:   # a Legendary visitor may come instead: the treat is for the next one
+			economy.treat_came(treat)
 		# A Common may be a homemade critter instead; a rarer roll never is.
 		if asked == "" and tier == "common" and not species_fixed and sp != "":
 			var c := Customs.pick(_species_weight(), Settings.VISITS, economy.rng)
@@ -1262,13 +1270,11 @@ func _pick_species(tier := "common") -> String:
 	# is any of them, evenly (economy.pick_species). "" when none are on.
 	if species_fixed and not Species.meetable([species], full()).is_empty():
 		return species
-	# A treat calls its species next (Shop > Treats).
-	while economy != null and not economy.treats.is_empty():
-		var called: String = economy.treats.pop_front()
-		economy.save()
-		if Species.has(called) and settings.sp(called, "enabled") and not Species.meetable([called], full()).is_empty():
-			return called
 	return economy.pick_species(tier, _species_weights())
+
+
+func _can_call(sp: String) -> bool:
+	return Species.has(sp) and settings.sp(sp, "enabled") and not Species.meetable([sp], full()).is_empty()
 
 
 func _species_weights() -> Dictionary:
@@ -1472,7 +1478,7 @@ func _on_went_away() -> void:
 
 func _on_came_back() -> void:
 	if economy != null:
-		economy.came_back(presence.away_after)
+		economy.came_back(presence.idle_before)
 	queued.clear()
 	for h in hosts:
 		h.cancel_nap()
@@ -1703,6 +1709,10 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "", version := 
 		if key.ends_with(":legendary"):
 			had_legendary = true
 	var first: bool = economy.record_sighting(sp, tier, variant)
+	if first or tier in Economy.LUCKY:
+		# Now, not at the minute's save: when Windows shuts down it ends the app
+		# with no chance to save, and a first panda was gone again (2026-12-26).
+		economy.save()
 	var notes: String = settings.value("world.notes")
 	if notes == "off" or Economy.TIERS.find(tier) < Economy.TIERS.find(notes) or _quiet():
 		return
@@ -2715,11 +2725,15 @@ func _group() -> void:
 	# v2.0's timed spawn: a group of one species at random spots.
 	var lo := int(settings.value("focus.timer_min"))
 	var hi := maxi(lo, int(settings.value("focus.timer_max")))
-	var sp := _pick_species()
+	var treat: String = economy.next_treat(_can_call) if not species_fixed else ""
+	var sp := treat if treat != "" else _pick_species()
 	if sp == "":
 		return
 	for i in mini(randi_range(lo, hi), HARD_MAX - hosts.size()):
 		var h = _spawn("roam", ["sit", "walk", "walk"].pick_random(), Vector2(-1, -1), sp)
+		if h != null and treat != "" and h.species == treat:
+			economy.treat_came(treat)
+			treat = ""
 		if h != null and presence.away:
 			h.critter.go_to_sleep()
 

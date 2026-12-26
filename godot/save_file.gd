@@ -10,10 +10,10 @@ extends RefCounted
 ##     <file>.corrupt-<unix time>, so it can be recovered by hand; it is never
 ##     simply overwritten.
 ##   - read, two more: a file another program holds open (a virus scan, a
-##     backup) is waited for, not taken for a damaged one; and beside a
-##     read-only <file> (as ones brought back from a backup can be) a newer,
-##     whole <file>.tmp is the last save, whose renames failed. It used to be
-##     passed over, so each start went back to <file>.
+##     backup) is waited for, not taken for a damaged one; and a newer, whole
+##     <file>.tmp is the last save, whose renames failed: <file> is read-only
+##     (as ones brought back from a backup can be), or was in use just then.
+##     It used to be passed over, so the next start went back to <file>.
 
 static var patience_ms := 3000   # left to wait for files in use: in all, not for each
 
@@ -22,10 +22,10 @@ static var patience_ms := 3000   # left to wait for files in use: in all, not fo
 static func read(path: String) -> Variant:
 	# The saved object, or null when there is nothing readable.
 	var tmp := path + ".tmp"
-	if FileAccess.file_exists(tmp) and FileAccess.get_read_only_attribute(path) and FileAccess.get_modified_time(tmp) >= FileAccess.get_modified_time(path):
+	if FileAccess.file_exists(tmp) and FileAccess.file_exists(path) and FileAccess.get_modified_time(tmp) >= FileAccess.get_modified_time(path):
 		var last = JSON.parse_string(_text(tmp))
 		if typeof(last) == TYPE_DICTIONARY:
-			push_warning("%s is read-only: read from %s, which is newer" % [path.get_file(), tmp.get_file()])
+			push_warning("%s could not be replaced: read from %s, which is newer" % [path.get_file(), tmp.get_file()])
 			return last
 	for p in [path, tmp, path + ".bak"]:
 		if not FileAccess.file_exists(p):

@@ -319,7 +319,7 @@ BALL = but(SIT, y=30.0, yaw=20.0, hip=(0, 30, -8), hip_p=66.0, chest=(0, 52, 2),
            tail=(2, 36, 74, 136), tail_w=(64, 78, 84, 86), wide=1.14, mouth=0.3, ear_l=-14.0, ear_r=-14.0)
 ottsq_idles.add(CLIPS, POSES, SIT, HELD, BALL, q=0.88, ear=1.0, whip=flick, tail_in=0.09, face=SKULL[0])
 HALFWAY = but(SIT, yaw=40.0, hyaw=30.0, hip=(0, 42, -14), hip_p=36.0, chest=(0, 64, 14), chest_p=50.0, head=(2, 124, 28))
-ottsq_scenes.add(CLIPS, POSES, _model, STAND, SIT, HALFWAY, low=0.0, line=(114.0, 108.0), cheek=(124.0, -3.0), press=12.0, quick=True)
+ottsq_scenes.add(CLIPS, POSES, _model, STAND, SIT, HALFWAY, low=0.0, line=(114.0, 108.0), cheek=(124.0, -3.0), press=12.0, quick=True, small=dict(wash=91.0))
 BOW = but(STAND, hip=(0, 53, -26), hip_p=-14.0, chest=(0, 30, 28), chest_p=-8.0, head=(0, 66, 62), hpitch=8.0, fl=(13, 0, 62), fr=(-13, 0, 54), tail=(66, 84, 104, 140))
 TRAIL = but(STAND, hip=(0, 43, -14), hip_p=8.0, chest=(0, 58, 36), chest_p=18.0, head=(0, 116, 68), hpitch=16.0, fl=(13, 0, 30), fr=(-13, 0, 44), tail=(16, 44, 88, 150))
 WALL = but(STAND, off=200.0, hip=(0, 42, 20), hip_p=84.0, chest=(0, 92, 18), chest_p=80.0, belly=0.0, fat=0.97, head=(0, 150, 0), hyaw=36.0, hpitch=10.0, fl=(15, 116, 58), fr=(-15, 100, 58), fl_p=90.0, fr_p=90.0,

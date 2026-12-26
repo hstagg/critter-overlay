@@ -576,5 +576,5 @@ def _look(coat, fleck, skin, foot, **k):
 
 
 LOOKS = dict(common=_look(COAT, FLECK, CREAM, FOOT), blonde=_look('#C9A27A', '#E6CBA8', CREAM, '#B08A64'),
-             albino=_look('#ECE5E0', '#FFFFFF', '#FBEEE6', '#E2D8D0', iris='#E06F8B'))
+             albino=_look('#ECE5E0', '#FFFFFF', '#FBEEE6', '#E2D8D0', iris='#E06F8B', glow=True))
 POSES = dict(stand=STAND, sit=SIT, ball=BALL)

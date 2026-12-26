@@ -7,7 +7,7 @@ import numpy as np
 
 import kit as K
 from kit import rot, unit, v3
-from ottsq_wardrobe import STEPS, disc, hat, loop, necklace, on, ring, star
+from ottsq_wardrobe import DOWN, STEPS, UP, disc, hat, loop, lying as laid, necklace, on, ring, slid, star
 
 LINE, GOLD = '#6B4A3A', '#D9961A'
 
@@ -52,14 +52,14 @@ def knight(s, R, f):
     """Steel over the skull and down the cheeks, a visor with its slits pushed up, and a crest from the front to the nape."""
     c, r = dome(s, R, f, grow=(0.99, 16, 1.02), k=9)
     for sd in (1, -1):                                                          # close in, and one piece with the cap: standing off, they read as headphones or long ears
-        s.egg('cap', R @ v3(sd * (f['side'] - 13), f['ear'] + 7, -9), (15, 31, 26), R, part='cheek', rest=((0, 0, 0), (15, 31, 26)))
+        s.egg('cap', R @ v3(sd * (f['side'] - 13), f['ear'] + 7, -9 + f.get('cheek', 0)), (15, 31, 26), R, part='cheek', rest=((0, 0, 0), (15, 31, 26)))
     s.group('visor', k=1)
     q = r + v3(5, 4, 6)
     up, lo, hi = unit(v3(0, 1, 0.12)), f['brow'] + 6 - c[1], f['brow'] + 31 - c[1]
     s.egg('visor', R @ c, q, R, part='visor', rest=((0, 0, 0), q), cut=[(up, hi, 2.0), (-up, -lo, 2.0), ((0, 0, -1), -r[2] * 0.12, 3.0)])
     s.group('plume', k=6)
     arc = [(0, c[1] + (r[1] + 7) * math.cos(a), c[2] - (r[2] + 7) * math.sin(a)) for a in np.linspace(-0.35, 1.5, 9)]
-    chain(s, 'plume', R, arc + [(0, arc[-1][1] - 16, arc[-1][2] - 5)], 8.5, 6.5, 'plume')
+    chain(s, 'plume', R, arc[:7] if f.get('plume') else arc + [(0, arc[-1][1] - 16, arc[-1][2] - 5)], 8.5, 6.5, 'plume')
 
 
 SLITS = lambda q: (np.abs(q[:, 0]) < 33) & (np.abs(q[:, 0]) > 4) & (np.abs(q[:, 1] - SLIT) < 1.9)
@@ -97,6 +97,55 @@ def glass(fit):
         d.arc([c - e, c - e, c + e, c + e], 206, 262, fill=(255, 255, 255, 215), width=round(7 * s * m))
         return big.resize((2 * half, 2 * half), Image.LANCZOS), -half / s, half / s
     return dict(kind='globe', picture=picture)
+
+
+def helmet(fit):
+    """The globe with its collar on it, as today's is drawn. As a solid ring it swung round the arms like a swimming ring each time the head bowed;
+    this one turns to where the neck is (Own.place)."""
+    G, first = max(fit['dome'][1][0], fit['dome'][1][1]) + 22, glass(fit)['picture']
+
+    def picture(zoom):
+        from PIL import Image, ImageDraw
+        s, m = K.PX * zoom, 3
+        im, x, y = first(zoom)
+        big = Image.new('RGBA', (im.width * m, im.height * m))
+        d, c = ImageDraw.Draw(big), im.width * m / 2
+        at = lambda p, q: (c + p * G * s * m, c - q * G * s * m)
+        pts = [at(0.84 * (2 * t - 1), -0.52 * ((1 - t) ** 2 + t * t) - 1.84 * t * (1 - t)) for t in np.linspace(0, 1, 60)]
+        for wide, colour in ((11.5, (107, 74, 58, 255)), (7.5, (232, 238, 247, 255))):
+            for p, q in pts:
+                w = wide * s * m
+                d.ellipse([p - w, q - w, p + w, q + w], fill=colour)
+        p, q = at(0.62, -0.60)
+        for w, colour in ((7, (107, 74, 58, 255)), (4.5, (228, 80, 92, 255))):
+            d.ellipse([p - w * s * m, q - w * s * m, p + w * s * m, q + w * s * m], fill=colour)
+        im.alpha_composite(big.resize(im.size, Image.LANCZOS))
+        return im, x, y
+    return dict(kind='globe', picture=picture)
+
+
+def sweatband(s, R, f):
+    (cx, cy, cz), r = f['dome']
+    r = v3(r) + v3(3.5, 3.5, 3.5)
+    s.group('band', k=1)
+    s.egg('band', R @ v3(cx, cy, cz), r, R, part='band', rest=((0, 0, 0), r), cut=[(unit(v3(0, 1, 0.10)), f['brow'] - cy + 16, 1.5), (unit(v3(0, -1, -0.10)), -(f['brow'] - cy + 2.5), 1.5)])
+
+
+def visor(s, R, f):
+    """pu_wardrobe's, with a smooth band."""
+    (cx, cy, cz), r = f['dome']
+    r, y = v3(r) + v3(3.5, 3.5, 3.5), f['brow'] + 8
+    s.group('band', k=1)
+    s.egg('band', R @ v3(cx, cy, cz), r, R, part='band', rest=((0, 0, 0), r), cut=[(unit(v3(0, 1, 0.10)), y - cy + 6, 1.5), (unit(v3(0, -1, -0.10)), -(y - cy - 5), 1.5)])
+    u = (y - cy) / r[1]
+    rx, z = r[0] * math.sqrt(1 - u * u), cz + r[2] * math.sqrt(1 - u * u)
+    s.group('peak', k=2)
+    s.egg('peak', R @ v3(cx, y - 1, z - 4), (rx * 0.78, 5, 38), R @ rot(0, -7), part='peak', rest=((0, 0, 0), (rx * 0.74, 4.5, 34)), cut=[((0, 0, -1), -6.0)])
+
+
+def SWEAT(f):
+    y = f['brow'] - f['dome'][0][1] + 9
+    return K.Look('#FFFFFF', {}, [('#7FBCF5', ('band',), lambda q: np.abs(q[:, 1] + 0.10 * q[:, 2] - y) < 2.6)])
 
 
 def tricorn(s, R, f):
@@ -152,6 +201,7 @@ def jester(s, R, f):
         chain(s, g, R, [(x, y, z + (2 if g == 'mid' else 0)) for x, y in pts], 19, 5, g)
         s.group('bell' + g, k=1)
         x, y = pts[-1]
+        y += 0 if g == 'mid' else f.get('clear', 0)                             # units: up off an eye that looks up
         s.egg('bell' + g, R @ v3(x * 1.04, y + (7 if g == 'mid' else -5), z), (8.5, 8.5, 8.5), R, part='bell')
 
 
@@ -197,9 +247,9 @@ SWORD = K.Look('#D5DFEC', {'grip': '#B98A5A', 'pommel': '#FFCF5C', 'guard': '#E4
 BLADE = ['blade', 'grip', 'pommel', 'guard', 'strap']
 
 
-def cape(t, down=0.0):
+def cape(t, down=0.0, laid=0.0):
     """It hangs behind a critter that sits (t = 0), and lies over the back of one on all fours (t = 1): the neck turns further than the body.
-    down: 1 for one lying down: a shorter hem, or it goes through the floor, and the collar tucked up under the chin."""
+    down: 1 for one lying down: a shorter hem, or it goes through the floor. laid: its collar on the way to where it is then (ottsq_wardrobe.lying)."""
     def build(s, R, f):
         rx, rz, drop = f['neck']
         w, d = f['chest'][0], f['chest'][2]
@@ -221,9 +271,20 @@ def cape(t, down=0.0):
                 s.limb('cape', B @ p, B @ q, r0, r1, part='cape', flat=0.6, near=B @ unit(v3(x, 0.5, -z)), rest=((x * (w + 8), y, 0), far))
                 y += far
         s.group('collar', k=1)
-        loop(s, 'collar', ring(R, rx + 1, -drop + 13 * down, rz + 1 - 9 * down, 0, 5), 5.2 - 1.5 * down, 'collar')
+        C, up, thick, pin = R, v3(0, 0, 0), 5.2, v3(0, -6, 7)
+        if 'down' not in f:                                                     # tucked up under the chin
+            drop, rz, thick, pin = drop - 13 * down, rz - 9 * down, 5.2 - 1.5 * down, v3(0, -6 + 9 * down, 7 - 3 * down)
+        elif laid:
+            rx, rz, drop = (a + (b - a) * laid for a, b in zip(f['neck'], f['down'][0]))
+            C, up = R @ rot(slid(R, laid)), R @ v3(0, 0, -UP * laid)
+            r = rz - 1.5
+            s.limb('chest', up, up + R @ v3(0, -60, 0), r, r, part='chest')
+        band = [p + up for p in ring(C, rx + 1, -drop, rz + 1, 0, 5)]
+        if laid and down and 'down' in f:                                       # lying down, only its front: a scrap of it stood up at the nape
+            band = band[3:len(band) // 2 - 2]
+        loop(s, 'collar', band, thick, 'collar')
         s.group('pin', k=1)
-        s.egg('pin', R @ v3(0, -drop - 6 + 22 * down, rz + 7 - 12 * down), (12, 12, 4), R, part='pin', rest=((0, 0, 0), (12, 12, 4)))
+        s.egg('pin', up + C @ (v3(0, -drop, rz) + pin), (12, 12, 4), C, part='pin', rest=((0, 0, 0), (12, 12, 4)))
     return build
 
 
@@ -249,8 +310,14 @@ def lying(build, look, keep, bare=False):
 
 def cloak(fit):
     """The cape, with the shapes it goes through on the way to all fours, and those on the way to lying down."""
-    down = lambda t: necklace(cape(t, t), CAPE, FOLDS, bare=t > 0.5)(fit)
-    return dict(necklace(cape(0), CAPE, FOLDS, lies=lying(cape, CAPE, FOLDS, True))(fit), down=[down(i / (STEPS - 1)) for i in range(1, STEPS)])
+    down = lambda t: necklace(cape(t, t, t), CAPE, FOLDS, bare=t > 0.5)(fit)
+    return dict(necklace(cape(0), CAPE, FOLDS, lies=lying(cape, CAPE, FOLDS, True))(fit), down=[down(i / (STEPS - 1)) for i in range(1, STEPS)],
+                **(dict(laid=[necklace(cape(1, 0, t), CAPE, FOLDS, bare=True)(fit) for t in DOWN], collar=[laid(cape(0), CAPE, FOLDS[1:], t)(fit) for t in (0.0,) + DOWN], wall=laid(cape(0), CAPE, FOLDS, DOWN[1])(fit)) if 'down' in fit else {}))
+
+
+def under(fit):
+    """Only its cloth, for one that lies on its back on it (ottsq_wardrobe.hung)."""
+    return necklace(cape(0), CAPE, FOLDS[:1])(fit)
 
 
 ITEMS = dict(

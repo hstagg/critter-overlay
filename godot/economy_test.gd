@@ -200,6 +200,14 @@ func _init() -> void:
 	var t0: int = e.berries
 	check(e.buy_treat("rabbit") and e.buy_treat("rabbit") and e.berries == t0 - 2 * Wear.TREAT_PRICE, "treats are repeatable, TREAT_PRICE each")
 	check(e.treats == ["rabbit", "rabbit"], "treats queue in order")
+	var queue: Array = e.treats.duplicate()
+	e.treats = ["panda", "rabbit", "panda"]
+	check(e.next_treat(func(_s): return true) == "panda" and e.treats.size() == 3, "a treat is not used up by asking who is next")
+	check(e.next_treat(func(s): return s != "panda") == "rabbit", "one that can't come now does not hold up the rest")
+	check(e.next_treat(func(_s): return false) == "", "none can: nobody is called")
+	e.treat_came("panda")
+	check(e.treats == ["rabbit", "panda"], "one that came is used up, and only once")
+	e.treats = queue
 
 	# --- Visitors bringing presents, and the lucky charm.
 	var g = fresh(path + ".g")
@@ -261,6 +269,18 @@ func _init() -> void:
 	check(not fo.collection.has("kitten:uncommon") and fo.collection["kitten:common"]["count"] == 5 and fo.collection["kitten:common"]["first"] == 5, "an Uncommon find becomes Common (got %s)" % [fo.collection])
 	check(not fo.collection.has("kitten:legendary") and fo.collection.has("kitten:epic"), "an everyday Legendary becomes Epic")
 	check(fo.collection.has("unicorn:legendary"), "a visitor's Legendary stays")
+	# A critter from a later version, in a save an older one opens: 3.5 turned
+	# the dragon's finds into one "dragon:epic", and saved it.
+	var later := {"phoenix:legendary": {"first": 5, "count": 2}, "phoenix:legendary:ember": {"first": 5, "count": 1},
+		"phoenix:legendary:ash": {"first": 6, "count": 1}, "kitten:common": {"first": 1, "count": 9}}
+	fo.collection = later.duplicate(true)
+	fo.fold_old_tiers()
+	check(fo.collection == later, "a later version's critter keeps its finds (got %s)" % [fo.collection])
+	fo.save()
+	var again = fresh(path + ".fo")
+	again.load_save()
+	check(again.collection.size() == later.size() and again.collection.has_all(later.keys()), "and they are saved as they were")
+	again.free()
 	fo.free()
 
 	# --- Bond.

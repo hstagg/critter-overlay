@@ -98,6 +98,15 @@ func _starters() -> void:
 		check(absf(hit.walk.end.y - KitData.GROUND - KitData.HIT_PAD) < 12.0, "%s stands on the ground (%s)" % [file, hit.walk.end.y])
 		check(Species_has(id), "%s is a species the game can spawn" % file)
 		check(Start.picture(file) != null, "%s has a picture for the Start page" % file)
+		# Every part of the face is in its picture: the nose was left out.
+		if doc.layers.has("nose"):
+			var bare: Dictionary = doc.duplicate(true)
+			bare.layers.erase("nose")
+			var without := ROOT.path_join("kits/%s-without" % file)
+			Share.write_builder_kit(bare, st.name, without, st.gait)
+			var a := SavePanel.card_picture(dest)
+			var b := SavePanel.card_picture(without)
+			check(a.get_size() != b.get_size() or a.get_data() != b.get_data(), "%s's picture shows its nose" % file)
 	check(plans.size() == 4, "a starter for each body (%s)" % plans)
 	var missing := []
 	for plan in ["side", "front", "upright", "blob"]:

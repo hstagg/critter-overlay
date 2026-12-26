@@ -115,6 +115,7 @@ func pick() -> void:
 	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	fd.filters = PackedStringArray(["*.png, *.jpg, *.jpeg, *.webp ; Pictures"])
 	fd.title = "Pick a picture"
+	UI.start_in(fd, OS.SYSTEM_DIR_PICTURES)
 	fd.file_selected.connect(func(path):
 		open_file(path)
 		fd.queue_free())

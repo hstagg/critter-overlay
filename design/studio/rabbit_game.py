@@ -24,5 +24,5 @@ def wardrobe():
     return rabhog_wardrobe.wardrobe(KIND)
 
 
-WEAR = W.names(wardrobe(), KIND)
+WEAR = rabhog_wardrobe.names(wardrobe(), KIND)
 K.size(0.6)                                                              # the clothes' files may have loaded another critter, and the kit keeps the last one's size

@@ -177,7 +177,7 @@ def coat(fur, light, tuft, **k):
 
 
 LOOKS = {'common': coat('#E0823F', '#EB9A60', '#D8743A'), 'cinnamon': coat('#E9A06A', '#F1BA8B', '#E39560'),
-         'snowy': coat('#F4F0EC', '#FBF9F7', '#E8E2DE', iris='#7A9FD6')}
+         'snowy': coat('#F4F0EC', '#FBF9F7', '#E8E2DE', iris='#7A9FD6', glow=True)}
 POSES = {'stand': STAND, 'sit': SIT}
 
 if __name__ == '__main__':
