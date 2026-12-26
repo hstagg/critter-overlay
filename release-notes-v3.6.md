@@ -77,6 +77,10 @@ Settings › Codes and packs is now **Settings › Edition and codes**.
 - **One damaged thing no longer spoils the rest.** If something is wrong in a
   save, a drawing or a shared critter, the app leaves that part out, or says
   why it can't open it, and keeps everything else.
+- **A visitor whose visit is over goes home.** If it stopped to yawn or nap on
+  its way out, it could stay for good, and no new visitor came in its place.
+- **The rabbit finds its bed.** Now and then it hopped back and forth over the
+  place where it was meant to nap.
 - **Uninstalling keeps your last minute of progress**, even with the welcome
   or a crash report open.
 - **A visitor you have not met keeps the same shadow** in the Collection. The
