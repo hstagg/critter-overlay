@@ -613,7 +613,7 @@ try {
 
     # --- arrive -------------------------------------------------------------
     Stop-App
-    $arrived = 0; $got = @(); $took = @(); $gap = 0; $worst = 0; $worstIs = ""
+    $arrived = 0; $got = @(); $took = @(); $gap = 0.0; $worst = 0; $worstIs = ""
     foreach ($i in 1, 2) {
         Remove-Item "$Kit\arrive-$i.png", "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
         '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\arrive-settings.json" -Encoding ascii
@@ -646,7 +646,7 @@ try {
     $null = $p.Handle
     $null = Wait-Until { [CritterWin]::Wide([uint32]$p.Id, 600) -gt 0 } 20
     Start-Sleep -Seconds 6                         # the critters are out
-    $back = 0; $got = @(); $took = @(); $gap = 0; $worst = 0; $boxes = 0
+    $back = 0; $got = @(); $took = @(); $gap = 0.0; $worst = 0; $boxes = 0
     foreach ($i in 1..8) {
         $h = [CritterWin]::Find([uint32]$p.Id, "Critter Overlay", 600)
         if ($h -eq [IntPtr]::Zero) { break }
