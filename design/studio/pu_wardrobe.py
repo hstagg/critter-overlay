@@ -354,6 +354,44 @@ def brim(it, f):
     return dict(it, scene=scene)
 
 
+def near_side(it):
+    """A string round a neck, only as far round as we see it: seen from the side its far half hooked up into the air in front of the chest."""
+    def scene(R, first=it['scene']):
+        s, keep = first(R)
+        us = K.camera()[2]
+        of = {g: s.groups[g].forms for g in s.groups if g == 'band' or re.fullmatch(r'[bf]\d+', g)}
+        at = {g: [us @ (f.c + (0.5 * f.L * f.R[:, 1] if f.kind != 'egg' else 0.0)) for f in fs] for g, fs in of.items()}
+        mid = np.mean([d for q in at.values() for d in q])
+        for g, fs in of.items():
+            s.groups[g].forms = [f for f, d in zip(fs, at[g]) if d > mid]
+            if not s.groups[g].forms:
+                del s.groups[g]
+        return s, [g for g in keep if g in s.groups]
+    return dict(it, scene=scene, **{q: [near_side(e) for e in it[q]] for q in ('ends',) if q in it}, **({'low': near_side(it['low'])} if 'low' in it else {}))
+
+
+def charm(s, R, f):
+    """The lucky charm on a chain of fewer, bigger links: two dozen small ones were all outline on a black arm."""
+    import duckling_wardrobe as D
+    n, z = 16, D.small(f)
+    for i in range(n):
+        s.group('b%d' % i, k=0.5)
+        s.egg('b%d' % i, R @ D.on_string(f, 2 * math.pi * (i + 0.5) / n, 3, 11 * z), (6.0, 6.0, 6.0), R, part='bead')
+    p = D.on_string(f, math.pi / 2, 3, 11 * z)
+    s.group('coin', k=1)
+    s.egg('coin', R @ (p + v3(0, -14, 3) * z), v3(14.5, 14.5, 5) * z, R @ rot(0, 4), part='coin', rest=((0, 0, 0), (14.5, 14.5, 5)))
+
+
+def bare_cheeks(s, R, f):
+    """The knight's helmet for the somersault, without its cheeks: they stuck out from under it like a loose blade."""
+    W2.knight(s, R, f)
+    g = s.groups['cap']
+    g.forms = [q for q in g.forms if s.parts[q.part] != 'cheek']
+
+
+UNDER_ITS_CHIN = ('bow_tie', 'bead_necklace', 'bell_collar', 'heart_tag', 'lei', 'lucky_charm', 'pearl_necklace')      # on the unicorn asleep or stretching only crumbs of these were left
+
+
 def walking_away(it, gone):
     """What hangs in front is not seen from behind: past a leg it was a stray line, or a blob stuck to a foot."""
     def scene(R, first=it['scene']):
@@ -518,7 +556,11 @@ def borrowed(sp, f, over, snug=None):
     import duckling_wardrobe as D
     import rabhog_wardrobe as H
     f, over = (dict(q, tuft=0.0, flat=28.0 if sp == 'unicorn' else 0.74 * f['hood'][2]) for q in (f, over))      # flat enough in front for a snout to come out of it
-    out = {**{n: H.ITEMS[n](over) for n in RABHOG}, **{n: D.ITEMS[n](over) for n in DUCK_HEAD}, **{n: D.ITEMS[n](dict(f, neck=snug or f['neck'])) for n in DUCK_NECK}}
+    if sp == 'panda':
+        D_ITEMS = dict(D.ITEMS, lucky_charm=necklace(charm, D.CHARM, ['b%d' % i for i in range(16)] + ['coin'], ('coin',)))
+    else:
+        D_ITEMS = D.ITEMS
+    out = {**{n: H.ITEMS[n](over) for n in RABHOG}, **{n: D.ITEMS[n](over) for n in DUCK_HEAD}, **{n: D_ITEMS[n](dict(f, neck=snug or f['neck'])) for n in DUCK_NECK}}
     out.update({n: W.standing(out[n], over) for n in ('santa_hat', 'moon_nightcap')})
     out.update({n: walking_away(facing_us(out[n]) if sp == 'panda' else out[n], gone) for n, gone in HANGS.items()})
     return out
@@ -546,6 +588,8 @@ def wardrobe(sp):
         items['star_cape'] = cloak(f)
         import duckling_wardrobe as D
         items['pearl_necklace'] = necklace(D.beads(18, 8.4, ['pearl']), K.Look('#FFFDF8'), ['b%d' % i for i in range(18)])(dict(f, neck=(45, 33, 9), tuft=0.0))      # two dozen small ones were all outline
+        items.update({n: near_side(items[n]) for n in DUCK_NECK})
+        items['knight_helmet-off'] = hat(bare_cheeks, W2.KNIGHT, ['cap', 'visor', 'plume'], True)(over)
     items['star_cape-0'] = draped(sp, f)
     items['cowboy_hat'] = brim(items['cowboy_hat'], over)
     if sp == 'unicorn':
@@ -861,16 +905,20 @@ class Game(W.Own):
         if n in W.POINTED:
             r = W.steady(self.w, n, rs, k, 3, bool(c.loop), 'head')
         if kind == 'head' and clip == 'panda_roll' and not n.startswith('astronaut_helmet'):      # upside down in the roll it is squashed between head and floor
+            if n == 'knight_helmet' and abs(seen(r, 'head')[6]) > 45:
+                n += '-off'
             key = n, left
             if key not in self.flat:
                 self.flat[key] = self.pressed(n, clip, rs, lambda q: q['box'][1] + 1)
-            return self.flat[key][k], r, E.HAT, floor
+            return self.flat[key][k], r, E.HAT, None if n in HOODS else floor      # a hood is too big to squash: it dips a little under the line, as its paws do, and is not sliced off
         if kind == 'head':
             return n, r
         if clip == 'panda_roll' and abs(seen(r, 'head')[6]) > 60:          # its chin is on its chest: what is round its neck is in there, and only scraps of it came out
             return None
         if clip == 'climb':
             return None if self.sp == 'panda' and n in ('bow_tie', *(q for q in DUCK_NECK if q != 'lei')) else (n + '-low' if n + '-low' in self.items else n, r)
+        if self.sp == 'unicorn' and n in UNDER_ITS_CHIN and clip in ('nap', 'fall-asleep', 'wake', 'stretch') and r['head'][1] - r['neck'][1] < 20.5:
+            return None
         if clip not in self.lows:
             self.lows[clip] = [sum(q) for q in zip(*(W.under(rs, self.floor * h, c.loop, 2) for h, _ in W.ENDS))], W.under(rs, self.floor, c.loop)
         end, low = (q[k] for q in self.lows[clip])
