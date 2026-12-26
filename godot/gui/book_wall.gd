@@ -1,11 +1,13 @@
 extends "res://gui/book_page.gd"
-## The Behaviour Book as a wall of picture cards, one to a page, every one a
-## still of its scene (book_picture.gd) that plays while the pointer is on it.
-## A click opens the page itself, the size of the wall.
+## The Behaviour Book as picture cards on its open pages, one to a page, every
+## one a still of its scene (book_picture.gd) that plays while the pointer is on
+## it: a sticker album, with a shadow in the place of each not seen yet. A click
+## opens the page itself, over both pages of the book.
 ##
-## Over the wall are the ways to cut it down: a chapter, a critter, seen or
-## not, a stamp, typed words. With none of them it opens on what is new, then
-## what the critters now on the desk could do, then every chapter in turn.
+## Over the cards are the ways to cut them down: a chapter, a critter, seen or
+## not, a stamp, typed words; the head of the pages says which. With none of
+## them it opens on what is new, then what the critters now on the desk could
+## do, then every chapter in turn.
 ##
 ## The pages, their words, stamps and replays are book_page.gd's. Like its
 ## list, only the cards that show are ever built, so 400 open as fast as 40.
@@ -15,12 +17,14 @@ const Picture := preload("res://gui/book_picture.gd")
 const GAP := 12
 const TITLE := 34                  # px a group's name takes
 const AFTER := 10                  # and what is left clear under a group
-const FACE := 38
+const FACE := 60
+const HEAD_HIGH := 44               # px, the strip that says what the cards are cut down to
 const NOW := "You could see now"
 
 var _across := 4                   # cards to a row
 var _tall := 146                   # px a card is high
-var _room := 772.0                 # px they have across, the scroll bar left out
+var _room := 752.0                 # px they have across, the scroll bar left out
+var _says: HBoxContainer = null    # what the cards are cut down to, over them
 var _sc: ScrollContainer = null
 var _now_for := []                 # who was out when "You could see now" was last laid out
 var _hot: Control = null           # the card the pointer is on, whose scene plays
@@ -28,7 +32,7 @@ var _hot: Control = null           # the card the pointer is on, whose scene pla
 
 func _init(window: Window) -> void:
 	super(window)
-	stage_size = Vector2(736, 250)
+	stage_size = Vector2(734, 250)
 	spare = 230.0
 
 
@@ -58,8 +62,80 @@ func _front() -> Control:
 	v.custom_minimum_size.y = HIGH + EDGE
 	v.add_child(_chapters())
 	v.add_child(_filters())
-	v.add_child(_wall())
+	var inside := K.vbox(0)
+	inside.add_child(_top_strip())
+	inside.add_child(_wall())
+	v.add_child(_bound(inside, 14))
 	return v
+
+
+func _bound(inside: Control, side: int) -> Control:
+	# The book lying open: its cover and leaves under the two pages, the dip
+	# between them and the ribbon that keeps the place.
+	var open := PanelContainer.new()
+	open.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	open.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var under := Under.new()
+	under.board = _board()
+	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	open.add_child(under)
+	var sheet := PanelContainer.new()
+	sheet.add_theme_stylebox_override("panel", K.box(K.c.surface, 16))
+	var dip := Dip.new()
+	dip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheet.add_child(dip)
+	sheet.add_child(K.margins(inside, side, 0, side - 8 if side < 20 else side, 0))
+	open.add_child(K.margins(sheet, 0, 0, EDGE, EDGE))
+	return open
+
+
+class Dip extends Control:
+	func _draw() -> void:
+		var dark := Color(0.05, 0.0, 0.12, 0.34 if Palette.is_dark() else 0.10)
+		var none := Color(dark, 0.0)
+		var x := size.x * 0.5
+		for s in [-26.0, 26.0]:
+			draw_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + s, 0), Vector2(x + s, size.y), Vector2(x, size.y)]),
+				PackedColorArray([dark, none, none, dark]))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 7, 0), Vector2(x + 7, 0), Vector2(x + 7, 32), Vector2(x, 25), Vector2(x - 7, 32)]), Color("#F590B4"))
+
+
+func _top_strip() -> Control:
+	# Never scrolled away: what the cards are, and all, seen or not.
+	var h := K.hbox(12)
+	h.custom_minimum_size.y = HEAD_HIGH
+	_says = K.hbox(10)
+	_says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(_says)
+	var pick := _seen_or_not()
+	pick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(pick)
+	return K.margins(h, 4, 4, 8, 0)
+
+
+func _say(found: Array) -> void:
+	if not is_instance_valid(_says):
+		return
+	for ch in _says.get_children():
+		_says.remove_child(ch)
+		ch.queue_free()
+	var c := K.c
+	if _asked():
+		var told := _told(found.size())
+		told.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_says.add_child(told)
+		return
+	var got := Book.find(seen(), {"seen": "seen"}).size()
+	var to_see := Book.pages().size() - Book.pages().filter(_beyond).size()
+	_says.add_child(UI.label("%d of %d pages seen" % [got, to_see] if got > 0 else "No pages seen yet", 20, c.ink, 600, true))
+	_says.add_child(_bar_of(got, to_see))
+
+
+func _bar_of(got: int, of: int) -> Control:
+	var bar := UI.bar(float(got) / maxf(1.0, of), K.c.track, K.c.accent)
+	bar.custom_minimum_size.x = 104
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return bar
 
 
 func _top() -> Control:
@@ -146,17 +222,12 @@ func _seen_or_not() -> Control:
 
 
 func _filters() -> Control:
-	var h := K.hbox(12)
 	var faces := HFlowContainer.new()
-	faces.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	faces.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	faces.add_theme_constant_override("h_separation", 4)
+	faces.add_theme_constant_override("h_separation", 0)
 	faces.add_theme_constant_override("v_separation", 4)
 	for sp in _kinds():
 		faces.add_child(_small_face(sp))
-	h.add_child(faces)
-	h.add_child(_seen_or_not())
-	return h
+	return faces
 
 
 func _kinds() -> Array:
@@ -167,14 +238,23 @@ func _small_face(sp: String) -> Button:
 	var c := K.c
 	var on: bool = by.get("critter", "") == sp
 	var b := _row_button(on, FACE)
-	b.custom_minimum_size.x = FACE
-	b.add_theme_stylebox_override("normal", K.box(c.chip_sel if on else c.surface, 11, c.acc_ink if on else c.surface, 2))
+	b.custom_minimum_size.x = 70
+	if on:
+		for k in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(k, K.box(c.chip_sel, 11, c.acc_ink, 2))
 	b.tooltip_text = "Every critter" if on else "What the %s does" % Collection.species_name(sp).to_lower()
 	b.set_meta("book", "face:" + sp)
-	var view := CritterView.make(sp, 34, 34, 0.3, "sit", false, -1, [], true, {}, _colour(sp))
+	var view := CritterView.make(sp, 44, 40, 0.34, "sit", false, -1, [], true, {}, _colour(sp))
 	if not _met(sp):
 		view.material = Light.shadow(_dusk())
-	_lay(b, view, 2)
+	var v := K.vbox(0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(view)
+	var name := UI.label(Collection.species_name(sp), 11, c.ink if on or _met(sp) else c.ink2, 700)
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(name)
+	_lay(b, v, 0)
 	b.pressed.connect(func(): _ask("critter", "" if on else sp))
 	return b
 
@@ -304,11 +384,12 @@ func _lay_lines(found: Array) -> void:
 	for r in _rows.get_children():
 		_rows.remove_child(r)
 		r.queue_free()
+	_say(found)
 	var y := 0
 	if not _asked():
 		_lines.append({"y": 0, "high": _sum_high(), "sum": true})
 		y = _sum_high() + AFTER
-	elif by.get("words", "") == "":
+	elif by.get("words", "") == "" and not is_instance_valid(_says):
 		_lines.append({"y": 0, "high": TITLE + 6, "told": found.size()})
 		y = TITLE + 6 + AFTER
 	var of := _groups(found)
@@ -372,16 +453,18 @@ func _told(n: int) -> Control:
 		says.append(Book.chapter_name(by.chapter))
 	if by.get("seen", "") in ["seen", "not"]:
 		says.append("seen" if by.seen == "seen" else "not seen yet")
+	if by.get("words", "") != "":
+		says.append("\u201c%s\u201d" % by.words)
 	var h := K.hbox(10)
-	h.add_child(UI.label(", ".join(says), 15, c.ink, 800))
+	var what := UI.label(", ".join(says), 17, c.ink, 600, true)
+	what.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	what.custom_minimum_size.x = minf(what.get_theme_font("font").get_string_size(what.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 2, 210)
+	h.add_child(what)
 	h.add_child(UI.label(_of_n(n), 13, c.ink2, 700))
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(gap)
 	var all := K.button("Show every page", "bq", "close", true, func(): _ask("chapter", ""))
 	all.set_meta("book", "every")
 	h.add_child(all)
-	return K.margins(h, 2, 0, 0, 4)
+	return h
 
 
 func _title(l: Dictionary) -> Control:
@@ -389,6 +472,11 @@ func _title(l: Dictionary) -> Control:
 	var h := K.hbox(10)
 	h.add_child(UI.label(l.head, 17, c.ink, 600, true))
 	var note := UI.label(l.note, 13, c.ink2, 700)
+	for ch in Book.CHAPTERS:
+		if ch[1] == l.head and by.get("seen", "") == "":
+			var of := Book.find(seen(), {"chapter": ch[0]})
+			var bar := _bar_of(of.filter(func(p): return seen().has(p.id)).size(), of.filter(func(p): return not _beyond(p)).size())
+			h.add_child(K.margins(bar, 2, 3, 0, 0))
 	h.add_child(K.margins(note, 0, 3, 0, 0))
 	if not l.ask.is_empty():
 		var gap := Control.new()
@@ -401,17 +489,13 @@ func _title(l: Dictionary) -> Control:
 
 
 func _sum_high() -> int:
-	return 84
+	return 76
 
 
 func _sum() -> Control:
 	# How far through the book the player is, and the stamps they have.
 	var c := K.c
-	var all := Book.pages()
 	var got := Book.find(seen(), {"seen": "seen"}).size()
-	var shut := all.filter(_beyond).size()
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", K.box(c.surface, 16))
 	var h := K.hbox(16)
 	var small := Control.new()   # the book itself, a third of its size
 	small.custom_minimum_size = Vector2(54, 68)
@@ -421,19 +505,16 @@ func _sum() -> Control:
 	small.add_child(cover)
 	_through(small)
 	h.add_child(small)
-	var v := K.vbox(2)
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UI.label("%d of %d pages seen" % [got, all.size() - shut] if got > 0 else "No pages seen yet", 20, c.ink, 600, true))
 	var how := "Pages fill in while you are at your PC." if got > 0 else "Each new thing your critters do fills in a page, as long as you are at your PC."
 	if not w.main.economy.seen_log_enabled:
 		how = "Nothing new goes in: Record what you meet is off, in Settings, App."
-	v.add_child(UI.label(how, 13, c.ink2, 600))
-	h.add_child(v)
+	var tell := UI.wrap(how, 14, c.ink2, 250 if got > 0 else 560)
+	tell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(tell)
 	if got > 0:
 		h.add_child(_stamps())
-	card.add_child(K.margins(h, 14, 0, 14, 0))
-	return card
+	return K.margins(h, 4, 0, 0, 0)
 
 
 func _stamps() -> Control:
@@ -470,7 +551,7 @@ func _card(p: Dictionary, wide: float, now := false) -> Button:
 	var b := _row_button(false, _tall)
 	b.clip_contents = false
 	for s in [["normal", c.thing], ["hover", c.nav_sel], ["pressed", c.nav_sel]]:
-		b.add_theme_stylebox_override(s[0], K.box(s[1] if got else c.surface if s[0] == "normal" else c.nav_h, 14))
+		b.add_theme_stylebox_override(s[0], K.box(s[1], 14) if got else K.box(Color.TRANSPARENT if s[0] == "normal" else c.nav_h, 14, c.track, 2))   # an empty place for it
 	b.add_theme_stylebox_override("focus", K.box(Color.TRANSPARENT, 14, c.acc_ink, 2))
 	b.set_meta("book", "page:" + str(p.id))
 	var pic := Vector2(wide, _tall - 48)
@@ -552,10 +633,7 @@ func _cool(b: Control) -> void:
 # ------------------------------------------------------------ one page
 
 func _spread() -> Control:
-	var card := PanelContainer.new()
-	card.custom_minimum_size.y = HIGH
-	card.add_theme_stylebox_override("panel", K.box(K.c.thing, 16))
-	var v := K.vbox(8)
+	var v := K.vbox(6)
 	var back := K.button("All pages" if not _asked() else "Back to the pages", "bq", "left", true, func():
 		id = ""
 		w.rebuild(false))
@@ -565,8 +643,9 @@ func _spread() -> Control:
 	var inner := _page(Book.page(id)) if Book.has(id) else _none()
 	inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(inner)
-	card.add_child(K.margins(v, 26, 10, 26, 12))
-	return card
+	var open := _bound(K.margins(v, 0, 6, 0, 10), 24)
+	open.custom_minimum_size.y = HIGH + EDGE
+	return open
 
 
 func _recount() -> void:

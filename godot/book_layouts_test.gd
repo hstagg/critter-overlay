@@ -108,6 +108,9 @@ func _initialize() -> void:
 
 
 func _layout(called: String, script: String) -> void:
+	check(load(script).can_instantiate(), "%s: its script loads" % called)
+	if not load(script).can_instantiate():
+		return
 	w.pages.book = load(script).new(w)
 	book = w.pages.book
 	# An empty book, a full one, and one begun.
@@ -163,7 +166,7 @@ func _layout(called: String, script: String) -> void:
 		book.by = {"critter": "otter", "seen": "not"}
 		w.rebuild(false)
 		await press(way, called)
-		check(book.by.is_empty() and not book._lines.any(func(l): return l.has("told")), "%s: %s brings every page back" % [called, way])
+		check(book.by.is_empty() and tagged("every") == null, "%s: %s brings every page back" % [called, way])
 	# A page opens from the list, and what is new stops being so.
 	book.by = {}
 	book.id = ""

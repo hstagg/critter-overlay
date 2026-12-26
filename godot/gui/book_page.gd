@@ -1092,6 +1092,10 @@ func _scene(p: Dictionary, got: bool) -> Control:
 		Light.put(well, w.dark, 14, false, "stage")
 		well.get_child(0).modulate.a = 0.35
 	var who := _players(p, got)
+	if not got and not by.has("critter"):   # those on the desk now, if they could do it: "you could see now" shows them
+		var could := [] if w.main.paused else Book.could(p, out_now())
+		if not could.is_empty():
+			who = could.map(func(sp): return [sp, "", _colour(sp)])
 	if who.is_empty():
 		return well   # a kind this version does not have
 	_coming = _put_stage.bind(well, p, got, who)
