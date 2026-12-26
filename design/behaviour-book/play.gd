@@ -144,12 +144,12 @@ func _new(ask: Dictionary) -> Dictionary:
 	var w = Kept.Win.new()
 	w.main = game
 	w.pages = Pages.new(w)
-	w.gui_embed_subwindows = true
 	w.pages.book = load(LAYOUTS[ask.layout]).new(w)
 	w.pages.book.here = func(): return true
 	root.add_child(w)
 	w.size = Vector2i(1100, 760)
 	w.borderless = true
+	w.gui_embed_subwindows = true   # an open list is in its picture
 	w.position = AWAY
 	w.page = "book"
 	w.rebuild(false)

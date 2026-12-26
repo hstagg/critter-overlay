@@ -98,7 +98,7 @@ func _sum() -> Control:
 	return K.margins(v, 8, 0, 10, 0)
 
 
-func _lay_group(pages: Array, y: int) -> int:
+func _lay_group(pages: Array, y: int, _now := false) -> int:
 	# Read down, then across, as a list is.
 	var wide := floorf((_room - 4 * (_across - 1)) / _across)
 	var deep := ceili(float(pages.size()) / _across)
@@ -111,7 +111,7 @@ func _title(l: Dictionary) -> Control:
 	return K.margins(super(l), 6, 0, 0, 0)
 
 
-func _card(p: Dictionary, wide: float) -> Button:
+func _card(p: Dictionary, wide: float, _now := false) -> Button:
 	var c := K.c
 	var got: bool = seen().has(p.id)
 	var b := _row_button(p.id == id, _tall)

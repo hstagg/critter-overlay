@@ -16,6 +16,7 @@ const GAP := 12
 const TITLE := 34                  # px a group's name takes
 const AFTER := 10                  # and what is left clear under a group
 const FACE := 38
+const NOW := "You could see now"
 
 var _across := 4                   # cards to a row
 var _tall := 146                   # px a card is high
@@ -259,7 +260,7 @@ func _could_now() -> Array:
 	var now := left.filter(func(p): return not Book.could(p, out).is_empty())
 	if not now.is_empty():
 		now = now.filter(func(p): return p.who.size() > 1) + now.filter(func(p): return p.who.size() == 1)
-		return ["You could see now", now.slice(0, _few()), _who_is_out(out)]
+		return [NOW, now.slice(0, _few()), _who_is_out(out)]
 	var known := left.filter(func(p): return p.who.all(func(side): return side.any(func(sp): return _met(sp) and _comes(sp))))
 	if known.is_empty():
 		known = left
@@ -297,11 +298,11 @@ func _lay_lines(found: Array) -> void:
 		var step := (_room + GAP) / _across
 		_lines.append({"y": y, "high": TITLE, "head": of[0][0], "note": "", "ask": {}, "x": 0, "wide": step * n - GAP})
 		_lines.append({"y": y, "high": TITLE, "head": of[1][0], "note": of[1][1], "ask": {}, "x": step * n, "wide": step * (_across - n) - GAP})
-		y = _lay_group(of[0][2] + of[1][2].slice(0, _across - n), y + TITLE) + AFTER
+		y = _lay_group(of[0][2] + of[1][2].slice(0, _across - n), y + TITLE, true) + AFTER
 		of = of.slice(2)
 	for g in of:
 		_lines.append({"y": y, "high": TITLE, "head": g[0], "note": g[1], "ask": g[3]})
-		y = _lay_group(g[2], y + TITLE) + AFTER
+		y = _lay_group(g[2], y + TITLE, g[0] == NOW) + AFTER
 	if found.is_empty():
 		var why := "No page like that. Try a critter, or what it does." if by.get("words", "") != "" else "None left here." if by.get("seen", "") == "not" else "None yet."
 		_rows.add_child(K.margins(UI.wrap(why, 15, K.c.ink2, 460), 4, 12, 0, 0))
@@ -309,17 +310,17 @@ func _lay_lines(found: Array) -> void:
 	_rows.custom_minimum_size.y = y
 
 
-func _lay_group(pages: Array, y: int) -> int:
+func _lay_group(pages: Array, y: int, now := false) -> int:
 	var wide := floorf((_room - GAP * (_across - 1)) / _across)
 	for i in pages.size():
-		_lines.append({"y": y + (i / _across) * (_tall + GAP), "high": _tall, "x": (i % _across) * (wide + GAP), "wide": wide, "page": pages[i]})
+		_lines.append({"y": y + (i / _across) * (_tall + GAP), "high": _tall, "x": (i % _across) * (wide + GAP), "wide": wide, "page": pages[i], "now": now})
 	return y + ceili(float(pages.size()) / _across) * (_tall + GAP)
 
 
 func _line(l: Dictionary) -> Control:
 	var n: Control
 	if l.has("page"):
-		n = _card(l.page, l.wide)
+		n = _card(l.page, l.wide, l.get("now", false))
 		n.position = Vector2(l.x, l.y)
 		n.size = Vector2(l.wide, l.high)
 		return n
@@ -413,7 +414,7 @@ func _stamps() -> Control:
 	return h
 
 
-func _card(p: Dictionary, wide: float) -> Button:
+func _card(p: Dictionary, wide: float, now := false) -> Button:
 	var c := K.c
 	var got: bool = seen().has(p.id)
 	var shut := _beyond(p)
@@ -430,7 +431,7 @@ func _card(p: Dictionary, wide: float) -> Button:
 	if not got:
 		well.get_child(0).modulate.a = 0.35
 	var who := _players(p, got)
-	if not got and not Book.could(p, _now_out()).is_empty():   # the ones on the desk, where they could do it
+	if now and not got and not Book.could(p, _now_out()).is_empty():   # the ones on the desk, about to do it
 		who = Book.could(p, _now_out()).map(func(sp): return [sp, "", _colour(sp)])
 	if not who.is_empty():
 		well.add_child(Picture.make(p, who, got, _dusk(), pic, w.content_scale_factor))
