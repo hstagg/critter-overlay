@@ -48,7 +48,7 @@ class Win extends Window:
 func _initialize() -> void:
 	K.c = Palette.colours(true)
 	var game := Game.new()
-	game.codes.path = "user://code_box_test.json"
+	game.codes.path = OS.get_temp_dir().path_join("critter_code_box_test.json")   # never the player's own codes
 	for end in ["", ".tmp", ".bak"]:
 		DirAccess.remove_absolute(game.codes.path + end)
 	game.codes.trust(Admin.TEST_KEYS)
