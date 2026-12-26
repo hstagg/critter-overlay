@@ -17,15 +17,17 @@ import numpy as np
 
 import kit as K
 import kit_export as E
+import flat_wardrobe as F
 import kit_out as O
 import ottsq_wardrobe as W
 import ottsq_wardrobe2 as W2
 from kit import rot, unit, v3
-from kit_wear import Wardrobe, seen
+from kit_wear import seen
 from kitten_wear import HAT, SCARF
 from ottsq_wardrobe import hat, loop, necklace, on, ring
 
 LINE = W.LINE
+F.SPOT += ('bamboo_sprig',) * ('bamboo_sprig' not in F.SPOT)              # the panda's own: a little bamboo behind its ear
 
 
 def panda_head(s, R):
@@ -72,8 +74,8 @@ def no_crest(s, R):
 
 
 FIT = dict(
-    panda=dict(head=panda_head, dome=((0, 0, 0), (70.5, 58.5, 58.5)), side=71.0, ear=2.0, brow=30.0, perch=54.0, across=34.0, crown=58.5, neck=(45, 41, 9), chest=(42, 32, 38), tall=0.83, floor=60, hair=0.0, face=(66, 53), hood=(95, 81, 76)),
-    unicorn=dict(head=unicorn_head, dome=((0, 0, 0), (56.5, 49.5, 50.5)), side=58.0, ear=-2.0, brow=27.0, perch=44.0, across=30.0, crown=49.5, neck=(21, 21, 6), chest=(20, 24, 20), tall=0.87, floor=48, hair=9.0, face=(53, 45), hood=(73, 67, 76)),
+    panda=dict(head=panda_head, dome=((0, 0, 0), (70.5, 58.5, 58.5)), side=71.0, ear=2.0, brow=30.0, perch=54.0, across=34.0, crown=58.5, neck=(45, 41, 9), chest=(42, 32, 38), tall=0.83, floor=60, hair=0.0, face=(66, 53), hood=(95, 81, 76), lie=(8, 14), hump=20, trunk=[((0, -26, 3), (42, 32, 38)), ((0, -14, -26), (56, 40, 34))]),
+    unicorn=dict(head=unicorn_head, dome=((0, 0, 0), (56.5, 49.5, 50.5)), side=58.0, ear=-2.0, brow=27.0, perch=44.0, across=30.0, crown=49.5, neck=(21, 21, 6), chest=(20, 24, 20), tall=0.87, floor=48, hair=9.0, face=(53, 45), hood=(73, 67, 76), lie=(-20, -20), hump=0, trunk=[((0, -26, 0), (20, 24, 20))]),
 )
 
 
@@ -284,6 +286,21 @@ def beanie(s, R, f):
         s.limb('brim', p, q, 7.5, 7.5, part='brim', rest=((i * 9.0, 0, 0), 9))
 
 
+RABHOG = ('bear_hood', 'dino_hood', 'flower_bonnet')                        # the other chats' things, built to the same measurements
+DUCK_HEAD, DUCK_NECK = ('bee_antennae', 'devil_horns', 'moon_nightcap', 'pirate_bandana', 'santa_hat'), ('bead_necklace', 'bell_collar', 'heart_tag', 'lei', 'lucky_charm', 'pearl_necklace')
+HANGS = dict(bell_collar=('bell',), heart_tag=('tag',), lucky_charm=('coin',))
+
+
+def borrowed(sp, f, over):
+    import duckling_wardrobe as D
+    import rabhog_wardrobe as H
+    f, over = (dict(q, tuft=0.0, flat=0.74 * f['hood'][2]) for q in (f, over))
+    out = {**{n: H.ITEMS[n](over) for n in RABHOG}, **{n: D.ITEMS[n](over) for n in DUCK_HEAD}, **{n: D.ITEMS[n](f) for n in DUCK_NECK}}
+    out.update({n: W.standing(out[n], over) for n in ('santa_hat', 'moon_nightcap')})
+    out.update({n: walking_away(out[n], gone) for n, gone in HANGS.items()})
+    return out
+
+
 def wardrobe(sp):
     f = FIT[sp]
     c, r = f['dome']
@@ -296,20 +313,23 @@ def wardrobe(sp):
         near = {n: towards_us(q) for n, q in (('bow_tie', W.bow_tie), ('necktie', necktie), ('bandana', bandana))}
         items.update(bow_tie=necklace(near['bow_tie'], W.BOW, ['bow', 'knot'])(snug), necktie=necklace(near['necktie'], TIE, ['collar', 'blade', 'knot'], ('blade',), ends=ends(near['necktie']))(snug),
                      bandana=necklace(near['bandana'], CLOTH, ['ring', 'point', 'ends'], ('point',), ends=ends(near['bandana']))(f), **{n: it(dict(over, head=no_ears)) for n, it in (('cowboy_hat', W2.ITEMS['cowboy_hat']), ('disco_headphones', W.ITEMS['disco_headphones']))})
+    items.update(borrowed(sp, f, over))
     items['cowboy_hat'] = brim(items['cowboy_hat'], over)
     if sp == 'unicorn':                                                    # its star sat half behind the horn, and looked like a chip off it
         items['cowboy_hat'] = dict(items['cowboy_hat'], look=K.Look(W2.COWBOY.coat, W2.COWBOY.parts, W2.COWBOY.marks[:1]))
     for n, gone in dict(bandana=('point',), necktie=('blade', 'knot'), bow_tie=('bow', 'knot')).items():
         items[n] = walking_away(items[n], gone)
+    items.update(F.items(sp, f))
     items.update({f'{n}-{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('shapes', ()))})
+    items.update({f'{n}-{i + 1}n': q for n, it in items.items() for i, q in enumerate(it.get('down', ()))})
     items.update({f'{n}-e{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('ends', ()))})
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
     import pu_wear
     pu_wear.MODEL = importlib.import_module(sp + '_model')
     items.update({k + '0': it for k, it in pu_wear.ITEMS[sp].items()})                # the first three, which every clip is tried in
     items['beanie'] = items['head0'] if sp == 'panda' else hat(beanie, HAT, ['hat', 'bob', 'brim'])(dict(f, head=under_a_hat, dome=((0, 1, 0), (65.0, 57.0, 66.0))))
-    w = Wardrobe(items)
-    w.floor, w.tall, w.lows = f['floor'], f['tall'], {}
+    w = W.Own(items)
+    w.floor, w.tall, w.lows, w.middles = f['floor'], f['tall'], {}, {}
     return w
 
 
@@ -338,12 +358,12 @@ def moment(sp, wd, clip, k, wear, up=62):
     return W.half(W.dressed(wd, clip, k, rs, W.BOX(O.view([rs[k]], 3), up), wear=wear, mod=mod))
 
 
-class Game(Wardrobe):
+class Game(W.Own):
     """The wardrobe as kit_export.py asks for it (panda_game.py, unicorn_game.py): the same rules as moment() and ottsq_wardrobe.dressed(), and the panda's sprig."""
     def __init__(self, sp):
         w = wardrobe(sp)
         super().__init__(w.items)
-        self.sp, self.floor, self.lows = sp, w.floor, {}
+        self.sp, self.floor, self.lows, self.middles, self.shapes = sp, w.floor, {}, {}, {}
         if sp == 'panda':
             self.items['sprig'] = dict(kind='sprig')
 

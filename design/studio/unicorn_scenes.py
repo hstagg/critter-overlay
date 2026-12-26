@@ -42,13 +42,13 @@ near = put(A_IN, RA - 8, LINE + 10)
 scene('sniff-a', RA, act(2.4, [(0, STAND), (0.16, dict(hyaw=42.0, look=(3.0, 0.0), **PRICK)), (0.52, near), (0.98, {}),
                                (1.10, dict(near, head=(near['head'][0], near['head'][1] + 5, near['head'][2] - 11), hyaw=60.0, wide=1.16, ear_l=-8.0, ear_r=4.0)), (1.42, dict(near, wide=1.0)), (1.76, {}),
                                (2.00, but(STAND, head=(0, 141, 56), hyaw=36.0, hpitch=9.0)), (2.12, dict(JOY, head=(0, 144, 54), hpitch=14.0)), (2.28, {}), (2.5, STAND)], lag=EARS, over=puffs(0.56, 0.72, 0.88, 1.46, 1.62)), 2.5, 'stand', 'stand', fps=30)
-scene('sniff-b', RB, seat([(0, SIT), (0.12, dict(look=(5.0, 0.0), **PRICK)), (0.42, root(but(SIT, yaw=12.0, hyaw=36.0, look=(3.0, 0.0), **PRICK))),
-                           (0.74, root(but(SIT, yaw=8.0, chest=(-2, 71, 8), chest_p=46.0, head=(-7, 137, 22), hyaw=38.0, hpitch=10.0, wide=1.12, ear_l=-10.0, ear_r=-10.0, look=(2.0, 0.0)))), (1.08, {}),
+scene('sniff-b', RB, seat([(0, SIT), (0.12, dict(look=(5.0, 0.0), **PRICK)), (0.42, root(but(SIT, yaw=12.0, hyaw=33.0, look=(3.0, 0.0), **PRICK))),
+                           (0.74, root(but(SIT, yaw=8.0, chest=(-2, 71, 8), chest_p=46.0, head=(-7, 137, 22), hyaw=33.0, hpitch=10.0, wide=1.12, ear_l=-10.0, ear_r=-10.0, look=(2.0, 0.0)))), (1.08, {}),
                            (1.48, put(B_IN, RB - 1, LINE + 10)), (1.80, {}), (2.06, root(but(SIT, yaw=8.0, hyaw=22.0, hroll=-4.0))), (2.16, root(but(SIT, yaw=5.0, hyaw=14.0, hroll=-7.0, **JOY))), (2.5, SIT)], over=both(blink(0.96), puffs(1.54, 1.70))), 2.5, 'sit', 'sit', fps=30)
 
 # --- stare: marble. Beaten, it shakes its forelock and admires something else ----------------------------------------------------------------------
 SA = put(but(STAND, chest=(0, 60, 27), head=(0, 124, 66), hyaw=38.0, hpitch=-3.0, lid_l=0.22, lid_r=0.22, look=(3.0, 0.0), **PRICK), RA - 30, 120)
-SB = put(but(B_IN, hyaw=38.0, hpitch=-3.0, lid_l=0.22, lid_r=0.22, look=(3.0, 0.0)), RB - 30, 120)
+SB = put(but(B_IN, hyaw=64.0, hpitch=-3.0, lid_l=0.22, lid_r=0.22, look=(3.0, 0.0)), RB - 30, 120)
 POSES.update({'stare-a': SA, 'stare-b': SB})
 
 
@@ -162,7 +162,7 @@ def bumped(late, side):
 
 for h, late, side in (('a', 0.0, 1), ('b', 0.06, -1)):
     f, g = bumped(late, side)
-    scene('bump-' + h, 121.0 + RUN, f, 2.5, None, 'stand', fps=30, path=g)
+    scene('bump-' + h, 135.0 + RUN, f, 2.5, None, 'stand', fps=30, path=g)
 
 # --- panda_snuggle: the panda (`-a` in panda_scenes.py) lets its whole weight over; it props it up, and is pleased about it --------------------------------
 SNUG_REACH = 78.0
