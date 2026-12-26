@@ -147,7 +147,7 @@ def model(pose, kind='common'):
     b.group('head', k=10)
     b.curve('head', neck, np.array([24, 24, 25]) * (0.5 + 0.5 * HK), n=2, part='neck')
     b.egg('head', head, rh, Rh, part='skull')
-    if nk > 0.6:                                                     # its chin goes over the front of the belly plate, never through it. Nearer in, the hole made a point of the chin
+    if nk > 0.53:                                                    # its chin goes over the front of the belly plate, never through it. Nearer in, the hole made a point of the chin
         b.hollow(('plastron',), head, rh * 1.03, Rh)
     s.gloom = [(('head',), b.at(W(0, 20, 104 + 22 * (1 - ramp(nk, 0.25, 0.7)))), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.66 - 0.36 * ramp(nk, 0.5, 0.75)),          # it comes out of the dark,
                *((('leg-' + k,), b.at(W(0, 4, 0)), b.at(Rb @ np.array([0, -1.0, 0])), 30.0, DARK,                                    # and they hang from it,

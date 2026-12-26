@@ -418,7 +418,13 @@ def sword(s, R, f):
     del s.groups['strap']
     s.group('strap', k=1)
     w, front, back = f['strap']
-    loop(s, 'strap', [R @ v3(w * math.cos(q), -f['neck'][2] - 14 + 13 * math.cos(q), (front - back) / 2 + (front + back) / 2 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 31)], 2.6, 'strap')
+    loop(s, 'strap', [R @ v3(w * math.cos(q), -f['neck'][2] - 14 + 13 * math.cos(q), (front - back) / 2 + (front + back) / 2 * math.sin(q)) for q in np.linspace(0.09 * math.pi, 1.10 * math.pi, 18)], 2.6, 'strap')      # over the chest only: all the way round, it was a noose on the wing
+
+
+def low_bow(s, R, f):
+    """The duckling's sits lower: under so big a head only the bottom half of it showed."""
+    rx, rz, drop = f['neck']
+    W.bow_tie(s, R, dict(f, neck=(rx, rz + 2, drop + 11)))
 
 
 def drape(s, R, centre, r, front, hem, at=(0, 0, 0), k=6):
@@ -440,8 +446,11 @@ def duck_cape(s, R, f):
         s.limb('cape', R @ (v3(0, -44, -14) + out * v3(48, 0, 46)), R @ (v3(0, -84 + 8 * abs(x), -22) + out * v3(58, 0, 52)), 5, 8, part='fold')
     s.group('collar', k=1)
     loop(s, 'collar', ring(R, rx + 1, -drop, rz + 1, 0, 5), 5.4, 'collar')
+    p = v3(0, -drop - 20, rz + 5)                                               # its clasp hangs clear of the chin, on two ties: without them the cape was two blue slabs
+    for sd in (-1, 1):
+        s.limb('collar', R @ v3(sd * (rx + 2), -drop - 6, rz * 0.45), R @ (p + v3(sd * 5, 2, 0)), 4.6, 3.6, part='collar')
     s.group('pin', k=1)
-    s.egg('pin', R @ v3(0, -drop - 6, rz + 7), (13, 13, 4), R, part='pin', rest=((0, 0, 0), (13, 13, 4)))
+    s.egg('pin', R @ p, (13, 13, 4), R, part='pin', rest=((0, 0, 0), (13, 13, 4)))
 
 
 def on_folds(q):
@@ -547,7 +556,7 @@ def borrowed(f):
 SHELLS = dict(turtle=1.0, turtle_sprout=1.0, turtle_hatchling=0.84)
 BORROWED = ('visor', 'headphones', 'alice_band', 'tiara', 'dino_hood', 'bear_hood', 'flower_bonnet', 'bandana', 'necktie')
 ART = dict(duckling='duckling', turtle='turtle', turtle_sprout='turtle', turtle_hatchling='turtle')         # whose flat drawings it wears (flat_wardrobe.py)
-FINE = ('star_cape', 'toy_sword')                                               # far from where they hang, so each picture is only 5 degrees from the next
+FINE = ('star_cape', 'toy_sword', 'toy_sword-far')                                               # far from where they hang, so each picture is only 5 degrees from the next
 
 
 ITEMS = dict(
@@ -621,9 +630,20 @@ class Clothes(W.Own):
         """`hat@size,shade`: made as small as the head is while it grows, and as dark as it is in there. `hat@size,shade,x,y,yaw,pitch`: and only as much of
         it as shows in the doorway of a shell turned that way, whose middle is that far from where it hangs, or against the head."""
         base, _, at = name.partition('@')
+        if base.endswith('-far') and (name, yaw, pitch, zoom) not in self.views:     # the same thing on its other side
+            im, dx, dy = self.view(base[:-4], -yaw, pitch, zoom)
+            self.views[name, yaw, pitch, zoom] = im.transpose(Image.FLIP_LEFT_RIGHT), -dx - im.width / (K.PX * zoom), dy
         if (name, yaw, pitch, zoom) in self.views:
             return self.views[name, yaw, pitch, zoom]
         im, dx, dy = super().view(base, yaw, pitch, zoom)
+        if self.items[base].get('flat') in F.SPOT and base != 'plaster':      # from the side a bow was a sliver: never under 0.6 of its width
+            it, k = self.items[base], self.size(self.items[base])
+            way = F.base(it)[3]
+            w = min(1.0, max(0.3, abs((rot(0, pitch) @ rot(yaw) @ way)[2]) / max(0.35, way[2])))
+            if w < 0.6:
+                mid = dx + (F.base(it)[0] - F.art(it['species'], it['flat'])[1]) * k * w
+                im, dx = F.scaled(im, 0.6 / w, 1.0), mid - (mid - dx) * 0.6 / w
+                self.views[base, yaw, pitch, zoom] = im, dx, dy
         if base in ROOMY and self.tuft:                                       # a little bigger, from its brim up, or the tips of the tuft stand out of it
             (a, b), low = ROOMY[base], dy - im.height / (K.PX * zoom)
             im = im.convert('RGBa').resize((round(im.width * a), round(im.height * b)), Image.LANCZOS).convert('RGBA')
@@ -667,11 +687,15 @@ def wardrobe(sp, names=None):
         items['knight_helmet']['low'] = barefaced(items['knight_helmet'])
     if names is None or set(names) & set(BORROWED):
         items.update({n: it for n, it in borrowed(f).items() if names is None or n in names})
+    if f['tuft'] and 'bow_tie' in items:
+        items['bow_tie'] = necklace(low_bow, W.BOW, ['bow', 'knot'])(f)
     if 'astronaut_helmet' in items:
         c, r = f['dome']
         items['astronaut_helmet+'] = W2.WITH['astronaut_helmet'](dict(f, dome=(c, tuple(v + 0.8 * f['tuft'] for v in r))))                 # room in it for the tuft
     items.update(F.items(ART[sp], f))
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
+    if 'toy_sword' in items:
+        items['toy_sword-far'] = items['toy_sword']
     items.update({n + q: v for n, it in list(items.items()) for q, v in it.get('small', {}).items()})
     if sp == 'duckling':
         items.update(PUDDLE)
@@ -748,6 +772,8 @@ def hung(wd, n, mod, clip, k, rs, left=False):
         return n, r
     if it['kind'] == 'lens':
         return (n + shrunk(wd, mod, clip, k, r) if wd.dome else n), r
+    if n == 'toy_sword' and clip == 'turn' and r['chest'][4] < 0:              # always at the side you see: it changes over as the critter faces you, in a blink
+        n += '-far'
     if it['kind'] == 'globe' and wd.dome and not r.get('neck'):                # it cannot go in by the door with that on
         return None
     shell = O.out_dir(mod, 'frames', list(mod.LOOKS)[0], clip, 'x3') + f'/{k:03d}-over.png'
@@ -893,7 +919,7 @@ def worn_by(sp):
 
 
 def sided(sp):
-    return tuple(dict.fromkeys(n for n in (*W.SIDED, 'alice_band', *F.sided(ART[sp])) if n in worn_by(sp)))
+    return tuple(dict.fromkeys(n for n in (*W.SIDED, 'alice_band', *F.sided(ART[sp])) if n in worn_by(sp) and n != 'toy_sword'))      # the sword: see `hung`
 
 
 if __name__ == '__main__':
