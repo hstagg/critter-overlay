@@ -173,8 +173,10 @@ foreach ($row in $Rows.Split(",").Trim()) {
             # Not /SUPPRESSMSGBOXES: the question is asked, and Y must be pressed.
             "deletedata: waiting for Y on the uninstaller's question" | Out-File $results -Append -Encoding utf8
             Uninstall-All "/SILENT"
-            $ok = @(Entries).Count -eq 0 -and -not (Test-Path $v3Data) -and -not (Test-Path $v2Data)
-            Say $row $ok ("entries {0}, v3 data left {1}, v2 data left {2}" -f @(Entries).Count, (Test-Path $v3Data), (Test-Path $v2Data))
+            # (The Founder mark and the codes are kept whatever the answer: installer-v3.iss DeleteData.)
+            $left = @(Get-ChildItem $v3Data -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '^(edition|codes)\.json(\.tmp|\.bak)?$' })
+            $ok = @(Entries).Count -eq 0 -and $left.Count -eq 0 -and -not (Test-Path $v2Data)
+            Say $row $ok ("entries {0}, v3 data left {1}, v2 data left {2}" -f @(Entries).Count, $left.Count, (Test-Path $v2Data))
         }
         "fresh" {
             Close-App; Uninstall-All

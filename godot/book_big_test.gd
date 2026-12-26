@@ -68,6 +68,13 @@ func nodes(n: Node) -> int:
 	return c
 
 
+func front() -> int:
+	# Without the page to look out for: another each hour, and one for two
+	# critters takes about 50 controls more than one for one. That is the hour,
+	# not the size of the book (it failed for the hour from 16:00 on 2026-12-26).
+	return nodes(w) - nodes(book._strip)
+
+
 func typed(words: String) -> void:
 	book._field.text = words
 	book._field.text_changed.emit(words)
@@ -97,7 +104,7 @@ func _initialize() -> void:
 	var today := Book.pages().size()
 	game.economy.book = some_seen()
 	w.go("book")
-	var front_today := nodes(w)
+	var front_today := front()
 	book.open_list({})
 	await process_frame
 	var list_today := nodes(w)
@@ -118,7 +125,7 @@ func _initialize() -> void:
 	w.go("book")
 	await process_frame
 	await process_frame
-	check(absi(nodes(w) - front_today) < 60, "the front builds no more than it did: %d controls, %d" % [nodes(w), front_today])
+	check(absi(front() - front_today) < 60, "the front builds no more than it did: %d controls, %d" % [front(), front_today])
 	check(w.overflow() == 0, "and is no wider than its room: %d over" % w.overflow())
 	for i in all.size():   # hundreds of every stamp, and of what is new and not seen
 		got[all[i].id] = {"first": 1766000000, "count": 2, "best": [0, 1, 2, 3, 6][i % 5], "cast": [], "new": i % 3 == 0}

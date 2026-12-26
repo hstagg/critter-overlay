@@ -650,6 +650,7 @@ func _ready() -> void:
 	print(start_line())
 
 	toasts = Toasts.new()
+	toasts.pool.close_request = close_requested_by_windows   # a note's window lies on top, so Windows asks it, not a critter's
 	add_child(toasts)
 	toasts.open_collection.connect(func(sp): open_settings("collection", sp))
 	toasts.open_page.connect(func(id): open_settings("book", id))
