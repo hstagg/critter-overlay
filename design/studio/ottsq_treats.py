@@ -17,7 +17,7 @@ def snap(v, k=0.5):
     return v * (1 + k - k * v * v)
 
 
-def add(book, poses, SIT, FLY, stroke, groove, arms, bar=2.0, high=93.0, leap=100.0, up=None, clap=None, wide=22.0, lag=None, fly_t=1.6, tail_up=(-12, -10, -8, -4), tail_down=(16, 18, 14, 8)):
+def add(book, poses, SIT, FLY, stroke, groove, arms, bar=2.0, high=93.0, leap=107.0, up=None, clap=None, wide=22.0, lag=None, fly_t=1.6, tail_up=(-12, -10, -8, -4), tail_down=(16, 18, 14, 8)):
     H, C, P = SIT['head'], SIT['chest'], SIT['hip']
     head = lambda x=0, y=0, z=0: dict(head=(H[0] + x, H[1] + y, H[2] + z))
     chest = lambda y=0, z=0: dict(chest=(C[0], C[1] + y, C[2] + z))

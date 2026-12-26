@@ -126,39 +126,44 @@ def going(speed, yaw=90.0):
 
 
 # Pictures a second, by the cast's rule (kit.md, "Time"). What isn't named here is 15; True is 30 all through; a list is where it is 30.
-QUICK = {**{n: True for n in ('sit-down-still', 'stand-up-still', 'turn-still', 'walk', 'dash', 'lope', 'slide', 'launch', 'stop', 'turn', 'climb', 'wall-on', 'wall-off', 'hop', 'pickup', 'let-go', 'air', 'land', 'bump-a', 'bump-b', 'mutual_groom-a-in', 'mutual_groom-a-out', 'mutual_groom-b-in', 'mutual_groom-b-out', 'sit_together-a-in', 'sit_together-b-in')},
-         'sit-down': [(0.05, 0.8)], 'stand-up': [(0.1, 0.6)], 'sneeze': [(0.45, 0.85)], 'shake_off': [(0.1, 1.2)], 'ear_flick': [(0, 0.5)], 'hello': [(0.2, 1.75)], 'chitter': [(0, 1.8)], 'nut-fetch': [(0.1, 0.95)], 'nut-turn': [(0, 1.2)], 'nut-nibble': [(0, 1.05)], 'nut-tuck': [(0.1, 1.3)], 'nut-take': [(0.1, 0.6)],
-         'wake': [(0.15, 1.2)], 'settle': [(0.2, 1.4)], 'stand_tall': [(0.1, 0.8), (1.2, 1.7), (2.46, 2.76), (3.06, 3.56)], 'groom': [(0.1, 0.5), (1.1, 1.4), (1.75, 2.0), (2.7, 3.2)], 'freeze': [(0, 0.2)], 'stand_lookout': [(0, 0.5), (0.8, 1.1), (1.65, 1.95), (2.15, 3.0)], 'play_bow-a': [(1.3, 1.8)], 'play_bow-b': [(1.5, 2.0)], 'tickle': [(0.1, 1.7)], 'stare_contest-b-out': [(0, 1.2)], 'belly-roll-in': [(0.1, 0.8)], 'belly-roll-out': [(0.0, 0.6)]}
+QUICK = {**{n: True for n in ('walk', 'lope', 'slide', 'walk-start', 'walk-stop', 'turn', 'turn-moving', 'climb', 'wall-on', 'wall-off', 'hop', 'pickup', 'let-go', 'air', 'land', 'bump-a', 'bump-b', 'mutual_groom-a-in', 'mutual_groom-a-out', 'mutual_groom-b-in', 'mutual_groom-b-out', 'sit_together-a-in', 'sit_together-b-in')},
+         'sit-down': [(0.05, 0.8)], 'stand-up': [(0.1, 0.6)], 'sit-down-moving': [(0.05, 0.8)], 'stand-up-moving': [(0.1, 0.6)], 'lie-down': [(0.2, 1.2)], 'flop': [(0.1, 0.85)], 'get-up': [(0.1, 0.65)], 'loaf-up': [(0.1, 0.9)], 'fall-asleep': [(1.5, 2.1)], 'sneeze': [(0.45, 0.85)], 'shake_off': [(0.1, 1.2)], 'ear_flick': [(0, 0.5)], 'hello': [(0.2, 1.75)], 'chitter': [(0, 1.8)], 'acorn-in': [(0.1, 0.95)], 'acorn-turn': [(0, 1.2)], 'acorn': [(0, 1.05)], 'acorn-out': [(0.1, 1.3)], 'acorn-take': [(0.1, 0.6)],
+         'wake': [(0.15, 1.2)], 'settle': [(0.2, 1.4)], 'stand_tall': [(0.1, 0.8), (1.2, 1.7), (2.46, 2.76), (3.06, 3.56)], 'groom': [(0.1, 0.5), (1.1, 1.4), (1.75, 2.0), (2.7, 3.2)], 'freeze': [(0, 0.2)], 'stand_lookout': [(0, 0.5), (0.8, 1.1), (1.65, 1.95), (2.15, 3.0)], 'play_bow-a': [(1.3, 1.8)], 'play_bow-b': [(1.5, 2.0)], 'tickle': [(0.1, 1.7)], 'stare_contest-b-out': [(0, 1.2)], 'belly_roll-in': [(0.1, 0.8)], 'belly_roll-out': [(0.0, 0.6)]}
 
 
 class Book(dict):
     """CLIPS, with a short way to add one."""
 
     def clip(self, name, pose, T, a=None, b=None, fps=None, fast=None, **k):
-        q = QUICK.get(name, QUICK.get(name.split('-')[0]) if name.split('-')[0] in ('walk', 'dash', 'lope', 'slide') else None)
+        q = QUICK.get(name, QUICK.get(name.split('-')[0]) if name.split('-')[0] in ('walk', 'lope', 'slide') else None)
         self[name] = Clip(pose, T, a, b, fps=fps or (30 if q is True else 15), fast=fast if fast is not None else (q if isinstance(q, list) else ()), **k)
 
 
-ROUND = ('yawn', 'sneeze', 'wake_up', 'stretch', 'chitter', 'nut-nibble', 'pickup', 'held', 'let-go', 'air', 'land', 'wall-off')
+ROUND = ('yawn', 'sneeze', 'wake_up', 'stretch', 'chitter', 'acorn', 'pickup', 'held', 'let-go', 'air', 'land', 'wall-off')
 
 
-DROWSY = ('settle', 'sit_together-a-in', 'sit_together-b-in', 'sit_together-a-loop', 'sit_together-b-loop')      # falling asleep: the only half-shut eyes that may linger
+DROWSY = ('settle', 'panda_snuggle-b-in', 'fall-asleep', 'sit_together-a-in', 'sit_together-b-in', 'sit_together-a-loop', 'sit_together-b-loop')      # falling asleep: the only half-shut eyes that may linger
 
 
 def faces(clips, poses):
     """Last thing in a clips file. An open mouth is a smile, but round in a yawn, a sneeze, a call, a bite or a fright (ROUND).
     And a turn ends as its own mirror image, so the shine in the eyes changes sides while they are shut.
     Eyes are open or shut, and hardly a frame between (brisk), but for falling asleep."""
-    poses['ball'] = dict(poses['ball'], grin=0.0)
+    poses['air'] = dict(poses['air'], grin=0.0)
     for n in ROUND:
         if n in clips:
             f = clips[n].pose
             clips[n].pose = lambda t, f=f: (lambda p: dict(p, grin=0.0) if p['mouth'] > 0.001 else p)(f(t))
-    for n in [n for n in ('turn', 'turn-still') if n in clips]:
+    for n in [n for n in ('turn', 'turn-moving') if n in clips]:
         shine(clips[n])
     for n in clips:
         if n not in DROWSY:
             clips[n].pose = brisk(clips[n].pose)
+
+
+def reaches(clips):
+    """How far each stands from the middle between two, in the clips of a scene (their notes say it): what kit_export.py asks a module for."""
+    return {n: float(c.note.split('reach ')[1]) for n, c in clips.items() if c.note.startswith('reach ')}
 
 
 def shine(c):

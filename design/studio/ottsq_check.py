@@ -77,14 +77,14 @@ def inside(mod, name):
         low = min(float(q[1]) for q in s.record['bones']['tail']) + max(p['off'], c.path(c.times()[i])[1] if c.path else 0.0)
         if low < 0 and name not in ALOFT:
             bad.append(f'{name} {i}: the middle of its tail is {-low:.0f} under the floor')
-        if name not in ALOFT + ('air', 'wake', 'belly-roll-in', 'belly-roll-out') and p['belly'] < 6 and p['hip_p'] > 45 and p['hip'][1] + p['y'] < mod.POSES['sit']['hip'][1] - 4:
+        if name not in ALOFT + ('air', 'wake', 'belly_roll-in', 'belly_roll-out') and p['belly'] < 6 and p['hip_p'] > 45 and p['hip'][1] + p['y'] < mod.POSES['sit']['hip'][1] - 4:
             bad.append(f"{name} {i}: its bottom is {mod.POSES['sit']['hip'][1] - p['hip'][1] - p['y']:.0f} lower than it sits")
         for f in FEET:
             leg, paw = s.groups[f].forms[-2:]
             off = float(np.linalg.norm((paw.R.T @ (leg.c + leg.R[:, 1] * leg.L - paw.c)) / paw.r)) - leg.rb / float(np.mean(paw.r))
             if off > 0.3:
                 bad.append(f'{name} {i}: {f} has come off its leg ({off:.2f})')
-            if f[0] == 'f' and p[f][1] > 22 and not name.startswith('belly-roll'):
+            if f[0] == 'f' and p[f][1] > 22 and not name.startswith('belly_roll'):
                 deep = min(float(np.linalg.norm((g.R.T @ (leg.c + leg.R[:, 1] * leg.L * u - g.c)) / g.r)) for u in (0.35, 0.6, 0.85) for g in s.groups['torso'].forms)
                 if deep < 0.85 and p['hip_p'] > 50:
                     bad.append(f'{name} {i}: the arm of {f} is sunk in the body ({deep:.2f})')
