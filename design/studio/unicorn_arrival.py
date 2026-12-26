@@ -23,7 +23,7 @@ ROAD = ['#FF9DB5', '#FFC59A', '#FFE9A0', '#A9EBC0', '#9FD0FF', '#C9A9FF']
 LIFE, WIDE = 1.25, 30.0                                                  # s a piece of the road lasts; px across at full size
 STARS = ['#FFF3C4', '#FFFFFF', '#FFC9DE', '#CBB5FF', '#BFE3FF']
 # where its hooves are: s from the start of the flight, px from the left, px over the floor, how big (it comes from far away)
-WAY = [(0.0, 96, 300, 0.16), (0.54, 140, 262, 0.34), (1.07, 208, 206, 0.56), (1.61, 290, 178, 0.78), (2.14, 372, 134, 0.94), (2.68, 448, 74, 1.0), (3.2, 508, 22, 1.0), (3.54, 540, 0, 1.0)]
+WAY = [(0.0, 96, 300, 0.16), (0.54, 140, 263, 0.34), (1.07, 208, 209, 0.56), (1.61, 290, 146, 0.78), (2.14, 372, 89, 0.94), (2.68, 448, 42, 1.0), (3.2, 508, 11, 1.0), (3.54, 540, 0, 1.0)]
 DROP = 0.86                                                              # the clip that brings it down, to the road's end on the floor
 TIP = 0.8                                                                # how much of the road's slope it tips with
 
@@ -102,7 +102,7 @@ class Show:
         g = ImageDraw.Draw(fx)
         # the road, from its oldest piece to a body's length ahead of its hooves
         u = t - GLINT
-        n0, n1, step = u - LIFE, min(u + 0.12 + 0.42 * way(u)[2], FLIGHT + DROP) if u > 0 else 0, 1 / 60
+        n0, n1, step = u - LIFE, min(u + 0.12 + 0.42 * way(u)[2], FLIGHT + DROP - 0.03) if u > 0 else 0, 1 / 60
         cells = []
         q = max(0.0, n0)
         while q < n1:
@@ -118,7 +118,9 @@ class Show:
             new = math.sqrt(1 - (1 - min(1.0, (n1 - q) / 0.24)) ** 2)           # its front is round
             k = WIDE * s * (1 - 0.55 * old ** 2) * new                     # it opens under the hooves and thins to a thread behind
             mid = WIDE * s * 0.5 - 1.0 * s                                 # it narrows about its middle
-            rows.append((x - nx / L * (mid - k / 2), y - ny / L * (mid - k / 2), nx / L * k, ny / L * k, (1 - old) ** 0.7 * min(1.0, 0.25 + new)))
+            top = max(0.0, y - ny / L * (mid - k / 2))
+            k = min(k, max(0.0, top + 1) * L / max(1e-6, ny))              # it thins to nothing where it meets the floor
+            rows.append((x - nx / L * (mid - (WIDE * s * (1 - 0.55 * old ** 2) * new) / 2), top, nx / L * k, ny / L * k, (1 - old) ** 0.7 * min(1.0, 0.25 + new)))
         for (a, b) in zip(rows, rows[1:]):
             for i, c in enumerate(ROAD):
                 lo, hi = i / 6, (i + 1) / 6 + 0.02

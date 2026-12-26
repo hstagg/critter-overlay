@@ -8,8 +8,9 @@ its body does. `ROWS` is the order they play in, `FLIPS` when it faces which way
 import math
 
 import kit as K
+from kit_out import Clip
 from kit_act import act, add, blink, both, bump, hold, wave
-from unicorn_clips import CLIPS as BASE, EARS, POSES as P0, SPECIES, TAU, but, clip as _clip, seat  # noqa: F401
+from unicorn_clips import CLIPS as BASE, EARS, POSES as P0, mirror, SPECIES, TAU, but, clip as _clip, seat  # noqa: F401
 from unicorn_model import LOOKS, STAND, model  # noqa: F401  (kit_out reads LOOKS and model here)
 from unicorn_play import CROUCH, HIT, HOME, LAUNCH, LEV, REACH_, REBOUND, feet
 
@@ -100,3 +101,20 @@ clip('aurora-thanks', act(2.3, [
 
 ROWS = [('aurora-greet', 1), ('aurora-turn', 1), ('aurora-up', 1), ('aurora-whee', 1), ('aurora-over', 1), ('aurora-off', 1), ('turn', 1), ('aurora-thanks', 1), ('stand-rest', 1)]
 FLIPS = [(0.0, -1), (2.8, 1), (13.15, -1)]                               # a turn is drawn from the side it starts on
+
+# --- the same as one clip, as the game plays it: on the dragon's clock, the turns drawn in, so that the game never flips it ----------------------
+T = 15.47                                                                # the dragon's 14.67 and the script's 0.8 after it
+
+
+def whole(t):
+    flip = False
+    for n, _ in ROWS:
+        c = CLIPS.get(n) or BASE[n]
+        if t < c.T or n == ROWS[-1][0]:
+            p = c.pose(t)
+            return mirror(p) if flip else p
+        t -= c.T
+        flip ^= n.endswith('turn')
+
+
+CLIPS['dragon_aurora-a'] = Clip(whole, T, 'stand', 'stand', fps=15, fast=[(0.0, 4.4), (10.0, 15.47)])

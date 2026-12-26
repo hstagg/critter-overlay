@@ -25,7 +25,7 @@ const REAR := GLINT + FLIGHT + 1.4     # when it goes up on its hind legs
 const END := REAR + 2.8
 const CLIPS := ["fly", "fly", "fly-out", "prance", "hello"]
 # Where its hooves are: s from the start of the flight, px from the left, px over the floor, how big.
-const WAY := [[0.0, 56, 300, 0.16], [0.54, 100, 262, 0.34], [1.07, 168, 206, 0.56], [1.61, 250, 178, 0.78], [2.14, 332, 134, 0.94], [2.68, 408, 74, 1.0], [3.2, 468, 22, 1.0], [3.54, 500, 0, 1.0]]
+const WAY := [[0.0, 56, 300, 0.16], [0.54, 100, 263, 0.34], [1.07, 168, 209, 0.56], [1.61, 250, 146, 0.78], [2.14, 332, 89, 0.94], [2.68, 408, 42, 1.0], [3.2, 468, 11, 1.0], [3.54, 500, 0, 1.0]]
 const TIP := 0.8                       # how much of the road's slope it tips with
 const HOME := 500.0                    # where it lands
 const ROAD := ["#FF9DB5", "#FFC59A", "#FFE9A0", "#A9EBC0", "#9FD0FF", "#C9A9FF"]
@@ -224,7 +224,7 @@ func _scatter() -> void:
 func _draw_back(on: Node2D) -> void:
 	# The road, from its oldest piece to a body's length ahead of its hooves, in one go: its six colours, and a soft edge each side.
 	var s := t - GLINT
-	var to := minf(s + 0.12 + 0.42 * spot(s).z, FLIGHT + DROP) if s > 0.0 else 0.0
+	var to := minf(s + 0.12 + 0.42 * spot(s).z, FLIGHT + DROP - 0.03) if s > 0.0 else 0.0
 	var pts := PackedVector2Array()
 	var cols := PackedColorArray()
 	var idx := PackedInt32Array()
@@ -239,6 +239,8 @@ func _draw_back(on: Node2D) -> void:
 		var w := WIDE * p.z * (1.0 - 0.55 * old * old) * fresh
 		var a := pow(1.0 - old, 0.7) * minf(1.0, 0.25 + fresh) * 0.92
 		var top := Vector2(p.x, p.y) - up * ((WIDE * 0.5 - 1.0) * p.z - w * 0.5)
+		top.y = maxf(0.0, top.y)
+		w = minf(w, (top.y + 1.0) / maxf(0.001, up.y))       # it thins to nothing where it meets the floor
 		var edge := [-0.22, 0.0]
 		for i in 6:
 			edge.append_array([i / 6.0, (i + 1) / 6.0])

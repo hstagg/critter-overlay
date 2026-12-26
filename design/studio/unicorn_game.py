@@ -10,6 +10,7 @@ SKIP = ['walk', 'walk-start', 'walk-stop', 'walk-threequarter', 'walk-towards', 
         'trot-threequarter', 'trot-towards', 'trot-away', 'trot-away-threequarter', 'climb-down']          # studies, and what the game has no use for
 NAMES = {'trot': 'walk', 'trot-start': 'walk-start', 'trot-stop': 'walk-stop'}
 ENDS = {'walk-start': ('stand', 'walk'), 'walk-stop': ('walk', 'stand')}
+SKIP += ['aurora-' + n for n in 'greet turn up whee over off thanks'.split()]           # the parts of `dragon_aurora-a`, which is what the game plays
 SKIP += [f'panda_snuggle-{h}-fire{e}' for h in 'ab' for e in ('-in', '', '-out')]                       # a studio film of the two by the dragon's fire: the game has no scene for three
 WALL = 62
 _WD = pu_wardrobe.wardrobe('unicorn')
