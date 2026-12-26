@@ -5,7 +5,8 @@ work: they arrive as you keep at it, nap when you step away and wake when you
 come back. Meet them all in your Collection, earn berries for your focus time,
 and dress them up.
 
-Windows 10 or 11.
+Windows 10 or 11. Free, with a [full edition](#free-and-full) you can buy
+once.
 
 ## Install
 
@@ -21,6 +22,29 @@ If v2.0 is running, the installer closes it. Your settings and the critters
 you'd seen in v2.0 come with you, and so do the custom critters you made in
 v2.0: they arrive switched off, so open each one in **My critters** and turn
 on **Visits your desk**.
+
+## Free and full
+
+Everyone downloads the same app. It starts as the free edition, and a code
+opens the full one.
+
+| | Free | Full |
+|---|---|---|
+| Ten kinds of critter, with every version and colour | Yes | Yes |
+| Berries, gifts, Rare Hour, and everything the Shop sells for berries | Yes | Yes |
+| Critters of your own, from a picture or a friend | Keep up to 3 | As many as you like |
+| Dressing your critters, and ones a friend sent you | Yes | Yes |
+| The Critter Studio, drawing in your own app, and bringing an animation | | Yes |
+| Creator mode | | Yes |
+| The dragon, and new kinds of critter from now on | | Yes |
+
+The full edition is $4.99, paid once and kept for good. Settings ›
+**Edition and codes** has **Buy it on itch.io**, and the box to paste your
+code into. Keep the code: you can paste it in again after a reinstall.
+
+**Had Critter Overlay before 3.6?** The full edition is already yours, free,
+with no code. Uninstalling never takes it away. For a new PC, copy the folder
+`%APPDATA%\Critter Overlay` across before you first start the app there.
 
 ## Using it
 
@@ -38,7 +62,8 @@ on **Visits your desk**.
   treats and showpieces (beds for napping critters), or on **Spawn now**.
   New players get a head start: gifts after their first 20 minutes, first
   hour, and on a second and third day.
-- **Make your own critters** in My critters › Make a critter, four ways:
+- **Make your own critters** in My critters › Make a critter, four ways.
+  The free edition has **Use a picture**; the full edition has all four:
   - **Build from shapes** in the Critter Studio: start from one of 17
     starters, or from a blank body, and change anything.
   - **Draw in your own app** (Inkscape, Krita, Procreate, Photoshop and
@@ -57,24 +82,26 @@ on **Visits your desk**.
 - **More than one screen?** Settings › World › **Screen** picks the one your
   critters live on.
 - **The Collection** records every critter you meet: Common, Rare and Epic,
-  plus the Legendary visitors, which stay secret until you meet them. Click
+  plus the Legendary visitors, which stay secret until you meet them: the
+  unicorn, the golden kitten and, in the full edition, the dragon. Click
   a critter's card for its own page: its versions, what it is wearing, and
   how it behaves (whether it visits, how often, its speed, its trail and
   its pop sound).
 - **Rare Hour**: once a day, for an hour you pick, rarer critters turn up more
   often.
-- **Codes**: paste one in Settings › Codes and packs (or **Have a code?** in
-  the Shop) and press Redeem. The
+- **Codes**: paste one in Settings › Edition and codes (or **Have a code?** in
+  the Shop) and press Redeem. One kind opens the full edition. The
   [Supporter Pack](https://critteroverlay.itch.io/supporter-pack) is the
   Starlight set: a moon nightcap, a starry capelet, star glasses, the Moon
   cradle showpiece and a Royal blue dye. It's looks only, and it's how you can
   support the app. Creator codes, for people who feature Critter Overlay in
-  videos, add creator mode: **Call a critter** from the tray, in any everyday
-  look, without it counting in your Collection.
+  videos, open the full edition as well.
+- **Creator mode** (full edition, Settings › App): **Call a critter** from the
+  tray, in any everyday look, without it counting in your Collection.
 
 The app's window has five places: **Home**, **Collection**, **My critters**,
 **Shop** and **Settings**, which has a tab each for Desk, World, Sound, App,
-and Codes and packs. It opens in a dark theme; Settings › App › **Theme**
+and Edition and codes. It opens in a dark theme; Settings › App › **Theme**
 switches to light, or follows Windows. The window snaps to the top or the
 sides of the screen like any other, and Maximise draws it bigger, to fill
 the screen.
