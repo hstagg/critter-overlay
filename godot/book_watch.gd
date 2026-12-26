@@ -70,6 +70,7 @@ func keep(page: String, who: Array) -> void:
 	var how: String = main.economy.record_page(page, cast, points)
 	if how == "":
 		return
+	main.economy.save()   # now, not within the minute: Windows shutting down ends the app with no chance to save
 	kept.emit(page, how)
 	if how == "better" and points < Book.POINTS.epic:
 		return
