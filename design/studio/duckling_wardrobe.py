@@ -220,7 +220,7 @@ def sweatband(s, R, f):
     (cx, cy, cz), r = f['dome']
     m = r[0] / 60
     s.group('band', k=1)
-    way, r = unit(v3(0, 1, -0.16)), v3(r) + v3(2.6, 2.6, 2.6) * m
+    way, r = unit(v3(0, 1, -0.16)), v3(r) + v3(2.6, 2.6, 2.6 if f['tuft'] else -0.6) * m
     y = float(way @ v3(0, f['brow'] - cy, r[2] * 0.8)) + 3 * m
     s.egg('band', R @ v3(cx, cy, cz), r, R, part='band', rest=((0, 0, 0), (1, 1, 1)), cut=[(way, y + 17 * m, 3.0), (-way, -y, 3.0)])
 
@@ -241,7 +241,7 @@ def stripe(f):
     """The blue line round the middle of it."""
     (_, cy, _), r = f['dome']
     m = r[0] / 60
-    way, r = unit(v3(0, 1, -0.16)), v3(r) + v3(2.6, 2.6, 2.6) * m
+    way, r = unit(v3(0, 1, -0.16)), v3(r) + v3(2.6, 2.6, 2.6 if f['tuft'] else -0.6) * m
     y = float(way @ v3(0, f['brow'] - cy, r[2] * 0.8)) + 3 * m
     return lambda q: np.abs((q * r) @ way - y - 8.5 * m) < 2.6 * m
 
@@ -250,15 +250,16 @@ def rim(s, R, f):
     """The ring of the astronaut's helmet, on the glass itself where the neck goes in."""
     r = [v + 0.8 * f['tuft'] for v in f['dome'][1]]
     G = max(r[0], r[1]) + 22                                                     # the size of the globe (ottsq_wardrobe2.glass)
+    wide, low = (0.50, 0.86) if f['tuft'] else (0.66, 0.75)                       # a duckling's body is so small that a ring as wide as the turtles' was a hoop round it
     s.group('collar', k=2)
     you = R[2]                                                                   # the way to who looks. On a turtle only the near half shows, from one side of the globe to the other: the rest is in the shell
     mid, half = math.atan2(you[2], you[0]), math.pi if f['tuft'] else math.pi / 2 + 0.06 + 1.5 * float(ramp(abs(you[1]), 0.55, 0.9))
-    loop(s, 'collar', [R @ v3(G * 0.66 * math.cos(a), -G * 0.75, G * 0.66 * math.sin(a)) for a in np.linspace(mid - half, mid + half, 41 if f['tuft'] else 25)], 8, 'collar')
+    loop(s, 'collar', [R @ v3(G * wide * math.cos(a), -G * low, G * wide * math.sin(a)) for a in np.linspace(mid - half, mid + half, 41 if f['tuft'] else 25)], 8, 'collar')
     s.group('inside', k=1)
     s.limb('inside', R @ v3(0, -G * 0.2, 0), R @ v3(0, -G * 1.6, 0), f['neck'][1] - 2, f['neck'][1] - 2, part='inside')      # its far side is behind the neck
     s.group('button', k=1)
     seen_ = R[2] @ v3(0.30, 0, 0.59) > 0                                         # round the far side it is hidden in the ring
-    s.egg('button', R @ v3(G * 0.30, -G * 0.75, G * 0.59 + 7) if seen_ else R @ v3(0, -G * 0.75, G * 0.66), (5.5, 5.5, 4.5) if seen_ else (1.0, 1.0, 1.0), R, part='button')
+    s.egg('button', R @ v3(G * wide * 0.45, -G * low, G * wide * 0.89 + 7) if seen_ else R @ v3(0, -G * low, G * wide), (5.5, 5.5, 4.5) if seen_ else (1.0, 1.0, 1.0), R, part='button')
 
 
 def banded(f):
@@ -320,7 +321,7 @@ def tipped(it, hangs, deg, f, small_=1.0, wide=1.0):
         for n in [n for n in s.groups if n not in keep]:                        # what it was drawn round
             del s.groups[n]
         along = Q @ R[:, 1]
-        if wide > 1 and not set(keep) - set(hangs):                             # a bow by itself lay on the shell: it needs something round the head to be tied to
+        if not set(keep) - set(hangs):                             # a bow by itself lay on the shell: it needs something round the head to be tied to
             s.group('cord', k=1)
             loop(s, 'cord', [c + Q @ R @ v3(rx * wide * math.cos(a), 0, (rz + 2) * wide * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 33)], 4.0, 'knot')
             keep = [*keep, 'cord']
@@ -537,6 +538,26 @@ def sword(s, R, f):
     loop(s, 'strap', [R @ v3(w * math.cos(q), -f['neck'][2] - 14 + 13 * math.cos(q), (front - back) / 2 + (front + back) / 2 * math.sin(q)) for q in np.linspace(0.09 * math.pi, 1.10 * math.pi, 18)], 2.6, 'strap')      # over the chest only: all the way round, it was a noose on the wing
 
 
+def laid_sword(s, R, f):
+    """Asleep it lies across in front of it: at its side only the end of a blade came out under the chin."""
+    sword(s, R, f)
+    del s.groups['strap']
+    Z, a, b = rot(0, 0, 76), v3(-f['chest'][0] - 15, -13, 2), v3(-34, -30, 52)
+    for n in ('blade', 'grip', 'pommel', 'guard'):
+        for q in s.groups[n].forms:
+            q.c, q.R = R @ (Z @ (R.T @ q.c - a) + b), R @ Z @ R.T @ q.R
+
+
+def back_sword(s, R, f):
+    """From behind: slung across its back, on a strap from one shoulder to under the other wing."""
+    sword(s, R, f)
+    s.groups['strap'].forms = []
+    c, r = (0, -40, -18), (49, 46, 52)
+    n = unit(v3(0.40, 0.92, 0))
+    u, w = unit(np.cross(n, v3(0, 0, 1))), v3(0, 0, 1)
+    loop(s, 'strap', [R @ (v3(c) + (u * math.cos(q) + w * math.sin(q)) * v3(r) * 1.03) for q in np.linspace(math.pi, 2 * math.pi, 25)], 3.4, 'strap')
+
+
 CROWN = dict(tricorn=('cap', 'felt'), cowboy_hat=('crown', 'crown'), viking_helmet=('cap', 'cap'), rain_hat=('cap', 'cap'), pirate_bandana=('cap', 'cap'))
 
 
@@ -567,6 +588,8 @@ def low_bow(s, R, f):
     """The duckling's sits lower: under so big a head only the bottom half of it showed."""
     rx, rz, drop = f['neck']
     W.bow_tie(s, R, dict(f, neck=(rx, rz + 2, drop + 11)))
+    s.group('cord', k=1)
+    loop(s, 'cord', ring(R, rx + 1, -drop - 6, rz + 2, 0, 12), 3.6, 'knot')
 
 
 def short_tie(s, R, f):
@@ -587,18 +610,18 @@ def drape(s, R, centre, r, front, hem, at=(0, 0, 0), k=6):
     s.egg('cape', R @ (v3(centre) + v3(at)), r, R, part='cape', rest=((0, 0, 0), r), cut=[(unit(v3(w)), d, 3.0) for w, d in (front, hem)])
 
 
-def duck_cape(s, R, f):
+def duck_cape(s, R, f, up=15.0):
     """Over its back and its folded wings, from the neck to the tail, open down the front."""
     rx, rz, drop = f['neck']
     s.group('cape', k=16)
     front = lambda d: ((0, 0.12, 1), d)
     s.egg('trunk', R @ v3(0, -90, 4), (42, 26, 34), R)                          # its legs: the hem behind them went across in front of them
-    drape(s, R, (0, -42, -4), (46, 38, 44), front(6), ((0, -1, 0), 20))
-    drape(s, R, (0, -56, -18), (58, 50, 57), front(20), ((0, -1, -0.30), 25))
+    drape(s, R, (0, -42, -4), (46, 38, 44), front(6), ((0, -1, 0), 20 - up))
+    drape(s, R, (0, -56, -18), (58, 50, 57), front(20), ((0, -1, -0.30), 25 - up))
     for x in np.linspace(-1, 1, 7):                                             # the folds stand out at the hem
         a = math.radians(74 * x)
         out = v3(math.sin(a), 0, -math.cos(a))
-        s.limb('cape', R @ (v3(0, -44, -14) + out * v3(48, 0, 46)), R @ (v3(0, -76 + 7 * abs(x), -22) + out * v3(58, 0, 52)), 5, 8, part='fold')
+        s.limb('cape', R @ (v3(0, -44, -14) + out * v3(48, 0, 46)), R @ (v3(0, -76 + up + 7 * abs(x), -22) + out * v3(58, 0, 52)), 5, 8, part='fold')
     s.group('collar', k=1)
     loop(s, 'collar', ring(R, rx + 1, -drop, rz + 1, 0, 5), 5.4, 'collar')
     p = v3(0, -drop - 20, rz + 5)                                               # its clasp hangs clear of the chin, on two ties: without them the cape was two blue slabs
@@ -620,7 +643,7 @@ def on_folds(q):
 CAPE = K.Look('#4B4C9A', {'collar': '#E9E4F7', 'pin': '#FFD45C'}, [('#FFF0C2', ('cape',), on_folds), ('#E9E4F7', ('pin',), W2.PIN)])
 
 
-EDGE = 62.0                                                                      # how far forward it comes: at 40 only its white edge showed from in front, a band over the shell
+EDGE = 84.0                                                                      # how far forward it comes: at 40 only its white edge showed from in front, a band over the shell
 
 
 SLOPE, HEM = 0.24, 30.0                                                           # how its hem rises towards the front, and how high it is at the sides
@@ -717,7 +740,7 @@ def borrowed(f):
 SHELLS = dict(turtle=1.0, turtle_sprout=1.0, turtle_hatchling=0.84)
 BORROWED = ('visor', 'headphones', 'alice_band', 'tiara', 'dino_hood', 'bear_hood', 'flower_bonnet', 'bandana', 'necktie')
 ART = dict(duckling='duckling', turtle='turtle', turtle_sprout='turtle', turtle_hatchling='turtle')         # whose flat drawings it wears (flat_wardrobe.py)
-FINE = ('star_cape', 'toy_sword', 'toy_sword-far', 'toy_sword-bare')                                               # far from where they hang, so each picture is only 5 degrees from the next
+FINE = ('star_cape', 'toy_sword', 'toy_sword-far', 'toy_sword-bare', 'toy_sword-back')                                               # far from where they hang, so each picture is only 5 degrees from the next
 
 
 ITEMS = dict(
@@ -858,7 +881,27 @@ class Clothes(W.Own):
         return self.low_[name]
 
 
+def short_tassel(species, up=12, tall=19):
+    """The mortarboard's tassel a little shorter: it ended on an eye."""
+    F.has(species, 'mortarboard')
+    a, u = F._art[species].get('mortarboard'), F.FINE
+    if a is None or species in SHORT:
+        return
+    a, h = a.copy(), a.shape[0]
+    on = np.flatnonzero((a[h - 10 * u:, :, 3] > 0).any(0))
+    q = slice(max(0, on[0] - 3), on[-1] + 4)
+    brush = a[h - tall * u:, q].copy()
+    a[h - (tall + up) * u:, q] = 0
+    a[h - (tall + up) * u:h - up * u, q] = brush
+    F._art[species]['mortarboard'] = a
+    SHORT.add(species)
+
+
+SHORT = set()
+
+
 def wardrobe(sp, names=None):
+    short_tassel(ART[sp])
     f = FIT[sp]
     items = {n: {**W.ITEMS, **W2.ITEMS, **OURS, **({'star_cape': shell_cape(SHELLS[sp]), 'toy_sword': shell_sword(SHELLS[sp])} if sp in SHELLS else {}), **ITEMS}[n](f) for n in names or ITEMS if n in ITEMS or n in W.ITEMS or n in W2.ITEMS}      # the otter chat's fit ours by the same numbers
     if sp in SHELLS and 'knight_helmet' in items:
@@ -870,7 +913,7 @@ def wardrobe(sp, names=None):
         if 'knight_helmet' in items:
             items['knight_helmet'] = crested(items['knight_helmet'], f)
     if f['tuft'] and 'bow_tie' in items:
-        items['bow_tie'] = necklace(low_bow, W.BOW, ['bow', 'knot'])(f)
+        items['bow_tie'] = necklace(low_bow, W.BOW, ['cord', 'bow', 'knot'])(f)
     if f['tuft']:
         items.update({n: swung(items[n], hangs, f) for n, hangs in HANGS.items() if hangs and n in items})
     if SHELLS.get(sp, 1) < 1 and 'necktie' in items:
@@ -895,7 +938,9 @@ def wardrobe(sp, names=None):
     if 'toy_sword' in items:
         items['toy_sword-far'] = items['toy_sword']
         if f['tuft']:
-            items['toy_sword-bare'] = without(items['toy_sword'], ['strap'])
+            if 'star_cape' in items:
+                items['star_cape-low'] = necklace(lambda s, R, f: duck_cape(s, R, f, 36.0), CAPE, ['cape', 'collar', 'pin'])(f)
+            items.update({'toy_sword-bare': without(items['toy_sword'], ['strap']), 'toy_sword-back': necklace(back_sword, W2.SWORD, W2.BLADE)(f), 'toy_sword-low': necklace(laid_sword, W2.SWORD, W2.BLADE[:-1])(f)})
     items.update({n + q: v for n, it in list(items.items()) for q, v in it.get('small', {}).items()})
     if sp == 'duckling':
         items.update(PUDDLE)
@@ -1190,10 +1235,9 @@ def hung(wd, n, mod, clip, k, rs, left=False):
             return None
         n = n + '-low' if low and n + '-low' in wd.items else n
         if n == 'toy_sword' and wd.tuft and math.cos(math.radians(r['chest'][4])) < 0.05:      # from behind, all there was of its strap was a scrap at each wing
-            n += '-bare'
+            n = 'toy_sword-back' if math.cos(math.radians(r['chest'][4])) < -0.6 else n + '-bare'
         if not wd.dome:
             r = round_neck(r)
-            n += '-low' if clip == 'dragon_surf-a' and abs(r['neck'][6]) > 110 and n + '-low' in wd.items else ''      # head down, an end would stand up
         elif n.removesuffix('-low') in HANGS:
             r, tip = out_of_shell(wd, mod, clip, k, r, rs)[1], tips(wd, mod, clip, rs)[k]
             n += f'-t{tip}' if tip else ''
