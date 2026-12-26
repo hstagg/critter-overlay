@@ -964,6 +964,8 @@ func afterwards(b: String, way: int) -> bool:
 	if way != 0:
 		want_facing = way
 	start_behaviour(b, 0.0)
+	if b == LOOK:
+		look_len = 3.0            # after the one it was with (pairs.gd _watch)
 	act_paired = true             # still that scene, not a page of its own (book.gd)
 	return true
 

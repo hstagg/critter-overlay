@@ -73,8 +73,8 @@ const HOMEMADE := {
 # the moves for it. [which one, s after the end, the move, whether it turns to the other for it]. A play bow ends in a chase, and the chase nose to nose (_chase).
 const AFTER := {
 	"near_miss": [["a", 0.0, "groom", false], ["b", 1.4, "stand_lookout", true]],      # "I meant to do that"; and from a safe distance it looks back
-	"hedgehog_defence": [["b", 0.0, "listen", true]],      # it stays, and wonders at what is opening in front of it
-	"kitten_tussle": [["b", 0.0, "groom", false], ["a", 1.5, "groom", false]],     # one washes, and then the other has to
+	"hedgehog_defence": [["b", 0.0, "listen", true], ["b", 2.0, "look_at_cursor", true]],      # it stays, wonders at what is opening in front of it, and watches it go
+	"kitten_tussle": [["b", 0.0, "groom", false], ["a", 1.5, "groom", false], ["b", 3.5, "look_at_cursor", false]],     # one washes, and then the other has to: a glance across
 }
 const AFTER_LIMIT := 5.0          # s it may be late: then it has found something else to do
 const CHASE := [1.7, 2.6, 0.6, 340.0]      # how much quicker, for how long (s), how often, and the room it needs (px at zoom 1)
@@ -90,6 +90,7 @@ var props_left := []              # the dragon's props of pairs that ended, fadi
 var cool := {}                    # host instance id -> seconds until it may pair again
 var bolts := []                   # [host, seconds left, cruise before]: a rabbit running off
 var afters := []                  # [host, the other, s left, the move, whether it turns]: AFTER, still to come
+var watching := []                # [host, the other]: its eyes follow the other one, for as long as it looks
 var after := true                 # false in the book: a replay ends with its scene
 var rng := RandomNumberGenerator.new()
 var _acc := 0.0
@@ -134,6 +135,7 @@ func tick(delta: float, hosts: Array, zoom: float, enabled: bool) -> void:
 			_finish(p)
 		return
 	_afters(delta, zoom)
+	_watch()
 	_acc += delta
 	# Two drawn critters are watched every frame: their bump starts where they touch.
 	_bumps(hosts.filter(func(h): return h.critter.has_method("pair_act")), zoom)
@@ -417,7 +419,7 @@ func _finish(p: Pair) -> void:
 		var stays := more.filter(func(m): return m[0] == ("a" if h == p.a else "b") and (m[1] == 0.0 or not m[3]))
 		if not stays.is_empty():
 			k.stand_by()                    # it has not finished here
-			k.mode_left = stays[0][1] + 1.0
+			k.mode_left = stays[-1][1] + 1.0
 			continue
 		if k.mode == "loaf":
 			k._wake()
@@ -433,6 +435,17 @@ func _finish(p: Pair) -> void:
 		seen.emit(p.name, p.a, p.b, p)
 
 
+func _watch() -> void:
+	for w in watching.duplicate():
+		var there: bool = w.all(func(h): return is_instance_valid(h) and h.state == "live")
+		if there and w[0].critter.act == "look_at_cursor" and not w[0].critter.paired:
+			w[0].world.look_at = w[1].feet_on_screen() - Vector2(0, w[1].critter.head_height * w[1].zoom)
+			continue
+		watching.erase(w)
+		if is_instance_valid(w[0]) and not w[0].critter.paired:
+			w[0].world.look_at = Vector2.INF
+
+
 func _afters(delta: float, zoom: float) -> void:
 	for m in afters.duplicate():
 		m[2] -= delta
@@ -445,6 +458,8 @@ func _afters(delta: float, zoom: float) -> void:
 			_start("sniff", m[0], m[1], zoom)       # caught: it stops, turns round, and the other trots up to it
 		elif gone or m[2] < -AFTER_LIMIT or (m[2] <= 0.0 and m[3] != "sniff" and m[0].critter.afterwards(m[3], signi(int(m[1].critter.position.x - m[0].critter.position.x)) if m[4] else 0)):
 			afters.erase(m)
+			if m[3] == "look_at_cursor" and not gone and m[0].critter.act == m[3]:
+				watching.append([m[0], m[1]])
 
 
 func _room_to_chase(p: Pair) -> bool:
