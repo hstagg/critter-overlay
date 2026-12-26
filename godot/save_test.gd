@@ -14,6 +14,15 @@ var checks := 0
 var dir := OS.get_temp_dir().path_join("critter_save_test")
 
 
+func hold(p: String, share: String) -> void:
+	# Another program has p open for the next 0.7 s, letting others do `share`.
+	var held := p + ".held"
+	OS.create_process("powershell", ["-NoProfile", "-Command", "$f = [IO.File]::Open('%s', 'Open', 'Read', '%s'); Set-Content '%s' x; Start-Sleep -Milliseconds 700; $f.Close()" % [p, share, held]])
+	for i in 1000:   # (PowerShell can be slow to start)
+		if not FileAccess.file_exists(held):
+			OS.delay_msec(20)
+
+
 func check(ok: bool, what: String) -> void:
 	checks += 1
 	if not ok:
@@ -75,15 +84,20 @@ func _init() -> void:
 	for f in [p, p + ".bak"]:
 		FileAccess.set_read_only_attribute(f, false)
 
+	# --- Another program (a backup) reads the file during the last save before
+	# the game closes: the renames fail then too.
+	clean()
+	var q := dir.path_join("b.json")   # (still held in the next part)
+	put(q, "{\"n\": 7}")
+	hold(q, "Read")
+	check(not SaveFile.write(q, {"n": 8}), "(it can't be replaced now)")
+	check(SaveFile.read(q).n == 8.0, "a save beside a file in use is the one read")
+
 	# --- Another program holds the file open as the game starts: not damage.
 	clean()
 	put(p, "{\"n\": 9}")
 	put(p + ".bak", "{\"n\": 8}")
-	var held := p + ".held"
-	OS.create_process("powershell", ["-NoProfile", "-Command", "$f = [IO.File]::Open('%s', 'Open', 'Read', 'None'); Set-Content '%s' x; Start-Sleep -Milliseconds 700; $f.Close()" % [p, held]])
-	for i in 1000:   # (PowerShell can be slow to start)
-		if not FileAccess.file_exists(held):
-			OS.delay_msec(20)
+	hold(p, "None")
 	check(FileAccess.open(p, FileAccess.READ) == null, "(it can't be opened now)")
 	check(SaveFile.read(p).n == 9.0 and corrupt_copies(p).is_empty(), "a file another program holds is waited for")
 	check(SaveFile.patience_ms < 3000, "out of one allowance for every file")
@@ -221,6 +235,27 @@ func _init() -> void:
 	check(ready.contains("var v2 := _v2_settings() if real_run and not settings.has_file() else {}")
 		and not ready.contains("not FileAccess.file_exists(settings.path) else {}"),
 		"main.gd brings v2.0's choices over only when settings have never been saved")
+
+	# --- What a player would miss is saved as it happens. Windows ends the
+	# app at a shutdown with no chance to save, so anything newer than the
+	# last save is gone at the next start.
+	clean()
+	var gp := dir.path_join("gift.json")
+	var g := Economy.new()
+	g.save_path = gp
+	g.infinite_flag = NO_FLAG
+	g.gifts_since_item = Economy.GIFT_PITY   # the next gift holds an item
+	g.session_min = Economy.GIFTS[0][0] - 0.001
+	g.tick(0.1, true)
+	check(g.gift_items.size() == 1, "a gift with an item is opened")
+	var after = SaveFile.read(gp)
+	check(after != null and after.gift_items == g.gift_items, "and the item is in the save at once")
+	check(after != null and int(after.next_gift) == 1, "with the gift counted, so it is not given twice")
+	g.free()
+	var announce := FileAccess.get_file_as_string("res://main.gd").replace("\r\n", "\n").get_slice("\nfunc _announce(", 1).get_slice("\nstatic func ", 0)
+	var kept_at := announce.find("economy.save()")
+	check(announce.contains("if first or tier in Economy.LUCKY:") and kept_at > announce.find("economy.record_sighting(") and kept_at < announce.find("return"),
+		"main.gd saves a first or a lucky meeting as it happens, notes on or off")
 
 	print("SAVE TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(0 if fails == 0 else 1)
