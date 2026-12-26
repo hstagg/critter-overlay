@@ -256,7 +256,7 @@ def clips(sp, mod):
     up2 = but(up2, **on_back(sp, up2))
     at_ = up2['sw_at']
     pull = but(up2, chest_w=-20.0, sw_at=hy(at_, (-8, 7 * k, -5)))                                                          # it comes free
-    low1 = but(up2, chest_w=-4.0, hyaw=20.0, sw_at=(-40 * k, 92 * k, 8 * k), sw_up=ahead(138, -0.25), look=(-1.0, -2.0))
+    low1 = but(up2, chest_w=-4.0, hyaw=20.0, sw_at=(-40 * k, 99 * k, 8 * k), sw_up=ahead(131, -0.25), look=(-1.0, -2.0))
     low2 = but(G, chest_w=4.0, hyaw=26.0, hr=1.0, hl=0.35, sw_at=(-26 * k, 84 * k, 38 * k), sw_up=ahead(92, -0.2), look=(1.0, -2.0))
     steps = dict(fl=[(0.02, 0.30, 12)], fr=[(0.06, 0.30, 12)], bl=[(0.10, 0.32, 8)], br=[(0.28, 0.46, 8)])
     free = dict(fl=[(0.02, 99, 0.12)], fr=[(0.06, 99, 0.12)])

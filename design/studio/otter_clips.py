@@ -434,7 +434,7 @@ BALL = but(SIT, y=34.0, yaw=24.0, hip=(0, 34, -10), hip_p=66.0, chest=(0, 66, 4)
            bl_p=58.0, br_p=58.0, tail=(-28, -21, -10, 4), tail_w=(76, 90, 100, 105), wide=1.1, mouth=0.4)
 ottsq_idles.add(CLIPS, POSES, SIT, HELD, BALL, q=1.1, ear=0.7, face=SKULL[0])
 HALFWAY = but(SIT, yaw=40.0, hyaw=30.0, hip=(0, 48, -18), hip_p=40.0, chest=(0, 74, 14), chest_p=52.0, head=(2, 134, 24))
-ottsq_scenes.add(CLIPS, POSES, model, STAND, SIT, HALFWAY, ear=0.7, low=6.0, tail=dict(tail=(22, 30, 26, 14)), line=(74.0, 84.0), cheek=(90.0, -20.0))
+ottsq_scenes.add(CLIPS, POSES, model, STAND, SIT, HALFWAY, ear=0.7, low=6.0, tail=dict(tail=(22, 30, 26, 14)), line=(74.0, 84.0), cheek=(90.0, -20.0), small=dict(sniff=(43.0, 47.0)))
 clip('lope-out', move(0.35, [(0, GATHER), (0.16, dict(hip=(0, 44, -44), hip_p=0.0, chest=(0, 50, 34), chest_p=8.0, head=(0, 97, 62), belly=11.0, fat=1.02)), (0.35, STAND)],
                       dict(fl=[(0.0, 0.18, 6)], fr=[(0.06, 0.27, 6)], bl=[(0.0, 0.20, 7)], br=[(0.12, 0.33, 6)]), lag=dict(tail=0.05), path=OUTOF), 0.35, 'gather', 'walk', path=OUTOF)
 BOW = but(STAND, hip=(2, 55, -43), hip_p=-14.0, hip_w=0.0, chest=(0, 30, 42), chest_p=-8.0, chest_w=0.0, head=(0, 62, 74), hpitch=10.0, fl=(17, 0, 84), fr=(-17, 0, 76), tail=(16, 26, 26, 14), tail_w=(0, 0, 0, 0))
@@ -491,8 +491,8 @@ def thrown(shots):
     return drops
 
 
-_pat = [(150, 150, 4.5), (200, 190, 5.5), (110, 220, 4), (245, 130, 4.5)]
-_slap = [(150, 230, 5), (210, 270, 6), (260, 200, 5.5), (110, 290, 4.5), (300, 250, 4.5), (180, 330, 4), (240, 310, 5)]
+_pat = [(150, 165, 10), (225, 205, 8), (105, 245, 9.5)]                  # few and big: small ones are all outline, and read as pebbles
+_slap = [(150, 240, 9), (270, 205, 8), (95, 300, 8.5), (310, 270, 7), (200, 335, 8)]
 _shed = [[(s * v * (0.55 + 0.9 * (i * 7 % 5) / 4), u * (0.7 + 0.6 * (i * 3 % 4) / 3), r * (0.6 + 0.6 * ((i * 5 + n) % 3) / 2)) for n, (s, v, u, r) in enumerate(((1, 170, 190, 4.5), (-1, 150, 210, 4.5), (1, 100, 270, 4), (-1, 110, 260, 5), (1, 60, 230, 4), (-1, 210, 150, 4)))] for i in range(4)]
 SHOTS = thrown([(0.37, (82, 14), _pat), (1.31, (80, 12), _slap), (1.61, (82, 12), _slap)] + [(2.02 + 0.11 * i, (56 + sd * 46, 100 + 6 * i), [q for q in s if q[0] * sd > 0]) for i, s in enumerate(_shed) for sd in (1, -1)])
 WATER = STAND['fr'][2]
