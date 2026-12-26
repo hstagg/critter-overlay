@@ -394,19 +394,21 @@ LEVEL = ('stand', 'back', 'bound', 'tuck', 'crouch', 'flat', 'nap', 'loaf', 'wal
 def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
     """kit_export.py's: what hangs from the neck is cut level with the floor while it has a foot on it, so it lies there; none on a shut ball, nor where the quills hide it."""
     r, c = rs[k], mod.CLIPS[clip]
+    if clip not in wd.lows:                                              # first, or ottsq_wardrobe.py works it out and wants a neck in every picture
+        flat = lambda pose: 'stand' if pose in LEVEL or pose is None else 'sit'
+        at = [q for q in rs if 'neck' in q]
+        lv = iter(W.level(types.SimpleNamespace(a=flat(c.a), b=flat(c.b)), at))
+        wd.lows[clip] = dict(level=[next(lv) if 'neck' in q else 0 for q in rs], floor=[False] * len(rs), ends=[0] * len(rs))
     if wd.items[n]['kind'] != 'neck':
         low = -5 if n.startswith(('astronaut', 'monocle')) and any(f[3] for f in r['feet'].values()) else None      # its collar, and the end of the chain, are on the floor before its chin is
         return (*W.hung(wd, n, mod, clip, k, rs, left, zoom), E.ON, low)
     if 'neck' not in r or abs(r['head'][4]) > wd.back:
         return None
     if mod.SPECIES == 'hedgehog':                                        # asleep its neck is on the floor, and a row of pearls would be under it
-        rs = [dict(q, neck=[q['neck'][0], max(q['neck'][1], 13.0), *q['neck'][2:]]) if 'neck' in q else q for q in rs]
+        if (clip, left) not in wd.lows:
+            wd.lows[clip, left] = [dict(q, neck=[q['neck'][0], max(q['neck'][1], 13.0), *q['neck'][2:]]) if 'neck' in q else q for q in rs]
+        rs = wd.lows[clip, left]
         r = rs[k]
-    if clip not in wd.lows:
-        flat = lambda pose: 'stand' if pose in LEVEL or pose is None else 'sit'
-        at = [q for q in rs if 'neck' in q]
-        lv = iter(W.level(types.SimpleNamespace(a=flat(c.a), b=flat(c.b)), at))
-        wd.lows[clip] = dict(level=[next(lv) if 'neck' in q else 0 for q in rs], floor=[False] * len(rs), ends=[0] * len(rs))
     m, r = W.hung(wd, n, mod, clip, k, [q if 'neck' in q else rs[k] for q in rs], left, zoom)
     return m, r, E.ON, -5 if any(f[3] for f in r['feet'].values()) else None
 

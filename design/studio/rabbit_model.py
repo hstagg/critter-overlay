@@ -159,7 +159,7 @@ def model(p, lop=False):
     for n_, sd in (('bl', 1), ('br', -1)):
         foot, pitch = v3(p[n_]), p[n_ + '_p']
         Rp = rot(sd * p[n_ + '_w'], pitch)
-        Rt = rot(sd * p[n_ + '_w'], pitch if pitch > 0 else max(-24.0, pitch * 0.3) if foot[1] < 0.5 else pitch * 0.75)      # the toes stay down as the heel lifts
+        Rt = rot(sd * p[n_ + '_w'], pitch if pitch > 0 else max(-24.0, pitch * 0.3) if foot[1] < 0.5 and not p['roll'] else pitch * 0.75)      # the toes stay down as the heel lifts
         ball = foot + v3(0, 5.6, 0)
         heel = ball + Rp @ v3(0, 1.8, -31)
         top = hip + Lh @ v3(sd * 19, -3, 3)
