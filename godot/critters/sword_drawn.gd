@@ -16,7 +16,7 @@ func armed() -> bool:
 
 
 func choose_pace() -> String:
-	# To meet somebody it goes as it always does, with the sword at its side, and has its paws free when it gets there.
+	# To meet somebody it goes as it always does, with the sword on its back, and has its paws free when it gets there.
 	return "march" if armed() and not paired and wall.is_empty() else super()
 
 
