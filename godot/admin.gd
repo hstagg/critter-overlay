@@ -269,6 +269,8 @@ func run(action: String, chosen := "kitten") -> void:
 			screen_next()
 		"early_gift":
 			early_gift()
+		"first_pop":
+			first_pop()
 		"newcomer":
 			newcomer()
 		"present":
@@ -501,6 +503,21 @@ func newcomer() -> void:
 	var t: Array = main.sighting_text("rabbit", "common", true, false, true, 1)
 	main.toasts.show_sighting("rabbit", "common", t[0], t[1], t[2])
 	now_playing = "What a new player is told"
+
+
+func first_pop() -> void:
+	# A new player's first pop, whoever you are: the critter nearest the middle
+	# goes, and comes straight back.
+	var c: Vector2 = main.area.get_center()
+	var live: Array = main.hosts.filter(func(h): return h.state == "live" and h.kind == "roam" and not h.leaving)
+	if live.is_empty():
+		live = spawn("kitten", "common", "", "", 1, "sit")
+	live.sort_custom(func(a, b): return a.feet_on_screen().distance_to(c) < b.feet_on_screen().distance_to(c))
+	main.pops += 1   # so that the real first pop's rule does not run as well
+	live[0].pop()
+	main.tell_pop(live[0].species)
+	main.come_back(live[0])
+	now_playing = "A new player's first pop"
 
 
 func early_gift() -> void:

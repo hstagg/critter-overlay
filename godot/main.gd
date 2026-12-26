@@ -300,6 +300,7 @@ var process_ms := []
 var fps := []
 var frame_gaps := []         # ms between frames, for --report (tools/soak/perf.ps1)
 var pops := 0
+var coming_back := false      # the first popped is on its way back (come_back)
 var empties_told := 0          # times a new player was told why the desk is empty (_tell_newcomer)
 var throws := 0
 var live_timer := 0.0
@@ -1244,7 +1245,7 @@ func _on_gone(h) -> void:
 	hosts.erase(h)
 	if h.has_vsync:
 		_hand_on_vsync()
-	if hosts.is_empty() and empties_told < 2 and not presence.away and _tell_newcomer():
+	if hosts.is_empty() and not coming_back and empties_told < 2 and not presence.away and _tell_newcomer():
 		empties_told += 1
 		tell_empty()
 
@@ -3325,6 +3326,7 @@ func note_pop(h) -> void:
 	pops += 1
 	if pops == 1 and _tell_newcomer():
 		tell_pop(h.species)
+		come_back(h)
 
 
 # --- What a new player is told -----------------------------------------------------
@@ -3347,6 +3349,52 @@ func tell_pop(sp: String) -> void:
 func tell_empty() -> void:
 	var says := empty_note(next_visit()[0])
 	toasts.show_note(Icons.tray("running", 40), says[0], says[1], says[2], "", Callable(), Toasts.LIFE * 2.0)
+
+
+# The first one a new player pops comes straight back: words can be missed, a
+# kitten trotting back in can't. It is the same critter on the same visit, so
+# nothing is rolled or counted again, and it stays only as long as it would have.
+
+const BACK_AFTER := 3.0      # s from the pop until it is at the edge of the screen
+const BACK_IN := 240.0       # px in from that edge, at zoom 1, where it stops to say hello
+const BACK_PACE := 1.8       # times its own walking speed: it is in a hurry
+
+func come_back(h) -> void:
+	var was := {"sp": h.species, "tier": h.tier, "version": h.version if h.version != "" else "-", "variant": h.variant, "stay": h.stay_left, "at": h.feet_on_screen()}
+	coming_back = true
+	await get_tree().create_timer(BACK_AFTER).timeout
+	coming_back = false
+	if hosts.size() >= HARD_MAX or paused or busy_hidden:
+		return
+	var way := back_way(was.at.x, area, Critter.zoom)
+	var b = _spawn("roam", "walk", Vector2(way[0], was.at.y), was.sp, was.tier, was.version, was.variant)
+	if b == null:
+		return
+	b.stay_left = was.stay
+	var k = b.critter
+	k.facing = way[2]
+	k.want_facing = way[2]
+	var pace: float = k.cruise
+	k.cruise *= BACK_PACE
+	k.vx = k.facing * k.cruise
+	k.entering = true
+	k.mode_left = INF
+	while is_instance_valid(b) and b.state == "live" and (way[1] - k.position.x) * way[2] > 0.0:
+		await get_tree().process_frame
+	if not is_instance_valid(b):
+		return
+	k.cruise = pace
+	k.mode_left = 3.0
+	if b.state == "live":
+		k.start_behaviour("hello", evaluator.duration_of("hello"))
+
+
+static func back_way(x: float, desk: Rect2, zoom: float) -> Array:
+	# Where one popped at x comes back in: just off the nearer side, how far in
+	# it walks, and which way it faces.
+	if x < desk.get_center().x:
+		return [desk.position.x - 80.0, desk.position.x + BACK_IN * zoom, 1]
+	return [desk.end.x + 80.0, desk.end.x - BACK_IN * zoom, -1]
 
 
 static func pop_note(who: String) -> Array:
