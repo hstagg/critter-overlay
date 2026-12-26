@@ -1,6 +1,6 @@
 # On the test VM, on its desktop (through vm-run.ps1): what a built installer
-# must do before release.ps1 publishes it. release.ps1 copies this file and
-# the installer to <Kit> and runs:
+# must do before release.ps1 publishes it. release.ps1 copies this file,
+# reporting_copy.ps1 and the installer to <Kit> and runs:
 #
 #   vm-run.ps1 -Name release-check -TimeoutMin 30 -Command "powershell -NoProfile -ExecutionPolicy Bypass -File C:\soak\release-check\release_check.ps1 -Version 3.3.3 -From 3.3.2"
 #
@@ -12,7 +12,7 @@
 #           (--when-ready=install): the new version is installed and running
 #           again, and the settings and the save are as they were
 #   start   the running app's own log file has its START line (this version,
-#           the native layer loaded, not the admin build) and no script error
+#           the native layer loaded, not the admin build)
 #   second  a second launch exits while the first runs, and the first
 #           opens Settings (a wide window it did not have before); the log
 #           file still has the first copy's START line and none of the
@@ -29,6 +29,13 @@
 #           is a large patch of the screen turned exactly black. And each
 #           Windows window they have, the minimised ones too, has its own
 #           paint colour from the native layer (the TOUR painted lines)
+#   scripts the installed game's own files, run by an engine that reports
+#           script errors (reporting_copy.ps1): the one players have never
+#           does, so no other row can see one. No script error in the settings
+#           tour with the player's data, the welcome, a busy desk (visitors
+#           coming and going, naps and wake-ups), or a plain start with a
+#           second launch and a close. And a fault made on purpose
+#           (--fault-test) is seen, or the row says nothing about the rest
 #   boot    start-up ended early on purpose (--boot-fail), the app says so
 #           in its log and closes, rather than run on unseen with no tray
 #           icon (main.gd _boot_check)
@@ -159,6 +166,16 @@ function Read-Json([string]$path) {
     try { Get-Content $path -Raw -ErrorAction Stop | ConvertFrom-Json } catch { $null }
 }
 
+function Script-Errors([string]$file) {
+    # Each script error in a run's error output, with where it was. A signal
+    # or a deferred call that can't reach its function is one too, though
+    # Godot puts only ERROR before it.
+    $lines = @(Get-Content $file -ErrorAction SilentlyContinue)
+    for ($n = 0; $n -lt $lines.Count; $n++) {
+        if ($lines[$n] -match "^(?:SCRIPT ERROR|ERROR(?=: Error calling)): (.*)") { "$($Matches[1]) $("$($lines[$n + 1])".Trim())" }
+    }
+}
+
 function Log-Line([string]$text) {
     # The first line of the app's log file that holds $text, or "".
     if (-not (Test-Path $log)) { return "" }
@@ -203,12 +220,13 @@ public class CritterWin {
   public static bool Close(uint pid, string title) {
     // WM_CLOSE to each of the process's windows with this title: the main
     // window, and Settings when it is open (it has the same title, and only
-    // hides when asked to close).
+    // hides when asked to close). On the reporting copy Godot's debug engine
+    // adds "(DEBUG)" to the main window's.
     bool sent = false;
     EnumWindows((h, l) => {
       uint p; GetWindowThreadProcessId(h, out p);
       var t = new StringBuilder(200); GetWindowTextW(h, t, 200);
-      if (p == pid && t.ToString() == title) { sent = PostMessageW(h, 0x0010, IntPtr.Zero, IntPtr.Zero) || sent; }
+      if (p == pid && (t.ToString() == title || t.ToString() == title + " (DEBUG)")) { sent = PostMessageW(h, 0x0010, IntPtr.Zero, IntPtr.Zero) || sent; }
       return true;
     }, IntPtr.Zero);
     return sent;
@@ -583,6 +601,55 @@ try {
     $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $painted -ge 10 -and $inFile -and -not $black -and [int]$box[0] -ge 100
     Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures; $($box[0]) captures of the screen, $(if ($black) { "a window was a black box: $($box[1]) pixels at $($box[2]) s" } else { 'no window was a black box' }); $painted checks that Settings and the Studio have their own paint colour$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
     Stop-App
+
+    # --- scripts ------------------------------------------------------------
+    $godot = if ((Log-Line "Godot Engine v") -match "v([\d.]+\.[a-z]+\d*)\.") { $Matches[1] } else { "unknown" }
+    $dir = Join-Path $Kit "scripts"
+    Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    $why = @(); $faults = @()
+    try {
+        $rep = & "$PSScriptRoot\reporting_copy.ps1" -Exe (AppExe) -Out "$dir\copy" -Godot $godot
+        $own = @("--settings=$dir\settings.json", "--save=$dir\economy.json", "--custom-dir=$dir\custom")
+        # What to run, how long it may take, and a line it must have said (the
+        # tour row judges the tour: here it only has to reach its end).
+        $runs = @(
+            @("fault", 60, "FAULT TEST", @("--fault-test", "--seconds=6")),
+            @("tour", 360, "TOUR (done|FAIL:)", @("--settings-tour=$dir")),
+            @("welcome", 60, "TOUR done", @("--welcome-tour=$dir")),
+            @("desk", 150, "SIGHTING", @("--seconds=75", "--gather-every=3", "--stay=20", "--idle-sim=25,10"))
+        )
+        foreach ($r in $runs) {
+            Copy-Item "$data\settings.json", "$data\economy.json" $dir -Force   # the update row's player
+            $p = Start-Process $rep -ArgumentList (@("--") + $r[3] + $own) -RedirectStandardOutput "$dir\$($r[0]).log" -RedirectStandardError "$dir\$($r[0]).err" -PassThru
+            $null = $p.Handle
+            if (-not $p.WaitForExit($r[1] * 1000)) { $p.Kill(); $why += "$($r[0]) did not end" }
+            elseif ($p.ExitCode -ne 0) { $why += "$($r[0]) crashed (exit $($p.ExitCode))" }
+            if (@(Select-String -Path "$dir\$($r[0]).log" -Pattern "^$($r[2])" -ErrorAction SilentlyContinue).Count -eq 0) { $why += "$($r[0]) never said '$($r[2])'" }
+            $e = @(Script-Errors "$dir\$($r[0]).err")
+            if ($r[0] -eq "fault") {
+                if (@($e | Where-Object { $_ -match "_fault_on_purpose" }).Count -ne 1) { $why += "the fault made on purpose was not seen, so nothing here can be trusted" }
+                $e = @($e | Where-Object { $_ -notmatch "_fault_on_purpose" })
+            }
+            $faults += $e | ForEach-Object { "$($r[0]): $_" }
+        }
+        # A plain start on the player's own data, as the app starts for them.
+        Remove-Item $log -ErrorAction SilentlyContinue   # the desk run's, with a START of its own
+        Start-Process $rep -RedirectStandardOutput "$dir\start.log" -RedirectStandardError "$dir\start.err"
+        if (-not (Wait-Until { (Log-Line "START Critter Overlay") -ne "" } 40)) { $why += "start never said START" }
+        Start-Sleep -Seconds 5
+        $p = Start-Process $rep -RedirectStandardOutput "$dir\second.log" -RedirectStandardError "$dir\second.err" -PassThru
+        $null = $p.Handle
+        if (-not $p.WaitForExit(20000)) { $p.Kill(); $why += "second did not end" }
+        Start-Sleep -Seconds 3
+        if (-not (Ask-ToClose)) { $why += "start was not there to close" }
+        if (-not (Wait-Until { (Running).Count -eq 0 } 20)) { $why += "start did not close when asked" }
+        foreach ($n in "start", "second") { $faults += Script-Errors "$dir\$n.err" | ForEach-Object { "${n}: $_" } }
+    } catch { $why += "$_" }
+    Stop-App
+    Remove-Item -Recurse -Force "$dir\copy" -ErrorAction SilentlyContinue   # 240 MB
+    $kinds = @($faults | Group-Object | ForEach-Object { "$($_.Name)$(if ($_.Count -gt 1) { " ($($_.Count) times)" })" })
+    Say "scripts" ($why.Count -eq 0 -and $kinds.Count -eq 0) "the installed files on Godot's own debug engine ($godot): $(if ($kinds.Count -eq 0) { 'no script error' } else { "$($kinds.Count) script errors: $($kinds -join '; ')" })$(if ($why.Count -gt 0) { '; ' + ($why -join '; ') } else { ', and the one made on purpose was seen' })"
 
     # --- boot ---------------------------------------------------------------
     Stop-App
