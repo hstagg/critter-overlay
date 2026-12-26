@@ -21,7 +21,7 @@ const Picture := preload("res://gui/book_picture.gd")
 const GAP := 12
 const TITLE := 34                  # px a group's name takes
 const AFTER := 10                  # and what is left clear under a group
-const FACE := 80
+const FACE := 76
 const HEAD_HIGH := 44               # px, the strip that says what the cards are cut down to
 const NOW := "You could see now"
 const SMALL := Vector2(84, 46)     # a card's picture beside an open page
@@ -41,7 +41,7 @@ var _hot: Control = null           # the card the pointer is on, whose scene pla
 
 func _init(window: Window) -> void:
 	super(window)
-	row_high = 34
+	row_high = 32
 	w.visibility_changed.connect(func():
 		if not w.visible:
 			Picture.forget())
@@ -97,7 +97,7 @@ func _first_page() -> Control:
 	var all := Book.pages()
 	var got := Book.find(seen(), {"seen": "seen"}).size()
 	var shut := all.filter(_beyond).size()
-	var out := K.vbox(8)
+	var out := K.vbox(5)
 	out.custom_minimum_size.y = HIGH + EDGE
 	var top := K.hbox(20)
 	top.add_child(_cover())
@@ -109,7 +109,7 @@ func _first_page() -> Control:
 	if ways != null:
 		out.add_child(ways)
 	var who := K.vbox(0)
-	who.add_child(UI.label("What each critter does", 15, K.c.ink, 600, true))
+	who.add_child(UI.label("What each critter does", 14, K.c.ink, 600, true))
 	who.add_child(_filters())
 	out.add_child(who)
 	return out
@@ -384,8 +384,15 @@ func _filters() -> Control:
 	var faces := HFlowContainer.new()
 	faces.add_theme_constant_override("h_separation", 0)
 	faces.add_theme_constant_override("v_separation", 4)
-	for sp in _kinds():
-		faces.add_child(_small_face(sp))
+	var kinds := _kinds()
+	var wide := clampi(788 / maxi(kinds.size(), 1), 62, 70)   # one row to a dozen kinds, then two
+	for sp in kinds:
+		var b := _small_face(sp)
+		b.custom_minimum_size.x = wide
+		faces.add_child(b)
+	# Its height from the start: a flow knows it only once it has been laid out.
+	var lines := ceili(float(kinds.size()) / (788 / wide))
+	faces.custom_minimum_size.y = lines * FACE + (lines - 1) * 4
 	return faces
 
 
@@ -397,7 +404,6 @@ func _small_face(sp: String) -> Button:
 	var c := K.c
 	var on: bool = by.get("critter", "") == sp
 	var b := _row_button(on, FACE)
-	b.custom_minimum_size.x = 70
 	if on:
 		for k in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(k, K.box(c.chip_sel, 11, c.acc_ink, 2))

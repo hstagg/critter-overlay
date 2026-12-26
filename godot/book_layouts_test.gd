@@ -219,7 +219,7 @@ func _first_page(called: String, got: Dictionary) -> void:
 	w.rebuild(false)
 	await process_frame
 	var high: float = w._body.get_child(-1).get_combined_minimum_size().y
-	check(high <= book.HIGH + book.EDGE + 14, "%s: the first page is no taller than its window has room for: %d" % [called, high])
+	check(high <= book.HIGH + book.EDGE, "%s: the first page is no taller than its window has room for: %d" % [called, high])
 	var all := {}
 	for p in Book.pages():
 		all[p.id] = {"first": 1766000000, "count": 2, "best": p.points, "cast": Book.default_cast(p), "new": false}
