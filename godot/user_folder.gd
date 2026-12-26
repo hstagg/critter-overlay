@@ -11,12 +11,13 @@ extends RefCounted
 ## A run from source is not the game when it has any of these:
 ##   --script (or -s), --headless
 ##   a scene that is not the game's own
-##   a demo flag (--demo=, --shop-demo= and the like): some met critters, or
-##   bought things, in the player's own save
+##   any flag of the game's but --admin (--demo=, --settings-tour=, --set=, and
+##   those not written yet): they are for testing and filming, and most met
+##   critters, bought things or changed settings in the player's own save
 ##
 ## Left alone:
 ##   - a build (player or admin), whatever it is started with
-##   - the game run from source in a window (godot --path godot)
+##   - the game run from source in a window, plain or with --admin
 ##   - the Godot editor, and the exports it makes: the name of the folder is a
 ##     project setting, and an export writes those into the game
 ##   - a run with a folder of its own: APPDATA set to anywhere but Windows' own
@@ -61,4 +62,4 @@ static func not_the_game(args: PackedStringArray, user_args: PackedStringArray, 
 	var game: String = ProjectSettings.get_setting("application/run/main_scene").get_file()
 	return headless or args.has("--script") or args.has("-s") \
 		or Array(args).any(func(a): return a.ends_with(".tscn") and a.get_file() != game) \
-		or Array(user_args).any(func(a): return a.get_slice("=", 0).ends_with("demo"))
+		or Array(user_args).any(func(a): return a != "--admin")
