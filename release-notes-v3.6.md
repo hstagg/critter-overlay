@@ -18,9 +18,9 @@ Critter Overlay 3.6 brings a dragon, and a full edition you buy once.
   edition the dragon comes by itself, a few seconds after the app starts.
   After that it is as rare as any Legendary visitor.
 - **Dress your own critters.** The ones you built or drew, and the ones
-  friends sent you, are now in the Shop, after the app's own. The
-  free edition can dress the ones from friends. Pictures can't wear anything,
-  and an animation needs its head marked first.
+  friends sent you, are now in the Shop, after the app's own. Both editions
+  can dress them. Pictures can't wear anything, in either edition, and an
+  animation needs its head marked first.
 - **Call a critter.** Creator mode is part of the full edition, so the tray
   panel has a new button that calls any everyday critter in the look you
   want. Settings › App turns it off.
