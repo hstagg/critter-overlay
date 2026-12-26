@@ -14,6 +14,15 @@ var checks := 0
 var dir := OS.get_temp_dir().path_join("critter_save_test")
 
 
+func hold(p: String, share: String) -> void:
+	# Another program has p open for the next 0.7 s, letting others do `share`.
+	var held := p + ".held"
+	OS.create_process("powershell", ["-NoProfile", "-Command", "$f = [IO.File]::Open('%s', 'Open', 'Read', '%s'); Set-Content '%s' x; Start-Sleep -Milliseconds 700; $f.Close()" % [p, share, held]])
+	for i in 1000:   # (PowerShell can be slow to start)
+		if not FileAccess.file_exists(held):
+			OS.delay_msec(20)
+
+
 func check(ok: bool, what: String) -> void:
 	checks += 1
 	if not ok:
@@ -75,15 +84,20 @@ func _init() -> void:
 	for f in [p, p + ".bak"]:
 		FileAccess.set_read_only_attribute(f, false)
 
+	# --- Another program (a backup) reads the file during the last save before
+	# the game closes: the renames fail then too.
+	clean()
+	var q := dir.path_join("b.json")   # (still held in the next part)
+	put(q, "{\"n\": 7}")
+	hold(q, "Read")
+	check(not SaveFile.write(q, {"n": 8}), "(it can't be replaced now)")
+	check(SaveFile.read(q).n == 8.0, "a save beside a file in use is the one read")
+
 	# --- Another program holds the file open as the game starts: not damage.
 	clean()
 	put(p, "{\"n\": 9}")
 	put(p + ".bak", "{\"n\": 8}")
-	var held := p + ".held"
-	OS.create_process("powershell", ["-NoProfile", "-Command", "$f = [IO.File]::Open('%s', 'Open', 'Read', 'None'); Set-Content '%s' x; Start-Sleep -Milliseconds 700; $f.Close()" % [p, held]])
-	for i in 1000:   # (PowerShell can be slow to start)
-		if not FileAccess.file_exists(held):
-			OS.delay_msec(20)
+	hold(p, "None")
 	check(FileAccess.open(p, FileAccess.READ) == null, "(it can't be opened now)")
 	check(SaveFile.read(p).n == 9.0 and corrupt_copies(p).is_empty(), "a file another program holds is waited for")
 	check(SaveFile.patience_ms < 3000, "out of one allowance for every file")
