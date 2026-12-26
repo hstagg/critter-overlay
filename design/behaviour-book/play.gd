@@ -68,6 +68,7 @@ func _initialize() -> void:
 		print("PLAY no port")
 		quit(1)
 		return
+	RenderingServer.viewport_set_update_mode(root.get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_DISABLED)   # nobody looks at it
 	print("PLAY ready")
 	while not FileAccess.file_exists(tmp.path_join("stop")):
 		while server.is_connection_available():
@@ -200,7 +201,8 @@ func _do(ask: Dictionary) -> Dictionary:
 		players[who] = _new(ask)
 	var pl: Dictionary = players[who]
 	var w: Window = pl.w
-	RenderingServer.viewport_set_update_mode(w.get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_ALWAYS)
+	var from := Time.get_ticks_msec()
+	var frames := Engine.get_process_frames()
 	w.process_mode = Node.PROCESS_MODE_INHERIT
 	w.position = Vector2i.ZERO
 	w.grab_focus()
@@ -249,11 +251,13 @@ func _do(ask: Dictionary) -> Dictionary:
 		await create_timer(float(ask.get("wait", 0.5))).timeout   # so a scene is under way
 	var img: Image = null
 	if DisplayServer.get_name() != "headless":   # nothing is drawn there: only what was pressed can be tried
+		RenderingServer.viewport_set_update_mode(w.get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_ALWAYS)   # one frame of it, not all: the VM draws slowly
+		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		img = w.get_texture().get_image()
 	var book = w.pages.book
 	var state := {"page": w.page, "id": book.id, "name": Book.page(book.id).get("name", ""), "by": book.by, "acts": pl.acts, "closed": shut}
-	log_to.store_line(JSON.stringify({"t": Time.get_datetime_string_from_system(), "ms": Time.get_ticks_msec() - pl.began, "who": who, "layout": pl.layout, "story": pl.story, "pages": Book.pages().size(), "task": ask.get("task", ""), "do": act, "state": state}))
+	log_to.store_line(JSON.stringify({"t": Time.get_datetime_string_from_system(), "ms": Time.get_ticks_msec() - pl.began, "who": who, "layout": pl.layout, "story": pl.story, "pages": Book.pages().size(), "task": ask.get("task", ""), "do": act, "took": Time.get_ticks_msec() - from, "frames": Engine.get_process_frames() - frames, "state": state}))
 	log_to.flush()
 	w.position = AWAY
 	RenderingServer.viewport_set_update_mode(w.get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_DISABLED)
