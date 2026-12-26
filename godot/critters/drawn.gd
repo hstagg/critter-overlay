@@ -138,6 +138,11 @@ func half_name(p) -> String:
 	var n: String = "%s-%s" % [p.name, "a" if p.a.critter == self else "b"]
 	if p.name.begins_with("dragon_"):
 		return n if has_clip(n) else ""      # the dragon has its own way with each (dragon_pairs.gd), unless its part is drawn: one clip, as long as the dragon's
+	# Beside a small one, the half drawn for that if there is one: "sniff-a-low", its head down to where a hedgehog's is.
+	var other = (p.b if p.a.critter == self else p.a).critter
+	var tall: float = other.info.clips["stand-rest"].crown[1] * float(other.info.px) if other.has_method("half_name") else other.head_top_px()
+	if tall < 40.0 and (has_clip(n + "-low") or has_clip(n + "-low-in")):
+		return n + "-low"
 	return n if has_clip(n) or has_clip(n + "-in") else ""
 
 
@@ -933,7 +938,7 @@ func pair_setup(p) -> void:
 	if p.name == "near_miss" and p.a.critter == self:
 		p.set_meta("bolt", 2.45)       # s: it springs at 2.52, and lands where the rabbit was
 	if p.a.critter == self:
-		if p.b.critter.has_method("pair_act"):
+		if p.b.critter.has_method("pair_act") and not n.ends_with("-low"):      # a low half is drawn for just this, reach and all
 			p.gap -= NEARER.get("%s %s %s" % [p.name, species, p.b.critter.species], 0.0) * zoom
 		arrive = info.rests[_start_of(_first(n))]
 	elif _start_of(_first(n)) == "stand":
