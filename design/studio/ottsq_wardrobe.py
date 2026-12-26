@@ -32,8 +32,8 @@ LINE = '#6B4A3A'
 # floor: a neck lower than this is too near the floor for anything to hang from it; perch: the middle of a small thing sat on top; neck: a scarf's ring, how far it hangs, and the chest it lies on; tall: the head's height to its width;
 # down: the same ring lying down, and the heights of the neck between which it gets there (lying)
 FIT = dict(
-    otter=dict(head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=26.0, open=30.0, fours=True, up=20.0, wall=24.0, rest=36, perch=44.0, across=30.0, crown=48.0, lie=(15, 32), hump=16, neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64), down=((37, 36, 16), 50, 38)),
-    squirrel=dict(head=squirrel_head, dome=((0, 4, -4), (67, 50, 49)), side=74.0, ear=-6.0, brow=27.5, open=25.0, fours=True, cheek=-7.0, wall=17.0, rest=41, perch=49.0, across=33.0, crown=54.0, lie=(10, 10), plume=True, neck=(27, 25, 6), chest=(28, 26, 26), tall=0.68, blade=0.72, floor=44, face=(72, 47), hood=(89, 65, 62), down=((32, 31, 22), 56, 42)),
+    otter=dict(head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=26.0, open=30.0, fours=True, up=22.0, wall=24.0, rest=36, perch=44.0, across=30.0, crown=48.0, lie=(15, 32), hump=16, neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64), down=((37, 36, 26), 50, 38)),
+    squirrel=dict(head=squirrel_head, dome=((0, 4, -4), (67, 50, 49)), side=74.0, ear=-6.0, brow=27.5, open=25.0, fours=True, cheek=-7.0, clear=7.0, wall=17.0, rest=41, perch=49.0, across=33.0, crown=54.0, lie=(10, 10), plume=True, neck=(27, 25, 6), chest=(28, 26, 26), tall=0.68, blade=0.72, floor=44, face=(72, 47), hood=(89, 65, 62), down=((32, 31, 22), 56, 42)),
 )
 
 
@@ -167,6 +167,7 @@ def necklace(build, look, keep, hangs=(), lies=(), bare=False, ends=()):
 
 # --- the aviator cap: leather over the skull, lower behind than in front, a flap on each side, goggles pushed up on the forehead -----------
 def aviator(s, R, f):
+    f = dict(f, brow=f['brow'] + 0.6 * f.get('clear', 0))
     (cx, cy, cz), r = f['dome']
     r = v3(r) * 1.0 + v3(5, 6, 5)
     s.group('cap', k=7)
@@ -410,7 +411,9 @@ def borrowed(f):
     f = dict(f, hair=0.0, tuft=0.0, flat=f['open'], trunk=[((0, -26, 0), f['chest'])])
     out = {n: m.ITEMS[n](f) for m, names in ((pu_wardrobe, PU), (rabhog_wardrobe, RABHOG), (duckling_wardrobe, DUCK)) for n in names}
     D = duckling_wardrobe
-    out['pirate_bandana'] = D.ITEMS['pirate_bandana'](dict(f, brow=f['brow'] + 3.5))
+    under = dict(f, head=earless(f['head']))                                                 # their ears are under it: a hole for each left a brown stump in the cloth
+    out['flower_bonnet'] = rabhog_wardrobe.ITEMS['flower_bonnet'](under)
+    out['pirate_bandana'] = D.ITEMS['pirate_bandana'](dict(f if f.get('plume') else under, brow=f['brow'] + 3.5))
     if f.get('plume'):                                                          # tall ears: the horns between them, not on them
         out['devil_horns'] = moved(out['devil_horns'], {'horn1': v3(-9, 5, 0), 'horn-1': v3(9, 5, 0)})
     for n, build in dict(bell_collar=D.bell, heart_tag=D.heart, lucky_charm=D.charm, lei=D.lei, pearl_necklace=D.beads(24, 5.6, ['pearl']), bead_necklace=D.beads(20, 7.4, ['c0', 'c1', 'c2', 'c3', 'c4'])).items():
@@ -418,6 +421,7 @@ def borrowed(f):
     for n in ('santa_hat', 'moon_nightcap', 'pirate_bandana'):                  # what hangs from these is well clear of the floor on a head this high
         out[n].pop('low', None)
     out.update({n: standing(out[n], f) for n in ('santa_hat', 'moon_nightcap')})
+    out['moon_nightcap'] = moonlit(out['moon_nightcap'], f)
     out['necktie'] = dict(out['necktie'], lying=downs(tie, pu_wardrobe.TIE, ['collar', 'blade', 'knot'], ('blade', 'knot'))(f))
     out['flower_bonnet'] = one_ribbon(out['flower_bonnet'])
     out.update({n: pu_wardrobe.walking_away(out[n], gone) for n, gone in dict(bandana=('point',), necktie=('blade', 'knot')).items()})
@@ -446,6 +450,40 @@ def one_ribbon(it):
             s.groups['ribbon'].forms = [q for q in s.groups['ribbon'].forms if float(R[:, 0] @ q.c) * M[2, 0] > 0]
         return s, keep
     return dict(it, scene=scene)
+
+
+def earless(head):
+    def bare(s, R):
+        head(s, R)
+        for n in [n for n in s.groups if n.startswith('ear')]:
+            del s.groups[n]
+    return bare
+
+
+MOON = (13.0, 15.0, 9.0)                                                        # shares of across / 33: how far above the brow, how far in front of the skull's front, how big
+
+
+def moonlit(it, f):
+    """The nightcap's moon, solid and on the front of it: painted on, it lay on the very top, and was a yellow scrap."""
+    look, z = it['look'], f['across'] / 33
+
+    def small(q):
+        a, h = np.degrees(np.arctan2(q[:, 0], q[:, 2])), q[:, 1]
+        return np.any([(((a - x + 180) % 360 - 180) * 0.9) ** 2 + (h - y) ** 2 < n * n for x, y, n in ((62, 15, 3.0), (118, 20, 3.0), (172, 17, 3.2))], axis=0)
+
+    def scene(R, first=it['scene']):
+        s, keep = first(R)
+        up, out, big = (v * z for v in MOON)
+        c = v3(-2 * z, f['brow'] + 6 * z + up, f['dome'][0][2] + f['dome'][1][2] + out - 15 * z)
+        L = rot(0, 24)                                                          # it leans back with the cap
+        s.group('moon', k=1.5)
+        turn = np.radians(np.linspace(40, 260, 9))
+        at = [c + L @ v3(math.cos(a) * big, math.sin(a) * big, 0) for a in turn]
+        fat = [(1.0 + 3.4 * math.sin(math.pi * i / 8)) * z for i in range(9)]
+        for i in range(8):
+            s.limb('moon', R @ at[i], R @ at[i + 1], fat[i], fat[i + 1], flat=0.6, near=R @ L[:, 2], part='star')
+        return s, list(keep) + ['moon']
+    return dict(it, scene=scene, look=K.Look(look.coat, look.parts, [(look.marks[0][0], ('cone',), small)]))
 
 
 def standing(it, f):

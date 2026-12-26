@@ -201,6 +201,7 @@ def jester(s, R, f):
         chain(s, g, R, [(x, y, z + (2 if g == 'mid' else 0)) for x, y in pts], 19, 5, g)
         s.group('bell' + g, k=1)
         x, y = pts[-1]
+        y += 0 if g == 'mid' else f.get('clear', 0)                             # units: up off an eye that looks up
         s.egg('bell' + g, R @ v3(x * 1.04, y + (7 if g == 'mid' else -5), z), (8.5, 8.5, 8.5), R, part='bell')
 
 
