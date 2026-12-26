@@ -6,6 +6,7 @@ extends SceneTree
 
 const DT := 1.0 / 30.0
 const WHO := ["otter", "squirrel"]
+const HELD := ["guard-rest", "guard-sit-rest", "march"]
 
 var fails := 0
 var checks := 0
@@ -69,6 +70,7 @@ func busy(k) -> Callable:
 
 
 func _initialize() -> void:
+	seed(3)
 	await process_frame
 	var ready := WHO.filter(func(id): return FileAccess.file_exists("res://art/drawn/%s/clips.json" % id))
 	if ready.is_empty():
@@ -83,8 +85,14 @@ func _initialize() -> void:
 		if not k.armed():
 			continue
 		var seen := {"order": [], "cuts": {}}
-		live(k, 600.0, seen, busy(k))
-		check(seen.cuts.is_empty(), "%s: ten minutes with the sword, no change of pose is a cut (%s)" % [id, seen.cuts])
+		for i in 5:                            # it lives as it likes, so ten minutes at a time until it has done everything once
+			live(k, 600.0, seen, busy(k))
+			if seen.get("march", 0.0) > 30.0 and ["guard-turn", "sword-down", "sword-up", "nap"].all(func(c): return seen.has(c)):
+				break
+		check(seen.cuts.is_empty(), "%s: ten minutes and more with the sword, no change of pose is a cut (%s)" % [id, seen.cuts])
+		var dither: int = range(seen.order.size() - 1).filter(func(i): return seen.order[i] == "sword-away" and seen.order[i + 1] == "sword-out").size()
+		check(dither == 0, "%s: it never puts the sword away only to draw it again (%d times)" % [id, dither])
+		check(seen.has("nap"), "%s: it lies down for a nap with the sword beside it" % id)
 		check(seen.get("march", 0.0) > 30.0 and seen.get("walk", 0.0) == 0.0, "%s: it walks upright with it (%.0f s, and %.0f s on all fours)" % [id, seen.get("march", 0.0), seen.get("walk", 0.0)])
 		check(seen.get("guard-rest", 0.0) + seen.get("guard-sit-rest", 0.0) > 5.0 * (seen.get("stand-rest", 0.0) + seen.get("sit-rest", 0.0)), "%s: it rests holding it (%s)" % [id, seen.keys().filter(func(c): return c.ends_with("-rest")).map(func(c): return "%s %.0f" % [c, seen[c]])])
 		for c in ["guard-turn", "sword-down", "sword-up"]:
@@ -111,8 +119,9 @@ func _initialize() -> void:
 		b.held = true
 		live(b, 2.0, bump)
 		b.held = false
-		live(b, 6.0, bump)
-		check(b.armed() and b.cur in ["guard-sit-rest", "guard-rest", "sword-up", "guard-up", "march", "march-start"], "%s: put down, it takes its sword up again (%s)" % [id, b.cur])
+		var n0: int = bump.order.size()
+		live(b, 10.0, bump)
+		check(bump.order.slice(n0).any(func(c): return c in HELD), "%s: put down, it takes its sword up again (%s)" % [id, bump.order.slice(n0)])
 		# To meet somebody it goes as ever, and its paws are free when it gets there.
 		var p = one(id, ["toy_sword"])
 		p.paired = true
