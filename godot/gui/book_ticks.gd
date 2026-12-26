@@ -81,7 +81,7 @@ func _stamps_show() -> bool:
 	return true
 
 
-func _told(n: int) -> Control:
+func _told(n: int, _many := "") -> Control:
 	# The narrow list: how many, and the way back. What was picked shows above it.
 	var h := K.hbox(10)
 	h.add_child(UI.label(_of_n(n), 14, K.c.ink, 800))
