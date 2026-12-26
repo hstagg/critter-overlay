@@ -42,6 +42,7 @@ var view := "list"                 # list | make | detail
 var filter := "All"                # All or a badge
 var selected := ""                 # the critter the detail view shows
 var sharing := false               # the detail view's Share card is open
+var _share_at: Control = null      # that card, to bring into view
 var share_note := ""               # what the last Copy code or Save as a file did
 var staged := {}                   # a critter from someone, before Install (share.gd stage_install)
 const STAGING := "user://custom_staging"
@@ -82,6 +83,27 @@ func open(which := "list", id := "") -> void:
 	view = which
 	selected = id
 	w.go("my_critters")
+
+
+func home() -> void:
+	# The sidebar's My critters: every critter, from any page inside this one
+	# (it did nothing on them). A critter from someone, not yet installed or
+	# turned down, stays; so do a half-made picture, drawing and animation,
+	# which show before any view (build). A drawing or animation page nothing
+	# has been brought in to is not half-made: it closes.
+	_home_view()
+	w.go("my_critters")
+
+
+func _home_view() -> void:
+	if kit_screen.active and kit_screen.staged.is_empty():
+		kit_screen.close()
+	if frames_screen.active and frames_screen.staged.is_empty() and frames_screen.sheets.is_empty():
+		frames_screen.close()
+	if view != "install" and not kit_screen.active and not frames_screen.active and importer.editing == "":
+		view = "list"
+		sharing = false
+		share_note = ""
 
 
 func _go(which: String, id := "") -> void:
@@ -311,7 +333,9 @@ func _detail(body: VBoxContainer) -> void:
 		actions.add_child(K.button("Share", "bs", "", true, func():
 			sharing = not sharing
 			share_note = ""
-			w.rebuild()))
+			w.rebuild()
+			if sharing and _share_at != null:
+				w.scroll_to(_share_at)))   # it opened under the window's edge, as if nothing had happened
 	actions.add_child(K.button("Make a copy", "bs", "", true, func():
 		var nid := Customs.make_copy(id)
 		if nid != "":
@@ -325,7 +349,8 @@ func _detail(body: VBoxContainer) -> void:
 			_go("list"))))
 	body.add_child(actions)
 	if sharing and Customs.way_on("share"):
-		body.add_child(_share_card(id))
+		_share_at = _share_card(id)
+		body.add_child(_share_at)
 
 
 static func _made_line(d: Dictionary) -> String:
@@ -379,6 +404,7 @@ func _pick_sound(id: String) -> void:
 	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	fd.filters = PackedStringArray(["*.wav, *.ogg ; Sounds"])
 	fd.title = "Pick a sound"
+	UI.start_in(fd, OS.SYSTEM_DIR_MUSIC)
 	fd.file_selected.connect(func(path):
 		var why := Customs.set_sound(id, path)
 		fd.queue_free()
@@ -453,6 +479,7 @@ func _save_file(id: String) -> void:
 	fd.filters = PackedStringArray(["*.critter ; Critter files"])
 	fd.current_file = str(Customs.all[id].get("name", "critter")).strip_edges().replace("/", "-").replace("\\", "-") + ".critter"
 	fd.title = "Save as a file"
+	UI.start_in(fd, OS.SYSTEM_DIR_DOWNLOADS)
 	fd.file_selected.connect(func(path):
 		fd.queue_free()
 		var why := Share.export_critter(id, path, str(w.main.VERSION))
@@ -540,6 +567,7 @@ func _pick_critter_file() -> void:
 	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	fd.filters = PackedStringArray(["*.critter ; Critter files"])
 	fd.title = "Open a .critter file"
+	UI.start_in(fd, OS.SYSTEM_DIR_DOWNLOADS)
 	fd.file_selected.connect(func(path):
 		fd.queue_free()
 		install_file(path))

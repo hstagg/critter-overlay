@@ -31,6 +31,7 @@ const UI := preload("res://gui/ui.gd")
 const CritterView := preload("res://gui/critter_view.gd")
 const Pins := preload("res://gui/studio/pins_panel.gd")
 const Wear := preload("res://wear.gd")
+const StartPage := preload("res://gui/studio/start_page.gd")
 
 const STAGING := "user://kit_staging"
 const SLOT := "kit"                # its own Customs.show_staged() slot
@@ -156,6 +157,15 @@ func _choose_page(body: VBoxContainer, header: Callable) -> void:
 		var cast: String = {"side": "kitten", "front": "otter", "upright": "duckling", "blob": ""}[pid]
 		if cast != "":
 			well.add_child(CritterView.make(cast, 64, 56, 0.35, "sit"))
+		else:   # no blob in the cast: the slime of the Studio's Start page
+			var slime := TextureRect.new()
+			slime.texture = StartPage.picture("slime")
+			slime.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			slime.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			slime.custom_minimum_size = Vector2(44, 36)
+			slime.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			slime.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			well.add_child(slime)
 		r.add_child(well)
 		var tv := K.vbox(2)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -235,6 +245,7 @@ func _dialog(mode: int, filters: Array, title: String, done: Callable) -> void:
 	fd.file_mode = mode
 	fd.filters = PackedStringArray(filters)
 	fd.title = title
+	UI.start_in(fd, OS.SYSTEM_DIR_PICTURES)
 	var pick := func(p):
 		fd.queue_free()
 		done.call(p)
