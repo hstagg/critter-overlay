@@ -6,7 +6,7 @@ import importlib
 import pu_wardrobe
 
 SPECIES = SHAPE = 'unicorn'
-CLIPS = ['unicorn_clips', 'unicorn_play', 'unicorn_scenes', 'unicorn_dragon', 'unicorn_gallop']
+CLIPS = ['unicorn_clips', 'unicorn_play', 'unicorn_scenes', 'unicorn_low', 'unicorn_dragon', 'unicorn_gallop']
 LOOKS = ['common', 'cotton_candy', 'sky', 'rainbow', 'golden_sun', 'starry_night', 'twilight_neon']
 SKIP = ['walk', 'walk-start', 'walk-stop', 'walk-threequarter', 'walk-towards', 'walk-away', 'walk-away-threequarter',
         'trot-threequarter', 'trot-towards', 'trot-away', 'trot-away-threequarter', 'climb-down']          # studies, and what the game has no use for
