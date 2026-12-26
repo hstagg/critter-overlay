@@ -137,11 +137,14 @@ clip('flop', keyed([
 
 
 def _dreaming(t):
-    run = hold(t, 1.0, 1.55, 0.12) * math.sin(TAU * 2.5 * (t - 1.0))
-    return dict(bl=(0, 9 * run, 0), br=(0, -8 * run, 0), fr=(0, 5 * run, 0), ear_l=10 * bump(t, 2.9, 3.2), nose=0.8 * bump(t, 1.1, 1.5))
+    """Deep breaths (a rabbit on its side that lies quite still looks dead); its feet run a little, an ear flicks, and flicks again."""
+    v, run = 0.5 - 0.5 * math.cos(TAU * 2 * t / 4.0), hold(t, 0.9, 1.6, 0.12) * math.sin(TAU * 2.5 * (t - 0.9))
+    flick = bump(t, 2.5, 2.8) + 0.7 * bump(t, 2.9, 3.2)
+    return dict(fat=0.02 * v, breath=4.0 * v, head=(-4.5 * v, 2.5 * v, 0), hroll=2.5 * v, bl=(0, 17 * run, 0), br=(0, -15 * run, 0), fr=(0, 8 * run, 0), ear_wl=26 * flick, ear_l=12 * flick,
+                nose=0.8 * bump(t, 1.0, 1.5))
 
 
-clip('flop-rest', rest(FLOPPED, 4.0, lambda t: (lambda v: dict(fat=0.07 * v, head=(-2.0 * v, 1.5 * v, 0)))(0.5 - 0.5 * math.cos(TAU * 2 * t / 4.0)), _dreaming), 4.0, 'flopped', 'flopped', loop=True, fps=10)
+clip('flop-rest', rest(FLOPPED, 4.0, _dreaming), 4.0, 'flopped', 'flopped', loop=True, fps=10)
 clip('flop-up', keyed([
     (0, FLOPPED), (0.24, but(FLOPPED, lid_l=0.7, lid_r=0.7)), (0.42, but(FLOPPED, roll=66.0, y=33.0, happy=0.0, lid_l=0.1, lid_r=0.2, head=(-12, 111, 22), hroll=34.0, ear_l=0.0, ear_r=-4.0, ear_wl=10.0, ear_wr=10.0, fl=(27, 62, 42), bl=(16, -26, 22), br=(-16, -22, 22), bl_p=-50.0, br_p=-50.0)),
     (0.64, but(FLOPPED, roll=30.0, x=-8.0, y=16.0, yaw=10.0, hip=(0, 32, -8), chest=(0, 52, 12), hunch=30.0, head=(-2, 98, 24), hroll=12.0, happy=0.0, lid_l=0.0, lid_r=0.0, bl=(24, 0, 4), br=(-24, 0, 6), bl_p=-8.0, br_p=-8.0, fl=(18, 0, 42), fr=(-12, 8, 40), ear_wl=8.0, ear_wr=8.0)),

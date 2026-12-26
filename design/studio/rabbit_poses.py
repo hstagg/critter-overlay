@@ -82,7 +82,7 @@ NAP = dict(                                                             # today'
 )
 FLOPPED = mirror(dict(                                                   # thrown down on its side, out cold: the whole of it rolled over, but for its head
     SIT, roll=-78.0, x=42.0, y=35.0, hip=(0, 30, 0), chest=(2, 74, 4), hunch=20.0, fat=1.04, head=(6, 113, 18), hyaw=6.0, hpitch=2.0, hroll=-64.0, lid_l=1.0, lid_r=1.0, happy=1.0,
-    fl=(12, 52, 44), fr=(-6, 58, 46), fl_p=20.0, fr_p=20.0, bl=(20, -40, 16), br=(-13, -32, 12), bl_p=-84.0, br_p=-76.0, ear_l=-20.0, ear_r=-24.0, ear_wl=-6.0, ear_wr=40.0, tail=0.0,
+    fl=(12, 52, 44), fr=(-6, 58, 46), fl_p=20.0, fr_p=20.0, bl=(20, -40, 32), br=(-13, -32, 16), bl_p=-84.0, br_p=-76.0, ear_l=-20.0, ear_r=-24.0, ear_wl=-6.0, ear_wr=40.0, tail=0.0,
 ))
 LOOKOUT = dict(                                                         # up on its haunches like a skittle, paws hanging
     SIT, hip=(0, 34, 0), chest=(0, 78, 5), hunch=6.0, head=(0, 140, 9), hpitch=5.0, fl=(13, 70, 40), fr=(-13, 68, 40), fl_p=10.0, fr_p=10.0,

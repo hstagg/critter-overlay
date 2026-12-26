@@ -147,12 +147,13 @@ def model(p, lop=False):
     thin = min(1.08, (30.0 / max(n, 14.0)) ** 0.16)                      # a long back is a thinner one
     # --- body
     wd = v3(p['broad'], 1, 1)
+    over = ' up' if abs(p['roll']) > 55 else ''                              # on its side: no saddle, of which only a chip shows there
     s.group('torso', k=17)
     s.whole = 9
     tall = float(K.ease((u[1] - 0.62) / 0.14)) * float(K.ease((p['hip'][1] - 24) / 6)) * float(K.ease((44 - p['hip'][1]) / 6))      # sat bolt upright: the haunches stand proud of the belly, or their line comes and goes
-    s.egg('torso', W(hip), v3(33.5, 31, 33) * fat * thin * wd, B @ Lh, rest=((0, 0, -22), (33.5, 31, 33)), part='hip')
+    s.egg('torso', W(hip), v3(33.5, 31, 33) * fat * thin * wd, B @ Lh, rest=((0, 0, -22), (33.5, 31, 33)), part='hip' + over)
     mid = (hip + chest) / 2 + Rm[:, 1] * (p['hunch'] * 0.16 - 6)
-    s.egg('torso', W(mid), v3(31 * br, 28.5 * br, max(25, n * 0.62)) * fat * thin * wd, B @ Rm, rest=((0, 0, 0), (31, 28.5, 25)), part='belly')
+    s.egg('torso', W(mid), v3(31 * br, 28.5 * br, max(25, n * 0.62)) * fat * thin * wd, B @ Rm, rest=((0, 0, 0), (31, 28.5, 25)), part='belly' + over)
     s.egg('torso', W(chest), v3(26.5 * br, 25.5 * br, 25) * fat * thin * wd, B @ Lc, rest=((0, 0, 22), (26.5, 25.5, 25)), part='chest')
     feet = {}
     # --- hind legs: a big thigh on the flank, a long flat foot under it
