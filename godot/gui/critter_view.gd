@@ -39,12 +39,14 @@ static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array =
 	# picture only shows three frames later. Settings builds its page again
 	# on every change (the Shop for every berry too), so what was drawn is
 	# kept: asked for again, the picture is there in the same frame. A
-	# homemade critter's is not kept: its art can change under the same name.
+	# homemade critter can change under the same name, so its picture is kept
+	# for its art (customs.gd tex_key()) and its size as they stand.
 	# They are drawn a few at a time (AT_ONCE), in the page's order: first
 	# those at the top, which a page opens on. The Shop asks for about 70.
 	# Built and drawn all at once they held every critter still, and the
 	# memory each needs while it is drawn was needed for them all together.
-	var key := "" if Species.custom.has(species) else str([species, w, h, scale, wear])
+	var Customs = load("res://customs.gd")
+	var key := str([Customs.tex_key(species), Customs.all.get(species, {}).get("size", 1.0), w, h, scale, wear])
 	if _stills.has(key):
 		return _still_of(_stills[key], Vector2(w, h))
 	var v = load("res://gui/critter_view.gd").new()
@@ -110,7 +112,7 @@ func _build(species: String, w: int, h: int, scale: float, mode: String, asleep:
 	var floor := Floor.new()
 	floor.floor_y = h / scale - 6.0
 	_vp.add_child(floor)
-	critter = Species.row(species)["script"].new()
+	critter = Species.script_for(species, version).new()
 	critter.idles = Species.row(species)["idles"]
 	critter.species = species   # a homemade critter needs its id; the cast set their own
 	critter.version = version

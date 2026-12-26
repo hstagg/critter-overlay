@@ -74,6 +74,7 @@ func checks() -> Array:
 	out.append(["Clothes", "side_wear", "Glasses and hats from the side", "Run: the hedgehog, turtle, squirrel, otter and unicorn, two of each. One walks in round glasses and a baseball cap: the glasses stay on, over the eye that shows (both eyes on the otter), and the cap sits on its head with the peak forward. One naps in heart glasses and a frog hood: the glasses are on its eye and the hood's opening faces forward, muzzle poking out (the otter wears the sitting hood). When they sit up, everything is the sitting drawing again.", "side_wear"])
 	out.append(["Clothes", "kit_dress", "The kitten kit tries on everything", "The kitten kit sits and puts on each item homemade critters can wear, one every 1.5 s: each sits on its own head as on the kitten's, hoods hide its ears, and no species' own item comes.", "dress_kit"])
 	out.append(["Clothes", "kit_sheet", "Clothes fit homemade heads (contact sheet reviewed)", "Writes wear_contact_sheet.png (and a .txt naming each item) in Open folder and opens it: every item homemade critters can wear on the kitten's head, then on a wide, a tall and a tiny head. Anything that looks wrong goes on FITS_BADLY in wear.gd.", "wear_sheet"])
+	out.append(["Clothes", "shop_own", "The Shop dresses your own critters", "Open a homemade critter made from shapes or drawn, and press Open the Shop: the Shop shows that critter, its name lit after the game's own, and every tile of clothes shows it in them. Wear one and the critter on the desk puts it on. Picture critters are not listed (they wear nothing); one drawn frame by frame with no head marked says why there is nothing for it.", "open:my_critters"])
 	out.append(["Clothes", "wardrobe", "The launch wardrobe, all 84", "On the clothes canvas: mark any to redo.", "url:" + CANVAS])
 	for p in Pairs.PAIRS:
 		out.append(["Together", "pair:" + p, "Pair: %s" % p.replace("_", " "), "Two critters, the interaction forced once.", "pair:" + p])
@@ -191,6 +192,7 @@ func checks() -> Array:
 		["Edition", "lock_creator", "Lock: Creator", "Run switches to free and opens Settings > App: the Creator section is there, bright, with the Full edition chip and Get the full edition; there is no Creator mode switch.", "lock:creator"],
 		["Edition", "edition_line", "Edition and codes says the edition", "Run switches to free and opens Settings > Edition and codes: Your edition says Free edition, with Get the full edition (the itch.io page), then the code box as before. Switch the session to Full and Founder on this page: the line says so and thanks the player, with no button.", "lock:codes"],
 		["Edition", "founder_thanks", "The Founder thank-you", "Shown once, on a Founder's first 3.6.0 start (the start that writes edition.json). Run shows it now: Thank you for being here early, the full edition is yours for good.", "lock:founder"],
+		["Edition", "thank_you_dragon", "The thank-you dragon", "The first time a PC has the full edition (a code, or a Founder's first 3.6.0 start) the dragon flies in from a side about ten seconds later, once, with its sighting note. Run sends it now and leaves edition.json as it is. For the real thing: Forget the edition, quit and start again; it comes, dragon_sent in edition.json turns true, and the start after that brings none.", "lock:dragon"],
 		["Edition", "edition_kept", "Edition kept after Start over", "Note what About says, then Start over, quit and relaunch: About says the same, and edition.json is unchanged (Start over and Reset all never touch it).", ""],
 		["The app", "credits", "Credits and notices", "Settings > App > About > Credits and licences lists Godot and its components, both fonts and godot-cpp. THIRD-PARTY-NOTICES.txt sits beside the installed exe.", "open:system"],
 		["Homemade critters", "studio_min", "Studio opens at minimum size on a 1366 x 768 screen", "On the VM at 1366 x 768 (100%), and again on a bigger screen at 150%: Run opens the Studio at its smallest, centred. The top bar, the layers, the tool rail, the canvas and the right column all show, nothing cut off or overlapping. It drags by its title, resizes from the corner grip but no smaller, maximises on the screen it is on (the drawing grows to fit) and comes back; the canvas zooms (Ctrl and the wheel, or the buttons: 50% to 400%, a grid from 200%, Fit) and pans (Space and drag, or the middle button). The layers list Every pose, Walking, Sitting, Napping and Extras with 5 needed to walk; the guide kitten switches off.", "studio:min"],
@@ -206,12 +208,15 @@ func checks() -> Array:
 		["Homemade critters", "studio_help", "Studio: every tool has a tooltip, ? lists the shortcuts, the tips show once", "Run: the first-time tour comes back, eight tips, each by what it's about: Welcome over the canvas, Its parts by the layers, Pick a part, then a shape by the tool rail (putting a shape down moves on), Move, resize, turn, Colour it by the colour panel, Watch it as you go by the preview, Joints are done for you by Pins, Save puts it on your desk by Save; Next tip each time, Skip all on all but the last, Got it. Close the Studio and open it again: no tips. Hover every tool, button and chip: each says what it does, the tools and commands with their key. ? (or the ? button, or F1) opens Shortcuts with every key; ? or Esc closes it. The keys work whatever was clicked last: pick a shape, click a colour swatch, Ctrl+Z puts the colour back; click Pins, P goes back to Shapes; they stand aside only while a name or a colour code is being typed (Esc, Enter or a click elsewhere ends that). Esc lets go of the shape and never leaves the Studio, however often it is pressed. Ctrl and plus or minus zoom, Ctrl+0 fits, Ctrl+] and Ctrl+[ bring forward and send back; Ctrl+S on a critter saved before saves at once (the Save button still opens the box, where Enter keeps it). Pick an empty part (the tail): a card offers two or three shapes and puts one where the part goes; Skip hides it. On a blank start, Save looks off, says which parts are missing, and a click lists them, each opening its part. studio_test.gd checks the tooltips, the keys against the panel and the tips against studio.tips_seen.", "studio_tips"],
 	]
 	out += [
-		["New drawings", "drawn_beside", "The new kitten beside today's", "Run: today's kitten on the left, the new one on the right, both walk. Still the same kitten? The card above plays any move on both.", "drawn:beside"],
-		["New drawings", "drawn_moves", "Every new move", "Run: one new kitten does every move, one after another. Each makes sense on sight; no picture jumps to another; its head does not seem to swell or shrink as it turns.", "drawn:moves"],
-		["New drawings", "drawn_perks", "Dances, flies and celebrates", "Run: one new kitten does what three of the hats bring. It kneads to the beat; it takes off, stays up with its tail for a propeller, and comes down where it stood; it jumps into the confetti, which starts as it looks up, and swats at a piece.", "drawn:perks"],
-		["New drawings", "drawn_scenes", "Every new scene", "Run: two at a time, the eight scenes, 20 seconds each (near miss with a rabbit and the hedgehog's ball with a hedgehog, still today's). Noses meet, paws land, the one that walked over is in front.", "drawn:scenes"],
-		["New drawings", "drawn_looks", "Ginger, calico and snow", "Run: the three looks. The calico's patches stay on the same side of it when it turns round.", "drawn:looks"],
-		["New drawings", "drawn_wear", "Beanie, scarf and glasses", "Run: one sits, one walks, one lies down, all in the three. They turn with the head, the scarf goes under the chin, and a washing paw passes in front of the hat.", "drawn:wear"],
+		["New drawings", "drawn_beside", "The new one beside today's", "Run: today's critter on the left, the new one on the right, both walk. Still the same critter? The card above plays any move on both, and its first list picks the kind.", "drawn:beside"],
+		["New drawings", "drawn_moves", "Every new move", "Run: the new critter does every move, one after another. Each makes sense on sight; no picture jumps to another; its head does not seem to swell or shrink as it turns.", "drawn:moves"],
+		["New drawings", "drawn_heads", "The head as it turns", "Run: the new kitten twice, its old head on the left and its new one on the right. They look about, wash and walk, half a minute in all. The right one's head should not seem to shrink when it looks aside, nor swell when it looks back. If the left one is better, say so: it is one switch.", "drawn:heads"],
+		["New drawings", "drawn_perks", "Dances, flies and celebrates", "Run: the new critter does what three of the hats bring. It kneads to the beat; it takes off, stays up with its tail for a propeller, and comes down where it stood; it jumps into the confetti, which starts as it looks up, and swats at a piece.", "drawn:perks"],
+		["New drawings", "drawn_scenes", "Every new scene", "Run: two at a time, every scene it has a half of, 26 seconds each, with another of its kind or the kind the scene is for, and the dragon's with it last. Noses meet, paws land, the one that walked over is in front.", "drawn:scenes"],
+		["New drawings", "drawn_after", "What they do afterwards", "Run: the kitten and the rabbit's near miss. The kitten misses and washes as if it had meant to; the rabbit, safe, stands up tall and looks back. After a play bow (pick it above) one often chases the other, and they touch noses.", "drawn:scene:near_miss@kitten"],
+		["New drawings", "drawn_mouse", "The dragon's smoke mouse", "Run: the new kitten and the dragon. It watches till the dragon breathes out the mouse, backs off when it runs at it, creeps, keeps still with a paw up while the mouse looks round, and lands on it just as it goes up in smoke. Then it sneezes and looks under its paw.", "drawn:scene:dragon_mouse@kitten"],
+		["New drawings", "drawn_looks", "Its three looks", "Run: Common, Rare and Epic. A patch on one side (the calico) stays on that side when it turns round.", "drawn:looks"],
+		["New drawings", "drawn_wear", "What it wears", "Run: one sits, one walks, one lies down, each in a hat, a neck thing and glasses, as far as they are drawn for it. They turn with the head, the scarf goes under the chin, and a washing paw passes in front of the hat.", "drawn:wear"],
 		["New drawings", "drawn_climb", "Climbing", "Run: one goes up the right wall and lands on the ledge near the top, one goes down tail first. Neither is turned on its side.", "drawn:climb"],
 		["New drawings", "drawn_hand", "Picked up and thrown", "Pick a new kitten up: it hangs from its scruff. Let go: it lands on its feet. Throw it: legs out, then dizzy if it spun. Rub it: it laughs.", "drawn:beside:walk"],
 		["New drawings", "drawn_time", "Ten new against ten of today's", "Run: about 40 seconds; what a frame costs with ten of each shows under the card above. The new ones should be no dearer.", "drawn:time"],
@@ -219,7 +224,10 @@ func checks() -> Array:
 	out.append_array([
 		["Behaviour Book", "book_front", "The book's cover and contents", "Run clears the book, ticks two pages and opens one. Contents: the cover, six chapters with how many are seen, the New chip, ways in by stamp and critter. Every one opens a list that holds what it says. Put my own book back undoes it.", "book:check"],
 		["Behaviour Book", "book_pages", "A page seen, one not, one locked", "A page seen plays its scene by itself and again on Watch again, with its stamp. One not seen is a shadow with how to see it. As the free edition, a page that needs a dragon says so, with Get the full edition.", "book:check"],
-		["Behaviour Book", "book_notes", "The book's notes", "Run shows a new page's note and one for three stamps. A click on the first opens its page, on the second the book's front. On the desk they come at most every ten minutes, but for the first page ever and Legendary ones.", "book:note"],
+		["Behaviour Book", "book_notes", "The book's notes", "Run shows a new page's note and one for three stamps. A click on the first opens its page, on the second the page with the best stamp of the three. Each shows who did it. On the desk they come at most every ten minutes, but for the first page ever and Legendary ones.", "book:note"],
+		["Behaviour Book", "book_big", "The book grown to 400 pages", "Run copies its pages under made-up names until there are 400, most of them seen. Open the book: the chapters are folded but the one it is open at, and a click on a name folds or unfolds it. It opens, scrolls and turns as fast as today's. Typing part of a name puts the pages of that name first. Put my own book back undoes it.", "book:big"],
+		["Behaviour Book", "book_open", "The book while it lies open", "Open an unseen page, click another program, and have its scene done on the desk (Play pair): the page fills in and is still New until you come back to it. Tab to Next and press Enter over and over: the keyboard stays on Next. In Find a page, Esc empties it and Enter opens the first page found.", "book:check"],
+		["Behaviour Book", "book_settings", "The book follows the settings", "Switch the panda off, then Pair interactions, then Rarity tiers: each time the page they keep from happening says which setting is in the way, and the front asks for something else. As the free edition its counts leave out the dragon's pages, and a dragon page already seen stays open.", "book:check"],
 		["Behaviour Book", "book_seen", "What is seen on the desk is ticked", "Clear the book, then Play pair: when the scene ends, its page is seen. Pause half-way through one, and it is not.", ""],
 	])
 	return out
@@ -361,19 +369,29 @@ func _drawn_card() -> Control:
 		r.add_theme_constant_override("v_separation", 10)
 		v.add_child(r)
 		rows.append(r)
-	rows[0].add_child(_check("New kitten", "Every kitten that comes from now on is a new one, after a restart too", A().drawn_on, func(on): A().set_drawn(on)))
+	rows[0].add_child(_check("New critters", "Every critter that comes from now on is a new one, if its kind has been drawn anew, after a restart too", A().drawn_on, func(on): A().set_drawn(on)))
+	var kinds: Array = A().drawn_kinds()
+	if not A().drawn_sp in kinds:
+		A().drawn_sp = kinds[0]
+	rows[0].add_child(K.dropdown(kinds.map(func(k): return k.replace("_", " ").capitalize()), kinds.find(A().drawn_sp), func(i):
+		A().set_drawn_species(kinds[i])
+		drawn_move = 0
+		drawn_scene = 0
+		w.rebuild()))
 	var sizes := ["1.5", "2"]
 	rows[0].add_child(K.dropdown(["Drawn at 1.5 times", "Drawn at twice the size"], sizes.find(A()._drawn().size), func(i): A().set_drawn_size(sizes[i])))
 	rows[0].add_child(K.button("Three looks", "bs", "", true, func(): A().run("drawn:looks")))
-	rows[0].add_child(K.button("In beanie, scarf and glasses", "bs", "", true, func(): A().run("drawn:wear")))
+	rows[0].add_child(K.button("In what it wears", "bs", "", true, func(): A().run("drawn:wear")))
 	rows[0].add_child(K.button("Time ten of each", "bs", "", true, func(): A().run("drawn:time")))
 	var moves: Array = A().drawn_moves()
 	drawn_move = mini(drawn_move, moves.size() - 1)
 	rows[1].add_child(K.dropdown(moves.map(func(m): return m.replace("_", " ")), drawn_move, func(i): drawn_move = i))
 	rows[1].add_child(K.button("New beside old", "bp", "play", false, func(): A().beside(moves[drawn_move])))
+	if A().old_heads():
+		rows[1].add_child(K.button("Old head beside new", "bs", "play", false, func(): A().beside(moves[drawn_move], true)))
 	rows[1].add_child(K.button("New alone", "bs", "", false, func(): A().play_drawn([moves[drawn_move]])))
 	rows[1].add_child(K.button("Every move", "bs", "", false, func(): A().play_drawn(moves)))
-	var scenes: Array = A().DRAWN_SCENES.keys()
+	var scenes: Array = A().drawn_scenes(A().drawn_sp)
 	rows[2].add_child(K.dropdown(scenes.map(func(m): return m.replace("_", " ")), drawn_scene, func(i): drawn_scene = i))
 	rows[2].add_child(K.button("Play scene", "bs", "play", false, func(): A().drawn_scene(scenes[drawn_scene])))
 	var line := UI.label("", 13, c.ink2, 600)
@@ -467,7 +485,7 @@ func _book_card() -> Control:
 	var pages := Book.pages()
 	r.add_child(K.dropdown(pages.map(func(p): return p.name), book_i, func(i): book_i = i))
 	for e in [["Tick it", "tick"], ["Tick it at its best", "best"], ["Tick every page", "all"],
-			["Clear the book", "clear"], ["Put my own book back", "back"], ["Its notes", "note"]]:
+			["Clear the book", "clear"], ["Put my own book back", "back"], ["Its notes", "note"], ["Make it 400 pages", "big"]]:
 		r.add_child(K.button(e[0], "bs", "", true, func(): A().book(e[1], Book.pages()[book_i].id if e[1] in ["tick", "best"] else "")))
 	return _panel(r)
 

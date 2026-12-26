@@ -88,6 +88,7 @@ var trail: Node2D              # its trail, if it leaves one
 var zoom := 1.0
 var stay_left := INF
 var leaving := false
+var called := false            # by creator mode (main.gd call_critter): nothing it does goes in the Behaviour Book
 var fade := 1.0
 var fade_away := false
 var grab_from := Vector2.ZERO  # screen px where the button went down
@@ -217,7 +218,7 @@ func setup(main_ref: Node, species_id: String, zoom: float, how: String, start_m
 		world.left_x = r.position.x + size * 0.3
 		world.right_x = r.end.x - size * 0.3
 
-	critter = Species.row(species)["script"].new()
+	critter = Species.script_for(species, version).new()
 	critter.idles = Species.row(species)["idles"]
 	critter.species = species   # the cast set their own in _define(); a homemade critter needs its id
 	critter.version = version
@@ -353,8 +354,15 @@ func to_critter(screen_pt: Vector2) -> Vector2:
 func _critter_box() -> Rect2:
 	# The critter's hit box in window pixels: where it stands, which is also
 	# the middle a sliding critter tumbles about (so less its feet's shift).
+	if not critter.clickable():
+		return Rect2(Vector2(-1e6, -1e6), Vector2.ZERO)
 	var box: Rect2 = track.get_global_transform() * critter.hit_rect()
 	box.position -= tumble_shift(foot_drop, critter.rotation)
+	# Lent to the dragon's window for a scene (dragon_pairs.gd): the pointer is
+	# still told in this one.
+	var drawn_in := track.get_window() if win != null and track.is_inside_tree() else win
+	if drawn_in != win:
+		box.position += Vector2(drawn_in.position - win.position)
 	return box
 
 
@@ -430,10 +438,7 @@ func tick(delta: float) -> void:
 				_close()
 				return
 	_place()
-	var party: bool = state == "live" and critter.act == "celebrate" and critter.act_t > 0.0
-	if party and not _showered:
-		_confetti()
-	_showered = party
+	_celebrate()
 	if state != "popping" and not particles.is_empty():
 		particles = particles.filter(func(p):
 			if p.step(delta):
@@ -665,14 +670,21 @@ func leave(quietly := false) -> void:
 		critter.hold_nap = false
 		critter.act = ""
 		critter._go_walk()
-		critter.mode_left = INF
-		var r: Rect2 = main.area
-		critter.want_facing = -1 if critter.position.x < r.get_center().x else 1
+		_to_the_side()
+
+
+func _to_the_side() -> void:
+	# Walks to the nearer side of the screen, without stopping.
+	critter.mode_left = INF
+	critter.want_facing = -1 if critter.position.x < main.area.get_center().x else 1
 
 
 func _left_the_screen(delta: float) -> bool:
 	if kind == "roam" and not fade_away:
-		critter.mode_left = INF   # keep walking
+		# A move or a tickle on the way ends in a sit, which has to end too:
+		# held as the walk is, it sat there until it was popped.
+		if critter.mode == "walk" and critter.mode_left != INF:
+			_to_the_side()
 		var r: Rect2 = main.area
 		return critter.position.x < r.position.x - size or critter.position.x > r.end.x + size
 	fade -= delta / 1.2
@@ -702,7 +714,7 @@ func _walk_to_nap(delta: float) -> void:
 	y = move_toward(y, nap_goal.y, 80.0 * zoom * delta)
 	if k.has_method("head_for") and not k.head_for(gx, k.want_facing):
 		return   # a drawn critter walks there and stops by itself (drawn.gd)
-	if absf(dx) > 6.0 * zoom and not k.has_method("head_for"):
+	if absf(dx) > k.stops_within() and not k.has_method("head_for"):
 		if k.mode != "walk":
 			k._go_walk()
 		k.mode_left = INF
@@ -712,7 +724,7 @@ func _walk_to_nap(delta: float) -> void:
 		if is_instance_valid(nap_prop):
 			nap_prop.take(nap_spot, self)
 		nap_goal = Vector2.INF
-	else:
+	elif not k.has_method("head_for"):       # a drawn one stands there until it is level with it
 		k.want_facing = k.facing
 		if k.mode == "walk":
 			k._go_sit()
@@ -739,6 +751,16 @@ func _make_aura() -> void:
 	spin.add_child(aura)
 	spin.move_child(aura, 0)
 	spin.add_child(aura.front)
+
+
+func _celebrate() -> void:
+	# One shower a celebration. Picked up part way through, the critter goes on
+	# with it when put down, so it is over only when its act is.
+	if critter.act != "celebrate" or critter.act_t <= 0.0:
+		_showered = false
+	elif state == "live" and not _showered:
+		_showered = true
+		_confetti()
 
 
 func _confetti() -> void:

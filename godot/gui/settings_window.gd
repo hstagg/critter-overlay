@@ -554,6 +554,8 @@ func _process(delta: float) -> void:
 		_shop_stale = false   # once a frame at most, however many changes came
 		if page == "shop":
 			rebuild()
+	if page == "book":
+		pages.book.tend(delta)
 	if live.has("admin_now") and is_instance_valid(live.admin_now):
 		var now: String = main.admin.now_playing
 		live.admin_now.text = "Now: " + now if now != "" else ""
@@ -620,6 +622,8 @@ func capture(slot: int) -> void:
 func _input(e: InputEvent) -> void:
 	if capturing < 0 and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
+		if page == "book" and pages.book.escape():
+			return   # it emptied "Find a page"
 		hide()   # Esc closes Settings, as the cross does (the critters keep running)
 		return
 	if capturing < 0 or not (e is InputEventKey) or not e.pressed or e.echo:

@@ -743,10 +743,10 @@ clip('stare_contest-out-b', 1.4, PSB, SIT, R(0.14, eyes=0.0), R(0.24, eyes=0.0),
      add=adds(shiver(0.0, 0.2, 3.0, 13.0), shake_head(0.76, 1.2, 16, 9)), story='trembles; blinks. looks at anything else')
 BOWA = dict(body=(80, 28, 0), h=-1, bf=-10, head=(76, -8, 0), n=0.9, f=22, u=-60, w=(0.5, 45, -20), tail=(45, 0), feet=(24, 14))
 BOWB = dict(BOWA, body=(62, 28, 0))
-_r, _a, _b = hop(1.12, 0.32, 40, yaw=76, head=66, happy=(0.5, 1.85), hold=0.02)
+_r, _a, _b = hop(1.12, 0.32, 40, yaw=76, head=66, happy=(1.12, 1.85), hold=0.02)      # eyes open in the bow: it is an invitation, and it looks to see if it is taken
 clip('play_bow-a', 2.2, STAND, None, R(0.14, 0.02, body=(78, -8, 0), h=1, head=(60, -8, 0), n=0.8), R(0.42, 0.02, **BOWA), R(0.9, **BOWA), R(1.08, 0.02, body=(78, 0, 0), h=0, head=(68, -4, 0), n=0.6, f=4, u=-4, w=(0.2, 20, 0), tail=(26, 0), bf=0), _r, home(2.16),
      add=wag(0.42, 1.0, 26, 5), story='chase me')
-_r, _a, _b = hop(1.29, 0.32, 40, yaw=60, head=60, happy=(0.72, 1.94), hold=0.02)
+_r, _a, _b = hop(1.29, 0.32, 40, yaw=60, head=60, happy=(1.29, 1.94), hold=0.02)
 _r = [k for k in _r if k[0] < _b + 0.25]                                # then it sits down, instead of the hop's own last step
 clip('play_bow-b', 2.2, SIT, None, R(0.30, 0.02, body=(34, -12, 0), h=-6, head=(62, -4, 0), n=0.6, eyes=1.2), R(0.5, 0.02, body=(56, 0, 0), h=-1, head=(68, 0, 0), n=0.6, f=4, u=-6, eyes=1.0), R(0.74, 0.02, **BOWB), R(1.23, **BOWB), _r,
      R(2.06, body=(34, -12, 0), h=-6.4, head=(18, 2, 0), n=0.3, f=-12, u=-10), add=wag(0.7, 1.27, 26, 5), story='copies it, half a second late')

@@ -97,6 +97,8 @@ def model(p):
         j, ank = leg(top, ank, *bones, pole, 1 + 0.2 * up)
         if up:
             j = j * (1 - up) + v3(ank[0] * 0.8 + sd * 8, ank[1] - 27, max(ank[2] + 1, p['head'][2] + 58)) * up
+        if not front:                                                      # nor does a bent knee, as it pushes off
+            j = v3(j[0], max(j[1], 13 - (3 * p['y'] + p['off'])), j[2])
         s.group(f, k=9, into='torso', kin=8 if hand else 16 - 10 * flat if front else 16 + 20 * flat, root=W(top), reach=18 if hand else 30 - 8 * flat if front else 30 + 22 * flat)
         r = (11.5, 9.5, 8.0) if front else (17 + 3 * (1 - let), 13, 9.5)
         part = 'arm' if front else 'leg'

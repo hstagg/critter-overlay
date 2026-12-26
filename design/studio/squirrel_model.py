@@ -19,6 +19,7 @@ from kit import v3, unit, rot
 from otter_model import along, leg, turnaround
 
 SKULL = v3(76, 52, 50)
+HEAD_SHARE = 0.6                                                               # of the head fix (K.skull)
 EYES = (28, 3, 14.6, 16.4)
 NOSE = [(-6.4, -14.6), (0, -12.4), (6.4, -14.6), (3.8, -20.2), (0, -21.8), (-3.8, -20.2)]
 MOUTH = [[(-8.4, -28.6), (-6.8, -31.4), (-4.2, -32.6), (-1.6, -31.6), (0, -29)], [(0, -29), (1.6, -31.6), (4.2, -32.6), (6.8, -31.4), (8.4, -28.6)]]
@@ -113,9 +114,11 @@ def model(p):
     # --- the head: a wide low dome on stuffed cheeks, with a short blunt muzzle
     H, R = W(p['head']), rot(p['hyaw'], p['hpitch'], p['hroll'])
     s.group('head', k=24)
-    s.egg('head', H + R @ v3(0, 4, -4), (67, 50, 49), R, part='skull', rest=((0, 4, -4), (67, 50, 49)))
+    Hs, sk = K.skull(H, R, SKULL, HEAD_SHARE)                                # the head fix: deeper behind as it turns side on, the cheeks with it
+    back = sk - SKULL
+    s.egg('head', H + R @ (v3(0, 4, -4) - back), v3(67, 50, 49) + back, R, part='skull', rest=((0, 4, -4), (67, 50, 49)))
     for sd in (-1, 1):
-        s.egg('head', H + R @ v3(sd * 36, -15, 5), (40, 34, 38), R, part='skull', rest=((sd * 36, -15, 5), (40, 34, 38)))
+        s.egg('head', H + R @ (v3(sd * 36, -15, 5) - back), v3(40, 34, 38) + back, R, part='skull', rest=((sd * 36, -15, 5), (40, 34, 38)))
     s.egg('head', H + R @ v3(0, -23, 37), (27, 18, 20), R, part='skull', rest=((0, -23, 37), (27, 18, 20)))
     for sd, k in ((1, 'l'), (-1, 'r')):
         g = 'ear' + k
@@ -135,7 +138,7 @@ def model(p):
     s.over = [n for n in ('fl', 'fr', 'bl', 'br') if p[n][1] > 24 and near(W(p[n])) > -8 and np.hypot(*(K.camera() @ (W(p[n]) - H))[:2]) < 125]
     if any(near(b) > 24 and np.hypot(*(K.camera() @ (b - H))[:2]) < 82 for b in bones[3:]):
         s.over.append('tail')
-    s.face = K.Face(H, R, SKULL, EYES, nose=NOSE, mouth=MOUTH, blush=(47, -18, 12.5, 6.6), lid=(p['lid_r'], p['lid_l']),
+    s.face = K.Face(Hs, R, sk, EYES, nose=NOSE, mouth=MOUTH, blush=(47, -18, 12.5, 6.6), lid=(p['lid_r'], p['lid_l']),
                     shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
                     brow=p['brow'], muzzle=8.0, mouth_at=(0.0, -29.0))
     return s

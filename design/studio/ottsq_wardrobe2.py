@@ -50,9 +50,9 @@ VIKING = K.Look('#A9B4C2', {'gold': GOLD, 'horn': '#FFF4CC'}, [(GOLD, ('cap',), 
 
 def knight(s, R, f):
     """Steel over the skull and down the cheeks, a visor with its slits pushed up, and a crest from the front to the nape."""
-    c, r = dome(s, R, f, grow=(0.99, 16, 1.02))
-    for sd in (1, -1):
-        s.egg('cap', R @ v3(sd * (f['side'] - 3), f['ear'] - 2, -6), (8, 27, 21), R, part='cheek', rest=((0, 0, 0), (8, 27, 21)))
+    c, r = dome(s, R, f, grow=(0.99, 16, 1.02), k=9)
+    for sd in (1, -1):                                                          # close in, and one piece with the cap: standing off, they read as headphones or long ears
+        s.egg('cap', R @ v3(sd * (f['side'] - 13), f['ear'] + 7, -9), (15, 31, 26), R, part='cheek', rest=((0, 0, 0), (15, 31, 26)))
     s.group('visor', k=1)
     q = r + v3(5, 4, 6)
     up, lo, hi = unit(v3(0, 1, 0.12)), f['brow'] + 6 - c[1], f['brow'] + 31 - c[1]
@@ -81,23 +81,22 @@ ASTRO = K.Look('#E8EEF7', {'button': '#E4505C'})
 
 
 def glass(fit):
-    """Laid on by kit_wear as a `face` thing: a see-through globe and its shine."""
+    """The see-through globe and its shine: the same from every side, round the head's middle (Own.place in ottsq_wardrobe.py)."""
     (cx, cy, cz), r = fit['dome']
     G = max(r[0], r[1]) + 22
 
-    def draw(ImageDraw, sh, r, px, s):
-        from PIL import Image
-        x, y = r['head'][:2]
-        X, Y = px(x, y)
-        m, q = 3, G * s
-        big = Image.new('RGBA', (sh.width * m, sh.height * m))
-        d = ImageDraw.Draw(big)
-        box = [(X - q) * m, (Y - q) * m, (X + q) * m, (Y + q) * m]
-        d.ellipse(box, fill=(221, 238, 255, 44), outline=(107, 74, 58, 255), width=round(4 * s * m))
+    def picture(zoom):
+        """-> the picture, its left and top in units from the globe's middle"""
+        from PIL import Image, ImageDraw
+        s, m = K.PX * zoom, 3
+        half = math.ceil((G + 4) * s)
+        big = Image.new('RGBA', (2 * half * m, 2 * half * m))
+        d, c, q = ImageDraw.Draw(big), half * m, G * s * m
+        d.ellipse([c - q, c - q, c + q, c + q], fill=(221, 238, 255, 44), outline=(107, 74, 58, 255), width=round(4 * s * m))
         e = 0.72 * q
-        d.arc([(X - e) * m, (Y - e) * m, (X + e) * m, (Y + e) * m], 206, 262, fill=(255, 255, 255, 215), width=round(7 * s * m))
-        sh.alpha_composite(big.resize(sh.size, Image.LANCZOS))
-    return dict(kind='face', draw=draw)
+        d.arc([c - e, c - e, c + e, c + e], 206, 262, fill=(255, 255, 255, 215), width=round(7 * s * m))
+        return big.resize((2 * half, 2 * half), Image.LANCZOS), -half / s, half / s
+    return dict(kind='globe', picture=picture)
 
 
 def tricorn(s, R, f):
@@ -114,7 +113,10 @@ def tricorn(s, R, f):
     L = R @ rot(0, 9)
     s.egg('badge', R @ v3(0, y + 9, c[2] + a * 0.80 + 5), (9.5, 9.5, 4), L, part='badge', rest=((0, 0, 0), (9.5, 9.5, 4)))
     s.group('feather', k=3)
-    chain(s, 'feather', R, [(a * 0.52, y + 12, c[2] + a * 0.45), (a * 0.62, y + 26, c[2] + a * 0.36), (a * 0.78, y + 38, c[2] + a * 0.25), (a * 0.99, y + 45, c[2] + a * 0.1), (a * 1.22, y + 46, c[2] - a * 0.05)], 8, 2.5, 'feather')
+    pts = [(a * 0.52, y + 12, c[2] + a * 0.45), (a * 0.62, y + 26, c[2] + a * 0.36), (a * 0.78, y + 38, c[2] + a * 0.25), (a * 0.99, y + 45, c[2] + a * 0.1), (a * 1.22, y + 46, c[2] - a * 0.05)]
+    if f.get('plume'):                                                          # tall ears: it stands up between them, or it is lost in one
+        pts = [(a * x, y + h, c[2] + a * z) for x, h, z in ((0.10, 14, 0.62), (0.20, 32, 0.52), (0.18, 48, 0.42), (0.02, 61, 0.32), (-0.24, 66, 0.22))]
+    chain(s, 'feather', R, pts, 8, 2.5, 'feather')
 
 
 SKULLY = lambda q: (q[:, 2] > 0) & ((((np.abs(q[:, 0]) - 3) / 1.9) ** 2 + ((q[:, 1] - 0.5) / 2.2) ** 2 < 1) | ((np.abs(q[:, 0]) < 2.4) & (np.abs(q[:, 1] + 5) < 0.9)))
@@ -141,8 +143,8 @@ COWBOY = K.Look('#D99A5B', {'brim': '#C88A4E', 'dent': '#B87C44'}, [('#7A4A2A', 
 
 
 def jester(s, R, f):
-    c, r = dome(s, R, f, grow=(0.80, 8, 0.86), part='green')
-    rim(s, R, f, c, r, f['brow'] + 7, 7.2, 'cream', wide=1.03)
+    c, r = dome(s, R, f, grow=(0.96, 9, 0.98), part='green')                              # as wide as the skull, or the head shows over the band
+    rim(s, R, f, c, r, f['brow'] + 7, 7.2, 'cream')
     t, z = c[1] + r[1] - 8, c[2]
     arms = dict(left=((-10, t - 12), (-28, t + 7), (-48, t + 11), (-65, t + 1), (-74, t - 15)), right=((10, t - 12), (28, t + 7), (48, t + 11), (65, t + 1), (74, t - 15)), mid=((0, t - 14), (0, t + 8), (2, t + 24), (0, t + 40)))
     for g, pts in arms.items():
@@ -164,7 +166,7 @@ def sword(t):
         R = R @ rot(0, t * f.get('lie', (0, 0))[0])                                              # with the body, not the neck, which bows lower
         w, d = f['chest'][0], f['chest'][2]
         a = v3(-w - 15, -13, 2)
-        u = unit(v3(-0.30, -0.86, -0.36) * (1 - t) + v3(-0.10, -0.38, -0.92) * t)
+        u = unit(v3(-0.30, -0.86, -0.36) * (1 - t) + v3(-0.10, -0.38, -0.92) * t + v3(-0.55, 0, 0) * math.sin(math.pi * t))      # outwards on its way back, or it shows between the arm and the belly
         n = unit(np.cross(u, v3(1, 0, 0)))
         flat = unit(np.cross(np.cross(u, v3(-0.35, 0, 1)), u))                      # flat to you as it sits: edge on it reads as a knife
         side = unit(flat * (1 - t) + unit(np.cross(n, u)) * t)
@@ -179,14 +181,18 @@ def sword(t):
         s.egg('pommel', R @ (a - u * 7 * m), v3(7, 7, 7) * m, R, part='pommel')
         s.group('guard', k=2)
         s.limb('guard', R @ (a + u * 19 * m - n * 18 * m), R @ (a + u * 19 * m + n * 18 * m), 5.8 * m, 5.8 * m, part='guard')
-        s.group('strap', k=1)                                                       # over the other shoulder, so that something holds it
-        drop = f['neck'][2]
-        up = lambda q: t * t * max(0.0, math.sin(q))                                 # its front goes up under the chin as it comes level, or it hangs loose there
-        loop(s, 'strap', [R @ v3((w + 1) * math.cos(q), -drop - 14 + 13 * math.cos(q) + 14 * up(q), (d + 2) * math.sin(q) - 6 * up(q)) for q in np.linspace(0, 2 * math.pi, 25)], 2.6, 'strap')
+        # A cord round the neck, as a scarf goes, lower on the sword's side and tied to its guard. (A strap over the other shoulder had to end
+        # where this stand-in body ends, not where the critter's does: a loose stub, the judge said.)
+        rx, rz, drop = f['neck']
+        s.group('strap', k=2)
+        back = lambda q: max(0.0, -math.sin(q))                                         # higher at the nape, or the back hides it
+        ring = [R @ v3((rx + 1) * math.cos(q), -drop - 3 - 4 * math.sin(q) + 11 * back(q) + 7 * math.cos(q), (rz + 1 + 7 * back(q)) * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 25)]
+        loop(s, 'strap', ring, 4.4, 'strap')
+        s.limb('strap', ring[12], R @ (a + u * 19 * m), 4.4, 4.4, part='strap')
     return build
 
 
-SWORD = K.Look('#D5DFEC', {'grip': '#B98A5A', 'pommel': '#FFCF5C', 'guard': '#E4505C', 'strap': '#8A5F3B'}, [('#F3F7FC', ('blade',), lambda q: np.abs(q[:, 0]) < 1.8), ('#8A5F3B', ('grip',), lambda q: (q[:, 1] % 6) < 2)])
+SWORD = K.Look('#D5DFEC', {'grip': '#B98A5A', 'pommel': '#FFCF5C', 'guard': '#E4505C', 'strap': '#E4505C'}, [('#F3F7FC', ('blade',), lambda q: np.abs(q[:, 0]) < 1.8), ('#8A5F3B', ('grip',), lambda q: (q[:, 1] % 6) < 2)])
 
 BLADE = ['blade', 'grip', 'pommel', 'guard', 'strap']
 

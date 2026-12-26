@@ -94,7 +94,7 @@ BOW = dict(
 )
 HELD = dict(                                                            # hung from the scruff like a wet sock
     SIT, yaw=16.0, hyaw=6.0, y=4.0, hip=(0, 52, 2), chest=(0, 98, 0), hunch=14.0, head=(0, 145, 14), hpitch=0.0, fl=(9, 78, 32), fr=(-9, 76, 32),
-    fl_p=-14.0, fr_p=-14.0, bl=(17, 6, 34), br=(-17, 4, 34), bl_p=-34.0, br_p=-34.0, tail=0.0, ear_l=-26.0, ear_r=-30.0, ear_wl=20.0, ear_wr=22.0,
+    fl_p=-14.0, fr_p=-14.0, bl=(15, 2, 20), br=(-15, 2, 18), bl_p=-30.0, br_p=-36.0, sunk=1.0, tail=0.0, ear_l=-26.0, ear_r=-30.0, ear_wl=20.0, ear_wr=22.0,
     ear_bl=-14.0, ear_br=-14.0, wide=1.08, worry=0.45,
 )
 AIR = dict(                                                             # ears up, paws out, waiting for the floor

@@ -374,7 +374,7 @@ clip('listen', seat([
 def swish(t):
     """Up off the floor and over, and down with a slap; then a smaller one. The tip comes a tenth of a second behind the root."""
     def at(u):
-        ks = ((0.0, 0), (0.10, -5), (0.34, 49), (0.48, 51), (0.64, -4), (0.72, 5), (0.78, 0), (0.98, 36), (1.06, 37), (1.20, -3), (1.27, 2), (1.34, 0))
+        ks = ((0.0, 0), (0.10, -5), (0.34, 39), (0.48, 40), (0.64, -4), (0.72, 5), (0.78, 0), (0.98, 36), (1.06, 37), (1.20, -3), (1.27, 2), (1.34, 0))
         if u <= 0 or u >= 1.34:
             return 0.0
         i = next(j for j in range(len(ks) - 1) if ks[j + 1][0] >= u)

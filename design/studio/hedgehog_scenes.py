@@ -35,7 +35,7 @@ JAB = lambda t: (26 * float(K.ease((t - 0.70) / 0.16)), 5 * bump(t, 0.72, 0.86))
 scene('hedgehog_defence-a', 62.0, act(3.6, [
     (0, STAND), (0.14, dict(hyaw=46.0, hpitch=7.0, look=(3.0, 1.5), ear_l=12.0, ear_r=12.0)), (0.34, WARY), (0.46, CROSS), (0.70, but(CROSS, hpitch=-20.0)),
     (0.78, but(CROSS, hpitch=-24.0, Q=1.0, brow=1.0, hip=(0, 31, -22), fat=1.05)),                                  # the prick: every quill up, and a jab forward
-    (0.90, but(CREEP, yaw=80.0, hyaw=44.0, trunk=20.0, round=84.0, hood=0.8, brow=1.0, ball=0.28, hpitch=-50.0, head=(0, 34, 20), Q=0.95)), (1.00, but(ROUND, yaw=66.0, hyaw=56.0, trunk=44.0)),
+    (0.90, but(CREEP, yaw=80.0, hyaw=44.0, trunk=20.0, round=84.0, brow=1.0, ball=0.28, hpitch=-50.0, head=(0, 34, 20), Q=0.95)), (1.00, but(ROUND, yaw=66.0, hyaw=56.0, trunk=44.0)),
     (1.09, but(BALL, ball=0.93, fat=0.96, yaw=58.0, hyaw=56.0, trunk=56.0)), (1.16, but(BALL, fat=0.93, yaw=52.0, hyaw=52.0, trunk=66.0)), (1.28, but(BALL, fat=1.04, yaw=47.0, hyaw=47.0)), (1.44, BALL),
     (2.86, {}), (2.92, but(NOSE, ball=0.94, brow=1.0, head=(0, 27, 6))), (3.10, NOSE), (3.28, {}), (3.44, PEEK), (3.6, PEEK)],
     {**{f: [(0.70, 0.86, 4), (0.88, 1.02, 2), (1.05, 3.6, 0.1)] for f in ('fl', 'fr')}, **{f: [(0.72, 0.87, 4), (0.90, 1.02, 2), (1.05, 3.6, 0.1)] for f in ('bl', 'br')}},
@@ -60,14 +60,14 @@ LOW = go(STAND, hip=(0, 46, -27), trunk=-24.0, round=-6.0, hyaw=42.0, hpitch=12.
 def coming(closer):
     """A patter round to face us, and down on its bottom beside the other one."""
     path = lambda t: (closer * float(K.ease(t / 0.92)), 0.0)
-    keys = [(0.30, go(STAND, yaw=80.0, hyaw=22.0)), (0.58, go(STAND, yaw=62.0, hip=(0, 29, -20), trunk=22.0, round=34.0, hyaw=10.0, hood=0.65)), (0.80, go(SIT, yaw=28.0, hip=(0, 24, -11), trunk=62.0, round=34.0, Q=0.40, hood=0.9))]
+    keys = [(0.30, go(STAND, yaw=80.0, hyaw=22.0)), (0.58, go(STAND, yaw=62.0, hip=(0, 29, -20), trunk=22.0, round=34.0, hyaw=10.0)), (0.80, go(SIT, yaw=28.0, hip=(0, 24, -11), trunk=62.0, round=34.0, Q=0.40))]
     swing = lambda s: [(0.68, (s * 18, 14, 34), -20), (0.84, (s * 20, 30, 32), 0)]
     return keys, dict(br=[(0.02, 0.18, 5), (0.32, 0.48, 5), (0.66, 0.82, 4)], bl=[(0.14, 0.30, 5), (0.44, 0.60, 5), (0.78, 0.94, 4)], fr=[(0.08, 0.24, 5), (0.38, 0.52, 5), (0.58, 1.0, swing(-1))], fl=[(0.20, 0.36, 5), (0.60, 1.02, swing(1))]), path
 
 
 def leaving(closer):
     path = lambda t: (-closer * float(K.ease((t - 0.36) / 0.58)), 0.0)
-    keys = [(0.46, go(SIT, yaw=34.0, hip=(0, 27, -12), trunk=56.0, round=34.0, hyaw=20.0, hood=0.85)), (0.64, go(STAND, yaw=66.0, hip=(0, 33, -22), trunk=12.0, round=28.0, hyaw=30.0, hood=0.6)), (0.80, go(STAND, yaw=86.0))]
+    keys = [(0.46, go(SIT, yaw=34.0, hip=(0, 27, -12), trunk=56.0, round=34.0, hyaw=20.0)), (0.64, go(STAND, yaw=66.0, hip=(0, 33, -22), trunk=12.0, round=28.0, hyaw=30.0)), (0.80, go(STAND, yaw=86.0))]
     swing = lambda s: [(0.42, (s * 17, 16, 38), -20)]
     return keys, dict(fr=[(0.28, 0.54, swing(-1)), (0.70, 0.86, 5)], fl=[(0.30, 0.58, swing(1)), (0.76, 0.92, 5)], br=[(0.38, 0.54, 5), (0.64, 0.80, 5), (0.86, 0.99, 4)], bl=[(0.46, 0.62, 5), (0.72, 0.88, 5)]), path
 

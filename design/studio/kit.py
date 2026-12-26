@@ -220,6 +220,25 @@ class Scene:
         self.spikes.append((list(self.groups).index(g), v3(root), v3(tip), float(width) / 2, unit(n), float(bend), self.parts.index(part), flat))
 
 
+# THE HEAD FIX, 25 December 2026, on unless the environment says KIT_HEADS=old: a head keeps its size as it turns. The old heads are then drawn and
+# read in folders of their own (out/<species>-old-heads), so both can be had at once.
+OLD_HEADS = os.environ.get('KIT_HEADS') == 'old'
+
+
+def skull(H, R, size, share=0.5):
+    """Where to put a skull and how big: (place, half sizes), for s.egg and Face. A head is wider than it is deep, so it is drawn smaller as it turns to the
+    side, and a viewer sees it shrink and swell. This one goes further back the more it is turned sideways, and only behind: the face, the hat and
+    a nod are as they were. share: 1 for as big side on as from the front, which leaves a blank half behind the ear; half of that is what two people who were not told chose."""
+    H, size = np.asarray(H, float), v3(size)
+    w, d = size[0], size[2]
+    if OLD_HEADS or w <= d:
+        return H, size
+    x, y = (camera() @ R)[2, :2]                                            # how far sideways, and up or down, it is turned from us
+    e = 0.003                                                               # facing us exactly it has no side to turn to: as it was
+    back = v3(0, 0, share * (w * d * math.sqrt((x * x + y * y + e) / (d * d * x * x + w * w * (y * y + e))) - d))
+    return H - R @ back, size + back
+
+
 def camera():
     p = math.radians(CAM_PITCH)
     return np.array([[1, 0, 0], [0, math.cos(p), -math.sin(p)], [0, math.sin(p), math.cos(p)]])
@@ -366,7 +385,7 @@ def _walk(R_of, x, y, z, lo, eps, first=6):
     z, d = _march(R_of(x, y), z, lo, first, eps)
     left = np.nonzero((np.abs(d) > eps) & (z > lo))[0]
     if len(left):
-        z[left], d[left] = _march(R_of(x[left], y[left]), z[left], lo, 16, eps)
+        z[left], d[left] = _march(R_of(x[left], y[left]), z[left], lo, 16 if OLD_HEADS else 64, eps)      # a ray that skims the cheek gives up at 16, and leaves a crack
     return z, (np.abs(d) < 0.3) & (z > lo)
 
 

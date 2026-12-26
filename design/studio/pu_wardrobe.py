@@ -16,12 +16,13 @@ import sys
 import numpy as np
 
 import kit as K
+import kit_export as E
 import kit_out as O
 import ottsq_wardrobe as W
 import ottsq_wardrobe2 as W2
 from kit import rot, unit, v3
-from kit_wear import Wardrobe
-from kitten_wear import SCARF
+from kit_wear import Wardrobe, seen
+from kitten_wear import HAT, SCARF
 from ottsq_wardrobe import hat, loop, necklace, on, ring
 
 LINE = W.LINE
@@ -29,7 +30,7 @@ LINE = W.LINE
 
 def panda_head(s, R):
     s.group('head', k=11)
-    s.egg('head', v3(0, 0, 0), (70.5, 58.5, 58.5), R, part='skull', rest=((0, 0, 0), (70.5, 58.5, 58.5)))
+    s.egg('head', *K.skull(v3(0, 0, 0), R, (70.5, 58.5, 58.5)), R, part='skull', rest=((0, 0, 0), (70.5, 58.5, 58.5)))
     for sd in (1, -1):
         s.group('ear%d' % sd, k=4)
         s.egg('ear%d' % sd, R @ v3(sd * 57.5, 47, -6), (17.5, 17.5, 11.5), R @ rot(sd * 14, 0, sd * 38), part='ear')
@@ -231,7 +232,10 @@ VIEWS = dict(panda=[('sit-rest', 0), ('sit_and_look', 8), ('sit_and_look', 36), 
              unicorn=[('sit-rest', 0), ('sit_and_look', 8), ('sit_and_look', 36), ('stand-rest', 0), ('walk-threequarter', 4), ('turn', 9), ('walk-away-threequarter', 6), ('walk-away', 4)])
 
 
-BACK = ('tickle-in', 'tickle', 'tickle-out')                              # the panda on its back: which of head and neck is nearer changes as it rocks
+BACK = ('tickle-in', 'tickle', 'tickle-out', 'play_bow-b')                              # the panda on its back: which of head and neck is nearer changes as it rocks
+
+
+OFF_THE_FLOOR = ('fly-in', 'fly', 'fly-out', 'air', 'held', 'pickup', 'let-go', 'put-down', 'wall-on', 'climb', 'wall-off')
 
 
 def towards_us(build):
@@ -267,6 +271,19 @@ def walking_away(it, gone):
     return dict(it, scene=scene)
 
 
+# --- a beanie for the unicorn, its horn out through the front (the panda's is in pu_wear.py) ------------------------------------------------------
+def beanie(s, R, f):
+    (cx, cy, cz), (a, b, c) = f['dome']
+    s.group('hat', k=3)
+    s.egg('hat', R @ v3(0, cy + 0.67 * b, cz - 1), v3(0.83 * a, 0.55 * b, 0.86 * c), R, part='hat', rest=((0, 0, 0), (56, 45, 51)))
+    s.group('bob', k=2)
+    s.egg('bob', R @ v3(0, cy + 1.27 * b, cz - 3), v3(10.5, 10.5, 10.5), R, part='bob', rest=((0, 0, 0), (12, 12, 12)))
+    s.group('brim', k=4)
+    ring = [R @ v3(0.82 * a * math.cos(q), cy + 0.56 * b - 3.5 * math.sin(q), cz + 0.86 * c * math.sin(q) - 1) for q in np.linspace(0, 2 * math.pi, 37)]
+    for i, (p, q) in enumerate(zip(ring, ring[1:])):
+        s.limb('brim', p, q, 7.5, 7.5, part='brim', rest=((i * 9.0, 0, 0), 9))
+
+
 def wardrobe(sp):
     f = FIT[sp]
     c, r = f['dome']
@@ -280,6 +297,8 @@ def wardrobe(sp):
         items.update(bow_tie=necklace(near['bow_tie'], W.BOW, ['bow', 'knot'])(snug), necktie=necklace(near['necktie'], TIE, ['collar', 'blade', 'knot'], ('blade',), ends=ends(near['necktie']))(snug),
                      bandana=necklace(near['bandana'], CLOTH, ['ring', 'point', 'ends'], ('point',), ends=ends(near['bandana']))(f), **{n: it(dict(over, head=no_ears)) for n, it in (('cowboy_hat', W2.ITEMS['cowboy_hat']), ('disco_headphones', W.ITEMS['disco_headphones']))})
     items['cowboy_hat'] = brim(items['cowboy_hat'], over)
+    if sp == 'unicorn':                                                    # its star sat half behind the horn, and looked like a chip off it
+        items['cowboy_hat'] = dict(items['cowboy_hat'], look=K.Look(W2.COWBOY.coat, W2.COWBOY.parts, W2.COWBOY.marks[:1]))
     for n, gone in dict(bandana=('point',), necktie=('blade', 'knot'), bow_tie=('bow', 'knot')).items():
         items[n] = walking_away(items[n], gone)
     items.update({f'{n}-{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('shapes', ()))})
@@ -288,28 +307,97 @@ def wardrobe(sp):
     import pu_wear
     pu_wear.MODEL = importlib.import_module(sp + '_model')
     items.update({k + '0': it for k, it in pu_wear.ITEMS[sp].items()})                # the first three, which every clip is tried in
+    items['beanie'] = items['head0'] if sp == 'panda' else hat(beanie, HAT, ['hat', 'bob', 'brim'])(dict(f, head=under_a_hat, dome=((0, 1, 0), (65.0, 57.0, 66.0))))
     w = Wardrobe(items)
     w.floor, w.tall, w.lows = f['floor'], f['tall'], {}
     return w
 
 
+def fitted(sp, clip, r, n):
+    """The record a neck thing hangs by."""
+    if sp == 'panda' and clip in BACK:                                      # so on its back the neck thing always lies over it, and slips down clear of the mouth
+        lies = min(1.0, max(0.0, (r['neck'][5] + 30) / 30))
+        d = (5.0 if n in ('scarf', 'neck0') else -2.0) * lies
+        return dict(r, neck=[r['neck'][0], r['neck'][1] - d, r['head'][2] + (1 if lies > 0.5 else -1), *r['neck'][3:]])
+    if sp == 'panda' and clip not in ('panda_roll', 'lie-down') and n in ('scarf', 'neck0'):       # asleep its chin is down over the lot: it shows beside its cheek
+        down = min(1.0, max(0.0, (28 - (r['head'][1] - r['neck'][1])) / 7)) * min(1.0, max(0.0, (54 - r['neck'][1]) / 8))
+        return dict(r, neck=[r['neck'][0] - 31 * down, r['neck'][1] + 8 * down, *r['neck'][2:]])
+    return r
+
+
 def moment(sp, wd, clip, k, wear, up=62):
     mod = next(m for m in (importlib.import_module(f'{sp}_{q}') for q in ('clips', 'play', 'scenes', 'dragon')) if clip in m.CLIPS)
     rs = O.recs(mod, clip)
-    if sp == 'panda' and clip in BACK:                                      # so on its back the neck thing always lies over it, and slips down clear of the mouth
-        r = rs[k]
-        lies = min(1.0, max(0.0, (r['neck'][5] + 30) / 30))
-        d = (5.0 if set(wear) & {'scarf', 'neck0'} else -2.0) * lies
-        rs = [dict(r, neck=[r['neck'][0], r['neck'][1] - d, r['head'][2] + (1 if lies > 0.5 else -1), *r['neck'][3:]]) if i == k else q for i, q in enumerate(rs)]
-    elif sp == 'panda' and clip != 'panda_roll' and set(wear) & {'scarf', 'neck0'}:      # asleep its chin is down over the lot: it shows beside its cheek
-        r = rs[k]
-        down = min(1.0, max(0.0, (28 - (r['head'][1] - r['neck'][1])) / 7)) * min(1.0, max(0.0, (54 - r['neck'][1]) / 8))
-        rs = [dict(r, neck=[r['neck'][0] - 31 * down, r['neck'][1] + 8 * down, *r['neck'][2:]]) if i == k else q for i, q in enumerate(rs)]
+    for n in wear:
+        if wd.items[n]['kind'] == 'neck':
+            rs = [fitted(sp, clip, r, n) if i == k else r for i, r in enumerate(rs)]
     if clip in ('climb', 'climb-down') and k is not None:                     # flat against the wall, an end would stick out past its paws
         wear = [n + '-low' if n + '-low' in wd.items else n for n in wear]
         if sp == 'panda':                                                  # only a red fleck of it shows past the arm
             wear = [n for n in wear if n != 'bow_tie']
     return W.half(W.dressed(wd, clip, k, rs, W.BOX(O.view([rs[k]], 3), up), wear=wear, mod=mod))
+
+
+class Game(Wardrobe):
+    """The wardrobe as kit_export.py asks for it (panda_game.py, unicorn_game.py): the same rules as moment() and ottsq_wardrobe.dressed(), and the panda's sprig."""
+    def __init__(self, sp):
+        w = wardrobe(sp)
+        super().__init__(w.items)
+        self.sp, self.floor, self.lows = sp, w.floor, {}
+        if sp == 'panda':
+            self.items['sprig'] = dict(kind='sprig')
+
+    def view(self, name, yaw, pitch, zoom):
+        if name.startswith('sprig'):
+            import panda_sprig as S
+            return S.view(S.SLIDES[int(name[5])], yaw, pitch, zoom, name.endswith('s'))
+        return super().view(name, yaw, pitch, zoom)
+
+    def place(self, name, r):
+        if name.startswith('sprig'):
+            import panda_sprig as S
+            *_, yaw, pitch, lean = seen(r, 'head')
+            x, y, _ = r['anchors']['mouth']
+            return round(yaw / S.STEP) * S.STEP, round(pitch / S.STEP) * S.STEP, x, y, lean, False
+        here = super().place(name, r)
+        if self.items[name]['kind'] == 'head':                                # a nod is seen in a brim before anything else: at ten degrees a picture it snapped from thin to deep
+            here = here[0], round(seen(r, 'head')[5] / 4) * 4, *here[2:]
+        return here
+
+    def shape(self, n, end, low):
+        return f'{n}-e{end}' if end and f'{n}-e{end}' in self.items else n + '-low' if low and n + '-low' in self.items else n
+
+    def hung(self, n, mod, clip, k, rs, left):
+        r, c, kind = rs[k], mod.CLIPS[clip], self.items[n]['kind']
+        floor = None if clip in OFF_THE_FLOOR else r['box'][1] + 1                        # an end, or the sprig in a somersault, lies on the floor and does not go through it
+        if kind == 'sprig':
+            import panda_sprig as S
+            p = c.pose(c.times()[k])
+            slide = min(range(len(S.SLIDES)), key=lambda i: abs(S.SLIDES[i] - p['sprig']))
+            licks = clip == 'groom' and 41 <= k <= 55                      # its paw is over its mouth then: the scrap of cheek that hides the smile would hide the paw
+            return f'sprig{slide}' + ('s' if p['mouth'] < 0.04 and r.get('eyes') and not licks else ''), r, E.TOP, floor
+        if kind == 'face':
+            return n, r
+        if kind == 'head':                                                 # as it tips over on its head in the roll, the hat goes under the floor's line and comes up again
+            return (n, r, E.HAT, floor) if clip == 'panda_roll' else (n, r)
+        if clip == 'climb':
+            return None if self.sp == 'panda' and n == 'bow_tie' else (n + '-low' if n + '-low' in self.items else n, r)
+        if clip not in self.lows:
+            self.lows[clip] = [sum(q) for q in zip(*(W.under(rs, self.floor * h, c.loop, 2) for h, _ in W.ENDS))], W.under(rs, self.floor, c.loop)
+        end, low = (q[k] for q in self.lows[clip])
+        low = low and not (self.sp == 'panda' and n == 'necktie')              # asleep, its tip still pokes out from under the chin
+        if clip == 'fall-asleep' and n in ('scarf', 'neck0'):               # while it still nods the scarf stays put; then it slides round beside its cheek, once, in half a second
+            up = max((i for i, q in enumerate(rs) if q['head'][1] - q['neck'][1] > 28), default=-1)
+            w = min(1.0, max(0.0, (k - up + 6) / 9)) if up >= 0 else 1.0
+            w, last = w * w * (3 - 2 * w), rs[-1]['neck']
+            there = fitted(self.sp, clip, W.mirrored(rs[-1]) if left else rs[-1], n)['neck']
+            dx, dy = there[0] + last[0] if left else there[0] - last[0], there[1] - last[1]
+            q = W.mirrored(r) if left else r
+            q = dict(q, neck=[q['neck'][0] + dx * w, q['neck'][1] + dy * w, *q['neck'][2:]])
+            return self.shape(n, end, low), W.mirrored(q) if left else q, E.ON, floor
+        if self.sp == 'panda' and n == 'necktie' and clip in ('lie-down', 'fall-asleep', 'nap', 'wake'):
+            return self.shape(n, end, low), r, E.TOP, floor                # its tip lies on its paw, and stays there as the paw comes up to its cheek
+        return self.shape(n, end, low), W.mirrored(fitted(self.sp, clip, W.mirrored(r), n)) if left else fitted(self.sp, clip, r, n), E.ON, floor
 
 
 def turn(sp, out, *names):

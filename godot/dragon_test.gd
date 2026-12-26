@@ -395,6 +395,20 @@ func _init() -> void:
 	until(d, "sit")
 	check(upright(d), "and back on the floor, as it was")
 
+	# A bump and a hello make the others hop. It has no hop, so it never leaves the ground: it did, and never landed,
+	# and for the rest of its visit it started nothing more and counted as busy, which held the others back too.
+	for way in ["bump", "hello"]:
+		d._go_sit()
+		d.mode_left = 1e9
+		until(d, "sit")
+		check(d.can_start_behaviour(), "at rest it can be given a move")
+		if way == "bump":
+			d.poke()
+		else:
+			d.start_behaviour("hello", 1.2)
+		run(d, 5.0)
+		check(not d.airborne and d.can_start_behaviour(), "and can again after a %s" % way)
+
 	# Sheets: kept while drawn, let go a minute after the last drew them.
 	var now := Dragon.now_s()
 	Dragon.sweep(now + 30.0)
@@ -403,6 +417,16 @@ func _init() -> void:
 	check(not Dragon.loaded().has("midnight/" + d.cur), "and let go a minute after")
 	d.tick(0.01)
 	check(Dragon.loaded().has("midnight/" + d.cur) and d.sheet.texture != null, "and loaded again when it is next drawn")
+
+	# A clip that goes round something has a near layer, and it lets go of its sheet when it is over: a hidden layer that
+	# kept it held up to 32 MB for the rest of the visit, where loaded() could not see it.
+	d._show("act-hoard", 0)
+	var hoard: WeakRef = weakref(d.near.texture)
+	check(hoard.get_ref() != null, "the hoard has a near layer")
+	d._show("sit", 0)
+	Dragon.sweep(Dragon.now_s() + 61.0)
+	check(hoard.get_ref() == null, "and its sheet goes a minute after the hoard is over")
+	d._show("sit", 0)
 
 	# A preview draws the colour it is asked for.
 	var v = CritterView.make("dragon", 104, 96, 0.9, "sit", false, -1, [], false, {}, "imperial")

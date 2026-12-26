@@ -12,7 +12,7 @@ from ottsq_tools import HANDS, TAU, but, move
 ALL4 = ('fl', 'fr', 'bl', 'br')
 
 
-def add(book, poses, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.3, hop=0.85, climb_t=0.8, grab=40.0, lag=None, tall=30.0, wall_in=45.0, wall_up=92.0):
+def add(book, poses, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.3, hop=0.85, climb_t=0.8, grab=40.0, lag=None, tall=30.0, wall_in=45.0, wall_up=92.0, px=0.495):
     lids = lambda v: dict(lid_l=v, lid_r=v)
     late = lag or dict(tail=0.07, tail_w=0.09, ear_l=0.05, ear_r=0.05)
     q = stretch / 2.3
@@ -69,10 +69,11 @@ def add(book, poses, STAND, SIT, BALL, BOW, REACH, WALL, stretch=2.3, hop=0.85, 
     # It pushes off again as it lets go
     rise = lambda t: wall_up * float(K.ease((t - 0.24) / 0.34))
     up_to = lambda t: (wall_in * float(K.ease((t - 0.14) / 0.40)), rise(t))
-    off = lambda t: (-24.0 * float(K.ease((t - 0.06) / 0.40)), 0.0)
+    G, FREE = 510.0 / px, 0.14                                             # it falls from the moment its paws let go, and lands in the clip after
+    off = lambda t: (-24.0 * float(K.ease((t - 0.06) / 0.40)), -G / 2 * max(0.0, t - FREE) ** 2)
     book.clip('wall-on', move(0.6, [
         (0, STAND), (0.15, dict(hip=at(STAND, 'hip', -7, 3), chest=at(STAND, 'chest', -8, -4), head=at(STAND, 'head', -9, -6), hpitch=12.0, tail=mid('tail', 0.22))),
         (0.38, but(C0, off=0.0, tail=mid('tail', 0.30), hip=mid('hip', 0.55), hip_p=44.0, chest=mid('chest', 0.80), chest_p=60.0, head=mid('head', 0.86))), (0.6, but(C0, off=0.0))],
         dict(fr=[(0.17, 0.46, [(0.25, (1.6 * STAND['fr'][0], 0.42 * C0['fr'][1], STAND['fr'][2] + 30), 0), (0.34, out('fr', -14), 50)])], fl=[(0.19, 0.50, [(0.36, out('fl', -14), 50)])], br=[(0.29, 0.56, [(0.43, out('br', -12), 40)])], bl=[(0.345, 0.6, [(0.41, (STAND['bl'][0], 9, STAND['bl'][2] * 0.5), -30), (0.50, out('bl', -4), 40)])]), up_to, late, lambda t: dict(off=rise(t) + (C0['off'] - wall_up) * float(K.ease((t - 0.46) / 0.12)))), 0.6, 'stand', 'wall', path=up_to)
     book.clip('wall-off', move(0.55, [(0, C0), (0.14, dict(hip=at(C0, 'hip', -2, -5), head=at(C0, 'head', -5, -3), **lids(0.0), wide=1.1)), (0.55, BALL)],
-                               {n: [(0.10, 0.5, 0.1)] for n in ALL4}, off, dict(tail=0.05), None, {n: [(0.10, 99, 0.2)] for n in ALL4}), 0.55, 'wall', 'ball', path=off)
+                               {n: [(0.10, 0.5, 0.1)] for n in ALL4}, off, dict(tail=0.05), None, {n: [(0.10, 99, 0.2)] for n in ALL4}), 0.55, 'wall', 'air', path=off)

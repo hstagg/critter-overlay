@@ -578,6 +578,8 @@ func _critter(body: VBoxContainer) -> void:
 	var worn: Array = eco.outfit(sp)
 	var rows := [K.row("Wearing", ", ".join(worn.map(func(i): return Wear.item_name(i))) if not worn.is_empty() else "Nothing yet.",
 		K.button("Dress up", "bs", "heart", true, func(): w.go("shop")))]   # the Shop dresses w.selected_species
+	if not Species.row(sp).get("wears", true):
+		rows = []   # no clothes are drawn for it: nothing to offer
 	if not Species.is_special(sp):
 		# Treats call an everyday critter (the Shop's Treats card).
 		var on: bool = S().sp(sp, "enabled")
@@ -591,7 +593,8 @@ func _critter(body: VBoxContainer) -> void:
 		elif sp in eco.treats:
 			says = "On its way: %s is your next visitor%s." % [UI.a(lower), _within()]
 		rows.append(K.row("Treat", says, treat))
-	body.add_child(K.section("Clothes and treats" if rows.size() > 1 else "Clothes", K.card(rows)))   # a visitor cannot be called
+	if not rows.is_empty():
+		body.add_child(K.section("Clothes and treats" if rows.size() > 1 else "Clothes", K.card(rows)))   # a visitor cannot be called
 
 	body.add_child(K.section("How the %s behaves" % lower, _behaviour(sp)))
 	var reset := K.button("Reset these settings", "bq", "reset", true, func():
@@ -636,7 +639,12 @@ func _bond(sp: String) -> Control:
 		var heart := UI.icon(Icons.line("heart", 18, Color("#E07BA0") if i < lv else c.dash))
 		heart.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		h.add_child(heart)
-	var says := UI.label("Bond. Dress it, give it treats and play with it: a bonded critter greets your pointer, then curls up beside it.", 13, c.ink2, 400)
+	var ways := "Play with it"   # the dragon wears nothing, and no visitor can be called with a treat
+	if not Species.is_special(sp):
+		ways = "Dress it, give it treats and play with it"
+	elif Species.row(sp).get("wears", true):
+		ways = "Dress it and play with it"
+	var says := UI.label("Bond. %s: a bonded critter greets your pointer, then curls up beside it." % ways, 13, c.ink2, 400)
 	says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	says.custom_minimum_size.x = 200
 	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1192,7 +1200,11 @@ func _shop(body: VBoxContainer) -> void:
 	right.add_child(bp)
 	header(body, "Shop", _shop_says(), right)
 
-	var sp: String = w.selected_species if Species.has(w.selected_species) else _built(false)[0]
+	# Your own critters come after the game's: clothes are drawn for their
+	# heads (wear.gd fits()). Not the pictures, which can never wear any, nor
+	# the dragon, until some are drawn for it.
+	var who := (_built(false) + _built(true)).filter(func(s): return Species.row(s).get("wears", true)) + Customs.ids().filter(func(i): return Customs.kind(Customs.all[i]) != "sticker")
+	var sp: String = w.selected_species if w.selected_species in who else who[0]
 	var worn: Array = eco.outfit(sp)
 	if shop_try != "" and not shop_try.begins_with("prop:") and not Wear.fits(shop_try, sp):
 		shop_try = ""
@@ -1214,9 +1226,10 @@ func _shop(body: VBoxContainer) -> void:
 	var chips := HFlowContainer.new()
 	chips.add_theme_constant_override("h_separation", 6)
 	chips.add_theme_constant_override("v_separation", 6)
-	for s in _built(false) + _built(true):
+	for s in who:
 		var spc: String = s
-		chips.add_child(K.chip(Collection.species_name(s), s == sp, func():
+		var name: String = str(Customs.all[s].get("name", "Homemade critter")) if Customs.is_custom(s) else Collection.species_name(s)
+		chips.add_child(K.chip(name, s == sp, func():
 			w.selected_species = spc
 			w.rebuild()))
 	body.add_child(chips)
@@ -1469,14 +1482,14 @@ func _rail(sp: String, worn: Array) -> Control:
 		if shop_slot in ["head", "neck", "face"] and Wear.slot(id) != shop_slot:
 			continue
 		grid.add_child(_tile_item(id, sp, worn))
-	if shop_slot != "showpiece" and Customs.is_custom(sp) and not Wear.ITEMS.keys().any(func(i): return Wear.fits(i, sp)):
-		# A homemade critter nothing fits (F3): say why, under the showpieces.
-		var why := "Pictures can't wear clothes." if Customs.kind(Customs.all.get(sp, {})) == "sticker" 			else "Its head isn't marked, so clothes are off. Mark its head when you bring in its frames."
-		var note := UI.label(why, 13, K.c.ink2, 700)
+	var bare := Customs.is_custom(sp) and not Wear.ITEMS.keys().any(func(i): return Wear.fits(i, sp))
+	if shop_slot != "showpiece" and bare:
+		# A homemade critter nothing fits (F3): say why, above the showpieces.
+		var note := UI.label("Its head isn't marked, so clothes are off. Mark its head when you bring in its frames.", 13, K.c.ink2, 700)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size.x = 280
 		col.add_child(note)
-	if mine and grid.get_child_count() == 0:
+	if mine and grid.get_child_count() == 0 and not bare:
 		var none := UI.label("Nothing of yours yet. What you buy, or find in a gift, shows here.", 13, K.c.ink2, 700)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none.custom_minimum_size.x = 280
@@ -1856,6 +1869,10 @@ func _codes_section() -> Control:
 	box.add_theme_color_override("font_placeholder_color", c.ink2)
 	box.add_theme_color_override("caret_color", c.acc_ink)
 	box.text_changed.connect(func(): code_text = box.text)
+	if code_tone == "bad":   # refused: the next paste takes its place, not a place after it
+		box.ready.connect(func():
+			box.grab_focus()
+			box.select_all())
 	h.add_child(box)
 	var redeem := K.button("Redeem", "bp", "check", true, _redeem)
 	redeem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1867,7 +1884,7 @@ func _codes_section() -> Control:
 		note.custom_minimum_size.x = 200
 		rows.append(K.margins(note, 20, 0, 20, 14))
 	var held: Array = store.held()
-	if held.is_empty() and not store.has_pack("supporter"):
+	if not store.has_pack("supporter"):
 		# The one place the app mentions the pack before it is owned.
 		var line := K.hbox(12)
 		var l := UI.label("A code unlocks the Supporter Pack: starry clothes, a moon cradle and a new dye, for looks only. It's how you can support Critter Overlay.", 13, c.ink2, 400)
@@ -1894,8 +1911,8 @@ func _edition_section() -> Control:
 	tl.add_child(UI.label({"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which], 17, c.ink, 600, true))
 	t.add_child(tl)
 	var d := UI.label({
-		"free": "Every critter, the Collection, the Shop and pictures of your own. The full edition adds the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment, yours for good.",
-		"full": "Everything is yours: the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. Thank you.",
+		"free": "Ten kinds of critter, the whole Shop and pictures of your own. The full edition adds the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment, yours for good.",
+		"full": "Everything is yours: the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. Thank you.",
 		"founder": "You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Thank you.",
 	}[which], 13, c.ink2, 400)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

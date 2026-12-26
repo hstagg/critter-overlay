@@ -169,3 +169,35 @@ Seen playing, three things were wrong and are put right: its scenes are of very
 different sizes, so each has a stage its own size (`gui/book_stage.gd` ROOM, held by
 a test that measures them); a campfire, a pearl and the ring of two showed in full
 colour on unseen pages; and six notes told of a scene that had since changed.
+
+**Round 9, two fresh first-time players on the merged book, one of them free, and
+at 400 pages.** Both understood the contents page, the captions, how a page fills
+in and how to find a critter's pages, and neither got lost at 400. Changed after
+it: "You could see this now: You missed a bit" read as a telling-off, so the row
+says "A page you could see now"; a page that a setting keeps from happening says so
+under its hint, with a button that goes there; a page only a Legendary visitor can
+fill says it can't be called and turns up on its own; the best stamp a page can
+have is shown filled, not dotted; hundreds of search results keep their chapters.
+
+**Measured with its window open on the test VM (no graphics card, a debug run),**
+57 pages and 400: opening the whole book 0.7 s and 0.3 s, turning a page about 0.2 s
+in both, typing 0.12 s and 0.15 s, picture memory with the whole list open 128 MB
+and 137 MB. The first opening of the front, with no critter drawn yet, took 4 s.
+Two visits to it added 30 MB each: the visitors were drawn in a random colour, so
+in new art each time. They now keep to one.
+
+**Round 10, four first-time players of a built 3.7,** real mouse, none told about the
+Book. All four said what it is without help. Changed after it: a squirrel clicked on
+the front opened on the white hedgehog that had earned the stamp, so in one critter's
+list the pages are played by that critter; a page not seen yet says it comes by
+itself; a note shows who did it, by picture and name, and what a click does; the
+stamp counts say they are of pages. Left to the developer: that the Book is only in
+the small switch beside "Collection".
+
+**A fresh judge after round 10:** understood 8, finding your way 7, beauty 7, fits 9,
+easy to read 7, writing 8, finish 7, makes you hunt 7; would not ship it as it was, "but
+it is close". Changed: a setting in the way is said first, and no treat advised until it
+is gone; a chapter counts its locked pages; the list's headings are larger than its rows;
+"Other matches"; "Best stamps" on one line; the dragon's shadows stand at chosen moments.
+Not changed: the empty stamps on the front stay, as they show what there is to hunt for,
+and "The busy nose" is a still of a scene that moves.

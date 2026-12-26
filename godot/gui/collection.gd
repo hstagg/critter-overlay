@@ -82,7 +82,7 @@ static func critter_name(id: String, tier: String, version := "") -> String:
 	var kind := species_name(id)
 	if version == "" and tier in ["", "common"]:
 		return kind
-	if version == "":
+	if version == "" and Species.has(id):   # (a kind this version has not would get a kitten's)
 		version = Species.version_for(id, tier)
 	if version != "":
 		return "%s %s" % [species_name(version), kind.to_lower()]
@@ -389,7 +389,7 @@ func _progress(c: Dictionary) -> Control:
 	var per := {}
 	for t in TIERS:
 		per[t] = [0, 0]
-	for sp in Species.DATA:
+	for sp in Species.meetable(Species.DATA.keys(), full):   # as main.gd collection_counts()
 		for slot in _slots(sp):
 			total += 1
 			per[slot[0]][1] += 1

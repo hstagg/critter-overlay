@@ -73,6 +73,21 @@ refuses any account but the VM's `tester`.
 `tour.ps1` runs the settings tour alone, from source or on an exported
 build.
 
+## The Steam check
+
+`steam_check.ps1` runs the Steam folder build (`.\build-v3.ps1 -Steam`) as
+Steam would start it, beside an installed itch copy. Its rows are listed at
+the top of the script; `docs/steam-build-plan.md` says what they are for. Put
+the folder (as `steam\`), the previous release's installer and the script in a
+folder of their own on the VM, then:
+
+```powershell
+C:\critter-overlay\tools\soak\vm\vm-run.ps1 -Name steam-check -TimeoutMin 40 -Command 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\soak\steam-check\steam_check.ps1 -Version 3.5.0 -From 3.5.0 -Tour'
+```
+
+The last line of `results.txt` there is `STEAM CHECK PASS` or
+`STEAM CHECK FAIL: ...`.
+
 ## The hour's run
 
 `hour_run.ps1` is an hour of a player using the window, on an installed

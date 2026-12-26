@@ -38,6 +38,7 @@ static var _wear_textures := {}   # "wear:item:species:dye" (a kit's: "wear:item
 var species := ""
 var _counted := false          # a homemade critter counted in customs.gd's textures in use
 var critter_scale := 0.45      # node scale: SVG texture -> screen
+var beds := true                # goes to a showpiece to sleep (main.gd); the dragon has its cloud
 var tumbles := true            # host.gd turns it over as it flies; the dragon flies upright, its body waving
 var base_pt := Vector2(150, 262)   # the origin: between the feet, on the ground
 var ground_y := 262.0
@@ -116,6 +117,7 @@ var gait := 0.0
 var air_y := 0.0               # px above the floor
 var air_vy := 0.0
 var airborne := false
+var woken := false             # its wake_up is from a nap: now and then it does one with no nap before it
 var lift := 0.0                # px the gait raises the body (hops), set each frame
 var prev_lift := 0.0
 var lift_v := 0.0
@@ -695,6 +697,7 @@ func _wake() -> void:
 	if rng.randf() < 0.7 and can_do("stretch"):
 		start_behaviour("stretch", 1.8)
 	elif can_do("wake_up"):
+		woken = true
 		start_behaviour("wake_up", 0.8)
 
 
@@ -734,6 +737,7 @@ func _begin(b: String, duration: float) -> void:
 	act_paired = paired   # here, not in start_behaviour: a tickle begins without it
 	act_t = 0.0
 	act_len = duration
+	woken = woken and b == "wake_up"
 	mode = "act"
 	_set_pose(_act_pose(b))
 	_on_begin(b)
@@ -771,6 +775,7 @@ func _end_behaviour() -> void:
 	if not act_paired:
 		behaviour_done.emit(finished)
 	act_paired = false
+	woken = false
 	if act_after != "":
 		var next := act_after
 		act_after = ""
@@ -1502,6 +1507,16 @@ func hit_rect() -> Rect2:
 	if facing > 0:
 		x0 = -x0 - w
 	return Rect2(position + Vector2(x0, (b.position.y - base_pt.y) * k), Vector2(w, b.size.y * k + 4.0))
+
+
+func clickable() -> bool:
+	# Whether it is drawn where it stands (hit_rect), so a click there is its own.
+	return true
+
+
+func stops_within() -> float:
+	# How near a mark it can be sure to stop, px.
+	return 6.0 * zoom
 
 
 func region_rect() -> Rect2:

@@ -48,7 +48,7 @@ const CHAPTERS := [
 	["habits", "Everyday habits", "Things most critters do by themselves, most days."],
 	["tricks", "Party tricks", "Things only one kind of critter does."],
 	["yours", "Because of you", "Things they only do because of you."],
-	["meetings", "Chance meetings", "Any two critters out at once may do these."],
+	["meetings", "Chance meetings", "Nearly any two critters out at once may do these."],
 	["friends", "Friends and rivals", "Scenes that need two particular kinds."],
 	["legends", "Legends", "Nothing here happens without a Legendary visitor."],
 ]
@@ -74,17 +74,17 @@ const BUMP := "bump"
 const WORDS := {
 	# Everyday habits
 	"move:stretch": ["The long stretch", "Everything goes forward except the back half, which stays where it was.", "Any critter, most often just after a nap. It takes its time."],
-	"move:yawn": ["A very big yawn", "Bigger than the beast it came out of. We have measured both.", "Any critter, and more of them late at night."],
-	"move:sit_and_look": ["A good look round", "Looked left. Looked right. Has reached no conclusions.", "Any critter that has stopped walking. Watch where the eyes go."],
+	"move:yawn": ["A very big yawn", "Bigger than the beast it came out of. We have measured both.", "Nearly any critter, and more of them late at night."],
+	"move:sit_and_look": ["A good look round", "Looked left. Looked right. Has reached no conclusions.", "Nearly any critter that has stopped walking. Watch where the eyes go."],
 	"move:nap": ["The nap", "Asleep in a work area during working hours. No action taken.", "Any critter. Let it sleep until it wakes by itself."],
-	"move:groom": ["Wash day", "Washed its face, then washed it again. The rest can wait.", "Any critter that can reach. Turtles and unicorns do not wash."],
-	"move:ear_flick": ["The ear flick", "A fly, possibly. Or a thought.", "Any critter except a turtle or a unicorn. It is over in a blink."],
-	"move:tail_swish": ["The tail swish", "The front half is calm. The back half has news.", "A kitten, rabbit, squirrel or otter. Watch the end facing away."],
-	"move:look_at_cursor": ["Pointer watching", "Eyes on the pointer. It suspects there is somebody behind it.", "Any critter. Move your pointer near one and see whose eyes follow."],
-	"move:scratch": ["That one itch", "It has found the spot. Kindly come back later.", "A kitten, rabbit, duckling or hedgehog that has stopped to see to something."],
+	"move:groom": ["Wash day", "Washed its face, then washed it again. The rest can wait.", "Nearly any critter, paw by paw. Turtles, unicorns and dragons do not wash."],
+	"move:ear_flick": ["The ear flick", "A fly, possibly. Or a thought.", "Any critter except a turtle, a unicorn or a dragon. It is over in a blink."],
+	"move:tail_swish": ["The tail swish", "The front half is calm. The back half has news.", "A kitten, rabbit, squirrel, otter or unicorn. Watch the end facing away."],
+	"move:look_at_cursor": ["Pointer watching", "Eyes on the pointer. It suspects there is somebody behind it.", "Nearly any critter. Move your pointer near one and see whose eyes follow."],
+	"move:scratch": ["That one itch", "It has found the spot. Kindly come back later.", "A kitten, rabbit, duckling or hedgehog, when it stops for a good scratch."],
 	"move:sneeze": ["The sneeze", "Nobody was more surprised than the nose.", "Any critter. There is a moment just before it when you can tell."],
-	"move:shake_off": ["The full shake", "Starts at the ears, leaves by the tail. We do not know where it goes after that.", "Any critter. The eyes shut first. Then stand clear."],
-	"move:listen": ["Something out there", "It heard a noise. We have agreed not to look into it.", "Any critter with its head on one side. Whatever it heard, you did not."],
+	"move:shake_off": ["The full shake", "Starts at the ears, leaves by the tail. We do not know where it goes after that.", "Nearly any critter. The eyes shut first. Then stand clear."],
+	"move:listen": ["Something out there", "It heard a noise. We have agreed not to look into it.", "Nearly any critter with its head on one side. Whatever it heard, you did not."],
 	"move:wake_up": ["Back from a nap", "Awake, in the sense that the eyes are open.", "Be there as a critter's nap ends. If it stretches, that is another page."],
 	# Party tricks
 	"move:hunt": ["The hunt", "Stalked the pointer for some time. The pointer is still at large.", "A kitten that goes low and wiggles. What comes next is quick."],
@@ -118,7 +118,7 @@ const WORDS := {
 	"pair:near_miss": ["The one that got away", "It was close, says the kitten. It was not, says the rabbit.", "A kitten going low near a rabbit. Missing one? A Shop treat calls it."],
 	"pair:splash_play": ["Splashing about", "Everything a good splash needs except the water.", "An otter with an idea, near a duckling. Missing one? A Shop treat calls it."],
 	"pair:hedgehog_defence": ["Not today, kitten", "The kitten made its case. The hedgehog answered on all sides at once.", "A hedgehog and a kitten, a little too close. Missing one? A Shop treat calls it."],
-	"pair:panda_snuggle": ["Is this seat taken", "There was plenty of room. The panda sat here anyway.", "A panda out with anybody at all. Watch it look for somewhere to sit."],
+	"pair:panda_snuggle": ["Is this seat taken", "There was plenty of room. The panda sat here anyway.", "A panda out with almost anybody. Watch it look for somewhere to sit."],
 	# Legends
 	"move:prance": ["The prance", "Unicorns never show off. We have this from the unicorn.", "A unicorn. It is a Legendary visitor: a long wait, then a small parade."],
 	"move:fire": ["A small fire", "One breath of fire. Then it sat as though it had been somebody else.", "A dragon. It is a Legendary visitor, so it may be a long wait."],
@@ -144,6 +144,8 @@ const POSES := {
 	"move:tail_swish": 0.15, "move:sneeze": 0.85, "move:prance": 0.02, "pair:near_miss": 0.85,
 	# As they meet: a ball has no eyes to see it by, and two that have bumped are one shape.
 	"pair:hedgehog_defence": 0.0, "pair:bump": 0.0,
+	# The dragon has no eyes to know it by: its head clear of its own flame, and of whoever it is with.
+	"move:fire": 0.8, "pair:dragon_acorn": 0.35, "pair:dragon_floss": 0.2, "pair:dragon_aurora": 0.35, "pair:dragon_ring": 0.05,
 }
 
 static var _pages: Array = []
@@ -206,6 +208,10 @@ static func _build() -> void:
 				mp["flag"] = MOMENTS[m][1]
 				out.append(mp)
 				break
+	lay_out(out)
+
+
+static func lay_out(out: Array) -> void:
 	# In chapter order, keeping the tables' order within each.
 	var sorted := []
 	for ch in CHAPTERS:
@@ -234,8 +240,8 @@ static func _who_moves(b: String) -> Array:
 				break
 	if who.is_empty() and (b in perk_moves() or Behaviours.entry(b).get("w", 1.0) == 0.0):
 		for sp in Species.DATA:
-			if b in perk_moves() and Species.row(sp).get("wears", true) == false:
-				continue   # a kind with no clothes drawn never wears a perk
+			if sp in OWN_SCENES_ONLY or b in perk_moves() and Species.row(sp).get("wears", true) == false:
+				continue   # a kind with no clothes drawn never wears a perk, and the dragon has none of these moves
 			who.append(sp)
 	return who
 
@@ -370,9 +376,17 @@ static func unpack(key: String) -> Array:
 	var sp := parts[0]
 	var tier := parts[1] if parts.size() > 1 else "common"
 	var variant := parts[2] if parts.size() > 2 else ""
-	if not Species.has(sp) or not variant in Species.variants(sp):
+	if not Species.has(sp):
+		return [sp, "", ""]   # another version's: no name or colour of ours
+	if not variant in Species.variants(sp):
 		variant = ""   # a colour of another version's: its own first one
 	return [sp, Species.version_for(sp, tier), variant]
+
+
+static func fits(p: Dictionary, cast: Array) -> bool:
+	# Whether these are the ones it takes, each on its side: a save by hand, or
+	# from a version whose scene took others, may name any.
+	return cast.size() == p.who.size() and range(cast.size()).all(func(i): return unpack(str(cast[i]))[0] in p.who[i])
 
 
 # Whose shadow stands on a page any of several can fill, where the turn in the
@@ -451,6 +465,15 @@ static func find(seen: Dictionary, by := {}) -> Array:
 	# The pages that answer every filter given, in the book's order:
 	# chapter, critter (who can be in it), stamp (the one it carries, or for
 	# a page not seen the least it would) and seen ("seen", "not", "new").
+	# Typed words put the pages with them in their names before the rest.
+	var ask: String = by.get("words", "")
+	var out := _found(seen, by)
+	if ask.strip_edges() == "":
+		return out
+	return out.filter(func(p): return named(p, ask)) + out.filter(func(p): return not named(p, ask))
+
+
+static func _found(seen: Dictionary, by: Dictionary) -> Array:
 	return pages().filter(func(p):
 		var got: bool = seen.has(p.id)
 		if by.get("chapter", "") != "" and p.chapter != by.chapter:
@@ -474,11 +497,17 @@ static func _says(p: Dictionary, words: String) -> bool:
 	# Whether a page answers to typed words: its name, how to see it, what
 	# the move is called in the game and who can be in it. Not its line,
 	# which is for whoever has seen it.
-	var ask := words.strip_edges().to_lower()
-	if ask == "":
-		return true
-	var on := " ".join([p.name, p.hint, p.act] + p.who.map(func(side): return " ".join(side))).to_lower().replace("_", " ")
-	return Array(ask.split(" ", false)).all(func(one): return one in on)
+	if not p.has("on"):
+		p["on"] = " ".join([p.name, p.hint, p.act] + p.who.map(func(side): return " ".join(side))).to_lower().replace("_", " ")
+	return _all_in(words, p.on)
+
+
+static func named(p: Dictionary, words: String) -> bool:
+	return _all_in(words, str(p.name).to_lower())
+
+
+static func _all_in(words: String, text: String) -> bool:
+	return Array(words.to_lower().split(" ", false)).all(func(one): return one in text)
 
 
 static func could(p: Dictionary, out: Array) -> Array:

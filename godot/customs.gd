@@ -130,14 +130,53 @@ static func load_all() -> void:
 		Species.custom[id] = _row(d)
 
 
+# What each value in a critter's files is (SaveFile.fit). One of another kind
+# is left out, and everything that reads it then takes its usual value. A
+# "pop" (its colours) that was a number kept the game counting to it at the
+# start, and it never opened.
+const RECORD := {"name": "", "kind": "", "from": "", "faces": "", "sound": "", "size": 1.0, "speed": 1.0, "waddle": 1.0,
+	"squash": 1.0, "visits": 1.0, "frames": 0.0, "rev": 0.0, "made": 0.0, "enabled": true, "pop": [""], "seen": {"": 0.0}}
+const KIT := {"plan": "", "gait": "", "faces": "", "pins": {}, "moved": {"": [0.0]}, "head": {"": 0.0}}
+const CLIPS := {"faces": "", "ground": 0.0, "stride_px": 0.0, "clips": {}}
+const CLIP := {"fps": 0.0, "loop": true, "loops": 0.0, "head": {"": [0.0]}}
+
+
 static func _read_extras(d: Dictionary) -> void:
 	# A kit's kit.json, a frame critter's clips.json (each its own file).
+	var moving: bool = d.has("frames")
+	SaveFile.fit_record(d, RECORD)
+	if moving and not int(d.get("frames", -1)) in range(MAX_FRAMES + 1):
+		var strip := str(d["_dir"]).path_join("frames")
+		d["frames"] = mini(DirAccess.get_files_at(strip).size(), MAX_FRAMES) if DirAccess.dir_exists_absolute(strip) else 0
 	var files := {"kit": ["kit.json", "_kit"], "frames": ["clips.json", "_clips"]}
 	if files.has(kind(d)):
 		var f: Array = files[kind(d)]
 		var path := str(d["_dir"]).path_join(f[0])
 		var j = JSON.parse_string(_read(path)) if FileAccess.file_exists(path) and FileAccess.open(path, FileAccess.READ).get_length() <= 256 * 1024 else null
 		d[f[1]] = j if typeof(j) == TYPE_DICTIONARY else {}
+	if d.has("_kit"):
+		var kit: Dictionary = d["_kit"]
+		var had: bool = kit.has("pins")
+		SaveFile.fit_record(kit, KIT)
+		if had and not kit.has("pins"):
+			kit["pins"] = {}
+			for p in KitData.plan(kit).get("pins", []):
+				kit.pins[p] = []
+		for p in kit.get("moved", {}).keys():
+			if kit.moved[p].size() < 2:
+				kit.moved.erase(p)
+		var pins: Dictionary = kit.get("pins", {})
+		for p in pins:   # (a damaged one is still named: it goes to its usual place)
+			pins[p] = SaveFile.fit(pins[p], [0.0], [])
+	if d.has("_clips"):
+		SaveFile.fit_record(d["_clips"], CLIPS)
+		var clips: Dictionary = d["_clips"].get_or_add("clips", {})
+		for c in clips:
+			clips[c] = SaveFile.fit(clips[c], {}, {})
+			SaveFile.fit_record(clips[c], CLIP)
+		if not clips.has("walk"):   # its list is damaged; the drawings it lists are still there
+			for c in DirAccess.get_directories_at(str(d["_dir"]).path_join("clips")):
+				clips.get_or_add(c, {})
 
 
 static func kind(d: Dictionary) -> String:
@@ -211,7 +250,8 @@ static func _row(d: Dictionary) -> Dictionary:
 	# What species.gd answers for this critter.
 	var pop := []
 	for c in d.get("pop", []):
-		pop.append(Color(str(c)))
+		if Color.html_is_valid(c):
+			pop.append(Color(c))
 	if pop.is_empty():
 		pop = [Color8(240, 190, 140), Color8(255, 220, 180), Color8(250, 160, 170)]
 	var sound: String = d.get("sound", "kitten")
@@ -377,10 +417,28 @@ static func own_sound_path(d: Dictionary) -> String:
 static func _decode_sound(path: String) -> AudioStream:
 	match path.get_extension().to_lower():
 		"wav":
-			return AudioStreamWAV.load_from_file(path)
+			return wav(path)
 		"ogg":
 			return AudioStreamOggVorbis.load_from_file(path)
 	return null
+
+
+static func wav(path: String) -> AudioStreamWAV:
+	# A WAV, with a piece that says it is longer than the file cut to what is
+	# there. Godot 4.7.2 adds that length to its place in the file in 32 bits:
+	# one near 4 GB brought it back to where it was, and it never ended. Its
+	# tags (LIST) are hidden from it: it sets aside whatever length each says.
+	var b := FileAccess.get_file_as_bytes(path)
+	var at := 12
+	while at + 8 <= b.size():
+		if b.slice(at, at + 4).get_string_from_ascii() == "LIST":
+			b[at] = 0x2D   # "-IST", which it passes over
+		var n := b.decode_u32(at + 4)
+		if n > b.size() - at - 8:
+			b.encode_u32(at + 4, b.size() - at - 8)
+			break
+		at += 8 + n + n % 2
+	return AudioStreamWAV.load_from_buffer(b)
 
 
 static func check_sound(path: String) -> String:
@@ -482,8 +540,10 @@ static func frames(id: String) -> Array:
 		return _frames[key]
 	var out := []
 	var folder: String = all[id]["_dir"]
-	var n := int(all[id].get("frames", 0))
-	var paths := [folder.path_join("image.png")] if n == 0 else range(n).map(func(i): return folder.path_join("frames/%d.png" % i))
+	var n := clampi(int(all[id].get("frames", 0)), 0, MAX_FRAMES)
+	var paths := range(n).map(func(i): return folder.path_join("frames/%d.png" % i)).filter(func(p): return FileAccess.file_exists(p))
+	if paths.is_empty():
+		paths = [folder.path_join("image.png")]
 	for p in paths:
 		var img := Image.load_from_file(p)
 		if img == null or img.is_empty():
@@ -526,7 +586,7 @@ static func record_visit(id: String) -> void:
 	var seen: Dictionary = all[id].get("seen", {})
 	if not seen.has("first"):
 		seen["first"] = int(Time.get_unix_time_from_system())
-	seen["count"] = int(seen.get("count", 0)) + 1
+	seen["count"] = maxi(0, int(seen.get("count", 0))) + 1
 	all[id]["seen"] = seen
 	save(id)
 
@@ -559,7 +619,9 @@ static func remove(id: String) -> void:
 
 static func _remove_tree(folder: String) -> void:
 	# A critter's folder and everything in it (frames/, parts/, cache/, clips/).
-	if not DirAccess.dir_exists_absolute(folder):
+	# Never "": the importer's preview has no folder, and "" is the folder the
+	# game runs in.
+	if folder == "" or not DirAccess.dir_exists_absolute(folder):
 		return
 	for sub in DirAccess.get_directories_at(folder):
 		_remove_tree(folder.path_join(sub))
@@ -692,10 +754,11 @@ static func palette(img: Image) -> Array:
 
 
 static func room() -> bool:
-	# True when another homemade critter may be added.
+	# True when another homemade critter may be added. Kept ones only: `all`
+	# also holds the importer's preview, which took the third one's place.
 	if not full_fn.is_valid() or full_fn.call():
 		return true
-	return all.size() < FREE_KEEPS
+	return ids().size() < FREE_KEEPS
 
 
 static func _no_room() -> bool:
@@ -847,6 +910,8 @@ static func carry_over(from_dir: String, v2_seen: Dictionary) -> int:
 		var meta = JSON.parse_string(_read(folder.path_join("meta.json")))
 		if typeof(meta) != TYPE_DICTIONARY:
 			continue
+		SaveFile.fit_record(meta, {"name": "", "size_multiplier": 0.0, "speed_multiplier": 0.0, "frame_count": 0.0,
+			"procedural_animation": true, "trail_palette": []})
 		var pics := _v2_pictures(folder, meta)
 		if pics.is_empty():
 			printerr("CUSTOM v2.0 critter without a picture: ", folder)
@@ -869,7 +934,8 @@ static func carry_over(from_dir: String, v2_seen: Dictionary) -> int:
 			extra["sound"] = sound
 		var pal := []
 		for c in meta.get("trail_palette", []):
-			if typeof(c) == TYPE_ARRAY and c.size() >= 3:
+			c = SaveFile.fit(c, [0.0], [])
+			if c.size() >= 3:
 				pal.append(Color8(int(c[0]), int(c[1]), int(c[2])).to_html(false).insert(0, "#"))
 		if not pal.is_empty():
 			extra["pop"] = pal
@@ -888,12 +954,15 @@ static func _v2_pictures(folder: String, meta: Dictionary) -> Array:
 	# and their bob crops the top; without the original, the second of those
 	# frames (no lean or sway). An animated one (a GIF or a frame strip)
 	# keeps all its frames.
-	var count := clampi(int(meta.get("frame_count", 1)), 1, MAX_FRAMES)
+	# (Without how many, or which kind it is, its folder and the way it came
+	# in say so.)
+	var method := str(meta.get("import_method", ""))
+	var said := int(meta.get("frame_count", 0))
+	var count := clampi(said if said > 0 else DirAccess.get_files_at(folder.path_join("frames")).size(), 1, MAX_FRAMES)
 	var frame := func(i): return Image.load_from_file(folder.path_join("frames/frame_%d.png" % i)) \
 		if FileAccess.file_exists(folder.path_join("frames/frame_%d.png" % i)) else null
-	if not bool(meta.get("procedural_animation", true)) and count > 1:
+	if not bool(meta.get("procedural_animation", not method in ["animated_gif", "frame_strip"])) and count > 1:
 		return range(count).map(frame).filter(func(i): return i != null)
-	var method := str(meta.get("import_method", ""))
 	if method in ["static_png", "static_jpg"] and FileAccess.file_exists(folder.path_join("source.png")):
 		var src := Image.load_from_file(folder.path_join("source.png"))
 		if src != null and not src.is_empty() and src.get_width() <= MAX_SOURCE_SIDE and src.get_height() <= MAX_SOURCE_SIDE:

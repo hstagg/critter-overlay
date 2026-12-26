@@ -85,7 +85,10 @@ func _build_rig() -> void:
 	legs_near = Node2D.new()
 	body = Node2D.new()
 	sit_body = Node2D.new()
+	torso_in.add_child(legs_node)   # empty here, but in the tree: what is not is never freed with it
+	torso_in.add_child(legs_near)
 	torso_in.add_child(body)
+	body.add_child(sit_body)
 	sheet = Sprite2D.new()
 	sheet.texture = atlas.texture
 	sheet.centered = false

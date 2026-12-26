@@ -70,6 +70,37 @@ SECOND = dict(
     judge='One helper was shown the clothes without being told what they were: it named sixteen of the eighteen at once, and was unsure of the knight\'s helmet and the acorn pendant. Both were redrawn, and nobody new has looked since. Two judges then watched the films, and the second came back three times. On what they said, hats and collars no longer lean the wrong way as they walk away, capes, scarves and the sword\'s strap no longer jump or vanish as they get up and lie down, and the otter shakes its head more slowly after a wash. The second judge passes every film it watched but the otter as a pirate: it held that one for the sword\'s strap, which was cured after that, and it has not seen the cure. Still there: the cape swells a little for one picture now and then, and in a deep bow a hem or a tip goes just under the floor.')
 
 
+# The third page: the night before 25 December. `python ottsq_pack.py OUT.html third`
+THIRD = dict(
+    lines=[
+        ('They are in the game', 'Both now run in the game itself, in the version with the Admin page. The first films below are what it drew.'),
+        ('Clothes', 'Both can wear all 67 things that they can wear today. Most hats, clips and glasses keep today\'s drawing, and turn with the head.'),
+        ('Movement', 'The squirrel\'s head no longer shrinks as it turns side on. Both land softly from a wall, lie down without sitting up first, and sneeze like they mean it.'),
+    ],
+    page=[
+        ('In the game', [('film', f'{a}/film/20-game-{k}', t) for a, k, t in (('otter', 'moves', 'The otter, one move after another (the word is the move)'), ('squirrel', 'moves', 'The squirrel, the same'),
+                                                                              ('otter', 'climb', 'The otter climbs the edge of the screen, and slides on its belly'), ('squirrel', 'climb', 'The squirrel climbs, and runs in bursts'),
+                                                                              ('otter', 'wear', 'Three otters, dressed'), ('squirrel', 'wear', 'Three squirrels, dressed'))]),
+        ('The squirrel\'s head', [('film', 'squirrel/film/16-head-before-and-now', 'Before on the left, now on the right')]),
+        ('Moves', [('film', 'otter/film/18-down-and-up', 'The otter: lying down and getting up without sitting first, a bigger sneeze and a bigger shake (new, not in the game yet)'), ('film', 'squirrel/film/18-down-and-up', 'The squirrel: the same'),
+                   ('film', 'otter/film/6-nap', 'The otter: lying down, awake for a while, then asleep'), ('film', 'squirrel/film/6-nap', 'The squirrel: the same, under its own tail'),
+                   ('film', 'otter/film/9-wall', 'The otter: up a wall, letting go, and down'), ('film', 'squirrel/film/9-wall', 'The squirrel: the same'),
+                   ('film', 'otter/film/17-snuggle', 'The otter\'s half of the panda\'s cuddle (the panda is not drawn here)'), ('film', 'squirrel/film/17-snuggle', 'The squirrel\'s half')]),
+        ('Clothes', [('film', 'otter/film/14-day-2', 'The pirate otter: the sword now hangs from a red cord round the neck'), ('film', 'squirrel/film/14-day-2', 'The pirate squirrel'),
+                     ('film', 'otter/film/14-day-5', 'The otter in a wizard hat, sunglasses and a daisy: today\'s own drawings'), ('film', 'squirrel/film/14-day-5', 'The squirrel in the same')]
+                    + [('sheet', f'{a}/{a}-all-{t}.png', f'The {a}, everything it can wear, {n} of 5') for a in ('otter', 'squirrel') for n, t in enumerate('abcde', 1)]),
+    ],
+    choices=[
+        'The squirrel keeps its faster dash. The other way: today\'s speed.',
+        'The toy sword hangs at their side. The other way: it stands beside them, as today.',
+        'In the game the squirrel runs in bursts, stops dead to look, and now and then finds its acorn. The otter now and then throws itself into a slide on its walk.',
+    ],
+    judge='Fresh judges watched all night, and what they turned down was mended and shown to a new one. They pass the otter in the running game, the naps, the cuddles, '
+          'both landings from the wall, lying down and sneezing, the pirate squirrel, and both in the wizard hat. One film still fails, narrowly: as the pirate otter lies down, its blade glints past its paw for one picture. '
+          'The films from the game were made on the test machine, which has no graphics card. The bigger sneeze and shake, the new way of lying down, and the last changes to hats came after them, so those have not been seen in the game yet.',
+)
+
+
 def facts(root):
     """How many pictures each has drawn, for how long, and how heavy they are at real size."""
     rows = []
@@ -116,9 +147,9 @@ def main(out, root='out', page=PAGE, lines=LINES, choices=CHOICES, judge=JUDGE):
             body.append(f'<h2>{title}</h2>' + ''.join(got))
     top = ''.join(f'<p><b>{a}.</b> {html.escape(b)}</p>' for a, b in lines)
     open(out, 'w', encoding='utf-8').write(f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>The otter and the squirrel</title><style>{CSS}</style>'
-                                            f'<main><h1>The otter and the squirrel</h1>{top}{"".join(body)}<h2>What I chose, and the other way</h2>{"".join(f"<p>{html.escape(c)}</p>" for c in choices)}<h2>What the judge last said</h2><p>{html.escape(judge)}</p><h2>How big they are</h2>{facts(root)}</main><script>{PLAY}</script></html>')
+                                            f'<main><h1>The otter and the squirrel</h1>{top}{"".join(body)}<h2>What I chose, and the other way</h2>{"".join(f"<p>{html.escape(c)}</p>" for c in choices)}{f"<h2>What the judge last said</h2><p>{html.escape(judge)}</p>" if judge else ""}<h2>How big they are</h2>{facts(root)}</main><script>{PLAY}</script></html>')
     print(out, f'{os.path.getsize(out) / 1e6:.1f} MB', '| not made yet:', ', '.join(missing) or 'nothing')
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], **(SECOND if 'second' in sys.argv[2:] else {}))
+    main(sys.argv[1], **(THIRD if 'third' in sys.argv[2:] else SECOND if 'second' in sys.argv[2:] else {}))

@@ -50,9 +50,13 @@ static func place_of(saved) -> Dictionary:
 	# A saved place: {x, y}; before 3.1 it was only x (on the taskbar). The
 	# 3.1 betas also saved "back" and "hidden" (Send to back, Make invisible),
 	# which are gone: a showpiece left behind or invisible comes back as usual.
-	if typeof(saved) == TYPE_DICTIONARY:
-		return {"x": float(saved.get("x", 0.5)), "y": float(saved.get("y", 1.0))}
-	return {"x": float(saved) if typeof(saved) in [TYPE_FLOAT, TYPE_INT] else 0.5, "y": 1.0}
+	# Never off the screen, whatever the save says.
+	var out := {"x": 0.5, "y": 1.0}
+	var from: Dictionary = saved if saved is Dictionary else {"x": saved}
+	for k in out:
+		if typeof(from.get(k)) in [TYPE_FLOAT, TYPE_INT]:
+			out[k] = clampf(from[k], 0.0, 1.0)
+	return out
 
 
 func place() -> Dictionary:
