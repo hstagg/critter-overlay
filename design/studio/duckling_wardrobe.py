@@ -833,9 +833,14 @@ def hung(wd, n, mod, clip, k, rs, left=False):
 
 
 def cut_off(layer, floor, r, box, zoom):
-    """Nothing of it below the floor."""
+    """Nothing of it below the floor, and the pen goes along the cut (as in the game, drawn.gdshader)."""
     if floor is not None:
-        layer.paste((0, 0, 0, 0), (0, max(0, round((box[3] - floor) * K.PX * zoom)), layer.width, layer.height))
+        y, pen = max(0, round((box[3] - floor) * K.PX * zoom)), max(1, round(2.4 * zoom / 2))
+        if 0 < y < layer.height:
+            edge = layer.crop((0, y - pen, layer.width, y))
+            past = layer.crop((0, y, layer.width, y + 1)).getchannel('A').resize(edge.size)                    # where it went on below
+            layer.paste(Image.composite(Image.merge('RGBA', [*Image.new('RGB', edge.size, (107, 74, 58)).split(), edge.getchannel('A')]), edge, past), (0, y - pen))
+        layer.paste((0, 0, 0, 0), (0, y, layer.width, layer.height))
     return layer
 
 
