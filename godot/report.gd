@@ -73,7 +73,10 @@ static func ended_badly(path: String) -> Dictionary:
 	var out := {"alive": int(FileAccess.get_modified_time(path)), "version": ""}
 	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if typeof(d) == TYPE_DICTIONARY:
-		out.alive = int(d.get("alive", out.alive))
+		# A damaged time gives way to the file's own: it can't be later than that.
+		var alive = d.get("alive")
+		if alive is float and alive > 0.0 and alive < out.alive + 60.0:
+			out.alive = int(alive)
 		out.version = str(d.get("version", ""))
 	return out
 

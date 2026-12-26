@@ -169,7 +169,8 @@ static func place(icon: Rect2i, usable: Rect2i, size: Vector2i) -> Vector2i:
 	# a new one, the icon is above the taskbar: the panel came up on top of
 	# it with Quit under the pointer, and the second click of a double click
 	# quit the app. There it stands above the icon instead, or to its left
-	# when the screen is too short.
+	# when the screen is too short, or to its right where the icon is near
+	# the left of the screen.
 	#
 	# The icon is where it was when the panel opened (_icon). Behind the arrow
 	# its place is only true while the arrow's flyout is open: asked again for
@@ -185,6 +186,8 @@ static func place(icon: Rect2i, usable: Rect2i, size: Vector2i) -> Vector2i:
 			pos.y = above
 		else:
 			pos.x = icon.position.x - size.x - MARGIN
+			if pos.x < usable.position.x:
+				pos.x = icon.end.x + MARGIN
 	return pos
 
 
