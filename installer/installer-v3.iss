@@ -261,13 +261,33 @@ begin
   // instead of stopping to ask.
   ShouldDeleteAppData := SuppressibleMsgBox(
     'Do you also want to delete your critters'' Collection, berries, clothes and settings?' + #13#10 +
-    'YES - remove everything.' + #13#10 +
-    'NO  - keep it, so a reinstall picks up where you left off.' + #13#10 +
+    'YES - remove them for good.' + #13#10 +
+    'NO  - keep them, so a reinstall picks up where you left off.' + #13#10 +
+    'The full edition, if you have it, and any codes are kept either way.' + #13#10 +
     'The default is NO.',
     mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
   CloseRunning('CritterOverlay.v3', 'Critter Overlay', 5000);
   CloseRunning('CritterOverlayMutex_v1', 'Critter Overlay v2.0', 3000);
   Result := True;
+end;
+
+// All the player's data goes but what says they have the full edition: the
+// Founder mark (edition.gd) and the codes (codes.gd), each with the .tmp or
+// .bak it may be read back from. A Founder has no code to paste in again.
+procedure DeleteData(Dir: String);
+var
+  FindRec: TFindRec;
+begin
+  if FindFirst(Dir + '\*', FindRec) then
+  try
+    repeat
+      if Pos('|' + Lowercase(FindRec.Name) + '|', '|.|..|edition.json|edition.json.tmp|edition.json.bak|codes.json|codes.json.tmp|codes.json.bak|') = 0 then
+        DelTree(Dir + '\' + FindRec.Name, False, True, True);   // False: a file or a folder. True takes only folders
+    until not FindNext(FindRec);
+  finally
+    FindClose(FindRec);
+  end;
+  RemoveDir(Dir);   // only if nothing was kept
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -279,8 +299,7 @@ begin
   if (CurUninstallStep = usPostUninstall) and ShouldDeleteAppData then
   begin
     // v3's data, then v2.0's
-    Dir := ExpandConstant('{userappdata}\Critter Overlay');
-    if DirExists(Dir) then DelTree(Dir, True, True, True);
+    DeleteData(ExpandConstant('{userappdata}\Critter Overlay'));
     Dir := ExpandConstant('{userappdata}\CritterOverlay');
     if DirExists(Dir) then DelTree(Dir, True, True, True);
   end;

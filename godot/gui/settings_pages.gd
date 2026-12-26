@@ -21,6 +21,8 @@ const Codes := preload("res://codes.gd")
 
 const REPO := "https://github.com/hstagg/critter-overlay"   # the update pages (updater.gd); moves with the repo
 const HOME := "https://critteroverlay.itch.io/critter-overlay"   # the public page: Help
+const BUY := "https://critteroverlay.itch.io/critter-overlay"    # the page that sells the full edition's code
+const PRICE := ""   # "$4.99" says it in the app; "" says only that it is one payment
 const TIER_NAMES := ["Common", "Rare", "Epic", "Legendary"]
 const DESK_CELL := 80              # px across, a critter's place on Home's desk strip when the desk is full (desk_cell)
 const STAGE_H := 240               # px high, the lit stage the desk strip stands on
@@ -1887,7 +1889,7 @@ func _edition_section() -> Control:
 	tl.add_child(UI.label({"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which], 17, c.ink, 600, true))
 	t.add_child(tl)
 	var d := UI.label({
-		"free": "Ten kinds of critter, the whole Shop and pictures of your own. The full edition adds the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment, yours for good.\nitch.io opens in your browser. You pay there and get a code to paste below.",
+		"free": "Ten kinds of critter, the whole Shop and pictures of your own. The full edition adds the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment%s, yours for good.\nitch.io opens in your browser. You pay there and get a code to paste below." % (" of " + PRICE if PRICE != "" else ""),
 		"full": "Everything is yours: the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. Thank you.",
 		"founder": "You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Thank you.",
 	}[which], 13, c.ink2, 400)
@@ -1896,7 +1898,7 @@ func _edition_section() -> Control:
 	t.add_child(d)
 	row.add_child(t)
 	if which == "free":
-		var b := K.button("Buy it on itch.io", "bp", "", true, func(): OS.shell_open(HOME))
+		var b := K.button("Buy it on itch.io", "bp", "", true, func(): OS.shell_open(BUY))
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(b)
 	var s := K.section("Your edition", K.card([K.margins(row, 20, 16, 20, 16)]))
