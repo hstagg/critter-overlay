@@ -78,3 +78,23 @@ clip('campfire-out', seat([(0, DOZE), (0.24, dict(lid_l=1.0, lid_r=0.25, ear_l=6
 
 ROWS = [('campfire-in', 1), ('campfire', 1), ('campfire-nod', 1), ('campfire-doze', 1), ('campfire-out', 1), ('sit-rest', 1)]
 FLIPS = [(0.0, -1)]
+
+
+# --- the same as one clip, as the game plays it: on the dragon's clock, to the moment its fire goes out ------------------------------------------
+T = 10.95                                                                # the dragon's 3.95 and the script's 7 after it
+PARTS = [('campfire-in', 1.0), ('campfire', 0.80), ('campfire-nod', 1.0), ('campfire-doze', 0.0), ('campfire-out', 1.0)]      # how much of its time each takes; the doze gets what is left
+
+
+def whole(t):
+    left = T - sum(CLIPS[n].T * k for n, k in PARTS)
+    for n, k in PARTS:
+        long = CLIPS[n].T * k or left
+        if t < long or n == PARTS[-1][0]:
+            if not k:                                                    # one small breath, the lids down
+                v = math.sin(math.pi * t / long) ** 2
+                return add(dict(DOZE), dict(breath=1.2 * v, chest=(0, 2.0 * v, 0), hip=(0, 0.6 * v, 0), head=(0, 2.0 * v, -0.6 * v)))
+            return CLIPS[n].pose(min(t / k, CLIPS[n].T))
+        t -= long
+
+
+CLIPS['dragon_campfire-a'] = Clip(whole, T, 'sit', 'sit', fps=15, fast=[(0.0, 4.0), (7.2, 7.4)], path=lambda t: go(min(t, 4.0)))

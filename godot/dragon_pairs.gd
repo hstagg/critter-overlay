@@ -32,12 +32,6 @@ const CLIPS := {
 	"dragon_roll": "act-roll", "dragon_aurora": "act-aurora", "dragon_mouse": "act-mouse", "dragon_surf": "act-surf",
 	"dragon_ride": "act-carry", "dragon_hoard": "act-hoard",
 }
-# A drawn critter (critters/drawn.gd) has a half of its own in two of these, made to the dragon's times (design/studio/panda_dragon.py and
-# unicorn_dragon.py): who, the pose it waits in, and its clips from the moment the dragon's starts, in place of the script's "do". "turn": it turns round.
-const DRAWN := {
-	"dragon_campfire": ["panda", "sit", ["campfire-in", "campfire", "campfire-nod", "campfire-doze", "campfire-out"]],
-	"dragon_aurora": ["unicorn", "stand", ["aurora-greet", "aurora-turn", "aurora-up", "aurora-whee", "aurora-over", "aurora-off", "turn", "aurora-thanks"]],
-}
 const FADE := 0.8               # s a prop takes to fade when the pair ends
 const DIM := 0.3                # its glow while they act: it is drawn over the partner, and washed it out
 
@@ -53,15 +47,6 @@ static func script_of(name: String) -> Dictionary:
 static func clip_seconds(name: String) -> float:
 	var c: Dictionary = Dragon.info().clips.get(CLIPS[name], {})
 	return float(c.get("frames", 10)) / float(c.get("fps", 10.0))
-
-
-static func drawn_half(p) -> Array:
-	# The clips of the partner's own half, or none.
-	var d: Array = DRAWN.get(p.name, [])
-	var ka = p.a.critter
-	if d.is_empty() or ka.species != d[0] or not ka.has_method("pair_act") or not d[2].all(ka.has_clip):
-		return []
-	return d[2]
 
 
 static func floor_fu() -> float:
@@ -81,9 +66,6 @@ static func setup(p) -> void:
 	p.gap = absf(float(sc.stand[0])) * k
 	p.set_meta("dy", float(sc.stand[1]) * k)
 	p.length = clip_seconds(p.name) + float(sc.after)
-	var half := drawn_half(p)
-	if not half.is_empty():
-		p.length = maxf(p.length, half.reduce(func(sum, c): return sum + p.a.critter._length(c), 0.0))      # the fire stays till it has woken
 	p.set_meta("props", [])
 	p.set_meta("done", {})
 	kd.want_facing = kd.facing           # it stays as it is: the partner comes round to its side
@@ -95,11 +77,6 @@ static func ready(p) -> bool:
 	if p.name == "dragon_ring":
 		return _ring_ready(p)
 	var kd = p.b.critter
-	if not drawn_half(p).is_empty():
-		var wait: String = DRAWN[p.name][1] + "-rest"
-		if p.a.critter.arrive != wait:
-			p.a.critter.arrive = wait         # it sits down first
-			return false
 	return kd.cur == "sit" and not kd.catching_up()
 
 
@@ -119,12 +96,6 @@ static func act(p) -> void:
 	kd.start_behaviour(clip, kd.clip_length(clip))
 	p.b.world.look_at = Vector2.INF
 	p.a.world.look_at = head(p.b)
-	if not drawn_half(p).is_empty():
-		var sat: bool = not ka.standing and DRAWN[p.name][1] == "sit"
-		ka._go_sit()             # it stays as it is till the dragon's clip starts (step)
-		ka.standing = not sat
-		ka.mode_left = INF
-		return
 	ka.start_behaviour("look_at_cursor", clip_seconds(p.name) * 0.5)
 
 
@@ -192,11 +163,8 @@ static func step(p, delta: float) -> bool:
 	kd.mode_left = INF   # nor the dragon, till the pair ends (the panda dozes by its fire); pairs.gd sends both off
 	var t: float = kd.cur_t if playing else maxf(float(p.get_meta("t")), clip_seconds(p.name)) + delta
 	p.set_meta("t", t)
-	var half := drawn_half(p)
-	if not half.is_empty():
-		_half(p, half, t)
 	var i := 0
-	for d in sc.get("do", []) if half.is_empty() else []:
+	for d in sc.get("do", []):
 		if t >= float(d[0]) and _once(p, "do%d" % i):
 			_do(p, d)
 		i += 1
@@ -206,24 +174,6 @@ static func step(p, delta: float) -> bool:
 	if p.has_meta("holder"):
 		_place(p)
 	return true
-
-
-static func _half(p, half: Array, t: float) -> void:
-	# A drawn partner plays its clips one after another; drawn.gd moves on through them by itself.
-	var ka = p.a.critter
-	if _once(p, "half"):
-		var kd = p.b.critter
-		ka.scene = p.name
-		ka.act = ""
-		ka.mode = "act"
-		ka.mode_left = INF
-		ka.goal = INF
-		ka.todo = half.duplicate()
-		ka._start(ka._next(), t)
-		ka.slip = kd.position.x + p.side * p.gap - ka.position.x      # the last few px to its place
-	elif not ka.todo.is_empty() and ka.todo[0] == "turn":
-		ka.todo.pop_front()
-		ka.want_facing = -ka.face_shown       # between two clips it turns to the way it wants to face
 
 
 static func _do(p, d: Array) -> void:

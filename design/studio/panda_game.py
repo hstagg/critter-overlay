@@ -8,6 +8,7 @@ CLIPS = ['panda_clips', 'panda_play', 'panda_scenes', 'panda_dragon', 'panda_swo
 LOOKS = ['common', 'brown']
 SKIP = ['walk-threequarter', 'walk-towards', 'walk-away', 'walk-away-threequarter', 'climb-down']          # studies, and what the game has no use for
 SKIP += [f'panda_snuggle-{h}-fire{e}' for h in 'ab' for e in ('-in', '', '-out')]                       # a studio film of the two by the dragon's fire: the game has no scene for three
+SKIP += ['campfire-in', 'campfire', 'campfire-nod', 'campfire-doze', 'campfire-out']         # the parts of `dragon_campfire-a`, which is what the game plays
 JOINS, RESTS = ottsq_sword.JOINS, ottsq_sword.RESTS
 WALL = 66
 _WD = pu_wardrobe.wardrobe('panda')
