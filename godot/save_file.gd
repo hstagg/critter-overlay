@@ -98,7 +98,7 @@ static func fit(v: Variant, like: Variant, fallback: Variant) -> Variant:
 		return clampf(v, -9e15, 9e15) if (v is float or v is int) and not is_nan(v) else fallback
 	if typeof(v) != typeof(like):
 		return fallback
-	if like is Array:
+	if like is Array and not like.is_empty():
 		return v.map(func(x): return fit(x, like[0], null)).filter(func(x): return x != null)
 	if like is Dictionary and not like.is_empty():
 		var out := {}
@@ -108,3 +108,14 @@ static func fit(v: Variant, like: Variant, fallback: Variant) -> Variant:
 				out[k] = x
 		return out
 	return v
+
+
+static func fit_record(d: Dictionary, like: Dictionary) -> void:
+	# A record's values by name ({key: what it is}): one of another kind is
+	# left out, so whatever reads it takes its usual value. Keys that aren't
+	# in `like` are kept as they are.
+	for k in like:
+		if d.has(k):
+			d[k] = fit(d[k], like[k], null)
+			if d[k] == null:
+				d.erase(k)
