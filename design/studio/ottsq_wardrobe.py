@@ -387,6 +387,9 @@ def wardrobe(sp):
     items.update({n: it(f) for n, it in two.ITEMS.items()})
     items.update({n + '+': it(f) for n, it in two.WITH.items()})
     items.update(borrowed(f))
+    import ottsq_swordworn
+    items = {n: it for n, it in items.items() if not n.startswith('toy_sword')}
+    items['toy_sword'] = ottsq_swordworn.item(sp, f['tall'])                          # in its paws, on its back or on the ground
     if 'shell_clip' in items:
         items['shell_clip'] = dict(items['shell_clip'], spot=on(f, -31, 33, 2)[0])
     if sp == 'squirrel':
@@ -438,7 +441,7 @@ def level(clip, rs):
 
 # These are not the same from left and right. The game mirrors a critter that faces left, so its picture is mirrored but these are drawn as
 # they really hang: or they jump across at the end of every turn.
-SIDED = ('shell_clip', 'kelp_scarf', 'scarf', 'tricorn', 'toy_sword', 'jester_hat', 'astronaut_helmet', 'pirate_bandana', 'moon_nightcap', 'santa_hat')
+SIDED = ('shell_clip', 'kelp_scarf', 'scarf', 'tricorn', 'jester_hat', 'astronaut_helmet', 'pirate_bandana', 'moon_nightcap', 'santa_hat')
 POINTED = ('tricorn', 'jester_hat', 'viking_helmet')                            # hats whose far points come and go as the picture changes: they change it less often
 FLIP = lambda im: im.transpose(Image.FLIP_LEFT_RIGHT)
 
@@ -500,7 +503,7 @@ def steady(wd, m, rs, k, zoom, loop, part='neck'):
     return dict(rs[k], **{part: [x, y, z, w, *(math.degrees(a) for a in (math.atan2(R[0, 2], R[2, 2]), math.asin(R[1, 2]), math.atan2(-R[1, 0], R[1, 1])))]})
 
 
-USES = ['ottsq_wardrobe2', 'flat_wardrobe', 'pu_wardrobe', 'rabhog_wardrobe', 'duckling_wardrobe', 'ottsq_wear', 'kitten_wear']                          # the modules a wardrobe is made with, for kit_export.py
+USES = ['ottsq_wardrobe2', 'ottsq_sword', 'ottsq_swordworn', 'flat_wardrobe', 'pu_wardrobe', 'rabhog_wardrobe', 'duckling_wardrobe', 'ottsq_wear', 'kitten_wear']                          # the modules a wardrobe is made with, for kit_export.py
 
 
 def names(wd, sp):
@@ -525,6 +528,9 @@ def shape(wd, n, mod, clip, k, rs):
 def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
     """How n hangs on picture k of a clip, here and in the game (kit_export.py): (the drawing's name, the record to hang it by). rs: the
     clip's records, mirrored if `left`."""
+    if n == 'toy_sword':
+        import ottsq_swordworn
+        return ottsq_swordworn.hung(mod.SPECIES, mod, clip, k, rs)
     if 'neck' not in rs[k] or n.endswith('+'):
         return n, rs[k]
     m = shape(wd, n, mod, clip, k, rs)
@@ -547,8 +553,13 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf', 'glasses', 'hat'), look
         turned = left and n in SIDED + F.sided(mod.SPECIES)
         use = [mirrored(e) for e in rs] if turned else rs
         for q in names(wd, mod.SPECIES).get(n, [n]):
-            m, q = hung(wd, q, mod, clip, k, use, turned, zoom)
-            if turned:
+            m, q, *layer = hung(wd, q, mod, clip, k, use, turned, zoom)
+            if layer == [0]:                                                        # behind it
+                b = Image.new('RGBA', sh.size)
+                wd.lay(m, b, q, box, zoom)
+                b.alpha_composite(sh)
+                sh = b
+            elif turned:
                 sh = FLIP(sh)
                 wd.lay(m, sh, q, (box[0] - sh.width / s - 2 * box[0], box[1], -box[0], box[3]), zoom)
                 sh = FLIP(sh)

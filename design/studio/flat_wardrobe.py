@@ -31,7 +31,8 @@ FINE = 4                                                                        
 # the head each drawing was made for: design/wear/build.py SPECIES
 TODAY = dict(kitten=(150, 122, 92, 74, 124, 38), rabbit=(150, 142, 78, 62, 142, 28), duckling=(150, 128, 72, 72, 132, 30), hedgehog=(150, 136, 80, 58, 140, 28), turtle=(162, 184, 52, 48, 181, 22),
              squirrel=(134, 140, 70, 60, 139, 28), otter=(124, 128, 60, 50, 124, 25), panda=(150, 130, 72, 60, 127, 29), unicorn=(150, 130, 64, 56, 132, 26), golden_kitten=(150, 122, 92, 74, 124, 38))
-RAISED = {('squirrel', 'sunglasses'): 2.5}                                       # units: or the tops of its eyes show over them
+RAISED = {('squirrel', 'sunglasses'): 2.5,                                       # units: or the tops of its eyes show over them
+          ('squirrel', 'cherry_clip'): 13.0, ('squirrel', 'flower_clip'): 6.0}      # and these hung over an eye
 _art, _base = {}, {}
 
 
@@ -195,7 +196,7 @@ class Flat(Wardrobe):
                 if way is not None:
                     w = min(1.0, max(0.3, abs((M @ way)[2]) / max(0.35, way[2])))
                 off = M @ (at - v3(it['anchor']))
-                got = scaled(im, px * w, px), off[0] - (x - x0) * k * w, off[1] + (y - y0) * k
+                got = scaled(im, px * w, px), off[0] - (x - x0) * k * w, off[1] + (y - y0) * k + RAISED.get((it['species'], it['flat']), 0.0)
             self.views[name, yaw, pitch, zoom] = got
         return self.views[name, yaw, pitch, zoom]
 
