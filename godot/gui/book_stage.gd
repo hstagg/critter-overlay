@@ -797,14 +797,14 @@ static func _eyes_of(cr) -> Array:
 
 
 static func _eye(cr, clip: String, f: int, i: int) -> Vector4:
-	var c: Dictionary = cr.info.clips[clip]
-	var seen: float = c.eyes[f * 6 + i * 3 + 2]
+	var of: Dictionary = cr.info.clips[clip]
+	var seen: float = of.eyes[f * 6 + i * 3 + 2]
 	if seen < 0.15:
 		return Vector4.ZERO
 	var u: float = cr.px() * float(cr.size)      # its units -> the picture's pixels
-	var r: float = c.head[f * 7 + 3] * u * float(EYE.get(cr.species, EYE[""]))
+	var r: float = of.head[f * 7 + 3] * u * float(EYE.get(cr.species, EYE[""]))
 	var row: PackedInt32Array = cr.file(cr.shape, clip).at
-	return Vector4(c.eyes[f * 6 + i * 3] * u - row[f * 6 + 4], -c.eyes[f * 6 + i * 3 + 1] * u - row[f * 6 + 5], r * (0.25 + 0.75 * minf(1.0, seen)), r)
+	return Vector4(of.eyes[f * 6 + i * 3] * u - row[f * 6 + 4], -of.eyes[f * 6 + i * 3 + 1] * u - row[f * 6 + 5], r * (0.25 + 0.75 * minf(1.0, seen)), r)
 
 
 static func _is_shut(cr, e: Vector4) -> bool:
