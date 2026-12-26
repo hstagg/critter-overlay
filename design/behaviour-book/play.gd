@@ -6,7 +6,9 @@ extends SceneTree
 ##
 ##   godot --path godot --position 6000,200 --script <repo>/design/behaviour-book/play.gd -- PORT LOG
 ##
-## It draws, so it runs on the test VM, off the edge of its screen. One line of
+## It draws, so it runs on the test VM, off the edge of its screen. Start it with
+## the plain Godot, not the one called _console: that one's own window opens in
+## front of whatever else is being checked there. LOG has all it says. One line of
 ## JSON in, {"who", "layout", "pages", "story", "do": [...]}; one line of JSON
 ## out, with "png" the length of the picture that follows it. PAGES is 0 for the
 ## book as it is, as a free player has it, or how many to make it (admin.gd
