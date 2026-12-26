@@ -165,7 +165,7 @@ func play(pairs: Pairs, hosts: Array, p, limit: float, nip := false) -> Dictiona
 
 func drawn_halves(pairs: Pairs) -> void:
 	# The critters drawn anew with a half of their own (DragonPairs.DRAWN): it waits in its pose, plays every clip in order and by the dragon's
-	# clock, never leaves its place, turns as often as the half says, and the dragon does all it does with today's. Their drawings are not in git.
+	# clock, never leaves its place (the panda shuffles 26 px up to the fire), turns as often as the half says, and the dragon does all it does with today's. Their drawings are not in git.
 	for n in DragonPairs.DRAWN:
 		var d: Array = DragonPairs.DRAWN[n]
 		var folder := "res://art/drawn/%s/clips.json" % d[0]
@@ -191,8 +191,10 @@ func drawn_halves(pairs: Pairs) -> void:
 				check(own == d[2], "%s: it plays its half in order (%s)" % [how, own])
 				check(d[1] + "-rest" == seen.a[seen.a.find(d[2][0]) - 1], "%s: from the pose it waits in (%s)" % [how, seen.a.slice(0, seen.a.find(d[2][0]) + 1)])
 				check(DragonPairs.CLIPS[n] in seen.b and seen.faces.size() == 1, "%s: the dragon does its own" % how)
-				check(seen.drift <= 12.0 and seen.jump <= 45.0, "%s: it keeps its place (%.0f px) and never jumps (%.0f px)" % [how, seen.drift, seen.jump])
+				check(seen.drift <= 30.0 and seen.jump <= 45.0, "%s: it keeps its place (%.0f px) and never jumps (%.0f px)" % [how, seen.drift, seen.jump])
 				check(seen.props == sc.get("props", []).size(), "%s: the props come (%d)" % [how, seen.props])
+				for i in 90:                                      # the panda finishes getting up from the fire
+					a.critter.tick(dt)
 				check(not a.critter.paired and not b.critter.paired and a.critter.scene == "" and a.track.get_parent() == a.spin, "%s: both let go (%s)" % [how, a.critter.scene])
 				a.queue_free()
 				b.queue_free()

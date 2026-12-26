@@ -23,7 +23,9 @@ ROAD = ['#FF9DB5', '#FFC59A', '#FFE9A0', '#A9EBC0', '#9FD0FF', '#C9A9FF']
 LIFE, WIDE = 1.25, 30.0                                                  # s a piece of the road lasts; px across at full size
 STARS = ['#FFF3C4', '#FFFFFF', '#FFC9DE', '#CBB5FF', '#BFE3FF']
 # where its hooves are: s from the start of the flight, px from the left, px over the floor, how big (it comes from far away)
-WAY = [(0.0, 96, 306, 0.16), (0.54, 150, 262, 0.34), (1.07, 232, 206, 0.56), (1.61, 322, 190, 0.78), (2.14, 412, 160, 0.94), (2.68, 486, 74, 1.0), (3.2, 536, 26, 1.0)]
+WAY = [(0.0, 96, 300, 0.16), (0.54, 140, 262, 0.34), (1.07, 208, 206, 0.56), (1.61, 290, 178, 0.78), (2.14, 372, 134, 0.94), (2.68, 448, 74, 1.0), (3.2, 508, 22, 1.0), (3.54, 540, 0, 1.0)]
+DROP = 0.86                                                              # the clip that brings it down, to the road's end on the floor
+TIP = 0.8                                                                # how much of the road's slope it tips with
 
 
 def way(t):
@@ -54,7 +56,7 @@ class Show:
             t = GLINT + FLIGHT * i / 150 + 0.1
             x, y, s = way(t - GLINT)
             self.dust.append((t + rnd.uniform(0.25, 1.0), x + rnd.uniform(-6, 6), y - rnd.uniform(-8, 26) * s, rnd.uniform(-16, 10), rnd.uniform(-34, -6), rnd.uniform(1.6, 4.2) * (0.5 + s / 2), rnd.choice(STARS), rnd.uniform(0.5, 1.1)))
-        self.down = GLINT + FLIGHT + 0.86                                # it lands
+        self.down = GLINT + FLIGHT + DROP                                # it lands
         x = WAY[-1][1] + 4
         for i in range(34):                                              # and as it lands
             a, v = math.pi * (i + rnd.random()) / 34, rnd.uniform(70, 175)
@@ -78,12 +80,13 @@ class Show:
         if t < FLIGHT:
             x, y, s = way(t)
             ax, ay, _ = way(t + 0.06)
-            return 'fly', t, x, y, s, -0.55 * math.degrees(math.atan2(ay - y, max(1.0, ax - x)))
+            return 'fly', t, x, y, s, -TIP * math.degrees(math.atan2(ay - y, max(1.0, ax - x)))
         u = t - FLIGHT
-        x0, y0, _ = way(FLIGHT)
-        if u < 1.4:                                                      # the clip brings it down by its own HIGH; the rest of the way is ours
-            k = float(K.ease(min(1.0, u / 0.86)))
-            return 'fly-out', u, x0 + (WAY[-1][1] - x0) * math.sin(min(1.0, u / 0.86) * math.pi / 2), y0 * (1 - k), 1.0, 16.0 * (1 - k) * (1 - u / 1.4)
+        if u < 1.4:                                                      # still on the road, right down to its end
+            x, y, _ = way(t)
+            ax, ay, _ = way(FLIGHT + 0.06)
+            bx, by, _ = way(FLIGHT)
+            return 'fly-out', u, x, y, 1.0, -TIP * math.degrees(math.atan2(ay - by, ax - bx)) * (1 - float(K.ease(min(1.0, u / DROP))))
         for n, T in rows:
             if u < T:
                 return n, u, WAY[-1][1], 0.0, 1.0, 0.0
@@ -97,9 +100,9 @@ class Show:
         d.line((0, floor, W * z, floor), fill=(96, 86, 112, 255))
         fx = Image.new('RGBA', im.size)
         g = ImageDraw.Draw(fx)
-        # the road, from its oldest piece to just ahead of its hooves
+        # the road, from its oldest piece to a body's length ahead of its hooves
         u = t - GLINT
-        n0, n1, step = u - LIFE, min(u + 0.10, FLIGHT + 0.62), 1 / 60
+        n0, n1, step = u - LIFE, min(u + 0.12 + 0.42 * way(u)[2], FLIGHT + DROP) if u > 0 else 0, 1 / 60
         cells = []
         q = max(0.0, n0)
         while q < n1:
@@ -112,7 +115,7 @@ class Show:
             nx, ny = -(ay - y), ax - x
             L = math.hypot(nx, ny) or 1.0
             old = max(0.0, min(1.0, (u - q) / LIFE))
-            new = math.sqrt(1 - (1 - min(1.0, (n1 - q) / 0.14)) ** 2)           # its front is round
+            new = math.sqrt(1 - (1 - min(1.0, (n1 - q) / 0.24)) ** 2)           # its front is round
             k = WIDE * s * (1 - 0.55 * old ** 2) * new                     # it opens under the hooves and thins to a thread behind
             mid = WIDE * s * 0.5 - 1.0 * s                                 # it narrows about its middle
             rows.append((x - nx / L * (mid - k / 2), y - ny / L * (mid - k / 2), nx / L * k, ny / L * k, (1 - old) ** 0.7 * min(1.0, 0.25 + new)))

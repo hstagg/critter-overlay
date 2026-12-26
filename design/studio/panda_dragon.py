@@ -25,7 +25,7 @@ def clip(name, pose, T, a=None, b=None, **k):
 NEAR = 26.0                                                              # each of its two shuffles
 SHUF = (2.86, 3.30)
 go = lambda t: (NEAR * sum(float(K.ease((t - s) / 0.22)) for s in SHUF), 13 * sum(math.sin(math.pi * min(1.0, max(0.0, (t - s) / 0.22))) for s in SHUF))
-COLD = root(but(SIT, yaw=12.0, hyaw=20.0, chest=(0, 88, 2), head=(0, 126, 22), hpitch=-5.0, broad=1.40, elbow=(1.0, -0.6, 0.2), lid_l=0.22, lid_r=0.22, ear_l=-14.0, ear_r=-14.0, **pair('f', (17, 78, 44), p=-60.0)))
+COLD = root(but(SIT, yaw=12.0, hyaw=20.0, chest=(0, 88, 2), head=(0, 126, 22), hpitch=-5.0, broad=1.40, elbow=(1.0, -0.6, 0.2), look=(1.0, -2.5), ear_l=-14.0, ear_r=-14.0, **pair('f', (17, 70, 46), p=-60.0)))
 WARM = root(but(SIT, yaw=58.0, hyaw=30.0, hpitch=2.0, chest=(0, 95, 9), chest_p=78.0, head=(2, 136, 23), look=(2.0, -1.0), elbow=(1.0, -0.9, 0.2), fl=(20, 74, 92), fr=(-24, 66, 92), fl_p=70.0, fr_p=70.0))
 UP = dict(lean=0.0, hip=(0, 49, -13), chest=(1, 97, 6), head=(2, 141, 24), broad=1.36)
 DOWN = dict(hip=(0, 41, -14), chest=(1, 87, 7), head=(3, 128, 28), broad=1.52)

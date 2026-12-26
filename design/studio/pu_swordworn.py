@@ -95,7 +95,7 @@ def panda(mod, clip, k, rs):
 # --- the unicorn ---------------------------------------------------------------------------------------------------------
 FRONT, BESIDE = (v3(0, 46, 126), v3(0, 0.80, 0.60)), (v3(64, 72, 44), v3(0.30, 0.95, 0.0))      # side on, and facing us: from its middle on the ground
 ABOVE = v3(0, 176, -58), v3(0, 0.30, -1.0)                                # over its back
-LAID = v3(20, 9, 96), v3(1.0, 0.06, 0.1)
+LAID = v3(20, 27, 96), v3(1.0, 0.06, 0.1)
 
 
 def _floats(r, spot, bob):

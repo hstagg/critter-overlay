@@ -25,8 +25,9 @@ const REAR := GLINT + FLIGHT + 1.4     # when it goes up on its hind legs
 const END := REAR + 2.8
 const CLIPS := ["fly", "fly", "fly-out", "prance", "hello"]
 # Where its hooves are: s from the start of the flight, px from the left, px over the floor, how big.
-const WAY := [[0.0, 56, 306, 0.16], [0.54, 110, 262, 0.34], [1.07, 192, 206, 0.56], [1.61, 282, 190, 0.78], [2.14, 372, 160, 0.94], [2.68, 446, 74, 1.0], [3.2, 496, 26, 1.0]]
-const HOME := 496.0                    # where it lands
+const WAY := [[0.0, 56, 300, 0.16], [0.54, 100, 262, 0.34], [1.07, 168, 206, 0.56], [1.61, 250, 178, 0.78], [2.14, 332, 134, 0.94], [2.68, 408, 74, 1.0], [3.2, 468, 22, 1.0], [3.54, 500, 0, 1.0]]
+const TIP := 0.8                       # how much of the road's slope it tips with
+const HOME := 500.0                    # where it lands
 const ROAD := ["#FF9DB5", "#FFC59A", "#FFE9A0", "#A9EBC0", "#9FD0FF", "#C9A9FF"]
 const LIFE := 1.25                     # s a piece of the road lasts
 const WIDE := 30.0
@@ -184,14 +185,10 @@ func _put(s: float) -> void:
 	var lean := 0.0
 	if s < FLIGHT:
 		var q := spot(s + 0.06)
-		lean = -0.55 * atan2(q.y - p.y, maxf(1.0, q.x - p.x))
-	else:
-		var u := minf(1.0, (s - FLIGHT) / DROP)
-		var e := smoothstep(0.0, 1.0, u)
-		p = spot(FLIGHT)
-		p = Vector3(p.x + (HOME - p.x) * sin(u * PI / 2.0), p.y * (1.0 - e), 1.0)
-		size = 1.0
-		lean = deg_to_rad(16.0) * (1.0 - e)
+		lean = -TIP * atan2(q.y - p.y, maxf(1.0, q.x - p.x))
+	else:                                # still on the road, right down to its end
+		var q := spot(FLIGHT + 0.06) - spot(FLIGHT)
+		lean = -TIP * atan2(q.y, q.x) * (1.0 - smoothstep(0.0, DROP, s - FLIGHT))
 	var c = host.critter
 	var feet := _on_stage(p.x, p.y)
 	if s < FLIGHT + DROP + 0.1:
@@ -225,9 +222,9 @@ func _scatter() -> void:
 
 
 func _draw_back(on: Node2D) -> void:
-	# The road, from its oldest piece to just ahead of its hooves, in one go: its six colours, and a soft edge each side.
+	# The road, from its oldest piece to a body's length ahead of its hooves, in one go: its six colours, and a soft edge each side.
 	var s := t - GLINT
-	var to := minf(s + 0.10, FLIGHT + 0.62)
+	var to := minf(s + 0.12 + 0.42 * spot(s).z, FLIGHT + DROP) if s > 0.0 else 0.0
 	var pts := PackedVector2Array()
 	var cols := PackedColorArray()
 	var idx := PackedInt32Array()
@@ -238,7 +235,7 @@ func _draw_back(on: Node2D) -> void:
 		var n := spot(q + 0.02) - p
 		var up := Vector2(-n.y, n.x).normalized()
 		var old := clampf((s - q) / LIFE, 0.0, 1.0)
-		var fresh := sqrt(1.0 - pow(1.0 - minf(1.0, (to - q) / 0.14), 2.0))         # its front is round
+		var fresh := sqrt(1.0 - pow(1.0 - minf(1.0, (to - q) / 0.24), 2.0))         # its front is round
 		var w := WIDE * p.z * (1.0 - 0.55 * old * old) * fresh
 		var a := pow(1.0 - old, 0.7) * minf(1.0, 0.25 + fresh) * 0.92
 		var top := Vector2(p.x, p.y) - up * ((WIDE * 0.5 - 1.0) * p.z - w * 0.5)

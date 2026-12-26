@@ -97,7 +97,7 @@ def nibbling(t):
     v = bump(t, 0.08, 0.68) + bump(t, 0.88, 1.48)
     c = sum(math.sin(TAU * (t - a) / 0.6) * bump(t, a, a + 0.6) for a in (0.08, 0.88))
     peep = -hold(t, 0.68, 0.90, 0.07)
-    return dict(lid_l=peep, lid_r=peep, tongue=min(1.0, 1.3 * v), mouth=0.12 * v, head=(0, -8 * c, 0), hpitch=-7 * c)
+    return dict(lid_l=peep, lid_r=peep, tongue=min(0.6, 0.9 * v), mouth=0.12 * v, head=(0, -8 * c, 0), hpitch=-7 * c)
 
 
 def leaning(t):

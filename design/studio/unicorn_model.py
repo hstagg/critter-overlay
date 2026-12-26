@@ -285,7 +285,7 @@ def model(p, version=''):
                     anchors=dict(paw=hooves['fr'][0] + v3(0, 6, 0), mouth=H + R @ v3(0, -26, 75), scruff=W(chest + up2 * 34) - R @ v3(0, 0, 20), tail=bones[-1], horn=hb + hd * 25, tip=tip),
                     neck=(W(chest * 0.5 + v3(p['head']) * 0.5), B @ K.aim(up2), 24), chest=(W(chest) + B @ Lc @ v3(0, -12, 24), B @ Lc, 24), grip=(*hooves['fr'], 9))
     s.face = K.Face(H, R, SKULL, EYES, mouth=MOUTH, marks=[('#F2A3B3', NOSE, 4.3)], mouth_at=(0.0, -28.0 - 5.0 * p['mouth']), muzzle=38.0, lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
-                    mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'], brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']))
+                    mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'], brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']), gone=lambda sd: _hidden(s.face, sd))
     y, near = s.face.yaw, -1 if s.face.yaw > 0 else 1
     k = min(1.0, max(0.0, (56 - abs(y)) / 20)) if abs(y) < 118 else 1.0      # side-on, its smile slides round to the near side, or it ends in a hook, and its nose to the tip
     if k < 1:
@@ -302,9 +302,14 @@ def _reach(top, ank, la, lb, pole):
 LASH = ((-0.8, -0.62, -7, -4), (-0.3, -0.98, -4, -8), (0.3, -1.0, 1, -9))
 
 
+def _hidden(f, sd):
+    """Its far eye goes from whole to hidden, behind the bridge of its nose: for a picture or two in a turn it was a sliver on the edge of its face."""
+    return 46 < abs(f.yaw) < 118 and sd == (1 if f.yaw > 0 else -1)
+
+
 def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     """Tall and dark, a lit iris in its upper half, a small star among the shines, three lashes at the outer corner."""
-    if wd < 0.24:                                                        # nearly edge on: gone, not a row of dashes
+    if wd < 0.24 or _hidden(f, sd):                                      # nearly edge on: gone, not a row of dashes
         return
     w = cv.window(q[0] - 40, q[1] - 40, q[0] + 40, q[1] + 40)
     if w is None:

@@ -398,7 +398,7 @@ clip('sneeze', seat([
 # --- the bow of a stretch ---------------------------------------------------------------------------------------------------------------------------------------
 clip('stretch', act(2.3, [
     (0, STAND), (0.20, dict(hip=(0, 62, -27), chest=(0, 65, 25), head=(0, 140, 57), hpitch=9.0, ear_l=8.0, ear_r=8.0)), (0.52, dict(hip=(0, 63, -34), hip_p=-9.0, chest=(0, 54, 19), chest_p=-11.0, head=(0, 108, 60), hpitch=6.0, fl=(13, 0, 62), fr=(-13, 0, 58), lid_l=0.5, lid_r=0.5)),
-    (0.84, STRETCH), (1.12, dict(mouth=0.65, hpitch=20.0, chest=(0, 43, 14))), (1.36, dict(mouth=0.0)), (1.56, dict(hip=(0, 62, -30), hip_p=-5.0, chest=(0, 57, 24), chest_p=-6.0, head=(0, 122, 62), hpitch=4.0, belly=-2.0, lid_l=0.4, lid_r=0.4, happy=0.0, ear_l=0.0, ear_r=0.0, fl=STAND['fl'], fr=STAND['fr'])),
+    (0.84, STRETCH), (1.12, dict(mouth=0.40, hpitch=20.0, chest=(0, 43, 14))), (1.36, dict(mouth=0.0)), (1.56, dict(hip=(0, 62, -30), hip_p=-5.0, chest=(0, 57, 24), chest_p=-6.0, head=(0, 122, 62), hpitch=4.0, belly=-2.0, lid_l=0.4, lid_r=0.4, happy=0.0, ear_l=0.0, ear_r=0.0, fl=STAND['fl'], fr=STAND['fr'])),
     (1.84, dict(hip=(0, 63, -25), chest=(0, 63, 27), hip_p=-1.0, chest_p=-1.0, head=(0, 138, 61), hpitch=8.0, lid_l=0.0, lid_r=0.0, tail=(46.0, 0.0))), (2.3, STAND)],
     dict(fr=[(0.18, 0.42, 9), (1.34, 1.54, 8)], fl=[(0.30, 0.52, 9), (1.46, 1.66, 8)], br=[(1.60, 2.16, [(1.72, (-13, 9, -52), -58), (1.92, (-13, 12, -62), -76), (2.04, (-13, 8, -44), -36)])], bl=[(2.02, 2.18, 4)]),
     lag=EARS, over=lambda t: dict(tail=(0.0, 9 * wave(t, 0.8, 1.4, 2)), hip=(0, 0.6 * wave(t, 1.05, 1.3, 2), 0))), 2.3, 'stand', 'stand', fps=30)

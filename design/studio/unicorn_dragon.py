@@ -33,9 +33,9 @@ greet = act(1.70, [(0, STAND), (0.18, dict(PRICK, hyaw=30.0, head=(0, 141, 55), 
 clip('aurora-greet', greet, 1.70, 'stand', 'stand', fps=30)
 _t = BASE['turn'].pose
 def turning(t):
-    """Round, and a look back over its shoulder at what is coming."""
-    k = hold(t, 0.62, 1.06, 0.14)
-    return add(_t(min(1.45, t * QUICK)), dict(hyaw=80 * k, head=(0, 3 * k, -4 * k), hpitch=5 * k, look=(2.0 * k, 0), ear_l=12 * k, ear_r=12 * k))
+    """Round, its head the last to come: its eyes stay on what is coming behind it."""
+    k = float(K.ease((t - 0.36) / 0.20)) * (1 - float(K.ease((t - 0.70) / 0.40)))
+    return add(_t(min(1.45, t * QUICK)), dict(hyaw=50 * k, head=(0, 3 * k, -4 * k), hpitch=5 * k, look=(2.5 * k, 0), ear_l=12 * k, ear_r=12 * k))
 
 
 clip('aurora-turn', turning, 1.1, 'stand', 'back', still=True, fps=30)
@@ -56,7 +56,7 @@ POSES['ride'] = dict(RIDE, **blown(0.0, 1.4))
 
 # --- 2.8 to 4.4: the leap (it leaves the ground at 3.13 and is on the dragon's back at 3.75), and finding its feet there -----------------------
 AWAY = dict(dict(hip=(0, 62, -26), hip_p=2.0, chest=(0, 67, 25), chest_p=6.0, head=(0, 138, 57), hpitch=6.0, ear_l=-14.0, ear_r=-14.0, floor=0.0), **feet((36, 46), (16, -40), fp=-56.0, bp=-60.0))
-clip('aurora-up', seat([(0, STAND), (0.10, dict(PRICK, look=(0.0, 0.0), wide=1.06)), (0.24, dict(CROUCH)), (0.33, dict(LAUNCH, floor=0.2, **feet((6, 38), (0, -35.5), lag=4.5, fp=-30.0))), (0.46, dict(AWAY, mouth=0.4, tail=(40.0, 0.0))), (0.62, dict(AWAY, mouth=0.4, hip=(0, 66, -24), chest=(0, 63, 27), chest_p=-2.0, head=(0, 128, 62), hyaw=-44.0, hpitch=-10.0, look=(-1.5, -3.0), **feet((44, 38), (30, -30), fp=-74.0, bp=-66.0))),
+clip('aurora-up', seat([(0, STAND), (0.10, dict(PRICK, look=(0.0, 0.0), wide=1.06)), (0.24, dict(CROUCH)), (0.33, dict(LAUNCH, floor=0.2, **feet((6, 38), (0, -35.5), lag=4.5, fp=-30.0))), (0.46, dict(AWAY, mouth=0.4, tail=(40.0, 0.0))), (0.62, dict(AWAY, mouth=0.4, hip=(0, 66, -24), chest=(0, 63, 27), chest_p=-2.0, head=(0, 128, 62), hyaw=14.0, hpitch=-9.0, look=(-1.0, -3.0), **feet((44, 38), (30, -30), fp=-74.0, bp=-66.0))),
                         (0.82, dict(REACH_, hyaw=36.0, floor=0.0, mouth=0.0, fl=(17, 14, 44), fr=(-17, 14, 36), bl=(19, 16, -38), br=(-19, 16, -29), fl_p=-14.0, fr_p=-14.0, bl_p=-44.0, br_p=-44.0)), (0.95, dict(RIDE, mouth=0.0, wide=1.12, look=(0.0, 0.0))), (1.03, dict(hip=(0, 42, -30), chest=(0, 48, 23), head=(0, 116, 54), hpitch=0.0, fat=1.04)),
                         (1.18, dict(hip=(0, 56, -29), chest=(0, 62, 21), head=(-4, 139, 46), hpitch=11.0, hroll=7.0, lean=4.0, fat=1.0)), (1.34, dict(hip=(0, 50, -30), chest=(0, 57, 22), head=(4, 131, 50), hroll=-5.0, lean=-3.0, wide=1.0)), (1.6, dict(RIDE, hroll=0.0, lean=0.0))],
                        over=lambda t: (lambda k, b: {q: tuple(k * v for v in b[q]) for q in b})(float(K.ease((t - 0.85) / 0.75)), blown(t - 1.6, 1.4))), 1.6, 'stand', 'ride', still=True, fps=30)
