@@ -62,6 +62,10 @@
 #   fresh   uninstalled, the data wiped, installed new: it starts, on a new
 #           save, with no script error
 #
+# tour, arrive and restore watch the screen, and are only as good as their
+# captures are many: with fewer than 10 a second, or 5 in any one look, the
+# row fails and says so (Too-Few).
+#
 # The rows wipe Critter Overlay's data on this machine, so the script runs
 # only as the VM's tester account.
 param(
@@ -85,6 +89,19 @@ Set-Content $results "release check of $Version, updating from $From, $(Get-Date
 function Say([string]$row, [bool]$ok, [string]$detail) {
     if (-not $ok) { $script:failed += $row }
     "{0} {1} {2,-6} {3}" -f (Get-Date -Format HH:mm:ss), $(if ($ok) { "PASS" } else { "FAIL" }), $row, $detail | Add-Content $results
+}
+
+function Too-Few([int[]]$got, [double[]]$took) {
+    # Captures and seconds of each look at the screen. What shows for one frame
+    # can come and go between two captures. A quiet VM gives 15 to 28 a second;
+    # with its host busy it was 2 (2026-12-26), which is no reason to say that
+    # nothing was wrong.
+    $rates = @(for ($i = 0; $i -lt $got.Count; $i++) { $got[$i] / $took[$i] })
+    if ($rates.Count -eq 0) { return "" }         # it never got to look: the row says why
+    $all = ($got | Measure-Object -Sum).Sum / ($took | Measure-Object -Sum).Sum
+    $least = ($rates | Measure-Object -Minimum).Minimum
+    if ($all -ge 10 -and $least -ge 5) { return "" }
+    "; TOO FEW CAPTURES TO GO BY: {0:0.0} a second, {1:0.0} in the worst look, and it takes 10 and 5. Something kept the VM busy: run the check again when it and its host are quiet, and if it is the same then, look at the game" -f ([math]::Floor($all * 10) / 10), ([math]::Floor($least * 10) / 10)
 }
 
 function Entries {
@@ -529,7 +546,9 @@ try {
     $p = Start-Process (AppExe) -ArgumentList "--", "--settings-tour=$tour", "--settings=$Kit\tour-settings.json", "--save=$Kit\tour-economy.json" `
         -RedirectStandardOutput "$Kit\tour.log" -RedirectStandardError "$Kit\tour.err" -PassThru
     $null = $p.Handle
+    $sw = [Diagnostics.Stopwatch]::StartNew()
     $box = [CritterScreen]::Black($p, 6 * 60) -split " "
+    $few = Too-Few $box[0] $sw.Elapsed.TotalSeconds
     $done = $p.WaitForExit(10000)
     if (-not $done) { $p.Kill() }
     $out = @(Get-Content "$Kit\tour.log", "$Kit\tour.err" -ErrorAction SilentlyContinue)
@@ -541,8 +560,8 @@ try {
     # 20,000 pixels is a square 141 across. The least of the black boxes was
     # 110,000 (the room the Studio gains at Maximise); a healthy tour has under 10.
     $black = [int]$box[1] -ge 20000
-    $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $painted -ge 10 -and $inFile -and -not $black -and [int]$box[0] -ge 100
-    Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures; $($box[0]) captures of the screen, $(if ($black) { "a window was a black box: $($box[1]) pixels at $($box[2]) s" } else { 'no window was a black box' }); $painted checks that Settings and the Studio have their own paint colour$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
+    $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $painted -ge 10 -and $inFile -and -not $black -and $few -eq ""
+    Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures; $($box[0]) captures of the screen, $(if ($black) { "a window was a black box: $($box[1]) pixels at $($box[2]) s" } else { 'no window was a black box' }); $painted checks that Settings and the Studio have their own paint colour$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })$few"
     Stop-App
 
     # --- boot ---------------------------------------------------------------
@@ -557,7 +576,7 @@ try {
 
     # --- arrive -------------------------------------------------------------
     Stop-App
-    $arrived = 0; $captures = 0; $worst = 0; $worstIs = ""
+    $arrived = 0; $got = @(); $took = @(); $worst = 0; $worstIs = ""
     foreach ($i in 1, 2) {
         Remove-Item "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
         '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\arrive-settings.json" -Encoding ascii
@@ -566,17 +585,20 @@ try {
         $p = Start-Process (AppExe) -ArgumentList $flags `
             -RedirectStandardOutput "$Kit\arrive.log" -RedirectStandardError "$Kit\arrive.err" -PassThru
         $null = $p.Handle
+        $sw = [Diagnostics.Stopwatch]::StartNew()
         $f = [CritterScreen]::Flat(8.0) -split " "
+        $got += [int]$f[0]; $took += $sw.Elapsed.TotalSeconds
         if (-not $p.WaitForExit(20000)) { $p.Kill() }
         Stop-App
         $arrived += @(Get-Content "$Kit\arrive.log" -ErrorAction SilentlyContinue | Where-Object { $_ -match "^SIGHTING kitten rare" }).Count
-        $captures += [int]$f[0]
         if ([int]$f[1] -gt $worst) { $worst = [int]$f[1]; $worstIs = "$($f[1]) pixels changed by ($($f[2]), $($f[3]), $($f[4])) at $($f[5]) s of start $i" }
     }
     # 2,000 pixels is a square 45 across. A blank critter window is 57,600, and the
     # blank square the app used to flash in the screen's corner at start-up 4,096.
-    $ok = $arrived -eq 8 -and $captures -ge 100 -and $worst -lt 2000
-    Say "arrive" $ok "$arrived of 8 critters arrived in two starts (Settings opening in the second), $captures captures of the screen; $(if ($worst -lt 2000) { 'no window showed blank' } else { 'a window showed blank: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 2000) { ' (the largest flat change: ' + $worstIs + ')' })"
+    $captures = ($got | Measure-Object -Sum).Sum
+    $few = Too-Few $got $took
+    $ok = $arrived -eq 8 -and $few -eq "" -and $worst -lt 2000
+    Say "arrive" $ok "$arrived of 8 critters arrived in two starts (Settings opening in the second), $captures captures of the screen; $(if ($worst -lt 2000) { 'no window showed blank' } else { 'a window showed blank: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 2000) { ' (the largest flat change: ' + $worstIs + ')' })$few"
 
     # --- restore ------------------------------------------------------------
     Stop-App
@@ -587,7 +609,7 @@ try {
     $null = $p.Handle
     $null = Wait-Until { [CritterWin]::Wide([uint32]$p.Id, 600) -gt 0 } 20
     Start-Sleep -Seconds 6                         # the critters are out
-    $back = 0; $captures = 0; $worst = 0; $boxes = 0
+    $back = 0; $got = @(); $took = @(); $worst = 0; $boxes = 0
     foreach ($i in 1..8) {
         $h = [CritterWin]::Find([uint32]$p.Id, "Critter Overlay", 600)
         if ($h -eq [IntPtr]::Zero) { break }
@@ -595,17 +617,20 @@ try {
         Start-Sleep -Milliseconds 1500
         $down = [CritterWin]::IsIconic($h)
         [CritterWin]::Later($h, 9, 700)            # SW_RESTORE, 0.7 s into the captures
+        $sw = [Diagnostics.Stopwatch]::StartNew()
         $b = [CritterScreen]::Black($p, 3.0) -split " "
+        $got += [int]$b[0]; $took += $sw.Elapsed.TotalSeconds
         if ($down -and [CritterWin]::Wide([uint32]$p.Id, 600) -gt 0) { $back++ }
-        $captures += [int]$b[0]
         # 20,000 pixels as in the tour row; Settings is some 700,000.
         if ([int]$b[1] -ge 20000) { $boxes++ }
         if ([int]$b[1] -gt $worst) { $worst = [int]$b[1] }
     }
     $err = @(Get-Content "$Kit\restore.log", "$Kit\restore.err" -ErrorAction SilentlyContinue | Where-Object { $_ -match "SCRIPT ERROR" })
     Stop-App
-    $ok = $back -eq 8 -and $captures -ge 100 -and $boxes -eq 0 -and $err.Count -eq 0
-    Say "restore" $ok "Settings minimised and brought back from outside $back of 8 times with 30 critters out, $captures captures of the screen; $(if ($boxes -eq 0) { 'never a black box' } else { "a black box $boxes times, the largest $worst pixels" })$(if ($err.Count -gt 0) { '; ' + $err[0] })"
+    $captures = [int]($got | Measure-Object -Sum).Sum
+    $few = Too-Few $got $took
+    $ok = $back -eq 8 -and $few -eq "" -and $boxes -eq 0 -and $err.Count -eq 0
+    Say "restore" $ok "Settings minimised and brought back from outside $back of 8 times with 30 critters out, $captures captures of the screen; $(if ($boxes -eq 0) { 'never a black box' } else { "a black box $boxes times, the largest $worst pixels" })$(if ($err.Count -gt 0) { '; ' + $err[0] })$few"
 
     # --- film ---------------------------------------------------------------
     Stop-App
