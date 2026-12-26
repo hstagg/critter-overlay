@@ -69,7 +69,11 @@ func _top() -> Control:
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(gap)
 		_field = K.text_field(by.get("words", ""), "Find a page", 40, func(t: String):
-			by["words"] = t
+			if by.keys() != ["words"] and _asked():   # Find looks in the whole book, whatever was picked
+				by = {"words": t}
+				w.rebuild.call_deferred(false)
+				return
+			by = {"words": t} if t != "" else {}
 			_list_y = 0
 			_lay_lines(_in_list())
 			_sc.scroll_vertical = 0
@@ -95,8 +99,16 @@ func _open(page: String) -> void:
 
 
 func _ask(what: String, of: String) -> void:
-	# One of the ways to cut the wall down, put on or taken off.
-	if of == "":
+	# One of the ways to cut the wall down, put on or taken off. "Every page"
+	# takes all of them off; what was typed, or picked where it no longer
+	# shows, never stays behind unseen.
+	by.erase("words")
+	by.erase("ids")
+	if not _stamps_show() and what != "stamp":
+		by.erase("stamp")
+	if what == "chapter" and of == "":
+		by = {}
+	elif of == "":
 		by.erase(what)
 	else:
 		by[what] = of
@@ -104,12 +116,17 @@ func _ask(what: String, of: String) -> void:
 	w.rebuild(false)
 
 
+func _stamps_show() -> bool:
+	# Whether the stamp asked for can be seen, and changed, beside the others.
+	return false
+
+
 func _chapters() -> Control:
 	var h := HFlowContainer.new()
 	h.add_theme_constant_override("h_separation", 5)
 	h.add_theme_constant_override("v_separation", 6)
 	for ch in [["", "Every page"]] + Book.CHAPTERS:
-		var b := K.chip(ch[1], by.get("chapter", "") == ch[0], func(): _ask("chapter", ch[0]))
+		var b := K.chip(ch[1], by.get("chapter", "") == ch[0] if ch[0] != "" else not _asked(), func(): _ask("chapter", ch[0]))
 		b.set_meta("book", "chapter:" + ch[0])
 		for k in ["normal", "hover", "pressed"]:   # all seven on one line
 			var snug: StyleBox = b.get_theme_stylebox(k).duplicate()
@@ -291,6 +308,9 @@ func _lay_lines(found: Array) -> void:
 	if not _asked():
 		_lines.append({"y": 0, "high": _sum_high(), "sum": true})
 		y = _sum_high() + AFTER
+	elif by.get("words", "") == "":
+		_lines.append({"y": 0, "high": TITLE + 6, "told": found.size()})
+		y = TITLE + 6 + AFTER
 	var of := _groups(found)
 	if _across == 4 and of.size() > 1 and of[0][0] == "New" and of[1][2].any(func(p): return not seen().has(p.id)) and of[0][2].size() <= 2:
 		# One or two new pages leave room beside them for those to see next.
@@ -304,9 +324,12 @@ func _lay_lines(found: Array) -> void:
 		_lines.append({"y": y, "high": TITLE, "head": g[0], "note": g[1], "ask": g[3]})
 		y = _lay_group(g[2], y + TITLE, g[0] == NOW) + AFTER
 	if found.is_empty():
+		var top := y
 		var why := "No page like that. Try a critter, or what it does." if by.get("words", "") != "" else "None left here." if by.get("seen", "") == "not" else "None yet."
-		_rows.add_child(K.margins(UI.wrap(why, 15, K.c.ink2, 460), 4, 12, 0, 0))
-		y = 80
+		var say := K.margins(UI.wrap(why, 15, K.c.ink2, 460), 4, 12, 0, 0)
+		say.position.y = top
+		_rows.add_child(say)
+		y += 80
 	_rows.custom_minimum_size.y = y
 
 
@@ -324,7 +347,7 @@ func _line(l: Dictionary) -> Control:
 		n.position = Vector2(l.x, l.y)
 		n.size = Vector2(l.wide, l.high)
 		return n
-	n = _sum() if l.has("sum") else _title(l)
+	n = _sum() if l.has("sum") else _told(l.told) if l.has("told") else _title(l)
 	if l.has("x"):
 		n.position = Vector2(l.x, l.y)
 		n.size = Vector2(l.wide, l.high)
@@ -333,6 +356,32 @@ func _line(l: Dictionary) -> Control:
 	n.offset_top = l.y
 	n.offset_bottom = l.y + l.high
 	return n
+
+
+func _told(n: int) -> Control:
+	# What the wall was cut down to, in words, and the way back to all of it.
+	var c := K.c
+	var says := []
+	if by.has("ids"):
+		says.append("New pages")
+	if by.get("stamp", "") != "":
+		says.append("%s stamps" % str(by.stamp).capitalize())
+	if by.get("critter", "") != "":
+		says.append(Collection.species_name(by.critter))
+	if by.get("chapter", "") != "":
+		says.append(Book.chapter_name(by.chapter))
+	if by.get("seen", "") in ["seen", "not"]:
+		says.append("seen" if by.seen == "seen" else "not seen yet")
+	var h := K.hbox(10)
+	h.add_child(UI.label(", ".join(says), 15, c.ink, 800))
+	h.add_child(UI.label(_of_n(n), 13, c.ink2, 700))
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(gap)
+	var all := K.button("Show every page", "bq", "close", true, func(): _ask("chapter", ""))
+	all.set_meta("book", "every")
+	h.add_child(all)
+	return K.margins(h, 2, 0, 0, 4)
 
 
 func _title(l: Dictionary) -> Control:

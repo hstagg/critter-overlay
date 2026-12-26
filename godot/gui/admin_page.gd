@@ -482,6 +482,8 @@ func _book_card() -> Control:
 	for e in [["Tick it", "tick"], ["Tick it at its best", "best"], ["Tick every page", "all"],
 			["Clear the book", "clear"], ["Put my own book back", "back"], ["Its notes", "note"], ["Make it 400 pages", "big"]]:
 		r.add_child(K.button(e[0], "bs", "", true, func(): A().book(e[1], Book.pages()[book_i].id if e[1] in ["tick", "best"] else "")))
+	r.add_child(UI.label("Layout", 13, K.c.ink2, 700))
+	r.add_child(K.dropdown(A().BOOK_LAYOUTS.map(func(l): return l[0]), A().book_layout(), func(i): A().set_book_layout(i)))
 	return _panel(r)
 
 

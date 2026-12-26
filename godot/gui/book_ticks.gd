@@ -75,6 +75,23 @@ func _filters() -> Control:
 	return h
 
 
+func _stamps_show() -> bool:
+	return true
+
+
+func _told(n: int) -> Control:
+	# The narrow list: how many, and the way back. What was picked shows above it.
+	var h := K.hbox(10)
+	h.add_child(UI.label(_of_n(n), 14, K.c.ink, 800))
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(gap)
+	var all := K.button("Show every page", "bq", "close", true, func(): _ask("chapter", ""))
+	all.set_meta("book", "every")
+	h.add_child(all)
+	return K.margins(h, 8, 0, 0, 4)
+
+
 func _few() -> int:
 	return 6
 

@@ -555,6 +555,21 @@ func window_churn(rounds := 10) -> void:
 				p.made, p.reused, p.spare.size(), tp.made, tp.reused, p.made + tp.made - made_before]))
 
 
+# The Behaviour Book's three layouts, to try one beside another. The player
+# build carries only the one settings_pages.gd starts with.
+const BOOK_LAYOUTS := [["Open book", "res://gui/book_page.gd"], ["Picture cards", "res://gui/book_wall.gd"], ["Tick list", "res://gui/book_ticks.gd"]]
+
+
+func book_layout() -> int:
+	var now: String = main.settings_win.pages.book.get_script().resource_path
+	return maxi(BOOK_LAYOUTS.map(func(l): return l[1]).find(now), 0)
+
+
+func set_book_layout(i: int) -> void:
+	main.settings_win.pages.book = load(BOOK_LAYOUTS[i][1]).new(main.settings_win)
+	main.open_settings("book")
+
+
 const BOOK_KEPT := "user://book_before_admin.json"   # the player's own Behaviour Book, before Admin touched it
 
 

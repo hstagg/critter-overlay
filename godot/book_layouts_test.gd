@@ -1,0 +1,185 @@
+extends SceneTree
+## The Behaviour Book's other layouts (gui/book_wall.gd, gui/book_ticks.gd),
+## which the Admin page can put in the open book's place: each holds the same
+## pages, asked for in the same ways, and stays as quick at 400 of them.
+## Run: godot --headless --path godot --script res://book_layouts_test.gd
+
+const Kept := preload("res://ui_kept_test.gd")
+const Pages := preload("res://gui/settings_pages.gd")
+const Settings := preload("res://settings.gd")
+const Economy := preload("res://economy.gd")
+const Codes := preload("res://codes.gd")
+const Customs := preload("res://customs.gd")
+const Palette := preload("res://gui/palette.gd")
+const K := preload("res://gui/controls.gd")
+const Book := preload("res://book.gd")
+const Admin := preload("res://admin.gd")
+
+const ROOT := "user://book_layouts_test"
+var fails := 0
+var checks := 0
+var w
+var book
+var game
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		print("FAIL: ", what)
+
+
+func ids(of: Array) -> Array:
+	return of.map(func(p): return p.id)
+
+
+func listed() -> Array:
+	var out := {}   # once each: a page can be under New and in its chapter
+	for l in book._lines:
+		if l.has("page"):
+			out[l.page.id] = true
+	return out.keys()
+
+
+func same(a: Array, b: Array) -> bool:
+	a = a.duplicate()
+	b = b.duplicate()
+	a.sort()
+	b.sort()
+	return a == b
+
+
+func all_in(n: Node) -> Array:
+	var out := []
+	for ch in n.get_children():
+		if not ch.is_queued_for_deletion():
+			out.append(ch)
+			out.append_array(all_in(ch))
+	return out
+
+
+func tagged(what: String) -> Button:
+	for n in all_in(w):
+		if n is Button and str(n.get_meta("book", "")) == what:
+			return n
+	return null
+
+
+func press(what: String, called: String) -> void:
+	var b := tagged(what)
+	check(b != null, "%s: there is a button for %s" % [called, what])
+	if b != null:
+		b.pressed.emit()
+	await process_frame
+	await process_frame
+
+
+func _initialize() -> void:
+	await process_frame
+	DirAccess.make_dir_recursive_absolute(ROOT)
+	Customs.dir = ROOT.path_join("custom")
+	K.c = Palette.colours(true)
+	game = load("res://book_page_test.gd").Game.new()
+	game.settings = Settings.new()
+	game.settings.path = ROOT.path_join("settings.json")
+	game.codes = Codes.new()
+	game.codes.path = ROOT.path_join("codes.json")
+	game.economy = Economy.new()
+	game.economy.save_path = ROOT.path_join("economy.json")
+	w = Kept.Win.new()
+	w.main = game
+	w.pages = Pages.new(w)
+	root.add_child(w)
+	check(Admin.BOOK_LAYOUTS[0][1] == w.pages.book.get_script().resource_path, "Admin's first layout is the one the game starts with")
+	for size in [0, 400]:
+		if size > 0:
+			Admin.fill_book(size)
+		else:
+			Book.rebuild()
+		for l in Admin.BOOK_LAYOUTS.slice(1):
+			await _layout(l[0] + (" at %d" % size if size > 0 else ""), l[1])
+	Book.rebuild()
+	w.queue_free()
+	game.free()
+	preload("res://critters/dragon.gd").finish_reading()
+	print("book_layouts_test: %d checks, %d failed" % [checks, fails])
+	quit(1 if fails > 0 else 0)
+
+
+func _layout(called: String, script: String) -> void:
+	w.pages.book = load(script).new(w)
+	book = w.pages.book
+	# An empty book, a full one, and one begun.
+	for much in [0, 1, 2]:
+		var got := {}
+		for p in Book.pages():
+			if much == 1 or (much == 2 and int(p.n) % 3 != 0):
+				got[p.id] = {"first": 1766000000, "count": 2, "best": p.points, "cast": Book.default_cast(p), "new": int(p.n) % 40 == 1}
+		game.economy.book = got
+		book.id = ""
+		book.by = {}
+		w.go("book")
+		await process_frame
+		await process_frame
+		check(w.overflow() == 0, "%s, %s: no wider than its room, %d over" % [called, ["empty", "full", "begun"][much], w.overflow()])
+		check(w._body.get_combined_minimum_size().y <= book.HIGH + 120, "%s: nor taller, %d" % [called, w._body.get_combined_minimum_size().y])
+	var got: Dictionary = game.economy.book
+	check(book._up.size() < 90, "%s: only what shows of it is built: %d of %d" % [called, book._up.size(), book._lines.size()])
+	# Every line is met on the way down, where it belongs.
+	var met := {}
+	var wrong := 0
+	var y := 0
+	while y < book._rows.custom_minimum_size.y:
+		book._show_lines(y)
+		for i in book._up:
+			met[i] = true
+			wrong += int(absf(book._up[i].position.y - book._lines[i].y) > 0.5)
+		y += 300
+	check(met.size() == book._lines.size() and wrong == 0, "%s: scrolled to its end it all comes by: %d of %d, %d out of place" % [called, met.size(), book._lines.size(), wrong])
+	# Each way of asking gets the pages the book itself finds.
+	for ask in [{"chapter": Book.CHAPTERS[1][0]}, {"seen": "yes"}, {"seen": "no"}, {"species": "otter"}, {"words": "nap"}, {"chapter": Book.CHAPTERS[0][0], "seen": "no", "species": "kitten"}]:
+		book.id = ""
+		book.by = ask.duplicate()
+		w.rebuild(false)
+		await process_frame
+		var want := ids(Book.find(got, ask))
+		check(same(listed(), want) or (want.size() > book._most() and listed().all(func(i): return i in want)), "%s: asked for %s it lists those: %d, %d" % [called, ask, listed().size(), want.size()])
+		check(w.overflow() == 0, "%s: and fits, %d over" % [called, w.overflow()])
+	# Nothing picked stays on unseen: what was typed goes when something is
+	# picked, typing looks in the whole book, and Every page brings it all back.
+	book.by = {"words": "nap"}
+	w.rebuild(false)
+	await press("chapter:" + Book.CHAPTERS[1][0], called)
+	check(book.by == {"chapter": Book.CHAPTERS[1][0]}, "%s: a chapter picked, what was typed is gone: %s" % [called, book.by])
+	book.by = {"stamp": "rare", "seen": "not"}
+	w.rebuild(false)
+	book._field.text = "nap"
+	book._field.text_changed.emit("nap")
+	await process_frame
+	await process_frame
+	check(book.by == {"words": "nap"} and same(listed(), ids(Book.find(got, {"words": "nap"}))), "%s: typing looks in the whole book: %s" % [called, book.by])
+	for way in ["chapter:", "every"]:
+		book.by = {"critter": "otter", "seen": "not"}
+		w.rebuild(false)
+		await press(way, called)
+		check(book.by.is_empty() and not book._lines.any(func(l): return l.has("told")), "%s: %s brings every page back" % [called, way])
+	# A page opens from the list, and what is new stops being so.
+	book.by = {}
+	book.id = ""
+	w.rebuild(false)
+	await process_frame
+	var fresh: Array = Book.pages().filter(func(p): return got.get(p.id, {}).get("new", false))
+	check(not fresh.is_empty(), "there are new pages")
+	await press("page:" + fresh[0].id, called)
+	check(book.id == fresh[0].id and not got[fresh[0].id].new, "%s: a click on a new page opens it, and it is new no more" % called)
+	# A note's click lands on its page.
+	var last: Dictionary = Book.pages()[-1]
+	book.turn_to(last.id)
+	w.go("book")
+	await process_frame
+	check(book.id == last.id and w.overflow() == 0, "%s: a note opens its own page" % called)
+
+
+func _process(_d: float) -> bool:
+	return false

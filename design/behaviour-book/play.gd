@@ -214,6 +214,9 @@ func _do(ask: Dictionary) -> Dictionary:
 	w.position = Vector2i.ZERO
 	w.grab_focus()
 	await process_frame
+	if is_instance_valid(pl.get("list")) and not pl.list.get_popup().visible:   # an open list closes when another plays
+		pl.list.show_popup()
+		await process_frame
 	var act: Array = ask.get("do", [])
 	if not act.is_empty() and act[0] == "bye":   # done with: its window goes
 		w.queue_free()
@@ -266,6 +269,10 @@ func _do(ask: Dictionary) -> Dictionary:
 	var state := {"page": w.page, "id": book.id, "name": Book.page(book.id).get("name", ""), "by": book.by, "acts": pl.acts, "closed": shut}
 	log_to.store_line(JSON.stringify({"t": Time.get_datetime_string_from_system(), "ms": Time.get_ticks_msec() - pl.began, "who": who, "layout": pl.layout, "story": pl.story, "pages": Book.pages().size(), "task": ask.get("task", ""), "do": act, "took": Time.get_ticks_msec() - from, "frames": Engine.get_process_frames() - frames, "state": state}))
 	log_to.flush()
+	pl["list"] = null
+	for o in w.find_children("*", "OptionButton", true, false):
+		if o.get_popup().visible:
+			pl["list"] = o
 	w.position = AWAY
 	RenderingServer.viewport_set_update_mode(w.get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_DISABLED)
 	w.process_mode = Node.PROCESS_MODE_DISABLED
