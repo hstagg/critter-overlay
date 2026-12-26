@@ -219,7 +219,7 @@ func _room_note(body: VBoxContainer) -> void:
 	tl.add_child(UI.label("Free keeps %d at once" % Customs.FREE_KEEPS, 15, c.ink, 600, true))
 	tl.add_child(K.lock_chip())
 	t.add_child(tl)
-	var d := UI.label("Remove one to make room, or get the full edition for as many as you like. Nothing is deleted.", 13, c.ink2, 400)
+	var d := UI.label("Remove one to make room, or get the full edition for as many as you like. The ones you have are safe.", 13, c.ink2, 400)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size.x = 280
 	t.add_child(d)
@@ -854,7 +854,7 @@ func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 	var full := full()
 	if Customs.way_on("shapes") and not full:
 		body.add_child(_way_card(LOCKED.shapes[0], LOCKED.shapes[1], ["Walks, sits and naps", "Nothing to install"],
-			"See what it does", func(): _go("lock", "shapes"), "No drawing app? Start here", true))
+			"See what it does", func(): _go("lock", "shapes"), "", true))
 	elif Customs.way_on("shapes"):
 		body.add_child(_way_card("Build from shapes",
 			"Put a critter together from circles, ovals, hearts and other shapes, right here. Pick its colours, eyes and how it walks.",
@@ -878,7 +878,7 @@ func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 			var way: String = x[5]
 			body.add_child(_way_card(x[0], x[1], x[2], "See what it does", func(): _go("lock", way), "", true))
 		else:
-			body.add_child(_way_card(x[0], x[1], x[2], x[3], x[4]))
+			body.add_child(_way_card(x[0], x[1], x[2], x[3], x[4], "" if full else "Ready to use now"))   # the one way free has open
 	if Customs.way_on("share"):
 		var code := [""]
 		var row := K.hbox(10)
