@@ -436,6 +436,79 @@ def draped(sp, f):
     return dict(kind='neck', scene=scene, look=K.Look('#4B4C9A', {'collar': '#E9E4F7', 'pin': '#FFD45C'}, [('#FFF0C2', ('cape',), starry), ('#E9E4F7', ('cape',), edge)]), anchor=(0, 0, 0), tall=f['tall'])
 
 
+def edge_of(f, r, back, up=0.0):
+    """The plane a cap is cut off by: which way is out of it, and how far from the middle of the skull."""
+    way = unit(v3(0, -1, back))
+    return way, float(way @ v3(0, f['brow'] + up - f['dome'][0][1], r[2] * 0.85))
+
+
+TIED = 0.42                                                                # how much lower behind than in front
+
+
+def knotted(r, way, e):
+    z, at = r[0] / 60, -0.90 * r[2]
+    return v3(0.26 * r[0], (way[2] * at - e) / -way[1] + 6 * z, at - 5 * z)
+
+
+def kerchief(s, R, f):
+    """A pirate's, on the unicorn: low over the back of its head and knotted there, where it is seen from both sides, with two long ends. Tied beside one ear
+    it was a toadstool from the other side."""
+    c, r = v3(f['dome'][0]), v3(f['dome'][1]) + v3(2, 4, 2)
+    way, e = edge_of(f, r, TIED)
+    s.group('cap', k=3)
+    s.egg('cap', R @ c, r, R, part='cap', rest=((0, 0, 0), r), cut=[(way, e, 9.0)])
+    z, p = r[0] / 60, c + knotted(r, way, e)
+    s.group('ends', k=1)
+    for q, long in (((0.66, -0.22, -0.90), 40), ((0.10, -0.70, -1.0), 44)):
+        s.limb('ends', R @ p, R @ (p + unit(v3(q)) * long * z), 4.5 * z, 10.5 * z, flat=0.40, near=R @ v3(0.7, 0.2, -0.5), part='cap', rest=((0, 200, 0), 24))
+    s.group('knot', k=1)
+    s.egg('knot', R @ p, v3(9, 9, 9) * z, R, part='knot')
+
+
+def kerchief_look(f):
+    import duckling_wardrobe as D
+    r = v3(f['dome'][1]) + v3(2, 4, 2)
+    way, e = edge_of(f, r, TIED)
+    cap = lambda q: q[:, 1] < 150
+    k = unit(knotted(r, way, e))
+    a, b = np.cross(k, unit(np.cross(k, v3(0, 1, 0)))), unit(np.cross(k, v3(0, 1, 0)))
+
+    def creased(q):                                                        # the cloth is pulled together at the knot
+        u = q / np.maximum(np.linalg.norm(q, axis=1), 1e-6)[:, None]
+        t, x, y = u @ k, u @ a, u @ b
+        far = np.arccos(np.clip(t, -1, 1))
+        return cap(q) & np.logical_or.reduce([(np.abs(x * math.sin(w) - y * math.cos(w)) < 0.030 * np.clip((long - far) / 0.5, 0, 1)) & (x * math.cos(w) + y * math.sin(w) > 0) for w, long in ((math.pi - 0.95, 1.15), (math.pi - 0.05, 0.95), (math.pi + 0.85, 1.15))])
+    return K.Look(D.RED, {'knot': '#C93C48'}, [('#FFFFFF', ('cap',), lambda q: D.spots(60, 0.075)(q) & cap(q)), ('#C93C48', ('cap',), lambda q: (q @ way > e - 8.0) & cap(q)), ('#A92C38', ('cap',), creased)])
+
+
+FLAP = (8.0, 27.0, 17.0)
+
+
+def flyer(s, R, f):
+    """The aviator's cap on the unicorn: soft leather with a woolly edge, and a long flap over each ear. With short ones it was a soldier's helmet from the side."""
+    (cx, cy, cz), r = f['dome']
+    r = v3(r) + v3(3, 4, 4)
+    way, e = edge_of(f, r, 0.30)
+    s.group('cap', k=5)
+    s.egg('cap', R @ v3(cx, cy, cz), r, R, part='cap', rest=((0, 0, 0), r), cut=[(way, e, 2.0)])
+    for sd in (1, -1):
+        s.egg('cap', R @ v3(sd * (r[0] - 6), f['ear'] - 9, -10), FLAP, R @ rot(0, 0, sd * 8), part='flap', rest=((0, 0, 0), FLAP))
+    for sd in (1, -1):
+        q, n = on(dict(f, dome=((cx, cy, cz), tuple(r))), sd * 20, f['brow'] + 15, 3)
+        g = 'lens%d' % sd
+        s.group(g, k=1)
+        s.egg(g, R @ q, (15.5, 15.5, 6), R @ K.aim(v3(0, 1, 0), n), part='lens', rest=((0, 0, 0), (15.5, 15.5, 6)))
+
+
+def flyer_look(f):
+    r = v3(f['dome'][1]) + v3(3, 4, 4)
+    way, e = edge_of(f, r, 0.30)
+    y = f['brow'] + 15 - f['dome'][0][1]
+    wool = '#F6E7C8'
+    return K.Look('#B98A5A', {'lens': '#E2A52C'}, [('#8C6440', ('cap',), W.seam), ('#7A5638', ('cap',), lambda q: np.abs(q[:, 1] - y) < 3.6), (wool, ('cap',), lambda q: q @ way > e - 7.5),
+                                                     (wool, ('flap',), lambda q: (q[:, 1] / FLAP[1]) ** 2 + (q[:, 2] / FLAP[2]) ** 2 > 0.52), *W.AVIATOR.marks[2:]])
+
+
 RABHOG = ('bear_hood', 'dino_hood', 'flower_bonnet')                        # the other chats' things, built to the same measurements
 DUCK_HEAD, DUCK_NECK = ('bee_antennae', 'devil_horns', 'moon_nightcap', 'pirate_bandana', 'santa_hat'), ('bead_necklace', 'bell_collar', 'heart_tag', 'lei', 'lucky_charm', 'pearl_necklace')
 HANGS = dict(bell_collar=('bell',), heart_tag=('tag',), lucky_charm=('coin',))
@@ -465,6 +538,9 @@ def wardrobe(sp):
         items.update(bow_tie=necklace(near['bow_tie'], W.BOW, ['bow', 'knot'])(snug), necktie=necklace(near['necktie'], TIE, ['collar', 'blade', 'knot'], ('blade',), ends=ends(near['necktie']))(snug),
                      bandana=necklace(near['bandana'], CLOTH, ['ring', 'point', 'ends'], ('point',), ends=ends(near['bandana']))(f), **{n: it(dict(over, head=no_ears)) for n, it in (('cowboy_hat', W2.ITEMS['cowboy_hat']), ('disco_headphones', W.ITEMS['disco_headphones']))})
     items.update(borrowed(sp, f, over, (45, 33, 9) if sp == 'panda' else None))
+    if sp == 'unicorn':
+        items['pirate_bandana'] = hat(kerchief, kerchief_look(over), ['cap', 'ends', 'knot'])(over)
+        items['aviator_cap'] = hat(flyer, flyer_look(over), W.LENS, True)(over)
     items['flower_bonnet'] = near_ribbon(items['flower_bonnet'])
     if sp == 'panda':
         items['star_cape'] = cloak(f)
@@ -480,10 +556,13 @@ def wardrobe(sp):
         items['cowboy_hat'] = dict(items['cowboy_hat'], look=K.Look(W2.COWBOY.coat, W2.COWBOY.parts, W2.COWBOY.marks[:1]))
     for n, gone in dict(bandana=('point',), necktie=('blade', 'knot'), bow_tie=('bow', 'knot')).items():
         items[n] = walking_away(items[n], gone)
+    if sp == 'panda':
+        import duckling_wardrobe as D
+        D.short_tassel(sp)                                                 # it ended on the patch round its eye
     items.update({n: it for n, it in F.items(sp, f).items() if n != 'sweatband'})      # its own is round the head
     if sp == 'panda':                                                      # off the edge of its head, or down over its eye: a little further in, or up
         for n, (inward, up) in dict(bamboo_sprig=(0.66, 2), cherry_clip=(0.92, 11), flower_clip=(0.94, 6)).items():
-            x, y, at, way = F.base(items[n])
+            x, y, at, way = F._fixed(items[n])                             # from where it was made, not from where it was put last: it crept inward each time the wardrobe was built
             at = v3(at[0] * inward, min(at[1] + up, 0.86 * r[1]), 0)
             F._base[id(f), sp, n] = x, y, v3(at[0], at[1], r[2] * math.sqrt(max(0.1, 1 - (at[0] / r[0]) ** 2 - (at[1] / r[1]) ** 2))), way
     items.update(pu_swordworn.items(sp, f))
