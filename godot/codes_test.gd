@@ -246,6 +246,11 @@ func _init() -> void:
 	# --- The file: a damaged one recovers, unknown keys survive, a newer one is never written.
 	clean()
 	s = store()
+	s.redeem(code("full"))
+	put(s.path, "{ damaged")
+	check(store().has_full(), "a buyer's one code, its file damaged: still the full edition")
+	clean()
+	s = store()
 	s.redeem(sup)
 	s.redeem(code("creator"))   # the second save: the first is now codes.json.bak
 	put(s.path, "{ not json")

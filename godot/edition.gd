@@ -90,6 +90,7 @@ func dragon_came() -> void:
 func save() -> void:
 	if not read_only:
 		SaveFile.write(path, data)
+		SaveFile.write(path, data)   # again, so edition.json.bak has it too: most PCs write this once, ever
 
 
 func forget() -> void:

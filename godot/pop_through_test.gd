@@ -95,6 +95,38 @@ func _initialize() -> void:
 			check(not h.hole_at(off).has_area(), "%s popped: no hole for a pointer off the window (%s)" % [sp, off])
 		h.spin.free()
 		h.free()
+
+	# Two dragons in their ring are drawn up in the sky, both in one window, and stand where they set off from: a click
+	# there is not theirs.
+	var d = host_of("dragon")
+	d.state = "live"
+	var stood: Vector2 = d._critter_box().get_center()
+	check(not d.hole_at(stood).has_area(), "a dragon at rest takes a click on its body")
+	d.critter.twin = "twin-ring"
+	check(through(d, stood), "in the ring, a click where it stood goes through")
+	d.critter.twin = ""
+	d.critter.unseen = true
+	check(through(d, stood), "and so for the one the other draws")
+
+	# A critter lent to the dragon's window is clicked where it is drawn, by a pointer told in its own window.
+	var lent = host_of("hedgehog")
+	lent.state = "live"
+	lent.win = Window.new()
+	lent.win.position = Vector2i(300, 200)
+	root.add_child(lent.win)
+	lent.spin.reparent(lent.win, false)
+	var own: Rect2 = lent._critter_box()
+	var dragons := Window.new()
+	dragons.position = Vector2i(250, 160)
+	root.add_child(dragons)
+	var holder := Node2D.new()
+	holder.position = lent.spin.position + Vector2(50, 40)   # where it stands on the screen, in that window
+	dragons.add_child(holder)
+	lent.track.reparent(holder, false)
+	await process_frame   # in the tree, so it knows its window
+	check(lent._critter_box().position.distance_to(own.position) < 0.01, "lent to the dragon's window, its box stays where it is drawn (%s, was %s)" % [lent._critter_box(), own])
+	lent.win = null
+
 	check(missed == 0, "a popped critter's window lets a click through everywhere: %d of %d points did not" % [missed, points])
 
 	var src := FileAccess.get_file_as_string("res://host.gd")
