@@ -8,7 +8,7 @@ import numpy as np
 
 import kit as K
 from kit import ease, rot, unit, v3
-from ottsq_sword import BIG, ON_BACK, ON_GROUND, blade
+from ottsq_sword import BIG, ON_GROUND, blade, slung
 from ottsq_wardrobe2 import SWORD
 
 ITEM = 'toy_sword'
@@ -42,9 +42,10 @@ def _nearer(r, at):
 def _back(sp, r):
     """Where it is on its back: from the record's chest, which the models put a little below and in front of the chest's middle."""
     *at, _, yaw, pitch, tilt = r['chest']
-    R, (a, u) = rot(yaw, pitch, tilt), ON_BACK[sp]
+    R = rot(yaw, pitch, tilt)
+    a, u = slung(sp, R)
     off = dict(otter=(0, -26, 16), squirrel=(0, -20, 14))[sp]
-    p, w = v3(at) + R @ (v3(a) - v3(off)), R @ unit(v3(u))
+    p, w = v3(at) + R @ (a - v3(off)), R @ u
     lean = -math.radians(48) * float(np.clip(-R[2, 1], 0, 1))            # facing us with it on its back, it is slung across: the handle shows over one shoulder and the point under the other arm
     M, c = np.array([[math.cos(lean), -math.sin(lean), 0], [math.sin(lean), math.cos(lean), 0], [0, 0, 1]]), p + w * 42 * BIG[sp]
     return c + M @ (p - c), M @ w
@@ -59,13 +60,13 @@ def hung(sp, mod, clip, k, rs):
     r = rs[k]
     if 'sword' in mod.__name__:
         *at, _, yaw, pitch, tilt = r['grip']
-        return _hang(r, at, rot(yaw, pitch, tilt)[:, 1], ON if _nearer(r, at) else UNDER)
+        return _hang(r, at, rot(yaw, pitch, tilt)[:, 1], ON)                  # it is this side of it all through
     c = mod.CLIPS[clip]
     a, b = (q in HERE or clip in LYING or clip == 'look_at_cursor' for q in (c.a, c.b))
     if a and b:
         return _hang(r, *_ground(sp, r), TOP)
     at, up = _back(sp, r)
-    layer = ON if _nearer(r, at) else UNDER
+    layer = ON if _nearer(r, at) or abs(rot(*r['chest'][4:7])[2, 0]) > 0.5 else UNDER      # side on it hangs at the side we see
     if a or b:                                                             # it slips off its back on to the ground, or goes up on to it, over a few pictures
         u = c.times()[k] / c.T
         w = float(ease((u - 0.25) / 0.35)) if b else float(ease((0.35 - u) / 0.35))
