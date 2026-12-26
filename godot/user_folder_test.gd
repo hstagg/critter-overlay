@@ -78,12 +78,14 @@ func _check_who() -> void:
 		[[], [], false, real, false, "the game from source in a window"],
 		[[], ["--admin"], false, real, false, "the same with the Admin page"],
 		[["res://main.tscn"], [], false, real, false, "the game's own scene by name"],
+		[["main.tscn"], [], false, real, false, "the same, the short way"],
 		[["--script", "x.gd"], [], true, real, true, "a test"],
 		[["-s", "x.gd"], [], true, real, true, "a test, the short way"],
 		[["--script", "x.gd"], [], false, real, true, "a script with a window"],
 		[[], [], true, real, true, "the game with no screen"],
 		[["res://gui/tray_demo.tscn"], [], false, real, true, "a demo scene"],
 		[[], ["--demo=loaf"], false, real, true, "one critter's demo"],
+		[[], ["--shop-demo=light,home"], false, real, true, "a demo of the Shop"],
 		[["--script", "x.gd"], [], true, "", true, "a script with no APPDATA (Linux, a Mac)"],
 		[["--script", "x.gd"], [], true, real.to_lower().replace("\\", "/") + "/", true, "a script, APPDATA written another way"],
 		[["--script", "x.gd"], [], true, "C:\\Temp\\mine", false, "a script with an APPDATA of its own"],
@@ -157,14 +159,15 @@ func _remove(dir: String) -> void:
 
 func _check_every_script() -> void:
 	# A script written later that names a place in user:// must load
-	# user_folder.gd too, itself or through what it preloads.
+	# user_folder.gd too, itself or through what it preloads. Tests as well:
+	# this one has no need to, as its parent run writes nothing there.
 	var named := 0
 	for path in _scripts("res://"):
-		if path.ends_with("_test.gd") or not FileAccess.get_file_as_string(path).contains('"user://'):
+		if path == "res://user_folder_test.gd" or not FileAccess.get_file_as_string(path).contains('"user://'):
 			continue
 		named += 1
 		check(_loads(path).has("res://user_folder.gd"), "%s names a place in user://, so it must load user_folder.gd" % path)
-	check(named > 10, "the scripts that name one were found: %d" % named)
+	check(named > 30, "the scripts that name one were found: %d" % named)
 
 
 func _scripts(dir: String) -> Array:

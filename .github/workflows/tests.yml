@@ -105,6 +105,8 @@ jobs:
           $t = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($pck))
           foreach ($n in "admin.gdc", "admin_page.gdc") { if ($t.Contains($n)) { throw "The player pack carries $n" } }
           if ($t.Contains("test_data/")) { throw "The player pack carries test fixtures (test_data/)" }
+          # The folder the player's saves are in. Tests move theirs (user_folder.gd), and an export must never pick that up.
+          if ($t.Contains("Critter Overlay tests")) { throw "The player pack keeps its saves in the tests' folder" }
           foreach ($n in "main.gdc", "fonts/Fredoka-OFL.txt", "licenses/godot-cpp.txt") { if (-not $t.Contains($n)) { throw "The player pack is missing $n" } }
 
       - name: Compile the installer
