@@ -194,6 +194,25 @@ public class CritterWin {
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int how);
   public struct RECT { public int L, T, R, B; }
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int what, out int value, int size);
+  public static string[] Others(string app) {
+    // Other programs' windows on the screen, as "powershell 980x510": not the
+    // app's, the desktop and the taskbar, or one Windows keeps out of sight.
+    var found = new System.Collections.Generic.List<string>();
+    EnumWindows((h, l) => {
+      RECT r; int hidden;
+      if (!IsWindowVisible(h) || IsIconic(h) || !GetWindowRect(h, out r) || r.R - r.L < 100 || r.B - r.T < 50) return true;
+      if (DwmGetWindowAttribute(h, 14, out hidden, 4) == 0 && hidden != 0) return true;
+      var c = new StringBuilder(200); GetClassNameW(h, c, 200);
+      if (c.ToString() == "Progman" || c.ToString() == "WorkerW" || c.ToString().EndsWith("TrayWnd")) return true;
+      uint p; GetWindowThreadProcessId(h, out p);
+      string who; try { who = System.Diagnostics.Process.GetProcessById((int)p).ProcessName; } catch (Exception) { who = "pid " + p; }
+      if (who != app) found.Add(who + " " + (r.R - r.L) + "x" + (r.B - r.T));
+      return true;
+    }, IntPtr.Zero);
+    return found.ToArray();
+  }
   public static bool Close(uint pid, string title) {
     // WM_CLOSE to each of the process's windows with this title: the main
     // window, and Settings when it is open (it has the same title, and only
@@ -249,7 +268,8 @@ public class CritterScreen {
   // all changed by one and the same amount. (Something drawn changes each
   // pixel by its own amount; one flat colour over one flat colour is the
   // same amount but over one colour.) Every second pixel each way is looked
-  // at. Returns "captures pixels red green blue second" for the worst capture.
+  // at. Returns "captures pixels red green blue second left top width height"
+  // for the worst capture, the last four being the box round what changed.
   public static string Flat(double seconds) {
     var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
     int w = b.Width, h = b.Height;
@@ -259,7 +279,7 @@ public class CritterScreen {
     var counts = new Dictionary<int, int>();
     var behind = new HashSet<int>();
     var sw = System.Diagnostics.Stopwatch.StartNew();
-    int n = 0, worst = 0, worstKey = 0; double worstAt = 0;
+    int n = 0, worst = 0, worstKey = 0; double worstAt = 0; string where = "0 0 0 0";
     while (sw.Elapsed.TotalSeconds < seconds) {
       double t = sw.Elapsed.TotalSeconds;
       g.CopyFromScreen(b.Left, b.Top, 0, 0, new Size(w, h));
@@ -282,17 +302,22 @@ public class CritterScreen {
       }
       if (top * 4 <= worst) continue;
       behind.Clear();
+      int x0 = w, y0 = h, x1 = 0, y1 = 0;
       for (int y = 0; y < h; y += 2) {
         int o = y * w * 4;
         for (int x = 0; x < w; x += 2, o += 8) {
           int db = buf[o] - first[o], dg = buf[o + 1] - first[o + 1], dr = buf[o + 2] - first[o + 2];
-          if ((((dr + 255) << 18) | ((dg + 255) << 9) | (db + 255)) == topKey) behind.Add(first[o] | (first[o + 1] << 8) | (first[o + 2] << 16));
+          if ((((dr + 255) << 18) | ((dg + 255) << 9) | (db + 255)) == topKey) {
+            behind.Add(first[o] | (first[o + 1] << 8) | (first[o + 2] << 16));
+            x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y);
+          }
         }
       }
       if (behind.Count < 64) continue;
       worst = top * 4; worstKey = topKey; worstAt = t;
+      where = (b.Left + x0) + " " + (b.Top + y0) + " " + (x1 - x0 + 2) + " " + (y1 - y0 + 2);
     }
-    return String.Format("{0} {1} {2} {3} {4} {5:0.0}", n, worst, ((worstKey >> 18) & 511) - 255, ((worstKey >> 9) & 511) - 255, (worstKey & 511) - 255, worstAt);
+    return String.Format("{0} {1} {2} {3} {4} {5:0.0} {6}", n, worst, ((worstKey >> 18) & 511) - 255, ((worstKey >> 9) & 511) - 255, (worstKey & 511) - 255, worstAt, where);
   }
 
   // The primary screen, captured again and again until `p` exits or `seconds`
@@ -546,9 +571,12 @@ try {
     $p = Start-Process (AppExe) -ArgumentList "--", "--settings-tour=$tour", "--settings=$Kit\tour-settings.json", "--save=$Kit\tour-economy.json" `
         -RedirectStandardOutput "$Kit\tour.log" -RedirectStandardError "$Kit\tour.err" -PassThru
     $null = $p.Handle
+    $others = @([CritterWin]::Others("CritterOverlay"))
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $box = [CritterScreen]::Black($p, 6 * 60) -split " "
     $few = Too-Few $box[0] $sw.Elapsed.TotalSeconds
+    # One of these on top of Settings fails the tour, whoever's it is.
+    $others = @($others + [CritterWin]::Others("CritterOverlay") | Select-Object -Unique)
     $done = $p.WaitForExit(10000)
     if (-not $done) { $p.Kill() }
     $out = @(Get-Content "$Kit\tour.log", "$Kit\tour.err" -ErrorAction SilentlyContinue)
@@ -561,7 +589,7 @@ try {
     # 110,000 (the room the Studio gains at Maximise); a healthy tour has under 10.
     $black = [int]$box[1] -ge 20000
     $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $painted -ge 10 -and $inFile -and -not $black -and $few -eq ""
-    Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures; $($box[0]) captures of the screen, $(if ($black) { "a window was a black box: $($box[1]) pixels at $($box[2]) s" } else { 'no window was a black box' }); $painted checks that Settings and the Studio have their own paint colour$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })$few"
+    Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures; $($box[0]) captures of the screen, $(if ($black) { "a window was a black box: $($box[1]) pixels at $($box[2]) s" } else { 'no window was a black box' }); $painted checks that Settings and the Studio have their own paint colour$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })$few$(if (-not $ok -and $others.Count -gt 0) { "; other programs' windows were on the screen: " + ($others -join ", ") })"
     Stop-App
 
     # --- boot ---------------------------------------------------------------
@@ -591,14 +619,14 @@ try {
         if (-not $p.WaitForExit(20000)) { $p.Kill() }
         Stop-App
         $arrived += @(Get-Content "$Kit\arrive.log" -ErrorAction SilentlyContinue | Where-Object { $_ -match "^SIGHTING kitten rare" }).Count
-        if ([int]$f[1] -gt $worst) { $worst = [int]$f[1]; $worstIs = "$($f[1]) pixels changed by ($($f[2]), $($f[3]), $($f[4])) at $($f[5]) s of start $i" }
+        if ([int]$f[1] -gt $worst) { $worst = [int]$f[1]; $worstIs = "$($f[1]) pixels changed by ($($f[2]), $($f[3]), $($f[4])) at $($f[5]) s of start $i, $([math]::Round(100 * $f[1] / ([int]$f[8] * [int]$f[9])))% of a box $($f[8])x$($f[9]) at $($f[6]),$($f[7])" }
     }
     # 2,000 pixels is a square 45 across. A blank critter window is 57,600, and the
     # blank square the app used to flash in the screen's corner at start-up 4,096.
     $captures = ($got | Measure-Object -Sum).Sum
     $few = Too-Few $got $took
     $ok = $arrived -eq 8 -and $few -eq "" -and $worst -lt 2000
-    Say "arrive" $ok "$arrived of 8 critters arrived in two starts (Settings opening in the second), $captures captures of the screen; $(if ($worst -lt 2000) { 'no window showed blank' } else { 'a window showed blank: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 2000) { ' (the largest flat change: ' + $worstIs + ')' })$few"
+    Say "arrive" $ok "$arrived of 8 critters arrived in two starts (Settings opening in the second), $captures captures of the screen; $(if ($worst -lt 2000) { 'no window showed blank' } else { 'something changed the screen by one flat amount, as a window showing blank does (that fills most of its box; a change spread thin is something else): ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 2000) { ' (the largest flat change: ' + $worstIs + ')' })$few"
 
     # --- restore ------------------------------------------------------------
     Stop-App
