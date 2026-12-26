@@ -616,7 +616,7 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
     if n == 'toy_sword' and rabhog_sword.HELD:
         return rabhog_sword.hung(mod.SPECIES.split('-')[0], mod, clip, k, rs)
     if clip not in wd.lows:                                              # first, or ottsq_wardrobe.py works it out and wants a neck in every picture
-        flat = lambda pose: 'stand' if pose in LEVEL or pose is None else 'sit'
+        flat = lambda pose: 'stand' if pose in LEVEL or pose is None and clip != 'look_at_cursor' else 'sit'      # that one names no pose, as a walk does not, but it sits
         at = [q for q in rs if 'neck' in q]
         lv = iter(W.level(types.SimpleNamespace(a=flat(c.a), b=flat(c.b)), at))
         wd.lows[clip] = dict(level=[next(lv) if 'neck' in q else 0 for q in rs], down=[0] * len(rs), cape=[0] * len(rs), wall=[0.0] * len(rs), short=['nap' in (c.a, c.b)] * len(rs), floor=[False] * len(rs), ends=[0] * len(rs))
