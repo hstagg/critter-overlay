@@ -88,7 +88,8 @@ func _initialize() -> void:
 	w = Kept.Win.new()
 	w.main = game
 	w.pages = Pages.new(w)
-	book = w.pages.book
+	book = load("res://gui/book_page.gd").new(w)   # the album is book_layouts_test.gd's
+	w.pages.book = book
 	root.add_child(w)
 
 	# As it is today: everything unfolded, as it always was.

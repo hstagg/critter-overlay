@@ -70,7 +70,7 @@ func _presets() -> void:
 
 	# What goes in: the player build's files exactly, so no Admin page and no tests.
 	var excluded := Array(str(cfg.get_value(steam, "exclude_filter")).split(",", false)).map(func(t): return t.strip_edges())
-	for f in ["admin.gd", "gui/admin_page.gd", "*_test.gd", "test_data/*", "critters/kit/fixtures.gd", "critters/drawn.gd", "critters/*_drawn.gd", "art/drawn/*"]:
+	for f in ["admin.gd", "gui/admin_page.gd", "*_test.gd", "test_data/*", "critters/kit/fixtures.gd", "gui/book_cards.gd", "gui/book_ticks.gd", "critters/drawn.gd", "critters/*_drawn.gd", "art/drawn/*"]:
 		check(f in excluded, "the Steam build leaves out %s" % f)
 	check(cfg.get_value(steam, "exclude_filter") == cfg.get_value(player, "exclude_filter"), "it leaves out what the player build leaves out")
 	check(cfg.get_value(steam, "include_filter") == cfg.get_value(player, "include_filter"), "and takes in what it takes in")
