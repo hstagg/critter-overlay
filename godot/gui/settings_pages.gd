@@ -578,6 +578,8 @@ func _critter(body: VBoxContainer) -> void:
 	var worn: Array = eco.outfit(sp)
 	var rows := [K.row("Wearing", ", ".join(worn.map(func(i): return Wear.item_name(i))) if not worn.is_empty() else "Nothing yet.",
 		K.button("Dress up", "bs", "heart", true, func(): w.go("shop")))]   # the Shop dresses w.selected_species
+	if not Species.row(sp).get("wears", true):
+		rows = []   # no clothes are drawn for it: nothing to offer
 	if not Species.is_special(sp):
 		# Treats call an everyday critter (the Shop's Treats card).
 		var on: bool = S().sp(sp, "enabled")
@@ -591,7 +593,8 @@ func _critter(body: VBoxContainer) -> void:
 		elif sp in eco.treats:
 			says = "On its way: %s is the next critter to visit you." % UI.a(lower)
 		rows.append(K.row("Treat", says, treat))
-	body.add_child(K.section("Clothes and treats" if rows.size() > 1 else "Clothes", K.card(rows)))   # a visitor cannot be called
+	if not rows.is_empty():
+		body.add_child(K.section("Clothes and treats" if rows.size() > 1 else "Clothes", K.card(rows)))   # a visitor cannot be called
 
 	body.add_child(K.section("How the %s behaves" % lower, _behaviour(sp)))
 	var reset := K.button("Reset %s" % lower, "bq", "reset", true, func():
@@ -1173,8 +1176,9 @@ func _shop(body: VBoxContainer) -> void:
 	header(body, "Shop", "Pick something to try it on. Berries come from working; nothing here costs money.", right)
 
 	# Your own critters come after the game's: clothes are drawn for their
-	# heads (wear.gd fits()). Not the pictures, which can never wear any.
-	var who := _built(false) + _built(true) + Customs.ids().filter(func(i): return Customs.kind(Customs.all[i]) != "sticker")
+	# heads (wear.gd fits()). Not the pictures, which can never wear any, nor
+	# the dragon, until some are drawn for it.
+	var who := (_built(false) + _built(true)).filter(func(s): return Species.row(s).get("wears", true)) + Customs.ids().filter(func(i): return Customs.kind(Customs.all[i]) != "sticker")
 	var sp: String = w.selected_species if w.selected_species in who else who[0]
 	var worn: Array = eco.outfit(sp)
 	if shop_try != "" and not shop_try.begins_with("prop:") and not Wear.fits(shop_try, sp):
@@ -1840,6 +1844,10 @@ func _codes_section() -> Control:
 	box.add_theme_color_override("font_placeholder_color", c.ink2)
 	box.add_theme_color_override("caret_color", c.acc_ink)
 	box.text_changed.connect(func(): code_text = box.text)
+	if code_tone == "bad":   # refused: the next paste takes its place, not a place after it
+		box.ready.connect(func():
+			box.grab_focus()
+			box.select_all())
 	h.add_child(box)
 	var redeem := K.button("Redeem", "bp", "check", true, _redeem)
 	redeem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1851,7 +1859,7 @@ func _codes_section() -> Control:
 		note.custom_minimum_size.x = 200
 		rows.append(K.margins(note, 20, 0, 20, 14))
 	var held: Array = store.held()
-	if held.is_empty() and not store.has_pack("supporter"):
+	if not store.has_pack("supporter"):
 		# The one place the app mentions the pack before it is owned.
 		var line := K.hbox(12)
 		var l := UI.label("A code unlocks the Supporter Pack: starry clothes, a moon cradle and a new dye, for looks only. It's how you can support Critter Overlay.", 13, c.ink2, 400)
@@ -1878,8 +1886,8 @@ func _edition_section() -> Control:
 	tl.add_child(UI.label({"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which], 17, c.ink, 600, true))
 	t.add_child(tl)
 	var d := UI.label({
-		"free": "Every critter, the Collection, the Shop and pictures of your own. The full edition adds the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment, yours for good.",
-		"full": "Everything is yours: the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. Thank you.",
+		"free": "Ten kinds of critter, the whole Shop and pictures of your own. The full edition adds the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment, yours for good.",
+		"full": "Everything is yours: the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. Thank you.",
 		"founder": "You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Thank you.",
 	}[which], 13, c.ink2, 400)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

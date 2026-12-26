@@ -1232,6 +1232,10 @@ func lock(which: String) -> void:
 	if which == "founder":
 		main.founder_thanks()
 		return
+	if which == "dragon":
+		# As the first time the full edition unlocks; edition.json is left as it is.
+		main.send_dragon()
+		return
 	if which in ["collection", "kind", "shop"]:
 		# No real kind or item is full-only until the dragon: mark the
 		# unicorn and the first Shop item for this session only.
@@ -1361,6 +1365,7 @@ func creator_check() -> void:
 	stop_moves()
 	main.pairs.active.clear()
 	main.pairs.bolts.clear()
+	main.pairs.afters.clear()
 	for h in main.hosts.duplicate():
 		main.hosts.erase(h)
 		h.queue_free()
@@ -1670,9 +1675,9 @@ func drawn_shape(sp: String, version := "") -> String:
 
 
 func drawn_scenes(sp: String) -> Array:
-	# The scenes it has a half of.
+	# The scenes it has a half of, and the dragon's with its kind.
 	var clips: Dictionary = _drawn().about(drawn_shape(sp)).clips
-	return Pairs.PAIRS.keys().filter(func(n): return ["-a", "-b", "-a-in", "-b-in"].any(func(e): return clips.has(n + e)))
+	return Pairs.PAIRS.keys().filter(func(n): return sp in Pairs.PAIRS[n][3] if n.begins_with("dragon_") else ["-a", "-b", "-a-in", "-b-in"].any(func(e): return clips.has(n + e)))
 
 
 func _drawn():
@@ -1809,13 +1814,17 @@ func drawn_scene(name: String) -> void:
 	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
 	var d: Array = Pairs.PAIRS[name]
 	var who := [drawn_sp, drawn_sp]
+	var dragon := name.begins_with("dragon_")
 	for i in 2:
+		if dragon:
+			who[i] = d[3 + i][0]
+			continue
 		var h: String = name + ["-a", "-b"][i]
 		var clips: Dictionary = _drawn().about(drawn_shape(drawn_sp)).clips
 		if not (clips.has(h) or clips.has(h + "-in")) or not (d[3 + i].is_empty() or drawn_sp in d[3 + i]):
 			who[i] = d[3 + i][0] if not d[3 + i].is_empty() else "kitten" if drawn_sp != "kitten" else "rabbit"
-	var a = new_one(c - Vector2(110, 0), "sit", true, who[0])
-	var b = new_one(c + Vector2(110, 0), "sit", true, who[1])
+	var a = new_one(c - Vector2(110, 0), "sit", true, who[0], "legendary" if Species.is_special(who[0]) else "common")
+	var b = new_one(c + Vector2(110, 0), "sit", true, who[1], "legendary" if dragon else "common")
 	if a == null or b == null:
 		return
 	a.critter.paired = true          # no chance meeting first
@@ -1858,12 +1867,12 @@ func run_drawn(what: String) -> void:
 					beside(m, true))
 				j += 1
 		"scenes":
-			var i := 0
+			var at := 0.1
 			for n in drawn_scenes(drawn_sp):
-				get_tree().create_timer(20.0 * i + 0.1).timeout.connect(func():
+				get_tree().create_timer(at).timeout.connect(func():
 					clear_all()
 					drawn_scene(n))
-				i += 1
+				at += 34.0 if n.begins_with("dragon_") else 26.0      # to the end, and what they do after it
 		"looks":
 			for i in 3:
 				new_one(c + Vector2(140 * (i - 1), 0), "sit", true, drawn_sp, ["common", "rare", "epic"][i])

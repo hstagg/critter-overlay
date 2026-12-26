@@ -395,6 +395,13 @@ func start_behaviour(b: String, duration: float) -> void:
 	super(b, duration)
 
 
+func _launch(_vy: float) -> void:
+	# Bumped, or greeting: the others hop. It has none drawn, and its own
+	# _update_motion never lands one: once up it stayed "airborne" for the rest
+	# of its visit, and started nothing more.
+	pass
+
+
 func catching_up() -> bool:
 	# The picture is still on its way to what it is doing.
 	return not route.is_empty() or cur != which_clip() or face_shown != facing
@@ -921,7 +928,7 @@ func _show(c: String, i: int) -> void:
 			near = _layer_sprite()
 		_set_layer(near, variant, c + "-near", c, i, own)
 	elif near != null:
-		near.visible = false
+		_let_go(near)
 	_show_other(c, i)
 	_order()
 
@@ -931,7 +938,18 @@ func set_unseen(on: bool) -> void:
 	if sheet != null:
 		sheet.visible = not on
 	if near != null and on:
-		near.visible = false
+		_let_go(near)
+
+
+func clickable() -> bool:
+	# Not in the two-dragon clips: both still stand where they set off from, and neither is drawn there.
+	return twin == "" and not unseen
+
+
+func _let_go(s: Sprite2D) -> void:
+	# Its sheet too: a hidden layer that keeps its sheet keeps it in memory, whatever sweep() lets go.
+	s.visible = false
+	s.texture = null
 
 
 func _layer_sprite() -> Sprite2D:
@@ -964,6 +982,8 @@ func _show_other(c: String, i: int) -> void:
 	for k in pair_draw:
 		pair_draw[k].visible = false
 	if not on:
+		for k in pair_draw:
+			_let_go(pair_draw[k])
 		return
 	for k in ["far", "pearl", "near"]:
 		if not pair_draw.has(k):
