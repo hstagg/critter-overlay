@@ -430,10 +430,7 @@ func tick(delta: float) -> void:
 				_close()
 				return
 	_place()
-	var party: bool = state == "live" and critter.act == "celebrate" and critter.act_t > 0.0
-	if party and not _showered:
-		_confetti()
-	_showered = party
+	_celebrate()
 	if state != "popping" and not particles.is_empty():
 		particles = particles.filter(func(p):
 			if p.step(delta):
@@ -739,6 +736,16 @@ func _make_aura() -> void:
 	spin.add_child(aura)
 	spin.move_child(aura, 0)
 	spin.add_child(aura.front)
+
+
+func _celebrate() -> void:
+	# One shower a celebration. Picked up part way through, the critter goes on
+	# with it when put down, so it is over only when its act is.
+	if critter.act != "celebrate" or critter.act_t <= 0.0:
+		_showered = false
+	elif state == "live" and not _showered:
+		_showered = true
+		_confetti()
 
 
 func _confetti() -> void:
