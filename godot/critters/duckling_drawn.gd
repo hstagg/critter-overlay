@@ -1,0 +1,23 @@
+extends "res://critters/drawn.gd"
+## The duckling, drawn: design/studio/duckling_*.py. Its clips are in art/drawn/duckling. The brown duckling and the cygnet are colourings of it.
+
+const ALWAYS := {"": ["puddle"]}   # of splash_play: under it, in that scene alone
+
+
+func _define() -> void:
+	species = "duckling"
+	speed_range = Vector2(36.0, 52.0)
+	super()
+
+
+func _begin(b: String, duration: float) -> void:
+	# A round of its dance is four seconds long: four seconds of dancing is one round, not two.
+	super(b, duration - 0.1)
+
+
+func _dress(w: Dictionary, c: Dictionary, f: int) -> void:
+	# The puddle is only looked up in its own scene.
+	if w.id == "puddle" and cur != "splash_play-b":
+		w.node.visible = false
+		return
+	super(w, c, f)

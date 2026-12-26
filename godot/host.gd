@@ -88,6 +88,7 @@ var trail: Node2D              # its trail, if it leaves one
 var zoom := 1.0
 var stay_left := INF
 var leaving := false
+var called := false            # by creator mode (main.gd call_critter): nothing it does goes in the Behaviour Book
 var fade := 1.0
 var fade_away := false
 var grab_from := Vector2.ZERO  # screen px where the button went down
@@ -430,10 +431,7 @@ func tick(delta: float) -> void:
 				_close()
 				return
 	_place()
-	var party: bool = state == "live" and critter.act == "celebrate" and critter.act_t > 0.0
-	if party and not _showered:
-		_confetti()
-	_showered = party
+	_celebrate()
 	if state != "popping" and not particles.is_empty():
 		particles = particles.filter(func(p):
 			if p.step(delta):
@@ -739,6 +737,16 @@ func _make_aura() -> void:
 	spin.add_child(aura)
 	spin.move_child(aura, 0)
 	spin.add_child(aura.front)
+
+
+func _celebrate() -> void:
+	# One shower a celebration. Picked up part way through, the critter goes on
+	# with it when put down, so it is over only when its act is.
+	if critter.act != "celebrate" or critter.act_t <= 0.0:
+		_showered = false
+	elif state == "live" and not _showered:
+		_showered = true
+		_confetti()
 
 
 func _confetti() -> void:

@@ -411,6 +411,7 @@ func record_page(page: String, cast: Array, points: int) -> String:
 	e["count"] = int(e.get("count", 0)) + 1
 	if how == "" and points > int(e.get("best", 0)):
 		e["best"] = points
+		e["best_at"] = int(now())   # the day on its stamp; not there while the first sighting is the best
 		e["cast"] = cast.duplicate()
 		e["new"] = true
 		how = "better"
@@ -498,13 +499,14 @@ func import_v2_seen(seen: Dictionary) -> void:
 			v2_custom_seen[name] = seen[name]   # for when custom critters come back
 			continue
 		var id: String = "duckling" if name == "duck" else str(name)
-		for tier in seen[name]:
+		var met: Dictionary = SaveFile.fit(seen[name], {"": 0.0}, {})
+		for tier in met:
 			if not tier in TIERS and tier != "uncommon":
 				continue   # (an Uncommon is folded into Common by fold_old_tiers)
 			var key := "%s:%s" % [id, tier]
 			if not collection.has(key):
 				collection[key] = {"first": int(now()), "count": 0}
-			collection[key]["count"] += int(seen[name][tier])
+			collection[key]["count"] += int(met[tier])
 	save()
 
 
@@ -780,35 +782,44 @@ func load_save() -> void:
 
 
 func from_dict(d: Dictionary) -> void:
-	# The saved state; anything missing or of the wrong kind starts as new.
+	# The saved state. Anything missing or of the wrong kind starts as new, and
+	# costs nothing beside it: an error here ends the function, and the next
+	# save would write all it had not come to yet as empty, over the player's.
 	if int(_num(d, "version", SAVE_VERSION)) > SAVE_VERSION:
 		read_only = true
 		push_warning("economy: the save is from a newer version; playing without saving")
-	berries = int(_num(d, "berries", 0))
+	berries = maxi(0, int(_num(d, "berries", 0)))
 	lifetime_berries = int(_num(d, "lifetime_berries", berries))
-	session_min = _num(d, "session_min", 0.0)
-	next_gift = int(_num(d, "next_gift", 0))
+	session_min = maxf(0.0, _num(d, "session_min", 0.0))
+	next_gift = clampi(int(_num(d, "next_gift", 0)), 0, GIFTS.size())
 	day = str(d.get("day", ""))
-	day_focus_min = _num(d, "day_focus_min", 0.0)
-	paid_first_session = d.get("paid_first_session", false) == true
-	gifts_since_item = int(_num(d, "gifts_since_item", 0))
-	gift_items = _typed(d, "gift_items", [])
-	owned = _typed(d, "owned", [])
-	collection = _typed(d, "collection", {})
-	sightings = _typed(d, "sightings", [])
+	day_focus_min = maxf(0.0, _num(d, "day_focus_min", 0.0))
+	paid_first_session = _typed(d, "paid_first_session", false)
+	gifts_since_item = clampi(int(_num(d, "gifts_since_item", 0)), 0, GIFT_PITY)
+	gift_items = SaveFile.fit(d.get("gift_items"), [""], [])
+	owned = SaveFile.fit(d.get("owned"), [""], [])
+	collection = {}
+	for k in _typed(d, "collection", {}):
+		# A find whose count or date is damaged is still a find.
+		var find: Dictionary = _typed(d["collection"], k, {})
+		collection[k] = find.merged({"first": int(_num(find, "first", 0)), "count": maxi(1, int(_num(find, "count", 1)))}, true)
+	sightings = SaveFile.fit(d.get("sightings"), [{}], []).filter(func(x): return str(x.get("tier")) in TIERS and _typed(x, "species", "") != "")
+	for x in sightings:
+		x["variant"] = _typed(x, "variant", "")
+		x["t"] = _num(x, "t", _num(d, "saved_at", now()))
 	first_bonus_day = str(d.get("first_bonus_day", ""))
-	worn = _typed(d, "worn", {})
-	dyes_owned = _typed(d, "dyes_owned", {})
-	dyed = _typed(d, "dyed", {})
-	treats = _typed(d, "treats", [])
-	props_out = _typed(d, "props_out", {})
-	bond = _typed(d, "bond", {})
+	worn = SaveFile.fit(d.get("worn"), {"": [""]}, {})
+	dyes_owned = SaveFile.fit(d.get("dyes_owned"), {"": [""]}, {})
+	dyed = SaveFile.fit(d.get("dyed"), {"": {"": ""}}, {})
+	treats = SaveFile.fit(d.get("treats"), [""], [])
+	props_out = _typed(d, "props_out", {})   # (prop.gd place_of reads any place)
+	bond = SaveFile.fit(d.get("bond"), {"": 0.0}, {})
 	v2_custom_seen = _typed(d, "v2_custom_seen", {})
-	early_paid = _typed(d, "early_paid", []).map(func(x): return int(x))
+	early_paid = SaveFile.fit(d.get("early_paid"), [0.0], []).map(func(x): return int(x))
 	early_min = maxf(0.0, _num(d, "early_min", 0.0))
 	early_days = maxi(0, int(_num(d, "early_days", 0.0)))
 	early_day = str(d.get("early_day", ""))
-	if bool(d.get("shop_gift_given", false)) and not d.has("early_paid"):
+	if _typed(d, "shop_gift_given", false) and not d.has("early_paid"):
 		# 3.1.0's one-off Shop gift was the whole ladder's worth: none again.
 		early_paid = range(EARLY_GIFTS.size())
 	rolls_banked = clampf(_num(d, "rolls_banked", 1.0), 0.0, ROLL_BANK_MAX)
@@ -838,8 +849,7 @@ func from_dict(d: Dictionary) -> void:
 
 static func _num(d: Dictionary, key: String, fallback: float) -> float:
 	# A number from the save, or the fallback if it is missing or not a number.
-	var v = d.get(key)
-	return float(v) if typeof(v) in [TYPE_INT, TYPE_FLOAT] else fallback
+	return float(SaveFile.fit(d.get(key), 0.0, fallback))
 
 
 static func _typed(d: Dictionary, key: String, fallback: Variant) -> Variant:

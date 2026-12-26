@@ -22,7 +22,7 @@ says how, and what has not been measured.
   it becomes **about 180 MB or about 320 MB**, depending on how sharp the critters are when shown large. (Corrected on the evening of
   24 December from the first finished critter; the first estimate said 150 and 240. Section 2 says why.)
 
-**What you decide,** the most important first:
+**What you decide,** the most important first (2 to 5 are answered; 1 and 6 are still open):
 
 1. **How big may the installer get?** Every update downloads all of it.
 
@@ -35,14 +35,18 @@ says how, and what has not been measured.
    time, not drawing.
 2. **Do they arrive one at a time, or all together?** One at a time, a new kitten would stand beside an old rabbit. I
    recommend all nine in one release: they look right as a set, and a scene between two critters needs both halves new.
+   **Decided, 25 Dec: all nine in one release.**
 3. **Clothes.** Nobody should lose something they paid berries for, so I recommend that no release goes out until every item
    fits the new critters. About 37 of the 64 hats and clips can keep today's drawing. The other 27, and the 20 neck items,
    have to be made again so they can be seen from the side.
+   **Decided, 25 Dec: no release until every item fits.**
 4. **The three golden kittens and the four versions with a shape of their own** (lop rabbit, sprout and hatchling turtles,
    bamboo panda) are nearly half of what the critters add, since they cannot share the common one's pictures. Keep them all
    (recommended), or leave some as they are for now?
+   **Decided, 25 Dec: keep them all, and draw them now.**
 5. **May the pictures live in the public repository?** It would grow by 130 to 270 MB for good, and again whenever a critter is
    redrawn. I recommend yes, with each critter put in once, after you have approved it.
+   **Decided, 25 Dec: yes, each critter once, after it has been approved.** Until then `godot/art/drawn/` stays ignored.
 6. **Some moves got longer.** The kitten's hunt is 6.3 seconds, and 2.4 to 3.4 today. This is the question already in your
    review pack. It also touches the dragon's scene with the kitten, which is timed to the short hunt.
 

@@ -2,12 +2,14 @@ extends SceneTree
 ## Pictures and a short film of the built Behaviour Book, in the real Settings
 ## window with a stand-in game behind it (godot/book_page_test.gd's), part-way
 ## through being filled. It opens a window, so it runs on the test VM:
-##   godot --path godot --script <repo>/design/behaviour-book/shots.gd -- OUT [film]
+##   godot --path godot --script <repo>/design/behaviour-book/shots.gd -- OUT [film|big|found|quick]
 ## Writes OUT/<theme>-<view>.png, and with film OUT/film/NNNN.jpg at 24 a second:
 ## for the film add --fixed-fps 48 to Godot's own flags, so it is at true speed
-## however slowly the machine draws.
+## however slowly the machine draws. With big: only the times and memory of
+## the book as it is and at 400 pages, and pictures of the large one.
 
 const Tested := preload("res://book_page_test.gd")
+const Admin := preload("res://admin.gd")
 const Kept := preload("res://ui_kept_test.gd")
 const Pages := preload("res://gui/settings_pages.gd")
 const Toasts := preload("res://gui/toast.gd")
@@ -52,6 +54,21 @@ func _initialize() -> void:
 	game.economy.save_path = tmp.path_join("economy.json")
 	game.economy.berries = 4371
 	root.add_child(game)
+	if "big" in OS.get_cmdline_user_args() or "found" in OS.get_cmdline_user_args():
+		Palette.theme = "dark"
+		if "big" in OS.get_cmdline_user_args():
+			await _big()
+		else:
+			await _found()
+		print("SHOTS done, %d" % shot)
+		quit()
+		return
+	if "quick" in OS.get_cmdline_user_args():   # the dark pictures alone
+		Palette.theme = "dark"
+		await _theme("dark")
+		preload("res://critters/dragon.gd").finish_reading()
+		quit()
+		return
 	for t in ["dark", "light"]:
 		Palette.theme = t
 		await _theme(t)
@@ -62,6 +79,7 @@ func _initialize() -> void:
 		await _film()
 	game.economy.save()   # for the real app: --save=OUT/data/economy.json
 	print("SHOTS done, %d" % shot)
+	preload("res://critters/dragon.gd").finish_reading()
 	quit()
 
 
@@ -122,17 +140,26 @@ func _theme(name: String) -> void:
 	await _snap(name + "-6-all-not-seen", 0.8)
 	b.open_list({"words": "kitten"})
 	await _snap(name + "-7-find", 1.0)
-	Species.marked["unicorn"] = true
-	Book.rebuild()
-	game.all = false
-	b.turn_to("move:prance")
+	b.turn_to("pair:dragon_acorn")
 	w.rebuild(false)
-	await _snap(name + "-4-locked", 0.8)
+	await _snap(name + "-10-dragon-not-seen", 3.0)
+	game.economy.book["pair:dragon_campfire"] = {"first": int(Time.get_unix_time_from_system()), "count": 1, "best": 3, "cast": ["panda:common", "dragon:legendary:jade"], "new": true}
+	b.turn_to("pair:dragon_campfire")
+	w.rebuild(false)
+	await _snap(name + "-11-dragon-seen", 6.0)
+	game.economy.book.erase("pair:dragon_campfire")
+	game.settings.set_value("world.pairs", false)
+	b.turn_to("pair:hedgehog_defence")
+	w.rebuild(false)
+	await _snap(name + "-12-setting-off", 0.8)
+	game.settings.set_value("world.pairs", true)
+	game.all = false
+	b.turn_to("move:fire")
+	w.rebuild(false)
+	await _snap(name + "-4-locked", 3.0)
 	b.id = ""
 	w.rebuild(false)
 	await _snap(name + "-8-front-free", 0.8)
-	Species.marked.clear()
-	Book.rebuild()
 	game.all = true
 	w.go("collection")
 	await _snap(name + "-9-critters", 1.2)
@@ -179,6 +206,69 @@ func _memory() -> void:
 	await _mem("closed")
 
 
+func _took(what: Callable) -> String:
+	# The longest frame of the half second after something is pressed, and
+	# how long until it was on the screen.
+	await create_timer(0.6).timeout
+	var from := Time.get_ticks_usec()
+	what.call()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var first := (Time.get_ticks_usec() - from) / 1000.0
+	var worst := first
+	while Time.get_ticks_usec() - from < 500000:
+		var at := Time.get_ticks_usec()
+		await process_frame
+		worst = maxf(worst, (Time.get_ticks_usec() - at) / 1000.0)
+	return "%4.0f ms (longest frame after %4.0f)" % [first, worst]
+
+
+func _big() -> void:
+	await _window()
+	for size in [Book.pages().size(), 400]:
+		if size == 400:
+			Admin.fill_book(400)
+		_fill()
+		for p in Book.pages():
+			if int(p.n) % 3 == 0 and not game.economy.book.has(p.id):
+				game.economy.book[p.id] = {"first": 1766000000, "count": 2, "best": p.points, "cast": Book.default_cast(p), "new": false}
+		w.page = "home"
+		w.rebuild(false)
+		w.show()
+		await _mem("%d pages: Home" % size)
+		var b = w.pages.book
+		b.id = ""
+		for i in 2:
+			b.id = ""
+			print("SHOTS TIME %d the front, time %d: %s" % [size, i + 1, await _took(func(): w.go("book"))])
+		await _mem("%d pages: the front" % size)
+		await _snap("big-%d-front" % size, 0.5)
+		print("SHOTS TIME %d open the whole book: %s" % [size, await _took(func(): b.open_list({}))])
+		await _mem("%d pages: the whole list" % size)
+		await _snap("big-%d-list" % size, 1.0)
+		for id in ["move:groom", "pair:sniff", "move:yawn", "pair:dragon_acorn", "pair:dragon_aurora", "pair:dragon_acorn"]:
+			print("SHOTS TIME %d turn to %s: %s" % [size, id, await _took(func(): _turn(id))])
+		b.open_list({})
+		print("SHOTS TIME %d type a word: %s" % [size, await _took(func():
+			b._field.text = "kit"
+			b._field.text_changed.emit("kit"))])
+		await _snap("big-%d-find" % size, 0.5)
+		b.open_list({})
+		for ch in Book.CHAPTERS:
+			if ch[0] != "habits":
+				b._folded[ch[0]] = true
+		w.rebuild(false)
+		await _snap("big-%d-folded" % size, 0.6)
+		b._folded.clear()
+		for i in 12:
+			var ps := Book.pages()
+			_turn(ps[(i * 5 + 1) % ps.size()].id)
+			await create_timer(0.5).timeout
+		await _mem("%d pages: after turning 12" % size)
+		w.go("home")
+		await _mem("%d pages: Home after the book" % size)
+
+
 func _film() -> void:
 	# The front, the new page opened (its stamp comes down), three more.
 	_fill()
@@ -196,6 +286,22 @@ func _film() -> void:
 			await process_frame
 			w.get_texture().get_image().save_jpg(out.path_join("film/%04d.jpg" % n), 0.92)
 			n += 1
+
+
+func _found() -> void:
+	# The page a note about the kitten and the rabbit opens: OUT/found/NNNN.jpg.
+	_fill()
+	game.economy.book["pair:near_miss"] = {"first": int(Time.get_unix_time_from_system()), "count": 1, "best": 1, "cast": ["kitten:rare", "rabbit:common"], "new": true}
+	await _window()
+	w.page = "book"
+	w.pages.book.turn_to("pair:near_miss")
+	w.rebuild(false)
+	w.show()
+	DirAccess.make_dir_recursive_absolute(out.path_join("found"))
+	for n in 9 * 24:
+		await process_frame
+		await process_frame
+		w.get_texture().get_image().save_jpg(out.path_join("found/%04d.jpg" % n), 0.94)
 
 
 func _turn(page: String) -> void:

@@ -59,7 +59,7 @@ const PAIRS := {
 }
 const DragonPairs := preload("res://dragon_pairs.gd")
 
-signal nipped   # two dragons in their ring, and one nipped the other's tail: berries (main.gd)
+signal nipped(p)   # two dragons in their ring, and one nipped the other's tail: berries (main.gd)
 # The generic pairs a homemade critter may join, and what each side must be
 # able to do (any one of): docs/custom-critters-build-plan.md P16. Pairs
 # naming species stay theirs; bump (in _bumps) needs nothing.
@@ -187,6 +187,8 @@ func _pick(sa: String, sb: String, ia := [], ib := []) -> Array:
 			continue
 		if dragon and not ("dragon" in d[3] or "dragon" in d[4]):
 			continue   # the dragon does its own pairs only
+		if n == "mutual_groom" and not ia.is_empty() and not ib.is_empty() and not ("groom" in ia or "groom" in ib):
+			continue   # a turtle and a unicorn: nobody would be washing
 		names.append(n)
 		weights.append(d[0])
 		swaps.append(not fits_ab)
@@ -284,7 +286,7 @@ func _step(p: Pair, delta: float, zoom: float) -> void:
 			p.t -= delta   # the dragon is still landing: its clip, and the pair's time, start after
 		if p.get_meta("nipped", false) and not p.has_meta("paid"):
 			p.set_meta("paid", true)
-			nipped.emit()
+			nipped.emit(p)
 		if p.has_meta("ended"):
 			_finish(p)
 			return

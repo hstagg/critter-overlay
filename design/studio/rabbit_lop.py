@@ -45,7 +45,8 @@ def floating(name):
 
 
 _too('ear_flick', lambda t: dict(ear_wl=64 * bump(t, 0.13, 0.36) + 34 * bump(t, 0.36, 0.56)))
-_too('groom-ear', lambda t: (lambda k: dict(fl=(-3 * k, 0, 14 * k), fr=(12 * k, 0, 10 * k), ear_wl=-30 * k))(hold(t, 0.36, 2.10, 0.14, 0.14)))
+_too('groom-ear', lambda t: (lambda k: dict(fl=(-3 * k, 0, 24 * k), fr=(12 * k, 0, 18 * k), ear_wl=-30 * k))(hold(t, 0.18, 2.36, 0.14, 0.14)))
+_too('hello', lambda t: (lambda k: dict(fr=(-14 * k, -10 * k, 30 * k)))(hold(t, 0.76, 1.42, 0.10, 0.10)))      # the paw waves in front of the ear, not behind it
 _too('scratch', lambda t: dict(br=(-6 * (k := hold(t, 0.24, 1.80, 0.12, 0.10)), -20 * k, 40 * k), ear_wr=60 * k + 12 * math.cos(math.tau * 5.0 * (t - 0.34)) * (hold(t, 0.34, 1.06, 0.08) + hold(t, 1.26, 1.72, 0.08))))
 for _n in ('nap', 'fall-asleep', 'wake'):
     _asleep(_n)

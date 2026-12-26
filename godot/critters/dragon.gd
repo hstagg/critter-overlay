@@ -156,9 +156,15 @@ static func ask(colour: String, clip_name: String) -> void:
 		if _tex.has(key) or _asked.has(key):
 			_drawn[key] = now_s()
 			continue
+		_wait_at_the_end()
 		var box := [null]
 		_drawn[key] = now_s()
 		_asked[key] = [WorkerThreadPool.add_task(func(): box[0] = _read(key)), box]
+
+
+static func reading() -> bool:
+	# Whether a sheet asked for is still on its way: to draw it now would wait for it.
+	return _asked.values().any(func(a): return not WorkerThreadPool.is_task_completed(a[0]))
 
 
 static func tex(colour: String, sheet_name: String) -> Texture2D:
@@ -189,11 +195,22 @@ static func sweep(now: float) -> Array:
 			_drawn.erase(key)
 			gone.append(key)
 	for key in _asked.keys():        # asked for and never drawn
-		if now - float(_drawn.get(key, 0.0)) >= RELEASE_AFTER:
+		if now - float(_drawn.get(key, 0.0)) >= RELEASE_AFTER and WorkerThreadPool.is_task_completed(_asked[key][0]):   # one still being read goes next time: to wait for it would hold up the app
 			WorkerThreadPool.wait_for_task_completion(_asked[key][0])
 			_asked.erase(key)
 			_drawn.erase(key)
 	return gone
+
+
+static func _wait_at_the_end() -> bool:
+	# A dragon may have left before the app does, with a sheet still on its way:
+	# waited for as the app closes. False if that is not yet, or already past.
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or not tree.root.is_inside_tree():
+		return false
+	if not tree.root.tree_exiting.is_connected(finish_reading):
+		tree.root.tree_exiting.connect(finish_reading)
+	return true
 
 
 static func finish_reading() -> void:
@@ -211,8 +228,8 @@ func _init() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_about -= 1
-		if _about <= 0:
-			finish_reading()     # the last one: nothing is left to want them
+		if _about <= 0 and not _asked.is_empty() and not _wait_at_the_end():   # while the app runs the reads end by themselves (sweep)
+			finish_reading()
 
 
 static func loaded() -> Array:

@@ -19,6 +19,8 @@ extends RefCounted
 
 const MAX_BYTES := 2 * 1024 * 1024
 const MAX_ELEMENTS := 4000
+const MAX_SHOWN := 10000             # with every <use> counted for all it repeats
+const MAX_DEEP := 200                # groups in groups, and a <use> of a <use>
 
 const ELEMENTS := ["svg", "g", "path", "circle", "ellipse", "rect", "polygon", "polyline", "line",
 	"defs", "clipPath", "mask", "linearGradient", "radialGradient", "stop", "use", "style",
@@ -125,6 +127,7 @@ static func parse(text: String) -> Dictionary:
 	var skip := 0                      # depth inside a left-out element
 	var count := 0
 	var said := {}
+	var ids := {}
 	while xml.read() == OK:
 		match xml.get_node_type():
 			XMLParser.NODE_ELEMENT:
@@ -149,10 +152,12 @@ static func parse(text: String) -> Dictionary:
 				if count > MAX_ELEMENTS:
 					out.error = "That drawing has over %d shapes." % MAX_ELEMENTS
 					return out
-				var node := {"tag": tag, "attrs": _attrs(xml, out.dropped, said), "kids": [], "text": ""}
+				var node := {"tag": tag, "attrs": _attrs(xml, out.dropped, said), "kids": [], "text": "", "pair": not empty}
 				node["guide"] = tag == "g" and normalise(layer_name(node)) in ["guide", "guides"]
 				if node.guide and not empty:
 					quiet += 1
+				if node.attrs.has("id"):
+					ids.get_or_add(node.attrs.id, []).append(node)
 				if stack.is_empty():
 					if tag != "svg":
 						out.error = "That file isn't an SVG drawing."
@@ -172,10 +177,56 @@ static func parse(text: String) -> Dictionary:
 					stack.pop_back()
 			XMLParser.NODE_TEXT, XMLParser.NODE_CDATA:
 				if skip == 0 and not stack.is_empty() and stack[-1].tag == "style":
-					stack[-1].text += _safe_css(xml.get_node_data())
+					# (Godot gives a CDATA block's text as its name.)
+					stack[-1].text += _safe_css(xml.get_node_data() if xml.get_node_type() == XMLParser.NODE_TEXT else xml.get_node_name())
 	if out.root == null and out.error == "":
 		out.error = "That file isn't an SVG drawing."
+	if out.root != null and _shown(out.root, ids, {}, 0) > MAX_SHOWN:
+		out.error = "That drawing repeats its shapes too often, or its groups are too deep."
 	return out
+
+
+static func _shown(n: Dictionary, ids: Dictionary, known: Dictionary, deep: int) -> int:
+	# How many shapes are drawn, each <use> with all it brings in: a few lines
+	# that each use the line before twice came to millions, and drawing them
+	# took minutes and gigabytes. A mask or a clip path is drawn for each shape
+	# that has it, and a long outline counts for more than one. Of two things
+	# with one name, the bigger.
+	if deep > MAX_DEEP:
+		return MAX_SHOWN + 1
+	var sum := 1 + (str(n.attrs.get("d", "")).length() + str(n.attrs.get("points", "")).length()) / 1000
+	for k in n.kids:
+		sum += _shown(k, ids, known, deep + 1)
+		if sum > MAX_SHOWN:
+			return MAX_SHOWN + 1
+	for to in _brings(n):
+		if ids.has(to):
+			if not known.has(to):
+				known[to] = MAX_SHOWN + 1   # (while it is counted: one that uses itself)
+				known[to] = ids[to].map(func(x): return _shown(x, ids, known, deep + 1)).max()
+			sum += known[to]
+	return mini(sum, MAX_SHOWN + 1)
+
+
+static func _brings(n: Dictionary) -> Array:
+	# The names of what is drawn along with it.
+	var out := []
+	if n.tag == "use":
+		out.append(str(n.attrs.get("href", n.attrs.get("xlink:href", ""))).trim_prefix("#"))
+	var says: Array = Array(str(n.attrs.get("style", "")).split(";"))
+	for k in ["mask", "clip-path"]:
+		says.append(k + ":" + str(n.attrs.get(k, "")))
+	for s in says:
+		if s.contains("#") and s.strip_edges().to_lower().split(":")[0].strip_edges() in ["mask", "clip-path"]:
+			out.append(_name(s.get_slice("#", 1).get_slice(")", 0)))
+	return out
+
+
+static func _name(v: String) -> String:
+	# A name as Godot reads it: without these, anywhere in it.
+	for c in ["&", "\"", "'", "<", ">"]:
+		v = v.replace(c, "")
+	return v.strip_edges()
 
 
 static func _inside(xml: XMLParser) -> bool:
@@ -193,8 +244,12 @@ static func _attrs(xml: XMLParser, dropped: Array, said: Dictionary) -> Dictiona
 		var v := xml.get_attribute_value(i)
 		if not k in ATTRS and not k.begins_with("data-"):
 			continue
-		if k in ["href", "xlink:href"] and not v.begins_with("#"):
-			continue
+		if k in ["href", "xlink:href"]:
+			if not v.begins_with("#") or (k == "xlink:href" and a.has("href")):
+				continue
+			a.erase("xlink:href")   # one of the two: Godot draws both
+		if k in ["id", "href", "xlink:href"]:
+			v = _name(v)
 		if k == "style":
 			v = _safe_css(v)
 		elif v.contains("url(") and not _urls_inside(v):
@@ -238,8 +293,8 @@ static func write(n: Dictionary) -> String:
 	var s: String = "<" + n.tag
 	for k in n.attrs:
 		s += ' %s="%s"' % [k, str(n.attrs[k]).xml_escape(true)]
-	if n.kids.is_empty() and n.text == "":
-		return s + "/>"
+	if n.kids.is_empty() and n.text == "" and not n.get("pair", false):
+		return s + "/>"   # as it was written: Godot clips to an empty <clipPath></clipPath>, and not to a <clipPath/>
 	s += ">" + str(n.text).xml_escape()
 	for k in n.kids:
 		s += write(k)

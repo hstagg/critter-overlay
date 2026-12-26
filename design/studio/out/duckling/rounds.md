@@ -23,3 +23,11 @@ matter of taste only if I agree; nothing that goes against what is approved.
 - In `mutual_groom` only one of the two washes. That is the beat the whole cast is drawn to; taking turns would mean new halves for every critter, so it is
   proposed to the lead and not done here.
 - The bump is quick. In the game they walk into it, and the film now shows that; the press of the heads is the length the whole cast shares.
+
+## The night of 25 December
+
+- The cold reader saw the head turn into a polygon while it wakes: its down was half grown, and stayed so for most of the clip. Now only the body fluffs there, and
+  the head stays round. In the shake after it the head goes from smooth to full down in two pictures.
+- The critic called it the strongest sleep of the set: the beak under the wing is what a duck does.
+- The brown duckling and the cygnet are dyed from the yellow one's pictures (`duckling_dye.py`): 0.4 and 0.6 of 255 off on average.
+- In `splash_play` it has a puddle of its own to splash in.

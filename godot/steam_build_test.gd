@@ -70,7 +70,7 @@ func _presets() -> void:
 
 	# What goes in: the player build's files exactly, so no Admin page and no tests.
 	var excluded := Array(str(cfg.get_value(steam, "exclude_filter")).split(",", false)).map(func(t): return t.strip_edges())
-	for f in ["admin.gd", "gui/admin_page.gd", "*_test.gd", "test_data/*"]:
+	for f in ["admin.gd", "gui/admin_page.gd", "*_test.gd", "test_data/*", "critters/kit/fixtures.gd", "critters/drawn.gd", "critters/*_drawn.gd", "art/drawn/*"]:
 		check(f in excluded, "the Steam build leaves out %s" % f)
 	check(cfg.get_value(steam, "exclude_filter") == cfg.get_value(player, "exclude_filter"), "it leaves out what the player build leaves out")
 	check(cfg.get_value(steam, "include_filter") == cfg.get_value(player, "include_filter"), "and takes in what it takes in")
@@ -157,7 +157,7 @@ func _updater() -> void:
 	var dir := tmp.path_join("updater")
 	_wipe(dir)
 	var store := JSON.stringify({"etag": "x", "pending": {"from": "3.6.0", "to": "9.9.9"}, "tries": {"9.9.9": 1}, "bad": {},
-		"release": {"version": "9.9.9", "page": "https://example.com", "url": "https://example.com/a.exe", "size": 1, "sha256": ""}})
+		"release": {"version": "9.9.9", "page": "https://example.com", "url": "https://example.com/a.exe", "size": 1, "sha256": "0".repeat(64)}})
 	_write(dir.path_join("update.json"), store.to_utf8_buffer())
 	_write(dir.path_join("CritterOverlaySetup-3.6.0.exe"), PackedByteArray([1]))
 	var tcp := TCPServer.new()

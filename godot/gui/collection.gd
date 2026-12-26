@@ -82,7 +82,7 @@ static func critter_name(id: String, tier: String, version := "") -> String:
 	var kind := species_name(id)
 	if version == "" and tier in ["", "common"]:
 		return kind
-	if version == "":
+	if version == "" and Species.has(id):   # (a kind this version has not would get a kitten's)
 		version = Species.version_for(id, tier)
 	if version != "":
 		return "%s %s" % [species_name(version), kind.to_lower()]

@@ -39,7 +39,7 @@ def skull(sp, k=1.0, last=0):
 
 FIT = dict(
     rabbit=dict(head=skull('rabbit'), dome=((0, 0, 0), (61.5, 48.5, 50)), side=61.0, ear=-5.0, brow=24.0, perch=44.0, across=30.0, crown=48.5, neck=(29, 27, 7), chest=(29, 27, 26), tall=0.80, face=(59, 40), flat=45.0, hood=(75, 62, 61), trunk=[((0, -26, 0), (29, 27, 26)), ((0, -48, -16), (38, 38, 34))]),
-    hedgehog=dict(head=skull('hedgehog', SMALL), dome=((0, 5, -7), (62, 53, 52)), side=60.0, ear=-3.0, brow=20.0, perch=43.0, across=28.0, crown=40.0, neck=(33, 6, 6), chest=(36, 32, 34), tall=0.62, face=(57, 35), flat=40.0, hood=(75, 64, 62), k=SMALL, bare=skull('hedgehog', SMALL, 1),
+    hedgehog=dict(head=skull('hedgehog', SMALL), dome=((0, 5, -7), (62, 53, 52)), side=60.0, ear=-3.0, brow=20.0, perch=43.0, across=28.0, crown=40.0, neck=(33, 6, 6), chest=(36, 32, 34), tall=0.62, face=(57, 35), flat=40.0, hood=(81, 69, 64), k=SMALL, bare=skull('hedgehog', SMALL, 1),
                   around=(34, 27, -20), back=100, trunk=[((0, -11, -37), (57, 49, 43)), ((0, -40, -32), (50, 46, 44))]),
 )
 FIT['lop'] = {**FIT['rabbit'], 'side': 30.0, 'ear': 8.0}                  # no flaps on a cap: the ears that hang there would be cut in two by them
@@ -337,11 +337,9 @@ BOX = lambda b, up=40: (b[0] - 26, b[1] - 4, b[2] + 26, b[3] + up)
 def turned(sp, names, path):
     mod, wd, rows = importlib.import_module(sp + '_clips'), wardrobe(sp, [n for n in names if n in ITEMS]), []
     for n in names:
-        ims = []
-        for clip, k in VIEWS[sp]:
-            rs = O.recs(mod, clip)
-            with O.gate(quiet=True):
-                ims.append(W.half(dressed(wd, clip, k, rs, BOX(O.view([rs[k]], 3)), wear=(n,), mod=mod)))
+        at = [(clip, k, O.recs(mod, clip)) for clip, k in VIEWS[sp]]
+        with O.gate(quiet=True):                                         # one turn at the gate for the nine of them
+            ims = [W.half(dressed(wd, clip, k, rs, BOX(O.view([rs[k]], 3)), wear=(n,), mod=mod)) for clip, k, rs in at]
         rows.append((n.replace('_', ' '), ims))
         print(n, flush=True)
     return W.worn_sheet(rows, path, 1500)

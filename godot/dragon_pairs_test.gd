@@ -252,7 +252,7 @@ func _init() -> void:
 		a.critter.tick(dt)
 		b.critter.tick(dt)
 	var paid := [0]
-	pairs.nipped.connect(func(): paid[0] += 1)
+	pairs.nipped.connect(func(_p): paid[0] += 1)
 	for h in [a, b]:
 		h.aura = Glow.new()
 		h.add_child(h.aura)

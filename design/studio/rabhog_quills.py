@@ -1,8 +1,8 @@
-"""Trials of the hedgehog's quills, side by side with today's: the shut ball curling, turning, rolling and opening.
+"""The hedgehog's quills before and now, side by side: the shut ball curling, turning, rolling and opening.
 
-    python design/studio/rabhog_quills.py draw LOOK        one look: now, a, b or c (STYLE in hedgehog_model.py), a process each
+    python design/studio/rabhog_quills.py draw LOOK        one set: old or new (HOG=old brings the old ones back anywhere), a process each
     python design/studio/rabhog_quills.py size             how steady each ball looks as it rolls
-    python design/studio/rabhog_quills.py film [LOOKS]     all of them, or those named, at once, three times real size, and at real size underneath
+    python design/studio/rabhog_quills.py film [LOOKS]     both, or the one named, at once, three times real size, and at real size underneath
 
 What was taken from where (ideas only, no code):
   quills fixed to the animal, in rows, and drawn mostly round the edge     Kowalski and others 1999, Markosian and others 2000 ("graftals")
@@ -13,9 +13,9 @@ import os
 import pickle
 import sys
 
-LOOKS = dict(now='today', a='new: rows of quills, pale tips', b='B: pale tips round the edge', c='C: two browns')
+LOOKS = dict(old='before', new='now: rows of quills, pale tips')
 if len(sys.argv) > 2 and sys.argv[1] == 'draw':
-    os.environ['HOG'] = '' if sys.argv[2] == 'now' else sys.argv[2]
+    os.environ['HOG'] = sys.argv[2]
 
 import numpy as np
 from PIL import Image, ImageDraw

@@ -5,13 +5,15 @@ import rabhog_wardrobe
 SPECIES = SHAPE = 'hedgehog'
 CLIPS = ['hedgehog_clips', 'hedgehog_scenes']
 LOOKS = ['common', 'blonde', 'albino']
-SKIP = ['walk-threequarter', 'walk-towards', 'walk-away', 'walk-away-threequarter']
-NAMES = {'ball-in': 'ball_up-in', 'ball-rest': 'ball_up', 'ball-out': 'ball_up-out'}      # its ball is a move that goes round: in, shut, a peek, out
-RESTS = {'ball': 'ball_up'}
-JOINS = ['ball-peek', 'ball-in-walk']
+SKIP = ['walk-threequarter', 'walk-towards', 'walk-away', 'walk-away-threequarter',          # studies: the game walks side on
+        'held-ball', 'land-ball', 'ball-in', 'ball-in-walk']                                 # thrown, it lands on its feet until the game can roll it
+ENDS = {'turn': ('stand', 'back'), 'bump-a': ('walking', 'stand'), 'bump-b': ('walking', 'stand')}
+RESTS = {'ball': 'ball-rest', 'walk': 'walk'}
+JOINS = ['ball-peek', 'ball-out']                                        # the way out of the fright that hedgehog_defence leaves it in
 WALL = 57
-WEAR = {'beanie': ['hat'], 'scarf': ['scarf'], 'glasses': ['glasses']}
-WEAR_USES = ['kitten_wear']
+WEAR = {'beanie': ['hat'], 'glasses': ['glasses'], **{n: [n] for n in rabhog_wardrobe.FOR['hedgehog']}}
+SIDED = ['scarf', 'quill_apple', 'autumn_leaves', 'flower_bonnet']
+WEAR_USES = ['kitten_wear', 'ottsq_wardrobe']
 LENS = (25 / 90, 0.52)
 
 

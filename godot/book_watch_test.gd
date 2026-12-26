@@ -50,12 +50,22 @@ class Host extends Node:
 	var species := "kitten"
 	var tier := "common"
 	var variant := ""
+	var called := false
 	var critter
 	var world := Ground.new()
 
 
 class Ground:
 	var look_at := Vector2.INF
+
+
+class Floor extends Node:
+	var floor_y := 300.0
+	var left_x := 0.0
+	var right_x := 2000.0
+	var look_at := Vector2.INF
+	func mouse_local() -> Vector2:
+		return Vector2(-9999, 0)
 
 
 func check(ok: bool, what: String) -> void:
@@ -94,7 +104,7 @@ func _initialize() -> void:
 	check(book.size() == 1, "an unknown move ticks nothing")
 
 	# Nobody there, or nothing on show.
-	for how in ["away", "paused", "busy_hidden", "screen_busy"]:
+	for how in ["away", "paused", "busy_hidden"]:
 		(m.presence if how == "away" else m).set(how, true)
 		kit.critter.behaviour_done.emit("yawn")
 		check(not book.has("move:yawn"), "not a sighting while %s" % how)
@@ -103,6 +113,47 @@ func _initialize() -> void:
 	kit.critter.behaviour_done.emit("yawn")
 	check(not book.has("move:yawn"), "nor from one that is leaving")
 	kit.state = "live"
+	kit.called = true
+	kit.critter.behaviour_done.emit("yawn")
+	check(not book.has("move:yawn"), "nor from one called in creator mode, which could fill the book to order")
+	kit.called = false
+	m.screen_busy = true
+	kit.critter.behaviour_done.emit("sneeze")
+	check(book.has("move:sneeze"), "a full-screen app they stay out over: still a sighting")
+	m.screen_busy = false
+	var edge := host("rabbit")
+	edge.kind = "perimeter"
+	w.watch(edge)
+	edge.critter.behaviour_done.emit("nose_twitch")
+	check(book.has("move:nose_twitch"), "a walker along the edge is seen like any other")
+
+	# Back from a nap: only from a nap.
+	var pip := host("panda")
+	w.watch(pip)
+	pip.critter.idles = Species.row("panda")["idles"]
+	pip.critter.setup(Floor.new(), 200.0, -1, "sit")
+	root.add_child(pip.critter.world)
+	pip.critter.start_behaviour("wake_up", 0.5)
+	for i in 40:
+		pip.critter.tick(0.05)
+	check(pip.critter.act != "wake_up" and not book.has("move:wake_up"), "a blink and a shake of the head with no nap before it is not back from one")
+	for tries in 60:   # it stretches as often as not
+		pip.critter._go_loaf(5.0)
+		pip.critter.wake_up()
+		for i in 40:
+			pip.critter.tick(0.05)
+		if book.has("move:wake_up"):
+			break
+	check(book.has("move:wake_up"), "woken from one, it is")
+
+	# A dragon takes no part in these: rubbed or greeted, it only sits there.
+	var drake := host("dragon", "legendary", "jade")
+	w.watch(drake)
+	for b in ["tickle", "hello"]:
+		drake.critter.behaviour_done.emit(b)
+		check(not book.has("move:" + b), "a dragon does not tick %s" % b)
+	w.met("bump", drake, kit, null)
+	check(not book.has("pair:bump"), "nor the bump, whose page it is not in")
 
 	# Scenes, rarer casts, homemade ones, moments.
 	var rab := host("rabbit")
@@ -121,6 +172,32 @@ func _initialize() -> void:
 	uni.critter.behaviour_done.emit("prance")
 	check(book["move:prance"].cast == ["unicorn:legendary:sky"] and int(book["move:prance"].best) == 3, "a visitor is kept with its colour")
 
+	# The nip in two dragons' ring has a page of its own, for a ring that had one.
+	var jade := host("dragon", "legendary", "jade")
+	var azure := host("dragon", "legendary", "azure")
+	var ring := Pairs.Pair.new()
+	ring.name = "dragon_ring"
+	ring.set_meta("nip", true)      # it was going to: not yet a nip
+	w.met("dragon_ring", jade, azure, ring)
+	check(book.has("pair:dragon_ring") and not book.has("moment:tail_nip"), "a ring with no nip ticks the ring")
+	ring.set_meta("nipped", true)
+	var rings := int(book["pair:dragon_ring"].count)
+	w.moments(ring, jade, azure)
+	check(book.has("moment:tail_nip") and int(book["pair:dragon_ring"].count) == rings, "a nip ticks its page at the bite, though the ring may be cut short")
+	w.met("dragon_ring", jade, azure, ring)
+	check(int(book["moment:tail_nip"].count) == 1 and int(book["pair:dragon_ring"].count) == rings + 1, "and once only, when the ring ends whole")
+	check(book.has("moment:tail_nip") and int(book["moment:tail_nip"].best) == 6, "one with a nip ticks the nip too")
+
+	# main.gd, which cannot be run headless, joins all this to the game: every
+	# critter that comes is watched, once it is made, and every scene heard.
+	var src := FileAccess.get_file_as_string("res://main.gd").replace("\r\n", "\n")
+	var spawn := src.get_slice("\nfunc _spawn(", 1).get_slice("\nfunc ", 0)
+	check(spawn.find("\n\tbook_watch.watch(h)") > spawn.find("\n\th.setup("), "every critter that comes is watched, once it has been made")
+	for line in ["book_watch.main = self", "add_child(book_watch)", "pairs.seen.connect(book_watch.met)", "toasts.open_page.connect("]:
+		check(src.get_slice("\nfunc _ready(", 1).get_slice("\nfunc ", 0).contains("\n\t" + line), "main.gd: " + line)
+
+	check(src.get_slice("\nfunc _redraw_all(", 1).get_slice("\nfunc ", 0).contains("n.called = h.called"), "one called in creator mode is still that when it is drawn again at another size")
+
 	# A whole scene by pairs.gd says so; one cut short does not.
 	var said := []
 	var pairs := Pairs.new()
@@ -137,6 +214,15 @@ func _initialize() -> void:
 		pairs.active.append(p)
 		pairs._finish(p)
 	check(said == ["sniff"], "only a scene played to its end is told of: %s" % [said])
+
+	# "You missed a bit" needs somebody to wash.
+	var washes := {}
+	for two in [["turtle", "unicorn"], ["turtle", "kitten"]]:
+		for i in 600:
+			var pick := pairs._pick(two[0], two[1], Species.row(two[0])["idles"], Species.row(two[1])["idles"])
+			if not pick.is_empty() and pick[0] == "mutual_groom":
+				washes[two[1]] = true
+	check(washes.keys() == ["kitten"], "a turtle and a unicorn never wash side by side: %s" % [washes])
 
 	# Telling the player: the first page at once, then gathered.
 	var b := Main.new()
@@ -210,8 +296,12 @@ func _initialize() -> void:
 	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 4, "best": 2}})[0] == "New in the Behaviour Book", "a new page done again before its note is still new")
 	var three := {"move:stretch": {"count": 1, "best": 0}, "move:nap": {"count": 1, "best": 3}, "move:yawn": {"count": 1, "best": 1}}
 	var told: Array = Toasts.pages_text(["move:stretch", "move:nap", "move:yawn"], three)
-	check(told == ["Legendary stamp", "The nap", "And 2 more pages in the book."], "three: the best of them leads (%s)" % [told])
+	check(told == ["New in the Behaviour Book", "The nap", "And 2 more pages are new. Click to see this one."], "three: the best of them leads (%s)" % [told])
 	told = Toasts.pages_text(["move:stretch", "move:yawn"], three)
-	check(told == ["New in the Behaviour Book", "A very big yawn", "And 1 more page in the book."], "two: %s" % [told])
+	check(told == ["New in the Behaviour Book", "A very big yawn", "And 1 more page is new. Click to see this one."], "two: %s" % [told])
+	var chase := {"pair:near_miss": {"count": 1, "best": 1, "cast": ["kitten:rare", "rabbit:common"]}}
+	check(Toasts.pages_text(["pair:near_miss"], chase)[2] == "It was a Calico kitten and a rabbit. Click to see its page.", "who did it, by name")
+	check(Toasts.pages_text(["pair:near_miss"], chase, ["pair:near_miss"])[2] == "Now Rare, thanks to a Calico kitten and a rabbit. Click to see its page.", "and who bettered a stamp")
+	check(Toasts.who_text(["griffin:epic"]) == "a griffin" or Toasts.who_text(["griffin:epic"]).contains("riffin"), "a kind this version has not does no harm")
 	print("book_watch_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
