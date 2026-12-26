@@ -111,10 +111,11 @@ for _n, _on in (('sword-down', lambda t: t < 0.58), ('sword-up', lambda t: t > 0
 # --- off its quills and into its paws, and back ------------------------------------------------------------------------------------------
 _rise = go(but(D, elbow=0.3), yaw=74.0, hyaw=30.0, hip=(0, 33, -12), trunk=46.0, round=26.0, fl=(17, 30, 38), fr=(-17, 28, 38), hpitch=4.0)
 _heave = but(UP, trunk=94.0, round=6.0, hip=(0, 36, -8), head=(0, 82, 4), hpitch=12.0, look=(0.5, 3.0), Q=0.70, fl=(15, 50, 34), fr=(-15, 50, 34), mouth=0.2, grin=1.0, hl=0.0, hr=0.0, sw_s=1.0)      # all its quills go up at once
-_bent = but(UP, trunk=66.0, round=34.0, hip=(0, 29, -9), head=(0, 65, 20), hpitch=-4.0, Q=0.25, fl=(17, 26, 38), fr=(-17, 25, 38), hl=0.0, hr=0.0, sw_s=1.0)
-_wait = but(_heave, trunk=88.0, round=14.0, hip=(0, 34, -7), head=(0, 79, 6), hpitch=15.0, Q=0.50, fl=(11, 54, 40), fr=(-11, 56, 40), look=(1.5, 3.0), mouth=0.35)      # both paws up for it
+_bent = but(UP, trunk=60.0, round=34.0, hip=(0, 29, -9), head=(0, 65, 20), hpitch=-4.0, Q=0.25, fl=(17, 26, 38), fr=(-17, 25, 38), hl=0.0, hr=0.0, sw_s=1.0)
+_wait = but(_heave, trunk=88.0, round=14.0, hip=(0, 34, -7), head=(0, 79, 6), hpitch=15.0, Q=0.50, fl=(14, 47, 44), fr=(-14, 47, 44), look=(1.5, 3.0), mouth=0.35)      # both paws out for it, clear of its mouth
 _there = lambda p: but(p, **on_back('hedgehog', p))
-OVER = [(0.0, None), (0.30, ((0, 128, -34), (0.0, 0.55, -0.85))), (0.58, ((0, 146, 14), (0.0, 1.0, 0.10))), (0.84, ((0, 100, 52), (-0.05, 0.86, 0.50))), (1.0, ((0, 48, 43), ahead(44)))]      # its way over the top, part by part
+_to = lambda a: (0.0, math.cos(math.radians(a)), math.sin(math.radians(a)))
+OVER = [(0.0, None), (0.16, ((0, 104, -46), _to(-138))), (0.34, ((0, 144, -36), _to(-86))), (0.52, ((0, 168, -8), _to(-34))), (0.70, ((0, 156, 26), _to(6))), (0.87, ((0, 104, 50), _to(32))), (1.0, ((0, 38, 47), ahead(46)))]      # its way over the top, part by part, clear of its head
 
 
 def _fly(back, w):
@@ -151,19 +152,19 @@ def flight(name, a, z, home):
     CLIPS[name].pose = pose
 
 
-_catch = with_(G, d=(0, 12, 4), trunk=88.0, hpitch=9.0, look=(1.0, 1.5), mouth=0.3, grin=1.0, sw_up=ahead(44))
+_catch = with_(G, d=(0, 4, 8), trunk=88.0, hpitch=9.0, look=(1.0, 1.5), mouth=0.3, grin=1.0, sw_up=ahead(44))
 _caught = with_(G, nod=(0, -1, 1), d=(0, -1, 1), hip=(0, 29, -7), trunk=78.0, Q=0.55, mouth=0.25, grin=1.0, sw_up=ahead(60))
 clip('sword-out', move(1.15, [
-    (0, D), (0.12, _there(but(go(D, hip=(0, 38, -26), trunk=-6.0, hpitch=-3.0, Q=0.28), hl=0.0))), (0.28, _there(but(_rise, hl=0.0, hr=0.0, sw_s=1.0))), (0.38, _there(_bent)), (0.48, _there(_heave)), (0.62, _wait), (0.70, but(_wait, trunk=87.0, look=(1.0, 2.5))), (0.76, _catch), (0.88, _caught),
-    (1.0, with_(G, d=(0, 2, 1), trunk=87.0, mouth=0.1, grin=1.0, sw_up=ahead(48))), (1.15, G)],
-    dict(fl=[(0.10, 0.28, 8)], fr=[(0.13, 0.28, 8)], bl=[(0.14, 0.32, 6)], br=[(0.24, 0.40, 6)]), own=dict(fl=[(0.12, 99, 0.12)], fr=[(0.14, 99, 0.12)]), lag=dict(Q=0.03)), 1.15, 'stand', 'guard', fps=30)
+    (0, D), (0.12, _there(but(go(D, hip=(0, 38, -26), trunk=-6.0, hpitch=-3.0, Q=0.28), hl=0.0))), (0.28, _there(but(_rise, hl=0.0, hr=0.0, sw_s=1.0))), (0.38, _there(_bent)), (0.48, _there(_heave)), (0.62, _wait), (0.76, but(_wait, trunk=87.0, fl=(13, 50, 46), fr=(-13, 50, 46), look=(1.0, 2.5))), (0.86, _catch), (0.98, _caught),
+    (1.10, with_(G, d=(0, 2, 1), trunk=87.0, mouth=0.1, grin=1.0, sw_up=ahead(48))), (1.25, G)],
+    dict(fl=[(0.10, 0.28, 8)], fr=[(0.13, 0.28, 8)], bl=[(0.14, 0.32, 6)], br=[(0.24, 0.40, 6)]), own=dict(fl=[(0.12, 99, 0.12)], fr=[(0.14, 99, 0.12)]), lag=dict(Q=0.03)), 1.25, 'stand', 'guard', fps=30)
 clip('sword-away', move(1.15, [
-    (0, G), (0.13, _caught), (0.25, _catch), (0.31, but(_wait, look=(1.0, 2.5))), (0.38, _wait), (0.55, _there(but(_bent, look=(0.0, 2.0)))), (0.64, _there(but(_bent, trunk=58.0, head=(0, 60, 24), Q=0.62, lid_l=0.9, lid_r=0.9))), (0.80, _there(but(_rise, hl=0.0, hr=0.0, sw_s=1.0, Q=0.42))),
-    (0.98, _there(but(go(D, hip=(0, 38, -26), trunk=-5.0, hpitch=-4.0), hl=0.0))), (1.15, D)],
-    dict(fl=[(-0.5, 0.98, [(0.0, G['fl'], 0.0), (0.82, (15, 14, STAND['fl'][2] + 8), -20.0)])], fr=[(-0.5, 1.0, [(0.0, G['fr'], 0.0), (0.84, (-15, 15, STAND['fr'][2] + 8), -20.0)])], bl=[(0.70, 0.88, 5)], br=[(0.80, 0.98, 5)]),
-    own=dict(fl=[(-1, 0.86, 0.10)], fr=[(-1, 0.88, 0.10)]), lag=dict(Q=0.03)), 1.15, 'guard', 'stand', fps=30)
-glued(CLIPS, 'hedgehog', ('sword-out', 0.0, 0.44), ('sword-away', 0.60, 1.15))
-flight('sword-out', 0.46, 0.76, True)
-flight('sword-away', 0.25, 0.56, False)
+    (0, G), (0.13, _caught), (0.25, _catch), (0.33, but(_wait, fl=(13, 50, 46), fr=(-13, 50, 46), look=(1.0, 2.5))), (0.46, _wait), (0.65, _there(but(_bent, look=(0.0, 2.0)))), (0.74, _there(but(_bent, trunk=54.0, head=(0, 60, 24), Q=0.62, lid_l=0.9, lid_r=0.9))), (0.90, _there(but(_rise, hl=0.0, hr=0.0, sw_s=1.0, Q=0.42))),
+    (1.08, _there(but(go(D, hip=(0, 38, -26), trunk=-5.0, hpitch=-4.0), hl=0.0))), (1.25, D)],
+    dict(fl=[(-0.5, 1.08, [(0.0, G['fl'], 0.0), (0.92, (15, 14, STAND['fl'][2] + 8), -20.0)])], fr=[(-0.5, 1.1, [(0.0, G['fr'], 0.0), (0.94, (-15, 15, STAND['fr'][2] + 8), -20.0)])], bl=[(0.80, 0.98, 5)], br=[(0.90, 1.08, 5)]),
+    own=dict(fl=[(-1, 0.96, 0.10)], fr=[(-1, 0.98, 0.10)]), lag=dict(Q=0.03)), 1.25, 'guard', 'stand', fps=30)
+glued(CLIPS, 'hedgehog', ('sword-out', 0.0, 0.42), ('sword-away', 0.70, 1.25))
+flight('sword-out', 0.44, 0.86, True)
+flight('sword-away', 0.25, 0.67, False)
 
 POSES = {'guard': G, 'guard-sit': S, 'march': M, 'stand': STAND, 'sit': SIT}

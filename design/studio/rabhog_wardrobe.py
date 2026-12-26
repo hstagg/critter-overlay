@@ -354,7 +354,7 @@ class Clothes(W.Own):
         """As kit_wear's, but the end of a scarf lies on the floor and does not go through it."""
         if self.items[name]['kind'] == 'neck' and ('neck' not in r or abs(r['head'][4]) > self.back):      # no neck: a shut ball
             return None
-        if self.items[name]['kind'] != 'neck' and name != 'astronaut_helmet' or not any(f[3] for f in r['feet'].values()):
+        if self.items[name]['kind'] != 'neck' and name != 'astronaut_helmet' or name == 'toy_sword' or not any(f[3] for f in r['feet'].values()):
             return super().lay(name, sh, r, box, zoom, at)
         layer = Image.new('RGBA', sh.size)
         super().lay(name, layer, r, box, zoom, at)
