@@ -1448,7 +1448,9 @@ func _play(sound: String) -> void:
 func _on_went_away() -> void:
 	# Settle down over the next few seconds, not all at once. Roamers near a
 	# showpiece with room walk over and curl up in it.
-	if economy != null:
+	# Not a break yet while the welcome is up: whoever left it open came back
+	# to "Welcome back", before the first critter had ever come.
+	if economy != null and not waiting_welcome:
 		economy.went_away()
 	queued.clear()
 	var sent := {}
