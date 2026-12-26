@@ -480,8 +480,8 @@ func _ready() -> void:
 	main_win.size = Vector2i(1, 1)
 	main_win.position = screen_rect.position + Vector2i(0, screen_rect.size.y - 1)
 
-	# A close request from Windows (shutdown, taskkill) goes through _quit,
-	# which saves first; see _notification.
+	# A close request (an installer, taskkill) goes through _quit, which saves
+	# first; see _notification. Windows shutting down sends none (_announce).
 	get_tree().set_auto_accept_quit(false)
 
 	# Settings first: everything below reads them. A timed test run never
