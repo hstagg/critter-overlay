@@ -42,6 +42,9 @@ var _hot: Control = null           # the card the pointer is on, whose scene pla
 func _init(window: Window) -> void:
 	super(window)
 	row_high = 34
+	w.visibility_changed.connect(func():
+		if not w.visible:
+			Picture.forget())
 
 
 func _beside() -> bool:
@@ -94,7 +97,7 @@ func _first_page() -> Control:
 	var all := Book.pages()
 	var got := Book.find(seen(), {"seen": "seen"}).size()
 	var shut := all.filter(_beyond).size()
-	var out := K.vbox(10)
+	var out := K.vbox(8)
 	out.custom_minimum_size.y = HIGH + EDGE
 	var top := K.hbox(20)
 	top.add_child(_cover())
@@ -105,7 +108,10 @@ func _first_page() -> Control:
 	var ways := _ways(got, all.size() - shut)
 	if ways != null:
 		out.add_child(ways)
-	out.add_child(_filters())
+	var who := K.vbox(0)
+	who.add_child(UI.label("What each critter does", 15, K.c.ink, 600, true))
+	who.add_child(_filters())
+	out.add_child(who)
 	return out
 
 
@@ -139,6 +145,7 @@ func _new_and_now() -> Control:
 		n = 0
 	if not now[1].is_empty():
 		parts.append([now[0], now[2], now[1].slice(0, _across - n), {}])
+	row.visible = not parts.is_empty()
 	for g in parts:
 		var v := K.vbox(0)
 		var head := _title({"head": g[0], "note": g[1], "ask": g[3]})
@@ -179,6 +186,7 @@ func _bound(inside: Control, side: int) -> Control:
 	var sheet := PanelContainer.new()
 	sheet.add_theme_stylebox_override("panel", K.box(K.c.surface, 16))
 	var dip := Dip.new()
+	dip.under = HEAD_HIGH + 4.0 if fronted else 0.0
 	dip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sheet.add_child(dip)
 	sheet.add_child(K.margins(inside, side, 0, side - 8 if side < 20 else side, 0))
@@ -187,12 +195,15 @@ func _bound(inside: Control, side: int) -> Control:
 
 
 class Dip extends Control:
+	var under := 0.0   # px at the top it leaves clear, for the words there
+
 	func _draw() -> void:
 		var dark := Color(0.05, 0.0, 0.12, 0.34 if Palette.is_dark() else 0.10)
 		var none := Color(dark, 0.0)
 		var x := size.x * 0.5
-		for s in [-26.0, 26.0]:
-			draw_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + s, 0), Vector2(x + s, size.y), Vector2(x, size.y)]),
+		var wide := GAP * 0.5 + 2.0   # it lies between the cards, not behind them
+		for s in [-wide, wide]:
+			draw_polygon(PackedVector2Array([Vector2(x, under), Vector2(x + s, under), Vector2(x + s, size.y), Vector2(x, size.y)]),
 				PackedColorArray([dark, none, none, dark]))
 		# The ribbon hangs out at the foot, clear of the words.
 		var y := size.y + EDGE
@@ -262,18 +273,11 @@ func _top() -> Control:
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(gap)
 		_field = K.text_field(by.get("words", ""), "Find a page", 40, func(t: String):
-			var front := _at_front()
+			var front := _at_front() or _beside()   # an open page gives way to the cards found
 			_whole = true
 			_wall_y = 0
-			if _beside():   # the page stays, and the cards beside it are those found
-				by = {"words": t} if t != "" else {}
-				_list_y = 0
-				_lay_lines(_in_list())
-				_sc.scroll_vertical = 0
-				_show_lines(0)
-				_say_nothing(_in_list())
-				_turner()
-				return
+			if fronted:
+				id = ""
 			if front or (by.keys() != ["words"] and _asked()):   # Find looks in the whole book, whatever was picked
 				by = {"words": t}
 				_list_y = 0
@@ -511,11 +515,11 @@ func _could_now() -> Array:
 	# [name, pages, who is out]: unseen pages the critters on the desk could do
 	# at this moment, those for two first; else ones to look out for.
 	_coming_kinds = {}
+	var out := _now_out()
+	_now_for = [out, w.main.paused]
 	if not w.main.economy.seen_log_enabled:
 		return ["", [], ""]
 	var left := Book.find(seen(), {"seen": "not"}).filter(func(p): return p.chapter != "yours" and not _beyond(p) and _held_up(p).is_empty())
-	var out := _now_out()
-	_now_for = [out, w.main.paused]
 	var now := left.filter(func(p): return not Book.could(p, out).is_empty())
 	if not now.is_empty():
 		now = now.filter(func(p): return p.who.size() > 1) + now.filter(func(p): return p.who.size() == 1)
@@ -626,6 +630,8 @@ func _asked_for() -> String:
 func _how_many(n: int) -> String:
 	# How far through them the player is, or how many there are of what is
 	# only part of a chapter's or a critter's.
+	if by.get("critter", "") != "" and not _met(by.critter):
+		return "not met yet"
 	if ["seen", "stamp", "ids", "words"].any(func(k): return not by.get(k, "") in ["", []]):
 		return _of_n(n)
 	var mine := Book.find(seen(), by).filter(func(p): return not _beyond(p))
@@ -899,6 +905,10 @@ func _list(_found: Array) -> Control:
 	says.add_child(UI.label("", 12, c.ink2, 700))
 	_says = says
 	v.add_child(K.margins(says, 6, 0, 14, 4))
+	if not _at_front() and not by.has("ids") and by.get("words", "") == "" and by.get("stamp", "") == "":
+		var pick := _seen_or_not()
+		pick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		v.add_child(pick)
 	v.add_child(_wall())
 	return v
 

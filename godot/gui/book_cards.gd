@@ -1,4 +1,4 @@
-extends "res://gui/book_wall.gd"
+extends "res://gui/book_album.gd"
 ## The Behaviour Book opening straight on its cards, with no first page: one of
 ## the layouts that lost (design/behaviour-book), kept to try on the Admin page.
 

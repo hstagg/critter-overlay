@@ -1,6 +1,6 @@
 extends Control
 ## A small still of a Behaviour Book page's scene, for a layout that shows
-## many of them at once (book_wall.gd): the real critters caught at the page's
+## many of them at once (book_album.gd): the real critters caught at the page's
 ## own moment (book.gd POSES), so a new move or scene has its picture by
 ## itself, and a page a Rare kitten earned shows that kitten.
 ##
@@ -28,7 +28,7 @@ var _dusk := Color.BLACK
 var _near := 1.0                   # how much closer it is looked at, when shown small
 var _px := Vector2i.ZERO           # what it is drawn at: its size at the display's scale
 var _stage: Node = null
-var _shown := 0                    # frames since its scene stood still
+var _from := -1                    # frames the screen had drawn when its scene stood still
 
 
 static func make(p: Dictionary, who: Array, got: bool, dusk: Color, size: Vector2, scale := 1.0, shown := Vector2.ZERO) -> Control:
@@ -51,6 +51,11 @@ static func make(p: Dictionary, who: Array, got: bool, dusk: Color, size: Vector
 		_line.append(s)
 	s.set_process(not _kept.has(s._key))
 	return s
+
+
+static func forget() -> void:
+	# The window is put away: what is on show keeps its picture, the rest go.
+	_kept.clear()
 
 
 func _put(tex: Texture2D) -> void:
@@ -94,8 +99,9 @@ func _process(_delta: float) -> void:
 		return
 	if not _stage.frozen:
 		return
-	_shown += 1
-	if _shown < 3:
+	if _from < 0:
+		_from = Engine.get_frames_drawn()
+	if Engine.get_frames_drawn() - _from < 3:   # drawn, not only passed: nothing is while no window shows, and an empty one would be kept
 		_stage._vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		return
 	var img: Image = _stage._vp.get_texture().get_image()

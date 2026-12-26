@@ -1,10 +1,10 @@
-extends "res://gui/book_wall.gd"
+extends "res://gui/book_album.gd"
 ## The Behaviour Book as a tick list: every page a line, in three columns under
 ## its chapter, ticked with the stamp it has. The page a line is of opens beside
 ## the list, its scene playing, and the list stays where it is.
 ##
 ## The ways to cut it down, the groups and the building of only what shows are
-## book_wall.gd's.
+## book_album.gd's.
 
 const SIDE := 256.0                # px the open page has
 const LINE := 27

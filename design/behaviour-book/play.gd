@@ -30,7 +30,7 @@ const Species := preload("res://species.gd")
 
 const DAY := 86400
 const AWAY := Vector2i(20000, 0)   # where a player's window waits while another's is worked
-const LAYOUTS := {"open": "res://gui/book_page.gd", "album": "res://gui/book_wall.gd", "cards": "res://gui/book_cards.gd", "ticks": "res://gui/book_ticks.gd"}
+const LAYOUTS := {"open": "res://gui/book_page.gd", "album": "res://gui/book_album.gd", "cards": "res://gui/book_cards.gd", "ticks": "res://gui/book_ticks.gd"}
 const COMMON := [   # what every player has seen: page, cast, times, days ago
 	["move:stretch", ["kitten:rare"], 31, 21], ["move:yawn", ["rabbit:common"], 12, 21], ["move:sit_and_look", ["otter:rare"], 44, 21],
 	["move:nap", ["kitten:common"], 9, 20], ["move:groom", ["kitten:epic"], 17, 21], ["move:look_at_cursor", ["otter:common"], 26, 21],
@@ -233,6 +233,9 @@ func _do(ask: Dictionary) -> Dictionary:
 	w.position = Vector2i.ZERO
 	w.grab_focus()
 	await process_frame
+	if pl.get("waiting", false):   # its pictures gave up their turn when it stood still
+		w.rebuild(false)
+		await process_frame
 	if is_instance_valid(pl.get("list")) and not pl.list.get_popup().visible:   # an open list closes when another plays
 		pl.list.show_popup()
 		await process_frame
@@ -292,6 +295,10 @@ func _do(ask: Dictionary) -> Dictionary:
 	for o in w.find_children("*", "OptionButton", true, false):
 		if o.get_popup().visible:
 			pl["list"] = o
+	pl["waiting"] = _any_waiting(w, Picture)
+	for n in w.find_children("*", "Control", true, false):
+		if n.get_script() == Picture:
+			n._let_go()   # or it holds up the next player's
 	w.position = AWAY
 	RenderingServer.viewport_set_update_mode(w.get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_DISABLED)
 	w.process_mode = Node.PROCESS_MODE_DISABLED

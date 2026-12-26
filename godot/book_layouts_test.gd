@@ -1,7 +1,8 @@
 extends SceneTree
-## The Behaviour Book's other layouts (gui/book_wall.gd, gui/book_ticks.gd),
-## which the Admin page can put in the open book's place: each holds the same
-## pages, asked for in the same ways, and stays as quick at 400 of them.
+## The Behaviour Book as the player meets it (gui/book_album.gd), and the two
+## layouts of cards and ticks the Admin page can put in its place: each holds
+## the same pages, asked for in the same ways, and stays as quick at 400 of
+## them. The open book they are all built on is book_page_test.gd's.
 ## Run: godot --headless --path godot --script res://book_layouts_test.gd
 
 const Kept := preload("res://ui_kept_test.gd")
@@ -97,7 +98,7 @@ func _initialize() -> void:
 			Admin.fill_book(size)
 		else:
 			Book.rebuild()
-		for l in Admin.BOOK_LAYOUTS.slice(1):
+		for l in Admin.BOOK_LAYOUTS.filter(func(x): return not x[1].ends_with("book_page.gd")):
 			await _layout(l[0] + (" at %d" % size if size > 0 else ""), l[1])
 	Book.rebuild()
 	w.queue_free()
@@ -128,6 +129,8 @@ func _layout(called: String, script: String) -> void:
 		check(w.overflow() == 0, "%s, %s: no wider than its room, %d over" % [called, ["empty", "full", "begun"][much], w.overflow()])
 		check(w._body.get_combined_minimum_size().y <= book.HIGH + 120, "%s: nor taller, %d" % [called, w._body.get_combined_minimum_size().y])
 	var got: Dictionary = game.economy.book
+	if book.fronted:
+		await _first_page(called, got)
 	if book.fronted:   # past its first page, to its cards
 		await press("open", called)
 	check(book._up.size() < 90, "%s: only what shows of it is built: %d of %d" % [called, book._up.size(), book._lines.size()])
@@ -183,10 +186,12 @@ func _layout(called: String, script: String) -> void:
 		book._field.text = "nap"
 		book._field.text_changed.emit("nap")
 		await process_frame
-		check(book.id == fresh[0].id and same(listed(), ids(Book.find(got, {"words": "nap"}))), "%s: typed words narrow the cards beside it, and the page stays" % called)
+		await process_frame
+		check(book.id == "" and same(listed(), ids(Book.find(got, {"words": "nap"}))), "%s: typed words put the cards found in the open page's place" % called)
 		book._field.grab_focus()
-		check(book.escape() and book.id == fresh[0].id and listed().size() == Book.pages().size(), "%s: Esc empties Find first" % called)
-		check(book.escape() and book.id == "", "%s: Esc goes back to the cards" % called)
+		check(book.escape() and not book._asked(), "%s: Esc empties Find first" % called)
+		await press("page:" + fresh[0].id, called)
+		check(book.escape() and book.id == "" and not book._at_front(), "%s: and from a page goes back to the cards" % called)
 		check(book.escape() and book._at_front() and not book.escape(), "%s: then to the first page, and only then shuts the window" % called)
 	elif book._opens():
 		check(book.escape() and book.id == "" and not book.escape(), "%s: Esc goes back to the cards, and only then shuts the window" % called)
@@ -196,6 +201,35 @@ func _layout(called: String, script: String) -> void:
 	w.go("book")
 	await process_frame
 	check(book.id == last.id and w.overflow() == 0, "%s: a note opens its own page" % called)
+
+
+func _first_page(called: String, got: Dictionary) -> void:
+	# It holds still while nothing changes, whatever the settings say, and with
+	# nothing new or left to see keeps no room for it.
+	for on in [true, false]:
+		game.economy.seen_log_enabled = on
+		book._now_for = []   # as when the window is first opened
+		w.rebuild(false)
+		book.tend(0.1)
+		var row: Control = book._next
+		for i in 3:
+			book.tend(0.1)
+		check(is_instance_valid(row) and book._next == row, "%s: its cards hold still%s" % [called, "" if on else " with nothing being recorded"])
+	game.economy.seen_log_enabled = true
+	w.rebuild(false)
+	await process_frame
+	var high: float = w._body.get_child(-1).get_combined_minimum_size().y
+	check(high <= book.HIGH + book.EDGE + 14, "%s: the first page is no taller than its window has room for: %d" % [called, high])
+	var all := {}
+	for p in Book.pages():
+		all[p.id] = {"first": 1766000000, "count": 2, "best": p.points, "cast": Book.default_cast(p), "new": false}
+	game.economy.book = all
+	w.rebuild(false)
+	await process_frame
+	check(not book._next.visible, "%s: every page seen, no empty row" % called)
+	game.economy.book = got
+	w.rebuild(false)
+	await process_frame
 
 
 func _process(_d: float) -> bool:
