@@ -33,6 +33,7 @@ opens the full one.
 | Ten kinds of critter, with every version and colour | Yes | Yes |
 | Berries, gifts, Rare Hour, and everything the Shop sells for berries | Yes | Yes |
 | Critters of your own, from a picture or a friend | Keep up to 3 | As many as you like |
+| Dressing your critters, and ones a friend sent you | Yes | Yes |
 | The Critter Studio, drawing in your own app, and bringing an animation | | Yes |
 | Creator mode | | Yes |
 | The dragon, and new kinds of critter from now on | | Yes |

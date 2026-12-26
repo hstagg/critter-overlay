@@ -18,8 +18,9 @@ Critter Overlay 3.6 brings a dragon, and a full edition you buy once.
   edition the dragon comes by itself, a few seconds after the app starts.
   After that it is as rare as any Legendary visitor.
 - **Dress your own critters.** The ones you built or drew, and the ones
-  friends sent you, are now in the Shop, after the app's own. Pictures can't
-  wear anything, and an animation needs its head marked first.
+  friends sent you, are now in the Shop, after the app's own. The
+  free edition can dress the ones from friends. Pictures can't wear anything,
+  and an animation needs its head marked first.
 - **Call a critter.** Creator mode is part of the full edition, so the tray
   panel has a new button that calls any everyday critter in the look you
   want. Settings › App turns it off.
@@ -45,6 +46,7 @@ or earlier, you have the Full column.
 | Ten kinds of critter, with every version and colour | Yes | Yes |
 | Berries, gifts, Rare Hour, and everything the Shop sells for berries | Yes | Yes |
 | Critters of your own, from a picture or a friend | Keep up to 3 | As many as you like |
+| Dressing your critters, and ones a friend sent you | Yes | Yes |
 | Build from shapes, in the Critter Studio | | Yes |
 | Draw in your own app | | Yes |
 | Bring an animation | | Yes |
@@ -87,7 +89,15 @@ Settings › Codes and packs is now **Settings › Edition and codes**.
   its way out, it could stay for good, and no new visitor came in its place.
 - **The rabbit finds its bed.** Now and then it hopped back and forth over the
   place where it was meant to nap.
-- **Uninstalling keeps your last minute of progress**, even with the welcome
-  or a crash report open.
+- **Uninstalling while the app runs keeps your last minute of progress**,
+  whichever of its windows or notes is open.
+- **A new critter is saved the moment you meet it**, and so is a gift as it
+  opens. Turning the PC off could lose one from the last minute.
+- **The newest save is the one read.** If a backup or a virus scan had the
+  file open as the app closed, the next start could go back to the save before.
+- **A night with the laptop's lid shut counts as a night away.** The day
+  before used to carry on, so there could be no new gifts the next day.
+- **A damaged file no longer stops updates.** The app asks for the newest
+  version again.
 - **A visitor you have not met keeps the same shadow** in the Collection. The
   golden kitten's used to change each time you looked.
