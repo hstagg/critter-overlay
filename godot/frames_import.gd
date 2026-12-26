@@ -10,7 +10,9 @@ extends RefCounted
 ##   - stage_sheets(): sprite sheets, each cut on a grid into one clip (E3);
 ##     stage_sheet() is one of them.
 ## Clip names are matched loosely (walking, idle, sleep ...); any other name
-## is the player's own move, act-<name>.
+## is the player's own move, act-<name>. One animation by itself, or one
+## folder of numbered frames, is the walk whatever it is called: a first GIF
+## is called "bouncy blob", not "walk".
 ##
 ## Every frame is decoded and re-encoded. The whole set is scaled to fit the
 ## cast's frame (pixel art by whole steps, kept crisp), centred, and each
@@ -30,6 +32,7 @@ const GROUND := 262
 const FIT_HEIGHT := 200.0            # units: about the cast's height
 const SIZE_WARN := 1.8               # a move this many times the walk's size gets a warning
 const MAX_FRAMES := 64
+const LOOSE := "act-frames"           # numbered frames in no folder of their own
 const NAMES := {
 	"walk": "walk", "walking": "walk", "run": "walk", "move": "walk",
 	"sit": "sit", "idle": "sit", "stand": "sit", "sitting": "sit",
@@ -41,7 +44,8 @@ const NAMES := {
 
 
 static func clip_name(raw: String) -> String:
-	var n := raw.get_basename().to_lower().strip_edges().replace(" ", "-").replace("_", "-")
+	# (It names a folder: what a folder's name can't have, as in "idle/left", is a dash.)
+	var n := raw.get_basename().to_lower().rstrip(". \t\r\n").strip_edges().validate_filename().replace(" ", "-").replace("_", "-")
 	if n.begins_with("act-"):
 		return n
 	return NAMES.get(n, "act-" + n)
@@ -73,7 +77,18 @@ static func stage(path: String) -> Dictionary:
 		return _fail("Use a folder of frames, a GIF, an animated PNG, Aseprite's JSON, or a zip.")
 	if err != "":
 		return _fail(err)
-	return _finish(raw, fps)
+	var note := ""
+	if raw.size() == 1 and not raw.has("walk"):   # also one called idle or sit: the page says any name will do
+		var only: String = raw.keys()[0]
+		if raw[only].size() == 1:
+			return _fail("That's one still picture: Use a picture makes a critter from it. If it's a sprite sheet, press Cut a sprite sheet.")
+		raw = {"walk": raw[only]}
+		fps = {"walk": fps[only]} if fps.has(only) else {}
+		note = "It's the only move, so it's the walk. To add more, name each one after its move (walk.gif, sit.gif, nap.gif) and pick their folder."
+	var out := _finish(raw, fps)
+	if note != "" and out.error == "":
+		out.warnings.append(note)
+	return out
 
 
 static func stage_sheet(path: String, clip: String, cols: int, rows: int, count := 0, fps := 8) -> Dictionary:
@@ -152,6 +167,10 @@ static func _from_files(files: Dictionary, raw: Dictionary, fps: Dictionary) -> 
 			if not numbered.has(clip):
 				numbered[clip] = {}
 			numbered[clip][int(n.get_file().get_basename())] = files[n]
+		elif bits.size() == 1 and n.get_extension().to_lower() == "png" and n.get_basename().is_valid_int():
+			if not numbered.has(LOOSE):   # the frames themselves, in no folder of their own
+				numbered[LOOSE] = {}
+			numbered[LOOSE][int(n.get_basename())] = files[n]
 		elif n.get_extension().to_lower() in ["gif", "png", "apng"]:
 			var e := _animation(n.get_file(), files[n], raw, fps)
 			if e != "":
@@ -248,7 +267,7 @@ static func _aseprite(files: Dictionary, raw: Dictionary, fps: Dictionary) -> St
 static func _finish(raw: Dictionary, fps: Dictionary) -> Dictionary:
 	var out := {"clips": {}, "fps": {}, "warnings": [], "error": ""}
 	if not raw.has("walk"):
-		out.error = "There's no walk clip. Name one walk (a walk folder, walk.gif, or a walk tag)."
+		out.error = "None of these is called walk, the one move it needs. Name one walk: walk.gif, a folder called walk, or a walk tag."
 		return out
 	var total := 0
 	for c in raw:

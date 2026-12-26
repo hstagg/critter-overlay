@@ -86,6 +86,11 @@ func _places() -> void:
 	behind.position.y = 446
 	at = Rect2i(Tray.place(behind, low, size), size)
 	check(not at.intersects(behind) and low.encloses(at), "with no room above, it is still not over the icon, and on the screen (%s)" % at)
+	# The taskbar down the left side (Windows 10), and no room above the icon: nor is there any to its left.
+	var side := Rect2i(62, 0, 1218, 500)
+	var by_it := Rect2i(70, 446, 32, 32)
+	at = Rect2i(Tray.place(by_it, side, size), size)
+	check(not at.intersects(by_it) and side.encloses(at), "near the left of the screen it goes to the icon's right (%s)" % at)
 	# A second screen, to the right and lower down.
 	var second := Rect2i(1280, 200, 1920, 1032)
 	behind.position = Vector2i(2900, 1180)

@@ -237,6 +237,24 @@ func _init() -> void:
 	var out := Import.write(st, "Clip cat", root.path_join("kit"))
 	check(out != "" and FrameData.missing(out, JSON.parse_string(FileAccess.get_file_as_string(out.path_join("clips.json")))) == "", "it writes a frame critter that loads")
 
+	# --- One animation by itself is the walk, whatever it is called; so is a
+	# folder of numbered frames. It was refused: "There's no walk clip".
+	save_bytes(root.path_join("bouncy blob.gif"), gif(40, 40, wave))
+	var one := Import.stage(root.path_join("bouncy blob.gif"))
+	check(one.error == "" and one.clips.keys() == ["walk"] and one.clips.walk.size() == 6 and one.fps.walk == 10, "one GIF of any name is the walk, at its own speed (%s)" % one.error)
+	check(one.warnings.any(func(x): return x.contains("only move")), "and the page says so (%s)" % str(one.warnings))
+	var loose := root.path_join("my frames")
+	DirAccess.make_dir_recursive_absolute(loose)
+	for i in 4:
+		cat(i).save_png(loose.path_join("%d.png" % (i + 1)))
+	var lf := Import.stage(loose)
+	check(lf.error == "" and lf.clips.keys() == ["walk"] and lf.clips.walk.size() == 4, "a folder of numbered frames is the walk (%s)" % lf.error)
+	cat(0).save_png(root.path_join("still.png"))
+	check(Import.stage(root.path_join("still.png")).error.contains("Use a picture"), "one still picture is sent to Use a picture")
+	save_bytes(root.path_join("sit.gif"), gif(40, 40, wave))
+	var lone := Import.stage(root.path_join("sit.gif"))
+	check(lone.error == "" and lone.clips.keys() == ["walk"] and lone.fps.walk == 10, "one named after another move is the walk too, at its own speed (%s)" % lone.error)
+
 	# --- Aseprite: tags become clips.
 	var ase := root.path_join("ase")
 	DirAccess.make_dir_recursive_absolute(ase)
@@ -254,6 +272,15 @@ func _init() -> void:
 	var sa := Import.stage(ase.path_join("cat.json"))
 	check(sa.error == "" and sa.clips.get("walk", []).size() == 4 and sa.clips.get("sit", []).size() == 2, "Aseprite tags become clips (%s)" % sa.error)
 	check(sa.fps.get("walk", 0) == 8, "at Aseprite's speed (%d fps)" % sa.fps.get("walk", 0))
+
+	f = FileAccess.open(ase.path_join("cat.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify({"frames": frames, "meta": {"image": "cat.png", "frameTags": [
+		{"name": "Walk", "from": 0, "to": 3}, {"name": "Wave/left: big", "from": 4, "to": 5}]}}))
+	f.close()
+	var named := Import.stage(ase.path_join("cat.json"))
+	check(named.clips.get("act-wave-left--big", []).size() == 2, "a tag's name is made one a folder can have (%s)" % [named.clips.keys()])
+
+	check(Import.clip_name("Wave...") == "act-wave" and Import.clip_name("walk.png") == "walk", "nor one that ends in a dot")
 
 	# --- A sprite sheet on a grid, and a zip.
 	var ss := Import.stage_sheet(ase.path_join("cat.png"), "walk", 6, 1, 4)
@@ -293,7 +320,10 @@ func _init() -> void:
 	var nowalk := root.path_join("nowalk/sit")
 	DirAccess.make_dir_recursive_absolute(nowalk)
 	cat(0).save_png(nowalk.path_join("0.png"))
-	check(Import.stage(root.path_join("nowalk")).error.contains("walk"), "no walk clip is refused")
+	check(Import.stage(root.path_join("nowalk")).error.contains("Use a picture"), "one still, in a move's folder, is sent to Use a picture too")
+	DirAccess.make_dir_recursive_absolute(root.path_join("nowalk/nap"))
+	cat(1).save_png(root.path_join("nowalk/nap/0.png"))
+	check(Import.stage(root.path_join("nowalk")).error.contains("called walk"), "two moves and neither a walk are refused")
 
 	clear_dir(root)
 	# --- A move drawn far bigger than the walk (a sheet left uncut) is flagged.

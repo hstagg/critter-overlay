@@ -38,12 +38,11 @@ opens the full one.
 | The dragon, and new kinds of critter from now on | | Yes |
 
 The full edition is $4.99, paid once and kept for good. Settings ›
-**Edition and codes** has the button that takes you to buy it, and the box to
-paste your code into. Keep the code: you can paste it in again after a reinstall.
+**Edition and codes** has **Buy it on itch.io**, and the box to paste your
+code into. Keep the code: you can paste it in again after a reinstall.
 
 **Had Critter Overlay before 3.6?** The full edition is already yours, free,
-with no code. The app knows you by your saved data. If you uninstall, answer
-No when it asks about deleting it; for a new PC, copy the folder
+with no code. Uninstalling never takes it away. For a new PC, copy the folder
 `%APPDATA%\Critter Overlay` across before you first start the app there.
 
 ## Using it
@@ -131,8 +130,8 @@ ready. You can also check from Settings › App.
 
 Settings › Apps › Installed apps › Critter Overlay › Uninstall. It asks
 whether to delete your Collection, berries and settings too; the default
-keeps them, so a reinstall picks up where you left off. Deleting them deletes
-your codes and Founder mark as well.
+keeps them, so a reinstall picks up where you left off. The full edition and
+any codes are kept whichever you choose.
 
 ## Something wrong?
 

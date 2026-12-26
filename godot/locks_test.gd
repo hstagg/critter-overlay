@@ -133,6 +133,7 @@ func _init() -> void:
 		check(chips(b) == 3, "%s, free: Make a critter shows 3 locks (got %d)" % [theme, chips(b)])
 		check(words(b).count("See what it does") == 3, "%s: each reads See what it does" % theme)
 		check(words(b).has("Pick a picture"), "%s: a picture is still free" % theme)
+		check(words(b).has("READY TO USE NOW") and not words(b).has("NO DRAWING APP? START HERE"), "%s: it says so, and no locked way says Start here" % theme)
 		check(press(b, "See what it does") and my.view == "lock", "%s: See what it does opens the lock page" % theme)
 		b.free()
 
@@ -298,6 +299,7 @@ func tables_checks(root: String) -> void:
 			if free and lock.size() == 1:
 				w.went.clear()
 				check(press(lock[0], "Get the full edition") and w.went == ["codes"], "%s: its button opens the codes tab" % theme)
+			check(words(body).has("Visits your desk") != free, "%s, %s: it has its settings only when it can come" % [theme, which])
 			body.free()
 
 			# The Shop: the chip where the price would be, and the try-on panel's button.
@@ -353,7 +355,7 @@ func settings_checks(root: String) -> void:
 			var e: Control = pages._edition_section()
 			var name: String = {"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which]
 			check(words(e).has(name), "%s, %s: the edition line says %s" % [theme, which, name])
-			check(words(e).has("Get the full edition") == (which == "free"), "%s, %s: the button only for free" % [theme, which])
+			check(words(e).has("Buy it on itch.io") == (which == "free"), "%s, %s: the button only for free" % [theme, which])
 			e.free()
 		main.free()
 		w.free()
@@ -373,3 +375,4 @@ func settings_checks(root: String) -> void:
 	check(not again.fresh and again.founder, "the next start: still Founder, not fresh, so no second thank-you")
 	var msrc := FileAccess.get_file_as_string("res://main.gd")
 	check(msrc.contains("edition.fresh and edition.founder") and msrc.contains("founder_thanks()"), "main shows the thank-you only then")
+	check(msrc.get_slice("func _welcome() -> void:", 1).get_slice("\nfunc ", 0).contains("_founder_note()"), "after the welcome too, which everybody straight from v2.0 gets")

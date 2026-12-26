@@ -73,6 +73,16 @@ func _initialize() -> void:
 	check(toasts.toasts.is_empty(), "clear() takes every note away")
 	check(closed[0] == 0, "and an update note is not counted as closed by the player")
 
+	# A critter's own picture is far bigger than the note's ring: it covered
+	# the words of the Studio's "Saved" note. It is drawn inside the ring.
+	for px in [Vector2i(40, 40), Vector2i(60, 60), Vector2i(192, 192), Vector2i(512, 512), Vector2i(50, 192), Vector2i(192, 50)]:
+		var pic := ImageTexture.create_from_image(Image.create(px.x, px.y, false, Image.FORMAT_RGBA8))
+		toasts.show_note(pic, "Saved", "ruby is on your desk", "It visits with the rest from now on.")
+		var ic: TextureRect = toasts.toasts[-1].win.find_children("*", "TextureRect", true, false).filter(func(r): return r.texture == pic)[0]
+		var fits: bool = ic.get_combined_minimum_size().x <= 60.0 and ic.get_combined_minimum_size().y <= 60.0 and ic.size.x <= 60.0 and ic.size.y <= 60.0
+		check(fits, "a %d by %d px picture stays in the ring: %s" % [px.x, px.y, ic.size])
+		toasts.clear()
+
 	toasts.free()
 	print("TOAST TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(1 if fails else 0)

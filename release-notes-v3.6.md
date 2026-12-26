@@ -29,11 +29,9 @@ Critter Overlay 3.6 brings a dragon, and a full edition you buy once.
 You are a **Founder**: you have the full edition without a code, for good.
 Settings › App › About says so. Updates and **Start over** never change that.
 
-The app knows you by your saved data, so look after it:
-
-- **Uninstalling:** it asks whether to delete your Collection, berries,
-  clothes and settings too. Answer No, and a reinstall finds you a Founder.
-  Yes deletes the Founder mark with the rest.
+- **Uninstalling never takes it away.** It asks whether to delete your
+  Collection, berries, clothes and settings too, and keeps your Founder mark
+  and any codes whichever you choose.
 - **Moving to a new PC:** copy the folder `%APPDATA%\Critter Overlay` across
   before you start the app there for the first time.
 
@@ -54,8 +52,8 @@ or earlier, you have the Full column.
 | The dragon, and new kinds of critter from now on | | Yes |
 
 - **The full edition is $4.99, paid once.** It comes as a code. Settings ›
-  **Edition and codes** has the button that takes you to buy it, and the box
-  to paste the code into. Keep your code: you can paste it in again after a reinstall.
+  **Edition and codes** has **Buy it on itch.io**, and the box to paste the
+  code into. Keep your code: you can paste it in again after a reinstall.
 - **What is locked has a small padlock** and a note on what it does. There
   are no pop-ups about it, and no adverts.
 - **Creator codes open the full edition too**, including ones given out
@@ -77,6 +75,14 @@ Settings › Codes and packs is now **Settings › Edition and codes**.
 - **One damaged thing no longer spoils the rest.** If something is wrong in a
   save, a drawing or a shared critter, the app leaves that part out, or says
   why it can't open it, and keeps everything else.
+- **Visitors walk in from both sides.** Those who should have come from the
+  left used to appear somewhere in the middle of the screen.
+- **Making your own critter is easier to follow.** One animation by itself is
+  the walk, whatever the file is called. File windows open in your own folders.
+  **Share** shows its card when you press it. **My critters** in the sidebar
+  takes you back to your list from the pages inside it.
+- **An older copy of the app no longer spoils the Collection.** From 3.6 on, a
+  version that doesn't know a critter leaves what you found of it alone.
 - **A visitor whose visit is over goes home.** If it stopped to yawn or nap on
   its way out, it could stay for good, and no new visitor came in its place.
 - **The rabbit finds its bed.** Now and then it hopped back and forth over the

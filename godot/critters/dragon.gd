@@ -261,6 +261,7 @@ func clip_info(c: String) -> Dictionary:
 
 func _define() -> void:
 	species = "dragon"
+	beds = false      # it sleeps on its own cloud, wherever it is
 	tumbles = false   # thrown, it flies upright with its body waving (its thrown clip); a long body turning over left its window
 	if not has_meta("variant_set"):
 		variant = pick_variant()
@@ -376,6 +377,13 @@ func start_behaviour(b: String, duration: float) -> void:
 	if b.begins_with("clip:"):
 		ask(variant, "act-" + b.trim_prefix("clip:"))
 	super(b, duration)
+
+
+func _launch(_vy: float) -> void:
+	# Bumped, or greeting: the others hop. It has none drawn, and its own
+	# _update_motion never lands one: once up it stayed "airborne" for the rest
+	# of its visit, and started nothing more.
+	pass
 
 
 func catching_up() -> bool:
@@ -499,7 +507,8 @@ func _start(c: String) -> void:
 			gait = float(clip_info("rise").get("walk_from", 0)) / _n("walk") + 0.0001
 		"dizzy", "drop":
 			giddy = false
-			path_scale = Vector2.ONE
+	if not clip_info(cur).get("path", []).is_empty():
+		path_scale = Vector2.ONE   # its way is flown: the next takes all of its own
 	if c in ["dizzy", "drop"]:
 		path_scale.x = _room_ahead(c)
 	cur = c
@@ -904,7 +913,7 @@ func _show(c: String, i: int) -> void:
 			near = _layer_sprite()
 		_set_layer(near, variant, c + "-near", c, i, own)
 	elif near != null:
-		near.visible = false
+		_let_go(near)
 	_show_other(c, i)
 	_order()
 
@@ -914,7 +923,24 @@ func set_unseen(on: bool) -> void:
 	if sheet != null:
 		sheet.visible = not on
 	if near != null and on:
-		near.visible = false
+		_let_go(near)
+
+
+func stops_within() -> float:
+	# It stops only between hops, three to its walk: within half of one of any mark, and a little over. Asked for the
+	# others' 6 px it floated back and forth in front of the mark for as long as nobody was there.
+	return cycle_px / 3.0 * 0.55
+
+
+func clickable() -> bool:
+	# Not in the two-dragon clips: both still stand where they set off from, and neither is drawn there.
+	return twin == "" and not unseen
+
+
+func _let_go(s: Sprite2D) -> void:
+	# Its sheet too: a hidden layer that keeps its sheet keeps it in memory, whatever sweep() lets go.
+	s.visible = false
+	s.texture = null
 
 
 func _layer_sprite() -> Sprite2D:
@@ -947,6 +973,8 @@ func _show_other(c: String, i: int) -> void:
 	for k in pair_draw:
 		pair_draw[k].visible = false
 	if not on:
+		for k in pair_draw:
+			_let_go(pair_draw[k])
 		return
 	for k in ["far", "pearl", "near"]:
 		if not pair_draw.has(k):

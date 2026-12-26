@@ -80,6 +80,9 @@ extends Node2D
 ##   --crash-test       crash on purpose six seconds in (testing the crash
 ##                      report: the next start should offer to send one).
 ##                      --crash-test=stack overflows the stack instead
+##   --fault-test       make one script error on purpose, two seconds in: a
+##                      check that looks for script errors must find this one
+##                      (tools/soak/vm/reporting_copy.ps1)
 ##   --tier=NAME        every critter arrives at this rarity tier (testing)
 ##   --toast-demo       show one of each toast, a few seconds apart
 ##   --welcome          show the first-run welcome even if it has been seen
@@ -274,6 +277,7 @@ var updater: Node
 var update_url := ""            # --update-url
 var when_ready := ""            # --when-ready
 var crash_test := ""            # --crash-test
+var fault_test := false         # --fault-test
 var booted := false             # _ready got as far as a working app (_boot_check)
 var boot_fail := false          # --boot-fail
 var report_url := ""            # --report-url: a stand-in for the relay (testing)
@@ -325,7 +329,9 @@ func _ready() -> void:
 	add_child(win_pool)
 	presence = Presence.new()
 	Customs.full_fn = full            # free keeps 3 homemade critters (step 3)
-	if ResourceLoader.exists(ADMIN_SCRIPT):
+	# From source, or the admin build. Asked of the build too: an exported game
+	# that has no res://admin.gd inside looks for one in the folder it runs in.
+	if (OS.has_feature("admin") or not OS.has_feature("template")) and ResourceLoader.exists(ADMIN_SCRIPT):
 		admin = load(ADMIN_SCRIPT).new(self)
 		add_child(admin)
 	var selftest := false
@@ -472,6 +478,8 @@ func _ready() -> void:
 			report_test = v
 		elif arg == "--crash-test" or arg.begins_with("--crash-test="):
 			crash_test = v if "=" in arg else "now"
+		elif arg == "--fault-test":
+			fault_test = true
 		elif arg == "--boot-fail":
 			boot_fail = true
 		elif arg == "--selftest":
@@ -528,6 +536,8 @@ func _ready() -> void:
 		settings.import_v2(v2)
 	if crash_test != "":
 		get_tree().create_timer(6.0).timeout.connect(_crash_on_purpose)
+	if fault_test:
+		get_tree().create_timer(2.0).timeout.connect(_fault_on_purpose)
 	Palette.theme = settings.value("system.theme")
 	_measure_screen()   # Settings > World > Screen, now that it can be read
 
@@ -585,6 +595,7 @@ func _ready() -> void:
 		codes.trust(admin.TEST_KEYS)   # the test key: the admin build only
 	codes.load_file()
 	edition.codes = codes
+	print("EDITION ", edition.which())   # only now: a code's full edition needs the codes
 	economy.codes = codes
 	economy.pay_purses(codes.purses())
 	# v2.0's Seen Log comes over once, into a new Collection. It is not tied to
@@ -709,6 +720,8 @@ func _ready() -> void:
 	settings.changed.connect(_on_setting)
 	for pid in props_flag:
 		if not economy.owns(pid):
+			if Codes.pack_of(pid) != "" or not economy.sold(pid):
+				continue   # a pack's or the full edition's: a flag doesn't put it in the save
 			economy.owned.append(pid)
 		economy.props_out[pid] = {"x": props_flag[pid], "y": 1.0}
 	sync_props()
@@ -785,8 +798,7 @@ func _ready() -> void:
 		return
 	_first_critters()
 	_customs_note()
-	if edition != null and edition.fresh and edition.founder and seconds == 0.0 and demo == "":
-		founder_thanks()
+	_founder_note()
 
 
 func _welcome() -> void:
@@ -798,11 +810,18 @@ func _welcome() -> void:
 		waiting_welcome = false
 		_first_critters()
 		_customs_note()
+		_founder_note()
 		if open_settings_too:
 			open_settings("home"))
 	w.open(self)
 	if welcome == "tour":
 		_welcome_tour(w)
+
+
+func _founder_note() -> void:
+	# After the welcome too: everybody coming straight from v2.0 gets that first.
+	if edition != null and edition.fresh and edition.founder and seconds == 0.0 and demo == "":
+		founder_thanks()
 
 
 func founder_thanks() -> void:
@@ -914,7 +933,7 @@ func _decide_edition() -> void:
 	edition.path = _beside(esave, "edition")
 	if edition.path == "user://edition.json":
 		edition.decide(["user://settings.json", esave, "user://codes.json"], ["user://custom", Customs.v2_dir()],
-			not _v2_settings().is_empty(), VERSION)
+			not _v2_settings().is_empty() or FileAccess.file_exists(_v2_file()), VERSION)   # damaged too, as with v3's
 	else:
 		var saves := [esave, _beside(esave, "codes")]
 		if settings_path != "":
@@ -923,16 +942,15 @@ func _decide_edition() -> void:
 		if custom_v2_dir != "":
 			dirs.append(custom_v2_dir)
 		edition.decide(saves, dirs, false, VERSION)
-	print("EDITION ", edition.which())
 
 
 static func _v2_settings() -> Dictionary:
+	return Settings.read_v2(_v2_file())
+
+
+static func _v2_file() -> String:
 	# v2.0 kept its settings in %APPDATA%\CritterOverlay\settings.json.
-	var path := OS.get_environment("APPDATA").path_join("CritterOverlay").path_join("settings.json")
-	if not FileAccess.file_exists(path):
-		return {}
-	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return d if typeof(d) == TYPE_DICTIONARY and d.has("animals") else {}
+	return OS.get_environment("APPDATA").path_join("CritterOverlay").path_join("settings.json")
 
 
 func _first_critters() -> void:
@@ -1121,9 +1139,12 @@ func _on_bond_grew(sp: String, level: int) -> void:
 	print("BOND ", sp, " ", level)
 	if _quiet() or toasts == null:
 		return
-	var name := Collection.species_name(sp).to_lower()
+	var who := "Your %ss like you" % Collection.species_name(sp).to_lower()
 	var what := "They say hello when your pointer comes near." if level == 1 else "One curls up beside your pointer when it rests."
-	toasts.show_note(Icons.line("heart", 40, Color("#E07BA0")), "Bond", "Your %ss like you" % name, what, "#F590B4")
+	if Customs.is_custom(sp):   # one of your own goes by its name
+		who = "%s likes you" % Customs.all.get(sp, {}).get("name", "It")
+		what = "It says hello when your pointer comes near." if level == 1 else "It curls up beside your pointer when it rests."
+	toasts.show_note(Icons.line("heart", 40, Color("#E07BA0")), "Bond", who, what, "#F590B4")
 
 
 var _pointer_last := Vector2.ZERO
@@ -1229,7 +1250,7 @@ func _pick_species(tier := "common") -> String:
 	# A built species that is switched on, unless one was asked for. A Common
 	# follows how often each visits (Settings > Critters); a Rare or better
 	# is any of them, evenly (economy.pick_species). "" when none are on.
-	if species_fixed:
+	if species_fixed and not Species.meetable([species], full()).is_empty():
 		return species
 	# A treat calls its species next (Shop > Treats).
 	while economy != null and not economy.treats.is_empty():
@@ -1412,7 +1433,7 @@ func _on_went_away() -> void:
 	queued.clear()
 	var sent := {}
 	for h in hosts:
-		if h.kind != "roam" or h.state != "live":
+		if h.kind != "roam" or h.state != "live" or not h.critter.beds:
 			continue
 		var best = null
 		var best_d := INF
@@ -2511,7 +2532,10 @@ func critter_screen() -> int:
 
 func _measure_screen() -> bool:
 	# Where critters live and the scale they are drawn at there. True if any
-	# of it is new.
+	# of it is new. Windows can say there is no screen at all for a moment
+	# (seen on the test VM): the last one stands.
+	if DisplayServer.get_screen_count() == 0:
+		return false
 	var scr := critter_screen()
 	var rect := Rect2i(DisplayServer.screen_get_position(scr), DisplayServer.screen_get_size(scr))
 	var usable := Rect2(DisplayServer.screen_get_usable_rect(scr))
@@ -2714,6 +2738,7 @@ func remove_homemade(id: String) -> void:
 			h.release_window()
 			h.queue_free()
 	Customs.remove(id)
+	economy.set_worn(id, [])   # or its lucky charm would work on without it (_charm_luck)
 	_update_tray()
 
 
@@ -3048,7 +3073,7 @@ static func _and(parts: Array) -> String:
 func codes_changed() -> void:
 	# A pack came or went (a code, or the Admin page): clothes it held come
 	# back on (or off), its showpiece back out (or away), the tray follows.
-	for sp in Species.DATA:
+	for sp in Species.DATA.keys() + Customs.ids():
 		_redress(sp)
 	sync_props()
 	_update_tray()
@@ -3430,6 +3455,15 @@ func _boot_check() -> void:
 	if OS.get_name() == "Windows":
 		OS.kill(OS.get_process_id())   # as _quit: not the Intel GL teardown
 	get_tree().quit(1)
+
+
+func _fault_on_purpose() -> void:
+	# --fault-test: the commonest fault there is, a call on something that
+	# isn't there. Players' builds say nothing of it and go on to the next line.
+	print("FAULT TEST: a script error on purpose")
+	var nothing: Variant = null
+	nothing.not_there()
+	print("FAULT TEST: carried on")
 
 
 func _crash_on_purpose() -> void:

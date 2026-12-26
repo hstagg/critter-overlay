@@ -14,6 +14,7 @@ extends RefCounted
 ## critter's own art.
 
 const Shapes := preload("res://studio/shapes.gd")
+const SaveFile := preload("res://save_file.gd")
 
 const HEAD := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 280" width="300" height="280">'
 const BLUSH := "#F29C9C"
@@ -21,15 +22,20 @@ const LINE_DEFAULT := "#5B3A29"
 
 
 static func clean_doc(doc: Dictionary) -> Dictionary:
-	# {"doc": within every limit, "warnings": [...]}
+	# {"doc": within every limit, "warnings": [...]}. What is of the wrong kind
+	# goes and the rest stays: a number where a layer should be was counted to,
+	# so a code with a big enough one stopped the game for good.
+	doc = doc.duplicate()
+	SaveFile.fit_record(doc, {"style": {}, "layers": {"": []}, "pins": {"": [0.0]}})
 	var warn := []
 	var out := {"schema": 1, "plan": str(doc.get("plan", "side")), "layers": {}, "pins": {}, "auto": {}}
-	var style: Dictionary = doc.get("style", {}) if typeof(doc.get("style")) == TYPE_DICTIONARY else {}
+	var style: Dictionary = doc.get("style", {}).duplicate()
+	SaveFile.fit_record(style, {"width": 0.0, "blush": true})
 	var outline := str(style.get("outline", LINE_DEFAULT))
 	out.style = {"outline": outline if Shapes._is_colour(outline) else LINE_DEFAULT,
 		"width": clampf(float(style.get("width", 6.0)), 0.0, 16.0), "blush": bool(style.get("blush", true))}
 	var total := 0
-	var layers: Dictionary = doc.get("layers", {}) if typeof(doc.get("layers")) == TYPE_DICTIONARY else {}
+	var layers: Dictionary = doc.get("layers", {})
 	for part in layers:
 		var shapes := []
 		for s in layers[part]:
@@ -49,7 +55,7 @@ static func clean_doc(doc: Dictionary) -> Dictionary:
 			out.layers[str(part)] = shapes
 	for k in doc.get("pins", {}):
 		var v = doc.pins[k]
-		if typeof(v) == TYPE_ARRAY and v.size() >= 2:
+		if v.size() >= 2:
 			out.pins[str(k)] = [clampf(float(v[0]), Shapes.COORD.x, Shapes.COORD.y), clampf(float(v[1]), Shapes.COORD.x, Shapes.COORD.y)]
 	return {"doc": out, "warnings": warn}
 

@@ -21,6 +21,7 @@ const Codes := preload("res://codes.gd")
 
 const REPO := "https://github.com/hstagg/critter-overlay"   # the update pages (updater.gd); moves with the repo
 const HOME := "https://critteroverlay.itch.io/critter-overlay"   # the public page: Help
+const BUY := "https://critteroverlay.itch.io/critter-overlay"    # the page that sells the full edition's code
 const TIER_NAMES := ["Common", "Rare", "Epic", "Legendary"]
 const DESK_CELL := 80              # px across, a critter's place on Home's desk strip when the desk is full (desk_cell)
 const STAGE_H := 240               # px high, the lit stage the desk strip stands on
@@ -76,7 +77,7 @@ const TAB_SAYS := {
 	"world": "How the living world behaves, and how rare things get.",
 	"sound": "Little squeaks, peeps and bloops when you pop a critter.",
 	"system": "Startup, shortcuts, updates and the small print.",
-	"codes": "Which edition you have, and where to get the full one. A code unlocks the full edition or a pack; the codes this computer holds are kept below.",
+	"codes": "Which edition you have, and where to get the full one. You get a code when you buy the full edition or a pack; paste it in below.",
 }
 
 
@@ -545,11 +546,12 @@ func _critter(body: VBoxContainer) -> void:
 	names.add_child(title)
 	names.add_child(UI.label("Walks with %s" % Species.row(sp).get("gait", "its own gait"), 15, c.ink2, 400))
 	about.add_child(names)
-	if not _full() and Species.full_only(sp):
+	var locked: bool = not _full() and Species.full_only(sp)
+	if locked:
 		# A full-only kind, as free (split step 4): what it is, and the one button.
 		var lock := K.vbox(10)
 		var lt := K.hbox(8)
-		lt.add_child(UI.label("Visits the full edition", 17, c.ink, 600, true))
+		lt.add_child(UI.label("In the full edition", 17, c.ink, 600, true))
 		lt.add_child(K.lock_chip())
 		lock.add_child(lt)
 		var ld := UI.label("The %s comes to your desk once you have the full edition, with its own colours to find. Everything you have now stays." % lower, 13, c.ink2, 400)
@@ -562,10 +564,13 @@ func _critter(body: VBoxContainer) -> void:
 		var lc := K.card([K.margins(lock, 20, 16, 20, 16)])
 		lc.name = "KindLock"
 		about.add_child(lc)
-	about.add_child(_bond(sp))
+	if not locked:
+		about.add_child(_bond(sp))
 	about.add_child(_versions(sp))
 	head.add_child(about)
 	body.add_child(head)
+	if locked:
+		return   # nothing to dress, call or set for a critter that can't come yet
 
 	# What it wears, and a treat to call it: both lead into the Shop's own.
 	var worn: Array = eco.outfit(sp)
@@ -613,7 +618,12 @@ func _bond(sp: String) -> Control:
 		var heart := UI.icon(Icons.line("heart", 18, Color("#E07BA0") if i < lv else c.dash))
 		heart.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		h.add_child(heart)
-	var says := UI.label("Bond. Dress it, give it treats and play with it: a bonded critter greets your pointer, then curls up beside it.", 13, c.ink2, 400)
+	var ways := "Play with it"   # the dragon wears nothing, and no visitor can be called with a treat
+	if not Species.is_special(sp):
+		ways = "Dress it, give it treats and play with it"
+	elif Species.row(sp).get("wears", true):
+		ways = "Dress it and play with it"
+	var says := UI.label("Bond. %s: a bonded critter greets your pointer, then curls up beside it." % ways, 13, c.ink2, 400)
 	says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	says.custom_minimum_size.x = 200
 	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1167,7 +1177,11 @@ func _shop(body: VBoxContainer) -> void:
 	right.add_child(bp)
 	header(body, "Shop", "Pick something to try it on. Berries come from working; nothing here costs money.", right)
 
-	var sp: String = w.selected_species if Species.has(w.selected_species) and Species.row(w.selected_species).get("wears", true) else _built(false)[0]
+	# Your own critters come after the game's: clothes are drawn for their
+	# heads (wear.gd fits()). Not the pictures, which can never wear any, nor
+	# the dragon, until some are drawn for it.
+	var who := (_built(false) + _built(true)).filter(func(s): return Species.row(s).get("wears", true)) + Customs.ids().filter(func(i): return Customs.kind(Customs.all[i]) != "sticker")
+	var sp: String = w.selected_species if w.selected_species in who else who[0]
 	var worn: Array = eco.outfit(sp)
 	if shop_try != "" and not shop_try.begins_with("prop:") and not Wear.fits(shop_try, sp):
 		shop_try = ""
@@ -1189,11 +1203,10 @@ func _shop(body: VBoxContainer) -> void:
 	var chips := HFlowContainer.new()
 	chips.add_theme_constant_override("h_separation", 6)
 	chips.add_theme_constant_override("v_separation", 6)
-	for s in _built(false) + _built(true):
-		if not Species.row(s).get("wears", true):
-			continue   # the dragon, until clothes are drawn for it
+	for s in who:
 		var spc: String = s
-		chips.add_child(K.chip(Collection.species_name(s), s == sp, func():
+		var name: String = str(Customs.all[s].get("name", "Homemade critter")) if Customs.is_custom(s) else Collection.species_name(s)
+		chips.add_child(K.chip(name, s == sp, func():
 			w.selected_species = spc
 			w.rebuild()))
 	body.add_child(chips)
@@ -1446,14 +1459,14 @@ func _rail(sp: String, worn: Array) -> Control:
 		if shop_slot in ["head", "neck", "face"] and Wear.slot(id) != shop_slot:
 			continue
 		grid.add_child(_tile_item(id, sp, worn))
-	if shop_slot != "showpiece" and Customs.is_custom(sp) and not Wear.ITEMS.keys().any(func(i): return Wear.fits(i, sp)):
-		# A homemade critter nothing fits (F3): say why, under the showpieces.
-		var why := "Pictures can't wear clothes." if Customs.kind(Customs.all.get(sp, {})) == "sticker" 			else "Its head isn't marked, so clothes are off. Mark its head when you bring in its frames."
-		var note := UI.label(why, 13, K.c.ink2, 700)
+	var bare := Customs.is_custom(sp) and not Wear.ITEMS.keys().any(func(i): return Wear.fits(i, sp))
+	if shop_slot != "showpiece" and bare:
+		# A homemade critter nothing fits (F3): say why, above the showpieces.
+		var note := UI.label("Its head isn't marked, so clothes are off. Mark its head when you bring in its frames.", 13, K.c.ink2, 700)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size.x = 280
 		col.add_child(note)
-	if mine and grid.get_child_count() == 0:
+	if mine and grid.get_child_count() == 0 and not bare:
 		var none := UI.label("Nothing of yours yet. What you buy, or find in a gift, shows here.", 13, K.c.ink2, 700)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none.custom_minimum_size.x = 280
@@ -1833,6 +1846,10 @@ func _codes_section() -> Control:
 	box.add_theme_color_override("font_placeholder_color", c.ink2)
 	box.add_theme_color_override("caret_color", c.acc_ink)
 	box.text_changed.connect(func(): code_text = box.text)
+	if code_tone == "bad":   # refused: the next paste takes its place, not a place after it
+		box.ready.connect(func():
+			box.grab_focus()
+			box.select_all())
 	h.add_child(box)
 	var redeem := K.button("Redeem", "bp", "check", true, _redeem)
 	redeem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1844,7 +1861,7 @@ func _codes_section() -> Control:
 		note.custom_minimum_size.x = 200
 		rows.append(K.margins(note, 20, 0, 20, 14))
 	var held: Array = store.held()
-	if held.is_empty() and not store.has_pack("supporter"):
+	if not store.has_pack("supporter"):
 		# The one place the app mentions the pack before it is owned.
 		var line := K.hbox(12)
 		var l := UI.label("A code unlocks the Supporter Pack: starry clothes, a moon cradle and a new dye, for looks only. It's how you can support Critter Overlay.", 13, c.ink2, 400)
@@ -1871,7 +1888,7 @@ func _edition_section() -> Control:
 	tl.add_child(UI.label({"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which], 17, c.ink, 600, true))
 	t.add_child(tl)
 	var d := UI.label({
-		"free": "Ten kinds of critter, the whole Shop and pictures of your own. The full edition adds the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment, yours for good.",
+		"free": "Ten kinds of critter, the whole Shop and pictures of your own. The full edition adds the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment, yours for good.\nitch.io opens in your browser. You pay there and get a code to paste below.",
 		"full": "Everything is yours: the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. Thank you.",
 		"founder": "You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Thank you.",
 	}[which], 13, c.ink2, 400)
@@ -1880,8 +1897,7 @@ func _edition_section() -> Control:
 	t.add_child(d)
 	row.add_child(t)
 	if which == "free":
-		var b := K.button("Get the full edition", "bp", "", true, func(): OS.shell_open(HOME))
-		b.tooltip_text = "Opens Critter Overlay's itch.io page. Its code goes in the box below."
+		var b := K.button("Buy it on itch.io", "bp", "", true, func(): OS.shell_open(BUY))
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(b)
 	var s := K.section("Your edition", K.card([K.margins(row, 20, 16, 20, 16)]))
