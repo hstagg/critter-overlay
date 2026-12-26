@@ -4,6 +4,9 @@
 #   .\run-tests.ps1 -Native    # native_test.gd too (needs the native DLL built)
 #
 # A test passes when Godot exits 0 and prints no SCRIPT ERROR or Parse Error.
+# One that has nothing here to test prints NOTHING CHECKED and is shown as
+# SKIP, not as a pass (drawn_test.gd without the new drawings, which are not
+# in git yet).
 # A test script that does not compile never quits, so each one has a time
 # limit. Godot is found as in build-v3.ps1: GODOT, or godot_console / godot
 # on PATH.
@@ -51,6 +54,7 @@ try {
     }
 
 $failed = @()
+$skipped = @()
 foreach ($t in $tests) {
     $log = Join-Path ([IO.Path]::GetTempPath()) "critter-$($t.BaseName).log"
     $p = Start-Process $godot -ArgumentList "--headless", "--path", "`"$Root\godot`"", "--log-file", "`"$log.godot`"", "--script", "res://$($t.Name)" `
@@ -64,7 +68,10 @@ foreach ($t in $tests) {
         elseif ($out -match "SCRIPT ERROR|Parse Error") { "script error" }
         else { "" }
     $summary = ($out -split "`n" | Where-Object { $_ -match "checks" } | Select-Object -Last 1)
-    if ($why -eq "") {
+    if ($why -eq "" -and $out -match "NOTHING CHECKED") {
+        Write-Host "SKIP  $($t.Name)  $summary" -ForegroundColor Yellow
+        $skipped += $t.Name
+    } elseif ($why -eq "") {
         Write-Host "PASS  $($t.Name)  $summary" -ForegroundColor Green
     } else {
         Write-Host "FAIL  $($t.Name)  ($why)" -ForegroundColor Red
@@ -87,5 +94,6 @@ if ($failed) {
     exit 1
 }
 Write-Host ""
-Write-Host "All $($tests.Count) passed." -ForegroundColor Green
+Write-Host "All $($tests.Count - $skipped.Count) passed." -ForegroundColor Green
+if ($skipped) { Write-Host "Nothing checked by: $($skipped -join ', ')" -ForegroundColor Yellow }
 exit 0
