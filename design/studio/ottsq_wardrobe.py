@@ -356,7 +356,7 @@ class Own(F.Flat):
         flat = self.items[name].get('flat')
         if got and hasattr(self, 'down') and self.items[name]['kind'] == 'head' and (flat in F.ROUND or not flat and re.sub('-low$', '', name) not in SNUG):
             yaw, pitch, x, y, lean, cut = got                                    # a head that looks up has its eyes nearer to its hat, and a flat one does not tip back with it
-            up = (12 if flat in PERCHED else 62 if flat else 26) * math.sin(math.radians(max(0, seen(r, 'head')[5] + 2 * bool(flat))))
+            up = (28 if flat in PERCHED else 62 if flat else 26) * math.sin(math.radians(max(0, seen(r, 'head')[5] + 2 * bool(flat))))
             got = yaw, pitch, x + up * math.sin(math.radians(lean)), y + up * math.cos(math.radians(lean)), lean, cut
         if got and 'spot' in self.items[name]:
             yaw, pitch, x, y, lean, cut = got
