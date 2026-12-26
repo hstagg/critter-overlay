@@ -65,11 +65,22 @@ def _back(r):
     return c + lean @ (p - c), lean @ w
 
 
-def _ground(r):
+ASIDE = v3(-34, 0, 0)                                                      # lying down its paws push it along: where it sat, the blade was across its mouth
+
+
+def _aside(clip, u):
+    if clip == 'lie-down':
+        return float(ease((u - 0.30) / 0.40))
+    if clip == 'loaf-up':
+        return float(ease((0.70 - u) / 0.40))
+    return float(clip in ('loaf-rest', 'nap', 'fall-asleep', 'wake'))
+
+
+def _ground(r, aside=0.0):
     import panda_sword  # noqa: F401
     from ottsq_sword import ON_GROUND
     C, (a, u) = K.camera(), ON_GROUND['panda']
-    return C @ v3(a) - v3(*r['path'], 0), C @ unit(v3(u))                  # it stays where it was put, whatever the critter does
+    return C @ (v3(a) + ASIDE * aside) - v3(*r['path'], 0), C @ unit(v3(u))    # else it stays where it was put, whatever the critter does
 
 
 def panda(mod, clip, k, rs):
@@ -80,7 +91,7 @@ def panda(mod, clip, k, rs):
     c = mod.CLIPS[clip]
     a, b = (q in GROUND or clip == 'look_at_cursor' or clip.startswith('sit_together-b') for q in (c.a, c.b))
     if a and b:
-        return _hang(r, *_ground(r), TOP)
+        return _hang(r, *_ground(r, _aside(clip, c.times()[k] / c.T)), TOP)
     at, up = _back(r)
     layer = ON if _nearer(r, at) else UNDER
     if a or b:                                                             # it slips off its back on to the ground, or goes up on to it, over a few pictures
