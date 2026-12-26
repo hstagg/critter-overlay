@@ -164,6 +164,8 @@ func _initialize() -> void:
 		hand(shape)
 		round_the_screen(shape)
 		scenes(shape)
+		endings(shape)
+		with_the_dragon(shape)
 		broken_off(shape)
 		clothes(shape)
 		cost(shape)
@@ -674,6 +676,91 @@ func scenes(shape: String) -> void:
 				if h.critter.has_method("pair_act"):
 					check(h.critter.scene == "" and h.critter.partner == null, "%s %s: over, and it goes its way" % [shape, n])
 				h.free()
+
+
+func endings(shape: String) -> void:
+	# What each does once a scene is over (pairs.gd AFTER), and the chase after a play bow.
+	for n in Pairs.AFTER:
+		var kinds := [Pairs.PAIRS[n][3][0], Pairs.PAIRS[n][4][0]]
+		if not sp in kinds or not kinds.all(func(q): return Drawn.have(q)):
+			continue
+		var pairs := Pairs.new()
+		pairs.logs = false
+		var hs := []
+		for i in 2:
+			hs.append(new_one(shape, 1260.0 - i * 260.0) if kinds[i] == sp else host(kinds[i], 1260.0 - i * 260.0, 1, "sit", script_of(kinds[i])))
+			hs[i].critter.mode_left = INF
+		seed(5)
+		pairs._start(n, hs[0], hs[1], 1.0)
+		var t := 0.0
+		var over := 0.0
+		var did := [{}, {}]
+		while over < 12.0 and t < 60.0:
+			for h in hs:
+				h.critter.tick(DT)
+			pairs.tick(DT, [], 1.0, true)
+			t += DT
+			if pairs.active.is_empty():
+				over += DT
+				for i in 2:
+					var k = hs[i].critter
+					if not did[i].has(k.cur):
+						did[i][k.cur] = k.face_shown == signi(int(hs[1 - i].critter.position.x - k.position.x))
+		for m in Pairs.AFTER[n]:
+			var i := 0 if m[0] == "a" else 1
+			check(did[i].has(m[2]), "%s %s: afterwards the %s has its %s (%s)" % [shape, n, kinds[i], m[2], did[i].keys()])
+			check(not m[3] or did[i].get(m[2], false), "%s %s: and looks at the other" % [shape, n])
+		check(pairs.afters.is_empty(), "%s %s: nothing left to do" % [shape, n])
+		for h in hs:
+			h.free()
+	if not has_half("play_bow-a") or not has_half("play_bow-b"):
+		return
+	var pairs := Pairs.new()
+	pairs.logs = false
+	var a := new_one(shape, 1260.0)
+	var b := new_one(shape, 1000.0)
+	pairs._start("play_bow", a, b, 1.0)
+	var seeds := range(50).filter(func(q): pairs.rng.seed = q; return pairs.rng.randf() < Pairs.CHASE[2])
+	var t := 0.0
+	var near := INF
+	var from := INF
+	var ran := 0.0
+	while t < 40.0 and ran < 4.5:
+		a.critter.tick(DT)
+		b.critter.tick(DT)
+		if not pairs.active.is_empty() and pairs.active[0].t >= pairs.active[0].length - DT * 1.5:
+			pairs.rng.seed = seeds[0]        # one that ends in a chase
+		pairs.tick(DT, [], 1.0, true)
+		t += DT
+		if pairs.active.is_empty():
+			ran += DT
+			from = minf(from, a.critter.position.x)
+			near = minf(near, a.critter.position.x - b.critter.position.x)
+	check(a.critter.position.x > from + 40.0 and b.critter.position.x > 1050.0 and near > 50.0, "%s: a chase after the bow, and it never runs into the other (%.0f and %.0f, %.0f px)" % [shape, a.critter.position.x, b.critter.position.x, near])
+	a.free()
+	b.free()
+
+
+func with_the_dragon(shape: String) -> void:
+	# A part drawn for one of the dragon's scenes lasts as long as the scene; and the kitten comes down on the smoke mouse as it goes up.
+	for c in clips.keys().filter(func(q): return q.begins_with("dragon_")):
+		var n: String = c.trim_suffix("-a")
+		var room: float = Pairs.DragonPairs.clip_seconds(n) + float(Pairs.DragonPairs.script_of(n).after)
+		check(clips[c].len <= room and clips[c].len > room - 0.5, "%s %s: %.1f s, and the dragon's scene is %.1f" % [shape, c, clips[c].len, room])
+	if not clips.has("dragon_mouse-a"):
+		return
+	var sc: Dictionary = Pairs.DragonPairs.script_of("dragon_mouse")
+	var hunt: Array = sc.do.filter(func(d): return d[1][0] == "hunt")[0]
+	var lands: float = hunt[0] + hunt[2]
+	var c: Dictionary = clips["dragon_mouse-a"]
+	var f: int = c.ends.bsearch(lands + 0.001, false)
+	var mouse: Array = sc.props[0].path[int((lands - float(sc.props[0].from)) * 20.0)]
+	var d = Pairs.DragonPairs.Dragon.new()
+	d.setup(World.new(), 900.0, 1, "sit")
+	var gap: float = (float(sc.stand[0]) - float(mouse[0])) * d.px()
+	d.free()
+	var paws: float = (c.path[f * 2] + 90.0) * float(Drawn.about(shape).px)
+	check(absf(gap - paws) < 14.0, "%s: its paws come down %.0f px from where it stood, on a mouse %.0f px away" % [shape, paws, gap])
 
 
 # --- What it wears, what it costs ------------------------------------------------------------------

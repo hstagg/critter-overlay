@@ -73,7 +73,7 @@ const HOMEMADE := {
 # the moves for it. [which one, s after the end, the move, whether it turns to the other for it]. A play bow ends in a chase (_chase).
 const AFTER := {
 	"near_miss": [["a", 0.0, "groom", false], ["b", 1.4, "stand_lookout", true]],      # "I meant to do that"; and from a safe distance it looks back
-	"hedgehog_defence": [["b", 2.0, "listen", true]],      # it stops, and wonders; the hedgehog peeps out first (THEN in drawn.gd)
+	"hedgehog_defence": [["b", 2.0, "listen", true]],      # it stops, and wonders at what has opened behind it
 	"kitten_tussle": [["a", 0.0, "shake_off", false], ["b", 0.0, "groom", false]],     # they put their fur straight
 }
 const AFTER_LIMIT := 5.0          # s it may be late: then it has found something else to do

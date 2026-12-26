@@ -52,7 +52,6 @@ const NEARER := {
 	"mutual_groom kitten squirrel": -7.0, "mutual_groom kitten unicorn": -7.0, "mutual_groom rabbit squirrel": -7.0,
 	"mutual_groom rabbit unicorn": -6.0, "stare_contest unicorn hedgehog": -5.0,
 }
-const THEN := {"hedgehog_defence-a": "ball-peek"}      # played straight on after a half: is it gone?
 const CLOSE := 14.0               # px at zoom 1: near enough to where it was going; the rest is made up in the next clip
 const LOOK := "look_at_cursor"    # not a film: the head turned 7 ways across and 3 up, to pick from
 const CLIMB_RATE := 1.5           # it goes up a wall this much quicker than it was drawn, or a tall screen takes most of a minute
@@ -946,8 +945,6 @@ func pair_act(p) -> void:
 		for i in p.get_meta("laps"):
 			todo.append(n + "-loop")
 		todo.append(n + "-out")
-	if has_clip(THEN.get(n, "")):
-		todo.append(THEN[n])
 	var other = p.b if p.a.critter == self else p.a
 	partner = other.critter if other.critter.has_method("pair_act") and other.critter.half_name(p) != "" else null
 	_start(_next(), 0.0)
