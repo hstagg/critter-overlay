@@ -437,7 +437,9 @@ static func _merge_find(into: Dictionary, key: String, old: Dictionary) -> void:
 func fold_old_tiers() -> void:
 	# Saves from before four tiers (2026-10-07): an Uncommon find counts as
 	# Common, and an everyday critter's Legendary (there are none now) as its
-	# Epic. Needs row_caps, so main.gd calls it after filling them.
+	# Epic. Needs row_caps, so main.gd calls it after filling them. A critter
+	# this version has never heard of came with a later one: its finds are left
+	# as they are (3.5 made every one of the dragon's a single "dragon:epic").
 	var out := {}
 	for key in collection:
 		var parts: PackedStringArray = str(key).split(":")
@@ -445,7 +447,7 @@ func fold_old_tiers() -> void:
 		var nk: String = key
 		if tier == "uncommon":
 			nk = "%s:common" % parts[0]
-		elif tier == "legendary" and not row_variants.has(parts[0]) and row_caps.get(parts[0], "epic") != "legendary":
+		elif tier == "legendary" and not row_variants.has(parts[0]) and row_caps.get(parts[0], "legendary") != "legendary":
 			nk = "%s:epic" % parts[0]
 		_merge_find(out, nk, collection[key])
 	if out.size() != collection.size() or out.keys() != collection.keys():

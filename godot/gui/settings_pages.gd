@@ -21,6 +21,7 @@ const Codes := preload("res://codes.gd")
 
 const REPO := "https://github.com/hstagg/critter-overlay"   # the update pages (updater.gd); moves with the repo
 const HOME := "https://critteroverlay.itch.io/critter-overlay"   # the public page: Help
+const BUY := "https://critteroverlay.itch.io/critter-overlay"    # the page that sells the full edition's code
 const TIER_NAMES := ["Common", "Rare", "Epic", "Legendary"]
 const DESK_CELL := 80              # px across, a critter's place on Home's desk strip when the desk is full (desk_cell)
 const STAGE_H := 240               # px high, the lit stage the desk strip stands on
@@ -1896,7 +1897,7 @@ func _edition_section() -> Control:
 	t.add_child(d)
 	row.add_child(t)
 	if which == "free":
-		var b := K.button("Buy it on itch.io", "bp", "", true, func(): OS.shell_open(HOME))
+		var b := K.button("Buy it on itch.io", "bp", "", true, func(): OS.shell_open(BUY))
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(b)
 	var s := K.section("Your edition", K.card([K.margins(row, 20, 16, 20, 16)]))

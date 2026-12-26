@@ -71,7 +71,10 @@
 #           report up: it saves and quits before it goes. The report takes
 #           the uninstaller's first request to close (installer-v3.iss
 #           CloseRunning); ended without a save, the app also leaves its
-#           running mark, and would be offered as a crash once reinstalled
+#           running mark, and would be offered as a crash once reinstalled.
+#           Then installed again and uninstalled with a Yes to deleting the
+#           data: all of it goes but the Founder mark (edition.json) and the
+#           codes (codes.json), which are left exactly as they were
 #   fresh   uninstalled, the data wiped, installed new: it starts, on a new
 #           save, with no script error
 #   free    that fresh install is the free edition: edition.json says not a
@@ -292,6 +295,17 @@ public class CritterWin {
       return true;
     }, IntPtr.Zero);
     return found;
+  }
+  public static bool Press(string title, int button) {
+    // A button (6 is Yes) of a showing Windows message box whose title starts so.
+    bool sent = false;
+    EnumWindows((h, l) => {
+      var t = new StringBuilder(200); GetWindowTextW(h, t, 200);
+      var c = new StringBuilder(200); GetClassNameW(h, c, 200);
+      if (c.ToString() == "#32770" && IsWindowVisible(h) && t.ToString().StartsWith(title)) sent = PostMessageW(h, 0x0111, (IntPtr)button, IntPtr.Zero);
+      return !sent;
+    }, IntPtr.Zero);
+    return sent;
   }
   public static void Later(IntPtr h, int how, int ms) {
     // ShowWindow from outside the app, as the taskbar does, a moment from now.
@@ -825,7 +839,21 @@ try {
     $save = Get-Item "$data\economy.json" -ErrorAction SilentlyContinue
     $saved = $save -and $save.LastWriteTime -gt $asked
     $quit = -not (Test-Path "$data\running.json")
-    Say "remove" ($up -and $gone -and $saved -and $quit) "crash report up: $up; uninstalled: $gone; the app saved as it closed: $([bool]$saved), and quit rather than being ended: $quit"
+    # Again, with a Yes. Not /SUPPRESSMSGBOXES: the question has to be asked.
+    $null = Install $new
+    if (-not (Test-Path "$data\codes.json")) { Set-Content "$data\codes.json" '{"stand-in": "a code this PC holds"}' }
+    $marks = "$data\edition.json", "$data\codes.json"
+    $was = @($marks | ForEach-Object { (Get-FileHash $_ -ErrorAction SilentlyContinue).Hash })
+    foreach ($e in Entries) { Start-Process $e.UninstallString.Trim('"') -ArgumentList "/VERYSILENT /NORESTART" }
+    $yes = Wait-Until { [CritterWin]::Press("Critter Overlay", 6) } 30
+    $gone2 = Wait-Until { @(Entries).Count -eq 0 -and -not (Test-Path "$data\economy.json") } 60
+    Start-Sleep -Seconds 2
+    $left = @(Get-ChildItem $data -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+    $extra = @($left | Where-Object { $_ -notmatch '^(edition|codes)\.json(\.tmp|\.bak)?$' })
+    $now = @($marks | ForEach-Object { (Get-FileHash $_ -ErrorAction SilentlyContinue).Hash })
+    $kept = $was[0] -and $was[1] -and "$now" -eq "$was" -and (Read-Json $marks[0]).founder -eq $true
+    $wiped = $yes -and $gone2 -and $extra.Count -eq 0
+    Say "remove" ($up -and $gone -and $saved -and $quit -and $wiped -and $kept) "crash report up: $up; uninstalled: $gone; the app saved as it closed: $([bool]$saved), and quit rather than being ended: $quit; again, answering Yes: asked: $yes, uninstalled and the data gone: $wiped, the Founder mark and codes as they were: $([bool]$kept) (left: $($left -join ', '))"
 
     # --- fresh --------------------------------------------------------------
     Wipe

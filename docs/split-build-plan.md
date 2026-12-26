@@ -299,5 +299,17 @@ Asked again once step 4 was built (2026-12-17):
 11. Where "Get the full edition" sends a free player: **the itch.io app
     page for now**. It changes once the page that sells the code exists.
 
+Asked on 26 December 2026, before the release:
+
+12. Free players dressing their homemade critters and giving them a sound:
+    **open to everyone**, as built. The editions plan had it in full.
+13. Uninstalling: **the Founder mark and any codes are never deleted**,
+    whatever the player answers (`DeleteData` in `installer-v3.iss`).
+14. A save from a newer version opened by an older one: **the Collection
+    keeps finds of a critter it doesn't know** (`fold_old_tiers`). From 3.6
+    on; it can't cure 3.5.
+15. Where the full edition is sold: **its own itch.io page**. Its address
+    goes in `BUY` in `godot/gui/settings_pages.gd`.
+
 So steps 1 to 6 have no open question left and are built now, on
 `release-3.6`.
