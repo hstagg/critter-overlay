@@ -27,9 +27,9 @@ def scene(name, reach, pose, T, a=None, b=None, pose_=None, **k):
 # Two critters are laid out in pixels, reach x each one's own (kitten 122 x 0.3375, this 253 x 0.45): 155 apart, the kitten's leap ends where the rabbit was.
 OFF = 74 / 30                                                            # the kitten leaves the ground at 2.52: this one is in the air by 2.6
 _wait = act(OFF, [
-    (0, SIT), (0.62, {}), (0.72, dict(ear_r=4.0, ear_tr=62.0, ear_wr=20.0)), (0.86, dict(look=(4.0, 0.0), hyaw=20.0, wide=1.10, head=(0, 114, 16), ear_l=4.0, ear_tl=0.0)), (1.04, {}),
+    (0, SIT), (0.62, {}), (0.72, dict(ear_r=4.0, ear_tr=40.0, ear_wr=20.0)), (0.86, dict(look=(4.0, 0.0), hyaw=20.0, wide=1.10, head=(0, 114, 16), ear_l=4.0, ear_tl=0.0)), (1.04, {}),
     (1.22, but(CROUCH, yaw=56.0, look=(3.0, 0.0), hip=(0, 34, -19), chest=(0, 38, 17), head=(0, 88, 32), ear_l=-40.0, ear_r=-44.0)), (1.40, STONE), (1.54, {}), (1.71, _up), (1.78, _hit), (1.90, STONE), (2.30, {}), (OFF, CROUCH)],
-    dict(fr=[(1.06, 1.24, 7), (1.28, 1.38, 3)], fl=[(1.10, 1.30, 7)], br=[(1.12, 1.30, 5), (1.55, 1.775, [(1.71, (-26, 30, -16), -46)])], bl=[(1.16, 1.36, 5), (1.55, 1.775, [(1.71, (26, 30, -16), -46)])]), lag=EARS, over=both(nosing((0.05, 0.66)), blink(0.36)))
+    dict(fr=[(1.06, 1.24, 7), (1.28, 1.38, 3)], fl=[(1.10, 1.30, 7)], br=[(1.12, 1.30, 5), (1.55, 1.775, [(1.71, (-28, 36, -46), -52)])], bl=[(1.16, 1.36, 5), (1.55, 1.775, [(1.71, (26, 36, -46), -52)])]), lag=EARS, over=both(nosing((0.05, 0.66)), blink(0.36)))
 _go = OWN['bolt']
 _away = lambda t: _go.path(max(0.0, t - OFF)) if t > OFF else (0.0, 0.0)
 scene('near_miss-b', 253.0, lambda t: _wait(t) if t <= OFF else _go.pose(t - OFF), OFF + 0.40, 'sit', None, fps=15, fast=[(1.54, 1.90), (OFF - 0.06, OFF + 0.4)], path=_away)
@@ -75,7 +75,7 @@ M.pairs(scene, dict(
     near=near, pleased=but(STAND, chest=(0, 42, 24), head=(0, 111, 36), hpitch=10.0), meet=put(B_IN, R_SNIFF[1] - 4, LINE_Y + 1),
     unsure=M.rooted(but(SIT, yaw=6.0, hyaw=34.0, head=(-6, 108, 12), chest=(-2, 51, 5), hroll=-5.0, wide=1.08), SIT),
     stare=(put(but(A_IN, **{**STARE, 'chest': (0, 34, 30), 'hip': (0, 38, -16)}), R_SNIFF[0] - 16, 56), put(but(B_IN, **STARE), R_SNIFF[1] - 14, 60)),
-    twitch=lambda t, d: dict(ear_tr=46 * bump(t, d, d + 0.34), ear_r=-7 * bump(t, d, d + 0.34)), proud=but(STAND, chest=(0, 46, 22), hunch=30.0, head=(0, 116, 33), hpitch=13.0), shake=lambda a, b, k: shaking(a, b, k),
+    twitch=lambda t, d: dict(ear_tr=36 * bump(t, d, d + 0.34), ear_r=-7 * bump(t, d, d + 0.34)), proud=but(STAND, chest=(0, 46, 22), hunch=30.0, head=(0, 116, 33), hpitch=13.0), shake=lambda a, b, k: shaking(a, b, k),
     bow=but(BOW, happy=1.0, lid_l=0.14, lid_r=0.14, mouth=0.5, hyaw=40.0, ear_l=2.0, ear_r=-2.0), up=UPB, gather=but(STAND, hip=(0, 27, -18), chest=(0, 32, 22), head=(0, 93, 36), fat=1.05),
     spring=but(STAND, hip=(0, 40, -15), chest=(0, 46, 26), head=(0, 113, 36), hpitch=10.0, hroll=-9.0, tail=66.0, ear_l=-30.0, ear_r=-34.0), bounce=34.0, step=7,
     turn_up=TURN, turn_hop=M.hop(0.24, 0.52, 13), turn_down={f: [(2.00, 2.26, [(2.13, (SIT[f][0], 6, SIT[f][2]), -12)])] for f in M.ALL4}, down=but(SIT, yaw=34.0, hyaw=10.0, chest=(0, 50, 13), head=(0, 109, 22), happy=1.0, lid_l=0.1, lid_r=0.1), wag=wag,

@@ -28,25 +28,26 @@ REEL = dict(
         ('washes its face', ['groom']), ('washes an ear', ['groom-ear']), ('hears something', ['listen']), ('looks about', ['sit_and_look']), ('up for a proper look', ['stand_lookout']), ('scratches', ['scratch']), ('shakes', ['shake_off']),
         ('ear flick', ['ear_flick']), ('nose', ['nose_twitch']), ('sneezes', ['sneeze']), ('yawns', ['yawn']), ('stretches', ['stand-up', 'stretch', 'tail_swish', 'sit-down']),
         ('lies down, falls asleep, wakes', ['lie-down', 'loaf-rest', 'fall-asleep', 'nap*2', 'wake', 'loaf-up']), ('wakes with a start', ['wake_up']),
-        ('hello', ['hello']), ('tickled', ['tickle']), ('eep', ['eep']), ('hooray', ['celebrate']), ('dances', ['dance-in', 'dance*3', 'dance-out']), ('dizzy', ['dizzy']),
+        ('hello', ['hello']), ('tickled', ['tickle']), ('eep', ['eep']), ('hooray', ['celebrate']), ('dances', ['dance-in', 'dance*3', 'dance-out']), ('flies by its ears', ['fly-in', 'fly*2', 'fly-out']), ('dizzy', ['dizzy']),
         ('picked up, kicks, dropped', ['pickup', 'held*2', 'held-kick', 'let-go', 'air', 'land']), ('up the wall, and off', ['wall-on', 'climb*3', 'wall-off', 'air', 'land-hard']),
         ('frightened: stone still, a thump, and gone', ['stand-rest', 'freeze', 'bolt', 'bound*4', 'bound-stop'])]),
     hedgehog=(H, [
-        ('sits, and sniffs', ['sit-rest']), ('frightened: frowns, tucks, shuts', ['ball-in', 'ball-rest']), ('nose, one eye, then out', ['ball-peek', 'ball-out']), ('down on all fours, and patters off', ['stand-up', 'walk-start', 'walk*5', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*3', 'walk-stop', 'turn']), ('snuffles about', ['snuffle']), ('sits up', ['sit-down']),
+        ('sits, and sniffs', ['sit-rest']), ('sleepy: curls up, its face out', ['ball_up-in', 'ball_up*2']), ('one eye, then the other', ['ball_up-out']),
+        ('frightened: frowns, tucks, shuts', ['ball-in', 'ball-rest']), ('nose, one eye, then out', ['ball-peek', 'ball-out']), ('down on all fours, and patters off', ['stand-up', 'walk-start', 'walk*5', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*3', 'walk-stop', 'turn']), ('snuffles about', ['snuffle']), ('sits up', ['sit-down']),
         ('the same from a walk', ['stand-up', 'walk-start', 'walk*2', 'walk-stop', 'ball-in-walk', 'ball-rest', 'ball-peek', 'ball-out']),
         ('washes its face', ['groom']), ('hears something', ['listen']), ('looks about', ['sit_and_look']), ('scratches', ['scratch']), ('shakes', ['shake_off']), ('ear flick', ['ear_flick']), ('nose', ['nose_twitch']), ('sneezes', ['sneeze']), ('yawns', ['yawn']),
         ('stretches out flat', ['stand-up', 'stretch']), ('lies down, falls asleep, wakes', ['lie-down', 'loaf-rest', 'fall-asleep', 'nap*2', 'wake', 'sit-down']), ('wakes with a start', ['wake_up']),
-        ('hello', ['hello']), ('tickled', ['tickle']), ('eep', ['eep']), ('hooray', ['celebrate']), ('dances', ['dance-in', 'dance*3', 'dance-out']), ('dizzy', ['dizzy']),
+        ('hello', ['hello']), ('tickled', ['tickle']), ('eep', ['eep']), ('hooray', ['celebrate']), ('dances', ['dance-in', 'dance*3', 'dance-out']), ('fills up with air, and floats', ['fly-in', 'fly*2', 'fly-out']), ('dizzy', ['dizzy']),
         ('picked up, dropped', ['pickup', 'held*2', 'let-go', 'air', 'land']), ('up the wall, and off', ['wall-on', 'climb*4', 'wall-off', 'air', 'land', 'sit-down']),
         ('thrown: a ball lands', ['pickup', 'held', 'held-ball', 'land-ball', 'ball-peek', 'ball-out'])]),
 )
 SHORT = dict(
     rabbit=[('sits', ['sit-rest']), ('gets up, and hops', ['stand-up', 'stand-rest', 'walk*3']), ('turns round', ['turn', 'walk*2', 'turn']), ('sits down', ['sit-down']), ('washes its face', ['groom']), ('washes an ear', ['groom-ear']), ('scratches', ['scratch']),
             ('up for a proper look', ['stand_lookout']), ('hello', ['hello']), ('hooray', ['celebrate']), ('lies down, falls asleep', ['lie-down', 'loaf-rest', 'fall-asleep', 'nap'])],
-    hedgehog=[('sits', ['sit-rest']), ('frightened', ['ball-in', 'ball-rest', 'ball-peek', 'ball-out']), ('patters off', ['stand-up', 'walk-start', 'walk*4', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*2', 'walk-stop', 'turn']), ('sits up', ['sit-down']),
+    hedgehog=[('sits', ['sit-rest']), ('curls up asleep', ['ball_up-in', 'ball_up', 'ball_up-out']), ('fills up with air', ['fly-in', 'fly', 'fly-out']), ('frightened', ['ball-in', 'ball-rest', 'ball-peek', 'ball-out']), ('patters off', ['stand-up', 'walk-start', 'walk*4', 'walk-stop']), ('turns round', ['turn', 'walk-start', 'walk*2', 'walk-stop', 'turn']), ('sits up', ['sit-down']),
               ('washes its face', ['groom']), ('hello', ['hello']), ('hooray', ['celebrate']), ('lies down, falls asleep', ['stand-up', 'lie-down', 'loaf-rest', 'fall-asleep', 'nap'])])
 SCENES = dict(
-    near_miss=[('kitten_scenes', 1, 122.0, ['near_miss-a']), ('rabbit_scenes', -1, 253.0, ['near_miss-b', 'rabbit_clips:bound*4'])],
+    near_miss=[('kitten_scenes', 1, 215.3, ['near_miss-a']), ('rabbit_scenes', -1, 183.0, ['near_miss-b', 'rabbit_clips:bound*4'])],
     hedgehog_defence=[('kitten_scenes', 1, 142.0, ['hedgehog_defence-b', 'kitten_clips:sit-down', 'kitten_clips:sit-rest']), ('hedgehog_scenes', -1, 62.0, ['hedgehog_defence-a', 'hedgehog_clips:ball-out', 'hedgehog_clips:sit-rest'])],
 )
 _long = lambda s: [s + '-in', s + '-loop*2', s + '-out']
@@ -127,8 +128,9 @@ def film(name, tracks, titles, follow=True, look='common'):
                 gx = w / 2 + ((q * 60 - cx) % 720 - 360) * s
                 d.line((gx, gy, gx, gy + 6), fill=(96, 86, 112, 255))
             d.rectangle((w - 230, 14, w - 14, 134), outline=(70, 62, 86, 255))
+            small = Image.new('RGBA', (214, 118), O.NIGHT + (255,))          # real size, cut off at the edge of its box
             for mod, clip, k, face, x, y, r in reversed(now):                # the first is in front
-                for z, ox, oy, px in ((ZOOM, w / 2, gy, x - cx), (1, w - 122, 124, x - cx)):
+                for z, ox, oy, px in ((ZOOM, w / 2, gy, x - cx), (1, 107, 109, x - cx)):
                     try:
                         p, b = pic(mod, clip, k, face, z, r)
                     except OSError:
@@ -137,11 +139,16 @@ def film(name, tracks, titles, follow=True, look='common'):
                     left = b[0] if face > 0 else -b[2]
                     assert abs(p.width - (b[2] - b[0]) * q) < 2, f'{clip} {k}: the picture and its record are from different drawings'
                     X, Y = round(ox + (px + left) * q), round(oy - (y - (cy if z == 1 else 0) + b[3]) * q)
-                    if z == 1 and not (w - 230 < X and X + p.width < w):
-                        continue
-                    if -p.width < X < w and Y < h:
-                        im.alpha_composite(p, (max(0, X), max(0, Y)), (max(0, -X), max(0, -Y)))
+                    on = small if z == 1 else im
+                    if -p.width < X < on.width and -p.height < Y < on.height:
+                        on.alpha_composite(p, (max(0, X), max(0, Y)), (max(0, -X), max(0, -Y)))
+            im.paste(small, (w - 229, 15))
             t = i / FPS
+            if len(tracks) > 1 and len(titles) > 1:                          # one scene is not cut into the next
+                off = min(abs(i - round(a * FPS)) for a, _ in titles[1:])
+                if off < 6:
+                    im = Image.blend(Image.new('RGBA', SIZE, O.NIGHT + (255,)), im, off / 6)
+                    d = ImageDraw.Draw(im)
             cap = [c for a, c in titles if a <= t + 1e-6][-1]
             d.text((16, 12), cap, fill=(235, 226, 240, 255), font=O._font(24))
             d.text((16, 46), f'{t:5.2f} s   {now[0][1]} {now[0][2]}' + (f'   /   {now[1][1]} {now[1][2]}' if len(now) > 1 else ''), fill=(150, 140, 165, 255), font=O._font(14))
@@ -183,7 +190,7 @@ def main():
         begins.sort()
     else:
         got = [track(m, f, -f * reach, cs) for m, f, reach, cs in SCENES[name]]
-        tracks, begins, titles = [g[0] for g in got], got[0][1] + got[1][1], [(0.0, name.replace('_', ' '))]
+        tracks, begins, titles = [g[0][:len(got[0][0])] for g in got], got[0][1] + got[1][1], [(0.0, name.replace('_', ' '))]
     path = film(name, tracks, titles, sp in REEL, (sp in REEL and look) or 'common')
     with open(path[:-4] + '.marks.txt', 'w') as f:
         f.writelines(f'{a:7.2f}  {c}\n' for a, c in titles)

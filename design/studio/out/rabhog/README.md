@@ -3,22 +3,49 @@
 The new movement for both: what was made, what was chosen and what the game needs before it can play it. The studies of the
 real animals are `rabbit_study.md` and `hedgehog_study.md`; the numbers live in `*_model.py`, `*_clips.py` and `*_scenes.py`.
 
-**Not seen in the game.** Everything here was judged in films made from the frames, never in the game itself, and has no sound.
+**Seen in the game** on 25 December 2026, in an Admin build on the test VM: every move of the rabbit and the hedgehog, all their versions, clothes, climbs and
+scenes. Never heard: the VM has no sound.
 
 | | clips | frames | real-size pictures |
 |---|---|---|---|
-| rabbit, its own moves | 59 | 2,000 | about 11 MB |
+| rabbit, its own moves | 59 | 2,164 | about 11 MB |
 | rabbit, its half of the scenes | 28 | 891 | 4.9 MB |
-| hedgehog, its own moves | 54 | 1,708 | 7.4 MB |
-| hedgehog, its half of the scenes | 28 | 891 | 3.9 MB |
+| hedgehog, its own moves | 60 | 2,301 | about 12 MB, both halves and its clothes |
+| hedgehog, its half of the scenes | 28 | 891 | in the figure above |
 
 That is one version of each. A version is the same frames in other colours, except the lop, whose ears are its own: all 59 moves
-and all 28 halves of scenes are drawn for it too. **The hedgehog has no `fly` yet**: it waits for the choice of its quills.
+and all 28 halves of scenes are drawn for it too.
 
 ## The sheets here
 
 `rabbit-turn`, `hedgehog-turn`: today's drawing beside the new one, then the new one from eight sides. `rabbit-moves`,
 `hedgehog-moves`: today's moves over the new ones. `rabbit-looks`, `hedgehog-looks`: every version, then clothes through a few moves.
+
+## The hedgehog's look: settled (25 December 2026)
+
+Chosen: the new quills, the two balls, and how it opens. Only its hood was never asked about on its own.
+
+- **It uncurls.** `ball-out` (from the fright) and `ball_up-out` (from its nap) open as three real ones do (hedgehog_study.md 3.20, H): the back straightens, the paws
+  reach out, the feet come free, the tummy shows, it sits up. Before, its face widened inside the ball and the spines changed into others.
+- **New quills in every move**: rows of quills with pale tips, fewer and thicker, that stay where they grow. `HOG=old` in the environment brings the old ones back,
+  in every script.
+- **Two balls.** Resting (`ball_up`) it sleeps in a ball with its face showing. Frightened or rolling (`ball-in`, `ball-rest`, `ball-peek`, `ball-out`, `hedgehog_defence`)
+  it shuts tight. Before, it shut tight for both.
+- **Its hood keeps one size.** The coat round its face stood further out on all fours than sitting, so its head was 21% bigger as it got up. `HOOD` in
+  `hedgehog_model.py` is now one number.
+
+## What the critic and the cold reader changed (25 December 2026)
+
+Each film was read cold by one fresh pair of eyes and picked apart by another. What they stumbled on, and what was done:
+
+- **Hedgehog:** a bald shoulder in flight (rows of quills that only come up when it is full of air); paws that vanished as it swelled; a dizzy taken for a dance
+  (one eye half shut, then the other, and a stagger); picked up without a flicker (now it is surprised); a climb like a mushroom (its shoulders come up to the hood).
+- **Rabbit:** a hello that greeted nobody (it waves); a dizzy taken for singing; a held body that hung like a doll (legs hang, sway, trail); a washed ear like a pink
+  slab (smooth, and let go of by stages); a scratching foot that slipped behind the head; a thump with no foot in it; ears that turned edge-on and lost their pink.
+- **Calm moves at 15 drawings a second** looked steppy beside the rest: `wake_up`, `listen`, `sit_and_look` (hedgehog), `lie-down`, `loaf-up`, `fall-asleep`, `wake` (rabbit) are at 30.
+
+Both critters' heads also hold their size as they turn (the kit's `skull`, `KIT_HEADS=old` for before). From the front to side on the rabbit's lost 16% of its area and
+now loses 7%; the hedgehog's lost 12% and now stays within 2%.
 
 ## Flying, for the aviator cap
 
@@ -26,8 +53,12 @@ The rabbit flies by its ears; the lop's look like wings. It tries them twice on 
 amazed. In the loop it sits on the air and paddles, and the fourth beat of the six is a poor one that it feels. It comes down under
 two braking beats and drops the last of it, and the ears settle one after the other.
 
-`fly-in` 1.87 s, `fly` 2.0 s and round again, `fly-out` 1.93 s; sit to sit. The clips carry their own way up (102 units, 46 pixels) in
+The hedgehog has no wings, so it fills itself with air: two gulps, eyes tight shut, and it is off the ground, as round as a balloon and as surprised as
+anyone. It drifts, paddling, lets the air out in puffs, drops the last of it with a thump, and shakes its quills straight.
+
+The rabbit: `fly-in` 1.87 s, `fly` 2.0 s and round again, `fly-out` 1.93 s; sit to sit. The clips carry their own way up (102 units, 46 pixels) in
 `path`, so the game adds no lift and no bob of its own. The feet leave the floor at 0.97 s of `fly-in` and find it at 1.16 s of `fly-out`.
+The hedgehog: 2.0, 2.4 and 2.1 s; off the floor at 1.0 s, back on it at 1.3 s.
 
 ## What can be worn when
 
@@ -38,6 +69,7 @@ through the floor, the wall or the friend beside it (`rabhog_wardrobe.py fits`).
 |---|---|---|---|
 | rabbit, every move and scene | stays on | stay on; the far lens goes when the far eye does | stays on; the end is cut at the floor |
 | hedgehog, `ball-in`, `ball-in-walk`, `ball-rest`, `ball-peek`, `ball-out`, `held-ball`, `land-ball`, `hedgehog_defence-a` | stays on | off while either eye is hidden | off while it is shut: it is tucked in |
+| hedgehog, `ball_up` and its ways in and out | stays on | both stay on | off once it is curled |
 | hedgehog, seen from behind | stays on | hidden | off: the quills hide the neck |
 | hedgehog, every other move and scene | stays on | stay on | stays on; the end is cut at the floor |
 
@@ -54,6 +86,13 @@ Drawn as solids for this, and to be seen from any side: the frog, dino and bear 
 scarf, the daisy chain, the hedgehog's apple and its leaves (`rabhog_wardrobe.py`), and the otter and squirrel chat's aviator cap, headphones,
 crown, baseball cap and bow tie on these two heads (`ottsq_wardrobe.py`). `rabbit-clothes` and `hedgehog-clothes` show them.
 
+### Left from the last judges
+
+All would show the films. Put right after they spoke: the lop's wave and its washing paws go in front of its ear, both rabbits' heads turn at full
+speed, the hedgehog keeps quills on its crown as it curls, none hang under it in flight, its nose stays off the floor in `ball-in-walk`, and the
+shake that ends `dizzy` is slower. Small things still there: two lumpy frames in `ball-in-walk`; the rabbit's thump reads as its rump lifting (the
+game shows it only in `near_miss`), and its fall holds one pose for about 0.6 s; the lop's ears snap a little as `walk-away` begins (a study, not in the game).
+
 ## What the lop does otherwise
 
 The rabbit's clips with ears that hang, and in eleven of them the ears have something of their own to do (`rabbit_lop.py`): they float up as it
@@ -67,8 +106,8 @@ drops from a hop, lie down beside it asleep, swing out for the ear flick, are wa
 - **Fear is stone still first**, then a thump, then gone. Going at once is quicker to read but is any animal.
 - **The hedgehog walks with its face turned to the player.** Today's walks in profile. In profile the face that sits is lost,
   and the long snout is a different animal's. It costs a little of "it is going somewhere".
-- **The ball shuts completely.** Today's leaves one eye showing. Shut, the peek has something to give: the nose, then one eye,
-  then the face. Leaving the eye out would be friendlier and duller.
+- **The frightened ball shuts completely.** Today's leaves one eye showing. Shut, the peek has something to give: the nose, then one eye,
+  then the face. The resting ball keeps its face out: friendlier, and it reads as asleep at once.
 - **A thrown hedgehog lands as a ball and rolls**; one that falls lands on its feet.
 - **Glasses come off in the shut ball**, and are back when both eyes are out (`worn` in `rabhog_wear.py` has the rule). The hat stays on.
 - **The rabbit washes one ear at a time**, both paws on it, apart from its face-wash.
@@ -77,7 +116,7 @@ drops from a hop, lie down beside it asleep, swing out for the ear flick, are wa
 ## What the game needs
 
 - The hop moves by its clip's own uneven amounts (`path`), not at a steady speed. The bolt has a bound of its own.
-- Longer times than today: `ball_up` (in 1.4, rest 3.2, peek 1.6, out 1.8), `sneeze` 1.3, `listen` 1.7, `freeze` 2.3, `wake_up` 1.9,
+- Longer times than today: `ball_up` (in 2.0, a round 4.8, out 2.0), `sneeze` 1.3, `listen` 1.7, `freeze` 2.3, `wake_up` 1.9,
   `tail_swish` 1.4, the hedgehog's `snuffle` 2.4, `hedgehog_defence` 3.6. A wind-up of 0.3 s before the jump of `hello` and `celebrate`.
 - Time for the joins: sit 0.7, stand 0.6, turn 0.8.
 - Landings expect the critter to arrive at falling speed, 20 units up for the rabbit and 16 for the hedgehog. `land-ball` rolls about 98 units.

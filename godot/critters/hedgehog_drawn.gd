@@ -1,7 +1,8 @@
 extends "res://critters/drawn.gd"
 ## The hedgehog, drawn: design/studio/hedgehog_*.py. Its clips are in art/drawn/hedgehog.
-
-const TO_DRAW := ["fly"]
+##
+## Two balls. Resting (ball_up) it sleeps in one with its face showing. Frightened (its half of hedgehog_defence) it shuts
+## tight, looks out, and only then unrolls: the way back from there is the join ball-out.
 
 
 func _define() -> void:
