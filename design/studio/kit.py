@@ -872,7 +872,9 @@ def _face(cv, f, look, g):
             ey_ = ry * h
             seen = (x / rx) ** 2 + (y / ey_) ** 2 < 1
             cv.put(at, seen, look.eye, only=head)
-            if look.iris:
+            if look.iris and look.glow:
+                cv.put(at, seen & ((x / (rx * 0.72)) ** 2 + ((y + ey_ * 0.30) / (ey_ * 0.50)) ** 2 < 1), look.iris, only=head)
+            elif look.iris:
                 cv.put(at, seen & ((x / rx) ** 2 + (y / ey_) ** 2 < 0.80) & (((x / (rx * 0.62)) ** 2 + (y / (ey_ * 0.70)) ** 2) > 1), look.iris, only=head)
             k = min(1.0, max(0.0, h - 0.25) / 0.6)
             w1, w2 = max(0.62, wd) * min(1.0, wd / 0.5), f.shine * k * min(1.0, max(0.0, (wd - 0.24) / 0.14))      # a far eye that narrows away takes its shines with it
@@ -955,7 +957,8 @@ class Look:
     over earlier, where test(q) says which points are in the marking: q is (n, 3), places on the resting animal."""
 
     def __init__(self, coat, parts=None, marks=(), ink=INK, eye=EYE, iris=None, blush='#F59C9C', nose='#E7837F', shade=1.0, gloss=0.0,
-                 handed=False, lash=None, star=False, finish=None):
+                 handed=False, lash=None, star=False, finish=None, glow=False):
+        self.glow = glow                                               # iris is a light low in a dark eye, as in the game's first drawings; else a ring
         self.star, self.finish = star, finish                          # shines like stars; finish(colours, rest, part names, normals) -> colours
         self.lash = lash or eye                                        # a shut eye's line: lighter on a dark coat, or it is lost
         self.coat, self.parts, self.marks, self.ink, self.eye, self.iris = coat, parts or {}, marks, ink, eye, iris

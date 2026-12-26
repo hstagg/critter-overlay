@@ -13,10 +13,11 @@ from kit_act import blink, both, bump, hold, wave
 from ottsq_tools import HANDS, TAU, but, move
 
 
-def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, line=(95.0, 95.0), cheek=(104.0, -5.0), press=5.0, quick=False):
+def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, line=(95.0, 95.0), cheek=(104.0, -5.0), press=5.0, quick=False, small={}):
     """turned: the pose of sitting half turned to the right (B's way of facing the other). low: how far down it can bow. line: how high
     its nose meets the other's, as A and as B. cheek: how high it washes as A, and how far its head drops to offer a cheek as B. press: how far
-    inside the edge of its head the other's begins, in a bump. quick: it bumps out of a run, not a walk."""
+    inside the edge of its head the other's begins, in a bump. quick: it bumps out of a run, not a walk.
+    small: the heights for the halves played with a much smaller one, {'sniff': (as A, as B), 'wash': as A}: the clips '-low'."""
     H, C, P, SH, SC, SP = (q[n] for q in (STAND, SIT) for n in ('head', 'chest', 'hip'))
     st = lambda **k: _rel(STAND, k)
     si = lambda **k: _rel(SIT, k)
@@ -46,14 +47,21 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
 
     # --- sniff -----------------------------------------------------------------------------------------------------------------
     sniffs = lambda t: dict(hpitch=3.0 * sum(bump(t, q, q + 0.2) for q in (0.6, 0.9, 1.2)), head=(0, 1.5 * sum(bump(t, q, q + 0.2) for q in (0.6, 0.9, 1.2)), 0))
-    NOSE_A = meet(st(head=(0, 0, 22), chest=(0, 4, 10), hip=(0, 0, 6), hyaw=68.0, hpitch=4.0, look=(2.0, 0.0), **ears(6)), line[0])
-    r_a = one('sniff-a', 2.4, [(0, STAND), (0.14, st(head=(0, -3, -4), hip=(0, -2, -3), chest=(0, -2, -3))), (0.5, NOSE_A), (1.5, {}),
-                               (1.68, but(NOSE_A, hyaw=36.0, happy=1.0, head=(0, NOSE_A['head'][1] + 5, H[2] + 6), hroll=5.0, **lids(1.0))), (1.98, {}), (2.1, lids(0.0)), (2.4, STAND)], NOSE_A,
-              over=both(sniffs, wag(1.5, 2.3, 3)), a='stand', b='stand')
-    NOSE_B = meet(si(head=(26, 0, 8), chest=(9, 0, 4), lean=7.0, hyaw=68.0, hpitch=2.0, chest_w=22.0, fl=(8, 0, 0), fr=(8, 0, 0), look=(2.0, 0.0)), line[1])
-    r_b = one('sniff-b', 2.4, [(0, SIT), (0.08, dict(look=(5.0, 0.0))), (0.32, si(hyaw=36.0, head=(3, 1, 0), look=(3.0, 0.0), wide=1.08)),
-                               (0.7, si(hyaw=34.0, head=(-13, 3, -6), chest=(-5, 1, -3), lean=-6.0, look=(4.0, 0.0), wide=1.12, fl=(-4, 4, 0), fr=(-4, 4, 0), **ears(-14))), (1.05, {}),
-                               (1.45, NOSE_B), (1.72, {}), (1.9, si(hyaw=24.0, head=(6, 2, 0), happy=1.0, hroll=6.0, chest_w=8.0, **lids(1.0))), (2.12, {}), (2.2, lids(0.0)), (2.4, SIT)], NOSE_B, own=HANDS)
+
+    def nose_a(y, tag=''):
+        NOSE_A = meet(st(head=(0, 0, 22), chest=(0, 4, 10), hip=(0, 0, 6), hyaw=68.0, hpitch=4.0, look=(2.0, 0.0), **ears(6)), y)
+        return one('sniff-a' + tag, 2.4, [(0, STAND), (0.14, st(head=(0, -3, -4), hip=(0, -2, -3), chest=(0, -2, -3))), (0.5, NOSE_A), (1.5, {}),
+                                   (1.68, but(NOSE_A, hyaw=36.0, happy=1.0, head=(0, NOSE_A['head'][1] + 5, H[2] + 6), hroll=5.0, **lids(1.0))), (1.98, {}), (2.1, lids(0.0)), (2.4, STAND)], NOSE_A,
+                  over=both(sniffs, wag(1.5, 2.3, 3)), a='stand', b='stand')
+
+    def nose_b(y, tag=''):
+        NOSE_B = meet(si(head=(26, 0, 8), chest=(9, 0, 4), lean=7.0, hyaw=68.0, hpitch=2.0, chest_w=22.0, fl=(8, 0, 0), fr=(8, 0, 0), look=(2.0, 0.0)), y)
+        return one('sniff-b' + tag, 2.4, [(0, SIT), (0.08, dict(look=(5.0, 0.0))), (0.32, si(hyaw=36.0, head=(3, 1, 0), look=(3.0, 0.0), wide=1.08)),
+                                   (0.7, si(hyaw=34.0, head=(-13, 3, -6), chest=(-5, 1, -3), lean=-6.0, look=(4.0, 0.0), wide=1.12, fl=(-4, 4, 0), fr=(-4, 4, 0), **ears(-14))), (1.05, {}),
+                                   (1.45, NOSE_B), (1.72, {}), (1.9, si(hyaw=24.0, head=(6, 2, 0), happy=1.0, hroll=6.0, chest_w=8.0, **lids(1.0))), (2.12, {}), (2.2, lids(0.0)), (2.4, SIT)], NOSE_B, own=HANDS)
+    r_a, r_b = nose_a(line[0]), nose_b(line[1])
+    if 'sniff' in small:                                                # beside a hedgehog, whose nose is half as high
+        nose_a(small['sniff'][0], '-low'), nose_b(small['sniff'][1], '-low')
 
     # --- the stare -------------------------------------------------------------------------------------------------------------
     def glare(p, r):                                                    # noses about 20 short of the line, eyes narrowed
@@ -99,13 +107,19 @@ def add(book, poses, model, STAND, SIT, turned, ear=1.0, low=0.0, tail=None, lin
     rw_a, rw_b = mouth(LEAN_A)[0] - 2, mouth(CHEEK_B)[0] + 0
     head_b = K.camera() @ K.v3(model(CHEEK_B).record['head'][0])
     rw_b = head_b[0] + SKULLX(model) * 0.92
-    lift = lambda a, b: {f: [(a + d, b + d, 6)] for f, d in (('fl', 0.0), ('fr', 0.04))} if LEAN_A['fl'][1] > 18 else None        # its paws up onto its friend
-    one('mutual_groom-a-in', 0.6, [(0, STAND), (0.12, dict(hyaw=36.0, look=(3.0, 0.0))), (0.6, LEAN_A)], steps=lift(0.14, 0.54), reach=rw_a, a='stand', b='wash-a')
     lick = lambda t: sum(math.sin(math.pi * (t - a) / 0.4) ** 1.5 if a < t < a + 0.4 else 0.0 for a in (0.2, 1.0))
     rise = lambda t: sum((K.ease((t - a) / 0.4) - K.ease((t - a - 0.4) / 0.2)) if a < t < a + 0.6 else 0.0 for a in (0.2, 1.0))
-    one('mutual_groom-a-loop', 1.6, [(0, LEAN_A), (1.6, LEAN_A)], reach=rw_a, a='wash-a', b='wash-a', loop=True,
-        over=lambda t: dict(tongue=0.9 * lick(t), head=(0, 9 * float(rise(t)) - 3 * float(rise(t) > 0) * 0, 1.5 * lick(t)), hpitch=9 * float(rise(t)), chest=(0, 7 * float(rise(t)), 0), tail_w=(0, 2 * math.sin(TAU * t / 1.6), 4 * math.sin(TAU * t / 1.6), 7 * math.sin(TAU * t / 1.6))))
-    one('mutual_groom-a-out', 0.6, [(0, LEAN_A), (0.24, st(hyaw=34.0, head=(0, 3, 6), happy=1.0, **lids(1.0))), (0.42, lids(0.0)), (0.6, STAND)], steps=lift(0.04, 0.40), reach=rw_a, a='wash-a', b='stand')
+
+    def wash(G, r, tag=''):
+        lift = lambda a, b: {f: [(a + d, b + d, 6)] for f, d in (('fl', 0.0), ('fr', 0.04))} if G['fl'][1] > 18 else None        # its paws up onto its friend
+        one(f'mutual_groom-a{tag}-in', 0.6, [(0, STAND), (0.12, dict(hyaw=36.0, look=(3.0, 0.0))), (0.6, G)], steps=lift(0.14, 0.54), reach=r, a='stand', b='wash-a' + tag)
+        one(f'mutual_groom-a{tag}-loop', 1.6, [(0, G), (1.6, G)], reach=r, a='wash-a' + tag, b='wash-a' + tag, loop=True,
+            over=lambda t: dict(tongue=0.9 * lick(t), head=(0, 9 * float(rise(t)) - 3 * float(rise(t) > 0) * 0, 1.5 * lick(t)), hpitch=9 * float(rise(t)), chest=(0, 7 * float(rise(t)), 0), tail_w=(0, 2 * math.sin(TAU * t / 1.6), 4 * math.sin(TAU * t / 1.6), 7 * math.sin(TAU * t / 1.6))))
+        one(f'mutual_groom-a{tag}-out', 0.6, [(0, G), (0.24, st(hyaw=34.0, head=(0, 3, 6), happy=1.0, **lids(1.0))), (0.42, lids(0.0)), (0.6, STAND)], steps=lift(0.04, 0.40), reach=r, a='wash-a' + tag, b='stand')
+    wash(LEAN_A, rw_a)
+    if 'wash' in small:
+        poses['wash-a-low'] = low_ = meet(but(LEAN_A, chest=C), small['wash'])
+        wash(low_, mouth(low_)[0] - 2, '-low')
     one('mutual_groom-b-in', 0.6, [(0, SIT), (0.16, si(hyaw=26.0, look=(3.0, 0.0), head=(2, 1, 0))), (0.6, CHEEK_B)], reach=rw_b, own=HANDS, b='wash-b')
     one('mutual_groom-b-loop', 1.6, [(0, CHEEK_B), (1.6, CHEEK_B)], reach=rw_b, own=HANDS, a='wash-b', b='wash-b', loop=True,
         over=lambda t: dict(head=(-2 * lick(t) + 2.5 * float(rise(t)), 4 * float(rise(t)), 0), hroll=-5 * float(rise(t)), chest=(1.5 * float(rise(t)), 0, 0)))

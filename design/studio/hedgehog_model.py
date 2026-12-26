@@ -491,7 +491,7 @@ def model(p):
     for n_, sd in (('fl', 1), ('fr', -1)):
         foot = v3(p[n_])
         foot, Rp = down(foot, rot(sd * p[n_ + '_w'], p[n_ + '_p']))
-        held = float(K.ease((foot[1] - 3) / 24)) if un is None else 1.0                          # a paw held up is cream, a foot on the ground dark
+        held = max(float(K.ease((foot[1] - 3) / 24)), p.get('pale', 0.0)) if un is None else 1.0                          # a paw held up is cream, a foot on the ground dark
         if ball < 0.6:
             s.group(n_, k=3)
             top = pts[3] + Rs[3] @ v3(sd * 17, -11, 2)

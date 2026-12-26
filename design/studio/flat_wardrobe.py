@@ -32,7 +32,12 @@ FINE = 4                                                                        
 TODAY = dict(kitten=(150, 122, 92, 74, 124, 38), rabbit=(150, 142, 78, 62, 142, 28), duckling=(150, 128, 72, 72, 132, 30), hedgehog=(150, 136, 80, 58, 140, 28), turtle=(162, 184, 52, 48, 181, 22),
              squirrel=(134, 140, 70, 60, 139, 28), otter=(124, 128, 60, 50, 124, 25), panda=(150, 130, 72, 60, 127, 29), unicorn=(150, 130, 64, 56, 132, 26), golden_kitten=(150, 122, 92, 74, 124, 38))
 RAISED = {('squirrel', 'sunglasses'): 2.5,                                       # units: or the tops of its eyes show over them
-          ('squirrel', 'cherry_clip'): 13.0, ('squirrel', 'flower_clip'): 6.0}      # and these hung over an eye
+          ('squirrel', 'cherry_clip'): 13.0, ('squirrel', 'flower_clip'): 6.0, ('squirrel', 'plaster'): 6.0,      # and these hung over an eye
+          ('otter', 'cherry_clip'): 15.0, ('otter', 'flower_clip'): 9.0, ('otter', 'plaster'): 11.0, ('otter', 'clover_clip'): 5.0, ('otter', 'star_clip'): 4.0, ('otter', 'sunglasses'): 1.5, ('otter', 'mortarboard'): 11.0}
+BIGGER = {('otter', 'heart_glasses'): 1.22, ('squirrel', 'heart_glasses'): 1.18, ('otter', 'star_glasses'): 0.9}      # shares: lenses that cover the eyes, and not the nose
+GONE = dict(otter=-0.42, squirrel=-0.30)                                         # how far behind the middle of the skull a clip is out of sight, in its depths
+NOD = 12.0                                                                      # units: how far lenses go up or down with a nodding head, at most
+LEAST = dict(otter=0.62, squirrel=0.62)                                         # shares: how narrow a clip may get at the edge of the head, before nobody can tell what it is; 0.3 for the others
 _art, _base = {}, {}
 
 
@@ -164,7 +169,11 @@ class Flat(Wardrobe):
                 lean = math.degrees(math.atan2(l[1] - q[1], q[0] - l[0]))
             else:
                 wide = eyes[it['side']][3]
-            return round(20 * min(1.25, max(0.25, wide))) * 5, 0, *eyes[it['side']][:2], lean, False
+            x, y = eyes[it['side']][:2]
+            if it['species'] in GONE:                                           # they stand off the face: as the head nods, an eye came out over them, or under
+                nod = math.sin(math.radians(seen(r, 'head')[5] + 4))
+                y += nod * (NOD if nod > 0 else 0.4 * NOD)
+            return round(20 * min(1.25, max(0.25, wide))) * 5, 0, x, y, lean, False
         yaw, pitch, x, y, lean, _ = super().place(name, r)
         x, y = r['crown'][:2]
         spot, way = base(it)[2:]
@@ -172,7 +181,11 @@ class Flat(Wardrobe):
         x, y = exact(r, spot - v3(it['anchor']), yaw, pitch, x, y, lean)
         if it['flat'] == 'plaster' and there[2] < 0:                                 # it lies flat on the skull: nothing of it stands out past the edge
             return None
-        return yaw, pitch, x, y, lean, way is not None and there[2] < -0.2 * it['fit']['dome'][1][2]      # behind the head: its outline is cut out
+        behind, deep = way is not None, there[2] / it['fit']['dome'][1][2]
+        if it['species'] in GONE:                                               # whole, and then not at all: cut by the outline, a stem was left with no cherries
+            self.hid = behind and deep < GONE[it['species']]
+            return None if self.hid and it['flat'] != 'feather_clip' else (yaw, pitch, x, y, lean, False)
+        return yaw, pitch, x, y, lean, behind and deep < -0.2                   # behind the head: its outline is cut out
 
     def size(self, it):
         """The drawing's units in the skull's."""
@@ -187,14 +200,15 @@ class Flat(Wardrobe):
             px = k * K.PX * zoom / FINE
             if it['kind'] == 'lens':
                 im, x, y = lens(it)
-                w = yaw / 100.0
+                w, big = yaw / 100.0, BIGGER.get((it['species'], it['flat']), 1.0)
+                k, px = k * big, px * big
                 got = scaled(im, px * w, px), -x * k * w, y * k + RAISED.get((it['species'], it['flat']), 0.0)
             else:
                 im, x0, y0 = art(it['species'], it['flat'])
                 x, y, at, way = base(it)
                 M, w = rot(0, pitch) @ rot(yaw), 1.0
                 if way is not None:
-                    w = min(1.0, max(0.3, abs((M @ way)[2]) / max(0.35, way[2])))
+                    w = min(1.0, max(LEAST.get(it['species'], 0.3), abs((M @ way)[2]) / max(0.35, way[2])))
                 off = M @ (at - v3(it['anchor']))
                 got = scaled(im, px * w, px), off[0] - (x - x0) * k * w, off[1] + (y - y0) * k + RAISED.get((it['species'], it['flat']), 0.0)
             self.views[name, yaw, pitch, zoom] = got
