@@ -1032,7 +1032,13 @@ def out_of_shell(wd, mod, clip, k, r, rs):
     ring_ = root + unit(H - root) * (MOUTH - 14 * low) * wd.dome + N @ v3(0, wd.middle - under - (9 if wd.dome == 1 else 12) * low * wd.dome, 0)
     tip, hang = part * (1 - 0.4 * low), v3(r['neck'][:3]) * (1 - part) + ring_ * part
     if (clip, 'side') not in wd.lows:                                            # side on, it goes round whatever comes out of the shell: its neck, or the back of its head
-        wd.lows[clip, 'side'] = eased([sideways(wd, q) for q in rs], 0.2)
+        wd.lows[clip, 'side'] = [-v for v in eased([-sideways(wd, q) for q in rs], 0.2)]      # never before the head has turned: it went across the face
+        vs, i = wd.lows[clip, 'side'], 0
+        while i < len(vs):                                                       # nor for a moment only: there and gone again in three pictures
+            j = next((j for j in range(i, len(vs)) if vs[j] <= 0), len(vs))
+            if max(vs[i:j], default=1) < 0.75:
+                vs[i:j] = [0.0] * (j - i)
+            i = j + 1
     side = wd.lows[clip, 'side'][k]
     if side:
         far = np.linalg.norm(H - root)
