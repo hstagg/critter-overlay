@@ -22,7 +22,7 @@ S0.ON_BACK.update(rabbit=((30, 3, 10), (0.05, -0.10, -1)),                  # fr
                   hedgehog=((20, 12, -1), (0.0, 0.25, -1)))                 # stuck on its quills, behind its ear
 S0.ON_GROUND.update(rabbit=((-24, 22, 62), (1, 0.05, 0.1)), hedgehog=((-20, 18, 44), (1, 0.05, 0.1)))      # sitting facing you
 OFF = dict(rabbit=(0, -18, 20), hedgehog=(0, -24, 0))                       # the record's chest, from the place ON_BACK counts from
-CHIN = {('hedgehog', 'loaf'): (-15, 0), ('hedgehog', 'nap'): (-15, 0), ('rabbit', 'nap'): (-20, -7)}      # how far it lies from there when its head is down
+CHIN = {('hedgehog', 'loaf'): (-15, 0), ('hedgehog', 'nap'): (-15, 0), ('rabbit', 'nap'): (-25, -9), ('rabbit', 'flopped'): (-26, 0)}      # how far it lies from there when its head is down
 AT_HIP = dict(rabbit=((-23, -46, 26), (-0.20, -1, 0.1)), hedgehog=((-19, -8, 26), (-0.28, -1, 0.1)))      # picked up, facing you: from the record's chest
 # poses it lies on the ground for; what a rabbit or a hedgehog does sitting or lying facing us
 HERE = ('sit', 'nap', 'loaf', 'flopped', 'dancing', 'aloft', 'stare-b', 'groom-b', 'together', 'snug', 'ball', 'peek', 'doze')
@@ -85,11 +85,11 @@ def item(sp, tall=1.0):
     def scene(R):
         s = K.Scene()
         u, m = R[:, 1], S0.BIG[sp]
-        blade(s, u * 6 * m, u, R[:, 2], m)                                 # a little up through the paws, on a longer handle: its brown shows on both sides of them
+        blade(s, u * 10 * m, u, R[:, 2], m)                                # a little up through the paws, on a longer handle: its brown shows on both sides of them
         for g in ('grip', 'pommel'):
             f = s.groups[g].forms[0]
-            f.c = f.c - u * 8 * m
-        s.groups['grip'].forms[0].L += 8 * m
+            f.c = f.c - u * 11 * m
+        s.groups['grip'].forms[0].L += 11 * m
         return s, ['blade', 'grip', 'pommel', 'guard']
     return dict(kind='neck', scene=scene, look=K.Look(SWORD.coat, dict(SWORD.parts), list(SWORD.marks)), anchor=(0, 0, 0), tall=tall)
 
@@ -106,29 +106,36 @@ def _back(sp, r):
     return c + lean @ (p - c), lean @ w
 
 
+def laid(hang, flat):
+    """On the ground it lies flat: turned about its own length, so its guard is short and stays out of a face bent over it."""
+    n = hang[1]['neck']
+    n[4], n[5] = 62.0 * float(flat), n[5] * (1 - float(flat))
+    return hang
+
+
 def hung(sp, mod, clip, k, rs):
     """Where it is on picture k of a clip: the piece, the record to hang it by, how deep."""
-    r = rs[k]
+    r, c = rs[k], mod.CLIPS[clip]
+    u = c.times()[k] / c.T
     if 'grip' in r:
         *at, _, yaw, pitch, tilt = r['grip']
-        return _hang(r, at, rot(yaw, pitch, tilt)[:, 1], ON)                  # it is this side of it all through
-    c = mod.CLIPS[clip]
+        flat = dict(zip(('sword-down', 'sword-up'), (ease((u - 0.2) / 0.3), ease((0.75 - u) / 0.3)))).get(clip, 0)
+        return laid(_hang(r, at, rot(yaw, pitch, tilt)[:, 1], ON), flat)      # it is this side of it all through
     a, b = (q in HERE or clip == 'look_at_cursor' for q in (c.a, c.b))
     g, gu = _ground(sp, r)
-    w = float(ease(c.times()[k] / c.T))                                    # its chin is on the floor: not across its mouth
+    w = float(ease(u))                                                     # its chin is on the floor: not across its mouth
     g = g + v3(*CHIN.get((sp, c.a), (0, 0)), 0) * (1 - w) + v3(*CHIN.get((sp, c.b), (0, 0)), 0) * w
     if b and not a:                                                        # put where it will be when the critter has got there
         g = g + v3(*rs[-1]['path'], 0)
     if a and b:
-        return _hang(r, g, gu, TOP)
+        return laid(_hang(r, g, gu, TOP), 1)
     at, up = _back(sp, r)
     hip, hu = v3(r['chest'][:3]) + v3(AT_HIP[sp][0]), v3(AT_HIP[sp][1])
-    u = c.times()[k] / c.T
     if c.a == 'held' and c.b in ('held', None):
         return _hang(r, hip, hu, ON)
     if c.b == 'held':                                                      # up off the ground, and it swings at its side
         w, v = float(ease((u - 0.05) / 0.55)), float(ease((u - 0.25) / 0.6))      # it is up before it swings: the point stays off the floor
-        return _hang(r, g * (1 - w) + hip * w, unit(unit(gu) * (1 - v) + unit(hu) * v + v3(0, 0, 0.3 * math.sin(math.pi * v))), TOP if w < 0.5 else ON)
+        return laid(_hang(r, g * (1 - w) + hip * w, unit(unit(gu) * (1 - v) + unit(hu) * v + v3(0, 0, 0.3 * math.sin(math.pi * v))), TOP if w < 0.5 else ON), 1 - v)
     if c.a == 'held':
         w = float(ease(u / 0.7))
         at, up = hip * (1 - w) + at * w, unit(unit(hu) * (1 - w) + unit(up) * w)
@@ -142,4 +149,5 @@ def hung(sp, mod, clip, k, rs):
         w = float(ease((u - 0.25) / 0.35)) if b else float(ease((0.35 - u) / 0.35))
         at, up = at * (1 - w) + g * w + v3(0, 10 * math.sin(math.pi * w), 0), unit(up) * (1 - w) + unit(gu) * w
         layer = TOP if w > 0.5 else layer
+        return laid(_hang(r, at, up, layer), w)
     return _hang(r, at, up, layer)
