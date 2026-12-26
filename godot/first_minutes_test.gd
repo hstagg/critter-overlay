@@ -121,6 +121,7 @@ func _gift() -> void:
 func _welcome() -> void:
 	var stub := Stub.new()
 	stub.settings = Settings.new()
+	stub.settings.path = "user://first_minutes_test.json"   # never the player's own
 	root.add_child(stub)
 	stub.add_child(stub.settings)
 	var w := Onboarding.new()
