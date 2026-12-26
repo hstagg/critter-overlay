@@ -21,6 +21,8 @@
 ## private inbox. The app holds no key: the relay does.
 extends RefCounted
 
+const UserFolder := preload("res://user_folder.gd")   # keeps tests and tools out of the player's folder
+
 const URL := "https://critter-reports.critteroverlay.workers.dev/report"   # the relay (tools/report-relay)
 const LOGS := "user://logs"
 const MARK := "user://running.json"   # there while a real run is going

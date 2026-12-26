@@ -9,7 +9,8 @@
 # on PATH.
 #
 # One run at a time on a machine. The tests keep their scratch files in fixed
-# folders under the app's data folder (user://customs_test and so on), so two
+# folders (user://customs_test and so on, which for a test is beside the app's
+# data folder, never in it: godot\user_folder.gd), so two
 # runs at once, from two checkouts, delete each other's files and one of them
 # hangs: on 2026-12-06 that stalled a release at its test step. A second run
 # waits for the first to finish.

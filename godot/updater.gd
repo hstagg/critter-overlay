@@ -25,6 +25,8 @@ extends Node
 ## against someone who can publish releases on the repo; a code-signing
 ## check belongs here once releases are signed.
 
+const UserFolder := preload("res://user_folder.gd")   # keeps tests and tools out of the player's folder
+
 signal changed   # state or release; download progress is polled
 
 const API_URL := "https://api.github.com/repos/hstagg/critter-overlay/releases/latest"
