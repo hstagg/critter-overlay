@@ -400,6 +400,12 @@ func _initialize() -> void:
 	check(press("New  2") and list_rows() == 2 and press("Next") and list_rows() == 2, "the new ones stay listed while each is looked at")
 	check(book.stage.size_flags_horizontal == Control.SIZE_SHRINK_CENTER, "a wider page does not stretch the scene")
 
+	# Looked for in a chapter that has it not, a page is found in the others.
+	book.open_list({"chapter": "habits"})
+	field = _walk(w).filter(func(n): return n is LineEdit)[0]
+	field.text_changed.emit("take-off")
+	check(list_rows() > 0 and says(Book.page("move:takeoff").name) if Book.has("move:takeoff") else list_rows() > 0, "Find goes past the chapter it is typed in when that has none")
+
 	# A list the words emptied says so, and says when it is no longer empty.
 	book.open_list({})
 	field = _walk(w).filter(func(n): return n is LineEdit)[0]

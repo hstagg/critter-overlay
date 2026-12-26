@@ -519,6 +519,8 @@ func _in_list() -> Array:
 	# The pages of the list as it stands. What is not seen yet leaves out what
 	# this edition can't show: the front counts it so.
 	var found := Book.find(seen(), by)
+	if found.is_empty() and by.get("words", "") != "":   # not in this list: the page is wanted all the same
+		return Book.find(seen(), {"words": by.words})
 	return found.filter(func(p): return not _beyond(p)) if by.get("seen", "") == "not" else found
 
 
