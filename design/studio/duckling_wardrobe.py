@@ -247,16 +247,18 @@ def stripe(f):
 
 
 def rim(s, R, f):
-    """The ring of the astronaut's helmet, on the glass itself where the neck goes in: its near half, from one side of the globe to the other."""
+    """The ring of the astronaut's helmet, on the glass itself where the neck goes in."""
     r = [v + 0.8 * f['tuft'] for v in f['dome'][1]]
     G = max(r[0], r[1]) + 22                                                     # the size of the globe (ottsq_wardrobe2.glass)
     s.group('collar', k=2)
-    you = R[2]                                                                   # the way to who looks, as the ring has it
-    mid, half = math.atan2(you[2], you[0]), math.pi / 2 + 0.06 + 1.5 * float(ramp(abs(you[1]), 0.55, 0.9))
-    loop(s, 'collar', [R @ v3(G * 0.66 * math.cos(a), -G * 0.75, G * 0.66 * math.sin(a)) for a in np.linspace(mid - half, mid + half, 25)], 8, 'collar')
+    you = R[2]                                                                   # the way to who looks. On a turtle only the near half shows, from one side of the globe to the other: the rest is in the shell
+    mid, half = math.atan2(you[2], you[0]), math.pi if f['tuft'] else math.pi / 2 + 0.06 + 1.5 * float(ramp(abs(you[1]), 0.55, 0.9))
+    loop(s, 'collar', [R @ v3(G * 0.66 * math.cos(a), -G * 0.75, G * 0.66 * math.sin(a)) for a in np.linspace(mid - half, mid + half, 41 if f['tuft'] else 25)], 8, 'collar')
+    s.group('inside', k=1)
+    s.limb('inside', R @ v3(0, -G * 0.2, 0), R @ v3(0, -G * 1.6, 0), f['neck'][1] - 2, f['neck'][1] - 2, part='inside')      # its far side is behind the neck
     s.group('button', k=1)
     seen_ = R[2] @ v3(0.30, 0, 0.59) > 0                                         # round the far side it is hidden in the ring
-    s.egg('button', R @ v3(G * 0.30, -G * 0.75, G * 0.59 + 7) if seen_ else R @ v3(G * 0.66 * math.cos(mid), -G * 0.75, G * 0.66 * math.sin(mid)), (5.5, 5.5, 4.5) if seen_ else (1.0, 1.0, 1.0), R, part='button')
+    s.egg('button', R @ v3(G * 0.30, -G * 0.75, G * 0.59 + 7) if seen_ else R @ v3(0, -G * 0.75, G * 0.66), (5.5, 5.5, 4.5) if seen_ else (1.0, 1.0, 1.0), R, part='button')
 
 
 def banded(f):
@@ -318,6 +320,10 @@ def tipped(it, hangs, deg, f, small_=1.0, wide=1.0):
         for n in [n for n in s.groups if n not in keep]:                        # what it was drawn round
             del s.groups[n]
         along = Q @ R[:, 1]
+        if wide > 1 and not set(keep) - set(hangs):                             # a bow by itself lay on the shell: it needs something round the head to be tied to
+            s.group('cord', k=1)
+            loop(s, 'cord', [c + Q @ R @ v3(rx * wide * math.cos(a), 0, (rz + 2) * wide * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 33)], 4.0, 'knot')
+            keep = [*keep, 'cord']
         s.group('trunk', k=2)
         s.limb('trunk', c - along * 70, c + along * 45, rz * wide - 3, rz * wide - 3, part='trunk')
         return s, keep
@@ -918,7 +924,7 @@ CAPS = ('baseball_cap', 'visor')                                                
 HOODS = ('frog_hood', 'dino_hood', 'bear_hood')
 BULKY = HOODS + ('disco_headphones', 'headphones', 'flower_bonnet', 'monocle-l', 'monocle-r')      # not worn in the shell: their edges lay across its lip and its paws
 ROUND_HEAD = tuple(f'-t{len(TIPS) + i + 1}' for i in range(len(BACK)))
-LARGE = dict(necktie=0.8, bandana=0.72, lucky_charm=0.85, bow_tie=0.9)           # what of these hangs is long already
+LARGE = dict(necktie=0.8, bandana=0.72, lucky_charm=0.85, bow_tie=0.75)           # what of these hangs is long already
 OVER = HOODS + ('disco_headphones', 'headphones', 'flower_bonnet')                               # over the edge of the shell: their near side was cut away by it
 STANDS = ('devil_horns', 'bee_antennae')
 
@@ -981,7 +987,12 @@ def angles(R):
 
 def leaning(R, up):
     """R turned the shortest way until its top points `up`."""
-    a, up = R[:, 1], unit(up)
+    return brought(R, R[:, 1], up)
+
+
+def brought(R, a, up):
+    """R turned the shortest way until `a`, a way in it, points `up`."""
+    a, up = unit(a), unit(up)
     v, c = np.cross(a, up), float(a @ up)
     if c < -0.999:
         return R
@@ -1045,7 +1056,10 @@ def out_of_shell(wd, mod, clip, k, r, rs):
         at = min(far - 0.46 * size, MOUTH * wd.dome)
         round_ = math.sqrt(max(0.0, 1 - ((far - at) / size) ** 2))
         tip += ((1.0 if round_ < 0.61 else 1.75 if round_ < 0.79 else 2.0) - tip) * side
+        out = N @ rot(0, -BACK[-1][0]) @ v3(0, 1, 0)                              # its ring faces the way the head has gone, up or down
+        N = brought(N, out, out * (1 - side) + unit(H - root) * side)
         hang = hang * (1 - side) + (root + unit(H - root) * at + N @ v3(0, wd.middle, 0)) * side
+        return tip, dict(r, neck=[*hang, r['neck'][3], *angles(N)])
     return tip, dict(r, neck=[*hang, *r['neck'][3:]])
 
 
@@ -1155,7 +1169,7 @@ def hung(wd, n, mod, clip, k, rs, left=False):
         return (f'puddle{k}', dict(r, splash=mod.REACH['splash_play'] * (-1 if left else 1)), UNDER, None) if clip == 'splash_play-b' and k in WET else None
     if it['kind'] == 'face':
         return n, r
-    if wd.dome and n in BULKY and neck(mod, clip)[k] < 0.72:
+    if wd.dome and n in BULKY and neck(mod, clip)[k] < 0.78:
         return None
     if it['kind'] == 'lens':
         return (n + shrunk(wd, mod, clip, k, r) if wd.dome else n), r
