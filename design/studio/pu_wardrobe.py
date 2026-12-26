@@ -329,6 +329,15 @@ def towards_us(build):
     return turned
 
 
+def facing_us(it):
+    """The same for a thing the other chats built: seen from the side its bell, heart or coin was a sliver."""
+    def scene(R, first=it['scene']):
+        us = R.T @ K.camera()[2]
+        az = math.degrees(math.atan2(us[0], us[2]))
+        return first(R @ rot(az * 0.45 * min(1.0, max(0.0, (150 - abs(az)) / 40))))
+    return dict(it, scene=scene, **{q: [facing_us(e) for e in it[q]] for q in ('ends',) if q in it}, **({'low': facing_us(it['low'])} if 'low' in it else {}))
+
+
 def brim(it, f):
     """The cowboy hat's brim for a head this wide: rolled up from many short links, not eight long ones, which showed as a chewed edge."""
     def scene(R, first=it['scene']):
@@ -438,7 +447,7 @@ def borrowed(sp, f, over, snug=None):
     f, over = (dict(q, tuft=0.0, flat=28.0 if sp == 'unicorn' else 0.74 * f['hood'][2]) for q in (f, over))      # flat enough in front for a snout to come out of it
     out = {**{n: H.ITEMS[n](over) for n in RABHOG}, **{n: D.ITEMS[n](over) for n in DUCK_HEAD}, **{n: D.ITEMS[n](dict(f, neck=snug or f['neck'])) for n in DUCK_NECK}}
     out.update({n: W.standing(out[n], over) for n in ('santa_hat', 'moon_nightcap')})
-    out.update({n: walking_away(out[n], gone) for n, gone in HANGS.items()})
+    out.update({n: walking_away(facing_us(out[n]) if sp == 'panda' else out[n], gone) for n, gone in HANGS.items()})
     return out
 
 
@@ -459,6 +468,8 @@ def wardrobe(sp):
     items['flower_bonnet'] = near_ribbon(items['flower_bonnet'])
     if sp == 'panda':
         items['star_cape'] = cloak(f)
+        import duckling_wardrobe as D
+        items['pearl_necklace'] = necklace(D.beads(18, 8.4, ['pearl']), K.Look('#FFFDF8'), ['b%d' % i for i in range(18)])(dict(f, neck=(45, 33, 9), tuft=0.0))      # two dozen small ones were all outline
     items['star_cape-0'] = draped(sp, f)
     items['cowboy_hat'] = brim(items['cowboy_hat'], over)
     if sp == 'unicorn':
@@ -496,7 +507,7 @@ def fitted(sp, clip, r, n):
     """The record a neck thing hangs by."""
     if sp == 'panda' and clip in ON_ITS_BACK:                                      # so on its back the neck thing always lies over it, and slips down clear of the mouth
         lies = min(1.0, max(0.0, (r['neck'][5] + 30) / 30))
-        d = (5.0 if n in ('scarf', 'neck0') else -2.0) * lies
+        d = (5.0 if n in ('scarf', 'neck0') else 12.0 if n == 'lei' else -2.0) * lies
         return dict(r, neck=[r['neck'][0], r['neck'][1] - d, r['head'][2] + (1 if lies > 0.5 else -1), *r['neck'][3:]])
     if sp == 'panda' and clip not in ('panda_roll', 'lie-down') and n in ('scarf', 'neck0'):       # asleep its chin is down over the lot: it shows beside its cheek
         down = min(1.0, max(0.0, (28 - (r['head'][1] - r['neck'][1])) / 7)) * min(1.0, max(0.0, (54 - r['neck'][1]) / 8))
@@ -594,6 +605,7 @@ def armed(got, it, zoom):
 
 
 SQUASH, NARROW = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.42, 0.35, 0.29, 0.24), (1.0, 0.94, 0.88, 0.82)      # how far down on to its head a hat goes, and in at the sides
+HOODS = 'bear_hood', 'dino_hood', 'frog_hood'
 BRIM = 34.0                                                                # what is under this, up from the middle of its head, keeps its shape
 
 
@@ -655,11 +667,12 @@ class Game(W.Own):
                 self.edges[key] = x0 + cols / K.PX, y0 - rows / K.PX
             (px, py), b, q = self.edges[key], self.base(n, yaw, pitch), math.radians(lean)
             low = lambda sy, sx: y + float(np.min(np.where(py > b, b + (py - b) * sy, py) * math.cos(q) - px * sx * math.sin(q)))
-            for sx in NARROW:
-                for sy in SQUASH:
+            hood = n in HOODS                                              # close round its whole head: pressed far it left its head bare on that side
+            for sx in NARROW[:2] if hood else NARROW:
+                for sy in SQUASH[:4] if hood else SQUASH:
                     if low(sy, sx) >= floor(r):
                         return sy, sx
-            return SQUASH[-1], NARROW[-1]
+            return (SQUASH[3], NARROW[1]) if hood else (SQUASH[-1], NARROW[-1])
         got = [fits(r) for r in rs]
         out = []
         for i in range(len(got)):                                          # it gives a little before it touches, and takes a moment to spring back
@@ -751,7 +764,7 @@ class Game(W.Own):
             licks = clip == 'groom' and 41 <= k <= 55                      # its paw is over its mouth then: the scrap of cheek that hides the smile would hide the paw
             return f'sprig{slide}' + ('s' if p['mouth'] < 0.04 and r.get('eyes') and not licks else ''), r, E.TOP, floor
         if n.startswith('astronaut_helmet') and ({c.a, c.b} & {'loaf', 'nap'} or clip == 'panda_roll'):       # its chin down, the globe rests on the floor, and its hoop is not in it
-            up = 11.0 * (c.a == c.b) if self.sp == 'unicorn' else max(0.0, 96.0 - r['head'][1])
+            up = max(0.0, (82.0 if self.sp == 'unicorn' else 96.0) - r['head'][1])
             return n, dict(r, head=[r['head'][0], r['head'][1] + up, *r['head'][2:]], crown=[r['crown'][0], r['crown'][1] + up, *r['crown'][2:]]), None, floor
         if kind in ('face', 'lens') or n.endswith('+'):
             return n, r
@@ -764,7 +777,8 @@ class Game(W.Own):
                     return None
                 back = [dict(e, neck=[*(v3(e['chest'][:3]) - rot(*e['chest'][4:7]) @ v3(BACK[self.sp]['off'])), *e['chest'][3:]]) for e in rs]
                 return n + '-0', W.steady(self.w, n + '-0', back, k, 3, bool(c.loop)), E.UNDER if lies else None, floor
-            return m, W.steady(self.w, m, body, k, 3, bool(c.loop)), None, floor
+            on = W.steady(self.w, m, body, k, 3, bool(c.loop))
+            return m, fitted(self.sp, clip, on, n), None, floor            # on its back its collar and clasp lie over it all the time, not now and then
         if n in W.POINTED:
             r = W.steady(self.w, n, rs, k, 3, bool(c.loop), 'head')
         if kind == 'head' and clip == 'panda_roll' and not n.startswith('astronaut_helmet'):      # upside down in the roll it is squashed between head and floor
