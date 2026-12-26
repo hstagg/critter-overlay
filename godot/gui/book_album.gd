@@ -806,7 +806,7 @@ func _card(p: Dictionary, wide: float, now := false) -> Button:
 	v.offset_left = 11
 	v.offset_right = -8
 	v.offset_top = pic.y + 4
-	var name := UI.label(p.name, 14, c.ink if got else c.ink2, 800)
+	var name := UI.label(p.name, 14, c.ink if got or shut else c.ink2, 800)   # locked stays bright, as everywhere (locks_test.gd)
 	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name.custom_minimum_size.x = wide - 19
 	name.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -855,7 +855,7 @@ func _small_card(p: Dictionary, got: bool, shut: bool) -> Button:
 	var v := K.vbox(1)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var name := UI.wrap(p.name, 13, c.ink if got or on else c.ink2, _room - SMALL.x - 25)
+	var name := UI.wrap(p.name, 13, c.ink if got or on or shut else c.ink2, _room - SMALL.x - 25)
 	name.add_theme_font_override("font", UI.font(800 if got else 600))
 	name.max_lines_visible = 2
 	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
