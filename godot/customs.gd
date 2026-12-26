@@ -370,10 +370,28 @@ static func own_sound_path(d: Dictionary) -> String:
 static func _decode_sound(path: String) -> AudioStream:
 	match path.get_extension().to_lower():
 		"wav":
-			return AudioStreamWAV.load_from_file(path)
+			return wav(path)
 		"ogg":
 			return AudioStreamOggVorbis.load_from_file(path)
 	return null
+
+
+static func wav(path: String) -> AudioStreamWAV:
+	# A WAV, with a piece that says it is longer than the file cut to what is
+	# there. Godot 4.7.2 adds that length to its place in the file in 32 bits:
+	# one near 4 GB brought it back to where it was, and it never ended. Its
+	# tags (LIST) are hidden from it: it sets aside whatever length each says.
+	var b := FileAccess.get_file_as_bytes(path)
+	var at := 12
+	while at + 8 <= b.size():
+		if b.slice(at, at + 4).get_string_from_ascii() == "LIST":
+			b[at] = 0x2D   # "-IST", which it passes over
+		var n := b.decode_u32(at + 4)
+		if n > b.size() - at - 8:
+			b.encode_u32(at + 4, b.size() - at - 8)
+			break
+		at += 8 + n + n % 2
+	return AudioStreamWAV.load_from_buffer(b)
 
 
 static func check_sound(path: String) -> String:
