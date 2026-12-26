@@ -137,7 +137,7 @@ def model(p):
     if p.get('drops'):                                                     # water it has thrown: (place from its origin, as the viewer sees it, size, speed)
         s.group('water', k=3, ink=False)
         for q, r, (vx, vy) in p['drops']:                                  # round in front, drawn out to a point behind
-            back = v3(vx, vy, 0) * -min(3.0 * r / max(1.0, float(np.hypot(vx, vy))), 0.03)
+            back = v3(vx, vy, 0) * -min(3.0 * r / max(1.0, float(np.hypot(vx, vy))), 0.07)
             s.limb('water', K.camera() @ v3(q), K.camera() @ (v3(q) + back), r * 1.3, r * 0.3, part='water', rest=((0, 0, 0), r))
     up = unit(v3(p['head']) - chest)
     f = lambda n: (W(p[n]), W(p[n])[1] < 0.4 and abs(p[n + '_p']) < 12)
@@ -170,7 +170,7 @@ def coat(fur, cream, **k):
     return K.Look(fur, {'water': '#9ED4EE'}, [(cream, ('skull',), muzzle), (cream, ('hip', 'belly', 'chest'), bib), (EAR, ('ear',), ear_in)], nose='#4A3632', **k)
 
 
-LOOKS = {'common': coat(FUR, CREAM), 'sea': coat('#6F5243', '#EFE4D6'), 'snow': coat('#ECE8E4', '#FFFFFF', iris='#6FB7E8')}
+LOOKS = {'common': coat(FUR, CREAM), 'sea': coat('#6F5243', '#EFE4D6'), 'snow': coat('#ECE8E4', '#FFFFFF', iris='#6FB7E8', glow=True)}
 POSES = {'stand': STAND, 'sit': SIT}
 
 
