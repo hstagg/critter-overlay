@@ -52,6 +52,7 @@ const NEARER := {
 	"mutual_groom kitten squirrel": -7.0, "mutual_groom kitten unicorn": -7.0, "mutual_groom rabbit squirrel": -7.0,
 	"mutual_groom rabbit unicorn": -6.0, "stare_contest unicorn hedgehog": -5.0,
 }
+const THEN := {"hedgehog_defence-a": "ball-peek"}      # played straight on after a half: is it gone?
 const CLOSE := 14.0               # px at zoom 1: near enough to where it was going; the rest is made up in the next clip
 const LOOK := "look_at_cursor"    # not a film: the head turned 7 ways across and 3 up, to pick from
 const CLIMB_RATE := 1.5           # it goes up a wall this much quicker than it was drawn, or a tall screen takes most of a minute
@@ -135,9 +136,9 @@ func _set_off() -> void:
 
 
 func half_name(p) -> String:
-	if p.name.begins_with("dragon_"):
-		return ""             # the dragon has its own way with each (dragon_pairs.gd)
 	var n: String = "%s-%s" % [p.name, "a" if p.a.critter == self else "b"]
+	if p.name.begins_with("dragon_"):
+		return n if has_clip(n) else ""      # the dragon has its own way with each (dragon_pairs.gd), unless its part is drawn: one clip, as long as the dragon's
 	return n if has_clip(n) or has_clip(n + "-in") else ""
 
 
@@ -903,7 +904,7 @@ func _first(n: String) -> String:
 func pair_setup(p) -> void:
 	# How far apart they stand, and how long it takes, come from its clips.
 	var n := half_name(p)
-	if n == "":
+	if n == "" or p.name.begins_with("dragon_"):
 		return
 	if not p.has_meta("gap"):
 		p.set_meta("gap", p.gap)
@@ -945,11 +946,24 @@ func pair_act(p) -> void:
 		for i in p.get_meta("laps"):
 			todo.append(n + "-loop")
 		todo.append(n + "-out")
+	if has_clip(THEN.get(n, "")):
+		todo.append(THEN[n])
 	var other = p.b if p.a.critter == self else p.a
 	partner = other.critter if other.critter.has_method("pair_act") and other.critter.half_name(p) != "" else null
 	_start(_next(), 0.0)
 	if p.a.critter == self:
 		slip = p.b.critter.position.x + p.side * p.gap - position.x
+
+
+func afterwards(b: String, way: int) -> bool:
+	# One more thing once a scene is over (pairs.gd AFTER), turning that way for it (0: as it stands). False: not yet.
+	if scene != "" or held or flung() or paired or not wall.is_empty() or climbing or goal != INF or act != "" or not mode in ["sit", "walk"]:
+		return false
+	if way != 0:
+		want_facing = way
+	start_behaviour(b, 0.0)
+	act_paired = true             # still that scene, not a page of its own (book.gd)
+	return true
 
 
 func _end_scene() -> void:

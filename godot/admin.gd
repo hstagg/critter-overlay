@@ -1350,6 +1350,7 @@ func creator_check() -> void:
 	stop_moves()
 	main.pairs.active.clear()
 	main.pairs.bolts.clear()
+	main.pairs.afters.clear()
 	for h in main.hosts.duplicate():
 		main.hosts.erase(h)
 		h.queue_free()

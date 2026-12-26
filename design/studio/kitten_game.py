@@ -3,7 +3,7 @@ import kitten_wear
 from kit_wear import Wardrobe
 
 SPECIES = SHAPE = 'kitten'
-CLIPS = ['kitten_clips', 'kitten_scenes']
+CLIPS = ['kitten_clips', 'kitten_scenes', 'kitten_dragon']
 LOOKS = ['common', 'calico', 'calico-other', 'snow']
 SKIP = ['walk-threequarter', 'walk-towards', 'walk-away', 'walk-away-threequarter']          # studies: the game walks side on
 WEAR = {'beanie': ['hat'], 'scarf': ['scarf'], 'glasses': ['glasses']}

@@ -69,6 +69,15 @@ const HOMEMADE := {
 	"play_bow": [["stretch"], ["stretch"]],
 	"sit_together": [["nap"], ["nap"]],
 }
+# What they do once a scene is over, where walking off would be a poor end to it. Only the drawn critters (drawn.gd): they have
+# the moves for it. [which one, s after the end, the move, whether it turns to the other for it]. A play bow ends in a chase (_chase).
+const AFTER := {
+	"near_miss": [["a", 0.0, "groom", false], ["b", 1.4, "stand_lookout", true]],      # "I meant to do that"; and from a safe distance it looks back
+	"hedgehog_defence": [["b", 2.0, "listen", true]],      # it stops, and wonders; the hedgehog peeps out first (THEN in drawn.gd)
+	"kitten_tussle": [["a", 0.0, "shake_off", false], ["b", 0.0, "groom", false]],     # they put their fur straight
+}
+const AFTER_LIMIT := 5.0          # s it may be late: then it has found something else to do
+const CHASE := [1.7, 2.6, 0.6, 340.0]      # how much quicker, for how long (s), how often, and the room it needs (px at zoom 1)
 const NEAR := 420.0               # px at zoom 1: close enough to notice each other
 const ROW := 140.0                # and this close up or down the screen
 const CHANCE := 0.12              # per close pair per second, times behaviour frequency
@@ -80,6 +89,8 @@ var active := []                  # Pair
 var props_left := []              # the dragon's props of pairs that ended, fading
 var cool := {}                    # host instance id -> seconds until it may pair again
 var bolts := []                   # [host, seconds left, cruise before]: a rabbit running off
+var afters := []                  # [host, the other, s left, the move, whether it turns]: AFTER, still to come
+var after := true                 # false in the book: a replay ends with its scene
 var rng := RandomNumberGenerator.new()
 var _acc := 0.0
 var frequency := 1.0
@@ -118,9 +129,11 @@ func tick(delta: float, hosts: Array, zoom: float, enabled: bool) -> void:
 			bo[0].critter.cruise = bo[2]
 	bolts = bolts.filter(func(bo): return bo[1] > 0.0 and is_instance_valid(bo[0]))
 	if not enabled:
+		afters.clear()
 		for p in active.duplicate():
 			_finish(p)
 		return
+	_afters(delta)
 	_acc += delta
 	# Two drawn critters are watched every frame: their bump starts where they touch.
 	_bumps(hosts.filter(func(h): return h.critter.has_method("pair_act")), zoom)
@@ -379,6 +392,7 @@ func _finish(p: Pair) -> void:
 	if DragonPairs.has(p.name):
 		DragonPairs.finish(p)
 		props_left.append_array(p.get_meta("props", []))
+	var more: Array = AFTER.get(p.name, []) if whole and after and [p.a, p.b].all(func(h): return is_instance_valid(h) and h.critter.has_method("afterwards")) else []
 	var cd: float = PAIRS[p.name][2]
 	for h in [p.a, p.b]:
 		if not is_instance_valid(h):
@@ -396,14 +410,61 @@ func _finish(p: Pair) -> void:
 		var away: int = p.side if h == p.a else -p.side
 		if p.has_meta("same_way"):
 			away = p.get_meta("same_way")   # the duckling follows the dragon off
+		if more.any(func(m): return m[0] == ("a" if h == p.a else "b") and m[1] == 0.0):
+			k.stand_by()                    # it has not finished here
+			k.mode_left = 1.0
+			continue
 		if k.mode == "loaf":
 			k._wake()
 		elif k.act == "" and k.mode in ["sit", "walk", "act"]:
 			# Go separate ways.
 			k._go_walk()
 		k.want_facing = away
+	for m in more:
+		afters.append([p.a, p.b, m[1], m[2], m[3]] if m[0] == "a" else [p.b, p.a, m[1], m[2], m[3]])
+	if whole and after and p.name == "play_bow" and _room_to_chase(p):
+		_chase(p)
 	if whole and is_instance_valid(p.a) and is_instance_valid(p.b):
 		seen.emit(p.name, p.a, p.b, p)
+
+
+func _afters(delta: float) -> void:
+	for m in afters.duplicate():
+		m[2] -= delta
+		var gone: bool = [m[0], m[1]].any(func(h): return not is_instance_valid(h) or h.state != "live" or h.leaving)
+		if m[2] <= 0.0 and m[3] == "" and not gone:
+			afters.erase(m)
+			_run(m[0], m[1].critter.want_facing, m[4])
+		elif gone or m[2] < -AFTER_LIMIT or (m[2] <= 0.0 and m[0].critter.afterwards(m[3], signi(int(m[1].critter.position.x - m[0].critter.position.x)) if m[4] else 0)):
+			afters.erase(m)
+
+
+func _room_to_chase(p: Pair) -> bool:
+	if not [p.a, p.b].all(func(h): return is_instance_valid(h) and h.critter.has_method("afterwards")):
+		return false
+	var x: float = p.a.critter.position.x
+	var room: float = p.a.world.right_x - x if p.side > 0 else x - p.a.world.left_x
+	return room > CHASE[3] * p.a.critter.zoom and rng.randf() < CHASE[2]
+
+
+func _chase(p: Pair) -> void:
+	# The one that came over is off, away from the other, which goes after it: a moment later, and no quicker, or it would run into its tail.
+	var fast: float = p.a.critter.cruise * CHASE[0]
+	_run(p.a, p.side, fast)
+	p.b.critter.stand_by()
+	p.b.critter.want_facing = p.side
+	afters.append([p.b, p.a, 0.9, "", fast])
+
+
+func _run(h, way: int, fast: float) -> void:
+	var k = h.critter
+	if k.held or k.act != "" or not k.mode in ["sit", "walk"]:
+		return
+	bolts.append([h, CHASE[1], k.cruise])
+	k.cruise = minf(k.cruise * CHASE[0], fast)
+	k._go_walk()
+	k.mode_left = CHASE[1]
+	k.want_facing = way
 
 
 func _bumps(hosts: Array, zoom: float) -> void:
