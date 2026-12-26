@@ -337,6 +337,8 @@ func load_doc(shapes_doc: Dictionary, id := "", starter_gait := "") -> void:
 	doc = Writer.clean_doc(shapes_doc).doc if not shapes_doc.is_empty() else Tools.blank()
 	editing_id = id
 	var d: Dictionary = Customs.all.get(id, {}) if id != "" else {}
+	if not KitData.PLANS.has(doc.plan):   # damaged: its kit.json has it too
+		doc.plan = str(d.get("_kit", {}).get("plan", "side"))
 	critter_name = str(d.get("name", ""))
 	gait = str(d.get("_kit", {}).get("gait", starter_gait))
 	if not gait in SavePanel.gaits(doc.plan):

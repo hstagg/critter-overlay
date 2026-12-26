@@ -10,6 +10,7 @@ extends RefCounted
 ## plus per type: rect "r"; tri "r", "apex"; star "n"; blob and stroke
 ## "pts" ([[x, y], ...]); stroke "width"; eye "preset".
 
+const SaveFile := preload("res://save_file.gd")
 const TYPES := ["ellipse", "rect", "tri", "drop", "heart", "star", "blob", "stroke", "eye"]
 const EYE_PRESETS := ["big", "round", "dot", "lash"]
 const MAX_PER_LAYER := 60
@@ -19,10 +20,16 @@ const COORD := Vector2(-60.0, 360.0)
 const SIZE := Vector2(2.0, 400.0)
 const DEFAULT_FILL := "#F6C28F"
 const STEPS := 48                    # points round a curved shape
+# What each value is (SaveFile.fit_record). Texts are checked where they are read.
+const KINDS := {"x": 0.0, "y": 0.0, "w": 0.0, "h": 0.0, "rot": 0.0, "r": 0.0, "apex": 0.0, "n": 0.0, "width": 0.0,
+	"line": true, "inside": true, "flip": true, "pts": [[0.0]]}
 
 
 static func clean(s: Dictionary, warn := []) -> Dictionary:
-	# A copy within the limits (5.3), or {} if it can't be a shape.
+	# A copy within the limits (5.3), or {} if it can't be a shape. A value of
+	# the wrong kind (a damaged file, a code made by hand) is the usual one.
+	s = s.duplicate()
+	SaveFile.fit_record(s, KINDS)
 	var t := str(s.get("t", ""))
 	if not t in TYPES:
 		warn.append("An unknown shape (%s) was left out." % t)

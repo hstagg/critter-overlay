@@ -130,6 +130,8 @@ static func build(folder: String, clips: Dictionary) -> Dictionary:
 				img.resize(cell.x, cell.y, Image.INTERPOLATE_TRILINEAR)
 				img.clear_mipmaps()
 			frames.append([c, img])
+	if not frames.any(func(f): return f[0] == "walk"):   # all damaged; the rig needs one
+		frames.append(["walk", Image.create(cell.x, cell.y, false, Image.FORMAT_RGBA8)])
 	var rows := int(ceil(frames.size() / float(cols)))
 	var sheet := Image.create(mini(cols, frames.size()) * cell.x, maxi(1, rows) * cell.y, false, Image.FORMAT_RGBA8)
 	var out := {"regions": {}, "bounds": {}, "fps": {}, "loop": {}, "loops": {}, "cell": cell}

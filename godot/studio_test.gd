@@ -318,6 +318,11 @@ func _guide_and_room() -> void:
 	check(not s.is_empty() and Tools.count(s.doc) > 0, "the penguin starter reads, with shapes")
 	w.load_doc(s.doc, "", s.gait)
 	check(not w.guide_on, "a starter opens without the kitten under it")
+	var Customs = load("res://customs.gd")
+	Customs.all["custom:bent"] = {"name": "Bent", "_kit": {"plan": "front", "gait": "trot"}}
+	w.load_doc(s.doc.merged({"plan": "?"}, true), "custom:bent")
+	check(w.doc.plan == "front", "a saved critter whose shapes don't say its body takes its kit's (%s)" % w.doc.plan)
+	Customs.all.erase("custom:bent")
 	w.load_doc(Tools.blank("front"))
 	check(w.guide_on, "and a blank one after it has the kitten again")
 	# Maximise: the canvas fits its new room, so the drawing gets bigger.

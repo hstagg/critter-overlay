@@ -1167,7 +1167,11 @@ func _shop(body: VBoxContainer) -> void:
 	right.add_child(bp)
 	header(body, "Shop", "Pick something to try it on. Berries come from working; nothing here costs money.", right)
 
-	var sp: String = w.selected_species if Species.has(w.selected_species) and Species.row(w.selected_species).get("wears", true) else _built(false)[0]
+	# Your own critters come after the game's: clothes are drawn for their
+	# heads (wear.gd fits()). Not the pictures, which can never wear any, nor
+	# the dragon, until some are drawn for it.
+	var who := (_built(false) + _built(true)).filter(func(s): return Species.row(s).get("wears", true)) + Customs.ids().filter(func(i): return Customs.kind(Customs.all[i]) != "sticker")
+	var sp: String = w.selected_species if w.selected_species in who else who[0]
 	var worn: Array = eco.outfit(sp)
 	if shop_try != "" and not shop_try.begins_with("prop:") and not Wear.fits(shop_try, sp):
 		shop_try = ""
@@ -1189,11 +1193,10 @@ func _shop(body: VBoxContainer) -> void:
 	var chips := HFlowContainer.new()
 	chips.add_theme_constant_override("h_separation", 6)
 	chips.add_theme_constant_override("v_separation", 6)
-	for s in _built(false) + _built(true):
-		if not Species.row(s).get("wears", true):
-			continue   # the dragon, until clothes are drawn for it
+	for s in who:
 		var spc: String = s
-		chips.add_child(K.chip(Collection.species_name(s), s == sp, func():
+		var name: String = str(Customs.all[s].get("name", "Homemade critter")) if Customs.is_custom(s) else Collection.species_name(s)
+		chips.add_child(K.chip(name, s == sp, func():
 			w.selected_species = spc
 			w.rebuild()))
 	body.add_child(chips)
@@ -1446,14 +1449,14 @@ func _rail(sp: String, worn: Array) -> Control:
 		if shop_slot in ["head", "neck", "face"] and Wear.slot(id) != shop_slot:
 			continue
 		grid.add_child(_tile_item(id, sp, worn))
-	if shop_slot != "showpiece" and Customs.is_custom(sp) and not Wear.ITEMS.keys().any(func(i): return Wear.fits(i, sp)):
-		# A homemade critter nothing fits (F3): say why, under the showpieces.
-		var why := "Pictures can't wear clothes." if Customs.kind(Customs.all.get(sp, {})) == "sticker" 			else "Its head isn't marked, so clothes are off. Mark its head when you bring in its frames."
-		var note := UI.label(why, 13, K.c.ink2, 700)
+	var bare := Customs.is_custom(sp) and not Wear.ITEMS.keys().any(func(i): return Wear.fits(i, sp))
+	if shop_slot != "showpiece" and bare:
+		# A homemade critter nothing fits (F3): say why, above the showpieces.
+		var note := UI.label("Its head isn't marked, so clothes are off. Mark its head when you bring in its frames.", 13, K.c.ink2, 700)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size.x = 280
 		col.add_child(note)
-	if mine and grid.get_child_count() == 0:
+	if mine and grid.get_child_count() == 0 and not bare:
 		var none := UI.label("Nothing of yours yet. What you buy, or find in a gift, shows here.", 13, K.c.ink2, 700)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none.custom_minimum_size.x = 280

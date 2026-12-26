@@ -928,11 +928,7 @@ func _decide_edition() -> void:
 
 static func _v2_settings() -> Dictionary:
 	# v2.0 kept its settings in %APPDATA%\CritterOverlay\settings.json.
-	var path := OS.get_environment("APPDATA").path_join("CritterOverlay").path_join("settings.json")
-	if not FileAccess.file_exists(path):
-		return {}
-	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return d if typeof(d) == TYPE_DICTIONARY and d.has("animals") else {}
+	return Settings.read_v2(OS.get_environment("APPDATA").path_join("CritterOverlay").path_join("settings.json"))
 
 
 func _first_critters() -> void:
@@ -1121,9 +1117,12 @@ func _on_bond_grew(sp: String, level: int) -> void:
 	print("BOND ", sp, " ", level)
 	if _quiet() or toasts == null:
 		return
-	var name := Collection.species_name(sp).to_lower()
+	var who := "Your %ss like you" % Collection.species_name(sp).to_lower()
 	var what := "They say hello when your pointer comes near." if level == 1 else "One curls up beside your pointer when it rests."
-	toasts.show_note(Icons.line("heart", 40, Color("#E07BA0")), "Bond", "Your %ss like you" % name, what, "#F590B4")
+	if Customs.is_custom(sp):   # one of your own goes by its name
+		who = "%s likes you" % Customs.all.get(sp, {}).get("name", "It")
+		what = "It says hello when your pointer comes near." if level == 1 else "It curls up beside your pointer when it rests."
+	toasts.show_note(Icons.line("heart", 40, Color("#E07BA0")), "Bond", who, what, "#F590B4")
 
 
 var _pointer_last := Vector2.ZERO
@@ -2714,6 +2713,7 @@ func remove_homemade(id: String) -> void:
 			h.release_window()
 			h.queue_free()
 	Customs.remove(id)
+	economy.set_worn(id, [])   # or its lucky charm would work on without it (_charm_luck)
 	_update_tray()
 
 
@@ -3048,7 +3048,7 @@ static func _and(parts: Array) -> String:
 func codes_changed() -> void:
 	# A pack came or went (a code, or the Admin page): clothes it held come
 	# back on (or off), its showpiece back out (or away), the tray follows.
-	for sp in Species.DATA:
+	for sp in Species.DATA.keys() + Customs.ids():
 		_redress(sp)
 	sync_props()
 	_update_tray()
