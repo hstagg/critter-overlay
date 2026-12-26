@@ -187,7 +187,7 @@ func drawn_halves(pairs: Pairs) -> void:
 				var seen := play(pairs, [a, b], p, 90.0)
 				var how := "%s (drawn, facing %d, from %d)" % [n, face, from]
 				check(not p in pairs.active and p.stage == "act", "%s: they get together and it ends (%s, %.1f s)" % [how, p.stage, seen.t])
-				var own: Array = seen.a.filter(func(c): return c in d[2])
+				var own: Array = seen.a.slice(maxi(0, seen.a.find(d[2][0]))).filter(func(c): return c in d[2])      # it may turn on its way there
 				check(own == d[2], "%s: it plays its half in order (%s)" % [how, own])
 				check(d[1] + "-rest" == seen.a[seen.a.find(d[2][0]) - 1], "%s: from the pose it waits in (%s)" % [how, seen.a.slice(0, seen.a.find(d[2][0]) + 1)])
 				check(DragonPairs.CLIPS[n] in seen.b and seen.faces.size() == 1, "%s: the dragon does its own" % how)
