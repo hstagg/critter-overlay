@@ -91,7 +91,7 @@ class Show:
             (ax, ay, _), (bx, by, _) = way(t + 0.06), way(t)
             return 'gallop', t, x, max(0.0, y), s, -TIP * math.degrees(math.atan2(ay - by, max(1.0, ax - bx)))
         u, x = t - FLIGHT, way(FLIGHT)[0]
-        for n, T in [('gallop-stop', 0.95), ('prance', 2.8), ('hello', 2.8), ('stand-rest', 9)]:
+        for n, T in [('gallop-stop', 0.80), ('prance', 2.8), ('hello', 2.8), ('stand-rest', 9)]:
             if u < T - 1e-6:
                 return n, max(0.0, u), x, 0.0, 1.0, 0.0
             u, x = u - T, HOME
@@ -148,11 +148,15 @@ class Show:
             x, r = HOME - 4, (20 + 92 * (1 - (1 - v) ** 2)) * z
             for on, a in ((ImageDraw.Draw(im, 'RGBA'), 180), (g, 0)):             # the far half is behind it
                 on.arc((x * z - r, floor - r * 0.24, x * z + r, floor + r * 0.24), a, a + 180, fill=rgb('#FFF3C4', 0.9 * (1 - v)), width=round(4 * z * (1 - v)) + 1)
+        burst = Image.new('RGBA', im.size)                                # what flies up as it lands is behind it: in front, a star sat on its eye
         for born, x, y, vx, vy, r, c, life in self.dust:
             a = (t - born) / life
             if 0 < a < 1:
                 s = a * life
-                star(g, *P(x + vx * s, max(3.0, y + vy * s - (95 * s * s if vy > 0 else 0))), r * z * math.sin(math.pi * min(1, a * 1.15 + 0.12)) * (0.8 + 0.2 * math.sin(20 * t + x)), rgb(c, 1 - a ** 3))
+                star(ImageDraw.Draw(burst) if born == self.down else g, *P(x + vx * s, max(3.0, y + vy * s - (95 * s * s if vy > 0 else 0))), r * z * math.sin(math.pi * min(1, a * 1.15 + 0.12)) * (0.8 + 0.2 * math.sin(20 * t + x)), rgb(c, 1 - a ** 3))
+        if burst.getbbox():
+            im.alpha_composite(blurred(burst, 4 * z))
+            im.alpha_composite(burst)
         glow = blurred(light, 4 * z)
         got = self.doing(t) if t > GLINT * 0.8 else None
         if got:
@@ -175,8 +179,8 @@ class Show:
                     h = ImageDraw.Draw(halo)
                     h.ellipse([c[0] - 34 * z * k, c[1] - 34 * z * k, c[0] + 34 * z * k, c[1] + 34 * z * k], fill=rgb('#FFE9A0', 0.6))
                     im.alpha_composite(blurred(halo, 12 * z))
-                    star(g, *c, 25 * z * k, rgb('#FFF3C4', 1), 0.12, 0.35 * at)
-                    star(g, *c, 15 * z * k, rgb('#FFFFFF', 1), 0.2, 0.35 * at + math.pi / 4)
+                    star(g, *c, 16 * z * k, rgb('#FFF3C4', 1), 0.12, 0.35 * at)
+                    star(g, *c, 10 * z * k, rgb('#FFFFFF', 1), 0.2, 0.35 * at + math.pi / 4)
             im.alpha_composite(layer.rotate(-lean, Image.BICUBIC, center=(X, Y - 40 * e)) if abs(lean) > 0.2 else layer)
         im.alpha_composite(glow)
         im.alpha_composite(light)

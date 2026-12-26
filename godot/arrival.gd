@@ -20,7 +20,7 @@ const FLOOR := 326.0                   # its floor, from the top
 const GLINT := 0.7                     # s: the star before it
 const FLIGHT := 3.2                    # eight strides of its gallop
 const LAND := GLINT + FLIGHT + 0.16    # its front hooves come down on the floor, braking
-const REAR := GLINT + FLIGHT + 0.95    # when it goes up on its hind legs
+const REAR := GLINT + FLIGHT + 0.80    # when it goes up on its hind legs
 const END := REAR + 2.8
 const CLIPS := ["gallop", "gallop", "gallop", "gallop", "gallop", "gallop", "gallop", "gallop", "gallop-stop", "prance", "hello"]
 const PICTURES := 30.0                 # of the gallop, a second: it moves on with each one, so a hoof that is down stays where it is
@@ -261,6 +261,7 @@ func _draw_back(on: Node2D) -> void:
 	if idx.size() > 0:
 		RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), idx, pts, cols)
 	_ring(on, PI)
+	_stars(on, true)                     # what flies up as it lands is behind it: in front, a star sat on its eye
 	var h := _alight()
 	if h.z > 0.02:                       # the light round its horn is behind it: over its face it was a grey veil
 		_halo(on, Vector2(h.x, h.y), 44.0 * k * h.z)
@@ -280,15 +281,21 @@ func _draw_front(on: Node2D) -> void:
 	if g > 0.02:                         # the glint it comes out of
 		_flare(on, _on_stage(WAY[1][1], WAY[1][2] + 8.0), 30.0 * k * g, 0.5 * t)
 	_ring(on, 0.0)
+	_stars(on, false)
+	var h := _alight()
+	if h.z > 0.02:
+		_flare(on, Vector2(h.x, h.y), 16.0 * k * h.z, 0.35 * t)
+
+
+func _stars(on: Node2D, landing: bool) -> void:
 	for d in dust:
+		if (d[0] == LAND) != landing:
+			continue
 		var a: float = (t - d[0]) / d[7]
 		if a > 0.0 and a < 1.0:
 			var s: float = a * d[7]
 			var y: float = d[2] + d[4] * s - (95.0 * s * s if d[4] > 0.0 else 0.0)
 			_star(on, _on_stage(d[1] + d[3] * s, maxf(3.0, y)), d[5] * k * sin(PI * minf(1.0, a * 1.15 + 0.12)) * (0.8 + 0.2 * sin(20.0 * t + d[1])), Color(d[6], 1.0 - a * a * a), 0.30, 0.0)
-	var h := _alight()
-	if h.z > 0.02:
-		_flare(on, Vector2(h.x, h.y), 25.0 * k * h.z, 0.35 * t)
 
 
 func _ring(on: Node2D, from: float) -> void:

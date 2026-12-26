@@ -62,10 +62,10 @@ R0 = POSES['run'] = gallop(0)
 
 STOP = 0.50                                                              # s: it brakes for this long, over half that at full speed
 braked = lambda t: (SPEED * (min(t, STOP) - min(t, STOP) ** 2 / (2 * STOP)), 0)
-_stop = act(0.95, [(0, R0),
+_stop = act(0.80, [(0, R0),
                    (0.12, dict(yaw=87.0, hip=(0, 55, -24), hip_p=4.0, chest=(0, 63, 21), chest_p=9.0, head=(0, 139, 48), hpitch=10.0, mane=(40.0, 0.0), tail=(17.0, 0.0), belly=2.0)),
                    (0.26, but(STAND, hip=(0, 50, -23), hip_p=9.0, chest=(0, 60, 19), chest_p=11.0, head=(0, 137, 44), hpitch=9.0, tail=(26.0, 0.0), tlag=tuple(0.6 * v for v in R0['tlag']), mane=(16.0, 0.0), ear_l=8.0, ear_r=8.0)),      # sat back on its hocks, its front legs out before it
                    (0.46, but(STAND, hip=(0, 57, -25), hip_p=0.0, chest=(0, 54, 27), chest_p=-5.0, head=(0, 120, 65), hpitch=-4.0, tail=(44.0, 0.0), mane=(-6.0, 0.0), ear_l=10.0, ear_r=10.0)),
-                   (0.68, but(STAND, hip=(0, 63, -27), chest=(0, 65, 26), chest_p=1.0, head=(0, 139, 58), hpitch=8.0, tail=(42.0, 0.0))), (0.95, STAND)],
+                   (0.62, but(STAND, hip=(0, 62, -27), chest=(0, 65, 26), chest_p=1.0, head=(0, 139, 58), hpitch=8.0, tail=(42.0, 0.0))), (0.80, STAND)],
             dict(br=[(0.05, 0.20, 9), (0.32, 0.48, 7)], bl=[(0.02, 0.17, 9), (0.38, 0.54, 7)], fr=[(0.0, 0.15, 6), (0.24, 0.40, 9)], fl=[(0.0, 0.21, 9), (0.42, 0.58, 8)]), path=braked, lag=EARS)
-CLIPS['gallop-stop'] = Clip(faced('gallop-stop', hair(_stop, 0.95, False, braked)), 0.95, 'run', 'stand', fps=30, path=braked)
+CLIPS['gallop-stop'] = Clip(faced('gallop-stop', hair(_stop, 0.80, False, braked)), 0.80, 'run', 'stand', fps=30, path=braked)

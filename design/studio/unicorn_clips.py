@@ -310,8 +310,8 @@ clip('sit-down', act(1.4, [
     (0, STAND), (0.18, dict(hyaw=24.0, head=(0, 123, 63), hpitch=-4.0, hip=(0, 59, -31), chest=(0, 60, 24), tail=(30.0, 12.0))),
     (0.42, dict(yaw=62.0, hyaw=18.0, hip=(0, 50, -33), hip_p=20.0, chest=(0, 65, 21), chest_p=16.0, head=(0, 129, 53), hpitch=2.0, bl=(17, 0, -16), br=(-17, 0, -12), tail=(18.0, 26.0), ear_wl=8.0, ear_wr=8.0)),
     (0.62, dict(yaw=46.0, hyaw=13.0, hip=(0, 31, -31), hip_p=34.0, chest=(0, 65, 16), chest_p=35.0, head=(0, 128, 42), hpitch=3.0, fat=1.06, fl=(12, 0, 34), fr=(-12, 0, 33), bl=(26, 0, -3), br=(-26, 0, 0), bl_w=10.0, br_w=10.0, tail=(12.0, 36.0))),      # its rump first
-    (0.72, dict(yaw=38.0, hyaw=10.0, hip=(0, 33, -29), chest=(0, 61, 17), head=(0, 116, 45), hpitch=-6.0, fat=1.05, lid_l=1.0, lid_r=1.0, ear_l=-10.0, ear_r=-10.0, tail=(16.0, 42.0))),      # and its head after it
-    (0.98, dict(yaw=10.0, hyaw=3.0, hip=(0, 37, -26), hip_p=36.0, chest=(0, 70, 14), chest_p=40.0, head=(0, 135, 33), hpitch=7.0, fat=1.0, lid_l=0.0, lid_r=0.0, bl=(32, 0, 4), br=(-32, 0, 5), ear_l=6.0, ear_r=6.0, tail=(4.0, 50.0))),
+    (0.72, dict(yaw=38.0, hyaw=10.0, hip=(0, 33, -29), chest=(0, 61, 17), head=(0, 116, 45), hpitch=-6.0, fat=1.05, ear_l=-10.0, ear_r=-10.0, tail=(16.0, 42.0))),      # and its head after it
+    (0.98, dict(yaw=10.0, hyaw=3.0, hip=(0, 37, -26), hip_p=36.0, chest=(0, 70, 14), chest_p=40.0, head=(0, 135, 33), hpitch=7.0, fat=1.0, bl=(32, 0, 4), br=(-32, 0, 5), ear_l=6.0, ear_r=6.0, tail=(4.0, 50.0))),
     (1.14, but(SIT, chest=(0, 71, 13), head=(0, 137, 32), hpitch=8.0, tail=(-8.0, 52.0))), (1.4, SIT)],
     dict(br=[(0.12, 0.32, 7), (0.40, 0.58, 5), (0.78, 0.94, 3)], bl=[(0.24, 0.42, 7), (0.46, 0.62, 5), (0.84, 1.0, 3)], fr=[(0.66, 0.82, 7), (0.96, 1.08, 4)], fl=[(0.78, 0.94, 7), (1.04, 1.16, 4)]), lag=EARS, over=blink(0.45, d=0.2)), 1.4, 'stand', 'sit', fps=30)
 clip('stand-up', act(1.1, [

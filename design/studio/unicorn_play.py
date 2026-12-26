@@ -72,7 +72,7 @@ clip('hello', act(2.8, [(0, STAND), (0.10, dict(ear_l=18.0, ear_r=18.0, wide=1.1
     (1.72, dict(hroll=8.0)), (2.24, dict(hyaw=26.0)), (2.42, dict(hroll=0.0, head=(0, 131, 61), hpitch=1.0, hip=(0, 60, -28), chest=(0, 61, 26), chest_p=0.0)), (2.54, {}), (2.8, STAND)],
     {**{f: [(0.36, 0.36 + A2, [(0.36 + 0.45 * A2, (q[0], 26 if f[0] == 'f' else 17, q[2] + (0 if f[0] == 'f' else 16)), -52), (0.36 + 0.8 * A2, (q[0], 9, q[2] + (6 if f[0] == 'f' else -5)), -16)])] for f, q in ((f, STAND[f]) for f in ('fl', 'bl', 'br'))},
      'fr': [(0.36, 0.36 + A2, [(0.36 + 0.45 * A2, (-12, 23, 29), -52), (0.36 + 0.8 * A2, (-12, 8, 35), -16)]),
-            (1.54, 2.48, [(1.68, (-13, 40, 50), -66), (1.80, (-15, 60, 63), -8), (1.93, (-15, 48, 55), -62), (2.06, (-15, 61, 63), -6), (2.18, (-14, 48, 54), -62), (2.32, (-12, 20, 40), -56)])]},      # one foreleg up, and two waves of it
+            (1.50, 2.58, [(1.68, (-14, 36, 56), -62), (1.86, (-17, 54, 74), -26), (2.02, (-16, 42, 66), -50), (2.18, (-17, 54, 74), -26), (2.32, (-15, 38, 60), -56), (2.45, (-13, 16, 44), -44)])]},      # one foreleg up, and two waves of it
     path=p2, lag=EARS, over=both(paws, lambda t: dict(mouth=0.14 * hold(t, 1.16, 1.5, 0.08) * math.sin(TAU * 9 * t)))), 2.8, 'stand', 'stand', fps=30, path=p2)
 
 # --- the prance: its own move. It gathers itself, rises, strikes the air, and comes down as if it were nothing ----------------------------------------

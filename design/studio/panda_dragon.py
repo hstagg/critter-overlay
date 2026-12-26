@@ -6,6 +6,7 @@ Drawn facing right, so the fire is on its right. `campfire-in` ends as the drago
 import math
 
 import kit as K
+from kit import rot, v3
 from kit_act import add, blink, both, bump, hold, wave
 from kit_out import Clip
 from panda_clips import POSES as P0, SPECIES, breathe, but, pair, seat  # noqa: F401
@@ -25,8 +26,15 @@ def clip(name, pose, T, a=None, b=None, **k):
 NEAR = 26.0                                                              # each of its two shuffles
 SHUF = (2.86, 3.30)
 go = lambda t: (NEAR * sum(float(K.ease((t - s) / 0.22)) for s in SHUF), 13 * sum(math.sin(math.pi * min(1.0, max(0.0, (t - s) / 0.22))) for s in SHUF))
+def _to(yaw, *ps):
+    """Paws given for its body at 58 degrees, for its body at this many."""
+    R = rot(58.0 - yaw)
+    return [tuple(float(v) for v in R @ v3(p)) for p in ps]
+
+
 COLD = root(but(SIT, yaw=12.0, hyaw=20.0, chest=(0, 88, 2), head=(0, 126, 22), hpitch=-5.0, broad=1.40, elbow=(1.0, -0.6, 0.2), look=(1.0, -2.5), ear_l=-14.0, ear_r=-14.0, **pair('f', (16, 57, 50), p=-60.0)))
-WARM = root(but(SIT, yaw=58.0, hyaw=30.0, hpitch=2.0, chest=(0, 95, 9), chest_p=78.0, head=(2, 136, 23), look=(2.0, -1.0), elbow=(1.0, -0.9, 0.2), fl=(20, 74, 92), fr=(-24, 66, 92), fl_p=70.0, fr_p=70.0))
+BODY = 40.0                                                              # any further and the near thigh came out of its belly as a spike
+WARM = root(but(SIT, yaw=BODY, hyaw=30.0, hpitch=2.0, chest=(0, 95, 9), chest_p=78.0, head=(2, 136, 23), look=(2.0, -1.0), elbow=(1.0, -0.9, 0.2), **dict(zip(('fl', 'fr'), _to(BODY, (20, 74, 92), (-24, 66, 92)))), fl_p=70.0, fr_p=70.0))
 UP = dict(lean=0.0, hip=(0, 49, -13), chest=(1, 97, 6), head=(2, 141, 24), broad=1.36)
 DOWN = dict(hip=(0, 41, -14), chest=(1, 87, 7), head=(3, 128, 28), broad=1.52)
 POSES['warm'] = WARM
@@ -60,11 +68,11 @@ def basking(t):
 
 
 clip('campfire', lambda t: add(dict(WARM), basking(t)), 3.0, 'warm', 'warm', loop=True, fps=15)
-DOZE = root(but(WARM, chest=(2, 87, 6), head=(8, 119, 32), hpitch=-15.0, hroll=12.0, broad=1.50, lid_l=1.0, lid_r=1.0, look=(0.0, 0.0), cheek=0.3, ear_l=-8.0, ear_r=-12.0, fl=(24, 50, 54), fr=(-20, 50, 54), fl_p=-56.0, fr_p=-56.0))
+DOZE = root(but(WARM, chest=(2, 87, 6), head=(8, 119, 32), hpitch=-15.0, hroll=12.0, broad=1.50, lid_l=1.0, lid_r=1.0, look=(0.0, 0.0), cheek=0.3, ear_l=-8.0, ear_r=-12.0, **dict(zip(('fl', 'fr'), _to(BODY, (24, 50, 54), (-20, 50, 54)))), fl_p=-56.0, fr_p=-56.0))
 POSES['doze'] = DOZE
 clip('campfire-nod', seat([
-    (0, WARM), (0.34, dict(lid_l=0.22, lid_r=0.22, fl=(21, 60, 78), fr=(-23, 54, 78), fl_p=-10.0, fr_p=-10.0, head=(5, 131, 28))), (0.80, dict(lid_l=1.0, lid_r=1.0, head=(7, 119, 34), hpitch=-14.0, chest=(2, 88, 7), ear_l=-8.0, ear_r=-8.0)),
-    (0.96, dict(root(but(WARM, chest=(1, 94, 5), head=(2, 139, 24), hpitch=5.0, wide=1.08, ear_l=8.0, ear_r=8.0)), fl=(24, 60, 58), fr=(-20, 57, 58), fl_p=-40.0, fr_p=-40.0)), (1.24, {}), (1.44, dict(lid_l=0.22, lid_r=0.22, wide=1.0, head=(4, 132, 28), hpitch=-2.0)), (2.0, DOZE)]), 2.0, 'warm', 'doze', fps=15, fast=[(0.8, 1.0)])
+    (0, WARM), (0.34, dict(lid_l=0.22, lid_r=0.22, **dict(zip(('fl', 'fr'), _to(BODY, (21, 60, 78), (-23, 54, 78)))), fl_p=-10.0, fr_p=-10.0, head=(5, 131, 28))), (0.80, dict(lid_l=1.0, lid_r=1.0, head=(7, 119, 34), hpitch=-14.0, chest=(2, 88, 7), ear_l=-8.0, ear_r=-8.0)),
+    (0.96, dict(root(but(WARM, chest=(1, 94, 5), head=(2, 139, 24), hpitch=5.0, wide=1.08, ear_l=8.0, ear_r=8.0)), **dict(zip(('fl', 'fr'), _to(BODY, (24, 60, 58), (-20, 57, 58)))), fl_p=-40.0, fr_p=-40.0)), (1.24, {}), (1.44, dict(lid_l=0.22, lid_r=0.22, wide=1.0, head=(4, 132, 28), hpitch=-2.0)), (2.0, DOZE)]), 2.0, 'warm', 'doze', fps=15, fast=[(0.8, 1.0)])
 
 
 def dozing(t):

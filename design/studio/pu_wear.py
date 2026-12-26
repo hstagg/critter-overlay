@@ -126,10 +126,6 @@ def lenses(shape, half, ink, tint, unit):
             p, q = (x0 + a * ca, y0 + a * sa - up), (x1 - b * ca, y1 - b * sa - up)
             if q[0] > p[0]:
                 d.line([p, ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - up * 0.6), q], fill=col, width=w, joint='curve')
-        elif rim and abs(r['head'][4]) > 50:                               # side on: the arm that goes back to its ear
-            (x, y, a), = rim.values()
-            b, up = (1 if r['head'][4] < 0 else -1), 5 * size
-            d.line([(x + b * a * 1.02, y - up), (x + b * (a * 1.02 + 20 * size), y - up * 1.7)], fill=col, width=w)
         sh.alpha_composite(big.resize(sh.size, Image.LANCZOS))
     return draw
 
