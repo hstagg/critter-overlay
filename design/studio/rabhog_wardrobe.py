@@ -619,7 +619,7 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
         flat = lambda pose: 'stand' if pose in LEVEL or pose is None else 'sit'
         at = [q for q in rs if 'neck' in q]
         lv = iter(W.level(types.SimpleNamespace(a=flat(c.a), b=flat(c.b)), at))
-        wd.lows[clip] = dict(level=[next(lv) if 'neck' in q else 0 for q in rs], floor=[False] * len(rs), ends=[0] * len(rs))
+        wd.lows[clip] = dict(level=[next(lv) if 'neck' in q else 0 for q in rs], down=[0] * len(rs), cape=[0] * len(rs), wall=[0.0] * len(rs), short=['nap' in (c.a, c.b)] * len(rs), floor=[False] * len(rs), ends=[0] * len(rs))
     hog, floored = mod.SPECIES == 'hedgehog', any(f[3] for f in r['feet'].values())
     if n == 'star_cape+' and hog:                                        # over the quills of its back; not seen when it faces us
         if 'neck' not in r or (K.camera() @ rot(*r['chest'][4:7]))[2, 1] < -0.80:
