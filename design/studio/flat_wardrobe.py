@@ -33,11 +33,15 @@ TODAY = dict(kitten=(150, 122, 92, 74, 124, 38), rabbit=(150, 142, 78, 62, 142, 
              squirrel=(134, 140, 70, 60, 139, 28), otter=(124, 128, 60, 50, 124, 25), panda=(150, 130, 72, 60, 127, 29), unicorn=(150, 130, 64, 56, 132, 26), golden_kitten=(150, 122, 92, 74, 124, 38))
 RAISED = {('squirrel', 'sunglasses'): 2.5,                                       # units: or the tops of its eyes show over them
           ('squirrel', 'cherry_clip'): 13.0, ('squirrel', 'flower_clip'): 6.0, ('squirrel', 'plaster'): 6.0,      # and these hung over an eye
-          ('otter', 'cherry_clip'): 15.0, ('otter', 'flower_clip'): 9.0, ('otter', 'plaster'): 11.0, ('otter', 'clover_clip'): 5.0, ('otter', 'star_clip'): 4.0, ('otter', 'sunglasses'): 1.5, ('otter', 'mortarboard'): 11.0}
-BIGGER = {('otter', 'heart_glasses'): 1.22, ('squirrel', 'heart_glasses'): 1.18, ('otter', 'star_glasses'): 0.9}      # shares: lenses that cover the eyes, and not the nose
+          ('otter', 'cherry_clip'): 15.0, ('otter', 'flower_clip'): 9.0, ('otter', 'plaster'): 8.5, ('otter', 'clover_clip'): 5.0, ('otter', 'star_clip'): 4.0, ('otter', 'sunglasses'): 1.5, ('otter', 'mortarboard'): 11.0}
+BIGGER = {('otter', 'plaster'): 0.80, ('otter', 'heart_glasses'): 1.22, ('squirrel', 'heart_glasses'): 1.18, ('otter', 'star_glasses'): 0.9,      # shares: lenses that cover the eyes, and not the nose
+          ('squirrel', 'heart_clip'): 1.4}                                       # and a heart that was a pink speck
 GONE = dict(otter=-0.42, squirrel=-0.30)                                         # how far behind the middle of the skull a clip is out of sight, in its depths
 NOD = 12.0                                                                      # units: how far lenses go up or down with a nodding head, at most
 LEAST = dict(otter=0.62, squirrel=0.62)                                         # shares: how narrow a clip may get at the edge of the head, before nobody can tell what it is; 0.3 for the others
+INWARD = {('otter', 'plaster'): 0.17}                                           # shares of the skull: nearer the middle than it was drawn, or half of it hung over the edge of a turned head
+EDGE = dict(otter=0.45)                                                         # and how deep in the skull a plaster is gone, in its depths
+INSIDE = dict(otter=0.88)                                                       # shares of the skull: a plaster's middle comes no nearer its edge
 _art, _base = {}, {}
 
 
@@ -114,6 +118,7 @@ def _fixed(it):
     al = np.asarray(im)[:, :, 3] / 255.0
     x = x0 + (al.sum(0) @ np.arange(al.shape[1])) / al.sum() / FINE
     u = min(0.98, max(-0.98, (x - cx) / rx))
+    u -= math.copysign(INWARD.get((it['species'], it['flat']), 0.0), u)
     if it['flat'] in ROUND:
         return x, cy - ry * math.sqrt(1 - u * u), v3(dx + a * u, dy + b * math.sqrt(1 - u * u), dz), None
     y = y0 + (al.sum(1) @ np.arange(al.shape[0])) / al.sum() / FINE
@@ -179,8 +184,13 @@ class Flat(Wardrobe):
         spot, way = base(it)[2:]
         there = rot(0, pitch) @ rot(yaw) @ (spot - v3(it['fit']['dome'][0]))
         x, y = exact(r, spot - v3(it['anchor']), yaw, pitch, x, y, lean)
-        if it['flat'] == 'plaster' and there[2] < 0:                                 # it lies flat on the skull: nothing of it stands out past the edge
+        if it['flat'] == 'plaster' and there[2] < EDGE.get(it['species'], 0) * it['fit']['dome'][1][2]:                              # it lies flat on the skull: nothing of it stands out past the edge
             return None
+        if it['flat'] == 'plaster' and it['species'] in INSIDE:                 # nor half of it, at the edge of a turned head
+            q, a = v3(there[0], there[1] + RAISED.get((it['species'], 'plaster'), 0), 0), math.radians(lean)
+            far = math.hypot(q[0] / it['fit']['dome'][1][0], q[1] / it['fit']['dome'][1][1])
+            q = q * min(0, INSIDE[it['species']] / max(far, 1e-6) - 1)
+            x, y = x + q[0] * math.cos(a) + q[1] * math.sin(a), y - q[0] * math.sin(a) + q[1] * math.cos(a)
         behind, deep = way is not None, there[2] / it['fit']['dome'][1][2]
         if it['species'] in GONE:                                               # whole, and then not at all: cut by the outline, a stem was left with no cherries
             self.hid = behind and deep < GONE[it['species']]
@@ -197,11 +207,11 @@ class Flat(Wardrobe):
             return super().view(name, yaw, pitch, zoom)
         if (name, yaw, pitch, zoom) not in self.views:
             k = self.size(it)
+            k *= BIGGER.get((it['species'], it['flat']), 1.0)
             px = k * K.PX * zoom / FINE
             if it['kind'] == 'lens':
                 im, x, y = lens(it)
-                w, big = yaw / 100.0, BIGGER.get((it['species'], it['flat']), 1.0)
-                k, px = k * big, px * big
+                w = yaw / 100.0
                 got = scaled(im, px * w, px), -x * k * w, y * k + RAISED.get((it['species'], it['flat']), 0.0)
             else:
                 im, x0, y0 = art(it['species'], it['flat'])
