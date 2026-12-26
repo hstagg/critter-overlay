@@ -157,7 +157,7 @@ func _updater() -> void:
 	var dir := tmp.path_join("updater")
 	_wipe(dir)
 	var store := JSON.stringify({"etag": "x", "pending": {"from": "3.6.0", "to": "9.9.9"}, "tries": {"9.9.9": 1}, "bad": {},
-		"release": {"version": "9.9.9", "page": "https://example.com", "url": "https://example.com/a.exe", "size": 1, "sha256": ""}})
+		"release": {"version": "9.9.9", "page": "https://example.com", "url": "https://example.com/a.exe", "size": 1, "sha256": "0".repeat(64)}})
 	_write(dir.path_join("update.json"), store.to_utf8_buffer())
 	_write(dir.path_join("CritterOverlaySetup-3.6.0.exe"), PackedByteArray([1]))
 	var tcp := TCPServer.new()
