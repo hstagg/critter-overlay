@@ -83,6 +83,7 @@ var clip_from := ""
 var hidden := {}
 var locked := {}
 var others_on := true
+var whole := false                 # just opened, nothing picked yet: the critter in full colour (canvas.gd)
 var snap_on := true
 var guide_on := true
 var sym_on := true
@@ -354,12 +355,17 @@ func load_doc(shapes_doc: Dictionary, id := "", starter_gait := "") -> void:
 	locked.clear()
 	changed = false
 	view_mode = "shapes"
+	tool = "move"   # not the shape tool the last critter was left with: a click would draw on this one
 	pin_sel = ""
 	_colour_key = ""
 	# The faint kitten is something to draw over on an empty canvas. Under a
 	# starter or a saved critter it is another animal showing through the
 	# drawing; the Guide chip still switches it on.
 	guide_on = Tools.count(doc) == 0
+	# Nor is it faded yet: pick the fox and it is the fox that opens. It was
+	# a brown shadow with one ear and an orange tail, the first layer of its
+	# file, and every first-time player took that for a fault.
+	whole = not guide_on
 	var need := LayersPanel.needed(doc)
 	part = need[0] if not need.is_empty() else (doc.layers.keys()[0] if not doc.layers.is_empty() else "head")
 	pose = LayersPanel.pose_of(doc.plan, part) if LayersPanel.pose_of(doc.plan, part) != "" else "walk"
@@ -797,7 +803,7 @@ func refresh_ctx() -> void:
 		ch.queue_free()
 	var shapes := Tools.layer(doc, part)
 	var what := K.hbox(6)
-	what.add_child(UI.label(LayersPanel.part_name(doc.plan, part), 13, c.ink, 800))
+	what.add_child(UI.label("Click any part to change it" if whole else LayersPanel.part_name(doc.plan, part), 13, c.ink, 800))
 	var detail := "nothing picked"
 	if sel.size() == 1 and sel[0] < shapes.size():
 		detail = "%s, %d of %d" % [SHAPE_NAMES.get(shapes[sel[0]].t, "shape"), sel[0] + 1, shapes.size()]
@@ -805,7 +811,8 @@ func refresh_ctx() -> void:
 		detail = "%d shapes" % sel.size()
 	elif shapes.is_empty():
 		detail = "no shapes yet"
-	what.add_child(UI.label(detail, 13, c.ink3, 700))
+	if not whole:
+		what.add_child(UI.label(detail, 13, c.ink3, 700))
 	_ctx.add_child(K.margins(what, 0, 0, 6, 0))
 	var any := not sel.is_empty()
 	for b in [["fwd", "Bring forward (Page Up)", forward], ["bwd", "Send back (Page Down)", back],
@@ -925,6 +932,8 @@ func changed_parts(parts: Array, final := true) -> void:
 
 
 func selection_changed(final := true) -> void:
+	if not sel.is_empty():
+		_picked()
 	canvas.queue_redraw()
 	if final:
 		refresh_ctx()
@@ -941,7 +950,17 @@ func sym_here() -> bool:
 	return sym_on and Tools.symmetric(doc.plan, part)
 
 
+func _picked() -> void:
+	# Something is: the list marks its layer, and the others fade.
+	if whole:
+		whole = false
+		refresh_layers()
+		refresh_ctx()
+		canvas.queue_redraw()
+
+
 func pick_part(p: String) -> void:
+	whole = false
 	part = p
 	sel = []
 	var ps := LayersPanel.pose_of(doc.plan, p)
@@ -958,6 +977,8 @@ func set_tool(t: String) -> void:
 	if view_mode == "pins" and t in Shapes.TYPES:
 		set_view_mode("shapes")
 	tool = t
+	if t in Shapes.TYPES:   # about to draw on the picked layer: show which one it is
+		_picked()
 	refresh_rail()
 	canvas.mouse_default_cursor_shape = Control.CURSOR_CROSS if t in Shapes.TYPES else Control.CURSOR_ARROW
 
