@@ -516,7 +516,7 @@ def shell_sword(z):
             s.group('shell', k=2)
             s.egg('shell', v3(0, 0, 0), DOME * z, R, part='shell', cut=[(v3(0, -1, 0), 0.0, 2.0)])
             s.egg('shell', R @ (v3(0, -9, 0) * z), v3(113, 13, 111) * z, R, part='shell')
-            way = unit(v3(-0.80, 0.56, 0.04))
+            way = unit(v3(-0.80, 0.56, 0.04 if z == 1 else -0.34))                    # on the little one further back, clear of its big head
             on_it = lambda w: w / np.linalg.norm(w / DOME)                       # the dome's skin that way
             n = unit(on_it(way) / DOME ** 2)
             u = unit(v3(0, -0.30, -0.95) - n * (n @ v3(0, -0.30, -0.95)))        # from the hilt to the point
@@ -635,6 +635,9 @@ class Clothes(W.Own):
             self.views[name, yaw, pitch, zoom] = im.transpose(Image.FLIP_LEFT_RIGHT), -dx - im.width / (K.PX * zoom), dy
         if (name, yaw, pitch, zoom) in self.views:
             return self.views[name, yaw, pitch, zoom]
+        if at and self.dome:
+            im, dx, dy = self.view(base, yaw, pitch, zoom)
+            return self.through(name, im, dx, dy, yaw, pitch, zoom)
         im, dx, dy = super().view(base, yaw, pitch, zoom)
         if self.items[base].get('flat') in F.SPOT and base != 'plaster':      # from the side a bow was a sliver: never under 0.6 of its width
             it, k = self.items[base], self.size(self.items[base])
@@ -649,8 +652,17 @@ class Clothes(W.Own):
             im = im.convert('RGBa').resize((round(im.width * a), round(im.height * b)), Image.LANCZOS).convert('RGBA')
             dx, dy = dx * a, low + (dy - low) * b
             self.views[base, yaw, pitch, zoom] = im, dx, dy
-        if not at:
-            return im, dx, dy
+        if self.dome and base in RAISE:                                       # clear of the turtle's eye, which is higher in its face than the duckling's
+            dy += RAISE[base]
+        if self.dome and self.dome < 1 and base in LONG:                     # shorter on the little one, or the floor cut its end off
+            im = im.convert('RGBa').resize((im.width, max(1, round(im.height * 0.74))), Image.LANCZOS).convert('RGBA')
+        if self.dome:
+            self.views[base, yaw, pitch, zoom] = im, dx, dy
+        return im, dx, dy
+
+    def through(self, name, im, dx, dy, yaw, pitch, zoom):
+        """It, as small and dark as `@` says, and cut to the doorway."""
+        at = name.partition('@')[2]
         w, shade, *door = map(float, at.split(','))
         s, k = K.PX * zoom, w / self.skull[0]
         im = im.convert('RGBa').resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS).convert('RGBA')
@@ -715,6 +727,10 @@ AIR = ('held', 'pick_up', 'set_down', 'look_down', 'falling', 'flung', 'let_go',
 
 
 ROOMY = {'mushroom_hat': (1.06, 1.25), 'propeller_cap': (1.12, 1.35), 'mortarboard': (1.08, 1.35), 'party_hat': (1.35, 1.15), 'halo': (1.1, 1.0)}         # on a duckling: how much wider, how much higher
+RAISE = {'cherry_clip': 9.0, 'plaster': 8.0, 'flower_clip': 6.0}                    # units
+LONG = ('necktie', 'bandana')
+HOODS = ('frog_hood', 'dino_hood', 'bear_hood')
+BULKY = HOODS + ('disco_headphones', 'headphones', 'flower_bonnet', 'monocle-l', 'monocle-r')      # not worn in the shell: their edges lay across its lip and its paws
 STANDS = ('devil_horns', 'bee_antennae')
 THIN = ('bell_collar', 'heart_tag', 'lucky_charm', 'pearl_necklace', 'bead_necklace')
 
@@ -770,11 +786,13 @@ def hung(wd, n, mod, clip, k, rs, left=False):
         return (f'puddle{k}', dict(r, splash=mod.REACH['splash_play'] * (-1 if left else 1)), UNDER, None) if clip == 'splash_play-b' and k in WET else None
     if it['kind'] == 'face':
         return n, r
+    if wd.dome and n in BULKY and neck(mod, clip)[k] < 0.5:
+        return None
     if it['kind'] == 'lens':
         return (n + shrunk(wd, mod, clip, k, r) if wd.dome else n), r
     if n == 'toy_sword' and clip == 'turn' and r['chest'][4] < 0:              # always at the side you see: it changes over as the critter faces you, in a blink
         n += '-far'
-    if it['kind'] == 'globe' and wd.dome and not r.get('neck'):                # it cannot go in by the door with that on
+    if it['kind'] == 'globe' and wd.dome and (not r.get('neck') or lidded(mod, list(mod.LOOKS)[0], clip, k, dict(r, crown=[-r['crown'][0], *r['crown'][1:]]) if left else r)):                # it cannot go in by the door with that on
         return None
     shell = O.out_dir(mod, 'frames', list(mod.LOOKS)[0], clip, 'x3') + f'/{k:03d}-over.png'
     if 'shell' in it:                                                            # on the shell: over whatever of it is laid on last
@@ -811,7 +829,7 @@ def hung(wd, n, mod, clip, k, rs, left=False):
         x, y = mid[0] - r['crown'][0], mid[1] - r['crown'][1]
         x, y = x * math.cos(lean) - y * math.sin(lean), x * math.sin(lean) + y * math.cos(lean)          # as the hat has it, before it leans
         return f"{n},{round(x / 4) * 4},{round(y / 4) * 4},{round(r['chest'][4] / 5) * 5},{round(r['chest'][5] / 8) * 8}", r, HATS, None       # it can be seen in the doorway and against the head, and nowhere else
-    return n, r, TOP if n in STANDS and abs(r['head'][4]) < 60 else HATS, None          # thin things that stand up: with the head in front of the shell, all of them is in front of it
+    return n, r, TOP if n in STANDS and abs(r['head'][4]) < 60 or wd.dome and n in HOODS else HATS, None          # thin things that stand up: with the head in front of the shell, all of them is in front of it
 
 
 def cut_off(layer, floor, r, box, zoom):

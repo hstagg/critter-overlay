@@ -5,7 +5,7 @@ from duckling_moves import NAP, R, adds, keys, wag
 from duckling_motion import TAU, Clip, K, env
 
 PADDLE = (1.15, 3.05)
-HZ = 2.2
+HZ = 1.55
 
 
 def swims(t, p):
@@ -14,9 +14,9 @@ def swims(t, p):
     a = TAU * HZ * (t - PADDLE[0])
     for k, s in (('l', 1), ('r', -1)):
         w = s * math.sin(a)
-        p[k + 'a'] += e * (27 + 19 * w)
-        p[k + 'u'] += e * (9 + 9 * s * math.cos(a))
-        p[k + 'p'] += e * (-6 + 26 * s * math.cos(a))
+        p[k + 'a'] += e * (17 + 17 * w)
+        p[k + 'u'] += e * (5 + 7 * s * math.cos(a))
+        p[k + 'p'] += e * (-4 + 20 * s * math.cos(a))
         p[k + 'o'] += e * 3
     p['roll'] += e * 3.2 * math.sin(a)
     p['bl'] += e * 2.0 * math.sin(a)
@@ -53,7 +53,7 @@ DREAM = Clip('duckling', 'nap_dream', 4.6, NAP, NAP, keys(
     R(1.5, 0.04, body=(66, -7, 0), h=-6.7, head=(-37, 22, -13), n=0.03, f=-17, u=-37, l=12, wl=(0.66, 74, 0), tail=(10, 0), fluff=0.42),
     R(2.7, 0.04, body=(66, -7, 0), h=-6.7, head=(-37, 22, -13), n=0.03, f=-17, u=-37, l=12, wl=(0.66, 74, 0), tail=(10, 0), fluff=0.42),
     K(3.36, happy=1), K(3.38, happy=0),
-    R(3.55, 0.05, body=(66, -2, 0), h=-6.6, head=(-38, 20, -15), n=0.06, f=-16, u=-35, l=12, wl=(0.62, 72, 0), tail=(0, 0), fluff=0.54, sq=1.05),
+    R(3.55, 0.05, body=(66, -1, 0), h=-7.4, head=(-38, 21, -15), n=0.05, f=-16, u=-39, l=12, wl=(0.62, 72, 0), tail=(0, 0), fluff=0.54, sq=1.03),
     R(4.15, 0.05, body=(66, 1, 0), h=-7.9, head=(-38, 25, -15), n=0.0, f=-16, u=-43, l=12, wl=(0.6, 67, 0), tail=(-6, 0), fluff=0.47, sq=0.985)),
     add=adds(breath, twitch(0.62, 'r', 20), twitch(0.92, 'l', 16), swims, wag(1.4, 2.9, 15, 4.4), nibbles(1.62, 1.86, 2.1, 2.62, 2.84), twitch(3.2, 'r', 15)),
     story='a dream of swimming: its feet paddle, its tail goes, its beak nibbles; then a sigh')

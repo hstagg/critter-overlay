@@ -2,7 +2,7 @@ extends "res://critters/drawn.gd"
 ## The duckling, drawn: design/studio/duckling_*.py. Its clips are in art/drawn/duckling. The brown duckling and the cygnet are colourings of it.
 
 const ALWAYS := {"": ["puddle"]}   # of splash_play: under it, in that scene alone
-const DREAMS := 0.14                # of the breaths it takes asleep, this many turn into a dream of swimming: about one a half minute
+const DREAMS := 0.08                # of the breaths it takes asleep, this many turn into a dream of swimming: about one a minute
 
 
 func _define() -> void:
