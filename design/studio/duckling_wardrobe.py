@@ -9,6 +9,7 @@ ottsq_wardrobe.py, whose tools and FIT tables it uses (that file says what each 
 Colours and places are today's drawings' (godot/art/wear).
 """
 import functools
+import hashlib
 import importlib
 import math
 from functools import partial
@@ -214,6 +215,29 @@ RAIN = K.Look('#7FBCF5', {}, [('#4F8FD0', ('cap',), lambda q: (np.abs(np.abs(((n
                               ('#4F8FD0', ('cap',), lambda q: (np.abs(q[:, 1] - 48) < 1.1) & (np.degrees(np.arctan2(q[:, 0], q[:, 2])) % 12 < 7))])
 
 
+def sweatband(s, R, f):
+    """All round the head, above the eyes and lower behind: the flat drawing was a bar with two ends."""
+    (cx, cy, cz), r = f['dome']
+    m = r[0] / 60
+    s.group('band', k=1)
+    way, r = unit(v3(0, 1, -0.16)), v3(r) + v3(4, 4, 4) * m
+    y = float(way @ v3(0, f['brow'] - cy, r[2] * 0.8)) + 3 * m
+    s.egg('band', R @ v3(cx, cy, cz), r, R, part='band', rest=((0, 0, 0), (1, 1, 1)), cut=[(way, y + 17 * m, 3.0), (-way, -y, 3.0)])
+
+
+def stripe(f):
+    """The blue line round the middle of it."""
+    (_, cy, _), r = f['dome']
+    m = r[0] / 60
+    way, r = unit(v3(0, 1, -0.16)), v3(r) + v3(4, 4, 4) * m
+    y = float(way @ v3(0, f['brow'] - cy, r[2] * 0.8)) + 3 * m
+    return lambda q: np.abs((q * r) @ way - y - 8.5 * m) < 2.6 * m
+
+
+def banded(f):
+    return dict(hat(sweatband, K.Look('#FFFFFF', {}, [('#7FBCF5', ('band',), stripe(f))]), ['band'])(f))
+
+
 # --- round the neck -------------------------------------------------------------------------------------------------------------------------
 def necklace(build, look, keep, hangs=()):
     """As ottsq_wardrobe.necklace, on a body of ours: `trunk`, eggs (middle, radii) from the neck down."""
@@ -228,6 +252,36 @@ def necklace(build, look, keep, hangs=()):
         it = dict(kind='neck', scene=scene, look=look, anchor=(0, 0, 0), tall=f['tall'])
         return dict(it, low=without(it, hangs)) if hangs else it
     return item
+
+
+TIPS = 18, 36, 54, 70                                                                  # degrees: how far a thing round a turtle's neck tips as the neck comes out
+
+
+def tipped(it, hangs, deg, f):
+    """The same thing round a neck that comes out forwards: its ring tipped, front down and back up, till it goes round the neck, and what hangs from it
+    still hanging straight down."""
+    rx, rz, drop = f['neck']
+
+    def scene(R):
+        s, keep = it['scene'](R)
+        c, Q = R @ v3(0, -drop - 4, 0), R @ rot(0, -deg) @ R.T
+        front = R @ v3(0, -drop - 9, rz + 4)
+        move = c + Q @ (front - c) - front
+        for n in keep:
+            if n not in hangs and deg < TIPS[-1]:                               # under the chin only the front half of it is in sight: the rest is in the shell
+                s.groups[n].forms = [q for q in s.groups[n].forms if (q.c - c) @ R[:, 2] > -6]
+            for q in s.groups[n].forms:
+                if n in hangs:
+                    q.c = q.c + move
+                else:
+                    q.c, q.R = c + Q @ (q.c - c), Q @ q.R
+        for n in [n for n in s.groups if n not in keep]:                        # what it was drawn round
+            del s.groups[n]
+        along = Q @ R[:, 1]
+        s.group('trunk', k=2)
+        s.limb('trunk', c - along * 70, c + along * 45, rz - 3, rz - 3, part='trunk')
+        return s, keep
+    return dict(it, scene=scene)
 
 
 def without(it, hangs):
@@ -414,11 +468,37 @@ def jester(s, R, f, size=1.0):
 
 def sword(s, R, f):
     """Theirs, smaller, on a strap that goes round this body: ours stands out further behind the neck than in front."""
-    W2.sword(0)(s, R, f)
+    W2.sword(0)(s, R, dict(f, blade=0.80 * f.get('blade', 0.92)))
     del s.groups['strap']
     s.group('strap', k=1)
     w, front, back = f['strap']
     loop(s, 'strap', [R @ v3(w * math.cos(q), -f['neck'][2] - 14 + 13 * math.cos(q), (front - back) / 2 + (front + back) / 2 * math.sin(q)) for q in np.linspace(0.09 * math.pi, 1.10 * math.pi, 18)], 2.6, 'strap')      # over the chest only: all the way round, it was a noose on the wing
+
+
+CROWN = dict(tricorn=('cap', 'felt'), cowboy_hat=('crown', 'crown'), viking_helmet=('cap', 'cap'), rain_hat=('cap', 'cap'), pirate_bandana=('cap', 'cap'))
+
+
+def roomy(it, f, group, part):
+    """A hat with a crown high enough for the tuft inside: its tips stood out of the top of every low one."""
+    (cx, cy, cz), r = f['dome']
+
+    def scene(R, first=it['scene']):
+        s, keep = first(R)
+        q = v3((0.80 if part == 'cap' and 'ends' in s.groups else 0.66) * r[0], 0.45 * r[1] + 34, 0.62 * r[2])
+        s.egg(group, R @ v3(cx, cy + 0.55 * r[1], cz - 4), q, R, part=part, rest=((0, 0.55 * r[1], -4), q))
+        s.groups[group].k = max(s.groups[group].k, 8)
+        return s, keep
+    return dict(it, scene=scene, **({'low': roomy(it['low'], f, group, part)} if 'low' in it else {}))
+
+
+def crested(it, f):
+    """The knight's crest ends where the helmet does: it hung on down a round bare head."""
+    def scene(R, first=it['scene']):
+        s, keep = first(R)
+        g = s.groups['plume']
+        g.forms = [q for q in g.forms if (q.c + q.R[:, 1] * q.L) @ R[:, 1] > f['brow'] - 8]
+        return s, keep
+    return dict(it, scene=scene)
 
 
 def low_bow(s, R, f):
@@ -431,7 +511,13 @@ def short_tie(s, R, f):
     """The baby turtle's: its knot out in front of its chin, and short, or all that showed was the tip."""
     import pu_wardrobe as P
     rx, rz, drop = f['neck']
-    P.necktie(s, R, dict(f, neck=(rx, rz + 12, drop + 8)), end=0.5)
+    P.necktie(s, R, dict(f, neck=(rx, rz + 12, drop - 1)))
+    del s.groups['blade']
+    a, F = R @ v3(0, -drop - 8, rz + 18), R @ v3(0, 0, 1)
+    d = unit(0.4 * (R @ v3(0, -1, 0)) + 0.6 * v3(0, -1, 0))
+    s.group('blade', k=1)
+    s.limb('blade', a + d * 5, a + d * 14, 4.5, 8, flat=0.42, near=F, part='blade', rest=((0, 0, 0), 9))
+    s.limb('blade', a + d * 14, a + d * 25, 8, 1.5, flat=0.42, near=F, part='blade', rest=((0, -9, 0), 11))
 
 
 def drape(s, R, centre, r, front, hem, at=(0, 0, 0), k=6):
@@ -445,12 +531,12 @@ def duck_cape(s, R, f):
     s.group('cape', k=16)
     front = lambda d: ((0, 0.12, 1), d)
     s.egg('trunk', R @ v3(0, -90, 4), (42, 26, 34), R)                          # its legs: the hem behind them went across in front of them
-    drape(s, R, (0, -42, -4), (46, 38, 44), front(6), ((0, -1, 0), 24))
-    drape(s, R, (0, -56, -18), (58, 50, 57), front(20), ((0, -1, -0.30), 34))
+    drape(s, R, (0, -42, -4), (46, 38, 44), front(6), ((0, -1, 0), 20))
+    drape(s, R, (0, -56, -18), (58, 50, 57), front(20), ((0, -1, -0.30), 25))
     for x in np.linspace(-1, 1, 7):                                             # the folds stand out at the hem
         a = math.radians(74 * x)
         out = v3(math.sin(a), 0, -math.cos(a))
-        s.limb('cape', R @ (v3(0, -44, -14) + out * v3(48, 0, 46)), R @ (v3(0, -84 + 8 * abs(x), -22) + out * v3(58, 0, 52)), 5, 8, part='fold')
+        s.limb('cape', R @ (v3(0, -44, -14) + out * v3(48, 0, 46)), R @ (v3(0, -76 + 7 * abs(x), -22) + out * v3(58, 0, 52)), 5, 8, part='fold')
     s.group('collar', k=1)
     loop(s, 'collar', ring(R, rx + 1, -drop, rz + 1, 0, 5), 5.4, 'collar')
     p = v3(0, -drop - 20, rz + 5)                                               # its clasp hangs clear of the chin, on two ties: without them the cape was two blue slabs
@@ -472,6 +558,9 @@ def on_folds(q):
 CAPE = K.Look('#4B4C9A', {'collar': '#E9E4F7', 'pin': '#FFD45C'}, [('#FFF0C2', ('cape',), on_folds), ('#E9E4F7', ('pin',), W2.PIN)])
 
 
+EDGE = 62.0                                                                      # how far forward it comes: at 40 only its white edge showed from in front, a band over the shell
+
+
 def shell_cape(z):
     """The turtle's goes over its house, which it never takes off: pinned over the doorway, short at the sides, down to the rim behind. It is hung by
     the middle of the dome, so it stays on the shell whether its head is in or out. z: how big the shell is."""
@@ -483,7 +572,7 @@ def shell_cape(z):
             s.egg('shell', R @ (v3(0, -9, 0) * z), v3(113, 13, 111) * z, R, part='shell')
             r, q = (DOME + 6.0) * z, []
             s.group('cape', k=3)
-            drape(s, R, (0, 0, 0), r, ((0, 0.34, 1), 40 * z), ((0, -1, 0.52), -38 * z))
+            drape(s, R, (0, 0, 0), r, ((0, 0.34, 1), EDGE * z), ((0, -1, 0.52), -38 * z))
             for a in np.linspace(-118, 118, 41):                                # the hem, in waves, where the cloth ends
                 w, y = math.radians(a), 0.0
                 for _ in range(12):                                             # the place on the dome that is also on the cut
@@ -491,12 +580,12 @@ def shell_cape(z):
                     y = 38 * z * math.hypot(1, 0.52) - 0.52 * math.cos(w) * r[2] * c
                     y = max(y, 2.0)
                 q.append(v3(math.sin(w) * r[0] * c, y, -math.cos(w) * r[2] * c) * (1 + 0.018 * math.cos(math.radians(a * 9))))
-            q = [p for p in q if unit(v3(0, 0.34, 1)) @ p < 40 * z]
+            q = [p for p in q if unit(v3(0, 0.34, 1)) @ p < EDGE * z]
             for a, b in zip(q, q[1:]):
                 s.limb('cape', R @ a, R @ b, 5.5 * z, 5.5 * z, part='hem')
             s.group('collar', k=1)                                              # the edge over the doorway
             n, up = unit(v3(0, 0.34, 1)), unit(v3(0, 1, -0.34))
-            d, arc = 40 * z, []
+            d, arc = EDGE * z, []
             for a in np.linspace(-90, 90, 41):
                 way = v3(math.sin(math.radians(a)), 0, 0) + up * math.cos(math.radians(a))
                 A, B, C = ((way / r) ** 2).sum(), (way * n * d / r ** 2).sum(), ((n * d / r) ** 2).sum() - 1
@@ -534,7 +623,7 @@ def shell_sword(z):
             s.group('strap', k=1)
             arc = [on_it(unit(v3(math.sin(q), math.cos(q), 0.02))) * 1.025 for q in np.linspace(-1.62, 1.62, 47)]
             for p, q in zip(arc, arc[1:]):
-                s.limb('strap', at(p), at(q), 3.6 * z, 3.6 * z, part='strap')
+                s.limb('strap', at(p), at(q), 5.2 * z, 5.2 * z, part='strap')
             r = 9.5 * m
             s.group('blade', k=1)
             s.limb('blade', at(a + u * 22 * m), at(a + u * 68 * m), r * z, r * z, flat=0.6, near=side, part='blade', rest=((0, 0, 0), 80))
@@ -706,6 +795,10 @@ def wardrobe(sp, names=None):
         items['knight_helmet']['low'] = barefaced(items['knight_helmet'])
     if names is None or set(names) & set(BORROWED):
         items.update({n: it for n, it in borrowed(f).items() if names is None or n in names})
+    if f['tuft']:
+        items.update({n: roomy(items[n], f, *q) for n, q in CROWN.items() if n in items})
+        if 'knight_helmet' in items:
+            items['knight_helmet'] = crested(items['knight_helmet'], f)
     if f['tuft'] and 'bow_tie' in items:
         items['bow_tie'] = necklace(low_bow, W.BOW, ['bow', 'knot'])(f)
     if SHELLS.get(sp, 1) < 1 and 'necktie' in items:
@@ -715,7 +808,12 @@ def wardrobe(sp, names=None):
         c, r = f['dome']
         items['astronaut_helmet+'] = W2.WITH['astronaut_helmet'](dict(f, dome=(c, tuple(v + 0.8 * f['tuft'] for v in r))))                 # room in it for the tuft
     items.update(F.items(ART[sp], f))
+    if 'sweatband' in items:
+        items['sweatband'] = banded(f)
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
+    if sp in SHELLS:
+        items.update({f'{n}-t{i + 1}': tipped(items[n], hangs, deg, f) for n, hangs in HANGS.items() if n in items for i, deg in enumerate(TIPS)})
+        items.update({f'{n}-low-t{i + 1}': tipped(items[n]['low'], (), deg, f) for n in HANGS if 'low' in items.get(n, ()) for i, deg in enumerate(TIPS)})
     if 'toy_sword' in items:
         items['toy_sword-far'] = items['toy_sword']
     items.update({n + q: v for n, it in list(items.items()) for q, v in it.get('small', {}).items()})
@@ -723,7 +821,7 @@ def wardrobe(sp, names=None):
         items.update(PUDDLE)
     w = Clothes(Things({**items, 'glasses': dict(kind='face', draw=spectacles(dict(skull=f['dome'][1], lens=f['lens'])))}))
     w.floor, w.lows = f['floor'], {}
-    w.tuft, w.reach, w.low_ = f['tuft'], f['neck'][1] + 4, {}
+    w.tuft, w.reach, w.middle, w.low_ = f['tuft'], f['neck'][1] + 4, f['neck'][2] + 4, {}
     w.dome, w.door, w.skull = SHELLS.get(sp), DOOR, f['dome'][1]
     return w
 
@@ -736,9 +834,13 @@ WALL = ('climb', 'climb_slip', 'wall_on', 'wall_off')                           
 AIR = ('held', 'pick_up', 'set_down', 'look_down', 'falling', 'flung', 'let_go', 'thrown', 'tumble', 'fly', 'take_off', 'fly_down', 'dragon_surf-a', 'dragon_ride-a')      # nor here: the game carries it
 
 
-ROOMY = {'mushroom_hat': (1.06, 1.25), 'propeller_cap': (1.12, 1.35), 'mortarboard': (1.08, 1.35), 'party_hat': (1.35, 1.15), 'halo': (1.1, 1.0)}         # on a duckling: how much wider, how much higher
+ROOMY = {'bucket_hat': (1.10, 1.55), 'mushroom_hat': (1.06, 1.25), 'propeller_cap': (1.12, 1.35), 'mortarboard': (1.08, 1.35), 'party_hat': (1.35, 1.15), 'halo': (1.1, 1.0)}         # on a duckling: how much wider, how much higher
 RAISE = {'cherry_clip': 9.0, 'plaster': 8.0, 'flower_clip': 6.0}                    # units
-LONG = ('bandana',)
+LONG = ('bandana', *(f'bandana-t{i}' for i in (1, 2, 3, 4)))
+HANGS = dict(bell_collar=('bell',), heart_tag=('tag',), lucky_charm=('coin',), lei=(), pearl_necklace=(), bead_necklace=(), bubble_scarf=(), scarf=('end',), bandana=('point',), necktie=('blade', 'knot'),
+             bow_tie=('bow', 'knot'))                                             # what goes round a neck, and what of it hangs down
+SOFT = ('hat', 'santa_hat', 'moon_nightcap', 'pirate_bandana', 'baseball_cap', 'visor', 'tricorn', 'cowboy_hat', 'jester_hat', 'viking_helmet', 'sweatband', 'rain_hat')      # hats with an edge over the brow
+CAPS = ('baseball_cap', 'visor')                                                 # from below there is only the underside of the peak: never seen from there
 HOODS = ('frog_hood', 'dino_hood', 'bear_hood')
 BULKY = HOODS + ('disco_headphones', 'headphones', 'flower_bonnet', 'monocle-l', 'monocle-r')      # not worn in the shell: their edges lay across its lip and its paws
 OVER = HOODS + ('disco_headphones', 'headphones', 'flower_bonnet')                               # over the edge of the shell: their near side was cut away by it
@@ -790,9 +892,167 @@ def shrunk(wd, mod, clip, k, r, hid=False):
     return f"@{min(full, round(w / 3) * 3)},{round(0.6 * (1 - float(ramp(neck(mod, clip)[k], 0.40, 0.64))), 1)}" if hid or w < 0.96 * full else ''
 
 
+def frame(r, part):
+    return rot(*r[part][4:7])
+
+
+def angles(R):
+    """yaw, pitch and tilt, as the record writes them (kit_out.record)."""
+    f, u = R[:, 2], R[:, 1]
+    yaw, pitch = math.degrees(math.atan2(f[0], f[2])), math.degrees(math.asin(max(-1.0, min(1.0, f[1]))))
+    flat = rot(yaw, pitch)
+    return [yaw, pitch, math.degrees(math.atan2(u @ flat[:, 0], u @ flat[:, 1]))]
+
+
+def leaning(R, up):
+    """R turned the shortest way until its top points `up`."""
+    a, up = R[:, 1], unit(up)
+    v, c = np.cross(a, up), float(a @ up)
+    if c < -0.999:
+        return R
+    X = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return (np.eye(3) + X + X @ X / (1 + c)) @ R
+
+
+def mended(wd, mod, clip, k, rs):
+    """The record of picture k, with a neck in it if the shell hides it for a moment only: it was off for two pictures as the turtle was picked up."""
+    r = rs[k]
+    if not wd.dome or r.get('neck') or neck(mod, clip)[k] < 0.5:
+        return r
+    a = next((i for i in range(k, max(-1, k - 7), -1) if rs[i].get('neck')), None)
+    b = next((i for i in range(k, min(len(rs), k + 7)) if rs[i].get('neck')), None)
+    if a is None or b is None or b - a > 7:
+        return r
+    t = (k - a) / (b - a)
+    off = [(v3(rs[i]['neck'][:3]) - v3(rs[i]['head'][:3])) * (1 - t if i == a else t) for i in (a, b)]
+    turn = [(q + 180) % 360 - 180 for q in v3(rs[b]['neck'][4:7]) - v3(rs[a]['neck'][4:7])]
+    return dict(r, neck=[*(v3(r['head'][:3]) + off[0] + off[1]), rs[a]['neck'][3], *(v3(rs[a]['neck'][4:7]) + t * v3(turn))])
+
+
+MOUTH = 110.0                                                                     # from the root of its neck to where that comes out of the shell
+
+
+def eased(vs, step):
+    """As high as it was everywhere, and never more than `step` from one picture to the next."""
+    vs = list(vs)
+    for order in (range(1, len(vs)), range(len(vs) - 2, -1, -1)):
+        for i in order:
+            vs[i] = max(vs[i], vs[i - 1 if order.step > 0 else i + 1] - step)
+    return vs
+
+
+def out_of_shell(wd, mod, clip, k, r, rs):
+    """How far what is round a turtle's neck has tipped (0 to 1), and the record to hang it by: from under its chin to round the neck behind its head."""
+    if (clip, 'part') not in wd.lows:
+        wd.lows[clip, 'part'] = eased([max(float(ramp(nk, 1.05, 1.40)), float(ramp(abs(math.sin(math.radians(seen(q, 'head')[4]))), 0.70, 0.95)) * float(ramp(nk, 0.75, 0.95)))
+                                       for nk, q in zip(neck(mod, clip), rs)], 0.22)
+    part = wd.lows[clip, 'part'][k]
+    if not part:
+        return 0.0, r
+    N, H, C, size = frame(r, 'neck'), v3(r['head'][:3]), frame(r, 'chest'), r['head'][3]
+    root = v3(r['chest'][:3]) - C @ (v3(0, 8, 94) * wd.dome)
+    past = np.linalg.norm(H - root) - MOUTH * wd.dome                             # how far out the middle of the head is: nearer than its own size it hides the neck, and the ring shows under its chin
+    under = max(0.0, 0.92 * math.sqrt(max(0.0, size ** 2 - max(0.0, past) ** 2)) - 24 * wd.dome)
+    low = min(1.0, under / (0.46 * size))
+    ring_ = root + unit(H - root) * (MOUTH - 14 * low) * wd.dome + N @ v3(0, wd.middle - under - (9 if wd.dome == 1 else 20) * low * wd.dome, 0)
+    return part * (1 - 0.4 * low), dict(r, neck=[*(v3(r['neck'][:3]) * (1 - part) + ring_ * part), *r['neck'][3:]])
+
+
+def tips(wd, mod, clip, rs):
+    """Which of TIPS it is on every picture (0: none): one for a whole loop that hardly moves, and never a change of one picture's length."""
+    if (clip, 'tips') not in wd.lows:
+        at = [out_of_shell(wd, mod, clip, k, q, rs)[0] * len(TIPS) if q.get('neck') else 0.0 for k, q in enumerate(mended(wd, mod, clip, k, rs) for k in range(len(rs)))]
+        if mod.CLIPS[clip].loop and max(at) - min(at) < 1.3:
+            at = [sum(at) / len(at)] * len(at)
+        out = [round(at[0])]
+        for v in at[1:]:
+            out.append(round(v) if abs(v - out[-1]) > 0.7 else out[-1])
+        wd.lows[clip, 'tips'] = out
+    return wd.lows[clip, 'tips']
+
+
+def round_neck(r, most=1.0):
+    """The duckling's: what is round its neck goes round the line from its body to its head, however it bows."""
+    N, along = frame(r, 'neck'), unit(v3(r['head'][:3]) - v3(r['body'][:3]))
+    off = math.degrees(math.acos(max(-1.0, min(1.0, float(N[:, 1] @ along)))))
+    part = float(ramp(off, 18, 45)) * most
+    if not part:
+        return r
+    return dict(r, neck=[*r['neck'][:4], *angles(leaning(N, N[:, 1] * (1 - part) + along * part))])
+
+
+def ring_of_glass(wd, mod, clip, k, r, rs):
+    """A helmet's ring is where the neck comes in, whichever way the head in it looks."""
+    if not r.get('neck'):
+        return r
+    H, N = v3(r['head'][:3]), frame(r, 'neck')
+    if wd.dome:
+        tip, _ = out_of_shell(wd, mod, clip, k, r, rs)
+        R = N @ rot(0, -55 * tip)
+    else:
+        R = leaning(N, H - v3(r['body'][:3]))
+    return dict(r, head=[*H, r['head'][3], *angles(R)], crown=[*(H + R @ v3(0, wd.skull[1], 0))])
+
+
+def level(r):
+    """The record of a head that does not look up."""
+    yaw, pitch, lean = seen(r, 'head')[4:]
+    return dict(r, head=[*r['head'][:4], *angles(rot(0, 0, lean) @ rot(0, min(pitch, 0.0)) @ rot(yaw))])
+
+
+def opened(r):
+    """The record of a head in a hood, for the hood: side on or nose down it lags a little behind, so that there is still an eye in its opening."""
+    yaw, pitch, lean = seen(r, 'head')[4:]
+    yaw = math.copysign(min(abs(yaw), 48 + 0.35 * (abs(yaw) - 48)), yaw) if 48 < abs(yaw) < 110 else yaw if abs(yaw) <= 48 else math.copysign(180 - (180 - abs(yaw)) * 1.54, yaw)
+    pitch = max(pitch, -12 + 0.4 * (pitch + 12))
+    R = rot(0, 0, lean) @ rot(0, pitch) @ rot(yaw)
+    top = v3(r['crown'][:3]) - v3(r['head'][:3])
+    return dict(r, head=[*r['head'][:4], *angles(R)], crown=[*(v3(r['head'][:3]) + R[:, 1] * np.linalg.norm(top))])
+
+
+def brim(wd, n, yaw, pitch):
+    """The lower edge of a hat, column by column of its picture: how many rows down (0: nothing there), its left and top, and its scale. Kept in out/turtle/wear/edges
+    under the hat's own forms, or every export would draw the hats once more only to measure them."""
+    if (n, yaw, pitch) not in wd.lows:
+        it, f = wd.items[n], None
+        if 'scene' in it:
+            forms = {g: [sorted((k, np.round(v, 4).tolist() if isinstance(v, np.ndarray) else str(v)) for k, v in vars(q).items()) for q in G.forms] for g, G in it['scene'](rot(0, pitch) @ rot(yaw))[0].groups.items()}
+            f = os.path.join(K.HERE, 'out', 'turtle', 'wear', 'edges', hashlib.sha1(repr((forms, K.PX)).encode()).hexdigest()[:20] + '.npy')
+        if f and os.path.exists(f):
+            q = np.load(f)
+        else:
+            im, dx, dy = wd.view(n, yaw, pitch, 1)
+            on = np.asarray(im.getchannel('A')) > 128
+            q = np.array([dx, dy, *np.where(on.any(0), on.shape[0] - on[::-1].argmax(0), 0)], float)
+            if f:
+                os.makedirs(os.path.dirname(f), exist_ok=True)
+                np.save(f, q)
+        wd.lows[n, yaw, pitch] = q[2:], q[0], q[1], K.PX
+    return wd.lows[n, yaw, pitch]
+
+
+def clear(wd, n, r):
+    """How far a flat hat must go up so as not to hide an eye, in units: when the head tips up the eyes come up under the brim."""
+    it = wd.items[n]
+    if not r.get('eyes') or (it['flat'] not in F.ROUND or it['flat'] in ('halo', 'leaf_umbrella') if 'flat' in it else n.split('-')[0] not in SOFT):
+        return 0.0
+    yaw, pitch, x, y, lean, _ = wd.place(n, r)
+    edge, dx, dy, s = brim(wd, n, yaw, pitch)
+    a, k, up = math.radians(lean), r['head'][3] / wd.skull[0], 0.0
+    wide, high = (10.8, 13.4) if wd.dome else (14.0, 17.0)
+    for ex, ey, _, w in r['eyes'].values():
+        ex, ey = ex - x, ey - y
+        ex, ey = ex * math.cos(a) - ey * math.sin(a), ex * math.sin(a) + ey * math.cos(a)          # as the hat has it, before it leans
+        lo, hi = (round((ex + q * wide * k * w - dx) * s) for q in (-1, 1))
+        part = edge[max(0, lo):max(0, hi)]
+        if part.any():
+            up = max(up, (ey + high * k + 1.5 - dy + part.max() / s) * float(ramp(w, 0.25, 0.55)))
+    return min(up, (22.0 if 'flat' in it or n == 'visor' else 14.0) * k)
+
+
 def hung(wd, n, mod, clip, k, rs, left=False):
     """How a thing hangs on picture k of a clip (kit_export.py): (its name, the record to hang it by, its layer, the floor), or None."""
-    r, it = rs[k], wd.items[n]
+    r, it = mended(wd, mod, clip, k, rs), wd.items[n]
     if n == 'puddle':
         return (f'puddle{k}', dict(r, splash=mod.REACH['splash_play'] * (-1 if left else 1)), UNDER, None) if clip == 'splash_play-b' and k in WET else None
     if it['kind'] == 'face':
@@ -805,23 +1065,30 @@ def hung(wd, n, mod, clip, k, rs, left=False):
         n += '-far'
     if it['kind'] == 'globe' and wd.dome and (not r.get('neck') or lidded(mod, list(mod.LOOKS)[0], clip, k, dict(r, crown=[-r['crown'][0], *r['crown'][1:]]) if left else r)):                # it cannot go in by the door with that on
         return None
-    shell = O.out_dir(mod, 'frames', list(mod.LOOKS)[0], clip, 'x3') + f'/{k:03d}-over.png'
     if 'shell' in it:                                                            # on the shell: over whatever of it is laid on last
+        shell = O.out_dir(mod, 'frames', list(mod.LOOKS)[0], clip, 'x3') + f'/{k:03d}-over.png'
         return n, r, TOP if lid(shell) else ON, None
     floor = wd.floor + (10 if wd.dome and n in ('necktie', 'bandana') else 0)     # the longest: a scrap of them lay under a sleeping chin
     if (clip, floor) not in wd.lows:
         ys = [dict(q, neck=q.get('neck') or [0, 999]) for q in rs]
-        wd.lows[clip, floor] = [False] * len(rs) if clip in WALL else under(ys, floor, mod.CLIPS[clip].loop)
+        wd.lows[clip, floor] = [False] * len(rs) if clip in WALL or clip.startswith('dragon_') else under(ys, floor, mod.CLIPS[clip].loop)
     low = wd.lows[clip, floor][k]
     if it['kind'] == 'neck':
         if not r.get('neck') or low and wd.tuft and n in THIN:                # it is lost under a duckling asleep
             return None
         n = n + '-low' if low and n + '-low' in wd.items else n
+        if not wd.dome:
+            r = round_neck(r)
+            n += '-low' if clip == 'dragon_surf-a' and abs(r['neck'][6]) > 110 and n + '-low' in wd.items else ''      # head down, an end would stand up
+        elif n.removesuffix('-low') in HANGS:
+            r, tip = out_of_shell(wd, mod, clip, k, r, rs)[1], tips(wd, mod, clip, rs)[k]
+            n += f'-t{tip}' if tip else ''
         if clip in WALL + AIR:
             return n, r, ON, None
         x, y, *q = r['neck']                                                     # what hangs too low lies on the floor under the front of the neck, it does not go through it
         line = -0.158 * (r['neck'][2] + wd.reach) - 1.5
-        push = min(18.0, max(0.0, line - (y - wd.reaches(n))))                  # first it is pushed up under the chin, and only what is still too low is cut
+        tilted = (wd.reach + 10) * max(0.0, -math.sin(math.radians(seen(r, 'neck')[5])))      # its front comes lower on the screen as the neck tips forward
+        push = min(44.0 if wd.tuft and 'cape' not in n else 28.0 if wd.dome and wd.dome < 1 else 18.0, max(0.0, line - (y - wd.reaches(n) - tilted)))                  # first it is pushed up under the chin, and only what is still too low is cut
         if wd.dome:
             push += 6.0 * max(0, 5 - near(rs, k, lambda i: not rs[i].get('neck')))   # just out of the shell it is still under the chin
         return n, dict(r, neck=[x, y + push, *q]), ON, line
@@ -840,6 +1107,17 @@ def hung(wd, n, mod, clip, k, rs, left=False):
         x, y = mid[0] - r['crown'][0], mid[1] - r['crown'][1]
         x, y = x * math.cos(lean) - y * math.sin(lean), x * math.sin(lean) + y * math.cos(lean)          # as the hat has it, before it leans
         return f"{n},{round(x / 4) * 4},{round(y / 4) * 4},{round(r['chest'][4] / 5) * 5},{round(r['chest'][5] / 8) * 8}", r, HATS, None       # it can be seen in the doorway and against the head, and nowhere else
+    if n.startswith('astronaut_helmet') and it['kind'] != 'globe':
+        r = ring_of_glass(wd, mod, clip, k, r, rs)
+    if n in CAPS and wd.dome:
+        r = level(r)
+    if n in ('dino_hood', 'bear_hood') and abs(r['head'][4]) > 48:
+        r = opened(r)
+    if '@' not in n:
+        if (clip, n, left) not in wd.lows:
+            wd.lows[clip, n, left] = eased([clear(wd, n, level(q) if n in CAPS and wd.dome else q) for q in rs], 4.0)
+        up, a = wd.lows[clip, n, left][k], math.radians(seen(r, 'head')[6])
+        r = dict(r, crown=[r['crown'][0] + up * math.sin(a), r['crown'][1] + up * math.cos(a), *r['crown'][2:]])
     return n, r, TOP if n in STANDS and abs(r['head'][4]) < 60 or wd.dome and n in OVER else HATS, None          # thin things that stand up: with the head in front of the shell, all of them is in front of it
 
 
