@@ -59,6 +59,10 @@ func _put(tex: Texture2D) -> void:
 
 
 func _process(_delta: float) -> void:
+	if DisplayServer.get_name() == "headless":   # nothing is ever drawn there (a test)
+		_let_go()
+		set_process(false)
+		return
 	if _stage == null:
 		if _kept.has(_key):   # another of the same was drawn meanwhile
 			_done(_kept[_key])
@@ -83,7 +87,7 @@ func _process(_delta: float) -> void:
 		_stage._vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		return
 	var img: Image = _stage._vp.get_texture().get_image()
-	if img == null:   # nothing is drawn without a screen (a headless test)
+	if img == null:
 		_let_go()
 		set_process(false)
 		return
