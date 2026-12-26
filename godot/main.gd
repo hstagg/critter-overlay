@@ -1535,6 +1535,10 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "", version := 
 		if key.ends_with(":legendary"):
 			had_legendary = true
 	var first: bool = economy.record_sighting(sp, tier, variant)
+	if first or tier in Economy.LUCKY:
+		# Now, not at the minute's save: when Windows shuts down it ends the app
+		# with no chance to save, and a first panda was gone again (2026-12-26).
+		economy.save()
 	var notes: String = settings.value("world.notes")
 	if notes == "off" or Economy.TIERS.find(tier) < Economy.TIERS.find(notes) or _quiet():
 		return
