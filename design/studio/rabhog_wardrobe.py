@@ -44,10 +44,19 @@ def skull(sp, k=1.0, last=0):
 
 FIT = dict(
     rabbit=dict(head=skull('rabbit'), dome=((0, 0, 0), (61.5, 48.5, 50)), side=61.0, ear=-5.0, brow=24.0, band=(2, -3), peak=(12, 40, -19), blade=0.70, perch=44.0, across=30.0, crown=48.5, neck=(29, 27, 7), chest=(29, 27, 26), tall=0.80, face=(59, 40), flat=45.0, hood=(75, 62, 61), trunk=[((0, -26, 0), (29, 27, 26)), ((0, -48, -16), (38, 38, 34))]),
-    hedgehog=dict(head=skull('hedgehog', SMALL), dome=((0, 5, -7), (62, 53, 52)), side=60.0, ear=-3.0, brow=20.0, band=(10, 1), peak=(15, 38, -16), perch=43.0, across=28.0, crown=40.0, neck=(33, 6, 6), chest=(36, 32, 34), tall=0.62, face=(57, 35), flat=40.0, hood=(81, 69, 64), k=SMALL, bare=skull('hedgehog', SMALL, 1),
-                  around=(34, 27, -20), throat=dict(neck=(33, 15, 6), chest=(36, 32, 17), lie=(24, 24)), back=100, trunk=[((0, -11, -37), (57, 49, 43)), ((0, -40, -32), (50, 46, 44))]),
+    hedgehog=dict(head=skull('hedgehog', SMALL), dome=((0, 5, -7), (62, 53, 52)), side=60.0, ear=-3.0, brow=20.0, band=(10, 1), peak=(15, 38, -16), perch=43.0, across=28.0, crown=40.0, neck=(33, 6, 6), chest=(36, 32, 34), tall=0.62, face=(62, 45), flat=26, hood=(81, 69, 64), k=SMALL, bare=skull('hedgehog', SMALL, 1),
+                  open=-12, around=(34, 27, -20), throat=dict(neck=(33, 15, 6), chest=(36, 32, 17), lie=(24, 24)), back=100, trunk=[((0, -11, -37), (57, 49, 43)), ((0, -40, -32), (50, 46, 44))]),
 )
-FIT['lop'] = {**FIT['rabbit'], 'cap': dict(side=30.0, ear=8.0)}          # no flaps on its aviator cap: the ears that hang there would be cut in two by them
+FIT['lop'] = {**FIT['rabbit'], 'glass': 8, 'cap': dict(side=30.0, ear=8.0)}          # no flaps on its aviator cap: the ears that hang there would be cut in two by them
+
+
+def snouted(head):
+    """The hedgehog's head with its snout, which stands out through the opening of a hood: without it the edge ran across its nose and mouth."""
+    def put(s, R):
+        head(s, R)
+        s.limb('head', R @ v3(0, -10, 17), R @ v3(0, -13, 48), 21, 10.5, part='head')
+        s.egg('head', R @ v3(0, -13.5, 56), (8.5, 7.5, 7.5), R)
+    return put
 
 
 # --- hoods: the whole head, the face looking out ----------------------------------------------------------------------------------------
@@ -57,7 +66,7 @@ def hood(s, R, f, more=None):
     s.egg('hood', R @ v3(0, 0, -5), r, R, part='hood', rest=((0, 0, 0), r), cut=[((0, 0, 1), f['flat'], 3.0)])      # flat in front, or from the side it covers the face
     if more:
         more(s, R, r)
-    s.hollow(['hood'], R @ v3(0, -7, r[2] - 5), (*f['face'], r[2] * 0.95), R, part='in')
+    s.hollow(['hood'], R @ v3(0, f.get('open', -7), r[2] - 5), (*f['face'], r[2] * 0.95), R, part='in')
 
 
 def dino(s, R, f):
@@ -183,9 +192,9 @@ def shut(it):
     return dict(it, scene=scene)
 
 
-def over(build, look, keep):
+def over(build, look, keep, nosed=False):
     """A hat that goes on over the quills: only the face is in its way."""
-    return lambda f: hat(build, look, keep)({**f, 'head': f.get('bare', f['head'])})
+    return lambda f: hat(build, look, keep)({**f, 'head': snouted(f['bare']) if nosed and 'bare' in f else f.get('bare', f['head'])})
 
 
 def necklace(build, look, keep):
@@ -232,12 +241,78 @@ SWEAT = K.Look('#FFFFFF', {'stripe': '#5EA8F2'})
 def astronaut(s, R, f):
     """ottsq_wardrobe2.py's collar, small enough to sit on these necks and shut underneath: theirs hung round a rabbit like a hoop."""
     (cx, cy, cz), r = f['dome']
-    G = max(r[0], r[1]) + 22
+    G = max(r[0], r[1]) + 22 + f.get('glass', 0) * 0.5
     s.group('collar', k=2)
     s.egg('collar', R @ v3(0, cy - G * 0.76, cz), (G * 0.52, 5, G * 0.52), R, part='seal')
-    loop(s, 'collar', ring(R, G * 0.55, cy - G * 0.76, G * 0.55, cz, G * 0.05, n=23), 9, 'collar')
+    loop(s, 'collar', ring(R, G * 0.55, cy - G * 0.76, G * 0.55, cz, G * 0.05, n=23), 6.5, 'collar')
     s.group('button', k=1)
-    s.egg('button', R @ v3(G * 0.30, cy - G * 0.80, cz + G * 0.49 + 8), (5.5, 5.5, 4.5), R, part='button')
+    s.egg('button', R @ v3(G * 0.30, cy - G * 0.80, cz + G * 0.49 + 8), (5, 5, 4.5), R, part='button')
+
+
+def seal(f):
+    """The rim of the hole in the glass that a tall ear stands out through."""
+    def scene(R):
+        s = K.Scene()
+        s.group('head', k=1)
+        s.limb('head', R @ v3(0, -30, 0), R @ v3(0, 9, 0), 14.5, 14.5, flat=0.42, near=R[:, 2])
+        s.group('seal', k=1)
+        loop(s, 'seal', ring(R, 17.5, 0, 9.5, 0, 0, n=23), 3.6, 'seal')
+        return s, ['seal']
+    return dict(kind='neck', scene=scene, look=K.Look('#E8EEF7'), anchor=(0, 0, 0), tall=f['tall'])
+
+
+def eared(head):
+    """The lop's head with its hanging ears: a band goes round under them, and across them it was a bar with two blunt ends."""
+    import rabbit_model as M
+
+    def put(s, R):
+        head(s, R)
+        for sd in (1, -1):
+            for a, b in zip(M.LOP, M.LOP[1:]):
+                s.limb('head', R @ (v3(a) * v3(sd, 1, 1)), R @ (v3(b) * v3(sd, 1, 1)), 13, 13, flat=0.6, near=R @ unit(v3(sd * 0.45, 0.4, 0.85)))
+    return put
+
+
+def under_ears(build, f):
+    """That band on the lop: only as much of it as is between its ears, or a crumb of it stood out behind the far one."""
+    it = build({**f, 'head': eared(f['head'])})
+
+    def scene(R, first=it['scene']):
+        s, keep = first(R)
+        s.groups['band'].forms[:] = [q for q in s.groups['band'].forms if float((R.T @ q.c)[2]) > 8]
+        return s, keep
+    return dict(it, scene=scene)
+
+
+def sealed(r, left, ear, short=11.0):
+    """The record to hang that rim by: where the ear goes through the glass, r being the lifted one, as the glass has it. An ear that is all inside
+    keeps it near its tip: put on and taken off, it blinked at every beat of the ears."""
+    pts = [v3(p) * v3(-1 if left else 1, 1, 1) for p in r['bones']['ear ' + ear]]
+    c, G = np.array(W.seen(r, 'head')[:2]), real(FIT['rabbit'])['bubble'] - 3
+    long = np.cumsum([0.0] + [np.linalg.norm(q - p) for p, q in zip(pts, pts[1:])])
+    along = lambda d: v3([np.interp(d, long, [p[i] for p in pts]) for i in range(3)])
+    ds = np.linspace(4.0, long[-1] - short, 40)
+    d = next((d for d in ds if np.linalg.norm((K.camera() @ along(d))[:2] - c) > G), ds[-1])
+    at, u = along(d), unit(along(min(d + 5, long[-1])) - along(d - 4))
+    return dict(r, neck=[*(round(float(v), 2) for v in at), 13, 0.0, math.degrees(math.asin(np.clip(u[2], -1, 1))), math.degrees(math.atan2(u[0], u[1]))], leans=True)
+
+
+def mostly(rs, k, says, loop):
+    """What says(r) is for most of the five pictures round this one: a thing changed for a single picture blinks."""
+    n = len(rs)
+    near = [rs[(k + d) % n if loop else min(n - 1, max(0, k + d))] for d in (-2, -1, 0, 1, 2)]
+    return sum(bool(says(r)) for r in near) > 2
+
+
+SEALS = {'astronaut_helmet-earl': 'left', 'astronaut_helmet-earr': 'right'}
+
+
+def names(wd, sp):
+    """ottsq_wardrobe.py's, and the rims round the rabbit's ears are pieces of the helmet."""
+    out = {n: q for n, q in W.names(wd, sp).items() if n not in SEALS}
+    if sp == 'rabbit':
+        out['astronaut_helmet'] = [*out['astronaut_helmet'], *SEALS]
+    return out
 
 
 ASTRO = K.Look('#E8EEF7', {'button': '#E4505C', 'seal': '#B4BFD0'})
@@ -271,6 +346,8 @@ def capelet(s, R, f, t=0.0):
     rx, rz, drop = f['neck']
     s.group('cape', k=8)
     for i, a in enumerate(np.linspace(-0.12, math.pi + 0.12, 9)):
+        if 2 < i < 6:                                                    # open in front, over its shoulders: all the way round it was a skirt
+            continue
         n = v3(math.cos(a), 0, math.sin(a))
         p, q = v3(rx * n[0], -drop, rz * n[2]), v3((rx + 17 * (1 - t)) * n[0], -drop - (33 - 5 * abs(n[0])) * (1 - t), (rz + 9 * (1 - t)) * n[2])
         s.limb('cape', R @ p, R @ q, 6.0, 9.0, part='cape', flat=0.6, near=R @ unit(n + v3(0, 0.3, 0.2)), rest=((-44 + 11.0 * i, 22, 0), 34))
@@ -285,7 +362,7 @@ def capelet(s, R, f, t=0.0):
 STEPS = [i / (W.STEPS - 1) for i in range(1, W.STEPS)]                           # from upright to all fours
 
 # The hedgehog's cape over its quills: an egg round its back, in its own measure from the record's `chest` (whose z runs up its spine and y out of its back).
-BACK = dict(at=(0, 21, 0), r=(45, 43, 44), hem=3.0, front=20.0)
+BACK = dict(at=(0, 21, 0), r=(45, 43, 50), hem=-4.0, front=36.0)
 SPOTS = ((8, -14), (30, 12), (-26, 14), (52, -18), (-50, -16), (4, 38), (-8, -44), (34, -46), (-38, -42), (62, 14), (-66, 12))      # its stars: degrees round from its spine, and how far up it
 
 
@@ -316,7 +393,7 @@ def back(f):
     return dict(kind='neck', scene=scene, look=K.Look('#4B4C9A', {}, [('#FFF0C2', ('cape',), starry), ('#E9E4F7', ('cape',), edge)]), anchor=(0, 0, 0), tall=f['tall'])
 
 
-def tucked(it, f, hangs, t, short=0.34, lean=0.62):
+def tucked(it, f, hangs, t, short=0.30, lean=0.15):
     """What hangs down in front of it, for a rabbit on all fours: seen from the side it stood clear of the chest like one more leg, and its end was cut
     off at the floor. It is shorter, and lies back against the chest. A knot behind is seen from behind only: from the side it was a brown crumb."""
     y0 = -f['neck'][2] - 4
@@ -418,8 +495,8 @@ rib = lambda q: ((np.abs(q[:, 0]) < 1.1) | (np.abs((q[:, 1] - np.abs(q[:, 0]) * 
 LEAVES = K.Look('#F59A4A', {'front': '#F2C14E'}, [('#C96F28', ('back',), rib), ('#C9902A', ('front',), rib)])
 
 hoodish = ['hood']
-ITEMS = dict(W.ITEMS, aviator_cap=over(W.aviator, W.AVIATOR, W.LENS), baseball_cap=over(W.cap, W.CAP, ['cap', 'button', 'peak']), bow_tie=necklace(W.bow_tie, W.BOW, ['bow', 'knot']),
-             frog_hood=over(frog, W.HOOD, ['hood', 'eye1', 'eye-1']), dino_hood=over(dino, DINO, PLATES + ['hood']), bear_hood=over(bear, BEAR, ['ear1', 'ear-1', 'hood']),
+ITEMS = dict(W.ITEMS, aviator_cap=over(W.aviator, W.AVIATOR, W.LENS), baseball_cap=over(W.cap, W.CAP, ['cap', 'button', 'peak']), confetti_crown=over(W.crown, W.CROWN, ['points', 'base'] + ['gem%d' % i for i in range(8)]), bow_tie=necklace(W.bow_tie, W.BOW, ['bow', 'knot']),
+             frog_hood=over(frog, W.HOOD, ['hood', 'eye1', 'eye-1'], True), dino_hood=over(dino, DINO, PLATES + ['hood'], True), bear_hood=over(bear, BEAR, ['ear1', 'ear-1', 'hood'], True),
              flower_bonnet=over(bonnet, BONNET, ['ribbon', 'bowl', 'brim'] + ['fl%d' % i for i in range(3)]),
              garden_hat=hat(garden, GARDEN, ['brim', 'crown', 'carrot0', 'top0', 'carrot1', 'top1']), carrot_scarf=necklace(carrot_scarf, CARROT, ['scarf', 'leaf', 'end']),
              scarf=necklace(scarf, SCARF, ['scarf', 'end']), daisy_chain=necklace(daisies, DAISY, ['stem'] + ['d%d' % i for i in range(9)]),
@@ -523,7 +600,7 @@ def real(fit):
     """A FIT in the critter's own units."""
     k = fit.get('k', 1.0)
     r = fit['dome'][1]
-    return dict(fit, bubble=k * (max(r[0], r[1]) + 22), dome=tuple(tuple(k * v for v in q) for q in fit['dome']), crown=k * fit['crown'])
+    return dict(fit, bubble=k * (max(r[0], r[1]) + 22 + fit.get('glass', 0)), dome=tuple(tuple(k * v for v in q) for q in fit['dome']), crown=k * fit['crown'])
 
 
 def theirs(fit):
@@ -539,13 +616,16 @@ def theirs(fit):
     f = {**f, 'trunk': fit['trunk']}
     out['pearl_necklace'] = necklace(duckling_wardrobe.beads(PEARLS, 9.4, ['pearl']), K.Look('#F3ECFA', {}, [('#FFFFFF', None, duckling_wardrobe.SHINE(9.4))]), ['b%d' % i for i in range(PEARLS)])(f)
     out['astronaut_helmet'], out['sweatband'] = hat(astronaut, ASTRO, ['collar', 'button'])(f), hat(sweat, SWEAT, ['band'])(f)
-    out['cowboy_hat'] = pu_wardrobe.brim(out['cowboy_hat'], f)
+    out['cowboy_hat'] = pu_wardrobe.brim(two.ITEMS['cowboy_hat']({**f, 'head': fit.get('bare', fit['head'])}), f)
     out['visor'] = hat(visor, pu_wardrobe.VISOR, ['band', 'peak'])(f)
+    if 'glass' in f:                                                     # the lop
+        out['visor'], out['sweatband'] = under_ears(hat(visor, pu_wardrobe.VISOR, ['band', 'peak']), {**f, 'peak': (14, 41, -32)}), under_ears(hat(sweat, SWEAT, ['band']), f)
     if 'bare' in fit:                                                    # these go on over the quills, or from behind they came up through the crown and the hat was in two pieces
         g = {**f, 'head': fit['bare']}
-        out.update({n: two.ITEMS[n](g) for n in ('viking_helmet', 'knight_helmet', 'tricorn')}, pirate_bandana=duckling_wardrobe.ITEMS['pirate_bandana'](g), sweatband=hat(sweat, SWEAT, ['band'])(g))
+        out.update({n: two.ITEMS[n](g) for n in ('viking_helmet', 'knight_helmet', 'tricorn', 'jester_hat')}, pirate_bandana=duckling_wardrobe.ITEMS['pirate_bandana'](g), sweatband=hat(sweat, SWEAT, ['band'])(g))
         out.update({n: W.standing(duckling_wardrobe.ITEMS[n](g), g) for n in ('santa_hat', 'moon_nightcap')})
     else:
+        out['lucky_charm'] = dict(out['lucky_charm'], upper=out['lucky_charm']['low'])
         for n in ('bandana', 'necktie'):
             out[n] = dict(out[n], steps=[tucked(out[n], f, TUCKED[n], t) for t in STEPS])
         lie = W.necklace(two.cape(0), two.CAPE, two.FOLDS, bare=True)(f)      # on its side it lies on its cape: that is behind it, and only the collar and the clasp before
@@ -579,7 +659,9 @@ def wardrobe(sp, names=None):
         items = {n: it for n, it in items.items() if not n.startswith('toy_sword')}
         items['toy_sword'] = rabhog_sword.item(kind, real(fit).get('tall', 1.0))       # in its paws, on its back or on the ground; or on a red strap, as theirs() has it
     if 'astronaut_helmet' in items:
-        items['astronaut_helmet+'] = two.glass(real(fit))
+        items['astronaut_helmet+'] = two.glass({**real(fit), 'dome': ((0, 0, 0), (real(fit)['bubble'] - 22,) * 3)})
+        if kind == 'rabbit':
+            items.update({n: seal(fit) for n in SEALS})
     w = Clothes({**PLAIN.get(sp, PLAIN['rabbit']), 'glasses': dict(kind='face', draw=spectacles), **items, **({} if names else {n: it for n, it in F.items(kind, real(fit)).items() if n not in items})})
     w.back, w.floor, w.lows, w.middles = fit.get('back', w.back), -999.0, {}, {}
     return w
@@ -633,7 +715,12 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
     if n.split('-')[0] in ('frog_hood', 'dino_hood', 'bear_hood') and abs(r['head'][4]) > 100:      # from behind, a raised paw showed through it as a scrap
         return n, r, E.TOP, None
     if n.startswith('astronaut'):
-        rs = [lifted(e, real(FIT['hedgehog' if hog else 'rabbit']), 0 if n.endswith('+') else LESS[hog]) for e in rs]      # its collar less, or it is over its mouth
+        lop = mod.SPECIES != 'hedgehog' and 'lop' in getattr(mod, '__name__', '')
+        if n in SEALS and lop:
+            return None
+        rs = [lifted(e, real(FIT['hedgehog' if hog else 'lop' if lop else 'rabbit']), 0 if n.endswith('+') or n in SEALS else LESS[hog]) for e in rs]      # its collar less, or it is over its mouth
+        if n in SEALS:
+            return 'astronaut_helmet-earl', sealed(rs[k], left, SEALS[n]), E.ON, None
     if n.startswith('star_cape') and not hog:                            # on its side: over so far, it is lying on it
         side = 'neck' in r and 'flopped' in (c.a, c.b) and abs(W.seen(r, 'neck')[6]) > 20
         if n.endswith('+') and not side:
@@ -656,7 +743,11 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
     else:                                                                # on all fours its neck is set further back in its chest than sitting: a ring round it stood out in front
         rs = [set_back(q, wd.lows[clip]['level'][i] / (W.STEPS - 1)) for i, q in enumerate(rs)]
         r = rs[k]
+    if n == 'lucky_charm' and not hog and mostly(rs, k, lambda q: 'neck' in q and q['neck'][1] < 45, c.loop):               # so low down that the floor cut the coin in half: it is under its chest
+        n += '-9'
     m, r = W.hung(wd, n, mod, clip, k, [q if 'neck' in q else rs[k] for q in rs], left, zoom)
+    if hog and n == 'star_cape' and ('wall' in (c.a, c.b) or mostly(rs, k, lambda q: abs(q['chest'][4]) > 35, c.loop)):             # side on its cape is over its back, and those two ends were two more legs
+        m = f'{n}-{W.STEPS - 1}'
     return m, r, E.ON, -5 if any(f[3] for f in r['feet'].values()) else None
 
 
@@ -667,7 +758,7 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf',), look='common', mod=No
     s = K.PX * zoom
     sh = Image.new('RGBA', (int((box[2] - box[0]) * s), int((box[3] - box[1]) * s)))
     O.paste(sh, O.frame_png(mod, clip, k, look, zoom), r, box, zoom)
-    pieces, top = {**W.names(wd, kind), 'hat': ['hat']}, []
+    pieces, top = {**names(wd, kind), 'hat': ['hat']}, []
     for n in wear:
         turn = left and n in SIDED + F.sided(kind)
         for q in pieces[n]:
