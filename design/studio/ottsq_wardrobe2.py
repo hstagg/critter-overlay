@@ -279,7 +279,7 @@ def cape(t, down=0.0, laid=0.0):
             r = rz - 1.5
             s.limb('chest', up, up + R @ v3(0, -60, 0), r, r, part='chest')
         band = [p + up for p in ring(C, rx + 1, -drop, rz + 1, 0, 5)]
-        if laid and down:                                                       # lying down, only its front: a scrap of it stood up at the nape
+        if laid and down and 'down' in f:                                                       # lying down, only its front: a scrap of it stood up at the nape
             band = band[3:len(band) // 2 - 2]
         loop(s, 'collar', band, 5.2, 'collar')
         s.group('pin', k=1)
