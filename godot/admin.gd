@@ -1861,6 +1861,18 @@ func run_drawn(what: String) -> void:
 				var h = new_one(c + Vector2(140 * (i - 1), 0), ["sit", "walk", "loaf"][i], true, drawn_sp, ["common", "rare", "epic"][i])
 				if h != null and h.critter.has_method("pair_act"):      # not a version that still comes as today's
 					h.critter.wear(drawn_outfit(h.critter.info.wear, i))
+		"sword":
+			var hs := []
+			for i in 3:
+				var h = new_one(c + Vector2(220 * (i - 1), 0), ["sit", "walk", "sit"][i])
+				if h != null and h.critter.has_method("pair_act"):
+					h.critter.wear(["toy_sword"])
+					hs.append(h)
+			if hs.size() == 3:                    # the third wants its paws for something else
+				hs[2].critter.mode_left = INF
+				get_tree().create_timer(4.0).timeout.connect(func():
+					if is_instance_valid(hs[2]) and hs[2].state == "live":
+						hs[2].critter.start_behaviour(hs[2].critter.idles.filter(func(m): return m != "nap" and hs[2].critter.can_do(m))[0], 3.0))
 		"climb":
 			_drawn_swap(true)
 			climb(drawn_sp)
