@@ -142,7 +142,7 @@ func _initialize() -> void:
 		got = run(h, e, e.END - e.LAND + 1.0)
 		clips.append_array(got.clips)
 		check(got.jump < 14.0, "nor after it has landed: %.1f px in a frame" % got.jump)
-		check(["fly", "fly-out", "prance", "hello"].all(func(c): return c in clips), "it plays it all: %s" % [clips])
+		check(["gallop", "gallop-stop", "prance", "hello"].all(func(c): return c in clips), "it plays it all: %s" % [clips])
 		check(e.done and h.track.get_parent() == h.spin and not h.critter.paired, "it is back in its own window")
 		run(h, null, 6.0)
 		check(h.critter.scene == "" and h.critter.mode != "act" or h.critter.act != "", "and lives as usual: %s" % h.critter.mode)

@@ -25,7 +25,7 @@ def clip(name, pose, T, a=None, b=None, **k):
 NEAR = 26.0                                                              # each of its two shuffles
 SHUF = (2.86, 3.30)
 go = lambda t: (NEAR * sum(float(K.ease((t - s) / 0.22)) for s in SHUF), 13 * sum(math.sin(math.pi * min(1.0, max(0.0, (t - s) / 0.22))) for s in SHUF))
-COLD = root(but(SIT, yaw=12.0, hyaw=20.0, chest=(0, 88, 2), head=(0, 126, 22), hpitch=-5.0, broad=1.40, elbow=(1.0, -0.6, 0.2), look=(1.0, -2.5), ear_l=-14.0, ear_r=-14.0, **pair('f', (17, 70, 46), p=-60.0)))
+COLD = root(but(SIT, yaw=12.0, hyaw=20.0, chest=(0, 88, 2), head=(0, 126, 22), hpitch=-5.0, broad=1.40, elbow=(1.0, -0.6, 0.2), look=(1.0, -2.5), ear_l=-14.0, ear_r=-14.0, **pair('f', (16, 57, 50), p=-60.0)))
 WARM = root(but(SIT, yaw=58.0, hyaw=30.0, hpitch=2.0, chest=(0, 95, 9), chest_p=78.0, head=(2, 136, 23), look=(2.0, -1.0), elbow=(1.0, -0.9, 0.2), fl=(20, 74, 92), fr=(-24, 66, 92), fl_p=70.0, fr_p=70.0))
 UP = dict(lean=0.0, hip=(0, 49, -13), chest=(1, 97, 6), head=(2, 141, 24), broad=1.36)
 DOWN = dict(hip=(0, 41, -14), chest=(1, 87, 7), head=(3, 128, 28), broad=1.52)
@@ -36,7 +36,7 @@ def shiver(t):
     """In three bursts, all of it, till the logs catch; its paws rub each other."""
     k = sum(wave(t, a, b, n, 0.08) for a, b, n in ((0.26, 0.66, 5), (0.76, 1.12, 4.5), (1.22, 1.62, 5)))
     r = wave(t, 0.26, 1.62, 5, 0.1)
-    return dict(hip=(1.2 * k, 0, 0), chest=(3.0 * k, 0, 0), head=(3.2 * k, 0, 0), hroll=2.2 * k, ear_l=9 * k, ear_r=-9 * k, fl=(1.5 * k, 4 * r, 0), fr=(1.5 * k, -4 * r, 0))
+    return dict(hip=(1.2 * k, 0, 0), chest=(3.0 * k, 0, 0), head=(3.2 * k, 0, 0), hroll=2.2 * k, ear_l=9 * k, ear_r=-9 * k, fl=(1.5 * k, 7 * r, 3 * r), fr=(1.5 * k, -7 * r, -3 * r))
 
 
 CHEER = root(but(SIT, yaw=18.0, hyaw=26.0, chest=(0, 100, 0), head=(0, 146, 14), hpitch=9.0, mouth=0.6, elbow=(1.0, -0.2, 0.1), **pair('f', (80, 142, 30), p=60.0), **JOY))
@@ -73,8 +73,8 @@ def dozing(t):
 
 
 clip('campfire-doze', lambda t: add(dict(DOZE), dozing(t)), 3.6, 'doze', 'doze', loop=True, fps=10)
-clip('campfire-out', seat([(0, DOZE), (0.24, dict(lid_l=1.0, lid_r=0.25, ear_l=6.0, ear_r=6.0)), (0.38, dict(lid_l=0.15, lid_r=0.15)), (0.62, dict( head=(7, 121, 31), hpitch=-11.0)),      # a peep, one eye just behind the other
-                           (1.04, root(but(SIT, yaw=12.0, hyaw=30.0, lid_l=0.2, lid_r=0.2, look=(3.0, 0.0)))), (1.22, dict(lid_l=0.0, lid_r=0.0)), (1.6, SIT)]), 1.6, 'doze', 'sit', fps=15)
+clip('campfire-out', seat([(0, DOZE), (0.26, dict(lid_l=1.0, lid_r=1.0, ear_l=6.0, ear_r=6.0)), (0.42, dict(lid_l=0.0, lid_r=0.0)), (0.62, dict( head=(7, 121, 31), hpitch=-11.0)),      # a peep, both at once: half a lid on this eye is a flat cut
+                           (1.04, root(but(SIT, yaw=12.0, hyaw=30.0, look=(3.0, 0.0)))), (1.22, dict(lid_l=0.0, lid_r=0.0)), (1.6, SIT)]), 1.6, 'doze', 'sit', fps=15)
 
 ROWS = [('campfire-in', 1), ('campfire', 1), ('campfire-nod', 1), ('campfire-doze', 1), ('campfire-out', 1), ('sit-rest', 1)]
 FLIPS = [(0.0, -1)]

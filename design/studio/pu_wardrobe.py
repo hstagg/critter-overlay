@@ -439,6 +439,9 @@ def wardrobe(sp):
     return w
 
 
+MOVES = lambda sp: ('clips', 'play', 'scenes', 'dragon') + ('gallop',) * (sp == 'unicorn')      # the modules its clips are in
+
+
 def fitted(sp, clip, r, n):
     """The record a neck thing hangs by."""
     if sp == 'panda' and clip in BACK:                                      # so on its back the neck thing always lies over it, and slips down clear of the mouth
@@ -452,7 +455,7 @@ def fitted(sp, clip, r, n):
 
 
 def moment(sp, wd, clip, k, wear, up=62):
-    mod = next(m for m in (importlib.import_module(f'{sp}_{q}') for q in ('clips', 'play', 'scenes', 'dragon')) if clip in m.CLIPS)
+    mod = next(m for m in (importlib.import_module(f'{sp}_{q}') for q in MOVES(sp)) if clip in m.CLIPS)
     rs = O.recs(mod, clip)
     for n in wear:
         if wd.items[n]['kind'] == 'neck':
@@ -558,6 +561,8 @@ class Game(W.Own):
             return pu_swordworn.view(name, self.sp, got, zoom)
         if it['kind'] == 'lens' and pitch:
             return armed(got, it, zoom)
+        if self.sp == 'unicorn' and name == 'devil_horns' and abs(yaw) > 35:   # side on, its own horn is in front of the far one
+            return horned(got, it, yaw, pitch, zoom, 0.12)
         if self.sp == 'unicorn' and it.get('flat') in F.ROUND:
             return horned(got, it, yaw, pitch, zoom)
         if it.get('flat') in F.SPOT and it['flat'] != 'plaster':                # turned to its edge it is never thinner than this: a feather was a needle
@@ -597,7 +602,7 @@ class Game(W.Own):
             licks = clip == 'groom' and 41 <= k <= 55                      # its paw is over its mouth then: the scrap of cheek that hides the smile would hide the paw
             return f'sprig{slide}' + ('s' if p['mouth'] < 0.04 and r.get('eyes') and not licks else ''), r, E.TOP, floor
         if n.startswith('astronaut_helmet') and {c.a, c.b} & {'loaf', 'nap'}:       # its chin down, the globe rests on the floor
-            return n, r, None, floor
+            return n, dict(r, head=[r['head'][0], r['head'][1] + 11.0 * (self.sp == 'unicorn' and c.a == c.b), *r['head'][2:]]), None, floor
         if kind in ('face', 'lens') or n.endswith('+'):
             return n, r
         if self.items[n].get('shapes'):                                         # a cape goes with the body, in a shape for how level it is
@@ -642,7 +647,7 @@ def worn(sp, out, *asked):
     wd, rows = wardrobe(sp), []
     for a in asked:
         clip, wear, every = (a.split(':') + ['1'])[:3]
-        mod = next(m for m in (importlib.import_module(f'{sp}_{q}') for q in ('clips', 'play', 'scenes', 'dragon')) if clip in m.CLIPS)
+        mod = next(m for m in (importlib.import_module(f'{sp}_{q}') for q in MOVES(sp)) if clip in m.CLIPS)
         with O.gate(quiet=True):
             rows.append((f'{clip}   {wear}', [moment(sp, wd, clip, k, wear.split(',')) for k in range(0, len(O.recs(mod, clip)), int(every))]))
     print(W.worn_sheet(rows, out, 2000), len(wd.views), 'views')
@@ -651,7 +656,7 @@ def worn(sp, out, *asked):
 def every(sp, out):
     """Every clip in the first hat, glasses and scarf, four pictures of each: OUT-1.png, OUT-2.png ..."""
     wd, rows = wardrobe(sp), []
-    for m in ('clips', 'play', 'scenes', 'dragon'):
+    for m in MOVES(sp):
         mod = importlib.import_module(f'{sp}_{m}')
         for c in mod.CLIPS:
             if c != 'look_at_cursor':

@@ -14,20 +14,22 @@ extends Node
 
 const Region := preload("res://region.gd")
 
-const STAGE := Vector2(620, 372)       # px at zoom 1
+const STAGE := Vector2(640, 360)       # px at zoom 1
 const MOST := 1.25                     # the zoom the stage stops growing at
-const FLOOR := 338.0                   # its floor, from the top
+const FLOOR := 326.0                   # its floor, from the top
 const GLINT := 0.7                     # s: the star before it
-const FLIGHT := 2.68                   # twice through the gallop
-const DROP := 0.86                     # and then the clip that brings it down
-const LAND := GLINT + FLIGHT + DROP
-const REAR := GLINT + FLIGHT + 1.4     # when it goes up on its hind legs
+const FLIGHT := 3.2                    # eight strides of its gallop
+const LAND := GLINT + FLIGHT + 0.16    # its front hooves come down on the floor, braking
+const REAR := GLINT + FLIGHT + 0.95    # when it goes up on its hind legs
 const END := REAR + 2.8
-const CLIPS := ["fly", "fly", "fly-out", "prance", "hello"]
-# Where its hooves are: s from the start of the flight, px from the left, px over the floor, how big.
-const WAY := [[0.0, 56, 300, 0.16], [0.54, 100, 263, 0.34], [1.07, 168, 209, 0.56], [1.61, 250, 146, 0.78], [2.14, 332, 89, 0.94], [2.68, 408, 42, 1.0], [3.2, 468, 11, 1.0], [3.54, 500, 0, 1.0]]
+const CLIPS := ["gallop", "gallop", "gallop", "gallop", "gallop", "gallop", "gallop", "gallop", "gallop-stop", "prance", "hello"]
+const PICTURES := 30.0                 # of the gallop, a second: it moves on with each one, so a hoof that is down stays where it is
+# Where its hooves are: s from the start of the flight, px from the left, px over the floor, how big. The first and the last row are only for
+# the curve. The times are such that it goes as fast as its legs do (unicorn_gallop.py SPEED, times how big it is).
+const WAY := [[-0.4, 35, 281, 0.11], [0.0, 50, 272, 0.2], [0.4, 70.8, 259.8, 0.306], [0.8, 99, 241, 0.416], [1.2, 135.1, 213.9, 0.542], [1.6, 179.3, 177.1, 0.679],
+	[2.0, 232.3, 130.6, 0.814], [2.4, 295.6, 77.7, 0.927], [2.8, 371.5, 27.8, 0.992], [3.2, 461, 0, 1.0], [3.6, 555, 0, 1.0]]
 const TIP := 0.8                       # how much of the road's slope it tips with
-const HOME := 500.0                    # where it lands
+const HOME := 520.0                    # where it comes to a stand
 const ROAD := ["#FF9DB5", "#FFC59A", "#FFE9A0", "#A9EBC0", "#9FD0FF", "#C9A9FF"]
 const LIFE := 1.25                     # s a piece of the road lasts
 const WIDE := 30.0
@@ -44,6 +46,7 @@ var back := Paint.new()                # behind it: the road
 var front := Paint.new()               # over it: the stars
 var dust := []                         # [born, x, y, vx, vy, size, colour, life]
 var hole := Rect2(-1, -1, 0, 0)
+var braked := false
 var done := false
 
 
@@ -107,9 +110,7 @@ func _process(delta: float) -> void:
 		c.mode = "act"
 		c.goal = INF
 		c.todo = CLIPS.duplicate()
-		c._start("fly", t - GLINT)
-		c.from_lift = -c.info.clips["fly-out"].way.y * c.unit()      # as high as the clip that brings it down begins
-		c.lift = c.from_lift
+		c._start("gallop", t - GLINT)
 		holder.visible = true
 	_put(t - GLINT)
 	_glow(smoothstep(LAND, LAND + 0.7, t))
@@ -133,9 +134,7 @@ func finish() -> void:
 			host.spin.move_child(tr, 0)
 		var c = host.critter
 		c.paired = false
-		if t < LAND:
-			c.from_lift = 0.0            # caught on its way down
-			c.lift = 0.0
+		if t < LAND:                     # caught on its way down
 			c.todo.clear()
 			c._end_scene()
 		_glow(1.0)
@@ -162,14 +161,14 @@ func _hole() -> void:
 
 static func spot(s: float) -> Vector3:
 	# Smoothly through WAY: x, y, how big.
-	s = clampf(s, 0.0, WAY[-1][0])
-	var i := 0
-	while i < WAY.size() - 2 and s >= WAY[i + 1][0]:
+	s = clampf(s, 0.0, WAY[-2][0])
+	var i := 1
+	while i < WAY.size() - 3 and s >= WAY[i + 1][0]:
 		i += 1
 	var u: float = (s - WAY[i][0]) / (WAY[i + 1][0] - WAY[i][0])
 	var p := []
 	for j in [i - 1, i, i + 1, i + 2]:
-		var q: Array = WAY[clampi(j, 0, WAY.size() - 1)]
+		var q: Array = WAY[j]
 		p.append(Vector3(q[1], q[2], q[3]))
 	return 0.5 * (2.0 * p[1] + (p[2] - p[0]) * u + (2.0 * p[0] - 5.0 * p[1] + 4.0 * p[2] - p[3]) * u * u + (3.0 * p[1] - p[0] - 3.0 * p[2] + p[3]) * u * u * u)
 
@@ -180,25 +179,26 @@ func _on_stage(x: float, y: float) -> Vector2:
 
 func _put(s: float) -> void:
 	# The unicorn on its road, s seconds into the flight.
-	var p := spot(s)
-	var size := p.z
-	var lean := 0.0
-	if s < FLIGHT:
-		var q := spot(s + 0.06)
-		lean = -TIP * atan2(q.y - p.y, maxf(1.0, q.x - p.x))
-	else:                                # still on the road, right down to its end
-		var q := spot(FLIGHT + 0.06) - spot(FLIGHT)
-		lean = -TIP * atan2(q.y, q.x) * (1.0 - smoothstep(0.0, DROP, s - FLIGHT))
 	var c = host.critter
-	var feet := _on_stage(p.x, p.y)
-	if s < FLIGHT + DROP + 0.1:
+	var on_road: bool = not braked and c.cur != "gallop-stop" and s < FLIGHT + 0.5
+	var p := spot(floorf(s * PICTURES + 0.01) / PICTURES)
+	var feet := _on_stage(p.x, maxf(0.0, p.y))
+	var lean := 0.0
+	if on_road:
+		var q := spot(s + 0.06) - spot(s)
+		lean = -TIP * atan2(q.y, maxf(1.0, q.x))
 		c.position.x = at.x + feet.x
-		host.y = at.y + feet.y + c.lift
+		host.y = at.y + feet.y
 	else:
+		if not braked:                   # its last clip moves it itself, from where the road ends
+			braked = true
+			c.position.x += at.x + _on_stage(WAY[-2][1], 0.0).x - c.from_x
+			c.from_x = at.x + _on_stage(WAY[-2][1], 0.0).x
+			host.y = at.y + FLOOR * k
 		feet = Vector2(c.position.x, host.y) - at       # on its own feet
-	size *= smoothstep(-0.05, 0.2, s) if s < 0.2 else 1.0
-	var from := Vector2(0.0, host.foot_drop - (c.lift if s < FLIGHT + DROP + 0.1 else 0.0))
-	holder.transform = Transform2D(lean * way, Vector2.ONE * maxf(0.01, size), 0.0, feet) * Transform2D(0.0, -from)
+	host.track.position.x = -c.position.x               # it was put there before it was moved here
+	var size := p.z * smoothstep(-0.05, 0.2, s)
+	holder.transform = Transform2D(lean * way, Vector2.ONE * maxf(0.01, size), 0.0, feet) * Transform2D(0.0, Vector2(0.0, -host.foot_drop))
 
 
 func _glow(a: float) -> void:
@@ -218,13 +218,13 @@ func _scatter() -> void:
 	for i in 34:                         # and as it lands
 		var a := PI * (i + randf()) / 34.0
 		var v := randf_range(70, 175)
-		dust.append([LAND, HOME + 4.0 + 26.0 * cos(a), 6.0, v * cos(a) * 1.15, v * sin(a) * 0.95, randf_range(2.6, 6.5), Color(STARS.pick_random()), randf_range(0.6, 1.15)])
+		dust.append([LAND, HOME - 6.0 + 26.0 * cos(a), 6.0, v * cos(a) * 1.15, v * sin(a) * 0.95, randf_range(2.6, 6.5), Color(STARS.pick_random()), randf_range(0.6, 1.15)])
 
 
 func _draw_back(on: Node2D) -> void:
 	# The road, from its oldest piece to a body's length ahead of its hooves, in one go: its six colours, and a soft edge each side.
 	var s := t - GLINT
-	var to := minf(s + 0.12 + 0.42 * spot(s).z, FLIGHT + DROP - 0.03) if s > 0.0 else 0.0
+	var to := minf(s + 0.12 + 0.42 * spot(s).z, FLIGHT) if s > 0.0 else 0.0
 	var pts := PackedVector2Array()
 	var cols := PackedColorArray()
 	var idx := PackedInt32Array()
@@ -260,6 +260,7 @@ func _draw_back(on: Node2D) -> void:
 		q += 1.0 / 60.0
 	if idx.size() > 0:
 		RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), idx, pts, cols)
+	_ring(on, PI)
 	var h := _alight()
 	if h.z > 0.02:                       # the light round its horn is behind it: over its face it was a grey veil
 		_halo(on, Vector2(h.x, h.y), 44.0 * k * h.z)
@@ -277,14 +278,8 @@ func _alight() -> Vector3:
 func _draw_front(on: Node2D) -> void:
 	var g := pow(sin(PI * clampf(t / (GLINT + 0.45), 0.0, 1.0)), 1.5)
 	if g > 0.02:                         # the glint it comes out of
-		_flare(on, _on_stage(WAY[0][1], WAY[0][2] + 8.0), 30.0 * k * g, 0.5 * t)
-	var v := (t - LAND) / 0.55
-	if v > 0.0 and v < 1.0:              # the ring as it lands
-		var ring := PackedVector2Array()
-		var r := (20.0 + 92.0 * (1.0 - (1.0 - v) * (1.0 - v))) * k
-		for i in 49:
-			ring.append(_on_stage(HOME + 6.0, 0.0) + Vector2(cos(TAU * i / 48.0), 0.24 * sin(TAU * i / 48.0)) * r)
-		on.draw_polyline(ring, Color(1.0, 0.95, 0.77, 0.9 * (1.0 - v)), 4.0 * k * (1.0 - v) + 1.0, true)
+		_flare(on, _on_stage(WAY[1][1], WAY[1][2] + 8.0), 30.0 * k * g, 0.5 * t)
+	_ring(on, 0.0)
 	for d in dust:
 		var a: float = (t - d[0]) / d[7]
 		if a > 0.0 and a < 1.0:
@@ -293,7 +288,19 @@ func _draw_front(on: Node2D) -> void:
 			_star(on, _on_stage(d[1] + d[3] * s, maxf(3.0, y)), d[5] * k * sin(PI * minf(1.0, a * 1.15 + 0.12)) * (0.8 + 0.2 * sin(20.0 * t + d[1])), Color(d[6], 1.0 - a * a * a), 0.30, 0.0)
 	var h := _alight()
 	if h.z > 0.02:
-		_flare(on, Vector2(h.x, h.y), 30.0 * k * h.z, 0.35 * t)
+		_flare(on, Vector2(h.x, h.y), 25.0 * k * h.z, 0.35 * t)
+
+
+func _ring(on: Node2D, from: float) -> void:
+	# Half the ring as it lands: the far half is behind it.
+	var v := (t - LAND) / 0.55
+	if v > 0.0 and v < 1.0:
+		var pts := PackedVector2Array()
+		var r := (20.0 + 92.0 * (1.0 - (1.0 - v) * (1.0 - v))) * k
+		for i in 25:
+			var a := from + PI * i / 24.0
+			pts.append(_on_stage(HOME - 4.0, 0.0) + Vector2(cos(a), 0.24 * sin(a)) * r)
+		on.draw_polyline(pts, Color(1.0, 0.95, 0.77, 0.9 * (1.0 - v)), 4.0 * k * (1.0 - v) + 1.0, true)
 
 
 func _horn(c) -> Vector2:
@@ -301,7 +308,7 @@ func _horn(c) -> Vector2:
 	var f: int = c._frame()
 	var h: PackedFloat32Array = c.info.clips[c.cur].head.slice(f * 7, f * 7 + 7)
 	var a := deg_to_rad(h[5])             # its nose up
-	var up := Vector2(24.0 * cos(a) - 96.0 * sin(a), 96.0 * cos(a) + 24.0 * sin(a))
+	var up := Vector2(32.0 * cos(a) - 86.0 * sin(a), 86.0 * cos(a) + 32.0 * sin(a))
 	return Vector2((h[0] + up.x) * c.face_shown, -h[1] - up.y) * c.unit()
 
 
