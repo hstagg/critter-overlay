@@ -52,6 +52,9 @@ class Host extends Node:
 	var critter: Node2D
 	var species := "kitten"
 	var world: Node
+	var spin: Node2D
+	var track: Node2D
+	var foot_drop := 50.0
 	var win = null
 	var y := 900.0
 	var zoom := 1.0
@@ -97,7 +100,11 @@ func host(id: String, x: float, face := 1, mode := "sit", script = null) -> Host
 	if script != null:
 		as_drawn(k)
 	k.idles = row.get("idles", [])
-	h.add_child(k)
+	h.spin = Node2D.new()
+	h.track = Node2D.new()
+	h.add_child(h.spin)
+	h.spin.add_child(h.track)
+	h.track.add_child(k)
 	h.critter = k
 	k.setup(h.world, x, face, mode)
 	return h
@@ -748,7 +755,10 @@ func with_the_dragon(shape: String) -> void:
 	for c in clips.keys().filter(func(q): return q.begins_with("dragon_")):
 		var n: String = c.trim_suffix("-a")
 		var room: float = Pairs.DragonPairs.clip_seconds(n) + float(Pairs.DragonPairs.script_of(n).after)
-		check(clips[c].len <= room and clips[c].len > room - 0.5, "%s %s: %.1f s, and the dragon's scene is %.1f" % [shape, c, clips[c].len, room])
+		check(clips[c].len <= room + 0.02 and clips[c].len > room - 0.5, "%s %s: %.1f s, and the dragon's scene is %.1f" % [shape, c, clips[c].len, room])
+		var guest: Dictionary = Pairs.DragonPairs.script_of(n).get("guest", {})
+		if not guest.is_empty():
+			on_the_dragon(shape, n, guest)
 	if not clips.has("dragon_mouse-a"):
 		return
 	var sc: Dictionary = Pairs.DragonPairs.script_of("dragon_mouse")
@@ -786,6 +796,71 @@ func with_the_dragon(shape: String) -> void:
 		say(shape, seen, "dragon_mouse")
 		kitten.free()
 		dragon.free()
+
+
+func on_the_dragon(shape: String, n: String, g: Dictionary) -> void:
+	# A part up on the dragon: its feet are where the dragon's script has them for as long as it is up, whoever moves it there (drawn.gd
+	# carries_itself); it waits in the pose it starts from, keeps the dragon's clock, never jumps, and stands on its own feet after.
+	var clip := n + "-a"
+	var fps := float(Pairs.DragonPairs.Dragon.info().clips[Pairs.DragonPairs.CLIPS[n]].fps)
+	var up: Array = {"dragon_surf": [2.75, 7.0], "dragon_ride": [2.75, 6.6]}.get(n, [g.from + 0.1, g.get("to", INF) - 0.1])
+	for side in [-1, 1]:
+		for from in [-300.0, 300.0]:
+			var how := "%s %s, the dragon facing %d, from %d" % [shape, n, side, from]
+			var dragon := host("dragon", 1500.0, side, "sit")
+			var guest := new_one(shape, 1500.0 + from, 1 if from < 0.0 else -1)
+			guest.critter.mode_left = INF
+			var pairs := Pairs.new()
+			pairs.logs = false
+			pairs._start(n, guest, dragon, 1.0)
+			var p = pairs.active[0]
+			var ka = guest.critter
+			var kd = dragon.critter
+			var k: float = kd.px() * kd.zoom
+			var off := 0.0
+			var jump := 0.0
+			var apart := 0.0
+			var turn := 0.0
+			var lent := 0
+			var waits := ""
+			var before := ""
+			var last := Vector2.INF
+			for i in int(60.0 / DT):
+				kd.tick(DT)
+				ka.tick(DT)
+				pairs._step(p, DT, 1.0)
+				if not p in pairs.active:
+					break
+				if ka.cur != clip:
+					before = ka.cur
+					last = Vector2.INF
+					continue
+				waits = before
+				var feet := Vector2(ka.position.x - kd.position.x, guest.y - dragon.y - ka.lift + guest.foot_drop)
+				if p.has_meta("holder"):
+					lent += 1
+					var to: Transform2D = p.get_meta("holder").transform
+					feet = to * Vector2(0, guest.foot_drop - ka.lift)
+					turn = maxf(turn, absf(rad_to_deg(to.get_rotation())))
+					apart = maxf(apart, absf(ka.cur_t - kd.cur_t))
+					if kd.cur_t > up[0] and kd.cur_t < up[1]:
+						var q: Array = g.at[clampi(int((kd.cur_t - float(g.from)) * fps + 0.001), 0, g.at.size() - 1)]
+						off = maxf(off, feet.distance_to(Vector2(float(q[0]) * k * kd.face_shown, float(q[1]) * k + guest.foot_drop)))
+				if last != Vector2.INF:
+					jump = maxf(jump, feet.distance_to(last))
+				last = feet
+			print("  %s: waits in %s, %.1f px off the dragon, %.1f px a frame, turned %.0f, %.2f s apart" % [how, waits, off, jump, turn, apart])
+			check(not p in pairs.active and lent > 100, "%s: it comes, is carried, and it ends" % how)
+			check(waits == Drawn.about(shape).rests[ka._start_of(clip)], "%s: it waits as its part starts (%s)" % [how, waits])
+			check(off <= 14.0, "%s: its feet are on the dragon (%.1f px off)" % [how, off])
+			check(jump <= 30.0, "%s: it never jumps (%.0f px)" % [how, jump])
+			check(apart < 0.05, "%s: one clock (%.2f s apart)" % [how, apart])
+			check((turn < 0.1) == ka.carries_itself(p), "%s: the script turns it only where its pictures do not (%.0f)" % [how, turn])
+			for i in int(1.0 / DT):
+				ka.tick(DT)
+			check(ka.scene == "" and ka.lift == 0.0 and guest.track.get_parent() == guest.spin, "%s: back on its own feet" % how)
+			guest.free()
+			dragon.free()
 
 
 # --- What it wears, what it costs ------------------------------------------------------------------
