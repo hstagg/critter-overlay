@@ -174,7 +174,7 @@ func _new(ask: Dictionary) -> Dictionary:
 	w.pages.book = load(LAYOUTS[ask.layout]).new(w)
 	w.pages.book.here = func(): return true
 	root.add_child(w)
-	w.size = Vector2i(1100, 760)
+	w.size = Vector2i(int(ask.get("wide", 1100)), 760)   # `wide`: a maximised window's shape
 	w.borderless = true
 	w.gui_embed_subwindows = true   # an open list is in its picture
 	w.position = AWAY

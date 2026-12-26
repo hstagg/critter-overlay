@@ -91,6 +91,7 @@ func _process(_delta: float) -> void:
 		_line.erase(self)
 		_drawing += 1
 		_stage = Stage.make(_p.act, _who, _px.x, _px.y, _p.who.size() > 1)
+		_stage.promised = Book.flag_of(_p)
 		_stage.modulate.a = 0.0
 		if not _got:
 			_stage.shade(_dusk)

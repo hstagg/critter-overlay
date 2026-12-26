@@ -190,8 +190,54 @@ func _layout(called: String, script: String) -> void:
 		check(book.id == "" and same(listed(), ids(Book.find(got, {"words": "nap"}))), "%s: typed words put the cards found in the open page's place" % called)
 		book._field.grab_focus()
 		check(book.escape() and not book._asked(), "%s: Esc empties Find first" % called)
+		await process_frame
+		await process_frame
 		await press("page:" + fresh[0].id, called)
 		check(book.escape() and book.id == "" and not book._at_front(), "%s: and from a page goes back to the cards" % called)
+		# Esc is one step at a time from a page found by typing, too.
+		book.by = {"words": "nap"}
+		book.id = fresh[0].id
+		w.rebuild(false)
+		await process_frame
+		book._field.grab_focus()
+		check(book.escape() and book.id == "" and book.by == {"words": "nap"}, "%s: Esc from a page found by typing goes back to those found: %s" % [called, book.by])
+		await process_frame
+		book._field.text = ""
+		book._field.text_changed.emit("")
+		await process_frame
+		await process_frame
+		check(not book._asked() and tagged("every") == null and not book._at_front(), "%s: Find emptied, it is every page again" % called)
+		# Back finds the cards where they were, but not at another lot's place.
+		for other in [false, true]:
+			book.by = {}
+			book.id = ""
+			book._list_y = 300
+			w.rebuild(false)
+			await process_frame
+			await process_frame
+			book._list_y = 300
+			book._open(fresh[0].id)
+			await process_frame
+			if other:
+				await press("pick:2", called)
+			book._back()
+			check(book._list_y == (0 if other else 300), "%s: back to the cards%s: %d" % [called, ", others by now, at their top" if other else " where they were", book._list_y])
+			await process_frame
+		# A wider window (maximised) has the cards fill the book, as many on each side.
+		var was: Vector2i = w.size
+		book.by = {}
+		for wide in [1100, 1400, 1900]:
+			w.size = Vector2i(int(wide * w.content_scale_factor), was.y)
+			for i in 4:
+				book.tend(0.1)
+				await process_frame
+			var on_it: Array = book._lines.filter(func(l): return l.has("page"))
+			var right: float = on_it.map(func(l): return l.x + l.wide).max()
+			check(absf(right - book._room) < book._across + 1.0 and book._across % 2 == 0 and absf(book._room - (wide - 348.0)) < 2.0 and w.overflow() == 0, "%s: %d wide, the cards fill it: %d of %d, %d to a row, %d over" % [called, wide, right, book._room, book._across, w.overflow()])
+		w.size = was
+		for i in 4:
+			book.tend(0.1)
+			await process_frame
 		check(book.escape() and book._at_front() and not book.escape(), "%s: then to the first page, and only then shuts the window" % called)
 	elif book._opens():
 		check(book.escape() and book.id == "" and not book.escape(), "%s: Esc goes back to the cards, and only then shuts the window" % called)

@@ -33,6 +33,9 @@ var _across := 4                   # cards to a row
 var _tall := 146                   # px a card is high
 var _room := 752.0                 # px they have across, the scroll bar left out
 var _wall_y := 0                   # where the cards were when a page was opened from them
+var _wall_for := {}                # and what they were cut down to
+var _across_page := 788.0          # px the page was laid out for: a maximised window has more
+var _wider := 0.0                  # s the window has had another width
 var _says: HBoxContainer = null    # what the cards are cut down to, over them
 var _sc: ScrollContainer = null
 var _now_for := []                 # who was out when "You could see now" was last laid out
@@ -55,10 +58,19 @@ func _beside() -> bool:
 func build(body: VBoxContainer) -> void:
 	_says = null
 	if fronted:
-		_across = 1 if _beside() else 4
+		_across_page = _page_wide()
+		_room = 217.0 if _beside() else _across_page - 36.0
+		_across = 1 if _beside() else _to_a_row()
 		_tall = 56 if _beside() else 146
-		_room = 217.0 if _beside() else 752.0
 	super(body)
+
+
+func _page_wide() -> float:
+	return maxf(788.0, floorf(w.size.x / w.content_scale_factor) - w.SIDE_W - 80)
+
+
+func _to_a_row() -> int:
+	return 2 * maxi(2, int((_across_page - 36.0) / 380.0))   # as many on either page of the book
 
 
 func turn_to(page: String) -> void:
@@ -112,6 +124,8 @@ func _first_page() -> Control:
 	who.add_child(UI.label("What each critter does", 14, K.c.ink, 600, true))
 	who.add_child(_filters())
 	out.add_child(who)
+	if ways == null:   # an empty book has no Every page button to do the same
+		top.get_child(0).focus_mode = Control.FOCUS_ALL
 	return out
 
 
@@ -136,7 +150,7 @@ func _new_and_now() -> Control:
 	var fresh := Book.find(seen(), {"seen": "new"})
 	var now := _could_now()
 	var n: int = _across if now[1].is_empty() else 2
-	var wide := floorf((788.0 - GAP * (_across - 1)) / _across)
+	var wide := floorf((_across_page - GAP * (_across - 1)) / _across)
 	var parts := []
 	if not fresh.is_empty():
 		n = mini(n, fresh.size())
@@ -278,12 +292,12 @@ func _top() -> Control:
 			_wall_y = 0
 			if fronted:
 				id = ""
-			if front or (by.keys() != ["words"] and _asked()):   # Find looks in the whole book, whatever was picked
-				by = {"words": t}
+			if front or t == "" or by.keys() != ["words"] or not is_instance_valid(_sc):   # Find looks in the whole book, whatever was picked
+				by = {"words": t} if t != "" else {}
 				_list_y = 0
 				w.rebuild.call_deferred(false)
 				return
-			by = {"words": t} if t != "" else {}
+			by = {"words": t}
 			_list_y = 0
 			_lay_lines(_in_list())
 			_sc.scroll_vertical = 0
@@ -299,8 +313,11 @@ func _top() -> Control:
 
 
 func escape() -> bool:
-	# Esc empties Find; on an open page it goes back to the cards, and from
-	# them to the first page.
+	# Esc goes back from an open page to the cards it was among; there it
+	# empties Find, and then goes to the first page.
+	if _beside():
+		_back()
+		return true
 	if super():
 		return true
 	if not _opens() or (id == "" and (_at_front() or not fronted)):
@@ -313,9 +330,12 @@ func escape() -> bool:
 
 
 func _back() -> void:
-	# To the cards as they were left.
+	# To the cards as they were left; from the top, if they are others by now.
+	var on := w.gui_get_focus_owner()
+	if on != null and on != _field:   # the keyboard stays on the page's card
+		on.set_meta("book", "page:" + id)
 	id = ""
-	_list_y = _wall_y
+	_list_y = _wall_y if by == _wall_for else 0
 	w.rebuild(false)
 
 
@@ -327,6 +347,7 @@ func _opens() -> bool:
 func _open(page: String) -> void:
 	if id == "":
 		_wall_y = _list_y
+		_wall_for = by.duplicate()
 		_list_y = 0
 	id = page
 	w.rebuild(false)
@@ -385,13 +406,13 @@ func _filters() -> Control:
 	faces.add_theme_constant_override("h_separation", 0)
 	faces.add_theme_constant_override("v_separation", 4)
 	var kinds := _kinds()
-	var wide := clampi(788 / maxi(kinds.size(), 1), 62, 70)   # one row to a dozen kinds, then two
+	var wide := clampi(int(_across_page) / maxi(kinds.size(), 1), 62, 70)   # one row to a dozen kinds, then two
 	for sp in kinds:
 		var b := _small_face(sp)
 		b.custom_minimum_size.x = wide
 		faces.add_child(b)
 	# Its height from the start: a flow knows it only once it has been laid out.
-	var lines := ceili(float(kinds.size()) / (788 / wide))
+	var lines := ceili(float(kinds.size()) / (int(_across_page) / wide))
 	faces.custom_minimum_size.y = lines * FACE + (lines - 1) * 4
 	return faces
 
@@ -429,6 +450,14 @@ func _small_face(sp: String) -> Button:
 	_lay(b, v, 0)
 	b.pressed.connect(func(): _ask("critter", "" if on else sp))
 	return b
+
+
+func _focus_again(body: Control, key: String, ring: bool) -> void:
+	# The keyboard's card may be out of sight: the cards don't jump to it.
+	var y := _list_y
+	super(body, key, ring)
+	if id == "" and is_instance_valid(_sc):
+		_sc.scroll_vertical = y
 
 
 func _wall() -> Control:
@@ -668,7 +697,9 @@ func _title(l: Dictionary) -> Control:
 	var note := UI.label(l.note, 13, c.ink2, 700)
 	for ch in Book.CHAPTERS:
 		if ch[1] == l.head and l.note.ends_with("seen") and by.get("seen", "") == "":
-			var of := Book.find(seen(), {"chapter": ch[0]})
+			var ask := by.duplicate()
+			ask["chapter"] = ch[0]
+			var of := Book.find(seen(), ask)
 			var bar := _bar_of(of.filter(func(p): return seen().has(p.id)).size(), of.filter(func(p): return not _beyond(p)).size())
 			h.add_child(K.margins(bar, 2, 3, 0, 0))
 	h.add_child(K.margins(note, 0, 3, 0, 0))
@@ -817,7 +848,7 @@ func _small_card(p: Dictionary, got: bool, shut: bool) -> Button:
 		well.get_child(0).modulate.a = 0.35
 	var who := _players(p, got)
 	if not who.is_empty():
-		var full := Vector2(floorf((752.0 - GAP * 3) / 4), 98)   # as the big card has it: drawn once for both
+		var full := Vector2(floorf((_across_page - 36.0 - GAP * (_to_a_row() - 1)) / _to_a_row()), 98)   # as the big card has it: drawn once for both
 		well.add_child(Picture.make(p, who, got, _dusk(), full, w.content_scale_factor, SMALL))
 	var h := K.hbox(9)
 	h.add_child(well)
@@ -850,11 +881,14 @@ func _warm(b: Control, well: Control, p: Dictionary, who: Array, pic: Vector2) -
 	# The pointer rests on a card: its scene plays in it.
 	_hot = b
 	await b.get_tree().create_timer(0.2).timeout
-	if _hot != b or not is_instance_valid(well) or not Stage.ready_for(who):
+	while _hot == b and is_instance_valid(well) and not Stage.ready_for(who):
+		await w.get_tree().process_frame
+	if _hot != b or not is_instance_valid(well):
 		return
 	if is_instance_valid(stage):
 		stage.queue_free()
 	stage = Stage.make(p.act, who, int(pic.x), int(pic.y), p.who.size() > 1)
+	stage.promised = Book.flag_of(p)
 	stage.ready.connect(stage.play)
 	well.add_child(stage)
 	for ch in well.get_children():
@@ -925,6 +959,11 @@ func _recount() -> void:
 
 func tend(delta: float) -> void:
 	super(delta)
+	_wider = _wider + delta if fronted and _page_wide() != _across_page else 0.0
+	if _wider > 0.2:   # maximised, or put back: once it has stopped changing
+		_wider = 0.0
+		w.rebuild()
+		return
 	if (id != "" and _opens()) or _asked() or _hot != null or _now_for == [_now_out(), w.main.paused]:
 		return
 	if _at_front():

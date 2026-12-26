@@ -1171,7 +1171,7 @@ func _put_stage(well: Control, p: Dictionary, got: bool, who: Array) -> void:
 	if not is_instance_valid(well):
 		return
 	stage = Stage.make(p.act, who, int(stage_size.x), int(stage_size.y), p.who.size() > 1)
-	stage.promised = Book.MOMENTS[p.id.trim_prefix("moment:")][2] if p.kind == "moment" else ""
+	stage.promised = Book.flag_of(p)
 	stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER   # never stretched: a wider page is more stage around it
 	stage.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if got:
