@@ -596,10 +596,18 @@ def set_back(r, t, far=9.0):
     return dict(r, neck=[x - t * far * math.sin(a), y, z - t * far * math.sin(a) ** 2 * math.cos(a), w, yaw, *more])
 
 
+LESS = (3, 5)                                                             # how far below the glass its collar stays: a rabbit, a hedgehog
+
+
 def lifted(r, f, less=0.0):
     """The astronaut's bubble is much bigger than its head: near the floor it stands on the floor, where it was sliced off level."""
-    up = min(24.0, max(0.0, f['bubble'] - 5 - less - r['head'][1]))
-    return dict(r, **{p: [r[p][0], r[p][1] + up, *r[p][2:]] for p in ('head', 'crown')})
+    low = min(24.0, max(0.0, f['bubble'] - 5 - r['head'][1]))
+    up = max(0.0, low - less)
+    x, y, z, w, yaw, pitch, tilt = r['head']
+    if less:                                                             # its collar lies level there, whichever way the head nods in it: tipped, its front went through the floor
+        pitch *= 1 - min(1.0, low / 10)
+    top = v3(x, y + up, z) + rot(yaw, pitch, tilt) @ v3(0, f['crown'], 0)
+    return dict(r, head=[x, y + up, z, w, yaw, pitch, tilt], crown=[*top, *r['crown'][3:]])
 
 
 def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
@@ -622,8 +630,10 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
         return m, q, E.ON, -5 if floored else None
     if hog and n in ('frog_hood', 'dino_hood', 'bear_hood') and 'neck' not in r and not r.get('eyes'):
         n += '-0'
+    if n.split('-')[0] in ('frog_hood', 'dino_hood', 'bear_hood') and abs(r['head'][4]) > 100:      # from behind, a raised paw showed through it as a scrap
+        return n, r, E.TOP, None
     if n.startswith('astronaut'):
-        rs = [lifted(e, real(FIT['hedgehog' if hog else 'rabbit']), 0 if n.endswith('+') else 6 if hog else 12) for e in rs]      # its collar less, or it is over its mouth
+        rs = [lifted(e, real(FIT['hedgehog' if hog else 'rabbit']), 0 if n.endswith('+') else LESS[hog]) for e in rs]      # its collar less, or it is over its mouth
     if n.startswith('star_cape') and not hog:                            # on its side: over so far, it is lying on it
         side = 'neck' in r and 'flopped' in (c.a, c.b) and abs(W.seen(r, 'neck')[6]) > 20
         if n.endswith('+') and not side:
@@ -657,7 +667,7 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf',), look='common', mod=No
     s = K.PX * zoom
     sh = Image.new('RGBA', (int((box[2] - box[0]) * s), int((box[3] - box[1]) * s)))
     O.paste(sh, O.frame_png(mod, clip, k, look, zoom), r, box, zoom)
-    pieces = {**W.names(wd, kind), 'hat': ['hat']}
+    pieces, top = {**W.names(wd, kind), 'hat': ['hat']}, []
     for n in wear:
         turn = left and n in SIDED + F.sided(kind)
         for q in pieces[n]:
@@ -670,12 +680,19 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf',), look='common', mod=No
                 b.alpha_composite(sh)
                 sh = b
                 continue
+            if got[2:3] == (E.TOP,):
+                top.append((got, turn))
+                continue
             sh = W.FLIP(sh) if turn else sh
             wd.lay(got[0], sh, got[1], (box[0] - sh.width / s - 2 * box[0], box[1], -box[0], box[3]) if turn else box, zoom)
             sh = W.FLIP(sh) if turn else sh
     over = O.out_dir(mod, 'frames', look, clip, f'x{zoom}') + f'/{k:03d}-over.png'
     if os.path.exists(over):
         O.paste(sh, Image.open(over).convert('RGBA'), r, box, zoom)
+    for got, turn in top:
+        sh = W.FLIP(sh) if turn else sh
+        wd.lay(got[0], sh, got[1], (box[0] - sh.width / s - 2 * box[0], box[1], -box[0], box[3]) if turn else box, zoom)
+        sh = W.FLIP(sh) if turn else sh
     return sh
 
 
