@@ -81,6 +81,9 @@ extends Node2D
 ##   --crash-test       crash on purpose six seconds in (testing the crash
 ##                      report: the next start should offer to send one).
 ##                      --crash-test=stack overflows the stack instead
+##   --fault-test       make one script error on purpose, two seconds in: a
+##                      check that looks for script errors must find this one
+##                      (tools/soak/vm/reporting_copy.ps1)
 ##   --tier=NAME        every critter arrives at this rarity tier (testing)
 ##   --toast-demo       show one of each toast, a few seconds apart
 ##   --welcome          show the first-run welcome even if it has been seen
@@ -277,6 +280,7 @@ var updater: Node
 var update_url := ""            # --update-url
 var when_ready := ""            # --when-ready
 var crash_test := ""            # --crash-test
+var fault_test := false         # --fault-test
 var booted := false             # _ready got as far as a working app (_boot_check)
 var boot_fail := false          # --boot-fail
 var report_url := ""            # --report-url: a stand-in for the relay (testing)
@@ -477,6 +481,8 @@ func _ready() -> void:
 			report_test = v
 		elif arg == "--crash-test" or arg.begins_with("--crash-test="):
 			crash_test = v if "=" in arg else "now"
+		elif arg == "--fault-test":
+			fault_test = true
 		elif arg == "--boot-fail":
 			boot_fail = true
 		elif arg == "--selftest":
@@ -533,6 +539,8 @@ func _ready() -> void:
 		settings.import_v2(v2)
 	if crash_test != "":
 		get_tree().create_timer(6.0).timeout.connect(_crash_on_purpose)
+	if fault_test:
+		get_tree().create_timer(2.0).timeout.connect(_fault_on_purpose)
 	Palette.theme = settings.value("system.theme")
 	_measure_screen()   # Settings > World > Screen, now that it can be read
 
@@ -3470,6 +3478,15 @@ func _boot_check() -> void:
 	if OS.get_name() == "Windows":
 		OS.kill(OS.get_process_id())   # as _quit: not the Intel GL teardown
 	get_tree().quit(1)
+
+
+func _fault_on_purpose() -> void:
+	# --fault-test: the commonest fault there is, a call on something that
+	# isn't there. Players' builds say nothing of it and go on to the next line.
+	print("FAULT TEST: a script error on purpose")
+	var nothing: Variant = null
+	nothing.not_there()
+	print("FAULT TEST: carried on")
 
 
 func _crash_on_purpose() -> void:

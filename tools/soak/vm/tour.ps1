@@ -1,6 +1,8 @@
 # On the test VM: a settings or welcome tour into C:\soak\<Name>, on the desktop.
 #   tour.ps1 -Name p4t -Kind settings -Settings C:\soak\qdark.json
 #   tour.ps1 -Name rc -Exe C:\soak\rc\CritterOverlay.exe     # an exported build
+#                      (a player build reports no script error: give it the
+#                      exe reporting_copy.ps1 makes of one to see them)
 #
 # The settings tour also checks each window is on the screen as it was drawn
 # (main.gd _tour_on_screen), and presses Minimise and Maximise. PASS needs

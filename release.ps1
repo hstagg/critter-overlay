@@ -25,8 +25,8 @@
 #   [6] the built installer must pass tools\soak\vm\release_check.ps1 on the
 #       test VM: the previous release, with a player's data, updates itself
 #       to it; it starts, refuses a second copy, quits and keeps its saves;
-#       the settings tour finds every window on the screen as drawn; and a
-#       fresh install starts.
+#       the settings tour finds every window on the screen as drawn; no
+#       script error in its files; and a fresh install starts.
 # -SkipVmCheck leaves [6] out, for when the VM cannot be reached and the
 # release cannot wait: say so in the release notes and run the check after.
 # -SkipItch releases on GitHub only.
@@ -240,7 +240,7 @@ if ($SkipVmCheck) {
     # The results file is cleared first: a run that never starts must not
     # leave an older PASS to be read.
     ssh @ssh $Vm 'New-Item -ItemType Directory -Force C:\soak\release-check | Out-Null; Remove-Item C:\soak\release-check\results.txt -ErrorAction SilentlyContinue'
-    scp @ssh -q $installerPath "$ProjectRoot\tools\soak\vm\release_check.ps1" "${Vm}:C:/soak/release-check/"
+    scp @ssh -q $installerPath "$ProjectRoot\tools\soak\vm\release_check.ps1" "$ProjectRoot\tools\soak\vm\reporting_copy.ps1" "${Vm}:C:/soak/release-check/"
     if ($LASTEXITCODE -ne 0) {
         Undo-Bump
         Fail "Could not copy the installer to the test VM."
