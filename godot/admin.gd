@@ -1871,7 +1871,7 @@ func run_drawn(what: String) -> void:
 			for i in 3:
 				var h = new_one(c + Vector2(140 * (i - 1), 0), ["sit", "walk", "loaf"][i], true, drawn_sp, ["common", "rare", "epic"][i])
 				if h != null and h.critter.has_method("pair_act"):      # not a version that still comes as today's
-					h.critter.wear(drawn_outfit(h.critter.info.wear, i))
+					h.critter.wear([arg] if arg != "" else drawn_outfit(h.critter.info.wear, i))      # "wear:toy_sword": that alone
 		"climb":
 			_drawn_swap(true)
 			climb(drawn_sp)
