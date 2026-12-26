@@ -17,6 +17,7 @@ from scene_parts import faced
 
 USES = ('panda_model', 'panda_poses', 'panda_clips', 'panda_sword', 'ottsq_sword', 'ottsq_tools', 'scene_parts', 'kit_act')
 BIG, TAU = 1.25, 2 * math.pi                                             # how big the sword is for it
+S0.BIG['panda'] = BIG
 S0.ON_BACK['panda'] = ((0, 45, -26), (0.10, -0.10, -1))
 S0.ON_GROUND['panda'] = ((-14, 9, 92), (1, 0.06, 0.1))
 model = S0.hands(_model)
