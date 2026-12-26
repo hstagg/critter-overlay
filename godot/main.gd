@@ -3366,20 +3366,21 @@ func come_back(h) -> void:
 	coming_back = false
 	if hosts.size() >= HARD_MAX or paused or busy_hidden:
 		return
-	var way := back_way(was.at.x, area, Critter.zoom)
-	var b = _spawn("roam", "walk", Vector2(way[0], was.at.y), was.sp, was.tier, was.version, was.variant)
+	# From the left: the note about it stands at the right, and must stay readable.
+	var stop := area.position.x + BACK_IN * Critter.zoom
+	var b = _spawn("roam", "walk", Vector2(area.position.x - 80.0, was.at.y), was.sp, was.tier, was.version, was.variant)
 	if b == null:
 		return
 	b.stay_left = was.stay
 	var k = b.critter
-	k.facing = way[2]
-	k.want_facing = way[2]
+	k.facing = 1
+	k.want_facing = 1
 	var pace: float = k.cruise
 	k.cruise *= BACK_PACE
-	k.vx = k.facing * k.cruise
+	k.vx = k.cruise
 	k.entering = true
 	k.mode_left = INF
-	while is_instance_valid(b) and b.state == "live" and (way[1] - k.position.x) * way[2] > 0.0:
+	while is_instance_valid(b) and b.state == "live" and k.position.x < stop:
 		await get_tree().process_frame
 	if not is_instance_valid(b):
 		return
@@ -3387,14 +3388,6 @@ func come_back(h) -> void:
 	k.mode_left = 3.0
 	if b.state == "live":
 		k.start_behaviour("hello", evaluator.duration_of("hello"))
-
-
-static func back_way(x: float, desk: Rect2, zoom: float) -> Array:
-	# Where one popped at x comes back in: just off the nearer side, how far in
-	# it walks, and which way it faces.
-	if x < desk.get_center().x:
-		return [desk.position.x - 80.0, desk.position.x + BACK_IN * zoom, 1]
-	return [desk.end.x + 80.0, desk.end.x - BACK_IN * zoom, -1]
 
 
 static func pop_note(who: String) -> Array:

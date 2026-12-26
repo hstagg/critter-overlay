@@ -52,15 +52,6 @@ func _notes() -> void:
 	check(t == ["New friend", "A duckling has arrived", "Your first duckling. Added to your Collection."], "the first of an everyday critter: %s" % [t])
 
 
-func _back() -> void:
-	# The first one popped comes back in from the nearer side.
-	var desk := Rect2(1920, 0, 1280, 752)   # a second screen
-	var w: Array = Main.back_way(2000.0, desk, 1.0)
-	check(w[0] < desk.position.x and w[2] == 1 and w[1] > desk.position.x and w[1] < desk.get_center().x, "popped on the left, it comes in from the left: %s" % [w])
-	w = Main.back_way(3100.0, desk, 0.5)
-	check(w[0] > desk.end.x and w[2] == -1 and w[1] == desk.end.x - Main.BACK_IN * 0.5, "and from the right, half as far at half the size: %s" % [w])
-
-
 func _tray() -> void:
 	var tray := Tray.new()
 	root.add_child(tray)
@@ -155,7 +146,6 @@ func _welcome() -> void:
 
 func _initialize() -> void:
 	_notes()
-	_back()
 	await _tray()
 	await _gift()
 	_welcome()
