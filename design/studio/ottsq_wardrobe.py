@@ -32,8 +32,8 @@ LINE = '#6B4A3A'
 # floor: a neck lower than this is too near the floor for anything to hang from it; perch: the middle of a small thing sat on top; neck: a scarf's ring, how far it hangs, and the chest it lies on; tall: the head's height to its width;
 # down: the same ring lying down, and the heights of the neck between which it gets there (lying)
 FIT = dict(
-    otter=dict(head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=26.0, open=30.0, fours=True, perch=44.0, across=30.0, crown=48.0, lie=(15, 32), hump=16, neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64), down=((37, 36, 26), 50, 38)),
-    squirrel=dict(head=squirrel_head, dome=((0, 4, -4), (67, 50, 49)), side=74.0, ear=-6.0, brow=27.5, open=25.0, fours=True, perch=49.0, across=33.0, crown=54.0, lie=(10, 10), plume=True, neck=(27, 25, 6), chest=(28, 26, 26), tall=0.68, blade=0.72, floor=44, face=(72, 47), hood=(89, 65, 62), down=((32, 31, 22), 56, 42)),
+    otter=dict(head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=26.0, open=30.0, fours=True, up=20.0, wall=24.0, perch=44.0, across=30.0, crown=48.0, lie=(15, 32), hump=16, neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64), down=((37, 36, 16), 50, 38)),
+    squirrel=dict(head=squirrel_head, dome=((0, 4, -4), (67, 50, 49)), side=74.0, ear=-6.0, brow=27.5, open=25.0, fours=True, cheek=-7.0, wall=17.0, perch=49.0, across=33.0, crown=54.0, lie=(10, 10), plume=True, neck=(27, 25, 6), chest=(28, 26, 26), tall=0.68, blade=0.72, floor=44, face=(72, 47), hood=(89, 65, 62), down=((32, 31, 22), 56, 42)),
 )
 
 
@@ -90,22 +90,23 @@ ENDS = ((1.12, 0.75), (0.95, 0.5), (0.8, 0.25), (0.68, 0.1), (0.58, 0.0))
 
 UP = 17.0                                                                       # units: and nearer the back, or it is through the floor
 NODS = ('nut', 'nutcap')                                                        # the acorn on its cord
-WALL = 26.0                                                                     # units: on a wall the body stands up under the neck, and a collar is on it, not behind it
 DOWN = (0.34, 0.67, 1.0)                                                        # the shapes on the way to lying down
 FRONT = 18.0                                                                    # degrees: how far round to the side the front of a collar is then
 
 
-def slid(R, t):
+def slid(R, t, wall=False):
     """How far round, in degrees, the front of a collar has slid."""
     M = K.camera() @ R
     yaw = math.degrees(math.atan2(M[0, 2], M[0, 0]))
+    if wall:                                                                    # all the way: in front of its chest it hung out beyond its paws
+        return -max(-75.0, min(75.0, yaw))
     return -math.copysign(t * min(80, max(0, abs(yaw) - FRONT)) * min(1, max(0, (165 - abs(yaw)) / 25)), yaw)
 
 
-def swing(s, R, f, t, hangs, rest=False):
+def swing(s, R, f, t, hangs, rest=False, wall=False):
     """What hangs from a collar hangs down, whichever way the neck points, and turns its face to you: as built it lay along the neck, on edge.
     rest: the neck is at the floor, and it lies on the band and not through the floor."""
-    C, a = R @ rot(slid(R, t)), math.radians(50 * t)
+    C, a = R @ rot(slid(R, t, wall)), math.radians(0 if wall else 50 * t)
     y = R @ v3(0, math.cos(a), -math.sin(a))                                    # up, for a neck that leans forward by so much
     z = K.camera().T @ v3(0, 0, 1)
     z = unit(z - y * (z @ y))
@@ -119,7 +120,7 @@ def swing(s, R, f, t, hangs, rest=False):
             q.c = q.c + max(0.0, low - 5) * y + 3 * z
 
 
-def lying(build, look, keep, t, hangs=(), rest=False):
+def lying(build, look, keep, t, hangs=(), rest=False, wall=False):
     """A thing at the neck of one that lies down, t of the way there. The head comes down over the neck, and all that showed was a scrap under the
     chin: so the ring goes back to where the neck does show, is as wide as it is there, and slides round it until its front is on the side you see."""
     def item(fit):
@@ -130,11 +131,17 @@ def lying(build, look, keep, t, hangs=(), rest=False):
             s.group('chest', k=6)
             r = f['neck'][1] - 1.5
             s.limb('chest', R @ v3(0, 0, 0), R @ v3(0, -90, 0), r, r, part='chest')
-            build(s, R @ rot(slid(R, t)), f)
-            swing(s, R, f, t, hangs, rest)
+            build(s, R @ rot(slid(R, t, wall)), f)
+            swing(s, R, f, t, hangs, rest, wall)
             return s, keep
         return dict(kind='neck', scene=scene, look=look, anchor=(0, 0, fit.get('up', UP) * t), tall=fit['tall'])
     return item
+
+
+def downs(build, look, keep, hangs=()):
+    """Its shapes on the way to lying down, the one for a neck at the floor, and the one for up a wall."""
+    swung = () if hangs == ('end',) else hangs                                  # a scarf's end is cloth, and lies where it lies
+    return lambda f: [lying(build, look, keep, t, swung)(f) for t in DOWN] + [lying(build, look, keep, DOWN[-1], hangs, True)(f), lying(build, look, keep, DOWN[1], hangs, wall=True)(f)]
 
 
 def necklace(build, look, keep, hangs=(), lies=(), bare=False, ends=()):
@@ -152,7 +159,7 @@ def necklace(build, look, keep, hangs=(), lies=(), bare=False, ends=()):
         if ends:                                                                # ends: builds with a shorter and shorter end, for ENDS
             it = dict(it, ends=[necklace(q, look, keep)(fit) for q in ends])
         if 'down' in fit and not lies:
-            it = dict(it, lying=[lying(ends[2] if ends else build, look, keep, t, NODS if NODS[0] in keep else (), i == len(DOWN))(fit) for i, t in enumerate(DOWN + DOWN[-1:])][:len(DOWN) + (NODS[0] in keep)])
+            it = dict(it, lying=downs(ends[2] if ends else build, look, keep, NODS if NODS[0] in keep else ('end',) if 'end' in keep else ())(fit))
         # bare: a thing that lies on the back hides it, not the other way about
         return dict(it, low=dict(it, scene=lambda R: scene(R, [g for g in keep if g not in hangs]))) if hangs else it
     return item
@@ -407,11 +414,11 @@ def borrowed(f):
     if f.get('plume'):                                                          # tall ears: the horns between them, not on them
         out['devil_horns'] = moved(out['devil_horns'], {'horn1': v3(-9, 5, 0), 'horn-1': v3(9, 5, 0)})
     for n, build in dict(bell_collar=D.bell, heart_tag=D.heart, lucky_charm=D.charm, lei=D.lei, pearl_necklace=D.beads(24, 5.6, ['pearl']), bead_necklace=D.beads(20, 7.4, ['c0', 'c1', 'c2', 'c3', 'c4'])).items():
-        out[n] = dict(out[n], lying=[lying(build, out[n]['look'], out[n]['scene'](np.eye(3))[1], t, dict(bell_collar=('bell',), heart_tag=('tag',), lucky_charm=('coin',)).get(n, ()), i == len(DOWN))(f) for i, t in enumerate(DOWN + DOWN[-1:])][:len(DOWN) + (n in ('bell_collar', 'heart_tag', 'lucky_charm'))])
+        out[n] = dict(out[n], lying=downs(build, out[n]['look'], out[n]['scene'](np.eye(3))[1], dict(bell_collar=('bell',), heart_tag=('tag',), lucky_charm=('coin',)).get(n, ()))(f))
     for n in ('santa_hat', 'moon_nightcap', 'pirate_bandana'):                  # what hangs from these is well clear of the floor on a head this high
         out[n].pop('low', None)
     out.update({n: standing(out[n], f) for n in ('santa_hat', 'moon_nightcap')})
-    out['necktie'] = dict(out['necktie'], lying=[lying(tie, pu_wardrobe.TIE, ['collar', 'blade', 'knot'], t, ('blade', 'knot'), i == len(DOWN))(f) for i, t in enumerate(DOWN + DOWN[-1:])])
+    out['necktie'] = dict(out['necktie'], lying=downs(tie, pu_wardrobe.TIE, ['collar', 'blade', 'knot'], ('blade', 'knot'))(f))
     out['flower_bonnet'] = one_ribbon(out['flower_bonnet'])
     out.update({n: pu_wardrobe.walking_away(out[n], gone) for n, gone in dict(bandana=('point',), necktie=('blade', 'knot')).items()})
     return out
@@ -686,8 +693,8 @@ def shape(wd, n, mod, clip, k, rs):
     laid = f"{n}-{q['level']}d{q['cape']}"
     if laid in wd.items and not q['short']:
         return laid
-    if q['floor'] and q['down'] == len(DOWN) and f'{n}-d{len(DOWN) + 1}' in wd.items:
-        return f'{n}-d{len(DOWN) + 1}'
+    if f'{n}-d{len(DOWN) + 2}' in wd.items and (q['wall'] > 0.6 or q['floor'] and q['down'] == len(DOWN)):
+        return f"{n}-d{len(DOWN) + (2 if q['wall'] > 0.6 else 1)}"
     for v, tag in ((q['level'], '-%dn' if q['short'] else '-%d'), (q['level'], '-%d'), (q['down'], '-d%d'), (q['ends'], '-e%d'), (q['floor'], '-low')):
         t = n + (tag % v if '%' in tag else tag)
         if v and t in wd.items:
@@ -724,10 +731,10 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
         if wd.items[n]['kind'] == 'neck' and hasattr(wd, 'down'):
             on_wall = wd.lows[clip]['wall'][k]
             if on_wall:
-                r = dict(r, neck=[*(v3(r['neck'][:3]) + rot(*r['neck'][4:7]) @ v3(0, 0, WALL * on_wall)), *r['neck'][3:]])
+                r = dict(r, neck=[*(v3(r['neck'][:3]) + rot(*r['neck'][4:7]) @ v3(0, 0, FIT[mod.SPECIES]['wall'] * on_wall)), *r['neck'][3:]])
         return m, r
     if m.endswith('-c9'):
-        return m, dict(r, neck=[*(v3(r['neck'][:3]) + rot(*r['neck'][4:7]) @ v3(0, 0, WALL * wd.lows[clip]['wall'][k])), *r['neck'][3:]])
+        return m, dict(r, neck=[*(v3(r['neck'][:3]) + rot(*r['neck'][4:7]) @ v3(0, 0, FIT[mod.SPECIES]['wall'] * wd.lows[clip]['wall'][k])), *r['neck'][3:]])
     body = [dict(e, neck=[*e['neck'][:6], 0.4 * e['neck'][6]]) for e in rs]      # it lies on the body, which leans less than the neck
     return m, steady(wd, m, body, k, zoom, bool(mod.CLIPS[clip].loop))
 
