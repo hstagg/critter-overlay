@@ -345,6 +345,10 @@ func _initialize() -> void:
 	book.by = {"critter": "squirrel"}
 	w.rebuild(false)
 	await come()
+	check(book.stage.stands[0].species == "hedgehog", "but one never met stays unmet: whoever earned the page shows")
+	eco.collection["squirrel:common"] = {"count": 1, "first": 1766000000}
+	w.rebuild(false)
+	await come()
 	check(book.stage.stands[0].species == "squirrel" and says("Albino hedgehog"), "a squirrel clicked is a squirrel shown, and the stamp says who earned it")
 	check(book._with(Book.page("pair:sniff"), ["kitten:rare", "rabbit:common"], "otter")[1] == "rabbit:common" and book._with(Book.page("pair:sniff"), ["kitten:rare", "rabbit:common"], "rabbit")[0] == "kitten:rare", "in a scene for two it takes one place, or the one it has")
 	eco.book.erase("move:nap")
