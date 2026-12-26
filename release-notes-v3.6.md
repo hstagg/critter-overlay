@@ -17,6 +17,9 @@ Critter Overlay 3.6 brings a dragon, and a full edition you buy once.
 - **It visits once to say thank you.** The first time you have the full
   edition the dragon comes by itself, a few seconds after the app starts.
   After that it is as rare as any Legendary visitor.
+- **Dress your own critters.** The ones you built or drew, and the ones
+  friends sent you, are now in the Shop, after the app's own. Pictures can't
+  wear anything, and an animation needs its head marked first.
 - **Call a critter.** Creator mode is part of the full edition, so the tray
   panel has a new button that calls any everyday critter in the look you
   want. Settings › App turns it off.
@@ -71,6 +74,9 @@ Settings › Codes and packs is now **Settings › Edition and codes**.
   go a minute after you close it. Opening the Shop needed about 400 MB for a
   moment, and on a PC with none to spare the app could close; it needs about
   a quarter of that.
+- **One damaged thing no longer spoils the rest.** If something is wrong in a
+  save, a drawing or a shared critter, the app leaves that part out, or says
+  why it can't open it, and keeps everything else.
 - **Uninstalling keeps your last minute of progress**, even with the welcome
   or a crash report open.
 - **A visitor you have not met keeps the same shadow** in the Collection. The
