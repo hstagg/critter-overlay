@@ -9,20 +9,41 @@ extends RefCounted
 ##     object. A file that exists but does not read is first copied aside as
 ##     <file>.corrupt-<unix time>, so it can be recovered by hand; it is never
 ##     simply overwritten.
+##   - read, two more: a file another program holds open (a virus scan, a
+##     backup) is waited for, not taken for a damaged one; and beside a
+##     read-only <file> (as ones brought back from a backup can be) a newer,
+##     whole <file>.tmp is the last save, whose renames failed. It used to be
+##     passed over, so each start went back to <file>.
+
+static var patience_ms := 3000   # left to wait for files in use: in all, not for each
+
 
 
 static func read(path: String) -> Variant:
 	# The saved object, or null when there is nothing readable.
-	for p in [path, path + ".tmp", path + ".bak"]:
+	var tmp := path + ".tmp"
+	if FileAccess.file_exists(tmp) and FileAccess.get_read_only_attribute(path) and FileAccess.get_modified_time(tmp) >= FileAccess.get_modified_time(path):
+		var last = JSON.parse_string(_text(tmp))
+		if typeof(last) == TYPE_DICTIONARY:
+			push_warning("%s is read-only: read from %s, which is newer" % [path.get_file(), tmp.get_file()])
+			return last
+	for p in [path, tmp, path + ".bak"]:
 		if not FileAccess.file_exists(p):
 			continue
-		var d = JSON.parse_string(FileAccess.get_file_as_string(p))
+		var d = JSON.parse_string(_text(p))
 		if typeof(d) == TYPE_DICTIONARY:
 			if p != path:
 				push_warning("%s: read from %s" % [path.get_file(), p.get_file()])
 			return d
 		_set_aside(p)
 	return null
+
+
+static func _text(p: String) -> String:
+	while FileAccess.open(p, FileAccess.READ) == null and patience_ms > 0:
+		OS.delay_msec(50)
+		patience_ms -= 50
+	return FileAccess.get_file_as_string(p)
 
 
 static func any(path: String) -> bool:
