@@ -84,5 +84,22 @@ func _initialize() -> void:
 		toasts.clear()
 
 	toasts.free()
+
+	# Windows asks one window of the app to close, the one on top: a note's,
+	# from the first note on, showing or parked. It heard nothing, so an
+	# uninstall with the app running ended it by force, unsaved (every
+	# release from 3.0.0 to 3.5.0; found 2026-12-26 by the release check).
+	var asked := [0]
+	var heard: Node = Toasts.new()
+	heard.pool.close_request = func(): asked[0] += 1
+	root.add_child(heard)
+	heard.show_note(null, "Gift", "A gift", "Five berries.")
+	var win: Window = heard.toasts[0].win
+	win.close_requested.emit()
+	heard.clear()
+	win.close_requested.emit()
+	check(asked[0] == 2, "a note's window passes on a close request, showing and after")
+	heard.free()
+	check(FileAccess.get_file_as_string("res://main.gd").contains("toasts.pool.close_request = close_requested_by_windows"), "and main.gd is who hears it: it saves and quits")
 	print("TOAST TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(1 if fails else 0)

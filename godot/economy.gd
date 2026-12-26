@@ -204,6 +204,7 @@ func tick(delta: float, present: bool) -> void:
 	while next_gift < GIFTS.size() and session_min >= GIFTS[next_gift][0]:
 		_open_gift(next_gift)
 		next_gift += 1
+		save()   # now, not within the minute: see main.gd _announce. After the count, or it could be given twice
 	if not early_done():
 		early_min += mins
 		if day_focus_min >= EARLY_DAY_MIN and early_day != day:

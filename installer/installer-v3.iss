@@ -282,7 +282,7 @@ begin
   try
     repeat
       if Pos('|' + Lowercase(FindRec.Name) + '|', '|.|..|edition.json|edition.json.tmp|edition.json.bak|codes.json|codes.json.tmp|codes.json.bak|') = 0 then
-        DelTree(Dir + '\' + FindRec.Name, True, True, True);
+        DelTree(Dir + '\' + FindRec.Name, False, True, True);   // False: a file or a folder. True takes only folders
     until not FindNext(FindRec);
   finally
     FindClose(FindRec);
