@@ -52,7 +52,7 @@ def knight(s, R, f):
     """Steel over the skull and down the cheeks, a visor with its slits pushed up, and a crest from the front to the nape."""
     c, r = dome(s, R, f, grow=(0.99, 16, 1.02), k=9)
     for sd in (1, -1):                                                          # close in, and one piece with the cap: standing off, they read as headphones or long ears
-        s.egg('cap', R @ v3(sd * (f['side'] - 13), f['ear'] + 7, -9), (15, 31, 26), R, part='cheek', rest=((0, 0, 0), (15, 31, 26)))
+        s.egg('cap', R @ v3(sd * (f['side'] - 13), f['ear'] + 7, -9 + f.get('cheek', 0)), (15, 31, 26), R, part='cheek', rest=((0, 0, 0), (15, 31, 26)))
     s.group('visor', k=1)
     q = r + v3(5, 4, 6)
     up, lo, hi = unit(v3(0, 1, 0.12)), f['brow'] + 6 - c[1], f['brow'] + 31 - c[1]
@@ -278,7 +278,10 @@ def cape(t, down=0.0, laid=0.0):
             C, up = R @ rot(slid(R, laid)), R @ v3(0, 0, -UP * laid)
             r = rz - 1.5
             s.limb('chest', up, up + R @ v3(0, -60, 0), r, r, part='chest')
-        loop(s, 'collar', [p + up for p in ring(C, rx + 1, -drop, rz + 1, 0, 5)], 5.2, 'collar')
+        band = [p + up for p in ring(C, rx + 1, -drop, rz + 1, 0, 5)]
+        if laid and down:                                                       # lying down, only its front: a scrap of it stood up at the nape
+            band = band[3:len(band) // 2 - 2]
+        loop(s, 'collar', band, 5.2, 'collar')
         s.group('pin', k=1)
         s.egg('pin', up + C @ v3(0, -drop - 6, rz + 7), (12, 12, 4), C, part='pin', rest=((0, 0, 0), (12, 12, 4)))
     return build
@@ -308,7 +311,7 @@ def cloak(fit):
     """The cape, with the shapes it goes through on the way to all fours, and those on the way to lying down."""
     down = lambda t: necklace(cape(t, t, t), CAPE, FOLDS, bare=t > 0.5)(fit)
     return dict(necklace(cape(0), CAPE, FOLDS, lies=lying(cape, CAPE, FOLDS, True))(fit), down=[down(i / (STEPS - 1)) for i in range(1, STEPS)],
-                **(dict(laid=[necklace(cape(1, 0, t), CAPE, FOLDS, bare=True)(fit) for t in DOWN], collar=[laid(cape(0), CAPE, FOLDS[1:], t)(fit) for t in (0.0,) + DOWN]) if 'down' in fit else {}))
+                **(dict(laid=[necklace(cape(1, 0, t), CAPE, FOLDS, bare=True)(fit) for t in DOWN], collar=[laid(cape(0), CAPE, FOLDS[1:], t)(fit) for t in (0.0,) + DOWN], wall=laid(cape(0), CAPE, FOLDS, DOWN[1])(fit)) if 'down' in fit else {}))
 
 
 def under(fit):
