@@ -4,7 +4,7 @@ The host's name is not in the repo: set CRITTER_RENDER_HOST to it (an ssh name t
 ~/critter-render/venv with numpy and Pillow (python3 -m venv, no sudo) and nothing else.
 
 What happens: the studio's scripts are copied to a folder of this run's own, the frames are drawn there at low priority
-behind the same gate as here (three at once at most, shared by every chat), brought back, and the folder is deleted,
+behind the same gate as here (one at a time, shared by every chat, and none while the test VM is checking an installer), brought back, and the folder is deleted,
 whatever went wrong. It will not start with under 1 GB of memory or 1.5 GB of disk free. Keep the host clean: it runs
 the test VM and other people's windows.
 """
