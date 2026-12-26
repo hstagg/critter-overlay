@@ -1217,6 +1217,10 @@ func lock(which: String) -> void:
 	if which == "founder":
 		main.founder_thanks()
 		return
+	if which == "dragon":
+		# As the first time the full edition unlocks; edition.json is left as it is.
+		main.send_dragon()
+		return
 	if which in ["collection", "kind", "shop"]:
 		# No real kind or item is full-only until the dragon: mark the
 		# unicorn and the first Shop item for this session only.
