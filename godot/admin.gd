@@ -1662,6 +1662,7 @@ func drawn_kinds() -> Array:
 
 
 var _kinds := []
+var _colour := 0                  # the unicorn's next arrival's
 
 
 func drawn_script(sp: String):
@@ -1873,6 +1874,14 @@ func run_drawn(what: String) -> void:
 					clear_all()
 					drawn_scene(n))
 				at += 34.0 if n.begins_with("dragon_") else 26.0      # to the end, and what they do after it
+		"arrival":
+			var colours := Species.variants("unicorn")
+			_drawn_swap(true)
+			var u = main._spawn("roam", "sit", c, "unicorn", "legendary", "", colours[_colour % colours.size()])
+			_drawn_swap(drawn_on)
+			_colour += 1                     # the next colour each time
+			if u != null and not (u.critter.has_method("make_entrance") and u.critter.make_entrance()):
+				main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "There is no room for its arrival on this screen, or its drawings are not in this build.")
 		"looks":
 			for i in 3:
 				new_one(c + Vector2(140 * (i - 1), 0), "sit", true, drawn_sp, ["common", "rare", "epic"][i])
@@ -1880,7 +1889,7 @@ func run_drawn(what: String) -> void:
 			for i in 3:
 				var h = new_one(c + Vector2(140 * (i - 1), 0), ["sit", "walk", "loaf"][i], true, drawn_sp, ["common", "rare", "epic"][i])
 				if h != null and h.critter.has_method("pair_act"):      # not a version that still comes as today's
-					h.critter.wear(drawn_outfit(h.critter.info.wear, i))
+					h.critter.wear([arg] if arg != "" else drawn_outfit(h.critter.info.wear, i))      # "wear:toy_sword": that alone
 		"sword":
 			var hs := []
 			for i in 3:

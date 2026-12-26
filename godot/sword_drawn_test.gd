@@ -5,7 +5,7 @@ extends SceneTree
 ## Run: godot --headless --path godot --script res://sword_drawn_test.gd
 
 const DT := 1.0 / 30.0
-const WHO := ["otter", "squirrel", "rabbit", "rabbit_lop", "hedgehog"]
+const WHO := ["otter", "squirrel", "panda", "rabbit", "rabbit_lop", "hedgehog"]
 const HELD := ["guard-rest", "guard-sit-rest", "march"]
 
 var fails := 0
