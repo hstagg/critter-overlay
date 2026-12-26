@@ -15,6 +15,8 @@ extends RefCounted
 ##     whole <file>.tmp is the last save, whose renames failed. It used to be
 ##     passed over, so each start went back to <file>.
 
+const UserFolder := preload("res://user_folder.gd")   # keeps tests and tools out of the player's folder
+
 static var patience_ms := 3000   # left to wait for files in use: in all, not for each
 
 

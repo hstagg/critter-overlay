@@ -10,6 +10,7 @@ const Gif := preload("res://gif.gd")
 const Apng := preload("res://apng.gd")
 const Import := preload("res://frames_import.gd")
 const FrameData := preload("res://critters/kit/frame_data.gd")
+const UserFolder := preload("res://user_folder.gd")   # not the player's folder
 
 var fails := 0
 var checks := 0
