@@ -199,16 +199,16 @@ def sprout(b, W, Rb, kind, sway=0.0, yaw=0.0):
     b.curve('leaves', [e(-2, 19), e(-13, 26, 3), e(-27, 21, 6)], [2.5, 7, 2.0], n=3, part='leaf', flat=0.45, near=Rb @ np.array([0.2, 1, 0.35]))
     b.curve('leaves', [e(-1, 20), e(12, 30, 2), e(26, 31, 4)], [2.5, 7, 2.0], n=3, part='leaf2', flat=0.45, near=Rb @ np.array([-0.4, 1, 0.35]))
     if kind == 2:
-        b.chain('stem', [e(-2, 18), e(-1, 33)], [2.2, 2.0], part='stem')
-        b.group('petals', k=1)
-        c = e(-1, 37, 3)
+        b.chain('stem', [e(-2, 18), e(-1, 37)], [2.2, 2.0], part='stem')
+        b.group('petals', k=1, plain=True)                                # six petals as one: a line round each made the daisy a brown knot at real size
+        c = e(-1, 41, 3)
         Rf = Rb @ rx(-14)
         for i in range(6):
             t = math.radians(i * 60 + 30)
             d = Rf @ np.array([math.cos(t), math.sin(t), 0])
-            b.chain('petals', [c + d * 3, c + d * 8.5], [3.6, 4.0], part='petal', flat=0.5, near=Rf @ np.array([0, 0, 1]))
-        b.group('daisy', k=1)
-        b.egg('daisy', c + Rf @ np.array([0, 0, 2]), (4.4, 4.4, 3), Rf, part='daisy')
+            b.chain('petals', [c + d * 4, c + d * 11.5], [3.0, 5.0], part='petal', flat=0.5, near=Rf @ np.array([0, 0, 1]))
+        b.group('daisy', k=1, ink=False)
+        b.egg('daisy', c + Rf @ np.array([0, 0, 2]), (4.8, 4.8, 3), Rf, part='daisy')
 
 
 # --- its markings: tests on places on the shell and head at rest -----------------------------------------------------------
