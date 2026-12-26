@@ -85,6 +85,9 @@ func _init() -> void:
 	check(c.svg.contains("<circle") and c.svg.contains(".a{fill:#f00}"), "the drawing and its own styles stay")
 	check(c.dropped.size() >= 4, "what went is said in plain words (%s)" % str(c.dropped))
 	check(draws(c.svg), "the clean file draws")
+	var clipped := HEAD + '<defs><clipPath id="in"></clipPath></defs><g clip-path="url(#in)">' + DOT + "</g></svg>"
+	check(not draws(clipped) and not draws(Clean.clean(clipped).svg), "what is clipped to nothing stays hidden")
+	check(Clean.clean(HEAD + "<style><![CDATA[.a{fill:#f00}]]></style>" + DOT + "</svg>").svg.contains(".a{fill:#f00}"), "styles in a CDATA block stay")
 	var many := HEAD
 	for i in 50000:
 		many += '<path d="M0 0h1v1z"/>'
