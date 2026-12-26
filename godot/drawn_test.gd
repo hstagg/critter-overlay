@@ -423,10 +423,11 @@ func new_mind(shape: String) -> void:
 			var want: String = k.pace if then == "walk" else then
 			var most: float = k.info.clips[b].len + 12.0
 			t = 0.0
-			while k.cur != want and t < most:
+			var there := func(): return k.cur == want or (then == "nap" and k.dozing and k.cur in k.info.get("rests", {}).values())      # asleep some way of its own: the rabbit's flop
+			while not there.call() and t < most:
 				k.tick(DT)
 				t += DT
-			check(k.cur == want, "%s: %s in the middle of %s comes after it (%.1f s on: %s)" % [shape, then, b, t, k.cur])
+			check(there.call(), "%s: %s in the middle of %s comes after it (%.1f s on: %s)" % [shape, then, b, t, k.cur])
 			h.free()
 
 
