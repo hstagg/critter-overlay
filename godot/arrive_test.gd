@@ -4,9 +4,9 @@ extends SceneTree
 ## main.gd starts a newcomer 80 px outside the left or the right edge, and it
 ## walks in. host.gd took any place below 0 to mean "anywhere", so on a PC
 ## with one screen everyone from the left, half of all visitors, came out of
-## thin air somewhere in the middle (every release up to 3.5.0; found on
-## 26 December 2026, filming the first critter that comes straight back). So
-## did everyone sent to a place on a monitor left of or above the main one.
+## thin air somewhere in the middle (every release from 3.0.0 to 3.5.0; found
+## on 26 December 2026, by filming it). So did everyone sent to a place on a
+## monitor left of or above the main one.
 ##
 ## Run: godot --headless --path godot --script res://arrive_test.gd
 
