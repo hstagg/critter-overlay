@@ -27,6 +27,7 @@ const WinPool := preload("res://win_pool.gd")
 const WINDOW := 240.0          # px across at zoom 1: room for a tall hat and a hop
 const FOOT_DROP := 50.0        # px at zoom 1 the feet sit below the window's centre
 const LEDGE := 120.0           # px below the top of the screen where top walkers' feet are
+const ANYWHERE := -1.0        # an `at` with this for a place means any place
 const DRAG_THRESHOLD := 8.0    # px of travel that turns a click into a drag
 const ESCAPE_SPEED := 3000.0   # px/s: only a hard flick leaves the screen
 const MAX_THROW := 3600.0      # px/s: the fastest anything goes
@@ -228,15 +229,23 @@ func setup(main_ref: Node, species_id: String, zoom: float, how: String, start_m
 	var x0: float
 	if kind == "perimeter":
 		# Anywhere round the edges, or at a point on the bottom edge if asked.
-		x0 = randf_range(0.0, 2.0 * (r.size.x + r.size.y)) if at.x < 0 else at.x - r.position.x
+		x0 = randf_range(0.0, 2.0 * (r.size.x + r.size.y)) if at.x == ANYWHERE else at.x - r.position.x
 	else:
-		x0 = randf_range(world.left_x, world.right_x) if at.x < 0 else at.x
-		y = randf_range(r.position.y + size, r.end.y) if at.y < 0 else at.y
+		x0 = place(at.x, world.left_x, world.right_x)
+		y = place(at.y, r.position.y + size, r.end.y)
 		vy = randf_range(-35.0, 35.0)
 	critter.setup(world, x0, face, start_mode)
 	_place()
 	main.win_pool.put_out(win, at, has_vsync)
 	main.layer(win)   # on top, or on the desktop (Stay on the desktop)
+
+
+static func place(asked: float, from: float, to: float) -> float:
+	# Where it is asked to be, or anywhere between the two. Not "below 0": one
+	# walking in from the left starts 80 px off the screen, and on a monitor
+	# left of or above the main one every place is below 0. Those used to come
+	# out of thin air, somewhere in the middle.
+	return randf_range(from, to) if asked == ANYWHERE else asked
 
 
 func show_window(on: bool) -> void:

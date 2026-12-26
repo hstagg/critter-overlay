@@ -274,6 +274,10 @@ func run(action: String, chosen := "kitten") -> void:
 			get_tree().create_timer(10.0).timeout.connect(func(): everyone_wake())
 		"rare_hour":
 			rare_hour_now()
+		"walk_in":
+			for i in 6:
+				get_tree().create_timer(i * 1.5).timeout.connect(func():
+					main._walk_in(Species.DATA.keys().pick_random(), "common"))
 		"eight":
 			for i in 8:
 				spawn(Species.DATA.keys().pick_random(), "common")
