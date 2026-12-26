@@ -2544,7 +2544,10 @@ func critter_screen() -> int:
 
 func _measure_screen() -> bool:
 	# Where critters live and the scale they are drawn at there. True if any
-	# of it is new.
+	# of it is new. Windows can say there is no screen at all for a moment
+	# (seen on the test VM): the last one stands.
+	if DisplayServer.get_screen_count() == 0:
+		return false
 	var scr := critter_screen()
 	var rect := Rect2i(DisplayServer.screen_get_position(scr), DisplayServer.screen_get_size(scr))
 	var usable := Rect2(DisplayServer.screen_get_usable_rect(scr))
