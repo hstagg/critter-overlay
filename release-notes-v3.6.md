@@ -89,8 +89,8 @@ Settings › Codes and packs is now **Settings › Edition and codes**.
   its way out, it could stay for good, and no new visitor came in its place.
 - **The rabbit finds its bed.** Now and then it hopped back and forth over the
   place where it was meant to nap.
-- **Uninstalling while the app runs keeps your last minute of progress**,
-  whichever of its windows or notes is open.
+- **Uninstalling while the app is running no longer loses your last minute of
+  progress.**
 - **A new critter is saved the moment you meet it**, and so is a gift as it
   opens. Turning the PC off could lose one from the last minute.
 - **The newest save is the one read.** If a backup or a virus scan had the
