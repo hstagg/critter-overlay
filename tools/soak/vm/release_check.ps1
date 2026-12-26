@@ -72,9 +72,10 @@
 #           the uninstaller's first request to close (installer-v3.iss
 #           CloseRunning); ended without a save, the app also leaves its
 #           running mark, and would be offered as a crash once reinstalled.
-#           Then installed again and uninstalled with a Yes to deleting the
-#           data: all of it goes but the Founder mark (edition.json) and the
-#           codes (codes.json), which are left exactly as they were
+#           Every file of the player's is still there after that No. Then
+#           installed again and uninstalled with a Yes to deleting the data:
+#           every file goes but the Founder mark (edition.json) and the codes
+#           (codes.json), which are left exactly as they were
 #   fresh   uninstalled, the data wiped, installed new: it starts, on a new
 #           save, with no script error
 #   free    that fresh install is the free edition: edition.json says not a
@@ -184,6 +185,12 @@ function Install([string]$setup) {
 
 function Read-Json([string]$path) {
     try { Get-Content $path -Raw -ErrorAction Stop | ConvertFrom-Json } catch { $null }
+}
+
+function Player-Files {
+    # Every file in the player's data folder, but for the mark that the app is running and half-written ones.
+    @(Get-ChildItem $data -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Substring($data.Length + 1) } |
+        Where-Object { $_ -notmatch '^running\.json|\.tmp$' })
 }
 
 function Script-Errors([string]$file) {
@@ -833,27 +840,35 @@ try {
     Stop-App                                       # ended, not quit: its mark stays
     Start-Process (AppExe)
     $up = Wait-Until { $a = Running | Select-Object -First 1; $a -and [CritterWin]::Find([uint32]$a.Id, "Critter Overlay report", 100) -ne [IntPtr]::Zero } 60
+    # Something of each kind a player has: a critter of their own, a read-only file, bought codes.
+    New-Item -ItemType Directory -Force "$data\custom\stand-in" | Out-Null
+    Set-Content "$data\custom\stand-in\critter.json" '{"name": "stand-in"}'
+    Set-Content "$data\stand-in.json" "{}"
+    Set-ItemProperty "$data\stand-in.json" IsReadOnly $true
+    if (-not (Test-Path "$data\codes.json")) { Set-Content "$data\codes.json" '{"stand-in": "a code this PC holds"}' }
+    $had = Player-Files
     $asked = Get-Date
     foreach ($e in Entries) { Start-Process $e.UninstallString.Trim('"') -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait }
     $gone = Wait-Until { @(Entries).Count -eq 0 -and (Running).Count -eq 0 } 60
     $save = Get-Item "$data\economy.json" -ErrorAction SilentlyContinue
     $saved = $save -and $save.LastWriteTime -gt $asked
     $quit = -not (Test-Path "$data\running.json")
+    $still = Player-Files
+    $lost = @($had | Where-Object { $_ -notin $still })
+    $no = $had.Count -ge 7 -and $lost.Count -eq 0
     # Again, with a Yes. Not /SUPPRESSMSGBOXES: the question has to be asked.
     $null = Install $new
-    if (-not (Test-Path "$data\codes.json")) { Set-Content "$data\codes.json" '{"stand-in": "a code this PC holds"}' }
     $marks = "$data\edition.json", "$data\codes.json"
     $was = @($marks | ForEach-Object { (Get-FileHash $_ -ErrorAction SilentlyContinue).Hash })
     foreach ($e in Entries) { Start-Process $e.UninstallString.Trim('"') -ArgumentList "/VERYSILENT /NORESTART" }
     $yes = Wait-Until { [CritterWin]::Press("Critter Overlay", 6) } 30
     $gone2 = Wait-Until { @(Entries).Count -eq 0 -and -not (Test-Path "$data\economy.json") } 60
     Start-Sleep -Seconds 2
-    $left = @(Get-ChildItem $data -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
-    $extra = @($left | Where-Object { $_ -notmatch '^(edition|codes)\.json(\.tmp|\.bak)?$' })
+    $extra = @(Get-ChildItem $data -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Where-Object { $_ -notmatch '^(edition|codes)\.json(\.tmp|\.bak)?$' })
     $now = @($marks | ForEach-Object { (Get-FileHash $_ -ErrorAction SilentlyContinue).Hash })
     $kept = $was[0] -and $was[1] -and "$now" -eq "$was" -and (Read-Json $marks[0]).founder -eq $true
     $wiped = $yes -and $gone2 -and $extra.Count -eq 0
-    Say "remove" ($up -and $gone -and $saved -and $quit -and $wiped -and $kept) "crash report up: $up; uninstalled: $gone; the app saved as it closed: $([bool]$saved), and quit rather than being ended: $quit; again, answering Yes: asked: $yes, uninstalled and the data gone: $wiped, the Founder mark and codes as they were: $([bool]$kept) (left: $($left -join ', '))"
+    Say "remove" ($up -and $gone -and $saved -and $quit -and $no -and $wiped -and $kept) "crash report up: $up; uninstalled: $gone; the app saved as it closed: $([bool]$saved), and quit rather than being ended: $quit; after No, of $($had.Count) files these are missing: $(if ($lost) { $lost -join ', ' } else { 'none' }); after Yes (asked: $yes, uninstalled: $gone2), besides the Founder mark and the codes these are left: $(if ($extra) { $extra -join ', ' } else { 'none' }), and those two are as they were: $([bool]$kept)"
 
     # --- fresh --------------------------------------------------------------
     Wipe
