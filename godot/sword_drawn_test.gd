@@ -1,0 +1,133 @@
+extends SceneTree
+## Headless checks for a drawn critter with the toy sword (critters/sword_drawn.gd): it walks upright with it and rests holding it, it puts it
+## down for anything it needs its paws for and picks it up after, it turns round without putting it away, no change of pose is a cut, and
+## without the sword none of this happens. Like drawn_test.gd it checks nothing where the new drawings are not there.
+## Run: godot --headless --path godot --script res://sword_drawn_test.gd
+
+const DT := 1.0 / 30.0
+const WHO := ["otter", "squirrel"]
+
+var fails := 0
+var checks := 0
+var Drawn
+var Kit                       # drawn_test.gd, for its stand-in host
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		print("FAIL: ", what)
+
+
+func one(id: String, wears: Array):
+	var h = Kit.Host.new()
+	h.species = id
+	h.world = Kit.World.new()
+	h.world.host = h
+	get_root().add_child(h)
+	h.add_child(h.world)
+	var k = load("res://critters/%s_drawn.gd" % id).new()
+	k.species = id
+	k.idles = load("res://species.gd").row(id).get("idles", [])
+	h.add_child(k)
+	h.critter = k
+	k.setup(h.world, 900.0, 1, "sit")
+	k.wear(wears)
+	return k
+
+
+func pose(k, c: String, first: bool) -> String:
+	var e = k.info.clips[c].start if first else k.info.clips[c].end
+	return ("sit" if c == "look_at_cursor" else "walk") if e == null else Drawn.ends_on(e)
+
+
+func live(k, secs: float, seen: Dictionary, each := Callable()) -> void:
+	# Its life, clip by clip. A cut is a clip that does not begin in the pose the last one ended in.
+	var was: String = k.cur
+	for i in int(secs / DT):
+		if each.is_valid():
+			each.call(i)
+		k.tick(DT)
+		if k.cur != was:
+			seen.order.append(k.cur)
+			if pose(k, was, false) != pose(k, k.cur, true):
+				seen.cuts["%s > %s" % [was, k.cur]] = true
+			was = k.cur
+		seen[k.cur] = seen.get(k.cur, 0.0) + DT
+
+
+func busy(k) -> Callable:
+	# Something of its own to do every ten seconds or so, or it is sent for a walk, as behaviours.gd would.
+	var can: Array = k.idles.filter(func(q): return k.can_do(q) and q != "nap")
+	return func(i):
+		if i % 300 == 299 and k.can_start_behaviour():
+			if (i / 300) % 2 == 0:
+				k.start_behaviour(can[(i / 600) % can.size()], 3.0)
+			else:
+				k._go_walk()
+
+
+func _initialize() -> void:
+	await process_frame
+	var ready := WHO.filter(func(id): return FileAccess.file_exists("res://art/drawn/%s/clips.json" % id))
+	if ready.is_empty():
+		print("sword_drawn_test: NOTHING CHECKED. The new drawings (art/drawn) are not here. 0 checks")
+		quit(0)
+		return
+	Drawn = load("res://critters/drawn.gd")
+	Kit = load("res://drawn_test.gd")
+	for id in ready:
+		var k = one(id, ["toy_sword"])
+		check(k.armed(), "%s: has the sword's clips and its place" % id)
+		if not k.armed():
+			continue
+		var seen := {"order": [], "cuts": {}}
+		live(k, 600.0, seen, busy(k))
+		check(seen.cuts.is_empty(), "%s: ten minutes with the sword, no change of pose is a cut (%s)" % [id, seen.cuts])
+		check(seen.get("march", 0.0) > 30.0 and seen.get("walk", 0.0) == 0.0, "%s: it walks upright with it (%.0f s, and %.0f s on all fours)" % [id, seen.get("march", 0.0), seen.get("walk", 0.0)])
+		check(seen.get("guard-rest", 0.0) + seen.get("guard-sit-rest", 0.0) > 5.0 * (seen.get("stand-rest", 0.0) + seen.get("sit-rest", 0.0)), "%s: it rests holding it (%s)" % [id, seen.keys().filter(func(c): return c.ends_with("-rest")).map(func(c): return "%s %.0f" % [c, seen[c]])])
+		for c in ["guard-turn", "sword-down", "sword-up"]:
+			check(seen.has(c), "%s: %s happens by itself" % [id, c])
+		for c in ["sit-down", "stand-up", "flop", "get-up"]:
+			check(not seen.has(c), "%s: %s would leave the sword behind" % [id, c])
+		# Every idle of its own, from its rest and back to it.
+		for b in k.idles.filter(func(q): return k.can_do(q)):
+			var h = one(id, ["toy_sword"])
+			live(h, 3.0, {"order": [], "cuts": {}})
+			h.mode_left = INF
+			var did := {"order": [], "cuts": {}}
+			h.start_behaviour(b, 3.0)
+			live(h, 25.0, did)
+			check(did.cuts.is_empty() and (did.has(b) or b == "nap"), "%s: with the sword it still does %s (%s, %s)" % [id, b, did.order.slice(0, 6), did.cuts])
+			h.get_parent().free()
+		# Walked into, picked up, put down.
+		var b = one(id, ["toy_sword"])
+		b._go_walk()
+		b.mode_left = INF
+		var bump := {"order": [], "cuts": {}}
+		live(b, 8.0, bump, func(i): if i == 150: b.poke())
+		check(bump.cuts.is_empty() and bump.has("march-stop") and not bump.has("bump-a") and not bump.has("bump-b"), "%s: walked into, it stops with its sword up (%s)" % [id, bump.order])
+		b.held = true
+		live(b, 2.0, bump)
+		b.held = false
+		live(b, 6.0, bump)
+		check(b.armed() and b.cur in ["guard-sit-rest", "guard-rest", "sword-up", "guard-up", "march", "march-start"], "%s: put down, it takes its sword up again (%s)" % [id, b.cur])
+		# To meet somebody it goes as ever, and its paws are free when it gets there.
+		var p = one(id, ["toy_sword"])
+		p.paired = true
+		p.stand_by()
+		live(p, 12.0, {"order": [], "cuts": {}})
+		check(p.cur == "stand-rest", "%s: waiting for a friend it stands with its paws free (%s)" % [id, p.cur])
+		# And without it nothing changes.
+		var bare := {"order": [], "cuts": {}}
+		var n = one(id, [])
+		live(n, 300.0, bare, busy(n))
+		check(bare.order.all(func(c): return not (c.begins_with("guard") or c.begins_with("sword") or c.begins_with("march"))), "%s: without the sword it is as it was" % id)
+		n.wear(["toy_sword"])
+		live(n, 30.0, bare)
+		check(bare.cuts.is_empty() and n.armed(), "%s: given the sword, it takes it up without a cut (%s)" % [id, bare.cuts])
+		for q in [k, b, p, n]:
+			q.get_parent().free()
+	print("sword_drawn_test: %d checks, %d failed" % [checks, fails])
+	quit(1 if fails else 0)
