@@ -4,8 +4,10 @@ extends SceneTree
 ## host.gd walks it to a showpiece (nobody at the PC) or to the pointer (a
 ## bonded critter), and it had to stop within 6 px. The dragon stops only
 ## between hops, so 9 of 12 went back and forth in front of the place for as
-## long as nobody was there. It settles at the stop nearest now, and doesn't go
-## to showpieces: it sleeps on its own cloud.
+## long as nobody was there, and 1 rabbit in 15 hopped over it for a minute or
+## more. Each says now how near it can be sure to stop (critter.gd
+## stops_within), and the dragon doesn't go to showpieces: it sleeps on its own
+## cloud.
 ## Run: godot --headless --path godot --script res://nap_walk_test.gd
 
 const Species := preload("res://species.gd")
@@ -47,7 +49,7 @@ func _initialize() -> void:
 		var late := 0
 		var off := 0.0
 		var beds := true
-		for i in 12:
+		for i in 40:
 			var h = Host.new()
 			h.main = main
 			h.species = sp
@@ -59,7 +61,7 @@ func _initialize() -> void:
 			h.critter.species = sp
 			h.critter.idles = Species.row(sp).idles
 			h.world.add_child(h.critter)
-			h.critter.setup(h.world, 300.0 + 130.0 * i, 1, "sit")
+			h.critter.setup(h.world, 300.0 + 37.0 * i, 1, "sit")
 			beds = h.critter.beds
 			h.y = 700.0
 			h.nap_goal = Vector2(1200, 700)
@@ -74,8 +76,8 @@ func _initialize() -> void:
 				off = maxf(off, absf(h.critter.position.x - 1200.0))
 			h.world.free()
 			h.free()
-		check(late == 0, "%s: gets to where it naps (%d of 12 never did)" % [sp, late])
-		check(off <= (60.0 if sp == "dragon" else 12.0), "%s: naps there, not near there (%.0f px off)" % [sp, off])
+		check(late == 0, "%s: gets to where it naps (%d of 40 never did)" % [sp, late])
+		check(off <= (60.0 if sp == "dragon" else 18.0), "%s: naps there, not near there (%.0f px off)" % [sp, off])
 		check(beds == (sp != "dragon"), "%s: %s" % [sp, "its cloud is its bed" if sp == "dragon" else "sleeps in a showpiece"])
 	check("not h.critter.beds" in FileAccess.get_file_as_string("res://main.gd").get_slice("func _on_went_away", 1).get_slice("\nfunc ", 0),
 		"the dragon is sent to no showpiece")

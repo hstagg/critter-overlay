@@ -177,3 +177,9 @@ func _keys(u: float, keys: Array) -> float:
 			var b: Array = keys[i]
 			return lerpf(a[1], b[1], _ease_io((u - a[0]) / (b[0] - a[0])))
 	return keys[-1][1]
+
+
+func stops_within() -> float:
+	# A hop in the air always finishes. Asked for the others' 6 px, one rabbit in fifteen hopped back and forth over
+	# the mark for a minute or more.
+	return 12.0 * zoom
