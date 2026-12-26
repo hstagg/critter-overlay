@@ -339,8 +339,14 @@ def sober(until):
     return lambda t, p: p.update(smile=ramp(t, until, until + 0.15) if t < until + 0.15 else p['smile'])
 
 
+def paws_in(t, p):
+    """The house comes down on its paws: they are in under it before it lands, or for a picture they stand outside the rim."""
+    k = float(ramp(p['y'], 15.0, 21.0)) if p['neck'] < 0.6 else 1.0
+    p['fle'], p['fre'] = p['fle'] * k, p['fre'] * k
+
+
 # --- the signature ---------------------------------------------------------------------------------------------------------
-table('tuck_in', '3.4', 0, SIT, TUCK, story='freezes; then the house slams shut', add=adds(rock(0.58), fright(0.05, 0.9), lambda t, p: p.update({k: smooth((t - 0.53) / 0.17) for k in ('fld', 'frd')})), fx=puffs((0.58, 14, 90)))
+table('tuck_in', '3.4', 0, SIT, TUCK, story='freezes; then the house slams shut', add=adds(rock(0.58), fright(0.05, 0.9), paws_in, lambda t, p: p.update({k: smooth((t - 0.53) / 0.17) for k in ('fld', 'frd')})), fx=puffs((0.58, 14, 90)))
 clip('tucked', 1.0, TUCK, loop=True, still=2, story='shut, holding its breath')
 
 
@@ -379,7 +385,7 @@ _seen = dict(_bold, eyel=1.45, eyer=1.45, neck=0.98, hpitch=-8.0, smile=0.0, fea
 _C = [(0.0, *_A[0][1:]), (0.22, *_A[1][1:]), (0.29, *_A[2][1:]), (0.62, *_A[3][1:]), (0.88, *_A[4][1:]), (1.0, *_A[4][1:]), (1.22, _bold, _A[8][2]), (1.55, _bold, _A[8][2]),      # out it comes, far too bold
       (1.64, _seen, _A[8][2]), (1.93, _seen, _A[8][2]), (2.05, _in[4][1], _in[4][2]), (2.20, *_A[0][1:]), (2.7, *_A[0][1:]), (2.95, *_A[1][1:]), (3.02, *_A[2][1:]), (3.4, *_A[3][1:]), (3.75, *_A[4][1:])] + [(r[0] + 2.12, *r[1:]) for r in _A if r[0] >= 1.8]
 _C = [(q, dict(v, smile=1.0 if 1.1 < q < 1.6 or q > 5.0 else 0.0, fear=1.0 if 1.6 < q < 2.7 else 0.0), f) for q, v, f in _C]
-clip('peek_false', _C[-1][0], TUCK, SIT, keys(_C), add=adds(door, rock(2.05, 3), fright(1.9, 2.75), sniffs(3.7, 3.95), blink(5.18)), fx=puffs((2.05, 14, 90)), story='comes out too bold, sees you, slams shut, tries again')
+clip('peek_false', _C[-1][0], TUCK, SIT, keys(_C), add=adds(door, rock(2.05, 3), fright(1.9, 2.75), lambda t, p: paws_in(t, p) if 1.9 < t < 2.4 else None, sniffs(3.7, 3.95), blink(5.18)), fx=puffs((2.05, 14, 90)), story='comes out too bold, sees you, slams shut, tries again')
 
 # --- the rest, straight from their tables ---------------------------------------------------------------------------------------
 table('sit_to_nap', '3.5', 0, SIT, NAP, fx=puffs((1.1, 6, 95)), story='nods, catches itself, lets itself down, and its chin finds the floor')

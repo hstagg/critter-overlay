@@ -82,6 +82,10 @@
 #           (--redeem-file) makes it full; after a full quit and a restart
 #           the probe finds everything open
 #
+# tour, arrive and restore watch the screen, and are only as good as their
+# captures are many: with fewer than 10 a second, or 5 in any one look, the
+# row fails and says so (Too-Few).
+#
 # The rows wipe Critter Overlay's data on this machine, so the script runs
 # only as the VM's tester account.
 param(
@@ -105,6 +109,19 @@ Set-Content $results "release check of $Version, updating from $From, $(Get-Date
 function Say([string]$row, [bool]$ok, [string]$detail) {
     if (-not $ok) { $script:failed += $row }
     "{0} {1} {2,-6} {3}" -f (Get-Date -Format HH:mm:ss), $(if ($ok) { "PASS" } else { "FAIL" }), $row, $detail | Add-Content $results
+}
+
+function Too-Few([int[]]$got, [double[]]$took) {
+    # Captures and seconds of each look at the screen. What shows for one frame
+    # can come and go between two captures. A quiet VM gives 15 to 28 a second;
+    # with its host busy it was 2 (2026-12-26), which is no reason to say that
+    # nothing was wrong.
+    $rates = @(for ($i = 0; $i -lt $got.Count; $i++) { $got[$i] / $took[$i] })
+    if ($rates.Count -eq 0) { return "" }         # it never got to look: the row says why
+    $all = ($got | Measure-Object -Sum).Sum / ($took | Measure-Object -Sum).Sum
+    $least = ($rates | Measure-Object -Minimum).Minimum
+    if ($all -ge 10 -and $least -ge 5) { return "" }
+    "; TOO FEW CAPTURES TO GO BY: {0:0.0} a second, {1:0.0} in the worst look, and it takes 10 and 5. Something kept the VM busy: run the check again when it and its host are quiet, and if it is the same then, look at the game" -f ([math]::Floor($all * 10) / 10), ([math]::Floor($least * 10) / 10)
 }
 
 function Entries {
@@ -217,6 +234,25 @@ public class CritterWin {
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int how);
   public struct RECT { public int L, T, R, B; }
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int what, out int value, int size);
+  public static string[] Others(string app) {
+    // Other programs' windows on the screen, as "powershell 980x510": not the
+    // app's, the desktop and the taskbar, or one Windows keeps out of sight.
+    var found = new System.Collections.Generic.List<string>();
+    EnumWindows((h, l) => {
+      RECT r; int hidden;
+      if (!IsWindowVisible(h) || IsIconic(h) || !GetWindowRect(h, out r) || r.R - r.L < 100 || r.B - r.T < 50) return true;
+      if (DwmGetWindowAttribute(h, 14, out hidden, 4) == 0 && hidden != 0) return true;
+      var c = new StringBuilder(200); GetClassNameW(h, c, 200);
+      if (c.ToString() == "Progman" || c.ToString() == "WorkerW" || c.ToString().EndsWith("TrayWnd")) return true;
+      uint p; GetWindowThreadProcessId(h, out p);
+      string who; try { who = System.Diagnostics.Process.GetProcessById((int)p).ProcessName; } catch (Exception) { who = "pid " + p; }
+      if (who != app) found.Add(who + " " + (r.R - r.L) + "x" + (r.B - r.T));
+      return true;
+    }, IntPtr.Zero);
+    return found.ToArray();
+  }
   public static bool Close(uint pid, string title) {
     // WM_CLOSE to each of the process's windows with this title: the main
     // window, and Settings when it is open (it has the same title, and only
@@ -267,14 +303,19 @@ public class CritterWin {
 Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms @"
 using System; using System.Collections.Generic; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices;
 public class CritterScreen {
+  // The longest time between two captures in the last look, in seconds.
+  public static double Gap;
+
   // The primary screen, captured again and again for `seconds`, each capture
   // held against the first. A window shown before it has drawn adds its blank
   // colour to whatever is behind it: many pixels, of many different colours,
   // all changed by one and the same amount. (Something drawn changes each
   // pixel by its own amount; one flat colour over one flat colour is the
   // same amount but over one colour.) Every second pixel each way is looked
-  // at. Returns "captures pixels red green blue second" for the worst capture.
-  public static string Flat(double seconds) {
+  // at. Returns "captures pixels red green blue second left top width height"
+  // for the worst capture, the last four being the box round what changed. A
+  // capture with enough of it to fail the row is saved as `picture`.
+  public static string Flat(double seconds, string picture) {
     var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
     int w = b.Width, h = b.Height;
     var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
@@ -283,9 +324,10 @@ public class CritterScreen {
     var counts = new Dictionary<int, int>();
     var behind = new HashSet<int>();
     var sw = System.Diagnostics.Stopwatch.StartNew();
-    int n = 0, worst = 0, worstKey = 0; double worstAt = 0;
+    int n = 0, worst = 0, worstKey = 0; double worstAt = 0, last = 0; Gap = 0; string where = "0 0 0 0";
     while (sw.Elapsed.TotalSeconds < seconds) {
       double t = sw.Elapsed.TotalSeconds;
+      Gap = Math.Max(Gap, t - last); last = t;
       g.CopyFromScreen(b.Left, b.Top, 0, 0, new Size(w, h));
       var d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
       Marshal.Copy(d.Scan0, buf, 0, buf.Length);
@@ -306,17 +348,24 @@ public class CritterScreen {
       }
       if (top * 4 <= worst) continue;
       behind.Clear();
+      int x0 = w, y0 = h, x1 = 0, y1 = 0;
       for (int y = 0; y < h; y += 2) {
         int o = y * w * 4;
         for (int x = 0; x < w; x += 2, o += 8) {
           int db = buf[o] - first[o], dg = buf[o + 1] - first[o + 1], dr = buf[o + 2] - first[o + 2];
-          if ((((dr + 255) << 18) | ((dg + 255) << 9) | (db + 255)) == topKey) behind.Add(first[o] | (first[o + 1] << 8) | (first[o + 2] << 16));
+          if ((((dr + 255) << 18) | ((dg + 255) << 9) | (db + 255)) == topKey) {
+            behind.Add(first[o] | (first[o + 1] << 8) | (first[o + 2] << 16));
+            x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y);
+          }
         }
       }
       if (behind.Count < 64) continue;
       worst = top * 4; worstKey = topKey; worstAt = t;
+      if (worst >= 2000) bmp.Save(picture, ImageFormat.Png);
+      where = (b.Left + x0) + " " + (b.Top + y0) + " " + (x1 - x0 + 2) + " " + (y1 - y0 + 2);
     }
-    return String.Format("{0} {1} {2} {3} {4} {5:0.0}", n, worst, ((worstKey >> 18) & 511) - 255, ((worstKey >> 9) & 511) - 255, (worstKey & 511) - 255, worstAt);
+    Gap = Math.Max(Gap, sw.Elapsed.TotalSeconds - last);
+    return String.Format("{0} {1} {2} {3} {4} {5:0.0} {6}", n, worst, ((worstKey >> 18) & 511) - 255, ((worstKey >> 9) & 511) - 255, (worstKey & 511) - 255, worstAt, where);
   }
 
   // The primary screen, captured again and again until `p` exits or `seconds`
@@ -331,9 +380,10 @@ public class CritterScreen {
     var g = Graphics.FromImage(bmp);
     var buf = new byte[w * h * 4]; byte[] first = null;
     var sw = System.Diagnostics.Stopwatch.StartNew();
-    int n = 0, worst = 0; double worstAt = 0;
+    int n = 0, worst = 0; double worstAt = 0, last = 0; Gap = 0;
     while (sw.Elapsed.TotalSeconds < seconds && !p.HasExited) {
       double t = sw.Elapsed.TotalSeconds;
+      Gap = Math.Max(Gap, t - last); last = t;
       g.CopyFromScreen(b.Left, b.Top, 0, 0, new Size(w, h));
       var d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
       Marshal.Copy(d.Scan0, buf, 0, buf.Length);
@@ -346,6 +396,7 @@ public class CritterScreen {
       }
       if (black > worst) { worst = black; worstAt = t; }
     }
+    Gap = Math.Max(Gap, sw.Elapsed.TotalSeconds - last);
     return String.Format("{0} {1} {2:0.0}", n, worst, worstAt);
   }
 
@@ -586,7 +637,12 @@ try {
     $p = Start-Process (AppExe) -ArgumentList "--", "--settings-tour=$tour", "--settings=$Kit\tour-settings.json", "--save=$Kit\tour-economy.json" `
         -RedirectStandardOutput "$Kit\tour.log" -RedirectStandardError "$Kit\tour.err" -PassThru
     $null = $p.Handle
+    $others = @([CritterWin]::Others("CritterOverlay"))
+    $sw = [Diagnostics.Stopwatch]::StartNew()
     $box = [CritterScreen]::Black($p, 6 * 60) -split " "
+    $few = Too-Few $box[0] $sw.Elapsed.TotalSeconds; $gap = [CritterScreen]::Gap
+    # One of these on top of Settings fails the tour, whoever's it is.
+    $others = @($others + [CritterWin]::Others("CritterOverlay") | Select-Object -Unique)
     $done = $p.WaitForExit(10000)
     if (-not $done) { $p.Kill() }
     $out = @(Get-Content "$Kit\tour.log", "$Kit\tour.err" -ErrorAction SilentlyContinue)
@@ -598,8 +654,8 @@ try {
     # 20,000 pixels is a square 141 across. The least of the black boxes was
     # 110,000 (the room the Studio gains at Maximise); a healthy tour has under 10.
     $black = [int]$box[1] -ge 20000
-    $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $painted -ge 10 -and $inFile -and -not $black -and [int]$box[0] -ge 100
-    Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures; $($box[0]) captures of the screen, $(if ($black) { "a window was a black box: $($box[1]) pixels at $($box[2]) s" } else { 'no window was a black box' }); $painted checks that Settings and the Studio have their own paint colour$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"
+    $ok = $done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10 -and $painted -ge 10 -and $inFile -and -not $black -and $few -eq ""
+    Say "tour" $ok "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tour\*.png").Count) pictures; $($box[0]) captures of the screen (at most $([math]::Round($gap, 1)) s apart), $(if ($black) { "a window was a black box: $($box[1]) pixels at $($box[2]) s" } else { 'no window was a black box' }); $painted checks that Settings and the Studio have their own paint colour$(if (-not $done) { '; it did not finish in 6 minutes' })$(if (-not $finished) { '; no TOUR done line' })$(if (-not $inFile) { '; the log file lacks the last line' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })$few$(if (-not $ok -and $others.Count -gt 0) { "; other programs' windows were on the screen: " + ($others -join ", ") })"
     Stop-App
 
     # --- scripts ------------------------------------------------------------
@@ -663,26 +719,29 @@ try {
 
     # --- arrive -------------------------------------------------------------
     Stop-App
-    $arrived = 0; $captures = 0; $worst = 0; $worstIs = ""
+    $arrived = 0; $got = @(); $took = @(); $gap = 0.0; $worst = 0; $worstIs = ""
     foreach ($i in 1, 2) {
-        Remove-Item "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
+        Remove-Item "$Kit\arrive-$i.png", "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
         '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\arrive-settings.json" -Encoding ascii
         $flags = @("--", "--species=kitten", "--kittens=4", "--tier=rare", "--seconds=9", "--settings=$Kit\arrive-settings.json", "--save=$Kit\arrive-economy.json")
         if ($i -eq 2) { $flags += "--open=home" }   # Settings opens as they arrive
         $p = Start-Process (AppExe) -ArgumentList $flags `
             -RedirectStandardOutput "$Kit\arrive.log" -RedirectStandardError "$Kit\arrive.err" -PassThru
         $null = $p.Handle
-        $f = [CritterScreen]::Flat(8.0) -split " "
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $f = [CritterScreen]::Flat(8.0, "$Kit\arrive-$i.png") -split " "
+        $got += [int]$f[0]; $took += $sw.Elapsed.TotalSeconds; $gap = [math]::Max($gap, [CritterScreen]::Gap)
         if (-not $p.WaitForExit(20000)) { $p.Kill() }
         Stop-App
         $arrived += @(Get-Content "$Kit\arrive.log" -ErrorAction SilentlyContinue | Where-Object { $_ -match "^SIGHTING kitten rare" }).Count
-        $captures += [int]$f[0]
-        if ([int]$f[1] -gt $worst) { $worst = [int]$f[1]; $worstIs = "$($f[1]) pixels changed by ($($f[2]), $($f[3]), $($f[4])) at $($f[5]) s of start $i" }
+        if ([int]$f[1] -gt $worst) { $worst = [int]$f[1]; $worstIs = "$($f[1]) pixels changed by ($($f[2]), $($f[3]), $($f[4])) at $($f[5]) s of start $i, $([math]::Round(100 * $f[1] / ([int]$f[8] * [int]$f[9])))% of a box $($f[8])x$($f[9]) at $($f[6]),$($f[7])$(if ([int]$f[1] -ge 2000) { "; the picture is $Kit\arrive-$i.png" })" }
     }
     # 2,000 pixels is a square 45 across. A blank critter window is 57,600, and the
     # blank square the app used to flash in the screen's corner at start-up 4,096.
-    $ok = $arrived -eq 8 -and $captures -ge 100 -and $worst -lt 2000
-    Say "arrive" $ok "$arrived of 8 critters arrived in two starts (Settings opening in the second), $captures captures of the screen; $(if ($worst -lt 2000) { 'no window showed blank' } else { 'a window showed blank: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 2000) { ' (the largest flat change: ' + $worstIs + ')' })"
+    $captures = ($got | Measure-Object -Sum).Sum
+    $few = Too-Few $got $took
+    $ok = $arrived -eq 8 -and $few -eq "" -and $worst -lt 2000
+    Say "arrive" $ok "$arrived of 8 critters arrived in two starts (Settings opening in the second), $captures captures of the screen (at most $([math]::Round($gap, 1)) s apart); $(if ($worst -lt 2000) { 'no window showed blank' } else { 'part of the screen changed by one flat amount, as a window showing blank does: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 2000) { ' (the largest flat change: ' + $worstIs + ')' })$few"
 
     # --- restore ------------------------------------------------------------
     Stop-App
@@ -693,7 +752,7 @@ try {
     $null = $p.Handle
     $null = Wait-Until { [CritterWin]::Wide([uint32]$p.Id, 600) -gt 0 } 20
     Start-Sleep -Seconds 6                         # the critters are out
-    $back = 0; $captures = 0; $worst = 0; $boxes = 0
+    $back = 0; $got = @(); $took = @(); $gap = 0.0; $worst = 0; $boxes = 0
     foreach ($i in 1..8) {
         $h = [CritterWin]::Find([uint32]$p.Id, "Critter Overlay", 600)
         if ($h -eq [IntPtr]::Zero) { break }
@@ -701,17 +760,20 @@ try {
         Start-Sleep -Milliseconds 1500
         $down = [CritterWin]::IsIconic($h)
         [CritterWin]::Later($h, 9, 700)            # SW_RESTORE, 0.7 s into the captures
+        $sw = [Diagnostics.Stopwatch]::StartNew()
         $b = [CritterScreen]::Black($p, 3.0) -split " "
+        $got += [int]$b[0]; $took += $sw.Elapsed.TotalSeconds; $gap = [math]::Max($gap, [CritterScreen]::Gap)
         if ($down -and [CritterWin]::Wide([uint32]$p.Id, 600) -gt 0) { $back++ }
-        $captures += [int]$b[0]
         # 20,000 pixels as in the tour row; Settings is some 700,000.
         if ([int]$b[1] -ge 20000) { $boxes++ }
         if ([int]$b[1] -gt $worst) { $worst = [int]$b[1] }
     }
     $err = @(Get-Content "$Kit\restore.log", "$Kit\restore.err" -ErrorAction SilentlyContinue | Where-Object { $_ -match "SCRIPT ERROR" })
     Stop-App
-    $ok = $back -eq 8 -and $captures -ge 100 -and $boxes -eq 0 -and $err.Count -eq 0
-    Say "restore" $ok "Settings minimised and brought back from outside $back of 8 times with 30 critters out, $captures captures of the screen; $(if ($boxes -eq 0) { 'never a black box' } else { "a black box $boxes times, the largest $worst pixels" })$(if ($err.Count -gt 0) { '; ' + $err[0] })"
+    $captures = [int]($got | Measure-Object -Sum).Sum
+    $few = Too-Few $got $took
+    $ok = $back -eq 8 -and $few -eq "" -and $boxes -eq 0 -and $err.Count -eq 0
+    Say "restore" $ok "Settings minimised and brought back from outside $back of 8 times with 30 critters out, $captures captures of the screen (at most $([math]::Round($gap, 1)) s apart); $(if ($boxes -eq 0) { 'never a black box' } else { "a black box $boxes times, the largest $worst pixels" })$(if ($err.Count -gt 0) { '; ' + $err[0] })$few"
 
     # --- film ---------------------------------------------------------------
     Stop-App
