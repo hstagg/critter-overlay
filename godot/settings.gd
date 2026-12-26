@@ -296,6 +296,39 @@ func start_over() -> void:
 
 # --- Coming from v2.0 ------------------------------------------------------------
 
+# What each value in v2.0's settings is (SaveFile.fit_record).
+const V2 := {"visual": {"animal_size": 0.0, "opacity": 0.0, "animation_detail": ""},
+	"audio": {"sound_enabled": true, "volume": 0.0},
+	"spawn": {"primary_interval_min": 0.0, "primary_count_min": 0.0, "primary_count_max": 0.0, "solo_enabled": true, "solo_interval_min": 0.0},
+	"behaviour": {"day_night_enabled": true, "behaviour_frequency": 0.0, "interactions_enabled": true},
+	"rarity": {"enabled": true, "distribution": {"": 0.0}, "rare_hour": {}, "seen_log_enabled": true, "seen_log": {}},
+	"animals": {"": {}}}
+const V2_RARE_HOUR := {"enabled": true, "start_hour": 0.0}
+const V2_ANIMAL := {"enabled": true, "weight": 0.0, "speed_multiplier": 0.0, "idle_rate": 0.0, "trail_style": "", "rarity_min": "", "rarity_max": "", "sound": true}
+
+
+static func read_v2(file: String) -> Dictionary:
+	# v2.0's settings, or {} if there are none to read. A damaged value counts
+	# as not there: the game reads these as it starts, and an error on one
+	# used to end the start, that time and every time after.
+	if not FileAccess.file_exists(file):
+		return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(file))
+	if typeof(d) != TYPE_DICTIONARY or not d.has("animals"):
+		return {}
+	for part in V2:
+		if not d.get(part) is Dictionary:
+			d[part] = {}
+		if part == "animals":
+			d[part] = SaveFile.fit(d[part], V2[part], {})
+		else:
+			SaveFile.fit_record(d[part], V2[part])
+	SaveFile.fit_record(d.rarity.get("rare_hour", {}), V2_RARE_HOUR)
+	for a in d.animals.values():
+		SaveFile.fit_record(a, V2_ANIMAL)
+	return d
+
+
 static func _nearest(values: Array, v: float) -> int:
 	var best := 0
 	for i in values.size():
