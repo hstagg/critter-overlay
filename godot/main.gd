@@ -480,8 +480,8 @@ func _ready() -> void:
 	main_win.size = Vector2i(1, 1)
 	main_win.position = screen_rect.position + Vector2i(0, screen_rect.size.y - 1)
 
-	# A close request from Windows (shutdown, taskkill) goes through _quit,
-	# which saves first; see _notification.
+	# A close request (an installer, taskkill) goes through _quit, which saves
+	# first; see _notification. Windows shutting down sends none (_announce).
 	get_tree().set_auto_accept_quit(false)
 
 	# Settings first: everything below reads them. A timed test run never
@@ -1535,6 +1535,10 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "", version := 
 		if key.ends_with(":legendary"):
 			had_legendary = true
 	var first: bool = economy.record_sighting(sp, tier, variant)
+	if first or tier in Economy.LUCKY:
+		# Now, not at the minute's save: when Windows shuts down it ends the app
+		# with no chance to save, and a first panda was gone again (2026-12-26).
+		economy.save()
 	var notes: String = settings.value("world.notes")
 	if notes == "off" or Economy.TIERS.find(tier) < Economy.TIERS.find(notes) or _quiet():
 		return

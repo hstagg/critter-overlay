@@ -236,5 +236,26 @@ func _init() -> void:
 		and not ready.contains("not FileAccess.file_exists(settings.path) else {}"),
 		"main.gd brings v2.0's choices over only when settings have never been saved")
 
+	# --- What a player would miss is saved as it happens. Windows ends the
+	# app at a shutdown with no chance to save, so anything newer than the
+	# last save is gone at the next start.
+	clean()
+	var gp := dir.path_join("gift.json")
+	var g := Economy.new()
+	g.save_path = gp
+	g.infinite_flag = NO_FLAG
+	g.gifts_since_item = Economy.GIFT_PITY   # the next gift holds an item
+	g.session_min = Economy.GIFTS[0][0] - 0.001
+	g.tick(0.1, true)
+	check(g.gift_items.size() == 1, "a gift with an item is opened")
+	var after = SaveFile.read(gp)
+	check(after != null and after.gift_items == g.gift_items, "and the item is in the save at once")
+	check(after != null and int(after.next_gift) == 1, "with the gift counted, so it is not given twice")
+	g.free()
+	var announce := FileAccess.get_file_as_string("res://main.gd").replace("\r\n", "\n").get_slice("\nfunc _announce(", 1).get_slice("\nstatic func ", 0)
+	var kept_at := announce.find("economy.save()")
+	check(announce.contains("if first or tier in Economy.LUCKY:") and kept_at > announce.find("economy.record_sighting(") and kept_at < announce.find("return"),
+		"main.gd saves a first or a lucky meeting as it happens, notes on or off")
+
 	print("SAVE TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(0 if fails == 0 else 1)
