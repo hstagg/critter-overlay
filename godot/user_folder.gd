@@ -9,8 +9,10 @@ extends RefCounted
 ## user://, so a default nobody thought about and a path typed out in a script
 ## both end up there.
 ##
-## Such a run is one from source with --script or --headless, or of a scene
-## that is not the game's. Left alone:
+## Such a run is one from source with --script or --headless, of a scene that
+## is not the game's, or of one critter doing one move over and over (--demo,
+## which keeps its settings and homemade critters elsewhere already, but met
+## its critter in the player's own Collection). Left alone:
 ##   - a build (player or admin), whatever it is started with
 ##   - the game run from source in a window (godot --path godot)
 ##   - the Godot editor, and the exports it makes: the name of the folder is a
@@ -45,4 +47,5 @@ static func not_the_game(args: PackedStringArray, user_args: PackedStringArray, 
 		return false
 	var main_scene = ProjectSettings.get_setting("application/run/main_scene")
 	return headless or args.has("--script") or args.has("-s") \
-		or Array(args).any(func(a): return a.ends_with(".tscn") and a != main_scene)
+		or Array(args).any(func(a): return a.ends_with(".tscn") and a != main_scene) \
+		or Array(user_args).any(func(a): return a.begins_with("--demo="))

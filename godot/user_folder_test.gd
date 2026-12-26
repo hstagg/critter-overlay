@@ -83,6 +83,7 @@ func _check_who() -> void:
 		[["--script", "x.gd"], [], false, real, true, "a script with a window"],
 		[[], [], true, real, true, "the game with no screen"],
 		[["res://gui/tray_demo.tscn"], [], false, real, true, "a demo scene"],
+		[[], ["--demo=loaf"], false, real, true, "one critter's demo"],
 		[["--script", "x.gd"], [], true, "", true, "a script with no APPDATA (Linux, a Mac)"],
 		[["--script", "x.gd"], [], true, real.to_lower().replace("\\", "/") + "/", true, "a script, APPDATA written another way"],
 		[["--script", "x.gd"], [], true, "C:\\Temp\\mine", false, "a script with an APPDATA of its own"],
