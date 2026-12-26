@@ -66,7 +66,7 @@ func build(body: VBoxContainer) -> void:
 
 
 func _page_wide() -> float:
-	return maxf(788.0, floorf(w.size.x / w.content_scale_factor) - w.SIDE_W - 80)
+	return maxf(780.0, floorf(w.size.x / w.content_scale_factor) - w.SIDE_W - 80)   # 788, or a pixel less where the scale rounds down
 
 
 func _to_a_row() -> int:
