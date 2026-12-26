@@ -373,3 +373,4 @@ func settings_checks(root: String) -> void:
 	check(not again.fresh and again.founder, "the next start: still Founder, not fresh, so no second thank-you")
 	var msrc := FileAccess.get_file_as_string("res://main.gd")
 	check(msrc.contains("edition.fresh and edition.founder") and msrc.contains("founder_thanks()"), "main shows the thank-you only then")
+	check(msrc.get_slice("func _welcome() -> void:", 1).get_slice("\nfunc ", 0).contains("_founder_note()"), "after the welcome too, which everybody straight from v2.0 gets")

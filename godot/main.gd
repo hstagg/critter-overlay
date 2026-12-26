@@ -790,8 +790,7 @@ func _ready() -> void:
 		return
 	_first_critters()
 	_customs_note()
-	if edition != null and edition.fresh and edition.founder and seconds == 0.0 and demo == "":
-		founder_thanks()
+	_founder_note()
 
 
 func _welcome() -> void:
@@ -803,11 +802,18 @@ func _welcome() -> void:
 		waiting_welcome = false
 		_first_critters()
 		_customs_note()
+		_founder_note()
 		if open_settings_too:
 			open_settings("home"))
 	w.open(self)
 	if welcome == "tour":
 		_welcome_tour(w)
+
+
+func _founder_note() -> void:
+	# After the welcome too: everybody coming straight from v2.0 gets that first.
+	if edition != null and edition.fresh and edition.founder and seconds == 0.0 and demo == "":
+		founder_thanks()
 
 
 func founder_thanks() -> void:
