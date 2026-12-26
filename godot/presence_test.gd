@@ -3,9 +3,11 @@ extends SceneTree
 ## film from counting towards Settings > Desk > Tidy up after a long break: time spent
 ## hidden builds up, never exceeds the idle time, and goes when input comes
 ## back. Presence runs on --idle-sim's fake cycle here, so no input is read.
+## And of a PC put to sleep while in use: that is a break of its full length.
 ## Run: godot --headless --path godot --script res://presence_test.gd
 
 const Presence := preload("res://presence.gd")
+const Economy := preload("res://economy.gd")
 
 var fails := 0
 var checks := 0
@@ -84,8 +86,75 @@ func _initialize() -> void:
 	check(not r.away and is_equal_approx(r.idle_s, 1.0), "a real mouse brings you back")
 	r.free()
 
+	# A lid closed while working. The game sleeps too, so the first it knows of
+	# it is one frame on waking: Windows' idle time is then hours long already
+	# or, if a key woke the PC, new, and only the clock says how long it was.
+	for key_first in [false, true]:
+		var how := "woken by a key" if key_first else "woken, a key a minute later"
+		var e: Node = _worked_all_day()
+		var s: Node = Presence.new()
+		s.away_after = 180.0
+		s.native = FakeNative.new()
+		s.went_away.connect(e.went_away)
+		s.came_back.connect(func(): e.came_back(s.idle_before))   # as main.gd does
+		s._process(0.1)
+		clock += 9 * 3600.0
+		s._last_ms -= 9 * 3600 * 1000
+		if not key_first:
+			s.native.real = 9 * 3600 * 1000
+			s.native.any = 9 * 3600 * 1000
+			s._process(0.1)
+			check(s.away and e.session_min > 150.0, "%s: away, and nothing is settled until they are back" % how)
+			clock += 60.0
+			s.native.real = 0
+		s._process(0.1)
+		s._process(0.1)
+		check(not s.away and e.session_min == 0.0 and e.next_gift == 0, "%s: a night asleep is a night away (session %.0f min, next gift %d)" % [how, e.session_min, e.next_gift])
+		s.free()
+		e.free()
+	# Ten minutes asleep, with "Nap after" at five: one welcome-back, not two.
+	var e2: Node = _worked_all_day()
+	var s2: Node = Presence.new()
+	s2.away_after = 300.0
+	s2.native = FakeNative.new()
+	s2.went_away.connect(e2.went_away)
+	s2.came_back.connect(func(): e2.came_back(s2.idle_before))
+	s2._process(0.1)
+	var purse: int = e2.berries
+	clock += 600.0
+	s2.native.real = 600000
+	s2.native.any = 600000
+	s2._process(0.1)
+	clock += 5.0
+	s2.native.real = 0
+	s2._process(0.1)
+	check(e2.berries == purse + e2.WELCOME_BERRIES and e2.session_min > 150.0, "ten minutes asleep is one welcome-back (%d berries)" % (e2.berries - purse))
+	# An ordinary break is as it was: marked away as the idle time gets there.
+	s2.native.any = 300000
+	s2.native.real = 300000
+	s2._process(0.1)
+	check(is_equal_approx(s2.idle_before, 300.0), "marked away in time, the idle time before is the setting's (%.0f s)" % s2.idle_before)
+	s2.free()
+	e2.free()
+	var main := FileAccess.get_file_as_string("res://main.gd")
+	check(main.contains("economy.came_back(presence.idle_before)"), "main.gd tells the economy how long they had been gone")
+
 	print("presence_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
+
+
+var clock := 1_790_000_000.0
+
+
+func _worked_all_day() -> Node:
+	# The economy after a long session: every gift opened, full luck.
+	var e: Node = Economy.new()
+	e.save_path = "user://presence_test_economy.json"
+	e.infinite_flag = "user://presence_test_no_infinite_flag"
+	e.now_fn = func() -> float: return clock
+	e.session_min = 160.0
+	e.next_gift = e.GIFTS.size()
+	return e
 
 
 class FakeNative extends RefCounted:
