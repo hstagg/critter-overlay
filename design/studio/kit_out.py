@@ -18,7 +18,9 @@ A frame is drawn again only if its pose, its model or the kit has changed.
 
 THE GATE. Every heavy step here (a render worker, ffmpeg) first takes one of the machine's slots, shared by every chat
 through lock files in ~/.critter-render, and waits for free memory: two at once on the PC and never the second under
-2.5 GB free, nor any under 1.5. On Linux (the spare host) it is three, and 0.7 GB. Other scripts: `with kit_out.gate():`.
+2.5 GB free, nor any under 1.5. On Linux (the spare host) it is one, and 0.9 GB: it also runs the test VM, and three at once
+spoiled the checks there. Nothing new starts there while ~/.critter-render/HOLD exists and is under 45 minutes old: whoever checks
+an installer on the VM makes it (touch) and takes it away. Other scripts: `with kit_out.gate():`.
 """
 import contextlib
 import copy
@@ -42,7 +44,7 @@ with contextlib.suppress(ImportError, OSError):
     import kit_fast  # noqa: F401  (the march in machine code, if it has been built here: the same pictures)
 
 WIN = os.name == 'nt'
-SLOTS = [1.5, 2.5] if WIN else [0.7, 0.9, 1.1]                         # GB that must be free to take each slot
+SLOTS = [1.5, 2.5] if WIN else [0.9]                                   # GB that must be free to take each slot
 LOCKS = os.path.join(os.path.expanduser('~'), '.critter-render')
 NIGHT, PAPER = (38, 32, 48), (243, 230, 214)
 TICK = 30                   # the game's clock. Every frame is held for a whole number of its ticks, or the timing limps
@@ -62,6 +64,14 @@ def free_gb():
         return m.b / 2 ** 30
     with open('/proc/meminfo') as fh:
         return next(int(q.split()[1]) for q in fh if q.startswith('MemAvailable')) / 2 ** 20
+
+
+def _held_back():
+    """Somebody is checking an installer on the test VM. An old mark is one that was forgotten."""
+    try:
+        return time.time() - os.path.getmtime(f'{LOCKS}/HOLD') < 45 * 60
+    except OSError:
+        return False
 
 
 def _hold(path):
@@ -113,7 +123,7 @@ def gate(quiet=False):
     ticket = _hold(f'{LOCKS}/{mine}')
     while fh is None:
         free = free_gb()
-        if _ahead(mine) == 0:
+        if _ahead(mine) == 0 and not _held_back():
             for i, need in enumerate(SLOTS):
                 if free >= need:
                     fh = _hold(f'{LOCKS}/slot{i}.lock')
