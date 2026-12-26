@@ -25,9 +25,9 @@ ENDS = {'stand-rest': ('stand', 'stand'), 'sit-rest': ('sit', 'sit'), 'loaf-rest
         'fly-out': ('flying', 'stand'), **together('stare_contest', 'a', 'stand', 'stand'), **together('stare_contest', 'b', 'sit', 'sit'), **together('mutual_groom', 'a', 'stand', 'stand'),
         **together('mutual_groom', 'b', 'sit', 'sit'), **together('sit_together', 'a', 'stand', 'sit'), **together('sit_together', 'b', 'sit', 'sit'), **together('panda_snuggle', 'b', 'sit', 'sit')}
 WALL = 110
-WEAR = {**{n: v for n, v in W.WEAR.items() if n != 'bubble_scarf'}, 'puddle': ['puddle']}
+WEAR = {**W.worn_by('duckling'), 'puddle': ['puddle']}
 WEAR_USES = W.WEAR_USES + ['duckling_puddle']
-SIDED = W.SIDED
+SIDED = W.sided('duckling')
 LENS = (24.5 / 72, 0.0)
 
 

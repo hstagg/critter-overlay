@@ -21,9 +21,9 @@ ENDS = {'walk': ('walk', 'walk'), 'walk-start': ('stand', 'walk'), 'walk-stop': 
         **together('mutual_groom', 'b', 'sit', 'sit'), **together('sit_together', 'a', 'stand', 'sit'), **together('sit_together', 'b', 'sit', 'sit'), **together('panda_snuggle', 'b', 'sit', 'sit')}
 JOINS = ['head_tuck-slow', 'head_tuck-false']
 WALL = 180
-WEAR = {n: v for n, v in W.WEAR.items() if n not in ('swim_ring', 'rain_hat')}
+WEAR = W.worn_by('turtle')
 WEAR_USES = W.WEAR_USES
-SIDED = W.SIDED
+SIDED = W.sided('turtle')
 LENS = (17.5 / 52, 0.0)
 
 
