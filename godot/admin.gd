@@ -555,6 +555,21 @@ func window_churn(rounds := 10) -> void:
 				p.made, p.reused, p.spare.size(), tp.made, tp.reused, p.made + tp.made - made_before]))
 
 
+# The Behaviour Book's layouts, to try one beside another. The player
+# build carries only the one settings_pages.gd starts with.
+const BOOK_LAYOUTS := [["Album", "res://gui/book_album.gd"], ["Open book", "res://gui/book_page.gd"], ["Picture cards", "res://gui/book_cards.gd"], ["Tick list", "res://gui/book_ticks.gd"]]
+
+
+func book_layout() -> int:
+	var now: String = main.settings_win.pages.book.get_script().resource_path
+	return maxi(BOOK_LAYOUTS.map(func(l): return l[1]).find(now), 0)
+
+
+func set_book_layout(i: int) -> void:
+	main.settings_win.pages.book = load(BOOK_LAYOUTS[i][1]).new(main.settings_win)
+	main.open_settings("book")
+
+
 const BOOK_KEPT := "user://book_before_admin.json"   # the player's own Behaviour Book, before Admin touched it
 
 
@@ -1866,6 +1881,18 @@ func run_drawn(what: String) -> void:
 				var h = new_one(c + Vector2(140 * (i - 1), 0), ["sit", "walk", "loaf"][i], true, drawn_sp, ["common", "rare", "epic"][i])
 				if h != null and h.critter.has_method("pair_act"):      # not a version that still comes as today's
 					h.critter.wear(drawn_outfit(h.critter.info.wear, i))
+		"sword":
+			var hs := []
+			for i in 3:
+				var h = new_one(c + Vector2(220 * (i - 1), 0), ["sit", "walk", "sit"][i])
+				if h != null and h.critter.has_method("pair_act"):
+					h.critter.wear(["toy_sword"])
+					hs.append(h)
+			if hs.size() == 3:                    # the third wants its paws for something else
+				hs[2].critter.mode_left = INF
+				get_tree().create_timer(4.0).timeout.connect(func():
+					if is_instance_valid(hs[2]) and hs[2].state == "live" and not hs[2].critter.paired:
+						hs[2].critter.start_behaviour(hs[2].critter.idles.filter(func(m): return m != "nap" and hs[2].critter.can_do(m))[0], 3.0))
 		"flop":
 			for i in 2:
 				var h = new_one(c + Vector2(180 * i - 90, 0), "sit", true, drawn_sp)

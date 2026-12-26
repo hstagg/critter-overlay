@@ -100,6 +100,41 @@ def bound_feet(u, down, stride, wide, lift):
     return p
 
 
+# A paw in the air in a bound: (share of the swing, height, how far through from where it lifted to where it lands, pitch).
+FORE = ((0.0, 0, 0.0, 0), (0.13, 22, 0.30, -46), (0.30, 40, 0.72, -34), (0.55, 45, 1.16, 6), (0.74, 42, 1.36, 26), (0.89, 20, 1.30, 16), (1.0, 0, 1.0, 0))   # up and forward at once, clear of the hind feet; thrown out past its mark; comes back to it
+HIND = ((0.0, 0, 0.0, 0), (0.13, 15, -0.32, -90), (0.33, 34, -0.42, -132), (0.56, 34, -0.10, -104), (0.78, 22, 0.62, -34), (0.92, 8, 1.0, 0), (1.0, 0, 1.0, 0))   # trails out behind, soles up, and comes through under the belly late, once the fore paws have done their work
+
+
+def springing(u, down, stride, wide):
+    """The paws at phase u of a bound. down = {paw: (lands, lifts, where it lands, FORE or HIND)}, phases. A hind paw swings outside the fore."""
+    p = {}
+    for n, (a, b, z0, air) in down.items():
+        f, x = n[0], wide[n[0]] * (1 if n[1] == 'l' else -1)
+        k, d = (u - a) % 1.0, b - a
+        if k < d - 1e-9:
+            p[n], p[n + '_p'] = (x, 0.0, z0 - stride * k), 0.0
+            continue
+        v, z1 = (k - d) / (1 - d), z0 - stride * d
+        y, e, q = (float(np.interp(v, FINE, c)) for c in _air(air))
+        p[n] = (x * (1 + (0.35 if f == 'b' else 0.0) * math.sin(math.pi * v)), max(0.0, y), z1 + (z0 - z1) * e)
+        p[n + '_p'] = q
+    return p
+
+
+FINE = np.linspace(0, 1, 101)
+
+
+def _air(rows, cache={}):
+    if rows not in cache:
+        r = np.array(rows, float)
+        m = np.gradient(r[:, 1:], r[:, 0], axis=0)                      # a smooth line through them, leaving the ground and meeting it going up and down
+        i = np.clip(np.searchsorted(r[:, 0], FINE, side='right') - 1, 0, len(r) - 2)
+        h = (r[i + 1, 0] - r[i, 0])[:, None]
+        s = (FINE - r[i, 0])[:, None] / h
+        cache[rows] = ((2 * s ** 3 - 3 * s ** 2 + 1) * r[i, 1:] + (s ** 3 - 2 * s ** 2 + s) * h * m[i] + (3 * s ** 2 - 2 * s ** 3) * r[i + 1, 1:] + (s ** 3 - s ** 2) * h * m[i + 1]).T
+    return cache[rows]
+
+
 def round_keys(rows):
     """{phase: {name: value}} -> f(phase), smooth all the way round."""
     ks = sorted(rows.items())
@@ -126,9 +161,9 @@ def going(speed, yaw=90.0):
 
 
 # Pictures a second, by the cast's rule (kit.md, "Time"). What isn't named here is 15; True is 30 all through; a list is where it is 30.
-QUICK = {**{n: True for n in ('walk', 'lope', 'slide', 'walk-start', 'walk-stop', 'turn', 'turn-moving', 'climb', 'wall-on', 'wall-off', 'hop', 'pickup', 'let-go', 'air', 'land', 'bump-a', 'bump-b', 'mutual_groom-a-in', 'mutual_groom-a-out', 'mutual_groom-b-in', 'mutual_groom-b-out', 'sit_together-a-in', 'sit_together-b-in')},
+QUICK = {**{n: True for n in ('walk', 'lope', 'slide', 'walk-start', 'walk-stop', 'turn', 'turn-moving', 'climb', 'freeze', 'wall-on', 'wall-off', 'hop', 'pickup', 'let-go', 'air', 'land', 'bump-a', 'bump-b', 'mutual_groom-a-in', 'mutual_groom-a-out', 'mutual_groom-b-in', 'mutual_groom-b-out', 'sit_together-a-in', 'sit_together-b-in')},
          'sit-down': [(0.05, 0.8)], 'stand-up': [(0.1, 0.6)], 'sit-down-moving': [(0.05, 0.8)], 'stand-up-moving': [(0.1, 0.6)], 'lie-down': [(0.2, 1.2)], 'flop': [(0.1, 0.85)], 'get-up': [(0.1, 0.65)], 'loaf-up': [(0.1, 0.9)], 'fall-asleep': [(1.5, 2.1)], 'sneeze': [(0.45, 0.85)], 'shake_off': [(0.1, 1.2)], 'ear_flick': [(0, 0.5)], 'hello': [(0.2, 1.75)], 'chitter': [(0, 1.8)], 'acorn-in': [(0.1, 0.95)], 'acorn-turn': [(0, 1.2)], 'acorn': [(0, 1.05)], 'acorn-out': [(0.1, 1.3)], 'acorn-take': [(0.1, 0.6)],
-         'wake': [(0.15, 1.2)], 'settle': [(0.2, 1.4)], 'stand_tall': [(0.1, 0.8), (1.2, 1.7), (2.46, 2.76), (3.06, 3.56)], 'groom': [(0.1, 0.5), (1.1, 1.4), (1.75, 2.0), (2.7, 3.2)], 'freeze': [(0, 0.2)], 'stand_lookout': [(0, 0.5), (0.8, 1.1), (1.65, 1.95), (2.15, 3.0)], 'play_bow-a': [(1.3, 1.8)], 'play_bow-b': [(1.5, 2.0)], 'tickle': [(0.1, 1.7)], 'stare_contest-b-out': [(0, 1.2)], 'belly_roll-in': [(0.1, 0.8)], 'belly_roll-out': [(0.0, 0.6)]}
+         'wake': [(0.15, 1.2)], 'settle': [(0.2, 1.4)], 'stand_tall': [(0.1, 0.8), (1.2, 1.7), (2.46, 2.76), (3.06, 3.56)], 'groom': [(0.1, 0.5), (1.1, 1.4), (1.75, 2.0), (2.7, 3.2)], 'stand_lookout': [(0, 0.5), (0.8, 1.1), (1.65, 1.95), (2.15, 3.0)], 'play_bow-a': [(1.3, 1.8)], 'play_bow-b': [(1.5, 2.0)], 'tickle': [(0.1, 1.7)], 'stare_contest-b-out': [(0, 1.2)], 'belly_roll-in': [(0.1, 0.8)], 'belly_roll-out': [(0.0, 0.6)]}
 
 
 class Book(dict):
