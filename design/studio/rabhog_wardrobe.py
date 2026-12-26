@@ -24,6 +24,7 @@ import kit as K
 import kit_export as E
 import kit_out as O
 import ottsq_wardrobe as W
+import rabhog_sword
 from kit import rot, unit, v3
 from kitten_wear import SCARF, glasses
 from ottsq_wardrobe import hat, loop, ring
@@ -353,7 +354,7 @@ class Clothes(W.Own):
         """As kit_wear's, but the end of a scarf lies on the floor and does not go through it."""
         if self.items[name]['kind'] == 'neck' and ('neck' not in r or abs(r['head'][4]) > self.back):      # no neck: a shut ball
             return None
-        if self.items[name]['kind'] != 'neck' and name != 'astronaut_helmet' or not any(f[3] for f in r['feet'].values()):
+        if self.items[name]['kind'] != 'neck' and name != 'astronaut_helmet' or name == 'toy_sword' or not any(f[3] for f in r['feet'].values()):
             return super().lay(name, sh, r, box, zoom, at)
         layer = Image.new('RGBA', sh.size)
         super().lay(name, layer, r, box, zoom, at)
@@ -413,6 +414,9 @@ def wardrobe(sp, names=None):
     items.update({f'{n}-{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('shapes', ()))})
     if 'k' in fit:
         items = {n: smaller(it, fit['k']) for n, it in items.items()}
+    if sp in rabhog_sword.HELD and not (names and 'toy_sword' not in names):
+        items = {n: it for n, it in items.items() if not n.startswith('toy_sword')}
+        items['toy_sword'] = rabhog_sword.item(kind, real(fit).get('tall', 1.0))       # in its paws, on its back or on the ground; or on a red strap, as theirs() has it
     if 'astronaut_helmet' in items:
         items['astronaut_helmet+'] = two.glass(real(fit))
     w = Clothes({**PLAIN.get(sp, PLAIN['rabbit']), 'glasses': dict(kind='face', draw=spectacles), **items, **({} if names else {n: it for n, it in F.items(kind, real(fit)).items() if n not in items})})
@@ -426,6 +430,8 @@ LEVEL = ('stand', 'back', 'bound', 'tuck', 'crouch', 'flat', 'nap', 'loaf', 'wal
 def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
     """kit_export.py's: what hangs from the neck is cut level with the floor while it has a foot on it, so it lies there; none on a shut ball, nor where the quills hide it."""
     r, c = rs[k], mod.CLIPS[clip]
+    if n == 'toy_sword' and rabhog_sword.HELD:
+        return rabhog_sword.hung(mod.SPECIES.split('-')[0], mod, clip, k, rs)
     if clip not in wd.lows:                                              # first, or ottsq_wardrobe.py works it out and wants a neck in every picture
         flat = lambda pose: 'stand' if pose in LEVEL or pose is None else 'sit'
         at = [q for q in rs if 'neck' in q]
@@ -459,6 +465,12 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf',), look='common', mod=No
             got = hung(wd, q, mod, clip, k, [W.mirrored(e) if 'neck' in e else e for e in rs] if turn else rs, turn, zoom)
             if got is None:
                 continue
+            if got[2:3] == (E.UNDER,):                                   # behind it
+                b = Image.new('RGBA', sh.size)
+                wd.lay(got[0], b, got[1], box, zoom)
+                b.alpha_composite(sh)
+                sh = b
+                continue
             sh = W.FLIP(sh) if turn else sh
             wd.lay(got[0], sh, got[1], (box[0] - sh.width / s - 2 * box[0], box[1], -box[0], box[3]) if turn else box, zoom)
             sh = W.FLIP(sh) if turn else sh
@@ -468,7 +480,7 @@ def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf',), look='common', mod=No
     return sh
 
 
-SIDED = W.SIDED + ('garden_hat', 'carrot_scarf', 'flower_bonnet', 'quill_apple', 'autumn_leaves', 'alice_band')
+SIDED = W.SIDED + ('toy_sword',) * (not rabhog_sword.HELD) + ('garden_hat', 'carrot_scarf', 'flower_bonnet', 'quill_apple', 'autumn_leaves', 'alice_band')
 
 
 # the head face on, a little to each side, as it walks, side on and from behind, from the clips there are
