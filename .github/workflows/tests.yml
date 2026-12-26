@@ -1,13 +1,13 @@
 # Runs the v3 headless tests (godot/*_test.gd, through run-tests.ps1) on every
 # push to main or a release-* branch and every pull request into one, after
-# checking that no tracked
-# file holds a private key. native_test.gd is left out: it
-# needs the native DLL, which is built with godot-cpp and SCons. Then exports
-# the player and Steam builds' packs and checks the Admin page is in neither, and compiles
-# the installer (against stand-in files) so a broken script shows here, not at
-# release time. It also runs the posting tool's Python tests (tools/post),
-# which replace the network, so nothing is ever sent, and the landing site's
-# checks (tools/site/site.py check: tags, links, wording).
+# checking that no tracked file holds a private key. native_test.gd is left
+# out: it needs the native DLL, which is built with godot-cpp and SCons. Then
+# exports the player and Steam builds' packs and checks the Admin page is in
+# neither, and compiles the installer (against stand-in files) so a broken
+# script shows here, not at release time. It also runs the posting tool's
+# Python tests (tools/post), which replace the network, so nothing is ever
+# sent, and the landing site's checks (tools/site/site.py check: tags, links,
+# wording).
 
 name: Tests
 

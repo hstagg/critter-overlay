@@ -457,13 +457,15 @@ try {
 
     # --- tour ---------------------------------------------------------------------
     if ($Tour) {
-        # vm-run.ps1's console window is this script's, and the copies started
-        # above print into it. The tour minimises and restores Settings and the
-        # Studio itself, with no click to bring them forward, so a console that
-        # has taken the focus stays in front of them and hides what is drawn
-        # (seen 2026-12-23). A player's own windows are not part of that test:
-        # the console goes to the taskbar first.
+        # The tour minimises and restores Settings and the Studio itself, with
+        # no click to bring them forward, so any other window that is open
+        # stays in front of them and hides what is drawn. Seen 2026-12-23
+        # with this script's own console, then with a File Explorer window an
+        # earlier run had left open. Those windows are not part of the test:
+        # they all go to the taskbar first.
+        (New-Object -ComObject Shell.Application).MinimizeAll()
         $null = [SteamWin]::ShowWindow([SteamWin]::GetConsoleWindow(), 6)   # SW_MINIMIZE
+        Start-Sleep -Seconds 2
         $tourDir = Join-Path $Kit "tour"
         Remove-Item -Recurse -Force $tourDir, "$Kit\tour-economy.json*", "$Kit\tour.log", "$Kit\tour.err" -ErrorAction SilentlyContinue
         New-Item -ItemType Directory -Force $tourDir | Out-Null
