@@ -395,6 +395,20 @@ func _init() -> void:
 	until(d, "sit")
 	check(upright(d), "and back on the floor, as it was")
 
+	# A bump and a hello make the others hop. It has no hop, so it never leaves the ground: it did, and never landed,
+	# and for the rest of its visit it started nothing more and counted as busy, which held the others back too.
+	for way in ["bump", "hello"]:
+		d._go_sit()
+		d.mode_left = 1e9
+		until(d, "sit")
+		check(d.can_start_behaviour(), "at rest it can be given a move")
+		if way == "bump":
+			d.poke()
+		else:
+			d.start_behaviour("hello", 1.2)
+		run(d, 5.0)
+		check(not d.airborne and d.can_start_behaviour(), "and can again after a %s" % way)
+
 	# Sheets: kept while drawn, let go a minute after the last drew them.
 	var now := Dragon.now_s()
 	Dragon.sweep(now + 30.0)
