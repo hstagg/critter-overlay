@@ -34,7 +34,7 @@ DRAPE = [(20.5, 40, -3), (38, 46, 14), (54, 35, 30), (63, 16, 37), (62, -8, 36)]
 SHORTEST = 0.74                                                          # an ear laid back while we see the face would vanish: it spreads instead, never drawn shorter than this
 
 SIT = dict(                                                              # facing the player: today's sitting drawing
-    yaw=0.0, x=0.0, y=0.0, z=0.0,
+    yaw=0.0, x=0.0, y=0.0, z=0.0, roll=0.0,                              # roll: the whole of it over on to its side, but for its head
     hip=(0, 33, -15), hip_w=0.0, chest=(0, 50, 9), chest_w=0.0, hunch=50.0, fat=1.0, broad=1.0, lean=0.0, breath=0.0,
     head=(0, 107, 19), hyaw=0.0, hpitch=5.0, hroll=0.0,
     fl=(12, 0, 29), fr=(-12, 0, 29), bl=(31, 0, 18), br=(-31, 0, 18),
@@ -49,7 +49,7 @@ SIT = dict(                                                              # facin
 def mirror(p):
     """The same pose facing the other way."""
     q = dict(p)
-    for k in ('yaw', 'hyaw', 'hroll', 'lean', 'x', 'hip_w', 'chest_w', 'tail_w'):
+    for k in ('yaw', 'hyaw', 'hroll', 'lean', 'roll', 'x', 'hip_w', 'chest_w', 'tail_w'):
         q[k] = -p[k]
     for k in ('hip', 'chest', 'head'):
         q[k] = (-p[k][0], *p[k][1:])
@@ -130,7 +130,7 @@ def _ear(s, p, H, R, sd, lop):
 def model(p, lop=False):
     s = K.Scene()
     s.line = 2.8                                                         # today's pen, in these units
-    B = rot(p['yaw'])
+    B = rot(p['yaw']) @ rot(0, 0, p['roll']) if p['roll'] else rot(p['yaw'])
     o = v3(p['x'], p['y'], p['z'])
     W = lambda q: o + B @ v3(q)
     hip, chest = v3(p['hip']), v3(p['chest'])
