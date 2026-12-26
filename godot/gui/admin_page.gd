@@ -637,7 +637,10 @@ func _check_row(ch: Array) -> Control:
 	var top := K.hbox(12)
 	var text := K.vbox(3)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_child(UI.label(ch[2], 15, c.ink, 800))
+	var title := UI.label(ch[2], 15, c.ink, 800)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # or the longest makes the whole page wider than the window
+	title.custom_minimum_size.x = 200
+	text.add_child(title)
 	var how := UI.label(ch[3], 12, c.ink2, 400)
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	how.custom_minimum_size.x = 200
