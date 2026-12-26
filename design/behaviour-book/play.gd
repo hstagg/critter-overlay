@@ -237,6 +237,10 @@ func _do(ask: Dictionary) -> Dictionary:
 		"key":
 			_key({"enter": KEY_ENTER, "esc": KEY_ESCAPE, "backspace": KEY_BACKSPACE, "tab": KEY_TAB}.get(str(act[1]), KEY_NONE))
 	await create_timer(0.5).timeout
+	var shut := not w.visible   # Esc or the cross: Settings closes; here it is opened again
+	if shut:
+		w.show()
+		await create_timer(0.4).timeout
 	var Picture = load("res://gui/book_picture.gd")
 	var late := Time.get_ticks_msec() + 9000
 	while pl.layout == "cards" and Time.get_ticks_msec() < late and _any_waiting(w, Picture):
@@ -248,11 +252,9 @@ func _do(ask: Dictionary) -> Dictionary:
 		await RenderingServer.frame_post_draw
 		img = w.get_texture().get_image()
 	var book = w.pages.book
-	var state := {"page": w.page, "id": book.id, "name": Book.page(book.id).get("name", ""), "by": book.by, "acts": pl.acts, "shown": w.visible}
+	var state := {"page": w.page, "id": book.id, "name": Book.page(book.id).get("name", ""), "by": book.by, "acts": pl.acts, "closed": shut}
 	log_to.store_line(JSON.stringify({"t": Time.get_datetime_string_from_system(), "ms": Time.get_ticks_msec() - pl.began, "who": who, "layout": pl.layout, "story": pl.story, "pages": Book.pages().size(), "task": ask.get("task", ""), "do": act, "state": state}))
 	log_to.flush()
-	if not w.visible:   # Esc or the cross: Settings would close; here it opens again
-		w.show()
 	w.position = AWAY
 	RenderingServer.viewport_set_update_mode(w.get_viewport_rid(), RenderingServer.VIEWPORT_UPDATE_DISABLED)
 	w.process_mode = Node.PROCESS_MODE_DISABLED
