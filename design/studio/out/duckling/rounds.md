@@ -39,3 +39,5 @@ matter of taste only if I agree; nothing that goes against what is approved.
 - It dreams (`duckling_dream.py`): about once a minute in its nap a foot twitches, it smiles, its feet paddle, its tail wags, and it sighs and sleeps on. A cold reader said what it was with
   no hint; a fresh judge preferred it to the plain nap. The smile still comes on in one picture, as every happy face does.
 - The surf on the dragon (`dragon_surf-a`) is in the game's folder. It needs the lead's change to `drawn.gd` (pull request 338): its feet stay within 2 px of the dragon. It is drawn in brown and as the cygnet now too.
+
+**The splash in the running game** (filmed on the test machine by the otter's chat): it works, with no jump at either end. A dark dash on the puddle's far edge was the outline of the light on the water; the light has no outline now and lies on the water. The film shows the puddle before that.
