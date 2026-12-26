@@ -173,6 +173,7 @@ func _initialize() -> void:
 		hand(shape)
 		round_the_screen(shape)
 		scenes(shape)
+		beside_a_small_one(shape)
 		endings(shape)
 		with_the_dragon(shape)
 		broken_off(shape)
@@ -402,11 +403,12 @@ func places(shape: String) -> void:
 	s.critter.go_to_sleep()
 	for i in 450:
 		s.critter.tick(DT)
-	check(s.critter.cur == "nap" and s.critter.is_napping(), "%s: told to sleep, it naps (%s)" % [shape, s.critter.cur])
+	var slept: String = s.critter.cur
+	check(asleep(s.critter) and s.critter.is_napping(), "%s: told to sleep, it naps (%s)" % [shape, s.critter.cur])
 	s.critter.wake_up()
 	for i in 200:
 		s.critter.tick(DT)
-	check(s.critter.cur != "nap" and not s.critter.is_napping(), "%s: and wakes" % shape)
+	check(s.critter.cur != slept and not s.critter.is_napping(), "%s: and wakes" % shape)
 	# A coat with a patch on one side keeps it there.
 	for l in s.critter.info.looks.filter(func(q): return q.ends_with("-other")):
 		s.critter.version = l.trim_suffix("-other")
@@ -415,6 +417,11 @@ func places(shape: String) -> void:
 		s.critter.face_shown = -1
 		check(a != s.critter.look_row(), "%s: the %s is drawn from its other side when it faces left" % [shape, s.critter.version])
 	s.free()
+
+
+func asleep(k) -> bool:
+	# In its nap, or in some way of its own to sleep (the rabbit's flop); lying down awake is neither.
+	return k.dozing and k.cur != "loaf-rest" and k.cur in k.info.rests.values()
 
 
 func new_mind(shape: String) -> void:
@@ -445,10 +452,11 @@ func new_mind(shape: String) -> void:
 			var want: String = k.pace if then == "walk" else then
 			var most: float = k.info.clips[b].len + 12.0
 			t = 0.0
-			while k.cur != want and t < most:
+			var there := func(): return asleep(k) if then == "nap" else k.cur == want
+			while not there.call() and t < most:
 				k.tick(DT)
 				t += DT
-			check(k.cur == want, "%s: %s in the middle of %s comes after it (%.1f s on: %s)" % [shape, then, b, t, k.cur])
+			check(there.call(), "%s: %s in the middle of %s comes after it (%.1f s on: %s)" % [shape, then, b, t, k.cur])
 			h.free()
 
 
@@ -517,7 +525,7 @@ func book(shape: String) -> void:
 			while (k.act != "" or k.mode == "loaf" or t < 1.0) and t < 40.0 and heard.is_empty():
 				k.tick(DT)
 				t += DT
-				if how == "picked up" and k.cur == b:
+				if how == "picked up" and (asleep(k) if b == "nap" else k.cur == b):
 					h.state = "held"
 					k.held = true
 			check(heard == ([b] if how == "played" else []), "%s: %s, %s: the book hears %s" % [shape, b, how, heard])
@@ -698,6 +706,40 @@ func scenes(shape: String) -> void:
 				if h.critter.has_method("pair_act"):
 					check(h.critter.scene == "" and h.critter.partner == null, "%s %s: over, and it goes its way" % [shape, n])
 				h.free()
+
+
+func beside_a_small_one(shape: String) -> void:
+	# A half drawn for the hedgehog, "sniff-a-low", is played with it and with nobody else.
+	if not Drawn.have("hedgehog") or not has_half("sniff-a"):
+		return
+	for small in ["hedgehog", "kitten"]:
+		if not Drawn.have(small):
+			continue
+		var a := new_one(shape, 1260.0)
+		var b := host(small, 1000.0, 1, "sit", script_of(small))
+		var had: bool = clips.has("sniff-a-low")
+		var file := "%s/x%s/sniff-a-low" % [a.critter.shape, Drawn.size]
+		if not had:                                # a stand-in: its ordinary half under that name
+			a.critter.info.clips["sniff-a-low"] = a.critter.info.clips["sniff-a"]
+			Drawn._files[file] = Drawn.file(a.critter.shape, "sniff-a")
+		var pairs := Pairs.new()
+		pairs.logs = false
+		pairs._start("sniff", a, b, 1.0)
+		var want: String = "sniff-a-low" if small == "hedgehog" else "sniff-a"
+		var played := {}
+		var t := 0.0
+		while not pairs.active.is_empty() and t < 60.0:
+			for h in [a, b]:
+				h.critter.tick(DT)
+			pairs.tick(DT, [], 1.0, true)
+			played[a.critter.cur] = true
+			t += DT
+		check(played.has(want) and played.keys().filter(func(q): return q.begins_with("sniff")) == [want], "%s: with a %s it plays %s (%s)" % [shape, small, want, played.keys()])
+		if not had:
+			a.critter.info.clips.erase("sniff-a-low")
+			Drawn._files.erase(file)
+		a.free()
+		b.free()
 
 
 func endings(shape: String) -> void:

@@ -80,6 +80,10 @@ NAP = dict(                                                             # today'
     LOAF, hip=(0, 32, -16), chest=(0, 29, 16), head=(4, 61, 30), hyaw=8.0, hpitch=-3.0, hroll=5.0, lid_l=1.0, lid_r=1.0, fat=1.12, broad=1.60, fl=(14, 0, 40), fr=(-14, 0, 40),
     ear_l=-22.0, ear_r=-26.0, ear_wl=78.0, ear_wr=82.0, ear_bl=-6.0, ear_br=-6.0,
 )
+FLOPPED = mirror(dict(                                                   # thrown down on its side, out cold: the whole of it rolled over, but for its head
+    SIT, roll=-78.0, x=42.0, y=35.0, hip=(0, 30, 0), chest=(2, 74, 4), hunch=20.0, fat=1.04, head=(6, 113, 18), hyaw=6.0, hpitch=2.0, hroll=-64.0, lid_l=1.0, lid_r=1.0, happy=1.0,
+    fl=(12, 52, 44), fr=(-6, 58, 46), fl_p=20.0, fr_p=20.0, bl=(20, -40, 32), br=(-13, -32, 16), bl_p=-84.0, br_p=-76.0, ear_l=-20.0, ear_r=-24.0, ear_wl=-6.0, ear_wr=40.0, tail=0.0,
+))
 LOOKOUT = dict(                                                         # up on its haunches like a skittle, paws hanging
     SIT, hip=(0, 34, 0), chest=(0, 78, 5), hunch=6.0, head=(0, 140, 9), hpitch=5.0, fl=(13, 70, 40), fr=(-13, 68, 40), fl_p=10.0, fr_p=10.0,
     tail=-6.0, ear_l=0.0, ear_r=-2.0, ear_wl=6.0, ear_wr=8.0, ear_bl=0.0, ear_br=0.0,
@@ -106,4 +110,4 @@ WALL = dict(                                                            # the wa
     STAND, yaw=90.0, hyaw=30.0, hip=(0, 48, 30), chest=(0, 84, 34), hunch=30.0, head=(0, 138, 4), hpitch=16.0, hroll=-4.0, fl=(12, 116, 84), fr=(-14, 108, 84), fl_p=90.0, fr_p=90.0,
     bl=(22, 44, 82), br=(-22, 40, 82), bl_p=90.0, br_p=90.0, tail=-30.0, ear_l=-20.0, ear_r=-24.0, ear_bl=-10.0, ear_br=-10.0,
 )
-POSES = dict(stand=STAND, sit=SIT, loaf=LOAF, nap=NAP, held=HELD, air=AIR, wall=WALL, lookout=LOOKOUT, crouch=CROUCH, bow=BOW, back=BACK)
+POSES = dict(flopped=FLOPPED, stand=STAND, sit=SIT, loaf=LOAF, nap=NAP, held=HELD, air=AIR, wall=WALL, lookout=LOOKOUT, crouch=CROUCH, bow=BOW, back=BACK)

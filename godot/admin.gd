@@ -1902,6 +1902,14 @@ func run_drawn(what: String) -> void:
 				get_tree().create_timer(4.0).timeout.connect(func():
 					if is_instance_valid(hs[2]) and hs[2].state == "live" and not hs[2].critter.paired:
 						hs[2].critter.start_behaviour(hs[2].critter.idles.filter(func(m): return m != "nap" and hs[2].critter.can_do(m))[0], 3.0))
+		"flop":
+			for i in 2:
+				var h = new_one(c + Vector2(180 * i - 90, 0), "sit", true, drawn_sp)
+				if h != null and "flopping" in h.critter and h.critter.has_clip("flop-rest"):
+					get_tree().create_timer(1.0).timeout.connect(func():
+						if is_instance_valid(h):
+							h.critter.start_behaviour("nap", 10.0)
+							h.critter.flopping = i == 1)
 		"climb":
 			_drawn_swap(true)
 			climb(drawn_sp)
