@@ -1,102 +1,118 @@
-"""The toy sword held in both paws, for the rabbit, the lop and the hedgehog: the otter's way of holding it, on arms that are shorter still.
+"""The toy sword held in both paws, for the rabbit, the lop and the hedgehog: what rabbit_sword.py and hedgehog_sword.py share, and where the
+sword is in every clip that is not one of theirs. The way of holding and the twelve clips are ottsq_sword.py's.
 
-    python design/studio/rabhog_sword.py rabbit|lop|hedgehog OUTDIR [pose ...]     a PNG a pose, three times real size
-
-A proposal: nothing in the game draws it yet. Sitting, the blade leans over one shoulder, clear of the face. The rabbit stands and goes along bolt
-upright on its haunches, in small hops; the hedgehog on its hind feet, waddling. Washing or eating, the sword lies on the ground in front.
+HELD says who holds it. With nobody in it they wear the sword at their side on the red strap again (rabhog_wardrobe.py); no clip has to be drawn.
 """
-import copy
-import importlib
 import math
-import os
-import sys
 
 import numpy as np
 
 import kit as K
-import kit_out as O
-from kit import rot, unit, v3
+import ottsq_sword as S0
+from kit import ease, rot, unit, v3
+from ottsq_sword import ahead, blade, slung
+from ottsq_swordworn import UNDER, ON, TOP, _ground, _hang, _nearer
 from ottsq_tools import but
 from ottsq_wardrobe2 import SWORD
 
-front = lambda a: (math.sin(math.radians(a)), math.cos(math.radians(a)), 0.10)          # leant to one side, for sitting facing you
-ahead = lambda a: (-0.1, math.cos(math.radians(a)), math.sin(math.radians(a)))          # leant forward, for side on
+HELD = ('rabbit', 'lop', 'hedgehog')                                        # all of them, or ()
+ITEM = 'toy_sword'
+S0.BIG.update(rabbit=0.88, hedgehog=0.74)                                   # how big it is
+S0.ON_BACK.update(rabbit=((30, 3, 10), (0.05, -0.10, -1)),                  # from the chest, turned with it (slung): at its side, the handle just behind the cheek
+                  hedgehog=((18, 20, 5), (0.0, -0.06, -1)))                 # stuck on its quills, behind its ear
+S0.ON_GROUND.update(rabbit=((-24, 16, 62), (1, 0.05, 0.1)), hedgehog=((-20, 13, 44), (1, 0.05, 0.1)))      # sitting facing you
+OFF = dict(rabbit=(0, -18, 20), hedgehog=(0, -24, 0))                       # the record's chest, from the place ON_BACK counts from
+# poses it lies on the ground for; what a rabbit or a hedgehog does sitting or lying facing us
+HERE = ('sit', 'nap', 'loaf', 'flopped', 'dancing', 'aloft', 'stare-b', 'groom-b', 'together', 'snug', 'ball', 'peek', 'doze')
+
+hy = lambda p, d: tuple(a + b for a, b in zip(p, d))
+mix = lambda a, b, w: tuple(p * (1 - w) + q * w for p, q in zip(a, b))
+holding = S0.holding
 
 
-APART = 7.5                                                              # each paw this far along the handle from its middle
-
-
-def held(p, at, up, **k):
-    """The pose with both paws on the handle: its left paw below, its right above."""
-    at, up = v3(at), unit(v3(up))
-    return but(p, sword=(tuple(at), tuple(up)), fl=tuple(at - up * APART), fr=tuple(at + up * APART), fl_p=0.0, fr_p=0.0, **k)
-
-
-def blade(s, at, u, face, m):
-    """at the middle of the handle, u the way it points, face the way its flat looks."""
-    side = unit(v3(face) - u * (v3(face) @ u))
-    n = unit(np.cross(u, side))
-    s.group('blade', k=1)
-    s.limb('blade', at + u * 19 * m, at + u * 66 * m, 10 * m, 10 * m, flat=0.6, near=side, part='blade', rest=((0, 0, 0), 80))
-    s.limb('blade', at + u * 66 * m, at + u * 83 * m, 10 * m, 2, flat=0.6, near=side, part='blade', rest=((0, 0, 0), 80))
-    s.group('grip', k=1)
-    s.limb('grip', at - u * 14 * m, at + u * 14 * m, 5.4 * m, 5.4 * m, part='grip', rest=((0, 0, 0), 28))
-    s.group('pommel', k=1)
-    s.egg('pommel', at - u * 19 * m, v3(7, 7, 7) * m, part='pommel')
-    s.group('guard', k=2)
-    s.limb('guard', at + u * 17 * m - n * 19 * m, at + u * 17 * m + n * 19 * m, 5.8 * m, 5.8 * m, part='guard')
-
-
-def poses(sp):
-    """How big the sword is, and the poses it is shown in."""
-    M = importlib.import_module('hedgehog_model' if sp == 'hedgehog' else 'rabbit_poses')
+def middle(sp, p):
+    """The chest it hangs from: its place and its turn, in the critter's own frame."""
     if sp == 'hedgehog':
-        sit = but(M.SIT, elbow=0.5)
-        up = but(M.SIT, yaw=56.0, hyaw=26.0, hip=(0, 33, -6), trunk=84.0, round=18.0, head=(0, 77, 8), bl=(12, 0, 12), br=(-12, 0, 4), bl_w=8.0, br_w=8.0, elbow=0.5)
-        go = but(up, bl=(12, 0, 22), br=(-12, 7, -10), br_p=-40.0, hip=(0, 34, -4), head=(0, 78, 10), lean=3.0)
-        laid = ((4, 5, 44), (1, 0.05, 0.1))
-        return 0.74, dict(sit=held(sit, (3, 30, 37), front(48)), stand=held(up, (0, 38, 36), ahead(46)), walk=held(go, (0, 39, 38), ahead(52)), laid=but(M.SIT, sword=laid, fl=(9, 47, 40), fr=(-9, 47, 40), elbow=1.0, happy=1.0, lid_l=1.0, lid_r=1.0))
-    up = but(M.LOOKOUT, yaw=62.0, hyaw=24.0, ear_l=-8.0, ear_r=-12.0, elbow=0.6)
-    go = but(up, y=9.0, hip=(0, 37, -2), chest=(0, 80, 6), head=(0, 142, 14), bl=(23, 0, 6), br=(-23, 0, 2), bl_p=-38.0, br_p=-38.0, ear_l=-26.0, ear_r=-30.0, ear_bl=-14.0, ear_br=-14.0)
-    sit = but(M.SIT, chest=(0, 54, 8), head=(-2, 114, 14), hroll=-5.0, elbow=0.2)      # its head leans away from the blade
-    laid = ((6, 7, 66), (1, 0.05, 0.1))
-    return 0.88, dict(sit=held(sit, (8, 34, 48), front(48)), stand=held(up, (4, 57, 47), ahead(40)), walk=held(go, (4, 59, 49), ahead(46)), laid=but(M.SIT, sword=laid, fl=(12, 74, 66), fr=(-12, 74, 66), elbow=1.0, happy=1.0, lid_l=1.0, lid_r=1.0))
+        import hedgehog_model as M
+        ang, pts = M.back(p)
+        return pts[2], rot(p['twist'] / 2, ang[2])                       # the lean is in the frame itself
+    d = v3(p['chest']) - v3(p['hip'])
+    return v3(p['chest']), rot(0, 0, p['lean']) @ rot(p['chest_w'], math.degrees(math.atan2(d[1], d[2])) - p['hunch'] / 2)
 
 
-def scene(sp, p, m):
-    if sp == 'hedgehog':
-        from hedgehog_model import model
-        s = model(p)
-    else:
-        from rabbit_model import model
-        s = model(p, sp == 'lop')
-        for g in ('fl', 'fr'):                                           # white on white: an arm in front of the chest needs its own edge
-            s.groups[g].reach, s.groups[g].kin = 12, 6
-    if p.get('sword'):
-        B, (at, up) = rot(p['yaw']), p['sword']
-        blade(s, v3(p['x'], p['y'], p['z']) + B @ v3(at), B @ v3(up), K.camera().T @ v3(0, 0, 1), m)
-    return s
+def on_back(sp, p):
+    o, L = middle(sp, p)
+    at, up = slung(sp, rot(p['yaw']) @ L)
+    return dict(sw_at=tuple(float(v) for v in o + L @ at), sw_up=tuple(float(v) for v in L @ up))
 
 
-def look(sp, name='common'):
-    mod = importlib.import_module('hedgehog_model' if sp == 'hedgehog' else 'rabbit_model')
-    l = copy.copy(mod.LOOKS[name])
-    l.parts = {**SWORD.parts, 'blade': SWORD.coat, **l.parts}
-    l.marks = list(l.marks) + list(SWORD.marks)
-    return l
+def glued(C, sp, *spans):
+    """On its back the sword goes exactly with the back, whatever the keys between say; into the paw over a few pictures."""
+    for n, a, z in spans:
+        def pose(t, f=C[n].pose, a=a, z=z):
+            p, r = f(t), 0.08
+            w = (float(ease((t - a + r) / r)) if a > 0 else 1.0) * (float(ease((z + r - t) / r)) if t > z else 1.0)
+            if w <= 0:
+                return p
+            b = on_back(sp, p)
+            return but(p, sw_at=mix(p['sw_at'], b['sw_at'], w), sw_up=tuple(unit(v3(p['sw_up']) * (1 - w) + v3(b['sw_up']) * w)))
+        C[n].pose = pose
 
 
-def main():
-    sp, out, *want = sys.argv[1:]
-    m, P = poses(sp)
-    os.makedirs(out, exist_ok=True)
-    K.size(0.6)
-    with O.gate():
-        for n in want or P:
-            g = K.solve(scene(sp, P[n], m))
-            for z in (1, 3):
-                K.colour(g, look(sp), zoom=z).save(os.path.join(out, f'{sp}-{n}-x{z}.png'))
+def flipped(mirror, p):
+    """The pose facing the other way, the sword with it. The paws change places on the handle, each behind the other, where nobody sees it."""
+    return dict(mirror(p), sw_at=(-p['sw_at'][0], *p['sw_at'][1:]), sw_up=(-p['sw_up'][0], *p['sw_up'][1:]), hl=p['hr'], hr=p['hl'], sw_s=-p['sw_s'])
 
 
-if __name__ == '__main__':
-    main()
+def hands(base):
+    """ottsq_sword.hands, and white on white: an arm in front of a white chest needs an edge of its own."""
+    held = S0.hands(base)
+
+    def model(p):
+        s = held(p)
+        if 'sw_at' in p and 'hunch' in p:
+            for n, h in (('fl', p['hl']), ('fr', p['hr'])):
+                g = s.groups[n]
+                g.reach, g.kin = g.reach + (12 - g.reach) * h, g.kin + (6 - g.kin) * h
+        return s
+    return model
+
+
+# --- the sword as a thing worn --------------------------------------------------------------------------------------------
+def item(sp, tall=1.0):
+    def scene(R):
+        s = K.Scene()
+        blade(s, v3(0, 0, 0), R[:, 1], R[:, 2], S0.BIG[sp])
+        return s, ['blade', 'grip', 'pommel', 'guard']
+    return dict(kind='neck', scene=scene, look=K.Look(SWORD.coat, dict(SWORD.parts), list(SWORD.marks)), anchor=(0, 0, 0), tall=tall)
+
+
+def _back(sp, r):
+    *at, _, yaw, pitch, tilt = r['chest']
+    R = rot(yaw, pitch, tilt)
+    a, u = slung(sp, R)
+    p, w = v3(at) + R @ (a - v3(OFF[sp])), R @ u
+    lean = rot(0, 0, 48 * float(np.clip(-R[2, 1], 0, 1)))      # facing us it is slung across: the handle over one shoulder, the point under the other arm
+    c = p + w * 42 * S0.BIG[sp]
+    return c + lean @ (p - c), lean @ w
+
+
+def hung(sp, mod, clip, k, rs):
+    """Where it is on picture k of a clip: the piece, the record to hang it by, how deep."""
+    r = rs[k]
+    if 'grip' in r:
+        *at, _, yaw, pitch, tilt = r['grip']
+        return _hang(r, at, rot(yaw, pitch, tilt)[:, 1], ON)                  # it is this side of it all through
+    c = mod.CLIPS[clip]
+    a, b = (q in HERE or clip == 'look_at_cursor' for q in (c.a, c.b))
+    if a and b:
+        return _hang(r, *_ground(sp, r), TOP)
+    at, up = _back(sp, r)
+    layer = ON if _nearer(r, at) or abs(rot(*r['chest'][4:7])[2, 0]) > 0.5 else UNDER
+    if a or b:                                                             # off its back on to the ground, or up on to it, over a few pictures
+        u = c.times()[k] / c.T
+        w = float(ease((u - 0.25) / 0.35)) if b else float(ease((0.35 - u) / 0.35))
+        g, gu = _ground(sp, r)
+        at, up = at * (1 - w) + g * w + v3(0, 10 * math.sin(math.pi * w), 0), unit(up) * (1 - w) + unit(gu) * w
+        layer = TOP if w > 0.5 else layer
+    return _hang(r, at, up, layer)

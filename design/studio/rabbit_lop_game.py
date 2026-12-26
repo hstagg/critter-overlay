@@ -4,7 +4,7 @@ from rabbit_scenes import REACH                                                 
 import rabhog_wardrobe
 
 SPECIES, SHAPE = 'rabbit', 'rabbit_lop'
-CLIPS = ['rabbit_lop', 'rabbit_lop_scenes']
+CLIPS = ['rabbit_lop', 'rabbit_lop_scenes', 'rabbit_lop_sword']
 LOOKS = ['common']
 
 

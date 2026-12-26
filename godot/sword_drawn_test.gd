@@ -5,7 +5,7 @@ extends SceneTree
 ## Run: godot --headless --path godot --script res://sword_drawn_test.gd
 
 const DT := 1.0 / 30.0
-const WHO := ["otter", "squirrel"]
+const WHO := ["otter", "squirrel", "rabbit", "rabbit_lop", "hedgehog"]
 const HELD := ["guard-rest", "guard-sit-rest", "march"]
 
 var fails := 0
@@ -21,7 +21,8 @@ func check(ok: bool, what: String) -> void:
 		print("FAIL: ", what)
 
 
-func one(id: String, wears: Array):
+func one(shape: String, wears: Array):
+	var id := shape.trim_suffix("_lop")
 	var h = Kit.Host.new()
 	h.species = id
 	h.world = Kit.World.new()
@@ -30,6 +31,7 @@ func one(id: String, wears: Array):
 	h.add_child(h.world)
 	var k = load("res://critters/%s_drawn.gd" % id).new()
 	k.species = id
+	k.version = "lop" if shape.ends_with("_lop") else ""
 	k.idles = load("res://species.gd").row(id).get("idles", [])
 	h.add_child(k)
 	h.critter = k
@@ -98,7 +100,7 @@ func _initialize() -> void:
 		for c in ["guard-turn", "sword-down", "sword-up"]:
 			check(seen.has(c), "%s: %s happens by itself" % [id, c])
 		for c in ["sit-down", "stand-up", "flop", "get-up"]:
-			check(not seen.has(c), "%s: %s would leave the sword behind" % [id, c])
+			check(not seen.has(c) or k._start_of(c) == "loaf", "%s: %s would leave the sword behind" % [id, c])
 		# Every idle of its own, from its rest and back to it.
 		for b in k.idles.filter(func(q): return k.can_do(q)):
 			var h = one(id, ["toy_sword"])
