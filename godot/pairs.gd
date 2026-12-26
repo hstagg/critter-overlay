@@ -169,6 +169,8 @@ func _look_for_pairs(hosts: Array, zoom: float) -> void:
 			var pick := _pick(x.species, y.species, x.critter.idles, y.critter.idles)
 			if pick.is_empty():
 				continue
+			if DragonPairs.has(pick[0]) and not DragonPairs.fits(pick[0], x if pick[1] else y):
+				continue   # beside an edge of the screen: it comes when there is room
 			if pick[1]:
 				_start(pick[0], y, x, zoom)
 			else:

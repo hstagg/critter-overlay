@@ -714,7 +714,7 @@ func _walk_to_nap(delta: float) -> void:
 	y = move_toward(y, nap_goal.y, 80.0 * zoom * delta)
 	if k.has_method("head_for") and not k.head_for(gx, k.want_facing):
 		return   # a drawn critter walks there and stops by itself (drawn.gd)
-	if absf(dx) > 6.0 * zoom and not k.has_method("head_for"):
+	if absf(dx) > k.stops_within() and not k.has_method("head_for"):
 		if k.mode != "walk":
 			k._go_walk()
 		k.mode_left = INF

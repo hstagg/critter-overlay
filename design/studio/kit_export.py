@@ -253,13 +253,14 @@ def views(job):
 def worn(ex, sheet, todo, folder):
     """-> {name: how it hangs}, and each one's pictures at every size. Every clip each time: a thing's pictures are shared by them all."""
     out, wd = {}, sheet.wardrobe()
-    K.size(O.recs(*todo[0][:2])[0]['px'] / 0.75)
     lens, least = getattr(sheet, 'LENS', (25 / 90, 0.0))
     ask = getattr(sheet, 'hung', lambda wd, name, mod, clip, k, rs, left: (name, rs[k]))
     clips = [(m, c, n, O.recs(m, c)) for m, c, n in todo]
     other = [[mirrored(r) for r in rs] for *_, rs in clips]
     made = {type(wd).__module__, 'kit_wear', *getattr(sheet, 'WEAR_USES', ()), *(getattr(it.get('scene'), '__module__', None) or 'kit_wear' for it in wd.items.values())}
     new = max(os.path.getmtime(importlib.import_module(n).__file__) for n in made)
+    px = O.recs(*todo[0][:2])[0]['px']
+    K.size(px / 0.75)                                                                      # after those are loaded: a model sets the kit's size as it loads, and one of them may be somebody else's
     for item, keys in sheet.WEAR.items():
         kind = wd.items[keys[0]]['kind']
         sides, rows = {}, [[] for _ in keys]
@@ -293,6 +294,7 @@ def worn(ex, sheet, todo, folder):
         os.makedirs(tmp, exist_ok=True)
         q = list(sides)
         got = sum(ex.map(views, [(sheet.__name__, K.PX, q[i:i + 12], tmp, new) for i in range(0, len(q), 12)]), [])
+        assert abs(K.PX - px) < 1e-6, f'{item}: the kit is now {K.PX / px:.2f} times the size of {sheet.SHAPE}: something loaded another critter\'s model on the way. Load it in {sheet.__name__}.wardrobe()'
         print(f'{item}: {len(sides)} sides', flush=True)
         for size in SIZES:
             k, pics, at = K.PX * float(size), [], []
