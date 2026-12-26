@@ -5,7 +5,7 @@ extends "res://critters/drawn.gd"
 ## Holding it is a way of being, so it stands and sits in poses of its own (`guard`, `guard-sit`) and walks upright (`march`). For anything
 ## else it needs its paws, and the joins between the poses put the sword down and pick it up:
 ##   sitting, it lays it on the ground in front (`sword-down`), and picks it up when it is done (`sword-up`);
-##   on all fours, on a wall, in the hand or in the air it has it along its back (`sword-away`, `sword-out`).
+##   on all fours, on a wall, in the hand or in the air it has it hanging at its side (`sword-away`, `sword-out`).
 ## Where the sword is in each picture is the exporter's to say, as for anything worn.
 
 const HOLDING := {"stand-rest": "guard-rest", "sit-rest": "guard-sit-rest"}
@@ -16,7 +16,7 @@ func armed() -> bool:
 
 
 func choose_pace() -> String:
-	# To meet somebody it goes as it always does, with the sword on its back, and has its paws free when it gets there.
+	# To meet somebody it goes as it always does, with the sword at its side, and has its paws free when it gets there.
 	return "march" if armed() and not paired and wall.is_empty() else super()
 
 
