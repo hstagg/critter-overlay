@@ -26,6 +26,8 @@ from kit import rot, v3
 from kit_wear import seen
 from kitten_model import SKULL
 
+F.GONE['kitten'], F.LEAST['kitten'] = -0.30, 0.62                          # a clip is whole and then not at all, and never a sliver (flat_wardrobe.py)
+F.BIGGER.update({('kitten', 'heart_glasses'): 1.2})                      # or its eyes stood out over the dip of the hearts
 SP, BIG = 'kitten', 1.28                                                  # its head is this much bigger than the panda's, in the kit's units
 
 
@@ -64,7 +66,7 @@ def beanie(it):
 
 
 # Things are made for a head the panda's size and then made bigger whole, or a bow, a bell or a hem of a fixed size would be a small one on it.
-FIT = dict(head=plain_head, dome=((0, 0, 0), tuple(SKULL / BIG)), side=70.5, ear=-3.0, brow=28.0, perch=51.5, across=31.5, crown=72 / BIG, neck=(30, 28, 8.5), chest=(28, 24, 26),
+FIT = dict(head=plain_head, dome=((0, 0, 0), tuple(SKULL / BIG)), side=70.5, ear=-3.0, brow=28.0, open=55.5, perch=51.5, across=31.5, crown=72 / BIG, neck=(30, 28, 8.5), down=((31, 31, 20), 58, 44), chest=(28, 24, 26),
            trunk=[((0, -26, 3), (28, 24, 26)), ((0, -14, -22), (35, 30, 29))], tall=0.80, face=(66, 52), hood=(94, 77, 75), lie=(8, 10), hump=8)
 FLOOR = 50                                                               # a neck lower than this is too near the floor for a long end
 
@@ -134,7 +136,7 @@ def bigger(it):
                 else:
                     f.L, f.ra, f.rb = f.L * BIG, f.ra * BIG, f.rb * BIG
         return s, keep
-    more = {k: [bigger(q) for q in it[k]] for k in ('shapes', 'ends', 'down') if k in it}
+    more = {k: [bigger(q) for q in it[k]] for k in ('shapes', 'ends', 'down', 'lying') if k in it}
     return dict(it, scene=scene, anchor=tuple(BIG * v for v in it['anchor']), **more, **({'low': bigger(it['low'])} if 'low' in it else {}))
 
 
@@ -148,6 +150,7 @@ def wardrobe():
     items['cowboy_hat'] = P.brim(items['cowboy_hat'], f)
     items['sweatband'] = P.ITEMS['sweatband'](dict(f, hair=0.0))                # round the head; today's flat strip had two ends
     items['astronaut_helmet'] = P.ITEMS['astronaut_helmet'](f)                  # its ring nearer the neck, as on the panda
+    items['bandana'] = dict(items['bandana'], lying=W.downs(lambda s, R, q: P.bandana(s, R, q, 0.72), P.CLOTH, ['ring', 'point', 'ends'], ('point',))(f))
     items = {n: bigger(it) for n, it in items.items()}
     items = {n: W.longer(it, SKULL, 0.5) if it['kind'] == 'head' and n not in W.ROUNDED else it for n, it in items.items()}      # a hat goes back with the skull as it turns side on
     items.update({n + '+': it(real(f)) for n, it in W2.WITH.items()})
@@ -157,6 +160,7 @@ def wardrobe():
     items['toy_sword'] = kitten_swordworn.item(SP, FIT['tall'])
     items.update({f'{n}-{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('shapes', ()))})
     items.update({f'{n}-e{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('ends', ()))})
+    items.update({f'{n}-d{i + 1}': q for n, it in items.items() if n in LYING for i, q in enumerate(it.get('lying', ()))})
     items.update({f'{n}-{i + 1}n': q for n, it in items.items() for i, q in enumerate(it.get('down', ()))})
     items.update({n + '-low': it['low'] for n, it in items.items() if 'low' in it})
     w = W.Own(items)
@@ -171,7 +175,7 @@ def names(wd):
 
 MODS = ('kitten_clips', 'kitten_scenes', 'kitten_dragon', 'kitten_sword')
 SIDED = tuple(sorted({*W.SIDED, *P.W.SIDED, *F.sided(SP), 'flower_crown'} - {'shell_clip', 'kelp_scarf', 'toy_sword'}))      # drawn as they really hang whichever way it faces, not mirrored with it
-CRUMBS = ('heart_clip', 'star_clip', 'cherry_clip', 'fish_clip', 'rose_clip', 'clover_clip')
+CRUMBS = ('feather_clip', 'heart_clip', 'star_clip', 'cherry_clip', 'fish_clip', 'rose_clip', 'clover_clip')
 FLAT = (None, 'stand', 'back', 'walk', 'loaf', 'nap', 'air', 'flying', 'wall', 'stare-a', 'groom-a')      # its back is level in these poses: a cape lies along it
 
 
@@ -187,6 +191,30 @@ def settled(r):
     return dict(r, neck=[to(x, head[0] - 48 * math.copysign(1, yaw)), to(y + 6 * w, head[1] - 34), z, size, to(yaw, math.copysign(78, yaw)), to(pitch, -58), *more])
 
 
+LYING = ('bandana', 'necktie', 'bow_tie', 'fish_bowtie', 'bead_necklace', 'pearl_necklace', 'heart_tag', 'lucky_charm')      # on all fours and near the floor these slide round to the side you see (ottsq_wardrobe.lying)
+REST = 40                                                                # with its neck below this what hangs lies on the band
+
+
+def lain(wd, clip, c, rs):
+    """Picture by picture, how far each of LYING has slid round: 0 sitting up, then the four shapes of `lying`."""
+    if (clip, 'lain') not in wd.lows:
+        n, (_, high, low) = len(rs), FIT['down']
+        down = [sum(q) for q in zip(*(W.under(rs, high + (low - high) * h, c.loop, 2) for h in W.DOWN))]
+        down = [max(d, round(len(W.DOWN) * v / (W.STEPS - 1))) for d, v in zip(down, W.level(c, rs))]
+        wd.lows[clip, 'lain'] = W.gently([d + (r and d == len(W.DOWN)) for d, r in zip(down, W.under(rs, REST, c.loop, 2))])
+    return wd.lows[clip, 'lain']
+
+
+BACK, UP = 26, 8
+
+
+def eased(r):
+    """The nearer its neck is to the floor, the higher and further back on it these are worn: where the neck really is, half of each was in the floor."""
+    x, y, *more = r['neck']
+    w = float(np.clip((58 - y) / 20, 0, 1))
+    return dict(r, neck=[x - BACK * w * math.sin(math.radians(more[2])), y + UP * w, *more])
+
+
 BUBBLE = 112
 
 
@@ -196,19 +224,34 @@ def lifted(r):
     return dict(r, **{p: [r[p][0], r[p][1] + up, *r[p][2:]] for p in ('head', 'crown')})
 
 
+def clear(wd, m, r, floor, most=16.0):
+    """r, with the helmet's ring as far up as it takes for all of it to be clear of the floor."""
+    yaw, pitch, _, y, *_ = wd.place(m, r)
+    im, _, top = wd.view(m, yaw, pitch, 1)
+    up = min(most, max(0.0, floor - (y + top - im.height / K.PX)))
+    return dict(r, **{p: [r[p][0], r[p][1] + up, *r[p][2:]] for p in ('head', 'crown')})
+
+
 def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
     """How n hangs on picture k of a clip, for kit_export.py. What hangs from the neck is cut level with the floor while a foot is on it, so its end lies there."""
     r, c = rs[k], mod.CLIPS[clip]
     if n == kitten_swordworn.ITEM:
         return (*kitten_swordworn.hung(mod, clip, k, rs), None)
     lies = lambda pose: 'sit' if clip == 'look_at_cursor' or pose == 'loaf' else 'nap' if pose == 'nap' else 'stand' if pose in FLAT else 'sit'      # awake and lying down as asleep, or its collar went as it dropped off
-    c = types.SimpleNamespace(a=lies(c.a), b=lies(c.b), loop=c.loop)
+    on, c = c, types.SimpleNamespace(a=lies(c.a), b=lies(c.b), loop=c.loop)
     mod = types.SimpleNamespace(CLIPS={clip: c}, SPECIES=mod.SPECIES)
-    if n in CRUMBS and abs(seen(r, 'head')[4]) > 125:                     # from behind only a crumb of it showed over the ear
+    if n in CRUMBS and abs(seen(r, 'head')[4]) > 125:      # from behind only a crumb of it showed over the ear
         return None
+    if n in LYING:                                                        # up a wall as sitting up
+        d = lain(wd, clip, types.SimpleNamespace(a=on.a and (on.a != 'wall' and c.a), b=on.b and (on.b != 'wall' and c.b), loop=c.loop), rs)[k]
+        return f'{n}-d{d}' if d else n, eased(r), None, -5
     low = -5 if any(f[3] for f in r['feet'].values()) else None
     if n.startswith('astronaut'):
         rs = [lifted(q) for q in rs]
+        if low is not None:                                               # the glass goes up with its ring
+            rs = [*rs[:k], clear(wd, 'astronaut_helmet', rs[k], low), *rs[k + 1:]]
+    if wd.items[n]['kind'] == 'lens' and abs(seen(r, 'head')[4]) > 100:      # from behind the edge of one stood out past the cheek
+        return None
     if wd.items[n]['kind'] != 'neck':
         return (*W.hung(wd, n, mod, clip, k, rs, left, zoom), None, low if n.startswith(('astronaut', 'monocle')) else None)
     return (*W.hung(wd, n, mod, clip, k, rs if n == 'star_cape' and c.b == 'nap' else [settled(q) for q in rs], left, zoom), None, low)
