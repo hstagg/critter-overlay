@@ -1,0 +1,40 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Critter Overlay"
+run/main_scene="res://main.tscn"
+run/flush_stdout_on_print=true
+config/features=PackedStringArray("4.7")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Critter Overlay"
+config/icon="res://icon.png"
+config/windows_native_icon="res://icon.ico"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0, 0, 0, 0)
+
+[display]
+
+window/size/viewport_width=1
+window/size/viewport_height=1
+window/size/initial_position_type=0
+window/size/initial_position=Vector2i(0, 0)
+window/size/borderless=true
+window/size/always_on_top=true
+window/size/transparent=true
+window/size/no_focus=true
+window/per_pixel_transparency/allowed=true
+window/vsync/vsync_mode=1
+
+[physics]
+
+common/physics_ticks_per_second=10
+
+[rendering]
+
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+gl_compatibility/item_buffer_size=4096
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+viewport/transparent_background=true

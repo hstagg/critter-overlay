@@ -1,0 +1,26 @@
+{
+ "_note": "Outfit line-up (vertical): three dressed critters side by side, the pointer points at each in turn and a number pops up over it, then the question. Film: --cast=A,B,C --cast-gap=128 --cast-y=0.42 --zoom=1.0 --cast-hand=point,point,point --dress=A:x+y,B:..,C:.. --seconds=14 (60 fps); the take marks visit1 to visit3. With cam_x 0.53 the critters land at about x 140, 450 and 755 in the frame, clear of the feeds' buttons. Vars: scene, theme, wall, lights, tree, clock, date, cam_x (0.53), x1, x2, x3 (label centres, 140 450 755), label_y (about 470), hook, ask (the question, e.g. 1, 2 or 3?), length (about 11.5), end (length - 2.4), music, drop (the track second to land on visit1).",
+ "fps": 30,
+ "ss": 2,
+ "desk": {"scene": "{scene}", "theme": "{theme}", "wall": "{wall}", "lights": "{lights}", "tree": "{tree}", "style": "win", "clock": "{clock}", "date": "{date}"},
+ "surround": [16, 14, 24],
+ "from": {"on": "mark:visit1", "lead": 0.8},
+ "length": {length},
+ "cursor": {"scale": 1.5, "trail": false, "rings": true},
+ "camera": {"mode": "fixed", "x": {cam_x}, "y": 0.42, "tight": 1.0},
+ "titles": [
+  {"t": 0.0, "dur": 3.2, "text": "{hook}", "pos": "top", "size": 76, "plate": true},
+  {"on": "mark:visit1", "dur": 30, "text": "1", "pos": {label_y}, "x": {x1}, "size": 120, "plate": true},
+  {"on": "mark:visit2", "dur": 30, "text": "2", "pos": {label_y}, "x": {x2}, "size": 120, "plate": true},
+  {"on": "mark:visit3", "dur": 30, "text": "3", "pos": {label_y}, "x": {x3}, "size": 120, "plate": true},
+  {"on": "mark:visit3", "delay": 1.5, "dur": 30, "text": "{ask}", "pos": "top", "size": 84, "plate": true}
+ ],
+ "sfx": [
+  {"on": "mark:visit1", "sound": "bloop", "gain": 0.4},
+  {"on": "mark:visit2", "sound": "bloop", "gain": 0.4},
+  {"on": "mark:visit3", "sound": "bloop", "gain": 0.4},
+  {"on": "mark:visit3", "offset": 1.5, "sound": "chime", "gain": 0.45},
+  {"at": {end}, "sound": "motif", "gain": 0.5}
+ ],
+ "music": {"file": "{music}", "gain": 0.42, "drop": {drop}, "at": 0.8, "fade": 1.0}
+}

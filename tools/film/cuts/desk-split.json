@@ -1,0 +1,22 @@
+{
+ "_note": "Split screen: our story card on top, the critters in the band below, the narration's captions on the seam. Make the narration with tools/film/vo.py first. Vars as desk-story.json, plus card (the story's first line, or a short premise) and tag (the pill above it, e.g. finals week). No end title: the last spoken line is the plug and the captions show it; end is the motif's time. The camera stays fairly wide so the band shows the app around the critter, not just wallpaper. The card is drawn by edit.py; never another site's post.",
+ "fps": 30,
+ "ss": 2,
+ "desk": {"scene": "{scene}", "theme": "{theme}"},
+ "surround": [16, 14, 24],
+ "from": {"on": "t:{start}", "lead": 0},
+ "length": {length},
+ "camera": {
+  "mode": "all",
+  "tight": 0.62,
+  "ease": 0.05,
+  "push": [{"at": {pull}, "tight": 0.5, "hold": 30}]
+ },
+ "split": {"ratio": 0.5, "card": {"title": "{card}", "tag": "{tag}"}},
+ "voiceover": {"file": "{vo}", "at": 0.3, "gain": 1.0, "duck": 0.3},
+ "captions": {"max_words": 3, "size": 92},
+ "sfx": [
+  {"at": {end}, "sound": "motif", "gain": 0.55}
+ ],
+ "music": {"file": "{music}", "gain": 0.45, "drop": {drop}, "at": {turn}, "fade": 1.0}
+}

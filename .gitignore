@@ -1,0 +1,41 @@
+﻿__pycache__/
+*.pyc
+*.pyzw
+CritterOverlay_v*.zip
+build/
+build-admin/
+dist/
+installer/output/
+_README.md
+Sprite Images/assets/
+Sprite Images/*.gif
+.claude/worktrees/
+.claude/settings.local.json
+
+
+# Native build outputs (build with native/SConstruct)
+godot/bin/*.dll
+godot/bin/*.lib
+godot/bin/*.exp
+godot/bin/*.pdb
+native/extension_api.json
+native/.sconsign*
+native/src/*.obj
+
+# Soak harness output (tools/soak/run.sh)
+tools/soak/out/
+
+# OAuth clients and tokens (tools/post, tools/gmail) live outside the repo; never commit them
+google-client*.json
+client_secret*.json
+tokens.json
+
+# The codes' signing key, batches and ledger live outside every repo
+# (docs/codes-plan.md); tools/codes/mint.py refuses paths in a work tree too
+*.pem
+*.key
+codes-*.txt
+codes-ledger*.csv
+
+# Built by the Site workflow (pages.yml), never stored
+site/press/critter-overlay-press-kit.zip

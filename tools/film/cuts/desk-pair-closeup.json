@@ -1,0 +1,36 @@
+{
+  "_note": "A long pair clip that opens close. Film with --pair-demo (the pair is forced every 8 s) and start the clip just before a pair_start (--var start=0.6 on a 40 s take). Close on the pair for two rounds, a pull back to the whole desktop at 12.6 s, close again for the third round, then the pull back to the end title. Game sounds only: {sound_a} on the approach, {sound_b} on each act.",
+  "fps": 30,
+  "ss": 2,
+  "desk": {
+    "scene": "{scene}",
+    "theme": "{theme}",
+    "motion": [
+      {"kind": "cursor", "path": [[0, 0.70, 0.66], [3.0, 0.64, 0.62], [9.0, 0.68, 0.70], [13.0, 0.40, 0.36], [16.0, 0.30, 0.30], [20.0, 0.66, 0.64], [27.0, 0.70, 0.68], [32.0, 0.62, 0.60]], "clicks": [14.2]}
+    ]
+  },
+  "surround": [16, 14, 24],
+  "from": {"on": "t:{start}", "lead": 0},
+  "length": 32,
+  "camera": {"mode": "all", "tight": 0.42, "ease": 0.045,
+             "push": [{"at": 12.6, "tight": "full", "hold": 3.4},
+                      {"at": 28.4, "tight": "full", "hold": 9}]},
+  "titles": [
+    {"t": 0.1, "dur": 2.9, "text": "{hook}", "pos": "top", "size": 80, "plate": true},
+    {"t": 4.6, "dur": 3.4, "text": "{mid}", "pos": "top", "size": 74, "plate": true},
+    {"t": 13.4, "dur": 3.0, "text": "{wide}", "pos": "top", "size": 70, "plate": true},
+    {"t": 19.6, "dur": 3.4, "text": "{late}", "pos": "top", "size": 74, "plate": true},
+    {"t": 29.0, "dur": 3.0, "text": "Critter Overlay\nfree for Windows", "pos": "top", "size": 70}
+  ],
+  "sfx": [
+    {"at": 0.4, "sound": "game:{sound_a}", "gain": 0.5},
+    {"at": 1.35, "sound": "game:{sound_b}", "gain": 0.6},
+    {"at": 9.3, "sound": "game:{sound_b}", "gain": 0.55},
+    {"at": 12.6, "sound": "whoosh", "gain": 0.2},
+    {"at": 15.4, "sound": "game:{sound_a}", "gain": 0.45},
+    {"at": 18.9, "sound": "game:{sound_b}", "gain": 0.55},
+    {"at": 27.05, "sound": "game:{sound_b}", "gain": 0.5},
+    {"at": 28.4, "sound": "whoosh", "gain": 0.2},
+    {"at": 29.1, "sound": "motif", "gain": 0.7}
+  ]
+}

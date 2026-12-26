@@ -1,0 +1,134 @@
+{
+	"name": "Seal",
+	"gait": "slide",
+	"schema": 1,
+	"plan": "front",
+	"style": {
+		"outline": "#5B3A29",
+		"width": 6,
+		"blush": true
+	},
+	"layers": {
+		"body": [
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 208,
+				"w": 124,
+				"h": 110,
+				"fill": "#A9B8C4"
+			},
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 222,
+				"w": 70,
+				"h": 66,
+				"fill": "#DCE4EA",
+				"inside": true
+			}
+		],
+		"foot-l": [
+			{
+				"t": "ellipse",
+				"x": 118,
+				"y": 254,
+				"w": 40,
+				"h": 14,
+				"rot": 350,
+				"fill": "#A9B8C4"
+			}
+		],
+		"head": [
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 140,
+				"w": 112,
+				"h": 96,
+				"fill": "#A9B8C4"
+			},
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 162,
+				"w": 50,
+				"h": 28,
+				"fill": "#DCE4EA",
+				"inside": true
+			}
+		],
+		"eyes": [
+			{
+				"t": "eye",
+				"preset": "big",
+				"x": 128,
+				"y": 134,
+				"w": 18,
+				"h": 24,
+				"fill": "#3A2A22"
+			},
+			{
+				"t": "eye",
+				"preset": "big",
+				"x": 172,
+				"y": 134,
+				"w": 18,
+				"h": 24,
+				"fill": "#3A2A22"
+			}
+		],
+		"nose": [
+			{
+				"t": "heart",
+				"x": 150,
+				"y": 154,
+				"w": 14,
+				"h": 10,
+				"fill": "#3A2A22",
+				"line": false
+			}
+		],
+		"walk-body": [
+			{
+				"t": "ellipse",
+				"x": 160,
+				"y": 226,
+				"w": 160,
+				"h": 62,
+				"fill": "#A9B8C4"
+			},
+			{
+				"t": "ellipse",
+				"x": 150,
+				"y": 240,
+				"w": 90,
+				"h": 20,
+				"fill": "#DCE4EA",
+				"inside": true
+			}
+		],
+		"leg-front": [
+			{
+				"t": "ellipse",
+				"x": 118,
+				"y": 256,
+				"w": 36,
+				"h": 16,
+				"rot": 340,
+				"fill": "#A9B8C4"
+			}
+		],
+		"leg-back": [
+			{
+				"t": "ellipse",
+				"x": 228,
+				"y": 254,
+				"w": 40,
+				"h": 16,
+				"rot": 20,
+				"fill": "#A9B8C4"
+			}
+		]
+	}
+}
