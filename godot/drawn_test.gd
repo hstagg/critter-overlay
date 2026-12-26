@@ -173,6 +173,7 @@ func _initialize() -> void:
 		hand(shape)
 		round_the_screen(shape)
 		scenes(shape)
+		beside_a_small_one(shape)
 		endings(shape)
 		with_the_dragon(shape)
 		broken_off(shape)
@@ -685,6 +686,40 @@ func scenes(shape: String) -> void:
 				if h.critter.has_method("pair_act"):
 					check(h.critter.scene == "" and h.critter.partner == null, "%s %s: over, and it goes its way" % [shape, n])
 				h.free()
+
+
+func beside_a_small_one(shape: String) -> void:
+	# A half drawn for the hedgehog, "sniff-a-low", is played with it and with nobody else.
+	if not Drawn.have("hedgehog") or not has_half("sniff-a"):
+		return
+	for small in ["hedgehog", "kitten"]:
+		if not Drawn.have(small):
+			continue
+		var a := new_one(shape, 1260.0)
+		var b := host(small, 1000.0, 1, "sit", script_of(small))
+		var had: bool = clips.has("sniff-a-low")
+		var file := "%s/x%s/sniff-a-low" % [a.critter.shape, Drawn.size]
+		if not had:                                # a stand-in: its ordinary half under that name
+			a.critter.info.clips["sniff-a-low"] = a.critter.info.clips["sniff-a"]
+			Drawn._files[file] = Drawn.file(a.critter.shape, "sniff-a")
+		var pairs := Pairs.new()
+		pairs.logs = false
+		pairs._start("sniff", a, b, 1.0)
+		var want: String = "sniff-a-low" if small == "hedgehog" else "sniff-a"
+		var played := {}
+		var t := 0.0
+		while not pairs.active.is_empty() and t < 60.0:
+			for h in [a, b]:
+				h.critter.tick(DT)
+			pairs.tick(DT, [], 1.0, true)
+			played[a.critter.cur] = true
+			t += DT
+		check(played.has(want) and played.keys().filter(func(q): return q.begins_with("sniff")) == [want], "%s: with a %s it plays %s (%s)" % [shape, small, want, played.keys()])
+		if not had:
+			a.critter.info.clips.erase("sniff-a-low")
+			Drawn._files.erase(file)
+		a.free()
+		b.free()
 
 
 func endings(shape: String) -> void:
