@@ -24,6 +24,7 @@ S0.ON_GROUND.update(rabbit=((-24, 22, 62), (1, 0.05, 0.1)), hedgehog=((-20, 18, 
 OFF = dict(rabbit=(0, -18, 20), hedgehog=(0, -24, 0))                       # the record's chest, from the place ON_BACK counts from
 CHIN = {('hedgehog', 'loaf'): (-15, 0), ('hedgehog', 'nap'): (-15, 0), ('rabbit', 'nap'): (-25, -9), ('rabbit', 'flopped'): (-26, 0)}      # how far it lies from there when its head is down
 AT_HIP = dict(rabbit=((-23, -46, 26), (-0.20, -1, 0.1)), hedgehog=((-19, -8, 26), (-0.28, -1, 0.1)))      # picked up, facing you: from the record's chest
+WALL = dict(rabbit=(50, -10, 0.30, -1))                                       # on a wall: how far behind the chest and above it the handle is, and which way the point goes. The hedgehog's is stuck in its quills there too
 # poses it lies on the ground for; what a rabbit or a hedgehog does sitting or lying facing us
 HERE = ('sit', 'nap', 'loaf', 'flopped', 'dancing', 'aloft', 'stare-b', 'groom-b', 'together', 'snug', 'ball', 'peek', 'doze')
 
@@ -140,6 +141,14 @@ def hung(sp, mod, clip, k, rs):
         w = float(ease(u / 0.7))
         at, up = hip * (1 - w) + at * w, unit(unit(hu) * (1 - w) + unit(up) * w)
         return _hang(r, at, up, UNDER if c.b == 'tuck' and w > 0.4 else ON)
+    if sp in WALL and 'wall' in (c.a, c.b):                                               # up a wall we see its side, with both arms up: the sword goes down its back, behind it, not across its belly
+        w = 1.0 if c.a == c.b else float(ease((u - 0.2) / 0.4)) if c.b == 'wall' else float(ease((0.8 - u) / 0.4))
+        e = rs[-1] if c.b == 'wall' else rs[0]
+        way = -math.copysign(1.0, sum(f[0] for f in e['feet'].values()) / 4 - e['chest'][0])      # away from the wall
+        bx, by, dx, dy = WALL[sp]
+        bat, bup = v3(r['chest'][:3]) + v3(way * bx, by, -10), unit(v3(way * dx, dy, -0.1))
+        at, up = at * (1 - w) + bat * w, unit(unit(up) * (1 - w) + bup * w)
+        return _hang(r, at, up, UNDER if w > 0.5 else ON if _nearer(r, at) else UNDER)
     layer = ON if _nearer(r, at) or abs(rot(*r['chest'][4:7])[2, 0]) > 0.5 else UNDER
     if clip == 'land-ball':                                                # thrown while it was in your hand
         at, up, layer = hip, hu, ON
