@@ -1861,6 +1861,14 @@ func run_drawn(what: String) -> void:
 				var h = new_one(c + Vector2(140 * (i - 1), 0), ["sit", "walk", "loaf"][i], true, drawn_sp, ["common", "rare", "epic"][i])
 				if h != null and h.critter.has_method("pair_act"):      # not a version that still comes as today's
 					h.critter.wear(drawn_outfit(h.critter.info.wear, i))
+		"flop":
+			for i in 2:
+				var h = new_one(c + Vector2(180 * i - 90, 0), "sit", true, drawn_sp)
+				if h != null and "flopping" in h.critter:
+					get_tree().create_timer(1.0).timeout.connect(func():
+						if is_instance_valid(h):
+							h.critter.start_behaviour("nap", 10.0)
+							h.critter.flopping = i == 1)
 		"climb":
 			_drawn_swap(true)
 			climb(drawn_sp)

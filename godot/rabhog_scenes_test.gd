@@ -3,6 +3,8 @@ extends "res://drawn_test.gd"
 ## pairs.gd and drawn.gd by the clock, both ways round, checked for what the story needs. The rabbit is gone before the kitten comes down,
 ## and never under it; the kitten's paw has a ball to pat, and does not go through it; each then goes its own way.
 ##
+## And the flop (rabbit_drawn.gd): down on its side by its own way, asleep there, and up again, however it is woken; the other naps as they were.
+##
 ## Needs the kitten's folder in art/drawn as well as theirs: without all of them it checks nothing, and says so.
 ## Run: godot --headless --path godot --script res://rabhog_scenes_test.gd [-- a file to write every tick's pictures and places to]
 
@@ -23,6 +25,9 @@ func _initialize() -> void:
 			print("rabhog_scenes_test: NOTHING CHECKED. No drawings of the %s here. 0 checks" % s)
 			quit(0)
 			return
+	for s in ["rabbit", "rabbit_lop"]:
+		for poked in [false, true]:
+			flop(s, poked)
 	for d in SCENES:
 		for side in [1, -1]:
 			play(d, side)
@@ -87,6 +92,46 @@ func play(d: Array, side: int) -> void:
 	for h in [a, b]:
 		check(h.critter.scene == "" and h.critter.partner == null, "%s: over, and it goes its way" % what)
 		h.free()
+
+
+func flop(shape: String, poked: bool) -> void:
+	seed(5)
+	var h := one(shape, "rabbit", 900.0)
+	var k = h.critter
+	var what := "%s's flop%s" % [shape, ", poked awake" if poked else ""]
+	var way := []
+	var was := {}
+	var seen := {"cuts": {}, "jumps": {}, "joins": {}}
+	if not check(k.has_clip("flop-rest"), "%s: it is in the drawings" % what):
+		h.free()
+		return
+	k._go_loaf(INF if poked else 9.0)
+	k.flopping = true
+	var t := 0.0
+	while t < 20.0:
+		watch(h, DT, was, what, seen)
+		t += DT
+		if way.is_empty() or way[-1] != k.cur:
+			way.append(k.cur)
+		if poked and t > 12.0 and k.mode == "loaf":
+			k.poke()
+	say(shape, seen, what)
+	var at := way.find("flop-rest")
+	check(at > 0 and way[at - 1] == "flop" and at + 1 < way.size() and way[at + 1] == "flop-up", "%s: it falls, sleeps and gets up by its own clips (%s)" % [what, way])
+	check(not "nap" in way.slice(0, at + 2), "%s: and does not lie down first" % what)
+	k._go_loaf(9.0)
+	k.flopping = false
+	way = []
+	for i in roundi(8.0 / DT):
+		watch(h, DT, was, what, seen)
+		way.append(k.cur)
+	check("nap" in way and not "flop" in way, "%s: its other naps are as they were" % what)
+	var n := 0
+	for i in 400:
+		k._go_loaf(1.0)
+		n += int(k.flopping)
+	check(n > 60 and n < 140, "%s: about one nap in four (%d of 400)" % [what, n])
+	h.free()
 
 
 func picture(k) -> int:

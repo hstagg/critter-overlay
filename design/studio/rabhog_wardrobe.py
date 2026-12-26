@@ -42,8 +42,8 @@ def skull(sp, k=1.0, last=0):
 
 
 FIT = dict(
-    rabbit=dict(head=skull('rabbit'), dome=((0, 0, 0), (61.5, 48.5, 50)), side=61.0, ear=-5.0, brow=24.0, perch=44.0, across=30.0, crown=48.5, neck=(29, 27, 7), chest=(29, 27, 26), tall=0.80, face=(59, 40), flat=45.0, hood=(75, 62, 61), trunk=[((0, -26, 0), (29, 27, 26)), ((0, -48, -16), (38, 38, 34))]),
-    hedgehog=dict(head=skull('hedgehog', SMALL), dome=((0, 5, -7), (62, 53, 52)), side=60.0, ear=-3.0, brow=20.0, perch=43.0, across=28.0, crown=40.0, neck=(33, 6, 6), chest=(36, 32, 34), tall=0.62, face=(57, 35), flat=40.0, hood=(81, 69, 64), k=SMALL, bare=skull('hedgehog', SMALL, 1),
+    rabbit=dict(head=skull('rabbit'), dome=((0, 0, 0), (61.5, 48.5, 50)), side=61.0, ear=-5.0, brow=24.0, band=(2, -3), blade=0.70, perch=44.0, across=30.0, crown=48.5, neck=(29, 27, 7), chest=(29, 27, 26), tall=0.80, face=(59, 40), flat=45.0, hood=(75, 62, 61), trunk=[((0, -26, 0), (29, 27, 26)), ((0, -48, -16), (38, 38, 34))]),
+    hedgehog=dict(head=skull('hedgehog', SMALL), dome=((0, 5, -7), (62, 53, 52)), side=60.0, ear=-3.0, brow=20.0, band=(7, 1), perch=43.0, across=28.0, crown=40.0, neck=(33, 6, 6), chest=(36, 32, 34), tall=0.62, face=(57, 35), flat=40.0, hood=(81, 69, 64), k=SMALL, bare=skull('hedgehog', SMALL, 1),
                   around=(34, 27, -20), throat=dict(neck=(33, 15, 6), chest=(36, 32, 17), lie=(24, 24)), back=100, trunk=[((0, -11, -37), (57, 49, 43)), ((0, -40, -32), (50, 46, 44))]),
 )
 FIT['lop'] = {**FIT['rabbit'], 'cap': dict(side=30.0, ear=8.0)}          # no flaps on its aviator cap: the ears that hang there would be cut in two by them
@@ -189,6 +189,35 @@ def necklace(build, look, keep):
     return item
 
 
+def sweat(s, R, f):
+    """A band right round the head, with a stripe. The flat drawing is only its front: from the side it was a strip stuck on."""
+    (cx, cy, cz), r = f['dome']
+    y, out = f['brow'] + f['band'][0], f['band'][1]
+    q = math.sqrt(1 - ((y - cy) / r[1]) ** 2)
+    s.group('band', k=0.6)
+    for d in (-3.5, 3.5):
+        loop(s, 'band', ring(R, r[0] * q + out, y + d, r[2] * q + out, cz, 5), 6.5, 'band')
+    loop(s, 'band', ring(R, r[0] * q + out + 4.5, y + 1, r[2] * q + out + 4.5, cz, 5), 3.4, 'stripe')
+
+
+SWEAT = K.Look('#FFFFFF', {'stripe': '#5EA8F2'})
+
+
+def astronaut(s, R, f):
+    """ottsq_wardrobe2.py's collar, small enough to sit on these necks and shut underneath: theirs hung round a rabbit like a hoop."""
+    (cx, cy, cz), r = f['dome']
+    G = max(r[0], r[1]) + 22
+    s.group('collar', k=2)
+    s.egg('collar', R @ v3(0, cy - G * 0.76, cz), (G * 0.52, 5, G * 0.52), R, part='seal')
+    loop(s, 'collar', ring(R, G * 0.55, cy - G * 0.76, G * 0.55, cz, G * 0.05, n=23), 9, 'collar')
+    s.group('button', k=1)
+    s.egg('button', R @ v3(G * 0.30, cy - G * 0.80, cz + G * 0.49 + 8), (5.5, 5.5, 4.5), R, part='button')
+
+
+ASTRO = K.Look('#E8EEF7', {'button': '#E4505C', 'seal': '#B4BFD0'})
+PEARLS = 13                                                                     # fewer and fatter than the others wear: on these small necks theirs were all outline, a brown spring
+
+
 # --- neck ----------------------------------------------------------------------------------------------------------------------------------------
 def band(s, R, f, g='scarf', thick=9.5):
     (rx, rz, z), drop = f.get('around', (*f['neck'][:2], 2)), f['neck'][2]
@@ -324,7 +353,7 @@ class Clothes(W.Own):
         """As kit_wear's, but the end of a scarf lies on the floor and does not go through it."""
         if self.items[name]['kind'] == 'neck' and ('neck' not in r or abs(r['head'][4]) > self.back):      # no neck: a shut ball
             return None
-        if self.items[name]['kind'] != 'neck' or not any(f[3] for f in r['feet'].values()):
+        if self.items[name]['kind'] != 'neck' and name != 'astronaut_helmet' or not any(f[3] for f in r['feet'].values()):
             return super().lay(name, sh, r, box, zoom, at)
         layer = Image.new('RGBA', sh.size)
         super().lay(name, layer, r, box, zoom, at)
@@ -364,6 +393,9 @@ def theirs(fit):
     out.update({n: m.ITEMS[n](f) for m, names in ((pu_wardrobe, W.PU), (duckling_wardrobe, W.DUCK)) for n in names})
     out.update({n: W.standing(out[n], f) for n in ('santa_hat', 'moon_nightcap')})
     out.update({n: pu_wardrobe.walking_away(out[n], gone) for n, gone in dict(bandana=('point',), necktie=('blade', 'knot')).items()})
+    f = {**f, 'trunk': fit['trunk']}
+    out['pearl_necklace'] = necklace(duckling_wardrobe.beads(PEARLS, 9.4, ['pearl']), K.Look('#F3ECFA', {}, [('#FFFFFF', None, duckling_wardrobe.SHINE(9.4))]), ['b%d' % i for i in range(PEARLS)])(f)
+    out['astronaut_helmet'], out['sweatband'] = hat(astronaut, ASTRO, ['collar', 'button'])(f), hat(sweat, SWEAT, ['band'])(f)
     out['cowboy_hat'] = pu_wardrobe.brim(out['cowboy_hat'], f)
     if 'throat' in fit:                                                  # quills down its back: a cape goes over its shoulders and stops there, as today's
         out['star_cape'] = necklace(capelet, two.CAPE, ['cape', 'collar', 'pin'])({**f, 'trunk': fit['trunk']})
@@ -383,7 +415,7 @@ def wardrobe(sp, names=None):
         items = {n: smaller(it, fit['k']) for n, it in items.items()}
     if 'astronaut_helmet' in items:
         items['astronaut_helmet+'] = two.glass(real(fit))
-    w = Clothes({**PLAIN.get(sp, PLAIN['rabbit']), 'glasses': dict(kind='face', draw=spectacles), **items, **({} if names else F.items(kind, real(fit)))})
+    w = Clothes({**PLAIN.get(sp, PLAIN['rabbit']), 'glasses': dict(kind='face', draw=spectacles), **items, **({} if names else {n: it for n, it in F.items(kind, real(fit)).items() if n not in items})})
     w.back, w.floor, w.lows, w.middles = fit.get('back', w.back), -999.0, {}, {}
     return w
 
