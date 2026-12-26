@@ -724,19 +724,21 @@ func endings(shape: String) -> void:
 	var t := 0.0
 	var near := INF
 	var from := INF
-	var ran := 0.0
-	while t < 40.0 and ran < 4.5:
+	var nosed := false
+	while t < 40.0 and not nosed:
 		a.critter.tick(DT)
 		b.critter.tick(DT)
-		if not pairs.active.is_empty() and pairs.active[0].t >= pairs.active[0].length - DT * 1.5:
+		var bowing: bool = pairs.active.any(func(q): return q.name == "play_bow")
+		if bowing and pairs.active[0].t >= pairs.active[0].length - DT * 1.5:
 			pairs.rng.seed = seeds[0]        # one that ends in a chase
 		pairs.tick(DT, [], 1.0, true)
 		t += DT
-		if pairs.active.is_empty():
-			ran += DT
+		if not bowing:
 			from = minf(from, a.critter.position.x)
 			near = minf(near, a.critter.position.x - b.critter.position.x)
-	check(a.critter.position.x > from + 40.0 and b.critter.position.x > 1050.0 and near > 50.0, "%s: a chase after the bow, and it never runs into the other (%.0f and %.0f, %.0f px)" % [shape, a.critter.position.x, b.critter.position.x, near])
+			nosed = pairs.active.any(func(q): return q.name == "sniff" and q.stage == "act")
+	check(nosed, "%s: a chase after the bow ends nose to nose" % shape)
+	check(a.critter.position.x > from + 20.0 and near > 50.0, "%s: it was a chase, and it never ran into the other (%.0f to %.0f, %.0f px)" % [shape, from, a.critter.position.x, near])
 	a.free()
 	b.free()
 
@@ -761,6 +763,29 @@ func with_the_dragon(shape: String) -> void:
 	d.free()
 	var paws: float = (c.path[f * 2] + 90.0) * float(Drawn.about(shape).px)
 	check(absf(gap - paws) < 14.0, "%s: its paws come down %.0f px from where it stood, on a mouse %.0f px away" % [shape, paws, gap])
+	# And they start together, though the dragon takes its time to settle first.
+	for side in [-1, 1]:
+		var dragon := host("dragon", 1500.0, side, "sit")
+		dragon.critter.set_variant("jade")
+		var kitten := new_one(shape, 1500.0 + side * 300.0, -side)
+		kitten.critter.mode_left = INF
+		var pairs := Pairs.new()
+		pairs.logs = false
+		pairs._start("dragon_mouse", kitten, dragon, 1.0)
+		var apart := INF
+		var seen := {"cuts": {}, "jumps": {}, "joins": {}}
+		var was := {}
+		for i in 900:
+			dragon.critter.tick(DT)
+			watch(kitten, DT, was, "dragon_mouse", seen)
+			pairs._step(pairs.active[0], DT, 1.0) if not pairs.active.is_empty() else null
+			if kitten.critter.cur == "dragon_mouse-a" and dragon.critter.cur == "act-mouse":
+				apart = absf(kitten.critter.cur_t - dragon.critter.cur_t) if apart == INF else maxf(apart, absf(kitten.critter.cur_t - dragon.critter.cur_t))
+		check(apart < 0.05, "%s: its part and the dragon's keep one clock (%.2f s apart)" % [shape, apart])
+		check(pairs.active.is_empty() and kitten.critter.scene == "", "%s: the mouse is over, and it goes its way" % shape)
+		say(shape, seen, "dragon_mouse")
+		kitten.free()
+		dragon.free()
 
 
 # --- What it wears, what it costs ------------------------------------------------------------------

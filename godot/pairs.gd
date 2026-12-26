@@ -70,11 +70,11 @@ const HOMEMADE := {
 	"sit_together": [["nap"], ["nap"]],
 }
 # What they do once a scene is over, where walking off would be a poor end to it. Only the drawn critters (drawn.gd): they have
-# the moves for it. [which one, s after the end, the move, whether it turns to the other for it]. A play bow ends in a chase (_chase).
+# the moves for it. [which one, s after the end, the move, whether it turns to the other for it]. A play bow ends in a chase, and the chase nose to nose (_chase).
 const AFTER := {
 	"near_miss": [["a", 0.0, "groom", false], ["b", 1.4, "stand_lookout", true]],      # "I meant to do that"; and from a safe distance it looks back
-	"hedgehog_defence": [["b", 2.0, "listen", true]],      # it stops, and wonders at what has opened behind it
-	"kitten_tussle": [["a", 0.0, "shake_off", false], ["b", 0.0, "groom", false]],     # they put their fur straight
+	"hedgehog_defence": [["b", 0.0, "listen", true]],      # it stays, and wonders at what is opening in front of it
+	"kitten_tussle": [["b", 0.0, "groom", false], ["a", 1.5, "groom", false]],     # one washes, and then the other has to
 }
 const AFTER_LIMIT := 5.0          # s it may be late: then it has found something else to do
 const CHASE := [1.7, 2.6, 0.6, 340.0]      # how much quicker, for how long (s), how often, and the room it needs (px at zoom 1)
@@ -133,7 +133,7 @@ func tick(delta: float, hosts: Array, zoom: float, enabled: bool) -> void:
 		for p in active.duplicate():
 			_finish(p)
 		return
-	_afters(delta)
+	_afters(delta, zoom)
 	_acc += delta
 	# Two drawn critters are watched every frame: their bump starts where they touch.
 	_bumps(hosts.filter(func(h): return h.critter.has_method("pair_act")), zoom)
@@ -297,6 +297,10 @@ func _step(p: Pair, delta: float, zoom: float) -> void:
 	if DragonPairs.has(p.name):
 		if not DragonPairs.step(p, delta):
 			p.t -= delta   # the dragon is still landing: its clip, and the pair's time, start after
+		elif not p.has_meta("begun"):
+			p.set_meta("begun", true)
+			if ka.has_method("pair_act"):
+				ka.pair_act(p)      # and so does the part drawn for the one that came to it
 		if p.get_meta("nipped", false) and not p.has_meta("paid"):
 			p.set_meta("paid", true)
 			nipped.emit(p)
@@ -410,9 +414,10 @@ func _finish(p: Pair) -> void:
 		var away: int = p.side if h == p.a else -p.side
 		if p.has_meta("same_way"):
 			away = p.get_meta("same_way")   # the duckling follows the dragon off
-		if more.any(func(m): return m[0] == ("a" if h == p.a else "b") and m[1] == 0.0):
+		var stays := more.filter(func(m): return m[0] == ("a" if h == p.a else "b") and (m[1] == 0.0 or not m[3]))
+		if not stays.is_empty():
 			k.stand_by()                    # it has not finished here
-			k.mode_left = 1.0
+			k.mode_left = stays[0][1] + 1.0
 			continue
 		if k.mode == "loaf":
 			k._wake()
@@ -428,14 +433,17 @@ func _finish(p: Pair) -> void:
 		seen.emit(p.name, p.a, p.b, p)
 
 
-func _afters(delta: float) -> void:
+func _afters(delta: float, zoom: float) -> void:
 	for m in afters.duplicate():
 		m[2] -= delta
 		var gone: bool = [m[0], m[1]].any(func(h): return not is_instance_valid(h) or h.state != "live" or h.leaving)
 		if m[2] <= 0.0 and m[3] == "" and not gone:
 			afters.erase(m)
 			_run(m[0], m[1].critter.want_facing, m[4])
-		elif gone or m[2] < -AFTER_LIMIT or (m[2] <= 0.0 and m[0].critter.afterwards(m[3], signi(int(m[1].critter.position.x - m[0].critter.position.x)) if m[4] else 0)):
+		elif m[2] <= 0.0 and m[3] == "sniff" and not gone and _free(m[0]) and _free(m[1]):
+			afters.erase(m)
+			_start("sniff", m[0], m[1], zoom)       # caught: it stops, turns round, and the other trots up to it
+		elif gone or m[2] < -AFTER_LIMIT or (m[2] <= 0.0 and m[3] != "sniff" and m[0].critter.afterwards(m[3], signi(int(m[1].critter.position.x - m[0].critter.position.x)) if m[4] else 0)):
 			afters.erase(m)
 
 
@@ -454,6 +462,7 @@ func _chase(p: Pair) -> void:
 	p.b.critter.stand_by()
 	p.b.critter.want_facing = p.side
 	afters.append([p.b, p.a, 0.9, "", fast])
+	afters.append([p.b, p.a, CHASE[1] + 0.1, "sniff", false])
 
 
 func _run(h, way: int, fast: float) -> void:

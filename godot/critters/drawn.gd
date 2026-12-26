@@ -934,6 +934,11 @@ func pair_act(p) -> void:
 	var n := half_name(p)
 	if n == "":
 		return
+	if p.name.begins_with("dragon_") and not p.has_meta("t"):
+		act = ""
+		todo = []
+		stand_by()          # it watches till the dragon has settled and starts (pairs.gd _step): the two parts are drawn to one clock
+		return
 	scene = p.name
 	act = ""
 	mode = "act"
