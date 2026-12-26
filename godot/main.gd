@@ -325,7 +325,9 @@ func _ready() -> void:
 	add_child(win_pool)
 	presence = Presence.new()
 	Customs.full_fn = full            # free keeps 3 homemade critters (step 3)
-	if ResourceLoader.exists(ADMIN_SCRIPT):
+	# From source, or the admin build. Asked of the build too: an exported game
+	# that has no res://admin.gd inside looks for one in the folder it runs in.
+	if (OS.has_feature("admin") or not OS.has_feature("template")) and ResourceLoader.exists(ADMIN_SCRIPT):
 		admin = load(ADMIN_SCRIPT).new(self)
 		add_child(admin)
 	var selftest := false

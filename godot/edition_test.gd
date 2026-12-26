@@ -256,6 +256,8 @@ func _init() -> void:
 	var decide := body_of(main_src, "func _decide_edition() -> void:")
 	check("_beside(esave, \"edition\")" in decide, "a run with its own economy save keeps its edition beside it")
 	check("_beside(esave, \"codes\")" in ready, "as it keeps its codes")
+	check("if (OS.has_feature(\"admin\") or not OS.has_feature(\"template\")) and ResourceLoader.exists(ADMIN_SCRIPT):" in ready,
+		"a player build loads no Admin page, not even one put beside it")
 	check("FileAccess.file_exists(_v2_file())" in decide, "v2.0's settings count damaged too, as v3's do")
 	var props := ready.get_slice("for pid in props_flag:", 1).get_slice("sync_props()", 0)
 	check(props.find("Codes.pack_of(pid)") > 0 and props.find("not economy.sold(pid)") < props.find("owned.append"),
