@@ -145,12 +145,12 @@ def clips(sp, mod):
         G = holding(but(SIT, yaw=66.0, hyaw=32.0, hip=(0, 56, -8), hip_p=76.0, chest=(0, 97, 2), chest_p=84.0, belly=1.0, fat=0.93, head=(0, 157, 8), bl=(23, 0, 14), br=(-23, 0, 8), bl_w=12.0, br_w=12.0,
                         tail=(-34, -14, 2, 40), tail_w=(0, 4, 8, 10)), (0, 80, 52), ahead(38))
         S = holding(SIT, (4, 58, 60), leant)
-        stride, T, lift, wide, mid, rise = 84.0, 0.80, 15.0, 19.0, 4.0, 3.0
+        stride, T, lift, wide, mid, rise = 84.0, 0.80, 22.0, 19.0, 4.0, 4.5
     else:
         G = holding(but(SIT, yaw=66.0, hyaw=32.0, hip=(0, 48, -6), hip_p=74.0, chest=(0, 82, 2), chest_p=84.0, fat=0.92, head=(0, 144, 8), bl=(17, 0, 12), br=(-17, 0, 6), bl_w=14.0, br_w=14.0,
                         tail=(8, 48, 86, 164), tail_w=(6, 10, 12, 14)), (0, 63, 46), ahead(42))
         S = holding(SIT, (4, 43, 46), leant)
-        stride, T, lift, wide, mid, rise = 74.0, 0.50, 12.0, 15.0, 4.0, 2.5
+        stride, T, lift, wide, mid, rise = 84.0, 0.56, 20.0, 15.0, 5.0, 4.5
     back = dict(on_back(sp, STAND), hl=0.0, hr=0.0, sw_s=1.0)
     D = but(STAND, **back)
     at, up = ON_GROUND[sp]
@@ -184,12 +184,12 @@ def clips(sp, mod):
             p[f + '_p'], p[f + '_w'] = a, sd * 4.0
         w, side = math.cos(2 * TAU * (u - 0.04)), math.cos(TAU * (u - 0.29))      # lowest as a foot lands, highest over it; and over the foot that is down
         bob = rise * w
-        p['hip'], p['chest'], p['head'] = hy(G['hip'], (2.5 * side, -bob, 3)), hy(G['chest'], (2.0 * side, -bob * 1.1, 6)), hy(G['head'], (1.4 * side, -bob * 0.9, 9))
+        p['hip'], p['chest'], p['head'] = hy(G['hip'], (5.0 * side, -bob, 3)), hy(G['chest'], (4.6 * side, -bob * 1.1, 6)), hy(G['head'], (4.0 * side, -bob * 0.9, 9))
         p['hip_w'], p['chest_w'] = 7.0 * math.cos(TAU * u), -5.0 * math.cos(TAU * u)
-        p['lean'], p['hroll'] = 2.2 * side, -1.6 * side
+        p['lean'], p['hroll'] = 4.5 * side, 3.0 * math.cos(TAU * (u - 0.36))        # it rolls from foot to foot, the head a little after
         late = math.cos(2 * TAU * (u - 0.16))
-        p['sw_at'] = hy(G['sw_at'], (1.2 * side, -1.3 * rise * late * 0.8, 5))
-        p['sw_up'] = ahead(38 + 3.0 * late if otter else 42 + 3.0 * late)
+        p['sw_at'] = hy(G['sw_at'], (3.2 * side, -rise * late, 5))
+        p['sw_up'] = ahead(38 + 5.0 * late if otter else 42 + 5.0 * late)
         p['tail'] = tuple(v + a * math.cos(2 * TAU * (u - d)) for v, a, d in zip(G['tail'], (2, 3, 4, 6), (0.1, 0.18, 0.28, 0.4)))
         p['tail_w'] = tuple(v + a * math.cos(TAU * (u - d)) for v, a, d in zip(G['tail_w'], (3, 6, 9, 12), (0.1, 0.2, 0.32, 0.45)))
         return p
@@ -237,19 +237,20 @@ def clips(sp, mod):
     mix = lambda a, b, w: tuple(p * (1 - w) + q * w for p, q in zip(a, b))
     up1 = but(D, yaw=82.0, hyaw=30.0, hip=mix(STAND['hip'], G['hip'], 0.45), hip_p=34.0, chest=mix(STAND['chest'], G['chest'], 0.52), chest_p=42.0, head=mix(STAND['head'], G['head'], 0.55), hpitch=7.0, belly=3.0,
               fr=(-13, 56 * k, 44 * k), fl=(20, 70 * k, 34 * k), tail=mix(STAND['tail'], G['tail'], 0.5), tail_w=mix(STAND['tail_w'], G['tail_w'], 0.5))
-    up2 = but(G, yaw=70.0, hip=hy(G['hip'], (0, -3, -2)), hip_p=66.0, chest=hy(G['chest'], (0, -5, 3)), chest_p=74.0, head=hy(G['head'], (0, -5, 5)), hr=0.0, hl=0.9, fr=(-13, 74 * k, 46 * k))      # with the far paw: the blade comes round behind the head, never across the face
+    up2 = but(G, yaw=70.0, hip=hy(G['hip'], (0, -3, -2)), hip_p=66.0, chest=hy(G['chest'], (0, -5, 3)), chest_p=74.0, chest_w=16.0, head=hy(G['head'], (0, -5, 5)), hpitch=12.0, hr=0.0, hl=0.9, fr=(-13, 74 * k, 46 * k))      # with the far paw: the blade comes round behind the head, never across the face
     reach = dict(on_back(sp, up2))
     up2 = but(up2, **reach)
-    top = but(up2, hl=1.0, hip_p=72.0, chest_p=82.0, head=hy(G['head'], (3, -2, 2)), sw_at=(34 * k, 118 * k, 14 * k), sw_up=tuple(unit(v3(0.25, 0.95, -0.05))))
+    top = but(up2, hl=1.0, hip_p=72.0, chest_p=82.0, chest_w=6.0, hpitch=8.0, head=hy(G['head'], (3, -2, 2)), sw_at=(34 * k, 118 * k, 14 * k), sw_up=tuple(unit(v3(0.25, 0.95, -0.05))))
     steps = dict(fl=[(0.02, 0.30, 12)], fr=[(0.06, 0.30, 12)], bl=[(0.10, 0.32, 8)], br=[(0.28, 0.46, 8)])
     free = dict(fl=[(0.02, 99, 0.12)], fr=[(0.06, 99, 0.12)])
-    C.clip('sword-out', move(0.95, [(0, D), (0.10, but(D, hip=hy(STAND['hip'], (0, -4, 2)), chest=hy(STAND['chest'], (0, -5, -2)), head=hy(STAND['head'], (0, -6, -2)))), (0.28, but(up1, **on_back(sp, up1))), (0.42, up2), (0.60, top),
-                                    (0.76, but(G, hr=0.6, sw_at=hy(G['sw_at'], (0, 6, 2)), sw_up=ahead(48))), (0.95, G)], steps, own=free, lag=dict(tail=0.05, tail_w=0.05)), 0.95, 'stand', 'guard', fps=30)
-    C.clip('sword-away', move(0.95, [(0, G), (0.10, but(G, hr=0.4, sw_at=hy(G['sw_at'], (0, 5, 2)))), (0.30, top), (0.46, up2), (0.56, but(up2, hl=0.0, fl=(22, 96 * k, 22 * k))), (0.72, but(up1, **on_back(sp, up1))),
+    C.clip('sword-out', move(0.95, [(0, D), (0.10, but(D, hip=hy(STAND['hip'], (0, -4, 2)), chest=hy(STAND['chest'], (0, -5, -2)), head=hy(STAND['head'], (0, -6, -2)))), (0.25, but(up1, **on_back(sp, up1))), (0.39, up2), (0.45, but(up2, chest_w=20.0, chest=hy(up2['chest'], (0, -3, -1)), head=hy(up2['head'], (0, -4, 0)))), (0.56, top),
+                                    (0.68, but(G, hr=0.6, chest_w=-8.0, hpitch=10.0, mouth=0.30, chest=hy(G['chest'], (0, 5, 3)), head=hy(G['head'], (0, 7, 2)), sw_at=hy(G['sw_at'], (0, 16 * k, 7)), sw_up=ahead(14))),      # en garde!
+                                    (0.81, but(G, chest_w=-4.0, mouth=0.22, hip=hy(G['hip'], (0, -3, 0)), chest=hy(G['chest'], (0, -4, 1)), head=hy(G['head'], (0, -5, 1)), sw_at=hy(G['sw_at'], (0, -4, 2)), sw_up=ahead(50))), (0.95, G)], steps, own=free, lag=dict(tail=0.05, tail_w=0.05)), 0.95, 'stand', 'guard', fps=30)
+    C.clip('sword-away', move(0.95, [(0, G), (0.10, but(G, hr=0.4, sw_at=hy(G['sw_at'], (0, 5, 2)))), (0.30, top), (0.46, up2), (0.56, but(up2, hl=0.0, chest_w=8.0, fl=(22, 96 * k, 22 * k))), (0.72, but(up1, **on_back(sp, up1))),
                                      (0.84, but(D, hip=hy(STAND['hip'], (0, -4, 2)), chest=hy(STAND['chest'], (0, -6, 0)), head=hy(STAND['head'], (0, -7, 2)))), (0.95, D)],
                               dict(fl=[(-0.5, 0.80, [(0.0, G['fl'], 0.0), (0.72, (14, 24 * k, STAND['fl'][2]), -20.0)])], fr=[(-0.5, 0.84, [(0.0, G['fr'], 0.0), (0.74, (-14, 26 * k, STAND['fr'][2]), -20.0)])], bl=[(0.52, 0.72, 8)], br=[(0.62, 0.80, 8)]),
                               own=dict(fl=[(-1, 0.66, 0.10)], fr=[(-1, 0.70, 0.10)]), lag=dict(tail=0.05, tail_w=0.05)), 0.95, 'guard', 'stand', fps=30)
-    glued(C, sp, ('sword-out', 0.0, 0.42), ('sword-away', 0.46, 0.95))
+    glued(C, sp, ('sword-out', 0.0, 0.43), ('sword-away', 0.46, 0.95))
     return C, {'guard': G, 'guard-sit': S, 'march': M, 'stand': STAND, 'sit': SIT}
 
 
