@@ -32,8 +32,8 @@ LINE = '#6B4A3A'
 # floor: a neck lower than this is too near the floor for anything to hang from it; perch: the middle of a small thing sat on top; neck: a scarf's ring, how far it hangs, and the chest it lies on; tall: the head's height to its width;
 # down: the same ring lying down, and the heights of the neck between which it gets there (lying)
 FIT = dict(
-    otter=dict(head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=26.0, open=30.0, fours=True, up=20.0, wall=24.0, perch=44.0, across=30.0, crown=48.0, lie=(15, 32), hump=16, neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64), down=((37, 36, 16), 50, 38)),
-    squirrel=dict(head=squirrel_head, dome=((0, 4, -4), (67, 50, 49)), side=74.0, ear=-6.0, brow=27.5, open=25.0, fours=True, cheek=-7.0, wall=17.0, perch=49.0, across=33.0, crown=54.0, lie=(10, 10), plume=True, neck=(27, 25, 6), chest=(28, 26, 26), tall=0.68, blade=0.72, floor=44, face=(72, 47), hood=(89, 65, 62), down=((32, 31, 22), 56, 42)),
+    otter=dict(head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=26.0, open=30.0, fours=True, up=20.0, wall=24.0, rest=36, perch=44.0, across=30.0, crown=48.0, lie=(15, 32), hump=16, neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64), down=((37, 36, 16), 50, 38)),
+    squirrel=dict(head=squirrel_head, dome=((0, 4, -4), (67, 50, 49)), side=74.0, ear=-6.0, brow=27.5, open=25.0, fours=True, cheek=-7.0, wall=17.0, rest=41, perch=49.0, across=33.0, crown=54.0, lie=(10, 10), plume=True, neck=(27, 25, 6), chest=(28, 26, 26), tall=0.68, blade=0.72, floor=44, face=(72, 47), hood=(89, 65, 62), down=((32, 31, 22), 56, 42)),
 )
 
 
@@ -676,7 +676,8 @@ def lows(wd, sp, clip, c, rs):
             wall = [round(2 * v) for v in share]
     lies = [p == 'nap' or ours and p == 'loaf' for p in (c.a, c.b)]        # a cape's hem is shorter lying down: all through these, or from halfway
     short = [any(lies) if 'nap' in (c.a, c.b) else lies[2 * k >= n] for k in range(n)]
-    return dict(level=up, down=gently([max(q) for q in zip(down, wall)]), cape=gently(down), wall=share, short=short, floor=under(rs, wd.floor, c.loop),
+    low, rest = under(rs, wd.floor, c.loop), under(rs, FIT[sp]['rest'], c.loop, 2) if ours else [0] * n      # rest: what hangs lies on the band; the last step down
+    return dict(level=up, down=gently([max(q) + (r and max(q) == len(DOWN)) for *q, r in zip(down, wall, rest)]), cape=gently(down), wall=share, short=short, floor=low,
                 ends=[sum(q) for q in zip(*(under(rs, wd.floor * h, c.loop, 2) for h, _ in ENDS))])
 
 
@@ -693,8 +694,8 @@ def shape(wd, n, mod, clip, k, rs):
     laid = f"{n}-{q['level']}d{q['cape']}"
     if laid in wd.items and not q['short']:
         return laid
-    if f'{n}-d{len(DOWN) + 2}' in wd.items and (q['wall'] > 0.6 or q['floor'] and q['down'] == len(DOWN)):
-        return f"{n}-d{len(DOWN) + (2 if q['wall'] > 0.6 else 1)}"
+    if f'{n}-d{len(DOWN) + 2}' in wd.items and q['wall'] > 0.6:
+        return f'{n}-d{len(DOWN) + 2}'
     for v, tag in ((q['level'], '-%dn' if q['short'] else '-%d'), (q['level'], '-%d'), (q['down'], '-d%d'), (q['ends'], '-e%d'), (q['floor'], '-low')):
         t = n + (tag % v if '%' in tag else tag)
         if v and t in wd.items:
