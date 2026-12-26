@@ -6,7 +6,7 @@ import ottsq_sword
 import pu_wardrobe
 
 SPECIES = SHAPE = 'panda'
-CLIPS = ['panda_clips', 'panda_play', 'panda_scenes', 'panda_dragon', 'panda_sword']
+CLIPS = ['panda_clips', 'panda_play', 'panda_scenes', 'panda_low', 'panda_dragon', 'panda_sword']
 LOOKS = ['common', 'brown']
 SKIP = ['walk-threequarter', 'walk-towards', 'walk-away', 'walk-away-threequarter', 'climb-down']          # studies, and what the game has no use for
 SKIP += [f'panda_snuggle-{h}-fire{e}' for h in 'ab' for e in ('-in', '', '-out')]                       # a studio film of the two by the dragon's fire: the game has no scene for three

@@ -23,6 +23,8 @@ const Codes := preload("res://codes.gd")
 
 const REPO := "https://github.com/hstagg/critter-overlay"   # the update pages (updater.gd); moves with the repo
 const HOME := "https://critteroverlay.itch.io/critter-overlay"   # the public page: Help
+const BUY := "https://critteroverlay.itch.io/critter-overlay"    # the page that sells the full edition's code
+const PRICE := ""   # "$4.99" says it in the app; "" says only that it is one payment
 const TIER_NAMES := ["Common", "Rare", "Epic", "Legendary"]
 const DESK_CELL := 80              # px across, a critter's place on Home's desk strip when the desk is full (desk_cell)
 const STAGE_H := 240               # px high, the lit stage the desk strip stands on
@@ -81,7 +83,7 @@ const TAB_SAYS := {
 	"world": "How the living world behaves, and how rare things get.",
 	"sound": "Little squeaks, peeps and bloops when you pop a critter.",
 	"system": "Startup, shortcuts, updates and the small print.",
-	"codes": "Which edition you have, and where to get the full one. A code unlocks the full edition or a pack; the codes this computer holds are kept below.",
+	"codes": "Which edition you have, and where to get the full one. You get a code when you buy the full edition or a pack; paste it in below.",
 }
 
 
@@ -553,11 +555,12 @@ func _critter(body: VBoxContainer) -> void:
 	names.add_child(title)
 	names.add_child(UI.label("Walks with %s" % Species.row(sp).get("gait", "its own gait"), 15, c.ink2, 400))
 	about.add_child(names)
-	if not _full() and Species.full_only(sp):
+	var locked: bool = not _full() and Species.full_only(sp)
+	if locked:
 		# A full-only kind, as free (split step 4): what it is, and the one button.
 		var lock := K.vbox(10)
 		var lt := K.hbox(8)
-		lt.add_child(UI.label("Visits the full edition", 17, c.ink, 600, true))
+		lt.add_child(UI.label("In the full edition", 17, c.ink, 600, true))
 		lt.add_child(K.lock_chip())
 		lock.add_child(lt)
 		var ld := UI.label("The %s comes to your desk once you have the full edition, with its own colours to find. Everything you have now stays." % lower, 13, c.ink2, 400)
@@ -570,10 +573,13 @@ func _critter(body: VBoxContainer) -> void:
 		var lc := K.card([K.margins(lock, 20, 16, 20, 16)])
 		lc.name = "KindLock"
 		about.add_child(lc)
-	about.add_child(_bond(sp))
+	if not locked:
+		about.add_child(_bond(sp))
 	about.add_child(_versions(sp))
 	head.add_child(about)
 	body.add_child(head)
+	if locked:
+		return   # nothing to dress, call or set for a critter that can't come yet
 
 	# What it wears, and a treat to call it: both lead into the Shop's own.
 	var worn: Array = eco.outfit(sp)
@@ -1892,7 +1898,7 @@ func _edition_section() -> Control:
 	tl.add_child(UI.label({"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which], 17, c.ink, 600, true))
 	t.add_child(tl)
 	var d := UI.label({
-		"free": "Ten kinds of critter, the whole Shop and pictures of your own. The full edition adds the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment, yours for good.",
+		"free": "Ten kinds of critter, the whole Shop and pictures of your own. The full edition adds the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment%s, yours for good.\nitch.io opens in your browser. You pay there and get a code to paste below." % (" of " + PRICE if PRICE != "" else ""),
 		"full": "Everything is yours: the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. Thank you.",
 		"founder": "You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Thank you.",
 	}[which], 13, c.ink2, 400)
@@ -1901,8 +1907,7 @@ func _edition_section() -> Control:
 	t.add_child(d)
 	row.add_child(t)
 	if which == "free":
-		var b := K.button("Get the full edition", "bp", "", true, func(): OS.shell_open(HOME))
-		b.tooltip_text = "Opens Critter Overlay's itch.io page. Its code goes in the box below."
+		var b := K.button("Buy it on itch.io", "bp", "", true, func(): OS.shell_open(BUY))
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(b)
 	var s := K.section("Your edition", K.card([K.margins(row, 20, 16, 20, 16)]))

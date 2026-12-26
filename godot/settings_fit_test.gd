@@ -8,12 +8,15 @@ extends SceneTree
 ##     while that fits and say the tier alone when it does not;
 ##   - whatever a page asks for, the window's row stays the window's width;
 ##   - Maximise (the title bar's button) draws the same design bigger to fill
-##     the screen the window is on, and the page fits there too.
+##     the screen the window is on, and the page fits there too;
+##   - the Admin page fits: its longest check title once made it too wide,
+##     and the version numbers at its right edge were cut in half.
 ## Run: godot --headless --path godot --script res://settings_fit_test.gd
 
 const Settings := preload("res://settings.gd")
 const SettingsWindow := preload("res://gui/settings_window.gd")
 const Pages := preload("res://gui/settings_pages.gd")
+const Admin := preload("res://admin.gd")
 const Palette := preload("res://gui/palette.gd")
 const K := preload("res://gui/controls.gd")
 
@@ -32,21 +35,35 @@ class StubEconomy extends RefCounted:
 	signal berries_changed(total)
 	var berries := 120
 	var sightings := []
+	var infinite := false
 
 
 class StubUpdater extends RefCounted:
+	signal changed
+	var release := {"version": "3.5.0"}
+	var _store := {"last_net": 1798300000}
 	func version_name(v: String) -> String:
 		return v
 
 
+class StubSession extends RefCounted:
+	# The codes, or the edition, of this session (the Admin page's switches).
+	var session
+	func _init(s) -> void:
+		session = s
+
+
 class StubMain extends Node:
-	# What the sidebar, the title bar and the Home page ask of main.gd.
+	# What the sidebar, the title bar, the Home and the Admin page ask of main.gd.
 	const VERSION := "9.9.9"
 	var settings: Node
 	var economy := StubEconomy.new()
 	var updater := StubUpdater.new()
 	var native = null
 	var admin = null
+	var settings_win: Window = null
+	var codes := StubSession.new({})
+	var edition := StubSession.new("")
 	var paused := false
 	var desk := []
 	var is_admin := false
@@ -185,6 +202,20 @@ func _initialize() -> void:
 		maxb.pressed.emit()
 		check(not w.maximised() and w.position == Vector2i(2100, 60) and w.size == Vector2i(SettingsWindow.W, SettingsWindow.H) and is_equal_approx(w.content_scale_factor, 1.0),
 			"pressed again, it is back where it stood at its own scale: %s %s %.2f" % [w.position, w.size, w.content_scale_factor])
+	await process_frame
+
+	# The Admin page, whole: from its title to the box for ideas at its end.
+	main.is_admin = true
+	main.admin = Admin.new(main)
+	main.settings_win = w
+	w.page = "admin"
+	w.rebuild()
+	said = texts(w._body, [])
+	check(said.has("Public now") and said.has("Pairs, clothes, events") and said.has("Ideas and anything else"), "the Admin page is built to its end")
+	check(w.overflow() == 0, "and fits the page: %d px too wide" % w.overflow())
+	main.is_admin = false
+	main.admin = null
+	main.settings_win = null
 	await process_frame
 
 	# Whatever a page asks for, the title bar's buttons stay in the window.

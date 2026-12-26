@@ -9,6 +9,8 @@ const Critter := preload("res://critters/critter.gd")
 const Pairs := preload("res://pairs.gd")
 const Toasts := preload("res://gui/toast.gd")
 const Species := preload("res://species.gd")
+const SaveFile := preload("res://save_file.gd")
+const SAVE := "user://book_watch_test.json"   # keep() saves: never over the player's own
 
 var fails := 0
 var checks := 0
@@ -38,6 +40,8 @@ class Main extends Node:
 	var economy = Economy.new()
 	var toasts := Told.new()
 	var settings := Prefs.new()
+	func _init() -> void:
+		economy.save_path = SAVE
 	func _quiet() -> bool:
 		return paused or screen_busy
 	func _variant_of(h) -> String:
@@ -86,7 +90,18 @@ func host(sp: String, tier := "common", variant := "") -> Host:
 	return h
 
 
+func saved() -> Array:
+	var d = SaveFile.read(SAVE)
+	return d.book.keys() if d is Dictionary else []
+
+
+func clean() -> void:
+	for end in ["", ".bak", ".tmp"]:
+		DirAccess.remove_absolute(SAVE + end)
+
+
 func _initialize() -> void:
+	clean()
 	var m := Main.new()
 	var w := Watch.new()
 	w.main = m
@@ -100,6 +115,8 @@ func _initialize() -> void:
 	kit.critter.behaviour_done.emit("stretch")
 	check(book.has("move:stretch") and book["move:stretch"].cast == ["kitten:common"], "a finished stretch is kept: %s" % [book])
 	check(kept == [["move:stretch", "first"]], "and said to be the first")
+	# Windows ends the app at a shutdown with no chance to save.
+	check(saved() == book.keys(), "and in the save at once, not at the next minute: %s" % [saved()])
 	kit.critter.behaviour_done.emit("clip:nothing_known")
 	check(book.size() == 1, "an unknown move ticks nothing")
 
@@ -162,6 +179,7 @@ func _initialize() -> void:
 	check(int(book["pair:sniff"].best) == 0, "a sniff between Commons")
 	w.met("sniff", snow, rab, null)
 	check(int(book["pair:sniff"].best) == 2 and kept[-1] == ["pair:sniff", "better"], "an Epic one betters it")
+	check(int(SaveFile.read(SAVE).book["pair:sniff"].best) == 2, "and the better stamp is in the save too")
 	w.met("sniff", kit, rab, null)
 	check(int(book["pair:sniff"].best) == 2 and int(book["pair:sniff"].count) == 3, "a Common one after only counts")
 	var mine := host("custom:mine")
@@ -303,5 +321,6 @@ func _initialize() -> void:
 	check(Toasts.pages_text(["pair:near_miss"], chase)[2] == "It was a Calico kitten and a rabbit. Click to see its page.", "who did it, by name")
 	check(Toasts.pages_text(["pair:near_miss"], chase, ["pair:near_miss"])[2] == "Now Rare, thanks to a Calico kitten and a rabbit. Click to see its page.", "and who bettered a stamp")
 	check(Toasts.who_text(["griffin:epic"]) == "a griffin" or Toasts.who_text(["griffin:epic"]).contains("riffin"), "a kind this version has not does no harm")
+	clean()
 	print("book_watch_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)

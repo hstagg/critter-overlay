@@ -165,7 +165,7 @@ static func pose_image(r: Dictionary, pose: String) -> Image:
 				put.call(spec[0], spec[1] - pv[spec[0]])
 	if r.head_at.has(pose):
 		var off: Vector2 = r.head_at[pose] - r.head_pivot
-		for part in r.ear_parts + ["head", "eyes-closed" if pose == "loaf" and imgs.has("eyes-closed") else "eyes", "head-front"]:
+		for part in r.ear_parts + ["head", "eyes-closed" if pose == "loaf" and imgs.has("eyes-closed") else "eyes", "nose", "head-front"]:
 			put.call(part, off)
 	return out
 
