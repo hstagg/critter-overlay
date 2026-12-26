@@ -23,6 +23,7 @@ import ottsq_wardrobe as W
 import ottsq_wardrobe2 as W2
 import pu_wardrobe as P
 from kit import rot, v3
+from kit_wear import seen
 from kitten_model import SKULL
 
 SP, BIG = 'kitten', 1.28                                                  # its head is this much bigger than the panda's, in the kit's units
@@ -141,6 +142,7 @@ def wardrobe():
 
 MODS = ('kitten_clips', 'kitten_scenes', 'kitten_dragon', 'kitten_sword')
 SIDED = tuple(sorted({*W.SIDED, *P.W.SIDED, *F.sided(SP), 'flower_crown'} - {'shell_clip', 'kelp_scarf', 'toy_sword'}))      # drawn as they really hang whichever way it faces, not mirrored with it
+CRUMBS = ('heart_clip', 'star_clip', 'cherry_clip', 'fish_clip', 'rose_clip', 'clover_clip')
 FLAT = (None, 'stand', 'back', 'walk', 'loaf', 'nap', 'air', 'flying', 'wall', 'stare-a', 'groom-a')      # its back is level in these poses: a cape lies along it
 
 
@@ -152,6 +154,8 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
     lies = lambda pose: 'sit' if clip == 'look_at_cursor' else 'nap' if pose in ('nap', 'loaf') else 'stand' if pose in FLAT else 'sit'      # awake and lying down as asleep, or its collar went as it dropped off
     c = types.SimpleNamespace(a=lies(c.a), b=lies(c.b), loop=c.loop)
     mod = types.SimpleNamespace(CLIPS={clip: c}, SPECIES=mod.SPECIES)
+    if n in CRUMBS and abs(seen(r, 'head')[4]) > 125:                     # from behind only a crumb of it showed over the ear
+        return None
     low = -5 if any(f[3] for f in r['feet'].values()) else None
     if wd.items[n]['kind'] != 'neck':
         return (*W.hung(wd, n, mod, clip, k, rs, left, zoom), None, low if n.startswith(('astronaut', 'monocle')) else None)

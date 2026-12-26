@@ -1,16 +1,17 @@
-"""The golden kitten's clips: every one of the kitten's, its half of the scenes any critter may join, and one of its own. It waves
+"""The golden kitten's clips: every one of the kitten's, the toy sword's too, its half of the scenes any critter may join, and one of its own. It waves
 for the dragon's hoard, one paw up by its ear and beckoning, as a lucky cat's does."""
 import math
 
 import kitten_scenes
+import kitten_sword
 from kit_act import act, brisk
 from kit_out import Clip
 from kitten_clips import CLIPS as KITTENS, POSES, TAIL, TAU, but, rest, slit
 from kitten_model import SIT
 
-WITH_ANY = ('sniff', 'stare_contest', 'play_bow', 'mutual_groom', 'sit_together', 'bump')      # the rest are for two kittens, or name one (pairs.gd)
+WITH_ANY = ('sniff', 'stare_contest', 'play_bow', 'mutual_groom', 'sit_together', 'bump', 'panda_snuggle')      # the rest are for two kittens, or name one (pairs.gd)
 REACH = {n: r for n, r in kitten_scenes.REACH.items() if n.startswith(WITH_ANY)}
-CLIPS = {**KITTENS, **{n: kitten_scenes.CLIPS[n] for n in REACH}}
+CLIPS = {**KITTENS, **kitten_sword.CLIPS, **{n: kitten_scenes.CLIPS[n] for n in REACH}}
 UP_PAW = (-76, 122, 84)
 LUCKY = but(SIT, head=(3, 140, 23), hroll=-6.0, happy=1.0, lid_l=1.0, lid_r=1.0, chest=(3, 74, 6), fr=UP_PAW, fr_p=84.0, fr_e=2.0, lean=-2.0)
 

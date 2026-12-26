@@ -2,10 +2,8 @@
 from golden_clips import CLIPS, POSES, REACH  # noqa: F401  (kit_out reads them here)
 from golden_model import look
 from kitten_model import model as _model
+from kitten_sword import S0
 
-SPECIES, USES = 'golden-glitter', ('kitten_model', 'golden_model', 'golden_glitter')
+SPECIES, USES = 'golden-glitter', ('kitten_model', 'ottsq_sword', 'golden_model', 'golden_glitter')
 LOOKS = {'common': look()}
-
-
-def model(p):
-    return _model(p, None)
+model = S0.hands(lambda p: _model(p, None))

@@ -26,9 +26,26 @@ def _back(r):
     return c + lean @ (p - c), lean @ w
 
 
-def _ground(r):
+ASIDE = v3(-46, 0, 0)                                                      # lying down its paws push it along: where it sat, the blade was across its mouth
+
+
+def _aside(clip, u):
+    if clip == 'lie-down':
+        return float(ease((u - 0.30) / 0.40))
+    if clip == 'loaf-up':
+        return float(ease((0.70 - u) / 0.40))
+    return float(clip in ('loaf-rest', 'nap', 'fall-asleep', 'wake'))
+
+
+def _behind(got, yes=True):
+    """Its cheek is over the handle: the head's outline cuts it (kit_wear.py), or never does."""
+    n, r, layer = got
+    return n, dict(r, head=[*r['head'][:2], 999 if yes else -999, *r['head'][3:]]), layer
+
+
+def _ground(r, aside=0.0):
     C, (a, u) = K.camera(), S0.ON_GROUND['kitten']
-    return C @ v3(a) - v3(*r['path'], 0), C @ unit(v3(u))                # it stays where it was put, whatever the kitten does
+    return C @ (v3(a) + ASIDE * aside) - v3(*r['path'], 0), C @ unit(v3(u))                # it stays where it was put, whatever the kitten does
 
 
 def hung(mod, clip, k, rs):
@@ -36,10 +53,11 @@ def hung(mod, clip, k, rs):
     r, c = rs[k], mod.CLIPS[clip]
     if clip in kitten_sword.CLIPS:
         *at, _, yaw, pitch, tilt = r['grip']
-        return _hang(r, at, rot(yaw, pitch, tilt)[:, 1], ON)              # it is this side of it all through
+        up = rot(yaw, pitch, tilt)[:, 1]
+        return _behind(_hang(r, at, up, ON), clip in ('sword-out', 'sword-away') and up[0] < 0)      # it is this side of the body all through; behind its cheek till the point comes round
     a, b = (q in GROUND or clip == 'look_at_cursor' for q in (c.a, c.b))
     if a and b:
-        return _hang(r, *_ground(r), TOP)
+        return _behind(_hang(r, *_ground(r, _aside(clip, c.times()[k] / c.T)), TOP), False)
     at, up = _back(r)
     layer = ON if _nearer(r, at) or abs(rot(*r['chest'][4:7])[2, 0]) > 0.5 else UNDER      # side on it hangs at the side we see
     if a or b:                                                             # it slips off its back on to the ground, or goes up on to it, over a few pictures
@@ -48,4 +66,4 @@ def hung(mod, clip, k, rs):
         g, gu = _ground(r)
         at, up = at * (1 - w) + g * w + v3(0, 10 * math.sin(math.pi * w), 0), unit(up) * (1 - w) + unit(gu) * w
         layer = TOP if w > 0.5 else layer
-    return _hang(r, at, up, layer)
+    return _behind(_hang(r, at, up, layer), layer != TOP)
