@@ -44,7 +44,7 @@ func _init() -> void:
 	check(s.public == "3.5.0" and "Today, 14:02" in s.public_says, "with the public version and when GitHub was asked")
 	check(Page.standing("3.6.0", false, "3.5.0", "").mark == "Not public", "a version not out yet is not public")
 	s = Page.standing("3.6.0", false, "3.6.0", "")
-	check(s.mark == "Public" and "too" in s.copy_says, "the same version as players have says so")
+	check(s.mark == "Public" and "same number" in s.copy_says, "the same number as players have says so")
 	check(Page.standing("3.5.0", false, "3.6.0", "").mark == "Older than public", "and so does one that is behind")
 	s = Page.standing("3.5.0", true, "3.5.0", "")
 	check(s.mark == "Not public" and s.copy.begins_with("From source"), "the code run from source is never called public, whatever its number")

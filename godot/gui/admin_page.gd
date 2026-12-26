@@ -303,7 +303,7 @@ static func standing(version: String, source: bool, public: String, asked: Strin
 		out.public_says = "What players have: the newest release on GitHub. Last asked: %s. Settings › App › Check now asks again." % asked
 		if public == version:
 			out.mark = "Public"
-			out.copy_says = "Players have this version too. This copy adds the Admin page."
+			out.copy_says = "The same number as the version players have. This copy adds the Admin page."
 		elif Updater.newer(version, public):
 			out.mark = "Not public"
 			out.copy_says = "A test copy, only on this PC. Players do not have it."
