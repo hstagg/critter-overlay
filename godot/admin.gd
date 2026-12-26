@@ -1876,7 +1876,7 @@ func run_drawn(what: String) -> void:
 			if hs.size() == 3:                    # the third wants its paws for something else
 				hs[2].critter.mode_left = INF
 				get_tree().create_timer(4.0).timeout.connect(func():
-					if is_instance_valid(hs[2]) and hs[2].state == "live":
+					if is_instance_valid(hs[2]) and hs[2].state == "live" and not hs[2].critter.paired:
 						hs[2].critter.start_behaviour(hs[2].critter.idles.filter(func(m): return m != "nap" and hs[2].critter.can_do(m))[0], 3.0))
 		"climb":
 			_drawn_swap(true)
