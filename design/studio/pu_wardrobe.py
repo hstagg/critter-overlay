@@ -15,6 +15,7 @@ import re
 import sys
 
 import numpy as np
+from PIL import Image, ImageDraw
 
 import kit as K
 import kit_export as E
@@ -289,12 +290,49 @@ def beanie(s, R, f):
 
 
 def cloak(f):
-    """The star cape for the panda. On all fours its head hides its whole neck, so there is no collar to see: its clasp stood out below the chin like
-    a stick. The cloth starts under the head instead, and reaches down over the rump of a longer back."""
-    long = dict(f, neck=(45, 6, 0), chest=(46, 32, 52), hump=0)
-    lies = lambda t, down=0.0: necklace(W2.cape(t, down), W2.CAPE, W2.FOLDS if t < 0.4 else ['cape'], bare=t > 0.5)(f if t < 0.4 else long)
+    """The star cape for the panda, sitting up: over its shoulders, with the collar and the clasp. On its back it is `draped`."""
+    lies = lambda t, down=0.0: necklace(W2.cape(t, down), W2.CAPE, W2.FOLDS if t < 0.4 else ['cape'], bare=t > 0.5)(f)
     ts = [i / (W.STEPS - 1) for i in range(1, W.STEPS)]
-    return dict(necklace(W2.cape(0), W2.CAPE, W2.FOLDS)(f), shapes=[lies(t) for t in ts], down=[lies(t, t) for t in ts])
+    return dict(necklace(W2.cape(0), W2.CAPE, W2.FOLDS)(f), shapes=[lies(t) for t in ts])
+
+
+# On all fours, asleep or up a wall it lies over the back, down to a pale hem, and goes with the chest: hung from the neck it was a loose blue patch
+# that floated as the head went down. The tail shows behind it. All from the middle of the chest, as the models stand them; then the hem, how far back
+# and how far forward it goes, how big its stars are and where (along the back, and round from the spine), and where the record's `chest` is.
+BACK = dict(
+    panda=dict(body=[((0, 0, 0), (41, 41, 36)), ((0, -2, -29), (47, 44, 40)), ((0, -1, -58), (46, 43, 41))], hem=7.0, rear=58.0, front=20.0, size=1.0, off=(0, -28, 26),
+               stars=((-2, 47), (-26, 26), (-34, 62), (-58, 42), (-74, 14), (-78, 63), (-8, 8))),
+    unicorn=dict(body=[((0, 0, 0), (24.4, 25.6, 24.5)), ((0, -2, -27), (25.6, 25.4, 32)), ((0, -1, -53), (25.4, 26.5, 27))], neck=((0, 6, 6), (0, 40, 24), 20), hem=4.0, rear=47.0, front=6.0, size=0.72, off=(0, -12, 24),
+                 stars=((-4, 34), (-18, 12), (-24, 40), (-42, 26), (-58, 8), (-60, 42))))
+_HEM, _REAR = unit(v3(0, -1, 0.10)), unit(v3(0, -0.75, -1))
+
+
+def draped(sp, f):
+    b, k = BACK[sp], BACK[sp]['size']
+
+    def starry(q):
+        out, wide = np.zeros(len(q), bool), b['body'][0][1][0] * 1.2
+        round_ = wide * np.arctan2(np.abs(q[:, 0]), q[:, 1])              # along the cloth, from its spine down either side
+        for z, a in b['stars']:
+            out |= W2.star(np.stack([(q[:, 2] - z) * 1.1 / k, (a - round_) * 1.1 / k, np.ones(len(q))], 1))
+        return out
+
+    def scene(R):
+        s = K.Scene()
+        s.group('chest', k=17 * k)
+        for c, r in b['body']:
+            s.egg('chest', R @ v3(c), r, R)
+        if 'neck' in b:
+            p, q, r = b['neck']
+            s.limb('chest', R @ v3(p), R @ v3(q), r, r)
+        s.group('cape', k=12 * k)
+        for c, r in b['body']:
+            c, r = v3(c), v3(r) + v3(4.5, 4.5, 5) * k
+            cut = [(_HEM, b['hem'] - float(c @ _HEM), 1.5), (_REAR, b['rear'] - float(c @ _REAR), 1.5), (v3(0, 0, 1), b['front'] - c[2], 1.5)]
+            s.egg('cape', R @ c, r, R, part='cape', rest=(tuple(c), tuple(r)), cut=cut)
+        return s, ['cape']
+    edge = lambda q: np.maximum(q @ _HEM - b['hem'], q @ _REAR - b['rear']) > -7.0 * k
+    return dict(kind='neck', scene=scene, look=K.Look('#4B4C9A', {}, [('#FFF0C2', ('cape',), starry), ('#E9E4F7', ('cape',), edge)]), anchor=(0, 0, 0), tall=f['tall'])
 
 
 RABHOG = ('bear_hood', 'dino_hood', 'flower_bonnet')                        # the other chats' things, built to the same measurements
@@ -305,7 +343,7 @@ HANGS = dict(bell_collar=('bell',), heart_tag=('tag',), lucky_charm=('coin',))
 def borrowed(sp, f, over):
     import duckling_wardrobe as D
     import rabhog_wardrobe as H
-    f, over = (dict(q, tuft=0.0, flat=0.74 * f['hood'][2]) for q in (f, over))
+    f, over = (dict(q, tuft=0.0, flat=28.0 if sp == 'unicorn' else 0.74 * f['hood'][2]) for q in (f, over))      # flat enough in front for a snout to come out of it
     out = {**{n: H.ITEMS[n](over) for n in RABHOG}, **{n: D.ITEMS[n](over) for n in DUCK_HEAD}, **{n: D.ITEMS[n](f) for n in DUCK_NECK}}
     out.update({n: W.standing(out[n], over) for n in ('santa_hat', 'moon_nightcap')})
     out.update({n: walking_away(out[n], gone) for n, gone in HANGS.items()})
@@ -318,7 +356,7 @@ def wardrobe(sp):
     over = dict(f, dome=(c, (r[0] + 1.4 * f['hair'], r[1] + 1.4 * f['hair'], r[2] + 2.3 * f['hair'])))      # a cap goes on over the forelock and the crest, not under them
     if sp == 'unicorn':
         over['head'] = under_a_hat
-    items = {**{n: W.ITEMS[n](over if n.endswith('cap') else f) for n in THEIRS}, **{n: it(over) for n, it in W2.ITEMS.items()}, **{n + '+': it(over) for n, it in W2.WITH.items()}, **{n: it(dict(f, head=no_crest) if n == 'visor' and sp == 'unicorn' else f) for n, it in ITEMS.items()}}
+    items = {**{n: W.ITEMS[n](over if n.endswith('cap') else f) for n in THEIRS}, **{n: it(over) for n, it in W2.ITEMS.items()}, **{n + '+': it(over) for n, it in W2.WITH.items()}, **{n: it(dict(over, brow=33.0) if n == 'visor' and sp == 'unicorn' else f) for n, it in ITEMS.items()}}
     if sp == 'panda':
         snug = dict(f, neck=(45, 33, 9))                                       # what sits in front of its neck, back against the chest
         near = {n: towards_us(q) for n, q in (('bow_tie', W.bow_tie), ('necktie', necktie), ('bandana', bandana))}
@@ -327,6 +365,7 @@ def wardrobe(sp):
     items.update(borrowed(sp, f, over))
     if sp == 'panda':
         items['star_cape'] = cloak(f)
+    items['star_cape-0'] = draped(sp, f)
     items['cowboy_hat'] = brim(items['cowboy_hat'], over)
     if sp == 'unicorn':                                                    # its star sat half behind the horn, and looked like a chip off it
         items['cowboy_hat'] = dict(items['cowboy_hat'], look=K.Look(W2.COWBOY.coat, W2.COWBOY.parts, W2.COWBOY.marks[:1]))
@@ -393,6 +432,39 @@ def sided(sp):
     return tuple(sorted({*W.SIDED, *F.sided(sp), 'flower_crown'} & {*names(sp, wardrobe(sp).items)} - {'toy_sword'}))
 
 
+def horned(got, it, yaw, pitch, zoom, out=0.40):
+    """A flat hat with the unicorn's horn through it, as it comes through the ones made solid: the upper part of the horn is cut out of it."""
+    import unicorn_model as M
+    im, x0, y0 = got
+    V, k, big = K.camera() @ rot(0, pitch) @ rot(yaw), K.PX * zoom, 4
+    foot, way = v3(M.skull(0, 62, 0.97)), unit(v3(0, 1.0, 0.42))
+    at = lambda f: V @ (foot + way * 47 * f - v3(it['anchor']))
+    a, b = at(out), at(1.06)
+    if (V @ foot)[2] < -8:                                                 # behind the hat, from the back
+        return got
+    px = lambda p: v3((p[0] - x0) * k, (y0 - p[1]) * k, 0) * big
+    a, b = px(a), px(b)
+    r, tip = (7.4 * (1 - out) + 0.9 * out + 2.2) * k * big, 2.6 * k * big
+    d = unit(b - a)
+    n = v3(-d[1], d[0], 0)
+
+    def cone(grow):
+        m = Image.new('L', (im.width * big, im.height * big))
+        w = ImageDraw.Draw(m)
+        w.polygon([tuple((a + n * (r + grow))[:2]), tuple((b + n * (tip + grow))[:2]), tuple((b - n * (tip + grow))[:2]), tuple((a - n * (r + grow))[:2])], fill=255)
+        h = 0.45 * (r + grow)                                              # the hole's near rim, seen a little from above
+        q = [a + n * (r + grow) * math.cos(t) - d * h * math.sin(t) for t in np.linspace(0, math.pi, 24)]
+        w.polygon([tuple(v[:2]) for v in q], fill=255)
+        return m.resize(im.size, Image.LANCZOS)
+    hole, rim = np.asarray(cone(0)) / 255.0, np.asarray(cone(2.4 * k * big)) / 255.0
+    c = np.asarray(im).astype(float).copy()
+    al = c[:, :, 3] / 255.0
+    ink = np.clip(rim - hole, 0, 1) * (al > 0.5)
+    c[:, :, :3] = c[:, :, :3] * (1 - ink[..., None]) + v3([int(LINE[i:i + 2], 16) for i in (1, 3, 5)]) * ink[..., None]
+    c[:, :, 3] *= 1 - hole
+    return Image.fromarray(np.clip(np.rint(c), 0, 255).astype('u1'), 'RGBA'), x0, y0
+
+
 class Game(W.Own):
     """The wardrobe as kit_export.py asks for it (panda_game.py, unicorn_game.py): the same rules as moment() and ottsq_wardrobe.dressed(), and the panda's sprig."""
     def __init__(self, sp):
@@ -409,6 +481,8 @@ class Game(W.Own):
         got, it = super().view(name, yaw, pitch, zoom), self.items[name]
         if name == pu_swordworn.ITEM:
             return pu_swordworn.view(name, self.sp, got, zoom)
+        if self.sp == 'unicorn' and it.get('flat') in F.ROUND:
+            return horned(got, it, yaw, pitch, zoom)
         if it.get('flat') in F.SPOT and it['flat'] != 'plaster':                # turned to its edge it is never thinner than this: a feather was a needle
             _, _, at, way = F.base(it)
             M = rot(0, pitch) @ rot(yaw)
@@ -448,6 +522,9 @@ class Game(W.Own):
         if self.items[n].get('shapes'):                                         # a cape goes with the body, in a shape for how level it is
             body = [dict(e, neck=[*e['neck'][:6], 0.4 * e['neck'][6]]) for e in rs]
             m = W.shape(self.w, n, mod, clip, k, rs)
+            if n == 'star_cape' and (m[-1] in '3456' or clip.startswith(('climb', 'wall')) or {c.a, c.b} <= {'loaf', 'nap'}):
+                back = [dict(e, neck=[*(v3(e['chest'][:3]) - rot(*e['chest'][4:7]) @ v3(BACK[self.sp]['off'])), *e['chest'][3:]]) for e in rs]
+                return n + '-0', W.steady(self.w, n + '-0', back, k, 3, bool(c.loop)), None, floor
             return m, W.steady(self.w, m, body, k, 3, bool(c.loop)), None, floor
         if n in W.POINTED:
             r = W.steady(self.w, n, rs, k, 3, bool(c.loop), 'head')

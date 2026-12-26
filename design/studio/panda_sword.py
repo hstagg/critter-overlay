@@ -131,17 +131,18 @@ clip('sword-up', move(1.1, [
 _up1 = but(D, yaw=80.0, hyaw=32.0, hip=(0, 61, -20), hip_p=34.0, chest=(0, 84, 16), chest_p=40.0, head=(0, 132, 42), broad=1.12, fr=(-24, 52, 52), fl=(26, 66, 44))
 _up2 = but(G, yaw=66.0, hip=hy(G['hip'], (0, -4, -2)), hip_p=66.0, chest=hy(G['chest'], (0, -6, 3)), chest_p=74.0, head=hy(G['head'], (0, -6, 6)), hr=0.0, hl=0.9, fr=(-26, 82, 52), elbow=(1.0, 0.4, 0.0))      # with the far paw: the blade comes round behind the head, never across the face
 _up2 = but(_up2, **S0.on_back('panda', _up2))
-_top = but(_up2, hl=1.0, hip_p=72.0, chest_p=82.0, head=hy(G['head'], (4, -2, 2)), sw_at=(58, 128, 10), sw_up=tuple(unit(v3(0.35, 0.92, -0.05))))
+_top = but(_up2, hl=1.0, hip_p=72.0, chest_p=82.0, head=hy(G['head'], (4, -2, 2)), sw_at=(56, 146, 8), sw_up=tuple(unit(v3(0.35, 0.92, -0.05))))
+_swing = but(_up2, hl=1.0, hip_p=70.0, chest_p=78.0, sw_at=(50, 138, -20), sw_up=tuple(unit(v3(0.25, 0.30, -0.92))))      # over its shoulder, where it is seen
 _free = lambda *s: {n: [(a, z, r)] for n, a, z, r in s}
 clip('sword-out', move(1.15, [
-    (0, D), (0.14, but(D, hip=(0, 58, -34), chest=(0, 58, 24), head=(0, 104, 60), ear_l=-6.0, ear_r=-6.0)), (0.36, but(_up1, **S0.on_back('panda', _up1))), (0.54, _up2), (0.76, _top),
-    (0.94, but(G, hr=0.6, sw_at=hy(G['sw_at'], (0, 7, 3)), sw_up=ahead(50), chest=hy(G['chest'], (0, -3, 2)), head=hy(G['head'], (0, -4, 3)))), (1.15, G)],
+    (0, D), (0.14, but(D, hip=(0, 58, -34), chest=(0, 58, 24), head=(0, 104, 60), ear_l=-6.0, ear_r=-6.0)), (0.36, but(_up1, **S0.on_back('panda', _up1))), (0.54, _up2), (0.66, _swing), (0.80, _top),
+    (0.97, but(G, hr=0.6, sw_at=hy(G['sw_at'], (0, 7, 3)), sw_up=ahead(50), chest=hy(G['chest'], (0, -3, 2)), head=hy(G['head'], (0, -4, 3)))), (1.15, G)],
     dict(fl=[(0.04, 0.36, 12)], fr=[(0.08, 0.36, 12)], bl=[(0.14, 0.42, 8)], br=[(0.36, 0.58, 8)]), own=_free(('fl', 0.04, 99, 0.12), ('fr', 0.08, 99, 0.12)), lag=EARS), 1.15, 'stand', 'guard', fps=30)
 clip('sword-away', move(1.2, [
-    (0, G), (0.12, but(G, hr=0.4, sw_at=hy(G['sw_at'], (0, 6, 2)))), (0.36, _top), (0.56, _up2), (0.68, but(_up2, hl=0.0, fl=(40, 98, 28))), (0.88, but(_up1, **S0.on_back('panda', _up1))),
+    (0, G), (0.12, but(G, hr=0.4, sw_at=hy(G['sw_at'], (0, 6, 2)))), (0.32, _top), (0.45, _swing), (0.57, _up2), (0.68, but(_up2, hl=0.0, fl=(40, 98, 28))), (0.88, but(_up1, **S0.on_back('panda', _up1))),
     (1.04, but(D, hip=(0, 57, -30), chest=(0, 55, 29), head=(0, 98, 64), hpitch=-1.0, ear_l=-8.0, ear_r=-8.0)), (1.2, D)],
     dict(fl=[(-0.5, 1.0, [(0.0, G['fl'], 0.0), (0.72, (26, 26, STAND['fl'][2]), -20.0)])], fr=[(-0.5, 1.04, [(0.0, G['fr'], 0.0), (0.74, (-26, 28, STAND['fr'][2]), -20.0)])], bl=[(0.66, 0.90, 8)], br=[(0.78, 1.0, 8)]),
     own=dict(fl=[(-1, 0.84, 0.10)], fr=[(-1, 0.88, 0.10)]), lag=EARS), 1.2, 'guard', 'stand', fps=30)
-S0.glued(CLIPS, 'panda', ('sword-out', 0.0, 0.54), ('sword-away', 0.56, 1.2))
+S0.glued(CLIPS, 'panda', ('sword-out', 0.0, 0.54), ('sword-away', 0.57, 1.2))
 
 POSES = {'guard': G, 'guard-sit': S, 'march': M, 'stand': STAND, 'sit': SIT}

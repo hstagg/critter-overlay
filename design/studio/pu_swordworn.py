@@ -17,7 +17,7 @@ from ottsq_wardrobe2 import SWORD
 
 ITEM, OFF = 'toy_sword', 'toy_sword-off'                                   # the unicorn's, with its light on and off
 UNDER, ON, TOP = E.UNDER, E.ON, E.TOP
-GROUND = ('sit', 'loaf', 'nap', 'tickled', 'groove', 'soar', 'snug', 'snug-low', 'snug-b', 'warm', 'doze', 'stare-b', 'groom-b')      # the panda's poses it is on the ground for
+GROUND = ('sit', 'loaf', 'nap', 'tickled', 'groove', 'soar', 'snug', 'snug-low', 'snug-b', 'warm', 'doze', 'together', 'stare-b', 'groom-b')      # the panda's poses it is on the ground for
 SCENE = ('sniff', 'stare_contest', 'play_bow', 'mutual_groom', 'sit_together', 'bump', 'panda_snuggle', 'aurora')
 SLEEP = ('loaf', 'nap')
 
@@ -63,6 +63,7 @@ def _back(r):
 
 
 def _ground(r):
+    import panda_sword  # noqa: F401
     from ottsq_sword import ON_GROUND
     C, (a, u) = K.camera(), ON_GROUND['panda']
     return C @ v3(a) - v3(*r['path'], 0), C @ unit(v3(u))                  # it stays where it was put, whatever the critter does
@@ -89,7 +90,7 @@ def panda(mod, clip, k, rs):
 
 
 # --- the unicorn ---------------------------------------------------------------------------------------------------------
-FRONT, BESIDE = (v3(0, 46, 138), v3(0, 0.80, 0.60)), (v3(64, 72, 44), v3(0.30, 0.95, 0.0))      # side on, and facing us: from its middle on the ground
+FRONT, BESIDE = (v3(0, 46, 126), v3(0, 0.80, 0.60)), (v3(64, 72, 44), v3(0.30, 0.95, 0.0))      # side on, and facing us: from its middle on the ground
 ABOVE = v3(0, 176, -58), v3(0, 0.30, -1.0)                                # over its back
 LAID = v3(20, 9, 96), v3(1.0, 0.06, 0.1)
 
