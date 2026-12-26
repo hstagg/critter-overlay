@@ -325,18 +325,18 @@ func _init() -> void:
 	var e3 = fresh(path)
 	e3.load_save()
 	check(is_equal_approx(e3.session_min, saved_session * 0.5), "reloading an hour later counts as a long break")
-	# The PC's clock can be behind the save's: years, with a dead clock
-	# battery, until Windows sets it right.
+	# The PC's clock can be behind the save's at the start: years, with a dead
+	# clock battery; hours, after Linux on the same PC. Windows sets it right.
 	var right := clock
 	clock = 1_420_070_400.0   # 2015
 	var behind = fresh(path)
 	behind.load_save()
-	check(behind.session_min == 0.0 and behind.next_gift == 0, "a clock behind the save's: a new session, so the day's gifts come")
+	check(behind.session_min == 0.0 and behind.next_gift == 0, "a clock years behind the save's: a new session, so the day's gifts come")
 	behind.free()
-	clock = right - 3600.0 - 300.0
+	clock = right - 3600.0 - 9 * 3600.0
 	behind = fresh(path)
 	behind.load_save()
-	check(is_equal_approx(behind.session_min, saved_session), "a few minutes behind is only the clock being set: the session goes on")
+	check(is_equal_approx(behind.session_min, saved_session), "nine hours behind: the session goes on")
 	behind.free()
 	clock = right
 

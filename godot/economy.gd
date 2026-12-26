@@ -773,12 +773,13 @@ func from_dict(d: Dictionary) -> void:
 		if not known.has(k) and k != "shop_gift_given":   # (3.1.0's, folded into early_paid)
 			_unknown[k] = d[k]
 	_frac = 0.0
-	# A long gap since the last save is a long break. A save from later than now
-	# means the clock is behind (a dead clock battery, until Windows sets it
-	# right): how long it was is not known, so it counts as a night. Taken for
-	# no break, the session never ended, and no gift came after the first day's.
+	# A long gap since the last save is a long break. A save from a day or more
+	# ahead means the clock is wrong (years behind, with a dead clock battery,
+	# until Windows sets it right): how long it was is not known, so it counts
+	# as a night. Taken for no break, the session never ended, and the day's
+	# gifts did not start again. Hours behind is a PC that also runs Linux.
 	var gap := now() - _num(d, "saved_at", now())
-	if gap <= -SESSION_END_S:
+	if gap <= -86400.0:
 		gap = NIGHT_S
 	if gap >= SESSION_END_S:
 		away_since = now() - gap
