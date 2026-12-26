@@ -621,7 +621,12 @@ func _bond(sp: String) -> Control:
 		var heart := UI.icon(Icons.line("heart", 18, Color("#E07BA0") if i < lv else c.dash))
 		heart.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		h.add_child(heart)
-	var says := UI.label("Bond. Dress it, give it treats and play with it: a bonded critter greets your pointer, then curls up beside it.", 13, c.ink2, 400)
+	var ways := "Play with it"   # the dragon wears nothing, and no visitor can be called with a treat
+	if not Species.is_special(sp):
+		ways = "Dress it, give it treats and play with it"
+	elif Species.row(sp).get("wears", true):
+		ways = "Dress it and play with it"
+	var says := UI.label("Bond. %s: a bonded critter greets your pointer, then curls up beside it." % ways, 13, c.ink2, 400)
 	says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	says.custom_minimum_size.x = 200
 	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
