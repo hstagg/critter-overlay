@@ -218,7 +218,7 @@ func setup(main_ref: Node, species_id: String, zoom: float, how: String, start_m
 		world.left_x = r.position.x + size * 0.3
 		world.right_x = r.end.x - size * 0.3
 
-	critter = Species.row(species)["script"].new()
+	critter = Species.script_for(species, version).new()
 	critter.idles = Species.row(species)["idles"]
 	critter.species = species   # the cast set their own in _define(); a homemade critter needs its id
 	critter.version = version
@@ -710,7 +710,7 @@ func _walk_to_nap(delta: float) -> void:
 		if is_instance_valid(nap_prop):
 			nap_prop.take(nap_spot, self)
 		nap_goal = Vector2.INF
-	else:
+	elif not k.has_method("head_for"):       # a drawn one stands there until it is level with it
 		k.want_facing = k.facing
 		if k.mode == "walk":
 			k._go_sit()

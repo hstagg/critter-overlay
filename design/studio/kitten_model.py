@@ -151,9 +151,10 @@ def model(p, kind=None):
     # --- head
     H = W(p['head'])
     R = rot(p['hyaw'], p['hpitch'], p['hroll'])
-    s.group('head', k=12)
+    s.group('head', k=12, inner=3 if K.OLD_HEADS else 60)                     # where the muzzle folds on the cheek: no second line inside the edge
     sk = SKULL * v3(1 - p['press'], 1 + 0.5 * p['press'], 1 - p['press'])                  # pressed against something, it gives
-    s.egg('head', H, sk, R, part='skull', rest=((0, 0, 0), SKULL))
+    Hs, sk = K.skull(H, R, sk)
+    s.egg('head', Hs, sk, R, part='skull', rest=((0, 0, 0), SKULL))
     s.egg('head', H + R @ v3(0, -30, 55), (27, 17, 23), R, part='skull', rest=((0, -30, 55), (27, 17, 23)))
     for sd, k, tw in ((1, 'ear_l', 'ear_wl'), (-1, 'ear_r', 'ear_wr')):
         g = 'ear' + ('l' if sd > 0 else 'r')
@@ -197,7 +198,7 @@ def model(p, kind=None):
                                  scruff=W(chest + nose_way * 30) - R @ v3(0, 0, 30), tail=bones[-1]),
                     neck=(W(chest * 0.45 + v3(p['head']) * 0.55) - v3(0, 26, 0), B @ K.aim(nose_way), 38),
                     chest=(W(chest) + B @ Lc @ v3(0, -30, 26), B @ Lc, 30))
-    s.face = K.Face(H, R, sk, EYES, nose=NOSE, mouth=MOUTH, blush=(62, -28, 15, 8), whiskers=WHISKERS,
+    s.face = K.Face(Hs, R, sk, EYES, nose=NOSE, mouth=MOUTH, blush=(62, -28, 15, 8), whiskers=WHISKERS,
                     lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.2 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
                     mouth_open=p['mouth'], tongue=p['tongue'], brow=p['brow'], muzzle=6.0, light=p['light'], grin=p['grin'])
     return s

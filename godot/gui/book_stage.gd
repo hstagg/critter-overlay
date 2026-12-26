@@ -505,7 +505,7 @@ func _arrive() -> void:
 	if _quick or past or p.t > 4.0:
 		ka.position.x = to
 		ka.vx = 0.0
-		if ka.mode == "walk":
+		if ka.mode == "walk" and not ka.has_method("head_for"):      # a drawn critter stops by itself
 			ka._go_sit()
 			ka.mode_left = INF
 

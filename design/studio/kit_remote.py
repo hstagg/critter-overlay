@@ -45,9 +45,10 @@ def run(argv, bring):
     work = f'critter-render/{os.path.basename(argv[0])[:-3]}-{uuid.uuid4().hex[:6]}'
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode='w:gz') as t:
-        for f in glob.glob(os.path.join(HERE, '*.py')):
+        for f in glob.glob(os.path.join(HERE, '*.py')) + glob.glob(os.path.join(HERE, 'march.dll')):
             t.add(f, os.path.basename(f))
     quick = 'KIT_QUICK=1 ' if '--quick' in argv or K.QUICK else ''
+    quick += 'KIT_HEADS=old ' if K.OLD_HEADS else ''
     try:
         _ssh(f'mkdir -p {work}/out/{os.path.dirname(bring)} && tar xzf - -C {work}', input=buf.getvalue())
         _ssh(f'cd {work} && {quick}nice -n 15 ../venv/bin/python ' + ' '.join(argv))

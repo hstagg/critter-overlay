@@ -38,6 +38,9 @@ import kit as K
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+with contextlib.suppress(ImportError, OSError):
+    import kit_fast  # noqa: F401  (the march in machine code, if it has been built here: the same pictures)
+
 WIN = os.name == 'nt'
 SLOTS = [1.5, 2.5] if WIN else [0.7, 0.9, 1.1]                         # GB that must be free to take each slot
 LOCKS = os.path.join(os.path.expanduser('~'), '.critter-render')
@@ -283,7 +286,7 @@ def species_of(mod):
 
 
 def out_dir(mod, *more):
-    d = '/'.join([K.HERE, 'out', species_of(mod), *more])
+    d = '/'.join([K.HERE, 'out', species_of(mod) + ('-old-heads' if K.OLD_HEADS else ''), *more])
     os.makedirs(d, exist_ok=True)
     return d
 
@@ -297,22 +300,31 @@ def _work(job):
     """A few frames, in every look and size, behind the gate."""
     modname, clip, ks, looks, zooms, src = job
     mod = importlib.import_module(modname)
-    c, done = mod.CLIPS[clip], []
+    c, done, todo = mod.CLIPS[clip], [], []
     ts = c.times()
+    ready = lambda old, rec, files: old and old['key'] == rec['key'] and all(os.path.exists(f) for *_, f in files) and set(old.get('drawn', [])) >= {f'{lk}x{z}' for lk, z, _ in files}
+    for k in ks:                                                        # what is drawn already waits for nobody
+        pose = c.pose(ts[k])
+        s = mod.model(pose)
+        rec = record(s)
+        rec['key'] = _hash(json.dumps(_tidy(pose)), src, str(K.MASTER))
+        along(rec, c, ts[k])
+        files = [(lk, z, out_dir(mod, 'frames', lk, clip, f'x{z}') + f'/{k:03d}.png') for lk in looks for z in zooms]
+        old = _old(mod, clip, k)
+        if not ready(old, rec, files):
+            todo.append((k, s, rec, files, old))
+            continue
+        now = json.loads(json.dumps({q: rec[q] for q in ('path', 'feet')}))
+        if any(old.get(q) != v for q, v in now.items()):                # the same picture on another way along: its record goes with the clip
+            old.update(now)
+            json.dump(old, open(out_dir(mod, 'frames', '_rec', clip) + f'/{k:03d}.json', 'w'))
+        done.append((k, old))
+    if not todo:
+        return clip, done
     with gate(quiet=True):
-        for k in ks:
-            pose = c.pose(ts[k])
-            s = mod.model(pose)
-            rec = record(s)
-            rec['key'] = _hash(json.dumps(_tidy(pose)), src, str(K.MASTER))
-            along(rec, c, ts[k])
-            files = [(lk, z, out_dir(mod, 'frames', lk, clip, f'x{z}') + f'/{k:03d}.png') for lk in looks for z in zooms]
-            old = _old(mod, clip, k)
-            if old and old['key'] == rec['key'] and all(os.path.exists(f) for *_, f in files) and set(old.get('drawn', [])) >= {f'{lk}x{z}' for lk, z, _ in files}:
-                now = json.loads(json.dumps({q: rec[q] for q in ('path', 'feet')}))
-                if any(old.get(q) != v for q, v in now.items()):          # the same picture on another way along: its record goes with the clip
-                    old.update(now)
-                    json.dump(old, open(out_dir(mod, 'frames', '_rec', clip) + f'/{k:03d}.json', 'w'))
+        for k, s, rec, files, _ in todo:
+            old = _old(mod, clip, k)                                    # another run may have drawn it since
+            if ready(old, rec, files):
                 done.append((k, old))
                 continue
             g = K.solve(s)

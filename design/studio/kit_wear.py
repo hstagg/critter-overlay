@@ -54,6 +54,18 @@ class Wardrobe:
             self.views[k] = K.colour(g, it['look'], zoom, keep=keep), g.x0 - at[0], g.y1 - at[1]
         return self.views[k]
 
+    def place(self, name, r):
+        """Where a thing hangs on a frame with record r: (yaw and pitch of the view to take, x and y in units, lean in degrees, does the head's
+        outline cut it), or None if there is nothing for it to hang from. What `lay` draws and what kit_export.py writes down for the game."""
+        it = self.items[name]
+        if it['kind'] == 'neck' and 'neck' not in r:
+            return None
+        head = seen(r, 'head')
+        x, y, z, _, yaw, pitch, lean = head if it['kind'] == 'head' else seen(r, 'neck')
+        if it['kind'] == 'head':
+            x, y = r['crown'][:2]
+        return round(yaw / STEP) * STEP, round(pitch / STEP) * STEP, x, y, lean, it['kind'] == 'neck' and head[2] > z      # cut: the head hangs over the collar
+
     def lay(self, name, sh, r, box, zoom, at=(0, 0)):
         """Put it on sheet `sh`, where a frame with record r and view box `box` was pasted at `at`."""
         it, s = self.items[name], K.PX * zoom
@@ -61,17 +73,18 @@ class Wardrobe:
         head = seen(r, 'head')
         if it['kind'] == 'face':
             return it['draw'](ImageDraw, sh, dict(r, head=head), px, s)
-        x, y, z, size, yaw, pitch, lean = head if it['kind'] == 'head' else seen(r, 'neck')
-        im, dx, dy = self.view(name, round(yaw / STEP) * STEP, round(pitch / STEP) * STEP, zoom)
-        if it['kind'] == 'head':
-            x, y = r['crown'][:2]
+        here = self.place(name, r)
+        if here is None:
+            return
+        yaw, pitch, x, y, lean, cut = here
+        im, dx, dy = self.view(name, yaw, pitch, zoom)
         room = max(im.size)                                             # round the sheet, or what is off it is lost before it is turned in
         big = Image.new('RGBA', (sh.width + 2 * room, sh.height + 2 * room))
         on = lambda *p: tuple(v + room for v in px(*p))
         X, Y = on(x + dx, y + dy)
         big.alpha_composite(im, (max(0, round(X)), max(0, round(Y))), (max(0, -round(X)), max(0, -round(Y))))
         big = big.rotate(-lean, Image.BICUBIC, center=on(x, y))
-        if it['kind'] == 'neck' and head[2] > z:                        # the head hangs over the collar
+        if cut:
             hx, hy, _, w, *_, t = head
             m = Image.new('L', big.size)
             a, b = math.cos(math.radians(t)), math.sin(math.radians(t))

@@ -72,7 +72,7 @@ A pose loops in place (breathing) as a clip of its own, whose frame 0 is the pos
 the lead if another critter needs them.
 
 A move that goes round and round in a pose of its own (a dance, a flight) is three clips: `dance-in`, `dance`, `dance-out`. The game
-goes round until it has done three seconds; `ROUNDS` in `drawn.gd` lists them. A flight's paths are each from where the last one
+goes round for as long as the behaviour is given. A flight's paths are each from where the last one
 ended: `fly-in` ends at its height, `fly` has the path (0, 0), `fly-out` ends at minus that height. The height is the game's, 46 px
 at real size: in the critter's units, 46 over its `PX`.
 
@@ -128,6 +128,8 @@ The record's `tilt` is about the way the head faces, so it is not an angle on th
 exporter put it right (`kit_wear.seen`): give them the record as it is. If you have turned its angles into the screen's yourself, mark
 the record `leans=True`. A neck thing is cut by the head's outline only where the head is the nearer of the two.
 
+`place` says where a thing goes and `lay` draws it there: a wardrobe with rules of its own changes `place`, so that the game has them too.
+
 ## Flat, hollow and dark
 
 Off unless asked for (`out/kit/hollow.png` is the turtle using all three):
@@ -140,20 +142,94 @@ Off unless asked for (`out/kit/hollow.png` is the turtle using all three):
 - `s.gloom = [(groups, place, way out, depth, colour, most)]` darkens those groups the further they are behind `place`. Eyes
   are drawn afterwards, so their shines still show in the dark.
 
-## Into the game
+## Into the game: version 1, frozen 25 December 2026
 
-`kit_export.py` packs the clips for `godot/critters/drawn.gd`. The files go to `godot/art/drawn/`, which is **not in git until
-the drawings are approved** and which only the Admin build carries. Draw every look at zoom 3 first:
+What is in this section does not change under you. The files' format, the names a species file may use and what `drawn_test.gd` asks
+are fixed; if something in them has to change, the lead changes it, tells every chat first, and moves the number (`FORMAT`). Things may be
+**added**, if nobody's drawings, sheet or species file has to change for it. Ask the lead (the kitten's chat) rather than edit a shared file.
 
-    python design/studio/kit_out.py kitten_clips <every clip> --looks common,calico,calico-other,snow --zoom 3 --draw
-    python design/studio/kit_export.py kitten_clips kitten_scenes --looks common,calico,calico-other,snow --wear kitten_wear:beanie=hat,scarf=scarf,glasses=glasses
-    godot --headless --path godot --log-file <somewhere> --script res://drawn_test.gd
+A critter is in the game when it has these, and all of them are its own chat's:
 
-- A coat with a patch on one side needs its `-other` look too (`kit_out.look`): the game mirrors the picture to face left.
-- The clip names are the game's: a move has its behaviour's name, a scene's halves are `<pair>-a` and `-b`, and the joins are
-  the ones `JOINS` in `drawn.gd` lists. What a clip starts and ends on is what stops a cut, and the test plays an hour of
-  life to look for one.
-- `REACH` in the scenes' module is how far each stands from the middle; the game puts them exactly there.
+| File | What it is | In git |
+|---|---|---|
+| `design/studio/<shape>_game.py` | its game sheet: which clips, by which names, and what it wears. `kitten_game.py` is the plain one, `hedgehog_game.py` uses nearly everything | yes |
+| `godot/art/drawn/<shape>/` | what `kit_export.py` makes of it | **not until the developer has approved it** |
+| `godot/critters/<species>_drawn.gd` | the species file: a few lines, more if it does something no other critter does | yes |
+
+The Admin page and `drawn_test.gd` find it by those names. There is no list to add it to, and only the Admin build carries any of it.
+
+### Step by step
+
+    python design/studio/kit_out.py <module> <every clip> --looks <every look> --zoom 3 --draw
+    python design/studio/kit_export.py <shape>_game
+    godot_console --headless --path godot --log-file <somewhere> --script res://drawn_test.gd -- <shape>
+    .\build-v3.ps1 -Admin
+
+`--clips walk,hunt` exports only those again (and what is worn, which hangs by every picture), and `--wear` only the things worn. On the Admin page, *New critters* turns the drawn ones on for
+everybody, the list beside it picks the kind, and the buttons under it play its moves, its scenes, its perks and its climb, or put it beside today's.
+The same from the command line: `-- --admin --admin-run=drawn:moves@hedgehog`.
+
+### The game sheet
+
+`SPECIES`, `SHAPE`, `CLIPS` and `LOOKS` are all a sheet must have. Everything else it may say is listed, with an example each, at the top of
+`kit_export.py`. **Changing the sheet never makes a drawing out of date.** So do not rename clips in your modules: give their game names here.
+
+- **Names.** A move has its behaviour's name (`species.gd`, `idles`); a scene's halves are `<scene>-a` and `<scene>-b` (`a` is the one that walks
+  over), whole or in three clips: `<scene>-a-in`, `-a-loop`, `-a-out`. The rest: `stand-rest`, `sit-rest`, `loaf-rest`, `nap`, `walk`, `walk-start`,
+  `walk-stop`, `turn`, `sit-down`, `stand-up`, `lie-down`, `loaf-up`, `fall-asleep`, `wake`, `pickup`, `held`, `let-go`, `air`, `land`, `wall-on`,
+  `climb`, `climb-down`, `wall-off`, `look_at_cursor`, `tickle`, `dizzy`, `hello`, `celebrate`, `bump-a`, `bump-b`.
+- **Poses** are what stop a cut, so every clip must say the pose it starts and ends on (`ENDS`, if the `Clip` does not). The game finds the
+  way from any pose to any other through the joins. A clip that ends facing the other way says `back` (standing) or `back:bound` (in that pose): only `turn` need not.
+  A clip with no pose at all is refused, but for `walk`, `look_at_cursor` and the bumps. A critter with no loaf, or a walk that starts from `stand` with no `walk-start`, is fine: leave the clip out.
+- **A move that goes round and round** is three clips, `dance-in`, `dance`, `dance-out`, the middle one a loop. The game sees it from the names and goes
+  round for as long as the behaviour is given (`behaviours.gd`), at least once. A move of one clip lasts as long as it is drawn.
+- **A version with another shape** (a lop, a sprout) is a sheet and a folder of its own, and a row in the species file's `SHAPES`.
+- **A coat with a patch on one side** needs its `-other` look too (`kit_out.look`): the game mirrors the picture to face left.
+- **A half may start sitting or standing,** whichever it is drawn from: the one that walks over sits down first if its half does.
+- **`REACH`** in the scenes' module is how far each stands from the middle; the game puts them exactly there.
+
+### What it wears
+
+The game does no working out of its own. The exporter asks, for every picture, which view of a thing is shown, where, leaning how far, and in which
+layer, and writes that down. So any rule you have in Python (shorter ends when the neck is low, nothing on a shut ball, `steady`) goes into the
+sheet's `hung()` or your wardrobe's `place()`, and is in the game as it is on your sheets. If you have overridden `lay()`, move what it decides into those two:
+
+    def hung(wd, name, mod, clip, k, rs, left):      # picture k of a clip; rs: all its records
+        return drawing's name, record to hang it by, layer, floor        # the last two may be left out; None: not shown
+
+| Layer | What is on it |
+|---|---|
+| `UNDER` | behind the critter |
+| `ON` | on it: collars, scarves, capes |
+| (glasses) | on the eyes, by the record. `LENS` has their size, and how open an eye must be |
+| `HAT` | hats, over the glasses |
+| (its own `-over.png`) | a paw or a tail in front of what it wears, the front of a shell |
+| `TOP` | over everything: antennae, a sprig |
+
+`floor` cuts it off level at that height, with the pen along the edge. A thing in several pieces is several names in `WEAR`, the one behind first.
+A thing in `SIDED` is asked for twice, the second time with the mirrored record, and keeps its own left and right when the critter faces left.
+
+### The species file
+
+    extends "res://critters/drawn.gd"
+
+    const SHAPES := {"lop": "rabbit_lop"}
+
+    func _define() -> void:
+        species = "rabbit"
+        speed_range = Vector2(42.0, 52.0)      # px a second at real size, near the speed it was drawn at
+        super()
+
+What else it may say (`ROW`, `SPEEDS`, `ALWAYS`, `TO_DRAW`, `VARIANTS`) and which calls it may answer for itself (`look_name`, `choose_pace`, `half_name`, `way_out`,
+`_go_walk`, `_next_mode`, `_begin`, `_end_behaviour`, `start_behaviour`, `_aim`) are at the top of `drawn.gd`, under *What a species file says*. Anything else in that file may
+change without a word. `todo` is the one variable worth knowing: a list of clips it plays before anything else, one after another, with the joins put in.
+
+### What the test asks
+
+`drawn_test.gd` takes every folder there is. For each: every picture unpacks at both sizes; every move, perk, scene half and join of that species is there, or on
+`TO_DRAW`; there is a way from every pose to every other; no clip cuts to one that starts elsewhere; it stays inside its window, hat and all, at the top of its
+highest jump; it climbs, is picked up, thrown, and comes down; two of them stand where the scene was drawn; what it wears hangs where the exporter said; ten of them cost no more
+than the limit; and it lives half an hour, looking for a cut. It passes before a pull request. `TO_DRAW` is empty before it goes to players.
 
 ## Before anyone sees it
 

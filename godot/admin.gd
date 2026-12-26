@@ -1617,22 +1617,47 @@ func studio_tips_again() -> void:
 # In this build only, until they are approved. A species drawn anew is put in place of today's for the session, or for every
 # start if that is ticked on the page; nothing of it reaches a player's build.
 
-const DRAWN := {"kitten": "res://critters/kitten_drawn.gd"}
 const DRAWN_SAVE := "user://admin_drawn.json"
-const DRAWN_WEAR := ["beanie", "scarf", "glasses"]
-# Who plays each scene drawn so far: [walks over, waits].
-const DRAWN_SCENES := {"sniff": ["kitten", "kitten"], "stare_contest": ["kitten", "kitten"], "play_bow": ["kitten", "kitten"],
-	"mutual_groom": ["kitten", "kitten"], "sit_together": ["kitten", "kitten"], "kitten_tussle": ["kitten", "kitten"],
-	"near_miss": ["kitten", "rabbit"], "hedgehog_defence": ["hedgehog", "kitten"]}
-
-var drawn_on := false             # every kitten that comes is a new one
+var drawn_on := false             # every critter that comes, of a kind drawn anew, is a new one
+var drawn_sp := "kitten"          # the kind the buttons are about
 var timing := false               # time_drawn
 var abreast := []                 # today's critter and the new one, walking side by side (beside)
 var drawn_said := ""              # what the last timing found
 
 
 func drawn_ready() -> bool:
-	return FileAccess.file_exists("res://art/drawn/kitten/clips.json")
+	return not drawn_kinds().is_empty()
+
+
+func drawn_kinds() -> Array:
+	# The species that have a file for their new drawings, and the drawings.
+	if _kinds.is_empty() and DirAccess.dir_exists_absolute("res://art/drawn"):
+		for shape in DirAccess.get_directories_at("res://art/drawn"):
+			if not _drawn().have(shape):
+				continue
+			var sp: String = _drawn().about(shape).species
+			if not sp in _kinds and ResourceLoader.exists("res://critters/%s_drawn.gd" % sp):
+				_kinds.append(sp)
+	return _kinds
+
+
+var _kinds := []
+
+
+func drawn_script(sp: String):
+	return load("res://critters/%s_drawn.gd" % sp)
+
+
+func drawn_shape(sp: String, version := "") -> String:
+	# The folder a species' version is in.
+	var shapes: Dictionary = drawn_script(sp).get_script_constant_map().get("SHAPES", {})
+	return shapes.get(version, sp if DirAccess.dir_exists_absolute("res://art/drawn/" + sp) or shapes.is_empty() else shapes.values()[0])
+
+
+func drawn_scenes(sp: String) -> Array:
+	# The scenes it has a half of.
+	var clips: Dictionary = _drawn().about(drawn_shape(sp)).clips
+	return Pairs.PAIRS.keys().filter(func(n): return ["-a", "-b", "-a-in", "-b-in"].any(func(e): return clips.has(n + e)))
 
 
 func _drawn():
@@ -1645,16 +1670,24 @@ func _enter_tree() -> void:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(DRAWN_SAVE)) if FileAccess.file_exists(DRAWN_SAVE) else null
 	if d is Dictionary:
 		_drawn().size = str(d.get("size", "2"))
+		if d.get("species", "") in drawn_kinds():
+			drawn_sp = d.species
 		set_drawn(bool(d.get("on", false)))
 
 
 func _drawn_swap(on: bool) -> void:
-	for sp in DRAWN:
+	for sp in drawn_kinds():
 		Species.swapped.erase(sp)
 		if on:
-			var row: Dictionary = Species.DATA[sp].duplicate()
-			row.script = load(DRAWN[sp])
-			Species.swapped[sp] = row
+			Species.swapped[sp] = Species.DATA[sp].merged({"script": drawn_script(sp), "undrawn": _undrawn(sp)}, true).merged(drawn_script(sp).get_script_constant_map().get("ROW", {}), true)
+
+
+func _undrawn(sp: String) -> Array:
+	# Its versions with no new drawings yet: neither a folder of their own, nor a colouring, nor a thing it is never without.
+	var own: Dictionary = drawn_script(sp).get_script_constant_map()
+	return Species.DATA[sp].get("versions", {}).values().filter(func(v):
+		var folder: String = own.get("SHAPES", {}).get(v, "")
+		return not _drawn().have(folder) if folder != "" else not (own.get("ALWAYS", {}).has(v) or v in _drawn().about(drawn_shape(sp)).looks))
 
 
 func set_drawn(on: bool) -> void:
@@ -1671,10 +1704,15 @@ func set_drawn_size(size: String) -> void:
 func _save_drawn() -> void:
 	var f := FileAccess.open(DRAWN_SAVE, FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify({"on": drawn_on, "size": _drawn().size}))
+		f.store_string(JSON.stringify({"on": drawn_on, "size": _drawn().size, "species": drawn_sp}))
 
 
-func new_one(at: Vector2, mode := "sit", is_new := true, sp := "kitten", tier := "common"):
+func set_drawn_species(sp: String) -> void:
+	drawn_sp = sp
+	_save_drawn()
+
+
+func new_one(at: Vector2, mode := "sit", is_new := true, sp := drawn_sp, tier := "common"):
 	# One critter at a place, drawn anew or as today, whichever is ticked.
 	_drawn_swap(is_new)
 	var h = main._spawn("roam", mode, at, sp, tier)
@@ -1685,9 +1723,20 @@ func new_one(at: Vector2, mode := "sit", is_new := true, sp := "kitten", tier :=
 func drawn_moves() -> Array:
 	# Every clip but the ways between them and the scenes' halves, which play by themselves.
 	var d = _drawn()
-	var all: Dictionary = d.about("kitten").clips
-	return ["walk", "nap"] + all.keys().filter(func(c): return not (c in d.JOINS or c in d.RESTS.values() or all[c].has("reach") \
-		or c.ends_with("-in") or c.ends_with("-out") or c in ["turn", "pickup", "wall-on", "wall-off", "nap"]))
+	var info: Dictionary = d.about(drawn_shape(drawn_sp))
+	var scene := RegEx.create_from_string("-[ab](-|$)")
+	return ["walk", "nap", "wake_up"] + info.clips.keys().filter(func(c): return not (c in d.JOINS + info.joins or c in info.rests.values() or scene.search(c) != null \
+		or c.ends_with("-in") or c.ends_with("-out") or c in ["turn", "pickup", "wall-on", "wall-off", "climb-down", "nap"]))
+
+
+func drawn_outfit(wear: Dictionary, n: int) -> Array:
+	# Something of each kind drawn for it so far, the n-th of each.
+	var out := []
+	for kind in ["head", "neck", "face"]:
+		var of: Array = wear.keys().filter(func(i): return wear[i].kind == kind)
+		if not of.is_empty():
+			out.append(of[n % of.size()])
+	return out
 
 
 func play_drawn(moves: Array) -> void:
@@ -1703,11 +1752,21 @@ func play_drawn(moves: Array) -> void:
 	now_playing = "getting ready"
 
 
-func beside(move := "") -> void:
-	# The new one and today's, side by side, doing the same thing.
+func old_heads() -> bool:
+	# A copy of its drawings from before the head kept its size as it turns, to compare (kit.py, KIT_HEADS).
+	return DirAccess.dir_exists_absolute("res://art/drawn/%s_old_heads" % drawn_shape(drawn_sp))
+
+
+func beside(move := "", old := false) -> void:
+	# Today's critter and the new one, side by side, doing the same thing. old: the new one twice, on the left with its old head.
 	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
 	abreast = []
-	var hs := [new_one(c - Vector2(90, 0), "sit", false), new_one(c + Vector2(90, 0))]
+	var shape := drawn_shape(drawn_sp)
+	if old:
+		_drawn().stand_in = {shape: shape + "_old_heads"}
+	var left = new_one(c - Vector2(90, 0), "sit", old)
+	_drawn().stand_in = {}
+	var hs := [left, new_one(c + Vector2(90, 0))]
 	if null in hs:
 		return
 	for h in hs:
@@ -1731,8 +1790,15 @@ func beside(move := "") -> void:
 
 
 func drawn_scene(name: String) -> void:
+	# The one the buttons are about, with another of its kind, or with the kind the scene is for.
 	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
-	var who: Array = DRAWN_SCENES[name]
+	var d: Array = Pairs.PAIRS[name]
+	var who := [drawn_sp, drawn_sp]
+	for i in 2:
+		var h: String = name + ["-a", "-b"][i]
+		var clips: Dictionary = _drawn().about(drawn_shape(drawn_sp)).clips
+		if not (clips.has(h) or clips.has(h + "-in")) or not (d[3 + i].is_empty() or drawn_sp in d[3 + i]):
+			who[i] = d[3 + i][0] if not d[3 + i].is_empty() else "kitten" if drawn_sp != "kitten" else "rabbit"
 	var a = new_one(c - Vector2(110, 0), "sit", true, who[0])
 	var b = new_one(c + Vector2(110, 0), "sit", true, who[1])
 	if a == null or b == null:
@@ -1749,8 +1815,11 @@ func drawn_scene(name: String) -> void:
 
 func run_drawn(what: String) -> void:
 	if not drawn_ready():
-		main.toasts.show_message("The new drawings are not in this build.", "")
+		main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "The new drawings are not in this build.")
 		return
+	if what.contains("@"):
+		drawn_sp = what.get_slice("@", 1)      # "perks@rabbit": the same, of another kind
+		what = what.get_slice("@", 0)
 	var arg := what.substr(what.get_slice(":", 0).length() + 1)
 	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
 	match what.get_slice(":", 0):
@@ -1762,25 +1831,36 @@ func run_drawn(what: String) -> void:
 			beside(arg)
 		"scene":
 			drawn_scene(arg)
+		"heads":
+			if not old_heads():
+				main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "The old heads are not in this build.")
+				return
+			main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "Left: the old head. Right: the new one.")
+			var j := 0
+			for m in ["sit_and_look", "groom", "walk"]:
+				get_tree().create_timer(9.0 * j + 0.1).timeout.connect(func():
+					clear_all()
+					beside(m, true))
+				j += 1
 		"scenes":
 			var i := 0
-			for n in DRAWN_SCENES:
+			for n in drawn_scenes(drawn_sp):
 				get_tree().create_timer(20.0 * i + 0.1).timeout.connect(func():
 					clear_all()
 					drawn_scene(n))
 				i += 1
 		"looks":
 			for i in 3:
-				new_one(c + Vector2(140 * (i - 1), 0), "sit", true, "kitten", ["common", "rare", "epic"][i])
+				new_one(c + Vector2(140 * (i - 1), 0), "sit", true, drawn_sp, ["common", "rare", "epic"][i])
 		"wear":
 			for i in 3:
-				var h = new_one(c + Vector2(140 * (i - 1), 0), ["sit", "walk", "loaf"][i], true, "kitten", ["common", "rare", "epic"][i])
-				if h != null:
-					h.critter.wear(DRAWN_WEAR)
+				var h = new_one(c + Vector2(140 * (i - 1), 0), ["sit", "walk", "loaf"][i], true, drawn_sp, ["common", "rare", "epic"][i])
+				if h != null and h.critter.has_method("pair_act"):      # not a version that still comes as today's
+					h.critter.wear(drawn_outfit(h.critter.info.wear, i))
 		"climb":
 			_drawn_swap(true)
-			climb("kitten")
-			climb("kitten", true)
+			climb(drawn_sp)
+			climb(drawn_sp, true)
 			_drawn_swap(drawn_on)
 		"time":
 			if arg != "":
@@ -1789,7 +1869,7 @@ func run_drawn(what: String) -> void:
 
 
 func time_drawn(n: int) -> void:
-	# Ten of today's kittens, then ten new ones, twice over, each drawn as fast as this PC can: how long a frame takes, and what the pictures hold. The
+	# Ten of today's, then ten new ones, twice over, each drawn as fast as this PC can: how long a frame takes, and what the pictures hold. The
 	# screen's own pace is turned off meanwhile, so the numbers are the work, not the wait.
 	hold = true
 	timing = true
@@ -1827,7 +1907,7 @@ func time_drawn(n: int) -> void:
 			RenderingServer.viewport_set_measure_render_time(h.win.get_viewport_rid(), false)
 	var a: Dictionary = main._stats(got[false])
 	var b: Dictionary = main._stats(got[true])
-	drawn_said = "%d kittens, ms a frame, usual and slowest twentieth: today's %.1f and %.1f, new %.1f and %.1f. On the graphics card: %.2f and %.2f, new %.2f and %.2f." % [
+	drawn_said = "%d of a kind, ms a frame, usual and slowest twentieth: today's %.1f and %.1f, new %.1f and %.1f. On the graphics card: %.2f and %.2f, new %.2f and %.2f." % [
 		n, a.median, a.p95, b.median, b.p95, main._stats(card[false]).median, main._stats(card[false]).p95, main._stats(card[true]).median, main._stats(card[true]).p95]
 	drawn_said += " Textures, MB, old and new in turn: %s." % str(held)
 	print("DRAWN ", drawn_said, " ", RenderingServer.get_video_adapter_name(), " ", _drawn().times(), " size ", _drawn().size)
