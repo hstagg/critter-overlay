@@ -81,7 +81,7 @@ const TAB_SAYS := {
 	"world": "How the living world behaves, and how rare things get.",
 	"sound": "Little squeaks, peeps and bloops when you pop a critter.",
 	"system": "Startup, shortcuts, updates and the small print.",
-	"codes": "Which edition you have, and where to get the full one. A code unlocks the full edition or a pack; the codes this computer holds are kept below.",
+	"codes": "Which edition you have, and where to get the full one. You get a code when you buy the full edition or a pack; paste it in below.",
 }
 
 
@@ -178,7 +178,7 @@ func _home(body: VBoxContainer) -> void:
 	scene_head.add_child(K.button("Spawn now · %d" % Economy.SPAWN_PRICE + " berries", "bs", "sparkle", true, func():
 		w.main.spawn_now()
 		w.rebuild()))
-	scene_head.add_child(K.button("Resume" if w.main.paused else "Pause", "bs", "play" if w.main.paused else "pause", true, func():
+	scene_head.add_child(K.button("Resume" if w.main.paused else "Pause and hide", "bs", "play" if w.main.paused else "pause", true, func():
 		w.main.toggle_pause()
 		w.rebuild()))
 	var scene := PanelContainer.new()
@@ -225,7 +225,7 @@ func _home(body: VBoxContainer) -> void:
 		pips.add_child(p)
 	w.live["h_pips"] = pips
 	luck[2].add_child(pips)
-	var grows := UI.label("Grows the longer you stay", 13, c.ink2, 400)
+	var grows := UI.label("Rare critters get likelier the longer you work", 13, c.ink2, 400)
 	grows.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	grows.custom_minimum_size.x = 110
 	luck[2].add_child(grows)
@@ -264,7 +264,7 @@ func _home(body: VBoxContainer) -> void:
 
 	var recent := K.vbox(0)
 	var rhd := K.hbox(8)
-	var rl := UI.label("Recent sightings", 16, c.ink, 800)
+	var rl := UI.label("Recent rare visitors", 16, c.ink, 800)
 	rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rhd.add_child(rl)
 	var open := LinkButton.new()
@@ -518,7 +518,7 @@ func _critter(body: VBoxContainer) -> void:
 	var lower := name.to_lower()
 	var met: bool = Collection.seen_of(eco, sp) > 0
 
-	var back := K.button("Collection", "bq", "", true, func():
+	var back := K.button("Back to the Collection", "bs", "", true, func():
 		back_to = sp
 		w.go("collection"))
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -588,22 +588,41 @@ func _critter(body: VBoxContainer) -> void:
 			eco.buy_treat(sp)
 			w.rebuild())
 		treat.disabled = eco.berries < Wear.TREAT_PRICE or not on
-		var says := "Buy it a treat and %s is the next critter to visit you. %d berries." % [UI.a(lower), Wear.TREAT_PRICE]
+		var says := "Buy it a treat and %s is your next visitor%s. %d berries." % [UI.a(lower), _within(), Wear.TREAT_PRICE]
 		if not on:
 			says = "It does not visit your desk, so it cannot be called. Turn it on below."
 		elif sp in eco.treats:
-			says = "On its way: %s is the next critter to visit you." % UI.a(lower)
+			says = "On its way: %s is your next visitor%s." % [UI.a(lower), _within()]
 		rows.append(K.row("Treat", says, treat))
 	if not rows.is_empty():
 		body.add_child(K.section("Clothes and treats" if rows.size() > 1 else "Clothes", K.card(rows)))   # a visitor cannot be called
 
 	body.add_child(K.section("How the %s behaves" % lower, _behaviour(sp)))
-	var reset := K.button("Reset %s" % lower, "bq", "reset", true, func():
-		w.confirm("Reset the %s?" % lower, "Its visits, speed, activity, trail and sound go back to how they started.", "Reset", func():
+	var reset := K.button("Reset these settings", "bq", "reset", true, func():
+		w.confirm("Reset these settings?", "The %s's visits, speed, activity, trail and sound go back to how they started. Its bond, its clothes and its versions stay." % lower, "Reset", func():
 			S().reset_species(sp)
 			w.rebuild()))
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	body.add_child(reset)
+
+
+func _within() -> String:
+	# How soon a treat brings its critter: the gap between arrivals, not the
+	# minutes left, which would go stale on a page left open.
+	if S().value("focus.mode") == "timer":
+		return ", when the next group comes"
+	return ", usually within %s" % mins_text(float(S().value("focus.gather_every_min")))
+
+
+func _shop_says() -> String:
+	# Where berries come from. "Berries come from working" had players asking
+	# whose work, and whether it was watched. Someone new also hears about
+	# the first gift: the things on show cost thousands, and they have fifty.
+	var eco = w.main.economy
+	var first := ""
+	if not 0 in eco.early_paid:
+		first = " Your first gift, %s of them, comes after %d minutes." % [_thousands(int(Economy.EARLY_GIFTS[0][2])), int(Economy.EARLY_GIFTS[0][1])]
+	return "Pick something to try it on. You earn berries just by using your computer, about one a minute, with gifts on top.%s Nothing here costs money." % first
 
 
 static func _times(n: int) -> String:
@@ -725,9 +744,9 @@ func _behaviour(sp: String) -> Control:
 			"How often this species is picked when critters arrive."),
 		K.row("Speed", "", _stepped_row(speed, speed_val)),
 		K.row("Activity", "", _stepped_row(act, act_val),
-			"How often this critter stops to groom, stretch or nap. Wired hardly stops. Narcoleptic naps all the time."),
+			"How often this critter stops to groom, stretch or nap. Wired hardly stops. A dormouse naps all the time."),
 		K.row("Trail", "", chips, "Only shows when rarity tiers are on."),
-		K.row("Pop sound", "", sound),
+		K.row("Pop sound", "The little noise it makes when you click it.", sound),
 	]
 	if S().tuning:
 		rows.append(_tier_range(sp, row, name))   # the admin build only
@@ -883,7 +902,7 @@ func _focus(body: VBoxContainer) -> void:
 	])
 	if not timer:
 		timer_card.modulate.a = 0.55
-	body.add_child(K.section("Timer arrivals", timer_card, "Used when critters arrive on a timer"))
+	body.add_child(K.section("Timer arrivals", timer_card, "" if timer else "Only used when How critters arrive, above, is On a timer"))
 
 	body.add_child(K.section("Solo walkers", K.card([
 		_toggle_row("Solo walkers", "Now and then a lone critter strolls along the edge of your screen.", "focus.solo"),
@@ -922,9 +941,10 @@ func _arrow() -> Control:
 # ============================================================ WORLD
 
 func _desktop_row() -> Control:
-	# Stay on the desktop (main.gd): needs the native layer.
-	var title := "Stay on the desktop"
-	var desc := "Critters and showpieces live on your desktop, behind every window, and walk behind your apps instead of over them. Turn it off here or from the tray icon."
+	# world.on_desktop (main.gd): needs the native layer. "Stay on the
+	# desktop" until 3.7: players took it for the way to bring critters back.
+	var title := "Stay behind windows"
+	var desc := "Critters and showpieces live on your desktop and walk behind your apps instead of over them. Turn it off here or from the kitten by the clock."
 	if w.main.desktop_ok():
 		return _toggle_row(title, desc, "world.on_desktop", null, true)
 	return K.row(title, desc + " Not available on this PC: it needs Critter Overlay's Windows helper, which did not load.", UI.label("Off", 14, K.c.ink2, 700))
@@ -980,7 +1000,7 @@ func _world(body: VBoxContainer) -> void:
 	if S().tuning:
 		rarity_rows.append(_odds())
 	body.add_child(K.section("Rarity", K.card(rarity_rows + [
-		K.row("Rare sighting notes", "A small note in the corner when someone special arrives.",
+		K.row("Rare sighting notes", "A small note in the corner when someone special arrives, or someone you have not met before.",
 			K.seg(["Off", "Rare and up", "Epic and up", "Legendary"], maxi(0, notes_opts.find(S().value("world.notes"))),
 				func(i): set_value("world.notes", notes_opts[i], true))),
 	])))
@@ -1179,7 +1199,7 @@ func _shop(body: VBoxContainer) -> void:
 	var right := K.hbox(14)
 	right.add_child(_link("Have a code?", func(): w.go("codes")))
 	right.add_child(bp)
-	header(body, "Shop", "Pick something to try it on. Berries come from working; nothing here costs money.", right)
+	header(body, "Shop", _shop_says(), right)
 
 	# Your own critters come after the game's: clothes are drawn for their
 	# heads (wear.gd fits()). Not the pictures, which can never wear any, nor
@@ -1396,7 +1416,7 @@ func _treats(sp: String) -> Control:
 	top.add_child(t)
 	top.add_child(UI.label("%d berries each" % Wear.TREAT_PRICE, 13, c.ink2, 700))
 	v.add_child(top)
-	var note := UI.label("Want a particular critter? Buy it a treat and it is the next one to visit you.", 13, c.ink2, 400)
+	var note := UI.label("Want a particular critter? Buy it a treat and it is your next visitor%s." % _within(), 13, c.ink2, 400)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = 280
 	v.add_child(note)

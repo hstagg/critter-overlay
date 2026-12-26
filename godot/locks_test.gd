@@ -152,7 +152,7 @@ func _init() -> void:
 			my.view = "make"
 			b = built(my)
 			check(chips(b) == 0 and not words(b).has("See what it does"), "%s, %s: no locks" % [theme, which])
-			check(words(b).has("Start building") and words(b).has("Get started") and words(b).has("Pick a file"), "%s, %s: every way opens" % [theme, which])
+			check(words(b).has("Start building") and words(b).count("Get started") == 2 and words(b).has("Pick a picture"), "%s, %s: every way opens" % [theme, which])
 			b.free()
 
 		# --- Free keeps 3: the note says so before a 4th, nothing goes.

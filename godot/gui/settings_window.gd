@@ -388,7 +388,7 @@ func _sidebar() -> Control:
 	v.add_child(_nav_button("settings", "Settings", "sliders"))
 	var spawn := K.button("Spawn now · %d berries" % Economy.SPAWN_PRICE, "bt", "sparkle", false, func(): main.spawn_now())
 	v.add_child(spawn)
-	var pause := K.button("Resume critters" if main.paused else "Pause critters", "bt", "play" if main.paused else "pause", false, func():
+	var pause := K.button("Resume critters" if main.paused else "Pause and hide", "bt", "play" if main.paused else "pause", false, func():
 		main.toggle_pause()
 		rebuild())
 	v.add_child(pause)

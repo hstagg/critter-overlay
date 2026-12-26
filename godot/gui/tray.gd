@@ -7,6 +7,12 @@ extends Node
 ## Settings. The panel is a small borderless popup window that closes when
 ## anything else is clicked, and follows Windows' light or dark mode.
 ##
+## Opened from behind the taskbar's arrow it never has Windows' focus, though
+## Godot says it does, so there is no focus to lose and it stayed up whatever
+## you clicked. So while it is open it also watches whose window is in front:
+## the arrow's flyout stays there while you read, and only a click elsewhere
+## changes it (measured on the test VM, 2026-12-24).
+##
 ## main.gd feeds it with update() and listens to the signals.
 
 signal spawn_pressed
@@ -16,6 +22,7 @@ signal settings_pressed
 signal desktop_pressed
 signal call_pressed          # creator mode: Settings > App > Creator
 signal quit_pressed
+signal clicked_away(at: Vector2i)   # a click on another of our windows closed the panel, and got no further
 
 const UI := preload("res://gui/ui.gd")
 const Palette := preload("res://gui/palette.gd")
@@ -28,6 +35,7 @@ const DOUBLE_CLICK_S := 0.35
 var info := {
 	"mode": "running",         # running | paused | napping
 	"out": 0,                  # critters on screen
+	"next": "",                # "Next critter in 9 min", while nobody is out
 	"focus_min": 0.0,          # session focus time
 	"gift_min": 0.0,           # minutes to the next gift, or -1 when none are left
 	"gift_progress": 0.0,      # 0..1 for the bar
@@ -38,13 +46,16 @@ var info := {
 	"rare_hour_until": "",      # "22:00" while Rare Hour is on
 }
 
+var native: RefCounted = null  # CritterNative, or null (main.gd)
 var indicator: StatusIndicator
 var panel: Window
 var _last_click := -10.0
 var _dark := false
+var _card: PanelContainer      # the panel's one child; the build before it may be on its way out beside it
 var _drawn_from := {}          # what the open panel was built from (_drawn)
 var _gift_bar: ProgressBar     # its gift bar, moved where it stands
 var _icon := Rect2i()          # where the icon was when the panel opened: it stays by that
+var _front := 0                # the window in front since it opened, 0 before the first look
 
 
 func _ready() -> void:
@@ -64,10 +75,34 @@ func update(new_info: Dictionary) -> void:
 		# main.gd sends this twice a second. The panel is built again only
 		# when something it shows has changed: a button built again between
 		# the press and the release of a click never hears the click.
+		# Not while a mouse button is down either: a gift landing in the
+		# middle of a click on Pause lost the click.
 		if _drawn() != _drawn_from:
-			_build()
+			if not _held():
+				_build()
 		elif is_instance_valid(_gift_bar):
 			_gift_bar.value = info.gift_progress
+
+
+func _process(_delta: float) -> void:
+	if panel == null or not panel.visible or native == null or not native.has_method("front_window"):
+		return
+	var f: Dictionary = native.front_window()
+	if f.is_empty() or f.id == _front:   # none: Windows is between two
+		return
+	if _front != 0 and not f.own:
+		close()
+	_front = f.id
+
+
+func _held() -> bool:
+	# A click on the panel is under way (on its own for tray_test.gd).
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+
+
+func covers() -> Rect2i:
+	# The open panel's place on the screen: the notes stand beside it.
+	return Rect2i(panel.position, panel.size) if panel != null and panel.visible else Rect2i()
 
 
 func _drawn() -> Dictionary:
@@ -90,7 +125,15 @@ func _tooltip() -> String:
 			return "%s · paused" % name
 		"napping":
 			return "%s · napping" % name
-	return "%s · %d critter%s out" % [name, info.out, "" if info.out == 1 else "s"]
+	return "%s · %s" % [name, _out_text()]
+
+
+func _out_text() -> String:
+	# "0 critters out" said nothing a new player could use: with nobody out
+	# it says when that changes.
+	if info.out == 0 and info.next != "":
+		return "Nobody out · %s" % (info.next[0].to_lower() + info.next.substr(1)).replace("next critter in", "next in")
+	return "%d critter%s out" % [info.out, "" if info.out == 1 else "s"]
 
 
 func _refresh_icon() -> void:
@@ -125,10 +168,13 @@ func open() -> void:
 		panel.always_on_top = true
 		panel.popup_window = true
 		panel.unresizable = true
-		panel.close_requested.connect(close)
+		panel.close_requested.connect(func():
+			close()
+			clicked_away.emit(DisplayServer.mouse_get_position()))
 		panel.focus_exited.connect(close)
 		add_child(panel)
 	_icon = _icon_rect()
+	_front = 0
 	_build()
 	panel.show()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, panel.get_window_id())   # one vsync'd window only
@@ -144,7 +190,7 @@ func close() -> void:
 func _place() -> void:
 	var f := UI.scale()   # the display scale
 	panel.content_scale_factor = f
-	var size := Vector2i(Vector2(PANEL_W + 8, int(panel.get_contents_minimum_size().y) + 10) * f)
+	var size := Vector2i(Vector2(PANEL_W + 8, int(_card.position.y + _card.get_combined_minimum_size().y) + 10) * f)
 	panel.size = size
 	panel.position = place(_icon, _usable(_icon), size)
 
@@ -203,6 +249,7 @@ func _build() -> void:
 	card.custom_minimum_size.x = PANEL_W
 	card.add_theme_stylebox_override("panel", _box(c.surface, 22, c.outline, 2, 12, Color(0.17, 0.13, 0.11, 0.35)))
 	panel.add_child(card)
+	_card = card
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
@@ -243,7 +290,7 @@ func _build() -> void:
 	match info.mode:
 		"running":
 			var row := HBoxContainer.new()
-			var left := _label("Focused %s" % _mins(info.focus_min), 13, c.ink, 800)
+			var left := _label("At your desk %s" % _mins(info.focus_min), 13, c.ink, 800)
 			left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(left)
 			if info.gift_min >= 0.0:
@@ -261,7 +308,7 @@ func _build() -> void:
 				rh.add_child(_label("Rare Hour until %s" % info.rare_hour_until, 13, c.rh_ink, 800))
 				bc.add_child(rh)
 		"paused":
-			bc.add_child(_wrap("Your focus time keeps counting. Resume to bring everyone back.", 13, c.ink2))
+			bc.add_child(_wrap("Everyone stays hidden, notes too, until you resume. " + ("Your time still counts towards the next gift." if info.gift_min >= 0.0 else "Your time still counts."), 13, c.ink2))
 		_:
 			bc.add_child(_wrap("Away for %s. %s curled up asleep." % [_mins(info.away_min), _sleepers()], 13, c.ink2))
 	# The berries, whatever else the box says: they used to show only when no
@@ -280,21 +327,23 @@ func _build() -> void:
 	var items := VBoxContainer.new()
 	items.add_theme_constant_override("separation", 2)
 	var hint: Control = _chip(str(info.get("pause_key", "")), c.ink2, c.raised, c.sec_line) if str(info.get("pause_key", "")) != "" else null
-	var price := _chip("costs %d" % int(info.get("spawn_price", 0)), c.ink2, c.raised, c.sec_line)   # "30 berries" read as what you have
+	# "30 berries" read as what you have, and "costs 30" as money: the word
+	# and the berry together.
+	var price := _chip("costs %d" % int(info.get("spawn_price", 0)), c.ink2, c.raised, c.sec_line, Icons.berry(14))
 	var count := _chip("%d/%d" % [info.found, info.found_total], Palette.tier("legendary", _dark).ink, Palette.tier("legendary", _dark).tint, Color.TRANSPARENT)
 	if info.mode == "paused":
 		items.add_child(_item("play", "Resume critters", c, pause_pressed, hint, true))
-		items.add_child(_item("sparkle", "Spawn a critter", c, spawn_pressed, price))
+		items.add_child(_item("sparkle", "Spawn and resume", c, spawn_pressed, price))   # main.gd spawn_now: it brings everyone back
 	else:
 		items.add_child(_item("sparkle", "Spawn a critter", c, spawn_pressed, price))
-		items.add_child(_item("pause", "Pause critters", c, pause_pressed, hint))
+		items.add_child(_item("pause", "Pause and hide", c, pause_pressed, hint))
 	if info.get("creator", false):
 		items.add_child(_item("paw", "Call a critter", c, call_pressed))
 	items.add_child(_item("star", "Collection", c, collection_pressed, count))
 	if info.get("desktop_ok", false):
 		# Always here, so critters kept behind your windows can be brought back.
 		var on: bool = info.get("on_desktop", false)
-		items.add_child(_item("monitor", "Stay on the desktop", c, desktop_pressed,
+		items.add_child(_item("monitor", "Stay behind windows", c, desktop_pressed,
 			_chip("On" if on else "Off", c.ink if on else c.ink2, c.raised, c.sec_line)))
 	items.add_child(_item("sliders", "Settings", c, settings_pressed))
 	col.add_child(items)
@@ -315,7 +364,7 @@ func _status_text() -> String:
 			return "Paused · critters are hiding"
 		"napping":
 			return "Napping · back when you are"
-	return "Gathering · %d critter%s out" % [info.out, "" if info.out == 1 else "s"]
+	return _out_text() if info.out == 0 and info.next != "" else "Gathering · %s" % _out_text()
 
 
 func _sleepers() -> String:
@@ -382,7 +431,7 @@ func _bar(value: float, c: Dictionary) -> ProgressBar:
 	return b
 
 
-func _chip(text: String, ink: Color, bg: Color, border: Color) -> PanelContainer:
+func _chip(text: String, ink: Color, bg: Color, border: Color, icon: Texture2D = null) -> PanelContainer:
 	var p := PanelContainer.new()
 	var s := _box(bg, 8, border, 1 if border.a > 0.0 else 0)
 	s.content_margin_left = 7
@@ -392,7 +441,20 @@ func _chip(text: String, ink: Color, bg: Color, border: Color) -> PanelContainer
 	p.add_theme_stylebox_override("panel", s)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(_label(text, 12, ink, 800))
+	var l := _label(text, 12, ink, 800)
+	if icon == null:
+		p.add_child(l)
+		return p
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(l)
+	var ic := TextureRect.new()
+	ic.texture = icon
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(ic)
+	p.add_child(row)
 	return p
 
 

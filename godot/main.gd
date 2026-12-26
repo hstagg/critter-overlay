@@ -305,6 +305,7 @@ var process_ms := []
 var fps := []
 var frame_gaps := []         # ms between frames, for --report (tools/soak/perf.ps1)
 var pops := 0
+var empties_told := 0          # times a new player was told why the desk is empty (_tell_newcomer)
 var throws := 0
 var live_timer := 0.0
 var no_passthrough := false
@@ -694,7 +695,10 @@ func _ready() -> void:
 		_run_look_demo.call_deferred()
 
 	tray = Tray.new()
+	tray.native = native
 	add_child(tray)
+	toasts.beside = tray.covers
+	tray.clicked_away.connect(toasts.click_under)
 	tray.spawn_pressed.connect(spawn_now)
 	tray.pause_pressed.connect(toggle_pause)
 	tray.collection_pressed.connect(func(): open_settings("collection"))
@@ -1105,7 +1109,7 @@ func _on_gift(index: int, berries: int, item: String) -> void:
 		return
 	var mins: int = Economy.GIFTS[index][0]
 	var sub := "%d berries" % berries + (", and %s." % UI.a(Wear.item_name(item).to_lower()) if item != "" else ".")
-	toasts.show_note(Icons.berry(40), "A gift", "%d minutes of focus" % mins, sub)
+	toasts.show_note(Icons.berry(40), "A gift", "%d minutes at your desk" % mins, sub, "", _to_shop)
 
 
 func _on_early_gift(index: int, berries: int) -> void:
@@ -1115,7 +1119,11 @@ func _on_early_gift(index: int, berries: int) -> void:
 		return
 	var lines := ["Your first 20 minutes", "Your first hour", "A second day with your critters", "A third day with your critters"]
 	toasts.show_note(Icons.berry(40), "A gift", lines[index] if index < lines.size() else "A gift",
-		"%s berries to spend in the Shop." % SettingsWindow._thousands(berries))
+		"%s berries. Click here to spend them in the Shop." % SettingsWindow._thousands(berries), "", _to_shop)
+
+
+func _to_shop() -> void:
+	open_settings("shop")
 
 
 func _on_tail_nip(p) -> void:
@@ -1133,7 +1141,7 @@ func _on_welcome_back(berries: int) -> void:
 	print("WELCOME BACK +", berries)
 	if _quiet() or toasts == null:
 		return
-	toasts.show_note(Icons.berry(40), "Welcome back", "The critters found something", "%d berries while you were away." % berries)
+	toasts.show_note(Icons.berry(40), "Welcome back", "The critters found something", "%d berries while you were away." % berries, "", _to_shop)
 
 
 func _on_row_completed(sp: String, berries: int) -> void:
@@ -1291,6 +1299,9 @@ func _on_gone(h) -> void:
 	hosts.erase(h)
 	if h.has_vsync:
 		_hand_on_vsync()
+	if hosts.is_empty() and empties_told < 2 and not presence.away and _tell_newcomer():
+		empties_told += 1
+		tell_empty()
 
 
 func _hand_on_vsync() -> void:
@@ -1704,7 +1715,10 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "", version := 
 			had_legendary = true
 	var first: bool = economy.record_sighting(sp, tier, variant)
 	var notes: String = settings.value("world.notes")
-	if notes == "off" or Economy.TIERS.find(tier) < Economy.TIERS.find(notes) or _quiet():
+	# Rare and up, and the first time you meet an everyday critter: they
+	# joined the Collection without a word.
+	var meeting: bool = first and notes == "rare"
+	if notes == "off" or (Economy.TIERS.find(tier) < Economy.TIERS.find(notes) and not meeting) or _quiet():
 		return
 	var text := sighting_text(sp, tier, first, bonus, had_legendary,
 		economy.collection.get("%s:%s" % [sp, tier], {}).get("count", 1), economy.odds, version)
@@ -1721,7 +1735,7 @@ static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, ha
 	var title := "A Legendary %s" % low if tier == "legendary" else "%s has arrived" % (a[0].to_upper() + a.substr(1))
 	var line := ""
 	if bonus:
-		line = "Your first visitor today. The first is always Rare or better."
+		line = "The first visitor of each day is always Rare or better."
 	elif tier == "legendary" and not had_legendary:
 		line = "Your first Legendary. Take a moment."
 	elif first:
@@ -1730,7 +1744,7 @@ static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, ha
 		line = "Seen once before." if count == 2 else "Seen %d times before." % (count - 1)
 	else:
 		line = "Only about 1 in %d critters is %s." % [int(round(1.0 / maxf(odds[tier], 0.00001))), tier_name]
-	return [tier_name, title, line]
+	return ["New friend" if tier == "common" else tier_name, title, line]
 
 
 func _on_rare_hour(on: bool) -> void:
@@ -2226,7 +2240,7 @@ func _run_toast_demo() -> void:
 		func(): sight.call("duckling", "epic", false),
 		func(): toasts.show_sighting("kitten", "legendary", "Legendary", "A Legendary kitten", "Your first Legendary. Take a moment."),
 		func(): toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost),
-		func(): toasts.show_note(Icons.berry(40), "A gift", "50 minutes of focus", "30 berries, and a bobble beanie."),
+		func(): toasts.show_note(Icons.berry(40), "A gift", "50 minutes at your desk", "30 berries, and a bobble beanie.", "", _to_shop),
 		func(): toasts.show_note(Icons.berry(40), "Welcome back", "The critters found something", "5 berries while you were away."),
 		func(): toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Collection", "Every kitten met", "500 berries, and a gold frame for its card.", "#E3A72F"),
 	]
@@ -2733,7 +2747,7 @@ func spawn_now() -> bool:
 		return false
 	if not economy.pay_spawn():
 		toasts.show_note(Icons.berry(40), "Spawn now", "Not enough berries",
-			"A critter costs %d berries, and you have %d. Focus time earns more." % [Economy.SPAWN_PRICE, economy.berries])
+			"A critter costs %d berries, and you have %d. You earn about one a minute at your computer." % [Economy.SPAWN_PRICE, economy.berries])
 		return false
 	if paused:
 		_set_paused(false)
@@ -2941,23 +2955,23 @@ func collection_counts() -> Array:
 	return [found, total]
 
 
+func next_visit() -> Array:
+	# When someone comes next, in words, and how far along that is (0 to 1).
+	if settings.value("focus.mode") == "timer":
+		var left := maxf(0.0, next_group - wall_s)
+		return ["Next group in %d min" % maxi(1, ceili(left / 60.0)), 1.0 - left / maxf(_timer_every(), 1.0)]
+	if hosts.size() >= _max_out():
+		return ["The desk is full", 1.0]
+	var left := maxf(0.0, next_arrival - focus_s)
+	return ["Next critter in %d min" % maxi(1, ceili(left / 60.0)), 1.0 - left / maxf(_gather_every(), 1.0)]
+
+
 func status() -> Dictionary:
 	# The live numbers the Settings sidebar and Home page show.
-	var timer: bool = settings.value("focus.mode") == "timer"
 	var mode := "paused" if paused else ("napping" if presence.away else "running")
-	var next_text := ""
-	var progress := 0.0
-	if timer:
-		var left := maxf(0.0, next_group - wall_s)
-		progress = 1.0 - left / maxf(_timer_every(), 1.0)
-		next_text = "Next group in %d min" % ceili(left / 60.0)
-	elif hosts.size() >= _max_out():
-		progress = 1.0
-		next_text = "The desk is full"
-	else:
-		var left := maxf(0.0, next_arrival - focus_s)
-		progress = 1.0 - left / maxf(_gather_every(), 1.0)
-		next_text = "Next critter in %d min" % ceili(left / 60.0)
+	var next := next_visit()
+	var next_text: String = next[0]
+	var progress: float = next[1]
 	var desk := []
 	var species_out := []
 	for h in hosts:
@@ -3373,6 +3387,7 @@ func _update_tray() -> void:
 	var gift_progress: float = gift[1]
 	var counts := collection_counts()
 	tray.update({"version": updater.version_name(VERSION), "mode": mode, "out": hosts.size(), "focus_min": economy.session_min,
+		"next": next_visit()[0] if hosts.is_empty() else "",
 		"rare_hour_until": economy.rare_hour_ends() if economy.in_rare_hour() else "",
 		"gift_min": gift_min, "gift_progress": gift_progress,
 		"away_min": presence.idle_s / 60.0, "found": counts[0],
@@ -3381,8 +3396,40 @@ func _update_tray() -> void:
 		"desktop_ok": desktop_ok(), "on_desktop": on_desktop, "creator": creator_on()})
 
 
-func note_pop() -> void:
+func note_pop(h) -> void:
 	pops += 1
+	if pops == 1 and _tell_newcomer():
+		tell_pop(h.species)
+
+
+# --- What a new player is told -----------------------------------------------------
+# A pop is a puff and nothing there, and with both starting critters popped
+# the screen is empty for ten minutes. First-time players took the first for
+# killing it and the second for a crash. So for a player's first hour (until
+# the first-hour gift) the first pop of a session says where the critter
+# went, and an empty desk says who is next and where the kitten is.
+
+func _tell_newcomer() -> bool:
+	return economy != null and toasts != null and demo == "" and not 1 in economy.early_paid \
+		and settings.value("world.notes") != "off" and not _quiet()
+
+
+func tell_pop(sp: String) -> void:
+	var says := pop_note("critter" if Customs.is_custom(sp) else Collection.species_name(sp).to_lower())
+	toasts.show_note(Icons.line("heart", 32, Color(Trail.TIER_COLOURS.epic[0])), says[0], says[1], says[2])
+
+
+func tell_empty() -> void:
+	var says := empty_note(next_visit()[0])
+	toasts.show_note(Icons.tray("running", 40), says[0], says[1], says[2], "", Callable(), Toasts.LIFE * 2.0)
+
+
+static func pop_note(who: String) -> Array:
+	return ["See you soon", "The %s popped off home" % who, "It likes you a little more for it, and it will be back."]
+
+
+static func empty_note(next: String) -> Array:
+	return ["All gone home", "Nobody out just now", "%s. Want one now? Click the kitten by the clock, behind the little arrow." % next]
 
 
 const BUMP_BOUNCE := 0.9      # pool balls: a little speed lost in each knock

@@ -103,7 +103,7 @@ func _build() -> void:
 	body_m.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(body_m)
 
-	var foot := K.hbox(10)
+	var foot := K.hbox(8)
 	var dots := K.hbox(6)
 	dots.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for j in 4:
@@ -121,6 +121,7 @@ func _build() -> void:
 			foot.add_child(K.button("Back", "bq", "", false, func(): _go(step - 1)))
 			foot.add_child(K.button("Next", "bp", "arrow", false, func(): _go(step + 1)))
 		3:
+			foot.add_child(K.button("Back", "bq", "", false, func(): _go(step - 1)))
 			foot.add_child(K.button("Open Settings", "bs", "", false, func(): _done(true)))
 			foot.add_child(K.button("Let them in", "bp", "heart", false, func(): _done(false)))
 	col.add_child(K.margins(foot, 30, 16, 30, 26))
@@ -155,7 +156,9 @@ func _row(critters: Array, sep := 6) -> HBoxContainer:
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
 	r.size_flags_vertical = Control.SIZE_SHRINK_END
 	for cr in critters:
-		r.add_child(CritterView.make(cr[0], int(110 * cr[1]), int(118 * cr[1]), cr[1], "sit", cr.size() > 2 and cr[2]))
+		var v := CritterView.make(cr[0], int(110 * cr[1]), int(118 * cr[1]), cr[1], "sit", cr.size() > 2 and cr[2])
+		v.size_flags_vertical = Control.SIZE_SHRINK_END   # every one on the floor: stretched, the smaller ones floated
+		r.add_child(v)
 	return r
 
 
@@ -177,10 +180,8 @@ func _hello_art() -> Control:
 	ground.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	ground.offset_top = -26
 	stack.add_child(ground)
-	var crits := []
-	for sp in _built():
-		crits.append([sp, 1.3 if sp == "kitten" else 1.1])
-	var r := _row(crits)
+	# As many as fit whole: all eight ran off the card's edge.
+	var r := _row([["rabbit", 1.0], ["kitten", 1.2], ["duckling", 1.0], ["hedgehog", 1.0]], 0)
 	r.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	r.offset_top = -170
 	r.offset_bottom = -10
@@ -191,7 +192,7 @@ func _hello_art() -> Control:
 
 func _hello_body(body: VBoxContainer) -> void:
 	body.add_child(_para("Critter Overlay brings small, very cute critters onto your screen. They wander wherever they like and keep you company while you work."))
-	body.add_child(_para("Use your computer as normal: only the bits they are standing on are covered. Click one to pop it for a squeak, or grab it and move it somewhere else."))
+	body.add_child(_para("Use your computer as normal: only the bits they are standing on are covered. Grab one to move it or throw it. Click one and it pops off home with a squeak, to visit again another time."))
 
 
 # --- 2 Who should visit ----------------------------------------------------------------
@@ -217,7 +218,7 @@ func _who_art() -> Control:
 
 func _who_body(body: VBoxContainer) -> void:
 	var c := K.c
-	body.add_child(_para("Pick your favourites. You can change this any time in Settings."))
+	body.add_child(_para("Everyone with a tick is coming. Click one to leave it out, or to invite it back. You can change this in the Collection."))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 6)
@@ -229,7 +230,7 @@ func _who_body(body: VBoxContainer) -> void:
 		b.custom_minimum_size = Vector2(100, 94)
 		b.focus_mode = Control.FOCUS_ALL
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		b.tooltip_text = "%s, %s" % [Collection.species_name(sp), "included" if on else "left out"]
+		b.accessibility_name = "%s, %s" % [Collection.species_name(sp), "included" if on else "left out"]   # not a tooltip: that covered the name, which says it
 		for k in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
 		b.add_theme_stylebox_override("focus", K.box(Color.TRANSPARENT, 12, c.acc_ink, 2))
@@ -245,7 +246,9 @@ func _who_body(body: VBoxContainer) -> void:
 		if not on:
 			well.modulate.a = 0.45
 		v.add_child(well)
-		var name := UI.label(Collection.species_name(sp), 12, c.ink, 800)
+		# Left out says so: with only the tick gone, readers who clicked their
+		# favourite to pick it never saw that it was now off.
+		var name := UI.label(Collection.species_name(sp) if on else "No %s" % Collection.species_name(sp).to_lower(), 12, c.ink if on else c.ink2, 800)
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(name)
 		b.add_child(v)
@@ -267,7 +270,7 @@ func _who_body(body: VBoxContainer) -> void:
 			_build())
 		grid.add_child(b)
 	body.add_child(grid)
-	var note := UI.label("More critters join as they are drawn. Legendary visitors turn up on their own.", 13, c.ink2, 400)
+	var note := UI.label("New critters arrive in updates. Legendary visitors turn up on their own.", 13, c.ink2, 400)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = W - 60
 	body.add_child(note)
@@ -279,27 +282,27 @@ func _gather_art() -> Control:
 	var c := K.c
 	var a := _art(200)
 	var split := K.hbox(0)
-	var built := _built()
 	for half in 2:
 		var p := PanelContainer.new()
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		p.clip_contents = true
-		# Working, they stand in the light; away, it is night.
+		# Working, they stand in the light; away, it is night. Each has the
+		# card's round corner on its own side.
 		if half == 0:
-			Light.put(p, dark, 0, false, "stage")
+			Light.put(p, dark, 26, true, "stage")
+			p.get_theme_stylebox("panel").corner_radius_top_right = 0
+			p.get_child(0).radii[1] = 0
 		else:
-			p.add_theme_stylebox_override("panel", K.box(c.rh_moon, 0))
+			var night := K.box(c.rh_moon, 0)
+			night.corner_radius_top_right = 26
+			p.add_theme_stylebox_override("panel", night)
 		var v := K.vbox(0)
 		v.add_child(K.margins(UI.label("WORKING" if half == 0 else "AWAY", 12, c.outline if half == 0 else Color("#3E5670") if not dark else c.zz, 800), 20, 16, 0, 0))
-		var crits := []
-		if half == 0:
-			for sp in built:
-				crits.append([sp, 0.62])
-		else:
-			crits = [["kitten", 0.8, true], [built[1 % built.size()], 0.66, true]]
-		# The working row is wider than its half: a plain holder crops it,
-		# centred, as in step 2, instead of stretching the card past the
-		# window's edge (seen at 1280x800, where the welcome shrinks to fit).
+		# As many as fit in half the card, whole.
+		var crits := [["duckling", 0.66], ["turtle", 0.66], ["hedgehog", 0.66]] if half == 0 else [["kitten", 0.8, true], ["otter", 0.8, true]]
+		# A plain holder, as in step 2, so that the row never stretches the
+		# card past the window's edge (seen at 1280x800, where the welcome
+		# shrinks to fit).
 		var holder := Control.new()
 		holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(holder)
@@ -318,6 +321,7 @@ func _gather_art() -> Control:
 func _gather_body(body: VBoxContainer) -> void:
 	var c := K.c
 	body.add_child(_para("Keep working and more critters gather, and the rare ones get more likely. Step away and they curl up for a nap."))
+	body.add_child(_para("Everyone you meet goes in your Collection. You earn berries as you go, to spend in the Shop on hats and homes."))
 	var nap := K.vbox(8)
 	nap.add_child(UI.label("Nap after", 14, c.ink, 800))
 	var opts := [1, 3, 5, 10]
@@ -346,39 +350,61 @@ func _tray_art() -> Control:
 	var a := _art(230, Color("#3B4250"))
 	var v := K.vbox(4)
 	v.add_child(UI.label("Find us here", 20, Color.WHITE, 600, true))
-	v.add_child(UI.label("Click the kitten for the menu.", 13, Color("#C9D1DB"), 400))
+	v.add_child(UI.label("Click the little arrow by the clock, then the kitten.", 13, Color("#C9D1DB"), 400))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(spacer)
-	# A taskbar with the tray kitten ringed.
+	# A taskbar with its arrow opened and the kitten ringed: Windows 11 keeps
+	# a new icon in there, and a picture of it on the taskbar itself sent
+	# people looking where it was not.
+	var tucked := PanelContainer.new()
+	tucked.size_flags_horizontal = Control.SIZE_SHRINK_END
+	tucked.add_theme_stylebox_override("panel", K.box(Color("#20242C"), 12))
+	var inside := K.hbox(10)
+	var ring := PanelContainer.new()
+	ring.custom_minimum_size = Vector2(40, 40)
+	ring.add_theme_stylebox_override("panel", K.box(Color("#3B4250"), 20, K.c.accent, 3))
+	ring.add_child(UI.icon(Icons.tray("running", 22)))
+	inside.add_child(ring)
+	for i in 2:   # whatever else is in there
+		var other := Panel.new()
+		other.custom_minimum_size = Vector2(18, 18)
+		other.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		other.add_theme_stylebox_override("panel", K.box(Color("#59616F"), 5))
+		inside.add_child(other)
+	tucked.add_child(K.margins(inside, 8, 6, 14, 6))
+	v.add_child(K.margins(tucked, 0, 0, 52, 0))
 	var bar := PanelContainer.new()
 	bar.custom_minimum_size.y = 48
 	bar.add_theme_stylebox_override("panel", K.box(Color("#20242C"), 12))
 	var icons := K.hbox(10)
 	icons.alignment = BoxContainer.ALIGNMENT_END
-	for ic in ["chevd", "", "sound", "monitor"]:
-		if ic == "":
-			var ring := PanelContainer.new()
-			ring.custom_minimum_size = Vector2(40, 40)
-			ring.add_theme_stylebox_override("panel", K.box(Color("#3B4250"), 20, K.c.accent, 3))
-			ring.add_child(UI.icon(Icons.tray("running", 22)))
-			icons.add_child(ring)
-		elif Icons.LINE.has(ic):
-			icons.add_child(UI.icon(Icons.line(ic, 16, Color("#D7DCE3"))))
+	var arrow := PanelContainer.new()
+	arrow.custom_minimum_size = Vector2(30, 30)
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	arrow.add_theme_stylebox_override("panel", K.box(Color("#3B4250"), 8, K.c.accent, 2))
+	var up := UI.icon(Icons.line("chevd", 16, Color.WHITE))
+	up.flip_v = true
+	arrow.add_child(up)
+	icons.add_child(arrow)
+	for ic in ["sound", "monitor"]:
+		icons.add_child(UI.icon(Icons.line(ic, 16, Color("#D7DCE3"))))
 	var clock := K.vbox(0)
+	clock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var now := Time.get_datetime_dict_from_system()
 	clock.add_child(UI.label("%02d:%02d" % [now.hour, now.minute], 11, Color("#E6EAF0"), 600))
 	# Only the time: a date would need the player's own date format.
 	icons.add_child(clock)
 	bar.add_child(K.margins(icons, 12, 4, 12, 4))
 	v.add_child(bar)
-	a.add_child(K.margins(v, 30, 28, 30, 30))
+	a.add_child(K.margins(v, 30, 26, 30, 22))
 	return a
 
 
 func _tray_body(body: VBoxContainer) -> void:
 	var c := K.c
-	body.add_child(_para("Critter Overlay lives in your system tray. If you cannot see the kitten, check the arrow by the clock. Pause or resume from anywhere with"))
+	body.add_child(_para("Critter Overlay lives down by the clock. Windows tucks new icons behind the little arrow: click that, then the kitten, for the menu."))
+	body.add_child(_para("On a call? This hides everyone until you press it again:"))
 	body.add_child(K.keys(Settings.key_text(main.settings.value("system.pause_key"))))
 	var row := PanelContainer.new()
 	var rs := K.box(c.ground, 14)

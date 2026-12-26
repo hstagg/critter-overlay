@@ -18,6 +18,9 @@ extends SceneTree
 ## berry, jumped 57 px down: a click meant for Quit opened Settings (test VM,
 ## 2026-12-24).
 ##
+## And it closes when you click elsewhere, though from behind the arrow it
+## never had Windows' focus to lose.
+##
 ## Run: godot --headless --path godot --script res://tray_test.gd
 
 const Tray := preload("res://gui/tray.gd")
@@ -31,6 +34,13 @@ class Moved extends Tray:
 
 	func _usable(_icon: Rect2i) -> Rect2i:
 		return Rect2i(0, 0, 1280, 752)
+
+
+class FakeNative extends RefCounted:
+	var front := {}
+
+	func front_window() -> Dictionary:
+		return front
 
 
 var fails := 0
@@ -117,6 +127,58 @@ func _stays() -> void:
 	tray.open()
 	await process_frame
 	check(tray.panel.position != opened, "and opened again, it goes to where the icon is now (%s)" % tray.panel.position)
+	# The paused panel is taller. Opened next after resuming, it was placed by
+	# the old build's height, 28 px too high, and dropped at the next berry.
+	tray.close()
+	tray.open()
+	var plain := Rect2i(tray.panel.position, tray.panel.size)
+	tray.close()
+	tray.update({"mode": "paused"})
+	tray.open()
+	var paused := Rect2i(tray.panel.position, tray.panel.size)
+	tray.close()
+	tray.update({"mode": "running"})
+	tray.open()
+	check(paused.size.y != plain.size.y and Rect2i(tray.panel.position, tray.panel.size) == plain, "opened after resuming, it stands where it always does (%s, not %s)" % [plain, Rect2i(tray.panel.position, tray.panel.size)])
+	tray.panel.focus_exited.disconnect(tray.close)
+	tray.free()
+
+
+func _clicked_away() -> void:
+	# As measured on the test VM: the arrow's flyout is in front while the
+	# panel is read, and the desktop after a click on it.
+	var flyout := {"id": 394134, "own": false}
+	var desktop := {"id": 65780, "own": false}
+	var tray := Moved.new()
+	var windows := FakeNative.new()
+	root.add_child(tray)
+	await process_frame
+	tray.native = windows
+	windows.front = flyout
+	tray.open()
+	tray._process(0.0)
+	tray._process(0.0)
+	windows.front = {}
+	tray._process(0.0)
+	windows.front = flyout
+	tray._process(0.0)
+	check(tray.panel.visible, "opened behind the arrow, it stays while nothing else is clicked")
+	windows.front = desktop
+	tray._process(0.0)
+	check(not tray.panel.visible, "and closes when the desktop is clicked")
+	tray.open()
+	tray._process(0.0)
+	check(tray.panel.visible, "opened again, it stays with the desktop in front")
+	windows.front = {"id": 7, "own": true}
+	tray._process(0.0)
+	check(tray.panel.visible, "and when it gets the focus itself, or a note of ours does")
+	windows.front = {"id": 8, "own": false}
+	tray._process(0.0)
+	check(not tray.panel.visible, "and closes for another app")
+	tray.native = null
+	tray.open()
+	tray._process(0.0)
+	check(tray.panel.visible, "without the native layer it works as before")
 	tray.panel.focus_exited.disconnect(tray.close)
 	tray.free()
 
@@ -127,14 +189,14 @@ func _initialize() -> void:
 	await process_frame   # its _ready makes the tray icon
 	tray.update({"mode": "running", "out": 2, "focus_min": 10.2, "gift_min": 4.6, "gift_progress": 0.25, "berries": 40, "spawn_price": 30, "found": 3, "found_total": 48})
 	tray.open()
-	var pause := button(tray, "Pause critters")
-	check(pause != null and says(tray, "Focused 10 min") and says(tray, "Gift in 5 min"), "the open panel shows the state")
+	var pause := button(tray, "Pause and hide")
+	check(pause != null and says(tray, "At your desk 10 min") and says(tray, "Gift in 5 min"), "the open panel shows the state")
 	check(says(tray, "40 berries"), "with the berries, though a gift is counting down")
 	check(says(tray, "costs 30") and not says(tray, "30 berries"), "and the chip beside Spawn says it is a price, not what you have")
 
 	# The same state again, a little later: nothing to draw again.
 	tray.update({"focus_min": 10.3, "gift_min": 4.5, "gift_progress": 0.5})
-	check(button(tray, "Pause critters") == pause, "half a second on, the buttons are the ones that were there")
+	check(button(tray, "Pause and hide") == pause, "half a second on, the buttons are the ones that were there")
 	check(is_instance_valid(tray._gift_bar) and is_equal_approx(tray._gift_bar.value, 0.5), "and the gift bar has moved where it stands")
 	var heard := [0]
 	tray.pause_pressed.connect(func(): heard[0] += 1)
@@ -144,18 +206,18 @@ func _initialize() -> void:
 
 	# What the panel shows has changed: it is built again.
 	tray.open()
-	pause = button(tray, "Pause critters")
+	pause = button(tray, "Pause and hide")
 	tray.update({"focus_min": 10.6})
-	check(says(tray, "Focused 11 min") and button(tray, "Pause critters") != pause, "a new minute of focus is shown")
-	pause = button(tray, "Pause critters")
+	check(says(tray, "At your desk 11 min") and button(tray, "Pause and hide") != pause, "a new minute of focus is shown")
+	pause = button(tray, "Pause and hide")
 	tray.update({"out": 3})
-	check(says(tray, "Gathering \u00b7 3 critters out") and button(tray, "Pause critters") != pause, "and one more critter out")
+	check(says(tray, "Gathering \u00b7 3 critters out") and button(tray, "Pause and hide") != pause, "and one more critter out")
 	tray.update({"gift_min": -1.0, "berries": 45})
 	check(says(tray, "45 berries"), "with no gift left it shows the berries")
 	tray.update({"berries": 50})
 	check(says(tray, "50 berries"), "and each new one")
 	tray.update({"mode": "paused"})
-	check(button(tray, "Resume critters") != null and button(tray, "Pause critters") == null, "paused, it offers Resume")
+	check(button(tray, "Resume critters") != null and button(tray, "Pause and hide") == null, "paused, it offers Resume")
 	check(says(tray, "50 berries"), "and still shows the berries")
 	var resume := button(tray, "Resume critters")
 	tray.update({"focus_min": 10.7, "gift_progress": 0.9})
@@ -163,6 +225,7 @@ func _initialize() -> void:
 
 	_places()
 	await _stays()
+	await _clicked_away()
 	tray.panel.focus_exited.disconnect(tray.close)
 	tray.free()
 	print("TRAY TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
