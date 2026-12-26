@@ -5,7 +5,7 @@ Holding it is a way of being, so it has poses of its own and ways in and out of 
   guard      up on its hind legs, the sword in front         guard-rest, guard-turn, and guard-down / guard-up to and from
   guard-sit  sitting facing you, holding it                  guard-sit-rest
   march      the upright walk                                march-start, march, march-stop
-  sword-out, sword-away    from all fours (`stand`): over the shoulder, off its back or on to it
+  sword-out, sword-away    from all fours (`stand`): the near paw takes it off its back and swings it round that side, or puts it back
   sword-down, sword-up     sitting (`sit`): laid on the ground in front, and picked up again
 
 So in every other clip the sword is on the ground in front of a critter that sits or lies there, and along its back in one that is on all
@@ -96,14 +96,20 @@ def poses(sp):
 
 # --- the poses the game uses ------------------------------------------------------------------------------------------
 BIG = dict(otter=1.12, squirrel=1.0)                                       # how big the sword is
-ON_BACK = dict(otter=((0, 40, -6), (0.10, 0.02, -1)), squirrel=((0, 32, -4), (0.16, 0.10, -1)))        # from the chest, turned with it: the handle's middle, and the way the blade points
-ON_GROUND = dict(otter=((8, 8, 76), (1, 0.06, 0.1)), squirrel=((6, 7, 62), (1, 0.06, 0.1)))              # sitting facing you
+ON_BACK = dict(otter=((22, 27, -14), (0.10, 0.10, -1)), squirrel=((20, 22, -10), (0.10, 0.16, -1)))         # from the chest, turned with it: the handle's middle, and the way the blade points. The first of each three is to the side we see
+ON_GROUND = dict(otter=((-26, 18, 76), (1, 0.05, 0.1)), squirrel=((-22, 16, 62), (1, 0.05, 0.1)))         # sitting facing you
+
+
+def slung(sp, R):
+    """Where it is on a chest turned R: along the side of the back that we see, and in the middle behind it when it faces us."""
+    s, ((x, y, z), (u, v, w)) = float(R[2, 0]), ON_BACK[sp]
+    return v3(x * s, y, z), unit(v3(u * s, v, w))
 
 
 def on_back(sp, p):
     L = rot(0, 0, p['lean']) @ rot(p['chest_w'], p['chest_p'])
-    at, up = ON_BACK[sp]
-    return dict(sw_at=tuple(v3(p['chest']) + L @ v3(at)), sw_up=tuple(L @ unit(v3(up))))
+    at, up = slung(sp, rot(p['yaw']) @ L)
+    return dict(sw_at=tuple(v3(p['chest']) + L @ at), sw_up=tuple(L @ up))
 
 
 def hands(base):
@@ -140,7 +146,8 @@ def holding(p, at, up):
 def clips(sp, mod):
     """The twelve clips for otter_clips or squirrel_clips: (CLIPS, POSES)."""
     C, STAND, SIT, otter = Book(), mod.POSES['stand'], mod.SIT, sp == 'otter'
-    leant = (math.sin(math.radians(38)), math.cos(math.radians(38)), 0.12)
+    a = math.radians(46 if otter else 52)                                 # sitting, the blade leans clear of its cheek
+    leant = (math.sin(a), math.cos(a), 0.12)
     if otter:
         G = holding(but(SIT, yaw=66.0, hyaw=32.0, hip=(0, 56, -8), hip_p=76.0, chest=(0, 97, 2), chest_p=84.0, belly=1.0, fat=0.93, head=(0, 157, 8), bl=(23, 0, 14), br=(-23, 0, 8), bl_w=12.0, br_w=12.0,
                         tail=(-34, -14, 2, 40), tail_w=(0, 4, 8, 10)), (0, 80, 52), ahead(38))
@@ -201,13 +208,17 @@ def clips(sp, mod):
     C.clip('march-stop', move(0.45, [(0, M), (0.16, dict(hip=hy(G['hip'], (0, -4, 2)), chest=hy(G['chest'], (0, -5, 5)), head=hy(G['head'], (0, -6, 9)), hpitch=9.0, sw_up=ahead(50))), (0.45, G)],
                               dict(br=[(0.04, 0.24, lift * 0.8)], bl=[(0.24, 0.40, 5)]), path=stop, own=HANDS), 0.45, 'march', 'guard', fps=30, path=stop)
 
-    # round to the other way, through facing you: the face first, little steps on the spot
-    F = but(G, yaw=0.0, hyaw=-8.0, chest_w=-8.0, hip_w=6.0, bl=(24 if otter else 18, 0, 10), br=(-24 if otter else -18, 0, 10), sw_at=(0, G['sw_at'][1] - 8, G['sw_at'][2] + 4), sw_up=tuple(unit(v3(0.12, 0.30, 0.95))), sw_s=0.0,      # the blade dips towards us, so that it never crosses the face
+    # round to the other way, through facing you: the face first, little steps on the spot. The blade goes down and round under its chin, never up
+    # past its face, and never straight at us, where nothing would be left of it
+    F = but(G, yaw=0.0, hyaw=-8.0, chest_w=-8.0, hip_w=6.0, bl=(24 if otter else 18, 0, 10), br=(-24 if otter else -18, 0, 10), sw_at=(0, G['sw_at'][1] + 4, G['sw_at'][2] + 2), sw_up=tuple(unit(v3(0.0, -0.72, 0.69))), sw_s=0.0,
             tail_w=(20, 34, 44, 50))
-    C.clip('guard-turn', move(0.85, [
-        (0, G), (0.14, dict(hyaw=8.0, chest_w=-8.0, look=(-3.0, 0.0), hip=hy(G['hip'], (0, -3, 0)), chest=hy(G['chest'], (0, -3, 0)), head=hy(G['head'], (-2, -4, 0)))),
-        (0.42, F), (0.66, but(flipped(G), yaw=-54.0, hyaw=-34.0, hip=hy(G['hip'], (0, -2, 0)), chest=hy(G['chest'], (0, -2, 0)), chest_w=-4.0)), (0.85, flipped(G))],
-        dict(br=[(0.08, 0.28, 8), (0.44, 0.62, 8)], bl=[(0.24, 0.42, 8), (0.60, 0.78, 6)]), own=HANDS, lag=dict(tail=0.05, tail_w=0.09)), 0.85, 'guard', 'back:guard', fps=30)
+    low = lambda x, y: tuple(unit(v3(x, y, 0.62)))
+    mid_ = lambda p, q, **k: but({n: (tuple((a + b) / 2 for a, b in zip(p[n], q[n])) if isinstance(p[n], tuple) else (p[n] + q[n]) / 2) for n in p}, **k)
+    far_ = but(flipped(G), yaw=-54.0, hyaw=-34.0, hip=hy(G['hip'], (0, -2, 0)), chest=hy(G['chest'], (0, -2, 0)), chest_w=-4.0, sw_up=(0.1, *ahead(70)[1:]))
+    C.clip('guard-turn', move(0.95, [
+        (0, G), (0.14, dict(hyaw=8.0, chest_w=-8.0, look=(-3.0, 0.0), sw_up=ahead(62), hip=hy(G['hip'], (0, -3, 0)), chest=hy(G['chest'], (0, -3, 0)), head=hy(G['head'], (-2, -4, 0)))),
+        (0.31, mid_(G, F, sw_up=low(0.45, -0.35))), (0.45, F), (0.59, mid_(far_, F, sw_up=low(-0.45, -0.35))), (0.75, far_), (0.95, flipped(G))],
+        dict(br=[(0.08, 0.30, 8), (0.48, 0.66, 8)], bl=[(0.26, 0.45, 8), (0.64, 0.84, 6)]), own=HANDS, lag=dict(tail=0.05, tail_w=0.09)), 0.95, 'guard', 'back:guard', fps=30)
 
     # up and down between standing guard and sitting with it
     half = but(G, yaw=34.0, hyaw=14.0, hip=hy(SIT['hip'], (0, 2, 0)), hip_p=66.0, chest=tuple(a * 0.55 + b * 0.45 for a, b in zip(SIT['chest'], G['chest'])), head=tuple(a * 0.6 + b * 0.4 for a, b in zip(SIT['head'], G['head'])),
@@ -233,24 +244,28 @@ def clips(sp, mod):
                                    (0.68, over), (0.80, but(S, chest=hy(S['chest'], (0, 3, -2)), head=hy(S['head'], (0, 5, -3)), sw_at=hy(S['sw_at'], (0, 6, 1)), look=(1.0, 0.5))), (0.90, S)], own=HANDS),
            0.90, 'sit', 'guard-sit', fps=30)
 
-    # from all fours: rises, reaches over its shoulder, draws it off its back and brings it round in front. And puts it back
+    # from all fours: rises, its near paw goes back to the handle, draws it and swings it round its near side, under its chin, to in front. And
+    # the same way back. The sword is this side of it all the way, so that you see where it comes from
     mix = lambda a, b, w: tuple(p * (1 - w) + q * w for p, q in zip(a, b))
     up1 = but(D, yaw=82.0, hyaw=30.0, hip=mix(STAND['hip'], G['hip'], 0.45), hip_p=34.0, chest=mix(STAND['chest'], G['chest'], 0.52), chest_p=42.0, head=mix(STAND['head'], G['head'], 0.55), hpitch=7.0, belly=3.0,
-              fr=(-13, 56 * k, 44 * k), fl=(20, 70 * k, 34 * k), tail=mix(STAND['tail'], G['tail'], 0.5), tail_w=mix(STAND['tail_w'], G['tail_w'], 0.5))
-    up2 = but(G, yaw=70.0, hip=hy(G['hip'], (0, -3, -2)), hip_p=66.0, chest=hy(G['chest'], (0, -5, 3)), chest_p=74.0, chest_w=16.0, head=hy(G['head'], (0, -5, 5)), hpitch=12.0, hr=0.0, hl=0.9, fr=(-13, 74 * k, 46 * k))      # with the far paw: the blade comes round behind the head, never across the face
-    reach = dict(on_back(sp, up2))
-    up2 = but(up2, **reach)
-    top = but(up2, hl=1.0, hip_p=72.0, chest_p=82.0, chest_w=6.0, hpitch=8.0, head=hy(G['head'], (3, -2, 2)), sw_at=(34 * k, 118 * k, 14 * k), sw_up=tuple(unit(v3(0.25, 0.95, -0.05))))
+              fr=(-30, 70 * k, 24 * k), fl=(20, 62 * k, 40 * k), tail=mix(STAND['tail'], G['tail'], 0.5), tail_w=mix(STAND['tail_w'], G['tail_w'], 0.5))
+    up1 = but(up1, **on_back(sp, up1))
+    up2 = but(G, yaw=76.0, hyaw=14.0, hip=hy(G['hip'], (0, -3, -2)), hip_p=66.0, chest=hy(G['chest'], (0, -4, 2)), chest_p=70.0, chest_w=-16.0, head=hy(G['head'], (0, -5, 4)), hpitch=4.0, look=(-2.5, -1.0), hr=1.0, hl=0.0, fl=(17, 72 * k, 46 * k))
+    up2 = but(up2, **on_back(sp, up2))
+    at_ = up2['sw_at']
+    pull = but(up2, chest_w=-20.0, sw_at=hy(at_, (-8, 7 * k, -5)))                                                          # it comes free
+    low1 = but(up2, chest_w=-4.0, hyaw=20.0, sw_at=(-40 * k, 92 * k, 8 * k), sw_up=ahead(138, -0.25), look=(-1.0, -2.0))
+    low2 = but(G, chest_w=4.0, hyaw=26.0, hr=1.0, hl=0.35, sw_at=(-26 * k, 84 * k, 38 * k), sw_up=ahead(92, -0.2), look=(1.0, -2.0))
     steps = dict(fl=[(0.02, 0.30, 12)], fr=[(0.06, 0.30, 12)], bl=[(0.10, 0.32, 8)], br=[(0.28, 0.46, 8)])
     free = dict(fl=[(0.02, 99, 0.12)], fr=[(0.06, 99, 0.12)])
-    C.clip('sword-out', move(0.95, [(0, D), (0.10, but(D, hip=hy(STAND['hip'], (0, -4, 2)), chest=hy(STAND['chest'], (0, -5, -2)), head=hy(STAND['head'], (0, -6, -2)))), (0.25, but(up1, **on_back(sp, up1))), (0.39, up2), (0.45, but(up2, chest_w=20.0, chest=hy(up2['chest'], (0, -3, -1)), head=hy(up2['head'], (0, -4, 0)))), (0.56, top),
-                                    (0.68, but(G, hr=0.6, chest_w=-8.0, hpitch=10.0, mouth=0.30, chest=hy(G['chest'], (0, 5, 3)), head=hy(G['head'], (0, 7, 2)), sw_at=hy(G['sw_at'], (0, 16 * k, 7)), sw_up=ahead(14))),      # en garde!
-                                    (0.81, but(G, chest_w=-4.0, mouth=0.22, hip=hy(G['hip'], (0, -3, 0)), chest=hy(G['chest'], (0, -4, 1)), head=hy(G['head'], (0, -5, 1)), sw_at=hy(G['sw_at'], (0, -4, 2)), sw_up=ahead(50))), (0.95, G)], steps, own=free, lag=dict(tail=0.05, tail_w=0.05)), 0.95, 'stand', 'guard', fps=30)
-    C.clip('sword-away', move(0.95, [(0, G), (0.10, but(G, hr=0.4, sw_at=hy(G['sw_at'], (0, 5, 2)))), (0.30, top), (0.46, up2), (0.56, but(up2, hl=0.0, chest_w=8.0, fl=(22, 96 * k, 22 * k))), (0.72, but(up1, **on_back(sp, up1))),
-                                     (0.84, but(D, hip=hy(STAND['hip'], (0, -4, 2)), chest=hy(STAND['chest'], (0, -6, 0)), head=hy(STAND['head'], (0, -7, 2)))), (0.95, D)],
-                              dict(fl=[(-0.5, 0.80, [(0.0, G['fl'], 0.0), (0.72, (14, 24 * k, STAND['fl'][2]), -20.0)])], fr=[(-0.5, 0.84, [(0.0, G['fr'], 0.0), (0.74, (-14, 26 * k, STAND['fr'][2]), -20.0)])], bl=[(0.52, 0.72, 8)], br=[(0.62, 0.80, 8)]),
-                              own=dict(fl=[(-1, 0.66, 0.10)], fr=[(-1, 0.70, 0.10)]), lag=dict(tail=0.05, tail_w=0.05)), 0.95, 'guard', 'stand', fps=30)
-    glued(C, sp, ('sword-out', 0.0, 0.43), ('sword-away', 0.46, 0.95))
+    C.clip('sword-out', move(1.10, [(0, D), (0.10, but(D, hip=hy(STAND['hip'], (0, -4, 2)), chest=hy(STAND['chest'], (0, -5, -2)), head=hy(STAND['head'], (0, -6, -2)))), (0.27, up1), (0.40, up2), (0.49, pull), (0.60, low1), (0.69, low2),
+                                    (0.80, but(G, chest_w=-6.0, hpitch=10.0, mouth=0.30, chest=hy(G['chest'], (0, 5, 3)), head=hy(G['head'], (0, 7, 2)), sw_at=hy(G['sw_at'], (0, 7 * k, 8)), sw_up=ahead(33))),      # en garde!
+                                    (0.93, but(G, chest_w=-3.0, mouth=0.22, hip=hy(G['hip'], (0, -3, 0)), chest=hy(G['chest'], (0, -4, 1)), head=hy(G['head'], (0, -5, 1)), sw_at=hy(G['sw_at'], (0, -4, 2)), sw_up=ahead(50))), (1.10, G)], steps, own=free, lag=dict(tail=0.05, tail_w=0.05)), 1.10, 'stand', 'guard', fps=30)
+    C.clip('sword-away', move(1.10, [(0, G), (0.10, but(G, sw_at=hy(G['sw_at'], (0, 3, 3)), sw_up=ahead(34))), (0.24, low2), (0.34, low1), (0.45, pull), (0.54, but(up2, chest_w=-20.0)), (0.62, but(up2, hr=0.0, fr=(-34, 84 * k, 4), look=(0.0, 0.0), hyaw=20.0)),
+                                     (0.80, up1), (0.96, but(D, hip=hy(STAND['hip'], (0, -4, 2)), chest=hy(STAND['chest'], (0, -6, 0)), head=hy(STAND['head'], (0, -7, 2)))), (1.10, D)],
+                              dict(fl=[(-0.5, 0.92, [(0.0, G['fl'], 0.0), (0.72, (14, 24 * k, STAND['fl'][2]), -20.0)])], fr=[(-0.5, 0.97, [(0.0, G['fr'], 0.0), (0.74, (-14, 26 * k, STAND['fr'][2]), -20.0)])], bl=[(0.62, 0.84, 8)], br=[(0.74, 0.92, 8)]),
+                              own=dict(fl=[(-1, 0.78, 0.10)], fr=[(-1, 0.82, 0.10)]), lag=dict(tail=0.05, tail_w=0.05)), 1.10, 'guard', 'stand', fps=30)
+    glued(C, sp, ('sword-out', 0.0, 0.40), ('sword-away', 0.55, 1.10))
     return C, {'guard': G, 'guard-sit': S, 'march': M, 'stand': STAND, 'sit': SIT}
 
 
@@ -260,7 +275,7 @@ def glued(C, sp, *spans):
         f = C[n].pose
 
         def pose(t, f=f, a=a, z=z):
-            p, r = f(t), 0.12
+            p, r = f(t), 0.08
             w = float(ease((t - a + r) / r)) if a > 0 else 1.0
             w *= float(ease((z + r - t) / r)) if t > z else 1.0
             if w <= 0:
