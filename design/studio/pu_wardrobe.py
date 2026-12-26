@@ -498,9 +498,10 @@ def kerchief(s, R, f):
     s.group('cap', k=3)
     s.egg('cap', R @ c, r, R, part='cap', rest=((0, 0, 0), r), cut=[(way, e, 9.0)])
     z, p, us = r[0] / 60, c + knotted(r, way, e), R.T @ K.camera()[2]
+    side = min(1.0, max(0.0, (0.80 - us[2] / math.hypot(us[0], us[2])) / 0.20))      # and they come out as it turns, not all at once
     s.group('ends', k=1)
-    for q, long in (((0.66, -0.22, -0.90), 40), ((0.10, -0.70, -1.0), 44)) if us[2] < 0.55 * math.hypot(us[0], us[2]) else ():      # from in front they are behind its neck: a red scrap showed under its chin
-        s.limb('ends', R @ p, R @ (p + unit(v3(q)) * long * z), 4.5 * z, 10.5 * z, flat=0.40, near=R @ v3(0.7, 0.2, -0.5), part='cap', rest=((0, 200, 0), 24))
+    for q, long in (((0.66, -0.22, -0.90), 40), ((0.10, -0.70, -1.0), 44)) if side > 0.15 else ():      # from in front they are behind its neck: a red scrap showed under its chin
+        s.limb('ends', R @ p, R @ (p + unit(v3(q)) * long * z * side), 4.5 * z, 10.5 * z, flat=0.40, near=R @ v3(0.7, 0.2, -0.5), part='cap', rest=((0, 200, 0), 24))
     s.group('knot', k=1)
     s.egg('knot', R @ p, v3(9, 9, 9) * z, R, part='knot')
 
@@ -734,8 +735,8 @@ def armed(got, it, zoom):
 
 SQUASH, NARROW = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.42, 0.35, 0.29, 0.24), (1.0, 0.94, 0.88, 0.82)      # how far down on to its head a hat goes, and in at the sides
 HOODS = 'bear_hood', 'dino_hood', 'frog_hood'
-STAYS = HOODS + ('aviator_cap', 'pirate_bandana', 'headphones', 'disco_headphones', 'alice_band', 'sweatband', 'visor', 'devil_horns')      # on through the panda's roll: close round its head, or over its ears
-OFF, ON_AGAIN, TOSS = 31, 72, 72.0                                         # the rest is thrown up as it goes over: pictures of panda_roll, and how high
+STAYS = HOODS + ('flower_bonnet', 'aviator_cap', 'pirate_bandana', 'headphones', 'disco_headphones', 'alice_band', 'sweatband', 'visor', 'devil_horns')      # on through the panda's roll: close round its head, or over its ears
+OFF, ON_AGAIN, TOSS = 31, 72, 112.0                                         # the rest is thrown up as it goes over: pictures of panda_roll, and how high
 BRIM = 34.0                                                                # what is under this, up from the middle of its head, keeps its shape
 
 
@@ -820,11 +821,13 @@ class Game(W.Own):
         a, b, u = seen(rs[OFF], 'head'), seen(rs[ON_AGAIN], 'head'), (k - OFF) / (ON_AGAIN - OFF)
         at = lambda p, q: p + (q - p) * u
         way = math.copysign(360.0, a[6])
-        (ax, ay, *_), (bx, by, *_) = rs[OFF]['crown'], rs[ON_AGAIN]['crown']
-        x, y = at(ax, bx), at(ay, by) + TOSS * 4 * u * (1 - u)
+        go = lambda i: rs[i]['path'][0]
+        by = (at(go(OFF), go(ON_AGAIN)) - go(k)) * math.copysign(1.0, a[6])      # it flies at one speed over the ground, while the panda rolls ahead under it
+        (ax, ay, *_), (bx, cy, *_) = rs[OFF]['crown'], rs[ON_AGAIN]['crown']
+        x, y = at(ax, bx) + by, at(ay, cy) + TOSS * 4 * u * (1 - u)
         if n == 'astronaut_helmet+':                                       # by its middle, and higher: it is big
             (gx, gy), (hx, hy) = a[:2], b[:2]
-            return dict(rs[k], thrown=(at(gx, hx), at(gy, hy) + 140.0 * 4 * u * (1 - u), at(0.0, way)))
+            return dict(rs[k], thrown=(at(gx, hx) + by, at(gy, hy) + 140.0 * 4 * u * (1 - u), at(0.0, way)))
         return dict(rs[k], leans=True, crown=[x, y, 0.0], head=[x, y, *rs[k]['head'][2:4], at(a[4], b[4]), at(a[5], b[5]), at(a[6], b[6] + way)])
 
     def view(self, name, yaw, pitch, zoom):
@@ -936,7 +939,7 @@ class Game(W.Own):
         if kind == 'head' and clip == 'panda_roll' and not n.startswith('astronaut_helmet'):      # upside down in the roll it is squashed between head and floor
             if n not in STAYS and self.items[n].get('flat') not in F.SPOT:
                 return (n + '-air' if n + '-air' in self.items else n, self.tossed(n, k, rs), E.HAT, None) if OFF < k < ON_AGAIN else (n, r)
-            if n in HOODS or n == 'devil_horns':                          # too big to squash, or too small: they dip a little under the line, as its paws do, and are not sliced off
+            if n in (*HOODS, 'flower_bonnet', 'devil_horns'):              # too big to squash, or too small: they dip a little under the line, as its paws do, and are not sliced off
                 return n, r, E.HAT, None
             key = n, left
             if key not in self.flat:
