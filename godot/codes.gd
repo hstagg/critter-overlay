@@ -348,6 +348,7 @@ func save() -> void:
 	d["version"] = FILE_VERSION
 	d["codes"] = entries
 	SaveFile.write(path, d)
+	SaveFile.write(path, d)   # again, so codes.json.bak has it too: a buyer's one code is written once and never again
 
 
 func forget() -> void:

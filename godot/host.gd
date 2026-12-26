@@ -354,8 +354,15 @@ func to_critter(screen_pt: Vector2) -> Vector2:
 func _critter_box() -> Rect2:
 	# The critter's hit box in window pixels: where it stands, which is also
 	# the middle a sliding critter tumbles about (so less its feet's shift).
+	if not critter.clickable():
+		return Rect2(Vector2(-1e6, -1e6), Vector2.ZERO)
 	var box: Rect2 = track.get_global_transform() * critter.hit_rect()
 	box.position -= tumble_shift(foot_drop, critter.rotation)
+	# Lent to the dragon's window for a scene (dragon_pairs.gd): the pointer is
+	# still told in this one.
+	var drawn_in := track.get_window() if win != null and track.is_inside_tree() else win
+	if drawn_in != win:
+		box.position += Vector2(drawn_in.position - win.position)
 	return box
 
 
@@ -663,14 +670,21 @@ func leave(quietly := false) -> void:
 		critter.hold_nap = false
 		critter.act = ""
 		critter._go_walk()
-		critter.mode_left = INF
-		var r: Rect2 = main.area
-		critter.want_facing = -1 if critter.position.x < r.get_center().x else 1
+		_to_the_side()
+
+
+func _to_the_side() -> void:
+	# Walks to the nearer side of the screen, without stopping.
+	critter.mode_left = INF
+	critter.want_facing = -1 if critter.position.x < main.area.get_center().x else 1
 
 
 func _left_the_screen(delta: float) -> bool:
 	if kind == "roam" and not fade_away:
-		critter.mode_left = INF   # keep walking
+		# A move or a tickle on the way ends in a sit, which has to end too:
+		# held as the walk is, it sat there until it was popped.
+		if critter.mode == "walk" and critter.mode_left != INF:
+			_to_the_side()
 		var r: Rect2 = main.area
 		return critter.position.x < r.position.x - size or critter.position.x > r.end.x + size
 	fade -= delta / 1.2

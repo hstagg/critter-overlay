@@ -1844,6 +1844,10 @@ func _codes_section() -> Control:
 	box.add_theme_color_override("font_placeholder_color", c.ink2)
 	box.add_theme_color_override("caret_color", c.acc_ink)
 	box.text_changed.connect(func(): code_text = box.text)
+	if code_tone == "bad":   # refused: the next paste takes its place, not a place after it
+		box.ready.connect(func():
+			box.grab_focus()
+			box.select_all())
 	h.add_child(box)
 	var redeem := K.button("Redeem", "bp", "check", true, _redeem)
 	redeem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1855,7 +1859,7 @@ func _codes_section() -> Control:
 		note.custom_minimum_size.x = 200
 		rows.append(K.margins(note, 20, 0, 20, 14))
 	var held: Array = store.held()
-	if held.is_empty() and not store.has_pack("supporter"):
+	if not store.has_pack("supporter"):
 		# The one place the app mentions the pack before it is owned.
 		var line := K.hbox(12)
 		var l := UI.label("A code unlocks the Supporter Pack: starry clothes, a moon cradle and a new dye, for looks only. It's how you can support Critter Overlay.", 13, c.ink2, 400)

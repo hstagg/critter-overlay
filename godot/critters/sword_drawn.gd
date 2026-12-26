@@ -33,6 +33,8 @@ func _next() -> String:
 		"sword-away":
 			if face_shown != facing and wall.is_empty():
 				return "guard-turn"        # it turns round without putting it away
+			if _start_of(todo[0] if not todo.is_empty() else _aim()) == "loaf":
+				return "guard-down"        # to lie down it sits and lays the sword beside it first
 		"stand-up":
 			return "sword-up"              # it does not leave without it
 		"sit-down", "flop":

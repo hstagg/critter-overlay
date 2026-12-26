@@ -328,7 +328,9 @@ func _ready() -> void:
 	add_child(win_pool)
 	presence = Presence.new()
 	Customs.full_fn = full            # free keeps 3 homemade critters (step 3)
-	if ResourceLoader.exists(ADMIN_SCRIPT):
+	# From source, or the admin build. Asked of the build too: an exported game
+	# that has no res://admin.gd inside looks for one in the folder it runs in.
+	if (OS.has_feature("admin") or not OS.has_feature("template")) and ResourceLoader.exists(ADMIN_SCRIPT):
 		admin = load(ADMIN_SCRIPT).new(self)
 		add_child(admin)
 	var selftest := false
@@ -588,6 +590,7 @@ func _ready() -> void:
 		codes.trust(admin.TEST_KEYS)   # the test key: the admin build only
 	codes.load_file()
 	edition.codes = codes
+	print("EDITION ", edition.which())   # only now: a code's full edition needs the codes
 	economy.codes = codes
 	economy.pay_purses(codes.purses())
 	# v2.0's Seen Log comes over once, into a new Collection. It is not tied to
@@ -717,6 +720,8 @@ func _ready() -> void:
 	settings.changed.connect(_on_setting)
 	for pid in props_flag:
 		if not economy.owns(pid):
+			if Codes.pack_of(pid) != "" or not economy.sold(pid):
+				continue   # a pack's or the full edition's: a flag doesn't put it in the save
 			economy.owned.append(pid)
 		economy.props_out[pid] = {"x": props_flag[pid], "y": 1.0}
 	sync_props()
@@ -793,8 +798,7 @@ func _ready() -> void:
 		return
 	_first_critters()
 	_customs_note()
-	if edition != null and edition.fresh and edition.founder and seconds == 0.0 and demo == "":
-		founder_thanks()
+	_founder_note()
 
 
 func _welcome() -> void:
@@ -806,11 +810,18 @@ func _welcome() -> void:
 		waiting_welcome = false
 		_first_critters()
 		_customs_note()
+		_founder_note()
 		if open_settings_too:
 			open_settings("home"))
 	w.open(self)
 	if welcome == "tour":
 		_welcome_tour(w)
+
+
+func _founder_note() -> void:
+	# After the welcome too: everybody coming straight from v2.0 gets that first.
+	if edition != null and edition.fresh and edition.founder and seconds == 0.0 and demo == "":
+		founder_thanks()
 
 
 func founder_thanks() -> void:
@@ -922,7 +933,7 @@ func _decide_edition() -> void:
 	edition.path = _beside(esave, "edition")
 	if edition.path == "user://edition.json":
 		edition.decide(["user://settings.json", esave, "user://codes.json"], ["user://custom", Customs.v2_dir()],
-			not _v2_settings().is_empty(), VERSION)
+			not _v2_settings().is_empty() or FileAccess.file_exists(_v2_file()), VERSION)   # damaged too, as with v3's
 	else:
 		var saves := [esave, _beside(esave, "codes")]
 		if settings_path != "":
@@ -931,12 +942,15 @@ func _decide_edition() -> void:
 		if custom_v2_dir != "":
 			dirs.append(custom_v2_dir)
 		edition.decide(saves, dirs, false, VERSION)
-	print("EDITION ", edition.which())
 
 
 static func _v2_settings() -> Dictionary:
+	return Settings.read_v2(_v2_file())
+
+
+static func _v2_file() -> String:
 	# v2.0 kept its settings in %APPDATA%\CritterOverlay\settings.json.
-	return Settings.read_v2(OS.get_environment("APPDATA").path_join("CritterOverlay").path_join("settings.json"))
+	return OS.get_environment("APPDATA").path_join("CritterOverlay").path_join("settings.json")
 
 
 func _first_critters() -> void:
@@ -1238,7 +1252,7 @@ func _pick_species(tier := "common") -> String:
 	# A built species that is switched on, unless one was asked for. A Common
 	# follows how often each visits (Settings > Critters); a Rare or better
 	# is any of them, evenly (economy.pick_species). "" when none are on.
-	if species_fixed:
+	if species_fixed and not Species.meetable([species], full()).is_empty():
 		return species
 	# A treat calls its species next (Shop > Treats).
 	while economy != null and not economy.treats.is_empty():
