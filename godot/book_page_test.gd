@@ -356,8 +356,19 @@ func _initialize() -> void:
 	check(press("Watch again"), "those who did it can be watched")
 	await come()
 	check(book.stage.stands[0].species == "hedgehog" and not book.stage._shade and book.by == {"critter": "squirrel"}, "and it is the hedgehog that comes")
+	# Another does the same on the desk meanwhile: the scene is watched to its end first.
+	var watched = book.stage
+	await process_frame
+	if not watched.playing:
+		watched.play()
 	eco.record_page("move:nap", ["squirrel:common"], 0)
-	w.rebuild(false)
+	book._on_kept("move:nap", "who")
+	book.tend(0.1)
+	check(book.stage == watched and not book._stale.is_empty(), "another kind at the page being watched does not break into its scene")
+	watched.playing = false
+	book.tend(0.1)
+	await come()
+	check(book.stage != watched and book._stale.is_empty(), "the page has it once that is over")
 	await come()
 	check(book.stage.stands[0].species == "squirrel" and not book.stage._shade and not says("Not by a squirrel yet") and says("Albino hedgehog"), "once it has, a squirrel clicked is a squirrel shown")
 	check(says("It can fill %d pages: 1 done" % list_rows()), "and its count goes up")

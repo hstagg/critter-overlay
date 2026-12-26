@@ -822,7 +822,7 @@ func _card(p: Dictionary, wide: float, now := false) -> Button:
 	var times := int(seen()[p.id].get("count", 1)) if got else 0
 	var says := UI.label("Full edition" if shut else _not_by(by.critter) if got and not did else "Seen %d time%s" % [times, "" if times == 1 else "s"] if got else "Not seen yet", 12, c.acc_ink if shut else c.ink2, 600)
 	under.add_child(says)
-	if got and seen()[p.id].get("new", false) == true:
+	if did and seen()[p.id].get("new", false) == true:
 		under.add_child(_new_chip())
 	v.add_child(under)
 	b.add_child(v)
@@ -873,7 +873,7 @@ func _small_card(p: Dictionary, got: bool, shut: bool) -> Button:
 		mark.position = Vector2(SMALL.x - 12, _tall - 22)
 		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(mark)
-	if got and not on and seen()[p.id].get("new", false) == true:
+	if did and not on and seen()[p.id].get("new", false) == true:
 		name.max_lines_visible = 1
 		var chip := _new_chip()
 		chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

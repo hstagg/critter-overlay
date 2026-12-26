@@ -179,8 +179,8 @@ func _focus_again(body: Control, key: String, ring: bool) -> void:
 		to.grab_focus(not ring)
 
 
-func _on_kept(page: String, _how: String) -> void:
-	_stale[page] = true
+func _on_kept(page: String, how: String) -> void:
+	_stale[page] = _stale.get(page, true) and how == "who"   # whether it can wait
 	if page == id and w.page == "book" and here.call():   # they are looking at it: no note of it (book_watch.gd asks before tend() comes round)
 		seen()[page]["new"] = false
 
@@ -190,7 +190,7 @@ func tend(delta: float) -> void:
 	# What was seen on the desk meanwhile: the front counts it, an empty list may
 	# not be empty any more, its own page fills in; any other only changes the
 	# list. Once, however many came, and not in the middle of the scene that did it.
-	if not _stale.is_empty():
+	if not _stale.is_empty() and not (_stale.get(id, false) and is_instance_valid(stage) and stage.playing):   # another kind at the page they are watching: once its scene is over
 		if id in ["", NONE] or _stale.has(id):
 			_behind = not here.call()
 			w.rebuild()
@@ -1284,7 +1284,7 @@ func _done_by(p: Dictionary) -> Control:
 		var at := Control.new()   # a still swaps itself for its picture, which keeps this place
 		at.custom_minimum_size = Vector2(minf(38.0, 400.0 / all.size()), 34)
 		at.tooltip_text = Collection.species_name(sp) if Book.did(seen(), p.id, sp) else _not_by(sp)
-		var view := CritterView.make(sp, 44, 34, 0.3, "sit", false, -1, [], true, {}, _colour(sp))
+		var view := CritterView.picture(sp, 44, 34, 0.3, [], _colour(sp))   # kept: there at once on the next page
 		view.position.x = (at.custom_minimum_size.x - 44) / 2
 		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if not Book.did(seen(), p.id, sp):

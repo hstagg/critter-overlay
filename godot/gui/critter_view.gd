@@ -33,7 +33,7 @@ var _later := Callable()      # a picture waiting its turn: builds its critter
 var _turn := false            # it has its turn (_drawing)
 
 
-static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array = []) -> Control:
+static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array = [], variant := "") -> Control:
 	# A critter sitting, drawn once and left: the Shop's tiles. Drawing one
 	# costs a rig, a viewport and a read back from the graphics card, and its
 	# picture only shows three frames later. Settings builds its page again
@@ -46,12 +46,13 @@ static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array =
 	# Built and drawn all at once they held every critter still, and the
 	# memory each needs while it is drawn was needed for them all together.
 	var Customs = load("res://customs.gd")
-	var key := str([Customs.tex_key(species), Customs.all.get(species, {}).get("size", 1.0), w, h, scale, wear])
+	var key := str([Customs.tex_key(species), Customs.all.get(species, {}).get("size", 1.0), w, h, scale, wear, variant, Species.swapped.has(species)])
 	if _stills.has(key):
 		return _still_of(_stills[key], Vector2(w, h))
 	var v = load("res://gui/critter_view.gd").new()
 	v.still = true
 	v._key = key
+	v.variant = variant
 	v._size(w, h)
 	v._later = v._build.bind(species, w, h, scale, "sit", false, -1, wear, {})
 	return v
