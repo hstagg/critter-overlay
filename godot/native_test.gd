@@ -53,6 +53,7 @@ func _init() -> void:
 	var front: Dictionary = n.front_window()
 	check(front.is_empty() or (front.has("id") and front.has("own") and front.has("shell") and front.has("fills") and front.screen is Rect2i),
 		"front_window: empty, or the window in front with its screen")
+	check(n.taskbar() != 0 and n.taskbar() == n.taskbar(), "taskbar: found, and the same window each time")
 	check(not n.window_fills(0, Rect2i(0, 0, 1280, 720)), "window_fills: no such window fills no screen")
 	check(not n.frame_window(0), "frame_window: no such window, no frame")
 	check(not n.window_command(0, 0), "window_command: no such window, nothing done")
