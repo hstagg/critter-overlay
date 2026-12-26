@@ -49,6 +49,7 @@ const Fixtures := preload("res://critters/kit/fixtures.gd")
 const Palette := preload("res://gui/palette.gd")
 const K := preload("res://gui/controls.gd")
 const Collection := preload("res://gui/collection.gd")
+const CritterView := preload("res://gui/critter_view.gd")
 const Critter := preload("res://critters/critter.gd")
 
 const KEPT := "res://test_data/ui_kept.json"
@@ -130,6 +131,7 @@ class StubGame extends Node:
 	var gift := "Next gift in 5 min"
 	var said := []
 	var studio := []
+	var dressed := []                  # who was last dressed, and in what
 	var settings_win: Window
 	func admin_on() -> bool:
 		return with_admin
@@ -165,8 +167,9 @@ class StubGame extends Node:
 		said.append("toggle_pause")
 	func preview_sound(_sp: String) -> void:
 		said.append("preview_sound")
-	func set_worn(_sp: String, _items: Array) -> void:
+	func set_worn(sp: String, items: Array) -> void:
 		said.append("set_worn")
+		dressed = [sp, items]
 	func set_dye(_sp: String, _id: String, _dye: String) -> void:
 		said.append("set_dye")
 	func put_out(_pid: String, _out: bool) -> void:
@@ -820,6 +823,39 @@ func _initialize() -> void:
 		mine_card.pressed.emit()
 		check(w.page == "my_critters" and pages.my.view == "detail" and pages.my.selected == lilac, "and it opens that critter in My critters: %s, %s" % [w.page, pages.my.view])
 	await process_frame
+	# Its Open the Shop dresses that critter. The Shop knew only the game's
+	# own and showed the kitten instead (found 2026-12-24).
+	reset()
+	pages.my.view = "detail"
+	pages.my.selected = lilac
+	w.go("my_critters")
+	button("Open the Shop").pressed.emit()
+	var on_stage: Callable = func() -> Array:   # who is drawn on the page, the dressing room's first
+		return w._body.find_children("*", "SubViewportContainer", true, false).filter(func(v): return v is CritterView and v.critter != null and not v.is_queued_for_deletion()).map(func(v): return v.critter.species)
+	check(w.page == "shop" and on_stage.call()[0] == lilac, "a homemade critter's Open the Shop dresses it: %s" % [on_stage.call().slice(0, 1)])
+	check(on_stage.call().all(func(s): return s == lilac), "and every tile drawn so far is of it: %s" % [on_stage.call()])
+	check(button("Lilac") != null and button("Kitten") != null, "its name stands with the others who can be dressed")
+	pages.shop_try = item
+	eco.owned = [item]
+	w.rebuild()
+	game.dressed = []
+	button("Wear it").pressed.emit()
+	check(game.dressed == [lilac, [item]], "and Wear it puts the thing on that critter: %s" % [game.dressed])
+	await process_frame
+	button("Kitten").pressed.emit()
+	check(on_stage.call()[0] == "kitten" and button("Lilac") != null, "the kitten can be picked, and Lilac is still there to go back to")
+	await process_frame
+	var cat := Customs.add_folder(Fixtures.pixel_cat(ROOT.path_join("src/cat")))
+	w.rebuild()
+	button(str(Customs.all[cat].name)).pressed.emit()
+	check(on_stage.call() == [cat] and texts.call().any(func(t): return t.begins_with("Its head isn't marked")), "one drawn frame by frame with no head marked is told why there is nothing for it")
+	await process_frame
+	check(button(str(Customs.all[sticker].name)) == null, "a picture, which can never wear anything, is not listed")
+	for gone in [sticker, "custom:deleted"]:
+		w.selected_species = gone
+		w.rebuild()
+		check(on_stage.call()[0] == "kitten", "come to with one it can't dress (%s), it is the kitten" % gone)
+		await process_frame
 	# What was every critter's is in Settings.
 	reset()
 	w.go("focus")
