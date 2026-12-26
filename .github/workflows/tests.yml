@@ -105,9 +105,18 @@ jobs:
           $t = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($pck))
           foreach ($n in "admin.gdc", "admin_page.gdc") { if ($t.Contains($n)) { throw "The player pack carries $n" } }
           if ($t.Contains("test_data/")) { throw "The player pack carries test fixtures (test_data/)" }
-          # The folder the player's saves are in. Tests move theirs (user_folder.gd), and an export must never pick that up.
-          if ($t.Contains("Critter Overlay tests")) { throw "The player pack keeps its saves in the tests' folder" }
           foreach ($n in "main.gdc", "fonts/Fredoka-OFL.txt", "licenses/godot-cpp.txt") { if (-not $t.Contains($n)) { throw "The player pack is missing $n" } }
+
+      - name: The player pack keeps the player's save folder
+        shell: pwsh
+        run: |
+          # Tests move theirs (godot/user_folder.gd) by a project setting, which an export writes into the game.
+          $pcks = @(Get-ChildItem "$env:RUNNER_TEMP\*.pck")
+          if (-not $pcks) { throw "No pack to look in" }
+          foreach ($p in $pcks) {
+            $t = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($p.FullName))
+            if ($t.Contains("Critter Overlay tests") -or $t -notmatch "custom_user_dir_name.{12}Critter Overlay\x00") { throw "$($p.Name) does not keep its saves in the usual folder" }
+          }
 
       - name: Compile the installer
         shell: pwsh
