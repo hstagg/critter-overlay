@@ -79,8 +79,14 @@ stay blank: mostly the test bench's doing (one player's frozen window kept the
 next one's pictures waiting), but a picture taken while no window was being drawn
 would have been kept empty, and no longer is.
 
-**Heard and left.** A critter's count is of pages it can be in that anybody has
-filled in: the save has who earned a page's stamp, not everybody who did it.
+**Who did it.** A critter's count was of pages it can be in that anybody had
+filled in: the save had who earned a page's stamp, not everybody who did it. The
+developer's answer (26 December): the Book remembers. A page keeps every kind that
+has done it (`by`, economy.gd `record_page`; a save from before has those of its
+stamp). A critter's count is what it did itself; in its own list a page only others
+have done is its shadow, "Not by a kitten yet", and Watch again brings those who
+did it; an open page shows everyone who has done it and the shadows of those still
+to come. No berries for it. Free is not shown who it can never meet.
 
 The other three are on the Admin page (Behaviour Book, Layout). The cards and the
 ticks are left out of a player's build; the open book is what the album is built

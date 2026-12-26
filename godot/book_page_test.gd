@@ -130,7 +130,7 @@ func _allowed(eco) -> void:
 		if f[0] == "world.rarity":
 			book.turn_to("move:nap")
 			w.rebuild(false)
-			check(says("None come while Rarity tiers are off"), "no better stamp is promised")
+			check(says("No better stamps come while Rarity tiers are off"), "no better stamp is promised")
 		s.set_value(f[0], was)
 	var tuned: bool = s.tuning   # tier ranges are the admin build's
 	s.tuning = true
@@ -306,7 +306,7 @@ func _initialize() -> void:
 	check(says("1 of %d pages seen" % all) and says("New  1"), "the front counts it, and has it as new")
 	check(press("Friends and rivals"), "its chapter opens")
 	check(book.id == "pair:near_miss", "at the new page: %s" % book.id)
-	check(says("Calico kitten, Rabbit") and says("Watch again") and says("A Snow kitten would earn this page an Epic stamp. So would two Rare critters."), "a seen page: who, watch again, what next")
+	check(says("Calico kitten, Rabbit") and says("Watch again") and says("For an Epic stamp: a Snow kitten, or two Rare critters."), "a seen page: who, watch again, what next")
 	check(not eco.book["pair:near_miss"].new, "looked at, it is new no more")
 	check(is_instance_valid(book.stage) and book.stage.playing, "and its scene plays")
 	check(w.overflow() == 0, "a page fits (%d over)" % w.overflow())
@@ -333,7 +333,7 @@ func _initialize() -> void:
 	check(list_rows() == Book.find(eco.book, {"critter": "rabbit"}).size(), "every page it can be in, a line each")
 	var part := Book.find(eco.book, {"critter": "rabbit", "chapter": "tricks"})
 	check(part.size() < Book.find(eco.book, {"chapter": "tricks"}).size() and book._heading("tricks").ends_with("%d of %d" % [part.filter(func(p): return eco.book.has(p.id)).size(), part.size()]), "a chapter's count over its list is of the rabbit's pages: " + book._heading("tricks"))
-	check(says("It can fill %d pages: 1 seen" % list_rows()), "and how many of them are seen")
+	check(says("It can fill %d pages: 1 done" % list_rows()), "and how many of them it has done")
 	press("Seen")
 	check(list_rows() == 1 and book.id == "pair:near_miss", "of those, the one seen")
 	# A page another critter earned is played by the one whose list it is in.
@@ -346,11 +346,24 @@ func _initialize() -> void:
 	book.by = {"critter": "squirrel"}
 	w.rebuild(false)
 	await come()
-	check(book.stage.stands[0].species == "hedgehog", "but one never met stays unmet: whoever earned the page shows")
+	check(book.stage.stands[0].species == "squirrel" and book.stage._shade and says("Not by a squirrel yet"), "a page only others have done is its shadow still")
 	eco.collection["squirrel:common"] = {"count": 1, "first": 1766000000}
 	w.rebuild(false)
 	await come()
-	check(book.stage.stands[0].species == "squirrel" and says("Albino hedgehog"), "a squirrel clicked is a squirrel shown, and the stamp says who earned it")
+	check(book.stage.stands[0].species == "squirrel" and book.stage._shade and says("Albino hedgehog"), "met or not, and the stamp says who earned it")
+	check(says("Done by") and says("1 of %d" % Species.meetable(Species.DATA.keys().filter(func(sp): return Book.can_be_in(Book.page("move:nap"), sp)), w.pages._full()).size()), "with how many kinds have done it")
+	check(says("It can fill %d pages: 0 done" % list_rows()), "the squirrel's count is what it did itself")
+	check(press("Watch again"), "those who did it can be watched")
+	await come()
+	check(book.stage.stands[0].species == "hedgehog" and not book.stage._shade and book.by == {"critter": "squirrel"}, "and it is the hedgehog that comes")
+	eco.record_page("move:nap", ["squirrel:common"], 0)
+	w.rebuild(false)
+	await come()
+	check(book.stage.stands[0].species == "squirrel" and not book.stage._shade and not says("Not by a squirrel yet") and says("Albino hedgehog"), "once it has, a squirrel clicked is a squirrel shown")
+	check(says("It can fill %d pages: 1 done" % list_rows()), "and its count goes up")
+	press("Seen")
+	check(list_rows() == 1 and book.id == "move:nap", "Seen is what the squirrel has done")
+	press("All")
 	check(book._with(Book.page("pair:sniff"), ["kitten:rare", "rabbit:common"], "otter")[1] == "rabbit:common" and book._with(Book.page("pair:sniff"), ["kitten:rare", "rabbit:common"], "rabbit")[0] == "kitten:rare", "in a scene for two it takes one place, or the one it has")
 	eco.book.erase("move:nap")
 	book.by = where
@@ -525,7 +538,7 @@ func _initialize() -> void:
 			w.rebuild(false)
 			check(says(p.name) and says("best stamp it can have") and w.overflow() == 0, "%s: builds, seen (%s)" % [p.id, cast])
 	# What would better a stamp is only ever somebody who can be in the scene.
-	for ask in [["pair:near_miss", 2, "An Epic critter with a Rare one would earn this page a Legendary stamp."], ["pair:sniff", 2, "A unicorn would earn this page a Legendary stamp. So would an Epic critter with a Rare one."], ["pair:sniff", 3, "two Legendary visitors"]]:
+	for ask in [["pair:near_miss", 2, "For a Legendary stamp: an Epic critter with a Rare one."], ["pair:sniff", 2, "For a Legendary stamp: a unicorn, or an Epic with a Rare."], ["pair:sniff", 3, "two Legendary visitors"]]:
 		eco.book[ask[0]] = {"first": 1766000000, "count": 2, "best": ask[1], "cast": Book.default_cast(Book.page(ask[0])), "new": false}
 		book.turn_to(ask[0])
 		w.rebuild(false)
@@ -577,7 +590,7 @@ func _initialize() -> void:
 	# The fullest page is no taller than the rest, or the window grows a scroll
 	# bar on it and the book moves as it is turned.
 	for p in Book.pages():
-		for best in [p.points, maxi(p.points, 2)]:
+		for best in range(int(p.points), Book.best_points(p) + 1):
 			eco.book[p.id] = {"first": 1766000000, "count": 12, "best": best, "cast": Book.default_cast(p), "new": false}
 			book.turn_to(p.id)
 			w.rebuild(false)
