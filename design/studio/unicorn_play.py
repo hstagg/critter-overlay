@@ -72,7 +72,7 @@ clip('hello', act(2.8, [(0, STAND), (0.10, dict(ear_l=18.0, ear_r=18.0, wide=1.1
     (1.72, dict(hroll=8.0)), (2.24, dict(hyaw=26.0)), (2.42, dict(hroll=0.0, head=(0, 131, 61), hpitch=1.0, hip=(0, 60, -28), chest=(0, 61, 26), chest_p=0.0)), (2.54, {}), (2.8, STAND)],
     {**{f: [(0.36, 0.36 + A2, [(0.36 + 0.45 * A2, (q[0], 26 if f[0] == 'f' else 17, q[2] + (0 if f[0] == 'f' else 16)), -52), (0.36 + 0.8 * A2, (q[0], 9, q[2] + (6 if f[0] == 'f' else -5)), -16)])] for f, q in ((f, STAND[f]) for f in ('fl', 'bl', 'br'))},
      'fr': [(0.36, 0.36 + A2, [(0.36 + 0.45 * A2, (-12, 23, 29), -52), (0.36 + 0.8 * A2, (-12, 8, 35), -16)]),
-            (1.54, 2.48, [(1.68, (-13, 40, 50), -66), (1.80, (-15, 60, 63), -8), (1.93, (-15, 48, 55), -62), (2.06, (-15, 61, 63), -6), (2.18, (-14, 48, 54), -62), (2.32, (-12, 20, 40), -56)])]},      # one foreleg up, and two waves of it
+            (1.50, 2.58, [(1.68, (-14, 36, 56), -62), (1.86, (-17, 54, 74), -26), (2.02, (-16, 42, 66), -50), (2.18, (-17, 54, 74), -26), (2.32, (-15, 38, 60), -56), (2.45, (-13, 16, 44), -44)])]},      # one foreleg up, and two waves of it
     path=p2, lag=EARS, over=both(paws, lambda t: dict(mouth=0.14 * hold(t, 1.16, 1.5, 0.08) * math.sin(TAU * 9 * t)))), 2.8, 'stand', 'stand', fps=30, path=p2)
 
 # --- the prance: its own move. It gathers itself, rises, strikes the air, and comes down as if it were nothing ----------------------------------------
@@ -103,7 +103,7 @@ def rattled(t, T=1.7):
                 ear_wl=22 * abs(s(0.18, 1.10, 0.8)), ear_wr=22 * abs(s(0.18, 1.10, 0.8)), tside=tuple((3 + 2.2 * i) * s(0.44, 1.40, 4.4 + 0.3 * i) for i in range(9)))
 
 
-_BRACED = dict(yaw=66.0, hyaw=14.0, fl=(17, 0, 38), fr=(-17, 0, 30), bl=(19, 0, -40), br=(-19, 0, -31))
+_BRACED = dict(yaw=66.0, hyaw=11.0, fl=(17, 0, 38), fr=(-17, 0, 30), bl=(19, 0, -40), br=(-19, 0, -31))
 clip('shake_off', act(1.9, [(0, STAND), (0.20, dict(_BRACED, head=(0, 118, 60), hpitch=-8.0, hip=(0, 56, -27), chest=(0, 55, 26), **JOY)), (1.24, {}), (1.46, dict(head=(0, 141, 57), hpitch=12.0, ear_l=14.0, ear_r=14.0, hip=(0, 62, -27), chest=(0, 63, 26))), (1.62, but(STAND, head=(0, 133, 60)))
                             , (1.9, STAND)], dict(fl=[(0.04, 0.18, 6), (1.42, 1.56, 6)], fr=[(0.10, 0.22, 6), (1.54, 1.68, 6)], br=[(0.02, 0.16, 5), (1.36, 1.50, 5)], bl=[(0.08, 0.22, 5), (1.48, 1.62, 5)]), over=rattled, lag=EARS), 1.9, 'stand', 'stand', fps=30)
 
@@ -169,7 +169,7 @@ clip('land', act(1.15, [(0, AIR), (0.033, but(AIR, yaw=62.0, y=0.0, hip=(0, 58, 
                  lag=EARS), 1.15, 'air', 'stand', fps=30)
 
 # --- dizzy: the first steps of a foal ---------------------------------------------------------------------------------------------------------------------------
-SPLAY = but(STAND, yaw=62.0, hyaw=18.0, hip=(0, 53, -26), chest=(0, 53, 24), head=(0, 120, 56), hpitch=0.0, fl=(27, 0, 44), fr=(-27, 0, 32), bl=(26, 0, -40), br=(-28, 0, -28), fl_w=12.0, fr_w=12.0, bl_w=12.0, br_w=12.0, dizzy=1.0, ear_wl=26.0, ear_wr=-6.0, ear_l=-10.0, tail=(20.0, 0.0), mouth=0.2)
+SPLAY = but(STAND, yaw=62.0, hyaw=12.0, hip=(0, 53, -26), chest=(0, 53, 24), head=(0, 120, 56), hpitch=0.0, fl=(27, 0, 44), fr=(-27, 0, 32), bl=(26, 0, -40), br=(-28, 0, -28), fl_w=12.0, fr_w=12.0, bl_w=12.0, br_w=12.0, dizzy=1.0, ear_wl=26.0, ear_wr=-6.0, ear_l=-10.0, tail=(20.0, 0.0), mouth=0.2)
 
 
 def reeling(t):
@@ -262,7 +262,7 @@ clip('celebrate', seat(keys + [(land3 + 0.2, but(STAND, head=(0, 141, 57), hpitc
 
 def dance(t):
     f = (t + 0.0) % 1.0
-    p = but(STAND, yaw=56.0, hyaw=22.0, twinkle=f, mouth=0.18, ear_l=8.0, ear_r=8.0, **JOY)
+    p = but(STAND, yaw=56.0, hyaw=12.0, twinkle=f, mouth=0.18, ear_l=8.0, ear_r=8.0, **JOY)
     for n in ('fl', 'fr', 'bl', 'br'):
         q, toe = hoof('step', STEP, n, f)
         p[n], p[n + '_p'] = (q[0], q[1] * (1.75 if n[0] == 'f' else 1.35), q[2] + (0.28 * q[1] if n[0] == 'f' else 0)), toe * 1.25
