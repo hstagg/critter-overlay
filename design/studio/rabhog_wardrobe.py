@@ -1,9 +1,10 @@
 """Clothes with a front, as solids: the rabbit and hedgehog chat's share (three hoods' animals, the bonnet, the garden hat, two
-neck things and the hedgehog's own), built the way ottsq_wardrobe.py builds its share, and all of them tried on these two.
+neck things and the hedgehog's own), built the way ottsq_wardrobe.py builds its share, and everything all the chats made tried on the
+rabbit, the lop (its hanging ears) and the hedgehog.
 
-    python design/studio/rabhog_wardrobe.py turn rabbit|hedgehog OUT.png [item ...]      each item at eight turns of the head
-    python design/studio/rabhog_wardrobe.py worn rabbit|hedgehog OUT.png clip:item,item[:every] ...
-    python design/studio/rabhog_wardrobe.py fits rabbit|hedgehog                          which poses cannot wear a thing, measured
+    python design/studio/rabhog_wardrobe.py turn rabbit|lop|hedgehog OUT.png [item ...]      each item at eight turns of the head
+    python design/studio/rabhog_wardrobe.py worn rabbit|lop|hedgehog OUT.png clip:item,item[:every] ...
+    python design/studio/rabhog_wardrobe.py fits rabbit|lop|hedgehog                        which poses cannot wear a thing, measured
 
 Each builder takes a FIT, a head's measurements (ottsq_wardrobe.py says what they are); another animal needs only its own.
 A hat lies over the rabbit's ears, as it does today: they move too much to have holes cut for them. The hedgehog's head is two
@@ -11,17 +12,20 @@ thirds the size of the others', so its clothes are built for a head of their siz
 """
 import importlib
 import math
+import os
 import sys
+import types
 
 import numpy as np
 from PIL import Image, ImageDraw
 
+import flat_wardrobe as F
 import kit as K
+import kit_export as E
 import kit_out as O
 import ottsq_wardrobe as W
 from kit import rot, unit, v3
-from kit_wear import Wardrobe
-from kitten_wear import SCARF, dressed, glasses
+from kitten_wear import SCARF, glasses
 from ottsq_wardrobe import hat, loop, ring
 from rabhog_wear import ITEMS as PLAIN, worn
 
@@ -38,11 +42,11 @@ def skull(sp, k=1.0, last=0):
 
 
 FIT = dict(
-    rabbit=dict(head=skull('rabbit'), dome=((0, 0, 0), (61.5, 48.5, 50)), side=61.0, ear=-5.0, brow=24.0, perch=44.0, across=30.0, crown=48.5, neck=(29, 27, 7), chest=(29, 27, 26), tall=0.80, face=(59, 40), flat=45.0, hood=(75, 62, 61), trunk=[((0, -26, 0), (29, 27, 26)), ((0, -48, -16), (38, 38, 34))]),
-    hedgehog=dict(head=skull('hedgehog', SMALL), dome=((0, 5, -7), (62, 53, 52)), side=60.0, ear=-3.0, brow=20.0, perch=43.0, across=28.0, crown=40.0, neck=(33, 6, 6), chest=(36, 32, 34), tall=0.62, face=(57, 35), flat=40.0, hood=(81, 69, 64), k=SMALL, bare=skull('hedgehog', SMALL, 1),
-                  around=(34, 27, -20), back=100, trunk=[((0, -11, -37), (57, 49, 43)), ((0, -40, -32), (50, 46, 44))]),
+    rabbit=dict(head=skull('rabbit'), dome=((0, 0, 0), (61.5, 48.5, 50)), side=61.0, ear=-5.0, brow=24.0, band=(2, -3), blade=0.70, perch=44.0, across=30.0, crown=48.5, neck=(29, 27, 7), chest=(29, 27, 26), tall=0.80, face=(59, 40), flat=45.0, hood=(75, 62, 61), trunk=[((0, -26, 0), (29, 27, 26)), ((0, -48, -16), (38, 38, 34))]),
+    hedgehog=dict(head=skull('hedgehog', SMALL), dome=((0, 5, -7), (62, 53, 52)), side=60.0, ear=-3.0, brow=20.0, band=(7, 1), perch=43.0, across=28.0, crown=40.0, neck=(33, 6, 6), chest=(36, 32, 34), tall=0.62, face=(57, 35), flat=40.0, hood=(81, 69, 64), k=SMALL, bare=skull('hedgehog', SMALL, 1),
+                  around=(34, 27, -20), throat=dict(neck=(33, 15, 6), chest=(36, 32, 17), lie=(24, 24)), back=100, trunk=[((0, -11, -37), (57, 49, 43)), ((0, -40, -32), (50, 46, 44))]),
 )
-FIT['lop'] = {**FIT['rabbit'], 'side': 30.0, 'ear': 8.0}                  # no flaps on a cap: the ears that hang there would be cut in two by them
+FIT['lop'] = {**FIT['rabbit'], 'cap': dict(side=30.0, ear=8.0)}          # no flaps on its aviator cap: the ears that hang there would be cut in two by them
 
 
 # --- hoods: the whole head, the face looking out ----------------------------------------------------------------------------------------
@@ -185,6 +189,35 @@ def necklace(build, look, keep):
     return item
 
 
+def sweat(s, R, f):
+    """A band right round the head, with a stripe. The flat drawing is only its front: from the side it was a strip stuck on."""
+    (cx, cy, cz), r = f['dome']
+    y, out = f['brow'] + f['band'][0], f['band'][1]
+    q = math.sqrt(1 - ((y - cy) / r[1]) ** 2)
+    s.group('band', k=0.6)
+    for d in (-3.5, 3.5):
+        loop(s, 'band', ring(R, r[0] * q + out, y + d, r[2] * q + out, cz, 5), 6.5, 'band')
+    loop(s, 'band', ring(R, r[0] * q + out + 4.5, y + 1, r[2] * q + out + 4.5, cz, 5), 3.4, 'stripe')
+
+
+SWEAT = K.Look('#FFFFFF', {'stripe': '#5EA8F2'})
+
+
+def astronaut(s, R, f):
+    """ottsq_wardrobe2.py's collar, small enough to sit on these necks and shut underneath: theirs hung round a rabbit like a hoop."""
+    (cx, cy, cz), r = f['dome']
+    G = max(r[0], r[1]) + 22
+    s.group('collar', k=2)
+    s.egg('collar', R @ v3(0, cy - G * 0.76, cz), (G * 0.52, 5, G * 0.52), R, part='seal')
+    loop(s, 'collar', ring(R, G * 0.55, cy - G * 0.76, G * 0.55, cz, G * 0.05, n=23), 9, 'collar')
+    s.group('button', k=1)
+    s.egg('button', R @ v3(G * 0.30, cy - G * 0.80, cz + G * 0.49 + 8), (5.5, 5.5, 4.5), R, part='button')
+
+
+ASTRO = K.Look('#E8EEF7', {'button': '#E4505C', 'seal': '#B4BFD0'})
+PEARLS = 13                                                                     # fewer and fatter than the others wear: on these small necks theirs were all outline, a brown spring
+
+
 # --- neck ----------------------------------------------------------------------------------------------------------------------------------------
 def band(s, R, f, g='scarf', thick=9.5):
     (rx, rz, z), drop = f.get('around', (*f['neck'][:2], 2)), f['neck'][2]
@@ -205,6 +238,19 @@ def carrot_scarf(s, R, f):
 
 
 CARROT = K.Look('#F59A4A', {'leaf': '#6CC27A'}, [('#D9762B', ('scarf',), lambda q: q[:, 0] % 14 < 2.4), ('#D9762B', ('end',), lambda q: (q[:, 1] % 9 < 2.2) & (q[:, 0] < 3))])
+
+
+def capelet(s, R, f):
+    rx, rz, drop = f['neck']
+    s.group('cape', k=8)
+    for i, a in enumerate(np.linspace(-0.12, math.pi + 0.12, 9)):
+        n = v3(math.cos(a), 0, math.sin(a))
+        p, q = v3(rx * n[0], -drop, rz * n[2]), v3((rx + 17) * n[0], -drop - 33 + 5 * abs(n[0]), (rz + 9) * n[2])
+        s.limb('cape', R @ p, R @ q, 6.0, 9.0, part='cape', flat=0.6, near=R @ unit(n + v3(0, 0.3, 0.2)), rest=((-44 + 11.0 * i, 22, 0), 34))
+    s.group('collar', k=1)
+    loop(s, 'collar', ring(R, rx + 1, -drop + 1, rz + 2, 0, 5), 4.8, 'collar')
+    s.group('pin', k=1)
+    s.egg('pin', R @ v3(0, -drop - 7, rz + 11), (11, 11, 4), R, part='pin', rest=((0, 0, 0), (12, 12, 4)))
 
 
 def scarf(s, R, f):
@@ -300,14 +346,14 @@ def spectacles(D, sh, r, px, s):
         sh.alpha_composite(big.resize(sh.size, Image.LANCZOS))
 
 
-class Clothes(Wardrobe):
+class Clothes(W.Own):
     back = 999                                                           # a neck behind so many degrees of turned head is hidden by the quills
 
     def lay(self, name, sh, r, box, zoom, at=(0, 0)):
         """As kit_wear's, but the end of a scarf lies on the floor and does not go through it."""
         if self.items[name]['kind'] == 'neck' and ('neck' not in r or abs(r['head'][4]) > self.back):      # no neck: a shut ball
             return None
-        if self.items[name]['kind'] != 'neck' or not any(f[3] for f in r['feet'].values()):
+        if self.items[name]['kind'] != 'neck' and name != 'astronaut_helmet' or not any(f[3] for f in r['feet'].values()):
             return super().lay(name, sh, r, box, zoom, at)
         layer = Image.new('RGBA', sh.size)
         super().lay(name, layer, r, box, zoom, at)
@@ -320,34 +366,133 @@ class Clothes(Wardrobe):
         sh.alpha_composite(layer)
 
 
+def chinned(it):
+    """The hedgehog's chin is right on its neck: it hides the far side of a ring there, which looked like a plate held under it."""
+    def scene(R, first=it['scene']):
+        s, keep = first(R)
+        s.group('chin', k=1)
+        s.egg('chin', R @ v3(0, 14, -8), v3(37, 26, 22), R)
+        return s, keep
+    more = {k: [chinned(q) for q in it[k]] for k in ('shapes', 'ends', 'down') if k in it}
+    return dict(it, scene=scene, **more, **({'low': chinned(it['low'])} if 'low' in it else {}))
+
+
+def real(fit):
+    """A FIT in the critter's own units."""
+    k = fit.get('k', 1.0)
+    return dict(fit, dome=tuple(tuple(k * v for v in q) for q in fit['dome']), crown=k * fit['crown'])
+
+
+def theirs(fit):
+    """What the other three chats made as solids, from these measurements alone."""
+    import duckling_wardrobe
+    import ottsq_wardrobe2 as two
+    import pu_wardrobe
+    f = dict(fit, **{'tuft': 0.0, 'hair': 0.0, **fit.get('throat', {})})
+    out = {n: it(f) for n, it in two.ITEMS.items()}
+    out.update({n: m.ITEMS[n](f) for m, names in ((pu_wardrobe, W.PU), (duckling_wardrobe, W.DUCK)) for n in names})
+    out.update({n: W.standing(out[n], f) for n in ('santa_hat', 'moon_nightcap')})
+    out.update({n: pu_wardrobe.walking_away(out[n], gone) for n, gone in dict(bandana=('point',), necktie=('blade', 'knot')).items()})
+    f = {**f, 'trunk': fit['trunk']}
+    out['pearl_necklace'] = necklace(duckling_wardrobe.beads(PEARLS, 9.4, ['pearl']), K.Look('#F3ECFA', {}, [('#FFFFFF', None, duckling_wardrobe.SHINE(9.4))]), ['b%d' % i for i in range(PEARLS)])(f)
+    out['astronaut_helmet'], out['sweatband'] = hat(astronaut, ASTRO, ['collar', 'button'])(f), hat(sweat, SWEAT, ['band'])(f)
+    out['cowboy_hat'] = pu_wardrobe.brim(out['cowboy_hat'], f)
+    if 'throat' in fit:                                                  # quills down its back: a cape goes over its shoulders and stops there, as today's
+        out['star_cape'] = necklace(capelet, two.CAPE, ['cape', 'collar', 'pin'])({**f, 'trunk': fit['trunk']})
+        out = {n: chinned(it) if it['kind'] == 'neck' else it for n, it in out.items()}
+    return out
+
+
 def wardrobe(sp, names=None):
-    fit = FIT[sp]
-    make = lambda n: smaller(ITEMS[n](fit), fit['k']) if 'k' in fit else ITEMS[n](fit)
-    w = Clothes({**PLAIN.get(sp, PLAIN['rabbit']), 'glasses': dict(kind='face', draw=spectacles), **{n: make(n) for n in names or FOR.get(sp, FOR['rabbit'])}})
-    w.back = fit.get('back', w.back)
+    """names: only these of the solid things, and none of the flat drawings."""
+    import ottsq_wardrobe2 as two
+    fit, kind = FIT[sp], 'rabbit' if sp == 'lop' else sp
+    items = theirs(fit)
+    items.update({n: ITEMS[n]({**fit, **fit.get('cap', {})} if n == 'aviator_cap' else fit) for n in FOR[kind]})
+    items = {n: it for n, it in items.items() if not names or n in names}
+    items.update({f'{n}-{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('shapes', ()))})
+    if 'k' in fit:
+        items = {n: smaller(it, fit['k']) for n, it in items.items()}
+    if 'astronaut_helmet' in items:
+        items['astronaut_helmet+'] = two.glass(real(fit))
+    w = Clothes({**PLAIN.get(sp, PLAIN['rabbit']), 'glasses': dict(kind='face', draw=spectacles), **items, **({} if names else {n: it for n, it in F.items(kind, real(fit)).items() if n not in items})})
+    w.back, w.floor, w.lows, w.middles = fit.get('back', w.back), -999.0, {}, {}
     return w
+
+
+LEVEL = ('stand', 'back', 'bound', 'tuck', 'crouch', 'flat', 'nap', 'loaf', 'walking', 'bow')      # on all fours in these
+
+
+def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
+    """kit_export.py's: what hangs from the neck is cut level with the floor while it has a foot on it, so it lies there; none on a shut ball, nor where the quills hide it."""
+    r, c = rs[k], mod.CLIPS[clip]
+    if clip not in wd.lows:                                              # first, or ottsq_wardrobe.py works it out and wants a neck in every picture
+        flat = lambda pose: 'stand' if pose in LEVEL or pose is None else 'sit'
+        at = [q for q in rs if 'neck' in q]
+        lv = iter(W.level(types.SimpleNamespace(a=flat(c.a), b=flat(c.b)), at))
+        wd.lows[clip] = dict(level=[next(lv) if 'neck' in q else 0 for q in rs], floor=[False] * len(rs), ends=[0] * len(rs))
+    if wd.items[n]['kind'] != 'neck':
+        low = -5 if n.startswith(('astronaut', 'monocle')) and any(f[3] for f in r['feet'].values()) else None      # its collar, and the end of the chain, are on the floor before its chin is
+        return (*W.hung(wd, n, mod, clip, k, rs, left, zoom), E.ON, low)
+    if 'neck' not in r or abs(r['head'][4]) > wd.back:
+        return None
+    if mod.SPECIES == 'hedgehog':                                        # asleep its neck is on the floor, and a row of pearls would be under it
+        if (clip, left) not in wd.lows:
+            wd.lows[clip, left] = [dict(q, neck=[q['neck'][0], max(q['neck'][1], 13.0), *q['neck'][2:]]) if 'neck' in q else q for q in rs]
+        rs = wd.lows[clip, left]
+        r = rs[k]
+    m, r = W.hung(wd, n, mod, clip, k, [q if 'neck' in q else rs[k] for q in rs], left, zoom)
+    return m, r, E.ON, -5 if any(f[3] for f in r['feet'].values()) else None
+
+
+def dressed(wd, clip, k, rs, box, zoom=3, wear=('scarf',), look='common', mod=None, left=False):
+    """Frame k with these on, by the rules the game has. left: the picture will be shown mirrored."""
+    r, kind = rs[k], 'rabbit' if mod.SPECIES.startswith('rabbit') else 'hedgehog'
+    K.size(r['px'] / 0.75)
+    s = K.PX * zoom
+    sh = Image.new('RGBA', (int((box[2] - box[0]) * s), int((box[3] - box[1]) * s)))
+    O.paste(sh, O.frame_png(mod, clip, k, look, zoom), r, box, zoom)
+    pieces = {**W.names(wd, kind), 'hat': ['hat']}
+    for n in wear:
+        turn = left and n in SIDED + F.sided(kind)
+        for q in pieces[n]:
+            got = hung(wd, q, mod, clip, k, [W.mirrored(e) if 'neck' in e else e for e in rs] if turn else rs, turn, zoom)
+            if got is None:
+                continue
+            sh = W.FLIP(sh) if turn else sh
+            wd.lay(got[0], sh, got[1], (box[0] - sh.width / s - 2 * box[0], box[1], -box[0], box[3]) if turn else box, zoom)
+            sh = W.FLIP(sh) if turn else sh
+    over = O.out_dir(mod, 'frames', look, clip, f'x{zoom}') + f'/{k:03d}-over.png'
+    if os.path.exists(over):
+        O.paste(sh, Image.open(over).convert('RGBA'), r, box, zoom)
+    return sh
+
+
+SIDED = W.SIDED + ('garden_hat', 'carrot_scarf', 'flower_bonnet', 'quill_apple', 'autumn_leaves', 'alice_band')
 
 
 # the head face on, a little to each side, as it walks, side on and from behind, from the clips there are
 VIEWS = dict(rabbit=[('sit-rest', 0), ('sit_and_look', 12), ('sit_and_look', 26), ('stand-rest', 0), ('turn', 15), ('walk-away-threequarter', 6), ('walk-away', 4), ('nap', 0), ('celebrate', 16)],
              hedgehog=[('sit-rest', 0), ('sit_and_look', 12), ('sit_and_look', 26), ('stand-rest', 0), ('turn', 12), ('walk-away-threequarter', 6), ('walk-away', 4), ('nap', 0), ('hello', 12)])
+VIEWS['lop'] = VIEWS['rabbit']
+CLIPS_OF = lambda sp, m='_clips': importlib.import_module('rabbit_lop' if sp == 'lop' and m == '_clips' else sp + m)
 BOX = lambda b, up=40: (b[0] - 26, b[1] - 4, b[2] + 26, b[3] + up)
 
 
 def turned(sp, names, path):
-    mod, wd, rows = importlib.import_module(sp + '_clips'), wardrobe(sp, [n for n in names if n in ITEMS]), []
-    for n in names:
-        at = [(clip, k, O.recs(mod, clip)) for clip, k in VIEWS[sp]]
-        with O.gate(quiet=True):                                         # one turn at the gate for the nine of them
-            ims = [W.half(dressed(wd, clip, k, rs, BOX(O.view([rs[k]], 3)), wear=(n,), mod=mod)) for clip, k, rs in at]
-        rows.append((n.replace('_', ' '), ims))
-        print(n, flush=True)
+    mod, wd, rows = CLIPS_OF(sp), wardrobe(sp), []
+    at = [(clip, k, O.recs(mod, clip)) for clip, k in VIEWS[sp]]
+    for i in range(0, len(names), 5):
+        with O.gate(quiet=True):                                         # one turn at the gate for five things
+            for n in names[i:i + 5]:
+                rows.append((n.replace('_', ' '), [W.half(dressed(wd, clip, k, rs, BOX(O.view([rs[k]], 3)), wear=(n,), mod=mod)) for clip, k, rs in at]))
+                print(n, flush=True)
     return W.worn_sheet(rows, path, 1500)
 
 
 def worn_in(sp, asks, path):
     names = {i for a in asks for i in a.split(':')[1].split(',')}
-    mod, wd, rows = importlib.import_module(sp + '_clips'), wardrobe(sp, [n for n in names if n in ITEMS]), []
+    mod, wd, rows = CLIPS_OF(sp), wardrobe(sp), []
     for a in asks:
         clip, items, every = (a.split(':') + ['3'])[:3]
         rs = O.recs(mod, clip)
@@ -358,7 +503,7 @@ def worn_in(sp, asks, path):
 
 def every(sp, wear, folder, tag):
     """Every clip of its own and of its scenes in these things, nine pictures of each."""
-    wd, page, rows = wardrobe(sp, [n for n in wear if n in ITEMS]), 0, []
+    wd, page, rows = wardrobe(sp), 0, []
     for m in (sp + '_clips', sp + '_scenes'):
         mod = importlib.import_module(m)
         for n in mod.CLIPS:
