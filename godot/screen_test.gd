@@ -6,7 +6,8 @@ extends SceneTree
 ##   - the list Settings offers, the others named by where they are;
 ##   - a critter moved to another screen stands as far across and down it;
 ##   - main.gd asks for the critters' screen in one place, measures it again
-##     once the settings are read, and again when the choice changes.
+##     once the settings are read, and again when the choice changes;
+##   - when Windows has no screen for a moment, the last one stands.
 ## The move itself needs two real screens: the Admin page's "Critters live on
 ## the screen chosen" row is the check for that.
 ## Run: godot --headless --path godot --script res://screen_test.gd
@@ -65,6 +66,18 @@ func _init() -> void:
 	check(loaded > 0 and ready.find("_measure_screen()", loaded) > loaded, "it is measured again once the settings are read")
 	check(body_of(src, "func _on_setting(key: String) -> void:").contains("if key == \"world.screen\":\n\t\t_check_screen()"), "and when the choice changes")
 	check(body_of(src, "func _check_screen() -> void:").contains("_redraw_all(from if screen_rect.position != was else Rect2())"), "moving screen, everyone is carried across")
+
+	# No screen at all, as Windows can say for a moment (seen on the test VM).
+	# The headless display has none either. The last screen stands: measured as
+	# nothing, the work area was a point, and everyone out was put in the top
+	# left corner.
+	check(DisplayServer.get_screen_count() == 0, "the headless display has no screen")
+	var m = Main.new()
+	m.screen_rect = wide
+	m.area = from
+	m.ui_scale = 1.5
+	check(not m._measure_screen() and m.screen_rect == wide and m.area == from and m.ui_scale == 1.5, "with no screen the last one stands: %s, %s, %s" % [m.screen_rect, m.area, m.ui_scale])
+	m.free()
 
 	print("SCREEN TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(0 if fails == 0 else 1)
