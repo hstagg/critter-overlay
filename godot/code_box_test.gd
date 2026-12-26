@@ -32,6 +32,7 @@ class Game extends Node:
 
 class Win extends Window:
 	var main: Node
+	var page := "home"                # as settings_window.gd has it: the Behaviour Book's page asks
 	var pages: RefCounted
 	var section: Control
 	func rebuild(_keep := true) -> void:

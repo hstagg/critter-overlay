@@ -180,6 +180,7 @@ func _build(name: String, cast: Array, w: int, h: int, for_two: bool) -> void:
 				scene = own
 	pairs.frequency = 0.0           # it starts no pair of its own
 	pairs.logs = false
+	pairs.after = false
 	stretch = true
 	custom_minimum_size = Vector2(w, h)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -395,6 +396,7 @@ func play() -> void:
 		if is_instance_valid(bo[0]):
 			bo[0].critter.cruise = bo[2]   # running off no longer
 	pairs.bolts.clear()
+	pairs.afters.clear()
 	for st in stands:
 		# Whatever it was in the middle of, a waking stretch included.
 		st.critter.dozing = false
