@@ -58,7 +58,7 @@ walking 79 px, walk 91 px wide. Every pixel figure below uses these.
 |---|---|---|
 | 1 | On the ground it alternates runs of leaps with upright, ears-up stops, sniffing the air [1][2]. | Two speeds only: going and stopped. Never a steady trudge. Starts in 0.25 s, stops in 0.15 s, then *holds still*. |
 | 2 | Pausing while moving seems to serve watching for danger, in squirrels [3]. Chipmunk head-up pauses are about 0.4 s [3]. | Each stop has a reason: head comes up, eyes look, one tail flick. Shortest hold 0.4 s. |
-| 3 | It bounds and half-bounds: hind feet together, fore feet one after the other [4][5]. Hind prints land ahead of and outside the fore prints [6]. | The dash is a half-bound. Hind feet swing *outside* the fore paws. No trot, no alternating legs. |
+| 3 | It bounds and half-bounds: hind feet together, fore feet one after the other [4][5]. Hind prints land ahead of and outside the fore prints [6]. | The dash is a full bound, both pairs working (6.1). Hind feet swing *outside* the fore paws. No trot, no alternating legs. |
 | 4 | In small mammals' bounding gaits the spine bends in the up-down plane; that supplies about half the hind step [7]. | The body visibly bunches and stretches: arch +38 gathered, -12 stretched. Legs are tiny, so the back does the work. |
 | 5 | The tail balances, steers, signals and can cover the body [1][2]. It is flexible in nearly every plane [1]. | The tail is never still for the same reason as the body: it always arrives late (section 4). |
 | 6 | Tail signals: a small controlled arc (a "twitch") for many occasions, a bigger whip (a "flag": arc, circle, squiggle), linked with ground threats [8]. | Two sizes of flick. Small: `freeze_flick`, `tail_swish`. Big: `chitter`, `bump`. |
@@ -806,6 +806,17 @@ C dips to .46 at 0.30 s as the fore paws take the weight.
 ## 6. The gaits
 
 ### 6.1 The dash
+
+**As drawn now: a full bound** (`dash()` in `squirrel_clips.py`). The first drawing, a half-bound at a 30 px stride, read as "only the back legs are moving". What follows this
+paragraph was that plan, and is kept for its sources. The bound was stepped through picture by picture in film of a real squirrel ("Squirrel, snow and nut", Wikimedia
+Commons, 26.0 to 27.7 s, about 0.36 s a bound):
+
+- Both hind feet push together, chest high and rump low; one flight, stretched, fore paws reaching ahead and hind legs trailing.
+- Both fore paws land together on straight legs, rump higher than the chest, and stay down while the hind legs are still behind.
+- The back arches and the hind feet land ahead of where the fore paws were. The tail goes against the rump, about a beat late.
+
+Ours: 12 pictures, 0.40 s a bound, 111 px/s as drawn. In pictures, hind feet down 11.5 to 5, in the air 6 and 7, fore paws down 8 to 10. The far foot of each pair is a third of
+a picture behind the near one. `speed_range` in `squirrel_drawn.gd` is about 9% either side of the drawn speed.
 
 A half-bound: hind feet nearly together, fore feet clearly one after the other. One stride = one cycle.
 

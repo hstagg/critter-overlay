@@ -1,6 +1,6 @@
 """The squirrel as soft solids: a pose (a flat dict of numbers) in, a kit.Scene out. (kit.md has the rules.)
 
-Its measurements are today's drawing's (studio round 2, option 2): a wide head 154 across stuffed cheeks, on a small body
+Its measurements are today's drawing's (studio round 2, option 2): a wide head 147 across stuffed cheeks, on a small body
 and slim arms, with tufted ears. The tail is a deep-furred tube as long as the rest of it, and as thick as the body.
 
 A pose's places are in its own frame (X screen right when it faces us, Y up, Z forward), turned by `yaw`. The head's turn
@@ -20,6 +20,8 @@ from otter_model import along, leg, turnaround
 
 SKULL = v3(76, 52, 50)
 HEAD_SHARE = 0.6                                                               # of the head fix (K.skull)
+CHEEK, CHIN = (31, -10, 38, 29, 36), (0, -20, 0, 44, 32, 32)                 # place and half sizes. Widest at the eyes and tapering to the chin, as today's: with
+                                                                           # the cheeks alone, (36, -15, 40, 34, 38), the head was full to its foot and looked chubby face-on
 EYES = (28, 3, 14.6, 16.4)
 NOSE = [(-6.4, -14.6), (0, -12.4), (6.4, -14.6), (3.8, -20.2), (0, -21.8), (-3.8, -20.2)]
 MOUTH = [[(-8.4, -28.6), (-6.8, -31.4), (-4.2, -32.6), (-1.6, -31.6), (0, -29)], [(0, -29), (1.6, -31.6), (4.2, -32.6), (6.8, -31.4), (8.4, -28.6)]]
@@ -111,14 +113,16 @@ def model(p):
         s.limb('tail', W(q), W(q2), TAIL_R[i] * pf, TAIL_R[i + 1] * pf, part='tail', rest=((0, i * SEG, 0), SEG), fluff=(10.5 * pf, 23.0))
         q = q2
         bones.append(W(q))
-    # --- the head: a wide low dome on stuffed cheeks, with a short blunt muzzle
+    # --- the head: a wide low dome on stuffed cheeks and a chin, with a short blunt muzzle
     H, R = W(p['head']), rot(p['hyaw'], p['hpitch'], p['hroll'])
     s.group('head', k=24)
     Hs, sk = K.skull(H, R, SKULL, HEAD_SHARE)                                # the head fix: deeper behind as it turns side on, the cheeks with it
     back = sk - SKULL
     s.egg('head', H + R @ (v3(0, 4, -4) - back), v3(67, 50, 49) + back, R, part='skull', rest=((0, 4, -4), (67, 50, 49)))
     for sd in (-1, 1):
-        s.egg('head', H + R @ (v3(sd * 36, -15, 5) - back), v3(40, 34, 38) + back, R, part='skull', rest=((sd * 36, -15, 5), (40, 34, 38)))
+        c, r = v3(sd * CHEEK[0], CHEEK[1], 5), v3(CHEEK[2:])
+        s.egg('head', H + R @ (c - back), r + back, R, part='skull', rest=(c, r))
+    s.egg('head', H + R @ (v3(CHIN[:3]) - back), v3(CHIN[3:]) + back, R, part='skull', rest=(CHIN[:3], CHIN[3:]))
     s.egg('head', H + R @ v3(0, -23, 37), (27, 18, 20), R, part='skull', rest=((0, -23, 37), (27, 18, 20)))
     for sd, k in ((1, 'l'), (-1, 'r')):
         g = 'ear' + k
