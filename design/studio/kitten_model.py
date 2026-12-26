@@ -268,5 +268,5 @@ LOOKS = {
     'calico': calico(),
     'grey_tabby': tabby('#BDB8BE', '#8E8992'),
     'tuxedo': tabby('#4A4048', '#4A4048', lash='#C9ADA0'),
-    'snow': tabby('#FBF8F6', '#E4DDE2', iris='#6FB7E8'),
+    'snow': tabby('#FBF8F6', '#E4DDE2', iris='#6FB7E8', glow=True),
 }

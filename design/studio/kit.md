@@ -46,6 +46,8 @@ the game draws much smaller than the rest (the hedgehog: 2.7 and 0.6).
   shine jumps across at the join. `kit_act.mirror` flips it for you.
 - **Four feet, in order**: near hind, near fore, far hind, far fore, each a quarter of a stride after the last. A phase says how
   far on a foot is, so the *next* to land has the *larger* one: check the landings, not the numbers.
+- **An eye that glows** (`Look(iris='#...', glow=True)`): the iris is an oval of light low in a dark eye, as in the game's first
+  drawings of the snowy and white ones. Without `glow` it is a ring round the pupil.
 - **A coat that shines** (`Look(finish=...)`) gets its normals turned by `scene.sun`: ease `sun` from 1 to -1 through a turn, or
   the sheen jumps to the other side at the join.
 - **Never hold a half-shut eye.** Open, narrowed to about 0.2, or shut; pass the rest in one or two frames.

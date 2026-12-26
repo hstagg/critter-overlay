@@ -117,6 +117,7 @@ def pose_puffs(at, t, body):
         a = (t - t0) / 0.45
         if 0 < a < 1:
             k = 1 - (1 - a) ** 2
-            for i, (sx, dy, r) in enumerate(((-1, 0, 9), (-1, 9, 6), (1, 0, 9), (1, 9, 6))):
-                out.append((body[0] + sx * (wide + 34 * k + 8 * (i % 2)), y + dy * k, body[1] + 70.0, max(0.8, r * math.sin(math.pi * min(1, a * 0.85 + 0.12)))))
+            r = 9 * math.sin(math.pi * min(1, a * 0.85 + 0.12))
+            for sx in (-1, 1):                                               # three lobes that keep together as they grow and go: two of them, drifting apart, were a bone
+                out += [(body[0] + sx * (wide + 34 * k + dx * r), y + 5 * k + dy * r, body[1] + 70.0, max(0.8, q * r)) for dx, dy, q in ((0, 0, 1.0), (0.95, 0.35, 0.72), (0.15, 0.80, 0.70))]
     return tuple(out)

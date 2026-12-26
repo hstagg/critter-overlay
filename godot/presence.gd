@@ -39,6 +39,7 @@ while ($true) { [Console]::Out.WriteLine([CritterIdle]::Ms()); [Console]::Out.Fl
 var away_after := 180.0        # seconds idle before the kittens settle down
 var idle_s := 0.0
 var away := false
+var idle_before := 0.0         # how long they had been gone when marked away
 var source := "mouse"
 var hidden := false            # main.gd: the critters are hidden for a full-screen app
 var hidden_s := 0.0            # of idle_s, the part spent hidden (a film is not a break)
@@ -46,7 +47,7 @@ var hidden_s := 0.0            # of idle_s, the part spent hidden (a film is not
 var sim := PackedFloat32Array()   # [present_s, away_s], or empty
 var _sim_t := 0.0
 
-var _last_ms := 0
+var _last_ms := Time.get_ticks_msec()
 var _last_mouse := Vector2i(-99999, -99999)
 var _mouse_idle := 0.0
 
@@ -135,8 +136,15 @@ func _process(delta: float) -> void:
 	_last_ms = now
 	hidden_s = minf(hidden_s + (minf(step, 1.0) if hidden else 0.0), idle_s)
 
-	if not away and idle_s >= away_after:
+	# How long they have been gone. The PC asleep (a lid closed while working)
+	# stops the game too, so the first frame after it finds hours of idle time,
+	# or, if a key woke it, none but hours since the last frame. Marked away
+	# only then, they were taken to have been gone `away_after`: a night was a
+	# short break, with no new gifts the next day and yesterday's luck.
+	var gone := maxf(idle_s, step)
+	if not away and gone >= away_after:
 		away = true
+		idle_before = gone
 		went_away.emit()
 	elif away and idle_s < 2.0:
 		away = false

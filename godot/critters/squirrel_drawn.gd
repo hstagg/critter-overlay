@@ -1,7 +1,9 @@
-extends "res://critters/drawn.gd"
+extends "res://critters/sword_drawn.gd"
 ## The squirrel, drawn: design/studio/squirrel_*.py. Its clips are in art/drawn/squirrel.
 ## Its walk is v2.0's dart and freeze: a burst of a few bounds, a dead stop to look, and off again. And now and then, sitting about,
 ## it finds the acorn it keeps in its tail, has a nibble and hides the rest.
+
+const SPEEDS := {"march": 0.44}      # upright, with the toy sword
 
 var freeze_in := 3.0              # s of running before the next stop
 var acorn_in := 40.0              # s before it thinks of its acorn
@@ -9,7 +11,7 @@ var acorn_in := 40.0              # s before it thinks of its acorn
 
 func _define() -> void:
 	species = "squirrel"
-	speed_range = Vector2(86.0, 104.0)     # it was drawn at 95 px a second
+	speed_range = Vector2(101.0, 122.0)    # it was drawn at 111 px a second
 	super()
 
 

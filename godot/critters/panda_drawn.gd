@@ -1,9 +1,10 @@
-extends "res://critters/drawn.gd"
+extends "res://critters/sword_drawn.gd"
 ## The panda, drawn: design/studio/panda_*.py. Its clips are in art/drawn/panda.
 ##
 ## The brown panda is a colouring of it. The bamboo panda is the common one with a sprig in its mouth: a thing it wears, and is never without.
 
 const ALWAYS := {"bamboo": ["sprig"]}
+const SPEEDS := {"march": 0.95}       # upright, with the toy sword: 22 px a second
 const LOW := 55.0                 # px at zoom 1: a friend no taller than this is leaned on from higher up
 
 

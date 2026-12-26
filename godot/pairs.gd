@@ -231,6 +231,7 @@ func _start(name: String, a, b, zoom: float) -> void:
 	p.side = 1 if a.critter.position.x > b.critter.position.x else -1
 	if DragonPairs.has(name):
 		DragonPairs.setup(p)
+		p.set_meta("script", DragonPairs.script_of(name))
 	for h in [a, b]:
 		h.critter.paired = true
 		h.critter.act = ""
@@ -299,12 +300,14 @@ func _step(p: Pair, delta: float, zoom: float) -> void:
 		return
 	# Acting.
 	if DragonPairs.has(p.name):
+		var was := Vector2(ka.position.x, a.y)
 		if not DragonPairs.step(p, delta):
 			p.t -= delta   # the dragon is still landing: its clip, and the pair's time, start after
-		elif not p.has_meta("begun"):
-			p.set_meta("begun", true)
-			if ka.has_method("pair_act"):
-				ka.pair_act(p)      # and so does the part drawn for the one that came to it
+		elif ka.has_method("pair_act"):
+			ka.carry(p, was)        # where its own part has it, if that is drawn
+			if not p.has_meta("begun"):
+				p.set_meta("begun", true)
+				ka.pair_act(p)      # and that starts as the dragon's does
 		if p.get_meta("nipped", false) and not p.has_meta("paid"):
 			p.set_meta("paid", true)
 			nipped.emit(p)

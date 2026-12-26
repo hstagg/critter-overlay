@@ -394,13 +394,16 @@ def model(p):
         if p.get('pairs'):
             return kept
         cm, hold = W(mid), lerp(30, -17, up) + 4
-        homes = {}
+        homes, stood = {}, []
         for a, b, first in _pairs():                                     # one takes over the whole clump; the rest lie under it till the skin has stretched and they are uncovered
             if a not in kept or b not in kept:
                 continue
             A, Z = kept[a], kept[b]
             high = float(K.ease((A[0][1] - 10) / 60))                     # from the top down, as the rim goes
             k = float(K.ease(un * 1.4 - 0.4 * (1 - high)))
+            if b[0] == 'crown':                                          # these lie on its forehead all the while: as the brow draws back they are there, or it is bald
+                g = float(K.ease((un - 0.02) / 0.22))
+                stood.append((0, *Z[:3], Z[3] * g, Z[4] * g, Z[5], Z[6] * g, k))
             at, n, way, L, w, bend, tone = [lerp(x, y, k) for x, y in zip(A, Z)]
             n, way = unit(n), unit(way)
             d = at - cm
@@ -419,12 +422,16 @@ def model(p):
                 at = cm + unit(d) * (surface(unit(d)) - 1.0)
             if first:
                 homes[a] = at
-            elif a in homes:
-                L = L * lerp(float(K.ease((np.linalg.norm(at - homes[a]) - 3) / 11)), 1.0, float(K.ease((k - 0.6) / 0.4)))
+            elif a in homes:                                             # its pale tip comes when it stands clear: before that it is a crumb on the tip in front
+                gap = np.linalg.norm(at - homes[a])
+                L = L * lerp(float(K.ease((gap - 9) / 11)), 1.0, float(K.ease((k - 0.75) / 0.25)))
+                tone = tone * lerp(float(K.ease((gap - 14) / 8)), 1.0, float(K.ease((k - 0.75) / 0.25)))
             if at[1] < 2.5:
                 continue
             L = L * lerp(float(K.ease((at[1] - 3) / (6 + 28 * max(0.0, (C @ n)[2])))), 1.0, max(k, float(K.ease((real - 0.60) / 0.20))))      # it sits on its underside
             L = L * (1 - float(K.ease((-way[1] - 0.55) / 0.3) * K.ease((-n[1] - 0.3) / 0.25) * K.ease((0.80 - real) / 0.2)) * (1 - k))      # nor does one stand on the floor
+            if b[0] == 'crown':
+                L = L * (1 - float(K.ease((k - 0.22) / 0.28)))            # the one that has been lying there takes over
             clear = 1.0
             for q in (at, at + way * L * 0.5, at + way * L):              # none in front of the face
                 f = C @ q - face_at
@@ -437,6 +444,18 @@ def model(p):
             L, w = L * clear, w * (0.5 + 0.5 * clear)
             if L < 3.0:
                 continue
+            if b[0] == 'back' and Z[0][1] < 16 and not first:            # low on its side there is no room for them till the skin is home
+                L = L * float(K.ease((k - 0.55) / 0.45))
+            stood.append((1 if first else 2, at, n, way, L, w, bend, tone, k))
+        tips = []
+        for later, at, n, way, L, w, bend, tone, k in sorted(stood, key=lambda q: q[0]):      # and one whose point is all but on another's waits under it, or the two are crumbs
+            t = (C @ (at + way * L))[:2]
+            if later:
+                near = min((np.linalg.norm(t - q) for q in tips), default=99)
+                L, tone = [x * lerp(float(K.ease((near - g) / 7)), 1.0, max(float(K.ease((k - 0.78) / 0.22)), 1 - float(K.ease((k - 0.15) / 0.25)) if later == 1 else 0.0)) for x, g in ((L, 3.5), (tone, 5.5))]
+            if L < 3.0:
+                continue
+            tips.append(t)
             tip = at + way * L
             if tip[1] < 0:
                 tip = tip * (1, 0, 1)
@@ -472,7 +491,7 @@ def model(p):
     for n_, sd in (('fl', 1), ('fr', -1)):
         foot = v3(p[n_])
         foot, Rp = down(foot, rot(sd * p[n_ + '_w'], p[n_ + '_p']))
-        held = float(K.ease((foot[1] - 3) / 24)) if un is None else 1.0                          # a paw held up is cream, a foot on the ground dark
+        held = max(float(K.ease((foot[1] - 3) / 24)), p.get('pale', 0.0)) if un is None else 1.0                          # a paw held up is cream, a foot on the ground dark
         if ball < 0.6:
             s.group(n_, k=3)
             top = pts[3] + Rs[3] @ v3(sd * 17, -11, 2)
@@ -557,5 +576,5 @@ def _look(coat, fleck, skin, foot, **k):
 
 
 LOOKS = dict(common=_look(COAT, FLECK, CREAM, FOOT), blonde=_look('#C9A27A', '#E6CBA8', CREAM, '#B08A64'),
-             albino=_look('#ECE5E0', '#FFFFFF', '#FBEEE6', '#E2D8D0', iris='#E06F8B'))
+             albino=_look('#ECE5E0', '#FFFFFF', '#FBEEE6', '#E2D8D0', iris='#E06F8B', glow=True))
 POSES = dict(stand=STAND, sit=SIT, ball=BALL)

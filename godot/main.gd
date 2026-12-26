@@ -513,8 +513,8 @@ func _ready() -> void:
 	main_win.size = Vector2i(1, 1)
 	main_win.position = screen_rect.position + Vector2i(0, screen_rect.size.y - 1)
 
-	# A close request from Windows (shutdown, taskkill) goes through _quit,
-	# which saves first; see _notification.
+	# A close request (an installer, taskkill) goes through _quit, which saves
+	# first; see _notification. Windows shutting down sends none (_announce).
 	get_tree().set_auto_accept_quit(false)
 
 	# Settings first: everything below reads them. A timed test run never
@@ -651,6 +651,7 @@ func _ready() -> void:
 	print(start_line())
 
 	toasts = Toasts.new()
+	toasts.pool.close_request = close_requested_by_windows   # a note's window lies on top, so Windows asks it, not a critter's
 	add_child(toasts)
 	toasts.open_collection.connect(func(sp): open_settings("collection", sp))
 	toasts.open_page.connect(func(id): open_settings("book", id))
@@ -1362,6 +1363,8 @@ func _walk_in(sp := "", tier := ""):
 	if h == null:
 		return null
 	var k = h.critter
+	if k.has_method("make_entrance") and k.make_entrance():
+		return   # the unicorn comes its own way (arrival.gd)
 	k.facing = 1 if from_left else -1
 	k.want_facing = k.facing
 	if "face_shown" in k:
@@ -1481,7 +1484,7 @@ func _on_went_away() -> void:
 
 func _on_came_back() -> void:
 	if economy != null:
-		economy.came_back(presence.away_after)
+		economy.came_back(presence.idle_before)
 	queued.clear()
 	for h in hosts:
 		h.cancel_nap()
@@ -1712,6 +1715,10 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "", version := 
 		if key.ends_with(":legendary"):
 			had_legendary = true
 	var first: bool = economy.record_sighting(sp, tier, variant)
+	if first or tier in Economy.LUCKY:
+		# Now, not at the minute's save: when Windows shuts down it ends the app
+		# with no chance to save, and a first panda was gone again (2026-12-26).
+		economy.save()
 	var notes: String = settings.value("world.notes")
 	# Rare and up, and the first time you meet an everyday critter: they
 	# joined the Collection without a word.

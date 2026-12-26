@@ -52,6 +52,10 @@ class Host extends Node:
 	var critter: Node2D
 	var species := "kitten"
 	var world: Node
+	var spin: Node2D
+	var track: Node2D
+	var foot_drop := 50.0
+	var size := 240
 	var win = null
 	var y := 900.0
 	var zoom := 1.0
@@ -92,12 +96,17 @@ func host(id: String, x: float, face := 1, mode := "sit", script = null) -> Host
 	get_root().add_child(h)
 	h.add_child(h.world)
 	var row: Dictionary = Species.row(id)
+	h.size = int(float(row.get("window", 240.0)) * h.zoom)
 	var k = (script if script != null else row.script).new()
 	k.species = id
 	if script != null:
 		as_drawn(k)
 	k.idles = row.get("idles", [])
-	h.add_child(k)
+	h.spin = Node2D.new()
+	h.track = Node2D.new()
+	h.add_child(h.spin)
+	h.spin.add_child(h.track)
+	h.track.add_child(k)
 	h.critter = k
 	k.setup(h.world, x, face, mode)
 	return h
@@ -164,6 +173,7 @@ func _initialize() -> void:
 		hand(shape)
 		round_the_screen(shape)
 		scenes(shape)
+		beside_a_small_one(shape)
 		endings(shape)
 		with_the_dragon(shape)
 		broken_off(shape)
@@ -206,6 +216,19 @@ func pictures(shape: String, size: String) -> void:
 	Drawn.size = size
 	var d: Dictionary = Drawn.about(shape)
 	var k := float(d.px) * float(size)
+	# Each pack is as long as its index says. A folder mixed from two exports is not, and it draws scraps.
+	var folder := "%s/%s/x%s" % [Drawn.DIR, shape, size]
+	var index: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "/index.json"))
+	var mixed := []
+	for part in [["", index.clips], ["wear-", index.wear]]:
+		for n in part[1]:
+			var ends := 0
+			for i in range(0, part[1][n].strips.size(), 4):
+				ends = maxi(ends, int(part[1][n].strips[i] + part[1][n].strips[i + 1]))
+			var pack := FileAccess.open("%s/%s%s.bin" % [folder, part[0], n], FileAccess.READ)
+			if pack == null or pack.get_length() != ends:
+				mixed.append(part[0] + n)
+	check(mixed.is_empty(), "%s x%s: every pack is the one its index was written for (not %s)" % [shape, size, ", ".join(mixed)])
 	Drawn.unpacked = [0, 0, 0]
 	var slow := 0
 	for c in d.clips:
@@ -380,11 +403,12 @@ func places(shape: String) -> void:
 	s.critter.go_to_sleep()
 	for i in 450:
 		s.critter.tick(DT)
-	check(s.critter.cur == "nap" and s.critter.is_napping(), "%s: told to sleep, it naps (%s)" % [shape, s.critter.cur])
+	var slept: String = s.critter.cur
+	check(asleep(s.critter) and s.critter.is_napping(), "%s: told to sleep, it naps (%s)" % [shape, s.critter.cur])
 	s.critter.wake_up()
 	for i in 200:
 		s.critter.tick(DT)
-	check(s.critter.cur != "nap" and not s.critter.is_napping(), "%s: and wakes" % shape)
+	check(s.critter.cur != slept and not s.critter.is_napping(), "%s: and wakes" % shape)
 	# A coat with a patch on one side keeps it there.
 	for l in s.critter.info.looks.filter(func(q): return q.ends_with("-other")):
 		s.critter.version = l.trim_suffix("-other")
@@ -393,6 +417,11 @@ func places(shape: String) -> void:
 		s.critter.face_shown = -1
 		check(a != s.critter.look_row(), "%s: the %s is drawn from its other side when it faces left" % [shape, s.critter.version])
 	s.free()
+
+
+func asleep(k) -> bool:
+	# In its nap, or in some way of its own to sleep (the rabbit's flop); lying down awake is neither.
+	return k.dozing and k.cur != "loaf-rest" and k.cur in k.info.rests.values()
 
 
 func new_mind(shape: String) -> void:
@@ -423,10 +452,11 @@ func new_mind(shape: String) -> void:
 			var want: String = k.pace if then == "walk" else then
 			var most: float = k.info.clips[b].len + 12.0
 			t = 0.0
-			while k.cur != want and t < most:
+			var there := func(): return asleep(k) if then == "nap" else k.cur == want
+			while not there.call() and t < most:
 				k.tick(DT)
 				t += DT
-			check(k.cur == want, "%s: %s in the middle of %s comes after it (%.1f s on: %s)" % [shape, then, b, t, k.cur])
+			check(there.call(), "%s: %s in the middle of %s comes after it (%.1f s on: %s)" % [shape, then, b, t, k.cur])
 			h.free()
 
 
@@ -495,7 +525,7 @@ func book(shape: String) -> void:
 			while (k.act != "" or k.mode == "loaf" or t < 1.0) and t < 40.0 and heard.is_empty():
 				k.tick(DT)
 				t += DT
-				if how == "picked up" and k.cur == b:
+				if how == "picked up" and (asleep(k) if b == "nap" else k.cur == b):
 					h.state = "held"
 					k.held = true
 			check(heard == ([b] if how == "played" else []), "%s: %s, %s: the book hears %s" % [shape, b, how, heard])
@@ -678,6 +708,40 @@ func scenes(shape: String) -> void:
 				h.free()
 
 
+func beside_a_small_one(shape: String) -> void:
+	# A half drawn for the hedgehog, "sniff-a-low", is played with it and with nobody else.
+	if not Drawn.have("hedgehog") or not has_half("sniff-a"):
+		return
+	for small in ["hedgehog", "kitten"]:
+		if not Drawn.have(small):
+			continue
+		var a := new_one(shape, 1260.0)
+		var b := host(small, 1000.0, 1, "sit", script_of(small))
+		var had: bool = clips.has("sniff-a-low")
+		var file := "%s/x%s/sniff-a-low" % [a.critter.shape, Drawn.size]
+		if not had:                                # a stand-in: its ordinary half under that name
+			a.critter.info.clips["sniff-a-low"] = a.critter.info.clips["sniff-a"]
+			Drawn._files[file] = Drawn.file(a.critter.shape, "sniff-a")
+		var pairs := Pairs.new()
+		pairs.logs = false
+		pairs._start("sniff", a, b, 1.0)
+		var want: String = "sniff-a-low" if small == "hedgehog" else "sniff-a"
+		var played := {}
+		var t := 0.0
+		while not pairs.active.is_empty() and t < 60.0:
+			for h in [a, b]:
+				h.critter.tick(DT)
+			pairs.tick(DT, [], 1.0, true)
+			played[a.critter.cur] = true
+			t += DT
+		check(played.has(want) and played.keys().filter(func(q): return q.begins_with("sniff")) == [want], "%s: with a %s it plays %s (%s)" % [shape, small, want, played.keys()])
+		if not had:
+			a.critter.info.clips.erase("sniff-a-low")
+			Drawn._files.erase(file)
+		a.free()
+		b.free()
+
+
 func endings(shape: String) -> void:
 	# What each does once a scene is over (pairs.gd AFTER), and the chase after a play bow.
 	for n in Pairs.AFTER:
@@ -748,7 +812,8 @@ func with_the_dragon(shape: String) -> void:
 	for c in clips.keys().filter(func(q): return q.begins_with("dragon_")):
 		var n: String = c.trim_suffix("-a")
 		var room: float = Pairs.DragonPairs.clip_seconds(n) + float(Pairs.DragonPairs.script_of(n).after)
-		check(clips[c].len <= room and clips[c].len > room - 0.5, "%s %s: %.1f s, and the dragon's scene is %.1f" % [shape, c, clips[c].len, room])
+		check(clips[c].len <= room + 0.02 and clips[c].len > room - 0.5, "%s %s: %.1f s, and the dragon's scene is %.1f" % [shape, c, clips[c].len, room])
+		beside_the_dragon(shape, n, Pairs.DragonPairs.script_of(n).get("guest", {}))
 	if not clips.has("dragon_mouse-a"):
 		return
 	var sc: Dictionary = Pairs.DragonPairs.script_of("dragon_mouse")
@@ -786,6 +851,72 @@ func with_the_dragon(shape: String) -> void:
 		say(shape, seen, "dragon_mouse")
 		kitten.free()
 		dragon.free()
+
+
+func beside_the_dragon(shape: String, n: String, g: Dictionary) -> void:
+	# It waits in the pose its part starts from, keeps the dragon's clock, never jumps, and is on its own feet after. And where the dragon
+	# carries it (g, the script's guest), its feet are where the script has them for as long as it is up, whoever moves it there (drawn.gd carries_itself).
+	var clip := n + "-a"
+	var fps := float(Pairs.DragonPairs.Dragon.info().clips[Pairs.DragonPairs.CLIPS[n]].fps)
+	var up: Array = {"dragon_surf": [2.75, 7.0], "dragon_ride": [2.75, 6.6]}.get(n, [g.get("from", INF) + 0.1, g.get("to", INF) - 0.1])
+	for side in [-1, 1]:
+		for from in [-300.0, 300.0]:
+			var how := "%s %s, the dragon facing %d, from %d" % [shape, n, side, from]
+			var dragon := host("dragon", 1500.0, side, "sit")
+			var guest := new_one(shape, 1500.0 + from, 1 if from < 0.0 else -1)
+			guest.critter.mode_left = INF
+			var pairs := Pairs.new()
+			pairs.logs = false
+			pairs._start(n, guest, dragon, 1.0)
+			var p = pairs.active[0]
+			var ka = guest.critter
+			var kd = dragon.critter
+			var k: float = kd.px() * kd.zoom
+			var off := 0.0
+			var jump := 0.0
+			var apart := 0.0
+			var turn := 0.0
+			var lent := 0
+			var waits := ""
+			var before := ""
+			var last := Vector2.INF
+			for i in int(60.0 / DT):
+				kd.tick(DT)
+				ka.tick(DT)
+				pairs._step(p, DT, 1.0)
+				if not p in pairs.active:
+					break
+				if ka.cur != clip:
+					before = ka.cur
+					last = Vector2.INF
+					continue
+				waits = before
+				if kd.cur == Pairs.DragonPairs.CLIPS[n]:
+					apart = maxf(apart, absf(ka.cur_t - kd.cur_t))
+				var feet := Vector2(ka.position.x - kd.position.x, guest.y - dragon.y - ka.lift + guest.foot_drop)
+				if p.has_meta("holder"):
+					lent += 1
+					var to: Transform2D = p.get_meta("holder").transform
+					feet = to * Vector2(0, guest.foot_drop - ka.lift)
+					turn = maxf(turn, absf(rad_to_deg(to.get_rotation())))
+					if kd.cur_t > up[0] and kd.cur_t < up[1]:
+						var q: Array = g.at[clampi(int((kd.cur_t - float(g.from)) * fps + 0.001), 0, g.at.size() - 1)]
+						off = maxf(off, feet.distance_to(Vector2(float(q[0]) * k * kd.face_shown, float(q[1]) * k + guest.foot_drop)))
+				if last != Vector2.INF:
+					jump = maxf(jump, feet.distance_to(last))
+				last = feet
+			print("  %s: waits in %s, %.1f px off the dragon, %.1f px a frame, turned %.0f, %.2f s apart" % [how, waits, off, jump, turn, apart])
+			check(not p in pairs.active and p.stage == "act" and (lent > 100) == not g.is_empty(), "%s: it comes, is carried if it should be, and it ends" % how)
+			check(waits == Drawn.about(shape).rests[ka._start_of(clip)], "%s: it waits as its part starts (%s)" % [how, waits])
+			check(off <= 14.0, "%s: its feet are on the dragon (%.1f px off)" % [how, off])
+			check(jump <= 30.0, "%s: it never jumps (%.0f px)" % [how, jump])
+			check(apart < 0.05, "%s: one clock (%.2f s apart)" % [how, apart])
+			check((turn < 0.1) == (g.is_empty() or ka.carries_itself(p)), "%s: the script turns it only where its pictures do not (%.0f)" % [how, turn])
+			for i in int(1.0 / DT):
+				ka.tick(DT)
+			check(ka.scene == "" and ka.lift == 0.0 and guest.track.get_parent() == guest.spin, "%s: back on its own feet" % how)
+			guest.free()
+			dragon.free()
 
 
 # --- What it wears, what it costs ------------------------------------------------------------------

@@ -420,7 +420,7 @@ func _nav_button(key: String, label: String, icon: String) -> Button:
 	b.add_theme_font_size_override("font_size", 15)
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(k, c.nav_sel_ink if on else c.ink2)
-	b.pressed.connect(func(): go(key))
+	b.pressed.connect(pages.my.home if key == "my_critters" else go.bind(key))
 	if key == "my_critters":
 		# How many, or New with none yet (A0).
 		var mine: int = pages.my.count()

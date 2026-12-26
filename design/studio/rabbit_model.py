@@ -34,7 +34,7 @@ DRAPE = [(20.5, 40, -3), (38, 46, 14), (54, 35, 30), (63, 16, 37), (62, -8, 36)]
 SHORTEST = 0.74                                                          # an ear laid back while we see the face would vanish: it spreads instead, never drawn shorter than this
 
 SIT = dict(                                                              # facing the player: today's sitting drawing
-    yaw=0.0, x=0.0, y=0.0, z=0.0,
+    yaw=0.0, x=0.0, y=0.0, z=0.0, roll=0.0,                              # roll: the whole of it over on to its side, but for its head
     hip=(0, 33, -15), hip_w=0.0, chest=(0, 50, 9), chest_w=0.0, hunch=50.0, fat=1.0, broad=1.0, lean=0.0, breath=0.0,
     head=(0, 107, 19), hyaw=0.0, hpitch=5.0, hroll=0.0,
     fl=(12, 0, 29), fr=(-12, 0, 29), bl=(31, 0, 18), br=(-31, 0, 18),
@@ -49,7 +49,7 @@ SIT = dict(                                                              # facin
 def mirror(p):
     """The same pose facing the other way."""
     q = dict(p)
-    for k in ('yaw', 'hyaw', 'hroll', 'lean', 'x', 'hip_w', 'chest_w', 'tail_w'):
+    for k in ('yaw', 'hyaw', 'hroll', 'lean', 'roll', 'x', 'hip_w', 'chest_w', 'tail_w'):
         q[k] = -p[k]
     for k in ('hip', 'chest', 'head'):
         q[k] = (-p[k][0], *p[k][1:])
@@ -130,7 +130,7 @@ def _ear(s, p, H, R, sd, lop):
 def model(p, lop=False):
     s = K.Scene()
     s.line = 2.8                                                         # today's pen, in these units
-    B = rot(p['yaw'])
+    B = rot(p['yaw']) @ rot(0, 0, p['roll']) if p['roll'] else rot(p['yaw'])
     o = v3(p['x'], p['y'], p['z'])
     W = lambda q: o + B @ v3(q)
     hip, chest = v3(p['hip']), v3(p['chest'])
@@ -147,19 +147,20 @@ def model(p, lop=False):
     thin = min(1.08, (30.0 / max(n, 14.0)) ** 0.16)                      # a long back is a thinner one
     # --- body
     wd = v3(p['broad'], 1, 1)
+    over = ' up' if abs(p['roll']) > 55 else ''                              # on its side: no saddle, of which only a chip shows there
     s.group('torso', k=17)
     s.whole = 9
     tall = float(K.ease((u[1] - 0.62) / 0.14)) * float(K.ease((p['hip'][1] - 24) / 6)) * float(K.ease((44 - p['hip'][1]) / 6))      # sat bolt upright: the haunches stand proud of the belly, or their line comes and goes
-    s.egg('torso', W(hip), v3(33.5, 31, 33) * fat * thin * wd, B @ Lh, rest=((0, 0, -22), (33.5, 31, 33)), part='hip')
+    s.egg('torso', W(hip), v3(33.5, 31, 33) * fat * thin * wd, B @ Lh, rest=((0, 0, -22), (33.5, 31, 33)), part='hip' + over)
     mid = (hip + chest) / 2 + Rm[:, 1] * (p['hunch'] * 0.16 - 6)
-    s.egg('torso', W(mid), v3(31 * br, 28.5 * br, max(25, n * 0.62)) * fat * thin * wd, B @ Rm, rest=((0, 0, 0), (31, 28.5, 25)), part='belly')
+    s.egg('torso', W(mid), v3(31 * br, 28.5 * br, max(25, n * 0.62)) * fat * thin * wd, B @ Rm, rest=((0, 0, 0), (31, 28.5, 25)), part='belly' + over)
     s.egg('torso', W(chest), v3(26.5 * br, 25.5 * br, 25) * fat * thin * wd, B @ Lc, rest=((0, 0, 22), (26.5, 25.5, 25)), part='chest')
     feet = {}
     # --- hind legs: a big thigh on the flank, a long flat foot under it
     for n_, sd in (('bl', 1), ('br', -1)):
         foot, pitch = v3(p[n_]), p[n_ + '_p']
         Rp = rot(sd * p[n_ + '_w'], pitch)
-        Rt = rot(sd * p[n_ + '_w'], pitch if pitch > 0 else max(-24.0, pitch * 0.3) if foot[1] < 0.5 else pitch * 0.75)      # the toes stay down as the heel lifts
+        Rt = rot(sd * p[n_ + '_w'], pitch if pitch > 0 else max(-24.0, pitch * 0.3) if foot[1] < 0.5 and not p['roll'] else pitch * 0.75)      # the toes stay down as the heel lifts
         ball = foot + v3(0, 5.6, 0)
         heel = ball + Rp @ v3(0, 1.8, -31)
         top = hip + Lh @ v3(sd * 19, -3, 3)

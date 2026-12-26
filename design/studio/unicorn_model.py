@@ -24,7 +24,8 @@ from unicorn_r3 import OPTIONS
 K.size(0.44)                                                             # critter_scale in godot/critters/unicorn.gd
 SKULL = v3(56.5, 49.5, 50.5)
 EYES = (25.2, -1.3, 12.0, 14.0)
-MOUTH = [[(-8, -30), (0, -34.4), (8, -30)]]
+MOUTH = [[(-8, -29.4), (-4, -32.2), (0, -33), (4, -32.2), (8, -29.4)]]
+NOSE = [(-1.5, -20.8), (0, -20.6), (1.5, -20.8)]                         # one tiny pink mark near the tip of its snout, and no nostrils
 LEGGY = 9.0                                                              # the poses are written for a foal this much shorter in the leg
 BAND, TWIST = 12.5, 330.0                                                # how far apart two locks' streaks start; the length of hair in which a streak goes once round it
 VARIANTS = {'common': '1', 'cotton_candy': '3', 'sky': '5', 'rainbow': '2', 'golden_sun': '7', 'starry_night': '8', 'twilight_neon': '9'}
@@ -43,6 +44,22 @@ SIT = dict(
     STAND, yaw=0.0, hip=(0, 37, -25), hip_p=36.0, chest=(0, 69, 14), chest_p=40.0, belly=0.0, head=(0, 133, 34), hyaw=0.0, hpitch=5.0,
     fl=(12, 0, 34), fr=(-12, 0, 34), bl=(33, 0, 6), br=(-33, 0, 6), bl_w=14.0, br_w=14.0, tail=(-4.0, 48.0),
 )
+
+
+_march = K._march
+K._march = lambda R, z, lo, most, eps: _march(R, z, lo, 200 if most > 16 else most, eps)      # a ray that skims the snout needs longer, or it leaves a dark scrap beside it
+
+
+def aside(p):
+    """Side-on, its face is side-on too, so that its snout and its fringe are seen: the poses' heads look towards us, by 34 degrees in its trot, which
+    is 62 here. Only as far as its body is side-on, and never when it looks back past us. The part of the way between is gone through quickly:
+    at 45 to 60 degrees the far curls look like lumps under its jaw."""
+    y, h = p['yaw'], p['hyaw']
+    sd = 1 if y > 0 else -1
+    if abs(y) > 118 or h * sd <= 0:
+        return h
+    w = float(K.ease((abs(y) - 40) / 24))
+    return sd * (abs(h) * (1 - w) + w * float(np.interp(abs(h), (0, 14, 22, 34, 62, 90), (0, 34, 58, 64, 76, 90))))
 
 
 def skull(az, el, k=1.0):
@@ -104,15 +121,14 @@ def ears_and_horn(s, at, R, p):
     s.group('ring', k=1)
     s.egg('ring', hb + hd * 4.5, (10, 2.6, 10), K.aim(hd, R[:, 2]), part='ring')
     lx, ly = p['lock']
-    long, short = [(10, 72), (-14, 66), (-36, 52), (-50, 36), (-55, 21)], [(-14, 70), (-28, 65), (-42, 56), (-54, 44), (-62, 30)]      # the big lock and the small one, both to its right
+    long = [(-92, 60), (-60, 66), (-32, 60), (-8, 50), (9, 38), (10, 25), (0, 16.5), (-9, 20)]      # the big lock: from behind its right ear across its brow, and hooked up at the end
+    short = [(-24, 75), (-38, 67), (-51, 57), (-60, 46), (-66, 37), (-70, 29), (-72, 23), (-73, 19)]
     for g, sd in (('fore1', -1), ('fore2', 1)):                          # which is the big one passes over as it turns round; they never slide
         u = 0.5 - 0.5 * sd * p['part']
         way = [(-sd * (a * u + c * (1 - u)), b * u + d * (1 - u)) for (a, b), (c, d) in zip(long, short)]
-        rad = [a * u + c * (1 - u) for a, c in zip([8, 13, 13, 10, 7], [9, 12, 12.5, 10.5, 7.5])]
+        rad = [a * u + c * (1 - u) for a, c in zip((8, 13, 15, 14, 10.5, 7, 4.5, 3), (9, 12, 12.5, 10.5, 8, 6, 4.5, 3))]
         k = len(way) - 1
-        rope(s, g, [at(skull(az + lx * i / k, el + ly * i / k, 1.0 + 0.02 * i / k)) for i, (az, el) in enumerate(way)], rad, 1, 5, by=R @ v3(sd * 0.3, 0.2, 1.0))
-        az, el = way[-1]
-        ringlet(s, 'curl-' + g, at(skull(az + lx - sd * 5, el + ly - 5, 1.05)), 6.6 + u, 2, 90 if sd > 0 else 0)
+        rope(s, g, [at(skull(az + lx * i / k, el + ly * i / k, 1.0 + 0.02 * i / k)) for i, (az, el) in enumerate(way)], rad, 3.5, 5, by=R @ v3(sd * 0.3, 0.2, 1.0))
     return hb, hd, tip
 
 
@@ -124,7 +140,7 @@ def tall(y, low, high):
 def model(p, version=''):
     s = K.Scene()
     up = tall(p['chest'][1], 30, 60)
-    p = dict(p, hip=(p['hip'][0], p['hip'][1] + tall(p['hip'][1], 38, 58), p['hip'][2]), chest=(p['chest'][0], p['chest'][1] + up, p['chest'][2]), head=(p['head'][0], p['head'][1] + up, p['head'][2]))
+    p = dict(p, hyaw=aside(p), hip=(p['hip'][0], p['hip'][1] + tall(p['hip'][1], 38, 58), p['hip'][2]), chest=(p['chest'][0], p['chest'][1] + up, p['chest'][2]), head=(p['head'][0], p['head'][1] + up, p['head'][2]))
     B = rot(p['yaw'])
     o = v3(p['x'], p['y'], p['z'])
     W = lambda q: o + B @ v3(q)
@@ -248,9 +264,12 @@ def model(p, version=''):
         for i, r in enumerate((12.5, 11.5, 10.5)):
             ringlet(s, f'curl-{nm}{i}', curls[i], r, i + 3, 40 * i)
     # --- head, ears, horn, forelock
-    s.group('head', k=24, inner=70)                                         # its muzzle is part of its face, softly: a sharper join draws a stray line at its edge
+    s.group('head', k=20, inner=70)                                         # its snout is part of its face, softly: a sharper join draws a stray line at its edge
     s.egg('head', H, SKULL, R, part='skull', rest=((0, 0, 0), SKULL))
-    m = ((0, -SKULL[1] * 0.45, SKULL[2] * 0.80), (22.5, 14.6 + 2.5 * p['mouth'], 21.5))
+    low, out = -SKULL[1] * 0.53, SKULL[2] * 0.80
+    m = ((0, low + 2, out), (15, 13, 24))
+    s.egg('head', H + R @ v3(m[0]), m[1], R, part='skull', rest=m)
+    m = ((0, low + 1 - 0.8 * p['mouth'], out + 23), (14.5, 12 + 2.0 * p['mouth'], 12.5))
     s.egg('head', H + R @ v3(m[0]), m[1], R, part='muzzle', rest=m)
     hb, hd, tip = ears_and_horn(s, at, R, p)
     # a glint by the horn, facing us
@@ -263,10 +282,15 @@ def model(p, version=''):
     # --- the record
     up2 = unit(v3(p['head']) - chest)
     s.record = dict(head=(H, SKULL, R), body=W(mid), feet=feet, bones={'tail': bones},
-                    anchors=dict(paw=hooves['fr'][0] + v3(0, 6, 0), mouth=H + R @ v3(0, -26, 62), scruff=W(chest + up2 * 34) - R @ v3(0, 0, 20), tail=bones[-1], horn=hb + hd * 25, tip=tip),
+                    anchors=dict(paw=hooves['fr'][0] + v3(0, 6, 0), mouth=H + R @ v3(0, -26, 75), scruff=W(chest + up2 * 34) - R @ v3(0, 0, 20), tail=bones[-1], horn=hb + hd * 25, tip=tip),
                     neck=(W(chest * 0.5 + v3(p['head']) * 0.5), B @ K.aim(up2), 24), chest=(W(chest) + B @ Lc @ v3(0, -12, 24), B @ Lc, 24), grip=(*hooves['fr'], 9))
-    s.face = K.Face(H, R, SKULL, EYES, mouth=MOUTH, mouth_at=(0.0, -28.0 - 5.0 * p['mouth']), muzzle=8.0, lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
-                    mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'], brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']))
+    s.face = K.Face(H, R, SKULL, EYES, mouth=MOUTH, marks=[('#F2A3B3', NOSE, 4.3)], mouth_at=(0.0, -28.0 - 5.0 * p['mouth']), muzzle=38.0, lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
+                    mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'], brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']), gone=lambda sd: _hidden(s.face, sd))
+    y, near = s.face.yaw, -1 if s.face.yaw > 0 else 1
+    k = min(1.0, max(0.0, (56 - abs(y)) / 20)) if abs(y) < 118 else 1.0      # side-on, its smile slides round to the near side, or it ends in a hook, and its nose to the tip
+    if k < 1:
+        s.face.marks = [(c, [(u - near * 5.5 * (1 - k), v + 0.8 * (1 - k)) for u, v in q], w) for c, q, w in s.face.marks]
+        s.face.mouth = [[(a * (0.62 + 0.38 * k) + near * 7.0 * (1 - k), b + 1.0 - k) for a, b in q] for q in s.face.mouth]
     return s
 
 
@@ -278,9 +302,14 @@ def _reach(top, ank, la, lb, pole):
 LASH = ((-0.8, -0.62, -7, -4), (-0.3, -0.98, -4, -8), (0.3, -1.0, 1, -9))
 
 
+def _hidden(f, sd):
+    """Its far eye goes from whole to hidden, behind the bridge of its nose: for a picture or two in a turn it was a sliver on the edge of its face."""
+    return 46 < abs(f.yaw) < 118 and sd == (1 if f.yaw > 0 else -1)
+
+
 def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     """Tall and dark, a lit iris in its upper half, a small star among the shines, three lashes at the outer corner."""
-    if wd < 0.24:                                                        # nearly edge on: gone, not a row of dashes
+    if wd < 0.24 or _hidden(f, sd):                                      # nearly edge on: gone, not a row of dashes
         return
     w = cv.window(q[0] - 40, q[1] - 40, q[0] + 40, q[1] + 40)
     if w is None:
@@ -361,12 +390,10 @@ def _strand(col, rest, parts, nrm):
 def look(key):
     p = OPTIONS[key]
     m, n = p['mane'], len(p['mane'])
-    dot = mix(p['muzzle'], K.INK, 0.55)
     marks = [(c, ('hair',), stripe(i, n)) for i, c in enumerate(m)] + [(c, ('curl',), curl(i, n)) for i, c in enumerate(m)]
     marks += [(mix(c, K.INK, 0.5), ('curl',), spiral(i, n)) for i, c in enumerate(m)]
     marks += [(p['horn_band'], ('horn',), lambda q: ((q[:, 1] / 47 * 5.2 - np.arctan2(q[:, 0], q[:, 2]) / (2 * math.pi)) % 1.0) < 0.42),
-              ('#F4B3AA', ('ear',), lambda q: (q[:, 2] > 0.4) & (np.abs(q[:, 0]) < np.interp(q[:, 1], [0, 8, 33], [6, 6, 0])) & (q[:, 1] < 30)),
-              (dot, ('muzzle', 'skull'), lambda q: (q[:, 2] > 0) & ((np.abs(q[:, 0]) - 7.5) ** 2 + (q[:, 1] + 21) ** 2 < 2.4 ** 2))]
+              ('#F4B3AA', ('ear',), lambda q: (q[:, 2] > 0.4) & (np.abs(q[:, 0]) < np.interp(q[:, 1], [0, 8, 33], [6, 6, 0])) & (q[:, 1] < 30))]
     L = K.Look(p['coat'], {'muzzle': p['muzzle'], 'hoof': p['hoof'], 'cuff': '#FFFFFF', 'horn': p['horn'], 'ring': p['ring'], 'hair': m[0], 'curl': m[0]}, marks,
                iris=p['iris'], finish=_strand, lash='#E9DDF2' if sum(K.rgb(p['coat'])) < 330 else K.INK)
     L.glow = bool(p.get('glow'))                                         # the game lays a soft light behind the horn, at the record's `horn`

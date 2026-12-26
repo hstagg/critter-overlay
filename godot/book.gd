@@ -297,6 +297,11 @@ static func cheapest(side: Array) -> int:
 	return 0 if best == 99 else best
 
 
+static func flag_of(p: Dictionary) -> String:
+	# What its scene must be told to do, when the page is of a moment inside it.
+	return MOMENTS[p.id.trim_prefix("moment:")][2] if p.kind == "moment" else ""
+
+
 static func tier_of(points: int) -> String:
 	if points >= 6:
 		return "mythic"

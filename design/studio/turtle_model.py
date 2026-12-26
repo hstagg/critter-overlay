@@ -140,13 +140,14 @@ def model(pose, kind='common'):
     nx = -20 * math.sin(math.radians(off)) * min(nk, 1.2)
     head = W(nx, y, z)
     Rh = ry(p['hyaw']) @ rx(p['hpitch'] - 7) @ rz(-p['hroll'])
-    HK *= 1 - (1 - min(1.0, (0.80 - 0.09 * p['sill'] * ramp(nk, 0.30, 0.42)) * Z / HK)) * (1 - ramp(nk, 0.28 + 0.28 * p['sill'], 0.6 + 0.28 * p['sill']))      # drawn right in, it has to fit: only in the dark
+    slow = (0.22, 0.46) if kind == 'hatchling' else (0.28, 0.28)     # the little one grows twice as much, so over more of the way: in a third of a second it was a balloon
+    HK *= 1 - (1 - min(1.0, (0.80 - 0.09 * p['sill'] * ramp(nk, 0.30, 0.42)) * Z / HK)) * (1 - ramp(nk, 0.28 + slow[0] * p['sill'], 0.6 + slow[1] * p['sill']))      # drawn right in, it has to fit: only in the dark
     rh = HEAD * HK
     neck = [W(0, 22, 6), W(nx * 0.45, 22 + (y - 22) * 0.42, 6 + (z - 6) * 0.55), head + Rh @ np.array([0, -6, -8.0])]
     b.group('head', k=10)
     b.curve('head', neck, np.array([24, 24, 25]) * (0.5 + 0.5 * HK), n=2, part='neck')
     b.egg('head', head, rh, Rh, part='skull')
-    if nk > 0.2:                                                     # its chin goes over the front of the belly plate, never through it
+    if nk > 0.53:                                                    # its chin goes over the front of the belly plate, never through it. Nearer in, the hole made a point of the chin
         b.hollow(('plastron',), head, rh * 1.03, Rh)
     s.gloom = [(('head',), b.at(W(0, 20, 104 + 22 * (1 - ramp(nk, 0.25, 0.7)))), b.at(Rb @ np.array([0, 0, 1.0])), 44.0, DARK, 0.66 - 0.36 * ramp(nk, 0.5, 0.75)),          # it comes out of the dark,
                *((('leg-' + k,), b.at(W(0, 4, 0)), b.at(Rb @ np.array([0, -1.0, 0])), 30.0, DARK,                                    # and they hang from it,
@@ -198,16 +199,16 @@ def sprout(b, W, Rb, kind, sway=0.0, yaw=0.0):
     b.curve('leaves', [e(-2, 19), e(-13, 26, 3), e(-27, 21, 6)], [2.5, 7, 2.0], n=3, part='leaf', flat=0.45, near=Rb @ np.array([0.2, 1, 0.35]))
     b.curve('leaves', [e(-1, 20), e(12, 30, 2), e(26, 31, 4)], [2.5, 7, 2.0], n=3, part='leaf2', flat=0.45, near=Rb @ np.array([-0.4, 1, 0.35]))
     if kind == 2:
-        b.chain('stem', [e(-2, 18), e(-1, 33)], [2.2, 2.0], part='stem')
-        b.group('petals', k=1)
-        c = e(-1, 37, 3)
+        b.chain('stem', [e(-2, 18), e(-1, 37)], [2.2, 2.0], part='stem')
+        b.group('petals', k=1, plain=True)                                # six petals as one: a line round each made the daisy a brown knot at real size
+        c = e(-1, 41, 3)
         Rf = Rb @ rx(-14)
         for i in range(6):
             t = math.radians(i * 60 + 30)
             d = Rf @ np.array([math.cos(t), math.sin(t), 0])
-            b.chain('petals', [c + d * 3, c + d * 8.5], [3.6, 4.0], part='petal', flat=0.5, near=Rf @ np.array([0, 0, 1]))
-        b.group('daisy', k=1)
-        b.egg('daisy', c + Rf @ np.array([0, 0, 2]), (4.4, 4.4, 3), Rf, part='daisy')
+            b.chain('petals', [c + d * 4, c + d * 11.5], [3.0, 5.0], part='petal', flat=0.5, near=Rf @ np.array([0, 0, 1]))
+        b.group('daisy', k=1, ink=False)
+        b.egg('daisy', c + Rf @ np.array([0, 0, 2]), (4.8, 4.8, 3), Rf, part='daisy')
 
 
 # --- its markings: tests on places on the shell and head at rest -----------------------------------------------------------

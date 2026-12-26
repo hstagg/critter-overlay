@@ -8,4 +8,4 @@ LOOKS = ['hatchling']
 
 def wardrobe():
     return W.wardrobe('turtle_hatchling', W.NAMES)
-REACH = {'sit_together-a-in': 181}                                               # where it STARTS: it hops nearer by itself
+REACH = {'sit_together-a-in': 181, 'dragon_ride-a': 390}                                               # where it STARTS: it hops nearer by itself

@@ -99,7 +99,7 @@ Free has to sell the game. Full has to sell the next step.
 | **Make: Draw in your own app** | 4 templates | 1 | 1 | 3 | 1 | **Full** |
 | **Make: Bring an animation** (GIF, APNG, sheets, Aseprite) | | 1 | 1 | 3 | 1 | **Full** |
 | **More than 3 homemade critters** | | 1 | 1 | 3 | 1 | **Full** |
-| **Clothes on homemade critters, their own pop sound** | | 1 | 1 | 2 | 1 | **Full** |
+| Clothes on homemade critters, their own pop sound | | 1 | 1 | 2 | 1 | Free, within the homemade limit (changed 26 December 2026) |
 | **Editing a shared critter** (opens the Studio) | | 1 | 1 | 2 | 1 | **Full** |
 | **Creator mode** (call critters in on cue) | today: creator codes only | 1 | 1 | 2 (streamers) | 1 | **Full** (creator codes give full) |
 | **New species from the split on**, with their versions | none yet; plan 2 for launch | 2 | 3 | 3 | 1 (never had them) | **Full** |

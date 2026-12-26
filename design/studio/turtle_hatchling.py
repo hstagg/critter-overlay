@@ -7,6 +7,7 @@ from functools import partial
 import numpy as np
 
 from duckling_forms import ramp
+from kit_out import Clip
 from turtle_clips import ALL, CLIPS as _CLIPS, POSES, V, model as _model
 from turtle_dragon import LIGHT, ride
 from turtle_model import KINDS
@@ -20,6 +21,15 @@ REACH = {'sniff-a': 190, 'sniff-b': 163, 'stare_contest-a': 197, 'stare_contest-
          'sit_together': 94, 'bump': 168, 'panda_snuggle': 84}
 
 
+OUT = {'peek_slow': (2.46, 2.86), 'peek_eye': (3.58, 3.98), 'peek_false': (4.58, 4.98)}         # the second push, when its head comes out and grows
+
+
+def _longer(c, a, b, by=0.35):
+    """The same clip with more time for what happens between a and b."""
+    was, k = c.pose, (b - a) / (b - a + by)
+    return Clip(lambda t: was(t if t < a else a + (t - a) * k if t < b + by else t - by), c.T + by, c.a, c.b, fps=c.fps, note=c.note)
+
+
 def _own(name, c):
     c = copy.copy(c)
     if name == 'dragon_ride-a':                                      # there the dragon has the say: the same way, with more steps
@@ -28,6 +38,8 @@ def _own(name, c):
         return c
     if c.path and name not in ('take_off', 'fly_down'):             # it flies as high as any other
         c.path = lambda t, f=c.path: tuple(v * SIZE for v in f(t))
+    if name in OUT:
+        c = _longer(c, *OUT[name])
     if c.note.startswith('reach'):
         scene = name.split('-')
         far = REACH.get(f'{scene[0]}-{scene[-1]}', REACH.get(scene[0]))

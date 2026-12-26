@@ -7,7 +7,7 @@ from kit_act import act, add, blink, both, bump, hold
 from kit_out import Clip, keyed
 from rabhog_eyes import falling, settle
 from rabbit_model import HW, LOOKS, SIT, mirror, model
-from rabbit_poses import (AIR, BACK, BOW, CROUCH, HELD, HOP_T, LOAF, LOOKOUT, NAP, STAND, WALL, POSES as _P, gone, hop)
+from rabbit_poses import (AIR, BACK, BOW, CROUCH, FLOPPED, HELD, HOP_T, LOAF, LOOKOUT, NAP, STAND, WALL, POSES as _P, gone, hop)
 
 SPECIES, USES = 'rabbit', ('rabbit_model',)        # a frame is drawn again if its pose or its model changes
 POSES = dict(_P)
@@ -127,6 +127,28 @@ clip('wake', act(1.3, [
     (0, NAP), (0.12, dict(ear_l=-10.0, ear_wl=10.0)), (0.30, dict(ear_r=-8.0, ear_wr=10.0, lid_l=0.5, lid_r=0.55, head=(5, 66, 31))), (0.46, dict(lid_l=1.0, lid_r=1.0)),
     (0.66, dict(lid_l=0.25, lid_r=0.25, head=(4, 84, 27), hpitch=7.0, hroll=0.0, hyaw=5.0, chest=(0, 30, 16))), (1.3, LOAF)],
     {f: [(0.5 + 0.08 * i, 0.8 + 0.08 * i, 0.5)] for i, f in enumerate(('fl', 'fr', 'bl', 'br'))}, over=both(blink(0.95), nosing((0.75, 1.25)))), 1.3, 'nap', 'loaf')
+
+# --- the flop: now and then it does not lie down to sleep, it throws itself on its side (rabbit_study.md, "Side flop") ------------------
+clip('flop', keyed([
+    (0, LOAF), (0.20, but(LOAF, head=(-3, 80, 26), hroll=-7.0, fat=1.04, lid_l=0.5, lid_r=0.5)), (0.40, but(LOAF, head=(9, 87, 25), hroll=15.0, lid_l=0.35, lid_r=0.35)),
+    (0.52, but(FLOPPED, roll=34.0, x=-6.0, y=17.0, yaw=10.0, hip=(0, 32, -8), chest=(0, 58, 10), hunch=30.0, head=(-2, 104, 22), hroll=30.0, happy=0.0, lid_l=0.2, lid_r=0.2, bl=(24, -2, 6), br=(-24, -2, 8), bl_p=-10.0, br_p=-10.0, fl=(8, 34, 44), fr=(-12, 30, 44), ear_l=8.0, ear_r=6.0, ear_wl=10.0, ear_wr=10.0)),
+    (0.64, but(FLOPPED, y=30.0, fat=1.10, broad=0.88, bl_p=-46.0, br_p=-46.0, bl=(18, -10, 28), br=(-12, -16, 26), ear_wl=20.0, ear_wr=6.0)), (0.75, but(FLOPPED, y=39.0, fat=1.0, broad=1.05, head=(-12, 114, 18), ear_wl=52.0, ear_wr=6.0, bl=(17, -44, 20), br=(-18, -44, 20))),
+    (0.88, but(FLOPPED, fat=1.08, broad=0.97)), (1.02, but(FLOPPED, fat=1.09, head=(-6, 115, 18), mouth=0.25)), (1.5, FLOPPED)], EARS), 1.5, 'loaf', 'flopped')
+
+
+def _dreaming(t):
+    """Deep breaths (a rabbit on its side that lies quite still looks dead); its feet run a little, an ear flicks, and flicks again."""
+    v, run = 0.5 - 0.5 * math.cos(TAU * 2 * t / 4.0), hold(t, 0.9, 1.6, 0.12) * math.sin(TAU * 2.5 * (t - 0.9))
+    flick = bump(t, 2.5, 2.8) + 0.7 * bump(t, 2.9, 3.2)
+    return dict(fat=0.02 * v, breath=4.0 * v, head=(-4.5 * v, 2.5 * v, 0), hroll=2.5 * v, bl=(0, 17 * run, 0), br=(0, -15 * run, 0), fr=(0, 8 * run, 0), ear_wl=26 * flick, ear_l=12 * flick,
+                nose=0.8 * bump(t, 1.0, 1.5))
+
+
+clip('flop-rest', rest(FLOPPED, 4.0, _dreaming), 4.0, 'flopped', 'flopped', loop=True, fps=10)
+clip('flop-up', keyed([
+    (0, FLOPPED), (0.24, but(FLOPPED, lid_l=0.7, lid_r=0.7)), (0.42, but(FLOPPED, roll=66.0, y=33.0, happy=0.0, lid_l=0.1, lid_r=0.2, head=(-12, 111, 22), hroll=34.0, ear_l=0.0, ear_r=-4.0, ear_wl=10.0, ear_wr=10.0, fl=(27, 62, 42), bl=(16, -26, 22), br=(-16, -22, 22), bl_p=-50.0, br_p=-50.0)),
+    (0.64, but(FLOPPED, roll=30.0, x=-8.0, y=16.0, yaw=10.0, hip=(0, 32, -8), chest=(0, 52, 12), hunch=30.0, head=(-2, 98, 24), hroll=12.0, happy=0.0, lid_l=0.0, lid_r=0.0, bl=(24, 0, 4), br=(-24, 0, 6), bl_p=-8.0, br_p=-8.0, fl=(18, 0, 42), fr=(-12, 8, 40), ear_wl=8.0, ear_wr=8.0)),
+    (0.84, but(LOAF, head=(3, 92, 25), chest=(0, 36, 14), fat=1.05, ear_l=-6.0, ear_r=-8.0, ear_wl=8.0, ear_wr=8.0)), (0.96, but(LOAF, fat=1.14, head=(3, 82, 26))), (1.3, LOAF)], EARS), 1.3, 'flopped', 'loaf')
 
 # --- at rest, busy ------------------------------------------------------------------------------------------------------------------------
 clip('stretch', act(2.2, [
