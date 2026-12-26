@@ -18,6 +18,9 @@ extends SceneTree
 ## berry, jumped 57 px down: a click meant for Quit opened Settings (test VM,
 ## 2026-12-24).
 ##
+## And its icon comes back when Explorer has ended and started again: Windows
+## gives the new taskbar no icons, and Godot 4.7 doesn't hear it ask for them.
+##
 ## Run: godot --headless --path godot --script res://tray_test.gd
 
 const Tray := preload("res://gui/tray.gd")
@@ -31,6 +34,20 @@ class Moved extends Tray:
 
 	func _usable(_icon: Rect2i) -> Rect2i:
 		return Rect2i(0, 0, 1280, 752)
+
+
+class Bar extends RefCounted:
+	## The native layer's answer for the taskbar's window, set by the test.
+	var window := 100
+	func taskbar() -> int:
+		return window
+
+
+class Counted extends Moved:
+	var put_back := 0
+	func _put_back() -> void:
+		super()
+		put_back += 1
 
 
 var fails := 0
@@ -68,6 +85,41 @@ func says(tray: Node, text: String) -> bool:
 		if live(tray, l) and l.text == text:
 			return true
 	return false
+
+
+func _explorer_restarts() -> void:
+	var tray := Counted.new()
+	var bar := Bar.new()
+	tray.native = bar
+	root.add_child(tray)
+	tray._keep_icon(1000)
+	tray._keep_icon(60000)
+	check(tray.put_back == 0, "the same taskbar: the icon is left alone, wherever Windows says it is")
+	bar.window = 0
+	tray._keep_icon(61000)
+	tray._keep_icon(70000)
+	check(tray.put_back == 0, "no taskbar: nothing to put it on")
+	bar.window = 200
+	tray.update({})   # (as main.gd does; the clock below is the test's)
+	check(tray._taskbar == 200 and tray._put_at > 0 and tray.put_back == 0, "another taskbar is given a moment first")
+	tray._keep_icon(tray._put_at)
+	check(tray.put_back == 1 and tray.indicator.visible, "then the icon is put back")
+	tray._keep_icon(tray._put_at)
+	check(tray.put_back == 2, "and again when Windows still has none")
+	tray.at = Rect2i(1000, 760, 24, 24)
+	tray._keep_icon(tray._put_at)
+	check(tray.put_back == 2 and tray._put_at == 0, "and left alone once it has")
+	tray.at = Rect2i()
+	bar.window = 300
+	for i in 10:
+		tray._keep_icon(1000000 + i * 5000)
+	check(tray.put_back == 5 and tray._put_at == 0, "three times at most (a taskbar that hides itself never says)")
+	tray.free()
+	var plain := Counted.new()   # no native layer
+	root.add_child(plain)
+	plain._keep_icon(60000)
+	check(plain.put_back == 0 and plain._put_at == 0, "without the native layer it stays as it was")
+	plain.free()
 
 
 func _places() -> void:
@@ -162,6 +214,7 @@ func _initialize() -> void:
 	check(button(tray, "Resume critters") == resume, "and stays as built while nothing it shows changes")
 
 	_places()
+	_explorer_restarts()
 	await _stays()
 	tray.panel.focus_exited.disconnect(tray.close)
 	tray.free()

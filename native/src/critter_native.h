@@ -20,6 +20,9 @@
 //                           "do not disturb" test, SHQueryUserNotificationState).
 //                           It answers for the main screen only: a film full
 //                           screen on another one is "not busy"
+//   taskbar()               the main taskbar's window, 0 while there is none:
+//                           another one means Explorer has started again, and
+//                           every tray icon has gone with the old one
 //   front_window()          the window in front, for the game's own look at
 //                           the screen the critters live on (fullscreen.gd):
 //                           its id, the screen it is on (in Windows'
@@ -100,6 +103,7 @@ public:
 	String startup_command() const;
 	bool set_startup_command(const String &command);
 	bool user_busy() const;
+	int64_t taskbar() const;
 	Dictionary front_window() const;
 	bool window_fills(int64_t hwnd, const Rect2i &screen) const;
 	int pin_to_desktop(const PackedInt64Array &hwnds);

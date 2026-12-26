@@ -45,16 +45,54 @@ var _dark := false
 var _drawn_from := {}          # what the open panel was built from (_drawn)
 var _gift_bar: ProgressBar     # its gift bar, moved where it stands
 var _icon := Rect2i()          # where the icon was when the panel opened: it stays by that
+var native: RefCounted         # main.gd: the native layer, when built
+var _taskbar := 0              # the taskbar's window the icon was put on
+var _put_at := 0               # when to put the icon back on another one; 0: nothing to do
+var _tries := 0                # times it has been
 
 
 func _ready() -> void:
+	_taskbar = _taskbar_now()
 	indicator = StatusIndicator.new()
 	add_child(indicator)
 	indicator.pressed.connect(_on_pressed)
 	_refresh_icon()
 
 
+func _taskbar_now() -> int:
+	return native.taskbar() if native != null and native.has_method("taskbar") else 0
+
+
+func _keep_icon(now: int) -> void:
+	# Explorer ending (a crash, some updates to Windows) takes every tray icon
+	# with it. The new taskbar asks each app to put its own back, and Godot 4.7
+	# doesn't hear it: the icon, the way into the app, stayed gone until the
+	# next start. So once there is another taskbar it is put back, up to three
+	# times, for one that isn't ready yet. Asking Windows where the icon is
+	# only then: with Explorer hanging the answer takes seven seconds (test
+	# VM, 2026-12-26), and with a taskbar that hides itself there is none.
+	var bar := _taskbar_now()
+	if bar != 0 and bar != _taskbar:
+		_taskbar = bar
+		_put_at = now + 3000
+		_tries = 0
+	if _put_at == 0 or now < _put_at:
+		return
+	if _tries == 3 or (_tries > 0 and _icon_rect().has_area()):
+		_put_at = 0
+		return
+	_put_back()
+	_tries += 1
+	_put_at = now + 5000
+
+
+func _put_back() -> void:
+	indicator.visible = false
+	indicator.visible = true
+
+
 func update(new_info: Dictionary) -> void:
+	_keep_icon(Time.get_ticks_msec())
 	var mode_changed: bool = new_info.get("mode", info.mode) != info.mode
 	info.merge(new_info, true)
 	if mode_changed:

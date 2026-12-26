@@ -369,6 +369,14 @@ bool CritterNative::is_launch_at_startup() const {
 #endif
 }
 
+int64_t CritterNative::taskbar() const {
+#ifdef _WIN32
+	return (int64_t)(intptr_t)FindWindowW(L"Shell_TrayWnd", nullptr);
+#else
+	return 0;
+#endif
+}
+
 bool CritterNative::user_busy() const {
 #ifdef _WIN32
 	QUERY_USER_NOTIFICATION_STATE state;
@@ -722,6 +730,7 @@ void CritterNative::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("is_launch_at_startup"), &CritterNative::is_launch_at_startup);
 	ClassDB::bind_method(D_METHOD("startup_command"), &CritterNative::startup_command);
 	ClassDB::bind_method(D_METHOD("set_startup_command", "command"), &CritterNative::set_startup_command);
+	ClassDB::bind_method(D_METHOD("taskbar"), &CritterNative::taskbar);
 	ClassDB::bind_method(D_METHOD("user_busy"), &CritterNative::user_busy);
 	ClassDB::bind_method(D_METHOD("front_window"), &CritterNative::front_window);
 	ClassDB::bind_method(D_METHOD("window_fills", "hwnd", "screen"), &CritterNative::window_fills);
