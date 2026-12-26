@@ -861,9 +861,10 @@ try {
     $marks = "$data\edition.json", "$data\codes.json"
     $was = @($marks | ForEach-Object { (Get-FileHash $_ -ErrorAction SilentlyContinue).Hash })
     foreach ($e in Entries) { Start-Process $e.UninstallString.Trim('"') -ArgumentList "/VERYSILENT /NORESTART" }
-    $yes = Wait-Until { [CritterWin]::Press("Critter Overlay", 6) } 30
+    $yes = Wait-Until { [CritterWin]::Press("Uninstall", 6) } 30   # the question's title
     $gone2 = Wait-Until { @(Entries).Count -eq 0 -and -not (Test-Path "$data\economy.json") } 60
     Start-Sleep -Seconds 2
+    Get-Process unins*, _iu* -ErrorAction SilentlyContinue | Stop-Process -Force   # one still asking
     $extra = @(Get-ChildItem $data -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Where-Object { $_ -notmatch '^(edition|codes)\.json(\.tmp|\.bak)?$' })
     $now = @($marks | ForEach-Object { (Get-FileHash $_ -ErrorAction SilentlyContinue).Hash })
     $kept = $was[0] -and $was[1] -and "$now" -eq "$was" -and (Read-Json $marks[0]).founder -eq $true
