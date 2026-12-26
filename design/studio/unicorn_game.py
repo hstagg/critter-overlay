@@ -1,6 +1,8 @@
 """The unicorn's game sheet: what kit_export.py puts into the game, and what the game calls it (the format is at the top of that file).
 It goes about at a trot, so that is what the game calls its walk; the slow walk is not used.
 One set of pictures serves its seven colours. common is the lavender one."""
+import importlib
+
 import pu_wardrobe
 
 SPECIES = SHAPE = 'unicorn'
@@ -21,6 +23,8 @@ LENS = (20 / 56.5, 0.0)
 
 
 def wardrobe():
+    for n in WEAR_USES:                                                  # now, not later: the kit keeps the size of the model loaded last, and the exporter sets ours after this
+        importlib.import_module(n)
     return pu_wardrobe.Game('unicorn')
 
 

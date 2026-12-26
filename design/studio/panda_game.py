@@ -1,5 +1,7 @@
 """The panda's game sheet: what kit_export.py puts into the game, and what the game calls it (the format is at the top of that file).
 The bamboo panda is the common one with a sprig in its mouth, a thing it is never without (panda_sprig.py)."""
+import importlib
+
 import ottsq_sword
 import pu_wardrobe
 
@@ -19,6 +21,8 @@ LENS = (25.5 / 76, 0.0)
 
 
 def wardrobe():
+    for n in WEAR_USES:                                                  # now, not later: the kit keeps the size of the model loaded last, and the exporter sets ours after this
+        importlib.import_module(n)
     return pu_wardrobe.Game('panda')
 
 
