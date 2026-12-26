@@ -7,17 +7,17 @@
 | Page | What the book says | How to see it | Starts at | Can reach |
 |---|---|---|---|---|
 | **The long stretch** | Everything goes forward except the back half, which stays where it was. | Any critter, most often just after a nap. It takes its time. | Common | Legendary |
-| **A very big yawn** | Bigger than the beast it came out of. We have measured both. | Any critter, and more of them late at night. | Common | Legendary |
-| **A good look round** | Looked left. Looked right. Has reached no conclusions. | Any critter that has stopped walking. Watch where the eyes go. | Common | Legendary |
+| **A very big yawn** | Bigger than the beast it came out of. We have measured both. | Nearly any critter, and more of them late at night. | Common | Legendary |
+| **A good look round** | Looked left. Looked right. Has reached no conclusions. | Nearly any critter that has stopped walking. Watch where the eyes go. | Common | Legendary |
 | **The nap** | Asleep in a work area during working hours. No action taken. | Any critter. Let it sleep until it wakes by itself. | Common | Legendary |
-| **Wash day** | Washed its face, then washed it again. The rest can wait. | Any critter that can reach. Turtles and unicorns do not wash. | Common | Legendary |
-| **The ear flick** | A fly, possibly. Or a thought. | Any critter except a turtle or a unicorn. It is over in a blink. | Common | Legendary |
-| **The tail swish** | The front half is calm. The back half has news. | A kitten, rabbit, squirrel or otter. Watch the end facing away. | Common | Legendary |
-| **Pointer watching** | Eyes on the pointer. It suspects there is somebody behind it. | Any critter. Move your pointer near one and see whose eyes follow. | Common | Legendary |
-| **That one itch** | It has found the spot. Kindly come back later. | A kitten, rabbit, duckling or hedgehog that has stopped to see to something. | Common | Legendary |
+| **Wash day** | Washed its face, then washed it again. The rest can wait. | Nearly any critter, paw by paw. Turtles, unicorns and dragons do not wash. | Common | Legendary |
+| **The ear flick** | A fly, possibly. Or a thought. | Any critter except a turtle, a unicorn or a dragon. It is over in a blink. | Common | Legendary |
+| **The tail swish** | The front half is calm. The back half has news. | A kitten, rabbit, squirrel, otter or unicorn. Watch the end facing away. | Common | Legendary |
+| **Pointer watching** | Eyes on the pointer. It suspects there is somebody behind it. | Nearly any critter. Move your pointer near one and see whose eyes follow. | Common | Legendary |
+| **That one itch** | It has found the spot. Kindly come back later. | A kitten, rabbit, duckling or hedgehog, when it stops for a good scratch. | Common | Legendary |
 | **The sneeze** | Nobody was more surprised than the nose. | Any critter. There is a moment just before it when you can tell. | Common | Legendary |
-| **The full shake** | Starts at the ears, leaves by the tail. We do not know where it goes after that. | Any critter. The eyes shut first. Then stand clear. | Common | Legendary |
-| **Something out there** | It heard a noise. We have agreed not to look into it. | Any critter with its head on one side. Whatever it heard, you did not. | Common | Legendary |
+| **The full shake** | Starts at the ears, leaves by the tail. We do not know where it goes after that. | Nearly any critter. The eyes shut first. Then stand clear. | Common | Legendary |
+| **Something out there** | It heard a noise. We have agreed not to look into it. | Nearly any critter with its head on one side. Whatever it heard, you did not. | Common | Legendary |
 | **Back from a nap** | Awake, in the sense that the eyes are open. | Be there as a critter's nap ends. If it stretches, that is another page. | Common | Legendary |
 
 ## Party tricks
@@ -67,7 +67,7 @@
 | **The one that got away** | It was close, says the kitten. It was not, says the rabbit. | A kitten going low near a rabbit. Missing one? A Shop treat calls it. | Common | Legendary |
 | **Splashing about** | Everything a good splash needs except the water. | An otter with an idea, near a duckling. Missing one? A Shop treat calls it. | Common | Legendary |
 | **Not today, kitten** | The kitten made its case. The hedgehog answered on all sides at once. | A hedgehog and a kitten, a little too close. Missing one? A Shop treat calls it. | Common | Legendary |
-| **Is this seat taken** | There was plenty of room. The panda sat here anyway. | A panda out with anybody at all. Watch it look for somewhere to sit. | Common | Legendary |
+| **Is this seat taken** | There was plenty of room. The panda sat here anyway. | A panda out with almost anybody. Watch it look for somewhere to sit. | Common | Legendary |
 
 ## Legends
 

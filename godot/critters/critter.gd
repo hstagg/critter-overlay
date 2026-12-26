@@ -116,6 +116,7 @@ var gait := 0.0
 var air_y := 0.0               # px above the floor
 var air_vy := 0.0
 var airborne := false
+var woken := false             # its wake_up is from a nap: now and then it does one with no nap before it
 var lift := 0.0                # px the gait raises the body (hops), set each frame
 var prev_lift := 0.0
 var lift_v := 0.0
@@ -695,6 +696,7 @@ func _wake() -> void:
 	if rng.randf() < 0.7 and can_do("stretch"):
 		start_behaviour("stretch", 1.8)
 	elif can_do("wake_up"):
+		woken = true
 		start_behaviour("wake_up", 0.8)
 
 
@@ -734,6 +736,7 @@ func _begin(b: String, duration: float) -> void:
 	act_paired = paired   # here, not in start_behaviour: a tickle begins without it
 	act_t = 0.0
 	act_len = duration
+	woken = woken and b == "wake_up"
 	mode = "act"
 	_set_pose(_act_pose(b))
 	_on_begin(b)
@@ -771,6 +774,7 @@ func _end_behaviour() -> void:
 	if not act_paired:
 		behaviour_done.emit(finished)
 	act_paired = false
+	woken = false
 	if act_after != "":
 		var next := act_after
 		act_after = ""

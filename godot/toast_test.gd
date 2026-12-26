@@ -63,6 +63,22 @@ func _initialize() -> void:
 	check(toasts.toasts.is_empty(), "but only for %d seconds: then its time runs and it goes" % int(Toasts.HOLD))
 	check(Toasts.HOLD >= 10.0 and Toasts.HOLD <= 60.0, "long enough to read one, short enough not to hold the frame rate up")
 
+	# A page of the Behaviour Book: its note is made, and a click on it opens
+	# the page with the best stamp.
+	var opened := []
+	toasts.open_page.connect(func(id): opened.append(id))
+	var seen := {"move:nap": {"count": 1, "best": 0}, "pair:near_miss": {"count": 1, "best": 2}}
+	toasts.show_pages(["move:nap", "pair:near_miss"], seen)
+	check(toasts.toasts.size() == 1, "two pages are one note")
+	if not toasts.toasts.is_empty() and toasts.toasts[0].click.is_valid():
+		toasts.toasts[0].click.call()
+	check(opened == ["pair:near_miss"], "a click opens the better of them (%s)" % [opened])
+	toasts.clear()
+	seen["move:nap"].cast = ["panda:rare"]
+	toasts.show_pages(["move:nap"], seen)
+	check(toasts.toasts[0].critter != null and toasts.toasts[0].critter.version == Toasts.Species.version_for("panda", "rare"), "the note shows who did it")
+	toasts.clear()
+
 	# A full-screen app takes the screen: every note goes at once.
 	toasts.show_note(null, "Gift", "A gift", "Five berries.")
 	toasts.show_rare_hour("9:00 pm", 2.0)

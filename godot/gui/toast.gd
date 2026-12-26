@@ -23,6 +23,7 @@ const Species := preload("res://species.gd")
 const WinPool := preload("res://win_pool.gd")
 const Book := preload("res://book.gd")
 const Stamp := preload("res://gui/stamp.gd")
+const Collection := preload("res://gui/collection.gd")
 
 const W := 360
 const EDGE := 16
@@ -78,6 +79,22 @@ func show_sighting(species: String, tier: String, kicker: String, title: String,
 
 	var t := Toast.new()
 	t.species = species
+	var well := _portrait(t, species, tier, version, variant)
+
+	var kick := UI.label(kicker.to_upper(), 12, tc.ink, 600, true)
+	_build(t, c, c.surface, edge, 3 if legendary else 2, well, kick, title, sub, c.ink2, tc.tint)
+	if legendary:
+		for s in [[Vector2(6, 6), 16], [Vector2(62, 4), 11]]:
+			var star := UI.icon(Icons.sparkle(s[1]))
+			star.position = s[0]
+			t.win.add_child(star)
+	_push(t)
+
+
+func _portrait(t: Toast, species: String, tier: String, version: String, variant: String) -> Control:
+	# The critter a note is about, at home in its well, with its badge.
+	var c := Palette.colours(Palette.is_dark())
+	var tc := Palette.tier(tier, Palette.is_dark())
 	var well := _well(tc.tint)
 	# The critter itself, sitting in the well and idling.
 	var view := SubViewportContainer.new()
@@ -112,15 +129,7 @@ func show_sighting(species: String, tier: String, kicker: String, title: String,
 	pip.position = Vector2(42, 40)
 	pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	well.add_child(pip)
-
-	var kick := UI.label(kicker.to_upper(), 12, tc.ink, 600, true)
-	_build(t, c, c.surface, edge, 3 if legendary else 2, well, kick, title, sub, c.ink2, tc.tint)
-	if legendary:
-		for s in [[Vector2(6, 6), 16], [Vector2(62, 4), 11]]:
-			var star := UI.icon(Icons.sparkle(s[1]))
-			star.position = s[0]
-			t.win.add_child(star)
-	_push(t)
+	return well
 
 
 func show_pages(pages: Array, seen: Dictionary, better := []) -> void:
@@ -132,12 +141,18 @@ func show_pages(pages: Array, seen: Dictionary, better := []) -> void:
 	var id := best_of(pages, seen)   # settled now: the book goes on filling in while the note is up
 	var tier := Book.tier_of(int(seen[id].best))
 	var tc := Palette.tier(tier, dark)
-	var well := Control.new()
-	well.custom_minimum_size = Vector2(60, 60)
-	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	well.add_child(Stamp.make(tier, "", 60))
 	var words := pages_text(pages, seen, better)
 	var t := Toast.new()
+	var well: Control
+	var cast: Array = seen[id].get("cast", [])
+	if cast.is_empty():
+		well = Control.new()
+		well.custom_minimum_size = Vector2(60, 60)
+		well.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		well.add_child(Stamp.make(tier, "", 60))
+	else:   # who did it says more than the stamp alone: its badge is on the corner
+		var u := Book.unpack(str(cast[0]))
+		well = _portrait(t, u[0], tier, u[1], u[2])
 	t.click = func(): open_page.emit(id)
 	_build(t, c, c.surface, tc.fill, 2, well, UI.label(words[0], 13, tc.ink, 600, true), words[1], words[2], c.ink2, tc.tint)
 	_push(t)
@@ -156,14 +171,22 @@ static func pages_text(pages: Array, seen: Dictionary, better := []) -> Array:
 	# [heading, title, line] for show_pages(). `better`: those of them seen
 	# before, that have a better stamp now.
 	var id := best_of(pages, seen)
+	var who := who_text(seen[id].get("cast", []))
 	if pages.size() > 1:
-		var best := int(seen[id].best)
 		var more := pages.size() - 1
-		return ["%s stamp" % Book.tier_of(best).capitalize() if best >= Book.POINTS.epic else "New in the Behaviour Book", Book.page(id).name,
-			"And %d more page%s in the book." % [more, "" if more == 1 else "s"]]
+		return ["New in the Behaviour Book", Book.page(id).name, "And %d more %s new. Click to see this one." % [more, "page is" if more == 1 else "pages are"]]
 	if id in better:
-		return ["Better stamp", Book.page(id).name, "Its page in the Behaviour Book is now %s." % Book.tier_of(int(seen[id].best)).capitalize()]
-	return ["New in the Behaviour Book", Book.page(id).name, "Click to turn to its page."]
+		return ["A better stamp in the book", Book.page(id).name, "Now %s%s. Click to see its page." % [Book.tier_of(int(seen[id].best)).capitalize(), ", thanks to " + who if who != "" else ""]]
+	return ["New in the Behaviour Book", Book.page(id).name, "%sClick to see its page." % ("It was %s. " % who if who != "" else "")]
+
+
+static func who_text(cast: Array) -> String:
+	# "a kitten and a Snow rabbit", or "" if the save does not say.
+	return " and ".join(cast.map(func(k):
+		var u := Book.unpack(str(k))
+		var tier := str(k).get_slice(":", 1) if ":" in str(k) else "common"
+		var n: String = Collection.critter_name(u[0], tier, u[1])
+		return UI.a(n.to_lower() if tier == "common" else n)))
 
 
 func show_rare_hour(until: String, boost: float) -> void:

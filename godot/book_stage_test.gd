@@ -11,6 +11,7 @@ const Pairs := preload("res://pairs.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Species := preload("res://species.gd")
 const Critter := preload("res://critters/critter.gd")
+const Book := preload("res://book.gd")
 
 const DT := 1.0 / 24.0
 
@@ -34,8 +35,10 @@ func cast_for(name: String) -> Array:
 
 func run(st, limit: float) -> Dictionary:
 	# Plays the stage's scene; what happened.
-	var out := {"ended": false, "acted": false, "t": 0.0, "inside": true, "left": 0.0}
+	var out := {"ended": false, "acted": false, "t": 0.0, "inside": true, "left": 0.0, "told": []}   # told: the scenes pairs.gd said were seen
 	st.ended.connect(func(): out.ended = true, CONNECT_ONE_SHOT)
+	var told := func(n, _a, _b, _p): out.told.append(n)
+	st.pairs.seen.connect(told)
 	st.play()
 	var t := 0.0
 	while t < limit and not out.ended:
@@ -47,6 +50,7 @@ func run(st, limit: float) -> Dictionary:
 			var x: float = s.critter.position.x
 			if x < st.area.position.x or x > st.area.end.x:
 				out.inside = false
+	st.pairs.seen.disconnect(told)
 	out.t = t
 	return out
 
@@ -70,6 +74,7 @@ func _initialize() -> void:
 		check(r.acted, "%s: reaches its act on the stage" % name)
 		check(r.ended, "%s: plays to its end (%.1f s)" % [name, r.t])
 		check(r.inside, "%s: both stay on the stage" % name)
+		check(r.told == [name], "%s: pairs.gd says it was seen, once: it is how its page is ticked (%s)" % [name, r.told])
 		# And again: a page plays it each time it is asked.
 		var r2 := run(st, 8.0 + float(d[1][1]) + 4.0)
 		check(r2.ended and r2.acted, "%s: plays again" % name)
@@ -82,6 +87,7 @@ func _initialize() -> void:
 	var rb := run(bump, 10.0)
 	check(rb.ended, "bump: they meet and bump (%.1f s)" % rb.t)
 	check(rb.inside, "bump: both stay on the stage")
+	check(rb.told == ["bump"], "bump: pairs.gd says it was seen, once (%s)" % [rb.told])
 	bump.queue_free()
 	await process_frame
 
@@ -96,11 +102,37 @@ func _initialize() -> void:
 			who = "kitten"   # clothes, bond, a throw, a rub: anyone
 		var st = Stage.make(b, [[who, "", ""]], 300, 220, false)
 		root.add_child(st)
+		var done := []
+		st.stands[0].critter.behaviour_done.connect(func(x): done.append(x))
 		var r := run(st, float(Behaviours.REGISTRY[b]["dur"][1]) + 10.0)
+		check(done.any(func(x): return Book.page_for_move(x) == "move:" + b), "%s: the critter says it has done it: it is how its page is ticked (%s)" % [b, done])
 		check(r.ended, "%s: a %s plays it to its end (%.1f s)" % [b, who, r.t])
 		check(r.inside, "%s: stays on the stage" % b)
 		st.queue_free()
 		await process_frame
+
+	# Cut short, or put to sleep because nobody is there, it says nothing.
+	var quiet = Stage.make("groom", [["kitten", "", ""]], 300, 220, false)
+	root.add_child(quiet)
+	var cut := []
+	var kit = quiet.stands[0].critter
+	kit.behaviour_done.connect(func(x): cut.append(x))
+	quiet.play()
+	for i in 12:
+		quiet.step(DT)
+	check(kit.act == "groom", "it is washing")
+	kit.held = true          # picked up: host.gd leaves what it was doing, and a throw ends it
+	kit.act = ""
+	kit.held = false
+	kit.go_to_sleep()
+	for i in 24:
+		quiet.step(DT)
+	kit.hold_nap = true
+	kit.mode_left = 0.0
+	quiet.step(DT)
+	check(cut.is_empty(), "a move cut short and a sleep it was put to are not told of (%s)" % [cut])
+	quiet.queue_free()
+	await process_frame
 
 	if Species.has("dragon"):   # full of its own ways (critters/dragon.gd, dragon_pairs.gd)
 		await dragon_checks()
@@ -255,6 +287,46 @@ func _initialize() -> void:
 	await process_frame
 	await process_frame
 	check(not Critter._textures.has("kitten/snow"), "and let go when the page closes")
+	# While the pages turn the last few sets stay, so a page turned back to
+	# does not draw its critters again; all go with the book.
+	var turned := []
+	var was = null
+	for v in [["kitten", "snow"], ["rabbit", "lop"], ["kitten", "calico"], ["panda", ""], ["otter", ""], ["squirrel", ""], ["hedgehog", ""], ["turtle", ""], ["duckling", ""]]:
+		if not Critter._textures.has(v[0] if v[1] == "" else "/".join(v)):
+			turned.append(v[0] if v[1] == "" else "/".join(v))
+		var next = Stage.make("groom", [[v[0], v[1], ""]], 300, 220, false)
+		root.add_child(next)
+		if was != null:
+			was.queue_free()
+		was = next
+		for i in 3:
+			await process_frame
+	var left := turned.filter(func(k): return Critter._textures.has(k))
+	check(turned.size() > Stage.KEEP and left == turned.slice(-Stage.KEEP), "the last %d sets stay while the pages turn: %s of %s" % [Stage.KEEP, left, turned])
+	was.queue_free()
+	for i in 3:
+		await process_frame
+	check(not turned.any(func(k): return Critter._textures.has(k)), "and go when the book is left")
+
+	# An unseen page's shadow: gone to a little each frame, the same moment.
+	var soon = Stage.make("near_miss", [["kitten", "", ""], ["rabbit", "", ""]], 482, 256)
+	root.add_child(soon)
+	soon.freeze_soon(0.5)
+	check(not soon.frozen and not soon.holder.visible, "nothing shows on the way to a shadow's moment")
+	var longest := 0
+	for i in 600:
+		if soon.frozen:
+			break
+		var from := Time.get_ticks_usec()
+		soon._go_on(1199)
+		longest = maxi(longest, Time.get_ticks_usec() - from)
+	check(soon.frozen and soon.holder.visible and soon._progress() >= 0.5, "it gets there (%.2f)" % soon._progress())
+	check(longest < 200000, "no frame waits long for it (%d ms)" % (longest / 1000))
+	soon.play()
+	check(soon.playing and not soon.frozen, "and it can still be played")
+	soon.queue_free()
+	await process_frame
+
 	# One that is still drawn elsewhere stays.
 	var keep = Stage.make("groom", [["rabbit", "lop", ""]], 300, 220, false)
 	root.add_child(keep)
@@ -269,6 +341,7 @@ func _initialize() -> void:
 	await process_frame
 
 	print("%d checks, %d failed" % [checks, fails])
+	preload("res://critters/dragon.gd").finish_reading()   # none may outlive the scripts
 	quit(1 if fails > 0 else 0)
 
 
@@ -328,6 +401,8 @@ func dragon_checks() -> void:
 		root.add_child(st)
 		st.promised = "nip" if name == "dragon_ring" and not nip else ""   # the ring with its nip, then as it may come
 		nip = nip or name == "dragon_ring"
+		var told := []
+		st.pairs.seen.connect(func(n, _a, _b, _p): told.append(n))
 		st.play()
 		check(not two or st.area.has_point(st.stands[1].critter.position), "%s: the dragon is on the stage" % name)
 		var all := Rect2()
@@ -339,8 +414,33 @@ func dragon_checks() -> void:
 				var now := drawn(st.holder, st.holder.transform)
 				all = now if all.size == Vector2.ZERO else all.merge(now)
 		check(not st.playing, "%s: plays to its end (%.1f s)" % [name, t])
+		check(told == ([name] if two else []), "%s: and is told of as seen (%s)" % [name, told])
 		check(Rect2(0, 0, 482, 240).encloses(all), "%s: all of it is on the stage (%s)" % [name, all])
 		check(st.holder.scale.x >= Stage.ROOM_MAX or all.size.x > 482 * 0.85 or all.size.y > 240 * 0.85, "%s: it fills the stage (%s)" % [name, all])
+		st.queue_free()
+		await process_frame
+	# Pressed again part way through, it is played from its start: the dragon's picture goes back to its rest too.
+	for name in ["clip:fire", "dragon_roll"]:
+		var two: bool = Pairs.PAIRS.has(name)
+		var st = Stage.make(name, [["hedgehog", "", ""], jade] if two else [jade], 482, 240, two)
+		root.add_child(st)
+		var d = st.stands[-1].critter
+		st.play()
+		var t := 0.0
+		while not (str(d.cur).begins_with("act-") and d.cur_t > 1.0) and t < 30.0:
+			st.step(DT)
+			t += DT
+		check(d.cur_t > 1.0, "%s: the dragon is in the middle of it" % name)
+		st.play()
+		st.step(DT)
+		check(not str(d.cur).begins_with("act-") or d.cur_t < 0.2, "%s: played again, it starts again (%s, %.1f s in)" % [name, d.cur, d.cur_t])
+		t = 0.0
+		var did := false
+		while st.playing and t < 60.0:
+			st.step(DT)
+			t += DT
+			did = did or str(d.cur).begins_with("act-")
+		check(did and not st.playing, "%s: and plays to its end (%.1f s)" % [name, t])
 		st.queue_free()
 		await process_frame
 	# Unseen, all a scene brings is a shadow, and not only its critters.
@@ -369,6 +469,29 @@ func dragon_checks() -> void:
 			t += DT
 			bit = bit or ring.stands[0].critter.cur == "twin-bite"
 		check(bit and not ring.playing, "the nip: shown every time (%d, %.1f s)" % [i, t])
+	# A shadow of a flight: no frame does it all, or waits for a sheet.
+	var sky = Stage.make("dragon_aurora", [[Pairs.PAIRS["dragon_aurora"][3][0], "", ""], jade], 482, 240)
+	root.add_child(sky)
+	sky.shade(Color.PURPLE)
+	sky.freeze_soon(0.5)
+	var frames := 0
+	while not sky.frozen and frames < 4000:
+		frames += 1
+		sky._go_on(1199)
+		await process_frame
+	check(sky.frozen and frames > 1, "the aurora's shadow comes in %d frames" % frames)
+	sky.queue_free()
+	# Another page's leaving takes nothing the open one has asked for and not come to yet.
+	var Dragon = preload("res://critters/dragon.gd")
+	var next = Stage.make("stretch", [jade], 482, 240, false)
+	root.add_child(next)
+	await process_frame
+	Dragon.ask("jade", "twin-upb")
+	await _by_the_clock(2.7)
+	Stage._sweep(Dragon)
+	check(Dragon._asked.has("jade/twin-upb-far") or Dragon._tex.has("jade/twin-upb-far"), "what the open page will come to stays")
+	next.queue_free()
+	await process_frame
 	# Its sheets are big: page after page, they do not pile up.
 	var held: int = ring.stands[0].critter.loaded().size()
 	ring.queue_free()
@@ -382,6 +505,26 @@ func dragon_checks() -> void:
 			check(now < held and now <= 3, "its sheets go as the pages turn (%d, then %d)" % [held, now])
 		st.queue_free()
 		await _by_the_clock(2.2 if i == 0 else 0.1)
+	# The last one leaving with sheets still being read does not wait for them.
+	var last = Stage.make("stretch", [jade], 482, 240, false)
+	root.add_child(last)
+	await process_frame
+	Dragon.finish_reading()
+	for v in ["jade", "azure"]:
+		for c in ["twin-ring", "twin-bite", "twin-upb"]:
+			Dragon.ask(v, c)
+	last.queue_free()
+	await process_frame
+	await process_frame
+	check(Dragon._about == 0 and not Dragon._asked.is_empty(), "leaving the last dragon's page waits for no sheet")
+	# Nor does one that goes with what it stands in, as on the book's front.
+	var box := Node2D.new()
+	root.add_child(box)
+	box.add_child(Dragon.new())
+	box.queue_free()
+	await process_frame
+	await process_frame
+	check(Dragon._about == 0 and not Dragon._asked.is_empty(), "nor does leaving the front with a dragon on it")
 
 
 func _by_the_clock(s: float) -> void:

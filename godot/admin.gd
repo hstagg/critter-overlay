@@ -561,9 +561,12 @@ const BOOK_KEPT := "user://book_before_admin.json"   # the player's own Behaviou
 func book(which: String, arg := "") -> void:
 	# The Behaviour Book: "tick" one page (its cast each at its least) or
 	# "best" (its rarest), "all", "clear", "back" (as it was before Admin
-	# touched it), "note" (its pop-ups), or "open" at a page.
+	# touched it), "note" (its pop-ups), "big" (400 pages, most of them seen, as
+	# it may be one day), or "open" at a page.
 	var eco = main.economy
-	if which in ["tick", "best", "all", "clear", "note", "check"] and not FileAccess.file_exists(BOOK_KEPT):
+	# A copy cut short by a crash is no copy: the book as it is now is taken again.
+	var kept = JSON.parse_string(FileAccess.get_file_as_string(BOOK_KEPT)) if FileAccess.file_exists(BOOK_KEPT) else null
+	if which in ["tick", "best", "all", "clear", "note", "check", "big"] and not kept is Dictionary:
 		var f := FileAccess.open(BOOK_KEPT, FileAccess.WRITE)   # a file, so it outlives a quit
 		f.store_string(JSON.stringify(eco.book))
 		f.close()
@@ -577,10 +580,17 @@ func book(which: String, arg := "") -> void:
 				_book_tick(p.id, false)
 		"clear":
 			eco.book.clear()
+		"big":
+			fill_book(400)
+			eco.book.clear()
+			for p in Book.pages():
+				if int(p.n) % 3 != 0:
+					_book_tick(p.id, int(p.n) % 5 == 0)
+					eco.book[p.id].new = int(p.n) % 40 == 1
 		"back":
-			var was = JSON.parse_string(FileAccess.get_file_as_string(BOOK_KEPT)) if FileAccess.file_exists(BOOK_KEPT) else null
-			if was is Dictionary:
-				eco.book = was
+			Book.rebuild()
+			if kept is Dictionary:
+				eco.book = kept
 				DirAccess.remove_absolute(BOOK_KEPT)
 		"note":
 			_book_tick("pair:near_miss", false)
@@ -605,6 +615,26 @@ func _book_tick(id: String, best: bool) -> void:
 			var sp := str(k).get_slice(":", 0)
 			return Book.cast_key(sp, str(Species.row(sp).get("rarity_max", "epic"))))
 	main.economy.record_page(id, cast, Book.cast_points(cast))
+
+
+const MADE_HOW := ["quiet", "loud", "second", "slow", "great", "early", "late", "long", "small", "last", "proper", "secret", "short", "grand", "sudden", "polite", "careful", "wobbly", "sleepy", "brave"]
+const MADE_WHAT := ["inspection", "parade", "argument", "rescue", "snack", "bath", "lesson", "race", "visit", "tumble", "song", "wait", "mix-up", "picnic", "search", "swap", "climb", "bow"]
+
+
+static func fill_book(size: int) -> void:
+	# The Behaviour Book as it may be one day: its real pages, then made-up ones
+	# copied from them (who, what they play, chapter and tier) under names of
+	# their own, until Book.rebuild() (book_big_test.gd).
+	Book.rebuild()
+	var real: Array = Book.pages()
+	var out := real.duplicate()
+	for i in size - real.size():
+		var p: Dictionary = real[(i * 7) % real.size()].duplicate(true)
+		p.id = "made:%d" % i
+		p.name = "The %s %s" % [MADE_HOW[i % MADE_HOW.size()], MADE_WHAT[(i / MADE_HOW.size() + i) % MADE_WHAT.size()]]
+		p.erase("on")
+		out.append(p)
+	Book.lay_out(out)
 
 
 func rare_hour_now() -> void:

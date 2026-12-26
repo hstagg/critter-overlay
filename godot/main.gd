@@ -1067,7 +1067,8 @@ func _on_early_gift(index: int, berries: int) -> void:
 		"%s berries to spend in the Shop." % SettingsWindow._thousands(berries))
 
 
-func _on_tail_nip() -> void:
+func _on_tail_nip(p) -> void:
+	book_watch.moments(p, p.a, p.b)   # at the bite, as its berries are: the ring may yet be cut short
 	# Two dragons in their ring, and one nipped the other's tail (dragon_pairs.gd): very rare.
 	var berries: int = economy.tail_nip()
 	print("TAIL NIP +", berries)
@@ -1570,7 +1571,7 @@ func _film() -> void:
 	for h in hosts:
 		wins.append([h.win, {"id": h.get_instance_id(), "sp": h.species, "tier": h.tier,
 			"mode": h.critter.mode, "act": h.critter.act, "state": h.state}])
-	if build_film != "" or toast_demo:
+	if build_film != "" or toast_demo or pair_demo != "":   # and the Behaviour Book's note about the scene
 		for o in toasts.toasts:
 			wins.append([o.win, {"ui": "toast"}])
 	var shots := []
@@ -3040,7 +3041,7 @@ func call_critter(sp: String, tier: String) -> bool:
 	# the same path as the Admin page's spawns. It wears the player's outfit
 	# and stays for a normal visit, but takes no banked roll, records no
 	# sighting, pays no first-find berries and doesn't count in the
-	# Collection. The Legendary visitors can't be called: they stay a
+	# Collection or the Behaviour Book. The Legendary visitors can't be called: they stay a
 	# surprise. False when it can't come (the cap of 25 among them).
 	if not creator_on() or not Species.has(sp) or Species.is_special(sp) or hosts.size() >= HARD_MAX:
 		return false
@@ -3050,6 +3051,7 @@ func call_critter(sp: String, tier: String) -> bool:
 	var h = _spawn("roam", "walk", Vector2(-1, -1), sp, tier)
 	if h == null:
 		return false
+	h.called = true
 	h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
 	_update_tray()
 	return true
@@ -3264,6 +3266,7 @@ func _redraw_all(from := Rect2()) -> void:
 		var n = _spawn(h.kind, mode, feet, h.species, h.tier, h.version, variant)
 		if n != null:
 			n.stay_left = h.stay_left
+			n.called = h.called
 			n.critter.wear(worn, economy.dyed.get(h.species, {}))
 			if napping:
 				n.critter.go_to_sleep()
