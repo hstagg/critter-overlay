@@ -3128,6 +3128,7 @@ func start_over() -> void:
 	# first run.
 	pairs.active.clear()
 	pairs.bolts.clear()
+	pairs.afters.clear()
 	for h in hosts.duplicate():
 		hosts.erase(h)
 		h.queue_free()

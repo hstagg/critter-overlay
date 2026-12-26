@@ -135,9 +135,9 @@ func _set_off() -> void:
 
 
 func half_name(p) -> String:
-	if p.name.begins_with("dragon_"):
-		return ""             # the dragon has its own way with each (dragon_pairs.gd)
 	var n: String = "%s-%s" % [p.name, "a" if p.a.critter == self else "b"]
+	if p.name.begins_with("dragon_"):
+		return n if has_clip(n) else ""      # the dragon has its own way with each (dragon_pairs.gd), unless its part is drawn: one clip, as long as the dragon's
 	return n if has_clip(n) or has_clip(n + "-in") else ""
 
 
@@ -903,7 +903,7 @@ func _first(n: String) -> String:
 func pair_setup(p) -> void:
 	# How far apart they stand, and how long it takes, come from its clips.
 	var n := half_name(p)
-	if n == "":
+	if n == "" or p.name.begins_with("dragon_"):
 		return
 	if not p.has_meta("gap"):
 		p.set_meta("gap", p.gap)
@@ -934,6 +934,11 @@ func pair_act(p) -> void:
 	var n := half_name(p)
 	if n == "":
 		return
+	if p.name.begins_with("dragon_") and not p.has_meta("t"):
+		act = ""
+		todo = []
+		stand_by()          # it watches till the dragon has settled and starts (pairs.gd _step): the two parts are drawn to one clock
+		return
 	scene = p.name
 	act = ""
 	mode = "act"
@@ -950,6 +955,19 @@ func pair_act(p) -> void:
 	_start(_next(), 0.0)
 	if p.a.critter == self:
 		slip = p.b.critter.position.x + p.side * p.gap - position.x
+
+
+func afterwards(b: String, way: int) -> bool:
+	# One more thing once a scene is over (pairs.gd AFTER), turning that way for it (0: as it stands). False: not yet.
+	if scene != "" or held or flung() or paired or not wall.is_empty() or climbing or goal != INF or act != "" or not mode in ["sit", "walk"]:
+		return false
+	if way != 0:
+		want_facing = way
+	start_behaviour(b, 0.0)
+	if b == LOOK:
+		look_len = 3.0            # after the one it was with (pairs.gd _watch)
+	act_paired = true             # still that scene, not a page of its own (book.gd)
+	return true
 
 
 func _end_scene() -> void:
