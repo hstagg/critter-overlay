@@ -38,4 +38,4 @@ matter of taste only if I agree; nothing that goes against what is approved.
   that were slivers from the side. Mended, and looked at again by me; not judged again. The sword now always hangs on the side one can see, and changes sides on the blink of a turn.
 - It dreams (`duckling_dream.py`): about once a minute in its nap a foot twitches, it smiles, its feet paddle, its tail wags, and it sighs and sleeps on. A cold reader said what it was with
   no hint; a fresh judge preferred it to the plain nap. The smile still comes on in one picture, as every happy face does.
-- The surf on the dragon (`dragon_surf-a`) works in the game's own code with the same patch: its feet stay within 2 px of the dragon. It is drawn in brown and as the cygnet now too.
+- The surf on the dragon (`dragon_surf-a`) is in the game's folder. It needs the lead's change to `drawn.gd` (pull request 338): its feet stay within 2 px of the dragon. It is drawn in brown and as the cygnet now too.

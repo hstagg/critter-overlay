@@ -81,4 +81,4 @@ Left, one to four pictures each: a paw outside the rim as it dives in, the chin 
 - Every piece of clothing is made for all three turtles. A fresh judge gave the turtle 7 and the baby 6 out of 10, and named the faults: hoods, headphones, the bonnet and the monocle's chain
   lay over the edge of the shell when it was shut (they are not worn in there now); the hoods had no edge at the back; the clips sat on the eye; the space helmet was a dark bowl under the
   chin in the doorway; the baby's sword hid behind its head, and its necktie and bandana were cut off by the floor. All mended, and looked at again by me; not judged again.
-- The ride on the dragon (`dragon_ride-a`) works in the game's own code with a patch to the shared files, handed to the lead chat: its feet stay within 3 px of the dragon.
+- The ride on the dragon (`dragon_ride-a`) is in the game's folders, for all three. It needs the lead's change to `drawn.gd` (pull request 338): its feet stay within 3 px of the dragon.

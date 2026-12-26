@@ -6,9 +6,9 @@ from duckling_game import SCENES, together
 SPECIES = SHAPE = 'turtle'
 CLIPS = ['turtle_clips']
 LOOKS = ['common']
-# Studies, moves with the dragon or on something, and things the game does not ask for yet.
+# Studies, moves on something, and things the game does not ask for yet.
 SKIP = ['walk_towards', 'walk_away', 'walk_34', 'walk_34_away', 'sit_to_nap', 'nap_to_sit', 'look_ahead', 'look_behind', 'look_up', 'look_down', 'perch', 'perch_duck', 'perch_grip', 'perch_grip_in',
-        'perch_grip_out', 'perch_enjoy', 'settle_beside', 'beside', 'leave_beside', 'climb_slip', 'thrown', 'slide_stop', 'flung', 'set_down', 'dragon_ride-a']
+        'perch_grip_out', 'perch_enjoy', 'settle_beside', 'beside', 'leave_beside', 'climb_slip', 'thrown', 'slide_stop', 'flung', 'set_down']
 NAMES = {'stand': 'stand-rest', 'sit': 'sit-rest', 'stand_to_sit': 'sit-down', 'sit_to_stand': 'stand-up', 'stand_to_walk': 'walk-start', 'walk_to_stand': 'walk-stop',
          'pick_up': 'pickup', 'falling': 'air', 'landing': 'land', 'let_go': 'let-go', 'wall_on': 'wall-on', 'wall_off': 'wall-off', 'dance_in': 'dance-in', 'dance_out': 'dance-out',
          'take_off': 'fly-in', 'fly_down': 'fly-out', 'tickle_in': 'tickle-in', 'tickle_out': 'tickle-out', 'dizzy_out': 'dizzy-out',
@@ -32,4 +32,4 @@ def wardrobe():
 
 
 hung = W.hung
-REACH = {'sit_together-a-in': 216}                                               # where it STARTS: it hops nearer by itself
+REACH = {'sit_together-a-in': 216, 'dragon_ride-a': 390}                                               # where it STARTS: it hops nearer by itself
