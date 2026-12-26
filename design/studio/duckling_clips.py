@@ -1,6 +1,7 @@
 """The duckling's clips, ready for the kit: python design/studio/kit_out.py duckling_clips walk preen --far --quick
 (The moves themselves are in duckling_moves.py.)"""
 import duckling_desk                          # what the game asks for besides
+import duckling_dream
 import duckling_moves as V
 from duckling_dragon import model             # duckling_model's, and it can turn head over heels; and its half with the dragon goes in among the moves
 from duckling_model import LOOKS, REST
@@ -9,6 +10,7 @@ from kit_out import Clip
 
 SPECIES = 'duckling'
 V.CLIPS.update(duckling_desk.C)
+V.CLIPS['nap_dream'] = duckling_dream.DREAM
 USES = ('duckling_model', 'duckling_forms')      # the scripts a picture depends on besides its pose
 POSES = dict(stand=V.STAND, sit=V.SIT, loaf=V.LOAF, nap=V.NAP, held=V.HELD, air=V.FALLING, wall=V.CLIMB, back=dict(V.STANDR, light=-1.0))
 # How far each stands from the line in a scene, so that what touches, touches (splash_play: agreed with the otter's chat).

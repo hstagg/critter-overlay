@@ -2,6 +2,7 @@ extends "res://critters/drawn.gd"
 ## The duckling, drawn: design/studio/duckling_*.py. Its clips are in art/drawn/duckling. The brown duckling and the cygnet are colourings of it.
 
 const ALWAYS := {"": ["puddle"]}   # of splash_play: under it, in that scene alone
+const DREAMS := 0.08                # of the breaths it takes asleep, this many turn into a dream of swimming: about one a minute
 
 
 func _define() -> void:
@@ -13,6 +14,13 @@ func _define() -> void:
 func _begin(b: String, duration: float) -> void:
 	# A round of its dance is four seconds long: four seconds of dancing is one round, not two.
 	super(b, duration - 0.1)
+
+
+func _next() -> String:
+	var to := super()
+	if cur == "nap" and to == "nap" and has_clip("nap_dream") and rng.randf() < DREAMS:
+		return "nap_dream"
+	return to
 
 
 func _dress(w: Dictionary, c: Dictionary, f: int) -> void:

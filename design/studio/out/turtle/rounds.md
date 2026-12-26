@@ -73,3 +73,12 @@ passed but one: the bare baby, whose head grows 1.7 times in a fifth of a second
 and chose, so it stays. The clothes failed: a hat kept its full size on a head 0.6 as big and hid the baby's eyes, and the jester's horns came in jumps. Mended (above, and the
 horns rise in four steps instead of two); the same judge passed both. Then the helmet lost its cheeks while in the shell, where they lay over the paws; not judged again.
 Left, one to four pictures each: a paw outside the rim as it dives in, the chin a point in the doorway, thin brown lines over a hat as it clears the shell.
+
+## The night of 26 December
+
+- The baby's head grows over more pictures as it comes out of its shell. Shown side by side without labels, a fresh judge took the new one: the old "pops, a jack-in-the-box".
+- The doorway: the chin is whole as it comes out (it was a point, or broken in two), and the thin brown lines over a hat are gone (`turtle_over.py`).
+- Every piece of clothing is made for all three turtles. A fresh judge gave the turtle 7 and the baby 6 out of 10, and named the faults: hoods, headphones, the bonnet and the monocle's chain
+  lay over the edge of the shell when it was shut (they are not worn in there now); the hoods had no edge at the back; the clips sat on the eye; the space helmet was a dark bowl under the
+  chin in the doorway; the baby's sword hid behind its head, and its necktie and bandana were cut off by the floor. All mended, and looked at again by me; not judged again.
+- The ride on the dragon (`dragon_ride-a`) is in the game's folders, for all three. It needs the lead's change to `drawn.gd` (pull request 338): its feet stay within 3 px of the dragon.
