@@ -38,7 +38,7 @@ static func make(p: Dictionary, who: Array, got: bool, dusk: Color, size: Vector
 	s.clip_contents = true
 	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if shown != Vector2.ZERO:
-		s._near = 1.2 if who.size() > 1 else 1.55
+		s._near = 1.15 if who.size() > 1 else 1.25
 	s._p = p
 	s._who = who
 	s._got = got
@@ -60,7 +60,7 @@ func _put(tex: Texture2D) -> void:
 		var part := AtlasTexture.new()
 		part.atlas = tex
 		var all := tex.get_size()
-		part.region = Rect2((all - all / _near) * Vector2(0.5, 0.85), all / _near)
+		part.region = Rect2((all - all / _near) * Vector2(0.5, 0.9), all / _near)
 		pic.texture = part
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_SCALE

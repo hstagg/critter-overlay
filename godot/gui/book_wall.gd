@@ -655,7 +655,7 @@ func _title(l: Dictionary) -> Control:
 	h.add_child(UI.label(l.head, 17, c.ink, 600, true))
 	var note := UI.label(l.note, 13, c.ink2, 700)
 	for ch in Book.CHAPTERS:
-		if ch[1] == l.head and by.get("seen", "") == "":
+		if ch[1] == l.head and l.note.ends_with("seen") and by.get("seen", "") == "":
 			var of := Book.find(seen(), {"chapter": ch[0]})
 			var bar := _bar_of(of.filter(func(p): return seen().has(p.id)).size(), of.filter(func(p): return not _beyond(p)).size())
 			h.add_child(K.margins(bar, 2, 3, 0, 0))
