@@ -278,6 +278,7 @@ func clip_info(c: String) -> Dictionary:
 
 func _define() -> void:
 	species = "dragon"
+	beds = false      # it sleeps on its own cloud, wherever it is
 	tumbles = false   # thrown, it flies upright with its body waving (its thrown clip); a long body turning over left its window
 	if not has_meta("variant_set"):
 		variant = pick_variant()
@@ -523,7 +524,8 @@ func _start(c: String) -> void:
 			gait = float(clip_info("rise").get("walk_from", 0)) / _n("walk") + 0.0001
 		"dizzy", "drop":
 			giddy = false
-			path_scale = Vector2.ONE
+	if not clip_info(cur).get("path", []).is_empty():
+		path_scale = Vector2.ONE   # its way is flown: the next takes all of its own
 	if c in ["dizzy", "drop"]:
 		path_scale.x = _room_ahead(c)
 	cur = c
@@ -939,6 +941,12 @@ func set_unseen(on: bool) -> void:
 		sheet.visible = not on
 	if near != null and on:
 		_let_go(near)
+
+
+func stops_within() -> float:
+	# It stops only between hops, three to its walk: within half of one of any mark, and a little over. Asked for the
+	# others' 6 px it floated back and forth in front of the mark for as long as nobody was there.
+	return cycle_px / 3.0 * 0.55
 
 
 func clickable() -> bool:

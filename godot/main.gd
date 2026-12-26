@@ -1437,7 +1437,7 @@ func _on_went_away() -> void:
 	queued.clear()
 	var sent := {}
 	for h in hosts:
-		if h.kind != "roam" or h.state != "live":
+		if h.kind != "roam" or h.state != "live" or not h.critter.beds:
 			continue
 		var best = null
 		var best_d := INF
