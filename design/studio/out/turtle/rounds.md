@@ -27,3 +27,49 @@ matter of taste only if I agree; nothing that goes against what is approved.
   proposed to the lead and not done here.
 - The bump is quick. In the game they walk into it, and the film now shows that; the press of the heads is the length the whole cast shares.
 - A flower collar goes under the chin when the chin is on the floor, as in the crouch before the big jump. There is no room for it there.
+
+## The night of 25 December: a head of one size (taken back since), clothes, the game's test
+
+What changed: the head keeps its size as it goes in and comes out (the doorway is taller while it does; undone the same day, see the end), new drawings for
+falling asleep, getting up and going dizzy, clothes cut to fit, and the three turtles packed for the game.
+
+A cold reader (told nothing) and a critic (every picture round the shell's edge) looked at it. What they found, and what was done:
+
+| Found | By | Done |
+|---|---|---|
+| The hatchling's head is squashed flat as it comes through its doorway, then jumps to a bigger circle | both, worst | Its head is 1.2 times the turtle's and its shell 0.84, so it has a doorway of its own (77 by 80 units, not 64 by 68). The head is round all the way |
+| In `sniff-b` the shell cuts across the head for half a second | critic | It draws back only as far as the head stays in front of the shell |
+| In the shell the folded arms read as a dark box with a trunk in it | cold reader | The paws lie side by side on the sill, with their toes showing |
+| Scraps of the jester's hat and the helmet's plume on the outside of the shell | both | A hat shows in the doorway and nowhere else while the head is in; the jester's horns fold down |
+| The hatchling flew 16% lower than the game expects | the game's test | It flies as high as the rest |
+
+Left: a dotted line along the belly plate under the chin in `loaf-up` 19 and `wake_up` 46-48 (two or three pictures, not to be seen at real size); landing puffs that
+look a little like bones when enlarged; the bow tie comes out from behind the rim in one picture.
+
+The clothes had a judge of their own, who failed both films: the jester's hat and the bow tie were there all at once as the head came out, and the duckling's cape hung across
+the front of its legs. Now the horns come up in three steps, the bow tie slides out from under the chin, and the cape hangs either side of the feet. The same judge passed both.
+Left: the hem of a cape is cut flat where it meets the floor when the duckling sits (the cut is made in the shared drawing code), and seen from the side its front corner is square.
+
+In the running game (test machine, 25 December, before breakfast): moves, winter clothes and the three looks for the turtle, moves and a climb for the duckling. No script
+errors, nothing jumps. One fault: the game hangs its own stars over anyone dizzy, so there were two sets; the drawn ones are gone from both animals.
+
+A fresh judge passed both game films. Small things, seen enlarged only: turtle, the mouth shuts for one picture in the sneeze (37.0 s) and two pairs of paws show for one picture
+as it dives into the shell (18.8 s); duckling, loose specks round the outline while fluffed up (30 s), a nibbled wing tip side on, and the raised foot half sinking into the belly
+in the dance (53.9 s). Not checked: whether feet slide on the ground, because the film follows the animal.
+
+Two faults the kitten's lead found, mended: `sit_together-a-in` gave the distance at its end where the game wants the one it starts from (now 168 for the duckling, 216 turtle and
+sprout, 181 hatchling), so they sat on their friend's face; and the play bow was done with both pairs of eyes shut. They look at each other now and beam in the jump.
+
+The choice of head is shown again, for the turtle and the hatchling, as he asked. A is one size, B grows (`head-choice.png`, here and in `out/turtle-hatchling`).
+
+## The developer chose B: the head grows as it comes out (25 December, afternoon)
+
+All three turtles have the small doorway again, and a head drawn smaller inside it. The one-size head is out of the scripts; its last version is in `turtle_model.py` at
+a045d8a7. A hat is made as small and as dark as the head it is on, and shows in the doorway or against the head and nowhere else. Kept from the night: the paws side by side on the sill, and in `sniff-b` a head that draws back only as far
+as it stays in front of the shell (any deeper and, side on, the shell cuts across its face and the head swells in a fifth of a second).
+
+A fresh judge saw twelve films of it (in and out of the shell, on something that moves, nose to nose, the bump, the stare, the dragon, dressed). The bare turtles and every scene
+passed but one: the bare baby, whose head grows 1.7 times in a fifth of a second and looks a little like a balloon in the slow peeks. That is the picture the developer was shown
+and chose, so it stays. The clothes failed: a hat kept its full size on a head 0.6 as big and hid the baby's eyes, and the jester's horns came in jumps. Mended (above, and the
+horns rise in four steps instead of two); the same judge passed both. Then the helmet lost its cheeks while in the shell, where they lay over the paws; not judged again.
+Left, one to four pictures each: a paw outside the rim as it dives in, the chin a point in the doorway, thin brown lines over a hat as it clears the shell.

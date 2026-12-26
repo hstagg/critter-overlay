@@ -26,7 +26,7 @@ def _own(name, c):
         own = ride(SIZE)
         c.pose = lambda t, k=own.T / c.T: dict(own.pose(t * k), light=LIGHT(t))
         return c
-    if c.path:
+    if c.path and name not in ('take_off', 'fly_down'):             # it flies as high as any other
         c.path = lambda t, f=c.path: tuple(v * SIZE for v in f(t))
     if c.note.startswith('reach'):
         scene = name.split('-')
