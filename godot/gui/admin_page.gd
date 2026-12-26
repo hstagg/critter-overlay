@@ -19,6 +19,8 @@ const Pairs := preload("res://pairs.gd")
 const Collection := preload("res://gui/collection.gd")
 const Admin := preload("res://admin.gd")
 const Book := preload("res://book.gd")
+const Updater := preload("res://updater.gd")
+const Pages := preload("res://gui/settings_pages.gd")
 
 const SAVE := "user://audit.json"
 const NOTES := "user://audit.md"
@@ -40,6 +42,7 @@ var drawn_scene := 0
 var book_i := 0
 var audit := {"round": 1, "items": {}, "ideas": ""}
 var _loaded := false
+var _public: MarginContainer       # holds the card that says which version is public
 
 
 func _init(win: Window) -> void:
@@ -164,6 +167,7 @@ func checks() -> Array:
 		["The app", "install", "Installer and update check", "Install over the old copy; Settings > App > Check for updates.", ""],
 		["The app", "steam_build", "The Steam build has no updater", "Run makes this session's updater the Steam build's (a download under way stops; nothing is written) and opens Settings > App: Updates says Steam keeps Critter Overlay up to date, with no buttons, and no update note comes. Quit and start again to have the updater back. The Steam build itself (build-v3.ps1 -Steam) is also full, says Steam build in its log's START line, and leaves update.json alone: steam_build_test.gd and tools\\soak\\vm\\steam_check.ps1 check those.", "steam"],
 		["The app", "build", "Telling builds apart", "The tray icon's tooltip, About and the sidebar show the full version (3.0.0); the installer's name carries it too. Copy diagnostics shows arrivals and arrivals an hour.", "open:system"],
+		["The app", "public", "Which version is public", "The card at the top of this page: what this copy is (Not public, or Public when players have the same version) and the version players have, with when GitHub was asked. Run opens Settings > App: press Check now, come back, and Public now says it was asked just then. It says Not checked yet until GitHub has answered once.", "open:system"],
 		["Codes", "code_tab", "The code box has a tab of its own", "Settings > Edition and codes holds the box, what the last Redeem said, the line about the Supporter Pack and the codes this PC holds. The Shop's \"Have a code?\" opens it. Settings > App has no Codes section now; Creator stays there, and the tray's Call a critter still opens it.", "open:codes"],
 		["Codes", "code_redeem", "Redeem a code", "Run opens Settings > Edition and codes with the test Supporter code pasted. Redeem: the thank-you note, then the Shop shows the moon nightcap, starry capelet and star glasses marked Supporter Pack, the moon cradle puts out, and Royal blue is on offer for owned clothes. About says \"Supporter: thank you.\" Redeem the code again: already redeemed.", "code:supporter"],
 		["Codes", "code_wrong", "A code that isn't right", "Run pastes the test code with one letter changed: Redeem says it doesn't look right. Delete a few characters and Redeem again: the same. Nothing unlocks.", "code:wrong"],
@@ -249,6 +253,10 @@ func build(body: VBoxContainer) -> void:
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h.add_child(sub)
 	body.add_child(h)
+	_public = K.margins(_public_card(), 0, 0, 0, 0)
+	body.add_child(_public)
+	if not w.main.updater.changed.is_connected(_public_again):
+		w.main.updater.changed.connect(_public_again)
 	body.add_child(K.section("Spawn", _spawn_card()))
 	body.add_child(K.section("Moves", _moves_card()))
 	if A().drawn_ready():
@@ -256,6 +264,58 @@ func build(body: VBoxContainer) -> void:
 	body.add_child(K.section("Pairs, clothes, events", _events_card()))
 	body.add_child(K.section("Behaviour Book", _book_card()))
 	_audit(body)
+
+
+# --- Which version is public ---------------------------------------------------------
+
+func _public_card() -> Control:
+	# What this copy is, and what players have. The second is the newest
+	# release the updater last heard of from GitHub, only read here: nothing
+	# on this page asks GitHub.
+	var u = w.main.updater
+	var asked := int(u._store.get("last_net", 0))
+	var s := standing(w.main.VERSION, not OS.has_feature("template"), str(u.release.get("version", "")),
+		Pages._when(asked) if asked > 0 else "not known")
+	var pill: Control = null
+	if s.mark != "":
+		var t := Palette.tier("fresh" if s.mark == "Public" else "legendary", K.dark)
+		pill = K.pill(s.mark, t.tint, t.ink)
+	return K.card([
+		K.row("This copy", s.copy_says, UI.label(s.copy, 20, K.c.ink, 600, true), "", pill),
+		K.row("Public now", s.public_says, UI.label(s.public, 20, K.c.ink, 600, true))])
+
+
+func _public_again() -> void:
+	# The updater has news (a check is over) while the page is open.
+	if is_instance_valid(_public):
+		_public.get_child(0).free()
+		_public.add_child(_public_card())
+
+
+static func standing(version: String, source: bool, public: String, asked: String) -> Dictionary:
+	# The card's words. public is "" while GitHub has not answered yet. It goes
+	# by the version number, so a test copy needs a number of its own.
+	var out := {"copy": Updater.version_name(version) + " · admin", "mark": "", "public": "Not checked yet",
+		"public_says": "Settings › App › Check now asks GitHub."}
+	out.copy_says = "A test copy, only on this PC."
+	if public != "":
+		out.public = Updater.version_name(public)
+		out.public_says = "What players have: the newest release on GitHub. Last asked: %s. Settings › App › Check now asks again." % asked
+		if public == version:
+			out.mark = "Public"
+			out.copy_says = "Players have this version too. This copy adds the Admin page."
+		elif Updater.newer(version, public):
+			out.mark = "Not public"
+			out.copy_says = "A test copy, only on this PC. Players do not have it."
+		else:
+			out.mark = "Older than public"
+			out.copy_says = "Players have a newer version than this one."
+	if source:
+		# The number in the code is the last one set, often a public one.
+		out.mark = "Not public"
+		out.copy = "From source · admin"
+		out.copy_says = "Run from the code on this PC, not from an installer. The code says %s, but it can hold newer work." % Updater.version_name(version)
+	return out
 
 
 func _species_list() -> Array:
