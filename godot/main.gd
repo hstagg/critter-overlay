@@ -1300,7 +1300,7 @@ func _on_went_away() -> void:
 
 func _on_came_back() -> void:
 	if economy != null:
-		economy.came_back(presence.away_after)
+		economy.came_back(presence.idle_before)
 	queued.clear()
 	for h in hosts:
 		h.cancel_nap()
