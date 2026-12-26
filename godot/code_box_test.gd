@@ -32,6 +32,7 @@ class Game extends Node:
 
 class Win extends Window:
 	var main: Node
+	var page := "home"
 	var pages: RefCounted
 	var section: Control
 	func rebuild(_keep := true) -> void:
