@@ -402,11 +402,12 @@ func places(shape: String) -> void:
 	s.critter.go_to_sleep()
 	for i in 450:
 		s.critter.tick(DT)
-	check(s.critter.cur == "nap" and s.critter.is_napping(), "%s: told to sleep, it naps (%s)" % [shape, s.critter.cur])
+	var slept: String = s.critter.cur
+	check(asleep(s.critter) and s.critter.is_napping(), "%s: told to sleep, it naps (%s)" % [shape, s.critter.cur])
 	s.critter.wake_up()
 	for i in 200:
 		s.critter.tick(DT)
-	check(s.critter.cur != "nap" and not s.critter.is_napping(), "%s: and wakes" % shape)
+	check(s.critter.cur != slept and not s.critter.is_napping(), "%s: and wakes" % shape)
 	# A coat with a patch on one side keeps it there.
 	for l in s.critter.info.looks.filter(func(q): return q.ends_with("-other")):
 		s.critter.version = l.trim_suffix("-other")
@@ -415,6 +416,11 @@ func places(shape: String) -> void:
 		s.critter.face_shown = -1
 		check(a != s.critter.look_row(), "%s: the %s is drawn from its other side when it faces left" % [shape, s.critter.version])
 	s.free()
+
+
+func asleep(k) -> bool:
+	# In its nap, or in some way of its own to sleep (the rabbit's flop); lying down awake is neither.
+	return k.dozing and k.cur != "loaf-rest" and k.cur in k.info.rests.values()
 
 
 func new_mind(shape: String) -> void:
@@ -445,10 +451,11 @@ func new_mind(shape: String) -> void:
 			var want: String = k.pace if then == "walk" else then
 			var most: float = k.info.clips[b].len + 12.0
 			t = 0.0
-			while k.cur != want and t < most:
+			var there := func(): return asleep(k) if then == "nap" else k.cur == want
+			while not there.call() and t < most:
 				k.tick(DT)
 				t += DT
-			check(k.cur == want, "%s: %s in the middle of %s comes after it (%.1f s on: %s)" % [shape, then, b, t, k.cur])
+			check(there.call(), "%s: %s in the middle of %s comes after it (%.1f s on: %s)" % [shape, then, b, t, k.cur])
 			h.free()
 
 
@@ -517,7 +524,7 @@ func book(shape: String) -> void:
 			while (k.act != "" or k.mode == "loaf" or t < 1.0) and t < 40.0 and heard.is_empty():
 				k.tick(DT)
 				t += DT
-				if how == "picked up" and k.cur == b:
+				if how == "picked up" and (asleep(k) if b == "nap" else k.cur == b):
 					h.state = "held"
 					k.held = true
 			check(heard == ([b] if how == "played" else []), "%s: %s, %s: the book hears %s" % [shape, b, how, heard])
