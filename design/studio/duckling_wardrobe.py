@@ -232,9 +232,9 @@ def visor(s, R, f):
     del s.groups['peak']
     y, m = f['brow'] + 9, f['dome'][1][0] / 60
     rx, rz, z = P.about(f, y, 1.5)
-    q = v3(rx * 0.84, 4.5 * m, 34 * m)
+    q = v3(rx * 0.72, 5.0 * m, 34 * m)
     s.group('peak', k=2)
-    s.egg('peak', R @ v3(0, y - 1, z + rz * 0.80), q, R @ rot(0, -16), part='peak', rest=((0, 0, 0), q), cut=[((0, 0, -1), 0.0)])
+    s.egg('peak', R @ v3(0, y + 1, z + rz * 0.80), q, R @ rot(0, -28), part='peak', rest=((0, 0, 0), q), cut=[((0, 0, -1), 0.0)])
 
 
 def stripe(f):
@@ -640,6 +640,16 @@ def on_folds(q):
     return out
 
 
+def on_shell(q):
+    """The turtles': stars in rows round the dome, some of them where they are seen from in front."""
+    out, a = np.zeros(len(q), bool), np.degrees(np.arctan2(q[:, 0], -q[:, 2]))
+    size, y = np.hypot(q[:, 0], q[:, 2]), q[:, 1]
+    for b, h in ((-150, 78), (-118, 60), (-84, 82), (-62, 50), (-30, 74), (0, 48), (30, 80), (62, 50), (84, 82), (118, 60), (150, 78), (180, 94), (-100, 38), (100, 38)):
+        d = np.radians((a - b + 180) % 360 - 180)
+        out |= star(np.stack([d * size * 1.05, (y - h) * 1.05, np.ones(len(q))], 1))
+    return out
+
+
 CAPE = K.Look('#4B4C9A', {'collar': '#E9E4F7', 'pin': '#FFD45C'}, [('#FFF0C2', ('cape',), on_folds), ('#E9E4F7', ('pin',), W2.PIN)])
 
 
@@ -687,7 +697,7 @@ def shell_cape(z):
             L = R @ rot(0, -42)
             s.egg('pin', R @ p + L @ v3(0, 0, 5 * z), v3(13, 13, 4) * z, L, part='pin', rest=((0, 0, 0), (13, 13, 4)))
             return s, ['cape', 'collar', 'pin']
-        return dict(kind='neck', scene=scene, look=K.Look('#4B4C9A', {'collar': '#E9E4F7', 'hem': '#6A6BC0', 'pin': '#FFD45C'}, [('#FFF0C2', ('cape',), on_folds), ('#E9E4F7', ('pin',), W2.PIN)]),
+        return dict(kind='neck', scene=scene, look=K.Look('#4B4C9A', {'collar': '#6A6BC0', 'hem': '#6A6BC0', 'pin': '#FFD45C'}, [('#FFF0C2', ('cape',), on_shell), ('#E9E4F7', ('pin',), W2.PIN)]),
                     anchor=(0, 0, 0), tall=f['tall'], shell=v3(0, RIM_TOP - 30, -100) * z)
     return item
 
@@ -1203,7 +1213,7 @@ def clear(wd, n, r):
         lo, hi = (round((ex + q * wide * k * w - dx) * s) for q in (-1, 1))
         part = edge[max(0, lo):max(0, hi)]
         if part.any():
-            up = max(up, (ey + high * k + (4.0 if wd.dome else 1.5) - dy + part.max() / s) * float(ramp(w, 0.25, 0.55)))
+            up = max(up, (ey + high * k + (4.0 if wd.dome else 1.5) + (4.0 if n == 'bucket_hat' else 0.0) - dy + part.max() / s) * float(ramp(w, 0.25, 0.55)))
     return min(up, (22.0 if 'flat' in it or n == 'visor' else 14.0) * k)
 
 
