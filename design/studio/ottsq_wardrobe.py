@@ -611,14 +611,15 @@ def gently(steps):
 
 def lows(wd, sp, clip, c, rs):
     """For each picture of a clip, the shape that each kind of thing at the neck has: {rule: [a number a picture]}."""
-    n, up = len(rs), [0] * len(rs) if clip == 'look_at_cursor' else level(c, rs)      # it names no pose, as a walk does not, but it sits
-    down = [sum(q) for q in zip(*(under(rs, wd.down[0] + (wd.down[1] - wd.down[0]) * h, c.loop, 2) for h in DOWN))]
+    ours = hasattr(wd, 'down')                                                  # the others' wardrobes, which ask here too, keep to what they were fitted with
+    n, up = len(rs), [0] * len(rs) if ours and clip == 'look_at_cursor' else level(c, rs)      # it names no pose, as a walk does not, but it sits
+    down = [0] * n if not ours else [sum(q) for q in zip(*(under(rs, wd.down[0] + (wd.down[1] - wd.down[0]) * h, c.loop, 2) for h in DOWN))]
     wall = [0] * n
     if FIT.get(sp, {}).get('fours'):                                            # its head hides its neck on all fours too, and on a wall an arm is over it
         down = [max(d, round(len(DOWN) * v / (STEPS - 1))) for d, v in zip(down, up)]
         if 'wall' in (c.a, c.b):
             wall = [round(2 * (k / max(1, n - 1) if c.a != 'wall' else 1 - k / max(1, n - 1) if c.b != 'wall' else 1)) for k in range(n)]
-    lies = [p in ('nap', 'loaf') for p in (c.a, c.b)]                           # a cape's hem is shorter lying down: all through these, or from halfway
+    lies = [p == 'nap' or ours and p == 'loaf' for p in (c.a, c.b)]        # a cape's hem is shorter lying down: all through these, or from halfway
     short = [any(lies) if 'nap' in (c.a, c.b) else lies[2 * k >= n] for k in range(n)]
     return dict(level=up, down=gently([max(q) for q in zip(down, wall)]), cape=gently(down), short=short, floor=under(rs, wd.floor, c.loop),
                 ends=[sum(q) for q in zip(*(under(rs, wd.floor * h, c.loop, 2) for h, _ in ENDS))])
@@ -630,7 +631,7 @@ def shape(wd, n, mod, clip, k, rs):
     if clip not in wd.lows:
         wd.lows[clip] = lows(wd, mod.SPECIES, clip, c, rs)
     q = {a: v[k] for a, v in wd.lows[clip].items()}
-    if n == 'star_cape' and 'float' in (c.a, c.b):                              # on its back: the cloth is under it
+    if n + '-c0' in wd.items and 'float' in (c.a, c.b):                          # on its back: the cloth is under it
         return '%s-c%d' % (n, q['cape'])
     laid = f"{n}-{q['level']}d{q['cape']}"
     if laid in wd.items and not q['short']:
