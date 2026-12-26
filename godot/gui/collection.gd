@@ -389,7 +389,7 @@ func _progress(c: Dictionary) -> Control:
 	var per := {}
 	for t in TIERS:
 		per[t] = [0, 0]
-	for sp in Species.DATA:
+	for sp in Species.meetable(Species.DATA.keys(), full):   # as main.gd collection_counts()
 		for slot in _slots(sp):
 			total += 1
 			per[slot[0]][1] += 1

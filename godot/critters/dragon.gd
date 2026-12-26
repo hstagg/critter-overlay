@@ -395,6 +395,13 @@ func start_behaviour(b: String, duration: float) -> void:
 	super(b, duration)
 
 
+func _launch(_vy: float) -> void:
+	# Bumped, or greeting: the others hop. It has none drawn, and its own
+	# _update_motion never lands one: once up it stayed "airborne" for the rest
+	# of its visit, and started nothing more.
+	pass
+
+
 func catching_up() -> bool:
 	# The picture is still on its way to what it is doing.
 	return not route.is_empty() or cur != which_clip() or face_shown != facing
