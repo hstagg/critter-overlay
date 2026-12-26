@@ -32,8 +32,8 @@ LINE = '#6B4A3A'
 # floor: a neck lower than this is too near the floor for anything to hang from it; perch: the middle of a small thing sat on top; neck: a scarf's ring, how far it hangs, and the chest it lies on; tall: the head's height to its width;
 # down: the same ring lying down, and the heights of the neck between which it gets there (lying)
 FIT = dict(
-    otter=dict(head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=26.0, open=30.0, fours=True, up=22.0, wall=24.0, rest=36, perch=44.0, across=30.0, crown=48.0, lie=(15, 32), hump=16, neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64), down=((37, 36, 26), 50, 38)),
-    squirrel=dict(head=squirrel_head, dome=((0, 4, -4), (67, 50, 49)), side=74.0, ear=-6.0, brow=27.5, open=25.0, fours=True, cheek=-7.0, clear=7.0, wall=17.0, rest=41, perch=49.0, across=33.0, crown=54.0, lie=(10, 10), plume=True, neck=(27, 25, 6), chest=(28, 26, 26), tall=0.68, blade=0.72, floor=44, face=(72, 47), hood=(89, 65, 62), down=((32, 31, 22), 56, 42)),
+    otter=dict(pearls=(17, 8.2), star=7.0, head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=26.0, open=30.0, fours=True, up=22.0, wall=24.0, rest=36, perch=44.0, across=30.0, crown=48.0, lie=(15, 32), hump=16, neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64), down=((37, 36, 26), 50, 38)),
+    squirrel=dict(pearls=(14, 7.4), star=7.0, head=squirrel_head, dome=((0, 4, -4), (67, 50, 49)), side=74.0, ear=-6.0, brow=27.5, open=25.0, fours=True, cheek=-7.0, clear=7.0, wall=17.0, rest=41, perch=49.0, across=33.0, crown=54.0, lie=(10, 10), plume=True, neck=(27, 25, 6), chest=(28, 26, 26), tall=0.68, blade=0.72, floor=44, face=(72, 47), hood=(89, 65, 62), down=((32, 31, 22), 56, 42)),
 )
 
 
@@ -429,7 +429,8 @@ def borrowed(f):
     out['pirate_bandana'] = D.ITEMS['pirate_bandana'](dict(f if f.get('plume') else under, brow=f['brow'] + 3.5))
     if f.get('plume'):                                                          # tall ears: the horns between them, not on them
         out['devil_horns'] = moved(out['devil_horns'], {'horn1': v3(-9, 5, 0), 'horn-1': v3(9, 5, 0)})
-    pearls, n = (D.beads(14, 7.4, ['pearl']), 14) if f.get('plume') else (D.beads(17, 8.2, ['pearl']), 17)      # few and big: two dozen were a striped cord
+    n, wide = f.get('pearls', (24, 5.6))                                         # few and big: two dozen were a striped cord
+    pearls = D.beads(n, wide, ['pearl'])
     out['pearl_necklace'] = D.necklace(pearls, D.PEARL, ['b%d' % i for i in range(n)])(f)
     for n, build in dict(bell_collar=D.bell, heart_tag=D.heart, lucky_charm=D.charm, lei=D.lei, pearl_necklace=pearls, bead_necklace=D.beads(20, 7.4, ['c0', 'c1', 'c2', 'c3', 'c4'])).items():
         out[n] = dict(out[n], lying=downs(build, out[n]['look'], out[n]['scene'](np.eye(3))[1], dict(bell_collar=('bell',), heart_tag=('tag',), lucky_charm=('coin',)).get(n, ()))(f))
@@ -475,7 +476,6 @@ def earless(head):
     return bare
 
 
-STAR = 7.0                                                                      # shares of across / 33: how much further out the nightcap's star hangs
 MOON = (13.0, 15.0, 9.0)                                                        # shares of across / 33: how far above the brow, how far in front of the skull's front, how big
 
 
@@ -493,7 +493,7 @@ def moonlit(it, f):
         c = v3(-2 * z, f['brow'] + 6 * z + up, f['dome'][0][2] + f['dome'][1][2] + out - 15 * z)
         L = rot(0, 24)                                                          # it leans back with the cap
         for q in s.groups['star'].forms if 'star' in s.groups else ():          # clear of the cheek, or half of it was behind the head, and a scrap
-            q.c = q.c + R @ v3(STAR * z, 0, 0)
+            q.c = q.c + R @ v3(f.get('star', 0.0) * z, 0, 0)
         s.group('moon', k=1.5)
         turn = np.radians(np.linspace(40, 260, 9))
         at = [c + L @ v3(math.cos(a) * big, math.sin(a) * big, 0) for a in turn]
