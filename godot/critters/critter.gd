@@ -38,6 +38,8 @@ static var _wear_textures := {}   # "wear:item:species:dye" (a kit's: "wear:item
 var species := ""
 var _counted := false          # a homemade critter counted in customs.gd's textures in use
 var critter_scale := 0.45      # node scale: SVG texture -> screen
+var beds := true                # goes to a showpiece to sleep (main.gd); the dragon has its cloud
+var tumbles := true            # host.gd turns it over as it flies; the dragon flies upright, its body waving
 var base_pt := Vector2(150, 262)   # the origin: between the feet, on the ground
 var ground_y := 262.0
 var head_pivot := Vector2(150, 190)
@@ -59,6 +61,12 @@ var back_hip := Vector2(205, 224)   # the stretch tips forward about this
 var scratch_hides := ""        # sitting part hidden while scratch-foot is up
 var activity := 1.0            # how often it stops for a behaviour (Settings > Activity)
 var paired := false            # in a pair interaction (pairs.gd): the evaluator leaves it be
+var act_paired := false        # the move now playing was started as part of a pair scene
+
+## A move played to its end, not cut short and not as part of a pair scene
+## (those are pairs.gd's): the Behaviour Book's pages (book.gd). A nap ends
+## when the critter wakes by itself.
+signal behaviour_done(b: String)
 var climbing := false          # on a side wall (host.gd): reach-and-pull, tail hanging
 var climb_turn := 0.0          # degrees the host turned it onto the wall
 var worn: Array = []            # clothes on the head (wear.gd ids)
@@ -109,6 +117,7 @@ var gait := 0.0
 var air_y := 0.0               # px above the floor
 var air_vy := 0.0
 var airborne := false
+var woken := false             # its wake_up is from a nap: now and then it does one with no nap before it
 var lift := 0.0                # px the gait raises the body (hops), set each frame
 var prev_lift := 0.0
 var lift_v := 0.0
@@ -212,18 +221,22 @@ static func forget(id: String) -> void:
 			_wear_textures.erase(k)
 
 
-static func trim_art() -> void:
+static func trim_art(only = null) -> void:
 	# Drops each set of art that nothing is drawing: a species', a version's
 	# or a visitor's colour's, about 5 MB. The Collection draws the whole
 	# cast at once, and all of it was kept until the app quit
 	# (collection_memory_test.gd). A set that any critter draws, on the desk
 	# or in a preview, stays whole; one dropped is drawn again from its SVGs
-	# when next needed.
+	# when next needed. `only`: just these art keys (art_key()), for the
+	# Behaviour Book, whose scenes are often played by a version that is not
+	# on the desk (gui/book_stage.gd).
 	for k in _textures.keys():
+		if only != null and not k in only:
+			continue
 		var drawn := false
 		for part in _textures[k]:
 			var tex: Texture2D = _textures[k][part]
-			if tex.get_reference_count() > 2:   # more than the set and `tex`: a sprite has it
+			if tex != null and tex.get_reference_count() > 2:   # more than the set and `tex`: a sprite has it
 				drawn = true
 				break
 		if not drawn:
@@ -671,6 +684,8 @@ func _next_mode() -> void:
 			else:
 				_go_loaf(rng.randf_range(8.0, 16.0))
 		"loaf":
+			if not paired and not hold_nap:
+				behaviour_done.emit("nap")
 			_wake()
 
 
@@ -682,6 +697,7 @@ func _wake() -> void:
 	if rng.randf() < 0.7 and can_do("stretch"):
 		start_behaviour("stretch", 1.8)
 	elif can_do("wake_up"):
+		woken = true
 		start_behaviour("wake_up", 0.8)
 
 
@@ -718,8 +734,10 @@ func start_behaviour(b: String, duration: float) -> void:
 
 func _begin(b: String, duration: float) -> void:
 	act = b
+	act_paired = paired   # here, not in start_behaviour: a tickle begins without it
 	act_t = 0.0
 	act_len = duration
+	woken = woken and b == "wake_up"
 	mode = "act"
 	_set_pose(_act_pose(b))
 	_on_begin(b)
@@ -754,6 +772,10 @@ func _on_begin(b: String) -> void:
 func _end_behaviour() -> void:
 	var finished := act
 	act = ""
+	if not act_paired:
+		behaviour_done.emit(finished)
+	act_paired = false
+	woken = false
 	if act_after != "":
 		var next := act_after
 		act_after = ""
@@ -1485,6 +1507,16 @@ func hit_rect() -> Rect2:
 	if facing > 0:
 		x0 = -x0 - w
 	return Rect2(position + Vector2(x0, (b.position.y - base_pt.y) * k), Vector2(w, b.size.y * k + 4.0))
+
+
+func clickable() -> bool:
+	# Whether it is drawn where it stands (hit_rect), so a click there is its own.
+	return true
+
+
+func stops_within() -> float:
+	# How near a mark it can be sure to stop, px.
+	return 6.0 * zoom
 
 
 func region_rect() -> Rect2:

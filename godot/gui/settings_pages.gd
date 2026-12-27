@@ -16,11 +16,15 @@ const Collection := preload("res://gui/collection.gd")
 const Wear := preload("res://wear.gd")
 const Prop := preload("res://prop.gd")
 const MyCritters := preload("res://gui/my_critters.gd")
+const BookPage := preload("res://gui/book_page.gd")
+const Album := preload("res://gui/book_album.gd")
 const Customs := preload("res://customs.gd")
 const Codes := preload("res://codes.gd")
 
 const REPO := "https://github.com/hstagg/critter-overlay"   # the update pages (updater.gd); moves with the repo
 const HOME := "https://critteroverlay.itch.io/critter-overlay"   # the public page: Help
+const BUY := "https://critteroverlay.itch.io/critter-overlay"    # the page that sells the full edition's code
+const PRICE := ""   # "$4.99" says it in the app; "" says only that it is one payment
 const TIER_NAMES := ["Common", "Rare", "Epic", "Legendary"]
 const DESK_CELL := 80              # px across, a critter's place on Home's desk strip when the desk is full (desk_cell)
 const STAGE_H := 240               # px high, the lit stage the desk strip stands on
@@ -31,12 +35,14 @@ var w: Window                      # settings_window.gd
 var desk_shown := ""               # Home: who its pictures were built for (desk_key)
 var shortcut_note := ""
 var admin_page: RefCounted
+var book: RefCounted               # book_album.gd, kept for the page it is open at
 var my: RefCounted                 # my_critters.gd, kept so its view and a half-made critter survive a rebuild
 
 
 func _init(win: Window) -> void:
 	w = win
 	my = MyCritters.new(win)
+	book = Album.new(win)
 
 
 func S():
@@ -55,6 +61,7 @@ func build(page: String, body: VBoxContainer) -> void:
 		"critter": _critter(body)
 		"my_critters": my.build(body, header)
 		"collection": _collection(body)
+		"book": book.build(body)
 		"shop": _shop(body)
 		"focus", "world", "sound", "system", "codes": _settings(page, body)
 		"admin":
@@ -69,14 +76,14 @@ func build(page: String, body: VBoxContainer) -> void:
 # Settings on the App tab. "codes" is where a code is redeemed, and the one
 # place anything locked sends the player: open_settings("codes") in main.gd,
 # w.go("codes") from a page.
-const TABS := [["focus", "Desk"], ["world", "World"], ["sound", "Sound"], ["system", "App"], ["codes", "Codes and packs"]]
+const TABS := [["focus", "Desk"], ["world", "World"], ["sound", "Sound"], ["system", "App"], ["codes", "Edition and codes"]]
 # What each tab holds, said under the tabs.
 const TAB_SAYS := {
 	"focus": "Critters gather while you work and curl up for a nap when you step away.",
 	"world": "How the living world behaves, and how rare things get.",
 	"sound": "Little squeaks, peeps and bloops when you pop a critter.",
 	"system": "Startup, shortcuts, updates and the small print.",
-	"codes": "A code unlocks a pack. Redeem one here; the codes this computer holds are kept below.",
+	"codes": "Which edition you have, and where to get the full one. You get a code when you buy the full edition or a pack; paste it in below.",
 }
 
 
@@ -100,7 +107,9 @@ func _settings(tab: String, body: VBoxContainer) -> void:
 		"world": _world(body)
 		"sound": _sound(body)
 		"system": _system(body)
-		"codes": body.add_child(_codes_section())
+		"codes":
+			body.add_child(_edition_section())
+			body.add_child(_codes_section())
 
 
 func header(body: VBoxContainer, title: String, sub: String, right: Control = null) -> void:
@@ -414,6 +423,9 @@ func _update_rows() -> Array:
 	# be done about it. main.gd rebuilds the page when the state changes;
 	# the download's progress is refreshed once a second (refresh()).
 	var u = w.main.updater
+	if u.get("steam") == true:
+		# The Steam build: Steam updates it, so there is nothing to check or press.
+		return [K.row("Version %s" % u.version_name(w.main.VERSION), "Steam keeps Critter Overlay up to date.", null)]
 	var mode: String = S().value("system.updates")
 	var v := str(u.release.get("version", ""))
 	var newer: bool = v != "" and u.newer(v, w.main.VERSION)
@@ -543,15 +555,38 @@ func _critter(body: VBoxContainer) -> void:
 	names.add_child(title)
 	names.add_child(UI.label("Walks with %s" % Species.row(sp).get("gait", "its own gait"), 15, c.ink2, 400))
 	about.add_child(names)
-	about.add_child(_bond(sp))
+	var locked: bool = not _full() and Species.full_only(sp)
+	if locked:
+		# A full-only kind, as free (split step 4): what it is, and the one button.
+		var lock := K.vbox(10)
+		var lt := K.hbox(8)
+		lt.add_child(UI.label("In the full edition", 17, c.ink, 600, true))
+		lt.add_child(K.lock_chip())
+		lock.add_child(lt)
+		var ld := UI.label("The %s comes to your desk once you have the full edition, with its own colours to find. Everything you have now stays." % lower, 13, c.ink2, 400)
+		ld.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ld.custom_minimum_size.x = 280
+		lock.add_child(ld)
+		var gb := K.button("Get the full edition", "bp", "", true, func(): w.go("codes"))
+		gb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		lock.add_child(gb)
+		var lc := K.card([K.margins(lock, 20, 16, 20, 16)])
+		lc.name = "KindLock"
+		about.add_child(lc)
+	if not locked:
+		about.add_child(_bond(sp))
 	about.add_child(_versions(sp))
 	head.add_child(about)
 	body.add_child(head)
+	if locked:
+		return   # nothing to dress, call or set for a critter that can't come yet
 
 	# What it wears, and a treat to call it: both lead into the Shop's own.
 	var worn: Array = eco.outfit(sp)
 	var rows := [K.row("Wearing", ", ".join(worn.map(func(i): return Wear.item_name(i))) if not worn.is_empty() else "Nothing yet.",
 		K.button("Dress up", "bs", "heart", true, func(): w.go("shop")))]   # the Shop dresses w.selected_species
+	if not Species.row(sp).get("wears", true):
+		rows = []   # no clothes are drawn for it: nothing to offer
 	if not Species.is_special(sp):
 		# Treats call an everyday critter (the Shop's Treats card).
 		var on: bool = S().sp(sp, "enabled")
@@ -565,7 +600,8 @@ func _critter(body: VBoxContainer) -> void:
 		elif sp in eco.treats:
 			says = "On its way: %s is the next critter to visit you." % UI.a(lower)
 		rows.append(K.row("Treat", says, treat))
-	body.add_child(K.section("Clothes and treats" if rows.size() > 1 else "Clothes", K.card(rows)))   # a visitor cannot be called
+	if not rows.is_empty():
+		body.add_child(K.section("Clothes and treats" if rows.size() > 1 else "Clothes", K.card(rows)))   # a visitor cannot be called
 
 	body.add_child(K.section("How the %s behaves" % lower, _behaviour(sp)))
 	var reset := K.button("Reset %s" % lower, "bq", "reset", true, func():
@@ -591,7 +627,12 @@ func _bond(sp: String) -> Control:
 		var heart := UI.icon(Icons.line("heart", 18, Color("#E07BA0") if i < lv else c.dash))
 		heart.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		h.add_child(heart)
-	var says := UI.label("Bond. Dress it, give it treats and play with it: a bonded critter greets your pointer, then curls up beside it.", 13, c.ink2, 400)
+	var ways := "Play with it"   # the dragon wears nothing, and no visitor can be called with a treat
+	if not Species.is_special(sp):
+		ways = "Dress it, give it treats and play with it"
+	elif Species.row(sp).get("wears", true):
+		ways = "Dress it and play with it"
+	var says := UI.label("Bond. %s: a bonded critter greets your pointer, then curls up beside it." % ways, 13, c.ink2, 400)
 	says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	says.custom_minimum_size.x = 200
 	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1106,7 +1147,9 @@ func _collection(body: VBoxContainer) -> void:
 		w.selected_species = sp
 		w.go("critter")
 	page.open_homemade = func(id): my.open("detail", id)
+	page.tabs = func(): return BookPage.tabs(w, 0)
 	page.off = (_built(false) + _built(true)).filter(func(sp): return not S().sp(sp, "enabled"))
+	page.full = _full()
 	body.add_child(page)
 	page.setup(w.main.economy)
 	var to: String = back_to if back_to != "" else w.focus_species
@@ -1145,8 +1188,9 @@ func _shop(body: VBoxContainer) -> void:
 	header(body, "Shop", "Pick something to try it on. Berries come from working; nothing here costs money.", right)
 
 	# Your own critters come after the game's: clothes are drawn for their
-	# heads (wear.gd fits()). Not the pictures, which can never wear any.
-	var who := _built(false) + _built(true) + Customs.ids().filter(func(i): return Customs.kind(Customs.all[i]) != "sticker")
+	# heads (wear.gd fits()). Not the pictures, which can never wear any, nor
+	# the dragon, until some are drawn for it.
+	var who := (_built(false) + _built(true)).filter(func(s): return Species.row(s).get("wears", true)) + Customs.ids().filter(func(i): return Customs.kind(Customs.all[i]) != "sticker")
 	var sp: String = w.selected_species if w.selected_species in who else who[0]
 	var worn: Array = eco.outfit(sp)
 	if shop_try != "" and not shop_try.begins_with("prop:") and not Wear.fits(shop_try, sp):
@@ -1236,7 +1280,11 @@ func _dressing_room(sp: String, worn: Array, trying: Array, dyes: Dictionary) ->
 		var nm := UI.label(Wear.item_name(id), 22, c.ink, 600, true)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tr.add_child(nm)
-		tr.add_child(UI.label(_yours(id) if owned else "%s berries" % _thousands(price), 15, Palette.tier("fresh", w.dark).ink if owned else c.ink, 800))
+		var held: bool = not owned and _held(id)
+		if held:
+			tr.add_child(K.lock_chip())
+		else:
+			tr.add_child(UI.label(_yours(id) if owned else "%s berries" % _thousands(price), 15, Palette.tier("fresh", w.dark).ink if owned else c.ink, 800))
 		info.add_child(tr)
 		var btns := K.hbox(8)
 		var main_btn: Button
@@ -1250,6 +1298,8 @@ func _dressing_room(sp: String, worn: Array, trying: Array, dyes: Dictionary) ->
 				w.main.set_worn(sp, worn.filter(func(x): return Wear.slot(x) != Wear.slot(id)) + [id])
 				shop_try = ""
 				w.rebuild())
+		elif held:
+			main_btn = K.button("Get the full edition", "bp", "", false, func(): w.go("codes"))
 		elif eco.berries >= price:
 			main_btn = K.button("Buy for %s" % _thousands(price), "bp", "", false, func():
 				if eco.buy(id, price):
@@ -1502,7 +1552,10 @@ func _tile_prop(pid: String) -> Control:
 	t.add_child(_trim(UI.label(Prop.prop_name(pid), 13, c.ink, 800)))
 	var owned: bool = eco.owns(pid)
 	var line := "Out on your desk" if eco.props_out.has(pid) else (_yours(pid) if owned else "%s berries" % _thousands(Prop.PRICE))
-	t.add_child(_trim(UI.label(line, 12, Palette.tier("fresh", w.dark).ink if owned else c.ink2, 700)))
+	if not owned and _held(pid):
+		t.add_child(K.lock_chip())   # a full-only showpiece, as free
+	else:
+		t.add_child(_trim(UI.label(line, 12, Palette.tier("fresh", w.dark).ink if owned else c.ink2, 700)))
 	v.add_child(K.margins(t, 10, 8, 10, 8))
 	b.add_child(v)
 	b.pressed.connect(func():
@@ -1540,7 +1593,11 @@ func _prop_panel(pid: String) -> Control:
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tr.add_child(nm)
 	var owned: bool = eco.owns(pid)
-	tr.add_child(UI.label(_yours(pid) if owned else "%s berries" % _thousands(Prop.PRICE), 15, Palette.tier("fresh", w.dark).ink if owned else c.ink, 800))
+	var held: bool = not owned and _held(pid)
+	if held:
+		tr.add_child(K.lock_chip())
+	else:
+		tr.add_child(UI.label(_yours(pid) if owned else "%s berries" % _thousands(Prop.PRICE), 15, Palette.tier("fresh", w.dark).ink if owned else c.ink, 800))
 	info.add_child(tr)
 	var what := UI.label("It stands on your taskbar; drag it where you like, or right-click it to put it away. When you step away, sleepy critters curl up in it." + (" They go inside the cottage." if Prop.PROPS[pid][3] else ""), 13, c.ink2, 400)
 	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1552,6 +1609,8 @@ func _prop_panel(pid: String) -> Control:
 		btn = K.button("Put it away" if out else "Put it out", "bs" if out else "bp", "", false, func():
 			w.main.put_out(pid, not out)
 			w.rebuild())
+	elif held:
+		btn = K.button("Get the full edition", "bp", "", false, func(): w.go("codes"))
 	elif eco.berries >= Prop.PRICE:
 		btn = K.button("Buy for %s" % _thousands(Prop.PRICE), "bp", "", false, func():
 			w.confirm("Buy the %s?" % Prop.prop_name(pid).to_lower(), "%s berries. It goes straight onto your desktop." % _thousands(Prop.PRICE), "Buy it", func():
@@ -1604,13 +1663,27 @@ func _tile_item(id: String, sp: String, worn: Array) -> Control:
 	if Wear.PERKS.has(id):
 		t.add_child(_trim(UI.label(Wear.PERKS[id].text, 11, Palette.tier("legendary", w.dark).ink, 800)))
 	var price_text := "Wearing" if id in worn else (_yours(id) if owned else "%s berries" % _thousands(Wear.price(id)))
-	t.add_child(_trim(UI.label(price_text, 12, Palette.tier("fresh", w.dark).ink if owned else c.ink2, 700)))
+	if not owned and _held(id):
+		t.add_child(K.lock_chip())   # a full-only item, as free: the chip where the price would be
+	else:
+		t.add_child(_trim(UI.label(price_text, 12, Palette.tier("fresh", w.dark).ink if owned else c.ink2, 700)))
 	v.add_child(K.margins(t, 10, 8, 10, 8))
 	b.add_child(v)
 	b.pressed.connect(func():
 		shop_try = "" if picked else id
 		w.rebuild())
 	return b
+
+
+func _full() -> bool:
+	# The full edition (main.full()). A stand-in game with no edition is full.
+	return not w.main.has_method("full") or w.main.full()
+
+
+func _held(id: String) -> bool:
+	# A full-only item or showpiece, as free (split step 5): the chip, not a price.
+	var eco = w.main.economy
+	return eco != null and eco.has_method("sold") and not eco.sold(id)
 
 
 func _yours(id: String) -> String:
@@ -1679,10 +1752,10 @@ func _system(body: VBoxContainer) -> void:
 	])))
 
 	body.add_child(K.section("Collection", K.card([
-		_toggle_row("Record what you meet", "Each critter and tier you meet goes in your Collection. Off: nothing new is added.", "system.seen_log"),
+		_toggle_row("Record what you meet", "Who you meet goes in your Collection, and what they do in its Behaviour Book. Off: nothing new is added.", "system.seen_log"),
 	])))
 
-	var creator: Control = _creator_section() if w.main.codes.has_pack("creator") else null
+	var creator: Control = _creator_section() if _full() else _creator_locked()
 	if creator != null:
 		body.add_child(creator)
 		if jump == "creator":
@@ -1735,12 +1808,13 @@ func _system(body: VBoxContainer) -> void:
 	at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	at.add_child(UI.label("Critter Overlay %s" % w.main.updater.version_name(w.main.VERSION), 20, c.ink, 600, true))
 	at.add_child(UI.label("Small companions for long days.", 13, c.ink2, 400))
+	at.add_child(UI.label({"free": "Free edition", "full": "Full edition", "founder": "Founder"}[w.main.edition.which()], 13, c.ink2, 600))
 	if w.main.codes.has_pack("supporter"):
 		at.add_child(UI.label("Supporter: thank you.", 13, c.acc_ink, 800))
 	about.add_child(at)
 	for l in [["Help", func(): OS.shell_open(HOME)],
 			["Credits and licences", func(): w.notice("Credits and licences", _credits())],
-			["Privacy", func(): w.notice("Privacy", PRIVACY)]]:
+			["Privacy", func(): w.notice("Privacy", privacy(w.main.updater.get("steam") == true))]]:
 		about.add_child(_link(l[0], l[1]))
 	body.add_child(K.section("About", K.margins(about, 4, 6, 4, 6)))
 
@@ -1782,6 +1856,10 @@ func _codes_section() -> Control:
 	box.add_theme_color_override("font_placeholder_color", c.ink2)
 	box.add_theme_color_override("caret_color", c.acc_ink)
 	box.text_changed.connect(func(): code_text = box.text)
+	if code_tone == "bad":   # refused: the next paste takes its place, not a place after it
+		box.ready.connect(func():
+			box.grab_focus()
+			box.select_all())
 	h.add_child(box)
 	var redeem := K.button("Redeem", "bp", "check", true, _redeem)
 	redeem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1793,7 +1871,7 @@ func _codes_section() -> Control:
 		note.custom_minimum_size.x = 200
 		rows.append(K.margins(note, 20, 0, 20, 14))
 	var held: Array = store.held()
-	if held.is_empty() and not store.has_pack("supporter"):
+	if not store.has_pack("supporter"):
 		# The one place the app mentions the pack before it is owned.
 		var line := K.hbox(12)
 		var l := UI.label("A code unlocks the Supporter Pack: starry clothes, a moon cradle and a new dye, for looks only. It's how you can support Critter Overlay.", 13, c.ink2, 400)
@@ -1806,6 +1884,59 @@ func _codes_section() -> Control:
 	for e in held:
 		rows.append(_code_row(e))
 	return K.section("Codes", K.card(rows))
+
+
+func _edition_section() -> Control:
+	# The edition line (split step 4): which one, and for free where the full
+	# one is (itch.io; Steam's comes later). The code box follows, as before.
+	var c := K.c
+	var which: String = w.main.edition.which() if w.main.get("edition") != null else "full"
+	var row := K.hbox(12)
+	var t := K.vbox(4)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tl := K.hbox(8)
+	tl.add_child(UI.label({"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which], 17, c.ink, 600, true))
+	t.add_child(tl)
+	var d := UI.label({
+		"free": "Ten kinds of critter, the whole Shop and pictures of your own. The full edition adds the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment%s, yours for good.\nitch.io opens in your browser. You pay there and get a code to paste below." % (" of " + PRICE if PRICE != "" else ""),
+		"full": "Everything is yours: the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. Thank you.",
+		"founder": "You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Thank you.",
+	}[which], 13, c.ink2, 400)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = 280
+	t.add_child(d)
+	row.add_child(t)
+	if which == "free":
+		var b := K.button("Buy it on itch.io", "bp", "", true, func(): OS.shell_open(BUY))
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(b)
+	var s := K.section("Your edition", K.card([K.margins(row, 20, 16, 20, 16)]))
+	s.name = "EditionLine"
+	return s
+
+
+func _creator_locked() -> Control:
+	# Creator, as free (split step 4): there, bright, with the chip, and the
+	# one button. Its switch is the full edition's.
+	var c := K.c
+	var row := K.hbox(12)
+	var t := K.vbox(4)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tl := K.hbox(8)
+	tl.add_child(UI.label("Creator mode", 15, c.ink, 700))
+	tl.add_child(K.lock_chip())
+	t.add_child(tl)
+	var d := UI.label("Call any everyday critter in its Common, Rare or Epic look, whenever you like, for filming or screenshots.", 13, c.ink2, 400)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = 280
+	t.add_child(d)
+	row.add_child(t)
+	var b := K.button("Get the full edition", "bp", "", true, func(): w.go("codes"))
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(b)
+	var s := K.section("Creator", K.card([K.margins(row, 20, 16, 20, 16)]))
+	s.name = "CreatorLocked"
+	return s
 
 
 func _creator_section() -> Control:
@@ -1835,7 +1966,7 @@ func _creator_section() -> Control:
 
 func _code_row(e: Dictionary) -> Control:
 	# A code this PC holds, with a Copy button so it can be kept somewhere safe.
-	var what: String = {Codes.SUPPORTER: "Supporter Pack", Codes.CREATOR: "Creator code"}.get(e.kind, "For a newer version")
+	var what: String = {Codes.SUPPORTER: "Supporter Pack", Codes.CREATOR: "Creator code", Codes.FULL: "Full edition"}.get(e.kind if e.known else 0, "For a newer version")
 	var groups: PackedStringArray = str(e.code).split("-")
 	var desc := "%s-%s-... Copy it to keep it somewhere safe." % [groups[0], groups[1]]
 	if not e.known:
@@ -1859,6 +1990,8 @@ func _redeem() -> void:
 				shop_try = ""
 				w.go("shop")
 				return
+			if r.kind == Codes.FULL:
+				code_note = "Full edition: thank you."
 		"later":
 			code_text = ""
 			code_note = "Thank you. That code is for something newer than this version: it's kept here and unlocks when you update."
@@ -1871,17 +2004,25 @@ func _redeem() -> void:
 	w.rebuild()
 
 
+# What the updater does online: true of every build but the Steam one.
+const PRIVACY_UPDATES := "It goes online once a day to ask GitHub for the newest version number and, when one is out, to download it. Under Updates you can have it only tell you, or not check at all."
+
 const PRIVACY := """Critter Overlay keeps everything on this computer.
 
 To know when you are working, it checks how long it has been since your last key press or mouse movement. It never records which keys you press, what you type or where you click.
 
 Your Collection, berries and settings are saved in this computer's app data folder and nowhere else.
 
-It goes online once a day to ask GitHub for the newest version number and, when one is out, to download it. Under Updates you can have it only tell you, or not check at all.
+""" + PRIVACY_UPDATES + """
 
 A report is sent only when you press Send: when the app offers one after closing unexpectedly, or from Report a problem in Help. It holds your version, your screens, your settings, the end of the app's log and anything you type, with your Windows user name taken out, and you can read all of it first.
 
 Nothing else about you or your critters is sent."""
+
+
+static func privacy(steam: bool) -> String:
+	# The Steam build asks GitHub nothing (updater.gd steam).
+	return PRIVACY.replace(PRIVACY_UPDATES, "Steam keeps it up to date, so it never looks for a new version itself.") if steam else PRIVACY
 
 
 func _credits() -> String:

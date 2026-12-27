@@ -28,6 +28,10 @@ extends Node
 ##     legendary are twice as likely, on top of luck.
 ##   - The day's first rarity roll is Rare or better (78% Rare, 20% Epic,
 ##     2% Legendary, within the species' cap). v2.0 had 70/20/10.
+##   - The Behaviour Book (book.gd) keeps a page for each move and scene seen
+##     to its end: when first seen, how often, and the best sighting by the
+##     rarity of who was in it. Pages earn nothing, and with the Seen Log off
+##     the book is not kept either.
 ##   - Tiers (design decision, 2026-10-07): Common, Rare, Epic, Legendary. The
 ##     everyday species are Common, and their Rare and Epic versions look
 ##     different (species.gd "versions"). Legendary is only for the special
@@ -47,6 +51,11 @@ signal bond_grew(species: String, level: int)
 
 const SaveFile := preload("res://save_file.gd")
 const Codes := preload("res://codes.gd")
+const Species := preload("res://species.gd")
+
+# main.full(): free can't buy or be given a full-only item (step 5). Unset
+# (tests, tools): as full.
+var full_fn := Callable()
 
 const TIERS := ["common", "rare", "epic", "legendary"]
 # Epic 0.7%: a medium player (4 focus h a day, 5 days) fills the 24 everyday
@@ -141,6 +150,7 @@ var infinite := false             # infinite_flag exists: spending never lowers 
 var infinite_flag := INFINITE_FLAG  # the tests point this elsewhere, so the developer's own flag doesn't reach them
 var v2_custom_seen := {}           # v2.0's Seen Log for custom critters, kept until they come back
 var code_purses_paid := []         # codes ("key:kind:serial") whose creator berries are paid
+var book := {}                     # Behaviour Book page id -> {"first": unix, "count": n, "best": points, "cast": [keys], "new": bool}
 
 var codes = null                   # codes.gd: what this PC's codes unlock (main.gd sets it)
 var _unknown := {}                 # keys of the save this version doesn't know, written back
@@ -199,6 +209,7 @@ func tick(delta: float, present: bool) -> void:
 	while next_gift < GIFTS.size() and session_min >= GIFTS[next_gift][0]:
 		_open_gift(next_gift)
 		next_gift += 1
+		save()   # now, not within the minute: see main.gd _announce. After the count, or it could be given twice
 	if not early_done():
 		early_min += mins
 		if day_focus_min >= EARLY_DAY_MIN and early_day != day:
@@ -386,6 +397,39 @@ func record_sighting(species: String, tier: String, variant := "") -> bool:
 	return first
 
 
+func record_page(page: String, cast: Array, points: int) -> String:
+	# A page of the Behaviour Book seen to its end, by these critters (book.gd
+	# cast keys) scoring these points. Returns "first" for a page not seen
+	# before, "better" for a better sighting than its best so far, else "".
+	# Nothing is earned. With the Seen Log off nothing is kept.
+	if not seen_log_enabled or page == "":
+		return ""
+	var how := ""
+	if not book.has(page):
+		book[page] = {"first": int(now()), "count": 0, "best": points, "cast": cast.duplicate(), "new": true}
+		how = "first"
+	var e: Dictionary = book[page]
+	e["count"] = int(e.get("count", 0)) + 1
+	if how == "" and points > int(e.get("best", 0)):
+		e["best"] = points
+		e["best_at"] = int(now())   # the day on its stamp; not there while the first sighting is the best
+		e["cast"] = cast.duplicate()
+		e["new"] = true
+		how = "better"
+	return how
+
+
+func book_new() -> Array:
+	# The pages found or bettered since the player last looked at the book.
+	return book.keys().filter(func(k): return book[k].get("new", false) == true)
+
+
+func book_looked() -> void:
+	# The player has looked at the book: nothing in it is new any more.
+	for k in book:
+		book[k]["new"] = false
+
+
 var row_caps := {}                 # species -> its top tier (main.gd fills it from species.gd)
 var row_variants := {}             # Legendary visitor -> its colour variants (main.gd)
 
@@ -432,7 +476,9 @@ static func _merge_find(into: Dictionary, key: String, old: Dictionary) -> void:
 func fold_old_tiers() -> void:
 	# Saves from before four tiers (2026-10-07): an Uncommon find counts as
 	# Common, and an everyday critter's Legendary (there are none now) as its
-	# Epic. Needs row_caps, so main.gd calls it after filling them.
+	# Epic. Needs row_caps, so main.gd calls it after filling them. A critter
+	# this version has never heard of came with a later one: its finds are left
+	# as they are (3.5 made every one of the dragon's a single "dragon:epic").
 	var out := {}
 	for key in collection:
 		var parts: PackedStringArray = str(key).split(":")
@@ -440,7 +486,7 @@ func fold_old_tiers() -> void:
 		var nk: String = key
 		if tier == "uncommon":
 			nk = "%s:common" % parts[0]
-		elif tier == "legendary" and not row_variants.has(parts[0]) and row_caps.get(parts[0], "epic") != "legendary":
+		elif tier == "legendary" and not row_variants.has(parts[0]) and row_caps.get(parts[0], "legendary") != "legendary":
 			nk = "%s:epic" % parts[0]
 		_merge_find(out, nk, collection[key])
 	if out.size() != collection.size() or out.keys() != collection.keys():
@@ -477,7 +523,7 @@ func roll_brought_item(tier: String, species: String) -> String:
 	var weights := []
 	var total := 0.0
 	for id in Wear.ITEMS:
-		if not Wear.fits(id, species) or not Wear.unlocked(id, collection) or Codes.pack_of(id) != "":
+		if not Wear.fits(id, species) or not Wear.unlocked(id, collection) or Codes.pack_of(id) != "" or not sold(id):
 			continue   # (a pack item has no price to weigh by, and is never given)
 		var w := pow(50.0 / float(Wear.price(id)), Wear.BRING_PRICE_POWER)
 		ids.append(id)
@@ -565,6 +611,14 @@ func early_next() -> Array:
 	return best
 
 
+const TAIL_NIP := 20               # berries when one dragon nips the other's tail (dragon_pairs.gd): very rare
+
+
+func tail_nip() -> int:
+	_earn(TAIL_NIP)
+	return TAIL_NIP
+
+
 func _earn(n: int) -> void:
 	berries += n
 	lifetime_berries += n
@@ -580,7 +634,7 @@ func _open_gift(index: int) -> void:
 		# is owned the gift is berries only.
 		var pool := []
 		for id in Wear.ITEMS:
-			if Wear.ITEMS[id][2] in ["small", "medium"] and not owns(id) and Wear.unlocked(id, collection):
+			if Wear.ITEMS[id][2] in ["small", "medium"] and not owns(id) and Wear.unlocked(id, collection) and sold(id):
 				pool.append(id)
 		if not pool.is_empty():
 			item = pool[rng.randi_range(0, pool.size() - 1)]
@@ -653,9 +707,24 @@ func set_dye(species: String, item: String, dye: String) -> void:
 	save()
 
 
+func next_treat(can_come: Callable) -> String:
+	# The critter the next visit was bought for, "" if none can come now. It
+	# stays bought until it has come (treat_came): one switched off since waits.
+	for sp in treats:
+		if can_come.call(sp):
+			return sp
+	return ""
+
+
+func treat_came(species: String) -> void:
+	treats.erase(species)   # the first of them
+	save()
+
+
 func buy_treat(species: String) -> bool:
-	# Calls that species on the next visit. Repeatable.
-	if berries < Wear.TREAT_PRICE:
+	# Calls that species on the next visit. Repeatable. Not a full-only kind's
+	# for free (step 5).
+	if berries < Wear.TREAT_PRICE or (Species.full_only(species) and full_fn.is_valid() and not full_fn.call()):
 		return false
 	berries -= Wear.TREAT_PRICE
 	treats.append(species)
@@ -666,9 +735,14 @@ func buy_treat(species: String) -> bool:
 	return true
 
 
+func sold(item: String) -> bool:
+	# On sale to this edition: free never gets a full-only item.
+	return not Wear.full_only(item) or not full_fn.is_valid() or bool(full_fn.call())
+
+
 func buy(item: String, price: int) -> bool:
 	# Never a pack's thing: its price of 0 doesn't mean free.
-	if owns(item) or berries < price or Codes.pack_of(item) != "":
+	if owns(item) or berries < price or Codes.pack_of(item) != "" or not sold(item):
 		return false
 	berries -= price
 	owned.append(item)
@@ -704,7 +778,7 @@ func to_dict() -> Dictionary:
 		"first_bonus_day": first_bonus_day, "worn": worn, "dyes_owned": dyes_owned, "dyed": dyed,
 		"treats": treats, "props_out": props_out, "bond": bond, "v2_custom_seen": v2_custom_seen,
 		"early_paid": early_paid, "early_min": early_min, "early_days": early_days, "early_day": early_day,
-		"rolls_banked": rolls_banked, "code_purses_paid": code_purses_paid, "saved_at": int(now())}, true)
+		"rolls_banked": rolls_banked, "code_purses_paid": code_purses_paid, "book": book, "saved_at": int(now())}, true)
 
 
 func save() -> void:
@@ -767,6 +841,16 @@ func from_dict(d: Dictionary) -> void:
 		early_paid = range(EARLY_GIFTS.size())
 	rolls_banked = clampf(_num(d, "rolls_banked", 1.0), 0.0, ROLL_BANK_MAX)
 	code_purses_paid = _typed(d, "code_purses_paid", []).map(func(x): return str(x))
+	book = {}
+	for k in _typed(d, "book", {}):
+		var e = d["book"][k]
+		if typeof(e) == TYPE_DICTIONARY:   # a page this version has no table for is kept as it is
+			for n in ["first", "count", "best"]:
+				e[n] = maxi(0, int(_num(e, n, 0.0)))
+			e["count"] = maxi(1, e["count"])
+			e["cast"] = _typed(e, "cast", []).map(func(x): return str(x)).filter(func(x): return x.get_slice(":", 0) != "")
+			e["new"] = _typed(e, "new", false)
+			book[str(k)] = e
 	_unknown = {}
 	var known := to_dict()
 	for k in d:

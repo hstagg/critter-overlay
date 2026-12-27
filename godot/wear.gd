@@ -26,6 +26,15 @@ extends RefCounted
 
 const WearDraw := preload("res://wear_draw.gd")
 
+# Items and showpieces only the full edition can buy or be given
+# (docs/split-build-plan.md, step 5): {"<id>": "full"} in editions.json.
+# One already owned is never taken away.
+static var EDITIONS: Dictionary = _load_json("res://art/wear/editions.json")
+
+
+static func full_only(id: String) -> bool:
+	return str(EDITIONS.get(id, "")) == "full"
+
 const PRICES := {"small": 50, "medium": 250, "large": 1500, "showpiece": 8000, "perk": 20000}   # D28 (2026-10-26)
 
 # Perk items (design decision, 2026-10-06): the critter wearing one gets something

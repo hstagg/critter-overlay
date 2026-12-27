@@ -22,6 +22,8 @@ const Light := preload("res://gui/light.gd")
 const Importer := preload("res://gui/importer.gd")
 const FrameData := preload("res://critters/kit/frame_data.gd")
 const Share := preload("res://share.gd")
+const Icons := preload("res://gui/icons.gd")
+const StartPage := preload("res://gui/studio/start_page.gd")
 
 # Each kind's words, everywhere (A0): badge, Edit button, the detail's line.
 const WORDS := {
@@ -42,9 +44,22 @@ var view := "list"                 # list | make | detail
 var filter := "All"                # All or a badge
 var selected := ""                 # the critter the detail view shows
 var sharing := false               # the detail view's Share card is open
+var _share_at: Control = null      # that card, to bring into view
 var share_note := ""               # what the last Copy code or Save as a file did
 var staged := {}                   # a critter from someone, before Install (share.gd stage_install)
 const STAGING := "user://custom_staging"
+# The ways only the full edition has (docs/split-build-plan.md, step 4):
+# way -> [title, what it is, what you get]. Free sees them bright, with the
+# lock chip, and "See what it does" opens a page that says so.
+const LOCKED := {
+	"shapes": ["Build from shapes", "Put a critter together from circles, ovals, hearts and other shapes, right here in the app. Pick its colours, its eyes and how it walks.",
+		["Seventeen starters to change, or start blank", "It walks, sits and naps like the others", "Nothing to install"]],
+	"kit": ["Draw in your own app", "Get a template, draw each body part on its own layer in Procreate, Krita, Photoshop or any app, then bring the file back.",
+		["A template with every part named", "Your drawing walks, sits and naps", "Bring in a new version any time"]],
+	"frames": ["Bring an animation", "A GIF, an animated PNG or a folder of frames. It plays exactly as you drew it, frame by frame.",
+		["Walk, sit and nap clips", "Pixel art welcome", "Plays at your frame rate"]],
+}
+const BADGE_WAY := {"Shapes": "shapes", "Drawn": "kit", "Animated": "frames"}
 var importer: RefCounted           # importer.gd
 var kit_screen: RefCounted         # kit_screen.gd: Draw in your own app
 var frames_screen: RefCounted      # frames_screen.gd: Bring an animation
@@ -84,6 +99,27 @@ func open(which := "list", id := "") -> void:
 	w.go("my_critters")
 
 
+func home() -> void:
+	# The sidebar's My critters: every critter, from any page inside this one
+	# (it did nothing on them). A critter from someone, not yet installed or
+	# turned down, stays; so do a half-made picture, drawing and animation,
+	# which show before any view (build). A drawing or animation page nothing
+	# has been brought in to is not half-made: it closes.
+	_home_view()
+	w.go("my_critters")
+
+
+func _home_view() -> void:
+	if kit_screen.active and kit_screen.staged.is_empty():
+		kit_screen.close()
+	if frames_screen.active and frames_screen.staged.is_empty() and frames_screen.sheets.is_empty():
+		frames_screen.close()
+	if view != "install" and not kit_screen.active and not frames_screen.active and importer.editing == "":
+		view = "list"
+		sharing = false
+		share_note = ""
+
+
 func _go(which: String, id := "") -> void:
 	view = which
 	selected = id
@@ -108,7 +144,9 @@ func build(body: VBoxContainer, header: Callable) -> void:
 		_install(body)
 	elif view == "detail" and Customs.all.has(selected):
 		_detail(body)
-	elif view == "make" or count() == 0:
+	elif view == "lock" and LOCKED.has(selected) and not full():
+		_lock_page(body, header, selected)
+	elif view in ["make", "lock"] or count() == 0:   # a lock page, once the full edition is yours: the way itself
 		_make(body, header, count() == 0)
 	else:
 		_grid(body, header)
@@ -120,6 +158,7 @@ func _grid(body: VBoxContainer, header: Callable) -> void:
 	var c := K.c
 	header.call(body, "My critters", "Every critter you have made or been given. They visit your desk with everyone else.",
 		K.button("Make a critter", "bp", "plus", true, func(): _go("make")))
+	_room_note(body)
 	var ids := Customs.ids()
 	ids.sort_custom(func(a, b): return int(Customs.all[a].get("made", 0)) > int(Customs.all[b].get("made", 0)))
 	var counts := {}
@@ -154,6 +193,96 @@ func _grid(body: VBoxContainer, header: Callable) -> void:
 
 func error_text() -> String:
 	return str(importer.error)
+
+
+func full() -> bool:
+	# The full edition (main.full()); with no game behind the page (tests), full.
+	return not (w.main is Node) or w.main.full()
+
+
+func _get_full() -> void:
+	# Every "Get the full edition" and "Have a code?": the codes tab.
+	if w.main is Node:
+		w.main.open_settings("codes")
+
+
+func _room_note(body: VBoxContainer) -> void:
+	# Free keeps 3 at once (step 3): said before a 4th is tried, and after one
+	# was refused. Nothing is ever deleted for it.
+	if full() or Customs.room():
+		return
+	var c := K.c
+	var row := K.hbox(12)
+	var t := K.vbox(4)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tl := K.hbox(8)
+	tl.add_child(UI.label("Free keeps %d at once" % Customs.FREE_KEEPS, 15, c.ink, 600, true))
+	tl.add_child(K.lock_chip())
+	t.add_child(tl)
+	var d := UI.label("Remove one to make room, or get the full edition for as many as you like. The ones you have are safe.", 13, c.ink2, 400)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = 280
+	t.add_child(d)
+	row.add_child(t)
+	var b := K.button("Get the full edition", "bp", "", true, _get_full)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(b)
+	var card := K.card([K.margins(row, 20, 14, 20, 14)])
+	card.name = "RoomNote"
+	body.add_child(card)
+
+
+func _lock_page(body: VBoxContainer, header: Callable, way: String) -> void:
+	# A locked way, opened: what it is, what you get, a look at it, and the
+	# one button (step 4). Players skip tours, so the page says it all.
+	var c := K.c
+	var back := K.button("Make a critter", "bq", "", true, func(): _go("make"))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	body.add_child(back)
+	var info: Array = LOCKED[way]
+	header.call(body, info[0], info[1])
+	var v := K.vbox(12)
+	var tl := K.hbox(8)
+	tl.add_child(UI.label("In the full edition", 17, c.ink, 600, true))
+	tl.add_child(K.lock_chip())
+	v.add_child(tl)
+	for line in info[2]:
+		var r := K.hbox(8)
+		var dot := TextureRect.new()
+		dot.texture = Icons.line("check", 14, c.acc_ink)
+		dot.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		r.add_child(dot)
+		r.add_child(UI.label(line, 14, c.ink, 500))
+		v.add_child(r)
+	var look := _lock_look(way)
+	if look != null:
+		v.add_child(look)
+	v.add_child(UI.label("A critter you make goes in My critters and visits your desk with everyone else.", 13, c.ink2, 400))
+	var buttons := K.hbox(10)
+	buttons.add_child(K.button("Get the full edition", "bp", "", true, _get_full))
+	buttons.add_child(K.button("Have a code?", "bs", "", true, _get_full))
+	v.add_child(buttons)
+	var card := K.card([K.margins(v, 24, 20, 24, 20)])
+	card.name = "LockPage"
+	body.add_child(card)
+
+
+func _lock_look(way: String) -> Control:
+	# A look at it: for shapes, three of the Studio's starters as it draws them.
+	if way != "shapes":
+		return null
+	var row := K.hbox(14)
+	for f in ["fox", "bunny", "frog"]:
+		var tex: ImageTexture = StartPage.picture(f)
+		if tex == null:
+			continue
+		var r := TextureRect.new()
+		r.texture = tex
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		r.custom_minimum_size = Vector2(110, 100)
+		row.add_child(r)
+	return row if row.get_child_count() > 0 else null
 
 
 func _card(id: String) -> Control:
@@ -306,16 +435,25 @@ func _detail(body: VBoxContainer) -> void:
 	body.add_child(card)
 
 	var actions := K.hbox(10)
-	actions.add_child(K.button(WORDS[b][0], "bp", "", true, func(): _edit(id)))
+	if BADGE_WAY.has(b) and not full():          # the way it was made is the full edition's
+		var way: String = BADGE_WAY[b]
+		actions.add_child(K.button(WORDS[b][0], "bs", "", true, func(): _go("lock", way)))
+		actions.add_child(K.lock_chip())
+	else:
+		actions.add_child(K.button(WORDS[b][0], "bp", "", true, func(): _edit(id)))
 	if Customs.way_on("share"):
 		actions.add_child(K.button("Share", "bs", "", true, func():
 			sharing = not sharing
 			share_note = ""
-			w.rebuild()))
+			w.rebuild()
+			if sharing and _share_at != null:
+				w.scroll_to(_share_at)))   # it opened under the window's edge, as if nothing had happened
 	actions.add_child(K.button("Make a copy", "bs", "", true, func():
 		var nid := Customs.make_copy(id)
 		if nid != "":
-			_go("detail", nid)))
+			_go("detail", nid)
+		elif not Customs.room():
+			_go("list")))   # its note says why
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_child(gap)
@@ -325,7 +463,8 @@ func _detail(body: VBoxContainer) -> void:
 			_go("list"))))
 	body.add_child(actions)
 	if sharing and Customs.way_on("share"):
-		body.add_child(_share_card(id))
+		_share_at = _share_card(id)
+		body.add_child(_share_at)
 
 
 static func _made_line(d: Dictionary) -> String:
@@ -379,6 +518,7 @@ func _pick_sound(id: String) -> void:
 	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	fd.filters = PackedStringArray(["*.wav, *.ogg ; Sounds"])
 	fd.title = "Pick a sound"
+	UI.start_in(fd, OS.SYSTEM_DIR_MUSIC)
 	fd.file_selected.connect(func(path):
 		var why := Customs.set_sound(id, path)
 		fd.queue_free()
@@ -453,6 +593,7 @@ func _save_file(id: String) -> void:
 	fd.filters = PackedStringArray(["*.critter ; Critter files"])
 	fd.current_file = str(Customs.all[id].get("name", "critter")).strip_edges().replace("/", "-").replace("\\", "-") + ".critter"
 	fd.title = "Save as a file"
+	UI.start_in(fd, OS.SYSTEM_DIR_DOWNLOADS)
 	fd.file_selected.connect(func(path):
 		fd.queue_free()
 		var why := Share.export_critter(id, path, str(w.main.VERSION))
@@ -488,7 +629,12 @@ static func route(path: String) -> String:
 func drop(path: String) -> String:
 	# Opens the importer for a dropped file; returns where it went.
 	var to := route(path)
+	if to in ["kit", "frames"] and not full():   # the full edition's: its page says what it is
+		_go("lock", to)
+		return to
 	match to:
+		"picture" when not Customs.room():
+			_go("list")   # its note says why, before any work goes into it
 		"picture":
 			importer.open_file(path)
 		"kit":
@@ -540,6 +686,7 @@ func _pick_critter_file() -> void:
 	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	fd.filters = PackedStringArray(["*.critter ; Critter files"])
 	fd.title = "Open a .critter file"
+	UI.start_in(fd, OS.SYSTEM_DIR_DOWNLOADS)
 	fd.file_selected.connect(func(path):
 		fd.queue_free()
 		install_file(path))
@@ -638,8 +785,6 @@ func _install(body: VBoxContainer) -> void:
 		card.add_child(_note("Made from a picture", "It's someone's own picture, so only pass it on if they're happy for others to have it."))
 	card.add_child(UI.label("Only add critters from people you trust.", 13, c.ink2, 700))
 	var buttons := K.hbox(10)
-	if st.code and Customs.way_on("shapes"):
-		buttons.add_child(K.button("Edit in the Studio first", "bq", "", true, func(): _later("Edit in the Studio")))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(gap)
@@ -705,23 +850,35 @@ func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 		header.call(body, "Make a critter", "Pick by what you have. Every way ends the same: a critter that visits your desk with the rest.")
 	if error_text() != "":
 		body.add_child(UI.label(error_text(), 13, c.dng_ink, 700))
-	if Customs.way_on("shapes"):
+	_room_note(body)
+	var full := full()
+	if Customs.way_on("shapes") and not full:
+		body.add_child(_way_card(LOCKED.shapes[0], LOCKED.shapes[1], ["Walks, sits and naps", "Nothing to install"],
+			"See what it does", func(): _go("lock", "shapes"), "", true))
+	elif Customs.way_on("shapes"):
 		body.add_child(_way_card("Build from shapes",
 			"Put a critter together from circles, ovals, hearts and other shapes, right here. Pick its colours, eyes and how it walks.",
 			["Walks, sits and naps", "Nothing to install"], "Start building", func(): w.main.open_studio(),"No drawing app? Start here"))
 	var ways := []
 	if Customs.way_on("kit"):
 		ways.append(["Draw in your own app", "Get a template, draw each body part on its own layer, then bring the file back.",
-			["Procreate, Krita, Photoshop and more", "Walks, sits and naps"], "Get started", func(): kit_screen.start()])
+			["Procreate, Krita, Photoshop and more", "Walks, sits and naps"], "Get started", func(): kit_screen.start(), "kit"])
 	if Customs.way_on("frames"):
 		ways.append(["Bring an animation", "A GIF, an animated PNG or a folder of frames. It plays exactly as you drew it.",
-			["Plays your frames", "Pixel art welcome"], "Pick a file", func(): frames_screen.start()])
+			["Plays your frames", "Pixel art welcome"], "Pick a file", func(): frames_screen.start(), "frames"])
 	ways.append(["Use a picture", "One picture of a critter, with the background taken out. It slides along as it is. The quickest way.",
 		["PNG, JPG or WebP", "Slides along"], "Pick a picture", func():
 			view = "list"   # once kept, the new critter shows in the grid
-			importer.pick()])
+			if Customs.room():
+				importer.pick()
+			else:
+				w.rebuild(false), ""])   # the list's note says why
 	for x in ways:
-		body.add_child(_way_card(x[0], x[1], x[2], x[3], x[4]))
+		if x[5] != "" and not full:
+			var way: String = x[5]
+			body.add_child(_way_card(x[0], x[1], x[2], "See what it does", func(): _go("lock", way), "", true))
+		else:
+			body.add_child(_way_card(x[0], x[1], x[2], x[3], x[4], "" if full else "Ready to use now"))   # the one way free has open
 	if Customs.way_on("share"):
 		var code := [""]
 		var row := K.hbox(10)
@@ -735,7 +892,7 @@ func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 		])))
 
 
-func _way_card(title: String, desc: String, tags: Array, button: String, on_press: Callable, kicker := "") -> Control:
+func _way_card(title: String, desc: String, tags: Array, button: String, on_press: Callable, kicker := "", locked := false) -> Control:
 	var c := K.c
 	var v := K.vbox(8)
 	if kicker != "":
@@ -743,7 +900,11 @@ func _way_card(title: String, desc: String, tags: Array, button: String, on_pres
 	var top := K.hbox(16)
 	var text := K.vbox(6)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_child(UI.label(title, 20 if kicker != "" else 17, c.ink, 600, true))
+	var tl := K.hbox(8)
+	tl.add_child(UI.label(title, 20 if kicker != "" else 17, c.ink, 600, true))
+	if locked:
+		tl.add_child(K.lock_chip())
+	text.add_child(tl)
 	var dl := UI.label(desc, 13, c.ink2, 400)
 	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dl.custom_minimum_size.x = 300
@@ -754,7 +915,7 @@ func _way_card(title: String, desc: String, tags: Array, button: String, on_pres
 		tr.add_child(K.pill(str(t), c.track, c.acc_ink))
 	text.add_child(tr)
 	top.add_child(text)
-	var b := K.button(button, "bp" if kicker != "" or title == "Use a picture" else "bs", "", true, on_press)
+	var b := K.button(button, "bs" if locked else ("bp" if kicker != "" or title == "Use a picture" else "bs"), "", true, on_press)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(b)
 	v.add_child(top)

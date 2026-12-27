@@ -22,7 +22,11 @@
 #
 # The places it presses are fractions of the window as it was laid out in
 # 3.5; a page that moves needs its line in $steps moved too.
-param([Parameter(Mandatory)][string]$Version, [int]$Minutes = 60, [string]$Kit = "C:\soak\hour-run", [string]$Setup = "")
+#
+# A player build never reports a script error, so this run can't fail on one.
+# With -Reporting the same hour runs the installed game's files on an engine
+# that does (reporting_copy.ps1).
+param([Parameter(Mandatory)][string]$Version, [int]$Minutes = 60, [string]$Kit = "C:\soak\hour-run", [string]$Setup = "", [switch]$Reporting)
 if ($Setup -eq "") { $Setup = "C:\soak\release-check\CritterOverlaySetup-$Version.exe" }
 $ErrorActionPreference = "Continue"
 if ($env:USERNAME -ne "tester") { "runs only as the test VM's tester account"; exit 2 }
@@ -64,6 +68,7 @@ Mine | Stop-Process -Force -ErrorAction SilentlyContinue   # the installer start
 Start-Sleep -Seconds 3
 if ($exe -eq "" -or -not (Test-Path $exe)) { Bad "the app is not installed"; Add-Content $out "HOUR RUN FAIL: $($script:why -join '; ')"; exit 1 }
 Note "installed: $exe, version $((Get-Item $exe).VersionInfo.ProductVersion)"
+if ($Reporting) { $exe = & "$PSScriptRoot\reporting_copy.ps1" -Exe $exe -Out "$Kit\reporting"; Note "runs its files on Godot's debug engine: $exe" }
 
 '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\settings.json" -Encoding ascii
 $own = @("--settings=$Kit\settings.json", "--save=$Kit\economy.json", "--custom-dir=$Kit\custom")

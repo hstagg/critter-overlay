@@ -68,6 +68,12 @@ func _privacy() -> void:
 	check(Report.URL == "" or (text.contains("only when you press Send") and text.contains("Report a problem")),
 		"with reports on, the Privacy text says when a report is sent")
 	check(text.contains("Windows user name taken out") and text.contains("read all of it first"), "and what is in one")
+	# The Steam build never asks GitHub (updater.gd steam), and says so.
+	var pages: GDScript = load("res://gui/settings_pages.gd")
+	check(pages.privacy(false) == text and text.contains("ask GitHub"), "the Privacy text says the app looks for updates")
+	var on_steam: String = pages.privacy(true)
+	check(not on_steam.contains("GitHub") and on_steam.contains("Steam keeps it up to date") and on_steam.contains("only when you press Send"),
+		"the Steam build's says Steam does, and the rest stays")
 
 
 func _init() -> void:

@@ -5,6 +5,7 @@ extends SceneTree
 const Economy := preload("res://economy.gd")
 const Wear := preload("res://wear.gd")
 const Codes := preload("res://codes.gd")
+const Species := preload("res://species.gd")
 const Admin := preload("res://admin.gd")   # the test key and its codes
 
 var clock := 0.0
@@ -199,6 +200,14 @@ func _init() -> void:
 	var t0: int = e.berries
 	check(e.buy_treat("rabbit") and e.buy_treat("rabbit") and e.berries == t0 - 2 * Wear.TREAT_PRICE, "treats are repeatable, TREAT_PRICE each")
 	check(e.treats == ["rabbit", "rabbit"], "treats queue in order")
+	var queue: Array = e.treats.duplicate()
+	e.treats = ["panda", "rabbit", "panda"]
+	check(e.next_treat(func(_s): return true) == "panda" and e.treats.size() == 3, "a treat is not used up by asking who is next")
+	check(e.next_treat(func(s): return s != "panda") == "rabbit", "one that can't come now does not hold up the rest")
+	check(e.next_treat(func(_s): return false) == "", "none can: nobody is called")
+	e.treat_came("panda")
+	check(e.treats == ["rabbit", "panda"], "one that came is used up, and only once")
+	e.treats = queue
 
 	# --- Visitors bringing presents, and the lucky charm.
 	var g = fresh(path + ".g")
@@ -260,6 +269,18 @@ func _init() -> void:
 	check(not fo.collection.has("kitten:uncommon") and fo.collection["kitten:common"]["count"] == 5 and fo.collection["kitten:common"]["first"] == 5, "an Uncommon find becomes Common (got %s)" % [fo.collection])
 	check(not fo.collection.has("kitten:legendary") and fo.collection.has("kitten:epic"), "an everyday Legendary becomes Epic")
 	check(fo.collection.has("unicorn:legendary"), "a visitor's Legendary stays")
+	# A critter from a later version, in a save an older one opens: 3.5 turned
+	# the dragon's finds into one "dragon:epic", and saved it.
+	var later := {"phoenix:legendary": {"first": 5, "count": 2}, "phoenix:legendary:ember": {"first": 5, "count": 1},
+		"phoenix:legendary:ash": {"first": 6, "count": 1}, "kitten:common": {"first": 1, "count": 9}}
+	fo.collection = later.duplicate(true)
+	fo.fold_old_tiers()
+	check(fo.collection == later, "a later version's critter keeps its finds (got %s)" % [fo.collection])
+	fo.save()
+	var again = fresh(path + ".fo")
+	again.load_save()
+	check(again.collection.size() == later.size() and again.collection.has_all(later.keys()), "and they are saved as they were")
+	again.free()
 	fo.free()
 
 	# --- Bond.
@@ -410,6 +431,8 @@ func _init() -> void:
 	gift_b.free()
 
 	codes_checks(path)
+	full_only_checks(path)
+	book_checks(path)
 
 	print("ECONOMY TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	for x in [e, e2, e3, r]:
@@ -525,4 +548,102 @@ func codes_checks(path: String) -> void:
 	check(ce3.pay_purses(after.purses()) == 0, "once")
 	cs.forget()
 	for x in [ce, ce2, ce3]:
+		x.free()
+
+
+func full_only_checks(path: String) -> void:
+	# Step 5 (docs/split-build-plan.md): a full-only kind and a full-only item,
+	# test-only entries until the dragon brings real ones (step 7).
+	Species.custom["test-full-kind"] = {"full": true, "special": true}
+	var kinds := Species.DATA.keys() + ["test-full-kind"]
+	var met := 0
+	for i in 1000:
+		var pool: Array = Species.meetable(kinds, false)
+		if pool.pick_random() == "test-full-kind":
+			met += 1
+	check(met == 0, "free never meets a full-only kind in 1000 picks (met %d)" % met)
+	check(Species.meetable(kinds, true).has("test-full-kind"), "full can meet it")
+	check(Species.meetable(["kitten", "unicorn"], false).size() == 2, "free still meets every kind it had")
+	Species.custom.erase("test-full-kind")
+
+	var item := "bow"
+	Wear.EDITIONS[item] = "full"
+	var ed := {"full": false}         # a lambda copies a local; a dictionary is shared
+	var e = fresh(path + ".full_only")
+	e.full_fn = func() -> bool: return ed.full
+	e.berries = 10000
+	check(not e.buy(item, Wear.price(item)) and not e.owns(item), "free can't buy a full-only item")
+	ed.full = true
+	check(e.buy(item, Wear.price(item)) and e.owns(item), "full can")
+	ed.full = false
+	check(e.owns(item), "and it is never taken away when the edition goes back to free")
+	check(e.sold("glasses"), "free still buys an ordinary item")
+	Species.custom["test-full-kind"] = {"full": true}
+	check(not e.buy_treat("test-full-kind"), "free can't buy a full-only kind's treat")
+	ed.full = true
+	check(e.buy_treat("test-full-kind"), "full can")
+	Species.custom.erase("test-full-kind")
+	Wear.EDITIONS.erase(item)
+	e.free()
+	for f in [path + ".full_only", path + ".full_only.tmp", path + ".full_only.bak"]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+
+
+func book_checks(path: String) -> void:
+	# The Behaviour Book's pages in the save (book.gd): additive, earning nothing.
+	var bk = fresh(path + ".book")
+	var berries0: int = bk.berries
+	var before: Dictionary = bk.to_dict()
+	check(bk.record_page("pair:sniff", ["kitten", "rabbit"], 0) == "first", "a page not seen before is a first")
+	check(bk.record_page("pair:sniff", ["kitten", "rabbit"], 0) == "", "seen again with the same is nothing new")
+	check(bk.record_page("pair:sniff", ["kitten:epic", "rabbit"], 2) == "better", "a rarer cast is a better stamp")
+	check(bk.record_page("pair:sniff", ["kitten:rare", "rabbit"], 1) == "", "a lesser cast after a better one is nothing new")
+	var e: Dictionary = bk.book["pair:sniff"]
+	check(int(e.count) == 4 and int(e.best) == 2 and e.cast == ["kitten:epic", "rabbit"], "it counts every sighting and keeps the best: %s" % [e])
+	check(int(e.first) == int(clock), "and when it was first seen")
+	var after: Dictionary = bk.to_dict()
+	for k in before:
+		if k != "book" and k != "saved_at":
+			check(str(after.get(k)) == str(before[k]), "pages earn nothing and change nothing else: %s" % k)
+	check(bk.berries == berries0, "no berries for a page")
+	check(bk.book_new() == ["pair:sniff"], "a new page is new")
+	bk.book_looked()
+	check(bk.book_new().is_empty(), "until the player has looked")
+	bk.record_page("move:yawn", ["rabbit"], 0)
+	check(bk.book_new() == ["move:yawn"], "then only what came since")
+	check(bk.record_page("", ["rabbit"], 0) == "", "no page, nothing kept")
+	# The save: an old one without the key loads as it was, an unknown page and unknown keys are kept.
+	var d: Dictionary = bk.to_dict()
+	check(d.has("book") and d.book.has("pair:sniff"), "the book is saved")
+	d["book"]["pair:from_later"] = {"first": 5, "count": 1, "best": 9, "cast": ["griffin"], "new": false}
+	d["book"]["junk"] = 4
+	d["book"]["pair:from_later"]["new"] = "yes"
+	d["from_a_later_version"] = {"x": 1}
+	var back = fresh(path + ".book2")
+	back.from_dict(d)
+	check(back.book.has("pair:sniff") and int(back.book["pair:sniff"].best) == 2, "and loads")
+	check(back.book.has("pair:from_later"), "a page this version has no table for is kept")
+	check(not back.book.has("junk"), "a broken page is dropped")
+	check(back.book_new() == ["move:yawn"], "a broken \"new\" is not new: %s" % [back.book_new()])
+	check(back.to_dict().get("from_a_later_version", {}) == {"x": 1}, "unknown keys are not clobbered")
+	var old = fresh(path + ".book3")
+	old.from_dict({"version": Economy.SAVE_VERSION, "berries": 250})
+	var plain = fresh(path + ".book5")
+	plain.from_dict({"version": Economy.SAVE_VERSION, "berries": 250})
+	check(old.book.is_empty() and old.berries == 250, "a save from before the book loads with an empty book")
+	var od: Dictionary = old.to_dict()
+	od.erase("book")
+	var pd: Dictionary = plain.to_dict()
+	pd.erase("book")
+	check(str(od) == str(pd), "and otherwise exactly as before")
+	plain.free()
+	# The Seen Log off: nothing kept.
+	var off = fresh(path + ".book4")
+	off.seen_log_enabled = false
+	check(off.record_page("pair:sniff", ["kitten", "rabbit"], 0) == "" and off.book.is_empty(), "with the Seen Log off the book is not kept")
+	# Starting over clears it.
+	back.start_over()
+	check(back.book.is_empty(), "starting over clears the book")
+	for x in [bk, back, old, off]:
 		x.free()

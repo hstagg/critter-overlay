@@ -40,6 +40,7 @@ extends SceneTree
 const Settings := preload("res://settings.gd")
 const Economy := preload("res://economy.gd")
 const Codes := preload("res://codes.gd")
+const Edition := preload("res://edition.gd")
 const Customs := preload("res://customs.gd")
 const Species := preload("res://species.gd")
 const Wear := preload("res://wear.gd")
@@ -99,6 +100,7 @@ class StubUpdater extends RefCounted:
 	var release := {}
 	var fetch = null
 	var click := true
+	var steam := false
 	func version_name(v: String) -> String:
 		return v
 	func newer(_a: String, _b: String) -> bool:
@@ -123,6 +125,7 @@ class StubGame extends Node:
 	var settings: Node
 	var economy: Node
 	var codes: RefCounted
+	var edition := Edition.new()       # never decided: free, and no file written
 	var updater := StubUpdater.new()
 	var native = RefCounted.new()      # only ever asked whether it is there
 	var admin = null
@@ -157,6 +160,8 @@ class StubGame extends Node:
 			"desk": desk, "species_out": ["kitten", "otter"],
 			"rare_hour": {"enabled": true, "on": false, "start": "21:00", "end": "22:00", "start_h": 21,
 				"how": "twice as likely", "starts_in_min": 90, "ends_in_min": 150}}
+	func full() -> bool:
+		return true                   # a full player, as when it held a creator code (step 3)
 	func open_studio(doc := {}, id := "") -> void:
 		studio.append([doc, id])
 	func set_startup(_on: bool) -> void:
@@ -407,6 +412,7 @@ func reset() -> void:
 	game.updater.state = "idle"
 	game.updater.release = {}
 	game.updater.click = true
+	game.updater.steam = false
 	game.codes.session = {}
 	game.codes.refresh()
 	game.paused = false
@@ -551,6 +557,15 @@ func _initialize() -> void:
 		game.updater.state = "available"
 		game.updater.release = {"version": "9.9.10"}
 		game.updater.click = false)
+	# The Steam build (updater.gd steam): one line, and nothing to press.
+	await show_view("system, the Steam build", "system", true, func():
+		game.updater.steam = true
+		game.updater.state = "available"
+		game.updater.release = {"version": "9.9.10"})
+	check(w._body.find_children("*", "Label", true, false).any(func(l): return l.text == "Steam keeps Critter Overlay up to date."),
+		"the Steam build's Updates row says Steam updates it")
+	for b in ["What is new", "Check now", "Download", "Get it", "Off", "Tell me", "Download for me"]:
+		check(button(b) == null, "the Steam build's Updates row has no %s button" % b)
 	await show_view("system, creator mode", "system", true, func():
 		game.codes.set_session("creator", true)
 		S.set_value("system.creator_mode", true))
@@ -717,7 +732,7 @@ func _initialize() -> void:
 	await process_frame
 	# Settings: one page, a tab for each page of settings there was.
 	var tab_names: Array = w.TABS.map(func(t): return t[1])
-	check(tab_names == ["Desk", "World", "Sound", "App", "Codes and packs"], "Settings' tabs are Desk, World, Sound, App, and Codes and packs: %s" % [tab_names])
+	check(tab_names == ["Desk", "World", "Sound", "App", "Edition and codes"], "Settings' tabs are Desk, World, Sound, App, and Edition and codes: %s" % [tab_names])
 	for i in w.TABS.size():
 		reset()
 		w.go(w.TABS[(i + 1) % w.TABS.size()][0])       # from another tab
@@ -738,7 +753,7 @@ func _initialize() -> void:
 	check(boxes.call() == 0, "the App tab no longer holds the code box")
 	await process_frame
 	w.go("codes")
-	check(boxes.call() == 1 and button("Redeem") != null, "the Codes and packs tab holds the code box and Redeem")
+	check(boxes.call() == 1 and button("Redeem") != null, "the Edition and codes tab holds the code box and Redeem")
 	await process_frame
 	w.go("shop")
 	var have: Array = controls(w._body, []).filter(func(b): return b is LinkButton and b.text == "Have a code?")
@@ -918,6 +933,54 @@ func _initialize() -> void:
 		check(game.studio.size() == 1 and game.studio[0][1] == lilac and typeof(game.studio[0][0]) == TYPE_DICTIONARY and not game.studio[0][0].is_empty(),
 			"and it asks for the Studio with that critter's shapes")
 	await process_frame
+
+	# --- The sidebar's My critters opens the grid from every page inside My
+	# critters: it did nothing on them, and the way back is small and above.
+	for inner in ["make", "detail"]:
+		reset()
+		pages.my.view = inner
+		pages.my.selected = lilac
+		pages.my.sharing = inner == "detail"
+		w.go("my_critters")
+		var nav: Array = w._side.find_children("*", "Button", true, false).filter(func(b): return b.text == "My critters")
+		check(nav.size() == 1, "the sidebar has one My critters (%s)" % inner)
+		if nav.size() == 1:
+			nav[0].pressed.emit()
+			check(w.page == "my_critters" and pages.my.view == "list" and not pages.my.sharing, "and it leaves the %s page for the grid" % inner)
+		await process_frame
+	# Draw in your own app and Bring an animation, with nothing brought in.
+	for way in ["kit_screen", "frames_screen"]:
+		reset()
+		pages.my.view = "make"
+		w.go("my_critters")
+		pages.my.get(way).start()
+		check(pages.my.get(way).active, "%s is open" % way)
+		w._side.find_children("*", "Button", true, false).filter(func(b): return b.text == "My critters")[0].pressed.emit()
+		check(pages.my.view == "list" and not pages.my.get(way).active, "and the sidebar leaves it for the grid too")
+		# With something brought in, it stays, and so does the page under it.
+		pages.my.view = "make"
+		pages.my.get(way).active = true
+		pages.my.get(way).staged = {"name": "half made"}
+		var on: Array = [w.page, pages.my.get(way).active]
+		pages.my._home_view()
+		check(pages.my.view == "make" and pages.my.get(way).active == on[1], "one with something brought in to it stays")
+		pages.my.get(way).staged = {}
+		pages.my.get(way).active = false
+		await process_frame
+	# Share opens its card under the actions: the page moves to show it.
+	reset()
+	pages.my.view = "detail"
+	pages.my.selected = lilac
+	w.go("my_critters")
+	w.show()                  # laid out only while it shows
+	for i in 3:
+		await process_frame
+	w._body.find_children("*", "Button", true, false).filter(func(b): return b.text == "Share")[0].pressed.emit()
+	for i in 4:
+		await process_frame
+	var card: Control = pages.my._share_at
+	check(is_instance_valid(card) and card.get_global_rect().end.y <= w._scroll.get_global_rect().end.y + 1.0, "pressing Share shows its card whole: %s in %s" % [card.get_global_rect(), w._scroll.get_global_rect()])
+	w.hide()
 
 	w.pages = null
 	w.free()

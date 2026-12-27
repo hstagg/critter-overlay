@@ -63,6 +63,22 @@ func _initialize() -> void:
 	check(toasts.toasts.is_empty(), "but only for %d seconds: then its time runs and it goes" % int(Toasts.HOLD))
 	check(Toasts.HOLD >= 10.0 and Toasts.HOLD <= 60.0, "long enough to read one, short enough not to hold the frame rate up")
 
+	# A page of the Behaviour Book: its note is made, and a click on it opens
+	# the page with the best stamp.
+	var opened := []
+	toasts.open_page.connect(func(id): opened.append(id))
+	var seen := {"move:nap": {"count": 1, "best": 0}, "pair:near_miss": {"count": 1, "best": 2}}
+	toasts.show_pages(["move:nap", "pair:near_miss"], seen)
+	check(toasts.toasts.size() == 1, "two pages are one note")
+	if not toasts.toasts.is_empty() and toasts.toasts[0].click.is_valid():
+		toasts.toasts[0].click.call()
+	check(opened == ["pair:near_miss"], "a click opens the better of them (%s)" % [opened])
+	toasts.clear()
+	seen["move:nap"].cast = ["panda:rare"]
+	toasts.show_pages(["move:nap"], seen)
+	check(toasts.toasts[0].critter != null and toasts.toasts[0].critter.version == Toasts.Species.version_for("panda", "rare"), "the note shows who did it")
+	toasts.clear()
+
 	# A full-screen app takes the screen: every note goes at once.
 	toasts.show_note(null, "Gift", "A gift", "Five berries.")
 	toasts.show_rare_hour("9:00 pm", 2.0)
@@ -73,6 +89,33 @@ func _initialize() -> void:
 	check(toasts.toasts.is_empty(), "clear() takes every note away")
 	check(closed[0] == 0, "and an update note is not counted as closed by the player")
 
+	# A critter's own picture is far bigger than the note's ring: it covered
+	# the words of the Studio's "Saved" note. It is drawn inside the ring.
+	for px in [Vector2i(40, 40), Vector2i(60, 60), Vector2i(192, 192), Vector2i(512, 512), Vector2i(50, 192), Vector2i(192, 50)]:
+		var pic := ImageTexture.create_from_image(Image.create(px.x, px.y, false, Image.FORMAT_RGBA8))
+		toasts.show_note(pic, "Saved", "ruby is on your desk", "It visits with the rest from now on.")
+		var ic: TextureRect = toasts.toasts[-1].win.find_children("*", "TextureRect", true, false).filter(func(r): return r.texture == pic)[0]
+		var fits: bool = ic.get_combined_minimum_size().x <= 60.0 and ic.get_combined_minimum_size().y <= 60.0 and ic.size.x <= 60.0 and ic.size.y <= 60.0
+		check(fits, "a %d by %d px picture stays in the ring: %s" % [px.x, px.y, ic.size])
+		toasts.clear()
+
 	toasts.free()
+
+	# Windows asks one window of the app to close, the one on top: a note's,
+	# from the first note on, showing or parked. It heard nothing, so an
+	# uninstall with the app running ended it by force, unsaved (every
+	# release from 3.0.0 to 3.5.0; found 2026-12-26 by the release check).
+	var asked := [0]
+	var heard: Node = Toasts.new()
+	heard.pool.close_request = func(): asked[0] += 1
+	root.add_child(heard)
+	heard.show_note(null, "Gift", "A gift", "Five berries.")
+	var win: Window = heard.toasts[0].win
+	win.close_requested.emit()
+	heard.clear()
+	win.close_requested.emit()
+	check(asked[0] == 2, "a note's window passes on a close request, showing and after")
+	heard.free()
+	check(FileAccess.get_file_as_string("res://main.gd").contains("toasts.pool.close_request = close_requested_by_windows"), "and main.gd is who hears it: it saves and quits")
 	print("TOAST TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(1 if fails else 0)

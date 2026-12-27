@@ -9,6 +9,7 @@ const Customs := preload("res://customs.gd")
 const Fixtures := preload("res://critters/kit/fixtures.gd")
 const Palette := preload("res://gui/palette.gd")
 const K := preload("res://gui/controls.gd")
+const UI := preload("res://gui/ui.gd")
 const MyCritters := preload("res://gui/my_critters.gd")
 const Picker := preload("res://gui/colour_picker.gd")
 const Pages := preload("res://gui/settings_pages.gd")
@@ -50,6 +51,10 @@ class StubWin extends Window:
 		rebuilt += 1
 	func confirm(_t: String, _b: String, _ok: String, _f: Callable) -> void:
 		asked = _f
+
+
+func same_dir(a: String, b: String) -> bool:
+	return ProjectSettings.globalize_path(a).trim_suffix("/").to_lower() == ProjectSettings.globalize_path(b).replace("\\", "/").trim_suffix("/").to_lower()
 
 
 func texts(n: Node, out: Array = []) -> Array:
@@ -230,6 +235,11 @@ func _init() -> void:
 	ks.start()
 	t = page(my)
 	check(ks.active and "Draw in your own app" in t and "Get the template" in t and "How do templates work?" in t and "Pick a file" in t, "Draw in your own app opens the choose page")
+	var on_page := VBoxContainer.new()
+	my.build(on_page, func(_b: VBoxContainer, _title: String, _sub: String, _right: Control = null): pass)
+	var slime: Texture2D = preload("res://gui/studio/start_page.gd").picture("slime")
+	check(slime != null and on_page.find_children("*", "TextureRect", true, false).any(func(r): return r.texture == slime), "and Blob has a picture there too, as the other bodies do")
+	on_page.free()
 	ks.name = ""
 	ks.open_file("res://templates/side-1.svg")
 	check(ks.step == "kit" and ks.preview == Customs.staged_id(ks.SLOT), "a template comes in and walks before it is kept")
@@ -456,6 +466,31 @@ func _init() -> void:
 	live_card.free()
 	still_card.free()
 	shelf.free()
+
+	# --- File windows open in the player's own folders, never the app's, and
+	# then where the last one of that kind was left.
+	var pictures := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	var first := FileDialog.new()
+	first.access = FileDialog.ACCESS_FILESYSTEM
+	UI.start_in(first, OS.SYSTEM_DIR_PICTURES)
+	check(pictures == "" or not DirAccess.dir_exists_absolute(pictures) or same_dir(first.current_dir, pictures),
+		"a file window opens in Pictures: %s" % first.current_dir)
+	var there := ProjectSettings.globalize_path(root)
+	first.current_file = "cat.critter"
+	UI.start_in(first, OS.SYSTEM_DIR_PICTURES)
+	check(first.current_file == "cat.critter", "and keeps the name offered for a file to save: '%s'" % first.current_file)
+	first.file_selected.emit(there.path_join("cat.png"))
+	var second := FileDialog.new()
+	second.access = FileDialog.ACCESS_FILESYSTEM
+	UI.start_in(second, OS.SYSTEM_DIR_PICTURES)
+	check(same_dir(second.current_dir, there), "the next one opens where that picture was: %s" % second.current_dir)
+	first.free()
+	second.free()
+	UI._left = {}
+	for f in DirAccess.get_files_at("res://gui"):
+		if f.ends_with(".gd"):
+			var code := FileAccess.get_file_as_string("res://gui/" + f)
+			check(code.count("FileDialog.new()") == code.count("UI.start_in("), "%s says where each of its file windows opens" % f)
 
 	# --- The colour picker.
 	check(Picker.parse_hex("#abc") == "#AABBCC" and Picker.parse_hex("8cc46c") == "#8CC46C", "hex in short and long forms")

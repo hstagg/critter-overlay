@@ -12,11 +12,13 @@ const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Pairs := preload("res://pairs.gd")
+const Book := preload("res://book.gd")
 const Wear := preload("res://wear.gd")
 const Onboarding := preload("res://gui/onboarding.gd")
 const Critter := preload("res://critters/critter.gd")
 const Icons := preload("res://gui/icons.gd")
 const UI := preload("res://gui/ui.gd")
+const Codes := preload("res://codes.gd")
 
 # The test key (number 15) and codes it signed (docs/codes-plan.md). Its
 # private half was thrown away once these were made. Only this page and the
@@ -34,8 +36,9 @@ const TEST_CODES := {
 	# kind 2, serials 1 and 2
 	"creator": "Y8000-0E9Z8-F684H-8H70Q-AX3WD-31HHN-KR9TY-VYQ2S-2KYBC-MVAP5-W7DEC-PTJ77-QD26G-MDW6T-3DHV7-GA97G-0NTTM-EX8CC-XYQ4A-F3DY2-WB8VZ-ST0R",
 	"creator_2": "Y8000-0Q077-M455V-XXWAK-2Y46X-J19DH-G5TM4-G1YN9-9T4VP-MVYCM-VBA94-HPSP2-989ZG-NE2V8-HPZS2-PKN8C-RJKD0-C72Q1-STWPY-84Z4V-BYWR0-SPGT",
-	# kind 3, a later pack this version doesn't know
-	"later_pack": "YC000-0DJJ7-Z3M5A-3REPR-JZ4A6-M85MQ-BAWRC-JC849-S5488-HY86A-MYQSX-1AS5Y-S91WF-A0CHK-X60C0-J38VN-289P1-XQNDB-SMRVX-GZ7WZ-4F50B-D6XY",
+	# kind 3, the full edition (a later kind for the "later version" check:
+	# codes_test.gd and later_code() take kind 3 out of the store's grants)
+	"full": "YC000-0DJJ7-Z3M5A-3REPR-JZ4A6-M85MQ-BAWRC-JC849-S5488-HY86A-MYQSX-1AS5Y-S91WF-A0CHK-X60C0-J38VN-289P1-XQNDB-SMRVX-GZ7WZ-4F50B-D6XY",
 	# kind 15, the canary: grants nothing
 	"canary": "ZW000-0CG89-54EVB-92XKR-J5FM2-DCGQ7-DAT5Q-5E82A-8A0PB-BQ6Y0-8FAF6-FJEZT-SFN0Q-03RK1-NHMH2-KHQET-Y1ZVE-FG2KQ-09BRJ-QCV65-K6HDB-J8WT",
 }
@@ -164,6 +167,14 @@ func stop_moves() -> void:
 
 
 func _process(delta: float) -> void:
+	for h in abreast:
+		if is_instance_valid(h):
+			h.vy = 0.0
+	if timing:                    # after main.gd has set this frame's pace: as fast as it goes
+		Engine.max_fps = 0
+		for w in [get_tree().root] + main.hosts.map(func(h): return h.win):
+			if w != null and DisplayServer.window_get_vsync_mode(w.get_window_id()) != DisplayServer.VSYNC_DISABLED:
+				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED, w.get_window_id())
 	if seq.is_empty():
 		return
 	if seq_host == null or not is_instance_valid(seq_host) or seq_host.state == "popping":
@@ -205,7 +216,7 @@ func _process(delta: float) -> void:
 				seq_i -= 1
 				_left = 0.3
 				return
-			k.start_behaviour(b, main.evaluator.duration_of(b, k))
+			k.start_behaviour(b, 0.0 if k.has_method("pair_act") else main.evaluator.duration_of(b, k))   # a drawn critter's lasts as long as it is drawn
 			_left = GAP_S
 
 
@@ -216,8 +227,12 @@ func run(action: String, chosen := "kitten") -> void:
 	var kind := action.get_slice(":", 0)
 	var arg := action.substr(kind.length() + 1)
 	match kind:
+		"drawn":
+			run_drawn(arg)
 		"moves":
 			play_moves(arg)
+		"book":
+			book(arg)
 		"looks":
 			spawn_looks(arg)
 		"versions":
@@ -237,6 +252,9 @@ func run(action: String, chosen := "kitten") -> void:
 			dress("hedgehog", ["dino_hood"])
 		"pair":
 			pair(arg)
+		"tail_nip":
+			Pairs.DragonPairs.force_nip = true   # the next ring ends in a nip
+			pair("dragon_ring")
 		"auras":
 			for t in ["common", "rare", "epic"]:
 				spawn("kitten", t, "", "", 1, "sit")
@@ -269,6 +287,10 @@ func run(action: String, chosen := "kitten") -> void:
 			get_tree().create_timer(10.0).timeout.connect(func(): everyone_wake())
 		"rare_hour":
 			rare_hour_now()
+		"walk_in":
+			for i in 6:
+				get_tree().create_timer(i * 1.5).timeout.connect(func():
+					main._walk_in(Species.DATA.keys().pick_random(), "common"))
 		"eight":
 			for i in 8:
 				spawn(Species.DATA.keys().pick_random(), "common")
@@ -332,7 +354,7 @@ func run(action: String, chosen := "kitten") -> void:
 		"wear_sheet":
 			wear_sheet()
 		"code":
-			# Settings > Codes and packs with a test code in the box (TEST_CODES), or a
+			# Settings > Edition and codes with a test code in the box (TEST_CODES), or a
 			# Supporter code with one letter changed ("wrong").
 			var text: String = TEST_CODES.get(arg, "")
 			if arg == "wrong":
@@ -343,8 +365,38 @@ func run(action: String, chosen := "kitten") -> void:
 		"forget":
 			forget_codes()
 			open_codes("")
+		"code_later":
+			later_code()
 		"creator":
 			creator_check()
+		"gate":
+			gate(arg)
+		"fullonly":
+			full_only_roll()
+		"lock":
+			lock(arg)
+		"lockshots":
+			lock_shots(arg)
+		"edition":
+			# The edition for this session, with About open to show it.
+			set_edition(arg)
+			main.open_settings("system")
+		"steam":
+			# The Steam build's updater for this session (updater.gd steam),
+			# with Settings > App open on its Updates row.
+			var u = main.updater
+			u.steam = true
+			if u.fetch != null:
+				u.fetch.close()   # the .part stays, as Cancel leaves it
+				u.fetch = null
+			if u._verify_task >= 0:
+				# A download being checked: let the check end and keep nothing
+				# of it, so the .part is never made the installer.
+				WorkerThreadPool.wait_for_task_completion(u._verify_task)
+				u._verify_task = -1
+			u._retry_in = -1.0
+			u.state = "idle"
+			main.open_settings("system")
 		"open":
 			main.open_settings(arg)
 		"theme":
@@ -404,8 +456,11 @@ func pair(name: String, sa := "", sb := "") -> void:
 	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
 	# 120 px apart: any further and the walk over outlasts the 8 s approach
 	# limit at the slower cruise speeds (pairs.gd APPROACH_LIMIT).
-	var a = main._spawn("roam", "sit", c - Vector2(60, 0), sa, "common")
-	var b = main._spawn("roam", "sit", c + Vector2(60, 0), sb, "common")
+	# The mythical visitors come only as Legendary; the dragon's pairs start 200 px apart, where it has room to land.
+	var tier_of := func(sp: String) -> String: return "legendary" if Species.is_special(sp) else "common"
+	var apart := 100.0 if name.begins_with("dragon_") else 60.0
+	var a = main._spawn("roam", "sit", c - Vector2(apart, 0), sa, tier_of.call(sa))
+	var b = main._spawn("roam", "sit", c + Vector2(apart, 0), sb, tier_of.call(sb))
 	if a == null or b == null:
 		return
 	get_tree().create_timer(1.0).timeout.connect(func():
@@ -502,6 +557,103 @@ func window_churn(rounds := 10) -> void:
 		main.toasts.show_note(Icons.berry(40), "Admin", "Windows used again",
 			"Critters: %d made, %d used again, %d spare. Notes: %d made, %d used again. Made during the run: %d." % [
 				p.made, p.reused, p.spare.size(), tp.made, tp.reused, p.made + tp.made - made_before]))
+
+
+# The Behaviour Book's layouts, to try one beside another. The player
+# build carries only the one settings_pages.gd starts with.
+const BOOK_LAYOUTS := [["Album", "res://gui/book_album.gd"], ["Open book", "res://gui/book_page.gd"], ["Picture cards", "res://gui/book_cards.gd"], ["Tick list", "res://gui/book_ticks.gd"]]
+
+
+func book_layout() -> int:
+	var now: String = main.settings_win.pages.book.get_script().resource_path
+	return maxi(BOOK_LAYOUTS.map(func(l): return l[1]).find(now), 0)
+
+
+func set_book_layout(i: int) -> void:
+	main.settings_win.pages.book = load(BOOK_LAYOUTS[i][1]).new(main.settings_win)
+	main.open_settings("book")
+
+
+const BOOK_KEPT := "user://book_before_admin.json"   # the player's own Behaviour Book, before Admin touched it
+
+
+func book(which: String, arg := "") -> void:
+	# The Behaviour Book: "tick" one page (its cast each at its least) or
+	# "best" (its rarest), "all", "clear", "back" (as it was before Admin
+	# touched it), "note" (its pop-ups), "big" (400 pages, most of them seen, as
+	# it may be one day), or "open" at a page.
+	var eco = main.economy
+	# A copy cut short by a crash is no copy: the book as it is now is taken again.
+	var kept = JSON.parse_string(FileAccess.get_file_as_string(BOOK_KEPT)) if FileAccess.file_exists(BOOK_KEPT) else null
+	if which in ["tick", "best", "all", "clear", "note", "check", "big"] and not kept is Dictionary:
+		var f := FileAccess.open(BOOK_KEPT, FileAccess.WRITE)   # a file, so it outlives a quit
+		f.store_string(JSON.stringify(eco.book))
+		f.close()
+	match which:
+		"tick":
+			_book_tick(arg, false)
+		"best":
+			_book_tick(arg, true)
+		"all":
+			for p in Book.pages():
+				_book_tick(p.id, false)
+		"clear":
+			eco.book.clear()
+		"big":
+			fill_book(400)
+			eco.book.clear()
+			for p in Book.pages():
+				if int(p.n) % 3 != 0:
+					_book_tick(p.id, int(p.n) % 5 == 0)
+					eco.book[p.id].new = int(p.n) % 40 == 1
+		"back":
+			Book.rebuild()
+			if kept is Dictionary:
+				eco.book = kept
+				DirAccess.remove_absolute(BOOK_KEPT)
+		"note":
+			_book_tick("pair:near_miss", false)
+			_book_tick("pair:sniff", true)
+			_book_tick("move:nap", false)
+			main.toasts.show_pages(["pair:near_miss"], eco.book)
+			main.toasts.show_pages(["pair:near_miss", "pair:sniff", "move:nap"], eco.book)
+			return
+		"check":
+			eco.book.clear()
+			_book_tick("pair:near_miss", false)
+			_book_tick("pair:sniff", true)
+			arg = "pair:near_miss"
+	main.open_settings("book", arg)
+
+
+func _book_tick(id: String, best: bool) -> void:
+	var p := Book.page(id)
+	var cast: Array = Book.default_cast(p)
+	if best:
+		cast = cast.map(func(k):
+			var sp := str(k).get_slice(":", 0)
+			return Book.cast_key(sp, str(Species.row(sp).get("rarity_max", "epic"))))
+	main.economy.record_page(id, cast, Book.cast_points(cast))
+
+
+const MADE_HOW := ["quiet", "loud", "second", "slow", "great", "early", "late", "long", "small", "last", "proper", "secret", "short", "grand", "sudden", "polite", "careful", "wobbly", "sleepy", "brave"]
+const MADE_WHAT := ["inspection", "parade", "argument", "rescue", "snack", "bath", "lesson", "race", "visit", "tumble", "song", "wait", "mix-up", "picnic", "search", "swap", "climb", "bow"]
+
+
+static func fill_book(size: int) -> void:
+	# The Behaviour Book as it may be one day: its real pages, then made-up ones
+	# copied from them (who, what they play, chapter and tier) under names of
+	# their own, until Book.rebuild() (book_big_test.gd).
+	Book.rebuild()
+	var real: Array = Book.pages()
+	var out := real.duplicate()
+	for i in size - real.size():
+		var p: Dictionary = real[(i * 7) % real.size()].duplicate(true)
+		p.id = "made:%d" % i
+		p.name = "The %s %s" % [MADE_HOW[i % MADE_HOW.size()], MADE_WHAT[(i / MADE_HOW.size() + i) % MADE_WHAT.size()]]
+		p.erase("on")
+		out.append(p)
+	Book.lay_out(out)
 
 
 func rare_hour_now() -> void:
@@ -1043,6 +1195,158 @@ func forget_codes() -> void:
 	main.codes_changed()
 
 
+# --- The edition (edition.gd) ---------------------------------------------------------
+
+func set_edition(which: String) -> void:
+	# "free", "full" or "founder" for this session only ("" for the one
+	# saved); edition.json is not written.
+	main.edition.session = which
+
+
+func gate(which: String) -> void:
+	# The step 3 audit rows: the Studio as free and as full, and free's 4th
+	# homemade critter refused (docs/split-build-plan.md, step 3).
+	match which:
+		"studio_free", "studio_full":
+			if main.studio_win != null:
+				main.studio_win.hide()
+			set_edition("free" if which == "studio_free" else "full")
+			main.open_studio()
+			var up: bool = main.studio_win != null and main.studio_win.visible
+			main.toasts.show_note(Icons.berry(40), "Admin", "The Studio opened" if up else "The Studio stayed shut",
+				"As %s." % main.edition.which())
+		"fourth":
+			set_edition("free")
+			while Customs.all.size() < Customs.FREE_KEEPS:
+				Customs.add("Test %d" % (Customs.all.size() + 1), [test_picture(false)])
+			var id := Customs.add("One more", [test_picture(false)])
+			main.toasts.show_note(Icons.berry(40), "Admin", "Refused" if id == "" else "Added (wrong)",
+				Customs.refused if id == "" else "A 4th was kept as free.")
+
+
+func lock(which: String) -> void:
+	# The step 4 audit rows: each page as free.
+	if which in ["creator", "codes"]:
+		set_edition("free")
+		if which == "creator":
+			main.open_settings_at("system", "creator")
+		else:
+			main.open_settings("codes")
+		return
+	if which == "founder":
+		main.founder_thanks()
+		return
+	if which == "dragon":
+		# As the first time the full edition unlocks; edition.json is left as it is.
+		main.send_dragon()
+		return
+	if which in ["collection", "kind", "shop"]:
+		# No real kind or item is full-only until the dragon: mark the
+		# unicorn and the first Shop item for this session only.
+		Species.marked["unicorn"] = true
+		var first: String = Wear.ITEMS.keys()[0]
+		Wear.EDITIONS[first] = "full"
+		Wear.EDITIONS[load("res://prop.gd").PROPS.keys()[0]] = "full"   # the rail's first tile, in view
+		set_edition("free")
+		if which == "shop":
+			main.open_settings("shop", "kitten")
+			main.settings_win.pages.shop_try = first   # tried on: the panel's button too
+			main.settings_win.rebuild()
+		else:
+			main.open_settings({"collection": "collection", "kind": "critter"}[which], "unicorn")
+		return
+	var my = null
+	if which == "edit":
+		set_edition("full")
+		var kid := ""
+		for id in Customs.all:
+			if FileAccess.file_exists(str(Customs.all[id]["_dir"]).path_join("kit.json")):
+				kid = id
+		if kid == "":
+			kid = Customs.add_folder(load("res://critters/kit/fixtures.gd").kitten_kit("user://admin_kits/kitten"))
+		set_edition("free")
+		main.open_settings("my_critters")
+		my = main.settings_win.pages.my
+		my.view = "detail"
+		my.selected = kid
+	else:
+		set_edition("free")
+		if which == "room":
+			set_edition("full")
+			while Customs.all.size() < Customs.FREE_KEEPS:
+				Customs.add("Test %d" % (Customs.all.size() + 1), [test_picture(false)])
+			set_edition("free")
+		main.open_settings("my_critters")
+		my = main.settings_win.pages.my
+		my.view = {"make": "make", "page": "lock", "room": "list"}[which]
+		my.selected = "shapes" if which == "page" else ""
+	main.settings_win.rebuild()
+
+
+func lock_shots(dir: String) -> void:
+	# --admin-run=lockshots:DIR: a picture of every lock page as the game
+	# draws it (split step 4), dark then light, then the Founder thank-you.
+	# Pictures for checking by eye: a run on the test VM, with throwaway saves.
+	DirAccess.make_dir_recursive_absolute(dir)
+	var shots := [["make", "lock:make"], ["lock-page", "lock:page"], ["keeps-3", "lock:room"], ["edit", "lock:edit"],
+		["collection", "lock:collection"], ["kind-page", "lock:kind"], ["shop", "lock:shop"], ["creator", "lock:creator"],
+		["codes-free", "lock:codes"], ["codes-full", "full"], ["codes-founder", "founder"]]
+	for theme in ["dark", "light"]:
+		main.settings.set_value("system.theme", theme)
+		await get_tree().create_timer(1.0).timeout
+		for i in shots.size():
+			var act: String = shots[i][1]
+			if act.begins_with("lock:"):
+				run(act)
+			else:
+				set_edition(act)
+				main.open_settings("codes")
+			await get_tree().create_timer(1.5).timeout
+			if shots[i][0] == "kind-page":
+				main.settings_win._scroll.scroll_vertical = 0   # the Collection's scroll is kept: the lock is at the top
+				await get_tree().create_timer(0.5).timeout
+			main.settings_win.get_texture().get_image().save_png(dir.path_join("%s-%02d-%s.png" % [theme, i + 1, shots[i][0]]))
+			print("LOCKSHOT ", theme, " ", shots[i][0])
+		main.founder_thanks()
+		await get_tree().create_timer(2.0).timeout
+		if not main.toasts.toasts.is_empty():
+			main.toasts.toasts[-1].win.get_texture().get_image().save_png(dir.path_join("%s-12-founder-thanks.png" % theme))
+	set_edition("")
+	print("LOCKSHOTS DONE")
+	main.quit_app()
+
+
+func full_only_roll() -> void:
+	# The step 5 audit row: as free, a thousand picks of the next visitor
+	# meet no full-only kind.
+	set_edition("free")
+	var kinds := Species.DATA.keys().filter(func(s): return Species.full_only(s))
+	var met := 0
+	for i in 1000:
+		var sp: String = main._pick_special() if i % 2 else main.economy.pick_species("common", main._species_weights())
+		if Species.full_only(sp):
+			met += 1
+	main.toasts.show_note(Icons.berry(40), "Admin", "None met" if met == 0 else "%d met (wrong)" % met,
+		"1000 picks as free; %d full-only kinds in the table." % kinds.size())
+
+
+func forget_edition() -> void:
+	# edition.json set aside as edition.json.before-forget: the next start
+	# decides again, from the saves it finds.
+	main.edition.forget()
+
+
+func later_code() -> void:
+	# The audit's "A code for a later version": this session's codes forget
+	# the full kind, as a version before 3.6.0 would, and the test full code
+	# is pasted. The next start knows the kind again.
+	var g: Dictionary = main.codes.grants.duplicate()
+	g.erase(Codes.FULL)
+	main.codes.grants = g
+	main.codes.refresh()
+	open_codes(TEST_CODES.full)
+
+
 func open_codes(text: String) -> void:
 	main.open_settings("codes")
 	var pages = main.settings_win.pages
@@ -1057,12 +1361,15 @@ func creator_check() -> void:
 	# called in each look, through creator mode's own Call.
 	if not main.codes.has_pack("creator"):
 		set_pack("creator", true)
+	if not main.full():                   # creator mode is the full edition's
+		set_edition("full")
 	main.settings.set_value("system.creator_mode", true)
 	# Everyone else goes at once (as in Start over), so all 24 fit under the
 	# cap of 25 rather than waiting for the others to walk off.
 	stop_moves()
 	main.pairs.active.clear()
 	main.pairs.bolts.clear()
+	main.pairs.afters.clear()
 	for h in main.hosts.duplicate():
 		main.hosts.erase(h)
 		h.queue_free()
@@ -1328,3 +1635,339 @@ func studio_tips_again() -> void:
 	st.tip_i = -1
 	st.build()
 	main.toasts.show_note(Icons.berry(40), "Admin", "Studio tips again", "The eight-tip tour shows once more: Next tip through to Got it, or Skip all. Close and reopen the Studio: they don't come back.")
+
+
+# --- The new drawings (critters/drawn.gd; docs/movement-in-game-plan.md, step 1) ---------------------
+# In this build only, until they are approved. A species drawn anew is put in place of today's for the session, or for every
+# start if that is ticked on the page; nothing of it reaches a player's build.
+
+const DRAWN_SAVE := "user://admin_drawn.json"
+var drawn_on := false             # every critter that comes, of a kind drawn anew, is a new one
+var drawn_sp := "kitten"          # the kind the buttons are about
+var timing := false               # time_drawn
+var abreast := []                 # today's critter and the new one, walking side by side (beside)
+var drawn_said := ""              # what the last timing found
+
+
+func drawn_ready() -> bool:
+	return not drawn_kinds().is_empty()
+
+
+func drawn_kinds() -> Array:
+	# The species that have a file for their new drawings, and the drawings.
+	if _kinds.is_empty() and DirAccess.dir_exists_absolute("res://art/drawn"):
+		for shape in DirAccess.get_directories_at("res://art/drawn"):
+			if not _drawn().have(shape):
+				continue
+			var sp: String = _drawn().about(shape).species
+			if not sp in _kinds and ResourceLoader.exists("res://critters/%s_drawn.gd" % sp):
+				_kinds.append(sp)
+	return _kinds
+
+
+var _kinds := []
+var _colour := 0                  # the unicorn's next arrival's
+
+
+func drawn_script(sp: String):
+	return load("res://critters/%s_drawn.gd" % sp)
+
+
+func drawn_shape(sp: String, version := "") -> String:
+	# The folder a species' version is in.
+	var shapes: Dictionary = drawn_script(sp).get_script_constant_map().get("SHAPES", {})
+	return shapes.get(version, sp if DirAccess.dir_exists_absolute("res://art/drawn/" + sp) or shapes.is_empty() else shapes.values()[0])
+
+
+func drawn_scenes(sp: String) -> Array:
+	# The scenes it has a half of, and the dragon's with its kind.
+	var clips: Dictionary = _drawn().about(drawn_shape(sp)).clips
+	return Pairs.PAIRS.keys().filter(func(n): return sp in Pairs.PAIRS[n][3] if n.begins_with("dragon_") else ["-a", "-b", "-a-in", "-b-in"].any(func(e): return clips.has(n + e)))
+
+
+func _drawn():
+	return load("res://critters/drawn.gd")
+
+
+func _enter_tree() -> void:
+	if not drawn_ready():
+		return
+	var d = JSON.parse_string(FileAccess.get_file_as_string(DRAWN_SAVE)) if FileAccess.file_exists(DRAWN_SAVE) else null
+	if d is Dictionary:
+		_drawn().size = str(d.get("size", "2"))
+		if d.get("species", "") in drawn_kinds():
+			drawn_sp = d.species
+		set_drawn(bool(d.get("on", false)))
+
+
+func _drawn_swap(on: bool) -> void:
+	for sp in drawn_kinds():
+		Species.swapped.erase(sp)
+		if on:
+			Species.swapped[sp] = Species.DATA[sp].merged({"script": drawn_script(sp), "undrawn": _undrawn(sp)}, true).merged(drawn_script(sp).get_script_constant_map().get("ROW", {}), true)
+
+
+func _undrawn(sp: String) -> Array:
+	# Its versions with no new drawings yet: neither a folder of their own, nor a colouring, nor a thing it is never without.
+	var own: Dictionary = drawn_script(sp).get_script_constant_map()
+	return Species.DATA[sp].get("versions", {}).values().filter(func(v):
+		var folder: String = own.get("SHAPES", {}).get(v, "")
+		return not _drawn().have(folder) if folder != "" else not (own.get("ALWAYS", {}).has(v) or v in _drawn().about(drawn_shape(sp)).looks))
+
+
+func set_drawn(on: bool) -> void:
+	drawn_on = on
+	_drawn_swap(on)
+	_save_drawn()
+
+
+func set_drawn_size(size: String) -> void:
+	_drawn().size = size
+	_save_drawn()
+
+
+func _save_drawn() -> void:
+	var f := FileAccess.open(DRAWN_SAVE, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"on": drawn_on, "size": _drawn().size, "species": drawn_sp}))
+
+
+func set_drawn_species(sp: String) -> void:
+	drawn_sp = sp
+	_save_drawn()
+
+
+func new_one(at: Vector2, mode := "sit", is_new := true, sp := drawn_sp, tier := "common"):
+	# One critter at a place, drawn anew or as today, whichever is ticked.
+	_drawn_swap(is_new)
+	var h = main._spawn("roam", mode, at, sp, tier)
+	_drawn_swap(drawn_on)
+	return h
+
+
+func drawn_moves() -> Array:
+	# Every clip but the ways between them and the scenes' halves, which play by themselves.
+	var d = _drawn()
+	var info: Dictionary = d.about(drawn_shape(drawn_sp))
+	var scene := RegEx.create_from_string("-[ab](-|$)")
+	return ["walk", "nap", "wake_up"] + info.clips.keys().filter(func(c): return not (c in d.JOINS + info.joins or c in info.rests.values() or scene.search(c) != null \
+		or c.ends_with("-in") or c.ends_with("-out") or c in ["turn", "pickup", "wall-on", "wall-off", "climb-down", "nap"]))
+
+
+func drawn_outfit(wear: Dictionary, n: int) -> Array:
+	# Something of each kind drawn for it so far, the n-th of each.
+	var out := []
+	for kind in ["head", "neck", "face"]:
+		var of: Array = wear.keys().filter(func(i): return wear[i].kind == kind)
+		if not of.is_empty():
+			out.append(of[n % of.size()])
+	return out
+
+
+func play_drawn(moves: Array) -> void:
+	stop_moves()
+	seq_host = new_one(main.area.get_center() + Vector2(0, 120))
+	if seq_host == null:
+		return
+	seq_host.critter.mode_left = INF
+	seq_host.critter.activity = 0.0
+	seq = moves
+	_left = 1.0
+	_started = true
+	now_playing = "getting ready"
+
+
+func old_heads() -> bool:
+	# A copy of its drawings from before the head kept its size as it turns, to compare (kit.py, KIT_HEADS).
+	return DirAccess.dir_exists_absolute("res://art/drawn/%s_old_heads" % drawn_shape(drawn_sp))
+
+
+func beside(move := "", old := false) -> void:
+	# Today's critter and the new one, side by side, doing the same thing. old: the new one twice, on the left with its old head.
+	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
+	abreast = []
+	var shape := drawn_shape(drawn_sp)
+	if old:
+		_drawn().stand_in = {shape: shape + "_old_heads"}
+	var left = new_one(c - Vector2(90, 0), "sit", old)
+	_drawn().stand_in = {}
+	var hs := [left, new_one(c + Vector2(90, 0))]
+	if null in hs:
+		return
+	for h in hs:
+		h.critter.facing = 1
+		h.critter.want_facing = 1
+		if "face_shown" in h.critter:
+			h.critter.face_shown = 1
+		h.critter.mode_left = INF
+	get_tree().create_timer(2.0).timeout.connect(func():
+		for h in hs:
+			if not is_instance_valid(h) or h.state != "live":
+				continue
+			if move == "walk" or move == "":
+				h.critter._go_walk()
+				h.critter.cruise = 46.0
+				abreast.append(h)           # level too, to compare them
+			elif move == "nap":
+				h.critter.go_to_sleep()
+			elif h.critter.can_do(move) or "face_shown" in h.critter:
+				h.critter.start_behaviour(move, main.evaluator.duration_of(move) if main.evaluator.entry(move).has("dur") else 2.0))
+
+
+func drawn_scene(name: String) -> void:
+	# The one the buttons are about, with another of its kind, or with the kind the scene is for.
+	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
+	var d: Array = Pairs.PAIRS[name]
+	var who := [drawn_sp, drawn_sp]
+	var dragon := name.begins_with("dragon_")
+	for i in 2:
+		if dragon:
+			who[i] = d[3 + i][0]
+			continue
+		var h: String = name + ["-a", "-b"][i]
+		var clips: Dictionary = _drawn().about(drawn_shape(drawn_sp)).clips
+		if not (clips.has(h) or clips.has(h + "-in")) or not (d[3 + i].is_empty() or drawn_sp in d[3 + i]):
+			who[i] = d[3 + i][0] if not d[3 + i].is_empty() else "kitten" if drawn_sp != "kitten" else "rabbit"
+	var a = new_one(c - Vector2(110, 0), "sit", true, who[0], "legendary" if Species.is_special(who[0]) else "common")
+	var b = new_one(c + Vector2(110, 0), "sit", true, who[1], "legendary" if dragon else "common")
+	if a == null or b == null:
+		return
+	a.critter.paired = true          # no chance meeting first
+	b.critter.paired = true
+	get_tree().create_timer(1.0).timeout.connect(func():
+		if is_instance_valid(a) and is_instance_valid(b):
+			a.critter.paired = false
+			b.critter.paired = false
+			main.pairs.cool.clear()
+			main.pairs._start(name, a, b, Critter.zoom))
+
+
+func run_drawn(what: String) -> void:
+	if not drawn_ready():
+		main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "The new drawings are not in this build.")
+		return
+	if what.contains("@"):
+		drawn_sp = what.get_slice("@", 1)      # "perks@rabbit": the same, of another kind
+		what = what.get_slice("@", 0)
+	var arg := what.substr(what.get_slice(":", 0).length() + 1)
+	var c: Vector2 = main.area.get_center() + Vector2(0, 120)
+	match what.get_slice(":", 0):
+		"moves":
+			play_drawn(drawn_moves() if arg == "" else [arg])
+		"perks":
+			play_drawn(["dance", "fly", "celebrate"])
+		"beside":
+			beside(arg)
+		"scene":
+			drawn_scene(arg)
+		"heads":
+			if not old_heads():
+				main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "The old heads are not in this build.")
+				return
+			main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "Left: the old head. Right: the new one.")
+			var j := 0
+			for m in ["sit_and_look", "groom", "walk"]:
+				get_tree().create_timer(9.0 * j + 0.1).timeout.connect(func():
+					clear_all()
+					beside(m, true))
+				j += 1
+		"scenes":
+			var at := 0.1
+			for n in drawn_scenes(drawn_sp):
+				get_tree().create_timer(at).timeout.connect(func():
+					clear_all()
+					drawn_scene(n))
+				at += 34.0 if n.begins_with("dragon_") else 26.0      # to the end, and what they do after it
+		"arrival":
+			var colours := Species.variants("unicorn")
+			_drawn_swap(true)
+			var u = main._spawn("roam", "sit", c, "unicorn", "legendary", "", colours[_colour % colours.size()])
+			_drawn_swap(drawn_on)
+			_colour += 1                     # the next colour each time
+			if u != null and not (u.critter.has_method("make_entrance") and u.critter.make_entrance()):
+				main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "There is no room for its arrival on this screen, or its drawings are not in this build.")
+		"looks":
+			for i in 3:
+				new_one(c + Vector2(140 * (i - 1), 0), "sit", true, drawn_sp, ["common", "rare", "epic"][i])
+		"wear":
+			for i in 3:
+				var h = new_one(c + Vector2(140 * (i - 1), 0), ["sit", "walk", "loaf"][i], true, drawn_sp, ["common", "rare", "epic"][i])
+				if h != null and h.critter.has_method("pair_act"):      # not a version that still comes as today's
+					h.critter.wear([arg] if arg != "" else drawn_outfit(h.critter.info.wear, i))      # "wear:toy_sword": that alone
+		"sword":
+			var hs := []
+			for i in 3:
+				var h = new_one(c + Vector2(220 * (i - 1), 0), ["sit", "walk", "sit"][i])
+				if h != null and h.critter.has_method("pair_act"):
+					h.critter.wear(["toy_sword"])
+					hs.append(h)
+			if hs.size() == 3:                    # the third wants its paws for something else
+				hs[2].critter.mode_left = INF
+				get_tree().create_timer(4.0).timeout.connect(func():
+					if is_instance_valid(hs[2]) and hs[2].state == "live" and not hs[2].critter.paired:
+						hs[2].critter.start_behaviour(hs[2].critter.idles.filter(func(m): return m != "nap" and hs[2].critter.can_do(m))[0], 3.0))
+		"flop":
+			for i in 2:
+				var h = new_one(c + Vector2(180 * i - 90, 0), "sit", true, drawn_sp)
+				if h != null and "flopping" in h.critter and h.critter.has_clip("flop-rest"):
+					get_tree().create_timer(1.0).timeout.connect(func():
+						if is_instance_valid(h):
+							h.critter.start_behaviour("nap", 10.0)
+							h.critter.flopping = i == 1)
+		"climb":
+			_drawn_swap(true)
+			climb(drawn_sp)
+			climb(drawn_sp, true)
+			_drawn_swap(drawn_on)
+		"time":
+			if arg != "":
+				_drawn().size = arg          # "1.5" or "2", for this run
+			time_drawn(10)
+
+
+func time_drawn(n: int) -> void:
+	# Ten of today's, then ten new ones, twice over, each drawn as fast as this PC can: how long a frame takes, and what the pictures hold. The
+	# screen's own pace is turned off meanwhile, so the numbers are the work, not the wait.
+	hold = true
+	timing = true
+	var got := {false: [], true: []}
+	var card := {false: [], true: []}
+	var held := []                # MB of textures as each round ends
+	drawn_said = "timing ..."
+	for round in 4:
+		var is_new := round % 2 == 1
+		for h in main.hosts.duplicate():
+			h._close()
+		await get_tree().create_timer(0.5).timeout
+		var r: Rect2 = main.area
+		for i in n:
+			var h = new_one(Vector2(r.position.x + r.size.x * (0.1 + 0.8 * i / n), r.end.y - 60.0 - 160.0 * (i % 3)), "walk", is_new)
+			if h != null:
+				h.stay_left = INF
+				RenderingServer.viewport_set_measure_render_time(h.win.get_viewport_rid(), true)
+		var t0 := Time.get_ticks_msec()
+		var last := 0
+		while Time.get_ticks_msec() - t0 < 9000:
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			if Time.get_ticks_msec() - t0 > 2000 and last > 0:
+				got[is_new].append((now - last) / 1000.0)
+				var g := 0.0
+				for h in main.hosts:
+					if h.win != null:
+						g += RenderingServer.viewport_get_measured_render_time_gpu(h.win.get_viewport_rid())
+				card[is_new].append(g)
+			last = now
+		held.append(snappedf(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, 0.1))
+	for h in main.hosts:
+		if h.win != null:
+			RenderingServer.viewport_set_measure_render_time(h.win.get_viewport_rid(), false)
+	var a: Dictionary = main._stats(got[false])
+	var b: Dictionary = main._stats(got[true])
+	drawn_said = "%d of a kind, ms a frame, usual and slowest twentieth: today's %.1f and %.1f, new %.1f and %.1f. On the graphics card: %.2f and %.2f, new %.2f and %.2f." % [
+		n, a.median, a.p95, b.median, b.p95, main._stats(card[false]).median, main._stats(card[false]).p95, main._stats(card[true]).median, main._stats(card[true]).p95]
+	drawn_said += " Textures, MB, old and new in turn: %s." % str(held)
+	print("DRAWN ", drawn_said, " ", RenderingServer.get_video_adapter_name(), " ", _drawn().times(), " size ", _drawn().size)
+	hold = false
+	timing = false
+	main._hand_on_vsync()

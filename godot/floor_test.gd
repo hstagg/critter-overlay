@@ -29,6 +29,7 @@ const Critter := preload("res://critters/critter.gd")
 const DIP := 20.0            # px at full size any move may reach under the floor line
 const TAIL_DIP := 27.0       # and a move that is no critter's own: the otter's tail in a tickle, 26
 const ROLL_DIP := 4.0        # and the panda's roll: what it reaches sitting, and a pixel
+const HANG := {"dragon": 46.0}   # resting on its cloud, the dragon's tail hangs below it (the developer, 2026-12-20): it may reach this far
 const STEP := 9.0            # px a 60th of a second may lift or lower a rolling panda: bare 5
                              # (its head comes round that fast), 8 in the wizard hat, the tallest
 
@@ -140,8 +141,9 @@ func _initialize() -> void:
 			extra += 1
 			if b == "celebrate":
 				jump[sp] = m.rect.size.y
-			if m.dip > TAIL_DIP or outside(m.rect) > 0.0:
-				check(false, "%s %s: %.1f px under its floor line (%d at most), %.1f px outside its window" % [sp, b, m.dip, int(TAIL_DIP), outside(m.rect)])
+			var most_dip: float = HANG.get(sp, TAIL_DIP)
+			if m.dip > most_dip or outside(m.rect) > 0.0:
+				check(false, "%s %s: %.1f px under its floor line (%d at most), %.1f px outside its window" % [sp, b, m.dip, int(most_dip), outside(m.rect)])
 	check(extra >= 6 * 8, "the moves that are no critter's own were played: %d" % extra)
 	# And it is still a jump: a kitten has the room for all of it.
 	var sat := play("kitten", "", "sit_and_look", ["confetti_crown"])

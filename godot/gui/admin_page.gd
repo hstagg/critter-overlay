@@ -18,6 +18,9 @@ const Wear := preload("res://wear.gd")
 const Pairs := preload("res://pairs.gd")
 const Collection := preload("res://gui/collection.gd")
 const Admin := preload("res://admin.gd")
+const Book := preload("res://book.gd")
+const Updater := preload("res://updater.gd")
+const Pages := preload("res://gui/settings_pages.gd")
 
 const SAVE := "user://audit.json"
 const NOTES := "user://audit.md"
@@ -34,8 +37,12 @@ var pose := "walk"
 var move := 0
 var pair_i := 0
 var item_i := 0
+var drawn_move := 0
+var drawn_scene := 0
+var book_i := 0
 var audit := {"round": 1, "items": {}, "ideas": ""}
 var _loaded := false
+var _public: MarginContainer       # holds the card that says which version is public
 
 
 func _init(win: Window) -> void:
@@ -74,6 +81,7 @@ func checks() -> Array:
 	out.append(["Clothes", "wardrobe", "The launch wardrobe, all 84", "On the clothes canvas: mark any to redo.", "url:" + CANVAS])
 	for p in Pairs.PAIRS:
 		out.append(["Together", "pair:" + p, "Pair: %s" % p.replace("_", " "), "Two critters, the interaction forced once.", "pair:" + p])
+	out.append(["Together", "tail_nip", "Two dragons: a tail nip", "Two dragons; one walks over and turns to face the other. They bow, take off with no jump, wind up round each other with a pearl rising between them, and circle it nose to tail; one nips the other's tail: a note says 20 berries, and the berries go up by 20. Then they draw back, breathe on the pearl, it bursts into fireworks in their two colours, and they go home to the clouds where they stood. In play the nip comes about one time in eight.", "tail_nip"])
 	out += [
 		["The cast", "pop_sounds", "Pop sounds are soft and vary", "Every critter's pop sound three times, a beat apart, at the set volume. Each is soft and rounded (no beep, no hiss), the three differ a little in pitch and loudness, and none cuts off the one before. Pop two critters quickly: both sounds finish.", "pop_sounds"],
 		["Rarity", "auras", "Auras and trails, one of each tier", "A Common, Rare and Epic kitten and a Legendary unicorn. Subtle enough? Still special?", "auras"],
@@ -83,6 +91,7 @@ func checks() -> Array:
 		["Rarity", "present", "A visitor with a present", "The look and the note (not really given here).", "present"],
 		["Rarity", "odds", "The odds feel right", "95% Common, 4% Rare, 0.9% Epic, 0.1% Legendary, rarer the longer you stay. Judge over a day of normal use.", ""],
 		["Moving about", "screen", "Critters live on the screen chosen", "Needs two screens. Run moves Settings > World > Screen on to the next screen: within a second every critter out, and the showpieces, are on that screen, as far across and down it as they stood on the old one, drawn at that screen's display scale; the note says how many are on it. New arrivals come on that screen too. Run again for the next screen, and after the last back to the main one. By hand: Settings > World > Screen lists the main screen and each other by where it is; with one screen the row is not shown. Unplug the chosen screen: they come back to the main one, and go back when it is plugged in again. Notes, Settings and the Studio still open on the main screen. screen_test.gd checks the choice and the places.", "screen_next"],
+		["Moving about", "walk_in", "Visitors walk in from the sides", "Run: six visitors, one every 1.5 s, each from the left or the right by chance. Every one walks in from the edge of the screen; nobody appears in the middle.", "walk_in"],
 		["Moving about", "desktop", "Stay on the desktop", "Switches it on with critters out and asks Windows whether they are behind this window (the line above says how many). Then open an app over them: they walk behind it. Show desktop (Win+D) brings them into view; the tray turns it off.", "desktop"],
 		["Moving about", "climb", "Climbing the side walls", "The critter chosen above goes up the right wall, then another down the left: head upright, body along the wall. Check every species.", "climb"],
 		["Moving about", "throw", "Throwing", "Grab and fling: a good throw crosses the screen; a hard flick throws them out; dizzy after a spin; bumps.", "throw"],
@@ -114,7 +123,7 @@ func checks() -> Array:
 		["The app", "size", "Changing the size", "With a Legendary out wearing something, drag Settings > Desk > Size: it keeps its colour and outfit, nothing redraws until let go, and the showpieces resize.", "open:focus"],
 		["The app", "v2custom", "v2.0 custom critters", "Upgrade from v2.0 with custom critters: one note says they are back, and they show in My critters and the Collection. It never shows again.", ""],
 		["Homemade critters", "homemade", "Homemade critters walk, sit and nap", "Each switched-on homemade critter walks in (a test one is made if there are none), and one sits. A bob, a lean and a swing of its lower half; breathing when sitting; drag, throw, climb. No aura and no sighting note.", "homemade"],
-		["Homemade critters", "my_critters", "My critters lists every homemade critter and imports a picture", "Every homemade critter is a card in one grid, with its badge (Shapes, Drawn, Animated, Picture) and chips to filter by them; Make a critter offers Use a picture, which imports one. The sidebar shows the count. Every way shows, in the player build too (3.3.0). Each one's card in the Collection opens it here.", "open:my_critters"],
+		["Homemade critters", "my_critters", "My critters lists every homemade critter and imports a picture", "Every homemade critter is a card in one grid, with its badge (Shapes, Drawn, Animated, Picture) and chips to filter by them; Make a critter offers Use a picture, which imports one. The file window opens in your Pictures folder, then wherever you last picked. The sidebar shows the count, and its My critters comes back to this grid from any page inside it. Every way shows, in the player build too (3.3.0). Each one's card in the Collection opens it here.", "open:my_critters"],
 		["Homemade critters", "import", "Import a critter", "My critters opens with a made-up photo in the importer: the grey goes at Normal, Gentle and Strong change it, Faces and Size change the walking preview, Keep adds it to the grid, Cancel leaves nothing behind.", "import_test"],
 		["Homemade critters", "carry", "v2.0 custom critters come back", "A made-up v2.0 still and animation are carried over: both appear in My critters and the Collection. Run again: nothing more comes.", "carry_test"],
 		["Homemade critters", "shelf", "The Homemade shelf", "The Collection shows each homemade critter idling, with its name, visits and badge, below the Legendary visitors; Open My critters links across.", "open:collection"],
@@ -135,10 +144,10 @@ func checks() -> Array:
 		["Homemade critters", "kit_import:side", "Template round trip gives the guide critter", "My critters > Make a critter > Draw in your own app opens with the side-on template: the critter walking is the template's guide kitten, What it can do lists its parts, and Keep adds it as Drawn and opens its page. Run kit_import:front, kit_import:upright and kit_import:blob too.", "kit_import:side"],
 		["Homemade critters", "kit_costs", "Missing parts are listed with their cost", "In Draw in your own app, pick a PNG folder with only some layers (copy the template guide, export a few parts): each missing needed part is in red and Keep is off with the reason; each missing optional part says what it costs (\"No tail: no tail swishes\").", "open:my_critters"],
 		["Homemade critters", "kit_reload", "Reload picks up a changed file", "Run kit_import:side and wait: four seconds in, the file is saved again and the page says it was brought in again, name and settings kept. On a kept Drawn critter's page, Bring in a new version opens its file again, and Save replaces its drawing.", "kit_import:side"],
-		["Homemade critters", "frames_import", "Frame import warns about a loop that doesn't close", "Bring an animation opens with the pixel cat's frames and an odd fifth walk frame: Worth a look says the walk doesn't loop smoothly (and the feet jump); Its moves lists Walk, Sit, Blink and Wave with how fast each plays, and what Nap, Held, Thrown, Land and Climb borrow. Faces, Ground, Step length and the frames-a-second steppers change the critter walking beside it. Keep adds it as Animated; its Change frames opens them again.", "frames_import"],
+		["Homemade critters", "frames_import", "Frame import warns about a loop that doesn't close", "By hand first: Pick a file and choose one GIF of any name: it is the walk, and Worth a look says so. Run: Bring an animation opens with the pixel cat's frames and an odd fifth walk frame: Worth a look says the walk doesn't loop smoothly (and the feet jump); Its moves lists Walk, Sit, Blink and Wave with how fast each plays, and what Nap, Held, Thrown, Land and Climb borrow. Faces, Ground, Step length and the frames-a-second steppers change the critter walking beside it. Keep adds it as Animated; its Change frames opens them again.", "frames_import"],
 		["Homemade critters", "homemade20", "Homemade row caps live cards at 12", "Twenty test pictures are made and the Collection opens: in the Homemade row the first 12 cards move, the other 8 show a still picture and come alive when the pointer is over them. Each card says Yours and its kind (Shapes, Drawn, Animated, Picture). Delete the tests from My critters after.", "homemade20"],
 		["Homemade critters", "drop", "Dropping a file opens the right importer", "Run: the upright template is dropped and My critters opens on its kit page as Upright. By hand: drag a PNG onto a critter (the picture importer), an SVG or zip of layers (the kit page), a .critter file (Install) and a .psd (says it can't be brought in), onto a critter and onto Settings. Critters must still click through where they are see-through.", "drop"],
-		["Homemade critters", "share_code", "A code round-trips to the same critter", "My critters opens on a pasted CRIT1- code: Add Lilac?, the critter walking, Codes don't say who made them, Add and Cancel. Add puts it in the grid as Shapes, From a friend; its page's Share > Copy code gives a code that adds the same critter again (as Lilac 2). The code is on the clipboard too, to paste into Make a critter by hand.", "share_code"],
+		["Homemade critters", "share_code", "A code round-trips to the same critter", "My critters opens on a pasted CRIT1- code: Add Lilac?, the critter walking, Codes don't say who made them, Add and Cancel. Add puts it in the grid as Shapes, From a friend; its page's Share (the page moves down to show it) > Copy code gives a code that adds the same critter again (as Lilac 2). The code is on the clipboard too, to paste into Make a critter by hand.", "share_code"],
 		["Homemade critters", "share_file:kit", "Every kind round-trips through a file", "A test kit is saved as a .critter file and opened again: Add Kitten side?, walking, the trust line; Add adds it. Run share_file:frames and share_file:sticker too (the sticker shows decision 5's picture note). A critter's page has Share > Save as a file.", "share_file:kit"],
 		["Homemade critters", "dress_pixelcat", "Frame critter with head marks wears a hat that follows its head", "The pixel cat with its head marked walks in and sits in a hat: the hat bobs with its head as it walks, sits on its head when it sits, and is gone while it waves (that clip has no marks). The unmarked pixel cat (the row below) is offered nothing in the Shop.", "dress_pixelcat"],
 		["Homemade critters", "kit:pixelcat", "Frame critter walks, sits, naps, plays its act clips, climbs and is thrown", "A pixel cat drawn frame by frame: its walk keeps pace with the ground, it sits and blinks with its own frames, naps on its sit frames, waves now and then (its own clip), and climbs and flies when thrown on its fallbacks.", "kit:pixelcat"],
@@ -157,20 +166,41 @@ func checks() -> Array:
 		["The app", "saves", "Saves survive damage", "Quit, put junk in economy.json, start again: the Collection comes back from the .bak and the junk is kept as economy.json.corrupt-<time>.", ""],
 		["The app", "v2", "Your v2.0 settings carried over", "Rare Hour, behaviour frequency, size, trails, and the old Seen Log in the Collection.", ""],
 		["The app", "install", "Installer and update check", "Install over the old copy; Settings > App > Check for updates.", ""],
+		["The app", "steam_build", "The Steam build has no updater", "Run makes this session's updater the Steam build's (a download under way stops; nothing is written) and opens Settings > App: Updates says Steam keeps Critter Overlay up to date, with no buttons, and no update note comes. Quit and start again to have the updater back. The Steam build itself (build-v3.ps1 -Steam) is also full, says Steam build in its log's START line, and leaves update.json alone: steam_build_test.gd and tools\\soak\\vm\\steam_check.ps1 check those.", "steam"],
 		["The app", "build", "Telling builds apart", "The tray icon's tooltip, About and the sidebar show the full version (3.0.0); the installer's name carries it too. Copy diagnostics shows arrivals and arrivals an hour.", "open:system"],
-		["Codes", "code_tab", "The code box has a tab of its own", "Settings > Codes and packs holds the box, what the last Redeem said, the line about the Supporter Pack and the codes this PC holds. The Shop's \"Have a code?\" opens it. Settings > App has no Codes section now; Creator stays there, and the tray's Call a critter still opens it.", "open:codes"],
-		["Codes", "code_redeem", "Redeem a code", "Run opens Settings > Codes and packs with the test Supporter code pasted. Redeem: the thank-you note, then the Shop shows the moon nightcap, starry capelet and star glasses marked Supporter Pack, the moon cradle puts out, and Royal blue is on offer for owned clothes. About says \"Supporter: thank you.\" Redeem the code again: already redeemed.", "code:supporter"],
+		["The app", "public", "Which version is public", "The card at the top of this page: what this copy is (Not public, or Public when players have the same version) and the version players have, with when GitHub was asked. Run opens Settings > App: press Check now, come back, and Public now says it was asked just then. It says Not checked yet until GitHub has answered once.", "open:system"],
+		["Codes", "code_tab", "The code box has a tab of its own", "Settings > Edition and codes holds the box, what the last Redeem said, the line about the Supporter Pack and the codes this PC holds. The Shop's \"Have a code?\" opens it. Settings > App has no Codes section now; Creator stays there, and the tray's Call a critter still opens it.", "open:codes"],
+		["Codes", "code_redeem", "Redeem a code", "Run opens Settings > Edition and codes with the test Supporter code pasted. Redeem: the thank-you note, then the Shop shows the moon nightcap, starry capelet and star glasses marked Supporter Pack, the moon cradle puts out, and Royal blue is on offer for owned clothes. About says \"Supporter: thank you.\" Redeem the code again: already redeemed.", "code:supporter"],
 		["Codes", "code_wrong", "A code that isn't right", "Run pastes the test code with one letter changed: Redeem says it doesn't look right. Delete a few characters and Redeem again: the same. Nothing unlocks.", "code:wrong"],
-		["Codes", "code_creator", "Creator code", "Run pastes the test creator code. Redeem: the note lists 25,000 berries, the director's beret, the Supporter Pack and creator mode, and the berries arrive once (quit and relaunch: no more). The beret is in the Shop marked Creator pack; Settings > App has a Creator section and the tray a Call a critter item.", "code:creator"],
-		["Codes", "code_later", "A code for a later version", "Run pastes a test code of a kind this version doesn't know. Redeem: kept and listed, the note says it unlocks after an update, and nothing unlocks now.", "code:later_pack"],
+		["Codes", "code_creator", "Creator code", "Run pastes the test creator code. Redeem: the note lists 25,000 berries, the director's beret, the Supporter Pack, the full edition and creator mode, and the berries arrive once (quit and relaunch: no more). The beret is in the Shop marked Creator pack; Settings > App has a Creator section and the tray a Call a critter item.", "code:creator"],
+		["Codes", "code_later", "A code for a later version", "Forget codes first. Run makes this session's codes forget the full kind, as a version before 3.6.0 would, and pastes the test full code. Redeem: kept and listed as for a newer version, the note says it unlocks after an update, and nothing unlocks now. Quit and relaunch: it is listed as Full edition and unlocks it.", "code_later"],
+		["Codes", "code_full", "A full code unlocks the full edition", "Forget codes first. Run pastes the test full code. Redeem: the box and the note say \"Full edition: thank you.\" and the code is listed as Full edition. About says \"Full edition\" (on a Founder's PC it stays \"Founder\"). Quit and relaunch: still full.", "code:full"],
 		["Codes", "code_creator_mode", "Creator mode", "Run turns creator mode on (a session creator pack if no code gave it), opens Settings > App > Creator and calls each everyday species in each look: each walks in wearing its outfit, and the Collection and berries don't change. Call more past 25: it says no more can come. Switch Creator mode off: the tray's Call a critter goes. No Legendary visitor can be called.", "creator"],
 		["Codes", "code_stay", "Codes stay", "With a creator code redeemed: Start over, quit and relaunch. The pack and creator mode are still there, and the creator berries come once more for the fresh start.", ""],
-		["Codes", "code_none", "Without a code", "Run forgets this PC's codes (codes.json.before-forget is kept). No pack item anywhere in the Shop, no Royal blue among the colours, and Settings > Codes and packs has the one line and the link to the pack's page. The Shop's \"Have a code?\" opens Settings > Codes and packs.", "forget"],
+		["Codes", "code_none", "Without a code", "Run forgets this PC's codes (codes.json.before-forget is kept). No pack item anywhere in the Shop, no Royal blue among the colours, and Settings > Edition and codes has the one line and the link to the pack's page. The Shop's \"Have a code?\" opens Settings > Edition and codes.", "forget"],
 		["Codes", "code_real", "A real code", "On the VM: one code from the developer's range of the real batch redeems in the installed player build.", ""],
+		["Edition", "edition_free", "Free edition", "Run switches this session to the free edition (edition.json is not written) and opens Settings > App: About says \"Free edition\".", "edition:free"],
+		["Edition", "edition_founder", "Founder", "Run switches this session to Founder and opens Settings > App: About says \"Founder\". On a PC that had saves before 3.6.0, the first start wrote edition.json with founder true (Forget the edition, quit and start again to see it decided).", "edition:founder"],
+		["Edition", "gate_studio_free", "Free: Studio locked", "Run switches this session to free and asks for the Critter Studio: it does not open, and a note says so. Make a critter's Draw and Bring an animation don't open either.", "gate:studio_free"],
+		["Edition", "gate_fourth", "Free: 4th homemade refused", "Run switches this session to free, makes test pictures up to 3 homemade critters and asks for one more: the note says it was refused, with the reason the page shows. Nothing already made goes.", "gate:fourth"],
+		["Edition", "gate_studio_full", "Full: Studio opens", "Run switches this session to full and opens the Critter Studio: it comes up as before.", "gate:studio_full"],
+		["Edition", "full_only_never", "Free never meets a full-only kind", "Run switches this session to free and picks the next visitor a thousand times (everyday and Legendary): the note says none was a full-only kind (marked \"full\" in species.gd), and how many there are.", "fullonly:roll"],
+		["Edition", "lock_make", "Lock: Make a critter", "Run switches this session to free and opens My critters > Make a critter: Build from shapes, Draw in your own app and Bring an animation stay bright, each with the Full edition chip and See what it does; Use a picture works as before. Dark first, then switch the theme.", "lock:make"],
+		["Edition", "lock_page", "Lock: a locked way, opened", "Run switches to free and opens Build from shapes' lock page: what it is, three starters, Get the full edition and Have a code? (both open the codes tab).", "lock:page"],
+		["Edition", "lock_room", "Lock: free keeps 3", "Run switches to free, makes test pictures up to 3 and opens My critters: a card says free keeps 3 at once, with Get the full edition. Make a copy and a 4th are refused, and nothing is deleted.", "lock:room"],
+		["Edition", "lock_edit", "Lock: a drawn critter's Edit", "Run switches to free and opens a drawn (kit) critter's page, making one first if there is none: Bring in a new version carries the chip and opens the lock page.", "lock:edit"],
+		["Edition", "lock_collection", "Lock: a full-only kind in the Collection", "Run marks the unicorn full-only for this session (no real kind is until the dragon), switches to free and opens the Collection: the unicorn's card shows its shadow, its name and the Full edition chip, never Not yet met.", "lock:collection"],
+		["Edition", "lock_kind", "Lock: a full-only kind's page", "Run opens the unicorn's page as free: a card says it visits the full edition, with Get the full edition (to the codes tab).", "lock:kind"],
+		["Edition", "lock_shop", "Lock: a full-only Shop item", "Run marks the first Shop item and the first showpiece full-only for this session and opens the Shop as free: their tiles show the chip where the price would be, and trying it on offers Get the full edition, not Buy.", "lock:shop"],
+		["Edition", "lock_creator", "Lock: Creator", "Run switches to free and opens Settings > App: the Creator section is there, bright, with the Full edition chip and Get the full edition; there is no Creator mode switch.", "lock:creator"],
+		["Edition", "edition_line", "Edition and codes says the edition", "Run switches to free and opens Settings > Edition and codes: Your edition says Free edition, with Get the full edition (the itch.io page), then the code box as before. Switch the session to Full and Founder on this page: the line says so and thanks the player, with no button.", "lock:codes"],
+		["Edition", "founder_thanks", "The Founder thank-you", "Shown once, on a Founder's first 3.6.0 start (the start that writes edition.json). Run shows it now: Thank you for being here early, the full edition is yours for good.", "lock:founder"],
+		["Edition", "thank_you_dragon", "The thank-you dragon", "The first time a PC has the full edition (a code, or a Founder's first 3.6.0 start) the dragon flies in from a side about ten seconds later, once, with its sighting note. Run sends it now and leaves edition.json as it is. For the real thing: Forget the edition, quit and start again; it comes, dragon_sent in edition.json turns true, and the start after that brings none.", "lock:dragon"],
+		["Edition", "edition_kept", "Edition kept after Start over", "Note what About says, then Start over, quit and relaunch: About says the same, and edition.json is unchanged (Start over and Reset all never touch it).", ""],
 		["The app", "credits", "Credits and notices", "Settings > App > About > Credits and licences lists Godot and its components, both fonts and godot-cpp. THIRD-PARTY-NOTICES.txt sits beside the installed exe.", "open:system"],
 		["Homemade critters", "studio_min", "Studio opens at minimum size on a 1366 x 768 screen", "On the VM at 1366 x 768 (100%), and again on a bigger screen at 150%: Run opens the Studio at its smallest, centred. The top bar, the layers, the tool rail, the canvas and the right column all show, nothing cut off or overlapping. It drags by its title, resizes from the corner grip but no smaller, maximises on the screen it is on (the drawing grows to fit) and comes back; the canvas zooms (Ctrl and the wheel, or the buttons: 50% to 400%, a grid from 200%, Fit) and pans (Space and drag, or the middle button). The layers list Every pose, Walking, Sitting, Napping and Extras with 5 needed to walk; the guide kitten switches off.", "studio:min"],
 		["Homemade critters", "studio_tools", "The shape tools build the test critter", "Run: the Studio builds a small side-on critter step by step (body, head and cheek, two eyes, legs snapped onto the ground, an ear turned 15 degrees, a curled tail, a nose undone, the sitting pose drawn from walking). Then by hand: each shape button and a click; click, Shift-click and drag-select; scale (Shift keeps the ratio), turn (Shift: 15 degree steps), blob and line points, a box's corner radius; Page Up, Page Down, M, Ctrl+D, Del, the arrows (Shift: 10); Ctrl+C on one layer, Ctrl+V on another; Ctrl+Z and Ctrl+Y. Run studio:front for a blank faces-you critter: on its head and eyes, the other side follows (Symmetry). studio_test.gd checks the doc the script ends with.", "studio_script"],
-		["Homemade critters", "studio_starters", "Every starter saves as a kit that walks", "Run: the seventeen starters are each saved as Keep would and sent out, one for every gait: the round cat and floppy dog trot and the bunny hops; the piglet trots, the bear plods, the round mouse scurries, the fox darts, the seal slides, the hamster bounces and the sheep sways (each sits facing you, then walks side-on with its front face); the chick and penguin waddle and the frog hops; the slime bounces, the ghost floats, the jellyfish glides and the snake slithers. Each sits, naps (its automatic nap), blinks and pops. By hand: open the Studio with nothing to build: the Start page shows the eight with their pictures and the four blank bodies; each opens the Builder. starters_test.gd checks each saves and loads.", "studio_starters"],
+		["Homemade critters", "studio_starters", "Every starter saves as a kit that walks", "Run: the seventeen starters are each saved as Keep would (each card and its Saved note show the whole face, nose too, the note's picture inside its ring) and sent out, one for every gait: the round cat and floppy dog trot and the bunny hops; the piglet trots, the bear plods, the round mouse scurries, the fox darts, the seal slides, the hamster bounces and the sheep sways (each sits facing you, then walks side-on with its front face); the chick and penguin waddle and the frog hops; the slime bounces, the ghost floats, the jellyfish glides and the snake slithers. Each sits, naps (its automatic nap), blinks and pops. By hand: open the Studio with nothing to build: the Start page shows the eight with their pictures and the four blank bodies; each opens the Builder. starters_test.gd checks each saves and loads.", "studio_starters"],
 		["Homemade critters", "studio_builder", "Builder critter arrives, walks, naps and blinks", "Run: the test critter is saved through the Studio's Save (Keep) and walks on, with a toast; a second one arrives asleep. Then by hand in the Studio: recolour a shape (the picker, In this critter, Used lately), Outline and Marking, Blush, the four eyes; the preview follows within a second and Walk, Sit, Nap, Blink and Look around work. Pins (P): drag the back hip; it stops at its dashed box; the preview's leg swings from there; Put every pin back. My critters (or close) with changes asks first.", "studio_save"],
 		["Homemade critters", "studio_edit", "Edit then save updates the critter on screen", "Run: the test critter (saved first if needed) is opened from its shapes.json, its body recoloured and saved over: the ones on the desk fade and come back in the new colour, and its card in My critters shows it. By hand: My critters > the critter > Edit shapes opens the Studio on it; change it, Save; Changed since you saved goes.", "studio_edit"],
 		["Homemade critters", "studio_quit", "Quit or an update with unsaved Studio work asks first", "Run: the Studio builds the test critter, is minimised with it unsaved, and Quit is pressed as the tray's Quit does. The Studio comes back up and asks Save your changes?, with Stay here, Don't save and Save and quit. Stay here: the app carries on, the critter still open. Quit again from the tray, Don't save: the app quits. By hand, with an update ready: Restart and update asks the same, with Save and update. With nothing unsaved, both go at once. studio_test.gd checks the words, the three answers, and that Quit and Restart and update ask before anything else.", "studio_quit"],
@@ -180,6 +210,36 @@ func checks() -> Array:
 		["Homemade critters", "imp_sheet", "A sprite sheet is cut into moves", "Run: a 4 x 2 sheet with seven frames on Bring an animation, cut into the walk (Columns 4, Rows 2, Frames 7), and the same sheet again as Wave: the critter walks with seven frames and Its moves lists Walk and Wave. By hand: Cut a sprite sheet on the Choose step, change Columns to 7 (it says the sheet doesn't split evenly and keeps the sheets), Add another sheet, Remove, and Keep; Change frames opens the sheets again.", "imp_sheet"],
 		["Homemade critters", "studio_help", "Studio: every tool has a tooltip, ? lists the shortcuts, the tips show once", "Run: the first-time tour comes back, eight tips, each by what it's about: Welcome over the canvas, Its parts by the layers, Pick a part, then a shape by the tool rail (putting a shape down moves on), Move, resize, turn, Colour it by the colour panel, Watch it as you go by the preview, Joints are done for you by Pins, Save puts it on your desk by Save; Next tip each time, Skip all on all but the last, Got it. Close the Studio and open it again: no tips. Hover every tool, button and chip: each says what it does, the tools and commands with their key. ? (or the ? button, or F1) opens Shortcuts with every key; ? or Esc closes it. The keys work whatever was clicked last: pick a shape, click a colour swatch, Ctrl+Z puts the colour back; click Pins, P goes back to Shapes; they stand aside only while a name or a colour code is being typed (Esc, Enter or a click elsewhere ends that). Esc lets go of the shape and never leaves the Studio, however often it is pressed. Ctrl and plus or minus zoom, Ctrl+0 fits, Ctrl+] and Ctrl+[ bring forward and send back; Ctrl+S on a critter saved before saves at once (the Save button still opens the box, where Enter keeps it). Pick an empty part (the tail): a card offers two or three shapes and puts one where the part goes; Skip hides it. On a blank start, Save looks off, says which parts are missing, and a click lists them, each opening its part. studio_test.gd checks the tooltips, the keys against the panel and the tips against studio.tips_seen.", "studio_tips"],
 	]
+	out += [
+		["New drawings", "drawn_beside", "The new one beside today's", "Run: today's critter on the left, the new one on the right, both walk. Still the same critter? The card above plays any move on both, and its first list picks the kind.", "drawn:beside"],
+		["New drawings", "drawn_moves", "Every new move", "Run: the new critter does every move, one after another. Each makes sense on sight; no picture jumps to another; its head does not seem to swell or shrink as it turns.", "drawn:moves"],
+		["New drawings", "drawn_heads", "The head as it turns", "Run: the new kitten twice, its old head on the left and its new one on the right. They look about, wash and walk, half a minute in all. The right one's head should not seem to shrink when it looks aside, nor swell when it looks back. If the left one is better, say so: it is one switch.", "drawn:heads"],
+		["New drawings", "drawn_perks", "Dances, flies and celebrates", "Run: the new critter does what three of the hats bring. It kneads to the beat; it takes off, stays up with its tail for a propeller, and comes down where it stood; it jumps into the confetti, which starts as it looks up, and swats at a piece.", "drawn:perks"],
+		["New drawings", "drawn_scenes", "Every new scene", "Run: two at a time, every scene it has a half of, 26 seconds each, with another of its kind or the kind the scene is for, and the dragon's with it last. Noses meet, paws land, the one that walked over is in front.", "drawn:scenes"],
+		["New drawings", "drawn_after", "What they do afterwards", "Run: the kitten and the rabbit's near miss. The kitten misses and washes as if it had meant to; the rabbit, safe, stands up tall and looks back. After a play bow (pick it above) one often chases the other, and they touch noses.", "drawn:scene:near_miss@kitten"],
+		["New drawings", "drawn_mouse", "The dragon's smoke mouse", "Run: the new kitten and the dragon. It watches till the dragon breathes out the mouse, backs off when it runs at it, creeps, keeps still with a paw up while the mouse looks round, and lands on it just as it goes up in smoke. Then it sneezes and looks under its paw.", "drawn:scene:dragon_mouse@kitten"],
+		["New drawings", "drawn_arrival", "The unicorn's arrival", "Run: a glint high up; it gallops out of it down a road of rainbow, small at first, lands in a ring of stars, stands up with its horn alight and says hello. Its light comes up as it lands. Click through the rainbow: what is behind it gets the click. Catch the unicorn on its way: it is in your hand, the right size, and the rainbow is gone. Each Run is the next colour.", "drawn:arrival"],
+		["New drawings", "drawn_campfire", "The panda at the dragon's fire", "Run: the panda sits down by the dragon, shivers, jumps as the fire takes, shuffles up to it, warms its paws and nods off. Its paws stay on the ground and it is clear of the flames.", "drawn:scene:dragon_campfire@panda"],
+		["New drawings", "drawn_aurora", "The unicorn rides the rainbow", "Run: it hops on to the dragon's back, rides the loop with its hooves on it, hops off where it got on, turns round and thanks it.", "drawn:scene:dragon_aurora@unicorn"],
+		["New drawings", "drawn_looks", "Its three looks", "Run: Common, Rare and Epic. A patch on one side (the calico) stays on that side when it turns round.", "drawn:looks"],
+		["New drawings", "drawn_wear", "What it wears", "Run: one sits, one walks, one lies down, each in a hat, a neck thing and glasses, as far as they are drawn for it. They turn with the head, the scarf goes under the chin, and a washing paw passes in front of the hat.", "drawn:wear"],
+		["New drawings", "drawn_sword", "The toy sword held", "Run: three wear the toy sword. One sits with it, one walks with it, and the right one puts it down to do something with its paws, then picks it up. Both paws are on the handle and the blade never crosses the face. The unicorn, which has no paws, has it floating in front in the light of its horn. The hedgehog keeps it on its quills when it is on all fours, and tosses it over its head into its paws.", "drawn:sword"],
+		["New drawings", "drawn_flop", "The rabbit's flop", "Run: two rabbits go to sleep. The left one lies down as it does today; the right one throws itself on its side, sleeps there and pushes itself up again after about ten seconds. On its own it does this for one nap in four.", "drawn:flop@rabbit"],
+		["New drawings", "drawn_climb", "Climbing", "Run: one goes up the right wall and lands on the ledge near the top, one goes down tail first. Neither is turned on its side.", "drawn:climb"],
+		["New drawings", "drawn_hand", "Picked up and thrown", "Pick a new kitten up: it hangs from its scruff. Let go: it lands on its feet. Throw it: legs out, then dizzy if it spun. Rub it: it laughs.", "drawn:beside:walk"],
+		["New drawings", "drawn_time", "Ten new against ten of today's", "Run: about 40 seconds; what a frame costs with ten of each shows under the card above. The new ones should be no dearer.", "drawn:time"],
+	]
+	out.append_array([
+		["Behaviour Book", "book_front", "The book's first page", "Run clears the book, ticks two pages and opens one. Contents: the cover, six chapters with how many are seen, cards for what is new and what the critters out now could do, ways in by stamp and critter. Every one opens cards that are what it says. Put my own book back undoes it.", "book:check"],
+		["Behaviour Book", "book_cards", "The cards", "Every page: a card has the picture of its own scene, a shadow if it is not seen yet, and plays it while the pointer rests on it. A chapter, a critter and Seen or Not seen cut them down together, and the head says to what. A card opens its page with the cards small beside it. Back to the cards finds them where they were, and Esc goes back one step at a time.", "book:check"],
+		["Behaviour Book", "book_layouts", "The other layouts", "Layout, on this page, puts the open book, the plain cards or the tick list in the Book's place until the app is started again. A player's build has none of the switch, the cards or the ticks.", ""],
+		["Behaviour Book", "book_pages", "A page seen, one not, one locked", "A page seen plays its scene by itself and again on Watch again, with its stamp. One not seen is a shadow with how to see it. As the free edition, a page that needs a dragon says so, with Get the full edition.", "book:check"],
+		["Behaviour Book", "book_notes", "The book's notes", "Run shows a new page's note and one for three stamps. A click on the first opens its page, on the second the page with the best stamp of the three. Each shows who did it. On the desk they come at most every ten minutes, but for the first page ever and Legendary ones.", "book:note"],
+		["Behaviour Book", "book_big", "The book grown to 400 pages", "Run copies its pages under made-up names until there are 400, most of them seen. Every page shows two rows of each chapter, and Show all has the rest. It opens, scrolls and turns as fast as today's. Typing part of a name puts the pages of that name first. Put my own book back undoes it.", "book:big"],
+		["Behaviour Book", "book_open", "The book while it lies open", "Open an unseen page, click another program, and have its scene done on the desk (Play pair): the page fills in and is still New until you come back to it. Tab to Next and press Enter over and over: the keyboard stays on Next. In Find a page, Esc empties it and Enter opens the first page found.", "book:check"],
+		["Behaviour Book", "book_settings", "The book follows the settings", "Switch the panda off, then Pair interactions, then Rarity tiers: each time the page they keep from happening says which setting is in the way, and the front asks for something else. As the free edition its counts leave out the dragon's pages, and a dragon page already seen stays open.", "book:check"],
+		["Behaviour Book", "book_seen", "What is seen on the desk is ticked", "Clear the book, then Play pair: when the scene ends, its page is seen. Pause half-way through one, and it is not.", ""],
+	])
 	return out
 
 
@@ -194,10 +254,69 @@ func build(body: VBoxContainer) -> void:
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h.add_child(sub)
 	body.add_child(h)
+	_public = K.margins(_public_card(), 0, 0, 0, 0)
+	body.add_child(_public)
+	if not w.main.updater.changed.is_connected(_public_again):
+		w.main.updater.changed.connect(_public_again)
 	body.add_child(K.section("Spawn", _spawn_card()))
 	body.add_child(K.section("Moves", _moves_card()))
+	if A().drawn_ready():
+		body.add_child(K.section("New drawings", _drawn_card()))
 	body.add_child(K.section("Pairs, clothes, events", _events_card()))
+	body.add_child(K.section("Behaviour Book", _book_card()))
 	_audit(body)
+
+
+# --- Which version is public ---------------------------------------------------------
+
+func _public_card() -> Control:
+	# What this copy is, and what players have. The second is the newest
+	# release the updater last heard of from GitHub, only read here: nothing
+	# on this page asks GitHub.
+	var u = w.main.updater
+	var asked := int(u._store.get("last_net", 0))
+	var s := standing(w.main.VERSION, not OS.has_feature("template"), str(u.release.get("version", "")),
+		Pages._when(asked) if asked > 0 else "not known")
+	var pill: Control = null
+	if s.mark != "":
+		var t := Palette.tier("fresh" if s.mark == "Public" else "legendary", K.dark)
+		pill = K.pill(s.mark, t.tint, t.ink)
+	return K.card([
+		K.row("This copy", s.copy_says, UI.label(s.copy, 20, K.c.ink, 600, true), "", pill),
+		K.row("Public now", s.public_says, UI.label(s.public, 20, K.c.ink, 600, true))])
+
+
+func _public_again() -> void:
+	# The updater has news (a check is over) while the page is open.
+	if is_instance_valid(_public):
+		_public.get_child(0).free()
+		_public.add_child(_public_card())
+
+
+static func standing(version: String, source: bool, public: String, asked: String) -> Dictionary:
+	# The card's words. public is "" while GitHub has not answered yet. It goes
+	# by the version number, so a test copy needs a number of its own.
+	var out := {"copy": Updater.version_name(version) + " · admin", "mark": "", "public": "Not checked yet",
+		"public_says": "Settings › App › Check now asks GitHub."}
+	out.copy_says = "A test copy, only on this PC."
+	if public != "":
+		out.public = Updater.version_name(public)
+		out.public_says = "What players have: the newest release on GitHub. Last asked: %s. Settings › App › Check now asks again." % asked
+		if public == version:
+			out.mark = "Public"
+			out.copy_says = "The same number as the version players have. This copy adds the Admin page."
+		elif Updater.newer(version, public):
+			out.mark = "Not public"
+			out.copy_says = "A test copy, only on this PC. Players do not have it."
+		else:
+			out.mark = "Older than public"
+			out.copy_says = "Players have a newer version than this one."
+	if source:
+		# The number in the code is the last one set, often a public one.
+		out.mark = "Not public"
+		out.copy = "From source · admin"
+		out.copy_says = "Run from the code on this PC, not from an installer. The code says %s, but it can hold newer work." % Updater.version_name(version)
+	return out
 
 
 func _species_list() -> Array:
@@ -305,6 +424,55 @@ func _moves_card() -> Control:
 	return _panel(v)
 
 
+func _drawn_card() -> Control:
+	# The critters drawn anew (admin.gd, the end): in this build only until they are approved.
+	var c := K.c
+	var v := K.vbox(12)
+	var rows := []
+	for i in 3:
+		var r := HFlowContainer.new()
+		r.add_theme_constant_override("h_separation", 10)
+		r.add_theme_constant_override("v_separation", 10)
+		v.add_child(r)
+		rows.append(r)
+	rows[0].add_child(_check("New critters", "Every critter that comes from now on is a new one, if its kind has been drawn anew, after a restart too", A().drawn_on, func(on): A().set_drawn(on)))
+	var kinds: Array = A().drawn_kinds()
+	if not A().drawn_sp in kinds:
+		A().drawn_sp = kinds[0]
+	rows[0].add_child(K.dropdown(kinds.map(func(k): return k.replace("_", " ").capitalize()), kinds.find(A().drawn_sp), func(i):
+		A().set_drawn_species(kinds[i])
+		drawn_move = 0
+		drawn_scene = 0
+		w.rebuild()))
+	var sizes := ["1.5", "2"]
+	rows[0].add_child(K.dropdown(["Drawn at 1.5 times", "Drawn at twice the size"], sizes.find(A()._drawn().size), func(i): A().set_drawn_size(sizes[i])))
+	rows[0].add_child(K.button("Three looks", "bs", "", true, func(): A().run("drawn:looks")))
+	rows[0].add_child(K.button("In what it wears", "bs", "", true, func(): A().run("drawn:wear")))
+	rows[0].add_child(K.button("Time ten of each", "bs", "", true, func(): A().run("drawn:time")))
+	var moves: Array = A().drawn_moves()
+	drawn_move = mini(drawn_move, moves.size() - 1)
+	rows[1].add_child(K.dropdown(moves.map(func(m): return m.replace("_", " ")), drawn_move, func(i): drawn_move = i))
+	rows[1].add_child(K.button("New beside old", "bp", "play", false, func(): A().beside(moves[drawn_move])))
+	if A().old_heads():
+		rows[1].add_child(K.button("Old head beside new", "bs", "play", false, func(): A().beside(moves[drawn_move], true)))
+	rows[1].add_child(K.button("New alone", "bs", "", false, func(): A().play_drawn([moves[drawn_move]])))
+	rows[1].add_child(K.button("Every move", "bs", "", false, func(): A().play_drawn(moves)))
+	var scenes: Array = A().drawn_scenes(A().drawn_sp)
+	rows[2].add_child(K.dropdown(scenes.map(func(m): return m.replace("_", " ")), drawn_scene, func(i): drawn_scene = i))
+	rows[2].add_child(K.button("Play scene", "bs", "play", false, func(): A().drawn_scene(scenes[drawn_scene])))
+	if A().drawn_sp == "unicorn":
+		rows[2].add_child(K.button("Its arrival", "bp", "sparkle", false, func(): A().run("drawn:arrival")))
+	var line := UI.label("", 13, c.ink2, 600)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(line)
+	var tick := Timer.new()
+	tick.wait_time = 1.0
+	tick.autostart = true
+	tick.timeout.connect(func(): line.text = "%s. %s" % [A()._drawn().times(), A().drawn_said])
+	v.add_child(tick)
+	return _panel(v)
+
+
 func _events_card() -> Control:
 	var v := K.vbox(14)
 	var r := HFlowContainer.new()
@@ -362,7 +530,34 @@ func _events_card() -> Control:
 		A().forget_codes()
 		w.rebuild()))
 	v.add_child(r4)
+	# The edition (edition.gd): for this session only, and forgetting this PC's.
+	var r5 := HFlowContainer.new()
+	r5.add_theme_constant_override("h_separation", 10)
+	r5.add_theme_constant_override("v_separation", 10)
+	var ed = w.main.edition
+	var picks := [["", "Edition as saved"], ["free", "Free"], ["full", "Full"], ["founder", "Founder"]]
+	r5.add_child(K.dropdown(picks.map(func(p): return p[1]), maxi(picks.map(func(p): return p[0]).find(ed.session), 0), func(i):
+		A().set_edition(picks[i][0])
+		w.rebuild()))
+	r5.add_child(K.button("Forget the edition", "bq", "reset", true, func():
+		A().forget_edition()
+		w.rebuild()))
+	v.add_child(r5)
 	return _panel(v)
+
+
+func _book_card() -> Control:
+	var r := HFlowContainer.new()
+	r.add_theme_constant_override("h_separation", 10)
+	r.add_theme_constant_override("v_separation", 10)
+	var pages := Book.pages()
+	r.add_child(K.dropdown(pages.map(func(p): return p.name), book_i, func(i): book_i = i))
+	for e in [["Tick it", "tick"], ["Tick it at its best", "best"], ["Tick every page", "all"],
+			["Clear the book", "clear"], ["Put my own book back", "back"], ["Its notes", "note"], ["Make it 400 pages", "big"]]:
+		r.add_child(K.button(e[0], "bs", "", true, func(): A().book(e[1], Book.pages()[book_i].id if e[1] in ["tick", "best"] else "")))
+	r.add_child(UI.label("Layout", 13, K.c.ink2, 700))
+	r.add_child(K.dropdown(A().BOOK_LAYOUTS.map(func(l): return l[0]), A().book_layout(), func(i): A().set_book_layout(i)))
+	return _panel(r)
 
 
 func _infinite() -> void:
@@ -442,7 +637,10 @@ func _check_row(ch: Array) -> Control:
 	var top := K.hbox(12)
 	var text := K.vbox(3)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_child(UI.label(ch[2], 15, c.ink, 800))
+	var title := UI.label(ch[2], 15, c.ink, 800)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # or the longest makes the whole page wider than the window
+	title.custom_minimum_size.x = 200
+	text.add_child(title)
 	var how := UI.label(ch[3], 12, c.ink2, 400)
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	how.custom_minimum_size.x = 200

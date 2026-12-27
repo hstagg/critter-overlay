@@ -57,8 +57,8 @@ Results land in `C:\critter-overlay\tools\soak\out`; copy them back with
 installer: the previous release, with a player's settings and save, updates
 itself to the new one from a local release feed; the new version starts,
 refuses a second copy (and opens Settings in the first), quits when asked and keeps its saves; the settings
-tour finds every window on the screen as drawn; uninstalled while it runs, it
-saves first; and a fresh install starts.
+tour finds every window on the screen as drawn; no script error in its files
+(below); uninstalled while it runs, it saves first; and a fresh install starts.
 Each row is PASS or FAIL in `C:\soak\release-check\results.txt`.
 
 To run it by hand against an installer copied to `C:\soak\release-check`:
@@ -72,6 +72,21 @@ refuses any account but the VM's `tester`.
 
 `tour.ps1` runs the settings tour alone, from source or on an exported
 build.
+
+## The Steam check
+
+`steam_check.ps1` runs the Steam folder build (`.\build-v3.ps1 -Steam`) as
+Steam would start it, beside an installed itch copy. Its rows are listed at
+the top of the script; `docs/steam-build-plan.md` says what they are for. Put
+the folder (as `steam\`), the previous release's installer and the script in a
+folder of their own on the VM, then:
+
+```powershell
+C:\critter-overlay\tools\soak\vm\vm-run.ps1 -Name steam-check -TimeoutMin 40 -Command 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\soak\steam-check\steam_check.ps1 -Version 3.5.0 -From 3.5.0 -Tour'
+```
+
+The last line of `results.txt` there is `STEAM CHECK PASS` or
+`STEAM CHECK FAIL: ...`.
 
 ## The hour's run
 
@@ -89,3 +104,18 @@ C:\critter-overlay\tools\soak\vm\vm-run.ps1 -Name hour-run -TimeoutMin 85 -Comma
 The last line of `C:\soak\hour-run\result.txt` is `HOUR RUN PASS` or
 `HOUR RUN FAIL` with the reasons; its header says what fails it. Like the
 release check, it runs only as the VM's `tester`.
+
+## Script errors in a player build
+
+A player build never reports one. It runs on Godot's release engine, which has
+that part left out: a fault in a script leaves no line in the log, and the game
+usually goes on to the next line. So "no SCRIPT ERROR in the installed build's log"
+says nothing.
+
+`reporting_copy.ps1` makes a copy that does report them: Godot's debug engine
+(from the VM's export templates) with the installed exe beside it as its
+`.pck`, so the game's files are the very ones players have. The release check's
+`scripts` row runs it through the tour, the welcome, a busy desk and a plain
+start, and first has the game make a fault on purpose (`--fault-test`), which
+must be seen. Any other run on an installed build can use the same copy;
+`hour_run.ps1 -Reporting` does.

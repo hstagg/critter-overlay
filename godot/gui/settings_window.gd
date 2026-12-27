@@ -67,11 +67,13 @@ func open(main_ref: Node, which := "", species := "") -> void:
 	main = main_ref
 	if which != "":
 		page = _named(which)
-	if species != "":
+	if species != "" and which != "book":
 		selected_species = species
 	focus_species = species if which == "collection" else ""
 	if pages == null:
 		pages = Pages.new(self)
+	if which == "book":
+		pages.book.turn_to(species)
 	if not main.economy.berries_changed.is_connected(_on_berries):
 		main.economy.berries_changed.connect(_on_berries)
 	rebuild()
@@ -395,7 +397,7 @@ func _sidebar() -> Control:
 
 func _nav_button(key: String, label: String, icon: String) -> Button:
 	var c := K.c
-	var on := key == page or (key == "settings" and is_tab(page)) or (key == "collection" and page == "critter")
+	var on := key == page or (key == "settings" and is_tab(page)) or (key == "collection" and page in ["critter", "book"])
 	var b := Button.new()
 	b.text = label
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -418,7 +420,7 @@ func _nav_button(key: String, label: String, icon: String) -> Button:
 	b.add_theme_font_size_override("font_size", 15)
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(k, c.nav_sel_ink if on else c.ink2)
-	b.pressed.connect(func(): go(key))
+	b.pressed.connect(pages.my.home if key == "my_critters" else go.bind(key))
 	if key == "my_critters":
 		# How many, or New with none yet (A0).
 		var mine: int = pages.my.count()
@@ -552,6 +554,8 @@ func _process(delta: float) -> void:
 		_shop_stale = false   # once a frame at most, however many changes came
 		if page == "shop":
 			rebuild()
+	if page == "book":
+		pages.book.tend(delta)
 	if live.has("admin_now") and is_instance_valid(live.admin_now):
 		var now: String = main.admin.now_playing
 		live.admin_now.text = "Now: " + now if now != "" else ""
@@ -618,6 +622,8 @@ func capture(slot: int) -> void:
 func _input(e: InputEvent) -> void:
 	if capturing < 0 and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
+		if page == "book" and pages.book.escape():
+			return   # it emptied "Find a page"
 		hide()   # Esc closes Settings, as the cross does (the critters keep running)
 		return
 	if capturing < 0 or not (e is InputEventKey) or not e.pressed or e.echo:
