@@ -36,18 +36,18 @@ class Moved extends Tray:
 		return Rect2i(0, 0, 1280, 752)
 
 
-class Bar extends RefCounted:
-	## The native layer's answer for the taskbar's window, set by the test.
-	var window := 100
-	func taskbar() -> int:
-		return window
+class Taskbar extends RefCounted:
+	## The native layer's look at the icon, answered by the test.
+	var has_icon := true
+	func keep_icon(_window: int) -> bool:
+		return has_icon
 
 
-class Counted extends Moved:
-	var put_back := 0
-	func _put_back() -> void:
+class Drawn extends Tray:
+	var pictures := 0
+	func _refresh_icon() -> void:
 		super()
-		put_back += 1
+		pictures += 1
 
 
 var fails := 0
@@ -88,42 +88,28 @@ func says(tray: Node, text: String) -> bool:
 
 
 func _explorer_restarts() -> void:
-	var tray := Counted.new()
-	var bar := Bar.new()
+	var tray := Drawn.new()
+	var bar := Taskbar.new()
 	tray.native = bar
 	root.add_child(tray)
-	tray._keep_icon(1000)
-	tray._keep_icon(60000)
-	check(tray.put_back == 0, "the same taskbar: the icon is left alone, wherever Windows says it is")
-	bar.window = 0
-	tray._keep_icon(61000)
-	tray._keep_icon(70000)
-	check(tray.put_back == 0, "no taskbar: nothing to put it on")
-	bar.window = 200
-	tray.update({})   # (as main.gd does; the clock below is the test's)
-	check(tray._taskbar == 200 and tray._put_at > 0 and tray.put_back == 0, "another taskbar is given a moment first")
-	tray._keep_icon(tray._put_at)
-	check(tray.put_back == 1 and tray.indicator.visible, "then the icon is put back")
-	tray._keep_icon(tray._put_at)
-	check(tray.put_back == 2, "and again when Windows still has none")
-	tray.at = Rect2i(1000, 760, 24, 24)
-	tray._keep_icon(tray._put_at)
-	check(tray.put_back == 2 and tray._put_at == 0, "and left alone once it has")
-	tray.at = Rect2i()
-	bar.window = 300
-	var at := []
-	for s in 300:
-		var was: int = tray.put_back
-		tray._keep_icon(1000000 + s * 1000)
-		if tray.put_back > was:
-			at.append(s)
-	check(at == [3, 8, 18, 33, 53, 78] and tray._put_at == 0, "less and less often, and six times at most (a taskbar that hides itself never says): %s" % [at])
+	tray.update({"mode": "paused"})
+	tray.update({})
+	check(tray.pictures == 2, "the icon is there: only its first picture and the paused one are drawn")
+	bar.has_icon = false
+	tray.update({})
+	tray.update({})
+	check(tray.pictures == 2, "gone, or only just added: nothing to give a picture to yet")
+	bar.has_icon = true
+	tray.update({})
+	tray.update({})
+	check(tray.pictures == 3 and tray.info.mode == "paused", "back: it gets the picture it had, once")
 	tray.free()
-	var plain := Counted.new()   # no native layer
-	root.add_child(plain)
-	plain._keep_icon(60000)
-	check(plain.put_back == 0 and plain._put_at == 0, "without the native layer it stays as it was")
-	plain.free()
+	var old := Drawn.new()   # a native layer from before keep_icon
+	old.native = RefCounted.new()
+	root.add_child(old)
+	old.update({})
+	check(old.pictures == 1, "an older native layer: as it was")
+	old.free()
 
 
 func _places() -> void:

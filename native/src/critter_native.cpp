@@ -369,17 +369,28 @@ bool CritterNative::is_launch_at_startup() const {
 #endif
 }
 
-int64_t CritterNative::taskbar() const {
+bool CritterNative::keep_icon(int64_t hwnd_value) {
+	// Godot's own icon, as display_server_windows.cpp makes it: the first is
+	// number 0 of the main window and tells it of clicks with WM_USER + 1.
+	// The number has to stay: Windows keeps the player's choice to show an
+	// icon beside the clock by program and number, and Godot gives one that
+	// is hidden and shown again the next number.
 #ifdef _WIN32
-	// The one known stays the answer while it exists: a taskbar replacement
-	// adds another of the same class, and the two take turns at the top.
-	static HWND bar = nullptr;
-	if (!IsWindow(bar)) {
-		bar = FindWindowW(L"Shell_TrayWnd", nullptr);
+	NOTIFYICONDATAW icon = {};
+	icon.cbSize = sizeof(icon);
+	icon.hWnd = (HWND)(intptr_t)hwnd_value;
+	if (!IsWindow(icon.hWnd) || Shell_NotifyIconW(NIM_MODIFY, &icon)) {
+		return true;
 	}
-	return (int64_t)(intptr_t)bar;
+	icon.uFlags = NIF_MESSAGE;
+	icon.uCallbackMessage = WM_USER + 1;
+	icon.uVersion = NOTIFYICON_VERSION;
+	if (Shell_NotifyIconW(NIM_ADD, &icon)) {   // refused until the taskbar is ready
+		Shell_NotifyIconW(NIM_SETVERSION, &icon);
+	}
+	return false;
 #else
-	return 0;
+	return true;
 #endif
 }
 
@@ -736,8 +747,8 @@ void CritterNative::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("is_launch_at_startup"), &CritterNative::is_launch_at_startup);
 	ClassDB::bind_method(D_METHOD("startup_command"), &CritterNative::startup_command);
 	ClassDB::bind_method(D_METHOD("set_startup_command", "command"), &CritterNative::set_startup_command);
-	ClassDB::bind_method(D_METHOD("taskbar"), &CritterNative::taskbar);
 	ClassDB::bind_method(D_METHOD("user_busy"), &CritterNative::user_busy);
+	ClassDB::bind_method(D_METHOD("keep_icon", "hwnd"), &CritterNative::keep_icon);
 	ClassDB::bind_method(D_METHOD("front_window"), &CritterNative::front_window);
 	ClassDB::bind_method(D_METHOD("window_fills", "hwnd", "screen"), &CritterNative::window_fills);
 	ClassDB::bind_method(D_METHOD("pin_to_desktop", "hwnds"), &CritterNative::pin_to_desktop);
