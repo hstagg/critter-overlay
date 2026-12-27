@@ -1660,7 +1660,7 @@ func drawn_kinds() -> Array:
 			if not _drawn().have(shape):
 				continue
 			var sp: String = _drawn().about(shape).species
-			if not sp in _kinds and ResourceLoader.exists("res://critters/%s_drawn.gd" % sp):
+			if not sp in _kinds and ResourceLoader.exists("res://critters/%s_drawn.gd" % sp) and _drawn().have(drawn_shape(sp)):
 				_kinds.append(sp)
 	return _kinds
 
