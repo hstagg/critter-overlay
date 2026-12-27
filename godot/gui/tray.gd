@@ -67,10 +67,11 @@ func _keep_icon(now: int) -> void:
 	# Explorer ending (a crash, some updates to Windows) takes every tray icon
 	# with it. The new taskbar asks each app to put its own back, and Godot 4.7
 	# doesn't hear it: the icon, the way into the app, stayed gone until the
-	# next start. So once there is another taskbar it is put back, up to three
-	# times, for one that isn't ready yet. Asking Windows where the icon is
-	# only then: with Explorer hanging the answer takes seven seconds (test
-	# VM, 2026-12-26), and with a taskbar that hides itself there is none.
+	# next start. So once there is another taskbar it is put back, and again,
+	# less and less often, for one that isn't ready yet: in 2 of 10 runs the
+	# first time was too soon (test VM, 2026-12-27). Asking Windows where the
+	# icon is only then: with Explorer hanging the answer takes seven seconds,
+	# and with a taskbar that hides itself there is none.
 	var bar := _taskbar_now()
 	if bar != 0 and bar != _taskbar:
 		_taskbar = bar
@@ -78,12 +79,12 @@ func _keep_icon(now: int) -> void:
 		_tries = 0
 	if _put_at == 0 or now < _put_at:
 		return
-	if _tries == 3 or (_tries > 0 and _icon_rect().has_area()):
+	if _tries == 6 or (_tries > 0 and _icon_rect().has_area()):
 		_put_at = 0
 		return
 	_put_back()
 	_tries += 1
-	_put_at = now + 5000
+	_put_at = now + 5000 * _tries   # 3, 8, 18, 33, 53 and 78 seconds on
 
 
 func _put_back() -> void:

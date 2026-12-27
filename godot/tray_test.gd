@@ -111,9 +111,13 @@ func _explorer_restarts() -> void:
 	check(tray.put_back == 2 and tray._put_at == 0, "and left alone once it has")
 	tray.at = Rect2i()
 	bar.window = 300
-	for i in 10:
-		tray._keep_icon(1000000 + i * 5000)
-	check(tray.put_back == 5 and tray._put_at == 0, "three times at most (a taskbar that hides itself never says)")
+	var at := []
+	for s in 300:
+		var was: int = tray.put_back
+		tray._keep_icon(1000000 + s * 1000)
+		if tray.put_back > was:
+			at.append(s)
+	check(at == [3, 8, 18, 33, 53, 78] and tray._put_at == 0, "less and less often, and six times at most (a taskbar that hides itself never says): %s" % [at])
 	tray.free()
 	var plain := Counted.new()   # no native layer
 	root.add_child(plain)
