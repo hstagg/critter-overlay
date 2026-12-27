@@ -362,7 +362,7 @@ static func button(text: String, kind := "bs", icon := "", small := false, on_pr
 	var ink: Color = {"bp": c.btn_ink, "bs": c.ink, "bq": c.ink2, "bd": c.dng_ink, "bt": c.ink}[kind]
 	var line: Color = {"bp": c.btn, "bs": c.raised, "bq": Color.TRANSPARENT, "bd": c.dng_line, "bt": c.thing}[kind]   # the fill's own colour: no edge
 	var normal := box(bg, r, line, 2, c.btn_lip, 3 if kind == "bp" else 0)
-	var side := 10 if kind == "bt" else (12 if small else 16)   # with 16, Spawn now made the sidebar 11 px wider than its SIDE_W, off every page's room
+	var side := 8 if kind == "bt" else (12 if small else 16)   # with 16, Spawn now made the sidebar 11 px wider than its SIDE_W, off every page's room
 	normal.content_margin_left = side
 	normal.content_margin_right = side
 	var hover := normal.duplicate()
