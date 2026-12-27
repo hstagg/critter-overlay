@@ -22,8 +22,8 @@
 //                           screen on another one is "not busy"
 //   keep_icon(hwnd)         is the game's tray icon there? If not (Explorer has
 //                           ended and started again, and every icon went with
-//                           it) one is added, without a picture, and the
-//                           answer is false until the next look
+//                           it) one is added, without a picture, as soon as
+//                           Windows takes it; false until a look finds it
 //   front_window()          the window in front, for the game's own look at
 //                           the screen the critters live on (fullscreen.gd):
 //                           its id, the screen it is on (in Windows'

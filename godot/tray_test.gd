@@ -44,10 +44,10 @@ class Taskbar extends RefCounted:
 
 
 class Drawn extends Tray:
-	var pictures := 0
+	var pictures := []
 	func _refresh_icon() -> void:
 		super()
-		pictures += 1
+		pictures.append(info.mode)
 
 
 var fails := 0
@@ -94,22 +94,23 @@ func _explorer_restarts() -> void:
 	root.add_child(tray)
 	tray.update({"mode": "paused"})
 	tray.update({})
-	check(tray.pictures == 2, "the icon is there: only its first picture and the paused one are drawn")
+	check(tray.pictures == ["running", "paused"], "the icon is there: only its first picture and the paused one are drawn")
 	bar.has_icon = false
 	tray.update({})
 	tray.update({})
-	check(tray.pictures == 2, "gone, or only just added: nothing to give a picture to yet")
+	check(tray.pictures.size() == 2, "gone, or only just added: nothing to give a picture to yet")
 	bar.has_icon = true
 	tray.update({})
 	tray.update({})
-	check(tray.pictures == 3 and tray.info.mode == "paused", "back: it gets the picture it had, once")
+	check(tray.pictures == ["running", "paused", "paused"], "back: it gets the picture it had, once")
 	tray.free()
 	var old := Drawn.new()   # a native layer from before keep_icon
 	old.native = RefCounted.new()
 	root.add_child(old)
 	old.update({})
-	check(old.pictures == 1, "an older native layer: as it was")
+	check(old.pictures.size() == 1, "an older native layer: as it was")
 	old.free()
+	check("tray.native = native" in FileAccess.get_file_as_string("res://main.gd"), "and main.gd gives the tray the native layer")
 
 
 func _places() -> void:
