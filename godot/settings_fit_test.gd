@@ -97,9 +97,10 @@ class BigScreen extends "res://gui/settings_window.gd":
 
 class WidePages extends "res://gui/settings_pages.gd":
 	# A page that asks for far more width than the window has.
+	var wide := 3000
 	func build(_page: String, body: VBoxContainer) -> void:
 		var c := Control.new()
-		c.custom_minimum_size = Vector2(3000, 40)
+		c.custom_minimum_size = Vector2(wide, 40)
 		body.add_child(c)
 	func refresh(_live: Dictionary, _s: Dictionary) -> void:
 		pass
@@ -225,6 +226,20 @@ func _initialize() -> void:
 	check(row.get_combined_minimum_size().x <= SettingsWindow.W,
 		"a page 3000 px wide leaves the window's row at the window's width: %d of %d" % [row.get_combined_minimum_size().x, SettingsWindow.W])
 	check(w.overflow() > 2000, "and the tour is told the page is too wide (%d px)" % w.overflow())
+
+	# Drawn smaller, as on 1366 x 768 at 125%, the window is 973 px across, not
+	# the 973.5 of the design. A page as wide as its room is not too wide then.
+	var f := 708.0 * 0.95 / SettingsWindow.H
+	w.content_scale_factor = f
+	w.size = Vector2i(Vector2(SettingsWindow.W, SettingsWindow.H) * f)
+	check(w.size.x == 973, "the smaller window is %d px across" % w.size.x)
+	var room: int = SettingsWindow.W - SettingsWindow.SIDE_W - 80
+	w.pages.wide = room
+	w.rebuild()
+	check(w.overflow() == 0, "part of a pixel is not too wide: %d px" % w.overflow())
+	w.pages.wide = room + 2
+	w.rebuild()
+	check(w.overflow() > 0, "two are: %d px" % w.overflow())
 
 	w.pages = null
 	w.free()
