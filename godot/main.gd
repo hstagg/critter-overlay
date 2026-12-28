@@ -1155,21 +1155,17 @@ func _pick_special() -> String:
 func _on_gift(index: int, berries: int, item: String) -> void:
 	# The focus gifts at 25, 50, 90 and 150 minutes (economy design).
 	print("GIFT ", index, " +", berries, " ", item)
-	if _quiet() or toasts == null:
-		return
 	var mins: int = Economy.GIFTS[index][0]
 	var sub := "%d berries" % berries + (", and %s." % UI.a(Wear.item_name(item).to_lower()) if item != "" else ".")
-	toasts.show_note(Icons.berry(40), "A gift", "%d minutes at your desk" % mins, sub, "", _to_shop)
+	note_when_still(func(): toasts.show_note(Icons.berry(40), "A gift", "%d minutes at your desk" % mins, sub, "", _to_shop))
 
 
 func _on_early_gift(index: int, berries: int) -> void:
 	# A new player's first berries for the Shop (Economy.EARLY_GIFTS, D32).
 	print("EARLY GIFT ", index, " +", berries)
-	if _quiet() or toasts == null:
-		return
 	var lines := ["Your first 20 minutes", "Your first hour", "A second day with your critters", "A third day with your critters"]
-	toasts.show_note(Icons.berry(40), "A gift", lines[index] if index < lines.size() else "A gift",
-		"%s berries. Click here to spend them in the Shop." % SettingsWindow._thousands(berries), "", _to_shop)
+	note_when_still(func(): toasts.show_note(Icons.berry(40), "A gift", lines[index] if index < lines.size() else "A gift",
+		"%s berries. Click here to spend them in the Shop." % SettingsWindow._thousands(berries), "", _to_shop))
 
 
 func _to_shop() -> void:
@@ -1196,11 +1192,9 @@ func _on_welcome_back(berries: int) -> void:
 
 func _on_row_completed(sp: String, berries: int) -> void:
 	print("ROW ", sp, " +", berries)
-	if _quiet() or toasts == null:
-		return
 	var name := Collection.species_name(sp).to_lower()
-	toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Collection", "Every %s met" % name,
-		"%d berries, and a gold frame for its card." % berries, "#E3A72F")
+	note_when_still(func(): toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Collection", "Every %s met" % name,
+		"%d berries, and a gold frame for its card." % berries, "#E3A72F"))
 
 
 func _on_bond_grew(sp: String, level: int) -> void:
@@ -1279,10 +1273,11 @@ func _maybe_bring(h) -> void:
 	var got_it: bool = economy.receive_brought(item)
 	if got_it:
 		economy.add_bond(h.species, 2)
-	if got_it and not _quiet():
+	if got_it:
 		var who := Collection.a_critter(h.species, h.tier, h.critter.version)   # "a Calico kitten"
-		toasts.show_sighting(h.species, h.tier, "A present", "%s brought you something" % (who[0].to_upper() + who.substr(1)),
-			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower(), h.critter.version, _variant_of(h))
+		var from := [h.species, h.tier, h.critter.version, _variant_of(h)]      # it may have gone by then
+		note_when_still(func(): toasts.show_sighting(from[0], from[1], "A present", "%s brought you something" % (who[0].to_upper() + who.substr(1)),
+			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower(), from[2], from[3]))
 	print("BROUGHT ", h.species, " ", h.tier, " ", item)
 
 
@@ -1636,6 +1631,7 @@ func _process(delta: float) -> void:
 		economy.tick(delta, not presence.away)
 		if fixed_count <= 0 and fixed_perimeter <= 0 and build_film == "" and dragon_tour == "":
 			_arrivals(delta)
+		_tell_waiting(delta)
 		tod_in -= delta
 		if tod_in <= 0.0:
 			tod_in = 30.0
@@ -1837,8 +1833,10 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "", version := 
 	var tell := func(): toasts.show_sighting(sp, tier, text[0], text[1], text[2], version, variant)
 	if greeting != null:
 		greeting.append([tier, hosts[-1], tell])
+	elif tier == "legendary":
+		tell.call()   # once in weeks: at once
 	else:
-		tell.call()
+		note_when_still(tell)
 
 
 static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, had_legendary: bool, count: int, odds := Economy.BASE_ODDS, version := "") -> Array:
@@ -1865,8 +1863,36 @@ static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, ha
 
 func _on_rare_hour(on: bool) -> void:
 	_update_tray()
-	if on and not _quiet():
-		toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost)
+	if on:
+		note_when_still(func(): toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost))
+
+
+# --- Notes that can wait -----------------------------------------------------------
+# Three test players of three, writing a report, had a gift and a page of the
+# Behaviour Book slide in over the line they were typing: "worth stopping
+# for? no". So a note that answers nothing the player did waits for still
+# hands, and they come one at a time. With notes off (Settings > World) there
+# are none of them: "Off" left the gifts' coming.
+
+const STILL := 3.0             # s without a key or the mouse
+const STILL_AT_MOST := 120.0   # s it waits for that: some hands never rest
+const STALE := 600.0           # s after which it is old news (a long film, a long call)
+
+var can_wait := []             # [what shows it, s it has waited], oldest first
+
+func note_when_still(tell: Callable) -> void:
+	if toasts != null and settings.value("world.notes") != "off":
+		can_wait.append([tell, 0.0])
+
+
+func _tell_waiting(delta: float) -> void:
+	for w in can_wait:
+		w[1] += delta
+	can_wait = can_wait.filter(func(w): return w[1] < STALE)
+	if can_wait.is_empty() or _quiet() or not toasts.toasts.is_empty():
+		return
+	if presence.idle_s >= STILL or can_wait[0][1] >= STILL_AT_MOST:
+		can_wait.pop_front()[0].call()
 
 
 func _wear_sheet() -> void:

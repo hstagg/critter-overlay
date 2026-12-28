@@ -101,4 +101,4 @@ func _process(delta: float) -> void:
 		return
 	_since = 0.0
 	if main.settings.value("world.notes") != "off":
-		main.toasts.show_pages(pages, main.economy.book, bettered)
+		main.note_when_still(func(): main.toasts.show_pages(pages, main.economy.book, bettered))

@@ -1006,7 +1006,7 @@ func _world(body: VBoxContainer) -> void:
 	if S().tuning:
 		rarity_rows.append(_odds())
 	body.add_child(K.section("Rarity", K.card(rarity_rows + [
-		K.row("Rare sighting notes", "A small note in the corner when someone special arrives, or someone you have not met before.",
+		K.row("Notes in the corner", "When someone special arrives, or someone you have not met before, and for gifts and new pages. They wait until you stop typing. Off: only answers to what you click.",
 			K.seg(["Off", "Rare and up", "Epic and up", "Legendary"], maxi(0, notes_opts.find(S().value("world.notes"))),
 				func(i): set_value("world.notes", notes_opts[i], true))),
 	])))

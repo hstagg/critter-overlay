@@ -44,6 +44,8 @@ class Main extends Node:
 		economy.save_path = SAVE
 	func _quiet() -> bool:
 		return paused or screen_busy
+	func note_when_still(tell: Callable) -> void:
+		tell.call()
 	func _variant_of(h) -> String:
 		return h.variant
 
