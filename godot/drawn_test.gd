@@ -163,7 +163,9 @@ func _initialize() -> void:
 		for v in shapes:
 			if shapes[v] == shape:
 				version = v
-		for size in ["1.5", "2"]:
+		var sizes := ["1.5", "2"].filter(func(z): return DirAccess.dir_exists_absolute("%s/%s/x%s" % [Drawn.DIR, shape, z]))      # a build may carry one
+		check(not sizes.is_empty(), "%s: there are pictures of it" % shape)
+		for size in sizes:
 			pictures(shape, size)
 		moves(shape)
 		life(shape)
@@ -227,7 +229,8 @@ func pictures(shape: String, size: String) -> void:
 			var ends := 0
 			for i in range(0, part[1][n].strips.size(), 4):
 				ends = maxi(ends, int(part[1][n].strips[i] + part[1][n].strips[i + 1]))
-			var pack := FileAccess.open("%s/%s%s.bin" % [folder, part[0], n], FileAccess.READ)
+			var at: String = Drawn._kept(shape, part[0] + n)      # with another critter's, if theirs is the same
+			var pack := FileAccess.open("%s/%s/x%s/%s.bin" % [Drawn.DIR, at.get_slice("/", 0), size, at.get_slice("/", 1)], FileAccess.READ)
 			if pack == null or pack.get_length() != ends:
 				mixed.append(part[0] + n)
 	check(mixed.is_empty(), "%s x%s: every pack is the one its index was written for (not %s)" % [shape, size, ", ".join(mixed)])
@@ -947,7 +950,7 @@ func clothes(shape: String) -> void:
 	var h := new_one(shape, 900.0)
 	var k = h.critter
 	var ids: Array = k.info.wear.keys()
-	check(ids.all(func(i): return not k.info.wear[i].kind in ["head", "neck"] or FileAccess.file_exists("res://art/drawn/%s/hang-%s.bin" % [shape, i])), "%s: where each thing hangs" % shape)
+	check(ids.all(func(i): return not k.info.wear[i].kind in ["head", "neck"] or not Drawn.hang(shape, i).is_empty()), "%s: where each thing hangs" % shape)
 	# Dressed there and then, with no tick: the Shop's pictures of it never have one (critter_view.gd). Its puddle and its sprig are not for sale.
 	var bare := {}
 	for id in ids.filter(func(i): return Wear.ITEMS.has(i)):
@@ -979,7 +982,7 @@ func clothes(shape: String) -> void:
 	var shown := {}
 	var outside := {}
 	for w in k._things:
-		check(Drawn.hang(shape, w.id).size() == int(k.info.wear[w.id].pieces) * k.info.clips.values().reduce(func(n, c): return n + c.ticks.size(), 0) * 6 * (2 if k.info.wear[w.id].has("left") else 1),
+		check(Drawn.hang(shape, w.id).size() == int(k.info.wear[w.id].pieces) * k.info.clips.values().reduce(func(n, c): return n + c.ticks.size(), 0) * (12 if Drawn._hangs[Drawn._kept(shape, "hang-" + w.id)].packed else 24) * (2 if k.info.wear[w.id].has("left") else 1),
 			"%s %s: a place in every picture" % [shape, w.id])
 	for c in k.info.clips:
 		for way in [1, -1]:
@@ -992,15 +995,14 @@ func clothes(shape: String) -> void:
 					continue
 				for w in k._things:
 					var it: Dictionary = k.info.wear[w.id]
-					var at: int = w.from + (int((it.left if it.has("left") and way < 0 else it.at)[c]) + i) * 6
-					var hangs: PackedFloat32Array = Drawn.hang(shape, w.id)
-					var on: bool = hangs[at] >= 0.0
+					var hangs: PackedFloat32Array = Drawn.hung(shape, w.id, int(it.pieces), w.piece, int((it.left if it.has("left") and way < 0 else it.at)[c]) + i)
+					var on: bool = hangs[0] >= 0.0
 					if w.node == null:
 						shown[w.id] = shown.get(w.id, false) or k.pic.face.visible
 						continue
 					shown[w.id] = shown.get(w.id, false) or w.node.visible
 					sides[w.node.region_rect] = true
-					var place: Vector2 = Vector2(hangs[at + 1] * way * (way if it.has("left") else 1), -hangs[at + 2]) * k.unit()
+					var place: Vector2 = Vector2(hangs[1] * way * (way if it.has("left") else 1), -hangs[2]) * k.unit()
 					if on != w.node.visible or (on and (k.pic.transform * w.node.position * Vector2(way, 1)).distance_to(place) > 0.5):
 						bad["%s in %s" % [w.id, c]] = i
 					if w.node.visible:
