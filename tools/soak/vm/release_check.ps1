@@ -85,6 +85,14 @@
 #           never in the repo) redeemed on the fresh install
 #           (--redeem-file) makes it full; after a full quit and a restart
 #           the probe finds everything open
+#   tray    its tray icon is with Windows, and when Explorer is ended and has
+#           started again, the same icon is back (gui/tray.gd _keep_icon): one
+#           with another number would have lost the player's choice to keep it
+#           beside the clock. An older native DLL in the installer fails here
+#           too: the game runs without the call it lacks and says nothing. The
+#           icon's picture is not looked at (tray_test.gd, and the Admin page's
+#           tray_back). Last, because no other row should run on a taskbar that
+#           has just restarted
 #
 # tour, arrive and restore watch the screen, and are only as good as their
 # captures are many: with fewer than 10 a second, or 5 in any one look, the
@@ -302,6 +310,30 @@ public class CritterWin {
       return true;
     }, IntPtr.Zero);
     return found;
+  }
+  [StructLayout(LayoutKind.Sequential)] struct TrayIcon { public int Size; public IntPtr Window; public uint Number; public Guid Id; }
+  [DllImport("shell32.dll")] static extern int Shell_NotifyIconGetRect(ref TrayIcon icon, out RECT r);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowW(string c, string t);
+  public static string Tray(uint pid) {
+    // The numbers of the process's tray icons that Windows knows: "0" for
+    // the game's one, "none" without. Windows tells only who asks by window
+    // and number.
+    string found = "";
+    EnumWindows((h, l) => {
+      uint p; GetWindowThreadProcessId(h, out p);
+      if (p != pid) return true;
+      for (uint i = 0; i < 12; i++) {
+        var icon = new TrayIcon(); RECT r;
+        icon.Size = Marshal.SizeOf(typeof(TrayIcon)); icon.Window = h; icon.Number = i;
+        if (Shell_NotifyIconGetRect(ref icon, out r) == 0) found += (found == "" ? "" : ", ") + i;
+      }
+      return true;
+    }, IntPtr.Zero);
+    return found == "" ? "none" : found;
+  }
+  public static uint Taskbar() {
+    // The process that has the taskbar, 0 while there is none.
+    uint p = 0; GetWindowThreadProcessId(FindWindowW("Shell_TrayWnd", null), out p); return p;
   }
   public static bool Press(string title, int button) {
     // A button (6 is Yes) of a showing Windows message box whose title starts so.
@@ -908,6 +940,28 @@ try {
         $ok = $redeem.StartsWith("REDEEM ok") -and $redeem.EndsWith("edition=full") -and $closed -and $probe.Contains("edition=full studio=opens fourth=kept locks=0")
         Say "code" $ok "$(if ($redeem) { $redeem } else { 'no REDEEM line' }); quit when asked: $closed; after a restart: $(if ($probe) { $probe } else { 'no PROBE line' })"
     }
+    Stop-App
+
+    # --- tray ---------------------------------------------------------------
+    if ((AppExe) -ne "") { Start-Process (AppExe) }
+    $icon = { $a = Running | Select-Object -First 1; if ($a) { [CritterWin]::Tray([uint32]$a.Id) } else { "no copy running" } }
+    $null = Wait-Until { (& $icon) -eq "0" } 40
+    Start-Sleep -Seconds 3
+    $first = & $icon
+    $shell = [CritterWin]::Taskbar()
+    if ($shell -ne 0) { Stop-Process -Id $shell -Force }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    # Windows starts it again by itself, in a second or two.
+    $bar = { $b = [CritterWin]::Taskbar(); $b -ne 0 -and $b -ne $shell }
+    if (-not (Wait-Until $bar 15)) { Start-Process explorer.exe; $null = Wait-Until $bar 30 }
+    # A new taskbar takes no icons at first: for 4 s mostly, in some restarts
+    # for 32 (2026-12-27, 9 restarts).
+    $null = Wait-Until { (& $icon) -eq "0" } 60
+    $after = [math]::Round($sw.Elapsed.TotalSeconds)
+    Start-Sleep -Seconds 3
+    $then = & $icon
+    $ok = $shell -ne 0 -and (& $bar) -and $first -eq "0" -and $then -eq "0"
+    Say "tray" $ok "its tray icon, by number: $first; $after s after Explorer was ended$(if (-not (& $bar)) { ', which never came back' }): $then"
     Stop-App
 } catch {
     Say "script" $false "$_"
