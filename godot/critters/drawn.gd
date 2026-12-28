@@ -707,6 +707,12 @@ func tick(delta: float) -> void:
 
 # --- Which clip --------------------------------------------------------------------------
 
+func sit_still() -> void:
+	# For a picture that is drawn once and kept: awake, not in the middle of a blink.
+	cur_t = 0.0
+	_show()
+
+
 func _length(c: String) -> float:
 	return info.clips[c].len
 
