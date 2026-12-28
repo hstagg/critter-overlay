@@ -20,6 +20,7 @@ const BookPage := preload("res://gui/book_page.gd")
 const Album := preload("res://gui/book_album.gd")
 const Customs := preload("res://customs.gd")
 const Codes := preload("res://codes.gd")
+const Book := preload("res://book.gd")
 
 const REPO := "https://github.com/hstagg/critter-overlay"   # the update pages (updater.gd); moves with the repo
 const HOME := "https://critteroverlay.itch.io/critter-overlay"   # the public page: Help
@@ -540,7 +541,13 @@ func _critter(body: VBoxContainer) -> void:
 	if not met:
 		pic.material = Light.shadow(c.sil)   # not met yet: a shadow, with no colour showing through
 	well.add_child(pic)
-	head.add_child(well)
+	var side := K.vbox(10)
+	side.add_child(well)
+	if met:
+		var does := _does(sp)
+		if does != null:
+			side.add_child(does)
+	head.add_child(side)
 	var about := K.vbox(16)
 	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var names := K.vbox(4)
@@ -614,6 +621,61 @@ func _critter(body: VBoxContainer) -> void:
 
 static func _times(n: int) -> String:
 	return "Seen once" if n == 1 else ("Seen twice" if n == 2 else "Seen %d times" % n)
+
+
+func _does(sp: String) -> Button:
+	# Its own pages of the Behaviour Book, and how many of them it has done:
+	# one click from the critter. Of 27 answers from test players, none had
+	# found the Book by themselves. null when all its pages are locked.
+	var c := K.c
+	var got: Dictionary = book.seen()
+	var mine := Book.find(got, {"critter": sp}).filter(func(p): return not book._beyond(p))
+	if mine.is_empty():
+		return null
+	var done := mine.filter(func(p): return Book.did(got, p.id, sp)).size()
+	var b := Button.new()
+	b.name = "WhatItDoes"
+	b.custom_minimum_size = Vector2(220, 98)
+	b.focus_mode = Control.FOCUS_ALL
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.tooltip_text = "Open the Behaviour Book at its pages"
+	var n := K.box(c.surface, 16, c.line, 2)
+	var hv := n.duplicate()
+	hv.border_color = c.outline
+	for st in [["normal", n], ["hover", hv], ["pressed", n], ["focus", K.box(Color.TRANSPARENT, 16, c.acc_ink, 2)]]:
+		b.add_theme_stylebox_override(st[0], st[1])
+	var h := K.hbox(11)
+	var cover := SmallBook.new()
+	cover.board = book._board()
+	cover.custom_minimum_size = Vector2(33, 42)
+	cover.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(cover)
+	var v := K.vbox(3)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(UI.label("What it does", 14, c.ink, 800))
+	v.add_child(UI.label("%d of %d done" % [done, mine.size()], 13, c.ink2, 400))
+	v.add_child(K.margins(UI.bar(float(done) / mine.size(), c.track, c.accent, 5), 0, 3, 0, 3))
+	v.add_child(UI.label("In the Behaviour Book", 12, c.acc_ink, 800))
+	h.add_child(v)
+	book._lay(b, K.margins(h, 0, 13, 0, 0), 14)
+	b.pressed.connect(func():
+		w.page = "book"
+		book.open_list({"critter": sp}))
+	return b
+
+
+class SmallBook extends Control:
+	# The Book's cover (book_page.gd Cover), a few px of it: board, spine, ribbon.
+	var board := Color.BLACK
+
+	func _draw() -> void:
+		draw_style_box(UI.box(board, 4), Rect2(Vector2.ZERO, size))
+		var back := UI.box(board.darkened(0.26), 4)
+		back.corner_radius_top_right = 0
+		back.corner_radius_bottom_right = 0
+		draw_style_box(back, Rect2(0, 0, 6, size.y))
+		var x := size.x - 12.0
+		draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + 6, 0), Vector2(x + 6, 15), Vector2(x + 3, 12), Vector2(x, 15)]), Color("#F590B4"))
 
 
 func _bond(sp: String) -> Control:

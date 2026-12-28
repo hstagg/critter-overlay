@@ -790,6 +790,10 @@ func _initialize() -> void:
 		labels = texts.call()
 		check("Kitten" in labels and "Its versions" in labels and labels.count("Not yet met") == 2 and "Seen 3 times" in labels,
 			"the page shows its versions, the one met by name and the rest unseen: %s" % [labels])
+		var does: Button = w._body.find_child("WhatItDoes", true, false)
+		check(does != null and "What it does" in labels and "In the Behaviour Book" in labels, "under its picture, the way to its pages in the Book")
+		if does != null:
+			check(does.get_child(0).get_combined_minimum_size().x <= 220.0 and does.get_child(0).get_combined_minimum_size().y <= does.custom_minimum_size.y, "its words fit in it: %s" % does.get_child(0).get_combined_minimum_size())
 		var names_here: Array = controls(w._body, []).map(func(b): return name_of(b, w._body))
 		for needs in ["switch: Kitten visits your desk", "choice: How often it visits = Often", "slider: Speed", "slider: Activity",
 				"button: Hearts", "switch: Kitten pop sound", "button: Play kitten sound", "button: Reset kitten", "button: Dress up", "button: Call a kitten"]:
@@ -801,6 +805,13 @@ func _initialize() -> void:
 		await process_frame
 		w.go("critter")
 		await process_frame
+		if w._body.find_child("WhatItDoes", true, false) != null:
+			w._body.find_child("WhatItDoes", true, false).pressed.emit()
+			check(w.page == "book" and pages.book.by == {"critter": "kitten"}, "a click on it opens the Book at the kitten's: %s, %s" % [w.page, pages.book.by])
+			await process_frame
+			pages.book.by = {}
+			w.go("critter")
+			await process_frame
 		button("Collection").pressed.emit()
 		check(w.page == "collection", "Collection, at the top of the page, goes back: " + w.page)
 		await process_frame
