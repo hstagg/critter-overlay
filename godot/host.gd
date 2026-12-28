@@ -409,10 +409,12 @@ func tick(delta: float) -> void:
 				_close()
 				return
 			_step_aside()
-			if put.x != INF and critter.making_way and not clear_of.has_area():
-				y = move_toward(y, put.y, 80.0 * zoom * delta)   # back up or down to its place on the way there
 			if nap_goal.x != INF:
 				_walk_to_nap(delta)
+			elif put.x != INF and critter.making_way and not clear_of.has_area():
+				# On the way back to its place, up or down to it as well: the
+				# place may be nearer the top than a walk goes.
+				y = move_toward(y, put.y, 80.0 * zoom * delta)
 			elif kind == "roam" and critter.mode == "walk" and not critter.airborne:
 				# Drift up or down the screen in step with the walk.
 				if randf() < delta * 0.25:

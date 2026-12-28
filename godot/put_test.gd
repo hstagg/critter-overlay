@@ -107,6 +107,22 @@ func _initialize() -> void:
 	check(h.feet_on_screen().distance_to(spot) < 80.0, "moved straight down, it comes back up (%s)" % h.feet_on_screen())
 	check(slid < 45.0, "... walking, not sliding (%.0f px)" % slid)
 
+	# --- At the very edges, past where a walk goes: taken off, it comes back
+	# and stops, and does not pace up and down for ever.
+	for at: Vector2 in [Vector2(960, 60), Vector2(20, 60), Vector2(1900, 60), Vector2(20, 600), Vector2(1900, 600), Vector2(20, 1035), Vector2(1900, 1035)]:
+		carry(h, at)
+		spot = h.put
+		h.critter.position.x = 960.0 + (200.0 if at.x < 960.0 else -200.0)
+		h.y = 420.0
+		run(h, 90.0)
+		var walked := 0.0
+		for i in 2400:
+			var was: Vector2 = h.feet_on_screen()
+			h.tick(0.05)
+			walked += h.feet_on_screen().distance_to(was)
+		check(h.feet_on_screen().distance_to(spot) < 80.0 and walked < 400.0,
+			"put at %s: back there, and still (%s, %.0f px walked in two minutes)" % [spot, h.feet_on_screen(), walked])
+
 	# --- Put down in the app's own window: out of the way of it, back once the pointer has gone.
 	carry(h, Vector2(900, 600))
 	spot = h.put
