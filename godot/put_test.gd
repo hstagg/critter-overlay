@@ -96,6 +96,16 @@ func _initialize() -> void:
 	check(h.feet_on_screen().distance_to(spot) > 100.0, "knocked, it goes")
 	run(h, 90.0)
 	check(h.feet_on_screen().distance_to(spot) < 80.0, "... and comes back")
+	var slid := 0.0        # the most it went up or down in a second without walking
+	h.y = spot.y + 350.0
+	for i in 240:
+		var from: Vector2 = h.feet_on_screen()
+		run(h, 0.5)
+		var by: Vector2 = h.feet_on_screen() - from
+		if absf(by.x) < 1.0:
+			slid = maxf(slid, absf(by.y))
+	check(h.feet_on_screen().distance_to(spot) < 80.0, "moved straight down, it comes back up (%s)" % h.feet_on_screen())
+	check(slid < 45.0, "... walking, not sliding (%.0f px)" % slid)
 
 	# --- Put down in the app's own window: out of the way of it, back once the pointer has gone.
 	carry(h, Vector2(900, 600))

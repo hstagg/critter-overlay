@@ -409,7 +409,7 @@ func tick(delta: float) -> void:
 				_close()
 				return
 			_step_aside()
-			if put.x != INF and critter.making_way and _aside == put.x:
+			if put.x != INF and critter.making_way and not clear_of.has_area():
 				y = move_toward(y, put.y, 80.0 * zoom * delta)   # back up or down to its place on the way there
 			if nap_goal.x != INF:
 				_walk_to_nap(delta)
@@ -792,6 +792,11 @@ func _step_aside() -> void:
 			_send_aside(to)
 		elif put.x != INF and not clear_of.has_area() and not k.is_napping() and absf(put.x - k.position.x) > PUT_NEAR * zoom:
 			_send_aside(put.x, true)
+		elif put.x != INF and not clear_of.has_area() and not k.is_napping() and absf(put.y - y) > PUT_NEAR * zoom:
+			# Straight above or below it: a few steps in towards the middle and
+			# back, going up or down as it walks. Nobody slides up a screen.
+			var inward := signf(Rect2(main.area).get_center().x - put.x)
+			_send_aside(k.position.x + (inward if inward != 0.0 else 1.0) * 120.0 * zoom, true)
 		elif (_aside != INF or put.x != INF) and k.mode == "walk":
 			k._go_sit()   # it waits there: no wandering back in, or off from where it was put
 		return
