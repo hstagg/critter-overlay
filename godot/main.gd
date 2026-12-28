@@ -210,7 +210,7 @@ var away_flag := -1.0         # --away-after, over the setting
 var zoom_flag := false        # --zoom, over the size setting
 var focus_s := 0.0            # focus seconds this run (gathering, solo walkers)
 var next_arrival := 0.0
-var borrowed := 0.0           # s the next one comes early, owed by the one after (_next_sooner)
+var borrowed := 0.0           # s that visits have come early, owed by the ones after (_next_sooner)
 var wall_s := 0.0             # seconds this run, not paused (timer arrivals)
 var arrivals := 0             # this run, for the diagnostics
 var next_group := 0.0
@@ -1330,8 +1330,9 @@ const EMPTY_FOR := 60.0       # s of focus that a new player's empty desk stays 
 func _next_sooner() -> void:
 	# Ten minutes of nothing is where every test player gave up. So in a
 	# player's first hour, the first two times the desk empties, the next
-	# visitor comes in a minute. The time is borrowed: the one after it comes
-	# when it would have, so nobody meets more critters or earns more for it.
+	# visitor comes in a minute. The time is borrowed, and paid back over the
+	# next few visits (_arrivals), so in the end nobody meets more critters or
+	# earns more for it, and no wait is longer than one and a half.
 	var early := next_arrival - focus_s - EMPTY_FOR
 	if early > 0.0 and gather_flag <= 0.0 and settings.value("focus.mode") != "timer":
 		next_arrival -= early
@@ -1563,6 +1564,7 @@ func _on_came_back() -> void:
 		for i in mini(int(settings.value("focus.start_with")), _max_out()):
 			_arrive()
 		next_arrival = focus_s + _gather_every()
+		borrowed = 0.0
 
 
 func _run_queue(delta: float) -> void:
@@ -2798,8 +2800,9 @@ func _arrivals(delta: float) -> void:
 			next_group = wall_s + _timer_every()
 			_group()
 	elif present and focus_s >= next_arrival:
-		next_arrival = focus_s + _gather_every() + borrowed
-		borrowed = 0.0
+		var pay := minf(borrowed, _gather_every() * 0.5)   # a little at a time: all at once was 26 minutes of nothing
+		next_arrival = focus_s + _gather_every() + pay
+		borrowed -= pay
 		if hosts.size() < _max_out():
 			_arrive()
 	var solo_clock := wall_s if timer else focus_s
@@ -3459,6 +3462,7 @@ func _on_setting(key: String) -> void:
 		presence.away_after = away_flag if away_flag > 0.0 else float(settings.value("focus.nap_after_min")) * 60.0
 		if key == "focus.gather_every_min":
 			next_arrival = minf(next_arrival, focus_s + _gather_every())
+			borrowed = 0.0
 		if key == "focus.timer_every_min" or key == "focus.mode":
 			next_group = minf(next_group, wall_s + _timer_every()) if key != "focus.mode" else wall_s + _timer_every()
 		if key == "focus.solo_every_min":

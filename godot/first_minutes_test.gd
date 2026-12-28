@@ -155,8 +155,8 @@ func _pops() -> void:
 
 
 func _sooner() -> void:
-	# A new player's empty desk fills again in a minute, and the visit after
-	# that one keeps its own time: borrowed, not given.
+	# A new player's empty desk fills again in a minute. The time is borrowed,
+	# not given, and paid back a little at a time.
 	var desk := Desk.new()
 	desk.area = Rect2(0, 0, 1280, 752)
 	desk.settings = Settings.new()
@@ -170,9 +170,32 @@ func _sooner() -> void:
 	desk._next_sooner()
 	check(desk.next_arrival == 160.0 and desk.next_visit()[0] == "Next critter in 1 min", "the next one comes in a minute: %s" % desk.next_visit()[0])
 	desk._arrivals(60.0)
-	check(desk.asked.size() == 1 and is_equal_approx(desk.next_arrival, 700.0 + every), "and the one after it when it would have: at %.0f s" % desk.next_arrival)
-	desk._arrivals(700.0 + every - 160.0)
-	check(desk.asked.size() == 2 and is_equal_approx(desk.next_arrival, 700.0 + every * 2.0), "and so on: at %.0f s" % desk.next_arrival)
+	check(desk.asked.size() == 1 and is_equal_approx(desk.next_arrival, 160.0 + every * 1.5), "the one after it waits half as long again at most: at %.0f s" % desk.next_arrival)
+	desk._arrivals(every * 1.5)
+	desk._arrivals(desk.next_arrival - desk.focus_s)
+	check(desk.asked.size() == 3 and is_equal_approx(desk.focus_s, 700.0 + every * 2.0) and desk.borrowed == 0.0, "and the third comes when it would have: at %.0f s" % desk.focus_s)
+	# Somebody who pops each one after 15 s, as the first test players did.
+	desk.asked.clear()
+	desk.hosts.clear()
+	desk.focus_s = 0.0
+	desk.next_arrival = every
+	var emptied := 0
+	var last := 0.0
+	var longest := 0.0
+	var ahead := 0
+	while desk.focus_s < 7200.0:
+		var n: int = desk.asked.size()
+		if emptied < 2 and is_equal_approx(desk.focus_s - last, 15.0):
+			emptied += 1
+			desk._next_sooner()
+		desk._arrivals(1.0)
+		if desk.asked.size() > n:
+			desk.hosts.clear()
+			longest = maxf(longest, desk.focus_s - last)
+			last = desk.focus_s
+	ahead = desk.asked.size() - int(7200.0 / every)
+	check(emptied == 2 and longest <= every * 1.5 + 1.0, "emptied twice, the longest wait is %.0f s" % longest)
+	check(ahead <= 0, "and in two hours nobody has met more: %d" % ahead)
 	desk.next_arrival = desk.focus_s + 30.0
 	desk._next_sooner()
 	check(desk.next_arrival == desk.focus_s + 30.0 and desk.borrowed == 0.0, "one that is nearly here is left alone")
