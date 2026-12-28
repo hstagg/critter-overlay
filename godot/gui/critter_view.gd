@@ -190,13 +190,15 @@ static func fit(c: Node2D, holder: Node2D, floor_node: Node, w: float, h: float)
 		if r.size.x <= 0.0:
 			return
 		var k := minf(1.0, minf((w - 6.0) / r.size.x, (h - 6.0) / r.size.y))
-		if k >= 0.999 and r.position.y >= 2.0 and absf(w * 0.5 - r.get_center().x) < 2.0:
+		if k >= 0.999 and r.position.y >= 2.0 and r.end.y <= h and absf(w * 0.5 - r.get_center().x) < 2.0:
 			return
 		# Scaling is about the viewport's corner, so the centre moves with it.
 		var off := w * 0.5 - r.get_center().x * k
 		var sc: float = holder.scale.x * k
+		# A critter drawn anew has its near paws a little below the floor it stands on.
+		var under: float = (r.end.y - floor_node.floor_y * holder.scale.y) * k
 		holder.scale = Vector2(sc, sc)
-		floor_node.floor_y = (h - 4.0) / sc
+		floor_node.floor_y = (h - 4.0 - maxf(0.0, under - 3.0)) / sc
 		c.position.x += off / sc
 		c.tick(0.0)
 

@@ -188,11 +188,11 @@ func _initialize() -> void:
 # --- The files -----------------------------------------------------------------------
 
 func undrawn() -> void:
-	# A version with no new drawings yet comes as it is today, not looking like the common one.
+	# A version with no new drawings comes as the old one, not looking like the common one.
 	var was = Species.swapped.duplicate()
 	var new_script = script_of("kitten")
-	Species.swapped["kitten"] = Species.DATA.kitten.merged({"script": new_script, "undrawn": ["snow"]}, true)
-	check(Species.script_for("kitten", "snow") == Species.DATA.kitten.script, "a version that is not drawn yet is today's")
+	Species.swapped["kitten"] = Species.DATA.kitten.merged({"script": new_script}, true)
+	check(Species.script_for("kitten", "not_drawn") == Species.DATA.kitten.script, "a version that is not drawn is the old one")
 	check(Species.script_for("kitten", "calico") == new_script and Species.script_for("kitten", "") == new_script, "a version that is drawn is the new one")
 	Species.swapped = was
 

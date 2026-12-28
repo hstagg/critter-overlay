@@ -14,6 +14,8 @@ extends SceneTree
 ##   - opened again and again, it never holds more than the first time;
 ##   - opened again, the page is scrolled where it stood;
 ##   - Godot's own drawing buffers are small (BUFFER_ITEMS).
+## The critters drawn anew (critters/drawn.gd) keep files of pictures, cleaned up
+## as the dragon's are: looked at last, by themselves, where they are here.
 ## The dragon's art is not a set like the others' but sheets of frames, with a
 ## clean-up of their own (dragon.gd sweep(), called by main.gd), so it is
 ## looked at beside them.
@@ -91,8 +93,36 @@ func open(w: Window) -> void:
 	await frames()
 
 
+func anew(w: Window) -> void:
+	var Drawn = load("res://critters/drawn.gd")
+	if not Drawn.have("kitten"):
+		return
+	w.hide()
+	w._process(w.KEEP)
+	Species.redraw(true)
+	await open(w)
+	var shapes := {}
+	for k in Drawn._files:
+		shapes[k.get_slice("/", 0)] = true
+	check(shapes.size() >= Species.swapped.size(), "open, it draws every critter drawn anew: %s" % [shapes.keys()])
+	var held := mb()
+	var first := 0.0
+	for i in 5:
+		if i > 0:
+			await open(w)
+		w.hide()
+		w._process(w.KEEP)
+		Drawn.sweep(Drawn.now_s() + Drawn.RELEASE_AFTER)
+		check(Drawn._files.is_empty() and Drawn._hangs.is_empty(), "closed for a while, their pictures go: %s" % [Drawn._files.keys()])
+		if i == 0:
+			first = mb()
+			print("  their pictures: %.1f MB given back of %.1f" % [held - first, held])
+	check(mb() - first < GROWN_MB, "opened and closed four times more, it holds no more of them: %+.1f MB" % (mb() - first))
+
+
 func _initialize() -> void:
 	await process_frame
+	Species.redraw(false)      # the old drawings first: homemade critters are kept the same way
 	Customs.dir = "user://test_collection_memory_custom"   # never the player's homemade critters
 	var main := StubMain.new()
 	main.settings = Settings.new()
@@ -148,6 +178,8 @@ func _initialize() -> void:
 	await frames()
 	await open(w)
 	check(w._scroll.scroll_vertical == 300, "opened again, it is scrolled where it stood: %d" % w._scroll.scroll_vertical)
+
+	await anew(w)
 
 	var items := int(ProjectSettings.get_setting("rendering/gl_compatibility/item_buffer_size"))
 	check(items <= BUFFER_ITEMS, "the drawing buffers are small: %d items each" % items)

@@ -59,7 +59,7 @@ const CLOSE := 14.0               # px at zoom 1: near enough to where it was go
 const LOOK := "look_at_cursor"    # not a film: the head turned 7 ways across and 3 up, to pick from
 const CLIMB_RATE := 1.5           # it goes up a wall this much quicker than it was drawn, or a tall screen takes most of a minute
 
-static var size := "2"            # which folder: "1.5" or "2" times real size
+static var size := "2" if DirAccess.dir_exists_absolute("res://art/drawn/kitten/x2") else "1.5"      # which folder, times real size: a build has one of them
 static var _about := {}           # shape -> clips.json, made ready
 static var _index := {}           # "shape/x2" -> index.json
 static var _files := {}           # "shape/x2/clip" -> {bytes, colours, strips, at, over, used}
@@ -178,12 +178,14 @@ static func have(shape_id: String) -> bool:
 
 
 static func can_draw(own_file: Script, sp: String, version: String) -> bool:
-	# Whether a critter with this file for its drawings can come (species.gd script_for): not if the ones it would use are not whole.
+	# Whether a critter with this file for its drawings can come (species.gd script_for): not if the ones it would use are not whole, nor in a
+	# version that has neither a folder, nor a colouring, nor a thing it is never without.
 	var consts := own_file.get_script_constant_map()
 	var shapes: Dictionary = consts.get("SHAPES", {})
 	if consts.has("VARIANTS") and not shapes.is_empty() and not shapes.has(version):
 		return shapes.values().all(have)      # a visitor is told its colour after it is made
-	return have(shapes.get(version, sp))
+	var at: String = shapes.get(version, sp)
+	return have(at) and (version == "" or shapes.has(version) or consts.get("ALWAYS", {}).has(version) or version in about(at).looks)
 
 
 static func _list(path: String) -> Dictionary:

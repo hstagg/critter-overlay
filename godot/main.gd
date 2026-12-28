@@ -108,6 +108,7 @@ extends Node2D
 ##                      turn and does one thing to it: tickle (a rub), pop (a
 ##                      click), point (rests on it) or skip (filming; the film
 ##                      log marks visitN and the act, tickleN or popN)
+##   --old-critters     every critter as it was drawn before 3.7
 ##   --poke-demo=A,B    for filming: the pointer comes in and tickles A (a rub,
 ##                      no button), then clicks B to pop it
 ##   --shop-demo=A,B    with --open=shop:SPECIES: tries on and buys each item
@@ -332,6 +333,8 @@ func _ready() -> void:
 	add_child(win_pool)
 	presence = Presence.new()
 	Customs.full_fn = full            # free keeps 3 homemade critters (step 3)
+	if "--old-critters" in OS.get_cmdline_user_args():
+		Species.redraw(false)
 	# From source, or the admin build. Asked of the build too: an exported game
 	# that has no res://admin.gd inside looks for one in the folder it runs in.
 	if (OS.has_feature("admin") or not OS.has_feature("template")) and ResourceLoader.exists(ADMIN_SCRIPT):

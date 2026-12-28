@@ -44,7 +44,7 @@ func engine_rect(c: Node2D) -> Rect2:
 	for s in c._sprites:
 		if not s.is_visible_in_tree():
 			continue
-		var ink: Rect2 = s.texture.get_meta("ink")
+		var ink: Rect2 = s.texture.get_meta("ink", Rect2(Vector2.ZERO, s.get_rect().size))      # a drawn critter's picture is cut to its ink
 		if ink.size == Vector2.ZERO:
 			continue
 		var g: Rect2 = s.get_global_transform() * Rect2(s.get_rect().position + ink.position, ink.size)

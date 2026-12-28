@@ -53,11 +53,12 @@ func forget() -> void:
 
 func swap(sp: String):
 	var new = load("res://critters/%s_drawn.gd" % sp)
-	Species.swapped[sp] = Species.DATA[sp].merged({"script": new, "undrawn": []}, true)
+	Species.swapped[sp] = Species.DATA[sp].merged({"script": new}, true)
 	return new
 
 
 func _initialize() -> void:
+	Species.redraw(false)      # those of this test only
 	Drawn = load("res://critters/drawn.gd")
 	clear(STORE)      # what a run before this one left
 	Drawn.DIR = STORE
