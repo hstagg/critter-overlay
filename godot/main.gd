@@ -75,7 +75,7 @@ extends Node2D
 ##   --report-url=URL   send reports to URL, not the relay (testing)
 ##   --report-test=send when the crash report opens, press Send by itself;
 ##                      =manual opens Report a problem and sends it (testing)
-##   --boot-fail        end start-up early, as a fault in it would (testing
+##   --boot-fail        end start-up early (testing
 ##                      the start-up check, _boot_check: the app should say
 ##                      BOOT FAILED and close; no message box in this test)
 ##   --crash-test       crash on purpose six seconds in (testing the crash
@@ -489,7 +489,7 @@ func _ready() -> void:
 			selftest = true
 
 	if boot_fail:
-		return   # as a fault here would end _ready: nothing built yet
+		return   # nothing built yet
 	if selftest:
 		booted = true   # its own way out
 		presence.free()
@@ -3478,12 +3478,13 @@ func diagnostics() -> String:
 
 
 func _boot_check() -> void:
-	# Called once _ready has ended. A fault in a player build ends the
-	# function it is in without a word and the app carries on: a fault in
-	# _ready left a running app with no tray icon, holding the "only copy"
-	# lock, so starting it again did nothing either, for ever. If _ready did
-	# not get as far as a working app, say so and end. Nothing is saved: what
-	# is in memory is half built.
+	# Called once _ready has ended. One that ended too soon left a running app
+	# with no tray icon, holding the "only copy" lock, so starting it again did
+	# nothing either, for ever. If _ready did not get as far as a working app,
+	# say so and end. Nothing is saved: what is in memory is half built.
+	# A fault ends _ready in a run from source only. A player's build usually
+	# goes on to the next line without a word (--fault-test shows it), so this
+	# does not see one there: the release check's scripts row looks for them.
 	if booted:
 		return
 	print("BOOT FAILED: start-up ended early; closing")
