@@ -426,9 +426,9 @@ func _build() -> void:
 	m.shader = Shade
 	pic.body.material = m
 	pic.over.material = m
+	wear([])
 	head = Node2D.new()       # what aura.gd hangs the crown from
 	add_child(head)
-	wear([])
 
 
 func setup(world_ref: Node, x: float, face: int, start_mode: String) -> void:
@@ -473,6 +473,8 @@ func wear(items: Array, _dyes: Dictionary = {}) -> void:
 	_sprites.assign([pic.body] + _things.filter(func(w): return w.node != null).map(func(w): return w.node))
 	_strips = {}
 	_shown = []
+	if head != null:         # it is out already: dressed there and then, as a still picture (the Shop's tiles) never ticks
+		_show()
 
 
 var _things := []             # what it wears, piece by piece: {id, from: where in hang(), node: its sprite, or null for glasses}

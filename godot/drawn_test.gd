@@ -14,6 +14,7 @@ extends SceneTree
 
 const Species := preload("res://species.gd")
 const Pairs := preload("res://pairs.gd")
+const Wear := preload("res://wear.gd")
 
 const PERKS := ["dance", "fly", "celebrate"]
 const DT := 1.0 / 30.0
@@ -927,6 +928,13 @@ func clothes(shape: String) -> void:
 	var k = h.critter
 	var ids: Array = k.info.wear.keys()
 	check(ids.all(func(i): return not k.info.wear[i].kind in ["head", "neck"] or FileAccess.file_exists("res://art/drawn/%s/hang-%s.bin" % [shape, i])), "%s: where each thing hangs" % shape)
+	# Dressed there and then, with no tick: the Shop's pictures of it never have one (critter_view.gd). Its puddle and its sprig are not for sale.
+	var bare := {}
+	for id in ids.filter(func(i): return Wear.ITEMS.has(i)):
+		k.wear([id])
+		if not (k.pic.face.visible if k.info.wear[id].kind == "face" else k._things.any(func(w): return w.id == id and w.node.visible and w.node.region_rect.has_area())):
+			bare[id] = true
+	check(bare.is_empty(), "%s: a thing is on it as soon as it is put on (not %s)" % [shape, bare.keys()])
 	k.wear(ids + ["wings"])
 	var bad := {}
 	var sides := {}
