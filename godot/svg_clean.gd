@@ -21,7 +21,7 @@ const MAX_BYTES := 2 * 1024 * 1024
 const MAX_ELEMENTS := 4000
 const MAX_SHOWN := 10000             # with every <use> counted for all it repeats
 const MAX_DEEP := 200                # groups in groups, and a <use> of a <use>
-const BLURRED := 25                  # a blurred shape counts for this many more: it takes that much longer
+const BLURRED := 25                  # each blur on a shape counts for this many more: it takes that much longer
 
 const UNITS := {"in": 96.0, "cm": 37.8, "mm": 3.78, "pt": 1.34, "pc": 16.0}   # px in one
 
@@ -186,7 +186,7 @@ static func parse(text: String) -> Dictionary:
 		out.error = "That file isn't an SVG drawing."
 	if out.root != null and _shown(out.root, ids, {}, 0) > MAX_SHOWN:
 		out.error = "That drawing repeats its shapes too often, or its groups are too deep."
-	elif out.root != null and text.contains("feGaussianBlur") and not _blur(out.root, ids, 1.0, _sheet_grows(out.root)) <= _side(out.root):
+	elif out.root != null and text.contains("feGaussianBlur") and not _blur(out.root, ids, 1.0, _sheet_grows(out.root)) <= _sides(out.root)[0]:
 		out.error = "That drawing has a blur bigger than the drawing itself."
 	return out
 
@@ -200,8 +200,9 @@ static func _shown(n: Dictionary, ids: Dictionary, known: Dictionary, deep: int)
 	if deep > MAX_DEEP:
 		return MAX_SHOWN + 1
 	var sum := 1 + (str(n.attrs.get("d", "")).length() + str(n.attrs.get("points", "")).length()) / 1000
-	if not _linked(n, ["filter"]).is_empty():
-		sum += BLURRED
+	for name in _linked(n, ["filter"]):
+		for f in ids.get(name, []):
+			sum += BLURRED * maxi(1, f.kids.size())   # each blur in it is drawn
 	for k in n.kids:
 		sum += _shown(k, ids, known, deep + 1)
 		if sum > MAX_SHOWN:
@@ -247,10 +248,10 @@ static func _blur(n: Dictionary, ids: Dictionary, grown: float, sheet: bool) -> 
 	for name in _linked(n, ["filter"]):
 		for f in ids.get(name, []):
 			for k in f.kids:
-				var s := str(k.attrs.get("stdDeviation", "0")).replace(",", " ").strip_edges().get_slice(" ", 0)
-				if not s.is_valid_float() or (sheet and s.to_float() != 0.0):
+				var v := _numbers(str(k.attrs.get("stdDeviation", "0")))   # across, and down
+				if v.is_empty() or (sheet and v.max() > 0.0):
 					return INF
-				most = maxf(most, absf(s.to_float()) * grown if s.to_float() != 0.0 else 0.0)
+				most = maxf(most, v.max() * grown if v.max() > 0.0 else 0.0)
 	for k in n.kids:
 		most = maxf(most, _blur(k, ids, grown, sheet))
 	for name in _brings(n):
@@ -263,10 +264,17 @@ static func _grows(transform: String) -> float:
 	# How many times bigger it makes what is in it, at most.
 	var by := 1.0
 	for m in RegEx.create_from_string("(matrix|scale|skewX|skewY)\\s*\\(([^)]*)").search_all(transform):
-		var v := RegEx.create_from_string("[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?").search_all(m.get_string(2)).map(func(x): return absf(x.get_string().to_float()))
+		var v := _numbers(m.get_string(2))
 		if not v.is_empty():
 			by *= 1.0 + absf(tan(deg_to_rad(v[0]))) if m.get_string(1).begins_with("skew") else v.slice(0, 4).max()
 	return by
+
+
+static func _numbers(text: String) -> Array:
+	# Every number in it, without its sign: they needn't have spaces between
+	# them. Godot takes "inf" and "nan" for numbers too.
+	return RegEx.create_from_string("(?i)inf|nan|(\\d+\\.?\\d*|\\.\\d+)(e[-+]?\\d+)?").search_all(text).map(
+		func(x): return INF if x.get_string()[0].to_lower() in ["i", "n"] else x.get_string().to_float())
 
 
 static func _sheet_grows(root: Dictionary) -> bool:
@@ -279,15 +287,24 @@ static func pixels(root: Dictionary) -> float:
 	# The longer side it says it has, in pixels.
 	var most := 1.0
 	for k in ["width", "height"]:
-		var v := str(root.attrs.get(k, "100%")).strip_edges().to_lower()
-		most = maxf(most, absf(v.to_float()) * (_side(root) / 100.0 if v.ends_with("%") else UNITS.get(v.right(2), 1.0)))
+		var said := str(root.attrs.get(k, "100%")).to_lower()
+		var by := 1.0
+		for u in UNITS:
+			if said.contains(u):   # anywhere in it, as Godot looks
+				by = maxf(by, UNITS[u])
+		if said.contains("%"):
+			by = maxf(by, _sides(root)[1] / 100.0)
+		for v in _numbers(said).slice(0, 1):
+			most = maxf(most, v * by)
 	return most
 
 
-static func _side(root: Dictionary) -> float:
-	# The longer side of the drawing, in its own units.
-	var v := str(root.attrs.get("viewBox", "")).replace(",", " ").split_floats(" ", false)
-	return maxf(v[2], v[3]) if v.size() == 4 else maxf(str(root.attrs.get("width", "300")).to_float(), str(root.attrs.get("height", "280")).to_float())
+static func _sides(root: Dictionary) -> Array:
+	# The drawing's shorter and longer side, in its own units.
+	var v := _numbers(str(root.attrs.get("viewBox", ""))).slice(2, 4)
+	if v.size() < 2:
+		v = (_numbers(str(root.attrs.get("width", "300"))) + [300.0]).slice(0, 1) + (_numbers(str(root.attrs.get("height", "280"))) + [280.0]).slice(0, 1)
+	return [v.min(), v.max()] if v.max() < INF else [0.0, INF]
 
 
 static func _name(v: String) -> String:

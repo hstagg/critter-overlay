@@ -133,23 +133,30 @@ func _init() -> void:
 		check(Clean.clean(blurred.call("4", inner)).error.contains("blur"), "nor may what is around it make a blur of 4 that strong: %s" % inner)
 	check(Clean.clean(blurred.call("4", soft, HEAD.replace("0 0 300 280", "0 0 0.3 0.28"))).error.contains("blur"), "or the frame it is drawn in")
 	check(Clean.clean(blurred.call("40", soft, HEAD.replace("0 0 300 280", "0 0 3000 2800"))).error == "", "a big drawing may have a big one")
-	check(Clean.clean(blurred.call("4px", soft)).error.contains("blur"), "a strength that is no number is refused")
+	for two in ["0 1e6", "4,1e6", "4 1e6", "4 inf"]:
+		check(Clean.clean(blurred.call(two, soft)).error.contains("blur"), "either of its two strengths counts: %s" % two)
+	check(Clean.clean(blurred.call("lots", soft)).error.contains("blur"), "a strength that is no number is refused")
+	for thin in ["150 0 0.3 280", "0 139 300 0.28"]:
+		check(Clean.clean(blurred.call("4", soft, HEAD.replace("0 0 300 280", thin))).error.contains("blur"), "a long thin frame is measured by its shorter side: %s" % thin)
 	check(Clean.clean(blurred.call("4", soft.repeat(300))).error == "", "300 blurred shapes are fine")
 	check(Clean.clean(blurred.call("4", soft.repeat(500))).error.contains("repeats"), "500 are too many")
+	for n in [3, 500]:
+		var heap: String = '4"/><feGaussianBlur stdDeviation="'.repeat(n - 1) + "4"
+		check(Clean.clean(blurred.call(heap, soft)).error.contains("repeats") == (n == 500), "and so are 500 on one shape, but not 3 (%d)" % n)
 	# A drawing says how big it is, and is drawn no bigger than is any use.
 	var at := "user://svg_clean_test.svg"
 	var sizes := {}
-	for w in ["300", "1200", "15000", "1e9", "200in", "100%", "900000%"]:
+	for w in ["300", "1200", "15000", "1e9", "inf", "200in", " 200inx", "100%", "900000%", "tabs"]:
 		var f := FileAccess.open(at, FileAccess.WRITE)
-		f.store_string(HEAD.replace('width="300" height="280"', 'width="%s" height="%s"' % [w, w]) + DOT + "</svg>")
+		f.store_string((HEAD.replace('width="300" height="280"', 'width="%s" height="%s"' % [w, w]) if w != "tabs" else HEAD.replace("0 0 300 280", "0\t0\n15000\t14000").replace('width="300" height="280"', "")) + DOT + "</svg>")
 		f.close()
 		var img: Image = KitData._read(at)
 		sizes[w] = img.get_size() if img != null else Vector2i.ZERO
 	DirAccess.remove_absolute(at)
 	check(sizes["300"].x == 225 and sizes["1200"].x == 900 and sizes["100%"].x == 225, "a drawing of 300 or 1,200 is drawn as it says (%s)" % sizes)
-	for w in ["15000", "200in", "900000%"]:
+	for w in ["15000", "200in", " 200inx", "900000%", "tabs"]:
 		check(sizes[w].x <= 1100 and sizes[w].x > 900, "one of %s is not (%s)" % [w, sizes[w]])
-	check(sizes["1e9"] == Vector2i.ZERO, "one of a billion isn't drawn at all")   # Godot refuses to make it that much smaller
+	check(sizes["1e9"] == Vector2i.ZERO and sizes["inf"] == Vector2i.ZERO, "one of a billion isn't drawn at all")   # Godot refuses to make it that much smaller
 	var big := HEAD + "<!--" + "x".repeat(10 * 1024 * 1024) + "--></svg>"
 	check(Clean.clean(big).error.contains("2 MB"), "10 MB is refused")
 	check(Clean.clean("<html><body>hi</body></html>").error != "", "not an SVG is refused")
