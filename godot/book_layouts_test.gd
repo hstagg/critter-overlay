@@ -92,6 +92,7 @@ func _initialize() -> void:
 	w.main = game
 	w.pages = Pages.new(w)
 	root.add_child(w)
+	w._closed = -INF   # never shown, and a slow PC takes over a minute: the page is not let go (settings_window.gd KEEP)
 	check(Admin.BOOK_LAYOUTS[0][1] == w.pages.book.get_script().resource_path, "Admin's first layout is the one the game starts with")
 	for size in [0, 400]:
 		if size > 0:

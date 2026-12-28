@@ -277,6 +277,7 @@ func _initialize() -> void:
 	book = load("res://gui/book_page.gd").new(w)   # the pages and the list themselves; the album over them is book_layouts_test.gd's
 	w.pages.book = book
 	root.add_child(w)
+	w._closed = -INF   # never shown, and a slow PC takes over a minute: the page is not let go (settings_window.gd KEEP)
 
 	# The way in: a tab of the Collection, both ways.
 	w.go("collection")
@@ -387,7 +388,7 @@ func _initialize() -> void:
 	press("Not seen")
 	check(book.id != "pair:near_miss" and list_rows() == Book.find(eco.book, {"critter": "rabbit", "seen": "not"}).size(), "and the rest")
 	check(book._heading("tricks").ends_with("%d to see" % part.size()), "its chapters count what is in the list: " + book._heading("tricks"))
-	check(says("Rarer critters leave better stamps, up to ") and says("How to see it"), "an unseen page says the best stamp it can have")
+	check(says("Seeing it earns a stamp: the rarer the critter, the better, up to ") and says("How to see it"), "an unseen page says the best stamp it can have")
 	press("Contents")
 	check(press("Rare  1") and list_rows() == 1, "by its stamp")
 	press("Contents")

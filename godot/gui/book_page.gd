@@ -1330,7 +1330,7 @@ func _better(p: Dictionary, e: Dictionary) -> Array:
 	return [up, next if next != "" else "This is the best stamp it can have.", next == ""]
 
 
-const NO_TIERS := "Rarer critters leave better stamps. None come while Rarity tiers are off, in Settings, World."
+const NO_TIERS := "Seeing it earns a stamp. Better ones come when Rarity tiers are on, in Settings, World."
 
 
 func _such_as(p: Dictionary, tier: String) -> String:
@@ -1376,7 +1376,7 @@ func _unfound(v: VBoxContainer, p: Dictionary) -> void:
 
 func _stamp_to_come(p: Dictionary) -> Control:
 	var top: String = Book.rungs(p)[-1]
-	var says := "Rarer critters leave better stamps, up to %s." % top.capitalize()
+	var says := "Seeing it earns a stamp: the rarer the critter, the better, up to %s." % top.capitalize()
 	if Book.rungs(p).size() == 1:
 		says = "Always %s stamp." % UI.a(top.capitalize())
 		for side in p.who:
