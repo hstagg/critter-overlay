@@ -1165,7 +1165,7 @@ func _on_early_gift(index: int, berries: int) -> void:
 	print("EARLY GIFT ", index, " +", berries)
 	var lines := ["Your first 20 minutes", "Your first hour", "A second day with your critters", "A third day with your critters"]
 	note_when_free(func(): toasts.show_note(Icons.berry(40), "A gift", lines[index] if index < lines.size() else "A gift",
-		"%s berries. Click here to spend them in the Shop." % SettingsWindow._thousands(berries), "", _to_shop))
+		"%s berries. Click here to spend them in the Shop." % SettingsWindow._thousands(berries), "", _to_shop), false, true)
 
 
 func _to_shop() -> void:
@@ -1837,7 +1837,16 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "", version := 
 	elif tier == "legendary":
 		tell.call()   # once in weeks: at once
 	else:
-		note_when_free(tell, true)
+		note_when_free(func():
+			if not _out(sp, tier, version):   # it has gone home by now: only a first meeting is still news
+				if not first:
+					return
+				text[1] = text[1].replace("has arrived", "came by")
+			tell.call(), true)
+
+
+func _out(sp: String, tier: String, version: String) -> bool:
+	return hosts.any(func(h): return h.species == sp and h.tier == tier and h.critter.version == version and h.state != "popping" and not h.leaving)
 
 
 static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, had_legendary: bool, count: int, odds := Economy.BASE_ODDS, version := "") -> Array:
@@ -1889,12 +1898,13 @@ var _since_note := INF
 var _since_back := INF
 
 
-func note_when_free(tell: Callable, special := false) -> void:
+func note_when_free(tell: Callable, special := false, keeps := false) -> void:
 	# `special`: the notes the player chose by rarity (Settings > App). Gifts
 	# and the like come with "All" only: with Epic or Legendary chosen, nobody
-	# could say whether they would.
+	# could say whether they would. `keeps`: never old news (a new player's
+	# first gifts, which show the way to the Shop).
 	if toasts != null and settings.value("world.notes") in (["rare", "epic", "legendary"] if special else ["rare"]):
-		can_wait.append([tell, 0.0])
+		can_wait.append([tell, -INF if keeps else 0.0])
 
 
 func _in_the_app() -> bool:
@@ -1913,7 +1923,8 @@ func _tell_waiting(delta: float) -> void:
 		return
 	if _since_back < 20.0 or _in_the_app():
 		_since_note = 0.0
-		can_wait.pop_front()[0].call()
+		while not can_wait.is_empty() and toasts.toasts.is_empty():   # one that is no longer true says nothing: the next
+			can_wait.pop_front()[0].call()
 
 
 func _wear_sheet() -> void:

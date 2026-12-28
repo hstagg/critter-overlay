@@ -12,7 +12,9 @@ extends "res://first_minutes_test.gd"
 ##   - with nobody there they keep;
 ##   - a Legendary, and what Spawn now brings, are told at once;
 ##   - a full-screen film or a pause holds them, and old news is dropped;
-##   - Rare Hour is not told of once it is over;
+##   - Rare Hour is not told of once it is over, nor a visitor who has gone
+##     home, unless it was the first of its kind ("came by");
+##   - a new player's first gifts are never old news;
 ##   - with Epic or Legendary chosen no gift's comes, and with Off none at all.
 ## Run: godot --headless --path godot --script res://notes_wait_test.gd
 
@@ -28,6 +30,19 @@ class AtDesk extends Desk:
 		pass
 
 
+class Guest:   # somebody out on the desk
+	var species := ""
+	var tier := ""
+	var state := "live"
+	var leaving := false
+	var critter := {"version": ""}
+	func _init(sp: String, t: String) -> void:
+		species = sp
+		tier = t
+	func cancel_nap() -> void:
+		pass
+
+
 func _initialize() -> void:
 	var desk := AtDesk.new()
 	desk.area = Rect2(0, 0, 1280, 752)
@@ -37,6 +52,7 @@ func _initialize() -> void:
 	desk.economy.rare_hour_start = Time.get_time_dict_from_system().hour
 	desk.settings = Settings.new()
 	desk.presence = Here.new()
+	desk.hosts = [Guest.new("panda", "rare"), Guest.new("otter", "epic")]
 	desk.toasts = Toasts.new()
 	root.add_child(desk)
 	desk.add_child(desk.toasts)
@@ -117,6 +133,30 @@ func _initialize() -> void:
 	desk.economy.rare_hour_start = posmod(desk.economy.rare_hour_start + 5, 24)
 	pass_time.call(5.0)
 	check(up.call().is_empty() and desk.can_wait.is_empty(), "Rare Hour is not told of once it is over")
+
+	# --- A visitor who has gone home, and a new player's first gifts.
+	pass_time.call(Main.NOTE_GAP)
+	desk.app = false
+	desk._announce("otter", "epic", false)          # the first Epic otter
+	desk._announce("otter", "epic", false)          # and the second
+	desk._on_early_gift(1, 500)
+	desk.hosts[1].leaving = true
+	pass_time.call(60.0)
+	desk.app = true
+	pass_time.call(1.0)
+	check(up.call().size() == 1 and "otter came by" in up.call()[0] and "Your first" in up.call()[0], "a first meeting is told after it has gone home: %s" % [up.call()])
+	clear.call()
+	desk.app = false
+	pass_time.call(Main.STALE * 3.0)
+	desk.app = true
+	pass_time.call(1.0)
+	check(up.call().size() == 1 and "500 berries" in up.call()[0], "a new player's first gifts are never old news: %s" % [up.call()])
+	clear.call()
+	desk._announce("otter", "epic", false)
+	desk._on_gift(1, 30, "")
+	pass_time.call(Main.NOTE_GAP)
+	check(up.call().size() == 1 and "50 minutes" in up.call()[0] and desk.can_wait.is_empty(), "one who has gone says nothing, and the next is told instead: %s" % [up.call()])
+	clear.call()
 
 	# --- Fewer, and none.
 	for notes in ["epic", "legendary", "off"]:
