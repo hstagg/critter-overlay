@@ -242,14 +242,19 @@ func _take_picture() -> void:
 	if img == null:
 		return   # nothing to read back: it stays the view it is
 	var tex := _keep(_key, img)
-	var parent := get_parent()
-	if parent == null:
-		return
-	var pic := _still_of(tex, custom_minimum_size)
-	pic.modulate = modulate   # what the view was given is its picture's:
-	pic.material = material   # a shadow (light.gd shadow()), for a critter not yet met
-	parent.add_child(pic)
-	parent.move_child(pic, get_index())
+	if get_parent() != null:
+		_give_place(_still_of(tex, custom_minimum_size))
+
+
+func _give_place(pic: Control) -> void:
+	# What the view was given is its picture's: a shadow (light.gd shadow())
+	# for a critter not yet met, and where it stands. Without that the Behaviour
+	# Book's row of faces sat 4 px to the right until the page was turned.
+	pic.modulate = modulate
+	pic.material = material
+	get_parent().add_child(pic)
+	get_parent().move_child(pic, get_index())
+	pic.position = position
 	queue_free()
 
 
