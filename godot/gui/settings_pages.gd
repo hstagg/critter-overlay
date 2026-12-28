@@ -1943,14 +1943,18 @@ func _edition_section() -> Control:
 	d.custom_minimum_size.x = 280
 	t.add_child(d)
 	if which != "free":
+		var list := K.vbox(6)
 		for has in FULL_HAS:
 			var r := K.hbox(8)
-			var tick := TextureRect.new()
-			tick.texture = Icons.line("check", 14, c.acc_ink)
-			tick.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			var tick := UI.icon(Icons.line("check", 14, c.acc_ink))
+			tick.size_flags_vertical = Control.SIZE_SHRINK_BEGIN   # by the first line, when there are two
+			tick.custom_minimum_size.y = 19
 			r.add_child(tick)
-			r.add_child(UI.wrap(has, 13, c.ink, 260))
-			t.add_child(r)
+			var says := UI.wrap(has, 13, c.ink, 260)
+			says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			r.add_child(says)
+			list.add_child(r)
+		t.add_child(K.margins(list, 0, 6, 0, 0))
 	row.add_child(t)
 	if which == "free":
 		var b := K.button("Buy it on itch.io", "bp", "", true, func(): OS.shell_open(BUY))
