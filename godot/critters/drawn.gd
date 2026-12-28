@@ -25,7 +25,7 @@ extends "res://critters/critter.gd"
 ## else in this file is to be built on (design/studio/kit.md, "Into the game": version 1, frozen 25 December 2026).
 
 const FORMAT := 1                 # of the files in art/drawn (kit_export.py). Another is not read
-const DIR := "res://art/drawn"
+static var DIR := "res://art/drawn"      # drawn_whole_test.gd reads damaged ones from a folder of its own
 const Shade := preload("res://critters/drawn.gdshader")
 const RELEASE_AFTER := 60.0
 static var strip_for := 5.0      # s an unpacked strip is kept after it was last shown: longer than any rest takes to come round
@@ -61,7 +61,8 @@ static var _about := {}           # shape -> clips.json, made ready
 static var _index := {}           # "shape/x2" -> index.json
 static var _files := {}           # "shape/x2/clip" -> {bytes, colours, strips, at, over, used}
 static var stand_in := {}         # shape -> another folder shown in its place (the Admin page: the old heads beside the new)
-static var _hangs := {}           # "shape/hang-beanie" -> where it hangs in every picture
+static var _hangs := {}           # "shape/hang-beanie" -> {at: where it hangs in every picture, used}
+static var _whole := {}           # "shape/x2" -> have()
 static var _swept := 0.0
 static var _strips_at := 0.0
 static var unpacked := [0, 0, 0]  # strips, microseconds in all, the longest: the Admin page's line
@@ -163,15 +164,46 @@ func way_out(b: String) -> String:
 # --- The drawings -----------------------------------------------------------------
 
 static func have(shape_id: String) -> bool:
-	return FileAccess.file_exists("%s/%s/clips.json" % [DIR, shape_id])
+	# Its drawings are there and whole: both lists can be read, and the second has a row for every clip in the first. Looked at once.
+	# Nothing else here may be asked of a shape that is not: a player's build does not stop at a script error, it crashes.
+	var folder := "%s/x%s" % [shape_id, size]
+	if not _whole.has(folder):
+		var d := about(shape_id)
+		var rows := index(folder)
+		_whole[folder] = not d.is_empty() and rows.get("wear") is Dictionary and rows.get("clips") is Dictionary and rows.clips.has_all(d.clips.keys())
+	return _whole[folder]
+
+
+static func can_draw(own_file: Script, sp: String, version: String) -> bool:
+	# Whether a critter with this file for its drawings can come (species.gd script_for): not if the ones it would use are not whole.
+	var consts := own_file.get_script_constant_map()
+	var shapes: Dictionary = consts.get("SHAPES", {})
+	if consts.has("VARIANTS") and not shapes.is_empty() and not shapes.has(version):
+		return shapes.values().all(have)      # a visitor is told its colour after it is made
+	return have(shapes.get(version, sp))
+
+
+static func _list(path: String) -> Dictionary:
+	# One of the exporter's lists, or nothing if it is missing or damaged.
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	return d if d is Dictionary else {}
+
+
+static func index(folder: String) -> Dictionary:
+	if not _index.has(folder):
+		_index[folder] = _list("%s/%s/index.json" % [DIR, folder])
+	return _index[folder]
 
 
 static func about(shape_id: String) -> Dictionary:
 	if _about.has(shape_id):
 		return _about[shape_id]
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s/clips.json" % [DIR, shape_id]))
+	var d := _list("%s/%s/clips.json" % [DIR, shape_id])
 	if int(d.get("format", 0)) != FORMAT:
-		push_error("%s is in another format: export it again" % shape_id)
+		if not d.is_empty():
+			push_error("%s is in another format: export it again" % shape_id)
+		_about[shape_id] = {}
+		return {}
 	for c in d.clips:
 		var q: Dictionary = d.clips[c]
 		var ends := PackedFloat32Array()
@@ -229,9 +261,7 @@ static func file(shape_id: String, name: String) -> Dictionary:
 	if _files.has(key):
 		_files[key].used = now_s()
 		return _files[key]
-	if not _index.has(folder):
-		_index[folder] = JSON.parse_string(FileAccess.get_file_as_string("%s/%s/index.json" % [DIR, folder]))
-	var row: Dictionary = _index[folder].wear.get(name.trim_prefix("wear-"), {}) if name.begins_with("wear-") else _index[folder].clips.get(name, {})
+	var row: Dictionary = index(folder).wear.get(name.trim_prefix("wear-"), {}) if name.begins_with("wear-") else index(folder).clips.get(name, {})
 	if row.is_empty():
 		return {}
 	var f := {"bytes": FileAccess.get_file_as_bytes("%s/%s.bin" % [DIR, key]), "strips": PackedInt32Array(row.strips), "used": now_s(), "up": {}}
@@ -251,8 +281,9 @@ static func hang(shape_id: String, item: String) -> PackedFloat32Array:
 	var key := shape_id + "/hang-" + item
 	if not _hangs.has(key):
 		var z := FileAccess.get_file_as_bytes("%s/%s.bin" % [DIR, key])
-		_hangs[key] = z.decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE).to_float32_array()
-	return _hangs[key]
+		_hangs[key] = {"at": z.decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE).to_float32_array()}
+	_hangs[key].used = now_s()
+	return _hangs[key].at
 
 
 static func strip(f: Dictionary, n: int) -> ImageTexture:
@@ -285,9 +316,10 @@ static func sweep(now: float) -> void:
 	if absf(now - _swept) < 5.0:
 		return
 	_swept = now
-	for key in _files.keys():
-		if now - _files[key].used >= RELEASE_AFTER:
-			_files.erase(key)
+	for held in [_files, _hangs]:
+		for key in held.keys():
+			if now - held[key].used >= RELEASE_AFTER:
+				held.erase(key)
 
 
 class Pic extends Node2D:
@@ -426,11 +458,11 @@ func wear(items: Array, _dyes: Dictionary = {}) -> void:
 	_things = []
 	var kept: Dictionary = own("ALWAYS", {})
 	for id in worn + kept.get("", []) + (kept.get(kind(), []) if kind() != "" else []):
-		if not info.wear.has(id):
+		var at := hang(shape, id) if info.wear.has(id) else PackedFloat32Array()
+		if at.is_empty():        # not drawn for it, or the list of where it hangs is damaged
 			continue
-		var at := hang(shape, id)
 		for piece in int(info.wear[id].pieces):
-			var w := {"id": id, "at": at, "from": piece * at.size() / int(info.wear[id].pieces), "node": null}
+			var w := {"id": id, "from": piece * at.size() / int(info.wear[id].pieces), "node": null}
 			if info.wear[id].kind != "face":
 				w.node = Sprite2D.new()
 				Pic.ready_sprite(w.node)
@@ -443,7 +475,7 @@ func wear(items: Array, _dyes: Dictionary = {}) -> void:
 	_shown = []
 
 
-var _things := []             # what it wears, piece by piece: {id, at: hang(), from: where in that, node: its sprite, or null for glasses}
+var _things := []             # what it wears, piece by piece: {id, from: where in hang(), node: its sprite, or null for glasses}
 
 
 # --- What it does (critter.gd decides; this is how it differs) ------------------------------
@@ -1246,23 +1278,24 @@ func _dress(w: Dictionary, c: Dictionary, f: int) -> void:
 	# A thing worn, or one piece of it, where the exporter says it hangs in this picture.
 	var it: Dictionary = info.wear[w.id]
 	var turned: bool = it.has("left") and _left()         # not the same left and right: mirrored back
+	var at := hang(shape, w.id)
 	var i: int = w.from + (int((it.left if turned else it.at)[cur]) + f) * 6
 	var u := float(info.px) * float(size)                 # its units -> the pictures' pixels
 	var h: PackedFloat32Array = c.head.slice(f * 7, f * 7 + 7)
 	if w.node == null:
-		if w.at[i] >= 0.0:
+		if at[i] >= 0.0:
 			_glasses(it, c.eyes.slice(f * 6, f * 6 + 6), h, u)
 		return
 	var s: Sprite2D = w.node
 	var d := file(shape, "wear-" + w.id)
-	var n := int(w.at[i])
+	var n := int(at[i])
 	if n < 0 or d.is_empty():
 		s.visible = false
 		return
 	var way := -1.0 if turned else 1.0
-	s.transform = Transform2D(deg_to_rad(w.at[i + 3] * way), Vector2(way, 1.0), 0.0, Vector2(w.at[i + 1] * way, -w.at[i + 2]) * u)
+	s.transform = Transform2D(deg_to_rad(at[i + 3] * way), Vector2(way, 1.0), 0.0, Vector2(at[i + 1] * way, -at[i + 2]) * u)
 	s.offset = Vector2(d.at[n * 6 + 4], d.at[n * 6 + 5])
-	var flags := int(w.at[i + 4])
+	var flags := int(at[i + 4])
 	if s.get_parent() != pic.layers[flags >> 1]:
 		s.reparent(pic.layers[flags >> 1], false)
 		var under := 0        # it keeps its place among the things on that layer: the piece behind stays behind
@@ -1273,8 +1306,8 @@ func _dress(w: Dictionary, c: Dictionary, f: int) -> void:
 		return
 	s.material.set_shader_parameter("taps", 2 if zoom / float(size) < 0.74 else 1)
 	s.material.set_shader_parameter("cut", flags & 1 == 1)
-	var floor_y: float = -w.at[i + 5] * u                 # down the picture
-	s.material.set_shader_parameter("ground", Vector3(s.transform.x.y, s.transform.y.y, s.position.y - floor_y) if w.at[i + 5] > -9999.0 else Vector3(0, 0, -999))
+	var floor_y: float = -at[i + 5] * u                 # down the picture
+	s.material.set_shader_parameter("ground", Vector3(s.transform.x.y, s.transform.y.y, s.position.y - floor_y) if at[i + 5] > -9999.0 else Vector3(0, 0, -999))
 	s.material.set_shader_parameter("pen", 3.2 * u)
 	if flags & 1:
 		# The head hangs over it: its outline is an oval, a little bigger than the head for the line round it.
