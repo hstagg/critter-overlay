@@ -3564,10 +3564,10 @@ func note_pop(h) -> void:
 	if not _tell_newcomer():
 		return
 	if pops == 1:
-		tell_pop(h.species)
+		tell_pop(h.species, false, h.tier, h.version, _variant_of(h))
 		come_back(h)
 	elif pops == 2 and hosts.size() > 1:   # it is still among them; the last one gone has a note of its own
-		tell_pop(h.species, true)
+		tell_pop(h.species, true, h.tier, h.version, _variant_of(h))
 
 
 # --- What a new player is told -----------------------------------------------------
@@ -3585,8 +3585,11 @@ func _tell_newcomer() -> bool:
 		and settings.value("world.notes") != "off" and not _quiet()
 
 
-func tell_pop(sp: String, stays := false) -> void:
+func tell_pop(sp: String, stays := false, tier := "common", version := "", variant := "") -> void:
 	var says := pop_note("critter" if Customs.is_custom(sp) else Collection.species_name(sp).to_lower(), stays)
+	if not Customs.is_custom(sp):   # its own face, as on the note it came with
+		toasts.show_sighting(sp, tier if tier != "" else "common", says[0], says[1], says[2], version, variant)
+		return
 	toasts.show_note(Icons.line("heart", 32, Color(Trail.TIER_COLOURS.epic[0])), says[0], says[1], says[2])
 
 
@@ -3637,9 +3640,11 @@ func come_back(h) -> void:
 
 
 static func pop_note(who: String, stays := false) -> Array:
+	# The bold line is all that many read. With the same one twice, all three
+	# test players waited for the second one to come straight back too.
 	if stays:
-		return ["See you soon", "The %s popped off home" % who, "It'll visit again. To stroke one, rub your pointer over it without clicking."]
-	return ["Back in a moment", "The %s popped off home" % who, "It's on its way back. Clicking sends one home: to stroke it, rub your pointer over it instead."]
+		return ["Gone for now", "The %s has gone home" % who, "It'll visit again another time. To stroke one, rub your pointer over it without clicking."]
+	return ["It popped off home", "The %s will be right back" % who, "A click sends one home. To stroke it, rub your pointer over it instead."]
 
 
 static func empty_note(next: String) -> Array:

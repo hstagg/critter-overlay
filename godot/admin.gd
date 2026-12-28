@@ -549,7 +549,7 @@ func first_pop() -> void:
 	live.sort_custom(func(a, b): return a.feet_on_screen().distance_to(c) < b.feet_on_screen().distance_to(c))
 	main.pops += 1   # so that the real first pop's rule does not run as well
 	live[0].pop()
-	main.tell_pop(live[0].species)
+	main.tell_pop(live[0].species, false, live[0].tier, live[0].version, main._variant_of(live[0]))
 	main.come_back(live[0])
 	now_playing = "A new player's first pop"
 

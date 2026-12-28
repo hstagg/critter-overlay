@@ -33,7 +33,9 @@ class Came extends Node:
 	var state := "live"
 	var leaving := false
 	var at := Vector2(900, 600)
-	var critter: Node2D
+	var critter := Node2D.new()
+	func _init() -> void:
+		add_child(critter)
 	func feet_on_screen() -> Vector2:
 		return at
 	func leave() -> void:
@@ -106,9 +108,10 @@ func words(n: Node) -> String:
 
 func _notes() -> void:
 	var t: Array = Main.pop_note("duckling")
-	check("on its way back" in t[2] and "Clicking sends one home" in t[2] and "rub your pointer" in t[2] and "duckling" in t[1], "the first popped is coming back, and what to do instead: %s" % [t])
-	t = Main.pop_note("duckling", true)
-	check("visit again" in t[2] and not "way back" in t[2] and "without clicking" in t[2] and "duckling" in t[1], "the second is not: %s" % [t])
+	check(t[1] == "The duckling will be right back" and "click sends one home" in t[2] and "rub your pointer" in t[2], "the first popped is coming back, and what to do instead: %s" % [t])
+	var u: Array = Main.pop_note("duckling", true)
+	check(u[1] == "The duckling has gone home" and "visit again" in u[2] and not "back" in " ".join(u) and "without clicking" in u[2], "the second is not: %s" % [u])
+	check(t[0] != u[0] and t[1] != u[1], "and its bold line says so")
 	t = Main.empty_note("Next critter in 9 min")
 	check(t[2].begins_with("Next critter in 9 min") and "arrow" in t[2], "an empty desk says who is next and where the kitten is: %s" % [t])
 	t = Main.sighting_text("duckling", "common", true, false, false, 1)
@@ -135,7 +138,7 @@ func _pops() -> void:
 		var before: int = desk.toasts.toasts.size()
 		desk.note_pop(h)
 		said.append(words(desk.toasts.toasts[-1].win) if desk.toasts.toasts.size() > before else "")
-	check("on its way back" in said[0] and "visit again" in said[1] and said[2] == "", "each pop's note: %s" % [said])
+	check("right back" in said[0] and "visit again" in said[1] and said[2] == "", "each pop's note: %s" % [said])
 	desk.pops = 1
 	var alone: Node = desk.hosts[0]
 	for h in desk.hosts:
