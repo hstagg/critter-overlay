@@ -459,10 +459,12 @@ func _lay(b: Button, row: Control, side := 12, right := -1) -> void:
 	_through(m)
 
 
-static func _colour(sp: String) -> String:
-	# A visitor is always drawn in the same one of its colours: a random one
-	# each time loaded another set of art at every visit, about 30 MB.
-	return "" if Species.variants(sp).is_empty() else Species.variants(sp)[0]
+func _colour(sp: String) -> String:
+	# A visitor is always drawn in the same one of its colours (a random one
+	# each time loaded another set of art at every visit, about 30 MB): one the
+	# player has met, or the first, which only a shadow is made of.
+	var met: String = w.main.met_variant(sp)
+	return met if met != "" or Species.variants(sp).is_empty() else Species.variants(sp)[0]
 
 
 func _through(n: Node) -> void:
@@ -1147,8 +1149,8 @@ func _players(p: Dictionary, got: bool) -> Array:
 		return []
 	var who := cast.map(func(k): return Book.unpack(str(k)))
 	for u in who:
-		if u[2] == "" and not Species.variants(u[0]).is_empty():
-			u[2] = Species.variants(u[0])[0]   # any colour will do for a shadow, and its art is read once
+		if u[2] == "":
+			u[2] = _colour(u[0])
 	return who
 
 
@@ -1359,7 +1361,7 @@ func _unfound(v: VBoxContainer, p: Dictionary) -> void:
 		how.add_child(UI.wrap(held[0], 14, c.acc_ink, 310 + spare))
 	how.add_child(UI.wrap(p.hint if held.is_empty() else str(p.hint).trim_suffix(TREAT), 14, c.ink_body, (440.0 if to.is_empty() else 310.0) + spare))
 	if held.is_empty() and p.chapter != "yours":   # the rest need nothing from the player
-		how.add_child(UI.wrap("It comes by itself, and fills in even if you miss it.", 13, c.ink2, (440.0 if to.is_empty() else 310.0) + spare))
+		how.add_child(UI.wrap(("Nothing to do: it" if to.is_empty() else "It") + " comes by itself, and fills in even if you miss it.", 13, c.ink2, (440.0 if to.is_empty() else 310.0) + spare))
 	var row := K.hbox(12)
 	how.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(how)

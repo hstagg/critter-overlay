@@ -31,6 +31,11 @@ class Game extends "res://ui_kept_test.gd".StubGame:
 	var all := true
 	func full() -> bool:
 		return all
+	func met_variant(sp: String) -> String:   # main.gd's
+		for v in Species.variants(sp):
+			if economy.collection.has("%s:legendary:%s" % [sp, v]):
+				return v
+		return ""
 
 
 class Out:
@@ -464,6 +469,15 @@ func _initialize() -> void:
 	book.turn_to("move:prance")
 	w.rebuild()
 	check(not Critter._textures.values().any(func(set_of): return set_of.values().has(null)), "a colour this version lacks is not looked for")
+	var kept: Dictionary = eco.collection.duplicate()
+	for v in Species.variants("dragon"):
+		eco.collection.erase("dragon:legendary:" + v)
+	var first: String = Species.variants("dragon")[0]
+	check(book._colour("dragon") == first and book._colour("kitten") == "", "a visitor not met yet is a shadow of its first colour")
+	eco.collection["dragon:legendary:midnight"] = {"first": 1, "count": 1}
+	check(book._colour("dragon") == "midnight" and book._players(Book.page("move:fire"), false)[0][2] == "midnight",
+		"met, it is drawn in a colour they have met: any other is a secret still")
+	eco.collection = kept
 	book.id = ""
 	eco.seen_log_enabled = false
 	w.rebuild()
