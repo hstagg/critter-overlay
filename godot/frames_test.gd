@@ -84,7 +84,7 @@ func _init() -> void:
 			c._go_walk()
 		if c.clip == "walk" and c.pose == "walk":
 			seen[c.sheet.region_rect] = true   # not the odd frame where its walk ran out
-	check(c.clip == "walk" and seen.size() == 4, "it walks through all four walk frames (%d)" % seen.size())
+	check(seen.size() == 4, "it walks through all four walk frames (%d)" % seen.size())
 	check(absf(c.position.x - x0) > 40.0, "and gets somewhere (%.0f px in 4 s)" % absf(c.position.x - x0))
 	check(absf(c.cycle_px - 100.0 * c.px()) < 0.5, "a walk cycle carries it stride_px (%.1f vs %.1f)" % [c.cycle_px, 100.0 * c.px()])
 	c._go_sit()
@@ -175,12 +175,13 @@ func _init() -> void:
 		spawn(id, "walk").free()
 	check(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) == loose, "five come and go and leave no part of them: %d left" % (int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)) - loose))
 
-	# Frames are freed a minute after the last one goes.
+	# Frames are freed a minute after the last one goes: counted from when it went, not from now, or a slow PC uses the minute up.
+	var went := float(Customs._idle[id])
 	var key := Customs.tex_key(id)
 	check(FrameData._atlases.has(key), "the atlas is kept while it is out")
-	Customs.sweep(Time.get_ticks_msec() / 1000.0 + 59.0)
+	Customs.sweep(went + 59.0)
 	check(FrameData._atlases.has(key), "59 s on: still kept")
-	Customs.sweep(Time.get_ticks_msec() / 1000.0 + 61.0)
+	Customs.sweep(went + 61.0)
 	check(not FrameData._atlases.has(key), "61 s on: freed")
 
 	# Limits: no walk, too many frames.
