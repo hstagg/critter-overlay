@@ -19,7 +19,11 @@
 //                           presentation has the screen (Windows' own
 //                           "do not disturb" test, SHQueryUserNotificationState).
 //                           It answers for the main screen only: a film full
-//                           screen on another one is "not busy"
+//                           screen on another one is "not busy". The last
+//                           answer stands while the taskbar is silent
+//   taskbar_answers()       false while Explorer hangs: anything said to the
+//                           taskbar then (keep_icon, the icon's picture and
+//                           tooltip) would hold the game still with it
 //   keep_icon(hwnd)         is the game's tray icon there? If not (Explorer has
 //                           ended and started again, and every icon went with
 //                           it) one is added, without a picture, as soon as
@@ -103,7 +107,8 @@ public:
 	bool is_launch_at_startup() const;
 	String startup_command() const;
 	bool set_startup_command(const String &command);
-	bool user_busy() const;
+	bool user_busy();
+	bool taskbar_answers();
 	bool keep_icon(int64_t hwnd);
 	Dictionary front_window() const;
 	bool window_fills(int64_t hwnd, const Rect2i &screen) const;
