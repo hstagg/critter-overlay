@@ -5,6 +5,7 @@ extends SceneTree
 ## refused; what comes out parses and draws.
 ## Run: godot --headless --path godot --script res://svg_clean_test.gd
 
+const UserFolder := preload("res://user_folder.gd")   # not the player's folder
 const Clean := preload("res://svg_clean.gd")
 const KitData := preload("res://critters/kit/kit_data.gd")
 
