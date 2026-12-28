@@ -1916,6 +1916,13 @@ func _codes_section() -> Control:
 	return K.section("Codes", K.card(rows))
 
 
+# What paying got, in words a player has met. "The Studio" and "Creator mode"
+# by themselves meant nothing to either test player who had just paid.
+const FULL_HAS := ["The dragon. It visits now and then, by luck, as every Legendary visitor does.",
+	"Every way to make your own: build one from shapes, bring a drawing or an animation, and keep as many as you like.",
+	"Creator mode: call any everyday critter in any of its looks, for filming. It's in Settings, under App."]
+
+
 func _edition_section() -> Control:
 	# The edition line (split step 4): which one, and for free where the full
 	# one is (itch.io; Steam's comes later). The code box follows, as before.
@@ -1929,12 +1936,21 @@ func _edition_section() -> Control:
 	t.add_child(tl)
 	var d := UI.label({
 		"free": "Ten kinds of critter, the whole Shop and pictures of your own. The full edition adds the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. One payment%s, yours for good.\nitch.io opens in your browser. You pay there and get a code to paste below." % (" of " + PRICE if PRICE != "" else ""),
-		"full": "Everything is yours: the dragon, the Studio, your own drawings and animations, as many of your own as you like, and Creator mode. Thank you.",
+		"full": "Thank you. It's yours for good, and this is what is in it.",
 		"founder": "You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Thank you.",
 	}[which], 13, c.ink2, 400)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size.x = 280
 	t.add_child(d)
+	if which != "free":
+		for has in FULL_HAS:
+			var r := K.hbox(8)
+			var tick := TextureRect.new()
+			tick.texture = Icons.line("check", 14, c.acc_ink)
+			tick.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			r.add_child(tick)
+			r.add_child(UI.wrap(has, 13, c.ink, 260))
+			t.add_child(r)
 	row.add_child(t)
 	if which == "free":
 		var b := K.button("Buy it on itch.io", "bp", "", true, func(): OS.shell_open(BUY))
