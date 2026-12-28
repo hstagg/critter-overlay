@@ -29,9 +29,10 @@ extends SceneTree
 ## And, as the Shop needs the whole game stood in behind it, the Shop's Mine
 ## filter is checked here too.
 ##
-## A control is known by its own words, or its tooltip, or failing those the
-## title of the row it is in; one of a row's choices by the row's title and
-## its own words. Numbers are written as #, so a price can change.
+## A control is known by its own words, or its tooltip, or what a screen
+## reader calls it, or failing those the title of the row it is in; one of
+## a row's choices by the row's title and its own words. Numbers are written
+## as #, so a price can change.
 ## Adding a control never fails this test. Renaming or removing one does:
 ## if that was meant, record the list again and commit it:
 ##   godot --headless --path godot --script res://ui_kept_test.gd -- --record
@@ -138,8 +139,9 @@ class StubGame extends Node:
 	var settings_win: Window
 	func admin_on() -> bool:
 		return with_admin
+	var met := 3
 	func collection_counts() -> Array:
-		return [3, 40]
+		return [met, 40]
 	func reports_on() -> bool:
 		return true
 	func desktop_ok() -> bool:
@@ -325,7 +327,7 @@ func name_of(n: Node, top: Node) -> String:
 			return "choice (%s...): %s" % [plain(options[0].text), plain(n.text)]
 		var t: String = str(n.get("text")) if "text" in n else ""
 		if t.strip_edges() == "":
-			t = n.tooltip_text
+			t = n.tooltip_text if n.tooltip_text != "" else n.accessibility_name
 		if t.strip_edges() == "":
 			var inner = null
 			for ch in n.get_children():
@@ -728,6 +730,18 @@ func _initialize() -> void:
 	game.gift = ""
 	w._refresh()
 	check(not w.live.gift.visible, "with every gift had, the card has no gift line")
+	game.met = 4
+	w._refresh()
+	var found := (w._side as Node).find_children("*", "Label", true, false).filter(func(l): return l.text == "4/40")
+	check(found.size() == 1 and w._body == page_was, "somebody new walks in, and the Collection's count beside its name goes up with the page left as it is")
+	game.met = 3
+	# What lies over a picture or a card says its name to a screen reader, and
+	# to no one else: a label at the pointer hid the very thing pointed at.
+	for name in ["shop", "collection"]:
+		w.go(name)
+		var over: Array = controls(w._body, []).filter(func(b): return b.accessibility_name != "")
+		check(over.size() > 5 and over.all(func(b): return b.tooltip_text == ""), "%s: no label comes up over a picture (%d of them)" % [name, over.size()])
+	w.go("home")
 	w.hide()
 	await process_frame
 	# Settings: one page, a tab for each page of settings there was.
@@ -776,7 +790,7 @@ func _initialize() -> void:
 	check("Not yet met" in labels and "Seen 3" in labels and "Off" in labels, "a card says whether its critter has been met, and if it is switched off")
 	var card_of := func(tip: String) -> Button:
 		for b in controls(w._body, []):
-			if b is Button and b.tooltip_text == tip:
+			if b is Button and b.accessibility_name == tip:
 				return b
 		return null
 	check(card_of.call("Otter, off") != null, "a switched-off critter's card says so to a screen reader too")
