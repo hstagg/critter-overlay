@@ -2816,6 +2816,21 @@ func spawn_homemade(id: String) -> bool:
 	return h != null
 
 
+func walk_in_homemade(id: String) -> bool:
+	# One just kept walks in from the side, that once, for a normal visit: four
+	# of six test players sat waiting for the one they had just made. Free and
+	# outside rarity, as spawn_homemade is. Paused stays paused: nobody asked
+	# for the others back.
+	if not Customs.all.has(id) or paused or hosts.size() >= HARD_MAX:
+		return false
+	var h = _walk_in(id)
+	if h == null:
+		return false
+	h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
+	_update_tray()
+	return true
+
+
 func spawn_homemade_with_friend(id: String) -> bool:
 	# The Studio's Save, Bring a friend: the new critter and a cast critter
 	# the player has met walk on side by side and do a pair they both can.

@@ -829,7 +829,14 @@ func confirm_install() -> String:
 	var id := Share.install(staged)
 	staged = {}
 	_go("detail" if id != "" else "list", id)
+	came(id)
 	return id
+
+
+func came(id: String) -> void:
+	# A new one, however it was made or sent: it walks on to the desk (main.gd).
+	if id != "" and w.main != null and w.main.has_method("walk_in_homemade"):
+		w.main.walk_in_homemade(id)
 
 
 func _end_install() -> void:

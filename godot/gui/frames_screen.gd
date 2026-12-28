@@ -735,7 +735,8 @@ func keep() -> String:
 		_json(STAGING.path_join("custom.json"), cd)
 	_json(STAGING.path_join("source.json"), {"path": path, "sheets": sheets} if not sheets.is_empty() else {"path": path})
 	var id := ""
-	if replacing != "" and Customs.all.has(replacing):
+	var again: bool = replacing != "" and Customs.all.has(replacing)
+	if again:
 		id = replacing
 		var folder := str(Customs.all[id]["_dir"])
 		Customs._remove_tree(folder.path_join("clips"))
@@ -757,6 +758,8 @@ func keep() -> String:
 		my.selected = id
 		my.view = "detail"
 	w.rebuild(false)
+	if not again:
+		my.came(id)
 	return id
 
 

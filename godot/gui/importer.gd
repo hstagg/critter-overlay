@@ -172,8 +172,9 @@ func keep() -> void:
 	var n := name.strip_edges()
 	if n == "":
 		n = "My critter"
+	var new_id := ""
 	if editing == "new":
-		Customs.add(n, [picture], {"faces": faces, "size": SIZES[size_i][1], "waddle": waddle, "squash": squash})
+		new_id = Customs.add(n, [picture], {"faces": faces, "size": SIZES[size_i][1], "waddle": waddle, "squash": squash})
 	elif Customs.all.has(editing):
 		Customs.all[editing]["name"] = n
 		Customs.all[editing]["faces"] = faces
@@ -182,6 +183,7 @@ func keep() -> void:
 		Customs.all[editing]["squash"] = squash
 		Customs.save(editing)
 	cancel()
+	w.pages.my.came(new_id)
 
 
 func cancel() -> void:
