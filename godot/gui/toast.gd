@@ -182,12 +182,10 @@ static func pages_text(pages: Array, seen: Dictionary, better := []) -> Array:
 	# before, that have a better stamp now.
 	var id := best_of(pages, seen)
 	var who := who_text(seen[id].get("cast", []))
-	if pages.size() > 1:
-		var more := pages.size() - 1
-		return ["New in the Behaviour Book", Book.page(id).name, "And %d more %s new. Click to see this one." % [more, "page is" if more == 1 else "pages are"]]
-	if id in better:
+	if id in better and pages.size() == 1:
 		return ["A better stamp in the book", Book.page(id).name, "Now %s%s. Click to see its page." % [Book.tier_of(int(seen[id].best)).capitalize(), ", thanks to " + who if who != "" else ""]]
-	return ["New in the Behaviour Book", Book.page(id).name, "%sClick to see its page." % ("Done by %s. " % who if who != "" else "")]
+	# The page's own words: they say what happened to somebody who has never opened the book, and its picture who it was.
+	return ["New in the Behaviour Book", Book.page(id).name, ("%s %s" % [Book.page(id).line, "Click to see it." if pages.size() == 1 else "Click for this and %d more." % (pages.size() - 1)]).strip_edges()]
 
 
 static func who_text(cast: Array) -> String:
