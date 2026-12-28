@@ -990,6 +990,8 @@ func _first_critters(new_here := _tell_newcomer()) -> int:
 	# critter (two test players of three), so for them the critters come
 	# first, and then one note, about the rarest. Says how many had a note.
 	greeting = [] if new_here else null
+	if new_here:
+		book_watch.hold = GREET_AFTER + Toasts.LIFE * 3.0   # its first page can be the first ear that twitches
 	var left := area.position.x + 60.0 * Critter.zoom
 	var right := area.end.x - (Toasts.W + Toasts.EDGE + CLEAR_OF_NOTES) * ui_scale
 	for i in mini(int(settings.value("focus.start_with")), _max_out()):

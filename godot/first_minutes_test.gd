@@ -178,6 +178,7 @@ func _greeted() -> void:
 	desk.meets = [["otter", "rare"], ["duckling", "common"]]
 	desk._first_critters()
 	check(desk.hosts.size() == 2 and desk.toasts.toasts.is_empty(), "nobody new is told anything before the first two are there")
+	check(desk.book_watch.hold > Main.GREET_AFTER + Toasts.LIFE, "and the Behaviour Book lets their note go first")
 	await create_timer(Main.GREET_AFTER + 0.2).timeout
 	check(desk.toasts.toasts.size() == 1 and "otter has arrived" in said.call()[0], "then one note, about the rarer: %s" % [said.call()])
 	for i in 40:
