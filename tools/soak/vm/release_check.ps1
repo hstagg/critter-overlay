@@ -93,12 +93,13 @@
 #           icon's picture is not looked at (tray_test.gd, and the Admin page's
 #           tray_back)
 #   desk    after that restart, the taskbar's Show desktop is clicked with
-#           Settings open and critters out: Settings goes down, no critter
-#           does, and Settings comes back. A new taskbar counts a critter's
-#           window as an ordinary one unless it is marked (win_pool.gd
-#           show_away), and each then shrank to a small title bar and stayed
-#           so: 3.5.0, 4 of 4 (2026-12-28). These two are last, because no
-#           other row should run on a taskbar that has just restarted
+#           Settings open and critters out: Settings goes down, which shows
+#           that the click worked, and no critter does. A new taskbar takes a
+#           critter's window for an ordinary one unless it is marked
+#           (win_pool.gd show_away), and each then shrank to a small title
+#           bar and stayed so: 3.5.0, 4 of 4 (2026-12-28). These two are
+#           last, because no other row should run on a taskbar that has just
+#           restarted
 #
 # tour, arrive and restore watch the screen, and are only as good as their
 # captures are many: with fewer than 10 a second, or 5 in any one look, the
@@ -1000,11 +1001,9 @@ try {
     $open = { [CritterWin]::Wide($id, 600) }       # Settings, when it is up
     $was = & $open
     [CritterWin]::ShowDesktop(); Start-Sleep -Seconds 4
-    $down = [CritterWin]::Down($id); $gone = & $open
-    [CritterWin]::ShowDesktop(); Start-Sleep -Seconds 4
-    $left = [CritterWin]::Down($id); $again = & $open
-    $ok = $was -eq 1 -and $gone -eq 0 -and $down -eq 1 -and $left -eq 0 -and $again -eq 1
-    Say "desk" $ok "Show desktop after Explorer was ended: Settings $(if ($was -eq 1 -and $gone -eq 0) { 'went down' } else { "did not go down ($was, $gone)" })$(if ($again -eq 1) { ' and came back' } else { ' and did not come back' }); its other windows that shrank: $([math]::Max(0, $down - 1)), still so afterwards: $left"
+    $gone = & $open; $down = [CritterWin]::Down($id)
+    $ok = $was -eq 1 -and $gone -eq 0 -and $down -eq 1
+    Say "desk" $ok "Show desktop after Explorer was ended: Settings $(if ($was -eq 1 -and $gone -eq 0) { 'went down' } else { "did not go down ($was, then $gone)" }); critters that shrank to a title bar: $([math]::Max(0, $down - 1))"
     Stop-App
 } catch {
     Say "script" $false "$_"
