@@ -567,7 +567,7 @@ func _share_card(id: String) -> Control:
 	var shapes_path := str(d["_dir"]).path_join("shapes.json")
 	if FileAccess.file_exists(shapes_path):
 		rows.append(K.row("Copy its code", "A short CRIT1- code anyone can paste into Make a critter. Send it however you like.",
-			K.button("Copy code", "bs", "check", true, func(): _copy_code(id))))
+			K.button("Copy code", "bs", "copy", true, func(): _copy_code(id))))
 	var desc := "A .critter file with everything %s is made of, to send to a friend." % name
 	if Customs.kind(d) == "sticker":
 		desc += " Made from a picture: only share pictures you're happy for others to have."   # decision 5

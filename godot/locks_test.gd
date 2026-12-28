@@ -166,6 +166,9 @@ func _init() -> void:
 		picture().save_png(src)
 		Customs.remove(Customs.ids()[0])
 		my.importer.open_file(src)     # the page's own way in, its preview showing
+		var form: Control = my.importer.editor()
+		check(chips(form) == 1, "%s, free: legs that move are the full edition's, and it says so beside them (%d)" % [theme, chips(form)])
+		form.free()
 		my.importer.keep()
 		check(Customs.ids().size() == 3 and my.importer.editing == "", "%s, free: the third picture is kept, preview and all (%d)" % [theme, Customs.ids().size()])
 		check(my.drop(src) == "picture" and my.importer.editing == "" and my.view == "list", "%s, free with 3: a dropped picture goes to the list and its note, not into an editor that can't keep it" % theme)

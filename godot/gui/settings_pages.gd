@@ -1794,9 +1794,9 @@ func _system(body: VBoxContainer) -> void:
 	# Help: what a bug report needs, kept on this computer until the player
 	# sends it.
 	var copied := [null]
-	var copy := K.button("Copy", "bs", "check", true, func():
+	var copy := K.button("Copy", "bs", "copy", true, func():
 		DisplayServer.clipboard_set(w.main.diagnostics())
-		copied[0].text = "Copied")
+		K.copied(copied[0]))
 	copied[0] = copy
 	body.add_child(K.section("Help", K.card([
 		K.row("Log files", "What the app has been doing, kept on this computer.",
@@ -2022,13 +2022,13 @@ func _code_row(e: Dictionary) -> Control:
 	# A code this PC holds, with a Copy button so it can be kept somewhere safe.
 	var what: String = {Codes.SUPPORTER: "Supporter Pack", Codes.CREATOR: "Creator code", Codes.FULL: "Full edition"}.get(e.kind if e.known else 0, "For a newer version")
 	var groups: PackedStringArray = str(e.code).split("-")
-	var desc := "%s-%s-... Copy it to keep it somewhere safe." % [groups[0], groups[1]]
+	var desc := "%s-%s-... Keep a copy: a new computer needs it too." % [groups[0], groups[1]]
 	if not e.known:
 		desc = "Kept here until you update Critter Overlay: this version doesn't have what it unlocks yet."
-	var copy := K.button("Copy", "bs", "check", true)
+	var copy := K.button("Copy", "bs", "copy", true)
 	copy.pressed.connect(func():
 		DisplayServer.clipboard_set(e.code)
-		copy.text = "Copied")
+		K.copied(copy))
 	return K.row(what, desc, copy)
 
 
