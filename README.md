@@ -49,7 +49,8 @@ with no code. Uninstalling never takes it away. For a new PC, copy the folder
 ## Using it
 
 - **Critters** walk in from the sides while you work, up to the number you
-  choose. Click one to pop it; drag one to pick it up; fling it to throw it. Rub the
+  choose. Click one to pop it; drag one to put it
+  somewhere else, and it stays there; fling it to throw it. Rub the
   pointer back and forth over one to tickle it.
 - **Pause** with **Ctrl+Shift+P** (change it in Settings › App), or from the
   tray icon. Critters hide while a full-screen game, film or presentation has

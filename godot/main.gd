@@ -3002,7 +3002,9 @@ func refresh_homemade(id: String) -> int:
 		var at := Vector2(h.critter.position.x, h.y)
 		var asleep: bool = h.critter.is_napping()
 		h.leave(true)
-		if _spawn("roam", "loaf" if asleep else "sit", at, id) != null:
+		var again = _spawn("roam", "loaf" if asleep else "sit", at, id)
+		if again != null:
+			again.put = h.put
 			n += 1
 	return n
 
@@ -3545,10 +3547,11 @@ func _redraw_all(from := Rect2()) -> void:
 		if h.state != "live":
 			continue
 		var feet: Vector2 = h.feet_on_screen()
+		var put: Vector2 = h.put
 		if h.kind == "roam":
-			# Inside the work area, which may have changed (_check_screen).
-			feet = carried(feet, from, area)
-			feet = Vector2(clampf(feet.x, area.position.x, area.end.x), clampf(feet.y, minf(area.position.y + 260.0, area.end.y), area.end.y))
+			feet = _inside(feet, from)
+			if put.x != INF:
+				put = _inside(put, from)
 		var variant := str(h.critter.get("variant")) if "variant" in h.critter else ""
 		var mode := "walk" if h.critter.mode == "walk" else "sit"
 		var worn: Array = h.critter.worn
@@ -3560,6 +3563,7 @@ func _redraw_all(from := Rect2()) -> void:
 		if n != null:
 			n.stay_left = h.stay_left
 			n.called = h.called
+			n.put = put
 			n.critter.wear(worn, economy.dyed.get(h.species, {}))
 			if napping:
 				n.critter.go_to_sleep()
@@ -3569,6 +3573,12 @@ func _redraw_all(from := Rect2()) -> void:
 	props.clear()
 	sync_props()
 	_show_critters()
+
+
+func _inside(feet: Vector2, from: Rect2) -> Vector2:
+	# Inside the work area, which may have changed (_check_screen).
+	feet = carried(feet, from, area)
+	return Vector2(clampf(feet.x, area.position.x, area.end.x), clampf(feet.y, minf(area.position.y + 260.0, area.end.y), area.end.y))
 
 
 func _next_gift() -> Array:
