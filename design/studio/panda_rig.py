@@ -102,9 +102,9 @@ def build():
     parts['leg-back'] = leg(kx, wy + wry * 0.4, blk)
     parts['leg-front-far'] = leg(fx + 22, wy, P['black_dk'])
     parts['leg-back-far'] = leg(kx + 20, wy, P['black_dk'])
-    # --- napping: flat on its tummy, front paws out
-    parts['loaf-body'] = (walk_body(2) + ell(wx - wrx * 0.95, GROUND - 8, 18, 9, blk, 4)
-                          + ell(wx + wrx * 0.95, GROUND - 6, 16, 8, blk, 4))
+    # --- napping: flat on its tummy, front paws out. They overlap the body: apart from it they looked like feet that had come off
+    parts['loaf-body'] = (walk_body(2) + ell(wx - 61, GROUND - 11, 20, 11, blk, 4)
+                          + ell(wx + 54, GROUND - 11, 19, 11, blk, 4))
     for k, v in parts.items():
         with open(os.path.join(OUT, k + '.svg'), 'w') as fh:
             fh.write(part(v))
