@@ -273,6 +273,12 @@ func run(action: String, chosen := "kitten") -> void:
 			first_pop()
 		"new_faces":
 			new_faces()
+		"aside":
+			for sp in ["kitten", "panda", "dragon"]:
+				var h = main._spawn("roam", "sit", main.area.get_center() + Vector2(randf_range(-300.0, 300.0), 150.0), sp, "legendary" if sp == "dragon" else "common", "", "")
+				if h != null:
+					h.stay_left = 180.0
+			main.open_settings("home")
 		"updated":
 			main.say_updated(main.VERSION, false)
 			main.say_updated(main.VERSION, true)

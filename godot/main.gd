@@ -1318,6 +1318,35 @@ func _on_gone(h) -> void:
 		tell_empty()
 
 
+const ASIDE_AFTER := 0.4      # s the pointer is in the app's own window before critters make way
+const ASIDE_FOR := 1.5        # and s it is out of it before they come back
+var aside_in := 0.0
+var aside_out := 0.0
+
+func _make_way(delta: float) -> void:
+	# Critters keep out of the app's own window while the player is busy in it
+	# (host.gd "Out of the way"). Not on the Admin page, which is for looking
+	# at critters, nor when they are behind every window anyway.
+	var busy := Rect2()
+	if not presence.away and not on_desktop:
+		var m := Vector2(DisplayServer.mouse_get_position())
+		for w in [studio_win, settings_win]:
+			if _on_screen(w) and w.has_focus() and w.get("page") != "admin" and Rect2(w.position, w.size).has_point(m):
+				busy = Rect2(w.position, w.size)
+	if busy.has_area():
+		aside_in += delta
+		aside_out = 0.0
+		if aside_in < ASIDE_AFTER:
+			return
+	else:
+		aside_out += delta
+		if aside_out < ASIDE_FOR:
+			return
+		aside_in = 0.0
+	for h in hosts:
+		h.keep_clear(busy)
+
+
 func _hand_on_vsync() -> void:
 	# The window that paced the frame has gone: the next critter's does it,
 	# or the next one to arrive.
@@ -1592,6 +1621,7 @@ func _process(delta: float) -> void:
 				_second_launch()
 
 	if not paused and not busy_hidden:
+		_make_way(delta)
 		for h in hosts.duplicate():
 			h.release_if_up()
 			h.tick(delta)
