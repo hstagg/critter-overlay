@@ -192,7 +192,7 @@ func _initialize() -> void:
 	main.mode = "paused"
 	w.rebuild()
 	var card := texts(w._side, [])
-	check(card.has("Paused") and card.has("8 hiding") and card.has("Nobody new until you resume"), "paused, the card says who is hiding and that nobody comes: %s" % [card])
+	check(card.has("Paused") and card.has("8 hiding") and card.has("Nobody new until you resume") and card.has("Your time still counts"), "paused, the card says who is hiding, that nobody comes and that the time counts: %s" % [card])
 	check(w._side.get_combined_minimum_size().x <= wide, "and the sidebar is no wider for it: %d, %d before" % [w._side.get_combined_minimum_size().x, wide])
 	await process_frame
 	main.desk = []

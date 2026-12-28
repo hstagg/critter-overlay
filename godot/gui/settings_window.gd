@@ -588,6 +588,8 @@ func _refresh() -> void:
 			live.out.text = "%d hiding" % s.out
 		live.next.text = "Nobody new until you resume"
 	var gift: String = s.get("gift_text", "")
+	if gift != "" and s.mode == "paused":
+		gift = "Your time still counts"   # "Next gift in 10 min": "is it coming or not?"
 	live.gift.text = gift
 	live.gift.visible = gift != ""   # every gift had: no line
 	pages.refresh(live, s)
