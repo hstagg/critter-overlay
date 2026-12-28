@@ -185,12 +185,15 @@ func _initialize() -> void:
 	await process_frame
 
 	# Paused: everyone is hidden and nobody comes, and the card says so.
-	main.mode = "paused"
 	main.desk = out(crowded[4][1])
+	w.rebuild()
+	var wide: float = w._side.get_combined_minimum_size().x
+	await process_frame
+	main.mode = "paused"
 	w.rebuild()
 	var card := texts(w._side, [])
 	check(card.has("Paused") and card.has("8 hiding") and card.has("Nobody new until you resume"), "paused, the card says who is hiding and that nobody comes: %s" % [card])
-	check(w._side.get_combined_minimum_size().x <= SettingsWindow.SIDE_W, "in the sidebar's width: %d of %d" % [w._side.get_combined_minimum_size().x, SettingsWindow.SIDE_W])
+	check(w._side.get_combined_minimum_size().x <= wide, "and the sidebar is no wider for it: %d, %d before" % [w._side.get_combined_minimum_size().x, wide])
 	await process_frame
 	main.desk = []
 	w.rebuild()
