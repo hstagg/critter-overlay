@@ -68,7 +68,22 @@ C:\critter-overlay\tools\soak\vm\vm-run.ps1 -Name release-check -TimeoutMin 30 -
 ```
 
 It uninstalls the app and wipes its data on the machine it runs on, so it
-refuses any account but the VM's `tester`.
+refuses any account but the VM's `tester` (and GitHub's own machines, below).
+
+The same check runs without the VM, on two of GitHub's Windows machines at
+once: the Windows 10 generation, which the VM cannot show, and the Windows 11
+one. It builds the player installer from the commit itself, so nothing is
+copied:
+
+```powershell
+git push origin HEAD:refs/heads/release-check/some-name
+gh run watch
+git push origin --delete release-check/some-name
+```
+
+About twenty minutes, or twelve once its caches are filled. The results and
+pictures are on the run's page. `.github/workflows/release-check.yml` says what
+it leaves out: the `code` row, and `release.ps1` still asks the VM.
 
 `tour.ps1` runs the settings tour alone, from source or on an exported
 build.

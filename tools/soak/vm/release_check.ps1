@@ -91,15 +91,16 @@
 # row fails and says so (Too-Few).
 #
 # The rows wipe Critter Overlay's data on this machine, so the script runs
-# only as the VM's tester account.
+# only as the VM's tester account, or on a machine of GitHub's own, which is
+# thrown away after the run (.github/workflows/release-check.yml).
 param(
     [Parameter(Mandatory)][string]$Version,
     [Parameter(Mandatory)][string]$From,
     [string]$Kit = "C:\soak\release-check"
 )
 $ErrorActionPreference = "Continue"
-if ($env:USERNAME -ne "tester") {
-    "release_check.ps1 wipes Critter Overlay's data: it runs only as the test VM's tester account."
+if ($env:USERNAME -ne "tester" -and $env:RUNNER_ENVIRONMENT -ne "github-hosted") {
+    "release_check.ps1 wipes Critter Overlay's data: it runs only as the test VM's tester account, or on GitHub's own machines."
     exit 2
 }
 $results = Join-Path $Kit "results.txt"
