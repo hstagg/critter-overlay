@@ -6,7 +6,7 @@
 #
 # The critters really appear on this screen for the length of the take; the
 # video is built from their own windows (main.gd --film), not a screen grab.
-# Uses throwaway settings and save files, so the real game is untouched.
+# Uses throwaway settings, save and log files, so the real game is untouched.
 # Needs Godot on PATH (or GODOT), Python with Pillow, and ffmpeg.
 
 param(
@@ -46,7 +46,7 @@ if ($Zoom -gt 0) { $game += "--zoom=$Zoom" }
 
 Write-Host "Filming $Seconds s (critters will show on screen)..."
 $ErrorActionPreference = "Continue"   # Godot's warnings on stderr are not failures
-& $godot --fixed-fps 30 --path "$root\godot" -- @game 2>&1 | Out-Null
+& $godot --fixed-fps 30 --path "$root\godot" --log-file "$work\godot.log" -- @game 2>&1 | Out-Null
 $ErrorActionPreference = "Stop"
 if (-not (Test-Path "$work\frames\frames.jsonl")) { throw "no frames written to $work\frames" }
 
