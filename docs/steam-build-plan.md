@@ -422,7 +422,7 @@ On a PC with both copies:
 | `both` | With the itch copy running, the Steam copy won't start beside it | Pass |
 | `back` | The itch copy again, on the same saves | Pass |
 | `left` | The itch copy is uninstalled while the Steam copy runs; the Steam copy starts again on the same saves | Pass; see 3.4 for what the uninstaller took with it |
-| `scripts` | No script error in the Steam folder's own files, run by an engine that reports them (added 28 December) | SCRIPTS_RESULT |
+| `scripts` | No script error in the Steam folder's own files, run by an engine that reports them (added 28 December) | Pass |
 | `tour` | The settings tour on the Steam copy, with pictures | Pass: 21 windows on the screen as drawn |
 
 **Script errors have a row of their own, `scripts`.** A build made for players
