@@ -133,19 +133,32 @@ func versions() -> void:
 
 func let_go() -> void:
 	var six := PackedFloat32Array([0, 1, 2, 3, 0, -10000])
+	var hung := func(): return Drawn.hung("kitten", "beanie", 1, 0, 0) if not Drawn.hang("kitten", "beanie").is_empty() else null
 	put(STORE + "/kitten/hang-beanie.bin", six.to_byte_array().compress(FileAccess.COMPRESSION_DEFLATE))
 	forget()
-	check(Drawn.hang("kitten", "beanie") == six, "where a thing hangs is read")
+	check(hung.call() == six, "where a thing hangs is read")
 	var now: float = Drawn.now_s()
 	Drawn._swept = now
 	Drawn.sweep(now + 50.0)
 	check(Drawn._hangs.size() == 1, "50 s after it was used: kept")
 	Drawn.sweep(now + 70.0)
 	check(Drawn._hangs.is_empty(), "a minute after: let go")
-	check(Drawn.hang("kitten", "beanie") == six, "and read again when it is wanted")
+	check(hung.call() == six, "and read again when it is wanted")
 	put(STORE + "/kitten/hang-beanie.bin", _noughts(20))
 	forget()
 	check(Drawn.hang("kitten", "beanie").is_empty(), "a damaged one is nothing at all, so the thing is not worn (wear)")
+	# As design/studio/repack.py leaves it: two pieces, three pictures, a column for each number, and kept with another critter's.
+	var ints := PackedByteArray()
+	ints.resize(72)
+	for i in 36:
+		ints.encode_s16(i * 2, -32768 if i / 3 % 6 == 5 else i * 8)
+	put(STORE + "/otter/hang-scarf.bin", PackedByteArray([50]) + ints.compress(FileAccess.COMPRESSION_DEFLATE))
+	lists("kitten", {"same": {"hang-beanie": "otter/hang-scarf"}})
+	check(Drawn.hang("kitten", "beanie").size() == 72, "one that is kept with another's is found there")
+	# Piece 1, picture 2: numbers 20, 23, 26 .. of the 36.
+	check(Drawn.hung("kitten", "beanie", 2, 1, 2) == PackedFloat32Array([160.0, 184 / 16.0, 208 / 16.0, 232 / 64.0, 256.0, -2048.0]), "and each number is where it should be (%s)" % [Drawn.hung("kitten", "beanie", 2, 1, 2)])
+	check(Drawn._hangs.keys() == ["otter/hang-scarf"], "held once, under the one name")
+	forget()
 
 
 func dyes() -> void:
