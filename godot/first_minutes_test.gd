@@ -14,6 +14,8 @@ const Tray := preload("res://gui/tray.gd")
 const Toasts := preload("res://gui/toast.gd")
 const Onboarding := preload("res://gui/onboarding.gd")
 const Settings := preload("res://settings.gd")
+const Pages := preload("res://gui/settings_pages.gd")
+const Wear := preload("res://wear.gd")
 
 var fails := 0
 var checks := 0
@@ -164,6 +166,16 @@ func _tray() -> void:
 	tray.free()
 
 
+func _shop() -> void:
+	var order := Pages.shop_order()
+	var prices := order.map(func(id): return Wear.price(id)).filter(func(n): return n > 0)
+	var up := prices.duplicate()
+	up.sort()
+	check(order.size() == Wear.ITEMS.size() and prices == up, "the Shop starts with the cheapest: %s..." % [prices.slice(0, 4)])
+	check(Wear.price(order[-1]) == 0 and Wear.price(order[0]) > 0, "and what a pack gave comes after what is sold")
+	check(prices.filter(func(n): return n <= 168).size() >= 9, "a first screen of it can be bought with a first day's berries: %d" % prices.filter(func(n): return n <= 168).size())
+
+
 func _gift() -> void:
 	var toasts := Toasts.new()
 	toasts.screen = Rect2i(0, 0, 1280, 752)   # the test VM's
@@ -231,6 +243,7 @@ func _initialize() -> void:
 	_notes()
 	await _comes_back()
 	await _tray()
+	_shop()
 	await _gift()
 	_welcome()
 	print("FIRST MINUTES TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])

@@ -1448,6 +1448,17 @@ func _treats(sp: String) -> Control:
 	return card
 
 
+static func shop_order() -> Array:
+	# The clothes, cheapest first, so the first things a new player sees are
+	# ones they can buy: it opened on 8,000 and 20,000 berries, and somebody
+	# with 168 lost heart. The showpieces, dearer than nearly all of them, come
+	# after. What a pack gave you has no price: last of the clothes.
+	var ids := Wear.ITEMS.keys()
+	var cost := func(id: String) -> int: return Wear.price(id) if Wear.price(id) > 0 else 1 << 30
+	ids.sort_custom(func(a, b): return cost.call(a) < cost.call(b) or (cost.call(a) == cost.call(b) and a < b))
+	return ids
+
+
 func _rail(sp: String, worn: Array) -> Control:
 	var c := K.c
 	var eco = w.main.economy
@@ -1469,13 +1480,7 @@ func _rail(sp: String, worn: Array) -> Control:
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
-	var ids := Wear.ITEMS.keys()
-	ids.sort_custom(func(a, b): return Wear.price(a) > Wear.price(b) or (Wear.price(a) == Wear.price(b) and a < b))
-	if shop_slot in ["all", "mine", "showpiece"]:
-		for pid in Prop.PROPS:
-			if eco.owns(pid) or (not mine and Codes.pack_of(pid) == ""):   # a pack's showpiece only once owned
-				grid.add_child(_tile_prop(pid))
-	for id in ids:
+	for id in shop_order():
 		if shop_slot == "showpiece":
 			break
 		if not Wear.fits(id, sp) or not Wear.unlocked(id, eco.collection):
@@ -1489,6 +1494,10 @@ func _rail(sp: String, worn: Array) -> Control:
 		if shop_slot in ["head", "neck", "face"] and Wear.slot(id) != shop_slot:
 			continue
 		grid.add_child(_tile_item(id, sp, worn))
+	if shop_slot in ["all", "mine", "showpiece"]:
+		for pid in Prop.PROPS:
+			if eco.owns(pid) or (not mine and Codes.pack_of(pid) == ""):   # a pack's showpiece only once owned
+				grid.add_child(_tile_prop(pid))
 	var bare := Customs.is_custom(sp) and not Wear.ITEMS.keys().any(func(i): return Wear.fits(i, sp))
 	if shop_slot != "showpiece" and bare:
 		# A homemade critter nothing fits (F3): say why, above the showpieces.
