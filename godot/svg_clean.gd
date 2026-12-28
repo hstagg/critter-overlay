@@ -21,6 +21,9 @@ const MAX_BYTES := 2 * 1024 * 1024
 const MAX_ELEMENTS := 4000
 const MAX_SHOWN := 10000             # with every <use> counted for all it repeats
 const MAX_DEEP := 200                # groups in groups, and a <use> of a <use>
+const BLURRED := 25                  # a blurred shape counts for this many more: it takes that much longer
+
+const UNITS := {"in": 96.0, "cm": 37.8, "mm": 3.78, "pt": 1.34, "pc": 16.0}   # px in one
 
 const ELEMENTS := ["svg", "g", "path", "circle", "ellipse", "rect", "polygon", "polyline", "line",
 	"defs", "clipPath", "mask", "linearGradient", "radialGradient", "stop", "use", "style",
@@ -183,6 +186,8 @@ static func parse(text: String) -> Dictionary:
 		out.error = "That file isn't an SVG drawing."
 	if out.root != null and _shown(out.root, ids, {}, 0) > MAX_SHOWN:
 		out.error = "That drawing repeats its shapes too often, or its groups are too deep."
+	elif out.root != null and text.contains("feGaussianBlur") and not _blur(out.root, ids, 1.0, _sheet_grows(out.root)) <= _side(out.root):
+		out.error = "That drawing has a blur bigger than the drawing itself."
 	return out
 
 
@@ -195,6 +200,8 @@ static func _shown(n: Dictionary, ids: Dictionary, known: Dictionary, deep: int)
 	if deep > MAX_DEEP:
 		return MAX_SHOWN + 1
 	var sum := 1 + (str(n.attrs.get("d", "")).length() + str(n.attrs.get("points", "")).length()) / 1000
+	if not _linked(n, ["filter"]).is_empty():
+		sum += BLURRED
 	for k in n.kids:
 		sum += _shown(k, ids, known, deep + 1)
 		if sum > MAX_SHOWN:
@@ -210,16 +217,77 @@ static func _shown(n: Dictionary, ids: Dictionary, known: Dictionary, deep: int)
 
 static func _brings(n: Dictionary) -> Array:
 	# The names of what is drawn along with it.
-	var out := []
+	var out := _linked(n, ["mask", "clip-path"])
 	if n.tag == "use":
 		out.append(str(n.attrs.get("href", n.attrs.get("xlink:href", ""))).trim_prefix("#"))
+	return out
+
+
+static func _linked(n: Dictionary, kinds: Array) -> Array:
+	# The names its mask, clip path or filter gives, as an attribute or in its style.
+	var out := []
 	var says: Array = Array(str(n.attrs.get("style", "")).split(";"))
-	for k in ["mask", "clip-path"]:
+	for k in kinds:
 		says.append(k + ":" + str(n.attrs.get(k, "")))
 	for s in says:
-		if s.contains("#") and s.strip_edges().to_lower().split(":")[0].strip_edges() in ["mask", "clip-path"]:
+		if s.contains("#") and s.strip_edges().to_lower().split(":")[0].strip_edges() in kinds:
 			out.append(_name(s.get_slice("#", 1).get_slice(")", 0)))
 	return out
+
+
+static func _blur(n: Dictionary, ids: Dictionary, grown: float, sheet: bool) -> float:
+	# The strongest blur drawn, in the drawing's own units. Drawing one takes
+	# as long as it is strong: 8 seconds a shape for a million, and a group
+	# that makes its shapes 1,000 times bigger makes their blur so too. (Only
+	# called once _shown() has said there is an end to it.)
+	grown *= _grows(str(n.attrs.get("transform", "")) + " " + str(n.attrs.get("style", "")))
+	if is_nan(grown):
+		grown = INF
+	var most := 0.0
+	for name in _linked(n, ["filter"]):
+		for f in ids.get(name, []):
+			for k in f.kids:
+				var s := str(k.attrs.get("stdDeviation", "0")).replace(",", " ").strip_edges().get_slice(" ", 0)
+				if not s.is_valid_float() or (sheet and s.to_float() != 0.0):
+					return INF
+				most = maxf(most, absf(s.to_float()) * grown if s.to_float() != 0.0 else 0.0)
+	for k in n.kids:
+		most = maxf(most, _blur(k, ids, grown, sheet))
+	for name in _brings(n):
+		for x in ids.get(name, []):
+			most = maxf(most, _blur(x, ids, grown, sheet))
+	return most
+
+
+static func _grows(transform: String) -> float:
+	# How many times bigger it makes what is in it, at most.
+	var by := 1.0
+	for m in RegEx.create_from_string("(matrix|scale|skewX|skewY)\\s*\\(([^)]*)").search_all(transform):
+		var v := RegEx.create_from_string("[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?").search_all(m.get_string(2)).map(func(x): return absf(x.get_string().to_float()))
+		if not v.is_empty():
+			by *= 1.0 + absf(tan(deg_to_rad(v[0]))) if m.get_string(1).begins_with("skew") else v.slice(0, 4).max()
+	return by
+
+
+static func _sheet_grows(root: Dictionary) -> bool:
+	# A style sheet that makes things bigger: which ones isn't worked out.
+	return root.text.contains("matrix") or root.text.contains("scale") or root.text.contains("skew") if root.tag == "style" \
+		else root.kids.any(_sheet_grows)
+
+
+static func pixels(root: Dictionary) -> float:
+	# The longer side it says it has, in pixels.
+	var most := 1.0
+	for k in ["width", "height"]:
+		var v := str(root.attrs.get(k, "100%")).strip_edges().to_lower()
+		most = maxf(most, absf(v.to_float()) * (_side(root) / 100.0 if v.ends_with("%") else UNITS.get(v.right(2), 1.0)))
+	return most
+
+
+static func _side(root: Dictionary) -> float:
+	# The longer side of the drawing, in its own units.
+	var v := str(root.attrs.get("viewBox", "")).replace(",", " ").split_floats(" ", false)
+	return maxf(v[2], v[3]) if v.size() == 4 else maxf(str(root.attrs.get("width", "300")).to_float(), str(root.attrs.get("height", "280")).to_float())
 
 
 static func _name(v: String) -> String:
