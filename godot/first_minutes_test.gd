@@ -1,0 +1,154 @@
+extends SceneTree
+## What someone new is told in their first ten minutes, and that it fits.
+##
+## First-time players were shown pictures of 3.5.0 (24 December 2026). All
+## four took the first pop for killing the critter, and the empty desk after
+## it for a crash; they read "0 critters out", "costs 30" and "Pause" and did
+## not know what any of them meant; and a gift's note lay over the tray panel
+## and led nowhere. The words are held here because they are the fix.
+##
+## Run: godot --headless --path godot --script res://first_minutes_test.gd
+
+const Main := preload("res://main.gd")
+const Tray := preload("res://gui/tray.gd")
+const Toasts := preload("res://gui/toast.gd")
+const Onboarding := preload("res://gui/onboarding.gd")
+const Settings := preload("res://settings.gd")
+
+var fails := 0
+var checks := 0
+
+
+class Stub extends Node:
+	# As much of main.gd as the welcome asks for.
+	var settings: Node
+	func is_startup() -> bool:
+		return true
+
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		print("FAIL: ", what)
+
+
+func words(n: Node) -> String:
+	var out := []
+	for l in n.find_children("*", "Label", true, false):
+		if not l.is_queued_for_deletion():
+			out.append(l.text)
+	for b in n.find_children("*", "Button", true, false):
+		out.append(b.text)
+	return " | ".join(out)
+
+
+func _notes() -> void:
+	var t: Array = Main.pop_note("duckling")
+	check("will be back" in t[2] and "duckling" in t[1], "a popped critter is said to be coming back: %s" % [t])
+	t = Main.empty_note("Next critter in 9 min")
+	check(t[2].begins_with("Next critter in 9 min.") and "arrow" in t[2], "an empty desk says who is next and where the kitten is: %s" % [t])
+	t = Main.sighting_text("duckling", "common", true, false, false, 1)
+	check(t == ["New friend", "A duckling has arrived", "Your first duckling. Added to your Collection."], "the first of an everyday critter: %s" % [t])
+
+
+func _tray() -> void:
+	var tray := Tray.new()
+	root.add_child(tray)
+	await process_frame
+	var base := {"mode": "running", "out": 0, "next": "Next critter in 9 min", "focus_min": 11.0, "gift_min": 9.0,
+		"gift_progress": 0.5, "spawn_price": 30, "pause_key": "Ctrl+Shift+P", "desktop_ok": true, "creator": true, "berries": 66}
+	tray.update(base)
+	check(tray._status_text() == "Nobody out · next in 9 min", "nobody out: %s" % tray._status_text())
+	check(tray._tooltip().ends_with("Nobody out · next in 9 min"), "and on the icon: %s" % tray._tooltip())
+	tray.update({"next": "Next group in 4 min"})
+	check(tray._status_text() == "Nobody out · next group in 4 min", "on a timer: %s" % tray._status_text())
+	tray.update({"out": 1, "next": ""})
+	check(tray._status_text() == "Gathering · 1 critter out", "one out: %s" % tray._status_text())
+	# The panel is a fixed width: words too long for it push it out of its
+	# window and are cut off. The longest of each, in every state.
+	for s in [{"focus_min": 611.0, "gift_min": 48.0, "out": 0, "next": "Next group in 14 min"}, {"mode": "paused"}, {"mode": "napping", "out": 8}]:
+		tray.update(s)
+		tray.open()
+		tray._build()
+		var card: Control
+		for ch in tray.panel.get_children():
+			if not ch.is_queued_for_deletion():
+				card = ch
+		check(card.get_combined_minimum_size().x <= Tray.PANEL_W, "the panel fits its window, %s: %d px of %d" % [s, card.get_combined_minimum_size().x, Tray.PANEL_W])
+		check("Quit" in words(card), "and is all there")
+	tray.close()
+	check(tray.covers() == Rect2i(), "a closed panel covers nothing")
+	tray.free()
+
+
+func _gift() -> void:
+	var toasts := Toasts.new()
+	toasts.screen = Rect2i(0, 0, 1280, 752)   # the test VM's
+	root.add_child(toasts)
+	await process_frame
+	var panel := [Rect2i()]
+	toasts.beside = func(): return panel[0]
+	toasts.show_note(null, "A gift", "Your first 20 minutes", "1,500 berries.", "", func(): pass)
+	var t = toasts.toasts[0]
+	check(t.click.is_valid(), "a note can lead somewhere")
+	toasts._place(t, 1.0)
+	var corner: int = t.right
+	# The panel opens where the note is.
+	panel[0] = Rect2i(corner - 200, int(t.y) - 300, 320, 480)
+	toasts._place(t, 1.0)
+	check(t.right == panel[0].position.x - Toasts.GAP, "it stands beside the open panel: right edge %d, panel from %d" % [t.right, panel[0].position.x])
+	panel[0] = Rect2i()
+	toasts._place(t, 1.0)
+	check(t.right < corner, "and stays there when the panel closes, not back under the pointer")
+	# The click that closed the panel was meant for the note.
+	var opened := [0]
+	t.click = func(): opened[0] += 1
+	toasts.click_under(Vector2i(5, 5))
+	check(opened[0] == 0 and t in toasts.toasts, "a click elsewhere leaves the note be")
+	toasts.click_under(t.win.position + Vector2i(t.win.size.x / 2, t.win.size.y / 2))
+	check(opened[0] == 1 and not t in toasts.toasts, "a click on the note that closed the panel does what the note says")
+	toasts.show_note(null, "A gift", "Your first hour", "500 berries.", "", func(): opened[0] += 1)
+	t = toasts.toasts[0]
+	toasts._place(t, 1.0)
+	await process_frame
+	toasts.click_under(t.win.position + Vector2i(t.cross.get_global_rect().get_center()))
+	check(opened[0] == 1 and not t in toasts.toasts, "and one on its cross only puts it away")
+	toasts.clear()
+	toasts.free()
+
+
+func _welcome() -> void:
+	var stub := Stub.new()
+	stub.settings = Settings.new()
+	stub.settings.path = "user://first_minutes_test.json"   # never the player's own
+	root.add_child(stub)
+	stub.add_child(stub.settings)
+	var w := Onboarding.new()
+	root.add_child(w)
+	w.main = stub
+	var all := ""
+	for i in 4:
+		w._go(i)
+		var card: Control
+		for ch in w.get_children():
+			if not ch.is_queued_for_deletion():
+				card = ch
+		var need := card.get_combined_minimum_size()
+		# The card has 4 px on its left in a window 8 px wider than W.
+		check(need.x <= Onboarding.W + 4 and need.y <= Onboarding.H, "step %d fits its card: %s of %d x %d" % [i + 1, need, Onboarding.W, Onboarding.H])
+		all += words(card)
+		check(i == 0 or "Back" in words(card), "step %d has a way back" % (i + 1))
+	for word in ["visit again", "Collection", "berries", "hides everyone", "little arrow", "arrive in updates"]:
+		check(word in all, "the welcome says: %s" % word)
+	w.free()
+	stub.free()
+
+
+func _initialize() -> void:
+	_notes()
+	await _tray()
+	await _gift()
+	_welcome()
+	print("FIRST MINUTES TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
+	quit(1 if fails else 0)
