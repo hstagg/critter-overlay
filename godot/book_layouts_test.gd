@@ -295,6 +295,26 @@ func _first_page(called: String, got: Dictionary) -> void:
 		var says := all_in(book._next).filter(func(n): return n is Label and n.text.ends_with(" out."))
 		check(w.overflow() == 0 and says.size() == 1, "%s: two new pages, %s out: it fits, and says so: %d over, %s" % [called, names, w.overflow(), says.map(func(n): return n.text)])
 	game.hosts = []
+	# It begins calm: the critters they know and no row of ways to cut the book down, until they know more and it is half full.
+	var kinds: Array = book._kinds()
+	var known: Dictionary = game.economy.collection.duplicate()
+	for met in [1, 6, 7, kinds.size()]:
+		for part in [0.3, 0.6]:
+			game.economy.collection = {}
+			for sp in kinds.slice(0, met):
+				game.economy.collection[sp + ":common"] = {"first": 1, "count": 3}
+			game.economy.book = {}
+			for p in Book.pages().slice(0, int(Book.pages().size() * part)):
+				game.economy.book[p.id] = {"first": 1766000000, "count": 2, "best": p.points, "cast": Book.default_cast(p), "new": p.n < 9}
+			w.rebuild(false)
+			await process_frame
+			var shown := all_in(w._body)
+			var faces := shown.filter(func(n): return str(n.get_meta("book", "")).begins_with("face:"))
+			var tools := shown.any(func(n): return n is Label and n.text == "Best stamps")
+			var tall: float = w._body.get_child(-1).get_combined_minimum_size().y
+			check(faces.size() == (met if met <= 6 and part < 0.5 else kinds.size()) and tools == (part > 0.5) and tagged("open") != null, "%s: %d met, %.1f of it seen: %d faces, the ways %s" % [called, met, part, faces.size(), tools])
+			check(w.overflow() == 0 and tall <= book.HIGH + book.EDGE, "%s: %d met, %.1f of it seen, it fits: %d over, %d tall" % [called, met, part, w.overflow(), tall])
+	game.economy.collection = known
 	game.economy.book = got
 	w.rebuild(false)
 	await process_frame

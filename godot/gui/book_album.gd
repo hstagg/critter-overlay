@@ -109,7 +109,10 @@ func _first_page() -> Control:
 	var all := Book.pages()
 	var got := Book.find(seen(), {"seen": "seen"}).size()
 	var shut := all.filter(_beyond).size()
-	var out := K.vbox(5)
+	# Seven of seven new players called it crammed: until the book is half full it has no row of ways to cut it down,
+	# and until they have met more than a few, only the critters they know.
+	var ways := _ways(got, all.size() - shut) if got * 2 >= all.size() - shut else null
+	var out := K.vbox(5 if ways != null else 9)
 	out.custom_minimum_size.y = HIGH + EDGE
 	var top := K.hbox(20)
 	top.add_child(_cover())
@@ -117,29 +120,50 @@ func _first_page() -> Control:
 	out.add_child(top)
 	_next = _new_and_now()
 	out.add_child(_next)
-	var ways := _ways(got, all.size() - shut)
 	if ways != null:
 		out.add_child(ways)
+	var met := _kinds().filter(_met)
+	var few := ways == null and not met.is_empty() and met.size() <= 6
 	var who := K.vbox(0)
-	who.add_child(UI.label("What each critter does", 14, K.c.ink, 600, true))
-	who.add_child(_filters())
+	who.add_child(UI.label("What each critter does", 17 if few else 14, K.c.ink, 600, true))
+	who.add_child(_known(met) if few else _filters())
 	out.add_child(who)
-	if ways == null:   # an empty book has no Every page button to do the same
+	if got == 0:   # an empty book has no Every page button to do the same
 		top.get_child(0).focus_mode = Control.FOCUS_ALL
 	return out
 
 
-func _first_ways(ways: Control) -> void:
-	var all := _way("Every page", null, {})
-	all.set_meta("book", "open")
-	ways.add_child(all)
+func _to_all(got: int) -> Control:
+	if got == 0:
+		return null
+	var b := _way("Every page", null, {})
+	b.set_meta("book", "open")
+	return b
+
+
+func _known(met: Array) -> Control:
+	# The critters they have met, big enough to know their own.
+	var h := K.hbox(4)
+	for sp in met:
+		var b := _small_face(sp, true)
+		b.custom_minimum_size.x = minf(112.0, 600.0 / met.size())
+		h.add_child(b)
+	var more := _kinds().filter(func(sp): return not _met(sp) and not Species.meetable([sp], w.pages._full()).is_empty()).size()   # free never meets the dragon
+	var rest := UI.label("%d more to meet" % more, 13, K.c.ink2, 700)
+	rest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(K.margins(rest, 8, 0, 0, 0))
+	return h
+
+
+func _first_ways(_row: Control) -> void:
+	pass   # Every page is beside the count (_to_all)
 
 
 func _how(got: int, to_see: int, shut: int) -> String:
 	var says := super(got, to_see, shut)
 	if Customs.ids().is_empty() or got == to_see or not w.main.economy.seen_log_enabled:
 		return says
-	return "Pages fill in while you are at your PC. Critters of your own don't fill them in."
+	return "Your critters fill these in while you are at your PC. Those you made don't."
 
 
 func _new_and_now() -> Control:
@@ -421,30 +445,31 @@ func _kinds() -> Array:
 	return Species.DATA.keys().filter(func(sp): return Book.pages().any(func(p): return Book.can_be_in(p, sp)))
 
 
-func _small_face(sp: String) -> Button:
+func _small_face(sp: String, big := false) -> Button:
 	var c := K.c
 	var on: bool = by.get("critter", "") == sp
-	var b := _row_button(on, FACE)
+	var b := _row_button(on, 102 if big else FACE)
 	if on:
 		for k in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(k, K.box(c.chip_sel, 11, c.acc_ink, 2))
 	b.tooltip_text = "Every critter" if on else "What the %s does" % Collection.species_name(sp).to_lower()
 	b.set_meta("book", "face:" + sp)
-	var view := CritterView.make(sp, 50, 42, 0.37, "sit", false, -1, [], true, {}, _colour(sp))
+	var room := Vector2(84, 62) if big else Vector2(50, 42)
+	var view := CritterView.make(sp, int(room.x), int(room.y), 0.55 if big else 0.37, "sit", false, -1, [], true, {}, _colour(sp))
 	if not _met(sp):
 		view.material = Light.shadow(_dusk())
 	var at := Control.new()   # a still swaps itself for its picture, which keeps this place
-	at.custom_minimum_size = Vector2(50, 42)
+	at.custom_minimum_size = room
 	at.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	at.add_child(view)
 	var v := K.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(at)
-	var name := UI.label(Collection.species_name(sp), 11, c.ink if on or _met(sp) else c.ink2, 700)
+	var name := UI.label(Collection.species_name(sp), 13 if big else 11, c.ink if on or _met(sp) else c.ink2, 700)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(name)
 	var of := Book.find(seen(), {"critter": sp}).filter(func(p): return not _beyond(p))
-	var count := UI.label("%d of %d" % [of.filter(func(p): return Book.did(seen(), p.id, sp)).size(), of.size()] if _met(sp) else "", 10, c.ink2, 600)
+	var count := UI.label("%d of %d" % [of.filter(func(p): return Book.did(seen(), p.id, sp)).size(), of.size()] if _met(sp) else "", 12 if big else 10, c.ink2, 600)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(count)
 	_lay(b, v, 0)
