@@ -31,6 +31,10 @@ window/vsync/vsync_mode=1
 
 common/physics_ticks_per_second=10
 
+[input_devices]
+
+joypads/ignore_joypad_on_unfocused_application=true
+
 [rendering]
 
 environment/defaults/default_clear_color=Color(0, 0, 0, 1)
