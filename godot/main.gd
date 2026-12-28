@@ -1157,14 +1157,14 @@ func _on_gift(index: int, berries: int, item: String) -> void:
 	print("GIFT ", index, " +", berries, " ", item)
 	var mins: int = Economy.GIFTS[index][0]
 	var sub := "%d berries" % berries + (", and %s." % UI.a(Wear.item_name(item).to_lower()) if item != "" else ".")
-	note_when_still(func(): toasts.show_note(Icons.berry(40), "A gift", "%d minutes at your desk" % mins, sub, "", _to_shop))
+	note_when_free(func(): toasts.show_note(Icons.berry(40), "A gift", "%d minutes at your desk" % mins, sub, "", _to_shop))
 
 
 func _on_early_gift(index: int, berries: int) -> void:
 	# A new player's first berries for the Shop (Economy.EARLY_GIFTS, D32).
 	print("EARLY GIFT ", index, " +", berries)
 	var lines := ["Your first 20 minutes", "Your first hour", "A second day with your critters", "A third day with your critters"]
-	note_when_still(func(): toasts.show_note(Icons.berry(40), "A gift", lines[index] if index < lines.size() else "A gift",
+	note_when_free(func(): toasts.show_note(Icons.berry(40), "A gift", lines[index] if index < lines.size() else "A gift",
 		"%s berries. Click here to spend them in the Shop." % SettingsWindow._thousands(berries), "", _to_shop))
 
 
@@ -1193,7 +1193,7 @@ func _on_welcome_back(berries: int) -> void:
 func _on_row_completed(sp: String, berries: int) -> void:
 	print("ROW ", sp, " +", berries)
 	var name := Collection.species_name(sp).to_lower()
-	note_when_still(func(): toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Collection", "Every %s met" % name,
+	note_when_free(func(): toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Collection", "Every %s met" % name,
 		"%d berries, and a gold frame for its card." % berries, "#E3A72F"))
 
 
@@ -1276,7 +1276,7 @@ func _maybe_bring(h) -> void:
 	if got_it:
 		var who := Collection.a_critter(h.species, h.tier, h.critter.version)   # "a Calico kitten"
 		var from := [h.species, h.tier, h.critter.version, _variant_of(h)]      # it may have gone by then
-		note_when_still(func(): toasts.show_sighting(from[0], from[1], "A present", "%s brought you something" % (who[0].to_upper() + who.substr(1)),
+		note_when_free(func(): toasts.show_sighting(from[0], from[1], "A present", "%s brought you something" % (who[0].to_upper() + who.substr(1)),
 			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower(), from[2], from[3]))
 	print("BROUGHT ", h.species, " ", h.tier, " ", item)
 
@@ -1579,6 +1579,7 @@ func _on_went_away() -> void:
 
 
 func _on_came_back() -> void:
+	_since_back = 0.0
 	if economy != null:
 		economy.came_back(presence.idle_before)
 	queued.clear()
@@ -1836,7 +1837,7 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "", version := 
 	elif tier == "legendary":
 		tell.call()   # once in weeks: at once
 	else:
-		note_when_still(tell)
+		note_when_free(tell, true)
 
 
 static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, had_legendary: bool, count: int, odds := Economy.BASE_ODDS, version := "") -> Array:
@@ -1864,34 +1865,55 @@ static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, ha
 func _on_rare_hour(on: bool) -> void:
 	_update_tray()
 	if on:
-		note_when_still(func(): toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost))
+		note_when_free(func():
+			if economy.in_rare_hour():   # or it is over by now
+				toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost))
 
 
 # --- Notes that can wait -----------------------------------------------------------
 # Three test players of three, writing a report, had a gift and a page of the
 # Behaviour Book slide in over the line they were typing: "worth stopping
-# for? no". So a note that answers nothing the player did waits for still
-# hands, and they come one at a time. With notes off (Settings > World) there
-# are none of them: "Off" left the gifts' coming.
+# for? no". Held until the hands had been still for three seconds, they came at
+# the worst moment instead, for three more of three: "stopping typing isn't
+# stopping work. Thinking is the work". So a note that answers nothing the
+# player did waits until they are free: in the app's own window, just back from
+# a break, or with their hands still for half a minute (reading, looking away).
+# They come one at a time and never two in a row.
 
-const STILL := 3.0             # s without a key or the mouse
-const STILL_AT_MOST := 120.0   # s it waits for that: some hands never rest
-const STALE := 600.0           # s after which it is old news (a long film, a long call)
+const STILL := 30.0        # s without a key or the mouse
+const GONE := 90.0         # s after which nobody may be there to see one
+const NOTE_GAP := 60.0     # s between two of them
+const STALE := 1800.0      # s of work after which it is old news
 
-var can_wait := []             # [what shows it, s it has waited], oldest first
+var can_wait := []         # [what shows it, s it has waited], oldest first
+var _since_note := INF
+var _since_back := INF
 
-func note_when_still(tell: Callable) -> void:
-	if toasts != null and settings.value("world.notes") != "off":
+
+func note_when_free(tell: Callable, special := false) -> void:
+	# `special`: the notes the player chose by rarity (Settings > App). Gifts
+	# and the like come with "All" only: with Epic or Legendary chosen, nobody
+	# could say whether they would.
+	if toasts != null and settings.value("world.notes") in (["rare", "epic", "legendary"] if special else ["rare"]):
 		can_wait.append([tell, 0.0])
 
 
+func _in_the_app() -> bool:
+	return _on_screen(settings_win) and settings_win.has_focus()
+
+
 func _tell_waiting(delta: float) -> void:
+	_since_note += delta
+	_since_back += delta
+	if presence.away or presence.idle_s >= GONE:
+		return   # nobody there: they keep
 	for w in can_wait:
 		w[1] += delta
 	can_wait = can_wait.filter(func(w): return w[1] < STALE)
-	if can_wait.is_empty() or _quiet() or not toasts.toasts.is_empty():
+	if can_wait.is_empty() or _quiet() or not toasts.toasts.is_empty() or _since_note < NOTE_GAP:
 		return
-	if presence.idle_s >= STILL or can_wait[0][1] >= STILL_AT_MOST:
+	if presence.idle_s >= STILL or _since_back < 20.0 or _in_the_app():
+		_since_note = 0.0
 		can_wait.pop_front()[0].call()
 
 
@@ -2924,8 +2946,11 @@ func spawn_now() -> bool:
 	if paused:
 		_set_paused(false)
 	_paid_spawn = true
+	var waiting := can_wait.size()
 	_arrive()
 	_paid_spawn = false
+	while can_wait.size() > waiting:   # what a click brings is told at once
+		can_wait.pop_at(waiting)[0].call()
 	_update_tray()
 	return true
 

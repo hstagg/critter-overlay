@@ -83,6 +83,7 @@ class Here extends Node:
 	# Somebody at the desk (presence.gd).
 	var away := false
 	var idle_s := 0.0
+	var idle_before := 0.0
 	var hidden_s := 0.0
 
 

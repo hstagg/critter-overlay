@@ -393,7 +393,7 @@ func _sidebar() -> Control:
 		rebuild())
 	var keys := "+".join(main.settings.key_text(main.settings.value("system.pause_key")))
 	if keys != "":   # before a call nobody remembers them: "I'd have clicked each one home"
-		pause.tooltip_text = "%s does this from any app. No notes come either, until you press it again." % keys
+		pause.tooltip_text = ("%s brings them back from any app." if main.paused else "%s does this from any app. No notes come either, until you resume.") % keys
 	v.add_child(pause)
 	return p
 

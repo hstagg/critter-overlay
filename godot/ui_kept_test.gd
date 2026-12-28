@@ -72,7 +72,7 @@ const RENAMED := {
 	"button: My critters": "button: Make your own",
 	"button: Open My critters": "button: Go to Make your own",
 	"choice: Rare sighting notes = Off": "choice: Notes in the corner = Off",
-	"choice: Rare sighting notes = Rare and up": "choice: Notes in the corner = Rare and up",
+	"choice: Rare sighting notes = Rare and up": "choice: Notes in the corner = All",
 	"choice: Rare sighting notes = Epic and up": "choice: Notes in the corner = Epic and up",
 	"choice: Rare sighting notes = Legendary": "choice: Notes in the corner = Legendary",
 }
@@ -593,7 +593,8 @@ func _initialize() -> void:
 	check(w._body.find_children("*", "Label", true, false).any(func(l): return l.text == "Steam keeps Critter Overlay up to date."),
 		"the Steam build's Updates row says Steam updates it")
 	for b in ["What is new", "Check now", "Download", "Get it", "Off", "Tell me", "Download for me"]:
-		check(button(b) == null, "the Steam build's Updates row has no %s button" % b)
+		var there := w._body.find_children("*", "Button", true, false).filter(func(x): return x.text == b).size()
+		check(there == (1 if b == "Off" else 0), "the Steam build's Updates row has no %s button (Off is the notes' own)" % b)
 	await show_view("system, creator mode", "system", true, func():
 		game.codes.set_session("creator", true)
 		S.set_value("system.creator_mode", true))
