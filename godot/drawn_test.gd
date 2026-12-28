@@ -14,6 +14,7 @@ extends SceneTree
 
 const Species := preload("res://species.gd")
 const Pairs := preload("res://pairs.gd")
+const Wear := preload("res://wear.gd")
 
 const PERKS := ["dance", "fly", "celebrate"]
 const DT := 1.0 / 30.0
@@ -450,7 +451,7 @@ func new_mind(shape: String) -> void:
 			else:
 				k.start_behaviour(then, 8.0)
 			var want: String = k.pace if then == "walk" else then
-			var most: float = k.info.clips[b].len + 12.0
+			var most: float = k.info.clips[b].len + 16.0      # a turtle puts its head out again, turns round and lies down first
 			t = 0.0
 			var there := func(): return asleep(k) if then == "nap" else k.cur == want
 			while not there.call() and t < most:
@@ -927,6 +928,31 @@ func clothes(shape: String) -> void:
 	var k = h.critter
 	var ids: Array = k.info.wear.keys()
 	check(ids.all(func(i): return not k.info.wear[i].kind in ["head", "neck"] or FileAccess.file_exists("res://art/drawn/%s/hang-%s.bin" % [shape, i])), "%s: where each thing hangs" % shape)
+	# Dressed there and then, with no tick: the Shop's pictures of it never have one (critter_view.gd). Its puddle and its sprig are not for sale.
+	var bare := {}
+	for id in ids.filter(func(i): return Wear.ITEMS.has(i)):
+		k.wear([id])
+		if not (k.pic.face.visible if k.info.wear[id].kind == "face" else k._things.any(func(w): return w.id == id and w.node.visible and w.node.region_rect.has_area())):
+			bare[id] = true
+	# A dye that has been paid for shows, and goes again. (A thing drawn in some other colour than today's has nothing in it to dye.)
+	var plain := {}
+	for id in ids.filter(func(i): return Wear.dyeable(i) and k.info.wear[i].kind != "face"):
+		var own = Drawn.file(shape, "wear-" + id).colours
+		k.wear([id], {id: "midnight" if Wear.MAINS[id] != Wear.DYES.midnight[1] else "sky"})
+		var on: Array = k._things.filter(func(w): return w.id == id and w.node.visible)
+		var told := on.map(func(w): return w.node.material.get_shader_parameter("colours"))
+		var changed := 0
+		if not told.is_empty():
+			var was: Image = own.get_image()
+			var im: Image = told[0].get_image()
+			changed = range(256).filter(func(n): return absf(was.get_pixel(n, 0).r - im.get_pixel(n, 0).r) + absf(was.get_pixel(n, 0).g - im.get_pixel(n, 0).g) + absf(was.get_pixel(n, 0).b - im.get_pixel(n, 0).b) > 0.24).size()
+		if told.any(func(c): return c != told[0]) or changed < 12:
+			plain[id] = "%d of its colours" % changed
+		k.wear([id])
+		if k._things.any(func(w): return w.id == id and w.node.visible and w.node.material.get_shader_parameter("colours") != own):
+			plain[id] = "not off again"
+	check(plain.is_empty(), "%s: what is dyed is in its dye's colour (not %s)" % [shape, plain])
+	check(bare.is_empty(), "%s: a thing is on it as soon as it is put on (not %s)" % [shape, bare.keys()])
 	k.wear(ids + ["wings"])
 	var bad := {}
 	var sides := {}
