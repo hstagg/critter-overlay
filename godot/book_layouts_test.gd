@@ -226,6 +226,15 @@ func _layout(called: String, script: String) -> void:
 		# A wider window (maximised) has the cards fill the book, as many on each side.
 		var was: Vector2i = w.size
 		book.by = {}
+		# A small screen has the same design drawn smaller, where a rounded pixel can go missing:
+		# with a page wider than its room, the wheel pushed it sideways (seen at 150% on 1280 x 800).
+		var scale_was: float = w.content_scale_factor
+		for small in [Vector2i(1034, 714), Vector2i(1017, 703)]:
+			w.content_scale_factor = small.y / 760.0
+			w.size = small
+			w.rebuild()
+			check(w.overflow() == 0, "%s: on a small screen, %s, no wider than its room: %d over" % [called, small, w.overflow()])
+		w.content_scale_factor = scale_was
 		for wide in [1100, 1400, 1900]:
 			w.size = Vector2i(int(wide * w.content_scale_factor), was.y)
 			for i in 4:
