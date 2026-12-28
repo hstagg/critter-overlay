@@ -335,6 +335,10 @@ func settings_checks(root: String) -> void:
 	check(src.contains("The full edition adds the dragon") and src.contains("Everything is yours: the dragon"), "and both name the dragon")
 	var starters: int = load("res://gui/studio/start_page.gd").STARTERS.size()
 	check(starters == 17 and str(load("res://gui/my_critters.gd").LOCKED.shapes[2][0]).begins_with("Seventeen starters"), "Build from shapes' lock says how many starters: %d" % starters)
+	# Where it is sold and for how much: the page of its own, and the price the README gives.
+	check(Pages.BUY == "https://critteroverlay.itch.io/full-edition" and Pages.BUY != Pages.HOME, "the button opens the page that sells the code, not the app's own")
+	var readme := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../README.md"))
+	check(Pages.PRICE == "$4.99" and readme.contains("The full edition is %s, paid once" % Pages.PRICE), "the README gives the same price as the app")
 	for dark in [true, false]:
 		K.c = Palette.colours(dark)
 		K.dark = dark
@@ -357,6 +361,7 @@ func settings_checks(root: String) -> void:
 			var name: String = {"free": "Free edition", "full": "Full edition", "founder": "Founder"}[which]
 			check(words(e).has(name), "%s, %s: the edition line says %s" % [theme, which, name])
 			check(words(e).has("Buy it on itch.io") == (which == "free"), "%s, %s: the button only for free" % [theme, which])
+			check(words(e).any(func(t): return str(t).contains("One payment of $4.99, yours for good.")) == (which == "free"), "%s, %s: the price only for free" % [theme, which])
 			e.free()
 		main.free()
 		w.free()

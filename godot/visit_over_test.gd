@@ -10,8 +10,11 @@ extends SceneTree
 ##
 ## Each species leaves from the middle of the screen, given moves by the real
 ## evaluator, as host.gd and main.gd do it, and a nap two seconds in. Checks
-## that every one is gone in fifteen minutes. Left to the evaluator alone, 19 of
+## that every one is gone in five minutes. Left to the evaluator alone, 19 of
 ## 25 kittens were still there.
+##
+## The dragon has fifteen: it does more on its way. Of 568, half were gone in
+## 90 s and the last in 338 s, so five minutes failed about one run in 70.
 ## Run: godot --headless --path godot --script res://visit_over_test.gd
 
 const Species := preload("res://species.gd")
@@ -19,7 +22,8 @@ const Host := preload("res://host.gd")
 const Behaviours := preload("res://behaviours.gd")
 
 const STEP := 1.0 / 20.0
-const LIMIT := 900.0   # s of the game's time. A dragon is slow to go: 5 of 400 took over 300, the longest 397
+const LIMIT := 300.0
+const LONGER := {"dragon": 900.0}
 
 var fails := 0
 var checks := 0
@@ -65,13 +69,13 @@ func leaver(main: Node, sp: String) -> Node:
 
 
 func last_gone(main: Node, sp: String) -> float:
-	# Four of them: when the last is off the screen, or LIMIT.
+	# Four of them: when the last is off the screen, or its limit.
 	var ev = Behaviours.new()
 	var out := []
 	for i in 4:
 		out.append(leaver(main, sp))
 	var t := 0.0
-	while t < LIMIT and not out.is_empty():
+	while t < LONGER.get(sp, LIMIT) and not out.is_empty():
 		if absf(t - 2.0) < STEP * 0.5:
 			for h in out:
 				h.critter.start_behaviour("nap", 3.0)
@@ -94,6 +98,6 @@ func _initialize() -> void:
 	var main := Main.new()
 	root.add_child(main)
 	for sp in Species.DATA:
-		check(last_gone(main, sp) < LIMIT, "%s, its visit over, leaves" % sp)
+		check(last_gone(main, sp) < LONGER.get(sp, LIMIT), "%s, its visit over, leaves" % sp)
 	print("visit_over_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails else 0)
