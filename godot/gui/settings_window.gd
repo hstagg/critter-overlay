@@ -23,7 +23,7 @@ const SIDE_W := 232
 const FACES := 4                   # critters pictured on the sidebar's card, at most
 const FACE := 20                   # px, each of those pictures
 const KEEP := 60.0                 # s closed before the page is let go (_let_go)
-const NAV := [["home", "Home", "home"], ["collection", "Collection", "star"],
+const NAV := [["home", "Home", "home"], ["collection", "Collection", "star"], ["book", "Behaviour Book", "book"],
 	["my_critters", "Make your own", "plus"], ["shop", "Shop", "heart"]]
 const TABS := Pages.TABS            # Settings' tabs; "settings" itself opens the one last shown
 
@@ -377,8 +377,8 @@ func _sidebar() -> Control:
 		nav.add_child(_nav_button(n[0], n[1], n[2]))
 	if main.admin_on():
 		nav.add_child(_nav_button("admin", "Admin", "sliders"))
-		for b in nav.get_children():
-			b.custom_minimum_size.y = 40   # a sixth row: the sidebar was 1 px taller than the window
+	for b in nav.get_children():
+		b.custom_minimum_size.y = 40 if nav.get_child_count() < 6 else 33   # so that the sidebar is no taller than the window
 	v.add_child(nav)
 
 	var spacer := Control.new()
@@ -397,7 +397,7 @@ func _sidebar() -> Control:
 
 func _nav_button(key: String, label: String, icon: String) -> Button:
 	var c := K.c
-	var on := key == page or (key == "settings" and is_tab(page)) or (key == "collection" and page in ["critter", "book"])
+	var on := key == page or (key == "settings" and is_tab(page)) or (key == "collection" and page == "critter")
 	var b := Button.new()
 	b.text = label
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT

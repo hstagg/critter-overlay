@@ -702,6 +702,9 @@ func book(which: String, arg := "") -> void:
 				eco.record_page("move:nap", [Book.cast_key(sp, "common")], 0)
 			eco.record_page("move:sit_and_look", [Book.cast_key("hedgehog", "epic")], Book.POINTS.epic)
 			arg = "move:nap"
+		"way":
+			main.open_settings("critter", "kitten")   # nothing written: its card leads into the Book
+			return
 	main.open_settings("book", arg)
 
 
