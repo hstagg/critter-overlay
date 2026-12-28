@@ -114,7 +114,7 @@ static func clean(text: String) -> Dictionary:
 static func parse(text: String) -> Dictionary:
 	# The whitelisted tree: {"root": node, "dropped": [...], "error": ""}.
 	# A node is {"tag", "attrs": {}, "kids": [], "text"}.
-	var out := {"root": null, "dropped": [], "error": ""}
+	var out := {"root": null, "dropped": [], "error": "", "shown": 0}
 	if text.to_utf8_buffer().size() > MAX_BYTES:
 		out.error = "That drawing is over 2 MB."
 		return out
@@ -140,7 +140,10 @@ static func parse(text: String) -> Dictionary:
 					if not empty:
 						skip += 1
 					continue
-				if not tag in ELEMENTS or (tag == "use" and not _inside(xml)):
+				# (A blur anywhere but straight in its filter, or anything else in one:
+				# Godot and this file could take it for different things.)
+				var astray: bool = not stack.is_empty() and (tag == "feGaussianBlur") != (stack[-1].tag == "filter")
+				if not tag in ELEMENTS or astray or (tag == "use" and not _inside(xml)):
 					if not tag in QUIET and quiet == 0:
 						var why: String = SAID.get(tag, "A part the game can't draw (<%s>) was left out." % tag)
 						if tag == "use":
@@ -156,6 +159,8 @@ static func parse(text: String) -> Dictionary:
 					out.error = "That drawing has over %d shapes." % MAX_ELEMENTS
 					return out
 				var node := {"tag": tag, "attrs": _attrs(xml, out.dropped, said), "kids": [], "text": "", "pair": not empty}
+				if not _is_frame(str(node.attrs.get("viewBox", ""))):
+					node.attrs.erase("viewBox")   # as Godot does with one it can't read
 				node["guide"] = tag == "g" and normalise(layer_name(node)) in ["guide", "guides"]
 				if node.guide and not empty:
 					quiet += 1
@@ -166,6 +171,10 @@ static func parse(text: String) -> Dictionary:
 						out.error = "That file isn't an SVG drawing."
 						return out
 					out.root = node
+					if not node.attrs.has("viewBox"):   # the template's: Godot would measure the shapes, however big
+						for side in [["width", "300"], ["height", "280"]]:
+							if _numbers(str(node.attrs.get(side[0], "%"))).is_empty() or "%" in str(node.attrs[side[0]]):
+								node.attrs[side[0]] = side[1]
 				else:
 					stack[-1].kids.append(node)
 				if not empty:
@@ -184,7 +193,9 @@ static func parse(text: String) -> Dictionary:
 					stack[-1].text += _safe_css(xml.get_node_data() if xml.get_node_type() == XMLParser.NODE_TEXT else xml.get_node_name())
 	if out.root == null and out.error == "":
 		out.error = "That file isn't an SVG drawing."
-	if out.root != null and _shown(out.root, ids, {}, 0) > MAX_SHOWN:
+	if out.root != null:
+		out.shown = _shown(out.root, ids, {}, 0)
+	if out.shown > MAX_SHOWN:
 		out.error = "That drawing repeats its shapes too often, or its groups are too deep."
 	elif out.root != null and text.contains("feGaussianBlur") and not _blur(out.root, ids, 1.0, _sheet_grows(out.root)) <= _sides(out.root)[0]:
 		out.error = "That drawing has a blur bigger than the drawing itself."
@@ -261,13 +272,14 @@ static func _blur(n: Dictionary, ids: Dictionary, grown: float, sheet: bool) -> 
 
 
 static func _grows(transform: String) -> float:
-	# How many times bigger it makes what is in it, at most.
+	# How many times bigger it makes what is in it, at most. Smaller doesn't
+	# count: Godot can lose its place in the groups and leave that one out.
 	var by := 1.0
 	for m in RegEx.create_from_string("(matrix|scale|skewX|skewY)\\s*\\(([^)]*)").search_all(transform):
 		var v := _numbers(m.get_string(2))
 		if not v.is_empty():
 			by *= 1.0 + absf(tan(deg_to_rad(v[0]))) if m.get_string(1).begins_with("skew") else v.slice(0, 4).max()
-	return by
+	return maxf(by, 1.0)
 
 
 static func _numbers(text: String) -> Array:
@@ -285,25 +297,30 @@ static func _sheet_grows(root: Dictionary) -> bool:
 
 static func pixels(root: Dictionary) -> float:
 	# The longer side it says it has, in pixels.
-	var most := 1.0
-	for k in ["width", "height"]:
-		var said := str(root.attrs.get(k, "100%")).to_lower()
-		var by := 1.0
-		for u in UNITS:
-			if said.contains(u):   # anywhere in it, as Godot looks
-				by = maxf(by, UNITS[u])
-		if said.contains("%"):
-			by = maxf(by, _sides(root)[1] / 100.0)
-		for v in _numbers(said).slice(0, 1):
-			most = maxf(most, v * by)
-	return most
+	var whole: float = _sides(root)[1]
+	return maxf(maxf(_length(root, "width", whole), _length(root, "height", whole)), 1.0)
+
+
+static func _length(root: Dictionary, side: String, whole: float) -> float:
+	var said := str(root.attrs.get(side, "100%")).to_lower()
+	var by := whole / 100.0 if said.contains("%") else 1.0
+	for u in UNITS:
+		if said.contains(u):   # anywhere in it, as Godot looks
+			by = maxf(by, UNITS[u])
+	var v := _numbers(said)
+	return v[0] * by if not v.is_empty() else whole
+
+
+static func _is_frame(box: String) -> bool:
+	var n := "[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?"
+	return RegEx.create_from_string("^\\s*%s[\\s,]+%s[\\s,]+%s[\\s,]+%s\\s*$" % [n, n, n.trim_prefix("[-+]?"), n.trim_prefix("[-+]?")]).search(box) != null
 
 
 static func _sides(root: Dictionary) -> Array:
 	# The drawing's shorter and longer side, in its own units.
-	var v := _numbers(str(root.attrs.get("viewBox", ""))).slice(2, 4)
-	if v.size() < 2:
-		v = (_numbers(str(root.attrs.get("width", "300"))) + [300.0]).slice(0, 1) + (_numbers(str(root.attrs.get("height", "280"))) + [280.0]).slice(0, 1)
+	var v := _numbers(str(root.attrs.get("viewBox", ""))).slice(2)
+	if v.is_empty():
+		v = [_length(root, "width", 300.0), _length(root, "height", 280.0)]
 	return [v.min(), v.max()] if v.max() < INF else [0.0, INF]
 
 

@@ -175,7 +175,7 @@ static func _read(src: String) -> Image:
 	var text := FileAccess.get_file_as_string(src)
 	var r: Dictionary = Clean.parse(text) if text.contains("</svg>") else {"error": "cut off"}
 	var img := Image.new()
-	return img if r.error == "" and img.load_svg_from_string(Clean.write(r.root), minf(PART_SCALE, MAX_DRAWN / Clean.pixels(r.root))) == OK and not img.is_empty() else null
+	return img if r.error == "" and img.load_svg_from_string(Clean.write(r.root), minf(PART_SCALE, (MAX_DRAWN if r.shown < 1000 else 300.0) / Clean.pixels(r.root))) == OK and not img.is_empty() else null
 
 
 static func tinted(img: Image, k: float, shift_units := 0.0) -> Image:
