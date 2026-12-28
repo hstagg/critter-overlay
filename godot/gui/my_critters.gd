@@ -258,7 +258,7 @@ func _lock_page(body: VBoxContainer, header: Callable, way: String) -> void:
 	if look != null:
 		v.add_child(look)
 	for line in ["A critter you make is kept here, and visits your desk with everyone else.",
-			"One payment, yours for good. Or start with Use a picture, which is free."]:
+			"One payment%s, yours for good. Or start with Use a picture, which is free." % (" of " + w.pages.PRICE if w.pages.PRICE != "" else "")]:
 		v.add_child(UI.label(line, 13, c.ink2, 400))
 	var buttons := K.hbox(10)
 	buttons.add_child(K.button("Get the full edition", "bp", "", true, _get_full))
@@ -873,6 +873,10 @@ func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 	if not full:
 		picture[2].insert(0, "Free")
 		body.add_child(_way_card(picture[0], picture[1], picture[2], picture[3], picture[4], "Ready to use now"))
+		# Three padlocks and no price, on a page of an app that is free, read
+		# as the catch to all three test players who came to it.
+		var price: String = w.pages.PRICE
+		body.add_child(UI.label("The full edition opens the ways below. One payment%s, yours for good." % (" of " + price if price != "" else ""), 14, c.ink2, 600))
 	if Customs.way_on("shapes") and not full:
 		body.add_child(_way_card(LOCKED.shapes[0], LOCKED.shapes[1], ["Walks, sits and naps", "Nothing to install"],
 			"See what it does", func(): _go("lock", "shapes"), "", true))
