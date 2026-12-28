@@ -3277,15 +3277,38 @@ func _on_update_changed() -> void:
 			func(): open_settings("system"), forget)
 
 
+static func redrawn() -> bool:
+	# Whether the critters that come are the redrawn ones.
+	return "_drawn" in str(Species.row("kitten")["script"].resource_path)
+
+
+static func updated_note(v: String, news: bool) -> Array:
+	# `news`: the first start with everyone redrawn. Players who know today's
+	# critters all noticed, and wished somebody had said so.
+	if news:
+		return ["Updated", "Everyone has been redrawn", "They turn round and move for real now. Click to see what else is new."]
+	return ["Updated", "Updated to %s" % v, "Click to see what is new."]
+
+
+func say_updated(v: String, news: bool) -> void:
+	var says := updated_note(v, news)
+	toasts.show_update(says[0], says[1], says[2], func(): OS.shell_open(Updater.RELEASES_URL.replace("latest", "tag/v" + v)))
+
+
 func _after_update(after: Dictionary) -> void:
-	# The first launch after an install: say how it went.
-	if after.is_empty():
+	# The first launch after an install: say how it went. Once, however the
+	# new version got here, that everyone has been redrawn; somebody new has
+	# never seen them any other way.
+	var news := false
+	if redrawn() and not settings.value("system.redrawn_told"):
+		news = settings.value("system.onboarded") and after.get("result", "") != "failed"
+		settings.set_value("system.redrawn_told", true)
+	if after.is_empty() and not news:
 		return
-	var v := str(after.version)
+	var v := str(after.get("version", VERSION))
 	get_tree().create_timer(4.0).timeout.connect(func():
-		if after.result == "updated":
-			toasts.show_update("Updated", "Updated to %s" % v, "Click to see what is new.",
-				func(): OS.shell_open(Updater.RELEASES_URL.replace("latest", "tag/v" + v)))
+		if after.get("result", "updated") == "updated":
+			say_updated(v, news)
 		else:
 			toasts.show_update("Update", "Could not update to %s" % v, "Your critters are fine. Click to try again from Settings.",
 				func(): open_settings("system")))

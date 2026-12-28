@@ -273,6 +273,10 @@ func run(action: String, chosen := "kitten") -> void:
 			first_pop()
 		"new_faces":
 			new_faces()
+		"updated":
+			main.say_updated(main.VERSION, false)
+			main.say_updated(main.VERSION, true)
+			now_playing = "The note after an update: the everyday one, and the one with the redrawn critters"
 		"newcomer":
 			newcomer()
 		"present":

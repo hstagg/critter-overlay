@@ -17,6 +17,7 @@ const Settings := preload("res://settings.gd")
 const Pages := preload("res://gui/settings_pages.gd")
 const Economy := preload("res://economy.gd")
 const Wear := preload("res://wear.gd")
+const Species := preload("res://species.gd")
 
 var fails := 0
 var checks := 0
@@ -129,6 +130,43 @@ func _paid() -> void:
 	t = Main.full_note(false)
 	check(not "dragon" in t[1] + t[2] and "thank you" in t[1], "and only when it is: %s" % [t])
 	check("thank you" in Main.dragon_says(300) and "300 berries" in Main.dragon_says(300) and not "berries" in Main.dragon_says(0), "it says why it came, and what it brought: " + Main.dragon_says(300))
+
+
+class Updated extends Desk:
+	# What the note after an update says, with the drawings as the test has them.
+	var says := []
+	func say_updated(v: String, news: bool) -> void:
+		says.append(updated_note(v, news)[1])
+
+
+func _redrawn() -> void:
+	# Once, on the first start with everyone redrawn, and never to somebody new.
+	var main := Updated.new()
+	main.settings = Settings.new()
+	main.settings.path = "user://first_minutes_test.json"
+	root.add_child(main)
+	main.add_child(main.settings)
+	await process_frame
+	check(not Main.redrawn(), "today's critters are not the redrawn ones")
+	main.settings.set_value("system.onboarded", true)
+	main._after_update({"result": "updated", "version": "3.6.1"})
+	main._after_update({})
+	check(not main.settings.value("system.redrawn_told"), "with today's critters nobody is told")
+	Species.swapped["kitten"] = Species.DATA["kitten"].merged({"script": load("res://critters/kitten_drawn.gd")}, true)
+	check(Main.redrawn(), "the new kitten is")
+	main._after_update({})
+	check(main.settings.value("system.redrawn_told"), "installed by hand: told on the first start")
+	main._after_update({"result": "updated", "version": "3.7.1"})
+	main.settings.reset_all()
+	main._after_update({"result": "updated", "version": "3.7.2"})
+	main.settings.start_over()
+	check(main.settings.value("system.redrawn_told"), "starting over does not bring it back")
+	main.settings.set_value("system.redrawn_told", false)
+	main._after_update({})   # start_over: the welcome is still to come, as for somebody new
+	await create_timer(4.3).timeout
+	check(main.says == ["Updated to 3.6.1", "Everyone has been redrawn", "Updated to 3.7.1", "Updated to 3.7.2"], "said once, and then the usual note: %s" % [main.says])
+	Species.swapped.erase("kitten")
+	main.free()
 
 
 func _comes_back() -> void:
@@ -274,6 +312,7 @@ func _initialize() -> void:
 	_notes()
 	await _thanks()
 	_paid()
+	await _redrawn()
 	await _comes_back()
 	await _tray()
 	_shop()
