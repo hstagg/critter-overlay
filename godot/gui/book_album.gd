@@ -186,7 +186,7 @@ func _new_and_now() -> Control:
 	row.visible = not parts.is_empty()
 	for g in parts:
 		var v := K.vbox(0)
-		var head := _title({"head": g[0], "note": g[1], "ask": g[3], "wide": (wide + GAP) * g[2].size() - GAP})
+		var head := _title({"head": g[0], "note": g[1], "ask": g[3], "wide": (wide + GAP) * (_across - n) - GAP})
 		head.custom_minimum_size.y = TITLE
 		v.add_child(head)
 		var cards := K.hbox(GAP)

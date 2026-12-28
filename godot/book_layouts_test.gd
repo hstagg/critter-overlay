@@ -294,6 +294,16 @@ func _first_page(called: String, got: Dictionary) -> void:
 		await process_frame
 		var says := all_in(book._next).filter(func(n): return n is Label and n.text.ends_with(" out."))
 		check(w.overflow() == 0 and says.size() == 1, "%s: two new pages, %s out: it fits, and says so: %d over, %s" % [called, names, w.overflow(), says.map(func(n): return n.text)])
+	# With one page left to see the words have the empty room beside its card.
+	var left: Dictionary = Book.pages().filter(func(p): return p.who.size() > 1 and not Book.could(p, ["kitten", "panda"]).is_empty())[0]
+	game.hosts = ["kitten", "panda"].map(func(sp): return load("res://book_page_test.gd").Out.new(sp))
+	game.economy.book = {}
+	for p in Book.pages():
+		if p.id != left.id:
+			game.economy.book[p.id] = {"first": 1766000000, "count": 1, "best": p.points, "cast": Book.default_cast(p), "new": two.has(p.id)}
+	w.rebuild(false)
+	await process_frame
+	check(w.overflow() == 0 and all_in(book._next).any(func(n): return n is Label and n.text.begins_with("The kitten and the panda are ")), "%s: one page left to see, and who is out is said beside it" % called)
 	game.hosts = []
 	# It begins calm: the critters they know and no row of ways to cut the book down, until they know more and it is half full.
 	var kinds: Array = book._kinds()
