@@ -19,6 +19,53 @@ var fails := 0
 var checks := 0
 
 
+class Came extends Node:
+	# One on the desk, as much of host.gd as coming back needs.
+	var species := "kitten"
+	var tier := "rare"
+	var version := "calico"
+	var variant := ""
+	var stay_left := 700.0
+	var state := "live"
+	var at := Vector2(900, 600)
+	var critter: Node2D
+	func feet_on_screen() -> Vector2:
+		return at
+
+
+class Walker extends Node2D:
+	var facing := -1
+	var want_facing := -1
+	var cruise := 50.0
+	var vx := 0.0
+	var entering := false
+	var paired := false
+	var mode_left := 4.0
+	var did := ""
+	func start_behaviour(what: String, _d: float) -> void:
+		did = what
+
+
+class Desk extends "res://main.gd":
+	# The game with no windows: who it was asked to put on the desk.
+	var asked := []
+	func _ready() -> void:
+		pass
+	func _process(_delta: float) -> void:
+		pass
+	func _notification(_what: int) -> void:
+		pass
+	func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", keep_tier := "", version := "", variant := ""):
+		asked.append([kind, start_mode, at, sp, keep_tier, version, variant])
+		var h := Came.new()
+		h.critter = Walker.new()
+		h.critter.position.x = at.x
+		h.add_child(h.critter)
+		add_child(h)
+		hosts.append(h)
+		return h
+
+
 class Stub extends Node:
 	# As much of main.gd as the welcome asks for.
 	var settings: Node
@@ -50,6 +97,40 @@ func _notes() -> void:
 	check(t[2].begins_with("Next critter in 9 min.") and "arrow" in t[2], "an empty desk says who is next and where the kitten is: %s" % [t])
 	t = Main.sighting_text("duckling", "common", true, false, false, 1)
 	check(t == ["New friend", "A duckling has arrived", "Your first duckling. Added to your Collection."], "the first of an everyday critter: %s" % [t])
+
+
+func _comes_back() -> void:
+	# The first one popped comes straight back: the same critter, on the same
+	# visit, from the left, and it stops to say hello.
+	var desk := Desk.new()
+	root.add_child(desk)
+	desk.area = Rect2(0, 0, 1280, 752)
+	var gone := Came.new()
+	desk.come_back(gone)
+	check(desk.coming_back, "until it is back, the desk is not said to be empty")
+	gone.free()   # it is thrown away long before the other one comes
+	await create_timer(Main.BACK_AFTER + 0.2).timeout
+	check(not desk.coming_back and desk.asked == [["roam", "walk", Vector2(-80, 600), "kitten", "rare", "calico", ""]], "the same critter, off the left edge: %s" % [desk.asked])
+	if desk.hosts.is_empty():
+		desk.free()
+		return
+	var b: Came = desk.hosts[0]
+	var k: Walker = b.critter
+	check(b.stay_left == 700.0, "on the visit it was on: %.0f s left" % b.stay_left)
+	check(k.paired, "nobody asks it to do anything else on the way")
+	check(k.facing == 1 and k.vx > 0.0 and k.cruise > 100.0 and k.did == "", "in a hurry, to the right: %.0f px a second" % k.vx)
+	k.position.x = 400.0
+	await process_frame
+	await process_frame
+	check(k.cruise == 50.0 and not k.paired and k.did == "hello" and k.mode_left < 10.0, "then its own pace again, and a hello: %s" % k.did)
+	# Popped again on the way, or the app paused meanwhile: nobody comes.
+	desk.paused = true
+	var second := Came.new()
+	desk.come_back(second)
+	second.free()
+	await create_timer(Main.BACK_AFTER + 0.2).timeout
+	check(desk.asked.size() == 1 and not desk.coming_back, "nobody walks in while the app is paused")
+	desk.free()
 
 
 func _tray() -> void:
@@ -147,6 +228,7 @@ func _welcome() -> void:
 
 func _initialize() -> void:
 	_notes()
+	await _comes_back()
 	await _tray()
 	await _gift()
 	_welcome()

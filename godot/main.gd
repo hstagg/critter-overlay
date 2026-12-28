@@ -3469,11 +3469,13 @@ func come_back(h) -> void:
 	k.vx = k.cruise
 	k.entering = true
 	k.mode_left = INF
+	k.paired = true   # nobody asks it to do anything else until it has said hello (as arrival.gd)
 	while is_instance_valid(b) and b.state == "live" and k.position.x < stop:
 		await get_tree().process_frame
 	if not is_instance_valid(b):
 		return
 	k.cruise = pace
+	k.paired = false
 	k.mode_left = 3.0
 	if b.state == "live":
 		k.start_behaviour("hello", evaluator.duration_of("hello"))
