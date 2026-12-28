@@ -557,6 +557,9 @@ func first_pop() -> void:
 func empty_desk() -> void:
 	# A new player's empty desk, whoever you are: everybody goes, the note, and
 	# the next one in a minute.
+	hold = false   # or nobody could come at all
+	if main.hosts.is_empty():
+		main._first_critters()   # somebody to go, and a next visit to bring forward (--admin-run starts with neither)
 	clear_all()
 	main.empties_told = 2   # so that the real rule does not run as well
 	main._next_sooner()
