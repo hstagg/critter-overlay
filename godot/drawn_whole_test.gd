@@ -1,7 +1,8 @@
 extends SceneTree
 ## Headless checks for new drawings that are missing or damaged (critters/drawn.gd have() and can_draw(), species.gd script_for()). A player's
 ## build crashes where this one only prints a script error, so what is checked is that such a critter is never asked for: it comes as
-## it is today. And that what a thing worn hangs by is let go a minute after it was last used.
+## it is today. That what a thing worn hangs by is let go a minute after it was last used. And that a dye changes a thing's main colour,
+## in the light, in the shade and where it is blended into its outline, and nothing else about it.
 ##
 ## The drawings are made up here, two pictures long, so that it checks as much where the real ones are not (they are not in git yet).
 ## Run: godot --headless --path godot --script res://drawn_whole_test.gd
@@ -29,6 +30,14 @@ func put(path: String, bytes: PackedByteArray) -> void:
 	f.close()
 
 
+func clear(path: String) -> void:
+	for d in DirAccess.get_directories_at(path):
+		clear(path.path_join(d))
+	for f in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(f))
+	DirAccess.remove_absolute(path)
+
+
 func lists(shape: String, about := {}, index := {}) -> void:
 	# A whole critter's two lists, but for what is given.
 	put("%s/%s/clips.json" % [STORE, shape], JSON.stringify({"format": Drawn.FORMAT, "species": shape, "px": 0.5, "rests": {}, "joins": [], "looks": ["common"],
@@ -50,11 +59,14 @@ func swap(sp: String):
 
 func _initialize() -> void:
 	Drawn = load("res://critters/drawn.gd")
+	clear(STORE)      # what a run before this one left
 	Drawn.DIR = STORE
 	Drawn.size = "2"
 	damaged()
 	versions()
 	let_go()
+	dyes()
+	clear(STORE)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -132,3 +144,35 @@ func let_go() -> void:
 	put(STORE + "/kitten/hang-beanie.bin", _noughts(20))
 	forget()
 	check(Drawn.hang("kitten", "beanie").is_empty(), "a damaged one is nothing at all, so the thing is not worn (wear)")
+
+
+func dyes() -> void:
+	# A blue hat with a gold band and a white dot, to be dyed yellow.
+	var main := Color("#5B8FD6")
+	var yellow := Color("#FFCF5C")
+	var pen := Color(Drawn.PEN)
+	var gold := Color("#D9961A")
+	var shade := Color(Drawn.SHADED.x, Drawn.SHADED.y, Drawn.SHADED.z)
+	var svg := '<path fill="#5B8FD6" stroke="#6B4A3A"/><path fill="#D9961A"/><circle fill="#FFFFFF"/>'
+	var cases := [
+		["the main colour", main, yellow], ["in the shade", main * shade, yellow * shade], ["blended into its outline", main.lerp(pen, 0.4), yellow.lerp(pen, 0.4)],
+		["blended into the dot", main.lerp(Color.WHITE, 0.3), yellow.lerp(Color.WHITE, 0.3)],
+		["the outline", pen, pen], ["the band", gold, gold], ["the band in the shade", gold * shade, gold * shade], ["the dot", Color.WHITE, Color.WHITE], ["the band's edge", gold.lerp(pen, 0.5), gold.lerp(pen, 0.5)]]
+	var table := _noughts(1024)
+	for i in cases.size():
+		var c: Color = cases[i][1]
+		for k in 3:
+			table[(i + 1) * 4 + k] = roundi(c[k] * 255.0)
+		table[(i + 1) * 4 + 3] = 100 + i
+	var out: PackedByteArray = Drawn.dyed(table, svg, main, yellow)
+	for i in cases.size():
+		var want: Color = cases[i][2]
+		var off := 0
+		for k in 3:
+			off = maxi(off, absi(out[(i + 1) * 4 + k] - roundi(want[k] * 255.0)))
+		check(off <= 4 and out[(i + 1) * 4 + 3] == 100 + i, "dyed: %s (%d of 255 out)" % [cases[i][0], off])
+	check(out.slice(0, 4) == _noughts(4) and out.size() == 1024, "dyed: what is nothing stays nothing")
+	var f := {"bytes": table, "colours": ImageTexture.new()}
+	check(Drawn.colours(f, "kitten", "bandana", "") == f.colours and Drawn.colours(f, "kitten", "bandana", "nosuch") == f.colours and Drawn.colours(f, "kitten", "glasses", "sky") == f.colours, "no dye, a dye nobody knows, or a thing that takes none: its own colours")
+	var sky = Drawn.colours(f, "kitten", "bandana", "sky")
+	check(sky != f.colours and Drawn.colours(f, "kitten", "bandana", "sky") == sky and Drawn.colours(f, "kitten", "bandana", "rose") != sky, "a dye: one table for each, made once")

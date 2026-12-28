@@ -28,6 +28,9 @@ const FORMAT := 1                 # of the files in art/drawn (kit_export.py). A
 static var DIR := "res://art/drawn"      # drawn_whole_test.gd reads damaged ones from a folder of its own
 const Shade := preload("res://critters/drawn.gdshader")
 const RELEASE_AFTER := 60.0
+const PEN := "#6B4A3A"            # the outline, and what the shaded side of a colour is multiplied by (design/studio/kit.py INK, SHADE)
+const SHADED := Vector3(0.955, 0.905, 0.895)
+const MAINS := {"lucky_charm": "#FFCF5C"}      # what a dye changes, where it is not wear.gd MAINS: here its coin is the gold of its chain
 static var strip_for := 5.0      # s an unpacked strip is kept after it was last shown: longer than any rest takes to come round
 const CLOCK := 1.0 / 30.0         # s a tick lasts: every picture is held for a whole number of them
 const RESTS := {"stand": "stand-rest", "sit": "sit-rest", "loaf": "loaf-rest", "nap": "nap", "walk": "walk", "wall": "climb", "held": "held", "air": "air"}
@@ -286,6 +289,68 @@ static func hang(shape_id: String, item: String) -> PackedFloat32Array:
 	return _hangs[key].at
 
 
+static func colours(f: Dictionary, sp: String, item: String, dye: String) -> ImageTexture:
+	# A thing worn's table of colours, in a dye's colour if it has one. Kept with its pictures.
+	if dye == "" or not Wear.DYES.has(dye) or not Wear.dyeable(item):
+		return f.colours
+	if not f.has("dyed"):
+		f.dyed = {}
+	if not f.dyed.has(dye):
+		f.dyed[dye] = ImageTexture.create_from_image(Image.create_from_data(256, 1, false, Image.FORMAT_RGBA8, dyed(f.bytes.slice(0, 1024), Wear.svg(item, sp), Color(MAINS.get(item, Wear.MAINS[item])), Color(Wear.DYES[dye][1]))))
+	return f.dyed[dye]
+
+
+static func dyed(table: PackedByteArray, svg: String, main: Color, dye: Color) -> PackedByteArray:
+	# The table with the thing's main colour changed to the dye's, as wear.gd _dyed() does in its drawing. Its pictures are shaded and
+	# their edges are blended, so each colour in the table is taken for a blend of two of the drawing's own (or one of them and the outline's),
+	# in the light or in the shade, whichever two come nearest. Of those with the main colour in them, that part is changed.
+	var from: Array[Vector3] = [_rgb(main), _rgb(Color(PEN))]
+	for m in RegEx.create_from_string("#[0-9A-Fa-f]{6}").search_all(svg):
+		var c := _rgb(Color(m.get_string()))
+		if not c in from and not (c == Vector3.ONE and c.distance_to(from[0]) < 0.08):       # the shine on a pearl is its own colour, as near as can be told
+			from.append(c)
+	var a := PackedVector3Array()          # a blend: from this one
+	var way := PackedVector3Array()        # to that one
+	var per := PackedFloat32Array()        # one over how far that is, squared
+	var mine := PackedVector3Array()       # what its main colour becomes less what it was, or nothing if it has none in it
+	for shade in [Vector3.ONE, SHADED.lerp(Vector3.ONE, 0.5), SHADED]:
+		for i in from.size():
+			for j in range(i + 1, from.size()):
+				var p: Vector3 = from[i] * (shade if i != 1 else Vector3.ONE)
+				var q: Vector3 = from[j] * (shade if j != 1 else Vector3.ONE)
+				a.append(p)
+				way.append(q - p)
+				per.append(1.0 / (q - p).length_squared())
+				mine.append((_rgb(dye) - _rgb(main)) * shade if i == 0 else Vector3.ZERO)
+	var out := table.duplicate()
+	for n in 256:
+		if table[n * 4 + 3] == 0:
+			continue
+		var c := Vector3(table[n * 4], table[n * 4 + 1], table[n * 4 + 2]) / 255.0
+		var near := INF
+		var best := 0
+		var along := 0.0
+		for i in a.size():
+			var d := c - a[i]
+			var t := clampf(d.dot(way[i]) * per[i], 0.0, 1.0)
+			var off := (d - way[i] * t).length_squared()
+			if off < near:
+				near = off
+				best = i
+				along = t
+				if off < 0.00005:       # as near as two parts in 255
+					break
+		if mine[best] != Vector3.ZERO:
+			var to := a[best] + way[best] * along + mine[best] * (1.0 - along)
+			for k in 3:
+				out[n * 4 + k] = clampi(roundi(to[k] * 255.0), 0, 255)
+	return out
+
+
+static func _rgb(c: Color) -> Vector3:
+	return Vector3(c.r, c.g, c.b)
+
+
 static func strip(f: Dictionary, n: int) -> ImageTexture:
 	if f.up.has(n):
 		f.up[n][1] = now_s()
@@ -448,7 +513,7 @@ func setup(world_ref: Node, x: float, face: int, start_mode: String) -> void:
 	_show()
 
 
-func wear(items: Array, _dyes: Dictionary = {}) -> void:
+func wear(items: Array, dyes: Dictionary = {}) -> void:
 	# Only what is drawn for it from every side (clips.json "wear"); the rest of its clothes stay in the drawer for now.
 	worn = Wear.ordered(items)
 	perk_moves = Wear.perk_behaviours(worn)
@@ -462,7 +527,7 @@ func wear(items: Array, _dyes: Dictionary = {}) -> void:
 		if at.is_empty():        # not drawn for it, or the list of where it hangs is damaged
 			continue
 		for piece in int(info.wear[id].pieces):
-			var w := {"id": id, "from": piece * at.size() / int(info.wear[id].pieces), "node": null}
+			var w := {"id": id, "from": piece * at.size() / int(info.wear[id].pieces), "node": null, "dye": dyes.get(id, "")}
 			if info.wear[id].kind != "face":
 				w.node = Sprite2D.new()
 				Pic.ready_sprite(w.node)
@@ -477,7 +542,7 @@ func wear(items: Array, _dyes: Dictionary = {}) -> void:
 		_show()
 
 
-var _things := []             # what it wears, piece by piece: {id, from: where in hang(), node: its sprite, or null for glasses}
+var _things := []             # what it wears, piece by piece: {id, from: where in hang(), node: its sprite, or null for glasses, dye}
 
 
 # --- What it does (critter.gd decides; this is how it differs) ------------------------------
@@ -1222,8 +1287,8 @@ func look_row() -> int:
 	return maxi(i, 0)
 
 
-func _put(s: Sprite2D, f: Dictionary, row: PackedInt32Array, i: int) -> bool:
-	# Picture i of `row` (strip, x, width, height, left, top) on a sprite.
+func _put(s: Sprite2D, f: Dictionary, row: PackedInt32Array, i: int, item := "", dye := "") -> bool:
+	# Picture i of `row` (strip, x, width, height, left, top) on a sprite. Of a thing worn: which, and its dye.
 	if row[i + 2] == 0:
 		s.visible = false
 		return false
@@ -1235,7 +1300,7 @@ func _put(s: Sprite2D, f: Dictionary, row: PackedInt32Array, i: int) -> bool:
 		else:
 			s.texture = strip(f, n)
 		_strips[s] = [f, n]
-		s.material.set_shader_parameter("colours", f.colours)
+		s.material.set_shader_parameter("colours", colours(f, species, item, dye))
 		if s == pic.body and (n + 1) * 4 < f.strips.size():
 			_soon = [f, n + 1, null]
 	elif s == pic.body and not _soon.is_empty() and _soon[2] == null:
@@ -1304,7 +1369,7 @@ func _dress(w: Dictionary, c: Dictionary, f: int) -> void:
 		for q in _things.slice(0, _things.find(w)):
 			under += int(q.node != null and q.node.get_parent() == s.get_parent())
 		s.get_parent().move_child(s, under)
-	if not _put(s, d, PackedInt32Array([int(d.at[n * 6]), int(d.at[n * 6 + 1]), int(d.at[n * 6 + 2]), int(d.at[n * 6 + 3])]), 0):
+	if not _put(s, d, PackedInt32Array([int(d.at[n * 6]), int(d.at[n * 6 + 1]), int(d.at[n * 6 + 2]), int(d.at[n * 6 + 3])]), 0, w.id, w.dye):
 		return
 	s.material.set_shader_parameter("taps", 2 if zoom / float(size) < 0.74 else 1)
 	s.material.set_shader_parameter("cut", flags & 1 == 1)
