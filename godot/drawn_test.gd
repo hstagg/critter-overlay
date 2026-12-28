@@ -165,7 +165,9 @@ func _initialize() -> void:
 		for v in shapes:
 			if shapes[v] == shape:
 				version = v
-		for size in ["1.5", "2"]:
+		var sizes := ["1.5", "2"].filter(func(z): return DirAccess.dir_exists_absolute("%s/%s/x%s" % [Drawn.DIR, shape, z]))      # a build may carry one
+		check(not sizes.is_empty(), "%s: there are pictures of it" % shape)
+		for size in sizes:
 			pictures(shape, size)
 		moves(shape)
 		life(shape)
@@ -235,7 +237,8 @@ func pictures(shape: String, size: String) -> void:
 			var ends := 0
 			for i in range(0, part[1][n].strips.size(), 4):
 				ends = maxi(ends, int(part[1][n].strips[i] + part[1][n].strips[i + 1]))
-			var pack := FileAccess.open("%s/%s%s.bin" % [folder, part[0], n], FileAccess.READ)
+			var at: String = Drawn._kept(shape, part[0] + n)      # with another critter's, if theirs is the same
+			var pack := FileAccess.open("%s/%s/x%s/%s.bin" % [Drawn.DIR, at.get_slice("/", 0), size, at.get_slice("/", 1)], FileAccess.READ)
 			if pack == null or pack.get_length() != ends:
 				mixed.append(part[0] + n)
 	check(mixed.is_empty(), "%s x%s: every pack is the one its index was written for (not %s)" % [shape, size, ", ".join(mixed)])
