@@ -3638,8 +3638,8 @@ func come_back(h) -> void:
 
 static func pop_note(who: String, stays := false) -> Array:
 	if stays:
-		return ["See you another day", "The %s popped off home" % who, "This one stays there for now, and visits again another time."]
-	return ["Back in a moment", "The %s popped off home" % who, "A click sends one home. It's coming back, this once: try stroking it with your pointer."]
+		return ["See you soon", "The %s popped off home" % who, "It'll visit again. To stroke one, rub your pointer over it without clicking."]
+	return ["Back in a moment", "The %s popped off home" % who, "It's on its way back. Clicking sends one home: to stroke it, rub your pointer over it instead."]
 
 
 static func empty_note(next: String) -> Array:

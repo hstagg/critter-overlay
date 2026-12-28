@@ -106,9 +106,9 @@ func words(n: Node) -> String:
 
 func _notes() -> void:
 	var t: Array = Main.pop_note("duckling")
-	check("coming back" in t[2] and "this once" in t[2] and "stroking" in t[2] and "duckling" in t[1], "the first popped is coming back, only this once, and what to do instead: %s" % [t])
+	check("on its way back" in t[2] and "Clicking sends one home" in t[2] and "rub your pointer" in t[2] and "duckling" in t[1], "the first popped is coming back, and what to do instead: %s" % [t])
 	t = Main.pop_note("duckling", true)
-	check("stays there" in t[2] and "duckling" in t[1], "the second is not: %s" % [t])
+	check("visit again" in t[2] and not "way back" in t[2] and "without clicking" in t[2] and "duckling" in t[1], "the second is not: %s" % [t])
 	t = Main.empty_note("Next critter in 9 min")
 	check(t[2].begins_with("Next critter in 9 min") and "arrow" in t[2], "an empty desk says who is next and where the kitten is: %s" % [t])
 	t = Main.sighting_text("duckling", "common", true, false, false, 1)
@@ -135,7 +135,7 @@ func _pops() -> void:
 		var before: int = desk.toasts.toasts.size()
 		desk.note_pop(h)
 		said.append(words(desk.toasts.toasts[-1].win) if desk.toasts.toasts.size() > before else "")
-	check("this once" in said[0] and "stays there" in said[1] and said[2] == "", "each pop's note: %s" % [said])
+	check("on its way back" in said[0] and "visit again" in said[1] and said[2] == "", "each pop's note: %s" % [said])
 	desk.pops = 1
 	var alone: Node = desk.hosts[0]
 	for h in desk.hosts:
