@@ -81,9 +81,11 @@ gh run watch
 git push origin --delete release-check/some-name
 ```
 
-About twenty minutes, or twelve once its caches are filled. The results and
-pictures are on the run's page. `.github/workflows/release-check.yml` says what
-it leaves out: the `code` row, and `release.ps1` still asks the VM.
+About twenty minutes, or twelve for a second push to the same branch, which
+finds its downloads and native layer kept. The results and pictures are on the
+run's page. `.github/workflows/release-check.yml` says what it leaves out (the
+`code` row; `release.ps1` still asks the VM) and which fault of the Windows 10
+generation is known, and only a warning.
 
 `tour.ps1` runs the settings tour alone, from source or on an exported
 build.
