@@ -43,6 +43,7 @@ func path(points: Array, dt := 1.0 / 60.0, steps := 8) -> bool:
 
 func _init() -> void:
 	# --- The detector.
+	Species.redraw(false)      # the old drawings: homemade critters are made the same way, and they are what comes if the new ones are damaged
 	var a := Vector2(100, 100)
 	var b := Vector2(160, 100)
 	check(not path([Vector2(0, 100), Vector2(300, 100)]), "passing straight over is not a rub")

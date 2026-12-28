@@ -89,6 +89,7 @@ func outside(r: Rect2) -> float:
 
 func _initialize() -> void:
 	# The panda's roll, whatever it wears.
+	Species.redraw(false)      # the old drawings: homemade critters are made the same way, and they are what comes if the new ones are damaged
 	var hats: Array = Wear._load().keys().filter(func(i):
 		return not str(i).begins_with("prop:") and Wear.slot(i) == "head" and Wear.fits(i, "panda"))
 	check(hats.size() >= 10 and "wizard_hat" in hats, "the panda's head items are read: %d" % hats.size())

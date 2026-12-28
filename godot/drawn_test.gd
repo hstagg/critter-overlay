@@ -19,6 +19,7 @@ const Wear := preload("res://wear.gd")
 const PERKS := ["dance", "fly", "celebrate"]
 const DT := 1.0 / 30.0
 
+const PARTS := 5
 var fails := 0
 var checks := 0
 var Drawn                       # loaded, not preloaded: only the Admin build has it
@@ -150,8 +151,9 @@ func _initialize() -> void:
 		quit(0)
 		return
 	Drawn = load("res://critters/drawn.gd")
-	for shape in DirAccess.get_directories_at("res://art/drawn"):
-		if shape.ends_with("_old_heads") or (not only.is_empty() and not shape in only):      # the first is a copy to compare with (admin.gd)
+	var all := Array(DirAccess.get_directories_at("res://art/drawn")).filter(func(s): return not s.ends_with("_old_heads"))      # those are a copy to compare with (admin.gd)
+	for shape in all:
+		if not shape in only if not only.is_empty() else all.find(shape) % PARTS != part():
 			continue
 		clips = Drawn.about(shape).clips
 		sp = Drawn.about(shape).species
@@ -180,12 +182,18 @@ func _initialize() -> void:
 		broken_off(shape)
 		clothes(shape)
 		cost(shape)
-	undrawn()
+	if part() == 0:
+		undrawn()
 	print("drawn_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails else 0)
 
 
 # --- The files -----------------------------------------------------------------------
+
+func part() -> int:
+	# All of them take longer than one test may (run-tests.ps1): this file does every fifth, and drawn_2_test.gd to drawn_5_test.gd the rest.
+	return 0
+
 
 func undrawn() -> void:
 	# A version with no new drawings comes as the old one, not looking like the common one.

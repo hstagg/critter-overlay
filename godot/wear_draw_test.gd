@@ -278,6 +278,7 @@ func contact_sheet() -> void:
 
 
 func _init() -> void:
+	Species.redraw(false)      # the old drawings: homemade critters are made the same way, and they are what comes if the new ones are damaged
 	parity()
 	small_heads()
 	contact_sheet()
