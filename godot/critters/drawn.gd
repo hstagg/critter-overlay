@@ -416,12 +416,6 @@ func setup(world_ref: Node, x: float, face: int, start_mode: String) -> void:
 	_show()
 
 
-func sit_still() -> void:
-	# For a picture that is drawn once and kept: awake, not in the middle of a blink.
-	cur_t = 0.0
-	_show()
-
-
 func wear(items: Array, _dyes: Dictionary = {}) -> void:
 	# Only what is drawn for it from every side (clips.json "wear"); the rest of its clothes stay in the drawer for now.
 	worn = Wear.ordered(items)
@@ -611,6 +605,12 @@ func tick(delta: float) -> void:
 
 
 # --- Which clip --------------------------------------------------------------------------
+
+func sit_still() -> void:
+	# For a picture that is drawn once and kept: awake, not in the middle of a blink.
+	cur_t = 0.0
+	_show()
+
 
 func _length(c: String) -> float:
 	return info.clips[c].len
