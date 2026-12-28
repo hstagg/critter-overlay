@@ -65,7 +65,7 @@ func checks() -> Array:
 		if Species.is_special(s):
 			out.append(["The cast", "looks:" + s, "%s: every secret colour" % name, "One of each colour, with its Legendary aura.", "looks:" + s])
 		else:
-			out.append(["The cast", "looks:" + s, "%s: Common, Rare and Epic" % name, "The three looks side by side, each with its aura and trail.", "looks:" + s])
+			out.append(["The cast", "looks:" + s, "%s: Common, Rare and Epic" % name, "The three looks side by side, each with its aura and trail. The Rare's diamonds and the Epic's stars rise beside it and behind it, never across its face.", "looks:" + s])
 	out.append(["The cast", "versions", "Every version drawn (pick the Rare and Epic)", "Spawns all the version concepts of the species chosen above, to compare.", "versions"])
 	for s in Species.DATA:
 		var own := Wear.ITEMS.keys().filter(func(i): return Wear.only(i) == s)
@@ -84,7 +84,7 @@ func checks() -> Array:
 	out.append(["Together", "tail_nip", "Two dragons: a tail nip", "Two dragons; one walks over and turns to face the other. They bow, take off with no jump, wind up round each other with a pearl rising between them, and circle it nose to tail; one nips the other's tail: a note says 20 berries, and the berries go up by 20. Then they draw back, breathe on the pearl, it bursts into fireworks in their two colours, and they go home to the clouds where they stood. In play the nip comes about one time in eight.", "tail_nip"])
 	out += [
 		["The cast", "pop_sounds", "Pop sounds are soft and vary", "Every critter's pop sound three times, a beat apart, at the set volume. Each is soft and rounded (no beep, no hiss), the three differ a little in pitch and loudness, and none cuts off the one before. Pop two critters quickly: both sounds finish.", "pop_sounds"],
-		["Rarity", "auras", "Auras and trails, one of each tier", "A Common, Rare and Epic kitten and a Legendary unicorn. Subtle enough? Still special? The Rare's diamonds and the Epic's stars rise beside it, never across its face.", "auras"],
+		["Rarity", "auras", "Auras and trails, one of each tier", "A Common, Rare and Epic kitten and a Legendary unicorn. Subtle enough? Still special?", "auras"],
 		["Rarity", "toasts", "Sighting notes", "Rare, Epic, Legendary, Rare Hour, a gift, welcome back, a full row. The Rare and Epic notes picture and name the critter that came (\"A Dutch rabbit has arrived\", \"A Cygnet duckling has arrived\"), not the everyday one.", "toasts"],
 		["Rarity", "collection", "The Collection page", "Common, Rare and Epic per critter; a secret slot per colour for the visitors. Every card names its critter, met or not (a shadow and \"Not yet met\" until then), says Off if it is switched off, and opens that critter's page.", "open:collection"],
 		["Rarity", "critter_page", "Each critter has a page", "Opened from its card in the Collection (here, the kitten's). Its picture, name and bond; a tile for each version, with its own picture and name once met and a shadow until then (a Legendary visitor's are its colours); what it wears, with Dress up into the Shop on that critter; Call a kitten; then every control the Critters page had: Visits your desk, How often it visits, Speed, Activity, Trail, Pop sound and its play button, and Reset kitten. Collection, at the top, goes back to its card. There is no Critters page: Size and Opacity are in Settings > Desk, Reset all critters in Settings > App.", "open:critter"],
