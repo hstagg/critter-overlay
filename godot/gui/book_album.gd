@@ -744,6 +744,7 @@ func _title(l: Dictionary) -> Control:
 		h.add_child(gap)
 		var all := K.button("Show all %d" % Book.find(seen(), l.ask).size(), "bq", "right", true, func(): open_list(l.ask))
 		all.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		all.custom_minimum_size.y = TITLE - 4   # the line has 4 px under it: taller, and the cards below stand lower than those beside them
 		h.add_child(all)
 	return K.margins(h, 2, 0, 0, 4)
 

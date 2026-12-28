@@ -294,6 +294,14 @@ func _first_page(called: String, got: Dictionary) -> void:
 		await process_frame
 		var says := all_in(book._next).filter(func(n): return n is Label and n.text.ends_with(" out."))
 		check(w.overflow() == 0 and says.size() == 1, "%s: two new pages, %s out: it fits, and says so: %d over, %s" % [called, names, w.overflow(), says.map(func(n): return n.text)])
+	# With more new pages than fit, Show all stands in one heading and not the other: the cards under them still line up.
+	game.hosts = ["kitten", "otter"].map(func(sp): return load("res://book_page_test.gd").Out.new(sp))
+	for p in Book.pages().slice(2, 4):
+		game.economy.book[p.id] = two.values()[0].duplicate(true)
+	w.rebuild(false)
+	await process_frame
+	var heads: Array = book._next.get_children().map(func(v): return v.get_child(0).get_combined_minimum_size().y)
+	check(heads.size() == 2 and heads[0] == heads[1] and all_in(book._next).any(func(n): return n is Button and n.text == "Show all 4"), "%s: four new pages, the cards under both headings stand in one line: %s" % [called, heads])
 	# With one page left to see the words have the empty room beside its card.
 	var left: Dictionary = Book.pages().filter(func(p): return p.who.size() > 1 and not Book.could(p, ["kitten", "panda"]).is_empty())[0]
 	game.hosts = ["kitten", "panda"].map(func(sp): return load("res://book_page_test.gd").Out.new(sp))
