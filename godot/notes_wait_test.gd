@@ -3,12 +3,12 @@ extends "res://first_minutes_test.gd"
 ##
 ## Three test players of three, writing a report, had notes slide in over the
 ## line they were typing; three more had them land there whenever they stopped
-## to think. The game with no windows, and somebody at the desk whose hands
-## are busy or still. Checks that:
-##   - a gift, a visitor, Rare Hour and a full row wait while you type and
-##     while you think, and come after half a minute of still hands;
-##   - one at a time, oldest first, a minute or more apart;
-##   - also in the app's own window, and just back from a break;
+## to think, and three more while they were reading. The game with no windows,
+## and somebody at the desk whose hands are busy or still. Checks that:
+##   - a gift, a visitor, Rare Hour and a full row wait while you type, think
+##     and read;
+##   - they come in the app's own window, and just back from a break, one at a
+##     time, oldest first, a minute or more apart;
 ##   - with nobody there they keep;
 ##   - a Legendary, and what Spawn now brings, are told at once;
 ##   - a full-screen film or a pause holds them, and old news is dropped;
@@ -47,54 +47,44 @@ func _initialize() -> void:
 		for i in int(s):
 			desk._tell_waiting(1.0)
 
-	# --- Typing, thinking, reading.
+	# --- Typing, thinking, reading: at work.
 	desk.presence.idle_s = 0.0
 	desk._on_gift(0, 15, "")
 	desk._announce("panda", "rare", false)
 	desk._on_rare_hour(true)
 	desk._on_row_completed("kitten", 500)
-	pass_time.call(600.0)
-	check(up.call().is_empty() and desk.can_wait.size() == 4, "nothing comes while you type, for ten minutes")
-	for i in 20:
-		desk.presence.idle_s = float(i)
+	for i in 900:
+		desk.presence.idle_s = float(i % 170)
 		pass_time.call(1.0)
-	check(up.call().is_empty(), "nor when you stop to think")
-	desk.presence.idle_s = Main.STILL
-	pass_time.call(5.0)
-	check(up.call().size() == 1 and "25 minutes" in up.call()[0], "still for half a minute: one note, the oldest: %s" % [up.call()])
+	check(up.call().is_empty() and desk.can_wait.size() == 4, "nothing comes while you type, think or read, for a quarter of an hour")
+
+	# --- In the app's own window.
+	desk.app = true
+	pass_time.call(1.0)
+	check(up.call().size() == 1 and "25 minutes" in up.call()[0], "in the app's own window one comes, the oldest: %s" % [up.call()])
 	clear.call()
 	pass_time.call(30.0)
 	check(up.call().is_empty(), "never two in a row")
-	desk.presence.idle_s = 0.0
-	pass_time.call(60.0)
-	check(up.call().is_empty() and desk.can_wait.size() == 3, "typing again, the rest wait")
-	desk.presence.idle_s = Main.STILL
-	pass_time.call(1.0)
-	check(up.call().size() == 1 and "panda has arrived" in up.call()[0], "the next one the next time: %s" % [up.call()])
-	clear.call()
-
-	# --- The app's own window, and nobody there.
-	desk.presence.idle_s = 0.0
 	pass_time.call(Main.NOTE_GAP)
-	desk.app = true
-	pass_time.call(1.0)
-	check(up.call().size() == 1, "in the app's own window it comes at once: %s" % [up.call()])
+	check(up.call().size() == 1 and "panda has arrived" in up.call()[0], "the next one a minute later: %s" % [up.call()])
 	clear.call()
 	desk.app = false
-	desk.presence.idle_s = Main.GONE
-	pass_time.call(Main.STALE + 1.0)
+	pass_time.call(Main.NOTE_GAP * 2.0)
+	check(up.call().is_empty() and desk.can_wait.size() == 2, "back at work, the rest wait")
+
+	# --- A break.
 	desk.presence.away = true
 	pass_time.call(Main.STALE + 1.0)
-	check(up.call().is_empty() and desk.can_wait.size() == 1, "nobody there: it keeps, however long")
+	check(up.call().is_empty() and desk.can_wait.size() == 2, "nobody there: they keep, however long")
 	desk.presence.away = false
 	desk.presence.idle_s = 0.0
-	pass_time.call(1.0)
-	check(up.call().is_empty(), "somebody there, typing: it waits")
 	desk._on_came_back()
 	pass_time.call(1.0)
-	check(up.call().size() == 1 and "Every kitten met" in up.call()[0], "just back from a break: it comes: %s" % [up.call()])
+	check(up.call().size() == 1 and "Rare Hour" in up.call()[0], "just back from a break one comes: %s" % [up.call()])
 	clear.call()
-	pass_time.call(100.0)
+	pass_time.call(Main.NOTE_GAP * 2.0)
+	check(up.call().is_empty() and desk.can_wait.size() == 1, "... and one only")
+	desk.can_wait = []
 
 	# --- At once.
 	desk._announce("unicorn", "legendary", false)
@@ -108,8 +98,8 @@ func _initialize() -> void:
 	desk.can_wait = []
 
 	# --- A film, a pause, old news.
+	desk.app = true
 	desk.screen_busy = true
-	desk.presence.idle_s = 50.0
 	desk._on_early_gift(0, 1500)
 	pass_time.call(300.0)
 	check(up.call().is_empty() and desk.can_wait.size() == 1, "nothing over a film")

@@ -1875,13 +1875,11 @@ func _on_rare_hour(on: bool) -> void:
 # Behaviour Book slide in over the line they were typing: "worth stopping
 # for? no". Held until the hands had been still for three seconds, they came at
 # the worst moment instead, for three more of three: "stopping typing isn't
-# stopping work. Thinking is the work". So a note that answers nothing the
-# player did waits until they are free: in the app's own window, just back from
-# a break, or with their hands still for half a minute (reading, looking away).
-# They come one at a time and never two in a row.
+# stopping work. Thinking is the work". After half a minute: "I was reading.
+# Reading is work". Still hands say nothing, so a note that answers nothing the
+# player did waits until they open the app's own window, or come back from a
+# break. They come one at a time and never two in a row.
 
-const STILL := 30.0        # s without a key or the mouse
-const GONE := 90.0         # s after which nobody may be there to see one
 const NOTE_GAP := 60.0     # s between two of them
 const STALE := 1800.0      # s of work after which it is old news
 
@@ -1905,14 +1903,14 @@ func _in_the_app() -> bool:
 func _tell_waiting(delta: float) -> void:
 	_since_note += delta
 	_since_back += delta
-	if presence.away or presence.idle_s >= GONE:
+	if presence.away:
 		return   # nobody there: they keep
 	for w in can_wait:
 		w[1] += delta
 	can_wait = can_wait.filter(func(w): return w[1] < STALE)
 	if can_wait.is_empty() or _quiet() or not toasts.toasts.is_empty() or _since_note < NOTE_GAP:
 		return
-	if presence.idle_s >= STILL or _since_back < 20.0 or _in_the_app():
+	if _since_back < 20.0 or _in_the_app():
 		_since_note = 0.0
 		can_wait.pop_front()[0].call()
 

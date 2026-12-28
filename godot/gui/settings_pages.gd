@@ -1746,7 +1746,7 @@ func _system(body: VBoxContainer) -> void:
 	# they came to the foot of World.
 	var notes_opts := ["off", "rare", "epic", "legendary"]
 	body.add_child(K.section("Notifications", K.card([
-		K.row("Notes in the corner", "They wait until you are free. All: special visitors, critters you have not met, gifts and new pages. Epic or Legendary: only those visitors. Off: only answers to what you click.",
+		K.row("Notes in the corner", "They come when you open the app or are back from a break. All: special visitors, critters you have not met, gifts and new pages. Epic or Legendary: only those visitors. Off: only answers to what you click.",
 			K.seg(["Off", "All", "Epic and up", "Legendary"], maxi(0, notes_opts.find(S().value("world.notes"))),
 				func(i): set_value("world.notes", notes_opts[i], true))),
 	])))
