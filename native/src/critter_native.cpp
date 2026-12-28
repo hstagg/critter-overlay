@@ -394,13 +394,37 @@ bool CritterNative::keep_icon(int64_t hwnd_value) {
 #endif
 }
 
-bool CritterNative::user_busy() const {
+bool CritterNative::taskbar_answers() {
+	// Whoever speaks to a taskbar that has stopped (Explorer hanging) stands
+	// still with it: the icon's tooltip for as long as the hang lasts, the
+	// question in user_busy for 7 s. WM_NULL asks for nothing and waits 0.1 s
+	// at most; a silent one is left alone for 2 s. With no taskbar at all
+	// there is nobody to wait for.
 #ifdef _WIN32
-	QUERY_USER_NOTIFICATION_STATE state;
-	if (FAILED(SHQueryUserNotificationState(&state))) {
+	static ULONGLONG silent_at = 0;
+	ULONGLONG now = GetTickCount64();
+	if (silent_at != 0 && now - silent_at < 2000) {
 		return false;
 	}
-	return state == QUNS_BUSY || state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE;
+	HWND bar = FindWindowW(L"Shell_TrayWnd", nullptr);
+	DWORD_PTR said;
+	bool answers = !bar || SendMessageTimeoutW(bar, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 100, &said);
+	silent_at = answers ? 0 : now;
+	return answers;
+#else
+	return true;
+#endif
+}
+
+bool CritterNative::user_busy() {
+#ifdef _WIN32
+	static bool busy = false;   // as last heard, while the taskbar is silent
+	QUERY_USER_NOTIFICATION_STATE state;
+	if (taskbar_answers()) {
+		busy = SUCCEEDED(SHQueryUserNotificationState(&state)) &&
+				(state == QUNS_BUSY || state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE);
+	}
+	return busy;
 #else
 	return false;
 #endif
@@ -748,6 +772,7 @@ void CritterNative::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("startup_command"), &CritterNative::startup_command);
 	ClassDB::bind_method(D_METHOD("set_startup_command", "command"), &CritterNative::set_startup_command);
 	ClassDB::bind_method(D_METHOD("user_busy"), &CritterNative::user_busy);
+	ClassDB::bind_method(D_METHOD("taskbar_answers"), &CritterNative::taskbar_answers);
 	ClassDB::bind_method(D_METHOD("keep_icon", "hwnd"), &CritterNative::keep_icon);
 	ClassDB::bind_method(D_METHOD("front_window"), &CritterNative::front_window);
 	ClassDB::bind_method(D_METHOD("window_fills", "hwnd", "screen"), &CritterNative::window_fills);

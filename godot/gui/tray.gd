@@ -47,6 +47,7 @@ var _gift_bar: ProgressBar     # its gift bar, moved where it stands
 var _icon := Rect2i()          # where the icon was when the panel opened: it stays by that
 var native: RefCounted         # main.gd: the native layer, when built
 var _gone := false             # Windows had no icon of the game's at the last look
+var _stale := false            # the icon needs its picture and tooltip again
 
 
 func _ready() -> void:
@@ -66,17 +67,24 @@ func _keep_icon() -> void:
 		return
 	var there: bool = native.keep_icon(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, 0))
 	if there and _gone:
-		_refresh_icon()
+		_stale = true
 	_gone = not there
 
 
 func update(new_info: Dictionary) -> void:
-	_keep_icon()
-	var mode_changed: bool = new_info.get("mode", info.mode) != info.mode
+	_stale = _stale or new_info.get("mode", info.mode) != info.mode
 	info.merge(new_info, true)
-	if mode_changed:
-		_refresh_icon()
-	indicator.tooltip = _tooltip()
+	# While Explorer hangs, whatever is said to the taskbar holds the game
+	# still until it goes on, critters and all: the icon waits instead.
+	if native == null or not native.has_method("taskbar_answers") or native.taskbar_answers():
+		_keep_icon()
+		if _stale:
+			_refresh_icon()
+		_stale = false
+		if indicator.tooltip != _tooltip():
+			indicator.tooltip = _tooltip()
+	else:
+		_stale = true   # the last thing said may not have been heard
 	if panel != null and panel.visible:
 		# main.gd sends this twice a second. The panel is built again only
 		# when something it shows has changed: a button built again between
