@@ -469,7 +469,7 @@ func _initialize() -> void:
 	book.turn_to("move:prance")
 	w.rebuild()
 	check(not Critter._textures.values().any(func(set_of): return set_of.values().has(null)), "a colour this version lacks is not looked for")
-	var kept: Dictionary = eco.collection.duplicate()
+	var met_so_far: Dictionary = eco.collection.duplicate()
 	for v in Species.variants("dragon"):
 		eco.collection.erase("dragon:legendary:" + v)
 	var first: String = Species.variants("dragon")[0]
@@ -477,7 +477,7 @@ func _initialize() -> void:
 	eco.collection["dragon:legendary:midnight"] = {"first": 1, "count": 1}
 	check(book._colour("dragon") == "midnight" and book._players(Book.page("move:fire"), false)[0][2] == "midnight",
 		"met, it is drawn in a colour they have met: any other is a secret still")
-	eco.collection = kept
+	eco.collection = met_so_far
 	book.id = ""
 	eco.seen_log_enabled = false
 	w.rebuild()
