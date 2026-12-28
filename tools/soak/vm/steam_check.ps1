@@ -1,6 +1,6 @@
 # On the test VM, on its desktop (through vm-run.ps1): what the Steam build's
 # folder (build-v3.ps1 -Steam) must do, modelled on release_check.ps1's rows.
-# Copy the folder to <Kit>\steam and this file to <Kit>, then:
+# Copy the folder to <Kit>\steam, this file and reporting_copy.ps1 to <Kit>, then:
 #
 #   vm-run.ps1 -Name steam-check -TimeoutMin 30 -Command "powershell -NoProfile -ExecutionPolicy Bypass -File C:\soak\steam-check\steam_check.ps1 -Version 3.7.0 -From 3.5.0"
 #
@@ -12,7 +12,7 @@
 # A PC that never had the game:
 #   start   the folder's exe starts: its log's START line says this version,
 #           "Steam build" (the steam feature tag is in the exe), the native
-#           layer loaded and a new save, with no script error
+#           layer loaded and a new save
 #   tray    its tray icon is in the notification area: Windows knows one
 #           icon, and only one, for the app's windows, on the first start
 #           and again after a full quit and a restart
@@ -51,6 +51,12 @@
 #           saves. INFO: what that uninstaller did to the Steam copy that was
 #           running and to its start-up entry (it closes any copy, and
 #           removes the entry whoever's it is)
+#   scripts the Steam folder's own files, run by an engine that reports
+#           script errors (reporting_copy.ps1): the one players have never
+#           does, so no other row can see one. None in the settings tour or
+#           in a plain start and close with the player's data. And a fault
+#           made on purpose (--fault-test) is seen, or the row says nothing
+#           about the rest
 # With -Tour:
 #   tour    the settings tour (main.gd _tour) on the Steam copy: every page
 #           and the Studio on the screen as drawn, pictures kept in
@@ -174,6 +180,16 @@ function Probe([string]$exe) {
     Start-Copy $exe @("--edition-probe")
     $null = Wait-Until { (Log-Line "PROBE ") -ne "" } 60
     Log-Line "PROBE "
+}
+
+function Script-Errors([string]$file) {
+    # Each script error in a run's error output, with where it was. A signal
+    # or a deferred call that can't reach its function is one too, though
+    # Godot puts only ERROR before it.
+    $lines = @(Get-Content $file -ErrorAction SilentlyContinue)
+    for ($n = 0; $n -lt $lines.Count; $n++) {
+        if ($lines[$n] -match "^(?:SCRIPT ERROR|ERROR(?=: Error calling)): (.*)") { "$($Matches[1]) $("$($lines[$n + 1])".Trim())" }
+    }
 }
 
 function Seed {
@@ -308,10 +324,9 @@ try {
     Wipe
     Start-Copy $steamExe
     $start = Started
-    $err = Log-Line "SCRIPT ERROR"
     $p = Running | Select-Object -First 1
-    $ok = $start.StartsWith("START Critter Overlay $Version Steam build |") -and $start.Contains("native layer loaded") -and $start.EndsWith("save new") -and $err -eq "" -and (Running).Count -eq 1 -and $p.Path -eq $steamExe
-    Say "start" $ok "$(if ($start) { $start } else { 'no START line' })$(if ($err) { '; ' + $err }); running: $((Running).Count) $(if ($p) { $p.Path })"
+    $ok = $start.StartsWith("START Critter Overlay $Version Steam build |") -and $start.Contains("native layer loaded") -and $start.EndsWith("save new") -and (Running).Count -eq 1 -and $p.Path -eq $steamExe
+    Say "start" $ok "$(if ($start) { $start } else { 'no START line' }); running: $((Running).Count) $(if ($p) { $p.Path })"
 
     # --- tray -------------------------------------------------------------------
     $script:tray = ""
@@ -455,6 +470,33 @@ try {
     Info "left" "the itch copy's uninstaller left $still copies running (the Steam copy was) and the start-up entry $(if ($run) { $run } else { 'gone' })"
     Stop-App
 
+    # --- scripts ------------------------------------------------------------------
+    $dir = Join-Path $Kit "scripts"
+    Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    Copy-Item "$data\settings.json", "$data\economy.json" $dir   # the tour's own copies
+    $why = @(); $faults = @()
+    try {
+        $rep = & "$PSScriptRoot\reporting_copy.ps1" -Exe $steamExe -Out "$dir\copy"
+        # What to run, and what its log must have said.
+        $runs = @(
+            @("fault", "_fault_on_purpose", @("--fault-test", "--seconds=6")),
+            @("tour", "^TOUR (done|FAIL:)", @("--settings-tour=$dir", "--settings=$dir\settings.json", "--save=$dir\economy.json")),
+            @("start", "^START Critter Overlay $([regex]::Escape($Version)) Steam build", @())
+        )
+        foreach ($r in $runs) {
+            Start-Copy $rep $r[2]
+            if ($r[0] -eq "start") { $null = Started; $null = Ask-ToClose }
+            if (-not (Wait-Until { (Running).Count -eq 0 } 360)) { $why += "$($r[0]) did not end"; Stop-App }
+            if (@(Select-String -Path $log -Pattern $r[1] -ErrorAction SilentlyContinue).Count -eq 0) { $why += "$($r[0]) never said '$($r[1])'" }
+            $faults += Script-Errors $log | Where-Object { $_ -notmatch "_fault_on_purpose" } | ForEach-Object { "$($r[0]): $_" }
+        }
+    } catch { $why += "$_" }
+    Stop-App
+    Remove-Item -Recurse -Force "$dir\copy" -ErrorAction SilentlyContinue   # 240 MB
+    $kinds = @($faults | Group-Object | ForEach-Object { "$($_.Name)$(if ($_.Count -gt 1) { " ($($_.Count) times)" })" })
+    Say "scripts" ($why.Count -eq 0 -and $kinds.Count -eq 0) "the Steam folder's files on Godot's own debug engine: $(if ($kinds.Count -eq 0) { 'no script error' } else { "$($kinds.Count) script errors: $($kinds -join '; ')" })$(if ($why.Count -gt 0) { '; ' + ($why -join '; ') } else { ', and the one made on purpose was seen' })"
+
     # --- tour ---------------------------------------------------------------------
     if ($Tour) {
         # The tour minimises and restores Settings and the Studio itself, with
@@ -476,7 +518,7 @@ try {
         $done = $p.WaitForExit(6 * 60 * 1000)
         if (-not $done) { $p.Kill() }
         $out = @(Get-Content "$Kit\tour.log", "$Kit\tour.err" -ErrorAction SilentlyContinue)
-        $bad = @($out | Where-Object { $_ -match "SCRIPT ERROR|TOUR FAIL|Can't save" })
+        $bad = @($out | Where-Object { $_ -match "TOUR FAIL|Can't save" })
         $seen = @($out | Where-Object { $_ -match "^TOUR ok" }).Count
         $finished = @($out | Where-Object { $_ -match "^TOUR done" }).Count -gt 0
         Say "tour" ($done -and $finished -and $bad.Count -eq 0 -and $seen -ge 10) "$seen windows on the screen as drawn, $(@(Get-ChildItem "$tourDir\*.png" -ErrorAction SilentlyContinue).Count) pictures in $tourDir$(if (-not $done) { '; it did not finish in 6 minutes' })$(if ($bad.Count -gt 0) { '; ' + $bad[0] })"

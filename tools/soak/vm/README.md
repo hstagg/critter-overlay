@@ -78,8 +78,8 @@ build.
 `steam_check.ps1` runs the Steam folder build (`.\build-v3.ps1 -Steam`) as
 Steam would start it, beside an installed itch copy. Its rows are listed at
 the top of the script; `docs/steam-build-plan.md` says what they are for. Put
-the folder (as `steam\`), the previous release's installer and the script in a
-folder of their own on the VM, then:
+the folder (as `steam\`), the previous release's installer, the script and
+`reporting_copy.ps1` in a folder of their own on the VM, then:
 
 ```powershell
 C:\critter-overlay\tools\soak\vm\vm-run.ps1 -Name steam-check -TimeoutMin 40 -Command 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\soak\steam-check\steam_check.ps1 -Version 3.5.0 -From 3.5.0 -Tour'

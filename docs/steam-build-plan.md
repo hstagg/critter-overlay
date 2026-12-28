@@ -422,15 +422,16 @@ On a PC with both copies:
 | `both` | With the itch copy running, the Steam copy won't start beside it | Pass |
 | `back` | The itch copy again, on the same saves | Pass |
 | `left` | The itch copy is uninstalled while the Steam copy runs; the Steam copy starts again on the same saves | Pass; see 3.4 for what the uninstaller took with it |
+| `scripts` | No script error in the Steam folder's own files, run by an engine that reports them (added 28 December) | SCRIPTS_RESULT |
 | `tour` | The settings tour on the Steam copy, with pictures | Pass: 21 windows on the screen as drawn |
 
-**What the VM check can't see: a script error.** The check looks for "SCRIPT
-ERROR" in the game's log, but a build made for players never writes it. We
-exported a small project with three deliberate mistakes on 25 December: the
-test kind of build reported all three, and the players' kind reported none
-and carried on. So a pass here means the windows, the saves and the updates
-behaved, not that no script failed. Script errors are caught by the test
-suite, which uses the test kind. `release_check.ps1` has the same blind spot.
+**Script errors have a row of their own, `scripts`.** A build made for players
+never writes "SCRIPT ERROR": a small project with three deliberate mistakes
+(25 December) had all three reported by the test kind of build and none by the
+players' kind, which carried on. So that row runs the Steam folder's own files
+on the test kind of engine, as `release_check.ps1` does, and looks there. The
+other rows show that the windows, the saves and the updates behave, not that
+no script failed.
 
 ### 3.6 How a release would carry the Steam copy (a proposal, not built)
 
