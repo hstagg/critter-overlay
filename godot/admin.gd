@@ -564,7 +564,7 @@ func empty_desk() -> void:
 	main.empties_told = 2   # so that the real rule does not run as well
 	main._next_sooner()
 	main.tell_empty()
-	now_playing = "A new player's empty desk: the next one comes in a minute, and the one after it when it would have"
+	now_playing = "A new player's empty desk: the next one comes in a minute, and the one after it after the usual wait"
 
 
 func early_gift() -> void:

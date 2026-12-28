@@ -113,7 +113,7 @@ func _notes() -> void:
 	check(u[1] == "The duckling has gone home" and "visit again" in u[2] and not "back" in " ".join(u) and "without clicking" in u[2], "the second is not: %s" % [u])
 	check(t[0] != u[0] and t[1] != u[1], "and its bold line says so")
 	t = Main.empty_note("Next critter in 9 min")
-	check(t[2].begins_with("Next critter in 9 min") and "arrow" in t[2], "an empty desk says who is next and where the kitten is: %s" % [t])
+	check(t[2].begins_with("Next critter in 9 min") and "Shop" in t[2] and "arrow" in t[2], "an empty desk says who is next, and what the kitten is for: %s" % [t])
 	t = Main.sighting_text("duckling", "common", true, false, false, 1)
 	check(t == ["New friend", "A duckling has arrived", "Your first duckling. Added to your Collection."], "the first of an everyday critter: %s" % [t])
 
@@ -176,10 +176,12 @@ func _sooner() -> void:
 	check(desk.next_visit()[0] == "Next critter in 1 min", "a minute and a hair is a minute: %s" % desk.next_visit()[0])
 	desk.next_arrival = 160.0
 	desk._arrivals(60.0)
-	check(desk.asked.size() == 1 and is_equal_approx(desk.next_arrival, 160.0 + every * 1.5), "the one after it waits half as long again at most: at %.0f s" % desk.next_arrival)
+	check(desk.asked.size() == 1 and is_equal_approx(desk.next_arrival, 160.0 + every), "the one after it comes after the usual wait: at %.0f s" % desk.next_arrival)
+	desk._arrivals(every)
+	check(is_equal_approx(desk.next_arrival, 160.0 + every * 2.5), "the next waits half as long again at most: at %.0f s" % desk.next_arrival)
 	desk._arrivals(every * 1.5)
 	desk._arrivals(desk.next_arrival - desk.focus_s)
-	check(desk.asked.size() == 3 and is_equal_approx(desk.focus_s, 700.0 + every * 2.0) and desk.borrowed == 0.0, "and the third comes when it would have: at %.0f s" % desk.focus_s)
+	check(desk.asked.size() == 4 and is_equal_approx(desk.focus_s, 700.0 + every * 3.0) and desk.borrowed == 0.0, "and the fourth comes when it would have: at %.0f s" % desk.focus_s)
 	# Somebody who pops each one after 15 s, as the first test players did.
 	desk.asked.clear()
 	desk.hosts.clear()

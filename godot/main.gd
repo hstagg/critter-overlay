@@ -211,6 +211,7 @@ var zoom_flag := false        # --zoom, over the size setting
 var focus_s := 0.0            # focus seconds this run (gathering, solo walkers)
 var next_arrival := 0.0
 var borrowed := 0.0           # s that visits have come early, owed by the ones after (_next_sooner)
+var just_borrowed := false    # and the next one to come pays nothing yet
 var wall_s := 0.0             # seconds this run, not paused (timer arrivals)
 var arrivals := 0             # this run, for the diagnostics
 var next_group := 0.0
@@ -1329,13 +1330,16 @@ const EMPTY_FOR := 60.0       # s of focus that a new player's empty desk stays 
 func _next_sooner() -> void:
 	# Ten minutes of nothing is where every test player gave up. So in a
 	# player's first hour, the first two times the desk empties, the next
-	# visitor comes in a minute. The time is borrowed, and paid back over the
-	# next few visits (_arrivals), so in the end nobody meets more critters or
-	# earns more for it, and no wait is more than five minutes longer.
+	# visitor comes in a minute. The time is borrowed, and paid back over a few
+	# visits (_arrivals), so in the end nobody meets more critters or earns
+	# more for it, and no wait is more than five minutes longer. Not by the
+	# very next wait: "1 min" and then "16 min" was the reason all three test
+	# players gave for wandering off.
 	var early := next_arrival - focus_s - EMPTY_FOR
 	if early > 0.0 and gather_flag <= 0.0 and settings.value("focus.mode") != "timer":
 		next_arrival -= early
 		borrowed += early
+		just_borrowed = true
 
 
 const ASIDE_AFTER := 0.4      # s the pointer is in the app's own window before critters make way
@@ -2803,7 +2807,8 @@ func _arrivals(delta: float) -> void:
 			next_group = wall_s + _timer_every()
 			_group()
 	elif present and focus_s >= next_arrival:
-		var pay := minf(borrowed, minf(_gather_every() * 0.5, 300.0))   # a little at a time: all at once was 26 minutes of nothing
+		var pay := 0.0 if just_borrowed else minf(borrowed, minf(_gather_every() * 0.5, 300.0))   # a little at a time: all at once was 26 minutes of nothing
+		just_borrowed = false
 		next_arrival = focus_s + _gather_every() + pay
 		borrowed -= pay
 		if hosts.size() < _max_out():
@@ -3648,7 +3653,7 @@ static func pop_note(who: String, stays := false) -> Array:
 
 
 static func empty_note(next: String) -> Array:
-	return ["All gone home", "Nobody out just now", "%s. Meanwhile, click the kitten by the clock, behind the little arrow." % next]
+	return ["All gone home", "Nobody out just now", "%s. For the Shop, click the kitten by the clock, behind the little arrow." % next]
 
 
 const BUMP_BOUNCE := 0.9      # pool balls: a little speed lost in each knock
