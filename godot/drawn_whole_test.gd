@@ -70,6 +70,7 @@ func _initialize() -> void:
 	dyes()
 	asked()
 	files()
+	picked()
 	clear(STORE)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -234,3 +235,24 @@ func files() -> void:
 	DirAccess.remove_absolute(STORE + "/otter/x2/wear-scarf.bin")
 	check(Drawn.gone("kitten") == ["otter/x2/wear-scarf"], "a file kept with another critter's is missing (%s)" % [Drawn.gone("kitten")])
 	forget()
+
+
+func picked() -> void:
+	# The Admin page's choice from an earlier run, in a copy with the pictures at one size alone.
+	if not ResourceLoader.exists("res://admin.gd"):
+		return
+	clear(STORE)
+	lists("kitten")
+	Species.redraw(true)
+	var a = load("res://admin.gd").new(null)
+	check(a.drawn_on and a.drawn_sizes() == ["2"], "new critters, at the one size there is (%s)" % [a.drawn_sizes()])
+	a.take_picked({"on": false, "size": "1.5", "species": "kitten"}, false)
+	check(a.drawn_on and Drawn.size == "2" and Species.swapped.has("kitten"), "a copy from before kept \"on\" and a size not here: still the new ones, at %s" % Drawn.size)
+	a.take_picked({"new_critters": false}, false)
+	check(not a.drawn_on and Species.swapped.is_empty(), "the old ones, if they were picked")
+	a.take_picked({"new_critters": true}, true)
+	check(not a.drawn_on and Species.swapped.is_empty(), "--old-critters wins over the choice")
+	a.take_picked({"new_critters": true}, false)
+	check(a.drawn_on and Species.swapped.has("kitten"), "the new ones, if they were picked")
+	a.free()
+	Species.redraw(false)

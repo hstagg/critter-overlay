@@ -1651,6 +1651,7 @@ func studio_tips_again() -> void:
 const DRAWN_SAVE := "user://admin_drawn.json"
 var drawn_on := Species.row("kitten") != Species.DATA.kitten      # every critter that comes, of a kind drawn anew, is a new one
 var drawn_sp := "kitten"          # the kind the buttons are about
+var _picked := {}                 # what was picked here and is kept for the next start: new_critters, size, species
 var timing := false               # time_drawn
 var abreast := []                 # today's critter and the new one, walking side by side (beside)
 var drawn_said := ""              # what the last timing found
@@ -1701,32 +1702,50 @@ func _enter_tree() -> void:
 		return
 	var d = JSON.parse_string(FileAccess.get_file_as_string(DRAWN_SAVE)) if FileAccess.file_exists(DRAWN_SAVE) else null
 	if d is Dictionary:
-		_drawn().size = str(d.get("size", _drawn().size))
-		if d.get("species", "") in drawn_kinds():
-			drawn_sp = d.species
-		set_drawn(bool(d.get("on", drawn_on)))
+		take_picked(d, "--old-critters" in OS.get_cmdline_user_args())
+
+
+func take_picked(d: Dictionary, old_asked: bool) -> void:
+	# What was picked in an earlier run. "on" is left out: copies from before the new critters were for everyone kept it whether it had been
+	# picked or not. So is a size this build has not got, or every critter would come as the old one.
+	for k in ["new_critters", "size", "species"]:
+		if d.has(k):
+			_picked[k] = d[k]
+	if str(d.get("size", "")) in drawn_sizes():
+		_drawn().size = str(d.size)
+	if d.get("species", "") in drawn_kinds():
+		drawn_sp = d.species
+	if d.has("new_critters") and not old_asked:
+		drawn_on = bool(d.new_critters)
+		Species.redraw(drawn_on)
+
+
+func drawn_sizes() -> Array:
+	# The sizes of picture this build has.
+	return ["1.5", "2"].filter(func(s): return DirAccess.dir_exists_absolute("%s/kitten/x%s" % [_drawn().DIR, s]))
 
 
 func set_drawn(on: bool) -> void:
 	drawn_on = on
 	Species.redraw(on)
-	_save_drawn()
+	_keep("new_critters", on)
 
 
 func set_drawn_size(size: String) -> void:
 	_drawn().size = size
-	_save_drawn()
-
-
-func _save_drawn() -> void:
-	var f := FileAccess.open(DRAWN_SAVE, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify({"on": drawn_on, "size": _drawn().size, "species": drawn_sp}))
+	_keep("size", size)
 
 
 func set_drawn_species(sp: String) -> void:
 	drawn_sp = sp
-	_save_drawn()
+	_keep("species", sp)
+
+
+func _keep(what: String, picked) -> void:
+	_picked[what] = picked
+	var f := FileAccess.open(DRAWN_SAVE, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(_picked))
 
 
 func new_one(at: Vector2, mode := "sit", is_new := true, sp := drawn_sp, tier := "common"):
