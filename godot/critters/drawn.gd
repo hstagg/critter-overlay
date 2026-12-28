@@ -964,6 +964,8 @@ func head_for(x: float, face: int) -> bool:
 		return cur == arrive and face_shown == face
 	if not cur in [pace, pace + "-start"] and absf(x - position.x) > CLOSE * zoom:
 		want_facing = 1 if x > position.x else -1
+	elif cur == pace + "-stop" or cur == pace and _strides_left() <= 0:
+		want_facing = face        # it turns round before it sits down, not up again to do it
 	return false
 
 
