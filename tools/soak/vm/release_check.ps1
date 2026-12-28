@@ -89,8 +89,10 @@
 #           started again, the same icon is back (gui/tray.gd _keep_icon): one
 #           with another number would have lost the player's choice to keep it
 #           beside the clock. An older native DLL in the installer fails here
-#           too: the game runs without the call it lacks and says nothing. Last,
-#           because no other row should run on a taskbar that has just restarted
+#           too: the game runs without the call it lacks and says nothing. The
+#           icon's picture is not looked at (tray_test.gd, and the Admin page's
+#           tray_back). Last, because no other row should run on a taskbar that
+#           has just restarted
 #
 # tour, arrive and restore watch the screen, and are only as good as their
 # captures are many: with fewer than 10 a second, or 5 in any one look, the
