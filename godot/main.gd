@@ -1564,6 +1564,8 @@ func _process(delta: float) -> void:
 		if busy_check <= 0.0:
 			busy_check = 1.0
 			_check_busy()
+			if WinPool.keep_see_through():
+				print("COMPOSITOR started again: the windows are see-through again")
 			if not presence.away and not paused:
 				_bond_tick()
 				_thank_you_dragon()

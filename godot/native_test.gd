@@ -50,6 +50,7 @@ func _init() -> void:
 
 	check(n.poll_hotkey() == 0, "no hotkey press reported without one")
 	check(typeof(n.user_busy()) == TYPE_BOOL, "user_busy answers")
+	check(n.compositor() > 0 and n.compositor() == n.compositor(), "compositor: Windows' own, and the same one each time")
 	var front: Dictionary = n.front_window()
 	check(front.is_empty() or (front.has("id") and front.has("own") and front.has("shell") and front.has("fills") and front.screen is Rect2i),
 		"front_window: empty, or the window in front with its screen")

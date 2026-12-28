@@ -406,6 +406,19 @@ bool CritterNative::user_busy() const {
 #endif
 }
 
+int64_t CritterNative::compositor() const {
+	// By the window it has on each desktop. Windows 10's generation also
+	// sends every window WM_DWMCOMPOSITIONCHANGED when it has started again;
+	// Windows 11's sends nothing (Server 2022 and 2025, 2026-12-28).
+#ifdef _WIN32
+	DWORD pid = 0;
+	GetWindowThreadProcessId(FindWindowW(L"Dwm", nullptr), &pid);
+	return pid;
+#else
+	return 0;
+#endif
+}
+
 #ifdef _WIN32
 namespace {
 
@@ -749,6 +762,7 @@ void CritterNative::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_startup_command", "command"), &CritterNative::set_startup_command);
 	ClassDB::bind_method(D_METHOD("user_busy"), &CritterNative::user_busy);
 	ClassDB::bind_method(D_METHOD("keep_icon", "hwnd"), &CritterNative::keep_icon);
+	ClassDB::bind_method(D_METHOD("compositor"), &CritterNative::compositor);
 	ClassDB::bind_method(D_METHOD("front_window"), &CritterNative::front_window);
 	ClassDB::bind_method(D_METHOD("window_fills", "hwnd", "screen"), &CritterNative::window_fills);
 	ClassDB::bind_method(D_METHOD("pin_to_desktop", "hwnds"), &CritterNative::pin_to_desktop);

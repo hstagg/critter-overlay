@@ -11,6 +11,11 @@ class Native extends RefCounted:
 	func hide_from_taskbar(_hwnd: int) -> bool:
 		hidden += 1
 		return true
+class Compositor extends RefCounted:
+	var now := 10
+
+	func compositor() -> int:
+		return now
 
 
 var fails := 0
@@ -90,6 +95,25 @@ func _initialize() -> void:
 	check(ws[2].is_queued_for_deletion(), "the one over the limit is freed")
 
 	await process_frame
+	# The compositor ends and starts again: noticed once, when the new one is
+	# there. (That the windows are see-through again is seen on the screen.)
+	var windows := Compositor.new()
+	WinPool.compositor = 0
+	WinPool.native = null
+	check(not WinPool.keep_see_through(), "without the native layer nothing is done")
+	WinPool.native = RefCounted.new()
+	check(not WinPool.keep_see_through(), "nor with an older one")
+	WinPool.native = windows
+	check(not WinPool.keep_see_through() and not WinPool.keep_see_through(), "the first compositor seen is the one there is")
+	windows.now = 0
+	check(not WinPool.keep_see_through(), "while there is none, it waits")
+	windows.now = 20
+	check(WinPool.keep_see_through(), "a new one: every window is told to be see-through again")
+	check(not WinPool.keep_see_through(), "once")
+	WinPool.compositor = 0
+	WinPool.native = null
+	check(FileAccess.get_file_as_string("res://main.gd").contains("if WinPool.keep_see_through():"), "main.gd: looks once a second")
+
 	# Statics outlive the test: put the real frame counter back and let go
 	# of the windows, or tearing down at exit touches freed objects (a crash
 	# on CI with every check passed).

@@ -24,6 +24,10 @@
 //                           ended and started again, and every icon went with
 //                           it) one is added, without a picture, as soon as
 //                           Windows takes it; false until a look finds it
+//   compositor()            the process that puts every window on the screen
+//                           (Windows' dwm.exe), 0 while there is none. Another
+//                           number: it has ended and started again, and every
+//                           window has lost being see-through (win_pool.gd)
 //   front_window()          the window in front, for the game's own look at
 //                           the screen the critters live on (fullscreen.gd):
 //                           its id, the screen it is on (in Windows'
@@ -105,6 +109,7 @@ public:
 	bool set_startup_command(const String &command);
 	bool user_busy() const;
 	bool keep_icon(int64_t hwnd);
+	int64_t compositor() const;
 	Dictionary front_window() const;
 	bool window_fills(int64_t hwnd, const Rect2i &screen) const;
 	int pin_to_desktop(const PackedInt64Array &hwnds);
