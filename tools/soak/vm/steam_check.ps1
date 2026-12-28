@@ -230,7 +230,8 @@ public class SteamWin {
     EnumWindows((h, l) => {
       uint p; GetWindowThreadProcessId(h, out p);
       var t = new StringBuilder(200); GetWindowTextW(h, t, 200);
-      if (p == pid && t.ToString() == title) { sent = PostMessageW(h, 0x0010, IntPtr.Zero, IntPtr.Zero) || sent; }
+      // Godot's debug engine (the scripts row) adds "(DEBUG)" to the main window's.
+      if (p == pid && (t.ToString() == title || t.ToString() == title + " (DEBUG)")) { sent = PostMessageW(h, 0x0010, IntPtr.Zero, IntPtr.Zero) || sent; }
       return true;
     }, IntPtr.Zero);
     return sent;
