@@ -156,7 +156,7 @@ func build(body: VBoxContainer, header: Callable) -> void:
 
 func _grid(body: VBoxContainer, header: Callable) -> void:
 	var c := K.c
-	header.call(body, "My critters", "Every critter you have made or been given. They visit your desk with everyone else.",
+	header.call(body, "Make your own", "Every critter you have made or been given. They visit your desk with everyone else.",
 		K.button("Make a critter", "bp", "plus", true, func(): _go("make")))
 	_room_note(body)
 	var ids := Customs.ids()
@@ -257,7 +257,7 @@ func _lock_page(body: VBoxContainer, header: Callable, way: String) -> void:
 	var look := _lock_look(way)
 	if look != null:
 		v.add_child(look)
-	for line in ["A critter you make goes in My critters and visits your desk with everyone else.",
+	for line in ["A critter you make is kept here, and visits your desk with everyone else.",
 			"One payment, yours for good. Or start with Use a picture, which is free."]:
 		v.add_child(UI.label(line, 13, c.ink2, 400))
 	var buttons := K.hbox(10)
@@ -360,7 +360,7 @@ func _detail(body: VBoxContainer) -> void:
 	var d: Dictionary = Customs.all[id]
 	var name := str(d.get("name", "Homemade critter"))
 	var b := badge(d)
-	var back := K.button("My critters", "bq", "", true, func(): _go("list"))
+	var back := K.button("Make your own", "bq", "", true, func(): _go("list"))
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	body.add_child(back)
 
@@ -844,9 +844,9 @@ func _end_install() -> void:
 func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 	var c := K.c
 	if first:
-		header.call(body, "My critters", "Make a critter of your own and it will visit your desk with everyone else. Pick by what you have.")
+		header.call(body, "Make your own", "Make a critter of your own and it will visit your desk with everyone else. Pick by what you have.")
 	else:
-		var back := K.button("My critters", "bq", "", true, func(): _go("list"))
+		var back := K.button("Make your own", "bq", "", true, func(): _go("list"))
 		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		body.add_child(back)
 		header.call(body, "Make a critter", "Pick by what you have. Every way ends the same: a critter that visits your desk with the rest.")

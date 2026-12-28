@@ -809,7 +809,7 @@ func carry_test() -> void:
 			"import_method": "static_png" if spec[2] else "animated_gif", "procedural_animation": spec[2]}))
 		f.close()
 	var n := Customs.carry_over(root, {})
-	main.toasts.show_note(Icons.berry(40), "Admin", "v2.0 carry-over", "%d came over. Look in My critters and the Collection." % n)
+	main.toasts.show_note(Icons.berry(40), "Admin", "v2.0 carry-over", "%d came over. Look in Make your own and the Collection." % n)
 	main.open_settings("my_critters")
 
 

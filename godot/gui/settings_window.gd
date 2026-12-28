@@ -24,7 +24,7 @@ const FACES := 4                   # critters pictured on the sidebar's card, at
 const FACE := 20                   # px, each of those pictures
 const KEEP := 60.0                 # s closed before the page is let go (_let_go)
 const NAV := [["home", "Home", "home"], ["collection", "Collection", "star"],
-	["my_critters", "My critters", "plus"], ["shop", "Shop", "heart"]]
+	["my_critters", "Make your own", "plus"], ["shop", "Shop", "heart"]]
 const TABS := Pages.TABS            # Settings' tabs; "settings" itself opens the one last shown
 
 var main: Node                     # main.gd
@@ -421,10 +421,10 @@ func _nav_button(key: String, label: String, icon: String) -> Button:
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(k, c.nav_sel_ink if on else c.ink2)
 	b.pressed.connect(pages.my.home if key == "my_critters" else go.bind(key))
-	if key == "my_critters":
-		# How many, or New with none yet (A0).
-		var mine: int = pages.my.count()
-		var mc := UI.chip("%d" % mine, c.ink, c.thing) if mine > 0 else K.new_pill()
+	if key == "my_critters" and pages.my.count() > 0:
+		# How many. With none yet it said New (A0), which "Make your own" has
+		# no room for, and says by itself.
+		var mc := UI.chip("%d" % pages.my.count(), c.ink, c.thing)
 		mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_at_right(mc)
 		b.add_child(mc)

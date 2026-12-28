@@ -207,7 +207,7 @@ func _build() -> void:
 		hh.add_child(ht)
 		if open_my.is_valid():
 			var link := LinkButton.new()
-			link.text = "Open My critters"
+			link.text = "Go to Make your own"
 			link.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
 			link.add_theme_color_override("font_color", c.acc_ink)
 			link.add_theme_color_override("font_hover_color", c.acc_ink)
