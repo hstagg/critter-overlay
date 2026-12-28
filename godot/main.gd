@@ -1875,10 +1875,11 @@ func _on_rare_hour(on: bool) -> void:
 # Behaviour Book slide in over the line they were typing: "worth stopping
 # for? no". Held until the hands had been still for three seconds, they came at
 # the worst moment instead, for three more of three: "stopping typing isn't
-# stopping work. Thinking is the work". After half a minute: "I was reading.
-# Reading is work". Still hands say nothing, so a note that answers nothing the
-# player did waits until they open the app's own window, or come back from a
-# break. They come one at a time and never two in a row.
+# stopping work. Thinking is the work". After half a minute it came while
+# three more were reading: "Reading is work". Still hands say nothing, so a
+# note that answers nothing the player did waits until they open the app's own
+# window, or come back from a break. They come one at a time and never two in
+# a row.
 
 const NOTE_GAP := 60.0     # s between two of them
 const STALE := 1800.0      # s of work after which it is old news
