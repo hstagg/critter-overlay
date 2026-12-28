@@ -2366,19 +2366,21 @@ func _tour() -> void:
 
 func _tour_drawn() -> void:
 	# The critters drawn anew: each file of their drawings is in this build. One without them runs, with the old critters, so nothing else would tell.
-	if Species.swapped.is_empty():
+	# Asked of every critter whose script is here, not of Species.swapped: that leaves out the ones with no drawings at all.
+	var anew := Species.DATA.keys().filter(func(id): return ResourceLoader.exists("res://critters/%s_drawn.gd" % id))
+	if anew.is_empty():
 		print("TOUR note: no critter in this build is drawn anew")
 		return
 	var Drawn = load("res://critters/drawn.gd")
 	var n := 0
-	for id in Species.swapped:
-		for shape in Drawn.folders(Species.swapped[id].script, id):
+	for id in anew:
+		for shape in Drawn.folders(load("res://critters/%s_drawn.gd" % id), id):
 			var gone: Array = Drawn.gone(shape)
 			n += 1
 			if not gone.is_empty():
 				tour_fails += 1
 				print("TOUR FAIL %s: %d files of its drawings are not in this build, such as %s" % [shape, gone.size(), gone[0]])
-	print("TOUR note: %d folders of drawings looked at, for %d critters drawn anew" % [n, Species.swapped.size()])
+	print("TOUR note: %d folders of drawings looked at, for %d critters drawn anew" % [n, anew.size()])
 
 
 func _tour_on_screen(win: Window, what: String) -> void:

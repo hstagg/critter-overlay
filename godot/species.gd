@@ -203,14 +203,16 @@ static var _asked := false        # redraw() has been called: by whoever wants t
 
 
 static func redraw(on: bool) -> void:
-	# The critters drawn anew (critters/<id>_drawn.gd) in place of the old ones, those of them that this build has, or the old ones again.
-	# Their drawings are not looked at here: script_for() does it for each critter as it comes, and keeps the old one if they are not whole.
+	# The critters drawn anew (critters/<id>_drawn.gd) in place of the old ones, those of them whose drawings this build has, or the old ones
+	# again. Whether the drawings are whole is not looked at here: script_for() does it for each critter as it comes, and keeps the old one if not.
 	_asked = true
 	swapped.clear()
 	for id in DATA if on else {}:
 		var path := "res://critters/%s_drawn.gd" % id
 		if ResourceLoader.exists(path):
 			var own: Script = load(path)
+			if not own.folders(own, id).any(func(shape): return FileAccess.file_exists("%s/%s/clips.json" % [own.DIR, shape])):
+				continue
 			swapped[id] = DATA[id].merged({"script": own}, true).merged(own.get_script_constant_map().get("ROW", {}), true)
 
 

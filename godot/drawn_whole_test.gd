@@ -65,6 +65,7 @@ func _initialize() -> void:
 	Drawn.size = "2"
 	damaged()
 	versions()
+	none_here()
 	let_go()
 	dyes()
 	asked()
@@ -130,6 +131,19 @@ func versions() -> void:
 	check(Species.script_for("nobody", "") == Species.row("nobody").script, "one that is not in the table is left alone")
 	Species.swapped = {}
 	check(Species.script_for("kitten", "") == Species.DATA.kitten.script, "nothing swapped: today's")
+
+
+func none_here() -> void:
+	# A copy without the drawings, as from the public repository, has the scripts still: every row is today's, whoever asks and however.
+	clear(STORE)
+	forget()
+	Species.redraw(true)
+	check(Species.swapped.is_empty(), "no drawings at all: every critter's row is today's, not %s" % [Species.swapped.keys()])
+	lists("kitten")
+	lists("rabbit_lop")
+	Species.redraw(true)
+	check(Species.swapped.keys() == ["kitten", "rabbit"] or Species.swapped.keys() == ["rabbit", "kitten"], "those with a folder are new, by a version's alone too: %s" % [Species.swapped.keys()])
+	Species.redraw(false)
 
 
 func let_go() -> void:
