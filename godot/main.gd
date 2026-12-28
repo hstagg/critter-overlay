@@ -1332,7 +1332,7 @@ func _next_sooner() -> void:
 	# player's first hour, the first two times the desk empties, the next
 	# visitor comes in a minute. The time is borrowed, and paid back over the
 	# next few visits (_arrivals), so in the end nobody meets more critters or
-	# earns more for it, and no wait is longer than one and a half.
+	# earns more for it, and no wait is more than five minutes longer.
 	var early := next_arrival - focus_s - EMPTY_FOR
 	if early > 0.0 and gather_flag <= 0.0 and settings.value("focus.mode") != "timer":
 		next_arrival -= early
@@ -2800,7 +2800,7 @@ func _arrivals(delta: float) -> void:
 			next_group = wall_s + _timer_every()
 			_group()
 	elif present and focus_s >= next_arrival:
-		var pay := minf(borrowed, _gather_every() * 0.5)   # a little at a time: all at once was 26 minutes of nothing
+		var pay := minf(borrowed, minf(_gather_every() * 0.5, 300.0))   # a little at a time: all at once was 26 minutes of nothing
 		next_arrival = focus_s + _gather_every() + pay
 		borrowed -= pay
 		if hosts.size() < _max_out():
@@ -3084,7 +3084,7 @@ func next_visit() -> Array:
 	if hosts.size() >= _max_out():
 		return ["The desk is full", 1.0]
 	var left := maxf(0.0, next_arrival - focus_s)
-	return ["Next critter in %d min" % maxi(1, ceili(left / 60.0)), 1.0 - left / maxf(_gather_every(), 1.0)]
+	return ["Next critter in %d min" % maxi(1, ceili(left / 60.0 - 0.01)), 1.0 - left / maxf(_gather_every(), 1.0)]
 
 
 func status() -> Dictionary:

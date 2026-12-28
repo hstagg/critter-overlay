@@ -169,6 +169,9 @@ func _sooner() -> void:
 	desk.next_solo = INF
 	desk._next_sooner()
 	check(desk.next_arrival == 160.0 and desk.next_visit()[0] == "Next critter in 1 min", "the next one comes in a minute: %s" % desk.next_visit()[0])
+	desk.next_arrival = 160.0000001
+	check(desk.next_visit()[0] == "Next critter in 1 min", "a minute and a hair is a minute: %s" % desk.next_visit()[0])
+	desk.next_arrival = 160.0
 	desk._arrivals(60.0)
 	check(desk.asked.size() == 1 and is_equal_approx(desk.next_arrival, 160.0 + every * 1.5), "the one after it waits half as long again at most: at %.0f s" % desk.next_arrival)
 	desk._arrivals(every * 1.5)
