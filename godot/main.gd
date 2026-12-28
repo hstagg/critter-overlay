@@ -210,6 +210,7 @@ var away_flag := -1.0         # --away-after, over the setting
 var zoom_flag := false        # --zoom, over the size setting
 var focus_s := 0.0            # focus seconds this run (gathering, solo walkers)
 var next_arrival := 0.0
+var borrowed := 0.0           # s the next one comes early, owed by the one after (_next_sooner)
 var wall_s := 0.0             # seconds this run, not paused (timer arrivals)
 var arrivals := 0             # this run, for the diagnostics
 var next_group := 0.0
@@ -1315,7 +1316,21 @@ func _on_gone(h) -> void:
 		_hand_on_vsync()
 	if hosts.is_empty() and not coming_back and empties_told < 2 and not presence.away and _tell_newcomer():
 		empties_told += 1
+		_next_sooner()
 		tell_empty()
+
+
+const EMPTY_FOR := 60.0       # s of focus that a new player's empty desk stays empty
+
+func _next_sooner() -> void:
+	# Ten minutes of nothing is where every test player gave up. So in a
+	# player's first hour, the first two times the desk empties, the next
+	# visitor comes in a minute. The time is borrowed: the one after it comes
+	# when it would have, so nobody meets more critters or earns more for it.
+	var early := next_arrival - focus_s - EMPTY_FOR
+	if early > 0.0 and gather_flag <= 0.0 and settings.value("focus.mode") != "timer":
+		next_arrival -= early
+		borrowed += early
 
 
 const ASIDE_AFTER := 0.4      # s the pointer is in the app's own window before critters make way
@@ -2752,7 +2767,8 @@ func _arrivals(delta: float) -> void:
 			next_group = wall_s + _timer_every()
 			_group()
 	elif present and focus_s >= next_arrival:
-		next_arrival = focus_s + _gather_every()
+		next_arrival = focus_s + _gather_every() + borrowed
+		borrowed = 0.0
 		if hosts.size() < _max_out():
 			_arrive()
 	var solo_clock := wall_s if timer else focus_s
@@ -3584,7 +3600,7 @@ static func pop_note(who: String, stays := false) -> Array:
 
 
 static func empty_note(next: String) -> Array:
-	return ["All gone home", "Nobody out just now", "%s, or now for %d berries: click the kitten by the clock, behind the little arrow." % [next, Economy.SPAWN_PRICE]]
+	return ["All gone home", "Nobody out just now", "%s. Meanwhile, click the kitten by the clock, behind the little arrow." % next]
 
 
 const BUMP_BOUNCE := 0.9      # pool balls: a little speed lost in each knock

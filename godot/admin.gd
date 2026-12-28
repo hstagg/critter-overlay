@@ -271,6 +271,8 @@ func run(action: String, chosen := "kitten") -> void:
 			early_gift()
 		"first_pop":
 			first_pop()
+		"empty_desk":
+			empty_desk()
 		"new_faces":
 			new_faces()
 		"aside":
@@ -550,6 +552,16 @@ func first_pop() -> void:
 	main.tell_pop(live[0].species)
 	main.come_back(live[0])
 	now_playing = "A new player's first pop"
+
+
+func empty_desk() -> void:
+	# A new player's empty desk, whoever you are: everybody goes, the note, and
+	# the next one in a minute.
+	clear_all()
+	main.empties_told = 2   # so that the real rule does not run as well
+	main._next_sooner()
+	main.tell_empty()
+	now_playing = "A new player's empty desk: the next one comes in a minute, and the one after it when it would have"
 
 
 func early_gift() -> void:

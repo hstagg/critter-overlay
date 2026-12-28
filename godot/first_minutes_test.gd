@@ -31,10 +31,13 @@ class Came extends Node:
 	var variant := ""
 	var stay_left := 700.0
 	var state := "live"
+	var leaving := false
 	var at := Vector2(900, 600)
 	var critter: Node2D
 	func feet_on_screen() -> Vector2:
 		return at
+	func leave() -> void:
+		leaving = true
 
 
 class Walker extends Node2D:
@@ -70,6 +73,13 @@ class Desk extends "res://main.gd":
 		return h
 
 
+class Here extends Node:
+	# Somebody at the desk (presence.gd).
+	var away := false
+	var idle_s := 0.0
+	var hidden_s := 0.0
+
+
 class Stub extends Node:
 	# As much of main.gd as the welcome asks for.
 	var settings: Node
@@ -100,7 +110,7 @@ func _notes() -> void:
 	t = Main.pop_note("duckling", true)
 	check("stays there" in t[2] and "duckling" in t[1], "the second is not: %s" % [t])
 	t = Main.empty_note("Next critter in 9 min")
-	check(t[2].begins_with("Next critter in 9 min") and "30 berries" in t[2] and "arrow" in t[2], "an empty desk says who is next, what one now costs and where the kitten is: %s" % [t])
+	check(t[2].begins_with("Next critter in 9 min") and "arrow" in t[2], "an empty desk says who is next and where the kitten is: %s" % [t])
 	t = Main.sighting_text("duckling", "common", true, false, false, 1)
 	check(t == ["New friend", "A duckling has arrived", "Your first duckling. Added to your Collection."], "the first of an everyday critter: %s" % [t])
 
@@ -140,6 +150,33 @@ func _pops() -> void:
 	desk.paused = true   # the first one doesn't come back into a test that is over
 	await create_timer(Main.BACK_AFTER + 0.2).timeout
 	desk.economy.free()
+	desk.settings.free()
+	desk.free()
+
+
+func _sooner() -> void:
+	# A new player's empty desk fills again in a minute, and the visit after
+	# that one keeps its own time: borrowed, not given.
+	var desk := Desk.new()
+	desk.area = Rect2(0, 0, 1280, 752)
+	desk.settings = Settings.new()
+	desk.presence = Here.new()
+	root.add_child(desk)
+	await process_frame
+	var every: float = desk._gather_every()
+	desk.focus_s = 100.0
+	desk.next_arrival = 700.0
+	desk.next_solo = INF
+	desk._next_sooner()
+	check(desk.next_arrival == 160.0 and desk.next_visit()[0] == "Next critter in 1 min", "the next one comes in a minute: %s" % desk.next_visit()[0])
+	desk._arrivals(60.0)
+	check(desk.asked.size() == 1 and is_equal_approx(desk.next_arrival, 700.0 + every), "and the one after it when it would have: at %.0f s" % desk.next_arrival)
+	desk._arrivals(700.0 + every - 160.0)
+	check(desk.asked.size() == 2 and is_equal_approx(desk.next_arrival, 700.0 + every * 2.0), "and so on: at %.0f s" % desk.next_arrival)
+	desk.next_arrival = desk.focus_s + 30.0
+	desk._next_sooner()
+	check(desk.next_arrival == desk.focus_s + 30.0 and desk.borrowed == 0.0, "one that is nearly here is left alone")
+	desk.presence.free()
 	desk.settings.free()
 	desk.free()
 
@@ -352,6 +389,7 @@ func _welcome() -> void:
 func _initialize() -> void:
 	_notes()
 	await _pops()
+	await _sooner()
 	await _thanks()
 	_paid()
 	await _redrawn()
