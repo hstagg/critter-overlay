@@ -11,7 +11,9 @@ extends "res://first_minutes_test.gd"
 ##     time, oldest first, a minute or more apart;
 ##   - with nobody there they keep;
 ##   - a Legendary, and what Spawn now brings, are told at once;
+##   - on Settings' own tabs none comes, where people go to have fewer;
 ##   - a full-screen film or a pause holds them, and old news is dropped;
+##   - Pause and hide takes away the one that is showing;
 ##   - Rare Hour is not told of once it is over, nor a visitor who has gone
 ##     home, unless it was the first of its kind ("came by");
 ##   - a new player's first gifts are never old news;
@@ -27,6 +29,10 @@ class AtDesk extends Desk:
 		_announce("panda", "epic", false)
 		_on_row_completed("panda", 500)
 	func _update_tray() -> void:
+		pass
+	func _show_critters() -> void:
+		pass
+	func _pace_frames() -> void:
 		pass
 
 
@@ -88,6 +94,9 @@ func _initialize() -> void:
 	pass_time.call(Main.NOTE_GAP * 2.0)
 	check(up.call().is_empty() and desk.can_wait.size() == 2, "back at work, the rest wait")
 
+	check(["home", "collection", "book", "shop"].all(Main._tells_on) and not Main.SettingsWindow.TABS.any(func(t): return Main._tells_on(t[0])),
+		"none on Settings' own tabs, where people go to have fewer")
+
 	# --- A break.
 	desk.presence.away = true
 	pass_time.call(Main.STALE + 1.0)
@@ -133,6 +142,12 @@ func _initialize() -> void:
 	desk.economy.rare_hour_start = posmod(desk.economy.rare_hour_start + 5, 24)
 	pass_time.call(5.0)
 	check(up.call().is_empty() and desk.can_wait.is_empty(), "Rare Hour is not told of once it is over")
+
+	desk._announce("unicorn", "legendary", false)
+	var showing: int = up.call().size()
+	desk._set_paused(true)
+	check(showing == 1 and up.call().is_empty(), "Pause and hide takes away the note that is showing")
+	desk._set_paused(false)
 
 	# --- A visitor who has gone home, and a new player's first gifts.
 	pass_time.call(Main.NOTE_GAP)

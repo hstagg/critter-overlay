@@ -1908,7 +1908,13 @@ func note_when_free(tell: Callable, special := false, keeps := false) -> void:
 
 
 func _in_the_app() -> bool:
-	return _on_screen(settings_win) and settings_win.has_focus()
+	return _on_screen(settings_win) and settings_win.has_focus() and _tells_on(settings_win.page)
+
+
+static func _tells_on(page: String) -> bool:
+	# Not on Settings' own tabs: three test players of three went there for
+	# fewer notes, and got one over the very switch.
+	return not SettingsWindow.is_tab(page)
 
 
 func _tell_waiting(delta: float) -> void:
@@ -2749,8 +2755,11 @@ func open_studio(shapes_doc := {}, editing_id := "") -> void:
 
 func _set_paused(p: bool) -> void:
 	# Paused: the critters hide and no one arrives or leaves. Focus time
-	# keeps counting.
+	# keeps counting. A note that is showing goes with them: whoever hides
+	# them because a colleague is coming wants that gone first.
 	paused = p
+	if paused and toasts != null:
+		toasts.clear()
 	_show_critters()
 	_update_tray()
 	_pace_frames()

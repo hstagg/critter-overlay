@@ -386,7 +386,8 @@ func _place(t: Toast, slide: float) -> void:
 
 
 func clear() -> void:
-	# A full-screen app has taken the screen: nothing of the game stays on it.
+	# A full-screen app has taken the screen, or the player has pressed Pause
+	# and hide: nothing of the game stays on it.
 	# Not closed by the player, so an update note is offered again later.
 	for t in toasts.duplicate():
 		_dismiss(t)
