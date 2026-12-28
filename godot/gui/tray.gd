@@ -12,7 +12,8 @@ extends Node
 signal spawn_pressed
 signal pause_pressed
 signal collection_pressed
-signal settings_pressed
+signal settings_pressed    # the menu's Settings: its page of settings
+signal app_pressed         # a double click on the icon: the app's window, on Home
 signal desktop_pressed
 signal call_pressed          # creator mode: Settings > App > Creator
 signal quit_pressed
@@ -104,7 +105,7 @@ func _on_pressed(_button: int, _pos: Vector2i) -> void:
 	if now - _last_click < DOUBLE_CLICK_S:
 		_last_click = -10.0
 		close()
-		settings_pressed.emit()
+		app_pressed.emit()
 		return
 	_last_click = now
 	if panel != null and panel.visible:
