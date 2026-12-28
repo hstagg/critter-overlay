@@ -143,7 +143,9 @@ func _process(_delta: float) -> bool:
 
 func _close_ups() -> void:
 	# The Shop's tiles: nearer than the whole critter, with its head in the
-	# middle and nothing cut off at the top, whatever it wears.
+	# middle and nothing cut off at the top, whatever it wears. And all of
+	# each thing it can wear is in the picture: 37 of 542 were cut, a scarf
+	# on the panda by nearly half.
 	for sp in Species.DATA:
 		if Species.is_special(sp):
 			continue
@@ -162,6 +164,18 @@ func _close_ups() -> void:
 			check(nearer > 1.25 and nearer < 2.01 and absf(head.x - 60.0) < 1.0 and head.y < 80.0 and r.position.y > 0.0 and r.end.y >= 78.0,
 				"%s in %s, close to: %.2f times nearer, head at %s, drawn %s" % [sp, item, nearer, head, r])
 			v.free()
+		var cut := []
+		for item in Wear.ITEMS:
+			if not Wear.fits(item, sp):
+				continue
+			var v = CritterView.new()
+			v.close = 2.0
+			v._build(sp, 120, 84, 0.62, "sit", false, -1, [item], {})
+			var r: Rect2 = CritterView.worn_rect(v.critter)
+			if r.size.y > 0.0 and not Rect2(0, 0, 120, 84).encloses(r):
+				cut.append("%s %s" % [item, r])
+			v.free()
+		check(cut.is_empty(), "%s: all of what it wears is in the picture %s" % [sp, cut])
 
 
 func _stills(homemade: String) -> void:

@@ -142,7 +142,13 @@ func _build(species: String, w: int, h: int, scale: float, mode: String, asleep:
 		floor.right_x = w * 0.7 / shrink.scale.x
 
 
-static func drawn_rect(c: Node2D) -> Rect2:
+static func worn_rect(c: Node2D) -> Rect2:
+	# What it wears, the same way. A redrawn critter's clothes follow its body in _sprites.
+	var on: Array = c._sprites.slice(1) if "info" in c else c._wear_nodes
+	return drawn_rect(c, on) if not on.is_empty() else Rect2()
+
+
+static func drawn_rect(c: Node2D, only: Array = []) -> Rect2:
 	# What a critter draws this frame, in its viewport's pixels: each part's
 	# opaque pixels (its texture's "ink"), not the whole canvas it is drawn on.
 	# Callers measure before the view is in the tree, where
@@ -150,8 +156,8 @@ static func drawn_rect(c: Node2D) -> Rect2:
 	# this walks each part's visibility and transform up to the viewport itself.
 	# An untyped copy: _sprites is Array[Sprite2D], which refuses the Polygon2D.
 	var items: Array = []
-	items.append_array(c._sprites)
-	if c.get("pic") is Polygon2D:
+	items.append_array(c._sprites if only.is_empty() else only)
+	if only.is_empty() and c.get("pic") is Polygon2D:
 		items.append(c.pic)   # a homemade critter's picture
 	var r := Rect2()
 	var any := false
@@ -208,8 +214,9 @@ static func fit(c: Node2D, holder: Node2D, floor_node: Node, w: float, h: float)
 
 func _closer(holder: Node2D, floor_node: Node, w: float, h: float) -> void:
 	# From the whole critter (fit()) to its head: from the top of its hat or
-	# ears down to what hangs at its neck, at most `close` times nearer, with
-	# its feet past the bottom of the box if they no longer fit.
+	# ears down to its neck, or to the end of its scarf or tie, at most `close`
+	# times nearer, with its feet past the bottom of the box if they no longer
+	# fit. All of what it wears is in the picture.
 	if critter.head == null:
 		return
 	var s: float = holder.scale.x
@@ -217,7 +224,10 @@ func _closer(holder: Node2D, floor_node: Node, w: float, h: float) -> void:
 	var head: Vector2 = critter.transform * critter.head.position
 	# The cast's head turns on its neck; a redrawn one's is known by its middle.
 	var below: float = critter.info.clips[critter.cur].head[3] * float(critter.info.px) if "info" in critter else 12.0
-	var k := clampf((h - 6.0) / ((head.y + below) * s - top), 1.0, close)
+	var on := worn_rect(critter)
+	var k := clampf((h - 6.0) / (maxf((head.y + below) * s, on.end.y) - top), 1.0, close)
+	if on.size.x > 0.0:
+		k = clampf((w * 0.5 - 2.0) / maxf(on.end.x - head.x * s, head.x * s - on.position.x), 1.0, k)
 	var tall: float = (floor_node.floor_y * s - top) * k
 	s *= k
 	holder.scale = Vector2(s, s)
