@@ -158,6 +158,7 @@ func _tray() -> void:
 				card = ch
 		check(card.get_combined_minimum_size().x <= Tray.PANEL_W, "the panel fits its window, %s: %d px of %d" % [s, card.get_combined_minimum_size().x, Tray.PANEL_W])
 		check("Quit" in words(card), "and is all there")
+		check("Collection | " in words(card) and "Shop" in words(card), "with a way to the Shop, which was a page inside a page")
 	tray.close()
 	check(tray.covers() == Rect2i(), "a closed panel covers nothing")
 	tray.free()

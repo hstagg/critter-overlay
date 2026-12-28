@@ -704,6 +704,7 @@ func _ready() -> void:
 	tray.spawn_pressed.connect(spawn_now)
 	tray.pause_pressed.connect(toggle_pause)
 	tray.collection_pressed.connect(func(): open_settings("collection"))
+	tray.shop_pressed.connect(_to_shop)
 	tray.desktop_pressed.connect(toggle_on_desktop)
 	tray.call_pressed.connect(func(): open_settings_at("system", "creator"))
 	tray.settings_pressed.connect(func(): open_settings("home"))
