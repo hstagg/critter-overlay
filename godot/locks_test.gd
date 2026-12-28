@@ -166,6 +166,9 @@ func _init() -> void:
 		picture().save_png(src)
 		Customs.remove(Customs.ids()[0])
 		my.importer.open_file(src)     # the page's own way in, its preview showing
+		var form: Control = my.importer.editor()
+		check(chips(form) == 1, "%s, free: legs that move are the full edition's, and it says so beside them (%d)" % [theme, chips(form)])
+		form.free()
 		my.importer.keep()
 		check(Customs.ids().size() == 3 and my.importer.editing == "", "%s, free: the third picture is kept, preview and all (%d)" % [theme, Customs.ids().size()])
 		check(my.drop(src) == "picture" and my.importer.editing == "" and my.view == "list", "%s, free with 3: a dropped picture goes to the list and its note, not into an editor that can't keep it" % theme)
@@ -332,7 +335,7 @@ func settings_checks(root: String) -> void:
 	# What the words count is still so: free's kinds, and the Studio's starters.
 	var kinds: int = Species.DATA.keys().filter(func(s): return not bool(Species.DATA[s].get("full", false))).size()
 	check(kinds == 10 and src.contains("\"Ten kinds of critter, the whole Shop"), "Free edition says how many kinds it has: %d" % kinds)
-	check(src.contains("The full edition adds the dragon") and src.contains("Everything is yours: the dragon"), "and both name the dragon")
+	check(src.contains("The full edition adds the dragon") and src.contains("\"The dragon. It visits now and then"), "and both name the dragon")
 	var starters: int = load("res://gui/studio/start_page.gd").STARTERS.size()
 	check(starters == 17 and str(load("res://gui/my_critters.gd").LOCKED.shapes[2][0]).begins_with("Seventeen starters"), "Build from shapes' lock says how many starters: %d" % starters)
 	# Where it is sold and for how much: the page of its own, and the price the README gives.

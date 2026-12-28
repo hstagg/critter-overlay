@@ -269,6 +269,8 @@ func run(action: String, chosen := "kitten") -> void:
 			screen_next()
 		"early_gift":
 			early_gift()
+		"first_two":
+			first_two()
 		"first_pop":
 			first_pop()
 		"empty_desk":
@@ -539,6 +541,19 @@ func newcomer() -> void:
 	now_playing = "What a new player is told"
 
 
+func first_two() -> void:
+	# The start of a new player's first session, whoever you are.
+	clear_all()
+	var n: int = main.hosts.size()
+	if main._first_critters(true) == 0:   # you have met them: as if you hadn't
+		var kept := []
+		for h in main.hosts.slice(n):
+			var t: Array = main.sighting_text(h.species, h.tier, true, false, true, 1, main.economy.odds, h.version)
+			kept.append([h.tier, h, func(): main.toasts.show_sighting(h.species, h.tier, t[0], t[1], t[2], h.version, main._variant_of(h))])
+		main._greet(kept)
+	now_playing = "The first two, and then their note"
+
+
 func first_pop() -> void:
 	# A new player's first pop, whoever you are: the critter nearest the middle
 	# goes, and comes straight back.
@@ -549,7 +564,7 @@ func first_pop() -> void:
 	live.sort_custom(func(a, b): return a.feet_on_screen().distance_to(c) < b.feet_on_screen().distance_to(c))
 	main.pops += 1   # so that the real first pop's rule does not run as well
 	live[0].pop()
-	main.tell_pop(live[0].species)
+	main.tell_pop(live[0].species, false, live[0].tier, live[0].version, main._variant_of(live[0]))
 	main.come_back(live[0])
 	now_playing = "A new player's first pop"
 
@@ -564,7 +579,7 @@ func empty_desk() -> void:
 	main.empties_told = 2   # so that the real rule does not run as well
 	main._next_sooner()
 	main.tell_empty()
-	now_playing = "A new player's empty desk: the next one comes in a minute, and the one after it when it would have"
+	now_playing = "A new player's empty desk: the next one comes in a minute, and the one after it after the usual wait"
 
 
 func early_gift() -> void:

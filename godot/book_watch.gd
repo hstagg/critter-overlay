@@ -18,7 +18,8 @@ extends Node
 ## stamp is told of from Epic up; a Rare one waits in the book, marked New.
 ## Arrival notes switched off (world.notes) switches these off too, and with
 ## them set to Epic or Legendary only a page with that stamp is told of, after
-## the first ever. None comes while the player is away.
+## the first ever. None comes while the player is away, nor in the first
+## seconds a new player has their first two critters.
 
 signal kept(page: String, how: String)   # "first", "better" or "who" (economy.gd record_page): an open book page draws itself again
 
@@ -31,6 +32,7 @@ var main: Node
 var waiting := []                 # pages to tell of
 var better := []                  # those of them that are not new, only better stamped
 var _since := GAP                 # s since the last pop-up
+var hold := 0.0                   # s without one yet: a new player's first note has the screen to itself (main.gd _first_critters)
 
 
 func watch(h) -> void:
@@ -87,7 +89,8 @@ func keep(page: String, who: Array) -> void:
 
 func _process(delta: float) -> void:
 	_since += delta
-	if waiting.is_empty() or _since < GAP or main._quiet() or main.presence.away:   # nobody there: it waits for them
+	hold = maxf(0.0, hold - delta)
+	if waiting.is_empty() or _since < GAP or hold > 0.0 or main._quiet() or main.presence.away:   # nobody there: it waits for them
 		return
 	# Not those read in the book meanwhile, nor any from before it was started over.
 	var pages := waiting.filter(func(id): return id in main.economy.book_new())

@@ -139,18 +139,28 @@ class Rub:
 	## makes one, so only a deliberate rub (over, back, over, back) counts.
 	const SPAN := 14.0           # px at zoom 1 between turns
 	const TURNS := 3
-	const WITHIN := 1.4          # s
+	const WITHIN := 2.0          # s: a slow stroke is still one
+	const AWAY := 0.4            # s it may be past the edge: strokes are wider than a critter
 	var _on := false
+	var _over := -INF            # when it was last on the critter
 	var _far := [0.0, 0.0]       # per axis: the furthest point since the last turn
 	var _dir := [0, 0]           # per axis: which way it is going, 0 not yet
 	var _turns := []             # times of the recent turns
 
 	func reset() -> void:
 		_on = false
+		_over = -INF
 		_turns.clear()
 
-	func feed(t: float, p: Vector2, span := SPAN) -> bool:
-		# The pointer at p (any fixed frame) at time t; true while rubbing.
+	func feed(t: float, p: Vector2, span := SPAN, over := true) -> bool:
+		# The pointer at p (any fixed frame) at time t, over the critter or
+		# just past its edge; true while rubbing. Starting again at each edge,
+		# a stroke half as wide again as the critter never counted.
+		if over:
+			_over = t
+		elif t - _over > AWAY:
+			reset()
+			return false
 		if not _on:
 			_on = true
 			_far = [p.x, p.y]
@@ -526,11 +536,12 @@ func _feel_rub() -> void:
 	# works whether or not the window is letting clicks through.
 	var m := _pointer() - Vector2(at)
 	var down := hand_down if hand != Vector2.INF else DisplayServer.mouse_get_button_state() != 0
-	if parked or leaving or down or clear_of.has_point(_pointer()) \
-		or not _critter_box().grow(6.0).has_point(m):
+	if parked or leaving or down or clear_of.has_point(_pointer()):
 		rub.reset()
 		return
-	if rub.feed(_clock(), m, Rub.SPAN * zoom):
+	if rub.feed(_clock(), m, Rub.SPAN * zoom, _critter_box().grow(6.0).has_point(m)):
+		if critter.paired:
+			main.pairs.part(self)
 		critter.tickle()
 
 

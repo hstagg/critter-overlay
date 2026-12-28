@@ -192,7 +192,7 @@ func _hello_art() -> Control:
 
 func _hello_body(body: VBoxContainer) -> void:
 	body.add_child(_para("Critter Overlay brings small, very cute critters onto your screen. They wander wherever they like and keep you company while you work."))
-	body.add_child(_para("Use your computer as normal: only the bits they are standing on are covered. Grab one to move it or throw it. Click one and it pops off home with a squeak, to visit again another time."))
+	body.add_child(_para("Use your computer as normal: only the bits they are standing on are covered. Rub your pointer over one to stroke it, or grab it to move it or throw it. A click pops it off home with a squeak, to visit again another time."))
 
 
 # --- 2 Who should visit ----------------------------------------------------------------

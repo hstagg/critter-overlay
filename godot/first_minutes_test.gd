@@ -33,7 +33,9 @@ class Came extends Node:
 	var state := "live"
 	var leaving := false
 	var at := Vector2(900, 600)
-	var critter: Node2D
+	var critter := Node2D.new()
+	func _init() -> void:
+		add_child(critter)
 	func feet_on_screen() -> Vector2:
 		return at
 	func leave() -> void:
@@ -56,6 +58,7 @@ class Walker extends Node2D:
 class Desk extends "res://main.gd":
 	# The game with no windows: who it was asked to put on the desk.
 	var asked := []
+	var meets := []          # who each newcomer is, as [species, tier]: then it is met, as for real
 	func _ready() -> void:
 		pass
 	func _process(_delta: float) -> void:
@@ -70,6 +73,9 @@ class Desk extends "res://main.gd":
 		h.add_child(h.critter)
 		add_child(h)
 		hosts.append(h)
+		if not meets.is_empty():
+			var who: Array = meets.pop_front()
+			_announce(who[0], who[1], who[1] == "rare")
 		return h
 
 
@@ -106,11 +112,12 @@ func words(n: Node) -> String:
 
 func _notes() -> void:
 	var t: Array = Main.pop_note("duckling")
-	check("coming back" in t[2] and "this once" in t[2] and "stroking" in t[2] and "duckling" in t[1], "the first popped is coming back, only this once, and what to do instead: %s" % [t])
-	t = Main.pop_note("duckling", true)
-	check("stays there" in t[2] and "duckling" in t[1], "the second is not: %s" % [t])
+	check(t[1] == "The duckling will be right back" and "click sends one home" in t[2] and "rub your pointer" in t[2], "the first popped is coming back, and what to do instead: %s" % [t])
+	var u: Array = Main.pop_note("duckling", true)
+	check(u[1] == "The duckling has gone home" and "visit again" in u[2] and not "back" in " ".join(u) and "without clicking" in u[2], "the second is not: %s" % [u])
+	check(t[0] != u[0] and t[1] != u[1], "and its bold line says so")
 	t = Main.empty_note("Next critter in 9 min")
-	check(t[2].begins_with("Next critter in 9 min") and "arrow" in t[2], "an empty desk says who is next and where the kitten is: %s" % [t])
+	check(t[2].begins_with("Next critter in 9 min") and "Shop" in t[2] and "arrow" in t[2], "an empty desk says who is next, and what the kitten is for: %s" % [t])
 	t = Main.sighting_text("duckling", "common", true, false, false, 1)
 	check(t == ["New friend", "A duckling has arrived", "Your first duckling. Added to your Collection."], "the first of an everyday critter: %s" % [t])
 
@@ -135,7 +142,7 @@ func _pops() -> void:
 		var before: int = desk.toasts.toasts.size()
 		desk.note_pop(h)
 		said.append(words(desk.toasts.toasts[-1].win) if desk.toasts.toasts.size() > before else "")
-	check("this once" in said[0] and "stays there" in said[1] and said[2] == "", "each pop's note: %s" % [said])
+	check("right back" in said[0] and "visit again" in said[1] and said[2] == "", "each pop's note: %s" % [said])
 	desk.pops = 1
 	var alone: Node = desk.hosts[0]
 	for h in desk.hosts:
@@ -149,6 +156,44 @@ func _pops() -> void:
 	desk.hosts = []
 	desk.paused = true   # the first one doesn't come back into a test that is over
 	await create_timer(Main.BACK_AFTER + 0.2).timeout
+	desk.economy.free()
+	desk.settings.free()
+	desk.free()
+
+
+func _greeted() -> void:
+	# The first two of all: on the screen before any note, clear of where the
+	# notes come, and then one note, about the rarer. One popped before that
+	# has no note, and somebody who isn't new gets theirs at once.
+	var desk := Desk.new()
+	desk.area = Rect2(0, 0, 1280, 752)
+	desk.economy = Economy.new()
+	desk.economy.save_path = "user://first_minutes_test.json"
+	desk.settings = Settings.new()
+	desk.toasts = Toasts.new()
+	root.add_child(desk)
+	desk.add_child(desk.toasts)
+	await process_frame
+	var said := func() -> Array: return desk.toasts.toasts.map(func(t): return words(t.win))
+	desk.meets = [["otter", "rare"], ["duckling", "common"]]
+	desk._first_critters()
+	check(desk.hosts.size() == 2 and desk.toasts.toasts.is_empty(), "nobody new is told anything before the first two are there")
+	check(desk.book_watch.hold > Main.GREET_AFTER + Toasts.LIFE, "and the Behaviour Book lets their note go first")
+	await create_timer(Main.GREET_AFTER + 0.2).timeout
+	check(desk.toasts.toasts.size() == 1 and "otter has arrived" in said.call()[0], "then one note, about the rarer: %s" % [said.call()])
+	for i in 40:
+		desk._first_critters(false)
+	check(desk.asked.all(func(a): return a[2].x > 0.0 and a[2].x <= 1280.0 - 360.0 - 100.0 and a[2].y == Main.Host.ANYWHERE), "none of them stands where the notes come")
+	var n: int = desk.toasts.toasts.size()
+	desk.meets = [["kitten", "common"], ["turtle", "common"]]
+	desk._first_critters(true)
+	for h in desk.hosts.slice(-2):
+		h.state = "popping"
+	await create_timer(Main.GREET_AFTER + 0.2).timeout
+	check(desk.toasts.toasts.size() == n, "one that was popped first has no note")
+	desk.meets = [["rabbit", "common"], ["panda", "common"]]
+	desk._first_critters(false)
+	check(desk.toasts.toasts.size() > n, "somebody who has been here an hour is told at once")
 	desk.economy.free()
 	desk.settings.free()
 	desk.free()
@@ -169,11 +214,16 @@ func _sooner() -> void:
 	desk.next_solo = INF
 	desk._next_sooner()
 	check(desk.next_arrival == 160.0 and desk.next_visit()[0] == "Next critter in 1 min", "the next one comes in a minute: %s" % desk.next_visit()[0])
+	desk.next_arrival = 160.0000001
+	check(desk.next_visit()[0] == "Next critter in 1 min", "a minute and a hair is a minute: %s" % desk.next_visit()[0])
+	desk.next_arrival = 160.0
 	desk._arrivals(60.0)
-	check(desk.asked.size() == 1 and is_equal_approx(desk.next_arrival, 160.0 + every * 1.5), "the one after it waits half as long again at most: at %.0f s" % desk.next_arrival)
+	check(desk.asked.size() == 1 and is_equal_approx(desk.next_arrival, 160.0 + every), "the one after it comes after the usual wait: at %.0f s" % desk.next_arrival)
+	desk._arrivals(every)
+	check(is_equal_approx(desk.next_arrival, 160.0 + every * 2.5), "the next waits half as long again at most: at %.0f s" % desk.next_arrival)
 	desk._arrivals(every * 1.5)
 	desk._arrivals(desk.next_arrival - desk.focus_s)
-	check(desk.asked.size() == 3 and is_equal_approx(desk.focus_s, 700.0 + every * 2.0) and desk.borrowed == 0.0, "and the third comes when it would have: at %.0f s" % desk.focus_s)
+	check(desk.asked.size() == 4 and is_equal_approx(desk.focus_s, 700.0 + every * 3.0) and desk.borrowed == 0.0, "and the fourth comes when it would have: at %.0f s" % desk.focus_s)
 	# Somebody who pops each one after 15 s, as the first test players did.
 	desk.asked.clear()
 	desk.hosts.clear()
@@ -196,6 +246,9 @@ func _sooner() -> void:
 	ahead = desk.asked.size() - int(7200.0 / every)
 	check(emptied == 2 and longest <= every * 1.5 + 1.0, "emptied twice, the longest wait is %.0f s" % longest)
 	check(ahead <= 0, "and in two hours nobody has met more: %d" % ahead)
+	for i in 30:
+		desk._walk_in()
+	check(desk.asked.all(func(a): return a[2].x < 0.0 or a[2].y <= 752.0 - 320.0), "whoever comes in from the right is above the notes")
 	desk.next_arrival = desk.focus_s + 30.0
 	desk._next_sooner()
 	check(desk.next_arrival == desk.focus_s + 30.0 and desk.borrowed == 0.0, "one that is nearly here is left alone")
@@ -231,7 +284,7 @@ func _thanks() -> void:
 
 func _paid() -> void:
 	var t: Array = Main.full_note(true)
-	check("dragon" in t[1] and "Thank you" in t[2] and "edges" in t[2], "after paying, the dragon is said to be coming: %s" % [t])
+	check("dragon" in t[1] and "Thank you" in t[2] and "right edge" in t[2], "after paying, the dragon is said to be coming: %s" % [t])
 	t = Main.full_note(false)
 	check(not "dragon" in t[1] + t[2] and "thank you" in t[1], "and only when it is: %s" % [t])
 	check("thank you" in Main.dragon_says(300) and "300 berries" in Main.dragon_says(300) and not "berries" in Main.dragon_says(0), "it says why it came, and what it brought: " + Main.dragon_says(300))
@@ -432,6 +485,7 @@ func _welcome() -> void:
 func _initialize() -> void:
 	_notes()
 	await _pops()
+	await _greeted()
 	await _sooner()
 	await _thanks()
 	_paid()
