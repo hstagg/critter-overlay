@@ -788,7 +788,8 @@ func _way_out() -> float:
 	var x: float = critter.position.x
 	if _aside == INF:
 		# Room for all of it, and for it stopping a little off the mark.
-		return beside(x, clear_of, main.area, maxf(size * 0.4, _critter_box().size.x) + 2.0 * critter.stops_within(), _aside_share)
+		var wide: float = maxf(size * 0.4, 2.0 * critter.reach() if critter.has_method("reach") else _critter_box().size.x)
+		return beside(x, clear_of, main.area, wide + 2.0 * critter.stops_within(), _aside_share)
 	# There already, and it still sticks out over the window (the otter is
 	# long): further along by that much, or to the edge of the screen.
 	var box := _critter_box()
