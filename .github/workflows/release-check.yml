@@ -138,6 +138,8 @@ jobs:
           }
           "@
           if ([Desk]::Size(1280, 800) -ne 0) { throw "the screen would not go to 1280x800" }
+          # GitHub's 2022 machine starts with a Windows settings box left open.
+          Get-Process SystemPropertiesPerformance -ErrorAction SilentlyContinue | Stop-Process -Force
           (New-Object -ComObject Shell.Application).MinimizeAll()
           Start-Sleep 3
 
