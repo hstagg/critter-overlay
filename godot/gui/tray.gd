@@ -47,7 +47,7 @@ var _gift_bar: ProgressBar     # its gift bar, moved where it stands
 var _icon := Rect2i()          # where the icon was when the panel opened: it stays by that
 var native: RefCounted         # main.gd: the native layer, when built
 var _gone := false             # Windows had no icon of the game's at the last look
-var _stale := false            # the icon's picture is another mode's
+var _stale := false            # the icon needs its picture and tooltip again
 
 
 func _ready() -> void:
@@ -83,6 +83,8 @@ func update(new_info: Dictionary) -> void:
 		_stale = false
 		if indicator.tooltip != _tooltip():
 			indicator.tooltip = _tooltip()
+	else:
+		_stale = true   # the last thing said may not have been heard
 	if panel != null and panel.visible:
 		# main.gd sends this twice a second. The panel is built again only
 		# when something it shows has changed: a button built again between
