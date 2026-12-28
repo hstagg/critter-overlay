@@ -28,12 +28,13 @@ var _step := 0.0
 var still := false
 var variant := ""             # a Legendary visitor's colour, "" for a random one
 var version := ""             # a Rare or Epic version's art folder, "" for the Common look
+var close := 1.0              # over 1: its head and what it wears fill the picture, up to so many times nearer (_closer)
 var _key := ""                # a still: where its picture is kept (picture()), "" for nowhere
 var _later := Callable()      # a picture waiting its turn: builds its critter
 var _turn := false            # it has its turn (_drawing)
 
 
-static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array = [], variant := "") -> Control:
+static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array = [], variant := "", close := 1.0) -> Control:
 	# A critter sitting, drawn once and left: the Shop's tiles. Drawing one
 	# costs a rig, a viewport and a read back from the graphics card, and its
 	# picture only shows three frames later. Settings builds its page again
@@ -46,13 +47,14 @@ static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array =
 	# Built and drawn all at once they held every critter still, and the
 	# memory each needs while it is drawn was needed for them all together.
 	var Customs = load("res://customs.gd")
-	var key := str([Customs.tex_key(species), Customs.all.get(species, {}).get("size", 1.0), w, h, scale, wear, variant, Species.swapped.has(species)])
+	var key := str([Customs.tex_key(species), Customs.all.get(species, {}).get("size", 1.0), w, h, scale, wear, variant, Species.swapped.has(species), close])
 	if _stills.has(key):
 		return _still_of(_stills[key], Vector2(w, h))
 	var v = load("res://gui/critter_view.gd").new()
 	v.still = true
 	v._key = key
 	v.variant = variant
+	v.close = close
 	v._size(w, h)
 	v._later = v._build.bind(species, w, h, scale, "sit", false, -1, wear, {})
 	return v
@@ -131,6 +133,8 @@ func _build(species: String, w: int, h: int, scale: float, mode: String, asleep:
 	if not wear.is_empty():
 		critter.wear(wear, dyes)   # before fitting, so a hat is measured too
 	fit(critter, shrink, floor, w, h)
+	if close > 1.0:
+		_closer(shrink, floor, w, h)
 	if mode == "walk":
 		# Walls 30% in from each side (the importer's preview's rule), so it
 		# turns round in view rather than walking out of the panel for good.
@@ -200,6 +204,26 @@ static func fit(c: Node2D, holder: Node2D, floor_node: Node, w: float, h: float)
 		floor_node.floor_y = (h - 4.0) / sc
 		c.position.x += off / sc
 		c.tick(0.0)
+
+
+func _closer(holder: Node2D, floor_node: Node, w: float, h: float) -> void:
+	# From the whole critter (fit()) to its head: from the top of its hat or
+	# ears down to what hangs at its neck, at most `close` times nearer, with
+	# its feet past the bottom of the box if they no longer fit.
+	if critter.head == null:
+		return
+	var s: float = holder.scale.x
+	var top := drawn_rect(critter).position.y
+	var head: Vector2 = critter.transform * critter.head.position
+	# The cast's head turns on its neck; a redrawn one's is known by its middle.
+	var below: float = critter.info.clips[critter.cur].head[3] * float(critter.info.px) if "info" in critter else 12.0
+	var k := clampf((h - 6.0) / ((head.y + below) * s - top), 1.0, close)
+	var tall: float = (floor_node.floor_y * s - top) * k
+	s *= k
+	holder.scale = Vector2(s, s)
+	floor_node.floor_y = maxf(4.0 + tall, h - 4.0) / s
+	critter.position.x += w * 0.5 / s - head.x
+	critter.tick(0.0)
 
 
 func _give_turn_back() -> void:

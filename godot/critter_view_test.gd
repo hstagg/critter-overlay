@@ -127,6 +127,7 @@ func _process(_delta: float) -> bool:
 	check(CritterView.drawn_rect(cast.critter).size.x > 10.0, "a kitten's parts are measured in the tree")
 
 	_stills(id)
+	_close_ups()
 
 	for cs in cases:
 		cs[0].queue_free()
@@ -138,6 +139,29 @@ func _process(_delta: float) -> bool:
 	print("CRITTER VIEW TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(0 if fails == 0 else 1)
 	return true
+
+
+func _close_ups() -> void:
+	# The Shop's tiles: nearer than the whole critter, with its head in the
+	# middle and nothing cut off at the top, whatever it wears.
+	for sp in Species.DATA:
+		if Species.is_special(sp):
+			continue
+		for item in ["", "wizard_hat", "clover_clip"]:
+			var on: Array = [item] if item != "" else []
+			var whole = CritterView.make(sp, 120, 84, 0.62, "sit", false, -1, on)
+			var nearer: float = 1.0 / whole.critter.get_parent().scale.x
+			whole.free()
+			var v = CritterView.new()
+			v.close = 2.0
+			v._build(sp, 120, 84, 0.62, "sit", false, -1, on, {})
+			var r: Rect2 = CritterView.drawn_rect(v.critter)
+			var s: float = v.critter.get_parent().scale.x
+			nearer *= s
+			var head: Vector2 = (v.critter.transform * v.critter.head.position) * s
+			check(nearer > 1.25 and nearer < 2.01 and absf(head.x - 60.0) < 1.0 and head.y < 80.0 and r.position.y > 0.0 and r.end.y >= 78.0,
+				"%s in %s, close to: %.2f times nearer, head at %s, drawn %s" % [sp, item, nearer, head, r])
+			v.free()
 
 
 func _stills(homemade: String) -> void:
@@ -197,5 +221,5 @@ func _stills(homemade: String) -> void:
 	var view := FileAccess.get_file_as_string("res://gui/critter_view.gd")
 	check(view.contains("var img := _vp.get_texture().get_image()") and view.contains("_keep(_key, img)"), "a still keeps what it drew")
 	check(view.contains("pic.modulate = modulate") and view.contains("pic.material = material"), "and its picture keeps what the view was given (a critter not yet met is a shadow: light.gd)")
-	check(FileAccess.get_file_as_string("res://gui/settings_pages.gd").contains("CritterView.picture(sp, 120, 84, 0.62, [id])"),
+	check(FileAccess.get_file_as_string("res://gui/settings_pages.gd").contains("CritterView.picture(sp, 120, 84, 0.62, [id]"),
 		"the Shop's tiles are kept pictures")
