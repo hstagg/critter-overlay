@@ -140,12 +140,13 @@ func _init() -> void:
 		check(Book.next_stamp(p, Book.best_points(p)) == "", "%s: nothing past its best" % p.id)
 
 	# Finding pages: every filter alone and together, in the book's order.
-	var got := {"pair:near_miss": {"best": 1, "new": true}, "move:nap": {"best": 0, "new": false}}
+	var got := {"pair:near_miss": {"best": 1, "cast": ["kitten:rare", "rabbit:common"], "new": true}, "move:nap": {"best": 0, "new": false}}
 	check(Book.find(got).size() == Book.pages().size(), "no filter: the whole book")
 	check(Book.find(got, {"seen": "seen"}).size() == 2 and Book.find(got, {"seen": "not"}).size() == Book.pages().size() - 2, "seen, and not")
 	check(Book.find(got, {"seen": "new"}).map(func(p): return p.id) == ["pair:near_miss"], "new")
 	check(Book.find(got, {"stamp": "rare"}).map(func(p): return p.id) == ["pair:near_miss"], "by stamp")
 	check(Book.find(got, {"critter": "rabbit", "chapter": "friends", "seen": "seen"}).size() == 1, "together")
+	check(Book.find(got, {"critter": "kitten", "seen": "seen"}).size() == 1 and "move:nap" in Book.find(got, {"critter": "kitten", "seen": "not"}).map(func(p): return p.id), "seen, of one critter's, is what it did itself")
 	check(Book.find(got, {"words": " KITTEN tussle"}).size() == 1, "by words, any case")
 
 	print("book_test: %d checks, %d failed" % [checks, fails])

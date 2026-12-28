@@ -466,10 +466,19 @@ static func next_stamp(p: Dictionary, best: int) -> String:
 	return "For %s stamp, see it %s." % ["an Epic" if t == "epic" else "a " + t.capitalize(), how]
 
 
+static func did(seen: Dictionary, id: String, sp: String) -> bool:
+	# Whether a kind has done a page itself: kept in the save ("by"), or in
+	# the cast of the best stamp, which is all an older save has. "" for anybody.
+	if not seen.has(id):
+		return false
+	return sp == "" or sp in seen[id].get("by", []) or seen[id].get("cast", []).any(func(k): return str(k).get_slice(":", 0) == sp)
+
+
 static func find(seen: Dictionary, by := {}) -> Array:
 	# The pages that answer every filter given, in the book's order:
 	# chapter, critter (who can be in it), stamp (the one it carries, or for
-	# a page not seen the least it would) and seen ("seen", "not", "new").
+	# a page not seen the least it would) and seen ("seen", "not", "new"; with
+	# a critter, whether that critter has done it).
 	# Typed words put the pages with them in their names before the rest.
 	var ask: String = by.get("words", "")
 	var out := _found(seen, by)
@@ -492,8 +501,8 @@ static func _found(seen: Dictionary, by: Dictionary) -> Array:
 		if not _says(p, by.get("words", "")):
 			return false
 		match by.get("seen", ""):
-			"seen": return got
-			"not": return not got
+			"seen": return did(seen, p.id, by.get("critter", ""))
+			"not": return not did(seen, p.id, by.get("critter", ""))
 			"new": return got and seen[p.id].get("new", false) == true
 		return true)
 

@@ -181,6 +181,7 @@ func _initialize() -> void:
 	w.rebuild()
 	check(w.live.faces.visible and w.live.faces.get_child_count() == SettingsWindow.FACES, "the sidebar's card pictures the critters out, %d at most: %d" % [SettingsWindow.FACES, w.live.faces.get_child_count()])
 	check(texts(w._side, []).has("8 of 8 out"), "and counts them beside the pictures")
+	check(w._side.get_combined_minimum_size().x <= SettingsWindow.SIDE_W, "nor wider than its place, which would take it from every page: %d of %d" % [w._side.get_combined_minimum_size().x, SettingsWindow.SIDE_W])
 	check(w._side.get_combined_minimum_size().y <= SettingsWindow.H, "the sidebar is no taller than the window: %d of %d" % [w._side.get_combined_minimum_size().y, SettingsWindow.H])
 	await process_frame
 	main.desk = []

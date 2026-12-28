@@ -33,7 +33,7 @@ var _later := Callable()      # a picture waiting its turn: builds its critter
 var _turn := false            # it has its turn (_drawing)
 
 
-static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array = []) -> Control:
+static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array = [], variant := "") -> Control:
 	# A critter sitting, drawn once and left: the Shop's tiles. Drawing one
 	# costs a rig, a viewport and a read back from the graphics card, and its
 	# picture only shows three frames later. Settings builds its page again
@@ -46,12 +46,13 @@ static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array =
 	# Built and drawn all at once they held every critter still, and the
 	# memory each needs while it is drawn was needed for them all together.
 	var Customs = load("res://customs.gd")
-	var key := str([Customs.tex_key(species), Customs.all.get(species, {}).get("size", 1.0), w, h, scale, wear])
+	var key := str([Customs.tex_key(species), Customs.all.get(species, {}).get("size", 1.0), w, h, scale, wear, variant, Species.swapped.has(species)])
 	if _stills.has(key):
 		return _still_of(_stills[key], Vector2(w, h))
 	var v = load("res://gui/critter_view.gd").new()
 	v.still = true
 	v._key = key
+	v.variant = variant
 	v._size(w, h)
 	v._later = v._build.bind(species, w, h, scale, "sit", false, -1, wear, {})
 	return v
@@ -245,14 +246,19 @@ func _take_picture() -> void:
 	if img == null:
 		return   # nothing to read back: it stays the view it is
 	var tex := _keep(_key, img)
-	var parent := get_parent()
-	if parent == null:
-		return
-	var pic := _still_of(tex, custom_minimum_size)
-	pic.modulate = modulate   # what the view was given is its picture's:
-	pic.material = material   # a shadow (light.gd shadow()), for a critter not yet met
-	parent.add_child(pic)
-	parent.move_child(pic, get_index())
+	if get_parent() != null:
+		_give_place(_still_of(tex, custom_minimum_size))
+
+
+func _give_place(pic: Control) -> void:
+	# What the view was given is its picture's: a shadow (light.gd shadow())
+	# for a critter not yet met, and where it stands. Without that the Behaviour
+	# Book's row of faces sat 4 px to the right until the page was turned.
+	pic.modulate = modulate
+	pic.material = material
+	get_parent().add_child(pic)
+	get_parent().move_child(pic, get_index())
+	pic.position = position
 	queue_free()
 
 

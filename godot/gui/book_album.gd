@@ -66,7 +66,7 @@ func build(body: VBoxContainer) -> void:
 
 
 func _page_wide() -> float:
-	return maxf(788.0, floorf(w.size.x / w.content_scale_factor) - w.SIDE_W - 80)
+	return maxf(780.0, floorf(w.size.x / w.content_scale_factor) - w.SIDE_W - 80)   # 788, or a pixel less where the scale rounds down
 
 
 func _to_a_row() -> int:
@@ -444,7 +444,7 @@ func _small_face(sp: String) -> Button:
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(name)
 	var of := Book.find(seen(), {"critter": sp}).filter(func(p): return not _beyond(p))
-	var count := UI.label("%d of %d" % [of.filter(func(p): return seen().has(p.id)).size(), of.size()] if _met(sp) else "", 10, c.ink2, 600)
+	var count := UI.label("%d of %d" % [of.filter(func(p): return Book.did(seen(), p.id, sp)).size(), of.size()] if _met(sp) else "", 10, c.ink2, 600)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(count)
 	_lay(b, v, 0)
@@ -540,10 +540,14 @@ func _tally(chapter: String, of: Array) -> String:
 	ask["chapter"] = chapter
 	var all := Book.find(seen(), ask)
 	var mine := all.filter(func(p): return not _beyond(p))
-	var got := mine.filter(func(p): return seen().has(p.id)).size()
+	var got := mine.filter(_did).size()
 	if mine.is_empty():
 		return "in the full edition"
-	return "%d of %d seen" % [got, mine.size()] + (", %d in the full edition" % (all.size() - mine.size()) if all.size() > mine.size() else "")
+	return "%d of %d %s" % [got, mine.size(), _seen_word()] + (", %d in the full edition" % (all.size() - mine.size()) if all.size() > mine.size() else "")
+
+
+func _seen_word() -> String:
+	return "done" if by.get("critter", "") != "" else "seen"   # a critter's count is what it did itself
 
 
 func _could_now() -> Array:
@@ -670,7 +674,7 @@ func _how_many(n: int) -> String:
 	if ["seen", "stamp", "ids", "words"].any(func(k): return not by.get(k, "") in ["", []]):
 		return _of_n(n)
 	var mine := Book.find(seen(), by).filter(func(p): return not _beyond(p))
-	return "%d of %d seen" % [mine.filter(func(p): return seen().has(p.id)).size(), mine.size()] if not mine.is_empty() else _of_n(n)
+	return "%d of %d %s" % [mine.filter(_did).size(), mine.size(), _seen_word()] if not mine.is_empty() else _of_n(n)
 
 
 func _told(n: int, many := "") -> Control:
@@ -696,11 +700,11 @@ func _title(l: Dictionary) -> Control:
 	h.add_child(UI.label(l.head, 17, c.ink, 600, true))
 	var note := UI.label(l.note, 13, c.ink2, 700)
 	for ch in Book.CHAPTERS:
-		if ch[1] == l.head and l.note.ends_with("seen") and by.get("seen", "") == "":
+		if ch[1] == l.head and l.note.ends_with(_seen_word()) and by.get("seen", "") == "":
 			var ask := by.duplicate()
 			ask["chapter"] = ch[0]
 			var of := Book.find(seen(), ask)
-			var bar := _bar_of(of.filter(func(p): return seen().has(p.id)).size(), of.filter(func(p): return not _beyond(p)).size())
+			var bar := _bar_of(of.filter(_did).size(), of.filter(func(p): return not _beyond(p)).size())
 			h.add_child(K.margins(bar, 2, 3, 0, 0))
 	h.add_child(K.margins(note, 0, 3, 0, 0))
 	if not l.ask.is_empty():
@@ -779,6 +783,7 @@ func _stamps() -> Control:
 func _card(p: Dictionary, wide: float, now := false) -> Button:
 	var c := K.c
 	var got: bool = seen().has(p.id)
+	var did := _did(p)   # in a critter's list a page only others have done keeps its shadow
 	var shut := _beyond(p)
 	if _beside():
 		return _small_card(p, got, shut)
@@ -792,13 +797,13 @@ func _card(p: Dictionary, wide: float, now := false) -> Button:
 	var well := PanelContainer.new()
 	well.custom_minimum_size = pic
 	Light.put(well, w.dark, 14, true, "stage")
-	if not got:
+	if not did:
 		well.get_child(0).modulate.a = 0.35
-	var who := _players(p, got)
+	var who := _players(p, did)
 	if now and not got and not Book.could(p, _now_out()).is_empty():   # the ones on the desk, about to do it
 		who = Book.could(p, _now_out()).map(func(sp): return [sp, "", _colour(sp)])
 	if not who.is_empty():
-		well.add_child(Picture.make(p, who, got, _dusk(), pic, w.content_scale_factor))
+		well.add_child(Picture.make(p, who, did, _dusk(), pic, w.content_scale_factor))
 	well.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	b.add_child(well)
 	var v := K.vbox(0)
@@ -815,9 +820,9 @@ func _card(p: Dictionary, wide: float, now := false) -> Button:
 	if shut:
 		under.add_child(UI.icon(Icons.line("lock", 13, c.acc_ink)))
 	var times := int(seen()[p.id].get("count", 1)) if got else 0
-	var says := UI.label("Full edition" if shut else "Seen %d time%s" % [times, "" if times == 1 else "s"] if got else "Not seen yet", 12, c.acc_ink if shut else c.ink2, 600)
+	var says := UI.label("Full edition" if shut else _not_by(by.critter) if got and not did else "Seen %d time%s" % [times, "" if times == 1 else "s"] if got else "Not seen yet", 12, c.acc_ink if shut else c.ink2, 600)
 	under.add_child(says)
-	if got and seen()[p.id].get("new", false) == true:
+	if did and seen()[p.id].get("new", false) == true:
 		under.add_child(_new_chip())
 	v.add_child(under)
 	b.add_child(v)
@@ -828,7 +833,7 @@ func _card(p: Dictionary, wide: float, now := false) -> Button:
 	_through(well)
 	_through(v)
 	b.pressed.connect(func(): _open(p.id))
-	if got:
+	if did:
 		b.mouse_entered.connect(func(): _warm(b, well, p, who, pic))
 		b.mouse_exited.connect(func(): _cool(b))
 	return b
@@ -844,19 +849,20 @@ func _small_card(p: Dictionary, got: bool, shut: bool) -> Button:
 	well.custom_minimum_size = SMALL
 	well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Light.put(well, w.dark, 10, true, "stage")
-	if not got:
+	var did := _did(p)
+	if not did:
 		well.get_child(0).modulate.a = 0.35
-	var who := _players(p, got)
+	var who := _players(p, did)
 	if not who.is_empty():
 		var full := Vector2(floorf((_across_page - 36.0 - GAP * (_to_a_row() - 1)) / _to_a_row()), 98)   # as the big card has it: drawn once for both
-		well.add_child(Picture.make(p, who, got, _dusk(), full, w.content_scale_factor, SMALL))
+		well.add_child(Picture.make(p, who, did, _dusk(), full, w.content_scale_factor, SMALL))
 	var h := K.hbox(9)
 	h.add_child(well)
 	var v := K.vbox(1)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var name := UI.wrap(p.name, 13, c.ink if got or on or shut else c.ink2, _room - SMALL.x - 25)
-	name.add_theme_font_override("font", UI.font(800 if got else 600))
+	name.add_theme_font_override("font", UI.font(800 if did else 600))
 	name.max_lines_visible = 2
 	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(name)
@@ -867,7 +873,7 @@ func _small_card(p: Dictionary, got: bool, shut: bool) -> Button:
 		mark.position = Vector2(SMALL.x - 12, _tall - 22)
 		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(mark)
-	if got and not on and seen()[p.id].get("new", false) == true:
+	if did and not on and seen()[p.id].get("new", false) == true:
 		name.max_lines_visible = 1
 		var chip := _new_chip()
 		chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
