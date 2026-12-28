@@ -796,6 +796,9 @@ func _initialize() -> void:
 	check(card_of.call("Otter, off") != null, "a switched-off critter's card says so to a screen reader too")
 	var kitten_card: Button = card_of.call("Kitten")
 	check(kitten_card != null, "the kitten's card is a button")
+	var finder = load("res://main.gd").new()
+	check(kitten_card != null and finder._find_tooltip(w._body, "Kitten") == kitten_card, "and the filming tools find it by its name")
+	finder.free()
 	await process_frame
 	if kitten_card != null:
 		w.selected_species = "otter"

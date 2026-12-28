@@ -2073,7 +2073,7 @@ func _hand_click_ui(win: Window, b: Button, mark: String) -> void:
 
 func _find_tooltip(n: Node, tip: String) -> Button:
 	for c in n.get_children(true):
-		if c is Button and c.tooltip_text == tip:
+		if c is Button and tip in [c.tooltip_text, c.accessibility_name]:
 			return c
 		var f := _find_tooltip(c, tip)
 		if f != null:
