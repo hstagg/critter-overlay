@@ -59,7 +59,8 @@ itself to the new one from a local release feed; the new version starts,
 refuses a second copy (and opens Settings in the first), quits when asked and keeps its saves; the settings
 tour finds every window on the screen as drawn; no script error in its files
 (below); uninstalled while it runs, it saves first; a fresh install starts; and
-the tray icon comes back when Explorer has ended and started again.
+the tray icon comes back when Explorer has ended and started again, and Show
+desktop then leaves the critters whole.
 Each row is PASS or FAIL in `C:\soak\release-check\results.txt`.
 
 To run it by hand against an installer copied to `C:\soak\release-check`:
