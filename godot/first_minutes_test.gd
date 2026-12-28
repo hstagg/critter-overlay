@@ -96,11 +96,52 @@ func words(n: Node) -> String:
 
 func _notes() -> void:
 	var t: Array = Main.pop_note("duckling")
-	check("will be back" in t[2] and "duckling" in t[1], "a popped critter is said to be coming back: %s" % [t])
+	check("coming back" in t[2] and "this once" in t[2] and "stroking" in t[2] and "duckling" in t[1], "the first popped is coming back, only this once, and what to do instead: %s" % [t])
+	t = Main.pop_note("duckling", true)
+	check("stays there" in t[2] and "duckling" in t[1], "the second is not: %s" % [t])
 	t = Main.empty_note("Next critter in 9 min")
-	check(t[2].begins_with("Next critter in 9 min.") and "arrow" in t[2], "an empty desk says who is next and where the kitten is: %s" % [t])
+	check(t[2].begins_with("Next critter in 9 min") and "30 berries" in t[2] and "arrow" in t[2], "an empty desk says who is next, what one now costs and where the kitten is: %s" % [t])
 	t = Main.sighting_text("duckling", "common", true, false, false, 1)
 	check(t == ["New friend", "A duckling has arrived", "Your first duckling. Added to your Collection."], "the first of an everyday critter: %s" % [t])
+
+
+func _pops() -> void:
+	# The first pop of a new player's session and the second each say their
+	# own thing, and the third nothing. The last one out leaves that to the
+	# empty desk's note.
+	var desk := Desk.new()
+	desk.area = Rect2(0, 0, 1280, 752)
+	desk.economy = Economy.new()
+	desk.economy.save_path = "user://first_minutes_test.json"
+	desk.settings = Settings.new()
+	desk.toasts = Toasts.new()
+	root.add_child(desk)
+	desk.add_child(desk.toasts)
+	await process_frame
+	for i in 3:
+		desk.hosts.append(Came.new())
+	var said := []
+	for h in desk.hosts:
+		var before: int = desk.toasts.toasts.size()
+		desk.note_pop(h)
+		said.append(words(desk.toasts.toasts[-1].win) if desk.toasts.toasts.size() > before else "")
+	check("this once" in said[0] and "stays there" in said[1] and said[2] == "", "each pop's note: %s" % [said])
+	desk.pops = 1
+	var alone: Node = desk.hosts[0]
+	for h in desk.hosts:
+		if h != alone:
+			h.free()
+	desk.hosts = [alone]
+	var n: int = desk.toasts.toasts.size()
+	desk.note_pop(alone)
+	check(desk.toasts.toasts.size() == n, "the last one out: the empty desk's note says it")
+	alone.free()
+	desk.hosts = []
+	desk.paused = true   # the first one doesn't come back into a test that is over
+	await create_timer(Main.BACK_AFTER + 0.2).timeout
+	desk.economy.free()
+	desk.settings.free()
+	desk.free()
 
 
 func _thanks() -> void:
@@ -310,6 +351,7 @@ func _welcome() -> void:
 
 func _initialize() -> void:
 	_notes()
+	await _pops()
 	await _thanks()
 	_paid()
 	await _redrawn()

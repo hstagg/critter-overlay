@@ -527,9 +527,10 @@ func new_faces() -> void:
 
 
 func newcomer() -> void:
-	# What someone in their first hour is told: the first pop, an empty desk
-	# and the first of an everyday critter. Said here whoever you are.
+	# What someone in their first hour is told: the first two pops, an empty
+	# desk and the first of an everyday critter. Said here whoever you are.
 	main.tell_pop("kitten")
+	main.tell_pop("kitten", true)
 	main.tell_empty()
 	var t: Array = main.sighting_text("rabbit", "common", true, false, true, 1)
 	main.toasts.show_sighting("rabbit", "common", t[0], t[1], t[2])

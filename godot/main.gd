@@ -3502,9 +3502,13 @@ func _update_tray() -> void:
 
 func note_pop(h) -> void:
 	pops += 1
-	if pops == 1 and _tell_newcomer():
+	if not _tell_newcomer():
+		return
+	if pops == 1:
 		tell_pop(h.species)
 		come_back(h)
+	elif pops == 2 and hosts.size() > 1:   # it is still among them; the last one gone has a note of its own
+		tell_pop(h.species, true)
 
 
 # --- What a new player is told -----------------------------------------------------
@@ -3513,14 +3517,17 @@ func note_pop(h) -> void:
 # killing it and the second for a crash. So for a player's first hour (until
 # the first-hour gift) the first pop of a session says where the critter
 # went, and an empty desk says who is next and where the kitten is.
+# Only the first comes straight back, so its note says that and what to do
+# instead of a click, and the second pop has a note as well: test players who
+# saw one come back popped everybody, sure that they all would.
 
 func _tell_newcomer() -> bool:
 	return economy != null and toasts != null and demo == "" and not 1 in economy.early_paid \
 		and settings.value("world.notes") != "off" and not _quiet()
 
 
-func tell_pop(sp: String) -> void:
-	var says := pop_note("critter" if Customs.is_custom(sp) else Collection.species_name(sp).to_lower())
+func tell_pop(sp: String, stays := false) -> void:
+	var says := pop_note("critter" if Customs.is_custom(sp) else Collection.species_name(sp).to_lower(), stays)
 	toasts.show_note(Icons.line("heart", 32, Color(Trail.TIER_COLOURS.epic[0])), says[0], says[1], says[2])
 
 
@@ -3570,12 +3577,14 @@ func come_back(h) -> void:
 		k.start_behaviour("hello", evaluator.duration_of("hello"))
 
 
-static func pop_note(who: String) -> Array:
-	return ["See you soon", "The %s popped off home" % who, "It likes you a little more for it, and it will be back."]
+static func pop_note(who: String, stays := false) -> Array:
+	if stays:
+		return ["See you another day", "The %s popped off home" % who, "This one stays there for now, and visits again another time."]
+	return ["Back in a moment", "The %s popped off home" % who, "A click sends one home. It's coming back, this once: try stroking it with your pointer."]
 
 
 static func empty_note(next: String) -> Array:
-	return ["All gone home", "Nobody out just now", "%s. Want one now? Click the kitten by the clock, behind the little arrow." % next]
+	return ["All gone home", "Nobody out just now", "%s, or now for %d berries: click the kitten by the clock, behind the little arrow." % [next, Economy.SPAWN_PRICE]]
 
 
 const BUMP_BOUNCE := 0.9      # pool balls: a little speed lost in each knock
