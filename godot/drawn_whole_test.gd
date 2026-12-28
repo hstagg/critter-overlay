@@ -66,6 +66,7 @@ func _initialize() -> void:
 	versions()
 	let_go()
 	dyes()
+	asked()
 	clear(STORE)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -176,3 +177,13 @@ func dyes() -> void:
 	check(Drawn.colours(f, "kitten", "bandana", "") == f.colours and Drawn.colours(f, "kitten", "bandana", "nosuch") == f.colours and Drawn.colours(f, "kitten", "glasses", "sky") == f.colours, "no dye, a dye nobody knows, or a thing that takes none: its own colours")
 	var sky = Drawn.colours(f, "kitten", "bandana", "sky")
 	check(sky != f.colours and Drawn.colours(f, "kitten", "bandana", "sky") == sky and Drawn.colours(f, "kitten", "bandana", "rose") != sky, "a dye: one table for each, made once")
+
+
+func asked() -> void:
+	# Whoever makes a critter asks script_for() what draws it: one that takes the row's own script would crash on a damaged one.
+	var past := []
+	for dir in ["res://", "res://gui/", "res://critters/", "res://studio/"]:
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd") and not f.ends_with("_test.gd") and RegEx.create_from_string('row\\(\\w+\\)\\["script"\\].new').search(FileAccess.get_file_as_string(dir + f)) != null:
+				past.append(dir + f)
+	check(past.is_empty(), "nobody makes a critter without asking script_for() (%s)" % ", ".join(past))

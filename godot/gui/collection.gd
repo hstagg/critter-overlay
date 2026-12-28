@@ -305,7 +305,7 @@ func _homemade_view(id: String) -> SubViewportContainer:
 	var floor := Floor.new()
 	floor.floor_y = WELL_H - 6        # as critter_view.gd's, so a still card matches
 	vp.add_child(floor)
-	var critter = Species.row(id)["script"].new()
+	var critter = Species.script_for(id, "").new()
 	critter.idles = Species.row(id)["idles"]
 	critter.species = id
 	var holder := Node2D.new()   # scaled down if the picture would not fit the well
@@ -485,7 +485,7 @@ func _card(sp: String, c: Dictionary) -> Control:
 	var floor := Floor.new()
 	floor.floor_y = WELL_H - 8
 	vp.add_child(floor)
-	var critter = Species.row(sp)["script"].new()
+	var critter = Species.script_for(sp, "").new()
 	critter.idles = Species.row(sp)["idles"]
 	if met_variant(sp) != "":
 		critter.set_variant(met_variant(sp))   # a colour met, never one still secret
