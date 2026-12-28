@@ -10,8 +10,10 @@ extends SceneTree
 ##
 ## Each species leaves from the middle of the screen, given moves by the real
 ## evaluator, as host.gd and main.gd do it, and a nap two seconds in. Checks
-## that every one is gone in five minutes. Left to the evaluator alone, 19 of
-## 25 kittens were still there.
+## that every one is gone in fifteen minutes: before the fix, 19 of 25 kittens
+## were there for good. A dragon has long moves, and is given them on its way
+## out too: half are gone in a minute and a half, but one in a hundred took
+## over five minutes, which was the limit here and failed by chance.
 ## Run: godot --headless --path godot --script res://visit_over_test.gd
 
 const Species := preload("res://species.gd")
@@ -19,7 +21,7 @@ const Host := preload("res://host.gd")
 const Behaviours := preload("res://behaviours.gd")
 
 const STEP := 1.0 / 20.0
-const LIMIT := 300.0
+const LIMIT := 900.0
 
 var fails := 0
 var checks := 0
