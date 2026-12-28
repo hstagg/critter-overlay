@@ -317,7 +317,9 @@ public class CritterWin {
   public static string Tray(uint pid) {
     // The numbers of the process's tray icons that Windows knows: "0" for
     // the game's one, "none" without. Windows tells only who asks by window
-    // and number.
+    // and number. It answers 0 for one it can place, and on Windows 10's
+    // generation 1 for one behind the taskbar's arrow while that is shut,
+    // which is where a new taskbar puts it (Server 2022, 2026-12-28).
     string found = "";
     EnumWindows((h, l) => {
       uint p; GetWindowThreadProcessId(h, out p);
@@ -325,7 +327,8 @@ public class CritterWin {
       for (uint i = 0; i < 12; i++) {
         var icon = new TrayIcon(); RECT r;
         icon.Size = Marshal.SizeOf(typeof(TrayIcon)); icon.Window = h; icon.Number = i;
-        if (Shell_NotifyIconGetRect(ref icon, out r) == 0) found += (found == "" ? "" : ", ") + i;
+        int said = Shell_NotifyIconGetRect(ref icon, out r);
+        if (said == 0 || said == 1) found += (found == "" ? "" : ", ") + i;
       }
       return true;
     }, IntPtr.Zero);
