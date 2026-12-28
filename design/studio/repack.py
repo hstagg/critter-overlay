@@ -19,8 +19,10 @@ SCALE = np.array([1, 16, 16, 64, 1, 16])
 def columns(raw, pieces):
     a = np.frombuffer(zlib.decompress(raw), '<f4').reshape(pieces, -1, 6)
     n = np.round(a * SCALE)
-    n[..., 5][a[..., 5] <= -9999] = -32768
-    assert np.abs(n).max() <= 32768, 'a number too large for this'
+    none = a[..., 5] <= -9999
+    n[..., 5][none] = 0
+    assert np.abs(n).max() <= 32767, 'a number too large for this'
+    n[..., 5][none] = -32768
     return b'2' + zlib.compress(n.transpose(0, 2, 1).astype('<i2').tobytes(), 9)
 
 
