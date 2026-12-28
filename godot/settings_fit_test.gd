@@ -77,13 +77,14 @@ class StubMain extends Node:
 		return true
 	func spawn_now() -> void:
 		pass
+	var mode := "running"
 	func toggle_pause() -> void:
 		pass
 	func status() -> Dictionary:
 		var out := []
 		for d in desk:
 			out.append(d.species)
-		return {"mode": "running", "focus_min": 12, "out": desk.size(), "max_out": 8,
+		return {"mode": mode, "focus_min": 12, "out": desk.size(), "max_out": 8,
 			"next_text": "Next critter in 3 min", "next_progress": 0.4, "luck": 1.6, "gift_text": "Next gift in 8 min",
 			"desk": desk, "species_out": out,
 			"rare_hour": {"enabled": true, "on": false, "start": "21:00", "end": "22:00", "start_h": 21,
@@ -189,6 +190,23 @@ func _initialize() -> void:
 	w.rebuild()
 	check(not w.live.faces.visible and texts(w._side, []).has("0 of 8 critters out"), "with nobody out there are no pictures, and the line says what it counts")
 	main.is_admin = false
+	await process_frame
+
+	# Paused: everyone is hidden and nobody comes, and the card says so.
+	main.desk = out(crowded[4][1])
+	w.rebuild()
+	var wide: float = w._side.get_combined_minimum_size().x
+	await process_frame
+	main.mode = "paused"
+	w.rebuild()
+	var card := texts(w._side, [])
+	check(card.has("Paused") and card.has("8 hiding") and card.has("Nobody new until you resume") and card.has("Your time still counts"), "paused, the card says who is hiding, that nobody comes and that the time counts: %s" % [card])
+	check(w._side.get_combined_minimum_size().x <= wide, "and the sidebar is no wider for it: %d, %d before" % [w._side.get_combined_minimum_size().x, wide])
+	await process_frame
+	main.desk = []
+	w.rebuild()
+	check(texts(w._side, []).has("0 of 8 critters out"), "paused with nobody out, nobody is hiding")
+	main.mode = "running"
 	await process_frame
 
 	# Maximise: the 1100 x 760 design grown to fill the work area.

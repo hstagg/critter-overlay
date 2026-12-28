@@ -587,7 +587,13 @@ func _refresh() -> void:
 	live.out.text = ("%d of %d out" if live.faces.visible else "%d of %d critters out") % [s.out, s.max_out]
 	live.bar.value = s.next_progress
 	live.next.text = s.next_text
+	if s.mode == "paused":   # "2 of 8 out" and "Next critter in 13 min", with everyone hidden and nobody coming
+		if s.out > 0:
+			live.out.text = "%d hiding" % s.out
+		live.next.text = "Nobody new until you resume"
 	var gift: String = s.get("gift_text", "")
+	if gift != "" and s.mode == "paused":
+		gift = "Your time still counts"   # "Next gift in 10 min": "is it coming or not?"
 	live.gift.text = gift
 	live.gift.visible = gift != ""   # every gift had: no line
 	live.found.text = "%d/%d" % main.collection_counts()   # somebody new can walk in with the window open
