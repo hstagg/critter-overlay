@@ -874,9 +874,15 @@ func send_dragon() -> bool:
 	if h == null:
 		return false
 	h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
-	_announce("dragon", "legendary", false, _variant_of(h))
+	_announce("dragon", "legendary", false, _variant_of(h), "", true)
 	print("THANK-YOU DRAGON ", _variant_of(h))
 	return true
+
+
+static func dragon_says(brought: int) -> String:
+	# On its note, in place of "Your first Legendary", which read as luck. The
+	# berries are any first Legendary's, and nobody knew where they came from.
+	return "It came to say thank you, and brought you %d berries." % brought if brought > 0 else "It came to say thank you. Take a moment."
 
 
 func _customs_note() -> void:
@@ -1714,13 +1720,15 @@ static func _variant_of(h) -> String:
 	return str(h.critter.get("variant")) if "variant" in h.critter else ""
 
 
-func _announce(sp: String, tier: String, bonus: bool, variant := "", version := "") -> void:
+func _announce(sp: String, tier: String, bonus: bool, variant := "", version := "", thanks := false) -> void:
 	# Records the sighting, then shows a toast if it is rare enough. The
-	# toast shows the critter that came: its version and its colour.
+	# toast shows the critter that came: its version and its colour. `thanks`:
+	# the dragon that comes after paying, which says so.
 	var had_legendary := false
 	for key in economy.collection:
 		if key.ends_with(":legendary"):
 			had_legendary = true
+	var had: int = economy.lifetime_berries
 	var first: bool = economy.record_sighting(sp, tier, variant)
 	if first or tier in Economy.LUCKY:
 		# Now, not at the minute's save: when Windows shuts down it ends the app
@@ -1734,6 +1742,8 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "", version := 
 		return
 	var text := sighting_text(sp, tier, first, bonus, had_legendary,
 		economy.collection.get("%s:%s" % [sp, tier], {}).get("count", 1), economy.odds, version)
+	if thanks:
+		text[2] = dragon_says(economy.lifetime_berries - had)
 	toasts.show_sighting(sp, tier, text[0], text[1], text[2], version, variant)
 
 
@@ -3107,12 +3117,22 @@ func redeem_code(text: String) -> Dictionary:
 		toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Creator code", "Thank you for showing your critters",
 			"It gave you %s." % _and(gave), "#D9961A")
 	elif r.kind == Codes.FULL:
-		toasts.show_note(Icons.line("star", 40, Color("#8A63D2")), "Full edition", "Full edition: thank you.",
-			"Everything in the full edition is yours on this computer.", "#8A63D2")
+		var says := full_note(edition != null and edition.owes_dragon() and settings.sp("dragon", "enabled"))
+		toasts.show_note(Icons.line("star", 40, Color("#8A63D2")), says[0], says[1], says[2], "#8A63D2")
 	elif r.kind == Codes.SUPPORTER:
 		toasts.show_note(Icons.line("heart", 40, Color("#C0548A")), "Supporter Pack", "Thank you for supporting Critter Overlay",
 			"Your starry clothes, the moon cradle and the Royal blue dye are in the Shop.", "#C0548A")
 	return r
+
+
+static func full_note(dragon: bool) -> Array:
+	# The moment after paying. The dragon sets out ten seconds later
+	# (_thank_you_dragon), and nothing said so: both test players who paid took
+	# the note for a receipt and the dragon for luck. Not when it has been
+	# already, or is switched off.
+	if dragon:
+		return ["Full edition", "The dragon is on its way", "Thank you! Watch the edges of your screen. Everything else is yours too."]
+	return ["Full edition", "Full edition: thank you.", "Everything in the full edition is yours on this computer."]
 
 
 static func _and(parts: Array) -> String:

@@ -15,6 +15,7 @@ const Toasts := preload("res://gui/toast.gd")
 const Onboarding := preload("res://gui/onboarding.gd")
 const Settings := preload("res://settings.gd")
 const Pages := preload("res://gui/settings_pages.gd")
+const Economy := preload("res://economy.gd")
 const Wear := preload("res://wear.gd")
 
 var fails := 0
@@ -101,11 +102,41 @@ func _notes() -> void:
 	check(t == ["New friend", "A duckling has arrived", "Your first duckling. Added to your Collection."], "the first of an everyday critter: %s" % [t])
 
 
+func _thanks() -> void:
+	# The dragon that comes after paying, as the game sends it: the note says
+	# the berries that were really added, and only the first time.
+	var desk := Desk.new()
+	desk.area = Rect2(0, 0, 1280, 752)
+	desk.economy = Economy.new()
+	desk.economy.save_path = "user://first_minutes_test.json"
+	desk.economy.infinite_flag = "user://first_minutes_no_infinite_flag"
+	desk.settings = Settings.new()
+	desk.toasts = Toasts.new()
+	root.add_child(desk)
+	desk.add_child(desk.toasts)
+	await process_frame
+	check(desk.send_dragon() and desk.economy.berries == 300, "the first dragon brings its berries: %d" % desk.economy.berries)
+	var said := words(desk.toasts.toasts[-1].win)
+	check("A Legendary dragon" in said and "thank you" in said and "300 berries" in said, "and its note says so: " + said)
+	desk.economy.free()
+	desk.settings.free()
+	desk.free()
+
+
+func _paid() -> void:
+	var t: Array = Main.full_note(true)
+	check("dragon" in t[1] and "Thank you" in t[2] and "edges" in t[2], "after paying, the dragon is said to be coming: %s" % [t])
+	t = Main.full_note(false)
+	check(not "dragon" in t[1] + t[2] and "thank you" in t[1], "and only when it is: %s" % [t])
+	check("thank you" in Main.dragon_says(300) and "300 berries" in Main.dragon_says(300) and not "berries" in Main.dragon_says(0), "it says why it came, and what it brought: " + Main.dragon_says(300))
+
+
 func _comes_back() -> void:
 	# The first one popped comes straight back: the same critter, on the same
 	# visit, from the left, and it stops to say hello.
 	var desk := Desk.new()
 	root.add_child(desk)
+	await process_frame
 	desk.area = Rect2(0, 0, 1280, 752)
 	var gone := Came.new()
 	desk.come_back(gone)
@@ -241,6 +272,8 @@ func _welcome() -> void:
 
 func _initialize() -> void:
 	_notes()
+	await _thanks()
+	_paid()
 	await _comes_back()
 	await _tray()
 	_shop()
