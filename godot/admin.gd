@@ -271,6 +271,8 @@ func run(action: String, chosen := "kitten") -> void:
 			early_gift()
 		"first_pop":
 			first_pop()
+		"new_faces":
+			new_faces()
 		"newcomer":
 			newcomer()
 		"present":
@@ -497,6 +499,21 @@ func undress(sp: String) -> void:
 
 func toasts() -> void:
 	main._run_toast_demo()
+
+
+func new_faces() -> void:
+	# Who a brand-new player's first six visitors would be, by the game's own
+	# pick, on a stand-in save: the first four are four different kinds.
+	var e: Node = preload("res://economy.gd").new()
+	e.save_path = "user://admin_stand_in.json"   # never written: nothing here saves
+	var came := []
+	for i in 6:
+		var sp: String = e.pick_species("common", e.new_faces(main._species_weights()))
+		e.record_sighting(sp, "common")
+		came.append(preload("res://gui/collection.gd").species_name(sp).to_lower())
+	e.free()
+	now_playing = "A new player's first six: %s" % ", ".join(came)
+	print("ADMIN ", now_playing)
 
 
 func newcomer() -> void:

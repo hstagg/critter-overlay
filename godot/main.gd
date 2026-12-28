@@ -1280,7 +1280,7 @@ func _pick_species(tier := "common") -> String:
 	# is any of them, evenly (economy.pick_species). "" when none are on.
 	if species_fixed and not Species.meetable([species], full()).is_empty():
 		return species
-	return economy.pick_species(tier, _species_weights())
+	return economy.pick_species(tier, economy.new_faces(_species_weights()))
 
 
 func _can_call(sp: String) -> bool:
