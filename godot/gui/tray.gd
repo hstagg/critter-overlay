@@ -12,9 +12,9 @@ extends Node
 signal spawn_pressed
 signal pause_pressed
 signal collection_pressed
-signal settings_pressed    # the menu's Settings: its page of settings
-signal app_pressed         # a double click on the icon: the app's window, on Home
+signal settings_pressed
 signal desktop_pressed
+signal app_pressed           # a double click on the icon: the app's window, on Home (Settings opens the settings)
 signal call_pressed          # creator mode: Settings > App > Creator
 signal quit_pressed
 
