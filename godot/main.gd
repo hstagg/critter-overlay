@@ -980,12 +980,38 @@ static func _v2_file() -> String:
 	return OS.get_environment("APPDATA").path_join("CritterOverlay").path_join("settings.json")
 
 
-func _first_critters() -> void:
+const GREET_AFTER := 3.0      # s a new player has to see who came before a note says so
+const CLEAR_OF_NOTES := 160.0   # px left of the notes, for the first few steps of one that walks
+var greeting = null           # while the first ones come, a new player's notes, kept back: [tier, critter, note]
+
+func _first_critters(new_here := _tell_newcomer()) -> int:
+	# They stand clear of the corner where the notes come: one stood on the
+	# note about the other. And somebody new saw two dark boxes before any
+	# critter (two test players of three), so for them the critters come
+	# first, and then one note, about the rarest. Says how many had a note.
+	greeting = [] if new_here else null
+	var left := area.position.x + 60.0 * Critter.zoom
+	var right := area.end.x - (Toasts.W + Toasts.EDGE + CLEAR_OF_NOTES) * ui_scale
 	for i in mini(int(settings.value("focus.start_with")), _max_out()):
-		_spawn("roam", ["sit", "walk", "walk", "loaf"].pick_random())
+		_spawn("roam", ["sit", "walk", "walk", "loaf"].pick_random(), Vector2(randf_range(left, right) if right > left else Host.ANYWHERE, Host.ANYWHERE))
+	var kept: Array = greeting if greeting != null else []
+	greeting = null
+	if not kept.is_empty():
+		_greet(kept)
 	next_arrival = focus_s + _gather_every()
 	next_group = wall_s + _timer_every()
 	next_solo = (wall_s if settings.value("focus.mode") == "timer" else focus_s) + _solo_every()
+	return kept.size()
+
+
+func _greet(kept: Array) -> void:
+	await get_tree().create_timer(GREET_AFTER).timeout
+	var best = null
+	for k in kept:
+		if is_instance_valid(k[1]) and k[1].state != "popping" and (best == null or Economy.TIERS.find(k[0]) > Economy.TIERS.find(best[0])):
+			best = k
+	if best != null and not _quiet():
+		best[2].call()
 
 
 func _welcome_tour(w: Window) -> void:
@@ -1806,7 +1832,11 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "", version := 
 		economy.collection.get("%s:%s" % [sp, tier], {}).get("count", 1), economy.odds, version)
 	if thanks:
 		text[2] = dragon_says(economy.lifetime_berries - had)
-	toasts.show_sighting(sp, tier, text[0], text[1], text[2], version, variant)
+	var tell := func(): toasts.show_sighting(sp, tier, text[0], text[1], text[2], version, variant)
+	if greeting != null:
+		greeting.append([tier, hosts[-1], tell])
+	else:
+		tell.call()
 
 
 static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, had_legendary: bool, count: int, odds := Economy.BASE_ODDS, version := "") -> Array:

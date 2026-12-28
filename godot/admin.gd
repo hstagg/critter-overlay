@@ -269,6 +269,8 @@ func run(action: String, chosen := "kitten") -> void:
 			screen_next()
 		"early_gift":
 			early_gift()
+		"first_two":
+			first_two()
 		"first_pop":
 			first_pop()
 		"empty_desk":
@@ -537,6 +539,19 @@ func newcomer() -> void:
 	var t: Array = main.sighting_text("rabbit", "common", true, false, true, 1)
 	main.toasts.show_sighting("rabbit", "common", t[0], t[1], t[2])
 	now_playing = "What a new player is told"
+
+
+func first_two() -> void:
+	# The start of a new player's first session, whoever you are.
+	clear_all()
+	var n: int = main.hosts.size()
+	if main._first_critters(true) == 0:   # you have met them: as if you hadn't
+		var kept := []
+		for h in main.hosts.slice(n):
+			var t: Array = main.sighting_text(h.species, h.tier, true, false, true, 1, main.economy.odds, h.version)
+			kept.append([h.tier, h, func(): main.toasts.show_sighting(h.species, h.tier, t[0], t[1], t[2], h.version, main._variant_of(h))])
+		main._greet(kept)
+	now_playing = "The first two, and then their note"
 
 
 func first_pop() -> void:

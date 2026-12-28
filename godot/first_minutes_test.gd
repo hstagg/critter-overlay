@@ -58,6 +58,7 @@ class Walker extends Node2D:
 class Desk extends "res://main.gd":
 	# The game with no windows: who it was asked to put on the desk.
 	var asked := []
+	var meets := []          # who each newcomer is, as [species, tier]: then it is met, as for real
 	func _ready() -> void:
 		pass
 	func _process(_delta: float) -> void:
@@ -72,6 +73,9 @@ class Desk extends "res://main.gd":
 		h.add_child(h.critter)
 		add_child(h)
 		hosts.append(h)
+		if not meets.is_empty():
+			var who: Array = meets.pop_front()
+			_announce(who[0], who[1], who[1] == "rare")
 		return h
 
 
@@ -152,6 +156,43 @@ func _pops() -> void:
 	desk.hosts = []
 	desk.paused = true   # the first one doesn't come back into a test that is over
 	await create_timer(Main.BACK_AFTER + 0.2).timeout
+	desk.economy.free()
+	desk.settings.free()
+	desk.free()
+
+
+func _greeted() -> void:
+	# The first two of all: on the screen before any note, clear of where the
+	# notes come, and then one note, about the rarer. One popped before that
+	# has no note, and somebody who isn't new gets theirs at once.
+	var desk := Desk.new()
+	desk.area = Rect2(0, 0, 1280, 752)
+	desk.economy = Economy.new()
+	desk.economy.save_path = "user://first_minutes_test.json"
+	desk.settings = Settings.new()
+	desk.toasts = Toasts.new()
+	root.add_child(desk)
+	desk.add_child(desk.toasts)
+	await process_frame
+	var said := func() -> Array: return desk.toasts.toasts.map(func(t): return words(t.win))
+	desk.meets = [["otter", "rare"], ["duckling", "common"]]
+	desk._first_critters()
+	check(desk.hosts.size() == 2 and desk.toasts.toasts.is_empty(), "nobody new is told anything before the first two are there")
+	await create_timer(Main.GREET_AFTER + 0.2).timeout
+	check(desk.toasts.toasts.size() == 1 and "otter has arrived" in said.call()[0], "then one note, about the rarer: %s" % [said.call()])
+	for i in 40:
+		desk._first_critters(false)
+	check(desk.asked.all(func(a): return a[2].x > 0.0 and a[2].x <= 1280.0 - 360.0 - 100.0 and a[2].y == Main.Host.ANYWHERE), "none of them stands where the notes come")
+	var n: int = desk.toasts.toasts.size()
+	desk.meets = [["kitten", "common"], ["turtle", "common"]]
+	desk._first_critters(true)
+	for h in desk.hosts.slice(-2):
+		h.state = "popping"
+	await create_timer(Main.GREET_AFTER + 0.2).timeout
+	check(desk.toasts.toasts.size() == n, "one that was popped first has no note")
+	desk.meets = [["rabbit", "common"], ["panda", "common"]]
+	desk._first_critters(false)
+	check(desk.toasts.toasts.size() > n, "somebody who has been here an hour is told at once")
 	desk.economy.free()
 	desk.settings.free()
 	desk.free()
@@ -443,6 +484,7 @@ func _welcome() -> void:
 func _initialize() -> void:
 	_notes()
 	await _pops()
+	await _greeted()
 	await _sooner()
 	await _thanks()
 	_paid()
