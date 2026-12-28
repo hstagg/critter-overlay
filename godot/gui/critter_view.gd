@@ -229,9 +229,10 @@ func _closer(holder: Node2D, floor_node: Node, w: float, h: float) -> void:
 	if on.size.x > 0.0:
 		k = clampf((w * 0.5 - 2.0) / maxf(on.end.x - head.x * s, head.x * s - on.position.x), 1.0, k)
 	var tall: float = (floor_node.floor_y * s - top) * k
+	var hangs: float = (on.end.y - floor_node.floor_y * s) * k   # over 0: the turtle's scarf ends lower than its feet
 	s *= k
 	holder.scale = Vector2(s, s)
-	floor_node.floor_y = maxf(4.0 + tall, h - 4.0) / s
+	floor_node.floor_y = (h - 2.0 - hangs if on.size.x > 0.0 and hangs > 0.0 else maxf(4.0 + tall, h - 4.0)) / s
 	critter.position.x += w * 0.5 / s - head.x
 	critter.tick(0.0)
 

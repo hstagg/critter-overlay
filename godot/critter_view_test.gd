@@ -14,6 +14,7 @@ extends SceneTree
 const Customs := preload("res://customs.gd")
 const CritterView := preload("res://gui/critter_view.gd")
 const Species := preload("res://species.gd")
+const Wear := preload("res://wear.gd")
 
 var fails := 0
 var checks := 0
