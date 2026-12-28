@@ -122,6 +122,8 @@ func _build(species: String, w: int, h: int, scale: float, mode: String, asleep:
 	critter.setup(floor, w * 0.5 / scale, face, "sit" if asleep else mode)
 	critter.mode_left = INF
 	critter.tick(1.0 / 30.0)   # onto its floor (a still preview never ticks again)
+	if still and critter.has_method("sit_still"):
+		critter.sit_still()
 	if asleep:
 		# Curl up and doze before it is first seen.
 		critter.go_to_sleep()
