@@ -287,6 +287,11 @@ func run(action: String, chosen := "kitten") -> void:
 			main.say_updated(main.VERSION, false)
 			main.say_updated(main.VERSION, true)
 			now_playing = "The note after an update: the everyday one, and the one with the redrawn critters"
+		"notes_wait":
+			main._on_gift(0, 15, "")
+			main._on_early_gift(0, 1500)
+			main._on_rare_hour(true)
+			now_playing = "Three notes are waiting for you to stop typing"
 		"newcomer":
 			newcomer()
 		"present":
@@ -298,11 +303,6 @@ func run(action: String, chosen := "kitten") -> void:
 			if main.hosts.size() < 2:
 				spawn("kitten", "common", "", "", 2, "sit")
 			get_tree().create_timer(1.0).timeout.connect(func(): throw())
-		"notes_wait":
-			main._on_gift(0, 15, "")
-			main._on_early_gift(0, 1500)
-			main._on_rare_hour(true)
-			now_playing = "Three notes are waiting for you to stop typing"
 		"tickle":
 			if main.hosts.is_empty():
 				spawn(chosen, "common", "", "", 1, "sit")
