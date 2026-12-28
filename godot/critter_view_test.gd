@@ -107,6 +107,11 @@ func _process(_delta: float) -> bool:
 	var hat = CritterView.make("kitten", 54, 54, 0.6, "sit", false, -1, ["wizard_hat"])
 	cases.append([hat, hat.critter, 54, 54, "a kitten in a wizard hat"])
 	check(hat.critter.get_parent().scale.x < bare.critter.get_parent().scale.x, "a hat is measured: the kitten wearing it is shrunk more")
+	# The dragon's cloud hangs below its feet, and was cut off flat on its page.
+	for box in [[220, 208, 1.9], [100, 80, 0.8], [50, 42, 0.37]]:
+		for sp in ["dragon", "squirrel"]:
+			var v = CritterView.make(sp, box[0], box[1], box[2])
+			cases.append([v, v.critter, box[0], box[1], "a %s's page and tiles" % sp])
 	var well := card("panda", 244, 110)
 	cases.append([well, well.get_meta("critter"), 244, 110, "a panda's Collection card"])
 
