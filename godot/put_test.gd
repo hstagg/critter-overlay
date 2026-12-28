@@ -98,6 +98,7 @@ func _initialize() -> void:
 	check(h.feet_on_screen().distance_to(spot) < 80.0, "... and comes back")
 	var slid := 0.0        # the most it went up or down in a second without walking
 	h.y = spot.y + 350.0
+	run(h, 0.05)           # moved by the test, not by itself
 	for i in 240:
 		var from: Vector2 = h.feet_on_screen()
 		run(h, 0.5)
