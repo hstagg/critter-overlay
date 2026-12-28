@@ -413,9 +413,17 @@ func refresh(live: Dictionary, s: Dictionary) -> void:
 			live.h_rh_text.text = "Until %s. Rare and better are %s." % [rh.end, rh.how]
 			live.h_rh_when.text = "Ends in %s" % w._mins(rh.ends_in_min)
 		else:
-			live.h_rh_title.text = "Rare Hour tonight" if rh.start_h >= 17 else "Rare Hour today"
+			live.h_rh_title.text = "Rare Hour " + _rare_day(rh)
 			live.h_rh_text.text = "%s to %s. Rare and better are %s." % [rh.start, rh.end, rh.how]
 			live.h_rh_when.text = "Starts in %s" % w._mins(rh.starts_in_min)
+
+
+static func _rare_day(rh: Dictionary) -> String:
+	# Which day the next one is on. Once today's has been it is tomorrow's: it
+	# said "today, 15:00 to 16:00" at half past ten at night.
+	if rh.start_h * 60 < rh.starts_in_min:
+		return "tomorrow"
+	return "tonight" if rh.start_h >= 17 else "today"
 
 
 func _update_rows() -> Array:
