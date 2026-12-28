@@ -189,6 +189,23 @@ static func can_draw(own_file: Script, sp: String, version: String) -> bool:
 	return have(at) and (version == "" or shapes.has(version) or consts.get("ALWAYS", {}).has(version) or version in about(at).looks)
 
 
+static func folders(own_file: Script, sp: String) -> Array:
+	# The folders of drawings a critter with this file has: its own and its versions', or a visitor's by its colours alone.
+	var consts := own_file.get_script_constant_map()
+	var shapes: Dictionary = consts.get("SHAPES", {})
+	return shapes.values() + ([] if consts.has("VARIANTS") and not shapes.is_empty() else [sp])
+
+
+static func gone(shape_id: String) -> Array:
+	# The files its lists tell of that are not there (main.gd asks in the settings tour: a build can be made without them).
+	if not have(shape_id):
+		return ["clips.json or x%s/index.json" % size]
+	var rows := index("%s/x%s" % [shape_id, size])
+	var at := func(name): return _kept(shape_id, name).insert(_kept(shape_id, name).find("/"), "/x" + size)
+	var files: Array = rows.clips.keys().map(at) + rows.wear.keys().map(func(i): return at.call("wear-" + i)) + about(shape_id).wear.keys().map(func(i): return _kept(shape_id, "hang-" + i))
+	return files.filter(func(f): return not FileAccess.file_exists("%s/%s.bin" % [DIR, f]))
+
+
 static func _list(path: String) -> Dictionary:
 	# One of the exporter's lists, or nothing if it is missing or damaged.
 	var d = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null

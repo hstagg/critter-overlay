@@ -2358,9 +2358,27 @@ func _tour() -> void:
 	await _tour_on_screen(report_win, "crash report")
 	report_win.get_texture().get_image().save_png(tour_dir.path_join("report-crash.png"))
 	report_win.close()
+	_tour_drawn()
 	# The last line says how it went: every exit is code 0 (_quit).
 	print("TOUR done" if tour_fails == 0 else "TOUR FAIL: %d of the tour's checks failed" % tour_fails)
 	_quit(0)
+
+
+func _tour_drawn() -> void:
+	# The critters drawn anew: each file of their drawings is in this build. One without them runs, with the old critters, so nothing else would tell.
+	if Species.swapped.is_empty():
+		print("TOUR note: no critter in this build is drawn anew")
+		return
+	var Drawn = load("res://critters/drawn.gd")
+	var n := 0
+	for id in Species.swapped:
+		for shape in Drawn.folders(Species.swapped[id].script, id):
+			var gone: Array = Drawn.gone(shape)
+			n += 1
+			if not gone.is_empty():
+				tour_fails += 1
+				print("TOUR FAIL %s: %d files of its drawings are not in this build, such as %s" % [shape, gone.size(), gone[0]])
+	print("TOUR note: %d folders of drawings looked at, for %d critters drawn anew" % [n, Species.swapped.size()])
 
 
 func _tour_on_screen(win: Window, what: String) -> void:
