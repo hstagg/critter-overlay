@@ -20,7 +20,9 @@ def grab(species, b, out, frames=8, fps=4):
     os.makedirs(d, exist_ok=True)
     for f in glob.glob(d + '/*.png'):
         os.remove(f)
-    subprocess.run(['godot_console', '--path', GODOT_DIR, '--', f'--species={species}', f'--demo={b}',
+    # Its own log: without one, each run pushes out one of the five the game keeps on this PC.
+    subprocess.run(['godot_console', '--path', GODOT_DIR, '--log-file', os.path.abspath(f'{d}/godot.log'),
+                    '--', f'--species={species}', f'--demo={b}',
                     '--zoom=2', '--no-passthrough', f'--seconds={1.2 + frames / fps + 0.5}',
                     f'--grab={d}/f%d.png', '--grab-start=1.0', f'--grab-frames={frames}', f'--grab-fps={fps}'],
                    capture_output=True)
