@@ -88,10 +88,7 @@ func _init() -> void:
 	var clipped := HEAD + '<defs><clipPath id="in"></clipPath></defs><g clip-path="url(#in)">' + DOT + "</g></svg>"
 	check(not draws(clipped) and not draws(Clean.clean(clipped).svg), "what is clipped to nothing stays hidden")
 	check(Clean.clean(HEAD + "<style><![CDATA[.a{fill:#f00}]]></style>" + DOT + "</svg>").svg.contains(".a{fill:#f00}"), "styles in a CDATA block stay")
-	var many := HEAD
-	for i in 50000:
-		many += '<path d="M0 0h1v1z"/>'
-	many += "</svg>"
+	var many := HEAD + '<path d="M0 0h1v1z"/>'.repeat(50000) + "</svg>"
 	check(Clean.clean(many).error != "", "50,000 paths are refused")
 	var doubled := func(levels: int) -> String:
 		var d := HEAD + '<defs><g id="g0">' + DOT + "</g>"
@@ -119,6 +116,62 @@ func _init() -> void:
 	check(draws(Clean.clean(HEAD + "<g>".repeat(100) + DOT + "</g>".repeat(100) + "</svg>").svg), "100 are not")
 	check(draws(Clean.clean(doubled.call(6)).svg), "64 repeats are not")
 	check(draws(Clean.clean(HEAD + '<g id="head"><g id="head">' + DOT + "</g></g></svg>").svg), "nor two things with one name")
+	# A blur: as strong as it says, times all that makes it bigger. A shape of the
+	# strength refused here took from two seconds to eight, and ten took ten times that.
+	var blurred := func(strength: String, inner: String, head := HEAD) -> String:
+		return head + '<defs><filter id="b"><feGaussianBlur stdDeviation="%s"/></filter></defs>' % strength + inner + "</svg>"
+	var soft := DOT.replace("/>", ' filter="url(#b)"/>')
+	for inner in [soft, DOT.replace("/>", ' style="fill:red; filter : url( #b ) "/>'), '<g filter="url(#b)">' + DOT + "</g>",
+			'<g transform="matrix(.97-.26.26.97 5 5)">' + soft + "</g>", '<g transform="translate(9000 0) rotate(90)">' + soft + "</g>",
+			'<g transform="scale(100)"/>' + soft, '<g transform="scale(0.1)"><g transform="scale(10)">' + soft + "</g></g>"]:
+		check(Clean.clean(blurred.call("4", inner)).error == "", "a blur of 4 is kept: %s" % inner)
+		check(Clean.clean(blurred.call("1e6", inner)).error.contains("blur"), "one of a million is refused: %s" % inner)
+	check(draws(Clean.clean(blurred.call("4", soft)).svg), "and the blurred shape draws")
+	for inner in ['<g transform="scale(1000)">' + soft + "</g>", '<g style="transform:scale(1e3)">' + soft + "</g>", soft.replace("/>", ' transform="scale(50) scale(20)"/>'),
+			'<g transform="matrix(1000 0 0 1000 0 0)">' + soft + "</g>", "<style>circle{transform:scale(1000)}</style>" + soft,
+			"<defs>" + soft.replace("/>", ' id="s"/>') + '</defs><use href="#s" transform="scale(1000)"/>']:
+		check(Clean.clean(blurred.call("4", inner)).error.contains("blur"), "nor may what is around it make a blur of 4 that strong: %s" % inner)
+	check(Clean.clean(blurred.call("4", soft, HEAD.replace("0 0 300 280", "0 0 0.3 0.28"))).error.contains("blur"), "or the frame it is drawn in")
+	check(Clean.clean(blurred.call("40", soft, HEAD.replace("0 0 300 280", "0 0 3000 2800"))).error == "", "a big drawing may have a big one")
+	for two in ["0 1e6", "4,1e6", "4 1e6", "4 inf"]:
+		check(Clean.clean(blurred.call(two, soft)).error.contains("blur"), "either of its two strengths counts: %s" % two)
+	check(Clean.clean(blurred.call("lots", soft)).error.contains("blur"), "a strength that is no number is refused")
+	for thin in ["150 0 0.3 280", "0 139 300 0.28"]:
+		check(Clean.clean(blurred.call("4", soft, HEAD.replace("0 0 300 280", thin))).error.contains("blur"), "a long thin frame is measured by its shorter side: %s" % thin)
+	var strong := '<feGaussianBlur stdDeviation="1e6"/>'
+	for inside in ["<linearGradient>" + strong + "</linearGradient>", "<svg></svg><g>" + strong + "</g>", "<stop>" + strong + "</stop>", '<filter id="c">' + strong + "</filter>"]:
+		var svg: String = Clean.clean(blurred.call('4"/>' + inside + '<feGaussianBlur stdDeviation="4', soft)).svg
+		check(svg.count("feGaussianBlur") == 2 and not svg.contains("1e6"), "a blur further in than its filter goes: %s" % inside)
+	check(not Clean.clean(HEAD + "<g>" + strong + "</g>" + DOT + "</svg>").svg.contains("1e6"), "and one outside any")
+	for odd in ["0 0 -1e6 -1e6", "x 0 0 1e6 1e6", "0;0;1e6;1e6", "0 0 1e6;1e6", "0 0 1e6", "0 0 1e6 1e6 1"]:
+		var r: Dictionary = Clean.clean(blurred.call("9e5", soft, HEAD.replace("0 0 300 280", odd)))
+		check(r.error.contains("blur"), "a frame Godot can't read isn't the measure: %s" % odd)
+	check(Clean.clean(HEAD.replace("0 0 300 280", " -5,\t.5  3e2 , 280.") + DOT + "</svg>").svg.contains("3e2"), "one it can read stays as it is written")
+	check(Clean.clean(blurred.call("1e5", '<g transform="scale(0.001)"><svg></svg>' + soft + "</g>")).error.contains("blur"), "a group that makes it smaller is no excuse")
+	check(Clean.clean(blurred.call("4", soft.repeat(300))).error == "", "300 blurred shapes are fine")
+	check(Clean.clean(blurred.call("4", soft.repeat(500))).error.contains("repeats"), "500 are too many")
+	for n in [3, 500]:
+		var heap: String = '4"/><feGaussianBlur stdDeviation="'.repeat(n - 1) + "4"
+		check(Clean.clean(blurred.call(heap, soft)).error.contains("repeats") == (n == 500), "and so are 500 on one shape, but not 3 (%d)" % n)
+	# A drawing says how big it is, and is drawn no bigger than is any use.
+	var at := "user://svg_clean_test.svg"
+	var sizes := {}
+	for w in ["300", "1200", "15000", "1e9", "inf", "200in", " 200inx", "100%", "900000%", "tabs"]:
+		var f := FileAccess.open(at, FileAccess.WRITE)
+		f.store_string((HEAD.replace('width="300" height="280"', 'width="%s" height="%s"' % [w, w]) if w != "tabs" else HEAD.replace("0 0 300 280", "0\t0\n15000\t14000").replace('width="300" height="280"', "")) + DOT + "</svg>")
+		f.close()
+		var img: Image = KitData._read(at)
+		sizes[w] = img.get_size() if img != null else Vector2i.ZERO
+	DirAccess.remove_absolute(at)
+	var img_of := Image.new()
+	check(sizes["300"].x == 225 and sizes["1200"].x == 900 and sizes["100%"].x == 225, "a drawing of 300 or 1,200 is drawn as it says (%s)" % sizes)
+	for w in ["15000", "200in", " 200inx", "900000%", "tabs"]:
+		check(sizes[w].x <= 1100 and sizes[w].x > 900, "one of %s is not (%s)" % [w, sizes[w]])
+	check(sizes["1e9"] == Vector2i.ZERO and sizes["inf"] == Vector2i.ZERO, "one of a billion isn't drawn at all")   # Godot refuses to make it that much smaller
+	for given in ["", 'width="100%" height="900%"', 'width="300"', 'height="280"', 'width="auto"', 'viewBox="x"']:
+		var r := Clean.clean('<svg xmlns="http://www.w3.org/2000/svg" %s><rect width="3000" height="2000" fill="#f00"/></svg>' % given)
+		img_of.load_svg_from_string(r.svg, 1.0)
+		check(img_of.get_size() == Vector2i(300, 280), "a drawing with no frame gets the template's, not its shapes' size: '%s' (%s)" % [given, img_of.get_size()])
 	var big := HEAD + "<!--" + "x".repeat(10 * 1024 * 1024) + "--></svg>"
 	check(Clean.clean(big).error.contains("2 MB"), "10 MB is refused")
 	check(Clean.clean("<html><body>hi</body></html>").error != "", "not an SVG is refused")
