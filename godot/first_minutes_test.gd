@@ -237,7 +237,7 @@ func _thanks() -> void:
 
 func _paid() -> void:
 	var t: Array = Main.full_note(true)
-	check("dragon" in t[1] and "Thank you" in t[2] and "edges" in t[2], "after paying, the dragon is said to be coming: %s" % [t])
+	check("dragon" in t[1] and "Thank you" in t[2] and "right edge" in t[2], "after paying, the dragon is said to be coming: %s" % [t])
 	t = Main.full_note(false)
 	check(not "dragon" in t[1] + t[2] and "thank you" in t[1], "and only when it is: %s" % [t])
 	check("thank you" in Main.dragon_says(300) and "300 berries" in Main.dragon_says(300) and not "berries" in Main.dragon_says(0), "it says why it came, and what it brought: " + Main.dragon_says(300))

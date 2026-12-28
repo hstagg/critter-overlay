@@ -3234,7 +3234,7 @@ static func full_note(dragon: bool) -> Array:
 	# the note for a receipt and the dragon for luck. Not when it has been
 	# already, or is switched off.
 	if dragon:
-		return ["Full edition", "The dragon is on its way", "Thank you! Watch the edges of your screen. Everything else is yours too."]
+		return ["Full edition", "The dragon is on its way", "Thank you! Watch the right edge of your screen: it's only seconds away."]
 	return ["Full edition", "Full edition: thank you.", "Everything in the full edition is yours on this computer."]
 
 
