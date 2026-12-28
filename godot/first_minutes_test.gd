@@ -194,7 +194,11 @@ func _thanks() -> void:
 	root.add_child(desk)
 	desk.add_child(desk.toasts)
 	await process_frame
+	desk.dragon_colour = "imperial"
 	check(desk.send_dragon() and desk.economy.berries == 300, "the first dragon brings its berries: %d" % desk.economy.berries)
+	var in_at: Array = desk.asked[-1]
+	check(in_at[2].x > 1280.0 and in_at[2].y <= 752.0 - 320.0, "it comes in on the side its note is on, above it: %s" % in_at[2])
+	check(in_at[3] == "dragon" and in_at[4] == "legendary" and in_at[6] == "imperial", "in the colour that the note after paying showed: %s" % [in_at])
 	var said := words(desk.toasts.toasts[-1].win)
 	check("A Legendary dragon" in said and "thank you" in said and "300 berries" in said, "and its note says so: " + said)
 	desk.economy.free()

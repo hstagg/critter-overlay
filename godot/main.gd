@@ -246,6 +246,7 @@ var economy: Node
 var codes: RefCounted             # codes.gd: what this PC's codes unlock
 var edition: RefCounted           # edition.gd: free, full or a Founder
 var dragon_wait := 10.0            # seconds you have been here, owed the dragon's thank-you visit
+var dragon_colour := ""       # the colour it will come in, once a note has shown it
 var tray: Node
 var toasts: Node
 var force_tier := ""
@@ -869,9 +870,13 @@ func _thank_you_dragon() -> void:
 
 
 func send_dragon() -> bool:
-	# The dragon flies in from a side, for a normal visit. It is a sighting
-	# like any other, but takes no banked roll.
-	var h = _walk_in("dragon", "legendary")
+	# The dragon flies in, for a normal visit. It is a sighting like any other,
+	# but takes no banked roll. From the right, above the notes: its own note
+	# comes up there, and test players who had just paid were looking at that
+	# while it came in behind them.
+	var high := area.position.y + 260.0
+	var h = _from_side(false, randf_range(high, maxf(high, area.end.y - 320.0)), "dragon", "legendary", dragon_colour)
+	dragon_colour = ""
 	if h == null:
 		return false
 	h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
@@ -1414,9 +1419,12 @@ func _arrive() -> void:
 
 func _walk_in(sp := "", tier := ""):
 	# A newcomer: a roamer walks in from a side. Any visitor, or this one.
-	var from_left := randf() < 0.5
+	return _from_side(randf() < 0.5, randf_range(area.position.y + 260.0, area.end.y), sp, tier)
+
+
+func _from_side(from_left: bool, y: float, sp := "", tier := "", variant := ""):
 	var x := area.position.x - 80.0 if from_left else area.end.x + 80.0
-	var h = _spawn("roam", "walk", Vector2(x, randf_range(area.position.y + 260.0, area.end.y)), sp, tier)
+	var h = _spawn("roam", "walk", Vector2(x, y), sp, tier, "", variant)
 	if h == null:
 		return null
 	var k = h.critter
@@ -3178,8 +3186,13 @@ func redeem_code(text: String) -> Dictionary:
 		toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Creator code", "Thank you for showing your critters",
 			"It gave you %s." % _and(gave), "#D9961A")
 	elif r.kind == Codes.FULL:
-		var says := full_note(edition != null and edition.owes_dragon() and settings.sp("dragon", "enabled"))
-		toasts.show_note(Icons.line("star", 40, Color("#8A63D2")), says[0], says[1], says[2], "#8A63D2")
+		var coming: bool = edition != null and edition.owes_dragon() and settings.sp("dragon", "enabled")
+		var says := full_note(coming)
+		if coming:   # the note has its picture, in the colour that comes
+			dragon_colour = DragonArt.pick_variant()
+			toasts.show_sighting("dragon", "legendary", says[0], says[1], says[2], "", dragon_colour)
+		else:
+			toasts.show_note(Icons.line("star", 40, Color("#8A63D2")), says[0], says[1], says[2], "#8A63D2")
 	elif r.kind == Codes.SUPPORTER:
 		toasts.show_note(Icons.line("heart", 40, Color("#C0548A")), "Supporter Pack", "Thank you for supporting Critter Overlay",
 			"Your starry clothes, the moon cradle and the Royal blue dye are in the Shop.", "#C0548A")
