@@ -2539,11 +2539,34 @@ func drop_files(files: PackedStringArray) -> void:
 	settings_win.pages.my.drop(files[0])
 
 
+func _met(sp: String) -> bool:
+	return economy.collection.keys().any(func(k): return str(k).begins_with(sp + ":"))
+
+
+func _who_to_dress() -> String:
+	# The Shop starts on a critter the player knows: one out now, else the one
+	# met last. It used to be a kitten that no test player had met yet.
+	var wears := func(sp: String) -> bool: return Species.DATA.has(sp) and Species.row(sp).get("wears", true)
+	for h in hosts:
+		if wears.call(h.species) and _met(h.species):
+			return h.species
+	var last := "kitten"
+	var at := -1.0
+	for k in economy.collection:
+		var sp: String = str(k).get_slice(":", 0)
+		if wears.call(sp) and float(economy.collection[k].get("first", 0)) > at:
+			at = float(economy.collection[k].get("first", 0))
+			last = sp
+	return last
+
+
 func open_settings(page := "", sp := "") -> void:
 	if settings_win == null:
 		settings_win = SettingsWindow.new()
 		settings_win.files_dropped.connect(drop_files)
 		add_child(settings_win)
+	if Species.DATA.has(settings_win.selected_species) and not _met(settings_win.selected_species):
+		settings_win.selected_species = _who_to_dress()
 	settings_win.open(self, page, sp)
 	_pace_frames()   # full speed from its first frame
 

@@ -327,6 +327,22 @@ func _shop() -> void:
 	check(prices.filter(func(n): return n <= 168).size() >= 9, "a first screen of it can be bought with a first day's berries: %d" % prices.filter(func(n): return n <= 168).size())
 
 
+func _to_dress() -> void:
+	# The Shop opens on somebody the player has met.
+	var desk := Desk.new()
+	desk.economy = Economy.new()
+	check(desk._who_to_dress() == "kitten" and not desk._met("kitten"), "with nobody met yet, the kitten")
+	desk.economy.collection = {"turtle:common": {"first": 100, "count": 2}, "otter:epic": {"first": 300, "count": 1}, "dragon:legendary": {"first": 400, "count": 1}}
+	check(desk._who_to_dress() == "otter", "the last one met that wears clothes: %s" % desk._who_to_dress())
+	var h := Came.new()
+	h.species = "turtle"
+	desk.hosts.append(h)
+	check(desk._who_to_dress() == "turtle", "but whoever is out comes before it: %s" % desk._who_to_dress())
+	h.free()
+	desk.economy.free()
+	desk.free()
+
+
 func _gift() -> void:
 	var toasts := Toasts.new()
 	toasts.screen = Rect2i(0, 0, 1280, 752)   # the test VM's
@@ -400,6 +416,7 @@ func _initialize() -> void:
 	await _comes_back()
 	await _tray()
 	_shop()
+	_to_dress()
 	await _gift()
 	_welcome()
 	print("FIRST MINUTES TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
