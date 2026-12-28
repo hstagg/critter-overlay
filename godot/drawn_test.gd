@@ -399,6 +399,22 @@ func places(shape: String) -> void:
 			check(t < 40.0 and absf(k.position.x - to) <= k.CLOSE and k.face_shown == face and k.cur == "stand-rest",
 				"%s: sent to %d facing %d, is at %.1f facing %d after %.1f s" % [shape, to, face, k.position.x, k.face_shown, t])
 			h.free()
+	# Wanted sitting, and facing back the way it came: it turns round and then sits down, once.
+	for to in [600.0, 1200.0]:
+		var h := new_one(shape, 900.0)
+		var k = h.critter
+		k.arrive = "sit-rest"
+		var face := 1 if to < 900.0 else -1
+		var played := []
+		var t := 0.0
+		while not k.head_for(to, face) and t < 40.0:
+			k.tick(DT)
+			t += DT
+			if played.is_empty() or played[-1] != k.cur:
+				played.append(k.cur)
+		check(t < 40.0 and played.count("sit-down") == 1 and k.cur == "sit-rest" and k.face_shown == face,
+			"%s: sent to sit at %d facing back, it sits down once (%s)" % [shape, to, played])
+		h.free()
 	# Asleep when told to, and up again.
 	var s := new_one(shape, 900.0, 1, "walk")
 	s.critter.go_to_sleep()
