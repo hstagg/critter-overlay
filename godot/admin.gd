@@ -287,6 +287,12 @@ func run(action: String, chosen := "kitten") -> void:
 			main.say_updated(main.VERSION, false)
 			main.say_updated(main.VERSION, true)
 			now_playing = "The note after an update: the everyday one, and the one with the redrawn critters"
+		"notes_wait":
+			now_playing = "In five seconds three notes are waiting. Go to another app now"
+			await main.get_tree().create_timer(5.0).timeout
+			main._on_gift(0, 15, "")
+			main._on_early_gift(0, 1500)
+			main._on_rare_hour(true)
 		"newcomer":
 			newcomer()
 		"present":

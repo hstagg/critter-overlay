@@ -1074,15 +1074,10 @@ func _world(body: VBoxContainer) -> void:
 	body.add_child(K.section("Living world", K.card(living)))
 
 	# Rarity, with the odds (the admin build only).
-	var notes_opts := ["off", "rare", "epic", "legendary"]
 	var rarity_rows := [_toggle_row("Rarity tiers", "Each critter rolls a tier when it arrives. Rarer ones glow softly and leave a trail.", "world.rarity")]
 	if S().tuning:
 		rarity_rows.append(_odds())
-	body.add_child(K.section("Rarity", K.card(rarity_rows + [
-		K.row("Rare sighting notes", "A small note in the corner when someone special arrives, or someone you have not met before.",
-			K.seg(["Off", "Rare and up", "Epic and up", "Legendary"], maxi(0, notes_opts.find(S().value("world.notes"))),
-				func(i): set_value("world.notes", notes_opts[i], true))),
-	])))
+	body.add_child(K.section("Rarity", K.card(rarity_rows)))
 
 	# Rare Hour.
 	var band := PanelContainer.new()
@@ -1822,6 +1817,16 @@ func _system(body: VBoxContainer) -> void:
 				else "Unavailable: the Windows helper did not load, so start-up, the shortcuts and pausing for full-screen apps are off. Reinstalling usually fixes it.",
 			K.toggle(w.main.is_startup(), "Start with Windows", func(on): w.main.set_startup(on)) if w.main.native != null
 				else UI.label("Off", 13, c.ink3, 700)),
+	])))
+
+	# Here, by that name: three test players of three who wanted fewer of them
+	# looked for "Notifications", under App, and would have given up before
+	# they came to the foot of World.
+	var notes_opts := ["off", "rare", "epic", "legendary"]
+	body.add_child(K.section("Notifications", K.card([
+		K.row("Notes in the corner", "They come when you open the app or are back from a break. All: special visitors, critters you have not met, gifts and new pages. Epic or Legendary: only those visitors. Off: only answers to what you click.",
+			K.seg(["Off", "All", "Epic and up", "Legendary"], maxi(0, notes_opts.find(S().value("world.notes"))),
+				func(i): set_value("world.notes", notes_opts[i], true))),
 	])))
 
 	var rows := []

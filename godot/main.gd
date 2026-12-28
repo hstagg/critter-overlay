@@ -1160,21 +1160,17 @@ func _pick_special() -> String:
 func _on_gift(index: int, berries: int, item: String) -> void:
 	# The focus gifts at 25, 50, 90 and 150 minutes (economy design).
 	print("GIFT ", index, " +", berries, " ", item)
-	if _quiet() or toasts == null:
-		return
 	var mins: int = Economy.GIFTS[index][0]
 	var sub := "%d berries" % berries + (", and %s." % UI.a(Wear.item_name(item).to_lower()) if item != "" else ".")
-	toasts.show_note(Icons.berry(40), "A gift", "%d minutes at your desk" % mins, sub, "", _to_shop)
+	note_when_free(func(): toasts.show_note(Icons.berry(40), "A gift", "%d minutes at your desk" % mins, sub, "", _to_shop))
 
 
 func _on_early_gift(index: int, berries: int) -> void:
 	# A new player's first berries for the Shop (Economy.EARLY_GIFTS, D32).
 	print("EARLY GIFT ", index, " +", berries)
-	if _quiet() or toasts == null:
-		return
 	var lines := ["Your first 20 minutes", "Your first hour", "A second day with your critters", "A third day with your critters"]
-	toasts.show_note(Icons.berry(40), "A gift", lines[index] if index < lines.size() else "A gift",
-		"%s berries. Click here to spend them in the Shop." % SettingsWindow._thousands(berries), "", _to_shop)
+	note_when_free(func(): toasts.show_note(Icons.berry(40), "A gift", lines[index] if index < lines.size() else "A gift",
+		"%s berries. Click here to spend them in the Shop." % SettingsWindow._thousands(berries), "", _to_shop), false, true)
 
 
 func _to_shop() -> void:
@@ -1201,11 +1197,9 @@ func _on_welcome_back(berries: int) -> void:
 
 func _on_row_completed(sp: String, berries: int) -> void:
 	print("ROW ", sp, " +", berries)
-	if _quiet() or toasts == null:
-		return
 	var name := Collection.species_name(sp).to_lower()
-	toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Collection", "Every %s met" % name,
-		"%d berries, and a gold frame for its card." % berries, "#E3A72F")
+	note_when_free(func(): toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Collection", "Every %s met" % name,
+		"%d berries, and a gold frame for its card." % berries, "#E3A72F"))
 
 
 func _on_bond_grew(sp: String, level: int) -> void:
@@ -1284,10 +1278,11 @@ func _maybe_bring(h) -> void:
 	var got_it: bool = economy.receive_brought(item)
 	if got_it:
 		economy.add_bond(h.species, 2)
-	if got_it and not _quiet():
+	if got_it:
 		var who := Collection.a_critter(h.species, h.tier, h.critter.version)   # "a Calico kitten"
-		toasts.show_sighting(h.species, h.tier, "A present", "%s brought you something" % (who[0].to_upper() + who.substr(1)),
-			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower(), h.critter.version, _variant_of(h))
+		var from := [h.species, h.tier, h.critter.version, _variant_of(h)]      # it may have gone by then
+		note_when_free(func(): toasts.show_sighting(from[0], from[1], "A present", "%s brought you something" % (who[0].to_upper() + who.substr(1)),
+			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower(), from[2], from[3]))
 	print("BROUGHT ", h.species, " ", h.tier, " ", item)
 
 
@@ -1591,6 +1586,7 @@ func _on_went_away() -> void:
 
 
 func _on_came_back() -> void:
+	_since_back = 0.0
 	if economy != null:
 		economy.came_back(presence.idle_before)
 	queued.clear()
@@ -1643,6 +1639,7 @@ func _process(delta: float) -> void:
 		economy.tick(delta, not presence.away)
 		if fixed_count <= 0 and fixed_perimeter <= 0 and build_film == "" and dragon_tour == "":
 			_arrivals(delta)
+		_tell_waiting(delta)
 		tod_in -= delta
 		if tod_in <= 0.0:
 			tod_in = 30.0
@@ -1844,8 +1841,19 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "", version := 
 	var tell := func(): toasts.show_sighting(sp, tier, text[0], text[1], text[2], version, variant)
 	if greeting != null:
 		greeting.append([tier, hosts[-1], tell])
+	elif tier == "legendary":
+		tell.call()   # once in weeks: at once
 	else:
-		tell.call()
+		note_when_free(func():
+			if not _out(sp, tier, version):   # it has gone home by now: only a first meeting is still news
+				if not first:
+					return
+				text[1] = text[1].replace("has arrived", "came by")
+			tell.call(), true)
+
+
+func _out(sp: String, tier: String, version: String) -> bool:
+	return hosts.any(func(h): return h.species == sp and h.tier == tier and h.critter.version == version and h.state != "popping" and not h.leaving)
 
 
 static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, had_legendary: bool, count: int, odds := Economy.BASE_ODDS, version := "") -> Array:
@@ -1872,8 +1880,64 @@ static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, ha
 
 func _on_rare_hour(on: bool) -> void:
 	_update_tray()
-	if on and not _quiet():
-		toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost)
+	if on:
+		note_when_free(func():
+			if economy.in_rare_hour():   # or it is over by now
+				toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost))
+
+
+# --- Notes that can wait -----------------------------------------------------------
+# Three test players of three, writing a report, had a gift and a page of the
+# Behaviour Book slide in over the line they were typing: "worth stopping
+# for? no". Held until the hands had been still for three seconds, they came at
+# the worst moment instead, for three more of three: "stopping typing isn't
+# stopping work. Thinking is the work". After half a minute it came while
+# three more were reading: "Reading is work". Still hands say nothing, so a
+# note that answers nothing the player did waits until they open the app's own
+# window, or come back from a break. They come one at a time and never two in
+# a row.
+
+const NOTE_GAP := 60.0     # s between two of them
+const STALE := 1800.0      # s of work after which it is old news
+
+var can_wait := []         # [what shows it, s it has waited], oldest first
+var _since_note := INF
+var _since_back := INF
+
+
+func note_when_free(tell: Callable, special := false, keeps := false) -> void:
+	# `special`: the notes the player chose by rarity (Settings > App). Gifts
+	# and the like come with "All" only: with Epic or Legendary chosen, nobody
+	# could say whether they would. `keeps`: never old news (a new player's
+	# first gifts, which show the way to the Shop).
+	if toasts != null and settings.value("world.notes") in (["rare", "epic", "legendary"] if special else ["rare"]):
+		can_wait.append([tell, -INF if keeps else 0.0])
+
+
+func _in_the_app() -> bool:
+	return _on_screen(settings_win) and settings_win.has_focus() and _tells_on(settings_win.page)
+
+
+static func _tells_on(page: String) -> bool:
+	# Not on Settings' own tabs: three test players of three went there for
+	# fewer notes, and got one over the very switch.
+	return not SettingsWindow.is_tab(page)
+
+
+func _tell_waiting(delta: float) -> void:
+	_since_note += delta
+	_since_back += delta
+	if presence.away:
+		return   # nobody there: they keep
+	for w in can_wait:
+		w[1] += delta
+	can_wait = can_wait.filter(func(w): return w[1] < STALE)
+	if can_wait.is_empty() or _quiet() or not toasts.toasts.is_empty() or _since_note < NOTE_GAP:
+		return
+	if _since_back < 20.0 or _in_the_app():
+		_since_note = 0.0
+		while not can_wait.is_empty() and toasts.toasts.is_empty():   # one that is no longer true says nothing: the next
+			can_wait.pop_front()[0].call()
 
 
 func _wear_sheet() -> void:
@@ -2698,8 +2762,11 @@ func open_studio(shapes_doc := {}, editing_id := "") -> void:
 
 func _set_paused(p: bool) -> void:
 	# Paused: the critters hide and no one arrives or leaves. Focus time
-	# keeps counting.
+	# keeps counting. A note that is showing goes with them: whoever hides
+	# them because a colleague is coming wants that gone first.
 	paused = p
+	if paused and toasts != null:
+		toasts.clear()
 	_show_critters()
 	_update_tray()
 	_pace_frames()
@@ -2905,8 +2972,11 @@ func spawn_now() -> bool:
 	if paused:
 		_set_paused(false)
 	_paid_spawn = true
+	var waiting := can_wait.size()
 	_arrive()
 	_paid_spawn = false
+	while can_wait.size() > waiting:   # what a click brings is told at once
+		can_wait.pop_at(waiting)[0].call()
 	_update_tray()
 	return true
 

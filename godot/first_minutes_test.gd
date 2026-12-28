@@ -83,6 +83,7 @@ class Here extends Node:
 	# Somebody at the desk (presence.gd).
 	var away := false
 	var idle_s := 0.0
+	var idle_before := 0.0
 	var hidden_s := 0.0
 
 
@@ -164,7 +165,7 @@ func _pops() -> void:
 func _greeted() -> void:
 	# The first two of all: on the screen before any note, clear of where the
 	# notes come, and then one note, about the rarer. One popped before that
-	# has no note, and somebody who isn't new gets theirs at once.
+	# has no note, and somebody who isn't new has no greeting.
 	var desk := Desk.new()
 	desk.area = Rect2(0, 0, 1280, 752)
 	desk.economy = Economy.new()
@@ -193,7 +194,7 @@ func _greeted() -> void:
 	check(desk.toasts.toasts.size() == n, "one that was popped first has no note")
 	desk.meets = [["rabbit", "common"], ["panda", "common"]]
 	desk._first_critters(false)
-	check(desk.toasts.toasts.size() > n, "somebody who has been here an hour is told at once")
+	check(desk.toasts.toasts.size() == n and desk.can_wait.size() == 2, "somebody who has been here an hour is told when their hands are still (notes_wait_test.gd)")
 	desk.economy.free()
 	desk.settings.free()
 	desk.free()

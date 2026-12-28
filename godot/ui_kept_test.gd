@@ -64,12 +64,18 @@ const OLD_PAGES := ["home", "critters", "my_critters", "focus", "world", "sound"
 # Still there under a plainer name (3.7, the first ten minutes): first-time
 # players did not know that Pause hides, took "Stay on the desktop" for the way
 # to bring critters back, and feared "Reset kitten" would lose the kitten.
+# "Rare sighting notes" had no Off for gifts, and nobody after fewer notes
+# looked there.
 const RENAMED := {
 	"button: Pause": "button: Pause and hide",
 	"button: Pause critters": "button: Pause and hide",
 	"switch: Stay on the desktop": "switch: Stay behind windows",
 	"button: My critters": "button: Make your own",
 	"button: Open My critters": "button: Go to Make your own",
+	"choice: Rare sighting notes = Off": "choice: Notes in the corner = Off",
+	"choice: Rare sighting notes = Rare and up": "choice: Notes in the corner = All",
+	"choice: Rare sighting notes = Epic and up": "choice: Notes in the corner = Epic and up",
+	"choice: Rare sighting notes = Legendary": "choice: Notes in the corner = Legendary",
 }
 const GONE := [
 	# Sound's second list of critters (step 2). Each one's switch stays on its
@@ -589,7 +595,8 @@ func _initialize() -> void:
 	check(w._body.find_children("*", "Label", true, false).any(func(l): return l.text == "Steam keeps Critter Overlay up to date."),
 		"the Steam build's Updates row says Steam updates it")
 	for b in ["What is new", "Check now", "Download", "Get it", "Off", "Tell me", "Download for me"]:
-		check(button(b) == null, "the Steam build's Updates row has no %s button" % b)
+		var there := w._body.find_children("*", "Button", true, false).filter(func(x): return x.text == b).size()
+		check(there == (1 if b == "Off" else 0), "the Steam build's Updates row has no %s button (Off is the notes' own)" % b)
 	await show_view("system, creator mode", "system", true, func():
 		game.codes.set_session("creator", true)
 		S.set_value("system.creator_mode", true))
