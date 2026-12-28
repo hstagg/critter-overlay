@@ -178,6 +178,7 @@ func _initialize() -> void:
 		with_the_dragon(shape)
 		broken_off(shape)
 		clothes(shape)
+		kept(shape)
 		cost(shape)
 	undrawn()
 	print("drawn_test: %d checks, %d failed" % [checks, fails])
@@ -335,7 +336,7 @@ func watch(h: Host, dt: float, was: Dictionary, what: String, seen: Dictionary) 
 			seen.joins[k.cur] = true
 			# The two pictures meet: the head is where it was, within what a frame of either moves it.
 			var gap: float = head_at(k).distance_to(was.head)
-			if gap > 9.0 * ticks:
+			if gap > 9.5 * ticks:      # the quickest walker, breaking off a bound, steps 9.1
 				seen.jumps["%s > %s: head %.1f px" % [was.cur, k.cur, gap]] = what
 		var went: float = absf(k.position.x - was.x)
 		if went > 16.0 * ticks:
@@ -789,6 +790,7 @@ func endings(shape: String) -> void:
 	var near := INF
 	var from := INF
 	var nosed := false
+	var close := 50.0
 	while t < 40.0 and not nosed:
 		a.critter.tick(DT)
 		b.critter.tick(DT)
@@ -800,9 +802,11 @@ func endings(shape: String) -> void:
 		if not bowing:
 			from = minf(from, a.critter.position.x)
 			near = minf(near, a.critter.position.x - b.critter.position.x)
-			nosed = pairs.active.any(func(q): return q.name == "sniff" and q.stage == "act")
+			for q in pairs.active.filter(func(o): return o.name == "sniff"):
+				close = minf(close, q.gap - a.critter.CLOSE - 2.0)      # as near as it may stop to sniff the other
+				nosed = q.stage == "act"
 	check(nosed, "%s: a chase after the bow ends nose to nose" % shape)
-	check(a.critter.position.x > from + 20.0 and near > 50.0, "%s: it was a chase, and it never ran into the other (%.0f to %.0f, %.0f px)" % [shape, from, a.critter.position.x, near])
+	check(a.critter.position.x > from + 20.0 and near > close, "%s: it was a chase, and it never ran into the other (%.0f to %.0f, %.0f px)" % [shape, from, a.critter.position.x, near])
 	a.free()
 	b.free()
 
@@ -969,6 +973,19 @@ func clothes(shape: String) -> void:
 	k._show()
 	check(k._things.all(func(w): return k.own("ALWAYS", {}).values().any(func(l): return w.id in l)) and not k.pic.face.visible, "%s: and come off" % shape)
 	h.free()
+
+
+func kept(shape: String) -> void:
+	# The Shop draws it once for each of its things, and keeps that: never in a blink.
+	var was = Species.swapped.duplicate()
+	Species.swapped[sp] = Species.DATA[sp].merged({"script": script_of(sp)}, true)
+	var shut := 0
+	for i in 12:
+		var v = load("res://gui/critter_view.gd").make(sp, 120, 84, 0.9, "sit", false, -1, [], true, {}, "", version)
+		shut += int(v.critter.cur != "sit-rest" or v.critter._frame() != 0)
+		v.free()
+	Species.swapped = was
+	check(shut == 0, "%s: a picture of it that is kept has it awake (%d of 12 anywhere in its rest)" % [shape, shut])
 
 
 func cost(shape: String) -> void:
