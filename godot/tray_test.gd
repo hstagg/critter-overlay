@@ -21,6 +21,9 @@ extends SceneTree
 ## And its icon comes back when Explorer has ended and started again: Windows
 ## gives the new taskbar no icons, and Godot 4.7 doesn't hear it ask for them.
 ##
+## And while Explorer hangs, nothing is said to the taskbar: the game stood
+## still with it, for all of a 30 second hang (test VM, 2026-12-27).
+##
 ## Run: godot --headless --path godot --script res://tray_test.gd
 
 const Tray := preload("res://gui/tray.gd")
@@ -39,8 +42,13 @@ class Moved extends Tray:
 class Taskbar extends RefCounted:
 	## The native layer's look at the icon, answered by the test.
 	var has_icon := true
+	var answers := true
+	var asked := 0
 	func keep_icon(_window: int) -> bool:
+		asked += 1
 		return has_icon
+	func taskbar_answers() -> bool:
+		return answers
 
 
 class Drawn extends Tray:
@@ -111,6 +119,26 @@ func _explorer_restarts() -> void:
 	check(old.pictures.size() == 1, "an older native layer: as it was")
 	old.free()
 	check("tray.native = native" in FileAccess.get_file_as_string("res://main.gd"), "and main.gd gives the tray the native layer")
+
+
+func _explorer_hangs() -> void:
+	var tray := Drawn.new()
+	var bar := Taskbar.new()
+	tray.native = bar
+	root.add_child(tray)
+	tray.update({"out": 1})
+	var before: String = tray.indicator.tooltip
+	bar.answers = false
+	bar.asked = 0
+	tray.update({"mode": "paused", "out": 2})
+	tray.update({})
+	check(bar.asked == 0 and tray.pictures == ["running"] and tray.indicator.tooltip == before, "a silent taskbar is told nothing")
+	check(tray.info.mode == "paused" and tray.info.out == 2, "but the tray knows the news, for its panel")
+	bar.answers = true
+	tray.update({})
+	tray.update({})
+	check(tray.pictures == ["running", "paused"] and tray.indicator.tooltip.ends_with("paused"), "and says it, once, when the taskbar answers again")
+	tray.free()
 
 
 func _places() -> void:
@@ -206,6 +234,7 @@ func _initialize() -> void:
 
 	_places()
 	_explorer_restarts()
+	_explorer_hangs()
 	await _stays()
 	tray.panel.focus_exited.disconnect(tray.close)
 	tray.free()
