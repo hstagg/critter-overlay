@@ -479,12 +479,12 @@ try {
     try {
         $rep = & "$PSScriptRoot\reporting_copy.ps1" -Exe $steamExe -Out "$dir\copy"
         # What to run, and what its log must have said.
-        $runs = @(
+        $tries = @(
             @("fault", "_fault_on_purpose", @("--fault-test", "--seconds=6")),
             @("tour", "^TOUR (done|FAIL:)", @("--settings-tour=$dir", "--settings=$dir\settings.json", "--save=$dir\economy.json")),
             @("start", "^START Critter Overlay $([regex]::Escape($Version)) Steam build", @())
         )
-        foreach ($r in $runs) {
+        foreach ($r in $tries) {
             Start-Copy $rep $r[2]
             if ($r[0] -eq "start") { $null = Started; $null = Ask-ToClose }
             if (-not (Wait-Until { (Running).Count -eq 0 } 360)) { $why += "$($r[0]) did not end"; Stop-App }
