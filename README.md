@@ -19,7 +19,7 @@ Windows 10 or 11.
 **Coming from v2.0?** Install straight over it: no need to uninstall first.
 If v2.0 is running, the installer closes it. Your settings and the critters
 you'd seen in v2.0 come with you, and so do the custom critters you made in
-v2.0: they arrive switched off, so open each one in **My critters** and turn
+v2.0: they arrive switched off, so open each one in **Make your own** and turn
 on **Visits your desk**.
 
 ## Using it
@@ -38,7 +38,7 @@ on **Visits your desk**.
   treats and showpieces (beds for napping critters), or on **Spawn now**.
   New players get a head start: gifts after their first 20 minutes, first
   hour, and on a second and third day.
-- **Make your own critters** in My critters › Make a critter, four ways:
+- **Make your own critters** in Make your own › Make a critter, four ways:
   - **Build from shapes** in the Critter Studio: start from one of 17
     starters, or from a blank body, and change anything.
   - **Draw in your own app** (Inkscape, Krita, Procreate, Photoshop and
@@ -72,7 +72,7 @@ on **Visits your desk**.
   videos, add creator mode: **Call a critter** from the tray, in any everyday
   look, without it counting in your Collection.
 
-The app's window has five places: **Home**, **Collection**, **My critters**,
+The app's window has five places: **Home**, **Collection**, **Make your own**,
 **Shop** and **Settings**, which has a tab each for Desk, World, Sound, App,
 and Codes and packs. It opens in a dark theme; Settings › App › **Theme**
 switches to light, or follows Windows. The window snaps to the top or the

@@ -936,7 +936,8 @@ func keep() -> String:
 	_json(STAGING.path_join("source.json"), {"path": path})
 	Customs.clear_staged(SLOT)
 	var id := ""
-	if replacing != "" and Customs.all.has(replacing):
+	var again: bool = replacing != "" and Customs.all.has(replacing)
+	if again:
 		# Bring in a new version: the new drawing, its name and settings kept.
 		id = replacing
 		var folder := str(Customs.all[id]["_dir"])
@@ -957,6 +958,8 @@ func keep() -> String:
 		my.selected = id
 		my.view = "detail"
 	w.rebuild(false)
+	if not again:
+		my.came(id)
 	return id
 
 

@@ -18,6 +18,7 @@ extends Node
 signal spawn_pressed
 signal pause_pressed
 signal collection_pressed
+signal shop_pressed
 signal settings_pressed
 signal desktop_pressed
 signal call_pressed          # creator mode: Settings > App > Creator
@@ -356,6 +357,7 @@ func _build() -> void:
 	if info.get("creator", false):
 		items.add_child(_item("paw", "Call a critter", c, call_pressed))
 	items.add_child(_item("star", "Collection", c, collection_pressed, count))
+	items.add_child(_item("heart", "Shop", c, shop_pressed))   # the berries are counted above, and this is where they go
 	if info.get("desktop_ok", false):
 		# Always here, so critters kept behind your windows can be brought back.
 		var on: bool = info.get("on_desktop", false)

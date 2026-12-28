@@ -1459,6 +1459,17 @@ func _treats(sp: String) -> Control:
 	return card
 
 
+static func shop_order() -> Array:
+	# The clothes, cheapest first, so the first things a new player sees are
+	# ones they can buy: it opened on 8,000 and 20,000 berries, and somebody
+	# with 168 lost heart. The showpieces, dearer than nearly all of them, come
+	# after. What a pack gave you has no price: last of the clothes.
+	var ids := Wear.ITEMS.keys()
+	var cost := func(id: String) -> int: return Wear.price(id) if Wear.price(id) > 0 else 1 << 30
+	ids.sort_custom(func(a, b): return cost.call(a) < cost.call(b) or (cost.call(a) == cost.call(b) and a < b))
+	return ids
+
+
 func _rail(sp: String, worn: Array) -> Control:
 	var c := K.c
 	var eco = w.main.economy
@@ -1480,13 +1491,7 @@ func _rail(sp: String, worn: Array) -> Control:
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
-	var ids := Wear.ITEMS.keys()
-	ids.sort_custom(func(a, b): return Wear.price(a) > Wear.price(b) or (Wear.price(a) == Wear.price(b) and a < b))
-	if shop_slot in ["all", "mine", "showpiece"]:
-		for pid in Prop.PROPS:
-			if eco.owns(pid) or (not mine and Codes.pack_of(pid) == ""):   # a pack's showpiece only once owned
-				grid.add_child(_tile_prop(pid))
-	for id in ids:
+	for id in shop_order():
 		if shop_slot == "showpiece":
 			break
 		if not Wear.fits(id, sp) or not Wear.unlocked(id, eco.collection):
@@ -1500,6 +1505,10 @@ func _rail(sp: String, worn: Array) -> Control:
 		if shop_slot in ["head", "neck", "face"] and Wear.slot(id) != shop_slot:
 			continue
 		grid.add_child(_tile_item(id, sp, worn))
+	if shop_slot in ["all", "mine", "showpiece"]:
+		for pid in Prop.PROPS:
+			if eco.owns(pid) or (not mine and Codes.pack_of(pid) == ""):   # a pack's showpiece only once owned
+				grid.add_child(_tile_prop(pid))
 	var bare := Customs.is_custom(sp) and not Wear.ITEMS.keys().any(func(i): return Wear.fits(i, sp))
 	if shop_slot != "showpiece" and bare:
 		# A homemade critter nothing fits (F3): say why, above the showpieces.
@@ -1900,20 +1909,21 @@ func _codes_section() -> Control:
 		var note := UI.label(code_note, 13, c.dng_ink if code_tone == "bad" else c.acc_ink, 700)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size.x = 200
-		rows.append(K.margins(note, 20, 0, 20, 14))
-	var held: Array = store.held()
+		rows.append(K.margins(note, 20, 14, 20, 14))
+	for e in store.held():
+		rows.append(_code_row(e))
 	if not store.has_pack("supporter"):
-		# The one place the app mentions the pack before it is owned.
+		# The one place the app mentions the pack before it is owned. Last, and
+		# as a thing of its own: right under the box, "A code unlocks the
+		# Supporter Pack" read as what the full edition's code was for.
 		var line := K.hbox(12)
-		var l := UI.label("A code unlocks the Supporter Pack: starry clothes, a moon cradle and a new dye, for looks only. It's how you can support Critter Overlay.", 13, c.ink2, 400)
+		var l := UI.label("There's a Supporter Pack too, with a code of its own: starry clothes, a moon cradle and a new dye, for looks only. It's another way to support Critter Overlay.", 13, c.ink2, 400)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 200
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(l)
 		line.add_child(_link("See the Supporter Pack", func(): OS.shell_open(Codes.PACK_PAGE)))
 		rows.append(K.margins(line, 20, 14, 20, 16))
-	for e in held:
-		rows.append(_code_row(e))
 	return K.section("Codes", K.card(rows))
 
 
@@ -1939,6 +1949,10 @@ func _edition_section() -> Control:
 	row.add_child(t)
 	if which == "free":
 		var b := K.button("Buy it on itch.io", "bp", "", true, func(): OS.shell_open(BUY))
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(b)
+	else:   # the way to most of what it names
+		var b := K.button("Make your own", "bs", "", true, func(): w.go("my_critters"))
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(b)
 	var s := K.section("Your edition", K.card([K.margins(row, 20, 16, 20, 16)]))

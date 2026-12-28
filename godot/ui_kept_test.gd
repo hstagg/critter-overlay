@@ -67,6 +67,8 @@ const RENAMED := {
 	"button: Pause": "button: Pause and hide",
 	"button: Pause critters": "button: Pause and hide",
 	"switch: Stay on the desktop": "switch: Stay behind windows",
+	"button: My critters": "button: Make your own",
+	"button: Open My critters": "button: Go to Make your own",
 }
 const GONE := [
 	# Sound's second list of critters (step 2). Each one's switch stays on its
@@ -735,8 +737,12 @@ func _initialize() -> void:
 	reset()
 	w.go("home")
 	var rows: Array = controls(w._side, []).filter(func(b): return b is Button).map(func(b): return b.text)
-	check(rows.slice(0, 5) == ["Home", "Collection", "My critters", "Shop", "Settings"],
+	check(rows.slice(0, 5) == ["Home", "Collection", "Make your own", "Shop", "Settings"],
 		"the sidebar lists the game's pages, then Settings: %s" % [rows])
+	# A count at the end of a row leaves its name be ("Make your own" ran into its New).
+	for b in controls(w._side, []).filter(func(x): return x is Button and x.get_child_count() > 0 and x.get_child(0) is PanelContainer):
+		var wide: float = 14.0 + 20.0 + 12.0 + b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x
+		check(wide + b.get_child(0).get_combined_minimum_size().x + 10.0 <= w.SIDE_W - 28.0, "the count on %s leaves its name be: %d px and %d" % [b.text, wide, b.get_child(0).get_combined_minimum_size().x])
 	# Its card: the berries, changed where they stand, and the next gift.
 	check(w.live.berries.text == "500,000 berries", "the sidebar's card shows the berries: " + w.live.berries.text)
 	check(w.live.gift.visible and w.live.gift.text == "Next gift in 5 min", "and the next gift, as the game words it: " + w.live.gift.text)
@@ -865,7 +871,7 @@ func _initialize() -> void:
 	check(mine_card != null, "a homemade critter's card is a button")
 	if mine_card != null:
 		mine_card.pressed.emit()
-		check(w.page == "my_critters" and pages.my.view == "detail" and pages.my.selected == lilac, "and it opens that critter in My critters: %s, %s" % [w.page, pages.my.view])
+		check(w.page == "my_critters" and pages.my.view == "detail" and pages.my.selected == lilac, "and it opens that critter in Make your own: %s, %s" % [w.page, pages.my.view])
 	await process_frame
 	# Its Open the Shop dresses that critter. The Shop knew only the game's
 	# own and showed the kitten instead (found 2026-12-24).
@@ -971,8 +977,8 @@ func _initialize() -> void:
 		pages.my.selected = lilac
 		pages.my.sharing = inner == "detail"
 		w.go("my_critters")
-		var nav: Array = w._side.find_children("*", "Button", true, false).filter(func(b): return b.text == "My critters")
-		check(nav.size() == 1, "the sidebar has one My critters (%s)" % inner)
+		var nav: Array = w._side.find_children("*", "Button", true, false).filter(func(b): return b.text == "Make your own")
+		check(nav.size() == 1, "the sidebar has one Make your own (%s)" % inner)
 		if nav.size() == 1:
 			nav[0].pressed.emit()
 			check(w.page == "my_critters" and pages.my.view == "list" and not pages.my.sharing, "and it leaves the %s page for the grid" % inner)
@@ -984,7 +990,7 @@ func _initialize() -> void:
 		w.go("my_critters")
 		pages.my.get(way).start()
 		check(pages.my.get(way).active, "%s is open" % way)
-		w._side.find_children("*", "Button", true, false).filter(func(b): return b.text == "My critters")[0].pressed.emit()
+		w._side.find_children("*", "Button", true, false).filter(func(b): return b.text == "Make your own")[0].pressed.emit()
 		check(pages.my.view == "list" and not pages.my.get(way).active, "and the sidebar leaves it for the grid too")
 		# With something brought in, it stays, and so does the page under it.
 		pages.my.view = "make"
