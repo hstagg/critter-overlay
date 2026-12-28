@@ -861,6 +861,18 @@ func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 		body.add_child(UI.label(error_text(), 13, c.dng_ink, 700))
 	_room_note(body)
 	var full := full()
+	# In the free edition the one way that is open comes first and says so.
+	# Below three padlocks, every new test player took the page for a shop.
+	var picture := ["Use a picture", "One picture of a critter, with the background taken out. It slides along as it is. The quickest way.",
+		["PNG, JPG or WebP", "Slides along"], "Pick a picture", func():
+			view = "list"   # once kept, the new critter shows in the grid
+			if Customs.room():
+				importer.pick()
+			else:
+				w.rebuild(false), ""]   # the list's note says why
+	if not full:
+		picture[2].insert(0, "Free")
+		body.add_child(_way_card(picture[0], picture[1], picture[2], picture[3], picture[4], "Ready to use now"))
 	if Customs.way_on("shapes") and not full:
 		body.add_child(_way_card(LOCKED.shapes[0], LOCKED.shapes[1], ["Walks, sits and naps", "Nothing to install"],
 			"See what it does", func(): _go("lock", "shapes"), "", true))
@@ -875,23 +887,14 @@ func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 	if Customs.way_on("frames"):
 		ways.append(["Bring an animation", "A GIF, an animated PNG or a folder of frames. It plays exactly as you drew it.",
 			["Plays your frames", "Pixel art welcome"], "Get started", func(): frames_screen.start(), "frames"])
-	ways.append(["Use a picture", "One picture of a critter, with the background taken out. It slides along as it is. The quickest way.",
-		["PNG, JPG or WebP", "Slides along"], "Pick a picture", func():
-			view = "list"   # once kept, the new critter shows in the grid
-			if Customs.room():
-				importer.pick()
-			else:
-				w.rebuild(false), ""])   # the list's note says why
-	# In the free edition the way that is open says so: "Start here" stood on
-	# the first card, which is locked there.
-	if not full:
-		ways[-1][2].insert(0, "Free")
+	if full:
+		ways.append(picture)
 	for x in ways:
 		if x[5] != "" and not full:
 			var way: String = x[5]
 			body.add_child(_way_card(x[0], x[1], x[2], "See what it does", func(): _go("lock", way), "", true))
 		else:
-			body.add_child(_way_card(x[0], x[1], x[2], x[3], x[4], "" if full else "Ready to use now"))   # the one way free has open
+			body.add_child(_way_card(x[0], x[1], x[2], x[3], x[4]))
 	if Customs.way_on("share"):
 		var code := [""]
 		var row := K.hbox(10)

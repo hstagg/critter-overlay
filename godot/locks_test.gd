@@ -134,6 +134,7 @@ func _init() -> void:
 		check(words(b).count("See what it does") == 3, "%s: each reads See what it does" % theme)
 		check(words(b).has("Pick a picture"), "%s: a picture is still free" % theme)
 		check(words(b).has("READY TO USE NOW") and not words(b).has("NO DRAWING APP? START HERE"), "%s: it says so, and no locked way says Start here" % theme)
+		check(words(b).find("Use a picture") < words(b).find("Build from shapes"), "%s: and it comes before the locked ones" % theme)
 		check(press(b, "See what it does") and my.view == "lock", "%s: See what it does opens the lock page" % theme)
 		b.free()
 
