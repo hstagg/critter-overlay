@@ -871,11 +871,10 @@ func _thank_you_dragon() -> void:
 
 func send_dragon() -> bool:
 	# The dragon flies in, for a normal visit. It is a sighting like any other,
-	# but takes no banked roll. From the right, above the notes: its own note
-	# comes up there, and test players who had just paid were looking at that
-	# while it came in behind them.
-	var high := area.position.y + 260.0
-	var h = _from_side(false, randf_range(high, maxf(high, area.end.y - 320.0)), "dragon", "legendary", dragon_colour)
+	# but takes no banked roll. From the right: its own note comes up there, and
+	# test players who had just paid were looking at that while it came in
+	# behind them.
+	var h = _from_side(false, "dragon", "legendary", dragon_colour)
 	dragon_colour = ""
 	if h == null:
 		return false
@@ -1420,12 +1419,16 @@ func _arrive() -> void:
 
 func _walk_in(sp := "", tier := ""):
 	# A newcomer: a roamer walks in from a side. Any visitor, or this one.
-	return _from_side(randf() < 0.5, randf_range(area.position.y + 260.0, area.end.y), sp, tier)
+	return _from_side(randf() < 0.5, sp, tier)
 
 
-func _from_side(from_left: bool, y: float, sp := "", tier := "", variant := ""):
+func _from_side(from_left: bool, sp := "", tier := "", variant := ""):
+	# From the right, above the notes: a new friend walked in behind the note
+	# that said it had arrived.
 	var x := area.position.x - 80.0 if from_left else area.end.x + 80.0
-	var h = _spawn("roam", "walk", Vector2(x, y), sp, tier, "", variant)
+	var high := area.position.y + 260.0
+	var low := area.end.y if from_left else maxf(high, area.end.y - 320.0 * ui_scale)
+	var h = _spawn("roam", "walk", Vector2(x, randf_range(high, low)), sp, tier, "", variant)
 	if h == null:
 		return null
 	var k = h.critter

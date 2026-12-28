@@ -199,6 +199,9 @@ func _sooner() -> void:
 	ahead = desk.asked.size() - int(7200.0 / every)
 	check(emptied == 2 and longest <= every * 1.5 + 1.0, "emptied twice, the longest wait is %.0f s" % longest)
 	check(ahead <= 0, "and in two hours nobody has met more: %d" % ahead)
+	for i in 30:
+		desk._walk_in()
+	check(desk.asked.all(func(a): return a[2].x < 0.0 or a[2].y <= 752.0 - 320.0), "whoever comes in from the right is above the notes")
 	desk.next_arrival = desk.focus_s + 30.0
 	desk._next_sooner()
 	check(desk.next_arrival == desk.focus_s + 30.0 and desk.borrowed == 0.0, "one that is nearly here is left alone")
