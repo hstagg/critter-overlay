@@ -782,7 +782,11 @@ class Under extends Control:
 
 	func _draw() -> void:
 		draw_style_box(UI.box(board.darkened(0.26), 16), Rect2(0, 8, size.x, size.y - 8))
-		draw_style_box(UI.box(Color("#EADFF7"), 16), Rect2(3, 6, size.x - 5, size.y - 8))
+		# Two leaves, in the shade of paper the pages are: one white line past a
+		# dark page was taken for a fault in the drawing.
+		var leaves := ["#6F5BA6", "#4F3E80"] if Palette.is_dark() else ["#EADFF7", "#D3C2EA"]
+		draw_style_box(UI.box(Color(leaves[0]), 16), Rect2(3, 6, size.x - 5, size.y - 8))
+		draw_style_box(UI.box(Color(leaves[1]), 16), Rect2(3, 4, size.x - 7, size.y - 8))
 
 
 class Fold extends Control:
