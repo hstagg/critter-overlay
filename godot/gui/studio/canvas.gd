@@ -6,7 +6,8 @@ extends Control
 ## 400%, pan, and a grid from 200%.
 ##
 ## The picked layer is drawn in full and the others in the same pose faintly,
-## so a part is drawn in place. Each layer is the SVG shape_svg.gd writes
+## so a part is drawn in place; a critter just opened is all in full until
+## something is picked. Each layer is the SVG shape_svg.gd writes
 ## (P6, decided in A1: SVG throughout), rasterised again only when it changes
 ## or the zoom does, at most once a frame. Hit-testing uses the shapes'
 ## polygons (shapes.gd).
@@ -40,6 +41,7 @@ const ORDER := ["back-extra", "tail", "wing-r", "leg-back-far", "leg-front-far",
 	"walk-body", "body", "loaf-body", "stand-body", "leg-back", "leg-front", "leg-near", "foot-l", "foot-r", "paws",
 	"front-extra", "wing-l", "wing-side", "wing", "head", "head-side", "tuft", "eyes", "eye-side", "eyes-closed",
 	"eye-side-closed", "loaf-eyes", "loaf-eyes-closed", "nose", "mouth-open", "head-front", "groom-paws", "scratch-foot"]
+const TWINS := {"ear-r": "ear-l", "wing-r": "wing-l"}
 # Drawn instead of another, so only while picked.
 const ALTERNATES := ["eyes-closed", "eye-side-closed", "loaf-eyes-closed", "mouth-open"]
 # The guide: the kitten's own parts (res://art/kitten), each moved from its
@@ -201,6 +203,21 @@ func shown_parts() -> Array:
 	return out
 
 
+func painted_parts() -> Array:
+	# [layer, mirrored], back to front. A critter just opened (st.whole) has
+	# both its ears and wings, as it will on the desk: the one the player
+	# doesn't draw is the other, mirrored (layers_panel.gd AUTO).
+	var parts := shown_parts()
+	var out := []
+	for p in ORDER:
+		if p in parts:
+			out.append([p, false])
+		elif st.whole and TWINS.has(p) and TWINS[p] in parts and st.doc.plan != "side" \
+				and LP.AUTO.get(st.doc.plan, {}).has(p) and Tools.layer(st.doc, p).is_empty():
+			out.append([TWINS[p], true])
+	return out
+
+
 # --- Drawing ----------------------------------------------------------------------------
 
 func _draw() -> void:
@@ -227,9 +244,14 @@ func _draw() -> void:
 	var view := Rect2(to_px(VIEW.position), VIEW.size * zoom)
 	if st.guide_on:
 		draw_texture_rect(_guide(st.pose), view, false, Color(1, 1, 1, 0.16))
-	for p in shown_parts():
-		if tex.has(p):
-			draw_texture_rect(tex[p], view, false, Color(1, 1, 1, 1.0 if p == st.part or st.view_mode == "pins" else FAINT))
+	for q in painted_parts():
+		var p: String = q[0]
+		if not tex.has(p):
+			continue
+		if q[1]:
+			draw_set_transform(Vector2(to_px(Vector2(150, 0)).x * 2.0, 0), 0.0, Vector2(-1, 1))
+		draw_texture_rect(tex[p], view, false, Color(1, 1, 1, 1.0 if p == st.part or st.whole or st.view_mode == "pins" else FAINT))
+		draw_set_transform(Vector2.ZERO)
 	# The ground.
 	draw_dashed_line(to_px(Vector2(-30, Tools.GROUND)), to_px(Vector2(330, Tools.GROUND)), c.acc_ink, 1.6, 6.0 * zoom)
 	draw_string(font, to_px(Vector2(296, Tools.GROUND + 13)) - Vector2(44, 0), "Ground", HORIZONTAL_ALIGNMENT_RIGHT, 44, 11, c.acc_ink)
@@ -395,14 +417,21 @@ func _press(u: Vector2, shift: bool) -> void:
 			drag_i = st.sel[0]
 			drag_handle = h
 			return
-	var i := Tools.hit(st.doc, part, u) if st.editable(part) else -1
-	if i < 0 and not shift:
+	var whole: bool = st.whole   # all in full colour: what is on top is what was clicked
+	var i := Tools.hit(st.doc, part, u) if st.editable(part) and not whole else -1
+	if i < 0 and (whole or not shift):
 		# A click on another layer's shape picks that layer.
-		var others := shown_parts()
+		var others := painted_parts()
 		others.reverse()
-		for p in others:
-			if p != part and st.editable(p):
-				var j := Tools.hit(st.doc, p, u)
+		for q in others:
+			var p: String = q[0]
+			if (p != part or whole) and st.editable(p):
+				var j := Tools.hit(st.doc, p, Vector2(2.0 * Tools.MIDDLE - u.x, u.y) if q[1] else u)
+				if j >= 0 and q[1]:   # the other ear: picks the one it copies, which is across the head, so no drag
+					st.pick_part(p)
+					st.sel = [j]
+					st.selection_changed()
+					return
 				if j >= 0:
 					st.pick_part(p)
 					part = p
