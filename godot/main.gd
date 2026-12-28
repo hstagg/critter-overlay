@@ -2259,7 +2259,7 @@ func _tour() -> void:
 	for special in [true, false]:
 		tour_pages.insert(after, ["critter:" + Species.DATA.keys().filter(func(s): return Species.is_special(s) == special)[0]])
 	# The Behaviour Book: its front, a page any kitten fills and a full one's.
-	for x in ["book:move:prance", "book:pair:near_miss", "book"]:
+	for x in ["book:move:prance", "book:pair:near_miss"]:
 		tour_pages.insert(after, [x])
 	# My critters' other views (A2): Make a critter, then one critter of each kind.
 	var at := tour_pages.find(SettingsWindow.NAV.filter(func(x): return x[0] == "my_critters")[0]) + 1

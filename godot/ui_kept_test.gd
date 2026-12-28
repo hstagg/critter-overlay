@@ -715,7 +715,7 @@ func _initialize() -> void:
 	reset()
 	w.go("home")
 	var rows: Array = controls(w._side, []).filter(func(b): return b is Button).map(func(b): return b.text)
-	check(rows.slice(0, 5) == ["Home", "Collection", "My critters", "Shop", "Settings"],
+	check(rows.slice(0, 6) == ["Home", "Collection", "Behaviour Book", "My critters", "Shop", "Settings"],
 		"the sidebar lists the game's pages, then Settings: %s" % [rows])
 	# Its card: the berries, changed where they stand, and the next gift.
 	check(w.live.berries.text == "500,000 berries", "the sidebar's card shows the berries: " + w.live.berries.text)
