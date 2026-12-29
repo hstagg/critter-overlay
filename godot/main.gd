@@ -301,9 +301,9 @@ var player: AudioStreamPlayer
 
 var seconds := 0.0
 var report_path := ""
-var process_ms := []
-var fps := []
-var frame_gaps := []         # ms between frames, for --report (tools/soak/perf.ps1)
+var process_ms := PackedFloat32Array()   # packed: in a plain list, four hours of the three were 38 MB of a soak's memory
+var fps := PackedFloat32Array()
+var frame_gaps := PackedFloat32Array()   # ms between frames, for --report (tools/soak/perf.ps1)
 var pops := 0
 var throws := 0
 var live_timer := 0.0
@@ -3561,8 +3561,8 @@ func _quit(code: int) -> void:
 
 # --- Reporting ------------------------------------------------------------------
 
-func _stats(xs: Array) -> Dictionary:
-	var s := xs.duplicate()
+func _stats(xs) -> Dictionary:   # a list of numbers, packed or not
+	var s = xs.duplicate()
 	s.sort()
 	if s.is_empty():
 		return {}
