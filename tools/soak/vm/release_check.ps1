@@ -180,6 +180,15 @@ function Stop-App {
     $null = Wait-Until { (Running).Count -eq 0 } 20
 }
 
+function Clear-Desk {
+    # Nothing else on the screen for the rows that watch it. This console's own
+    # shadow, fading as the game came in front of it, was taken for a blank
+    # window (2,156 pixels, 2026-12-28), and a console that comes back to the
+    # front as Settings is minimised lies over the tour.
+    (New-Object -ComObject Shell.Application).MinimizeAll()
+    Start-Sleep 2
+}
+
 function Wipe {
     # Nothing installed, no data: a machine that never had the app.
     Stop-App
@@ -717,6 +726,7 @@ try {
     Remove-Item -Recurse -Force $tour, "$Kit\tour-economy.json*", "$Kit\tour.log", "$Kit\tour.err" -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force $tour | Out-Null
     '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\tour-settings.json" -Encoding ascii
+    Clear-Desk
     $p = Start-Process (AppExe) -ArgumentList "--", "--settings-tour=$tour", "--settings=$Kit\tour-settings.json", "--save=$Kit\tour-economy.json" `
         -RedirectStandardOutput "$Kit\tour.log" -RedirectStandardError "$Kit\tour.err" -PassThru
     $null = $p.Handle
@@ -802,10 +812,7 @@ try {
 
     # --- arrive -------------------------------------------------------------
     Stop-App
-    # Nothing else on the screen: this console's own shadow, fading as the game
-    # comes in front of it, was taken for a blank window (2,156 pixels, 2026-12-28).
-    (New-Object -ComObject Shell.Application).MinimizeAll()
-    Start-Sleep 2
+    Clear-Desk
     $arrived = 0; $got = @(); $took = @(); $gap = 0.0; $worst = 0; $worstIs = ""
     foreach ($i in 1, 2) {
         Remove-Item "$Kit\arrive-$i.png", "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
