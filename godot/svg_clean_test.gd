@@ -154,7 +154,7 @@ func _init() -> void:
 		var heap: String = '4"/><feGaussianBlur stdDeviation="'.repeat(n - 1) + "4"
 		check(Clean.clean(blurred.call(heap, soft)).error.contains("repeats") == (n == 500), "and so are 500 on one shape, but not 3 (%d)" % n)
 	# A drawing says how big it is, and is drawn no bigger than is any use.
-	var at := "user://svg_clean_test.svg"
+	var at := OS.get_temp_dir().path_join("critter_svg_clean_test.svg")
 	var sizes := {}
 	for w in ["300", "1200", "15000", "1e9", "inf", "200in", " 200inx", "100%", "900000%", "tabs"]:
 		var f := FileAccess.open(at, FileAccess.WRITE)
