@@ -50,6 +50,7 @@ const HOLD_FRAMES := 3         # frames drawn off the screen before a window is 
 # or two (the toast and arrival flash). Static, so park() can let one go.
 static var held := {}
 static var native: RefCounted     # main.gd: the native layer, when built
+static var compositor := 0    # Windows' compositor, by process (keep_see_through)
 static var test_frames := -1   # the tests count their own frames (a lambda in a static crashed at exit)
 
 
@@ -109,6 +110,27 @@ static func show_away(win: Window) -> void:
 	if native != null:
 		native.hide_from_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id()))
 	win.size = want
+
+
+static func keep_see_through() -> bool:
+	# Once a second (main.gd). When Windows' compositor ends and starts again
+	# (a crash of it), it no longer knows which windows are see-through, and
+	# Godot says so only as it makes one: every critter was a black box until
+	# the game was started again (3.5.0, 2026-12-28). So each is told again,
+	# once: every telling leaks a GDI object, as above.
+	if native == null or not native.has_method("compositor"):
+		return false
+	var now: int = native.compositor()
+	if now == 0 or now == compositor:
+		return false
+	var first := compositor == 0
+	compositor = now
+	if first:
+		return false
+	for id in DisplayServer.get_window_list():
+		if DisplayServer.window_get_flag(DisplayServer.WINDOW_FLAG_TRANSPARENT, id):
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_TRANSPARENT, true, id)
+	return true
 
 
 static func _drawn() -> int:
