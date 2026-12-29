@@ -802,6 +802,10 @@ try {
 
     # --- arrive -------------------------------------------------------------
     Stop-App
+    # Nothing else on the screen: this console's own shadow, fading as the game
+    # comes in front of it, was taken for a blank window (2,156 pixels, 2026-12-28).
+    (New-Object -ComObject Shell.Application).MinimizeAll()
+    Start-Sleep 2
     $arrived = 0; $got = @(); $took = @(); $gap = 0.0; $worst = 0; $worstIs = ""
     foreach ($i in 1, 2) {
         Remove-Item "$Kit\arrive-$i.png", "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
