@@ -11,7 +11,9 @@ class Native extends RefCounted:
 	func hide_from_taskbar(_hwnd: int) -> bool:
 		hidden += 1
 		return true
-class Compositor extends RefCounted:
+
+
+class FakeWindows extends RefCounted:
 	var now := 10
 
 	func compositor() -> int:
@@ -97,7 +99,7 @@ func _initialize() -> void:
 	await process_frame
 	# The compositor ends and starts again: noticed once, when the new one is
 	# there. (That the windows are see-through again is seen on the screen.)
-	var windows := Compositor.new()
+	var windows := FakeWindows.new()
 	WinPool.compositor = 0
 	WinPool.native = null
 	check(not WinPool.keep_see_through(), "without the native layer nothing is done")
