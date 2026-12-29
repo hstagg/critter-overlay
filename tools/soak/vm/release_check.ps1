@@ -91,8 +91,15 @@
 #           beside the clock. An older native DLL in the installer fails here
 #           too: the game runs without the call it lacks and says nothing. The
 #           icon's picture is not looked at (tray_test.gd, and the Admin page's
-#           tray_back). Last, because no other row should run on a taskbar that
-#           has just restarted
+#           tray_back)
+#   desk    after that restart, the taskbar's Show desktop is clicked with
+#           Settings open and critters out: Settings goes down, which shows
+#           that the click worked, and no critter does. A new taskbar takes a
+#           critter's window for an ordinary one unless it is marked
+#           (win_pool.gd show_away), and each then shrank to a small title
+#           bar and stayed so: 3.5.0, 4 of 4 (2026-12-28). These two are
+#           last, because no other row should run on a taskbar that has just
+#           restarted
 #
 # tour, arrive and restore watch the screen, and are only as good as their
 # captures are many: with fewer than 10 a second, or 5 in any one look, the
@@ -318,7 +325,9 @@ public class CritterWin {
   public static string Tray(uint pid) {
     // The numbers of the process's tray icons that Windows knows: "0" for
     // the game's one, "none" without. Windows tells only who asks by window
-    // and number.
+    // and number. It answers 0 for one it can place, and on Windows 10's
+    // generation 1 for one behind the taskbar's arrow while that is shut,
+    // which is where a new taskbar puts it (Server 2022, 2026-12-28).
     string found = "";
     EnumWindows((h, l) => {
       uint p; GetWindowThreadProcessId(h, out p);
@@ -326,11 +335,32 @@ public class CritterWin {
       for (uint i = 0; i < 12; i++) {
         var icon = new TrayIcon(); RECT r;
         icon.Size = Marshal.SizeOf(typeof(TrayIcon)); icon.Window = h; icon.Number = i;
-        if (Shell_NotifyIconGetRect(ref icon, out r) == 0) found += (found == "" ? "" : ", ") + i;
+        int said = Shell_NotifyIconGetRect(ref icon, out r);
+        if (said == 0 || said == 1) found += (found == "" ? "" : ", ") + i;
       }
       return true;
     }, IntPtr.Zero);
     return found == "" ? "none" : found;
+  }
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+  [DllImport("user32.dll")] static extern int GetSystemMetrics(int what);
+  public static void ShowDesktop() {
+    // Show desktop is the taskbar's very end, the corner of the screen.
+    int w = GetSystemMetrics(0), h = GetSystemMetrics(1);
+    SetCursorPos(w - 1, h - 5); Thread.Sleep(400);
+    mouse_event(2, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(80); mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+    Thread.Sleep(200); SetCursorPos(w / 2, 5);
+  }
+  public static int Down(uint pid) {
+    // How many of the process's windows are minimised.
+    int n = 0;
+    EnumWindows((h, l) => {
+      uint p; GetWindowThreadProcessId(h, out p);
+      if (p == pid && IsWindowVisible(h) && IsIconic(h)) n++;
+      return true;
+    }, IntPtr.Zero);
+    return n;
   }
   public static uint Taskbar() {
     // The process that has the taskbar, 0 while there is none.
@@ -944,7 +974,8 @@ try {
     Stop-App
 
     # --- tray ---------------------------------------------------------------
-    if ((AppExe) -ne "") { Start-Process (AppExe) }
+    Remove-Item "$Kit\restore-economy.json*" -ErrorAction SilentlyContinue
+    if ((AppExe) -ne "") { Start-Process (AppExe) -ArgumentList "--", "--open=home", "--kittens=6", "--settings=$Kit\restore-settings.json", "--save=$Kit\restore-economy.json" }
     $icon = { $a = Running | Select-Object -First 1; if ($a) { [CritterWin]::Tray([uint32]$a.Id) } else { "no copy running" } }
     $null = Wait-Until { (& $icon) -eq "0" } 40
     Start-Sleep -Seconds 3
@@ -963,6 +994,17 @@ try {
     $then = & $icon
     $ok = $shell -ne 0 -and (& $bar) -and $first -eq "0" -and $then -eq "0"
     Say "tray" $ok "its tray icon, by number: $first; $after s after Explorer was ended$(if (-not (& $bar)) { ', which never came back' }): $then"
+
+    # --- desk ---------------------------------------------------------------
+    # The app the tray row left running, on the taskbar that row restarted.
+    $a = Running | Select-Object -First 1
+    $id = if ($a) { [uint32]$a.Id } else { 0 }
+    $open = { [CritterWin]::Wide($id, 600) }       # Settings, when it is up
+    $was = & $open
+    [CritterWin]::ShowDesktop(); Start-Sleep -Seconds 4
+    $gone = & $open; $down = [CritterWin]::Down($id)
+    $ok = $was -eq 1 -and $gone -eq 0 -and $down -eq 1
+    Say "desk" $ok "Show desktop after Explorer was ended: Settings $(if ($was -eq 1 -and $gone -eq 0) { 'went down' } else { "did not go down ($was, then $gone)" }); critters that shrank to a title bar: $([math]::Max(0, $down - 1))"
     Stop-App
 } catch {
     Say "script" $false "$_"
