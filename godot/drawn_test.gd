@@ -933,7 +933,7 @@ func clothes(shape: String) -> void:
 	var shown := {}
 	var outside := {}
 	for w in k._things:
-		check(w.at.size() == int(k.info.wear[w.id].pieces) * k.info.clips.values().reduce(func(n, c): return n + c.ticks.size(), 0) * 6 * (2 if k.info.wear[w.id].has("left") else 1),
+		check(Drawn.hang(shape, w.id).size() == int(k.info.wear[w.id].pieces) * k.info.clips.values().reduce(func(n, c): return n + c.ticks.size(), 0) * 6 * (2 if k.info.wear[w.id].has("left") else 1),
 			"%s %s: a place in every picture" % [shape, w.id])
 	for c in k.info.clips:
 		for way in [1, -1]:
@@ -947,13 +947,14 @@ func clothes(shape: String) -> void:
 				for w in k._things:
 					var it: Dictionary = k.info.wear[w.id]
 					var at: int = w.from + (int((it.left if it.has("left") and way < 0 else it.at)[c]) + i) * 6
-					var on: bool = w.at[at] >= 0.0
+					var hangs: PackedFloat32Array = Drawn.hang(shape, w.id)
+					var on: bool = hangs[at] >= 0.0
 					if w.node == null:
 						shown[w.id] = shown.get(w.id, false) or k.pic.face.visible
 						continue
 					shown[w.id] = shown.get(w.id, false) or w.node.visible
 					sides[w.node.region_rect] = true
-					var place: Vector2 = Vector2(w.at[at + 1] * way * (way if it.has("left") else 1), -w.at[at + 2]) * k.unit()
+					var place: Vector2 = Vector2(hangs[at + 1] * way * (way if it.has("left") else 1), -hangs[at + 2]) * k.unit()
 					if on != w.node.visible or (on and (k.pic.transform * w.node.position * Vector2(way, 1)).distance_to(place) > 0.5):
 						bad["%s in %s" % [w.id, c]] = i
 					if w.node.visible:
@@ -999,4 +1000,4 @@ func cost(shape: String) -> void:
 	print("  %s: a tick is %.0f microseconds, today's %.0f (its own kind's %.0f)" % [shape, new, old, minf(took[0], took[3])])
 	check(new < old * 1.25 + 30.0, "%s: no dearer a tick than today's (%.0f against %.0f microseconds)" % [shape, new, old])
 	Drawn.sweep(Drawn.now_s() + 120.0)
-	check(Drawn._files.is_empty(), "%s: a minute unused, its files and textures are let go" % shape)
+	check(Drawn._files.is_empty() and Drawn._hangs.is_empty(), "%s: a minute unused, its files, textures and where its things hang are let go" % shape)
