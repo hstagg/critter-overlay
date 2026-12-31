@@ -876,9 +876,12 @@ func _dragon_visit() -> void:
 	# quit before that loses nothing.
 	if edition == null or edition.path != "user://edition.json" or seconds > 0.0 or fixed_count > 0 or fixed_perimeter > 0:
 		return    # a testing or filming run, with saves or critters of its own
+	if build_film != "" or dragon_tour != "" or (admin != null and admin.hold):
+		return
 	edition.here(1.0)
 	var thanks: bool = edition.owes_dragon()
-	if not (thanks or edition.dragon_due() and t >= WEEKLY_AFTER) or not settings.sp("dragon", "enabled"):
+	var weekly: bool = edition.dragon_due() and t >= WEEKLY_AFTER and settings.value("world.rarity")   # off: no Legendary comes
+	if not (thanks or weekly) or not settings.sp("dragon", "enabled"):
 		return
 	if waiting_welcome or busy_hidden or _quiet() or hosts.size() >= HARD_MAX:
 		return
@@ -1111,8 +1114,8 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 		Customs.record_visit(sp)   # its own count: no Collection key, no berries, no presents
 	elif rolled:
 		_announce(sp, h.tier, bonus and force_tier == "", _variant_of(h), h.critter.version)
-		if sp == "dragon" and edition != null:
-			edition.dragon_seen()   # by luck: the weekly one waits a week from here
+		if sp == "dragon" and edition != null and not busy_hidden and not presence.away:
+			edition.dragon_seen()   # by luck, and to be seen: the weekly one waits a week from here
 		_maybe_bring(h)
 		if fixed_count <= 0 and fixed_perimeter <= 0:
 			h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale

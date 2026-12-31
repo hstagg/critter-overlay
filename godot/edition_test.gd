@@ -239,7 +239,7 @@ func _init() -> void:
 	put("edition.json", future)
 	check(not edition().owes_dragon(), "a newer version's file, never written, could not say it came: not sent each start")
 	var visit := body_of(main_src, "func _dragon_visit() -> void:")
-	for want in ["owes_dragon()", "dragon_due() and t >= WEEKLY_AFTER", "here(1.0)", "settings.sp(\"dragon\", \"enabled\")", "edition.path != \"user://edition.json\"", "waiting_welcome", "busy_hidden", "_quiet()", "HARD_MAX"]:
+	for want in ["owes_dragon()", "dragon_due() and t >= WEEKLY_AFTER and settings.value(\"world.rarity\")", "here(1.0)", "settings.sp(\"dragon\", \"enabled\")", "edition.path != \"user://edition.json\"", "waiting_welcome", "busy_hidden", "_quiet()", "HARD_MAX"]:
 		check(want in visit, "main.gd's visit minds " + want)
 	check(visit.find("if send_dragon(thanks):") > 0 and visit.find("if send_dragon(thanks):") < visit.find("edition.dragon_came()"), "and is kept as come only once it is here")
 
@@ -298,7 +298,24 @@ func _init() -> void:
 	e.keep()
 	check(is_equal_approx(edition().data.dragon_hours, 660.0 / 3600.0), "and at a quit")
 	check("edition.keep()" in body_of(main_src, "func _quit(code: int) -> void:"), "main.gd keeps them as it quits")
-	check("edition.dragon_seen()" in body_of(main_src, "func _spawn("), "and tells the edition of a dragon that comes by luck")
+	check(visit.find("edition.here(1.0)") > visit.find("fixed_perimeter > 0:"), "a testing or filming run counts no hours into the player's file")
+	var spawn := body_of(main_src, "func _spawn(")
+	var told := spawn.find("edition.dragon_seen()")
+	check(told > spawn.find("	elif rolled:") and told < spawn.find("_maybe_bring(h)") and main_src.count("edition.dragon_seen()") == 1,
+		"only a dragon that comes by luck tells the edition: not one the Admin page sends, nor one drawn again")
+	check("not busy_hidden and not presence.away" in spawn, "nor one that nobody can see")
+	check(not "edition." in body_of(main_src, "func send_dragon("), "and sending one writes nothing by itself")
+
+	# Forget the edition, then quit, on a Founder's PC with hours not yet kept.
+	e.here(60.0)
+	e.forget()
+	e.keep()
+	e.save()
+	e.dragon_seen()
+	e.dragon_came()
+	check(not FileAccess.file_exists(e.path), "forgotten and quit: no empty edition.json is left")
+	put("economy.json")
+	check(edition().which() == "founder" and edition().owes_dragon(), "so the next start makes a Founder again, and sends the dragon")
 
 	# A file from 3.6, whose dragon has been but which kept no date.
 	clean()

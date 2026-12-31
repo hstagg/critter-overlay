@@ -29,7 +29,7 @@ const SaveFile := preload("res://save_file.gd")
 
 const FILE_VERSION := 1
 # The dragon's weekly visit: a week by the clock and this long at the PC, so
-# neither putting the clock forward nor leaving the app on brings it sooner.
+# putting the clock forward does not bring one after another.
 # A clock put back must not lock it out for months: while the last visit is in
 # the future, the hours alone decide, about a week of them.
 const WEEK_S := 7.0 * 86400.0
@@ -108,12 +108,15 @@ func owes_dragon() -> bool:
 
 
 func dragon_came() -> void:
-	data["dragon_sent"] = true
+	if not data.is_empty():
+		data["dragon_sent"] = true
 	dragon_seen()
 
 
 func dragon_seen() -> void:
 	# It is here, by luck or not: the next one is due a week from now.
+	if data.is_empty():
+		return   # forgotten, below: the next start decides
 	data["dragon_at"] = int(now_fn.call())
 	data["dragon_hours"] = 0.0
 	unkept = 0.0
@@ -154,7 +157,8 @@ func dragon_due() -> bool:
 
 
 func save() -> void:
-	if not read_only:
+	# Never empty: that would read as decided, and not a Founder.
+	if not read_only and not data.is_empty():
 		SaveFile.write(path, data)
 		SaveFile.write(path, data)   # again, so edition.json.bak has it too: most PCs write this once, ever
 
@@ -169,5 +173,6 @@ func forget() -> void:
 			DirAccess.remove_absolute(p)
 	founder = false
 	data = {}
+	unkept = 0.0
 	session = ""
 	read_only = false
