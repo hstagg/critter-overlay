@@ -3,13 +3,13 @@
 Places are in its own frame: X its own left, Y up, Z ahead. See kitten_model.py."""
 from kitten_model import SIT, STAND
 
-LOAF = dict(                                                            # paws folded under, a warm loaf of bread, as wide as its head
-    SIT, yaw=10.0, fat=1.1, broad=1.9, hip=(0, 43, -8), hip_p=4.0, chest=(0, 45, 8), chest_p=40.0, belly=-1.0, head=(1, 116, 24), hyaw=4.0, hpitch=5.0,
-    fl=(13, 0, 38), fr=(-13, 0, 38), bl=(30, 0, -10), br=(-30, 0, -10), bl_w=8.0, br_w=8.0, tail=(-62, -34, 2, 4), tail_w=(60, 80, 112, 150), tail_k=1.3,
+LOAF = dict(                                                            # chest down between the elbows, paws drawn in; as much of it as sitting (transition.py)
+    SIT, yaw=0.0, fit=36.0, fat=0.92, broad=1.6, hip=(0, 38, -22), hip_p=4.0, chest=(0, 39, 10), chest_p=40.0, belly=-1.0, head=(0, 114, 25), hyaw=0.0, hpitch=5.0,
+    fl=(13, 0, 38), fr=(-13, 0, 38), bl=(54, 0, -12), br=(-54, 0, -12), bl_w=14.0, br_w=14.0, tail=(-62, -34, 2, 4), tail_w=(60, 80, 112, 150), tail_k=1.3,
 )
 NAP = dict(
-    LOAF, yaw=58.0, fat=1.14, broad=1.0, hip=(-12, 42, -26), hip_p=0.0, hip_w=-14.0, chest=(2, 34, 22), chest_p=-4.0, chest_w=16.0, head=(18, 80, 40), hyaw=16.0,
-    hpitch=-7.0, hroll=9.0, lid_l=1.0, lid_r=1.0, tail=(-62, -34, 2, 4), tail_w=(64, 100, 156, 200), tail_k=1.0, ear_l=-8.0, ear_r=-6.0, bl=(38, 0, -20), br=(-38, 0, -20),
+    LOAF, yaw=58.0, fit=30.0, fat=1.02, broad=1.0, hip=(-6, 42, -30), hip_p=0.0, hip_w=-6.0, chest=(0, 40, 22), chest_p=-4.0, chest_w=8.0, head=(18, 80, 40), hyaw=16.0,
+    hpitch=-7.0, hroll=9.0, lid_l=1.0, lid_r=1.0, tail=(-62, -34, 2, 4), tail_w=(64, 100, 156, 200), tail_k=1.0, ear_l=-8.0, ear_r=-6.0, fl=(13, 0, 66), fr=(-15, 0, 60), bl=(34, 0, -14), br=(-32, 0, 4), heel=0.5,      # its chin on its paws
 )
 CROUCH = dict(                                                          # a hunter's: low behind as well, knees folded, shoulder blades up, chin just clear
     STAND, yaw=64.0, hip=(0, 57, -44), hip_p=-6.0, chest=(0, 42, 4), chest_p=-4.0, belly=0.0, head=(0, 91, 76), hyaw=40.0, hpitch=1.0,
@@ -34,7 +34,7 @@ SCRATCH = dict(
     br=(-80, 100, 34), br_p=70.0, br_w=20.0, knee=0.9, lid_l=1.0, lid_r=1.0, happy=0.0, ear_r=-16.0,
 )
 HELD = dict(
-    SIT, yaw=16.0, y=26.0, hip=(0, 34, 2), hip_p=66.0, chest=(0, 82, 0), chest_p=84.0, head=(0, 146, 16), hyaw=6.0, hpitch=2.0,
+    SIT, yaw=16.0, y=26.0, heel=0.0, fit=36.0, fat=1.05, hip=(0, 34, 2), hip_p=66.0, chest=(0, 82, 0), chest_p=84.0, head=(0, 146, 16), hyaw=6.0, hpitch=2.0,
     fl=(27, 44, 38), fr=(-25, 33, 40), fl_p=-52.0, fr_p=-46.0, fl_w=18.0, fr_w=18.0, bl=(26, -10, 26), br=(-26, -10, 26), bl_p=-24.0, br_p=-24.0,
     tail=(-70, -50, -10, 40), tail_w=(30, 40, 50, 60), wide=1.08,
 )
