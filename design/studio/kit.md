@@ -121,6 +121,15 @@ A change of pose is where a critter is believed or not. The kitten's loaf was it
 and counted from `start`, so they do not crawl as the tail bends. Put the chain in a group with `inner=` about twice the
 depth, or every tuft gets a line of its own. The squirrel's tail is `fluff=(10.5, 23)` and `inner=20`.
 
+## A coat as one flat shape
+
+`s.sheet(group, outline, z, strokes)` lays one flat piece over the solid, like a cut-out: `outline` is points (across, up) as the
+viewer sees them, `z` its depth. It hides what is further back, has one line round it, and one tone if the Look gives its part one. The
+solid underneath still says where the face, the paws and the back are. The hedgehog's coat is one: two hundred quills, each with an edge
+and a pale tip, read as triangles, and one brown with a jagged edge reads as a coat (the developer, 31 December: "the spikes should be one shape").
+Work the outline out from the solid in every pose, with a fixed number of points at fixed places along it, or it boils. What shows that the
+animal turns are the `strokes`: small pale leaves whose places are on the animal, given to the sheet where the camera sees them.
+
 ## The record
 
 `record()` writes, for every frame: `head` (x, y, z, size, yaw, pitch, tilt), `crown`, `eyes`, `body`, `feet` (x, y, z,
