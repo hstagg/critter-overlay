@@ -6,6 +6,7 @@ extends SceneTree
 ## Run: godot --headless --path godot --script res://raster_kit_test.gd
 
 const Raster := preload("res://raster_kit.gd")
+const UserFolder := preload("res://user_folder.gd")   # not the player's folder
 
 var fails := 0
 var checks := 0
