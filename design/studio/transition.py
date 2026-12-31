@@ -10,7 +10,8 @@ Only the body is judged: SOLID for how much, SUDDEN for how fast (per cent in a 
 31 December, the rabbit and the unicorn he had approved change their outline faster than the kitten he sent back.
 A fault here means look at the strip, not that it is wrong: an animal rolled into a ball may well be smaller.
 The outline of the whole critter is no use for this: the head hides what the body does. The kitten the developer sent back grew to 179% of its body
-on its way into a loaf, and its whole outline stayed within 94 to 101%.
+on its way into a loaf, and its whole outline stayed within 94 to 101%. A script that measures the lowest part of the finished pictures has the
+head and the tail in it: there the mended kitten jumps by 8% as its tail comes down. Use this one for whatever is drawn with kit.py.
 
 Nothing is rendered for the numbers, so they take seconds, for any critter drawn with kit.py. --sheet draws the strip (quick, through the gate).
     --all      every clip that begins and ends in a different pose, or holds one of --poses
@@ -30,6 +31,7 @@ SOLID, SUDDEN = 10.0, 10.0
 CELL = 5.0
 HEADS = ('head', 'ear', 'face', 'nose', 'cheek', 'ruff', 'gem', 'tuft', 'horn', 'ring', 'beak', 'crest', 'fore', 'nape', 'curtain', 'curl-l', 'curl-r')
 TAILS = ('tail', 'curl-t')
+LOOSE = ('down', 'mouth', 'water', 'stem', 'leaf', 'leaves', 'daisy', 'petals')        # fluff that is ruffled up, and what it eats, wears or floats in: no part of its bulk
 FEET = ('fl', 'fr', 'bl', 'br', 'foot', 'leg', 'hoof', 'cuff')               # what the species files call their groups, all nine of them
 
 
@@ -40,7 +42,7 @@ def is_leg(name):
 def measure(s):
     """(solid, outline as {cell}, how much of the legs is clear of the rest) of a scene, without its head."""
     K._prepare(s)
-    gs = [g for n, g in s.groups.items() if g.forms and not n.startswith(HEADS + TAILS)]
+    gs = [g for n, g in s.groups.items() if g.forms and not n.startswith(HEADS + TAILS + LOOSE)]
     lo = np.min([f.lo for g in gs for f in g.forms], 0) - 4
     hi = np.max([f.hi for g in gs for f in g.forms], 0) + 4
     ax = [np.arange(np.floor(a / CELL), np.ceil(b / CELL) + 1) for a, b in zip(lo, hi)]
@@ -158,7 +160,7 @@ def main():
             rs = rows(mod, c, pool)
             bad = faults(rs)
             worst += bool(bad)
-            print(f'{c}: body {min(r["body"] for r in rs):.0f}-{max(r["body"] for r in rs):.0f}%, most change {max(r["change"] for r in rs):.1f}%, legs {rs[0]["legs"]:.0f} to {rs[-1]["legs"]:.0f}%', '|', '; '.join(bad) or 'right', flush=True)
+            print(f'{c}: body {min(r["body"] for r in rs):.0f}-{max(r["body"] for r in rs):.0f}%, wide {rs[0]["wide"]:.0f} to {rs[-1]["wide"]:.0f}, most change {max(r["change"] for r in rs):.1f}%, legs {rs[0]["legs"]:.0f} to {rs[-1]["legs"]:.0f}%', '|', '; '.join(bad) or 'right', flush=True)
             if '--sheet' in sys.argv:
                 sheet(mod, c, rs, every, os.path.join(K.HERE, 'out', f'transition-{mod}-{c}.png'))
     print(f'{len(clips)} clips, {worst} with something to look at')
