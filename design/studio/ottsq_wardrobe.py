@@ -637,6 +637,16 @@ def level(clip, rs):
     return out
 
 
+RISES = ('turn', 'nest')                                                       # on all fours, up to sitting height and down again: the otter's
+
+
+def risen(rs):
+    """As `level`, picture by picture, for a clip that rises and comes down again; one that stays down is level all through."""
+    y = [r['neck'][1] for r in rs]
+    high = max(y) - y[0]
+    return [STEPS - 1] * len(y) if high < 25 else gently([int((1 - min(1, max(0, (v - y[0]) / high))) * (STEPS - 1) + 0.6) for v in y])
+
+
 # These are not the same from left and right. The game mirrors a critter that faces left, so its picture is mirrored but these are drawn as
 # they really hang: or they jump across at the end of every turn.
 SIDED = ('shell_clip', 'kelp_scarf', 'scarf', 'tricorn', 'jester_hat', 'astronaut_helmet', 'pirate_bandana', 'moon_nightcap', 'santa_hat')
@@ -724,6 +734,8 @@ def lows(wd, sp, clip, c, rs):
     """For each picture of a clip, the shape that each kind of thing at the neck has: {rule: [a number a picture]}."""
     ours = hasattr(wd, 'down')                                                  # the others' wardrobes, which ask here too, keep to what they were fitted with
     n, up = len(rs), [0] * len(rs) if ours and clip == 'look_at_cursor' else level(c, rs)      # it names no pose, as a walk does not, but it sits
+    if ours and clip in RISES:
+        up = risen(rs)
     down = [0] * n if not ours else [sum(q) for q in zip(*(under(rs, wd.down[0] + (wd.down[1] - wd.down[0]) * h, c.loop, 2) for h in DOWN))]
     wall, share = [0] * n, [0.0] * n
     if FIT.get(sp, {}).get('fours'):                                            # its head hides its neck on all fours too, and on a wall an arm is over it
