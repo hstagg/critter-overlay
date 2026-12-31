@@ -364,5 +364,5 @@ scene('hedgehog_defence-b', RH, act(3.6, [
     (3.0, dict(hroll=12.0, look=(0.0, 0.0), head=(0, 137, 50))), (3.28, {}), (3.6, STAND)],
     jump, path=off, lag=dict(tail=0.04, puff=0.03), over=both(SNIFFS(0.52), blink(3.12))), 3.6, 'stand', 'stand', fast=[(0.74, 1.26), (2.02, 2.9)], path=off)
 
-for n in ('play_bow-b', 'sit_together-a-in', 'kitten_tussle-a', 'kitten_tussle-b', 'near_miss-a', 'hedgehog_defence-b'):
+for n in ('play_bow-b', 'sit_together-a-in', 'sit_together-a-out', 'kitten_tussle-a', 'kitten_tussle-b', 'near_miss-a', 'hedgehog_defence-b'):
     CLIPS[n].pose = steady(model, CLIPS[n].pose, CLIPS[n].T)                 # as much kitten all the way through as at the ends
