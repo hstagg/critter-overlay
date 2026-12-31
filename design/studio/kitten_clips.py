@@ -151,12 +151,15 @@ clip('sit-down', act(0.75, [(0, STAND), (0.12, dict(hyaw=22.0, hpitch=0.0)),
                             (0.56, but(SIT, hip=(0, 41, -18), chest=(0, 69, 7), head=(0, 132, 26), hpitch=1.0)), (0.75, SIT)],
                      dict(fr=[(0.06, 0.22, 7), (0.40, 0.56, 6)], fl=[(0.18, 0.34, 7), (0.48, 0.64, 6)], br=[(0.12, 0.30, 7), (0.38, 0.54, 5)],
                           bl=[(0.24, 0.42, 7), (0.46, 0.62, 5)]), lag=TAIL), 0.75, 'stand', 'sit', fps=30)
-clip('stand-up', act(0.7, [(0, SIT), (0.12, dict(chest=(0, 70, 12), head=(0, 135, 32), hpitch=2.0, hyaw=8.0)),
+SLOW = 0.85 / 0.7                                                       # as it was written, and a little more time to see it in
+_t = lambda keys: [(t * SLOW, k) for t, k in keys]
+_f = lambda feet: {n: [(a * SLOW, b * SLOW, h) for a, b, h in v] for n, v in feet.items()}
+clip('stand-up', act(0.85, _t([(0, SIT), (0.12, dict(chest=(0, 70, 12), head=(0, 135, 32), hpitch=2.0, hyaw=8.0)),
                            (0.36, dict(yaw=46.0, hyaw=24.0, hip=(0, 58, -26), hip_p=12.0, chest=(0, 66, 24), chest_p=22.0, head=(0, 133, 46), tail=(20, 40, 56, 50),
                                        tail_w=(26, 34, 40, 40), fl=(18, 0, 32), fr=(-18, 0, 38), bl=(28, 0, -32), br=(-30, 0, -26), bl_w=12.0, br_w=12.0, heel=0.35, fit=46.0, fat=1.0)),
-                           (0.54, but(STAND, hip=(0, 65, -32), chest=(0, 66, 31), head=(0, 137, 51))), (0.7, STAND)],
-                     dict(fl=[(0.04, 0.2, 7), (0.36, 0.52, 7)], br=[(0.12, 0.28, 7), (0.40, 0.56, 7)], fr=[(0.2, 0.36, 7), (0.46, 0.62, 7)],
-                          bl=[(0.28, 0.42, 7), (0.52, 0.68, 6)]), lag=TAIL), 0.7, 'sit', 'stand', fps=30)
+                           (0.54, but(STAND, hip=(0, 65, -32), chest=(0, 66, 31), head=(0, 137, 51))), (0.7, STAND)]),
+                     _f(dict(fl=[(0.04, 0.2, 7), (0.36, 0.52, 7)], br=[(0.12, 0.28, 7), (0.40, 0.56, 7)], fr=[(0.2, 0.36, 7), (0.46, 0.62, 7)],
+                          bl=[(0.28, 0.42, 7), (0.52, 0.68, 6)])), lag=TAIL), 0.85, 'sit', 'stand', fps=30)
 clip('lie-down', act(1.3, [(0, SIT), (0.22, dict(chest=(2, 71, 9), head=(3, 135, 29), hpitch=0.0, look=(0.0, -3.0))),                 # it looks where it will lie, walks its paws out,
                            (0.55, dict(yaw=0.0, broad=1.07, fat=1.02, hip=(1, 42, -20), hip_p=28.0, chest=(-1, 62, 13), chest_p=54.0, head=(-1, 128, 33), hpitch=-1.0,
                                        tail=(-26, -8, 20, 60), tail_w=(60, 79, 90, 94), look=(0.0, 0.0), fl=(16, 0, 47), fr=(-16, 0, 47))),
