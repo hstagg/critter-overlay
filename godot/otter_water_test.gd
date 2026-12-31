@@ -96,6 +96,16 @@ func _initialize() -> void:
 		run(k, 3.0, func(): return false)
 		nothing(k, "awake")
 		k.get_parent().free()
+	var astray := 0
+	for n in 40:                   # what it does next is drawn by lot: once in five it turned round first, and never shook itself
+		var d = one.call()
+		d.rng.seed = n
+		d.standing = true
+		d.start_behaviour("dive", 7.0)
+		var did: Array = run(d, 16.0, func(): return d.cur == "shake_off")
+		astray += int(did.slice(did.find("dive")) != ["dive", "sit-down", "shake_off"])
+		d.get_parent().free()
+	check(astray == 0, "out of the pool it always sits down and shakes (%d of 40 did not)" % astray)
 	for b in ["dive", "nest"]:
 		for after in [0.5, 2.5, 5.0]:
 			var k = one.call()

@@ -49,6 +49,7 @@ func _end_behaviour() -> void:
 			todo = ["settle"]
 		"dive":                # out, and it shakes the water off
 			_go_sit()
+			want_facing = facing       # it may have been about to walk off the other way: it would turn round first, and be dry
 			wet = true
 			todo = ["sit-down", "shake_off"]
 
