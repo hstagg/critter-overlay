@@ -414,8 +414,9 @@ On a PC with both copies:
 - **The GitHub check** that the itch build carries no Admin page now checks
   the Steam build too.
 - **On the test VM,** `tools\soak\vm\steam_check.ps1` runs the rows below. All
-  of them, with the changes of 31 December, last passed on GitHub's own Windows
-  machines (Server 2022 and 2025), where the script can run too.
+  of them last passed there on 31 December, coming from the public 3.6.0, with
+  that day's changes and the new installer. They pass on GitHub's own Windows
+  machines (Server 2022 and 2025) too, where the script can also run.
 
 | Row | What it shows | Result |
 |---|---|---|
@@ -427,12 +428,12 @@ On a PC with both copies:
 | `updates` | The itch copy asks a stand-in GitHub for updates. Then, with its "checked today" mark cleared so any updater would ask, the Steam copy never does, and leaves the itch copy's update notes alone | Pass |
 | `moved` | The Steam copy on the itch copy's saves: all kept, nothing locked | Pass |
 | `startup` | Where the start-with-Windows entry points afterwards (information only) | The Steam copy |
-| `both` | With the itch copy running, starting the Steam copy makes the itch copy save and quit, and the Steam copy starts on its saves. An itch copy started beside the Steam copy leaves, and Settings opens in the Steam copy | Pass, on GitHub's machines |
+| `both` | With the itch copy running, starting the Steam copy makes the itch copy save and quit, and the Steam copy starts on its saves. An itch copy started beside the Steam copy leaves, and Settings opens in the Steam copy | Pass |
 | `back` | The itch copy again, on the same saves | Pass |
-| `left` | The itch copy is updated to this version and then uninstalled, both while the Steam copy runs: it says the data stays, and every file does; the Steam copy goes on running, keeps its start-up entry and starts again on the same saves | Pass, on GitHub's machines |
-| `own` | With no Steam copy, it asks, says that every copy shares the data, and doesn't name Steam; at No, the itch copy closes by itself, its entry goes and every file stays | Pass, on GitHub's machines |
+| `left` | The itch copy is updated to this version and then uninstalled, both while the Steam copy runs: it says the data stays, and every file does; the Steam copy goes on running, keeps its start-up entry and starts again on the same saves | Pass |
+| `own` | With no Steam copy, it asks, says that every copy shares the data, and doesn't name Steam; at No, the itch copy closes by itself, its entry goes and every file stays | Pass |
 | `scripts` | No script error in the Steam folder's own files, run by an engine that reports them (added 28 December) | Pass |
-| `tour` | The settings tour on the Steam copy, with pictures | Pass: 21 windows on the screen as drawn |
+| `tour` | The settings tour on the Steam copy, with pictures | Pass: 24 windows on the screen as drawn |
 
 **Script errors have a row of their own, `scripts`.** A build made for players
 never writes "SCRIPT ERROR": a small project with three deliberate mistakes
