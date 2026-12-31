@@ -20,6 +20,10 @@
 //                           "do not disturb" test, SHQueryUserNotificationState).
 //                           It answers for the main screen only: a film full
 //                           screen on another one is "not busy"
+//   keep_icon(hwnd)         is the game's tray icon there? If not (Explorer has
+//                           ended and started again, and every icon went with
+//                           it) one is added, without a picture, as soon as
+//                           Windows takes it; false until a look finds it
 //   front_window()          the window in front, for the game's own look at
 //                           the screen the critters live on (fullscreen.gd):
 //                           its id, the screen it is on (in Windows'
@@ -100,6 +104,7 @@ public:
 	String startup_command() const;
 	bool set_startup_command(const String &command);
 	bool user_busy() const;
+	bool keep_icon(int64_t hwnd);
 	Dictionary front_window() const;
 	bool window_fills(int64_t hwnd, const Rect2i &screen) const;
 	int pin_to_desktop(const PackedInt64Array &hwnds);
