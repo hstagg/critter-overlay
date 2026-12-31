@@ -1,4 +1,4 @@
-extends "res://critters/drawn.gd"
+extends "res://critters/sword_drawn.gd"
 ## The duckling, drawn: design/studio/duckling_*.py. Its clips are in art/drawn/duckling. The brown duckling and the cygnet are colourings of it.
 
 const ALWAYS := {"": ["puddle"]}   # of splash_play: under it, in that scene alone

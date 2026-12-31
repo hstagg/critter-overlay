@@ -5,7 +5,7 @@ extends SceneTree
 ## Run: godot --headless --path godot --script res://sword_drawn_test.gd
 
 const DT := 1.0 / 30.0
-const WHO := ["otter", "squirrel", "panda", "rabbit", "rabbit_lop", "hedgehog", "kitten"]
+const WHO := ["otter", "squirrel", "panda", "rabbit", "rabbit_lop", "hedgehog", "kitten", "duckling", "turtle", "turtle_sprout", "turtle_hatchling"]
 const HELD := ["guard-rest", "guard-sit-rest", "march"]
 
 var fails := 0
@@ -22,7 +22,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func one(shape: String, wears: Array):
-	var id := shape.trim_suffix("_lop")
+	var id := shape.get_slice("_", 0)
 	var h = Kit.Host.new()
 	h.species = id
 	h.world = Kit.World.new()
@@ -31,7 +31,7 @@ func one(shape: String, wears: Array):
 	h.add_child(h.world)
 	var k = load("res://critters/%s_drawn.gd" % id).new()
 	k.species = id
-	k.version = "lop" if shape.ends_with("_lop") else ""
+	k.version = shape.get_slice("_", 1) if "_" in shape else ""
 	k.idles = load("res://species.gd").row(id).get("idles", [])
 	h.add_child(k)
 	h.critter = k
@@ -74,7 +74,8 @@ func busy(k) -> Callable:
 func _initialize() -> void:
 	seed(3)
 	await process_frame
-	var ready := WHO.filter(func(id): return FileAccess.file_exists("res://art/drawn/%s/clips.json" % id))
+	var only := OS.get_cmdline_user_args()          # some of them by name, or all
+	var ready := WHO.filter(func(id): return (only.is_empty() or id in only) and FileAccess.file_exists("res://art/drawn/%s/clips.json" % id))
 	if ready.is_empty():
 		print("sword_drawn_test: NOTHING CHECKED. The new drawings (art/drawn) are not here. 0 checks")
 		quit(0)
