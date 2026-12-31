@@ -670,7 +670,7 @@ BRIMS = ('beanie', 'cowboy_hat', 'baseball_cap', 'visor')                      #
 
 def names(sp, items):
     """Everything it can wear, for its game sheet: the game's name, and its pieces here, the one behind first."""
-    base = [n for n in items if n[-1] not in '0+' and not n.endswith('-low') and not re.search(r'-(e?\d+n?|off|us|front)$', n) and 'flat' not in items[n] and n not in ('sprig', 'cloud_scarf')]
+    base = [n for n in items if n[-1] not in '0+' and not n.endswith('-low') and not re.search(r'-(e?\d+n?|off|us|front)$|\+\d$', n) and 'flat' not in items[n] and n not in ('sprig', 'cloud_scarf')]
     more = {} if sp == 'panda' else dict(cloud_scarf=['cloud_scarf'], flower_crown=['head0'])      # the unicorn's own flowers, drawn before the others came
     return {**{n: [n + '+'] if n + '+' in items else ['cape_back0', n] if n == 'star_cape' and sp == 'panda' else [n] for n in base}, **{n: q for n, q in F.names(sp).items() if n != 'sweatband'}, 'glasses': ['face0'], **more}
 
