@@ -66,7 +66,10 @@
 #           back: started with --edition-probe, the Studio opens and a 4th
 #           homemade critter is kept (and removed again)
 #   dragon  that Founder is owed the dragon's one thank-you visit: with
-#           somebody at the PC it comes, and edition.json says it has
+#           somebody at the PC it comes, and edition.json says it has. From
+#           3.6.0 on the release before has already sent it, so the row
+#           starts from the same saves without edition.json, as for a player
+#           who comes straight from before 3.6. Started again, it stays away
 #   remove  uninstalled, keeping the data, while the app runs with its crash
 #           report up: it saves and quits before it goes. The report takes
 #           the uninstaller's first request to close (installer-v3.iss
@@ -721,11 +724,23 @@ try {
     Say "start" $ok $(if ($ok) { $start } else { "running: $((Running).Count); log: '$start' $err" })
 
     # --- dragon -------------------------------------------------------------
+    if ([version]$From -ge [version]"3.6.0") {
+        Stop-App
+        Remove-Item "$data\edition.json", "$data\edition.json.bak", "$data\edition.json.tmp" -ErrorAction SilentlyContinue
+        Start-Process (AppExe)
+        $null = Wait-Until { (Running).Count -eq 1 } 20
+        Start-Sleep -Seconds 3   # its own log, not the last start's
+    }
     # It waits for somebody to be here: the mouse is moved, as a player's is.
     $came = Wait-Until { [CritterScreen]::Nudge(); (Log-Line "THANK-YOU DRAGON") -ne "" } 60
     Start-Sleep -Seconds 2
     $ed = Read-Json "$data\edition.json"
-    Say "dragon" ($came -and $null -ne $ed -and $ed.dragon_sent -eq $true) "the thank-you dragon came: $came; edition.json dragon_sent: $(if ($ed) { $ed.dragon_sent } else { 'missing' })"
+    Stop-App
+    Start-Process (AppExe)
+    $null = Wait-Until { (Running).Count -eq 1 } 20
+    Start-Sleep -Seconds 3
+    $again = Wait-Until { [CritterScreen]::Nudge(); (Log-Line "THANK-YOU DRAGON") -ne "" } 25   # it sets out after ten
+    Say "dragon" ($came -and $null -ne $ed -and $ed.dragon_sent -eq $true -and -not $again) "the thank-you dragon came: $came; edition.json dragon_sent: $(if ($ed) { $ed.dragon_sent } else { 'missing' }); came again at the next start: $again"
 
     # --- founder ------------------------------------------------------------
     $ed = Read-Json "$data\edition.json"
