@@ -80,6 +80,7 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 Type: files; Name: "{app}\{#MyAppExeName}"
 Type: files; Name: "{app}\critter_native.*.dll"
 Type: files; Name: "{app}\THIRD-PARTY-NOTICES.txt"
+Type: files; Name: "{app}\is-*.old"
 Type: filesandordirs; Name: "{app}\new"
 ; v2.0's optional desktop shortcut, which the new uninstall log no longer lists.
 Type: files; Name: "{autodesktop}\{#MyAppName}.lnk"
@@ -90,6 +91,7 @@ Type: files; Name: "{autodesktop}\{#MyAppName}.lnk"
 Type: filesandordirs; Name: "{app}\new"
 Type: filesandordirs; Name: "{app}\update-backup"
 Type: files; Name: "{app}\is-*.tmp"
+Type: files; Name: "{app}\is-*.old"
 
 [Files]
 ; Files only, no folders: TakeOver moves nothing else. The last entry calls it,
@@ -231,9 +233,16 @@ begin
   From := ExpandConstant('{app}\new\') + Name;
   Into := ExpandConstant('{app}\') + Name;
   if Transaction <> 0 then
-    Result := MoveFileTransacted(From, Into, 0, 0, 1, Transaction)   // 1: replace
+  begin
+    Result := MoveFileTransacted(From, Into, 0, 0, 1, Transaction);   // 1: replace
+    // Windows replaces no file of a running program, and the game may be open
+    // for another user who is signed in. It does let the old file step aside.
+    if not Result then
+      if MoveFileTransacted(Into, GenerateUniqueName(ExpandConstant('{app}'), '.old'), 0, 0, 0, Transaction) then
+        Result := MoveFileTransacted(From, Into, 0, 0, 0, Transaction);
+  end
   else
-    Result := MoveFileEx(From, Into, 1 or 8);                        // 8: write through
+    Result := MoveFileEx(From, Into, 1 or 8);                         // 8: write through
   if not Result then
     Log('Could not replace ' + Name + ': ' + SysErrorMessage(DLLGetLastError));
 end;
@@ -330,6 +339,8 @@ begin
     Done := Swap(Names, Tries <= 10);
   end;
   RemoveDir(ExpandConstant('{app}\new'));
+  // One that still runs stays, and goes with the next install.
+  DelTree(ExpandConstant('{app}\is-*.old'), False, True, False);
   // v2.0 was a PyInstaller build: its runtime folder is not part of v3.
   DelTree(ExpandConstant('{app}\_internal'), True, True, True);
 end;
@@ -337,6 +348,8 @@ end;
 // Runs when the new files are all in {app}\new.
 procedure TakeOver();
 begin
+  // From here a Cancel would take back only half of it.
+  WizardForm.CancelButton.Enabled := False;
   try
     ReplaceOld();
   except
