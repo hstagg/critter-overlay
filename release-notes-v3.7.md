@@ -94,6 +94,8 @@ And for everybody:
 - **The icon by the clock comes back.** If Windows Explorer crashed or
   restarted, the icon was gone until you started the app again. It now comes
   back by itself, within about half a minute.
+- **An update cut short no longer leaves you without the app.** A power cut at
+  the wrong moment could.
 - **The menu by the clock closes when you click somewhere else.** Opened from
   behind the taskbar's little arrow, it stayed up. A note now stands beside
   the menu, not on top of it.
