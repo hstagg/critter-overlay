@@ -251,3 +251,11 @@ would click. Anything it gets wrong is a fault, because players skip tips.
 The look of a finished critter, a finished clip, a finished page. A change to
 the economy's numbers. Adding a dependency (GodotSteam included). Anything
 published or released. Everything else: decide, build, mark it, show it.
+
+## 10. New in the release steps
+
+From 3.7 on, every release builds the native DLL afresh: run `release.ps1`
+without `-SkipNative`. The source in `native/` has changed since 3.6.0, and
+`build-v3.ps1` refuses a DLL that was built from any other source than the one
+beside it. The build needs SCons and godot-cpp on the releasing PC
+(`native/README.md`).
