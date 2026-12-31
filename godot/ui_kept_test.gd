@@ -795,6 +795,15 @@ func _initialize() -> void:
 				"button: Hearts", "switch: Kitten pop sound", "button: Play kitten sound", "button: Reset kitten", "button: Dress up", "button: Call a kitten"]:
 			check(needs in names_here, "the kitten's page has " + needs)
 		check(not "slider: Size" in names_here and not "slider: Opacity" in names_here, "and nothing that is every critter's")
+		w.selected_species = "unicorn"
+		w.go("critter")
+		await process_frame
+		names_here = controls(w._body, []).map(func(b): return name_of(b, w._body))
+		check("switch: Unicorn visits your desk" in names_here and "slider: Speed" in names_here
+			and names_here.filter(func(n): return "How often it visits" in n).is_empty(), "a Legendary visitor's page has no How often it visits, which would do nothing: %s" % [names_here])
+		w.selected_species = "kitten"
+		w.go("critter")
+		await process_frame
 		await process_frame
 		button("Dress up").pressed.emit()
 		check(w.page == "shop" and w.selected_species == "kitten", "Dress up opens the Shop on that critter: %s, %s" % [w.page, w.selected_species])

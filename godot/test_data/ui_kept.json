@@ -434,51 +434,43 @@
 		],
 		"choice: How often it visits = Constant": [
 			"species.duckling.visits",
-			"species.golden_kitten.visits",
 			"species.hedgehog.visits",
 			"species.kitten.visits",
 			"species.otter.visits",
 			"species.panda.visits",
 			"species.rabbit.visits",
 			"species.squirrel.visits",
-			"species.turtle.visits",
-			"species.unicorn.visits"
+			"species.turtle.visits"
 		],
 		"choice: How often it visits = Normal": [
 			"species.duckling.visits",
-			"species.golden_kitten.visits",
 			"species.hedgehog.visits",
 			"species.kitten.visits",
 			"species.otter.visits",
 			"species.panda.visits",
 			"species.rabbit.visits",
 			"species.squirrel.visits",
-			"species.turtle.visits",
-			"species.unicorn.visits"
+			"species.turtle.visits"
 		],
 		"choice: How often it visits = Often": [
 			"species.duckling.visits",
-			"species.golden_kitten.visits",
 			"species.hedgehog.visits",
 			"species.kitten.visits",
 			"species.otter.visits",
 			"species.panda.visits",
 			"species.rabbit.visits",
 			"species.squirrel.visits",
-			"species.turtle.visits",
-			"species.unicorn.visits"
+			"species.turtle.visits"
 		],
 		"choice: How often it visits = Seldom": [
 			"species.duckling.visits",
-			"species.golden_kitten.visits",
 			"species.hedgehog.visits",
 			"species.kitten.visits",
 			"species.otter.visits",
 			"species.panda.visits",
 			"species.rabbit.visits",
 			"species.squirrel.visits",
-			"species.turtle.visits",
-			"species.unicorn.visits"
+			"species.turtle.visits"
 		],
 		"choice: Rare sighting notes = Epic and up": [
 			"world.notes"

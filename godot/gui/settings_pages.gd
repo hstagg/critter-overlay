@@ -735,14 +735,17 @@ func _behaviour(sp: String) -> Control:
 	sound.add_child(K.toggle(row.sound, "%s pop sound" % name, func(on): set_value("species.%s.sound" % sp, on)))
 	var rows := [
 		K.row("Visits your desk", "At least one everyday critter stays on." if last else "Turn it off and no %s comes." % lower, visits),
-		K.row("How often it visits", "", K.seg(Settings.VISIT_NAMES, int(row.visits), func(i): set_value("species.%s.visits" % sp, i, true)),
-			"How often this species is picked when critters arrive."),
 		K.row("Speed", "", _stepped_row(speed, speed_val)),
 		K.row("Activity", "", _stepped_row(act, act_val),
 			"How often this critter stops to groom, stretch or nap. Wired hardly stops. Narcoleptic naps all the time."),
 		K.row("Trail", "", chips, "Only shows when rarity tiers are on."),
 		K.row("Pop sound", "", sound),
 	]
+	# Not for a Legendary visitor: luck brings one, and any that is switched on
+	# is as likely as the next (main.gd _spawn).
+	if not Species.is_special(sp):
+		rows.insert(1, K.row("How often it visits", "", K.seg(Settings.VISIT_NAMES, int(row.visits), func(i): set_value("species.%s.visits" % sp, i, true)),
+			"How often this species is picked when critters arrive."))
 	if S().tuning:
 		rows.append(_tier_range(sp, row, name))   # the admin build only
 	return K.card(rows)
