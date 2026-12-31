@@ -453,13 +453,20 @@ public class CritterScreen {
   // proportion, thinly all round the window (1% of its box: the 3.6.0 release
   // was stopped by it twice, 2026-12-31). A blank window adds the same to
   // whatever is behind it, and fills its box.
+  // A colour that is at its brightest now (255) could go no further, so by how
+  // much it changed is not known: it is CUT, and only the other two count.
+  // Over the blue wallpaper of Windows 10 a blank window was split into so many
+  // amounts of blue that none was seen. Two have to be known.
+  const int CUT = 256;
+  static int Change(byte was, byte now) { return now == 255 ? CUT : now - was; }
   public static int[] Patch(byte[] first, byte[] buf, int w, int h, int over) {
     var counts = new Dictionary<int, int>();
     for (int y = 0; y < h; y += 2) {
       int o = y * w * 4;
       for (int x = 0; x < w; x += 2, o += 8) {
-        int db = buf[o] - first[o], dg = buf[o + 1] - first[o + 1], dr = buf[o + 2] - first[o + 2];
-        if (Math.Abs(db) < 8 && Math.Abs(dg) < 8 && Math.Abs(dr) < 8) continue;   // too little to see
+        if (Math.Abs(buf[o] - first[o]) < 8 && Math.Abs(buf[o + 1] - first[o + 1]) < 8 && Math.Abs(buf[o + 2] - first[o + 2]) < 8) continue;   // too little to see
+        int db = Change(first[o], buf[o]), dg = Change(first[o + 1], buf[o + 1]), dr = Change(first[o + 2], buf[o + 2]);
+        if ((db == CUT ? 1 : 0) + (dg == CUT ? 1 : 0) + (dr == CUT ? 1 : 0) > 1) continue;
         int key = ((dr + 255) << 18) | ((dg + 255) << 9) | (db + 255);
         int c; counts.TryGetValue(key, out c); counts[key] = c + 1;
       }
@@ -470,22 +477,23 @@ public class CritterScreen {
     for (int i = 0; i < Math.Min(most.Count, 5); i++) {
       int pixels = most[i].Value * 4;
       if (pixels <= over) return null;
-      int r = (most[i].Key >> 18) - 255, g = ((most[i].Key >> 9) & 511) - 255, b = (most[i].Key & 511) - 255;
-      behind.Clear();
+      int r = ((most[i].Key >> 18) & 511) - 255, g = ((most[i].Key >> 9) & 511) - 255, b = (most[i].Key & 511) - 255;
+      int kr = r == CUT ? 0 : 1, kg = g == CUT ? 0 : 1, kb = b == CUT ? 0 : 1;      // known: 1
       int x0 = w, y0 = h, x1 = 0, y1 = 0; double sr = 0, sg = 0, sb = 0;
+      behind.Clear();
       for (int y = 0; y < h; y += 2) {
         int o = y * w * 4;
         for (int x = 0; x < w; x += 2, o += 8) {
-          if (buf[o] - first[o] != b || buf[o + 1] - first[o + 1] != g || buf[o + 2] - first[o + 2] != r) continue;
-          sb += first[o]; sg += first[o + 1]; sr += first[o + 2];
-          behind.Add(first[o] | (first[o + 1] << 8) | (first[o + 2] << 16));
+          if (Change(first[o], buf[o]) != b || Change(first[o + 1], buf[o + 1]) != g || Change(first[o + 2], buf[o + 2]) != r) continue;
+          sb += kb * first[o]; sg += kg * first[o + 1]; sr += kr * first[o + 2];
+          behind.Add(kb * first[o] | (kg * first[o + 1] << 8) | (kr * first[o + 2] << 16));
           x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y);
         }
       }
       if (behind.Count < 64) continue;
       int bw = x1 - x0 + 2, bh = y1 - y0 + 2, n = most[i].Value;
-      double k = n * (r + g + b) / Math.Max(1.0, sr + sg + sb);      // the share of what is behind it
-      bool inProportion = Math.Abs(r - k * sr / n) < 1 && Math.Abs(g - k * sg / n) < 1 && Math.Abs(b - k * sb / n) < 1;
+      double k = n * (kr * r + kg * g + kb * b) / Math.Max(1.0, sr + sg + sb);      // the share of what is behind it
+      bool inProportion = Math.Abs(kr * r - k * sr / n) < 1 && Math.Abs(kg * g - k * sg / n) < 1 && Math.Abs(kb * b - k * sb / n) < 1;
       if (inProportion && pixels < 0.05 * bw * bh) { Shadow = Math.Max(Shadow, pixels); continue; }
       return new int[] { pixels, r, g, b, x0, y0, bw, bh };
     }
