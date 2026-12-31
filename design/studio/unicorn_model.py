@@ -319,9 +319,10 @@ def _nose(cv, f, look, head):
     up = (C @ f.R[:, 1])[:2]
     up = up / max(1e-6, np.hypot(*up))
     across = np.array([up[1], -up[0]]) * max(0.45, min(1.0, wide))
-    if n > -0.35:
-        cv.fill([q + across * x + up * y for x, y in NOSE], '#E5718F', only=head)
-        cv.fill([q + across * (1.5 * math.cos(a) - 2.0) + up * (0.8 * math.sin(a) + 1.4) for a in np.linspace(0, 2 * math.pi, 15)[:-1]], '#FFFFFF', only=head)
+    def nose():
+        if n > -0.35:
+            cv.fill([q + across * x + up * y for x, y in NOSE], '#E5718F', only=head)
+            cv.fill([q + across * (1.5 * math.cos(a) - 2.0) + up * (0.8 * math.sin(a) + 1.4) for a in np.linspace(0, 2 * math.pi, 15)[:-1]], '#FFFFFF', only=head)
     gape = f.gape
     if f.lick > 0.04 and gape < 0.3:                                     # licking: out past its lip, under its nose, with its mouth shut (a laugh has a tongue of its own)
         a, b = math.radians(-22), f.lick
@@ -336,7 +337,7 @@ def _nose(cv, f, look, head):
         line = [p for p, n in line if n > -0.05]
         if len(line) > 1:
             cv.stroke(line, 3.0, look.ink, only=head)
-        return
+        return nose()
     o, g = gape, f.grin                                                  # the kit's open mouth, but side-on it opens where the smile is, not on the edge of its lip
     m, ring, tongue = on(near * 44, -14)[0], [], []
     for a in np.linspace(0, 2 * math.pi, 25)[:-1]:
@@ -351,6 +352,7 @@ def _nose(cv, f, look, head):
     cv.fill(ring, '#8C3F45', only=head)
     cv.fill(put(tongue), '#F08C8C', only=head)
     cv.stroke(np.vstack([ring, ring[:1]]), 2.6, look.ink, only=head)
+    nose()                                                               # last: its head right down in a sneeze, its open mouth was painted over it
 
 
 def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):

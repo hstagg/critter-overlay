@@ -87,6 +87,7 @@ clip('nap', rest(NAP, 3.6, breathe(3.6, 1, 2.6, 2.2), lambda t: dict(ear_r=-14 *
 # --- walking ----------------------------------------------------------------------------------------------------------------
 WALK_T, STRIDE, DUTY = 0.6, 52.0, 0.6                              # 49 px a second at real size; the game asks for 38 to 62
 SPEED = STRIDE / DUTY / WALK_T
+ROLL, TOE = 0.2, 14.0                                              # how much of the swing the hind toes stay down for, and how far ahead of the foot's place they are
 ORDER = dict(bl=0.0, fl=0.73, br=0.5, fr=0.23)                     # how far on each is: near hind, near fore, far hind, far fore, as a cat goes
 
 
@@ -102,6 +103,16 @@ def walk(t, yaw=90.0, hyaw=32.0):
             e = v * v * (3 - 2 * v)
             p[n] = (x, (13 if n[0] == 'f' else 10) * math.sin(math.pi * v) ** 0.9, mid + STRIDE * (e - 0.5))
             p[n + '_p'] = -34 * math.sin(math.pi * min(1, v * 1.6)) + 16 * math.sin(math.pi * max(0, v - 0.45) / 0.55)
+            if n[0] == 'b':                                               # it pushes off over its toes: they stay where they are till the paw is up, and then it swings
+                th, go = math.radians(max(0.0, -p[n + '_p'])), SPEED * WALK_T * (1 - DUTY)
+                off = lambda v, th: mid - STRIDE / 2 - go * v + TOE * (1 - math.cos(th))
+                y, z = TOE * math.sin(th), off(v, th)
+                if v > ROLL:
+                    w = (v - ROLL) / (1 - ROLL)
+                    z0 = off(ROLL, math.radians(34 * math.sin(math.pi * 1.6 * ROLL)))
+                    z = z0 + (mid + STRIDE / 2 - z0) * w * w * (3 - 2 * w) - go * (1 - ROLL) * w * (1 - w) ** 2
+                    y += 7 * math.sin(math.pi * w) ** 0.9
+                p[n] = (x, y, z)
     s, c, two = math.sin(TAU * u), math.cos(TAU * u), math.sin(2 * TAU * u + 0.7)
     p['hip'] = (1.8 * s, 62 + 1.5 * two, -32)
     p['chest'] = (-1.6 * s, 64 - 1.5 * two, 30)
