@@ -143,7 +143,7 @@ def shaken(t):
         for i in range(n):
             sd, q = (1 if (i + SWINGS.index((at, n, big))) % 2 else -1), t - at - 0.012 * i
             low = r.uniform(0, 1)
-            x, y0, vx, vy, s = sd * (44 + 8 * low), 128 - 74 * low, sd * r.uniform(150, 330) * big, r.uniform(120, 330) * big, r.uniform(4.6, 7.6) * (0.8 + 0.2 * big)
+            x, y0, vx, vy, s = sd * (66 - 16 * low), 128 - 74 * low, sd * r.uniform(150, 330) * big, r.uniform(120, 330) * big, r.uniform(4.6, 7.6) * (0.8 + 0.2 * big)
             y = y0 + vy * q - 980 * q * q
             if q > 0 and y > 0:
                 out.append(((x + vx * q, y, r.uniform(-10, 30)), (vx, vy - 1960 * q), s))
@@ -223,7 +223,7 @@ def _bowl(front):
         for k in range(5):
             a = math.pi * (k + 0.5 + 0.34 * (lay - 0.5)) / 5
             c = math.cos(a)
-            m = v3(NEST_AT - 126 * c, 6 + 9.5 * lay * ((0.45 if front else 0.7) + 0.9 * abs(c)) + 15 * abs(c) ** 3, (46 if front else -34) * math.sin(a))
+            m = v3(NEST_AT - 126 * c, 6 + 9.5 * lay * ((0.1 if front else 0.7) + (0.6 if front else 0.9) * abs(c)) + 15 * abs(c) ** 3, (46 if front else -34) * math.sin(a))
             d = v3(math.sin(a) * 31 + 4, 9 * -c * (1 if lay else 0.5), sd * c * 9) * r.uniform(0.92, 1.18)
             rows.append((m, d + v3(0, r.uniform(-2, 2), 0), 'stick' if (2 * k + lay) % 5 in (0, 3) else 'straw', front))
     return rows
