@@ -2,14 +2,16 @@
 
 Stills in order cannot show it: a paw that is at the nose in one picture and at the eye in the next looks right in both. So this follows the
 paws, the nose, the ears and the tip of the tail from each picture to the next, as the viewer sees them, and measures how far each goes in one
-step, against its own size. Nothing is drawn, so it takes seconds, for any critter drawn with kit.py. How far the game carries the whole critter
+step. Nothing is drawn, so it takes seconds, for any critter drawn with kit.py. How far the game carries the whole critter
 does not count: that goes on between pictures.
 
 A step is a fault where it is more than STEP and the picture was held for longer than one tick (1/30 s): there a picture in between can be drawn.
 Name the time in the clip's `fast` and it is. At 30 pictures a second nothing more can be done but to slow the move itself, so those are only
 told, under `quick`, for whoever looks at it.
 
-    --all    every clip of the module (otherwise those named)
+It does not know what is out of sight, under water or behind the body: look at the pictures before mending. A tail in several parts is followed
+roughly.
+
     --list   every clip's worst step, not only the faults
     --fast   for each fault, the times to name in the clip's `fast`
 """
@@ -22,7 +24,7 @@ import kit as K
 import numpy as np
 from transition import is_leg
 
-STEP = 12.0                       # units
+STEP = 5.4                        # pixels at real size. Tried 31 December: at 4.5 to 5.5 nobody noticed (the otter's sneeze); from 10 a judge saw a jump (its wash)
 
 
 def points(s):
@@ -52,7 +54,7 @@ def steps(m, name):
     out = []
     for i in range(len(ps) - (not c.loop)):
         a, b = ps[i], ps[(i + 1) % len(ps)]
-        d, n = max(((float(np.linalg.norm(b[n] - a[n])), n) for n in a if n in b), default=(0.0, 'a ball'))
+        d, n = max(((float(np.linalg.norm(b[n] - a[n])) * K.PX, n) for n in a if n in b), default=(0.0, 'a ball'))
         out.append((d, n, i, ts[i], c.ticks[i]))
     return out
 
@@ -86,7 +88,7 @@ def main(args):
                     else:
                         runs.append([max(0.0, t - 0.01), t1])
                 print('    fast', [(round(p, 2), round(q, 2)) for p, q in runs])
-    print(f'{mod}: {len(rows)} clips, {len(bad)} with a step over {STEP:.0f} on a picture held longer than a tick')
+    print(f'{mod}: {len(rows)} clips, {len(bad)} with a step over {STEP} pixels on a picture held longer than a tick')
 
 
 if __name__ == '__main__':
