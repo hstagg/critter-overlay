@@ -362,7 +362,8 @@ On a PC with both copies:
   the copy that was there. Fixed in 3.7 (the developer's go, 31 December). The
   Steam copy asks a running itch copy to save and quit, waits for it, then
   starts on what it saved.
-  - Any public release answers the request; it needs no update.
+  - Every public v3 release answers the request; it needs no update. v2.0,
+    the old Python app, isn't asked, and runs beside the Steam copy.
   - The itch copy is never ended by force. If it hasn't gone after ten
     seconds, pressing Play opens its Settings, as before. That is also what
     happens if the itch copy runs as administrator, which Windows lets no
