@@ -14,6 +14,12 @@
 //   hide_from_taskbar(hwnd) no taskbar button for that window
 //   show_in_taskbar(hwnd)   a taskbar button for an owned window (Settings)
 //   single_instance(name)   false if another copy is already running
+//   close_other_copies(ms)  copies of the game that run from another folder
+//                           than this one (the itch copy, for the Steam one)
+//                           are asked to save and quit, once a second, and
+//                           waited for, at most that long; never by force. 0
+//                           there was none, else how many went; -1 one is
+//                           still there
 //   set_launch_at_startup / is_launch_at_startup   HKCU Run entry
 //   user_busy()             true while a full-screen app, game or
 //                           presentation has the screen (Windows' own
@@ -99,6 +105,7 @@ public:
 	bool hide_from_taskbar(int64_t hwnd);
 	bool show_in_taskbar(int64_t hwnd);
 	bool single_instance(const String &name);
+	int close_other_copies(int wait_ms);
 	bool set_launch_at_startup(bool enabled, const String &exe_path, const String &args);
 	bool is_launch_at_startup() const;
 	String startup_command() const;

@@ -304,6 +304,28 @@ func pay_spawn() -> bool:
 	return true
 
 
+const NEW_FACES := 4
+
+func new_faces(weights: Dictionary) -> Dictionary:
+	# Who may come next, of these: until NEW_FACES everyday kinds have been
+	# met, only the ones that have not. By plain luck a new player got three
+	# turtles in fifteen minutes, and took that for the whole game. How rare
+	# each one is was rolled before this and is left alone. With the Seen Log
+	# off nobody knows who has been, so it is luck again.
+	if not seen_log_enabled:
+		return weights
+	var met := {}
+	for key in collection:
+		var sp: String = str(key).get_slice(":", 0)
+		if Species.DATA.has(sp) and not Species.is_special(sp):
+			met[sp] = true
+	var fresh := {}
+	for sp in weights:
+		if not met.has(sp):
+			fresh[sp] = weights[sp]
+	return weights if met.size() >= NEW_FACES or fresh.is_empty() else fresh
+
+
 func pick_species(tier: String, weights: Dictionary) -> String:
 	# Which species arrives, once its tier is rolled (rule 3): a Common
 	# follows each species' "visits" weight; a Rare or better is any of them,

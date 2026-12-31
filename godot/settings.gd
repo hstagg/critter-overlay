@@ -18,7 +18,7 @@ const SAVE_DELAY := 0.6
 const SPEEDS := [0.10, 0.30, 1.0, 2.5, 5.0, 12.0]
 const SPEED_NAMES := ["snail", "slow", "average", "fast", "rapid", "supersonic"]
 const ACTIVITY := [0.17, 0.44, 1.0, 2.5, 5.6, 13.9]      # v2.0 idle rates over "normal"
-const ACTIVITY_NAMES := ["wired", "active", "normal", "lazy", "sleepy", "narcoleptic"]
+const ACTIVITY_NAMES := ["wired", "active", "normal", "lazy", "sleepy", "dormouse"]
 const VISITS := [0.1, 1.0, 3.0, 5.0]
 const VISIT_NAMES := ["Seldom", "Normal", "Often", "Constant"]
 const TRAILS := ["none", "dots", "stars", "sparkles", "bubbles", "glitter", "hearts"]
@@ -50,7 +50,7 @@ const DEFAULTS := {
 		"notes": "rare",           # off | rare | epic | legendary
 		"rare_hour": true,
 		"rare_hour_start": 15,     # an hour; Rare Hour lasts an hour at 2x (economy.gd)
-		"on_desktop": false,       # Stay on the desktop: behind every app window (native layer; main.gd)
+		"on_desktop": false,       # Stay behind windows: behind every app window (native layer; main.gd)
 		"screen": -1,              # the screen critters live on: -1 the main one, else its number (screen_choice)
 	},
 	"sound": {"pops": true, "volume": 50, "device": "Default"},   # device: an output by name, or Windows' default
@@ -61,6 +61,7 @@ const DEFAULTS := {
 		"detail": "detailed",      # detailed | simple
 		"seen_log": true,
 		"onboarded": false,
+		"redrawn_told": false,     # the note that everyone has been redrawn has been shown (main.gd _after_update)
 		"updates": "download",     # off | tell | download (and tell)
 		"update_checked": 0,       # unix time of the last automatic check
 		"update_dismissed": "",    # a version the user closed the note for
@@ -269,10 +270,12 @@ func reset_all_species() -> void:
 
 func reset_all() -> void:
 	# Everything back to how it started. The Collection is the economy's and
-	# is kept; so is having seen the welcome.
+	# is kept; so is having seen the welcome, and the note about the redrawing.
 	var onboarded: bool = data.get("system", {}).get("onboarded", false)
+	var told: bool = data.get("system", {}).get("redrawn_told", false)
 	data = DEFAULTS.duplicate(true)
 	data["system"]["onboarded"] = onboarded
+	data["system"]["redrawn_told"] = told
 	save()
 	changed.emit("")
 
@@ -285,7 +288,7 @@ func start_over() -> void:
 		DirAccess.copy_absolute(path, path + ".before-start-over")
 	var sys = data.get("system", {})
 	var keep := {}
-	for k in ["from_v2", "v2_seen_done", "v2_custom_noted"]:
+	for k in ["from_v2", "v2_seen_done", "v2_custom_noted", "redrawn_told"]:
 		if typeof(sys) == TYPE_DICTIONARY and sys.has(k):
 			keep[k] = sys[k]
 	data = DEFAULTS.duplicate(true)

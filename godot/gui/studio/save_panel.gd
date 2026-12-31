@@ -178,7 +178,7 @@ func build() -> Control:
 	v.custom_minimum_size.x = 520
 	var head := K.vbox(4)
 	head.add_child(UI.label("Save your changes" if st.editing_id != "" else "Nearly ready", 24, c.ink, 600, true))
-	head.add_child(UI.wrap("Give your critter a name and pick how it gets about. You can change all of this later on its page in My critters.", 13, c.ink2, 500))
+	head.add_child(UI.wrap("Give your critter a name and pick how it gets about. You can change all of this later on its page in Make your own.", 13, c.ink2, 500))
 	v.add_child(head)
 	var nr := K.hbox(10)
 	var count := UI.label("%d of %d" % [name.length(), MAX_NAME], 12, c.ink3, 700)

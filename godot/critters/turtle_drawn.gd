@@ -1,4 +1,4 @@
-extends "res://critters/drawn.gd"
+extends "res://critters/sword_drawn.gd"
 ## The turtle, drawn: design/studio/turtle_*.py. The sprout and the hatchling have a shape of their own, so each has a folder of its own:
 ## art/drawn/turtle, turtle_sprout and turtle_hatchling.
 

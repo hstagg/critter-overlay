@@ -11,6 +11,9 @@
 ##
 ## The second copy also puts the running copy's log back as it was
 ## (put_log_back): Godot had cut it short before any of this code ran.
+##
+## The Steam copy does not leave to a copy from elsewhere (itch's): that one
+## goes, and it starts (take_over).
 extends RefCounted
 
 const NOTE := "user://second-launch"
@@ -43,6 +46,25 @@ static func answered(mark: String, path := NOTE, wait_ms := 2000) -> bool:
 		if not FileAccess.file_exists(path):
 			return true
 	return false
+
+
+static func take_over(native: Object, dir: String, wait_ms := 10000) -> int:
+	# From the Steam copy, before it has read a save: an itch copy that is
+	# running is asked to save and quit, and waited for. Without this, someone
+	# who pressed Play on Steam got that copy's Settings: the free edition's,
+	# just after paying. One that has not gone in time is never ended by
+	# force: the lock then sends this copy away, as it does any second one.
+	var closed: int = native.close_other_copies(wait_ms)
+	if closed > 0:
+		# godot.log is this copy's now, but the other was still writing it,
+		# further down (put_log_back): what it wrote as it left lies past a
+		# gap of zero bytes, and would end up after this copy's lines.
+		var gap := FileAccess.get_file_as_bytes(dir.path_join(LOG)).find(0)
+		var f := FileAccess.open(dir.path_join(LOG), FileAccess.READ_WRITE) if gap >= 0 else null
+		if f != null:
+			f.resize(gap)
+			f.close()
+	return closed
 
 
 static func put_log_back(dir: String) -> bool:

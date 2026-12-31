@@ -269,8 +269,36 @@ func run(action: String, chosen := "kitten") -> void:
 			screen_next()
 		"early_gift":
 			early_gift()
+		"first_two":
+			first_two()
+		"first_pop":
+			first_pop()
+		"empty_desk":
+			empty_desk()
+		"new_faces":
+			new_faces()
+		"aside":
+			for sp in ["kitten", "panda", "dragon"]:
+				var h = main._spawn("roam", "sit", main.area.get_center() + Vector2(randf_range(-300.0, 300.0), 150.0), sp, "legendary" if sp == "dragon" else "common", "", "")
+				if h != null:
+					h.stay_left = 180.0
+			main.open_settings("home")
+		"updated":
+			main.say_updated(main.VERSION, false)
+			main.say_updated(main.VERSION, true)
+			now_playing = "The note after an update: the everyday one, and the one with the redrawn critters"
+		"notes_wait":
+			now_playing = "In five seconds three notes are waiting. Go to another app now"
+			await main.get_tree().create_timer(5.0).timeout
+			main._on_gift(0, 15, "")
+			main._on_early_gift(0, 1500)
+			main._on_rare_hour(true)
+		"newcomer":
+			newcomer()
 		"present":
 			present()
+		"card_met":
+			card_met()
 		"climb":
 			climb(chosen)
 			climb(chosen, true)
@@ -278,6 +306,10 @@ func run(action: String, chosen := "kitten") -> void:
 			if main.hosts.size() < 2:
 				spawn("kitten", "common", "", "", 2, "sit")
 			get_tree().create_timer(1.0).timeout.connect(func(): throw())
+		"put":
+			spawn(chosen, "common", "", "", 2, "sit")
+			await get_tree().create_timer(1.0).timeout
+			put_one()
 		"tickle":
 			if main.hosts.is_empty():
 				spawn(chosen, "common", "", "", 1, "sit")
@@ -495,6 +527,73 @@ func toasts() -> void:
 	main._run_toast_demo()
 
 
+func new_faces() -> void:
+	# Who a brand-new player's first six visitors would be, by the game's own
+	# pick, on a stand-in save: the first four are four different kinds.
+	var e: Node = preload("res://economy.gd").new()
+	e.save_path = "user://admin_stand_in.json"   # never written: nothing here saves
+	var came := []
+	for i in 6:
+		var sp: String = e.pick_species("common", e.new_faces(main._species_weights()))
+		e.record_sighting(sp, "common")
+		came.append(preload("res://gui/collection.gd").species_name(sp).to_lower())
+	e.free()
+	now_playing = "A new player's first six: %s" % ", ".join(came)
+	print("ADMIN ", now_playing)
+
+
+func newcomer() -> void:
+	# What someone in their first hour is told: the first two pops, an empty
+	# desk and the first of an everyday critter. Said here whoever you are.
+	main.tell_pop("kitten")
+	main.tell_pop("kitten", true)
+	main.tell_empty()
+	var t: Array = main.sighting_text("rabbit", "common", true, false, true, 1)
+	main.toasts.show_sighting("rabbit", "common", t[0], t[1], t[2])
+	now_playing = "What a new player is told"
+
+
+func first_two() -> void:
+	# The start of a new player's first session, whoever you are.
+	clear_all()
+	var n: int = main.hosts.size()
+	if main._first_critters(true) == 0:   # you have met them: as if you hadn't
+		var kept := []
+		for h in main.hosts.slice(n):
+			var t: Array = main.sighting_text(h.species, h.tier, true, false, true, 1, main.economy.odds, h.version)
+			kept.append([h.tier, h, func(): main.toasts.show_sighting(h.species, h.tier, t[0], t[1], t[2], h.version, main._variant_of(h))])
+		main._greet(kept)
+	now_playing = "The first two, and then their note"
+
+
+func first_pop() -> void:
+	# A new player's first pop, whoever you are: the critter nearest the middle
+	# goes, and comes straight back.
+	var c: Vector2 = main.area.get_center()
+	var live: Array = main.hosts.filter(func(h): return h.state == "live" and h.kind == "roam" and not h.leaving)
+	if live.is_empty():
+		live = spawn("kitten", "common", "", "", 1, "sit")
+	live.sort_custom(func(a, b): return a.feet_on_screen().distance_to(c) < b.feet_on_screen().distance_to(c))
+	main.pops += 1   # so that the real first pop's rule does not run as well
+	live[0].pop()
+	main.tell_pop(live[0].species, false, live[0].tier, live[0].version, main._variant_of(live[0]))
+	main.come_back(live[0])
+	now_playing = "A new player's first pop"
+
+
+func empty_desk() -> void:
+	# A new player's empty desk, whoever you are: everybody goes, the note, and
+	# the next one in a minute.
+	hold = false   # or nobody could come at all
+	if main.hosts.is_empty():
+		main._first_critters()   # somebody to go, and a next visit to bring forward (--admin-run starts with neither)
+	clear_all()
+	main.empties_told = 2   # so that the real rule does not run as well
+	main._next_sooner()
+	main.tell_empty()
+	now_playing = "A new player's empty desk: the next one comes in a minute, and the one after it after the usual wait"
+
+
 func early_gift() -> void:
 	# The next early gift now (Economy.EARLY_GIFTS, D32): its note, and the
 	# berries in the tray and the Shop. Once all four are paid, the ladder
@@ -516,10 +615,10 @@ func early_gift() -> void:
 
 
 func desktop_check() -> void:
-	# Stay on the desktop: switched on with critters out, then asks Windows
+	# Stay behind windows: switched on with critters out, then asks Windows
 	# whether they are below this Settings window (an ordinary app window).
 	if not main.desktop_ok():
-		now_playing = "Stay on the desktop: the Windows helper is missing or too old"
+		now_playing = "Stay behind windows: the Windows helper is missing or too old"
 		return
 	if main.hosts.is_empty():
 		for i in 3:
@@ -528,12 +627,12 @@ func desktop_check() -> void:
 	await get_tree().create_timer(1.5).timeout
 	var sw = main.settings_win
 	if sw == null or not sw.visible:
-		now_playing = "Stay on the desktop: on"
+		now_playing = "Stay behind windows: on"
 		return
 	var hw := func(win: Window) -> int: return DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id())
 	var mine: int = main.native.window_z(hw.call(sw))
 	var below: int = main.hosts.filter(func(h): return main.native.window_z(hw.call(h.win)) > mine).size()
-	now_playing = "Stay on the desktop: on; %d of %d critters behind this window. Turn it off in Settings > World or the tray." % [below, main.hosts.size()]
+	now_playing = "Stay behind windows: on; %d of %d critters behind this window. Turn it off in Settings > World or the tray." % [below, main.hosts.size()]
 	print("ADMIN ", now_playing)
 
 
@@ -630,6 +729,9 @@ func book(which: String, arg := "") -> void:
 				eco.record_page("move:nap", [Book.cast_key(sp, "common")], 0)
 			eco.record_page("move:sit_and_look", [Book.cast_key("hedgehog", "epic")], Book.POINTS.epic)
 			arg = "move:nap"
+		"way":
+			main.open_settings("critter", "kitten")   # nothing written: its card leads into the Book
+			return
 	main.open_settings("book", arg)
 
 
@@ -685,6 +787,14 @@ func throw() -> void:
 	a.foot = a.feet_on_screen()
 	var to: Vector2 = live[1].body_centre() if live.size() > 1 else main.area.get_center() + Vector2(randf_range(-400, 400), -300)
 	a.launch((to - a.body_centre()).normalized() * 1400.0)
+
+
+func put_one() -> void:
+	# As if the player had carried one to near the right edge and put it down there (host.gd "Where you put it").
+	var live: Array = main.hosts.filter(func(h): return h.state == "live" and h.kind == "roam")
+	if not live.is_empty():
+		live[-1].put = main.area.position + main.area.size * Vector2(0.9, 0.55)
+		now_playing = "The %s has a place of its own near the right edge" % live[-1].species
 
 
 func tickle_all() -> void:
@@ -770,7 +880,7 @@ func carry_test() -> void:
 			"import_method": "static_png" if spec[2] else "animated_gif", "procedural_animation": spec[2]}))
 		f.close()
 	var n := Customs.carry_over(root, {})
-	main.toasts.show_note(Icons.berry(40), "Admin", "v2.0 carry-over", "%d came over. Look in My critters and the Collection." % n)
+	main.toasts.show_note(Icons.berry(40), "Admin", "v2.0 carry-over", "%d came over. Look in Make your own and the Collection." % n)
 	main.open_settings("my_critters")
 
 
@@ -1352,6 +1462,21 @@ func later_code() -> void:
 	main.codes.grants = g
 	main.codes.refresh()
 	open_codes(TEST_CODES.full)
+
+
+func card_met() -> void:
+	# The Collection of somebody who has met a few critters only as rarer ones.
+	# The page reads a stand-in, which is never saved and goes with the page.
+	main.open_settings("collection")
+	var eco = main.economy.get_script().new()
+	for k in ["kitten:rare", "rabbit:epic", "otter:common", "otter:rare"]:
+		eco.collection[k] = {"first": 1, "count": 1}
+	for page in main.settings_win._body.find_children("*", "VBoxContainer", true, false):
+		if page.get_script() == load("res://gui/collection.gd") and not page.is_queued_for_deletion():
+			page.setup(eco)
+			page.tree_exited.connect(eco.free)
+			return
+	eco.free()
 
 
 func open_codes(text: String) -> void:
