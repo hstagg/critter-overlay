@@ -88,6 +88,7 @@ $steamExe = Join-Path $Kit "steam\CritterOverlay.exe"
 $old = Join-Path $Kit "CritterOverlaySetup-$From.exe"
 $new = Join-Path $Kit "CritterOverlaySetup-$Version.exe"
 $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+if (-not (Test-Path $runKey)) { $null = New-Item $runKey }   # a new account has none yet
 $script:failed = @()
 Set-Content $results "steam check of $Version, moving from the itch copy $From, $(Get-Date -Format s)"
 
