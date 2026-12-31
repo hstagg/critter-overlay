@@ -45,6 +45,7 @@ func _editor(c: Dictionary) -> Control:
 	var well := PanelContainer.new()
 	well.add_theme_stylebox_override("panel", K.box(c.track, 16))
 	well.custom_minimum_size = Vector2(PREVIEW_SIZE)
+	well.size_flags_vertical = Control.SIZE_SHRINK_BEGIN   # not as tall as the choices beside it, with the critter up in its corner
 	var view = CritterView.make(Customs.PREVIEW, PREVIEW_SIZE.x, PREVIEW_SIZE.y, PREVIEW_SCALE, "walk")
 	if view.critter != null:
 		# Walks to and fro inside the well.

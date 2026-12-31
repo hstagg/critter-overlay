@@ -25,6 +25,8 @@ param(
     [string]$Rows = "v2user,reinstall,uninstall,keepdata,deletedata,fresh,v2machine"   # comma list (powershell -File passes one string)
 )
 $ErrorActionPreference = "Continue"
+if ($V3 -notmatch "(\d+\.\d+\.\d+)") { throw "no version in the installer's name: $V3" }
+$version = $Matches[1]
 $results = Join-Path $Kit "results.txt"
 $v3Data = Join-Path $env:APPDATA "Critter Overlay"
 $v2Data = Join-Path $env:APPDATA "CritterOverlay"
@@ -128,7 +130,7 @@ foreach ($row in $Rows.Split(",").Trim()) {
             $closed = (Select-String $r3[1] -Pattern "v2.0 is running: closing it" -Quiet)
             $ver = (Get-Item (Join-Path $dir "CritterOverlay.exe")).VersionInfo.FileVersion
             $ok = $r2[0] -eq 0 -and $v2Up -and $r3[0] -eq 0 -and $closed -and $left -eq 0 -and $es.Count -eq 1 -and
-                $es[0].DisplayVersion -eq "3.0.0" -and -not (Test-Path (Join-Path $dir "_internal")) -and $ver -like "3.0.0*"
+                $es[0].DisplayVersion -eq $version -and -not (Test-Path (Join-Path $dir "_internal")) -and $ver -eq "$version.0"
             Say $row $ok ("v2 setup {0}, v2 ran {1}, v3 setup {2}, installer closed v2 {3}, left running {4}, entries {5} ({6}), _internal gone {7}, exe {8}, in {9}" -f
                 $r2[0], $v2Up, $r3[0], $closed, $left, $es.Count, (($es | % DisplayVersion) -join ","), (-not (Test-Path (Join-Path $dir "_internal"))), $ver, $dir)
             # v3's first real run imports v2.0's settings.
@@ -201,7 +203,7 @@ foreach ($row in $Rows.Split(",").Trim()) {
             $es = @(Entries)
             $ver = (Get-Item (Join-Path $dir "CritterOverlay.exe")).VersionInfo.FileVersion
             $ok = $r2[0] -eq 0 -and $v2Up -and $r3[0] -eq 0 -and (Running).Count -eq 0 -and $es.Count -eq 1 -and
-                $es[0].DisplayVersion -eq "3.0.0" -and $dir -like "*Program Files*" -and $ver -like "3.0.0*"
+                $es[0].DisplayVersion -eq $version -and $dir -like "*Program Files*" -and $ver -eq "$version.0"
             Say $row $ok ("v2 setup {0}, v2 ran {1}, v3 setup {2}, left running {3}, entries {4} ({5}), exe {6}, in {7}" -f
                 $r2[0], $v2Up, $r3[0], (Running).Count, $es.Count, (($es | % DisplayVersion) -join ","), $ver, $dir)
             Uninstall-All

@@ -21,6 +21,9 @@ const MAX_BYTES := 2 * 1024 * 1024
 const MAX_ELEMENTS := 4000
 const MAX_SHOWN := 10000             # with every <use> counted for all it repeats
 const MAX_DEEP := 200                # groups in groups, and a <use> of a <use>
+const BLURRED := 25                  # each blur on a shape counts for this many more: it takes that much longer
+
+const UNITS := {"in": 96.0, "cm": 37.8, "mm": 3.78, "pt": 1.34, "pc": 16.0}   # px in one
 
 const ELEMENTS := ["svg", "g", "path", "circle", "ellipse", "rect", "polygon", "polyline", "line",
 	"defs", "clipPath", "mask", "linearGradient", "radialGradient", "stop", "use", "style",
@@ -111,7 +114,7 @@ static func clean(text: String) -> Dictionary:
 static func parse(text: String) -> Dictionary:
 	# The whitelisted tree: {"root": node, "dropped": [...], "error": ""}.
 	# A node is {"tag", "attrs": {}, "kids": [], "text"}.
-	var out := {"root": null, "dropped": [], "error": ""}
+	var out := {"root": null, "dropped": [], "error": "", "shown": 0}
 	if text.to_utf8_buffer().size() > MAX_BYTES:
 		out.error = "That drawing is over 2 MB."
 		return out
@@ -137,7 +140,10 @@ static func parse(text: String) -> Dictionary:
 					if not empty:
 						skip += 1
 					continue
-				if not tag in ELEMENTS or (tag == "use" and not _inside(xml)):
+				# (A blur anywhere but straight in its filter, or anything else in one:
+				# Godot and this file could take it for different things.)
+				var astray: bool = not stack.is_empty() and (tag == "feGaussianBlur") != (stack[-1].tag == "filter")
+				if not tag in ELEMENTS or astray or (tag == "use" and not _inside(xml)):
 					if not tag in QUIET and quiet == 0:
 						var why: String = SAID.get(tag, "A part the game can't draw (<%s>) was left out." % tag)
 						if tag == "use":
@@ -153,6 +159,8 @@ static func parse(text: String) -> Dictionary:
 					out.error = "That drawing has over %d shapes." % MAX_ELEMENTS
 					return out
 				var node := {"tag": tag, "attrs": _attrs(xml, out.dropped, said), "kids": [], "text": "", "pair": not empty}
+				if not _is_frame(str(node.attrs.get("viewBox", ""))):
+					node.attrs.erase("viewBox")   # as Godot does with one it can't read
 				node["guide"] = tag == "g" and normalise(layer_name(node)) in ["guide", "guides"]
 				if node.guide and not empty:
 					quiet += 1
@@ -163,6 +171,10 @@ static func parse(text: String) -> Dictionary:
 						out.error = "That file isn't an SVG drawing."
 						return out
 					out.root = node
+					if not node.attrs.has("viewBox"):   # the template's: Godot would measure the shapes, however big
+						for side in [["width", "300"], ["height", "280"]]:
+							if _numbers(str(node.attrs.get(side[0], "%"))).is_empty() or "%" in str(node.attrs[side[0]]):
+								node.attrs[side[0]] = side[1]
 				else:
 					stack[-1].kids.append(node)
 				if not empty:
@@ -181,8 +193,12 @@ static func parse(text: String) -> Dictionary:
 					stack[-1].text += _safe_css(xml.get_node_data() if xml.get_node_type() == XMLParser.NODE_TEXT else xml.get_node_name())
 	if out.root == null and out.error == "":
 		out.error = "That file isn't an SVG drawing."
-	if out.root != null and _shown(out.root, ids, {}, 0) > MAX_SHOWN:
+	if out.root != null:
+		out.shown = _shown(out.root, ids, {}, 0)
+	if out.shown > MAX_SHOWN:
 		out.error = "That drawing repeats its shapes too often, or its groups are too deep."
+	elif out.root != null and text.contains("feGaussianBlur") and not _blur(out.root, ids, 1.0, _sheet_grows(out.root)) <= _sides(out.root)[0]:
+		out.error = "That drawing has a blur bigger than the drawing itself."
 	return out
 
 
@@ -195,6 +211,9 @@ static func _shown(n: Dictionary, ids: Dictionary, known: Dictionary, deep: int)
 	if deep > MAX_DEEP:
 		return MAX_SHOWN + 1
 	var sum := 1 + (str(n.attrs.get("d", "")).length() + str(n.attrs.get("points", "")).length()) / 1000
+	for name in _linked(n, ["filter"]):
+		for f in ids.get(name, []):
+			sum += BLURRED * maxi(1, f.kids.size())   # each blur in it is drawn
 	for k in n.kids:
 		sum += _shown(k, ids, known, deep + 1)
 		if sum > MAX_SHOWN:
@@ -210,16 +229,99 @@ static func _shown(n: Dictionary, ids: Dictionary, known: Dictionary, deep: int)
 
 static func _brings(n: Dictionary) -> Array:
 	# The names of what is drawn along with it.
-	var out := []
+	var out := _linked(n, ["mask", "clip-path"])
 	if n.tag == "use":
 		out.append(str(n.attrs.get("href", n.attrs.get("xlink:href", ""))).trim_prefix("#"))
+	return out
+
+
+static func _linked(n: Dictionary, kinds: Array) -> Array:
+	# The names its mask, clip path or filter gives, as an attribute or in its style.
+	var out := []
 	var says: Array = Array(str(n.attrs.get("style", "")).split(";"))
-	for k in ["mask", "clip-path"]:
+	for k in kinds:
 		says.append(k + ":" + str(n.attrs.get(k, "")))
 	for s in says:
-		if s.contains("#") and s.strip_edges().to_lower().split(":")[0].strip_edges() in ["mask", "clip-path"]:
+		if s.contains("#") and s.strip_edges().to_lower().split(":")[0].strip_edges() in kinds:
 			out.append(_name(s.get_slice("#", 1).get_slice(")", 0)))
 	return out
+
+
+static func _blur(n: Dictionary, ids: Dictionary, grown: float, sheet: bool) -> float:
+	# The strongest blur drawn, in the drawing's own units. Drawing one takes
+	# as long as it is strong: 8 seconds a shape for a million, and a group
+	# that makes its shapes 1,000 times bigger makes their blur so too. (Only
+	# called once _shown() has said there is an end to it.)
+	grown *= _grows(str(n.attrs.get("transform", "")) + " " + str(n.attrs.get("style", "")))
+	if is_nan(grown):
+		grown = INF
+	var most := 0.0
+	for name in _linked(n, ["filter"]):
+		for f in ids.get(name, []):
+			for k in f.kids:
+				var v := _numbers(str(k.attrs.get("stdDeviation", "0")))   # across, and down
+				if v.is_empty() or (sheet and v.max() > 0.0):
+					return INF
+				most = maxf(most, v.max() * grown if v.max() > 0.0 else 0.0)
+	for k in n.kids:
+		most = maxf(most, _blur(k, ids, grown, sheet))
+	for name in _brings(n):
+		for x in ids.get(name, []):
+			most = maxf(most, _blur(x, ids, grown, sheet))
+	return most
+
+
+static func _grows(transform: String) -> float:
+	# How many times bigger it makes what is in it, at most. Smaller doesn't
+	# count: Godot can lose its place in the groups and leave that one out.
+	var by := 1.0
+	for m in RegEx.create_from_string("(matrix|scale|skewX|skewY)\\s*\\(([^)]*)").search_all(transform):
+		var v := _numbers(m.get_string(2))
+		if not v.is_empty():
+			by *= 1.0 + absf(tan(deg_to_rad(v[0]))) if m.get_string(1).begins_with("skew") else v.slice(0, 4).max()
+	return maxf(by, 1.0)
+
+
+static func _numbers(text: String) -> Array:
+	# Every number in it, without its sign: they needn't have spaces between
+	# them. Godot takes "inf" and "nan" for numbers too.
+	return RegEx.create_from_string("(?i)inf|nan|(\\d+\\.?\\d*|\\.\\d+)(e[-+]?\\d+)?").search_all(text).map(
+		func(x): return INF if x.get_string()[0].to_lower() in ["i", "n"] else x.get_string().to_float())
+
+
+static func _sheet_grows(root: Dictionary) -> bool:
+	# A style sheet that makes things bigger: which ones isn't worked out.
+	return root.text.contains("matrix") or root.text.contains("scale") or root.text.contains("skew") if root.tag == "style" \
+		else root.kids.any(_sheet_grows)
+
+
+static func pixels(root: Dictionary) -> float:
+	# The longer side it says it has, in pixels.
+	var whole: float = _sides(root)[1]
+	return maxf(maxf(_length(root, "width", whole), _length(root, "height", whole)), 1.0)
+
+
+static func _length(root: Dictionary, side: String, whole: float) -> float:
+	var said := str(root.attrs.get(side, "100%")).to_lower()
+	var by := whole / 100.0 if said.contains("%") else 1.0
+	for u in UNITS:
+		if said.contains(u):   # anywhere in it, as Godot looks
+			by = maxf(by, UNITS[u])
+	var v := _numbers(said)
+	return v[0] * by if not v.is_empty() else whole
+
+
+static func _is_frame(box: String) -> bool:
+	var n := "[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?"
+	return RegEx.create_from_string("^\\s*%s[\\s,]+%s[\\s,]+%s[\\s,]+%s\\s*$" % [n, n, n.trim_prefix("[-+]?"), n.trim_prefix("[-+]?")]).search(box) != null
+
+
+static func _sides(root: Dictionary) -> Array:
+	# The drawing's shorter and longer side, in its own units.
+	var v := _numbers(str(root.attrs.get("viewBox", ""))).slice(2)
+	if v.is_empty():
+		v = [_length(root, "width", 300.0), _length(root, "height", 280.0)]
+	return [v.min(), v.max()] if v.max() < INF else [0.0, INF]
 
 
 static func _name(v: String) -> String:

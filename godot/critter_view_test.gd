@@ -179,6 +179,21 @@ func _stills(homemade: String) -> void:
 	first.free()
 	again.free()
 	mine.free()
+	var stand := Control.new()   # a face in the Behaviour Book's Done by row
+	stand.custom_minimum_size = Vector2(36, 34)
+	stand.size = Vector2(36, 34)
+	root.add_child(stand)
+	var before := Control.new()
+	stand.add_child(before)
+	var drawn = CritterView.make("kitten", 44, 34, 0.3, "sit", false, -1, [], true)
+	drawn.position.x = -4
+	stand.add_child(drawn)
+	stand.add_child(Control.new())
+	var pic := CritterView._still_of(tex, Vector2(44, 34))
+	drawn._give_place(pic)
+	check(pic.position == Vector2(-4, 0) and pic.get_index() == 1 and drawn.is_queued_for_deletion(),
+		"a still's picture stands where the still stood: at %s, number %d" % [pic.position, pic.get_index()])
+	stand.free()
 	var view := FileAccess.get_file_as_string("res://gui/critter_view.gd")
 	check(view.contains("var img := _vp.get_texture().get_image()") and view.contains("_keep(_key, img)"), "a still keeps what it drew")
 	check(view.contains("pic.modulate = modulate") and view.contains("pic.material = material"), "and its picture keeps what the view was given (a critter not yet met is a shadow: light.gd)")

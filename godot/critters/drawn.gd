@@ -25,10 +25,14 @@ extends "res://critters/critter.gd"
 ## else in this file is to be built on (design/studio/kit.md, "Into the game": version 1, frozen 25 December 2026).
 
 const FORMAT := 1                 # of the files in art/drawn (kit_export.py). Another is not read
-const DIR := "res://art/drawn"
+static var DIR := "res://art/drawn"      # drawn_whole_test.gd reads damaged ones from a folder of its own
 const Shade := preload("res://critters/drawn.gdshader")
 const RELEASE_AFTER := 60.0
+const PEN := "#6B4A3A"            # the outline, and what the shaded side of a colour is multiplied by (design/studio/kit.py INK, SHADE)
+const SHADED := Vector3(0.955, 0.905, 0.895)
+const MAINS := {"lucky_charm": "#FFCF5C"}      # what a dye changes, where it is not wear.gd MAINS: here its coin is the gold of its chain
 static var strip_for := 5.0      # s an unpacked strip is kept after it was last shown: longer than any rest takes to come round
+const HANG_SCALE := [1.0, 16.0, 16.0, 64.0, 1.0, 16.0]      # design/studio/repack.py SCALE
 const CLOCK := 1.0 / 30.0         # s a tick lasts: every picture is held for a whole number of them
 const RESTS := {"stand": "stand-rest", "sit": "sit-rest", "loaf": "loaf-rest", "nap": "nap", "walk": "walk", "wall": "climb", "held": "held", "air": "air"}
 # The ways from one pose to another.
@@ -56,12 +60,13 @@ const CLOSE := 14.0               # px at zoom 1: near enough to where it was go
 const LOOK := "look_at_cursor"    # not a film: the head turned 7 ways across and 3 up, to pick from
 const CLIMB_RATE := 1.5           # it goes up a wall this much quicker than it was drawn, or a tall screen takes most of a minute
 
-static var size := "2"            # which folder: "1.5" or "2" times real size
+static var size := "2" if DirAccess.dir_exists_absolute("res://art/drawn/kitten/x2") else "1.5"      # which folder, times real size: a build may have one of them
 static var _about := {}           # shape -> clips.json, made ready
 static var _index := {}           # "shape/x2" -> index.json
 static var _files := {}           # "shape/x2/clip" -> {bytes, colours, strips, at, over, used}
 static var stand_in := {}         # shape -> another folder shown in its place (the Admin page: the old heads beside the new)
-static var _hangs := {}           # "shape/hang-beanie" -> where it hangs in every picture
+static var _hangs := {}           # "shape/hang-beanie" -> {at: where it hangs in every picture (hung), used}
+static var _whole := {}           # "shape/x2" -> have()
 static var _swept := 0.0
 static var _strips_at := 0.0
 static var unpacked := [0, 0, 0]  # strips, microseconds in all, the longest: the Admin page's line
@@ -163,15 +168,46 @@ func way_out(b: String) -> String:
 # --- The drawings -----------------------------------------------------------------
 
 static func have(shape_id: String) -> bool:
-	return FileAccess.file_exists("%s/%s/clips.json" % [DIR, shape_id])
+	# Its drawings are there and whole: both lists can be read, and the second has a row for every clip in the first. Looked at once.
+	# Nothing else here may be asked of a shape that is not: a player's build does not stop at a script error, it crashes.
+	var folder := "%s/x%s" % [shape_id, size]
+	if not _whole.has(folder):
+		var d := about(shape_id)
+		var rows := index(folder)
+		_whole[folder] = not d.is_empty() and rows.get("wear") is Dictionary and rows.get("clips") is Dictionary and rows.clips.has_all(d.clips.keys())
+	return _whole[folder]
+
+
+static func can_draw(own_file: Script, sp: String, version: String) -> bool:
+	# Whether a critter with this file for its drawings can come (species.gd script_for): not if the ones it would use are not whole.
+	var consts := own_file.get_script_constant_map()
+	var shapes: Dictionary = consts.get("SHAPES", {})
+	if consts.has("VARIANTS") and not shapes.is_empty() and not shapes.has(version):
+		return shapes.values().all(have)      # a visitor is told its colour after it is made
+	return have(shapes.get(version, sp))
+
+
+static func _list(path: String) -> Dictionary:
+	# One of the exporter's lists, or nothing if it is missing or damaged.
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	return d if d is Dictionary else {}
+
+
+static func index(folder: String) -> Dictionary:
+	if not _index.has(folder):
+		_index[folder] = _list("%s/%s/index.json" % [DIR, folder])
+	return _index[folder]
 
 
 static func about(shape_id: String) -> Dictionary:
 	if _about.has(shape_id):
 		return _about[shape_id]
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s/clips.json" % [DIR, shape_id]))
+	var d := _list("%s/%s/clips.json" % [DIR, shape_id])
 	if int(d.get("format", 0)) != FORMAT:
-		push_error("%s is in another format: export it again" % shape_id)
+		if not d.is_empty():
+			push_error("%s is in another format: export it again" % shape_id)
+		_about[shape_id] = {}
+		return {}
 	for c in d.clips:
 		var q: Dictionary = d.clips[c]
 		var ends := PackedFloat32Array()
@@ -224,14 +260,14 @@ static func now_s() -> float:
 
 static func file(shape_id: String, name: String) -> Dictionary:
 	# A clip's packed pictures (or a thing worn: "wear-beanie"), read when first wanted.
-	var folder := "%s/x%s" % [shape_id, size]
+	var at := _kept(shape_id, name)
+	var folder := "%s/x%s" % [at.get_slice("/", 0), size]
+	name = at.get_slice("/", 1)
 	var key := folder + "/" + name
 	if _files.has(key):
 		_files[key].used = now_s()
 		return _files[key]
-	if not _index.has(folder):
-		_index[folder] = JSON.parse_string(FileAccess.get_file_as_string("%s/%s/index.json" % [DIR, folder]))
-	var row: Dictionary = _index[folder].wear.get(name.trim_prefix("wear-"), {}) if name.begins_with("wear-") else _index[folder].clips.get(name, {})
+	var row: Dictionary = index(folder).wear.get(name.trim_prefix("wear-"), {}) if name.begins_with("wear-") else index(folder).clips.get(name, {})
 	if row.is_empty():
 		return {}
 	var f := {"bytes": FileAccess.get_file_as_bytes("%s/%s.bin" % [DIR, key]), "strips": PackedInt32Array(row.strips), "used": now_s(), "up": {}}
@@ -246,13 +282,96 @@ static func file(shape_id: String, name: String) -> Dictionary:
 	return f
 
 
-static func hang(shape_id: String, item: String) -> PackedFloat32Array:
-	# Where a thing worn hangs, six numbers a picture (kit_export.py); one list after another if it is in several pieces.
-	var key := shape_id + "/hang-" + item
+static func _kept(shape_id: String, name: String) -> String:
+	# "shape/name" of the file: another critter's, or another thing's, where the two are the same (design/studio/repack.py).
+	return about(shape_id).get("same", {}).get(name, shape_id + "/" + name)
+
+
+static func hang(shape_id: String, item: String) -> PackedByteArray:
+	# Where a thing worn hangs in every picture: ask hung() for the numbers. Nothing if the file is missing or damaged.
+	var key := _kept(shape_id, "hang-" + item)
 	if not _hangs.has(key):
 		var z := FileAccess.get_file_as_bytes("%s/%s.bin" % [DIR, key])
-		_hangs[key] = z.decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE).to_float32_array()
-	return _hangs[key]
+		var packed := not z.is_empty() and z[0] == 50      # "2": repack.py's. Else as kit_export.py leaves it, floats
+		var at := z.slice(int(packed)).decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE)
+		_hangs[key] = {"at": at, "packed": packed}
+	_hangs[key].used = now_s()
+	return _hangs[key].at
+
+
+static func hung(shape_id: String, item: String, pieces: int, piece: int, f: int) -> PackedFloat32Array:
+	# Where one piece of it hangs in picture f: which of its pictures, x, y, lean, layer x 2 + cut, floor (kit_export.py).
+	var at := hang(shape_id, item)
+	if not _hangs[_kept(shape_id, "hang-" + item)].packed:
+		var from := piece * at.size() / pieces + f * 24
+		return at.slice(from, from + 24).to_float32_array()
+	var n := at.size() / 12 / pieces                      # pictures; a column each of the six
+	var out := PackedFloat32Array()
+	for k in 6:
+		out.append(at.decode_s16(((piece * 6 + k) * n + f) * 2) / HANG_SCALE[k])
+	return out
+
+
+static func colours(f: Dictionary, sp: String, item: String, dye: String) -> ImageTexture:
+	# A thing worn's table of colours, in a dye's colour if it has one. Kept with its pictures.
+	if dye == "" or not Wear.DYES.has(dye) or not Wear.dyeable(item):
+		return f.colours
+	if not f.has("dyed"):
+		f.dyed = {}
+	if not f.dyed.has(dye):
+		f.dyed[dye] = ImageTexture.create_from_image(Image.create_from_data(256, 1, false, Image.FORMAT_RGBA8, dyed(f.bytes.slice(0, 1024), Wear.svg(item, sp), Color(MAINS.get(item, Wear.MAINS[item])), Color(Wear.DYES[dye][1]))))
+	return f.dyed[dye]
+
+
+static func dyed(table: PackedByteArray, svg: String, main: Color, dye: Color) -> PackedByteArray:
+	# The table with the thing's main colour changed to the dye's, as wear.gd _dyed() does in its drawing. Its pictures are shaded and
+	# their edges are blended, so each colour in the table is taken for a blend of two of the drawing's own (or one of them and the outline's),
+	# in the light or in the shade, whichever two come nearest. Of those with the main colour in them, that part is changed.
+	var from: Array[Vector3] = [_rgb(main), _rgb(Color(PEN))]
+	for m in RegEx.create_from_string("#[0-9A-Fa-f]{6}").search_all(svg):
+		var c := _rgb(Color(m.get_string()))
+		if not c in from and not (c == Vector3.ONE and c.distance_to(from[0]) < 0.08):       # the shine on a pearl is its own colour, as near as can be told
+			from.append(c)
+	var a := PackedVector3Array()          # a blend: from this one
+	var way := PackedVector3Array()        # to that one
+	var per := PackedFloat32Array()        # one over how far that is, squared
+	var mine := PackedVector3Array()       # what its main colour becomes less what it was, or nothing if it has none in it
+	for shade in [Vector3.ONE, SHADED.lerp(Vector3.ONE, 0.5), SHADED]:
+		for i in from.size():
+			for j in range(i + 1, from.size()):
+				var p: Vector3 = from[i] * (shade if i != 1 else Vector3.ONE)
+				var q: Vector3 = from[j] * (shade if j != 1 else Vector3.ONE)
+				a.append(p)
+				way.append(q - p)
+				per.append(1.0 / (q - p).length_squared())
+				mine.append((_rgb(dye) - _rgb(main)) * shade if i == 0 else Vector3.ZERO)
+	var out := table.duplicate()
+	for n in 256:
+		if table[n * 4 + 3] == 0:
+			continue
+		var c := Vector3(table[n * 4], table[n * 4 + 1], table[n * 4 + 2]) / 255.0
+		var near := INF
+		var best := 0
+		var along := 0.0
+		for i in a.size():
+			var d := c - a[i]
+			var t := clampf(d.dot(way[i]) * per[i], 0.0, 1.0)
+			var off := (d - way[i] * t).length_squared()
+			if off < near:
+				near = off
+				best = i
+				along = t
+				if off < 0.00005:       # as near as two parts in 255
+					break
+		if mine[best] != Vector3.ZERO:
+			var to := a[best] + way[best] * along + mine[best] * (1.0 - along)
+			for k in 3:
+				out[n * 4 + k] = clampi(roundi(to[k] * 255.0), 0, 255)
+	return out
+
+
+static func _rgb(c: Color) -> Vector3:
+	return Vector3(c.r, c.g, c.b)
 
 
 static func strip(f: Dictionary, n: int) -> ImageTexture:
@@ -285,9 +404,10 @@ static func sweep(now: float) -> void:
 	if absf(now - _swept) < 5.0:
 		return
 	_swept = now
-	for key in _files.keys():
-		if now - _files[key].used >= RELEASE_AFTER:
-			_files.erase(key)
+	for held in [_files, _hangs]:
+		for key in held.keys():
+			if now - held[key].used >= RELEASE_AFTER:
+				held.erase(key)
 
 
 class Pic extends Node2D:
@@ -394,9 +514,9 @@ func _build() -> void:
 	m.shader = Shade
 	pic.body.material = m
 	pic.over.material = m
+	wear([])
 	head = Node2D.new()       # what aura.gd hangs the crown from
 	add_child(head)
-	wear([])
 
 
 func setup(world_ref: Node, x: float, face: int, start_mode: String) -> void:
@@ -416,7 +536,7 @@ func setup(world_ref: Node, x: float, face: int, start_mode: String) -> void:
 	_show()
 
 
-func wear(items: Array, _dyes: Dictionary = {}) -> void:
+func wear(items: Array, dyes: Dictionary = {}) -> void:
 	# Only what is drawn for it from every side (clips.json "wear"); the rest of its clothes stay in the drawer for now.
 	worn = Wear.ordered(items)
 	perk_moves = Wear.perk_behaviours(worn)
@@ -426,11 +546,11 @@ func wear(items: Array, _dyes: Dictionary = {}) -> void:
 	_things = []
 	var kept: Dictionary = own("ALWAYS", {})
 	for id in worn + kept.get("", []) + (kept.get(kind(), []) if kind() != "" else []):
-		if not info.wear.has(id):
+		var at := hang(shape, id) if info.wear.has(id) else PackedByteArray()
+		if at.is_empty():        # not drawn for it, or the list of where it hangs is damaged
 			continue
-		var at := hang(shape, id)
 		for piece in int(info.wear[id].pieces):
-			var w := {"id": id, "at": at, "from": piece * at.size() / int(info.wear[id].pieces), "node": null}
+			var w := {"id": id, "piece": piece, "node": null, "dye": dyes.get(id, "")}
 			if info.wear[id].kind != "face":
 				w.node = Sprite2D.new()
 				Pic.ready_sprite(w.node)
@@ -441,9 +561,11 @@ func wear(items: Array, _dyes: Dictionary = {}) -> void:
 	_sprites.assign([pic.body] + _things.filter(func(w): return w.node != null).map(func(w): return w.node))
 	_strips = {}
 	_shown = []
+	if head != null:         # it is out already: dressed there and then, as a still picture (the Shop's tiles) never ticks
+		_show()
 
 
-var _things := []             # what it wears, piece by piece: {id, at: hang(), from: where in that, node: its sprite, or null for glasses}
+var _things := []             # what it wears, piece by piece: {id, piece: which, node: its sprite, or null for glasses, dye}
 
 
 # --- What it does (critter.gd decides; this is how it differs) ------------------------------
@@ -605,6 +727,12 @@ func tick(delta: float) -> void:
 
 
 # --- Which clip --------------------------------------------------------------------------
+
+func sit_still() -> void:
+	# For a picture that is drawn once and kept: awake, not in the middle of a blink.
+	cur_t = 0.0
+	_show()
+
 
 func _length(c: String) -> float:
 	return info.clips[c].len
@@ -863,8 +991,13 @@ func head_for(x: float, face: int) -> bool:
 	if cur in ["stand-rest", arrive] and absf(x - position.x) <= CLOSE * zoom:
 		want_facing = face
 		return cur == arrive and face_shown == face
-	if not cur in [pace, pace + "-start"] and absf(x - position.x) > CLOSE * zoom:
+	# Walking away from it, it is told at once, not when it has stopped: the rabbit's hop goes from standing to standing,
+	# so it was off again the same way before it could be told, and hopped off the screen and on for ever.
+	var behind := cur == pace and (x - position.x) * face_shown < 0.0
+	if (behind or not cur in [pace, pace + "-start"]) and absf(x - position.x) > CLOSE * zoom:
 		want_facing = 1 if x > position.x else -1
+	elif cur == pace + "-stop" or cur == pace and _strides_left() <= 0:
+		want_facing = face        # it turns round before it sits down, not up again to do it
 	return false
 
 
@@ -1200,8 +1333,8 @@ func look_row() -> int:
 	return maxi(i, 0)
 
 
-func _put(s: Sprite2D, f: Dictionary, row: PackedInt32Array, i: int) -> bool:
-	# Picture i of `row` (strip, x, width, height, left, top) on a sprite.
+func _put(s: Sprite2D, f: Dictionary, row: PackedInt32Array, i: int, item := "", dye := "") -> bool:
+	# Picture i of `row` (strip, x, width, height, left, top) on a sprite. Of a thing worn: which, and its dye.
 	if row[i + 2] == 0:
 		s.visible = false
 		return false
@@ -1213,7 +1346,7 @@ func _put(s: Sprite2D, f: Dictionary, row: PackedInt32Array, i: int) -> bool:
 		else:
 			s.texture = strip(f, n)
 		_strips[s] = [f, n]
-		s.material.set_shader_parameter("colours", f.colours)
+		s.material.set_shader_parameter("colours", colours(f, species, item, dye))
 		if s == pic.body and (n + 1) * 4 < f.strips.size():
 			_soon = [f, n + 1, null]
 	elif s == pic.body and not _soon.is_empty() and _soon[2] == null:
@@ -1258,35 +1391,35 @@ func _dress(w: Dictionary, c: Dictionary, f: int) -> void:
 	# A thing worn, or one piece of it, where the exporter says it hangs in this picture.
 	var it: Dictionary = info.wear[w.id]
 	var turned: bool = it.has("left") and _left()         # not the same left and right: mirrored back
-	var i: int = w.from + (int((it.left if turned else it.at)[cur]) + f) * 6
+	var at := hung(shape, w.id, int(it.pieces), w.piece, int((it.left if turned else it.at)[cur]) + f)
 	var u := float(info.px) * float(size)                 # its units -> the pictures' pixels
 	var h: PackedFloat32Array = c.head.slice(f * 7, f * 7 + 7)
 	if w.node == null:
-		if w.at[i] >= 0.0:
+		if at[0] >= 0.0:
 			_glasses(it, c.eyes.slice(f * 6, f * 6 + 6), h, u)
 		return
 	var s: Sprite2D = w.node
 	var d := file(shape, "wear-" + w.id)
-	var n := int(w.at[i])
+	var n := int(at[0])
 	if n < 0 or d.is_empty():
 		s.visible = false
 		return
 	var way := -1.0 if turned else 1.0
-	s.transform = Transform2D(deg_to_rad(w.at[i + 3] * way), Vector2(way, 1.0), 0.0, Vector2(w.at[i + 1] * way, -w.at[i + 2]) * u)
+	s.transform = Transform2D(deg_to_rad(at[3] * way), Vector2(way, 1.0), 0.0, Vector2(at[1] * way, -at[2]) * u)
 	s.offset = Vector2(d.at[n * 6 + 4], d.at[n * 6 + 5])
-	var flags := int(w.at[i + 4])
+	var flags := int(at[4])
 	if s.get_parent() != pic.layers[flags >> 1]:
 		s.reparent(pic.layers[flags >> 1], false)
 		var under := 0        # it keeps its place among the things on that layer: the piece behind stays behind
 		for q in _things.slice(0, _things.find(w)):
 			under += int(q.node != null and q.node.get_parent() == s.get_parent())
 		s.get_parent().move_child(s, under)
-	if not _put(s, d, PackedInt32Array([int(d.at[n * 6]), int(d.at[n * 6 + 1]), int(d.at[n * 6 + 2]), int(d.at[n * 6 + 3])]), 0):
+	if not _put(s, d, PackedInt32Array([int(d.at[n * 6]), int(d.at[n * 6 + 1]), int(d.at[n * 6 + 2]), int(d.at[n * 6 + 3])]), 0, w.id, w.dye):
 		return
 	s.material.set_shader_parameter("taps", 2 if zoom / float(size) < 0.74 else 1)
 	s.material.set_shader_parameter("cut", flags & 1 == 1)
-	var floor_y: float = -w.at[i + 5] * u                 # down the picture
-	s.material.set_shader_parameter("ground", Vector3(s.transform.x.y, s.transform.y.y, s.position.y - floor_y) if w.at[i + 5] > -9999.0 else Vector3(0, 0, -999))
+	var floor_y: float = -at[5] * u                 # down the picture
+	s.material.set_shader_parameter("ground", Vector3(s.transform.x.y, s.transform.y.y, s.position.y - floor_y) if at[5] > -2000.0 else Vector3(0, 0, -999))
 	s.material.set_shader_parameter("pen", 3.2 * u)
 	if flags & 1:
 		# The head hangs over it: its outline is an oval, a little bigger than the head for the line round it.

@@ -305,6 +305,9 @@ func _redrawn() -> void:
 	root.add_child(main)
 	main.add_child(main.settings)
 	await process_frame
+	Species.row("kitten")   # a build that has the new drawings puts them in at the first question
+	var was: Dictionary = Species.swapped.duplicate()
+	Species.swapped.clear()
 	check(not Main.redrawn(), "today's critters are not the redrawn ones")
 	main.settings.set_value("system.onboarded", true)
 	main._after_update({"result": "updated", "version": "3.6.1"})
@@ -323,7 +326,7 @@ func _redrawn() -> void:
 	main._after_update({})   # start_over: the welcome is still to come, as for somebody new
 	await create_timer(4.3).timeout
 	check(main.says == ["Updated to 3.6.1", "Everyone has been redrawn", "Updated to 3.7.1", "Updated to 3.7.2"], "said once, and then the usual note: %s" % [main.says])
-	Species.swapped.erase("kitten")
+	Species.swapped = was
 	main.free()
 
 

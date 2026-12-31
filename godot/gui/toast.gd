@@ -177,12 +177,10 @@ static func pages_text(pages: Array, seen: Dictionary, better := []) -> Array:
 	# before, that have a better stamp now.
 	var id := best_of(pages, seen)
 	var who := who_text(seen[id].get("cast", []))
-	if pages.size() > 1:
-		var more := pages.size() - 1
-		return ["New in the Behaviour Book", Book.page(id).name, "And %d more %s new. Click to see this one." % [more, "page is" if more == 1 else "pages are"]]
-	if id in better:
+	if id in better and pages.size() == 1:
 		return ["A better stamp in the book", Book.page(id).name, "Now %s%s. Click to see its page." % [Book.tier_of(int(seen[id].best)).capitalize(), ", thanks to " + who if who != "" else ""]]
-	return ["New in the Behaviour Book", Book.page(id).name, "%sClick to see its page." % ("It was %s. " % who if who != "" else "")]
+	# The page's own words: they say what happened to somebody who has never opened the book, and its picture who it was.
+	return ["New in the Behaviour Book", Book.page(id).name, ("%s %s" % [Book.page(id).line, "Click to see it." if pages.size() == 1 else "Click for this and %d more." % (pages.size() - 1)]).strip_edges()]
 
 
 static func who_text(cast: Array) -> String:
@@ -303,10 +301,16 @@ func _build(t: Toast, c: Dictionary, bg: Color, edge: Color, bw: int, well: Cont
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(kick)
-	words.add_child(UI.label(title, 15, c.ink, 800))
-	var s := UI.wrap(sub, 13, sub_ink, W - 14 - 60 - 14 - 14 - 30 - 12)
+	# Both go on to a second line: a long name ("A Calico kitten brought you
+	# something") made the note wider than its window, and the close button
+	# was off the edge of it.
+	var room := W - 14 - 60 - 14 - 14 - 30 - 12
+	var t1 := UI.wrap(title, 15, c.ink, room)
+	t1.add_theme_font_override("font", UI.font(800))
+	var s := UI.wrap(sub, 13, sub_ink, room)
+	words.add_child(t1)
 	words.add_child(s)
-	for l in [kick, s]:
+	for l in [kick, t1, s]:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(words)
 

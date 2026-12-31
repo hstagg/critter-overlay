@@ -57,6 +57,7 @@ var _drawn_from := {}          # what the open panel was built from (_drawn)
 var _gift_bar: ProgressBar     # its gift bar, moved where it stands
 var _icon := Rect2i()          # where the icon was when the panel opened: it stays by that
 var _front := 0                # the window in front since it opened, 0 before the first look
+var _gone := false             # Windows had no icon of the game's at the last look
 
 
 func _ready() -> void:
@@ -66,7 +67,22 @@ func _ready() -> void:
 	_refresh_icon()
 
 
+func _keep_icon() -> void:
+	# Explorer ending (a crash, some updates to Windows) takes every tray icon
+	# with it. The new taskbar asks each app to put its own back, and Godot 4.7
+	# doesn't hear it: the icon, the way into the app, stayed gone until the
+	# next start. The native layer looks, and adds the one that is missing;
+	# once it is there it gets its picture.
+	if native == null or not native.has_method("keep_icon"):
+		return
+	var there: bool = native.keep_icon(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, 0))
+	if there and _gone:
+		_refresh_icon()
+	_gone = not there
+
+
 func update(new_info: Dictionary) -> void:
+	_keep_icon()
 	var mode_changed: bool = new_info.get("mode", info.mode) != info.mode
 	info.merge(new_info, true)
 	if mode_changed:
