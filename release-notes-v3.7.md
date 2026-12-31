@@ -1,26 +1,26 @@
-Critter Overlay 3.7 brings the Behaviour Book, with a page for everything your critters do. It also makes them easier to live with while you work. Your Collection, berries and settings are as you left them.
+Critter Overlay 3.7 brings the Behaviour Book: everything your critters do has a
+page, and a page fills in when you have watched it happen on your own desktop.
+This update also makes your critters easier to live with while you work. Your
+Collection, berries and settings are as you left them.
 
 ## The Behaviour Book
 
-- **Everything your critters do has a page,** from a yawn to a staring
-  contest. When it happens on your desktop, its page fills in, and you can
-  open the Book and watch it again whenever you like. A page not seen yet is
-  a shadow, with a line on how it comes about.
-- **Stamps.** Each page is stamped by how rare the critters in it were, and
-  keeps the best stamp it has earned. See the same thing done by a rarer
-  critter and the stamp gets better.
-- **It remembers who.** Every page shows which of your critters have done
-  it. A critter's own page in the Collection has a new card, **What it
-  does**, with how many of its pages it has done.
-- **Finding a page.** The Book has its own place in the sidebar. Look by
-  chapter, by critter or by what you have not seen, or type part of a name.
+- **A page for everything.** The Book is in the sidebar, under Collection. A
+  page you have seen plays its scene again whenever you like (**Watch
+  again**). One you have not seen is a shadow, with a line on how it comes
+  about.
+- **Stamps.** The rarer the critters in a scene, the better the page's stamp,
+  and a page keeps the best one it has earned.
+- **It remembers who.** Each page shows which critters have done it. A
+  critter's own page in the Collection has a new card, **What it does**, with
+  how many of its pages it has done. Click it to read them.
+- **Finding a page.** Pick a chapter, a critter, a stamp or what you have not
+  seen, or type part of a name in **Find a page**.
+- **It starts empty for everybody,** even with a full Collection: it counts
+  what happens from 3.7 on. What happens while you are away or paused does
+  not count, nor does what a critter you made does. Pages earn no berries.
 - **In the free edition** you can fill 43 of its 57 pages. The other 14 need
-  a dragon, and say so.
-
-Everybody's Book starts empty, however long you have had the app: it can only
-count what happens from now on. What happens while you are away or paused does
-not count, and neither does what a critter you made yourself does. Pages earn
-no berries.
+  the dragon, and say so.
 
 ## Your first minutes
 
