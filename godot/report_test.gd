@@ -21,6 +21,7 @@ var server := TCPServer.new()
 var got := ""
 var sent := []
 var frames := 0
+var began := 0           # ms: the relay gets 20 s, not a count of frames, which fly by here
 var win: Window
 var app: StubMain
 var peer: StreamPeerTCP
@@ -118,6 +119,10 @@ func _init() -> void:
 
 	# --- what a report holds --------------------------------------------------
 	check(Report.scrub("C:\\Users\\Robin Hale\\AppData and c:/users/robin hale/x", "Robin Hale") == "C:\\Users\\<user>\\AppData and c:/users/<user>/x", "the Windows user name is taken out of paths, whatever its case")
+	check(Report.scrub('was ("C:\\Users\\robin.OLD PC\\AppData\\x.exe" --a), {"d": "C:\\\\Users\\\\Røbin\\\\x"} D:/users/J/y', "Robin Hale")
+		== 'was ("C:\\Users\\<user>\\AppData\\x.exe" --a), {"d": "C:\\\\Users\\\\<user>\\\\x"} D:/users/<user>/y', "and so is their folder's, when it is another")
+	check(Report.scrub("C:\\Users\\J\\x", "J") == "C:\\Users\\<user>\\x", "and a name of one letter")
+	check(Report.scrub("two users/players here", "Robin Hale") == "two users/players here", "a word that isn't a folder stays")
 	check(Report.scrub("sam's samurai, SAM.", "sam") == "<user>'s samurai, <user>.", "as a whole word only")
 	check(Report.scrub("a.b (x)", "a.b") == "<user> (x)", "a name with dots in it is matched as written")
 	var long := ""
@@ -151,6 +156,7 @@ func _init() -> void:
 func _frame() -> void:
 	frames += 1
 	if frames == 1:
+		began = Time.get_ticks_msec()
 		_window()
 		check(server.listen(PORT, "127.0.0.1") == OK, "the stand-in relay listens")
 		Report.send(app, Report.bundle("test", "hello", "9.9.9", "s", {}, "log"), "http://127.0.0.1:%d/report" % PORT, func(ok: bool, why: String): sent.append([ok, why]))
@@ -166,7 +172,7 @@ func _frame() -> void:
 		if got.contains("\r\n\r\n") and got.get_slice("\r\n\r\n", 1).ends_with("}"):
 			answered = true
 			peer.put_data("HTTP/1.1 200 OK\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"ok\":true}".to_utf8_buffer())
-	if sent.size() == 2 or frames > 1500:
+	if sent.size() == 2 or Time.get_ticks_msec() - began > 20000:
 		var body = JSON.parse_string(got.get_slice("\r\n\r\n", 1))
 		check(got.begins_with("POST /report ") and got.to_lower().contains("content-type: application/json"), "Send POSTs JSON to the relay")
 		check(typeof(body) == TYPE_DICTIONARY and body.get("kind") == "test" and body.get("note") == "hello" and body.get("log") == "log", "the report arrives whole")

@@ -52,6 +52,8 @@ hang-<item>.bin, zlib over little-endian floats, six a picture: [which of its "a
 degrees clockwise; -1 for "which" where it is not shown; cut 1 where the head's outline is cut out of it; nothing of it is
 shown below floor (-9999: no floor). clips.json says where each clip starts: "wear": {item: {"kind", "tall",
 "at": {clip: picture}, "left": {clip: picture} for one that is SIDED}}.
+
+repack.py packs all the critters' folders smaller for the repo and the installer; the game reads both.
 """
 import glob
 import importlib
@@ -327,6 +329,7 @@ def main():
     assert not poseless, f'say in ENDS which pose these start and end on (only a walk may do without): {poseless}'
     was = old(f'{folder}/clips.json')
     assert not was or was.get('format') == FORMAT, 'what is there is in another format: export the whole critter'
+    assert 'same' not in was, 'repack.py has been over this folder: export the whole critter, then run it again on all of them'
     clips = was.get('clips', {})
     index = {s: old(f'{folder}/x{s}/index.json') or dict(clips={}, wear={}) for s in SIZES}
     todo = [q for q in every if q[2] in only or not (only or '--wear' in a)]

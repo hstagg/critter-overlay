@@ -53,6 +53,12 @@ func _init() -> void:
 	check(key != Pages.desk_key(out([["kitten", "common", false], ["panda", "epic", false], ["otter", "common", true]])), "another tier: not the same")
 	check(Pages.desk_key({}) == "" and Pages.desk_key(out([])) == "", "nobody out")
 
+	# Rare Hour is on the day it says: [the hour it starts, the time now in
+	# minutes, the day]. Once today's has been, the next is tomorrow's.
+	for r in [[15, 9 * 60, "today"], [15, 22 * 60 + 28, "tomorrow"], [15, 16 * 60, "tomorrow"], [21, 9 * 60, "tonight"], [21, 22 * 60 + 30, "tomorrow"], [0, 60, "tomorrow"]]:
+		var got := Pages._rare_day({"start_h": r[0], "starts_in_min": posmod(r[0] * 60 - r[1], 1440)})
+		check(got == r[2], "Rare Hour at %d:00, asked at %d:%02d: %s, not %s" % [r[0], r[1] / 60, r[1] % 60, r[2], got])
+
 	var win := StubWin.new()
 	win.pages = Pages.new(win)
 	win.pages.desk_shown = key

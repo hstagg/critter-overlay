@@ -45,6 +45,9 @@ const RUN_OFF := 100.0             # what the one that gets away needs to get aw
 const CREEP := 30.0                # the shorter walk of the one after it, who has a pounce to come,
 const CLEAR := 34.0                # and how far short of the side it stops: away, not up against the wall
 const LIDS := Color("#2B2330")     # a shadow's shut eyes: the darkest any species draws its own
+# How wide a drawn critter's eye is, to its head's half width, and how unlike its open eyes a picture's are when they are shut.
+const EYE := {"": 0.18, "hedgehog": 0.13, "panda": 0.15, "squirrel": 0.195, "duckling": 0.2, "turtle": 0.2, "unicorn": 0.21, "otter": 0.25}
+const SHUT := 0.225
 const KEEP := 6                    # art sets kept while the pages turn
 const SLICE := 8000                # us a frame for the way to a shadow's moment
 const SWEEP := 2.0                 # s since a big sheet was drawn, when it is let go of
@@ -75,6 +78,16 @@ const ROOM := {
 	"dragon_hoard": [-169, -134, 37, 68],
 	"dragon_ring": [-183, -193, 41, 44],
 }
+# And with a partner drawn anew (critters/drawn.gd), where that is not the same.
+const ROOM_ANEW := {
+	"dragon_campfire": [-239, -80, 24, 43],
+	"dragon_acorn": [-176, -72, 24, 38],
+	"dragon_rain": [-214, -94, 23, 41],
+	"dragon_floss": [-176, -91, 24, 38],
+	"dragon_mouse": [-296, -72, 24, 39],
+	"dragon_surf": [-153, -110, 124, 49],
+	"dragon_ride": [-178, -84, 24, 40],
+}
 const ROOM_MAX := 2.0              # drawn no larger than this: its sheets would blur
 
 signal ended                       # the scene has played to its end
@@ -96,6 +109,7 @@ var _step := 0.0
 var _blink := 2.0                  # s until the shadows blink (shade())
 var _shade := false
 var _dusk := Color.BLACK           # and their colour
+var _eyes := {}                    # drawn critter -> its two eyes (_eyes_of)
 var _quick := false                # freeze(): on the way to its moment
 var _aim := -1.0                   # that moment, while freeze_soon() is still going there
 var _steps := 0                    # and how far it has gone
@@ -146,6 +160,7 @@ class Stand extends Node:
 	var foot_drop := 50.0
 	var spin: Node2D
 	var track: Node2D
+	var win = null                  # no window of its own: both of a pair are drawn in this one (drawn.gd _show_partner)
 	var reach := 0.0                # how far it draws to either side of its middle
 	var centre_off := Vector2.ZERO  # the dragon's ring moves a window; here nothing needs to
 
@@ -206,10 +221,13 @@ func _build(name: String, cast: Array, w: int, h: int, for_two: bool) -> void:
 	for st in stands:
 		if _loaded.erase(st.critter.art_key()):
 			_loaded[st.critter.art_key()] = true
-	if cast.any(func(c): return Species.row(str(c[0])).has("window")) and (solo or ROOM.has(scene)):
-		_give_room(w, h, ROOM.get(scene, ROOM[""]))
+	if cast.any(func(c): return _big_kind(str(c[0]))) and (solo or ROOM.has(scene)):
+		var anew: bool = stands[0].critter.has_method("pair_act") and ROOM_ANEW.has(scene)
+		_give_room(w, h, ROOM_ANEW[scene] if anew else ROOM.get(scene, ROOM[""]))
 	else:
 		_make_room(w, h)
+	if stands.all(func(st): return st.critter.has_method("pair_act")):
+		holder.move_child(stands[0].spin, -1)   # their halves are drawn with the one that walks over in front
 	_place_cast()
 
 
@@ -245,7 +263,9 @@ func _make_room(w: int, h: int) -> void:
 	var need := MARGIN * 2.0
 	for far in reach:
 		need += far * (2.0 if solo else 1.0)
-	if not solo:
+	if solo:
+		need += _goes()
+	else:
 		need += (_gap() + _walk_in() + (RUN_OFF if scene == "near_miss" else 0.0)) * Critter.zoom
 	var k := minf(holder.scale.x, w / need)
 	holder.scale = Vector2(k, k)
@@ -254,6 +274,12 @@ func _make_room(w: int, h: int) -> void:
 		stands[i].reach = reach[i]
 		stands[i].world.left_x = area.position.x + MARGIN + reach[i]
 		stands[i].world.right_x = area.end.x - MARGIN - reach[i]
+
+
+func _goes() -> float:
+	# How far a move for one takes it along: a drawn kitten's hunt ends in a leap, and a drawn panda rolls right across.
+	var cr = stands[0].critter
+	return absf(cr._way(scene)) * cr.unit() + 4.0 if solo and cr.has_method("pair_act") and cr._way(scene) != 0.0 else 0.0
 
 
 func _walk_in() -> float:
@@ -270,17 +296,22 @@ static func ready_for(cast: Array) -> bool:
 	var there := true
 	for c in cast:
 		var kind = Species.DATA[str(c[0])]["script"]
-		if Species.row(str(c[0])).has("window"):
+		if _big_kind(str(c[0])):
 			kind.ask(str(c[2]), "sit")
 			there = there and not kind.reading()
 	return there
+
+
+static func _big_kind(sp: String) -> bool:
+	# The dragon: drawn on big sheets, with a stage of its own size (ROOM). Not told by its window: a drawn critter may have a wide one.
+	return sp in Book.OWN_SCENES_ONLY
 
 
 static func room_for(name: String, for_two: bool, cast: Array) -> Vector2:
 	# How much of the desk the scene needs, px at zoom 1: the critters, the
 	# gap between them, a little walk and the room over their heads.
 	var z: float = Critter.zoom
-	var big := cast.any(func(c): return Species.row(str(c[0])).has("window"))
+	var big := cast.any(func(c): return _big_kind(str(c[0])))
 	if not for_two:
 		if big:
 			return Vector2(420, 330) * z
@@ -310,7 +341,7 @@ func _stand(c: Array, z: float) -> Stand:
 	st.world = g
 	st.add_child(g)
 	add_child(st)
-	var cr = Species.DATA[st.species]["script"].new()   # today's drawings, whatever the Admin page has put in their place
+	var cr = Species.script_for(st.species, st.version).new()   # as on the desk (host.gd): drawn anew if they are
 	# A move's page: that move and nothing else (no stretch after its nap).
 	# A pair picks each one's part by what its kind can do (pairs.gd _act).
 	cr.idles = [] if solo else Species.row(st.species)["idles"]
@@ -325,7 +356,7 @@ func _stand(c: Array, z: float) -> Stand:
 	if item != "":
 		cr.wear([item])
 	st.critter = cr
-	if cr.has_method("sweep"):
+	if _big_kind(st.species):
 		_big[cr.get_instance_id()] = Time.get_ticks_msec() / 1000.0
 	return st
 
@@ -338,7 +369,7 @@ func _place_cast() -> void:
 		st.y = area.end.y - UNDER
 	if solo:
 		var a: Stand = stands[0]
-		a.critter.position.x = area.get_center().x
+		a.critter.position.x = area.get_center().x + _goes() * 0.5   # it faces left
 		if spot != Vector2.INF:
 			a.critter.position.x = spot.x
 			a.y = spot.y
@@ -346,6 +377,8 @@ func _place_cast() -> void:
 		a.critter.want_facing = -1
 		a.critter._go_sit()
 		a.critter.mode_left = INF
+		if a.critter.has_method("pair_act"):
+			_start_over(a.critter)
 		a.critter.tick(1.0 / 30.0)
 		a.place()
 		return
@@ -373,8 +406,25 @@ func _place_cast() -> void:
 	b.critter.facing = -1
 	b.critter.want_facing = -1
 	for st in stands:
+		if st.critter.has_method("pair_act"):
+			_start_over(st.critter)
 		st.critter.tick(1.0 / 30.0)
 		st.place()
+
+
+func _start_over(cr) -> void:
+	# A drawn critter plays each clip to its end before the next: its picture goes back to its rest as well, facing as it was put.
+	cr._end_scene()
+	cr.todo.clear()
+	cr._out = ""
+	cr.goal = INF
+	cr.slip = 0.0
+	cr.lift = 0.0
+	cr.from_lift = 0.0
+	cr.face_shown = cr.facing
+	cr._go_sit()
+	cr.mode_left = INF
+	cr._start("sit-rest", 0.0)
 
 
 func pointer() -> Vector2:
@@ -425,6 +475,7 @@ func play() -> void:
 		var cr = stands[0].critter
 		if scene == "nap":
 			cr._go_loaf(6.0)
+			cr.doze_in = 0.8   # there is not long to nod off in
 		else:
 			cr.start_behaviour(scene, _length(cr))
 		return
@@ -475,12 +526,17 @@ func step(delta: float) -> void:
 		# it would run on.
 		var x: float = bo[0].critter.position.x
 		var short := CLEAR * Critter.zoom
-		if x <= bo[0].world.left_x + short and bo[0].critter.facing < 0 or x >= bo[0].world.right_x - short and bo[0].critter.facing > 0:
+		var other: Stand = stands[0] if bo[0] == stands[1] else stands[1]
+		var turned: bool = bo[0].critter.has_method("pair_act") and bo[0].critter.scene == "" and (x - other.critter.position.x) * bo[0].critter.facing < 0.0   # drawn, it sees the side coming and turns by itself: it stops there, looking back
+		if turned or x <= bo[0].world.left_x + short and bo[0].critter.facing < 0 or x >= bo[0].world.right_x - short and bo[0].critter.facing > 0:
 			bo[0].critter.cruise = bo[2]
 			bo[0].critter._go_sit()
 			bo[0].critter.mode_left = INF
 			pairs.bolts.erase(bo)
 	for st in stands:
+		if scene == "bump" and st.critter.mode == "walk" and _in_bump(st.critter):
+			st.critter._go_sit()      # there is no room here to walk off in: it would turn back, into the other
+			st.critter.mode_left = INF
 		st.critter.tick(delta)
 		st.place()
 		if not _quick:   # at rest too: a tail goes on swaying
@@ -605,7 +661,7 @@ func _progress() -> float:
 			return 1.0 - cr.mode_left / 6.0 if cr.mode == "loaf" else 0.0
 		return cr.act_t / maxf(cr.act_len, 0.01) if cr.act != "" else 0.0
 	if scene == "bump":
-		return 1.0 if stands[0].critter.airborne else 0.0
+		return 1.0 if stands.any(func(st): return st.critter.airborne or _in_bump(st.critter)) else 0.0
 	if pairs.active.is_empty() or pairs.active[0].stage != "act":
 		return 0.0
 	# One that ends itself is given minutes (pairs.gd): the table says about how long it is.
@@ -668,8 +724,15 @@ func _over() -> bool:
 		# Over once both have hopped back and turned away.
 		var a = stands[0].critter
 		var b = stands[1].critter
+		if _in_bump(a) or _in_bump(b):
+			return false
 		return pairs.cool.size() >= 2 and not a.airborne and not b.airborne
 	return pairs.active.is_empty()
+
+
+static func _in_bump(cr) -> bool:
+	# Drawn, a bump is a clip of its own.
+	return cr.has_method("pair_act") and str(cr.cur).begins_with("bump")
 
 
 func shade(colour: Color) -> void:
@@ -680,7 +743,11 @@ func shade(colour: Color) -> void:
 	_dusk = colour
 	for i in stands.size():
 		var cr = stands[i].critter
-		var m := Light.shadow(colour if stands.size() == 1 else colour.lightened(0.08) if i == 0 else colour.darkened(0.12))   # two that touch are still two
+		var own := colour if stands.size() == 1 else colour.lightened(0.08) if i == 0 else colour.darkened(0.12)   # two that touch are still two
+		if cr.has_method("pair_act"):
+			_shade_drawn(cr, own)
+			continue
+		var m := Light.shadow(own)
 		var open := [cr.eyes, cr.get("eye_side")]
 		cr.material = m
 		var left: Array = cr.get_children()
@@ -703,6 +770,77 @@ func shade(colour: Color) -> void:
 				n.use_parent_material = true
 
 
+func _shade_drawn(cr, colour: Color) -> void:
+	# A drawn critter is one picture, coloured in by its own shader (drawn.gdshader): that has a shadow in it, and is told where the eyes are.
+	var pic = cr.pic
+	if pic.over.material == pic.body.material:
+		pic.over.material = pic.body.material.duplicate()      # a paw in front of a hat: its picture has its own place
+	for s in [pic.body, pic.over] + pic.layers.reduce(func(all, l): return all + l.get_children(), []):
+		s.material.set_shader_parameter("shade", colour)
+	_eyes[cr] = _eyes_of(cr)
+	_open_eyes(cr, 1.0)
+
+
+func _open_eyes(cr, wide: float) -> void:
+	for i in 2:
+		var e: Vector4 = _eyes[cr][i]
+		cr.pic.body.material.set_shader_parameter("eye_" + "ab"[i], e if e.w < 0.0 else Vector4(e.x, e.y, e.z, e.w * wide))
+
+
+static func _eyes_of(cr) -> Array:
+	# Where each eye is in the picture it shows, and how wide and high: below 0 high if it is shut, all 0 if it is turned away.
+	return [0, 1].map(func(i):
+		var e := _eye(cr, cr.cur, cr._frame(), i)
+		if e.w > 0.0 and _is_shut(cr, e):
+			e.w = -e.w
+		return e)
+
+
+static func _eye(cr, clip: String, f: int, i: int) -> Vector4:
+	var of: Dictionary = cr.info.clips[clip]
+	var seen: float = of.eyes[f * 6 + i * 3 + 2]
+	if seen < 0.15:
+		return Vector4.ZERO
+	var u: float = cr.px() * float(cr.size)      # its units -> the picture's pixels
+	var r: float = of.head[f * 7 + 3] * u * float(EYE.get(cr.species, EYE[""]))
+	var row: PackedInt32Array = cr.file(cr.shape, clip).at
+	return Vector4(of.eyes[f * 6 + i * 3] * u - row[f * 6 + 4], -of.eyes[f * 6 + i * 3 + 1] * u - row[f * 6 + 5], r * (0.25 + 0.75 * minf(1.0, seen)), r)
+
+
+static func _is_shut(cr, e: Vector4) -> bool:
+	# The pictures do not say, but a shut eye looks nothing like an open one: those it sits down with.
+	var now := _look_into(cr, cr.cur, cr._frame(), e)
+	var least := 1.0
+	for i in 2:
+		var open := _look_into(cr, "sit-rest", 0, _eye(cr, "sit-rest", 0, i))
+		var off := 0.0
+		for k in open.size():
+			off += absf(open[k].r - now[k].r) + absf(open[k].g - now[k].g) + absf(open[k].b - now[k].b)
+		least = minf(least, off / (open.size() * 3.0))
+	return least > SHUT
+
+
+static func _look_into(cr, clip: String, f: int, e: Vector4) -> Array:
+	# The colours of an eye in one of its pictures (drawn.gd strip), here and there across it.
+	var d: Dictionary = cr.file(cr.shape, clip)
+	var row: PackedInt32Array = d.at.slice(f * 6, f * 6 + 6)
+	var s: PackedInt32Array = d.strips.slice(row[0] * 4, row[0] * 4 + 4)
+	var raw: PackedByteArray = d.bytes.slice(s[0], s[0] + s[1]).decompress(s[2] * s[3], FileAccess.COMPRESSION_DEFLATE)
+	var out := []
+	for y in range(-3, 4):
+		for x in range(-3, 4):
+			if x * x + y * y > 11:
+				continue
+			var at := Vector2i(int(e.x + x / 3.5 * e.z), int(e.y + y / 3.5 * e.w))
+			if at.x < 0 or at.y < 0 or at.x >= row[2] or at.y >= row[3]:
+				out.append(Color.BLACK)
+				continue
+			var k: int = (cr.look_row() * 256 + raw[at.y * s[2] + row[1] + at.x]) * 4
+			var a: float = d.bytes[k + 3] / 255.0
+			out.append(Color(d.bytes[k] / 255.0 * a, d.bytes[k + 1] / 255.0 * a, d.bytes[k + 2] / 255.0 * a))
+	return out
+
+
 func _wink(delta: float) -> void:
 	# A shadow blinks now and then: two or three frames drawn, then none for
 	# seconds.
@@ -713,6 +851,9 @@ func _wink(delta: float) -> void:
 	if not shut:
 		_blink = randf_range(2.5, 5.0)
 	for st in stands:
+		if st.critter.has_method("pair_act"):
+			_open_eyes(st.critter, 0.12 if shut else 1.0)
+			continue
 		for e in [st.critter.eyes, st.critter.get("eye_side")]:
 			if e != null:
 				e.scale.y = 0.1 if shut else 1.0
@@ -751,7 +892,7 @@ func _exit_tree() -> void:
 		pairs._finish(p)
 	for st in stands:
 		if is_instance_valid(st.critter):
-			if st.critter.has_method("sweep"):
+			if _big_kind(st.species):
 				# A kind with big sheets keeps each for a minute after it was
 				# last drawn: turning its pages, they would pile up. All but
 				# the last moments' go now, and those in a moment.

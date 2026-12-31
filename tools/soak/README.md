@@ -38,6 +38,7 @@ printed as measured, threshold, PASS or FAIL.
 | GDI objects | VM, 8 h | `judge.ps1` (gdi) | <= 2,000 at the end, and flat after hour 1 |
 | USER objects, threads, children | VM, 8 h | `judge.ps1` (user) | each flat after hour 1 |
 | Working set | VM, 8 h | `judge.ps1` (memory) | end <= hour 1 + 15% |
+| The game's own memory | VM, 8 h | `judge.ps1` (private) | flat after hour 1 |
 | Window count | VM, sampled | `judge.ps1` (windows) | every sample <= critters + props + 3 toasts + 8 spare + 3 |
 | Script errors, crashes | VM, 8 h | `judge.ps1` (errors) | no errors or anomalies on stdout, exit 0, no crash events in the Application log |
 | Clean exits | Dev PC, scheduled | `night_exit.ps1`, then `judge.ps1 -Exits` | at least 30 launches, every one exit code 0, no crash events |

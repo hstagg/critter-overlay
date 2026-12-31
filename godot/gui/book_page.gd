@@ -179,8 +179,8 @@ func _focus_again(body: Control, key: String, ring: bool) -> void:
 		to.grab_focus(not ring)
 
 
-func _on_kept(page: String, _how: String) -> void:
-	_stale[page] = true
+func _on_kept(page: String, how: String) -> void:
+	_stale[page] = _stale.get(page, true) and how == "who"   # whether it can wait
 	if page == id and w.page == "book" and here.call():   # they are looking at it: no note of it (book_watch.gd asks before tend() comes round)
 		seen()[page]["new"] = false
 
@@ -190,7 +190,7 @@ func tend(delta: float) -> void:
 	# What was seen on the desk meanwhile: the front counts it, an empty list may
 	# not be empty any more, its own page fills in; any other only changes the
 	# list. Once, however many came, and not in the middle of the scene that did it.
-	if not _stale.is_empty():
+	if not _stale.is_empty() and not (_stale.get(id, false) and is_instance_valid(stage) and stage.playing):   # another kind at the page they are watching: once its scene is over
 		if id in ["", NONE] or _stale.has(id):
 			_behind = not here.call()
 			w.rebuild()
@@ -314,14 +314,27 @@ func _contents(got: int, to_see: int, shut: int) -> Control:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_theme_stylebox_override("panel", K.box(c.surface, 16))
 	var rows := K.vbox(1)
-	card.add_child(K.margins(rows, 10, 14, 10, 8))
 	var says := K.vbox(1)
-	says.add_child(UI.label("%d of %d pages seen" % [got, to_see] if got > 0 else "No pages seen yet", 17, c.ink, 600, true))
+	var count := UI.label("%d of %d pages seen" % [got, to_see] if got > 0 else "No pages seen yet", 17, c.ink, 600, true)
+	var to_all := _to_all(got)
+	card.add_child(K.margins(rows, 10, 14 if to_all == null else 8, 10, 8))
+	if to_all == null:
+		says.add_child(count)
+	else:
+		var line := K.hbox(10)
+		count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(count)
+		line.add_child(to_all)
+		says.add_child(line)
 	says.add_child(UI.label(_how(got, to_see, shut), 13, c.ink2, 600))
 	rows.add_child(K.margins(says, 12, 0, 12, 6))
 	for ch in Book.CHAPTERS:
 		rows.add_child(_chapter(ch[0], ch[1]))
 	return card
+
+
+func _to_all(_got: int) -> Control:
+	return null   # a button beside the count, in book_album.gd
 
 
 func _how(got: int, to_see: int, shut: int) -> String:
@@ -331,7 +344,7 @@ func _how(got: int, to_see: int, shut: int) -> String:
 		return "All of them, until the critters think of something new." if shut == 0 else "All of them. The full edition has %d more." % shut
 	if got == 0:
 		return "Each new thing your critters do fills in a page, as long as you are at your PC."
-	return "Pages fill in while you are at your PC. Rarer critters leave better stamps."
+	return "Your critters fill these in while you are at your PC."
 
 
 func _ways(got: int, to_see: int) -> Control:
@@ -459,10 +472,12 @@ func _lay(b: Button, row: Control, side := 12, right := -1) -> void:
 	_through(m)
 
 
-static func _colour(sp: String) -> String:
-	# A visitor is always drawn in the same one of its colours: a random one
-	# each time loaded another set of art at every visit, about 30 MB.
-	return "" if Species.variants(sp).is_empty() else Species.variants(sp)[0]
+func _colour(sp: String) -> String:
+	# A visitor is always drawn in the same one of its colours (a random one
+	# each time loaded another set of art at every visit, about 30 MB): one the
+	# player has met, or the first, which only a shadow is made of.
+	var met: String = w.main.met_variant(sp)
+	return met if met != "" or Species.variants(sp).is_empty() else Species.variants(sp)[0]
 
 
 func _through(n: Node) -> void:
@@ -538,6 +553,11 @@ func _beyond(p: Dictionary) -> bool:
 	return Book.locked(p, w.pages._full()) and not seen().has(p.id)
 
 
+func _did(p: Dictionary) -> bool:
+	# Whether a page is done: by the critter whose list this is, else by anybody.
+	return Book.did(seen(), p.id, by.get("critter", ""))
+
+
 func _in_list() -> Array:
 	# The pages of the list as it stands. What is not seen yet leaves out what
 	# this edition can't show: the front counts it so.
@@ -590,7 +610,7 @@ func _met(sp: String) -> bool:
 func _face(sp: String, wide: int) -> Control:
 	var c := K.c
 	var pages := Book.find(seen(), {"critter": sp}).filter(func(p): return not _beyond(p))
-	var got := pages.filter(func(p): return seen().has(p.id)).size()
+	var got := pages.filter(func(p): return Book.did(seen(), p.id, sp)).size()
 	var b := _row_button(false, 94 if not seen().is_empty() else 88)
 	b.custom_minimum_size.x = wide
 	var v := K.vbox(3)
@@ -615,7 +635,7 @@ func _face(sp: String, wide: int) -> Control:
 	under.add_child(n)
 	v.add_child(under)
 	if not seen().is_empty():
-		# How far through its pages, once it has been met: they are its own from then.
+		# How many of its pages it has done itself, once it has been met.
 		var n_of := UI.label("%d of %d" % [got, pages.size()] if _met(sp) and not pages.is_empty() else "", 11, Palette.tier("legendary", w.dark).ink if got == pages.size() else c.ink2, 700)
 		n_of.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		n_of.custom_minimum_size.y = 14
@@ -775,7 +795,11 @@ class Under extends Control:
 
 	func _draw() -> void:
 		draw_style_box(UI.box(board.darkened(0.26), 16), Rect2(0, 8, size.x, size.y - 8))
-		draw_style_box(UI.box(Color("#EADFF7"), 16), Rect2(3, 6, size.x - 5, size.y - 8))
+		# Two leaves, in the shade of paper the pages are: one white line past a
+		# dark page was taken for a fault in the drawing.
+		var leaves := ["#6F5BA6", "#4F3E80"] if Palette.is_dark() else ["#EADFF7", "#D3C2EA"]
+		draw_style_box(UI.box(Color(leaves[0]), 16), Rect2(3, 6, size.x - 5, size.y - 8))
+		draw_style_box(UI.box(Color(leaves[1]), 16), Rect2(3, 4, size.x - 7, size.y - 8))
 
 
 class Fold extends Control:
@@ -895,8 +919,8 @@ func _recount() -> void:
 	of.erase("seen")
 	of.erase("words")
 	var all := Book.find(seen(), of).filter(func(p): return not _beyond(p))
-	var got := all.filter(func(p): return seen().has(p.id)).size()
-	_counts = "It can fill %d pages: %d seen" % [all.size(), got] if by.has("critter") else "%d of %d seen" % [got, all.size()]
+	var got := all.filter(_did).size()
+	_counts = "It can fill %d pages: %d done" % [all.size(), got] if by.has("critter") else "%d of %d seen" % [got, all.size()]
 	var shut := Book.find(seen(), of).size() - all.size()
 	if shut > 0:   # or "0 of 1" stands over a list of fifteen
 		_counts += ", %d locked" % shut
@@ -1020,7 +1044,7 @@ func _heading(chapter: String) -> String:
 	var all := Book.find(seen(), here).filter(func(p): return not _beyond(p))
 	if by.has("stamp") or by.has("ids"):   # only some of the chapter: no "of"
 		return "%s   %d" % [Book.chapter_name(chapter), all.size()]
-	var got := all.filter(func(p): return seen().has(p.id)).size()
+	var got := all.filter(_did).size()
 	var says: String = {"seen": "%d seen" % got, "not": "%d to see" % (all.size() - got)}.get(by.get("seen", ""), "%d of %d" % [got, all.size()])
 	return "%s   %s" % [Book.chapter_name(chapter), says]
 
@@ -1064,7 +1088,7 @@ func _list_row(p: Dictionary) -> Control:
 		h.add_child(UI.icon(Icons.line("lock", 15, c.ink2)))
 	else:
 		h.add_child(UI.icon(_badge(Book.tier_of(int(seen()[p.id].best)) if got else p.tier, got, p.id == id)))
-	var n := UI.label(p.name, 14, c.ink if got or p.id == id else c.ink2, 800 if got else 600)
+	var n := UI.label(p.name, 14, c.ink if got or p.id == id else c.ink2, 800 if _did(p) else 600)
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	h.add_child(n)
@@ -1088,8 +1112,8 @@ func _page(p: Dictionary) -> Control:
 	var c := K.c
 	var got: bool = seen().has(p.id)
 	var shut := _beyond(p)
-	var v := K.vbox(10)
-	v.add_child(_scene(p, got))
+	var v := K.vbox(8)
+	v.add_child(_scene(p, _did(p)))   # in a critter's list a page only others have done is its shadow still
 	if shut:
 		_shut(v, p)
 	elif got:
@@ -1136,14 +1160,14 @@ func _players(p: Dictionary, got: bool) -> Array:
 	var cast: Array = seen()[p.id].get("cast", []) if got else []
 	if not Book.fits(p, cast):
 		cast = Book.default_cast(p)
-	if by.has("critter") and (not got or _met(by.critter)):   # one never met stays a shadow, whoever earned the page
+	if by.has("critter") and (not got or _did(p)):
 		cast = _with(p, cast, str(by.critter))
 	if not cast.all(func(k): return Species.has(Book.unpack(str(k))[0])):
 		return []
 	var who := cast.map(func(k): return Book.unpack(str(k)))
 	for u in who:
-		if u[2] == "" and not Species.variants(u[0]).is_empty():
-			u[2] = Species.variants(u[0])[0]   # any colour will do for a shadow, and its art is read once
+		if u[2] == "":
+			u[2] = _colour(u[0])
 	return who
 
 
@@ -1199,10 +1223,15 @@ func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:
 	note.add_theme_font_override("font", slanted())
 	words.add_child(note)
 	var again := K.button("Watch again", "bs", "play", true, func():
-		if is_instance_valid(stage):
+		if is_instance_valid(stage) and stage._shade:
+			_come_out(p)
+		elif is_instance_valid(stage):
 			stage.play())
-	again.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	words.add_child(K.margins(again, 0, 8, 0, 4))
+	var row := K.hbox(12)
+	row.add_child(again)
+	if not _did(p):
+		row.add_child(UI.label(_not_by(by.critter), 13, c.ink2, 700))
+	words.add_child(K.margins(row, 0, 5, 0, 2))
 	h.add_child(words)
 	var on = e.get("best_at")   # a better stamp has the day it was bettered
 	var s := Stamp.make(tier, day(int(on if on is int or on is float else e.get("first", 0))))
@@ -1228,6 +1257,61 @@ func _found(v: VBoxContainer, p: Dictionary, e: Dictionary) -> void:
 	v.add_child(facts)
 	var up := _better(p, e)
 	v.add_child(_next_line(up[0], up[1], up[2]))
+	var all := _done_by(p)
+	if all != null:
+		v.add_child(all)
+
+
+static func _not_by(sp: String) -> String:
+	return "Not by %s yet" % UI.a(Collection.species_name(sp).to_lower())
+
+
+func _come_out(p: Dictionary) -> void:
+	# A critter's shadow on a page others have done: they come and do it.
+	var well: Control = stage.get_parent()
+	well.remove_child(stage)
+	let_go()
+	well.get_child(0).modulate.a = 1.0
+	var list := by
+	by = {}
+	var who := _players(p, true)
+	by = list
+	if who.is_empty():
+		return
+	_coming = _put_stage.bind(well, p, true, who)
+	_coming_who = who
+	_come()
+
+
+func _done_by(p: Dictionary) -> Control:
+	# Every kind that can be on this page: those that have done it, and the
+	# shadows of those still to come. Free leaves out who it can never meet.
+	var all := Species.DATA.keys().filter(func(sp): return Book.can_be_in(p, sp) and (Book.did(seen(), p.id, sp) or not Species.meetable([sp], w.pages._full()).is_empty()))
+	if all.size() < 2:
+		return null
+	var c := K.c
+	var h := K.hbox(10)
+	var says := K.vbox(1)
+	says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	says.add_child(UI.label("Done by", 12, c.ink2, 700))
+	var done := all.filter(func(sp): return Book.did(seen(), p.id, sp)).size()
+	says.add_child(UI.label("%d of %d" % [done, all.size()], 14, Palette.tier("legendary", w.dark).ink if done == all.size() else c.ink, 800))
+	says.custom_minimum_size.x = 56
+	h.add_child(says)
+	var faces := K.hbox(0)
+	for sp in all:
+		var at := Control.new()   # a still swaps itself for its picture, which keeps this place
+		at.custom_minimum_size = Vector2(minf(38.0, 400.0 / all.size()), 34)
+		at.tooltip_text = Collection.species_name(sp) if Book.did(seen(), p.id, sp) else _not_by(sp)
+		var view := CritterView.picture(sp, 44, 34, 0.3, [], _colour(sp))   # kept: there at once on the next page
+		view.position.x = (at.custom_minimum_size.x - 44) / 2
+		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if not Book.did(seen(), p.id, sp):
+			view.material = Light.shadow(_dusk())
+		at.add_child(view)
+		faces.add_child(at)
+	h.add_child(faces)
+	return h
 
 
 func _by_whom(p: Dictionary, e: Dictionary) -> String:
@@ -1254,16 +1338,16 @@ func _better(p: Dictionary, e: Dictionary) -> Array:
 	if next != "" and such != "":
 		such = UI.a(such)
 		next = "%s would earn this page %s stamp." % [such.left(1).to_upper() + such.substr(1), UI.a(up.capitalize())]
-		if p.who.size() > 1:
-			next += {"epic": " So would two Rare critters.", "legendary": " So would an Epic critter with a Rare one."}.get(up, "")
+		if p.who.size() > 1 and up in ["epic", "legendary"]:   # one line, or the page is taller than the book
+			next = "For %s stamp: %s, or %s." % [UI.a(up.capitalize()), such, "two Rare critters" if up == "epic" else "an Epic with a Rare"]
 	elif next != "" and up == "legendary" and p.who.size() > 1 and not p.who.any(func(side): return side.any(Species.is_special)):
-		next = "An Epic critter with a Rare one would earn this page a Legendary stamp."   # no visitor has a part in it
+		next = "For a Legendary stamp: an Epic critter with a Rare one."   # no visitor has a part in it
 	if next != "" and not w.main.settings.value("world.rarity"):
-		next = NO_TIERS
+		next = "No better stamps come while Rarity tiers are off, in Settings."
 	return [up, next if next != "" else "This is the best stamp it can have.", next == ""]
 
 
-const NO_TIERS := "Rarer critters leave better stamps. None come while Rarity tiers are off, in Settings, World."
+const NO_TIERS := "Seeing it earns a stamp. Better ones come when Rarity tiers are on, in Settings, World."
 
 
 func _such_as(p: Dictionary, tier: String) -> String:
@@ -1294,7 +1378,7 @@ func _unfound(v: VBoxContainer, p: Dictionary) -> void:
 		how.add_child(UI.wrap(held[0], 14, c.acc_ink, 310 + spare))
 	how.add_child(UI.wrap(p.hint if held.is_empty() else str(p.hint).trim_suffix(TREAT), 14, c.ink_body, (440.0 if to.is_empty() else 310.0) + spare))
 	if held.is_empty() and p.chapter != "yours":   # the rest need nothing from the player
-		how.add_child(UI.wrap("It comes by itself, and fills in even if you miss it.", 13, c.ink2, (440.0 if to.is_empty() else 310.0) + spare))
+		how.add_child(UI.wrap(("Nothing to do: it" if to.is_empty() else "It") + " comes by itself, and fills in even if you miss it.", 13, c.ink2, (440.0 if to.is_empty() else 310.0) + spare))
 	var row := K.hbox(12)
 	how.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(how)
@@ -1309,7 +1393,7 @@ func _unfound(v: VBoxContainer, p: Dictionary) -> void:
 
 func _stamp_to_come(p: Dictionary) -> Control:
 	var top: String = Book.rungs(p)[-1]
-	var says := "Rarer critters leave better stamps, up to %s." % top.capitalize()
+	var says := "Seeing it earns a stamp: the rarer the critter, the better, up to %s." % top.capitalize()
 	if Book.rungs(p).size() == 1:
 		says = "Always %s stamp." % UI.a(top.capitalize())
 		for side in p.who:
@@ -1349,7 +1433,7 @@ func _next_line(tier: String, says: String, got := false) -> Control:
 	var l := UI.wrap(says, 14, c.ink_body, 420 + spare)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
-	card.add_child(K.margins(h, 14, 9, 14, 9))
+	card.add_child(K.margins(h, 14, 7, 14, 7))
 	return card
 
 
@@ -1399,7 +1483,7 @@ func _turner() -> void:
 			b.modulate.a = 0.45
 		if d > 0:
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			var n := UI.label("Page %d of %d" % [at + 1, found.size()] if at >= 0 else "", 13, K.c.ink2, 700)
+			var n := UI.label("Page %d" % (at + 1) if at >= 0 else "", 13, K.c.ink2, 700)
 			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_foot.add_child(n)

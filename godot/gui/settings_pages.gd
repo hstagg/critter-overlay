@@ -23,8 +23,8 @@ const Codes := preload("res://codes.gd")
 
 const REPO := "https://github.com/hstagg/critter-overlay"   # the update pages (updater.gd); moves with the repo
 const HOME := "https://critteroverlay.itch.io/critter-overlay"   # the public page: Help
-const BUY := "https://critteroverlay.itch.io/critter-overlay"    # the page that sells the full edition's code
-const PRICE := ""   # "$4.99" says it in the app; "" says only that it is one payment
+const BUY := "https://critteroverlay.itch.io/full-edition"       # the page that sells the full edition's code
+const PRICE := "$4.99"   # said in the app, and on the page BUY opens; "" says only that it is one payment
 const TIER_NAMES := ["Common", "Rare", "Epic", "Legendary"]
 const DESK_CELL := 80              # px across, a critter's place on Home's desk strip when the desk is full (desk_cell)
 const STAGE_H := 240               # px high, the lit stage the desk strip stands on
@@ -413,9 +413,17 @@ func refresh(live: Dictionary, s: Dictionary) -> void:
 			live.h_rh_text.text = "Until %s. Rare and better are %s." % [rh.end, rh.how]
 			live.h_rh_when.text = "Ends in %s" % w._mins(rh.ends_in_min)
 		else:
-			live.h_rh_title.text = "Rare Hour tonight" if rh.start_h >= 17 else "Rare Hour today"
+			live.h_rh_title.text = "Rare Hour " + _rare_day(rh)
 			live.h_rh_text.text = "%s to %s. Rare and better are %s." % [rh.start, rh.end, rh.how]
 			live.h_rh_when.text = "Starts in %s" % w._mins(rh.starts_in_min)
+
+
+static func _rare_day(rh: Dictionary) -> String:
+	# Which day the next one is on. Once today's has been it is tomorrow's: it
+	# said "today, 15:00 to 16:00" at half past ten at night.
+	if rh.start_h * 60 < rh.starts_in_min:
+		return "tomorrow"
+	return "tonight" if rh.start_h >= 17 else "today"
 
 
 func _update_rows() -> Array:
@@ -746,14 +754,17 @@ func _behaviour(sp: String) -> Control:
 	sound.add_child(K.toggle(row.sound, "%s pop sound" % name, func(on): set_value("species.%s.sound" % sp, on)))
 	var rows := [
 		K.row("Visits your desk", "At least one everyday critter stays on." if last else "Turn it off and no %s comes." % lower, visits),
-		K.row("How often it visits", "", K.seg(Settings.VISIT_NAMES, int(row.visits), func(i): set_value("species.%s.visits" % sp, i, true)),
-			"How often this species is picked when critters arrive."),
 		K.row("Speed", "", _stepped_row(speed, speed_val)),
 		K.row("Activity", "", _stepped_row(act, act_val),
 			"How often this critter stops to groom, stretch or nap. Wired hardly stops. A dormouse naps all the time."),
 		K.row("Trail", "", chips, "Only shows when rarity tiers are on."),
 		K.row("Pop sound", "The little noise it makes when you click it.", sound),
 	]
+	# Not for a Legendary visitor: luck brings one, and any that is switched on
+	# is as likely as the next (main.gd _spawn).
+	if not Species.is_special(sp):
+		rows.insert(1, K.row("How often it visits", "", K.seg(Settings.VISIT_NAMES, int(row.visits), func(i): set_value("species.%s.visits" % sp, i, true)),
+			"How often this species is picked when critters arrive."))
 	if S().tuning:
 		rows.append(_tier_range(sp, row, name))   # the admin build only
 	return K.card(rows)
@@ -1659,7 +1670,7 @@ func _tile_item(id: String, sp: String, worn: Array) -> Control:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.tooltip_text = "Try on the %s" % Wear.item_name(id).to_lower()
+	b.accessibility_name = "Try on the %s" % Wear.item_name(id).to_lower()   # not a tooltip: that lay over the picture
 	var n := K.box(c.surface, 16, c.outline if picked else c.line, 3 if picked else 2, c.lip, 2 if picked else 0)
 	b.add_theme_stylebox_override("normal", n)
 	var hv := n.duplicate()
