@@ -388,10 +388,23 @@ def _march(R, z, lo, most, eps):
 
 def _walk(R_of, x, y, z, lo, eps, first=6):
     """_march, then the few rays that skim an edge finished on their own."""
+    z0 = z
     z, d = _march(R_of(x, y), z, lo, first, eps)
     left = np.nonzero((np.abs(d) > eps) & (z > lo))[0]
     if len(left):
         z[left], d[left] = _march(R_of(x[left], y[left]), z[left], lo, 16 if OLD_HEADS else 64, eps)      # a ray that skims the cheek gives up at 16, and leaves a crack
+        left = left[(np.abs(d[left]) > eps) & (z[left] > lo)]
+        if len(left):                                                  # between deep puffs a ray may hop to and fro over the surface: from the start again, in short steps
+            R = R_of(x[left], y[left])
+            if any(f.kind != 'egg' and f.fluff and len(f.fluff) > 2 for _, fs, *_ in R.g for f, _ in fs):
+                q, e = z0[left], None
+                for _ in range(120):
+                    e = R.at(q)
+                    go = (np.abs(e) > eps) & (q > lo)
+                    if not go.any():
+                        break
+                    q = np.where(go, q - F(0.4) * e, q)
+                z[left], d[left] = q, e
     return z, (np.abs(d) < 0.3) & (z > lo)
 
 
