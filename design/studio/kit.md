@@ -98,6 +98,21 @@ ears and tails a `lag`, and by adding a key past the pose. The frames' JSON says
 down. Give `steps` for each foot that moves; everything else about feet follows. `over` lays breathing, a wiggle or a
 blink on top. `kitten_clips.py` is 43 examples; the hunt uses all of it.
 
+## Travelling
+
+The developer, 31 December, of a squirrel whose feet did not slide at all: "our brains know that the legs are pushing off solid ground to
+propel the squirrel forward and its not quite what we are seeing".
+
+- **The legs do the moving.** `python gait.py squirrel_clips walk` asks four things of a clip that travels, side on: do the feet hold still on the
+  ground, does the body gain speed only while a foot behind its middle pushes, does it keep its speed while no foot is down, and is it still rising
+  as the last foot leaves. With no clip named it takes every gait and the clips into and out of one. `--ticks` prints the speed, the rise and the
+  feet that are down in every tick. Nothing is drawn. Do it before a gait is drawn.
+- **The path is not the speed.** A body that leans back or gathers itself up while its path runs on evenly slows down or surges on the screen, and
+  in the air nothing could make it. Bend the path to the pose, or the pose to the path, until its middle coasts.
+- **A flight is thrown.** Its top is in the middle of it. If the body is at its highest as the feet leave, it is let down through the air instead.
+- **What it cannot see**: whether the legs look strong enough, whether the gait is the right one for the animal, or how it feels at real size.
+  "Right" is the start of looking at the film, not the end.
+
 ## Changing pose
 
 The developer, 31 December, of a kitten that went from sitting to lying: "it suddenly becomes fat and legs get absorbed into the body".
