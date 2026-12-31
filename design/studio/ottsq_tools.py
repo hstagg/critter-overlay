@@ -69,41 +69,66 @@ def move(T, keys, steps=None, path=None, lag=None, over=None, own=None):
 HANDS = {'fl': [(-1, 99, 0.1)], 'fr': [(-1, 99, 0.1)]}                     # held to the chest all through
 
 
-def feet_at(u, order, duty, travel, mids, lift, wide):
+OTTER_FOOT = dict(b=(8.0, 4.0, 17.0), f=(7.5, 4.0, 14.0))                  # an otter's feet, as otter_model.py draws them, for on_toes
+
+
+def swing(v, z0, z1, back):
+    """From where a paw lifts to where it lands. It leaves the ground, and meets it, going back at the ground's own pace (`back`, for the whole swing):
+    so it goes straight up off its toes, and does not skim forward along the floor."""
+    s, r = v * v * (3 - 2 * v), v * (1 - v)
+    return z0 + (z1 - z0) * s - back * (r * (1 - v) - r * v)
+
+
+def paw(p, n, q, v, x, z0, z1, back, lift, out, roll):
+    """One paw: q through its time on the ground (or None), or v through the air. It rolls up over its toes before it goes."""
+    f = n[0]
+    off = -roll[f]
+    if q is not None:
+        a = off * smooth((q - (0.62 if f == 'b' else 0.74)) / (0.38 if f == 'b' else 0.26))
+        p[n], p[n + '_p'] = (x, 0.0, z0 + (z1 - z0) * q + on_toes(a, OTTER_FOOT[f])), a
+        return
+    toe, up = on_toes(off, OTTER_FOOT[f]), math.sin(math.pi * v)
+    p[n] = (x * (1 + out * up), lift[f] * max(0.0, up) ** 0.8, swing(v, z0 + toe, z1, back))
+    p[n + '_p'] = float(np.interp(v, (0, 0.16, 0.5, 0.78, 1.0), (off, off * 1.45, off * 0.5, 13.0, 0.0)))
+
+
+def smooth(v):
+    v = min(1.0, max(0.0, v))
+    return v * v * (3 - 2 * v)
+
+
+ROLL = dict(f=26.0, b=40.0)
+
+
+def feet_at(u, order, duty, travel, mids, lift, wide, roll=ROLL):
     """The four paws at phase u of a walk: {fl: place, fl_p: pitch, ...}. On the ground each goes straight back at one speed."""
     p = {}
     for n, ph in order.items():
         q, f = (u + ph) % 1.0, n[0]
-        x = wide[f] * (1 if n[1] == 'l' else -1)
+        x, m = wide[f] * (1 if n[1] == 'l' else -1), mids[f]
         if q < duty - 1e-9:
-            p[n], p[n + '_p'] = (x, 0.0, mids[f] + travel * (0.5 - q / duty)), 0.0
+            paw(p, n, q / duty, None, x, m + travel / 2, m - travel / 2, 0, lift, 0, roll)
         else:
-            v = min(1.0, max(0.0, (q - duty) / (1 - duty)))
-            e = v * v * (3 - 2 * v)
-            p[n] = (x * (1 + 0.14 * math.sin(math.pi * v)), lift[f] * max(0.0, math.sin(math.pi * v)) ** 0.9, mids[f] + travel * (e - 0.5))
-            p[n + '_p'] = -36 * math.sin(math.pi * min(1, v * 1.6)) + 14 * math.sin(math.pi * max(0, v - 0.45) / 0.55)
+            paw(p, n, None, (q - duty) / (1 - duty), x, m - travel / 2, m + travel / 2, travel * (1 - duty) / duty, lift, 0.14, roll)
     return p
 
 
-def bound_feet(u, down, stride, wide, lift):
+def bound_feet(u, down, stride, wide, lift, roll=ROLL):
     """The paws at phase u of a bound. down = {paw: (lands, lifts, where it lands)}, phases; hind paws swing outside the fore."""
     p = {}
-    for n, (a, b, z0) in down.items():
-        f, x = n[0], wide[n[0]] * (1 if n[1] == 'l' else -1)
+    for n, (a, b, z) in down.items():
+        x = wide[n[0]] * (1 if n[1] == 'l' else -1)
         k, d = (u - a) % 1.0, b - a
         if k < d - 1e-9:
-            p[n], p[n + '_p'] = (x, 0.0, z0 - stride * k), 0.0
-            continue
-        v = (k - d) / (1 - d)
-        z1, e = z0 - stride * d, v * v * (3 - 2 * v)
-        p[n] = (x * (1 + (0.35 if f == 'b' else 0.0) * math.sin(math.pi * v)), max(0.0, lift[f] * max(0.0, math.sin(math.pi * v)) ** 0.8), z1 + (z0 - z1) * e)
-        p[n + '_p'] = -62 * bump(v, -0.25, 0.62) + 16 * bump(v, 0.55, 1.02)
+            paw(p, n, k / d, None, x, z, z - stride * d, 0, lift, 0, roll)
+        else:
+            paw(p, n, None, (k - d) / (1 - d), x, z - stride * d, z, stride * (1 - d), lift, 0.35 if n[0] == 'b' else 0.0, roll)
     return p
 
 
 # A paw in the air in a bound: (share of the swing, height, how far through from where it lifted to where it lands, pitch).
 FORE = ((0.0, 0, 0.0, 0), (0.13, 22, 0.30, -46), (0.30, 42, 0.90, -30), (0.52, 48, 1.75, 10), (0.74, 40, 1.95, 26), (0.89, 20, 1.60, 16), (1.0, 0, 1.0, 0))   # up and forward at once, clear of the hind feet; thrown out past its mark; comes back to it
-HIND = ((0.0, 0, 0.0, -58), (0.04, 9, -0.02, -72), (0.10, 21, -0.07, -88), (0.30, 32, -0.13, -116), (0.55, 34, 0.14, -100), (0.77, 22, 0.74, -40), (0.92, 7, 1.02, -6), (1.0, 0, 1.0, 0))   # trails out behind, soles up, and comes through under the belly late, once the fore paws have done their work
+HIND = ((0.0, 0, 0.0, -58), (0.04, 12, -0.02, -70), (0.10, 21, -0.07, -88), (0.30, 32, -0.13, -116), (0.55, 46, 0.16, -92), (0.77, 34, 0.74, -36), (0.92, 13, 1.02, -4), (1.0, 0, 1.0, 0))   # trails out behind, soles up, and comes through under the belly late, once the fore paws have done their work
 
 
 def ring(table, u):
@@ -145,20 +170,21 @@ def surging(keys, stride, carry=None):
     return go if carry is None else lambda q: go(q) - ring(carry, q) + ring(carry, 0.0)
 
 
-FOOT = np.array((11, 7.4, 21.0))                                           # a hind foot as squirrel_model.py draws it: an egg this big, its middle (0, 7.4, 6) from the foot's place
+FOOT = (7.4, 6.0, 21.0)                                                    # a squirrel's hind foot as squirrel_model.py draws it: half as high as this, its middle this far forward, half as long
 
 
-def on_toes(pitch, cache={}):
-    """How far a hind foot's place has moved along when it has rolled from flat up on to its toes, without slipping."""
-    if pitch not in cache:
-        x = 0.0
+def on_toes(pitch, foot=FOOT, cache={}):
+    """How far a foot's place has moved along when it has rolled from flat up on to its toes, without slipping."""
+    if (pitch, foot) not in cache:
+        x, (h, mid, long) = 0.0, foot
+        egg = np.array([h, long])
         for a, b in zip(np.linspace(0, pitch, 31)[:-1], np.linspace(0, pitch, 31)[1:]):
             a, b = math.radians(a), math.radians(b)
-            down = np.array([-math.cos((a + b) / 2), -math.sin((a + b) / 2)]) * FOOT[1:]
-            own = np.array([7.4, 6.0]) + FOOT[1:] * down / np.linalg.norm(down)           # the point it stands on half-way through this little turn stays put
+            down = np.array([-math.cos((a + b) / 2), -math.sin((a + b) / 2)]) * egg
+            own = np.array([h, mid]) + egg * down / np.linalg.norm(down)           # the point it stands on half-way through this little turn stays put
             x += (-own[0] * math.sin(a) + own[1] * math.cos(a)) - (-own[0] * math.sin(b) + own[1] * math.cos(b))
-        cache[pitch] = float(x)
-    return cache[pitch]
+        cache[pitch, foot] = float(x)
+    return cache[pitch, foot]
 
 
 def springing(u, down, way, wide, heel):
