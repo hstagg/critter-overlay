@@ -249,7 +249,6 @@ func checks() -> Array:
 		["Behaviour Book", "book_front", "The book's first page", "Run clears the book, ticks two pages and opens one. Contents: the cover, six chapters with how many are seen, Every page beside the count, cards for what is new and what the critters out now could do, and big faces of the critters met. Filled past half, it gets a row of ways in by stamp; and then, or with seven critters met, every critter in small. Every one opens cards that are what it says. Put my own book back undoes it.", "book:check"],
 		["Behaviour Book", "book_way", "The way in from a critter's page", "Run opens the kitten's page. Under its picture: What it does, how many of its pages it has done, and In the Behaviour Book. A click opens the Book on the kitten's own pages. Every critter you have met has it, homemade ones don't, and one not met yet has none.", "book:way"],
 		["Behaviour Book", "book_cards", "The cards", "Every page: a card has the picture of its own scene, a shadow if it is not seen yet, and plays it while the pointer rests on it. A chapter, a critter and Seen or Not seen cut them down together, and the head says to what. A card opens its page with the cards small beside it. Back to the cards finds them where they were, and Esc goes back one step at a time.", "book:check"],
-		["Behaviour Book", "book_layouts", "The other layouts", "Layout, on this page, puts the open book, the plain cards or the tick list in the Book's place until the app is started again. A player's build has none of the switch, the cards or the ticks.", ""],
 		["Behaviour Book", "book_pages", "A page seen, one not, one locked", "A page seen plays its scene by itself and again on Watch again, with its stamp. One not seen is a shadow with how to see it. As the free edition, a page that needs a dragon says so, with Get the full edition.", "book:check"],
 		["Behaviour Book", "book_who", "Who did each page", "Run opens The nap, done by the kitten, the rabbit and the otter: under it, Done by, their three faces, and a shadow for everyone still to come. Back to the cards, then the kitten in the row on top: its count is what a kitten did itself, and A good look round, which only the hedgehog has done, is a kitten's shadow, says Not by a kitten yet and has no stamp. Open that: Watch again brings the hedgehog. No berries for any of it. Put my own book back undoes it.", "book:who"],
 		["Behaviour Book", "book_notes", "The book's notes", "Run shows a new page's note and one for three stamps. A click on the first opens its page, on the second the page with the best stamp of the three. Each has the page's own words and a picture of who did it. On the desk they come at most every ten minutes, but for the first page ever and Legendary ones.", "book:note"],
@@ -573,8 +572,6 @@ func _book_card() -> Control:
 	for e in [["Tick it", "tick"], ["Tick it at its best", "best"], ["Tick every page", "all"],
 			["Clear the book", "clear"], ["Put my own book back", "back"], ["Its notes", "note"], ["Make it 400 pages", "big"]]:
 		r.add_child(K.button(e[0], "bs", "", true, func(): A().book(e[1], Book.pages()[book_i].id if e[1] in ["tick", "best"] else "")))
-	r.add_child(UI.label("Layout", 13, K.c.ink2, 700))
-	r.add_child(K.dropdown(A().BOOK_LAYOUTS.map(func(l): return l[0]), A().book_layout(), func(i): A().set_book_layout(i)))
 	return _panel(r)
 
 

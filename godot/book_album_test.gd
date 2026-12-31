@@ -1,9 +1,8 @@
 extends SceneTree
-## The Behaviour Book as the player meets it (gui/book_album.gd), and the two
-## layouts of cards and ticks the Admin page can put in its place: each holds
-## the same pages, asked for in the same ways, and stays as quick at 400 of
-## them. The open book they are all built on is book_page_test.gd's.
-## Run: godot --headless --path godot --script res://book_layouts_test.gd
+## The Behaviour Book as the player meets it (gui/book_album.gd): it holds every
+## page, however they are asked for, and stays as quick at 400 of them. The open
+## book it is built on is book_page_test.gd's.
+## Run: godot --headless --path godot --script res://book_album_test.gd
 
 const Kept := preload("res://ui_kept_test.gd")
 const Pages := preload("res://gui/settings_pages.gd")
@@ -17,7 +16,8 @@ const Book := preload("res://book.gd")
 const Admin := preload("res://admin.gd")
 const Stamp := preload("res://gui/stamp.gd")
 
-const ROOT := "user://book_layouts_test"
+const ALBUM := "res://gui/book_album.gd"
+const ROOT := "user://book_album_test"
 var fails := 0
 var checks := 0
 var w
@@ -94,19 +94,18 @@ func _initialize() -> void:
 	w.pages = Pages.new(w)
 	root.add_child(w)
 	w._closed = -INF   # never shown, and a slow PC takes over a minute: the page is not let go (settings_window.gd KEEP)
-	check(Admin.BOOK_LAYOUTS[0][1] == w.pages.book.get_script().resource_path, "Admin's first layout is the one the game starts with")
+	check(w.pages.book.get_script().resource_path == ALBUM, "the game starts with the album")
 	for size in [0, 400]:
 		if size > 0:
 			Admin.fill_book(size)
 		else:
 			Book.rebuild()
-		for l in Admin.BOOK_LAYOUTS.filter(func(x): return not x[1].ends_with("book_page.gd")):
-			await _layout(l[0] + (" at %d" % size if size > 0 else ""), l[1])
+		await _layout("Album" + (" at %d" % size if size > 0 else ""), ALBUM)
 	Book.rebuild()
 	w.queue_free()
 	game.free()
 	preload("res://critters/dragon.gd").finish_reading()
-	print("book_layouts_test: %d checks, %d failed" % [checks, fails])
+	print("book_album_test: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
 
