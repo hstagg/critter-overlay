@@ -297,6 +297,8 @@ func run(action: String, chosen := "kitten") -> void:
 			newcomer()
 		"present":
 			present()
+		"card_met":
+			card_met()
 		"climb":
 			climb(chosen)
 			climb(chosen, true)
@@ -1460,6 +1462,21 @@ func later_code() -> void:
 	main.codes.grants = g
 	main.codes.refresh()
 	open_codes(TEST_CODES.full)
+
+
+func card_met() -> void:
+	# The Collection of somebody who has met a few critters only as rarer ones.
+	# The page reads a stand-in, which is never saved and goes with the page.
+	main.open_settings("collection")
+	var eco = main.economy.get_script().new()
+	for k in ["kitten:rare", "rabbit:epic", "otter:common", "otter:rare"]:
+		eco.collection[k] = {"first": 1, "count": 1}
+	for page in main.settings_win._body.find_children("*", "VBoxContainer", true, false):
+		if page.get_script() == load("res://gui/collection.gd") and not page.is_queued_for_deletion():
+			page.setup(eco)
+			page.tree_exited.connect(eco.free)
+			return
+	eco.free()
 
 
 func open_codes(text: String) -> void:
