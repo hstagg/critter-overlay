@@ -71,3 +71,7 @@ Settings › Apps › Installed apps › Critter Overlay › Uninstall. Choose
 **Yes** to delete it. Yes also removes v2.0's folder, including any custom
 critters made in v2.0. The full edition and any codes are kept either way: they
 are the files `edition.json` and `codes.json` in `%APPDATA%\Critter Overlay`.
+
+If you have also played Critter Overlay from Steam on that PC, it uses the same
+data, so uninstalling the itch.io copy doesn't ask: everything stays. To delete
+it all the same, delete that folder yourself.

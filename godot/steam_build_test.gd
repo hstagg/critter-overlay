@@ -36,6 +36,7 @@ func _run() -> void:
 	_presets()
 	_save_folder()
 	_edition()
+	_mark()
 	await _updater()
 	print("steam_build_test: %d checks, %d failed" % [checks, fails])
 	quit(0 if fails == 0 and checks > 0 else 1)
@@ -147,6 +148,26 @@ func _edition() -> void:
 	e.steam = true
 	e.decide([dir.path_join("settings.json")], [], false, "3.7.0")
 	check(e.which() == "founder" and e.is_full(), "an earlier player's saves make a Founder on Steam too (%s)" % e.which())
+
+
+# --- The mark beside the saves -----------------------------------------------------
+
+func _mark() -> void:
+	# The itch copy's uninstaller deletes no saves where the Steam copy has
+	# left its mark. Two languages, one file name: they must agree.
+	var dir := tmp.path_join("mark")
+	_wipe(dir)
+	var at := dir.path_join(Edition.STEAM_MARK.get_file())
+	Edition.mark_steam(at)
+	var said := FileAccess.get_file_as_string(at)
+	check(said.contains("Steam") and said.contains("itch.io"), "the Steam copy leaves its mark, which says what it is (%s)" % said)
+	_write(at, "older words".to_utf8_buffer())
+	Edition.mark_steam(at)
+	check(FileAccess.get_file_as_string(at) == "older words", "a mark that is there is left as it is")
+	check(Edition.STEAM_MARK.get_base_dir() == "user://", "it lies beside the saves (%s)" % Edition.STEAM_MARK)
+	var iss := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../installer/installer-v3.iss"))
+	check(iss.contains("FileExists(ExpandConstant('{userappdata}\\%s\\%s'))" % [ProjectSettings.get_setting("application/config/custom_user_dir_name"), Edition.STEAM_MARK.get_file()]),
+		"and the uninstaller looks for it there, by that name")
 
 
 # --- The updater -------------------------------------------------------------------

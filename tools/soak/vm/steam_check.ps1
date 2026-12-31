@@ -1,6 +1,7 @@
 # On the test VM, on its desktop (through vm-run.ps1): what the Steam build's
 # folder (build-v3.ps1 -Steam) must do, modelled on release_check.ps1's rows.
-# Copy the folder to <Kit>\steam, this file and reporting_copy.ps1 to <Kit>, then:
+# Copy the folder to <Kit>\steam, this file, reporting_copy.ps1 and the itch
+# copy's installer of the same version (build-v3.ps1) to <Kit>, then:
 #
 #   vm-run.ps1 -Name steam-check -TimeoutMin 30 -Command "powershell -NoProfile -ExecutionPolicy Bypass -File C:\soak\steam-check\steam_check.ps1 -Version 3.7.0 -From 3.5.0"
 #
@@ -46,11 +47,15 @@
 #           and opens Settings in the itch copy: one copy at a time, whichever
 #           it is (the shared mutex CritterOverlay.v3)
 #   back    after a full quit, the itch copy starts again on the same saves
-#   left    the itch copy is uninstalled while the Steam copy runs, its data
-#           question left at No: the Steam copy starts again on the same
-#           saves. INFO: what that uninstaller did to the Steam copy that was
-#           running and to its start-up entry (it closes any copy, and
-#           removes the entry whoever's it is)
+#   left    this version's itch copy, on the same PC, is uninstalled while the
+#           Steam copy runs: it doesn't ask about the data, says that it stays
+#           because the Steam copy uses it, and every file does; the Steam
+#           copy goes on running, keeps its start-up entry, and starts again
+#           on the same saves
+#   own     on a PC the Steam copy never ran on, that uninstaller asks, and its
+#           question names Steam; at No, the itch copy that was running has
+#           quit by itself, its start-up entry is gone and every file is there
+#           (at Yes: release_check.ps1's remove row)
 #   scripts the Steam folder's own files, run by an engine that reports
 #           script errors (reporting_copy.ps1): the one players have never
 #           does, so no other row can see one. None in the settings tour or
@@ -63,8 +68,8 @@
 #           <Kit>\tour (Settings > App shows Steam's Updates row)
 #
 # The rows wipe Critter Overlay's data and its start-up entry on this
-# machine, so the script runs only as the VM's tester account. It leaves
-# nothing installed.
+# machine, so the script runs only as the VM's tester account, or on a machine
+# of GitHub's own, as release_check.ps1 does. It leaves nothing installed.
 param(
     [Parameter(Mandatory)][string]$Version,
     [Parameter(Mandatory)][string]$From,
@@ -72,8 +77,8 @@ param(
     [switch]$Tour
 )
 $ErrorActionPreference = "Continue"
-if ($env:USERNAME -ne "tester") {
-    "steam_check.ps1 wipes Critter Overlay's data: it runs only as the test VM's tester account."
+if ($env:USERNAME -ne "tester" -and $env:RUNNER_ENVIRONMENT -ne "github-hosted") {
+    "steam_check.ps1 wipes Critter Overlay's data: it runs only as the test VM's tester account, or on GitHub's own machines."
     exit 2
 }
 $results = Join-Path $Kit "results.txt"
@@ -81,6 +86,7 @@ $data = Join-Path $env:APPDATA "Critter Overlay"
 $log = Join-Path $data "logs\godot.log"
 $steamExe = Join-Path $Kit "steam\CritterOverlay.exe"
 $old = Join-Path $Kit "CritterOverlaySetup-$From.exe"
+$new = Join-Path $Kit "CritterOverlaySetup-$Version.exe"
 $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
 $script:failed = @()
 Set-Content $results "steam check of $Version, moving from the itch copy $From, $(Get-Date -Format s)"
@@ -209,6 +215,22 @@ function Data-Kept {
     ""
 }
 
+function Player-Files {
+    # Every file in the player's data folder, but for the mark that the app is running and half-written ones.
+    @(Get-ChildItem $data -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Substring($data.Length + 1) } |
+        Where-Object { $_ -notmatch '^running\.json|\.tmp$' })
+}
+
+function Uninstall-Answering([int]$button) {
+    # Uninstalls the itch copy with its message showing, presses that button,
+    # and gives back what the message said ("" if none came).
+    Get-Process _unins* -ErrorAction SilentlyContinue | Stop-Process -Force
+    foreach ($e in Entries) { Start-Process $e.UninstallString.Trim('"') -ArgumentList "/VERYSILENT /NORESTART" }
+    $script:said = ""
+    $null = Wait-Until { $script:said = [SteamWin]::Answer("Uninstall", $button); $script:said -ne "" } 30
+    $script:said
+}
+
 Add-Type @"
 using System; using System.Text; using System.Runtime.InteropServices;
 public class SteamWin {
@@ -235,6 +257,26 @@ public class SteamWin {
       return true;
     }, IntPtr.Zero);
     return sent;
+  }
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, EnumProc f, IntPtr l);
+  public static string Answer(string title, int button) {
+    // Presses a button (7 is No; 0 closes one that has only OK) of a showing
+    // Windows message box whose title starts so, and gives back its words.
+    string said = "";
+    EnumWindows((h, l) => {
+      var t = new StringBuilder(200); GetWindowTextW(h, t, 200);
+      var c = new StringBuilder(200); GetClassNameW(h, c, 200);
+      if (c.ToString() != "#32770" || !IsWindowVisible(h) || !t.ToString().StartsWith(title)) return true;
+      EnumChildWindows(h, (k, m) => {
+        var w = new StringBuilder(2000); GetWindowTextW(k, w, 2000);
+        if (w.Length > said.Length) said = w.ToString();
+        return true;
+      }, IntPtr.Zero);
+      PostMessageW(h, button == 0 ? 0x0010u : 0x0111u, (IntPtr)button, IntPtr.Zero);
+      return false;
+    }, IntPtr.Zero);
+    return said;
   }
   public static int Wide(uint pid, int atLeast) {
     int n = 0;
@@ -320,6 +362,7 @@ function Feed-Requests([string]$exe, [int]$seconds) {
 
 try {
     if (-not (Test-Path $steamExe)) { throw "the Steam folder is not in $Kit\steam" }
+    if ($Version -eq $From -or -not (Test-Path $new)) { throw "the left and own rows need this version's own installer, $new, and it is not the -From one" }
 
     # --- start ------------------------------------------------------------------
     Wipe
@@ -453,22 +496,52 @@ try {
     Stop-App
 
     # --- left ---------------------------------------------------------------------
+    # This version's itch copy: an older one's uninstaller can't know better.
+    $code = Install $new
     Start-Copy $steamExe
     $null = Started
-    $e = Entries | Select-Object -First 1
-    Start-Process $e.UninstallString.Trim('"') -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
-    $gone = Wait-Until { @(Entries).Count -eq 0 } 60
-    Start-Sleep -Seconds 2
-    $still = (Running).Count
+    $steam = Running | Select-Object -First 1
+    $had = Player-Files
+    $said = Uninstall-Answering 0   # OK is all there is
+    $gone = Wait-Until { @(Entries).Count -eq 0 -and -not (Test-Path $itch) } 60
+    Start-Sleep -Seconds 3
+    $on = $steam -and (Running).Count -eq 1 -and (Running)[0].Id -eq $steam.Id
     $run = (Get-ItemProperty $runKey -Name CritterOverlay -ErrorAction SilentlyContinue).CritterOverlay
+    $still = Player-Files
+    $lost = @($had | Where-Object { $_ -notin $still })
+    $null = Ask-ToClose
+    $null = Wait-Until { (Running).Count -eq 0 } 20
     Stop-App
     Start-Copy $steamExe
     $left = Started
     $null = Ask-ToClose
     $closed = Wait-Until { (Running).Count -eq 0 } 20
     $kept = Data-Kept
-    Say "left" ($gone -and $left.Contains("Steam build") -and $left.EndsWith("save loaded") -and $closed -and $kept -eq "") "the itch copy $(if ($gone) { 'uninstalled' } else { 'is still installed' }), the Steam copy started again: $(if ($left) { $left.Substring($left.LastIndexOf('|') + 2) } else { 'no START line' }); after a full quit the data is $(if ($kept -eq '') { 'kept' } else { $kept })"
-    Info "left" "the itch copy's uninstaller left $still copies running (the Steam copy was) and the start-up entry $(if ($run) { $run } else { 'gone' })"
+    $told = $said -like "*stay on this PC*Steam*" -and $said -notlike "*YES -*"
+    $ok = $code -eq 0 -and $gone -and $told -and $on -and "$run" -eq "`"$steamExe`"" -and $had.Count -ge 4 -and $lost.Count -eq 0 -and $left.Contains("Steam build") -and $left.EndsWith("save loaded") -and $closed -and $kept -eq ""
+    Say "left" $ok "the itch copy of $Version $(if ($gone) { 'uninstalled' } else { 'is still installed' }), saying '$($said -replace '\s+', ' ')'; the Steam copy went on running: $([bool]$on); the start-up entry: $(if ($run) { $run } else { 'gone' }); of $($had.Count) files these are missing: $(if ($lost) { $lost -join ', ' } else { 'none' }); started again: $(if ($left) { $left.Substring($left.LastIndexOf('|') + 2) } else { 'no START line' }), the data $(if ($kept -eq '') { 'kept' } else { $kept })"
+    Stop-App
+
+    # --- own ----------------------------------------------------------------------
+    Wipe
+    $code = Install $new
+    Stop-App
+    $itch = ItchExe
+    Seed
+    New-ItemProperty $runKey -Name CritterOverlay -Value "`"$itch`"" -PropertyType String -Force | Out-Null
+    Start-Copy $itch
+    $null = Started
+    $had = Player-Files
+    $up = (Running).Count -eq 1 -and (Test-Path "$data\running.json")
+    $said = Uninstall-Answering 7   # No
+    $gone = Wait-Until { @(Entries).Count -eq 0 -and (Running).Count -eq 0 -and -not (Test-Path $itch) } 60
+    $quit = -not (Test-Path "$data\running.json")   # ended by force, its mark would be there
+    $run = (Get-ItemProperty $runKey -Name CritterOverlay -ErrorAction SilentlyContinue).CritterOverlay
+    $still = Player-Files
+    $lost = @($had | Where-Object { $_ -notin $still })
+    $told = $said -like "*delete*Steam*YES -*NO  -*"
+    $ok = $code -eq 0 -and $up -and $gone -and $told -and $quit -and -not $run -and $had.Count -ge 3 -and $lost.Count -eq 0
+    Say "own" $ok "no Steam copy here: uninstalling asked '$($said -replace '\s+', ' ')'; at No, the itch copy that was running quit by itself: $quit; uninstalled: $gone; its start-up entry: $(if ($run) { $run } else { 'gone' }); of $($had.Count) files these are missing: $(if ($lost) { $lost -join ', ' } else { 'none' })"
     Stop-App
 
     # --- scripts ------------------------------------------------------------------
