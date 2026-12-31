@@ -30,6 +30,8 @@ STAND = dict(
     head=(0, 134, 50), hyaw=32.0, hpitch=4.0, hroll=0.0,
     fl=(18, 0, 28), fr=(-18, 0, 44), bl=(20, 0, -50), br=(-20, 0, -33),    # own left, own right: facing right, l is the far side
     fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=6.0, br_w=6.0, knee=1.0,
+    heel=0.0,                                                             # 1: sitting on its heels: the hind feet flat from toe to heel, the knees folded up into the haunch
+    fit=36.0,                                                             # how far down a front leg the chest's fur runs into it
     tail=(40, 62, 78, 40), tail_w=(0, 0, 0, 0), puff=1.0, tail_k=1.0,                  # its rise at root, a third, two thirds, tip; and turn
     ear_l=0.0, ear_r=0.0, ear_wl=0.0, ear_wr=0.0,                         # tipped forward (-: back), and turned outwards
     lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, tongue=0.0, happy=0.0, tight=0.0, press=0.0, light=1, sun=1.0,
@@ -37,8 +39,8 @@ STAND = dict(
     fl_e=0.0, fr_e=0.0,                                                   # 1: a front leg up before the face, its elbow out and forward
 )
 SIT = dict(
-    STAND, yaw=0.0, hip=(0, 47, -16), hip_p=42.0, chest=(0, 73, 6), chest_p=64.0, belly=0.0, head=(0, 140, 24), hyaw=0.0, hpitch=6.0,
-    fl=(17, 0, 33), fr=(-17, 0, 33), bl=(45, 0, 12), br=(-45, 0, 12), bl_w=26.0, br_w=26.0,
+    STAND, yaw=0.0, hip=(0, 44, -17), hip_p=42.0, chest=(0, 73, 6), chest_p=64.0, belly=0.0, fat=1.03, head=(0, 140, 24), hyaw=0.0, hpitch=6.0,
+    fl=(12.5, 0, 40), fr=(-12.5, 0, 40), fit=60.0, bl=(42, 0, -10), br=(-42, 0, -10), bl_w=30.0, br_w=30.0, heel=1.0,    # two straight forelegs before two round haunches
     tail=(-14, 0, 34, 88), tail_w=(62, 78, 82, 70),
 )
 
@@ -55,6 +57,8 @@ def _leg(top, foot, Rp, la, lb, pole, most=1.4, least=1.0):
     return (*K.reach_joint(top, ank, la * k, lb * k, pole), k)
 
 
+CHEEK = 16.0
+ROOTS = ((72, -11, 107, 1), (72, -21, 111, -22), (68, -31, 104, -51))          # today's three points: where each grows from, and its tip
 NEAR, MELT = 24.0, (16, 40)                                              # the lynx's ruff: how far it stands before the shoulder, how it melts into the cheek
 
 
@@ -116,21 +120,27 @@ def model(p, kind=None):
             e1 = min(1.0, e)
             pole = v3(sd * (0.2 + 0.5 * low), 1.1 * low, -1) * (1 - e1) + v3(sd * 0.5, -1.0, 0.2) * e1
             j, ank, k = _leg(top, foot, Rp, 25, 23, tuple(pole), 1.7 + 0.7 * e, 1 + 0.95 * e)
-            s.group(n, k=8, into='torso', kin=15 + 12 * e1, root=W(top), reach=36 + 70 * e1)      # a raised arm folds back over its shoulder, and is part of the chest there
+            s.group(n, k=8, into='torso', kin=15 + 12 * e1, root=W(top), reach=p['fit'] + 70 * e1)      # a raised arm folds back over its shoulder, and is part of the chest there
             s.limb(n, W(top), W(j), 15, 11.5, part='leg-front', rest=((0, 0, 0), 25))
             s.limb(n, W(j), W(ank), 11.5, 10.5, part='leg-front', rest=((0, 25, 0), 23))
         else:
-            top = hip + Lh @ v3(sd * 24, -8, 4)
-            j, ank, k = _leg(top, foot, Rp, 27, 25, (sd * 0.45, 0.15, p['knee']))
-            s.group(n, k=10, into='torso', kin=15, root=W(top + Lh @ v3(0, 6, 0)), reach=36)
-            m = top * 0.5 + j * 0.5 + Lh @ v3(sd * 3, 2, 0)
+            top = hip + Lh @ v3(sd * (24 + 22 * (p['broad'] - 1)), -8, 4)         # lying down, the haunches spread with the belly
+            h = float(ease(p['heel'])) * min(1.0, max(0.0, 1.4 - foot[1] / 20))         # a foot in the air has let go of the ground
+            heel = foot + Rp @ (v3(0, 14, -3) * (1 - h) + v3(0, 10, -27) * h)
+            j, ank, k = _leg(top, heel - Rp @ v3(0, 14, -3), Rp, 27, 25, (sd * 0.45, 0.15 + 0.9 * h, p['knee']))
+            s.group(n, k=10, into='torso', kin=15 + 3 * h, root=W(top + Lh @ v3(0, 6, 0)), reach=36 + 12 * h)
+            m = top * 0.5 + j * 0.5 + Lh @ v3(sd * 3, 2, 0) + h * v3(sd * 3, -5, 0)
             th = unit(j - top)
-            s.egg(n, W(m), v3(17, 25, 23) * p['fat'], B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 26, -8, -34), (17, 25, 23)))
+            s.egg(n, W(m), (v3(17, 25, 23) + h * v3(5, 4, 6)) * p['fat'], B @ K.aim(th, Lh[:, 2]), part='thigh', rest=((sd * 26, -8, -34), (17, 25, 23)))
             s.limb(n, W(j), W(ank), 12.5, 10.5, part='leg-back', rest=((0, 25, 0), 25))
-        c, Rw = W(foot + Rp @ v3(0, 9.5, 5)), B @ Rp
-        s.egg(n, c, (13.5, 9.5, 16.5), Rw, part='paw-front' if front else 'paw-back', rest=((0, 0, 0), (13.5, 9.5, 16.5)))
+            if h > 0.02:                                                # the long flat foot, under the haunch and a part of its own there
+                s.group(n + '-foot', k=8, into=n, kin=max(2.0, 14 * (1 - h)), root=W(ank), reach=60)
+                s.limb(n + '-foot', W(ank), W(foot + Rp @ v3(0, 9.5 - 1.5 * h, 0)), 10.5 - 1.5 * h, 9.5 - 1.5 * h, part='leg-back', rest=((0, 25, 0), 25))
+        flat = 0.0 if front else 1.5 * h
+        c, Rw = W(foot + Rp @ v3(0, 9.5 - flat, 5)), B @ Rp
+        s.egg(n + '-foot' if not front and h > 0.02 else n, c, (13.5, 9.5 - flat, 16.5), Rw, part='paw-front' if front else 'paw-back', rest=((0, 0, 0), (13.5, 9.5, 16.5)))
         feet[n] = (W(foot), W(foot)[1] < 0.4 and abs(p[n + '_p']) < 12)
-        tucked = front and chest[1] < 46 and foot[2] - chest[2] < 24    # under the chest: no toes to see
+        tucked = chest[1] < 46 and foot[2] - chest[2] < 14 if front else p['heel'] > 0.5      # under the chest or the haunch: no toes to see
         for t in () if tucked else (-4, 4):
             a = [c + Rw @ v3(t, y, math.sqrt(max(0, 1 - (t / 13.5) ** 2 - (y / 9.5) ** 2)) * 16.5) for y in (-7, -4.5, -1.5)]
             if (K.camera() @ (Rw @ v3(t * 0.06, 0.1, 1)))[2] > 0.45:
@@ -165,9 +175,10 @@ def model(p, kind=None):
         s.limb(g, a, a + E @ v3(0, 25, 0), 28.5, 19.5, flat=0.55, near=near, part='ear', rest=((0, 0, 0), 25))
         s.limb(g, a + E @ v3(0, 25, 0), a + E @ v3(sd * -1, 45.5, 0), 19.5, 8.8, flat=0.55, near=near, part='ear', rest=((0, 25, 0), 21))
         if kind == 'lynx':
-            s.group('tuft' + g, k=3, into=g, kin=5, root=a + E @ v3(0, 46, 0), reach=60)
-            for dx, up, r in ((sd * 5, 80, 7.0), (sd * -7, 66, 5.5)):
-                s.limb('tuft' + g, a + E @ v3(dx * 0.2, 42, 0), a + E @ v3(dx, up, -2), r, 1.4, part='tuft', rest=((0, 0, 0), 25))
+            s.group('tuft' + g, k=1.0)
+            s.limb('tuft' + g, a + E @ v3(-6, 46, 1), a + E @ v3(6, 46, 1), 5.6, 5.6, part='tuft', near=near, rest=((0, 0, 0), 25))
+            for dx, up, r in ((sd * -11, 66, 5.2), (sd * 1, 80, 6.0), (sd * 13, 65, 5.2)):
+                s.limb('tuft' + g, a + E @ v3(dx * 0.5, 45, 1), a + E @ v3(dx, up, -1), r, 1.4, part='tuft', near=near, rest=((0, 0, 0), 25))
     if kind == 'longhair':
         s.group('ruff', k=4)
         s.egg('ruff', H + R @ v3(0, -4, -16), (95, 74, 24), R, part='ruff')
@@ -178,16 +189,18 @@ def model(p, kind=None):
         for sd, g in ((-1, 'cheekr'), (1, 'cheekl')):
             near = min(1.0, max(0.0, (sd * side - 0.12) / 0.3)) * NEAR              # so the near side of the ruff lies over the shoulder, however low the head is
             f = min(1.0, max(0.0, (sd * side + 0.34) / 0.28)) * (1 - 0.30 * near / max(NEAR, 1e-6))                       # and the far side goes in behind the face before only its outline shows
-            s.group(g, k=3, into='head', kin=MELT[0], root=H + R @ v3(sd * 66, -22, -8) + eye * near, reach=MELT[1])
-            for x, y, w in ((74, -9, 30), (71, -24, 36), (64, -38, 34)):
-                s.limb(g, H + R @ v3(sd * x * min(1.0, 0.78 + 0.5 * f), y, -24) + eye * near, H + R @ v3(sd * (x + w * f), y - 5 * f, -27) + eye * near, 2 + 9 * f, 1.6, part='cheeks', rest=((0, 0, 0), 25))
+            on = float(ease((abs(side) - 0.70) / 0.25))                           # quite side on it lies flat against the cheek, a little fur and no more
+            near, f = near * (1 - 0.75 * on) * min(1.0, max(0.0, ((R.T @ eye)[2] + 0.15) / 0.3)), f * (1 - 0.8 * on)      # and from behind it is not brought forward
+            s.group(g, k=1.5, into='head', kin=CHEEK * on + 0.01, root=H + R @ v3(sd * 66, -22, -8) + eye * near, reach=MELT[1])
+            for x, y, X, Y in ROOTS:
+                s.limb(g, H + R @ v3(sd * x * min(1.0, 0.78 + 0.5 * f), y, -24) + eye * near, H + R @ v3(sd * (x + (X - x) * f), y + (Y - y) * f, -27) + eye * near, 2 + 13 * f, 1.6, part='cheeks', rest=((0, 0, 0), 25))
     if kind == 'royal':
         s.group('gem', k=0.8)
         up = R @ rot(0, 40)
         G = H + up @ v3(0, 3, 75)
-        for dx in (-5.6, 5.6):
-            s.egg('gem', G + up @ v3(dx, 3, 0), (5.4, 5.6, 4.5), up, part='gem', rest=((dx, 3, 0), (5.4, 5.6, 4.5)))
-        s.limb('gem', G + up @ v3(0, -2, 0), G + up @ v3(0, -14, 0), 6.6, 1.0, part='gem', rest=((0, -5, 0), 6))
+        for dx in (-4.2, 4.2):
+            s.egg('gem', G + up @ v3(dx, 2.4, 0), (4.6, 4.8, 4.2), up, part='gem', rest=((dx, 3, 0), (4.6, 4.8, 4.2)))
+        s.limb('gem', G + up @ v3(0, -1.6, 0), G + up @ v3(0, -11.5, 0), 5.6, 1.0, part='gem', rest=((0, -5, 0), 6))
     near = lambda q: (K.camera() @ (q - H))[2]                          # what crosses the face is saved again, to lay over a hat
     s.over = [n for n in ('fl', 'fr', 'bl', 'br') if near(feet[n][0]) > 20 and np.hypot(*(K.camera() @ (feet[n][0] - H))[:2]) < 92 and p[n][1] > 24]
     if any(near(q) > 60 and np.hypot(*(K.camera() @ (q - H))[:2]) < 88 for q in bones[4:]):

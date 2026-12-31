@@ -98,6 +98,24 @@ ears and tails a `lag`, and by adding a key past the pose. The frames' JSON says
 down. Give `steps` for each foot that moves; everything else about feet follows. `over` lays breathing, a wiggle or a
 blink on top. `kitten_clips.py` is 43 examples; the hunt uses all of it.
 
+## Travelling
+
+The developer, 31 December, of a squirrel whose feet did not slide at all: "our brains know that the legs are pushing off solid ground to
+propel the squirrel forward and its not quite what we are seeing".
+
+- **The legs do the moving.** `python gait.py squirrel_clips walk` asks six things of a clip that travels, side on: do the feet hold still on the
+  ground, do the toes hold as the heel comes up, do the hind feet get well behind the hip, does the body gain speed only while a foot pushes, does it keep its speed while no foot is down, and is it still rising
+  as the last foot leaves. With no clip named it takes every gait and the clips into and out of one. `--ticks` prints the speed, the rise and the
+  feet that are down in every tick. Nothing is drawn. Do it before a gait is drawn.
+- **The push is at the end of the step, behind the hip**, over the toes. That squirrel's hind feet landed far ahead of the hip and left as soon as they were
+  under it: 15% of their stroke was behind it. The critters that looked right have half or more. And a foot is not done when its heel lifts: the toes
+  stay where they are until it leaves the ground. If the swing forward starts while the paw is still low, it skims along the floor.
+- **The path is not the speed.** A body that leans back or gathers itself up while its path runs on evenly slows down or surges on the screen, and
+  in the air nothing could make it. Bend the path to the pose, or the pose to the path, until its middle coasts.
+- **A flight is thrown.** Its top is in the middle of it. If the body is at its highest as the feet leave, it is let down through the air instead.
+- **What it cannot see**: whether the legs look strong enough, whether the gait is the right one for the animal, or how it feels at real size.
+  "Right" is the start of looking at the film, not the end.
+
 ## Changing pose
 
 The developer, 31 December, of a kitten that went from sitting to lying: "it suddenly becomes fat and legs get absorbed into the body".
@@ -120,6 +138,15 @@ A change of pose is where a critter is believed or not. The kitten's loaf was it
 `s.limb(..., rest=(start, length), fluff=(depth, period))` gives a chain of limbs one coat of rounded tufts, `period` apart
 and counted from `start`, so they do not crawl as the tail bends. Put the chain in a group with `inner=` about twice the
 depth, or every tuft gets a line of its own. The squirrel's tail is `fluff=(10.5, 23)` and `inner=20`.
+
+## A coat as one flat shape
+
+`s.sheet(group, outline, z, strokes)` lays one flat piece over the solid, like a cut-out: `outline` is points (across, up) as the
+viewer sees them, `z` its depth. It hides what is further back, has one line round it, and one tone if the Look gives its part one. The
+solid underneath still says where the face, the paws and the back are. The hedgehog's coat is one: two hundred quills, each with an edge
+and a pale tip, read as triangles, and one brown with a jagged edge reads as a coat (the developer, 31 December: "the spikes should be one shape").
+Work the outline out from the solid in every pose, with a fixed number of points at fixed places along it, or it boils. What shows that the
+animal turns are the `strokes`: small pale leaves whose places are on the animal, given to the sheet where the camera sees them.
 
 ## The record
 

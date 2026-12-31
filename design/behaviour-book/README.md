@@ -88,9 +88,10 @@ have done is its shadow, "Not by a kitten yet", and Watch again brings those who
 did it; an open page shows everyone who has done it and the shadows of those still
 to come. No berries for it. Free is not shown who it can never meet.
 
-The other three are on the Admin page (Behaviour Book, Layout). The cards and the
-ticks are left out of a player's build; the open book is what the album is built
-on.
+**The album it is** (31 December). The developer picked it knowing that only AI
+readers had tested the layouts. The cards, the ticks and Admin's Layout switch are
+taken out (they are in the history, up to 966a7f6d); the open book stays as what
+the album is built on, not as a layout.
 
 ## Finding your way at 300 pages
 

@@ -599,7 +599,9 @@ def wardrobe(sp):
         items['necktie-us'] = facing_us(facing_us(necklace(lambda s, R, f: necktie(s, R, f, 0.62, 1.0), TIE, ['collar', 'blade', 'knot'])(snug)))
         items['star_cape-front'], items['cape_back0'] = necklace(W2.cape(0), W2.CAPE, ['collar', 'pin'])(f), cape_behind(f)
     x, q = over['dome']
-    items['astronaut_helmet+'] = W2.helmet(dict(over, dome=(x, tuple(v + (7 if sp == 'unicorn' else 0) for v in q))))      # glass and ring in one: the ring by itself turned with its head, out past the glass
+    room = dict(over, dome=(x, tuple(v + (7 if sp == 'unicorn' else 0) for v in q)))
+    items.update({f'astronaut_helmet+{i}': ringed(room, down) for i, down in enumerate(SLIDES_DOWN, 1)})
+    items['astronaut_helmet+'] = W2.helmet(room)      # glass and ring in one: the ring by itself turned with its head, out past the glass
     items['star_cape-0'] = draped(sp, f)
     items['cowboy_hat'] = brim(items['cowboy_hat'], over)
     if sp == 'unicorn':
@@ -668,7 +670,7 @@ BRIMS = ('beanie', 'cowboy_hat', 'baseball_cap', 'visor')                      #
 
 def names(sp, items):
     """Everything it can wear, for its game sheet: the game's name, and its pieces here, the one behind first."""
-    base = [n for n in items if n[-1] not in '0+' and not n.endswith('-low') and not re.search(r'-(e?\d+n?|off|us|front)$', n) and 'flat' not in items[n] and n not in ('sprig', 'cloud_scarf')]
+    base = [n for n in items if n[-1] not in '0+' and not n.endswith('-low') and not re.search(r'-(e?\d+n?|off|us|front)$|\+\d$', n) and 'flat' not in items[n] and n not in ('sprig', 'cloud_scarf')]
     more = {} if sp == 'panda' else dict(cloud_scarf=['cloud_scarf'], flower_crown=['head0'])      # the unicorn's own flowers, drawn before the others came
     return {**{n: [n + '+'] if n + '+' in items else ['cape_back0', n] if n == 'star_cape' and sp == 'panda' else [n] for n in base}, **{n: q for n, q in F.names(sp).items() if n != 'sweatband'}, 'glasses': ['face0'], **more}
 
@@ -743,6 +745,36 @@ STAYS = 'aviator_cap', 'pirate_bandana', 'alice_band', 'sweatband', 'visor', 'de
 OFF, ON_AGAIN, TOSS = 31, 72, 112.0                                         # the rest is thrown up as it goes over: pictures of panda_roll, and how high
 LOWER = dict(headphones=55.0, disco_headphones=55.0, moon_nightcap=72.0, knight_helmet=74.0, santa_hat=83.0, jester_hat=87.0, cowboy_hat=92.0, tricorn=92.0)      # the tall ones, or the panda's window (170 px above its feet) cuts them off upside down
 BRIM = 34.0                                                                # what is under this, up from the middle of its head, keeps its shape
+
+
+SLIDES_DOWN = 0.045, 0.09, 0.13, 0.17                                      # the astronaut's ring: how far down the glass it slips as its head sinks to the floor, by the glass's half height
+
+
+def ringed(fit, down):
+    """ottsq_wardrobe2.helmet with its ring lower on the glass. The glass rests on the floor when the critter lies down; its head goes on sinking, and the ring lay
+    across its nose and mouth all through a nap."""
+    G, first = W2.globe(fit), W2.glass(fit)['picture']
+    y = 0.52 + down
+    x, low = math.sqrt(0.895 - y * y), 0.92 + 0.8 * down
+
+    def picture(zoom):
+        im, left, top = first(zoom)
+        k, m = K.PX * zoom, 3
+        big = Image.new('RGBA', (im.width * m, im.height * m))
+        d, c = ImageDraw.Draw(big), im.width * m / 2
+        at = lambda t: (c + x * (2 * t - 1) * G * k * m, c + (y * ((1 - t) ** 2 + t * t) + low * 2 * t * (1 - t)) * G * k * m)
+        pts = [at(t) for t in np.linspace(0, 1, 60)]
+        im.paste((0, 0, 0, 0), (0, 0), W2.below([(p / m, q / m) for p, q in pts], im.size))
+        for wide, colour in ((11.5, (107, 74, 58, 255)), (7.5, (232, 238, 247, 255))):
+            for p, q in pts:
+                w = wide * k * m
+                d.ellipse([p - w, q - w, p + w, q + w], fill=colour)
+        p, q = at(0.867)
+        for w, colour in ((7, (107, 74, 58, 255)), (4.5, (228, 80, 92, 255))):
+            d.ellipse([p - w * k * m, q - w * k * m, p + w * k * m, q + w * k * m], fill=colour)
+        im.alpha_composite(big.resize(im.size, Image.LANCZOS))
+        return im, left, top
+    return dict(kind='globe', picture=picture, size=G)
 
 
 def squashed(got, base, sy, sx, zoom):
@@ -924,7 +956,10 @@ class Game(W.Own):
             if clip == 'panda_roll' and OFF < k < ON_AGAIN:
                 return n, self.tossed(n, k, rs), E.TOP, None
             if {c.a, c.b} & {'loaf', 'nap'}:                              # its chin down, the globe rests on the floor
-                return n, dict(r, head=[r['head'][0], max(r['head'][1], 82.0 if self.sp == 'unicorn' else 96.0), *r['head'][2:]]), None, floor
+                rest = 82.0 if self.sp == 'unicorn' else 96.0
+                down = max(0.0, rest - r['head'][1]) / self.items[n]['size'] * 0.65
+                i = min(range(len(SLIDES_DOWN) + 1), key=lambda i: abs((0.0, *SLIDES_DOWN)[i] - down))
+                return n + (str(i) if i else ''), dict(r, head=[r['head'][0], max(r['head'][1], rest), *r['head'][2:]]), None, floor
             return n, r, None, floor
         if n == 'cape_back0':
             return (n, r, E.UNDER, floor) if clip in ON_ITS_BACK else None

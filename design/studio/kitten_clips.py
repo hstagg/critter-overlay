@@ -14,6 +14,7 @@ from kit_act import brisk, act, add, blink, both, bump, hold, mirror, wave
 from kit_out import Clip
 from kitten_model import LOOKS, SIT, STAND, model
 from kitten_poses import ALL, AIR, BOW, CROUCH, GROOM, HELD, LAUNCH, LOAF, NAP, SCRATCH, WALL
+from transition import steady
 
 SPECIES, USES = 'kitten', ('kitten_model',)                          # what a picture depends on besides its pose
 POSES = dict(stand=STAND, sit=SIT, loaf=LOAF, nap=NAP, held=HELD, air=AIR, wall=WALL)
@@ -86,6 +87,7 @@ clip('nap', rest(NAP, 3.6, breathe(3.6, 1, 2.6, 2.2), lambda t: dict(ear_r=-14 *
 # --- walking ----------------------------------------------------------------------------------------------------------------
 WALK_T, STRIDE, DUTY = 0.6, 52.0, 0.6                              # 49 px a second at real size; the game asks for 38 to 62
 SPEED = STRIDE / DUTY / WALK_T
+ROLL, TOE = 0.2, 14.0                                              # how much of the swing the hind toes stay down for, and how far ahead of the foot's place they are
 ORDER = dict(bl=0.0, fl=0.73, br=0.5, fr=0.23)                     # how far on each is: near hind, near fore, far hind, far fore, as a cat goes
 
 
@@ -101,6 +103,16 @@ def walk(t, yaw=90.0, hyaw=32.0):
             e = v * v * (3 - 2 * v)
             p[n] = (x, (13 if n[0] == 'f' else 10) * math.sin(math.pi * v) ** 0.9, mid + STRIDE * (e - 0.5))
             p[n + '_p'] = -34 * math.sin(math.pi * min(1, v * 1.6)) + 16 * math.sin(math.pi * max(0, v - 0.45) / 0.55)
+            if n[0] == 'b':                                               # it pushes off over its toes: they stay where they are till the paw is up, and then it swings
+                th, go = math.radians(max(0.0, -p[n + '_p'])), SPEED * WALK_T * (1 - DUTY)
+                off = lambda v, th: mid - STRIDE / 2 - go * v + TOE * (1 - math.cos(th))
+                y, z = TOE * math.sin(th), off(v, th)
+                if v > ROLL:
+                    w = (v - ROLL) / (1 - ROLL)
+                    z0 = off(ROLL, math.radians(34 * math.sin(math.pi * 1.6 * ROLL)))
+                    z = z0 + (mid + STRIDE / 2 - z0) * w * w * (3 - 2 * w) - go * (1 - ROLL) * w * (1 - w) ** 2
+                    y += 7 * math.sin(math.pi * w) ** 0.9
+                p[n] = (x, y, z)
     s, c, two = math.sin(TAU * u), math.cos(TAU * u), math.sin(2 * TAU * u + 0.7)
     p['hip'] = (1.8 * s, 62 + 1.5 * two, -32)
     p['chest'] = (-1.6 * s, 64 - 1.5 * two, 30)
@@ -144,36 +156,41 @@ CLIPS['turn'].pose = (lambda f: lambda t: but(f(t), light=1 if t < 0.39 else -1,
 POSES['back'] = BACK
 
 # --- sitting down, getting up, lying down, falling asleep, waking ---------------------------------------------------------------
-clip('sit-down', act(0.75, [(0, STAND), (0.12, dict(hyaw=22.0, hpitch=0.0)),
-                            (0.34, dict(yaw=56.0, hyaw=14.0, hip=(0, 44, -30), hip_p=26.0, chest=(0, 70, 18), chest_p=36.0, head=(0, 134, 38), hpitch=10.0, tail=(-4, 14, 34, 50),
-                                        tail_w=(20, 30, 36, 40), fl=(18, 0, 34), fr=(-18, 0, 36), bl=(34, 0, -16), br=(-36, 0, -8), bl_w=16.0, br_w=16.0)),
-                            (0.56, but(SIT, hip=(0, 40, -17), chest=(0, 67, 7), head=(0, 130, 26), hpitch=1.0, fat=1.05)), (0.75, SIT)],
-                     dict(fr=[(0.06, 0.22, 7), (0.40, 0.56, 6)], fl=[(0.18, 0.34, 7), (0.48, 0.64, 6)], br=[(0.12, 0.30, 7), (0.38, 0.54, 5)],
-                          bl=[(0.24, 0.42, 7), (0.46, 0.62, 5)]), lag=TAIL), 0.75, 'stand', 'sit', fps=30)
-clip('stand-up', act(0.7, [(0, SIT), (0.12, dict(chest=(0, 70, 12), head=(0, 135, 32), hpitch=2.0, hyaw=8.0)),
-                           (0.36, dict(yaw=46.0, hyaw=24.0, hip=(0, 58, -26), hip_p=12.0, chest=(0, 66, 24), chest_p=22.0, head=(0, 133, 46), tail=(20, 40, 56, 50),
-                                       tail_w=(26, 34, 40, 40), fl=(18, 0, 32), fr=(-18, 0, 38), bl=(28, 0, -32), br=(-30, 0, -26), bl_w=12.0, br_w=12.0)),
-                           (0.54, but(STAND, hip=(0, 65, -32), chest=(0, 66, 31), head=(0, 137, 51))), (0.7, STAND)],
-                     dict(fr=[(0.04, 0.2, 7), (0.36, 0.52, 7)], bl=[(0.12, 0.28, 7), (0.40, 0.56, 7)], fl=[(0.2, 0.36, 7), (0.46, 0.62, 7)],
-                          br=[(0.28, 0.42, 7), (0.52, 0.68, 6)]), lag=TAIL), 0.7, 'sit', 'stand', fps=30)
-clip('lie-down', act(1.0, [(0, SIT), (0.22, dict(head=(1, 134, 28), hpitch=0.0, look=(0.0, -3.0))),
-                           (0.55, dict(yaw=16.0, broad=1.35, hip=(2, 45, -20), hip_p=18.0, chest=(1, 56, 16), chest_p=26.0, head=(3, 118, 34), hpitch=-2.0, fat=1.08, tail=(-20, -4, 10, 24),
-                                       tail_w=(56, 80, 96, 104), look=(0.0, 0.0), fl=(15, 0, 38), fr=(-15, 0, 40), bl=(40, 0, -6), br=(-40, 0, -8))),
-                           (0.80, but(LOAF, hip=(0, 41, -8), chest=(0, 42, 8), head=(1, 110, 24), broad=2.0)), (1.0, LOAF)],
-                     dict(fr=[(0.16, 0.36, 7), (0.60, 0.76, 4)], fl=[(0.30, 0.50, 7), (0.70, 0.86, 4)], br=[(0.40, 0.56, 4), (0.72, 0.84, 3)],
-                          bl=[(0.5, 0.66, 4), (0.78, 0.9, 3)]), lag=TAIL, over=blink(0.62, d=0.3)), 1.0, 'sit', 'loaf', fps=30)
-clip('loaf-up', act(0.85, [(0, LOAF), (0.2, dict(chest=(0, 48, 12), head=(1, 121, 28), hpitch=8.0)),
-                           (0.5, dict(yaw=8.0, broad=1.2, hip=(0, 45, -20), hip_p=26.0, chest=(0, 64, 12), chest_p=46.0, head=(1, 134, 30), fat=1.04, fl=(17, 0, 36), fr=(-17, 0, 36),
-                                      bl=(43, 0, 2), br=(-43, 0, 2), bl_w=20.0, br_w=20.0, tail=(-20, -4, 10, 30), tail_w=(56, 80, 96, 100))),
-                           (0.68, but(SIT, chest=(0, 75, 6), head=(0, 143, 24))), (0.85, SIT)],
-                     dict(fr=[(0.12, 0.3, 6), (0.52, 0.66, 4)], fl=[(0.24, 0.42, 6), (0.6, 0.74, 4)], br=[(0.34, 0.5, 4), (0.6, 0.74, 3)],
-                          bl=[(0.42, 0.58, 4), (0.66, 0.8, 3)]), lag=TAIL), 0.85, 'loaf', 'sit', fps=30)
+clip('sit-down', act(1.03, [(0, STAND), (0.12, dict(hyaw=18.0, hpitch=2.0)),                                                      # it turns to face you on its feet; only then does the rump go down
+                           (0.36, dict(yaw=46.0, hyaw=14.0, hip=(0, 64, -28), hip_p=0.0, chest=(0, 65, 25), chest_p=10.0, head=(0, 133, 46), hpitch=5.0, tail=(24, 46, 64, 50),
+                                       tail_w=(16, 22, 24, 24), fl=(17, 0, 30), fr=(-19, 0, 36), bl=(20, 0, -34), br=(-20, 0, -30), fit=42.0)),
+                           (0.56, dict(yaw=4.0, hyaw=2.0, hip=(0, 60, -24), hip_p=6.0, chest=(0, 65, 14), chest_p=34.0, head=(0, 131, 34), hpitch=4.0, tail=(4, 24, 46, 64),
+                                       tail_w=(40, 52, 58, 52), fl=(13, 0, 40), fr=(-13, 0, 40), bl=(24, 0, -20), br=(-24, 0, -20), bl_w=14.0, br_w=14.0, heel=0.2, fit=50.0, fat=1.0)),
+                           (0.86, but(SIT, hip=(0, 41, -18), chest=(0, 69, 7), head=(0, 133, 26), hpitch=2.0)), (1.03, SIT)],
+                     dict(fr=[(0.06, 0.22, 8), (0.36, 0.50, 6)], fl=[(0.20, 0.35, 7), (0.44, 0.56, 6)], br=[(0.12, 0.28, 7), (0.40, 0.54, 6), (0.57, 0.76, 5)],
+                          bl=[(0.24, 0.36, 6), (0.44, 0.56, 6), (0.64, 0.83, 5)]), lag=TAIL), 1.03, 'stand', 'sit', fps=30)
+# getting up: the rump rises and the hind feet come in under it, and only then does it turn; a haunch still down as it turns is a sliver behind the foreleg
+RUMP_UP = dict(yaw=8.0, hyaw=12.0, hip=(0, 66, -24), hip_p=-2.0, chest=(0, 63, 16), chest_p=26.0, head=(2, 130, 40), tail=(10, 34, 56, 60),
+               tail_w=(34, 44, 50, 46), fl=(14, 0, 40), fr=(-14, 0, 40), bl=(15, 0, -28), br=(-22, 0, -22), bl_w=10.0, br_w=10.0, heel=0.0, fit=46.0, fat=1.0)
+HALF_ROUND = dict(yaw=56.0, hyaw=26.0, hip=(0, 65, -30), hip_p=2.0, chest=(0, 66, 27), chest_p=8.0, head=(0, 135, 48), tail=(28, 50, 68, 48),
+                  tail_w=(14, 18, 20, 20), fl=(19, 0, 40), fr=(-19, 0, 26), bl=(20, 0, -42), br=(-20, 0, -30), fit=40.0)
+ALMOST_UP = but(STAND, hip=(0, 64, -32), chest=(0, 65, 31), head=(0, 137, 51))
+clip('stand-up', act(0.93, [(0, SIT), (0.1, dict(chest=(0, 70, 12), head=(0, 134, 32), hpitch=2.0)), (0.28, RUMP_UP), (0.52, HALF_ROUND), (0.74, ALMOST_UP), (0.93, STAND)],
+                     dict(bl=[(0.05, 0.19, 6), (0.31, 0.46, 5)], br=[(0.13, 0.27, 6), (0.52, 0.68, 7)], fl=[(0.24, 0.40, 8), (0.62, 0.76, 6)],
+                          fr=[(0.34, 0.50, 8), (0.70, 0.86, 7)]), lag=TAIL), 0.93, 'sit', 'stand', fps=30)
+clip('lie-down', act(1.3, [(0, SIT), (0.22, dict(chest=(2, 71, 9), head=(3, 135, 29), hpitch=0.0, look=(0.0, -3.0))),                 # it looks where it will lie, walks its paws out,
+                           (0.55, dict(yaw=0.0, broad=1.07, fat=1.02, hip=(1, 42, -20), hip_p=28.0, chest=(-1, 62, 13), chest_p=54.0, head=(-1, 128, 33), hpitch=-1.0,
+                                       tail=(-26, -8, 20, 60), tail_w=(60, 79, 90, 94), look=(0.0, 0.0), fl=(16, 0, 47), fr=(-16, 0, 47))),
+                           (0.90, but(LOAF, broad=1.5, fat=0.95, hip=(0, 39, -22), hip_p=9.0, chest=(0, 41, 14), chest_p=42.0, head=(1, 113, 30), hpitch=1.0, fl=(15, 0, 46), fr=(-15, 0, 46))),
+                           (1.06, dict(chest=(0, 38, 11), head=(1, 112, 26))), (1.3, LOAF)],                                       # lets its chest down between its elbows, and draws them in
+                     dict(fr=[(0.14, 0.34, 7), (0.92, 1.08, 3)], fl=[(0.32, 0.52, 7), (1.02, 1.18, 3)], br=[(0.56, 0.74, 3)], bl=[(0.68, 0.86, 3)]),
+                     lag=TAIL, over=blink(0.98, d=0.2)), 1.3, 'sit', 'loaf', fps=30)
+clip('loaf-up', act(1.1, [(0, LOAF), (0.16, dict(chest=(0, 38, 12), head=(1, 113, 28), hpitch=2.0)),                                 # a little down first, then the elbows straighten
+                          (0.55, dict(yaw=0.0, broad=1.14, fat=1.01, hip=(0, 41, -21), hip_p=22.0, chest=(0, 58, 14), chest_p=52.0, head=(1, 128, 32), hpitch=6.0, fl=(15, 0, 42), fr=(-15, 0, 42),
+                                      bl=(45, 0, -11), br=(-45, 0, -11), bl_w=27.0, br_w=27.0, tail=(-34, -14, 10, 36), tail_w=(60, 80, 96, 108))),
+                          (0.88, but(SIT, chest=(0, 75, 6), head=(0, 143, 24))), (1.1, SIT)],
+                    dict(fr=[(0.14, 0.32, 5), (0.62, 0.78, 5)], fl=[(0.30, 0.48, 5), (0.74, 0.90, 5)], br=[(0.46, 0.62, 3)], bl=[(0.56, 0.72, 3)]), lag=TAIL), 1.1, 'loaf', 'sit', fps=30)
 clip('fall-asleep', act(2.2, [(0, LOAF), (0.5, dict(head=(2, 110, 26), hpitch=-4.0, lid_l=0.24, lid_r=0.24)), (0.62, dict(lid_l=1.0, lid_r=1.0)), (0.78, dict(head=(3, 102, 28), hpitch=-11.0)),
                               (0.92, dict(head=(2, 113, 25), hpitch=4.0, lid_l=0.1, lid_r=0.1)), (1.28, dict(lid_l=0.24, lid_r=0.24, head=(3, 108, 27))), (1.42, dict(lid_l=1.0, lid_r=1.0)),
-                              (1.9, but(NAP, head=(18, 78, 40), fat=1.16)), (2.2, NAP)],
-                       dict(fr=[(1.3, 1.6, 3)], fl=[(1.4, 1.7, 3)], br=[(1.35, 1.7, 2)], bl=[(1.45, 1.75, 2)]), lag=dict(tail_w=0.15)), 2.2, 'loaf', 'nap')
+                              (1.9, but(NAP, head=(18, 78, 40))), (2.2, NAP)],
+                       dict(fl=[(1.28, 1.56, 5)], fr=[(1.46, 1.76, 5)], br=[(1.35, 1.7, 2)], bl=[(1.45, 1.75, 2)]), lag=dict(tail_w=0.15)), 2.2, 'loaf', 'nap')
 clip('wake', act(1.5, [(0, NAP), (0.35, dict(ear_l=0.0, ear_r=0.0)), (0.48, dict(lid_l=0.24)), (0.70, dict(head=(14, 88, 40), hpitch=0.0, hroll=4.0)),
-                       (0.78, dict(lid_l=1.0, lid_r=1.0)), (0.90, dict(lid_l=0.22, lid_r=0.22)), (1.08, dict(yaw=36.0, broad=1.3, head=(6, 108, 34), hpitch=8.0, hroll=0.0, hyaw=8.0)), (1.5, LOAF)],
+                       (0.78, dict(lid_l=1.0, lid_r=1.0)), (0.90, dict(lid_l=0.22, lid_r=0.22)), (1.08, dict(yaw=36.0, broad=1.2, head=(6, 107, 34), hpitch=8.0, hroll=0.0, hyaw=8.0, tail_w=(62, 88, 122, 160), tail_k=1.2)), (1.5, LOAF)],
                  dict(fr=[(0.7, 1.0, 3)], fl=[(0.8, 1.1, 3)], br=[(0.75, 1.1, 2)], bl=[(0.85, 1.15, 2)]), lag=dict(tail_w=0.12),
                  over=both(blink(1.24, d=0.2), lambda t: dict(ear_l=-18 * bump(t, 0.9, 1.15), ear_r=-18 * bump(t, 1.0, 1.25)))), 1.5, 'nap', 'loaf')
 
@@ -559,7 +576,7 @@ clip('dance-out', act(0.7, [(0, D0), (0.18, dict(chest=(-3, 71, 8), head=(-2, 13
 
 # It flies as it pounces, at full stretch, and its tail is the propeller.
 SPIN = 0.4                                                               # seconds a turn
-SOAR = but(LAUNCH, bl=(18, 44, -104), br=(-18, 34, -110), fl=(20, 82, 108), fr=(-20, 72, 124), hip=(0, 68, -46), hip_p=8.0, chest=(0, 84, 32), chest_p=14.0, head=(-12, 142, 38), hyaw=40.0,
+SOAR = but(LAUNCH, fat=0.95, bl=(18, 44, -104), br=(-18, 34, -110), fl=(20, 82, 108), fr=(-20, 72, 124), hip=(0, 68, -46), hip_p=8.0, chest=(0, 84, 32), chest_p=14.0, head=(-12, 142, 38), hyaw=40.0,
            tail=(26, 16, 10, 6), wide=1.08, ear_l=-22.0, ear_r=-22.0, mouth=0.2)
 
 
@@ -628,3 +645,6 @@ for n in ('sit_and_look', 'sneeze', 'shake_off', 'listen', 'wake_up'):          
     CLIPS[n].pose = along(CLIPS[n].pose, CLIPS[n].T)
 for c in CLIPS.values():
     c.pose = slit(brisk(c.pose), c.T)
+
+for nm in ('turn', 'lie-down', 'hunt', 'chase_tail', 'stand-up', 'sit-down', 'fall-asleep', 'wake', 'stretch', 'let-go', 'land', 'wall-off', 'hello', 'fly-in', 'fly-out', 'celebrate'):
+    CLIPS[nm].pose = steady(model, CLIPS[nm].pose, CLIPS[nm].T)              # as much kitten all the way through as at the ends

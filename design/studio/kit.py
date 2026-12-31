@@ -39,7 +39,7 @@ import os
 for _v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
     os.environ.setdefault(_v, '1')          # a worker is one process; a thread pool in each only takes memory
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__)).replace('\\', '/')
 INK = '#6B4A3A'
@@ -151,6 +151,7 @@ class Scene:
         self.gloom = []
         self.face, self.marks, self.record, self.over = None, [], {}, ()     # over: groups also saved on a sheet of their own
         self.over_front = None                                         # and only what of them is nearer than this depth
+        self.sheets = []                                               # flat cut-outs laid over the solid (sheet)
         self.spikes, self.line = [], LINE                                    # line: a finer pen, for an animal drawn much smaller than the rest
         self.whole = 4                                                  # inner lines shorter than about this fade out; more than 4 holds small steps to it too
 
@@ -193,7 +194,7 @@ class Scene:
 
     def limb(self, g, a, b, ra, rb, flat=1.0, near=(0, 0, 1), rest=None, part=None, fluff=None):
         """A round limb from a to b. flat < 1 thins it along `near` (an ear). rest = (start, length): markings read its
-        length along rest y from `start`, and round it in x and z. fluff = (depth, period): deep fur, its edge in tufts
+        length along rest y from `start`, and round it in x and z. fluff = (depth, period[, depth, period of its puffs]): deep fur, its edge in tufts
         `period` apart along the whole tail (counted from rest's start, so a chain of limbs is one coat)."""
         f = Form()
         a, b = v3(a), v3(b)
@@ -213,6 +214,15 @@ class Scene:
     def fleck(self, g, root, tip, width, n, part='fleck'):
         """The same shape, rounded at both ends, painted on the group's surface: a pale quill lying among the others."""
         self._spike(g, root, tip, width, n, 0.0, part, True)
+
+    def sheet(self, g, outline, z, strokes=(), above=(), part=None, stroke='fleck'):
+        """A flat piece of one tone cut out along `outline`, points (across, up) as the viewer sees them, and laid at depth z: a coat of
+        quills as one shape. It belongs to group g, hides what is further back than z, and is outlined with the group. above: groups that
+        are never under it. strokes = [(middle, way, size 0..1, how much of its length shows)], small pale leaves painted on the group."""
+        for q in (part or g, stroke):
+            if q not in self.parts:
+                self.parts.append(q)
+        self.sheets.append((g, np.asarray(outline, float), float(z), list(strokes), tuple(above), part or g, stroke))
 
     def _spike(self, g, root, tip, width, n, bend, part, flat):
         if part not in self.parts:
@@ -287,8 +297,15 @@ class Rays:
         d = np.sqrt(rad * rad + q * q) - (f.fra + f.fdr * t)
         if f.fluff:                                                    # tufts: rounded lobes along it, half a step on at the front; none end-on, where they would be rings
             u, v = c[5] + z * c[6], c[7] + z * c[8]
-            s = np.sin(((F(f.c0[1]) + y * F(f.L0 / f.L)) / F(f.fluff[1]) + F(0.5) * v * v / np.maximum(u * u + v * v, 1e-3)) * F(math.pi))
-            d = d - F(f.fluff[0] * (1 - f.RR[2, 1] ** 2)) * ((s * s + F(0.004)) ** F(0.30) - F(0.65))
+            y, w = F(f.c0[1]) + y * F(f.L0 / f.L), v * v / np.maximum(u * u + v * v, 1e-3)
+            deep = 1 - f.RR[2, 1] ** 2
+            s = np.sin((y / F(f.fluff[1]) + F(0.5) * w) * F(math.pi))
+            if len(f.fluff) > 2:                                       # and swelling into puffs: small round tufts on bigger ones
+                deep = 1 - f.RR[2, 1] ** 4                             # still ragged where it bends round towards us
+                q = np.sin((y / F(f.fluff[3]) + F(0.5) * w) * F(math.pi))
+                d = d - F(f.fluff[0] * deep) * ((s * s + F(0.01)) ** F(0.5) - F(0.6)) - F(f.fluff[2] * deep) * ((q * q + F(0.01)) ** F(0.5) - F(0.6))
+            else:
+                d = d - F(f.fluff[0] * deep) * ((s * s + F(0.004)) ** F(0.30) - F(0.65))
         return d * f.fflat
 
     def at(self, z, full=False):
@@ -341,7 +358,7 @@ def _prepare(s):
                 f.lo, f.hi = f.cc - e, f.cc + e
             else:
                 f.W = (RR / np.array([1, 1, f.flat])).T.astype(F)
-                b, m = f.cc + RR[:, 1] * f.L, f.fluff[0] * 0.4 if f.fluff else 0.0
+                b, m = f.cc + RR[:, 1] * f.L, 0.4 * (f.fluff[0] + (f.fluff[2] if len(f.fluff) > 2 else 0)) if f.fluff else 0.0
                 f.lo = np.minimum(f.cc - f.ra, b - f.rb) - m
                 f.hi = np.maximum(f.cc + f.ra, b + f.rb) + m
                 f.ftan, f.iL, f.fL, f.fra, f.fdr, f.fflat = (F(v) for v in (f.tan, 1 / f.L, f.L, f.ra, f.rb - f.ra, min(1.0, f.flat)))
@@ -382,10 +399,23 @@ def _march(R, z, lo, most, eps):
 
 def _walk(R_of, x, y, z, lo, eps, first=6):
     """_march, then the few rays that skim an edge finished on their own."""
+    z0 = z
     z, d = _march(R_of(x, y), z, lo, first, eps)
     left = np.nonzero((np.abs(d) > eps) & (z > lo))[0]
     if len(left):
         z[left], d[left] = _march(R_of(x[left], y[left]), z[left], lo, 16 if OLD_HEADS else 64, eps)      # a ray that skims the cheek gives up at 16, and leaves a crack
+        left = left[(np.abs(d[left]) > eps) & (z[left] > lo)]
+        if len(left):                                                  # between deep puffs a ray may hop to and fro over the surface: from the start again, in short steps
+            R = R_of(x[left], y[left])
+            if any(f.kind != 'egg' and f.fluff and len(f.fluff) > 2 for _, fs, *_ in R.g for f, _ in fs):
+                q, e = z0[left], None
+                for _ in range(120):
+                    e = R.at(q)
+                    go = (np.abs(e) > eps) & (q > lo)
+                    if not go.any():
+                        break
+                    q = np.where(go, q - F(0.4) * e, q)
+                z[left], d[left] = q, e
     return z, (np.abs(d) < 0.3) & (z > lo)
 
 
@@ -466,7 +496,7 @@ def solve(s, box=None):
     C = _prepare(s)
     forms = [f for g in s.groups.values() for f in g.forms]
     gl = list(s.groups.values())
-    ends = [C @ q for k in s.spikes if not k[7] for q in (k[1], k[2])]
+    ends = [C @ q for k in s.spikes if not k[7] for q in (k[1], k[2])] + [np.array([*q, k[2]]) for k in s.sheets for q in k[1]]
     lo, hi = np.min([f.lo for f in forms] + ends, 0), np.max([f.hi for f in forms] + ends, 0)
     if box is None:
         pad = LINE + 5
@@ -524,7 +554,9 @@ def solve(s, box=None):
         a[yy, xx] = (a[yy, xx - 1] + a[yy, xx + 1]) / 2
     nor = _normals(depth, 1 / MASTER).astype(F)
     fill(nor, nc.astype(F))
+    _sheets(s, px[:w], py[:h], depth, gid, pid, rest, nor)
     _spikes(s, C, px[:w], py[:h], depth, gid, pid, rest, nor)
+    _strokes(s, px[:w], py[:h], gid, pid)
     g = Solved()
     g.scene, g.C, g.x0, g.y1, g.w, g.h = s, C, x0, y1, w, h
     g.depth, g.gid, g.pid, g.rest, g.hit = depth, gid, pid, rest, depth > -1e8
@@ -532,6 +564,30 @@ def solve(s, box=None):
     _light(g)
     _pen(g)
     return g
+
+
+def _cut(px, py, pts):
+    """The pixels inside an outline."""
+    im = Image.new('L', (len(px), len(py)))
+    ImageDraw.Draw(im).polygon([(float((x - px[0]) * MASTER), float((py[0] - y) * MASTER)) for x, y in pts], fill=1)
+    return np.asarray(im, bool)
+
+
+def _sheets(s, px, py, depth, gid, pid, rest, nor):
+    names = list(s.groups)
+    for g, outline, z, _, above, part, _ in s.sheets:
+        m = _cut(px, py, outline) & (depth < z) & ~np.isin(gid, [names.index(n) for n in above])
+        depth[m], gid[m], pid[m], nor[m], rest[m] = z, names.index(g), s.parts.index(part), (0, 0, 1), 0
+
+
+def _strokes(s, px, py, gid, pid):
+    a = np.linspace(0, 2 * math.pi, 24, endpoint=False)[:, None]
+    for g, _, _, strokes, _, _, part in s.sheets:
+        for at, way, k, long in strokes:
+            if k >= 0.12:
+                w = np.asarray(way, float)
+                leaf = at + w * (6.6 * k * long) * np.cos(a) + np.array([-w[1], w[0]]) * (1.9 * k ** 0.5) * np.sin(a)
+                pid[_cut(px, py, leaf) & (gid == list(s.groups).index(g))] = s.parts.index(part)
 
 
 def _spikes(s, C, px, py, depth, gid, pid, rest, nor):

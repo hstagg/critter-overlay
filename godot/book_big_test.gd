@@ -95,7 +95,7 @@ func _initialize() -> void:
 	w = Kept.Win.new()
 	w.main = game
 	w.pages = Pages.new(w)
-	book = load("res://gui/book_page.gd").new(w)   # the album is book_layouts_test.gd's
+	book = load("res://gui/book_page.gd").new(w)   # the album is book_album_test.gd's
 	w.pages.book = book
 	root.add_child(w)
 	w._closed = -INF   # never shown, and a slow PC takes over a minute: the page is not let go (settings_window.gd KEEP)
