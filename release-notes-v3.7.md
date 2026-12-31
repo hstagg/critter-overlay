@@ -119,10 +119,10 @@ And for everybody:
 - **A new Size or Speed shows on the next visit** of a critter you drew or
   built. It could take a minute, or a restart.
 - **How often it visits is gone from the Legendary visitors' pages.** It did
-  nothing there: they come by luck.
+  nothing there.
 - **A game controller leaves Settings alone.** If you left Settings open on a
   slider and played something else, the controller could move the slider.
-- **One copy at a time, always.** If a virus scanner had taken one of the
+- **Only one copy at a time.** If a virus scanner had taken one of the
   app's files away, every start opened another copy, and one could undo
   another's progress.
 - **The app uses less memory over a long day.** Unless you opened its window
