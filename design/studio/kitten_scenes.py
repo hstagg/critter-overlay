@@ -8,7 +8,7 @@ import math
 import kit as K
 from kit_act import brisk, act, add, blink, both, bump, hold
 from kit_out import Clip, mix
-from kitten_clips import COIL, TAIL, W0, but, planted, shaking, slit, springing, wiggling
+from kitten_clips import ALMOST_UP, COIL, HALF_ROUND, RUMP_UP, TAIL, W0, but, planted, shaking, slit, springing, wiggling
 from kitten_model import LOOKS, SIT, STAND, model  # noqa: F401  (kit_out reads LOOKS here)
 from kitten_poses import BOW, CROUCH, LAUNCH
 from transition import steady
@@ -182,10 +182,9 @@ scene('sit_together-a-in', RT, act(1.6, [(0, STAND), (0.35, dict(hyaw=22.0, hip=
                                         fl=[(0.30, 0.48, 9), (0.66, 0.84, 8), (0.96, 1.10, 5)]), path=come, lag=TAIL), 1.6, 'stand', 'together-a', fps=30, path=come)
 scene('sit_together-a-loop', RT - CLOSER, dozing(TA, 0.0, lambda t: dict(ear_r=-26 * bump(t, 2.35, 2.6))), 3.0, 'together-a', 'together-a', loop=True, fps=10)
 back = lambda t: (-CLOSER * float(K.ease((t - 0.3) / 0.6)), 0.0)
-scene('sit_together-a-out', RT - CLOSER, act(1.0, [(0, TA), (0.3, but(SIT, lid_l=0.2, lid_r=0.2)), (0.66, dict(yaw=52.0, hyaw=26.0, hip=(0, 58, -26), hip_p=12.0, chest=(0, 66, 24), chest_p=22.0,
-                                                   head=(0, 133, 46), tail=(20, 40, 56, 50), tail_w=(26, 34, 40, 40), fl=(18, 0, 32), fr=(-18, 0, 38), bl=(28, 0, -32), br=(-30, 0, -26))), (1.0, STAND)],
-                                             dict(bl=[(0.28, 0.46, 8), (0.62, 0.80, 7)], fl=[(0.36, 0.54, 8), (0.70, 0.88, 7)], br=[(0.44, 0.62, 8), (0.78, 0.94, 6)], fr=[(0.52, 0.70, 8), (0.84, 0.98, 6)]),
-                                             path=back, lag=TAIL), 1.0, 'together-a', 'stand', fps=30, path=back)
+scene('sit_together-a-out', RT - CLOSER, act(1.1, [(0, TA), (0.24, but(SIT, lid_l=0.2, lid_r=0.2)), (0.45, dict(RUMP_UP, lid_l=0.0, lid_r=0.0)), (0.69, HALF_ROUND), (0.91, ALMOST_UP), (1.1, STAND)],
+                                             dict(bl=[(0.22, 0.36, 6), (0.48, 0.63, 5)], br=[(0.30, 0.44, 6), (0.69, 0.85, 7)], fl=[(0.41, 0.57, 8), (0.79, 0.93, 6)],
+                                                  fr=[(0.51, 0.67, 8), (0.87, 1.03, 7)]), path=back, lag=TAIL), 1.1, 'together-a', 'stand', fps=30, path=back)
 nearer = lambda t: (6 * float(K.ease((t - 0.78) / 0.24)), 0.0)
 TB2 = POSES['together-b']
 scene('sit_together-b-in', RT - CLOSER + 6, act(1.6, [(0, SIT), (0.2, dict(hyaw=26.0, look=(4.0, 0.0))), (0.7, dict(hyaw=18.0)), (0.9, but(SIT, tail_w=(20, 20, 10, 0), hip=(0, 50, -16), chest=(2, 75, 6), hyaw=6.0)), (1.10, dict(lid_l=0.0, lid_r=0.0)), (1.30, but(TB2, hroll=15.5, press=0.03, head=(19, 133, 25), lid_l=0.3, lid_r=0.3, ear_l=-8.0)), (1.6, TB2)],
