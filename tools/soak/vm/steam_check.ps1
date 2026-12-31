@@ -53,9 +53,10 @@
 #           because the Steam copy uses it, and every file does; the Steam
 #           copy goes on running, keeps its start-up entry, and starts again
 #           on the same saves
-#   own     on a PC the Steam copy never ran on, that uninstaller asks, and its
-#           question names Steam; at No, the itch copy that was running has
-#           quit by itself, its start-up entry is gone and every file is there
+#   own     on a PC the Steam copy never ran on, that uninstaller asks, says
+#           that every copy shares the data and doesn't name Steam; at No, the
+#           itch copy that was running has quit by itself, its start-up entry
+#           is gone and every file is there
 #           (at Yes: release_check.ps1's remove row)
 #   scripts the Steam folder's own files, run by an engine that reports
 #           script errors (reporting_copy.ps1): the one players have never
@@ -545,7 +546,7 @@ try {
     $run = (Get-ItemProperty $runKey -Name CritterOverlay -ErrorAction SilentlyContinue).CritterOverlay
     $still = Player-Files
     $lost = @($had | Where-Object { $_ -notin $still })
-    $told = $said -like "*delete*Steam*YES -*NO  -*"
+    $told = $said -like "*delete*Every copy*shares*YES -*NO  -*" -and $said -notlike "*Steam*"
     $ok = $code -eq 0 -and $up -and $gone -and $told -and $quit -and -not $run -and $had.Count -ge 3 -and $lost.Count -eq 0
     Say "own" $ok "no Steam copy here: uninstalling asked '$($said -replace '\s+', ' ')'; at No, the itch copy that was running quit by itself: $quit; uninstalled: $gone; its start-up entry: $(if ($run) { $run } else { 'gone' }); of $($had.Count) files these are missing: $(if ($lost) { $lost -join ', ' } else { 'none' })"
     Stop-App
