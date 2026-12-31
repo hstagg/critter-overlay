@@ -326,7 +326,7 @@ copy itself. Each of the installer's jobs:
 | Closes a running copy first | Not covered under 2.5 (a); see the catch there. |
 | Upgrades v2.0 in place | Not needed. The Steam copy still imports v2.0 settings it finds, as every copy does. |
 | The Windows library beside the game | In the folder, the same one the installer carries. It needs no Microsoft helper packages. |
-| One copy at a time | Built into the game, not the installer, and unchanged. A Steam copy and an itch copy can't run together. Starting either while one runs opens Settings in the running one. |
+| One copy at a time | Built into the game, not the installer. A Steam copy and an itch copy can't run together. A second start opens Settings in the running copy, except that the Steam copy takes over from a running itch copy (3.4). |
 | Version stamps and icon | The same as the itch copy; the build checks them. |
 | No code signing (none today) | Files Steam downloads don't carry the "came from the internet" mark, so Windows SmartScreen doesn't ask about them. Windows 11's Smart App Control may still question an unsigned program (secondary sources: [Microsoft on reputation](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation), [a Steam player's thread](https://steamcommunity.com/app/2432860/discussions/0/568176211023434607/)). |
 
@@ -357,17 +357,19 @@ On a PC with both copies:
 - **The Steam copy still links outside Steam:** the Supporter Pack link and
   the code box in the Edition and codes tab, Help (the itch page), and the
   critter guide (GitHub). That waits on 2.1.
-- **A Steam buyer with the free itch copy still running gets the free one.**
-  Only one copy runs at a time, so pressing Play on Steam opens Settings in
-  the copy that is already there. If that is the free itch copy, the buyer
-  sees the locked version of a game they have just paid for, until they quit
-  it. If their itch copy starts with Windows, that is what their first Play
-  shows them.
-
-  **Proposed, not built:** when the Steam copy finds an itch copy running, it
-  asks it to close, waits for it, then starts. Today's copies already save
-  and quit when asked (the itch installer does the same before an update). It
-  changes how the game keeps to one copy, so it needs the developer's go.
+- **A Steam buyer with the free itch copy still running** got the free one:
+  only one copy runs at a time, and pressing Play on Steam opened Settings in
+  the copy that was there. Fixed in 3.7 (the developer's go, 31 December). The
+  Steam copy asks a running itch copy to save and quit, waits for it, then
+  starts on what it saved.
+  - Any public release answers the request; it needs no update.
+  - The itch copy is never ended by force. If it hasn't gone after ten
+    seconds, pressing Play opens its Settings, as before. That is also what
+    happens if the itch copy runs as administrator, which Windows lets no
+    ordinary program close.
+  - It works one way only. An itch copy started while the Steam copy runs
+    opens Settings in the Steam copy.
+  - A Steam demo must not take over from the full Steam copy.
 - **Start with Windows starts the game directly** (2.5). The last copy run
   takes over the entry, so after the Steam copy runs once, Windows starts the
   Steam copy.
@@ -421,7 +423,7 @@ On a PC with both copies:
 | `updates` | The itch copy asks a stand-in GitHub for updates. Then, with its "checked today" mark cleared so any updater would ask, the Steam copy never does, and leaves the itch copy's update notes alone | Pass |
 | `moved` | The Steam copy on the itch copy's saves: all kept, nothing locked | Pass |
 | `startup` | Where the start-with-Windows entry points afterwards (information only) | The Steam copy |
-| `both` | With the itch copy running, the Steam copy won't start beside it | Pass |
+| `both` | With the itch copy running, starting the Steam copy makes the itch copy save and quit, and the Steam copy starts on its saves. An itch copy started beside the Steam copy leaves, and Settings opens in the Steam copy | (to come) |
 | `back` | The itch copy again, on the same saves | Pass |
 | `left` | This version's itch copy is uninstalled while the Steam copy runs: it says the data stays, and every file does; the Steam copy goes on running, keeps its start-up entry and starts again on the same saves | (to come) |
 | `own` | With no Steam copy, it asks, and names Steam; at No, the itch copy closes by itself, its entry goes and every file stays | (to come) |
@@ -692,6 +694,7 @@ says how to try it before the app exists.
 | `godot/gui/settings_pages.gd` `_update_rows()` | `u.get("steam") == true` gives the one Steam row (`get()`, as for other optional parts, so stub updaters in tests still work). |
 | `godot/gui/settings_pages.gd` `privacy()` | The Privacy text; the Steam build's leaves out the daily GitHub check. |
 | `godot/main.gd` `start_line()` | "Steam build" after the version. |
+| `godot/second_launch.gd` `take_over()`, native `close_other_copies()` | The Steam copy, first thing in `_ready`, asks a copy running from another folder to close, through its main window, and waits for that process to end. The lock comes later, unchanged. |
 | `godot/admin.gd`, `godot/gui/admin_page.gd` | Audit row `steam_build`; its Run sets `updater.steam`, stops a download, opens Settings > App. |
 | `build-v3.ps1 -Steam` | Native DLL, export, rcedit, then the folder: `CritterOverlay.exe`, `critter_native.windows.template_release.x86_64.dll`, `THIRD-PARTY-NOTICES.txt`. Refuses any other file, Admin markers in the exe, or a ProductVersion other than `X.0`. Can't be combined with `-Admin`. No Inno Setup needed. |
 | `.github/workflows/tests.yml` | The pack check loops over "Windows Desktop" and "Windows Steam". |
