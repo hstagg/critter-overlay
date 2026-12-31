@@ -737,7 +737,7 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
         r = dict(r, head=[x, y, z, w, yaw - (yaw - 12) * far, *more], crown=[r['crown'][0] - 19 * far, r['crown'][1] - 1 * far, *r['crown'][2:]])
         rs = [*rs[:k], r, *rs[k + 1:]]
     if wd.items[n]['kind'] != 'neck':
-        low = -5 if n.startswith(('astronaut', 'monocle')) and any(f[3] for f in r['feet'].values()) else None      # its collar, and the end of the chain, are on the floor before its chin is
+        low = -5 if n.startswith(('astronaut', 'monocle')) and (floored or hog and clip.startswith('ball')) else None      # its collar, and the end of the chain, are on the floor before its chin is; in a ball it has no paw down
         return (*W.hung(wd, n, mod, clip, k, rs, left, zoom), E.ON, low)
     if 'neck' not in r or abs(r['head'][4]) > wd.back:
         return None
