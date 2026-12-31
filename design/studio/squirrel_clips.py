@@ -77,8 +77,13 @@ clip('sit-rest', rest(SIT, breathe(3.5, 2, head=5.0, up=3.4), tail_breath(3.5, 2
 DASH_T, STRIDE = 14 / 30, 172.0
 SPEED = STRIDE / DASH_T                                                  # over a whole stride
 OFF_AT, DOWN_AT = 0.46, 0.75                                             # it leaves the ground, and is back on it
-PACE = ((0.0, 0.74), (0.10, 0.52), (0.20, 0.60), (0.33, 1.02), (0.45, 1.52), (0.52, 1.42), (0.72, 1.32), (0.80, 1.02), (0.90, 0.84), (1.0, 0.74))     # how fast, by phase
-WAY = ottsq_tools.surging(PACE, STRIDE)                                   # phase -> units along
+# how fast its middle goes, a picture at a time, along and up: slow as its weight comes down, driven off, and then nothing to push on till its paws land
+PACE = tuple((k / 14, v) for k, v in enumerate((0.66, 0.50, 0.58, 0.82, 1.12, 1.42, 1.48, 1.32, 1.29, 1.27, 1.24, 0.90, 0.72, 0.68, 0.66)))
+CLIMB = tuple((k / 14, v) for k, v in enumerate((-100, -40, 60, 140, 190, 235, 260, 190, 50, -100, -250, -290, -190, -140, -100)))
+# what the pose does to its middle by itself, along and up, by phase: taken out of the way it goes, and out of its trunk (ottsq_tools.balanced makes these)
+CARRY = (-7.27, -8.66, -8.55, -6.4, -3.79, -0.1, 5.69, 8.93, 10.02, 9.04, 6.63, 2.81, -2.5, -5.86)
+RAISE = (-2.39, -2.06, -1.78, -4.12, -4.29, -3.06, -0.48, -0.82, -1.88, 0.23, 5.47, 8.0, 5.07, 2.11)
+WAY = ottsq_tools.surging(PACE, STRIDE, CARRY)                            # phase -> units along
 # where each paw is, by phase: (lands, lifts, first z in its own frame, its way through the air); then (phase, y, z, pitch) in the air
 DOWN = dict(bl=(0.98, 1.435, -4, HIND), br=(0.985, 1.435, 3, HIND), fr=(0.74, 0.94, 50, FORE), fl=(0.76, 0.96, 56, FORE))
 HEEL = ((0.0, 0.0), (0.45, 0.0), (0.72, -22.0), (1.0, -58.0))            # a hind foot rolls up on to its toes as it pushes: by how far through its time on the ground
@@ -98,6 +103,8 @@ TRUNK = ottsq_tools.round_keys({
 def dash(t, yaw=90.0, hyaw=34.0):
     u = (t / DASH_T) % 1.0
     p = but(STAND, yaw=yaw, hyaw=hyaw, **TRUNK(u))
+    up = ottsq_tools.ring(RAISE, u)
+    p.update({n: (p[n][0], p[n][1] + up, p[n][2]) for n in ('hip', 'chest', 'head')})
     p.update(ottsq_tools.springing(u, DOWN, WAY, dict(f=10, b=20), HEEL))
     c = lambda d: math.cos(TAU * (u - d))                               # the tail is thrown up as the rump drops, and trails down after it as it rises
     p['tail'] = tuple(b + a * c(d) for b, a, d in ((8, 14, 0.10), (26, 15, 0.20), (54, 14, 0.32), (104, 13, 0.46)))

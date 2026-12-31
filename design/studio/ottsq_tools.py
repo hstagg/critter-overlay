@@ -102,19 +102,47 @@ def bound_feet(u, down, stride, wide, lift):
 
 
 # A paw in the air in a bound: (share of the swing, height, how far through from where it lifted to where it lands, pitch).
-FORE = ((0.0, 0, 0.0, 0), (0.13, 22, 0.30, -46), (0.30, 40, 0.72, -34), (0.55, 45, 1.35, 6), (0.74, 42, 1.85, 26), (0.89, 20, 1.60, 16), (1.0, 0, 1.0, 0))   # up and forward at once, clear of the hind feet; thrown out past its mark; comes back to it
+FORE = ((0.0, 0, 0.0, 0), (0.13, 22, 0.30, -46), (0.30, 42, 0.90, -30), (0.52, 48, 1.75, 10), (0.74, 40, 1.95, 26), (0.89, 20, 1.60, 16), (1.0, 0, 1.0, 0))   # up and forward at once, clear of the hind feet; thrown out past its mark; comes back to it
 HIND = ((0.0, 0, 0.0, -58), (0.04, 9, -0.02, -72), (0.10, 21, -0.07, -88), (0.30, 32, -0.13, -116), (0.55, 34, 0.14, -100), (0.77, 22, 0.74, -40), (0.92, 7, 1.02, -6), (1.0, 0, 1.0, 0))   # trails out behind, soles up, and comes through under the belly late, once the fore paws have done their work
 
 
-def surging(keys, stride):
-    """Units along by phase, from how fast it goes by phase: ((phase, speed), ...), any scale, smooth all the way round. A bound is not one speed."""
+def ring(table, u):
+    """A smooth line round through even steps of a phase."""
+    n = len(table)
+    c = np.fft.rfft(np.asarray(table, float)) / n
+    w = np.exp(2j * math.pi * (u % 1.0) * np.arange(len(c)))
+    k = np.where((np.arange(len(c)) == 0) | ((n % 2 == 0) & (np.arange(len(c)) == n // 2)), 1.0, 2.0)
+    return float((k * c * w).real.sum())
+
+
+def balanced(clip, pace, climb, stride, carry, rise, damp=1.0):
+    """(CARRY, RAISE) for a bound whose middle should go at `pace` along and `climb` up: from its clip as it is with these two. Run it two or three times
+    over, by hand, whenever the bound's poses change; gait.py says whether it is needed."""
+    import gait
+    n, want = len(carry), surging(pace, stride)
+    rs, _ = gait.looks(*clip)
+    rs = rs[::len(rs) // n]
+    x, y = np.array([r['x'] for r in rs]), np.array([r['y'] for r in rs])
+    fine = np.linspace(0, 1, 401)
+    v = np.interp(fine, *zip(*climb))
+    h = np.concatenate([[0], np.cumsum((v[1:] + v[:-1]) / 2)]) * clip[0].CLIPS[clip[1]].T / 400
+    h = np.interp(np.arange(n) / n, fine, h - fine * h[-1])
+    off = lambda a, b: (a - b) - (a - b).mean()
+    dx, dy = off(x, np.array([want(k / n) for k in range(n)])), off(y, h)
+    return tuple(round(float(c + damp * d), 2) for c, d in zip(carry, dx)), tuple(round(float(c - damp * d), 2) for c, d in zip(rise, dy))
+
+
+def surging(keys, stride, carry=None):
+    """Units along by phase, from how fast it goes by phase: ((phase, speed), ...), any scale, smooth all the way round. A bound is not one speed.
+    carry: what the pose itself does to the middle by then, to be taken off."""
     u, v = zip(*keys)
-    ring = np.linspace(0, 1, 401)
-    w = np.interp(ring, u, v)
+    even = np.linspace(0, 1, 401)
+    w = np.interp(even, u, v)
     w = np.convolve(np.concatenate([w[-21:-1], w, w[1:21]]), np.hanning(21) / np.hanning(21).sum(), 'same')[20:-20]
     x = np.concatenate([[0], np.cumsum((w[1:] + w[:-1]) / 2)])
     x *= stride / x[-1]
-    return lambda q: stride * math.floor(q + 1e-9) + float(np.interp(q - math.floor(q + 1e-9), ring, x))
+    go = lambda q: stride * math.floor(q + 1e-9) + float(np.interp(q - math.floor(q + 1e-9), even, x))
+    return go if carry is None else lambda q: go(q) - ring(carry, q) + ring(carry, 0.0)
 
 
 FOOT = np.array((11, 7.4, 21.0))                                           # a hind foot as squirrel_model.py draws it: an egg this big, its middle (0, 7.4, 6) from the foot's place
