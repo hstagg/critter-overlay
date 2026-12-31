@@ -39,12 +39,30 @@ func _init() -> void:
 
 	var src := FileAccess.get_file_as_string("res://main.gd").replace("\r\n", "\n")
 	# The copy that finds the app running leaves the note before it goes.
-	var leaving := src.get_slice('print("Critter Overlay is already running")', 1).get_slice("\n\t\t\treturn", 0)
+	var leaving := src.get_slice('print("Critter Overlay is already running")', 1).get_slice("\n\t\treturn", 0)
 	check(leaving.contains("SecondLaunch.ask()") and leaving.find("SecondLaunch.ask()") < leaving.find("_quit("),
 		"main.gd: the second copy leaves the note, then quits")
+	# Without the native layer there is no lock: a running copy is one that
+	# takes the note.
+	var mark := "user://second_launch_test-mark"
+	DirAccess.remove_absolute(mark)
+	var t0 := Time.get_ticks_msec()
+	check(not SecondLaunch.answered(mark, note, 5000) and Time.get_ticks_msec() - t0 < 2500, "no lock, no mark: nobody runs, and nothing is waited for")
+	FileAccess.open(mark, FileAccess.WRITE).store_string("{}")
+	check(not SecondLaunch.answered(mark, note, 300), "no lock, a mark a crash left: nobody answers")
+	check(SecondLaunch.asked(note), "and the note is still there, for the start to drop")
+	var other := Thread.new()
+	other.start(func():
+		while not SecondLaunch.asked(note):
+			OS.delay_msec(20))
+	check(SecondLaunch.answered(mark, note, 20000), "no lock, a copy that runs: it takes the note")
+	other.wait_to_finish()
+	check(not SecondLaunch.answered(mark, "user://no-such-folder/note", 300), "a note that can't be left is not an answer")
+	DirAccess.remove_absolute(mark)
+	check(src.contains("else SecondLaunch.answered(Report.MARK)"), "main.gd: asks so when the native layer is missing")
 	# The one that holds the lock drops an old note at its start, and looks
 	# for a new one as it runs. A timed test run does neither.
-	check(src.contains("only_copy = not test_run"), "main.gd: only a copy that took the lock answers")
+	check(src.contains("only_copy = not timed"), "main.gd: only a copy that took the lock answers")
 	check(src.count("if only_copy and SecondLaunch.asked():") == 1, "main.gd: the running copy looks for the note")
 	var answer := src.get_slice("\nfunc _second_launch() -> void:", 1).get_slice("\nfunc ", 0)
 	check(answer.contains("open_settings("), "main.gd: and opens Settings")
