@@ -58,6 +58,8 @@ func _init() -> void:
 		var x := loaded(d)
 		var got: Dictionary = JSON.parse_string(JSON.stringify(x.to_dict()))
 		for k in want:
+			if top == "saved_at" and k in ["session_min", "next_gift"]:
+				continue   # a date far ahead is a clock that was wrong: it counts as a night away (from_dict)
 			if k != top and got.get(k) != want[k] and not (k == "lifetime_berries" and top == "berries"):
 				damage.fault("%s is lost" % k, case)
 		if x.berries < 0 or x.session_min < 0.0 or x.day_focus_min < 0.0 or x.gifts_since_item < 0 or x.next_gift < 0:
