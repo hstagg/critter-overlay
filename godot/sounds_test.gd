@@ -30,7 +30,9 @@ func _init() -> void:
 	var Main = load("res://main.gd")
 	var names := {}
 	for sp in Species.DATA:
-		names[Species.row(sp)["sound"]] = true
+		var own: String = Species.row(sp)["sound"]
+		check(not names.has(own), "%s has a voice of its own (%s)" % [sp, own])   # the dragon had the unicorn's until 3.7
+		names[own] = true
 	for s in Customs.SOUNDS:
 		names[s] = true   # every sound a homemade critter can borrow
 	for name in names:
