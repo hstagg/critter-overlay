@@ -746,7 +746,7 @@ func _initialize() -> void:
 	reset()
 	w.go("home")
 	var rows: Array = controls(w._side, []).filter(func(b): return b is Button).map(func(b): return b.text)
-	check(rows.slice(0, 5) == ["Home", "Collection", "Make your own", "Shop", "Settings"],
+	check(rows.slice(0, 6) == ["Home", "Collection", "Behaviour Book", "Make your own", "Shop", "Settings"],
 		"the sidebar lists the game's pages, then Settings: %s" % [rows])
 	# A count at the end of a row leaves its name be ("Make your own" ran into its New).
 	for b in controls(w._side, []).filter(func(x): return x is Button and x.get_child_count() > 0 and x.get_child(0) is PanelContainer):
@@ -821,6 +821,28 @@ func _initialize() -> void:
 	var labels: Array = texts.call()
 	check(all_species.all(func(sp): return Collection.species_name(sp) in labels), "every critter's card names it, met or not: %s" % [labels])
 	check("Not yet met" in labels and "Seen 3" in labels and "Off" in labels, "a card says whether its critter has been met, and if it is switched off")
+	# Its picture is the most everyday look that has been met: only the calico
+	# met, and the kitten's card shows the calico.
+	var looks := func() -> Dictionary:
+		var out := {}
+		for p in w._body.find_children("*", "VBoxContainer", true, false):
+			if p is Collection and not p.is_queued_for_deletion():
+				for cr in p._previews:
+					out[cr.species] = cr.version
+		return out
+	var shown: Dictionary = looks.call()
+	check(shown.get("kitten") == "" and shown.get("otter") == Species.version_for("otter", "rare") and shown.get("rabbit") == "",
+		"a card shows the everyday kitten that was met, the Rare otter that was met, and the shadow of an everyday rabbit: %s" % [shown])
+	game.economy.collection = {"otter:common": {"first": 3, "count": 1}, "otter:rare": {"first": 2, "count": 1}, "rabbit:epic": {"first": 1, "count": 1}}
+	w.go("home")
+	w.go("collection")
+	shown = looks.call()
+	check(shown.get("otter") == "" and shown.get("rabbit") == Species.version_for("rabbit", "epic"),
+		"once the everyday otter has come too its card shows that one, and a rabbit met only as an Epic is that Epic: %s" % [shown])
+	reset()
+	S.set_value("species.otter.enabled", false)
+	w.go("home")
+	w.go("collection")
 	var card_of := func(tip: String) -> Button:
 		for b in controls(w._body, []):
 			if b is Button and b.accessibility_name == tip:
@@ -840,6 +862,10 @@ func _initialize() -> void:
 		labels = texts.call()
 		check("Kitten" in labels and "Its versions" in labels and labels.count("Not yet met") == 2 and "Seen 3 times" in labels,
 			"the page shows its versions, the one met by name and the rest unseen: %s" % [labels])
+		var does: Button = w._body.find_child("WhatItDoes", true, false)
+		check(does != null and "What it does" in labels and "In the Behaviour Book" in labels, "under its picture, the way to its pages in the Book")
+		if does != null:
+			check(does.get_child(0).get_combined_minimum_size().x <= 220.0 and does.get_child(0).get_combined_minimum_size().y <= does.custom_minimum_size.y, "its words fit in it: %s" % does.get_child(0).get_combined_minimum_size())
 		var names_here: Array = controls(w._body, []).map(func(b): return name_of(b, w._body))
 		for needs in ["switch: Kitten visits your desk", "choice: How often it visits = Often", "slider: Speed", "slider: Activity",
 				"button: Hearts", "switch: Kitten pop sound", "button: Play kitten sound", "button: Reset these settings", "button: Dress up", "button: Call a kitten"]:
@@ -860,6 +886,13 @@ func _initialize() -> void:
 		await process_frame
 		w.go("critter")
 		await process_frame
+		if w._body.find_child("WhatItDoes", true, false) != null:
+			w._body.find_child("WhatItDoes", true, false).pressed.emit()
+			check(w.page == "book" and pages.book.by == {"critter": "kitten"}, "a click on it opens the Book at the kitten's: %s, %s" % [w.page, pages.book.by])
+			await process_frame
+			pages.book.by = {}
+			w.go("critter")
+			await process_frame
 		button("Back to the Collection").pressed.emit()
 		check(w.page == "collection", "Collection, at the top of the page, goes back: " + w.page)
 		await process_frame

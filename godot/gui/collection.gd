@@ -379,6 +379,16 @@ func met_variant(sp: String) -> String:
 	return ""
 
 
+func met_version(sp: String) -> String:
+	# The look its card shows: the most everyday one that has been met, so that
+	# somebody who has only met the calico sees the calico, not a ginger kitten
+	# that never came. "" is the everyday one, and the shadow of a kind not met.
+	for t in TIERS:
+		if _count(sp, t) > 0:
+			return Species.version_for(sp, t)
+	return ""
+
+
 func _seen_total(sp: String) -> int:
 	return seen_of(economy, sp)
 
@@ -485,8 +495,10 @@ func _card(sp: String, c: Dictionary) -> Control:
 	var floor := Floor.new()
 	floor.floor_y = WELL_H - 8
 	vp.add_child(floor)
-	var critter = Species.script_for(sp, "").new()
+	var look := met_version(sp)
+	var critter = Species.script_for(sp, look).new()
 	critter.idles = Species.row(sp)["idles"]
+	critter.version = look
 	if met_variant(sp) != "":
 		critter.set_variant(met_variant(sp))   # a colour met, never one still secret
 	elif critter.has_method("set_variant"):

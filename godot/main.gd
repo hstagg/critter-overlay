@@ -2460,7 +2460,7 @@ func _tour() -> void:
 	for special in [true, false]:
 		tour_pages.insert(after, ["critter:" + Species.DATA.keys().filter(func(s): return Species.is_special(s) == special)[0]])
 	# The Behaviour Book: its front, a page any kitten fills and a full one's.
-	for x in ["book:move:prance", "book:pair:near_miss", "book"]:
+	for x in ["book:move:prance", "book:pair:near_miss"]:
 		tour_pages.insert(after, [x])
 	# My critters' other views (A2): Make a critter, then one critter of each kind.
 	var at := tour_pages.find(SettingsWindow.NAV.filter(func(x): return x[0] == "my_critters")[0]) + 1
@@ -3425,6 +3425,9 @@ func start_over() -> void:
 		hosts.erase(h)
 		h.queue_free()
 	vsync_taken = false   # the next critter's window paces the frame
+	can_wait.clear()      # a note still waiting is about the save that goes
+	borrowed = 0.0        # and a new player's first hour starts afresh
+	empties_told = 0
 	economy.start_over()
 	settings.start_over()
 	reregister_shortcuts()
