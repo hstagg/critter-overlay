@@ -102,20 +102,50 @@ def bound_feet(u, down, stride, wide, lift):
 
 
 # A paw in the air in a bound: (share of the swing, height, how far through from where it lifted to where it lands, pitch).
-FORE = ((0.0, 0, 0.0, 0), (0.13, 22, 0.30, -46), (0.30, 40, 0.72, -34), (0.55, 45, 1.16, 6), (0.74, 42, 1.36, 26), (0.89, 20, 1.30, 16), (1.0, 0, 1.0, 0))   # up and forward at once, clear of the hind feet; thrown out past its mark; comes back to it
-HIND = ((0.0, 0, 0.0, 0), (0.13, 15, -0.32, -90), (0.33, 34, -0.42, -132), (0.56, 34, -0.10, -104), (0.78, 22, 0.62, -34), (0.92, 8, 1.0, 0), (1.0, 0, 1.0, 0))   # trails out behind, soles up, and comes through under the belly late, once the fore paws have done their work
+FORE = ((0.0, 0, 0.0, 0), (0.13, 22, 0.30, -46), (0.30, 40, 0.72, -34), (0.55, 45, 1.35, 6), (0.74, 42, 1.85, 26), (0.89, 20, 1.60, 16), (1.0, 0, 1.0, 0))   # up and forward at once, clear of the hind feet; thrown out past its mark; comes back to it
+HIND = ((0.0, 0, 0.0, -58), (0.04, 9, -0.02, -72), (0.10, 21, -0.07, -88), (0.30, 32, -0.13, -116), (0.55, 34, 0.14, -100), (0.77, 22, 0.74, -40), (0.92, 7, 1.02, -6), (1.0, 0, 1.0, 0))   # trails out behind, soles up, and comes through under the belly late, once the fore paws have done their work
 
 
-def springing(u, down, stride, wide):
-    """The paws at phase u of a bound. down = {paw: (lands, lifts, where it lands, FORE or HIND)}, phases. A hind paw swings outside the fore."""
+def surging(keys, stride):
+    """Units along by phase, from how fast it goes by phase: ((phase, speed), ...), any scale, smooth all the way round. A bound is not one speed."""
+    u, v = zip(*keys)
+    ring = np.linspace(0, 1, 401)
+    w = np.interp(ring, u, v)
+    w = np.convolve(np.concatenate([w[-21:-1], w, w[1:21]]), np.hanning(21) / np.hanning(21).sum(), 'same')[20:-20]
+    x = np.concatenate([[0], np.cumsum((w[1:] + w[:-1]) / 2)])
+    x *= stride / x[-1]
+    return lambda q: stride * math.floor(q + 1e-9) + float(np.interp(q - math.floor(q + 1e-9), ring, x))
+
+
+FOOT = np.array((11, 7.4, 21.0))                                           # a hind foot as squirrel_model.py draws it: an egg this big, its middle (0, 7.4, 6) from the foot's place
+
+
+def on_toes(pitch, cache={}):
+    """How far a hind foot's place has moved along when it has rolled from flat up on to its toes, without slipping."""
+    if pitch not in cache:
+        x = 0.0
+        for a, b in zip(np.linspace(0, pitch, 31)[:-1], np.linspace(0, pitch, 31)[1:]):
+            a, b = math.radians(a), math.radians(b)
+            down = np.array([-math.cos((a + b) / 2), -math.sin((a + b) / 2)]) * FOOT[1:]
+            own = np.array([7.4, 6.0]) + FOOT[1:] * down / np.linalg.norm(down)           # the point it stands on half-way through this little turn stays put
+            x += (-own[0] * math.sin(a) + own[1] * math.cos(a)) - (-own[0] * math.sin(b) + own[1] * math.cos(b))
+        cache[pitch] = float(x)
+    return cache[pitch]
+
+
+def springing(u, down, way, wide, heel):
+    """The paws at phase u of a bound that goes way(u) along. down = {paw: (lands, lifts, where it lands, FORE or HIND)}, phases. heel = ((how far
+    through its time on the ground, pitch), ...) of a hind foot. A hind paw swings outside the fore."""
     p = {}
     for n, (a, b, z0, air) in down.items():
         f, x = n[0], wide[n[0]] * (1 if n[1] == 'l' else -1)
         k, d = (u - a) % 1.0, b - a
+        gone = lambda k: way(a + k) - way(a)
         if k < d - 1e-9:
-            p[n], p[n + '_p'] = (x, 0.0, z0 - stride * k), 0.0
+            q = float(np.interp(k / d, *zip(*heel))) if f == 'b' else 0.0
+            p[n], p[n + '_p'] = (x, 0.0, z0 - gone(k) + on_toes(q)), q
             continue
-        v, z1 = (k - d) / (1 - d), z0 - stride * d
+        v, z1 = (k - d) / (1 - d), z0 - gone(d) + (on_toes(heel[-1][1]) if f == 'b' else 0.0)
         y, e, q = (float(np.interp(v, FINE, c)) for c in _air(air))
         p[n] = (x * (1 + (0.35 if f == 'b' else 0.0) * math.sin(math.pi * v)), max(0.0, y), z1 + (z0 - z1) * e)
         p[n + '_p'] = q
