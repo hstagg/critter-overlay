@@ -6,6 +6,13 @@ extends SceneTree
 
 const WinPool := preload("res://win_pool.gd")
 
+class Native extends RefCounted:
+	var hidden := 0
+	func hide_from_taskbar(_hwnd: int) -> bool:
+		hidden += 1
+		return true
+
+
 var fails := 0
 var checks := 0
 
@@ -31,7 +38,13 @@ func _initialize() -> void:
 	a.add_child(thing)
 	a.window_input.connect(func(_e): pass)
 	a.size = Vector2i(120, 90)
+	var native := Native.new()
+	WinPool.native = native
 	pool.put_out(a, Vector2i(100, 200))
+	pool.put_out(a, Vector2i(100, 200))
+	check(native.hidden == 1, "it is kept off the taskbar, once, when first shown")
+	check("WinPool.native = native" in FileAccess.get_file_as_string("res://main.gd"), "and main.gd gives the pool the native layer")
+	WinPool.native = null
 	check(a.visible and a.position == WinPool.AWAY, "put_out shows it off the screen first, so it draws before it is seen")
 	check(a.size == Vector2i(120, 90), "made a pixel across (so nothing shows where Godot first puts it), then given its size")
 	pool.move(a, Vector2i(120, 210))

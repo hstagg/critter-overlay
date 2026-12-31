@@ -11,6 +11,10 @@ the same way: a critter that visits your desk with the rest. Open
 | **Bring an animation** | Frames: a GIF, an animated PNG, a sprite sheet or Aseprite | Plays your frames |
 | **Use a picture** | One picture of a critter | Waddles and bounces as one piece |
 
+**Use a picture** is in both editions, and the free one keeps up to 3 critters
+of your own. The other three are part of the
+[full edition](../README.md#free-and-full).
+
 You can also drop a file anywhere on the Settings window, or onto a
 critter, and it opens in the right place.
 

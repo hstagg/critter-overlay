@@ -369,6 +369,31 @@ bool CritterNative::is_launch_at_startup() const {
 #endif
 }
 
+bool CritterNative::keep_icon(int64_t hwnd_value) {
+	// Godot's own icon, as display_server_windows.cpp makes it: the first is
+	// number 0 of the main window and tells it of clicks with WM_USER + 1.
+	// The number has to stay: Windows keeps the player's choice to show an
+	// icon beside the clock by program and number, and Godot gives one that
+	// is hidden and shown again the next number.
+#ifdef _WIN32
+	NOTIFYICONDATAW icon = {};
+	icon.cbSize = sizeof(icon);
+	icon.hWnd = (HWND)(intptr_t)hwnd_value;
+	if (!IsWindow(icon.hWnd) || Shell_NotifyIconW(NIM_MODIFY, &icon)) {
+		return true;
+	}
+	icon.uFlags = NIF_MESSAGE;
+	icon.uCallbackMessage = WM_USER + 1;
+	icon.uVersion = NOTIFYICON_VERSION;
+	if (Shell_NotifyIconW(NIM_ADD, &icon)) {   // refused until the taskbar is ready
+		Shell_NotifyIconW(NIM_SETVERSION, &icon);
+	}
+	return false;
+#else
+	return true;
+#endif
+}
+
 bool CritterNative::user_busy() const {
 #ifdef _WIN32
 	QUERY_USER_NOTIFICATION_STATE state;
@@ -723,6 +748,7 @@ void CritterNative::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("startup_command"), &CritterNative::startup_command);
 	ClassDB::bind_method(D_METHOD("set_startup_command", "command"), &CritterNative::set_startup_command);
 	ClassDB::bind_method(D_METHOD("user_busy"), &CritterNative::user_busy);
+	ClassDB::bind_method(D_METHOD("keep_icon", "hwnd"), &CritterNative::keep_icon);
 	ClassDB::bind_method(D_METHOD("front_window"), &CritterNative::front_window);
 	ClassDB::bind_method(D_METHOD("window_fills", "hwnd", "screen"), &CritterNative::window_fills);
 	ClassDB::bind_method(D_METHOD("pin_to_desktop", "hwnds"), &CritterNative::pin_to_desktop);

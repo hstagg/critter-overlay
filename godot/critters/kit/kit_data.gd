@@ -29,6 +29,7 @@ const PART_SCALE := 0.75       # critter.gd's: SVG units -> texture pixels
 const FRAME := Vector2(300, 280)
 const BASE := Vector2(150, 262)
 const GROUND := 262.0
+const MAX_DRAWN := 1024.0       # px a side: over four times what is kept. A drawing says how big it is, and may say 15,000
 const CACHE := 1               # bump to make every kit rasterise its parts again
 # The kitten's walking pose is this many units tall (kitten-as-kit, kit_test):
 # a kit as tall as the kitten is drawn the kitten's size, 0.45.
@@ -172,9 +173,9 @@ static func _read(src: String) -> Image:
 		var png := Image.load_from_file(src)
 		return png if png != null and not png.is_empty() else null
 	var text := FileAccess.get_file_as_string(src)
-	var svg: String = Clean.clean(text).svg if text.contains("</svg>") else ""
+	var r: Dictionary = Clean.parse(text) if text.contains("</svg>") else {"error": "cut off"}
 	var img := Image.new()
-	return img if svg != "" and img.load_svg_from_string(svg, PART_SCALE) == OK and not img.is_empty() else null
+	return img if r.error == "" and img.load_svg_from_string(Clean.write(r.root), minf(PART_SCALE, (MAX_DRAWN if r.shown < 1000 else 300.0) / Clean.pixels(r.root))) == OK and not img.is_empty() else null
 
 
 static func tinted(img: Image, k: float, shift_units := 0.0) -> Image:
@@ -323,10 +324,13 @@ static func forget(id: String) -> void:
 
 static func rig(key: String, folder: String, kit: Dictionary, size := 1.0, speed := 1.0) -> Dictionary:
 	# Everything a kit rig's _define() sets, its part images and what was
-	# filled in. Cached by key (customs.gd tex_key: changes with every edit).
-	if _rigs.has(key):
+	# filled in. Cached by key (customs.gd tex_key: changes with every edit to
+	# its art), for the size and speed it was made with: My critters changes
+	# those with no edit.
+	if _rigs.has(key) and _rigs[key].made_for == [size, speed]:
 		return _rigs[key]
 	var r := build(folder, kit, size, speed)
+	r["made_for"] = [size, speed]
 	_rigs[key] = r
 	return r
 

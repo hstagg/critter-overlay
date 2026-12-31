@@ -10,7 +10,10 @@ extends SceneTree
 ##   - Godot's own slider does take the wheel here, so this test would see it;
 ##   - a slider from K.slider does not: the wheel over one scrolls the page
 ##     it is on and leaves the slider where it was;
-##   - every slider in the game comes from K.slider.
+##   - every slider in the game comes from K.slider;
+##   - a game controller in use elsewhere doesn't reach the app. Godot hands
+##     its stick to every open window, also with another program in front: a
+##     game played with Settings left open ran the last slider used to its end.
 ## Run: godot --headless --path godot --script res://slider_wheel_test.gd
 
 const K := preload("res://gui/controls.gd")
@@ -95,6 +98,8 @@ func _initialize() -> void:
 	check(is_equal_approx(sl.value, 3.0) and changes[0] == 0, "the wheel over a slider leaves it where it was (it is at %s)" % sl.value)
 	check(page.scroll_vertical > 0, "and scrolls the page the slider is on")
 	page.free()
+
+	check(Input.ignore_joypad_on_unfocused_application, "a controller used in another program leaves it alone")
 
 	# Every slider is made in one place, so none can be left taking the wheel.
 	var made := 0

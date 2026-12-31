@@ -3,6 +3,7 @@ extends SceneTree
 ## Run: godot --headless --path godot --script res://economy_test.gd
 
 const Economy := preload("res://economy.gd")
+const Book := preload("res://book.gd")
 const Wear := preload("res://wear.gd")
 const Codes := preload("res://codes.gd")
 const Species := preload("res://species.gd")
@@ -200,6 +201,14 @@ func _init() -> void:
 	var t0: int = e.berries
 	check(e.buy_treat("rabbit") and e.buy_treat("rabbit") and e.berries == t0 - 2 * Wear.TREAT_PRICE, "treats are repeatable, TREAT_PRICE each")
 	check(e.treats == ["rabbit", "rabbit"], "treats queue in order")
+	var queue: Array = e.treats.duplicate()
+	e.treats = ["panda", "rabbit", "panda"]
+	check(e.next_treat(func(_s): return true) == "panda" and e.treats.size() == 3, "a treat is not used up by asking who is next")
+	check(e.next_treat(func(s): return s != "panda") == "rabbit", "one that can't come now does not hold up the rest")
+	check(e.next_treat(func(_s): return false) == "", "none can: nobody is called")
+	e.treat_came("panda")
+	check(e.treats == ["rabbit", "panda"], "one that came is used up, and only once")
+	e.treats = queue
 
 	# --- Visitors bringing presents, and the lucky charm.
 	var g = fresh(path + ".g")
@@ -602,6 +611,13 @@ func book_checks(path: String) -> void:
 	check(bk.book_new() == ["pair:sniff"], "a new page is new")
 	bk.book_looked()
 	check(bk.book_new().is_empty(), "until the player has looked")
+	# Every kind that has done a page is kept with it.
+	check(e.by == ["kitten", "rabbit"], "both of a pair did it: %s" % [e.by])
+	check(bk.record_page("pair:sniff", ["otter:common", "kitten:common"], 0) == "who" and e.by == ["kitten", "rabbit", "otter"], "another kind at a page seen already: %s" % [e.by])
+	check(bk.record_page("pair:sniff", ["otter:common", "kitten:common"], 0) == "" and e.by.size() == 3, "the same again is nothing new")
+	check(e.cast == ["kitten:epic", "rabbit"] and bk.book_new().is_empty(), "the stamp stays its earner's, and the page is not new")
+	check(Book.did(bk.book, "pair:sniff", "otter") and not Book.did(bk.book, "pair:sniff", "panda") and Book.did(bk.book, "pair:sniff", "") and not Book.did(bk.book, "move:nap", ""), "who has done it can be asked")
+	check(bk.berries == berries0, "no berries for who did it")
 	bk.record_page("move:yawn", ["rabbit"], 0)
 	check(bk.book_new() == ["move:yawn"], "then only what came since")
 	check(bk.record_page("", ["rabbit"], 0) == "", "no page, nothing kept")
@@ -619,6 +635,20 @@ func book_checks(path: String) -> void:
 	check(not back.book.has("junk"), "a broken page is dropped")
 	check(back.book_new() == ["move:yawn"], "a broken \"new\" is not new: %s" % [back.book_new()])
 	check(back.to_dict().get("from_a_later_version", {}) == {"x": 1}, "unknown keys are not clobbered")
+	# A 3.7 test copy's save, from before "by" was kept: it loads as it is, and
+	# those of its best stamp are known to have done the page.
+	var early = fresh(path + ".book6")
+	var was := {"first": 7, "count": 9, "best": 2, "best_at": 8, "cast": ["kitten:epic", "rabbit:common"], "new": false}
+	early.from_dict({"version": Economy.SAVE_VERSION, "berries": 250, "book": {"pair:sniff": was.duplicate(true)}})
+	check(early.to_dict().book == {"pair:sniff": was}, "a book from before who did it was kept loads as it was: %s" % [early.book])
+	check(Book.did(early.book, "pair:sniff", "rabbit") and not Book.did(early.book, "pair:sniff", "otter"), "with those of its stamp as who did it")
+	check(early.record_page("pair:sniff", ["golden_kitten:legendary:ruby", "otter:common"], 3) == "better" and early.book["pair:sniff"].by == ["kitten", "rabbit", "golden_kitten", "otter"], "and they are not lost to a better stamp: %s" % [early.book["pair:sniff"]])
+	# One from a later version, and a damaged one.
+	early.from_dict({"version": Economy.SAVE_VERSION, "book": {"move:nap": {"first": 1, "count": 1, "best": 0, "cast": [], "by": ["griffin", "", "otter"], "later": 5}, "move:yawn": {"count": 1, "by": "x"}}})
+	check(early.book["move:nap"].by == ["griffin", "otter"] and early.to_dict().book["move:nap"].later == 5, "a kind this version does not know is left as it is")
+	check(early.book["move:yawn"].by == [], "a broken list is an empty one")
+	early.free()
+	# A 3.6 save: no book, and what 3.6 did not know itself is still there.
 	var old = fresh(path + ".book3")
 	old.from_dict({"version": Economy.SAVE_VERSION, "berries": 250})
 	var plain = fresh(path + ".book5")

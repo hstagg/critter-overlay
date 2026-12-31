@@ -75,7 +75,7 @@ extends Node2D
 ##   --report-url=URL   send reports to URL, not the relay (testing)
 ##   --report-test=send when the crash report opens, press Send by itself;
 ##                      =manual opens Report a problem and sends it (testing)
-##   --boot-fail        end start-up early, as a fault in it would (testing
+##   --boot-fail        end start-up early (testing
 ##                      the start-up check, _boot_check: the app should say
 ##                      BOOT FAILED and close; no message box in this test)
 ##   --crash-test       crash on purpose six seconds in (testing the crash
@@ -201,6 +201,7 @@ var admin_flag := false
 var studio_flag := false         # --studio
 var kit_dir := ""                 # --kit-dir
 var custom_sweep := 10.0          # s to the next check for homemade textures to free
+var cast_sweep := 600.0           # and for the cast's own art and clothes
 var admin_run := ""               # --admin-run=ACTION: an audit Run button, for testing
 var pairs := Pairs.new()
 var book_watch := BookWatch.new()   # what they do, kept in the Behaviour Book
@@ -301,9 +302,9 @@ var player: AudioStreamPlayer
 
 var seconds := 0.0
 var report_path := ""
-var process_ms := []
-var fps := []
-var frame_gaps := []         # ms between frames, for --report (tools/soak/perf.ps1)
+var process_ms := PackedFloat32Array()   # packed: in a plain list, four hours of the three were 38 MB of a soak's memory
+var fps := PackedFloat32Array()
+var frame_gaps := PackedFloat32Array()   # ms between frames, for --report (tools/soak/perf.ps1)
 var pops := 0
 var empties_told := 0          # times a new player was told why the desk is empty (_tell_newcomer)
 var throws := 0
@@ -490,7 +491,7 @@ func _ready() -> void:
 			selftest = true
 
 	if boot_fail:
-		return   # as a fault here would end _ready: nothing built yet
+		return   # nothing built yet
 	if selftest:
 		booted = true   # its own way out
 		presence.free()
@@ -570,6 +571,7 @@ func _ready() -> void:
 				native.set_hotkey(1, int(sk.mods), int(sk.vk)))
 		native.hide_from_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, 0))
 		presence.native = native
+		WinPool.native = native
 		if real_run:
 			_heal_startup()
 
@@ -996,6 +998,11 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 	var tier := keep_tier
 	var bonus := false
 	var rolled := false
+	# A treat calls its critter to the desk (Shop > Treats): not one walking the
+	# edges, and no homemade one comes in its place.
+	var treat: String = economy.next_treat(_can_call) if sp == "" and keep_tier == "" and kind == "roam" and economy != null and demo == "" and not species_fixed else ""
+	if treat != "":
+		sp = treat
 	var asked := sp
 	var custom := Customs.is_custom(sp)
 	if custom and tier == "":
@@ -1007,6 +1014,8 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 		bonus = r[2]
 		rolled = true
 		custom = Customs.is_custom(sp)   # --species=custom:<id>
+		if treat != "" and sp == treat:   # a Legendary visitor may come instead: the treat is for the next one
+			economy.treat_came(treat)
 		# A Common may be a homemade critter instead; a rarer roll never is.
 		if asked == "" and tier == "common" and not species_fixed and sp != "":
 			var c := Customs.pick(_species_weight(), Settings.VISITS, economy.rng)
@@ -1271,13 +1280,11 @@ func _pick_species(tier := "common") -> String:
 	# is any of them, evenly (economy.pick_species). "" when none are on.
 	if species_fixed and not Species.meetable([species], full()).is_empty():
 		return species
-	# A treat calls its species next (Shop > Treats).
-	while economy != null and not economy.treats.is_empty():
-		var called: String = economy.treats.pop_front()
-		economy.save()
-		if Species.has(called) and settings.sp(called, "enabled") and not Species.meetable([called], full()).is_empty():
-			return called
 	return economy.pick_species(tier, _species_weights())
+
+
+func _can_call(sp: String) -> bool:
+	return Species.has(sp) and settings.sp(sp, "enabled") and not Species.meetable([sp], full()).is_empty()
 
 
 func _species_weights() -> Dictionary:
@@ -1454,7 +1461,9 @@ func _play(sound: String) -> void:
 func _on_went_away() -> void:
 	# Settle down over the next few seconds, not all at once. Roamers near a
 	# showpiece with room walk over and curl up in it.
-	if economy != null:
+	# Not a break yet while the welcome is up: whoever left it open came back
+	# to "Welcome back", before the first critter had ever come.
+	if economy != null and not waiting_welcome:
 		economy.went_away()
 	queued.clear()
 	var sent := {}
@@ -1545,6 +1554,14 @@ func _process(delta: float) -> void:
 			DragonArt.sweep(Time.get_ticks_msec() / 1000.0)   # and the dragon's clips
 			if ResourceLoader.has_cached("res://critters/drawn.gd"):      # and the drawn critters', once there has been one
 				load("res://critters/drawn.gd").sweep(Time.get_ticks_msec() / 1000.0)
+		# The cast's, about 5 MB for each look (34 of them), was kept from its
+		# first visit on, unless Settings was opened and closed. Every ten
+		# minutes: one that comes back after that is drawn again, about 20 ms.
+		cast_sweep -= delta
+		if cast_sweep <= 0.0:
+			cast_sweep = 600.0
+			Critter.trim_art()
+			Critter.trim_wear()
 		var acting: bool = not presence.away and not paused and not busy_hidden
 		if acting:
 			evaluator.tick(delta, kittens(), maxf(presence.sleep_bias(), night_sleep))
@@ -2082,7 +2099,7 @@ func _hand_click_ui(win: Window, b: Button, mark: String) -> void:
 
 func _find_tooltip(n: Node, tip: String) -> Button:
 	for c in n.get_children(true):
-		if c is Button and c.tooltip_text == tip:
+		if c is Button and tip in [c.tooltip_text, c.accessibility_name]:
 			return c
 		var f := _find_tooltip(c, tip)
 		if f != null:
@@ -2734,11 +2751,15 @@ func _group() -> void:
 	# v2.0's timed spawn: a group of one species at random spots.
 	var lo := int(settings.value("focus.timer_min"))
 	var hi := maxi(lo, int(settings.value("focus.timer_max")))
-	var sp := _pick_species()
+	var treat: String = economy.next_treat(_can_call) if not species_fixed else ""
+	var sp := treat if treat != "" else _pick_species()
 	if sp == "":
 		return
 	for i in mini(randi_range(lo, hi), HARD_MAX - hosts.size()):
 		var h = _spawn("roam", ["sit", "walk", "walk"].pick_random(), Vector2(-1, -1), sp)
+		if h != null and treat != "" and h.species == treat:
+			economy.treat_came(treat)
+			treat = ""
 		if h != null and presence.away:
 			h.critter.go_to_sleep()
 
@@ -3516,12 +3537,13 @@ func diagnostics() -> String:
 
 
 func _boot_check() -> void:
-	# Called once _ready has ended. A fault in a player build ends the
-	# function it is in without a word and the app carries on: a fault in
-	# _ready left a running app with no tray icon, holding the "only copy"
-	# lock, so starting it again did nothing either, for ever. If _ready did
-	# not get as far as a working app, say so and end. Nothing is saved: what
-	# is in memory is half built.
+	# Called once _ready has ended. One that ended too soon left a running app
+	# with no tray icon, holding the "only copy" lock, so starting it again did
+	# nothing either, for ever. If _ready did not get as far as a working app,
+	# say so and end. Nothing is saved: what is in memory is half built.
+	# A fault ends _ready in a run from source only. A player's build usually
+	# goes on to the next line without a word (--fault-test shows it), so this
+	# does not see one there: the release check's scripts row looks for them.
 	if booted:
 		return
 	print("BOOT FAILED: start-up ended early; closing")
@@ -3599,8 +3621,8 @@ func _quit(code: int) -> void:
 
 # --- Reporting ------------------------------------------------------------------
 
-func _stats(xs: Array) -> Dictionary:
-	var s := xs.duplicate()
+func _stats(xs) -> Dictionary:   # a list of numbers, packed or not
+	var s = xs.duplicate()
 	s.sort()
 	if s.is_empty():
 		return {}
