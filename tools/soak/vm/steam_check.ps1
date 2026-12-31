@@ -47,8 +47,9 @@
 #           and opens Settings in the itch copy: one copy at a time, whichever
 #           it is (the shared mutex CritterOverlay.v3)
 #   back    after a full quit, the itch copy starts again on the same saves
-#   left    this version's itch copy, on the same PC, is uninstalled while the
-#           Steam copy runs: it doesn't ask about the data, says that it stays
+#   left    while the Steam copy runs, the itch copy is brought up to this
+#           version, which leaves the Steam copy running, and then uninstalled:
+#           it doesn't ask about the data, says that it stays
 #           because the Steam copy uses it, and every file does; the Steam
 #           copy goes on running, keeps its start-up entry, and starts again
 #           on the same saves
@@ -501,10 +502,11 @@ try {
 
     # --- left ---------------------------------------------------------------------
     # This version's itch copy: an older one's uninstaller can't know better.
-    $code = Install $new
     Start-Copy $steamExe
     $null = Started
     $steam = Running | Select-Object -First 1
+    $code = Install $new
+    $through = $steam -and (Running).Count -eq 1 -and (Running)[0].Id -eq $steam.Id
     $had = Player-Files
     $said = Uninstall-Answering 0   # OK is all there is
     $gone = Wait-Until { @(Entries).Count -eq 0 -and -not (Test-Path $itch) } 60
@@ -522,8 +524,8 @@ try {
     $closed = Wait-Until { (Running).Count -eq 0 } 20
     $kept = Data-Kept
     $told = $said -like "*stay on this PC*Steam*" -and $said -notlike "*YES -*"
-    $ok = $code -eq 0 -and $gone -and $told -and $on -and "$run" -eq "`"$steamExe`"" -and $had.Count -ge 4 -and $lost.Count -eq 0 -and $left.Contains("Steam build") -and $left.EndsWith("save loaded") -and $closed -and $kept -eq ""
-    Say "left" $ok "the itch copy of $Version $(if ($gone) { 'uninstalled' } else { 'is still installed' }), saying '$($said -replace '\s+', ' ')'; the Steam copy went on running: $([bool]$on); the start-up entry: $(if ($run) { $run } else { 'gone' }); of $($had.Count) files these are missing: $(if ($lost) { $lost -join ', ' } else { 'none' }); started again: $(if ($left) { $left.Substring($left.LastIndexOf('|') + 2) } else { 'no START line' }), the data $(if ($kept -eq '') { 'kept' } else { $kept })"
+    $ok = $code -eq 0 -and $through -and $gone -and $told -and $on -and "$run" -eq "`"$steamExe`"" -and $had.Count -ge 4 -and $lost.Count -eq 0 -and $left.Contains("Steam build") -and $left.EndsWith("save loaded") -and $closed -and $kept -eq ""
+    Say "left" $ok "the itch copy of $Version $(if ($gone) { 'uninstalled' } else { 'is still installed' }), saying '$($said -replace '\s+', ' ')'; the Steam copy went on running while it was installed: $([bool]$through), and uninstalled: $([bool]$on); the start-up entry: $(if ($run) { $run } else { 'gone' }); of $($had.Count) files these are missing: $(if ($lost) { $lost -join ', ' } else { 'none' }); started again: $(if ($left) { $left.Substring($left.LastIndexOf('|') + 2) } else { 'no START line' }), the data $(if ($kept -eq '') { 'kept' } else { $kept })"
     Stop-App
 
     # --- own ----------------------------------------------------------------------
