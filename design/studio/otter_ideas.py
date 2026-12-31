@@ -151,7 +151,7 @@ def arrow(th, **k):
 
 # --- the dive ----------------------------------------------------------------------------------------------------------------------
 def dive():
-    pool, T = Pool(470, 172), 8.6
+    pool, T = Pool(470, 172), 8.9
     crouch = but(STAND, off=900.0, hip=(0, 41, -34), chest=(0, 32, 34), head=(0, 68, 66), hpitch=-6.0, hyaw=40.0, belly=4.0, tail=(-10, 14, 40, 74), look=(3.0, -1.5), wide=1.08)
     leap = keyed([(0.0, but(STAND, off=0.0)), (0.40, but(STAND, off=0.0, head=(0, 88, 66), hpitch=-4.0, look=(3.0, -2.0))), (0.72, but(crouch, off=0.0)), (0.84, but(crouch, off=0.0, hip=(5, 42, -34), tail_w=(8, 16, 24, 30))),
                   (0.96, but(crouch, off=0.0, hip=(-5, 42, -34), tail_w=(-8, -16, -24, -30))), (1.08, but(crouch, off=0.0, chest=(0, 38, 36), hip=(0, 38, -34))), (1.24, arrow(36)), (1.42, arrow(6)), (1.60, arrow(-38)), (1.76, arrow(-66)), (2.0, arrow(-78)), (2.2, arrow(-80))])
@@ -160,14 +160,18 @@ def dive():
     low = but(SIT, tail=(-60, -60, -50, -40), tail_w=(10, 10, 10, 10))
     up = keyed([(3.0, but(low, off=900.0, lid_l=1.0, lid_r=1.0)), (3.45, but(low, off=900.0, lid_l=1.0, lid_r=1.0, hpitch=14.0)), (3.7, but(low, off=900.0, hroll=-13.0, lid_l=1.0, lid_r=1.0, happy=0.0)), (3.86, but(low, off=900.0, hroll=13.0, lid_l=1.0, lid_r=1.0)),
                 (4.02, but(low, off=900.0, hroll=-9.0, lid_l=0.6, lid_r=0.6)), (4.3, but(low, off=900.0, mouth=0.75, wide=1.08, hroll=0.0)), (4.8, but(low, off=900.0, mouth=0.6, hroll=5.0)), (5.2, but(low, off=900.0))], hard=('happy',))
-    out = keyed([(5.6, arrow(66)), (5.78, arrow(56)), (5.94, arrow(30)), (6.12, arrow(-4)), (6.28, arrow(-24)), (6.42, but(STAND, off=0.0, chest=(0, 38, 34), hip=(0, 52, -40), head=(0, 80, 60))), (6.5, but(STAND, off=0.0))])
+    def reach(th):                                                      # paws first, head up: it lands on its feet, not on its nose
+        a = math.radians(th)
+        at = lambda f, up, x: tuple(v3(0, math.sin(a), math.cos(a)) * f + v3(0, math.cos(a), -math.sin(a)) * up + v3(x, 0, 0))
+        return but(arrow(th), head=at(72, 34, 0), hpitch=6.0, fl=at(56, -40, 15), fr=at(46, -40, -15), fl_p=-10.0, fr_p=-10.0)
+    out = keyed([(5.6, arrow(66)), (5.78, arrow(56)), (5.94, arrow(30)), (6.10, reach(2)), (6.28, reach(-14)), (6.44, but(STAND, chest=(0, 36, 34), hip=(0, 56, -40), head=(0, 80, 60), hpitch=8.0)), (6.62, but(STAND, hip=(0, 43, -42))), (6.8, STAND)])
     rise = lambda t: float(np.interp(t, [3.0, 3.22, 3.4, 3.6, 4.0, 4.4, 4.8, 5.2, 5.6], [-190, -58, -40, -58, -52, -58, -52, -56, -190]))
     for i in range(int(T * FPS)):
         t, im, layer = i / FPS, page(), Image.new('RGBA', (W, H))
         rings = [(462, 30 + 190 * (t - 1.78), 1.1 - 0.9 * (t - 1.78)), (462, 10 + 170 * (t - 2.0), 1.0 - 0.9 * (t - 2.0))] if 1.78 < t < 3.1 else []
         rings += [(400, 60 + 130 * (t - q), 0.95 - 1.0 * (t - q)) for q in (3.1, 3.7, 4.3) if t > q]
         rings += [(462 - 62 * (t - 2.2) / 0.9 + dx, 5 + 14 * ((t * 2.3 + dx * 0.07) % 1), 0.9) for dx in (-8, 7, 0) if 2.3 < t < 3.1]      # its breath, moving across
-        size = 1.0 if t < 7.0 else max(0.0, 1 - (t - 7.0) / 0.5)
+        size = 1.0 if t < 7.3 else max(0.0, 1 - (t - 7.3) / 0.5)
         grown = min(1.0, max(0.0, t / 0.35)) if t < 1 else size
         pool.rx, pool.ry = 172 * grown, 172 * 0.17 * grown
         pool.paint(im, rings if grown == 1 else ())
@@ -179,14 +183,14 @@ def dive():
         elif 3.0 <= t < 5.6:
             put(layer, draw(up(t)), 400, rise(t))
             layer = pool.sunk(layer)
-        elif 5.6 <= t < 6.5:                                            # and out again in one leap, the other way
-            x, y = (float(np.interp(t, (5.6, 5.78, 5.94, 6.12, 6.28, 6.42, 6.5), q)) for q in ((420, 372, 322, 270, 232, 212, 206), (-170, -20, 62, 72, 30, 0, 0)))
+        elif 5.6 <= t < 6.8:                                            # and out again in one leap, the other way
+            x, y = (float(np.interp(t, (5.6, 5.78, 5.94, 6.12, 6.28, 6.44, 6.62, 6.8), q)) for q in ((420, 372, 322, 270, 232, 214, 206, 206), (-170, -20, 66, 88, 52 * U, 0, 0, 0)))
             put(layer, draw(mirrored(out(t))), x, y)
             if x > 290:
                 layer = pool.sunk(layer)
-        elif t >= 6.5:
+        elif t >= 6.8:
             a = C.CLIPS['sit-down'].T
-            put(layer, draw(mirrored(clip_at('sit-down', t - 6.5)) if t - 6.5 < a else mirrored(clip_at('shake_off', t - 6.5 - a))), 206)
+            put(layer, draw(mirrored(clip_at('sit-down', t - 6.8)) if t - 6.8 < a else mirrored(clip_at('shake_off', t - 6.8 - a))), 206)
         im.alpha_composite(layer)
         wet = burst(440, t - 1.70, 3, 15, 300, 150) + burst(456, t - 1.84, 4, 18, 380, 90) + burst(400, t - 3.1, 5, 9, 170, 110) + burst(400, t - 3.72, 6, 9, 210, 230) + burst(352, t - 5.62, 8, 12, 230, 130)
         drops(im, wet)
@@ -265,11 +269,12 @@ def dam():
             q = t - 6.4
             sit = C.CLIPS['turn'].T
             if q < sit:
-                put(layer, draw(clip_at('turn', q)), 404 - 60 * q / sit)
+                put(layer, draw(dict(clip_at('turn', q), off=900.0)), 404 - 60 * q / sit, -21 * wet)
+                layer = pool.sunk(layer) if wet > 0.3 else layer      # the water comes up round its legs
             else:
                 r = q - sit
                 m = mirrored(clip_at('sit-down', r)) if r < 0.8 else mirrored(clip_at('belly_roll-in', r - 0.8)) if r < 0.8 + c else mirrored(clip_at('belly_roll', r - 0.8 - c))
-                sink = -16 * wet * float(K.ease(min(1, max(0, (r - 1.0) / 0.5))))
+                sink = -21 * wet + 4 * wet * float(K.ease(min(1, max(0, (r - 1.0) / 0.5))))
                 put(layer, draw(dict(m, off=900.0) if sink else m), 344, sink + (2.4 * math.sin(r * 3) if sink else 0))
                 if wet and sink:
                     layer = pool.sunk(layer)

@@ -167,9 +167,11 @@ def model(p):
                     shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
                     brow=p['brow'], mouth_at=(0.0, -29.0))
     s.face.head = H
-    left = min(1.0, max(0.0, (37 - abs(s.face.yaw)) / 13))                 # as it turns, the far half of the mouth goes round the snout: squeezed at the edge it was a row of teeth
-    far = MOUTH[1] if s.face.yaw > 0 else MOUTH[0][::-1]                    # from the middle outwards
-    s.face.mouth = [MOUTH[0] if s.face.yaw > 0 else MOUTH[1]] + ([part_way(far, left)] if left > 0.25 else [])
+    yaw = s.face.yaw                                                       # as it turns, the mouth slides a little to the near side and its far half goes round the snout: left where it was, it was squeezed into a row of teeth
+    slide = -5.0 * min(1.0, max(-1.0, yaw / 30))
+    far, left = MOUTH[1] if yaw > 0 else MOUTH[0][::-1], min(1.0, max(0.0, (56 - abs(yaw)) / 30))
+    s.face.mouth = [[(u + slide, v) for u, v in q] for q in (MOUTH[0] if yaw > 0 else MOUTH[1], part_way(far, left))]
+    s.face.mouth_at = (slide, -29.0)
     return s
 
 
