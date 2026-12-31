@@ -87,9 +87,15 @@ def paw(p, n, q, v, x, z0, z1, back, lift, out, roll):
         a = off * smooth((q - (0.62 if f == 'b' else 0.74)) / (0.38 if f == 'b' else 0.26))
         p[n], p[n + '_p'] = (x, 0.0, z0 + (z1 - z0) * q + on_toes(a, OTTER_FOOT[f])), a
         return
-    toe, up = on_toes(off, OTTER_FOOT[f]), math.sin(math.pi * v)
-    p[n] = (x * (1 + out * up), lift[f] * max(0.0, up) ** 0.8, swing(v, z0 + toe, z1, back))
-    p[n + '_p'] = float(np.interp(v, (0, 0.16, 0.5, 0.78, 1.0), (off, off * 1.45, off * 0.5, 13.0, 0.0)))
+    toe, up, a = on_toes(off, OTTER_FOOT[f]), math.sin(math.pi * v), float(np.interp(v, (0, 0.16, 0.5, 0.78, 1.0), (off, off * 1.3, off * 0.5, 13.0, 0.0)))
+    p[n] = (x * (1 + out * up), lift[f] * max(0.0, up) ** 0.8 + clear(a, OTTER_FOOT[f]), swing(v, z0 + toe, z1, back))
+    p[n + '_p'] = a
+
+
+def clear(pitch, foot):
+    """How high a foot's place is when it is tipped up on its toes, or back on its heel, and only just touches the floor."""
+    (h, mid, long), a = foot, math.radians(pitch)
+    return math.hypot(h * math.cos(a), long * math.sin(a)) - h * math.cos(a) - mid * math.sin(a)
 
 
 def smooth(v):

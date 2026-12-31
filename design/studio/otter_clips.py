@@ -232,14 +232,14 @@ clip('get-up', move(0.9, [
 # --- the lope: a wave from chest to rump. Some paw is always down, and it would read with the legs rubbed out --------------------
 LOPE_T, LOPE = 0.6, 144.0
 LOPE_SPEED = LOPE / LOPE_T
-LOPE_DOWN = dict(br=(0.96, 1.50, 2), bl=(0.04, 0.56, 10), fl=(0.48, 0.98, 84), fr=(0.56, 1.06, 88))
+LOPE_DOWN = dict(br=(0.96, 1.50, -14), bl=(0.04, 0.56, -6), fl=(0.48, 0.98, 84), fr=(0.56, 1.06, 88))
 _lope = round_keys({
-    0.00: dict(hip=(0, 60, -33), hip_p=-20.0, chest=(0, 42, 33), chest_p=2.0, belly=36.0, fat=1.04, head=(0, 85, 62), hpitch=2.0, tail=(-34, -20, 8, 50)),
-    0.17: dict(hip=(0, 43, -40), hip_p=0.0, chest=(0, 54, 35), chest_p=12.0, belly=23.0, fat=1.03, head=(0, 97, 66), hpitch=9.0, tail=(-24, -24, -4, 30)),
-    0.33: dict(hip=(0, 44, -52), hip_p=6.0, chest=(0, 60, 44), chest_p=14.0, belly=2.0, fat=0.98, head=(0, 107, 75), hpitch=13.0, tail=(-10, -14, -10, 14)),
-    0.50: dict(hip=(0, 49, -60), hip_p=0.0, chest=(0, 49, 48), chest_p=2.0, belly=-7.0, fat=0.95, head=(0, 97, 81), hpitch=6.0, tail=(-8, -4, 0, 12)),
-    0.67: dict(hip=(0, 58, -50), hip_p=-10.0, chest=(0, 38, 44), chest_p=-8.0, belly=6.0, fat=0.99, head=(0, 81, 74), hpitch=-4.0, tail=(-22, -4, 14, 34)),
-    0.83: dict(hip=(0, 67, -40), hip_p=-24.0, chest=(0, 37, 38), chest_p=-6.0, belly=27.0, fat=1.03, head=(0, 81, 69), hpitch=-3.0, tail=(-38, -10, 20, 56))})
+    0.00: dict(hip=(0, 60, -33), hip_p=-20.0, chest=(0, 42, 33), chest_p=2.0, belly=36.0, fat=0.916, head=(0, 85, 62), hpitch=2.0, tail=(-34, -20, 8, 50)),
+    0.17: dict(hip=(0, 43, -40), hip_p=0.0, chest=(0, 54, 35), chest_p=12.0, belly=23.0, fat=0.972, head=(0, 97, 66), hpitch=9.0, tail=(-24, -24, -4, 30)),
+    0.33: dict(hip=(0, 48, -48), hip_p=8.0, chest=(0, 60, 44), chest_p=14.0, belly=2.0, fat=0.967, head=(0, 107, 75), hpitch=13.0, tail=(-10, -14, -10, 14)),
+    0.50: dict(hip=(0, 54, -52), hip_p=4.0, chest=(0, 49, 48), chest_p=2.0, belly=-7.0, fat=0.946, head=(0, 97, 81), hpitch=6.0, tail=(-8, -4, 0, 12)),
+    0.67: dict(hip=(0, 60, -47), hip_p=-10.0, chest=(0, 38, 44), chest_p=-8.0, belly=6.0, fat=0.964, head=(0, 81, 74), hpitch=-4.0, tail=(-22, -4, 14, 34)),
+    0.83: dict(hip=(0, 67, -40), hip_p=-24.0, chest=(0, 37, 38), chest_p=-6.0, belly=27.0, fat=0.957, head=(0, 81, 69), hpitch=-3.0, tail=(-38, -10, 20, 56))})
 
 
 def lope(t, yaw=90.0, hyaw=34.0):
