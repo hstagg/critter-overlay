@@ -173,14 +173,14 @@ def rocking(a, end, amt=1.0):
     return f
 
 
-_shut = [(0.60, but(BALL, ball=0.93, fat=0.96, yaw=32.0, hyaw=32.0, trunk=76.0)), (0.67, but(BALL, fat=0.93, yaw=38.0, hyaw=38.0, trunk=66.0)), (0.79, but(BALL, fat=1.04, yaw=43.0, hyaw=43.0)), (0.94, BALL)]
-clip('ball-in', act(1.4, [(0, SIT), (0.09, go(SIT, hip=(0, 24, -8), brow=0.25, Q=0.60, ear_l=-25.0, ear_r=-25.0, wide=1.12, round=28.0, nod=(0, -2, 0))), (0.19, FROWN), (0.29, but(FROWN, hpitch=-13.0)), (0.34, but(FROWN, hpitch=-26.0, brow=0.60, lid_l=1.0, lid_r=1.0, frown=0.3)), (0.42, TUCKED), (0.51, ROUND), *_shut, (1.4, {})],
-                      IN(0.24, 0.52), over=rocking(0.80, 1.4)), 1.4, 'sit', 'ball')
+_shut = [(0.71, but(BALL, ball=0.93, fat=0.96, yaw=32.0, hyaw=32.0, trunk=76.0)), (0.78, but(BALL, fat=0.93, yaw=38.0, hyaw=38.0, trunk=66.0)), (0.90, but(BALL, fat=1.04, yaw=43.0, hyaw=43.0)), (1.05, BALL)]
+clip('ball-in', act(1.4, [(0, SIT), (0.09, go(SIT, hip=(0, 24, -8), brow=0.25, Q=0.60, ear_l=-25.0, ear_r=-25.0, wide=1.12, round=28.0, nod=(0, -2, 0))), (0.19, FROWN), (0.29, but(FROWN, hpitch=-13.0)), (0.34, but(FROWN, hpitch=-26.0, brow=0.60, lid_l=1.0, lid_r=1.0, frown=0.3)), (0.47, TUCKED), (0.60, ROUND), *_shut, (1.5, {})],
+                      IN(0.24, 0.60), over=rocking(0.90, 1.5)), 1.5, 'sit', 'ball')
 CREEP = go(STAND, hip=(0, 30, -25), round=30.0, brow=0.54, frown=0.7, Q=0.75, hpitch=-11.0, nod=(0, -4, 0), ear_l=-62.0, ear_r=-62.0)
 clip('ball-in-walk', act(1.3, [(0, STAND), (0.09, go(STAND, brow=0.30, Q=0.58, hip=(0, 38, -24), wide=1.12, ear_l=-20.0, ear_r=-20.0)), (0.19, CREEP), (0.29, but(CREEP, hpitch=-12.0)), (0.34, but(CREEP, hpitch=-20.0, head=tuple(float(a + b) for a, b in zip(CREEP['head'], (0, 6, -1))), brow=0.60, lid_l=1.0, lid_r=1.0, frown=0.3)),
-                               (0.42, but(CREEP, lid_l=1.0, lid_r=1.0, frown=0.0, yaw=80.0, hyaw=44.0, trunk=20.0, round=84.0, brow=1.0, ball=0.28, hpitch=-50.0, head=(0, 42, 20), ear_l=-70.0, ear_r=-70.0, Q=0.9)), (0.51, but(ROUND, yaw=66.0, hyaw=56.0, trunk=44.0)),
-                               (0.60, but(BALL, ball=0.93, fat=0.96, yaw=58.0, hyaw=56.0, trunk=56.0)), (0.67, but(BALL, fat=0.93, yaw=52.0, hyaw=52.0, trunk=66.0)), (0.79, but(BALL, fat=1.04, yaw=47.0, hyaw=47.0)), (0.94, BALL), (1.3, {})],
-                           IN(0.24, 0.52), over=rocking(0.72, 1.3)), 1.3, 'stand', 'ball')
+                               (0.47, but(CREEP, lid_l=1.0, lid_r=1.0, frown=0.0, yaw=80.0, hyaw=44.0, trunk=20.0, round=84.0, brow=1.0, ball=0.28, hpitch=-50.0, head=(0, 42, 20), ear_l=-70.0, ear_r=-70.0, Q=0.9)), (0.60, but(ROUND, yaw=66.0, hyaw=56.0, trunk=44.0)),
+                               (0.71, but(BALL, ball=0.93, fat=0.96, yaw=58.0, hyaw=56.0, trunk=56.0)), (0.78, but(BALL, fat=0.93, yaw=52.0, hyaw=52.0, trunk=66.0)), (0.90, but(BALL, fat=1.04, yaw=47.0, hyaw=47.0)), (1.05, BALL), (1.4, {})],
+                           IN(0.24, 0.60), over=rocking(0.83, 1.4)), 1.4, 'stand', 'ball')
 
 
 def huff(t):
@@ -221,19 +221,18 @@ _UNCURL = [
 _OPEN = keyed([
     (0, but(PEEK, unroll=0.0)),
     (0.10, but(PEEK, unroll=0.0, ball=0.72, brow=0.50, fat=0.99, head=(0, 29, 22))),
-    *_UNCURL,
-    (1.06, curled(Q=0.60)),
-    (1.20, curled(Q=0.60)), (1.46, curled(Q=0.55)), (1.8, curled())])
+    *[(round(0.30 + (t - 0.28) * 1.3, 2), k) for t, k in _UNCURL],
+    (1.26, curled(Q=0.60)), (1.40, curled(Q=0.60)), (1.66, curled(Q=0.55)), (2.0, curled())])
 
 
 def unfurl(t):
-    b = add(_OPEN(t), both(rattle(1.18), blink(1.62))(t))
-    if t > 1.15:
+    b = add(_OPEN(t), both(rattle(1.38), blink(1.82))(t))
+    if t > 1.30:
         b.pop('unroll')
     return b
 
 
-clip('ball-out', unfurl, 1.8, 'peek', 'sit')
+clip('ball-out', unfurl, 2.0, 'peek', 'sit')
 
 # --- a nap in a ball: `ball_up`, as the game calls it. Not shut: the nose tucked in on its tummy, and the face there to see ----------------
 DOZE = but(PEEK, lid_l=1.0, lid_r=1.0, ball=0.62, brow=0.25, head=(0, 27, 25), hpitch=-10.0, hroll=8.0, Q=0.36, yaw=40.0, hyaw=20.0, fat=1.05)
@@ -346,7 +345,7 @@ UPS = lambda t: (0.0, 11 * 4 * (u := (t - 0.86) / 0.18) * (1 - u) if 0.86 < t < 
 clip('wake_up', act(1.9, [(0, SIT), (0.28, go(SIT, lid_l=0.6, lid_r=0.65, hpitch=-6.0, Q=0.22, nod=(0, -2, 0))), (0.40, dict(lid_l=0.4, lid_r=0.5)), (0.80, go(SIT, trunk=74.0, round=34.0, lid_l=1.0, lid_r=1.0, hpitch=-20.0, hroll=6.0, Q=0.08, ear_l=-18.0, ear_r=-18.0, nod=(1, -5, 1))), (0.86, {}),
                           (0.93, go(SIT, trunk=86.0, wide=1.18, Q=0.95, ear_l=14.0, ear_r=14.0, hpitch=6.0)), (1.06, go(SIT, hip=(0, 23, -7), fat=1.05, wide=1.16, Q=0.8)), (1.22, go(SIT, wide=1.12, Q=0.7)), (1.32, go(SIT, wide=1.08, Q=0.62, hyaw=-20.0, look=(-2.5, 0.0))), (1.46, {}),
                           (1.58, go(SIT, Q=0.5, hyaw=20.0, look=(2.5, 0.0))), (1.68, {}), (1.9, SIT)],
-                    {f: [(0.86, 1.03 + 0.01 * (f[0] == 'b'), 0.5)] for f in ALL4}, path=UPS), 1.9, 'sit', 'sit', path=UPS)
+                    {f: [(0.86, 1.03 + 0.01 * (f[0] == 'b'), [(0.95, (SIT[f][0] * 1.1, SIT[f][1] + 3, SIT[f][2]), -12 * (f[0] == 'b'))])] for f in ALL4}, path=UPS), 1.9, 'sit', 'sit', path=UPS)
 
 
 def look_at(yaw, pitch):
@@ -446,7 +445,7 @@ def dangling(t):
 
 clip('held', rest(HELD, 1.6, dangling, blink(0.3)), 1.6, 'held', 'held', loop=True)
 clip('let-go', act(0.3, [(0, HELD), (0.3, AIR)], FREE(0.3)), 0.3, 'held', 'air')
-clip('held-ball', act(0.4, [(0, HELD), (0.08, but(HELD, brow=0.54, frown=0.5, Q=0.8, ear_l=-60.0, ear_r=-60.0)), (0.20, but(ROUND, y=22.0)), (0.30, but(BALL, y=20.0, fat=0.96)), (0.4, but(BALL, y=20.0))], FREE(0.4)), 0.4, 'held', None, note='thrown: the game spins the ball from here')
+clip('held-ball', act(0.4, [(0, HELD), (0.08, but(HELD, brow=0.54, frown=0.5, Q=0.8, ear_l=-60.0, ear_r=-60.0)), (0.15, but(TUCKED, y=14.0, ball=0.30, bl=(12, 14, 18), br=(-12, 12, 16))), (0.22, but(ROUND, y=22.0)), (0.30, but(BALL, y=20.0, fat=0.96)), (0.4, but(BALL, y=20.0))], FREE(0.4)), 0.4, 'held', None, note='thrown: the game spins the ball from here')
 
 
 def fluttering(t):

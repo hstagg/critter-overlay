@@ -34,7 +34,6 @@ CREAM, COAT, FLECK, PINK, FOOT = '#F9DDBF', '#7B5640', '#A98468', '#F4B3AA', '#7
 SPINE = 36.0
 HOOD = 0.62                                                              # how far the coat stands out round the face, 0 to 1: the same sitting and on all fours, or the head swells as it sits
 CORE = 31.0                                                              # the shut ball, under its spines
-WALLS = (0.06, 0.12, 0.20, 0.26, 0.26)                                     # how much more of it there is up a wall, all of it behind
 N = 28                                                                   # points round the whole coat; the ones underneath lie flat
 DOME = (47, 38, 47)                                                     # a dome over its back: across, out of it, along it
 ASIDE = 74.0                                                            # how far its head is turned, side on
@@ -123,14 +122,13 @@ def _solid(p):
     core = CORE * fat
     if ball > 0:                                                         # a ball rests on its own underside
         mid = mid + v3(0, (core + 2.0 - mid[1]) * ball, 0)
-    wall = float(K.ease((p['trunk'] - 87) / 8)) if ball <= 0 and p.get('unroll') is None else 0.0      # up a wall its shoulders come up to the hood, or it is a big head on a stump
-    rad = [lerp(r * fat * (1 + wall * w), core, ball) for r, w in zip(FAT, WALLS)]
+    rad = [lerp(r * fat, core, ball) for r in FAT]
     # a shut ball may roll (spin, degrees) and be squashed: every place on it goes through T
     S, sq = rot(0, p['spin']), p['squash']
     rolls = ball > 0.9 and (abs(p['spin']) > 0.01 or abs(sq - 1) > 1e-3)
     flat = v3(sq ** -0.5, sq, sq ** -0.5)
     T = (lambda q: o + B @ (flat * (mid + S @ (B.T @ (v3(q) - o) - mid)))) if rolls else (lambda q: v3(q))
-    cen = [lerp(q + R[:, 1] * (3.0 + r * fat * wall * w), mid + (q - mid) * 0.18, ball) for q, R, r, w in zip(pts, Rs, FAT, WALLS)]
+    cen = [lerp(q + R[:, 1] * 3.0, mid + (q - mid) * 0.18, ball) for q, R in zip(pts, Rs)]
     if rolls:                                                            # turning, it is not quite round: whatever is lowest stays on the ground
         low = lambda f: min(f(W(c))[1] - r * (flat[1] if f is T else 1) for c, r in zip(cen, rad))
         o = o + v3(0, low(lambda q: q) - low(T), 0)
@@ -268,8 +266,23 @@ def hull(P):
     return np.array(half(P) + half(P[::-1]))
 
 
-def cloak(s, p, C, face, grow=5.0):
-    """The coat's outline on the paper, from the eggs of its back and hood: (points round it, the pale strokes at its edge)."""
+def bare(s, p, C, H, R):
+    """Where no pale stroke may lie, on its face or half hidden by the edge of it: a function of a place on the paper, 0 there and 1 outside."""
+    at, up = (C @ H)[:2], (C @ R[:, 1])[:2]
+    shut = float(ease((p['ball'] - 0.90) / 0.08) * ease((p['brow'] - 0.90) / 0.08))
+    seen = (1 - shut) * float(ease(((C @ R[:, 2])[2] + 0.25) / 0.3))      # nor is there a face from behind
+    edge, rolled = lerp(30, -17, p['brow']) + 4, float(ease((p['ball'] - 0.05) / 0.15))      # above the brow it is coat again, as it comes down
+
+    def f(q):
+        d = q - at
+        k = float(ease((math.hypot(d[0] / 40.0, d[1] / 30.0) - 1.12) / 0.2))
+        k = max(k, rolled * float(ease((d @ up - edge) / 8)))
+        return 1 - seen * (1 - k)
+    return f
+
+
+def cloak(s, p, C, at_, clear, grow=5.0):
+    """The coat's outline on the paper, from the eggs of its back and hood: (points round it, the pale strokes at its edge). at_: the middle of its face."""
     ball, Q = p['ball'], p['Q']
     P = []
     a = np.linspace(0, 2 * math.pi, 48, endpoint=False)
@@ -281,7 +294,7 @@ def cloak(s, p, C, face, grow=5.0):
     B = rot(p['yaw']) @ rot(0, 0, p['lean'])                              # and a dome over the back, or it is a big head with a thin tail end
     ang, pts = back(p)
     R, c = B @ rot(p['twist'] / 2, ang[2]), v3(p['x'], p['y'], p['z']) + B @ (sum(pts) / 5)
-    A = (C @ R)[:2] * (np.array(DOME) * (1 - ball) * (0.96 + 0.04 * p['fat']) + 20 * ball)
+    A = (C @ R)[:2] * (np.array(DOME) * (1 - ball) * (0.96 + 0.04 * p['fat'] + 0.45 * max(0.0, p['fat'] - 1.1)) + 20 * ball)
     w, V = np.linalg.eigh(A @ A.T)
     P.append((C @ (c + R @ v3(0, 6, -1)))[:2] + ring * np.sqrt(np.maximum(w, 0)) @ V.T)
     h = hull(np.concatenate(P))
@@ -299,7 +312,8 @@ def cloak(s, p, C, face, grow=5.0):
     front = (C @ (rot(p['yaw']) @ v3(0, 0, 1)))[0]                          # +1 when it goes to the right of the paper
     foot = min(q[1] for q in h)
     step = L[-1] / N
-    fc, fr = face
+    fr = np.array([40.0, 30.0])
+    wall = float(ease((p['trunk'] - 55) / 30) * ease((abs(front) - 0.75) / 0.2)) * (1 - ball)      # upright and side on: a wall, or its own paws, in front of it
     out, strokes = [], []
     k = np.arange(N * 2 + 1) / (N * 2)
     base = at(u0 + k + spin)
@@ -309,8 +323,9 @@ def cloak(s, p, C, face, grow=5.0):
         n = np.array([t[1], -t[0]])                                        # anticlockwise, so out is to the right of the way we go
         low = float(ease((-n[1] - 0.45) / 0.35)) * (1 - 0.6 * float(ease((ball - 0.5) / 0.4)))
         ground = float(ease((m[1] - foot - 2) / 9))
-        q = (m + n * 10 - fc) / fr                                         # none out in front of a face seen from the side
-        ahead = float(ease((q[0] * front - 0.1) / 0.5) * ease((1.35 - np.hypot(*q)) / 0.3) * ease((abs(front) - 0.4) / 0.4))
+        q = (m + n * 10 - at_) / fr                                         # none out in front of a face seen from the side
+        ahead = float(ease((q[0] * front + 0.1) / 0.5) * ease((1.5 + 0.5 * p['brow'] - np.hypot(*q)) / 0.3) * ease((abs(front) - 0.4) / 0.4))
+        ahead = max(ahead, wall * float(ease((n[0] * front - 0.1) / 0.3) * ease((0.2 - q[1]) / 0.5)))
         k_ = (1 - low) * ground * (1 - ahead * (1 - ball))
         long = max(step * 0.92, 11.0) * np.interp(Q, (0, 0.35, 1.0), (0.80, 1.0, 1.35)) * (1 + 0.13 * _JIT[i, 0])
         lie = np.array([-front * (0.12 + 0.45 * max(0.0, n[1])) * (1 - ball), -0.22 * abs(n[0]) * (1 - ball)])                 # they lie back, away from the nose, and a little down
@@ -323,7 +338,7 @@ def cloak(s, p, C, face, grow=5.0):
                 out.append((1 - v) ** 2 * X + 2 * v * (1 - v) * c + v * v * Y)
         w = unit(tip - m)                                                  # a row of strokes at the roots of the points, and one behind it
         r = m + n * g0 - w * ((3.0 if i % 2 == 0 else 15.0) + 2.5 * _JIT[i, 2])
-        strokes.append((r, w, k_ * float(ease((np.hypot(*((r - fc) / fr)) - 1.12) / 0.22) if ball < 0.9 else 1.0), 1.0))
+        strokes.append((r, w, k_ * clear(r), 1.0))
     return np.array(out), strokes, (mid, np.vstack([h, h[:1]]))
 
 
@@ -358,9 +373,10 @@ def model(p):
     p, ball = dict(p), p['ball']
     side = 0.0
     if ball < 0.5:                                                       # side on, its nose goes out in front
-        side = float(ease((abs(math.degrees(math.asin(math.sin(math.radians(p['yaw']))))) - 18) / 66)) * float(ease((74 - p['trunk']) / 66)) * (1 - ball * 2)
+        a = abs((p['yaw'] + 180) % 360 - 180)
+        side = float(ease((a - 18) / 66) * (1 - ease((a - 128) / 40))) * float(ease((74 - p['trunk']) / 66)) * (1 - ball * 2)
         want = math.copysign(ASIDE, math.sin(math.radians(p['yaw'])))
-        p['hyaw'] = lerp(p['hyaw'], want + (p['hyaw'] - math.copysign(34, want)) * 0.4, side)
+        p['hyaw'] = lerp(p['hyaw'], want + min(20.0, max(-75.0, abs(p['hyaw']) - 34)) * math.copysign(0.4, want), side)
     low = float(ease((60 - p['trunk']) / 40)) * (1 - ball) * (1 - float(ease((p['trunk'] - 87) / 8)))
     p['hem'] = max(p['hem'], 0.22 * low)                                 # its coat comes down over its legs: small feet under a dome
     s = _solid(p)
@@ -381,35 +397,36 @@ def model(p):
     if ball < 0.3 and head:                                              # the dip in its brow is a shallow one
         small = 1 - 0.32 * ball
         s.egg('head', H + R @ v3(0, 1, 0) * small, v3(15, 19.5, 24) * small * (1 - 0.35 * side), R, part='face')
-    if side > 0.5 and s.marks:                                           # side on, half a smile: the near half
-        pts, *rest = s.marks[-1]
-        s.marks[-1] = (pts[:3] if p['yaw'] > 0 else pts[2:], *rest)
+    if side > 0.5 and s.marks:                                           # side on, half a smile, along the near side of its snout
+        _, *rest = s.marks[-1]
+        x = -1 if p['yaw'] > 0 else 1
+        s.marks[-1] = ([H + R @ v3(x * a, b, c) for a, b, c in ((1.5, -15.6, 33.0), (5.5, -15.8, 30.0), (8.6, -14.0, 26.0), (10.4, -11.0, 22.5))], *rest)
+    s.groups['head'].plain = side > 0.4
     if side > 0 and len(head) > 1:                                       # nor is there a strip of its other cheek past the dip in its brow
         f = head[1 if p['yaw'] > 0 else 0]
-        f.c, f.r = lerp(f.c, H, 0.6 * side), f.r * (1 - 0.35 * side)
+        f.c, f.r = lerp(f.c, H, 0.9 * side), f.r * (1 - 0.45 * side)
     # --- of its hind legs there is a foot, not a thigh; sitting, its tummy is an egg, as wide as its cheeks
-    up = float(ease((p['trunk'] - 50) / 28)) * (1 - float(ease(ball / 0.3)))
-    for f in s.groups['belly'].forms:
-        f.r = f.r * np.array([1 + 0.24 * up, 1 + 0.04 * up, 1])
+    up, full = float(ease((p['trunk'] - 50) / 28)) * (1 - float(ease(ball / 0.3))), float(ease((p['fat'] - 1.1) / 0.4))
+    ahead = rot(p['yaw'])[:, 2]
+    for f, by in zip(s.groups['belly'].forms, (0, 0, 7, 11)):            # full of air it stays that narrow, or there is no coat left; and its chin comes in front of it
+        f.r = f.r * np.array([1 + 0.24 * up * (1 - full), 1 + 0.04 * up, 1]) * (1 - 0.08 * full)
+        f.c = f.c - ahead * by * up * (1 - 0.7 * full)
     for n in ('bl', 'br'):
         for f in s.groups[n].forms if n in s.groups else ():
             if f.kind == 'limb':
-                thin = 0.8 * (1 - 0.9 * float(ease((p['trunk'] - 45) / 30)) * (1 - float(ease((p[n][1] - 1) / 8))))
+                thin = 0.8 * (1 - 0.9 * float(ease((p['trunk'] - 45) / 30)) * (1 - float(ease((abs(p[n][1]) - 1) / 8))))
                 f.ra, f.rb = f.ra * thin, f.rb * thin
             else:
                 f.r = f.r * np.array([0.92, 0.95, 0.85])
     # --- the coat
-    face = np.array([40.0, 30.0])
-    out, strokes, (mid, edge) = cloak(s, p, C, ((C @ H)[:2], face))
+    clear = bare(s, p, C, H, R)
+    out, strokes, (mid, edge) = cloak(s, p, C, (C @ H)[:2], clear)
     turn = lambda v: np.arctan2(v[..., 1], v[..., 0])
     ang, wide = turn(edge - mid), np.linalg.norm(edge - mid, axis=1)
     order = np.argsort(ang)
     for at, d, w, k in strokes_on(s, p, C):
         q, v, w = (C @ at)[:2], (C @ at)[:2] - mid, (C @ w)[:2]
-        if ball < 0.9:                                                   # none on the edge of its face, half hidden
-            e = (C @ (at - H)) / 40.0
-            k *= float(ease((math.hypot(e[0], e[1] * 40 / 30) - 1.12) / 0.2))
-        k *= float(ease((0.80 - (np.linalg.norm(v) + 17) / np.interp(turn(v), ang[order], wide[order], period=2 * math.pi)) / 0.14))      # those at the edge are the outline's own: these keep inside it
+        k *= clear(q) * float(ease((0.80 - (np.linalg.norm(v) + 17) / np.interp(turn(v), ang[order], wide[order], period=2 * math.pi)) / 0.14))      # those at the edge are the outline's own: these keep inside it
         if k > 0.05:
             strokes.append((q, w / max(np.linalg.norm(w), 1e-6), k, max(0.45, np.linalg.norm(w))))
     s.sheet('coat', out, min((C @ f.c)[2] for f in s.groups['coat'].forms[:5]) - 6, strokes, above=[n for n, a in away.items() if a <= 0.35 and n in s.groups])
