@@ -325,6 +325,8 @@ func _guide_and_room() -> void:
 	Customs.all.erase("custom:bent")
 	w.load_doc(Tools.blank("front"))
 	check(w.guide_on, "and a blank one after it has the kitten again")
+	check(not w.whole, "and nothing to show whole")
+	_whole(w)
 	# Maximise: the canvas fits its new room, so the drawing gets bigger.
 	w.build()
 	w.canvas.set_anchors_preset(Control.PRESET_TOP_LEFT)   # sized by the test, not by a window
@@ -610,6 +612,67 @@ func _help() -> void:
 	check(unlisted.is_empty(), "every key the Studio answers to is in the ? panel (not listed: %s)" % [unlisted])
 	w.load_doc(cat.doc)
 	w.build()
+
+
+func _whole(w: Window) -> void:
+	# A starter opens as the animal that was picked: every part in full, both
+	# ears, until something is picked. The fox was a shadow with a bright tail.
+	var fox: Dictionary = StartPage.starter("fox")
+	var words := func(): return " ".join(w._ctx.get_children().filter(func(n): return not n.is_queued_for_deletion()).map(_texts))
+	for how in ["part", "shape", "tool", "ear"]:
+		w.load_doc(fox.doc, "", fox.gait)
+		w.build()
+		var ears: Array = w.canvas.painted_parts().filter(func(q): return q[0] == "ear-l")
+		check(w.whole and ears == [["ear-l", false], ["ear-l", true]] or w.whole and ears == [["ear-l", true], ["ear-l", false]], "the fox opens whole, with both its ears (%s)" % [ears])
+		check(words.call().contains("Click any part to change it") and not words.call().contains("nothing picked"), "and says what to do (%s)" % words.call())
+		match how:
+			"part", "ear":
+				w.pick_part("head" if how == "part" else "ear-l")
+			"shape":
+				w.sel = [0]
+				w.selection_changed()
+			"tool":
+				w.set_tool("ellipse")
+		check(not w.whole and w.canvas.painted_parts().size() == w.canvas.shown_parts().size(), "once a %s is picked the others fade, as they did" % how)
+		check(not words.call().contains("Click any part"), "and the picked part is named (%s)" % words.call())
+		w.set_tool("move")
+	# The first click picks what is on top, not the layer that happens to be
+	# first in the file: the body where it covers the tail.
+	w.load_doc(fox.doc, "", fox.gait)
+	w.build()
+	var marked := func(): return w._layers_box.get_children().filter(func(n): return not n.is_queued_for_deletion())[0].find_children("*", "PanelContainer", true, false).filter(
+		func(r): return r.get_theme_stylebox("panel") is StyleBoxFlat and r.get_theme_stylebox("panel").bg_color == preload("res://gui/controls.gd").c.chip_sel).size()
+	check(w.part == "tail" and marked.call() == 0, "no part is marked in the list yet (%d)" % marked.call())
+	var over := Vector2.INF
+	for x in range(0, 300, 4):
+		for y in range(60, 280, 4):
+			var u := Vector2(x, y)
+			if Tools.hit(w.doc, "tail", u) >= 0 and Tools.hit(w.doc, "walk-body", u) >= 0:
+				over = u
+	check(over != Vector2.INF, "the fox's body covers some of its tail")
+	w.canvas._press(over, false)
+	check(w.part == "walk-body" and not w.whole and w.sel.size() == 1, "a click there picks the body (%s)" % w.part)
+	check(marked.call() == 1, "and the list marks it (%d)" % marked.call())
+	# "Any part" is every part you can see: the other ear picks the one it copies.
+	w.load_doc(fox.doc, "", fox.gait)
+	w.build()
+	var far := Vector2.INF
+	for x in range(150, 300, 4):
+		for y in range(0, 120, 4):
+			var u := Vector2(x, y)
+			if Tools.hit(w.doc, "ear-l", Vector2(300 - x, y)) >= 0 and Tools.hit(w.doc, "head", u) < 0:
+				far = u
+	check(far != Vector2.INF, "the fox's other ear is there to click")
+	w.canvas._press(far, false)
+	check(w.part == "ear-l" and not w.whole and w.sel.size() == 1 and w.canvas.drag == "", "a click on it picks the ear (%s), and drags nothing" % w.part)
+	# A shape tool left in hand is put down for the next critter: it said
+	# "Click any part", and the click drew on it.
+	w.set_tool("ellipse")
+	w.load_doc(fox.doc, "", fox.gait)
+	w.build()
+	check(w.tool == "move" and w.whole, "a critter just opened has no shape tool in hand (%s)" % w.tool)
+	w.load_doc(StartPage.starter("round-cat").doc)
+	check(w.canvas.painted_parts().size() == w.canvas.shown_parts().size(), "a side-on critter's far ear is darker, not mirrored: it isn't drawn")
 
 
 func _keys_open() -> void:

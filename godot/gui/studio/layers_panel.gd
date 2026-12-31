@@ -242,7 +242,7 @@ func _row(r: Dictionary) -> Control:
 		if r.note != "":
 			g.add_child(UI.label(r.note, 11, c.ink3, 700))
 		return K.margins(g, 4, 8, 4, 3)
-	var sel: bool = r.get("part", "") == st.part
+	var sel: bool = r.get("part", "") == st.part and not st.whole
 	var tall: bool = r.kind in ["missing", "empty"] or (r.kind == "auto" and r.get("pose", false))
 	var row := PanelContainer.new()
 	row.custom_minimum_size.y = 46 if tall else 33
