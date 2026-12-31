@@ -322,7 +322,7 @@ def _nose(cv, f, look, head):
     if n > -0.35:
         cv.fill([q + across * x + up * y for x, y in NOSE], '#E5718F', only=head)
         cv.fill([q + across * (1.5 * math.cos(a) - 2.0) + up * (0.8 * math.sin(a) + 1.4) for a in np.linspace(0, 2 * math.pi, 15)[:-1]], '#FFFFFF', only=head)
-    if f.lick > 0.04:                                                    # out past its lip, under its nose, with its mouth shut
+    if f.lick > 0.04 and f.gape < 0.3:                                   # licking: out past its lip, under its nose, with its mouth shut (a laugh has a tongue of its own)
         a, b = math.radians(-22), f.lick
         root = C @ (f.c + f.R @ (c + r * v3(0, math.sin(a), math.cos(a))))
         out = (C @ f.R[:, 2])[:2]
