@@ -11,9 +11,28 @@ uniform mat3 into = mat3(1.0);
 // ground: how far below the floor a place on the sprite is, in its pixels. Nothing is shown there, and the pen (pen wide) goes along the edge.
 uniform vec3 ground = vec3(0.0, 0.0, -999.0);
 uniform float pen = 2.0;
+// shade: a shadow of it instead, in this colour (the Behaviour Book's unseen pages, gui/book_stage.gd), but for its eyes: each eye's
+// middle and how wide and high it is, on the sprite; below 0 high it is shut, and only its lid shows.
+uniform vec4 shade = vec4(0.0);
+uniform vec4 eye_a = vec4(0.0);
+uniform vec4 eye_b = vec4(0.0);
+const vec3 LID = vec3(0.1686, 0.1373, 0.1882);
 const vec3 INK = vec3(0.4196, 0.2902, 0.2275);
 varying vec2 place;
 varying vec4 tint;                // the node's modulate: Settings, Desk, Opacity, and a critter fading as it goes
+
+vec4 with_eye(vec4 so_far, vec3 own, vec4 eye) {
+	if (eye.w == 0.0) {
+		return so_far;
+	}
+	float r = length((place - eye.xy) / abs(eye.zw));
+	float in_it = 1.0 - smoothstep(-0.5, 0.5, (r - 1.0) / max(fwidth(r), 0.0001));
+	if (eye.w < 0.0) {
+		in_it *= 1.0 - smoothstep(0.38, 0.5, dot(own, vec3(0.3, 0.59, 0.11)));
+		own = LID;
+	}
+	return vec4(mix(so_far.rgb, own, in_it), so_far.a);
+}
 
 void vertex() {
 	place = VERTEX;
@@ -44,5 +63,9 @@ void fragment() {
 	float deep = dot(ground, vec3(place, 1.0));
 	c.rgb = mix(c.rgb, INK * c.a, clamp(deep + pen + 0.5, 0.0, 1.0));
 	c *= clamp(0.5 - deep, 0.0, 1.0);
-	COLOR = vec4(c.rgb / max(c.a, 0.001), c.a) * tint;
+	c.rgb /= max(c.a, 0.001);
+	if (shade.a > 0.0) {
+		c = with_eye(with_eye(vec4(shade.rgb, c.a), c.rgb, eye_a), c.rgb, eye_b);
+	}
+	COLOR = c * tint;
 }
