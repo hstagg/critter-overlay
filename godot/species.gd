@@ -13,6 +13,11 @@ extends RefCounted
 ##   special      a Legendary visitor, never in groups (unicorn, golden kitten);
 ##                its colour variants are its script's VARIANTS
 ##   gait         how it walks, in words, for Settings
+##   full         only in the full edition (docs/split-build-plan.md, step 5):
+##                free never meets it, and its Collection card says so
+##   window       px across its own window at zoom 1, if it needs more than host.gd's WINDOW
+##   wears        false for a kind with no clothes drawn for it yet (the dragon):
+##                nothing is offered to it, and a pack's clothes need not fit it
 ##
 ## Speeds, gait and proportions live in each species' own script, since they
 ## shape how it is drawn.
@@ -140,11 +145,39 @@ const DATA := {
 		"rarity_max": "legendary",
 		"special": true,
 	},
+	# The first full-only kind (docs/split-build-plan.md, step 7): a dragon
+	# drawn frame by frame from its motion studies (critters/dragon.gd).
+	"dragon": {
+		"gait": "a hop from cloud to cloud",
+		"window": 344.0,   # px at zoom 1 (host.gd WINDOW is 240): its fire and its flying need the room
+		"script": preload("res://critters/dragon.gd"),
+		"sound": "unicorn",
+		"pop": [Color8(77, 184, 138), Color8(246, 215, 118), Color8(232, 96, 76)],
+		"idles": ["nap", "clip:fire", "clip:smokerings", "clip:stretch", "clip:tailchase", "clip:sneeze"],
+		"rarity_max": "legendary",
+		"special": true,
+		"full": true,
+		"wears": false,
+	},
 }
 
 
 static func is_special(id: String) -> bool:
 	return bool(row(id).get("special", false))
+
+
+# Kinds marked full-only for this session only: the tests and the Admin
+# page's lock previews, while no real kind is (the dragon is the first).
+static var marked := {}
+
+
+static func full_only(id: String) -> bool:
+	return marked.has(id) or bool(row(id).get("full", false))
+
+
+static func meetable(ids: Array, full: bool) -> Array:
+	# The ones of ids this edition can meet: free never meets a full-only kind.
+	return ids if full else ids.filter(func(s): return not full_only(s))
 
 
 static func version_for(id: String, tier: String) -> String:

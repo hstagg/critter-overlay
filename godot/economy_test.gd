@@ -5,6 +5,7 @@ extends SceneTree
 const Economy := preload("res://economy.gd")
 const Wear := preload("res://wear.gd")
 const Codes := preload("res://codes.gd")
+const Species := preload("res://species.gd")
 const Admin := preload("res://admin.gd")   # the test key and its codes
 
 var clock := 0.0
@@ -260,6 +261,18 @@ func _init() -> void:
 	check(not fo.collection.has("kitten:uncommon") and fo.collection["kitten:common"]["count"] == 5 and fo.collection["kitten:common"]["first"] == 5, "an Uncommon find becomes Common (got %s)" % [fo.collection])
 	check(not fo.collection.has("kitten:legendary") and fo.collection.has("kitten:epic"), "an everyday Legendary becomes Epic")
 	check(fo.collection.has("unicorn:legendary"), "a visitor's Legendary stays")
+	# A critter from a later version, in a save an older one opens: 3.5 turned
+	# the dragon's finds into one "dragon:epic", and saved it.
+	var later := {"phoenix:legendary": {"first": 5, "count": 2}, "phoenix:legendary:ember": {"first": 5, "count": 1},
+		"phoenix:legendary:ash": {"first": 6, "count": 1}, "kitten:common": {"first": 1, "count": 9}}
+	fo.collection = later.duplicate(true)
+	fo.fold_old_tiers()
+	check(fo.collection == later, "a later version's critter keeps its finds (got %s)" % [fo.collection])
+	fo.save()
+	var again = fresh(path + ".fo")
+	again.load_save()
+	check(again.collection.size() == later.size() and again.collection.has_all(later.keys()), "and they are saved as they were")
+	again.free()
 	fo.free()
 
 	# --- Bond.
@@ -424,6 +437,7 @@ func _init() -> void:
 	gift_b.free()
 
 	codes_checks(path)
+	full_only_checks(path)
 
 	print("ECONOMY TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	for x in [e, e2, e3, r]:
@@ -540,3 +554,42 @@ func codes_checks(path: String) -> void:
 	cs.forget()
 	for x in [ce, ce2, ce3]:
 		x.free()
+
+
+func full_only_checks(path: String) -> void:
+	# Step 5 (docs/split-build-plan.md): a full-only kind and a full-only item,
+	# test-only entries until the dragon brings real ones (step 7).
+	Species.custom["test-full-kind"] = {"full": true, "special": true}
+	var kinds := Species.DATA.keys() + ["test-full-kind"]
+	var met := 0
+	for i in 1000:
+		var pool: Array = Species.meetable(kinds, false)
+		if pool.pick_random() == "test-full-kind":
+			met += 1
+	check(met == 0, "free never meets a full-only kind in 1000 picks (met %d)" % met)
+	check(Species.meetable(kinds, true).has("test-full-kind"), "full can meet it")
+	check(Species.meetable(["kitten", "unicorn"], false).size() == 2, "free still meets every kind it had")
+	Species.custom.erase("test-full-kind")
+
+	var item := "bow"
+	Wear.EDITIONS[item] = "full"
+	var ed := {"full": false}         # a lambda copies a local; a dictionary is shared
+	var e = fresh(path + ".full_only")
+	e.full_fn = func() -> bool: return ed.full
+	e.berries = 10000
+	check(not e.buy(item, Wear.price(item)) and not e.owns(item), "free can't buy a full-only item")
+	ed.full = true
+	check(e.buy(item, Wear.price(item)) and e.owns(item), "full can")
+	ed.full = false
+	check(e.owns(item), "and it is never taken away when the edition goes back to free")
+	check(e.sold("glasses"), "free still buys an ordinary item")
+	Species.custom["test-full-kind"] = {"full": true}
+	check(not e.buy_treat("test-full-kind"), "free can't buy a full-only kind's treat")
+	ed.full = true
+	check(e.buy_treat("test-full-kind"), "full can")
+	Species.custom.erase("test-full-kind")
+	Wear.EDITIONS.erase(item)
+	e.free()
+	for f in [path + ".full_only", path + ".full_only.tmp", path + ".full_only.bak"]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)

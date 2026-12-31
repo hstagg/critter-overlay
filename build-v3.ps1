@@ -62,6 +62,8 @@ if (-not (Test-Path "$Root\godot\bin\critter_native.windows.template_release.x86
 }
 
 Step "[2/4] Godot export"
+# The folder players' saves are in. Tests move theirs (godot\user_folder.gd), and a build must never pick that up.
+if ((Get-Content "$Root\godot\project.godot" -Raw) -notmatch 'custom_user_dir_name="Critter Overlay"\r?\n') { throw "project.godot does not keep saves in the usual folder (custom_user_dir_name)" }
 # The game reads its SVG art as text (it rasterises at its own scale), so the
 # export must carry the files themselves, not Godot's imported textures.
 # Written byte for byte as committed (LF, as Godot writes them), so a build

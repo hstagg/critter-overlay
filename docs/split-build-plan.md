@@ -299,5 +299,47 @@ Asked again once step 4 was built (2026-12-17):
 11. Where "Get the full edition" sends a free player: **the itch.io app
     page for now**. It changes once the page that sells the code exists.
 
+Asked on 26 December 2026, before the release:
+
+12. Free players dressing their homemade critters and giving them a sound:
+    **open to everyone**, as built. The editions plan had it in full.
+13. Uninstalling: **the Founder mark and any codes are never deleted**,
+    whatever the player answers (`DeleteData` in `installer-v3.iss`).
+14. A save from a newer version opened by an older one: **the Collection
+    keeps finds of a critter it doesn't know** (`fold_old_tiers`). From 3.6
+    on; it can't cure 3.5.
+15. Where the full edition is sold: **its own itch.io page**. Its address
+    goes in `BUY` in `godot/gui/settings_pages.gd`.
+
 So steps 1 to 6 have no open question left and are built now, on
 `release-3.6`.
+
+## 7. Release day, in order (written 2026-12-25)
+
+Everything is on `release-3.6`. Four things need the developer, in this
+order; the rest is one command.
+
+1. **Test codes for the VM** (his passphrase). The release check stops
+   without one, by design: its `code` row redeems a real code on a fresh
+   free install.
+
+       python tools/codes/mint.py batch --key KEYFILE --kind full --from 1 --count 3 --out CODEFILE --ledger LEDGER --to "test VM"
+
+   One code goes in `C:\soak\full-code.txt` on the VM, and nowhere else.
+2. **Codes to sell**, the same way, from serial 101, for the itch page.
+3. **The itch page that sells them**, at $4.99, a page of its own. Its
+   address goes in `BUY` in `godot/gui/settings_pages.gd` before the build.
+4. **Read the two drafts** (`release-notes-v3.6.md` and the README), and say
+   go.
+
+Then: merge `release-3.6` into `main`, and from `main` run
+
+    .\release.ps1 -Version 3.6.0 -Title "the dragon, and a full edition" -NotesFile release-notes-v3.6.md
+
+It runs the tests and the VM check again, and publishes only if both pass.
+The free edition's locks go live for every new player at that moment, so
+the page in 3 has to be open first.
+
+**Going without:** the second full-only species (question 5) and the
+full-only wardrobe (step 8) are not made. The locks, the README and the
+notes promise neither.

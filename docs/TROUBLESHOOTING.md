@@ -68,5 +68,6 @@ screenshot helps too (check it shows nothing private first).
 
 Settings › Apps › Installed apps › Critter Overlay › Uninstall. Choose
 **No** when it asks about deleting your data to keep it for a reinstall, or
-**Yes** to remove everything. Yes also removes v2.0's folder, including any
-custom critters made in v2.0.
+**Yes** to delete it. Yes also removes v2.0's folder, including any custom
+critters made in v2.0. The full edition and any codes are kept either way: they
+are the files `edition.json` and `codes.json` in `%APPDATA%\Critter Overlay`.
