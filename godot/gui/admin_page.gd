@@ -85,7 +85,7 @@ func checks() -> Array:
 	out += [
 		["The cast", "pop_sounds", "Pop sounds are soft and vary", "Every critter's pop sound three times, a beat apart, at the set volume. Each is soft and rounded (no beep, no hiss), the three differ a little in pitch and loudness, and none cuts off the one before. Pop two critters quickly: both sounds finish.", "pop_sounds"],
 		["Rarity", "auras", "Auras and trails, one of each tier", "A Common, Rare and Epic kitten and a Legendary unicorn. Subtle enough? Still special?", "auras"],
-		["Rarity", "toasts", "Sighting notes", "Rare, Epic, Legendary, Rare Hour, a gift, welcome back, a full row. The Rare and Epic notes picture and name the critter that came (\"A Dutch rabbit has arrived\", \"A Cygnet duckling has arrived\"), not the everyday one.", "toasts"],
+		["Rarity", "toasts", "Sighting notes", "Rare, Epic, Legendary, Rare Hour, a gift, welcome back, a full row. Each critter is whole in its ring, ears and head included, also with Size turned up and with Windows at 150%. The Rare and Epic notes picture and name the critter that came (\"A Dutch rabbit has arrived\", \"A Cygnet duckling has arrived\"), not the everyday one.", "toasts"],
 		["Rarity", "collection", "The Collection page", "Common, Rare and Epic per critter; a secret slot per colour for the visitors. Every card names its critter, met or not (a shadow and \"Not yet met\" until then), says Off if it is switched off, and opens that critter's page.", "open:collection"],
 		["Rarity", "critter_page", "Each critter has a page", "Opened from its card in the Collection (here, the kitten's). Its picture, name and bond; a tile for each version, with its own picture and name once met and a shadow until then (a Legendary visitor's are its colours); what it wears, with Dress up into the Shop on that critter; Call a kitten; then every control the Critters page had: Visits your desk, How often it visits, Speed, Activity, Trail, Pop sound and its play button, and Reset kitten. Collection, at the top, goes back to its card. There is no Critters page: Size and Opacity are in Settings > Desk, Reset all critters in Settings > App.", "open:critter"],
 		["Rarity", "present", "A visitor with a present", "The look and the note (not really given here).", "present"],
@@ -448,8 +448,8 @@ func _drawn_card() -> Control:
 		drawn_move = 0
 		drawn_scene = 0
 		w.rebuild()))
-	var sizes := ["1.5", "2"]
-	rows[0].add_child(K.dropdown(["Drawn at 1.5 times", "Drawn at twice the size"], sizes.find(A()._drawn().size), func(i): A().set_drawn_size(sizes[i])))
+	var sizes: Array = A().drawn_sizes()
+	rows[0].add_child(K.dropdown(sizes.map(func(s): return "Drawn at twice the size" if s == "2" else "Drawn at %s times" % s), sizes.find(A()._drawn().size), func(i): A().set_drawn_size(sizes[i])))
 	rows[0].add_child(K.button("Three looks", "bs", "", true, func(): A().run("drawn:looks")))
 	rows[0].add_child(K.button("In what it wears", "bs", "", true, func(): A().run("drawn:wear")))
 	rows[0].add_child(K.button("Time ten of each", "bs", "", true, func(): A().run("drawn:time")))

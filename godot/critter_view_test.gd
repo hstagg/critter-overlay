@@ -44,7 +44,7 @@ func engine_rect(c: Node2D) -> Rect2:
 	for s in c._sprites:
 		if not s.is_visible_in_tree():
 			continue
-		var ink: Rect2 = s.texture.get_meta("ink")
+		var ink: Rect2 = s.texture.get_meta("ink", Rect2(Vector2.ZERO, s.get_rect().size))      # a drawn critter's picture is cut to its ink
 		if ink.size == Vector2.ZERO:
 			continue
 		var g: Rect2 = s.get_global_transform() * Rect2(s.get_rect().position + ink.position, ink.size)
@@ -107,6 +107,11 @@ func _process(_delta: float) -> bool:
 	var hat = CritterView.make("kitten", 54, 54, 0.6, "sit", false, -1, ["wizard_hat"])
 	cases.append([hat, hat.critter, 54, 54, "a kitten in a wizard hat"])
 	check(hat.critter.get_parent().scale.x < bare.critter.get_parent().scale.x, "a hat is measured: the kitten wearing it is shrunk more")
+	# The dragon's cloud hangs below its feet, and was cut off flat on its page.
+	for box in [[220, 208, 1.9], [100, 80, 0.8], [50, 42, 0.37]]:
+		for sp in ["dragon", "squirrel"]:
+			var v = CritterView.make(sp, box[0], box[1], box[2])
+			cases.append([v, v.critter, box[0], box[1], "a %s's page and tiles" % sp])
 	var well := card("panda", 244, 110)
 	cases.append([well, well.get_meta("critter"), 244, 110, "a panda's Collection card"])
 

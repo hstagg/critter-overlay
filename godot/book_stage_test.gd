@@ -3,7 +3,7 @@ extends SceneTree
 ## Book has a page for plays to its end inside a page, by the real critters,
 ## driven by the game's own pairs.gd, and stays on its stage. The drawing
 ## needs a graphics card; what the critters do does not.
-## Run: godot --headless --path godot --script res://book_stage_test.gd [-- drawn: with the critters drawn anew]
+## Run: godot --headless --path godot --script res://book_stage_test.gd [-- old: with the old drawings]
 
 const Stage := preload("res://gui/book_stage.gd")
 const CritterView := preload("res://gui/critter_view.gd")
@@ -56,20 +56,11 @@ func run(st, limit: float) -> Dictionary:
 	return out
 
 
-func draw_anew() -> void:
-	# Every kind with new drawings in this checkout (art/drawn), as the Admin page's switch puts them in (admin.gd _drawn_swap).
-	var Drawn = load("res://critters/drawn.gd")
-	for shape in DirAccess.get_directories_at("res://art/drawn"):
-		var sp: String = Drawn.about(shape).species
-		var own: Script = load("res://critters/%s_drawn.gd" % sp)
-		Species.swapped[sp] = Species.DATA[sp].merged({"script": own, "undrawn": []}, true).merged(own.get_script_constant_map().get("ROW", {}), true)
-	print("drawn anew: ", Species.swapped.keys())
-
-
 func _initialize() -> void:
-	if "drawn" in OS.get_cmdline_user_args():
-		draw_anew()
-		anew = true
+	anew = not "old" in OS.get_cmdline_user_args() and load("res://critters/drawn.gd").have("kitten")
+	Species.redraw(anew)
+	print("  the critters drawn anew: ", anew)
+	if anew:
 		await shadow_checks()
 	# Every pair the game has (pairs.gd PAIRS), with the first kinds it names.
 	for name in Pairs.PAIRS:

@@ -10,6 +10,7 @@ extends SceneTree
 ## Run: godot --headless --path godot --script res://toast_test.gd
 
 const Toasts := preload("res://gui/toast.gd")
+const Critter := preload("res://critters/critter.gd")
 
 var fails := 0
 var checks := 0
@@ -105,6 +106,19 @@ func _initialize() -> void:
 	toasts.show_pages(["move:nap"], seen)
 	check(toasts.toasts[0].critter != null and toasts.toasts[0].critter.version == Toasts.Species.version_for("panda", "rare"), "the note shows who did it")
 	toasts.clear()
+
+	# The critter on a note is whole, also at 1.5 and 2: on a screen set to
+	# 150%, or with bigger critters, the otter and the panda had no face there
+	# and the rabbit no ears (every release up to 3.6; found 2026-12-26).
+	for z in [1.0, 1.5, 2.0]:
+		Critter.zoom = z
+		for sp in Toasts.Species.DATA:
+			for tier in (["legendary"] if Toasts.Species.is_special(sp) else ["common", "rare", "epic"]):
+				toasts.show_sighting(sp, tier, tier, "It has arrived", "", Toasts.Species.version_for(sp, tier))
+				var drawn: Rect2 = Toasts.CritterView.drawn_rect(toasts.toasts[0].critter)
+				check(drawn.size.y > 20.0 and Rect2(0, 0, 60, 60).grow(0.5).encloses(drawn), "a %s %s is whole on its note at %.1f (drawn %s)" % [tier, sp, z, drawn])
+				toasts.clear()
+	Critter.zoom = 1.0
 
 	# A full-screen app takes the screen: every note goes at once.
 	toasts.show_note(null, "Gift", "A gift", "Five berries.")

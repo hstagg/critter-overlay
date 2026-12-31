@@ -482,6 +482,7 @@ func button(text: String) -> Button:
 
 
 func _initialize() -> void:
+	Species.redraw(false)      # the old drawings: homemade critters are made the same way, and they are what comes if the new ones are damaged
 	await process_frame       # the root is in the tree from the first frame
 	clear_dir(ROOT)
 	DirAccess.make_dir_recursive_absolute(ROOT)

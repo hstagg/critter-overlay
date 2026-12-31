@@ -1645,12 +1645,13 @@ func studio_tips_again() -> void:
 
 
 # --- The new drawings (critters/drawn.gd; docs/movement-in-game-plan.md, step 1) ---------------------
-# In this build only, until they are approved. A species drawn anew is put in place of today's for the session, or for every
-# start if that is ticked on the page; nothing of it reaches a player's build.
+# Every build that has the drawings starts with them (main.gd, Species.redraw). Here the old ones can be put back, for the session and
+# for every start after it, to set the two side by side.
 
 const DRAWN_SAVE := "user://admin_drawn.json"
-var drawn_on := false             # every critter that comes, of a kind drawn anew, is a new one
+var drawn_on := Species.row("kitten") != Species.DATA.kitten      # every critter that comes, of a kind drawn anew, is a new one
 var drawn_sp := "kitten"          # the kind the buttons are about
+var _picked := {}                 # what was picked here and is kept for the next start: new_critters, size, species
 var timing := false               # time_drawn
 var abreast := []                 # today's critter and the new one, walking side by side (beside)
 var drawn_said := ""              # what the last timing found
@@ -1701,54 +1702,57 @@ func _enter_tree() -> void:
 		return
 	var d = JSON.parse_string(FileAccess.get_file_as_string(DRAWN_SAVE)) if FileAccess.file_exists(DRAWN_SAVE) else null
 	if d is Dictionary:
-		_drawn().size = str(d.get("size", "2"))
-		if d.get("species", "") in drawn_kinds():
-			drawn_sp = d.species
-		set_drawn(bool(d.get("on", false)))
+		take_picked(d, "--old-critters" in OS.get_cmdline_user_args())
 
 
-func _drawn_swap(on: bool) -> void:
-	for sp in drawn_kinds():
-		Species.swapped.erase(sp)
-		if on:
-			Species.swapped[sp] = Species.DATA[sp].merged({"script": drawn_script(sp), "undrawn": _undrawn(sp)}, true).merged(drawn_script(sp).get_script_constant_map().get("ROW", {}), true)
+func take_picked(d: Dictionary, old_asked: bool) -> void:
+	# What was picked in an earlier run. "on" is left out: copies from before the new critters were for everyone kept it whether it had been
+	# picked or not. So is a size this build has not got, or every critter would come as the old one.
+	for k in ["new_critters", "size", "species"]:
+		if d.has(k):
+			_picked[k] = d[k]
+	if str(d.get("size", "")) in drawn_sizes():
+		_drawn().size = str(d.size)
+	if d.get("species", "") in drawn_kinds():
+		drawn_sp = d.species
+	if d.has("new_critters") and not old_asked:
+		drawn_on = bool(d.new_critters)
+		Species.redraw(drawn_on)
 
 
-func _undrawn(sp: String) -> Array:
-	# Its versions with no new drawings yet: neither a folder of their own, nor a colouring, nor a thing it is never without.
-	var own: Dictionary = drawn_script(sp).get_script_constant_map()
-	return Species.DATA[sp].get("versions", {}).values().filter(func(v):
-		var folder: String = own.get("SHAPES", {}).get(v, "")
-		return not _drawn().have(folder) if folder != "" else not (own.get("ALWAYS", {}).has(v) or v in _drawn().about(drawn_shape(sp)).looks))
+func drawn_sizes() -> Array:
+	# The sizes of picture this build has.
+	return ["1.5", "2"].filter(func(s): return DirAccess.dir_exists_absolute("%s/kitten/x%s" % [_drawn().DIR, s]))
 
 
 func set_drawn(on: bool) -> void:
 	drawn_on = on
-	_drawn_swap(on)
-	_save_drawn()
+	Species.redraw(on)
+	_keep("new_critters", on)
 
 
 func set_drawn_size(size: String) -> void:
 	_drawn().size = size
-	_save_drawn()
-
-
-func _save_drawn() -> void:
-	var f := FileAccess.open(DRAWN_SAVE, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify({"on": drawn_on, "size": _drawn().size, "species": drawn_sp}))
+	_keep("size", size)
 
 
 func set_drawn_species(sp: String) -> void:
 	drawn_sp = sp
-	_save_drawn()
+	_keep("species", sp)
+
+
+func _keep(what: String, picked) -> void:
+	_picked[what] = picked
+	var f := FileAccess.open(DRAWN_SAVE, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(_picked))
 
 
 func new_one(at: Vector2, mode := "sit", is_new := true, sp := drawn_sp, tier := "common"):
 	# One critter at a place, drawn anew or as today, whichever is ticked.
-	_drawn_swap(is_new)
+	Species.redraw(is_new)
 	var h = main._spawn("roam", mode, at, sp, tier)
-	_drawn_swap(drawn_on)
+	Species.redraw(drawn_on)
 	return h
 
 
@@ -1887,9 +1891,9 @@ func run_drawn(what: String) -> void:
 				at += 34.0 if n.begins_with("dragon_") else 26.0      # to the end, and what they do after it
 		"arrival":
 			var colours := Species.variants("unicorn")
-			_drawn_swap(true)
+			Species.redraw(true)
 			var u = main._spawn("roam", "sit", c, "unicorn", "legendary", "", colours[_colour % colours.size()])
-			_drawn_swap(drawn_on)
+			Species.redraw(drawn_on)
 			_colour += 1                     # the next colour each time
 			if u != null and not (u.critter.has_method("make_entrance") and u.critter.make_entrance()):
 				main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "There is no room for its arrival on this screen, or its drawings are not in this build.")
@@ -1922,10 +1926,10 @@ func run_drawn(what: String) -> void:
 							h.critter.start_behaviour("nap", 10.0)
 							h.critter.flopping = i == 1)
 		"climb":
-			_drawn_swap(true)
+			Species.redraw(true)
 			climb(drawn_sp)
 			climb(drawn_sp, true)
-			_drawn_swap(drawn_on)
+			Species.redraw(drawn_on)
 		"time":
 			if arg != "":
 				_drawn().size = arg          # "1.5" or "2", for this run

@@ -76,6 +76,7 @@ func same_pose(sp, probe, s: Dictionary, what: String) -> void:
 
 
 func _init() -> void:
+	Species.redraw(false)      # the old drawings: homemade critters are made the same way, and they are what comes if the new ones are damaged
 	world = World.new()
 	get_root().add_child(world)
 	var probe = spawn("kitten")

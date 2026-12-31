@@ -41,6 +41,7 @@ func run(h, seconds: float) -> void:
 
 
 func _initialize() -> void:
+	Species.redraw(false)      # the old drawings: homemade critters are made the same way, and they are what comes if the new ones are damaged
 	var h := Host.new()
 	var k = Species.row("kitten")["script"].new()
 	k.idles = Species.row("kitten")["idles"]

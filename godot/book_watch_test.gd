@@ -152,7 +152,7 @@ func _initialize() -> void:
 	pip.critter.setup(Floor.new(), 200.0, -1, "sit")
 	root.add_child(pip.critter.world)
 	pip.critter.start_behaviour("wake_up", 0.5)
-	for i in 40:
+	for i in 120:      # one drawn anew stretches as long as it was drawn
 		pip.critter.tick(0.05)
 	check(pip.critter.act != "wake_up" and not book.has("move:wake_up"), "a blink and a shake of the head with no nap before it is not back from one")
 	for tries in 60:   # it stretches as often as not

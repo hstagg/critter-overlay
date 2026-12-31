@@ -53,20 +53,24 @@ func forget() -> void:
 
 func swap(sp: String):
 	var new = load("res://critters/%s_drawn.gd" % sp)
-	Species.swapped[sp] = Species.DATA[sp].merged({"script": new, "undrawn": []}, true)
+	Species.swapped[sp] = Species.DATA[sp].merged({"script": new}, true)
 	return new
 
 
 func _initialize() -> void:
+	Species.redraw(false)      # those of this test only
 	Drawn = load("res://critters/drawn.gd")
 	clear(STORE)      # what a run before this one left
 	Drawn.DIR = STORE
 	Drawn.size = "2"
 	damaged()
 	versions()
+	none_here()
 	let_go()
 	dyes()
 	asked()
+	files()
+	picked()
 	clear(STORE)
 	print("%d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -128,6 +132,19 @@ func versions() -> void:
 	check(Species.script_for("nobody", "") == Species.row("nobody").script, "one that is not in the table is left alone")
 	Species.swapped = {}
 	check(Species.script_for("kitten", "") == Species.DATA.kitten.script, "nothing swapped: today's")
+
+
+func none_here() -> void:
+	# A copy without the drawings, as from the public repository, has the scripts still: every row is today's, whoever asks and however.
+	clear(STORE)
+	forget()
+	Species.redraw(true)
+	check(Species.swapped.is_empty(), "no drawings at all: every critter's row is today's, not %s" % [Species.swapped.keys()])
+	lists("kitten")
+	lists("rabbit_lop")
+	Species.redraw(true)
+	check(Species.swapped.keys() == ["kitten", "rabbit"] or Species.swapped.keys() == ["rabbit", "kitten"], "those with a folder are new, by a version's alone too: %s" % [Species.swapped.keys()])
+	Species.redraw(false)
 
 
 func let_go() -> void:
@@ -200,3 +217,42 @@ func asked() -> void:
 			if f.ends_with(".gd") and not f.ends_with("_test.gd") and RegEx.create_from_string('row\\(\\w+\\)\\["script"\\].new').search(FileAccess.get_file_as_string(dir + f)) != null:
 				past.append(dir + f)
 	check(past.is_empty(), "nobody makes a critter without asking script_for() (%s)" % ", ".join(past))
+
+
+func files() -> void:
+	# What the settings tour asks of a build: every file the lists tell of is there, a shared one where it is kept.
+	check(Drawn.folders(load("res://critters/golden_kitten_drawn.gd"), "golden_kitten") == ["golden_glitter", "golden_lynx", "golden_royal"], "the golden kitten's folders are its colours' alone")
+	check(Drawn.folders(load("res://critters/rabbit_drawn.gd"), "rabbit") == ["rabbit_lop", "rabbit"], "the rabbit's are the lop's and its own")
+	clear(STORE)
+	forget()
+	check(Drawn.gone("kitten").size() == 1, "no folder at all: said once")
+	lists("kitten", {"wear": {"beanie": {}, "scarf": {}}, "same": {"wear-scarf": "otter/wear-scarf"}}, {"wear": {"beanie": {}, "scarf": {}}})
+	for f in ["kitten/x2/wear-beanie", "otter/x2/wear-scarf", "kitten/hang-beanie", "kitten/hang-scarf"]:
+		put("%s/%s.bin" % [STORE, f], _noughts(4))
+	check(Drawn.gone("kitten") == ["kitten/x2/sit-rest"], "a move's pictures are missing (%s)" % [Drawn.gone("kitten")])
+	put(STORE + "/kitten/x2/sit-rest.bin", _noughts(4))
+	check(Drawn.gone("kitten").is_empty(), "with them, nothing is")
+	DirAccess.remove_absolute(STORE + "/otter/x2/wear-scarf.bin")
+	check(Drawn.gone("kitten") == ["otter/x2/wear-scarf"], "a file kept with another critter's is missing (%s)" % [Drawn.gone("kitten")])
+	forget()
+
+
+func picked() -> void:
+	# The Admin page's choice from an earlier run, in a copy with the pictures at one size alone.
+	if not ResourceLoader.exists("res://admin.gd"):
+		return
+	clear(STORE)
+	lists("kitten")
+	Species.redraw(true)
+	var a = load("res://admin.gd").new(null)
+	check(a.drawn_on and a.drawn_sizes() == ["2"], "new critters, at the one size there is (%s)" % [a.drawn_sizes()])
+	a.take_picked({"on": false, "size": "1.5", "species": "kitten"}, false)
+	check(a.drawn_on and Drawn.size == "2" and Species.swapped.has("kitten"), "a copy from before kept \"on\" and a size not here: still the new ones, at %s" % Drawn.size)
+	a.take_picked({"new_critters": false}, false)
+	check(not a.drawn_on and Species.swapped.is_empty(), "the old ones, if they were picked")
+	a.take_picked({"new_critters": true}, true)
+	check(not a.drawn_on and Species.swapped.is_empty(), "--old-critters wins over the choice")
+	a.take_picked({"new_critters": true}, false)
+	check(a.drawn_on and Species.swapped.has("kitten"), "the new ones, if they were picked")
+	a.free()
+	Species.redraw(false)

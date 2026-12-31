@@ -233,7 +233,8 @@ func _init() -> void:
 				check(seen.get("off_seat", 99.0) < 1.5 and seen.get("over", 0.0) > 150.0, "%s: the %s stays on the dragon's back right over the top (%.1f px off, %.0f degrees)" % [n, who, seen.get("off_seat", 99.0), seen.get("over", 0.0)])
 			check(seen.props == sc.get("props", []).size(), "%s: its props come (%d of %d)" % [n, seen.props, sc.get("props", []).size()])
 			check(not seen.has("cut"), "%s: nothing it makes is cut off by its window (%s)" % [n, seen.get("cut", "")])
-			check(seen.drift <= 12.0, "%s: the %s holds its spot while they act (%.0f px)" % [n, who, seen.drift])
+			var own: float = a.critter._way(n + "-a") * a.critter.unit() if a.critter.has_method("_way") else 0.0      # drawn anew: the panda shuffles up to the fire
+			check(seen.drift <= 12.0 + own, "%s: the %s holds its spot while they act (%.0f px)" % [n, who, seen.drift])
 			check(seen.jump <= 45.0, "%s: the %s goes smoothly, never jumping (%.0f px in a frame)" % [n, who, seen.jump])
 			check(seen.b_end.distance_to(seen.get("b_at", seen.b_end)) <= 2.0, "%s: the dragon ends where it began (%.0f px off)" % [n, seen.b_end.distance_to(seen.get("b_at", seen.b_end))])
 			check(kd.path_scale == Vector2.ONE, "%s: and flies its own way again" % n)

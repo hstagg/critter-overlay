@@ -197,18 +197,35 @@ static func has(id: String) -> bool:
 	return DATA.has(id)
 
 
-# Rows used in place of the table's while the app runs: the Admin page tries a critter's new drawings with it (admin.gd).
+# Rows used in place of the table's: the critters drawn anew (redraw).
 static var swapped := {}
+static var _asked := false        # redraw() has been called: by whoever wants the old ones, or else by the first to ask for a row
+
+
+static func redraw(on: bool) -> void:
+	# The critters drawn anew (critters/<id>_drawn.gd) in place of the old ones, those of them whose drawings this build has, or the old ones
+	# again. Whether the drawings are whole is not looked at here: script_for() does it for each critter as it comes, and keeps the old one if not.
+	_asked = true
+	swapped.clear()
+	for id in DATA if on else {}:
+		var path := "res://critters/%s_drawn.gd" % id
+		if ResourceLoader.exists(path):
+			var own: Script = load(path)
+			if not own.folders(own, id).any(func(shape): return FileAccess.file_exists("%s/%s/clips.json" % [own.DIR, shape])):
+				continue
+			swapped[id] = DATA[id].merged({"script": own}, true).merged(own.get_script_constant_map().get("ROW", {}), true)
 
 
 static func row(id: String) -> Dictionary:
 	if DATA.has(id):
+		if not _asked:
+			redraw(true)
 		return swapped.get(id, DATA[id])
 	return custom[id] if custom.has(id) else DATA[DEFAULT]
 
 
 static func script_for(id: String, version: String):
-	# What draws it: today's for a version that has no new drawings yet, so that it never comes looking like the common one,
+	# What draws it: the old drawing for a version that has no new one, so that it never comes looking like the common one,
 	# and for one whose new drawings are missing or damaged.
 	var r := row(id)
-	return DATA[id]["script"] if version in r.get("undrawn", []) or (swapped.has(id) and not r["script"].can_draw(r["script"], id, version)) else r["script"]
+	return DATA[id]["script"] if swapped.has(id) and not r["script"].can_draw(r["script"], id, version) else r["script"]

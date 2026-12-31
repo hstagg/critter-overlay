@@ -60,7 +60,7 @@ const CLOSE := 14.0               # px at zoom 1: near enough to where it was go
 const LOOK := "look_at_cursor"    # not a film: the head turned 7 ways across and 3 up, to pick from
 const CLIMB_RATE := 1.5           # it goes up a wall this much quicker than it was drawn, or a tall screen takes most of a minute
 
-static var size := "2"            # which folder: "1.5" or "2" times real size
+static var size := "2" if DirAccess.dir_exists_absolute("res://art/drawn/kitten/x2") else "1.5"      # which folder, times real size: a build has one of them
 static var _about := {}           # shape -> clips.json, made ready
 static var _index := {}           # "shape/x2" -> index.json
 static var _files := {}           # "shape/x2/clip" -> {bytes, colours, strips, at, over, used}
@@ -179,12 +179,31 @@ static func have(shape_id: String) -> bool:
 
 
 static func can_draw(own_file: Script, sp: String, version: String) -> bool:
-	# Whether a critter with this file for its drawings can come (species.gd script_for): not if the ones it would use are not whole.
+	# Whether a critter with this file for its drawings can come (species.gd script_for): not if the ones it would use are not whole, nor in a
+	# version that has neither a folder, nor a colouring, nor a thing it is never without.
 	var consts := own_file.get_script_constant_map()
 	var shapes: Dictionary = consts.get("SHAPES", {})
 	if consts.has("VARIANTS") and not shapes.is_empty() and not shapes.has(version):
 		return shapes.values().all(have)      # a visitor is told its colour after it is made
-	return have(shapes.get(version, sp))
+	var at: String = shapes.get(version, sp)
+	return have(at) and (version == "" or shapes.has(version) or consts.get("ALWAYS", {}).has(version) or version in about(at).looks)
+
+
+static func folders(own_file: Script, sp: String) -> Array:
+	# The folders of drawings a critter with this file has: its own and its versions', or a visitor's by its colours alone.
+	var consts := own_file.get_script_constant_map()
+	var shapes: Dictionary = consts.get("SHAPES", {})
+	return shapes.values() + ([] if consts.has("VARIANTS") and not shapes.is_empty() else [sp])
+
+
+static func gone(shape_id: String) -> Array:
+	# The files its lists tell of that are not there (main.gd asks in the settings tour: a build can be made without them).
+	if not have(shape_id):
+		return ["clips.json or x%s/index.json" % size]
+	var rows := index("%s/x%s" % [shape_id, size])
+	var at := func(name): return _kept(shape_id, name).insert(_kept(shape_id, name).find("/"), "/x" + size)
+	var files: Array = rows.clips.keys().map(at) + rows.wear.keys().map(func(i): return at.call("wear-" + i)) + about(shape_id).wear.keys().map(func(i): return _kept(shape_id, "hang-" + i))
+	return files.filter(func(f): return not FileAccess.file_exists("%s/%s.bin" % [DIR, f]))
 
 
 static func _list(path: String) -> Dictionary:

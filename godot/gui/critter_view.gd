@@ -187,19 +187,22 @@ static func drawn_rect(c: Node2D) -> Rect2:
 static func fit(c: Node2D, holder: Node2D, floor_node: Node, w: float, h: float) -> void:
 	# Shrinks the holder until the whole critter (ears, tail, hat) sits inside
 	# w x h with a little room, feet on the floor and centred: a big panda or
-	# a tall-eared rabbit is drawn smaller rather than cut off.
+	# a tall-eared rabbit is drawn smaller rather than cut off. What hangs
+	# below the feet (the dragon's cloud) is lifted into the box too.
 	for i in 3:
 		var r := drawn_rect(c)
 		if r.size.x <= 0.0:
 			return
 		var k := minf(1.0, minf((w - 6.0) / r.size.x, (h - 6.0) / r.size.y))
-		if k >= 0.999 and r.position.y >= 2.0 and absf(w * 0.5 - r.get_center().x) < 2.0:
+		if k >= 0.999 and r.position.y >= 2.0 and r.end.y <= h and absf(w * 0.5 - r.get_center().x) < 2.0:
 			return
 		# Scaling is about the viewport's corner, so the centre moves with it.
 		var off := w * 0.5 - r.get_center().x * k
+		# The dragon's cloud and a drawn critter's near paws are a little below the floor they stand on.
+		var hangs: float = (r.end.y - floor_node.floor_y * holder.scale.y) * k
 		var sc: float = holder.scale.x * k
 		holder.scale = Vector2(sc, sc)
-		floor_node.floor_y = (h - 4.0) / sc
+		floor_node.floor_y = minf(h - 4.0, h - 2.0 - hangs) / sc
 		c.position.x += off / sc
 		c.tick(0.0)
 

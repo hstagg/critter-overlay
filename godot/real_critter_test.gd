@@ -28,6 +28,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
+	Species.redraw(false)      # the old drawings: homemade critters are made the same way, and they are what comes if the new ones are damaged
 	await process_frame
 	var rare := Species.version_for("kitten", "rare")
 	var epic := Species.version_for("kitten", "epic")

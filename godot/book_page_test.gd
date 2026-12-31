@@ -330,7 +330,7 @@ func _initialize() -> void:
 	for i in 600:
 		if not book.stage.frozen:
 			book.stage._go_on(1199)
-	check(book.stage.frozen and book.stage._shade and book.stage.stands[0].critter.material != null and not book.stage.stands[0].critter.eyes.use_parent_material, "its scene is a still shadow, but for the eyes")
+	check(book.stage.frozen and book.stage._shade and _in_shadow(book.stage.stands[0].critter), "its scene is a still shadow, but for the eyes")
 	check(press("Previous") and book.id != "pair:hedgehog_defence", "Previous turns back")
 
 	# Lists: by critter, by stamp, seen and not, by words.
@@ -653,3 +653,9 @@ func _initialize() -> void:
 	print("book_page_test: %d checks, %d failed" % [checks, fails])
 	preload("res://critters/dragon.gd").finish_reading()   # none may outlive the scripts
 	quit(1 if fails > 0 else 0)
+
+
+func _in_shadow(k) -> bool:
+	if k.get("pic") != null and k.has_method("can_draw"):      # drawn anew: its own shader has the shadow, and the eyes in it
+		return k.pic.body.material.get_shader_parameter("shade").a > 0.0
+	return k.material != null and not k.eyes.use_parent_material

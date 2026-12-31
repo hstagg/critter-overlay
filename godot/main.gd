@@ -108,6 +108,7 @@ extends Node2D
 ##                      turn and does one thing to it: tickle (a rub), pop (a
 ##                      click), point (rests on it) or skip (filming; the film
 ##                      log marks visitN and the act, tickleN or popN)
+##   --old-critters     every critter as it was drawn before 3.7
 ##   --poke-demo=A,B    for filming: the pointer comes in and tickles A (a rub,
 ##                      no button), then clicks B to pop it
 ##   --shop-demo=A,B    with --open=shop:SPECIES: tries on and buys each item
@@ -333,6 +334,8 @@ func _ready() -> void:
 	add_child(win_pool)
 	presence = Presence.new()
 	Customs.full_fn = full            # free keeps 3 homemade critters (step 3)
+	if "--old-critters" in OS.get_cmdline_user_args():
+		Species.redraw(false)
 	# From source, or the admin build. Asked of the build too: an exported game
 	# that has no res://admin.gd inside looks for one in the folder it runs in.
 	if (OS.has_feature("admin") or not OS.has_feature("template")) and ResourceLoader.exists(ADMIN_SCRIPT):
@@ -2368,9 +2371,29 @@ func _tour() -> void:
 	await _tour_on_screen(report_win, "crash report")
 	report_win.get_texture().get_image().save_png(tour_dir.path_join("report-crash.png"))
 	report_win.close()
+	_tour_drawn()
 	# The last line says how it went: every exit is code 0 (_quit).
 	print("TOUR done" if tour_fails == 0 else "TOUR FAIL: %d of the tour's checks failed" % tour_fails)
 	_quit(0)
+
+
+func _tour_drawn() -> void:
+	# The critters drawn anew: each file of their drawings is in this build. One without them runs, with the old critters, so nothing else would tell.
+	# Asked of every critter whose script is here, not of Species.swapped: that leaves out the ones with no drawings at all.
+	var anew := Species.DATA.keys().filter(func(id): return ResourceLoader.exists("res://critters/%s_drawn.gd" % id))
+	if anew.is_empty():
+		print("TOUR note: no critter in this build is drawn anew")
+		return
+	var Drawn = load("res://critters/drawn.gd")
+	var n := 0
+	for id in anew:
+		for shape in Drawn.folders(load("res://critters/%s_drawn.gd" % id), id):
+			var gone: Array = Drawn.gone(shape)
+			n += 1
+			if not gone.is_empty():
+				tour_fails += 1
+				print("TOUR FAIL %s: %d files of its drawings are not in this build, such as %s" % [shape, gone.size(), gone[0]])
+	print("TOUR note: %d folders of drawings looked at, for %d critters drawn anew" % [n, anew.size()])
 
 
 func _tour_on_screen(win: Window, what: String) -> void:

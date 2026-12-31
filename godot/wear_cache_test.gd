@@ -31,6 +31,7 @@ func view(species: String, item: String) -> Control:
 
 
 func _initialize() -> void:
+	load("res://species.gd").redraw(false)      # the old drawings: homemade critters are made the same way, and they are what comes if the new ones are damaged
 	await process_frame
 	Critter._wear_textures.clear()
 	var a := view("kitten", "glasses")
