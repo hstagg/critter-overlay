@@ -20,7 +20,7 @@ extends Node
 ## them set to Epic or Legendary only a page with that stamp is told of, after
 ## the first ever. None comes while the player is away.
 
-signal kept(page: String, how: String)   # "first" or "better": an open book page draws itself again
+signal kept(page: String, how: String)   # "first", "better" or "who" (economy.gd record_page): an open book page draws itself again
 
 const Book := preload("res://book.gd")
 const Species := preload("res://species.gd")
@@ -72,7 +72,7 @@ func keep(page: String, who: Array) -> void:
 		return
 	main.economy.save()   # now, not within the minute: Windows shutting down ends the app with no chance to save
 	kept.emit(page, how)
-	if how == "better" and points < Book.POINTS.epic:
+	if how == "who" or how == "better" and points < Book.POINTS.epic:   # another kind at it is seen in the book
 		return
 	var notes: String = main.settings.value("world.notes")
 	if not first_ever and (notes == "off" or notes != "rare" and points < int(Book.POINTS.get(notes, 0))):
