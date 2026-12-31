@@ -16,7 +16,7 @@ from turtle_model import DOME, RIM_TOP
 UNDER, ON, TOP = 0, 1, 3                                                   # kit_export's layers
 SIZE = dict(duckling=1.0, turtle=1.0, turtle_sprout=1.0, turtle_hatchling=0.84)         # the shell's
 BIG = dict(duckling=0.86, turtle=0.84, turtle_sprout=0.84, turtle_hatchling=0.78)       # how big the sword is
-GROUND = dict(duckling=((-26, 7, 96), (1, 0.06, 0.12)), turtle=((-22, 8, 146), (1, 0.06, 0.12)), turtle_hatchling=((-22, 8, 146), (1, 0.06, 0.12)))       # in the room, as we see it: the handle's middle, and the way the point goes
+GROUND = dict(duckling=((-26, 7, 96), (1, 0.06, 0.12)), turtle=((-22, 8, 138), (1, 0.06, 0.12)), turtle_hatchling=((-22, 8, 138), (1, 0.06, 0.12)))       # in the room, as we see it: the handle's middle, and the way the point goes
 GROUND['turtle_sprout'] = GROUND['turtle']
 WALLS = ('climb', 'climb_slip', 'wall_on', 'wall_off')
 
@@ -31,15 +31,18 @@ def item(sp, tall):
 
 
 def put_away(sp, o, R):
-    """Where it is when nobody holds it and it is not on the ground, from the record's chest (its place, its turn): always on the side we see."""
+    """Where it is when nobody holds it and it is not on the ground, from the record's chest (its place, its turn): always on the side we see.
+    Facing us, all one would see of a blade that points back is its end: then it hangs down at the duckling's side, and lies more across the turtle's shell."""
     s, m = float(R[2, 0]), BIG[sp]
     if sp == 'duckling':
-        return v3(o) + R @ v3(50 * s, -8, -30), unit(R @ v3(0.0, -0.30, -1))
+        w = 1 - float(ease((abs(s) - 0.3) / 0.5))
+        return v3(o) + R @ v3(50 * float(np.clip(5 * s, -1, 1)), -8 + 8 * w, -30 + 18 * w), unit(R @ (v3(0.0, -0.30, -1) * (1 - w) + v3(0.0, -1, -0.15) * w))
     z = SIZE[sp]
-    way = unit(v3(0.80 * float(np.clip(1.5 * s, -1, 1)), 0.62, -0.10))
+    way = unit(v3(0.68 * float(np.clip(1.5 * s, -1, 1)), 0.76, -0.10))
     on = way / np.linalg.norm(way / DOME)
     n = unit(on / DOME ** 2)
-    u = unit(v3(0, -0.22, -0.97) - n * (n @ v3(0, -0.22, -0.97)))
+    u = rot(35 * math.sin(2 * math.atan2(R[0, 2], R[2, 2]))) @ v3(0, -0.22, -0.97)
+    u = unit(u - n * (n @ u))
     return v3(o) + R @ ((on + n * 8 - u * 30 * m / z + v3(0, RIM_TOP - 30, -100)) * z), R @ u
 
 

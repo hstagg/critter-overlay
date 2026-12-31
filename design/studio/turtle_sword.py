@@ -44,7 +44,7 @@ def model_of(kind, plain):
         o = np.array([p['x'], p['y'] - DOWN * (1 - Z), p['z']], float)
         rec = plain(p).record
         c, r, R = rec['head']
-        at, up = c + R @ (v3(p['mx'], -30, 59) * (r[0] / 52.0)), R @ unit(v3(p['vx'], p['vy'], p['vz']))
+        at, up = c + R @ (v3(p['mx'] - 4, -30, 59) * (r[0] / 52.0)), R @ unit(v3(p['vx'], p['vy'], p['vz']))
         q, qu = b.at(o + Rb @ (v3(PAWS[kind]) * Z)), b.A @ Rb @ unit(v3(LEAN))
         g, gu = W.grounded(sp)
         for w, x, u in ((1 - p['sm'], q, qu), (p['sg'], g, gu)):
@@ -57,7 +57,8 @@ def model_of(kind, plain):
                 a1 -= 360
             a, z = math.radians(a0 + (a1 - a0) * w), z0 + (z1 - z0) * w
             go = v3(w * w, w, w)                                                 # up first, clear of its face, and then back
-            at = at * (1 - go) + x * go + v3(0, p['sa'] * 4 * w * (1 - w), 40 * math.sin(math.pi * w))
+            out = math.copysign(58 * math.sin(math.pi * min(1.0, w / 0.45)), (R @ v3(0, 0, 1))[0])                # and out in front of its nose
+            at = at * (1 - go) + x * go + v3(out, p['sa'] * 4 * w * (1 - w), 40 * math.sin(math.pi * w))
             up = v3(math.sin(a) * math.sqrt(1 - z * z), math.cos(a) * math.sqrt(1 - z * z), z)
         A = np.linalg.inv(b.A)
         h, hu = A @ (at - b.at(np.zeros(3))), A @ up
@@ -70,7 +71,7 @@ def model_of(kind, plain):
                 p[k + 'y'] += 26 * math.sin(math.pi * w)                               # it steps there, it does not slide
         s = plain(p)
         if p['gr'] > 0.3:
-            s.over, s.over_front = [*s.over, 'leg-fr'], float((KIT.camera() @ at)[2]) + 3           # the paw, not the arm behind the blade
+            s.over, s.over_front = [*s.over, 'leg-fr'], None if p['sg'] > 0.5 else float((KIT.camera() @ at)[2]) + 3 - 30 * (1 - p['gr'])           # the paw, not the arm behind the blade
         s.record['grip'] = (at, KIT.aim(up), 13)
         return s
     return model
@@ -78,7 +79,8 @@ def model_of(kind, plain):
 
 # --- the poses ----------------------------------------------------------------------------------------------------------
 HOLD = dict(sw=1.0, sm=1.0, sg=0.0, ss=0.0, sa=0.0, gl=0.0, gr=0.0, mx=-4.0, vx=1.0, vy=-0.13, vz=-0.05)
-CARRY = dict(HOLD, mouth=0.8)
+BITE = 0.0          # shut on the handle: open, it is a dark lump above it, and reads as a moustache
+CARRY = dict(HOLD, mouth=BITE)
 G = dict(V.STAND, **CARRY)
 SG = dict(V.SIT, **dict(HOLD, sm=0.0, gl=1.0, gr=1.0))
 GR = dict(V.STANDR, **dict(CARRY, mx=4.0, vx=-1.0))
@@ -106,15 +108,15 @@ def clips():
     over('march-start', 'stand_to_walk', G, march)
     over('march-stop', 'walk_to_stand', march, G)
     # facing us with its eyes shut it shifts its bite: the point comes round towards us and out at the other side
-    over('guard-turn', 'turn', G, GR, K(0.86, mx=-4.0, vx=1.0, vy=-0.13, vz=-0.05), K(1.0, mx=0.0, vx=0.0, vy=-0.42, vz=0.9), K(1.14, mx=4.0, vx=-1.0, vy=-0.13, vz=-0.05))
+    over('guard-turn', 'turn', G, GR, K(0.80, mx=-4.0, vx=1.0, vy=-0.13, vz=-0.05), K(1.0, mx=0.0, vx=0.0, vy=-0.42, vz=0.9), K(1.20, mx=4.0, vx=-1.0, vy=-0.13, vz=-0.05))
     # it sits, then takes the sword out of its mouth with both paws
     T0 = V.CLIPS['stand_to_sit'].T
-    over('guard-down', 'stand_to_sit', G, SG, K(T0 - 0.62, sm=1.0, gl=0.0, gr=0.0, mouth=0.8), K(T0 - 0.30, gl=1.0, gr=1.0, sm=1.0, mouth=0.8), K(T0 - 0.24, sm=1.0, mouth=1.0), K(T0 - 0.04, sm=0.0, mouth=0.2))
-    over('guard-up', 'sit_to_stand', SG, G, K(0.06, sm=0.0, mouth=0.9), K(0.26, sm=1.0, mouth=1.0, gl=1.0, gr=1.0), K(0.34, mouth=0.8, gl=1.0, gr=1.0), K(0.58, gl=0.0, gr=0.0, sm=1.0))
+    over('guard-down', 'stand_to_sit', G, SG, K(T0 - 0.62, sm=1.0, gl=0.0, gr=0.0, mouth=BITE), K(T0 - 0.32, gl=1.0, gr=1.0, sm=1.0, mouth=BITE), K(T0 - 0.22, sm=1.0, mouth=0.8), K(T0 - 0.04, sm=0.0, mouth=0.2))
+    over('guard-up', 'sit_to_stand', SG, G, K(0.06, sm=0.0, mouth=0.9), K(0.26, sm=1.0, mouth=1.0, gl=1.0, gr=1.0), K(0.38, mouth=BITE, gl=1.0, gr=1.0), K(0.58, gl=0.0, gr=0.0, sm=1.0))
 
     bow = dict(pitch=5.0, y=V.SIT['y'] + 3, hpitch=15.0, ny=0.0, neck=1.05)
     up = dict(pitch=-14.0, y=V.SIT['y'] + 1, hpitch=-6.0, ny=0.0, neck=1.0)
-    clip('sword-down', 1.05, SG, L, K(0.12, pitch=-14.0, hpitch=-4.0, sg=0.0), K(0.44, **bow, sg=1.0, gl=1.0, gr=1.0), K(0.54, **bow, gl=1.0, gr=1.0), K(0.74, gl=0.0, gr=0.0), K(0.84, **up), story='leans out and lays it down at its door')
+    clip('sword-down', 1.15, SG, L, K(0.12, pitch=-14.0, hpitch=-4.0, sg=0.0), K(0.44, **bow, sg=1.0, gl=1.0, gr=1.0), K(0.54, **bow, gl=1.0, gr=1.0), K(0.86, gl=0.0, gr=0.0), K(0.92, **up), story='leans out and lays it down at its door')
     clip('sword-up', 1.0, L, SG, K(0.06, gl=0.0, gr=0.0), K(0.30, **bow, gl=1.0, gr=1.0), K(0.42, **bow, sg=1.0, gl=1.0, gr=1.0), K(0.70, **up, sg=0.0), story='leans out and has it again')
 
     # up and over: the head ducks, flings, and looks round to see it land; the house gives a little under it
@@ -126,7 +128,7 @@ def clips():
     clip('sword-out', 1.2, D, G,
          K(0.20, y=V.STAND['y'] - 9, pitch=3.0, hpitch=-8.0, hyaw=22.0, neck=0.9, ss=1.0, sa=90.0), K(0.32, y=V.STAND['y'] + 9, pitch=-2.0, hpitch=-20.0, hyaw=20.0, neck=1.1, ss=0.96, mouth=0.5),
          K(0.46, y=V.STAND['y'] + 1, hpitch=-28.0, hyaw=26.0, neck=1.15, mouth=1.4), K(0.68, ss=0.0, sa=90.0, hpitch=-14.0, hyaw=32.0, mouth=1.4), K(0.74, hpitch=-2.0, mouth=0.7, y=V.STAND['y'] - 3),
-         K(0.86, hpitch=8.0, neck=0.95, y=V.STAND['y'] - 4, pitch=1.0, mouth=0.8), K(1.02, hpitch=-1.0, neck=1.03, y=V.STAND['y'] + 1), story='shrugs it off its shell and catches it')
+         K(0.86, hpitch=8.0, neck=0.95, y=V.STAND['y'] - 4, pitch=1.0, mouth=BITE), K(1.02, hpitch=-1.0, neck=1.03, y=V.STAND['y'] + 1), story='shrugs it off its shell and catches it')
     return C, march
 
 
