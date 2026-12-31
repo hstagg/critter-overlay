@@ -59,9 +59,9 @@ CODE_BYTES = 68
 CODE_CHARS = 109                                 # 68 * 8 = 544 bits, 1 to spare
 MAX_SERIAL = 0xFFFFFF
 TEST_KEY = 15
-KINDS = {"supporter": 1, "creator": 2}
+KINDS = {"supporter": 1, "creator": 2, "full": 3}
 CANARY = 15
-NAMES = {1: "Supporter", 2: "creator", 14: "spare", 15: "canary"}
+NAMES = {1: "Supporter", 2: "creator", 3: "full edition", 14: "spare", 15: "canary"}
 MIN_PASSPHRASE = 12
 LEDGER_FIELDS = ["date", "key", "kind", "first", "last", "to"]
 
@@ -246,7 +246,7 @@ def cmd_new_key(a):
 def cmd_batch(a):
     kind = KINDS.get(a.kind.lower()) or (int(a.kind) if a.kind.isdigit() else 0)
     if not (1 <= kind <= 13):
-        raise Refused("kind is supporter, creator, or 3 to 13 for a later pack")
+        raise Refused("kind is supporter, creator, full, or 4 to 13 for a later pack")
     first, last = a.first, a.first + a.count - 1
     if a.count < 1 or first < 1 or last > MAX_SERIAL:
         raise Refused(f"serials run from 1 to {MAX_SERIAL}")
@@ -302,7 +302,7 @@ def main(argv=None):
     p.add_argument("--out", required=True, help="the new key file, outside every repo")
     p = sub.add_parser("batch", help="make a batch of codes and add it to the ledger")
     p.add_argument("--key", required=True)
-    p.add_argument("--kind", required=True, help="supporter, creator, or 3 to 13")
+    p.add_argument("--kind", required=True, help="supporter, creator, full, or 4 to 13")
     p.add_argument("--from", dest="first", type=int, required=True, help="first serial")
     p.add_argument("--count", type=int, required=True)
     p.add_argument("--out", required=True, help="the code file, one code a line")

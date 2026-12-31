@@ -27,6 +27,10 @@ window/size/no_focus=true
 window/per_pixel_transparency/allowed=true
 window/vsync/vsync_mode=1
 
+[internationalization]
+
+rendering/root_node_layout_direction=1
+
 [physics]
 
 common/physics_ticks_per_second=10
