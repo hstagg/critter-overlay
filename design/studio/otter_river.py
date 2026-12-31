@@ -469,8 +469,8 @@ for _look in LOOKS.values():
     _look.parts.update(stick=BARK, straw=STRAW, surface=WATER)
 PROPS = K.Look(WATER, dict(drop=DROP, stick=BARK, straw=STRAW))
 
-CLIPS = {'dive': Clip(dive, DIVE_T, 'stand', 'back', fps=15, fast=[(0.66, 2.0), (3.0, 4.1), (4.95, 5.45), (5.68, 6.95)]),
-         'nest': Clip(nest, NEST_T, 'stand', 'sit', fps=15, fast=[(0.0, 1.05), (SET, GRAB), (TAKEN - 0.04, TAKEN + LIFT + 0.03), (TURN, LAY), (LAID - 0.04, LAID + PUT + 0.03), (LAY + LAY_T, OTHER + TURN_T), (DIG2, REST), (REST + 0.05, NEST_T)])}
+CLIPS = {'dive': Clip(dive, DIVE_T, 'stand', 'back', fps=15, fast=[(0.44, 2.0), (3.0, 4.1), (4.95, 5.45), (5.68, 6.95)]),
+         'nest': Clip(nest, NEST_T, 'stand', 'sit', fps=30)}
 POSES = dict(stand=STAND, sit=SIT, back=_own.BACK)
 
 
