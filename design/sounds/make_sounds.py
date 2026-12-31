@@ -191,9 +191,38 @@ def golden_kitten(rng):
     return mix(kitten(rng), chime(rng, 1175.0) * 0.4)
 
 
+def voiced(f, flutter, formants, partials=14, tilt=1.25):
+    """A small throat: partials of the pitch f (an array), each as loud as the mouth lets it
+    through. formants: (centre Hz (an array), width Hz, gain) each; tilt: how fast the upper
+    partials fall away; flutter (an array) opens and shuts it."""
+    ph = 2 * math.pi * np.cumsum(f) / SR
+    out = np.zeros_like(f)
+    for k in range(1, partials + 1):
+        g = sum(a / (1 + ((k * f - c) / w) ** 2) for c, w, a in formants)
+        out += np.sin(k * ph) * (0.12 + g) / k ** tilt
+    return out * flutter
+
+
+def dragon(rng):
+    """"Rrrow?": a purr of a roar. The mouth opens and shuts once and the purr smooths out."""
+    d = rng.uniform(0.42, 0.48)
+    t = t_of(d)
+    x = t / t[-1]
+    f = rng.uniform(176, 188) * (1 + 0.34 * np.sin(math.pi * x ** 1.4)) * (1 - 0.10 * x)
+    rate = glide(t, rng.uniform(25, 27), rng.uniform(31, 34))
+    beat = 0.5 + 0.5 * np.cos(2 * math.pi * np.cumsum(rate) / SR + math.pi)
+    flutter = 1 - 0.72 * (1 - x) ** 0.8 * (1 - beat)
+    mouth = np.sin(math.pi * x ** 0.7) ** 1.3
+    y = voiced(f, flutter, [(330 + 380 * mouth, 130, 1.0), (850 + 420 * mouth, 190, 0.5)])
+    breath = lowpass(noise(len(t), rng), 1000) * flutter * 0.5
+    return lowpass((y + breath) * hump(t, 0.16), 1900)
+
+
 VOICES = {"kitten": kitten, "rabbit": rabbit, "duck": duck, "hedgehog": hedgehog,
           "turtle": turtle, "squirrel": squirrel, "otter": otter, "panda": panda,
-          "unicorn": unicorn, "golden_kitten": golden_kitten}
+          "unicorn": unicorn, "golden_kitten": golden_kitten,
+          "dragon": dragon}
+SEEDS = {"dragon": 1225}     # voices with a seed of their own: the takes the developer picked by ear (31 Dec 2026)
 
 
 # --- Output ------------------------------------------------------------------------
@@ -252,8 +281,9 @@ def game(takes=3):
     """The game's sounds: godot/sounds/<name>_<n>.wav, takes per voice."""
     rng = random.Random(2026)
     for name, fn in VOICES.items():
+        r = random.Random(SEEDS[name]) if name in SEEDS else rng
         for n in range(1, takes + 1):
-            write(os.path.join(ROOT, "godot", "sounds", "%s_%d.wav" % (name, n)), level(fn(rng)))
+            write(os.path.join(ROOT, "godot", "sounds", "%s_%d.wav" % (name, n)), level(fn(r)))
     print("game sounds in godot/sounds")
 
 
