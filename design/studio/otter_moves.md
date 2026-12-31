@@ -726,6 +726,24 @@ nothing else to do.
 4. **Carries a treat.** Hugging it to its chest with one arm, it walks off on three paws, as small-clawed otters do [3]. 16 pictures (a walk with the left foreleg up), any small prop.
 5. **Tail pillow.** One nap in four, it wakes a little, pulls its tail in with both paws, puts its chin on it and sleeps again. 12 pictures in NAP.
 
+## 6a. Its two moves of its own, as built (`otter_river.py`)
+
+Lengths, feet and pieces are in the code; this is what must stay true if either is touched.
+
+**dive**, 7.55 s, then `sit-down` and a wet `shake_off`. A pool opens in front of it, it crouches, leaps and goes in head first; it comes up a little nearer, shakes, laughs, sinks to its eyes and under; it leaps
+out the way it came, facing the other way, and the pool soaks away.
+- It crosses the water at one place, nose to tail: the body follows the hole it made. A body that slides along the surface looks cut out.
+- The splash starts as the head goes in, in separate drops either side of it, never before its face. Rings are painted on the water, with no pen line, and grow from nothing.
+- The water cuts it until the tip of its tail is out. A ring laps at it while it stands there, or it looks like a bust on a plate.
+- Its forepaws come down where they will stand. Only a wet otter throws drops in `shake_off`.
+
+**nest**, 10.9 s, then `settle` and `nap` in the nest, which goes when it wakes. Twenty sticks drop beside it; it watches them fall, fetches them in its mouth, lays them down, scrapes them round itself on
+both sides, sits up in it and sinks into it.
+- The same twenty from the air to its mouth to the bowl. None is swapped, added or recoloured on the way.
+- They stay in front of its nose from the floor to its mouth and back, and hang under the nose while it walks.
+- A stick moves only when a paw sweeps it, and the paws are drawn over the sticks. Dark sticks on brown fur vanish: a good half are straw.
+- The front rim is low where its chin lies, so the sleeping face shows.
+
 ## 7. Checks before anyone looks
 
 - Planted paws: 0 px of drift in the world, walk, lope, climb and all three turns.
