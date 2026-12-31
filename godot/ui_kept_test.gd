@@ -821,6 +821,28 @@ func _initialize() -> void:
 	var labels: Array = texts.call()
 	check(all_species.all(func(sp): return Collection.species_name(sp) in labels), "every critter's card names it, met or not: %s" % [labels])
 	check("Not yet met" in labels and "Seen 3" in labels and "Off" in labels, "a card says whether its critter has been met, and if it is switched off")
+	# Its picture is the most everyday look that has been met: only the calico
+	# met, and the kitten's card shows the calico.
+	var looks := func() -> Dictionary:
+		var out := {}
+		for p in w._body.find_children("*", "VBoxContainer", true, false):
+			if p is Collection and not p.is_queued_for_deletion():
+				for cr in p._previews:
+					out[cr.species] = cr.version
+		return out
+	var shown: Dictionary = looks.call()
+	check(shown.get("kitten") == "" and shown.get("otter") == Species.version_for("otter", "rare") and shown.get("rabbit") == "",
+		"a card shows the everyday kitten that was met, the Rare otter that was met, and the shadow of an everyday rabbit: %s" % [shown])
+	game.economy.collection = {"otter:common": {"first": 3, "count": 1}, "otter:rare": {"first": 2, "count": 1}, "rabbit:epic": {"first": 1, "count": 1}}
+	w.go("home")
+	w.go("collection")
+	shown = looks.call()
+	check(shown.get("otter") == "" and shown.get("rabbit") == Species.version_for("rabbit", "epic"),
+		"once the everyday otter has come too its card shows that one, and a rabbit met only as an Epic is that Epic: %s" % [shown])
+	reset()
+	S.set_value("species.otter.enabled", false)
+	w.go("home")
+	w.go("collection")
 	var card_of := func(tip: String) -> Button:
 		for b in controls(w._body, []):
 			if b is Button and b.accessibility_name == tip:
