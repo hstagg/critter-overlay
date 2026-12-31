@@ -708,7 +708,8 @@ func _ready() -> void:
 	tray.collection_pressed.connect(func(): open_settings("collection"))
 	tray.desktop_pressed.connect(toggle_on_desktop)
 	tray.call_pressed.connect(func(): open_settings_at("system", "creator"))
-	tray.settings_pressed.connect(func(): open_settings("home"))
+	tray.settings_pressed.connect(func(): open_settings("settings"))   # not Home: "I clicked Settings and got Good evening"
+	tray.app_pressed.connect(func(): open_settings("home"))
 	tray.quit_pressed.connect(quit_app)
 	if open_on_start != "":
 		# --open=PAGE, or PAGE:SPECIES (the Collection scrolled to a critter,
