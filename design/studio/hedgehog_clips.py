@@ -129,8 +129,8 @@ clip('walk-stop', act(0.4, [(0, STEP0), (0.22, but(STAND, head=(0, 42, 37), hpit
 # --- turning round on its feet, nose first, rump last -----------------------------------------------------------------------------
 BACK = mirror(STAND)
 clip('turn', act(0.8, [
-    (0, STAND), (0.12, go(STAND, yaw=84.0, twist=-20.0, hyaw=16.0, hpitch=-4.0)), (0.28, go(STAND, yaw=54.0, twist=-24.0, hyaw=0.0, hpitch=-3.0, hip=(0, 36, -24), Q=0.4, lean=2.0)), (0.42, go(STAND, yaw=12.0, twist=-18.0, hyaw=-10.0, hpitch=-3.0, hip=(0, 36, -22), Q=0.45)),
-    (0.56, go(STAND, yaw=-34.0, twist=-18.0, hyaw=-24.0, hip=(0, 37, -24), Q=0.42, lean=-2.0)), (0.70, go(BACK, yaw=-74.0, twist=-8.0, Q=0.34)), (0.8, BACK)],
+    (0, STAND), (0.12, go(STAND, yaw=84.0, twist=-20.0, hyaw=16.0, hpitch=-4.0)), (0.28, go(STAND, yaw=54.0, twist=-24.0, hyaw=0.0, hpitch=-3.0, hip=(0, 38, -24), Q=0.4, lean=2.0, nod=(0, 4, 0))), (0.42, go(STAND, yaw=12.0, twist=-18.0, hyaw=-10.0, hpitch=-3.0, hip=(0, 39, -22), Q=0.45, nod=(0, 6, 0))),
+    (0.56, go(STAND, yaw=-34.0, twist=-18.0, hyaw=-24.0, hip=(0, 39, -24), Q=0.42, lean=-2.0, nod=(0, 4, 0))), (0.70, go(BACK, yaw=-74.0, twist=-8.0, Q=0.34)), (0.8, BACK)],
     dict(fr=[(0.03, 0.17, 6), (0.33, 0.47, 6), (0.62, 0.74, 5)], fl=[(0.15, 0.29, 6), (0.45, 0.59, 6), (0.68, 0.79, 4)], br=[(0.10, 0.24, 6), (0.40, 0.54, 6)], bl=[(0.24, 0.38, 6), (0.54, 0.68, 6)]),
     lag=dict(Q=0.05), over=blink(0.40)), 0.8, 'stand', None, note='ends as stand in a mirror')
 
@@ -143,10 +143,12 @@ clip('sit-down', act(0.7, [
     (0.41, go(SIT, yaw=36.0, hip=(0, 24, -12), trunk=58.0, round=36.0, hyaw=2.0, hpitch=4.0, Q=0.42, fl=(19, 22, 34), fr=(-19, 20, 34))), (0.54, go(SIT, yaw=8.0, hip=(0, 24, -7), trunk=84.0, round=26.0, Q=0.46, fl=(21, 34, 28), fr=(-21, 34, 28))),
     (0.7, SIT)],
     dict(br=[(0.10, 0.24, 5), (0.34, 0.50, 4)], bl=[(0.20, 0.34, 5), (0.44, 0.58, 4)], fr=[(0.27, 0.68, [(0.41, (-19, 22, 34), -20), (0.54, (-21, 34, 29), 0)])], fl=[(0.29, 0.68, [(0.42, (19, 20, 34), -20), (0.55, (21, 34, 29), 0)])]), lag=dict(Q=0.05)), 0.7, 'stand', 'sit')
-clip('stand-up', act(0.6, [
-    (0, SIT), (0.10, go(SIT, trunk=84.0, hyaw=18.0, hpitch=5.0)), (0.22, go(SIT, yaw=34.0, hip=(0, 27, -12), trunk=56.0, round=34.0, hyaw=26.0, fl=(16, 16, 40), fr=(-16, 14, 42))), (0.34, go(STAND, yaw=66.0, hip=(0, 33, -22), trunk=16.0, round=30.0, hyaw=32.0)),
-    (0.44, go(STAND, yaw=86.0, hip=(0, 41, -26), trunk=-8.0, round=22.0, hpitch=-7.0, Q=0.46)), (0.6, STAND)],
-    dict(fr=[(0.08, 0.33, [(0.22, (-16, 14, 42), -20)])], fl=[(0.09, 0.38, [(0.23, (16, 16, 40), -20)])], br=[(0.16, 0.30, 5), (0.40, 0.52, 4)], bl=[(0.24, 0.38, 5), (0.46, 0.58, 4)]), lag=dict(Q=0.05)), 0.6, 'sit', 'stand')
+# It sinks and leans back first, looks where it is going, then comes over its own front paws: the drop is spread over half a second.
+clip('stand-up', act(0.9, [
+    (0, SIT), (0.14, go(SIT, hip=(0, 24, -8), trunk=83.0, round=27.0, hyaw=12.0, hpitch=5.0, look=(2.0, 0.0), Q=0.30)), (0.28, go(SIT, yaw=12.0, hip=(0, 25, -9), trunk=73.0, round=30.0, hyaw=22.0, hpitch=2.0, look=(1.0, 0.0), fl=(18, 22, 35), fr=(-18, 21, 36))),
+    (0.44, go(SIT, yaw=38.0, hip=(0, 28, -14), trunk=48.0, round=34.0, hyaw=28.0, hpitch=0.0, fl=(15, 9, 38), fr=(-15, 7, 40))), (0.60, go(STAND, yaw=66.0, hip=(0, 33, -21), trunk=19.0, round=30.0, hyaw=32.0, hpitch=-3.0, Q=0.42)),
+    (0.74, go(STAND, yaw=85.0, hip=(0, 39, -25), trunk=-4.0, round=19.0, hpitch=-5.0, Q=0.44)), (0.9, STAND)],
+    dict(fr=[(0.16, 0.54, [(0.28, (-18, 21, 36), -8), (0.44, (-15, 7, 40), -18)])], fl=[(0.18, 0.60, [(0.30, (18, 21, 35), -8), (0.46, (15, 8, 39), -18)])], br=[(0.24, 0.38, 5), (0.58, 0.72, 4)], bl=[(0.34, 0.48, 5), (0.66, 0.80, 4)]), lag=dict(Q=0.05)), 0.9, 'sit', 'stand')
 TREAD = dict(fr=[(0.10, 0.24, 5), (0.62, 0.78, 3)], fl=[(0.28, 0.42, 5), (0.66, 0.82, 3)], br=[(0.45, 0.60, 4)], bl=[(0.52, 0.68, 4)])
 clip('lie-down', act(1.0, [(0, STAND), (0.25, go(STAND, hpitch=-7.0, Q=0.42)), (0.55, go(STAND, hip=(0, 31, -26), trunk=6.0, round=22.0, hem=0.7)), (0.8, but(LOAF, hip=(0, 29, -24), fat=1.08)), (1.0, LOAF)], TREAD), 1.0, 'stand', 'loaf')
 clip('loaf-up', act(0.7, [(0, LOAF), (0.18, dict(hpitch=6.0, Q=0.35)), (0.36, go(STAND, hip=(0, 41, -26), trunk=-12.0, round=18.0)), (0.54, go(STAND, hip=(0, 43, -26), hpitch=4.0, Q=0.42)), (0.7, STAND)],
@@ -213,9 +215,9 @@ def curled(**k):
 
 _UNCURL = [
     (0.28, curled(unroll=0.14, ball=0.30, brow=0.22, yaw=50.0, hyaw=42.0, trunk=70.0, round=160.0, hip=(0, 31, -6), hpitch=-8.0, Q=0.85, fl=(14, 19, 31), fr=(-14, 19, 31), bl=(11, 9, 17), br=(-11, 9, 17), ear_l=-50.0, ear_r=-50.0, elbow=0.2)),
-    (0.46, curled(unroll=0.38, ball=0.06, brow=0.08, yaw=52.0, hyaw=40.0, trunk=84.0, round=118.0, hip=(0, 28, -4), hpitch=-2.0, Q=0.76, fl=(18, 29, 41), fr=(-18, 29, 41), bl=(14, 13, 32), br=(-14, 13, 32), bl_p=45.0, br_p=45.0, ear_l=-35.0, ear_r=-35.0, elbow=0.4)),
-    (0.64, curled(unroll=0.66, ball=0.0, yaw=42.0, hyaw=30.0, trunk=93.0, round=66.0, hip=(0, 26, -2), hpitch=6.0, Q=0.68, fl=(26, 39, 38), fr=(-26, 39, 38), bl=(15, 10, 36), br=(-15, 10, 36), bl_p=60.0, br_p=60.0, ear_l=-6.0, ear_r=-6.0, elbow=0.5)),
-    (0.86, curled(unroll=0.95, yaw=14.0, hyaw=8.0, trunk=86.0, round=26.0, hpitch=6.0, Q=0.63, fl=(24, 38, 30), fr=(-24, 38, 30), bl=(15, 1, 22), br=(-15, 1, 22), bl_p=10.0, br_p=10.0, ear_l=6.0, ear_r=6.0, elbow=0.2))]
+    (0.46, curled(unroll=0.38, ball=0.06, brow=0.08, yaw=52.0, hyaw=40.0, trunk=84.0, round=118.0, hip=(0, 28, -4), hpitch=-2.0, Q=0.76, fl=(16, 28, 36), fr=(-16, 28, 36), bl=(14, 13, 32), br=(-14, 13, 32), bl_p=45.0, br_p=45.0, ear_l=-35.0, ear_r=-35.0, elbow=0.4)),
+    (0.64, curled(unroll=0.66, ball=0.0, yaw=42.0, hyaw=30.0, trunk=93.0, round=66.0, hip=(0, 26, -2), hpitch=6.0, Q=0.68, fl=(20, 36, 33), fr=(-20, 36, 33), bl=(15, 10, 36), br=(-15, 10, 36), bl_p=60.0, br_p=60.0, ear_l=-6.0, ear_r=-6.0, elbow=0.5)),
+    (0.86, curled(unroll=0.95, yaw=14.0, hyaw=8.0, trunk=86.0, round=26.0, hpitch=6.0, Q=0.63, fl=(19, 32, 28), fr=(-19, 32, 28), bl=(15, 1, 22), br=(-15, 1, 22), bl_p=10.0, br_p=10.0, ear_l=6.0, ear_r=6.0, elbow=0.2))]
 _OPEN = keyed([
     (0, but(PEEK, unroll=0.0)),
     (0.10, but(PEEK, unroll=0.0, ball=0.72, brow=0.50, fat=0.99, head=(0, 29, 22))),
@@ -234,16 +236,16 @@ def unfurl(t):
 clip('ball-out', unfurl, 1.8, 'peek', 'sit')
 
 # --- a nap in a ball: `ball_up`, as the game calls it. Not shut: the nose tucked in on its tummy, and the face there to see ----------------
-DOZE = but(PEEK, lid_l=1.0, lid_r=1.0, ball=0.62, brow=0.25, head=(0, 27, 25), hpitch=-10.0, hroll=8.0, Q=0.36, yaw=40.0, hyaw=20.0)
+DOZE = but(PEEK, lid_l=1.0, lid_r=1.0, ball=0.62, brow=0.25, head=(0, 27, 25), hpitch=-10.0, hroll=8.0, Q=0.36, yaw=40.0, hyaw=20.0, fat=1.05)
 POSES['doze'] = DOZE
 _curl = but(OPEN4, ball=0.0, brow=0.0, Q=0.35, lid_l=0.6, lid_r=0.6, hpitch=-8.0, ear_l=-10.0, ear_r=-10.0)
 _CLOSED = dict(lid_l=1.0, lid_r=1.0)
-clip('ball_up-in', act(2.0, [
+clip('ball_up-in', act(2.1, [
     (0, SIT), (0.16, go(SIT, hpitch=-3.0, lid_l=0.5, lid_r=0.5)), (0.42, go(SIT, trunk=77.0, round=30.0, hpitch=-14.0, **_CLOSED, Q=0.28, nod=(0, -3, 1))), (0.54, dict(lid_l=0.4, lid_r=0.4, hpitch=-2.0)), (0.66, go(SIT, yaw=8.0, hyaw=6.0, hpitch=1.0, lid_l=0.2, lid_r=0.2)),
-    (0.90, but(_curl, yaw=22.0, hyaw=15.0, trunk=50.0, round=58.0, hip=(0, 25, -11))), (1.10, but(_curl, **_CLOSED, ball=0.22, brow=0.08, round=96.0, trunk=44.0, head=(0, 38, 30), Q=0.45)), (1.32, but(DOZE, ball=0.56, head=(0, 29, 26), hroll=3.0, fat=0.97, Q=0.52)),
-    (1.50, but(DOZE, fat=1.04, hroll=9.0, head=(0, 26, 25))), (1.70, but(DOZE, hroll=5.0, Q=0.46)), (2.0, DOZE)],
-    dict(fl=[(0.66, 1.0, [(0.82, (18, 14, 34), -20)]), (1.0, 1.4, 2)], fr=[(0.70, 1.04, [(0.86, (-18, 14, 36), -20)]), (1.04, 1.4, 2)], bl=[(0.80, 0.94, 3), (1.1, 1.4, 1)], br=[(0.88, 1.02, 3), (1.1, 1.4, 1)]),
-    over=lambda t: dict(lean=3.0 * wave(t, 1.42, 1.86, 1.5))), 2.0, 'sit', 'doze', fps=30)
+    (0.92, but(_curl, yaw=22.0, hyaw=15.0, trunk=50.0, round=58.0, hip=(0, 25, -11))), (1.16, but(_curl, **_CLOSED, ball=0.22, brow=0.08, round=96.0, trunk=44.0, head=(0, 38, 30), Q=0.45)), (1.40, but(DOZE, ball=0.56, head=(0, 29, 26), hroll=3.0, fat=1.04, Q=0.50)),
+    (1.62, but(DOZE, fat=1.07, hroll=9.0, head=(0, 26, 25))), (1.84, but(DOZE, hroll=5.0, Q=0.44)), (2.1, DOZE)],
+    dict(fl=[(0.66, 1.0, [(0.82, (18, 14, 34), -20)]), (1.0, 1.48, 2)], fr=[(0.70, 1.04, [(0.86, (-18, 14, 36), -20)]), (1.04, 1.48, 2)], bl=[(0.80, 0.94, 3), (1.1, 1.48, 1)], br=[(0.88, 1.02, 3), (1.1, 1.48, 1)]),
+    over=lambda t: dict(lean=3.0 * wave(t, 1.52, 1.96, 1.5))), 2.1, 'sit', 'doze', fps=30)
 
 
 def dozing(t):
@@ -255,20 +257,20 @@ def dozing(t):
 clip('ball_up', rest(DOZE, 4.8, dozing), 4.8, 'doze', 'doze', loop=True, fps=10)
 _WAKING = act(0.52, [(0, DOZE), (0.16, but(DOZE, lid_l=0.2)), (0.40, dict(look=(-2.0, 1.0))), (0.52, but(DOZE, lid_l=0.0, lid_r=0.0, hroll=2.0, hpitch=-2.0, ball=0.58, head=(0, 30, 26), look=(0.0, 1.0)))], {})
 _WOKEN = keyed([
-    (0.52, but(_WAKING(0.52), unroll=0.0)), *[(round(t + 0.44, 2), but(k, Q=k['Q'] - 0.12)) for t, k in _UNCURL],
-    (1.52, curled(trunk=86.0, hpitch=15.0, mouth=0.8, **_CLOSED, Q=0.15, ear_l=-18.0, ear_r=-18.0)), (1.72, curled(trunk=86.0, hpitch=15.0, mouth=0.9, **_CLOSED, Q=0.15, ear_l=-18.0, ear_r=-18.0)),
-    (1.88, curled(hpitch=-1.0, lid_l=0.5, lid_r=0.5, Q=0.5)), (2.2, curled())])
+    (0.52, but(_WAKING(0.52), unroll=0.0)), *[(round(0.76 + (t - 0.28) * 1.3, 2), but(k, Q=k['Q'] - 0.12)) for t, k in _UNCURL],
+    (1.76, curled(trunk=86.0, hpitch=15.0, mouth=0.8, **_CLOSED, Q=0.15, ear_l=-18.0, ear_r=-18.0)), (1.96, curled(trunk=86.0, hpitch=15.0, mouth=0.9, **_CLOSED, Q=0.15, ear_l=-18.0, ear_r=-18.0)),
+    (2.12, curled(hpitch=-1.0, lid_l=0.5, lid_r=0.5, Q=0.5)), (2.4, curled())])
 
 
 def waking(t):
     """One eye, the other, and it uncurls as it does from the fright; then a yawn, and its eyes come open slowly."""
-    b = add(_WOKEN(t) if t > 0.52 else _WAKING(t), rattle(1.68)(t))
-    if t > 1.56:
+    b = add(_WOKEN(t) if t > 0.52 else _WAKING(t), rattle(1.92)(t))
+    if t > 1.80:
         b.pop('unroll')
     return b
 
 
-clip('ball_up-out', waking, 2.2, 'doze', 'sit', fps=30)
+clip('ball_up-out', waking, 2.4, 'doze', 'sit', fps=30)
 
 # --- everyday moves -----------------------------------------------------------------------------------------------------------------
 clip('stretch', act(1.9, [

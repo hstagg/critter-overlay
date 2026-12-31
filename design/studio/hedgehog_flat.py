@@ -164,7 +164,7 @@ def model(p, way):
         if k > 0.5 and s.marks:                                             # side on, half a smile: the near half
             pts, *rest = s.marks[-1]
             s.marks[-1] = ([q for q in (pts[:3] if p['yaw'] > 0 else pts[2:])], *rest)
-    if k > 0:                                                               # nor is there a strip of its other cheek past the dip in its brow
+    if k > 0 and len(s.groups['head'].forms) > 1:                           # nor is there a strip of its other cheek past the dip in its brow
         f, m = s.groups['head'].forms[1 if p['yaw'] > 0 else 0], s.record['head'][0]
         f.c, f.r = lerp(f.c, m, 0.6 * k), f.r * (1 - 0.35 * k)
     if way != 'round':                                                      # and of its hind legs there is a foot, not a thigh
