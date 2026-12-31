@@ -102,4 +102,11 @@ func _process(delta: float) -> void:
 		return
 	_since = 0.0
 	if main.settings.value("world.notes") != "off":
-		main.note_when_free(func(): main.toasts.show_pages(pages, main.economy.book, bettered), true)
+		main.note_when_free(func(): _tell(pages, bettered), true)
+
+
+func _tell(pages: Array, bettered: Array) -> void:
+	# It may have waited half an hour for the player to be free: the same again.
+	pages = pages.filter(func(id): return id in main.economy.book_new())
+	if not pages.is_empty() and main.settings.value("world.notes") != "off":
+		main.toasts.show_pages(pages, main.economy.book, bettered)
