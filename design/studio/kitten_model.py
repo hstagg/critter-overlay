@@ -124,7 +124,7 @@ def model(p, kind=None):
             s.limb(n, W(top), W(j), 15, 11.5, part='leg-front', rest=((0, 0, 0), 25))
             s.limb(n, W(j), W(ank), 11.5, 10.5, part='leg-front', rest=((0, 25, 0), 23))
         else:
-            top = hip + Lh @ v3(sd * 24, -8, 4)
+            top = hip + Lh @ v3(sd * (24 + 22 * (p['broad'] - 1)), -8, 4)         # lying down, the haunches spread with the belly
             h = float(ease(p['heel'])) * min(1.0, max(0.0, 1.4 - foot[1] / 20))         # a foot in the air has let go of the ground
             heel = foot + Rp @ (v3(0, 14, -3) * (1 - h) + v3(0, 10, -27) * h)
             j, ank, k = _leg(top, heel - Rp @ v3(0, 14, -3), Rp, 27, 25, (sd * 0.45, 0.15 + 0.9 * h, p['knee']))
@@ -198,9 +198,9 @@ def model(p, kind=None):
         s.group('gem', k=0.8)
         up = R @ rot(0, 40)
         G = H + up @ v3(0, 3, 75)
-        for dx in (-5.6, 5.6):
-            s.egg('gem', G + up @ v3(dx, 3, 0), (5.4, 5.6, 4.5), up, part='gem', rest=((dx, 3, 0), (5.4, 5.6, 4.5)))
-        s.limb('gem', G + up @ v3(0, -2, 0), G + up @ v3(0, -14, 0), 6.6, 1.0, part='gem', rest=((0, -5, 0), 6))
+        for dx in (-4.2, 4.2):
+            s.egg('gem', G + up @ v3(dx, 2.4, 0), (4.6, 4.8, 4.2), up, part='gem', rest=((dx, 3, 0), (4.6, 4.8, 4.2)))
+        s.limb('gem', G + up @ v3(0, -1.6, 0), G + up @ v3(0, -11.5, 0), 5.6, 1.0, part='gem', rest=((0, -5, 0), 6))
     near = lambda q: (K.camera() @ (q - H))[2]                          # what crosses the face is saved again, to lay over a hat
     s.over = [n for n in ('fl', 'fr', 'bl', 'br') if near(feet[n][0]) > 20 and np.hypot(*(K.camera() @ (feet[n][0] - H))[:2]) < 92 and p[n][1] > 24]
     if any(near(q) > 60 and np.hypot(*(K.camera() @ (q - H))[:2]) < 88 for q in bones[4:]):
