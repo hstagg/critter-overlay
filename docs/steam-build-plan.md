@@ -426,7 +426,7 @@ On a PC with both copies:
 | `updates` | The itch copy asks a stand-in GitHub for updates. Then, with its "checked today" mark cleared so any updater would ask, the Steam copy never does, and leaves the itch copy's update notes alone | Pass |
 | `moved` | The Steam copy on the itch copy's saves: all kept, nothing locked | Pass |
 | `startup` | Where the start-with-Windows entry points afterwards (information only) | The Steam copy |
-| `both` | With the itch copy running, starting the Steam copy makes the itch copy save and quit, and the Steam copy starts on its saves. An itch copy started beside the Steam copy leaves, and Settings opens in the Steam copy | (to come) |
+| `both` | With the itch copy running, starting the Steam copy makes the itch copy save and quit, and the Steam copy starts on its saves. An itch copy started beside the Steam copy leaves, and Settings opens in the Steam copy | Pass, on GitHub's machines |
 | `back` | The itch copy again, on the same saves | Pass |
 | `left` | The itch copy is updated to this version and then uninstalled, both while the Steam copy runs: it says the data stays, and every file does; the Steam copy goes on running, keeps its start-up entry and starts again on the same saves | Pass, on GitHub's machines |
 | `own` | With no Steam copy, it asks, and names Steam; at No, the itch copy closes by itself, its entry goes and every file stays | Pass, on GitHub's machines |
