@@ -4,7 +4,18 @@
 # extension_api.json from the Godot that runs the game:
 #   godot --headless --dump-extension-api   (run in native/)
 #   python -m SCons custom_api_file=extension_api.json target=template_debug
+#
+# The DLL carries a mark of the source it was built from. build-v3.ps1 works out
+# the same mark (keep the two alike) and refuses a DLL without it: one built
+# before the last change here.
+import glob
+import hashlib
 import os
+
+mark = hashlib.sha256()
+for name in ["SConstruct"] + sorted(f for f in glob.glob("src/*") if f.endswith((".cpp", ".h"))):
+    with open(name, "rb") as f:
+        mark.update(f.read().replace(b"\r", b""))
 
 env = SConscript(os.environ.get("GODOT_CPP", "../../godot-cpp") + "/SConstruct")
 env.Append(CPPPATH=["src/"])
@@ -13,5 +24,6 @@ if env["platform"] == "windows":
 library = env.SharedLibrary(
     "../godot/bin/critter_native{}{}".format(env["suffix"], env["SHLIBSUFFIX"]),
     source=Glob("src/*.cpp"),
+    CPPDEFINES=list(env.get("CPPDEFINES", [])) + [("CRITTER_NATIVE_SOURCE", '\\"%s\\"' % mark.hexdigest())],
 )
 Default(library)

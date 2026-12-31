@@ -74,7 +74,7 @@ func _initialize() -> void:
 	t = Main.sighting_text("unicorn", "legendary", true, false, false, 1)
 	check(t == ["Legendary", "A Legendary unicorn", "Your first Legendary. Take a moment."], "a Legendary visitor's note reads as it did: %s" % [t])
 	t = Main.sighting_text("rabbit", "rare", false, true, true, 1)
-	check(t[1] == "A Dutch rabbit has arrived" and t[2] == "Your first visitor today. The first is always Rare or better.", "the day's first visitor: %s" % [t])
+	check(t[1] == "A Dutch rabbit has arrived" and t[2] == "The first visitor of each day is always Rare or better.", "the day's first visitor: %s" % [t])
 
 	# Home's labels.
 	var desk := [{"species": "kitten", "tier": "common", "napping": false},
@@ -101,7 +101,7 @@ func _initialize() -> void:
 	check(pages_src.contains("UI.label(Collection.critter_name(sg.species, sg.tier), 14, t.ink, 800)"), "Home's Recent sightings name each critter")
 	var col_src := FileAccess.get_file_as_string("res://gui/collection.gd").replace("\r\n", "\n")
 	check(col_src.contains("var what := critter_name(s.species, s.tier)"), "the Collection's diary does")
-	check(col_src.contains('"Newest: %s, %s." % [a_critter(s.species, s.tier), _when(int(s.t), true)]'), "and its Newest line")
+	check(col_src.contains('"Newest rare find: %s, %s." % [a_critter(s.species, s.tier), _when(int(s.t), true)]'), "and its Newest line")
 	var main_src := FileAccess.get_file_as_string("res://main.gd").replace("\r\n", "\n")
 	check(main_src.contains("var who := Collection.a_critter(h.species, h.tier, h.critter.version)"), "the note for a present names the one that brought it")
 	check(main_src.contains('.get("count", 1), economy.odds, version)'), "and the arrival note is told which one came")

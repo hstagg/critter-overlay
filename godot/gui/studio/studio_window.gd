@@ -452,9 +452,9 @@ func _top() -> Control:
 	v.add_child(_line(false))
 	var h := K.hbox(12)
 	p.add_child(K.margins(h, 14, 0, 10, 0))
-	var back := K.button("My critters", "bq", "", true, back_to_my_critters)
+	var back := K.button("Back", "bq", "", true, back_to_my_critters)
 	back.icon = SI.line("back", 18, c.ink2)
-	back.tooltip_text = "Back to My critters. If you've changed something, it asks first."
+	back.tooltip_text = "Back to Make your own. If you've changed something, it asks first."
 	back.focus_mode = Control.FOCUS_NONE
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(back)
@@ -1417,7 +1417,7 @@ func kept(id: String, send: bool, after: Callable, friend := false) -> void:
 			if send:
 				main.toasts.show_note(icon, "Saved", "%s is on your desk" % critter_name, "A friend came to say hello. It visits with the rest from now on." if friend else "It visits with the rest from now on.")
 			else:
-				main.toasts.show_note(icon, "Saved", "%s is saved" % critter_name, "It's in My critters, and visits with the rest.")
+				main.toasts.show_note(icon, "Saved", "%s is saved" % critter_name, "It's in Make your own, and visits with the rest.")
 	if after.is_valid():
 		after.call()
 

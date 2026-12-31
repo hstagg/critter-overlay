@@ -392,6 +392,17 @@ func _act(p: Pair) -> void:
 			kb.start_behaviour("listen", p.length)
 
 
+func part(h) -> void:
+	# A stroke ends its scene for two, as picking it up does: people stroke one
+	# that sits still, and one sitting with a friend took no notice. A scene
+	# with the dragon plays on, and one asleep is left asleep.
+	if h.critter.mode == "loaf":
+		return
+	for p in active.duplicate():
+		if h in [p.a, p.b] and not DragonPairs.has(p.name):
+			_finish(p)
+
+
 func _finish(p: Pair) -> void:
 	if p.done:
 		return

@@ -60,7 +60,7 @@ const CLOSE := 14.0               # px at zoom 1: near enough to where it was go
 const LOOK := "look_at_cursor"    # not a film: the head turned 7 ways across and 3 up, to pick from
 const CLIMB_RATE := 1.5           # it goes up a wall this much quicker than it was drawn, or a tall screen takes most of a minute
 
-static var size := "2"            # which folder: "1.5" or "2" times real size
+static var size := "2" if DirAccess.dir_exists_absolute("res://art/drawn/kitten/x2") else "1.5"      # which folder, times real size: a build may have one of them
 static var _about := {}           # shape -> clips.json, made ready
 static var _index := {}           # "shape/x2" -> index.json
 static var _files := {}           # "shape/x2/clip" -> {bytes, colours, strips, at, over, used}
@@ -999,6 +999,18 @@ func head_for(x: float, face: int) -> bool:
 	elif cur == pace + "-stop" or cur == pace and _strides_left() <= 0:
 		want_facing = face        # it turns round before it sits down, not up again to do it
 	return false
+
+
+func reach() -> float:
+	# How far from its feet it goes, to either side, while it stops, turns and waits somewhere, a rabbit's step forward
+	# in its stretch included. Sitting it is half as wide as it is stretched out, and the otter was sent aside with
+	# room for that half.
+	var far := 0.0
+	for c in [pace + "-stop", arrive, "turn", "sit-rest", "loaf-rest", "stretch"]:
+		if info.clips.has(c):
+			var b: Rect2 = info.clips[c].box
+			far = maxf(far, maxf(-b.position.x, b.end.x + info.clips[c].way.x))
+	return far * unit()
 
 
 # --- In the hand -------------------------------------------------------------------------------

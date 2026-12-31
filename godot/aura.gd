@@ -15,7 +15,9 @@ extends Node2D
 ##
 ## Made subtler on 7 Oct 2026, when the tiers became four: a Rare or Epic is
 ## a different version of the critter now, so the look carries the rarity
-## and the aura only hints at it.
+## and the aura only hints at it. A Rare's or an Epic's diamonds and stars
+## rise beside it and behind it: they rose across its face, until test
+## players saw a blue one by a kitten's shut eye and thought it was crying.
 ##
 ## Sizes are the canvas's, which drew the window at twice game size: one
 ## canvas px is half a game px, times the critter zoom.
@@ -201,12 +203,33 @@ func _draw() -> void:
 	var alpha := lerpf(_row[3], _row[4], b)
 	var gs: float = _row[2] * lerpf(0.94, 1.04, b) * k
 	draw_texture_rect(_glow, Rect2(centre - Vector2(gs, gs) * 0.5, Vector2(gs, gs)), false, Color(1, 1, 1, alpha))
+	if tier != "legendary":
+		_draw_motes(self)
 
 	if simple:
 		return
 	if _rays > 0.0:
 		_draw_rays()
 	_draw_orbs(self, false)
+
+
+func _draw_motes(on: CanvasItem) -> void:
+	var rise: float = _row[5]
+	var n: int = _row[6]
+	for i in n:
+		var dur := 4.2 * (0.85 + fmod(i * 0.37, 0.4))
+		var p := fposmod(t / dur + float(i) / n, 1.0)
+		var s := 10.0 + (i * 5) % 6
+		var x0 := 105.0 + (i * 71) % 190 + s * 0.5 - 200.0
+		if on == self:   # behind the critter: past its sides, left and right in turn, or it would hide them
+			x0 = (96.0 + (i * 37) % 22) * (1.0 if i % 2 == 1 else -1.0)
+		var y0 := 236.0 + s * 0.5 - 168.0
+		var dx := _keys(p, [[0.0, 0.0], [0.5, 9.0], [1.0, -5.0]])
+		var dy := _keys(p, [[0.0, 0.0], [0.5, -0.5 * rise], [1.0, -rise]])
+		var sc := _keys(p, [[0.0, 0.5], [0.5, 1.0], [1.0, 0.7]])
+		var rot := deg_to_rad(_keys(p, [[0.0, -10.0], [0.5, 8.0], [1.0, -6.0]]))
+		var a := _keys(p, [[0.0, 0.0], [0.18, 1.0], [0.8, 0.9], [1.0, 0.0]])
+		_sprite(on, _mote[i], _at(Vector2(x0 + dx, y0 + dy)), s * sc, rot, a)
 
 
 func _draw_rays() -> void:
@@ -278,20 +301,8 @@ func _draw_orbs(on: CanvasItem, near: bool) -> void:
 # --- In front of the critter ------------------------------------------------------
 
 func _draw_front() -> void:
-	var rise: float = _row[5]
-	var n: int = _row[6]
-	for i in n:
-		var dur := 4.2 * (0.85 + fmod(i * 0.37, 0.4))
-		var p := fposmod(t / dur + float(i) / n, 1.0)
-		var s := 10.0 + (i * 5) % 6
-		var x0 := 105.0 + (i * 71) % 190 + s * 0.5 - 200.0
-		var y0 := 236.0 + s * 0.5 - 168.0
-		var dx := _keys(p, [[0.0, 0.0], [0.5, 9.0], [1.0, -5.0]])
-		var dy := _keys(p, [[0.0, 0.0], [0.5, -0.5 * rise], [1.0, -rise]])
-		var sc := _keys(p, [[0.0, 0.5], [0.5, 1.0], [1.0, 0.7]])
-		var rot := deg_to_rad(_keys(p, [[0.0, -10.0], [0.5, 8.0], [1.0, -6.0]]))
-		var a := _keys(p, [[0.0, 0.0], [0.18, 1.0], [0.8, 0.9], [1.0, 0.0]])
-		_sprite(front, _mote[i], _at(Vector2(x0 + dx, y0 + dy)), s * sc, rot, a)
+	if tier == "legendary":
+		_draw_motes(front)
 
 	var g: int = 0 if simple else _row[7]
 	for i in g:

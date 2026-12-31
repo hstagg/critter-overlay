@@ -24,8 +24,9 @@ from unicorn_r3 import OPTIONS
 K.size(0.44)                                                             # critter_scale in godot/critters/unicorn.gd
 SKULL = v3(56.5, 49.5, 50.5)
 EYES = (25.2, -1.3, 12.0, 14.0)
-MOUTH = [[(-8, -29.4), (-4, -32.2), (0, -33), (4, -32.2), (8, -29.4)]]
-NOSE = [(-1.5, -20.8), (0, -20.6), (1.5, -20.8)]                         # one tiny pink mark near the tip of its snout, and no nostrils
+# Its nose, a soft pink triangle with a shine, close over a small smile: places in units from a point near the tip of its snout (_nose)
+NOSE = [(-4.4, -0.1), (-5.2, 0.9), (-5.5, 1.7), (-5.2, 2.4), (-4.4, 2.8), (-3.1, 3.1), (-1.2, 3.2), (1.2, 3.2), (3.1, 3.1), (4.4, 2.8), (5.2, 2.4), (5.5, 1.7), (5.2, 0.9), (4.4, -0.1), (3.2, -1.3), (2.1, -2.2), (1.1, -2.8), (0.0, -3.0), (-1.1, -2.8), (-2.1, -2.2), (-3.2, -1.3)]
+SMILE = [(x, -3.4 * math.cos(math.pi / 2 * x / 6.2)) for x in np.linspace(-6.2, 6.2, 13)]
 LEGGY = 9.0                                                              # the poses are written for a foal this much shorter in the leg
 BAND, TWIST = 12.5, 330.0                                                # how far apart two locks' streaks start; the length of hair in which a streak goes once round it
 VARIANTS = {'common': '1', 'cotton_candy': '3', 'sky': '5', 'rainbow': '2', 'golden_sun': '7', 'starry_night': '8', 'twilight_neon': '9'}
@@ -269,7 +270,7 @@ def model(p, version=''):
     low, out = -SKULL[1] * 0.53, SKULL[2] * 0.80
     m = ((0, low + 2, out), (15, 13, 24))
     s.egg('head', H + R @ v3(m[0]), m[1], R, part='skull', rest=m)
-    m = ((0, low + 1 - 0.8 * p['mouth'], out + 23), (14.5, 12 + 2.0 * p['mouth'], 12.5))
+    tip_ = m = ((0, low + 1 - 0.8 * p['mouth'], out + 23), (14.5, 12 + 2.0 * p['mouth'], 12.5))
     s.egg('head', H + R @ v3(m[0]), m[1], R, part='muzzle', rest=m)
     hb, hd, tip = ears_and_horn(s, at, R, p)
     # a glint by the horn, facing us
@@ -284,13 +285,9 @@ def model(p, version=''):
     s.record = dict(head=(H, SKULL, R), body=W(mid), feet=feet, bones={'tail': bones},
                     anchors=dict(paw=hooves['fr'][0] + v3(0, 6, 0), mouth=H + R @ v3(0, -26, 75), scruff=W(chest + up2 * 34) - R @ v3(0, 0, 20), tail=bones[-1], horn=hb + hd * 25, tip=tip),
                     neck=(W(chest * 0.5 + v3(p['head']) * 0.5), B @ K.aim(up2), 24), chest=(W(chest) + B @ Lc @ v3(0, -12, 24), B @ Lc, 24), grip=(*hooves['fr'], 9))
-    s.face = K.Face(H, R, SKULL, EYES, mouth=MOUTH, marks=[('#F2A3B3', NOSE, 4.3)], mouth_at=(0.0, -28.0 - 5.0 * p['mouth']), muzzle=38.0, lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
+    s.face = K.Face(H, R, SKULL, EYES, mouth_at=(0.0, -28.0 - 5.0 * p['mouth']), muzzle=38.0, lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
                     mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'], brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']), gone=lambda sd: _hidden(s.face, sd))
-    y, near = s.face.yaw, -1 if s.face.yaw > 0 else 1
-    k = min(1.0, max(0.0, (56 - abs(y)) / 20)) if abs(y) < 118 else 1.0      # side-on, its smile slides round to the near side, or it ends in a hook, and its nose to the tip
-    if k < 1:
-        s.face.marks = [(c, [(u - near * 5.5 * (1 - k), v + 0.8 * (1 - k)) for u, v in q], w) for c, q, w in s.face.marks]
-        s.face.mouth = [[(a * (0.62 + 0.38 * k) + near * 7.0 * (1 - k), b + 1.0 - k) for a, b in q] for q in s.face.mouth]
+    s.face.snout, s.face.gape, s.face.lick, s.face.mouth_open, s.face.tongue = tip_, p['mouth'], p['tongue'], 0.0, 0.0      # _nose paints its mouth and tongue too
     return s
 
 
@@ -307,8 +304,59 @@ def _hidden(f, sd):
     return 46 < abs(f.yaw) < 118 and sd == (1 if f.yaw > 0 else -1)
 
 
+def _nose(cv, f, look, head):
+    """Its nose and smile, painted on the end of the snout itself, so that they stay on it however it turns. Side-on they slide round to our side."""
+    C, near = K.camera(), -1 if f.yaw > 0 else 1
+    t = float(K.ease(min(1.0, max(0.0, (abs(f.yaw) - 14) / 44))))
+    c, r = v3(f.snout[0]), np.array(f.snout[1], float)
+    def on(az, el):                                                      # a place on the snout, by its angles: where it is on the page, and how far it faces us
+        a, e = math.radians(az), math.radians(el)
+        d = v3(math.sin(a) * math.cos(e), math.sin(e), math.cos(a) * math.cos(e))
+        return (C @ (f.c + f.R @ (c + r * d)))[:2], (C @ (f.R @ unit(d / r)))[2]
+    az, el = near * 30 * t, 38 - 11 * t
+    q, n = on(az, el)
+    wide = float(np.hypot(*(on(az + 8, el)[0] - q))) / (r[0] * math.radians(8) * math.cos(math.radians(el)))
+    up = (C @ f.R[:, 1])[:2]
+    up = up / max(1e-6, np.hypot(*up))
+    across = np.array([up[1], -up[0]]) * max(0.45, min(1.0, wide))
+    if n > -0.35:
+        cv.fill([q + across * x + up * y for x, y in NOSE], '#E5718F', only=head)
+        cv.fill([q + across * (1.5 * math.cos(a) - 2.0) + up * (0.8 * math.sin(a) + 1.4) for a in np.linspace(0, 2 * math.pi, 15)[:-1]], '#FFFFFF', only=head)
+    if f.lick > 0.04 and f.gape < 0.3:                                   # licking: out past its lip, under its nose, with its mouth shut (a laugh has a tongue of its own)
+        a, b = math.radians(-22), f.lick
+        root = C @ (f.c + f.R @ (c + r * v3(0, math.sin(a), math.cos(a))))
+        out = (C @ f.R[:, 2])[:2]
+        shape = K.curve([root[:2] + out * x + up * y for x, y in ((-5, 4), (6 * b, 5), (14 * b, 3 + 3 * b), (16.5 * b, 0), (13 * b, -4.5), (5 * b, -6), (-5, -4))])
+        cv.fill(shape, '#F08C8C', z=root[2] + 14)
+        cv.stroke(shape, 2.4, look.ink, z=root[2] + 14)
+        f.gape = 0.0
+    if f.gape <= 0.04:
+        line = [on(near * 44 * t + math.degrees(x / r[0]), -4 * t + math.degrees(y / r[1])) for x, y in K.curve(SMILE)]
+        line = [p for p, n in line if n > -0.05]
+        if len(line) > 1:
+            cv.stroke(line, 3.0, look.ink, only=head)
+        return
+    o, g = f.gape, f.grin                                                # the kit's open mouth, but side-on it opens where the smile is, not on the edge of its lip
+    m, ring, tongue = on(near * 44, -14)[0], [], []
+    for a in np.linspace(0, 2 * math.pi, 25)[:-1]:
+        x, y = math.cos(a), math.sin(a)
+        low = -2.5 * y * y if y > 0 else (5 + 12 * o) * y
+        ring.append((11 * (0.55 + 0.45 * o) * x * (1 - g) + (9 + 6 * o) * x * g, (-6 * o + (3 + 11 * o) * y) * (1 - g) + (4.5 + low) * g))
+        tongue.append((7 * (0.5 + 0.5 * o) * x * (1 - g) + (4 + 6 * o) * x * g, (-6 * o - 4 - 5 * o + (1 + 4 * o) * y) * (1 - g) + (2.5 - 7.2 * o + (2 + 4.8 * o) * y) * g))
+    def put(shape):
+        front = [(C @ f.spot(f.mouth_at[0] + x, f.mouth_at[1] + y)[0])[:2] for x, y in shape]
+        return np.array([p + (m + across * 0.62 * x + up * 0.62 * y - p) * t for p, (x, y) in zip(front, shape)])
+    ring = put(ring)
+    cv.fill(ring, '#8C3F45', only=head)
+    cv.fill(put(tongue), '#F08C8C', only=head)
+    cv.stroke(np.vstack([ring, ring[:1]]), 2.6, look.ink, only=head)
+
+
 def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     """Tall and dark, a lit iris in its upper half, a small star among the shines, three lashes at the outer corner."""
+    if f.snout:                                                          # once a picture, with the first eye
+        _nose(cv, f, look, head)
+        f.snout = None
     if wd < 0.24 or _hidden(f, sd):                                      # nearly edge on: gone, not a row of dashes
         return
     w = cv.window(q[0] - 40, q[1] - 40, q[0] + 40, q[1] + 40)
