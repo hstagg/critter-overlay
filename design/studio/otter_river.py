@@ -264,11 +264,11 @@ def _trip(t):
         t, x = t - T, x + clip.path(T)[0]
 
 
-_reach = but(STAND, chest=(0, 38, 38), head=(0, 54, 74), hpitch=-14.0, look=(2.0, -1.5))
-_grab = keyed([(0, STAND), (0.32, _reach), (0.46, but(_reach, head=(0, 52, 75))), (0.80, STAND)])
-_set = but(_reach, head=(0, 66, 74))                                          # not so far as for the picking up: what it holds is under its chin
-_lay = keyed([(0, STAND), (0.32, _set), (0.42, _set), (0.55, but(_reach, chest=(0, 41, 36), head=(0, 68, 70), hpitch=-8.0))])
-_dug = but(_reach, chest=(0, 41, 36), head=(0, 68, 70), hpitch=-8.0)
+_reach = but(STAND, chest=(0, 39, 38), head=(0, 62, 74), hpitch=-12.0, look=(2.0, -1.5))
+_grab = keyed([(0, STAND), (0.32, _reach), (0.46, but(_reach, head=(0, 69, 75))), (0.80, STAND)])
+_set = but(_reach, head=(0, 80, 74))                                          # not so far as for the picking up: what it holds is under its chin
+_dug = but(_reach, chest=(0, 41, 36), head=(0, 76, 70), hpitch=-8.0)
+_lay = keyed([(0, STAND), (0.32, _set), (0.42, _set), (0.55, _dug)])
 
 
 def _dig(t, end=STAND):
@@ -372,9 +372,10 @@ def heap(t):
             q, land = t - DROP0 - 0.020 * i, 0.30
             if q <= 0:
                 continue
-            y = 270 * (1 - (q / land) ** 2) if q < land else 5.0 * max(0.0, 4 * ((q - land) / 0.13) * (1 - (q - land) / 0.13)) if q < land + 0.13 else 0.0
+            y = 270 * (1 - 0.4 * q / land - 0.6 * (q / land) ** 2) if q < land else 5.0 * max(0.0, 4 * ((q - land) / 0.13) * (1 - (q - land) / 0.13)) if q < land + 0.13 else 0.0
             tip = 0.5 * (1 - min(1.0, q / land))
-            rows.append((m + v3(HEAP, y, 0), v3(d[0], d[1] + d[0] * tip * (-1) ** i, d[2]), KIND[i], True, i))
+            grown = min(1.0, 0.25 + q / 0.10)                                # out of nothing, and not all at once
+            rows.append((m + v3(HEAP, y, 0), v3(d[0], d[1] + d[0] * tip * (-1) ** i, d[2]) * grown, KIND[i], True, i))
         return rows
     if t < LAID + PUT:
         return rows

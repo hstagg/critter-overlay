@@ -743,6 +743,7 @@ both sides, sits up in it and sinks into it.
 - They stay in front of its nose from the floor to its mouth and back, and hang under the nose while it walks.
 - A stick moves only when a paw sweeps it, and the paws are drawn over the sticks. Dark sticks on brown fur vanish: a good half are straw.
 - The front rim is low where its chin lies, so the sleeping face shows.
+- The heap never comes up to its eyes, not where it takes it up and not where it lays it down.
 
 ## 7. Checks before anyone looks
 

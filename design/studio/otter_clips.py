@@ -370,7 +370,7 @@ clip('groom', move(4.3, [
     lag=dict(tail=0.08), own=HANDS, over=both(rubbing, lambda t: dict(hyaw=12 * wave(t, 3.32, 4.06, 2)))), 4.3, 'sit', 'sit')      # a shake at the end, slow enough to read as one
 
 # --- the belly slide: a run at it, flop, a long glide with its eyes shut, and up ----------------------------------------------------------------
-GATHER = lope(0)
+GATHER = but(lope(0), hip=(0, 56, -33), belly=14.0)                        # its back not so high as in the run: scraps of its bib showed over its legs
 POSES['gather'] = GATHER
 SLIDE = but(_STAND, hip=(0, 32, -62), hip_p=-2.0, chest=(0, 32, 52), chest_p=6.0, belly=0.0, fat=1.03, head=(0, 60, 86), hyaw=32.0, hpitch=8.0, fl=(31, 13, 8), fr=(-31, 13, 8), fl_p=-78.0, fr_p=-78.0, fl_w=20.0, fr_w=20.0,
             bl=(20, 15, -112), br=(-20, 15, -112), bl_p=-160.0, br_p=-160.0, tail=(4, 10, 16, 34), tail_w=(0, 0, 0, 0), happy=1.0, lid_l=1.0, lid_r=1.0, ear_l=14.0, ear_r=14.0)
@@ -385,7 +385,7 @@ def paddling(t):
                 bl=(0, 8 * max(0.0, sin(a)), 0), br=(0, 8 * max(0.0, -sin(a)), 0), head=(0, 1.2 * sin(2 * a), 0))
 
 
-FAST = speeds((0, LOPE_SPEED), (0.10, 330), (0.20, 330), (0.45, 200))      # a push, and down to the glide
+FAST = speeds((0, LOPE_SPEED), (0.10, 330), (0.20, 330), (0.45, 270))      # a push, and off it glides, slower and slower
 
 
 def pushing(p, t):
@@ -413,8 +413,9 @@ def swum(p, much=1.0):
 
 
 clip('slide-in', lambda t: swum(pushing(_dive(t), t), float(K.ease((t - 0.09) / 0.07))), 0.45, 'gather', 'slide', path=FAST)
-clip('slide', rest(SLIDE, paddling), 0.8, 'slide', 'slide', loop=True, path=lambda t: (200.0 * t, 0.0))
-EASE = speeds((0, 200), (0.40, 70), (0.55, 70), (0.75, SPEED))             # it is walking as soon as it is up
+clip('slide', rest(SLIDE, paddling), 0.8, 'slide', 'slide', path=speeds((0, 270), (0.8, 200)))
+clip('slide-slow', rest(SLIDE, paddling), 0.8, 'slide', 'slide', path=speeds((0, 200), (0.8, 130)))
+EASE = speeds((0, 130), (0.40, 70), (0.55, 70), (0.75, SPEED))             # it is walking as soon as it is up
 _rise = move(0.75, [
     (0, SLIDE), (0.12, dict(lid_l=0.0, lid_r=0.0, head=(0, 74, 82), hpitch=10.0, ear_l=0.0, ear_r=0.0, chest=(0, 36, 51), fl=(24, 22, 44), fr=(-24, 14, 60), fl_p=-10.0, fr_p=0.0, fl_w=0.0, fr_w=0.0)),
     (0.30, but(_STAND, hip=(0, 38, -50), hip_p=-10.0, chest=(0, 47, 36), chest_p=8.0, belly=10.0, head=(0, 92, 64), hpitch=8.0, fl=(19, 0, 62), fr=(-19, 0, 46), bl=(22, 0, -54), br=(-22, 0, -46), tail=(-6, 4, 14, 40))),
@@ -441,7 +442,7 @@ BOW = but(STAND, hip=(2, 55, -43), hip_p=-14.0, hip_w=0.0, chest=(0, 30, 42), ch
 TRAIL = but(STAND, hip=(0, 44, -28), hip_p=8.0, hip_w=0.0, chest=(0, 58, 48), chest_p=18.0, chest_w=0.0, head=(0, 106, 78), hpitch=17.0, fl=(17, 0, 46), fr=(-17, 0, 62), tail=(-22, -10, 6, 30), tail_w=(0, 0, 0, 0))
 WALL = but(STAND, off=200.0, hip=(0, 48, 12), hip_p=84.0, hip_w=0.0, chest=(0, 114, 8), chest_p=80.0, chest_w=0.0, belly=0.0, fat=0.97, lean=0.0, head=(0, 168, 2), hyaw=36.0, hpitch=10.0, hroll=0.0,
            fl=(17, 146, 58), fr=(-17, 128, 58), fl_p=90.0, fr_p=90.0, bl=(19, 16, 56), br=(-19, 32, 56), bl_p=90.0, br_p=90.0, tail=(-72, -80, -64, -16), tail_w=(0, 0, 0, 0))
-ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, TRAIL, WALL, stretch=2.5, hop=0.95)
+ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, TRAIL, WALL, stretch=2.5, hop=0.95, wall_in=49.0)
 
 
 # --- bought moves: it rolls its paws and points, it swims through the air, it jumps for joy ------------------------------------------------

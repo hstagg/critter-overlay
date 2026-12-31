@@ -14,7 +14,7 @@ const ALWAYS := {"": ["pool", "spray", "nest"]}
 const ROOM := {"dive": 410.0, "nest": 330.0}     # units in front of it that they take, of the screen or of what it stands on
 const IN_NEST := ["settle", "nap", "wake"]        # it is still in it in these
 const SPEEDS := {"march": 1.0}       # upright, with the toy sword
-const SLIDE := ["lope-in", "slide-in", "slide", "slide", "slide-out"]
+const SLIDE := ["lope-in", "slide-in", "slide", "slide-slow", "slide-out"]
 
 var slide_in := 4.0               # s of walking before the next one
 var rolls := 0
