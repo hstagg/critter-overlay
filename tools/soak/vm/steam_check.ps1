@@ -43,9 +43,13 @@
 #   startup INFO: where the Windows start-up entry points once the Steam
 #           copy has run (it was the itch copy's): the last copy run takes
 #           it (main.gd _heal_startup), which docs/steam-build-plan.md weighs
-#   both    the itch copy running, the Steam copy refuses to start beside it
-#           and opens Settings in the itch copy: one copy at a time, whichever
-#           it is (the shared mutex CritterOverlay.v3)
+#   both    the itch copy running, the Steam copy is started: the itch copy
+#           saves and quits by itself (ended by force, it would leave its mark
+#           and the Steam copy would offer a crash report), then the Steam
+#           copy starts on its saves, with a log of its own. Then the itch
+#           copy is started beside it: that one leaves, and Settings opens in
+#           the Steam copy. One copy at a time, either way round (the shared
+#           mutex CritterOverlay.v3; main.gd, second_launch.gd take_over)
 #   back    after a full quit, the itch copy starts again on the same saves
 #   left    this version's itch copy, on the same PC, is uninstalled while the
 #           Steam copy runs: it doesn't ask about the data, says that it stays
@@ -475,14 +479,29 @@ try {
     Start-Copy $itch
     $null = Started
     $first = Running | Select-Object -First 1
-    $wide = if ($first) { [SteamWin]::Wide([uint32]$first.Id, 600) } else { 0 }
+    $null = $first.Handle
+    $pressed = Get-Date
     $p = Start-Process $steamExe -WorkingDirectory (Split-Path $steamExe) -PassThru
     $null = $p.Handle
-    $gone = $p.WaitForExit(20000)
-    if (-not $gone) { $p.Kill() }
-    $opened = $first -and (Wait-Until { [SteamWin]::Wide([uint32]$first.Id, 600) -gt $wide } 10)
+    $null = $first.WaitForExit(20000)
+    $took = [math]::Round(((Get-Date) - $pressed).TotalSeconds, 1)
+    $saved = (Get-Item "$data\economy.json").LastWriteTime -gt $pressed
+    $start = Started
+    $over = Log-Line "TAKE OVER"
+    $crash = Log-Line "REPORT the last run"
+    $kept = Data-Kept
     $only = Running
-    Say "both" ($gone -and $opened -and $only.Count -eq 1 -and $only[0].Path -eq $itch) "the itch copy running, the Steam copy $(if ($gone) { 'exited' } else { 'stayed' }) and Settings $(if ($opened) { 'opened' } else { 'did not open' }) in the itch copy; running: $($only.Count) $(if ($only) { $only[0].Path })"
+    $s = [IO.File]::Open($log, "Open", "Read", "ReadWrite"); $bytes = New-Object byte[] $s.Length; $null = $s.Read($bytes, 0, $bytes.Length); $s.Close()
+    $clean = $bytes.Length -gt 0 -and $bytes -notcontains 0
+    $ok = $first.HasExited -and $saved -and $over -like "*saved and quit" -and $crash -eq "" -and $start.Contains("Steam build") -and $start.EndsWith("save loaded") -and $kept -eq "" -and $clean -and $only.Count -eq 1 -and $only[0].Id -eq $p.Id
+    # The other way round.
+    $wide = [SteamWin]::Wide([uint32]$p.Id, 600)
+    $q = Start-Process $itch -WorkingDirectory (Split-Path $itch) -PassThru
+    $null = $q.Handle
+    $left = $q.WaitForExit(20000)
+    if (-not $left) { $q.Kill() }
+    $opened = Wait-Until { [SteamWin]::Wide([uint32]$p.Id, 600) -gt $wide } 10
+    Say "both" ($ok -and $left -and $opened -and -not $p.HasExited) "the itch copy running, the Steam copy started: the itch copy was gone after $took s, its save written: $saved, crash mark: $(if ($crash) { $crash } else { 'none' }); the Steam copy: $(if ($start) { $start.Substring(0, [Math]::Min(45, $start.Length)) + ' ... ' + $start.Substring($start.LastIndexOf('|') + 2) } else { 'no START line' }), the data $(if ($kept -eq '') { 'kept' } else { $kept }), its log its own: $clean; running: $($only.Count) $(if ($only) { $only[0].Path }); then the itch copy, started beside it, $(if ($left) { 'left' } else { 'stayed' }) and Settings $(if ($opened) { 'opened' } else { 'did not open' }) in the Steam copy"
     $null = Ask-ToClose
     $null = Wait-Until { (Running).Count -eq 0 } 20
     Stop-App
