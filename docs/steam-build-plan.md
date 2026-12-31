@@ -371,22 +371,25 @@ On a PC with both copies:
 - **Start with Windows starts the game directly** (2.5). The last copy run
   takes over the entry, so after the Steam copy runs once, Windows starts the
   Steam copy.
-- **Uninstalling the itch copy afterwards reaches into the Steam copy.** The
-  itch uninstaller was written when there was only one copy of the game:
-  - It closes any running copy of the game, the Steam one too.
-  - It removes the start-with-Windows entry even when that is now the Steam
-    copy's. The Steam copy then no longer starts with Windows, and says
-    nothing. The VM check saw both. The saves were kept.
-  - **It can delete the Steam copy's progress.** It asks whether to delete the
-    Collection, berries, clothes and settings, and doesn't say that the Steam
-    copy uses the same ones. Yes deletes them for both. The answer is No
-    unless they change it. Of everything in this list, only this loses
-    progress.
+- **Uninstalling an older itch copy reaches into the Steam copy.** Fixed in
+  3.7 (the developer's go, 31 December). Before that, the itch uninstaller
+  closed any running copy, removed the start-with-Windows entry whoever's it
+  was, and a Yes to deleting the data deleted the Steam copy's progress too,
+  without saying so. Now:
+  - The Steam copy leaves a small file, `steam-copy.txt`, beside the saves at
+    each start. Where it is, the itch uninstaller deletes nothing and doesn't
+    ask: it says that everything stays because the Steam copy uses it. That
+    holds after the Steam copy is uninstalled too, since Steam leaves the
+    saves for a reinstall.
+  - On a PC without that file, the question says that every copy on the PC
+    shares the data. It doesn't name Steam: whoever sees it has no copy from
+    there.
+  - It closes the game and removes the entry only when they are its own.
 
-  **Proposed, not built:** the uninstaller closes the game and removes the
-  entry only when they are its own, and its question says the Steam copy uses
-  the same data. It is the other copies' installer, so it needs the
-  developer's go, and it helps only players who have the release it ships in.
+  **What this can't reach:** an itch copy of 3.6.0 or older keeps its old
+  uninstaller until it updates, and a Yes there still deletes everything but
+  the Founder mark and the codes. A Steam demo would have to leave the same
+  file.
 - **Two copies on different versions.** If one copy is newer and its release
   changed how saves are written, the older one plays without saving rather
   than damage them. So Steam should be set live on the day the other copies
@@ -407,7 +410,9 @@ On a PC with both copies:
 - **The whole test suite** runs on GitHub on every push to the pull request.
 - **The GitHub check** that the itch build carries no Admin page now checks
   the Steam build too.
-- **On the test VM,** `tools\soak\vm\steam_check.ps1` runs the rows below.
+- **On the test VM,** `tools\soak\vm\steam_check.ps1` runs the rows below. All
+  of them, with the changes of 31 December, last passed on GitHub's own Windows
+  machines (Server 2022 and 2025), where the script can run too.
 
 | Row | What it shows | Result |
 |---|---|---|
@@ -421,7 +426,8 @@ On a PC with both copies:
 | `startup` | Where the start-with-Windows entry points afterwards (information only) | The Steam copy |
 | `both` | With the itch copy running, the Steam copy won't start beside it | Pass |
 | `back` | The itch copy again, on the same saves | Pass |
-| `left` | The itch copy is uninstalled while the Steam copy runs; the Steam copy starts again on the same saves | Pass; see 3.4 for what the uninstaller took with it |
+| `left` | The itch copy is updated to this version and then uninstalled, both while the Steam copy runs: it says the data stays, and every file does; the Steam copy goes on running, keeps its start-up entry and starts again on the same saves | Pass, on GitHub's machines |
+| `own` | With no Steam copy, it asks, says that every copy shares the data, and doesn't name Steam; at No, the itch copy closes by itself, its entry goes and every file stays | Pass, on GitHub's machines |
 | `scripts` | No script error in the Steam folder's own files, run by an engine that reports them (added 28 December) | Pass |
 | `tour` | The settings tour on the Steam copy, with pictures | Pass: 21 windows on the screen as drawn |
 
@@ -672,7 +678,7 @@ says how to try it before the app exists.
 | Who | What |
 |---|---|
 | Valve | The app exists; the reviews. |
-| The developer | Section 2: 2.1 now, 2.3 to 2.5 by mid-January. Sending the game's page to Valve and checking the fest's opt-in. Creating the demo, the DLC and the builder account in Steamworks. The overlay test on a real PC (4.6). Sending the codes question to Valve (2.1). A yes or no to the two proposals in 3.4: the itch uninstaller, and the Steam copy taking over from a running itch copy. |
+| The developer | Section 2: 2.1 now, 2.3 to 2.5 by mid-January. Sending the game's page to Valve and checking the fest's opt-in. Creating the demo, the DLC and the builder account in Steamworks. The overlay test on a real PC (4.6). Sending the codes question to Valve (2.1). |
 | Claude, now | Keep stage 1 merged up with 3.6 as it moves. The demo build, once 2.1 is decided. A draft of the codes question and the Steamworks settings checklist. The upload scripts (`tools/steam/`), without any login. |
 | Claude, after 2.3 | GodotSteam in the Steam copies: fetched and fixed to one release, the ownership check, the packs as DLC, and later the book's milestones. |
 
@@ -683,7 +689,8 @@ says how to try it before the app exists.
 | Piece | What it does |
 |---|---|
 | `godot/export_presets.cfg`, preset "Windows Steam" | The player preset's filters and exe options exactly, plus the feature tag `steam`. Exports to `build-steam/`. `release.ps1`'s version bump covers it (it bumps every `file_version`). |
-| `godot/edition.gd` (from the split) | `steam` makes `which()` "full"; `founder` is decided as for any copy. |
+| `godot/edition.gd` (from the split) | `steam` makes `which()` "full"; `founder` is decided as for any copy. `mark_steam()` leaves `steam-copy.txt` beside the saves (called by `main.gd` `_decide_edition`, on the player's own saves only). |
+| `installer/installer-v3.iss` | `SteamPlaysHere()`: with that file there, the itch uninstaller deletes nothing. `OwnCopyRuns()`: it closes the game only when the copy it removes is the one running (its exe can't be opened for writing). |
 | `godot/updater.gd` | `var steam := OS.has_feature("steam")`. Under it `_ready`, `on_launch`, `check`, `_after_check`, `one_click`, `install` and `_save` do nothing, so `update.json` (the itch copy's) is never read or written. |
 | `godot/gui/settings_pages.gd` `_update_rows()` | `u.get("steam") == true` gives the one Steam row (`get()`, as for other optional parts, so stub updaters in tests still work). |
 | `godot/gui/settings_pages.gd` `privacy()` | The Privacy text; the Steam build's leaves out the daily GitHub check. |
@@ -691,7 +698,7 @@ says how to try it before the app exists.
 | `godot/admin.gd`, `godot/gui/admin_page.gd` | Audit row `steam_build`; its Run sets `updater.steam`, stops a download, opens Settings > App. |
 | `build-v3.ps1 -Steam` | Native DLL, export, rcedit, then the folder: `CritterOverlay.exe`, `critter_native.windows.template_release.x86_64.dll`, `THIRD-PARTY-NOTICES.txt`. Refuses any other file, Admin markers in the exe, or a ProductVersion other than `X.0`. Can't be combined with `-Admin`. No Inno Setup needed. |
 | `.github/workflows/tests.yml` | The pack check loops over "Windows Desktop" and "Windows Steam". |
-| `godot/steam_build_test.gd` | 46 checks, below. |
+| `godot/steam_build_test.gd` | 56 checks, below. |
 | `tools/soak/vm/steam_check.ps1` | The VM rows. |
 
 The native DLL's C++ runtime is linked statically (`native/README.md`), so no
@@ -709,6 +716,8 @@ Visual C++ redistributable is needed. The single-instance mutex
   custom user dir is on and named "Critter Overlay".
 - **Edition:** with `steam` and no saves, full and `founder == false` in
   `edition.json`; without it, free; with `steam` and an old save, Founder.
+- **The mark:** the Steam copy leaves it once, and the installer script looks
+  for it in that folder by that name.
 - **Updater:** on a temp folder with a planted `update.json` (a pending
   3.6.0 → 9.9.9 update) and an old installer, and a TCP server standing in
   for GitHub:
@@ -729,8 +738,8 @@ It runs on the VM as `tester` through `vm-run.ps1`, from a kit folder
 holding:
 
 - `steam\` (the three files);
-- the previous release's installer;
-- the script itself.
+- the previous release's installer, and this version's;
+- the script itself and `reporting_copy.ps1`.
 
 Arguments: `-Version`, `-From`, `-Tour`.
 
@@ -751,9 +760,8 @@ How it works:
 - The fresh PC's `quit` row also checks that no `updates` folder exists,
   which any updater without the switch makes on every start.
 
-- The `left` row runs the itch copy's own uninstaller silently while the
-  Steam copy runs, and records what it did to that copy and to the
-  start-with-Windows entry.
+- The `left` and `own` rows let the itch copy's uninstaller show its message,
+  read it, and press its button. The rest of the uninstall is silent.
 - It uninstalls and clears everything at the end, also after an error.
 
 Results go to `results.txt`; the last line is `STEAM CHECK PASS` or

@@ -968,6 +968,8 @@ func _decide_edition() -> void:
 	if edition.path == "user://edition.json":
 		edition.decide(["user://settings.json", esave, "user://codes.json"], ["user://custom", Customs.v2_dir()],
 			not _v2_settings().is_empty() or FileAccess.file_exists(_v2_file()), VERSION)   # damaged too, as with v3's
+		if edition.steam:
+			Edition.mark_steam()
 	else:
 		var saves := [esave, _beside(esave, "codes")]
 		if settings_path != "":

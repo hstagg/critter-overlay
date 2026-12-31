@@ -255,18 +255,55 @@ begin
     ExecAsOriginalUser(Path, '', '', SW_SHOWNORMAL, ewNoWait, Code);
 end;
 
+// The Steam copy (build-v3.ps1 -Steam) has no installer. It can be on the same
+// PC, plays on the same saves and uses the same start-up entry, so an uninstall
+// here leaves the game, the saves and the entry alone where they are its own.
+//
+// It leaves this file beside the saves (edition.gd STEAM_MARK). They are then
+// its progress too, and stay. Also when it is no longer installed: Steam
+// leaves them for a reinstall, as we do.
+function SteamPlaysHere(): Boolean;
+begin
+  Result := FileExists(ExpandConstant('{userappdata}\Critter Overlay\steam-copy.txt'));
+end;
+
+// Whether the copy being uninstalled is the one that runs. Only one copy does
+// at a time, and Windows lets nobody write to the exe of a running one.
+function OwnCopyRuns(): Boolean;
+var
+  Exe: String;
+begin
+  Result := False;
+  Exe := ExpandConstant('{app}\{#MyAppExeName}');
+  if FileExists(Exe) then
+  try
+    TFileStream.Create(Exe, fmOpenReadWrite or fmShareDenyNone).Free;
+  except
+    Result := True;
+  end;
+end;
+
+// The question doesn't name Steam: whoever sees it has no copy from there.
 function InitializeUninstall(): Boolean;
 begin
   // Suppressible, so a silent uninstall (/SUPPRESSMSGBOXES) keeps the data
   // instead of stopping to ask.
-  ShouldDeleteAppData := SuppressibleMsgBox(
-    'Do you also want to delete your critters'' Collection, berries, clothes and settings?' + #13#10 +
-    'YES - remove them for good.' + #13#10 +
-    'NO  - keep them, so a reinstall picks up where you left off.' + #13#10 +
-    'The full edition, if you have it, and any codes are kept either way.' + #13#10 +
-    'The default is NO.',
-    mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
-  CloseRunning('CritterOverlay.v3', 'Critter Overlay', 5000);
+  if SteamPlaysHere() then
+    SuppressibleMsgBox(
+      'Your critters'' Collection, berries, clothes and settings stay on this PC, because Critter Overlay from Steam uses the same ones.' + #13#10 + #13#10 +
+      'Only the copy from itch.io is removed.',
+      mbInformation, MB_OK, IDOK)
+  else
+    ShouldDeleteAppData := SuppressibleMsgBox(
+      'Do you also want to delete your critters'' Collection, berries, clothes and settings?' + #13#10 +
+      'Every copy of Critter Overlay on this PC shares them.' + #13#10 + #13#10 +
+      'YES - remove them for good.' + #13#10 +
+      'NO  - keep them, so a reinstall picks up where you left off.' + #13#10 +
+      'The full edition, if you have it, and any codes are kept either way.' + #13#10 +
+      'The default is NO.',
+      mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
+  if OwnCopyRuns() then
+    CloseRunning('CritterOverlay.v3', 'Critter Overlay', 5000);
   CloseRunning('CritterOverlayMutex_v1', 'Critter Overlay v2.0', 3000);
   Result := True;
 end;
@@ -292,11 +329,16 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  Dir: String;
+  Dir, Command: String;
 begin
-  if CurUninstallStep = usUninstall then
+  // Start with Windows, where the entry starts this copy: the last copy to run
+  // takes it over (main.gd _heal_startup).
+  if (CurUninstallStep = usUninstall)
+    and RegQueryStringValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'CritterOverlay', Command)
+    and (Pos(Lowercase(ExpandConstant('{app}\')), Lowercase(Command)) > 0) then
     RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'CritterOverlay');
-  if (CurUninstallStep = usPostUninstall) and ShouldDeleteAppData then
+  // Looked for again: the Steam copy may have started since the question.
+  if (CurUninstallStep = usPostUninstall) and ShouldDeleteAppData and not SteamPlaysHere() then
   begin
     // v3's data, then v2.0's
     DeleteData(ExpandConstant('{userappdata}\Critter Overlay'));
