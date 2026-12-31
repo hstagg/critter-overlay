@@ -270,6 +270,24 @@ begin
   end;
 end;
 
+// Whether the copy in {app} is the one that runs: the Steam copy (build-v3.ps1
+// -Steam) has the same mutex and the same exe name, and neither an update nor an
+// uninstall here is to close it. Only one copy runs at a time, and Windows lets
+// nobody write to the exe of a running one.
+function OwnCopyRuns(): Boolean;
+var
+  Exe: String;
+begin
+  Result := False;
+  Exe := ExpandConstant('{app}\{#MyAppExeName}');
+  if FileExists(Exe) then
+  try
+    TFileStream.Create(Exe, fmOpenReadWrite or fmShareDenyNone).Free;
+  except
+    Result := True;
+  end;
+end;
+
 // The new game takes over from the old. Until here nothing of the old one has
 // been touched.
 procedure ReplaceOld();
@@ -307,7 +325,8 @@ begin
       RaiseException('Could not put the new version in place.');
     if Tries > 1 then
       Sleep(500);
-    CloseRunning('CritterOverlay.v3', 'Critter Overlay', 5000);
+    if OwnCopyRuns() then
+      CloseRunning('CritterOverlay.v3', 'Critter Overlay', 5000);
     Done := Swap(Names, Tries <= 10);
   end;
   RemoveDir(ExpandConstant('{app}\new'));
@@ -357,22 +376,6 @@ end;
 function SteamPlaysHere(): Boolean;
 begin
   Result := FileExists(ExpandConstant('{userappdata}\Critter Overlay\steam-copy.txt'));
-end;
-
-// Whether the copy being uninstalled is the one that runs. Only one copy does
-// at a time, and Windows lets nobody write to the exe of a running one.
-function OwnCopyRuns(): Boolean;
-var
-  Exe: String;
-begin
-  Result := False;
-  Exe := ExpandConstant('{app}\{#MyAppExeName}');
-  if FileExists(Exe) then
-  try
-    TFileStream.Create(Exe, fmOpenReadWrite or fmShareDenyNone).Free;
-  except
-    Result := True;
-  end;
 end;
 
 // The question doesn't name Steam: whoever sees it has no copy from there.
