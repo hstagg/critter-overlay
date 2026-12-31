@@ -17,7 +17,7 @@ import ottsq_tools
 import ottsq_treats
 from kit import rot, v3
 from kit_out import keyed
-from ottsq_tools import HANDS, SIN9, TAU, Book, bound_feet, breathe, but, feet_at, going, move, rest, round_keys, sway, speeds
+from ottsq_tools import footed, HANDS, SIN9, TAU, Book, bound_feet, breathe, but, feet_at, going, move, rest, round_keys, sway, speeds
 from ottsq_treats import between
 from otter_model import LOOKS, SIT, SKULL
 from otter_model import model as _model
@@ -78,7 +78,7 @@ for nm, yw, hy in WAYS:
 SHUFFLE = dict(bl=[(0.04, 0.20, 8)], fl=[(0.12, 0.27, 9)], br=[(0.20, 0.35, 8)], fr=[(0.27, 0.40, 9)])
 for nm, way, dip in (('walk-start', speeds((0, 0), (0.4, SPEED)), dict(hip=(0, 50, -39), chest=(0, 41, 37), head=(0, 85, 65), hpitch=2.0)),
                      ('walk-stop', speeds((0, SPEED), (0.4, 0)), dict(hip=(0, 55, -40), chest=(0, 44, 32), head=(0, 95, 57), hpitch=9.0))):
-    clip(nm, move(0.4, [(0, STAND), (0.18, dip), (0.4, STAND)], SHUFFLE, path=way), 0.4, *(('stand', 'walk') if nm == 'walk-start' else ('walk', 'stand')), fps=30, path=way)      # at the walk's pace at one end
+    clip(nm, footed(0.4, [(0, STAND), (0.18, dip), (0.4, STAND)], SHUFFLE if nm == 'walk-stop' else {**SHUFFLE, 'fl': [(0.10, 0.27, 14)]}, path=way), 0.4, *(('stand', 'walk') if nm == 'walk-start' else ('walk', 'stand')), fps=30, path=way)      # at the walk's pace at one end
 
 # --- resting ----------------------------------------------------------------------------------------------------------------
 clip('stand-rest', rest(STAND, breathe(3.0, head=1.4, hands=0), sway(3.0, 7, lift=3), blink(1.7)), 3.0, 'stand', 'stand', loop=True, fps=10)
@@ -424,8 +424,8 @@ _rise = move(0.75, [
     path=EASE, over=lambda t: dict(hyaw=7 * wave(t, 0.46, 0.74, 1.5)))
 clip('slide-out', lambda t: swum(_rise(t), 1 - float(K.ease((t - 0.12) / 0.08))), 0.75, 'slide', 'walk', path=EASE)
 INTO, OUTOF = speeds((0, SPEED), (0.35, LOPE_SPEED)), speeds((0, LOPE_SPEED), (0.35, SPEED))
-clip('lope-in', move(0.35, [(0, STAND), (0.14, dict(hip=(0, 45, -44), chest=(0, 38, 32), chest_p=0.0, head=(0, 85, 60), belly=8.0, hpitch=3.0)), (0.35, GATHER)],
-                      dict(br=[(0.08, 0.26, 12)], bl=[(0.12, 0.35, 14)], fl=[(0.04, 0.16, 6)], fr=[(0.02, 0.14, 7)]), path=INTO), 0.35, 'walk', 'gather', path=INTO)
+clip('lope-in', footed(0.35, [(0, STAND), (0.14, dict(hip=(0, 45, -44), chest=(0, 38, 32), chest_p=0.0, head=(0, 85, 60), belly=8.0, hpitch=3.0)), (0.35, GATHER)],
+                      dict(br=[(0.08, 0.26, 12)], bl=[(0.12, 0.35, 14)], fl=[(0.06, 0.20, 12)], fr=[(0.0, 0.16, 18)]), path=INTO), 0.35, 'walk', 'gather', path=INTO)
 
 # --- the moves it shares with the rest of the cast ----------------------------------------------------------------------------------------------
 HELD = but(SIT, y=34.0, hip=(0, 24, -4), hip_p=80.0, chest=(0, 82, 2), chest_p=88.0, belly=1.0, fat=0.90, head=(0, 142, 7), hpitch=4.0, fl=(21, 66, 44), fr=(-21, 66, 44), bl=(17, -28, 20), br=(-17, -28, 20), bl_p=-46.0, br_p=-46.0,

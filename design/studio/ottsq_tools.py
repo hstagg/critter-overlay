@@ -51,6 +51,9 @@ def move(T, keys, steps=None, path=None, lag=None, over=None, own=None):
         cur = {**cur, **d}
         full.append((t, cur))
     body = keyed(full if full[-1][0] >= T else full + [(T, cur)], lag)
+    end = full[-1][1]
+    tiptoe = {n: max([z for _, z, _ in (steps or {}).get(n, [])], default=0.0) for n in ('fl', 'fr', 'bl', 'br') if n in end and abs(end[n][1]) <= 1 and abs(end[n + '_p']) > 0.5}
+    tiptoe = {n: land for n, land in tiptoe.items() if land < T - 0.02 and (steps or {}).get(n)}
 
     def pose(t):
         b = f(t)
@@ -62,7 +65,27 @@ def move(T, keys, steps=None, path=None, lag=None, over=None, own=None):
                     b[n] = tuple(v + (u - v) * w for v, u in zip(b[n], q[n]))
                     for k in ('_p', '_w'):
                         b[n + k] += (q[n + k] - b[n + k]) * w
+        for n, land in tiptoe.items():                                     # act() leaves a paw that has landed flat: this one ends up on its toes
+            if t > land:
+                foot, goal, was = OTTER_FOOT[n[0]], end[n + '_p'], b[n + '_p']
+                a = was + (goal - was) * smooth((t - max(T - 0.12, land)) / min(0.12, T - land))
+                b[n + '_p'], b[n] = a, (b[n][0], b[n][1], b[n][2] + on_toes(a, foot) - on_toes(goal, foot))
         return add(b, over(t)) if over else b
+    return pose
+
+
+def footed(T, keys, steps, path=None, lag=None, **k):
+    """move(), for an otter between its gaits: a paw in the air is held clear of the floor by as much as it is tipped."""
+    f = move(T, keys, steps, path, lag, **k)
+
+    def pose(t):
+        b = f(t)
+        for n, spans in steps.items():
+            for u, high in (((t - p) / (q - p), h) for p, q, h in spans if p < t < q):
+                foot = OTTER_FOOT[n[0]]                                      # and it comes down on to its place, not forward along the floor to it
+                late = 0.45 * high * math.sin(math.pi * max(0.0, (u - 0.5) / 0.5))
+                b[n] = (b[n][0], b[n][1] + late + clear(b[n + '_p'], foot), b[n][2] + on_toes(b[n + '_p'], foot))
+        return b
     return pose
 
 
