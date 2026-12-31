@@ -60,7 +60,7 @@ const CLOSE := 14.0               # px at zoom 1: near enough to where it was go
 const LOOK := "look_at_cursor"    # not a film: the head turned 7 ways across and 3 up, to pick from
 const CLIMB_RATE := 1.5           # it goes up a wall this much quicker than it was drawn, or a tall screen takes most of a minute
 
-static var size := "2"            # which folder: "1.5" or "2" times real size
+static var size := "2" if DirAccess.dir_exists_absolute("res://art/drawn/kitten/x2") else "1.5"      # which folder, times real size: a build may have one of them
 static var _about := {}           # shape -> clips.json, made ready
 static var _index := {}           # "shape/x2" -> index.json
 static var _files := {}           # "shape/x2/clip" -> {bytes, colours, strips, at, over, used}

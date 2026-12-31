@@ -448,8 +448,8 @@ func _drawn_card() -> Control:
 		drawn_move = 0
 		drawn_scene = 0
 		w.rebuild()))
-	var sizes := ["1.5", "2"]
-	rows[0].add_child(K.dropdown(["Drawn at 1.5 times", "Drawn at twice the size"], sizes.find(A()._drawn().size), func(i): A().set_drawn_size(sizes[i])))
+	var sizes: Array = A().drawn_sizes()
+	rows[0].add_child(K.dropdown(sizes.map(func(s): return "Drawn at twice the size" if s == "2" else "Drawn at %s times" % s), sizes.find(A()._drawn().size), func(i): A().set_drawn_size(sizes[i])))
 	rows[0].add_child(K.button("Three looks", "bs", "", true, func(): A().run("drawn:looks")))
 	rows[0].add_child(K.button("In what it wears", "bs", "", true, func(): A().run("drawn:wear")))
 	rows[0].add_child(K.button("Time ten of each", "bs", "", true, func(): A().run("drawn:time")))
