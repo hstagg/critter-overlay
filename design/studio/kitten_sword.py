@@ -14,6 +14,7 @@ from kitten_model import SIT, STAND
 from kitten_model import model as _model
 from ottsq_tools import HANDS, move, rest, speeds
 from scene_parts import faced
+from transition import steady
 
 USES = ('kitten_model', 'kitten_poses', 'kitten_clips', 'kitten_sword', 'ottsq_sword', 'ottsq_tools', 'scene_parts', 'kit_act')
 BIG, TAU = 1.15, 2 * math.pi                                                               # how big the sword is for it
@@ -40,7 +41,7 @@ def holding(p, at, up, **k):
     return but(S0.holding(p, at, up), sw_s=BIG, fl_e=0.55, fr_e=0.55, **k)
 
 
-UPRIGHT = but(STAND, yaw=62.0, hyaw=30.0, hip=(0, 53, -8), hip_p=72.0, chest=(0, 91, 3), chest_p=82.0, fat=0.97, head=(0, 156, 14), hpitch=5.0,
+UPRIGHT = but(STAND, yaw=62.0, hyaw=30.0, hip=(0, 53, -8), hip_p=72.0, chest=(0, 91, 3), chest_p=82.0, fat=1.05, head=(0, 156, 14), hpitch=5.0,
               bl=(20, 0, 14), br=(-20, 0, 4), bl_w=12.0, br_w=12.0, tail=(-34, -8, 22, 56), tail_w=(4, 8, 12, 16))
 G = holding(UPRIGHT, (0, 72, 56), ahead(44))
 S = holding(but(SIT, chest=(0, 76, 4), chest_p=70.0, head=(0, 143, 20)), (5, 50, 62), (math.sin(math.radians(52)), math.cos(math.radians(52)), 0.12))
@@ -155,5 +156,8 @@ clip('sword-away', move(1.10, [
     dict(fl=[(-0.5, 0.92, [(0.0, G['fl'], 0.0), (0.72, (18, 24, STAND['fl'][2]), -20.0)])], fr=[(-0.5, 0.97, [(0.0, G['fr'], 0.0), (0.74, (-18, 26, STAND['fr'][2]), -20.0)])], bl=[(0.62, 0.84, 8)], br=[(0.74, 0.92, 8)]),
     own=dict(fl=[(-1, 0.78, 0.10)], fr=[(-1, 0.82, 0.10)]), lag=TAIL), 1.10, 'guard', 'stand', fps=30)
 S0.glued(CLIPS, 'kitten', ('sword-out', 0.0, 0.06), ('sword-away', 1.04, 1.10))
+
+for _n in ('guard-down', 'guard-up', 'sword-out', 'sword-away'):
+    CLIPS[_n].pose = steady(_model, CLIPS[_n].pose, CLIPS[_n].T)
 
 POSES = {'guard': G, 'guard-sit': S, 'march': M, 'stand': STAND, 'sit': SIT}
