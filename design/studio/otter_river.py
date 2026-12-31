@@ -107,7 +107,7 @@ def dive(t):
             down = mirror(STAND)
             p[n] = _mixed(p[n], (down[n][0], down[n][1] - y, down[n][2] + x), w)
             p[n + '_p'] += (down[n + '_p'] - p[n + '_p']) * w
-    dry = _L(0.37)
+    dry = _L(0.43)                                                          # the tip of its tail is out
     p = dict(p, x=x, y=y, wet=float(1.40 < t < dry), going=float(t < 2.2))    # over the pool: what is under the water does not show
     if dry <= t:
         p.update(lid_l=max(p['lid_l'], bump(t, _L(1.07), _L(1.27))), lid_r=max(p['lid_r'], bump(t, _L(1.07), _L(1.27))))
@@ -115,7 +115,7 @@ def dive(t):
 
 
 # (when, where, its dice, how many drops, up, across, how far to each side they start)
-HITS = ((1.66, ENTRY, 3, 10, 640, 300, 0), (1.80, ENTRY, 4, 9, 800, 200, 0), (3.10, RISES, 5, 4, 420, 200, 62), (3.62, RISES, 6, 5, 420, 420, 66), (_L(0.10), 212, 8, 6, 520, 260, 66), (_L(0.36), 214, 9, 5, 360, 160, 10))
+HITS = ((1.575, ENTRY, 3, 10, 640, 300, 40), (1.74, ENTRY, 4, 9, 800, 200, 0), (3.10, RISES, 5, 4, 420, 200, 62), (3.62, RISES, 6, 5, 420, 420, 66), (_L(0.10), 212, 8, 6, 520, 260, 66), (_L(0.36), 214, 9, 5, 360, 160, 10))
 
 
 def drops(t):
@@ -128,6 +128,8 @@ def drops(t):
             vx, vy, s, z = wide * (u + r.uniform(-0.12, 0.12)), r.uniform(0.5, 1.0) * up, r.uniform(5.0, 8.6), r.uniform(-14, 26)
             dx = (u * 46 if not clear else math.copysign(clear, u) + u * 40) + r.uniform(-9, 9)
             y = vy * q - 980 * q * q
+            if x == 212 and -0.3 < u < 0:                                   # this one would hang before its belly as it leaps out
+                continue
             if q > 0 and y > -2:
                 out.append(((x + dx + vx * q, max(y, 0.0), z), (vx, vy - 1960 * q), s))
     return out
@@ -169,10 +171,11 @@ def pool(t):
 
 def rings(t):
     """The rings that spread from whatever broke the water, and its breath on the way to where it comes up: (where, how far across, how thick)."""
-    rows = [(ENTRY, 34 + 260 * (t - 1.70), 1.70, 0.75), (ENTRY, 12 + 220 * (t - 1.94), 1.94, 0.8), (212, 50 + 260 * (t - _L(0.08)), _L(0.08), 0.8), (214, 14 + 200 * (t - _L(0.36)), _L(0.36), 0.8)]
-    rows += [(RISES, 70 + 160 * (t - a), a, 0.62) for a in (3.04, 3.62, 4.32, 5.10)] + [(RISES, 60 - 110 * (t - 5.26), 5.26, 0.40)]
+    rows = [(ENTRY, 40 + 260 * (t - 1.58), 1.58, 0.75), (ENTRY, 12 + 220 * (t - 1.94), 1.94, 0.8), (212, 50 + 260 * (t - _L(0.08)), _L(0.08), 0.8), (214, 14 + 200 * (t - _L(0.36)), _L(0.36), 0.8)]
+    rows += [(RISES, 20 + 420 * (t - 3.02), 3.02, 0.36)] + [(RISES, 70 + 160 * (t - a), a, 0.62) for a in (3.62, 4.32, 5.10)] + [(RISES, 60 - 110 * (t - 5.26), 5.26, 0.40)]
     rows += [(a - b * float(ease((t - t0) / 0.8)) + dx, 7 + 22 * ((t * 2.3 + dx * 0.05) % 1), t0, life) for a, b, t0, life in ((236, 60, 2.2, 0.82), (RISES, -36, 5.52, 0.30)) for dx in (-14, 12)]
-    return [(x, r, 5.0 * (1 - (t - a) / life) ** 0.7 + 1.0) for x, r, a, life in rows if 0 < t - a < life and r > 2]
+    lap = float(ease((t - 3.14) / 0.12)) * (1 - float(ease((t - 5.10) / 0.16)))   # the water laps at it while it stands there
+    return [(x, r, (5.0 * (1 - (t - a) / life) ** 0.7 + 1.0) * min(1.0, (t - a) / 0.06)) for x, r, a, life in rows if 0 < t - a < life and r > 2] + [(RISES, 78 + 3 * math.sin(TAU * 1.6 * t), 5.0 * lap)] * (lap > 0.1)
 
 
 def pool_look(t):
@@ -263,7 +266,8 @@ def _trip(t):
 
 _reach = but(STAND, chest=(0, 38, 38), head=(0, 54, 74), hpitch=-14.0, look=(2.0, -1.5))
 _grab = keyed([(0, STAND), (0.32, _reach), (0.46, but(_reach, head=(0, 52, 75))), (0.80, STAND)])
-_lay = keyed([(0, STAND), (0.32, _reach), (0.42, _reach), (0.55, but(_reach, chest=(0, 41, 36), head=(0, 68, 70), hpitch=-8.0))])
+_set = but(_reach, head=(0, 66, 74))                                          # not so far as for the picking up: what it holds is under its chin
+_lay = keyed([(0, STAND), (0.32, _set), (0.42, _set), (0.55, but(_reach, chest=(0, 41, 36), head=(0, 68, 70), hpitch=-8.0))])
 _dug = but(_reach, chest=(0, 41, 36), head=(0, 68, 70), hpitch=-8.0)
 
 
@@ -330,8 +334,9 @@ def mouthful(h, R):
     at, rows = h + R @ v3(0, -41, 58), []
     for i, (m, d) in enumerate(LOOSE):                                       # five in front, side by side, and the rest behind those: a bundle and not a tangle
         c, e = at + R @ v3(m[0] * 0.62, 7.0 * (i % 5 - 2) + 1.5, -6.0 * (i // 5)), R @ v3(d[0], d[1] * 0.8 + (i % 5 - 2) * 1.1, 0)
-        rows.append((v3(c[0], max(c[1], 5 + abs(e[1])), c[2]), e))
-    return rows
+        rows.append((c, e))
+    up = max(0.0, *(5 + abs(float(e[1])) - float(c[1]) for c, e in rows))    # the floor holds the bundle up as one
+    return [(c + v3(0, up, 0), e) for c, e in rows]
 
 
 def dropped(i):
@@ -343,6 +348,7 @@ def dropped(i):
 def carried(t, h, R):
     """All twenty while it has them: up off the floor, in its mouth, and down again. The model draws them, for they go with its head."""
     u, v = float(ease((t - TAKEN) / LIFT)), float(ease((t - LAID) / PUT))
+    near = K.camera()[2] * 90 * max(1 - u, v)                                # on the floor they lie in front of its nose, and they come into its mouth from there
     rows = []
     for i, (m, d) in enumerate(mouthful(h, R)):
         if u < 1:
@@ -351,7 +357,7 @@ def carried(t, h, R):
             m1, d1 = dropped(i)
             d1 = d1 if float(d1 @ d) > 0 else -d1
             m, d = m * (1 - v) + m1 * v, d * (1 - v) + d1 * v
-        rows.append((m, d, KIND[i]))
+        rows.append((m + near, d, KIND[i]))
     return rows
 
 
