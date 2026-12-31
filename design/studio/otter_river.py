@@ -187,7 +187,7 @@ def _bowl(front):
     for lay in range(3):
         for k in range(5):
             a = math.pi * (k + 0.5 + 0.28 * (lay - 1)) / 5
-            m = v3(NEST_AT - 128 * math.cos(a), 6 + 8.5 * lay * ((0.16 if front else 0.38) + 0.65 * abs(math.cos(a))) + 13 * abs(math.cos(a)) ** 3, sd * 34 * math.sin(a))
+            m = v3(NEST_AT - 128 * math.cos(a), 6 + 8.5 * lay * ((0.16 if front else 0.38) + 0.65 * abs(math.cos(a))) + 13 * abs(math.cos(a)) ** 3, (48 if front else -34) * math.sin(a))
             d = v3(math.sin(a) * 30, 7 * -math.cos(a) * (1 if lay else 0.4), sd * math.cos(a) * 9) * r.uniform(0.85, 1.2)
             rows.append((m, d + v3(0, r.uniform(-2, 2), 0), 'straw' if (k + lay) % 2 == 1 else 'stick', lay, k))
     return rows
