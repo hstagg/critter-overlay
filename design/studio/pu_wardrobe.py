@@ -739,7 +739,7 @@ def armed(got, it, zoom):
 
 SQUASH, NARROW = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.42, 0.35, 0.29, 0.24), (1.0, 0.94, 0.88, 0.82)      # how far down on to its head a hat goes, and in at the sides
 HOODS = 'bear_hood', 'dino_hood', 'frog_hood'
-STAYS = HOODS + ('flower_bonnet', 'aviator_cap', 'pirate_bandana', 'alice_band', 'sweatband', 'visor', 'devil_horns')      # on through the panda's roll: close round its head (headphones went with the head, and one cup lay on its shoulder)
+STAYS = 'aviator_cap', 'pirate_bandana', 'alice_band', 'sweatband', 'visor', 'devil_horns'      # on through the panda's roll: close round its head. (Headphones lay with one cup on its shoulder, and a hood's ears went through the floor: they fly, as hats do)
 OFF, ON_AGAIN, TOSS = 31, 72, 112.0                                         # the rest is thrown up as it goes over: pictures of panda_roll, and how high
 LOWER = dict(headphones=55.0, disco_headphones=55.0, moon_nightcap=72.0, knight_helmet=74.0, santa_hat=83.0, jester_hat=87.0, cowboy_hat=92.0, tricorn=92.0)      # the tall ones, or the panda's window (170 px above its feet) cuts them off upside down
 BRIM = 34.0                                                                # what is under this, up from the middle of its head, keeps its shape
@@ -833,7 +833,11 @@ class Game(W.Own):
         if n == 'astronaut_helmet+':                                       # by its middle, and higher: it is big
             (gx, gy), (hx, hy) = a[:2], b[:2]
             return dict(rs[k], thrown=(at(gx, hx) + by, at(gy, hy) + 140.0 * 4 * u * (1 - u), at(0.0, way)))
-        return dict(rs[k], leans=True, crown=[x, y, 0.0], head=[x, y, *rs[k]['head'][2:4], at(a[4], b[4]), at(a[5], b[5]), at(a[6], b[6] + way)])
+        lean = at(a[6], b[6] + way)
+        if n in (*HOODS, 'flower_bonnet'):                                 # it hangs from its brow, and turns about its own middle
+            sn, cs = (lambda q: math.sin(math.radians(q))), (lambda q: math.cos(math.radians(q)))
+            x, y = x + 52 * (sn(lean) - at(sn(a[6]), sn(b[6]))), y + 52 * (cs(lean) - at(cs(a[6]), cs(b[6])))
+        return dict(rs[k], leans=True, crown=[x, y, 0.0], head=[x, y, *rs[k]['head'][2:4], at(a[4], b[4]), at(a[5], b[5]), lean])
 
     def view(self, name, yaw, pitch, zoom):
         if '~' in name:                                                    # a hat squashed flat
@@ -944,7 +948,7 @@ class Game(W.Own):
         if kind == 'head' and clip == 'panda_roll' and not n.startswith('astronaut_helmet'):      # upside down in the roll it is squashed between head and floor
             if n not in STAYS and self.items[n].get('flat') not in F.SPOT:
                 return (n + '-air' if n + '-air' in self.items else n, self.tossed(n, k, rs), E.HAT, None) if OFF < k < ON_AGAIN else (n, r)
-            if n in (*HOODS, 'flower_bonnet', 'devil_horns'):              # too big to squash, or too small: they dip a little under the line, as its paws do, and are not sliced off
+            if n == 'devil_horns':                                         # too small to squash: they dip a little under the line, as its paws do, and are not sliced off
                 return n, r, E.HAT, None
             key = n, left
             if key not in self.flat:
