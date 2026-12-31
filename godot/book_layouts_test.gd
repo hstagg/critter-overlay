@@ -15,6 +15,7 @@ const Palette := preload("res://gui/palette.gd")
 const K := preload("res://gui/controls.gd")
 const Book := preload("res://book.gd")
 const Admin := preload("res://admin.gd")
+const Stamp := preload("res://gui/stamp.gd")
 
 const ROOT := "user://book_layouts_test"
 var fails := 0
@@ -184,6 +185,7 @@ func _layout(called: String, script: String) -> void:
 	check(book.id == fresh[0].id and not got[fresh[0].id].new, "%s: a click on a new page opens it, and it is new no more" % called)
 	if book.fronted:
 		check(listed().size() == Book.pages().size() and w.overflow() == 0, "%s: every page is beside the open one, and it fits: %d, %d over" % [called, listed().size(), w.overflow()])
+		await _stamps_of_its_own(called, got, fresh[0].id)
 		book._field.text = "nap"
 		book._field.text_changed.emit("nap")
 		await process_frame
@@ -257,6 +259,35 @@ func _layout(called: String, script: String) -> void:
 	w.go("book")
 	await process_frame
 	check(book.id == last.id and w.overflow() == 0, "%s: a note opens its own page" % called)
+
+
+func _stamps_of_its_own(called: String, got: Dictionary, back: String) -> void:
+	# In a critter's own list a card has a stamp once that critter has done the
+	# page, not before; in every other list, once anybody has.
+	for sp in ["kitten", ""]:
+		for open in ["", back]:   # the cards, and the small ones beside an open page
+			book.by = {} if sp == "" else {"critter": sp}
+			book.id = open
+			w.rebuild(false)
+			await process_frame
+			await process_frame
+			var with := 0
+			var without := 0
+			var wrong := []
+			for p in Book.pages():
+				var b := tagged("page:" + str(p.id))
+				if b == null or not got.has(p.id):
+					continue
+				var marked: bool = b.get_children().any(func(n): return n is TextureRect or n.get_script() == Stamp)
+				with += int(marked)
+				without += int(not marked)
+				if marked != Book.did(got, p.id, sp):
+					wrong.append(p.id)
+			check(wrong.is_empty() and with > 0 and (sp == "" or without > 0), "%s: %s, %s: stamps on what it did and nowhere else: %d with, %d without, wrong %s" % [called, sp if sp != "" else "every page", "beside a page" if open != "" else "the cards", with, without, wrong])
+	book.by = {}
+	book.id = back
+	w.rebuild(false)
+	await process_frame
 
 
 func _first_page(called: String, got: Dictionary) -> void:
