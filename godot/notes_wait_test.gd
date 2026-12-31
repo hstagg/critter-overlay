@@ -17,7 +17,8 @@ extends "res://first_minutes_test.gd"
 ##   - Rare Hour is not told of once it is over, nor a visitor who has gone
 ##     home, unless it was the first of its kind ("came by");
 ##   - a new player's first gifts are never old news;
-##   - with Epic or Legendary chosen no gift's comes, and with Off none at all.
+##   - with Epic or Legendary chosen no gift's comes, and with Off none at all;
+##   - after Start over none comes from before it.
 ## Run: godot --headless --path godot --script res://notes_wait_test.gd
 
 
@@ -29,6 +30,8 @@ class AtDesk extends Desk:
 		_announce("panda", "epic", false)
 		_on_row_completed("panda", 500)
 	func _update_tray() -> void:
+		pass
+	func _welcome() -> void:
 		pass
 	func _show_critters() -> void:
 		pass
@@ -184,6 +187,32 @@ func _initialize() -> void:
 		var visitors := 1 if notes == "epic" else 0
 		check(desk.can_wait.size() == visitors, "%s: no gift's, and %d visitor's (%d wait)" % [notes, visitors, desk.can_wait.size()])
 		desk.can_wait = []
+
+	# --- Start over: nothing from before it, and the first hour is new again.
+	const SAVE := "user://notes_wait_test.json"
+	const PREFS := "user://notes_wait_test_settings.json"
+	desk.economy.save_path = SAVE
+	desk.settings.path = PREFS
+	desk.settings.data["world"]["notes"] = "rare"
+	desk._on_gift(1, 30, "")
+	desk._on_early_gift(1, 500)
+	desk._on_row_completed("otter", 500)
+	desk.borrowed = 540.0
+	desk.empties_told = 2
+	check(desk.can_wait.size() == 3, "three notes wait as Start over is pressed: %d" % desk.can_wait.size())
+	desk.hosts = []
+	desk.start_over()
+	pass_time.call(Main.NOTE_GAP * 4.0)
+	check(up.call().is_empty() and desk.can_wait.is_empty(), "after Start over no note comes from before it: %s" % [up.call()])
+	check(desk.borrowed == 0.0 and desk.empties_told == 0, "nobody new comes late for it, and an empty desk is explained again")
+	desk._on_gift(1, 30, "")
+	pass_time.call(1.0)
+	check(up.call().size() == 1, "and the new save's own notes come: %s" % [up.call()])
+	clear.call()
+	for f in [SAVE, PREFS]:
+		for end in ["", ".before-start-over", ".bak"]:
+			if FileAccess.file_exists(f + end):
+				DirAccess.remove_absolute(f + end)
 
 	desk.economy.free()
 	desk.presence.free()

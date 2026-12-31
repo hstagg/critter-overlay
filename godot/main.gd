@@ -3425,6 +3425,9 @@ func start_over() -> void:
 		hosts.erase(h)
 		h.queue_free()
 	vsync_taken = false   # the next critter's window paces the frame
+	can_wait.clear()      # a note still waiting is about the save that goes
+	borrowed = 0.0        # and a new player's first hour starts afresh
+	empties_told = 0
 	economy.start_over()
 	settings.start_over()
 	reregister_shortcuts()
