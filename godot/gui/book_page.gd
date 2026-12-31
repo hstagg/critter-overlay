@@ -1483,7 +1483,7 @@ func _turner() -> void:
 			b.modulate.a = 0.45
 		if d > 0:
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			var n := UI.label("Page %d of %d" % [at + 1, found.size()] if at >= 0 else "", 13, K.c.ink2, 700)
+			var n := UI.label("Page %d" % (at + 1) if at >= 0 else "", 13, K.c.ink2, 700)
 			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_foot.add_child(n)
