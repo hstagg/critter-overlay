@@ -14,6 +14,16 @@ extends SceneTree
 
 const SecondLaunch := preload("res://second_launch.gd")
 
+
+class Layer:
+	# Stands in for the native layer: what close_other_copies answers.
+	var answer := 0
+	var waited := -1
+
+	func close_other_copies(wait_ms: int) -> int:
+		waited = wait_ms
+		return answer
+
 var fails := 0
 var checks := 0
 
@@ -69,6 +79,13 @@ func _init() -> void:
 	check(src.find("SecondLaunch.asked()   # a note left") > 0 and src.find("SecondLaunch.asked()   # a note left") < src.find("if only_copy and SecondLaunch.asked():"),
 		"main.gd: a note left while nothing ran is dropped at the start")
 
+	# The Steam copy takes over from a running itch copy: only that build, and
+	# before anything is read that the other one is about to save.
+	var takes := src.find("if OS.has_feature(\"steam\") and native != null and seconds <= 0.0 and demo == \"\":\n\t\tvar closed := SecondLaunch.take_over(")
+	check(takes > 0 and src.count("take_over(") == 1, "main.gd: the Steam copy, and no other, takes over")
+	for later_on in ["\n\t_decide_edition()\n", "\n\tsettings.load_file()\n", "native.single_instance("]:
+		check(src.count(later_on) == 1 and takes < src.find(later_on), "main.gd: before %s" % later_on.strip_edges())
+
 	# --- The log, as the second copy finds it: Godot has copied the running
 	# copy's log aside under a date, cut godot.log short and written this
 	# copy's lines at its top; the running copy has since written one more
@@ -98,6 +115,17 @@ func _init() -> void:
 	whole.append_array(later)
 	check(FileAccess.get_file_as_bytes(dir.path_join("godot.log")) == whole,
 		"godot.log is the running copy's log again: what it had written, then what it wrote since, with no gap")
+
+	# The same log, where this copy stays and the other has gone.
+	var layer := Layer.new()
+	for n in [0, -1, 1]:
+		put.call("godot.log", cut)
+		layer.answer = n
+		check(SecondLaunch.take_over(layer, dir, 7) == n and layer.waited == 7, "take_over asks the native layer, and says what it said (%d)" % n)
+		check(FileAccess.get_file_as_bytes(dir.path_join("godot.log")) == (second if n > 0 else cut),
+			"godot.log %s" % ("is this copy's alone" if n > 0 else "is left as it is where no copy has gone (%d)" % n))
+	put.call("godot.log", second)
+	check(SecondLaunch.take_over(layer, dir) == 1 and FileAccess.get_file_as_bytes(dir.path_join("godot.log")) == second, "a log with no gap stays whole")
 	var left := Array(DirAccess.get_files_at(dir))
 	left.sort()
 	check(left == ["godot.log", "godot2026-12-05T10.00.00.log"], "the copy set aside is gone and the earlier run's log is as it was: %s" % [left])

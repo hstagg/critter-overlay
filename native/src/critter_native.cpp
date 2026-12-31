@@ -6,6 +6,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shellapi.h>
+#include <tlhelp32.h>
 #endif
 
 #include <algorithm>
@@ -283,6 +284,96 @@ bool CritterNative::single_instance(const String &name) {
 	return true;
 #else
 	return true;
+#endif
+}
+
+#ifdef _WIN32
+namespace {
+
+std::wstring exe_of(HANDLE process) {
+	wchar_t path[1024];
+	DWORD n = 1024;
+	return QueryFullProcessImageNameW(process, 0, path, &n) ? std::wstring(path, n) : std::wstring();
+}
+
+struct Asked {
+	DWORD pid;
+	int windows;
+};
+
+// Asks the game with that process id to close, by its main window: that is
+// the one that saves and quits. (taskkill asks whichever window it finds
+// first, which may be a note, or the welcome, and only that one goes.)
+BOOL CALLBACK ask_to_close(HWND hwnd, LPARAM lp) {
+	Asked *asked = (Asked *)lp;
+	DWORD pid = 0;
+	GetWindowThreadProcessId(hwnd, &pid);
+	if (pid == asked->pid) {
+		wchar_t cls[16] = {}, title[32] = {};
+		GetClassNameW(hwnd, cls, 16);
+		GetWindowTextW(hwnd, title, 32);
+		if (wcscmp(cls, L"Engine") == 0 && wcscmp(title, L"Critter Overlay") == 0 && PostMessageW(hwnd, WM_CLOSE, 0, 0)) {
+			asked->windows++;
+		}
+	}
+	return TRUE;
+}
+
+} // namespace
+#endif
+
+int CritterNative::close_other_copies(int wait_ms) {
+#ifdef _WIN32
+	// Found by the exe: the same file name, in another folder, on this
+	// Windows session. One in the same folder is this copy started twice.
+	std::wstring own = exe_of(GetCurrentProcess());
+	std::wstring name = own.substr(own.find_last_of(L'\\') + 1);
+	DWORD session = 0;
+	HANDLE all = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+	if (own.empty() || all == INVALID_HANDLE_VALUE || !ProcessIdToSessionId(GetCurrentProcessId(), &session)) {
+		return 0;
+	}
+	std::vector<std::pair<DWORD, HANDLE>> others;
+	PROCESSENTRY32W p = {};
+	p.dwSize = sizeof(p);
+	for (BOOL more = Process32FirstW(all, &p); more; more = Process32NextW(all, &p)) {
+		DWORD where = 0;
+		if (_wcsicmp(p.szExeFile, name.c_str()) != 0 || !ProcessIdToSessionId(p.th32ProcessID, &where) || where != session) {
+			continue;
+		}
+		HANDLE h = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, p.th32ProcessID);
+		if (h == nullptr) {
+			continue;
+		}
+		std::wstring exe = exe_of(h);
+		Asked asked = { p.th32ProcessID, 0 };
+		if (!exe.empty() && _wcsicmp(exe.c_str(), own.c_str()) != 0) {
+			EnumWindows(ask_to_close, (LPARAM)&asked);
+		}
+		if (asked.windows > 0) {
+			others.push_back({ p.th32ProcessID, h });
+		} else {
+			CloseHandle(h);   // this copy's own exe, v2.0, or one that can't be asked (run as administrator)
+		}
+	}
+	CloseHandle(all);
+	ULONGLONG until = GetTickCount64() + (ULONGLONG)(wait_ms > 0 ? wait_ms : 0);
+	int gone = 0;
+	for (auto &o : others) {
+		DWORD state = WaitForSingleObject(o.second, 0);
+		while (state == WAIT_TIMEOUT && GetTickCount64() < until) {
+			state = WaitForSingleObject(o.second, 1000);
+			if (state == WAIT_TIMEOUT) {
+				Asked again = { o.first, 0 };
+				EnumWindows(ask_to_close, (LPARAM)&again);
+			}
+		}
+		gone += state == WAIT_OBJECT_0;
+		CloseHandle(o.second);
+	}
+	return gone == (int)others.size() ? gone : -1;
+#else
+	return 0;
 #endif
 }
 
@@ -743,6 +834,7 @@ void CritterNative::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("hide_from_taskbar", "hwnd"), &CritterNative::hide_from_taskbar);
 	ClassDB::bind_method(D_METHOD("show_in_taskbar", "hwnd"), &CritterNative::show_in_taskbar);
 	ClassDB::bind_method(D_METHOD("single_instance", "name"), &CritterNative::single_instance);
+	ClassDB::bind_method(D_METHOD("close_other_copies", "wait_ms"), &CritterNative::close_other_copies);
 	ClassDB::bind_method(D_METHOD("set_launch_at_startup", "enabled", "exe_path", "args"), &CritterNative::set_launch_at_startup);
 	ClassDB::bind_method(D_METHOD("is_launch_at_startup"), &CritterNative::is_launch_at_startup);
 	ClassDB::bind_method(D_METHOD("startup_command"), &CritterNative::startup_command);

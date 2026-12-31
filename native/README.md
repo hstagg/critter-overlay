@@ -3,7 +3,8 @@
 A small GDExtension for the Windows calls Godot cannot make: idle time from
 real devices only (faked input from jigglers is recognised through Raw Input,
 with no hooks), the global pause shortcut, no taskbar button for the hidden
-main window, single instance, the launch-at-startup entry, keeping critters
+main window, single instance, the Steam copy taking over from a running itch
+copy, the launch-at-startup entry, keeping critters
 on the desktop behind your apps (Stay on the desktop), and the colour Windows
 paints Settings and the Studio with before they are drawn. The game runs
 without it, falling back to a PowerShell idle poller.
