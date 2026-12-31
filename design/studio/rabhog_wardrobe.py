@@ -678,6 +678,7 @@ def set_back(r, t, far=9.0):
     return dict(r, neck=[x - t * far * math.sin(a), y, z - t * far * math.sin(a) ** 2 * math.cos(a), w, yaw, *more])
 
 
+FAR_SIDE = ('quill_apple', 'bow', 'heart_clip', 'cherry_clip')
 LESS = (3, 5)                                                             # how far below the glass its collar stays: a rabbit, a hedgehog
 
 
@@ -704,7 +705,7 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
         wd.lows[clip] = dict(level=[next(lv) if 'neck' in q else 0 for q in rs], down=[0] * len(rs), cape=[0] * len(rs), wall=[0.0] * len(rs), short=['nap' in (c.a, c.b)] * len(rs), floor=[False] * len(rs), ends=[0] * len(rs))
     hog, floored = mod.SPECIES == 'hedgehog', any(f[3] for f in r['feet'].values())
     if n == 'star_cape+' and hog:                                        # over the quills of its back; not seen when it faces us
-        if 'neck' not in r or (K.camera() @ rot(*r['chest'][4:7]))[2, 1] < -0.80:
+        if 'neck' not in r or (K.camera() @ rot(*r['chest'][4:7]))[2, 1] < -0.33:
             return None
         if abs(r['head'][4]) > 100:                                      # from behind nothing of the head is before it
             rs = [dict(e, head=[*e['head'][:2], -999.0, *e['head'][3:]]) for e in rs]
@@ -730,8 +731,13 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
         if side:
             down = abs(W.seen(r, 'neck')[6]) > 55
             return (n[:-1] + '-9' if n.endswith('+') and down else n if n.endswith('+') else n + '-0'), r, E.UNDER if n.endswith('+') else E.ON, -5 if floored else None
+    if hog and n in FAR_SIDE and 38 < r['head'][4] < 115:                # side on, what sits past the middle of its head was a red sliver: it is seen as from the front of that side
+        x, y, z, w, yaw, *more = r['head']
+        far = float(K.ease((yaw - 38) / 30)) * (1 - float(K.ease((yaw - 90) / 25)))      # and a little further back, on the quills and not on the edge of its forehead
+        r = dict(r, head=[x, y, z, w, yaw - (yaw - 12) * far, *more], crown=[r['crown'][0] - 19 * far, r['crown'][1] - 1 * far, *r['crown'][2:]])
+        rs = [*rs[:k], r, *rs[k + 1:]]
     if wd.items[n]['kind'] != 'neck':
-        low = -5 if n.startswith(('astronaut', 'monocle')) and any(f[3] for f in r['feet'].values()) else None      # its collar, and the end of the chain, are on the floor before its chin is
+        low = -5 if n.startswith(('astronaut', 'monocle')) and (floored or hog and clip.startswith('ball')) else None      # its collar, and the end of the chain, are on the floor before its chin is; in a ball it has no paw down
         return (*W.hung(wd, n, mod, clip, k, rs, left, zoom), E.ON, low)
     if 'neck' not in r or abs(r['head'][4]) > wd.back:
         return None
