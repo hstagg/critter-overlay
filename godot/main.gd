@@ -75,7 +75,7 @@ extends Node2D
 ##   --report-url=URL   send reports to URL, not the relay (testing)
 ##   --report-test=send when the crash report opens, press Send by itself;
 ##                      =manual opens Report a problem and sends it (testing)
-##   --boot-fail        end start-up early, as a fault in it would (testing
+##   --boot-fail        end start-up early (testing
 ##                      the start-up check, _boot_check: the app should say
 ##                      BOOT FAILED and close; no message box in this test)
 ##   --crash-test       crash on purpose six seconds in (testing the crash
@@ -492,7 +492,7 @@ func _ready() -> void:
 			selftest = true
 
 	if boot_fail:
-		return   # as a fault here would end _ready: nothing built yet
+		return   # nothing built yet
 	if selftest:
 		booted = true   # its own way out
 		presence.free()
@@ -572,6 +572,7 @@ func _ready() -> void:
 				native.set_hotkey(1, int(sk.mods), int(sk.vk)))
 		native.hide_from_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, 0))
 		presence.native = native
+		WinPool.native = native
 		if real_run:
 			_heal_startup()
 
@@ -698,6 +699,7 @@ func _ready() -> void:
 		_run_look_demo.call_deferred()
 
 	tray = Tray.new()
+	tray.native = native
 	add_child(tray)
 	tray.spawn_pressed.connect(spawn_now)
 	tray.pause_pressed.connect(toggle_pause)
@@ -1451,7 +1453,9 @@ func _play(sound: String) -> void:
 func _on_went_away() -> void:
 	# Settle down over the next few seconds, not all at once. Roamers near a
 	# showpiece with room walk over and curl up in it.
-	if economy != null:
+	# Not a break yet while the welcome is up: whoever left it open came back
+	# to "Welcome back", before the first critter had ever come.
+	if economy != null and not waiting_welcome:
 		economy.went_away()
 	queued.clear()
 	var sent := {}
@@ -2076,7 +2080,7 @@ func _hand_click_ui(win: Window, b: Button, mark: String) -> void:
 
 func _find_tooltip(n: Node, tip: String) -> Button:
 	for c in n.get_children(true):
-		if c is Button and c.tooltip_text == tip:
+		if c is Button and tip in [c.tooltip_text, c.accessibility_name]:
 			return c
 		var f := _find_tooltip(c, tip)
 		if f != null:
@@ -3501,12 +3505,13 @@ func diagnostics() -> String:
 
 
 func _boot_check() -> void:
-	# Called once _ready has ended. A fault in a player build ends the
-	# function it is in without a word and the app carries on: a fault in
-	# _ready left a running app with no tray icon, holding the "only copy"
-	# lock, so starting it again did nothing either, for ever. If _ready did
-	# not get as far as a working app, say so and end. Nothing is saved: what
-	# is in memory is half built.
+	# Called once _ready has ended. One that ended too soon left a running app
+	# with no tray icon, holding the "only copy" lock, so starting it again did
+	# nothing either, for ever. If _ready did not get as far as a working app,
+	# say so and end. Nothing is saved: what is in memory is half built.
+	# A fault ends _ready in a run from source only. A player's build usually
+	# goes on to the next line without a word (--fault-test shows it), so this
+	# does not see one there: the release check's scripts row looks for them.
 	if booted:
 		return
 	print("BOOT FAILED: start-up ended early; closing")

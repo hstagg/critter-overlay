@@ -424,6 +424,16 @@ func _init() -> void:
 	blobs(src)
 	pairs_and_sizes()
 
+	# --- Its Size and Speed in My critters: the next one to come has them. It
+	# was as before until a minute after the last one had been drawn.
+	var was = spawn(kid)
+	Customs.all[kid]["size"] = 1.5
+	Customs.all[kid]["speed"] = 2.0
+	var now = spawn(kid)
+	check(is_equal_approx(now.critter_scale, was.critter_scale * 1.5) and now.speed_range.is_equal_approx(was.speed_range * 2.0), "a new size and speed show at once")
+	was.free()
+	now.free()
+
 	# --- An edit makes new art: the rig and textures are keyed by rev.
 	var before := Customs.tex_key(kid)
 	Customs.bump_rev(kid)

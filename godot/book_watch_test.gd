@@ -318,7 +318,7 @@ func _initialize() -> void:
 	told = Toasts.pages_text(["move:stretch", "move:yawn"], three)
 	check(told == ["New in the Behaviour Book", "A very big yawn", "And 1 more page is new. Click to see this one."], "two: %s" % [told])
 	var chase := {"pair:near_miss": {"count": 1, "best": 1, "cast": ["kitten:rare", "rabbit:common"]}}
-	check(Toasts.pages_text(["pair:near_miss"], chase)[2] == "It was a Calico kitten and a rabbit. Click to see its page.", "who did it, by name")
+	check(Toasts.pages_text(["pair:near_miss"], chase)[2] == "Done by a Calico kitten and a rabbit. Click to see its page.", "who did it, by name")
 	check(Toasts.pages_text(["pair:near_miss"], chase, ["pair:near_miss"])[2] == "Now Rare, thanks to a Calico kitten and a rabbit. Click to see its page.", "and who bettered a stamp")
 	check(Toasts.who_text(["griffin:epic"]) == "a griffin" or Toasts.who_text(["griffin:epic"]).contains("riffin"), "a kind this version has not does no harm")
 	clean()

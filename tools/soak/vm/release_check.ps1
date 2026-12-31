@@ -85,21 +85,37 @@
 #           never in the repo) redeemed on the fresh install
 #           (--redeem-file) makes it full; after a full quit and a restart
 #           the probe finds everything open
+#   tray    its tray icon is with Windows, and when Explorer is ended and has
+#           started again, the same icon is back (gui/tray.gd _keep_icon): one
+#           with another number would have lost the player's choice to keep it
+#           beside the clock. An older native DLL in the installer fails here
+#           too: the game runs without the call it lacks and says nothing. The
+#           icon's picture is not looked at (tray_test.gd, and the Admin page's
+#           tray_back)
+#   desk    after that restart, the taskbar's Show desktop is clicked with
+#           Settings open and critters out: Settings goes down, which shows
+#           that the click worked, and no critter does. A new taskbar takes a
+#           critter's window for an ordinary one unless it is marked
+#           (win_pool.gd show_away), and each then shrank to a small title
+#           bar and stayed so: 3.5.0, 4 of 4 (2026-12-28). These two are
+#           last, because no other row should run on a taskbar that has just
+#           restarted
 #
 # tour, arrive and restore watch the screen, and are only as good as their
 # captures are many: with fewer than 10 a second, or 5 in any one look, the
 # row fails and says so (Too-Few).
 #
 # The rows wipe Critter Overlay's data on this machine, so the script runs
-# only as the VM's tester account.
+# only as the VM's tester account, or on a machine of GitHub's own, which is
+# thrown away after the run (.github/workflows/release-check.yml).
 param(
     [Parameter(Mandatory)][string]$Version,
     [Parameter(Mandatory)][string]$From,
     [string]$Kit = "C:\soak\release-check"
 )
 $ErrorActionPreference = "Continue"
-if ($env:USERNAME -ne "tester") {
-    "release_check.ps1 wipes Critter Overlay's data: it runs only as the test VM's tester account."
+if ($env:USERNAME -ne "tester" -and $env:RUNNER_ENVIRONMENT -ne "github-hosted") {
+    "release_check.ps1 wipes Critter Overlay's data: it runs only as the test VM's tester account, or on GitHub's own machines."
     exit 2
 }
 $results = Join-Path $Kit "results.txt"
@@ -163,6 +179,15 @@ function Wait-Until([scriptblock]$test, [int]$seconds) {
 function Stop-App {
     Running | Stop-Process -Force -ErrorAction SilentlyContinue
     $null = Wait-Until { (Running).Count -eq 0 } 20
+}
+
+function Clear-Desk {
+    # Nothing else on the screen for the rows that watch it. This console's own
+    # shadow, fading as the game came in front of it, was taken for a blank
+    # window (2,156 pixels, 2026-12-28), and a console that comes back to the
+    # front as Settings is minimised lies over the tour.
+    (New-Object -ComObject Shell.Application).MinimizeAll()
+    Start-Sleep 2
 }
 
 function Wipe {
@@ -302,6 +327,53 @@ public class CritterWin {
       return true;
     }, IntPtr.Zero);
     return found;
+  }
+  [StructLayout(LayoutKind.Sequential)] struct TrayIcon { public int Size; public IntPtr Window; public uint Number; public Guid Id; }
+  [DllImport("shell32.dll")] static extern int Shell_NotifyIconGetRect(ref TrayIcon icon, out RECT r);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowW(string c, string t);
+  public static string Tray(uint pid) {
+    // The numbers of the process's tray icons that Windows knows: "0" for
+    // the game's one, "none" without. Windows tells only who asks by window
+    // and number. It answers 0 for one it can place, and on Windows 10's
+    // generation 1 for one behind the taskbar's arrow while that is shut,
+    // which is where a new taskbar puts it (Server 2022, 2026-12-28).
+    string found = "";
+    EnumWindows((h, l) => {
+      uint p; GetWindowThreadProcessId(h, out p);
+      if (p != pid) return true;
+      for (uint i = 0; i < 12; i++) {
+        var icon = new TrayIcon(); RECT r;
+        icon.Size = Marshal.SizeOf(typeof(TrayIcon)); icon.Window = h; icon.Number = i;
+        int said = Shell_NotifyIconGetRect(ref icon, out r);
+        if (said == 0 || said == 1) found += (found == "" ? "" : ", ") + i;
+      }
+      return true;
+    }, IntPtr.Zero);
+    return found == "" ? "none" : found;
+  }
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+  [DllImport("user32.dll")] static extern int GetSystemMetrics(int what);
+  public static void ShowDesktop() {
+    // Show desktop is the taskbar's very end, the corner of the screen.
+    int w = GetSystemMetrics(0), h = GetSystemMetrics(1);
+    SetCursorPos(w - 1, h - 5); Thread.Sleep(400);
+    mouse_event(2, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(80); mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+    Thread.Sleep(200); SetCursorPos(w / 2, 5);
+  }
+  public static int Down(uint pid) {
+    // How many of the process's windows are minimised.
+    int n = 0;
+    EnumWindows((h, l) => {
+      uint p; GetWindowThreadProcessId(h, out p);
+      if (p == pid && IsWindowVisible(h) && IsIconic(h)) n++;
+      return true;
+    }, IntPtr.Zero);
+    return n;
+  }
+  public static uint Taskbar() {
+    // The process that has the taskbar, 0 while there is none.
+    uint p = 0; GetWindowThreadProcessId(FindWindowW("Shell_TrayWnd", null), out p); return p;
   }
   public static bool Press(string title, int button) {
     // A button (6 is Yes) of a showing Windows message box whose title starts so.
@@ -655,6 +727,7 @@ try {
     Remove-Item -Recurse -Force $tour, "$Kit\tour-economy.json*", "$Kit\tour.log", "$Kit\tour.err" -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force $tour | Out-Null
     '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\tour-settings.json" -Encoding ascii
+    Clear-Desk
     $p = Start-Process (AppExe) -ArgumentList "--", "--settings-tour=$tour", "--settings=$Kit\tour-settings.json", "--save=$Kit\tour-economy.json" `
         -RedirectStandardOutput "$Kit\tour.log" -RedirectStandardError "$Kit\tour.err" -PassThru
     $null = $p.Handle
@@ -740,6 +813,7 @@ try {
 
     # --- arrive -------------------------------------------------------------
     Stop-App
+    Clear-Desk
     $arrived = 0; $got = @(); $took = @(); $gap = 0.0; $worst = 0; $worstIs = ""
     foreach ($i in 1, 2) {
         Remove-Item "$Kit\arrive-$i.png", "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
@@ -908,6 +982,40 @@ try {
         $ok = $redeem.StartsWith("REDEEM ok") -and $redeem.EndsWith("edition=full") -and $closed -and $probe.Contains("edition=full studio=opens fourth=kept locks=0")
         Say "code" $ok "$(if ($redeem) { $redeem } else { 'no REDEEM line' }); quit when asked: $closed; after a restart: $(if ($probe) { $probe } else { 'no PROBE line' })"
     }
+    Stop-App
+
+    # --- tray ---------------------------------------------------------------
+    Remove-Item "$Kit\restore-economy.json*" -ErrorAction SilentlyContinue
+    if ((AppExe) -ne "") { Start-Process (AppExe) -ArgumentList "--", "--open=home", "--kittens=6", "--settings=$Kit\restore-settings.json", "--save=$Kit\restore-economy.json" }
+    $icon = { $a = Running | Select-Object -First 1; if ($a) { [CritterWin]::Tray([uint32]$a.Id) } else { "no copy running" } }
+    $null = Wait-Until { (& $icon) -eq "0" } 40
+    Start-Sleep -Seconds 3
+    $first = & $icon
+    $shell = [CritterWin]::Taskbar()
+    if ($shell -ne 0) { Stop-Process -Id $shell -Force }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    # Windows starts it again by itself, in a second or two.
+    $bar = { $b = [CritterWin]::Taskbar(); $b -ne 0 -and $b -ne $shell }
+    if (-not (Wait-Until $bar 15)) { Start-Process explorer.exe; $null = Wait-Until $bar 30 }
+    # A new taskbar takes no icons at first: for 4 s mostly, in some restarts
+    # for 32 (2026-12-27, 9 restarts).
+    $null = Wait-Until { (& $icon) -eq "0" } 60
+    $after = [math]::Round($sw.Elapsed.TotalSeconds)
+    Start-Sleep -Seconds 3
+    $then = & $icon
+    $ok = $shell -ne 0 -and (& $bar) -and $first -eq "0" -and $then -eq "0"
+    Say "tray" $ok "its tray icon, by number: $first; $after s after Explorer was ended$(if (-not (& $bar)) { ', which never came back' }): $then"
+
+    # --- desk ---------------------------------------------------------------
+    # The app the tray row left running, on the taskbar that row restarted.
+    $a = Running | Select-Object -First 1
+    $id = if ($a) { [uint32]$a.Id } else { 0 }
+    $open = { [CritterWin]::Wide($id, 600) }       # Settings, when it is up
+    $was = & $open
+    [CritterWin]::ShowDesktop(); Start-Sleep -Seconds 4
+    $gone = & $open; $down = [CritterWin]::Down($id)
+    $ok = $was -eq 1 -and $gone -eq 0 -and $down -eq 1
+    Say "desk" $ok "Show desktop after Explorer was ended: Settings $(if ($was -eq 1 -and $gone -eq 0) { 'went down' } else { "did not go down ($was, then $gone)" }); critters that shrank to a title bar: $([math]::Max(0, $down - 1))"
     Stop-App
 } catch {
     Say "script" $false "$_"

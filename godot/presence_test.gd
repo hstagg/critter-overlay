@@ -136,6 +136,33 @@ func _initialize() -> void:
 	check(is_equal_approx(s2.idle_before, 300.0), "marked away in time, the idle time before is the setting's (%.0f s)" % s2.idle_before)
 	s2.free()
 	e2.free()
+	# Ten minutes with the welcome open and nobody there is no break: a new
+	# player's first note was "Welcome back". The same ten minutes later on is.
+	for in_welcome in [true, false]:
+		var m = load("res://main.gd").new()   # never in the tree: its functions only
+		var e3: Node = _worked_all_day()
+		var s3: Node = Presence.new()
+		s3.away_after = 300.0
+		s3.native = FakeNative.new()
+		m.economy = e3
+		m.presence = s3
+		m.waiting_welcome = in_welcome
+		s3.went_away.connect(m._on_went_away)
+		s3.came_back.connect(m._on_came_back)
+		var notes := [0]
+		e3.welcome_back.connect(func(_berries): notes[0] += 1)
+		s3._process(0.1)
+		clock += 600.0
+		s3.native.real = 600000
+		s3.native.any = 600000
+		s3._process(0.1)
+		check(s3.away, "ten minutes without a touch is away")
+		s3.native.real = 0
+		s3._process(0.1)
+		check(notes[0] == (0 if in_welcome else 1), "%s: %d welcome-back notes" % ["the welcome left open" if in_welcome else "the welcome over", notes[0]])
+		s3.free()
+		e3.free()
+		m.free()
 	var main := FileAccess.get_file_as_string("res://main.gd")
 	check(main.contains("economy.came_back(presence.idle_before)"), "main.gd tells the economy how long they had been gone")
 

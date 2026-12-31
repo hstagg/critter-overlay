@@ -252,12 +252,15 @@ CLOTH = K.Look('#5B8FD6', {}, [('#FFFFFF', ('cloth',), SPOT)])
 
 
 # --- a necktie on a white collar --------------------------------------------------------------------------------------------------------------------
-def necktie(s, R, f, end=1.0):
+def necktie(s, R, f, end=1.0, along=0.0):
     rx, rz, drop = f['neck']
     s.group('collar', k=1)
     loop(s, 'collar', ring(R, rx + 1, -drop, rz + 1, 0, 5), 6.5, 'collar')
     a, F = R @ v3(0, -drop - 9, rz + 6), R @ v3(0, 0, 1)
     d = unit(0.4 * (R @ v3(0, -1, 0)) + 0.6 * v3(0, -1, 0))                    # it hangs, whichever way its neck leans
+    if along:                                                              # or lies along the floor, that way on the picture
+        d = unit(along * K.camera()[0] + v3(0, -0.22, 0))
+        F = K.camera()[2]
     s.group('blade', k=1)
     s.limb('blade', a + d * 6, a + d * (6 + 21 * end), 5, 10, flat=0.42, near=F, part='blade', rest=((0, 0, 0), 21))
     s.limb('blade', a + d * (8 + 21 * end), a + d * (10 + 29 * end), 10, 1.5, flat=0.42, near=F, part='blade', rest=((0, -30, 0), 11))
@@ -593,6 +596,7 @@ def wardrobe(sp):
         items['pearl_necklace'] = necklace(D.beads(18, 8.4, ['pearl']), K.Look('#FFFDF8'), ['b%d' % i for i in range(18)])(dict(f, neck=(45, 33, 9), tuft=0.0))      # two dozen small ones were all outline
         items.update({n: near_side(items[n]) for n in DUCK_NECK})
         items.update({n + '-us': facing_us(facing_us(items[n])) for n in ('bell_collar', 'heart_tag', 'lucky_charm')})
+        items['necktie-us'] = facing_us(facing_us(necklace(lambda s, R, f: necktie(s, R, f, 0.62, 1.0), TIE, ['collar', 'blade', 'knot'])(snug)))
         items['star_cape-front'], items['cape_back0'] = necklace(W2.cape(0), W2.CAPE, ['collar', 'pin'])(f), cape_behind(f)
     x, q = over['dome']
     items['astronaut_helmet+'] = W2.helmet(dict(over, dome=(x, tuple(v + (7 if sp == 'unicorn' else 0) for v in q))))      # glass and ring in one: the ring by itself turned with its head, out past the glass
@@ -928,7 +932,7 @@ class Game(W.Own):
             m = self.cape(n, mod, clip, k, rs) if n == 'star_cape' else W.shape(self.w, n, mod, clip, k, rs)
             if n == 'star_cape' and (m[-1] == '6' or clip.startswith(('climb', 'wall')) or {c.a, c.b} <= {'loaf', 'nap'}):
                 lies = self.lies_on_it(clip, k, rs)
-                if lies == 2 or lies and k > 45:                          # curled up on it: only a corner of it came out
+                if lies and k > 60:                                    # by then it has slipped out of sight under it
                     return None
                 back = [dict(e, neck=[*(v3(e['chest'][:3]) - rot(*e['chest'][4:7]) @ v3(BACK[self.sp]['off'])), *e['chest'][3:]]) for e in rs]
                 return n + '-0', W.steady(self.w, n + '-0', back, k, 3, bool(c.loop)), E.UNDER if lies else None, floor
@@ -964,6 +968,8 @@ class Game(W.Own):
                 return None
             low = low or clip in ('stretch', 'sniff-a-low', 'sniff-b-low') and r['neck'][1] < 60
             end = 0 if low else end
+            if low and clip in ('stretch', 'sniff-b-low'):
+                return 'necktie-us', fitted(self.sp, clip, r, n), E.ON, floor
         if self.sp == 'panda' and clip == 'stretch' and n + '-us' in self.items:      # side on for long, and what hangs from it was out of sight
             return n + '-us', fitted(self.sp, clip, r, n), E.ON, floor
         if clip == 'fall-asleep' and n in ('scarf', 'neck0'):               # while it still nods the scarf stays put; then it slides round beside its cheek, once, in half a second

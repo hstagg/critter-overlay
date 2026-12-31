@@ -1010,7 +1010,10 @@ func head_for(x: float, face: int) -> bool:
 	if cur in ["stand-rest", arrive] and absf(x - position.x) <= CLOSE * zoom:
 		want_facing = face
 		return cur == arrive and face_shown == face
-	if not cur in [pace, pace + "-start"] and absf(x - position.x) > CLOSE * zoom:
+	# Walking away from it, it is told at once, not when it has stopped: the rabbit's hop goes from standing to standing,
+	# so it was off again the same way before it could be told, and hopped off the screen and on for ever.
+	var behind := cur == pace and (x - position.x) * face_shown < 0.0
+	if (behind or not cur in [pace, pace + "-start"]) and absf(x - position.x) > CLOSE * zoom:
 		want_facing = 1 if x > position.x else -1
 	elif cur == pace + "-stop" or cur == pace and _strides_left() <= 0:
 		want_facing = face        # it turns round before it sits down, not up again to do it

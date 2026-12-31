@@ -427,6 +427,23 @@ func places(shape: String) -> void:
 		check(t < 40.0 and played.count("sit-down") == 1 and k.cur == "sit-rest" and k.face_shown == face,
 			"%s: sent to sit at %d facing back, it sits down once (%s)" % [shape, to, played])
 		h.free()
+	# Already on its way when it is sent the other way.
+	for face in [1, -1]:
+		var a := new_one(shape, 900.0, 1, "walk")
+		var on := 0.0
+		while a.critter.position.x < 1000.0 and on < 20.0:
+			a.critter.tick(DT)
+			on += DT
+		var from: float = a.critter.position.x
+		var far := from
+		var took := 0.0
+		while not a.critter.head_for(400.0, face) and took < 60.0:
+			a.critter.tick(DT)
+			far = maxf(far, a.critter.position.x)
+			took += DT
+		check(took < 60.0 and absf(a.critter.position.x - 400.0) <= a.critter.CLOSE and a.critter.face_shown == face and far < from + 200.0,
+			"%s: walking away, sent back to 400 facing %d, is at %.0f facing %d after %.1f s, %.0f px further on first" % [shape, face, a.critter.position.x, a.critter.face_shown, took, far - from])
+		a.free()
 	# Asleep when told to, and up again.
 	var s := new_one(shape, 900.0, 1, "walk")
 	s.critter.go_to_sleep()

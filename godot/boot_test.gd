@@ -1,10 +1,10 @@
 extends SceneTree
-## The start-up check (main.gd _boot_check). A fault in a player build ends
-## the function it is in without a word and the app carries on. A fault in
-## _ready therefore left a running app with no tray icon, holding the "only
-## copy" lock: nothing on the screen, and starting it again did nothing
-## either. Now _ready notes when the app is built, and a check that runs once
-## _ready has ended closes the app, with a message, if it was not.
+## The start-up check (main.gd _boot_check). A _ready that ended too soon left
+## a running app with no tray icon, holding the "only copy" lock: nothing on
+## the screen, and starting it again did nothing either. Now _ready notes when
+## the app is built, and a check that runs once _ready has ended closes the
+## app, with a message, if it was not. (A fault ends _ready in a run from
+## source; a player's build usually goes on to the next line.)
 ##
 ## main.gd cannot be run headless, so this reads it; the release check starts
 ## the built app with --boot-fail (tools/soak/vm/release_check.ps1, "boot").
@@ -55,7 +55,7 @@ func _init() -> void:
 	check(boot.contains("OS.kill(OS.get_process_id())") and boot.find("OS.alert(") < boot.find("OS.kill("), "and then ends the app")
 	check(not boot.contains(".save()") and not boot.contains("flush()") and not boot.contains("_quit("), "without saving what is half built")
 	check(src.contains("\nconst BOOT_FAILED := \"Critter Overlay could not start"), "the message says the app could not start")
-	check(ready.contains("if boot_fail:\n\t\treturn"), "--boot-fail ends _ready early, as a fault would")
+	check(ready.contains("if boot_fail:\n\t\treturn"), "--boot-fail ends _ready early")
 
 	print("BOOT TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(1 if fails else 0)
