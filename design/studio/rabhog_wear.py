@@ -16,20 +16,17 @@ import kit_out as O
 import rabbit_model
 from kit import rot, v3
 from kit_wear import Wardrobe
-from kitten_wear import KNIT, SCARF, dressed, glasses
-
-GREEN, CREAM, NAVY, GOLD = '#5DA27B', '#FBF3E2', '#4A5B8C', '#F2C14E'
+from kitten_wear import HAT, SCARF, dressed, glasses
 
 
-def rabbit_head(s, R):
-    """The skull and the ears, only to be in the way."""
+def skull(s, R):
+    """The rabbit's, and not its ears: today's hat is over the foot of them, and they stand up out of it."""
     s.group('head', k=10)
     s.egg('head', v3(0, 0, 0), rabbit_model.SKULL, R)
-    for sd in (1, -1):
-        rabbit_model._ear(s, rabbit_model.SIT, v3(0, 0, 0), R, sd, False)
 
 
 def hedgehog_head(s, R):
+    s.line = K.LINE * 0.78                                               # as on its other clothes (rabhog_wardrobe.smaller)
     s.group('head', k=6)
     s.egg('head', R @ v3(0, 4, -8), (47, 41, 34), R)
     s.egg('head', R @ v3(0, 0, 4), (40, 28, 25), R)
@@ -38,34 +35,24 @@ def hedgehog_head(s, R):
         s.egg('ear%d' % sd, R @ v3(sd * 44, 21, -5), (9, 9, 4), R @ rot(sd * 26, 0))
 
 
-def beanie(R):
-    """A small bobble hat, set forward between the rabbit's ears."""
-    s = K.Scene()
-    rabbit_head(s, R)
-    s.group('hat', k=3)
-    s.egg('hat', R @ v3(0, 48, 13), v3(22, 25, 20), R, part='hat', rest=((0, 0, 0), (22, 25, 20)))
-    s.group('bob', k=2)
-    s.egg('bob', R @ v3(0, 75, 13), v3(8.5, 8.5, 8.5), R, part='bob', rest=((0, 0, 0), (8, 8, 8)))
-    s.group('brim', k=3)
-    ring = [R @ v3(23 * math.cos(a), 47 - 0.12 * 23 * math.sin(a), 21 * math.sin(a) + 14) for a in np.linspace(0, 2 * math.pi, 17)]
-    for i, (a, b) in enumerate(zip(ring, ring[1:])):
-        s.limb('brim', a, b, 5.6, 5.6, part='brim', rest=((i * 9.0, 0, 0), 9))
-    return s, ['hat', 'bob', 'brim']
+def beanie(head, rim, tube, top, bob, z=0.0):
+    """Today's knitted hat (godot/art/wear/beanie): pulled down over the whole crown, its rim nearly as wide as the face. rim: its ring's radius
+    across and deep, and its height; tube: how thick it is; top: the height of the knitted part; bob: its size; z: how far forward it all is."""
+    (rx, rz, y), size = rim, (rim[0] + 2, top - rim[2], rim[1] + 2)
 
-
-def acorn(R):
-    """An acorn cap, its stalk leaning, sat on the hedgehog's quills."""
-    s = K.Scene()
-    hedgehog_head(s, R)
-    s.group('hat', k=3)
-    s.egg('hat', R @ v3(0, 45, -4), v3(34, 17, 28), R, part='hat', rest=((0, 0, 0), (34, 17, 28)))
-    s.group('stalk', k=2)
-    s.limb('stalk', R @ v3(0, 58, -4), R @ v3(5, 71, -4), 4.6, 3.4, part='stalk')
-    s.group('brim', k=3)
-    ring = [R @ v3(34 * math.cos(a), 41, 28 * math.sin(a) - 4) for a in np.linspace(0, 2 * math.pi, 19)]
-    for i, (a, b) in enumerate(zip(ring, ring[1:])):
-        s.limb('brim', a, b, 4.6, 4.6, part='brim')
-    return s, ['hat', 'stalk', 'brim']
+    def scene(R):
+        s = K.Scene()
+        head(s, R)
+        s.group('hat', k=3)
+        s.egg('hat', R @ v3(0, y, z), v3(size), R, part='hat', rest=((0, 0, 0), size), cut=[((0, -1, 0), 0.0)])
+        s.group('bob', k=2)
+        s.egg('bob', R @ v3(0, top + bob * 0.45, z), v3(bob, bob, bob), R, part='bob', rest=((0, 0, 0), (bob, bob, bob)))
+        s.group('brim', k=3)
+        ring = [R @ v3(rx * math.cos(a), y - 2 * math.sin(a), rz * math.sin(a) + z) for a in np.linspace(0, 2 * math.pi, 31)]
+        for i, (a, b) in enumerate(zip(ring, ring[1:])):
+            s.limb('brim', a, b, tube, tube, part='brim', rest=((i * 9.0, 0, 0), 9))
+        return s, ['hat', 'bob', 'brim']
+    return scene
 
 
 def scarf(R):
@@ -96,9 +83,9 @@ def bow(R):
 
 
 ITEMS = dict(
-    rabbit=dict(hat=dict(kind='head', scene=beanie, look=K.Look(GREEN, dict(brim=CREAM, bob=CREAM), [('#4B8A66', ('hat',), KNIT)]), anchor=(0, 48.5, 0)),
+    rabbit=dict(hat=dict(kind='head', scene=beanie(skull, (46, 38, 32), 8.5, 68, 11.5), look=HAT, anchor=(0, 48.5, 0)),
                 scarf=dict(kind='neck', scene=scarf, look=SCARF, anchor=(0, 0, 0), tall=0.80), glasses=dict(kind='face', draw=glasses)),
-    hedgehog=dict(hat=dict(kind='head', scene=acorn, look=K.Look('#A9713F', dict(stalk='#7C4F2C', brim='#C08A54'), [('#8E5C32', ('hat',), lambda q: (np.abs((q[:, 0] + q[:, 2]) % 11 - 5.5) < 1.1) | (np.abs((q[:, 0] - q[:, 2]) % 11 - 5.5) < 1.1))]), anchor=(0, 28, 0)),
+    hedgehog=dict(hat=dict(kind='head', scene=beanie(hedgehog_head, (32, 25, 33), 5.4, 56, 7.6, -6), look=HAT, anchor=(0, 28, 0)),
                   scarf=dict(kind='neck', scene=bow, look=K.Look('#E4606A', dict(knot='#C94852')), anchor=(0, 0, 0), tall=0.62), glasses=dict(kind='face', draw=glasses)),
 )
 

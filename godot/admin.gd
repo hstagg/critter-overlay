@@ -667,12 +667,12 @@ const BOOK_KEPT := "user://book_before_admin.json"   # the player's own Behaviou
 func book(which: String, arg := "") -> void:
 	# The Behaviour Book: "tick" one page (its cast each at its least) or
 	# "best" (its rarest), "all", "clear", "back" (as it was before Admin
-	# touched it), "note" (its pop-ups), "big" (400 pages, most of them seen, as
+	# touched it), "note" (its pop-ups), "who" (pages done by some kinds and not others), "big" (400 pages, most of them seen, as
 	# it may be one day), or "open" at a page.
 	var eco = main.economy
 	# A copy cut short by a crash is no copy: the book as it is now is taken again.
 	var kept = JSON.parse_string(FileAccess.get_file_as_string(BOOK_KEPT)) if FileAccess.file_exists(BOOK_KEPT) else null
-	if which in ["tick", "best", "all", "clear", "note", "check", "big"] and not kept is Dictionary:
+	if which in ["tick", "best", "all", "clear", "note", "check", "who", "big"] and not kept is Dictionary:
 		var f := FileAccess.open(BOOK_KEPT, FileAccess.WRITE)   # a file, so it outlives a quit
 		f.store_string(JSON.stringify(eco.book))
 		f.close()
@@ -710,6 +710,13 @@ func book(which: String, arg := "") -> void:
 			_book_tick("pair:near_miss", false)
 			_book_tick("pair:sniff", true)
 			arg = "pair:near_miss"
+		"who":
+			# One page by three kinds, another by the hedgehog alone.
+			eco.book.clear()
+			for sp in ["kitten", "rabbit", "otter"]:
+				eco.record_page("move:nap", [Book.cast_key(sp, "common")], 0)
+			eco.record_page("move:sit_and_look", [Book.cast_key("hedgehog", "epic")], Book.POINTS.epic)
+			arg = "move:nap"
 	main.open_settings("book", arg)
 
 
@@ -1747,7 +1754,7 @@ func drawn_kinds() -> Array:
 			if not _drawn().have(shape):
 				continue
 			var sp: String = _drawn().about(shape).species
-			if not sp in _kinds and ResourceLoader.exists("res://critters/%s_drawn.gd" % sp):
+			if not sp in _kinds and ResourceLoader.exists("res://critters/%s_drawn.gd" % sp) and _drawn().have(drawn_shape(sp)):
 				_kinds.append(sp)
 	return _kinds
 
@@ -1781,7 +1788,8 @@ func _enter_tree() -> void:
 		return
 	var d = JSON.parse_string(FileAccess.get_file_as_string(DRAWN_SAVE)) if FileAccess.file_exists(DRAWN_SAVE) else null
 	if d is Dictionary:
-		_drawn().size = str(d.get("size", "2"))
+		if str(d.get("size", "")) in drawn_sizes():      # not one that this copy does not have: every critter would come as today's
+			_drawn().size = str(d.size)
 		if d.get("species", "") in drawn_kinds():
 			drawn_sp = d.species
 		set_drawn(bool(d.get("on", false)))
@@ -1800,6 +1808,11 @@ func _undrawn(sp: String) -> Array:
 	return Species.DATA[sp].get("versions", {}).values().filter(func(v):
 		var folder: String = own.get("SHAPES", {}).get(v, "")
 		return not _drawn().have(folder) if folder != "" else not (own.get("ALWAYS", {}).has(v) or v in _drawn().about(drawn_shape(sp)).looks))
+
+
+func drawn_sizes() -> Array:
+	# The sizes of picture this build has.
+	return ["1.5", "2"].filter(func(s): return DirAccess.dir_exists_absolute("%s/kitten/x%s" % [_drawn().DIR, s]))
 
 
 func set_drawn(on: bool) -> void:

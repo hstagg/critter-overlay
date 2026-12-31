@@ -21,6 +21,9 @@ extends SceneTree
 ## And it closes when you click elsewhere, though from behind the arrow it
 ## never had Windows' focus to lose.
 ##
+## And its icon comes back when Explorer has ended and started again: Windows
+## gives the new taskbar no icons, and Godot 4.7 doesn't hear it ask for them.
+##
 ## Run: godot --headless --path godot --script res://tray_test.gd
 
 const Tray := preload("res://gui/tray.gd")
@@ -41,6 +44,20 @@ class FakeNative extends RefCounted:
 
 	func front_window() -> Dictionary:
 		return front
+
+
+class Taskbar extends RefCounted:
+	## The native layer's look at the icon, answered by the test.
+	var has_icon := true
+	func keep_icon(_window: int) -> bool:
+		return has_icon
+
+
+class Drawn extends Tray:
+	var pictures := []
+	func _refresh_icon() -> void:
+		super()
+		pictures.append(info.mode)
 
 
 var fails := 0
@@ -78,6 +95,32 @@ func says(tray: Node, text: String) -> bool:
 		if live(tray, l) and l.text == text:
 			return true
 	return false
+
+
+func _explorer_restarts() -> void:
+	var tray := Drawn.new()
+	var bar := Taskbar.new()
+	tray.native = bar
+	root.add_child(tray)
+	tray.update({"mode": "paused"})
+	tray.update({})
+	check(tray.pictures == ["running", "paused"], "the icon is there: only its first picture and the paused one are drawn")
+	bar.has_icon = false
+	tray.update({})
+	tray.update({})
+	check(tray.pictures.size() == 2, "gone, or only just added: nothing to give a picture to yet")
+	bar.has_icon = true
+	tray.update({})
+	tray.update({})
+	check(tray.pictures == ["running", "paused", "paused"], "back: it gets the picture it had, once")
+	tray.free()
+	var old := Drawn.new()   # a native layer from before keep_icon
+	old.native = RefCounted.new()
+	root.add_child(old)
+	old.update({})
+	check(old.pictures.size() == 1, "an older native layer: as it was")
+	old.free()
+	check("tray.native = native" in FileAccess.get_file_as_string("res://main.gd"), "and main.gd gives the tray the native layer")
 
 
 func _places() -> void:
@@ -224,6 +267,7 @@ func _initialize() -> void:
 	check(button(tray, "Resume critters") == resume, "and stays as built while nothing it shows changes")
 
 	_places()
+	_explorer_restarts()
 	await _stays()
 	await _clicked_away()
 	tray.panel.focus_exited.disconnect(tray.close)

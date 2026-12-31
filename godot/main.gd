@@ -75,7 +75,7 @@ extends Node2D
 ##   --report-url=URL   send reports to URL, not the relay (testing)
 ##   --report-test=send when the crash report opens, press Send by itself;
 ##                      =manual opens Report a problem and sends it (testing)
-##   --boot-fail        end start-up early, as a fault in it would (testing
+##   --boot-fail        end start-up early (testing
 ##                      the start-up check, _boot_check: the app should say
 ##                      BOOT FAILED and close; no message box in this test)
 ##   --crash-test       crash on purpose six seconds in (testing the crash
@@ -201,6 +201,7 @@ var admin_flag := false
 var studio_flag := false         # --studio
 var kit_dir := ""                 # --kit-dir
 var custom_sweep := 10.0          # s to the next check for homemade textures to free
+var cast_sweep := 600.0           # and for the cast's own art and clothes
 var admin_run := ""               # --admin-run=ACTION: an audit Run button, for testing
 var pairs := Pairs.new()
 var book_watch := BookWatch.new()   # what they do, kept in the Behaviour Book
@@ -304,9 +305,9 @@ var player: AudioStreamPlayer
 
 var seconds := 0.0
 var report_path := ""
-var process_ms := []
-var fps := []
-var frame_gaps := []         # ms between frames, for --report (tools/soak/perf.ps1)
+var process_ms := PackedFloat32Array()   # packed: in a plain list, four hours of the three were 38 MB of a soak's memory
+var fps := PackedFloat32Array()
+var frame_gaps := PackedFloat32Array()   # ms between frames, for --report (tools/soak/perf.ps1)
 var pops := 0
 var coming_back := false      # the first popped is on its way back (come_back)
 var empties_told := 0          # times a new player was told why the desk is empty (_tell_newcomer)
@@ -494,7 +495,7 @@ func _ready() -> void:
 			selftest = true
 
 	if boot_fail:
-		return   # as a fault here would end _ready: nothing built yet
+		return   # nothing built yet
 	if selftest:
 		booted = true   # its own way out
 		presence.free()
@@ -574,6 +575,7 @@ func _ready() -> void:
 				native.set_hotkey(1, int(sk.mods), int(sk.vk)))
 		native.hide_from_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, 0))
 		presence.native = native
+		WinPool.native = native
 		if real_run:
 			_heal_startup()
 
@@ -1555,7 +1557,9 @@ func _play(sound: String) -> void:
 func _on_went_away() -> void:
 	# Settle down over the next few seconds, not all at once. Roamers near a
 	# showpiece with room walk over and curl up in it.
-	if economy != null:
+	# Not a break yet while the welcome is up: whoever left it open came back
+	# to "Welcome back", before the first critter had ever come.
+	if economy != null and not waiting_welcome:
 		economy.went_away()
 	queued.clear()
 	var sent := {}
@@ -1647,6 +1651,14 @@ func _process(delta: float) -> void:
 			DragonArt.sweep(Time.get_ticks_msec() / 1000.0)   # and the dragon's clips
 			if ResourceLoader.has_cached("res://critters/drawn.gd"):      # and the drawn critters', once there has been one
 				load("res://critters/drawn.gd").sweep(Time.get_ticks_msec() / 1000.0)
+		# The cast's, about 5 MB for each look (34 of them), was kept from its
+		# first visit on, unless Settings was opened and closed. Every ten
+		# minutes: one that comes back after that is drawn again, about 20 ms.
+		cast_sweep -= delta
+		if cast_sweep <= 0.0:
+			cast_sweep = 600.0
+			Critter.trim_art()
+			Critter.trim_wear()
 		var acting: bool = not presence.away and not paused and not busy_hidden
 		if acting:
 			evaluator.tick(delta, kittens(), maxf(presence.sleep_bias(), night_sleep))
@@ -2193,7 +2205,7 @@ func _hand_click_ui(win: Window, b: Button, mark: String) -> void:
 
 func _find_tooltip(n: Node, tip: String) -> Button:
 	for c in n.get_children(true):
-		if c is Button and c.tooltip_text == tip:
+		if c is Button and tip in [c.tooltip_text, c.accessibility_name]:
 			return c
 		var f := _find_tooltip(c, tip)
 		if f != null:
@@ -3767,12 +3779,13 @@ func diagnostics() -> String:
 
 
 func _boot_check() -> void:
-	# Called once _ready has ended. A fault in a player build ends the
-	# function it is in without a word and the app carries on: a fault in
-	# _ready left a running app with no tray icon, holding the "only copy"
-	# lock, so starting it again did nothing either, for ever. If _ready did
-	# not get as far as a working app, say so and end. Nothing is saved: what
-	# is in memory is half built.
+	# Called once _ready has ended. One that ended too soon left a running app
+	# with no tray icon, holding the "only copy" lock, so starting it again did
+	# nothing either, for ever. If _ready did not get as far as a working app,
+	# say so and end. Nothing is saved: what is in memory is half built.
+	# A fault ends _ready in a run from source only. A player's build usually
+	# goes on to the next line without a word (--fault-test shows it), so this
+	# does not see one there: the release check's scripts row looks for them.
 	if booted:
 		return
 	print("BOOT FAILED: start-up ended early; closing")
@@ -3850,8 +3863,8 @@ func _quit(code: int) -> void:
 
 # --- Reporting ------------------------------------------------------------------
 
-func _stats(xs: Array) -> Dictionary:
-	var s := xs.duplicate()
+func _stats(xs) -> Dictionary:   # a list of numbers, packed or not
+	var s = xs.duplicate()
 	s.sort()
 	if s.is_empty():
 		return {}

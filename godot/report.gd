@@ -118,7 +118,10 @@ static func session_ended(since: int) -> int:
 
 
 static func scrub(text: String, user := "") -> String:
-	# The Windows user name out of paths and anywhere else it shows.
+	# The Windows user name out of paths and anywhere else it shows. Their
+	# folder can have another name (a renamed account keeps its old one), so
+	# what stands after Users\ goes, whatever it is.
+	text = RegEx.create_from_string("(?i)([\\\\/]users[\\\\/]+)[^\\\\/:*?\"<>|\\r\\n]+").sub(text, "$1<user>", true)
 	if user == "":
 		user = OS.get_environment("USERNAME")
 	if user.length() < 2:
