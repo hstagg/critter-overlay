@@ -733,7 +733,8 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
             return (n[:-1] + '-9' if n.endswith('+') and down else n if n.endswith('+') else n + '-0'), r, E.UNDER if n.endswith('+') else E.ON, -5 if floored else None
     if hog and n in FAR_SIDE and 38 < r['head'][4] < 115:                # side on, what sits past the middle of its head was a red sliver: it is seen as from the front of that side
         x, y, z, w, yaw, *more = r['head']
-        r = dict(r, head=[x, y, z, w, yaw - 0.9 * (yaw - 38) * (1 - float(K.ease((yaw - 90) / 25))), *more])
+        far = float(K.ease((yaw - 38) / 30)) * (1 - float(K.ease((yaw - 90) / 25)))      # and a little further back, on the quills and not on the edge of its forehead
+        r = dict(r, head=[x, y, z, w, yaw - (yaw - 12) * far, *more], crown=[r['crown'][0] - 19 * far, r['crown'][1] - 1 * far, *r['crown'][2:]])
         rs = [*rs[:k], r, *rs[k + 1:]]
     if wd.items[n]['kind'] != 'neck':
         low = -5 if n.startswith(('astronaut', 'monocle')) and any(f[3] for f in r['feet'].values()) else None      # its collar, and the end of the chain, are on the floor before its chin is
