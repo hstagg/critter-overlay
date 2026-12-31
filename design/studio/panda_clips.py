@@ -321,7 +321,7 @@ def _tumble(q):
     P = lambda x, along, up: np.array([x, 0, 0]) + e * along + n * up
     R = K.rot(q['hyaw'], q['hp'], q['hroll']) @ K.rot(-q['face'])        # the head turns to us about its own neck, whichever way up it is
     ry, rp, rr = (math.degrees(v) for v in (math.atan2(R[0, 2], R[2, 2]), math.asin(max(-1, min(1, R[1, 2]))), math.atan2(R[1, 0] * -1, R[1, 1])))
-    out = dict(SIT, yaw=q['yaw'], hyaw=ry, hpitch=rp, hroll=rr, broad=q['broad'], fat=q['fat'], lid_l=q['lid'], lid_r=q['lid'], happy=q['happy'], mouth=q['mouth'], look=q['look'], ear_l=q['ear'], ear_r=q['ear'],
+    out = dict(SIT, yaw=q['yaw'], hyaw=ry, hpitch=rp, hroll=rr, broad=q['broad'], fat=q['fat'], lid_l=q['lid'], lid_r=q['lid'], happy=q['happy'], mouth=q['mouth'], look=q['look'], ear_l=q['ear'], ear_r=q['ear'] + q['near'],
                cheek=q['cheek'], lean=q['lean'], wide=q['wide'])
     d = q['d'] / 2
     hip, chest = P(0, -d, 0), P(0, d, 0)
@@ -384,7 +384,7 @@ def rolling():
     """pose(t) and path(t) of the roll. In the air of it nothing changes but the angle: it is one shape, a ball with its chin on its chest and its
     arms round its shins, that turns at one speed. The path is where the touching point stays still, worked out in small steps."""
     S = _mix_sit()
-    S = but(S, tuck=S['hp'] - S['P'])
+    S = but(S, tuck=S['hp'] - S['P'], near=0.0)                           # near: how much further back the ear on our side lies
     knees, back = (1.0, 0.4, 0.7), 88.0
     ball = dict(yaw=90.0, hyaw=90.0, face=54.0, broad=1.32, fat=1.13, d=42.0, curl=50.0, ha=6.0, hu=-30.0, arm=(61, -22, -40), arm_p=30.0, arm_w=20.0, leg=(34, -27, -50), leg_p=34.0, leg_w=8.0,
                 kn=knees, el=(0.9, 0.2, -0.6), lid=1.0, happy=1.0, ear=-60.0, tuck=-48.0, look=(0.0, 0.0))
@@ -392,9 +392,9 @@ def rolling():
             (0.60, dict(hyaw=32.0, tuck=-70.0, curl=10.0, ear=-8.0, look=(2.0, 0.0), arm=(47, 6, -34), arm_p=-70.0, broad=1.46, lid=0.2)),      # rocks back
             (1.00, dict(yaw=64.0, hyaw=70.0, face=36.0, d=48.0, curl=30.0, tuck=-36.0, ha=28.0, hu=-6.0, broad=1.36, fat=1.09, arm=(54, 34, -50), arm_p=-30.0, look=(0.0, 0.0), lid=0.2, ear=8.0,
                         leg=(38, -18, -46), leg_p=-20.0, kn=knees, el=(0.6, -0.2, -0.8))),                         # both paws down ahead, and its head goes in between them
-            (1.26, ball), (1.52, {}), (1.80, dict(ear=6.0)), (2.02, {}),                                                                             # over
-            (2.24, dict(yaw=62.0, hyaw=58.0, face=30.0, d=48.0, curl=26.0, ha=30.0, hu=-14.0, broad=1.40, fat=1.09, lid=0.6, ear=8.0, arm=(58, 0, -38), arm_p=-20.0, leg=(44, -36, -46), leg_p=16.0, leg_w=14.0)),      # it opens as it comes up
-            (2.48, dict(yaw=18.0, hyaw=14.0, face=6.0, d=SIT_D, curl=16.0, ha=S['ha'], hu=S['hu'], broad=1.44, fat=1.04, lid=0.0, happy=0.0, wide=1.05, ear=-10.0, arm=(60, 18, -31), arm_p=-52.0, arm_w=0.0,
+            (1.26, ball), (1.54, {}), (1.82, dict(ear=6.0, near=-66.0)), (2.02, {}),                    # the near ear stays down till its head is up: on the end of the black band it was a paw                                                                             # over
+            (2.24, dict(yaw=62.0, hyaw=58.0, face=30.0, d=48.0, curl=26.0, ha=30.0, hu=-14.0, broad=1.40, fat=1.09, lid=0.6, ear=8.0, near=-44.0, arm=(58, 0, -38), arm_p=-60.0, leg=(44, -36, -46), leg_p=16.0, leg_w=14.0)),      # it opens as it comes up
+            (2.48, dict(yaw=18.0, hyaw=14.0, face=6.0, d=SIT_D, curl=16.0, ha=S['ha'], hu=S['hu'], broad=1.44, fat=1.04, lid=0.0, happy=0.0, wide=1.05, ear=-10.0, near=0.0, arm=(60, 18, -31), arm_p=-52.0, arm_w=0.0,
                         leg=S['leg'], leg_p=S['leg_p'], leg_w=10.0, kn=S['kn'], el=S['el'])),
             (2.74, dict(yaw=0.0, hyaw=0.0, face=0.0, tuck=S['tuck'], curl=S['curl'], broad=1.42, wide=1.0, ear=0.0)),
             (3.16, dict(happy=1.0, lid=1.0, arm=(86, 58, -4), arm_p=30.0, arm_w=-20.0)), (3.32, dict(arm=(84, 53, -6))), (3.48, dict(arm=(86, 58, -4))), (3.60, {}), (ROLL_T, S)]      # ta-da
