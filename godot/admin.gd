@@ -1841,6 +1841,7 @@ func drawn_sizes() -> Array:
 func set_drawn(on: bool) -> void:
 	drawn_on = on
 	_drawn_swap(on)
+	Book.rebuild()                    # a page for every move the new ones have and today's have not
 	_save_drawn()
 
 
@@ -1979,6 +1980,11 @@ func run_drawn(what: String) -> void:
 			play_drawn(drawn_moves() if arg == "" else [arg])
 		"perks":
 			play_drawn(["dance", "fly", "celebrate"])
+		"water":
+			if not "otter" in drawn_kinds() or not _drawn().about(drawn_shape("otter")).clips.has("dive"):
+				main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "The otter's pool and nest are not in this build.")
+				return
+			play_drawn(["dive", "nest"])
 		"beside":
 			beside(arg)
 		"scene":
