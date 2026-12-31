@@ -122,6 +122,24 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 
+# --- A picture from a see-through viewport ---------------------------------------------
+
+const STRAIGHT := "shader_type canvas_item;\nvoid fragment() {\n\tCOLOR.rgb /= max(COLOR.a, 0.004);\n}\n"
+static var _straight: ShaderMaterial
+
+
+static func straight() -> ShaderMaterial:
+	# What is drawn in a see-through viewport comes out with its colours already
+	# multiplied by how solid they are, and drawing that on the page multiplies
+	# them again: whatever was half gone (confetti, a rain cloud, the dragon's
+	# smoke) turned nearly black as it faded. This takes the first one out.
+	if _straight == null:
+		_straight = ShaderMaterial.new()
+		_straight.shader = Shader.new()
+		_straight.shader.code = STRAIGHT
+	return _straight
+
+
 # --- A critter not yet met -------------------------------------------------------------
 
 const SHADOW := "shader_type canvas_item;\nuniform vec4 tint : source_color = vec4(1.0);\nvoid fragment() {\n\tCOLOR = vec4(tint.rgb, texture(TEXTURE, UV).a * tint.a);\n}\n"
