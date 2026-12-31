@@ -33,7 +33,3 @@ after a change to `src/` or `SConstruct` it has to be built again, also for
 imported (`godot --headless --path godot --import`), which writes
 `.godot/extension_list.cfg`. Then check it with
 `godot --headless --path godot --script res://native_test.gd`.
-
-Never take a method away, or change what one takes. An update puts the new DLL
-in place just before the new exe (`installer/installer-v3.iss`, TakeOver), and a
-PC switched off between the two starts the old game with the new DLL.

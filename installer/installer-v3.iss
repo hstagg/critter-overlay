@@ -89,7 +89,7 @@ Type: files; Name: "{autodesktop}\{#MyAppName}.lnk"
 ; one the installers up to 3.6.0 moved the old files into.
 Type: filesandordirs; Name: "{app}\new"
 Type: filesandordirs; Name: "{app}\update-backup"
-Type: files; Name: "{app}\is-?????.tmp"
+Type: files; Name: "{app}\is-*.tmp"
 
 [Files]
 ; Files only, no folders: TakeOver moves nothing else. The last entry calls it,
@@ -110,10 +110,18 @@ Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: no
 var
   ShouldDeleteAppData: Boolean;
 
-function MoveFileEx(From, Into: String; Flags: DWORD): BOOL;
-  external 'MoveFileExW@kernel32.dll stdcall';
 function FlushFileBuffers(Handle: THandle): BOOL;
   external 'FlushFileBuffers@kernel32.dll stdcall';
+function MoveFileEx(From, Into: String; Flags: DWORD): BOOL;
+  external 'MoveFileExW@kernel32.dll stdcall';
+function MoveFileTransacted(From, Into: String; Progress, Data: Longint; Flags: DWORD; Transaction: THandle): BOOL;
+  external 'MoveFileTransactedW@kernel32.dll stdcall delayload';
+function CreateTransaction(Security, UOW: Longint; Options, IsolationLevel, IsolationFlags, Timeout: DWORD; Description: String): THandle;
+  external 'CreateTransaction@ktmw32.dll stdcall delayload';
+function CommitTransaction(Transaction: THandle): BOOL;
+  external 'CommitTransaction@ktmw32.dll stdcall delayload';
+function CloseHandle(Handle: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
 
 function InitializeSetup(): Boolean;
 var
@@ -146,7 +154,7 @@ end;
 // the last change are at risk, as in any v2.0 exit.
 //
 // Uninstalling closes v3 too: the uninstaller does not, and a running copy
-// keeps its exe locked until the next restart. So does Replace, below.
+// keeps its exe locked until the next restart. So does TakeOver, below.
 procedure CloseRunning(Mutex, What: String; GraceMs: Integer);
 var
   Code, Waited: Integer;
@@ -188,9 +196,6 @@ begin
   CloseRunning('CritterOverlayMutex_v1', 'Critter Overlay v2.0', 3000);
 end;
 
-// A virus scanner may hold a new file for a moment, so ToDisk and Replace each
-// try for about ten seconds before they give up and undo the install.
-
 // Waits until a file is on the disk, not just in Windows' memory of the disk.
 procedure ToDisk(Name: String);
 var
@@ -206,7 +211,7 @@ begin
       Done := FlushFileBuffers(F.Handle);
       F.Free;
     except
-      // held by somebody else
+      // held by somebody else: a virus scanner, for a moment
     end;
     if Done then
       Exit;
@@ -216,34 +221,61 @@ begin
   RaiseException('Could not write ' + Name + ' to the disk.');
 end;
 
-// Puts a new file in the old one's place in one step, which NTFS either has
-// done or has not, whenever the power goes. The old game can be started until
-// then, and would hold its files: it is closed again.
-procedure Replace(Name: String);
+function Move(Name: String; Transaction: THandle): Boolean;
 var
-  Tries: Integer;
+  From, Into: String;
 begin
-  for Tries := 1 to 20 do
-  begin
-    CloseRunning('CritterOverlay.v3', 'Critter Overlay', 5000);
-    if MoveFileEx(ExpandConstant('{app}\new\') + Name, ExpandConstant('{app}\') + Name, 1 or 8) then   // replace, write through
-      Exit;
+  From := ExpandConstant('{app}\new\') + Name;
+  Into := ExpandConstant('{app}\') + Name;
+  if Transaction <> 0 then
+    Result := MoveFileTransacted(From, Into, 0, 0, 1, Transaction)   // 1: replace
+  else
+    Result := MoveFileEx(From, Into, 1 or 8);                        // 8: write through
+  if not Result then
     Log('Could not replace ' + Name + ': ' + SysErrorMessage(DLLGetLastError));
-    Sleep(500);
+end;
+
+// Puts the new files in the old ones' places, the exe last. In a transaction
+// Windows has done all of it or nothing, whenever the power goes. Without one
+// even a single file is not safe: Windows first takes the old one's name away
+// and then gives it to the new one, in two writes to the disk (seen on a disk
+// that recorded every write, 2026-12-31).
+function Swap(Names: TArrayOfString; InTransaction: Boolean): Boolean;
+var
+  T: THandle;
+  I: Integer;
+begin
+  Result := False;
+  T := 0;
+  try
+    if InTransaction then
+      T := CreateTransaction(0, 0, 0, 0, 0, 0, '');
+    Result := True;
+    for I := 0 to GetArrayLength(Names) - 1 do
+      if Result and (CompareText(Names[I], '{#MyAppExeName}') <> 0) and FileExists(ExpandConstant('{app}\new\') + Names[I]) then
+        Result := Move(Names[I], T);
+    Result := Result and Move('{#MyAppExeName}', T);
+    if InTransaction then
+    begin
+      if Result then
+        Result := CommitTransaction(T);
+      CloseHandle(T);   // undoes it, if it was not committed
+    end;
+  except
+    Result := False;
+    Log('No transactions here: ' + GetExceptionMessage);
   end;
-  RaiseException('Could not replace ' + Name + '.');
 end;
 
 // The new files are all in {app}\new: the new game takes over from the old.
 // Until here nothing of the old one has been touched, and an error raised here
-// undoes the install. The exe is last. Cut off just before it, the old game
-// runs with the new DLL, which has all the old one had (native/README.md); the
-// other way round, the new game would miss what the DLL has gained.
+// undoes the install.
 procedure TakeOver();
 var
   FindRec: TFindRec;
   Names: TArrayOfString;
-  I, N: Integer;
+  Tries, N: Integer;
+  Done: Boolean;
 begin
   N := 0;
   if FindFirst(ExpandConstant('{app}\new\*'), FindRec) then
@@ -259,12 +291,23 @@ begin
   finally
     FindClose(FindRec);
   end;
-  for I := 0 to N - 1 do
-    ToDisk(ExpandConstant('{app}\new\') + Names[I]);
-  for I := 0 to N - 1 do
-    if CompareText(Names[I], '{#MyAppExeName}') <> 0 then
-      Replace(Names[I]);
-  Replace('{#MyAppExeName}');
+  for N := 0 to GetArrayLength(Names) - 1 do
+    ToDisk(ExpandConstant('{app}\new\') + Names[N]);
+  // Tried for a while: a virus scanner may hold a file for a moment, and the
+  // old game can be started until it is replaced. After ten tries one by one,
+  // for a Windows or a disk that has no transactions.
+  Done := False;
+  Tries := 0;
+  while not Done do
+  begin
+    Tries := Tries + 1;
+    if Tries > 20 then
+      RaiseException('Could not put the new version in place.');
+    if Tries > 1 then
+      Sleep(500);
+    CloseRunning('CritterOverlay.v3', 'Critter Overlay', 5000);
+    Done := Swap(Names, Tries <= 10);
+  end;
   RemoveDir(ExpandConstant('{app}\new'));
   // v2.0 was a PyInstaller build: its runtime folder is not part of v3.
   DelTree(ExpandConstant('{app}\_internal'), True, True, True);
