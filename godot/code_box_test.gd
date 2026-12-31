@@ -73,11 +73,11 @@ func _initialize() -> void:
 	await process_frame
 	check(game.codes.has_full(), "so the whole code opens the full edition")
 	check(w.box().text == "", "and the box is empty again")
-	check(w.says("Supporter Pack"), "somebody who bought the full edition still reads about the Supporter Pack")
+	check(w.says("Supporter Pack too, with a code of its own"), "somebody who bought the full edition still reads about the Supporter Pack, as another thing")
 
 	game.codes.redeem(Admin.TEST_CODES.supporter)
 	w.rebuild()
-	check(not w.says("A code unlocks the Supporter Pack"), "until they have it")
+	check(not w.says("Supporter Pack too"), "until they have it")
 
 	for end in ["", ".tmp", ".bak"]:
 		DirAccess.remove_absolute(game.codes.path + end)

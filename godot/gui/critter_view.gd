@@ -28,12 +28,13 @@ var _step := 0.0
 var still := false
 var variant := ""             # a Legendary visitor's colour, "" for a random one
 var version := ""             # a Rare or Epic version's art folder, "" for the Common look
+var close := 1.0              # over 1: its head and what it wears fill the picture, up to so many times nearer (_closer)
 var _key := ""                # a still: where its picture is kept (picture()), "" for nowhere
 var _later := Callable()      # a picture waiting its turn: builds its critter
 var _turn := false            # it has its turn (_drawing)
 
 
-static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array = []) -> Control:
+static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array = [], variant := "", close := 1.0) -> Control:
 	# A critter sitting, drawn once and left: the Shop's tiles. Drawing one
 	# costs a rig, a viewport and a read back from the graphics card, and its
 	# picture only shows three frames later. Settings builds its page again
@@ -46,12 +47,14 @@ static func picture(species: String, w: int, h: int, scale := 1.0, wear: Array =
 	# Built and drawn all at once they held every critter still, and the
 	# memory each needs while it is drawn was needed for them all together.
 	var Customs = load("res://customs.gd")
-	var key := str([Customs.tex_key(species), Customs.all.get(species, {}).get("size", 1.0), w, h, scale, wear])
+	var key := str([Customs.tex_key(species), Customs.all.get(species, {}).get("size", 1.0), w, h, scale, wear, variant, Species.swapped.has(species), close])
 	if _stills.has(key):
 		return _still_of(_stills[key], Vector2(w, h))
 	var v = load("res://gui/critter_view.gd").new()
 	v.still = true
 	v._key = key
+	v.variant = variant
+	v.close = close
 	v._size(w, h)
 	v._later = v._build.bind(species, w, h, scale, "sit", false, -1, wear, {})
 	return v
@@ -122,6 +125,8 @@ func _build(species: String, w: int, h: int, scale: float, mode: String, asleep:
 	critter.setup(floor, w * 0.5 / scale, face, "sit" if asleep else mode)
 	critter.mode_left = INF
 	critter.tick(1.0 / 30.0)   # onto its floor (a still preview never ticks again)
+	if still and critter.has_method("sit_still"):
+		critter.sit_still()
 	if asleep:
 		# Curl up and doze before it is first seen.
 		critter.go_to_sleep()
@@ -130,6 +135,8 @@ func _build(species: String, w: int, h: int, scale: float, mode: String, asleep:
 	if not wear.is_empty():
 		critter.wear(wear, dyes)   # before fitting, so a hat is measured too
 	fit(critter, shrink, floor, w, h)
+	if close > 1.0:
+		_closer(shrink, floor, w, h)
 	if mode == "walk":
 		# Walls 30% in from each side (the importer's preview's rule), so it
 		# turns round in view rather than walking out of the panel for good.
@@ -137,7 +144,13 @@ func _build(species: String, w: int, h: int, scale: float, mode: String, asleep:
 		floor.right_x = w * 0.7 / shrink.scale.x
 
 
-static func drawn_rect(c: Node2D) -> Rect2:
+static func worn_rect(c: Node2D) -> Rect2:
+	# What it wears, the same way. A redrawn critter's clothes follow its body in _sprites.
+	var on: Array = c._sprites.slice(1) if "info" in c else c._wear_nodes
+	return drawn_rect(c, on) if not on.is_empty() else Rect2()
+
+
+static func drawn_rect(c: Node2D, only: Array = []) -> Rect2:
 	# What a critter draws this frame, in its viewport's pixels: each part's
 	# opaque pixels (its texture's "ink"), not the whole canvas it is drawn on.
 	# Callers measure before the view is in the tree, where
@@ -145,8 +158,8 @@ static func drawn_rect(c: Node2D) -> Rect2:
 	# this walks each part's visibility and transform up to the viewport itself.
 	# An untyped copy: _sprites is Array[Sprite2D], which refuses the Polygon2D.
 	var items: Array = []
-	items.append_array(c._sprites)
-	if c.get("pic") is Polygon2D:
+	items.append_array(c._sprites if only.is_empty() else only)
+	if only.is_empty() and c.get("pic") is Polygon2D:
 		items.append(c.pic)   # a homemade critter's picture
 	var r := Rect2()
 	var any := false
@@ -184,21 +197,48 @@ static func drawn_rect(c: Node2D) -> Rect2:
 static func fit(c: Node2D, holder: Node2D, floor_node: Node, w: float, h: float) -> void:
 	# Shrinks the holder until the whole critter (ears, tail, hat) sits inside
 	# w x h with a little room, feet on the floor and centred: a big panda or
-	# a tall-eared rabbit is drawn smaller rather than cut off.
+	# a tall-eared rabbit is drawn smaller rather than cut off. What hangs
+	# below the feet (the dragon's cloud) is lifted into the box too.
 	for i in 3:
 		var r := drawn_rect(c)
 		if r.size.x <= 0.0:
 			return
 		var k := minf(1.0, minf((w - 6.0) / r.size.x, (h - 6.0) / r.size.y))
-		if k >= 0.999 and r.position.y >= 2.0 and absf(w * 0.5 - r.get_center().x) < 2.0:
+		if k >= 0.999 and r.position.y >= 2.0 and r.end.y <= h and absf(w * 0.5 - r.get_center().x) < 2.0:
 			return
 		# Scaling is about the viewport's corner, so the centre moves with it.
 		var off := w * 0.5 - r.get_center().x * k
+		var hangs: float = (r.end.y - floor_node.floor_y * holder.scale.y) * k
 		var sc: float = holder.scale.x * k
 		holder.scale = Vector2(sc, sc)
-		floor_node.floor_y = (h - 4.0) / sc
+		floor_node.floor_y = minf(h - 4.0, h - 2.0 - hangs) / sc
 		c.position.x += off / sc
 		c.tick(0.0)
+
+
+func _closer(holder: Node2D, floor_node: Node, w: float, h: float) -> void:
+	# From the whole critter (fit()) to its head: from the top of its hat or
+	# ears down to its neck, or to the end of its scarf or tie, at most `close`
+	# times nearer, with its feet past the bottom of the box if they no longer
+	# fit. All of what it wears is in the picture.
+	if critter.head == null:
+		return
+	var s: float = holder.scale.x
+	var top := drawn_rect(critter).position.y
+	var head: Vector2 = critter.transform * critter.head.position
+	# The cast's head turns on its neck; a redrawn one's is known by its middle.
+	var below: float = critter.info.clips[critter.cur].head[3] * float(critter.info.px) if "info" in critter else 12.0
+	var on := worn_rect(critter)
+	var k := clampf((h - 6.0) / (maxf((head.y + below) * s, on.end.y) - top), 1.0, close)
+	if on.size.x > 0.0:
+		k = clampf((w * 0.5 - 2.0) / maxf(on.end.x - head.x * s, head.x * s - on.position.x), 1.0, k)
+	var tall: float = (floor_node.floor_y * s - top) * k
+	var hangs: float = (on.end.y - floor_node.floor_y * s) * k   # over 0: the turtle's scarf ends lower than its feet
+	s *= k
+	holder.scale = Vector2(s, s)
+	floor_node.floor_y = (h - 2.0 - hangs if on.size.x > 0.0 and hangs > 0.0 else maxf(4.0 + tall, h - 4.0)) / s
+	critter.position.x += w * 0.5 / s - head.x
+	critter.tick(0.0)
 
 
 func _give_turn_back() -> void:
@@ -241,14 +281,19 @@ func _take_picture() -> void:
 	if img == null:
 		return   # nothing to read back: it stays the view it is
 	var tex := _keep(_key, img)
-	var parent := get_parent()
-	if parent == null:
-		return
-	var pic := _still_of(tex, custom_minimum_size)
-	pic.modulate = modulate   # what the view was given is its picture's:
-	pic.material = material   # a shadow (light.gd shadow()), for a critter not yet met
-	parent.add_child(pic)
-	parent.move_child(pic, get_index())
+	if get_parent() != null:
+		_give_place(_still_of(tex, custom_minimum_size))
+
+
+func _give_place(pic: Control) -> void:
+	# What the view was given is its picture's: a shadow (light.gd shadow())
+	# for a critter not yet met, and where it stands. Without that the Behaviour
+	# Book's row of faces sat 4 px to the right until the page was turned.
+	pic.modulate = modulate
+	pic.material = material
+	get_parent().add_child(pic)
+	get_parent().move_child(pic, get_index())
+	pic.position = position
 	queue_free()
 
 

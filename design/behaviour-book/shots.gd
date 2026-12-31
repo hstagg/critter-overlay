@@ -90,6 +90,7 @@ func _fill() -> void:
 		var pts := Book.cast_points(s[1])
 		eco.record_page(s[0], s[1], pts)
 		eco.book[s[0]].count = s[2]
+		eco.book[s[0]].by.append_array({"move:nap": ["rabbit", "otter"], "move:yawn": ["kitten"], "move:stretch": ["panda", "rabbit"]}.get(s[0], []))
 		eco.book[s[0]].first = int(Time.get_unix_time_from_system()) - s[3] * DAY
 		eco.book[s[0]].new = s[0] == "pair:near_miss"
 	for sp in ["kitten", "rabbit", "otter", "panda"]:
@@ -134,6 +135,17 @@ func _theme(name: String) -> void:
 	b.id = "move:nose_twitch"
 	w.rebuild(false)
 	await _snap(name + "-5-rabbit", 1.4)
+	b.id = ""
+	b.by = {"critter": "kitten"}
+	w.rebuild(false)
+	await _snap(name + "-7-kitten-cards", 1.4)
+	b.id = "move:sit_and_look"
+	w.rebuild(false)
+	await _snap(name + "-7-not-by-a-kitten", 1.4)
+	b.open_list({"chapter": "habits"})
+	b.id = "move:nap"
+	w.rebuild(false)
+	await _snap(name + "-7-done-by", 1.4)
 	b.open_list({"seen": "not"})
 	b.id = "move:tail_swish"
 	w.rebuild(false)

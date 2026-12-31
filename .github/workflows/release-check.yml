@@ -1,0 +1,187 @@
+# The release check (tools/soak/vm/release_check.ps1) on GitHub's own Windows
+# machines, for a build nobody has published. It builds the player installer
+# from the commit, then does on each machine what the test VM does before a
+# release: the public release updates itself to it, every window is looked at
+# on the screen, and so on. Two machines, because the VM is only one Windows:
+#   windows-2022  the Windows 10 generation (its desktop, taskbar and way of
+#                 drawing windows). The VM and the developer's PC have never
+#                 shown what a player on Windows 10 sees
+#   windows-2025  the Windows 11 generation, as on the VM
+#
+# It takes no turn on the VM and nothing on the PC that starts it:
+#   git push origin HEAD:refs/heads/release-check/some-name
+# and delete that branch afterwards. (Once this file is on main, "Run workflow"
+# on GitHub's Actions page starts it too.)
+#
+# It does not take the VM's place in release.ps1. The `code` row needs a real
+# full code, which must never come here, so it always fails and is left out of
+# the verdict. The machines have no graphics card, as the VM hasn't.
+#
+# The results and pictures are kept for a few days, as `windows-2022` and
+# `windows-2025` on the run's page. The installer is not kept: this repo is
+# public, and that build is not released.
+
+name: Release check
+
+on:
+  push:
+    branches: ['release-check/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      GODOT_VERSION: 4.7.2
+      # From the GitHub release's asset digests; change all three together.
+      GODOT_SHA256: 731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953
+      TEMPLATES_SHA256: f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011
+      RCEDIT_SHA256: 3e7801db1a5edbec91b49a24a094aad776cb4515488ea5a4ca2289c400eade2a
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache Godot, its export templates and rcedit
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: C:\tools
+          key: release-check-tools-${{ env.GODOT_VERSION }}
+
+      - name: Download them
+        if: steps.tools.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $ProgressPreference = "SilentlyContinue"
+          New-Item -ItemType Directory -Force C:\tools\godot, C:\tools\templates | Out-Null
+          $rel = "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION-stable"
+          function Fetch([string]$url, [string]$to, [string]$sha) {
+            curl.exe -sSfL -o $to $url
+            $got = (Get-FileHash $to -Algorithm SHA256).Hash.ToLower()
+            if ($got -ne $sha) { throw "$url does not match its SHA-256 (got $got)" }
+          }
+          Fetch "$rel/Godot_v$env:GODOT_VERSION-stable_win64.exe.zip" "$env:RUNNER_TEMP\godot.zip" $env:GODOT_SHA256
+          Expand-Archive "$env:RUNNER_TEMP\godot.zip" C:\tools\godot
+          Fetch "$rel/Godot_v$env:GODOT_VERSION-stable_export_templates.tpz" "$env:RUNNER_TEMP\templates.zip" $env:TEMPLATES_SHA256
+          7z e "$env:RUNNER_TEMP\templates.zip" -oC:\tools\templates templates/windows_release_x86_64.exe templates/windows_debug_x86_64.exe templates/version.txt | Out-Null
+          Fetch "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" C:\tools\rcedit-x64.exe $env:RCEDIT_SHA256
+
+      - name: Cache the native layer
+        id: native
+        uses: actions/cache@v6
+        with:
+          path: godot/bin/*.dll
+          key: native-release-${{ matrix.os }}-${{ env.GODOT_VERSION }}-${{ hashFiles('native/src/*', 'native/SConstruct') }}
+
+      - name: Build the native layer
+        if: steps.native.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          # As native/README.md says, from godot-cpp at its pinned tag.
+          python -m pip install --quiet scons
+          git clone --quiet --depth 1 --branch 10.0.0-stable https://github.com/godotengine/godot-cpp ..\godot-cpp
+          if ("$(git -C ..\godot-cpp rev-parse HEAD)" -notlike "507ed9d*") { throw "godot-cpp's 10.0.0-stable tag is not the commit pinned in native/README.md" }
+          Push-Location native
+          & "C:\tools\godot\Godot_v$env:GODOT_VERSION-stable_win64_console.exe" --headless --dump-extension-api
+          python -m SCons -j4 custom_api_file=extension_api.json target=template_release
+          if ($LASTEXITCODE -ne 0) { throw "the native layer did not build" }
+          Pop-Location
+
+      - name: Build the player installer
+        shell: pwsh
+        run: |
+          $templates = "$env:APPDATA\Godot\export_templates\$env:GODOT_VERSION.stable"
+          New-Item -ItemType Directory -Force $templates | Out-Null
+          Copy-Item C:\tools\templates\* $templates
+          # It has to be newer than the public release, or that one is offered
+          # no update: until release.ps1 has raised the version it is the next
+          # one up, here only.
+          $from = (gh release view --json tagName -q .tagName).TrimStart("v")
+          $main = Get-Content godot\main.gd -Raw
+          if ($main -notmatch 'const VERSION := "([^"]*)"') { throw "no VERSION in main.gd" }
+          $version = $Matches[1]
+          if ([version]$version -le [version]$from) {
+            $version = "{0}.{1}.0" -f ([version]$from).Major, (([version]$from).Minor + 1)
+            [IO.File]::WriteAllText("$PWD\godot\main.gd", ($main -replace 'const VERSION := "[^"]*"', "const VERSION := `"$version`""))
+          }
+          "FROM=$from", "VERSION=$version" | Add-Content $env:GITHUB_ENV
+          $env:GODOT = "C:\tools\godot\Godot_v$env:GODOT_VERSION-stable_win64_console.exe"
+          $env:RCEDIT = "C:\tools\rcedit-x64.exe"
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y | Out-Null }
+          .\build-v3.ps1 -Version $version -SkipNative
+
+      - name: Set the desk
+        shell: powershell
+        run: |
+          # The test VM's screen size, and nothing in front of the desktop: the
+          # check looks at the screen, and GitHub's own console is on it.
+          Add-Type @"
+          using System; using System.Runtime.InteropServices;
+          public class Desk {
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct Mode {
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name; public ushort Spec, Driver, Size, Extra; public uint Fields;
+              public int X, Y; public uint Turn, Fixed; public short Color, Duplex, YRes, TrueType, Collate;
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Form; public ushort Dpi; public uint Bits, Width, Height, Flags, Hertz, A, B, C, D, E, F, G, H; }
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettingsW(string n, int i, ref Mode m);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettingsW(ref Mode m, uint how);
+            public static int Size(uint w, uint h) {
+              Mode m = new Mode(); m.Size = (ushort)Marshal.SizeOf(typeof(Mode)); EnumDisplaySettingsW(null, -1, ref m);
+              m.Width = w; m.Height = h; m.Fields = 0x180000; return ChangeDisplaySettingsW(ref m, 0); }
+          }
+          "@
+          if ([Desk]::Size(1280, 800) -ne 0) { throw "the screen would not go to 1280x800" }
+          # GitHub's 2022 machine starts with a Windows settings box left open.
+          Get-Process SystemPropertiesPerformance -ErrorAction SilentlyContinue | Stop-Process -Force
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          Start-Sleep 3
+
+      - name: The release check
+        shell: powershell
+        run: |
+          $kit = "C:\soak\release-check"
+          New-Item -ItemType Directory -Force $kit | Out-Null
+          Copy-Item tools\soak\vm\release_check.ps1, tools\soak\vm\reporting_copy.ps1, "installer\output\CritterOverlaySetup-$env:VERSION.exe" $kit
+          gh release download "v$env:FROM" -p "CritterOverlaySetup-$env:FROM.exe" -D $kit
+          & $kit\release_check.ps1 -Version $env:VERSION -From $env:FROM
+          $rows = @(Get-Content $kit\results.txt)
+          $rows
+          $failed = @($rows | Where-Object { $_ -match "^\S+ FAIL (\S+)" } | ForEach-Object { $_.Split(" ")[2] } | Where-Object { $_ -ne "code" })
+          # Known on the Windows 10 generation: for about 40 ms after Maximise,
+          # until the game's next frame, the room Settings or the Studio gains is
+          # black (2026-12-28; Windows shows the last frame in the corner, so
+          # nothing painted there helps). That alone, and no bigger than that
+          # room, is a warning there.
+          $only = '^\S+ FAIL tour +\d\d+ windows on the screen as drawn, \d+ pictures; \d+ captures of the screen \(at most \S+ s apart\), a window was a black box: (\d+) pixels at \S+ s; \d\d+ checks that Settings and the Studio have their own paint colour$'
+          if ("${{ matrix.os }}" -eq "windows-2022" -and ("$($rows -match ' FAIL tour ')" -match $only) -and [int]$Matches[1] -le 240000) {
+            "::warning::tour: the known black room at Maximise on Windows 10's generation ($($Matches[1]) pixels)"
+            $failed = @($failed | Where-Object { $_ -ne "tour" })
+          }
+          if ($rows[-1] -notlike "RELEASE CHECK *") { throw "the check did not reach its end" }
+          if ($failed) { throw "failed: $($failed -join ', ')" }
+          exit 0   # `code` alone failed, as it has to here
+
+      - name: Gather the results, never the installers
+        if: always()
+        shell: pwsh
+        run: |
+          $kit = "C:\soak\release-check"
+          Get-ChildItem $kit -Recurse -File -Include *.txt, *.log, *.err, *.json, *.png -ErrorAction SilentlyContinue | ForEach-Object {
+            $to = Join-Path C:\soak\results $_.FullName.Substring($kit.Length + 1)
+            New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null
+            Copy-Item $_.FullName $to
+          }
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.os }}
+          path: C:\soak\results
+          retention-days: 5

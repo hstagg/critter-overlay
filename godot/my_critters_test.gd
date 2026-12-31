@@ -31,7 +31,12 @@ func check(ok: bool, what: String) -> void:
 
 class StubMain extends RefCounted:
 	# What my_critters.gd asks of main.gd.
+	const VERSION := "3.1.1"
 	var removed := []
+	var came := []            # who was asked on to the desk
+	func walk_in_homemade(id: String) -> bool:
+		came.append(id)
+		return true
 	func remove_homemade(id: String) -> void:
 		removed.append(id)
 		Customs.remove(id)
@@ -119,6 +124,7 @@ func _init() -> void:
 	Customs.load_all()
 	K.c = Palette.colours(false)
 	var w := StubWin.new()
+	w.main = StubMain.new()
 	w.pages = Pages.new(w)
 	var my: RefCounted = w.pages.my
 
@@ -144,6 +150,7 @@ func _init() -> void:
 	check(Customs.ids().size() == 1 and my.importer.editing == "", "Keep adds it and closes the editor")
 	var sticker: String = Customs.ids()[0]
 	check(Customs.badge(Customs.all[sticker]) == "Picture", "an imported picture's badge is Picture")
+	check(my.w.main.came == [sticker], "and it walks on to the desk")
 	check(MyCritters.newest() == sticker and MyCritters.count() == 1, "the newest and the count, for the Your own tile and the sidebar")
 
 	# --- The grid lists every homemade critter, with chips by kind.
@@ -187,7 +194,6 @@ func _init() -> void:
 	my.sharing = false
 
 	# --- Installing (G2) and adding a code (G1), shown before anything is written.
-	w.main = {"VERSION": "3.1.1"}
 	var before := Customs.ids().size()
 	my.install_file(file)
 	t = page(my)
@@ -204,6 +210,7 @@ func _init() -> void:
 	t = page(my)
 	check("Add Pip?" in t and "Codes don't say who made them." in t, "a code opens the same view, with Add")
 	var pip: String = my.confirm_install()
+	check(my.w.main.came.count(pip) == 1, "one a friend sent walks out when it is added")
 	check(pip != "" and Customs.all[pip].get("friend", false) and Customs.badge(Customs.all[pip]) == "Shapes", "Add keeps it as Shapes, from a friend")
 	my.add_code("hello")
 	t = page(my)
@@ -341,6 +348,7 @@ func _init() -> void:
 	ks.reload()
 	check(ks.changed_note != "", "Reload brings it in again and says so")
 	check(ks.keep() == kid and int(Customs.all[kid].get("rev", 0)) > rev and Customs.all[kid]["name"] == "Biscuit", "and Save replaces its drawing, name kept")
+	check(my.w.main.came.count(kid) == 1, "one drawn walks out when it is kept, not when it is changed")
 	Customs.remove(kid)
 	Customs.ways = {}
 	# --- A walking preview turns at its panel's sides instead of leaving it.
@@ -398,6 +406,7 @@ func _init() -> void:
 	check(fs.active and fs.replacing == fid and not fs.staged.is_empty(), "Change frames opens its frames again")
 	check(fs.marks.get("walk", {}).size() == 2, "with its head marks")
 	check(fs.keep() == fid, "and Save keeps the same critter")
+	check(my.w.main.came.count(fid) == 1, "one brought in with its frames walks out too, once")
 	Customs.remove(fid)
 
 	# --- A sprite sheet (E3): cut on a grid into one move, more sheets for more moves.

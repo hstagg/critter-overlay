@@ -3,6 +3,7 @@ extends SceneTree
 ## Run: godot --headless --path godot --script res://economy_test.gd
 
 const Economy := preload("res://economy.gd")
+const Book := preload("res://book.gd")
 const Wear := preload("res://wear.gd")
 const Codes := preload("res://codes.gd")
 const Species := preload("res://species.gd")
@@ -324,6 +325,39 @@ func _init() -> void:
 	check(rabbits.rare > 850 and rabbits.rare < 1150, "a Rare ignores them, picking evenly (rabbits %d of 2000)" % rabbits.rare)
 	gd.free()
 
+	# --- A new player's first visitors: no kind twice until four have come.
+	var even := {}
+	for sp in Species.DATA:
+		if not Species.is_special(sp):
+			even[sp] = 1.0
+	var twice := 0
+	var fifth := {}
+	for i in 60:
+		var nf = fresh(path + ".nf")
+		nf.rng.seed = i
+		nf.record_sighting("unicorn", "legendary", "mint")   # a Legendary visitor is not one of the four
+		var came := []
+		for turn in Economy.NEW_FACES + 1:
+			var tier: String = ["common", "common", "rare", "epic"][turn % 4]
+			var sp: String = nf.pick_species(tier, nf.new_faces(even))
+			if turn < Economy.NEW_FACES:
+				twice += 1 if sp in came else 0
+			else:
+				fifth[sp in came] = true
+			came.append(sp)
+			nf.record_sighting(sp, tier)
+		check(nf.new_faces(even) == even, "after four kinds it is luck again")
+		nf.free()
+	check(twice == 0, "the first %d kinds are all different, 60 players (%d came twice)" % [Economy.NEW_FACES, twice])
+	check(fifth.has(true) and fifth.has(false), "and the fifth may be anybody")
+	var few = fresh(path + ".few")
+	few.record_sighting("kitten", "common")
+	check(few.new_faces({"kitten": 1.0}) == {"kitten": 1.0}, "with only the kitten switched on, the kitten comes again")
+	check(few.new_faces({"kitten": 1.0, "otter": 3.0}) == {"otter": 3.0}, "how often each visits is kept")
+	few.seen_log_enabled = false
+	check(few.new_faces(even) == even, "with the Seen Log off nobody knows who has been: luck")
+	few.free()
+
 	# --- v2.0's Seen Log into the Collection.
 	var v = fresh(path + ".v2")
 	v.import_v2_seen({"duck": {"common": 15, "rare": 1}, "kitten": {"legendary": 1}, "custom:x": {"rare": 5}})
@@ -610,6 +644,13 @@ func book_checks(path: String) -> void:
 	check(bk.book_new() == ["pair:sniff"], "a new page is new")
 	bk.book_looked()
 	check(bk.book_new().is_empty(), "until the player has looked")
+	# Every kind that has done a page is kept with it.
+	check(e.by == ["kitten", "rabbit"], "both of a pair did it: %s" % [e.by])
+	check(bk.record_page("pair:sniff", ["otter:common", "kitten:common"], 0) == "who" and e.by == ["kitten", "rabbit", "otter"], "another kind at a page seen already: %s" % [e.by])
+	check(bk.record_page("pair:sniff", ["otter:common", "kitten:common"], 0) == "" and e.by.size() == 3, "the same again is nothing new")
+	check(e.cast == ["kitten:epic", "rabbit"] and bk.book_new().is_empty(), "the stamp stays its earner's, and the page is not new")
+	check(Book.did(bk.book, "pair:sniff", "otter") and not Book.did(bk.book, "pair:sniff", "panda") and Book.did(bk.book, "pair:sniff", "") and not Book.did(bk.book, "move:nap", ""), "who has done it can be asked")
+	check(bk.berries == berries0, "no berries for who did it")
 	bk.record_page("move:yawn", ["rabbit"], 0)
 	check(bk.book_new() == ["move:yawn"], "then only what came since")
 	check(bk.record_page("", ["rabbit"], 0) == "", "no page, nothing kept")
@@ -627,6 +668,20 @@ func book_checks(path: String) -> void:
 	check(not back.book.has("junk"), "a broken page is dropped")
 	check(back.book_new() == ["move:yawn"], "a broken \"new\" is not new: %s" % [back.book_new()])
 	check(back.to_dict().get("from_a_later_version", {}) == {"x": 1}, "unknown keys are not clobbered")
+	# A 3.7 test copy's save, from before "by" was kept: it loads as it is, and
+	# those of its best stamp are known to have done the page.
+	var early = fresh(path + ".book6")
+	var was := {"first": 7, "count": 9, "best": 2, "best_at": 8, "cast": ["kitten:epic", "rabbit:common"], "new": false}
+	early.from_dict({"version": Economy.SAVE_VERSION, "berries": 250, "book": {"pair:sniff": was.duplicate(true)}})
+	check(early.to_dict().book == {"pair:sniff": was}, "a book from before who did it was kept loads as it was: %s" % [early.book])
+	check(Book.did(early.book, "pair:sniff", "rabbit") and not Book.did(early.book, "pair:sniff", "otter"), "with those of its stamp as who did it")
+	check(early.record_page("pair:sniff", ["golden_kitten:legendary:ruby", "otter:common"], 3) == "better" and early.book["pair:sniff"].by == ["kitten", "rabbit", "golden_kitten", "otter"], "and they are not lost to a better stamp: %s" % [early.book["pair:sniff"]])
+	# One from a later version, and a damaged one.
+	early.from_dict({"version": Economy.SAVE_VERSION, "book": {"move:nap": {"first": 1, "count": 1, "best": 0, "cast": [], "by": ["griffin", "", "otter"], "later": 5}, "move:yawn": {"count": 1, "by": "x"}}})
+	check(early.book["move:nap"].by == ["griffin", "otter"] and early.to_dict().book["move:nap"].later == 5, "a kind this version does not know is left as it is")
+	check(early.book["move:yawn"].by == [], "a broken list is an empty one")
+	early.free()
+	# A 3.6 save: no book, and what 3.6 did not know itself is still there.
 	var old = fresh(path + ".book3")
 	old.from_dict({"version": Economy.SAVE_VERSION, "berries": 250})
 	var plain = fresh(path + ".book5")

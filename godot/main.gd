@@ -75,7 +75,7 @@ extends Node2D
 ##   --report-url=URL   send reports to URL, not the relay (testing)
 ##   --report-test=send when the crash report opens, press Send by itself;
 ##                      =manual opens Report a problem and sends it (testing)
-##   --boot-fail        end start-up early, as a fault in it would (testing
+##   --boot-fail        end start-up early (testing
 ##                      the start-up check, _boot_check: the app should say
 ##                      BOOT FAILED and close; no message box in this test)
 ##   --crash-test       crash on purpose six seconds in (testing the crash
@@ -201,6 +201,7 @@ var admin_flag := false
 var studio_flag := false         # --studio
 var kit_dir := ""                 # --kit-dir
 var custom_sweep := 10.0          # s to the next check for homemade textures to free
+var cast_sweep := 600.0           # and for the cast's own art and clothes
 var admin_run := ""               # --admin-run=ACTION: an audit Run button, for testing
 var pairs := Pairs.new()
 var book_watch := BookWatch.new()   # what they do, kept in the Behaviour Book
@@ -210,6 +211,8 @@ var away_flag := -1.0         # --away-after, over the setting
 var zoom_flag := false        # --zoom, over the size setting
 var focus_s := 0.0            # focus seconds this run (gathering, solo walkers)
 var next_arrival := 0.0
+var borrowed := 0.0           # s that visits have come early, owed by the ones after (_next_sooner)
+var just_borrowed := false    # and the next one to come pays nothing yet
 var wall_s := 0.0             # seconds this run, not paused (timer arrivals)
 var arrivals := 0             # this run, for the diagnostics
 var next_group := 0.0
@@ -245,6 +248,7 @@ var economy: Node
 var codes: RefCounted             # codes.gd: what this PC's codes unlock
 var edition: RefCounted           # edition.gd: free, full or a Founder
 var dragon_wait := 10.0            # seconds you have been here, owed the dragon's thank-you visit
+var dragon_colour := ""       # the colour it will come in, once a note has shown it
 var tray: Node
 var toasts: Node
 var force_tier := ""
@@ -301,10 +305,12 @@ var player: AudioStreamPlayer
 
 var seconds := 0.0
 var report_path := ""
-var process_ms := []
-var fps := []
-var frame_gaps := []         # ms between frames, for --report (tools/soak/perf.ps1)
+var process_ms := PackedFloat32Array()   # packed: in a plain list, four hours of the three were 38 MB of a soak's memory
+var fps := PackedFloat32Array()
+var frame_gaps := PackedFloat32Array()   # ms between frames, for --report (tools/soak/perf.ps1)
 var pops := 0
+var coming_back := false      # the first popped is on its way back (come_back)
+var empties_told := 0          # times a new player was told why the desk is empty (_tell_newcomer)
 var throws := 0
 var live_timer := 0.0
 var no_passthrough := false
@@ -489,7 +495,7 @@ func _ready() -> void:
 			selftest = true
 
 	if boot_fail:
-		return   # as a fault here would end _ready: nothing built yet
+		return   # nothing built yet
 	if selftest:
 		booted = true   # its own way out
 		presence.free()
@@ -549,18 +555,22 @@ func _ready() -> void:
 	# Without it the game still runs, on the PowerShell idle poller.
 	if ClassDB.class_exists("CritterNative"):
 		native = ClassDB.instantiate("CritterNative")
-		var test_run := seconds > 0.0 or demo != ""
-		if not test_run and not native.single_instance("CritterOverlay.v3"):
-			print("Critter Overlay is already running")
+	var timed := seconds > 0.0 or demo != ""
+	# One copy at a time: by the native layer's lock, or, where a virus scanner
+	# has taken that file away, by whether a running copy answers.
+	if not timed and (not native.single_instance("CritterOverlay.v3") if native != null else SecondLaunch.answered(Report.MARK)):
+		print("Critter Overlay is already running")
+		if native != null:
 			SecondLaunch.ask()   # the running copy opens Settings (second_launch.gd)
-			booted = true   # its own way out
-			set_process(false)
-			SecondLaunch.put_log_back(Report.LOGS)   # the log is the running copy's; last, nothing printed after it
-			_quit(0)   # not get_tree().quit(): the Intel GL teardown crash
-			return
-		only_copy = not test_run
-		if only_copy:
-			SecondLaunch.asked()   # a note left while nothing ran: dropped
+		booted = true   # its own way out
+		set_process(false)
+		SecondLaunch.put_log_back(Report.LOGS)   # the log is the running copy's; last, nothing printed after it
+		_quit(0)   # not get_tree().quit(): the Intel GL teardown crash
+		return
+	only_copy = not timed
+	if only_copy:
+		SecondLaunch.asked()   # a note left while nothing ran: dropped
+	if native != null:
 		var pk: Dictionary = settings.value("system.pause_key")
 		native.start(int(pk.mods), int(pk.vk))
 		get_tree().create_timer(0.3).timeout.connect(func():
@@ -569,6 +579,7 @@ func _ready() -> void:
 				native.set_hotkey(1, int(sk.mods), int(sk.vk)))
 		native.hide_from_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, 0))
 		presence.native = native
+		WinPool.native = native
 		if real_run:
 			_heal_startup()
 
@@ -695,13 +706,18 @@ func _ready() -> void:
 		_run_look_demo.call_deferred()
 
 	tray = Tray.new()
+	tray.native = native
 	add_child(tray)
+	toasts.beside = tray.covers
+	tray.clicked_away.connect(toasts.click_under)
 	tray.spawn_pressed.connect(spawn_now)
 	tray.pause_pressed.connect(toggle_pause)
 	tray.collection_pressed.connect(func(): open_settings("collection"))
+	tray.shop_pressed.connect(_to_shop)
 	tray.desktop_pressed.connect(toggle_on_desktop)
 	tray.call_pressed.connect(func(): open_settings_at("system", "creator"))
-	tray.settings_pressed.connect(func(): open_settings("home"))
+	tray.settings_pressed.connect(func(): open_settings("settings"))   # not Home: "I clicked Settings and got Good evening"
+	tray.app_pressed.connect(func(): open_settings("home"))
 	tray.quit_pressed.connect(quit_app)
 	if open_on_start != "":
 		# --open=PAGE, or PAGE:SPECIES (the Collection scrolled to a critter,
@@ -862,15 +878,24 @@ func _thank_you_dragon() -> void:
 
 
 func send_dragon() -> bool:
-	# The dragon flies in from a side, for a normal visit. It is a sighting
-	# like any other, but takes no banked roll.
-	var h = _walk_in("dragon", "legendary")
+	# The dragon flies in, for a normal visit. It is a sighting like any other,
+	# but takes no banked roll. From the right: its own note comes up there, and
+	# test players who had just paid were looking at that while it came in
+	# behind them.
+	var h = _from_side(false, "dragon", "legendary", dragon_colour)
+	dragon_colour = ""
 	if h == null:
 		return false
 	h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
-	_announce("dragon", "legendary", false, _variant_of(h))
+	_announce("dragon", "legendary", false, _variant_of(h), "", true)
 	print("THANK-YOU DRAGON ", _variant_of(h))
 	return true
+
+
+static func dragon_says(brought: int) -> String:
+	# On its note, in place of "Your first Legendary", which read as luck. The
+	# berries are any first Legendary's, and nobody knew where they came from.
+	return "It came to say thank you, and brought you %d berries." % brought if brought > 0 else "It came to say thank you. Take a moment."
 
 
 func _customs_note() -> void:
@@ -880,7 +905,7 @@ func _customs_note() -> void:
 		return
 	toasts.show_note(Icons.line("heart", 40, Color("#C0548A")), "From v2.0",
 		"Your custom critters are back",
-		"%s you made in v2.0 %s here, switched off for now. Turn %s on in My critters." % [
+		"%s you made in v2.0 %s here, switched off for now. Turn %s on in Make your own." % [
 			"The critter" if customs_back == 1 else "The %d critters" % customs_back,
 			"is" if customs_back == 1 else "are", "it" if customs_back == 1 else "them"])
 
@@ -962,12 +987,40 @@ static func _v2_file() -> String:
 	return OS.get_environment("APPDATA").path_join("CritterOverlay").path_join("settings.json")
 
 
-func _first_critters() -> void:
+const GREET_AFTER := 3.0      # s a new player has to see who came before a note says so
+const CLEAR_OF_NOTES := 160.0   # px left of the notes, for the first few steps of one that walks
+var greeting = null           # while the first ones come, a new player's notes, kept back: [tier, critter, note]
+
+func _first_critters(new_here := _tell_newcomer()) -> int:
+	# They stand clear of the corner where the notes come: one stood on the
+	# note about the other. And somebody new saw two dark boxes before any
+	# critter (two test players of three), so for them the critters come
+	# first, and then one note, about the rarest. Says how many had a note.
+	greeting = [] if new_here else null
+	if new_here:
+		book_watch.hold = GREET_AFTER + Toasts.LIFE * 3.0   # its first page can be the first ear that twitches
+	var left := area.position.x + 60.0 * Critter.zoom
+	var right := area.end.x - (Toasts.W + Toasts.EDGE + CLEAR_OF_NOTES) * ui_scale
 	for i in mini(int(settings.value("focus.start_with")), _max_out()):
-		_spawn("roam", ["sit", "walk", "walk", "loaf"].pick_random())
+		_spawn("roam", ["sit", "walk", "walk", "loaf"].pick_random(), Vector2(randf_range(left, right) if right > left else Host.ANYWHERE, Host.ANYWHERE))
+	var kept: Array = greeting if greeting != null else []
+	greeting = null
+	if not kept.is_empty():
+		_greet(kept)
 	next_arrival = focus_s + _gather_every()
 	next_group = wall_s + _timer_every()
 	next_solo = (wall_s if settings.value("focus.mode") == "timer" else focus_s) + _solo_every()
+	return kept.size()
+
+
+func _greet(kept: Array) -> void:
+	await get_tree().create_timer(GREET_AFTER).timeout
+	var best = null
+	for k in kept:
+		if is_instance_valid(k[1]) and k[1].state != "popping" and (best == null or Economy.TIERS.find(k[0]) > Economy.TIERS.find(best[0])):
+			best = k
+	if best != null and not _quiet():
+		best[2].call()
 
 
 func _welcome_tour(w: Window) -> void:
@@ -1109,21 +1162,21 @@ func _pick_special() -> String:
 func _on_gift(index: int, berries: int, item: String) -> void:
 	# The focus gifts at 25, 50, 90 and 150 minutes (economy design).
 	print("GIFT ", index, " +", berries, " ", item)
-	if _quiet() or toasts == null:
-		return
 	var mins: int = Economy.GIFTS[index][0]
 	var sub := "%d berries" % berries + (", and %s." % UI.a(Wear.item_name(item).to_lower()) if item != "" else ".")
-	toasts.show_note(Icons.berry(40), "A gift", "%d minutes of focus" % mins, sub)
+	note_when_free(func(): toasts.show_note(Icons.berry(40), "A gift", "%d minutes at your desk" % mins, sub, "", _to_shop))
 
 
 func _on_early_gift(index: int, berries: int) -> void:
 	# A new player's first berries for the Shop (Economy.EARLY_GIFTS, D32).
 	print("EARLY GIFT ", index, " +", berries)
-	if _quiet() or toasts == null:
-		return
 	var lines := ["Your first 20 minutes", "Your first hour", "A second day with your critters", "A third day with your critters"]
-	toasts.show_note(Icons.berry(40), "A gift", lines[index] if index < lines.size() else "A gift",
-		"%s berries to spend in the Shop." % SettingsWindow._thousands(berries))
+	note_when_free(func(): toasts.show_note(Icons.berry(40), "A gift", lines[index] if index < lines.size() else "A gift",
+		"%s berries. Click here to spend them in the Shop." % SettingsWindow._thousands(berries), "", _to_shop), false, true)
+
+
+func _to_shop() -> void:
+	open_settings("shop")
 
 
 func _on_tail_nip(p) -> void:
@@ -1141,16 +1194,14 @@ func _on_welcome_back(berries: int) -> void:
 	print("WELCOME BACK +", berries)
 	if _quiet() or toasts == null:
 		return
-	toasts.show_note(Icons.berry(40), "Welcome back", "The critters found something", "%d berries while you were away." % berries)
+	toasts.show_note(Icons.berry(40), "Welcome back", "The critters found something", "%d berries while you were away." % berries, "", _to_shop)
 
 
 func _on_row_completed(sp: String, berries: int) -> void:
 	print("ROW ", sp, " +", berries)
-	if _quiet() or toasts == null:
-		return
 	var name := Collection.species_name(sp).to_lower()
-	toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Collection", "Every %s met" % name,
-		"%d berries, and a gold frame for its card." % berries, "#E3A72F")
+	note_when_free(func(): toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Collection", "Every %s met" % name,
+		"%d berries, and a gold frame for its card." % berries, "#E3A72F"))
 
 
 func _on_bond_grew(sp: String, level: int) -> void:
@@ -1229,10 +1280,11 @@ func _maybe_bring(h) -> void:
 	var got_it: bool = economy.receive_brought(item)
 	if got_it:
 		economy.add_bond(h.species, 2)
-	if got_it and not _quiet():
+	if got_it:
 		var who := Collection.a_critter(h.species, h.tier, h.critter.version)   # "a Calico kitten"
-		toasts.show_sighting(h.species, h.tier, "A present", "%s brought you something" % (who[0].to_upper() + who.substr(1)),
-			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower(), h.critter.version, _variant_of(h))
+		var from := [h.species, h.tier, h.critter.version, _variant_of(h)]      # it may have gone by then
+		note_when_free(func(): toasts.show_sighting(from[0], from[1], "A present", "%s brought you something" % (who[0].to_upper() + who.substr(1)),
+			"The %s is yours. Find it in the Shop." % Wear.item_name(item).to_lower(), from[2], from[3]))
 	print("BROUGHT ", h.species, " ", h.tier, " ", item)
 
 
@@ -1270,7 +1322,7 @@ func _pick_species(tier := "common") -> String:
 	# is any of them, evenly (economy.pick_species). "" when none are on.
 	if species_fixed and not Species.meetable([species], full()).is_empty():
 		return species
-	return economy.pick_species(tier, _species_weights())
+	return economy.pick_species(tier, economy.new_faces(_species_weights()))
 
 
 func _can_call(sp: String) -> bool:
@@ -1297,6 +1349,56 @@ func _on_gone(h) -> void:
 	hosts.erase(h)
 	if h.has_vsync:
 		_hand_on_vsync()
+	if hosts.is_empty() and not coming_back and empties_told < 2 and not presence.away and _tell_newcomer():
+		empties_told += 1
+		_next_sooner()
+		tell_empty()
+
+
+const EMPTY_FOR := 60.0       # s of focus that a new player's empty desk stays empty
+
+func _next_sooner() -> void:
+	# Ten minutes of nothing is where every test player gave up. So in a
+	# player's first hour, the first two times the desk empties, the next
+	# visitor comes in a minute. The time is borrowed, and paid back over a few
+	# visits (_arrivals), so in the end nobody meets more critters or earns
+	# more for it, and no wait is more than five minutes longer. Not by the
+	# very next wait: "1 min" and then "16 min" was the reason all three test
+	# players gave for wandering off.
+	var early := next_arrival - focus_s - EMPTY_FOR
+	if early > 0.0 and gather_flag <= 0.0 and settings.value("focus.mode") != "timer":
+		next_arrival -= early
+		borrowed += early
+		just_borrowed = true
+
+
+const ASIDE_AFTER := 0.4      # s the pointer is in the app's own window before critters make way
+const ASIDE_FOR := 1.5        # and s it is out of it before they come back
+var aside_in := 0.0
+var aside_out := 0.0
+
+func _make_way(delta: float) -> void:
+	# Critters keep out of the app's own window while the player is busy in it
+	# (host.gd "Out of the way"). Not on the Admin page, which is for looking
+	# at critters, nor when they are behind every window anyway.
+	var busy := Rect2()
+	if not presence.away and not on_desktop:
+		var m := Vector2(DisplayServer.mouse_get_position())
+		for w in [studio_win, settings_win]:
+			if _on_screen(w) and w.has_focus() and w.get("page") != "admin" and Rect2(w.position, w.size).has_point(m):
+				busy = Rect2(w.position, w.size)
+	if busy.has_area():
+		aside_in += delta
+		aside_out = 0.0
+		if aside_in < ASIDE_AFTER:
+			return
+	else:
+		aside_out += delta
+		if aside_out < ASIDE_FOR:
+			return
+		aside_in = 0.0
+	for h in hosts:
+		h.keep_clear(busy)
 
 
 func _hand_on_vsync() -> void:
@@ -1351,9 +1453,16 @@ func _arrive() -> void:
 
 func _walk_in(sp := "", tier := ""):
 	# A newcomer: a roamer walks in from a side. Any visitor, or this one.
-	var from_left := randf() < 0.5
+	return _from_side(randf() < 0.5, sp, tier)
+
+
+func _from_side(from_left: bool, sp := "", tier := "", variant := ""):
+	# From the right, above the notes: a new friend walked in behind the note
+	# that said it had arrived.
 	var x := area.position.x - 80.0 if from_left else area.end.x + 80.0
-	var h = _spawn("roam", "walk", Vector2(x, randf_range(area.position.y + 260.0, area.end.y)), sp, tier)
+	var high := area.position.y + 260.0
+	var low := area.end.y if from_left else maxf(high, area.end.y - 320.0 * ui_scale)
+	var h = _spawn("roam", "walk", Vector2(x, randf_range(high, low)), sp, tier, "", variant)
 	if h == null:
 		return null
 	var k = h.critter
@@ -1448,7 +1557,9 @@ func _play(sound: String) -> void:
 func _on_went_away() -> void:
 	# Settle down over the next few seconds, not all at once. Roamers near a
 	# showpiece with room walk over and curl up in it.
-	if economy != null:
+	# Not a break yet while the welcome is up: whoever left it open came back
+	# to "Welcome back", before the first critter had ever come.
+	if economy != null and not waiting_welcome:
 		economy.went_away()
 	queued.clear()
 	var sent := {}
@@ -1477,6 +1588,7 @@ func _on_went_away() -> void:
 
 
 func _on_came_back() -> void:
+	_since_back = 0.0
 	if economy != null:
 		economy.came_back(presence.idle_before)
 	queued.clear()
@@ -1492,6 +1604,7 @@ func _on_came_back() -> void:
 		for i in mini(int(settings.value("focus.start_with")), _max_out()):
 			_arrive()
 		next_arrival = focus_s + _gather_every()
+		borrowed = 0.0
 
 
 func _run_queue(delta: float) -> void:
@@ -1528,6 +1641,7 @@ func _process(delta: float) -> void:
 		economy.tick(delta, not presence.away)
 		if fixed_count <= 0 and fixed_perimeter <= 0 and build_film == "" and dragon_tour == "":
 			_arrivals(delta)
+		_tell_waiting(delta)
 		tod_in -= delta
 		if tod_in <= 0.0:
 			tod_in = 30.0
@@ -1539,6 +1653,14 @@ func _process(delta: float) -> void:
 			DragonArt.sweep(Time.get_ticks_msec() / 1000.0)   # and the dragon's clips
 			if ResourceLoader.has_cached("res://critters/drawn.gd"):      # and the drawn critters', once there has been one
 				load("res://critters/drawn.gd").sweep(Time.get_ticks_msec() / 1000.0)
+		# The cast's, about 5 MB for each look (34 of them), was kept from its
+		# first visit on, unless Settings was opened and closed. Every ten
+		# minutes: one that comes back after that is drawn again, about 20 ms.
+		cast_sweep -= delta
+		if cast_sweep <= 0.0:
+			cast_sweep = 600.0
+			Critter.trim_art()
+			Critter.trim_wear()
 		var acting: bool = not presence.away and not paused and not busy_hidden
 		if acting:
 			evaluator.tick(delta, kittens(), maxf(presence.sleep_bias(), night_sleep))
@@ -1573,6 +1695,7 @@ func _process(delta: float) -> void:
 				_second_launch()
 
 	if not paused and not busy_hidden:
+		_make_way(delta)
 		for h in hosts.duplicate():
 			h.release_if_up()
 			h.tick(delta)
@@ -1701,24 +1824,46 @@ static func _variant_of(h) -> String:
 	return str(h.critter.get("variant")) if "variant" in h.critter else ""
 
 
-func _announce(sp: String, tier: String, bonus: bool, variant := "", version := "") -> void:
+func _announce(sp: String, tier: String, bonus: bool, variant := "", version := "", thanks := false) -> void:
 	# Records the sighting, then shows a toast if it is rare enough. The
-	# toast shows the critter that came: its version and its colour.
+	# toast shows the critter that came: its version and its colour. `thanks`:
+	# the dragon that comes after paying, which says so.
 	var had_legendary := false
 	for key in economy.collection:
 		if key.ends_with(":legendary"):
 			had_legendary = true
+	var had: int = economy.lifetime_berries
 	var first: bool = economy.record_sighting(sp, tier, variant)
 	if first or tier in Economy.LUCKY:
 		# Now, not at the minute's save: when Windows shuts down it ends the app
 		# with no chance to save, and a first panda was gone again (2026-12-26).
 		economy.save()
 	var notes: String = settings.value("world.notes")
-	if notes == "off" or Economy.TIERS.find(tier) < Economy.TIERS.find(notes) or _quiet():
+	# Rare and up, and the first time you meet an everyday critter: they
+	# joined the Collection without a word.
+	var meeting: bool = first and notes == "rare"
+	if notes == "off" or (Economy.TIERS.find(tier) < Economy.TIERS.find(notes) and not meeting) or _quiet():
 		return
 	var text := sighting_text(sp, tier, first, bonus, had_legendary,
 		economy.collection.get("%s:%s" % [sp, tier], {}).get("count", 1), economy.odds, version)
-	toasts.show_sighting(sp, tier, text[0], text[1], text[2], version, variant)
+	if thanks:
+		text[2] = dragon_says(economy.lifetime_berries - had)
+	var tell := func(): toasts.show_sighting(sp, tier, text[0], text[1], text[2], version, variant)
+	if greeting != null:
+		greeting.append([tier, hosts[-1], tell])
+	elif tier == "legendary":
+		tell.call()   # once in weeks: at once
+	else:
+		note_when_free(func():
+			if not _out(sp, tier, version):   # it has gone home by now: only a first meeting is still news
+				if not first:
+					return
+				text[1] = text[1].replace("has arrived", "came by")
+			tell.call(), true)
+
+
+func _out(sp: String, tier: String, version: String) -> bool:
+	return hosts.any(func(h): return h.species == sp and h.tier == tier and h.critter.version == version and h.state != "popping" and not h.leaving)
 
 
 static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, had_legendary: bool, count: int, odds := Economy.BASE_ODDS, version := "") -> Array:
@@ -1731,7 +1876,7 @@ static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, ha
 	var title := "A Legendary %s" % low if tier == "legendary" else "%s has arrived" % (a[0].to_upper() + a.substr(1))
 	var line := ""
 	if bonus:
-		line = "Your first visitor today. The first is always Rare or better."
+		line = "The first visitor of each day is always Rare or better."
 	elif tier == "legendary" and not had_legendary:
 		line = "Your first Legendary. Take a moment."
 	elif first:
@@ -1740,13 +1885,69 @@ static func sighting_text(sp: String, tier: String, first: bool, bonus: bool, ha
 		line = "Seen once before." if count == 2 else "Seen %d times before." % (count - 1)
 	else:
 		line = "Only about 1 in %d critters is %s." % [int(round(1.0 / maxf(odds[tier], 0.00001))), tier_name]
-	return [tier_name, title, line]
+	return ["New friend" if tier == "common" else tier_name, title, line]
 
 
 func _on_rare_hour(on: bool) -> void:
 	_update_tray()
-	if on and not _quiet():
-		toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost)
+	if on:
+		note_when_free(func():
+			if economy.in_rare_hour():   # or it is over by now
+				toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost))
+
+
+# --- Notes that can wait -----------------------------------------------------------
+# Three test players of three, writing a report, had a gift and a page of the
+# Behaviour Book slide in over the line they were typing: "worth stopping
+# for? no". Held until the hands had been still for three seconds, they came at
+# the worst moment instead, for three more of three: "stopping typing isn't
+# stopping work. Thinking is the work". After half a minute it came while
+# three more were reading: "Reading is work". Still hands say nothing, so a
+# note that answers nothing the player did waits until they open the app's own
+# window, or come back from a break. They come one at a time and never two in
+# a row.
+
+const NOTE_GAP := 60.0     # s between two of them
+const STALE := 1800.0      # s of work after which it is old news
+
+var can_wait := []         # [what shows it, s it has waited], oldest first
+var _since_note := INF
+var _since_back := INF
+
+
+func note_when_free(tell: Callable, special := false, keeps := false) -> void:
+	# `special`: the notes the player chose by rarity (Settings > App). Gifts
+	# and the like come with "All" only: with Epic or Legendary chosen, nobody
+	# could say whether they would. `keeps`: never old news (a new player's
+	# first gifts, which show the way to the Shop).
+	if toasts != null and settings.value("world.notes") in (["rare", "epic", "legendary"] if special else ["rare"]):
+		can_wait.append([tell, -INF if keeps else 0.0])
+
+
+func _in_the_app() -> bool:
+	return _on_screen(settings_win) and settings_win.has_focus() and _tells_on(settings_win.page)
+
+
+static func _tells_on(page: String) -> bool:
+	# Not on Settings' own tabs: three test players of three went there for
+	# fewer notes, and got one over the very switch.
+	return not SettingsWindow.is_tab(page)
+
+
+func _tell_waiting(delta: float) -> void:
+	_since_note += delta
+	_since_back += delta
+	if presence.away:
+		return   # nobody there: they keep
+	for w in can_wait:
+		w[1] += delta
+	can_wait = can_wait.filter(func(w): return w[1] < STALE)
+	if can_wait.is_empty() or _quiet() or not toasts.toasts.is_empty() or _since_note < NOTE_GAP:
+		return
+	if _since_back < 20.0 or _in_the_app():
+		_since_note = 0.0
+		while not can_wait.is_empty() and toasts.toasts.is_empty():   # one that is no longer true says nothing: the next
+			can_wait.pop_front()[0].call()
 
 
 func _wear_sheet() -> void:
@@ -2073,7 +2274,7 @@ func _hand_click_ui(win: Window, b: Button, mark: String) -> void:
 
 func _find_tooltip(n: Node, tip: String) -> Button:
 	for c in n.get_children(true):
-		if c is Button and c.tooltip_text == tip:
+		if c is Button and tip in [c.tooltip_text, c.accessibility_name]:
 			return c
 		var f := _find_tooltip(c, tip)
 		if f != null:
@@ -2236,7 +2437,7 @@ func _run_toast_demo() -> void:
 		func(): sight.call("duckling", "epic", false),
 		func(): toasts.show_sighting("kitten", "legendary", "Legendary", "A Legendary kitten", "Your first Legendary. Take a moment."),
 		func(): toasts.show_rare_hour(economy.rare_hour_ends(), economy.rare_hour_boost),
-		func(): toasts.show_note(Icons.berry(40), "A gift", "50 minutes of focus", "30 berries, and a bobble beanie."),
+		func(): toasts.show_note(Icons.berry(40), "A gift", "50 minutes at your desk", "30 berries, and a bobble beanie.", "", _to_shop),
 		func(): toasts.show_note(Icons.berry(40), "Welcome back", "The critters found something", "5 berries while you were away."),
 		func(): toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Collection", "Every kitten met", "500 berries, and a gold frame for its card.", "#E3A72F"),
 	]
@@ -2259,7 +2460,7 @@ func _tour() -> void:
 	for special in [true, false]:
 		tour_pages.insert(after, ["critter:" + Species.DATA.keys().filter(func(s): return Species.is_special(s) == special)[0]])
 	# The Behaviour Book: its front, a page any kitten fills and a full one's.
-	for x in ["book:move:prance", "book:pair:near_miss", "book"]:
+	for x in ["book:move:prance", "book:pair:near_miss"]:
 		tour_pages.insert(after, [x])
 	# My critters' other views (A2): Make a critter, then one critter of each kind.
 	var at := tour_pages.find(SettingsWindow.NAV.filter(func(x): return x[0] == "my_critters")[0]) + 1
@@ -2460,11 +2661,34 @@ func drop_files(files: PackedStringArray) -> void:
 	settings_win.pages.my.drop(files[0])
 
 
+func _met(sp: String) -> bool:
+	return economy.collection.keys().any(func(k): return str(k).begins_with(sp + ":"))
+
+
+func _who_to_dress() -> String:
+	# The Shop starts on a critter the player knows: one out now, else the one
+	# met last. It used to be a kitten that no test player had met yet.
+	var wears := func(sp: String) -> bool: return Species.DATA.has(sp) and Species.row(sp).get("wears", true)
+	for h in hosts:
+		if wears.call(h.species) and _met(h.species):
+			return h.species
+	var last := "kitten"
+	var at := -1.0
+	for k in economy.collection:
+		var sp: String = str(k).get_slice(":", 0)
+		if wears.call(sp) and float(economy.collection[k].get("first", 0)) > at:
+			at = float(economy.collection[k].get("first", 0))
+			last = sp
+	return last
+
+
 func open_settings(page := "", sp := "") -> void:
 	if settings_win == null:
 		settings_win = SettingsWindow.new()
 		settings_win.files_dropped.connect(drop_files)
 		add_child(settings_win)
+	if Species.DATA.has(settings_win.selected_species) and not _met(settings_win.selected_species):
+		settings_win.selected_species = _who_to_dress()
 	settings_win.open(self, page, sp)
 	_pace_frames()   # full speed from its first frame
 
@@ -2548,8 +2772,11 @@ func open_studio(shapes_doc := {}, editing_id := "") -> void:
 
 func _set_paused(p: bool) -> void:
 	# Paused: the critters hide and no one arrives or leaves. Focus time
-	# keeps counting.
+	# keeps counting. A note that is showing goes with them: whoever hides
+	# them because a colleague is coming wants that gone first.
 	paused = p
+	if paused and toasts != null:
+		toasts.clear()
 	_show_critters()
 	_update_tray()
 	_pace_frames()
@@ -2696,7 +2923,10 @@ func _arrivals(delta: float) -> void:
 			next_group = wall_s + _timer_every()
 			_group()
 	elif present and focus_s >= next_arrival:
-		next_arrival = focus_s + _gather_every()
+		var pay := 0.0 if just_borrowed else minf(borrowed, minf(_gather_every() * 0.5, 300.0))   # a little at a time: all at once was 26 minutes of nothing
+		just_borrowed = false
+		next_arrival = focus_s + _gather_every() + pay
+		borrowed -= pay
 		if hosts.size() < _max_out():
 			_arrive()
 	var solo_clock := wall_s if timer else focus_s
@@ -2747,13 +2977,16 @@ func spawn_now() -> bool:
 		return false
 	if not economy.pay_spawn():
 		toasts.show_note(Icons.berry(40), "Spawn now", "Not enough berries",
-			"A critter costs %d berries, and you have %d. Focus time earns more." % [Economy.SPAWN_PRICE, economy.berries])
+			"A critter costs %d berries, and you have %d. You earn about one a minute at your computer." % [Economy.SPAWN_PRICE, economy.berries])
 		return false
 	if paused:
 		_set_paused(false)
 	_paid_spawn = true
+	var waiting := can_wait.size()
 	_arrive()
 	_paid_spawn = false
+	while can_wait.size() > waiting:   # what a click brings is told at once
+		can_wait.pop_at(waiting)[0].call()
 	_update_tray()
 	return true
 
@@ -2788,6 +3021,21 @@ func spawn_homemade(id: String) -> bool:
 	var h = _spawn("roam", "walk", Vector2(-1, -1), id)
 	_update_tray()
 	return h != null
+
+
+func walk_in_homemade(id: String) -> bool:
+	# One just kept walks in from the side, that once, for a normal visit: four
+	# of six test players sat waiting for the one they had just made. Free and
+	# outside rarity, as spawn_homemade is. Paused stays paused: nobody asked
+	# for the others back.
+	if not Customs.all.has(id) or paused or hosts.size() >= HARD_MAX:
+		return false
+	var h = _walk_in(id)
+	if h == null:
+		return false
+	h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
+	_update_tray()
+	return true
 
 
 func spawn_homemade_with_friend(id: String) -> bool:
@@ -2834,7 +3082,9 @@ func refresh_homemade(id: String) -> int:
 		var at := Vector2(h.critter.position.x, h.y)
 		var asleep: bool = h.critter.is_napping()
 		h.leave(true)
-		if _spawn("roam", "loaf" if asleep else "sit", at, id) != null:
+		var again = _spawn("roam", "loaf" if asleep else "sit", at, id)
+		if again != null:
+			again.put = h.put
 			n += 1
 	return n
 
@@ -2955,23 +3205,23 @@ func collection_counts() -> Array:
 	return [found, total]
 
 
+func next_visit() -> Array:
+	# When someone comes next, in words, and how far along that is (0 to 1).
+	if settings.value("focus.mode") == "timer":
+		var left := maxf(0.0, next_group - wall_s)
+		return ["Next group in %d min" % maxi(1, ceili(left / 60.0)), 1.0 - left / maxf(_timer_every(), 1.0)]
+	if hosts.size() >= _max_out():
+		return ["The desk is full", 1.0]
+	var left := maxf(0.0, next_arrival - focus_s)
+	return ["Next critter in %d min" % maxi(1, ceili(left / 60.0 - 0.01)), 1.0 - left / maxf(_gather_every(), 1.0)]
+
+
 func status() -> Dictionary:
 	# The live numbers the Settings sidebar and Home page show.
-	var timer: bool = settings.value("focus.mode") == "timer"
 	var mode := "paused" if paused else ("napping" if presence.away else "running")
-	var next_text := ""
-	var progress := 0.0
-	if timer:
-		var left := maxf(0.0, next_group - wall_s)
-		progress = 1.0 - left / maxf(_timer_every(), 1.0)
-		next_text = "Next group in %d min" % ceili(left / 60.0)
-	elif hosts.size() >= _max_out():
-		progress = 1.0
-		next_text = "The desk is full"
-	else:
-		var left := maxf(0.0, next_arrival - focus_s)
-		progress = 1.0 - left / maxf(_gather_every(), 1.0)
-		next_text = "Next critter in %d min" % ceili(left / 60.0)
+	var next := next_visit()
+	var next_text: String = next[0]
+	var progress: float = next[1]
 	var desk := []
 	var species_out := []
 	for h in hosts:
@@ -3091,12 +3341,27 @@ func redeem_code(text: String) -> Dictionary:
 		toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Creator code", "Thank you for showing your critters",
 			"It gave you %s." % _and(gave), "#D9961A")
 	elif r.kind == Codes.FULL:
-		toasts.show_note(Icons.line("star", 40, Color("#8A63D2")), "Full edition", "Full edition: thank you.",
-			"Everything in the full edition is yours on this computer.", "#8A63D2")
+		var coming: bool = edition != null and edition.owes_dragon() and settings.sp("dragon", "enabled")
+		var says := full_note(coming)
+		if coming:   # the note has its picture, in the colour that comes
+			dragon_colour = DragonArt.pick_variant()
+			toasts.show_sighting("dragon", "legendary", says[0], says[1], says[2], "", dragon_colour)
+		else:
+			toasts.show_note(Icons.line("star", 40, Color("#8A63D2")), says[0], says[1], says[2], "#8A63D2")
 	elif r.kind == Codes.SUPPORTER:
 		toasts.show_note(Icons.line("heart", 40, Color("#C0548A")), "Supporter Pack", "Thank you for supporting Critter Overlay",
 			"Your starry clothes, the moon cradle and the Royal blue dye are in the Shop.", "#C0548A")
 	return r
+
+
+static func full_note(dragon: bool) -> Array:
+	# The moment after paying. The dragon sets out ten seconds later
+	# (_thank_you_dragon), and nothing said so: both test players who paid took
+	# the note for a receipt and the dragon for luck. Not when it has been
+	# already, or is switched off.
+	if dragon:
+		return ["Full edition", "The dragon is on its way", "Thank you! Watch the right edge of your screen: it's only seconds away."]
+	return ["Full edition", "Full edition: thank you.", "Everything in the full edition is yours on this computer."]
 
 
 static func _and(parts: Array) -> String:
@@ -3160,6 +3425,9 @@ func start_over() -> void:
 		hosts.erase(h)
 		h.queue_free()
 	vsync_taken = false   # the next critter's window paces the frame
+	can_wait.clear()      # a note still waiting is about the save that goes
+	borrowed = 0.0        # and a new player's first hour starts afresh
+	empties_told = 0
 	economy.start_over()
 	settings.start_over()
 	reregister_shortcuts()
@@ -3241,15 +3509,38 @@ func _on_update_changed() -> void:
 			func(): open_settings("system"), forget)
 
 
+static func redrawn() -> bool:
+	# Whether the critters that come are the redrawn ones.
+	return "_drawn" in str(Species.row("kitten")["script"].resource_path)
+
+
+static func updated_note(v: String, news: bool) -> Array:
+	# `news`: the first start with everyone redrawn. Players who know today's
+	# critters all noticed, and wished somebody had said so.
+	if news:
+		return ["Updated", "Everyone has been redrawn", "They turn round and move for real now. Click to see what else is new."]
+	return ["Updated", "Updated to %s" % v, "Click to see what is new."]
+
+
+func say_updated(v: String, news: bool) -> void:
+	var says := updated_note(v, news)
+	toasts.show_update(says[0], says[1], says[2], func(): OS.shell_open(Updater.RELEASES_URL.replace("latest", "tag/v" + v)))
+
+
 func _after_update(after: Dictionary) -> void:
-	# The first launch after an install: say how it went.
-	if after.is_empty():
+	# The first launch after an install: say how it went. Once, however the
+	# new version got here, that everyone has been redrawn; somebody new has
+	# never seen them any other way.
+	var news := false
+	if redrawn() and not settings.value("system.redrawn_told"):
+		news = settings.value("system.onboarded") and after.get("result", "") != "failed"
+		settings.set_value("system.redrawn_told", true)
+	if after.is_empty() and not news:
 		return
-	var v := str(after.version)
+	var v := str(after.get("version", VERSION))
 	get_tree().create_timer(4.0).timeout.connect(func():
-		if after.result == "updated":
-			toasts.show_update("Updated", "Updated to %s" % v, "Click to see what is new.",
-				func(): OS.shell_open(Updater.RELEASES_URL.replace("latest", "tag/v" + v)))
+		if after.get("result", "updated") == "updated":
+			say_updated(v, news)
 		else:
 			toasts.show_update("Update", "Could not update to %s" % v, "Your critters are fine. Click to try again from Settings.",
 				func(): open_settings("system")))
@@ -3303,6 +3594,7 @@ func _on_setting(key: String) -> void:
 		presence.away_after = away_flag if away_flag > 0.0 else float(settings.value("focus.nap_after_min")) * 60.0
 		if key == "focus.gather_every_min":
 			next_arrival = minf(next_arrival, focus_s + _gather_every())
+			borrowed = 0.0
 		if key == "focus.timer_every_min" or key == "focus.mode":
 			next_group = minf(next_group, wall_s + _timer_every()) if key != "focus.mode" else wall_s + _timer_every()
 		if key == "focus.solo_every_min":
@@ -3338,10 +3630,11 @@ func _redraw_all(from := Rect2()) -> void:
 		if h.state != "live":
 			continue
 		var feet: Vector2 = h.feet_on_screen()
+		var put: Vector2 = h.put
 		if h.kind == "roam":
-			# Inside the work area, which may have changed (_check_screen).
-			feet = carried(feet, from, area)
-			feet = Vector2(clampf(feet.x, area.position.x, area.end.x), clampf(feet.y, minf(area.position.y + 260.0, area.end.y), area.end.y))
+			feet = _inside(feet, from)
+			if put.x != INF:
+				put = _inside(put, from)
 		var variant := str(h.critter.get("variant")) if "variant" in h.critter else ""
 		var mode := "walk" if h.critter.mode == "walk" else "sit"
 		var worn: Array = h.critter.worn
@@ -3353,6 +3646,7 @@ func _redraw_all(from := Rect2()) -> void:
 		if n != null:
 			n.stay_left = h.stay_left
 			n.called = h.called
+			n.put = put
 			n.critter.wear(worn, economy.dyed.get(h.species, {}))
 			if napping:
 				n.critter.go_to_sleep()
@@ -3362,6 +3656,12 @@ func _redraw_all(from := Rect2()) -> void:
 	props.clear()
 	sync_props()
 	_show_critters()
+
+
+func _inside(feet: Vector2, from: Rect2) -> Vector2:
+	# Inside the work area, which may have changed (_check_screen).
+	feet = carried(feet, from, area)
+	return Vector2(clampf(feet.x, area.position.x, area.end.x), clampf(feet.y, minf(area.position.y + 260.0, area.end.y), area.end.y))
 
 
 func _next_gift() -> Array:
@@ -3387,6 +3687,7 @@ func _update_tray() -> void:
 	var gift_progress: float = gift[1]
 	var counts := collection_counts()
 	tray.update({"version": updater.version_name(VERSION), "mode": mode, "out": hosts.size(), "focus_min": economy.session_min,
+		"next": next_visit()[0] if hosts.is_empty() else "",
 		"rare_hour_until": economy.rare_hour_ends() if economy.in_rare_hour() else "",
 		"gift_min": gift_min, "gift_progress": gift_progress,
 		"away_min": presence.idle_s / 60.0, "found": counts[0],
@@ -3395,8 +3696,96 @@ func _update_tray() -> void:
 		"desktop_ok": desktop_ok(), "on_desktop": on_desktop, "creator": creator_on()})
 
 
-func note_pop() -> void:
+func note_pop(h) -> void:
 	pops += 1
+	if not _tell_newcomer():
+		return
+	if pops == 1:
+		tell_pop(h.species, false, h.tier, h.version, _variant_of(h))
+		come_back(h)
+	elif pops == 2 and hosts.size() > 1:   # it is still among them; the last one gone has a note of its own
+		tell_pop(h.species, true, h.tier, h.version, _variant_of(h))
+
+
+# --- What a new player is told -----------------------------------------------------
+# A pop is a puff and nothing there, and with both starting critters popped
+# the screen is empty for ten minutes. First-time players took the first for
+# killing it and the second for a crash. So for a player's first hour (until
+# the first-hour gift) the first pop of a session says where the critter
+# went, and an empty desk says who is next and where the kitten is.
+# Only the first comes straight back, so its note says that and what to do
+# instead of a click, and the second pop has a note as well: test players who
+# saw one come back popped everybody, sure that they all would.
+
+func _tell_newcomer() -> bool:
+	return economy != null and toasts != null and demo == "" and not 1 in economy.early_paid \
+		and settings.value("world.notes") != "off" and not _quiet()
+
+
+func tell_pop(sp: String, stays := false, tier := "common", version := "", variant := "") -> void:
+	var says := pop_note("critter" if Customs.is_custom(sp) else Collection.species_name(sp).to_lower(), stays)
+	if not Customs.is_custom(sp):   # its own face, as on the note it came with
+		toasts.show_sighting(sp, tier if tier != "" else "common", says[0], says[1], says[2], version, variant)
+		return
+	toasts.show_note(Icons.line("heart", 32, Color(Trail.TIER_COLOURS.epic[0])), says[0], says[1], says[2])
+
+
+func tell_empty() -> void:
+	var says := empty_note(next_visit()[0])
+	toasts.show_note(Icons.tray("running", 40), says[0], says[1], says[2], "", Callable(), Toasts.LIFE * 2.0)
+
+
+# The first one a new player pops comes straight back: words can be missed, a
+# kitten trotting back in can't. It is the same critter on the same visit, so
+# nothing is rolled or counted again, and it stays only as long as it would have.
+
+const BACK_AFTER := 2.0      # s from the pop until it is at the edge of the screen
+const BACK_IN := 170.0       # px in from that edge, at zoom 1, where it stops to say hello
+const BACK_PACE := 3.2       # times its own walking speed: it is in a hurry
+
+func come_back(h) -> void:
+	var was := {"sp": h.species, "tier": h.tier, "version": h.version if h.version != "" else "-", "variant": h.variant, "stay": h.stay_left, "at": h.feet_on_screen()}
+	coming_back = true
+	await get_tree().create_timer(BACK_AFTER).timeout
+	coming_back = false
+	if hosts.size() >= HARD_MAX or paused or busy_hidden:
+		return
+	# From the left: the note about it stands at the right, and must stay readable.
+	var stop := area.position.x + BACK_IN * Critter.zoom
+	var b = _spawn("roam", "walk", Vector2(area.position.x - 80.0, was.at.y), was.sp, was.tier, was.version, was.variant)
+	if b == null:
+		return
+	b.stay_left = was.stay
+	var k = b.critter
+	k.facing = 1
+	k.want_facing = 1
+	var pace: float = k.cruise
+	k.cruise *= BACK_PACE
+	k.vx = k.cruise
+	k.entering = true
+	k.mode_left = INF
+	k.paired = true   # nobody asks it to do anything else until it has said hello (as arrival.gd)
+	while is_instance_valid(b) and b.state == "live" and k.position.x < stop:
+		await get_tree().process_frame
+	if not is_instance_valid(b):
+		return
+	k.cruise = pace
+	k.paired = false
+	k.mode_left = 3.0
+	if b.state == "live":
+		k.start_behaviour("hello", evaluator.duration_of("hello"))
+
+
+static func pop_note(who: String, stays := false) -> Array:
+	# The bold line is all that many read. With the same one twice, all three
+	# test players waited for the second one to come straight back too.
+	if stays:
+		return ["Gone for now", "The %s has gone home" % who, "It'll visit again another time. To stroke one, rub your pointer over it without clicking."]
+	return ["It popped off home", "The %s will be right back" % who, "A click sends one home. To stroke it, rub your pointer over it instead."]
+
+
+static func empty_note(next: String) -> Array:
+	return ["All gone home", "Nobody out just now", "%s. For the Shop, click the kitten by the clock, behind the little arrow." % next]
 
 
 const BUMP_BOUNCE := 0.9      # pool balls: a little speed lost in each knock
@@ -3478,12 +3867,13 @@ func diagnostics() -> String:
 
 
 func _boot_check() -> void:
-	# Called once _ready has ended. A fault in a player build ends the
-	# function it is in without a word and the app carries on: a fault in
-	# _ready left a running app with no tray icon, holding the "only copy"
-	# lock, so starting it again did nothing either, for ever. If _ready did
-	# not get as far as a working app, say so and end. Nothing is saved: what
-	# is in memory is half built.
+	# Called once _ready has ended. One that ended too soon left a running app
+	# with no tray icon, holding the "only copy" lock, so starting it again did
+	# nothing either, for ever. If _ready did not get as far as a working app,
+	# say so and end. Nothing is saved: what is in memory is half built.
+	# A fault ends _ready in a run from source only. A player's build usually
+	# goes on to the next line without a word (--fault-test shows it), so this
+	# does not see one there: the release check's scripts row looks for them.
 	if booted:
 		return
 	print("BOOT FAILED: start-up ended early; closing")
@@ -3561,8 +3951,8 @@ func _quit(code: int) -> void:
 
 # --- Reporting ------------------------------------------------------------------
 
-func _stats(xs: Array) -> Dictionary:
-	var s := xs.duplicate()
+func _stats(xs) -> Dictionary:   # a list of numbers, packed or not
+	var s = xs.duplicate()
 	s.sort()
 	if s.is_empty():
 		return {}

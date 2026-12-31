@@ -3,7 +3,7 @@ extends SceneTree
 ## Book has a page for plays to its end inside a page, by the real critters,
 ## driven by the game's own pairs.gd, and stays on its stage. The drawing
 ## needs a graphics card; what the critters do does not.
-## Run: godot --headless --path godot --script res://book_stage_test.gd
+## Run: godot --headless --path godot --script res://book_stage_test.gd [-- drawn: with the critters drawn anew]
 
 const Stage := preload("res://gui/book_stage.gd")
 const CritterView := preload("res://gui/critter_view.gd")
@@ -17,6 +17,7 @@ const DT := 1.0 / 24.0
 
 var fails := 0
 var checks := 0
+var anew := false      # with the critters drawn anew
 
 
 func check(ok: bool, what: String) -> void:
@@ -55,7 +56,21 @@ func run(st, limit: float) -> Dictionary:
 	return out
 
 
+func draw_anew() -> void:
+	# Every kind with new drawings in this checkout (art/drawn), as the Admin page's switch puts them in (admin.gd _drawn_swap).
+	var Drawn = load("res://critters/drawn.gd")
+	for shape in DirAccess.get_directories_at("res://art/drawn"):
+		var sp: String = Drawn.about(shape).species
+		var own: Script = load("res://critters/%s_drawn.gd" % sp)
+		Species.swapped[sp] = Species.DATA[sp].merged({"script": own, "undrawn": []}, true).merged(own.get_script_constant_map().get("ROW", {}), true)
+	print("drawn anew: ", Species.swapped.keys())
+
+
 func _initialize() -> void:
+	if "drawn" in OS.get_cmdline_user_args():
+		draw_anew()
+		anew = true
+		await shadow_checks()
 	# Every pair the game has (pairs.gd PAIRS), with the first kinds it names.
 	for name in Pairs.PAIRS:
 		if str(name).begins_with("dragon"):
@@ -66,7 +81,8 @@ func _initialize() -> void:
 		var alone := []   # moves the scene ticks as pages of their own: none
 		for s in st.stands:
 			s.critter.behaviour_done.connect(func(done): alone.append(done))
-		var r := run(st, 8.0 + float(d[1][1]) + 4.0)
+		var most := 30.0 if anew else 8.0 + float(d[1][1]) + 4.0   # a panda drawn anew takes 23 s over its hug
+		var r := run(st, most)
 		for s in st.stands:
 			if s.critter.act != "":   # the staring match's ear flick, still going
 				s.critter._end_behaviour()
@@ -76,7 +92,7 @@ func _initialize() -> void:
 		check(r.inside, "%s: both stay on the stage" % name)
 		check(r.told == [name], "%s: pairs.gd says it was seen, once: it is how its page is ticked (%s)" % [name, r.told])
 		# And again: a page plays it each time it is asked.
-		var r2 := run(st, 8.0 + float(d[1][1]) + 4.0)
+		var r2 := run(st, most)
 		check(r2.ended and r2.acted, "%s: plays again" % name)
 		st.queue_free()
 		await process_frame
@@ -189,10 +205,10 @@ func _initialize() -> void:
 				t.step(DT)
 				took += DT
 				if q[0] == "bump":
-					acts["" if t.stands[0].critter.airborne else "-"] = true
+					acts["" if t._progress() > 0.0 else "-"] = true
 				elif not t.pairs.active.is_empty() and t.pairs.active[0].stage == "act":
-					acts[t.stands[0].critter.act + "/" + t.stands[1].critter.act] = true
-			met += 1 if acts.has(q[3] + ("/" + q[4] if q[3] != "" else "")) else 0
+					acts[t.stands[0].critter.scene + "/" + t.stands[1].critter.scene if anew else t.stands[0].critter.act + "/" + t.stands[1].critter.act] = true
+			met += 1 if acts.has(q[0] + "/" + q[0] if anew and q[3] != "" else q[3] + ("/" + q[4] if q[3] != "" else "")) else 0   # drawn, each half is a clip of the scene's own
 			longest = maxf(longest, took)
 		check(met == 12, "%s: its own acts, every time (%d of 12)" % [q[0], met])
 		check(longest < 13.0, "%s: over in good time (%.1f s)" % [q[0], longest])
@@ -277,6 +293,34 @@ func _initialize() -> void:
 		es.queue_free()
 		await process_frame
 
+	if not anew:   # drawn anew, they let go of their own (critters/drawn.gd)
+		await art_checks()
+
+	# An unseen page's shadow: gone to a little each frame, the same moment.
+	var soon = Stage.make("near_miss", [["kitten", "", ""], ["rabbit", "", ""]], 482, 256)
+	root.add_child(soon)
+	soon.freeze_soon(0.5)
+	check(not soon.frozen and not soon.holder.visible, "nothing shows on the way to a shadow's moment")
+	var longest := 0
+	for i in 600:
+		if soon.frozen:
+			break
+		var from := Time.get_ticks_usec()
+		soon._go_on(1199)
+		longest = maxi(longest, Time.get_ticks_usec() - from)
+	check(soon.frozen and soon.holder.visible and soon._progress() >= 0.5, "it gets there (%.2f)" % soon._progress())
+	check(longest < 200000, "no frame waits long for it (%d ms)" % (longest / 1000))
+	soon.play()
+	check(soon.playing and not soon.frozen, "and it can still be played")
+	soon.queue_free()
+	await process_frame
+
+	print("%d checks, %d failed" % [checks, fails])
+	preload("res://critters/dragon.gd").finish_reading()   # none may outlive the scripts
+	quit(1 if fails > 0 else 0)
+
+
+func art_checks() -> void:
 	# A version nobody else is drawing: its pictures go with the stage.
 	Critter._textures.erase("kitten/snow")
 	var vs = Stage.make("groom", [["kitten", "snow", ""]], 300, 220, false)
@@ -308,25 +352,6 @@ func _initialize() -> void:
 		await process_frame
 	check(not turned.any(func(k): return Critter._textures.has(k)), "and go when the book is left")
 
-	# An unseen page's shadow: gone to a little each frame, the same moment.
-	var soon = Stage.make("near_miss", [["kitten", "", ""], ["rabbit", "", ""]], 482, 256)
-	root.add_child(soon)
-	soon.freeze_soon(0.5)
-	check(not soon.frozen and not soon.holder.visible, "nothing shows on the way to a shadow's moment")
-	var longest := 0
-	for i in 600:
-		if soon.frozen:
-			break
-		var from := Time.get_ticks_usec()
-		soon._go_on(1199)
-		longest = maxi(longest, Time.get_ticks_usec() - from)
-	check(soon.frozen and soon.holder.visible and soon._progress() >= 0.5, "it gets there (%.2f)" % soon._progress())
-	check(longest < 200000, "no frame waits long for it (%d ms)" % (longest / 1000))
-	soon.play()
-	check(soon.playing and not soon.frozen, "and it can still be played")
-	soon.queue_free()
-	await process_frame
-
 	# One that is still drawn elsewhere stays.
 	var keep = Stage.make("groom", [["rabbit", "lop", ""]], 300, 220, false)
 	root.add_child(keep)
@@ -340,9 +365,19 @@ func _initialize() -> void:
 	other.queue_free()
 	await process_frame
 
-	print("%d checks, %d failed" % [checks, fails])
-	preload("res://critters/dragon.gd").finish_reading()   # none may outlive the scripts
-	quit(1 if fails > 0 else 0)
+
+func shadow_checks() -> void:
+	# A critter drawn anew is one picture: in shadow it is told where its eyes are, and whether they are open.
+	for q in [["tail_swish", "kitten", 0.15, 1.0], ["sit_and_look", "otter", 0.5, 1.0], ["yawn", "rabbit", 0.5, -1.0], ["tickle", "otter", 0.5, -1.0], ["nap", "panda", 0.5, -1.0]]:
+		var st = Stage.make(q[0], [[q[1], "", ""]], 482, 240, false)
+		root.add_child(st)
+		st.shade(Color("#5a4a8a"))
+		st.freeze(q[2])
+		var m: ShaderMaterial = st.stands[0].critter.pic.body.material
+		var eyes := ["eye_a", "eye_b"].map(func(k): return signf(m.get_shader_parameter(k).w))
+		check(m.get_shader_parameter("shade") == Color("#5a4a8a") and eyes == [q[3], q[3]], "%s: a %s's shadow, its eyes %s (%s)" % [q[0], q[1], "open" if q[3] > 0.0 else "shut", eyes])
+		st.queue_free()
+		await process_frame
 
 
 func drawn(n: Node, at: Transform2D) -> Rect2:
@@ -405,6 +440,11 @@ func dragon_checks() -> void:
 		st.pairs.seen.connect(func(n, _a, _b, _p): told.append(n))
 		st.play()
 		check(not two or st.area.has_point(st.stands[1].critter.position), "%s: the dragon is on the stage" % name)
+		if two:   # the other one waits on the ground below the cloud, not up beside it
+			var a = st.stands[0]
+			var up: float = st.stands[1].y + float(st.pairs.active[0].get_meta("dy", 0.0)) - a.y
+			check(absf(up) < 1.0, "%s: the one that comes over starts on the floor (%.0f px above it)" % [name, up])
+			check(absf(a.spin.position.x - a.critter.position.x) < 1.0, "%s: and is drawn where it starts" % name)
 		var all := Rect2()
 		var t := 0.0
 		while st.playing and t < 90.0:

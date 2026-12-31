@@ -23,8 +23,8 @@ const SIDE_W := 232
 const FACES := 4                   # critters pictured on the sidebar's card, at most
 const FACE := 20                   # px, each of those pictures
 const KEEP := 60.0                 # s closed before the page is let go (_let_go)
-const NAV := [["home", "Home", "home"], ["collection", "Collection", "star"],
-	["my_critters", "My critters", "plus"], ["shop", "Shop", "heart"]]
+const NAV := [["home", "Home", "home"], ["collection", "Collection", "star"], ["book", "Behaviour Book", "book"],
+	["my_critters", "Make your own", "plus"], ["shop", "Shop", "heart"]]
 const TABS := Pages.TABS            # Settings' tabs; "settings" itself opens the one last shown
 
 var main: Node                     # main.gd
@@ -377,8 +377,8 @@ func _sidebar() -> Control:
 		nav.add_child(_nav_button(n[0], n[1], n[2]))
 	if main.admin_on():
 		nav.add_child(_nav_button("admin", "Admin", "sliders"))
-		for b in nav.get_children():
-			b.custom_minimum_size.y = 40   # a sixth row: the sidebar was 1 px taller than the window
+	for b in nav.get_children():
+		b.custom_minimum_size.y = 40 if nav.get_child_count() < 6 else 33   # so that the sidebar is no taller than the window
 	v.add_child(nav)
 
 	var spacer := Control.new()
@@ -388,16 +388,19 @@ func _sidebar() -> Control:
 	v.add_child(_nav_button("settings", "Settings", "sliders"))
 	var spawn := K.button("Spawn now · %d berries" % Economy.SPAWN_PRICE, "bt", "sparkle", false, func(): main.spawn_now())
 	v.add_child(spawn)
-	var pause := K.button("Resume critters" if main.paused else "Pause critters", "bt", "play" if main.paused else "pause", false, func():
+	var pause := K.button("Resume critters" if main.paused else "Pause and hide", "bt", "play" if main.paused else "pause", false, func():
 		main.toggle_pause()
 		rebuild())
+	var keys := "+".join(main.settings.key_text(main.settings.value("system.pause_key")))
+	if keys != "":   # before a call nobody remembers them: "I'd have clicked each one home"
+		pause.tooltip_text = ("%s brings them back from any app." if main.paused else "%s does this from any app. No notes come either, until you resume.") % keys
 	v.add_child(pause)
 	return p
 
 
 func _nav_button(key: String, label: String, icon: String) -> Button:
 	var c := K.c
-	var on := key == page or (key == "settings" and is_tab(page)) or (key == "collection" and page in ["critter", "book"])
+	var on := key == page or (key == "settings" and is_tab(page)) or (key == "collection" and page == "critter")
 	var b := Button.new()
 	b.text = label
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -421,10 +424,10 @@ func _nav_button(key: String, label: String, icon: String) -> Button:
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(k, c.nav_sel_ink if on else c.ink2)
 	b.pressed.connect(pages.my.home if key == "my_critters" else go.bind(key))
-	if key == "my_critters":
-		# How many, or New with none yet (A0).
-		var mine: int = pages.my.count()
-		var mc := UI.chip("%d" % mine, c.ink, c.thing) if mine > 0 else K.new_pill()
+	if key == "my_critters" and pages.my.count() > 0:
+		# How many. With none yet it said New (A0), which "Make your own" has
+		# no room for, and says by itself.
+		var mc := UI.chip("%d" % pages.my.count(), c.ink, c.thing)
 		mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_at_right(mc)
 		b.add_child(mc)
@@ -432,6 +435,7 @@ func _nav_button(key: String, label: String, icon: String) -> Button:
 		# The found count, in Legendary's colours.
 		var t := Palette.tier("legendary", dark)
 		var chip := UI.chip("%d/%d" % main.collection_counts(), t.ink, t.tint)
+		live.found = chip.get_child(0)   # kept up to date (_refresh)
 		_at_right(chip)
 		b.add_child(chip)
 	return b
@@ -462,7 +466,10 @@ func overflow() -> int:
 	# How many px wider the page wants to be than its room: 0 when it fits.
 	# Too wide, its right side is cut off (it once pushed the title bar's
 	# buttons off the window instead). The settings tour asks every page.
-	return maxi(0, ceili(_body.get_combined_minimum_size().x) - (int(size.x / content_scale_factor) - SIDE_W - 80))
+	# Under one of the screen's own pixels is no fault: at most scales the
+	# window is that much narrower than the design, as its size is whole.
+	var over: float = _body.get_combined_minimum_size().x - (size.x / content_scale_factor - maxf(SIDE_W, _side.get_combined_minimum_size().x) - 80)
+	return ceili(over) if over * content_scale_factor >= 1.0 else 0
 
 
 func _titlebar() -> Control:
@@ -583,9 +590,16 @@ func _refresh() -> void:
 	live.out.text = ("%d of %d out" if live.faces.visible else "%d of %d critters out") % [s.out, s.max_out]
 	live.bar.value = s.next_progress
 	live.next.text = s.next_text
+	if s.mode == "paused":   # "2 of 8 out" and "Next critter in 13 min", with everyone hidden and nobody coming
+		if s.out > 0:
+			live.out.text = "%d hiding" % s.out
+		live.next.text = "Nobody new until you resume"
 	var gift: String = s.get("gift_text", "")
+	if gift != "" and s.mode == "paused":
+		gift = "Your time still counts"   # "Next gift in 10 min": "is it coming or not?"
 	live.gift.text = gift
 	live.gift.visible = gift != ""   # every gift had: no line
+	live.found.text = "%d/%d" % main.collection_counts()   # somebody new can walk in with the window open
 	pages.refresh(live, s)
 
 

@@ -14,6 +14,7 @@ extends SceneTree
 
 const Species := preload("res://species.gd")
 const Pairs := preload("res://pairs.gd")
+const Wear := preload("res://wear.gd")
 
 const PERKS := ["dance", "fly", "celebrate"]
 const DT := 1.0 / 30.0
@@ -162,7 +163,9 @@ func _initialize() -> void:
 		for v in shapes:
 			if shapes[v] == shape:
 				version = v
-		for size in ["1.5", "2"]:
+		var sizes := ["1.5", "2"].filter(func(z): return DirAccess.dir_exists_absolute("%s/%s/x%s" % [Drawn.DIR, shape, z]))      # a build may carry one
+		check(not sizes.is_empty(), "%s: there are pictures of it" % shape)
+		for size in sizes:
 			pictures(shape, size)
 		moves(shape)
 		life(shape)
@@ -178,6 +181,7 @@ func _initialize() -> void:
 		with_the_dragon(shape)
 		broken_off(shape)
 		clothes(shape)
+		kept(shape)
 		cost(shape)
 	undrawn()
 	print("drawn_test: %d checks, %d failed" % [checks, fails])
@@ -225,7 +229,8 @@ func pictures(shape: String, size: String) -> void:
 			var ends := 0
 			for i in range(0, part[1][n].strips.size(), 4):
 				ends = maxi(ends, int(part[1][n].strips[i] + part[1][n].strips[i + 1]))
-			var pack := FileAccess.open("%s/%s%s.bin" % [folder, part[0], n], FileAccess.READ)
+			var at: String = Drawn._kept(shape, part[0] + n)      # with another critter's, if theirs is the same
+			var pack := FileAccess.open("%s/%s/x%s/%s.bin" % [Drawn.DIR, at.get_slice("/", 0), size, at.get_slice("/", 1)], FileAccess.READ)
 			if pack == null or pack.get_length() != ends:
 				mixed.append(part[0] + n)
 	check(mixed.is_empty(), "%s x%s: every pack is the one its index was written for (not %s)" % [shape, size, ", ".join(mixed)])
@@ -335,7 +340,7 @@ func watch(h: Host, dt: float, was: Dictionary, what: String, seen: Dictionary) 
 			seen.joins[k.cur] = true
 			# The two pictures meet: the head is where it was, within what a frame of either moves it.
 			var gap: float = head_at(k).distance_to(was.head)
-			if gap > 9.0 * ticks:
+			if gap > 9.5 * ticks:      # the quickest walker, breaking off a bound, steps 9.1
 				seen.jumps["%s > %s: head %.1f px" % [was.cur, k.cur, gap]] = what
 		var went: float = absf(k.position.x - was.x)
 		if went > 16.0 * ticks:
@@ -398,6 +403,39 @@ func places(shape: String) -> void:
 			check(t < 40.0 and absf(k.position.x - to) <= k.CLOSE and k.face_shown == face and k.cur == "stand-rest",
 				"%s: sent to %d facing %d, is at %.1f facing %d after %.1f s" % [shape, to, face, k.position.x, k.face_shown, t])
 			h.free()
+	# Wanted sitting, and facing back the way it came: it turns round and then sits down, once.
+	for to in [600.0, 1200.0]:
+		var h := new_one(shape, 900.0)
+		var k = h.critter
+		k.arrive = "sit-rest"
+		var face := 1 if to < 900.0 else -1
+		var played := []
+		var t := 0.0
+		while not k.head_for(to, face) and t < 40.0:
+			k.tick(DT)
+			t += DT
+			if played.is_empty() or played[-1] != k.cur:
+				played.append(k.cur)
+		check(t < 40.0 and played.count("sit-down") == 1 and k.cur == "sit-rest" and k.face_shown == face,
+			"%s: sent to sit at %d facing back, it sits down once (%s)" % [shape, to, played])
+		h.free()
+	# Already on its way when it is sent the other way.
+	for face in [1, -1]:
+		var a := new_one(shape, 900.0, 1, "walk")
+		var on := 0.0
+		while a.critter.position.x < 1000.0 and on < 20.0:
+			a.critter.tick(DT)
+			on += DT
+		var from: float = a.critter.position.x
+		var far := from
+		var took := 0.0
+		while not a.critter.head_for(400.0, face) and took < 60.0:
+			a.critter.tick(DT)
+			far = maxf(far, a.critter.position.x)
+			took += DT
+		check(took < 60.0 and absf(a.critter.position.x - 400.0) <= a.critter.CLOSE and a.critter.face_shown == face and far < from + 200.0,
+			"%s: walking away, sent back to 400 facing %d, is at %.0f facing %d after %.1f s, %.0f px further on first" % [shape, face, a.critter.position.x, a.critter.face_shown, took, far - from])
+		a.free()
 	# Asleep when told to, and up again.
 	var s := new_one(shape, 900.0, 1, "walk")
 	s.critter.go_to_sleep()
@@ -420,8 +458,8 @@ func places(shape: String) -> void:
 
 
 func asleep(k) -> bool:
-	# In its nap, or in some way of its own to sleep (the rabbit's flop); lying down awake is neither.
-	return k.dozing and k.cur != "loaf-rest" and k.cur in k.info.rests.values()
+	# In its nap, or in some way of its own to sleep (the rabbit's flop), or the duckling's dream in it; lying down awake is neither.
+	return k.dozing and k.cur != "loaf-rest" and (k.cur in k.info.rests.values() or k.cur == "nap_dream")
 
 
 func new_mind(shape: String) -> void:
@@ -450,7 +488,7 @@ func new_mind(shape: String) -> void:
 			else:
 				k.start_behaviour(then, 8.0)
 			var want: String = k.pace if then == "walk" else then
-			var most: float = k.info.clips[b].len + 12.0
+			var most: float = k.info.clips[b].len + 16.0      # a turtle puts its head out again, turns round and lies down first
 			t = 0.0
 			var there := func(): return asleep(k) if then == "nap" else k.cur == want
 			while not there.call() and t < most:
@@ -789,6 +827,7 @@ func endings(shape: String) -> void:
 	var near := INF
 	var from := INF
 	var nosed := false
+	var close := 50.0
 	while t < 40.0 and not nosed:
 		a.critter.tick(DT)
 		b.critter.tick(DT)
@@ -800,9 +839,11 @@ func endings(shape: String) -> void:
 		if not bowing:
 			from = minf(from, a.critter.position.x)
 			near = minf(near, a.critter.position.x - b.critter.position.x)
-			nosed = pairs.active.any(func(q): return q.name == "sniff" and q.stage == "act")
+			for q in pairs.active.filter(func(o): return o.name == "sniff"):
+				close = minf(close, q.gap - a.critter.CLOSE - 2.0)      # as near as it may stop to sniff the other
+				nosed = q.stage == "act"
 	check(nosed, "%s: a chase after the bow ends nose to nose" % shape)
-	check(a.critter.position.x > from + 20.0 and near > 50.0, "%s: it was a chase, and it never ran into the other (%.0f to %.0f, %.0f px)" % [shape, from, a.critter.position.x, near])
+	check(a.critter.position.x > from + 20.0 and near > close, "%s: it was a chase, and it never ran into the other (%.0f to %.0f, %.0f px)" % [shape, from, a.critter.position.x, near])
 	a.free()
 	b.free()
 
@@ -926,14 +967,39 @@ func clothes(shape: String) -> void:
 	var h := new_one(shape, 900.0)
 	var k = h.critter
 	var ids: Array = k.info.wear.keys()
-	check(ids.all(func(i): return not k.info.wear[i].kind in ["head", "neck"] or FileAccess.file_exists("res://art/drawn/%s/hang-%s.bin" % [shape, i])), "%s: where each thing hangs" % shape)
+	check(ids.all(func(i): return not k.info.wear[i].kind in ["head", "neck"] or not Drawn.hang(shape, i).is_empty()), "%s: where each thing hangs" % shape)
+	# Dressed there and then, with no tick: the Shop's pictures of it never have one (critter_view.gd). Its puddle and its sprig are not for sale.
+	var bare := {}
+	for id in ids.filter(func(i): return Wear.ITEMS.has(i)):
+		k.wear([id])
+		if not (k.pic.face.visible if k.info.wear[id].kind == "face" else k._things.any(func(w): return w.id == id and w.node.visible and w.node.region_rect.has_area())):
+			bare[id] = true
+	# A dye that has been paid for shows, and goes again. (A thing drawn in some other colour than today's has nothing in it to dye.)
+	var plain := {}
+	for id in ids.filter(func(i): return Wear.dyeable(i) and k.info.wear[i].kind != "face"):
+		var own = Drawn.file(shape, "wear-" + id).colours
+		k.wear([id], {id: "midnight" if Wear.MAINS[id] != Wear.DYES.midnight[1] else "sky"})
+		var on: Array = k._things.filter(func(w): return w.id == id and w.node.visible)
+		var told := on.map(func(w): return w.node.material.get_shader_parameter("colours"))
+		var changed := 0
+		if not told.is_empty():
+			var was: Image = own.get_image()
+			var im: Image = told[0].get_image()
+			changed = range(256).filter(func(n): return absf(was.get_pixel(n, 0).r - im.get_pixel(n, 0).r) + absf(was.get_pixel(n, 0).g - im.get_pixel(n, 0).g) + absf(was.get_pixel(n, 0).b - im.get_pixel(n, 0).b) > 0.24).size()
+		if told.any(func(c): return c != told[0]) or changed < 6:       # the turtle's jester hat has a third of itself to dye, in 10 colours at 1.5 times real size
+			plain[id] = "%d of its colours" % changed
+		k.wear([id])
+		if k._things.any(func(w): return w.id == id and w.node.visible and w.node.material.get_shader_parameter("colours") != own):
+			plain[id] = "not off again"
+	check(plain.is_empty(), "%s: what is dyed is in its dye's colour (not %s)" % [shape, plain])
+	check(bare.is_empty(), "%s: a thing is on it as soon as it is put on (not %s)" % [shape, bare.keys()])
 	k.wear(ids + ["wings"])
 	var bad := {}
 	var sides := {}
 	var shown := {}
 	var outside := {}
 	for w in k._things:
-		check(w.at.size() == int(k.info.wear[w.id].pieces) * k.info.clips.values().reduce(func(n, c): return n + c.ticks.size(), 0) * 6 * (2 if k.info.wear[w.id].has("left") else 1),
+		check(Drawn.hang(shape, w.id).size() == int(k.info.wear[w.id].pieces) * k.info.clips.values().reduce(func(n, c): return n + c.ticks.size(), 0) * (12 if Drawn._hangs[Drawn._kept(shape, "hang-" + w.id)].packed else 24) * (2 if k.info.wear[w.id].has("left") else 1),
 			"%s %s: a place in every picture" % [shape, w.id])
 	for c in k.info.clips:
 		for way in [1, -1]:
@@ -946,14 +1012,14 @@ func clothes(shape: String) -> void:
 					continue
 				for w in k._things:
 					var it: Dictionary = k.info.wear[w.id]
-					var at: int = w.from + (int((it.left if it.has("left") and way < 0 else it.at)[c]) + i) * 6
-					var on: bool = w.at[at] >= 0.0
+					var hangs: PackedFloat32Array = Drawn.hung(shape, w.id, int(it.pieces), w.piece, int((it.left if it.has("left") and way < 0 else it.at)[c]) + i)
+					var on: bool = hangs[0] >= 0.0
 					if w.node == null:
 						shown[w.id] = shown.get(w.id, false) or k.pic.face.visible
 						continue
 					shown[w.id] = shown.get(w.id, false) or w.node.visible
 					sides[w.node.region_rect] = true
-					var place: Vector2 = Vector2(w.at[at + 1] * way * (way if it.has("left") else 1), -w.at[at + 2]) * k.unit()
+					var place: Vector2 = Vector2(hangs[1] * way * (way if it.has("left") else 1), -hangs[2]) * k.unit()
 					if on != w.node.visible or (on and (k.pic.transform * w.node.position * Vector2(way, 1)).distance_to(place) > 0.5):
 						bad["%s in %s" % [w.id, c]] = i
 					if w.node.visible:
@@ -969,6 +1035,19 @@ func clothes(shape: String) -> void:
 	k._show()
 	check(k._things.all(func(w): return k.own("ALWAYS", {}).values().any(func(l): return w.id in l)) and not k.pic.face.visible, "%s: and come off" % shape)
 	h.free()
+
+
+func kept(shape: String) -> void:
+	# The Shop draws it once for each of its things, and keeps that: never in a blink.
+	var was = Species.swapped.duplicate()
+	Species.swapped[sp] = Species.DATA[sp].merged({"script": script_of(sp)}, true)
+	var shut := 0
+	for i in 12:
+		var v = load("res://gui/critter_view.gd").make(sp, 120, 84, 0.9, "sit", false, -1, [], true, {}, "", version)
+		shut += int(v.critter.cur != "sit-rest" or v.critter._frame() != 0)
+		v.free()
+	Species.swapped = was
+	check(shut == 0, "%s: a picture of it that is kept has it awake (%d of 12 anywhere in its rest)" % [shape, shut])
 
 
 func cost(shape: String) -> void:
@@ -999,4 +1078,4 @@ func cost(shape: String) -> void:
 	print("  %s: a tick is %.0f microseconds, today's %.0f (its own kind's %.0f)" % [shape, new, old, minf(took[0], took[3])])
 	check(new < old * 1.25 + 30.0, "%s: no dearer a tick than today's (%.0f against %.0f microseconds)" % [shape, new, old])
 	Drawn.sweep(Drawn.now_s() + 120.0)
-	check(Drawn._files.is_empty(), "%s: a minute unused, its files and textures are let go" % shape)
+	check(Drawn._files.is_empty() and Drawn._hangs.is_empty(), "%s: a minute unused, its files, textures and where its things hang are let go" % shape)

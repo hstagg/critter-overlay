@@ -30,8 +30,9 @@ extends Node
 ##     2% Legendary, within the species' cap). v2.0 had 70/20/10.
 ##   - The Behaviour Book (book.gd) keeps a page for each move and scene seen
 ##     to its end: when first seen, how often, and the best sighting by the
-##     rarity of who was in it. Pages earn nothing, and with the Seen Log off
-##     the book is not kept either.
+##     rarity of who was in it, and every kind that has done it ("by"; one
+##     from before that was kept has those of its best stamp, book.gd did()).
+##     Pages earn nothing, and with the Seen Log off the book is not kept either.
 ##   - Tiers (design decision, 2026-10-07): Common, Rare, Epic, Legendary. The
 ##     everyday species are Common, and their Rare and Epic versions look
 ##     different (species.gd "versions"). Legendary is only for the special
@@ -150,7 +151,7 @@ var infinite := false             # infinite_flag exists: spending never lowers 
 var infinite_flag := INFINITE_FLAG  # the tests point this elsewhere, so the developer's own flag doesn't reach them
 var v2_custom_seen := {}           # v2.0's Seen Log for custom critters, kept until they come back
 var code_purses_paid := []         # codes ("key:kind:serial") whose creator berries are paid
-var book := {}                     # Behaviour Book page id -> {"first": unix, "count": n, "best": points, "cast": [keys], "new": bool}
+var book := {}                     # Behaviour Book page id -> {"first": unix, "count": n, "best": points, "cast": [keys], "by": [kinds], "new": bool}
 
 var codes = null                   # codes.gd: what this PC's codes unlock (main.gd sets it)
 var _unknown := {}                 # keys of the save this version doesn't know, written back
@@ -303,6 +304,28 @@ func pay_spawn() -> bool:
 	return true
 
 
+const NEW_FACES := 4
+
+func new_faces(weights: Dictionary) -> Dictionary:
+	# Who may come next, of these: until NEW_FACES everyday kinds have been
+	# met, only the ones that have not. By plain luck a new player got three
+	# turtles in fifteen minutes, and took that for the whole game. How rare
+	# each one is was rolled before this and is left alone. With the Seen Log
+	# off nobody knows who has been, so it is luck again.
+	if not seen_log_enabled:
+		return weights
+	var met := {}
+	for key in collection:
+		var sp: String = str(key).get_slice(":", 0)
+		if Species.DATA.has(sp) and not Species.is_special(sp):
+			met[sp] = true
+	var fresh := {}
+	for sp in weights:
+		if not met.has(sp):
+			fresh[sp] = weights[sp]
+	return weights if met.size() >= NEW_FACES or fresh.is_empty() else fresh
+
+
 func pick_species(tier: String, weights: Dictionary) -> String:
 	# Which species arrives, once its tier is rolled (rule 3): a Common
 	# follows each species' "visits" weight; a Rare or better is any of them,
@@ -400,7 +423,8 @@ func record_sighting(species: String, tier: String, variant := "") -> bool:
 func record_page(page: String, cast: Array, points: int) -> String:
 	# A page of the Behaviour Book seen to its end, by these critters (book.gd
 	# cast keys) scoring these points. Returns "first" for a page not seen
-	# before, "better" for a better sighting than its best so far, else "".
+	# before, "better" for a better sighting than its best so far, "who" for
+	# a kind that had not done it yet, else "".
 	# Nothing is earned. With the Seen Log off nothing is kept.
 	if not seen_log_enabled or page == "":
 		return ""
@@ -410,7 +434,14 @@ func record_page(page: String, cast: Array, points: int) -> String:
 		how = "first"
 	var e: Dictionary = book[page]
 	e["count"] = int(e.get("count", 0)) + 1
-	if how == "" and points > int(e.get("best", 0)):
+	var by: Array = e.get_or_add("by", [])
+	for k in e.get("cast", []) + cast:   # those of the stamp first: it may be from before "by" was kept
+		var kind := str(k).get_slice(":", 0)
+		if not kind in by:
+			by.append(kind)
+			if how == "" and not e.get("cast", []).any(func(x): return str(x).get_slice(":", 0) == kind):
+				how = "who"
+	if how != "first" and points > int(e.get("best", 0)):
 		e["best"] = points
 		e["best_at"] = int(now())   # the day on its stamp; not there while the first sighting is the best
 		e["cast"] = cast.duplicate()
@@ -849,6 +880,8 @@ func from_dict(d: Dictionary) -> void:
 				e[n] = maxi(0, int(_num(e, n, 0.0)))
 			e["count"] = maxi(1, e["count"])
 			e["cast"] = _typed(e, "cast", []).map(func(x): return str(x)).filter(func(x): return x.get_slice(":", 0) != "")
+			if e.has("by"):
+				e["by"] = _typed(e, "by", []).map(func(x): return str(x)).filter(func(x): return x != "")
 			e["new"] = _typed(e, "new", false)
 			book[str(k)] = e
 	_unknown = {}

@@ -10,6 +10,7 @@ extends SceneTree
 ## Run: godot --headless --path godot --script res://toast_test.gd
 
 const Toasts := preload("res://gui/toast.gd")
+const Critter := preload("res://critters/critter.gd")
 
 var fails := 0
 var checks := 0
@@ -63,6 +64,33 @@ func _initialize() -> void:
 	check(toasts.toasts.is_empty(), "but only for %d seconds: then its time runs and it goes" % int(Toasts.HOLD))
 	check(Toasts.HOLD >= 10.0 and Toasts.HOLD <= 60.0, "long enough to read one, short enough not to hold the frame rate up")
 
+	# A long name keeps the note's width: "A Strawberry hedgehog brought you
+	# something" ran off the edge of it and took the close button along (3.4.0 and
+	# 3.5.0). It goes on to a second line instead, and
+	# the note is tall enough for it.
+	var two := 0
+	await process_frame
+	for sp in Toasts.Species.DATA:
+		for tier in ["common", "rare", "epic", "legendary"]:
+			var version: String = Toasts.Species.version_for(sp, tier)
+			var who: String = Toasts.Collection.a_critter(sp, tier, version)
+			who = who[0].to_upper() + who.substr(1)
+			for title in ["%s has arrived" % who, "%s brought you something" % who]:
+				toasts.show_sighting(sp, tier, "A present", title, "The paw-print beret is yours. Find it in the Shop.", version)
+				var note: Window = toasts.toasts[-1].win
+				var card: Control = note.get_children().filter(func(ch): return ch is PanelContainer and not ch.is_queued_for_deletion())[0]
+				await process_frame
+				await process_frame
+				var says: Label = card.find_children("*", "Label", true, false).filter(func(l): return l.text == title)[0]
+				two += int(says.get_line_count() > 1)
+				var x: Button = card.find_children("*", "Button", true, false)[0]
+				var f: float = note.content_scale_factor
+				if card.size.x > Toasts.W or card.size.y * f > note.size.y or x.get_global_rect().end.x > Toasts.W:
+					check(false, "\"%s\" fits its note: %s in %s" % [title, card.size, Vector2(note.size) / f])
+				checks += 1
+				toasts.clear()
+	check(two > 0, "and the longest take two lines (%d do)" % two)
+
 	# A page of the Behaviour Book: its note is made, and a click on it opens
 	# the page with the best stamp.
 	var opened := []
@@ -78,6 +106,19 @@ func _initialize() -> void:
 	toasts.show_pages(["move:nap"], seen)
 	check(toasts.toasts[0].critter != null and toasts.toasts[0].critter.version == Toasts.Species.version_for("panda", "rare"), "the note shows who did it")
 	toasts.clear()
+
+	# The critter on a note is whole, also at 1.5 and 2: on a screen set to
+	# 150%, or with bigger critters, the otter and the panda had no face there
+	# and the rabbit no ears (every release up to 3.6; found 2026-12-26).
+	for z in [1.0, 1.5, 2.0]:
+		Critter.zoom = z
+		for sp in Toasts.Species.DATA:
+			for tier in (["legendary"] if Toasts.Species.is_special(sp) else ["common", "rare", "epic"]):
+				toasts.show_sighting(sp, tier, tier, "It has arrived", "", Toasts.Species.version_for(sp, tier))
+				var drawn: Rect2 = Toasts.CritterView.drawn_rect(toasts.toasts[0].critter)
+				check(drawn.size.y > 20.0 and Rect2(0, 0, 60, 60).grow(0.5).encloses(drawn), "a %s %s is whole on its note at %.1f (drawn %s)" % [tier, sp, z, drawn])
+				toasts.clear()
+	Critter.zoom = 1.0
 
 	# A full-screen app takes the screen: every note goes at once.
 	toasts.show_note(null, "Gift", "A gift", "Five berries.")

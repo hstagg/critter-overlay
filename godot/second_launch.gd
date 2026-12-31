@@ -26,6 +26,25 @@ static func ask(path := NOTE) -> void:
 		f.close()
 
 
+static func answered(mark: String, path := NOTE, wait_ms := 2000) -> bool:
+	# Whether a copy is running, for a start without the native layer and so
+	# without its lock (a virus scanner took the file, say). Each start was
+	# then a whole new copy, that said the first had crashed, and both wrote
+	# the one save (3.5.0, 2026-12-28). Only where the mark of a running copy
+	# is there (report.gd): after a crash it is too, and nobody answers.
+	if not FileAccess.file_exists(mark):
+		return false
+	ask(path)
+	if not FileAccess.file_exists(path):
+		return false   # it could not be left, so its going means nothing
+	var until := Time.get_ticks_msec() + wait_ms
+	while Time.get_ticks_msec() < until:
+		OS.delay_msec(50)
+		if not FileAccess.file_exists(path):
+			return true
+	return false
+
+
 static func put_log_back(dir: String) -> bool:
 	# From the copy that found the app already running, as the last thing it
 	# does: whatever it prints after this lands in the middle of the log.

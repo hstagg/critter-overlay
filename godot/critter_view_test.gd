@@ -14,6 +14,7 @@ extends SceneTree
 const Customs := preload("res://customs.gd")
 const CritterView := preload("res://gui/critter_view.gd")
 const Species := preload("res://species.gd")
+const Wear := preload("res://wear.gd")
 
 var fails := 0
 var checks := 0
@@ -44,7 +45,7 @@ func engine_rect(c: Node2D) -> Rect2:
 	for s in c._sprites:
 		if not s.is_visible_in_tree():
 			continue
-		var ink: Rect2 = s.texture.get_meta("ink")
+		var ink: Rect2 = s.texture.get_meta("ink", Rect2(Vector2.ZERO, s.get_rect().size))   # the dragon's frames are cut to size
 		if ink.size == Vector2.ZERO:
 			continue
 		var g: Rect2 = s.get_global_transform() * Rect2(s.get_rect().position + ink.position, ink.size)
@@ -107,6 +108,11 @@ func _process(_delta: float) -> bool:
 	var hat = CritterView.make("kitten", 54, 54, 0.6, "sit", false, -1, ["wizard_hat"])
 	cases.append([hat, hat.critter, 54, 54, "a kitten in a wizard hat"])
 	check(hat.critter.get_parent().scale.x < bare.critter.get_parent().scale.x, "a hat is measured: the kitten wearing it is shrunk more")
+	# The dragon's cloud hangs below its feet, and was cut off flat on its page.
+	for box in [[220, 208, 1.9], [100, 80, 0.8], [50, 42, 0.37]]:
+		for sp in ["dragon", "squirrel"]:
+			var v = CritterView.make(sp, box[0], box[1], box[2])
+			cases.append([v, v.critter, box[0], box[1], "a %s's page and tiles" % sp])
 	var well := card("panda", 244, 110)
 	cases.append([well, well.get_meta("critter"), 244, 110, "a panda's Collection card"])
 
@@ -127,6 +133,7 @@ func _process(_delta: float) -> bool:
 	check(CritterView.drawn_rect(cast.critter).size.x > 10.0, "a kitten's parts are measured in the tree")
 
 	_stills(id)
+	_close_ups()
 
 	for cs in cases:
 		cs[0].queue_free()
@@ -138,6 +145,43 @@ func _process(_delta: float) -> bool:
 	print("CRITTER VIEW TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(0 if fails == 0 else 1)
 	return true
+
+
+func _close_ups() -> void:
+	# The Shop's tiles: nearer than the whole critter, with its head in the
+	# middle and nothing cut off at the top, whatever it wears. And all of
+	# each thing it can wear is in the picture: 37 of 542 were cut, a scarf
+	# on the panda by nearly half.
+	for sp in Species.DATA:
+		if Species.is_special(sp):
+			continue
+		for item in ["", "wizard_hat", "clover_clip"]:
+			var on: Array = [item] if item != "" else []
+			var whole = CritterView.make(sp, 120, 84, 0.62, "sit", false, -1, on)
+			var nearer: float = 1.0 / whole.critter.get_parent().scale.x
+			whole.free()
+			var v = CritterView.new()
+			v.close = 2.0
+			v._build(sp, 120, 84, 0.62, "sit", false, -1, on, {})
+			var r: Rect2 = CritterView.drawn_rect(v.critter)
+			var s: float = v.critter.get_parent().scale.x
+			nearer *= s
+			var head: Vector2 = (v.critter.transform * v.critter.head.position) * s
+			check(nearer > 1.25 and nearer < 2.01 and absf(head.x - 60.0) < 1.0 and head.y < 80.0 and r.position.y > 0.0 and r.end.y >= 78.0,
+				"%s in %s, close to: %.2f times nearer, head at %s, drawn %s" % [sp, item, nearer, head, r])
+			v.free()
+		var cut := []
+		for item in Wear.ITEMS:
+			if not Wear.fits(item, sp):
+				continue
+			var v = CritterView.new()
+			v.close = 2.0
+			v._build(sp, 120, 84, 0.62, "sit", false, -1, [item], {})
+			var r: Rect2 = CritterView.worn_rect(v.critter)
+			if r.size.y > 0.0 and not Rect2(0, 0, 120, 84).encloses(r):
+				cut.append("%s %s" % [item, r])
+			v.free()
+		check(cut.is_empty(), "%s: all of what it wears is in the picture %s" % [sp, cut])
 
 
 func _stills(homemade: String) -> void:
@@ -179,8 +223,23 @@ func _stills(homemade: String) -> void:
 	first.free()
 	again.free()
 	mine.free()
+	var stand := Control.new()   # a face in the Behaviour Book's Done by row
+	stand.custom_minimum_size = Vector2(36, 34)
+	stand.size = Vector2(36, 34)
+	root.add_child(stand)
+	var before := Control.new()
+	stand.add_child(before)
+	var drawn = CritterView.make("kitten", 44, 34, 0.3, "sit", false, -1, [], true)
+	drawn.position.x = -4
+	stand.add_child(drawn)
+	stand.add_child(Control.new())
+	var pic := CritterView._still_of(tex, Vector2(44, 34))
+	drawn._give_place(pic)
+	check(pic.position == Vector2(-4, 0) and pic.get_index() == 1 and drawn.is_queued_for_deletion(),
+		"a still's picture stands where the still stood: at %s, number %d" % [pic.position, pic.get_index()])
+	stand.free()
 	var view := FileAccess.get_file_as_string("res://gui/critter_view.gd")
 	check(view.contains("var img := _vp.get_texture().get_image()") and view.contains("_keep(_key, img)"), "a still keeps what it drew")
 	check(view.contains("pic.modulate = modulate") and view.contains("pic.material = material"), "and its picture keeps what the view was given (a critter not yet met is a shadow: light.gd)")
-	check(FileAccess.get_file_as_string("res://gui/settings_pages.gd").contains("CritterView.picture(sp, 120, 84, 0.62, [id])"),
+	check(FileAccess.get_file_as_string("res://gui/settings_pages.gd").contains("CritterView.picture(sp, 120, 84, 0.62, [id]"),
 		"the Shop's tiles are kept pictures")

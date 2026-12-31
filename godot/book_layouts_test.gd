@@ -15,6 +15,7 @@ const Palette := preload("res://gui/palette.gd")
 const K := preload("res://gui/controls.gd")
 const Book := preload("res://book.gd")
 const Admin := preload("res://admin.gd")
+const Stamp := preload("res://gui/stamp.gd")
 
 const ROOT := "user://book_layouts_test"
 var fails := 0
@@ -92,6 +93,7 @@ func _initialize() -> void:
 	w.main = game
 	w.pages = Pages.new(w)
 	root.add_child(w)
+	w._closed = -INF   # never shown, and a slow PC takes over a minute: the page is not let go (settings_window.gd KEEP)
 	check(Admin.BOOK_LAYOUTS[0][1] == w.pages.book.get_script().resource_path, "Admin's first layout is the one the game starts with")
 	for size in [0, 400]:
 		if size > 0:
@@ -183,6 +185,7 @@ func _layout(called: String, script: String) -> void:
 	check(book.id == fresh[0].id and not got[fresh[0].id].new, "%s: a click on a new page opens it, and it is new no more" % called)
 	if book.fronted:
 		check(listed().size() == Book.pages().size() and w.overflow() == 0, "%s: every page is beside the open one, and it fits: %d, %d over" % [called, listed().size(), w.overflow()])
+		await _stamps_of_its_own(called, got, fresh[0].id)
 		book._field.text = "nap"
 		book._field.text_changed.emit("nap")
 		await process_frame
@@ -226,6 +229,15 @@ func _layout(called: String, script: String) -> void:
 		# A wider window (maximised) has the cards fill the book, as many on each side.
 		var was: Vector2i = w.size
 		book.by = {}
+		# A small screen has the same design drawn smaller, where a rounded pixel can go missing:
+		# with a page wider than its room, the wheel pushed it sideways (seen at 150% on 1280 x 800).
+		var scale_was: float = w.content_scale_factor
+		for small in [Vector2i(1034, 714), Vector2i(1017, 703)]:
+			w.content_scale_factor = small.y / 760.0
+			w.size = small
+			w.rebuild()
+			check(w.overflow() == 0, "%s: on a small screen, %s, no wider than its room: %d over" % [called, small, w.overflow()])
+		w.content_scale_factor = scale_was
 		for wide in [1100, 1400, 1900]:
 			w.size = Vector2i(int(wide * w.content_scale_factor), was.y)
 			for i in 4:
@@ -247,6 +259,35 @@ func _layout(called: String, script: String) -> void:
 	w.go("book")
 	await process_frame
 	check(book.id == last.id and w.overflow() == 0, "%s: a note opens its own page" % called)
+
+
+func _stamps_of_its_own(called: String, got: Dictionary, back: String) -> void:
+	# In a critter's own list a card has a stamp once that critter has done the
+	# page, not before; in every other list, once anybody has.
+	for sp in ["kitten", ""]:
+		for open in ["", back]:   # the cards, and the small ones beside an open page
+			book.by = {} if sp == "" else {"critter": sp}
+			book.id = open
+			w.rebuild(false)
+			await process_frame
+			await process_frame
+			var with := 0
+			var without := 0
+			var wrong := []
+			for p in Book.pages():
+				var b := tagged("page:" + str(p.id))
+				if b == null or not got.has(p.id):
+					continue
+				var marked: bool = b.get_children().any(func(n): return n is TextureRect or n.get_script() == Stamp)
+				with += int(marked)
+				without += int(not marked)
+				if marked != Book.did(got, p.id, sp):
+					wrong.append(p.id)
+			check(wrong.is_empty() and with > 0 and (sp == "" or without > 0), "%s: %s, %s: stamps on what it did and nowhere else: %d with, %d without, wrong %s" % [called, sp if sp != "" else "every page", "beside a page" if open != "" else "the cards", with, without, wrong])
+	book.by = {}
+	book.id = back
+	w.rebuild(false)
+	await process_frame
 
 
 func _first_page(called: String, got: Dictionary) -> void:
@@ -273,6 +314,56 @@ func _first_page(called: String, got: Dictionary) -> void:
 	w.rebuild(false)
 	await process_frame
 	check(not book._next.visible, "%s: every page seen, no empty row" % called)
+	# Two new pages, and beside them who is out: long names are said shorter, not over the edge.
+	var two := {}
+	for p in Book.pages().slice(0, 2):
+		two[p.id] = {"first": 1766000000, "count": 1, "best": p.points, "cast": Book.default_cast(p), "new": true}
+	game.economy.book = two
+	for names in [["kitten", "otter"], ["hedgehog", "rabbit"], ["golden_kitten", "hedgehog"], ["golden_kitten", "squirrel"]]:
+		game.hosts = names.map(func(sp): return load("res://book_page_test.gd").Out.new(sp))
+		w.rebuild(false)
+		await process_frame
+		var says := all_in(book._next).filter(func(n): return n is Label and n.text.ends_with(" out."))
+		check(w.overflow() == 0 and says.size() == 1, "%s: two new pages, %s out: it fits, and says so: %d over, %s" % [called, names, w.overflow(), says.map(func(n): return n.text)])
+	# With more new pages than fit, Show all stands in one heading and not the other: the cards under them still line up.
+	game.hosts = ["kitten", "otter"].map(func(sp): return load("res://book_page_test.gd").Out.new(sp))
+	for p in Book.pages().slice(2, 4):
+		game.economy.book[p.id] = two.values()[0].duplicate(true)
+	w.rebuild(false)
+	await process_frame
+	var heads: Array = book._next.get_children().map(func(v): return v.get_child(0).get_combined_minimum_size().y)
+	check(heads.size() == 2 and heads[0] == heads[1] and all_in(book._next).any(func(n): return n is Button and n.text == "Show all 4"), "%s: four new pages, the cards under both headings stand in one line: %s" % [called, heads])
+	# With one page left to see the words have the empty room beside its card.
+	var left: Dictionary = Book.pages().filter(func(p): return p.who.size() > 1 and not Book.could(p, ["kitten", "panda"]).is_empty())[0]
+	game.hosts = ["kitten", "panda"].map(func(sp): return load("res://book_page_test.gd").Out.new(sp))
+	game.economy.book = {}
+	for p in Book.pages():
+		if p.id != left.id:
+			game.economy.book[p.id] = {"first": 1766000000, "count": 1, "best": p.points, "cast": Book.default_cast(p), "new": two.has(p.id)}
+	w.rebuild(false)
+	await process_frame
+	check(w.overflow() == 0 and all_in(book._next).any(func(n): return n is Label and n.text.begins_with("The kitten and the panda are ")), "%s: one page left to see, and who is out is said beside it" % called)
+	game.hosts = []
+	# It begins calm: the critters they know and no row of ways to cut the book down, until they know more and it is half full.
+	var kinds: Array = book._kinds()
+	var known: Dictionary = game.economy.collection.duplicate()
+	for met in [1, 6, 7, kinds.size()]:
+		for part in [0.3, 0.6]:
+			game.economy.collection = {}
+			for sp in kinds.slice(0, met):
+				game.economy.collection[sp + ":common"] = {"first": 1, "count": 3}
+			game.economy.book = {}
+			for p in Book.pages().slice(0, int(Book.pages().size() * part)):
+				game.economy.book[p.id] = {"first": 1766000000, "count": 2, "best": p.points, "cast": Book.default_cast(p), "new": p.n < 9}
+			w.rebuild(false)
+			await process_frame
+			var shown := all_in(w._body)
+			var faces := shown.filter(func(n): return str(n.get_meta("book", "")).begins_with("face:"))
+			var tools := shown.any(func(n): return n is Label and n.text == "Best stamps")
+			var tall: float = w._body.get_child(-1).get_combined_minimum_size().y
+			check(faces.size() == (met if met <= 6 and part < 0.5 else kinds.size()) and tools == (part > 0.5) and tagged("open") != null, "%s: %d met, %.1f of it seen: %d faces, the ways %s" % [called, met, part, faces.size(), tools])
+			check(w.overflow() == 0 and tall <= book.HIGH + book.EDGE, "%s: %d met, %.1f of it seen, it fits: %d over, %d tall" % [called, met, part, w.overflow(), tall])
+	game.economy.collection = known
 	game.economy.book = got
 	w.rebuild(false)
 	await process_frame

@@ -13,14 +13,16 @@ extends Node
 ## book are played by other critters on another stage and never come here.
 ##
 ## Pop-ups. On a first day nearly everything is a new page, so they are held
-## back: the first page ever and anything Legendary or Mythic is told of at
-## once, the rest at most every GAP seconds, gathered into one note. A better
+## back: the first page ever and anything Legendary or Mythic is told of
+## first, the rest at most every GAP seconds, gathered into one note, and all
+## when the player is free (main.gd note_when_free). A better
 ## stamp is told of from Epic up; a Rare one waits in the book, marked New.
 ## Arrival notes switched off (world.notes) switches these off too, and with
 ## them set to Epic or Legendary only a page with that stamp is told of, after
-## the first ever. None comes while the player is away.
+## the first ever. None comes while the player is away, nor in the first
+## seconds a new player has their first two critters.
 
-signal kept(page: String, how: String)   # "first" or "better": an open book page draws itself again
+signal kept(page: String, how: String)   # "first", "better" or "who" (economy.gd record_page): an open book page draws itself again
 
 const Book := preload("res://book.gd")
 const Species := preload("res://species.gd")
@@ -31,6 +33,7 @@ var main: Node
 var waiting := []                 # pages to tell of
 var better := []                  # those of them that are not new, only better stamped
 var _since := GAP                 # s since the last pop-up
+var hold := 0.0                   # s without one yet: a new player's first note has the screen to itself (main.gd _first_critters)
 
 
 func watch(h) -> void:
@@ -72,7 +75,7 @@ func keep(page: String, who: Array) -> void:
 		return
 	main.economy.save()   # now, not within the minute: Windows shutting down ends the app with no chance to save
 	kept.emit(page, how)
-	if how == "better" and points < Book.POINTS.epic:
+	if how == "who" or how == "better" and points < Book.POINTS.epic:   # another kind at it is seen in the book
 		return
 	var notes: String = main.settings.value("world.notes")
 	if not first_ever and (notes == "off" or notes != "rare" and points < int(Book.POINTS.get(notes, 0))):
@@ -87,7 +90,8 @@ func keep(page: String, who: Array) -> void:
 
 func _process(delta: float) -> void:
 	_since += delta
-	if waiting.is_empty() or _since < GAP or main._quiet() or main.presence.away:   # nobody there: it waits for them
+	hold = maxf(0.0, hold - delta)
+	if waiting.is_empty() or _since < GAP or hold > 0.0 or main._quiet() or main.presence.away:   # nobody there: it waits for them
 		return
 	# Not those read in the book meanwhile, nor any from before it was started over.
 	var pages := waiting.filter(func(id): return id in main.economy.book_new())
@@ -98,4 +102,11 @@ func _process(delta: float) -> void:
 		return
 	_since = 0.0
 	if main.settings.value("world.notes") != "off":
+		main.note_when_free(func(): _tell(pages, bettered), true)
+
+
+func _tell(pages: Array, bettered: Array) -> void:
+	# It may have waited half an hour for the player to be free: the same again.
+	pages = pages.filter(func(id): return id in main.economy.book_new())
+	if not pages.is_empty() and main.settings.value("world.notes") != "off":
 		main.toasts.show_pages(pages, main.economy.book, bettered)

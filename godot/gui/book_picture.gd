@@ -12,6 +12,7 @@ extends Control
 const Stage := preload("res://gui/book_stage.gd")
 const Book := preload("res://book.gd")
 const UI := preload("res://gui/ui.gd")
+const Light := preload("res://gui/light.gd")
 
 const AT_ONCE := 2                 # two, so the art one shares with the next is still there (book_stage.gd let_go_art)
 const KEPT := 120                  # pictures; past it the oldest goes
@@ -61,6 +62,7 @@ static func forget() -> void:
 func _put(tex: Texture2D) -> void:
 	var pic := TextureRect.new()
 	pic.texture = tex
+	pic.material = Light.straight()   # it is the stage's own picture
 	if _near > 1.0:
 		var part := AtlasTexture.new()
 		part.atlas = tex

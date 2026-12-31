@@ -7,6 +7,7 @@ const Watch := preload("res://book_watch.gd")
 const Economy := preload("res://economy.gd")
 const Critter := preload("res://critters/critter.gd")
 const Pairs := preload("res://pairs.gd")
+const Book := preload("res://book.gd")
 const Toasts := preload("res://gui/toast.gd")
 const Species := preload("res://species.gd")
 const SaveFile := preload("res://save_file.gd")
@@ -44,6 +45,13 @@ class Main extends Node:
 		economy.save_path = SAVE
 	func _quiet() -> bool:
 		return paused or screen_busy
+	var kept_back := []   # with `busy`, the notes that wait
+	var busy := false
+	func note_when_free(tell: Callable, _special := false) -> void:
+		if busy:
+			kept_back.append(tell)
+		else:
+			tell.call()
 	func _variant_of(h) -> String:
 		return h.variant
 
@@ -249,9 +257,12 @@ func _initialize() -> void:
 	root.add_child(b)
 	v._process(0.1)
 	check(b.toasts.said.is_empty(), "nothing to tell")
+	v.hold = 5.0
 	v.keep("move:stretch", [kit])
-	v._process(0.1)
-	check(b.toasts.said == [["move:stretch"]], "the first page ever is told of at once")
+	v._process(4.0)
+	check(b.toasts.said.is_empty(), "a new player's first critters have their own note to themselves")
+	v._process(1.0)
+	check(b.toasts.said == [["move:stretch"]], "after that the first page ever is told of at once")
 	v.keep("move:yawn", [kit])
 	v.keep("move:nap", [kit])
 	v._process(60.0)
@@ -308,17 +319,43 @@ func _initialize() -> void:
 	v._process(Watch.GAP * 2.0)
 	check(b.toasts.said.size() == 4 and v.waiting.is_empty(), "started over: nothing is told of a page it no longer has")
 
+	# A note can wait half an hour more, for the player to be free (main.gd
+	# note_when_free): what is no longer new by then is not told of.
+	v.waiting = []
+	b.busy = true
+	v.keep("move:stretch", [kit])
+	v.keep("move:nap", [kit])
+	v._process(Watch.GAP * 2.0)
+	b.economy.book["move:stretch"].new = false
+	b.kept_back.pop_back().call()
+	check(b.toasts.said.size() == 5 and b.toasts.said[4] == ["move:nap"], "read while its note waited: only the other page is told of: %s" % [b.toasts.said])
+	for how in ["read", "started over", "switched off"]:
+		b.economy.book.clear()
+		v.keep("move:stretch", [kit])
+		v._process(Watch.GAP * 2.0)
+		if how == "read":
+			b.economy.book["move:stretch"].new = false
+		elif how == "started over":
+			b.economy.book = {}
+		else:
+			b.settings.notes = "off"
+		b.kept_back.pop_back().call()
+		check(b.toasts.said.size() == 5, "%s while its note waited: no note" % how)
+	b.settings.notes = "rare"
+	b.busy = false
+
 	# The words.
 	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 1, "best": 0}})[0] == "New in the Behaviour Book", "a new page's note")
 	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 4, "best": 2}}, ["move:stretch"])[2].contains("Epic"), "a better stamp's note names its tier")
 	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 4, "best": 2}})[0] == "New in the Behaviour Book", "a new page done again before its note is still new")
 	var three := {"move:stretch": {"count": 1, "best": 0}, "move:nap": {"count": 1, "best": 3}, "move:yawn": {"count": 1, "best": 1}}
 	var told: Array = Toasts.pages_text(["move:stretch", "move:nap", "move:yawn"], three)
-	check(told == ["New in the Behaviour Book", "The nap", "And 2 more pages are new. Click to see this one."], "three: the best of them leads (%s)" % [told])
+	check(told == ["New in the Behaviour Book", "The nap", "Asleep in a work area during working hours. No action taken. Click for this and 2 more."], "three: the best of them leads (%s)" % [told])
 	told = Toasts.pages_text(["move:stretch", "move:yawn"], three)
-	check(told == ["New in the Behaviour Book", "A very big yawn", "And 1 more page is new. Click to see this one."], "two: %s" % [told])
+	check(told == ["New in the Behaviour Book", "A very big yawn", "Bigger than the beast it came out of. We have measured both. Click for this and 1 more."], "two: %s" % [told])
 	var chase := {"pair:near_miss": {"count": 1, "best": 1, "cast": ["kitten:rare", "rabbit:common"]}}
-	check(Toasts.pages_text(["pair:near_miss"], chase)[2] == "It was a Calico kitten and a rabbit. Click to see its page.", "who did it, by name")
+	check(Toasts.pages_text(["pair:near_miss"], chase)[2] == Book.page("pair:near_miss").line + " Click to see it.", "in the page's own words")
+	check(Book.pages().all(func(p): return p.line != "" and p.line.length() <= 110), "every page has its words, and they fit a note: %s" % [Book.pages().filter(func(p): return p.line == "" or p.line.length() > 110).map(func(p): return p.id)])
 	check(Toasts.pages_text(["pair:near_miss"], chase, ["pair:near_miss"])[2] == "Now Rare, thanks to a Calico kitten and a rabbit. Click to see its page.", "and who bettered a stamp")
 	check(Toasts.who_text(["griffin:epic"]) == "a griffin" or Toasts.who_text(["griffin:epic"]).contains("riffin"), "a kind this version has not does no harm")
 	clean()

@@ -362,8 +362,9 @@ static func button(text: String, kind := "bs", icon := "", small := false, on_pr
 	var ink: Color = {"bp": c.btn_ink, "bs": c.ink, "bq": c.ink2, "bd": c.dng_ink, "bt": c.ink}[kind]
 	var line: Color = {"bp": c.btn, "bs": c.raised, "bq": Color.TRANSPARENT, "bd": c.dng_line, "bt": c.thing}[kind]   # the fill's own colour: no edge
 	var normal := box(bg, r, line, 2, c.btn_lip, 3 if kind == "bp" else 0)
-	normal.content_margin_left = 12 if small else 16
-	normal.content_margin_right = 12 if small else 16
+	var side := 8 if kind == "bt" else (12 if small else 16)   # with 16, Spawn now made the sidebar 11 px wider than its SIDE_W, off every page's room
+	normal.content_margin_left = side
+	normal.content_margin_right = side
 	var hover := normal.duplicate()
 	hover.bg_color = bg.lightened(0.06) if kind != "bq" else c.track
 	hover.border_color = hover.bg_color
@@ -414,6 +415,13 @@ static func more_info(key: String, title: String, paras: Array, width := 520) ->
 		b.icon = Icons.line("chevd" if now else "arrow", 18, c.ink2)
 		b.tooltip_text = "Hide this" if now else "Show more about this")
 	return v
+
+
+static func copied(b: Button) -> void:
+	# A Copy button once it has copied. The tick is for then: on the button
+	# from the start it looked done already.
+	b.text = "Copied"
+	b.icon = Icons.line("check", 18, b.get_theme_color("font_color"))
 
 
 static func icon_button(icon: String, tip: String, on_press: Callable) -> Button:

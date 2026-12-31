@@ -29,9 +29,10 @@ extends SceneTree
 ## And, as the Shop needs the whole game stood in behind it, the Shop's Mine
 ## filter is checked here too.
 ##
-## A control is known by its own words, or its tooltip, or failing those the
-## title of the row it is in; one of a row's choices by the row's title and
-## its own words. Numbers are written as #, so a price can change.
+## A control is known by its own words, or its tooltip, or what a screen
+## reader calls it, or failing those the title of the row it is in; one of
+## a row's choices by the row's title and its own words. Numbers are written
+## as #, so a price can change.
 ## Adding a control never fails this test. Renaming or removing one does:
 ## if that was meant, record the list again and commit it:
 ##   godot --headless --path godot --script res://ui_kept_test.gd -- --record
@@ -60,6 +61,22 @@ const ROOT := "user://ui_kept_test"
 const OLD_PAGES := ["home", "critters", "my_critters", "focus", "world", "sound", "collection", "shop", "system"]
 # Controls of 3.4.0 that were meant to go, by name, each with the change that
 # took it.
+# Still there under a plainer name (3.7, the first ten minutes): first-time
+# players did not know that Pause hides, took "Stay on the desktop" for the way
+# to bring critters back, and feared "Reset kitten" would lose the kitten.
+# "Rare sighting notes" had no Off for gifts, and nobody after fewer notes
+# looked there.
+const RENAMED := {
+	"button: Pause": "button: Pause and hide",
+	"button: Pause critters": "button: Pause and hide",
+	"switch: Stay on the desktop": "switch: Stay behind windows",
+	"button: My critters": "button: Make your own",
+	"button: Open My critters": "button: Go to Make your own",
+	"choice: Rare sighting notes = Off": "choice: Notes in the corner = Off",
+	"choice: Rare sighting notes = Rare and up": "choice: Notes in the corner = All",
+	"choice: Rare sighting notes = Epic and up": "choice: Notes in the corner = Epic and up",
+	"choice: Rare sighting notes = Legendary": "choice: Notes in the corner = Legendary",
+}
 const GONE := [
 	# Sound's second list of critters (step 2). Each one's switch stays on its
 	# own card ("Kitten pop sound"), writing the same setting.
@@ -76,6 +93,10 @@ const GONE := [
 	# and each homemade critter's card do. Reset all critters is a row of
 	# Settings > App, beside Reset all settings, its button worded Reset.
 	"button: Critters", "button: Your own critters", "button: Make a critter of your own", "button: Reset all critters",
+	# Bring an animation's button on Make a critter reads Get started, as
+	# Draw in your own app's does: it opens a page, which has the Pick a file
+	# that opens the file window.
+	"button: Pick a file",
 ]
 
 var fails := 0
@@ -83,6 +104,14 @@ var checks := 0
 var found := {}                    # a control's name -> the most of it on one view
 var wrote := {}                    # a control's name -> what working it writes
 var seen_views := []
+
+
+func now_called(name: String) -> String:
+	# The name a control of 3.4.0 has now: each critter's own Reset says what
+	# it resets instead of naming the critter.
+	if name.begins_with("button: Reset ") and name != "button: Reset all critters":
+		return "button: Reset these settings"
+	return RENAMED.get(name, name)
 
 
 func check(ok: bool, what: String) -> void:
@@ -138,8 +167,9 @@ class StubGame extends Node:
 	var settings_win: Window
 	func admin_on() -> bool:
 		return with_admin
+	var met := 3
 	func collection_counts() -> Array:
-		return [3, 40]
+		return [met, 40]
 	func reports_on() -> bool:
 		return true
 	func desktop_ok() -> bool:
@@ -325,7 +355,7 @@ func name_of(n: Node, top: Node) -> String:
 			return "choice (%s...): %s" % [plain(options[0].text), plain(n.text)]
 		var t: String = str(n.get("text")) if "text" in n else ""
 		if t.strip_edges() == "":
-			t = n.tooltip_text
+			t = n.tooltip_text if n.tooltip_text != "" else n.accessibility_name
 		if t.strip_edges() == "":
 			var inner = null
 			for ch in n.get_children():
@@ -565,7 +595,8 @@ func _initialize() -> void:
 	check(w._body.find_children("*", "Label", true, false).any(func(l): return l.text == "Steam keeps Critter Overlay up to date."),
 		"the Steam build's Updates row says Steam updates it")
 	for b in ["What is new", "Check now", "Download", "Get it", "Off", "Tell me", "Download for me"]:
-		check(button(b) == null, "the Steam build's Updates row has no %s button" % b)
+		var there := w._body.find_children("*", "Button", true, false).filter(func(x): return x.text == b).size()
+		check(there == (1 if b == "Off" else 0), "the Steam build's Updates row has no %s button (Off is the notes' own)" % b)
 	await show_view("system, creator mode", "system", true, func():
 		game.codes.set_session("creator", true)
 		S.set_value("system.creator_mode", true))
@@ -674,13 +705,13 @@ func _initialize() -> void:
 			if name in GONE:
 				continue
 			var had := int(kept.controls[name])
-			var have := int(found.get(name, 0))
+			var have := int(found.get(now_called(name), 0))
 			check(have >= had, "still there: %s (%d on a page in 3.4.0, %d now)" % [name, had, have])
 		for name in kept.get("writes", {}):
 			if name in GONE:
 				continue
 			for key in kept.writes[name]:
-				check(key in wrote.get(name, []), "%s still writes %s (now: %s)" % [name, key, wrote.get(name, [])])
+				check(key in wrote.get(now_called(name), []), "%s still writes %s (now: %s)" % [name, key, wrote.get(now_called(name), [])])
 		var written := []
 		for name in wrote:
 			written += wrote[name]
@@ -715,8 +746,12 @@ func _initialize() -> void:
 	reset()
 	w.go("home")
 	var rows: Array = controls(w._side, []).filter(func(b): return b is Button).map(func(b): return b.text)
-	check(rows.slice(0, 5) == ["Home", "Collection", "My critters", "Shop", "Settings"],
+	check(rows.slice(0, 6) == ["Home", "Collection", "Behaviour Book", "Make your own", "Shop", "Settings"],
 		"the sidebar lists the game's pages, then Settings: %s" % [rows])
+	# A count at the end of a row leaves its name be ("Make your own" ran into its New).
+	for b in controls(w._side, []).filter(func(x): return x is Button and x.get_child_count() > 0 and x.get_child(0) is PanelContainer):
+		var wide: float = 14.0 + 20.0 + 12.0 + b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x
+		check(wide + b.get_child(0).get_combined_minimum_size().x + 10.0 <= w.SIDE_W - 28.0, "the count on %s leaves its name be: %d px and %d" % [b.text, wide, b.get_child(0).get_combined_minimum_size().x])
 	# Its card: the berries, changed where they stand, and the next gift.
 	check(w.live.berries.text == "500,000 berries", "the sidebar's card shows the berries: " + w.live.berries.text)
 	check(w.live.gift.visible and w.live.gift.text == "Next gift in 5 min", "and the next gift, as the game words it: " + w.live.gift.text)
@@ -728,6 +763,18 @@ func _initialize() -> void:
 	game.gift = ""
 	w._refresh()
 	check(not w.live.gift.visible, "with every gift had, the card has no gift line")
+	game.met = 4
+	w._refresh()
+	var found := (w._side as Node).find_children("*", "Label", true, false).filter(func(l): return l.text == "4/40")
+	check(found.size() == 1 and w._body == page_was, "somebody new walks in, and the Collection's count beside its name goes up with the page left as it is")
+	game.met = 3
+	# What lies over a picture or a card says its name to a screen reader, and
+	# to no one else: a label at the pointer hid the very thing pointed at.
+	for name in ["shop", "collection"]:
+		w.go(name)
+		var over: Array = controls(w._body, []).filter(func(b): return b.accessibility_name != "")
+		check(over.size() > 5 and over.all(func(b): return b.tooltip_text == ""), "%s: no label comes up over a picture (%d of them)" % [name, over.size()])
+	w.go("home")
 	w.hide()
 	await process_frame
 	# Settings: one page, a tab for each page of settings there was.
@@ -774,14 +821,39 @@ func _initialize() -> void:
 	var labels: Array = texts.call()
 	check(all_species.all(func(sp): return Collection.species_name(sp) in labels), "every critter's card names it, met or not: %s" % [labels])
 	check("Not yet met" in labels and "Seen 3" in labels and "Off" in labels, "a card says whether its critter has been met, and if it is switched off")
+	# Its picture is the most everyday look that has been met: only the calico
+	# met, and the kitten's card shows the calico.
+	var looks := func() -> Dictionary:
+		var out := {}
+		for p in w._body.find_children("*", "VBoxContainer", true, false):
+			if p is Collection and not p.is_queued_for_deletion():
+				for cr in p._previews:
+					out[cr.species] = cr.version
+		return out
+	var shown: Dictionary = looks.call()
+	check(shown.get("kitten") == "" and shown.get("otter") == Species.version_for("otter", "rare") and shown.get("rabbit") == "",
+		"a card shows the everyday kitten that was met, the Rare otter that was met, and the shadow of an everyday rabbit: %s" % [shown])
+	game.economy.collection = {"otter:common": {"first": 3, "count": 1}, "otter:rare": {"first": 2, "count": 1}, "rabbit:epic": {"first": 1, "count": 1}}
+	w.go("home")
+	w.go("collection")
+	shown = looks.call()
+	check(shown.get("otter") == "" and shown.get("rabbit") == Species.version_for("rabbit", "epic"),
+		"once the everyday otter has come too its card shows that one, and a rabbit met only as an Epic is that Epic: %s" % [shown])
+	reset()
+	S.set_value("species.otter.enabled", false)
+	w.go("home")
+	w.go("collection")
 	var card_of := func(tip: String) -> Button:
 		for b in controls(w._body, []):
-			if b is Button and b.tooltip_text == tip:
+			if b is Button and b.accessibility_name == tip:
 				return b
 		return null
 	check(card_of.call("Otter, off") != null, "a switched-off critter's card says so to a screen reader too")
 	var kitten_card: Button = card_of.call("Kitten")
 	check(kitten_card != null, "the kitten's card is a button")
+	var finder = load("res://main.gd").new()
+	check(kitten_card != null and finder._find_tooltip(w._body, "Kitten") == kitten_card, "and the filming tools find it by its name")
+	finder.free()
 	await process_frame
 	if kitten_card != null:
 		w.selected_species = "otter"
@@ -790,18 +862,38 @@ func _initialize() -> void:
 		labels = texts.call()
 		check("Kitten" in labels and "Its versions" in labels and labels.count("Not yet met") == 2 and "Seen 3 times" in labels,
 			"the page shows its versions, the one met by name and the rest unseen: %s" % [labels])
+		var does: Button = w._body.find_child("WhatItDoes", true, false)
+		check(does != null and "What it does" in labels and "In the Behaviour Book" in labels, "under its picture, the way to its pages in the Book")
+		if does != null:
+			check(does.get_child(0).get_combined_minimum_size().x <= 220.0 and does.get_child(0).get_combined_minimum_size().y <= does.custom_minimum_size.y, "its words fit in it: %s" % does.get_child(0).get_combined_minimum_size())
 		var names_here: Array = controls(w._body, []).map(func(b): return name_of(b, w._body))
 		for needs in ["switch: Kitten visits your desk", "choice: How often it visits = Often", "slider: Speed", "slider: Activity",
-				"button: Hearts", "switch: Kitten pop sound", "button: Play kitten sound", "button: Reset kitten", "button: Dress up", "button: Call a kitten"]:
+				"button: Hearts", "switch: Kitten pop sound", "button: Play kitten sound", "button: Reset these settings", "button: Dress up", "button: Call a kitten"]:
 			check(needs in names_here, "the kitten's page has " + needs)
 		check(not "slider: Size" in names_here and not "slider: Opacity" in names_here, "and nothing that is every critter's")
+		w.selected_species = "unicorn"
+		w.go("critter")
+		await process_frame
+		names_here = controls(w._body, []).map(func(b): return name_of(b, w._body))
+		check("switch: Unicorn visits your desk" in names_here and "slider: Speed" in names_here
+			and names_here.filter(func(n): return "How often it visits" in n).is_empty(), "a Legendary visitor's page has no How often it visits, which would do nothing: %s" % [names_here])
+		w.selected_species = "kitten"
+		w.go("critter")
+		await process_frame
 		await process_frame
 		button("Dress up").pressed.emit()
 		check(w.page == "shop" and w.selected_species == "kitten", "Dress up opens the Shop on that critter: %s, %s" % [w.page, w.selected_species])
 		await process_frame
 		w.go("critter")
 		await process_frame
-		button("Collection").pressed.emit()
+		if w._body.find_child("WhatItDoes", true, false) != null:
+			w._body.find_child("WhatItDoes", true, false).pressed.emit()
+			check(w.page == "book" and pages.book.by == {"critter": "kitten"}, "a click on it opens the Book at the kitten's: %s, %s" % [w.page, pages.book.by])
+			await process_frame
+			pages.book.by = {}
+			w.go("critter")
+			await process_frame
+		button("Back to the Collection").pressed.emit()
 		check(w.page == "collection", "Collection, at the top of the page, goes back: " + w.page)
 		await process_frame
 	# A Legendary visitor's colours stand four to a row beside its picture.
@@ -836,7 +928,7 @@ func _initialize() -> void:
 	check(mine_card != null, "a homemade critter's card is a button")
 	if mine_card != null:
 		mine_card.pressed.emit()
-		check(w.page == "my_critters" and pages.my.view == "detail" and pages.my.selected == lilac, "and it opens that critter in My critters: %s, %s" % [w.page, pages.my.view])
+		check(w.page == "my_critters" and pages.my.view == "detail" and pages.my.selected == lilac, "and it opens that critter in Make your own: %s, %s" % [w.page, pages.my.view])
 	await process_frame
 	# Its Open the Shop dresses that critter. The Shop knew only the game's
 	# own and showed the kitten instead (found 2026-12-24).
@@ -942,8 +1034,8 @@ func _initialize() -> void:
 		pages.my.selected = lilac
 		pages.my.sharing = inner == "detail"
 		w.go("my_critters")
-		var nav: Array = w._side.find_children("*", "Button", true, false).filter(func(b): return b.text == "My critters")
-		check(nav.size() == 1, "the sidebar has one My critters (%s)" % inner)
+		var nav: Array = w._side.find_children("*", "Button", true, false).filter(func(b): return b.text == "Make your own")
+		check(nav.size() == 1, "the sidebar has one Make your own (%s)" % inner)
 		if nav.size() == 1:
 			nav[0].pressed.emit()
 			check(w.page == "my_critters" and pages.my.view == "list" and not pages.my.sharing, "and it leaves the %s page for the grid" % inner)
@@ -955,7 +1047,7 @@ func _initialize() -> void:
 		w.go("my_critters")
 		pages.my.get(way).start()
 		check(pages.my.get(way).active, "%s is open" % way)
-		w._side.find_children("*", "Button", true, false).filter(func(b): return b.text == "My critters")[0].pressed.emit()
+		w._side.find_children("*", "Button", true, false).filter(func(b): return b.text == "Make your own")[0].pressed.emit()
 		check(pages.my.view == "list" and not pages.my.get(way).active, "and the sidebar leaves it for the grid too")
 		# With something brought in, it stays, and so does the page under it.
 		pages.my.view = "make"
