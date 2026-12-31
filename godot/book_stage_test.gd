@@ -114,6 +114,8 @@ func _initialize() -> void:
 			if b in Species.row(sp)["idles"]:
 				who = sp
 				break
+		if who == "" and not Book.has("move:" + b):
+			continue         # nobody in the cast does it yet
 		if who == "":
 			who = "kitten"   # clothes, bond, a throw, a rub: anyone
 		var st = Stage.make(b, [[who, "", ""]], 300, 220, false)

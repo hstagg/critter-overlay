@@ -42,6 +42,9 @@ const REGISTRY := {
 	"belly_roll":     {"dur": [2.0, 3.5], "cool": 90.0, "w": 1.0, "sleep": 0.0},
 	"panda_roll":     {"dur": [1.6, 2.2], "cool": 90.0, "w": 1.0, "sleep": -0.2},
 	"prance":         {"dur": [1.0, 1.4], "cool": 40.0, "w": 1.0, "sleep": -0.4},
+	# The otter's, one clip each (critters/otter_drawn.gd ROW): nobody else has them, and today's otter has not either.
+	"dive":           {"dur": [7.55, 7.55], "cool": 240.0, "w": 0.6, "sleep": -0.3},
+	"nest":           {"dur": [10.9, 10.9], "cool": 420.0, "w": 0.5, "sleep": 0.4},
 	# From perk clothes (wear.gd PERKS): only a critter wearing one does them.
 	"dance":          {"dur": [3.0, 5.0], "cool": 40.0, "w": 1.2, "sleep": -0.5},
 	"fly":            {"dur": [3.5, 5.0], "cool": 60.0, "w": 1.0, "sleep": -0.5},
