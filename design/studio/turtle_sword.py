@@ -68,10 +68,10 @@ def model_of(kind, plain):
                 f = h + hu * d * m + Rb @ (v3(off) * Z)
                 to = {k + 'x': f[0] / Z, k + 'y': f[1], k + 'z': f[2] / Z, k + 'e': 1.0, k + 'p': p['pitch'] - 62.0}
                 p.update({n: p[n] * (1 - w) + v * w for n, v in to.items()})
-                p[k + 'y'] += 26 * math.sin(math.pi * w)                               # it steps there, it does not slide
+                p[k + 'y'] += (26 + 24 * p['sg'] * (k == 'fr')) * max(0.0, math.sin(math.pi * w)) ** (1 - 0.4 * p['sg'])       # it steps there, it does not slide; off the ground the far one goes up first, clear of the blade
         s = plain(p)
-        if p['gr'] > 0.02:
-            s.over, s.over_front = [*s.over, 'leg-fr'], float((KIT.camera() @ at)[2]) + 3 - 95 * (1 - p['gr'])           # the paw, on its way there too, but not the arm behind the blade
+        if p['gr'] > 0.93:                                                     # the paw is over the handle, its arm behind the blade; on its way, all of it is behind
+            s.over, s.over_front = [*s.over, 'leg-fr'], float((KIT.camera() @ at)[2]) + 3 - 95 * (1 - p['gr'])
         s.record['grip'] = (at, KIT.aim(up), 13)
         return s
     return model
