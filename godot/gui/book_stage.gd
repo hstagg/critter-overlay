@@ -197,6 +197,7 @@ func _build(name: String, cast: Array, w: int, h: int, for_two: bool) -> void:
 	pairs.logs = false
 	pairs.after = false
 	stretch = true
+	material = Light.straight()
 	custom_minimum_size = Vector2(w, h)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vp = SubViewport.new()
@@ -498,6 +499,8 @@ func play() -> void:
 	if spot != Vector2.INF:   # it comes from the side it is to stand on
 		var p = pairs.active[0]
 		stands[0].critter.position.x = spot.x + p.side * (p.gap + WALK_IN * Critter.zoom)
+		stands[0].y = spot.y + float(p.get_meta("dy", 0.0))   # and on the floor: the dragon's feet are up on its cloud
+		stands[0].place()
 
 
 func _length(cr) -> float:
