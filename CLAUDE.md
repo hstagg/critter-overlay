@@ -17,15 +17,17 @@ This repo is public. Before committing anything, ask: "Could this embarrass the 
 - Second Brain vault conventions: wiki-links (`[[...]]`), YAML frontmatter with `tldr:`, `type:` fields
 - Personal paths, usernames beyond `hstagg`, account details
 - Harrison's location, university, or life situation
+- A full-edition code, the key that signs them, its passphrase, or the list of batches. They are the developer's alone: never in a commit, a note or a chat. `tools/codes/mint.py` is run by him.
 
 **CLAUDE.md itself** is committed and public, so the same rules apply to it.
 
 ---
 
-## State of play (as of 2026-12-06)
+## State of play (as of 2026-12-31)
 
-- **Branch of record:** `main`. v3 (Godot 4) was merged into it in PR #7; the `v3` branch is retired.
+- **Branch of record:** `main`. It holds what is released. Work for the next minor release is gathered on a `release-X.Y` branch (now `release-3.7`), which the Tests workflow also runs on; `main` is carried into it, and it is merged into `main` only on release day.
 - **Releases:** v3 is public, on GitHub and itch.io (`gh release list` shows the newest). Installed copies update themselves from the newest GitHub release.
+- **Editions (since 3.6.0):** the app is free, and a code opens the full edition (`godot/edition.gd`, `godot/codes.gd`; plans in `docs/editions-plan.md`, `docs/codes-plan.md`, `docs/split-build-plan.md`). Everyone who had the app before 3.6 keeps everything. The codes are sold on their own itch.io page, never on the app's page.
 - **The plan:** `docs/v3-launch-plan.md`. It holds the audit, the phases, the item table, the decisions, and the game design rules (G1). Work through it phase by phase; record new decisions there.
 - **v1/v2:** the Python app, its build scripts and archive were removed from the tree. They are kept at tag `v2-final`.
 - **Release pipeline:** `release.ps1`, a single command: tests, version bump, build, a check of the built installer on the test VM, then commit, push, the GitHub release and the itch.io upload.
@@ -74,6 +76,14 @@ And one from the pale boxes that flashed where each critter and note arrived (ev
 
 Player builds are release builds: the tests and a run from source use Godot's debug build, which is not what ships. A change to start-up, quitting, updating or the windows is proven on the built installer (`tools\soak\vm\release_check.ps1`), not from source.
 
+### A row that fails is looked at, never loosened
+
+When a row of the release check fails, open the picture and the log it saved before running anything again. A row that watches the screen fails on anything that changes there: on the 3.6.0 release day `arrive` failed twice on the shadow of the check's own console, fading as the game came in front of it. The proof was in the numbers (a change in proportion to the wallpaper, in a box the size of the console and its shadow, where a blank window adds one flat colour and fills its box), and the mend cleared the desk before the row. It did not loosen the row, and nobody reached for `-SkipVmCheck`. Write the proof down with the fix.
+
+### Runs from source keep out of the player's saves
+
+Godot finds `user://` through `APPDATA`, so a run from source on the developer's PC reads and writes his real saves unless told otherwise. `run-tests.ps1` points `APPDATA` at a scratch folder for the tests. Any other run from source, a scratch script included, sets its own save folder the same way first. Nobody restores, moves or rewrites anything in the real save folder without the developer's word.
+
 ### Design skill: web pages and app UI design sessions
 
 `.claude/skills/design-taste-frontend/` (Leonxlnx/taste-skill, MIT, pinned at ce26fc2) is for two things:
@@ -102,6 +112,7 @@ Before implementing any of these, stop and discuss:
 - Changing the native layer (`native/`): single instance, autostart, presence or hotkeys
 - Changing how settings or the economy save are stored or migrated (`godot/settings.gd`, `godot/economy.gd`)
 - Anything that affects the update checker (`godot/updater.gd`)
+- What the free edition holds, what a code opens, or how codes are checked (`godot/edition.gd`, `godot/codes.gd`, `tools/codes/`)
 
 ---
 
@@ -118,7 +129,8 @@ godot --path godot -- --admin          # with the Admin page
 # Player installer, or the developer's admin installer
 .\build-v3.ps1 -Version 3.0.1
 .\build-v3.ps1 -Admin
-# -SkipNative reuses the DLL already in godot\bin
+# -SkipNative reuses the DLL already in godot\bin: only when native\ has not
+# changed since that DLL was built
 ```
 
 Needs Godot 4.7 with its export templates (`GODOT` or on PATH), Inno Setup 6, and rcedit (`RCEDIT`, or `..\tools\rcedit-x64.exe`). Building the native DLL is described in `native/README.md`. The installer lands in `installer\output\`.
@@ -138,6 +150,7 @@ godot/                   The v3 game (Godot 4 project)
   pairs.gd               Pair interactions
   presence.gd            Away detection (native layer, else a PowerShell poller)
   economy.gd             Berries, luck, gifts, Rare Hour, rarity rolls, the save
+  edition.gd, codes.gd   The free and full editions, and the codes that open one
   settings.gd            Settings defaults, load/save, the v2.0 import
   wear.gd, aura.gd       Clothes and rarity auras
   prop.gd, trail.gd      Showpieces (beds) and trails
@@ -150,8 +163,9 @@ godot/                   The v3 game (Godot 4 project)
 native/                  CritterNative GDExtension (C++, Windows calls)
 installer/               installer-v3.iss and the licence
 design/                  Art pipelines (studio rounds, wear builder, GUI mock-ups)
-tools/                   economy_sim.py and the soak harness (tools/soak/)
-docs/                    Launch plan, soak report
+tools/                   economy_sim.py, the soak harness (tools/soak/) and the
+                         code maker (tools/codes/, run by the developer only)
+docs/                    Launch plan, the editions and codes plans, soak report
 ```
 
 ---
@@ -169,7 +183,7 @@ docs/                    Launch plan, soak report
 
 `.\run-tests.ps1` runs the headless tests (`godot/*_test.gd`) except `native_test.gd` (`-Native` adds it; it needs the DLL). The Tests workflow (`.github/workflows/tests.yml`) runs the same on every push to `main` or a `release-*` branch and every PR into one. A new `*_test.gd` is picked up by both without any change.
 
-`tools\soak\vm\release_check.ps1` runs on the test VM against a built installer: the previous release with a player's data updates itself to it, it starts, refuses a second copy and opens Settings instead, quits and keeps its saves, the settings tour finds every window on the screen as drawn, critters and their notes arrive with no window showing blank, Settings comes back from the taskbar with no black box, a window that fills the screen (a film) hides the critters, and a fresh install starts. `release.ps1` runs it before anything is published. It covers items 1, 5 and 6 below.
+`tools\soak\vm\release_check.ps1` runs on the test VM against a built installer: the previous release with a player's data updates itself to it, it starts, refuses a second copy and opens Settings instead, quits and keeps its saves, the settings tour finds every window on the screen as drawn, critters and their notes arrive with no window showing blank, Settings comes back from the taskbar with no black box, a window that fills the screen (a film) hides the critters, and a fresh install starts. Since 3.6.0 it also holds the editions: a player from before 3.6 keeps everything and gets the thank-you dragon, a fresh install is the free edition with its locks, and a real full code opens the full edition and is still open after a restart. That last row (`code`) needs one real code on the VM, in `C:\soak\full-code.txt`, put there by the developer. The row types it into the app; nobody else opens that file, and a chat checks only that it is there. The check also runs the installed files on Godot's debug engine to catch a script error that a release build would hide, crashes on purpose and looks for the report, and uninstalls. `release.ps1` runs it before anything is published. It covers items 1, 5 and 6 below.
 
 `tools\soak\vm\hour_run.ps1` is for a release that changes the window: on the test VM, the installed build makes a critter in the Studio, then runs for an hour while the real mouse goes through every page. Run it by hand after the release check has passed (`tools\soak\vm\README.md`).
 
@@ -196,7 +210,8 @@ The full pipeline is automated by `release.ps1`. For any release:
 # Minor / major (write release notes first, then pass the file)
 .\release.ps1 -Version 3.1.0 -Title "critter sharing" -NotesFile release-notes-v3.1.md
 
-# Add -SkipNative to reuse the native DLL already in godot\bin
+# Add -SkipNative to reuse the native DLL already in godot\bin (only when
+# native\ has not changed since that DLL was built)
 ```
 
 The script: validates inputs → checks the tag is new, the test VM answers and butler can log in → checks git is clean on main → runs the headless tests → bumps `VERSION` in `godot/main.gd` and the exe version in `godot/export_presets.cfg` → runs `build-v3.ps1` (the player build) → refuses if the exe carries the Admin page → copies the installer to the test VM and runs `tools\soak\vm\release_check.ps1` there (about ten minutes) → commits and pushes → creates the GitHub release with the installer attached → uploads the same installer to itch.io with butler.
@@ -209,5 +224,9 @@ A v3 release is also what v2.0 installs' update checker will offer, since both r
 1. Update `README.md` with what changed
 2. Write `release-notes-vX.Y.md` for the GitHub release body
 3. Ensure manual test checklist passes (see Testing section above)
+4. Merge the `release-X.Y` branch into `main` and check that nothing but the website differs from what was checked. If the README names something the public cannot reach yet (a sale page, a price), that goes public first: the README is public the moment `main` is pushed.
+5. A quiet PC: the build wants about 3 GB of free memory, and nothing else should be using the test VM.
+
+Publishing needs the developer's word each time, given that day.
 
 For patch releases, `--generate-notes` is used automatically (GitHub generates release notes from commits since the last tag).

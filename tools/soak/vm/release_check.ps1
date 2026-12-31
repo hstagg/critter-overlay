@@ -184,8 +184,10 @@ function Stop-App {
 function Clear-Desk {
     # Nothing else on the screen for the rows that watch it. This console's own
     # shadow, fading as the game came in front of it, was taken for a blank
-    # window (2,156 pixels, 2026-12-28), and a console that comes back to the
-    # front as Settings is minimised lies over the tour.
+    # window (2,156 pixels on 2026-12-28; 3,624 on 2026-12-31, by an amount in
+    # proportion to the wallpaper, where a blank window adds one flat colour),
+    # and a console that comes back to the front as Settings is minimised lies
+    # over the tour.
     (New-Object -ComObject Shell.Application).MinimizeAll()
     Start-Sleep 2
 }
