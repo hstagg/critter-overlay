@@ -432,6 +432,7 @@ func _nav_button(key: String, label: String, icon: String) -> Button:
 		# The found count, in Legendary's colours.
 		var t := Palette.tier("legendary", dark)
 		var chip := UI.chip("%d/%d" % main.collection_counts(), t.ink, t.tint)
+		live.found = chip.get_child(0)   # kept up to date (_refresh)
 		_at_right(chip)
 		b.add_child(chip)
 	return b
@@ -586,6 +587,7 @@ func _refresh() -> void:
 	var gift: String = s.get("gift_text", "")
 	live.gift.text = gift
 	live.gift.visible = gift != ""   # every gift had: no line
+	live.found.text = "%d/%d" % main.collection_counts()   # somebody new can walk in with the window open
 	pages.refresh(live, s)
 
 

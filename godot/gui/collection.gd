@@ -281,7 +281,7 @@ func _opens(card: PanelContainer, c: Dictionary, says: String, on_press: Callabl
 	# parts said when pointed at (a pip's tier, the bond) is said in words
 	# on the page it opens.
 	var b := Button.new()
-	b.tooltip_text = says
+	b.accessibility_name = says   # not a tooltip: that said the name again, over the card
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())

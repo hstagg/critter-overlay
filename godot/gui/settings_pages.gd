@@ -1646,7 +1646,7 @@ func _tile_item(id: String, sp: String, worn: Array) -> Control:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.tooltip_text = "Try on the %s" % Wear.item_name(id).to_lower()
+	b.accessibility_name = "Try on the %s" % Wear.item_name(id).to_lower()   # not a tooltip: that lay over the picture
 	var n := K.box(c.surface, 16, c.outline if picked else c.line, 3 if picked else 2, c.lip, 2 if picked else 0)
 	b.add_theme_stylebox_override("normal", n)
 	var hv := n.duplicate()
