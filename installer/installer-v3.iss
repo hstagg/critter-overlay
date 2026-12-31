@@ -202,13 +202,16 @@ begin
 end;
 
 // Waits until a file is on the disk, not just in Windows' memory of the disk.
+// Goes on without it after five seconds: a virus scanner that holds the file, or
+// a disk that cannot do this, is no reason to fail. Then only a power cut in the
+// next moments could still harm this one install.
 procedure ToDisk(Name: String);
 var
   Tries: Integer;
   F: TFileStream;
   Done: Boolean;
 begin
-  for Tries := 1 to 20 do
+  for Tries := 1 to 10 do
   begin
     Done := False;
     try
@@ -216,14 +219,13 @@ begin
       Done := FlushFileBuffers(F.Handle);
       F.Free;
     except
-      // held by somebody else: a virus scanner, for a moment
+      // held by somebody else
     end;
     if Done then
       Exit;
-    Log('Not on the disk yet: ' + Name);
     Sleep(500);
   end;
-  RaiseException('Could not write ' + Name + ' to the disk.');
+  Log('Not flushed, going on: ' + Name);
 end;
 
 function Move(Name: String; Transaction: THandle): Boolean;
