@@ -47,7 +47,7 @@ ORDER = dict(br=0.0, fr=0.65, bl=0.5, fl=0.15)                            # land
 
 def walk(t, yaw=90.0, hyaw=34.0):
     u = t / WALK_T
-    p = but(_STAND, yaw=yaw, hyaw=hyaw + 1.5 * sin(u - 0.3), **feet_at(u, ORDER, DUTY, TRAVEL, dict(f=40, b=-42), dict(f=12, b=11), dict(f=16.5, b=18.5)))
+    p = but(_STAND, yaw=yaw, hyaw=hyaw + 1.5 * sin(u - 0.3), **feet_at(u, ORDER, DUTY, TRAVEL, dict(f=41, b=-48), dict(f=12, b=11), dict(f=16.5, b=18.5)))
     hy, cy = cos(2 * (u - 0.325)), cos(2 * (u - 0.175))                 # each end is highest over its own planted leg
     p['hip'] = (-5.0 * cos(u - 0.325), 48 + 6.0 * hy, -42)
     p['chest'] = (-3.6 * cos(u - 0.675), 46 + 5.2 * cy, 34 + 0.8 * cy)

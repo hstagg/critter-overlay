@@ -22,7 +22,7 @@ SKULL = v3(76, 52, 50)
 HEAD_SHARE = 0.6                                                               # of the head fix (K.skull)
 CROWN, CHEEK, CHIN = (62, 52, 49), (33, -14, 37, 26, 36), (0, -20, 0, 44, 32, 32)      # half sizes; place and half sizes. As today's: narrow at the crown, widest low
                                                                           # in the cheeks, and slim under them (a head that is full to its foot looked chubby face-on)
-SNOUT = ((0, -21.5, 44), (21.5, 16.5, 27))                                # the muzzle, drawn out to the nose: a flat one looked like a cat's
+SNOUT = ((0, -21.5, 46), (21.5, 16.5, 27))                                # the muzzle, drawn out to the nose: a flat one looked like a cat's
 FLUFF = (11.5, 17.0, 13.0, 62.0)                                          # the tail's tufts, and the puffs they sit on: how deep, how far apart
 EYES = (28, 3, 14.6, 16.4)
 NOSE = [(-6.4, -14.6), (0, -12.4), (6.4, -14.6), (3.8, -20.2), (0, -21.8), (-3.8, -20.2)]
@@ -59,6 +59,13 @@ class Face(K.Face):
         (a, b, c), (ra, rb, rc) = SNOUT
         rho = ((x - a) / ra) ** 2 + ((y - b) / rb) ** 2
         return q + self.R[:, 2] * (max(z, c + rc * math.sqrt(max(0.0, 1 - rho)) + out) - z if rho < 1 else 0.0), across, n
+
+
+def part_way(pts, share):
+    """The first `share` of a line, by its length."""
+    P = np.array(pts, float)
+    at = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
+    return [tuple(np.array([np.interp(u, at, P[:, k]) for k in (0, 1)])) for u in np.linspace(0, share * at[-1], len(P))]
 
 
 def model(p):
@@ -160,6 +167,9 @@ def model(p):
                     shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
                     brow=p['brow'], mouth_at=(0.0, -29.0))
     s.face.head = H
+    left = min(1.0, max(0.0, (37 - abs(s.face.yaw)) / 13))                 # as it turns, the far half of the mouth goes round the snout: squeezed at the edge it was a row of teeth
+    far = MOUTH[1] if s.face.yaw > 0 else MOUTH[0][::-1]                    # from the middle outwards
+    s.face.mouth = [MOUTH[0] if s.face.yaw > 0 else MOUTH[1]] + ([part_way(far, left)] if left > 0.25 else [])
     return s
 
 

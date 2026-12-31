@@ -205,7 +205,7 @@ def bowl(front):
     for lay in range(3):
         for k in range(6):
             a = math.pi * (k + 0.5 + 0.28 * (lay - 1)) / 6
-            m = v3(-128 * math.cos(a), 5 + 7 * lay * (0.35 + 0.65 * abs(math.cos(a))) + 13 * abs(math.cos(a)) ** 3, sd * 34 * math.sin(a))
+            m = v3(-128 * math.cos(a), 5 + 7 * lay * ((0.12 if front else 0.35) + 0.65 * abs(math.cos(a))) + 13 * abs(math.cos(a)) ** 3, sd * 34 * math.sin(a))
             d = v3(math.sin(a) * 30, 7 * -math.cos(a) * (1 if lay else 0.4), sd * math.cos(a) * 9) * r.uniform(0.85, 1.2)
             rows.append((tuple(m - d), tuple(m + d + v3(0, r.uniform(-3, 4), 0)), 'straw' if (k + lay) % 3 == 1 else 'stick'))
     return rows
@@ -253,9 +253,9 @@ def dam():
             n = 9
         else:
             p, x, n = None, 404, 9
-        wet = float(K.ease(min(1, max(0, (t - 6.2) / 1.6)))) if t > 6.2 else 0.0
-        pool = Pool(322, 196 * wet)
-        pool.paint(im, [(326, 40 + 60 * ((t * 0.5 + j / 2) % 1), 0.8 - 0.8 * ((t * 0.5 + j / 2) % 1)) for j in (0, 1)] if wet == 1 else ())
+        wet = float(K.ease(min(1, max(0, (t - 5.2) / 2.4)))) if t > 5.2 else 0.0
+        pool = Pool(556 - 206 * wet, 206 * wet)                         # it rises against the sticks, and spreads back from them
+        pool.paint(im, [(350, 40 + 60 * ((t * 0.5 + j / 2) % 1), 0.8 - 0.8 * ((t * 0.5 + j / 2) % 1)) for j in (0, 1)] if wet == 1 else ())
         put(im, pile(DAM[:n]), X)
         layer = Image.new('RGBA', (W, H))
         if p is not None:
@@ -265,12 +265,12 @@ def dam():
             q = t - 6.4
             sit = C.CLIPS['turn'].T
             if q < sit:
-                put(layer, draw(clip_at('turn', q)), 404 - 86 * q / sit)
+                put(layer, draw(clip_at('turn', q)), 404 - 60 * q / sit)
             else:
                 r = q - sit
                 m = mirrored(clip_at('sit-down', r)) if r < 0.8 else mirrored(clip_at('belly_roll-in', r - 0.8)) if r < 0.8 + c else mirrored(clip_at('belly_roll', r - 0.8 - c))
                 sink = -16 * wet * float(K.ease(min(1, max(0, (r - 1.0) / 0.5))))
-                put(layer, draw(dict(m, off=900.0) if sink else m), 318, sink + (2.4 * math.sin(r * 3) if sink else 0))
+                put(layer, draw(dict(m, off=900.0) if sink else m), 344, sink + (2.4 * math.sin(r * 3) if sink else 0))
                 if wet and sink:
                     layer = pool.sunk(layer)
         im.alpha_composite(layer)
@@ -300,7 +300,7 @@ def nest():
             a, b, c = C.CLIPS['turn'].T, C.CLIPS['sit-down'].T, C.CLIPS['settle'].T
             p = clip_at('turn', q) if q < a else mirrored(clip_at('sit-down', q - a)) if q < a + b else mirrored(clip_at('settle', q - a - b)) if q < a + b + c else mirrored(clip_at('nap', q - a - b - c))
         put(im, pile(NEST_BACK[:nb]), X)
-        put(layer, draw(p), x + (12 if t > 5 else 0), 9 + 8 * float(K.ease(min(1, max(0, (t - 7.0) / 0.8)))) if t > 5 else 0)
+        put(layer, draw(p), x + (12 if t > 5 else 0), 9 + 14 * float(K.ease(min(1, max(0, (t - 7.0) / 0.8)))) if t > 5 else 0)
         im.alpha_composite(layer)
         if t < 5:                                                       # it stands before the front sticks until it is in
             base = page()

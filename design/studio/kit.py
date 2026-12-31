@@ -291,6 +291,7 @@ class Rays:
             deep = 1 - f.RR[2, 1] ** 2
             s = np.sin((y / F(f.fluff[1]) + F(0.5) * w) * F(math.pi))
             if len(f.fluff) > 2:                                       # and swelling into puffs: small round tufts on bigger ones
+                deep = 1 - f.RR[2, 1] ** 4                             # still ragged where it bends round towards us
                 q = np.sin((y / F(f.fluff[3]) + F(0.5) * w) * F(math.pi))
                 d = d - F(f.fluff[0] * deep) * ((s * s + F(0.01)) ** F(0.5) - F(0.6)) - F(f.fluff[2] * deep) * ((q * q + F(0.01)) ** F(0.5) - F(0.6))
             else:
