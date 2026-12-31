@@ -238,13 +238,14 @@ def _solid(p):
     neck = unit(v3(p['head']) - pts[2])
     low = 1 - float(K.ease((p['trunk'] - 20) / 40))                      # on all fours there is no room under its chin: a bow sits at the near side of it, and faces us
     C, away = K.camera(), float(K.ease(ball / 0.28))
+    near = max(-0.45, min(0.45, R[0, 2]))                                # side on, it stays by the cheek
     s.over = [n for n in ('fl', 'fr', 'bl', 'br') if ball < 0.05 for q in [C @ (feet[n][0] - H)] if q[2] > 8 and math.hypot(q[0], q[1]) < 50 and p[n][1] > 34]      # it crosses the face: over glasses
     if un is not None and ball < 0.1 and un < 0.98:                      # opening, both paws reach out in front of whatever it has round its neck
         s.over = ['fl', 'fr']
     # shut, a hat stays the right way up on top; no `neck` in the record means what is round the neck and on the face is tucked in with them
     s.record = dict(head=(lerp(H, W(mid) + v3(0, core - 38, 0), ball), FACE_R, between(R, rot(p['hyaw']), away) if ball > 0 else R), body=W(mid), feet=feet, bones=dict(back=[W(q) for q in back({**p, 'round': p['round'] * (1 - ball)})[1]]),
                     anchors=dict(paw=W(v3(p['fr']) + v3(0, 4, 5)), mouth=H + R @ v3(0, -16, 38), scruff=W(pts[3]) + B @ Rs[3] @ v3(0, 34, 0), tail=W(pts[0] - Rs[0][:, 2] * 22)),
-                    neck=(lerp(H + R @ v3(0, -24, -4), floor(H + v3(-31 * R[0, 2], -23, 30), 12.0), low), between(B @ K.aim(neck), rot(20 * R[0, 2], 0, 8 * R[0, 2]), low), 27) if ball < 0.1 else None, chest=(W(pts[2] - Rs[2][:, 1] * 24), B @ Rs[2], 18))
+                    neck=(lerp(H + R @ v3(0, -24, -4), floor(H + v3(-31 * near, -23, 30), 12.0), low), between(B @ K.aim(neck), rot(20 * near, 0, 8 * near), low), 27) if ball < 0.1 else None, chest=(W(pts[2] - Rs[2][:, 1] * 24), B @ Rs[2], 18))
     if ball < 0.925 and not covered and up < 0.876:                      # under the brow there are no eyes, so no glasses either
         s.face = K.Face(H, R, FACE_R, EYES, nose=(), mouth=(), blush=(26.5 - 8.0 * ball, -12.2 + 3.0 * ball, 6.9 - 1.5 * ball, 3.7), lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'],
                         look=p['look'], mouth_open=p['mouth'], tongue=p['tongue'], brow=p['frown'], muzzle=12.0, mouth_at=(0.0, -16.0), shine=0.38, fine=0.60, grin=min(1.0, max(p['grin'], p['happy'])), light=p['light'])
