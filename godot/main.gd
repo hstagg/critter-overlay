@@ -247,6 +247,7 @@ var prop_dragging := false         # a showpiece is being dragged: full frame ra
 var economy: Node
 var codes: RefCounted             # codes.gd: what this PC's codes unlock
 var edition: RefCounted           # edition.gd: free, full or a Founder
+const WEEKLY_AFTER := 300.0        # the dragon's weekly visit is not part of starting up
 var dragon_wait := 10.0            # seconds you have been here, owed the dragon's thank-you visit
 var dragon_colour := ""       # the colour it will come in, once a note has shown it
 var tray: Node
@@ -864,27 +865,31 @@ func founder_thanks() -> void:
 		"You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Everything you had stays, and somebody new is on the way to say hello.")
 
 
-func _thank_you_dragon() -> void:
+func _dragon_visit() -> void:
 	# Once a second while you are here. The first time this PC has the full
-	# edition (a code, or a Founder's first start) the dragon visits, once
-	# (edition.gd; docs/split-build-plan.md, step 7); after that it comes by
-	# luck like any Legendary. It waits until it can be seen: not while the
-	# welcome is up, critters are hidden or the desktop is full. Kept as come
-	# only once it is here, so a quit before that loses nothing.
-	if edition == null or not edition.owes_dragon() or not settings.sp("dragon", "enabled"):
-		return
-	if edition.path != "user://edition.json" or seconds > 0.0 or fixed_count > 0 or fixed_perimeter > 0:
+	# edition (a code, or a Founder's first start) the dragon visits, to say
+	# thank you (edition.gd; docs/split-build-plan.md, step 7). After that it
+	# comes by luck like any Legendary, and with the full edition about a week
+	# after it was last here: nobody waits months for what they bought. It
+	# waits until it can be seen: not while the welcome is up, critters are
+	# hidden or the desktop is full. Kept as come only once it is here, so a
+	# quit before that loses nothing.
+	if edition == null or edition.path != "user://edition.json" or seconds > 0.0 or fixed_count > 0 or fixed_perimeter > 0:
 		return    # a testing or filming run, with saves or critters of its own
+	edition.here(1.0)
+	var thanks: bool = edition.owes_dragon()
+	if not (thanks or edition.dragon_due() and t >= WEEKLY_AFTER) or not settings.sp("dragon", "enabled"):
+		return
 	if waiting_welcome or busy_hidden or _quiet() or hosts.size() >= HARD_MAX:
 		return
 	dragon_wait -= 1.0
 	if dragon_wait > 0.0:
 		return
-	if send_dragon():
+	if send_dragon(thanks):
 		edition.dragon_came()
 
 
-func send_dragon() -> bool:
+func send_dragon(thanks := true) -> bool:
 	# The dragon flies in, for a normal visit. It is a sighting like any other,
 	# but takes no banked roll. From the right: its own note comes up there, and
 	# test players who had just paid were looking at that while it came in
@@ -894,8 +899,8 @@ func send_dragon() -> bool:
 	if h == null:
 		return false
 	h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
-	_announce("dragon", "legendary", false, _variant_of(h), "", true)
-	print("THANK-YOU DRAGON ", _variant_of(h))
+	_announce("dragon", "legendary", false, _variant_of(h), "", thanks)
+	print("THANK-YOU DRAGON " if thanks else "WEEKLY DRAGON ", _variant_of(h))
 	return true
 
 
@@ -1106,6 +1111,8 @@ func _spawn(kind: String, start_mode: String, at := Vector2(-1, -1), sp := "", k
 		Customs.record_visit(sp)   # its own count: no Collection key, no berries, no presents
 	elif rolled:
 		_announce(sp, h.tier, bonus and force_tier == "", _variant_of(h), h.critter.version)
+		if sp == "dragon" and edition != null:
+			edition.dragon_seen()   # by luck: the weekly one waits a week from here
 		_maybe_bring(h)
 		if fixed_count <= 0 and fixed_perimeter <= 0:
 			h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
@@ -1695,7 +1702,7 @@ func _process(delta: float) -> void:
 			_check_busy()
 			if not presence.away and not paused:
 				_bond_tick()
-				_thank_you_dragon()
+				_dragon_visit()
 		tray_in -= delta
 		if tray_in <= 0.0:
 			tray_in = TRAY_EVERY
@@ -3365,7 +3372,7 @@ func redeem_code(text: String) -> Dictionary:
 
 static func full_note(dragon: bool) -> Array:
 	# The moment after paying. The dragon sets out ten seconds later
-	# (_thank_you_dragon), and nothing said so: both test players who paid took
+	# (_dragon_visit), and nothing said so: both test players who paid took
 	# the note for a receipt and the dragon for luck. Not when it has been
 	# already, or is switched off.
 	if dragon:
@@ -3944,6 +3951,8 @@ func _quit(code: int) -> void:
 		economy.save()
 	if settings != null and is_instance_valid(settings):
 		settings.flush()
+	if edition != null:
+		edition.keep()
 	if presence != null and is_instance_valid(presence):
 		presence.stop()
 	if marked:
