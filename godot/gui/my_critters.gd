@@ -236,7 +236,7 @@ func _lock_page(body: VBoxContainer, header: Callable, way: String) -> void:
 	# A locked way, opened: what it is, what you get, a look at it, and the
 	# one button (step 4). Players skip tours, so the page says it all.
 	var c := K.c
-	var back := K.button("Make a critter", "bq", "", true, func(): _go("make"))
+	var back := K.button("Back to all the ways", "bs", "", true, func(): _go("make"))
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	body.add_child(back)
 	var info: Array = LOCKED[way]
@@ -257,7 +257,9 @@ func _lock_page(body: VBoxContainer, header: Callable, way: String) -> void:
 	var look := _lock_look(way)
 	if look != null:
 		v.add_child(look)
-	v.add_child(UI.label("A critter you make goes in My critters and visits your desk with everyone else.", 13, c.ink2, 400))
+	for line in ["A critter you make goes in My critters and visits your desk with everyone else.",
+			"One payment, yours for good. Or start with Use a picture, which is free."]:
+		v.add_child(UI.label(line, 13, c.ink2, 400))
 	var buttons := K.hbox(10)
 	buttons.add_child(K.button("Get the full edition", "bp", "", true, _get_full))
 	buttons.add_child(K.button("Have a code?", "bs", "", true, _get_full))
@@ -865,7 +867,7 @@ func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 			["Procreate, Krita, Photoshop and more", "Walks, sits and naps"], "Get started", func(): kit_screen.start(), "kit"])
 	if Customs.way_on("frames"):
 		ways.append(["Bring an animation", "A GIF, an animated PNG or a folder of frames. It plays exactly as you drew it.",
-			["Plays your frames", "Pixel art welcome"], "Pick a file", func(): frames_screen.start(), "frames"])
+			["Plays your frames", "Pixel art welcome"], "Get started", func(): frames_screen.start(), "frames"])
 	ways.append(["Use a picture", "One picture of a critter, with the background taken out. It slides along as it is. The quickest way.",
 		["PNG, JPG or WebP", "Slides along"], "Pick a picture", func():
 			view = "list"   # once kept, the new critter shows in the grid
@@ -873,6 +875,10 @@ func _make(body: VBoxContainer, header: Callable, first: bool) -> void:
 				importer.pick()
 			else:
 				w.rebuild(false), ""])   # the list's note says why
+	# In the free edition the way that is open says so: "Start here" stood on
+	# the first card, which is locked there.
+	if not full:
+		ways[-1][2].insert(0, "Free")
 	for x in ways:
 		if x[5] != "" and not full:
 			var way: String = x[5]

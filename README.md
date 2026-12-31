@@ -76,7 +76,7 @@ with no code. Uninstalling never takes it away. For a new PC, copy the folder
   [Making your own critters](docs/making-critters.md).
 - **Showpieces** (a basket bed, a tent, a cottage) stand on your desktop: drag
   one anywhere, or right-click it to put it away.
-- **Stay on the desktop** (Settings › World, or the tray icon): critters and
+- **Stay behind windows** (Settings › World, or the tray icon): critters and
   showpieces live on your desktop behind your windows, instead of on top.
   Show desktop (Win+D) brings them into view.
 - **More than one screen?** Settings › World › **Screen** picks the one your
