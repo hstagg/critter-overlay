@@ -31,6 +31,11 @@ class Game extends "res://ui_kept_test.gd".StubGame:
 	var all := true
 	func full() -> bool:
 		return all
+	func met_variant(sp: String) -> String:   # main.gd's
+		for v in Species.variants(sp):
+			if economy.collection.has("%s:legendary:%s" % [sp, v]):
+				return v
+		return ""
 
 
 class Out:
@@ -272,6 +277,7 @@ func _initialize() -> void:
 	book = load("res://gui/book_page.gd").new(w)   # the pages and the list themselves; the album over them is book_layouts_test.gd's
 	w.pages.book = book
 	root.add_child(w)
+	w._closed = -INF   # never shown, and a slow PC takes over a minute: the page is not let go (settings_window.gd KEEP)
 
 	# The way in: a tab of the Collection, both ways.
 	w.go("collection")
@@ -382,7 +388,7 @@ func _initialize() -> void:
 	press("Not seen")
 	check(book.id != "pair:near_miss" and list_rows() == Book.find(eco.book, {"critter": "rabbit", "seen": "not"}).size(), "and the rest")
 	check(book._heading("tricks").ends_with("%d to see" % part.size()), "its chapters count what is in the list: " + book._heading("tricks"))
-	check(says("Rarer critters leave better stamps, up to ") and says("How to see it"), "an unseen page says the best stamp it can have")
+	check(says("Seeing it earns a stamp: the rarer the critter, the better, up to ") and says("How to see it"), "an unseen page says the best stamp it can have")
 	press("Contents")
 	check(press("Rare  1") and list_rows() == 1, "by its stamp")
 	press("Contents")
@@ -464,6 +470,15 @@ func _initialize() -> void:
 	book.turn_to("move:prance")
 	w.rebuild()
 	check(not Critter._textures.values().any(func(set_of): return set_of.values().has(null)), "a colour this version lacks is not looked for")
+	var met_so_far: Dictionary = eco.collection.duplicate()
+	for v in Species.variants("dragon"):
+		eco.collection.erase("dragon:legendary:" + v)
+	var first: String = Species.variants("dragon")[0]
+	check(book._colour("dragon") == first and book._colour("kitten") == "", "a visitor not met yet is a shadow of its first colour")
+	eco.collection["dragon:legendary:midnight"] = {"first": 1, "count": 1}
+	check(book._colour("dragon") == "midnight" and book._players(Book.page("move:fire"), false)[0][2] == "midnight",
+		"met, it is drawn in a colour they have met: any other is a secret still")
+	eco.collection = met_so_far
 	book.id = ""
 	eco.seen_log_enabled = false
 	w.rebuild()

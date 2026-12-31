@@ -98,6 +98,7 @@ func _initialize() -> void:
 	book = load("res://gui/book_page.gd").new(w)   # the album is book_layouts_test.gd's
 	w.pages.book = book
 	root.add_child(w)
+	w._closed = -INF   # never shown, and a slow PC takes over a minute: the page is not let go (settings_window.gd KEEP)
 
 	# As it is today: everything unfolded, as it always was.
 	Book.rebuild()
