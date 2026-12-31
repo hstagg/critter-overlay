@@ -96,9 +96,11 @@ Type: files; Name: "{app}\is-*.tmp"
 ; when every new file is there.
 Source: "{#BuildDir}\*"; DestDir: "{app}\new"; Flags: ignoreversion
 Source: "..\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}\new"; Flags: ignoreversion; AfterInstall: TakeOver
+; No file: here the install ends as failed when TakeOver could not do its work.
+Source: "{code:TookOver}"; DestDir: "{app}"; Flags: external skipifsourcedoesntexist
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Check: TookOver
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
@@ -323,14 +325,15 @@ begin
   end;
 end;
 
-// Inno goes on after an error in an AfterInstall, and would call the install
-// done. An error in a Check ends it: Inno takes back what it has done, and
-// says that it failed. This one is the first Check after TakeOver.
-function TookOver(): Boolean;
+// Inno goes on after an error in an AfterInstall (and in a Check), and would
+// call the install done. An error in the source of a [Files] line ends it: Inno
+// takes back what it has done and says that it failed. Inno also asks for the
+// source before it installs, so this only passes on what TakeOver ran into.
+function TookOver(Param: String): String;
 begin
   if TakeOverError <> '' then
     RaiseException(TakeOverError);
-  Result := True;
+  Result := ExpandConstant('{tmp}\none');
 end;
 
 procedure DeinitializeSetup();
