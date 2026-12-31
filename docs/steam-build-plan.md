@@ -385,7 +385,8 @@ On a PC with both copies:
     holds after the Steam copy is uninstalled too, since Steam leaves the
     saves for a reinstall.
   - On a PC without that file, the question says that every copy on the PC
-    shares the data, and that someone moving to Steam should choose No.
+    shares the data. It doesn't name Steam: whoever sees it has no copy from
+    there.
   - It closes the game and removes the entry only when they are its own.
 
   **What this can't reach:** an itch copy of 3.6.0 or older keeps its old
@@ -429,7 +430,7 @@ On a PC with both copies:
 | `both` | With the itch copy running, starting the Steam copy makes the itch copy save and quit, and the Steam copy starts on its saves. An itch copy started beside the Steam copy leaves, and Settings opens in the Steam copy | Pass, on GitHub's machines |
 | `back` | The itch copy again, on the same saves | Pass |
 | `left` | The itch copy is updated to this version and then uninstalled, both while the Steam copy runs: it says the data stays, and every file does; the Steam copy goes on running, keeps its start-up entry and starts again on the same saves | Pass, on GitHub's machines |
-| `own` | With no Steam copy, it asks, and names Steam; at No, the itch copy closes by itself, its entry goes and every file stays | Pass, on GitHub's machines |
+| `own` | With no Steam copy, it asks, says that every copy shares the data, and doesn't name Steam; at No, the itch copy closes by itself, its entry goes and every file stays | Pass, on GitHub's machines |
 | `scripts` | No script error in the Steam folder's own files, run by an engine that reports them (added 28 December) | Pass |
 | `tour` | The settings tour on the Steam copy, with pictures | Pass: 21 windows on the screen as drawn |
 

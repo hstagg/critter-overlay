@@ -283,6 +283,7 @@ begin
   end;
 end;
 
+// The question doesn't name Steam: whoever sees it has no copy from there.
 function InitializeUninstall(): Boolean;
 begin
   // Suppressible, so a silent uninstall (/SUPPRESSMSGBOXES) keeps the data
@@ -295,9 +296,9 @@ begin
   else
     ShouldDeleteAppData := SuppressibleMsgBox(
       'Do you also want to delete your critters'' Collection, berries, clothes and settings?' + #13#10 +
-      'Every copy of Critter Overlay on this PC shares them. If you are moving to the one on Steam, choose NO.' + #13#10 + #13#10 +
+      'Every copy of Critter Overlay on this PC shares them.' + #13#10 + #13#10 +
       'YES - remove them for good.' + #13#10 +
-      'NO  - keep them, so the next copy picks up where you left off.' + #13#10 +
+      'NO  - keep them, so a reinstall picks up where you left off.' + #13#10 +
       'The full edition, if you have it, and any codes are kept either way.' + #13#10 +
       'The default is NO.',
       mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
