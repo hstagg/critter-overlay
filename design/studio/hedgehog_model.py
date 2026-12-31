@@ -221,7 +221,7 @@ def _solid(p):
     for n_, sd in (('fl', 1), ('fr', -1)):
         foot = v3(p[n_])
         foot, Rp = down(foot, rot(sd * p[n_ + '_w'], p[n_ + '_p']))
-        held = max(float(K.ease((foot[1] - 3) / 24)), p.get('pale', 0.0)) if un is None else 1.0                          # a paw held up is cream, a foot on the ground dark
+        held = max(float(K.ease((foot[1] - 2) / 13)), p.get('pale', 0.0)) if un is None else 1.0                          # a paw held up is cream, a foot on the ground dark
         if ball < 0.6:
             s.group(n_, k=3)
             top = pts[3] + Rs[3] @ v3(sd * 17, -11, 2)
@@ -313,7 +313,7 @@ def cloak(s, p, C, at_, clear, grow=5.0):
     foot = min(q[1] for q in h)
     step = L[-1] / N
     fr = np.array([40.0, 30.0])
-    wall = float(ease((p['trunk'] - 55) / 30) * ease((abs(front) - 0.75) / 0.2)) * (1 - ball)      # upright and side on: a wall, or its own paws, in front of it
+    wall = float(ease((p['trunk'] - 30) / 25) * ease((abs(front) - 0.7) / 0.2)) * (1 - ball)      # upright and side on: a wall, or its own paws, in front of it
     out, strokes = [], []
     k = np.arange(N * 2 + 1) / (N * 2)
     base = at(u0 + k + spin)
@@ -377,6 +377,10 @@ def model(p):
         side = float(ease((a - 18) / 66) * (1 - ease((a - 128) / 40))) * float(ease((74 - p['trunk']) / 66)) * (1 - ball * 2)
         want = math.copysign(ASIDE, math.sin(math.radians(p['yaw'])))
         p['hyaw'] = lerp(p['hyaw'], want + min(20.0, max(-75.0, abs(p['hyaw']) - 34)) * math.copysign(0.4, want), side)
+    d = p['hyaw']                                                        # sitting facing us, it looks to the side and no further: past that its nose lies on its own spines
+    if 26 < abs(d) < 100:
+        d = math.copysign(26 + 12 * (1 - math.exp((26 - abs(d)) / 12)), d)
+        p['hyaw'] = lerp(p['hyaw'], d, float(ease((p['trunk'] - 50) / 28) * (1 - ease((abs(p['yaw']) - 45) / 30))) * (1 - min(1.0, ball * 3)))
     low = float(ease((60 - p['trunk']) / 40)) * (1 - ball) * (1 - float(ease((p['trunk'] - 87) / 8)))
     p['hem'] = max(p['hem'], 0.22 * low)                                 # its coat comes down over its legs: small feet under a dome
     s = _solid(p)
@@ -387,9 +391,11 @@ def model(p):
     away = dict(earl=tucked, earr=tucked)
     far = 'earl' if p['yaw'] > 0 else 'earr'
     away[far] = max(away[far], float(ease(side / 0.7)))
+    hind = float(ease(-(C @ R[:, 2])[2] / 0.6)) * (1 - tucked)
     for n, a in away.items():
         for f in s.groups[n].forms if n in s.groups else ():
             f.c = lerp(f.c, H + (f.c - H) * 0.55 - R[:, 2] * 16, a)
+            f.c = f.c + (0.08 * (f.c - H) * (1, 0.6, 1) + v3(0, 2, 0)) * hind      # seen from behind they stand clear of the coat, or its edge cuts them ragged
             if not opening:
                 f.r = v3(8.9, 8.9, 4.0)
     # --- the face
@@ -397,15 +403,16 @@ def model(p):
     if ball < 0.3 and head:                                              # the dip in its brow is a shallow one
         small = 1 - 0.32 * ball
         s.egg('head', H + R @ v3(0, 1, 0) * small, v3(15, 19.5, 24) * small * (1 - 0.35 * side), R, part='face')
-    if side > 0.5 and s.marks:                                           # side on, half a smile, along the near side of its snout
-        _, *rest = s.marks[-1]
+    if side > 0.5 and s.face and p['mouth'] < 0.7 and p['tongue'] < 0.05:      # side on, half a smile, along the near side of its snout, also when it is a little open: from there that is a scribble
+        s.face.mouth_open = 0.0
         x = -1 if p['yaw'] > 0 else 1
-        s.marks[-1] = ([H + R @ v3(x * a, b, c) for a, b, c in ((1.5, -15.6, 33.0), (5.5, -15.8, 30.0), (8.6, -14.0, 26.0), (10.4, -11.0, 22.5))], *rest)
+        s.marks = [m for m in s.marks[:-1]]
+        s.marks.append(([H + R @ v3(x * a, b, c) for a, b, c in ((1.5, -15.6, 33.0), (5.5, -15.8, 30.0), (8.6, -14.0, 26.0), (10.4, -11.0, 22.5))], 1.6, None, 1.0))
     s.groups['head'].plain = side > 0.4
     if side > 0 and len(head) > 1:                                       # nor is there a strip of its other cheek past the dip in its brow
         f = head[1 if p['yaw'] > 0 else 0]
         f.c, f.r = lerp(f.c, H, 0.9 * side), f.r * (1 - 0.45 * side)
-    # --- of its hind legs there is a foot, not a thigh; sitting, its tummy is an egg, as wide as its cheeks
+    # --- of its hind legs there is a foot, not a thigh, but when they hang; sitting, its tummy is an egg, as wide as its cheeks
     up, full = float(ease((p['trunk'] - 50) / 28)) * (1 - float(ease(ball / 0.3))), float(ease((p['fat'] - 1.1) / 0.4))
     ahead = rot(p['yaw'])[:, 2]
     for f, by in zip(s.groups['belly'].forms, (0, 0, 7, 11)):            # full of air it stays that narrow, or there is no coat left; and its chin comes in front of it
@@ -414,7 +421,7 @@ def model(p):
     for n in ('bl', 'br'):
         for f in s.groups[n].forms if n in s.groups else ():
             if f.kind == 'limb':
-                thin = 0.8 * (1 - 0.9 * float(ease((p['trunk'] - 45) / 30)) * (1 - float(ease((abs(p[n][1]) - 1) / 8))))
+                thin = 0.8 * (1 - 0.9 * float(ease((p['trunk'] - 45) / 30)) * (1 - float(ease((abs(p[n][1]) - 1) / 8))) * (1 - float(ease((p['hip'][1] - p[n][1] - 30) / 8))))
                 f.ra, f.rb = f.ra * thin, f.rb * thin
             else:
                 f.r = f.r * np.array([0.92, 0.95, 0.85])
