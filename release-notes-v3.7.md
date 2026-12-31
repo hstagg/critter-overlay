@@ -18,9 +18,20 @@ Collection, berries and settings are as you left them.
   seen, or type part of a name in **Find a page**.
 - **It starts empty for everybody,** even with a full Collection: it counts
   what happens from 3.7 on. What happens while you are away or paused does
-  not count, nor does what a critter you made does. Pages earn no berries.
+  not count, nor does anything done by a critter you made or one you called
+  with Creator mode. Pages earn no berries.
 - **In the free edition** you can fill 43 of its 57 pages. The other 14 need
   the dragon, and say so.
+
+## The dragon
+
+If you have the full edition:
+
+- **It comes back about once a week.** About a week after it was last here, it
+  visits again. It still comes by luck as well. If it has already been to see
+  you in 3.6, the week starts when you update.
+- **It has a voice of its own,** a low, rolled "Rrrow?" when you pop or throw
+  it. In 3.6 it had the unicorn's chime.
 
 ## Your first minutes
 
@@ -36,8 +47,8 @@ If you are new:
 And for everybody:
 
 - **The Shop starts with what costs least.** Its small pictures are closer,
-  so you can tell one clip from another, and the menu by the clock has a
-  Shop button.
+  so you can tell one clip from another. The menu by the clock has a Shop
+  button, and clicking the note about a gift opens the Shop.
 - **A critter you have just made walks in straight away.** The page is now
   called **Make your own**. In the free edition the free way to make one
   comes first.
@@ -76,12 +87,18 @@ And for everybody:
 | Settings › World › Rare sighting notes | Settings › App › Notifications |
 | Stay on the desktop | Stay behind windows |
 | Pause critters | Pause and hide |
+| Activity: narcoleptic | Activity: dormouse |
 
 ## Fixed
 
 - **The icon by the clock comes back.** If Windows Explorer crashed or
   restarted, the icon was gone until you started the app again. It now comes
   back by itself, within about half a minute.
+- **The menu by the clock closes when you click somewhere else.** Opened from
+  behind the taskbar's little arrow, it stayed up. A note now stands beside
+  the menu, not on top of it.
+- **A PC whose clock is years behind gets its daily gifts.** With a dead clock
+  battery, the first day's gifts could be the last.
 - **A treat brings the critter you bought it for.** Whoever came next could
   use it up. It now waits for its own critter.
 - **The critter on a note is whole.** With Windows set to 125% or more, the
@@ -103,6 +120,11 @@ And for everybody:
   built. It could take a minute, or a restart.
 - **How often it visits is gone from the Legendary visitors' pages.** It did
   nothing there: they come by luck.
+- **A game controller leaves Settings alone.** If you left Settings open on a
+  slider and played something else, the controller could move the slider.
+- **One copy at a time, always.** If a virus scanner had taken one of the
+  app's files away, every start opened another copy, and one could undo
+  another's progress.
 - **The app uses less memory over a long day.** Unless you opened its window
   now and then, it kept the pictures of every critter that had visited since
   it started. It now lets them go about ten minutes after they leave.

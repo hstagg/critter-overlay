@@ -88,10 +88,11 @@ with no code. Uninstalling never takes it away. For a new PC, copy the folder
   critters live on.
 - **The Collection** records every critter you meet: Common, Rare and Epic,
   plus the Legendary visitors, which stay secret until you meet them: the
-  unicorn, the golden kitten and, in the full edition, the dragon. Click
-  a critter's card for its own page: its versions, what it is wearing, what
-  it does in the Behaviour Book, and how it behaves (whether it visits, how
-  often, its speed, its trail and its pop sound).
+  unicorn, the golden kitten and, in the full edition, the dragon, which
+  comes about once a week. Click a critter's card for its own page: its
+  versions, what it is wearing, what it does in the Behaviour Book, and how it
+  behaves (whether it visits, how often, its speed, its trail and its pop
+  sound).
 - **The Behaviour Book** has a page for everything the critters do, 57 in all.
   When it happens on your desktop while you are at your PC, its page fills in,
   and you can watch it again there. Rarer critters leave better stamps, and
@@ -107,7 +108,8 @@ with no code. Uninstalling never takes it away. For a new PC, copy the folder
   support the app. Creator codes, for people who feature Critter Overlay in
   videos, open the full edition as well.
 - **Creator mode** (full edition, Settings › App): **Call a critter** from the
-  tray, in any everyday look, without it counting in your Collection.
+  tray, in any everyday look, without it counting in your Collection or the
+  Behaviour Book.
 
 The app's window has six places: **Home**, **Collection**, **Behaviour Book**,
 **Make your own**, **Shop** and **Settings**, which has a tab each for Desk,
