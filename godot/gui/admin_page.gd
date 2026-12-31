@@ -65,7 +65,7 @@ func checks() -> Array:
 		if Species.is_special(s):
 			out.append(["The cast", "looks:" + s, "%s: every secret colour" % name, "One of each colour, with its Legendary aura.", "looks:" + s])
 		else:
-			out.append(["The cast", "looks:" + s, "%s: Common, Rare and Epic" % name, "The three looks side by side, each with its aura and trail.", "looks:" + s])
+			out.append(["The cast", "looks:" + s, "%s: Common, Rare and Epic" % name, "The three looks side by side, each with its aura and trail. The Rare's diamonds and the Epic's stars rise beside it and behind it, never across its face.", "looks:" + s])
 	out.append(["The cast", "versions", "Every version drawn (pick the Rare and Epic)", "Spawns all the version concepts of the species chosen above, to compare.", "versions"])
 	for s in Species.DATA:
 		var own := Wear.ITEMS.keys().filter(func(i): return Wear.only(i) == s)
