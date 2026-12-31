@@ -417,6 +417,13 @@ static func more_info(key: String, title: String, paras: Array, width := 520) ->
 	return v
 
 
+static func copied(b: Button) -> void:
+	# A Copy button once it has copied. The tick is for then: on the button
+	# from the start it looked done already.
+	b.text = "Copied"
+	b.icon = Icons.line("check", 18, b.get_theme_color("font_color"))
+
+
 static func icon_button(icon: String, tip: String, on_press: Callable) -> Button:
 	var b := Button.new()
 	b.icon = Icons.line(icon, 16, c.outline)

@@ -440,6 +440,11 @@ func dragon_checks() -> void:
 		st.pairs.seen.connect(func(n, _a, _b, _p): told.append(n))
 		st.play()
 		check(not two or st.area.has_point(st.stands[1].critter.position), "%s: the dragon is on the stage" % name)
+		if two:   # the other one waits on the ground below the cloud, not up beside it
+			var a = st.stands[0]
+			var up: float = st.stands[1].y + float(st.pairs.active[0].get_meta("dy", 0.0)) - a.y
+			check(absf(up) < 1.0, "%s: the one that comes over starts on the floor (%.0f px above it)" % [name, up])
+			check(absf(a.spin.position.x - a.critter.position.x) < 1.0, "%s: and is drawn where it starts" % name)
 		var all := Rect2()
 		var t := 0.0
 		while st.playing and t < 90.0:

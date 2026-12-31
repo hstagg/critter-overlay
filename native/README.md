@@ -26,7 +26,10 @@ discuss it first. `extension_api.json` comes from the Godot that runs the game
 redistributable. Check a new DLL with `dumpbin /dependents`: it should list
 only USER32, GDI32, ADVAPI32, SHELL32 and KERNEL32.
 
-The DLL lands in `godot/bin/`. Godot only loads it once the project has been
+The DLL lands in `godot/bin/` and carries a mark of the source it was built
+from. `build-v3.ps1` refuses one whose mark is not that of the source here, so
+after a change to `src/` or `SConstruct` it has to be built again, also for
+`-SkipNative`. Godot only loads it once the project has been
 imported (`godot --headless --path godot --import`), which writes
 `.godot/extension_list.cfg`. Then check it with
 `godot --headless --path godot --script res://native_test.gd`.

@@ -90,7 +90,7 @@ func _initialize() -> void:
 	var announce := src.get_slice("\nfunc _announce(", 1).get_slice("\nstatic func ", 0)
 	check(announce.contains("toasts.show_sighting(sp, tier, text[0], text[1], text[2], version, variant)"), "the arrival note is told them")
 	check(src.contains("_announce(sp, h.tier, bonus and force_tier == \"\", _variant_of(h), h.critter.version)"), "by the arrival, from the critter that came")
-	check(src.count("h.critter.version, _variant_of(h))") == 1, "and so is the note for a present")
+	check(src.count("var from := [h.species, h.tier, h.critter.version, _variant_of(h)]") == 1 and src.contains("from[2], from[3]))"), "and so is the note for a present, which may wait")
 
 	toasts.free()
 	for v in [plain, view, on_desk, old]:

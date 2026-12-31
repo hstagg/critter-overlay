@@ -122,6 +122,26 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 
+# --- A picture from a see-through viewport ---------------------------------------------
+
+const STRAIGHT := "shader_type canvas_item;\nvoid fragment() {\n\tCOLOR.rgb /= max(texture(TEXTURE, UV).a, 0.004);\n}\n"
+static var _straight: ShaderMaterial
+
+
+static func straight() -> ShaderMaterial:
+	# What is drawn in a see-through viewport comes out with its colours already
+	# multiplied by how solid they are, and drawing that on the page multiplies
+	# them again: whatever was half gone (confetti, a rain cloud, the dragon's
+	# smoke) turned nearly black as it faded. This takes the first one out.
+	# By the picture's own alpha, not COLOR.a: that has the node's fade in it
+	# too (modulate), and a card fading in would flash too bright.
+	if _straight == null:
+		_straight = ShaderMaterial.new()
+		_straight.shader = Shader.new()
+		_straight.shader.code = STRAIGHT
+	return _straight
+
+
 # --- A critter not yet met -------------------------------------------------------------
 
 const SHADOW := "shader_type canvas_item;\nuniform vec4 tint : source_color = vec4(1.0);\nvoid fragment() {\n\tCOLOR = vec4(tint.rgb, texture(TEXTURE, UV).a * tint.a);\n}\n"
@@ -134,7 +154,6 @@ static func shadow(colour: Color) -> ShaderMaterial:
 	# TextureRect a still leaves), not the critter. It was a black `modulate`
 	# on the critter, which can only darken: on a dark tile the shadow was
 	# nearly the tile's colour and a new player's Collection looked empty.
-	# The shader is the app's only one, and the smallest there can be.
 	var key := colour.to_html()
 	if not _shadows.has(key):
 		var sh := Shader.new()

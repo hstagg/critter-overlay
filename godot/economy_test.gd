@@ -325,6 +325,39 @@ func _init() -> void:
 	check(rabbits.rare > 850 and rabbits.rare < 1150, "a Rare ignores them, picking evenly (rabbits %d of 2000)" % rabbits.rare)
 	gd.free()
 
+	# --- A new player's first visitors: no kind twice until four have come.
+	var even := {}
+	for sp in Species.DATA:
+		if not Species.is_special(sp):
+			even[sp] = 1.0
+	var twice := 0
+	var fifth := {}
+	for i in 60:
+		var nf = fresh(path + ".nf")
+		nf.rng.seed = i
+		nf.record_sighting("unicorn", "legendary", "mint")   # a Legendary visitor is not one of the four
+		var came := []
+		for turn in Economy.NEW_FACES + 1:
+			var tier: String = ["common", "common", "rare", "epic"][turn % 4]
+			var sp: String = nf.pick_species(tier, nf.new_faces(even))
+			if turn < Economy.NEW_FACES:
+				twice += 1 if sp in came else 0
+			else:
+				fifth[sp in came] = true
+			came.append(sp)
+			nf.record_sighting(sp, tier)
+		check(nf.new_faces(even) == even, "after four kinds it is luck again")
+		nf.free()
+	check(twice == 0, "the first %d kinds are all different, 60 players (%d came twice)" % [Economy.NEW_FACES, twice])
+	check(fifth.has(true) and fifth.has(false), "and the fifth may be anybody")
+	var few = fresh(path + ".few")
+	few.record_sighting("kitten", "common")
+	check(few.new_faces({"kitten": 1.0}) == {"kitten": 1.0}, "with only the kitten switched on, the kitten comes again")
+	check(few.new_faces({"kitten": 1.0, "otter": 3.0}) == {"otter": 3.0}, "how often each visits is kept")
+	few.seen_log_enabled = false
+	check(few.new_faces(even) == even, "with the Seen Log off nobody knows who has been: luck")
+	few.free()
+
 	# --- v2.0's Seen Log into the Collection.
 	var v = fresh(path + ".v2")
 	v.import_v2_seen({"duck": {"common": 15, "rare": 1}, "kitten": {"legendary": 1}, "custom:x": {"rare": 5}})
