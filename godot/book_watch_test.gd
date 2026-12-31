@@ -45,8 +45,13 @@ class Main extends Node:
 		economy.save_path = SAVE
 	func _quiet() -> bool:
 		return paused or screen_busy
+	var kept_back := []   # with `busy`, the notes that wait
+	var busy := false
 	func note_when_free(tell: Callable, _special := false) -> void:
-		tell.call()
+		if busy:
+			kept_back.append(tell)
+		else:
+			tell.call()
 	func _variant_of(h) -> String:
 		return h.variant
 
@@ -313,6 +318,31 @@ func _initialize() -> void:
 	b.economy.book.clear()
 	v._process(Watch.GAP * 2.0)
 	check(b.toasts.said.size() == 4 and v.waiting.is_empty(), "started over: nothing is told of a page it no longer has")
+
+	# A note can wait half an hour more, for the player to be free (main.gd
+	# note_when_free): what is no longer new by then is not told of.
+	v.waiting = []
+	b.busy = true
+	v.keep("move:stretch", [kit])
+	v.keep("move:nap", [kit])
+	v._process(Watch.GAP * 2.0)
+	b.economy.book["move:stretch"].new = false
+	b.kept_back.pop_back().call()
+	check(b.toasts.said.size() == 5 and b.toasts.said[4] == ["move:nap"], "read while its note waited: only the other page is told of: %s" % [b.toasts.said])
+	for how in ["read", "started over", "switched off"]:
+		b.economy.book.clear()
+		v.keep("move:stretch", [kit])
+		v._process(Watch.GAP * 2.0)
+		if how == "read":
+			b.economy.book["move:stretch"].new = false
+		elif how == "started over":
+			b.economy.book = {}
+		else:
+			b.settings.notes = "off"
+		b.kept_back.pop_back().call()
+		check(b.toasts.said.size() == 5, "%s while its note waited: no note" % how)
+	b.settings.notes = "rare"
+	b.busy = false
 
 	# The words.
 	check(Toasts.pages_text(["move:stretch"], {"move:stretch": {"count": 1, "best": 0}})[0] == "New in the Behaviour Book", "a new page's note")
