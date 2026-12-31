@@ -486,6 +486,7 @@ def _behind(t):
 PIECES = {'pool': ('dive', pool, UNDER), 'splash': ('dive', splash, TOP), 'spray': ('shake_off', lambda t: splash(t, shaken), TOP), 'nest': ('nest', lambda t: sticks(_behind(t)), UNDER), 'nest+': ('nest', lambda t: sticks(_front(t)), ON)}
 WEAR = {'pool': ['pool', 'splash'], 'spray': ['spray'], 'nest': ['nest', 'nest+']}
 _times = lambda clip: (CLIPS.get(clip) or _own.CLIPS[clip]).times()
+_tick = lambda t: round(t * 30)                                            # a piece's pictures go by when they are, not by their number: that shifts when the clip gets more pictures
 INSIDE = ('settle', 'nap', 'wake')                                          # it is still in the nest in these
 
 
@@ -493,12 +494,12 @@ def props():
     """The pieces, one for each picture they are different in, as kit_wear.py has things worn."""
     out = {}
     for n, (clip, scene, _) in PIECES.items():
-        for k, t in enumerate(_times(clip)):
+        for t in _times(clip):
             if scene(t) is not None:
                 def made(R, scene=scene, t=t):
                     s = scene(t)
                     return s, list(s.groups)
-                out[f'{n}{k}'] = dict(kind='neck', scene=made, look=getattr(scene(t), 'look', PROPS), anchor=(0, 0, 0), tall=0)
+                out[f'{n}{_tick(t)}'] = dict(kind='neck', scene=made, look=getattr(scene(t), 'look', PROPS), anchor=(0, 0, 0), tall=0)
         out[n] = out[max((q for q in out if q.startswith(n) and q[len(n):].isdigit()), key=lambda q: int(q[len(n):]))]
     return out
 
@@ -508,9 +509,9 @@ def hung(n, clip, k):
     own, scene, layer = PIECES[n]
     at = dict(head=[0, 0, 0, 1, 0, 0, 0], neck=[0, 0, 9999, 1, 0, 0, 0])
     if clip == own and scene(_times(clip)[k]) is not None:
-        return f'{n}{k}', at, layer, None
+        return f'{n}{_tick(_times(clip)[k])}', at, layer, None
     if own == 'nest' and clip in INSIDE:
-        return f'{n}{CLIPS["nest"].n - 1}', at, layer, None
+        return f'{n}{_tick(_times("nest")[-1])}', at, layer, None
     return None
 
 
@@ -551,7 +552,7 @@ if __name__ == '__main__':
                 continue
             im = Image.new('RGBA', (W, H), (47, 41, 57, 255))
             im.paste((62, 54, 74, 255), (0, Y, W, H))
-            rows = [(PIECES[n][2], PIECES[n][1](_times(PIECES[n][0])[int(h[0][len(n):])])) for n in PIECES if (h := hung(n, c, k))]
+            rows = [(PIECES[n][2], PIECES[n][1](int(h[0][len(n):]) / 30)) for n in PIECES if (h := hung(n, c, k))]
             for layer in (UNDER, ON, TOP):
                 if layer == ON:
                     put(im, s, LOOKS['common'])
