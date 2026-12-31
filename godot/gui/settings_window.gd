@@ -463,7 +463,10 @@ func overflow() -> int:
 	# How many px wider the page wants to be than its room: 0 when it fits.
 	# Too wide, its right side is cut off (it once pushed the title bar's
 	# buttons off the window instead). The settings tour asks every page.
-	return maxi(0, ceili(_body.get_combined_minimum_size().x) - (int(size.x / content_scale_factor) - int(maxf(SIDE_W, _side.get_combined_minimum_size().x)) - 80))
+	# Under one of the screen's own pixels is no fault: at most scales the
+	# window is that much narrower than the design, as its size is whole.
+	var over: float = _body.get_combined_minimum_size().x - (size.x / content_scale_factor - maxf(SIDE_W, _side.get_combined_minimum_size().x) - 80)
+	return ceili(over) if over * content_scale_factor >= 1.0 else 0
 
 
 func _titlebar() -> Control:
