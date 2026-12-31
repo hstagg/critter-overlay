@@ -66,6 +66,7 @@ def _back(r):
     return c + lean @ (p - c), lean @ w
 
 
+LONG = 108.0                                                               # from where it hangs to its point
 ASIDE = v3(-34, 0, 0)                                                      # lying down its paws push it along: where it sat, the blade was across its mouth
 
 
@@ -84,6 +85,11 @@ def _ground(r, aside=0.0):
     return C @ (v3(a) + ASIDE * aside) - v3(*r['path'], 0), C @ unit(v3(u))    # else it stays where it was put, whatever the critter does
 
 
+def _over(at, up, floor):
+    """Up its back a little, where the floor is in the way of the point: sitting up, it stuck out under the panda."""
+    return at + v3(0, max(0.0, floor + 6.0 - min(at[1], (at + unit(up) * LONG)[1])), 0)
+
+
 def panda(mod, clip, k, rs):
     r = rs[k]
     if mod.__name__ == 'panda_sword':
@@ -94,9 +100,9 @@ def panda(mod, clip, k, rs):
         t = c.times()[k] / c.T
         w = max(1 - float(ease((t - 0.03) / 0.13)), float(ease((t - 0.70) / 0.13)))
         (at, up), (g, gu) = _back(r), _ground(dict(r, path=(0.0, 0.0)))
-        layer = TOP if w > 0.5 else ON if _nearer(r, at) else UNDER
-        at = at + v3(0, max(0.0, 2.0 - min(at[1], (at + unit(up) * 96)[1])), 0)      # up its back a little, where the floor is in the way of the point
+        layer = TOP if w > 0.68 else ON if _nearer(r, at) else UNDER
         at, up = at * (1 - w) + g * w + v3(0, 10 * math.sin(math.pi * w), 0), unit(up) * (1 - w) + unit(gu) * w
+        at = _over(at, up, -16.0 if w > 0.68 else 0.0)
         return *_hang(r, at, up, layer), r['box'][1] + 1
     a, b = (q in GROUND or clip == 'look_at_cursor' or clip.startswith('sit_together-b') for q in (c.a, c.b))
     if a and b:
@@ -111,7 +117,8 @@ def panda(mod, clip, k, rs):
         w = float(ease((u - (0.60 if clip == 'fly-out' else 0.25)) / 0.35)) if b else float(ease((0.35 - u) / 0.35))      # out of the air, once it has landed
         g, gu = _ground(dict(r, path=np.subtract(r['path'], rs[-1]['path'])) if b else r)      # the ground it comes down on is where it ends, not where it set out
         at, up = at * (1 - w) + g * w + v3(0, 10 * math.sin(math.pi * w), 0), unit(up) * (1 - w) + unit(gu) * w
-        layer = TOP if w > 0.5 else layer
+        at = _over(at, up, (rs[-1]['path'][1] if b else 0.0) - r['path'][1] - (16.0 if w > 0.68 else 0.0))      # in front it is let lower, or its handle crosses the panda's mouth
+        layer = TOP if w > 0.68 else layer
     return _hang(r, at, up, layer)
 
 

@@ -739,7 +739,7 @@ def armed(got, it, zoom):
 
 SQUASH, NARROW = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.42, 0.35, 0.29, 0.24), (1.0, 0.94, 0.88, 0.82)      # how far down on to its head a hat goes, and in at the sides
 HOODS = 'bear_hood', 'dino_hood', 'frog_hood'
-STAYS = HOODS + ('flower_bonnet', 'aviator_cap', 'pirate_bandana', 'headphones', 'disco_headphones', 'alice_band', 'sweatband', 'visor', 'devil_horns')      # on through the panda's roll: close round its head, or over its ears
+STAYS = HOODS + ('flower_bonnet', 'aviator_cap', 'pirate_bandana', 'alice_band', 'sweatband', 'visor', 'devil_horns')      # on through the panda's roll: close round its head (headphones went with the head, and one cup lay on its shoulder)
 OFF, ON_AGAIN, TOSS = 31, 72, 112.0                                         # the rest is thrown up as it goes over: pictures of panda_roll, and how high
 BRIM = 34.0                                                                # what is under this, up from the middle of its head, keeps its shape
 
@@ -932,7 +932,7 @@ class Game(W.Own):
             m = self.cape(n, mod, clip, k, rs) if n == 'star_cape' else W.shape(self.w, n, mod, clip, k, rs)
             if n == 'star_cape' and (m[-1] == '6' or clip.startswith(('climb', 'wall')) or {c.a, c.b} <= {'loaf', 'nap'}):
                 lies = self.lies_on_it(clip, k, rs)
-                if lies and k > 60:                                    # by then it has slipped out of sight under it
+                if clip == 'panda_roll' and k > 50:                    # by then it has slipped out of sight behind it, and stays there until it sits up
                     return None
                 back = [dict(e, neck=[*(v3(e['chest'][:3]) - rot(*e['chest'][4:7]) @ v3(BACK[self.sp]['off'])), *e['chest'][3:]]) for e in rs]
                 return n + '-0', W.steady(self.w, n + '-0', back, k, 3, bool(c.loop)), E.UNDER if lies else None, floor
