@@ -1,8 +1,9 @@
 """The duckling's game sheet: what kit_export.py puts into the game, and what the game calls it (the format is at the top of that file)."""
 import duckling_wardrobe as W
+import ottsq_sword
 
 SPECIES = SHAPE = 'duckling'
-CLIPS = ['duckling_clips']
+CLIPS = ['duckling_clips', 'duckling_sword']
 LOOKS = ['common', 'brown', 'cygnet']
 SCENES = {'stare_contest': 'ab', 'mutual_groom': 'ab', 'sit_together': 'ab'}          # drawn as <scene>-in-a, called <scene>-a-in
 # Studies, and things the game does not ask for yet.
@@ -25,6 +26,7 @@ ENDS = {'stand-rest': ('stand', 'stand'), 'sit-rest': ('sit', 'sit'), 'loaf-rest
         'fly-out': ('flying', 'stand'), **together('stare_contest', 'a', 'stand', 'stand'), **together('stare_contest', 'b', 'sit', 'sit'), **together('mutual_groom', 'a', 'stand', 'stand'),
         **together('mutual_groom', 'b', 'sit', 'sit'), **together('sit_together', 'a', 'stand', 'sit'), **together('sit_together', 'b', 'sit', 'sit'), **together('panda_snuggle', 'b', 'sit', 'sit')}
 WALL = 110
+JOINS, RESTS = ottsq_sword.JOINS, ottsq_sword.RESTS
 WEAR = {**W.worn_by('duckling'), 'puddle': ['puddle']}
 WEAR_USES = W.WEAR_USES + ['duckling_puddle']
 SIDED = W.sided('duckling')
