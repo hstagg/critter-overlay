@@ -314,14 +314,27 @@ func _contents(got: int, to_see: int, shut: int) -> Control:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_theme_stylebox_override("panel", K.box(c.surface, 16))
 	var rows := K.vbox(1)
-	card.add_child(K.margins(rows, 10, 14, 10, 8))
 	var says := K.vbox(1)
-	says.add_child(UI.label("%d of %d pages seen" % [got, to_see] if got > 0 else "No pages seen yet", 17, c.ink, 600, true))
+	var count := UI.label("%d of %d pages seen" % [got, to_see] if got > 0 else "No pages seen yet", 17, c.ink, 600, true)
+	var to_all := _to_all(got)
+	card.add_child(K.margins(rows, 10, 14 if to_all == null else 8, 10, 8))
+	if to_all == null:
+		says.add_child(count)
+	else:
+		var line := K.hbox(10)
+		count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(count)
+		line.add_child(to_all)
+		says.add_child(line)
 	says.add_child(UI.label(_how(got, to_see, shut), 13, c.ink2, 600))
 	rows.add_child(K.margins(says, 12, 0, 12, 6))
 	for ch in Book.CHAPTERS:
 		rows.add_child(_chapter(ch[0], ch[1]))
 	return card
+
+
+func _to_all(_got: int) -> Control:
+	return null   # a button beside the count, in book_album.gd
 
 
 func _how(got: int, to_see: int, shut: int) -> String:
@@ -331,7 +344,7 @@ func _how(got: int, to_see: int, shut: int) -> String:
 		return "All of them, until the critters think of something new." if shut == 0 else "All of them. The full edition has %d more." % shut
 	if got == 0:
 		return "Each new thing your critters do fills in a page, as long as you are at your PC."
-	return "Pages fill in while you are at your PC. Rarer critters leave better stamps."
+	return "Your critters fill these in while you are at your PC."
 
 
 func _ways(got: int, to_see: int) -> Control:
@@ -459,10 +472,12 @@ func _lay(b: Button, row: Control, side := 12, right := -1) -> void:
 	_through(m)
 
 
-static func _colour(sp: String) -> String:
-	# A visitor is always drawn in the same one of its colours: a random one
-	# each time loaded another set of art at every visit, about 30 MB.
-	return "" if Species.variants(sp).is_empty() else Species.variants(sp)[0]
+func _colour(sp: String) -> String:
+	# A visitor is always drawn in the same one of its colours (a random one
+	# each time loaded another set of art at every visit, about 30 MB): one the
+	# player has met, or the first, which only a shadow is made of.
+	var met: String = w.main.met_variant(sp)
+	return met if met != "" or Species.variants(sp).is_empty() else Species.variants(sp)[0]
 
 
 func _through(n: Node) -> void:
@@ -780,7 +795,11 @@ class Under extends Control:
 
 	func _draw() -> void:
 		draw_style_box(UI.box(board.darkened(0.26), 16), Rect2(0, 8, size.x, size.y - 8))
-		draw_style_box(UI.box(Color("#EADFF7"), 16), Rect2(3, 6, size.x - 5, size.y - 8))
+		# Two leaves, in the shade of paper the pages are: one white line past a
+		# dark page was taken for a fault in the drawing.
+		var leaves := ["#6F5BA6", "#4F3E80"] if Palette.is_dark() else ["#EADFF7", "#D3C2EA"]
+		draw_style_box(UI.box(Color(leaves[0]), 16), Rect2(3, 6, size.x - 5, size.y - 8))
+		draw_style_box(UI.box(Color(leaves[1]), 16), Rect2(3, 4, size.x - 7, size.y - 8))
 
 
 class Fold extends Control:
@@ -1147,8 +1166,8 @@ func _players(p: Dictionary, got: bool) -> Array:
 		return []
 	var who := cast.map(func(k): return Book.unpack(str(k)))
 	for u in who:
-		if u[2] == "" and not Species.variants(u[0]).is_empty():
-			u[2] = Species.variants(u[0])[0]   # any colour will do for a shadow, and its art is read once
+		if u[2] == "":
+			u[2] = _colour(u[0])
 	return who
 
 
@@ -1328,7 +1347,7 @@ func _better(p: Dictionary, e: Dictionary) -> Array:
 	return [up, next if next != "" else "This is the best stamp it can have.", next == ""]
 
 
-const NO_TIERS := "Rarer critters leave better stamps. None come while Rarity tiers are off, in Settings, World."
+const NO_TIERS := "Seeing it earns a stamp. Better ones come when Rarity tiers are on, in Settings, World."
 
 
 func _such_as(p: Dictionary, tier: String) -> String:
@@ -1359,7 +1378,7 @@ func _unfound(v: VBoxContainer, p: Dictionary) -> void:
 		how.add_child(UI.wrap(held[0], 14, c.acc_ink, 310 + spare))
 	how.add_child(UI.wrap(p.hint if held.is_empty() else str(p.hint).trim_suffix(TREAT), 14, c.ink_body, (440.0 if to.is_empty() else 310.0) + spare))
 	if held.is_empty() and p.chapter != "yours":   # the rest need nothing from the player
-		how.add_child(UI.wrap("It comes by itself, and fills in even if you miss it.", 13, c.ink2, (440.0 if to.is_empty() else 310.0) + spare))
+		how.add_child(UI.wrap(("Nothing to do: it" if to.is_empty() else "It") + " comes by itself, and fills in even if you miss it.", 13, c.ink2, (440.0 if to.is_empty() else 310.0) + spare))
 	var row := K.hbox(12)
 	how.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(how)
@@ -1374,7 +1393,7 @@ func _unfound(v: VBoxContainer, p: Dictionary) -> void:
 
 func _stamp_to_come(p: Dictionary) -> Control:
 	var top: String = Book.rungs(p)[-1]
-	var says := "Rarer critters leave better stamps, up to %s." % top.capitalize()
+	var says := "Seeing it earns a stamp: the rarer the critter, the better, up to %s." % top.capitalize()
 	if Book.rungs(p).size() == 1:
 		says = "Always %s stamp." % UI.a(top.capitalize())
 		for side in p.who:
@@ -1464,7 +1483,7 @@ func _turner() -> void:
 			b.modulate.a = 0.45
 		if d > 0:
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			var n := UI.label("Page %d of %d" % [at + 1, found.size()] if at >= 0 else "", 13, K.c.ink2, 700)
+			var n := UI.label("Page %d" % (at + 1) if at >= 0 else "", 13, K.c.ink2, 700)
 			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_foot.add_child(n)

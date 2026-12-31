@@ -10,7 +10,9 @@ extends SceneTree
 ##   - Maximise (the title bar's button) draws the same design bigger to fill
 ##     the screen the window is on, and the page fits there too;
 ##   - the Admin page fits: its longest check title once made it too wide,
-##     and the version numbers at its right edge were cut in half.
+##     and the version numbers at its right edge were cut in half;
+##   - on a PC set to Arabic or Hebrew it is laid out from the left, as
+##     everywhere: Godot turned every row round there, with English words.
 ## Run: godot --headless --path godot --script res://settings_fit_test.gd
 
 const Settings := preload("res://settings.gd")
@@ -75,13 +77,14 @@ class StubMain extends Node:
 		return true
 	func spawn_now() -> void:
 		pass
+	var mode := "running"
 	func toggle_pause() -> void:
 		pass
 	func status() -> Dictionary:
 		var out := []
 		for d in desk:
 			out.append(d.species)
-		return {"mode": "running", "focus_min": 12, "out": desk.size(), "max_out": 8,
+		return {"mode": mode, "focus_min": 12, "out": desk.size(), "max_out": 8,
 			"next_text": "Next critter in 3 min", "next_progress": 0.4, "luck": 1.6, "gift_text": "Next gift in 8 min",
 			"desk": desk, "species_out": out,
 			"rare_hour": {"enabled": true, "on": false, "start": "21:00", "end": "22:00", "start_h": 21,
@@ -97,9 +100,10 @@ class BigScreen extends "res://gui/settings_window.gd":
 
 class WidePages extends "res://gui/settings_pages.gd":
 	# A page that asks for far more width than the window has.
+	var wide := 3000
 	func build(_page: String, body: VBoxContainer) -> void:
 		var c := Control.new()
-		c.custom_minimum_size = Vector2(3000, 40)
+		c.custom_minimum_size = Vector2(wide, 40)
 		body.add_child(c)
 	func refresh(_live: Dictionary, _s: Dictionary) -> void:
 		pass
@@ -131,6 +135,10 @@ func _initialize() -> void:
 	w.main = main
 	w.pages = Pages.new(w)
 	root.add_child(w)             # never shown
+	for l in ["ar", "he_IL"]:
+		TranslationServer.set_locale(l)
+		check(not root.is_layout_rtl() and not w.is_layout_rtl(), "laid out from the left on a PC set to %s" % l)
+	TranslationServer.set_locale("en")
 
 	var seven := func(sp: String, tier: String) -> Array:
 		var l := []
@@ -184,6 +192,23 @@ func _initialize() -> void:
 	main.is_admin = false
 	await process_frame
 
+	# Paused: everyone is hidden and nobody comes, and the card says so.
+	main.desk = out(crowded[4][1])
+	w.rebuild()
+	var wide: float = w._side.get_combined_minimum_size().x
+	await process_frame
+	main.mode = "paused"
+	w.rebuild()
+	var card := texts(w._side, [])
+	check(card.has("Paused") and card.has("8 hiding") and card.has("Nobody new until you resume") and card.has("Your time still counts"), "paused, the card says who is hiding, that nobody comes and that the time counts: %s" % [card])
+	check(w._side.get_combined_minimum_size().x <= wide, "and the sidebar is no wider for it: %d, %d before" % [w._side.get_combined_minimum_size().x, wide])
+	await process_frame
+	main.desk = []
+	w.rebuild()
+	check(texts(w._side, []).has("0 of 8 critters out"), "paused with nobody out, nobody is hiding")
+	main.mode = "running"
+	await process_frame
+
 	# Maximise: the 1100 x 760 design grown to fill the work area.
 	check(is_equal_approx(SettingsWindow.max_scale(Vector2(1920, 1032)), 1032.0 / 760.0), "on a 1920 x 1032 work area the design grows until it is as tall as it")
 	check(is_equal_approx(SettingsWindow.max_scale(Vector2(1080, 1880)), 1080.0 / 1100.0), "on an upright screen, until it is as wide")
@@ -226,6 +251,20 @@ func _initialize() -> void:
 	check(row.get_combined_minimum_size().x <= SettingsWindow.W,
 		"a page 3000 px wide leaves the window's row at the window's width: %d of %d" % [row.get_combined_minimum_size().x, SettingsWindow.W])
 	check(w.overflow() > 2000, "and the tour is told the page is too wide (%d px)" % w.overflow())
+
+	# Drawn smaller, as on 1366 x 768 at 125%, the window is 973 px across, not
+	# the 973.5 of the design. A page as wide as its room is not too wide then.
+	var f := 708.0 * 0.95 / SettingsWindow.H
+	w.content_scale_factor = f
+	w.size = Vector2i(Vector2(SettingsWindow.W, SettingsWindow.H) * f)
+	check(w.size.x == 973, "the smaller window is %d px across" % w.size.x)
+	var room: int = SettingsWindow.W - SettingsWindow.SIDE_W - 80
+	w.pages.wide = room
+	w.rebuild()
+	check(w.overflow() == 0, "part of a pixel is not too wide: %d px" % w.overflow())
+	w.pages.wide = room + 2
+	w.rebuild()
+	check(w.overflow() > 0, "two are: %d px" % w.overflow())
 
 	w.pages = null
 	w.free()

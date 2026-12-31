@@ -206,13 +206,17 @@ def lain(wd, clip, c, rs):
 
 
 BACK, UP = 26, 8
+AHEAD, STEEP = 13, -32                                                  # how far in front of its neck its head is lying down, and how much the neck points down
 
 
 def eased(r):
-    """The nearer its neck is to the floor, the higher and further back on it these are worn: where the neck really is, half of each was in the floor."""
-    x, y, *more = r['neck']
+    """The nearer its neck is to the floor, the higher and further back on it these are worn: where the neck really is, half of each was in the floor.
+    Stalking, its head is out in front of its neck already, and the neck points down: they lay on its flank, on their side."""
+    x, y, z, size, yaw, pitch, *more = r['neck']
     w = float(np.clip((58 - y) / 20, 0, 1))
-    return dict(r, neck=[x - BACK * w * math.sin(math.radians(more[2])), y + UP * w, *more])
+    side = math.sin(math.radians(yaw))
+    back = BACK - max(0.0, (r['head'][0] - x) * math.copysign(1, side) - AHEAD)
+    return dict(r, neck=[x - back * w * side, y + UP * w, z, size, yaw, pitch + w * (max(pitch, STEEP) - pitch), *more])
 
 
 BUBBLE = 112
@@ -254,7 +258,11 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
         return None
     if wd.items[n]['kind'] != 'neck':
         return (*W.hung(wd, n, mod, clip, k, rs, left, zoom), None, low if n.startswith(('astronaut', 'monocle')) else None)
-    return (*W.hung(wd, n, mod, clip, k, rs if n == 'star_cape' and c.b == 'nap' else [settled(q) for q in rs], left, zoom), None, low)
+    sat = [settled(q) for q in rs]
+    if n == 'star_cape' and 'nap' in (c.a, c.b):                          # along its back asleep; to and from there it goes over bit by bit, or it leapt as it woke
+        share = [1.0 if c.a == c.b else i / max(1, len(rs) - 1) if c.b == 'nap' else 1 - i / max(1, len(rs) - 1) for i in range(len(rs))]
+        sat = [dict(q, neck=[b + (a - b) * t for a, b in zip(q['neck'], e['neck'])]) for q, e, t in zip(rs, sat, share)]
+    return (*W.hung(wd, n, mod, clip, k, sat, left, zoom), None, low)
 
 
 VIEWS = [('sit-rest', 0), ('sit_and_look', 12), ('sit_and_look', 26), ('stand-rest', 0), ('walk-threequarter', 4), ('turn', 9), ('walk-away-threequarter', 6), ('walk-away', 4)]

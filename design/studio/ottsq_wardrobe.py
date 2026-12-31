@@ -32,8 +32,8 @@ LINE = '#6B4A3A'
 # floor: a neck lower than this is too near the floor for anything to hang from it; perch: the middle of a small thing sat on top; neck: a scarf's ring, how far it hangs, and the chest it lies on; tall: the head's height to its width;
 # down: the same ring lying down, and the heights of the neck between which it gets there (lying)
 FIT = dict(
-    otter=dict(head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=26.0, open=30.0, fours=True, up=22.0, wall=24.0, rest=36, perch=44.0, across=30.0, crown=48.0, lie=(15, 32), hump=16, neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64), down=((37, 36, 26), 50, 38)),
-    squirrel=dict(head=squirrel_head, dome=((0, 4, -4), (67, 50, 49)), side=74.0, ear=-6.0, brow=27.5, open=25.0, fours=True, cheek=-7.0, clear=7.0, wall=17.0, rest=41, perch=49.0, across=33.0, crown=54.0, lie=(10, 10), plume=True, neck=(27, 25, 6), chest=(28, 26, 26), tall=0.68, blade=0.72, floor=44, face=(72, 47), hood=(89, 65, 62), down=((32, 31, 22), 56, 42)),
+    otter=dict(pearls=(17, 8.2), star=7.0, head=otter_head, dome=((0, 0, 0), (58, 48, 50)), side=60.0, ear=-1.0, brow=26.0, open=30.0, fours=True, up=22.0, wall=24.0, rest=36, perch=44.0, across=30.0, crown=48.0, lie=(15, 32), hump=16, neck=(35, 32, 8), chest=(37, 32, 32), tall=0.83, floor=42, face=(56, 45), hood=(76, 66, 64), down=((37, 36, 26), 50, 38)),
+    squirrel=dict(pearls=(14, 7.4), star=7.0, head=squirrel_head, dome=((0, 4, -4), (67, 50, 49)), side=74.0, ear=-6.0, brow=27.5, open=25.0, fours=True, cheek=-7.0, clear=7.0, wall=17.0, rest=41, perch=49.0, across=33.0, crown=54.0, lie=(10, 10), plume=True, neck=(27, 25, 6), chest=(28, 26, 26), tall=0.68, blade=0.72, floor=44, face=(72, 47), hood=(89, 65, 62), down=((32, 31, 22), 56, 42)),
 )
 
 
@@ -315,7 +315,7 @@ def pendant(s, R, f):
 
 
 def shell(s, R, f):
-    q, n = on(f, -31, 33, 2)
+    q, n = on(f, *SHELL_AT)
     L = R @ K.aim(unit(v3(-0.25, 1, 0)), n)
     s.group('shell', k=3)
     for i, a in enumerate(np.linspace(-0.9, 0.9, 5)):                           # five ribs opening from its hinge
@@ -324,6 +324,7 @@ def shell(s, R, f):
     s.egg('hinge', R @ q + L @ v3(0, -10, 4), (6.5, 4, 4), L, part='rib1')
 
 
+SHELL_AT = (-19, 31, -2)                                                        # x, y and how far off the skull: nearer the edge, it stood up from a turned head like a third ear
 SHELL = K.Look('#F7C9C0', {'rib1': '#EFB3A8'})
 
 
@@ -368,6 +369,8 @@ O_TOP = 3                                                                       
 HOODS = ('frog_hood', 'bear_hood', 'dino_hood')
 SNUG = HOODS + ('headphones', 'disco_headphones', 'knight_helmet', 'alice_band', 'flower_bonnet', 'aviator_cap', 'shell_clip')      # round the head or over its ears: they stay where they are
 
+FLOOR = 13.0                                                                    # units under the ground a collar may go: the paws' own outline does
+TIP = (12.0, 3.0)                                                               # degrees, units
 PERCHED = ('party_hat', 'top_hat', 'propeller_cap', 'chef_hat', 'mortarboard', 'halo', 'leaf_umbrella')      # on top of the head, well clear of its eyes
 
 
@@ -379,12 +382,22 @@ class Own(F.Flat):
             if 'neck' in r and hasattr(self, 'down'):                           # its collar goes to the neck
                 a, b = x - r['neck'][0], y - r['neck'][1]
                 lean = min(32, max(-32, math.degrees(math.atan2(a, max(b, 1))))) * min(1, math.hypot(a, b) / 25)
+                G, a = self.items[name]['size'], math.radians(lean)
+                y += max(0, -(y + G * min(q * math.cos(a) - p * math.sin(a) for p, q in ((-0.79, -0.52), (-0.4, -0.67), (0, -0.72), (0.4, -0.67), (0.79, -0.52))) - 11.5) - FLOOR)      # nor under the floor, in a deep stretch
             return 0, 0, x, y, lean, False
         got = super().place(name, r)
         flat = self.items[name].get('flat')
         if got and hasattr(self, 'down') and self.items[name]['kind'] == 'head' and (flat in F.ROUND or not flat and re.sub('-low$', '', name) not in SNUG):
             yaw, pitch, x, y, lean, cut = got                                    # a head that looks up has its eyes nearer to its hat, and a flat one does not tip back with it
-            up = (28 if flat in PERCHED else 62 if flat else 26) * math.sin(math.radians(max(0, seen(r, 'head')[5] + 2 * bool(flat))))
+            nod = max(0, seen(r, 'head')[5] + 2 * bool(flat))
+            up = (44 if flat == 'top_hat' else 28 if flat in PERCHED else 62 if flat else 26) * math.sin(math.radians(nod if flat else min(nod, 12)))
+            if flat in PERCHED:
+                up += max(0, nod - 22)                                           # on its back, its eyes come up under a brim
+                if flat == 'top_hat':                                            # so high up it stood on one end of its brim: level with the head, on it
+                    tip = min(1, max(0, nod - 16) / 10)
+                    lean, up = lean - TIP[0] * tip, up - TIP[1] * tip
+            elif not flat:
+                up *= min(1, max(0, (22 - nod) / 10))                            # and there a rim has gone up by itself: the hat stood off the head
             got = yaw, pitch, x + up * math.sin(math.radians(lean)), y + up * math.cos(math.radians(lean)), lean, cut
         if got and 'spot' in self.items[name]:
             yaw, pitch, x, y, lean, cut = got
@@ -416,7 +429,10 @@ def borrowed(f):
     out['pirate_bandana'] = D.ITEMS['pirate_bandana'](dict(f if f.get('plume') else under, brow=f['brow'] + 3.5))
     if f.get('plume'):                                                          # tall ears: the horns between them, not on them
         out['devil_horns'] = moved(out['devil_horns'], {'horn1': v3(-9, 5, 0), 'horn-1': v3(9, 5, 0)})
-    for n, build in dict(bell_collar=D.bell, heart_tag=D.heart, lucky_charm=D.charm, lei=D.lei, pearl_necklace=D.beads(24, 5.6, ['pearl']), bead_necklace=D.beads(20, 7.4, ['c0', 'c1', 'c2', 'c3', 'c4'])).items():
+    n, wide = f.get('pearls', (24, 5.6))                                         # few and big: two dozen were a striped cord
+    pearls = D.beads(n, wide, ['pearl'])
+    out['pearl_necklace'] = D.necklace(pearls, D.PEARL, ['b%d' % i for i in range(n)])(f)
+    for n, build in dict(bell_collar=D.bell, heart_tag=D.heart, lucky_charm=D.charm, lei=D.lei, pearl_necklace=pearls, bead_necklace=D.beads(20, 7.4, ['c0', 'c1', 'c2', 'c3', 'c4'])).items():
         out[n] = dict(out[n], lying=downs(build, out[n]['look'], out[n]['scene'](np.eye(3))[1], dict(bell_collar=('bell',), heart_tag=('tag',), lucky_charm=('coin',)).get(n, ()))(f))
     for n in ('santa_hat', 'moon_nightcap', 'pirate_bandana'):                  # what hangs from these is well clear of the floor on a head this high
         out[n].pop('low', None)
@@ -476,6 +492,8 @@ def moonlit(it, f):
         up, out, big = (v * z for v in MOON)
         c = v3(-2 * z, f['brow'] + 6 * z + up, f['dome'][0][2] + f['dome'][1][2] + out - 15 * z)
         L = rot(0, 24)                                                          # it leans back with the cap
+        for q in s.groups['star'].forms if 'star' in s.groups else ():          # clear of the cheek, or half of it was behind the head, and a scrap
+            q.c = q.c + R @ v3(f.get('star', 0.0) * z, 0, 0)
         s.group('moon', k=1.5)
         turn = np.radians(np.linspace(40, 260, 9))
         at = [c + L @ v3(math.cos(a) * big, math.sin(a) * big, 0) for a in turn]
@@ -564,11 +582,12 @@ def wardrobe(sp):
     items['toy_sword'] = ottsq_swordworn.item(sp, f['tall'])                          # in its paws, on its back or on the ground
     items.update({n: moved(items[n], dict.fromkeys(('band', 'cup1', 'cup-1'), v3(0, 0, -11))) for n in ('headphones', 'disco_headphones')})      # or side on, a cup lay on its cheek
     if 'shell_clip' in items:
-        items['shell_clip'] = dict(items['shell_clip'], spot=on(f, -31, 33, 2)[0])
+        items['shell_clip'] = dict(items['shell_clip'], spot=on(f, *SHELL_AT)[0])
     if sp == 'squirrel':
         from squirrel_model import HEAD_SHARE, SKULL
         items = {n: longer(it, SKULL, HEAD_SHARE) if it['kind'] == 'head' and n.rstrip('+') not in ROUNDED else it for n, it in items.items()}
     items.update(F.items(sp, f))
+    items['tricorn'] = two.ITEMS['tricorn'](dict(f, head=earless(f['head'])))          # cut away for the ears, it was in pieces
     items['visor'] = hat(two.visor, items['visor']['look'], ['band', 'peak'])(f)
     items['sweatband'] = hat(two.sweatband, two.SWEAT(f), ['band'])(f)
     items.update({f'{n}-{i + 1}': q for n, it in items.items() for i, q in enumerate(it.get('shapes', ()))})

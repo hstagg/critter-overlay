@@ -1670,7 +1670,7 @@ func drawn_kinds() -> Array:
 			if not _drawn().have(shape):
 				continue
 			var sp: String = _drawn().about(shape).species
-			if not sp in _kinds and ResourceLoader.exists("res://critters/%s_drawn.gd" % sp):
+			if not sp in _kinds and ResourceLoader.exists("res://critters/%s_drawn.gd" % sp) and _drawn().have(drawn_shape(sp)):
 				_kinds.append(sp)
 	return _kinds
 
@@ -1704,7 +1704,8 @@ func _enter_tree() -> void:
 		return
 	var d = JSON.parse_string(FileAccess.get_file_as_string(DRAWN_SAVE)) if FileAccess.file_exists(DRAWN_SAVE) else null
 	if d is Dictionary:
-		_drawn().size = str(d.get("size", "2"))
+		if str(d.get("size", "")) in drawn_sizes():      # not one that this copy does not have: every critter would come as today's
+			_drawn().size = str(d.size)
 		if d.get("species", "") in drawn_kinds():
 			drawn_sp = d.species
 		set_drawn(bool(d.get("on", false)))
@@ -1723,6 +1724,11 @@ func _undrawn(sp: String) -> Array:
 	return Species.DATA[sp].get("versions", {}).values().filter(func(v):
 		var folder: String = own.get("SHAPES", {}).get(v, "")
 		return not _drawn().have(folder) if folder != "" else not (own.get("ALWAYS", {}).has(v) or v in _drawn().about(drawn_shape(sp)).looks))
+
+
+func drawn_sizes() -> Array:
+	# The sizes of picture this build has.
+	return ["1.5", "2"].filter(func(s): return DirAccess.dir_exists_absolute("%s/kitten/x%s" % [_drawn().DIR, s]))
 
 
 func set_drawn(on: bool) -> void:

@@ -80,10 +80,14 @@ def astronaut(s, R, f):
 ASTRO = K.Look('#E8EEF7', {'button': '#E4505C'})
 
 
+def globe(fit):
+    return max(fit['dome'][1][0], fit['dome'][1][1]) + (29 if fit.get('plume') else 22)      # tall ears need more room
+
+
 def glass(fit):
     """The see-through globe and its shine: the same from every side, round the head's middle (Own.place in ottsq_wardrobe.py)."""
     (cx, cy, cz), r = fit['dome']
-    G = max(r[0], r[1]) + 22
+    G = globe(fit)
 
     def picture(zoom):
         """-> the picture, its left and top in units from the globe's middle"""
@@ -96,13 +100,20 @@ def glass(fit):
         e = 0.72 * q
         d.arc([c - e, c - e, c + e, c + e], 206, 262, fill=(255, 255, 255, 215), width=round(7 * s * m))
         return big.resize((2 * half, 2 * half), Image.LANCZOS), -half / s, half / s
-    return dict(kind='globe', picture=picture)
+    return dict(kind='globe', picture=picture, size=G)
+
+
+def below(pts, size):
+    from PIL import Image, ImageDraw
+    m = Image.new('L', size)
+    ImageDraw.Draw(m).polygon([(-9, pts[0][1]), *pts, (size[0] + 9, pts[-1][1]), (size[0] + 9, size[1] + 9), (-9, size[1] + 9)], fill=255)
+    return m
 
 
 def helmet(fit):
     """The globe with its collar on it, as today's is drawn. As a solid ring it swung round the arms like a swimming ring each time the head bowed;
     this one turns to where the neck is (Own.place)."""
-    G, first = max(fit['dome'][1][0], fit['dome'][1][1]) + 22, glass(fit)['picture']
+    G, first = globe(fit), glass(fit)['picture']
 
     def picture(zoom):
         from PIL import Image, ImageDraw
@@ -111,17 +122,18 @@ def helmet(fit):
         big = Image.new('RGBA', (im.width * m, im.height * m))
         d, c = ImageDraw.Draw(big), im.width * m / 2
         at = lambda p, q: (c + p * G * s * m, c - q * G * s * m)
-        pts = [at(0.84 * (2 * t - 1), -0.52 * ((1 - t) ** 2 + t * t) - 1.84 * t * (1 - t)) for t in np.linspace(0, 1, 60)]
+        pts = [at(0.79 * (2 * t - 1), -0.52 * ((1 - t) ** 2 + t * t) - 1.84 * t * (1 - t)) for t in np.linspace(0, 1, 60)]
+        im.paste((0, 0, 0, 0), (0, 0), below([(p / m, q / m) for p, q in pts], im.size))      # no glass under its collar
         for wide, colour in ((11.5, (107, 74, 58, 255)), (7.5, (232, 238, 247, 255))):
             for p, q in pts:
                 w = wide * s * m
                 d.ellipse([p - w, q - w, p + w, q + w], fill=colour)
-        p, q = at(0.62, -0.60)
+        p, q = at(0.58, -0.615)
         for w, colour in ((7, (107, 74, 58, 255)), (4.5, (228, 80, 92, 255))):
             d.ellipse([p - w * s * m, q - w * s * m, p + w * s * m, q + w * s * m], fill=colour)
         im.alpha_composite(big.resize(im.size, Image.LANCZOS))
         return im, x, y
-    return dict(kind='globe', picture=picture)
+    return dict(kind='globe', picture=picture, size=G)
 
 
 def sweatband(s, R, f):
@@ -149,15 +161,17 @@ def SWEAT(f):
 
 
 def tricorn(s, R, f):
-    c, r = dome(s, R, f, grow=(0.80, 10, 0.88), up=6, part='felt')
-    y, a = f['brow'] + 12, r[0] * 0.92
+    wide = f.get('plume')                                                       # a skull wider than its dome: a cap that covers it, and corners that meet
+    c, r = dome(s, R, f, grow=(0.95, 13, 1.04) if wide else (0.80, 10, 0.88), up=13 if wide else 6, part='felt')
+    y, a = f['brow'] + 12, f['dome'][1][0] * (0.90 if wide else 0.80) * 0.92
     for i, turn in enumerate((0, 120, 240)):                                    # a turned-up side in front and two behind, meeting in points
         T = rot(turn)
         g = 'side%d' % i
         s.group(g, k=2)
+        out = 0.24 if wide and i else 0.0                                       # the two behind bow out round so wide a cap, or it came through them
         for sd in (1, -1):
-            s.limb(g, R @ (T @ v3(0, y + 9, a * 0.80) + v3(0, 0, c[2])), R @ (T @ v3(sd * a * 1.18, y + 1, a * 0.74) + v3(0, 0, c[2])), 19, 7, flat=0.24, near=R @ T @ unit(v3(0, -0.16, 1)), part='felt')
-            s.limb(g, R @ (T @ v3(0, y + 27, a * 0.86) + v3(0, 0, c[2])), R @ (T @ v3(sd * a * 1.22, y + 7, a * 0.76) + v3(0, 0, c[2])), 3.4, 3.0, part='gold')
+            s.limb(g, R @ (T @ v3(0, y + 9, a * (0.80 + out)) + v3(0, 0, c[2])), R @ (T @ v3(sd * a * 1.18, y + 1, a * 0.74) + v3(0, 0, c[2])), 19, 10 if wide else 7, flat=0.24, near=R @ T @ unit(v3(0, -0.16, 1)), part='felt')
+            s.limb(g, R @ (T @ v3(0, y + 27, a * (0.86 + out)) + v3(0, 0, c[2])), R @ (T @ v3(sd * a * 1.22, y + 7, a * 0.76) + v3(0, 0, c[2])), 3.4, 3.0, part='gold')
     s.group('badge', k=1)
     L = R @ rot(0, 9)
     s.egg('badge', R @ v3(0, y + 9, c[2] + a * 0.80 + 5), (9.5, 9.5, 4), L, part='badge', rest=((0, 0, 0), (9.5, 9.5, 4)))

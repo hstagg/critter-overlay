@@ -208,5 +208,7 @@ static func row(id: String) -> Dictionary:
 
 
 static func script_for(id: String, version: String):
-	# What draws it: today's for a version that has no new drawings yet, so that it never comes looking like the common one.
-	return DATA[id]["script"] if version in row(id).get("undrawn", []) else row(id)["script"]
+	# What draws it: today's for a version that has no new drawings yet, so that it never comes looking like the common one,
+	# and for one whose new drawings are missing or damaged.
+	var r := row(id)
+	return DATA[id]["script"] if version in r.get("undrawn", []) or (swapped.has(id) and not r["script"].can_draw(r["script"], id, version)) else r["script"]
