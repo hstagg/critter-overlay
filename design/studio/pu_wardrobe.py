@@ -741,6 +741,7 @@ SQUASH, NARROW = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.42, 0.35, 0.29, 0.24), (1.0, 0
 HOODS = 'bear_hood', 'dino_hood', 'frog_hood'
 STAYS = HOODS + ('flower_bonnet', 'aviator_cap', 'pirate_bandana', 'alice_band', 'sweatband', 'visor', 'devil_horns')      # on through the panda's roll: close round its head (headphones went with the head, and one cup lay on its shoulder)
 OFF, ON_AGAIN, TOSS = 31, 72, 112.0                                         # the rest is thrown up as it goes over: pictures of panda_roll, and how high
+LOWER = dict(headphones=55.0, disco_headphones=55.0, moon_nightcap=72.0, knight_helmet=74.0, santa_hat=83.0, jester_hat=87.0, cowboy_hat=92.0, tricorn=92.0)      # the tall ones, or the panda's window (170 px above its feet) cuts them off upside down
 BRIM = 34.0                                                                # what is under this, up from the middle of its head, keeps its shape
 
 
@@ -828,7 +829,7 @@ class Game(W.Own):
         go = lambda i: rs[i]['path'][0]
         by = (at(go(OFF), go(ON_AGAIN)) - go(k)) * math.copysign(1.0, a[6])      # it flies at one speed over the ground, while the panda rolls ahead under it
         (ax, ay, *_), (bx, cy, *_) = rs[OFF]['crown'], rs[ON_AGAIN]['crown']
-        x, y = at(ax, bx) + by, at(ay, cy) + TOSS * 4 * u * (1 - u)
+        x, y = at(ax, bx) + by, at(ay, cy) + LOWER.get(n.split('-')[0], TOSS) * 4 * u * (1 - u)
         if n == 'astronaut_helmet+':                                       # by its middle, and higher: it is big
             (gx, gy), (hx, hy) = a[:2], b[:2]
             return dict(rs[k], thrown=(at(gx, hx) + by, at(gy, hy) + 140.0 * 4 * u * (1 - u), at(0.0, way)))
