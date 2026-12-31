@@ -150,7 +150,7 @@ clip('turn', act(0.8, [(0, STAND), (0.14, dict(hyaw=10.0, look=(-4.0, 0.0), head
                        (0.40, dict(yaw=0.0, hyaw=-20.0, look=(-3.0, 0.0), hip=(-3, 60, -28), chest=(4, 61, 26), head=(4, 131, 40), chest_w=-22.0, hip_w=14.0,
                                    fl=(19, 0, 34), fr=(-19, 0, 36), bl=(21, 0, -38), br=(-21, 0, -36))),
                        (0.62, dict(yaw=-68.0, hyaw=-32.0, look=(0.0, 0.0), chest_w=-8.0, hip_w=8.0)), (0.8, BACK)],
-                 dict(fr=[(0.10, 0.28, 9), (0.40, 0.58, 9)], bl=[(0.18, 0.36, 8), (0.52, 0.70, 7)], fl=[(0.26, 0.44, 9), (0.56, 0.76, 8)],
+                 dict(fr=[(0.08, 0.24, 9), (0.38, 0.54, 10)], bl=[(0.16, 0.32, 8), (0.52, 0.70, 7)], fl=[(0.22, 0.38, 9), (0.55, 0.75, 9)],     # both front paws down as it faces you
                       br=[(0.34, 0.52, 8), (0.62, 0.79, 6)]), lag=TAIL, over=blink(0.40, d=0.26)), 0.8, 'stand', 'back', fps=30)
 CLIPS['turn'].pose = (lambda f: lambda t: but(f(t), light=1 if t < 0.39 else -1, sun=1 - 2 * float(K.ease((t - 0.14) / 0.52))))(CLIPS['turn'].pose)      # the eyes are shut when the light changes sides
 POSES['back'] = BACK
@@ -177,22 +177,27 @@ clip('lie-down', act(1.3, [(0, SIT), (0.22, dict(chest=(2, 71, 9), head=(3, 135,
                            (0.55, dict(yaw=0.0, broad=1.07, fat=1.02, hip=(1, 42, -20), hip_p=28.0, chest=(-1, 62, 13), chest_p=54.0, head=(-1, 128, 33), hpitch=-1.0,
                                        tail=(-26, -8, 20, 60), tail_w=(60, 79, 90, 94), look=(0.0, 0.0), fl=(16, 0, 47), fr=(-16, 0, 47))),
                            (0.90, but(LOAF, broad=1.5, fat=0.95, hip=(0, 39, -22), hip_p=9.0, chest=(0, 41, 14), chest_p=42.0, head=(1, 113, 30), hpitch=1.0, fl=(15, 0, 46), fr=(-15, 0, 46))),
-                           (1.06, dict(chest=(0, 38, 11), head=(1, 112, 26))), (1.3, LOAF)],                                       # lets its chest down between its elbows, and draws them in
+                           (1.06, dict(chest=(0, 38, 14), head=(1, 112, 26))), (1.3, LOAF)],                                       # lets its chest down between its elbows, and draws them in
                      dict(fr=[(0.14, 0.34, 7), (0.92, 1.08, 3)], fl=[(0.32, 0.52, 7), (1.02, 1.18, 3)], br=[(0.56, 0.74, 3)], bl=[(0.68, 0.86, 3)]),
                      lag=TAIL, over=blink(0.98, d=0.2)), 1.3, 'sit', 'loaf', fps=30)
-clip('loaf-up', act(1.1, [(0, LOAF), (0.16, dict(chest=(0, 38, 12), head=(1, 113, 28), hpitch=2.0)),                                 # a little down first, then the elbows straighten
+clip('loaf-up', act(1.1, [(0, LOAF), (0.16, dict(chest=(0, 38, 16), head=(1, 113, 28), hpitch=2.0)),                                 # a little down first, then the elbows straighten
                           (0.55, dict(yaw=0.0, broad=1.14, fat=1.01, hip=(0, 41, -21), hip_p=22.0, chest=(0, 58, 14), chest_p=52.0, head=(1, 128, 32), hpitch=6.0, fl=(15, 0, 42), fr=(-15, 0, 42),
                                       bl=(45, 0, -11), br=(-45, 0, -11), bl_w=27.0, br_w=27.0, tail=(-34, -14, 10, 36), tail_w=(60, 80, 96, 108))),
                           (0.88, but(SIT, chest=(0, 75, 6), head=(0, 143, 24))), (1.1, SIT)],
                     dict(fr=[(0.14, 0.32, 5), (0.62, 0.78, 5)], fl=[(0.30, 0.48, 5), (0.74, 0.90, 5)], br=[(0.46, 0.62, 3)], bl=[(0.56, 0.72, 3)]), lag=TAIL), 1.1, 'loaf', 'sit', fps=30)
-clip('fall-asleep', act(2.2, [(0, LOAF), (0.5, dict(head=(2, 110, 26), hpitch=-4.0, lid_l=0.24, lid_r=0.24)), (0.62, dict(lid_l=1.0, lid_r=1.0)), (0.78, dict(head=(3, 102, 28), hpitch=-11.0)),
-                              (0.92, dict(head=(2, 113, 25), hpitch=4.0, lid_l=0.1, lid_r=0.1)), (1.28, dict(lid_l=0.24, lid_r=0.24, head=(3, 108, 27))), (1.42, dict(lid_l=1.0, lid_r=1.0)),
-                              (1.9, but(NAP, head=(18, 78, 40))), (2.2, NAP)],
-                       dict(fl=[(1.28, 1.56, 5)], fr=[(1.46, 1.76, 5)], br=[(1.35, 1.7, 2)], bl=[(1.45, 1.75, 2)]), lag=dict(tail_w=0.15)), 2.2, 'loaf', 'nap')
-clip('wake', act(1.5, [(0, NAP), (0.35, dict(ear_l=0.0, ear_r=0.0)), (0.48, dict(lid_l=0.24)), (0.70, dict(head=(14, 88, 40), hpitch=0.0, hroll=4.0)),
-                       (0.78, dict(lid_l=1.0, lid_r=1.0)), (0.90, dict(lid_l=0.22, lid_r=0.22)), (1.08, dict(yaw=36.0, broad=1.2, head=(6, 107, 34), hpitch=8.0, hroll=0.0, hyaw=8.0, tail_w=(62, 88, 122, 160), tail_k=1.2)), (1.5, LOAF)],
-                 dict(fr=[(0.7, 1.0, 3)], fl=[(0.8, 1.1, 3)], br=[(0.75, 1.1, 2)], bl=[(0.85, 1.15, 2)]), lag=dict(tail_w=0.12),
-                 over=both(blink(1.24, d=0.2), lambda t: dict(ear_l=-18 * bump(t, 0.9, 1.15), ear_r=-18 * bump(t, 1.0, 1.25)))), 1.5, 'nap', 'loaf')
+# down on its side and up again: the feet go one after another, lifted, and only while the chest is up off them; a paw that scuffs along under a turning body has
+# no leg. The hind feet move when the haunches hide it: tucked in before the body rolls over them, out again behind it
+clip('fall-asleep', act(2.3, [(0, LOAF), (0.5, dict(head=(2, 110, 26), hpitch=-4.0, lid_l=0.24, lid_r=0.24)), (0.62, dict(lid_l=1.0, lid_r=1.0)), (0.78, dict(head=(3, 102, 28), hpitch=-11.0)),
+                              (0.92, dict(head=(2, 113, 25), hpitch=4.0, lid_l=0.1, lid_r=0.1)), (1.24, dict(lid_l=0.24, lid_r=0.24, head=(3, 110, 27))), (1.38, dict(lid_l=1.0, lid_r=1.0)),
+                              (1.56, dict(yaw=22.0, broad=1.3, chest=(0, 48, 16), chest_p=22.0, head=(8, 106, 32), hpitch=0.0, hyaw=4.0)),
+                              (2.02, but(NAP, head=(18, 78, 40))), (2.3, NAP)],
+                       dict(fl=[(1.26, 1.50, 7)], fr=[(1.46, 1.72, 8)], br=[(1.42, 1.64, 3)], bl=[(1.40, 1.66, 3)]), lag=dict(tail_w=0.15)), 2.3, 'loaf', 'nap', fast=[(1.2, 2.1)])
+clip('wake', act(1.6, [(0, NAP), (0.35, dict(ear_l=0.0, ear_r=0.0)), (0.48, dict(lid_l=0.24)), (0.70, dict(head=(14, 88, 40), hpitch=0.0, hroll=4.0)),
+                       (0.78, dict(lid_l=1.0, lid_r=1.0)), (0.90, dict(lid_l=0.22, lid_r=0.22, yaw=50.0, chest=(0, 47, 21), chest_p=8.0, head=(12, 102, 38))),
+                       (1.12, dict(yaw=26.0, broad=1.25, hip=(-2, 41, -25), hip_w=0.0, chest=(0, 50, 16), chest_p=24.0, chest_w=0.0, head=(6, 118, 32), hpitch=6.0, hroll=0.0, hyaw=6.0, tail_w=(62, 88, 122, 160), tail_k=1.2)),
+                       (1.6, LOAF)],
+                 dict(fr=[(0.80, 1.02, 8)], fl=[(0.98, 1.20, 7)], br=[(0.96, 1.20, 3)], bl=[(1.14, 1.38, 3)]), lag=dict(tail_w=0.12),
+                 over=both(blink(1.30, d=0.2), lambda t: dict(ear_l=-18 * bump(t, 0.9, 1.15), ear_r=-18 * bump(t, 1.0, 1.25)))), 1.6, 'nap', 'loaf', fast=[(0.7, 1.6)])
 
 # --- the hunt: notice, sink, tread, wiggle, squeeze, spring, pin it, peek -----------------------------------------------------------
 def planted(p, base, feet=('bl', 'br')):
