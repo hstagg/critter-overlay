@@ -14,11 +14,12 @@
 ;   /LOG=<file>  /UPDATE=1  [/RELAUNCH=<path to CritterOverlay.exe>]
 ; /UPDATE=1 waits for the app, which has just been told to quit, to let go of
 ; its mutex. /RELAUNCH starts the app again afterwards, whether the install
-; went through or not, so nobody is left without their critters. An update
-; also moves the old files aside first and puts them back if it fails part
-; way (see PrepareToInstall). A manual install behaves as before. Any
-; install first closes a running v2.0, and an uninstall a running copy of
-; either (CloseRunning), which nothing else would.
+; went through or not, so nobody is left without their critters. Every
+; install unpacks the new files into a folder of their own, and they take the
+; old ones' places only when all of them are there (TakeOver): one that fails,
+; or a PC that is switched off, leaves a game that starts. Any install first
+; closes a running v2.0, and an uninstall a running copy of either
+; (CloseRunning), which nothing else would.
 
 #define MyAppName "Critter Overlay"
 #define MyAppPublisher "Critter Overlay"
@@ -63,8 +64,8 @@ MinVersion=10.0
 ; A new uninstall log, not v2.0's with v3 added on. v2.0's log ran the app at
 ; uninstall ([UninstallRun]) and the uninstaller then waited for it to quit:
 ; critters appeared and the uninstall hung. v2.0 installed nothing that v3
-; does not replace or delete itself (its _internal folder, below), except
-; perhaps a desktop shortcut, which [UninstallDelete] removes.
+; does not replace or delete itself (its _internal folder, in TakeOver),
+; except perhaps a desktop shortcut, which [UninstallDelete] removes.
 UninstallLogMode=overwrite
 
 [Languages]
@@ -74,16 +75,31 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [UninstallDelete]
+; The app's own files: the uninstall log has them in {app}\new, where they were
+; unpacked. (Inno skips this section when it undoes a failed install.)
+Type: files; Name: "{app}\{#MyAppExeName}"
+Type: files; Name: "{app}\critter_native.*.dll"
+Type: files; Name: "{app}\THIRD-PARTY-NOTICES.txt"
+Type: files; Name: "{app}\is-*.old"
+Type: filesandordirs; Name: "{app}\new"
 ; v2.0's optional desktop shortcut, which the new uninstall log no longer lists.
 Type: files; Name: "{autodesktop}\{#MyAppName}.lnk"
 
 [InstallDelete]
-; v2.0 was a PyInstaller build: its runtime folder is not part of v3.
-Type: filesandordirs; Name: "{app}\_internal"
+; What an install that was cut off leaves behind: this one's folder, and the
+; one the installers up to 3.6.0 moved the old files into.
+Type: filesandordirs; Name: "{app}\new"
+Type: filesandordirs; Name: "{app}\update-backup"
+Type: files; Name: "{app}\is-*.tmp"
+Type: files; Name: "{app}\is-*.old"
 
 [Files]
-Source: "{#BuildDir}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
-Source: "..\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
+; Files only, no folders: TakeOver moves nothing else. The last entry calls it,
+; when every new file is there.
+Source: "{#BuildDir}\*"; DestDir: "{app}\new"; Flags: ignoreversion
+Source: "..\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}\new"; Flags: ignoreversion; AfterInstall: TakeOver
+; No file: here the install ends as failed when TakeOver could not do its work.
+Source: "{code:TookOver}"; DestDir: "{app}"; Flags: external skipifsourcedoesntexist
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
@@ -96,10 +112,21 @@ Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: no
 [Code]
 
 var
+  TakeOverError: String;
   ShouldDeleteAppData: Boolean;
-  Updating: Boolean;       // started by the app (/UPDATE=1)
-  Finished: Boolean;       // the install went through
-  Moved: TArrayOfString;   // the old files, moved aside
+
+function FlushFileBuffers(Handle: THandle): BOOL;
+  external 'FlushFileBuffers@kernel32.dll stdcall';
+function MoveFileEx(From, Into: String; Flags: DWORD): BOOL;
+  external 'MoveFileExW@kernel32.dll stdcall';
+function MoveFileTransacted(From, Into: String; Progress, Data: Longint; Flags: DWORD; Transaction: THandle): BOOL;
+  external 'MoveFileTransactedW@kernel32.dll stdcall delayload';
+function CreateTransaction(Security, UOW: Longint; Options, IsolationLevel, IsolationFlags, Timeout: DWORD; Description: String): THandle;
+  external 'CreateTransaction@ktmw32.dll stdcall delayload';
+function CommitTransaction(Transaction: THandle): BOOL;
+  external 'CommitTransaction@ktmw32.dll stdcall delayload';
+function CloseHandle(Handle: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
 
 function InitializeSetup(): Boolean;
 var
@@ -107,8 +134,7 @@ var
 begin
   // The app's single-instance mutex (main.gd). Restart Manager
   // (CloseApplications) remains the backstop if it is still held.
-  Updating := ExpandConstant('{param:UPDATE|0}') = '1';
-  if Updating then
+  if ExpandConstant('{param:UPDATE|0}') = '1' then
   begin
     Waited := 0;
     while CheckForMutexes('CritterOverlay.v3') and (Waited < 15000) do
@@ -118,33 +144,6 @@ begin
     end;
   end;
   Result := True;
-end;
-
-// Inno does not put back files it replaced when an install fails part way,
-// which could leave a new exe beside an old DLL. So an update first moves
-// the old files into update-backup (a rename, on the same disk), and puts
-// them back if the install does not finish. If they cannot be moved, the
-// update stops before anything is touched.
-
-function BackupDir(): String;
-begin
-  Result := ExpandConstant('{app}\update-backup');
-end;
-
-procedure PutBack();
-var
-  I: Integer;
-  Name: String;
-begin
-  for I := 0 to GetArrayLength(Moved) - 1 do
-  begin
-    Name := ExpandConstant('{app}\') + Moved[I];
-    if FileExists(Name) then
-      DeleteFile(Name);
-    RenameFile(BackupDir() + '\' + Moved[I], Name);
-  end;
-  SetArrayLength(Moved, 0);
-  DelTree(BackupDir(), True, True, True);
 end;
 
 // Closes a running copy, found by its single-instance mutex: asked to close
@@ -160,7 +159,7 @@ end;
 // the last change are at risk, as in any v2.0 exit.
 //
 // Uninstalling closes v3 too: the uninstaller does not, and a running copy
-// keeps its exe locked until the next restart.
+// keeps its exe locked until the next restart. So does TakeOver, below.
 procedure CloseRunning(Mutex, What: String; GraceMs: Integer);
 var
   Code, Waited: Integer;
@@ -189,21 +188,131 @@ begin
   end;
 end;
 
+// Restart Manager looks for a running copy in the files an install replaces,
+// and [Files] names the ones in {app}\new.
+procedure RegisterExtraCloseApplicationsResources();
+begin
+  RegisterExtraCloseApplicationsResource(False, ExpandConstant('{app}\{#MyAppExeName}'));
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
-var
-  FindRec: TFindRec;
-  Names: TArrayOfString;
-  I, N: Integer;
 begin
   Result := '';
   CloseRunning('CritterOverlayMutex_v1', 'Critter Overlay v2.0', 3000);
-  if not Updating then
-    Exit;
+end;
+
+// Waits until a file is on the disk, not just in Windows' memory of the disk.
+// Goes on without it after five seconds: a virus scanner that holds the file, or
+// a disk that cannot do this, is no reason to fail. Then only a power cut in the
+// next moments could still harm this one install.
+procedure ToDisk(Name: String);
+var
+  Tries: Integer;
+  F: TFileStream;
+  Done: Boolean;
+begin
+  for Tries := 1 to 10 do
+  begin
+    Done := False;
+    try
+      F := TFileStream.Create(Name, fmOpenReadWrite or fmShareDenyNone);
+      Done := FlushFileBuffers(F.Handle);
+      F.Free;
+    except
+      // held by somebody else
+    end;
+    if Done then
+      Exit;
+    Sleep(500);
+  end;
+  Log('Not flushed, going on: ' + Name);
+end;
+
+function Move(Name: String; Transaction: THandle; Aside: Boolean): Boolean;
+var
+  From, Into: String;
+begin
+  From := ExpandConstant('{app}\new\') + Name;
+  Into := ExpandConstant('{app}\') + Name;
+  if Transaction <> 0 then
+  begin
+    Result := MoveFileTransacted(From, Into, 0, 0, 1, Transaction);   // 1: replace
+    // Windows replaces no file of a running program, but it does let the old
+    // file step aside.
+    if Aside and not Result then
+      if MoveFileTransacted(Into, GenerateUniqueName(ExpandConstant('{app}'), '.old'), 0, 0, 0, Transaction) then
+        Result := MoveFileTransacted(From, Into, 0, 0, 0, Transaction);
+  end
+  else
+    Result := MoveFileEx(From, Into, 1 or 8);                         // 8: write through
+  if not Result then
+    Log('Could not replace ' + Name + ': ' + SysErrorMessage(DLLGetLastError));
+end;
+
+// Puts the new files in the old ones' places, the exe last. In a transaction
+// Windows has done all of it or nothing, whenever the power goes. Without one
+// even a single file is not safe: Windows first takes the old one's name away
+// and then gives it to the new one, in two writes to the disk (seen on a disk
+// that recorded every write, 2026-12-31).
+function Swap(Names: TArrayOfString; InTransaction, Aside: Boolean): Boolean;
+var
+  T: THandle;
+  I: Integer;
+begin
+  Result := False;
+  T := 0;
+  try
+    if InTransaction then
+      T := CreateTransaction(0, 0, 0, 0, 0, 0, '');
+    Result := True;
+    for I := 0 to GetArrayLength(Names) - 1 do
+      if Result and (CompareText(Names[I], '{#MyAppExeName}') <> 0) and FileExists(ExpandConstant('{app}\new\') + Names[I]) then
+        Result := Move(Names[I], T, Aside);
+    Result := Result and Move('{#MyAppExeName}', T, Aside);
+    if InTransaction then
+    begin
+      if Result then
+        Result := CommitTransaction(T);
+      CloseHandle(T);   // undoes it, if it was not committed
+    end;
+  except
+    Result := False;
+    Log('No transactions here: ' + GetExceptionMessage);
+  end;
+end;
+
+// Whether the copy in {app} is the one that runs: the Steam copy (build-v3.ps1
+// -Steam) has the same mutex and the same exe name, and neither an update nor an
+// uninstall here is to close it. Only one copy runs at a time, and Windows lets
+// nobody write to the exe of a running one.
+function OwnCopyRuns(): Boolean;
+var
+  Exe: String;
+begin
+  Result := False;
+  Exe := ExpandConstant('{app}\{#MyAppExeName}');
+  if FileExists(Exe) then
+  try
+    TFileStream.Create(Exe, fmOpenReadWrite or fmShareDenyNone).Free;
+  except
+    Result := True;
+  end;
+end;
+
+// The new game takes over from the old. Until here nothing of the old one has
+// been touched.
+procedure ReplaceOld();
+var
+  FindRec: TFindRec;
+  Names: TArrayOfString;
+  Tries, N: Integer;
+  Done: Boolean;
+begin
   N := 0;
-  if FindFirst(ExpandConstant('{app}\*'), FindRec) then
+  if FindFirst(ExpandConstant('{app}\new\*'), FindRec) then
   try
     repeat
-      if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0) and (Pos('unins', Lowercase(FindRec.Name)) <> 1) then
+      if FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0 then
       begin
         SetArrayLength(Names, N + 1);
         Names[N] := FindRec.Name;
@@ -213,30 +322,55 @@ begin
   finally
     FindClose(FindRec);
   end;
-  DelTree(BackupDir(), True, True, True);
-  ForceDirectories(BackupDir());
-  for I := 0 to N - 1 do
+  for N := 0 to GetArrayLength(Names) - 1 do
+    ToDisk(ExpandConstant('{app}\new\') + Names[N]);
+  // Tried for a while: a virus scanner may hold a file for a moment, and the
+  // old game can be started until it is replaced. One that is just starting has
+  // no mutex yet and cannot be closed, only waited for. What still runs after
+  // ten seconds is the game of another user who is signed in: its files step
+  // aside. The last tries go one by one, for a Windows or a disk that has no
+  // transactions.
+  Done := False;
+  Tries := 0;
+  while not Done do
   begin
-    if not RenameFile(ExpandConstant('{app}\') + Names[I], BackupDir() + '\' + Names[I]) then
-    begin
-      Result := 'Could not move ' + Names[I] + ' aside to update it.';
-      Log(Result);
-      PutBack();
-      Exit;
-    end;
-    SetArrayLength(Moved, GetArrayLength(Moved) + 1);
-    Moved[GetArrayLength(Moved) - 1] := Names[I];
+    Tries := Tries + 1;
+    if Tries > 30 then
+      RaiseException('Could not put the new version in place.');
+    if Tries > 1 then
+      Sleep(500);
+    if OwnCopyRuns() then
+      CloseRunning('CritterOverlay.v3', 'Critter Overlay', 5000);
+    Done := Swap(Names, Tries <= 25, Tries > 20);
+  end;
+  RemoveDir(ExpandConstant('{app}\new'));
+  // One that still runs stays, and goes with the next install.
+  DelTree(ExpandConstant('{app}\is-*.old'), False, True, False);
+  // v2.0 was a PyInstaller build: its runtime folder is not part of v3.
+  DelTree(ExpandConstant('{app}\_internal'), True, True, True);
+end;
+
+// Runs when the new files are all in {app}\new.
+procedure TakeOver();
+begin
+  // From here a Cancel would take back only half of it.
+  WizardForm.CancelButton.Enabled := False;
+  try
+    ReplaceOld();
+  except
+    TakeOverError := GetExceptionMessage;
   end;
 end;
 
-procedure CurStepChanged(CurStep: TSetupStep);
+// Inno goes on after an error in an AfterInstall (and in a Check), and would
+// call the install done. An error in the source of a [Files] line ends it: Inno
+// takes back what it has done and says that it failed. Inno also asks for the
+// source before it installs, so this only passes on what TakeOver ran into.
+function TookOver(Param: String): String;
 begin
-  if CurStep = ssDone then
-  begin
-    Finished := True;
-    if Updating then
-      DelTree(BackupDir(), True, True, True);
-  end;
+  if TakeOverError <> '' then
+    RaiseException(TakeOverError);
+  Result := ExpandConstant('{tmp}\none');
 end;
 
 procedure DeinitializeSetup();
@@ -244,11 +378,6 @@ var
   Path: String;
   Code: Integer;
 begin
-  if Updating and not Finished and (GetArrayLength(Moved) > 0) then
-  begin
-    Log('The update did not finish: putting the old files back.');
-    PutBack();
-  end;
   // Start the app again, updated or not, so nobody is left without critters.
   Path := ExpandConstant('{param:RELAUNCH|}');
   if (Path <> '') and FileExists(Path) then
@@ -265,22 +394,6 @@ end;
 function SteamPlaysHere(): Boolean;
 begin
   Result := FileExists(ExpandConstant('{userappdata}\Critter Overlay\steam-copy.txt'));
-end;
-
-// Whether the copy being uninstalled is the one that runs. Only one copy does
-// at a time, and Windows lets nobody write to the exe of a running one.
-function OwnCopyRuns(): Boolean;
-var
-  Exe: String;
-begin
-  Result := False;
-  Exe := ExpandConstant('{app}\{#MyAppExeName}');
-  if FileExists(Exe) then
-  try
-    TFileStream.Create(Exe, fmOpenReadWrite or fmShareDenyNone).Free;
-  except
-    Result := True;
-  end;
 end;
 
 // The question doesn't name Steam: whoever sees it has no copy from there.

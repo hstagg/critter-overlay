@@ -86,6 +86,8 @@ if (-not $latin.GetString([IO.File]::ReadAllBytes($dll)).Contains($mark)) {
 }
 
 Step "[2/4] Godot export"
+# The folder players' saves are in. Tests move theirs (godot\user_folder.gd), and a build must never pick that up.
+if ((Get-Content "$Root\godot\project.godot" -Raw) -notmatch 'custom_user_dir_name="Critter Overlay"\r?\n') { throw "project.godot does not keep saves in the usual folder (custom_user_dir_name)" }
 # The game reads its SVG art as text (it rasterises at its own scale), so the
 # export must carry the files themselves, not Godot's imported textures.
 # Written byte for byte as committed (LF, as Godot writes them), so a build
@@ -121,7 +123,7 @@ if ($Steam) {
     if ($odd) { throw "build-steam holds the wrong files: $($odd -join ', ')" }
     # The Admin page's two scripts, as the export names them (as release.ps1 checks the player exe).
     $exe = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$out\CritterOverlay.exe"))
-    $found = @("admin.gdc", "admin_page.gdc", "res://admin.gd", "res://gui/admin_page.gd", "gui/book_cards", "gui/book_ticks", "critters/drawn", "_drawn.gd", "art/drawn/", "critters/kit/fixtures.gd") | Where-Object { $exe.Contains($_) }
+    $found = @("admin.gdc", "admin_page.gdc", "res://admin.gd", "res://gui/admin_page.gd", "critters/drawn", "_drawn.gd", "art/drawn/", "critters/kit/fixtures.gd") | Where-Object { $exe.Contains($_) }
     if ($found) { throw "The Steam exe carries the Admin page ($($found -join ', ')). Check the 'Windows Steam' export preset's exclude filter." }
     $stamped = (Get-Item "$out\CritterOverlay.exe").VersionInfo.ProductVersion
     if ($stamped -ne "$Version.0") { throw "The Steam exe is stamped '$stamped', not $Version.0." }

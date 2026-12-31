@@ -16,6 +16,8 @@
 ## goes, and it starts (take_over).
 extends RefCounted
 
+const UserFolder := preload("res://user_folder.gd")   # keeps tests and tools out of the player's folder
+
 const NOTE := "user://second-launch"
 const LOG := "godot.log"                     # the log's name (project.godot)
 const RUN_LINE := "START Critter Overlay"    # main.gd prints it once it is the only copy

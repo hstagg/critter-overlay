@@ -658,21 +658,6 @@ func window_churn(rounds := 10) -> void:
 				p.made, p.reused, p.spare.size(), tp.made, tp.reused, p.made + tp.made - made_before]))
 
 
-# The Behaviour Book's layouts, to try one beside another. The player
-# build carries only the one settings_pages.gd starts with.
-const BOOK_LAYOUTS := [["Album", "res://gui/book_album.gd"], ["Open book", "res://gui/book_page.gd"], ["Picture cards", "res://gui/book_cards.gd"], ["Tick list", "res://gui/book_ticks.gd"]]
-
-
-func book_layout() -> int:
-	var now: String = main.settings_win.pages.book.get_script().resource_path
-	return maxi(BOOK_LAYOUTS.map(func(l): return l[1]).find(now), 0)
-
-
-func set_book_layout(i: int) -> void:
-	main.settings_win.pages.book = load(BOOK_LAYOUTS[i][1]).new(main.settings_win)
-	main.open_settings("book")
-
-
 const BOOK_KEPT := "user://book_before_admin.json"   # the player's own Behaviour Book, before Admin touched it
 
 
@@ -1357,6 +1342,9 @@ func lock(which: String) -> void:
 		# As the first time the full edition unlocks; edition.json is left as it is.
 		main.send_dragon()
 		return
+	if which == "dragon_weekly":
+		main.send_dragon(false)
+		return
 	if which in ["collection", "kind", "shop"]:
 		# No real kind or item is full-only until the dragon: mark the
 		# unicorn and the first Shop item for this session only.
@@ -1856,6 +1844,7 @@ func drawn_sizes() -> Array:
 func set_drawn(on: bool) -> void:
 	drawn_on = on
 	_drawn_swap(on)
+	Book.rebuild()                    # a page for every move the new ones have and today's have not
 	_save_drawn()
 
 
@@ -1994,6 +1983,11 @@ func run_drawn(what: String) -> void:
 			play_drawn(drawn_moves() if arg == "" else [arg])
 		"perks":
 			play_drawn(["dance", "fly", "celebrate"])
+		"water":
+			if not "otter" in drawn_kinds() or not _drawn().about(drawn_shape("otter")).clips.has("dive"):
+				main.toasts.show_note(Icons.berry(40), "Admin", "New critters", "The otter's pool and nest are not in this build.")
+				return
+			play_drawn(["dive", "nest"])
 		"beside":
 			beside(arg)
 		"scene":

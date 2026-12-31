@@ -65,8 +65,13 @@
 #           version marks the PC a Founder (edition.json) and holds nothing
 #           back: started with --edition-probe, the Studio opens and a 4th
 #           homemade critter is kept (and removed again)
-#   dragon  that Founder is owed the dragon's one thank-you visit: with
-#           somebody at the PC it comes, and edition.json says it has
+#   dragon  a Founder is owed the dragon's one thank-you visit: with
+#           somebody at the PC it comes, edition.json says it has, and it
+#           stays away at the next start. From 3.6.0 on two players are
+#           looked at: one updating from 3.6.0, who gets one visit from the
+#           two versions together, never a second; and one coming straight
+#           from before 3.6 (the same saves, no edition.json), whom this
+#           version has to make a Founder and send the dragon to itself
 #   remove  uninstalled, keeping the data, while the app runs with its crash
 #           report up: it saves and quits before it goes. The report takes
 #           the uninstaller's first request to close (installer-v3.iss
@@ -184,8 +189,10 @@ function Stop-App {
 function Clear-Desk {
     # Nothing else on the screen for the rows that watch it. This console's own
     # shadow, fading as the game came in front of it, was taken for a blank
-    # window (2,156 pixels, 2026-12-28), and a console that comes back to the
-    # front as Settings is minimised lies over the tour.
+    # window (2,156 pixels on 2026-12-28; 3,624 on 2026-12-31, by an amount in
+    # proportion to the wallpaper, where a blank window adds one flat colour),
+    # and a console that comes back to the front as Settings is minimised lies
+    # over the tour.
     (New-Object -ComObject Shell.Application).MinimizeAll()
     Start-Sleep 2
 }
@@ -407,17 +414,17 @@ public class CritterScreen {
   // same amount but over one colour.) Every second pixel each way is looked
   // at. Returns "captures pixels red green blue second left top width height"
   // for the worst capture, the last four being the box round what changed. A
-  // capture with enough of it to fail the row is saved as `picture`.
+  // capture with enough of it to fail the row is saved as `picture`, and the
+  // first capture beside it as "...-before.png".
   public static string Flat(double seconds, string picture) {
     var b = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
     int w = b.Width, h = b.Height;
     var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
     var g = Graphics.FromImage(bmp);
     var buf = new byte[w * h * 4]; byte[] first = null;
-    var counts = new Dictionary<int, int>();
-    var behind = new HashSet<int>();
     var sw = System.Diagnostics.Stopwatch.StartNew();
-    int n = 0, worst = 0, worstKey = 0; double worstAt = 0, last = 0; Gap = 0; string where = "0 0 0 0";
+    int n = 0; double worstAt = 0, last = 0; Gap = 0; Shadow = 0;
+    var worst = new int[8];
     while (sw.Elapsed.TotalSeconds < seconds) {
       double t = sw.Elapsed.TotalSeconds;
       Gap = Math.Max(Gap, t - last); last = t;
@@ -427,38 +434,77 @@ public class CritterScreen {
       bmp.UnlockBits(d);
       n++;
       if (first == null) { first = (byte[])buf.Clone(); continue; }
-      counts.Clear();
-      int top = 0, topKey = 0;
-      for (int y = 0; y < h; y += 2) {
-        int o = y * w * 4;
-        for (int x = 0; x < w; x += 2, o += 8) {
-          int db = buf[o] - first[o], dg = buf[o + 1] - first[o + 1], dr = buf[o + 2] - first[o + 2];
-          if (Math.Abs(db) < 8 && Math.Abs(dg) < 8 && Math.Abs(dr) < 8) continue;   // too little to see
-          int key = ((dr + 255) << 18) | ((dg + 255) << 9) | (db + 255);
-          int c; counts.TryGetValue(key, out c); c++; counts[key] = c;
-          if (c > top) { top = c; topKey = key; }
-        }
+      var patch = Patch(first, buf, w, h, worst[0]);
+      if (patch == null) continue;
+      worst = patch; worstAt = t;
+      if (worst[0] < 2000) continue;
+      bmp.Save(picture, ImageFormat.Png);
+      using (var before = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
+        d = before.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+        Marshal.Copy(first, 0, d.Scan0, first.Length);
+        before.UnlockBits(d);
+        before.Save(picture.Replace(".png", "-before.png"), ImageFormat.Png);
       }
-      if (top * 4 <= worst) continue;
+    }
+    Gap = Math.Max(Gap, sw.Elapsed.TotalSeconds - last);
+    return String.Format("{0} {1} {2} {3} {4} {5:0.0} {6} {7} {8} {9}", n, worst[0], worst[1], worst[2], worst[3], worstAt, b.Left + worst[4], b.Top + worst[5], worst[6], worst[7]);
+  }
+
+  // The most pixels of another window's shadow that the last look left out.
+  public static int Shadow;
+
+  // One capture held against the first: the largest patch of more than `over`
+  // pixels changed by one amount, as {pixels, red, green, blue, left, top,
+  // width, height}, or null. Not a patch of shadow: Windows fades the shadow
+  // round a window that loses the focus, and that changes what is behind it in
+  // proportion, thinly all round the window (1% of its box: the 3.6.0 release
+  // was stopped by it twice, 2026-12-31). A blank window adds the same to
+  // whatever is behind it, and fills its box.
+  // A colour that is at its brightest now (255) could go no further, so by how
+  // much it changed is not known: it is CUT, and only the other two count.
+  // Over the blue wallpaper of Windows 10 a blank window was split into so many
+  // amounts of blue that none was seen. Two have to be known.
+  const int CUT = 256;
+  static int Change(byte was, byte now) { return now == 255 ? CUT : now - was; }
+  public static int[] Patch(byte[] first, byte[] buf, int w, int h, int over) {
+    var counts = new Dictionary<int, int>();
+    for (int y = 0; y < h; y += 2) {
+      int o = y * w * 4;
+      for (int x = 0; x < w; x += 2, o += 8) {
+        if (Math.Abs(buf[o] - first[o]) < 8 && Math.Abs(buf[o + 1] - first[o + 1]) < 8 && Math.Abs(buf[o + 2] - first[o + 2]) < 8) continue;   // too little to see
+        int db = Change(first[o], buf[o]), dg = Change(first[o + 1], buf[o + 1]), dr = Change(first[o + 2], buf[o + 2]);
+        if ((db == CUT ? 1 : 0) + (dg == CUT ? 1 : 0) + (dr == CUT ? 1 : 0) > 1) continue;
+        int key = ((dr + 255) << 18) | ((dg + 255) << 9) | (db + 255);
+        int c; counts.TryGetValue(key, out c); counts[key] = c + 1;
+      }
+    }
+    var most = new List<KeyValuePair<int, int>>(counts);
+    most.Sort((p, q) => q.Value.CompareTo(p.Value));
+    var behind = new HashSet<int>();
+    for (int i = 0; i < Math.Min(most.Count, 5); i++) {
+      int pixels = most[i].Value * 4;
+      if (pixels <= over) return null;
+      int r = ((most[i].Key >> 18) & 511) - 255, g = ((most[i].Key >> 9) & 511) - 255, b = (most[i].Key & 511) - 255;
+      int kr = r == CUT ? 0 : 1, kg = g == CUT ? 0 : 1, kb = b == CUT ? 0 : 1;      // known: 1
+      int x0 = w, y0 = h, x1 = 0, y1 = 0; double sr = 0, sg = 0, sb = 0;
       behind.Clear();
-      int x0 = w, y0 = h, x1 = 0, y1 = 0;
       for (int y = 0; y < h; y += 2) {
         int o = y * w * 4;
         for (int x = 0; x < w; x += 2, o += 8) {
-          int db = buf[o] - first[o], dg = buf[o + 1] - first[o + 1], dr = buf[o + 2] - first[o + 2];
-          if ((((dr + 255) << 18) | ((dg + 255) << 9) | (db + 255)) == topKey) {
-            behind.Add(first[o] | (first[o + 1] << 8) | (first[o + 2] << 16));
-            x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y);
-          }
+          if (Change(first[o], buf[o]) != b || Change(first[o + 1], buf[o + 1]) != g || Change(first[o + 2], buf[o + 2]) != r) continue;
+          sb += kb * first[o]; sg += kg * first[o + 1]; sr += kr * first[o + 2];
+          behind.Add(kb * first[o] | (kg * first[o + 1] << 8) | (kr * first[o + 2] << 16));
+          x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y);
         }
       }
       if (behind.Count < 64) continue;
-      worst = top * 4; worstKey = topKey; worstAt = t;
-      if (worst >= 2000) bmp.Save(picture, ImageFormat.Png);
-      where = (b.Left + x0) + " " + (b.Top + y0) + " " + (x1 - x0 + 2) + " " + (y1 - y0 + 2);
+      int bw = x1 - x0 + 2, bh = y1 - y0 + 2, n = most[i].Value;
+      double k = n * (kr * r + kg * g + kb * b) / Math.Max(1.0, sr + sg + sb);      // the share of what is behind it
+      bool inProportion = Math.Abs(kr * r - k * sr / n) < 1 && Math.Abs(kg * g - k * sg / n) < 1 && Math.Abs(kb * b - k * sb / n) < 1;
+      if (inProportion && pixels < 0.05 * bw * bh) { Shadow = Math.Max(Shadow, pixels); continue; }
+      return new int[] { pixels, r, g, b, x0, y0, bw, bh };
     }
-    Gap = Math.Max(Gap, sw.Elapsed.TotalSeconds - last);
-    return String.Format("{0} {1} {2} {3} {4} {5:0.0} {6}", n, worst, ((worstKey >> 18) & 511) - 255, ((worstKey >> 9) & 511) - 255, (worstKey & 511) - 255, worstAt, where);
+    return null;
   }
 
   // The primary screen, captured again and again until `p` exits or `seconds`
@@ -690,17 +736,36 @@ try {
     Say "start" $ok $(if ($ok) { $start } else { "running: $((Running).Count); log: '$start' $err" })
 
     # --- dragon -------------------------------------------------------------
+    $both = ""
+    if ([version]$From -ge [version]"3.6.0") {
+        # Its logs are kept beside the new version's, so both are counted.
+        $null = Wait-Until { [CritterScreen]::Nudge(); $false } 25   # it sets out after ten
+        $visits = @(Select-String -Path "$data\logs\*.log" -SimpleMatch "THANK-YOU DRAGON" -ErrorAction SilentlyContinue).Count
+        $ed = Read-Json "$data\edition.json"
+        if ($visits -ne 1 -or $null -eq $ed -or $ed.dragon_sent -ne $true) { $both = "from $From, wrong: " } else { $both = "from ${From}: " }
+        $both += "$visits visit(s) in all, dragon_sent $(if ($ed) { $ed.dragon_sent } else { 'missing' }); straight from before 3.6: "
+        Stop-App
+        Remove-Item "$data\edition.json", "$data\edition.json.bak", "$data\edition.json.tmp" -ErrorAction SilentlyContinue
+        Start-Process (AppExe)
+        $null = Wait-Until { (Running).Count -eq 1 } 20
+        Start-Sleep -Seconds 3   # its own log, not the last start's
+    }
     # It waits for somebody to be here: the mouse is moved, as a player's is.
     $came = Wait-Until { [CritterScreen]::Nudge(); (Log-Line "THANK-YOU DRAGON") -ne "" } 60
     Start-Sleep -Seconds 2
     $ed = Read-Json "$data\edition.json"
-    Say "dragon" ($came -and $null -ne $ed -and $ed.dragon_sent -eq $true) "the thank-you dragon came: $came; edition.json dragon_sent: $(if ($ed) { $ed.dragon_sent } else { 'missing' })"
+    Stop-App
+    Start-Process (AppExe)
+    $null = Wait-Until { (Running).Count -eq 1 } 20
+    Start-Sleep -Seconds 3
+    $again = Wait-Until { [CritterScreen]::Nudge(); (Log-Line "THANK-YOU DRAGON") -ne "" } 25   # it sets out after ten
+    Say "dragon" ($came -and $null -ne $ed -and $ed.dragon_sent -eq $true -and -not $again -and $both -notlike "*wrong*") "${both}the thank-you dragon came: $came; edition.json dragon_sent: $(if ($ed) { $ed.dragon_sent } else { 'missing' }); came again at the next start: $again"
 
     # --- founder ------------------------------------------------------------
     $ed = Read-Json "$data\edition.json"
     $probe = Probe
-    $ok = $null -ne $ed -and $ed.founder -eq $true -and $probe.Contains("edition=founder studio=opens fourth=kept locks=0")
-    Say "founder" $ok "edition.json founder: $(if ($ed) { $ed.founder } else { 'missing' }); $(if ($probe) { $probe } else { 'no PROBE line in the log' })"
+    $ok = $null -ne $ed -and $ed.founder -eq $true -and $ed.by -eq $Version -and $probe.Contains("edition=founder studio=opens fourth=kept locks=0")
+    Say "founder" $ok "edition.json founder: $(if ($ed) { "$($ed.founder), by $($ed.by)" } else { 'missing' }); $(if ($probe) { $probe } else { 'no PROBE line in the log' })"
 
     # --- second -------------------------------------------------------------
     # Settings is 1100 wide at 100%, and no narrower than 600 on a small
@@ -814,9 +879,9 @@ try {
     # --- arrive -------------------------------------------------------------
     Stop-App
     Clear-Desk
-    $arrived = 0; $got = @(); $took = @(); $gap = 0.0; $worst = 0; $worstIs = ""
+    $arrived = 0; $got = @(); $took = @(); $gap = 0.0; $worst = 0; $worstIs = ""; $shadow = 0
     foreach ($i in 1, 2) {
-        Remove-Item "$Kit\arrive-$i.png", "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
+        Remove-Item "$Kit\arrive-$i.png", "$Kit\arrive-$i-before.png", "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
         '{"system": {"onboarded": true, "updates": "off"}, "sound": {"pops": false, "volume": 0}}' | Out-File "$Kit\arrive-settings.json" -Encoding ascii
         $flags = @("--", "--species=kitten", "--kittens=4", "--tier=rare", "--seconds=9", "--settings=$Kit\arrive-settings.json", "--save=$Kit\arrive-economy.json")
         if ($i -eq 2) { $flags += "--open=home" }   # Settings opens as they arrive
@@ -825,18 +890,18 @@ try {
         $null = $p.Handle
         $sw = [Diagnostics.Stopwatch]::StartNew()
         $f = [CritterScreen]::Flat(8.0, "$Kit\arrive-$i.png") -split " "
-        $got += [int]$f[0]; $took += $sw.Elapsed.TotalSeconds; $gap = [math]::Max($gap, [CritterScreen]::Gap)
+        $got += [int]$f[0]; $took += $sw.Elapsed.TotalSeconds; $gap = [math]::Max($gap, [CritterScreen]::Gap); $shadow = [math]::Max($shadow, [CritterScreen]::Shadow)
         if (-not $p.WaitForExit(20000)) { $p.Kill() }
         Stop-App
         $arrived += @(Get-Content "$Kit\arrive.log" -ErrorAction SilentlyContinue | Where-Object { $_ -match "^SIGHTING kitten rare" }).Count
-        if ([int]$f[1] -gt $worst) { $worst = [int]$f[1]; $worstIs = "$($f[1]) pixels changed by ($($f[2]), $($f[3]), $($f[4])) at $($f[5]) s of start $i, $([math]::Round(100 * $f[1] / ([int]$f[8] * [int]$f[9])))% of a box $($f[8])x$($f[9]) at $($f[6]),$($f[7])$(if ([int]$f[1] -ge 2000) { "; the picture is $Kit\arrive-$i.png" })" }
+        if ([int]$f[1] -gt $worst) { $worst = [int]$f[1]; $worstIs = "$($f[1]) pixels changed by ($($f[2]), $($f[3]), $($f[4])) at $($f[5]) s of start $i, $([math]::Round(100 * $f[1] / ([int]$f[8] * [int]$f[9])))% of a box $($f[8])x$($f[9]) at $($f[6]),$($f[7])$(if ([int]$f[1] -ge 2000) { "; the picture is $Kit\arrive-$i.png, and arrive-$i-before.png what it was held against" })" }
     }
     # 2,000 pixels is a square 45 across. A blank critter window is 57,600, and the
     # blank square the app used to flash in the screen's corner at start-up 4,096.
     $captures = ($got | Measure-Object -Sum).Sum
     $few = Too-Few $got $took
     $ok = $arrived -eq 8 -and $few -eq "" -and $worst -lt 2000
-    Say "arrive" $ok "$arrived of 8 critters arrived in two starts (Settings opening in the second), $captures captures of the screen (at most $([math]::Round($gap, 1)) s apart); $(if ($worst -lt 2000) { 'no window showed blank' } else { 'part of the screen changed by one flat amount, as a window showing blank does: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 2000) { ' (the largest flat change: ' + $worstIs + ')' })$few"
+    Say "arrive" $ok "$arrived of 8 critters arrived in two starts (Settings opening in the second), $captures captures of the screen (at most $([math]::Round($gap, 1)) s apart); $(if ($worst -lt 2000) { 'no window showed blank' } else { 'part of the screen changed by one flat amount, as a window showing blank does: ' + $worstIs })$(if ($worst -gt 0 -and $worst -lt 2000) { ' (the largest flat change: ' + $worstIs + ')' })$(if ($shadow -ge 2000) { "; another window's shadow faded, $shadow pixels, not counted" })$few"
 
     # --- restore ------------------------------------------------------------
     Stop-App
