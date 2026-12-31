@@ -11,7 +11,7 @@ import numpy as np
 import kit as K
 
 PARTS = (('head', 1.4), ('hip', 1.2), ('chest', 1.0), ('fl', 0.5), ('fr', 0.5), ('bl', 0.5), ('br', 0.5))     # what the eye follows, by how much
-TURNS = (('yaw', 0.9), ('hyaw', 0.7), ('hpitch', 0.6), ('hroll', 0.6), ('hip_p', 0.4), ('chest_p', 0.4))      # a degree of these, in units
+TURNS = (('yaw', 0.9), ('hyaw', 0.7), ('hpitch', 0.6), ('hroll', 0.6), ('hip_p', 0.4), ('chest_p', 0.4), ('mouth', 130.0))      # a degree of these, in units; a yawn is as much to look at as a step
 
 
 def went(pose, T, fps=60):
