@@ -426,7 +426,7 @@ On a PC with both copies:
 | `startup` | Where the start-with-Windows entry points afterwards (information only) | The Steam copy |
 | `both` | With the itch copy running, starting the Steam copy makes the itch copy save and quit, and the Steam copy starts on its saves. An itch copy started beside the Steam copy leaves, and Settings opens in the Steam copy | (to come) |
 | `back` | The itch copy again, on the same saves | Pass |
-| `left` | This version's itch copy is uninstalled while the Steam copy runs: it says the data stays, and every file does; the Steam copy goes on running, keeps its start-up entry and starts again on the same saves | (to come) |
+| `left` | The itch copy is updated to this version and then uninstalled, both while the Steam copy runs: it says the data stays, and every file does; the Steam copy goes on running, keeps its start-up entry and starts again on the same saves | (to come) |
 | `own` | With no Steam copy, it asks, and names Steam; at No, the itch copy closes by itself, its entry goes and every file stays | (to come) |
 | `scripts` | No script error in the Steam folder's own files, run by an engine that reports them (added 28 December) | Pass |
 | `tour` | The settings tour on the Steam copy, with pictures | Pass: 21 windows on the screen as drawn |
