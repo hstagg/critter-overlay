@@ -305,9 +305,12 @@ public class SteamWin {
         n.cbSize = (uint)Marshal.SizeOf(typeof(NOTIFYICONIDENTIFIER));
         n.hWnd = h; n.uID = id;
         RECT r;
-        if (Shell_NotifyIconGetRect(ref n, out r) == 0) {
+        // 1 is a yes too: there, but behind the arrow, with the hidden icons.
+        // Windows 10 puts it there from the second start on (2026-12-31).
+        int answer = Shell_NotifyIconGetRect(ref n, out r);
+        if (answer == 0 || answer == 1) {
           count++;
-          if (first == "") first = String.Format("(icon {0} at {1},{2}, {3}x{4})", id, r.L, r.T, r.R - r.L, r.B - r.T);
+          if (first == "") first = String.Format("(icon {0} at {1},{2}, {3}x{4}{5})", id, r.L, r.T, r.R - r.L, r.B - r.T, answer == 1 ? ", with the hidden icons" : "");
         }
       }
       return true;
