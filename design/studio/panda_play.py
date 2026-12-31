@@ -12,8 +12,10 @@ from scene_parts import faced
 from panda_clips import BACK, EARS, G, POSES, SPECIES, TAU, breathe, but, mirror, pair, rest, seat, shaking
 from panda_model import LOOKS, SIT, STAND, model
 from panda_poses import AIR, HELD, WALL
+from pu_flow import flow
+from transition import steady
 
-USES = ('panda_model', 'panda_poses', 'panda_clips', 'panda_play', 'kit_act', 'scene_parts')
+USES = ('panda_model', 'panda_poses', 'panda_clips', 'panda_play', 'kit_act', 'scene_parts', 'pu_flow', 'transition')
 CLIPS = {}
 
 
@@ -57,7 +59,7 @@ clip('put-down', seat([
     (0, HELD), (0.12, but(SIT, y=5.0, hip=(0, 48, -8), hip_p=74.0, chest=(0, 99, -1), chest_p=86.0, broad=1.26, head=(0, 141, 14), hpitch=3.0, look=(0.0, -3.0), **ARMS(60, 78, 26, -40, 10), **SOLES(38, 6, 34, 40))),      # it reaches for the floor
     (0.24, but(SIT, y=0.0, hip=(0, 38, -14), hip_p=56.0, chest=(0, 80, 3), chest_p=75.0, broad=1.58, fat=1.05, head=(0, 121, 24), hpitch=-1.0, lid_l=1.0, lid_r=1.0, **ARMS(58, 72, 32, -30, 10), **SOLES(47, 18, 45, 88))),
     (0.31, dict(head=(0, 114, 27), hpitch=-7.0, ear_l=10.0, ear_r=10.0, **ARMS(50, 48, 40, -50))),
-    (0.54, but(SIT, hip=(0, 48, -14), chest=(0, 99, -2), broad=1.36, head=(0, 143, 13), hpitch=11.0, ear_l=-6.0, ear_r=-6.0)), (0.86, SIT)]), 0.86, 'held', 'sit', fps=15, fast=[(0, 0.6)])
+    (0.54, but(SIT, hip=(0, 48, -14), chest=(0, 99, -2), broad=1.36, head=(0, 143, 13), hpitch=11.0, ear_l=-6.0, ear_r=-6.0)), (0.86, SIT)]), 0.86, 'held', 'sit', fps=30)
 
 
 def wobbling(t, T=0.64):
@@ -73,7 +75,7 @@ clip('land', seat([
     (0.10, but(SIT, yaw=12.0, hip=(0, 38, -14), hip_p=56.0, chest=(0, 74, 1), chest_p=80.0, head=(0, 107, 26), hpitch=-7.0, wide=1.1, broad=1.52, fat=1.05, mouth=0.2, grin=0.0, ear_l=-6.0, ear_r=-6.0, **ARMS(60, 82, 32, -20, 10), **SOLES(48, 18, 46, 74, 16))),
     (0.17, but(SIT, yaw=6.0, hip=(0, 36, -14), hip_p=53.0, chest=(0, 72, 4), chest_p=71.0, head=(0, 102, 30), hpitch=-9.0, broad=1.66, fat=1.07, cheek=0.5, lid_l=1.0, lid_r=1.0, ear_l=14.0, ear_r=14.0, **ARMS(58, 46, 40, -30), **SOLES(50, 20, 48, 92, 16))), (0.24, {}),
     (0.50, but(SIT, hip=(0, 50, -14), chest=(0, 104, -3), chest_p=88.0, head=(0, 149, 11), hpitch=13.0, broad=1.32, fat=1.02, wide=1.1, **ARMS(66, 108, 26, 10, 10), **UP)),
-    (0.72, but(SIT, hip=(0, 45, -14), chest=(0, 93, -4), chest_p=88.0, lean=5.0, head=(4, 135, 12), hroll=7.0, fr=(-66, 48, 26), fr_p=-40.0, fr_w=10.0, wide=1.06)), (0.86, dict(fr=(-58, 46, 40), fr_p=-56.0)), (1.04, SIT)]), 1.04, 'air', 'sit', fps=15, fast=[(0, 0.8)])
+    (0.72, but(SIT, hip=(0, 45, -14), chest=(0, 93, -4), chest_p=88.0, lean=5.0, head=(4, 135, 12), hroll=7.0, fr=(-66, 48, 26), fr_p=-40.0, fr_w=10.0, wide=1.06)), (0.86, dict(fr=(-58, 46, 40), fr_p=-56.0)), (1.04, SIT)]), 1.04, 'air', 'sit', fps=30)
 
 
 def reeling(t):
@@ -197,7 +199,7 @@ clip('tickle-in', seat([
 clip('tickle', rest(BACKED, giggle), 1.2, 'tickled', 'tickled', loop=True, fps=30)
 clip('tickle-out', seat([
     (0, POSES['tickled']), (0.22, dict(mouth=0.2, lid_l=0.9, lid_r=0.9, **ARMS(52, 84, 20, -30), **SOLES(48, 52, 62, 100, 18))), (0.36, dict(hip_p=112.0, **SOLES(44, 72, 52, 110))), (0.62, but(SIT, yaw=6.0, hip_p=60.0, chest=(0, 90, 8), chest_p=72.0, head=(0, 129, 28), hpitch=0.0, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.35)),
-    (0.80, but(SIT, chest=(0, 97, -2), head=(0, 141, 14), happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.1)), (0.94, dict(mouth=0.25, chest=(0, 94, 0), head=(0, 137, 17))), (1.15, SIT)]), 1.15, 'tickled', 'sit', fps=15)
+    (0.80, but(SIT, chest=(0, 97, -2), head=(0, 141, 14), happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.1)), (0.94, dict(mouth=0.25, chest=(0, 94, 0), head=(0, 137, 17))), (1.15, SIT)]), 1.15, 'tickled', 'sit', fps=30)
 
 # --- dancing (the disco headphones): a beat is half a second; its weight falls ON the beat ----------------------------------------------------------------------------------
 GROOVE = dict(SIT, happy=1.0, lid_l=1.0, lid_r=1.0, mouth=0.15, elbow=(1.0, -0.5, 0.2), **ARMS(48, 78, 44, 0))
@@ -257,3 +259,8 @@ clip('fly-out', seat([
     (0.86, but(SIT, yaw=10.0, broad=1.30, chest=(0, 100, -2), head=(0, 142, 14), hpitch=0.0, wide=1.12, mouth=0.2, **ARMS(70, 92, 20, 0, 60), **UP)), (0.94, dict(but(SIT, yaw=6.0), **{**HIT, 'hip': (0, 41, -14), 'chest': (0, 82, 3), 'head': (0, 121, 24), 'broad': 1.52, 'hpitch': -4.0}, **ARMS(62, 60, 30, -20, 20), lid_l=1.0, lid_r=1.0)),
     (1.14, but(SIT, **BOUNCE)), (1.5, SIT)], over=lambda t: (lambda k: dict(fl=(-4 * k, 26 * k, 0), fr=(4 * k, 26 * k, 0), fl_p=-10 * k, fr_p=-10 * k))(_flap(t) * hold(t, 0.22, 0.9, 0.2, 0.1))),
      1.5, 'soar', 'sit', fps=30, path=lambda t: (0, -HIGH * min(1.0, t / 0.87) ** 1.8))
+
+# The ways in and out: its body stays as big as it is, whatever lands on it (see the end of the pose changes in panda_clips.py).
+CLIPS['put-down'].pose = flow(CLIPS['put-down'].pose, CLIPS['put-down'].T, 0.5)
+for nm in ('pickup', 'put-down', 'land', 'tickle-in', 'tickle-out', 'fly-in', 'fly-out'):
+    CLIPS[nm].pose = steady(model, CLIPS[nm].pose, CLIPS[nm].T)
