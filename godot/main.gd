@@ -566,6 +566,7 @@ func _ready() -> void:
 				native.set_hotkey(1, int(sk.mods), int(sk.vk)))
 		native.hide_from_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, 0))
 		presence.native = native
+		WinPool.native = native
 		if real_run:
 			_heal_startup()
 
