@@ -112,6 +112,11 @@ func _init() -> void:
 	check(Book.tier_of(Book.best_points(Book.page("pair:sniff"))) == "mythic", "two visitors sniffing would be Mythic")
 	check(Book.tier_of(Book.best_points(Book.page("pair:near_miss"))) == "legendary", "an Epic kitten and an Epic rabbit: Legendary")
 
+	# What the free edition is asked to fill it can, up to each page's best stamp.
+	for p in Book.pages().filter(func(q): return not Book.locked(q, false)):
+		var free: Dictionary = p.merged({"who": p.who.map(func(side): return Species.meetable(side, false))}, true)
+		check(free.who.all(func(side): return not side.is_empty()) and Book.best_points(free) == Book.best_points(p), "%s: free can have all its stamps" % p.id)
+
 	# Locks: a page that needs a full-only kind, in the free edition.
 	Species.marked["unicorn"] = true
 	Book.rebuild()
@@ -135,12 +140,13 @@ func _init() -> void:
 		check(Book.next_stamp(p, Book.best_points(p)) == "", "%s: nothing past its best" % p.id)
 
 	# Finding pages: every filter alone and together, in the book's order.
-	var got := {"pair:near_miss": {"best": 1, "new": true}, "move:nap": {"best": 0, "new": false}}
+	var got := {"pair:near_miss": {"best": 1, "cast": ["kitten:rare", "rabbit:common"], "new": true}, "move:nap": {"best": 0, "new": false}}
 	check(Book.find(got).size() == Book.pages().size(), "no filter: the whole book")
 	check(Book.find(got, {"seen": "seen"}).size() == 2 and Book.find(got, {"seen": "not"}).size() == Book.pages().size() - 2, "seen, and not")
 	check(Book.find(got, {"seen": "new"}).map(func(p): return p.id) == ["pair:near_miss"], "new")
 	check(Book.find(got, {"stamp": "rare"}).map(func(p): return p.id) == ["pair:near_miss"], "by stamp")
 	check(Book.find(got, {"critter": "rabbit", "chapter": "friends", "seen": "seen"}).size() == 1, "together")
+	check(Book.find(got, {"critter": "kitten", "seen": "seen"}).size() == 1 and "move:nap" in Book.find(got, {"critter": "kitten", "seen": "not"}).map(func(p): return p.id), "seen, of one critter's, is what it did itself")
 	check(Book.find(got, {"words": " KITTEN tussle"}).size() == 1, "by words, any case")
 
 	print("book_test: %d checks, %d failed" % [checks, fails])

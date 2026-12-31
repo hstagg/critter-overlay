@@ -49,6 +49,7 @@ const HOLD_FRAMES := 3         # frames drawn off the screen before a window is 
 # last picture (or nothing, which Windows shows as a white box) for a frame
 # or two (the toast and arrival flash). Static, so park() can let one go.
 static var held := {}
+static var native: RefCounted     # main.gd: the native layer, when built
 static var test_frames := -1   # the tests count their own frames (a lambda in a static crashed at exit)
 
 
@@ -102,6 +103,11 @@ static func show_away(win: Window) -> void:
 	win.position = AWAY
 	win.show()
 	win.position = AWAY   # Godot placed it on a screen; this moves the real window
+	# No taskbar button, ever. A window that never takes the focus has none
+	# as it is made, but a taskbar that has just started (Explorer ended)
+	# counts it with the rest and shows the kitten (test VM, 2026-12-28).
+	if native != null:
+		native.hide_from_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, win.get_window_id()))
 	win.size = want
 
 

@@ -58,7 +58,9 @@ installer: the previous release, with a player's settings and save, updates
 itself to the new one from a local release feed; the new version starts,
 refuses a second copy (and opens Settings in the first), quits when asked and keeps its saves; the settings
 tour finds every window on the screen as drawn; no script error in its files
-(below); uninstalled while it runs, it saves first; and a fresh install starts.
+(below); uninstalled while it runs, it saves first; a fresh install starts; and
+the tray icon comes back when Explorer has ended and started again, and Show
+desktop then leaves the critters whole.
 Each row is PASS or FAIL in `C:\soak\release-check\results.txt`.
 
 To run it by hand against an installer copied to `C:\soak\release-check`:
@@ -68,7 +70,24 @@ C:\critter-overlay\tools\soak\vm\vm-run.ps1 -Name release-check -TimeoutMin 30 -
 ```
 
 It uninstalls the app and wipes its data on the machine it runs on, so it
-refuses any account but the VM's `tester`.
+refuses any account but the VM's `tester` (and GitHub's own machines, below).
+
+The same check runs without the VM, on two of GitHub's Windows machines at
+once: the Windows 10 generation, which the VM cannot show, and the Windows 11
+one. It builds the player installer from the commit itself, so nothing is
+copied:
+
+```powershell
+git push origin HEAD:refs/heads/release-check/some-name
+gh run watch
+git push origin --delete release-check/some-name
+```
+
+About twenty minutes, or twelve for a second push to the same branch, which
+finds its downloads and native layer kept. The results and pictures are on the
+run's page. `.github/workflows/release-check.yml` says what it leaves out (the
+`code` row; `release.ps1` still asks the VM) and which fault of the Windows 10
+generation is known, and only a warning.
 
 `tour.ps1` runs the settings tour alone, from source or on an exported
 build.
@@ -78,8 +97,8 @@ build.
 `steam_check.ps1` runs the Steam folder build (`.\build-v3.ps1 -Steam`) as
 Steam would start it, beside an installed itch copy. Its rows are listed at
 the top of the script; `docs/steam-build-plan.md` says what they are for. Put
-the folder (as `steam\`), the previous release's installer and the script in a
-folder of their own on the VM, then:
+the folder (as `steam\`), the previous release's installer, the script and
+`reporting_copy.ps1` in a folder of their own on the VM, then:
 
 ```powershell
 C:\critter-overlay\tools\soak\vm\vm-run.ps1 -Name steam-check -TimeoutMin 40 -Command 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\soak\steam-check\steam_check.ps1 -Version 3.5.0 -From 3.5.0 -Tour'

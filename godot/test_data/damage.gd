@@ -1,9 +1,9 @@
 extends RefCounted
 ## For the damaged-file tests: a good save, damaged in every way one value can
 ## be (each value in turn made each wrong kind of thing, or left out), and
-## what Godot reports while the game reads and uses it. In a player build an
-## error ends the function it is in without a word, so what matters is that
-## there is none.
+## what Godot reports while the game reads and uses it. A player's build says
+## nothing of an error and usually goes on to the next line with nothing in
+## hand, so what matters is that there is none.
 
 const WRONG := {"null": null, "true": true, "text": "abc", "no text": "", "minus": -7, "huge": 1e300, "endless": INF,
 	"list": [], "table": {}, "a list of null": [null], "a list of lists": [[1]],

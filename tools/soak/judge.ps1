@@ -4,6 +4,8 @@
 #   gdi         GDI objects at the end <= 2,000, and flat after hour 1
 #   user        USER objects, threads and child processes flat after hour 1
 #   memory      working set at the end <= hour 1 + 15%
+#   private     the game's own memory flat after hour 1 (Windows trims the
+#               working set, so that can fall while this grows)
 #   windows     every sample: windows <= critters + props + 3 toasts + 8 spare + 3
 #   errors      no script or engine errors, no anomalies, exit code 0, no crash events
 #   pairs       >= 90% of pairs started reach the interaction
@@ -71,6 +73,8 @@ Say "user" ("USER {0}->{1}, threads {2}->{3}, children {4}->{5}" -f $u[0], $u[1]
 $h1 = @($proc | Where-Object { [double]$_.t_s -ge 3600 })[0]
 $ok = $h1 -and [double]$proc[-1].ws_mb -le [double]$h1.ws_mb * 1.15
 Say "memory" ("hour 1 {0} MB, end {1} MB" -f $h1.ws_mb, $proc[-1].ws_mb) "end <= hour 1 + 15%" ([bool]$ok)
+$p = Flat $proc "private_mb" 10
+Say "private" ("hour 1 median {0} MB, last hour median {1} MB" -f $p[0], $p[1]) "flat after hour 1" $p[2]
 
 # Window count
 $over = @($samples | Where-Object { $_.windows -gt $_.critters + $_.props + 3 + 8 + 3 })
