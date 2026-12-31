@@ -228,7 +228,7 @@ begin
   Log('Not flushed, going on: ' + Name);
 end;
 
-function Move(Name: String; Transaction: THandle): Boolean;
+function Move(Name: String; Transaction: THandle; Aside: Boolean): Boolean;
 var
   From, Into: String;
 begin
@@ -237,9 +237,9 @@ begin
   if Transaction <> 0 then
   begin
     Result := MoveFileTransacted(From, Into, 0, 0, 1, Transaction);   // 1: replace
-    // Windows replaces no file of a running program, and the game may be open
-    // for another user who is signed in. It does let the old file step aside.
-    if not Result then
+    // Windows replaces no file of a running program, but it does let the old
+    // file step aside.
+    if Aside and not Result then
       if MoveFileTransacted(Into, GenerateUniqueName(ExpandConstant('{app}'), '.old'), 0, 0, 0, Transaction) then
         Result := MoveFileTransacted(From, Into, 0, 0, 0, Transaction);
   end
@@ -254,7 +254,7 @@ end;
 // even a single file is not safe: Windows first takes the old one's name away
 // and then gives it to the new one, in two writes to the disk (seen on a disk
 // that recorded every write, 2026-12-31).
-function Swap(Names: TArrayOfString; InTransaction: Boolean): Boolean;
+function Swap(Names: TArrayOfString; InTransaction, Aside: Boolean): Boolean;
 var
   T: THandle;
   I: Integer;
@@ -267,8 +267,8 @@ begin
     Result := True;
     for I := 0 to GetArrayLength(Names) - 1 do
       if Result and (CompareText(Names[I], '{#MyAppExeName}') <> 0) and FileExists(ExpandConstant('{app}\new\') + Names[I]) then
-        Result := Move(Names[I], T);
-    Result := Result and Move('{#MyAppExeName}', T);
+        Result := Move(Names[I], T, Aside);
+    Result := Result and Move('{#MyAppExeName}', T, Aside);
     if InTransaction then
     begin
       if Result then
@@ -325,20 +325,23 @@ begin
   for N := 0 to GetArrayLength(Names) - 1 do
     ToDisk(ExpandConstant('{app}\new\') + Names[N]);
   // Tried for a while: a virus scanner may hold a file for a moment, and the
-  // old game can be started until it is replaced. After ten tries one by one,
-  // for a Windows or a disk that has no transactions.
+  // old game can be started until it is replaced. One that is just starting has
+  // no mutex yet and cannot be closed, only waited for. What still runs after
+  // ten seconds is the game of another user who is signed in: its files step
+  // aside. The last tries go one by one, for a Windows or a disk that has no
+  // transactions.
   Done := False;
   Tries := 0;
   while not Done do
   begin
     Tries := Tries + 1;
-    if Tries > 20 then
+    if Tries > 30 then
       RaiseException('Could not put the new version in place.');
     if Tries > 1 then
       Sleep(500);
     if OwnCopyRuns() then
       CloseRunning('CritterOverlay.v3', 'Critter Overlay', 5000);
-    Done := Swap(Names, Tries <= 10);
+    Done := Swap(Names, Tries <= 25, Tries > 20);
   end;
   RemoveDir(ExpandConstant('{app}\new'));
   // One that still runs stays, and goes with the next install.
