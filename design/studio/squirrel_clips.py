@@ -166,7 +166,7 @@ clip('turn', move(0.7, [
     lag=dict(tail_w=0.05, ear_l=0.04, ear_r=0.04), over=blink(0.29, d=0.15), own=dict(fr=[(0.08, 0.40, 0.08)], fl=[(0.10, 0.44, 0.08)])), 0.7, 'stand', 'back')
 
 # --- the nap: its tail is the blanket ---------------------------------------------------------------------------------------------------
-NAP = but(SIT, yaw=58.0, hip=(0, 31, -22), hip_p=-4.0, hip_w=-10.0, chest=(-5, 28, 18), chest_p=-8.0, chest_w=-12.0, belly=6.0, fat=1.05, head=(-10, 77, 40), hyaw=26.0, hpitch=-6.0, hroll=9.0,
+NAP = but(SIT, yaw=58.0, hip=(0, 31, -22), hip_p=-4.0, hip_w=-10.0, chest=(-5, 28, 18), chest_p=-8.0, chest_w=-12.0, belly=6.0, fat=1.03, head=(-10, 77, 40), hyaw=26.0, hpitch=-6.0, hroll=9.0,
           fl=(9, 0, 46), fr=(-16, 0, 42), bl=(20, 0, -6), br=(-22, 0, -4), bl_w=6.0, br_w=12.0, tail=(-8, -2, -4, 0), tail_w=(62, 122, 188, 226), puff=0.68, lid_l=1.0, lid_r=1.0, ear_l=-40.0, ear_r=-40.0, ear_wl=46.0, ear_wr=46.0)
 POSES['nap'] = NAP
 
@@ -410,5 +410,6 @@ clip('acorn-out', nutted(move(1.6, [(0, NUT), (0.12, dict(look=(-5.0, 0.0), wide
                             (0.80, ROOT), (1.10, {}), (1.30, but(SIT, chest=(0, 63, 0), head=(0, 131, 6), hpitch=11.0, look=(0.0, 5.0), tail=(4, 47, 78, 162))), (1.44, {}), (1.6, SIT)],
                       lag=LAG, own=HANDS, over=lambda t: dict(tail=(0, 0, 4 * wave(t, 0.86, 1.16, 2), 9 * wave(t, 0.88, 1.2, 2)))),
                         lambda t: t < 1.08, tail=lambda t: (_ease(t, 0.62, 0.88) * (1 - _ease(t, 1.12, 1.36)), 0.58 * _ease(t, 0.60, 0.84) + 0.42 * min(1, max(0, (t - 0.80) / 0.28)))), 1.6, 'nut', 'sit', note='the acorn is deep in its tail from 1.0')
+ottsq_tools.evened(CLIPS, model)
 ottsq_tools.faces(CLIPS, POSES)
 REACH = ottsq_tools.reaches(CLIPS)

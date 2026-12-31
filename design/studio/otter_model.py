@@ -26,6 +26,8 @@ MOUTH = [[(-6.5, -31.5), (-3.4, -34.6), (0, -35.6), (3.4, -34.6), (6.5, -31.5)]]
 WHISKERS = [[(s * 22, v), (s * 43, w)] for s in (-1, 1) for v, w in ((-21, -17.5), (-25, -25), (-29, -33))]
 FUR, FUR_DK, CREAM, EAR = '#A8744E', '#8F6141', '#F3E1C8', '#F4B3AA'
 
+LITHE = (7.0, 4.0, 3.2)                                                   # let out along the floor it is longer than its pose says: hips back, chest and head on; and as much slimmer
+
 K.size(0.66)                                                              # critter_scale in its script in the game
 STAND = dict(
     yaw=90.0, x=0.0, y=0.0, z=0.0,                                        # facing right
@@ -38,7 +40,7 @@ STAND = dict(
     lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, tight=0.0, brow=0.0, breath=0.0, off=0.0,
 )
 SIT = dict(
-    STAND, yaw=0.0, hip=(0, 47, -6), hip_p=62.0, chest=(0, 77, 0), chest_p=78.0, belly=0.0, head=(0, 141, 6), hyaw=0.0, hpitch=5.0,
+    STAND, yaw=0.0, fat=0.97, hip=(0, 47, -6), hip_p=62.0, chest=(0, 77, 0), chest_p=78.0, belly=0.0, head=(0, 141, 6), hyaw=0.0, hpitch=5.0,
     fl=(13, 60, 48), fr=(-13, 60, 48), bl=(28, 0, 30), br=(-28, 0, 30),
     tail=(-15, -2, 8, 62), tail_w=(46, 78, 96, 100),
 )
@@ -67,17 +69,20 @@ def model(p):
     d = chest - hip
     n = np.linalg.norm(d)
     let = float(np.clip((n - 30) / 46, 0, 1))                              # 0 sitting, 1 stretched along
+    hip, chest, d, n = hip - unit(d) * LITHE[0] * let, chest + unit(d) * LITHE[1] * let, d + unit(d) * (LITHE[0] + LITHE[1]) * let, n + (LITHE[0] + LITHE[1]) * let
+    slim = LITHE[2] * let
+    p = dict(p, head=v3(p['head']) + unit(d) * LITHE[1] * let)
     s.group('torso', k=26)
     Lh, Lc = lean @ rot(p['hip_w'], p['hip_p']), lean @ rot(p['chest_w'], p['chest_p'])
     Rh, Rc = B @ Lh, B @ Lc
-    big = v3(51 - 16 * let, 47 - 13 * let, 45 - 6 * let) * fat
+    big = v3(48.5 - 13.5 * let - slim * 0.5, 45 - 11 * let - slim * 0.5, 44 - 5 * let) * fat
     s.egg('torso', W(hip), big, Rh, rest=((0, 0, -38), (36, 36, 39)), part='hip')
     mid = (hip + chest) / 2 + lean @ v3(0, p['belly'], 0)
     z_ = unit(d)                                                           # the belly's axes: Z along the back, Y out of it
     x_ = unit(np.cross(unit(Lh[:, 1] + Lc[:, 1]), z_))
     Rm = B @ np.stack([x_, np.cross(z_, x_), z_], 1)
-    s.egg('torso', W(mid), v3((46 - 11 * let) * br, (42 - 9 * let) * br, 34 + n * 0.18) * fat, Rm, rest=((0, 0, 0), (35, 35, 40)), part='belly')
-    s.egg('torso', W(chest), v3((37 - 4 * let) * br, (34 - 2 * let) * br, 31 + 2 * let) * fat, Rc, rest=((0, 0, 38), (34, 34, 33)), part='chest')
+    s.egg('torso', W(mid), v3((43.5 - 8.5 * let - slim) * br, (40.5 - 7.5 * let - slim) * br, 34 + n * 0.18) * fat, Rm, rest=((0, 0, 0), (35, 35, 40)), part='belly')
+    s.egg('torso', W(chest), v3((37 - 4 * let - slim * 0.5) * br, (34 - 2 * let - slim * 0.5) * br, 31 + 2 * let) * fat, Rc, rest=((0, 0, 38), (34, 34, 33)), part='chest')
     # --- short legs; the hands are round and small
     up_ = lambda q: q[1] > 22
     flat = max(float(np.clip((abs(p['lean']) - 90) / 40, 0, 1)), let * float(np.clip((hip[1] - 42) / -8, 0, 1)))     # stretched out along the floor, a thigh is all body
@@ -116,6 +121,7 @@ def model(p):
                 s.marks.append((a, 2.0, None, 0.6))
     # --- the tail: thick where it leaves the back, one line running into it
     q = hip + lean @ rot(p['hip_w'], min(p['hip_p'], 40 + 50 * abs(math.sin(math.radians(p['lean']))))) @ v3(0, 2 - 14 * (1 - let), -30 - 4 * let)
+    q[1] = max(q[1], TAIL_R[1] - 1 - (3 * p['y'] + p['off']))              # never so low that its first joint has to climb to the floor
     s.group('tail', k=1.5, into='torso', kin=30, root=W(q), reach=46)
     bones = [W(q)]
     for i, (e, a) in enumerate(zip(along(p['tail'], 8), along(p['tail_w'], 8))):

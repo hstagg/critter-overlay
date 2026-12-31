@@ -193,7 +193,7 @@ class Scene:
 
     def limb(self, g, a, b, ra, rb, flat=1.0, near=(0, 0, 1), rest=None, part=None, fluff=None):
         """A round limb from a to b. flat < 1 thins it along `near` (an ear). rest = (start, length): markings read its
-        length along rest y from `start`, and round it in x and z. fluff = (depth, period): deep fur, its edge in tufts
+        length along rest y from `start`, and round it in x and z. fluff = (depth, period[, depth, period of its puffs]): deep fur, its edge in tufts
         `period` apart along the whole tail (counted from rest's start, so a chain of limbs is one coat)."""
         f = Form()
         a, b = v3(a), v3(b)
@@ -287,8 +287,14 @@ class Rays:
         d = np.sqrt(rad * rad + q * q) - (f.fra + f.fdr * t)
         if f.fluff:                                                    # tufts: rounded lobes along it, half a step on at the front; none end-on, where they would be rings
             u, v = c[5] + z * c[6], c[7] + z * c[8]
-            s = np.sin(((F(f.c0[1]) + y * F(f.L0 / f.L)) / F(f.fluff[1]) + F(0.5) * v * v / np.maximum(u * u + v * v, 1e-3)) * F(math.pi))
-            d = d - F(f.fluff[0] * (1 - f.RR[2, 1] ** 2)) * ((s * s + F(0.004)) ** F(0.30) - F(0.65))
+            y, w = F(f.c0[1]) + y * F(f.L0 / f.L), v * v / np.maximum(u * u + v * v, 1e-3)
+            deep = 1 - f.RR[2, 1] ** 2
+            s = np.sin((y / F(f.fluff[1]) + F(0.5) * w) * F(math.pi))
+            if len(f.fluff) > 2:                                       # and swelling into puffs: small round tufts on bigger ones
+                q = np.sin((y / F(f.fluff[3]) + F(0.5) * w) * F(math.pi))
+                d = d - F(f.fluff[0] * deep) * ((s * s + F(0.01)) ** F(0.5) - F(0.6)) - F(f.fluff[2] * deep) * ((q * q + F(0.01)) ** F(0.5) - F(0.6))
+            else:
+                d = d - F(f.fluff[0] * deep) * ((s * s + F(0.004)) ** F(0.30) - F(0.65))
         return d * f.fflat
 
     def at(self, z, full=False):
@@ -341,7 +347,7 @@ def _prepare(s):
                 f.lo, f.hi = f.cc - e, f.cc + e
             else:
                 f.W = (RR / np.array([1, 1, f.flat])).T.astype(F)
-                b, m = f.cc + RR[:, 1] * f.L, f.fluff[0] * 0.4 if f.fluff else 0.0
+                b, m = f.cc + RR[:, 1] * f.L, 0.4 * (f.fluff[0] + (f.fluff[2] if len(f.fluff) > 2 else 0)) if f.fluff else 0.0
                 f.lo = np.minimum(f.cc - f.ra, b - f.rb) - m
                 f.hi = np.maximum(f.cc + f.ra, b + f.rb) + m
                 f.ftan, f.iL, f.fL, f.fra, f.fdr, f.fflat = (F(v) for v in (f.tan, 1 / f.L, f.L, f.ra, f.rb - f.ra, min(1.0, f.flat)))

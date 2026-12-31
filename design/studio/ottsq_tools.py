@@ -7,6 +7,7 @@ import kit as K
 from kit import ease
 from kit_act import act, add, both, brisk, bump
 from kit_out import Clip, keyed
+from transition import steady
 
 TAU, SIN9 = 2 * math.pi, math.sin(math.radians(K.CAM_PITCH))
 
@@ -194,6 +195,16 @@ def faces(clips, poses):
     for n in clips:
         if n not in DROWSY:
             clips[n].pose = brisk(clips[n].pose)
+
+
+CHANGES = ('sit-down', 'sit-down-moving', 'stand-up', 'stand-up-moving', 'turn', 'turn-moving', 'settle', 'wake', 'lie-down', 'loaf-up', 'flop', 'get-up', 'fall-asleep')
+
+
+def evened(clips, model):
+    """A critter is as heavy lying as it is sitting: its bulk goes evenly from one pose to the next (transition.py)."""
+    for n in CHANGES:
+        if n in clips:
+            clips[n].pose = steady(model, clips[n].pose, clips[n].T)
 
 
 def reaches(clips):

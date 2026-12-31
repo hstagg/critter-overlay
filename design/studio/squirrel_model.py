@@ -20,8 +20,10 @@ from otter_model import along, leg, turnaround
 
 SKULL = v3(76, 52, 50)
 HEAD_SHARE = 0.6                                                               # of the head fix (K.skull)
-CHEEK, CHIN = (31, -10, 38, 29, 36), (0, -20, 0, 44, 32, 32)                 # place and half sizes. Widest at the eyes and tapering to the chin, as today's: with
-                                                                           # the cheeks alone, (36, -15, 40, 34, 38), the head was full to its foot and looked chubby face-on
+CROWN, CHEEK, CHIN = (62, 52, 49), (33, -14, 37, 26, 36), (0, -20, 0, 44, 32, 32)      # half sizes; place and half sizes. As today's: narrow at the crown, widest low
+                                                                          # in the cheeks, and slim under them (a head that is full to its foot looked chubby face-on)
+SNOUT = ((0, -21.5, 44), (21.5, 16.5, 27))                                # the muzzle, drawn out to the nose: a flat one looked like a cat's
+FLUFF = (11.5, 17.0, 13.0, 62.0)                                          # the tail's tufts, and the puffs they sit on: how deep, how far apart
 EYES = (28, 3, 14.6, 16.4)
 NOSE = [(-6.4, -14.6), (0, -12.4), (6.4, -14.6), (3.8, -20.2), (0, -21.8), (-3.8, -20.2)]
 MOUTH = [[(-8.4, -28.6), (-6.8, -31.4), (-4.2, -32.6), (-1.6, -31.6), (0, -29)], [(0, -29), (1.6, -31.6), (4.2, -32.6), (6.8, -31.4), (8.4, -28.6)]]
@@ -41,10 +43,22 @@ STAND = dict(
     lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, grin=1.0, light=1, tongue=0.0, happy=0.0, tight=0.0, brow=0.0, breath=0.0, off=0.0,
 )
 SIT = dict(
-    STAND, yaw=0.0, hip=(0, 34, -6), hip_p=56.0, chest=(0, 61, 1), chest_p=76.0, belly=0.0, head=(0, 128, 8), hyaw=0.0, hpitch=5.0,
+    STAND, yaw=0.0, fat=1.03, hip=(0, 34, -6), hip_p=56.0, chest=(0, 61, 1), chest_p=76.0, belly=0.0, head=(0, 128, 8), hyaw=0.0, hpitch=5.0,
     fl=(10, 47, 33), fr=(-10, 47, 33), bl=(22, 0, 17), br=(-22, 0, 17), bl_w=38.0, br_w=38.0,
     tail=(8, 51, 86, 160), tail_w=(75, 84, 90, 92), puff=1.1,                # out to one side, as today's: all of the plume shows
 )
+
+
+class Face(K.Face):
+    """The kit's face, lying on the snout where that stands out of the skull."""
+    head = None                                                           # the head's own centre: `c` moves back as it turns side on
+
+    def spot(self, u, v, swing=0.0, out=0.0):
+        q, across, n = super().spot(u, v, swing, out)
+        x, y, z = self.R.T @ (q - self.head)
+        (a, b, c), (ra, rb, rc) = SNOUT
+        rho = ((x - a) / ra) ** 2 + ((y - b) / rb) ** 2
+        return q + self.R[:, 2] * (max(z, c + rc * math.sqrt(max(0.0, 1 - rho)) + out) - z if rho < 1 else 0.0), across, n
 
 
 def model(p):
@@ -110,20 +124,20 @@ def model(p):
         e, a = math.radians(e), math.radians(a + p['hip_w'])
         q2 = q + v3(-math.sin(a) * math.cos(e), math.sin(e), -math.cos(a) * math.cos(e)) * SEG
         q2[1] = max(q2[1], TAIL_R[i + 1] * pf * 0.8 - (3 * p['y'] + p['off']))
-        s.limb('tail', W(q), W(q2), TAIL_R[i] * pf, TAIL_R[i + 1] * pf, part='tail', rest=((0, i * SEG, 0), SEG), fluff=(10.5 * pf, 23.0))
+        s.limb('tail', W(q), W(q2), TAIL_R[i] * pf, TAIL_R[i + 1] * pf, part='tail', rest=((0, i * SEG, 0), SEG), fluff=(FLUFF[0] * pf, FLUFF[1], FLUFF[2] * pf * min(1.0, (N - 0.5 - i) / 3), FLUFF[3]))      # no puffs at the tip: there they pinched it
         q = q2
         bones.append(W(q))
     # --- the head: a wide low dome on stuffed cheeks and a chin, with a short blunt muzzle
     H, R = W(p['head']), rot(p['hyaw'], p['hpitch'], p['hroll'])
-    s.group('head', k=24)
+    s.group('head', k=24, inner=26.0)                                      # the snout before the far cheek gets no line of its own: it looked like a second mouth
     Hs, sk = K.skull(H, R, SKULL, HEAD_SHARE)                                # the head fix: deeper behind as it turns side on, the cheeks with it
     back = sk - SKULL
-    s.egg('head', H + R @ (v3(0, 4, -4) - back), v3(67, 50, 49) + back, R, part='skull', rest=((0, 4, -4), (67, 50, 49)))
+    s.egg('head', H + R @ (v3(0, 4, -4) - back), v3(CROWN) + back, R, part='skull', rest=((0, 4, -4), CROWN))
     for sd in (-1, 1):
         c, r = v3(sd * CHEEK[0], CHEEK[1], 5), v3(CHEEK[2:])
         s.egg('head', H + R @ (c - back), r + back, R, part='skull', rest=(c, r))
     s.egg('head', H + R @ (v3(CHIN[:3]) - back), v3(CHIN[3:]) + back, R, part='skull', rest=(CHIN[:3], CHIN[3:]))
-    s.egg('head', H + R @ v3(0, -23, 37), (27, 18, 20), R, part='skull', rest=((0, -23, 37), (27, 18, 20)))
+    s.egg('head', H + R @ v3(SNOUT[0]), SNOUT[1], R, part='skull', rest=SNOUT)
     for sd, k in ((1, 'l'), (-1, 'r')):
         g = 'ear' + k
         s.group(g, k=4)
@@ -142,9 +156,10 @@ def model(p):
     s.over = [n for n in ('fl', 'fr', 'bl', 'br') if p[n][1] > 24 and near(W(p[n])) > -8 and np.hypot(*(K.camera() @ (W(p[n]) - H))[:2]) < 125]
     if any(near(b) > 24 and np.hypot(*(K.camera() @ (b - H))[:2]) < 82 for b in bones[3:]):
         s.over.append('tail')
-    s.face = K.Face(Hs, R, sk, EYES, nose=NOSE, mouth=MOUTH, blush=(47, -18, 12.5, 6.6), lid=(p['lid_r'], p['lid_l']),
+    s.face = Face(Hs, R, sk, EYES, nose=NOSE, mouth=MOUTH, blush=(47, -18, 12.5, 6.6), lid=(p['lid_r'], p['lid_l']),
                     shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'], mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'],
-                    brow=p['brow'], muzzle=8.0, mouth_at=(0.0, -29.0))
+                    brow=p['brow'], mouth_at=(0.0, -29.0))
+    s.face.head = H
     return s
 
 
