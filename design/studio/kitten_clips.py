@@ -653,3 +653,8 @@ for c in CLIPS.values():
 
 for nm in ('turn', 'lie-down', 'hunt', 'chase_tail', 'stand-up', 'sit-down', 'fall-asleep', 'wake', 'stretch', 'let-go', 'land', 'wall-off', 'hello', 'fly-in', 'fly-out', 'celebrate'):
     CLIPS[nm].pose = steady(model, CLIPS[nm].pose, CLIPS[nm].T)              # as much kitten all the way through as at the ends
+
+for nm, q in dict(sneeze=[(0.4, 0.95)], stretch=[(0.15, 0.55), (1.3, 2.25)], listen=[(0.1, 0.3), (0.85, 1.1)], sit_and_look=[(0.1, 0.4), (1.15, 1.5), (2.4, 2.7)], groom=[(0.15, 0.45), (3.4, 3.75)],
+                  hello=[(0.75, 1.0)], dizzy=[(0.0, 2.2)], yawn=[(1.05, 1.35)], tail_swish=[(0.3, 0.9)]).items():
+    CLIPS[nm].quicker(*q)                                                    # smooth.py: each of these went in steps there
+CLIPS['fall-asleep'].quicker((0.62, 1.0))
