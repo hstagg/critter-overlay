@@ -1636,6 +1636,11 @@ func _prop_panel(pid: String) -> Control:
 	return card
 
 
+# Near enough to see what it is: a whole kitten on a tile wore a clip 8 px
+# across, and no test player could tell one from another.
+const TILE_CLOSE := 2.0
+
+
 func _tile_item(id: String, sp: String, worn: Array) -> Control:
 	var c := K.c
 	var eco = w.main.economy
@@ -1664,7 +1669,7 @@ func _tile_item(id: String, sp: String, worn: Array) -> Control:
 	Light.put(well, w.dark, 13, true)
 	well.custom_minimum_size.y = 84
 	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	well.add_child(CritterView.picture(sp, 120, 84, 0.62, [id]))
+	well.add_child(CritterView.picture(sp, 120, 84, 0.62, [id], "", TILE_CLOSE))
 	v.add_child(well)
 	var t := K.vbox(2)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
