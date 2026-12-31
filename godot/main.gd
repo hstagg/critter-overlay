@@ -201,6 +201,7 @@ var admin_flag := false
 var studio_flag := false         # --studio
 var kit_dir := ""                 # --kit-dir
 var custom_sweep := 10.0          # s to the next check for homemade textures to free
+var cast_sweep := 600.0           # and for the cast's own art and clothes
 var admin_run := ""               # --admin-run=ACTION: an audit Run button, for testing
 var pairs := Pairs.new()
 var book_watch := BookWatch.new()   # what they do, kept in the Behaviour Book
@@ -1543,6 +1544,14 @@ func _process(delta: float) -> void:
 			DragonArt.sweep(Time.get_ticks_msec() / 1000.0)   # and the dragon's clips
 			if ResourceLoader.has_cached("res://critters/drawn.gd"):      # and the drawn critters', once there has been one
 				load("res://critters/drawn.gd").sweep(Time.get_ticks_msec() / 1000.0)
+		# The cast's, about 5 MB for each look (34 of them), was kept from its
+		# first visit on, unless Settings was opened and closed. Every ten
+		# minutes: one that comes back after that is drawn again, about 20 ms.
+		cast_sweep -= delta
+		if cast_sweep <= 0.0:
+			cast_sweep = 600.0
+			Critter.trim_art()
+			Critter.trim_wear()
 		var acting: bool = not presence.away and not paused and not busy_hidden
 		if acting:
 			evaluator.tick(delta, kittens(), maxf(presence.sleep_bias(), night_sleep))
