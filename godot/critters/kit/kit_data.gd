@@ -323,10 +323,13 @@ static func forget(id: String) -> void:
 
 static func rig(key: String, folder: String, kit: Dictionary, size := 1.0, speed := 1.0) -> Dictionary:
 	# Everything a kit rig's _define() sets, its part images and what was
-	# filled in. Cached by key (customs.gd tex_key: changes with every edit).
-	if _rigs.has(key):
+	# filled in. Cached by key (customs.gd tex_key: changes with every edit to
+	# its art), for the size and speed it was made with: My critters changes
+	# those with no edit.
+	if _rigs.has(key) and _rigs[key].made_for == [size, speed]:
 		return _rigs[key]
 	var r := build(folder, kit, size, speed)
+	r["made_for"] = [size, speed]
 	_rigs[key] = r
 	return r
 
