@@ -4,7 +4,7 @@ Places are in its own frame: X its own left, Y up, Z ahead. See kitten_model.py.
 from kitten_model import SIT, STAND
 
 LOAF = dict(                                                            # chest down between the elbows, paws drawn in; as much of it as sitting (transition.py)
-    SIT, yaw=10.0, fat=0.97, broad=1.3, hip=(0, 40, -22), hip_p=4.0, chest=(0, 40, 10), chest_p=40.0, belly=-1.0, head=(1, 116, 24), hyaw=4.0, hpitch=5.0,
+    SIT, yaw=10.0, fat=0.97, broad=1.42, hip=(0, 40, -22), hip_p=4.0, chest=(0, 40, 10), chest_p=40.0, belly=-1.0, head=(1, 116, 24), hyaw=4.0, hpitch=5.0,
     fl=(13, 0, 38), fr=(-13, 0, 38), bl=(47, 0, -12), br=(-47, 0, -12), bl_w=24.0, br_w=24.0, tail=(-62, -34, 2, 4), tail_w=(60, 80, 112, 150), tail_k=1.3,
 )
 NAP = dict(

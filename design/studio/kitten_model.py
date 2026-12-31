@@ -40,7 +40,7 @@ STAND = dict(
 )
 SIT = dict(
     STAND, yaw=0.0, hip=(0, 44, -17), hip_p=42.0, chest=(0, 73, 6), chest_p=64.0, belly=0.0, fat=1.03, head=(0, 140, 24), hyaw=0.0, hpitch=6.0,
-    fl=(14, 0, 36), fr=(-14, 0, 36), fit=60.0, bl=(45, 0, 2), br=(-45, 0, 2), bl_w=42.0, br_w=42.0, heel=1.0,       # two straight forelegs, and of the hind ones the toes
+    fl=(12.5, 0, 40), fr=(-12.5, 0, 40), fit=60.0, bl=(42, 0, -10), br=(-42, 0, -10), bl_w=30.0, br_w=30.0, heel=1.0,    # two straight forelegs before two round haunches
     tail=(-14, 0, 34, 88), tail_w=(62, 78, 82, 70),
 )
 
@@ -140,7 +140,7 @@ def model(p, kind=None):
         c, Rw = W(foot + Rp @ v3(0, 9.5 - flat, 5)), B @ Rp
         s.egg(n + '-foot' if not front and h > 0.02 else n, c, (13.5, 9.5 - flat, 16.5), Rw, part='paw-front' if front else 'paw-back', rest=((0, 0, 0), (13.5, 9.5, 16.5)))
         feet[n] = (W(foot), W(foot)[1] < 0.4 and abs(p[n + '_p']) < 12)
-        tucked = front and chest[1] < 46 and foot[2] - chest[2] < 24    # under the chest: no toes to see
+        tucked = chest[1] < 46 and foot[2] - chest[2] < 24 if front else p['heel'] > 0.5      # under the chest or the haunch: no toes to see
         for t in () if tucked else (-4, 4):
             a = [c + Rw @ v3(t, y, math.sqrt(max(0, 1 - (t / 13.5) ** 2 - (y / 9.5) ** 2)) * 16.5) for y in (-7, -4.5, -1.5)]
             if (K.camera() @ (Rw @ v3(t * 0.06, 0.1, 1)))[2] > 0.45:
