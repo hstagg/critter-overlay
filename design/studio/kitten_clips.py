@@ -158,21 +158,21 @@ clip('stand-up', act(0.7, [(0, SIT), (0.12, dict(chest=(0, 70, 12), head=(0, 135
                      dict(fl=[(0.04, 0.2, 7), (0.36, 0.52, 7)], br=[(0.12, 0.28, 7), (0.40, 0.56, 7)], fr=[(0.2, 0.36, 7), (0.46, 0.62, 7)],
                           bl=[(0.28, 0.42, 7), (0.52, 0.68, 6)]), lag=TAIL), 0.7, 'sit', 'stand', fps=30)
 clip('lie-down', act(1.3, [(0, SIT), (0.22, dict(chest=(2, 71, 9), head=(3, 135, 29), hpitch=0.0, look=(0.0, -3.0))),                 # it looks where it will lie, walks its paws out,
-                           (0.55, dict(yaw=5.0, broad=1.07, fat=1.02, hip=(1, 42, -20), hip_p=28.0, chest=(-1, 62, 13), chest_p=54.0, head=(-1, 128, 33), hpitch=-1.0,
+                           (0.55, dict(yaw=0.0, broad=1.07, fat=1.02, hip=(1, 42, -20), hip_p=28.0, chest=(-1, 62, 13), chest_p=54.0, head=(-1, 128, 33), hpitch=-1.0,
                                        tail=(-26, -8, 20, 60), tail_w=(60, 79, 90, 94), look=(0.0, 0.0), fl=(16, 0, 47), fr=(-16, 0, 47))),
-                           (0.90, but(LOAF, yaw=9.0, broad=1.36, fat=0.98, hip=(0, 39, -22), hip_p=9.0, chest=(0, 41, 14), chest_p=42.0, head=(1, 113, 30), hpitch=1.0, fl=(15, 0, 46), fr=(-15, 0, 46))),
+                           (0.90, but(LOAF, broad=1.42, fat=0.98, hip=(0, 39, -22), hip_p=9.0, chest=(0, 41, 14), chest_p=42.0, head=(1, 113, 30), hpitch=1.0, fl=(15, 0, 46), fr=(-15, 0, 46))),
                            (1.06, dict(chest=(0, 38, 11), head=(1, 112, 26))), (1.3, LOAF)],                                       # lets its chest down between its elbows, and draws them in
                      dict(fr=[(0.14, 0.34, 7), (0.92, 1.08, 3)], fl=[(0.32, 0.52, 7), (1.02, 1.18, 3)], br=[(0.56, 0.74, 3)], bl=[(0.68, 0.86, 3)]),
                      lag=TAIL, over=blink(0.98, d=0.2)), 1.3, 'sit', 'loaf', fps=30)
 clip('loaf-up', act(1.1, [(0, LOAF), (0.16, dict(chest=(0, 38, 12), head=(1, 113, 28), hpitch=2.0)),                                 # a little down first, then the elbows straighten
-                          (0.55, dict(yaw=7.0, broad=1.12, fat=1.01, hip=(0, 41, -21), hip_p=22.0, chest=(0, 58, 14), chest_p=52.0, head=(1, 128, 32), hpitch=6.0, fl=(15, 0, 42), fr=(-15, 0, 42),
+                          (0.55, dict(yaw=0.0, broad=1.14, fat=1.01, hip=(0, 41, -21), hip_p=22.0, chest=(0, 58, 14), chest_p=52.0, head=(1, 128, 32), hpitch=6.0, fl=(15, 0, 42), fr=(-15, 0, 42),
                                       bl=(45, 0, -11), br=(-45, 0, -11), bl_w=27.0, br_w=27.0, tail=(-34, -14, 10, 36), tail_w=(60, 80, 96, 108))),
                           (0.88, but(SIT, chest=(0, 75, 6), head=(0, 143, 24))), (1.1, SIT)],
                     dict(fr=[(0.14, 0.32, 5), (0.62, 0.78, 5)], fl=[(0.30, 0.48, 5), (0.74, 0.90, 5)], br=[(0.46, 0.62, 3)], bl=[(0.56, 0.72, 3)]), lag=TAIL), 1.1, 'loaf', 'sit', fps=30)
 clip('fall-asleep', act(2.2, [(0, LOAF), (0.5, dict(head=(2, 110, 26), hpitch=-4.0, lid_l=0.24, lid_r=0.24)), (0.62, dict(lid_l=1.0, lid_r=1.0)), (0.78, dict(head=(3, 102, 28), hpitch=-11.0)),
                               (0.92, dict(head=(2, 113, 25), hpitch=4.0, lid_l=0.1, lid_r=0.1)), (1.28, dict(lid_l=0.24, lid_r=0.24, head=(3, 108, 27))), (1.42, dict(lid_l=1.0, lid_r=1.0)),
                               (1.9, but(NAP, head=(18, 78, 40))), (2.2, NAP)],
-                       dict(fr=[(1.3, 1.6, 3)], fl=[(1.4, 1.7, 3)], br=[(1.35, 1.7, 2)], bl=[(1.45, 1.75, 2)]), lag=dict(tail_w=0.15)), 2.2, 'loaf', 'nap')
+                       dict(fl=[(1.28, 1.56, 5)], fr=[(1.46, 1.76, 5)], br=[(1.35, 1.7, 2)], bl=[(1.45, 1.75, 2)]), lag=dict(tail_w=0.15)), 2.2, 'loaf', 'nap')
 clip('wake', act(1.5, [(0, NAP), (0.35, dict(ear_l=0.0, ear_r=0.0)), (0.48, dict(lid_l=0.24)), (0.70, dict(head=(14, 88, 40), hpitch=0.0, hroll=4.0)),
                        (0.78, dict(lid_l=1.0, lid_r=1.0)), (0.90, dict(lid_l=0.22, lid_r=0.22)), (1.08, dict(yaw=36.0, broad=1.12, head=(6, 108, 34), hpitch=8.0, hroll=0.0, hyaw=8.0)), (1.5, LOAF)],
                  dict(fr=[(0.7, 1.0, 3)], fl=[(0.8, 1.1, 3)], br=[(0.75, 1.1, 2)], bl=[(0.85, 1.15, 2)]), lag=dict(tail_w=0.12),

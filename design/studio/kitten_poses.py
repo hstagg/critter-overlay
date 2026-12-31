@@ -4,12 +4,12 @@ Places are in its own frame: X its own left, Y up, Z ahead. See kitten_model.py.
 from kitten_model import SIT, STAND
 
 LOAF = dict(                                                            # chest down between the elbows, paws drawn in; as much of it as sitting (transition.py)
-    SIT, yaw=10.0, fat=0.97, broad=1.42, hip=(0, 40, -22), hip_p=4.0, chest=(0, 40, 10), chest_p=40.0, belly=-1.0, head=(1, 116, 24), hyaw=4.0, hpitch=5.0,
+    SIT, yaw=0.0, fit=36.0, fat=0.96, broad=1.5, hip=(0, 40, -22), hip_p=4.0, chest=(0, 40, 10), chest_p=40.0, belly=-1.0, head=(0, 116, 24), hyaw=0.0, hpitch=5.0,
     fl=(13, 0, 38), fr=(-13, 0, 38), bl=(47, 0, -12), br=(-47, 0, -12), bl_w=24.0, br_w=24.0, tail=(-62, -34, 2, 4), tail_w=(60, 80, 112, 150), tail_k=1.3,
 )
 NAP = dict(
-    LOAF, yaw=58.0, fat=1.02, broad=1.0, hip=(-12, 42, -26), hip_p=0.0, hip_w=-14.0, chest=(2, 34, 22), chest_p=-4.0, chest_w=16.0, head=(18, 80, 40), hyaw=16.0,
-    hpitch=-7.0, hroll=9.0, lid_l=1.0, lid_r=1.0, tail=(-62, -34, 2, 4), tail_w=(64, 100, 156, 200), tail_k=1.0, ear_l=-8.0, ear_r=-6.0, bl=(38, 0, -20), br=(-38, 0, -20),
+    LOAF, yaw=58.0, fit=30.0, fat=1.02, broad=1.0, hip=(-6, 42, -30), hip_p=0.0, hip_w=-6.0, chest=(0, 40, 22), chest_p=-4.0, chest_w=8.0, head=(18, 80, 40), hyaw=16.0,
+    hpitch=-7.0, hroll=9.0, lid_l=1.0, lid_r=1.0, tail=(-62, -34, 2, 4), tail_w=(64, 100, 156, 200), tail_k=1.0, ear_l=-8.0, ear_r=-6.0, fl=(13, 0, 66), fr=(-15, 0, 60), bl=(34, 0, -14), br=(-32, 0, 4), heel=0.5,      # its chin on its paws
 )
 CROUCH = dict(                                                          # a hunter's: low behind as well, knees folded, shoulder blades up, chin just clear
     STAND, yaw=64.0, hip=(0, 57, -44), hip_p=-6.0, chest=(0, 42, 4), chest_p=-4.0, belly=0.0, head=(0, 91, 76), hyaw=40.0, hpitch=1.0,

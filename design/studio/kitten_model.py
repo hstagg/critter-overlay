@@ -58,7 +58,7 @@ def _leg(top, foot, Rp, la, lb, pole, most=1.4, least=1.0):
 
 
 CHEEK = 16.0
-ROOTS = ((72, 0, 110, -6), (72, -18, 115, -24), (66, -34, 109, -45))          # today's three points: where each grows from, and its tip
+ROOTS = ((72, -11, 107, 1), (72, -21, 111, -22), (68, -31, 104, -51))          # today's three points: where each grows from, and its tip
 NEAR, MELT = 24.0, (16, 40)                                              # the lynx's ruff: how far it stands before the shoulder, how it melts into the cheek
 
 
@@ -140,7 +140,7 @@ def model(p, kind=None):
         c, Rw = W(foot + Rp @ v3(0, 9.5 - flat, 5)), B @ Rp
         s.egg(n + '-foot' if not front and h > 0.02 else n, c, (13.5, 9.5 - flat, 16.5), Rw, part='paw-front' if front else 'paw-back', rest=((0, 0, 0), (13.5, 9.5, 16.5)))
         feet[n] = (W(foot), W(foot)[1] < 0.4 and abs(p[n + '_p']) < 12)
-        tucked = chest[1] < 46 and foot[2] - chest[2] < 24 if front else p['heel'] > 0.5      # under the chest or the haunch: no toes to see
+        tucked = chest[1] < 46 and foot[2] - chest[2] < 14 if front else p['heel'] > 0.5      # under the chest or the haunch: no toes to see
         for t in () if tucked else (-4, 4):
             a = [c + Rw @ v3(t, y, math.sqrt(max(0, 1 - (t / 13.5) ** 2 - (y / 9.5) ** 2)) * 16.5) for y in (-7, -4.5, -1.5)]
             if (K.camera() @ (Rw @ v3(t * 0.06, 0.1, 1)))[2] > 0.45:
