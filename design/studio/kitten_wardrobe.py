@@ -140,6 +140,32 @@ def bigger(it):
     return dict(it, scene=scene, anchor=tuple(BIG * v for v in it['anchor']), **more, **({'low': bigger(it['low'])} if 'low' in it else {}))
 
 
+WIDER = 4                                                               # shapes of its cape on the way from sitting to lying with its paws in front
+
+
+def spread(t):
+    """The cape of one that lies facing us: its haunches are out on both sides (kitten_poses.LOAF), so the cloth lies over them and out on to the floor."""
+    def build(s, R, f):
+        rx, rz, drop = f['neck']
+        w, d = f['chest'][0], f['chest'][2]
+        s.group('cape', k=10)
+        for x in np.linspace(-1, 1, 11):
+            z = math.sqrt(1 - (0.92 * x) ** 2)
+            top = v3(x * rx * 0.95, -drop + 1, -rz * 0.9 * z)
+            end = v3(x * (w + 22 + 13 * t), -drop - 50 + 5 * abs(x) + 22 * t, -d * 0.9 * z - 24)
+            mid = (top + end) / 2 + v3(x * (3 + 12 * t), 3 * t, -3)
+            y = 0.0
+            for p, q, r0, r1 in ((top, mid, 6, 9 + 2 * t), (mid, end, 9 + 2 * t, 11)):
+                far = float(np.linalg.norm(q - p))
+                s.limb('cape', R @ p, R @ q, r0, r1, part='cape', flat=0.6, near=R @ K.unit(v3(x, 0.5, -z)), rest=((x * (w + 8), y, 0), far))
+                y += far
+        s.group('collar', k=1)
+        W.loop(s, 'collar', W.ring(R, rx + 1, -drop, rz + 1, 0, 5), 5.2, 'collar')
+        s.group('pin', k=1)
+        s.egg('pin', R @ v3(0, -drop - 6, rz + 7), (12, 12, 4), R, part='pin', rest=((0, 0, 0), (12, 12, 4)))
+    return build
+
+
 def wardrobe():
     f = FIT
     items = {n: it(f) for n, it in W.ITEMS.items() if n not in ('shell_clip', 'kelp_scarf', 'acorn_cap', 'acorn_pendant')}
@@ -151,6 +177,7 @@ def wardrobe():
     items['sweatband'] = P.ITEMS['sweatband'](dict(f, hair=0.0))                # round the head; today's flat strip had two ends
     items['astronaut_helmet'] = P.ITEMS['astronaut_helmet'](f)                  # its ring nearer the neck, as on the panda
     items['bandana'] = dict(items['bandana'], lying=W.downs(lambda s, R, q: P.bandana(s, R, q, 0.72), P.CLOTH, ['ring', 'point', 'ends'], ('point',))(f))
+    items.update({f'star_cape-w{i}': W.necklace(spread(i / WIDER), W2.CAPE, W2.FOLDS)(f) for i in range(1, WIDER + 1)})
     items = {n: bigger(it) for n, it in items.items()}
     items = {n: W.longer(it, SKULL, 0.5) if it['kind'] == 'head' and n not in W.ROUNDED else it for n, it in items.items()}      # a hat goes back with the skull as it turns side on
     items.update({n + '+': it(real(f)) for n, it in W2.WITH.items()})
@@ -262,6 +289,10 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
     if n == 'star_cape' and 'nap' in (c.a, c.b):                          # along its back asleep; to and from there it goes over bit by bit, or it leapt as it woke
         share = [1.0 if c.a == c.b else i / max(1, len(rs) - 1) if c.b == 'nap' else 1 - i / max(1, len(rs) - 1) for i in range(len(rs))]
         sat = [dict(q, neck=[b + (a - b) * t for a, b in zip(q['neck'], e['neck'])]) for q, e, t in zip(rs, sat, share)]
+    if n == 'star_cape' and 'loaf' in (on.a, on.b):
+        wide = round(WIDER * float(np.clip((77 - r['neck'][1]) / 24, 0, 1) * np.clip((38 - abs(r['neck'][4])) / 26, 0, 1)))
+        if wide:
+            return f'{n}-w{wide}', sat[k], None, low
     return (*W.hung(wd, n, mod, clip, k, sat, left, zoom), None, low)
 
 
