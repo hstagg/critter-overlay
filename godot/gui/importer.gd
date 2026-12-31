@@ -74,11 +74,22 @@ func _editor(c: Dictionary) -> Control:
 	buttons.add_child(K.button("Keep" if editing == "new" else "Save", "bp", "check", true, keep))
 	buttons.add_child(K.button("Cancel", "bq", "", true, cancel))
 	form.add_child(buttons)
-	form.add_child(K.more_info("picture-parts", "Want its legs to move?", [
+	var parts := K.more_info("picture-parts", "Want its legs to move?", [
 		"A picture moves as one piece. To give it legs that walk and a tail that swishes, split it into parts in a drawing app:",
 		"Get a template from Draw in your own app and open it. Put your picture on a layer underneath, then cut out (or trace) the head, the body and each leg onto the template's layers of the same names.",
 		"Save it and bring it in with Draw in your own app. Inkscape is free and works for this.",
-	], 300))
+	], 300)
+	if w.main is Node and not w.main.full():
+		# Said before it is opened: every free test player guessed that this
+		# was the part that costs, and one called it sly not to say so.
+		var ask := K.hbox(4)
+		ask.add_child(parts)
+		var chip := K.lock_chip()
+		chip.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		ask.add_child(K.margins(chip, 0, 3, 0, 0))
+		form.add_child(ask)
+	else:
+		form.add_child(parts)
 	h.add_child(form)
 	return K.margins(h, 20, 6, 20, 16)
 
@@ -173,8 +184,9 @@ func keep() -> void:
 	var n := name.strip_edges()
 	if n == "":
 		n = "My critter"
+	var new_id := ""
 	if editing == "new":
-		Customs.add(n, [picture], {"faces": faces, "size": SIZES[size_i][1], "waddle": waddle, "squash": squash})
+		new_id = Customs.add(n, [picture], {"faces": faces, "size": SIZES[size_i][1], "waddle": waddle, "squash": squash})
 	elif Customs.all.has(editing):
 		Customs.all[editing]["name"] = n
 		Customs.all[editing]["faces"] = faces
@@ -183,6 +195,7 @@ func keep() -> void:
 		Customs.all[editing]["squash"] = squash
 		Customs.save(editing)
 	cancel()
+	w.pages.my.came(new_id)
 
 
 func cancel() -> void:

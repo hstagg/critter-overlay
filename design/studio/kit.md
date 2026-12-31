@@ -98,6 +98,23 @@ ears and tails a `lag`, and by adding a key past the pose. The frames' JSON says
 down. Give `steps` for each foot that moves; everything else about feet follows. `over` lays breathing, a wiggle or a
 blink on top. `kitten_clips.py` is 43 examples; the hunt uses all of it.
 
+## Changing pose
+
+The developer, 31 December, of a kitten that went from sitting to lying: "it suddenly becomes fat and legs get absorbed into the body".
+A change of pose is where a critter is believed or not. The kitten's loaf was its body stretched to nearly twice the width (`broad=1.9`).
+
+- **An animal is as heavy lying as it is sitting.** `python transition.py kitten_clips lie-down` says how much body there is, without the
+  head, in every tick, and by how much it comes or goes in a tenth of a second. `--all` for every clip that does not loop, `--sheet` for a strip of the pictures
+  in between with the numbers under each. It draws nothing for the numbers. Do it before a clip is drawn, and look at the strip after.
+  The outline of the whole critter does not show it: the kitten's stayed within 94 to 101%, for its head came down as its body blew up.
+- **Mend the two poses first**, until they hold as much as each other. Width in a lying pose comes from the haunches and elbows that lie out to the sides, not
+  from `broad`; the body goes lower because the chest comes down between the elbows.
+- **Then `steady(model, pose, T)`** in the same file keeps the bulk even through the keys between, for any model with `fat`.
+- **A leg folds, it does not melt.** It keeps its paw and its outline all the way: step the forepaws out, let the chest down, draw the paws in.
+- **Four-footed and sitting, a hind leg is not a standing one**: heel on the ground behind the toes, knee up inside the haunch. From the front the forelegs stand together and
+  only the hind toes show. (`heel` in `kitten_model.py`, `foot` in the rabbit's.)
+- The speed of the outline and how much of the legs shows are printed to look at, not judged.
+
 ## Deep fur
 
 `s.limb(..., rest=(start, length), fluff=(depth, period))` gives a chain of limbs one coat of rounded tufts, `period` apart

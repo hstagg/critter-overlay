@@ -45,6 +45,8 @@ class Main extends Node:
 		economy.save_path = SAVE
 	func _quiet() -> bool:
 		return paused or screen_busy
+	func note_when_free(tell: Callable, _special := false) -> void:
+		tell.call()
 	func _variant_of(h) -> String:
 		return h.variant
 
@@ -250,9 +252,12 @@ func _initialize() -> void:
 	root.add_child(b)
 	v._process(0.1)
 	check(b.toasts.said.is_empty(), "nothing to tell")
+	v.hold = 5.0
 	v.keep("move:stretch", [kit])
-	v._process(0.1)
-	check(b.toasts.said == [["move:stretch"]], "the first page ever is told of at once")
+	v._process(4.0)
+	check(b.toasts.said.is_empty(), "a new player's first critters have their own note to themselves")
+	v._process(1.0)
+	check(b.toasts.said == [["move:stretch"]], "after that the first page ever is told of at once")
 	v.keep("move:yawn", [kit])
 	v.keep("move:nap", [kit])
 	v._process(60.0)

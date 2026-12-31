@@ -207,7 +207,7 @@ func _build() -> void:
 		hh.add_child(ht)
 		if open_my.is_valid():
 			var link := LinkButton.new()
-			link.text = "Open My critters"
+			link.text = "Go to Make your own"
 			link.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
 			link.add_theme_color_override("font_color", c.acc_ink)
 			link.add_theme_color_override("font_hover_color", c.acc_ink)
@@ -436,7 +436,7 @@ func _newest_line() -> String:
 	if economy.sightings.is_empty():
 		return "Nothing rare yet. Rare visitors get likelier the longer you stay focused."
 	var s: Dictionary = economy.sightings[-1]
-	return "Newest: %s, %s." % [a_critter(s.species, s.tier), _when(int(s.t), true)]
+	return "Newest rare find: %s, %s." % [a_critter(s.species, s.tier), _when(int(s.t), true)]
 
 
 func _when(unix: int, lower := false) -> String:

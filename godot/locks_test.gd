@@ -134,6 +134,7 @@ func _init() -> void:
 		check(words(b).count("See what it does") == 3, "%s: each reads See what it does" % theme)
 		check(words(b).has("Pick a picture"), "%s: a picture is still free" % theme)
 		check(words(b).has("READY TO USE NOW") and not words(b).has("NO DRAWING APP? START HERE"), "%s: it says so, and no locked way says Start here" % theme)
+		check(words(b).find("Use a picture") < words(b).find("Build from shapes"), "%s: and it comes before the locked ones" % theme)
 		check(press(b, "See what it does") and my.view == "lock", "%s: See what it does opens the lock page" % theme)
 		b.free()
 
@@ -153,7 +154,7 @@ func _init() -> void:
 			my.view = "make"
 			b = built(my)
 			check(chips(b) == 0 and not words(b).has("See what it does"), "%s, %s: no locks" % [theme, which])
-			check(words(b).has("Start building") and words(b).has("Get started") and words(b).has("Pick a file"), "%s, %s: every way opens" % [theme, which])
+			check(words(b).has("Start building") and words(b).count("Get started") == 2 and words(b).has("Pick a picture"), "%s, %s: every way opens" % [theme, which])
 			b.free()
 
 		# --- Free keeps 3: the note says so before a 4th, nothing goes.
@@ -165,6 +166,9 @@ func _init() -> void:
 		picture().save_png(src)
 		Customs.remove(Customs.ids()[0])
 		my.importer.open_file(src)     # the page's own way in, its preview showing
+		var form: Control = my.importer.editor()
+		check(chips(form) == 1, "%s, free: legs that move are the full edition's, and it says so beside them (%d)" % [theme, chips(form)])
+		form.free()
 		my.importer.keep()
 		check(Customs.ids().size() == 3 and my.importer.editing == "", "%s, free: the third picture is kept, preview and all (%d)" % [theme, Customs.ids().size()])
 		check(my.drop(src) == "picture" and my.importer.editing == "" and my.view == "list", "%s, free with 3: a dropped picture goes to the list and its note, not into an editor that can't keep it" % theme)
@@ -331,7 +335,7 @@ func settings_checks(root: String) -> void:
 	# What the words count is still so: free's kinds, and the Studio's starters.
 	var kinds: int = Species.DATA.keys().filter(func(s): return not bool(Species.DATA[s].get("full", false))).size()
 	check(kinds == 10 and src.contains("\"Ten kinds of critter, the whole Shop"), "Free edition says how many kinds it has: %d" % kinds)
-	check(src.contains("The full edition adds the dragon") and src.contains("Everything is yours: the dragon"), "and both name the dragon")
+	check(src.contains("The full edition adds the dragon") and src.contains("\"The dragon. It visits now and then"), "and both name the dragon")
 	var starters: int = load("res://gui/studio/start_page.gd").STARTERS.size()
 	check(starters == 17 and str(load("res://gui/my_critters.gd").LOCKED.shapes[2][0]).begins_with("Seventeen starters"), "Build from shapes' lock says how many starters: %d" % starters)
 	# Where it is sold and for how much: the page of its own, and the price the README gives.

@@ -25,6 +25,7 @@ const LINE := {
 	"clock": '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
 	"trash": '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>',
 	"update": '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>',
+	"copy": '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5V6.5a2.5 2.5 0 0 0-2.5-2.5H6.5a2.5 2.5 0 0 0-2.5 2.5V13a2.5 2.5 0 0 0 2.5 2.5h2"/>',
 	"check": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 	"box": '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',
 	"arrow": '<path d="M5 12h14M13 6l6 6-6 6"/>',
