@@ -678,6 +678,7 @@ def set_back(r, t, far=9.0):
     return dict(r, neck=[x - t * far * math.sin(a), y, z - t * far * math.sin(a) ** 2 * math.cos(a), w, yaw, *more])
 
 
+FAR_SIDE = ('quill_apple', 'bow', 'heart_clip', 'cherry_clip')
 LESS = (3, 5)                                                             # how far below the glass its collar stays: a rabbit, a hedgehog
 
 
@@ -730,6 +731,10 @@ def hung(wd, n, mod, clip, k, rs, left=False, zoom=1):
         if side:
             down = abs(W.seen(r, 'neck')[6]) > 55
             return (n[:-1] + '-9' if n.endswith('+') and down else n if n.endswith('+') else n + '-0'), r, E.UNDER if n.endswith('+') else E.ON, -5 if floored else None
+    if hog and n in FAR_SIDE and 38 < r['head'][4] < 115:                # side on, what sits past the middle of its head was a red sliver: it is seen as from the front of that side
+        x, y, z, w, yaw, *more = r['head']
+        r = dict(r, head=[x, y, z, w, yaw - 0.9 * (yaw - 38) * (1 - float(K.ease((yaw - 90) / 25))), *more])
+        rs = [*rs[:k], r, *rs[k + 1:]]
     if wd.items[n]['kind'] != 'neck':
         low = -5 if n.startswith(('astronaut', 'monocle')) and any(f[3] for f in r['feet'].values()) else None      # its collar, and the end of the chain, are on the floor before its chin is
         return (*W.hung(wd, n, mod, clip, k, rs, left, zoom), E.ON, low)
