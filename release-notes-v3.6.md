@@ -69,6 +69,11 @@ Settings › Codes and packs is now **Settings › Edition and codes**.
 - **Double-clicking the tray icon could quit the app.** The panel could open
   on top of the icon, with Quit under your pointer. It now stands clear of
   the icon and stays where it opened.
+- **The app works on a PC set to Arabic, Hebrew, Persian or Urdu.** A new
+  player there got an empty welcome window and no critters. The words are
+  still in English.
+- **Show desktop no longer turns critters into small title bars.** It could,
+  once Windows Explorer had restarted, until you restarted the app.
 - **Settings and the Shop use much less memory.** The app stayed larger for
   the rest of the day once you had opened Settings. It now lets most of that
   go a minute after you close it. Opening the Shop needed about 400 MB for a
