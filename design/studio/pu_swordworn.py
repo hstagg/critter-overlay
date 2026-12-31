@@ -17,7 +17,7 @@ from ottsq_wardrobe2 import SWORD
 
 ITEM, OFF = 'toy_sword', 'toy_sword-off'                                   # the unicorn's, with its light on and off
 UNDER, ON, TOP = E.UNDER, E.ON, E.TOP
-GROUND = ('sit', 'loaf', 'nap', 'tickled', 'groove', 'soar', 'snug', 'snug-low', 'snug-b', 'warm', 'doze', 'together', 'stare-b', 'stare-b-low', 'groom-b')      # the panda's poses it is on the ground for
+GROUND = ('sit', 'loaf', 'nap', 'tickled', 'groove', 'snug', 'snug-low', 'snug-b', 'warm', 'doze', 'together', 'stare-b', 'stare-b-low', 'groom-b')      # the panda's poses it is on the ground for
 SCENE = ('sniff', 'stare_contest', 'play_bow', 'mutual_groom', 'sit_together', 'bump', 'panda_snuggle', 'aurora')
 SLEEP = ('loaf', 'nap')
 
@@ -103,10 +103,13 @@ def panda(mod, clip, k, rs):
         return _hang(r, *_ground(r, _aside(clip, c.times()[k] / c.T)), TOP)
     at, up = _back(r)
     layer = ON if _nearer(r, at) else UNDER
+    if clip in ('fly', 'fly-in', 'fly-out'):                               # stretched out in the air it hid all but a sliver of it: the blade shows behind, as when it walks
+        u = c.times()[k] / c.T
+        at = at + v3(-46, 12, 0) * (1.0 if clip == 'fly' else float(ease((u - 0.40) / 0.35)) if clip == 'fly-in' else float(ease((0.45 - u) / 0.35)))
     if a or b:                                                             # it slips off its back on to the ground, or goes up on to it, over a few pictures
         u = c.times()[k] / c.T
-        w = float(ease((u - 0.25) / 0.35)) if b else float(ease((0.35 - u) / 0.35))
-        g, gu = _ground(r)
+        w = float(ease((u - (0.60 if clip == 'fly-out' else 0.25)) / 0.35)) if b else float(ease((0.35 - u) / 0.35))      # out of the air, once it has landed
+        g, gu = _ground(dict(r, path=np.subtract(r['path'], rs[-1]['path'])) if b else r)      # the ground it comes down on is where it ends, not where it set out
         at, up = at * (1 - w) + g * w + v3(0, 10 * math.sin(math.pi * w), 0), unit(up) * (1 - w) + unit(gu) * w
         layer = TOP if w > 0.5 else layer
     return _hang(r, at, up, layer)
