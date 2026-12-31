@@ -335,7 +335,7 @@ func settings_checks(root: String) -> void:
 	# What the words count is still so: free's kinds, and the Studio's starters.
 	var kinds: int = Species.DATA.keys().filter(func(s): return not bool(Species.DATA[s].get("full", false))).size()
 	check(kinds == 10 and src.contains("\"Ten kinds of critter, the whole Shop"), "Free edition says how many kinds it has: %d" % kinds)
-	check(src.contains("The full edition adds the dragon") and src.contains("\"The dragon. It visits now and then"), "and both name the dragon")
+	check(src.contains("The full edition adds the dragon") and src.contains("\"The dragon. It visits about once a week"), "and both name the dragon, which comes about once a week (edition.gd)")
 	var starters: int = load("res://gui/studio/start_page.gd").STARTERS.size()
 	check(starters == 17 and str(load("res://gui/my_critters.gd").LOCKED.shapes[2][0]).begins_with("Seventeen starters"), "Build from shapes' lock says how many starters: %d" % starters)
 	# Where it is sold and for how much: the page of its own, and the price the README gives.
