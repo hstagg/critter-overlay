@@ -133,6 +133,7 @@ if ($Steam) {
 }
 
 Step "[4/4] Installer"
+& "$Root\installer\check-build-folder.ps1" $out
 Push-Location "$Root\installer"
 $setup = if ($Admin) { "CritterOverlaySetup-$Version-admin" } else { "CritterOverlaySetup-$Version" }
 & $iscc "/DMyAppVersion=$Version" "/DBuildDir=$out" "/F$setup" "installer-v3.iss"

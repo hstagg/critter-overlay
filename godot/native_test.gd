@@ -4,6 +4,8 @@ extends SceneTree
 ## It sends two faked mouse moves, one pixel and back, to check that faked
 ## input is told apart from real input.
 
+const Methods := preload("res://native_methods_test.gd")
+
 var fails := 0
 var checks := 0
 
@@ -25,6 +27,12 @@ func _init() -> void:
 		print("NATIVE TEST: CritterNative not loaded (build native/ first) -> FAIL")
 		quit(1)
 		return
+	var have := {}
+	for m in ClassDB.class_get_method_list("CritterNative", true):
+		have[m.name] = m.args.size()
+	var wrong := Methods.broken(have, Methods.promised())
+	check(wrong.is_empty(), "the DLL keeps every method in native/methods.txt: %s" % ", ".join(wrong))
+
 	var n = ClassDB.instantiate("CritterNative")
 	check(n.idle_ms() >= 0, "idle_ms works (%d)" % n.idle_ms())
 	check(n.real_input_age_ms() == -1, "real input age is -1 before start")
