@@ -445,6 +445,17 @@ WALL = but(STAND, off=200.0, hip=(0, 48, 12), hip_p=84.0, hip_w=0.0, chest=(0, 1
 ottsq_floor.add(CLIPS, POSES, STAND, SIT, BALL, BOW, TRAIL, WALL, stretch=2.5, hop=0.95, wall_in=49.0)
 
 
+def lifted(f, on=STAND['br'][2]):
+    """The hind leg it trails in a stretch is off the desk before it moves back, and until it is under it again."""
+    def pose(t):
+        p = f(t); x, y, z = p['br']
+        return dict(p, br=(x, y + 2.2 * min(1.0, max(0.0, (on - z) / 1.5)), z))
+    return pose
+
+
+CLIPS['stretch'].pose = lifted(CLIPS['stretch'].pose)
+
+
 # --- bought moves: it rolls its paws and points, it swims through the air, it jumps for joy ------------------------------------------------
 def disco(t, p):
     """Two beats of paws rolling round each other, then one arm out to one side, then the other: what headphones like these are for."""
