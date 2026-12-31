@@ -134,6 +134,16 @@ jobs:
           New-Item -ItemType Directory -Force $fake | Out-Null
           Set-Content "$fake\CritterOverlay.exe" "stand-in"
           Set-Content "$fake\critter_native.windows.template_release.x86_64.dll" "stand-in"
+          # What the installer would miss or leave behind stops a build: a folder, or
+          # a file no uninstall removes.
+          installer\check-build-folder.ps1 $fake
+          foreach ($odd in "data\art.pck", "helper.dll") {
+            New-Item -Force "$fake\$odd" -Value "stand-in" | Out-Null
+            $stopped = $false
+            try { installer\check-build-folder.ps1 $fake } catch { $stopped = $true; "Stopped, as it should be: $_" }
+            if (-not $stopped) { throw "check-build-folder.ps1 let $odd through" }
+            Remove-Item -Recurse "$fake\$(($odd -split '\\')[0])"
+          }
           Push-Location installer
           & $iscc /Q "/DMyAppVersion=0.0.0" "/DBuildDir=$fake" "/O$env:RUNNER_TEMP\setup" installer-v3.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup could not compile installer-v3.iss" }

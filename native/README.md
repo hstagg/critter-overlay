@@ -38,4 +38,6 @@ imported (`godot --headless --path godot --import`), which writes
 Never take a method away, or change what one takes. Where Windows cannot swap
 the game's files in one go, an update puts the new DLL in place before the new
 exe (`installer/installer-v3.iss`, TakeOver), and one that stops between the two
-leaves the old game with the new DLL.
+leaves the old game with the new DLL. `methods.txt` lists them all, and
+`native_methods_test.gd` (the source, on every pull request) and `native_test.gd`
+(the built DLL) fail if one is gone or changed. Add a line there for a new one.
