@@ -1031,7 +1031,7 @@ func clothes(shape: String) -> void:
 							outside["%s in %s" % [w.id, c]] = mini(outside.get("%s in %s" % [w.id, c], 0), floori(top))
 	check(bad.is_empty(), "%s: each hangs where it was drawn to (%s)" % [shape, bad])
 	check(outside.is_empty(), "%s: what it wears stays inside its window, %.0f px up (%s)" % [shape, -room().position.y, outside])
-	check(shown.keys().all(func(id): return shown[id] or id in always), "%s: each is seen (%s)" % [shape, shown])
+	check(shown.keys().all(func(id): return shown[id] or id == "spray"), "%s: each is seen (%s)" % [shape, shown])      # the otter only shakes water off when it is wet: otter_water_test.gd sees it
 	check(ids.is_empty() or sides.size() > 8, "%s: and they look different from each side" % shape)
 	k.wear([])
 	k._show()
