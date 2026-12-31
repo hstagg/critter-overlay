@@ -165,6 +165,15 @@ function Stop-App {
     $null = Wait-Until { (Running).Count -eq 0 } 20
 }
 
+function Clear-Desk {
+    # Nothing else on the screen for the rows that watch it. This console's own
+    # shadow, fading as the game came in front of it, was taken for a blank
+    # window (2,156 pixels on 2026-12-28; 3,624 on 2026-12-31, by an amount in
+    # proportion to the wallpaper, where a blank window adds one flat colour).
+    (New-Object -ComObject Shell.Application).MinimizeAll()
+    Start-Sleep 2
+}
+
 function Wipe {
     # Nothing installed, no data: a machine that never had the app.
     Stop-App
@@ -740,6 +749,7 @@ try {
 
     # --- arrive -------------------------------------------------------------
     Stop-App
+    Clear-Desk
     $arrived = 0; $got = @(); $took = @(); $gap = 0.0; $worst = 0; $worstIs = ""
     foreach ($i in 1, 2) {
         Remove-Item "$Kit\arrive-$i.png", "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
