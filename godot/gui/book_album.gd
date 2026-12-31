@@ -858,7 +858,7 @@ func _card(p: Dictionary, wide: float, now := false) -> Button:
 		under.add_child(_new_chip())
 	v.add_child(under)
 	b.add_child(v)
-	if got:
+	if did:   # a kitten's card has no stamp till a kitten has earned one; the page itself says whose it is
 		var s := Stamp.make(Book.tier_of(int(seen()[p.id].best)), "", 40.0)
 		s.position = Vector2(wide - 46, pic.y - 34)
 		b.add_child(s)
@@ -900,7 +900,7 @@ func _small_card(p: Dictionary, got: bool, shut: bool) -> Button:
 	v.add_child(name)
 	h.add_child(v)
 	_lay(b, h, 5)
-	if got or shut:   # on the picture's corner
+	if did or shut:   # on the picture's corner
 		var mark := UI.icon(Icons.line("lock", 14, c.acc_ink) if shut else _badge(Book.tier_of(int(seen()[p.id].best)), true))
 		mark.position = Vector2(SMALL.x - 12, _tall - 22)
 		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
