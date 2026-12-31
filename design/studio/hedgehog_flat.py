@@ -27,11 +27,11 @@ import kit as K
 import kit_out as O
 from kit import v3, unit, rot, ease
 
-WAYS = ('cut', 'round', 'side')
+WAYS = ('cut', 'side')                                                  # 'round' too: both judges put it last
 N = 28                                                                   # points round the whole of it; the ones underneath lie flat
 lerp = lambda a, b, t: a + (b - a) * t
 WANT = 74.0                                                              # how far its head is turned, side on
-DOME = (47, 33, 44)                                                     # across, out of its back, along it
+DOME = (47, 38, 47)                                                     # across, out of its back, along it
 _JIT = np.random.RandomState(4).uniform(-1, 1, (N, 3))
 
 
@@ -63,7 +63,7 @@ def cloak(s, p, C, face, grow=5.0):
     R, c = B @ rot(p['twist'] / 2, ang[2]), v3(p['x'], p['y'], p['z']) + B @ (sum(pts) / 5)
     A = (C @ R)[:2] * (np.array(DOME) * (1 - ball) * (0.96 + 0.04 * p['fat']) + 20 * ball)
     w, V = np.linalg.eigh(A @ A.T)
-    P.append((C @ (c + R @ v3(0, 3, -2)))[:2] + ring * np.sqrt(np.maximum(w, 0)) @ V.T)
+    P.append((C @ (c + R @ v3(0, 6, -1)))[:2] + ring * np.sqrt(np.maximum(w, 0)) @ V.T)
     h = hull(np.concatenate(P))
     h[:, 1] = np.maximum(h[:, 1], (C @ v3(p['x'], p['y'], p['z']))[1] + 3)      # flat where it meets the ground
     d = np.linalg.norm(np.diff(np.vstack([h, h[:1]]), axis=0), axis=1)
@@ -93,7 +93,7 @@ def cloak(s, p, C, face, grow=5.0):
         ahead = float(ease((q[0] * front - 0.1) / 0.5) * ease((1.35 - np.hypot(*q)) / 0.3) * ease((abs(front) - 0.4) / 0.4))
         k_ = (1 - low) * ground * (1 - ahead * (1 - ball))
         long = max(step * 0.92, 11.0) * np.interp(Q, (0, 0.35, 1.0), (0.80, 1.0, 1.35)) * (1 + 0.13 * _JIT[i, 0])
-        back = np.array([-front * 0.55 * (1 - ball), -0.22 * abs(n[0]) * (1 - ball)])                 # they lie back, away from the nose, and a little down
+        back = np.array([-front * (0.12 + 0.45 * max(0.0, n[1])) * (1 - ball), -0.22 * abs(n[0]) * (1 - ball)])                 # they lie back, away from the nose, and a little down
         g0 = grow * lerp(0.4, 1, k_)
         A, B = a0 + unit(a0 - mid) * g0, b0 + unit(b0 - mid) * g0
         tip = m + n * (g0 + long * k_) + back * long * 0.75 * k_ + t * step * 0.12 * _JIT[i, 1]
@@ -101,9 +101,9 @@ def cloak(s, p, C, face, grow=5.0):
         for c, X, Y in ((c0, A, tip), (c1, tip, B)):
             for v in np.linspace(0, 1, 6)[:-1]:
                 out.append((1 - v) ** 2 * X + 2 * v * (1 - v) * c + v * v * Y)
-        if i % 2 == 0:
+        if True:                                                           # a row at the roots of the points, and one behind it
             w = unit(tip - m)
-            r = m + n * g0 - w * (3.5 + 3 * _JIT[i, 2])
+            r = m + n * g0 - w * ((3.0 if i % 2 == 0 else 15.0) + 2.5 * _JIT[i, 2])
             strokes.append((r, w, k_ * float(ease((np.hypot(*((r - fc) / fr)) - 1.12) / 0.22) if ball < 0.9 else 1.0)))
     return np.array(out), strokes, (mid, np.vstack([h, h[:1]]))
 
@@ -116,7 +116,7 @@ def strokes_on(s, p, C):
     forms = s.groups['coat'].forms
     mid = sum(f.c for f in forms[:5]) / 5
     out = []
-    for j, (th, n) in enumerate(((14, 3), (40, 7), (66, 10), (92, 12), (118, 10), (144, 6), (168, 2))):      # rings round the top of its back
+    for j, (th, n) in enumerate(((12, 4), (34, 9), (56, 13), (78, 16), (100, 16), (122, 13), (144, 9), (166, 4))):      # rings round the top of its back
         for i in range(n):
             u = _JIT[(i * 5 + j * 11) % N]
             f, t = (i + 0.5 * (j % 2) + 0.22 * u[0]) / n * 2 * math.pi, math.radians(th + 7 * u[1])
@@ -147,10 +147,23 @@ def model(p, way):
         q['hem'] = max(q['hem'], 0.22 * low)
     s = M.model(q)
     C = K.camera()
-    far = 'earl' if p['yaw'] > 0 else 'earr'
-    if k > 0 and far in s.groups:
-        for f in s.groups[far].forms:                                       # its other ear goes in behind
-            f.r = f.r * max(0.05, 1 - k)
+    H_, Rh = s.record['head'][0], s.face.R if s.face else s.record['head'][2]
+    if way != 'round':
+        away = {'earl': float(ease((p['ball'] - 0.02) / 0.12)), 'earr': float(ease((p['ball'] - 0.02) / 0.12))} if p.get('unroll') is None else {}
+        n = 'earl' if p['yaw'] > 0 else 'earr'
+        away[n] = max(away.get(n, 0.0), float(ease(k / 0.7)))               # side on its other ear goes in behind; rolling up both do, whole
+        s.behind = [n for n, a in away.items() if a > 0.35]
+        for n, a in away.items():
+            for f in s.groups[n].forms if n in s.groups else ():
+                f.c = lerp(f.c, H_ + (f.c - H_) * 0.55 - Rh[:, 2] * 16, a)
+                if p.get('unroll') is None:
+                    f.r = v3(8.9, 8.9, 4.0)
+        if p['ball'] < 0.3 and s.groups['head'].forms:                      # the dip in its brow is a shallow one
+            small = 1 - 0.32 * p['ball']
+            s.egg('head', H_ + Rh @ v3(0, 1, 0) * small, v3(15, 19.5, 24) * small * (1 - 0.35 * k), Rh, part='face')
+        if k > 0.5 and s.marks:                                             # side on, half a smile: the near half
+            pts, *rest = s.marks[-1]
+            s.marks[-1] = ([q for q in (pts[:3] if p['yaw'] > 0 else pts[2:])], *rest)
     if k > 0:                                                               # nor is there a strip of its other cheek past the dip in its brow
         f, m = s.groups['head'].forms[1 if p['yaw'] > 0 else 0], s.record['head'][0]
         f.c, f.r = lerp(f.c, m, 0.6 * k), f.r * (1 - 0.35 * k)
@@ -188,7 +201,7 @@ def model(p, way):
         k *= float(ease((math.hypot(e[0], e[1]) - 1.12) / 0.2)) if p['ball'] < 0.9 else 1.0
         if way != 'round':                                                  # those at the edge are the outline's own: these keep inside it
             v = (C @ at)[:2] - mid
-            k *= float(ease((0.80 - np.linalg.norm(v) / np.interp(turn(v), ang[order], far[order], period=2 * math.pi)) / 0.14))
+            k *= float(ease((0.80 - (np.linalg.norm(v) + 17) / np.interp(turn(v), ang[order], far[order], period=2 * math.pi)) / 0.14))
             if k > 0.05:
                 w2 = (C @ w)[:2]
                 rim.append(((C @ at)[:2], w2 / max(np.linalg.norm(w2), 1e-6), k, max(0.45, np.linalg.norm(w2))))
@@ -208,6 +221,7 @@ def spikes(s, C, px, py, depth, gid, pid, rest, nor):
         im = Image.new('L', (len(px), len(py)))
         ImageDraw.Draw(im).polygon(q(sh['poly']), fill=1)
         m = np.asarray(im, bool) & (depth < sh['z'])
+        m &= ~np.isin(gid, [list(s.groups).index(n) for n in ('earl', 'earr') if n in s.groups and n not in s.behind])      # an ear is never under the spikes
         depth[m], gid[m], pid[m], nor[m], rest[m] = sh['z'], i, s.parts.index(sh['part']), (0, 0, 1), 0
     _spikes(s, C, px, py, depth, gid, pid, rest, nor)
     if sh:
@@ -216,7 +230,7 @@ def spikes(s, C, px, py, depth, gid, pid, rest, nor):
                 continue
             im = Image.new('L', (len(px), len(py)))
             n, a = np.array([-w[1], w[0]]), np.linspace(0, 2 * math.pi, 24, endpoint=False)
-            ImageDraw.Draw(im).polygon(q([r + w * 7.5 * k * (short[0] if short else 1.0) * math.cos(x) + n * 2.2 * k ** 0.5 * math.sin(x) for x in a]), fill=1)
+            ImageDraw.Draw(im).polygon(q([r + w * 6.6 * k * (short[0] if short else 1.0) * math.cos(x) + n * 1.9 * k ** 0.5 * math.sin(x) for x in a]), fill=1)
             m = np.asarray(im, bool) & (gid == i)
             pid[m] = s.parts.index('fleck')
 
@@ -300,7 +314,7 @@ def film(way, to):
 
 
 
-NAMES = dict(today='TODAY (recorded in the game)', cut='A  one shape, face towards you', side='B  one shape, side on when it walks', round='C  one brown, spikes in the round', now='the one he turned down')
+NAMES = dict(today='TODAY (recorded in the game)', cut='A: new, looking at you as it walks', side='B: new, side on as it walks', round='C  one brown, spikes in the round', now='the one he turned down')
 
 
 def film_today(to):
@@ -326,7 +340,7 @@ def film_today(to):
     print('today', n)
 
 
-def join(to, ways, out, across=2):
+def join(to, ways, out, across=1):
     """The ways beside each other, named, each also at real size in its corner."""
     import subprocess
     n = min(len(os.listdir(f'{to}/{w}')) for w in ways)
