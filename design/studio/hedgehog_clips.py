@@ -86,6 +86,7 @@ clip('nap', rest(NAP, 4.0, breathe(4.0, 1, 4.2, 2.6), lambda t: dict(nose=0.8 * 
 CYCLE, STRIDE = 16 / 30, 44.8
 FALL = dict(br=0.0, fr=4 / 12, bl=6 / 12, fl=10 / 12)
 _swing = keyed([(u / 12, dict(q=v)) for u, v in ((7, (-13.0, 0.0, -10.0)), (8, (-8.5, 6.0, -36.0)), (9, (1.0, 9.0, -14.0)), (10, (9.6, 6.4, 14.0)), (11, (14.2, 1.8, 10.0)), (12, (13.0, 0.0, 0.0)))])
+_kick = keyed([(u / 12, dict(q=v)) for u, v in ((7, (-13.0, 0.0, -10.0)), (8, (-13.2, 5.6, -36.0)), (9, (-3.0, 9.4, -20.0)), (10, (9.0, 6.6, 12.0)), (11, (14.2, 1.8, 10.0)), (12, (13.0, 0.0, 0.0)))])      # a hind foot goes over its toes: they stay where they are until the paw is up
 HOME = dict(fl=(13, 14), fr=(-13, 14), bl=(14, -28), br=(-14, -28))
 
 
@@ -100,7 +101,7 @@ def walk(t, yaw=90.0, hyaw=34.0, sway=1.0, ahead=0.0, base=STAND):
         if v < 7 / 12:
             p[f], p[f + '_p'] = (x, 0.0, z + 13.0 - 26.1333 * v * 12 / 7), 0.0
         else:
-            q = _swing(v)['q']
+            q = (_swing if f[0] == 'f' else _kick)(v)['q']
             p[f], p[f + '_p'] = (x, q[1], z + q[0]), q[2]
     a = TAU * u
     side, up = math.sin(a - TAU * 1.0 / 12), math.cos(2 * a - TAU * 6 / 12)      # over the feet that hold it; up between footfalls
@@ -124,7 +125,7 @@ GOT = STRIDE / CYCLE * 0.2
 _up = lambda t: (GOT * (min(t, 0.4) / 0.4) ** 2, 0.0)
 _off = lambda t: (GOT * (1 - (1 - min(t, 0.4) / 0.4) ** 2), 0.0)
 clip('walk-start', act(0.4, [(0, STAND), (0.12, dict(head=(0, 42, 37), hpitch=-4.0)), (0.4, STEP0)], dict(bl=[(0.0, 0.16, 6)], fl=[(0.13, 0.30, 6)], br=[(0.22, 0.40, 6)], fr=[(0.29, 0.40, 0.1)]), path=_up), 0.4, 'stand', 'walking', path=_up)
-clip('walk-stop', act(0.4, [(0, STEP0), (0.22, but(STAND, head=(0, 42, 37), hpitch=-5.0)), (0.4, STAND)], dict(fr=[(0.0, 0.08, 0.1)], bl=[(0.06, 0.20, 5)], fl=[(0.15, 0.29, 5)], br=[(0.25, 0.39, 5)]), path=_off), 0.4, 'walking', 'stand', path=_off)
+clip('walk-stop', act(0.4, [(0, STEP0), (0.22, but(STAND, head=(0, 42, 37), hpitch=-5.0)), (0.4, STAND)], dict(fr=[(0.0, 0.10, 2)], bl=[(0.06, 0.20, 5)], fl=[(0.15, 0.29, 5)], br=[(0.25, 0.39, 5)]), path=_off), 0.4, 'walking', 'stand', path=_off)
 
 # --- turning round on its feet, nose first, rump last -----------------------------------------------------------------------------
 BACK = mirror(STAND)
