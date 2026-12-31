@@ -9,9 +9,7 @@ extends "res://gui/book_page.gd"
 ## Over the cards are the ways to cut them down: a chapter, a critter, seen or
 ## not, a stamp, typed words; the head of the pages says which.
 ##
-## How it came about (three layouts, twelve players): design/behaviour-book.
-## Two that lost live on it for the Admin page, and have no first page of their
-## own (`fronted`): book_cards.gd and book_ticks.gd.
+## How it came about (three layouts, played by AI readers): design/behaviour-book.
 ##
 ## The pages, their words, stamps and replays are book_page.gd's. Like its
 ## list, only the cards that show are ever built, so 400 open as fast as 40.

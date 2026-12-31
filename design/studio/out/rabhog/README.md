@@ -10,7 +10,7 @@ scenes. Never heard: the VM has no sound.
 |---|---|---|---|
 | rabbit, its own moves | 59 | 2,164 | about 11 MB |
 | rabbit, its half of the scenes | 28 | 891 | 4.9 MB |
-| hedgehog, its own moves | 60 | 2,301 | about 12 MB, both halves and its clothes |
+| hedgehog, its own moves | 72 | 2,674 | about 12 MB, both halves and its clothes |
 | hedgehog, its half of the scenes | 28 | 891 | in the figure above |
 
 That is one version of each. A version is the same frames in other colours, except the lop, whose ears are its own: all 59 moves
@@ -18,23 +18,26 @@ and all 28 halves of scenes are drawn for it too.
 
 ## The sheets here
 
-`rabbit-turn`, `hedgehog-turn`: today's drawing beside the new one, then the new one from eight sides. `rabbit-moves`,
+`rabbit-turn`: today's drawing beside the new one, then the new one from eight sides. `rabbit-moves`,
 `hedgehog-moves`: today's moves over the new ones. `rabbit-looks`, `hedgehog-looks`: every version, then clothes through a few moves.
+`hedgehog-clothes`: clothes and the sword through its scenes. The four of the hedgehog are of 31 December, the coat below.
 
-## The hedgehog's look: settled (25 December 2026)
+## The hedgehog's look (31 December 2026)
 
-Chosen: the new quills, the two balls, and how it opens. Only its hood was never asked about on its own.
+The quills of 24 December, about 200 leaves with an edge each, broke its shape up. Its coat is one shape again, as in the released game.
 
-- **It uncurls.** `ball-out` (from the fright) and `ball_up-out` (from its nap) open as three real ones do (hedgehog_study.md 3.20, H): the back straightens, the paws
-  reach out, the feet come free, the tummy shows, it sits up. Before, its face widened inside the ball and the spines changed into others.
-- **New quills in every move**: rows of quills with pale tips, fewer and thicker, that stay where they grow. `HOG=old` in the environment brings the old ones back,
-  in every script.
-- **Two balls.** Resting (`ball_up`) it sleeps in a ball with its face showing. Frightened or rolling (`ball-in`, `ball-rest`, `ball-peek`, `ball-out`, `hedgehog_defence`)
-  it shuts tight. Before, it shut tight for both.
-- **Its hood keeps one size.** The coat round its face stood further out on all fours than sitting, so its head was 21% bigger as it got up. `HOOD` in
-  `hedgehog_model.py` is now one number.
+- **One coat.** The solid body stays underneath and says where things are. Over it lies one flat outline with a jagged edge (`cloak` in `hedgehog_model.py`,
+  `sheet` in `kit.py`), one brown, with pale strokes that slide round as it turns. The same 28 points go round the edge in every picture, so it cannot boil.
+- **Its head is side on when it walks,** as in the released game, and comes round to face you as it sits.
+- **One size.** Sitting, standing and turning are within 10% of each other (`transition.py`). A ball is smaller, so its moves are flagged: look at the strips.
+- **Two balls.** Resting (`ball_up`) it sleeps with its face showing. Frightened or rolling (`ball-in`, `ball-rest`, `ball-peek`, `ball-out`,
+  `hedgehog_defence`) it shuts tight. Its ears slide in before they go.
+- **It uncurls** as three real ones do (hedgehog_study.md 3.20, H): the back straightens, the paws reach out, the feet come free, the tummy shows, it sits up.
+- **Its paws** are cream in the air and dark once they carry it.
 
 ## What the critic and the cold reader changed (25 December 2026)
+
+Of the moves as they were then; the hedgehog's coat has been drawn again since.
 
 Each film was read cold by one fresh pair of eyes and picked apart by another. What they stumbled on, and what was done:
 
