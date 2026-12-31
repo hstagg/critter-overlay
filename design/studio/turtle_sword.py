@@ -70,8 +70,8 @@ def model_of(kind, plain):
                 p.update({n: p[n] * (1 - w) + v * w for n, v in to.items()})
                 p[k + 'y'] += 26 * math.sin(math.pi * w)                               # it steps there, it does not slide
         s = plain(p)
-        if p['gr'] > 0.3:
-            s.over, s.over_front = [*s.over, 'leg-fr'], None if p['sg'] > 0.5 else float((KIT.camera() @ at)[2]) + 3 - 30 * (1 - p['gr'])           # the paw, not the arm behind the blade
+        if p['gr'] > 0.02:
+            s.over, s.over_front = [*s.over, 'leg-fr'], float((KIT.camera() @ at)[2]) + 3 - 95 * (1 - p['gr'])           # the paw, on its way there too, but not the arm behind the blade
         s.record['grip'] = (at, KIT.aim(up), 13)
         return s
     return model

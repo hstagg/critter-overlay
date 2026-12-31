@@ -89,7 +89,7 @@ def model(p):
     finally:
         DM._wing = _plain
     b, (at, up) = Build(p['wall']), place(p)
-    s.over = [n for n, h, s_ in (('wing-l', p['gl'], 1), ('wing-r', p['gr'], -1)) if h > 0.4 and (s_ * p['gs'] > -0.5 or p['sg'] > 0.5)]      # the near one closes over the handle, the other is behind it
+    s.over = [n for n, h, s_ in (('wing-l', p['gl'], 1), ('wing-r', p['gr'], -1)) if h > 0.4 and s_ * p['gs'] > -0.5]      # the near one closes over the handle, the other is behind it
     s.record['grip'] = (b.at(at), KIT.aim(b.A @ up), 13)
     return s
 
@@ -180,13 +180,13 @@ clip('sword-up', 0.90, L, SG,
 # drawn from its side: the near wing takes it, lifts it clear and swings it under its chin to in front, where the other wing comes to meet it
 PULL, SWING, LEVEL = S((50, 16, 6), (0.10, -0.62, -0.78)), S((50, 14, 48), (0.10, -0.86, 0.50)), S((26, 0, 82), (0.05, -0.10, 1.0))
 clip('sword-out', 1.0, D_, G,
-     R(0.14, 0.02, body=(70, 6, 0), h=-2.6, head=(42, 10, 0), n=0.3, f=4, u=-6, tail=(22, 0)), K(0.10, gl=0.0), K(0.22, gl=1.0, ss=1.0, **S(*SIDE)),
-     K(0.27, ss=0.0, **S(*SIDE)), R(0.34, 0.02, body=(78, -8, 0), h=0.6, head=(40, -2, 0), n=0.5, u=3, tail=(8, 0)), K(0.36, **PULL), K(0.45, **SWING), K(0.53, **LEVEL), K(0.40, gr=0.0), K(0.64, gr=1.0),
+     R(0.14, 0.02, body=(70, 6, 0), h=-2.6, head=(42, 10, 0), n=0.3, f=4, u=-6, tail=(22, 0)), K(0.06, gl=0.0), K(0.10, wls=0.9, wlr=128.0), K(0.24, gl=1.0, ss=1.0, wls=0.0, wlr=0.0, **S(*SIDE)),
+     K(0.28, ss=0.0, **S(*SIDE)), R(0.34, 0.02, body=(78, -8, 0), h=0.6, head=(40, -2, 0), n=0.5, u=3, tail=(8, 0)), K(0.36, **PULL), K(0.45, **SWING), K(0.53, **LEVEL), K(0.40, gr=0.0), K(0.64, gr=1.0),
      R(0.64, 0.02, body=(74, -10, 0), h=2.4, head=(34, -9, 0), n=0.75, f=-4, u=6, beak=0.8, eyes=1.2, tail=(30, 0)), K(0.64, **S((4, -3, 90), ahead(66))),
      R(0.80, 0.02, body=(74, 3, 0), h=-1.8, head=(35, 3, 0), n=0.35, f=4, u=-4, beak=0.3, eyes=1.0, tail=(16, 8)), K(0.80, **S((0, -9, 89), ahead(48))), story='draws it: en garde!')
 clip('sword-away', 0.95, G, D_,
      K(0.10, **S((0, -5, 88), ahead(48))), K(0.10, gr=1.0), K(0.24, **LEVEL), K(0.34, gr=0.0), K(0.33, **SWING), K(0.43, **PULL), R(0.40, 0.02, body=(78, -4, 0), h=0.4, head=(46, 6, 0), n=0.45, f=0, tail=(20, 0)),
-     K(0.53, ss=0.0, **S(*SIDE)), K(0.57, ss=1.0, gl=1.0), R(0.60, 0.02, body=(71, 5, 0), h=-2.0, head=(44, 9, 0), n=0.3, f=4, u=-5, tail=(8, 10)), K(0.60, gl=1.0), K(0.84, gl=0.0),
+     K(0.53, ss=0.0, **S(*SIDE)), K(0.57, ss=1.0, gl=1.0), R(0.60, 0.02, body=(71, 5, 0), h=-2.0, head=(44, 9, 0), n=0.3, f=4, u=-5, tail=(8, 10)), K(0.58, gl=1.0, wls=0.0, wlr=0.0), K(0.70, wls=0.9, wlr=128.0), K(0.80, gl=0.0), K(0.95, wls=0.0, wlr=0.0),
      R(0.78, 0.02, body=(75, -2, 0), h=0.5, head=(35, -2, 0), n=0.45, tail=(16, -6)), story='puts it back at its side')
 
 POSES = {'guard': G, 'guard-sit': SG, 'march': MARCH, 'stand': V.STAND, 'sit': V.SIT}
