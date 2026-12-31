@@ -39,7 +39,7 @@ import os
 for _v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
     os.environ.setdefault(_v, '1')          # a worker is one process; a thread pool in each only takes memory
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__)).replace('\\', '/')
 INK = '#6B4A3A'
@@ -151,6 +151,7 @@ class Scene:
         self.gloom = []
         self.face, self.marks, self.record, self.over = None, [], {}, ()     # over: groups also saved on a sheet of their own
         self.over_front = None                                         # and only what of them is nearer than this depth
+        self.sheets = []                                               # flat cut-outs laid over the solid (sheet)
         self.spikes, self.line = [], LINE                                    # line: a finer pen, for an animal drawn much smaller than the rest
         self.whole = 4                                                  # inner lines shorter than about this fade out; more than 4 holds small steps to it too
 
@@ -213,6 +214,15 @@ class Scene:
     def fleck(self, g, root, tip, width, n, part='fleck'):
         """The same shape, rounded at both ends, painted on the group's surface: a pale quill lying among the others."""
         self._spike(g, root, tip, width, n, 0.0, part, True)
+
+    def sheet(self, g, outline, z, strokes=(), above=(), part=None, stroke='fleck'):
+        """A flat piece of one tone cut out along `outline`, points (across, up) as the viewer sees them, and laid at depth z: a coat of
+        quills as one shape. It belongs to group g, hides what is further back than z, and is outlined with the group. above: groups that
+        are never under it. strokes = [(middle, way, size 0..1, how much of its length shows)], small pale leaves painted on the group."""
+        for q in (part or g, stroke):
+            if q not in self.parts:
+                self.parts.append(q)
+        self.sheets.append((g, np.asarray(outline, float), float(z), list(strokes), tuple(above), part or g, stroke))
 
     def _spike(self, g, root, tip, width, n, bend, part, flat):
         if part not in self.parts:
@@ -486,7 +496,7 @@ def solve(s, box=None):
     C = _prepare(s)
     forms = [f for g in s.groups.values() for f in g.forms]
     gl = list(s.groups.values())
-    ends = [C @ q for k in s.spikes if not k[7] for q in (k[1], k[2])]
+    ends = [C @ q for k in s.spikes if not k[7] for q in (k[1], k[2])] + [np.array([*q, k[2]]) for k in s.sheets for q in k[1]]
     lo, hi = np.min([f.lo for f in forms] + ends, 0), np.max([f.hi for f in forms] + ends, 0)
     if box is None:
         pad = LINE + 5
@@ -544,7 +554,9 @@ def solve(s, box=None):
         a[yy, xx] = (a[yy, xx - 1] + a[yy, xx + 1]) / 2
     nor = _normals(depth, 1 / MASTER).astype(F)
     fill(nor, nc.astype(F))
+    _sheets(s, px[:w], py[:h], depth, gid, pid, rest, nor)
     _spikes(s, C, px[:w], py[:h], depth, gid, pid, rest, nor)
+    _strokes(s, px[:w], py[:h], gid, pid)
     g = Solved()
     g.scene, g.C, g.x0, g.y1, g.w, g.h = s, C, x0, y1, w, h
     g.depth, g.gid, g.pid, g.rest, g.hit = depth, gid, pid, rest, depth > -1e8
@@ -552,6 +564,30 @@ def solve(s, box=None):
     _light(g)
     _pen(g)
     return g
+
+
+def _cut(px, py, pts):
+    """The pixels inside an outline."""
+    im = Image.new('L', (len(px), len(py)))
+    ImageDraw.Draw(im).polygon([(float((x - px[0]) * MASTER), float((py[0] - y) * MASTER)) for x, y in pts], fill=1)
+    return np.asarray(im, bool)
+
+
+def _sheets(s, px, py, depth, gid, pid, rest, nor):
+    names = list(s.groups)
+    for g, outline, z, _, above, part, _ in s.sheets:
+        m = _cut(px, py, outline) & (depth < z) & ~np.isin(gid, [names.index(n) for n in above])
+        depth[m], gid[m], pid[m], nor[m], rest[m] = z, names.index(g), s.parts.index(part), (0, 0, 1), 0
+
+
+def _strokes(s, px, py, gid, pid):
+    a = np.linspace(0, 2 * math.pi, 24, endpoint=False)[:, None]
+    for g, _, _, strokes, _, _, part in s.sheets:
+        for at, way, k, long in strokes:
+            if k >= 0.12:
+                w = np.asarray(way, float)
+                leaf = at + w * (6.6 * k * long) * np.cos(a) + np.array([-w[1], w[0]]) * (1.9 * k ** 0.5) * np.sin(a)
+                pid[_cut(px, py, leaf) & (gid == list(s.groups).index(g))] = s.parts.index(part)
 
 
 def _spikes(s, C, px, py, depth, gid, pid, rest, nor):

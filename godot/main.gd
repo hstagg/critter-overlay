@@ -503,6 +503,18 @@ func _ready() -> void:
 		get_tree().quit(0 if Region.selftest() == 0 else 1)
 		return
 
+	# The Windows layer, when built: one copy at a time, the global pause
+	# shortcut, no taskbar button, and idle time from real devices only.
+	# Without it the game still runs, on the PowerShell idle poller.
+	if ClassDB.class_exists("CritterNative"):
+		native = ClassDB.instantiate("CritterNative")
+	# The Steam copy takes over from a running itch copy (second_launch.gd):
+	# here, so that everything below reads what that one saved as it quit.
+	if OS.has_feature("steam") and native != null and seconds <= 0.0 and demo == "":
+		var closed := SecondLaunch.take_over(native, Report.LOGS)
+		if closed != 0:
+			print("TAKE OVER ", "the copy that was running has saved and quit" if closed > 0 else "a running copy did not quit in time")
+
 	# The edition, decided once, before anything below can write a save.
 	_decide_edition()
 
@@ -550,11 +562,6 @@ func _ready() -> void:
 	Palette.theme = settings.value("system.theme")
 	_measure_screen()   # Settings > World > Screen, now that it can be read
 
-	# The Windows layer, when built: one copy at a time, the global pause
-	# shortcut, no taskbar button, and idle time from real devices only.
-	# Without it the game still runs, on the PowerShell idle poller.
-	if ClassDB.class_exists("CritterNative"):
-		native = ClassDB.instantiate("CritterNative")
 	var timed := seconds > 0.0 or demo != ""
 	# One copy at a time: by the native layer's lock, or, where a virus scanner
 	# has taken that file away, by whether a running copy answers.
@@ -968,6 +975,8 @@ func _decide_edition() -> void:
 	if edition.path == "user://edition.json":
 		edition.decide(["user://settings.json", esave, "user://codes.json"], ["user://custom", Customs.v2_dir()],
 			not _v2_settings().is_empty() or FileAccess.file_exists(_v2_file()), VERSION)   # damaged too, as with v3's
+		if edition.steam:
+			Edition.mark_steam()
 	else:
 		var saves := [esave, _beside(esave, "codes")]
 		if settings_path != "":

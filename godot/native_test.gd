@@ -76,6 +76,7 @@ func _init() -> void:
 	check(not n.is_launch_at_startup(), "startup entry gone")
 	check(n.set_startup_command(run_before) and n.startup_command() == run_before, "the entry that was there is put back")
 
+	check(n.close_other_copies(5000) == 0, "close_other_copies: no other copy of this exe, none closed")
 	check(not n.hide_from_taskbar(0), "hide_from_taskbar refuses a bad handle")
 	check(n.window_z(0) == -1, "window_z: no place for a bad handle")
 	check(not n.paint_window(0, Color.RED), "paint_window refuses a bad handle")

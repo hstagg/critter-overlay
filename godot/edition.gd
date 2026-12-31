@@ -25,6 +25,10 @@ extends RefCounted
 const SaveFile := preload("res://save_file.gd")
 
 const FILE_VERSION := 1
+# Beside the saves, left by the Steam copy at each start. The itch copy plays
+# on the same saves, and its uninstaller deletes nothing where this file is
+# (installer-v3.iss SteamPlaysHere): it must keep its name and place.
+const STEAM_MARK := "user://steam-copy.txt"
 
 var path := "user://edition.json"
 var codes: RefCounted = null       # codes.gd: a full or creator code makes it full
@@ -58,6 +62,15 @@ func decide(saves: Array, dirs: Array, v2: bool, version: String) -> void:
 	read_only = false
 	fresh = true
 	save()
+
+
+static func mark_steam(at := STEAM_MARK) -> void:
+	if FileAccess.file_exists(at):
+		return
+	var f := FileAccess.open(at, FileAccess.WRITE)
+	if f != null:
+		f.store_string("Critter Overlay from Steam plays on the saves in this folder.\nWhile this file is here, uninstalling the copy from itch.io leaves them alone.\n")
+		f.close()
 
 
 func which() -> String:
