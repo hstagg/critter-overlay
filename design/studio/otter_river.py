@@ -333,7 +333,7 @@ def mouthful(h, R):
     """The same twenty in its mouth, squeezed together across it: [(middle, half their length)]."""
     at, rows = h + R @ v3(0, -41, 58), []
     for i, (m, d) in enumerate(LOOSE):                                       # five in front, side by side, and the rest behind those: a bundle and not a tangle
-        c, e = at + R @ v3(m[0] * 0.62, 7.0 * (i % 5 - 2) + 1.5, -6.0 * (i // 5)), R @ v3(d[0], d[1] * 0.8 + (i % 5 - 2) * 1.1, 0)
+        c, e = at + R @ v3(m[0] * 0.62, 7.0 * (i % 5 - 2) - 5.5, -6.0 * (i // 5)), R @ v3(d[0], d[1] * 0.8 + (i % 5 - 2) * 1.1, 0)
         rows.append((c, e))
     up = max(0.0, *(5 + abs(float(e[1])) - float(c[1]) for c, e in rows))    # the floor holds the bundle up as one
     return [(c + v3(0, up, 0), e) for c, e in rows]
@@ -412,12 +412,22 @@ def one(s, name, m, d, what, i):
 
 
 # --- drawn -------------------------------------------------------------------------------------------------------------------------------------
+def _over(m, d):
+    """Is a stick (its middle from a point, half its length; on the screen, z to the viewer) in front of that point?"""
+    u = float(np.clip(-(m[:2] @ d[:2]) / max(1e-6, d[:2] @ d[:2]), -1, 1))
+    q = m + d * u
+    return math.hypot(q[0], q[1]) < 7.0 and q[2] > -8
+
+
 def model(p):
     s = _own.model(p)
     if p.get('carry', 0) > 0:                                               # a mouthful, across its mouth
         h, _, R = s.record['head']
-        for i, (m, d, what) in enumerate(carried(p['carry'], h, R)):
+        rows, C, nose = carried(p['carry'], h, R), K.camera(), h + R @ v3(0, -18, 60)
+        for i, (m, d, what) in enumerate(rows):
             one(s, f'carried{i}', m, d, what, i)
+        if any(_over(C @ (m - nose), C @ d) for m, d, _ in rows):            # wood before its nose: a nose is painted on last, and would sit on the wood
+            s.face.nose = ()
         s.over = [*s.over, *(f'carried{i}' for i in range(20))]
     if p.get('sweep', 0) > 0.5:                                             # its paws are seen over what they sweep
         s.over = [*s.over, *(n for n in ('fl', 'fr') if n not in s.over)]
