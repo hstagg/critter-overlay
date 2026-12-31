@@ -555,18 +555,22 @@ func _ready() -> void:
 	# Without it the game still runs, on the PowerShell idle poller.
 	if ClassDB.class_exists("CritterNative"):
 		native = ClassDB.instantiate("CritterNative")
-		var test_run := seconds > 0.0 or demo != ""
-		if not test_run and not native.single_instance("CritterOverlay.v3"):
-			print("Critter Overlay is already running")
+	var timed := seconds > 0.0 or demo != ""
+	# One copy at a time: by the native layer's lock, or, where a virus scanner
+	# has taken that file away, by whether a running copy answers.
+	if not timed and (not native.single_instance("CritterOverlay.v3") if native != null else SecondLaunch.answered(Report.MARK)):
+		print("Critter Overlay is already running")
+		if native != null:
 			SecondLaunch.ask()   # the running copy opens Settings (second_launch.gd)
-			booted = true   # its own way out
-			set_process(false)
-			SecondLaunch.put_log_back(Report.LOGS)   # the log is the running copy's; last, nothing printed after it
-			_quit(0)   # not get_tree().quit(): the Intel GL teardown crash
-			return
-		only_copy = not test_run
-		if only_copy:
-			SecondLaunch.asked()   # a note left while nothing ran: dropped
+		booted = true   # its own way out
+		set_process(false)
+		SecondLaunch.put_log_back(Report.LOGS)   # the log is the running copy's; last, nothing printed after it
+		_quit(0)   # not get_tree().quit(): the Intel GL teardown crash
+		return
+	only_copy = not timed
+	if only_copy:
+		SecondLaunch.asked()   # a note left while nothing ran: dropped
+	if native != null:
 		var pk: Dictionary = settings.value("system.pause_key")
 		native.start(int(pk.mods), int(pk.vk))
 		get_tree().create_timer(0.3).timeout.connect(func():
@@ -712,7 +716,8 @@ func _ready() -> void:
 	tray.shop_pressed.connect(_to_shop)
 	tray.desktop_pressed.connect(toggle_on_desktop)
 	tray.call_pressed.connect(func(): open_settings_at("system", "creator"))
-	tray.settings_pressed.connect(func(): open_settings("home"))
+	tray.settings_pressed.connect(func(): open_settings("settings"))   # not Home: "I clicked Settings and got Good evening"
+	tray.app_pressed.connect(func(): open_settings("home"))
 	tray.quit_pressed.connect(quit_app)
 	if open_on_start != "":
 		# --open=PAGE, or PAGE:SPECIES (the Collection scrolled to a critter,
@@ -3077,7 +3082,9 @@ func refresh_homemade(id: String) -> int:
 		var at := Vector2(h.critter.position.x, h.y)
 		var asleep: bool = h.critter.is_napping()
 		h.leave(true)
-		if _spawn("roam", "loaf" if asleep else "sit", at, id) != null:
+		var again = _spawn("roam", "loaf" if asleep else "sit", at, id)
+		if again != null:
+			again.put = h.put
 			n += 1
 	return n
 
@@ -3620,10 +3627,11 @@ func _redraw_all(from := Rect2()) -> void:
 		if h.state != "live":
 			continue
 		var feet: Vector2 = h.feet_on_screen()
+		var put: Vector2 = h.put
 		if h.kind == "roam":
-			# Inside the work area, which may have changed (_check_screen).
-			feet = carried(feet, from, area)
-			feet = Vector2(clampf(feet.x, area.position.x, area.end.x), clampf(feet.y, minf(area.position.y + 260.0, area.end.y), area.end.y))
+			feet = _inside(feet, from)
+			if put.x != INF:
+				put = _inside(put, from)
 		var variant := str(h.critter.get("variant")) if "variant" in h.critter else ""
 		var mode := "walk" if h.critter.mode == "walk" else "sit"
 		var worn: Array = h.critter.worn
@@ -3635,6 +3643,7 @@ func _redraw_all(from := Rect2()) -> void:
 		if n != null:
 			n.stay_left = h.stay_left
 			n.called = h.called
+			n.put = put
 			n.critter.wear(worn, economy.dyed.get(h.species, {}))
 			if napping:
 				n.critter.go_to_sleep()
@@ -3644,6 +3653,12 @@ func _redraw_all(from := Rect2()) -> void:
 	props.clear()
 	sync_props()
 	_show_critters()
+
+
+func _inside(feet: Vector2, from: Rect2) -> Vector2:
+	# Inside the work area, which may have changed (_check_screen).
+	feet = carried(feet, from, area)
+	return Vector2(clampf(feet.x, area.position.x, area.end.x), clampf(feet.y, minf(area.position.y + 260.0, area.end.y), area.end.y))
 
 
 func _next_gift() -> Array:

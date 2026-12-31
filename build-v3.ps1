@@ -15,7 +15,8 @@
 #   Inno Setup 6 (ISCC.exe)       ISCC     (default install paths are searched)
 #   SCons for the native DLL      SCONS_PYTHON (a python with scons), and
 #                                 godot-cpp beside this repo (see native\README.md)
-# -SkipNative uses the DLL already in godot\bin.
+# -SkipNative uses the DLL already in godot\bin, if it was built from the
+# source that is in native\ now.
 # -Admin exports the "Windows Admin" preset (feature tag "admin", with
 # admin.gd and gui/admin_page.gd) to build-admin\ and names the installer
 # CritterOverlaySetup-<version>-admin.exe. Never ship it: the player preset
@@ -67,8 +68,21 @@ if (-not $SkipNative) {
     if ($LASTEXITCODE -ne 0) { Pop-Location; throw "native build failed" }
     Pop-Location
 }
-if (-not (Test-Path "$Root\godot\bin\critter_native.windows.template_release.x86_64.dll")) {
+$dll = "$Root\godot\bin\critter_native.windows.template_release.x86_64.dll"
+if (-not (Test-Path $dll)) {
     throw "The release native DLL is missing; build it (drop -SkipNative)."
+}
+# The game does without whatever an old DLL has not got and says nothing, so an
+# old one is refused here. The DLL carries a mark of its source (native\SConstruct,
+# which works it out the same way; line endings don't count).
+$names = [string[]](Get-ChildItem "$Root\native\src" -File | Where-Object { $_.Extension -in ".cpp", ".h" } | ForEach-Object { $_.Name })
+[Array]::Sort($names, [StringComparer]::Ordinal)
+$latin = [Text.Encoding]::GetEncoding(28591)   # a byte a character, whatever the bytes are
+$text = (@("SConstruct") + ($names | ForEach-Object { "src\$_" }) | ForEach-Object { $latin.GetString([IO.File]::ReadAllBytes("$Root\native\$_")) }) -join ""
+$hash = [Security.Cryptography.SHA256]::Create().ComputeHash($latin.GetBytes($text.Replace("`r", "")))
+$mark = "critter-native-source:" + [BitConverter]::ToString($hash).Replace("-", "").ToLower()
+if (-not $latin.GetString([IO.File]::ReadAllBytes($dll)).Contains($mark)) {
+    throw "The native DLL in godot\bin was not built from the source in native\, so what changed there would be missing from the game. Build it afresh (drop -SkipNative)."
 }
 
 Step "[2/4] Godot export"

@@ -266,6 +266,21 @@ func _initialize() -> void:
 	tray.update({"focus_min": 10.7, "gift_progress": 0.9})
 	check(button(tray, "Resume critters") == resume, "and stays as built while nothing it shows changes")
 
+	# The menu's Settings and a double click on the icon are two things
+	# (main.gd): the page of settings, and the app's window on Home.
+	tray.settings_pressed.connect(func(): heard.append("settings"))
+	tray.app_pressed.connect(func(): heard.append("app"))
+	button(tray, "Settings").pressed.emit()
+	check(heard.slice(1) == ["settings"], "the menu's Settings asks for the settings: %s" % [heard.slice(1)])
+	tray.close()
+	tray._last_click = -10.0
+	tray._on_pressed(1, Vector2i(600, 600))
+	tray._on_pressed(1, Vector2i(600, 600))
+	check(heard.slice(1) == ["settings", "app"], "a double click on the icon asks for the app: %s" % [heard.slice(1)])
+	var src := FileAccess.get_file_as_string("res://main.gd")
+	check(src.contains('tray.settings_pressed.connect(func(): open_settings("settings"))') and src.contains('tray.app_pressed.connect(func(): open_settings("home"))'), "and main.gd opens each")
+	tray.open()
+
 	_places()
 	_explorer_restarts()
 	await _stays()

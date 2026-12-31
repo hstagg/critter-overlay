@@ -35,6 +35,8 @@ const SLIDE_FRICTION := 0.8    # 1/s: a good throw crosses the screen
 const SLIDE_DECEL := 150.0     # px/s^2, so a slide comes to a definite stop
 const DIZZY_TURNS := 1.0       # spun round at least this much: dizzy when it stops
 const STOP_SPEED := 30.0       # px/s: slow enough to be back on its feet
+const PUT_SPEED := 600.0       # px/s: let go of slower than this it was put down, not thrown
+const PUT_NEAR := 45.0         # px at zoom 1 it may stray from where it was put before it walks back
 const WALL_BOUNCE := 0.55      # speed kept off a side of the screen
 const BODY_R := 40.0           # px at zoom 1: the round body that bumps
 const POP_TIME := 0.7          # s of particles before the window closes
@@ -109,6 +111,8 @@ const ASIDE_IN := 4.0          # s it means to be out of the way in: it hurries 
 const ASIDE_PACE := [1.6, 3.2]   # ... between these times its own walking speed
 var clear_of := Rect2()        # that window on the screen, with the pointer in it, or nothing (main.gd)
 var _aside := INF              # the x its feet are sent to, and wait at; INF when it is not in the way
+var put := Vector2.INF         # where the player put it down, its feet on the screen, or nowhere (Vector2.INF)
+var _putting := false          # let go of gently: it is put where it comes to a stop
 var _own_pace := 0.0           # its walking speed before that
 var _hurry := 0.0              # and meanwhile
 var _aside_share := randf()    # how far off it waits (beside): one for good, or dragging the window would send it here and there
@@ -407,6 +411,10 @@ func tick(delta: float) -> void:
 			_step_aside()
 			if nap_goal.x != INF:
 				_walk_to_nap(delta)
+			elif put.x != INF and critter.making_way and not clear_of.has_area():
+				# On the way back to its place, up or down to it as well: the
+				# place may be nearer the top than a walk goes.
+				y = move_toward(y, put.y, 80.0 * zoom * delta)
 			elif kind == "roam" and critter.mode == "walk" and not critter.airborne:
 				# Drift up or down the screen in step with the walk.
 				if randf() < delta * 0.25:
@@ -512,6 +520,7 @@ func _on_input(event: InputEvent) -> void:
 			if state == "live":
 				foot = feet_on_screen()
 			_end_aside()
+			put = Vector2.INF
 			state = "held"
 			critter.held = true
 			grab_from = _pointer()
@@ -563,6 +572,7 @@ func _release() -> void:
 		var a = history[0]
 		var b = history[-1]
 		v = (b[1] - a[1]) / maxf(b[0] - a[0], 0.001)
+	_putting = v.length() < PUT_SPEED
 	launch(v)
 	main.note_throw()
 	if state == "thrown":
@@ -681,6 +691,9 @@ func _settle() -> void:
 	critter.position.x = foot.x
 	critter.vx = 0.0
 	y = foot.y
+	if _putting:
+		_putting = false
+		put = foot
 	_place()
 	if spun >= DIZZY_TURNS * TAU:
 		critter.act = ""
@@ -729,6 +742,13 @@ func _left_the_screen(delta: float) -> bool:
 # press on Shop popped the otter), and had one standing on what they were
 # reading. So while the pointer is in that window a click goes through to it
 # (hole_at), and whoever stands over it walks out and waits beside it.
+#
+# And where you put it. Three test players of three moved a critter off the
+# page they were reading and found it back on the page within a quarter of an
+# hour: "moving them is pointless". So one that was put down, not thrown, sits,
+# naps and plays where it was put until it is moved, thrown or goes home.
+# Whatever takes it elsewhere for a while (a friend, a bed, a bump, the app's
+# own window), it walks back after.
 
 func keep_clear(of: Rect2) -> void:
 	# The app's window with the pointer in it, or Rect2() once it has gone.
@@ -772,11 +792,19 @@ func _step_aside() -> void:
 		var to: float = _way_out() if _in_the_way() else k.position.x
 		if absf(to - k.position.x) > 12.0 * zoom:
 			_send_aside(to)
-		elif _aside != INF and k.mode == "walk":
-			k._go_sit()   # it waits there: no wandering back in
+		elif put.x != INF and not clear_of.has_area() and not k.is_napping() and absf(put.x - k.position.x) > PUT_NEAR * zoom:
+			_send_aside(put.x, true)
+		elif put.x != INF and not clear_of.has_area() and not k.is_napping() and absf(put.y - y) > PUT_NEAR * zoom:
+			# Straight above or below it: a few steps in towards the middle and
+			# back, going up or down as it walks. Nobody slides up a screen.
+			var inward := signf(Rect2(main.area).get_center().x - put.x)
+			_send_aside(k.position.x + (inward if inward != 0.0 else 1.0) * 120.0 * zoom, true)
+		elif (_aside != INF or put.x != INF) and k.mode == "walk":
+			k._go_sit()   # it waits there: no wandering back in, or off from where it was put
 		return
 	var dx: float = _aside - k.position.x
-	var face: int = 1 if clear_of.get_center().x > _aside else -1   # it watches what you do
+	var middle: Vector2 = clear_of.get_center() if clear_of.has_area() else Rect2(main.area).get_center()
+	var face: int = 1 if middle.x > _aside else -1   # it watches what you do
 	if k.has_method("head_for"):
 		if k.head_for(_aside, face):
 			_there()
@@ -810,11 +838,11 @@ func _way_out() -> float:
 	return minf(x + (clear_of.end.x - from) + 30.0 * zoom, main.area.end.x)
 
 
-func _send_aside(to: float) -> void:
+func _send_aside(to: float, stroll := false) -> void:
 	_aside = to
 	critter.making_way = true
 	_own_pace = critter.cruise
-	_hurry = _own_pace * clampf(absf(to - critter.position.x) / (_own_pace * ASIDE_IN), ASIDE_PACE[0], ASIDE_PACE[1])
+	_hurry = _own_pace if stroll else _own_pace * clampf(absf(to - critter.position.x) / (_own_pace * ASIDE_IN), ASIDE_PACE[0], ASIDE_PACE[1])
 	world.left_x = -INF   # there may be less room beside it than it keeps from the edge of the screen
 	world.right_x = INF
 	if critter.is_napping():
@@ -826,6 +854,8 @@ func _there() -> void:
 	critter.making_way = false
 	_slow_down()
 	critter._go_sit()
+	if not clear_of.has_area():
+		_end_aside()   # back where it was put, with the edges of the screen where they were
 
 
 func _slow_down() -> void:

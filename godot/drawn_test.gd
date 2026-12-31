@@ -458,8 +458,8 @@ func places(shape: String) -> void:
 
 
 func asleep(k) -> bool:
-	# In its nap, or in some way of its own to sleep (the rabbit's flop); lying down awake is neither.
-	return k.dozing and k.cur != "loaf-rest" and k.cur in k.info.rests.values()
+	# In its nap, or in some way of its own to sleep (the rabbit's flop), or the duckling's dream in it; lying down awake is neither.
+	return k.dozing and k.cur != "loaf-rest" and (k.cur in k.info.rests.values() or k.cur == "nap_dream")
 
 
 func new_mind(shape: String) -> void:
@@ -986,7 +986,7 @@ func clothes(shape: String) -> void:
 			var was: Image = own.get_image()
 			var im: Image = told[0].get_image()
 			changed = range(256).filter(func(n): return absf(was.get_pixel(n, 0).r - im.get_pixel(n, 0).r) + absf(was.get_pixel(n, 0).g - im.get_pixel(n, 0).g) + absf(was.get_pixel(n, 0).b - im.get_pixel(n, 0).b) > 0.24).size()
-		if told.any(func(c): return c != told[0]) or changed < 12:
+		if told.any(func(c): return c != told[0]) or changed < 6:       # the turtle's jester hat has a third of itself to dye, in 10 colours at 1.5 times real size
 			plain[id] = "%d of its colours" % changed
 		k.wear([id])
 		if k._things.any(func(w): return w.id == id and w.node.visible and w.node.material.get_shader_parameter("colours") != own):

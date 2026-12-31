@@ -24,6 +24,7 @@ const WinPool := preload("res://win_pool.gd")
 const Book := preload("res://book.gd")
 const Stamp := preload("res://gui/stamp.gd")
 const Collection := preload("res://gui/collection.gd")
+const CritterView := preload("res://gui/critter_view.gd")
 
 const W := 360
 const EDGE := 16
@@ -110,7 +111,7 @@ func _portrait(t: Toast, species: String, tier: String, version: String, variant
 	vp.transparent_bg = true
 	vp.size = Vector2i(60, 60)
 	view.add_child(vp)
-	var shrink := Node2D.new()     # the critter at 60% in a 60 px well
+	var shrink := Node2D.new()     # the critter at 60% in a 60 px well, or smaller to fit it whole
 	shrink.scale = Vector2(0.6, 0.6)
 	vp.add_child(shrink)
 	var floor := Floor.new()
@@ -125,6 +126,10 @@ func _portrait(t: Toast, species: String, tier: String, version: String, variant
 		shrink.add_child(k)
 		k.setup(floor, 30.0 / 0.6, -1, "sit")
 		k.mode_left = INF
+		k.tick(1.0 / 30.0)
+		# On a screen set to 150% the otter and the panda had no face in here,
+		# and the rabbit no ears: they are as big as on the desk until fitted.
+		CritterView.fit(k, shrink, floor, 60.0, 60.0)
 		t.critter = k
 	well.add_child(view)
 	# The tier badge on the well's corner.

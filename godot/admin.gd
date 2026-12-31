@@ -304,6 +304,10 @@ func run(action: String, chosen := "kitten") -> void:
 			if main.hosts.size() < 2:
 				spawn("kitten", "common", "", "", 2, "sit")
 			get_tree().create_timer(1.0).timeout.connect(func(): throw())
+		"put":
+			spawn(chosen, "common", "", "", 2, "sit")
+			await get_tree().create_timer(1.0).timeout
+			put_one()
 		"tickle":
 			if main.hosts.is_empty():
 				spawn(chosen, "common", "", "", 1, "sit")
@@ -778,6 +782,14 @@ func throw() -> void:
 	a.foot = a.feet_on_screen()
 	var to: Vector2 = live[1].body_centre() if live.size() > 1 else main.area.get_center() + Vector2(randf_range(-400, 400), -300)
 	a.launch((to - a.body_centre()).normalized() * 1400.0)
+
+
+func put_one() -> void:
+	# As if the player had carried one to near the right edge and put it down there (host.gd "Where you put it").
+	var live: Array = main.hosts.filter(func(h): return h.state == "live" and h.kind == "roam")
+	if not live.is_empty():
+		live[-1].put = main.area.position + main.area.size * Vector2(0.9, 0.55)
+		now_playing = "The %s has a place of its own near the right edge" % live[-1].species
 
 
 func tickle_all() -> void:
