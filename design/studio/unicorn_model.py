@@ -287,7 +287,7 @@ def model(p, version=''):
                     neck=(W(chest * 0.5 + v3(p['head']) * 0.5), B @ K.aim(up2), 24), chest=(W(chest) + B @ Lc @ v3(0, -12, 24), B @ Lc, 24), grip=(*hooves['fr'], 9))
     s.face = K.Face(H, R, SKULL, EYES, mouth_at=(0.0, -28.0 - 5.0 * p['mouth']), muzzle=38.0, lid=(p['lid_r'], p['lid_l']), shut='tight' if p['tight'] > 0.5 else 'up' if p['happy'] > 0.5 else 'down', wide=p['wide'], look=p['look'],
                     mouth_open=p['mouth'], grin=p['grin'], light=p['light'], tongue=p['tongue'], brow=p['brow'], eye=lambda *a: _eye(*a, dizzy=p['dizzy'], spin=p['spin']), gone=lambda sd: _hidden(s.face, sd))
-    s.face.snout, s.face.gape, s.face.lick, s.face.mouth_open, s.face.tongue = tip_, p['mouth'], p['tongue'], 0.0, 0.0      # _nose paints its mouth and tongue too
+    s.face.snout, s.face.nosed, s.face.gape, s.face.lick, s.face.mouth_open, s.face.tongue = tip_, None, p['mouth'], p['tongue'], 0.0, 0.0      # _nose paints its mouth and tongue too
     return s
 
 
@@ -322,21 +322,22 @@ def _nose(cv, f, look, head):
     if n > -0.35:
         cv.fill([q + across * x + up * y for x, y in NOSE], '#E5718F', only=head)
         cv.fill([q + across * (1.5 * math.cos(a) - 2.0) + up * (0.8 * math.sin(a) + 1.4) for a in np.linspace(0, 2 * math.pi, 15)[:-1]], '#FFFFFF', only=head)
-    if f.lick > 0.04 and f.gape < 0.3:                                   # licking: out past its lip, under its nose, with its mouth shut (a laugh has a tongue of its own)
+    gape = f.gape
+    if f.lick > 0.04 and gape < 0.3:                                     # licking: out past its lip, under its nose, with its mouth shut (a laugh has a tongue of its own)
         a, b = math.radians(-22), f.lick
         root = C @ (f.c + f.R @ (c + r * v3(0, math.sin(a), math.cos(a))))
         out = (C @ f.R[:, 2])[:2]
         shape = K.curve([root[:2] + out * x + up * y for x, y in ((-5, 4), (6 * b, 5), (14 * b, 3 + 3 * b), (16.5 * b, 0), (13 * b, -4.5), (5 * b, -6), (-5, -4))])
         cv.fill(shape, '#F08C8C', z=root[2] + 14)
         cv.stroke(shape, 2.4, look.ink, z=root[2] + 14)
-        f.gape = 0.0
-    if f.gape <= 0.04:
+        gape = 0.0
+    if gape <= 0.04:
         line = [on(near * 44 * t + math.degrees(x / r[0]), -4 * t + math.degrees(y / r[1])) for x, y in K.curve(SMILE)]
         line = [p for p, n in line if n > -0.05]
         if len(line) > 1:
             cv.stroke(line, 3.0, look.ink, only=head)
         return
-    o, g = f.gape, f.grin                                                # the kit's open mouth, but side-on it opens where the smile is, not on the edge of its lip
+    o, g = gape, f.grin                                                  # the kit's open mouth, but side-on it opens where the smile is, not on the edge of its lip
     m, ring, tongue = on(near * 44, -14)[0], [], []
     for a in np.linspace(0, 2 * math.pi, 25)[:-1]:
         x, y = math.cos(a), math.sin(a)
@@ -354,9 +355,9 @@ def _nose(cv, f, look, head):
 
 def _eye(cv, f, look, sd, q, ac, up, wd, lid, head, dizzy=0.0, spin=0.0):
     """Tall and dark, a lit iris in its upper half, a small star among the shines, three lashes at the outer corner."""
-    if f.snout:                                                          # once a picture, with the first eye
+    if f.nosed is not cv:                                                # once a picture, with the first eye. Each version is a picture of its own, of this same face
+        f.nosed = cv
         _nose(cv, f, look, head)
-        f.snout = None
     if wd < 0.24 or _hidden(f, sd):                                      # nearly edge on: gone, not a row of dashes
         return
     w = cv.window(q[0] - 40, q[1] - 40, q[0] + 40, q[1] + 40)
