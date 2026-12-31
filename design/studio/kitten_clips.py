@@ -145,14 +145,14 @@ CLIPS['turn'].pose = (lambda f: lambda t: but(f(t), light=1 if t < 0.39 else -1,
 POSES['back'] = BACK
 
 # --- sitting down, getting up, lying down, falling asleep, waking ---------------------------------------------------------------
-clip('sit-down', act(0.9, [(0, STAND), (0.12, dict(hyaw=18.0, hpitch=2.0)),                                                      # it turns to face you on its feet; only then does the rump go down
+clip('sit-down', act(1.03, [(0, STAND), (0.12, dict(hyaw=18.0, hpitch=2.0)),                                                      # it turns to face you on its feet; only then does the rump go down
                            (0.36, dict(yaw=46.0, hyaw=14.0, hip=(0, 64, -28), hip_p=0.0, chest=(0, 65, 25), chest_p=10.0, head=(0, 133, 46), hpitch=5.0, tail=(24, 46, 64, 50),
                                        tail_w=(16, 22, 24, 24), fl=(17, 0, 30), fr=(-19, 0, 36), bl=(20, 0, -34), br=(-20, 0, -30), fit=42.0)),
                            (0.56, dict(yaw=4.0, hyaw=2.0, hip=(0, 60, -24), hip_p=6.0, chest=(0, 65, 14), chest_p=34.0, head=(0, 131, 34), hpitch=4.0, tail=(4, 24, 46, 64),
                                        tail_w=(40, 52, 58, 52), fl=(13, 0, 40), fr=(-13, 0, 40), bl=(24, 0, -20), br=(-24, 0, -20), bl_w=14.0, br_w=14.0, heel=0.2, fit=50.0, fat=1.0)),
-                           (0.74, but(SIT, hip=(0, 41, -18), chest=(0, 69, 7), head=(0, 133, 26), hpitch=2.0)), (0.9, SIT)],
-                     dict(fr=[(0.06, 0.22, 8), (0.36, 0.50, 6)], fl=[(0.20, 0.35, 7), (0.44, 0.56, 6)], br=[(0.12, 0.28, 7), (0.40, 0.54, 6), (0.58, 0.70, 5)],
-                          bl=[(0.24, 0.36, 6), (0.44, 0.56, 6), (0.62, 0.74, 5)]), lag=TAIL), 0.9, 'stand', 'sit', fps=30)
+                           (0.86, but(SIT, hip=(0, 41, -18), chest=(0, 69, 7), head=(0, 133, 26), hpitch=2.0)), (1.03, SIT)],
+                     dict(fr=[(0.06, 0.22, 8), (0.36, 0.50, 6)], fl=[(0.20, 0.35, 7), (0.44, 0.56, 6)], br=[(0.12, 0.28, 7), (0.40, 0.54, 6), (0.57, 0.76, 5)],
+                          bl=[(0.24, 0.36, 6), (0.44, 0.56, 6), (0.64, 0.83, 5)]), lag=TAIL), 1.03, 'stand', 'sit', fps=30)
 # getting up: the rump rises and the hind feet come in under it, and only then does it turn; a haunch still down as it turns is a sliver behind the foreleg
 RUMP_UP = dict(yaw=8.0, hyaw=12.0, hip=(0, 66, -24), hip_p=-2.0, chest=(0, 63, 16), chest_p=26.0, head=(2, 130, 40), tail=(10, 34, 56, 60),
                tail_w=(34, 44, 50, 46), fl=(14, 0, 40), fr=(-14, 0, 40), bl=(15, 0, -28), br=(-22, 0, -22), bl_w=10.0, br_w=10.0, heel=0.0, fit=46.0, fat=1.0)
