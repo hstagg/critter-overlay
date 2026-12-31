@@ -314,14 +314,27 @@ func _contents(got: int, to_see: int, shut: int) -> Control:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_theme_stylebox_override("panel", K.box(c.surface, 16))
 	var rows := K.vbox(1)
-	card.add_child(K.margins(rows, 10, 14, 10, 8))
 	var says := K.vbox(1)
-	says.add_child(UI.label("%d of %d pages seen" % [got, to_see] if got > 0 else "No pages seen yet", 17, c.ink, 600, true))
+	var count := UI.label("%d of %d pages seen" % [got, to_see] if got > 0 else "No pages seen yet", 17, c.ink, 600, true)
+	var to_all := _to_all(got)
+	card.add_child(K.margins(rows, 10, 14 if to_all == null else 8, 10, 8))
+	if to_all == null:
+		says.add_child(count)
+	else:
+		var line := K.hbox(10)
+		count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(count)
+		line.add_child(to_all)
+		says.add_child(line)
 	says.add_child(UI.label(_how(got, to_see, shut), 13, c.ink2, 600))
 	rows.add_child(K.margins(says, 12, 0, 12, 6))
 	for ch in Book.CHAPTERS:
 		rows.add_child(_chapter(ch[0], ch[1]))
 	return card
+
+
+func _to_all(_got: int) -> Control:
+	return null   # a button beside the count, in book_album.gd
 
 
 func _how(got: int, to_see: int, shut: int) -> String:
@@ -331,7 +344,7 @@ func _how(got: int, to_see: int, shut: int) -> String:
 		return "All of them, until the critters think of something new." if shut == 0 else "All of them. The full edition has %d more." % shut
 	if got == 0:
 		return "Each new thing your critters do fills in a page, as long as you are at your PC."
-	return "Pages fill in while you are at your PC. Rarer critters leave better stamps."
+	return "Your critters fill these in while you are at your PC."
 
 
 func _ways(got: int, to_see: int) -> Control:
