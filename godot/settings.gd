@@ -61,6 +61,7 @@ const DEFAULTS := {
 		"detail": "detailed",      # detailed | simple
 		"seen_log": true,
 		"onboarded": false,
+		"redrawn_told": false,     # the note that everyone has been redrawn has been shown (main.gd _after_update)
 		"updates": "download",     # off | tell | download (and tell)
 		"update_checked": 0,       # unix time of the last automatic check
 		"update_dismissed": "",    # a version the user closed the note for
@@ -269,10 +270,12 @@ func reset_all_species() -> void:
 
 func reset_all() -> void:
 	# Everything back to how it started. The Collection is the economy's and
-	# is kept; so is having seen the welcome.
+	# is kept; so is having seen the welcome, and the note about the redrawing.
 	var onboarded: bool = data.get("system", {}).get("onboarded", false)
+	var told: bool = data.get("system", {}).get("redrawn_told", false)
 	data = DEFAULTS.duplicate(true)
 	data["system"]["onboarded"] = onboarded
+	data["system"]["redrawn_told"] = told
 	save()
 	changed.emit("")
 
@@ -285,7 +288,7 @@ func start_over() -> void:
 		DirAccess.copy_absolute(path, path + ".before-start-over")
 	var sys = data.get("system", {})
 	var keep := {}
-	for k in ["from_v2", "v2_seen_done", "v2_custom_noted"]:
+	for k in ["from_v2", "v2_seen_done", "v2_custom_noted", "redrawn_told"]:
 		if typeof(sys) == TYPE_DICTIONARY and sys.has(k):
 			keep[k] = sys[k]
 	data = DEFAULTS.duplicate(true)

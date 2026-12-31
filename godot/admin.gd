@@ -269,6 +269,24 @@ func run(action: String, chosen := "kitten") -> void:
 			screen_next()
 		"early_gift":
 			early_gift()
+		"first_two":
+			first_two()
+		"first_pop":
+			first_pop()
+		"empty_desk":
+			empty_desk()
+		"new_faces":
+			new_faces()
+		"aside":
+			for sp in ["kitten", "panda", "dragon"]:
+				var h = main._spawn("roam", "sit", main.area.get_center() + Vector2(randf_range(-300.0, 300.0), 150.0), sp, "legendary" if sp == "dragon" else "common", "", "")
+				if h != null:
+					h.stay_left = 180.0
+			main.open_settings("home")
+		"updated":
+			main.say_updated(main.VERSION, false)
+			main.say_updated(main.VERSION, true)
+			now_playing = "The note after an update: the everyday one, and the one with the redrawn critters"
 		"newcomer":
 			newcomer()
 		"present":
@@ -497,14 +515,71 @@ func toasts() -> void:
 	main._run_toast_demo()
 
 
+func new_faces() -> void:
+	# Who a brand-new player's first six visitors would be, by the game's own
+	# pick, on a stand-in save: the first four are four different kinds.
+	var e: Node = preload("res://economy.gd").new()
+	e.save_path = "user://admin_stand_in.json"   # never written: nothing here saves
+	var came := []
+	for i in 6:
+		var sp: String = e.pick_species("common", e.new_faces(main._species_weights()))
+		e.record_sighting(sp, "common")
+		came.append(preload("res://gui/collection.gd").species_name(sp).to_lower())
+	e.free()
+	now_playing = "A new player's first six: %s" % ", ".join(came)
+	print("ADMIN ", now_playing)
+
+
 func newcomer() -> void:
-	# What someone in their first hour is told: the first pop, an empty desk
-	# and the first of an everyday critter. Said here whoever you are.
+	# What someone in their first hour is told: the first two pops, an empty
+	# desk and the first of an everyday critter. Said here whoever you are.
 	main.tell_pop("kitten")
+	main.tell_pop("kitten", true)
 	main.tell_empty()
 	var t: Array = main.sighting_text("rabbit", "common", true, false, true, 1)
 	main.toasts.show_sighting("rabbit", "common", t[0], t[1], t[2])
 	now_playing = "What a new player is told"
+
+
+func first_two() -> void:
+	# The start of a new player's first session, whoever you are.
+	clear_all()
+	var n: int = main.hosts.size()
+	if main._first_critters(true) == 0:   # you have met them: as if you hadn't
+		var kept := []
+		for h in main.hosts.slice(n):
+			var t: Array = main.sighting_text(h.species, h.tier, true, false, true, 1, main.economy.odds, h.version)
+			kept.append([h.tier, h, func(): main.toasts.show_sighting(h.species, h.tier, t[0], t[1], t[2], h.version, main._variant_of(h))])
+		main._greet(kept)
+	now_playing = "The first two, and then their note"
+
+
+func first_pop() -> void:
+	# A new player's first pop, whoever you are: the critter nearest the middle
+	# goes, and comes straight back.
+	var c: Vector2 = main.area.get_center()
+	var live: Array = main.hosts.filter(func(h): return h.state == "live" and h.kind == "roam" and not h.leaving)
+	if live.is_empty():
+		live = spawn("kitten", "common", "", "", 1, "sit")
+	live.sort_custom(func(a, b): return a.feet_on_screen().distance_to(c) < b.feet_on_screen().distance_to(c))
+	main.pops += 1   # so that the real first pop's rule does not run as well
+	live[0].pop()
+	main.tell_pop(live[0].species, false, live[0].tier, live[0].version, main._variant_of(live[0]))
+	main.come_back(live[0])
+	now_playing = "A new player's first pop"
+
+
+func empty_desk() -> void:
+	# A new player's empty desk, whoever you are: everybody goes, the note, and
+	# the next one in a minute.
+	hold = false   # or nobody could come at all
+	if main.hosts.is_empty():
+		main._first_critters()   # somebody to go, and a next visit to bring forward (--admin-run starts with neither)
+	clear_all()
+	main.empties_told = 2   # so that the real rule does not run as well
+	main._next_sooner()
+	main.tell_empty()
+	now_playing = "A new player's empty desk: the next one comes in a minute, and the one after it after the usual wait"
 
 
 func early_gift() -> void:
@@ -782,7 +857,7 @@ func carry_test() -> void:
 			"import_method": "static_png" if spec[2] else "animated_gif", "procedural_animation": spec[2]}))
 		f.close()
 	var n := Customs.carry_over(root, {})
-	main.toasts.show_note(Icons.berry(40), "Admin", "v2.0 carry-over", "%d came over. Look in My critters and the Collection." % n)
+	main.toasts.show_note(Icons.berry(40), "Admin", "v2.0 carry-over", "%d came over. Look in Make your own and the Collection." % n)
 	main.open_settings("my_critters")
 
 

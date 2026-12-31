@@ -1001,6 +1001,18 @@ func head_for(x: float, face: int) -> bool:
 	return false
 
 
+func reach() -> float:
+	# How far from its feet it goes, to either side, while it stops, turns and waits somewhere, a rabbit's step forward
+	# in its stretch included. Sitting it is half as wide as it is stretched out, and the otter was sent aside with
+	# room for that half.
+	var far := 0.0
+	for c in [pace + "-stop", arrive, "turn", "sit-rest", "loaf-rest", "stretch"]:
+		if info.clips.has(c):
+			var b: Rect2 = info.clips[c].box
+			far = maxf(far, maxf(-b.position.x, b.end.x + info.clips[c].way.x))
+	return far * unit()
+
+
 # --- In the hand -------------------------------------------------------------------------------
 
 func _in_hand(dt: float) -> void:

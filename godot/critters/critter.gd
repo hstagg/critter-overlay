@@ -61,6 +61,7 @@ var back_hip := Vector2(205, 224)   # the stretch tips forward about this
 var scratch_hides := ""        # sitting part hidden while scratch-foot is up
 var activity := 1.0            # how often it stops for a behaviour (Settings > Activity)
 var paired := false            # in a pair interaction (pairs.gd): the evaluator leaves it be
+var making_way := false        # walking out from over the app's window (host.gd): nobody asks it to do anything else
 var act_paired := false        # the move now playing was started as part of a pair scene
 
 ## A move played to its end, not cut short and not as part of a pair scene
@@ -709,7 +710,7 @@ func can_do(b: String) -> bool:
 
 func can_start_behaviour() -> bool:
 	return act == "" and act_pending == "" and not airborne and not entering \
-		and mode != "loaf" and not hold_nap and not held and not paired
+		and mode != "loaf" and not hold_nap and not held and not paired and not making_way
 
 
 func is_napping() -> bool:
