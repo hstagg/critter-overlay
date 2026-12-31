@@ -263,7 +263,7 @@ func pictures(shape: String, size: String) -> void:
 		for row in [f.at, f.over]:
 			for i in range(0, row.size(), 6):
 				if row[i + 2] == 0:
-					out += int(row == f.at)
+					out += int(row == f.at and c != "dive")      # the otter is under water for some of it
 					continue
 				var s: int = row[i] * 4
 				out += int(s >= f.strips.size() or row[i + 1] + row[i + 2] > f.strips[s + 2] or row[i + 3] > f.strips[s + 3])
@@ -998,6 +998,7 @@ func clothes(shape: String) -> void:
 	var sides := {}
 	var shown := {}
 	var outside := {}
+	var always: Array = k.own("ALWAYS", {}).values().reduce(func(all, l): return all + l, [])      # its rig may keep these back: no nest in a nap that is not in one
 	for w in k._things:
 		check(Drawn.hang(shape, w.id).size() == int(k.info.wear[w.id].pieces) * k.info.clips.values().reduce(func(n, c): return n + c.ticks.size(), 0) * (12 if Drawn._hangs[Drawn._kept(shape, "hang-" + w.id)].packed else 24) * (2 if k.info.wear[w.id].has("left") else 1),
 			"%s %s: a place in every picture" % [shape, w.id])
@@ -1020,7 +1021,8 @@ func clothes(shape: String) -> void:
 					shown[w.id] = shown.get(w.id, false) or w.node.visible
 					sides[w.node.region_rect] = true
 					var place: Vector2 = Vector2(hangs[1] * way * (way if it.has("left") else 1), -hangs[2]) * k.unit()
-					if on != w.node.visible or (on and (k.pic.transform * w.node.position * Vector2(way, 1)).distance_to(place) > 0.5):
+					var back: bool = w.id in always and on and not w.node.visible
+					if (on != w.node.visible and not back) or (w.node.visible and (k.pic.transform * w.node.position * Vector2(way, 1)).distance_to(place) > 0.5):
 						bad["%s in %s" % [w.id, c]] = i
 					if w.node.visible:
 						var px: Rect2 = k.pic.transform * w.node.transform * Rect2(w.node.offset, w.node.region_rect.size)
@@ -1029,7 +1031,7 @@ func clothes(shape: String) -> void:
 							outside["%s in %s" % [w.id, c]] = mini(outside.get("%s in %s" % [w.id, c], 0), floori(top))
 	check(bad.is_empty(), "%s: each hangs where it was drawn to (%s)" % [shape, bad])
 	check(outside.is_empty(), "%s: what it wears stays inside its window, %.0f px up (%s)" % [shape, -room().position.y, outside])
-	check(shown.values().all(func(v): return v), "%s: each is seen (%s)" % [shape, shown])
+	check(shown.keys().all(func(id): return shown[id] or id in always), "%s: each is seen (%s)" % [shape, shown])
 	check(ids.is_empty() or sides.size() > 8, "%s: and they look different from each side" % shape)
 	k.wear([])
 	k._show()

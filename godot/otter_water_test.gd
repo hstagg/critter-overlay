@@ -81,11 +81,12 @@ func _initialize() -> void:
 		check(did.has("dive") and did.slice(did.find("dive")).slice(0, 3) == ["dive", "sit-down", "shake_off"], "it dives, sits down and shakes (%s)" % [did])
 		check(at.pool.keys() == ["dive"] and at.spray.keys() == ["shake_off"], "the pool in its dive and the water in its shake, and nowhere else (%s)" % at)
 		check(k.facing == k.face_shown, "it comes out facing the other way, and stays so")
-		at = {"pool": {}, "spray": {}, "nest": {}}
+		for id in at:
+			at[id].clear()         # not a new `at`: `note` would go on writing in the old one
 		k._go_sit()
 		k.mode_left = INF
 		k.start_behaviour("shake_off", 1.0)
-		run(k, 6.0, note)
+		check(run(k, 6.0, note).has("shake_off"), "it shakes when it is asked to")
 		check(at.spray.is_empty(), "dry, it shakes and nothing flies")
 		k.start_behaviour("nest", 10.0)
 		did = run(k, 90.0, func(): return note.call() or k.cur == "wake" and k.cur_t > k._len() - 0.1)
