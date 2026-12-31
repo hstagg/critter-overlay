@@ -746,7 +746,7 @@ func _initialize() -> void:
 	reset()
 	w.go("home")
 	var rows: Array = controls(w._side, []).filter(func(b): return b is Button).map(func(b): return b.text)
-	check(rows.slice(0, 5) == ["Home", "Collection", "Make your own", "Shop", "Settings"],
+	check(rows.slice(0, 6) == ["Home", "Collection", "Behaviour Book", "Make your own", "Shop", "Settings"],
 		"the sidebar lists the game's pages, then Settings: %s" % [rows])
 	# A count at the end of a row leaves its name be ("Make your own" ran into its New).
 	for b in controls(w._side, []).filter(func(x): return x is Button and x.get_child_count() > 0 and x.get_child(0) is PanelContainer):
@@ -840,6 +840,10 @@ func _initialize() -> void:
 		labels = texts.call()
 		check("Kitten" in labels and "Its versions" in labels and labels.count("Not yet met") == 2 and "Seen 3 times" in labels,
 			"the page shows its versions, the one met by name and the rest unseen: %s" % [labels])
+		var does: Button = w._body.find_child("WhatItDoes", true, false)
+		check(does != null and "What it does" in labels and "In the Behaviour Book" in labels, "under its picture, the way to its pages in the Book")
+		if does != null:
+			check(does.get_child(0).get_combined_minimum_size().x <= 220.0 and does.get_child(0).get_combined_minimum_size().y <= does.custom_minimum_size.y, "its words fit in it: %s" % does.get_child(0).get_combined_minimum_size())
 		var names_here: Array = controls(w._body, []).map(func(b): return name_of(b, w._body))
 		for needs in ["switch: Kitten visits your desk", "choice: How often it visits = Often", "slider: Speed", "slider: Activity",
 				"button: Hearts", "switch: Kitten pop sound", "button: Play kitten sound", "button: Reset these settings", "button: Dress up", "button: Call a kitten"]:
@@ -860,6 +864,13 @@ func _initialize() -> void:
 		await process_frame
 		w.go("critter")
 		await process_frame
+		if w._body.find_child("WhatItDoes", true, false) != null:
+			w._body.find_child("WhatItDoes", true, false).pressed.emit()
+			check(w.page == "book" and pages.book.by == {"critter": "kitten"}, "a click on it opens the Book at the kitten's: %s, %s" % [w.page, pages.book.by])
+			await process_frame
+			pages.book.by = {}
+			w.go("critter")
+			await process_frame
 		button("Back to the Collection").pressed.emit()
 		check(w.page == "collection", "Collection, at the top of the page, goes back: " + w.page)
 		await process_frame
