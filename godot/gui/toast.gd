@@ -296,10 +296,16 @@ func _build(t: Toast, c: Dictionary, bg: Color, edge: Color, bw: int, well: Cont
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(kick)
-	words.add_child(UI.label(title, 15, c.ink, 800))
-	var s := UI.wrap(sub, 13, sub_ink, W - 14 - 60 - 14 - 14 - 30 - 12)
+	# Both go on to a second line: a long name ("A Calico kitten brought you
+	# something") made the note wider than its window, and the close button
+	# was off the edge of it.
+	var room := W - 14 - 60 - 14 - 14 - 30 - 12
+	var t1 := UI.wrap(title, 15, c.ink, room)
+	t1.add_theme_font_override("font", UI.font(800))
+	var s := UI.wrap(sub, 13, sub_ink, room)
+	words.add_child(t1)
 	words.add_child(s)
-	for l in [kick, s]:
+	for l in [kick, t1, s]:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(words)
 
