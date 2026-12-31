@@ -409,7 +409,9 @@ On a PC with both copies:
 - **The whole test suite** runs on GitHub on every push to the pull request.
 - **The GitHub check** that the itch build carries no Admin page now checks
   the Steam build too.
-- **On the test VM,** `tools\soak\vm\steam_check.ps1` runs the rows below.
+- **On the test VM,** `tools\soak\vm\steam_check.ps1` runs the rows below. All
+  of them, with the changes of 31 December, last passed on GitHub's own Windows
+  machines (Server 2022 and 2025), where the script can run too.
 
 | Row | What it shows | Result |
 |---|---|---|
@@ -423,8 +425,8 @@ On a PC with both copies:
 | `startup` | Where the start-with-Windows entry points afterwards (information only) | The Steam copy |
 | `both` | With the itch copy running, the Steam copy won't start beside it | Pass |
 | `back` | The itch copy again, on the same saves | Pass |
-| `left` | The itch copy is updated to this version and then uninstalled, both while the Steam copy runs: it says the data stays, and every file does; the Steam copy goes on running, keeps its start-up entry and starts again on the same saves | (to come) |
-| `own` | With no Steam copy, it asks, and names Steam; at No, the itch copy closes by itself, its entry goes and every file stays | (to come) |
+| `left` | The itch copy is updated to this version and then uninstalled, both while the Steam copy runs: it says the data stays, and every file does; the Steam copy goes on running, keeps its start-up entry and starts again on the same saves | Pass, on GitHub's machines |
+| `own` | With no Steam copy, it asks, and names Steam; at No, the itch copy closes by itself, its entry goes and every file stays | Pass, on GitHub's machines |
 | `scripts` | No script error in the Steam folder's own files, run by an engine that reports them (added 28 December) | Pass |
 | `tour` | The settings tour on the Steam copy, with pictures | Pass: 21 windows on the screen as drawn |
 
