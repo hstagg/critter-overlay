@@ -283,6 +283,18 @@ func _first_page(called: String, got: Dictionary) -> void:
 	w.rebuild(false)
 	await process_frame
 	check(not book._next.visible, "%s: every page seen, no empty row" % called)
+	# Two new pages, and beside them who is out: long names are said shorter, not over the edge.
+	var two := {}
+	for p in Book.pages().slice(0, 2):
+		two[p.id] = {"first": 1766000000, "count": 1, "best": p.points, "cast": Book.default_cast(p), "new": true}
+	game.economy.book = two
+	for names in [["kitten", "otter"], ["hedgehog", "rabbit"], ["golden_kitten", "hedgehog"], ["golden_kitten", "squirrel"]]:
+		game.hosts = names.map(func(sp): return load("res://book_page_test.gd").Out.new(sp))
+		w.rebuild(false)
+		await process_frame
+		var says := all_in(book._next).filter(func(n): return n is Label and n.text.ends_with(" out."))
+		check(w.overflow() == 0 and says.size() == 1, "%s: two new pages, %s out: it fits, and says so: %d over, %s" % [called, names, w.overflow(), says.map(func(n): return n.text)])
+	game.hosts = []
 	game.economy.book = got
 	w.rebuild(false)
 	await process_frame

@@ -177,7 +177,7 @@ static func pages_text(pages: Array, seen: Dictionary, better := []) -> Array:
 		return ["New in the Behaviour Book", Book.page(id).name, "And %d more %s new. Click to see this one." % [more, "page is" if more == 1 else "pages are"]]
 	if id in better:
 		return ["A better stamp in the book", Book.page(id).name, "Now %s%s. Click to see its page." % [Book.tier_of(int(seen[id].best)).capitalize(), ", thanks to " + who if who != "" else ""]]
-	return ["New in the Behaviour Book", Book.page(id).name, "%sClick to see its page." % ("It was %s. " % who if who != "" else "")]
+	return ["New in the Behaviour Book", Book.page(id).name, "%sClick to see its page." % ("Done by %s. " % who if who != "" else "")]
 
 
 static func who_text(cast: Array) -> String:

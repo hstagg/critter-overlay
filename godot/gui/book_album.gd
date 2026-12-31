@@ -162,7 +162,7 @@ func _new_and_now() -> Control:
 	row.visible = not parts.is_empty()
 	for g in parts:
 		var v := K.vbox(0)
-		var head := _title({"head": g[0], "note": g[1], "ask": g[3]})
+		var head := _title({"head": g[0], "note": g[1], "ask": g[3], "wide": (wide + GAP) * g[2].size() - GAP})
 		head.custom_minimum_size.y = TITLE
 		v.add_child(head)
 		var cards := K.hbox(GAP)
@@ -707,6 +707,12 @@ func _title(l: Dictionary) -> Control:
 			var bar := _bar_of(of.filter(_did).size(), of.filter(func(p): return not _beyond(p)).size())
 			h.add_child(K.margins(bar, 2, 3, 0, 0))
 	h.add_child(K.margins(note, 0, 3, 0, 0))
+	if l.head == NOW and l.has("wide"):   # over two cards there is no room for two long names
+		var room: float = l.wide - 12.0 - h.get_child(0).get_minimum_size().x
+		for says in [l.note, l.note.replace(" both", ""), "Two critters are out.", ""]:
+			note.text = says
+			if UI.font(700).get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x < room - 2.0:
+				break
 	if not l.ask.is_empty():
 		var gap := Control.new()
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
