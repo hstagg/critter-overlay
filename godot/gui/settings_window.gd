@@ -391,6 +391,9 @@ func _sidebar() -> Control:
 	var pause := K.button("Resume critters" if main.paused else "Pause and hide", "bt", "play" if main.paused else "pause", false, func():
 		main.toggle_pause()
 		rebuild())
+	var keys := "+".join(main.settings.key_text(main.settings.value("system.pause_key")))
+	if keys != "":   # before a call nobody remembers them: "I'd have clicked each one home"
+		pause.tooltip_text = ("%s brings them back from any app." if main.paused else "%s does this from any app. No notes come either, until you resume.") % keys
 	v.add_child(pause)
 	return p
 

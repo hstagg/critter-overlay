@@ -13,8 +13,9 @@ extends Node
 ## book are played by other critters on another stage and never come here.
 ##
 ## Pop-ups. On a first day nearly everything is a new page, so they are held
-## back: the first page ever and anything Legendary or Mythic is told of at
-## once, the rest at most every GAP seconds, gathered into one note. A better
+## back: the first page ever and anything Legendary or Mythic is told of
+## first, the rest at most every GAP seconds, gathered into one note, and all
+## when the player is free (main.gd note_when_free). A better
 ## stamp is told of from Epic up; a Rare one waits in the book, marked New.
 ## Arrival notes switched off (world.notes) switches these off too, and with
 ## them set to Epic or Legendary only a page with that stamp is told of, after
@@ -101,4 +102,4 @@ func _process(delta: float) -> void:
 		return
 	_since = 0.0
 	if main.settings.value("world.notes") != "off":
-		main.toasts.show_pages(pages, main.economy.book, bettered)
+		main.note_when_free(func(): main.toasts.show_pages(pages, main.economy.book, bettered), true)
