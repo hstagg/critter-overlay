@@ -12,6 +12,7 @@ from kit_out import Clip
 from kitten_clips import COIL, but, planted, shaking, slit, springing, wiggling
 from kitten_model import LOOKS, STAND, model  # noqa: F401  (kit_out reads LOOKS here)
 from kitten_poses import CROUCH, LAUNCH
+from transition import steady
 
 SPECIES, USES = 'kitten', ('kitten_model',)
 POSES, CLIPS, REACH = dict(stand=STAND), {}, {}
@@ -79,5 +80,5 @@ clip = act(T, [
          bl=[(2.62, 2.82, 5), (3.32, 3.54, 6), (4.04, 4.26, 5)] + TREAD['bl'] + [(UP, DOWN, [(UP + 0.14, (20, 14, -108), -66), (UP + 0.31, (20, 36, -66), -50), (UP + 0.46, (20, 26, -34), -12)])]),
     path=way, lag=dict(tail=0.05, ear_l=0.04, ear_r=0.04), over=both(WAG, blink(0.92, 7.90), shaking(T, 6.80, 7.10, 0.6), licks))
 clip = springing(springing(clip, OFF, UP), POOF, DOWN, lambda u: 1 - (1 - u) ** 2)
-CLIPS['dragon_mouse-a'] = Clip(slit(brisk(clip), T), T, 'stand', 'stand', fast=[(1.1, 1.4), (1.8, 2.2), (2.4, 3.6), (4.0, 6.9)], path=way, note='the dragon keeps the time')
+CLIPS['dragon_mouse-a'] = Clip(steady(model, slit(brisk(clip), T), T), T, 'stand', 'stand', fast=[(1.1, 1.4), (1.8, 2.2), (2.4, 3.6), (4.0, 6.9)], path=way, note='the dragon keeps the time')
 REACH['dragon_mouse-a'] = 0.0
