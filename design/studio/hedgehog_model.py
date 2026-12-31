@@ -45,7 +45,7 @@ SIT = dict(                                                              # facin
     head=(0, 70, 9), hyaw=0.0, hpitch=3.0, hroll=0.0, brow=0.0, Q=0.35, ball=0.0, hem=0.0,
     fl=(17, 27, 25), fr=(-17, 27, 25), bl=(15, 0, 17), br=(-15, 0, 17), fl_p=0.0, fr_p=0.0, bl_p=0.0, br_p=0.0, fl_w=0.0, fr_w=0.0, bl_w=20.0, br_w=20.0,
     ear_l=0.0, ear_r=0.0, lid_l=0.0, lid_r=0.0, wide=1.0, look=(0.0, 0.0), mouth=0.0, tongue=0.0, happy=0.0, frown=0.0, nose=0.0,
-    grin=0.0, light=1, tight=0.0, elbow=0.0, spin=0.0, squash=1.0,                                      # an arm busy at the face; a shut ball rolling, and landing
+    grin=0.0, light=1, tight=0.0, elbow=0.0, spin=0.0, squash=1.0, pale=0.0,                                      # an arm busy at the face; a shut ball rolling, and landing
 )
 STAND = dict(                                                            # on four short legs, facing right, the same face to the player
     SIT, yaw=90.0, hip=(0, 42, -26), trunk=-2.0, round=14.0, head=(0, 45, 34), hyaw=34.0, hpitch=1.0,
@@ -221,7 +221,7 @@ def _solid(p):
     for n_, sd in (('fl', 1), ('fr', -1)):
         foot = v3(p[n_])
         foot, Rp = down(foot, rot(sd * p[n_ + '_w'], p[n_ + '_p']))
-        held = max(float(K.ease((foot[1] - 2) / 13)), p.get('pale', 0.0)) if un is None else 1.0                          # a paw held up is cream, a foot on the ground dark
+        held = max(float(K.ease((foot[1] - 2) / 13)), p['pale']) if un is None else 1.0                          # a paw held up is cream, a foot on the ground dark
         if ball < 0.6:
             s.group(n_, k=3)
             top = pts[3] + Rs[3] @ v3(sd * 17, -11, 2)
@@ -388,7 +388,7 @@ def model(p):
     C, H, opening = K.camera(), s.record['head'][0], p.get('unroll') is not None
     R = s.face.R if s.face else s.record['head'][2]
     # --- ears: rolling up, both go in behind the coat, whole; side on, the far one does
-    tucked = 0.0 if opening else float(ease((ball - 0.02) / 0.12))
+    tucked = 0.0 if opening else float(ease((ball - 0.01) / 0.36))
     away = dict(earl=tucked, earr=tucked)
     far = 'earl' if p['yaw'] > 0 else 'earr'
     away[far] = max(away[far], float(ease(side / 0.7)))
@@ -413,12 +413,14 @@ def model(p):
     if side > 0 and len(head) > 1:                                       # nor is there a strip of its other cheek past the dip in its brow
         f = head[1 if p['yaw'] > 0 else 0]
         f.c, f.r = lerp(f.c, H, 0.9 * side), f.r * (1 - 0.45 * side)
+    wall = float(ease((p['trunk'] - 30) / 25) * ease((abs(math.sin(math.radians(p['yaw']))) - 0.7) / 0.2)) * (1 - ball)
     # --- of its hind legs there is a foot, not a thigh, but when they hang; sitting, its tummy is an egg, as wide as its cheeks
     up, full = float(ease((p['trunk'] - 50) / 28)) * (1 - float(ease(ball / 0.3))), float(ease((p['fat'] - 1.1) / 0.4))
     ahead = rot(p['yaw'])[:, 2]
     for f, by in zip(s.groups['belly'].forms, (0, 0, 7, 11)):            # full of air it stays that narrow, or there is no coat left; and its chin comes in front of it
         f.r = f.r * np.array([1 + 0.24 * up * (1 - full), 1 + 0.04 * up, 1]) * (1 - 0.08 * full)
         f.c = f.c - ahead * by * up * (1 - 0.7 * full)
+        f.r = f.r * np.array([1 - 0.45 * wall, 1, 1])                  # up a wall it sways, and its tummy came through its side
     for n in ('bl', 'br'):
         for f in s.groups[n].forms if n in s.groups else ():
             if f.kind == 'limb':
@@ -437,7 +439,7 @@ def model(p):
         k *= clear(q) * float(ease((0.80 - (np.linalg.norm(v) + 17) / np.interp(turn(v), ang[order], wide[order], period=2 * math.pi)) / 0.14))      # those at the edge are the outline's own: these keep inside it
         if k > 0.05:
             strokes.append((q, w / max(np.linalg.norm(w), 1e-6), k, max(0.45, np.linalg.norm(w))))
-    s.sheet('coat', out, min((C @ f.c)[2] for f in s.groups['coat'].forms[:5]) - 6, strokes, above=[n for n, a in away.items() if a <= 0.35 and n in s.groups])
+    s.sheet('coat', out, min((C @ f.c)[2] for f in s.groups['coat'].forms[:5]) - 6 - 20 * wall, strokes, above=[n for n, a in away.items() if a <= 0.62 and n in s.groups])
     return s
 
 

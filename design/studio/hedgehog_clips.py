@@ -39,8 +39,8 @@ def go(base, nod=(0, 0, 0), **k):
 # --- the poses its moves start and end on ------------------------------------------------------------------------------------------
 LOAF = but(STAND, hem=1.0, hip=(0, 31, -24), round=16.0, trunk=0.0, head=(0, 36, 34), hpitch=2.0, fl=(12, 0, 24), fr=(-12, 0, 27), bl=(17, 0, -20), br=(-17, 0, -17), fat=1.05, Q=0.25)
 NAP = but(LOAF, hip=(0, 30, -20), round=28.0, trunk=-2.0, head=(0, 32, 41), hyaw=28.0, hpitch=-8.0, hroll=5.0, Q=0.06, ear_l=-20.0, ear_r=-20.0, lid_l=1.0, lid_r=1.0, fat=1.05)
-HELD = go(SIT, y=0.0, yaw=16.0, hyaw=6.0, hip=(0, 48, -4), trunk=84.0, round=8.0, nod=(0, 4, 0), fl=(28, 59, 28), fr=(-28, 57, 28), bl=(12, 16, 18), br=(-12, 13, 15), bl_p=-8.0, br_p=-16.0, elbow=0.55, Q=0.45, ear_l=-10.0, ear_r=-10.0, wide=1.10)
-AIR = but(STAND, y=16.0, yaw=70.0, hyaw=26.0, hip=(0, 44, -24), trunk=6.0, head=(0, 54, 32), hpitch=4.0, Q=0.15, ear_l=12.0, ear_r=12.0, wide=1.14, fl=(19, 8, 34), fr=(-19, 5, 38), bl=(18, 8, -44), br=(-18, 5, -40), fl_p=10.0, fr_p=10.0, bl_p=-60.0, br_p=-60.0)
+HELD = go(SIT, y=0.0, yaw=16.0, hyaw=6.0, hip=(0, 48, -4), trunk=84.0, round=8.0, nod=(0, 4, 0), fl=(28, 59, 28), fr=(-28, 57, 28), bl=(12, 16, 18), br=(-12, 13, 15), bl_p=-8.0, br_p=-16.0, elbow=0.55, Q=0.45, ear_l=-10.0, ear_r=-10.0, wide=1.10, pale=1.0)
+AIR = but(STAND, y=16.0, yaw=70.0, hyaw=26.0, hip=(0, 44, -24), trunk=6.0, head=(0, 54, 32), hpitch=4.0, Q=0.15, ear_l=12.0, ear_r=12.0, wide=1.14, fl=(19, 8, 34), fr=(-19, 5, 38), bl=(18, 8, -44), br=(-18, 5, -40), fl_p=10.0, fr_p=10.0, bl_p=-60.0, br_p=-60.0, pale=1.0)      # in the air its paws stay cream; they go dark as they take its weight
 WALL = but(STAND, yaw=90.0, hyaw=32.0, hip=(0, 34, 22), trunk=97.0, round=8.0, head=(-11, 91, 9), hpitch=16.0, hem=0.75, Q=0.25, elbow=0.7, fl=(19, 72, 57), fr=(-27, 64, 57), bl=(16, 34, 56), br=(-23, 18, 56), fl_p=90.0, fr_p=90.0, bl_p=90.0, br_p=90.0,
            ear_l=-10.0, ear_r=-10.0)                                       # the wall is at Z 57
 FROWN = go(SIT, brow=0.54, frown=0.7, Q=0.75, hpitch=-10.0, round=34.0, trunk=74.0, nod=(0, -5, 4), ear_l=-62.0, ear_r=-62.0)
@@ -456,7 +456,7 @@ def fluttering(t):
 
 clip('air', rest(AIR, 0.6, fluttering), 0.6, 'air', 'air', loop=True)
 clip('land', falling(16.0, 0.06, act(0.6, [
-    (0, AIR), (0.07, go(STAND, hip=(0, 42, -25), yaw=78.0, hyaw=30.0, wide=1.1, Q=0.2)), (0.17, go(STAND, hip=(0, 32, -25), fat=1.05, hem=0.7, Q=0.45, hpitch=-3.0, lid_l=0.7, lid_r=0.7, nod=(0, -3, 0))), (0.25, dict(Q=0.62)), (0.38, go(STAND, hip=(0, 41, -26), Q=0.45)), (0.6, STAND)],
+    (0, AIR), (0.07, go(STAND, pale=0.75, hip=(0, 42, -25), yaw=78.0, hyaw=30.0, wide=1.1, Q=0.2)), (0.17, go(STAND, pale=0.35, hip=(0, 32, -25), fat=1.05, hem=0.7, Q=0.45, hpitch=-3.0, lid_l=0.7, lid_r=0.7, nod=(0, -3, 0))), (0.25, dict(Q=0.62)), (0.38, go(STAND, hip=(0, 41, -26), Q=0.45)), (0.6, STAND)],
     dict(br=[(0, 0.06, 0.1)], bl=[(0, 0.08, 0.1)], fr=[(0, 0.09, 0.1)], fl=[(0, 0.11, 0.1)]))), 0.6, 'air', 'stand')
 # over and over the way it is going. From the second time it touches down it turns by just as much as it travels (its radius
 # is CORE): that kicks it on a little, and it rolls out, rocks back and is still
