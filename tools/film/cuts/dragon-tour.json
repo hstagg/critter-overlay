@@ -1,0 +1,279 @@
+{
+ "fps": 30,
+ "ss": 1,
+ "frame": [
+  1920,
+  1080
+ ],
+ "desk": {
+  "scene": "spreadsheet",
+  "theme": "dark"
+ },
+ "from": {
+  "on": "t:1.5",
+  "lead": 0
+ },
+ "until": {
+  "on": "mark:done",
+  "after": 0
+ },
+ "camera": {
+  "mode": "all",
+  "tight": 0.5,
+  "ease": 0.04
+ },
+ "titles": [
+  {
+   "on": "mark:walk",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Walking: a hop from cloud to cloud",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:turn",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Turning round",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:land",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Landing, and resting on its cloud",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:fire",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Fire",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:smokerings",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Smoke rings",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:stretch",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "A big stretch",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:tailchase",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Chasing its tail",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:sneeze",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "A sneeze",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:nap",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Curling up to sleep",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:wake",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Waking up",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:held",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Picked up",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:drop",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Let go",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:thrown",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Thrown: dizzy, and crawling onto a cloud",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:rise",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Off again",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:climb",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Up the side of the screen",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:dive",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Down the side of the screen (midnight, the purple one)",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:dragon_campfire",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Panda: a campfire",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:dragon_acorn",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Squirrel: a toasted acorn",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:dragon_rain",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Otter: a rain cloud",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:dragon_floss",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Rabbit: candyfloss",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:dragon_roll",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Hedgehog: rolling about",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:dragon_aurora",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Unicorn: a ride round the sky",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:dragon_mouse",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Kitten: a smoke mouse",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:dragon_surf",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Duckling: surfing",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:dragon_ride",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Turtle: a ride",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:dragon_hoard",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Golden kitten: treasure",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:ring",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Two dragons (and a tail nip)",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  },
+  {
+   "on": "mark:colours",
+   "delay": 0.0,
+   "dur": 3.0,
+   "text": "Its four colours",
+   "pos": "top",
+   "size": 56,
+   "plate": true
+  }
+ ]
+}

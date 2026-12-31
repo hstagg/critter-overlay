@@ -46,6 +46,9 @@ extends Node2D
 ##                      for the builder speed-run clip (build_film.gd); with
 ##                      --film the Studio, toasts and the pointer are filmed too
 ##   --pair-species=A,B with --pair-demo: which two species pair up
+##   --dragon-tour[=PART]  everything the dragon does, one after another, then
+##                      quit (dragon_tour.gd; film it with --film); PART is
+##                      solo, pairs or ring for one part of it
 ##   --variant=NAME     a Legendary visitor arrives in this colour (testing)
 ##   --no-passthrough   leave the critter windows wholly clickable
 ##   --stay=S           visits last up to S seconds of focus (testing)
@@ -57,6 +60,12 @@ extends Node2D
 ##   --settings=PATH    the settings file (timed runs use a throwaway one)
 ##   --set=KEY:JSON     change a setting three seconds in, as Settings would
 ##                      (repeatable; testing live changes)
+##   --edition-probe    three seconds in, log a PROBE line: what the edition
+##                      holds back, asked of the Studio's door and tried in a
+##                      scratch store; reports only (edition_probe.gd)
+##   --redeem-file=PATH the code in PATH, as if pasted into Edition and codes
+##                      and Redeem pressed; logs REDEEM with the result, never
+##                      the code (edition_probe.gd)
 ##   --settings-tour=DIR open Settings and save every page, scrolled through,
 ##                      as PNGs in DIR; check each page, and Settings and the
 ##                      Studio after Minimise and Maximise, is on the screen
@@ -125,6 +134,8 @@ extends Node2D
 const Critter := preload("res://critters/critter.gd")
 const Species := preload("res://species.gd")
 const Customs := preload("res://customs.gd")
+const DragonArt := preload("res://critters/dragon.gd")
+const EditionProbe := preload("res://edition_probe.gd")
 const Behaviours := preload("res://behaviours.gd")
 const Presence := preload("res://presence.gd")
 const Fullscreen := preload("res://fullscreen.gd")
@@ -133,6 +144,7 @@ const WinPool := preload("res://win_pool.gd")
 const Region := preload("res://region.gd")
 const Economy := preload("res://economy.gd")
 const Codes := preload("res://codes.gd")
+const Edition := preload("res://edition.gd")
 const Tray := preload("res://gui/tray.gd")
 const Collection := preload("res://gui/collection.gd")
 const Toasts := preload("res://gui/toast.gd")
@@ -158,7 +170,7 @@ const Icons := preload("res://gui/icons.gd")
 const UI := preload("res://gui/ui.gd")
 const Updater := preload("res://updater.gd")
 
-const VERSION := "3.5.0"
+const VERSION := "3.6.0"
 const POP_PITCH := 1.09        # each pop up to about 1.5 semitones higher or lower
 const POP_VOLUME_DB := 2.5     # and up to this much louder or quieter
 const HARD_MAX := 25            # never more critters than this, whatever the settings
@@ -214,6 +226,8 @@ var night_sleep := 0.0        # and how sleepy
 var tod_in := 0.0
 var settings_path := ""
 var tour_dir := ""
+var edition_probe := false         # --edition-probe
+var redeem_file := ""              # --redeem-file=PATH
 var tour_fails := 0           # the tour's checks that failed (not on screen as drawn, not painted)
 var shop_try_flag := ""       # --shop-try=ITEM[:DYE]: the tour shows it being tried on
 var late_sets := []           # --set: [key, value], applied at three seconds
@@ -226,6 +240,8 @@ var customs_back := 0              # v2.0 custom critters carried over this laun
 var prop_dragging := false         # a showpiece is being dragged: full frame rate (prop.gd)
 var economy: Node
 var codes: RefCounted             # codes.gd: what this PC's codes unlock
+var edition: RefCounted           # edition.gd: free, full or a Founder
+var dragon_wait := 10.0            # seconds you have been here, owed the dragon's thank-you visit
 var tray: Node
 var toasts: Node
 var force_tier := ""
@@ -301,6 +317,7 @@ var film_every := 1           # save each window's picture every Nth frame (buil
 var film_extra := {}          # merged into each frame's line: the pointer, marks
 var _film_last := {}          # window id -> [png, size] last saved
 var build_film := ""          # --build-film
+var dragon_tour := ""         # --dragon-tour: "all", or one part
 var pair_species := []        # --pair-species
 var variant_flag := ""        # --variant
 
@@ -311,7 +328,10 @@ func _ready() -> void:
 	win_pool.drop = drop_files
 	add_child(win_pool)
 	presence = Presence.new()
-	if ResourceLoader.exists(ADMIN_SCRIPT):
+	Customs.full_fn = full            # free keeps 3 homemade critters (step 3)
+	# From source, or the admin build. Asked of the build too: an exported game
+	# that has no res://admin.gd inside looks for one in the folder it runs in.
+	if (OS.has_feature("admin") or not OS.has_feature("template")) and ResourceLoader.exists(ADMIN_SCRIPT):
 		admin = load(ADMIN_SCRIPT).new(self)
 		add_child(admin)
 	var selftest := false
@@ -355,6 +375,8 @@ func _ready() -> void:
 			film_dir = v
 		elif arg.begins_with("--build-film="):
 			build_film = v
+		elif arg == "--dragon-tour" or arg.begins_with("--dragon-tour="):
+			dragon_tour = v if arg.contains("=") else "all"
 		elif arg.begins_with("--variant="):
 			variant_flag = v
 		elif arg.begins_with("--pair-species="):
@@ -380,6 +402,10 @@ func _ready() -> void:
 			late_sets.append([kv.get_slice(":", 0), JSON.parse_string(kv.substr(kv.find(":") + 1))])
 		elif arg.begins_with("--shop-try="):
 			shop_try_flag = v   # ITEM[:DYE], or prop:ID for a showpiece
+		elif arg == "--edition-probe":
+			edition_probe = true
+		elif arg.begins_with("--redeem-file="):
+			redeem_file = v
 		elif arg.begins_with("--settings-tour="):
 			tour_dir = v
 		elif arg.begins_with("--tier="):
@@ -468,6 +494,9 @@ func _ready() -> void:
 		get_tree().quit(0 if Region.selftest() == 0 else 1)
 		return
 
+	# The edition, decided once, before anything below can write a save.
+	_decide_edition()
+
 	# Godot numbers the whole desktop from the top-left of all screens, so with
 	# more than one monitor the primary does not start at (0, 0). The main
 	# screen until the settings are read; then the one chosen in World.
@@ -480,8 +509,8 @@ func _ready() -> void:
 	main_win.size = Vector2i(1, 1)
 	main_win.position = screen_rect.position + Vector2i(0, screen_rect.size.y - 1)
 
-	# A close request from Windows (shutdown, taskkill) goes through _quit,
-	# which saves first; see _notification.
+	# A close request (an installer, taskkill) goes through _quit, which saves
+	# first; see _notification. Windows shutting down sends none (_announce).
 	get_tree().set_auto_accept_quit(false)
 
 	# Settings first: everything below reads them. A timed test run never
@@ -537,6 +566,7 @@ func _ready() -> void:
 				native.set_hotkey(1, int(sk.mods), int(sk.vk)))
 		native.hide_from_taskbar(DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, 0))
 		presence.native = native
+		WinPool.native = native
 		if real_run:
 			_heal_startup()
 
@@ -551,10 +581,8 @@ func _ready() -> void:
 
 	# The economy. A timed test run never touches the real save.
 	economy = Economy.new()
-	if save_path != "":
-		economy.save_path = save_path
-	elif seconds > 0.0:
-		economy.save_path = OS.get_temp_dir().path_join("critter_test_economy.json")
+	economy.full_fn = full              # free never gets a full-only item (step 5)
+	economy.save_path = _economy_path()
 	var esave: String = economy.save_path
 	var fresh_economy := not (FileAccess.file_exists(esave) or FileAccess.file_exists(esave + ".tmp") or FileAccess.file_exists(esave + ".bak"))
 	add_child(economy)
@@ -563,11 +591,12 @@ func _ready() -> void:
 	# its codes beside it, away from the player's. A creator code's berries
 	# are paid here, once per code, and again after Start over.
 	codes = Codes.new()
-	if esave != "user://economy.json":
-		codes.path = esave.get_basename() + "_codes.json"
+	codes.path = _beside(esave, "codes")
 	if admin != null:
 		codes.trust(admin.TEST_KEYS)   # the test key: the admin build only
 	codes.load_file()
+	edition.codes = codes
+	print("EDITION ", edition.which())   # only now: a code's full edition needs the codes
 	economy.codes = codes
 	economy.pay_purses(codes.purses())
 	# v2.0's Seen Log comes over once, into a new Collection. It is not tied to
@@ -602,6 +631,7 @@ func _ready() -> void:
 		species_fixed = false
 	economy.sighting.connect(func(sp, tier, first): print("SIGHTING ", sp, " ", tier, " first" if first else ""))
 	economy.gift_opened.connect(_on_gift)
+	pairs.nipped.connect(_on_tail_nip)
 	economy.berries_changed.connect(func(_total): _update_tray())   # every change shows at once
 	economy.welcome_back.connect(_on_welcome_back)
 	economy.early_gift.connect(_on_early_gift)
@@ -618,6 +648,7 @@ func _ready() -> void:
 	print(start_line())
 
 	toasts = Toasts.new()
+	toasts.pool.close_request = close_requested_by_windows   # a note's window lies on top, so Windows asks it, not a critter's
 	add_child(toasts)
 	toasts.open_collection.connect(func(sp): open_settings("collection", sp))
 	updater = Updater.new()
@@ -674,6 +705,11 @@ func _ready() -> void:
 		_start_import.call_deferred()
 	if tour_dir != "":
 		_tour.call_deferred()
+	# The release check's flags (edition_probe.gd says what each promises).
+	if redeem_file != "":
+		get_tree().create_timer(2.0).timeout.connect(func(): print(EditionProbe.redeem_from(self, redeem_file)))
+	if edition_probe:
+		get_tree().create_timer(3.0).timeout.connect(func(): print(EditionProbe.probe(self)))
 	if not late_sets.is_empty():
 		get_tree().create_timer(3.0).timeout.connect(func():
 			for kv in late_sets:
@@ -686,6 +722,8 @@ func _ready() -> void:
 	settings.changed.connect(_on_setting)
 	for pid in props_flag:
 		if not economy.owns(pid):
+			if Codes.pack_of(pid) != "" or not economy.sold(pid):
+				continue   # a pack's or the full edition's: a flag doesn't put it in the save
 			economy.owned.append(pid)
 		economy.props_out[pid] = {"x": props_flag[pid], "y": 1.0}
 	sync_props()
@@ -713,6 +751,12 @@ func _ready() -> void:
 		bf.main = self
 		add_child(bf)
 		bf.start.call_deferred(build_film)
+		return
+	if dragon_tour != "":
+		var tour: Node = load("res://dragon_tour.gd").new()
+		tour.main = self
+		add_child(tour)
+		tour.start.call_deferred(dragon_tour)
 		return
 	if pair_demo != "":
 		_run_pair_demo()
@@ -756,6 +800,7 @@ func _ready() -> void:
 		return
 	_first_critters()
 	_customs_note()
+	_founder_note()
 
 
 func _welcome() -> void:
@@ -767,11 +812,58 @@ func _welcome() -> void:
 		waiting_welcome = false
 		_first_critters()
 		_customs_note()
+		_founder_note()
 		if open_settings_too:
 			open_settings("home"))
 	w.open(self)
 	if welcome == "tour":
 		_welcome_tour(w)
+
+
+func _founder_note() -> void:
+	# After the welcome too: everybody coming straight from v2.0 gets that first.
+	if edition != null and edition.fresh and edition.founder and seconds == 0.0 and demo == "":
+		founder_thanks()
+
+
+func founder_thanks() -> void:
+	# A Founder's first 3.6.0 start (split step 4): once, since edition.json
+	# is written on that start and read on every one after.
+	toasts.show_note(Icons.line("heart", 40, Color("#C0548A")), "Founder",
+		"Thank you for being here early",
+		"You had Critter Overlay before it had a paid edition, so the full edition is yours, for good. Everything you had stays, and somebody new is on the way to say hello.")
+
+
+func _thank_you_dragon() -> void:
+	# Once a second while you are here. The first time this PC has the full
+	# edition (a code, or a Founder's first start) the dragon visits, once
+	# (edition.gd; docs/split-build-plan.md, step 7); after that it comes by
+	# luck like any Legendary. It waits until it can be seen: not while the
+	# welcome is up, critters are hidden or the desktop is full. Kept as come
+	# only once it is here, so a quit before that loses nothing.
+	if edition == null or not edition.owes_dragon() or not settings.sp("dragon", "enabled"):
+		return
+	if edition.path != "user://edition.json" or seconds > 0.0 or fixed_count > 0 or fixed_perimeter > 0:
+		return    # a testing or filming run, with saves or critters of its own
+	if waiting_welcome or busy_hidden or _quiet() or hosts.size() >= HARD_MAX:
+		return
+	dragon_wait -= 1.0
+	if dragon_wait > 0.0:
+		return
+	if send_dragon():
+		edition.dragon_came()
+
+
+func send_dragon() -> bool:
+	# The dragon flies in from a side, for a normal visit. It is a sighting
+	# like any other, but takes no banked roll.
+	var h = _walk_in("dragon", "legendary")
+	if h == null:
+		return false
+	h.stay_left = randf_range(STAY_MIN, STAY_MAX) * stay_scale
+	_announce("dragon", "legendary", false, _variant_of(h))
+	print("THANK-YOU DRAGON ", _variant_of(h))
+	return true
 
 
 func _customs_note() -> void:
@@ -815,9 +907,52 @@ func put_out(pid: String, out: bool) -> void:
 	sync_props()
 
 
+func _economy_path() -> String:
+	# The economy save: --save, a throwaway one for a timed test run, or the player's.
+	if save_path != "":
+		return save_path
+	if seconds > 0.0:
+		return OS.get_temp_dir().path_join("critter_test_economy.json")
+	return "user://economy.json"
+
+
+static func _beside(esave: String, what: String) -> String:
+	# A run with its own economy save keeps its codes and edition beside it,
+	# away from the player's.
+	if esave == "user://economy.json":
+		return "user://%s.json" % what
+	return esave.get_basename() + "_%s.json" % what
+
+
+func _decide_edition() -> void:
+	# edition.gd: the first thing a start does once it has read its flags.
+	# The player's edition looks at the player's own saves and v2.0's,
+	# whatever saves this run uses, so a test run never marks a Founder's PC
+	# free. A run with its own economy save looks only at the saves it was
+	# given.
+	edition = Edition.new()
+	var esave := _economy_path()
+	edition.path = _beside(esave, "edition")
+	if edition.path == "user://edition.json":
+		edition.decide(["user://settings.json", esave, "user://codes.json"], ["user://custom", Customs.v2_dir()],
+			not _v2_settings().is_empty() or FileAccess.file_exists(_v2_file()), VERSION)   # damaged too, as with v3's
+	else:
+		var saves := [esave, _beside(esave, "codes")]
+		if settings_path != "":
+			saves.append(settings_path)
+		var dirs := [Customs.dir] if Customs.dir != "user://custom" else []
+		if custom_v2_dir != "":
+			dirs.append(custom_v2_dir)
+		edition.decide(saves, dirs, false, VERSION)
+
+
 static func _v2_settings() -> Dictionary:
+	return Settings.read_v2(_v2_file())
+
+
+static func _v2_file() -> String:
 	# v2.0 kept its settings in %APPDATA%\CritterOverlay\settings.json.
-	return Settings.read_v2(OS.get_environment("APPDATA").path_join("CritterOverlay").path_join("settings.json"))
+	return OS.get_environment("APPDATA").path_join("CritterOverlay").path_join("settings.json")
 
 
 func _first_critters() -> void:
@@ -913,6 +1048,8 @@ func _roll_visitor(sp: String) -> Array:
 	# roll brings a special visitor instead, unless a species was asked for.
 	var tier := "common"
 	var bonus := false
+	if sp != "" and Species.full_only(sp) and not full():
+		sp = ""           # free never meets a full-only kind, even one asked for (step 5)
 	var paid := _paid_spawn
 	_paid_spawn = false
 	if settings.value("world.rarity") and (paid or economy.take_roll()):
@@ -950,7 +1087,7 @@ func _charm_luck() -> float:
 
 
 func _pick_special() -> String:
-	var pool := Species.DATA.keys().filter(func(s): return Species.is_special(s) and settings.sp(s, "enabled"))
+	var pool := Species.meetable(Species.DATA.keys().filter(func(s): return Species.is_special(s) and settings.sp(s, "enabled")), full())
 	return pool.pick_random() if not pool.is_empty() else ""
 
 
@@ -972,6 +1109,16 @@ func _on_early_gift(index: int, berries: int) -> void:
 	var lines := ["Your first 20 minutes", "Your first hour", "A second day with your critters", "A third day with your critters"]
 	toasts.show_note(Icons.berry(40), "A gift", lines[index] if index < lines.size() else "A gift",
 		"%s berries to spend in the Shop." % SettingsWindow._thousands(berries))
+
+
+func _on_tail_nip() -> void:
+	# Two dragons in their ring, and one nipped the other's tail (dragon_pairs.gd): very rare.
+	var berries: int = economy.tail_nip()
+	print("TAIL NIP +", berries)
+	if _quiet() or toasts == null:
+		return
+	toasts.show_note(Icons.berry(40), "A tail nip!", "One dragon nipped the other's tail",
+		"%d berries for seeing it." % berries)
 
 
 func _on_welcome_back(berries: int) -> void:
@@ -1105,13 +1252,13 @@ func _pick_species(tier := "common") -> String:
 	# A built species that is switched on, unless one was asked for. A Common
 	# follows how often each visits (Settings > Critters); a Rare or better
 	# is any of them, evenly (economy.pick_species). "" when none are on.
-	if species_fixed:
+	if species_fixed and not Species.meetable([species], full()).is_empty():
 		return species
 	# A treat calls its species next (Shop > Treats).
 	while economy != null and not economy.treats.is_empty():
 		var called: String = economy.treats.pop_front()
 		economy.save()
-		if Species.has(called) and settings.sp(called, "enabled"):
+		if Species.has(called) and settings.sp(called, "enabled") and not Species.meetable([called], full()).is_empty():
 			return called
 	return economy.pick_species(tier, _species_weights())
 
@@ -1119,7 +1266,7 @@ func _pick_species(tier := "common") -> String:
 func _species_weights() -> Dictionary:
 	# How often each switched-on everyday species visits (Settings > Critters).
 	var weights := {}
-	for sp in Species.DATA:
+	for sp in Species.meetable(Species.DATA.keys(), full()):
 		if not Species.row(sp).get("special", false) and settings.sp(sp, "enabled"):
 			weights[sp] = Settings.VISITS[int(settings.sp(sp, "visits"))]
 	return weights
@@ -1185,18 +1332,23 @@ func _arrive() -> void:
 		# the welcome-back arrivals then went over it.
 		return
 	arrivals += 1
-	# A newcomer: a roamer walks in from a side.
+	_walk_in()
+
+
+func _walk_in(sp := "", tier := ""):
+	# A newcomer: a roamer walks in from a side. Any visitor, or this one.
 	var from_left := randf() < 0.5
 	var x := area.position.x - 80.0 if from_left else area.end.x + 80.0
-	var h = _spawn("roam", "walk", Vector2(x, randf_range(area.position.y + 260.0, area.end.y)))
+	var h = _spawn("roam", "walk", Vector2(x, randf_range(area.position.y + 260.0, area.end.y)), sp, tier)
 	if h == null:
-		return
+		return null
 	var k = h.critter
 	k.facing = 1 if from_left else -1
 	k.want_facing = k.facing
 	k.vx = k.facing * k.cruise
 	k.entering = true
 	k.mode_left = 6.0 + randf() * 4.0
+	return h
 
 
 func kittens() -> Array:
@@ -1283,7 +1435,7 @@ func _on_went_away() -> void:
 	queued.clear()
 	var sent := {}
 	for h in hosts:
-		if h.kind != "roam" or h.state != "live":
+		if h.kind != "roam" or h.state != "live" or not h.critter.beds:
 			continue
 		var best = null
 		var best_d := INF
@@ -1308,7 +1460,7 @@ func _on_went_away() -> void:
 
 func _on_came_back() -> void:
 	if economy != null:
-		economy.came_back(presence.away_after)
+		economy.came_back(presence.idle_before)
 	queued.clear()
 	for h in hosts:
 		h.cancel_nap()
@@ -1356,7 +1508,7 @@ func _process(delta: float) -> void:
 	else:
 		_run_queue(delta)
 		economy.tick(delta, not presence.away)
-		if fixed_count <= 0 and fixed_perimeter <= 0 and build_film == "":
+		if fixed_count <= 0 and fixed_perimeter <= 0 and build_film == "" and dragon_tour == "":
 			_arrivals(delta)
 		tod_in -= delta
 		if tod_in <= 0.0:
@@ -1366,6 +1518,7 @@ func _process(delta: float) -> void:
 		if custom_sweep <= 0.0:
 			custom_sweep = 10.0
 			Customs.sweep(Time.get_ticks_msec() / 1000.0)   # homemade textures none has drawn for a minute
+			DragonArt.sweep(Time.get_ticks_msec() / 1000.0)   # and the dragon's clips
 		var acting: bool = not presence.away and not paused and not busy_hidden
 		if acting:
 			evaluator.tick(delta, kittens(), maxf(presence.sleep_bias(), night_sleep))
@@ -1391,6 +1544,7 @@ func _process(delta: float) -> void:
 			_check_busy()
 			if not presence.away and not paused:
 				_bond_tick()
+				_thank_you_dragon()
 		tray_in -= delta
 		if tray_in <= 0.0:
 			tray_in = TRAY_EVERY
@@ -1535,6 +1689,10 @@ func _announce(sp: String, tier: String, bonus: bool, variant := "", version := 
 		if key.ends_with(":legendary"):
 			had_legendary = true
 	var first: bool = economy.record_sighting(sp, tier, variant)
+	if first or tier in Economy.LUCKY:
+		# Now, not at the minute's save: when Windows shuts down it ends the app
+		# with no chance to save, and a first panda was gone again (2026-12-26).
+		economy.save()
 	var notes: String = settings.value("world.notes")
 	if notes == "off" or Economy.TIERS.find(tier) < Economy.TIERS.find(notes) or _quiet():
 		return
@@ -2335,10 +2493,26 @@ func _second_launch() -> void:
 		open_settings("" if _on_screen(settings_win) else "home")
 
 
+func full() -> bool:
+	# The full edition (or Founder): the makers, creator mode and more than 3
+	# homemade critters (docs/split-build-plan.md, step 3). Before the edition
+	# is decided (tests that build main in parts) nothing is locked.
+	return edition == null or edition.is_full()
+
+
+func studio_allowed() -> bool:
+	# The Studio's door (split step 3): the full edition's. open_studio asks
+	# it, and --edition-probe asks the same without opening anything.
+	return full()
+
+
 func open_studio(shapes_doc := {}, editing_id := "") -> void:
 	# The Critter Studio (plan D2), its own window: a shapes.json to build
 	# from (a starter or a saved critter's, with its id), or {} to carry on
-	# with what is open, or the Start page (D5) when nothing is.
+	# with what is open, or the Start page (D5) when nothing is. Free can't
+	# open it; one already open (the edition changed under it) comes forward.
+	if not studio_allowed() and (studio_win == null or not studio_win.visible):
+		return
 	if studio_win == null:
 		studio_win = StudioWindow.new()
 		add_child(studio_win)
@@ -2733,8 +2907,9 @@ func collection_counts() -> Array:
 	var total := 0
 	var found := 0
 	# The Collection's slots: Common, Rare and Epic of each everyday species,
-	# and each colour variant of a Legendary visitor.
-	for sp in Species.DATA:
+	# and each colour variant of a Legendary visitor. Only the kinds this
+	# edition can meet, so free's Collection can be completed.
+	for sp in Species.meetable(Species.DATA.keys(), full()):
 		var keys := []
 		if Species.is_special(sp):
 			keys = Species.variants(sp).map(func(v): return "%s:legendary:%s" % [sp, v])
@@ -2869,7 +3044,7 @@ func _redress(sp: String) -> void:
 # --- Codes (codes.gd, docs/codes-plan.md) ---------------------------------------------
 
 func redeem_code(text: String) -> Dictionary:
-	# Settings > Codes and packs > Redeem: what codes.redeem() says, after paying any
+	# Settings > Edition and codes > Redeem: what codes.redeem() says, after paying any
 	# creator berries and showing the note. A Supporter code then opens the
 	# Shop (settings_pages.gd does that).
 	var r: Dictionary = codes.redeem(text)
@@ -2881,10 +3056,14 @@ func redeem_code(text: String) -> Dictionary:
 		var gave := ["%s berries" % SettingsWindow._thousands(paid)] if paid > 0 else []
 		gave.append("the %s" % Wear.item_name(Codes.PACKS.creator.clothes[0]).to_lower())
 		gave.append("the Supporter Pack")
+		gave.append("the full edition")
 		gave.append("creator mode, in Settings > App")
 		toasts.show_note(Icons.line("star", 40, Color("#D9961A")), "Creator code", "Thank you for showing your critters",
 			"It gave you %s." % _and(gave), "#D9961A")
-	else:
+	elif r.kind == Codes.FULL:
+		toasts.show_note(Icons.line("star", 40, Color("#8A63D2")), "Full edition", "Full edition: thank you.",
+			"Everything in the full edition is yours on this computer.", "#8A63D2")
+	elif r.kind == Codes.SUPPORTER:
 		toasts.show_note(Icons.line("heart", 40, Color("#C0548A")), "Supporter Pack", "Thank you for supporting Critter Overlay",
 			"Your starry clothes, the moon cradle and the Royal blue dye are in the Shop.", "#C0548A")
 	return r
@@ -2907,8 +3086,9 @@ func codes_changed() -> void:
 
 
 func creator_on() -> bool:
-	# Creator mode: a creator code, and the switch in Settings > App > Creator on.
-	return codes != null and codes.has_pack("creator") and bool(settings.value("system.creator_mode"))
+	# Creator mode: the full edition (any full player, 2026-12-13, question 7),
+	# and the switch in Settings > App > Creator on.
+	return full() and settings != null and bool(settings.value("system.creator_mode"))
 
 
 func call_critter(sp: String, tier: String) -> bool:

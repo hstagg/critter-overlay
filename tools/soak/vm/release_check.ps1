@@ -61,13 +61,30 @@
 #           start that the last run never ended, and offers a report; sent
 #           (--report-test=send) to a stand-in relay here, the report holds
 #           the crash, this version and no Windows user name
+#   founder the update row's player had the app before 3.6.0, so the new
+#           version marks the PC a Founder (edition.json) and holds nothing
+#           back: started with --edition-probe, the Studio opens and a 4th
+#           homemade critter is kept (and removed again)
+#   dragon  that Founder is owed the dragon's one thank-you visit: with
+#           somebody at the PC it comes, and edition.json says it has
 #   remove  uninstalled, keeping the data, while the app runs with its crash
 #           report up: it saves and quits before it goes. The report takes
 #           the uninstaller's first request to close (installer-v3.iss
 #           CloseRunning); ended without a save, the app also leaves its
-#           running mark, and would be offered as a crash once reinstalled
+#           running mark, and would be offered as a crash once reinstalled.
+#           Every file of the player's is still there after that No. Then
+#           installed again and uninstalled with a Yes to deleting the data:
+#           every file goes but the Founder mark (edition.json) and the codes
+#           (codes.json), which are left exactly as they were
 #   fresh   uninstalled, the data wiped, installed new: it starts, on a new
 #           save, with no script error
+#   free    that fresh install is the free edition: edition.json says not a
+#           Founder, and --edition-probe finds the Studio refused, a 4th
+#           homemade critter refused and Make a critter's three ways locked
+#   code    a real full code (kept on this VM only, in C:\soak\full-code.txt,
+#           never in the repo) redeemed on the fresh install
+#           (--redeem-file) makes it full; after a full quit and a restart
+#           the probe finds everything open
 #
 # tour, arrive and restore watch the screen, and are only as good as their
 # captures are many: with fewer than 10 a second, or 5 in any one look, the
@@ -148,6 +165,15 @@ function Stop-App {
     $null = Wait-Until { (Running).Count -eq 0 } 20
 }
 
+function Clear-Desk {
+    # Nothing else on the screen for the rows that watch it. This console's own
+    # shadow, fading as the game came in front of it, was taken for a blank
+    # window (2,156 pixels on 2026-12-28; 3,624 on 2026-12-31, by an amount in
+    # proportion to the wallpaper, where a blank window adds one flat colour).
+    (New-Object -ComObject Shell.Application).MinimizeAll()
+    Start-Sleep 2
+}
+
 function Wipe {
     # Nothing installed, no data: a machine that never had the app.
     Stop-App
@@ -170,6 +196,12 @@ function Read-Json([string]$path) {
     try { Get-Content $path -Raw -ErrorAction Stop | ConvertFrom-Json } catch { $null }
 }
 
+function Player-Files {
+    # Every file in the player's data folder, but for the mark that the app is running and half-written ones.
+    @(Get-ChildItem $data -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Substring($data.Length + 1) } |
+        Where-Object { $_ -notmatch '^running\.json|\.tmp$' })
+}
+
 function Script-Errors([string]$file) {
     # Each script error in a run's error output, with where it was. A signal
     # or a deferred call that can't reach its function is one too, though
@@ -186,6 +218,16 @@ function Log-Line([string]$text) {
     $m = Select-String -Path $log -SimpleMatch $text | Select-Object -First 1
     if ($m) { $m.Line } else { "" }
 }
+
+function Probe {
+    # Restarts the installed app with --edition-probe and gives back its
+    # PROBE line (main.gd _edition_probe), or "". It is left running.
+    Stop-App
+    Start-Process (AppExe) -ArgumentList "--", "--edition-probe"
+    $null = Wait-Until { (Log-Line "PROBE ") -ne "" } 60
+    Log-Line "PROBE "
+}
+
 
 function Data-Kept {
     # The settings and save Seed wrote, as the app now has them: "" or what is wrong.
@@ -269,6 +311,17 @@ public class CritterWin {
       return true;
     }, IntPtr.Zero);
     return found;
+  }
+  public static bool Press(string title, int button) {
+    // A button (6 is Yes) of a showing Windows message box whose title starts so.
+    bool sent = false;
+    EnumWindows((h, l) => {
+      var t = new StringBuilder(200); GetWindowTextW(h, t, 200);
+      var c = new StringBuilder(200); GetClassNameW(h, c, 200);
+      if (c.ToString() == "#32770" && IsWindowVisible(h) && t.ToString().StartsWith(title)) sent = PostMessageW(h, 0x0111, (IntPtr)button, IntPtr.Zero);
+      return !sent;
+    }, IntPtr.Zero);
+    return sent;
   }
   public static void Later(IntPtr h, int how, int ms) {
     // ShowWindow from outside the app, as the taskbar does, a moment from now.
@@ -388,6 +441,9 @@ public class CritterScreen {
   [DllImport("user32.dll", EntryPoint = "GetWindowRect")] static extern bool FilmWhere(IntPtr h, out FilmRect r);
   [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+
+  // The mouse moved a little and back, so the app sees somebody at the PC.
+  public static void Nudge() { mouse_event(1, 3, 0, 0, UIntPtr.Zero); mouse_event(1, unchecked((uint)-3), 0, 0, UIntPtr.Zero); }
 
   // A film's stand-in: a borderless window the size of the primary screen,
   // all one colour, in front for `seconds`. The screen is captured `after`
@@ -570,6 +626,19 @@ try {
     $ok = $start.StartsWith("START Critter Overlay $Version |") -and $start.Contains("native layer loaded") -and $err -eq "" -and (Running).Count -eq 1
     Say "start" $ok $(if ($ok) { $start } else { "running: $((Running).Count); log: '$start' $err" })
 
+    # --- dragon -------------------------------------------------------------
+    # It waits for somebody to be here: the mouse is moved, as a player's is.
+    $came = Wait-Until { [CritterScreen]::Nudge(); (Log-Line "THANK-YOU DRAGON") -ne "" } 60
+    Start-Sleep -Seconds 2
+    $ed = Read-Json "$data\edition.json"
+    Say "dragon" ($came -and $null -ne $ed -and $ed.dragon_sent -eq $true) "the thank-you dragon came: $came; edition.json dragon_sent: $(if ($ed) { $ed.dragon_sent } else { 'missing' })"
+
+    # --- founder ------------------------------------------------------------
+    $ed = Read-Json "$data\edition.json"
+    $probe = Probe
+    $ok = $null -ne $ed -and $ed.founder -eq $true -and $probe.Contains("edition=founder studio=opens fourth=kept locks=0")
+    Say "founder" $ok "edition.json founder: $(if ($ed) { $ed.founder } else { 'missing' }); $(if ($probe) { $probe } else { 'no PROBE line in the log' })"
+
     # --- second -------------------------------------------------------------
     # Settings is 1100 wide at 100%, and no narrower than 600 on a small
     # screen; nothing else the app shows comes near that.
@@ -680,6 +749,7 @@ try {
 
     # --- arrive -------------------------------------------------------------
     Stop-App
+    Clear-Desk
     $arrived = 0; $got = @(); $took = @(); $gap = 0.0; $worst = 0; $worstIs = ""
     foreach ($i in 1, 2) {
         Remove-Item "$Kit\arrive-$i.png", "$Kit\arrive-economy.json*", "$Kit\arrive.log", "$Kit\arrive.err" -ErrorAction SilentlyContinue
@@ -780,13 +850,39 @@ try {
     Stop-App                                       # ended, not quit: its mark stays
     Start-Process (AppExe)
     $up = Wait-Until { $a = Running | Select-Object -First 1; $a -and [CritterWin]::Find([uint32]$a.Id, "Critter Overlay report", 100) -ne [IntPtr]::Zero } 60
+    # Something of each kind a player has: a critter of their own, a read-only file, bought codes.
+    New-Item -ItemType Directory -Force "$data\custom\stand-in" | Out-Null
+    Set-Content "$data\custom\stand-in\critter.json" '{"name": "stand-in"}'
+    Set-Content "$data\stand-in.json" "{}"
+    Set-ItemProperty "$data\stand-in.json" IsReadOnly $true
+    if (-not (Test-Path "$data\codes.json")) { Set-Content "$data\codes.json" '{"stand-in": "a code this PC holds"}' }
+    $had = Player-Files
     $asked = Get-Date
     foreach ($e in Entries) { Start-Process $e.UninstallString.Trim('"') -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait }
     $gone = Wait-Until { @(Entries).Count -eq 0 -and (Running).Count -eq 0 } 60
     $save = Get-Item "$data\economy.json" -ErrorAction SilentlyContinue
     $saved = $save -and $save.LastWriteTime -gt $asked
     $quit = -not (Test-Path "$data\running.json")
-    Say "remove" ($up -and $gone -and $saved -and $quit) "crash report up: $up; uninstalled: $gone; the app saved as it closed: $([bool]$saved), and quit rather than being ended: $quit"
+    $still = Player-Files
+    $lost = @($had | Where-Object { $_ -notin $still })
+    $no = $had.Count -ge 7 -and $lost.Count -eq 0
+    # Again, with a Yes. Not /SUPPRESSMSGBOXES: the question has to be asked.
+    # (An uninstaller asks from its own copy, _unins.tmp. One left from before
+    # must not be the one answered, and none may stay on the screen after.)
+    Get-Process _unins* -ErrorAction SilentlyContinue | Stop-Process -Force
+    $null = Install $new
+    $marks = "$data\edition.json", "$data\codes.json"
+    $was = @($marks | ForEach-Object { (Get-FileHash $_ -ErrorAction SilentlyContinue).Hash })
+    foreach ($e in Entries) { Start-Process $e.UninstallString.Trim('"') -ArgumentList "/VERYSILENT /NORESTART" }
+    $yes = Wait-Until { [CritterWin]::Press("Uninstall", 6) } 30   # the question's title
+    $gone2 = Wait-Until { @(Entries).Count -eq 0 -and -not (Test-Path "$data\economy.json") } 60
+    Start-Sleep -Seconds 2
+    Get-Process _unins* -ErrorAction SilentlyContinue | Stop-Process -Force
+    $extra = @(Get-ChildItem $data -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Where-Object { $_ -notmatch '^(edition|codes)\.json(\.tmp|\.bak)?$' })
+    $now = @($marks | ForEach-Object { (Get-FileHash $_ -ErrorAction SilentlyContinue).Hash })
+    $kept = $was[0] -and $was[1] -and "$now" -eq "$was" -and (Read-Json $marks[0]).founder -eq $true
+    $wiped = $yes -and $gone2 -and $extra.Count -eq 0
+    Say "remove" ($up -and $gone -and $saved -and $quit -and $no -and $wiped -and $kept) "crash report up: $up; uninstalled: $gone; the app saved as it closed: $([bool]$saved), and quit rather than being ended: $quit; after No, of $($had.Count) files these are missing: $(if ($lost) { $lost -join ', ' } else { 'none' }); after Yes (asked: $yes, uninstalled: $gone2), besides the Founder mark and the codes these are left: $(if ($extra) { $extra -join ', ' } else { 'none' }), and those two are as they were: $([bool]$kept)"
 
     # --- fresh --------------------------------------------------------------
     Wipe
@@ -799,6 +895,29 @@ try {
     $err = Log-Line "SCRIPT ERROR"
     $ok = $code -eq 0 -and $have -eq "$Version.0" -and $start.StartsWith("START Critter Overlay $Version |") -and $start.Contains("native layer loaded") -and $start.EndsWith("save new") -and $err -eq "" -and (Running).Count -eq 1
     Say "fresh" $ok "install exit $code, version '$have', running: $((Running).Count)$(if (-not $ok) { "; log: '$start' $err" })"
+
+    # --- free ---------------------------------------------------------------
+    $ed = Read-Json "$data\edition.json"
+    $probe = Probe
+    $ok = $null -ne $ed -and $ed.founder -eq $false -and $ed.dragon_sent -ne $true -and $probe.Contains("edition=free studio=refused fourth=refused locks=3")
+    Say "free" $ok "edition.json founder: $(if ($ed) { $ed.founder } else { 'missing' }); $(if ($probe) { $probe } else { 'no PROBE line in the log' })"
+
+    # --- code ---------------------------------------------------------------
+    $codeFile = "C:\soak\full-code.txt"
+    if (-not (Test-Path $codeFile)) {
+        Say "code" $false "no full code on this VM: the developer makes one, and it goes in $codeFile (never in the repo)"
+    } else {
+        Stop-App
+        Start-Process (AppExe) -ArgumentList "--", "--redeem-file=$codeFile"
+        $null = Wait-Until { (Log-Line "REDEEM ") -ne "" } 40
+        $redeem = Log-Line "REDEEM "
+        Start-Sleep -Seconds 2
+        $asked = Ask-ToClose   # a full quit, not a kill: what a player does
+        $closed = Wait-Until { (Running).Count -eq 0 } 30
+        $probe = Probe
+        $ok = $redeem.StartsWith("REDEEM ok") -and $redeem.EndsWith("edition=full") -and $closed -and $probe.Contains("edition=full studio=opens fourth=kept locks=0")
+        Say "code" $ok "$(if ($redeem) { $redeem } else { 'no REDEEM line' }); quit when asked: $closed; after a restart: $(if ($probe) { $probe } else { 'no PROBE line' })"
+    }
     Stop-App
 } catch {
     Say "script" $false "$_"
