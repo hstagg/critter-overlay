@@ -10,7 +10,9 @@ extends SceneTree
 ##   - Maximise (the title bar's button) draws the same design bigger to fill
 ##     the screen the window is on, and the page fits there too;
 ##   - the Admin page fits: its longest check title once made it too wide,
-##     and the version numbers at its right edge were cut in half.
+##     and the version numbers at its right edge were cut in half;
+##   - on a PC set to Arabic or Hebrew it is laid out from the left, as
+##     everywhere: Godot turned every row round there, with English words.
 ## Run: godot --headless --path godot --script res://settings_fit_test.gd
 
 const Settings := preload("res://settings.gd")
@@ -131,6 +133,10 @@ func _initialize() -> void:
 	w.main = main
 	w.pages = Pages.new(w)
 	root.add_child(w)             # never shown
+	for l in ["ar", "he_IL"]:
+		TranslationServer.set_locale(l)
+		check(not root.is_layout_rtl() and not w.is_layout_rtl(), "laid out from the left on a PC set to %s" % l)
+	TranslationServer.set_locale("en")
 
 	var seven := func(sp: String, tier: String) -> Array:
 		var l := []
