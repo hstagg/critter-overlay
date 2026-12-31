@@ -98,7 +98,7 @@ Source: "{#BuildDir}\*"; DestDir: "{app}\new"; Flags: ignoreversion
 Source: "..\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}\new"; Flags: ignoreversion; AfterInstall: TakeOver
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Check: TookOver
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
@@ -108,6 +108,7 @@ Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: no
 [Code]
 
 var
+  TakeOverError: String;
   ShouldDeleteAppData: Boolean;
 
 function FlushFileBuffers(Handle: THandle): BOOL;
@@ -267,10 +268,9 @@ begin
   end;
 end;
 
-// The new files are all in {app}\new: the new game takes over from the old.
-// Until here nothing of the old one has been touched, and an error raised here
-// undoes the install.
-procedure TakeOver();
+// The new game takes over from the old. Until here nothing of the old one has
+// been touched.
+procedure ReplaceOld();
 var
   FindRec: TFindRec;
   Names: TArrayOfString;
@@ -311,6 +311,26 @@ begin
   RemoveDir(ExpandConstant('{app}\new'));
   // v2.0 was a PyInstaller build: its runtime folder is not part of v3.
   DelTree(ExpandConstant('{app}\_internal'), True, True, True);
+end;
+
+// Runs when the new files are all in {app}\new.
+procedure TakeOver();
+begin
+  try
+    ReplaceOld();
+  except
+    TakeOverError := GetExceptionMessage;
+  end;
+end;
+
+// Inno goes on after an error in an AfterInstall, and would call the install
+// done. An error in a Check ends it: Inno takes back what it has done, and
+// says that it failed. This one is the first Check after TakeOver.
+function TookOver(): Boolean;
+begin
+  if TakeOverError <> '' then
+    RaiseException(TakeOverError);
+  Result := True;
 end;
 
 procedure DeinitializeSetup();
