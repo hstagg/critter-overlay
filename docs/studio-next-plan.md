@@ -46,31 +46,32 @@ So what separates a good drawing from the app's own animals is movement, not dra
 
 ## 3. Three directions
 
-### A. Make one of ours yours
+### A. Players recolour the app's own animals
 
 Pick a redrawn animal, colour each part, switch markings on and off. It moves as well as the app's own because it is one.
 
 - **How.** The drawn critters are already pictures of numbers with a table of colours (`critters/drawn.gdshader`), and `drawn.gd` `dyed()` already changes a garment's colour in that table. Each animal is exported once more from its saved drawings with every part its own colour, and the table is filled in from the player's choice. Markings thought of beforehand are parts that can be switched off.
 - **Tried.** The kitten was drawn once with six parts kept apart (218 pictures) and is recoloured live in the mock-up. It holds up in every pose tried: sitting, walking, turning, lying down.
+- **One-sided markings.** A critter that walks the other way is its picture mirrored, so an eye patch jumped to the other eye at the end of a turn. Markings on one side are drawn for both ways round (the kit's `Look(handed=True)` does the same for the versions that need it). The mock-up does this.
 - **Costs.** One export per animal, no redrawing. **Not measured:** how much the download grows. A table holds 256 colours, and blended edges between parts use them up.
-- **Cannot.** Change a shape. It is making one yours, not making one up, and should be named so.
+- **Cannot.** Change a shape. It is recolouring, not making one up, and should be named so.
 
 ### B. Whatever you bring comes alive
 
 Pictures, drawings and shape animals keep their look. They squeeze narrow through a turn and swap at the narrowest point, ease into a sit or a lie-down, and pictures hop in place of rocking on stiff legs.
 
 - **How.** `critters/still.gd` and the rigs in `critters/kit/`. No new art and no download. Critters already made improve as well.
-- **Tried.** Sketched outside the game from the game's own recordings of a picture cat, a picture chick and a drawing in parts.
+- **Tried.** Sketched outside the game from the game's own recordings. An AI critic found the hop lively, and the squeeze through a turn better than a jump but odd on a drawn face: it is a compromise, not a cure. Measured, the swap in the middle of the squeeze still changes the outline by about 0.65 in one picture, as much as today's flip: the squeeze leads the eye into it and out of it. The sketches for C never change by more than 0.18.
 - **Cannot.** Truly turn a head. The promise is "alive", not "equal".
 
 ### C. Build on a real body
 
 Ears, muzzle, tail and proportions changed within safe limits on the kitten's solid body, and the pictures drawn on the player's PC once and kept.
 
-- **Tried.** Three other animals from the approved kitten's moves: 12 clips each, 139 pictures, nothing mended by hand. That says nothing yet about extreme settings, the other moves, birds or clothes.
+- **Tried.** Three other animals from the approved kitten's moves: 7 clips each (sitting, getting up, setting off, walking, stopping, turning, sitting down), 139 pictures, nothing mended by hand. The heads turn and the walk is steady. The faults found show the risk: a long tail pokes up behind the head in a turn, a tail bent sharply looks broken, and a puppy first came out with a cat's whiskers. It says nothing yet about extreme settings, the other moves, birds or clothes.
 - **Costs, measured.** On one core of a laptop: about 0.7 seconds a picture at full size (five poses, and most of that is still Python). The everyday moves are 687 pictures, so about 8 minutes by multiplication; a first set to stand, walk, turn and sit is 199, about 2 and a half. The kitten's whole pack is 9.3 MB; one colouring without scenes is a guess at 3 to 5 MB.
 - **Needs.** The kit's `solve` and `colour` rewritten in C++. That is a change to the native layer, which CLAUDE.md says to discuss first. On the processor, not a shader: a player's PC without a proper graphics card must draw the same thing.
-- **Risk.** The app's animals look right because every move was looked at and sent back several times. Nobody sees a player's mix before they do. So: few sliders with safe ends, one body first (the cat), hats before other clothes.
+- **Risk.** The app's animals look right because every move was looked at and sent back several times. Nobody sees a player's mix before they do. So: few sliders with safe ends, found by running every corner of them through the kit's own checks, one body first (the cat), hats before other clothes.
 - **Sharing** sends the recipe, not the pictures.
 
 ### Not pursued
@@ -95,7 +96,7 @@ Each step is its own change, and stands on its own.
 | 5. A: measure one animal | `design/studio/kit_export.py`: the kitten with parts kept apart. Stop here if the pack grows by more than a third | Pack size; the default colours match today's pack |
 | 6. A: in the game | `critters/drawn.gd` (a table from a recipe), `customs.gd` (a new kind, `ours`: species, colours, markings), a new `gui/make_yours.gd`. An older version must pass over the new kind | `drawn_test.gd`, `customs_test.gd` with saves from the last release; frame time on the test machine; the Admin page's button and audit row |
 | 7. A: the other animals, one at a time | Exports only | As 5 for each |
-| 8. B: turn, lie down, set off, hop | `critters/still.gd`, `critters/kit/side.gd`, `front.gd`, `upright.gd`, `blob.gd` | The outline measure in section 2: no change above 0.35 in a turn |
+| 8. B: turn, lie down, set off, hop | `critters/still.gd`, `critters/kit/side.gd`, `front.gd`, `upright.gd`, `blob.gd` | The outline measure in section 2, for sitting, lying down and setting off: no change above 0.35. A flat picture's turn cannot meet that, so it is judged by eye, by the developer, before it is built for every kind. A drawing in parts may do better by sliding the head across on its own: try that first |
 | C, on the side | One pose of `solve` rewritten as a stand-alone program, outside the game | Same picture as the kit's, and the time. Under 0.1 seconds a picture, or it stops |
 
 `critters/critter.gd`, `drawn.gd`, `customs.gd`' save format and the kit's files are shared with the movement work, so steps 1, 5, 6 and 8 wait until 3.7 is out, or are agreed with whoever holds them.
@@ -104,6 +105,7 @@ Each step is its own change, and stands on its own.
 
 ## 5. To decide
 
-1. **Which direction first?** A (my pick), or B.
-2. **What must a homemade critter do to feel like one of the app's own?** My pick: ease between poses, show weight, have a living face, and be the right size. The stricter answer adds a head that truly turns, which rules out pictures and flat drawings.
+1. **Which direction first?** A (my pick), or B. C is not offered first, because its time is not known.
+2. **What must a homemade critter do to feel like one of the app's own?** My pick: ease between poses (a flat picture's turn stays a trick), show weight, have a living face, and be the right size. The stricter answer adds a head that truly turns, which rules out pictures and flat drawings.
 3. **What stays free?** My pick: pictures and three critters as now, plus one coat colour on one animal. The other: all of A free within the three, and the full edition sells more critters, drawings, animations and shapes.
+4. **Are the new screens the right way to go?** The mock-up shows five beside today's: choosing, colouring, a picture, a drawing, and the ending. The drawing window stays, one tap away, for people who want to change shapes.
