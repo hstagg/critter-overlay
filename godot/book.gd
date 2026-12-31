@@ -121,7 +121,7 @@ const WORDS := {
 	"pair:panda_snuggle": ["Is this seat taken", "There was plenty of room. The panda sat here anyway.", "A panda out with almost anybody. Watch it look for somewhere to sit."],
 	# Legends
 	"move:prance": ["The prance", "Unicorns never show off. We have this from the unicorn.", "A unicorn. It is a Legendary visitor: a long wait, then a small parade."],
-	"move:fire": ["A small fire", "One breath of fire. Then it sat as though it had been somebody else.", "A dragon. It is a Legendary visitor, so it may be a long wait."],
+	"move:fire": ["A small fire", "One breath of fire. Then it sat as though it had been somebody else.", "A dragon. One comes by about once a week."],
 	"move:smokerings": ["Smoke rings", "Blows them with great care, and watches each one leave home.", "A dragon with nothing much to do. Look for the first small puff."],
 	"pair:dragon_campfire": ["Campfire", "There was going to be a story. The panda was asleep before it began.", "A dragon and a panda out at once. One of them has brought the fire."],
 	"pair:dragon_acorn": ["Lightly toasted", "The squirrel had been saving that acorn. Now it knows what for.", "A dragon and a squirrel out at once. Watch what the squirrel has brought."],
