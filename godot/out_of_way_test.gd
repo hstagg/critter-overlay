@@ -35,6 +35,8 @@ class Game extends Node:
 	var area := SCREEN
 	var screen_rect := Rect2i(0, 0, 1920, 1080)
 	var no_passthrough := true
+	func note_throw() -> void:
+		pass
 
 
 func check(ok: bool, what: String) -> void:
