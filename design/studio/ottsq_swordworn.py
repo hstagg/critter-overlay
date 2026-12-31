@@ -68,7 +68,7 @@ def hung(sp, mod, clip, k, rs):
     at, up = _back(sp, r)
     layer = ON if _nearer(r, at) or abs(rot(*r['chest'][4:7])[2, 0]) > 0.5 else UNDER      # side on it hangs at the side we see
     if a or b:                                                             # it slips off its back on to the ground, or goes up on to it, over a few pictures
-        u = c.times()[k] / c.T
+        u = 1 - (c.T - c.times()[k]) / (1.2 if clip == 'nest' else c.T)          # the nest is long, and it sits only at the end of it
         w = float(ease((u - 0.25) / 0.35)) if b else float(ease((0.35 - u) / 0.35))
         g, gu = _ground(sp, r)
         at, up = at * (1 - w) + g * w + v3(0, 10 * math.sin(math.pi * w), 0), unit(up) * (1 - w) + unit(gu) * w
