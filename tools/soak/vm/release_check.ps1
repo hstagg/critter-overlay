@@ -65,8 +65,13 @@
 #           version marks the PC a Founder (edition.json) and holds nothing
 #           back: started with --edition-probe, the Studio opens and a 4th
 #           homemade critter is kept (and removed again)
-#   dragon  that Founder is owed the dragon's one thank-you visit: with
-#           somebody at the PC it comes, and edition.json says it has
+#   dragon  a Founder is owed the dragon's one thank-you visit: with
+#           somebody at the PC it comes, edition.json says it has, and it
+#           stays away at the next start. From 3.6.0 on two players are
+#           looked at: one updating from 3.6.0, who gets one visit from the
+#           two versions together, never a second; and one coming straight
+#           from before 3.6 (the same saves, no edition.json), whom this
+#           version has to make a Founder and send the dragon to itself
 #   remove  uninstalled, keeping the data, while the app runs with its crash
 #           report up: it saves and quits before it goes. The report takes
 #           the uninstaller's first request to close (installer-v3.iss
@@ -627,17 +632,36 @@ try {
     Say "start" $ok $(if ($ok) { $start } else { "running: $((Running).Count); log: '$start' $err" })
 
     # --- dragon -------------------------------------------------------------
+    $both = ""
+    if ([version]$From -ge [version]"3.6.0") {
+        # Its logs are kept beside the new version's, so both are counted.
+        $null = Wait-Until { [CritterScreen]::Nudge(); $false } 25   # it sets out after ten
+        $visits = @(Select-String -Path "$data\logs\*.log" -SimpleMatch "THANK-YOU DRAGON" -ErrorAction SilentlyContinue).Count
+        $ed = Read-Json "$data\edition.json"
+        if ($visits -ne 1 -or $null -eq $ed -or $ed.dragon_sent -ne $true) { $both = "from $From, wrong: " } else { $both = "from ${From}: " }
+        $both += "$visits visit(s) in all, dragon_sent $(if ($ed) { $ed.dragon_sent } else { 'missing' }); straight from before 3.6: "
+        Stop-App
+        Remove-Item "$data\edition.json", "$data\edition.json.bak", "$data\edition.json.tmp" -ErrorAction SilentlyContinue
+        Start-Process (AppExe)
+        $null = Wait-Until { (Running).Count -eq 1 } 20
+        Start-Sleep -Seconds 3   # its own log, not the last start's
+    }
     # It waits for somebody to be here: the mouse is moved, as a player's is.
     $came = Wait-Until { [CritterScreen]::Nudge(); (Log-Line "THANK-YOU DRAGON") -ne "" } 60
     Start-Sleep -Seconds 2
     $ed = Read-Json "$data\edition.json"
-    Say "dragon" ($came -and $null -ne $ed -and $ed.dragon_sent -eq $true) "the thank-you dragon came: $came; edition.json dragon_sent: $(if ($ed) { $ed.dragon_sent } else { 'missing' })"
+    Stop-App
+    Start-Process (AppExe)
+    $null = Wait-Until { (Running).Count -eq 1 } 20
+    Start-Sleep -Seconds 3
+    $again = Wait-Until { [CritterScreen]::Nudge(); (Log-Line "THANK-YOU DRAGON") -ne "" } 25   # it sets out after ten
+    Say "dragon" ($came -and $null -ne $ed -and $ed.dragon_sent -eq $true -and -not $again -and $both -notlike "*wrong*") "${both}the thank-you dragon came: $came; edition.json dragon_sent: $(if ($ed) { $ed.dragon_sent } else { 'missing' }); came again at the next start: $again"
 
     # --- founder ------------------------------------------------------------
     $ed = Read-Json "$data\edition.json"
     $probe = Probe
-    $ok = $null -ne $ed -and $ed.founder -eq $true -and $probe.Contains("edition=founder studio=opens fourth=kept locks=0")
-    Say "founder" $ok "edition.json founder: $(if ($ed) { $ed.founder } else { 'missing' }); $(if ($probe) { $probe } else { 'no PROBE line in the log' })"
+    $ok = $null -ne $ed -and $ed.founder -eq $true -and $ed.by -eq $Version -and $probe.Contains("edition=founder studio=opens fourth=kept locks=0")
+    Say "founder" $ok "edition.json founder: $(if ($ed) { "$($ed.founder), by $($ed.by)" } else { 'missing' }); $(if ($probe) { $probe } else { 'no PROBE line in the log' })"
 
     # --- second -------------------------------------------------------------
     # Settings is 1100 wide at 100%, and no narrower than 600 on a small
