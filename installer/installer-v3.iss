@@ -19,10 +19,6 @@
 ; way (see PrepareToInstall). A manual install behaves as before. Any
 ; install first closes a running v2.0, and an uninstall a running copy of
 ; either (CloseRunning), which nothing else would.
-;
-; The Steam copy (build-v3.ps1 -Steam) has no installer. It can be on the same
-; PC, plays on the same saves and uses the same start-up entry, so an uninstall
-; here leaves all three alone where they are the Steam copy's.
 
 #define MyAppName "Critter Overlay"
 #define MyAppPublisher "Critter Overlay"
@@ -259,9 +255,13 @@ begin
     ExecAsOriginalUser(Path, '', '', SW_SHOWNORMAL, ewNoWait, Code);
 end;
 
-// The Steam copy has played on the saves here: it leaves this file beside them
-// (edition.gd STEAM_MARK). They are then its progress too, and stay. Also when
-// it is no longer installed: Steam leaves them for a reinstall, as we do.
+// The Steam copy (build-v3.ps1 -Steam) has no installer. It can be on the same
+// PC, plays on the same saves and uses the same start-up entry, so an uninstall
+// here leaves the game, the saves and the entry alone where they are its own.
+//
+// It leaves this file beside the saves (edition.gd STEAM_MARK). They are then
+// its progress too, and stay. Also when it is no longer installed: Steam
+// leaves them for a reinstall, as we do.
 function SteamPlaysHere(): Boolean;
 begin
   Result := FileExists(ExpandConstant('{userappdata}\Critter Overlay\steam-copy.txt'));
