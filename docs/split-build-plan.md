@@ -211,8 +211,9 @@ dragon, and one new everyday species**, both full-only.
   own named critter. Which animal is still his to pick.
 - **Its first visit:** when the full edition unlocks (a code, or a
   Founder's first 3.6.0 start), the dragon comes once, as a thank-you; after
-  that it arrives at the normal odds. A flag in `edition.json` says it has
-  come, so it comes once per PC. Test: `edition_test.gd` (once, and never
+  that it arrives at the normal odds and, since 3.7, about once a week too
+  with the full edition (`edition.gd`). A flag in `edition.json` says it has
+  come, so the thank-you comes once per PC. Test: `edition_test.gd` (once, and never
   for free). Admin: "Send the thank-you dragon"; audit row "The dragon
   comes once when full unlocks".
 - A design session with the developer for each (`CLAUDE.md`, the design

@@ -2001,7 +2001,7 @@ func _codes_section() -> Control:
 
 # What paying got, in words a player has met. "The Studio" and "Creator mode"
 # by themselves meant nothing to either test player who had just paid.
-const FULL_HAS := ["The dragon. It visits now and then, by luck, as every Legendary visitor does.",
+const FULL_HAS := ["The dragon. It visits about once a week, and now and then by luck as well.",
 	"Every way to make your own: build one from shapes, bring a drawing or an animation, and keep as many as you like.",
 	"Creator mode: call any everyday critter in any of its looks, for filming. It's in Settings, under App."]
 
