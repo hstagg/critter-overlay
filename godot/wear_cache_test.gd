@@ -69,5 +69,10 @@ func _initialize() -> void:
 		"Settings lets them go a frame after it builds a page, when the page before has gone")
 	check(src.get_slice("\nfunc _trim_wear() -> void:", 1).get_slice("\nfunc ", 0).contains("trim_wear()"), "through critter.gd's trim_wear")
 
+	# And for whoever never opens Settings, main.gd does, for the art too.
+	var game := FileAccess.get_file_as_string("res://main.gd").replace("\r\n", "\n")
+	var due := game.get_slice("		if cast_sweep <= 0.0:\n", 1).get_slice("\n		var ", 0)
+	check(due.contains("cast_sweep = 600.0") and due.contains("Critter.trim_art()") and due.contains("Critter.trim_wear()"), "main.gd lets go of both every ten minutes")
+
 	print("WEAR CACHE TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(1 if fails else 0)

@@ -463,7 +463,10 @@ func overflow() -> int:
 	# How many px wider the page wants to be than its room: 0 when it fits.
 	# Too wide, its right side is cut off (it once pushed the title bar's
 	# buttons off the window instead). The settings tour asks every page.
-	return maxi(0, ceili(_body.get_combined_minimum_size().x) - (int(size.x / content_scale_factor) - int(maxf(SIDE_W, _side.get_combined_minimum_size().x)) - 80))
+	# Under one of the screen's own pixels is no fault: at most scales the
+	# window is that much narrower than the design, as its size is whole.
+	var over: float = _body.get_combined_minimum_size().x - (size.x / content_scale_factor - maxf(SIDE_W, _side.get_combined_minimum_size().x) - 80)
+	return ceili(over) if over * content_scale_factor >= 1.0 else 0
 
 
 func _titlebar() -> Control:
@@ -584,7 +587,13 @@ func _refresh() -> void:
 	live.out.text = ("%d of %d out" if live.faces.visible else "%d of %d critters out") % [s.out, s.max_out]
 	live.bar.value = s.next_progress
 	live.next.text = s.next_text
+	if s.mode == "paused":   # "2 of 8 out" and "Next critter in 13 min", with everyone hidden and nobody coming
+		if s.out > 0:
+			live.out.text = "%d hiding" % s.out
+		live.next.text = "Nobody new until you resume"
 	var gift: String = s.get("gift_text", "")
+	if gift != "" and s.mode == "paused":
+		gift = "Your time still counts"   # "Next gift in 10 min": "is it coming or not?"
 	live.gift.text = gift
 	live.gift.visible = gift != ""   # every gift had: no line
 	live.found.text = "%d/%d" % main.collection_counts()   # somebody new can walk in with the window open

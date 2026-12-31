@@ -64,6 +64,33 @@ func _initialize() -> void:
 	check(toasts.toasts.is_empty(), "but only for %d seconds: then its time runs and it goes" % int(Toasts.HOLD))
 	check(Toasts.HOLD >= 10.0 and Toasts.HOLD <= 60.0, "long enough to read one, short enough not to hold the frame rate up")
 
+	# A long name keeps the note's width: "A Strawberry hedgehog brought you
+	# something" ran off the edge of it and took the close button along (3.4.0 and
+	# 3.5.0). It goes on to a second line instead, and
+	# the note is tall enough for it.
+	var two := 0
+	await process_frame
+	for sp in Toasts.Species.DATA:
+		for tier in ["common", "rare", "epic", "legendary"]:
+			var version: String = Toasts.Species.version_for(sp, tier)
+			var who: String = Toasts.Collection.a_critter(sp, tier, version)
+			who = who[0].to_upper() + who.substr(1)
+			for title in ["%s has arrived" % who, "%s brought you something" % who]:
+				toasts.show_sighting(sp, tier, "A present", title, "The paw-print beret is yours. Find it in the Shop.", version)
+				var note: Window = toasts.toasts[-1].win
+				var card: Control = note.get_children().filter(func(ch): return ch is PanelContainer and not ch.is_queued_for_deletion())[0]
+				await process_frame
+				await process_frame
+				var says: Label = card.find_children("*", "Label", true, false).filter(func(l): return l.text == title)[0]
+				two += int(says.get_line_count() > 1)
+				var x: Button = card.find_children("*", "Button", true, false)[0]
+				var f: float = note.content_scale_factor
+				if card.size.x > Toasts.W or card.size.y * f > note.size.y or x.get_global_rect().end.x > Toasts.W:
+					check(false, "\"%s\" fits its note: %s in %s" % [title, card.size, Vector2(note.size) / f])
+				checks += 1
+				toasts.clear()
+	check(two > 0, "and the longest take two lines (%d do)" % two)
+
 	# A page of the Behaviour Book: its note is made, and a click on it opens
 	# the page with the best stamp.
 	var opened := []
