@@ -188,6 +188,7 @@ def model(p, kind=None):
         side = (R.T @ eye)[0]
         for sd, g in ((-1, 'cheekr'), (1, 'cheekl')):
             near = min(1.0, max(0.0, (sd * side - 0.12) / 0.3)) * NEAR              # so the near side of the ruff lies over the shoulder, however low the head is
+            near = max(near, NEAR * min(1.2, max(0.0, (sd * side - 0.02) / 0.2)) * min(1.0, max(0.0, (96 - H[1]) / 12)) * min(1.0, max(0.0, (0.5 - sd * side) / 0.15)))      # chin on its paws, a small turn is enough: half over the cheek, its lowest point came loose
             f = min(1.0, max(0.0, (sd * side + 0.34) / 0.28)) * (1 - 0.30 * near / max(NEAR, 1e-6))                       # and the far side goes in behind the face before only its outline shows
             on = float(ease((abs(side) - 0.70) / 0.25))                           # quite side on it lies flat against the cheek, a little fur and no more
             near, f = near * (1 - 0.75 * on) * min(1.0, max(0.0, ((R.T @ eye)[2] + 0.15) / 0.3)), f * (1 - 0.8 * on)      # and from behind it is not brought forward

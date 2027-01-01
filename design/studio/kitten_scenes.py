@@ -365,3 +365,7 @@ scene('hedgehog_defence-b', RH, act(3.6, [
 
 for n in ('play_bow-b', 'sit_together-a-in', 'sit_together-a-out', 'kitten_tussle-a', 'kitten_tussle-b', 'near_miss-a', 'hedgehog_defence-b'):
     CLIPS[n].pose = steady(model, CLIPS[n].pose, CLIPS[n].T)                 # as much kitten all the way through as at the ends
+
+for n, q in {'sit_together-b-out': [(0.3, 0.9)], 'kitten_tussle-a': [(0.0, 0.7)], 'kitten_tussle-b': [(0.0, 0.7)], 'play_bow-b': [(0.0, 0.2), (2.0, 2.2)], 'near_miss-a': [(0.0, 0.2), (4.0, 4.3)],
+             'sit_together-b-in': [(0.0, 0.2), (0.8, 1.0)], 'hedgehog_defence-b': [(0.6, 0.9), (1.5, 2.05), (2.8, 3.1)], 'panda_snuggle-b-in': [(0.25, 0.55), (2.8, 3.3)], 'stare_contest-a-out': [(0.75, 0.95)]}.items():
+    CLIPS[n].quicker(*q)                                                     # smooth.py: each of these went in steps there

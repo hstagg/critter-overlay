@@ -170,6 +170,10 @@ class Clip:
         self.ticks = [q - p for p, q in zip(self.at, self.at[1:] + ([end] if loop else [end + 1]))]     # how long each is shown
         self.end = end
 
+    def quicker(self, *fast):
+        """The same move, with these parts drawn at 30 pictures a second too: where smooth.py finds that it goes in steps."""
+        self.__init__(self.pose, self.T, self.a, self.b, self.loop, self.fps, (*self.fast, *fast), self.path, self.note)
+
     @property
     def n(self):
         return len(self.at)
