@@ -151,7 +151,7 @@ const DATA := {
 		"gait": "a hop from cloud to cloud",
 		"window": 344.0,   # px at zoom 1 (host.gd WINDOW is 240): its fire and its flying need the room
 		"script": preload("res://critters/dragon.gd"),
-		"sound": "unicorn",
+		"sound": "dragon",
 		"pop": [Color8(77, 184, 138), Color8(246, 215, 118), Color8(232, 96, 76)],
 		"idles": ["nap", "clip:fire", "clip:smokerings", "clip:stretch", "clip:tailchase", "clip:sneeze"],
 		"rarity_max": "legendary",

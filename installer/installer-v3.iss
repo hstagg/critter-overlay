@@ -94,8 +94,9 @@ Type: files; Name: "{app}\is-*.tmp"
 Type: files; Name: "{app}\is-*.old"
 
 [Files]
-; Files only, no folders: TakeOver moves nothing else. The last entry calls it,
-; when every new file is there.
+; Files only, no folders: TakeOver moves nothing else. Each needs its line under
+; [UninstallDelete] too (check-build-folder.ps1 stops a build that breaks either).
+; The last entry calls TakeOver, when every new file is there.
 Source: "{#BuildDir}\*"; DestDir: "{app}\new"; Flags: ignoreversion
 Source: "..\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}\new"; Flags: ignoreversion; AfterInstall: TakeOver
 ; No file: here the install ends as failed when TakeOver could not do its work.
@@ -254,6 +255,12 @@ end;
 // even a single file is not safe: Windows first takes the old one's name away
 // and then gives it to the new one, in two writes to the disk (seen on a disk
 // that recorded every write, 2026-12-31).
+//
+// Microsoft advises against these transactions (Transactional NTFS) and may take
+// them out of a later Windows. Every try with one then fails, and ReplaceOld's
+// last tries, one file after the other, do the work: an update still goes through,
+// about twelve seconds later. But a power cut in that moment can harm it again, and
+// a game another signed-in user has running stops it, since nothing steps aside.
 function Swap(Names: TArrayOfString; InTransaction, Aside: Boolean): Boolean;
 var
   T: THandle;

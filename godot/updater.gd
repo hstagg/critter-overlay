@@ -30,6 +30,8 @@ extends Node
 ## anything, and never reads or writes update.json: that file belongs to an
 ## itch or GitHub copy on the same PC, which shares the save folder.
 
+const UserFolder := preload("res://user_folder.gd")   # keeps tests and tools out of the player's folder
+
 signal changed   # state or release; download progress is polled
 
 const API_URL := "https://api.github.com/repos/hstagg/critter-overlay/releases/latest"

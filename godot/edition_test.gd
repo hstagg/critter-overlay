@@ -238,10 +238,123 @@ func _init() -> void:
 	clean()
 	put("edition.json", future)
 	check(not edition().owes_dragon(), "a newer version's file, never written, could not say it came: not sent each start")
-	var visit := body_of(main_src, "func _thank_you_dragon() -> void:")
-	for want in ["owes_dragon()", "edition.path != \"user://edition.json\"", "waiting_welcome", "busy_hidden", "_quiet()", "HARD_MAX"]:
+	var visit := body_of(main_src, "func _dragon_visit() -> void:")
+	for want in ["owes_dragon()", "dragon_due() and t >= WEEKLY_AFTER and settings.value(\"world.rarity\")", "here(1.0)", "settings.sp(\"dragon\", \"enabled\")", "edition.path != \"user://edition.json\"", "waiting_welcome", "busy_hidden", "_quiet()", "HARD_MAX"]:
 		check(want in visit, "main.gd's visit minds " + want)
-	check(visit.find("if send_dragon():") > 0 and visit.find("if send_dragon():") < visit.find("edition.dragon_came()"), "and is kept as come only once it is here")
+	check(visit.find("if send_dragon(thanks):") > 0 and visit.find("if send_dragon(thanks):") < visit.find("edition.dragon_came()"), "and is kept as come only once it is here")
+
+	# --- And its weekly visit after that: a week by the clock, and five hours here.
+	var was := clock
+	var day := 86400.0
+	clean()
+	put("economy.json")
+	e = edition()
+	e.here(9.0 * 3600.0)
+	check(not e.dragon_due() and not saved().has("dragon_at"), "no weekly visit before the thank-you has been")
+	e.dragon_came()
+	check(saved().get("dragon_at") == int(clock) and saved().get("dragon_hours") == 0.0, "the thank-you starts the week")
+	clock += 8.0 * day
+	e.here(4.9 * 3600.0)
+	check(not e.dragon_due(), "eight days on but not five hours here: not yet")
+	e.here(0.2 * 3600.0)
+	check(e.dragon_due() and edition().dragon_due(), "both: due, and still due after a restart")
+	e.dragon_came()
+	check(not e.dragon_due() and not edition().dragon_due(), "it came: not due again")
+	clock += 6.9 * day
+	e.here(60.0 * 3600.0)
+	check(not e.dragon_due(), "sixty hours here in under a week: not yet")
+	clock += 30.0 * day
+	check(e.dragon_due(), "a month on: due")
+	e.dragon_seen()
+	check(not e.dragon_due() and not edition().dragon_due(), "one that comes by luck counts, and one visit is owed, never four")
+	var sent := 0
+	for i in 50:   # the clock put forward a year, over and over, in two hours
+		clock += 365.0 * day
+		e.here(144.0)
+		sent += int(e.dragon_due())
+	check(sent == 0, "putting the clock forward brings nothing")
+	clock = was   # and set right: the last visit is years ahead of now
+	e.here(17.9 * 3600.0)
+	check(not e.dragon_due(), "a clock put back: not at once")
+	e.here(0.2 * 3600.0)
+	check(e.dragon_due(), "but after twenty hours here, not in fifty years")
+	e.dragon_came()
+	check(saved().get("dragon_at") == int(was) and not e.dragon_due(), "and from then on by the clock as it is")
+	clock = 1.0e9   # dead at the start, years behind, until Windows sets it
+	e = edition()
+	e.here(6.0 * 3600.0)
+	check(not e.dragon_due(), "a clock that is dead when the PC starts: not due")
+	clock = was + 7.1 * day
+	check(e.dragon_due(), "and right again once it is set")
+
+	# Kept every ten minutes and when the app quits.
+	e.dragon_came()
+	for i in 599:
+		e.here(1.0)
+	check(saved().get("dragon_hours") == 0.0, "the hours are not written every second")
+	e.here(1.0)
+	check(is_equal_approx(saved().get("dragon_hours"), 600.0 / 3600.0), "but every ten minutes")
+	e.here(60.0)
+	e.keep()
+	check(is_equal_approx(edition().data.dragon_hours, 660.0 / 3600.0), "and at a quit")
+	check("edition.keep()" in body_of(main_src, "func _quit(code: int) -> void:"), "main.gd keeps them as it quits")
+	check(visit.find("edition.here(1.0)") > visit.find("fixed_perimeter > 0:"), "a testing or filming run counts no hours into the player's file")
+	var spawn := body_of(main_src, "func _spawn(")
+	var told := spawn.find("edition.dragon_seen()")
+	check(told > spawn.find("	elif rolled:") and told < spawn.find("_maybe_bring(h)") and main_src.count("edition.dragon_seen()") == 1,
+		"only a dragon that comes by luck tells the edition: not one the Admin page sends, nor one drawn again")
+	check("not busy_hidden and not presence.away" in spawn, "nor one that nobody can see")
+	check(not "edition." in body_of(main_src, "func send_dragon("), "and sending one writes nothing by itself")
+
+	# Forget the edition, then quit, on a Founder's PC with hours not yet kept.
+	e.here(60.0)
+	e.forget()
+	e.keep()
+	e.save()
+	e.dragon_seen()
+	e.dragon_came()
+	check(not FileAccess.file_exists(e.path), "forgotten and quit: no empty edition.json is left")
+	put("economy.json")
+	check(edition().which() == "founder" and edition().owes_dragon(), "so the next start makes a Founder again, and sends the dragon")
+
+	# A file from 3.6, whose dragon has been but which kept no date.
+	clean()
+	put("edition.json", JSON.stringify({"version": 1, "founder": true, "decided": 5, "by": "3.6.0", "dragon_sent": true}))
+	e = edition()
+	check(e.which() == "founder" and not e.dragon_due() and not saved().has("dragon_at"), "a file from 3.6 loads as before")
+	e.here(1.0)
+	check(saved().get("dragon_at") == int(clock) and saved().get("version") == 1 and saved().get("by") == "3.6.0", "its week starts now, and 3.6 can still read it: " + str(saved()))
+	e.here(6.0 * 3600.0)
+	clock += 7.0 * day
+	check(e.dragon_due(), "due a week later")
+	for w in ["free", "full"]:
+		e.session = w
+		check(not e.dragon_due(), "not for the Admin page's session switch: " + w)
+
+	# Free, a newer version's file, and a damaged one.
+	clean()
+	e = edition()
+	e.here(40.0 * 3600.0)
+	clock += 40.0 * day
+	check(not e.dragon_due() and not saved().has("dragon_hours"), "never in the free edition, which keeps no hours")
+	e.codes = c
+	e.dragon_came()
+	clock += 7.0 * day
+	e.here(5.0 * 3600.0)
+	check(e.dragon_due(), "with a code: due")
+	clean()
+	put("edition.json", JSON.stringify({"version": 2, "founder": true, "dragon_sent": true, "dragon_at": 0, "dragon_hours": 99}))
+	check(not edition().dragon_due(), "a newer version's file could not say it had come: not sent each start")
+	for odd in ["x", true, null, [1], {"a": 1}, -5, 1e300]:
+		clean()
+		put("edition.json", JSON.stringify({"version": 1, "founder": true, "dragon_sent": true, "dragon_at": odd, "dragon_hours": odd}))
+		e = edition()
+		e.here(1.0)
+		e.dragon_due()
+		check(e.which() == "founder", "still a Founder with dragon numbers that are %s" % str(odd))
+		e.dragon_came()
+		check(not edition().dragon_due() and saved().get("dragon_hours") == 0.0, "and put right by the next visit")
+	clock = was
 
 	# --- main.gd decides it first, before anything can write a save.
 	var ready := body_of(main_src, "func _ready() -> void:")

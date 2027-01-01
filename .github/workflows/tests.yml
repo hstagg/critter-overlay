@@ -111,6 +111,17 @@ jobs:
             foreach ($n in "main.gdc", "fonts/Fredoka-OFL.txt", "licenses/godot-cpp.txt") { if (-not $t.Contains($n)) { throw "The $preset pack is missing $n" } }
           }
 
+      - name: The player pack keeps the player's save folder
+        shell: pwsh
+        run: |
+          # Tests move theirs (godot/user_folder.gd) by a project setting, which an export writes into the game.
+          $pcks = @(Get-ChildItem "$env:RUNNER_TEMP\*.pck")
+          if (-not $pcks) { throw "No pack to look in" }
+          foreach ($p in $pcks) {
+            $t = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($p.FullName))
+            if ($t.Contains("Critter Overlay tests") -or $t -notmatch "custom_user_dir_name.{12}Critter Overlay\x00") { throw "$($p.Name) does not keep its saves in the usual folder" }
+          }
+
       - name: Compile the installer
         shell: pwsh
         run: |
@@ -123,6 +134,16 @@ jobs:
           New-Item -ItemType Directory -Force $fake | Out-Null
           Set-Content "$fake\CritterOverlay.exe" "stand-in"
           Set-Content "$fake\critter_native.windows.template_release.x86_64.dll" "stand-in"
+          # What the installer would miss or leave behind stops a build: a folder, or
+          # a file no uninstall removes.
+          installer\check-build-folder.ps1 $fake
+          foreach ($odd in "data\art.pck", "helper.dll") {
+            New-Item -Force "$fake\$odd" -Value "stand-in" | Out-Null
+            $stopped = $false
+            try { installer\check-build-folder.ps1 $fake } catch { $stopped = $true; "Stopped, as it should be: $_" }
+            if (-not $stopped) { throw "check-build-folder.ps1 let $odd through" }
+            Remove-Item -Recurse "$fake\$(($odd -split '\\')[0])"
+          }
           Push-Location installer
           & $iscc /Q "/DMyAppVersion=0.0.0" "/DBuildDir=$fake" "/O$env:RUNNER_TEMP\setup" installer-v3.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup could not compile installer-v3.iss" }
