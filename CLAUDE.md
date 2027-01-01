@@ -109,7 +109,7 @@ The v3 app has a developer-only Admin page (`godot/admin.gd`, `godot/gui/admin_p
 Before implementing any of these, stop and discuss:
 - Changing the distribution format (the Inno Setup installer)
 - Adding a dependency: a new Godot version, a godot-cpp change, or any bundled third-party asset
-- Changing the native layer (`native/`): single instance, autostart, presence or hotkeys
+- Changing the native layer (`native/`): single instance, autostart, presence or hotkeys. It may gain a method but never lose one or change what one takes (`native/methods.txt`, held by `native_methods_test.gd`): an update that is cut short can leave an older exe beside the newer DLL.
 - Changing how settings or the economy save are stored or migrated (`godot/settings.gd`, `godot/economy.gd`)
 - Anything that affects the update checker (`godot/updater.gd`)
 - What the free edition holds, what a code opens, or how codes are checked (`godot/edition.gd`, `godot/codes.gd`, `tools/codes/`)
