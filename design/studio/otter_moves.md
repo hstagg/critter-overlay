@@ -737,9 +737,9 @@ out the way it came, facing the other way, and the pool soaks away.
 - The water cuts it until the tip of its tail is out. A ring laps at it while it stands there, or it looks like a bust on a plate.
 - Its forepaws come down where they will stand. Only a wet otter throws drops in `shake_off`.
 
-**nest**, 10.9 s, then `settle` and `nap` in the nest, which goes when it wakes. Twenty sticks drop beside it; it watches them fall, fetches them in its mouth, lays them down, scrapes them round itself on
+**nest**, 10.9 s, then `settle` and `nap` in the nest, which goes when it wakes. Twenty sticks come up out of the ground beside it, as the pool does; it looks, fetches them in its mouth, lays them down, scrapes them round itself on
 both sides, sits up in it and sinks into it.
-- The same twenty from the air to its mouth to the bowl. None is swapped, added or recoloured on the way.
+- The same twenty from the heap to its mouth to the bowl. None is swapped, added or recoloured on the way.
 - They stay in front of its nose from the floor to its mouth and back, and hang under the nose while it walks.
 - A stick moves only when a paw sweeps it, and the paws are drawn over the sticks. Dark sticks on brown fur vanish: a good half are straw.
 - The front rim is low where its chin lies, so the sleeping face shows.

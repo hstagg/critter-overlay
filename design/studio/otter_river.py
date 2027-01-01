@@ -2,7 +2,7 @@
 
 `dive`   from standing to standing the other way round: a pool opens at its paws, it wriggles, goes in head first, comes up, shakes its head, and is out
          again in one leap.
-`nest`   from standing to sitting: a bundle of sticks and straw drops a little way off, it fetches it in its mouth, scrapes a ring together round itself
+`nest`   from standing to sitting: a heap of sticks and straw comes up a little way off, it fetches it in its mouth, scrapes a ring together round itself
          and sits down in it. `settle` and `nap` then go on inside it.
 
 The critter's place on the screen does not change: it goes to the pool and back within its own window. The pool with its splash, and the sticks, are pieces
@@ -238,7 +238,7 @@ _go = [('walk-start', _own.CLIPS['walk-start'].T), ('walk', WALK_T), ('walk-stop
 FAR = sum(_own.CLIPS[c].path(T)[0] for c, T in _go)                          # how far it goes for them
 TRIP = sum(T for _, T in _go)
 HEAP = FAR + 128.0                                                          # where they drop, and where it lays them down
-DROP0, SET = 0.24, 1.25                                                      # they have dropped; it sets off
+DROP0, SET = 0.24, 1.25                                                      # they come up; it sets off
 GRAB, GRAB_T = SET + TRIP, 0.80
 TURN = GRAB + GRAB_T
 TURN_T = _own.CLIPS['turn'].T
@@ -250,7 +250,7 @@ DIG2 = OTHER + TURN_T
 REST = DIG2 + DIG_T
 SIT_T = _own.CLIPS['sit-down'].T
 NEST_T = REST + SIT_T
-TAKEN, LAID = GRAB + 0.42, LAY + 0.36
+TAKEN, LAID = GRAB + 0.42, LAY + 0.30
 
 
 def _trip(t):
@@ -287,8 +287,8 @@ def _dig(t, end=STAND):
 
 
 def nest(t):
-    if t < SET:                                                             # what was that?  It looks up, and its eyes follow them down
-        up = float(ease((t - 0.06) / 0.16)) * float(ease((0.74 - t) / 0.30))
+    if t < SET:                                                             # what was that?  It has a look at them
+        up = 0.0
         w = float(ease((t - 0.10) / 0.18)) * float(ease((SET - t) / 0.22))
         q = float(ease((t - 0.08) / 0.10)) * float(ease((SET - t) / 0.18))
         shut = bump(t, 0.80, 0.98)
@@ -326,7 +326,7 @@ def _mixed(a, b, w):
 _dice = np.random.default_rng(11)
 LOOSE = [(v3(_dice.uniform(-32, 32), 5 + 4.5 * (i // 6), _dice.uniform(-14, 20)), v3(_dice.uniform(26, 33), _dice.uniform(-2, 2), _dice.uniform(-12, 12))) for i in range(20)]
 KIND = [q[2] for q in RING]
-LIFT, PUT = 0.14, 0.16                                                       # up into its mouth, and down out of it
+LIFT, PUT = 0.14, 0.22                                                       # up into its mouth, and down out of it
 
 
 def mouthful(h, R):
@@ -345,6 +345,12 @@ def dropped(i):
     return v3(FAR - HEAP - m[0], m[1], m[2]), v3(-d[0], d[1], d[2])
 
 
+def _swung(a, b, w):
+    """From one way of lying to another, as long all the way: two that lie across each other would shrink in between."""
+    d = a * (1 - w) + b * w
+    return d / max(1e-6, float(np.linalg.norm(d))) * (np.linalg.norm(a) * (1 - w) + np.linalg.norm(b) * w)
+
+
 def carried(t, h, R):
     """All twenty while it has them: up off the floor, in its mouth, and down again. The model draws them, for they go with its head."""
     u, v = float(ease((t - TAKEN) / LIFT)), float(ease((t - LAID) / PUT))
@@ -352,11 +358,11 @@ def carried(t, h, R):
     rows = []
     for i, (m, d) in enumerate(mouthful(h, R)):
         if u < 1:
-            m, d = (LOOSE[i][0] + v3(HEAP, 0, 0)) * (1 - u) + m * u, LOOSE[i][1] * (1 - u) + d * u
+            m, d = (LOOSE[i][0] + v3(HEAP, 0, 0)) * (1 - u) + m * u, _swung(LOOSE[i][1], d, u)
         elif v > 0:
             m1, d1 = dropped(i)
             d1 = d1 if float(d1 @ d) > 0 else -d1
-            m, d = m * (1 - v) + m1 * v, d * (1 - v) + d1 * v
+            m, d = m * (1 - v) + m1 * v, _swung(d, d1, v)
         rows.append((m + near, d, KIND[i]))
     return rows
 
@@ -367,15 +373,15 @@ STROKE = 0.15                                                               # a 
 def heap(t):
     """The sticks that are not in its mouth: [(middle, half their length, what, in front of it?, which)]."""
     rows = []
-    if t < TAKEN:                                                           # they drop out of the air, one after another, and hop once, a little
+    if t < TAKEN:                                                           # the heap comes up out of the ground from its middle, as the pool does
         for i, (m, d) in enumerate(LOOSE):
-            q, land = t - DROP0 - 0.020 * i, 0.30
+            q = (t - DROP0 - 0.016 * i) / 0.34
             if q <= 0:
                 continue
-            y = 270 * (1 - 0.4 * q / land - 0.6 * (q / land) ** 2) if q < land else 5.0 * max(0.0, 4 * ((q - land) / 0.13) * (1 - (q - land) / 0.13)) if q < land + 0.13 else 0.0
-            tip = 0.5 * (1 - min(1.0, q / land))
-            grown = min(1.0, 0.25 + q / 0.10)                                # out of nothing, and not all at once
-            rows.append((m + v3(HEAP, y, 0), v3(d[0], d[1] + d[0] * tip * (-1) ** i, d[2]) * grown, KIND[i], True, i))
+            w = float(ease(q))
+            hop = 14.0 * 4 * w * (1 - w)
+            tip = 0.5 * (1 - w)
+            rows.append((v3(m[0] * w + HEAP, m[1] * w + hop, m[2] * w), v3(d[0], d[1] + d[0] * tip * (-1) ** i, d[2]) * (0.05 + 0.95 * w), KIND[i], True, i))
         return rows
     if t < LAID + PUT:
         return rows
