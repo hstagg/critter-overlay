@@ -137,7 +137,8 @@ A change of pose is where a critter is believed or not. The kitten's loaf was it
 
 `s.limb(..., rest=(start, length), fluff=(depth, period))` gives a chain of limbs one coat of rounded tufts, `period` apart
 and counted from `start`, so they do not crawl as the tail bends. Put the chain in a group with `inner=` about twice the
-depth, or every tuft gets a line of its own. The squirrel's tail is `fluff=(10.5, 23)` and `inner=20`.
+depth, or every tuft gets a line of its own. Two more numbers, `fluff=(depth, period, puff, puff period)`, add bigger soft puffs under
+the tufts, for a tail that is round lumps and not one tube: the squirrel's. Leave the puffs off a tail's last few joints, where they pinch it.
 
 ## A coat as one flat shape
 
@@ -183,6 +184,8 @@ Off unless asked for (`out/kit/hollow.png` is the turtle using all three):
 - `egg(..., cut=[(direction, how far, round)])` slices an egg flat: a sole, a rim. Give `round` a few units for a soft edge.
 - `s.hollow(groups, centre, radii, R)` takes an egg out of whole groups. Where it comes through there is an opening with the
   pen round it; the walls are the part `inside`, for the `Look` to colour. A head pulled into it is hidden by it, face and all.
+- `s.least = y` draws nothing lower than that on the screen: a critter in water. Slice its groups flat there too (`s.hollow` with a cut),
+  so that it has an edge; `otter_river.py` `sink()` does both.
 - `s.over_front = depth`, with `s.over`, saves only what is nearer than that depth: the front of the shell goes over a hat on a
   head that is drawn in, and the back of the dome does not.
 - `s.gloom = [(groups, place, way out, depth, colour, most)]` darkens those groups the further they are behind `place`. Eyes

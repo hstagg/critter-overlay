@@ -153,6 +153,7 @@ class Scene:
         self.over_front = None                                         # and only what of them is nearer than this depth
         self.sheets = []                                               # flat cut-outs laid over the solid (sheet)
         self.spikes, self.line = [], LINE                                    # line: a finer pen, for an animal drawn much smaller than the rest
+        self.least = None                                              # nothing lower than this on the screen is drawn: a critter in water
         self.whole = 4                                                  # inner lines shorter than about this fade out; more than 4 holds small steps to it too
 
     def group(self, name, k=10.0, into=None, kin=0.0, root=None, reach=30.0, ink=True, plain=False, inner=3.0):
@@ -505,6 +506,8 @@ def solve(s, box=None):
             m = s.face.whisk + 4
             h = C @ s.face.c
             box = (min(box[0], h[0] - m), box[1], max(box[2], h[0] + m), box[3])
+    if s.least is not None:
+        box = (box[0], max(box[1], s.least), box[2], max(box[3], s.least + 4))
     lcm = 12.0 / MASTER                                             # snapped, so every output size sits on whole pixels
     x0, y1 = math.floor(box[0] / lcm) * lcm, math.ceil(box[3] / lcm) * lcm
     w, h = (int(math.ceil((b - a) / lcm)) * 12 for a, b in ((x0, box[2]), (box[1], y1)))
