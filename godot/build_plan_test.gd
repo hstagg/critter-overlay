@@ -105,7 +105,8 @@ func _bad() -> void:
 			[{"t": "eye", "x": "1", "y": 1}, "numbers"], [{"t": "eye", "x": 10}, "\"x\" and \"y\""],
 			[{"t": "eye", "x": 9999, "y": 1}, "\"x\" and \"y\""], [{"t": "ellipse", "x": 1, "y": 1, "w": 9}, "together"],
 			[{"t": "ellipse", "x": 1, "y": 1, "w": 9, "h": 0}, "together"], [{"t": "ellipse", "x": 1, "y": 1, "fill": "red"}, "#RRGGBB"],
-			[{"t": "ellipse", "x": 1, "y": 1, "inside": 1}, "inside"], [{"t": "ellipse", "x": 1, "y": 1, "turn": 4}, "turn"]]:
+			[{"t": "ellipse", "x": 1, "y": 1, "inside": 1}, "inside"],
+			[{"t": "eye", "x": 1, "y": 1, "fill": "#FFFFFF"}, "fill"], [{"t": "ellipse", "x": 1, "y": 1, "turn": 4}, "turn"]]:
 		refused(with_shape(c[0]), c[1])
 	var eye := {"t": "eye", "x": 84, "y": 158}
 	var many := blank()

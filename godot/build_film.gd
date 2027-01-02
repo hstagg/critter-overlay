@@ -67,6 +67,10 @@ func start(arg: String) -> void:
 		printerr("BUILD unknown build '%s'" % build)
 		main._quit(1)
 		return
+	if not main.studio_allowed():
+		printerr("BUILD the Studio does not open in the free edition")
+		main._quit(1)
+		return
 	main.film_every = int(speed)
 	main.settings.set_value("studio.tips_seen", true)
 	await _wait(0.6, true)
@@ -220,7 +224,8 @@ static func _shape_fault(s: Variant, types: Array) -> String:
 	if typeof(s) != TYPE_DICTIONARY or not s.get("t") in types:
 		return "\"t\" must be one of " + ", ".join(types)
 	var line: bool = s.t == "stroke"
-	var known := ["t", "fill", "inside"] + (["pts", "width"] if line else ["x", "y", "w", "h", "rot"])
+	# An eye is drawn in its own colours, so a plan can't give it one.
+	var known := (["t"] if s.t == "eye" else ["t", "fill", "inside"]) + (["pts", "width"] if line else ["x", "y", "w", "h", "rot"])
 	for k in s:
 		if not k in known:
 			return "\"%s\" is not one of %s" % [k, ", ".join(known)]
@@ -414,9 +419,6 @@ func _shapes(list: Array) -> void:
 			want.h = sh.h
 		if sh.has("rot"):
 			want.rot = sh.rot
-		if sh.t == "eye":
-			await _draw("eye", {}, Vector2(sh.x, sh.y))
-			continue
 		await _draw(sh.t, want)
 		if sh.has("fill"):
 			await _fill(sh.fill)
