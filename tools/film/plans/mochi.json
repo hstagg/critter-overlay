@@ -1,0 +1,36 @@
+{"name": "Mochi",
+ "friend": false,
+ "plan": "Start a blank critter: side-on",
+ "parts": [
+  ["walk-body", [
+    {"t": "ellipse", "x": 168, "y": 206, "w": 150, "h": 66, "fill": "#F9BCCB"},
+    {"t": "ellipse", "x": 160, "y": 226, "w": 104, "h": 24, "fill": "#FFE6EE", "inside": true},
+    {"t": "ellipse", "x": 188, "y": 190, "w": 14, "h": 10, "fill": "#F59CB4", "inside": true},
+    {"t": "ellipse", "x": 212, "y": 198, "w": 10, "h": 8, "fill": "#F59CB4", "inside": true}
+  ]],
+  ["head", [
+    {"t": "ellipse", "x": 104, "y": 166, "w": 128, "h": 102, "fill": "#F9BCCB"},
+    {"t": "ellipse", "x": 86, "y": 196, "w": 58, "h": 22, "fill": "#FFE6EE", "inside": true}
+  ]],
+  ["eyes", [
+    {"t": "eye", "x": 84, "y": 158, "w": 22, "h": 28}
+  ]],
+  ["leg-front", [
+    {"t": "rect", "x": 124, "y": 244, "w": 22, "h": 30, "fill": "#F9BCCB"}
+  ]],
+  ["leg-back", [
+    {"t": "rect", "x": 206, "y": 244, "w": 22, "h": 30, "fill": "#F9BCCB"}
+  ]],
+  ["ear-l", [
+    {"t": "drop", "x": 150, "y": 110, "w": 20, "h": 44, "rot": 22, "fill": "#E2668F"},
+    {"t": "drop", "x": 168, "y": 126, "w": 20, "h": 44, "rot": 52, "fill": "#E2668F"},
+    {"t": "drop", "x": 176, "y": 150, "w": 20, "h": 42, "rot": 84, "fill": "#E2668F"}
+  ]],
+  ["ear-r", [
+    {"t": "drop", "x": 170, "y": 176, "w": 18, "h": 38, "rot": 116, "fill": "#E2668F"}
+  ]],
+  ["tail", [
+    {"t": "drop", "x": 250, "y": 196, "w": 44, "h": 104, "rot": 90, "fill": "#F9BCCB"},
+    {"t": "drop", "x": 256, "y": 192, "w": 20, "h": 70, "rot": 90, "fill": "#FFE6EE", "inside": true}
+  ]]
+ ]}

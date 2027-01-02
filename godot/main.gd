@@ -44,7 +44,8 @@ extends Node2D
 ##                      them into a video); run Godot with --fixed-fps 30
 ##   --build-film=NAME  build a critter in the Studio with a scripted pointer,
 ##                      for the builder speed-run clip (build_film.gd); with
-##                      --film the Studio, toasts and the pointer are filmed too
+##                      --film the Studio, toasts and the pointer are filmed too;
+##                      NAME file:PATH builds the plan in a JSON file
 ##   --pair-species=A,B with --pair-demo: which two species pair up
 ##   --dragon-tour[=PART]  everything the dragon does, one after another, then
 ##                      quit (dragon_tour.gd; film it with --film); PART is

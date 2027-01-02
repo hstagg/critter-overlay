@@ -22,10 +22,25 @@ extends Node
 ## (Keep pressed: from here on everything plays at normal speed), closed
 ## (the Studio is closed, the critter on the desk) and done. It quits on
 ## its own after the reveal.
+##
+## --build-film=file:PATH[:SPEED] builds what a JSON file says instead of a
+## build written here (read_plan: data only, checked before the Studio opens;
+## one that is not right is refused with a line saying why). Either a critter
+## from a blank page, as MOCHI is:
+##   {"name": "Mochi", "friend": false, "plan": "Start a blank critter: side-on",
+##    "parts": [["walk-body", [{"t": "ellipse", "x": 168, "y": 206, "w": 150,
+##      "h": 66, "fill": "#F9BCCB"}, ...]], ...]}
+## or a starter, recoloured and added to, as RANGE's are:
+##   {"name": "Noodle", "starter": "snake", "recolour": {"#8FC77A": "#C7B2F2"},
+##    "add": {"head-front": [{"t": "tri", "x": 100, ...}]}}
+## "friend" (a cast critter comes to say hello) is false unless given.
 
 const LP := preload("res://gui/studio/layers_panel.gd")
 const StartPage := preload("res://gui/studio/start_page.gd")
 const Tools := preload("res://gui/studio/tools.gd")
+const Shapes := preload("res://studio/shapes.gd")
+const SavePanel := preload("res://gui/studio/save_panel.gd")
+const KitData := preload("res://critters/kit/kit_data.gd")
 
 var main: Node                       # main.gd
 var st: Window                       # the Studio
@@ -37,11 +52,18 @@ var misses := 0                      # steps that found nothing to act on
 
 
 func start(arg: String) -> void:
-	var build := arg.get_slice(":", 0)
-	if ":" in arg:
-		speed = maxf(1.0, float(arg.get_slice(":", 1)))
+	var a := split_arg(arg)
+	var build: String = a.build
+	speed = a.speed
 	rng.seed = 11
-	if not has_method("_build_" + build):
+	var plan := {}
+	if a.path != "":
+		plan = read_plan(a.path)
+		if plan.has("error"):
+			printerr("BUILD refused the plan %s: %s" % [a.path, plan.error])
+			main._quit(1)
+			return
+	elif not has_method("_build_" + build):
 		printerr("BUILD unknown build '%s'" % build)
 		main._quit(1)
 		return
@@ -57,7 +79,10 @@ func start(arg: String) -> void:
 	await _frames(2)
 	main.film_extra["mark"] = "open"
 	print("BUILD open")
-	await call("_build_" + build)
+	if a.path != "":
+		await _build_plan(plan)
+	else:
+		await call("_build_" + build)
 	main.film_every = 1
 	main.film_extra["mark"] = "saved"
 	# The reveal, at normal speed: it walks on while the Studio is open;
@@ -77,6 +102,163 @@ func start(arg: String) -> void:
 func _miss(what: String) -> void:
 	misses += 1
 	printerr("BUILD miss: ", what)
+
+
+# --- A plan from a file -----------------------------------------------------------------------
+
+static func split_arg(arg: String) -> Dictionary:
+	# NAME[:SPEED] or file:PATH[:SPEED]; a Windows path has a colon of its own.
+	var cut := arg.rfind(":")
+	var speed_given := cut > 0 and arg.substr(cut + 1).is_valid_float()
+	var what := arg.left(cut) if speed_given else arg
+	var s := maxf(1.0, float(arg.substr(cut + 1))) if speed_given else 8.0
+	if what.begins_with("file:"):
+		return {"build": "file", "path": what.trim_prefix("file:"), "speed": s}
+	return {"build": what.get_slice(":", 0), "path": "", "speed": s}
+
+
+static func read_plan(path: String) -> Dictionary:
+	# The plan in the file, or {"error": why not}. Nothing is mended: a film
+	# of half a plan is worth less than being told what is wrong with it.
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {"error": "it can't be opened"}
+	var json := JSON.new()
+	if json.parse(f.get_as_text()) != OK:
+		return {"error": "it is not JSON (line %d: %s)" % [json.get_error_line() + 1, json.get_error_message()]}
+	if typeof(json.data) != TYPE_DICTIONARY:
+		return {"error": "it is not a {...} of values"}
+	var why := _plan_fault(json.data)
+	return json.data if why == "" else {"error": why}
+
+
+static func _plan_fault(d: Dictionary) -> String:
+	# What is wrong with a plan, in words, or "".
+	var from_starter := d.has("starter")
+	if from_starter == d.has("plan"):
+		return "it needs either \"plan\" (a blank critter) or \"starter\", and not both"
+	var known := ["name", "friend"] + (["starter", "recolour", "add"] if from_starter else ["plan", "parts"])
+	for k in d:
+		if not k in known:
+			return "\"%s\" is not one of %s" % [k, ", ".join(known)]
+	if typeof(d.get("name")) != TYPE_STRING or d.name.strip_edges() == "" or d.name.length() > SavePanel.MAX_NAME:
+		return "\"name\" must be a text of 1 to %d letters" % SavePanel.MAX_NAME
+	if typeof(d.get("friend", false)) != TYPE_BOOL:
+		return "\"friend\" must be true or false"
+	if from_starter:
+		return _starter_fault(d)
+	var plans := {}
+	for b in StartPage.BLANKS:
+		plans["Start a blank critter: " + b[1].to_lower()] = b[0]
+	if typeof(d.plan) != TYPE_STRING or not plans.has(d.plan):
+		return "\"plan\" must be one of: " + "; ".join(plans.keys())
+	if typeof(d.get("parts")) != TYPE_ARRAY:
+		return "\"parts\" must be a list of [part, shapes]"
+	var layers := {}
+	for pp in d.parts:
+		if typeof(pp) != TYPE_ARRAY or pp.size() != 2 or typeof(pp[0]) != TYPE_STRING or typeof(pp[1]) != TYPE_ARRAY:
+			return "each of \"parts\" must be [part, shapes]"
+		if layers.has(pp[0]):
+			return "the part \"%s\" is there twice" % pp[0]
+		layers[pp[0]] = pp[1]
+	# The pointer draws these by one click; a blob or a line takes several.
+	var why := _layers_fault(layers, plans[d.plan], ["ellipse", "rect", "tri", "drop", "heart", "star", "eye"])
+	if why != "":
+		return why
+	for part in KitData.PLANS[plans[d.plan]].required:
+		if layers.get(part, []).is_empty():
+			return "the Studio can't keep it without the part \"%s\"" % part
+	return ""
+
+
+static func _starter_fault(d: Dictionary) -> String:
+	var names := StartPage.STARTERS.map(func(s): return s[0])
+	if typeof(d.starter) != TYPE_STRING or not d.starter in names:
+		return "\"starter\" must be one of: " + ", ".join(names)
+	var doc: Dictionary = StartPage.starter(d.starter).get("doc", {})
+	if doc.is_empty():
+		return "the starter \"%s\" can't be read" % d.starter
+	if typeof(d.get("recolour", {})) != TYPE_DICTIONARY or typeof(d.get("add", {})) != TYPE_DICTIONARY:
+		return "\"recolour\" and \"add\" must each be a {...} of values"
+	var fills := {}
+	for layer in doc.layers:
+		for sh in doc.layers[layer]:
+			fills[str(sh.fill).to_upper()] = true
+	var re: Dictionary = d.get("recolour", {})
+	for old in re:
+		if not fills.has(old):
+			return "\"%s\" is not a colour of the %s, which has %s" % [old, d.starter, ", ".join(fills.keys())]
+		if typeof(re[old]) != TYPE_STRING or not Shapes._is_colour(re[old]):
+			return "the new colour for %s must be written #RRGGBB" % old
+	return _layers_fault(d.get("add", {}), doc.plan, ["ellipse", "rect", "tri", "drop", "heart", "star", "eye", "stroke"], doc)
+
+
+static func _layers_fault(layers: Dictionary, plan: String, types: Array, onto := {}) -> String:
+	# {part: shapes} checked against the body plan, the Studio's limits and
+	# the shapes already there (a starter's).
+	var parts := []
+	for g in LP.LAYOUT[plan]:
+		parts.append_array(g[2])
+	var total: int = Tools.count(onto) if not onto.is_empty() else 0
+	for part in layers:
+		if not part in parts:
+			return "\"%s\" is not a part of this kind of critter, which has %s" % [part, ", ".join(parts)]
+		if typeof(layers[part]) != TYPE_ARRAY:
+			return "the shapes of \"%s\" must be a list" % part
+		var list: Array = layers[part]
+		for i in list.size():
+			var why := _shape_fault(list[i], types)
+			if why != "":
+				return "shape %d of \"%s\": %s" % [i + 1, part, why]
+		total += list.size()
+		if list.size() + (Tools.layer(onto, part).size() if not onto.is_empty() else 0) > Shapes.MAX_PER_LAYER:
+			return "\"%s\" has over %d shapes" % [part, Shapes.MAX_PER_LAYER]
+	return "" if total <= Shapes.MAX_SHAPES else "over %d shapes in all" % Shapes.MAX_SHAPES
+
+
+static func _shape_fault(s: Variant, types: Array) -> String:
+	if typeof(s) != TYPE_DICTIONARY or not s.get("t") in types:
+		return "\"t\" must be one of " + ", ".join(types)
+	var line: bool = s.t == "stroke"
+	var known := ["t", "fill", "inside"] + (["pts", "width"] if line else ["x", "y", "w", "h", "rot"])
+	for k in s:
+		if not k in known:
+			return "\"%s\" is not one of %s" % [k, ", ".join(known)]
+	if not _numbers(s, ["width"] if line else ["x", "y", "w", "h", "rot"]):
+		return "its place, size and turn must be numbers"
+	if line:
+		if typeof(s.get("pts")) != TYPE_ARRAY or s.pts.size() < 2 or s.pts.size() > 8:
+			return "\"pts\" must be 2 to 8 points"
+		for p in s.pts:
+			if typeof(p) != TYPE_ARRAY or p.size() != 2 or not _numbers({"x": p[0], "y": p[1]}, ["x", "y"]) \
+					or not _within([p[0], p[1]], Shapes.COORD):
+				return "each of \"pts\" must be [x, y], from %d to %d" % [Shapes.COORD.x, Shapes.COORD.y]
+	else:
+		if not s.has("x") or not s.has("y") or not _within([s.x, s.y], Shapes.COORD):
+			return "\"x\" and \"y\" must be there, from %d to %d" % [Shapes.COORD.x, Shapes.COORD.y]
+		if s.has("w") != s.has("h") or not _within([s.get("w", 40.0), s.get("h", 40.0)], Shapes.SIZE):
+			return "\"w\" and \"h\" go together, from %d to %d" % [Shapes.SIZE.x, Shapes.SIZE.y]
+	if s.has("fill") and (typeof(s.fill) != TYPE_STRING or not Shapes._is_colour(s.fill)):
+		return "\"fill\" must be written #RRGGBB"
+	return "" if typeof(s.get("inside", false)) == TYPE_BOOL else "\"inside\" must be true or false"
+
+
+static func _numbers(s: Dictionary, keys: Array) -> bool:
+	return keys.all(func(k): return not s.has(k) or (typeof(s[k]) in [TYPE_INT, TYPE_FLOAT] and is_finite(s[k])))
+
+
+static func _within(values: Array, r: Vector2) -> bool:
+	return values.all(func(v): return v >= r.x and v <= r.y)
+
+
+func _build_plan(p: Dictionary) -> void:
+	await _browse_starters()
+	if p.has("starter"):
+		await _from_starter(p.starter, p.get("recolour", {}), p.get("add", {}))
+	else:
+		await _from_blank(p)
+		await _rest(0.5)
+	await _save(p.name, p.get("friend", false))
 
 
 # --- The builds ------------------------------------------------------------------------------
@@ -177,11 +359,7 @@ const RANGE := [
 func _build_range() -> void:
 	var fast := speed
 	await _browse_starters()
-	await _click(_tip(MOCHI.plan))
-	await _wait(0.35)
-	for pp in MOCHI.parts:
-		await _part(pp[0])
-		await _shapes(pp[1])
+	await _from_blank(MOCHI)
 	await _rest(0.5)
 	await _save("Mochi", false)   # no friend: two critters would overlap in the reveal
 	# Mochi walks on, at normal speed, while the Studio stays open.
@@ -192,24 +370,39 @@ func _build_range() -> void:
 	speed = fast
 	main.film_every = int(fast)
 	for r in RANGE:
-		var sd := StartPage.starter(r[0])
-		if sd.is_empty():
-			_miss("no starter " + r[0])
-			continue
-		var doc: Dictionary = sd.doc.duplicate(true)
-		for layer in doc.layers:
-			for sh in doc.layers[layer]:
-				sh.fill = r[2].get(str(sh.get("fill", "")).to_upper(), sh.get("fill", ""))
-		for layer in r[3]:
-			if not doc.layers.has(layer):
-				doc.layers[layer] = []
-			doc.layers[layer].append_array(r[3][layer].duplicate(true))
-		main.open_studio(doc)
-		st.gait = sd.gait
-		st.changed = true
-		await _wait(0.6)
-		await _save(r[1], false)
-		await _wait(0.8)
+		if await _from_starter(r[0], r[2], r[3]):
+			await _save(r[1], false)
+			await _wait(0.8)
+
+
+func _from_blank(p: Dictionary) -> void:
+	# A blank page, then each part's shapes put down one by one.
+	await _click(_tip(p.plan))
+	await _wait(0.35)
+	for pp in p.parts:
+		await _part(pp[0])
+		await _shapes(pp[1])
+
+
+func _from_starter(file: String, colours: Dictionary, add: Dictionary) -> bool:
+	# A starter opened whole, with its new colours and shapes already on it.
+	var sd := StartPage.starter(file)
+	if sd.is_empty():
+		_miss("no starter " + file)
+		return false
+	var doc: Dictionary = sd.doc.duplicate(true)
+	for layer in doc.layers:
+		for sh in doc.layers[layer]:
+			sh.fill = colours.get(str(sh.get("fill", "")).to_upper(), sh.get("fill", ""))
+	for layer in add:
+		if not doc.layers.has(layer):
+			doc.layers[layer] = []
+		doc.layers[layer].append_array(add[layer].duplicate(true))
+	main.open_studio(doc)
+	st.gait = sd.gait
+	st.changed = true
+	await _wait(0.6)
+	return true
 
 
 func _shapes(list: Array) -> void:
