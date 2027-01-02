@@ -21,7 +21,9 @@
 # every ten minutes.
 #
 # The places it presses are fractions of the window as it was laid out in
-# 3.5; a page that moves needs its line in $steps moved too.
+# 3.7; a page that moves needs its line in $steps moved too. A press that
+# misses fails nothing, so look at the pictures: 3.7's new row, the Behaviour
+# Book, left "Shop" opening Make your own, and no Shop for an hour (2027-01-02).
 #
 # A player build never reports a script error, so this run can't fail on one.
 # With -Reporting the same hour runs the installed game's files on an engine
@@ -135,8 +137,9 @@ $steps = @(
     @("Collection", 0.106, 0.454, 0), @("wheel", 0.6, 0.6, -4), @("wheel", 0.6, 0.6, -4), @("wheel", 0.6, 0.6, 12),
     @("Kitten's card", 0.369, 0.574, 0), @("wheel", 0.6, 0.6, -5), @("wheel", 0.6, 0.6, 8),
     @("Collection", 0.106, 0.454, 0), @("Rabbit's card", 0.607, 0.574, 0), @("wheel", 0.6, 0.6, -5),
-    @("My critters", 0.106, 0.515, 0), @("the homemade card", 0.325, 0.266, 0),
-    @("Shop", 0.106, 0.577, 0), @("wheel", 0.75, 0.7, -4), @("wheel", 0.75, 0.7, 6),
+    @("Behaviour Book", 0.106, 0.503, 0), @("wheel", 0.6, 0.6, -5), @("wheel", 0.6, 0.6, 8),
+    @("Make your own", 0.106, 0.559, 0), @("the homemade card", 0.325, 0.266, 0),
+    @("Shop", 0.106, 0.616, 0), @("wheel", 0.75, 0.7, -4), @("wheel", 0.75, 0.7, 6),
     @("Settings", 0.106, 0.798, 0), @("Desk tab", 0.286, 0.161, 0), @("wheel", 0.6, 0.6, -6),
     @("World tab", 0.343, 0.161, 0), @("Sound tab", 0.405, 0.161, 0), @("App tab", 0.461, 0.161, 0), @("wheel", 0.6, 0.6, -8),
     @("Codes tab", 0.544, 0.161, 0), @("Home", 0.106, 0.392, 0)
