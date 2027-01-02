@@ -1,11 +1,33 @@
 extends SceneTree
 ## --build-film=file:PATH (build_film.gd): a plan in a JSON file is read as it
 ## was written, and one that is not right is refused with a line saying why.
+## Then two plans are drawn by the pointer in a real Studio window, the size it
+## has on a 1280 x 800 screen, and come out as planned: parts low in the list,
+## shapes too small to take hold of, and a side panel grown over the canvas.
 ## Run: godot --headless --path godot --script res://build_plan_test.gd
 
 const Build := preload("res://build_film.gd")
 const EXAMPLE := "res://../tools/film/plans/mochi.json"
 const TMP := "user://build_plan_test.json"
+const Studio := preload("res://gui/studio/studio_window.gd")
+const Tools := preload("res://gui/studio/tools.gd")
+# Faces you, so drawn with its twin; its feet and its bib are the last rows.
+const LOW := {"plan": "Start a blank critter: upright", "parts": [
+	["body", [{"t": "ellipse", "x": 150, "y": 196, "w": 114, "h": 112, "fill": "#A8764E"}]],
+	["head", [{"t": "ellipse", "x": 150, "y": 116, "w": 146, "h": 106, "fill": "#A8764E"},
+		{"t": "tri", "x": 150, "y": 140, "w": 12, "h": 9, "rot": 180, "fill": "#F2A541"},
+		{"t": "ellipse", "x": 110, "y": 146, "w": 8, "h": 6, "fill": "#F7A9C8", "inside": true}]],
+	["eyes", [{"t": "eye", "x": 122, "y": 112, "w": 26, "h": 30}]],
+	["leg-near", [{"t": "ellipse", "x": 136, "y": 252, "w": 30, "h": 20}]],
+	["foot-l", [{"t": "ellipse", "x": 120, "y": 250, "w": 32, "h": 20, "fill": "#F2A541"}]],
+	["foot-r", [{"t": "ellipse", "x": 180, "y": 250, "w": 32, "h": 20, "fill": "#F2A541"}]],
+	["front-extra", [{"t": "rect", "x": 150, "y": 212, "w": 60, "h": 44, "rot": 350, "fill": "#D9534F"}]],
+]}
+
+
+class FakeMain extends Node:
+	var film_extra := {}
+
 
 var fails := 0
 var checks := 0
@@ -56,6 +78,13 @@ func _init() -> void:
 	_good()
 	_bad()
 	DirAccess.remove_absolute(TMP)
+	# The Studio needs the tree running.
+	process_frame.connect(_drawn, CONNECT_ONE_SHOT)
+
+
+func _drawn() -> void:
+	await _draw("Mochi", Build.MOCHI)
+	await _draw("a critter with low rows", LOW)
 	print("BUILD PLAN TEST: %d checks, %d fails -> %s" % [checks, fails, "PASS" if fails == 0 else "FAIL"])
 	quit(0 if fails == 0 else 1)
 
@@ -121,3 +150,45 @@ func _bad() -> void:
 	refused(starter({"add": {"leg-front": []}}), "leg-front")
 	refused(starter({"add": {"tail": [{"t": "stroke", "pts": [[1, 1]]}]}}), "2 to 8")
 	refused(starter({"add": {"tail": [{"t": "stroke", "pts": [[1, 1], [2, "3"]]}]}}), "[x, y]")
+
+
+func _draw(what: String, plan: Dictionary) -> void:
+	var fake := FakeMain.new()
+	var w: Window = Studio.new()
+	root.add_child(fake)
+	root.add_child(w)
+	var fit := Studio.fit_for(Vector2(1280, 752), 1.0)
+	w.content_scale_factor = fit.scale
+	w.size = fit.size
+	w.starting = true
+	w.build()
+	w.skip_tips()
+	w.show()
+	var bf: Node = Build.new()
+	bf.main = fake
+	bf.st = w
+	bf.speed = 0.05                  # a frame or two to each move
+	bf.rng.seed = 11
+	root.add_child(bf)
+	for i in 3:
+		await process_frame
+	# As seen in a take: the side panel grows over the canvas (477 wide by the
+	# tail), and moves it in the middle of a drag when the bar above takes a
+	# second line. Nothing walks in the preview here, so both are made so.
+	var held := [0]                  # frames a corner has been held: on its way from the second
+	var tail := func() -> void:
+		held[0] = held[0] + 1 if w.canvas != null and w.canvas.drag == "handle" else 0
+		if held[0] >= 2 and not Tools.layer(w.doc, plan.parts[-1][0]).is_empty():
+			w.preview.custom_minimum_size.x = 453
+			w._ctx.custom_minimum_size.y = 80
+	process_frame.connect(tail)
+	await bf._from_blank(plan)
+	process_frame.disconnect(tail)
+	check(bf.misses == 0, "%s: %d steps did not come out as planned (the BUILD lines above)" % [what, bf.misses])
+	for pp in plan.parts:
+		# Its own shapes and no more: a twin is the mirror of one of them.
+		var n: int = Tools.layer(w.doc, pp[0]).filter(func(s): return not s.flip).size()
+		check(n == pp[1].size(), "%s: %d shapes on %s, not %d" % [what, n, pp[0], pp[1].size()])
+	for n in [bf, w, fake]:
+		n.queue_free()
+	await process_frame

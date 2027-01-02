@@ -48,7 +48,7 @@ var speed := 8.0
 var pos := Vector2(-1, -1)           # the pointer, in screen px
 var down := false
 var rng := RandomNumberGenerator.new()
-var misses := 0                      # steps that found nothing to act on
+var misses := 0                      # steps that did not go as planned
 
 
 func start(arg: String) -> void:
@@ -99,7 +99,7 @@ func start(arg: String) -> void:
 	await _wait(14.0 if build == "range" else 9.0)
 	main.film_extra["mark"] = "done"
 	await _frames(2)
-	print("BUILD done" if misses == 0 else "BUILD FAIL: %d steps found nothing to act on" % misses)
+	print("BUILD done" if misses == 0 else "BUILD FAIL: %d steps did not go as planned" % misses)
 	main._quit(0 if misses == 0 else 1)
 
 
@@ -386,7 +386,8 @@ func _from_blank(p: Dictionary) -> void:
 	await _wait(0.35)
 	for pp in p.parts:
 		await _part(pp[0])
-		await _shapes(pp[1])
+		if st.part == pp[0]:         # else its shapes would go into the part before
+			await _shapes(pp[1])
 
 
 func _from_starter(file: String, colours: Dictionary, add: Dictionary) -> bool:
@@ -424,6 +425,25 @@ func _shapes(list: Array) -> void:
 			await _fill(sh.fill)
 		if sh.get("inside", false):
 			await _marking()
+		_check(sh)
+
+
+func _check(sh: Dictionary) -> void:
+	# The shape as it came out against the plan. Snapping moves one up to 4
+	# units at the zoom a small screen gives.
+	var s := _picked()
+	var off := []
+	for k in ["x", "y", "w", "h"]:
+		if sh.has(k) and absf(float(s.get(k, INF)) - sh[k]) > (5.0 if k in ["x", "y"] else 3.0):
+			off.append("%s %s, not %s" % [k, s.get(k), sh[k]])
+	if sh.has("rot") and absf(angle_difference(deg_to_rad(float(s.get("rot", INF))), deg_to_rad(sh.rot))) > 0.06:
+		off.append("rot %s, not %s" % [s.get("rot"), sh.rot])
+	if sh.has("fill") and str(s.get("fill")).to_upper() != sh.fill.to_upper():
+		off.append("fill %s, not %s" % [s.get("fill"), sh.fill])
+	if bool(s.get("inside", false)) != sh.get("inside", false):
+		off.append("a marking" if s.get("inside", false) else "not a marking")
+	if not off.is_empty():
+		_miss("the %s on %s is not as planned: %s" % [sh.t, st.part, "; ".join(off)])
 
 
 func _fill(hex: String) -> void:
@@ -468,6 +488,8 @@ func _part(part: String) -> void:
 		return
 	await _click(row)
 	await _frames(2)
+	if st.part != part:
+		_miss("the row for %s was clicked and %s is picked" % [part, st.part])
 
 
 func _hint(shape: String) -> void:
@@ -498,8 +520,10 @@ func _draw(shape: String, want: Dictionary, at := Vector2.INF) -> void:
 	for t in st.TOOLS:
 		if not t.is_empty() and t[0] == shape:
 			name = t[1]
-	await _click(_tip("%s (" % name, true))
 	var u: Vector2 = at if at != Vector2.INF else Vector2(want.x, want.y)
+	await _see([u])
+	await _click(_tip("%s (" % name, true))
+	await _aim(u)
 	await _click_at(_doc_px(u))
 	await _frames(2)
 	if Tools.layer(st.doc, st.part).size() <= before:
@@ -515,25 +539,84 @@ func _shape(want: Dictionary) -> void:
 	var s := _picked()
 	if s.is_empty():
 		return
+	var at := Vector2(want.x, want.y) if want.has("x") else Vector2.INF
 	if want.has("w") and (absf(s.w - want.w) > 3 or absf(s.h - want.h) > 3):
-		var b := Tools.box(s)
-		var anchor: Vector2 = b.c - b.ax * b.half.x - b.ay * b.half.y
-		var corner: Vector2 = b.c + b.ax * b.half.x + b.ay * b.half.y
-		await _drag(_doc_px(corner), _doc_px(anchor + b.ax * want.w + b.ay * want.h))
-		s = _picked()
+		var half := Vector2(want.w, want.h) * 0.5
+		var small := s.duplicate()
+		small.w = want.w
+		small.h = want.h
+		if at != Vector2.INF and s.rot == 0.0 and _hold(small, false) == Vector2.INF:
+			# At its size its handles leave nowhere to take hold of it. So it
+			# is put in place first, then two corners go where they belong.
+			await _move_to(at)
+			for k in [Vector2i(-1, 1), Vector2i(1, -1)]:
+				var b := Tools.box(_picked())
+				await _drag_on(b.c + b.half * Vector2(k), at + half * Vector2(k))
+			s = _picked()
+		else:
+			var b := Tools.box(s)
+			var anchor: Vector2 = b.c - b.ax * b.half.x - b.ay * b.half.y
+			var corner: Vector2 = b.c + b.ax * b.half.x + b.ay * b.half.y
+			await _drag_on(corner, anchor + b.ax * want.w + b.ay * want.h)
+			s = _picked()
 	if want.has("rot"):
+		await _see([Tools.box(s).c - Tools.box(s).ay * (Tools.box(s).half.y + Tools.ROT_HANDLE / st.canvas.zoom)])
 		var hs := Tools.handles(s, st.canvas.zoom)
 		var from: Vector2 = hs.filter(func(x): return x[0] == "rot")[0][1]
 		var c: Vector2 = Tools.box(s).c
 		var turn := deg_to_rad(float(want.rot) - rad_to_deg(Tools.eff(s)))
-		await _drag(_doc_px(from), _doc_px(c + (from - c).rotated(turn)))
-		s = _picked()
-	if want.has("x"):
-		var c: Vector2 = Tools.box(s).c
-		if c.distance_to(Vector2(want.x, want.y)) > 2:
-			# Grabbed a little off centre, as a hand would.
-			var grab := c + Vector2(rng.randf_range(-4, 4), rng.randf_range(-3, 3))
-			await _drag(_doc_px(grab), _doc_px(grab + Vector2(want.x, want.y) - c))
+		await _drag_on(from, c + (from - c).rotated(turn), false)
+	if at != Vector2.INF:
+		await _move_to(at)
+
+
+func _move_to(at: Vector2) -> void:
+	# The picked shape itself dragged, its middle to `at`.
+	var s := _picked()
+	var c: Vector2 = Tools.box(s).c
+	if c.distance_to(at) <= 2.0:
+		return
+	var grab := _hold(s)
+	if grab == Vector2.INF:
+		_miss("nowhere to take hold of the %s on %s" % [s.t, st.part])
+		return
+	await _drag_on(grab, grab + at - c)
+
+
+func _hold(s: Dictionary, here := true) -> Vector2:
+	# Where to take hold of a shape: a little off its middle, as a hand would,
+	# and not by a handle. INF when there is no such place. Not `here`: a shape
+	# as it would be, not yet on the canvas.
+	var c: Vector2 = Tools.box(s).c
+	var half: Vector2 = Tools.box(s).half
+	var tries := [Vector2(rng.randf_range(-4, 4), rng.randf_range(-3, 3)), Vector2.ZERO]
+	for k in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		tries.append(k * half * 0.5)
+	for d in tries:
+		if Shapes.hit(s, c + d) and Tools.handle_at(s, c + d, st.canvas.zoom, 9.0) == "" \
+				and (not here or Tools.hit(st.doc, st.part, c + d) == st.sel[0]):
+			return c + d
+	return Vector2.INF
+
+
+func _see(units: Array) -> void:
+	# Fit, as a player would press it, when a point of the frame to be used is
+	# off the canvas: the side panel takes some of it once there is a tail.
+	var cv: Control = st.canvas
+	var on := func(): return units.all(func(u): return Rect2(0, 0, cv.size.x, cv.size.y - cv.BOTTOM_BAR).has_point(cv.to_px(u)))
+	if on.call():
+		return
+	await _click(_tip("Fit the frame (0)"))
+	await _frames(2)
+	if not on.call():
+		_miss("%s is off the canvas" % [units])
+
+
+func _drag_on(from: Vector2, to: Vector2, see := true) -> void:
+	# A drag between two points of the frame.
+	if see:
+		await _see([from, to])
+	await _drag(from, to)
 
 
 func _swatch(hex: String) -> void:
@@ -618,6 +701,7 @@ func _click(c: Control) -> void:
 	if c == null:
 		_miss("nothing to click")
 		return
+	await _reveal(c)
 	# A Button takes a press only while Godot has it under the pointer, which
 	# it learns from the real pointer; so the pointer arriving says so.
 	await _glide(_centre(c))
@@ -642,6 +726,30 @@ func _click(c: Control) -> void:
 		await _frames(2)
 
 
+func _reveal(c: Control) -> void:
+	# A control out of sight in a list that scrolls: the pointer goes to the
+	# list and it scrolls until the control shows.
+	var n := c.get_parent()
+	while n != null and not n is ScrollContainer:
+		n = n.get_parent()
+	var list := n as ScrollContainer
+	if list == null:
+		return
+	var seen := list.get_global_rect()
+	var r := c.get_global_rect()
+	if r.position.y >= seen.position.y and r.end.y <= seen.end.y:
+		return
+	await _glide(_centre(list))
+	var from := list.scroll_vertical
+	list.ensure_control_visible(c)
+	var to := list.scroll_vertical
+	list.scroll_vertical = from
+	var steps := maxi(2, _n(0.3 * speed))
+	for i in range(1, steps + 1):
+		list.scroll_vertical = roundi(lerpf(from, to, _ease(float(i) / steps)))
+		await _frames(1)
+
+
 func _click_at(at: Vector2) -> void:
 	await _glide(at)
 	await _rest(0.07)
@@ -652,14 +760,26 @@ func _click_at(at: Vector2) -> void:
 
 
 func _drag(from: Vector2, to: Vector2) -> void:
-	await _glide(from)
+	# From one point of the critter's frame to another.
+	await _aim(from)
 	await _rest(0.06)
+	await _aim(from)
 	_button(true)
 	await _frames(2)
-	await _glide(to, clampf(0.26 + from.distance_to(to) / 2000.0, 0.26, 0.45))
+	await _aim(to, clampf(0.26 + _doc_px(from).distance_to(_doc_px(to)) / 2000.0, 0.26, 0.45))
 	await _rest(0.04)
+	await _aim(to)
 	_button(false)
 	await _rest(0.07)
+
+
+func _aim(u: Vector2, s := -1.0) -> void:
+	# To a point of the critter's frame, and after it if the canvas moves
+	# meanwhile: the bar above it can take a second line.
+	await _glide(_doc_px(u), s)
+	for i in 3:
+		if pos.distance_to(_doc_px(u)) > 0.5:
+			await _glide(_doc_px(u), 0.1)
 
 
 func _type(field: LineEdit, text: String) -> void:
