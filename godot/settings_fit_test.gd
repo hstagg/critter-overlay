@@ -19,6 +19,9 @@ const Settings := preload("res://settings.gd")
 const SettingsWindow := preload("res://gui/settings_window.gd")
 const Pages := preload("res://gui/settings_pages.gd")
 const Admin := preload("res://admin.gd")
+const Collection := preload("res://gui/collection.gd")
+const Economy := preload("res://economy.gd")
+const Species := preload("res://species.gd")
 const Palette := preload("res://gui/palette.gd")
 const K := preload("res://gui/controls.gd")
 
@@ -59,7 +62,7 @@ class StubMain extends Node:
 	# What the sidebar, the title bar, the Home and the Admin page ask of main.gd.
 	const VERSION := "9.9.9"
 	var settings: Node
-	var economy := StubEconomy.new()
+	var economy = StubEconomy.new()
 	var updater := StubUpdater.new()
 	var native = null
 	var admin = null
@@ -229,6 +232,36 @@ func _initialize() -> void:
 		check(not w.maximised() and w.position == Vector2i(2100, 60) and w.size == Vector2i(SettingsWindow.W, SettingsWindow.H) and is_equal_approx(w.content_scale_factor, 1.0),
 			"pressed again, it is back where it stood at its own scale: %s %s %.2f" % [w.position, w.size, w.content_scale_factor])
 	await process_frame
+
+	# The Collection with everybody met in every colour: a visitor met shows a
+	# pip for each of its colours, and the unicorn's seven once made its card,
+	# and the page, too wide.
+	var stub = main.economy
+	var eco := Economy.new()
+	eco.save_path = "user://test_settings_fit_economy.json"   # never written: nothing here earns
+	for sp in Species.DATA:
+		for t in Collection.TIERS:
+			eco.collection["%s:%s" % [sp, t]] = {"count": 120, "first": 1798300000}
+		for v in Species.variants(sp) if Species.is_special(sp) else []:
+			eco.collection["%s:legendary:%s" % [sp, v]] = {"count": 120, "first": 1798300000}
+	eco.sightings = [{"species": "unicorn", "t": 1798300000, "tier": "legendary", "variant": "starry_night"}]
+	main.economy = eco
+	w.page = "collection"
+	w.rebuild()
+	check(w.overflow() == 0, "the Collection with everybody met fits the page: %d px too wide" % w.overflow())
+	var album = null
+	for n in w._body.find_children("*", "", true, false):
+		if n.get_script() == Collection:
+			album = n
+	check(album != null and album.cards.size() == Species.DATA.size(), "with a card for each")
+	for sp in album.cards if album != null else {}:
+		var card_w: float = album.cards[sp].get_combined_minimum_size().x
+		check(card_w <= Collection.CARD_W, "the %s's card is as wide as the others: %d px" % [sp, card_w])
+	main.economy = stub
+	w.page = "home"
+	w.rebuild()
+	await process_frame
+	eco.free()
 
 	# The Admin page, whole: from its title to the box for ideas at its end.
 	main.is_admin = true

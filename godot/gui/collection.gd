@@ -560,8 +560,11 @@ func _card(sp: String, c: Dictionary) -> Control:
 	bc.add_child(hearts)
 	var pips := HBoxContainer.new()
 	pips.alignment = BoxContainer.ALIGNMENT_CENTER
-	pips.add_theme_constant_override("separation", 8)
-	for slot in _slots(sp):
+	var slots := _slots(sp)
+	# Closer together where there are many: the unicorn's seven colours made its
+	# card, and with it the page, wider than the others.
+	pips.add_theme_constant_override("separation", mini(8, (CARD_W - 28 - slots.size() * 30) / maxi(1, slots.size() - 1)))
+	for slot in slots:
 		var t: String = slot[0]
 		var tc := Palette.tier(t, _dark)
 		var pip := VBoxContainer.new()
