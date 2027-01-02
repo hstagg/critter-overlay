@@ -2,8 +2,8 @@
 
 Small companions for long days. Critters wander your Windows desktop while you
 work: they arrive as you keep at it, nap when you step away and wake when you
-come back. Meet them all in your Collection, earn berries for your focus time,
-and dress them up.
+come back. Meet them all in your Collection, watch their Behaviour Book fill
+up, earn berries for your focus time, and dress them up.
 
 Windows 10 or 11. Free, with a [full edition](#free-and-full) you can buy
 once.
@@ -32,6 +32,7 @@ opens the full one.
 |---|---|---|
 | Ten kinds of critter, with every version and colour | Yes | Yes |
 | Berries, gifts, Rare Hour, and everything the Shop sells for berries | Yes | Yes |
+| The Behaviour Book | 43 of its 57 pages | All 57 |
 | Critters of your own, from a picture or a friend | Keep up to 3 | As many as you like |
 | Dressing your critters, and ones a friend sent you | Yes | Yes |
 | The Critter Studio, drawing in your own app, and bringing an animation | | Yes |
@@ -52,13 +53,16 @@ with no code. Uninstalling never takes it away. For a new PC, copy the folder
   choose. Click one to pop it; drag one to put it
   somewhere else, and it stays there; fling it to throw it. Rub the
   pointer back and forth over one to tickle it.
-- **Pause** with **Ctrl+Shift+P** (change it in Settings › App), or from the
-  tray icon. Critters hide while a full-screen game, film or presentation has
-  the screen.
+- **Pause and hide** with **Ctrl+Shift+P** (change it in Settings › App), or
+  from the tray icon. Critters hide by themselves while a full-screen game,
+  film or presentation has the screen.
 - **The tray icon** (bottom right, by the clock): click it for a panel with
-  who's out, your berries, the next gift, Spawn, Pause, Settings and Quit.
-  Double-click it for Settings. Starting Critter Overlay again while it is
-  running opens Settings too.
+  who's out, your berries, the next gift, Spawn, Pause and hide, the
+  Collection, the Shop, Settings and Quit. Double-click it to open the app's
+  window. Starting Critter Overlay again while it is running does the same.
+- **Notes** about gifts, visitors and new pages wait until you open the app or
+  come back from a break. A Legendary visitor is announced at once.
+  Settings › App › **Notifications** has fewer, or none.
 - **Berries** come from focus time. Spend them in the Shop on clothes, dyes,
   treats and showpieces (beds for napping critters), or on **Spawn now**.
   New players get a head start: gifts after their first 20 minutes, first
@@ -84,10 +88,16 @@ with no code. Uninstalling never takes it away. For a new PC, copy the folder
   critters live on.
 - **The Collection** records every critter you meet: Common, Rare and Epic,
   plus the Legendary visitors, which stay secret until you meet them: the
-  unicorn, the golden kitten and, in the full edition, the dragon. Click
-  a critter's card for its own page: its versions, what it is wearing, and
-  how it behaves (whether it visits, how often, its speed, its trail and
-  its pop sound).
+  unicorn, the golden kitten and, in the full edition, the dragon, which
+  comes about once a week. Click a critter's card for its own page: its
+  versions, what it is wearing, what it does in the Behaviour Book, and how it
+  behaves (whether it visits, how often, its speed, its trail and its pop
+  sound).
+- **The Behaviour Book** has a page for everything the critters do, 57 in all.
+  When it happens on your desktop while you are at your PC, its page fills in,
+  and you can watch it again there. Rarer critters leave better stamps, and
+  each page remembers who has done it. The critters you make yourself don't
+  fill in pages.
 - **Rare Hour**: once a day, for an hour you pick, rarer critters turn up more
   often.
 - **Codes**: paste one in Settings › Edition and codes (or **Have a code?** in
@@ -98,14 +108,15 @@ with no code. Uninstalling never takes it away. For a new PC, copy the folder
   support the app. Creator codes, for people who feature Critter Overlay in
   videos, open the full edition as well.
 - **Creator mode** (full edition, Settings › App): **Call a critter** from the
-  tray, in any everyday look, without it counting in your Collection.
+  tray, in any everyday look, without it counting in your Collection or the
+  Behaviour Book.
 
-The app's window has five places: **Home**, **Collection**, **Make your own**,
-**Shop** and **Settings**, which has a tab each for Desk, World, Sound, App,
-and Edition and codes. It opens in a dark theme; Settings › App › **Theme**
-switches to light, or follows Windows. The window snaps to the top or the
-sides of the screen like any other, and Maximise draws it bigger, to fill
-the screen.
+The app's window has six places: **Home**, **Collection**, **Behaviour Book**,
+**Make your own**, **Shop** and **Settings**, which has a tab each for Desk,
+World, Sound, App, and Edition and codes. It opens in a dark theme; Settings ›
+App › **Theme** switches to light, or follows Windows. The window snaps to the
+top or the sides of the screen like any other, and Maximise draws it bigger,
+to fill the screen.
 
 ## Privacy
 
@@ -121,7 +132,8 @@ A report is sent only when you press Send. If the app closes unexpectedly it
 offers a crash report at its next start, and Settings › App › Help has
 **Report a problem**. Both show you the whole report first: your version,
 screens, settings, the end of the app's log and anything you type, with your
-Windows user name taken out. Nothing else about you or your critters is sent.
+Windows user name and the name of its folder taken out. Nothing else about you
+or your critters is sent.
 
 ## Updates
 
