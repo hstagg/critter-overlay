@@ -12,6 +12,7 @@ const ROW := {"window": 410.0, "idles": ["stretch", "yawn", "sit_and_look", "nap
 	"look_at_cursor", "listen", "belly_roll", "dive", "nest"]}   # wide enough for the pool, all of which is in front of it
 const ALWAYS := {"": ["pool", "spray", "nest"]}
 const ROOM := {"dive": 410.0, "nest": 330.0}     # units in front of it that they take, of the screen or of what it stands on
+const DRYING := ["sit-down", "sword-out", "guard-down", "sword-down", "shake_off"]      # the ways from the pool to the shake: with the toy sword, it lays that down first
 const IN_NEST := ["settle", "nap", "wake"]        # it is still in it in these
 const SPEEDS := {"march": 1.0}       # upright, with the toy sword
 const SLIDE := ["lope-in", "slide-in", "slide", "slide-slow", "slide-out"]
@@ -51,13 +52,13 @@ func _end_behaviour() -> void:
 			_go_sit()
 			want_facing = facing       # it may have been about to walk off the other way: it would turn round first, and be dry
 			wet = true
-			todo = ["sit-down", "shake_off"]
+			todo = ["shake_off"]       # how it gets there is not said: no "sit-down", which one that holds the toy sword never does
 
 
 func _start(c: String, t0: float) -> void:
 	super(c, t0)
 	nested = nested and c in IN_NEST
-	wet = wet and c in ["sit-down", "shake_off"]
+	wet = wet and c in DRYING
 
 
 func _dress(w: Dictionary, c: Dictionary, f: int) -> void:

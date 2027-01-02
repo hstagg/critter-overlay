@@ -77,10 +77,11 @@ func _initialize() -> void:
 					at[id][k.cur] = true
 			return false
 		k.start_behaviour("dive", 7.0)
-		var did: Array = run(k, 16.0, note)
+		var did: Array = run(k, 16.0, func(): return note.call() or k.cur == "shake_off")
 		check(did.has("dive") and did.slice(did.find("dive")).slice(0, 3) == ["dive", "sit-down", "shake_off"], "it dives, sits down and shakes (%s)" % [did])
+		check(k.cur == "shake_off" and k.facing == -way and k.face_shown == -way, "it comes out, and shakes, facing the other way")
+		run(k, 8.0, note)
 		check(at.pool.keys() == ["dive"] and at.spray.keys() == ["shake_off"], "the pool in its dive and the water in its shake, and nowhere else (%s)" % at)
-		check(k.facing == k.face_shown, "it comes out facing the other way, and stays so")
 		for id in at:
 			at[id].clear()         # not a new `at`: `note` would go on writing in the old one
 		k._go_sit()
@@ -96,16 +97,26 @@ func _initialize() -> void:
 		run(k, 3.0, func(): return false)
 		nothing(k, "awake")
 		k.get_parent().free()
-	var astray := 0
-	for n in 40:                   # what it does next is drawn by lot: once in five it turned round first, and never shook itself
-		var d = one.call()
-		d.rng.seed = n
-		d.standing = true
-		d.start_behaviour("dive", 7.0)
-		var did: Array = run(d, 16.0, func(): return d.cur == "shake_off")
-		astray += int(did.slice(did.find("dive")) != ["dive", "sit-down", "shake_off"])
-		d.get_parent().free()
-	check(astray == 0, "out of the pool it always sits down and shakes (%d of 40 did not)" % astray)
+	# What it does next is drawn by lot: once in five it turned round first, and never shook itself. With the toy sword it lays that down first;
+	# it used to draw it and put it away for ever.
+	for with in [[["sit-down"], []], [["sword-out", "guard-down", "sword-down"], ["toy_sword"]]]:
+		var astray := []
+		for n in 40:
+			var d = one.call()
+			d.wear(with[1])
+			d.rng.seed = n
+			d.standing = true
+			d.start_behaviour("dive", 7.0)
+			var did: Array = run(d, 24.0, func(): return d.cur == "shake_off")
+			did = did.slice(did.find("dive"))
+			var spray := [false]
+			run(d, 1.5, func():
+				spray[0] = spray[0] or d.cur == "shake_off" and seen(d, "spray")
+				return false)
+			if did != ["dive"] + with[0] + ["shake_off"] or not spray[0]:
+				astray.append(did)
+			d.get_parent().free()
+		check(astray.is_empty(), "out of the pool, wearing %s, it always shakes the water off (%d of 40 did not: %s)" % [with[1], astray.size(), astray.slice(0, 1)])
 	for b in ["dive", "nest"]:
 		for after in [0.5, 2.5, 5.0]:
 			var k = one.call()
