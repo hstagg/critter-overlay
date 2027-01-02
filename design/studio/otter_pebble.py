@@ -164,5 +164,5 @@ def model(p):
 for _look in LOOKS.values():
     _look.parts['stone'] = '#A3ABB3'
     _look.marks = [*_look.marks, ('#DCE6EE', ('stone',), lambda q: np.abs(q[:, 1] - 0.5 * q[:, 2] - 0.03 * q[:, 0] ** 2 + 3) < 1.7)]
-CLIPS = {'pebble': Clip(brisk(pebble), T, 'float', 'float', fps=15, fast=[(0.14, CLAP + 0.34), (CLAP + 0.68, T)])}
+CLIPS = {'pebble': Clip(brisk(pebble), T, 'float', 'float', fps=15, fast=[(0.0, CLAP + 0.34), (CLAP + 0.68, T)])}
 POSES = {'float': FLOAT}

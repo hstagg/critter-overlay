@@ -7,6 +7,7 @@ import kit as K
 from kit import ease
 from kit_act import act, add, both, brisk, bump
 from kit_out import Clip, keyed
+from transition import steady
 
 TAU, SIN9 = 2 * math.pi, math.sin(math.radians(K.CAM_PITCH))
 
@@ -50,6 +51,9 @@ def move(T, keys, steps=None, path=None, lag=None, over=None, own=None):
         cur = {**cur, **d}
         full.append((t, cur))
     body = keyed(full if full[-1][0] >= T else full + [(T, cur)], lag)
+    end = full[-1][1]
+    tiptoe = {n: max([z for _, z, _ in (steps or {}).get(n, [])], default=0.0) for n in ('fl', 'fr', 'bl', 'br') if n in end and abs(end[n][1]) <= 1 and abs(end[n + '_p']) > 0.5}
+    tiptoe = {n: land for n, land in tiptoe.items() if land < T - 0.02 and (steps or {}).get(n)}
 
     def pose(t):
         b = f(t)
@@ -61,60 +65,170 @@ def move(T, keys, steps=None, path=None, lag=None, over=None, own=None):
                     b[n] = tuple(v + (u - v) * w for v, u in zip(b[n], q[n]))
                     for k in ('_p', '_w'):
                         b[n + k] += (q[n + k] - b[n + k]) * w
+        for n, land in tiptoe.items():                                     # act() leaves a paw that has landed flat: this one ends up on its toes
+            if t > land:
+                foot, goal, was = OTTER_FOOT[n[0]], end[n + '_p'], b[n + '_p']
+                a = was + (goal - was) * smooth((t - max(T - 0.12, land)) / min(0.12, T - land))
+                b[n + '_p'], b[n] = a, (b[n][0], b[n][1], b[n][2] + on_toes(a, foot) - on_toes(goal, foot))
         return add(b, over(t)) if over else b
+    return pose
+
+
+def footed(T, keys, steps, path=None, lag=None, **k):
+    """move(), for an otter between its gaits: a paw in the air is held clear of the floor by as much as it is tipped."""
+    f = move(T, keys, steps, path, lag, **k)
+
+    def pose(t):
+        b = f(t)
+        for n, spans in steps.items():
+            for u, high in (((t - p) / (q - p), h) for p, q, h in spans if p < t < q):
+                foot = OTTER_FOOT[n[0]]                                      # and it comes down on to its place, not forward along the floor to it
+                late = 0.45 * high * math.sin(math.pi * max(0.0, (u - 0.5) / 0.5))
+                b[n] = (b[n][0], b[n][1] + late + clear(b[n + '_p'], foot), b[n][2] + on_toes(b[n + '_p'], foot))
+        return b
     return pose
 
 
 HANDS = {'fl': [(-1, 99, 0.1)], 'fr': [(-1, 99, 0.1)]}                     # held to the chest all through
 
 
-def feet_at(u, order, duty, travel, mids, lift, wide):
+OTTER_FOOT = dict(b=(8.0, 4.0, 17.0), f=(7.5, 4.0, 14.0))                  # an otter's feet, as otter_model.py draws them, for on_toes
+
+
+def swing(v, z0, z1, back):
+    """From where a paw lifts to where it lands. It leaves the ground, and meets it, going back at the ground's own pace (`back`, for the whole swing):
+    so it goes straight up off its toes, and does not skim forward along the floor."""
+    s, r = v * v * (3 - 2 * v), v * (1 - v)
+    return z0 + (z1 - z0) * s - back * (r * (1 - v) - r * v)
+
+
+def paw(p, n, q, v, x, z0, z1, back, lift, out, roll):
+    """One paw: q through its time on the ground (or None), or v through the air. It rolls up over its toes before it goes."""
+    f = n[0]
+    off = -roll[f]
+    if q is not None:
+        a = off * smooth((q - (0.62 if f == 'b' else 0.74)) / (0.38 if f == 'b' else 0.26))
+        p[n], p[n + '_p'] = (x, 0.0, z0 + (z1 - z0) * q + on_toes(a, OTTER_FOOT[f])), a
+        return
+    toe, up, a = on_toes(off, OTTER_FOOT[f]), math.sin(math.pi * v), float(np.interp(v, (0, 0.16, 0.5, 0.78, 1.0), (off, off * 1.3, off * 0.5, 13.0, 0.0)))
+    p[n] = (x * (1 + out * up), lift[f] * max(0.0, up) ** 0.8 + clear(a, OTTER_FOOT[f]), swing(v, z0 + toe, z1, back))
+    p[n + '_p'] = a
+
+
+def clear(pitch, foot):
+    """How high a foot's place is when it is tipped up on its toes, or back on its heel, and only just touches the floor."""
+    (h, mid, long), a = foot, math.radians(pitch)
+    return math.hypot(h * math.cos(a), long * math.sin(a)) - h * math.cos(a) - mid * math.sin(a)
+
+
+def smooth(v):
+    v = min(1.0, max(0.0, v))
+    return v * v * (3 - 2 * v)
+
+
+ROLL = dict(f=26.0, b=40.0)
+
+
+def feet_at(u, order, duty, travel, mids, lift, wide, roll=ROLL):
     """The four paws at phase u of a walk: {fl: place, fl_p: pitch, ...}. On the ground each goes straight back at one speed."""
     p = {}
     for n, ph in order.items():
         q, f = (u + ph) % 1.0, n[0]
-        x = wide[f] * (1 if n[1] == 'l' else -1)
+        x, m = wide[f] * (1 if n[1] == 'l' else -1), mids[f]
         if q < duty - 1e-9:
-            p[n], p[n + '_p'] = (x, 0.0, mids[f] + travel * (0.5 - q / duty)), 0.0
+            paw(p, n, q / duty, None, x, m + travel / 2, m - travel / 2, 0, lift, 0, roll)
         else:
-            v = min(1.0, max(0.0, (q - duty) / (1 - duty)))
-            e = v * v * (3 - 2 * v)
-            p[n] = (x * (1 + 0.14 * math.sin(math.pi * v)), lift[f] * max(0.0, math.sin(math.pi * v)) ** 0.9, mids[f] + travel * (e - 0.5))
-            p[n + '_p'] = -36 * math.sin(math.pi * min(1, v * 1.6)) + 14 * math.sin(math.pi * max(0, v - 0.45) / 0.55)
+            paw(p, n, None, (q - duty) / (1 - duty), x, m - travel / 2, m + travel / 2, travel * (1 - duty) / duty, lift, 0.14, roll)
     return p
 
 
-def bound_feet(u, down, stride, wide, lift):
+def bound_feet(u, down, stride, wide, lift, roll=ROLL):
     """The paws at phase u of a bound. down = {paw: (lands, lifts, where it lands)}, phases; hind paws swing outside the fore."""
     p = {}
-    for n, (a, b, z0) in down.items():
-        f, x = n[0], wide[n[0]] * (1 if n[1] == 'l' else -1)
+    for n, (a, b, z) in down.items():
+        x = wide[n[0]] * (1 if n[1] == 'l' else -1)
         k, d = (u - a) % 1.0, b - a
         if k < d - 1e-9:
-            p[n], p[n + '_p'] = (x, 0.0, z0 - stride * k), 0.0
-            continue
-        v = (k - d) / (1 - d)
-        z1, e = z0 - stride * d, v * v * (3 - 2 * v)
-        p[n] = (x * (1 + (0.35 if f == 'b' else 0.0) * math.sin(math.pi * v)), max(0.0, lift[f] * max(0.0, math.sin(math.pi * v)) ** 0.8), z1 + (z0 - z1) * e)
-        p[n + '_p'] = -62 * bump(v, -0.25, 0.62) + 16 * bump(v, 0.55, 1.02)
+            paw(p, n, k / d, None, x, z, z - stride * d, 0, lift, 0, roll)
+        else:
+            paw(p, n, None, (k - d) / (1 - d), x, z - stride * d, z, stride * (1 - d), lift, 0.35 if n[0] == 'b' else 0.0, roll)
     return p
 
 
 # A paw in the air in a bound: (share of the swing, height, how far through from where it lifted to where it lands, pitch).
-FORE = ((0.0, 0, 0.0, 0), (0.13, 22, 0.30, -46), (0.30, 40, 0.72, -34), (0.55, 45, 1.16, 6), (0.74, 42, 1.36, 26), (0.89, 20, 1.30, 16), (1.0, 0, 1.0, 0))   # up and forward at once, clear of the hind feet; thrown out past its mark; comes back to it
-HIND = ((0.0, 0, 0.0, 0), (0.13, 15, -0.32, -90), (0.33, 34, -0.42, -132), (0.56, 34, -0.10, -104), (0.78, 22, 0.62, -34), (0.92, 8, 1.0, 0), (1.0, 0, 1.0, 0))   # trails out behind, soles up, and comes through under the belly late, once the fore paws have done their work
+FORE = ((0.0, 0, 0.0, 0), (0.13, 22, 0.30, -46), (0.30, 42, 0.90, -30), (0.52, 48, 1.75, 10), (0.74, 40, 1.95, 26), (0.89, 20, 1.60, 16), (1.0, 0, 1.0, 0))   # up and forward at once, clear of the hind feet; thrown out past its mark; comes back to it
+HIND = ((0.0, 0, 0.0, -58), (0.04, 12, -0.02, -70), (0.10, 21, -0.07, -88), (0.30, 32, -0.13, -116), (0.55, 46, 0.16, -92), (0.77, 34, 0.74, -36), (0.92, 13, 1.02, -4), (1.0, 0, 1.0, 0))   # trails out behind, soles up, and comes through under the belly late, once the fore paws have done their work
 
 
-def springing(u, down, stride, wide):
-    """The paws at phase u of a bound. down = {paw: (lands, lifts, where it lands, FORE or HIND)}, phases. A hind paw swings outside the fore."""
+def ring(table, u):
+    """A smooth line round through even steps of a phase."""
+    n = len(table)
+    c = np.fft.rfft(np.asarray(table, float)) / n
+    w = np.exp(2j * math.pi * (u % 1.0) * np.arange(len(c)))
+    k = np.where((np.arange(len(c)) == 0) | ((n % 2 == 0) & (np.arange(len(c)) == n // 2)), 1.0, 2.0)
+    return float((k * c * w).real.sum())
+
+
+def balanced(clip, pace, climb, stride, carry, rise, damp=1.0):
+    """(CARRY, RAISE) for a bound whose middle should go at `pace` along and `climb` up: from its clip as it is with these two. Run it two or three times
+    over, by hand, whenever the bound's poses change; gait.py says whether it is needed."""
+    import gait
+    n, want = len(carry), surging(pace, stride)
+    rs, _ = gait.looks(*clip)
+    rs = rs[::len(rs) // n]
+    x, y = np.array([r['x'] for r in rs]), np.array([r['y'] for r in rs])
+    fine = np.linspace(0, 1, 401)
+    v = np.interp(fine, *zip(*climb))
+    h = np.concatenate([[0], np.cumsum((v[1:] + v[:-1]) / 2)]) * clip[0].CLIPS[clip[1]].T / 400
+    h = np.interp(np.arange(n) / n, fine, h - fine * h[-1])
+    off = lambda a, b: (a - b) - (a - b).mean()
+    dx, dy = off(x, np.array([want(k / n) for k in range(n)])), off(y, h)
+    return tuple(round(float(c + damp * d), 2) for c, d in zip(carry, dx)), tuple(round(float(c - damp * d), 2) for c, d in zip(rise, dy))
+
+
+def surging(keys, stride, carry=None):
+    """Units along by phase, from how fast it goes by phase: ((phase, speed), ...), any scale, smooth all the way round. A bound is not one speed.
+    carry: what the pose itself does to the middle by then, to be taken off."""
+    u, v = zip(*keys)
+    even = np.linspace(0, 1, 401)
+    w = np.interp(even, u, v)
+    w = np.convolve(np.concatenate([w[-21:-1], w, w[1:21]]), np.hanning(21) / np.hanning(21).sum(), 'same')[20:-20]
+    x = np.concatenate([[0], np.cumsum((w[1:] + w[:-1]) / 2)])
+    x *= stride / x[-1]
+    go = lambda q: stride * math.floor(q + 1e-9) + float(np.interp(q - math.floor(q + 1e-9), even, x))
+    return go if carry is None else lambda q: go(q) - ring(carry, q) + ring(carry, 0.0)
+
+
+FOOT = (7.4, 6.0, 21.0)                                                    # a squirrel's hind foot as squirrel_model.py draws it: half as high as this, its middle this far forward, half as long
+
+
+def on_toes(pitch, foot=FOOT, cache={}):
+    """How far a foot's place has moved along when it has rolled from flat up on to its toes, without slipping."""
+    if (pitch, foot) not in cache:
+        x, (h, mid, long) = 0.0, foot
+        egg = np.array([h, long])
+        for a, b in zip(np.linspace(0, pitch, 31)[:-1], np.linspace(0, pitch, 31)[1:]):
+            a, b = math.radians(a), math.radians(b)
+            down = np.array([-math.cos((a + b) / 2), -math.sin((a + b) / 2)]) * egg
+            own = np.array([h, mid]) + egg * down / np.linalg.norm(down)           # the point it stands on half-way through this little turn stays put
+            x += (-own[0] * math.sin(a) + own[1] * math.cos(a)) - (-own[0] * math.sin(b) + own[1] * math.cos(b))
+        cache[pitch, foot] = float(x)
+    return cache[pitch, foot]
+
+
+def springing(u, down, way, wide, heel):
+    """The paws at phase u of a bound that goes way(u) along. down = {paw: (lands, lifts, where it lands, FORE or HIND)}, phases. heel = ((how far
+    through its time on the ground, pitch), ...) of a hind foot. A hind paw swings outside the fore."""
     p = {}
     for n, (a, b, z0, air) in down.items():
         f, x = n[0], wide[n[0]] * (1 if n[1] == 'l' else -1)
         k, d = (u - a) % 1.0, b - a
+        gone = lambda k: way(a + k) - way(a)
         if k < d - 1e-9:
-            p[n], p[n + '_p'] = (x, 0.0, z0 - stride * k), 0.0
+            q = float(np.interp(k / d, *zip(*heel))) if f == 'b' else 0.0
+            p[n], p[n + '_p'] = (x, 0.0, z0 - gone(k) + on_toes(q)), q
             continue
-        v, z1 = (k - d) / (1 - d), z0 - stride * d
+        v, z1 = (k - d) / (1 - d), z0 - gone(d) + (on_toes(heel[-1][1]) if f == 'b' else 0.0)
         y, e, q = (float(np.interp(v, FINE, c)) for c in _air(air))
         p[n] = (x * (1 + (0.35 if f == 'b' else 0.0) * math.sin(math.pi * v)), max(0.0, y), z1 + (z0 - z1) * e)
         p[n + '_p'] = q
@@ -162,8 +276,8 @@ def going(speed, yaw=90.0):
 
 # Pictures a second, by the cast's rule (kit.md, "Time"). What isn't named here is 15; True is 30 all through; a list is where it is 30.
 QUICK = {**{n: True for n in ('walk', 'lope', 'slide', 'walk-start', 'walk-stop', 'turn', 'turn-moving', 'climb', 'freeze', 'wall-on', 'wall-off', 'hop', 'pickup', 'let-go', 'air', 'land', 'bump-a', 'bump-b', 'mutual_groom-a-in', 'mutual_groom-a-out', 'mutual_groom-b-in', 'mutual_groom-b-out', 'sit_together-a-in', 'sit_together-b-in')},
-         'sit-down': [(0.05, 0.8)], 'stand-up': [(0.1, 0.6)], 'sit-down-moving': [(0.05, 0.8)], 'stand-up-moving': [(0.1, 0.6)], 'lie-down': [(0.2, 1.2)], 'flop': [(0.1, 0.85)], 'get-up': [(0.1, 0.65)], 'loaf-up': [(0.1, 0.9)], 'fall-asleep': [(1.5, 2.1)], 'sneeze': [(0.45, 0.85)], 'shake_off': [(0.1, 1.2)], 'ear_flick': [(0, 0.5)], 'hello': [(0.2, 1.75)], 'chitter': [(0, 1.8)], 'acorn-in': [(0.1, 0.95)], 'acorn-turn': [(0, 1.2)], 'acorn': [(0, 1.05)], 'acorn-out': [(0.1, 1.3)], 'acorn-take': [(0.1, 0.6)],
-         'wake': [(0.15, 1.2)], 'settle': [(0.2, 1.4)], 'stand_tall': [(0.1, 0.8), (1.2, 1.7), (2.46, 2.76), (3.06, 3.56)], 'groom': [(0.1, 0.5), (1.1, 1.4), (1.75, 2.0), (2.7, 3.2)], 'stand_lookout': [(0, 0.5), (0.8, 1.1), (1.65, 1.95), (2.15, 3.0)], 'play_bow-a': [(1.3, 1.8)], 'play_bow-b': [(1.5, 2.0)], 'tickle': [(0.1, 1.7)], 'stare_contest-b-out': [(0, 1.2)], 'belly_roll-in': [(0.1, 0.8)], 'belly_roll-out': [(0.0, 0.6)]}
+         'sit-down': [(0.05, 0.8)], 'stand-up': [(0.0, 0.7)], 'sit-down-moving': [(0.05, 0.8)], 'stand-up-moving': [(0.0, 0.7)], 'lie-down': [(0.2, 1.2)], 'flop': [(0.1, 0.85)], 'get-up': [(0.1, 0.65)], 'loaf-up': [(0.1, 0.9)], 'fall-asleep': [(1.5, 2.1)], 'sneeze': [(0.3, 1.05)], 'shake_off': [(0.1, 1.2)], 'ear_flick': [(0, 0.5)], 'hello': [(0.2, 1.75)], 'chitter': [(0, 1.8)], 'acorn-in': [(0.1, 0.95)], 'acorn-turn': [(0, 1.2)], 'acorn': [(0, 1.05)], 'acorn-out': [(0.1, 1.3)], 'acorn-take': [(0.1, 0.6)],
+         'wake': [(0.15, 1.2)], 'settle': [(0.2, 1.4)], 'stand_tall': [(0.0, 0.8), (1.2, 1.7), (2.46, 2.76), (3.06, 3.56)], 'groom': [(0.1, 0.5), (1.1, 4.1)], 'stand_lookout': [(0, 0.5), (0.8, 1.1), (1.65, 1.95), (2.15, 3.0)], 'play_bow-a': [(0.0, 1.8)], 'play_bow-b': [(0.0, 2.0)], 'sniff-a': [(0.12, 0.5), (1.5, 2.4)], 'sniff-b': [(0.1, 0.3), (1.0, 2.4)], 'stretch': [(0.1, 2.4)], 'belly_roll': [(0.2, 2.5)], 'stare_contest-a-out': [(0.4, 0.8)], 'tickle': [(0.1, 1.7)], 'stare_contest-b-out': [(0, 1.2)], 'belly_roll-in': [(0.1, 0.8)], 'belly_roll-out': [(0.0, 0.85)], 'dizzy': [(0.1, 1.6), (2.2, 2.7)], 'sit_and_look': [(0.1, 0.4), (1.2, 1.6), (2.6, 2.95)], 'listen': [(0.1, 0.25), (1.0, 1.25)], 'tail_swish': [(0.1, 1.0)], 'panda_snuggle-b-in': [(0.05, 0.25), (2.0, 2.85)], 'wake_up': [(0.95, 1.3)]}
 
 
 class Book(dict):
@@ -194,6 +308,16 @@ def faces(clips, poses):
     for n in clips:
         if n not in DROWSY:
             clips[n].pose = brisk(clips[n].pose)
+
+
+CHANGES = ('sit-down', 'sit-down-moving', 'stand-up', 'stand-up-moving', 'turn', 'turn-moving', 'settle', 'wake', 'lie-down', 'loaf-up', 'flop', 'get-up', 'fall-asleep')
+
+
+def evened(clips, model):
+    """A critter is as heavy lying as it is sitting: its bulk goes evenly from one pose to the next (transition.py)."""
+    for n in CHANGES:
+        if n in clips:
+            clips[n].pose = steady(model, clips[n].pose, clips[n].T)
 
 
 def reaches(clips):

@@ -122,6 +122,8 @@ def hands(base):
         for n, h, d in (('fl', 'hl', -1), ('fr', 'hr', 1)):
             q[n] = tuple(v3(p[n]) * (1 - p[h]) + (at + up * APART * d * p['sw_s']) * p[h])
             q[n + '_p'] = p[n + '_p'] * (1 - p[h])
+        if p.get('out'):
+            q['fr'] = tuple(v3(q['fr']) + v3(-p['out'], 0, 0))
         s = base(q)
         B = rot(p['yaw'])
         s.over = [n for n in s.over if n not in ('fl', 'fr')] + [n for n, h in (('fl', 'hl'), ('fr', 'hr')) if p[h] > 0.3 or n in s.over or p.get('sw_low')]
@@ -268,6 +270,9 @@ def clips(sp, mod):
                               dict(fl=[(-0.5, 0.92, [(0.0, G['fl'], 0.0), (0.72, (14, 24 * k, STAND['fl'][2]), -20.0)])], fr=[(-0.5, 0.97, [(0.0, G['fr'], 0.0), (0.74, (-14, 26 * k, STAND['fr'][2]), -20.0)])], bl=[(0.62, 0.84, 8)], br=[(0.74, 0.92, 8)]),
                               own=dict(fl=[(-1, 0.78, 0.10)], fr=[(-1, 0.82, 0.10)]), lag=dict(tail=0.05, tail_w=0.05)), 1.10, 'guard', 'stand', fps=30)
     glued(C, sp, ('sword-out', 0.0, 0.40), ('sword-away', 0.55, 1.10))
+    if otter:                                                             # its near paw goes round the outside of its body to the handle: straight there was through it, and the arm was gone for four pictures
+        f = C['sword-out'].pose
+        C['sword-out'].pose = lambda t: dict(f(t), out=22.0 * float(ease((t - 0.24) / 0.09)) * float(ease((0.60 - t) / 0.12)))
     return C, {'guard': G, 'guard-sit': S, 'march': M, 'stand': STAND, 'sit': SIT}
 
 

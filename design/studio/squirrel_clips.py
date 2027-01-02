@@ -68,64 +68,83 @@ clip('stand-rest', rest(STAND, breathe(3.0, 2, head=2.0, hands=0, up=1.6), lambd
 clip('sit-rest', rest(SIT, breathe(3.5, 2, head=5.0, up=3.4), tail_breath(3.5, 2), sway(3.5, 4, lift=3), blink(1.35), lambda t: dict(ear_l=-20 * bump(t, 2.5, 2.7) - 12 * bump(t, 2.7, 2.85))),
      3.5, 'sit', 'sit', loop=True, fps=10)
 
-# --- the dash: a bound, from film of a red squirrel on snow stepped through a picture at a time (squirrel_moves.md, 6.1). One stride there:
-#   0.00 hind feet land together, past where the fore paws were; the back is curled, the fore paws are already off
-#   0.17 it uncurls over them, chest rising    0.36 they push off: chest high, rump low, fore paws thrown forward
-#   0.47 one long flight, stretched            0.62 both fore paws land together on straight legs, the rump higher than the shoulders
-#   0.80 the body rolls over them, the back arched, the hind feet swinging through under it
-DASH_T, STRIDE = 0.40, 138.0
-SPEED = STRIDE / DASH_T
-# where each paw is, by phase: (lands, lifts, first z) in its own frame while down, where it goes back at the body's speed; then (phase, y, z, pitch) in the air
-DOWN = dict(bl=(0.96, 1.42, 35.24, HIND), br=(0.98, 1.45, 41.22, HIND), fr=(0.65, 0.87, 56, FORE), fl=(0.68, 0.90, 62, FORE))
+# --- the dash: a bound, from film of a red squirrel on snow stepped through a picture at a time (squirrel_moves.md, 6.1). It has to push itself along
+#   (gait.py measures it): the body is slow while it sinks on to its hind feet, is driven forward off them, and floats at that speed until its paws land.
+#   0.00 hind feet land together, past where the fore paws were; the back is curled    0.11 its weight comes down on them, lowest and slowest
+#   0.24 the back uncurls, chest rising     0.36 the hind legs drive out straight behind it, heels up, toes where they landed     0.46 off
+#   0.58 one long flight, stretched         0.75 both fore paws land together on straight legs, the rump higher than the shoulders
+#   0.93 the body rolls over them, the back arched, the hind feet swinging through under it
+DASH_T, STRIDE = 14 / 30, 172.0
+SPEED = STRIDE / DASH_T                                                  # over a whole stride
+OFF_AT, DOWN_AT = 0.46, 0.75                                             # it leaves the ground, and is back on it
+# how fast its middle goes, a picture at a time, along and up: slow as its weight comes down, driven off, and then nothing to push on till its paws land
+PACE = tuple((k / 14, v) for k, v in enumerate((0.66, 0.50, 0.58, 0.82, 1.12, 1.42, 1.48, 1.32, 1.29, 1.27, 1.24, 0.90, 0.72, 0.68, 0.66)))
+CLIMB = tuple((k / 14, v) for k, v in enumerate((-120, -50, 80, 200, 275, 300, 280, 190, 50, -120, -270, -320, -220, -165, -120)))
+# what the pose does to its middle by itself, along and up, by phase: taken out of the way it goes, and out of its trunk (ottsq_tools.balanced makes these)
+CARRY = (-7.49, -8.94, -8.72, -6.44, -3.95, -0.88, 4.49, 8.11, 9.66, 9.03, 7.23, 4.07, -0.96, -5.21)
+RAISE = (-3.97, -4.39, -4.19, -6.26, -6.66, -5.81, -1.06, -0.4, 0.79, 3.84, 9.0, 11.17, 6.28, 1.64)
+WAY = ottsq_tools.surging(PACE, STRIDE, CARRY)                            # phase -> units along
+# where each paw is, by phase: (lands, lifts, first z in its own frame, its way through the air); then (phase, y, z, pitch) in the air
+DOWN = dict(bl=(0.98, 1.435, -4, HIND), br=(0.985, 1.435, 3, HIND), fr=(0.74, 0.94, 50, FORE), fl=(0.76, 0.96, 56, FORE))
+HEEL = ((0.0, 0.0), (0.45, 0.0), (0.72, -22.0), (1.0, -58.0))            # a hind foot rolls up on to its toes as it pushes: by how far through its time on the ground
 TRUNK = ottsq_tools.round_keys({
-    0.00: dict(hip=(0, 50, -28), hip_p=-26.0, chest=(0, 53, 16), chest_p=8.0, belly=13.0, head=(0, 104, 57), hpitch=6.0),
-    0.17: dict(hip=(0, 41, -30), hip_p=6.0, chest=(0, 59, 22), chest_p=22.0, belly=3.0, head=(0, 108, 58), hpitch=4.0),
-    0.36: dict(hip=(0, 48, -36), hip_p=22.0, chest=(0, 69, 32), chest_p=26.0, belly=-6.0, head=(0, 117, 60), hpitch=1.0),
-    0.43: dict(hip=(0, 57, -38), hip_p=14.0, chest=(0, 72, 35), chest_p=18.0, belly=-6.0, head=(0, 122, 62), hpitch=0.0),   # up over its toes before they leave
-    0.50: dict(hip=(0, 62, -38), hip_p=4.0, chest=(0, 66, 37), chest_p=8.0, belly=-3.0, head=(0, 119, 63), hpitch=1.0),
-    0.66: dict(hip=(0, 73, -36), hip_p=-20.0, chest=(0, 54, 34), chest_p=-14.0, belly=8.0, head=(0, 115, 64), hpitch=7.0),
-    0.83: dict(hip=(0, 68, -31), hip_p=-42.0, chest=(0, 47, 22), chest_p=-12.0, belly=17.0, head=(0, 105, 60), hpitch=9.0),
+    0.00: dict(fat=0.987, hip=(0, 50, -26), hip_p=-28.0, chest=(0, 49, 15), chest_p=4.0, belly=14.0, head=(0, 100, 56), hpitch=7.0),
+    0.11: dict(fat=1.007, hip=(0, 37, -25), hip_p=-4.0, chest=(0, 50, 16), chest_p=14.0, belly=8.0, head=(0, 98, 54), hpitch=6.0),
+    0.24: dict(fat=1.0, hip=(0, 45, -22), hip_p=12.0, chest=(0, 62, 24), chest_p=30.0, belly=-2.0, head=(0, 109, 57), hpitch=7.0),
+    0.36: dict(fat=0.977, hip=(0, 56, -17), hip_p=30.0, chest=(0, 77, 34), chest_p=36.0, belly=-8.0, head=(0, 124, 61), hpitch=9.0),
+    0.46: dict(fat=0.966, hip=(0, 63, -14), hip_p=26.0, chest=(0, 82, 41), chest_p=28.0, belly=-7.0, head=(0, 129, 69), hpitch=8.0),
+    0.58: dict(fat=0.942, hip=(0, 67, -21), hip_p=0.0, chest=(0, 70, 45), chest_p=4.0, belly=-3.0, head=(0, 121, 73), hpitch=3.0),
+    0.75: dict(fat=0.932, hip=(0, 71, -27), hip_p=-22.0, chest=(0, 52, 39), chest_p=-15.0, belly=8.0, head=(0, 106, 69), hpitch=-1.0),
+    0.84: dict(fat=0.944, hip=(0, 69, -30), hip_p=-34.0, chest=(0, 44, 29), chest_p=-16.0, belly=14.0, head=(0, 97, 63), hpitch=-1.0),
+    0.93: dict(fat=0.974, hip=(0, 61, -28), hip_p=-38.0, chest=(0, 46, 18), chest_p=-4.0, belly=17.0, head=(0, 96, 58), hpitch=2.0),
 })
 
 
 def dash(t, yaw=90.0, hyaw=34.0):
     u = (t / DASH_T) % 1.0
     p = but(STAND, yaw=yaw, hyaw=hyaw, **TRUNK(u))
-    p.update(ottsq_tools.springing(u, DOWN, STRIDE, dict(f=10, b=20)))
+    up = ottsq_tools.ring(RAISE, u)
+    p.update({n: (p[n][0], p[n][1] + up, p[n][2]) for n in ('hip', 'chest', 'head')})
+    p.update(ottsq_tools.springing(u, DOWN, WAY, dict(f=10, b=20), HEEL))
     c = lambda d: math.cos(TAU * (u - d))                               # the tail is thrown up as the rump drops, and trails down after it as it rises
     p['tail'] = tuple(b + a * c(d) for b, a, d in ((8, 14, 0.10), (26, 15, 0.20), (54, 14, 0.32), (104, 13, 0.46)))
     p['tail_w'] = tuple(a * math.sin(TAU * (u - 0.2)) for a in (0, 1, 2, 3))
     p['ear_l'] = p['ear_r'] = -14 + 12 * c(0.72)
-    v = (u - 0.42) / 0.25
-    p['y'] = 13.0 * max(0.0, 4 * v * (1 - v))                              # one flight in a stride, thrown up by the hind feet: the rest of the rise is the body's own
+    v = (u - OFF_AT) / (DOWN_AT - OFF_AT)
+    p['y'] = 14.0 * max(0.0, 4 * v * (1 - v))                              # one flight in a stride, thrown up by the hind feet: the rest of the rise is the body's own
     return p
 
 
 for nm, yw, hy in (('walk', 90, 34), ('walk-threequarter', 45, 26), ('walk-towards', 0, 0), ('walk-away', 180, 180), ('walk-away-threequarter', 135, 148)):
     a_ = math.radians(yw)
     clip(nm, lambda t, yw=yw, hy=hy: dash(t, float(yw), float(hy)), DASH_T, loop=True,
-         path=lambda t, a_=a_: (SPEED * t * math.sin(a_), -SPEED * t * math.cos(a_) * SIN9))
+         path=lambda t, a_=a_: (WAY(t / DASH_T) * math.sin(a_), -WAY(t / DASH_T) * math.cos(a_) * SIN9))
 RUN = dash(0)
 POSES['walk'] = RUN
 SPRING = dash(4 / 30)                                                    # its fifth picture: both hind feet pushing, the rest of it already gone
 POSES['spring'] = SPRING
 
 # --- off and stopped: the hind feet stay where they are, and the body goes over them ----------------------------------------------
-PUSH = 0.55 - DASH_T + 4 / 30
-OFF = lambda t: (1.7 * max(0.0, (min(t, PUSH) - 0.10) / (PUSH - 0.10)) ** 3 + SPEED * max(0.0, t - PUSH), 0.0)
+PUSH, START_T = 9 / 30, 9 / 30 + DASH_T - 4 / 30
+GONE = STAND['bl'][2] - SPRING['bl'][2]                                   # how far the body has gone over them by then
+LEFT = 4 / 30 / DASH_T                                                   # the phase it joins the stride at, and how fast that is
+HARD = (WAY(LEFT + 0.005) - WAY(LEFT - 0.005)) / 0.01 / DASH_T * (PUSH - 0.13) / GONE
+OFF = lambda t: (GONE * max(0.0, (min(t, PUSH) - 0.13) / (PUSH - 0.13)) ** HARD + (WAY(LEFT + (t - PUSH) / DASH_T) - WAY(LEFT) if t > PUSH else 0.0), 0.0)
 _off = move(PUSH, [
     (0, STAND), (0.10, dict(hip=(0, 36, -27), chest=(0, 39, 18), head=(0, 92, 48), hpitch=8.0, belly=-2.0, fat=1.03, ear_l=-12.0, ear_r=-12.0, lid_l=0.2, lid_r=0.2, tail=(36, 72, 120, 190))),
-    (0.17, dict(chest=(0, 52, 24), chest_p=16.0, hip=(0, 42, -25), head=(0, 101, 57), lid_l=0.0, lid_r=0.0, tail=(24, 54, 100, 168))), (PUSH, SPRING)],
-    dict(fl=[(0.11, PUSH, 4)], fr=[(0.12, PUSH, 4)]), path=OFF, own=dict(fl=[(0.11, 9, 0.1)], fr=[(0.12, 9, 0.1)]))
-clip('walk-start', lambda t: _off(t) if t < PUSH - 1e-6 else dash(t - PUSH + 4 / 30), 0.55, 'stand', 'walk', path=OFF)
-HALT = 44.3
-ON = lambda t: (HALT * (1 - max(0.0, 1 - t / 0.29) ** 2.0), 0.0)
+    (0.17, dict(chest=(0, 43, 21), chest_p=10.0, hip=(0, 36, -26), head=(0, 94, 53), lid_l=0.0, lid_r=0.0, tail=(30, 62, 108, 176))),
+    (0.23, dict(chest=(0, 52, 23), chest_p=20.0, hip=(0, 39, -24), head=(0, 101, 56), belly=-2.0, fat=1.01, tail=(24, 52, 96, 160))), (PUSH, SPRING)],
+    dict(fl=[(0.13, PUSH, 6)], fr=[(0.14, PUSH, 6)]), path=OFF, own=dict(fl=[(0.13, 9, 0.1)], fr=[(0.14, 9, 0.1)]))
+clip('walk-start', lambda t: _off(t) if t < PUSH - 1e-6 else dash(t - PUSH + 4 / 30), START_T, 'stand', 'walk', path=OFF)
+HALT, STOP_T = 34.0, 0.26                                                 # its fore paws brake it: the body rides up over them, and the hind feet come up after it
+ON = lambda t: (HALT * (1 - max(0.0, 1 - t / STOP_T) ** (WAY(0.005) / 0.005 / DASH_T * STOP_T / HALT)), 0.0)
+REACH = HALT - ON(0.07)[0]
 clip('walk-stop', move(0.5, [
-    (0, RUN), (0.06, dict(chest=(0, 44, 28), chest_p=0.0, head=(0, 100, 62), hpitch=6.0, fl=(12, 0, 52), fr=(-12, 0, 60))),
-    (0.13, dict(hip=(0, 60, -16), hip_p=-20.0, chest=(0, 38, 30), chest_p=-14.0, head=(0, 89, 66), hpitch=10.0, belly=4.0, tail=(30, 58, 88, 142), ear_l=14.0, ear_r=14.0, lid_l=0.25, lid_r=0.25)),
-    (0.25, dict(hip=(0, 41, -28), hip_p=6.0, chest=(0, 51, 20), chest_p=10.0, head=(0, 108, 52), hpitch=2.0, belly=2.0, tail=(50, 84, 122, 180), ear_l=-8.0, ear_r=-8.0, lid_l=0.0, lid_r=0.0)),
-    (0.36, but(STAND, hip=(0, 43, -24), chest=(0, 46.5, 27), head=(0, 102, 59), wide=1.08, tail=(28, 66, 116, 184), ear_l=6.0, ear_r=6.0)), (0.5, but(STAND))],
-    dict(fl=[(0.0, 0.06, 1), (0.24, 0.34, 6)], fr=[(0.0, 0.06, 1), (0.32, 0.42, 6)]), path=ON, lag=dict(tail=0.05)), 0.5, 'walk', 'stand', path=ON)
+    (0, RUN), (0.07, dict(chest=(0, 48, 24), chest_p=2.0, hip=(0, 47, -22), hip_p=-14.0, head=(0, 101, 61), hpitch=6.0, fl=(12, 0, STAND['fl'][2] + REACH), fr=(-12, 0, STAND['fr'][2] + REACH))),
+    (0.17, dict(hip=(0, 62, -19), hip_p=-20.0, chest=(0, 42, 29), chest_p=-8.0, head=(0, 95, 63), hpitch=9.0, belly=6.0, tail=(30, 58, 88, 142), ear_l=12.0, ear_r=12.0, lid_l=0.2, lid_r=0.2)),
+    (0.27, dict(hip=(0, 48, -23), hip_p=-4.0, chest=(0, 47, 26), chest_p=4.0, head=(0, 102, 59), hpitch=5.0, belly=4.0, tail=(48, 82, 120, 178), ear_l=-6.0, ear_r=-6.0, lid_l=0.0, lid_r=0.0)),
+    (0.38, but(STAND, hip=(0, 42, -24), chest=(0, 47, 25), head=(0, 103, 57), wide=1.06, tail=(28, 66, 116, 184), ear_l=4.0, ear_r=4.0)), (0.5, but(STAND))],
+    dict(fl=[(0.0, 0.0666, 1)], fr=[(0.0, 0.0666, 1)], bl=[(0.10, 0.25, 20)], br=[(0.115, 0.265, 20)]), path=ON, lag=dict(tail=0.05)), 0.5, 'walk', 'stand', path=ON)
 
 # --- from running to sitting up, facing you: it spins on its near hind foot --------------------------------------------------------
 UP = dict(fl=(11, 44, 34), fr=(-11, 44, 34))
@@ -166,7 +185,7 @@ clip('turn', move(0.7, [
     lag=dict(tail_w=0.05, ear_l=0.04, ear_r=0.04), over=blink(0.29, d=0.15), own=dict(fr=[(0.08, 0.40, 0.08)], fl=[(0.10, 0.44, 0.08)])), 0.7, 'stand', 'back')
 
 # --- the nap: its tail is the blanket ---------------------------------------------------------------------------------------------------
-NAP = but(SIT, yaw=58.0, hip=(0, 31, -22), hip_p=-4.0, hip_w=-10.0, chest=(-5, 28, 18), chest_p=-8.0, chest_w=-12.0, belly=6.0, fat=1.05, head=(-10, 77, 40), hyaw=26.0, hpitch=-6.0, hroll=9.0,
+NAP = but(SIT, yaw=58.0, hip=(0, 31, -22), hip_p=-4.0, hip_w=-10.0, chest=(-5, 28, 18), chest_p=-8.0, chest_w=-12.0, belly=6.0, fat=1.03, head=(-10, 77, 40), hyaw=26.0, hpitch=-6.0, hroll=9.0,
           fl=(9, 0, 46), fr=(-16, 0, 42), bl=(20, 0, -6), br=(-22, 0, -4), bl_w=6.0, br_w=12.0, tail=(-8, -2, -4, 0), tail_w=(62, 122, 188, 226), puff=0.68, lid_l=1.0, lid_r=1.0, ear_l=-40.0, ear_r=-40.0, ear_wl=46.0, ear_wr=46.0)
 POSES['nap'] = NAP
 
@@ -410,5 +429,6 @@ clip('acorn-out', nutted(move(1.6, [(0, NUT), (0.12, dict(look=(-5.0, 0.0), wide
                             (0.80, ROOT), (1.10, {}), (1.30, but(SIT, chest=(0, 63, 0), head=(0, 131, 6), hpitch=11.0, look=(0.0, 5.0), tail=(4, 47, 78, 162))), (1.44, {}), (1.6, SIT)],
                       lag=LAG, own=HANDS, over=lambda t: dict(tail=(0, 0, 4 * wave(t, 0.86, 1.16, 2), 9 * wave(t, 0.88, 1.2, 2)))),
                         lambda t: t < 1.08, tail=lambda t: (_ease(t, 0.62, 0.88) * (1 - _ease(t, 1.12, 1.36)), 0.58 * _ease(t, 0.60, 0.84) + 0.42 * min(1, max(0, (t - 0.80) / 0.28)))), 1.6, 'nut', 'sit', note='the acorn is deep in its tail from 1.0')
+ottsq_tools.evened(CLIPS, model)
 ottsq_tools.faces(CLIPS, POSES)
 REACH = ottsq_tools.reaches(CLIPS)

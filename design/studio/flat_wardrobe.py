@@ -33,7 +33,7 @@ TODAY = dict(kitten=(150, 122, 92, 74, 124, 38), rabbit=(150, 142, 78, 62, 142, 
              squirrel=(134, 140, 70, 60, 139, 28), otter=(124, 128, 60, 50, 124, 25), panda=(150, 130, 72, 60, 127, 29), unicorn=(150, 130, 64, 56, 132, 26), golden_kitten=(150, 122, 92, 74, 124, 38))
 RAISED = {('squirrel', 'sunglasses'): 2.5,                                       # units: or the tops of its eyes show over them
           ('squirrel', 'cherry_clip'): 13.0, ('squirrel', 'flower_clip'): 6.0, ('squirrel', 'plaster'): 6.0,      # and these hung over an eye
-          ('otter', 'cherry_clip'): 15.0, ('otter', 'flower_clip'): 9.0, ('otter', 'plaster'): 8.5, ('otter', 'clover_clip'): 5.0, ('otter', 'star_clip'): 4.0, ('otter', 'sunglasses'): 1.5, ('otter', 'mortarboard'): 11.0}
+          ('otter', 'cherry_clip'): 15.0, ('otter', 'flower_clip'): 9.0, ('otter', 'plaster'): 8.5, ('otter', 'clover_clip'): 5.0, ('otter', 'star_clip'): 4.0, ('otter', 'sunglasses'): 4.5, ('otter', 'mortarboard'): 11.0}
 BIGGER = {('otter', 'plaster'): 0.80, ('otter', 'heart_glasses'): 1.22, ('squirrel', 'heart_glasses'): 1.18, ('otter', 'star_glasses'): 0.9,      # shares: lenses that cover the eyes, and not the nose
           ('squirrel', 'heart_clip'): 1.4}                                       # and a heart that was a pink speck
 GONE = dict(otter=-0.42, squirrel=-0.30)                                         # how far behind the middle of the skull a clip is out of sight, in its depths

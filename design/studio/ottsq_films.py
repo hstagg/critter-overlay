@@ -29,7 +29,7 @@ MOVES = {
         '2-walk-and-turn': ['stand-rest', 'walk-start', ('walk', 3), 'turn-moving', ('walk', 3), 'walk-stop', 'stand-rest'],
         '3-belly-roll': ['sit-rest', 'belly_roll-in', ('belly_roll', 2), 'belly_roll-out', 'sit-rest'],
         '4-wash-and-look': ['sit-rest', 'groom', 'sit-rest', 'stand_tall', 'sit-rest'],
-        '5-run-and-slide': [('walk', 2), 'lope-in', ('lope', 4), 'slide-in', ('slide', 2), 'slide-out', ('walk', 2)],
+        '5-run-and-slide': [('walk', 2), 'lope-in', ('lope', 4), 'slide-in', 'slide', 'slide-slow', 'slide-out', ('walk', 2)],
         '6-nap': ['sit-rest', 'lie-down', 'loaf-rest', 'fall-asleep', ('nap', 2), 'wake', 'sit-rest'],
         '7-little-things': ['sit-rest', 'yawn', 'sneeze', 'shake_off', 'listen', 'ear_flick', 'tail_swish', 'sit_and_look', 'wake_up', 'sit-rest'],
         '8-with-you': ['sit-rest', 'hello', 'tickle', 'sit-rest', 'pickup', ('held', 2), 'let-go', 'air', 'land', 'dizzy', 'sit-rest'],
